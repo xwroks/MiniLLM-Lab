@@ -9,11 +9,15 @@
 
 ### 第 0 步：部署环境（5 分钟）
 
-```powershell
-# Windows
-.\setup.bat -WithData
+**Windows：**
 
-# Linux
+```bat
+.\setup.bat -WithData
+```
+
+**Linux：**
+
+```bash
 ./setup.sh --with-data
 ```
 
@@ -129,7 +133,7 @@ uv run LLM-Lab console
 | **Warmup** | 训练开始时学习率从小到大，避免初期梯度不稳定 | `trainer.py` 的 `get_lr()` |
 | **Cosine 衰减** | 学习率随训练平滑下降，后期收敛更稳 | `trainer.py` 的 `get_lr()` |
 | **梯度裁剪** | 限制梯度大小，防止梯度爆炸 | `train_loop(grad_clip=1.0)` |
-| **最佳 checkpoint** | 自动保存 loss 最低的模型为 `*_best.pth` | `save_checkpoint(is_best=True)` |
+| **阶段终点 checkpoint** | 阶段结束保存最终权重为 `*_best.pth`（统一 CLI 路径；教学版训练器另按 train loss 记录最佳） | `runner.py`、`save_checkpoint(is_best=True)` |
 | **SFT loss mask** | SFT 只对 assistant 回复算 loss，不学问句 | `prepare.py` 的 `preprocess_sft()` |
 | **DPO 参考缓存** | 首次用冻结 ref 计算分数，之后只驻留 policy | `reference_cache.py`、`strategies.py` |
 | **OOM 自动降级** | 从完整恢复点重试并逐级缩小物理计算块，逻辑 batch 不变 | `llm_lab/training/trainer.py` |
@@ -210,7 +214,7 @@ LLM-Lab/
 │   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │
 ├── labs/                   # 概念实验（第一阶段）
-│   ├── 01_vector.py … 16_encoder_decoder.py   # 17 个教学实验
+│   ├── 01_vector.py … 17_ffnn_lm.py   # 17 个教学实验
 │
 ├── experiments/            # 对比实验
 │   ├── 01_with_vs_without_attention.py
@@ -230,7 +234,7 @@ LLM-Lab/
 │   └── serve/
 │       └── server.py       # 推理服务
 │
-├── tests/                  # 全量测试（175+ 用例）
+├── tests/                  # 全量测试（230+ 用例）
 ├── scripts/                # Windows 正式训练序列脚本
 │
 ├── runs/                   # 实验记录（自动生成）

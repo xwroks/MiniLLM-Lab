@@ -68,20 +68,18 @@
 
 
 
-```
-\# Windows
-
+```bat
+# Windows
 .\setup.bat -WithData
 
-\# Linux / macOS
-
+# Linux / macOS
 ./setup.sh --with-data
 ```
 
 > `-WithData`
 >
->  会自动下载训练数据（约 10GB）。如果只是先跑概念实验，可以不加这个参数，
-> 用到数据时程序会自动下载。
+>  会自动下载并预处理训练数据（约 10GB）。如果只是先跑概念实验，可以不加这个参数；
+>  正式训练前再运行 `uv run LLM-Lab prepare` 准备数据——训练本身不会自动下载。
 
 
 
@@ -630,7 +628,7 @@ uv run LLM-Lab train pretrain
 
 * **混合精度（AMP）**：前向用 bf16/fp16（省显存、快），反向更新用 fp32（保精度）
 
-* **最佳 checkpoint**：自动保存 loss 最低的模型为 `pretrain_best.pth`
+* **阶段终点 checkpoint**：每个阶段结束时把最终权重保存为 `pretrain_best.pth`（文件名沿用 best，供下一阶段加载；它不是按验证集挑选的最优权重）
 
 ### 怎么看 loss 曲线？
 
@@ -1434,9 +1432,7 @@ A：取决于模型大小和数据量。`tiny` 档位 + 小数据，几十分钟
 
 **Q：训练中断了怎么办？**
 
-A：工程版（`LLM-Lab train`）支持断点续训，重新运行同一命令会自动恢复。
-
-教学版（`python -m pipeline.train.*`）会从最近的 best checkpoint 重新开始。
+A：两种入口都支持断点续训：重新运行同一命令会自动从该阶段的恢复点继续（`LLM-Lab train ...` 默认 `--resume`；教学入口 `python -m pipeline.train.*` 委托同一训练器）。
 
 **Q：怎么知道模型训得好不好？**
 

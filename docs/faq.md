@@ -147,12 +147,14 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 
 ## ❌ 问题 7：uv 命令找不到
 
-**症状：** 运行 `uv run` 时报错
+**症状：** 运行 `uv run` 或 Windows 的 `setup.bat` 时报错
 
 **解决方案：**
 ```powershell
 pip install uv
 ```
+
+也可以从 <https://astral.sh/uv> 安装官方独立版本。Windows 批处理脚本（`setup.bat` 等）不会自动安装 uv，装好一次即可；Linux 的 `setup.sh` 会自动安装。
 
 ---
 
@@ -171,11 +173,12 @@ pip install uv
 
 ## ❌ 问题 9：Checkpoint 加载失败
 
-**症状：** 训练 SFT 时报找不到 pretrain checkpoint
+**症状：** 训练 SFT 时报找不到上游 pretrain checkpoint
 
 **解决方案：**
-- 先跑预训练：`uv run python -m pipeline.train.pretrain`
-- 确认 `checkpoints/` 目录下有 `pretrain_epoch*.pth` 文件
+- 先完成预训练：`uv run LLM-Lab train pretrain`（教学入口 `uv run python -m pipeline.train.pretrain` 等价）
+- 确认 `checkpoints/pretrain_best.pth` 存在（统一 CLI 保存的阶段终点权重）
+- 如果改过配置/数据/tokenizer，checkpoint 指纹不匹配会被拒绝；按提示重新训练该阶段
 
 ---
 

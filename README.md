@@ -16,7 +16,7 @@
   GQA 零拷贝、推理 KV Cache、梯度累积、梯度检查点、fused AdamW、TF32，全部可在配置里开关
 - 💾 **不 OOM**：理论估算 + GPU 真实前向反向实测校准 batch，万一 OOM 自动减半重试
 - 📊 **实验可记录**：每次训练自动保存配置、loss 曲线、生成样本
-- 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、最佳 checkpoint
+- 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、阶段终点 checkpoint（`*_best.pth`）
 - 🎚️ **三阶段真实训练**：预训练 → SFT（只学 assistant 回复）→ DPO（真偏好对齐）
 - 🖥️ **本地训练控制台**：任务、训练、checkpoint、评估、生成、服务、全功能监控和告警统一 Web 管理，空闲时不加载模型
 
@@ -26,7 +26,7 @@
 
 ### 1. 一键部署（Windows / Linux）
 
-```powershell
+```bat
 .\setup.bat -WithData        # Windows：环境、依赖、数据与训练就绪检查
 .\setup.bat -WithData -WithMonitoring
 .\setup.bat -SkipPythonInstall  # 不自动装 Python，缺失时仅报错
@@ -58,7 +58,7 @@ uv run python quickstart.py
 
 你会在 5 分钟内：
 - 创建一个小模型
-- 训练 100 步
+- 训练 200 步
 - 看到模型生成一句话
 
 🎉 恭喜！你已经跑通了整个流程！
@@ -192,9 +192,9 @@ LLM-Lab/
 │   ├── train/              #   训练脚本（pretrain / sft / dpo）
 │   └── serve/server.py     #   推理服务（OpenAI 兼容）
 │
-├── labs/                   # 16个概念实验（数学4 + 神经网络5 + NLP3 + Transformer4）
+├── labs/                   # 17个概念实验（数学4 + 神经网络5 + NLP4 + Transformer4）
 ├── experiments/            # 3个对比实验（注意力 / 性能优化 / MoE蒸馏）
-├── tests/                  # 全量测试（175+ 用例，覆盖训练/控制台/数据/推理/评估）
+├── tests/                  # 全量测试（230+ 用例，覆盖训练/控制台/数据/推理/评估）
 ├── scripts/                # Windows 正式训练序列脚本（01-06）
 │
 ├── runs/                   # 实验记录（自动生成）

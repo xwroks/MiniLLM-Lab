@@ -180,6 +180,22 @@
 - 文档（README、guide、first-run-guide、deployment、training-console、
   scripts/windows/README）中的命令同步改为 `.bat`
 
+**文档一致性刷新（本批）**
+
+- 命令与平台说明：Windows 统一为 `.bat`，补充单横线参数、`cmd`/PowerShell
+  均可运行、uv 需预装的说明（README、deployment、faq、first-run-guide、
+  scripts/windows/README）
+- 数量口径：实验数修正为 17 个（数学 4 + 神经网络 5 + NLP 4 +
+  Transformer 4）；测试规模更新为 230+ 用例（README、guide）
+- `*_best.pth` 语义更正为「阶段终点权重」，不再宣称「loss 最低的
+  checkpoint」（README、guide、ai-tutorial）
+- 续训说明更正：教学入口与统一 CLI 共用恢复点，不再从 best 重开
+  （ai-tutorial）；FAQ 9 改为正确的上游阶段检查步骤
+- quickstart 步数修正为 200（README）
+- 更正「训练会自动下载数据」的旧说法：数据必须显式 `prepare`（ai-tutorial）
+- 复评报告加 2026-10-23 基线注记（234 passed, 1 skipped）；
+  历史规划文档在 `docs/dev/README.md` 增加「.ps1 已替换为 .bat」现状注记
+
 ---
 
 ## [1.0.0] - 2026-09-30

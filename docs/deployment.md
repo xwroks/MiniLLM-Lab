@@ -6,7 +6,7 @@
 
 ## Windows
 
-```powershell
+```bat
 .\setup.bat -WithData -WithMonitoring
 scripts\prepare_full_run.bat
 ```
@@ -35,11 +35,14 @@ uv run LLM-Lab ready --stage dpo
 
 ## 准备脚本参数
 
-- `DryRun` / `--dry-run`：不下载数据、不跑基准。
-- `Offline` / `--offline`：禁止联网。
-- `WithMonitoring` / `--with-monitoring`：安装 NVML 可选依赖。
-- `AllowCpu` / `--allow-cpu`：允许 CPU 验证并跳过 CUDA 基准。
-- `Config` / `--config`：选择配置文件。
+Windows 批处理使用单横线，Linux 脚本使用双横线：
+
+- `-DryRun` / `--dry-run`：不下载数据、不跑基准。
+- `-Offline` / `--offline`：禁止联网。
+- `-WithMonitoring` / `--with-monitoring`：安装 NVML 可选依赖。
+- `-AllowCpu` / `--allow-cpu`：允许 CPU 验证并跳过 CUDA 基准。
+- `-Config <path>` / `--config <path>`：选择配置文件。
+- `-ReportDir <dir>`：仅 Windows 批处理，报告输出目录（默认 `runs/readiness`）。
 
 成功报告位于 `runs/readiness/`，只表示允许创建 Pretrain 任务。
 

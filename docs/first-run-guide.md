@@ -8,7 +8,7 @@
 
 首次安装或重建环境时执行一次：
 
-```powershell
+```bat
 setup.bat -WithData -WithMonitoring
 ```
 
@@ -21,7 +21,7 @@ setup.bat -WithData -WithMonitoring
 
 ### 2. 执行正式训练前完整准备
 
-```powershell
+```bat
 scripts\prepare_full_run.bat
 ```
 
@@ -29,7 +29,7 @@ scripts\prepare_full_run.bat
 
 ### 3. 执行启动前快速门禁
 
-```powershell
+```bat
 scripts\windows\01_preflight.bat
 ```
 
@@ -39,23 +39,23 @@ scripts\windows\01_preflight.bat
 
 在终端 A 中执行：
 
-```powershell
+```bat
 scripts\windows\02_start_console.bat
 ```
 
-该进程会持续占用终端，并仅监听本机地址。保持终端 A 运行，后续命令在新的 PowerShell 终端中执行。只需要使用控制台管理系统时，到此即完成系统启动。
+该进程会持续占用终端，并仅监听本机地址。保持终端 A 运行，后续命令在新的命令提示符（cmd）或 PowerShell 终端中执行。只需要使用控制台管理系统时，到此即完成系统启动。
 
 ### 5. 开始首次预训练
 
 在终端 B 中执行：
 
-```powershell
+```bat
 scripts\windows\03_start_pretrain.bat
 ```
 
 首次训练不要使用 `-Resume`。只有 `checkpoints/pretrain_state/index.json` 及其指向的恢复检查点完整存在时，才能执行：
 
-```powershell
+```bat
 scripts\windows\03_start_pretrain.bat -Resume
 ```
 
@@ -63,7 +63,7 @@ scripts\windows\03_start_pretrain.bat -Resume
 
 预训练完成并生成 `checkpoints/pretrain_best.pth` 后执行：
 
-```powershell
+```bat
 scripts\windows\04_start_sft.bat
 ```
 
@@ -71,13 +71,13 @@ scripts\windows\04_start_sft.bat
 
 SFT 完成并生成 `checkpoints/sft_best.pth` 后执行：
 
-```powershell
+```bat
 scripts\windows\05_start_dpo.bat
 ```
 
 ### 8. 启动推理服务
 
-```powershell
+```bat
 scripts\windows\06_start_service.bat
 ```
 
@@ -105,7 +105,7 @@ scripts/windows/03_start_pretrain.bat
 
 ## 三、日常再次启动
 
-环境和数据已经准备完成后，不需要重复运行 `setup.bat` 或 `prepare_full_run.bat`。正常启动只需：
+环境和数据已经准备完成后，不需要重复运行 `setup.bat` 或 `scripts\prepare_full_run.bat`。正常启动只需：
 
 1. 运行 `scripts/windows/01_preflight.bat`。
 2. 运行 `scripts/windows/02_start_console.bat`。
