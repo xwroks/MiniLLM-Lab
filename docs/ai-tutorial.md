@@ -64,7 +64,8 @@
 进阶路径  ← 学完之后往哪走
 ```
 
-**准备工作：** 先在项目根目录运行一键部署脚本，环境就配好了：
+**准备工作：** 先在项目根目录运行一键部署脚本，环境就配好了（Windows 脚本需要 `uv` 已安装，
+若缺失会提示官网地址；Linux 的 `setup.sh` 会自动安装）：
 
 
 
@@ -84,6 +85,27 @@
 
 
 ***
+
+## 教程地图：每章该跑什么
+
+每一章都对应仓库里可运行的实验或源码。建议按「先跑一遍 → 再读原理 → 再动手改」的节奏学习：
+
+| 章节 | 核心概念 | 对应实验 / 代码 | 运行命令 |
+|---|---|---|---|
+| 第 0 章 | 全流程概览 | `quickstart.py` | `uv run python quickstart.py` |
+| 第 1 章 | Token 与分词 | `labs/15_tokenizer.py` | `uv run python labs/15_tokenizer.py` |
+| 第 2 章 | 词向量 Embedding | `labs/11_word_embedding.py` | `uv run python labs/11_word_embedding.py` |
+| 第 3 章 | 注意力机制 | `labs/13_attention.py` + 对比实验 01 | `uv run python experiments/01_with_vs_without_attention.py` |
+| 第 4 章 | Transformer 架构 | `labs/14_transformer.py` + `pipeline/model/architecture.py` | `uv run python labs/14_transformer.py` |
+| 第 5 章 | 预训练 | `labs/10_ngram.py`、`labs/17_ffnn_lm.py` | `uv run LLM-Lab prepare` → `uv run LLM-Lab train pretrain` |
+| 第 6 章 | SFT | `llm_lab/training/strategies.py` | `uv run LLM-Lab train sft` |
+| 第 7 章 | DPO | `llm_lab/training/strategies.py`、`reference_cache.py` | `uv run LLM-Lab train dpo` |
+| 第 8 章 | 推理与 API | `llm_lab/inference/`、`llm_lab/api/` | `uv run LLM-Lab serve` |
+| 第 9 章 | 性能优化 | 对比实验 02 | `uv run python experiments/02_performance_optimization.py` |
+| 第 10 章 | 工程化、MoE 与蒸馏 | 对比实验 03、`llm_lab/console/` | `uv run python experiments/03_moe_distillation.py` |
+
+> 对比实验默认按正式规模运行。只想确认脚本能否跑通时，先设置环境变量 `LLM_LAB_SMOKE=1`
+> 走快速档；冒烟档只验证流程，**数字不能当作教学结论**。
 
 ## 第 0 章：5 分钟跑通整个流程
 
@@ -470,6 +492,15 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 
 * **SwiGLU 激活函数**：比传统 ReLU 效果更好，本项目默认使用
 
+### 动手：跑一个最小 Transformer
+
+```
+uv run python labs/14_transformer.py
+```
+
+实验会把一层 Transformer 的各个部件（多头注意力、FFN、残差连接、LayerNorm）单独打印出来，
+并展示张量形状如何逐层变化。先建立形状直觉，再去读架构代码会轻松很多。
+
 ### 动手：读模型架构代码
 
 打开 `pipeline/model/architecture.py`，这是整个项目最核心的文件。
@@ -561,6 +592,14 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 
 6. 重复几百万次
 
+在进入真正的预训练之前，建议先看看语言模型的早期形态——从统计式 N-gram 到前馈神经网络语言模型，它们正是 Transformer 的前身：
+
+
+```
+uv run python labs/10_ngram.py      # 统计式 N-gram：为什么会遇到稀疏灾难
+uv run python labs/17_ffnn_lm.py    # 用词向量 + 神经网络替代统计
+```
+
 ### 动手：跑一次预训练
 
 **第一步：准备数据**
@@ -568,28 +607,40 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 
 
 ```
-uv run python -m pipeline.data.prepare
+uv run LLM-Lab prepare
+
+# 教学版入口等价：
+# uv run python -m pipeline.data.prepare
 ```
 
 这会从 ModelScope 下载中文数据集，用 tokenizer 处理成二进制文件（memmap 格式，
 
 加载快、省内存），存到 `data/` 目录。
 
+准备阶段还会做几件保证训练正确的事：
+
+
+* **确定性划分 train/val**：按样本内容的 `sha256` 固定抽取约 5% 作为验证集，
+  评估只使用 val，避免「拿训练集自测」得出虚高指标
+* **跳过无效样本**：空白文本、SFT 中 labels 全被截断的对话、DPO 中一侧全被截断的偏好对
+  都会在准备阶段被拦掉，不会污染训练
+* **labels 按位置遮罩**：padding 等不参与 loss 的位置写成 `-100`，
+  损失只统计真实 token（SFT 还要额外遮掉 user 的问题部分）
+* **文件字节数严格校验**：准备完成后会检查每个阶段的数据文件与清单一致，
+  不一致会直接报错并要求重新 prepare
+
+> 数据准备完成后，可以先用 `uv run LLM-Lab ready --stage pretrain` 确认就绪。
+
 **第二步：开始预训练**
-
-
-
-```
-uv run python -m pipeline.train.pretrain
-```
-
-或者用统一 CLI：
-
-
 
 ```
 uv run LLM-Lab train pretrain
+
+# 教学版入口等价：
+# uv run python -m pipeline.train.pretrain
 ```
+
+中断后重新运行同一条命令，会从该阶段的恢复点继续（不是从头开始）。
 
 你会看到：
 
@@ -599,7 +650,8 @@ uv run LLM-Lab train pretrain
 
 * 每隔几步生成一段样本文本（看模型学得怎么样）
 
-* 自动保存最佳 checkpoint 到 `checkpoints/`
+* 训练结束时保存该阶段的最终权重为 `checkpoints/pretrain_best.pth`
+  （文件名沿用 `best`，实际是「阶段终点权重」，供 SFT 阶段加载）
 
 > 完整训练可能需要几小时到几天，取决于你的 GPU。建议先把 
 >
@@ -689,8 +741,14 @@ SFT 和预训练的训练方式几乎一样（都是预测下一个 Token），�
 
 
 ```
-<|user|>你好<|assistant|>你好！有什么可以帮你的？
+<|im_start|>user
+你好<|im_end|>
+<|im_start|>assistant
+你好！有什么可以帮你的？<|im_end|>
 ```
+
+（实际代码通过 tokenizer 的 `apply_chat_template` 生成这个格式，训练和推理共用同一模板，
+避免「训练时一种格式、推理时另一种格式」导致模型听不懂。）
 
 
 
@@ -834,6 +892,9 @@ uv run LLM-Lab train dpo
 
   β 太小，DPO 没效果；β 太大，模型会走极端
 
+* **reference_mode**：`auto`（默认，按显存决定在线计算还是用缓存）、
+  `cache`（先算一次参考分数并落盘，之后不常驻参考模型）、`online`（每次实时计算）
+
 ### 三阶段训练的完整顺序
 
 
@@ -864,9 +925,15 @@ pretrain\_best.pth    sft\_best.pth       dpo\_best.pth
 >
 > 、
 >
-> `llm_lab/training/dpo/`
+> `llm_lab/training/strategies.py`
 >
-> （工程版实现）
+> （DPOStrategy 与损失实现）
+>
+> 、
+>
+> `llm_lab/training/reference_cache.py`
+>
+> （参考分数缓存）
 
 
 
@@ -963,7 +1030,8 @@ uv run LLM-Lab generate --prompt "写一首关于春天的诗"
 
 * 如果显式绑定公网地址，会输出**无认证风险警告**
 
-* API 只实现 Chat Completions 的受控子集，未知字段返回 422 错误
+* API 只实现 Chat Completions 的受控子集：空消息、未知角色、越界的采样参数返回 422；
+  真实客户端携带的未支持字段（如 `frequency_penalty`）会被忽略，不会因此报错
 
 * 支持 SSE 流式输出（打字机效果）
 
@@ -1031,7 +1099,16 @@ uv run python experiments/02\_performance\_optimization.py
 
 你会看到每项优化省了多少显存、快了多少。
 
-### 四大优化技术详解
+这个实验的对比口径（保证结果可信）：
+
+
+* KV Cache 对比用 `temperature=0` 贪心解码，并断言「全量重算」与「缓存」两条路径逐 token 输出一致
+* 计时取多次重复的中位数，并先做 warmup 再测量
+* 同一时间只改一个开关，其余配置保持一致
+
+只想确认脚本能否跑通时，设置环境变量 `LLM_LAB_SMOKE=1` 再运行；冒烟档的数字不能当作结论。
+
+### 优化技术详解（前四项有对比实验）
 
 **1. 混合精度 AMP**
 
@@ -1264,13 +1341,27 @@ uv run LLM-Lab console
 
 
 
-* 每个 checkpoint 带**兼容性指纹**（config + tokenizer + data + stage 四元组）
+* 每个 checkpoint 带**分层兼容性指纹**：语义层（模型结构、训练配置、seed）严格校验，
+  运行时层（设备、精度、内存策略）变化时只提示、不阻止恢复——换台机器继续跑是合法场景；
+  此外还绑定 tokenizer 与数据指纹
 
 * 加载时自动校验指纹，不兼容的 checkpoint 不会误加载
 
 * 原子写入（先写临时文件，再替换），写入中断不会损坏已有文件
 
 * 写入后回读验证，确保文件完整
+
+* **数据划分与评估口径**：训练用 train、评估固定用 val；划分由样本哈希决定，
+  重建环境也能复现，不会因为「这次随机到了不同样本」导致指标漂移
+
+* **学习率步数定义**：fp16 梯度溢出导致 `optimizer.step()` 被跳过时不算一步，
+  LR 曲线与 update 计数都不会虚高
+
+* **长度分桶 + 尾部 padding 裁剪**：同批序列长度接近，减少无效计算；
+  裁掉的列全是 `-100`，loss 语义不变
+
+* **DPO 参考缓存标记**：缓存带 `building/complete` 状态，构建中断不会被误读，
+  下次会安全重建
 
 ### 就绪门禁
 
@@ -1306,6 +1397,25 @@ uv run LLM-Lab benchmark --profile balanced --steps 20
 
 评估结果同时输出 `metrics.json` 和 `metrics.txt`。
 
+### 进阶实验：MoE 与模型蒸馏
+
+```
+uv run python experiments/03_moe_distillation.py
+```
+
+实验分两部分：
+
+
+* **MoE（混合专家）**：FFN 模块的总参数约为稠密版本的 8 倍，但每个 token 只激活 top-2 专家
+  （约 1/4 的专家参数）。实验对比「参数总量」与「实际计算量」，并打印专家负载直方图
+* **蒸馏**：先充分训练一个教师模型，再让两个同预算的学生模型分别学习
+  「仅硬标签」和「0.5×KL(T=1.0) + 0.5×CE」。语料中含按真实概率抽签的随机槽位，
+  教师的概率分布携带硬标签里没有的「暗知识」
+
+自检时，教师准确率会贴着约 74% 的不确定性上限（7 个查询位中 4 个确定位、
+3 个随机位按 0.3/0.4/0.5 的真实概率取值）；明显超过这个上限反而说明数据泄漏。
+实验还附温度对照表（T=1.0/1.5/2.0），可以直观看到「蒸馏温度是双刃剑」。
+
 ### 双轨结构说明
 
 
@@ -1327,6 +1437,11 @@ uv run LLM-Lab benchmark --profile balanced --steps 20
 两者**共享模型架构**（`pipeline/model/architecture.py`），工程版在教学版基础上
 
 增加了生产级特性。学习时读教学版，正式训练用工程版 CLI 或控制台。
+
+Windows 推荐用编号脚本按顺序执行（见 `scripts/windows/README.md`）：
+`01_preflight.bat` → `02_start_console.bat`（可选）→ `03_start_pretrain.bat` →
+`04_start_sft.bat` → `05_start_dpo.bat` → `06_start_service.bat`。
+Linux 直接使用 `LLM-Lab` 命令即可。
 
 > **本章对应代码：**
 >
@@ -1442,9 +1557,9 @@ A：看 loss 曲线是否稳定下降；每隔几步的样本生成质量是否�
 
 **Q：数据在哪里下载？**
 
-A：运行 `setup.bat -WithData` 或 `pipeline.data.prepare`，自动从 ModelScope 下载
+A：运行 `setup.bat -WithData` 或 `uv run LLM-Lab prepare`，自动从 ModelScope 下载
 
-中文数据集（约 10GB），存到 `data/` 目录。
+中文数据集（约 10GB），存到 `data/` 目录。训练本身不会自动下载数据。
 
 
 
@@ -1454,23 +1569,48 @@ A：运行 `setup.bat -WithData` 或 `pipeline.data.prepare`，自动从 ModelSc
 
 
 
-| 想学什么           | 看哪个文件                                         |
+| 想学什么           | 看哪个文件 / 实验                                         |
 | -------------- | --------------------------------------------- |
-| Token 分词       | `labs/15_tokenizer.py`                        |
-| Embedding 词向量  | `labs/11_word_embedding.py`                        |
+| 5 分钟全流程        | `quickstart.py`                               |
+| 环境体检 + 显存预算表   | `check_env.py`（等价 `LLM-Lab doctor`）           |
+| **概念实验（17 个）** |                                               |
+| 向量与相似度         | `labs/01_vector.py`                           |
+| 矩阵与线性变换        | `labs/02_matrix.py`                           |
+| 梯度与梯度下降        | `labs/03_gradient.py`                         |
+| 概率与交叉熵         | `labs/04_probability.py`                      |
+| 单个神经元          | `labs/05_neuron.py`                           |
+| 激活函数           | `labs/06_activation.py`                       |
+| 损失函数           | `labs/07_loss_function.py`                    |
+| 反向传播           | `labs/08_backprop.py`                         |
+| 神经网络训练         | `labs/09_neural_network.py`                   |
+| N-gram 语言模型     | `labs/10_ngram.py`                            |
+| 词向量 Embedding  | `labs/11_word_embedding.py`                   |
+| FFNN 语言模型（N-gram 到 RNN 的桥梁） | `labs/17_ffnn_lm.py`          |
+| RNN 与 LSTM      | `labs/12_rnn_lstm.py`                         |
 | 注意力机制          | `labs/13_attention.py`                        |
-| 注意力对比实验        | `experiments/01_with_vs_without_attention.py` |
-| 性能优化对比         | `experiments/02_performance_optimization.py`  |
+| Transformer 架构 | `labs/14_transformer.py`                      |
+| Tokenizer 分词   | `labs/15_tokenizer.py`                        |
+| 编码器-解码器        | `labs/16_encoder_decoder.py`                  |
+| **对比实验（3 个）**   |                                               |
+| 有注意力 vs 无注意力   | `experiments/01_with_vs_without_attention.py` |
+| 性能优化开关对比       | `experiments/02_performance_optimization.py`  |
+| MoE 与模型蒸馏       | `experiments/03_moe_distillation.py`          |
+| **核心源码**        |                                               |
 | 模型架构（最核心）      | `pipeline/model/architecture.py`              |
-| 训练循环           | `pipeline/train/trainer.py`                   |
 | 数据预处理          | `pipeline/data/prepare.py`                    |
-| 推理服务           | `pipeline/serve/server.py`                    |
+| 教学版训练循环        | `pipeline/train/trainer.py`                   |
+| 教学版推理服务        | `pipeline/serve/server.py`                    |
 | 配置与显存估算        | `core/config.py`                              |
 | 硬件探测与校准        | `core/hardware.py`                            |
 | 工程版训练器         | `llm_lab/training/trainer.py`                 |
 | 工程版 checkpoint | `llm_lab/training/checkpoints.py`             |
+| DPO 策略与参考缓存    | `llm_lab/training/strategies.py`、`reference_cache.py` |
 | 统一 CLI         | `llm_lab/cli.py`                              |
 | 训练控制台          | `llm_lab/console/`                            |
+| **脚本与文档**       |                                               |
+| Windows 启动脚本    | `setup.bat`、`scripts/windows/README.md`       |
+| Linux 启动脚本      | `setup.sh`、`scripts/prepare_full_run.sh`      |
+| 全量测试           | `tests/`（230+ 用例）                            |
 | 完整学习路线         | `docs/guide.md`                               |
 | 常见问题           | `docs/faq.md`                                 |
 | 架构说明           | `docs/architecture.md`                        |

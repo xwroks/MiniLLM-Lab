@@ -196,6 +196,28 @@
 - 复评报告加 2026-10-23 基线注记（234 passed, 1 skipped）；
   历史规划文档在 `docs/dev/README.md` 增加「.ps1 已替换为 .bat」现状注记
 
+**教程同步重构（本批）**
+
+- `docs/ai-tutorial.md`
+  - 新增「教程地图」：章节 ↔ 实验/源码 ↔ 运行命令，标注实验 01–03 与
+    `LLM_LAB_SMOKE=1` 冒烟口径
+  - 第 4 章补 `labs/14_transformer.py`；第 5 章补 `labs/10_ngram.py` /
+    `labs/17_ffnn_lm.py` 的衔接，并新增数据准备说明（哈希划分 val、
+    跳过无效样本、`-100` 遮罩、字节数校验）与阶段终点 checkpoint 语义
+  - 第 6 章对话模板改为真实 `<|im_start|>` 格式；第 7 章补 `reference_mode`，
+    工程版路径改为 `strategies.py` / `reference_cache.py`
+  - 第 8 章 API 口径更正：未支持的可选字段被忽略，结构错误才返回 422
+  - 第 9 章补实验测量口径（贪心一致性断言 / 中位数计时 / 单变量）与冒烟说明
+  - 第 10 章新增「进阶实验：MoE 与模型蒸馏」、分层指纹与训练可靠性细节
+  - 附录索引扩为 17 个 lab + 3 个对比实验 + 脚本/测试/源码完整清单；
+    数据下载答案改为 `LLM-Lab prepare`
+- `docs/tutorial/*.html`
+  - 安装章节改为 `.bat`（uv 前置、无需执行策略、预算表预期输出）
+  - 修正 `LLM-Lab train --stage X` → `train X`、`evaluate` 补阶段参数
+  - 附录补脚本/测试行
+- `docs/guide.md`、`docs/faq.md`：API 未知字段口径同步
+- `experiments/03_moe_distillation.py`：自检文案明确「FFN 总参数」是稠密的 ~8 倍
+
 ---
 
 ## [1.0.0] - 2026-09-30

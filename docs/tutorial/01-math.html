@@ -632,31 +632,31 @@ body {
         <h3>环境怎么搭</h3>
         <p>在开始之前，你只需要准备一样东西：</p>
         <ol>
-          <li><strong>PowerShell</strong>：Windows 自带的命令行工具。按 <span class="inline-code">Win + X</span>，选「终端」或「Windows PowerShell」就能打开。</li>
+          <li><strong>命令提示符（cmd）或 PowerShell</strong>：Windows 自带的命令行工具。按 <span class="inline-code">Win + X</span>，选「终端」或「命令提示符」就能打开。项目脚本是原生 <span class="inline-code">.bat</span>，两种终端都能直接运行。</li>
         </ol>
-        <p>Python 和 uv 都不需要你手动安装——一键部署脚本会自动帮你装好。在 PowerShell 里进入项目目录，运行：</p>
+        <p>先确认电脑上装了 <span class="inline-code">uv</span>（本项目用它管理 Python 和依赖）。如果没有，按 <span class="inline-code">setup.bat</span> 的提示从 <span class="inline-code">https://astral.sh/uv</span> 安装一次即可。然后进入项目目录，运行：</p>
         <div class="code-block">
-          <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+          <div class="code-header"><span class="code-lang">cmd / PowerShell</span><button class="copy-btn">复制</button></div>
           <pre><code>cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
-.\setup.ps1</code></pre>
+setup.bat -WithData</code></pre>
         </div>
-        <p>脚本会自动完成：安装 uv → 用 uv 安装 Python 3.12 → 安装所有依赖 → 运行环境体检。如果缺什么，它会帮你装好。</p>
+        <p>脚本会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。</p>
         <div class="callout callout-warning" style="margin-top:12px">
-          <div class="callout-title">如果 PowerShell 阻止运行脚本</div>
-          <p style="margin:0">提示「无法加载文件，因为在此系统上禁止运行脚本」时，先运行一次：<span class="inline-code">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</span>，输入 Y 确认，然后再运行 setup.ps1。这是 Windows 的安全策略，只需要设置一次。</p>
+          <div class="callout-title">不需要改 PowerShell 执行策略</div>
+          <p style="margin:0">批处理脚本不受 <span class="inline-code">ExecutionPolicy</span> 限制。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run LLM-Lab prepare</span>。</p>
         </div>
 
         <div class="hands-on">
           <div class="hands-on-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            跑起来看看：环境检测（setup.ps1 完成后运行）
+            跑起来看看：环境检测（setup.bat 完成后运行）
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">cmd / PowerShell</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run LLM-Lab doctor</code></pre>
           </div>
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 GPU 型号、显存、PyTorch 版本、CUDA 可用性、数据就绪状态等一整套检查。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
-          <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>设备: GPU (NVIDIA GeForce RTX xxxx, xx.xGB)<br>精度: bf16<br>显存预算: xx.xGB / xx.xGB<br>数据就绪: ✅</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
+          <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>[PASS] data.pretrain: xxxx 条，seq_len=512<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
           <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>
         </div>
 
@@ -670,7 +670,7 @@ body {
             <li>如果模型每次都选概率最高的下一个字，生成的文字会有什么问题？（提示：想想多样性）</li>
           </ol>
         </div>
-        <div class="code-ref">对应代码：setup.ps1（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
+        <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
       </section>
 <section class="chapter" id="ch1">
         <div class="chapter-header">

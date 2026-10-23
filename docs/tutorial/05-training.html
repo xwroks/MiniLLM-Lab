@@ -660,7 +660,7 @@ body {
         <p>预训练后的模型是一个「语言模型」——给它开头，它能续写文本。但它还不是一个「助手」——你问它问题，它可能继续编故事而不是回答问题；你让它写邮件，它可能不知道格式。要让它成为有用的助手，还需要监督微调（SFT）和偏好对齐（DPO/RLHF）。</p>
 
         <h3>本项目的预训练</h3>
-        <p>LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 <span class="inline-code">uv run LLM-Lab prepare</span> 准备数据，<span class="inline-code">uv run LLM-Lab train --stage pretrain</span> 开始预训练。</p>
+        <p>LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 <span class="inline-code">uv run LLM-Lab prepare</span> 准备数据，<span class="inline-code">uv run LLM-Lab train pretrain</span> 开始预训练。</p>
 
         <h3>总结</h3>
         <p>从「怎么让模型学会语言」出发，我们发现「下一个词预测」这个简单任务能逼出通用语言能力。预训练用海量数据训练模型，是大模型能力的基础。但预训练后的模型只是「会接话」，还需要SFT和DPO才能成为「会帮忙」的助手。</p>
@@ -673,7 +673,7 @@ body {
           <div class="code-block">
             <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run LLM-Lab prepare
-uv run LLM-Lab train --stage pretrain</code></pre>
+uv run LLM-Lab train pretrain</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
@@ -716,7 +716,7 @@ uv run LLM-Lab train --stage pretrain</code></pre>
         <p>SFT后的模型能理解指令并给出有用的回答——你问它问题，它会回答而不是续写。但SFT有一个局限：它只能模仿训练数据中的回答风格。如果训练数据里的回答都很简短，模型就不会给出详细回答；如果训练数据里有错误，模型也会学到错误。要让模型的回答更符合人类偏好，还需要偏好对齐（DPO/RLHF）。</p>
 
         <h3>本项目的SFT</h3>
-        <p>LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分损失→微调→保存。用 <span class="inline-code">uv run LLM-Lab train --stage sft</span> 开始监督微调。</p>
+        <p>LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分损失→微调→保存。用 <span class="inline-code">uv run LLM-Lab train sft</span> 开始监督微调。</p>
 
         <h3>总结</h3>
         <p>从「预训练模型只会接话不会听话」出发，我们用「指令-回答对」来微调模型，让它学会理解指令并给出有用回答。SFT用更小的学习率、更少的步数、只计算回答部分损失，把「语言模型」变成「指令遵循模型」。但SFT只能模仿训练数据，要让回答更符合人类偏好，还需要DPO。</p>
@@ -728,7 +728,7 @@ uv run LLM-Lab train --stage pretrain</code></pre>
           </div>
           <div class="code-block">
             <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
-            <pre><code>uv run LLM-Lab train --stage sft</code></pre>
+            <pre><code>uv run LLM-Lab train sft</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在预训练模型基础上用指令-回答对微调，观察模型从「会接话」变成「会听话」。</p>
         </div>
@@ -801,7 +801,7 @@ uv run LLM-Lab train --stage pretrain</code></pre>
         </div>
 
         <h3>本项目的DPO</h3>
-        <p>LLM-Lab实现了DPO偏好对齐：准备偏好对数据→计算DPO损失→微调。用 <span class="inline-code">uv run LLM-Lab train --stage dpo</span> 开始偏好对齐。</p>
+        <p>LLM-Lab实现了DPO偏好对齐：准备偏好对数据→计算DPO损失→微调。用 <span class="inline-code">uv run LLM-Lab train dpo</span> 开始偏好对齐。</p>
 
         <h3>三阶段训练总结</h3>
         <p>大模型的训练是三个阶段：</p>
@@ -819,7 +819,7 @@ uv run LLM-Lab train --stage pretrain</code></pre>
           </div>
           <div class="code-block">
             <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
-            <pre><code>uv run LLM-Lab train --stage dpo</code></pre>
+            <pre><code>uv run LLM-Lab train dpo</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
         </div>
