@@ -160,6 +160,12 @@ def test_interactive_demos_have_expected_mount_points():
         assert mount in text, f"{filename} 缺少挂载点 {mount}"
 
 
+def test_no_duplicate_style_open_tags():
+    for page in (DOCS / "tutorial").glob("*.html"):
+        text = read(page)
+        assert not re.search(r"<style>\s*<style>", text), f"{page.name} 有重复的 <style> 开标签"
+
+
 def test_demos_use_shared_light_theme():
     demo_dir = DOCS / "tutorial" / "demos"
     css = read(demo_dir / "demo.css")
