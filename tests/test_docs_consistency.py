@@ -105,7 +105,7 @@ def test_tutorial_has_no_mermaid_left():
 
 
 def test_diagram_style_tokens_are_normalized():
-    allowed_widths = {"1.5", "1.75", "2", "2.5"}
+    allowed_widths = {"0.75", "0.875", "1", "1.25", "1.5", "1.75", "2", "2.5"}
     for path in (DOCS / "diagrams").glob("*.svg"):
         text = read(path)
         widths = set(re.findall(r'stroke-width="([0-9.]+)"', text))
@@ -140,6 +140,31 @@ def test_inline_svg_diagrams_use_light_palette():
                     assert luminance(color) < 0.6, f"{name} 有浅色文字 fill=#{color}"
                 elif tag.lower() == "rect":
                     assert luminance(color) > 0.55, f"{name} 有深色矩形 fill=#{color}"
+
+
+def test_coordinate_charts_use_thin_lines_and_small_points():
+    math = read(DOCS / "tutorial" / "01-math.html")
+    scatter = next(
+        svg for svg in re.findall(r"<svg\b.*?</svg>", math, re.S) if "凶猛度" in svg
+    )
+    assert 'stroke-width="0.75"' in scatter
+    assert 'r="2.5"' in scatter
+    assert 'stroke-width="1.5"' not in scatter
+
+    nlp = read(DOCS / "tutorial" / "03-nlp.html")
+    embedding = next(
+        svg for svg in re.findall(r"<svg\b.*?</svg>", nlp, re.S)
+        if 'cx="150" cy="180"' in svg
+    )
+    assert 'stroke-width="0.75"' in embedding
+    assert 'r="2.5"' in embedding
+
+    vector = read(DOCS / "diagrams" / "vector-similarity.svg")
+    assert 'stroke-width="0.75"' in vector
+    assert 'r="8"' in vector
+    gradient = read(DOCS / "diagrams" / "gradient-descent.svg")
+    assert 'stroke-width="1.25"' in gradient
+    assert 'r="5"' in gradient
 
 
 def test_html_pages_include_diagram_animation_layer():

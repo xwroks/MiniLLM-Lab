@@ -714,17 +714,17 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
         
         <div class="figure">
           <svg viewBox="0 0 650 290"ns="http://www.w3.org/2000/svg">
-            <line x1="50" y1="140" x2="560" y2="140" stroke="#5A6172" stroke-width="1"/>
-            <line x1="300" y1="20" x2="300" y2="260" stroke="#5A6172" stroke-width="1"/>
+            <line x1="50" y1="140" x2="560" y2="140" stroke="#5A6172" stroke-width="0.75"/>
+            <line x1="300" y1="20" x2="300" y2="260" stroke="#5A6172" stroke-width="0.75"/>
             <text x="640" y="145" text-anchor="end" fill="#5A6172" font-size="10">x</text>
             <text x="295" y="15" fill="#5A6172" font-size="10">y</text>
-            <path d="M 50 200 Q 200 195 280 160 Q 300 140 320 120 Q 400 85 560 80" fill="none" stroke="#3b82f6" stroke-width="2"/>
+            <path d="M 50 200 Q 200 195 280 160 Q 300 140 320 120 Q 400 85 560 80" fill="none" stroke="#3b82f6" stroke-width="1.25"/>
             <text x="480" y="75" fill="#1D4ED8" font-size="11">Sigmoid (0~1)</text>
-            <path d="M 50 210 Q 250 205 290 160 Q 300 140 310 120 Q 350 75 560 70" fill="none" stroke="#f59e0b" stroke-width="2"/>
+            <path d="M 50 210 Q 250 205 290 160 Q 300 140 310 120 Q 350 75 560 70" fill="none" stroke="#f59e0b" stroke-width="1.25"/>
             <text x="480" y="60" fill="#B45309" font-size="11">Tanh (-1~1)</text>
-            <path d="M 50 140 L 298 140 L 302 138 L 560 30" fill="none" stroke="#22c55e" stroke-width="2.5"/>
+            <path d="M 50 140 L 298 140 L 302 138 L 560 30" fill="none" stroke="#22c55e" stroke-width="1.25"/>
             <text x="480" y="25" fill="#15803D" font-size="11">ReLU (max(0,x))</text>
-            <path d="M 50 155 Q 200 152 280 145 Q 300 140 320 130 Q 400 95 560 50" fill="none" stroke="#06b6d4" stroke-width="2" stroke-dasharray="5,3"/>
+            <path d="M 50 155 Q 200 152 280 145 Q 300 140 320 130 Q 400 95 560 50" fill="none" stroke="#06b6d4" stroke-width="1.25" stroke-dasharray="5,3"/>
             <text x="480" y="45" fill="#0E7490" font-size="11">SwiGLU (现代)</text>
             <text x="300" y="275" text-anchor="middle" fill="#5A6172" font-size="11">激活函数演化：Sigmoid→Tanh→ReLU→SwiGLU，解决梯度消失并增强表达</text>
           </svg>
@@ -1005,15 +1005,15 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
         
         <div class="figure">
           <svg viewBox="0 0 650 250" xmlns="http://www.w3.org/2000/svg">
-            <line x1="50" y1="200" x2="560" y2="200" stroke="#5A6172" stroke-width="1.5"/>
-            <line x1="50" y1="200" x2="50" y2="30" stroke="#5A6172" stroke-width="1.5"/>
+            <line x1="50" y1="200" x2="560" y2="200" stroke="#5A6172" stroke-width="0.75"/>
+            <line x1="50" y1="200" x2="50" y2="30" stroke="#5A6172" stroke-width="0.75"/>
             <text x="640" y="205" text-anchor="end" fill="#5A6172" font-size="11">训练步数 →</text>
             <text x="30" y="25" fill="#5A6172" font-size="11">Loss</text>
-            <path d="M 60 60 Q 150 80 250 120 Q 350 160 550 190" fill="none" stroke="#ef4444" stroke-width="2"/>
+            <path d="M 60 60 Q 150 80 250 120 Q 350 160 550 190" fill="none" stroke="#ef4444" stroke-width="1.25"/>
             <text x="480" y="180" fill="#B91C1C" font-size="11">验证集 Loss（上升=过拟合）</text>
-            <path d="M 60 60 Q 150 90 250 130 Q 350 155 550 170" fill="none" stroke="#22c55e" stroke-width="2"/>
+            <path d="M 60 60 Q 150 90 250 130 Q 350 155 550 170" fill="none" stroke="#22c55e" stroke-width="1.25"/>
             <text x="480" y="155" fill="#15803D" font-size="11">训练集 Loss（持续下降）</text>
-            <line x1="250" y1="30" x2="250" y2="200" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,3"/>
+            <line x1="250" y1="30" x2="250" y2="200" stroke="#f59e0b" stroke-width="0.75" stroke-dasharray="5,3"/>
             <text x="255" y="45" fill="#B45309" font-size="11">最佳点</text>
             <text x="300" y="235" text-anchor="middle" fill="#5A6172" font-size="11">训练Loss一直降，但验证Loss开始升——模型在「背答案」而不是「学规律」</text>
           </svg>

@@ -16,16 +16,16 @@
   <text x="410" y="56" text-anchor="middle" class="label">L(w) = (w - 3)²，谷底在 w = 3</text>
 
   <!-- axes -->
-  <line x1="80" y1="360" x2="760" y2="360" stroke="#cbd5e1" stroke-width="1.75"/>
-  <line x1="80" y1="360" x2="80" y2="90" stroke="#cbd5e1" stroke-width="1.75"/>
+  <line x1="80" y1="360" x2="760" y2="360" stroke="#cbd5e1" stroke-width="0.75"/>
+  <line x1="80" y1="360" x2="80" y2="90" stroke="#cbd5e1" stroke-width="0.75"/>
   <text x="764" y="364" class="label">w</text>
   <text x="62" y="86" class="label">loss</text>
 
   <!-- loss curve -->
-  <path d="M 80 150 Q 420 470 760 150" fill="none" stroke="#4F46E5" stroke-width="2.5"/>
+  <path d="M 80 150 Q 420 470 760 150" fill="none" stroke="#4F46E5" stroke-width="1.25"/>
 
   <!-- sampled gradient arrows -->
-  <g stroke="#f59e0b" stroke-width="2" fill="none">
+  <g stroke="#f59e0b" stroke-width="1" fill="none">
     <line x1="150" y1="212" x2="200" y2="246" marker-end="url(#arrowAmber)"/>
     <line x1="250" y1="282" x2="292" y2="308" marker-end="url(#arrowAmber)"/>
     <line x1="350" y1="326" x2="386" y2="342" marker-end="url(#arrowAmber)"/>
@@ -34,21 +34,21 @@
     <line x1="670" y1="246" x2="720" y2="212" marker-end="url(#arrowAmber)"/>
   </g>
   <defs>
-    <marker id="arrowAmber" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#f59e0b"/></marker>
+    <marker id="arrowAmber" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#f59e0b"/></marker>
   </defs>
 
   <!-- trail dots -->
   <g fill="#94a3b8" class="trail" stroke="none">
-    <circle cx="150" cy="212" r="4"/><circle cx="250" cy="282" r="4"/>
-    <circle cx="350" cy="326" r="4"/><circle cx="470" cy="342" r="4"/>
-    <circle cx="570" cy="308" r="4"/><circle cx="670" cy="246" r="4"/>
+    <circle cx="150" cy="212" r="2"/><circle cx="250" cy="282" r="2"/>
+    <circle cx="350" cy="326" r="2"/><circle cx="470" cy="342" r="2"/>
+    <circle cx="570" cy="308" r="2"/><circle cx="670" cy="246" r="2"/>
   </g>
 
   <!-- moving ball along the curve -->
-  <circle r="10" fill="#ef4444" class="ball">
+  <circle r="5" fill="#ef4444" class="ball">
     <animateMotion dur="5s" repeatCount="indefinite" path="M 80 150 Q 420 470 760 150"/>
   </circle>
-  <circle cx="420" cy="360" r="10" fill="#ef4444" opacity=".55"/>
+  <circle cx="420" cy="360" r="5" fill="#ef4444" opacity=".55"/>
 
   <!-- labels -->
   <text x="120" y="198" class="note">起点：梯度大，步子大</text>
