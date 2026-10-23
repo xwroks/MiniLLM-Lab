@@ -696,7 +696,13 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
         </div>
         <p>一个神经元 = <code>加权和 + 激活函数</code>。<code>torch.dot(x, w)</code> 算加权和，<code>sigmoid</code> 把它压缩到 0-1 之间。大模型就是把几百万个这样的神经元堆起来。</p>
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/05_neuron.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算一个神经元的加权和与激活值。</p>
+        </div>
+</section>
 
 
       <!-- ========== 激活函数——给网络引入「弯折」 ========== -->
@@ -782,7 +788,13 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
         </div>
         <p>ReLU 最常用（计算快、缓解梯度消失），公式就是 <code>max(0, x)</code>。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。</p>
 <div class="code-ref">对应代码：labs/06_activation.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/06_activation.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 ReLU/Sigmoid/Tanh 的曲线。</p>
+        </div>
+</section>
 
 
       <!-- ========== 损失函数——「错得有多离谱」怎么变成一个数 ========== -->
@@ -856,7 +868,13 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
         </div>
         <p>MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分布差多少"。实验中用 <code>F.mse_loss</code> 和 <code>F.cross_entropy</code> 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。</p>
 <div class="code-ref">对应代码：labs/07_loss_function.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/07_loss_function.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE 与交叉熵对错误预测的惩罚。</p>
+        </div>
+</section>
 
 
       <!-- ========== 反向传播——梯度是怎么算出来的 ========== -->
@@ -972,7 +990,13 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
         <h3>PyTorch 自动求导</h3>
         <p>你不需要手算梯度！只要设置 <span class="inline-code">requires_grad=True</span>，前向传播算出 loss，调用 <span class="inline-code">loss.backward()</span>，所有参数的 <span class="inline-code">.grad</span> 就自动填好了。优化器会读取梯度并更新参数。</p>
 
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
+        </div>
+</section>
 <section class="chapter" id="ch10">
         <div class="chapter-header">
           <span class="chapter-num">CHAPTER 10 · 神经网络</span>
@@ -1067,7 +1091,13 @@ optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
         </div>
         <p>实验用自定义类 <code>nn.Module</code> 定义最小网络（只有一层 <code>nn.Linear</code>），目标是学 y = 2x + 1。<code>nn.MSELoss</code> 算损失，<code>SGD</code> 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。</p>
 <div class="code-ref">对应代码：labs/09_neural_network.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/09_neural_network.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 10 行代码如何学会 y=2x+1。</p>
+        </div>
+</section>
 
 
       <!-- ========== N-gram——语言的概率游戏 ========== -->

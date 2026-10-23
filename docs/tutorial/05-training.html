@@ -678,7 +678,14 @@ uv run LLM-Lab train pretrain</code></pre>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
         <div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/trainer.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run LLM-Lab prepare
+uv run LLM-Lab train pretrain</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">准备数据并启动预训练；中断后重跑会从恢复点继续。</p>
+        </div>
+</section>
 
 
       <!-- ========== 监督微调SFT——让模型学会「听话」 ========== -->
@@ -733,7 +740,13 @@ uv run LLM-Lab train pretrain</code></pre>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在预训练模型基础上用指令-回答对微调，观察模型从「会接话」变成「会听话」。</p>
         </div>
         <div class="code-ref">对应代码：pipeline/train/trainer.py 中的 SFT 部分</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run LLM-Lab train sft</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">在预训练权重上做对话微调，只对 assistant 回复算 loss。</p>
+        </div>
+</section>
 
 
       <!-- ========== DPO偏好对齐——让模型学会「说人话」 ========== -->
@@ -824,7 +837,13 @@ uv run LLM-Lab train pretrain</code></pre>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
         </div>
         <div class="code-ref">对应代码：pipeline/train/trainer.py 中的 DPO 部分</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run LLM-Lab train dpo</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
+        </div>
+</section>
 
 
       <!-- ========== 推理与部署——训练好的模型怎么用 ========== -->

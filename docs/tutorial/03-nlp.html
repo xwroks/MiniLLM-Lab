@@ -687,7 +687,13 @@ for i in range(len(words) - 2):
         </div>
         <p>N-gram 纯靠统计：数"前面N个词后面跟着什么词"的次数，预测时选次数最多的。简单但有效，是理解语言模型的起点。</p>
 <div class="code-ref">对应代码：labs/10_ngram.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/10_ngram.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">体验 N-gram 的稀疏灾难与固定窗口。</p>
+        </div>
+</section>
 
 
       <!-- ========== 词向量——词的含义如何变成坐标 ========== -->
@@ -784,7 +790,13 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
         </div>
         <p><code>nn.Embedding</code> 本质是一个查找表：输入词 id，输出对应的向量。向量不是人为指定的，而是模型在训练中自动学出来的——语义相近的词，向量方向也相近。</p>
 <div class="code-ref">对应代码：labs/11_word_embedding.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/11_word_embedding.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看语义相近的词如何在向量空间靠近。</p>
+        </div>
+</section>
 
 
 <!-- ========== 前馈神经网络语言模型——N-gram之后的第一次革命 ========== -->
@@ -835,7 +847,13 @@ probs = softmax(logits)  # 下一个词的概率分布</code></pre>
         </div>
         <p>FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。</p>
 <div class="code-ref">对应代码：labs/17_ffnn_lm.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
+        </div>
+</section>
 
             <!-- ========== RNN 与 LSTM——序列模型的演进 ========== -->
 <section class="chapter" id="ch13">
@@ -980,7 +998,13 @@ output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
         </ol>
         <p>Transformer 用自注意力一次看到所有词，完全并行，GPU 利用率高。这就是 GPT 用 Transformer 而不是 RNN 的原因。</p>
 
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/12_rnn_lstm.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
+        </div>
+</section>
 
 </div>
 </div>

@@ -729,6 +729,13 @@ print(result.text)</code></pre>
           <img src="../diagrams/kv-cache.svg" alt="KV Cache 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：历史 K/V 复用，新 token 只追加一格</figcaption>
         </figure>
+
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run LLM-Lab serve
+uv run python labs/21_sparse_attention.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。</p>
+        </div>
 </section>
 
 
@@ -806,7 +813,13 @@ print(result.text)</code></pre>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比有无KV缓存、不同精度的速度和显存差异，直观感受性能优化的效果。</p>
         </div>
         <div class="code-ref">对应代码：experiments/02_performance_optimization.py、llm_lab/inference/generation.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python experiments/02_performance_optimization.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 AMP/SDPA/检查点/KV Cache 的显存与速度收益。</p>
+        </div>
+</section>
 
       <!-- ========== 工程进阶与MoE——大模型的效率革命 ========== -->
 <section class="chapter" id="ch23">
@@ -914,6 +927,12 @@ print(result.text)</code></pre>
           <img src="../diagrams/moe-routing.svg" alt="MoE 路由动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：Router 只激活 top-2 专家，其余跳过计算</figcaption>
         </figure>
+
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python experiments/03_moe_distillation.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
+        </div>
 </section>
 
 

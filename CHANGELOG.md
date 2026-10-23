@@ -290,6 +290,23 @@
   挂载点与脚本存在
 - 全量：250 passed, 1 skipped
 
+**HTML 教程同步 + 分词/梯度演示（本批）**
+
+- 新增 `docs/tutorial/00-basics.html`：10 节基础卷 HTML 版（手算示例、代码块、
+  折叠答案小测），侧边栏新增「基础卷 · 先修」B1–B10 入口
+- HTML 各章补「跑起来（对应实验）」：22 个 lab + quickstart + 三阶段训练命令，
+  HTML 教程现在覆盖全部实验；附录补基础卷与视觉图集行
+- 新增 `diagrams/tokenizer-split.svg` 动画与 `demos/tokenizer.html`
+  实时分词演示（子词拆分/中文切分/字符数与 token 数对比）
+- 新增 `demos/gradient.html`：学习率滑块、单步/自动、震荡与发散可视化
+- 视觉图集扩展到 8 张动画 + 6 个交互演示；Markdown 第 1/4 章与
+  HTML 第 4/16 章补入口
+- `tests/test_docs_consistency.py` 增至 13 项：新增 HTML 覆盖全部 lab、
+  基础卷 10 节完整性
+- 浏览器实测：基础卷 11 个 section/10 个代码块；分词 unhappy→un+happy、
+  strawberry→straw+berry；梯度 lr=1.2 会持续震荡/发散
+- 全量：252 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

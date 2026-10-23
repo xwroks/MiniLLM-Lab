@@ -115,9 +115,9 @@
 > 练习与答案：章节练习、22 个 lab 的「改一改」任务和综合项目题见
 > [docs/exercises.md](exercises.md)。
 
-> 动态图集：7 张动画 SVG（向量、梯度、注意力、多头、残差、KV Cache、MoE）、
-> Transformer 全景图和 4 个交互演示（Softmax 温度、注意力热力图、多头切换、残差开关）
-> 见 [docs/tutorial/visuals.html](tutorial/visuals.html)（浏览器直接打开）。
+> 动态图集：8 张动画 SVG（向量、梯度、Tokenizer、注意力、多头、残差、KV Cache、MoE）、
+> Transformer 全景图和 6 个交互演示（Softmax 温度、梯度下降、分词、注意力热力图、
+> 多头切换、残差开关）见 [docs/tutorial/visuals.html](tutorial/visuals.html)（浏览器直接打开）。
 
 ### 五卷 30 课路线对照
 
@@ -351,6 +351,8 @@ w ← w - lr × dL/dw
 ![梯度下降动画](diagrams/gradient-descent.svg)
 
 > 动画：小球沿损失曲线下山；起点梯度大、步子大，谷底附近梯度趋近 0、自动减速。
+
+> 交互：打开 [梯度下降演示](tutorial/demos/gradient.html)，拖动学习率、单步/自动观察震荡与发散。
 
 **发现不足：** 山谷狭长时，SGD 会在陡峭方向来回震荡；学习率太大直接跨过谷底，
 太小又走不动。
@@ -805,6 +807,11 @@ flowchart LR
     C --> D["Token IDs<br/>[2345, 678, 90, 12]"]
     D --> E["Embedding 向量"]
 ```
+
+![Tokenizer 分词动画](diagrams/tokenizer-split.svg)
+
+> 动画/交互：同一段文本被切成不同 token。打开 [分词演示](tutorial/demos/tokenizer.html)
+> 输入中英文，实时查看 token 数与切分结果。
 
 ### 概念解释
 

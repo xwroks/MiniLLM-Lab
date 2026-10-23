@@ -741,6 +741,14 @@ output = weights @ V  # 加权求和：每个词聚合相关词的信息</code><
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：拆头 → 各头独立计算 → 拼接 → 输出投影</figcaption>
         </figure>
         <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/multihead.html" target="_blank">切换三个头 →</a></p>
+
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/13_attention.py
+uv run python labs/19_multihead_attention.py
+uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看单头/多头权重，以及有无注意力的复制成功率对比。</p>
+        </div>
 </section>
 
 
@@ -873,6 +881,13 @@ x = x + ffn(x)            # FFN残差</code></pre>
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：残差直通给梯度一条高速公路，LayerNorm 稳定尺度</figcaption>
         </figure>
         <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/residual.html" target="_blank">打开残差开关 →</a></p>
+
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/14_transformer.py
+uv run python labs/20_residual_layernorm.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">拆解 Transformer，并对比残差/LayerNorm 对深层梯度的影响。</p>
+        </div>
 </section>
 
 
@@ -983,7 +998,19 @@ print(tokenizer.vocab_size)         # 词表大小
         </div>
         <p>Tokenizer 是文字和数字的桥梁：<code>encode</code> 把文字切成 token 再转成 id，<code>decode</code> 反过来。BPE 算法会把常用组合合并成一个 token（如 strawberry → straw+berry），平衡词表大小和表达能力。</p>
 <div class="code-ref">对应代码：labs/15_tokenizer.py、pipeline/data/prepare.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/15_tokenizer.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看一句话如何被切成 token 并映射成 ID。</p>
+        </div>
+
+        <figure style="margin:24px 0;text-align:center">
+          <img src="../diagrams/tokenizer-split.svg" alt="Tokenizer 分词动画" style="width:100%;max-width:860px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：同一段文本被切成多个 token，英文可能拆成子词，中文按字/词切分</figcaption>
+        </figure>
+        <p style="text-align:center;font-size:13px"><a href="demos/tokenizer.html" target="_blank">打开分词演示 →</a></p>
+</section>
 
 
       <!-- ========== 编码器与解码器——BERT为什么不能生成文章 ========== -->
@@ -1095,7 +1122,13 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
         </div>
         <p>编码器用双向注意力理解完整输入，解码器用单向注意力逐词生成，交叉注意力让解码器能"看到"编码器的输出。GPT 只用解码器（适合生成），BERT 只用编码器（适合理解），翻译任务用完整的编解码架构。</p>
 <div class="code-ref">对应代码：labs/16_encoder_decoder.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/16_encoder_decoder.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比编码器、解码器与编码器-解码器结构。</p>
+        </div>
+</section>
 
 
       <!-- ========== 预训练——让模型学会「接话」 ========== -->

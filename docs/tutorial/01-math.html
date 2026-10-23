@@ -780,7 +780,13 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
 
         <p>接下来的每一章，就把这条流水线的一个环节拆开来，慢慢讲清楚。</p>
         <div class="code-ref">对应代码：quickstart.py（约 170 行，整个项目的最小缩影）</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python quickstart.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">5 分钟跑通：建模型 → 训练 200 步 → 生成一句话。</p>
+        </div>
+</section>
 
                   <!-- ========== 向量——把世界变成数字 ========== -->
 <section class="chapter" id="ch2">
@@ -1081,6 +1087,12 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
           <img src="../diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：夹角越小，余弦相似度越高；长度不影响余弦</figcaption>
         </figure>
+
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
+        </div>
 </section>
 
 
@@ -1179,7 +1191,13 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
         </div>
         <p><code>W @ x</code> 是矩阵乘法的简写。神经网络每一层就是 <code>输出 = 激活(权重 × 输入 + 偏置)</code>，矩阵乘法是核心计算。</p>
 <div class="code-ref">对应代码：labs/02_matrix.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察矩阵如何旋转、拉伸、翻转单位正方形。</p>
+        </div>
+</section>
 
 
       <!-- ========== 梯度——蒙着眼睛走下山 ========== -->
@@ -1289,6 +1307,14 @@ x.data -= lr * x.grad  # 梯度下降：往梯度反方向走</code></pre>
           <img src="../diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：球沿损失曲线下山，接近谷底时梯度自动变小</figcaption>
         </figure>
+        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/gradient.html" target="_blank">打开梯度下降演示 →</a></p>
+
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/03_gradient.py
+uv run python labs/22_optimizers.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比学习率、SGD/Momentum/Adam 的收敛差异。</p>
+        </div>
 </section>
 
 
@@ -1379,7 +1405,14 @@ loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</cod
         </div>
         <p><code>softmax</code> 把任意分数变成概率（0-1之间，总和=1），<code>cross_entropy</code> 衡量预测概率和真实答案的差距——正确答案概率越低，loss 越大。</p>
 <div class="code-ref">对应代码：labs/04_probability.py</div>
-      </section>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/04_probability.py
+uv run python labs/18_softmax.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看熵、交叉熵、温度与采样的变化。</p>
+        </div>
+</section>
 
 
       <!-- ========== 单个神经元——大模型最基本的积木 ========== -->

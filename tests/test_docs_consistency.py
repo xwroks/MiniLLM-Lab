@@ -93,7 +93,7 @@ def test_animated_svgs_are_well_formed_and_animated():
         path for path in (DOCS / "diagrams").glob("*.svg")
         if path.name != "transformer-overview.svg"
     )
-    assert len(animated) >= 7, "至少应有 7 张动画 SVG"
+    assert len(animated) >= 8, "至少应有 8 张动画 SVG"
     for path in animated:
         ET.parse(path)  # 必须能作为 XML 解析
         text = read(path)
@@ -106,6 +106,7 @@ def test_visual_gallery_and_demo_exist():
     for name in (
         "vector-similarity",
         "gradient-descent",
+        "tokenizer-split",
         "attention-weights",
         "multihead-split",
         "residual-layernorm",
@@ -113,7 +114,7 @@ def test_visual_gallery_and_demo_exist():
         "moe-routing",
     ):
         assert f"{name}.svg" in gallery
-    for demo in ("softmax", "attention", "multihead", "residual"):
+    for demo in ("softmax", "attention", "multihead", "residual", "tokenizer", "gradient"):
         assert (DOCS / "tutorial" / "demos" / f"{demo}.html").is_file()
         assert f"demos/{demo}.html" in gallery
 
@@ -124,6 +125,8 @@ def test_interactive_demos_have_expected_mount_points():
         "multihead.html": "heads",
         "residual.html": "chart",
         "softmax.html": "bars",
+        "tokenizer.html": "tokens",
+        "gradient.html": "chart",
     }
     for filename, mount in expected.items():
         text = read(DOCS / "tutorial" / "demos" / filename)
@@ -140,4 +143,24 @@ def test_html_image_references_exist():
             if not (page.parent / src).exists():
                 problems.append(f"{page.name} -> {src}")
     assert problems == [], "HTML 图片引用失效:\n" + "\n".join(problems)
+
+
+def test_every_lab_is_referenced_in_html_tutorial():
+    html = "\n".join(
+        read(page) for page in (DOCS / "tutorial").glob("*.html")
+    )
+    labs = sorted(
+        path.name for path in (ROOT / "labs").glob("*.py")
+        if path.name != "__init__.py"
+    )
+    missing = [name for name in labs if f"labs/{name}" not in html]
+    assert missing == [], f"HTML 教程未引用以下实验: {missing}"
+
+
+def test_html_basics_page_covers_ten_lessons():
+    text = read(DOCS / "tutorial" / "00-basics.html")
+    for index in range(1, 11):
+        assert f'id="basic{index}"' in text, f"缺少基础 {index}"
+    assert text.count('class="chapter"') >= 11
+    assert text.count('class="code-block"') >= 10
 
