@@ -73,4 +73,14 @@ def collect_doctor_report() -> ReadinessReport:
 def run_doctor(*, output_format: str = "text", output: str | None = None) -> int:
     report = collect_doctor_report()
     emit_report(report, output_format, output)
+    if output_format == "text" and output is None:
+        # guide.md 承诺 doctor 会给出「每阶段 micro_batch/预估显存/安全状态」表;
+        # core/config.print_vram_budget 早有实现却一直没有调用入口,这里接上。
+        # 任何失败都不能让体检本身退出码变坏:预算表是增值信息,不是门禁。
+        try:
+            from core.config import load_config, print_vram_budget
+
+            print_vram_budget(load_config(), show_profile=False)
+        except Exception as exc:   # 配置损坏/缺 GPU 文件等场景下降级为提示
+            print(f"⚠️ 显存预算表生成失败(不影响体检结论): {exc}")
     return 0 if report.ready else 1

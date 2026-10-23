@@ -23,6 +23,7 @@ Experiment 03: MoE 与模型蒸馏——大模型的高效化之路（真实闭�
 """
 
 import math
+import os
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -41,10 +42,14 @@ from core.output import configure_console_output
 # ---------------------------------------------------------------
 # 可调超参数
 # ---------------------------------------------------------------
+_SMOKE = os.environ.get("LLM_LAB_SMOKE") == "1"
+# 冒烟模式（LLM_LAB_SMOKE=1，供自动化测试）：只验证端到端能跑完，
+# 训练规模大幅缩小，输出数字不能当教学结论读。
 CORPUS_SEED = 77            # 语料生成的种子
 TRAIN_SEED = 2024           # 教师/学生训练的种子
-TEACHER_EPOCHS = 30         # 教师充分训练，直到 loss 很低
-STUDENT_EPOCHS = 6          # 故意让学生的训练预算很少——教师的价值才看得见
+TEACHER_EPOCHS = 2 if _SMOKE else 30   # 教师充分训练，直到 loss 很低
+STUDENT_EPOCHS = 2 if _SMOKE else 6    # 故意让学生的训练预算很少——教师的价值才看得见
+CORPUS_SIZE = 80 if _SMOKE else 200
 LEARNING_RATE = 3e-3
 TEMPERATURE = 1.0           # 蒸馏温度：主设置 T=1.0（见 [6] 的温度对照——T 过高会拉平确定性判断）
 ALPHA = 0.5                 # 总损失 = α×KL软标签 + (1-α)×硬标签CE
@@ -288,6 +293,9 @@ def show_histogram(counts: torch.Tensor) -> None:
 
 def main():
     configure_console_output()
+    if _SMOKE:
+        print("⚠️ 冒烟模式（LLM_LAB_SMOKE=1）：训练规模大幅缩小，输出数字不可作为教学结论")
+        print()
     print("=" * 60)
     print("  Experiment 03: MoE 与模型蒸馏")
     print("=" * 60)
@@ -360,8 +368,10 @@ def main():
     for name, pool in (("地点", PLACE_POOL), ("方位", SIDE_POOL), ("物件", TOY_POOL)):
         print(f"    {name}: " + "，".join(f"{word} {probability:.0%}" for word, probability in pool))
     torch.manual_seed(CORPUS_SEED)
-    corpus = build_corpus(200, CORPUS_SEED)
-    train_data, val_data = corpus[:160], corpus[160:]
+    corpus = build_corpus(CORPUS_SIZE, CORPUS_SEED)
+    # 按真实项目的 80/20 比例切分(此前硬编码 160/40,冒烟档会切出空 val)
+    val_count = max(1, CORPUS_SIZE // 5)
+    train_data, val_data = corpus[:-val_count], corpus[-val_count:]
     print(f"  样本数: {len(train_data)} train + {len(val_data)} val（呼应主项目的 train/val 划分）")
     print("  这三个槽位的真实概率就是教师能学到、而 one-hot 标签里没有的信息。")
     print()

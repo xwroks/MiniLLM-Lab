@@ -25,6 +25,7 @@
 """
 
 import math
+import os
 import statistics
 import sys
 from dataclasses import dataclass
@@ -42,14 +43,17 @@ from core.output import configure_console_output
 # ---------------------------------------------------------------
 # 可调超参数（学生实验时改这里就能看到不同效果）
 # ---------------------------------------------------------------
+_SMOKE = os.environ.get("LLM_LAB_SMOKE") == "1"
+# 冒烟模式（LLM_LAB_SMOKE=1，供自动化测试）：只验证端到端能跑完，
+# 训练规模大幅缩小，输出数字不能当教学结论读。
 TASKS_SEED = 1234              # 数据生成的总种子
 TRAIN_SEED_BASE = 20240        # 每臂每次训练的初始化种子（第 r 次 = base + r）
-REPEATS = 3                    # 训练重复次数（结论 = 中位数 ± 标准差）
-EPOCHS = 8                     # 每次训练的轮数
+REPEATS = 1 if _SMOKE else 3   # 训练重复次数（结论 = 中位数 ± 标准差）
+EPOCHS = 3 if _SMOKE else 8    # 每次训练的轮数
 BATCH_SIZE = 64
 LEARNING_RATE = 1e-3
 
-NUM_SAMPLES = 800              # 合成任务样本数
+NUM_SAMPLES = 300 if _SMOKE else 800   # 合成任务样本数
 KEY_VOCAB = 31                 # 可被复制的内容 token（id 1..31）
 SPLIT_ID = 32                  # 分隔符 token（id 32）
 VOCAB_SIZE = KEY_VOCAB + 2     # id 0 留作 padding/不用
@@ -303,6 +307,9 @@ def show_summary(results: list[TaskResult]) -> None:
 
 def main():
     configure_console_output()
+    if _SMOKE:
+        print("⚠️ 冒烟模式（LLM_LAB_SMOKE=1）：训练规模大幅缩小，输出数字不可作为教学结论")
+        print()
     print("=" * 60)
     print("  对比实验 01：有 Attention vs 没 Attention（复制任务）")
     print("=" * 60)
