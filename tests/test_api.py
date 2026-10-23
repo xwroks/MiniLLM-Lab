@@ -39,7 +39,7 @@ def test_health_and_non_streaming_response():
     assert body["usage"] == {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7}
 
 
-def test_schema_rejects_invalid_requests_and_unknown_fields():
+def test_schema_rejects_invalid_requests_and_tolerates_unknown_fields():
     from llm_lab.api import create_app
 
     client = TestClient(create_app(FakeEngine(), "tiny-model"))
@@ -50,10 +50,17 @@ def test_schema_rejects_invalid_requests_and_unknown_fields():
         {"messages": [{"role": "user", "content": "x"}], "temperature": 2.1},
         {"messages": [{"role": "user", "content": "x"}], "top_p": 0},
         {"messages": [{"role": "user", "content": "x"}], "max_tokens": 0},
-        {"messages": [{"role": "user", "content": "x"}], "unknown": True},
     ]
     for payload in invalid:
         assert client.post("/v1/chat/completions", json=payload).status_code == 422
+
+    # 外部客户端常带 frequency_penalty / tools 等本项目不支持的参数:
+    # 公开兼容端点选择忽略未知字段(对外宽松),而不是 422 拒绝
+    tolerated = client.post("/v1/chat/completions", json={
+        "messages": [{"role": "user", "content": "你好"}],
+        "frequency_penalty": 0.5, "tools": [], "unknown": True,
+    })
+    assert tolerated.status_code == 200
 
 
 def test_generation_value_error_maps_to_400():

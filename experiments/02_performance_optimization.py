@@ -19,6 +19,7 @@
       但注意力实现、梯度检查点的耗时差异、KV Cache 的提速依然能观察到
 """
 
+import statistics
 import sys
 import time
 from pathlib import Path
@@ -74,6 +75,18 @@ def fmt_time(t):
     return f"{t*1000:.1f} ms"
 
 
+def bench_repeats(fn, device: str, repeats: int) -> float:
+    """跑 repeats 次，返回**中位数**耗时（均值会被偶发的系统毛刺拉飞）。"""
+    samples = []
+    for _ in range(repeats):
+        sync(device)
+        start = time.perf_counter()
+        fn()
+        sync(device)
+        samples.append(time.perf_counter() - start)
+    return statistics.median(samples)
+
+
 # --------------------------------------------
 # [A] 手写注意力 vs SDPA/Flash Attention
 # --------------------------------------------
@@ -98,17 +111,13 @@ def bench_attention(device: str, seq_len=256, batch=2, heads=4, head_dim=32, rep
     diff = (out_sdpa.float() - out_manual.float()).abs().max().item()
     print(f"  两种实现输出最大差异: {diff:.2e}（应接近 0，说明数学等价）")
 
-    # 计时 + 显存：SDPA
+    # 计时 + 显存：SDPA（中位数计时，比均值抗毛刺）
     for _ in range(2):  # warmup
         run_sdpa()
     sync(device)
     reset_peak(device)
-    t0 = time.perf_counter()
     with torch.no_grad():
-        for _ in range(repeats):
-            run_sdpa()
-    sync(device)
-    sdpa_time = (time.perf_counter() - t0) / repeats
+        sdpa_time = bench_repeats(run_sdpa, device, repeats)
     sdpa_vram = peak_vram_gb(device)
 
     # 计时 + 显存：手写
@@ -116,12 +125,8 @@ def bench_attention(device: str, seq_len=256, batch=2, heads=4, head_dim=32, rep
         run_manual()
     sync(device)
     reset_peak(device)
-    t0 = time.perf_counter()
     with torch.no_grad():
-        for _ in range(repeats):
-            run_manual()
-    sync(device)
-    manual_time = (time.perf_counter() - t0) / repeats
+        manual_time = bench_repeats(run_manual, device, repeats)
     manual_vram = peak_vram_gb(device)
 
     print(f"  {'实现':<22}{'单次耗时':<14}{'峰值显存'}")
@@ -172,12 +177,15 @@ def bench_train_step(model, ids, device, plan, repeats=3):
     step_once()  # warmup
     sync(device)
     reset_peak(device)
-    t0 = time.perf_counter()
+    times = []
     last_loss = 0.0
     for _ in range(repeats):
+        sync(device)
+        t0 = time.perf_counter()
         last_loss = step_once()
-    sync(device)
-    elapsed = (time.perf_counter() - t0) / repeats
+        sync(device)
+        times.append(time.perf_counter() - t0)
+    elapsed = statistics.median(times)   # 中位数：偶发毛刺不拉飞结论
     return elapsed, peak_vram_gb(device), last_loss
 
 
@@ -249,17 +257,22 @@ def bench_kv_cache(device: str):
         sync(device)
         t0 = time.perf_counter()
         out_full = generate(model, prompt, max_new_tokens=new_tokens,
-                            temperature=0.7, use_cache=False)
+                            temperature=0.0, use_cache=False)
         sync(device)
         full_time = time.perf_counter() - t0
 
-        # 开 cache
+        # 开 cache（temperature=0 贪心：两条路径的输出必须逐 token 一致）
         sync(device)
         t0 = time.perf_counter()
         out_cache = generate(model, prompt, max_new_tokens=new_tokens,
-                             temperature=0.7, use_cache=True)
+                             temperature=0.0, use_cache=True)
         sync(device)
         cache_time = time.perf_counter() - t0
+
+    # 数学等价性检查：贪心下两条路径选出的 token 相同——
+    # KV Cache 只是省时间/显存，不能改变输出
+    outputs_match = torch.equal(out_full, out_cache)
+    print(f"  两条路径输出一致: {'是 ✅' if outputs_match else '否 ❌'}")
 
     print(f"  生成 {new_tokens} 个新 token：")
     print(f"  {'方式':<20}{'总耗时':<14}输出长度")
@@ -299,11 +312,12 @@ def main():
      硬件支持 bf16 时优先 bf16（无需梯度缩放），老卡自动回退 fp16+GradScaler。
   3. 梯度检查点：用约 15~25% 的额外时间，换来激活显存大幅下降，
      显存紧张（小卡 / 大模型 / DPO 双模型）时自动开启。
-  4. KV Cache：推理生成从"每步全量重算"变"增量计算"，长文本提速明显。
+  4. KV Cache：推理生成从"每步全量重算"变"增量计算"，长文本提速明显，
+     且贪心解码下与朴素路径逐 token 一致（只是省算力，不改变输出）。
 
   这些优化在 pretrain/sft/dpo 中都会根据你机器的真实 GPU 自动决策，
   也都能在 user_config.yaml 里手动开关做进一步对比。
-  👉 想看注意力本身的原理：labs/03_attention.py
+  👉 想看注意力本身的原理：labs/13_attention.py
 """)
 
 
