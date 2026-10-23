@@ -19,7 +19,7 @@ from llm_lab.data import DPODataset, LengthBucketBatchSampler, MemmapDataset, fi
 from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
 from pipeline.train.trainer import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
 
-from .checkpoints import CheckpointCompatibility, CheckpointManager
+from .checkpoints import CheckpointCompatibility, CheckpointManager, _replace_with_retry
 from .reference_cache import ReferenceCacheCompatibility, ReferenceLogProbCache
 from .strategies import DPOContext, DPOStrategy, PretrainStrategy, SFTStrategy
 from .trainer import Trainer
@@ -240,5 +240,10 @@ def run_training_stage(
     )
     summary = trainer.fit(resume_from=selected_resume)
     CKPT_DIR.mkdir(parents=True, exist_ok=True)
-    torch.save(model.state_dict(), CKPT_DIR / f"{stage}_best.pth")
+    # 原子写:这个文件是下一阶段(sft/dpo)的强制上游依赖,进程崩溃时
+    # 不能留下一份半写的 best 权重把下游 load_state_dict 毒死。
+    # 与 checkpoints.py 的 tmp+os.replace 口径一致。
+    best_path = CKPT_DIR / f"{stage}_best.pth"
+    torch.save(model.state_dict(), best_path.with_suffix(".pth.tmp"))
+    _replace_with_retry(best_path.with_suffix(".pth.tmp"), best_path)
     return summary

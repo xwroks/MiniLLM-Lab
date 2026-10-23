@@ -55,5 +55,8 @@ def artifact_content(
     if record.kind not in _PREVIEW_KINDS:
         raise HTTPException(status_code=415, detail="该产物类型不允许在线预览")
     path = Path(record.canonical_path)
-    data = path.read_bytes()[:limit]
+    # 只读预览窗口这 limit 字节,而不是 read_bytes()[:limit] 整读再切片
+    # (预览一个 GB 级 checkpoint/jsonl 会把整个文件载入内存)
+    with path.open("rb") as handle:
+        data = handle.read(limit)
     return PlainTextResponse(data.decode("utf-8", errors="replace"))

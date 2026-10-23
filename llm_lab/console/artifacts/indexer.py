@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -48,11 +49,29 @@ def _fingerprint(path: Path) -> str:
 
 
 class ArtifactIndexer:
+    # 指纹缓存：键含路径 + 大小 + mtime(纳秒)，文件一旦被改写键就自然失效。
+    # 故意做成类级——API 层每个请求都新建 indexer 实例，实例级缓存等于没有。
+    # 上百 MB 的 checkpoint 重算 sha256 一次要数秒，不能每次 GET 都来一遍。
+    _FINGERPRINT_CACHE: dict[tuple[str, int, int], str] = {}
+    _CACHE_LIMIT = 4096
+
     def __init__(self, database: Database, roots: Mapping[str, str | Path]):
         self.database = database
         self.roots = {
             alias: Path(path).resolve(strict=False) for alias, path in roots.items()
         }
+
+    @classmethod
+    def _cached_fingerprint(cls, path: Path, stat: os.stat_result) -> str:
+        key = (str(path), stat.st_size, stat.st_mtime_ns)
+        cached = cls._FINGERPRINT_CACHE.get(key)
+        if cached is not None:
+            return cached
+        value = _fingerprint(path)
+        if len(cls._FINGERPRINT_CACHE) >= cls._CACHE_LIMIT:
+            cls._FINGERPRINT_CACHE.clear()
+        cls._FINGERPRINT_CACHE[key] = value
+        return value
 
     def scan(self) -> list[ArtifactRecord]:
         records: list[ArtifactRecord] = []
@@ -76,7 +95,7 @@ class ArtifactIndexer:
                     task_id=None,
                     kind=kind,
                     canonical_path=str(canonical),
-                    fingerprint=_fingerprint(canonical),
+                    fingerprint=self._cached_fingerprint(canonical, stat),
                     metadata={
                         "root": alias,
                         "name": canonical.name,

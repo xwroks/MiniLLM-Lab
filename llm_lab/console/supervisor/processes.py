@@ -63,7 +63,12 @@ class _LocalProcessApi:
         os.kill(pid, signal.SIGTERM)
 
     def kill(self, pid: int) -> None:
-        os.kill(pid, signal.SIGTERM)
+        # 硬杀必须与 terminate(SIGTERM)区分开:能捕获/忽略 SIGTERM 的
+        # worker 会让 kill_tree 假装成功实际杀不死(表现为租约看门狗失效)。
+        # Windows 的 signal 模块没有 SIGKILL;os.kill(非 CTRL_* 信号)
+        # 底层就是 TerminateProcess,信号值只充当退出码,等价硬杀。
+        code = 9 if sys.platform == "win32" else signal.SIGKILL
+        os.kill(pid, code)
 
 
 class ProcessSupervisor:
@@ -108,23 +113,29 @@ class ProcessSupervisor:
             if sys.platform == "win32"
             else 0
         )
-        process = subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "llm_lab.console.workers.runner",
-                "--task",
-                str(task_path),
-                "--attempt-dir",
-                str(directory),
-            ],
-            cwd=self.project_root,
-            stdin=subprocess.DEVNULL,
-            stdout=stdout,
-            stderr=stderr,
-            env=environment,
-            creationflags=creation_flags,
-        )
+        try:
+            process = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "llm_lab.console.workers.runner",
+                    "--task",
+                    str(task_path),
+                    "--attempt-dir",
+                    str(directory),
+                ],
+                cwd=self.project_root,
+                stdin=subprocess.DEVNULL,
+                stdout=stdout,
+                stderr=stderr,
+                env=environment,
+                creationflags=creation_flags,
+            )
+        except BaseException:
+            # Popen 抛异常时尚未登记进 _streams,句柄只能在这里收
+            stdout.close()
+            stderr.close()
+            raise
         started_at = time.time()
         handle = ProcessHandle(process.pid, started_at, marker, directory)
         self._processes[process.pid] = process
@@ -174,7 +185,13 @@ class ProcessSupervisor:
         process = self._processes.get(handle.pid)
         if process is not None:
             process.kill()
-            process.wait(timeout=5)
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                # 硬杀后等待超时极罕见( OS 级异常);先收流再上报失败,
+                # 让调用方(看门狗)下一 tick 仍有机会重试
+                self._close_streams(handle.pid)
+                return False
             self._close_streams(handle.pid)
             return True
         self.process_api.kill(handle.pid)

@@ -22,6 +22,26 @@ def test_indexer_classifies_known_files_without_deserializing_checkpoint(tmp_pat
     assert all(record.fingerprint for record in records)
 
 
+def test_fingerprint_cache_reuses_until_file_changes(tmp_path):
+    """同 (size, mtime) 不重读文件;文件变更后键失效,必须重算指纹。"""
+    checkpoints = tmp_path / "checkpoints"
+    checkpoints.mkdir()
+    target = checkpoints / "latest.pth"
+    target.write_bytes(b"first-version")
+    database = Database(tmp_path / "state.sqlite3")
+    database.migrate()
+
+    indexer = ArtifactIndexer(database, {"checkpoints": checkpoints})
+    first = indexer.scan()[0].fingerprint
+    again = indexer.scan()[0].fingerprint      # 未变更:命中缓存
+    assert again == first
+
+    target.write_bytes(b"first-version-and-more-bytes")   # 尺寸变化 → 键失效
+    changed = indexer.scan()[0].fingerprint
+    assert changed != first
+    assert changed is not None
+
+
 def test_indexer_ignores_temporary_checkpoint_files(tmp_path):
     checkpoints = tmp_path / "checkpoints"
     checkpoints.mkdir()

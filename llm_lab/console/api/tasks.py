@@ -46,7 +46,12 @@ async def create_task(
     except (ValidationError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     repository = request.app.state.console_runtime.repository
-    return _task_payload(repository.create(spec, idempotency_key))
+    try:
+        task = repository.create(spec, idempotency_key)
+    except ValueError as exc:
+        # 空白 Idempotency-Key 属于请求本身的错误,不是服务端故障
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _task_payload(task)
 
 
 @router.get("/tasks/{task_id}")
@@ -64,13 +69,22 @@ async def task_action(task_id: str, request: Request):
     repository = runtime.repository
     try:
         task = repository.get(task_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="任务不存在") from exc
+    try:
         body = await request.json()
         action = TaskAction(body["action"])
+    except (KeyError, TypeError) as exc:
+        raise HTTPException(
+            status_code=422, detail='请求体需要 {"action": "<动作名>"}'
+        ) from exc
+    except ValueError as exc:
+        # 未知动作名:请求非法,而不是任务不存在/冲突
+        raise HTTPException(status_code=422, detail=f"未知动作: {exc}") from exc
+    try:
         if action is TaskAction.FORCE_TERMINATE and body.get("confirmation") != "force_terminate":
             raise ValueError("强制终止需要精确确认")
         target = transition(task.state, action)
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail="任务不存在") from exc
     except (ValueError, IllegalTransition) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if not repository.compare_and_set_state(task.id, task.state, target):

@@ -51,15 +51,21 @@ def run_benchmark(step_fn, *, profile: str, model_parameters: int,
         torch.cuda.reset_peak_memory_stats()
     else:
         tracemalloc.start()
-    started = time.perf_counter()
-    total_tokens = sum(int(step_fn()) for _ in range(measured_steps))
-    _sync(device)
-    elapsed = max(time.perf_counter() - started, 1e-12)
-    if device == "cuda" and torch.cuda.is_available():
-        peak = int(torch.cuda.max_memory_allocated())
-    else:
-        _, peak = tracemalloc.get_traced_memory()
-        tracemalloc.stop()
+    try:
+        started = time.perf_counter()
+        total_tokens = sum(int(step_fn()) for _ in range(measured_steps))
+        _sync(device)
+        elapsed = max(time.perf_counter() - started, 1e-12)
+        if device == "cuda" and torch.cuda.is_available():
+            peak = int(torch.cuda.max_memory_allocated())
+        else:
+            _, peak = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+    except BaseException:
+        # tracer 不收就不停累积内存记录:失败重试后 CPU 统计全部失真
+        if not (device == "cuda" and torch.cuda.is_available()):
+            tracemalloc.stop()
+        raise
     result = {
         **base, "available": True, "reason": None,
         "metrics": {"elapsed_seconds": elapsed, "total_tokens": total_tokens,

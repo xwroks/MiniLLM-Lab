@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -17,6 +18,9 @@ from llm_lab.console.workers.event_io import JsonlEventReader
 
 from .processes import ProcessHandle, ProcessStatus, ProcessSupervisor
 from .resources import Lease, ResourceArbiter
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 # 取消/暂停的宽限期：worker 收到 control 请求后应在窗口内自行退出。
@@ -50,16 +54,21 @@ class TaskScheduler:
         self._stopping = False
         self._grace_started: dict[str, float] = {}
         self.cancel_grace_seconds = cancel_grace_seconds
+        self._tick_failures = 0
 
     async def run(self) -> None:
         while not self._stopping:
             try:
                 self.tick()
+                self._tick_failures = 0
             except Exception:
                 # 单次 tick 异常（事件文件半写 / SQLite 瞬时锁冲突 / 单任务
                 # 数据异常）不应让调度循环死亡——否则所有任务从此全部卡死。
-                # 参照 telemetry/service.py 的容错循环做法。
-                pass
+                # 静默吞掉又会让故障不可观测：首错与每第 100 次连续失败
+                # 各记一次日志（含堆栈），中间的不刷屏。
+                self._tick_failures += 1
+                if self._tick_failures == 1 or self._tick_failures % 100 == 0:
+                    LOGGER.exception("调度 tick 连续第 %d 次失败（循环继续）", self._tick_failures)
             await asyncio.sleep(0.05)
 
     def stop(self) -> None:
@@ -69,8 +78,13 @@ class TaskScheduler:
         self._collect_active()
         self._renew_leases()
         self._watchdog()
-        self._advance_pending_actions()
-        self._dispatch_queued()
+        self._advance_and_dispatch()
+
+    def tick(self) -> None:
+        self._collect_active()
+        self._renew_leases()
+        self._watchdog()
+        self._advance_and_dispatch()
 
     def _renew_leases(self) -> None:
         """给活跃任务的持久租约续期，防止 TTL 把正在运行的任务回收掉。"""
@@ -91,81 +105,90 @@ class TaskScheduler:
             self._grace_started.pop(task_id, None)
             self.supervisor.kill_tree(active.handle)
 
-    def _advance_pending_actions(self) -> None:
+    def _advance_and_dispatch(self) -> None:
+        """一次全表遍历同时做「状态收尾」与「队列派发」。
+
+        tick 每 50ms 跑一次；拆成两遍 list() 在每秒里是约 40 次多余的
+        SQLite 连接 + WAL 写。合并后语义不变：先收尾（CANCELING→CANCELED、
+        RETRYING→QUEUED）再派发，同一任务可在同一 tick 里完成收尾+派发。
+        """
         for task in self.repository.list():
             if task.id in self.active:
                 continue
-            if task.state is TaskState.CANCELING:
+            state = task.state
+            if state is TaskState.CANCELING:
                 self.repository.compare_and_set_state(
                     task.id, TaskState.CANCELING, TaskState.CANCELED
                 )
-            elif task.state is TaskState.RETRYING:
-                self.repository.compare_and_set_state(
+                continue
+            if state is TaskState.RETRYING:
+                if not self.repository.compare_and_set_state(
                     task.id, TaskState.RETRYING, TaskState.QUEUED
-                )
+                ):
+                    continue   # 状态已被并发修改,下一 tick 再对账
+                state = TaskState.QUEUED
+            if state in {TaskState.QUEUED, TaskState.RESUMING}:
+                self._dispatch_task(task)
 
-    def _dispatch_queued(self) -> None:
-        for task in self.repository.list():
-            if task.state not in {TaskState.QUEUED, TaskState.RESUMING} or task.id in self.active:
-                continue
-            resource_class = ResourceClass(task.resource_class)
-            lease = self.arbiter.try_acquire(task.id, resource_class)
-            if lease is None:
-                continue
-            source = task.state
-            preparing = (
-                TaskState.PREPARING if source is TaskState.QUEUED else TaskState.RUNNING
+    def _dispatch_task(self, task) -> None:
+        resource_class = ResourceClass(task.resource_class)
+        lease = self.arbiter.try_acquire(task.id, resource_class)
+        if lease is None:
+            return
+        source = task.state
+        preparing = (
+            TaskState.PREPARING if source is TaskState.QUEUED else TaskState.RUNNING
+        )
+        if not self.repository.compare_and_set_state(task.id, source, preparing):
+            self.arbiter.release(lease)
+            return
+        try:
+            attempt = self.repository.create_attempt(task.id)
+            spec = TypeAdapter(TaskSpec).validate_python(task.spec)
+            if source is TaskState.RESUMING and isinstance(spec, TrainTaskSpec):
+                previous = self.repository.latest_attempt_result(task.id) or {}
+                checkpoint = previous.get("checkpoint")
+                if not checkpoint:
+                    raise ValueError("暂停任务没有可恢复 checkpoint")
+                checkpoint_path = Path(checkpoint).resolve(strict=False)
+                checkpoint_root = (self.supervisor.project_root / "checkpoints").resolve(strict=False)
+                try:
+                    relative_checkpoint = checkpoint_path.relative_to(checkpoint_root)
+                except ValueError as exc:
+                    raise ValueError("暂停 checkpoint 不在项目 checkpoints 目录") from exc
+                spec = spec.model_copy(update={
+                    "resume_checkpoint_id": relative_checkpoint.as_posix()
+                })
+            attempt_dir = (
+                self.state_dir
+                / "attempts"
+                / task.id
+                / f"attempt-{attempt.attempt_no}"
             )
-            if not self.repository.compare_and_set_state(task.id, source, preparing):
-                self.arbiter.release(lease)
-                continue
-            try:
-                attempt = self.repository.create_attempt(task.id)
-                spec = TypeAdapter(TaskSpec).validate_python(task.spec)
-                if source is TaskState.RESUMING and isinstance(spec, TrainTaskSpec):
-                    previous = self.repository.latest_attempt_result(task.id) or {}
-                    checkpoint = previous.get("checkpoint")
-                    if not checkpoint:
-                        raise ValueError("暂停任务没有可恢复 checkpoint")
-                    checkpoint_path = Path(checkpoint).resolve(strict=False)
-                    checkpoint_root = (self.supervisor.project_root / "checkpoints").resolve(strict=False)
-                    try:
-                        relative_checkpoint = checkpoint_path.relative_to(checkpoint_root)
-                    except ValueError as exc:
-                        raise ValueError("暂停 checkpoint 不在项目 checkpoints 目录") from exc
-                    spec = spec.model_copy(update={
-                        "resume_checkpoint_id": relative_checkpoint.as_posix()
-                    })
-                attempt_dir = (
-                    self.state_dir
-                    / "attempts"
-                    / task.id
-                    / f"attempt-{attempt.attempt_no}"
-                )
-                handle = self.supervisor.start(
-                    task.id,
-                    attempt.attempt_no,
-                    spec,
-                    attempt_dir,
-                )
-                self.repository.set_attempt_process(
-                    attempt.id,
-                    pid=handle.pid,
-                    process_identity=handle.marker,
-                    started_at=datetime.now(timezone.utc).isoformat(),
-                )
-                if source is TaskState.QUEUED and not isinstance(spec, ServeTaskSpec):
-                    self.repository.compare_and_set_state(
-                        task.id, TaskState.PREPARING, TaskState.RUNNING
-                    )
-                self.active[task.id] = _ActiveTask(
-                    task.id, attempt, handle, lease
-                )
-            except BaseException:
+            handle = self.supervisor.start(
+                task.id,
+                attempt.attempt_no,
+                spec,
+                attempt_dir,
+            )
+            self.repository.set_attempt_process(
+                attempt.id,
+                pid=handle.pid,
+                process_identity=handle.marker,
+                started_at=datetime.now(timezone.utc).isoformat(),
+            )
+            if source is TaskState.QUEUED and not isinstance(spec, ServeTaskSpec):
                 self.repository.compare_and_set_state(
-                    task.id, preparing, TaskState.FAILED
+                    task.id, TaskState.PREPARING, TaskState.RUNNING
                 )
-                self.arbiter.release(lease)
+            self.active[task.id] = _ActiveTask(
+                task.id, attempt, handle, lease
+            )
+        except BaseException:
+            self.repository.compare_and_set_state(
+                task.id, preparing, TaskState.FAILED
+            )
+            self.arbiter.release(lease)
 
     def _collect_active(self) -> None:
         for task_id, active in list(self.active.items()):

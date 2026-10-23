@@ -370,13 +370,18 @@ class Trainer:
         for value in batch:
             if not (
                 torch.is_tensor(value) and value.ndim >= 2 and value.shape[-1] == width
-                and value.dtype == torch.long and bool((value == -100).any())
+                and value.dtype == torch.long
             ):
                 continue
-            content_mask = value.ne(-100).any(dim=0)
-            if not bool(content_mask.any()):
+            # 只扫描出一张 bool 掩码,has-pad 与列内容都从它归约:
+            # 没有 -100 的张量(完全 packed 的 input/无 pad 标签)不参与定宽
+            invalid = value.eq(-100)
+            if not bool(invalid.any()):
                 continue
-            crop_width = max(crop_width, int(torch.nonzero(content_mask)[-1]) + 1)
+            valid_col = ~invalid.all(dim=0)
+            if not bool(valid_col.any()):
+                continue
+            crop_width = max(crop_width, int(torch.nonzero(valid_col)[-1]) + 1)
             found = True
         if not found or crop_width >= width:
             return batch

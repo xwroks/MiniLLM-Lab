@@ -40,8 +40,10 @@ class LengthBucketBatchSampler(Sampler[list[int]]):
         return iter(self._batches())
 
     def __len__(self) -> int:
-        size, remainder = divmod(len(self.lengths), self.batch_size)
-        return size if self.drop_last or not remainder else size + 1
+        # 必须与 _batches() 的真实产出一致:runner 用它推 total_updates,
+        # 进而排 LR warmup/衰减曲线。按整除估算会在桶边界处偏差
+        # (每个桶尾部不足 batch_size 的部分被 drop 掉,按桶累计)。
+        return len(self._batches())
 
     def batches_from(self, batch_index: int) -> Iterator[list[int]]:
         return iter(self._batches()[batch_index:])

@@ -152,6 +152,14 @@ class ExperimentConfig:
                 errors.append(f"{prefix}.learning_rate 必须大于 0")
             if value.seq_len <= 0:
                 errors.append(f"{prefix}.seq_len 必须大于 0")
+            # 显式设置时必须是正整数(None = 交给 auto 计算逻辑)
+            if value.micro_batch_size is not None and value.micro_batch_size <= 0:
+                errors.append(f"{prefix}.micro_batch_size 必须大于 0")
+            if (
+                value.gradient_accumulation_steps is not None
+                and value.gradient_accumulation_steps <= 0
+            ):
+                errors.append(f"{prefix}.gradient_accumulation_steps 必须大于 0")
             if name == "dpo" and value.reference_mode not in ("online", "cache", "auto"):
                 errors.append(f"{prefix}.reference_mode 必须是 online、cache 或 auto")
         if not 0 < self.hardware.warn_threshold <= 1:

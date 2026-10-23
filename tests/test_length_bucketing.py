@@ -36,8 +36,21 @@ def test_sampler_accepts_numpy_length_arrays():
     sampler = LengthBucketBatchSampler(np.asarray([3, 1, 2]), 2)
     assert sorted(flatten(list(sampler))) == [0, 1, 2]
 
+def test_sampler_len_matches_actual_batches_at_bucket_boundaries():
+    """桶边界处 drop_last 的损失按桶累计,__len__ 若按整除估算就会虚报。"""
+    from llm_lab.data.batching import LengthBucketBatchSampler
+
+    lengths = [5] * 16   # bucket_size=4、batch_size=3:每个桶尾部 1 个样本被丢弃
+    sampler = LengthBucketBatchSampler(lengths, 3, seed=5, bucket_size=4, drop_last=True)
+    assert len(sampler) == 4
+    assert len(list(sampler)) == 4
+
+    sampler = LengthBucketBatchSampler(lengths, 3, seed=5, bucket_size=4, drop_last=False)
+    assert len(sampler) == 8
+    assert len(list(sampler)) == 8
+
 if __name__ == "__main__":
-    tests = [test_sampler_covers_once_is_deterministic_and_resumable, test_bucketing_reduces_padding_against_random_batches]
+    tests = [test_sampler_covers_once_is_deterministic_and_resumable, test_bucketing_reduces_padding_against_random_batches, test_sampler_len_matches_actual_batches_at_bucket_boundaries]
     for test in tests:
         test(); print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} length bucketing tests")

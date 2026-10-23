@@ -27,6 +27,10 @@ _ACTION_TRANSITIONS: dict[tuple[TaskState, TaskAction], TaskState] = {
 }
 
 _INTERNAL_TRANSITIONS: frozenset[tuple[TaskState, TaskState]] = frozenset(
+    # 内部推进（无用户动作参与）的权威状态对清单，用于对账与测试。
+    # 运行时 scheduler/reconcile 的 compare_and_set_state 不经此表强制
+    # 校验：并发场景下 CAS 失败随即回退/下一 tick 对账本身就是正常路径，
+    # 但如果要在测试里校验某个内部转移是否合法，以本表为准。
     {
         (TaskState.QUEUED, TaskState.PREPARING),
         (TaskState.PREPARING, TaskState.RUNNING),
@@ -39,7 +43,6 @@ _INTERNAL_TRANSITIONS: frozenset[tuple[TaskState, TaskState]] = frozenset(
         (TaskState.PAUSING, TaskState.INTERRUPTED),
         (TaskState.RESUMING, TaskState.RUNNING),
         (TaskState.RESUMING, TaskState.FAILED),
-        (TaskState.RESUMING, TaskState.RUNNING),
         (TaskState.RETRYING, TaskState.QUEUED),
         (TaskState.CANCELING, TaskState.CANCELED),
         (TaskState.CANCELING, TaskState.INTERRUPTED),
@@ -52,12 +55,6 @@ def transition(state: TaskState, action: TaskAction) -> TaskState:
         return _ACTION_TRANSITIONS[(state, action)]
     except KeyError as exc:
         raise IllegalTransition(f"{state.value} 不允许执行 {action.value}") from exc
-
-
-def advance(current: TaskState, target: TaskState) -> TaskState:
-    if (current, target) not in _INTERNAL_TRANSITIONS:
-        raise IllegalTransition(f"{current.value} 不能推进到 {target.value}")
-    return target
 
 
 def allowed_actions(state: TaskState, task_type: str) -> frozenset[TaskAction]:

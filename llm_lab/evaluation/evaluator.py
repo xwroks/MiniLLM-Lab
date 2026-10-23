@@ -121,4 +121,9 @@ class Evaluator:
         lines.extend(f"{name}: {value:.6g}" for name, value in result.metrics.items())
         if result.errors:
             lines.extend(f"error: {error}" for error in result.errors)
-        (self.output_dir / "metrics.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        # 与 metrics.json 同口径:人类可读摘要也走 tmp+os.replace,
+        # 评估中断时不会留下只会让用户困惑的半截文本
+        text_target = self.output_dir / "metrics.txt"
+        text_tmp = self.output_dir / "metrics.txt.tmp"
+        text_tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        os.replace(text_tmp, text_target)
