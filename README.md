@@ -57,9 +57,21 @@
 > 没有 GPU 时程序会回退 CPU + fp32 **兜底**并打印醒目警告，但训练三阶段会非常慢，只适合跑通概念；
 > 装回 GPU 版只需在项目目录执行 `uv sync`（详见 [docs/faq.md](docs/faq.md) 问题 2）。
 
+### 平台脚本说明
+
+| 平台 | 入口 | 说明 |
+|---|---|---|
+| Windows 10/11 | `setup.bat`、`scripts/windows/*.bat`、`scripts/*.bat` | 原生 cmd 批处理；**不需要 PowerShell** |
+| Linux / macOS | `setup.sh`、`scripts/prepare_full_run.sh` | Bash 4+；BAT 无法在 Linux/macOS 运行 |
+| 所有平台 | `uv run LLM-Lab ...` | 核心逻辑在 Python CLI，不依赖任何 PowerShell 模块 |
+
+> BAT 是 Windows 专用批处理格式，不能作为 Linux/macOS 的唯一脚本方案；因此项目的脚本分工是
+> **Windows=BAT、Linux/macOS=SH、核心=Python**。PowerShell 不在运行依赖中。
+> 历史开发文档（`docs/dev/`）和旧版 CHANGELOG 里仍可能出现 `.ps1` 名称，那只是历史记录，不是当前运行步骤。
+
 ### 2. 快速上手（5 分钟）
 
-```powershell
+```text
 uv run python quickstart.py
 ```
 
@@ -76,7 +88,7 @@ uv run python quickstart.py
 
 ### 4. 统一命令行
 
-```powershell
+```text
 uv run LLM-Lab doctor
 uv run LLM-Lab prepare
 uv run LLM-Lab ready --stage pretrain

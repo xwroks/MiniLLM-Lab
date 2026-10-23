@@ -31,13 +31,13 @@
 
 ### 第 1 步：快速上手（5 分钟）
 
-```powershell
+```text
 uv run python quickstart.py
 ```
 
 也可以启动本地 Web 控制台，以可视方式完成环境检查、数据准备、训练、评估和监控：
 
-```powershell
+```text
 uv run LLM-Lab console
 ```
 

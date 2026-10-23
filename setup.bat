@@ -106,8 +106,7 @@ if exist "%USERPROFILE%\.local\bin\uv.exe" set "UV=%USERPROFILE%\.local\bin\uv.e
 if defined UV exit /b 0
 if "%OFFLINE%"=="1" goto :uv_missing_offline
 echo uv is not installed. Install it from https://astral.sh/uv and re-run setup.bat. 1>&2
-echo (The previous PowerShell setup script installed it automatically; the batch version 1>&2
-echo  keeps the bootstrap free of shell dependencies, so install it once manually.) 1>&2
+echo (The batch setup keeps Python bootstrapping explicit; install uv once manually.) 1>&2
 exit /b 1
 
 :uv_missing_offline

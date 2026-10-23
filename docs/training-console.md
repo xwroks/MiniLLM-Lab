@@ -4,7 +4,7 @@
 
 ## 启动
 
-```powershell
+```text
 uv run LLM-Lab console
 ```
 
@@ -28,7 +28,7 @@ uv run LLM-Lab console
 
 ## 构建与发布
 
-```powershell
+```text
 scripts/build_console.bat
 ```
 

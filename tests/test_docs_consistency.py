@@ -167,6 +167,30 @@ def test_coordinate_charts_use_thin_lines_and_small_points():
     assert 'r="5"' in gradient
 
 
+def test_no_active_powershell_script_dependency():
+    ignored = {".venv", "node_modules", ".git", "dist", "runs"}
+    ps1 = [
+        path for path in ROOT.rglob("*.ps1")
+        if not ignored.intersection(path.parts)
+    ]
+    assert ps1 == [], f"项目中仍有 PowerShell 脚本: {ps1}"
+
+    bat_files = [ROOT / "setup.bat", *(ROOT / "scripts").rglob("*.bat")]
+    assert bat_files
+    for path in bat_files:
+        text = read(path).lower()
+        assert "powershell.exe" not in text, f"{path.name} 仍在调用 PowerShell"
+        assert "pwsh" not in text, f"{path.name} 仍在调用 pwsh"
+
+    for name in ["README.md", "docs/faq.md", "docs/guide.md", "docs/training-console.md"]:
+        assert "```powershell" not in read(ROOT / name).lower(), f"{name} 仍以 PowerShell 标注代码块"
+
+    for page in (DOCS / "tutorial").glob("*.html"):
+        text = read(page).lower()
+        assert "powershell" not in text, f"{page.name} 仍有 PowerShell 说明"
+        assert "executionpolicy" not in text, f"{page.name} 仍提到执行策略"
+
+
 def test_every_chapter_has_exercises_with_answers():
     chapter_ids = [f"ch{i}" for i in range(26)] + ["ch12b"]
     all_html = "\n".join(

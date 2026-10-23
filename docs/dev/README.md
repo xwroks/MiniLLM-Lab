@@ -18,5 +18,5 @@
 > **现状注记（2026-10-23）**：历史规划与进度文档中提到的 `setup.ps1`、
 > `scripts/**/*.ps1` 等 PowerShell 脚本已被等价的原生 `.bat` 批处理替换
 > （见根目录 `setup.bat` 与 `scripts/windows/README.md`）。这些历史文档作为
-> 当时的决策记录保留原文，不再逐条改写；当前用法请以 README、guide 和
-> CHANGELOG 为准。
+> 当时的决策记录保留原文，不再逐条改写；其中的 PowerShell 命令仅用于记录
+> 当时实现，**不要照历史文档执行**。当前用法请以 README、guide 和 CHANGELOG 为准。

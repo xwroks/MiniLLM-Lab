@@ -437,6 +437,26 @@
   全部 27 个练习锚点；Markdown 至少有 11 组章节练习
 - 全量：262 passed, 1 skipped
 
+**脚本平台审计：PowerShell 依赖清理（本批）**
+
+- 项目自有脚本现状：Windows 全部为原生 `.bat`（`setup.bat`、
+  `scripts/**/*.bat`），Linux/macOS 为 `.sh`，核心为 Python CLI；
+  项目中不再有可执行的 `.ps1`
+- `.bat` 中没有任何 `powershell.exe` / `pwsh` 调用，也没有 PowerShell
+  模块依赖；Windows 侧可以完全不使用 PowerShell
+- 用户文档中的 `powershell` 代码块统一改为通用终端标注；HTML 章节的
+  「PowerShell」语言标签改为「终端」，环境搭建说明改为 cmd
+- `setup.bat` 的 uv 缺失提示删除 PowerShell 历史描述；
+  `scripts/windows/README.md`、`docs/first-run-guide.md` 同步改为 cmd
+- README / deployment 增加平台脚本矩阵并写明：BAT 仅 Windows 可用，
+  无法作为 Linux/macOS 的唯一脚本方案；因此不是「全 BAT」，但
+  Windows 侧不依赖 PowerShell
+- `docs/dev/README.md` 明确历史规划里的 PowerShell 命令只是决策记录，
+  不要照跑；历史 CHANGELOG 条目保留旧脚本名
+- 新增测试：禁止项目自有 `.ps1`；禁止 `.bat` 调用 PowerShell；用户文档
+  不再使用 PowerShell 代码块/HTML 标签
+- 全量：263 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

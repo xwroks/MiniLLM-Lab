@@ -701,7 +701,7 @@ body {
             跑起来 1：注意力权重长什么样
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/13_attention.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">展示一句话中每个词对其他词的注意力权重、多头注意力的工作方式。</p>
@@ -713,7 +713,7 @@ body {
             跑起来 2：有注意力和没注意力差多少
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python experiments/01_with_vs_without_attention.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。</p>
@@ -864,7 +864,7 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
             跑起来：拆解Transformer的每一层
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/14_transformer.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">逐步构建Transformer的每个组件：Embedding、位置编码、多头注意力、FFN、残差连接、LayerNorm，最后组装成完整模型。</p>
@@ -1010,7 +1010,7 @@ uv run python labs/20_residual_layernorm.py</code></pre></div>
             跑起来：亲手训练一个Tokenizer
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/15_tokenizer.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练BPE分词器，观察合并过程，理解子词分词的工作原理。</p>
@@ -1148,7 +1148,7 @@ print(tokenizer.vocab_size)         # 词表大小
             跑起来：理解编码器和解码器的区别
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/16_encoder_decoder.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比双向注意力和因果注意力的区别，理解为什么Decoder能生成而Encoder不能。</p>

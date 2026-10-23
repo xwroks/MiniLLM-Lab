@@ -55,13 +55,13 @@
 
 项目已在 `pyproject.toml` 把 PyTorch 固定到 **CUDA 12.8（cu128）** 源，直接同步即可装对版本：
 
-```powershell
+```text
 uv sync
 ```
 
 同步后用下面命令确认，应输出 GPU 版版本号、`True` 和你的 GPU 型号：
 
-```powershell
+```text
 uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'N/A')"
 ```
 
@@ -150,7 +150,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 **症状：** 运行 `uv run` 或 Windows 的 `setup.bat` 时报错
 
 **解决方案：**
-```powershell
+```text
 pip install uv
 ```
 

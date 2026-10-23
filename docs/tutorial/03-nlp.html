@@ -674,7 +674,7 @@ body {
             跑起来：亲手构建一个N-gram语言模型
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/10_ngram.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练Bigram和Trigram，生成文本，体验稀疏问题。</p>
@@ -795,7 +795,7 @@ for i in range(len(words) - 2):
             跑起来：训练和可视化词向量
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/11_word_embedding.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练Embedding，观察训练过程中词向量的变化，验证语义相近的词向量也相近。</p>
@@ -864,7 +864,7 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
             跑起来：前馈神经网络语言模型
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/17_ffnn_lm.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">理解 FFNN LM 的结构：词向量拼接→前馈网络→Softmax，对比 N-gram 的稀疏问题。</p>
@@ -1007,7 +1007,7 @@ probs = softmax(logits)  # 下一个词的概率分布</code></pre>
             跑起来：对比RNN和LSTM
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/12_rnn_lstm.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">实现简单的RNN和LSTM，在长序列任务上对比梯度消失现象，理解门控机制的作用。</p>

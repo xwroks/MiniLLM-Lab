@@ -686,7 +686,7 @@ body {
             跑起来：亲手构建一个神经元
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/05_neuron.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手构建一个神经元，理解权重、偏置和激活函数的作用。</p>
@@ -793,7 +793,7 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
             跑起来：对比各种激活函数
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/06_activation.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 Sigmoid、Tanh、ReLU、GELU 的曲线和梯度，理解为什么ReLU成为主流。</p>
@@ -890,7 +890,7 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
             跑起来：对比不同损失函数
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/07_loss_function.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 MSE、MAE、交叉熵的曲线，理解不同损失函数的行为差异。</p>
@@ -1010,7 +1010,7 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
             跑起来：亲手实现反向传播
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/08_backprop.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">不使用PyTorch的autograd，亲手实现一个两层网络的前向和反向传播，理解梯度怎么流动。</p>
@@ -1141,7 +1141,7 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
             跑起来：训练一个完整的神经网络
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/09_neural_network.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">从零构建一个两层神经网络，在简单数据集上训练，观察loss下降和准确率提升，理解完整训练循环。</p>

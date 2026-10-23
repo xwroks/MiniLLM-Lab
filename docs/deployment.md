@@ -2,6 +2,8 @@
 
 支持 Windows 10/11（原生 cmd 批处理脚本，无需 PowerShell）以及使用 Bash 4+ 的主流 x86_64 Linux。项目支持 Python 3.10–3.14，一键脚本默认由 uv 管理 Python 3.12。正式训练推荐 NVIDIA GPU；cu128 wheel 无需单独安装 CUDA Toolkit，但要求兼容驱动。
 
+> **为什么不是全 BAT：** `.bat` 只能在 Windows 的 `cmd.exe` 中运行，无法作为 Linux/macOS 的启动脚本；因此 Windows 用 `.bat`，Linux/macOS 用 `.sh`，跨平台核心统一为 `uv run LLM-Lab ...`。PowerShell 不是运行依赖。
+
 脚本不会安装或升级 NVIDIA 驱动，不会覆盖配置、数据或 checkpoint，也不会自动启动训练。
 
 ## Windows

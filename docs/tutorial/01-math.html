@@ -634,18 +634,18 @@ body {
         <h3>环境怎么搭</h3>
         <p>在开始之前，你只需要准备一样东西：</p>
         <ol>
-          <li><strong>命令提示符（cmd）或 PowerShell</strong>：Windows 自带的命令行工具。按 <span class="inline-code">Win + X</span>，选「终端」或「命令提示符」就能打开。项目脚本是原生 <span class="inline-code">.bat</span>，两种终端都能直接运行。</li>
+          <li><strong>命令提示符（cmd）</strong>：Windows 自带的命令行工具。按 <span class="inline-code">Win + X</span>，选「终端」或「命令提示符」就能打开。项目脚本是原生 <span class="inline-code">.bat</span>，直接运行即可。</li>
         </ol>
         <p>先确认电脑上装了 <span class="inline-code">uv</span>（本项目用它管理 Python 和依赖）。如果没有，按 <span class="inline-code">setup.bat</span> 的提示从 <span class="inline-code">https://astral.sh/uv</span> 安装一次即可。然后进入项目目录，运行：</p>
         <div class="code-block">
-          <div class="code-header"><span class="code-lang">cmd / PowerShell</span><button class="copy-btn">复制</button></div>
+          <div class="code-header"><span class="code-lang">cmd</span><button class="copy-btn">复制</button></div>
           <pre><code>cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
 setup.bat -WithData</code></pre>
         </div>
         <p>脚本会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。</p>
         <div class="callout callout-warning" style="margin-top:12px">
-          <div class="callout-title">不需要改 PowerShell 执行策略</div>
-          <p style="margin:0">批处理脚本不受 <span class="inline-code">ExecutionPolicy</span> 限制。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run LLM-Lab prepare</span>。</p>
+          <div class="callout-title">不需要额外配置终端策略</div>
+          <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run LLM-Lab prepare</span>。</p>
         </div>
 
         <div class="hands-on">
@@ -654,7 +654,7 @@ setup.bat -WithData</code></pre>
             跑起来看看：环境检测（setup.bat 完成后运行）
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">cmd / PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">cmd</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run LLM-Lab doctor</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
@@ -697,7 +697,7 @@ setup.bat -WithData</code></pre>
 
         <h3>跑起来：5分钟快速上手</h3>
         <div class="code-block">
-          <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+          <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
           <pre><code>uv run python quickstart.py</code></pre>
         </div>
 
@@ -1096,7 +1096,7 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
             跑起来：亲手算向量相似度
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/01_vector.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手计算向量加法、点积和余弦相似度，用数字证明「猫和老虎比猫和金鱼更像」。</p>
@@ -1229,7 +1229,7 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
             跑起来：手算矩阵乘法
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/02_matrix.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算矩阵乘法，理解缩放和旋转变换，看到神经网络中的矩阵乘法。</p>
@@ -1358,7 +1358,7 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
             跑起来：亲手演示梯度下降
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/03_gradient.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 y=x² 亲手演示梯度下降，对比学习率太大和太小的区别。</p>
@@ -1482,7 +1482,7 @@ uv run python labs/22_optimizers.py</code></pre></div>
             跑起来：手算 Softmax 和交叉熵
           </div>
           <div class="code-block">
-            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
             <pre><code>uv run python labs/04_probability.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算 Softmax 和交叉熵，对比好预测和差预测的损失。</p>

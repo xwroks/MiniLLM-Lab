@@ -3,7 +3,7 @@ setlocal EnableExtensions
 set "HERE=%~dp0"
 
 rem Build the console frontend, refresh the packaged static assets, build a
-rem wheel and run the release checks. Pure batch: no PowerShell required.
+rem wheel and run the release checks. Pure batch: no external shell required.
 
 for %%I in ("%HERE%..") do set "PROJECT_ROOT=%%~fI"
 set "CONSOLE_ROOT=%PROJECT_ROOT%\console"
