@@ -122,6 +122,23 @@
   「数字不可作为教学结论」；实验 03 的 train/val 切分由硬编码 160/40
   改为按 80/20 比例（顺带修复冒烟档除零崩溃）
 
+**收尾清理（`d24c7cb`、`b6648f3`）**
+
+- 控制台输出分层（`core/output.py`）：终端直连保持系统编码 + `errors="replace"`
+  （交互行为不变），管道/重定向统一 UTF-8。此前管道继承 ANSI 代码页，
+  中文必然乱码；测试命令也不再需要预先设置 `PYTHONIOENCODING=utf-8`
+- 实验 02 补上 `configure_console_output()`（01/03 早有调用，02 漏了）：
+  这是它管道输出乱码、并在 `bench_attention` 处因 GBK 无法编码 `²`
+  直接崩溃的根因；实机验证管道原始字节已是合法 UTF-8 且全流程跑通
+- `validate_stage_data` 补 4 个专项测试（此前零覆盖）：自洽数据 pass、
+  seq_len 不符、数据文件字节数不符、tokenizer 指纹漂移均 fail 且
+  remediation 指向重新 prepare
+- labs/17 新增「动手试一试」：把冲突样本加回训练数据，亲眼验证
+  argmax 对同一上下文必然二选一失败，顺势引出概率分布与实验 03 软标签
+- 清理陈旧构建产物 `build/`（setuptools bdist/lib 副本，未被 git 跟踪）
+- 旧格式数据不提供迁移脚本：缺 `split` 字段的清单会显式报错并指引
+  重新 prepare（旧划分与新 val 索引不可互证，迁移无安全语义）
+
 ---
 
 ## [1.0.0] - 2026-09-30
