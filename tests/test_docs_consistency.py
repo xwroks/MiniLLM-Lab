@@ -76,3 +76,53 @@ def test_tutorial_assets_exist():
     assert (DOCS / "exercises.md").is_file()
     assert (DOCS / "diagrams" / "transformer-overview.svg").is_file()
     assert (DOCS / "tutorial" / "demos" / "softmax.html").is_file()
+
+
+def test_tutorial_image_references_exist():
+    text = read(DOCS / "ai-tutorial.md")
+    references = re.findall(r"!\[[^\]]*\]\(([^)\s]+\.svg)\)", text)
+    assert references, "教程应至少嵌入一张 SVG 图"
+    missing = sorted({ref for ref in references if not (DOCS / ref).is_file()})
+    assert missing == [], f"教程引用了不存在的图片: {missing}"
+
+
+def test_animated_svgs_are_well_formed_and_animated():
+    import xml.etree.ElementTree as ET
+
+    animated = sorted(
+        path for path in (DOCS / "diagrams").glob("*.svg")
+        if path.name != "transformer-overview.svg"
+    )
+    assert len(animated) >= 7, "至少应有 7 张动画 SVG"
+    for path in animated:
+        ET.parse(path)  # 必须能作为 XML 解析
+        text = read(path)
+        assert "<animate" in text or "@keyframes" in text, f"{path.name} 缺少动画定义"
+        assert "prefers-reduced-motion" in text, f"{path.name} 缺少减少动态效果适配"
+
+
+def test_visual_gallery_and_demo_exist():
+    gallery = read(DOCS / "tutorial" / "visuals.html")
+    for name in (
+        "vector-similarity",
+        "gradient-descent",
+        "attention-weights",
+        "multihead-split",
+        "residual-layernorm",
+        "kv-cache",
+        "moe-routing",
+    ):
+        assert f"{name}.svg" in gallery
+    assert "demos/softmax.html" in gallery
+
+
+def test_html_image_references_exist():
+    problems: list[str] = []
+    for page in (DOCS / "tutorial").glob("*.html"):
+        for src in re.findall(r'<img[^>]+src="([^"]+)"', read(page)):
+            if src.startswith(("data:", "http://", "https://")):
+                continue
+            if not (page.parent / src).exists():
+                problems.append(f"{page.name} -> {src}")
+    assert problems == [], "HTML 图片引用失效:\n" + "\n".join(problems)
+

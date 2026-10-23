@@ -258,6 +258,23 @@
 - README / guide / HTML 附录补充练习与演示入口
 - 全量：245 passed, 1 skipped
 
+**视觉增强：SVG + 动画（本批）**
+
+- 新增 7 张纯 SVG + CSS 动画（`docs/diagrams/`）：
+  `vector-similarity`（向量夹角）、`gradient-descent`（梯度下山）、
+  `attention-weights`（注意力分配）、`multihead-split`（多头拆分/拼接）、
+  `residual-layernorm`（残差直通与归一化）、`kv-cache`（缓存逐格追加）、
+  `moe-routing`（top-2 路由）
+- 动画均带 `prefers-reduced-motion` 降级；无 JavaScript、无外部依赖
+- 新增视觉图集页 `docs/tutorial/visuals.html`，并在 HTML 教程侧边栏与
+  附录挂入口
+- 动画图嵌入 Markdown 对应章节（基础 1/4、第 3/4/8/10 章）与 HTML 章节
+  （第 2/4/14/15/21/23 章）
+- `tests/test_docs_consistency.py` 增加 4 项：图片引用存在、SVG 可解析且
+  含动画与降级、图集/演示存在、HTML 图片引用有效
+- 浏览器实测：图集 8 张图全部加载，向量 SVG 内 6 个动画在运行
+- 全量：249 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

@@ -729,7 +729,17 @@ output = weights @ V  # 加权求和：每个词聚合相关词的信息</code><
         </div>
         <p>自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。</p>
 <div class="code-ref">对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py</div>
-      </section>
+      
+        <figure style="margin:24px 0;text-align:center">
+          <img src="../diagrams/attention-weights.svg" alt="注意力权重动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：「它」把 67% 的注意力给小猫、33% 给马路</figcaption>
+        </figure>
+
+        <figure style="margin:24px 0;text-align:center">
+          <img src="../diagrams/multihead-split.svg" alt="多头注意力动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：拆头 → 各头独立计算 → 拼接 → 输出投影</figcaption>
+        </figure>
+</section>
 
 
       <!-- ========== Transformer——大模型的骨架 ========== -->
@@ -855,7 +865,12 @@ x = x + ffn(x)            # FFN残差</code></pre>
         </div>
         <p>实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成，FFN 用 <code>nn.Sequential</code> 定义（线性→GELU→线性），残差连接就是简单的 <code>x + sublayer(x)</code>。堆叠 N 个这样的 Block 就是完整的 Transformer。</p>
 <div class="code-ref">对应代码：labs/14_transformer.py、pipeline/model/architecture.py</div>
-      </section>
+      
+        <figure style="margin:24px 0;text-align:center">
+          <img src="../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：残差直通给梯度一条高速公路，LayerNorm 稳定尺度</figcaption>
+        </figure>
+</section>
 
 
       <!-- ========== Tokenizer——模型眼里的「字」是什么 ========== -->

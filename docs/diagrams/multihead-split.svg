@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <style>
+    .label { font-size: 13px; fill: #475569; }
+    .small { font-size: 11px; fill: #64748b; }
+    .flow { stroke-dasharray: 7 5; animation: flow 1.4s linear infinite; }
+    .head { animation: headPulse 3s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -24; } }
+    @keyframes headPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .flow, .head { animation: none; } }
+  </style>
+
+  <rect width="860" height="440" fill="#f8fafc"/>
+  <text x="430" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">多头注意力：同一份输入，多路并行「各看各的」</text>
+  <text x="430" y="54" text-anchor="middle" class="label">拆头 → 每个头独立算注意力 → 拼接 → 输出投影</text>
+
+  <!-- input -->
+  <rect x="40" y="180" width="130" height="72" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="105" y="208" text-anchor="middle" class="label" font-weight="700">输入</text>
+  <text x="105" y="228" text-anchor="middle" class="small">(B, S, d)</text>
+
+  <!-- heads -->
+  <rect x="250" y="74" width="170" height="70" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="head"/>
+  <text x="335" y="101" text-anchor="middle" class="label" font-weight="700">头 1 · 局部语法</text>
+  <text x="335" y="121" text-anchor="middle" class="small">看前一个词</text>
+
+  <rect x="250" y="181" width="170" height="70" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="head" style="animation-delay:.4s"/>
+  <text x="335" y="208" text-anchor="middle" class="label" font-weight="700">头 2 · 指代关系</text>
+  <text x="335" y="228" text-anchor="middle" class="small">看句首主语</text>
+
+  <rect x="250" y="288" width="170" height="70" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="head" style="animation-delay:.8s"/>
+  <text x="335" y="315" text-anchor="middle" class="label" font-weight="700">头 3 · 语义/情感</text>
+  <text x="335" y="335" text-anchor="middle" class="small">看关键词</text>
+
+  <!-- concat -->
+  <rect x="500" y="180" width="120" height="72" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="560" y="208" text-anchor="middle" class="label" font-weight="700">拼接</text>
+  <text x="560" y="228" text-anchor="middle" class="small">heads × d_head</text>
+
+  <!-- Wo -->
+  <rect x="660" y="180" width="110" height="72" rx="10" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="715" y="208" text-anchor="middle" class="label" font-weight="700">输出投影 Wo</text>
+  <text x="715" y="228" text-anchor="middle" class="small">回到 d 维</text>
+
+  <!-- paths -->
+  <path d="M 170 205 C 200 170, 215 120, 248 110" fill="none" stroke="#3b82f6" stroke-width="2.5" class="flow" marker-end="url(#a1)"/>
+  <path d="M 170 216 L 248 216" fill="none" stroke="#22c55e" stroke-width="2.5" class="flow" marker-end="url(#a2)"/>
+  <path d="M 170 228 C 200 260, 215 310, 248 322" fill="none" stroke="#f59e0b" stroke-width="2.5" class="flow" marker-end="url(#a3)"/>
+  <path d="M 420 110 C 460 130, 470 180, 498 200" fill="none" stroke="#3b82f6" stroke-width="2.5" class="flow" marker-end="url(#a1)"/>
+  <path d="M 420 216 L 498 216" fill="none" stroke="#22c55e" stroke-width="2.5" class="flow" marker-end="url(#a2)"/>
+  <path d="M 420 322 C 460 300, 470 252, 498 232" fill="none" stroke="#f59e0b" stroke-width="2.5" class="flow" marker-end="url(#a3)"/>
+  <path d="M 620 216 L 658 216" fill="none" stroke="#8b5cf6" stroke-width="2.5" class="flow" marker-end="url(#a4)"/>
+  <path d="M 770 216 L 806 216" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#a5)"/>
+
+  <defs>
+    <marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3b82f6"/></marker>
+    <marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#22c55e"/></marker>
+    <marker id="a3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#f59e0b"/></marker>
+    <marker id="a4" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8b5cf6"/></marker>
+    <marker id="a5" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#64748b"/></marker>
+  </defs>
+
+  <text x="820" y="212" class="label">输出</text>
+  <text x="60" y="390" class="small">每个头有独立的 Q/K/V 参数；总维度不变时，多头与单头参数量接近，只是「分工」不同。</text>
+</svg>

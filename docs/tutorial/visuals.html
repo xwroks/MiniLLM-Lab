@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视觉图集 · LLM-Lab 教程</title>
+<style>
+  :root {
+    --bg: #FAF8F5; --bg-card: #ffffff; --text: #1A1F2E; --text-secondary: #5A6172;
+    --text-muted: #6B7280; --accent: #4F46E5; --border: #E2DED7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+         font-family: "Segoe UI", "Microsoft YaHei", sans-serif; line-height: 1.7; }
+  .content { max-width: 1080px; margin: 0 auto; padding: 40px 28px 64px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  p.lead { color: var(--text-secondary); margin: 0 0 8px; }
+  p.note { color: var(--text-muted); font-size: 13px; margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 22px; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+          padding: 16px 16px 14px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card p { margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
+  .card img { width: 100%; height: auto; border-radius: 8px; display: block; background: #f8fafc; }
+  .card a.demo { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--accent);
+                 text-decoration: none; font-weight: 600; }
+  .card a.demo:hover { text-decoration: underline; }
+  .tip { margin-top: 26px; padding: 14px 16px; background: #EEF0FF; border-left: 4px solid var(--accent);
+         border-radius: 8px; font-size: 13px; color: var(--text-secondary); }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .content { padding: 28px 16px 48px; } }
+</style>
+</head>
+<body>
+<div class="content">
+  <h1>视觉图集：SVG + 动画</h1>
+  <p class="lead">用动画把「看不见的计算过程」演出来：向量夹角、梯度下山、注意力分配、多头分工、残差直通、KV Cache 与 MoE 路由。</p>
+  <p class="note">所有图都是纯 SVG + CSS 动画，无外部依赖；系统开启「减少动态效果」时会自动静止。点击卡片下方链接可打开交互演示。</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>向量相似度</h2>
+      <p>夹角越小，余弦相似度越高；方向一致比长度更重要。</p>
+      <img src="../diagrams/vector-similarity.svg" alt="向量相似度动画">
+    </div>
+
+    <div class="card">
+      <h2>梯度下降</h2>
+      <p>小球沿损失曲线下山：梯度大时步子大，接近谷底自动减速。</p>
+      <img src="../diagrams/gradient-descent.svg" alt="梯度下降动画">
+    </div>
+
+    <div class="card">
+      <h2>注意力分配</h2>
+      <p>「它」通过 Q/K 打分，把 67% 的注意力给小猫、33% 给马路。</p>
+      <img src="../diagrams/attention-weights.svg" alt="注意力权重动画">
+    </div>
+
+    <div class="card">
+      <h2>多头注意力</h2>
+      <p>同一份输入拆成多个头并行计算，再拼接并做输出投影。</p>
+      <img src="../diagrams/multihead-split.svg" alt="多头注意力动画">
+    </div>
+
+    <div class="card">
+      <h2>残差连接与 LayerNorm</h2>
+      <p>残差给梯度一条直通路，LayerNorm 把激活拉回稳定尺度。</p>
+      <img src="../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画">
+    </div>
+
+    <div class="card">
+      <h2>KV Cache</h2>
+      <p>历史 K/V 只算一次并缓存，新 token 只做一次增量前向。</p>
+      <img src="../diagrams/kv-cache.svg" alt="KV Cache 动画">
+    </div>
+
+    <div class="card">
+      <h2>MoE 路由</h2>
+      <p>路由器给专家打分，只激活 top-2，其余专家跳过计算。</p>
+      <img src="../diagrams/moe-routing.svg" alt="MoE 路由动画">
+    </div>
+
+    <div class="card">
+      <h2>Transformer 全景</h2>
+      <p>从 Token 到概率的完整数据流，标注每一步的形状。</p>
+      <img src="../diagrams/transformer-overview.svg" alt="Transformer 全景图">
+    </div>
+
+    <div class="card">
+      <h2>交互：Softmax 温度</h2>
+      <p>拖动滑块，实时观察概率分布与交叉熵如何随温度变化。</p>
+      <a class="demo" href="demos/softmax.html" target="_blank">打开交互演示 →</a>
+    </div>
+  </div>
+
+  <div class="tip">
+    这些图也嵌在对应章节里：第 1 章（向量）、第 4 章（梯度）、第 14–15 章（注意力/Transformer）、
+    第 21 章（KV Cache）与第 23 章（MoE）。想改图？直接编辑 <code>docs/diagrams/*.svg</code> 里的
+    <code>&lt;style&gt;</code> 动画即可，不需要构建工具。
+  </div>
+</div>
+</body>
+</html>

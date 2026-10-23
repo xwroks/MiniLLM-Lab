@@ -115,6 +115,10 @@
 > 练习与答案：章节练习、22 个 lab 的「改一改」任务和综合项目题见
 > [docs/exercises.md](exercises.md)。
 
+> 动态图集：7 张动画 SVG（向量、梯度、注意力、多头、残差、KV Cache、MoE）、
+> Transformer 全景图和 Softmax 交互演示见
+> [docs/tutorial/visuals.html](tutorial/visuals.html)（浏览器直接打开）。
+
 ### 五卷 30 课路线对照
 
 本教程的编排参考了公开的「五卷 30 课」大模型课程大纲（向量 → 神经网络 → NLP →
@@ -182,6 +186,10 @@ cos     = 0.18 / (1.208×1.005) ≈ 0.15
 ```
 
 0.99 对 0.15——「猫–老虎」确实比「猫–金鱼」接近得多。
+
+![向量相似度动画](diagrams/vector-similarity.svg)
+
+> 动画：蓝色/紫色箭头夹角很小，金鱼方向偏离明显；余弦只看向量方向。
 
 **发现不足：** 这些特征是人手写的。词有成千上万个，靠人写维度根本不现实；
 而且「会叫」这种维度对「民主」「量子」没有意义。
@@ -339,6 +347,10 @@ w ← w - lr × dL/dw
 | 10 | 2.785 | 0.046 |
 
 每一步都朝谷底 `w=3` 靠近，但越靠近步子越小（梯度变小）。
+
+![梯度下降动画](diagrams/gradient-descent.svg)
+
+> 动画：小球沿损失曲线下山；起点梯度大、步子大，谷底附近梯度趋近 0、自动减速。
 
 **发现不足：** 山谷狭长时，SGD 会在陡峭方向来回震荡；学习率太大直接跨过谷底，
 太小又走不动。
@@ -998,6 +1010,10 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 
 ### 算一遍：一个 2 维注意力
 
+![注意力权重动画](diagrams/attention-weights.svg)
+
+> 动画：「它」的 query 与候选 key 打分，softmax 后把 67% 的权重分给小猫、33% 给马路。
+
 设当前词「它」的 query 是 `q=[1, 0]`，两个候选 key 分别是
 `k_猫=[1, 0]`、`k_路=[0, 1]`（维度 d=2，缩放因子 `√2≈1.414`）：
 
@@ -1048,6 +1064,8 @@ uv run python labs/19_multihead_attention.py
 
 你会看到 8 维表示被拆成 2 个头（每头 4 维），两个头呈现出完全不同的注意力模式，
 拼接后又回到 8 维。务必记住这个形状变化：
+
+![多头注意力动画](diagrams/multihead-split.svg)
 
 ```
 (batch, seq, hidden)
@@ -1225,6 +1243,10 @@ uv run python labs/14_transformer.py
 
 最后再乘可学习的缩放 `γ`、加偏置 `β`（初始 `γ=1, β=0`）。无论上一层输出多大，
 归一化后的尺度都稳定在 1 附近。
+
+![残差与 LayerNorm 动画](diagrams/residual-layernorm.svg)
+
+> 动画：绿色旁路是残差直通，梯度不必穿过所有层；LayerNorm 把每个 token 的表示拉回稳定尺度。
 
 动手对比三种结构（40 层裸堆叠 / 加残差 / 残差 + LayerNorm）：
 
@@ -1781,6 +1803,10 @@ uv run LLM-Lab generate --prompt "写一首关于春天的诗"
 
   长文本生成快数倍。本项目默认开启
 
+![KV Cache 动画](diagrams/kv-cache.svg)
+
+> 动画：历史 K/V 只算一次并缓存；每来一个新 token，只追加一格，不重算前面。
+
 * **采样策略**：
 
 
@@ -2216,6 +2242,10 @@ uv run python experiments/03_moe_distillation.py
 * **蒸馏**：先充分训练一个教师模型，再让两个同预算的学生模型分别学习
   「仅硬标签」和「0.5×KL(T=1.0) + 0.5×CE」。语料中含按真实概率抽签的随机槽位，
   教师的概率分布携带硬标签里没有的「暗知识」
+
+![MoE 路由动画](diagrams/moe-routing.svg)
+
+> 动画：Router 给专家打分，只激活 top-2；其余专家在这一步完全不参与计算。
 
 自检时，教师准确率会贴着约 74% 的不确定性上限（7 个查询位中 4 个确定位、
 3 个随机位按 0.3/0.4/0.5 的真实概率取值）；明显超过这个上限反而说明数据泄漏。
