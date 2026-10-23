@@ -86,6 +86,9 @@ uv run LLM-Lab console
 | 对比实验 02 | 性能优化开关 | `uv run python experiments/02_performance_optimization.py` |
 | 对比实验 03 | MoE 与模型蒸馏 | `uv run python experiments/03_moe_distillation.py` |
 
+> 每章练习、参考答案，以及 22 个 lab 的「改一改」任务：
+> [docs/exercises.md](exercises.md)。
+
 **你应该达到的状态：**
 - 能解释向量、矩阵、梯度、概率这些数学基础
 - 能解释神经元、激活函数、损失函数、反向传播

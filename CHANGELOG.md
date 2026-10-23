@@ -242,6 +242,22 @@
 - `tests/test_tutorial_scripts.py`：纳入 5 个新实验的 GBK 冒烟
 - 验证：教程内 30 条 python 命令引用全部存在；全量 239 passed, 1 skipped
 
+**教程可学性增强：讲清楚 + 跑得动（本批）**
+
+- 基础卷从 7 节扩为 10 节，正文约 1 万字符（此前约 2.9k）：
+  向量、向量运算、矩阵/线性变换、梯度/优化器、熵/交叉熵、Softmax/采样、
+  神经元/激活、损失/反向传播、训练循环、N-gram→RNN/LSTM；
+  每节含手算示例、图表、运行命令、自检与折叠答案小测
+- 新增 `docs/exercises.md`：主教程 11 章练习与参考答案、22 个 lab 的
+  「改一改」任务与预期现象、5 个综合项目题
+- 新增静态 Transformer 全景 SVG（`docs/diagrams/transformer-overview.svg`）
+  与可交互 Softmax 温度演示（`docs/tutorial/demos/softmax.html`，
+  滑块实时更新概率与交叉熵）
+- 新增 `tests/test_docs_consistency.py`（6 项）：教程命令存在、lab 全部纳入冒烟、
+  Markdown 链接有效、无旧口径、代码块闭合、新资源存在
+- README / guide / HTML 附录补充练习与演示入口
+- 全量：245 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30
