@@ -99,4 +99,21 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        3,
+        # 租约加 TTL：worker 崩溃/控制面重启时无人调用 release，
+        # 旧 v2 表会把这个类的租约永久占住 → 同类任务全部无法派发（死锁）。
+        # v3 引入 expires_at：到期行的租约可以被安全回收；
+        # 活跃租约由调度循环周期性续约（ResourceArbiter.renew）。
+        """
+        DROP TABLE IF EXISTS resource_leases;
+        CREATE TABLE resource_leases (
+            resource_class TEXT PRIMARY KEY,
+            task_id TEXT NOT NULL,
+            token TEXT NOT NULL UNIQUE,
+            acquired_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL
+        );
+        """,
+    ),
 )

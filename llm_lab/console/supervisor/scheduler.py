@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +17,11 @@ from llm_lab.console.workers.event_io import JsonlEventReader
 
 from .processes import ProcessHandle, ProcessStatus, ProcessSupervisor
 from .resources import Lease, ResourceArbiter
+
+
+# 取消/暂停的宽限期：worker 收到 control 请求后应在窗口内自行退出。
+# 超时不退（例如 worker 卡在阻塞 IO/死循环）→ 看门狗强杀进程树，防死锁。
+CANCEL_GRACE_SECONDS = 30.0
 
 
 @dataclass
@@ -34,6 +40,7 @@ class TaskScheduler:
         supervisor: ProcessSupervisor,
         arbiter: ResourceArbiter,
         state_dir: Path,
+        cancel_grace_seconds: float = CANCEL_GRACE_SECONDS,
     ):
         self.repository = repository
         self.supervisor = supervisor
@@ -41,10 +48,18 @@ class TaskScheduler:
         self.state_dir = state_dir
         self.active: dict[str, _ActiveTask] = {}
         self._stopping = False
+        self._grace_started: dict[str, float] = {}
+        self.cancel_grace_seconds = cancel_grace_seconds
 
     async def run(self) -> None:
         while not self._stopping:
-            self.tick()
+            try:
+                self.tick()
+            except Exception:
+                # 单次 tick 异常（事件文件半写 / SQLite 瞬时锁冲突 / 单任务
+                # 数据异常）不应让调度循环死亡——否则所有任务从此全部卡死。
+                # 参照 telemetry/service.py 的容错循环做法。
+                pass
             await asyncio.sleep(0.05)
 
     def stop(self) -> None:
@@ -52,8 +67,29 @@ class TaskScheduler:
 
     def tick(self) -> None:
         self._collect_active()
+        self._renew_leases()
+        self._watchdog()
         self._advance_pending_actions()
         self._dispatch_queued()
+
+    def _renew_leases(self) -> None:
+        """给活跃任务的持久租约续期，防止 TTL 把正在运行的任务回收掉。"""
+        for task_id, active in self.active.items():
+            if active.lease.persistent:
+                self.arbiter.renew(active.lease)
+
+    def _watchdog(self) -> None:
+        """取消/暂停宽限看门狗：worker 超时不退就强杀，避免 CANCELING 永久卡死。"""
+        for task_id, active in list(self.active.items()):
+            task = self.repository.get(task_id)
+            if task.state not in {TaskState.CANCELING, TaskState.PAUSING}:
+                self._grace_started.pop(task_id, None)
+                continue
+            started = self._grace_started.setdefault(task_id, time.monotonic())
+            if time.monotonic() - started < self.cancel_grace_seconds:
+                continue
+            self._grace_started.pop(task_id, None)
+            self.supervisor.kill_tree(active.handle)
 
     def _advance_pending_actions(self) -> None:
         for task in self.repository.list():
@@ -174,6 +210,7 @@ class TaskScheduler:
                 result=worker_result,
             )
             self.arbiter.release(active.lease)
+            self._grace_started.pop(task_id, None)
             del self.active[task_id]
 
     def force_terminate(self, task_id: str) -> bool:

@@ -15,6 +15,9 @@ _ACTION_TRANSITIONS: dict[tuple[TaskState, TaskAction], TaskState] = {
     (TaskState.RUNNING, TaskAction.PAUSE): TaskState.PAUSING,
     (TaskState.RUNNING, TaskAction.TERMINATE): TaskState.CANCELING,
     (TaskState.PAUSING, TaskAction.FORCE_TERMINATE): TaskState.CANCELING,
+    # CANCELING 卡死（worker 不响应取消）时的逃生门：
+    # 强杀进程树，任务仍停在 CANCELING，由 watchdog/worker 结果收尾为 CANCELED
+    (TaskState.CANCELING, TaskAction.FORCE_TERMINATE): TaskState.CANCELING,
     (TaskState.RESUMING, TaskAction.TERMINATE): TaskState.CANCELING,
     (TaskState.PAUSED, TaskAction.RESUME): TaskState.RESUMING,
     (TaskState.PAUSED, TaskAction.CANCEL): TaskState.CANCELING,

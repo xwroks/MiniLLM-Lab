@@ -16,15 +16,18 @@ from .artifacts import indexer_for, payload
 router = APIRouter()
 
 
+# 说明：同 api/artifacts.py——scan 与 subprocess.run 都是同步阻塞操作，
+# 用 def 路由让 FastAPI 放到线程池执行，避免事件循环被卡死。
+
 @router.get("/checkpoints")
-async def list_checkpoints(request: Request):
+def list_checkpoints(request: Request):
     indexer = indexer_for(request)
     indexer.scan()
     return {"items": [payload(record) for record in indexer.list("checkpoint")]}
 
 
 @router.post("/checkpoints/{checkpoint_id}/validate")
-async def validate_checkpoint(checkpoint_id: str, request: Request):
+def validate_checkpoint(checkpoint_id: str, request: Request):
     indexer = indexer_for(request)
     try:
         record = indexer.get(checkpoint_id)

@@ -48,6 +48,10 @@ class Reconciler:
 
     def run(self) -> ReconciliationReport:
         decisions = []
+        if self.scheduler is not None:
+            # 启动时先回收孤儿租约：上次控制面/worker 异常退出留下的
+            # 过期租如果不清掉，同类新任务会一直拿不到租约
+            self.scheduler.arbiter.purge_expired()
         for task in self.repository.list():
             if task.state not in self.ACTIVE_STATES:
                 continue
