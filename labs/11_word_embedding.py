@@ -109,7 +109,8 @@ def main():
     print("     - 训练就是在调整这个查找表里的数值")
     print("     - 训练好的 embedding 里，语义相近的词向量也相近")
     print()
-    print("  👉 下一步：跑 labs/12_rnn_lstm.py，看看循环神经网络怎么处理序列")
+    print("  👉 下一步：跑 labs/17_ffnn_lm.py——看看 FFNN LM 如何用词向量解决")
+    print("     N-gram 的稀疏问题，并为 RNN 铺路")
     print()
 
 

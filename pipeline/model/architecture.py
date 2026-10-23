@@ -178,7 +178,7 @@ def manual_self_attention(
     【教学版】手写的自注意力计算，一步步展示原理。
 
     输入 shape 均为 (batch, num_heads, seq_len, head_dim)。
-    这是 labs/03_attention.py 所演示的过程，模型默认不用它（太慢、太费显存），
+    这是 labs/13_attention.py 所演示的过程，模型默认不用它（太慢、太费显存），
     模型用的是下面的 flash_self_attention，但两者数学上等价。
 
     步骤：Q@K^T / √d → 因果掩码 → softmax → 乘 V

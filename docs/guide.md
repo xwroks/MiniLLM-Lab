@@ -67,6 +67,7 @@ uv run LLM-Lab console
 | Lab 09 | 完整神经网络训练 | `uv run python labs/09_neural_network.py` |
 | Lab 10 | N-gram 语言模型 | `uv run python labs/10_ngram.py` |
 | Lab 11 | 词向量 Embedding | `uv run python labs/11_word_embedding.py` |
+| Lab 17 | 前馈网络语言模型（N-gram → RNN 过渡） | `uv run python labs/17_ffnn_lm.py` |
 | Lab 12 | RNN 与 LSTM | `uv run python labs/12_rnn_lstm.py` |
 | Lab 13 | 注意力机制 | `uv run python labs/13_attention.py` |
 | Lab 14 | Transformer 拆解 | `uv run python labs/14_transformer.py` |
