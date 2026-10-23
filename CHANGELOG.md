@@ -218,6 +218,30 @@
 - `docs/guide.md`、`docs/faq.md`：API 未知字段口径同步
 - `experiments/03_moe_distillation.py`：自检文案明确「FFN 总参数」是稠密的 ~8 倍
 
+**教程扩展：五卷 30 课对齐（本批）**
+
+- `docs/ai-tutorial.md`
+  - 新增「五卷 30 课路线对照」：把公开课程大纲的 30 课逐条映射到本教程章节与实验，
+    并注明结构参考来源（正文/例子/代码均为本项目重写，可离线运行）
+  - 新增「基础卷（可选先修）」7 节：向量与相似度、矩阵与线性变换、梯度与优化器、
+    概率/Softmax/交叉熵、神经元与反向传播、训练循环、N-gram→词向量→FFNN→RNN/LSTM；
+    每节按「问题 → 最小方案 → 不足 → 迭代 → 跑起来 → 思考题」组织
+  - 第 3 章补「多头注意力」动手环节（形状拆分/拼接、参数量对比）
+  - 第 4 章补「编码器/解码器/LLM」延伸、「残差连接与 LayerNorm」动手、
+    Transformer 全景 Mermaid 图
+  - 第 7 章补 DPO 与 RLHF 的关系
+  - 第 9 章补「稀疏注意力与 FlashAttention」：O(n²) 显存账单、滑窗、KV Cache 构成
+  - 第 10 章补「从 N-gram 到 Transformer 串讲」与「前沿方向速览」
+  - 附录补 Transformer 全景图与《Attention Is All You Need》阅读指南
+- 新增 5 个可运行实验（每个都有自检与下一步）：
+  `labs/18_softmax.py`、`labs/19_multihead_attention.py`、
+  `labs/20_residual_layernorm.py`、`labs/21_sparse_attention.py`、
+  `labs/22_optimizers.py`
+- `docs/guide.md` / `README.md` / `docs/tutorial/appendix.html`：
+  实验数更新为 22，学习路径插入新实验（按主题顺序）
+- `tests/test_tutorial_scripts.py`：纳入 5 个新实验的 GBK 冒烟
+- 验证：教程内 30 条 python 命令引用全部存在；全量 239 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

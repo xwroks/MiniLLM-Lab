@@ -1,0 +1,134 @@
+"""
+Lab 21: 稀疏注意力与 FlashAttention
+
+实验目标：
+- 看到标准注意力的 O(n²) 显存账单：序列翻倍，分数矩阵变 4 倍
+- 理解滑动窗口（局部）注意力如何把复杂度降到 O(n·w)
+- 理解 KV Cache 的显存构成（层数、KV 头数、头维度、序列长度）
+- 理解 FlashAttention 的核心：不把 n×n 矩阵写进显存，分块计算
+
+用法：
+    uv run python labs/21_sparse_attention.py
+"""
+
+import math
+import sys
+import time
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+import torch
+import torch.nn.functional as F
+
+from core.output import configure_console_output
+
+
+def sliding_window_weights(query: torch.Tensor, key: torch.Tensor, window: int) -> torch.Tensor:
+    """每个位置只看前面 window 个位置（含自己）。"""
+    n = query.size(0)
+    scores = query @ key.transpose(-2, -1) / math.sqrt(query.size(-1))
+    index = torch.arange(n)
+    allowed = (index[None, :] <= index[:, None]) & (index[None, :] > index[:, None] - window)
+    scores = scores.masked_fill(~allowed, float("-inf"))
+    return F.softmax(scores, dim=-1)
+
+
+def main():
+    configure_console_output()
+    print("=" * 60)
+    print("  Lab 21: 稀疏注意力与 FlashAttention")
+    print("=" * 60)
+    print()
+    print("注意力的账单是 O(n²)：序列越长，分数矩阵涨得越快。")
+    print("工程师用三种手段压这笔账：稀疏化、KV Cache、FlashAttention。")
+    print()
+
+    # [1] O(n²) 显存账单
+    print("[1] 标准注意力分数矩阵的显存（fp16，单个头）")
+    print()
+    print(f"  {'序列长度':<10}{'完整 n×n':>14}{'窗口 w=64':>14}{'节省':>10}")
+    for n in (128, 512, 2048, 8192):
+        full_mb = n * n * 2 / 1024**2
+        window_mb = n * 64 * 2 / 1024**2
+        saved = 1 - window_mb / full_mb
+        print(f"  {n:<10}{full_mb:>12.2f} MB{window_mb:>12.2f} MB{saved:>9.1%}")
+    print()
+    print("  序列从 512 涨到 8192（16 倍），完整矩阵的显存涨了 256 倍。")
+    print("  滑动窗口只保留最近 64 个位置，显存随 n 线性增长。")
+    print()
+
+    # [2] 两种注意力的权重对比
+    print("[2] 完整注意力 vs 滑动窗口注意力")
+    print()
+    torch.manual_seed(0)
+    tokens = list("ABCDEFGH")
+    q = torch.randn(len(tokens), 8)
+    k = torch.randn(len(tokens), 8)
+    full = F.softmax(q @ k.transpose(-2, -1) / math.sqrt(8), dim=-1)
+    window = sliding_window_weights(q, k, window=3)
+
+    def show(title, weights):
+        print(f"  {title}")
+        print("        " + "".join(f"{token:>7}" for token in tokens))
+        for token, row in zip(tokens, weights.tolist()):
+            cells = "".join(f"{value:>7.2f}" for value in row)
+            print(f"  {token:<6}{cells}")
+        print()
+
+    show("完整注意力（每个位置看所有位置）", full)
+    show("滑动窗口（只看最近 3 个位置）", window)
+    print("  窗口外的权重为 0：不是「不重要」，而是根本不算、不存。")
+    print()
+
+    # [3] 实测一次完整注意力的耗时与显存
+    print("[3] 实测：完整注意力在长序列下的耗时")
+    print()
+    for n in (256, 1024, 4096):
+        q = torch.randn(1, n, 32)
+        k = torch.randn(1, n, 32)
+        v = torch.randn(1, n, 32)
+        started = time.perf_counter()
+        _ = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        elapsed = (time.perf_counter() - started) * 1000
+        print(f"  n={n:<6} SDPA 耗时 {elapsed:8.1f} ms")
+    print()
+    print("  FlashAttention 就是在「不物化 n×n 矩阵」的前提下，")
+    print("  分块把 Q/K/V 搬进高速缓存做注意力，显存从 O(n²) 降到 O(n)。")
+    print()
+
+    # [4] KV Cache 的显存构成
+    print("[4] KV Cache：生成时缓存历史 K/V 的显存账单")
+    print()
+    layers, kv_heads, head_dim, seq_len = 12, 4, 64, 4096
+    bytes_per_element = 2  # fp16
+    cache_bytes = 2 * layers * kv_heads * head_dim * seq_len * bytes_per_element
+    print(f"  假设：{layers} 层、{kv_heads} 个 KV 头、每头 {head_dim} 维、序列 {seq_len}、fp16")
+    print(f"  KV Cache ≈ 2 × 层数 × KV头数 × 头维度 × 序列长度 × 2 字节")
+    print(f"           ≈ {cache_bytes / 1024**2:.1f} MiB（单个样本）")
+    print()
+    print("  这就是为什么长上下文很吃显存，也是 GQA（减少 KV 头数）的价值。")
+    print()
+
+    # [5] 自检
+    print("=" * 60)
+    print("  ✅ 你应该看到：")
+    print("=" * 60)
+    print()
+    print("  1. 完整注意力的显存随序列长度平方增长")
+    print("  2. 滑动窗口的权重矩阵是「带状」的，窗口外为 0")
+    print("  3. SDPA 耗时随 n 增长明显（n×4 → 时间约 16 倍）")
+    print("  4. KV Cache 显存与序列长度、层数、KV 头数成正比")
+    print()
+    print("  💡 关键理解：")
+    print("     - 稀疏注意力 = 少算/少存一部分位置对")
+    print("     - KV Cache = 用显存换生成速度（避免重复计算历史）")
+    print("     - FlashAttention = 用分块计算避免把大矩阵写进显存")
+    print()
+    print("  👉 下一步：跑 labs/18_softmax.py 或 experiments/02_performance_optimization.py")
+    print()
+
+
+if __name__ == "__main__":
+    main()

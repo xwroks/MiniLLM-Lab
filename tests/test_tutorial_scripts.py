@@ -43,6 +43,11 @@ def _gbk_environment() -> dict[str, str]:
         "labs/15_tokenizer.py",
         "labs/16_encoder_decoder.py",
         "labs/17_ffnn_lm.py",
+        "labs/18_softmax.py",
+        "labs/19_multihead_attention.py",
+        "labs/20_residual_layernorm.py",
+        "labs/21_sparse_attention.py",
+        "labs/22_optimizers.py",
     ],
 )
 def test_tutorial_lab_runs_on_a_gbk_console(script):

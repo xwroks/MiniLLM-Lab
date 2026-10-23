@@ -1,0 +1,112 @@
+"""
+Lab 18: Softmax 与概率
+
+实验目标：
+- 理解 softmax 如何把任意分数变成「加起来等于 1」的概率
+- 看到温度（temperature）如何改变概率分布的「锋利程度」
+- 理解交叉熵为什么适合衡量「预测概率 vs 正确答案」
+- 比较贪心解码与按概率采样的区别
+
+用法：
+    uv run python labs/18_softmax.py
+"""
+
+import sys
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+import torch
+import torch.nn.functional as F
+
+from core.output import configure_console_output
+
+
+def softmax_with_temperature(logits: torch.Tensor, temperature: float) -> torch.Tensor:
+    """带温度的 softmax：T<1 更确定，T>1 更随机。"""
+    return F.softmax(logits / temperature, dim=-1)
+
+
+def main():
+    configure_console_output()
+    print("=" * 60)
+    print("  Lab 18: Softmax 与概率")
+    print("=" * 60)
+    print()
+    print("模型输出的不是「答案」，而是一组分数（logits）。")
+    print("softmax 负责把这些分数翻译成「下一个词的概率」。")
+    print()
+
+    # [1] 分数 → 概率
+    print("[1] 一组 logits 怎么变成概率")
+    print()
+    words = ["苹果", "香蕉", "西瓜", "石头"]
+    logits = torch.tensor([2.0, 1.0, 0.1, -1.0])
+    probs = F.softmax(logits, dim=-1)
+    for word, logit, prob in zip(words, logits.tolist(), probs.tolist()):
+        print(f"  {word:<4} logit = {logit:5.2f} → 概率 = {prob:6.2%}")
+    print(f"  概率总和 = {probs.sum().item():.6f}（一定是 1.0）")
+    print()
+
+    # [2] 温度
+    print("[2] 温度 temperature：控制「坚定」还是「发散」")
+    print()
+    print(f"  {'T':<6}{'苹果':>10}{'香蕉':>10}{'西瓜':>10}{'石头':>10}")
+    for temperature in (0.1, 1.0, 2.0):
+        p = softmax_with_temperature(logits, temperature)
+        row = "".join(f"{value:>10.2%}" for value in p.tolist())
+        print(f"  {temperature:<6.1f}{row}")
+    print()
+    print("  T 越小：最大概率越接近 100%，输出更稳定、更保守")
+    print("  T 越大：分布越平，输出更多样，也更容易胡说")
+    print()
+
+    # [3] 交叉熵
+    print("[3] 交叉熵：只关心「正确答案拿到了多少概率」")
+    print()
+    target = 0  # 正确答案是「苹果」
+    for temperature in (0.5, 1.0, 2.0):
+        p = softmax_with_temperature(logits, temperature)
+        loss = F.cross_entropy((logits / temperature).unsqueeze(0), torch.tensor([target]))
+        print(f"  T={temperature:<4} 正确答案概率={p[target]:6.2%} → 交叉熵 loss={loss.item():.4f}")
+    print()
+    print("  正确答案概率越高，loss 越小；概率接近 0 时 loss 会迅速变大。")
+    print("  这就是语言模型训练时用的损失函数。")
+    print()
+
+    # [4] 贪心 vs 采样
+    print("[4] 解码策略：贪心 vs 按概率采样")
+    print()
+    torch.manual_seed(7)
+    print(f"  贪心（永远选最大）：{words[int(probs.argmax())]}")
+    samples = torch.multinomial(probs, num_samples=10, replacement=True)
+    sampled_words = [words[int(index)] for index in samples.tolist()]
+    print(f"  采样 10 次（T=1.0）：{'、'.join(sampled_words)}")
+    cold = softmax_with_temperature(logits, 0.2)
+    samples = torch.multinomial(cold, num_samples=10, replacement=True)
+    print(f"  采样 10 次（T=0.2）：{'、'.join(words[int(i)] for i in samples.tolist())}")
+    print()
+
+    # [5] 自检
+    print("=" * 60)
+    print("  ✅ 你应该看到：")
+    print("=" * 60)
+    print()
+    print("  1. softmax 后的概率永远非负且总和为 1")
+    print("  2. 温度越低，最大概率越接近 1；温度越高，分布越平")
+    print("  3. 交叉熵只由「正确答案的概率」决定")
+    print("  4. 贪心输出永远一样，采样每次不同；温度低时采样接近贪心")
+    print()
+    print("  💡 关键理解：")
+    print("     - softmax = 把分数变成概率的「归一化」")
+    print("     - 温度 = 概率分布的「锐度旋钮」")
+    print("     - 交叉熵 = 让正确答案的概率尽量接近 1")
+    print("     - LLM 每生成一个 token，都要做一次 softmax + 采样")
+    print()
+    print("  👉 下一步：跑 labs/22_optimizers.py，看参数是怎么被优化的")
+    print()
+
+
+if __name__ == "__main__":
+    main()

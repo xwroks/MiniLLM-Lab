@@ -92,20 +92,292 @@
 
 | 章节 | 核心概念 | 对应实验 / 代码 | 运行命令 |
 |---|---|---|---|
+| 基础卷（可选先修） | 向量、矩阵、梯度、概率、神经网络、NLP 演进 | `labs/01`–`labs/12`、`labs/17`、`labs/18`、`labs/22` | 见各小节 |
 | 第 0 章 | 全流程概览 | `quickstart.py` | `uv run python quickstart.py` |
 | 第 1 章 | Token 与分词 | `labs/15_tokenizer.py` | `uv run python labs/15_tokenizer.py` |
 | 第 2 章 | 词向量 Embedding | `labs/11_word_embedding.py` | `uv run python labs/11_word_embedding.py` |
-| 第 3 章 | 注意力机制 | `labs/13_attention.py` + 对比实验 01 | `uv run python experiments/01_with_vs_without_attention.py` |
-| 第 4 章 | Transformer 架构 | `labs/14_transformer.py` + `pipeline/model/architecture.py` | `uv run python labs/14_transformer.py` |
+| 第 3 章 | 注意力机制 | `labs/13_attention.py`、`labs/19_multihead_attention.py` + 对比实验 01 | `uv run python experiments/01_with_vs_without_attention.py` |
+| 第 4 章 | Transformer 架构 | `labs/14_transformer.py`、`labs/16_encoder_decoder.py`、`labs/20_residual_layernorm.py` + `pipeline/model/architecture.py` | `uv run python labs/14_transformer.py` |
 | 第 5 章 | 预训练 | `labs/10_ngram.py`、`labs/17_ffnn_lm.py` | `uv run LLM-Lab prepare` → `uv run LLM-Lab train pretrain` |
 | 第 6 章 | SFT | `llm_lab/training/strategies.py` | `uv run LLM-Lab train sft` |
 | 第 7 章 | DPO | `llm_lab/training/strategies.py`、`reference_cache.py` | `uv run LLM-Lab train dpo` |
 | 第 8 章 | 推理与 API | `llm_lab/inference/`、`llm_lab/api/` | `uv run LLM-Lab serve` |
-| 第 9 章 | 性能优化 | 对比实验 02 | `uv run python experiments/02_performance_optimization.py` |
-| 第 10 章 | 工程化、MoE 与蒸馏 | 对比实验 03、`llm_lab/console/` | `uv run python experiments/03_moe_distillation.py` |
+| 第 9 章 | 性能优化 | 对比实验 02、`labs/21_sparse_attention.py` | `uv run python experiments/02_performance_optimization.py` |
+| 第 10 章 | 工程化、MoE 与蒸馏、前沿 | 对比实验 03、`llm_lab/console/` | `uv run python experiments/03_moe_distillation.py` |
 
 > 对比实验默认按正式规模运行。只想确认脚本能否跑通时，先设置环境变量 `LLM_LAB_SMOKE=1`
 > 走快速档；冒烟档只验证流程，**数字不能当作教学结论**。
+
+> 结构说明：本教程的「五卷 30 课」编排参考了
+> [轩辕的编程宇宙 · AI 大模型学习](https://www.xuanyuancode.com/ai-llm) 的公开课程大纲；
+> 正文、例子、图表和实验代码均为本项目重写，可完全离线运行。
+
+### 五卷 30 课路线对照
+
+本教程的编排参考了公开的「五卷 30 课」大模型课程大纲（向量 → 神经网络 → NLP →
+Transformer → 前沿），内容与代码均按本项目重写。对应关系如下，方便按课号查阅：
+
+| 课 | 主题 | 本教程对应 |
+|---|---|---|
+| 01–02 | 向量与向量运算 | 基础 1 + `labs/01_vector.py` |
+| 03–04 | 矩阵与线性变换 | 基础 2 + `labs/02_matrix.py` |
+| 05 | 梯度 | 基础 3 + `labs/03_gradient.py` |
+| 06 | 概率与信息 | 基础 4 + `labs/04_probability.py` |
+| 07–08 | 神经元与激活函数 | 基础 5 + `labs/05`、`labs/06` |
+| 09 | 神经网络与训练 | 基础 6 + `labs/09_neural_network.py` |
+| 10–13 | 损失、Softmax、优化器、反向传播 | 基础 3–5 + `labs/07`、`labs/08`、`labs/18`、`labs/22` |
+| 14–18 | N-gram → 词向量 → FFNN → RNN/LSTM | 基础 7 + `labs/10`、`labs/11`、`labs/17`、`labs/12` |
+| 19–20 | 注意力与多头注意力 | 第 3 章 + `labs/13`、`labs/19` |
+| 21 | Transformer 架构 | 第 4 章 + `labs/14` |
+| 22 | Tokenizer | 第 1 章 + `labs/15` |
+| 23 | 编码器、解码器与大语言模型 | 第 4 章扩展 + `labs/16` |
+| 24 | 残差连接与 LayerNorm | 第 4 章扩展 + `labs/20` |
+| 25 | 预训练 / SFT / 强化学习 | 第 5–7 章 + `LLM-Lab train` |
+| 26 | KV Cache、稀疏注意力、FlashAttention | 第 9 章 + `labs/21`、实验 02 |
+| 27–28 | MoE 与模型蒸馏 | 第 10 章 + 实验 03 |
+| 29 | 从 N-gram 到 Transformer 串讲 | 第 10 章 / 附录 |
+| 30 | 前沿与未来 | 前沿方向速览 |
+| 附 1–2 | Transformer 全景图、原论文 | 附录「Transformer 全景图」「论文阅读指南」 |
+
+## 基础卷（可选先修）
+
+> 如果已经学过向量、矩阵、梯度和神经网络，可以直接从第 0 章开始；
+> 不熟的话，建议先跑完这一卷的 7 个小节。每节都配了可运行实验，先看现象再记概念。
+
+```mermaid
+flowchart LR
+    A["卷一 基础数学"] --> B["卷二 神经网络"] --> C["卷三 NLP"] --> D["卷四 Transformer"] --> E["卷五 前沿"]
+```
+
+### 基础 1：向量——计算机怎么表示「相似」
+
+**开场问题：** 计算机只认识数字，它怎么知道「猫」和「老虎」比「猫」和「金鱼」更像？
+
+**最小方案：** 给每个词一个数字列表（向量），每个维度表示一种特征：
+
+```
+猫   = [0.9, 0.1, 0.8, 0.2, 0.9]   # 毛茸茸、水生、会叫、会飞、体型大
+老虎 = [0.9, 0.0, 0.9, 0.0, 0.95]
+金鱼 = [0.0, 1.0, 0.0, 0.0, 0.1]
+```
+
+有了向量，「相似」就能被计算：
+
+* **点积**：`a·b = Σ aᵢbᵢ`，方向越一致越大
+* **余弦相似度**：`cos(a,b) = a·b / (|a||b|)`，只看向量夹角，不受长度影响
+* **欧氏距离**：`|a-b|`，看两个点隔多远
+
+**发现不足：** 手工设计特征太主观，而且词有成千上万个维度，人根本写不出来。
+
+**迭代：** 让模型从大量文本中自己学出向量——这就是第 2 章的 **Embedding**，也是
+`labs/11_word_embedding.py` 的内容。
+
+**跑起来：**
+
+```
+uv run python labs/01_vector.py
+```
+
+实验用 7 维动物特征计算余弦相似度，你会看到「猫–老虎」明显比「猫–金鱼」更接近。
+
+**思考题：** 如果把所有向量都乘以 2，余弦相似度会变吗？欧氏距离会变吗？
+
+### 基础 2：矩阵——一次变换一整组数字
+
+**开场问题：** 神经网络每一层要把一组数字变成另一组数字，这个变换用什么表示？
+
+**最小方案：** 矩阵乘法。一个 `m×n` 矩阵乘以 `n` 维向量，得到 `m` 维向量：
+
+```
+[ 2  0 ] [x]   [2x]
+[ 0  0.5] [y] = [0.5y]
+```
+
+这个矩阵把 x 方向拉长 2 倍、y 方向压扁一半——这就是**线性变换**。旋转、缩放、投影，
+都可以写成矩阵。
+
+**发现不足：** 手工设计的矩阵只能做固定变换，解决不了「根据数据调整」的问题。
+
+**迭代：** 把矩阵的元素当成**可学习参数**，用梯度下降去调——这就是神经网络里的
+`nn.Linear`。一层线性层 = 一次可学习的矩阵变换 + 偏置。
+
+**跑起来：**
+
+```
+uv run python labs/02_matrix.py
+```
+
+你会看到单位正方形经过不同矩阵后如何旋转、拉伸、翻转，以及矩阵乘法为什么能一次处理
+一批向量（GPU 并行就是这么来的）。
+
+**思考题：** 为什么两层线性层叠起来，本质上还是一次线性变换？需要加入什么才能打破它？
+
+### 基础 3：梯度——蒙着眼怎么下山
+
+**开场问题：** 蒙着眼站在山坡上，怎么走到山谷最低点？
+
+**最小方案：** 用脚探一探四周，找到最陡的下坡方向（**梯度**），往那边走一小步：
+
+```
+θ ← θ - lr × ∇L(θ)
+```
+
+* `∇L`：损失对每个参数的偏导，指向「loss 上升最快」的方向
+* `lr`：学习率，决定一步迈多大
+
+**发现不足：** 山谷狭长时，SGD 会在陡峭方向来回震荡；学习率太大还会直接跨过谷底。
+
+**迭代：** **Momentum** 累积历史方向（惯性），**Adam** 再为每个参数自适应调整步长。
+大模型训练几乎都用 AdamW 这一类优化器。
+
+**跑起来：**
+
+```
+uv run python labs/03_gradient.py    # 梯度与学习率
+uv run python labs/22_optimizers.py  # SGD vs Momentum vs Adam
+```
+
+**思考题：** 学习率设为 0 会发生什么？设为很大的值呢？
+
+### 基础 4：概率、Softmax 与交叉熵
+
+**开场问题：** 模型输出的是一组分数，怎么变成「下一个词的概率」？「错得多离谱」又怎么度量？
+
+**最小方案：** 先用 **softmax** 把分数变成概率：
+
+```
+pᵢ = exp(zᵢ) / Σⱼ exp(zⱼ)
+```
+
+再用 **交叉熵** 衡量预测分布和正确答案的差距：
+
+```
+L = -log(p_正确答案)
+```
+
+**发现不足：** 概率太「平」时输出随机，太「尖」时又缺少多样性；训练早期还容易过自信。
+
+**补充：熵与困惑度。** 熵 `H(p) = -Σ p log p` 衡量分布的不确定性；
+困惑度（perplexity）是交叉熵的指数 `exp(L)`，可以粗略理解为「模型平均在多少个词之间犹豫」。
+语言模型评测里常见的 PPL 就是它——数值越低，说明模型越「不困惑」。
+
+**迭代：** 引入**温度**（`softmax(z/T)`）控制锐度，配合 top-p / top-k 采样；
+训练时用 label smoothing、梯度裁剪等手段稳定。
+
+**跑起来：**
+
+```
+uv run python labs/04_probability.py
+uv run python labs/18_softmax.py
+```
+
+你会看到温度如何改变分布、交叉熵如何只盯着正确答案的概率，以及贪心与采样的区别。
+
+**思考题：** 为什么语言模型训练用交叉熵，而不是「预测对了就算 1 分」的准确率？
+
+### 基础 5：神经元、激活与反向传播
+
+**开场问题：** 一个只会「加权投票」的小开关，凭什么是智能的起点？
+
+**最小方案：** 神经元 = 加权求和 + 偏置 + 激活：
+
+```
+y = activation(w·x + b)
+```
+
+```mermaid
+flowchart LR
+    X1["x₁"] --> W1["w₁"]
+    X2["x₂"] --> W2["w₂"]
+    X3["x₃"] --> W3["w₃"]
+    W1 --> S["Σ + b"]
+    W2 --> S
+    W3 --> S
+    S --> A["激活函数"]
+    A --> Y["输出 y"]
+```
+
+没有激活函数时，一百层线性层叠起来仍然等价于一层线性层。
+
+**发现不足：** 参数怎么调？总不能手动试。需要知道「每个参数对 loss 负多大责任」。
+
+**迭代：** **反向传播**用链式法则从输出层往回算梯度；**激活函数**（ReLU/GELU/SiLU）
+给网络引入非线性。二者结合，网络才真正具备拟合复杂函数的能力。
+
+**跑起来：**
+
+```
+uv run python labs/05_neuron.py
+uv run python labs/06_activation.py
+uv run python labs/07_loss_function.py
+uv run python labs/08_backprop.py
+```
+
+**思考题：** 如果把所有激活函数都换成恒等函数，深层网络还有意义吗？
+
+### 基础 6：把零件装起来训练
+
+**开场问题：** 神经元叠成一张网，怎么让它自己「学」？
+
+**最小方案：** 四步循环：
+
+```
+前向传播 → 计算 loss → 反向传播求梯度 → 优化器更新参数
+```
+
+```mermaid
+flowchart LR
+    A["前向传播"] --> B["计算 loss"] --> C["反向传播"] --> D["优化器更新"] --> A
+```
+
+**发现不足：** 真实训练还要处理小批量、学习率调度、梯度累积、混合精度、断点恢复……
+
+**迭代：** 这些工程细节在后续章节逐步展开：第 5 章预训练、第 9 章性能优化、
+第 10 章可恢复训练。
+
+**跑起来：**
+
+```
+uv run python labs/09_neural_network.py
+```
+
+实验用 10 行代码让网络学会 `y = 2x + 1`，你会看到参数如何一步步逼近正确值。
+
+**思考题：** 如果把训练数据换成 `y = 2x + 1` 之外的函数，网络还能学会吗？需要改什么？
+
+### 基础 7：语言模型的三级跳——N-gram → 词向量 → FFNN → RNN/LSTM
+
+**开场问题：** 不懂语法、不懂语义，光靠「数数」能不能接出下一个词？
+
+**最小方案：** **N-gram** 统计「前 n-1 个词之后，下一个词出现最多的是谁」。
+
+**发现不足：** 组合爆炸导致**稀疏灾难**——没见过的组合概率为 0；而且只能看固定窗口。
+
+**迭代一：** 用**词向量**表示词义，用**前馈神经网络（FFNN）**根据前几个词预测下一个词，
+缓解稀疏问题（`labs/11_word_embedding.py`、`labs/17_ffnn_lm.py`）。
+
+**迭代二：** 用 **RNN** 把历史信息压进隐藏状态，理论上能看任意长历史；
+**LSTM** 再加三个「门」控制记忆：遗忘门决定丢弃多少旧记忆、输入门决定写入多少新信息、
+输出门决定暴露多少给下一步（`labs/12_rnn_lstm.py`）。
+
+```mermaid
+flowchart LR
+    N["N-gram"] --> W["词向量"] --> F["FFNN LM"] --> R["RNN"] --> L["LSTM"] --> A["注意力"] --> T["Transformer"]
+```
+
+**发现不足：** RNN 仍然难以并行、长距离依赖会衰减——这正是注意力机制与 Transformer
+要解决的问题（第 3–4 章）。
+
+**跑起来：**
+
+```
+uv run python labs/10_ngram.py
+uv run python labs/11_word_embedding.py
+uv run python labs/17_ffnn_lm.py
+uv run python labs/12_rnn_lstm.py
+```
+
+**思考题：** N-gram 的「稀疏灾难」具体指什么？词向量为什么能缓解它？
 
 ## 第 0 章：5 分钟跑通整个流程
 
@@ -403,6 +675,28 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 
   长序列时又快又省显存。本项目默认使用 PyTorch 内置的 SDPA
 
+#### 动手：多头注意力
+
+一个头只能关注一种关系（比如「前一个词」），多头让模型同时关注多种关系
+（指代、语法、情感……）。运行：
+
+```
+uv run python labs/19_multihead_attention.py
+```
+
+你会看到 8 维表示被拆成 2 个头（每头 4 维），两个头呈现出完全不同的注意力模式，
+拼接后又回到 8 维。务必记住这个形状变化：
+
+```
+(batch, seq, hidden)
+   --拆头--> (batch, heads, seq, head_dim)
+   --每个头: softmax(QKᵀ/√d) V--> (batch, heads, seq, head_dim)
+   --拼接--> (batch, seq, hidden)
+   --输出投影 Wo--> (batch, seq, hidden)
+```
+
+多头并没有让参数量翻倍：总维度不变时，它只是把「一次大注意力」换成「多次小注意力」。
+
 ### 思考题
 
 
@@ -519,6 +813,16 @@ uv run python labs/14_transformer.py
 
 > 这个文件有详细中文注释，每一步都解释了「为什么这么做」。
 
+### 延伸：编码器、解码器与大语言模型
+
+同样叫 Transformer，结构不同，能力就不同：
+
+* **只用编码器（BERT 类）**：双向看上下文，擅长理解、分类、检索；没有因果掩码，不擅长逐 token 生成
+* **只用解码器（GPT 类）**：因果掩码只能看左边，擅长「预测下一个 token」——当前大语言模型的主流
+* **编码器-解码器（原始 Transformer / T5）**：先读完整输入再生成输出，适合翻译、摘要等序列到序列任务
+
+运行 `labs/16_encoder_decoder.py`，对比三种结构的输入输出与掩码差异。
+
 ### 深入理解
 
 
@@ -539,6 +843,42 @@ uv run python labs/14_transformer.py
 * **因果掩码**：生成第 N 个 Token 时，只能看前 N-1 个，不能「偷看」后面的。
 
   代码里用一个上三角矩阵实现
+
+### 深入理解：残差连接与 LayerNorm
+
+96 层的 Transformer，梯度怎么从第 96 层传回第 1 层？靠两个关键零件：
+
+* **残差连接**：`y = x + f(x)`。梯度可以沿「+」这条直通路回传，不必穿过所有变换
+* **LayerNorm**：把每个 token 的表示归一化到稳定尺度，避免激活值爆炸或消失
+
+动手对比三种结构（40 层裸堆叠 / 加残差 / 残差 + LayerNorm）：
+
+```
+uv run python labs/20_residual_layernorm.py
+```
+
+你会看到裸堆叠的首层梯度接近 0（梯度消失了），加残差后梯度恢复；
+LayerNorm 则让激活标准差稳定在 1 附近，与输入被放大多少倍无关。
+
+### Transformer 全景图
+
+```mermaid
+flowchart TD
+    A["输入 Token IDs"] --> B["Embedding + 位置编码"]
+    B --> C["Transformer Block × N"]
+    C --> D["最终 LayerNorm"]
+    D --> E["输出投影 → logits"]
+    E --> F["Softmax / 采样"]
+    subgraph Block["单个 Transformer Block"]
+        C1["LayerNorm"] --> C2["多头自注意力"]
+        C2 --> C3["+ 残差"]
+        C3 --> C4["LayerNorm"]
+        C4 --> C5["前馈网络 FFN"]
+        C5 --> C6["+ 残差"]
+    end
+```
+
+> 如果查看器不支持 Mermaid，按箭头顺序阅读即可：Embedding → N 层 Block → 输出投影 → 概率。
 
 ### 思考题
 
@@ -895,6 +1235,10 @@ uv run LLM-Lab train dpo
 * **reference_mode**：`auto`（默认，按显存决定在线计算还是用缓存）、
   `cache`（先算一次参考分数并落盘，之后不常驻参考模型）、`online`（每次实时计算）
 
+* **DPO 与 RLHF 的关系**：传统 RLHF 先训练奖励模型、再用 PPO 优化策略；
+  DPO 直接用「chosen/rejected」偏好对构造损失，省掉奖励模型和强化学习循环，
+  更稳定、更省显存。本项目选择 DPO。
+
 ### 三阶段训练的完整顺序
 
 
@@ -1224,6 +1568,39 @@ uv run LLM-Lab doctor
 
 也可以用 CLI 参数覆盖：`uv run LLM-Lab train pretrain --profile minimal`
 
+### 深入理解：稀疏注意力与 FlashAttention
+
+标准注意力要给每个位置和所有位置打分，分数矩阵是 `n×n`：序列从 512 涨到 8192，
+显存涨 256 倍。工程上有三种应对方式：
+
+* **稀疏/滑窗注意力**：每个位置只算最近 `w` 个位置，复杂度从 `O(n²)` 降到 `O(n·w)`
+* **KV Cache**：生成时缓存历史的 K/V，避免每个新 token 重算全部历史（生成快数倍）
+* **FlashAttention**：不把 `n×n` 矩阵写进显存，分块搬进高速缓存计算，
+  显存从 `O(n²)` 降到 `O(n)`
+
+滑动窗口的掩码长这样（`w=3`，✓ 表示允许关注）：
+
+```
+位置   0  1  2  3  4  5  6
+0      ✓
+1      ✓  ✓
+2      ✓  ✓  ✓
+3         ✓  ✓  ✓
+4            ✓  ✓  ✓
+5               ✓  ✓  ✓
+6                  ✓  ✓  ✓
+```
+
+动手看显存账单与窗口掩码：
+
+```
+uv run python labs/21_sparse_attention.py
+```
+
+实验会打印不同序列长度下的分数矩阵显存、滑动窗口的带状权重矩阵，以及 KV Cache 的
+显存构成（层数 × KV 头数 × 头维度 × 序列长度）。这解释了为什么长上下文吃显存，
+也解释了 GQA（减少 KV 头数）的价值。
+
 ### 思考题
 
 
@@ -1416,6 +1793,45 @@ uv run python experiments/03_moe_distillation.py
 3 个随机位按 0.3/0.4/0.5 的真实概率取值）；明显超过这个上限反而说明数据泄漏。
 实验还附温度对照表（T=1.0/1.5/2.0），可以直观看到「蒸馏温度是双刃剑」。
 
+### 串讲：每一代技术都在解上一代的死结
+
+| 一代方案 | 解决了什么 | 留下了什么问题 |
+|---|---|---|
+| N-gram | 用统计近似「下一个词」 | 稀疏灾难、只能看固定窗口 |
+| 词向量 + FFNN | 用连续向量缓解稀疏 | 窗口仍固定，看不到更早的上下文 |
+| RNN | 用隐藏状态携带历史 | 顺序计算难并行，长距离依赖衰减 |
+| LSTM / GRU | 门控缓解长依赖 | 仍是顺序计算，长序列依然慢 |
+| 注意力 | 任意两个位置直接相连，可并行 | 计算量 O(n²)，需要位置编码 |
+| Transformer | 多头 + 残差 + LayerNorm 可堆叠 | 显存/算力开销大 |
+| 预训练 + SFT + 对齐 | 从「会接话」到「会帮忙」 | 数据、评测、安全与成本 |
+
+回头看会发现：**每个新结构都不是凭空发明的，而是被上一代的具体缺陷逼出来的。**
+理解这条因果链，比背术语更重要。
+
+### 前沿方向速览：下一程
+
+学完本教程后，大模型领域仍在快速演进。下面这些方向都建立在同一套基础上
+（注意力、Transformer、预训练/微调、推理），可以作为继续深入的路标：
+
+* **长上下文**：位置编码外推（RoPE scaling/YaRN）、环形注意力、KV Cache 压缩与驱逐，
+  目标是在有限显存下处理整本书甚至代码库
+* **检索增强生成（RAG）**：把外部知识库的检索结果拼进上下文，
+  让模型引用最新、可溯源的信息，而不是只依赖参数记忆
+* **Agent 与工具调用**：让模型规划步骤、调用函数/浏览器/代码执行器，
+  从「聊天」走向「完成任务」
+* **多模态**：把图像、语音也切成 token，与文本放进同一个 Transformer；
+  难点在模态对齐与数据配比
+* **推理与强化学习**：RLHF/DPO 之后，GRPO 等方法用可验证的奖励提升数学/代码推理；
+  推理时还会结合搜索与自我检查
+* **高效训练与部署**：量化（INT8/INT4）、LoRA/QLoRA、蒸馏、MoE、投机解码，
+  共同目标是用更少显存和算力跑更强的模型
+* **评测与安全**：基准污染、长尾能力、越狱与对齐、数据版权，
+  这些问题在模型进入生产时比「再涨几个点」更重要
+
+建议的下一步：选一个方向，在本项目上做一个小改动（比如把 RoPE 换成可外推版本、
+给服务加一个最小 RAG 检索、或用 LoRA 微调一个小模型），然后用 `runs/` 里的
+记录对比改动前后的指标。
+
 ### 双轨结构说明
 
 
@@ -1573,22 +1989,27 @@ A：运行 `setup.bat -WithData` 或 `uv run LLM-Lab prepare`，自动从 ModelS
 | -------------- | --------------------------------------------- |
 | 5 分钟全流程        | `quickstart.py`                               |
 | 环境体检 + 显存预算表   | `check_env.py`（等价 `LLM-Lab doctor`）           |
-| **概念实验（17 个）** |                                               |
+| **概念实验（22 个）** |                                               |
 | 向量与相似度         | `labs/01_vector.py`                           |
 | 矩阵与线性变换        | `labs/02_matrix.py`                           |
 | 梯度与梯度下降        | `labs/03_gradient.py`                         |
 | 概率与交叉熵         | `labs/04_probability.py`                      |
+| Softmax 与采样     | `labs/18_softmax.py`                          |
 | 单个神经元          | `labs/05_neuron.py`                           |
 | 激活函数           | `labs/06_activation.py`                       |
 | 损失函数           | `labs/07_loss_function.py`                    |
 | 反向传播           | `labs/08_backprop.py`                         |
 | 神经网络训练         | `labs/09_neural_network.py`                   |
+| 优化器对比（SGD/Momentum/Adam） | `labs/22_optimizers.py`             |
 | N-gram 语言模型     | `labs/10_ngram.py`                            |
 | 词向量 Embedding  | `labs/11_word_embedding.py`                   |
 | FFNN 语言模型（N-gram 到 RNN 的桥梁） | `labs/17_ffnn_lm.py`          |
 | RNN 与 LSTM      | `labs/12_rnn_lstm.py`                         |
 | 注意力机制          | `labs/13_attention.py`                        |
+| 多头注意力          | `labs/19_multihead_attention.py`              |
 | Transformer 架构 | `labs/14_transformer.py`                      |
+| 残差与 LayerNorm   | `labs/20_residual_layernorm.py`               |
+| 稀疏注意力与 KV Cache | `labs/21_sparse_attention.py`               |
 | Tokenizer 分词   | `labs/15_tokenizer.py`                        |
 | 编码器-解码器        | `labs/16_encoder_decoder.py`                  |
 | **对比实验（3 个）**   |                                               |
@@ -1616,6 +2037,48 @@ A：运行 `setup.bat -WithData` 或 `uv run LLM-Lab prepare`，自动从 ModelS
 | 架构说明           | `docs/architecture.md`                        |
 | 跨平台部署          | `docs/deployment.md`                          |
 | 控制台使用          | `docs/training-console.md`                    |
+
+## 附录：Transformer 全景与论文阅读指南
+
+### 一张图走完一次前向
+
+```mermaid
+flowchart LR
+    A["Token IDs<br/>(batch, seq)"] --> B["Embedding<br/>(batch, seq, d)"]
+    B --> C["+ RoPE 位置编码"]
+    C --> D["Transformer Block × N"]
+    D --> E["最终 LayerNorm"]
+    E --> F["LM Head<br/>(d → vocab)"]
+    F --> G["logits<br/>(batch, seq, vocab)"]
+    G --> H["Softmax → 概率"]
+    H --> I["采样 / argmax"]
+```
+
+记住三个数：`batch`（几条序列）、`seq`（序列长度）、`d`（隐藏维度）。
+注意力内部的 Q/K/V 形状是 `(batch, heads, seq, head_dim)`，并且 `heads × head_dim = d`。
+
+### 《Attention Is All You Need》怎么读
+
+按「每一步解决了什么问题」来读，而不是从头逐字啃公式：
+
+1. **摘要 + 引言**：RNN 不能并行、长距离依赖难学，注意力如何同时解决这两点
+2. **3.1 编码器/解码器结构**：先建立大图，暂时跳过公式细节
+3. **3.2.1 缩放点积注意力**：为什么点积后要除以 `√d`（防止 softmax 进入饱和区）
+4. **3.2.2 多头注意力**：为什么要多组 Q/K/V，而不是一组更大的
+5. **3.3 前馈网络 / 3.4 Embedding / 3.5 位置编码**：每个零件的职责
+6. **第 4–5 节**：训练设置、实验与消融——哪些设计真正带来了收益
+7. **第 6 节与附录**：结论、训练细节、注意力可视化
+
+论文原文：<https://arxiv.org/abs/1706.03762>
+
+读完后回来跑 `labs/13_attention.py`、`labs/19_multihead_attention.py`、`labs/14_transformer.py`，
+把论文里的公式和代码逐行对上。
+
+### 三个值得亲手验证的结论
+
+* 去掉残差，40 层网络还能训练吗？→ `labs/20_residual_layernorm.py`
+* 多头注意力真的在关注不同位置吗？→ `labs/19_multihead_attention.py`
+* 滑动窗口到底能省多少显存？→ `labs/21_sparse_attention.py`
 
 
 

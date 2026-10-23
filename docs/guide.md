@@ -63,7 +63,9 @@ uv run LLM-Lab console
 | Lab 01 | 向量与相似度 | `uv run python labs/01_vector.py` |
 | Lab 02 | 矩阵与线性变换 | `uv run python labs/02_matrix.py` |
 | Lab 03 | 梯度与梯度下降 | `uv run python labs/03_gradient.py` |
+| Lab 22 | 优化器对比（SGD/Momentum/Adam） | `uv run python labs/22_optimizers.py` |
 | Lab 04 | 概率与交叉熵 | `uv run python labs/04_probability.py` |
+| Lab 18 | Softmax 与采样 | `uv run python labs/18_softmax.py` |
 | Lab 05 | 单个神经元 | `uv run python labs/05_neuron.py` |
 | Lab 06 | 激活函数 | `uv run python labs/06_activation.py` |
 | Lab 07 | 损失函数 | `uv run python labs/07_loss_function.py` |
@@ -74,7 +76,10 @@ uv run LLM-Lab console
 | Lab 17 | 前馈网络语言模型（N-gram → RNN 过渡） | `uv run python labs/17_ffnn_lm.py` |
 | Lab 12 | RNN 与 LSTM | `uv run python labs/12_rnn_lstm.py` |
 | Lab 13 | 注意力机制 | `uv run python labs/13_attention.py` |
+| Lab 19 | 多头注意力 | `uv run python labs/19_multihead_attention.py` |
 | Lab 14 | Transformer 拆解 | `uv run python labs/14_transformer.py` |
+| Lab 20 | 残差连接与 LayerNorm | `uv run python labs/20_residual_layernorm.py` |
+| Lab 21 | 稀疏注意力与 KV Cache | `uv run python labs/21_sparse_attention.py` |
 | Lab 15 | Tokenizer 分词 | `uv run python labs/15_tokenizer.py` |
 | Lab 16 | 编码器与解码器 | `uv run python labs/16_encoder_decoder.py` |
 | 对比实验 01 | 有 Attention vs 没 Attention | `uv run python experiments/01_with_vs_without_attention.py` |
@@ -214,7 +219,7 @@ LLM-Lab/
 │   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │
 ├── labs/                   # 概念实验（第一阶段）
-│   ├── 01_vector.py … 17_ffnn_lm.py   # 17 个教学实验
+│   ├── 01_vector.py … 17_ffnn_lm.py   # 22 个教学实验（编号按主题补充，学习顺序见上表）
 │
 ├── experiments/            # 对比实验
 │   ├── 01_with_vs_without_attention.py

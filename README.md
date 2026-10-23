@@ -192,7 +192,7 @@ LLM-Lab/
 │   ├── train/              #   训练脚本（pretrain / sft / dpo）
 │   └── serve/server.py     #   推理服务（OpenAI 兼容）
 │
-├── labs/                   # 17个概念实验（数学4 + 神经网络5 + NLP4 + Transformer4）
+├── labs/                   # 22个概念实验（数学4 + 神经网络7 + NLP4 + Transformer6 + 进阶1）
 ├── experiments/            # 3个对比实验（注意力 / 性能优化 / MoE蒸馏）
 ├── tests/                  # 全量测试（230+ 用例，覆盖训练/控制台/数据/推理/评估）
 ├── scripts/                # Windows 正式训练序列脚本（01-06）
