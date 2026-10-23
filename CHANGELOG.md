@@ -10,7 +10,8 @@
 
 ### 修复
 
-按 P0（正确性死锁）→ P1（可靠性/引用）路线完成一轮深度代码审查后的系统性修复，
+按 P0（正确性/死锁）→ P1（可靠性/引用）→ P2（工程质量/教学资产/教学增强）
+路线完成一轮深度代码审查后的系统性修复，
 每一批是独立 commit，可单独回滚（基线：`ee78735`）。
 
 **P0-1 数据正确性与可复现性（`d0e4400`）**
@@ -70,6 +71,56 @@
 - labs/17(FFNN LM) 教学位置修复：「下一步」链改为 11 → 17 → 12
 - 代码注释/文档中的 labs 引用漂移修正（`labs/03_attention` → `labs/13_attention` 等）；
   `docs/guide.md` 完整路线表补上 Lab 17
+
+**P2-1 工程质量小批（`b721309`）**
+
+- 任务 API 契约收口：缺 `action` 键 / 未知动作名 / 空白 `Idempotency-Key`
+  由语义错误的 404/500 统一改为 422；新增 `tests/console/test_task_api_contract.py`
+- `{stage}_best.pth` 改 tmp+replace 原子写（它是 sft/dpo 的强制上游依赖，
+  崩溃留下半写文件会毒死下游 load_state_dict）
+- `LengthBucketBatchSampler.__len__` 与真实分桶产出对齐（旧整除估算在
+  桶边界虚报 → total_updates 偏移 → LR warmup/衰减曲线失真）
+- 资源与异常路径：worker 启动失败收日志句柄；kill_tree 等待超时也收流；
+  kill 与 terminate 语义区分（POSIX SIGKILL / Windows TerminateProcess）；
+  benchmark 的 tracemalloc 异常路径必 stop；evaluator 的 metrics.txt
+  与 metrics.json 同口径原子写
+- 性能：artifacts 指纹按 (路径, size, mtime_ns) 类级缓存（不再每次
+  GET 重算上百 MB checkpoint 的 sha256）；文本预览改 seek+read；
+  `_crop_to_content` 单掩码归约；scheduler 状态收尾+队列派发合并为
+  一次全表遍历，tick 连续失败按「首错 + 每 100 次」记日志
+- `config/schema.py` 显式设置的 micro_batch_size / gradient_accumulation_steps
+  校验为正整数；state_machine 删除零调用的 `advance()`、澄清内部转移表定位
+
+**P2-2 教学资产小批（`4733e5e`）**
+
+- docs/ai-tutorial.md：三处指向不存在 labs 文件的动手命令修正
+  （01/02/03 → labs/15/11/13）；architecture.py 阅读指引类名改
+  MiniMindConfig / MiniMindForCausalLM；档位参数量修正为 ≈4.5M/26M/80M；
+  「四大优化」详解第 4 项改推理 KV Cache（梯度累积补为第 5 项）；
+  梯度检查点开销统一为 15~25%；实验 01 描述改重做后口径
+- docs/guide.md：quickstart「训练 100 步」改 200 步；项目结构树 labs
+  旧文件名修正并补 experiments/03、core/output.py
+- docs/faq.md：「📞 还有其他问题」小节标题与正文归位
+- 实验 01：等参数量解方程修正（层内无 LayerNorm，常数项应为 h），
+  实测参数量差距 0.4% → 0.2%；删除与内联公式冲突的死代码 `__ffn_width`；
+  实机重跑验证结论不变
+- 实验 03：自检文案对齐实际（[BOS,7 槽位,EOS] 长 9、查询位 1..7、
+  74% 上限 = (4 + 0.3 + 0.4 + 0.5)/7）；删除未用的 `import statistics`
+- labs/17：修复训练样本冲突（同一上下文同时映射两个目标时确定性模型
+  的 argmax 必然出错且与自检矛盾），改为四个可区分上下文，并埋
+  「概率建模/软标签在哪出场」的伏笔呼应实验 03
+- core/hardware.py：改用 `torch.amp.GradScaler("cuda")`，消除
+  PyTorch ≥2.4 每次训练打印的 FutureWarning
+
+**P2-3 教学增强批（`5824807`）**
+
+- doctor / check_env 接入逐阶段显存预算表：guide.md 承诺的
+  「每阶段 micro_batch / 预估显存 / 安全状态」表终于有调用入口
+  （仅 text 模式打印，生成失败降级为提示、不影响体检退出码）
+- experiments/01-03 纳入运行级冒烟测试（`tests/test_experiments_smoke.py`）：
+  `LLM_LAB_SMOKE=1` 快速档缩减重复数/轮数/样本，冒烟输出首行明示
+  「数字不可作为教学结论」；实验 03 的 train/val 切分由硬编码 160/40
+  改为按 80/20 比例（顺带修复冒烟档除零崩溃）
 
 ---
 
