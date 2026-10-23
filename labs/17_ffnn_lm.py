@@ -164,6 +164,15 @@ def main():
             print(f"    {context} → 预测词 {pred}（正确: {target}）{status}")
     print()
 
+    # 动手练习：亲手体验「硬标签冲突」——这正是概率建模的出场理由
+    print("  动手试一试（改上面 train_data 再跑）：")
+    print("    往里加一条 ([1, 2, 3], 11)：和第一条同上下文，却指向香蕉。")
+    print("    训练后 [1,2,3] 的预测是什么？")
+    print("    无论 loss 压得多低，argmax 都只能二选一——另一条必然 ✗。")
+    print("    想「两个都愿意按概率猜」，模型必须输出分布而不是单个词：")
+    print("    这正是 experiments/03 蒸馏实验里软标签/暗知识的登场理由。")
+    print()
+
     # [6] FFNN LM 的局限
     print("[6] FFNN LM 的局限：固定窗口")
     print()
