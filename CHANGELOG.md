@@ -6,6 +6,73 @@
 
 ---
 
+## [未发布] - 2026-10-23
+
+### 修复
+
+按 P0（正确性死锁）→ P1（可靠性/引用）路线完成一轮深度代码审查后的系统性修复，
+每一批是独立 commit，可单独回滚（基线：`ee78735`）。
+
+**P0-1 数据正确性与可复现性（`d0e4400`）**
+
+- `pipeline/data/prepare.py`：train/val 改为按样本 sha256 的确定性划分，
+  写入 `{stage}_val_indices.bin`；SFT/DPO 截断后全 -100 的样本在准备阶段拦截
+  （训练侧同口径）；预训练 pad 按位置判定、BOS/EOS 缺失显式报错、空文本跳过
+- `llm_lab/data/datasets.py`：新增 `split="train"/"val"`（旧格式数据显式报错，
+  要求重新 prepare）
+- 训练 `seed` 纳入 checkpoint 语义指纹；DataLoader 加固定 generator；
+  `_evaluate` 固定用 val split；新增 `tests/test_data_split.py`
+
+**P0-2 两个对比实验重做（`bcb5454`，均已实机复跑验证）**
+
+- 实验 01：从「纯随机数据（结论不可信）」改为结构化复制任务
+  `[SPLIT, k1..kL, SPLIT, k1..kL]`（诱导头简化版）；等参数量自动解方程对齐；
+  共享正弦位置编码 + 因果掩码；3 次重复取中位数 ± 标准差；
+  新增复制成功率指标。修复 SEQ_LEN 算错 / `tor.cat` 漏 `dim=1` /
+  attn_mask 未注册 buffer / cos 切片错误。实测：无注意力 loss 3.30 贴理论下限
+  ln31≈3.43，有注意力 2.34；复制成功率 5.5% vs 80.8%
+- 实验 03：MoE 改真 top-2 路由（两专家分别计算按 softmax 权重累加）+
+  8 专家负载直方图；蒸馏改真实闭环：教师(hidden 128, 30ep)冻结后，
+  两个同预算学生(hidden 32, 6ep)对照仅硬标签 vs 0.5·KL(T=1.0)+0.5·CE，
+  语料含 3 个「按真实概率抽签的槽位」——教师的校准分布就是硬标签里
+  没有的暗知识。附温度对照表（T 过高会拉平确定性判断）
+  修正 Mixtral 表述：总参数约 47B，每 token 激活约 13B，效果接近 Llama 2 70B
+
+**P0-3 控制台死锁修复（`b4705a2`）**
+
+- 租约加 TTL(90s) + 调度循环续约 + Reconciler 启动回收：worker 崩溃不再
+  永久占用 GPU/CPU 资源类；DB 迁移 3（`resource_leases` 加 `expires_at`）
+- 取消看门狗：CANCELING/PAUSING 超过宽限期（默认 30s）强杀进程树，
+  新增 `(CANCELING, FORCE_TERMINATE)` 状态机逃生门
+- 调度循环 `tick()` 异常兜底（单次异常不再杀死循环导致全部任务卡死）；
+  fixtures/artifacts/checkpoints 的同步阻塞端点改为线程池执行，
+  不再阻塞事件循环；新增 9 个专项测试
+
+**P1a 训练可靠性（`16d3db3`）**
+
+- checkpoint 兼容指纹拆 semantic/runtime 两层：换设备/精度/profile 恢复训练
+  只提示不报错；`data_fingerprint` 覆盖 val 索引文件
+- chunk loss 按有效目标 token 加权（padding 稀疏切片不再稀释梯度比例）
+- fp16 GradScaler 跳步时不再推进 scheduler 与 update_step
+- 分桶 batch 尾部 padding 裁剪（loss 语义不变）；恢复点按墙钟节流
+- 环境修复：`.venv` 内 uv trampoline 入口脚本指向旧项目路径，
+  `uv sync --reinstall` 重建（此前导致部分测试导入另一份陈旧代码）
+
+**P1b 引用与口径（`91c3c68`）**
+
+- 实验 02：KV Cache 对比改 temperature=0 贪心并断言两条路径输出逐 token 一致；
+  计时改中位数；教程引用 labs/03 → labs/13
+- 推理 API（OpenAI 兼容端点）改 `extra="ignore"`：真实客户端携带
+  `frequency_penalty` 等未支持参数时忽略而非 422（console 任务 API 保持严格）
+
+**P1c 教程链路（`e90f249`）**
+
+- labs/17(FFNN LM) 教学位置修复：「下一步」链改为 11 → 17 → 12
+- 代码注释/文档中的 labs 引用漂移修正（`labs/03_attention` → `labs/13_attention` 等）；
+  `docs/guide.md` 完整路线表补上 Lab 17
+
+---
+
 ## [1.0.0] - 2026-09-30
 
 ### 架构稳定版
