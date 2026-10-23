@@ -139,6 +139,29 @@
 - 旧格式数据不提供迁移脚本：缺 `split` 字段的清单会显式报错并指引
   重新 prepare（旧划分与新 val 索引不可互证，迁移无安全语义）
 
+**全量复查修复（`8ff3397`、`9453871`）**
+
+- `pipeline/data/prepare.py`：紧凑写入后把 memmap 裁到 `write_idx` 行。
+  此前文件按扫描行数预分配，只要跳过一条无效样本（空白文本/空对话/
+  labels 全 -100），prepare 收尾的精确字节数校验就必然失败
+- `llm_lab/data/datasets.py`：验证集为空（0 字节索引文件）不再让
+  `np.memmap` 崩溃——train 用全量照常可训练，val 给出友好错误
+- `llm_lab/data/manifest.py`：清单为 JSON 数组等非对象时按「损坏」报
+  ValueError，不再漏出 AttributeError
+- `llm_lab/console/supervisor/scheduler.py`：删除重复定义的 `tick()`；
+  RETRYING→QUEUED 后按新状态派发（不再白耗一 tick）；`_collect_active`
+  按任务隔离异常，坏任务不再拖停整个调度 tick
+- `llm_lab/console/api/tasks.py`：`force_terminate` 缺 confirmation 由
+  409 改 422（请求体非法，与 checkpoint 删除的确认语义一致）
+- `llm_lab/training/trainer.py`：fp16 跳步路径也轮询控制信号，
+  梯度持续溢出时暂停/取消不再只能等看门狗强杀
+- `llm_lab/console/artifacts/indexer.py`：指纹缓存改按路径 LRU，
+  持续增长的事件/日志文件不再把缓存涨满后整表清空
+- 语义指纹按阶段隔离（`semantic_fingerprint(stage)`）：改 dpo 配置不再
+  让 sft 的 checkpoint 恢复被误判为「另一个实验」
+- 清理 7 处未使用 import；labs/09、labs/15 与 `check_env.py` 统一接入
+  `configure_console_output()`（管道 UTF-8）
+
 ---
 
 ## [1.0.0] - 2026-09-30
