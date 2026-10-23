@@ -71,7 +71,7 @@
 ```
 \# Windows
 
-.\setup.ps1 -WithData
+.\setup.bat -WithData
 
 \# Linux / macOS
 
@@ -1446,7 +1446,7 @@ A：看 loss 曲线是否稳定下降；每隔几步的样本生成质量是否�
 
 **Q：数据在哪里下载？**
 
-A：运行 `setup.ps1 -WithData` 或 `pipeline.data.prepare`，自动从 ModelScope 下载
+A：运行 `setup.bat -WithData` 或 `pipeline.data.prepare`，自动从 ModelScope 下载
 
 中文数据集（约 10GB），存到 `data/` 目录。
 

@@ -27,10 +27,10 @@
 ### 1. 一键部署（Windows / Linux）
 
 ```powershell
-.\setup.ps1 -WithData        # Windows：环境、依赖、数据与训练就绪检查
-.\setup.ps1 -WithData -WithMonitoring
-.\setup.ps1 -SkipPythonInstall  # 不自动装 Python，缺失时仅报错
-.\setup.ps1 -Help            # 查看全部参数
+.\setup.bat -WithData        # Windows：环境、依赖、数据与训练就绪检查
+.\setup.bat -WithData -WithMonitoring
+.\setup.bat -SkipPythonInstall  # 不自动装 Python，缺失时仅报错
+.\setup.bat -Help            # 查看全部参数
 ```
 
 ```bash
@@ -38,9 +38,9 @@
 ./setup.sh --with-data --with-monitoring
 ```
 
-脚本会**自动检测缺失项并下载安装配置**，全程幂等可重复运行：
+脚本会**自动检测缺失项并完成配置**，全程幂等可重复运行（Windows 批处理版要求 uv 已安装，缺失时会提示官方安装地址）：
 - **Python 3.10–3.14**：默认由 uv 安装和管理 Python 3.12
-- **uv 包管理器**：缺失时用官方脚本自动安装（pip 兜底）
+- **uv 包管理器**：Linux 脚本缺失时自动安装；Windows 批处理脚本提示从 <https://astral.sh/uv> 一次性安装
 - **项目依赖**：`uv sync`，默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120）
 - **GPU / 驱动校验**：检测 NVIDIA GPU 与驱动版本（>=570），确认 PyTorch 为 CUDA 构建；有 GPU 但装成 CPU 版时自动强制重装 cu128 版
 - **数据**：训练前必须显式准备；使用 `-WithData` / `--with-data` 或运行 `LLM-Lab prepare`
@@ -166,7 +166,7 @@ LLM-Lab/
 ├── quickstart.py          # 5 分钟快速上手
 ├── check_env.py           # 环境体检（兼容入口，内部委托 LLM-Lab doctor）
 ├── user_config.yaml       # 用户配置（硬件自适应 / 模型 / 训练）
-├── setup.ps1 / setup.sh   # 一键部署（Windows / Linux）
+├── setup.bat / setup.sh   # 一键部署（Windows / Linux）
 ├── pyproject.toml         # 依赖与 cu128 源配置（uv 管理）
 │
 ├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）

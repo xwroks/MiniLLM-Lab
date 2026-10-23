@@ -29,7 +29,7 @@ uv run LLM-Lab console
 ## 构建与发布
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build_console.ps1
+scripts/build_console.bat
 ```
 
 脚本执行前端测试、类型检查和生产构建，只替换 `llm_lab/console/static`，随后生成 wheel 并验证静态入口与空闲控制面不导入 PyTorch。

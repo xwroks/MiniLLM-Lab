@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,10 +11,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows batch scripts")
 def test_windows_help_lists_cross_platform_equivalent_flags():
     completed = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-         str(ROOT / "setup.ps1"), "-Help"],
+        ["cmd", "/c", str(ROOT / "setup.bat"), "-Help"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     assert completed.returncode == 0
@@ -22,24 +23,30 @@ def test_windows_help_lists_cross_platform_equivalent_flags():
     assert "-AllowCpu" in completed.stdout
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows batch scripts")
 def test_windows_setup_propagates_flags_to_uv(tmp_path):
     fake = tmp_path / "uv.cmd"
     log = tmp_path / "calls.log"
     fake.write_text(
-        '@echo %*>>"%FAKE_UV_LOG%"\n@exit /b 0\n', encoding="ascii"
+        '@echo off\r\n>>"%FAKE_UV_LOG%" echo %*\r\nexit /b 0\r\n',
+        encoding="ascii",
     )
     environment = dict(os.environ)
     environment.update({"LLM_LAB_UV": str(fake), "FAKE_UV_LOG": str(log)})
     completed = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-         str(ROOT / "setup.ps1"), "-WithData", "-WithMonitoring", "-Offline",
-         "-AllowCpu", "-SkipPythonInstall"],
+        ["cmd", "/c", str(ROOT / "setup.bat"), "-WithData", "-WithMonitoring",
+         "-Offline", "-AllowCpu", "-SkipPythonInstall"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
         env=environment,
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
     calls = log.read_text(encoding="utf-8")
-    assert "sync --frozen --python 3.12 --offline --extra monitoring" in calls
+    # -SkipPythonInstall must also disable implicit Python downloads.
+    assert (
+        "sync --frozen --python 3.12 --offline --no-python-downloads --extra monitoring"
+        in calls
+    )
+    assert "run --no-sync LLM-Lab doctor" in calls
     assert "run --no-sync LLM-Lab prepare --offline" in calls
     assert "run --no-sync LLM-Lab ready --stage pretrain --allow-cpu" in calls
 

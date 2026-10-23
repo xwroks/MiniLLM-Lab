@@ -162,6 +162,24 @@
 - 清理 7 处未使用 import；labs/09、labs/15 与 `check_env.py` 统一接入
   `configure_console_output()`（管道 UTF-8）
 
+**脚本体系切换为纯批处理（本批）**
+
+- 删除全部 10 个 PowerShell 脚本，提供等价的 `.bat`：`setup.bat`、
+  `scripts/build_console.bat`、`scripts/prepare_full_run.bat`、
+  `scripts/windows/_common.bat` 与 `01`–`06` 编号脚本
+- 参数与行为对齐原 PowerShell 版本：`-WithData` / `-WithMonitoring` /
+  `-Offline` / `-AllowCpu` / `-SkipPythonInstall` / `-PythonVersion`；
+  `-Profile` / `-Resume` / `-Config` / `-OutputDir`；
+  `-Checkpoint` / `-Port` / `-MaxConcurrency`；`-DryRun` / `-ReportDir`
+- 批处理实现要点：解析参数前先冻结 `%~dp0`（`shift` 会移动 `%0`）；
+  恢复点索引由 venv Python 读取并校验为纯文件名；时间戳改用
+  `datetime.isoformat()`（`%DATE%` 在中文区域会带星期）；构建清理仅允许
+  删除白名单内的两个生成目录
+- 行为差异：Windows 下缺少 uv 时不再自动安装，改为提示官方安装地址
+  （让批处理不依赖其他 shell）；Linux `setup.sh` 保持不变
+- 文档（README、guide、first-run-guide、deployment、training-console、
+  scripts/windows/README）中的命令同步改为 `.bat`
+
 ---
 
 ## [1.0.0] - 2026-09-30

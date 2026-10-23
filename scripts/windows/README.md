@@ -5,13 +5,13 @@
 ## 1. 启动前检查
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\01_preflight.ps1
+scripts\windows\01_preflight.bat
 ```
 
 ## 2. 启动 Web 控制台
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\02_start_console.ps1
+scripts\windows\02_start_console.bat
 ```
 
 仅使用命令行训练时，第 2 步可以跳过。控制台只监听 `127.0.0.1`。
@@ -22,13 +22,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\02_start
 首次运行默认从零开始：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\03_start_pretrain.ps1
+scripts\windows\03_start_pretrain.bat
 ```
 
 中断后恢复：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\03_start_pretrain.ps1 -Resume
+scripts\windows\03_start_pretrain.bat -Resume
 ```
 
 ## 4. SFT
@@ -36,7 +36,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\03_start
 预训练完成并生成 `checkpoints/pretrain_best.pth` 后执行：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\04_start_sft.ps1
+scripts\windows\04_start_sft.bat
 ```
 
 ## 5. DPO
@@ -44,7 +44,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\04_start
 SFT 完成并生成 `checkpoints/sft_best.pth` 后执行：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\05_start_dpo.ps1
+scripts\windows\05_start_dpo.bat
 ```
 
 ## 6. 推理服务
@@ -52,7 +52,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\05_start
 脚本依次选择 DPO、SFT、预训练的最佳检查点，并仅监听本机：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\06_start_service.ps1
+scripts\windows\06_start_service.bat
 ```
 
 训练脚本支持 `-Profile minimal|balanced|throughput`、`-Config <path>` 和 `-OutputDir <path>`。首次阶段训练不要使用 `-Resume`；只有从该阶段恢复点继续时才使用。

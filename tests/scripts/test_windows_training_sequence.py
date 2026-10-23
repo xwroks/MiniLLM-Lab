@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts" / "windows"
+
+pytestmark = pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows batch scripts"
+)
 
 
 def _run_script(
@@ -26,17 +31,19 @@ def _run_script(
         state_dir = project_root / "checkpoints" / f"{recovery_stage}_state"
         state_dir.mkdir(parents=True)
         (state_dir / "index.json").write_text(
-            '{"latest":"latest.pth"}', encoding="utf-8"
+            '{\n  "format_version": 1,\n  "latest": "latest.pth",\n  "name": "latest"\n}\n',
+            encoding="utf-8",
         )
         (state_dir / "latest.pth").write_bytes(b"checkpoint")
-    fake = tmp_path / "LLM-Lab.ps1"
+    fake = tmp_path / "LLM-Lab.cmd"
     log = tmp_path / "calls.log"
     fake.write_text(
-        'param([Parameter(ValueFromRemainingArguments=$true)][string[]]$Arguments)\n'
-        '$line = $Arguments -join " "\n'
-        'Add-Content -LiteralPath $env:FAKE_LLM_LAB_LOG -Value $line\n'
-        'if($env:FAKE_FAIL_MATCH -and $line.Contains($env:FAKE_FAIL_MATCH)){exit 7}\n'
-        'exit 0\n',
+        "@echo off\r\n"
+        '>>"%FAKE_LLM_LAB_LOG%" echo %*\r\n'
+        'if "%FAKE_FAIL_MATCH%"=="" exit /b 0\r\n'
+        'echo %* | findstr /i /c:"%FAKE_FAIL_MATCH%" >nul\r\n'
+        "if not errorlevel 1 exit /b 7\r\n"
+        "exit /b 0\r\n",
         encoding="ascii",
     )
     environment = dict(os.environ)
@@ -48,15 +55,7 @@ def _run_script(
         }
     )
     completed = subprocess.run(
-        [
-            "powershell.exe",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(scripts / script_name),
-            *arguments,
-        ],
+        ["cmd", "/c", str(scripts / script_name), *arguments],
         cwd=project_root,
         capture_output=True,
         text=True,
@@ -65,11 +64,13 @@ def _run_script(
         env=environment,
     )
     calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    # Batch scripts quote paths; compare argument sequences, not quoting style.
+    calls = [line.replace('"', "") for line in calls]
     return completed, calls
 
 
 def test_01_preflight_runs_doctor_before_pretrain_gate(tmp_path):
-    completed, calls = _run_script(tmp_path, "01_preflight.ps1")
+    completed, calls = _run_script(tmp_path, "01_preflight.bat")
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert calls == [
@@ -79,7 +80,7 @@ def test_01_preflight_runs_doctor_before_pretrain_gate(tmp_path):
 
 
 def test_02_console_is_local_and_can_disable_browser(tmp_path):
-    completed, calls = _run_script(tmp_path, "02_start_console.ps1", "-NoOpen", "-Port", "8765")
+    completed, calls = _run_script(tmp_path, "02_start_console.bat", "-NoOpen", "-Port", "8765")
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert calls == [
@@ -91,9 +92,9 @@ def test_02_console_is_local_and_can_disable_browser(tmp_path):
 @pytest.mark.parametrize(
     ("script_name", "stage"),
     [
-        ("03_start_pretrain.ps1", "pretrain"),
-        ("04_start_sft.ps1", "sft"),
-        ("05_start_dpo.ps1", "dpo"),
+        ("03_start_pretrain.bat", "pretrain"),
+        ("04_start_sft.bat", "sft"),
+        ("05_start_dpo.bat", "dpo"),
     ],
 )
 def test_training_scripts_gate_stage_and_start_fresh_by_default(tmp_path, script_name, stage):
@@ -109,7 +110,7 @@ def test_training_scripts_gate_stage_and_start_fresh_by_default(tmp_path, script
 def test_training_script_resume_is_explicit(tmp_path):
     completed, calls = _run_script(
         tmp_path,
-        "03_start_pretrain.ps1",
+        "03_start_pretrain.bat",
         "-Resume",
         "-Profile",
         "balanced",
@@ -121,7 +122,7 @@ def test_training_script_resume_is_explicit(tmp_path):
 
 
 def test_resume_without_stage_recovery_checkpoint_is_rejected(tmp_path):
-    completed, calls = _run_script(tmp_path, "03_start_pretrain.ps1", "-Resume")
+    completed, calls = _run_script(tmp_path, "03_start_pretrain.bat", "-Resume")
 
     assert completed.returncode != 0
     assert calls == []
@@ -130,7 +131,7 @@ def test_resume_without_stage_recovery_checkpoint_is_rejected(tmp_path):
 def test_failed_gate_prevents_training(tmp_path):
     completed, calls = _run_script(
         tmp_path,
-        "03_start_pretrain.ps1",
+        "03_start_pretrain.bat",
         fail_match="ready --stage pretrain",
     )
 
@@ -144,7 +145,7 @@ def test_06_service_requires_and_uses_selected_checkpoint(tmp_path):
 
     completed, calls = _run_script(
         tmp_path,
-        "06_start_service.ps1",
+        "06_start_service.bat",
         "-Checkpoint",
         str(checkpoint),
         "-Port",

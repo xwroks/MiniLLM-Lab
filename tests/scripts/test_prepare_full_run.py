@@ -2,26 +2,35 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
+pytestmark = pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows batch scripts"
+)
+
 
 def _run_windows(tmp_path: Path, *arguments: str):
-    fake = tmp_path / "uv.ps1"
+    fake = tmp_path / "uv.cmd"
     log = tmp_path / "calls.log"
     fake.write_text(
-        'param([Parameter(ValueFromRemainingArguments=$true)][string[]]$Arguments)\n'
-        'Add-Content -LiteralPath $env:FAKE_UV_LOG -Value ($Arguments -join " ")\n'
-        'for($i=0;$i -lt $Arguments.Count-1;$i++){if($Arguments[$i] -eq "--output"){' 
-        'New-Item -ItemType File -Force -Path $Arguments[$i+1] | Out-Null}}\n'
-        'exit 0\n', encoding="ascii"
+        "@echo off\r\n"
+        '>>"%FAKE_UV_LOG%" echo %*\r\n'
+        ":scan\r\n"
+        'if "%~1"=="" exit /b 0\r\n'
+        'if /i "%~1"=="--output" if not "%~2"=="" type nul > "%~2"\r\n'
+        "shift\r\n"
+        "goto :scan\r\n",
+        encoding="ascii",
     )
     environment = dict(os.environ)
     environment.update({"LLM_LAB_UV": str(fake), "FAKE_UV_LOG": str(log)})
     completed = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-         str(ROOT / "scripts" / "prepare_full_run.ps1"),
+        ["cmd", "/c", str(ROOT / "scripts" / "prepare_full_run.bat"),
          "-ReportDir", str(tmp_path / "reports"), *arguments],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
         env=environment,

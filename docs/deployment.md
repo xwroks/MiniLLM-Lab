@@ -1,14 +1,14 @@
 # Windows 与 Linux 部署及正式训练准备
 
-支持 Windows 10/11（PowerShell 5.1+）以及使用 Bash 4+ 的主流 x86_64 Linux。项目支持 Python 3.10–3.14，一键脚本默认由 uv 管理 Python 3.12。正式训练推荐 NVIDIA GPU；cu128 wheel 无需单独安装 CUDA Toolkit，但要求兼容驱动。
+支持 Windows 10/11（原生 cmd 批处理脚本，无需 PowerShell）以及使用 Bash 4+ 的主流 x86_64 Linux。项目支持 Python 3.10–3.14，一键脚本默认由 uv 管理 Python 3.12。正式训练推荐 NVIDIA GPU；cu128 wheel 无需单独安装 CUDA Toolkit，但要求兼容驱动。
 
 脚本不会安装或升级 NVIDIA 驱动，不会覆盖配置、数据或 checkpoint，也不会自动启动训练。
 
 ## Windows
 
 ```powershell
-.\setup.ps1 -WithData -WithMonitoring
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\prepare_full_run.ps1
+.\setup.bat -WithData -WithMonitoring
+scripts\prepare_full_run.bat
 ```
 
 ## Linux

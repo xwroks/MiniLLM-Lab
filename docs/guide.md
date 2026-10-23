@@ -11,7 +11,7 @@
 
 ```powershell
 # Windows
-.\setup.ps1 -WithData
+.\setup.bat -WithData
 
 # Linux
 ./setup.sh --with-data
@@ -190,7 +190,7 @@ LLM-Lab/
 ├── quickstart.py          # 5 分钟快速上手
 ├── check_env.py           # 环境体检（兼容入口，内部委托 LLM-Lab doctor）
 ├── user_config.yaml       # 用户配置（改这里）
-├── setup.ps1 / setup.sh   # 一键部署（Windows / Linux）
+├── setup.bat / setup.sh   # 一键部署（Windows / Linux）
 │
 ├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
 │   ├── cli.py             #   统一命令行：doctor/prepare/ready/train/evaluate/...
