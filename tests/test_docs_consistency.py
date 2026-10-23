@@ -164,3 +164,15 @@ def test_html_basics_page_covers_ten_lessons():
     assert text.count('class="chapter"') >= 11
     assert text.count('class="code-block"') >= 10
 
+
+def test_html_links_resolve():
+    problems: list[str] = []
+    for page in (DOCS / "tutorial").glob("*.html"):
+        for href in re.findall(r'<a[^>]+href="([^"]+)"', read(page)):
+            if href.startswith(("#", "http://", "https://", "mailto:", "javascript:")):
+                continue
+            target = href.split("#", 1)[0]
+            if target and not (page.parent / target).exists():
+                problems.append(f"{page.name} -> {href}")
+    assert problems == [], "HTML 链接失效:\n" + "\n".join(problems)
+

@@ -301,11 +301,11 @@
 - 新增 `demos/gradient.html`：学习率滑块、单步/自动、震荡与发散可视化
 - 视觉图集扩展到 8 张动画 + 6 个交互演示；Markdown 第 1/4 章与
   HTML 第 4/16 章补入口
-- `tests/test_docs_consistency.py` 增至 13 项：新增 HTML 覆盖全部 lab、
-  基础卷 10 节完整性
+- `tests/test_docs_consistency.py` 增至 14 项：新增 HTML 覆盖全部 lab、
+  基础卷 10 节完整性、HTML 链接有效性
 - 浏览器实测：基础卷 11 个 section/10 个代码块；分词 unhappy→un+happy、
   strawberry→straw+berry；梯度 lr=1.2 会持续震荡/发散
-- 全量：252 passed, 1 skipped
+- 全量：253 passed, 1 skipped
 
 ---
 
