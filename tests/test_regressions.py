@@ -26,15 +26,31 @@ def regression(fn):
 
 @regression
 def test_console_output_replaces_unencodable_symbols():
-    """GBK 控制台不应因状态符号终止程序。"""
+    """GBK 控制台不应因状态符号终止程序；管道/重定向则统一 UTF-8。"""
     from core.output import make_console_safe
 
+    # 终端直连：保持系统本机编码（GBK 终端按 UTF-8 输出反而会乱），
+    # 无法表示的状态符号用 ? 替换而不是抛异常
+    class _FakeTty:
+        def __init__(self):
+            self.options = {}
+        def isatty(self):
+            return True
+        def reconfigure(self, **options):
+            self.options.update(options)
+
+    tty = _FakeTty()
+    make_console_safe(tty)
+    assert tty.options == {"errors": "replace"}
+
+    # 管道/重定向：统一改为 UTF-8 —— 中文与 ✅ 都能原样落盘，
+    # 读取端按 UTF-8 解码即可（不再依赖 PYTHONIOENCODING 环境变量）
     raw = io.BytesIO()
     stream = io.TextIOWrapper(raw, encoding="gbk", errors="strict")
     make_console_safe(stream)
     stream.write("状态：✅\n")
     stream.flush()
-    assert raw.getvalue().decode("gbk").splitlines() == ["状态：?"]
+    assert raw.getvalue().decode("utf-8").splitlines() == ["状态：✅"]
 
 
 @regression

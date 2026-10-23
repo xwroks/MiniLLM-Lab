@@ -43,6 +43,7 @@ from pipeline.model.architecture import (
     manual_self_attention,
     flash_self_attention,
 )
+from core.output import configure_console_output
 
 
 # --------------------------------------------
@@ -285,6 +286,9 @@ def bench_kv_cache(device: str):
 
 
 def main():
+    # 与实验 01/03 同口径：先配置输出流（管道下 UTF-8、编码不可表示时替换），
+    # 再打印——否则 GBK 管道会先乱码、遇到 ² 等字符直接 UnicodeEncodeError
+    configure_console_output()
     print("=" * 60)
     print("  对比实验 02：性能优化开关对比")
     print("=" * 60)
