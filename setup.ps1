@@ -70,6 +70,9 @@ try {
     }
     $sync = @("sync", "--frozen", "--python", $PythonVersion)
     if ($Offline) { $sync += "--offline" }
+    # -SkipPythonInstall 的语义是"复用已安装的解释器"：不加这个开关时
+    # uv sync --python 3.12 在缺 3.12 时仍会自动下载，等于没跳过。
+    if ($SkipPythonInstall) { $sync += "--no-python-downloads" }
     if ($WithMonitoring) { $sync += @("--extra", "monitoring") }
     Invoke-Uv @sync
     Invoke-Uv run --no-sync LLM-Lab doctor
