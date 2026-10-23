@@ -115,9 +115,11 @@
 > 练习与答案：章节练习、22 个 lab 的「改一改」任务和综合项目题见
 > [docs/exercises.md](exercises.md)。
 
-> 动态图集：8 张动画 SVG（向量、梯度、Tokenizer、注意力、多头、残差、KV Cache、MoE）、
-> Transformer 全景图和 6 个交互演示（Softmax 温度、梯度下降、分词、注意力热力图、
-> 多头切换、残差开关）见 [docs/tutorial/visuals.html](tutorial/visuals.html)（浏览器直接打开）。
+> 动态图集：21 张动画 SVG（覆盖五卷路线、向量、矩阵、梯度、Tokenizer、
+> 神经元、反向传播、训练循环、模型演进、预训练、DPO、生成、注意力、多头、
+> 残差、KV Cache、MoE、滑窗等）和 6 个交互演示（Softmax 温度、梯度下降、
+> 分词、注意力热力图、多头切换、残差开关）见
+> [docs/tutorial/visuals.html](tutorial/visuals.html)（浏览器直接打开）。
 
 ### 五卷 30 课路线对照
 
@@ -152,10 +154,7 @@ Transformer → 前沿），内容与代码均按本项目重写。对应关系�
 > 不熟的话，建议按顺序学完这 10 节。每节都有「手算一遍 + 跑起来 + 小测」，
 > 先看现象、再做计算、最后用代码验证。
 
-```mermaid
-flowchart LR
-    A["卷一 基础数学"] --> B["卷二 神经网络"] --> C["卷三 NLP"] --> D["卷四 Transformer"] --> E["卷五 前沿"]
-```
+![五卷学习路线](diagrams/learning-map.svg)
 
 ### 基础 1：向量——计算机怎么表示「相似」
 
@@ -282,12 +281,7 @@ uv run python labs/01_vector.py
 
 **算一遍：** 把单位正方形的四个角 `(0,0)(1,0)(1,1)(0,1)` 都乘这个矩阵：
 
-```
-(0,0) → (0,0)
-(1,0) → (2,0)
-(1,1) → (2,0.5)
-(0,1) → (0,0.5)
-```
+![矩阵变换动画](diagrams/matrix-transform.svg)
 
 正方形被横向拉长 2 倍、纵向压扁一半——这就是**线性变换**。旋转 90° 用
 `[[0,-1],[1,0]]`，`(1,0)` 会变成 `(0,1)`。
@@ -520,17 +514,7 @@ Tanh(1.2)    ≈ 0.834
 **迭代：** 引入非线性激活（ReLU/GELU/SiLU）。ReLU 简单高效，
 GELU/SiLU 更平滑，是现代 Transformer 的常见选择。
 
-```mermaid
-flowchart LR
-    X1["x₁"] --> W1["w₁"]
-    X2["x₂"] --> W2["w₂"]
-    X3["x₃"] --> W3["w₃"]
-    W1 --> S["Σ + b"]
-    W2 --> S
-    W3 --> S
-    S --> A["激活函数"]
-    A --> Y["输出 y"]
-```
+![神经元结构](diagrams/neuron-flow.svg)
 
 **跑起来：**
 
@@ -571,11 +555,7 @@ w ← w - 0.1×(-2) = 1.2
 
 一步就把 loss 从 1 降到 0.64。链式法则让「输出层的误差」逐层传回前面的权重。
 
-```mermaid
-flowchart LR
-    X["输入 x"] --> M["w·x"] --> P["预测 ŷ"] --> L["损失 L"]
-    L -. "dL/dw" .-> M
-```
+![前向与反向传播](diagrams/backprop-flow.svg)
 
 **发现不足：** 深层网络里梯度要连乘很多次，容易消失或爆炸；数值也不稳定。
 
@@ -610,10 +590,7 @@ uv run python labs/08_backprop.py
 
 **最小方案：** 四步循环：
 
-```mermaid
-flowchart LR
-    A["前向传播"] --> B["计算 loss"] --> C["反向传播"] --> D["优化器更新"] --> A
-```
+![训练循环](diagrams/training-loop.svg)
 
 **算一遍：** 1000 条样本、batch size 32：
 
@@ -687,10 +664,7 @@ h_t = tanh(W x_t + U h_{t-1})
 LSTM 再加三个门：遗忘门 `f`、输入门 `i`、输出门 `o`，分别控制「丢多少旧记忆、
 写多少新信息、暴露多少给下一步」。
 
-```mermaid
-flowchart LR
-    N["N-gram"] --> W["词向量"] --> F["FFNN LM"] --> R["RNN"] --> L["LSTM"] --> A["注意力"] --> T["Transformer"]
-```
+![语言模型演进](diagrams/model-evolution.svg)
 
 **发现不足：** RNN/LSTM 仍然顺序计算、难以并行，长距离依赖会衰减。
 
@@ -758,11 +732,7 @@ uv run python quickstart.py
 
 
 
-```
-文字 → 切成 Token → 变成向量(Embedding) → Transformer 处理
-
-&#x20;    → 预测下一个字 → 对比正确答案算误差 → 反向调整参数 → 重复
-```
+![一次前向与反向](diagrams/pipeline-overview.svg)
 
 后面每一章，就是把这条流水线的一个环节拆开来讲。
 
@@ -799,14 +769,6 @@ uv run python quickstart.py
 * 甚至一个表情符号
 
 为什么不直接用「字」？因为英文里「unhappy」拆成「un」+「happy」，模型能学到「un」表示否定，这比把每个词都当独立单位更聪明。
-
-```mermaid
-flowchart LR
-    A["原始文本<br/>今天天气真好"] --> B["Tokenizer<br/>按子词切分"]
-    B --> C["Token 序列<br/>今天 / 天气 / 真 / 好"]
-    C --> D["Token IDs<br/>[2345, 678, 90, 12]"]
-    D --> E["Embedding 向量"]
-```
 
 ![Tokenizer 分词动画](diagrams/tokenizer-split.svg)
 
@@ -1274,23 +1236,9 @@ LayerNorm 则让激活标准差稳定在 1 附近，与输入被放大多少倍�
 
 ### Transformer 全景图
 
-```mermaid
-flowchart TD
-    A["输入 Token IDs"] --> B["Embedding + 位置编码"]
-    B --> C["Transformer Block × N"]
-    C --> D["最终 LayerNorm"]
-    D --> E["输出投影 → logits"]
-    E --> F["Softmax / 采样"]
-    subgraph Block["单个 Transformer Block"]
-        C1["LayerNorm"] --> C2["多头自注意力"]
-        C2 --> C3["+ 残差"]
-        C3 --> C4["LayerNorm"]
-        C4 --> C5["前馈网络 FFN"]
-        C5 --> C6["+ 残差"]
-    end
-```
+![Transformer 全景图](diagrams/transformer-overview.svg)
 
-> 如果查看器不支持 Mermaid，按箭头顺序阅读即可：Embedding → N 层 Block → 输出投影 → 概率。
+> 图中的箭头会以流动动画标出数据方向；每个节点用呼吸动画提示「正在参与计算」。
 
 ### 思考题
 
@@ -1356,14 +1304,7 @@ uv run python labs/17_ffnn_lm.py    # 用词向量 + 神经网络替代统计
 
 **第一步：准备数据**
 
-```mermaid
-flowchart LR
-    A["原始文本"] --> B["Tokenizer"] --> C["定长序列<br/>BOS + tokens + EOS"]
-    C --> D["Memmap 数据文件"]
-    D --> E["长度分桶 DataLoader"]
-    E --> F["前向 / 反向"]
-    F --> G["阶段终点 checkpoint"]
-```
+![预训练数据流水线](diagrams/pretrain-pipeline.svg)
 
 
 
@@ -1623,18 +1564,7 @@ DPO 不需要训练一个单独的「奖励模型」（传统 RLHF 的做法）�
 
 * 用一个简单的损失函数同时实现这两个目标
 
-```mermaid
-flowchart LR
-    P["策略模型 π"] --> A["log π(chosen)"]
-    P --> B["log π(rejected)"]
-    R["冻结参考模型 π_ref"] --> C["log π_ref(chosen)"]
-    R --> D["log π_ref(rejected)"]
-    A --> M["差值 → margin"]
-    C --> M
-    B --> M
-    D --> M
-    M --> L["DPO loss"]
-```
+![DPO 流程](diagrams/dpo-flow.svg)
 
 ### 动手：跑一次 DPO
 
@@ -1696,13 +1626,7 @@ loss = -ln(0.515) ≈ 0.664
 
 
 
-```
-预训练（学会语言） → SFT（学会对话） → DPO（学会偏好）
-
-&#x20;    ↓                    ↓                   ↓
-
-pretrain\_best.pth    sft\_best.pth       dpo\_best.pth
-```
+![三阶段训练](diagrams/training-stages.svg)
 
 每个阶段的输出自动成为下一阶段的起点。
 
@@ -1746,29 +1670,9 @@ pretrain\_best.pth    sft\_best.pth       dpo\_best.pth
 
 
 
-```
-输入：「今天天气」
 
-&#x20; → 模型预测下一个 Token：「真」（概率最高）
 
-&#x20; → 把「真」加进去，输入变成「今天天气真」
-
-&#x20; → 模型预测下一个：「好」
-
-&#x20; → 重复，直到生成结束符（EOS）或达到最大长度
-```
-
-```mermaid
-flowchart LR
-    A["prompt tokens"] --> B["前向得到 logits"]
-    B --> C["采样一个 token"]
-    C --> D["追加到输入"]
-    D --> E["缓存 K/V"]
-    E --> B
-    C --> F{"EOS 或 max_tokens?"}
-    F -- 否 --> B
-    F -- 是 --> G["返回文本 / 流式输出"]
-```
+![自回归生成循环](diagrams/generation-loop.svg)
 
 ### 动手：启动推理服务
 
@@ -2047,18 +1951,9 @@ uv run LLM-Lab doctor
 * **FlashAttention**：不把 `n×n` 矩阵写进显存，分块搬进高速缓存计算，
   显存从 `O(n²)` 降到 `O(n)`
 
-滑动窗口的掩码长这样（`w=3`，✓ 表示允许关注）：
+滑动窗口的掩码用动画表示（`w=3`，高亮格表示允许关注）：
 
-```
-位置   0  1  2  3  4  5  6
-0      ✓
-1      ✓  ✓
-2      ✓  ✓  ✓
-3         ✓  ✓  ✓
-4            ✓  ✓  ✓
-5               ✓  ✓  ✓
-6                  ✓  ✓  ✓
-```
+![滑动窗口掩码](diagrams/sliding-window.svg)
 
 动手看显存账单与窗口掩码：
 
@@ -2516,18 +2411,6 @@ A：运行 `setup.bat -WithData` 或 `uv run LLM-Lab prepare`，自动从 ModelS
 ### 一张图走完一次前向
 
 ![Transformer 全景图](diagrams/transformer-overview.svg)
-
-```mermaid
-flowchart LR
-    A["Token IDs<br/>(batch, seq)"] --> B["Embedding<br/>(batch, seq, d)"]
-    B --> C["+ RoPE 位置编码"]
-    C --> D["Transformer Block × N"]
-    D --> E["最终 LayerNorm"]
-    E --> F["LM Head<br/>(d → vocab)"]
-    F --> G["logits<br/>(batch, seq, vocab)"]
-    G --> H["Softmax → 概率"]
-    H --> I["采样 / argmax"]
-```
 
 记住三个数：`batch`（几条序列）、`seq`（序列长度）、`d`（隐藏维度）。
 注意力内部的 Q/K/V 形状是 `(batch, heads, seq, head_dim)`，并且 `heads × head_dim = d`。

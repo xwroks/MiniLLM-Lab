@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <style>
+    .label { font-size: 12px; fill: #475569; }
+    .small { font-size: 10px; fill: #64748b; }
+    .flow { stroke-dasharray: 6 5; animation: flow 1.6s linear infinite; }
+    .pulse { animation: pulse 2.8s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -22; } }
+    @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
+  </style>
+  <rect width="880" height="400" fill="#f8fafc"/>
+  <text x="440" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">自回归生成：一次只预测一个 token</text>
+  <text x="440" y="54" text-anchor="middle" class="label">每一步：前向 → 采样 → 追加 → 缓存 K/V → 再前向</text>
+
+  <rect x="40" y="120" width="130" height="64" rx="9" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+  <text x="105" y="146" text-anchor="middle" class="label" font-weight="700">prompt</text>
+  <text x="105" y="166" text-anchor="middle" class="small">今天天气</text>
+
+  <rect x="200" y="120" width="140" height="64" rx="9" fill="#eef2ff" stroke="#6366f1" stroke-width="2" class="pulse"/>
+  <text x="270" y="146" text-anchor="middle" class="label" font-weight="700">前向</text>
+  <text x="270" y="166" text-anchor="middle" class="small">得到 logits</text>
+
+  <rect x="370" y="120" width="130" height="64" rx="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.3s"/>
+  <text x="435" y="146" text-anchor="middle" class="label" font-weight="700">采样</text>
+  <text x="435" y="166" text-anchor="middle" class="small">选一个 token</text>
+
+  <rect x="530" y="120" width="130" height="64" rx="9" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:.6s"/>
+  <text x="595" y="146" text-anchor="middle" class="label" font-weight="700">追加</text>
+  <text x="595" y="166" text-anchor="middle" class="small">拼到输入末尾</text>
+
+  <rect x="690" y="120" width="150" height="64" rx="9" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" class="pulse" style="animation-delay:.9s"/>
+  <text x="765" y="146" text-anchor="middle" class="label" font-weight="700">KV Cache</text>
+  <text x="765" y="166" text-anchor="middle" class="small">历史不重算</text>
+
+  <rect x="370" y="270" width="130" height="58" rx="9" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+  <text x="435" y="294" text-anchor="middle" class="label" font-weight="700">EOS / 上限？</text>
+  <text x="435" y="312" text-anchor="middle" class="small">否 → 继续；是 → 停</text>
+
+  <rect x="640" y="270" width="150" height="58" rx="9" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+  <text x="715" y="294" text-anchor="middle" class="label" font-weight="700">输出文本</text>
+  <text x="715" y="312" text-anchor="middle" class="small">或流式返回</text>
+
+  <g stroke="#94a3b8" stroke-width="2.2" fill="none" class="flow">
+    <line x1="172" y1="152" x2="196" y2="152" marker-end="url(#a)"/>
+    <line x1="342" y1="152" x2="366" y2="152" marker-end="url(#a)"/>
+    <line x1="502" y1="152" x2="526" y2="152" marker-end="url(#a)"/>
+    <line x1="662" y1="152" x2="686" y2="152" marker-end="url(#a)"/>
+    <path d="M 765 186 C 765 232, 270 240, 270 188" marker-end="url(#a)"/>
+    <line x1="435" y1="187" x2="435" y2="266" marker-end="url(#a)"/>
+    <line x1="502" y1="299" x2="636" y2="299" marker-end="url(#a)"/>
+  </g>
+  <defs><marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
+
+  <circle r="6" fill="#6366f1">
+    <animateMotion dur="5s" repeatCount="indefinite"
+      path="M 172 152 L 342 152 L 502 152 L 662 152 L 765 186 C 765 232, 270 240, 270 188"/>
+  </circle>
+
+  <text x="440" y="368" text-anchor="middle" class="small">贪心（temperature=0）每步选概率最高的 token；采样则按概率分布抽样</text>
+</svg>

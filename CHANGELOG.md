@@ -307,6 +307,24 @@
   strawberry→straw+berry；梯度 lr=1.2 会持续震荡/发散
 - 全量：253 passed, 1 skipped
 
+**全图表 SVG 动画（本批）**
+
+- Markdown 教程的 11 个 Mermaid 与 5 处 ASCII 图示全部替换为动画 SVG；
+  新增 learning-map、matrix-transform、neuron-flow、backprop-flow、
+  training-loop、model-evolution、pretrain-pipeline、dpo-flow、
+  generation-loop、training-stages、sliding-window、pipeline-overview
+  共 12 张；Transformer 全景图也补上流动/呼吸动画
+- 当前 `docs/diagrams/` 下 21 张图全部为 SVG 动画，且都带
+  `prefers-reduced-motion` 降级
+- HTML 教程 49 张内联 SVG 通过 `diagram-anim.css` 统一加动画层：
+  入场淡入、箭头流动、节点呼吸；同样尊重减少动态效果
+- 视觉图集补全 21 张动画索引
+- 测试新增：禁止 Mermaid 残留、所有 diagram 可解析且含动画与降级、
+  HTML 页面引入动画层、图集覆盖全部图
+- 浏览器实测：HTML 图表 `animationName=diagramIn`、箭头 `diagramFlow`；
+  矩阵变换 1 个 SMIL 动画、滑动窗口 21 个格子 21 个动画
+- 全量：255 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

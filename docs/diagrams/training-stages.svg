@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <style>
+    .label { font-size: 13px; fill: #475569; }
+    .small { font-size: 10px; fill: #64748b; }
+    .flow { stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
+    .pulse { animation: pulse 3.4s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -22; } }
+    @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
+  </style>
+  <rect width="880" height="340" fill="#f8fafc"/>
+  <text x="440" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">三阶段训练：预训练 → SFT → DPO</text>
+  <text x="440" y="54" text-anchor="middle" class="label">每一阶段的输出，自动成为下一阶段的起点</text>
+
+  <rect x="50" y="110" width="210" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
+  <text x="155" y="142" text-anchor="middle" class="label" font-weight="700">预训练 Pretrain</text>
+  <text x="155" y="164" text-anchor="middle" class="small">大量文本 → 学会语言</text>
+  <text x="155" y="182" text-anchor="middle" class="small">输出 pretrain_best.pth</text>
+
+  <rect x="335" y="110" width="210" height="86" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:.5s"/>
+  <text x="440" y="142" text-anchor="middle" class="label" font-weight="700">监督微调 SFT</text>
+  <text x="440" y="164" text-anchor="middle" class="small">问答对话 → 学会回答</text>
+  <text x="440" y="182" text-anchor="middle" class="small">输出 sft_best.pth</text>
+
+  <rect x="620" y="110" width="210" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:1s"/>
+  <text x="725" y="142" text-anchor="middle" class="label" font-weight="700">偏好对齐 DPO</text>
+  <text x="725" y="164" text-anchor="middle" class="small">chosen/rejected → 学会偏好</text>
+  <text x="725" y="182" text-anchor="middle" class="small">输出 dpo_best.pth</text>
+
+  <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
+    <line x1="262" y1="153" x2="331" y2="153" marker-end="url(#a)"/>
+    <line x1="547" y1="153" x2="616" y2="153" marker-end="url(#a)"/>
+  </g>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <text x="440" y="260" text-anchor="middle" class="small">注意：`*_best.pth` 是「阶段终点权重」，不是按验证集挑选的最优权重</text>
+  <text x="440" y="284" text-anchor="middle" class="small">中断恢复看 `checkpoints/&lt;stage&gt;_state/index.json`，不是 best 文件</text>
+</svg>

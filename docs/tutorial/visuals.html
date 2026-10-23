@@ -104,10 +104,27 @@
     </div>
   </div>
 
+  <h2 style="font-size:20px;margin:34px 0 6px">全部动画图（21 张）</h2>
+  <p class="note" style="margin-bottom:18px">下面这些图同样已嵌入对应章节；全部为纯 SVG 动画。</p>
+  <div class="grid">
+    <div class="card"><h2>五卷学习路线</h2><p>从基础数学到前沿，每一卷解决上一卷留下的问题。</p><img src="../diagrams/learning-map.svg" alt="五卷学习路线动画"></div>
+    <div class="card"><h2>矩阵与线性变换</h2><p>单位正方形被矩阵拉伸/压扁，形状随动画从原图变换到目标图。</p><img src="../diagrams/matrix-transform.svg" alt="矩阵变换动画"></div>
+    <div class="card"><h2>神经元结构</h2><p>加权求和 → 偏置 → 激活，箭头流动表示信号方向。</p><img src="../diagrams/neuron-flow.svg" alt="神经元结构动画"></div>
+    <div class="card"><h2>前向 vs 反向</h2><p>蓝色前向计算预测，红色虚线把梯度逐层传回。</p><img src="../diagrams/backprop-flow.svg" alt="反向传播动画"></div>
+    <div class="card"><h2>训练循环</h2><p>前向 → 损失 → 反向 → 更新，循环点沿四步路径移动。</p><img src="../diagrams/training-loop.svg" alt="训练循环动画"></div>
+    <div class="card"><h2>语言模型演进</h2><p>N-gram → 词向量 → FFNN → RNN → LSTM → 注意力 → Transformer。</p><img src="../diagrams/model-evolution.svg" alt="模型演进动画"></div>
+    <div class="card"><h2>预训练流水线</h2><p>文本 → token → 定长序列 → memmap → 分桶 batch → 前向/反向 → checkpoint。</p><img src="../diagrams/pretrain-pipeline.svg" alt="预训练流水线动画"></div>
+    <div class="card"><h2>一次前向 + 反向</h2><p>文字 → Token → Embedding → Transformer → 预测 → 损失 → 更新。</p><img src="../diagrams/pipeline-overview.svg" alt="前向与反向总览动画"></div>
+    <div class="card"><h2>DPO 流程</h2><p>策略模型与参考模型的分数差形成 margin，再转成 loss。</p><img src="../diagrams/dpo-flow.svg" alt="DPO 流程图动画"></div>
+    <div class="card"><h2>自回归生成</h2><p>前向 → 采样 → 追加 → 缓存 K/V，循环到 EOS 或上限。</p><img src="../diagrams/generation-loop.svg" alt="生成循环动画"></div>
+    <div class="card"><h2>三阶段训练</h2><p>预训练 → SFT → DPO，每阶段输出成为下一阶段起点。</p><img src="../diagrams/training-stages.svg" alt="三阶段训练动画"></div>
+    <div class="card"><h2>滑动窗口注意力</h2><p>亮格按行波动，展示每个位置只看最近 3 个位置。</p><img src="../diagrams/sliding-window.svg" alt="滑动窗口动画"></div>
+  </div>
+
   <div class="tip">
-    这些图也嵌在对应章节里：第 1 章（向量）、第 4 章（梯度）、第 14–15 章（注意力/Transformer）、
-    第 21 章（KV Cache）与第 23 章（MoE）。想改图？直接编辑 <code>docs/diagrams/*.svg</code> 里的
-    <code>&lt;style&gt;</code> 动画即可，不需要构建工具。
+    教程所有图表均为 SVG 动画；HTML 章节还通过 <code>diagram-anim.css</code> 给内联 SVG
+    统一加上「入场 + 箭头流动 + 节点呼吸」效果。想改图？直接编辑
+    <code>docs/diagrams/*.svg</code> 里的 <code>&lt;style&gt;</code> 动画即可，不需要构建工具。
   </div>
 </div>
 </body>

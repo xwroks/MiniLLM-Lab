@@ -89,31 +89,40 @@ def test_tutorial_image_references_exist():
 def test_animated_svgs_are_well_formed_and_animated():
     import xml.etree.ElementTree as ET
 
-    animated = sorted(
-        path for path in (DOCS / "diagrams").glob("*.svg")
-        if path.name != "transformer-overview.svg"
-    )
-    assert len(animated) >= 8, "至少应有 8 张动画 SVG"
-    for path in animated:
+    diagrams = sorted((DOCS / "diagrams").glob("*.svg"))
+    assert len(diagrams) >= 20, "至少应有 20 张动画 SVG"
+    for path in diagrams:
         ET.parse(path)  # 必须能作为 XML 解析
         text = read(path)
         assert "<animate" in text or "@keyframes" in text, f"{path.name} 缺少动画定义"
         assert "prefers-reduced-motion" in text, f"{path.name} 缺少减少动态效果适配"
 
 
+def test_tutorial_has_no_mermaid_left():
+    text = read(DOCS / "ai-tutorial.md")
+    assert "```mermaid" not in text
+    assert "Mermaid" not in text
+
+
+def test_html_pages_include_diagram_animation_layer():
+    pages = [
+        "01-math.html", "02-nn.html", "03-nlp.html",
+        "04-transformer.html", "05-training.html", "06-advanced.html",
+    ]
+    for name in pages:
+        text = read(DOCS / "tutorial" / name)
+        assert 'href="diagram-anim.css"' in text, f"{name} 未引入图表动画层"
+    css = read(DOCS / "tutorial" / "diagram-anim.css")
+    assert "@keyframes diagramFlow" in css
+    assert "@keyframes diagramPulse" in css
+    assert "@keyframes diagramIn" in css
+    assert "prefers-reduced-motion" in css
+
+
 def test_visual_gallery_and_demo_exist():
     gallery = read(DOCS / "tutorial" / "visuals.html")
-    for name in (
-        "vector-similarity",
-        "gradient-descent",
-        "tokenizer-split",
-        "attention-weights",
-        "multihead-split",
-        "residual-layernorm",
-        "kv-cache",
-        "moe-routing",
-    ):
-        assert f"{name}.svg" in gallery
+    for path in (DOCS / "diagrams").glob("*.svg"):
+        assert path.name in gallery, f"视觉图集缺少 {path.name}"
     for demo in ("softmax", "attention", "multihead", "residual", "tokenizer", "gradient"):
         assert (DOCS / "tutorial" / "demos" / f"{demo}.html").is_file()
         assert f"demos/{demo}.html" in gallery
