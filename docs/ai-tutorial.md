@@ -116,8 +116,8 @@
 > [docs/exercises.md](exercises.md)。
 
 > 动态图集：7 张动画 SVG（向量、梯度、注意力、多头、残差、KV Cache、MoE）、
-> Transformer 全景图和 Softmax 交互演示见
-> [docs/tutorial/visuals.html](tutorial/visuals.html)（浏览器直接打开）。
+> Transformer 全景图和 4 个交互演示（Softmax 温度、注意力热力图、多头切换、残差开关）
+> 见 [docs/tutorial/visuals.html](tutorial/visuals.html)（浏览器直接打开）。
 
 ### 五卷 30 课路线对照
 
@@ -1014,6 +1014,9 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 
 > 动画：「它」的 query 与候选 key 打分，softmax 后把 67% 的权重分给小猫、33% 给马路。
 
+> 交互：打开 [注意力热力图](tutorial/demos/attention.html)，点击任意词作为 Query，
+> 还可以关闭因果掩码观察「偷看未来」的效果。
+
 设当前词「它」的 query 是 `q=[1, 0]`，两个候选 key 分别是
 `k_猫=[1, 0]`、`k_路=[0, 1]`（维度 d=2，缩放因子 `√2≈1.414`）：
 
@@ -1066,6 +1069,8 @@ uv run python labs/19_multihead_attention.py
 拼接后又回到 8 维。务必记住这个形状变化：
 
 ![多头注意力动画](diagrams/multihead-split.svg)
+
+> 交互：打开 [多头切换演示](tutorial/demos/multihead.html)，对比三个头如何关注不同关系。
 
 ```
 (batch, seq, hidden)
@@ -1247,6 +1252,9 @@ uv run python labs/14_transformer.py
 ![残差与 LayerNorm 动画](diagrams/residual-layernorm.svg)
 
 > 动画：绿色旁路是残差直通，梯度不必穿过所有层；LayerNorm 把每个 token 的表示拉回稳定尺度。
+
+> 交互：打开 [残差开关演示](tutorial/demos/residual.html)，拖动层数、开关残差/LayerNorm，
+> 观察首层梯度范数如何变化。
 
 动手对比三种结构（40 层裸堆叠 / 加残差 / 残差 + LayerNorm）：
 

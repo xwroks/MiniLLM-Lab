@@ -34,7 +34,8 @@
 <div class="content">
   <h1>视觉图集：SVG + 动画</h1>
   <p class="lead">用动画把「看不见的计算过程」演出来：向量夹角、梯度下山、注意力分配、多头分工、残差直通、KV Cache 与 MoE 路由。</p>
-  <p class="note">所有图都是纯 SVG + CSS 动画，无外部依赖；系统开启「减少动态效果」时会自动静止。点击卡片下方链接可打开交互演示。</p>
+  <p class="note">所有图都是纯 SVG + CSS 动画，无外部依赖；系统开启「减少动态效果」时会自动静止。
+    带「打开/切换」链接的卡片是可交互演示（点击、拖动、开关会实时更新）。</p>
 
   <div class="grid">
     <div class="card">
@@ -53,18 +54,21 @@
       <h2>注意力分配</h2>
       <p>「它」通过 Q/K 打分，把 67% 的注意力给小猫、33% 给马路。</p>
       <img src="../diagrams/attention-weights.svg" alt="注意力权重动画">
+      <a class="demo" href="demos/attention.html" target="_blank">打开交互热力图 →</a>
     </div>
 
     <div class="card">
       <h2>多头注意力</h2>
       <p>同一份输入拆成多个头并行计算，再拼接并做输出投影。</p>
       <img src="../diagrams/multihead-split.svg" alt="多头注意力动画">
+      <a class="demo" href="demos/multihead.html" target="_blank">切换三个头 →</a>
     </div>
 
     <div class="card">
       <h2>残差连接与 LayerNorm</h2>
       <p>残差给梯度一条直通路，LayerNorm 把激活拉回稳定尺度。</p>
       <img src="../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画">
+      <a class="demo" href="demos/residual.html" target="_blank">打开残差开关 →</a>
     </div>
 
     <div class="card">

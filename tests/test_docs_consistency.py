@@ -40,7 +40,7 @@ def test_markdown_links_resolve():
     problems: list[str] = []
     for path in user_docs():
         text = read(path)
-        for match in re.finditer(r"\]\(([^)\s]+\.md)(?:#[^)]*)?\)", text):
+        for match in re.finditer(r"\]\(([^)\s]+\.(?:md|html))(?:#[^)]*)?\)", text):
             target = match.group(1)
             if target.startswith(("http://", "https://")):
                 continue
@@ -113,7 +113,22 @@ def test_visual_gallery_and_demo_exist():
         "moe-routing",
     ):
         assert f"{name}.svg" in gallery
-    assert "demos/softmax.html" in gallery
+    for demo in ("softmax", "attention", "multihead", "residual"):
+        assert (DOCS / "tutorial" / "demos" / f"{demo}.html").is_file()
+        assert f"demos/{demo}.html" in gallery
+
+
+def test_interactive_demos_have_expected_mount_points():
+    expected = {
+        "attention.html": "heatmap",
+        "multihead.html": "heads",
+        "residual.html": "chart",
+        "softmax.html": "bars",
+    }
+    for filename, mount in expected.items():
+        text = read(DOCS / "tutorial" / "demos" / filename)
+        assert "<script" in text, f"{filename} 缺少脚本"
+        assert mount in text, f"{filename} 缺少挂载点 {mount}"
 
 
 def test_html_image_references_exist():

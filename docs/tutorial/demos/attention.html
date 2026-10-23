@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>注意力热力图 · LLM-Lab</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 28px 20px; background: #0f172a; color: #e2e8f0;
+         font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { color: #94a3b8; margin: 0 0 20px; line-height: 1.7; font-size: 14px; }
+  .panel { background: #111c33; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  .sentence { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .token { padding: 7px 11px; border-radius: 8px; background: #1e293b; border: 1px solid #334155;
+           cursor: pointer; font-size: 15px; transition: .15s; }
+  .token:hover { border-color: #6366f1; }
+  .token.active { background: #312e81; border-color: #818cf8; color: #e0e7ff; }
+  .heatmap { display: grid; gap: 2px; margin-top: 12px; }
+  .cell { height: 30px; border-radius: 3px; cursor: pointer; position: relative; }
+  .cell:hover { outline: 1px solid #e2e8f0; }
+  .axis { display: grid; gap: 2px; font-size: 11px; color: #94a3b8; margin-top: 6px; }
+  .axis span { text-align: center; overflow: hidden; white-space: nowrap; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; color: #cbd5e1; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
+  .bar-label { width: 52px; font-size: 13px; color: #cbd5e1; }
+  .bar-track { flex: 1; height: 20px; background: #1e293b; border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg,#6366f1,#22d3ee); transition: width .18s; }
+  .bar-value { width: 58px; text-align: right; font-size: 12px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .explain { margin: 10px 0 0; font-size: 13px; color: #94a3b8; line-height: 1.8; }
+  .note { font-size: 12px; color: #64748b; margin-top: 10px; }
+  code { background: #1e293b; padding: 2px 6px; border-radius: 4px; }
+  input[type=checkbox] { accent-color: #6366f1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>注意力热力图</h1>
+  <p class="lead">句子：小猫 没有 过 马路 因为 它 太 累 了。点击任意词作为 Query，观察它把注意力分给哪些 Key；
+    颜色越深权重越大。矩阵为教学示意，按「前一个词 + 指代关系」规则生成。</p>
+
+  <div class="panel">
+    <div class="sentence" id="sentence"></div>
+    <div class="heatmap" id="heatmap"></div>
+    <div class="axis" id="axis"></div>
+    <div class="row">
+      <label><input type="checkbox" id="causal" checked> 因果掩码（只能看左边）</label>
+      <span id="maskHint" style="color:#64748b">关闭后模型会“偷看”未来 token</span>
+    </div>
+    <div class="note">颜色 = 该 Query 分配给每个 Key 的权重；每行权重之和为 1。</div>
+  </div>
+
+  <div class="panel">
+    <h2 id="queryTitle" style="font-size:16px;margin:0 0 10px">Query：它</h2>
+    <div id="bars"></div>
+    <p class="explain" id="explain"></p>
+  </div>
+</div>
+
+<script>
+  const tokens = ["小猫", "没有", "过", "马路", "因为", "它", "太", "累", "了"];
+  const n = tokens.length;
+
+  function buildMatrix(causal) {
+    const m = Array.from({ length: n }, () => Array(n).fill(0));
+    for (let i = 0; i < n; i++) {
+      let row = Array(n).fill(0);
+      for (let j = 0; j <= i; j++) {
+        if (j === i) row[j] = 0.2;
+        else if (j === i - 1) row[j] = 0.6;
+        else row[j] = 0.2 / Math.max(i, 1);
+      }
+      // 指代关系：它 -> 小猫 / 马路
+      if (i === 5) {
+        row = Array(n).fill(0.02);
+        row[0] = 0.5; row[3] = 0.32; row[5] = 0.1;
+      }
+      // 累 -> 它 / 小猫
+      if (i === 7) {
+        row = Array(n).fill(0.02);
+        row[5] = 0.48; row[0] = 0.18; row[7] = 0.16;
+      }
+      // 了 -> 累
+      if (i === 8) {
+        row = Array(n).fill(0.02);
+        row[7] = 0.6; row[5] = 0.16; row[8] = 0.1;
+      }
+      if (!causal) {
+        // 允许看右边：给未来 token 一点权重
+        for (let j = i + 1; j < n; j++) row[j] = 0.35 / Math.max(n - i - 1, 1);
+      }
+      const total = row.reduce((a, b) => a + b, 0) || 1;
+      m[i] = row.map(v => v / total);
+    }
+    return m;
+  }
+
+  const sentence = document.getElementById("sentence");
+  const heatmap = document.getElementById("heatmap");
+  const axis = document.getElementById("axis");
+  const bars = document.getElementById("bars");
+  const explain = document.getElementById("explain");
+  const queryTitle = document.getElementById("queryTitle");
+  let selected = 5;
+
+  tokens.forEach((token, i) => {
+    const el = document.createElement("span");
+    el.className = "token";
+    el.textContent = token;
+    el.onclick = () => { selected = i; render(); };
+    sentence.appendChild(el);
+  });
+
+  axis.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  tokens.forEach(token => {
+    const span = document.createElement("span");
+    span.textContent = token;
+    axis.appendChild(span);
+  });
+
+  function color(weight) {
+    const alpha = Math.min(0.95, 0.06 + weight * 1.4);
+    return `rgba(99, 102, 241, ${alpha.toFixed(3)})`;
+  }
+
+  function render() {
+    const causal = document.getElementById("causal").checked;
+    const m = buildMatrix(causal);
+
+    [...sentence.children].forEach((el, i) => {
+      el.classList.toggle("active", i === selected);
+    });
+
+    heatmap.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    heatmap.innerHTML = "";
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.style.background = color(m[i][j]);
+        cell.title = `${tokens[i]} → ${tokens[j]}：${(m[i][j] * 100).toFixed(1)}%`;
+        cell.onclick = () => { selected = i; render(); };
+        heatmap.appendChild(cell);
+      }
+    }
+
+    queryTitle.textContent = `Query：${tokens[selected]}`;
+    bars.innerHTML = "";
+    const row = m[selected];
+    tokens.forEach((token, j) => {
+      const barRow = document.createElement("div");
+      barRow.className = "bar-row";
+      barRow.innerHTML = `<span class="bar-label">${token}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${(row[j] * 100).toFixed(1)}%"></span></span>
+        <span class="bar-value">${(row[j] * 100).toFixed(1)}%</span>`;
+      bars.appendChild(barRow);
+    });
+
+    if (selected === 5) {
+      explain.textContent = "「它」主要看向「小猫」（0.50）和「马路」（0.32）：指代消解需要同时比较两个候选名词，而不是只看前一个词。";
+    } else if (selected === 7) {
+      explain.textContent = "「累」主要看向「它」（0.48）——先确认“谁累”，再结合前面的“小猫”理解语义。";
+    } else if (selected === 8) {
+      explain.textContent = "「了」几乎只看「累」（0.60）：虚词更依赖紧邻的谓词，而不是远处的名词。";
+    } else {
+      explain.textContent = "这一行主要关注前一个词（0.60），同时保留少量自我注意力（0.20）：局部语法关系通常是注意力最先学到的模式。";
+    }
+    document.getElementById("maskHint").textContent = causal
+      ? "已开启：每个词只能看自己和左边（自回归生成的要求）"
+      : "已关闭：未来 token 也参与注意力——训练时会信息泄漏，生成时不可用";
+  }
+
+  document.getElementById("causal").addEventListener("change", render);
+  render();
+</script>
+</body>
+</html>

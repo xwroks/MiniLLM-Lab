@@ -19,8 +19,9 @@
 - 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、阶段终点 checkpoint（`*_best.pth`）
 - ✅ **可检验**：22 个可运行实验、章节练习与答案（[docs/exercises.md](docs/exercises.md)）、
   教程命令与链接有自动化一致性测试
-- 🎬 **可视化**：7 张动画 SVG + Transformer 全景 + Softmax 温度交互演示
-  （[视觉图集](docs/tutorial/visuals.html)），纯 SVG/CSS、无外部依赖
+- 🎬 **可视化**：7 张动画 SVG + Transformer 全景 + 4 个交互演示（Softmax 温度、
+  注意力热力图、多头切换、残差开关），纯 SVG/CSS/JS、无外部依赖
+  （[视觉图集](docs/tutorial/visuals.html)）
 - 🎚️ **三阶段真实训练**：预训练 → SFT（只学 assistant 回复）→ DPO（真偏好对齐）
 - 🖥️ **本地训练控制台**：任务、训练、checkpoint、评估、生成、服务、全功能监控和告警统一 Web 管理，空闲时不加载模型
 

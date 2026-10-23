@@ -275,6 +275,21 @@
 - 浏览器实测：图集 8 张图全部加载，向量 SVG 内 6 个动画在运行
 - 全量：249 passed, 1 skipped
 
+**交互演示：注意力 / 多头 / 残差（本批）**
+
+- 新增 `docs/tutorial/demos/attention.html`：9×9 注意力热力图，
+  点击任意词切换 Query、可开关因果掩码观察「偷看未来」
+- 新增 `docs/tutorial/demos/multihead.html`：三个头的并排缩略图 + 大头热力图，
+  点击切换头/Query，展示局部语法、指代、语义三种分工
+- 新增 `docs/tutorial/demos/residual.html`：层数滑块 + 残差/LayerNorm 开关，
+  实时计算首层梯度范数（对数图）并给出「健康/消失」判断
+- 三张演示嵌入视觉图集与对应章节（Markdown 第 3/4 章、HTML 第 14/15 章）
+- 浏览器实测：注意力 81 格且掩码切换生效；多头 3 头/243 缩略格可切换；
+  残差开关把首层梯度从 4.12e-11 拉回 1.000
+- `tests/test_docs_consistency.py` 增至 11 项：演示文件存在、图集引用、
+  挂载点与脚本存在
+- 全量：250 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30
