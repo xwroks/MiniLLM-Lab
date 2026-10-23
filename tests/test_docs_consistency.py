@@ -167,6 +167,24 @@ def test_coordinate_charts_use_thin_lines_and_small_points():
     assert 'r="5"' in gradient
 
 
+def test_basics_is_an_optional_supplement_at_the_bottom():
+    index = read(DOCS / "tutorial" / "index.html")
+    assert "补给与附录（选读）" in index
+    assert index.count("00-basics.html#basic") == 1
+    assert index.index("00-basics.html#basic0") > index.index("06-advanced.html#ch25")
+
+    basics = read(DOCS / "tutorial" / "00-basics.html")
+    assert "基础卷 · 选读补课" in basics
+    assert "不是习题集" in basics
+    for i in range(1, 11):
+        assert f'href="#basic{i}"' in basics, f"基础卷缺少第 {i} 节目录链接"
+
+    markdown = read(DOCS / "ai-tutorial.md")
+    assert "## 基础卷（选读 · 补课）" in markdown
+    assert markdown.index("## 第 0 章") < markdown.index("## 基础卷（选读 · 补课）")
+    assert "不是主线必经" in markdown
+
+
 def test_html_pages_include_diagram_animation_layer():
     pages = [
         "01-math.html", "02-nn.html", "03-nlp.html",

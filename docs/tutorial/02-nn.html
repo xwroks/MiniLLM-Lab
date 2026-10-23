@@ -604,6 +604,11 @@ body {
           <h2>神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？</h2>
         </div>
 
+        <div class="callout callout-tip">
+          <div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="00-basics.html#basic7">基础卷 B7：神经元与激活函数</a>，把加权求和 + 激活手算一遍再回来。</p>
+        </div>
+
         
         <div class="figure">
           <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
@@ -803,6 +808,11 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
           <h2>损失函数——「错得有多离谱」怎么变成一个可以比较的数？</h2>
         </div>
 
+        <div class="callout callout-tip">
+          <div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="00-basics.html#basic8">基础卷 B8：损失与反向传播</a>，理解误差怎么传回去再回来。</p>
+        </div>
+
         <h3>开场问题</h3>
         <p>神经网络预测了一个结果，和真实答案有差距。但「差距」是模糊的——差多少算好？怎么告诉模型「你这次错得很离谱，下次要改」？我们需要一个明确的数字，来衡量预测的好坏，并且这个数字要能指导梯度下降优化参数。</p>
 
@@ -1000,6 +1010,11 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
         <div class="chapter-header">
           <span class="chapter-num">CHAPTER 10 · 神经网络</span>
           <h2>完整神经网络——把零件组装起来，让它自己「学」</h2>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="00-basics.html#basic9">基础卷 B9：训练循环</a>，把前向/损失/反向/更新四步串起来再回来。</p>
         </div>
 
         
