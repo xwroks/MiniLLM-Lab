@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 880 400" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 12px; fill: #475569; }
     .small { font-size: 10px; fill: #64748b; }
@@ -40,7 +40,7 @@
   <text x="715" y="294" text-anchor="middle" class="label" font-weight="700">输出文本</text>
   <text x="715" y="312" text-anchor="middle" class="small">或流式返回</text>
 
-  <g stroke="#94a3b8" stroke-width="2.2" fill="none" class="flow">
+  <g stroke="#94a3b8" stroke-width="2" fill="none" class="flow">
     <line x1="172" y1="152" x2="196" y2="152" marker-end="url(#a)"/>
     <line x1="342" y1="152" x2="366" y2="152" marker-end="url(#a)"/>
     <line x1="502" y1="152" x2="526" y2="152" marker-end="url(#a)"/>
@@ -49,12 +49,7 @@
     <line x1="435" y1="187" x2="435" y2="266" marker-end="url(#a)"/>
     <line x1="502" y1="299" x2="636" y2="299" marker-end="url(#a)"/>
   </g>
-  <defs><marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
 
-  <circle r="6" fill="#6366f1">
-    <animateMotion dur="5s" repeatCount="indefinite"
-      path="M 172 152 L 342 152 L 502 152 L 662 152 L 765 186 C 765 232, 270 240, 270 188"/>
-  </circle>
-
-  <text x="440" y="368" text-anchor="middle" class="small">贪心（temperature=0）每步选概率最高的 token；采样则按概率分布抽样</text>
+  <text x="390" y="380" text-anchor="middle" class="small">窗口外的分数根本不计算、不存储：显存从 O(n²) 降到 O(n·w)</text>
 </svg>

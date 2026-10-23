@@ -3,6 +3,39 @@
 .figure svg,
 figure svg {
   animation: diagramIn 0.9s ease-out both;
+  shape-rendering: geometricPrecision;
+}
+
+.figure svg line,
+figure svg line,
+.figure svg path,
+figure svg path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 统一线宽档位：过细的抬到 1.5/1.75，过粗的压到 2.5 */
+.figure svg [stroke-width="1"],
+figure svg [stroke-width="1"] {
+  stroke-width: 1.5;
+}
+
+.figure svg [stroke-width="1.5"],
+figure svg [stroke-width="1.5"] {
+  stroke-width: 1.75;
+}
+
+.figure svg [stroke-width="3"],
+figure svg [stroke-width="3"],
+.figure svg [stroke-width="4"],
+figure svg [stroke-width="4"] {
+  stroke-width: 2.5;
+}
+
+.figure svg text,
+figure svg text {
+  font-family: inherit;
+  paint-order: stroke fill;
 }
 
 .figure svg [marker-end],

@@ -104,6 +104,17 @@ def test_tutorial_has_no_mermaid_left():
     assert "Mermaid" not in text
 
 
+def test_diagram_style_tokens_are_normalized():
+    allowed_widths = {"1.5", "1.75", "2", "2.5"}
+    for path in (DOCS / "diagrams").glob("*.svg"):
+        text = read(path)
+        widths = set(re.findall(r'stroke-width="([0-9.]+)"', text))
+        assert widths <= allowed_widths, f"{path.name} 线宽不在规范内: {widths}"
+        assert 'shape-rendering="geometricPrecision"' in text, f"{path.name} 缺少几何精度"
+        assert "font-family" in text, f"{path.name} 缺少统一字体"
+        assert 'rx="14"' not in text, f"{path.name} 仍有过大圆角"
+
+
 def test_html_pages_include_diagram_animation_layer():
     pages = [
         "01-math.html", "02-nn.html", "03-nlp.html",
@@ -117,6 +128,8 @@ def test_html_pages_include_diagram_animation_layer():
     assert "@keyframes diagramPulse" in css
     assert "@keyframes diagramIn" in css
     assert "prefers-reduced-motion" in css
+    assert '[stroke-width="1"]' in css
+    assert "stroke-linecap: round" in css
 
 
 def test_visual_gallery_and_demo_exist():

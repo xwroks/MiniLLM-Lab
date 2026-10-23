@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 820 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 13px; fill: #475569; }
     .big { font-size: 15px; font-weight: 700; fill: #1e293b; }
@@ -20,15 +20,15 @@
   <text x="410" y="56" text-anchor="middle" class="label">余弦相似度只看方向，不看长度</text>
 
   <!-- axes -->
-  <line x1="140" y1="340" x2="720" y2="340" stroke="#cbd5e1" stroke-width="1.5"/>
-  <line x1="140" y1="340" x2="140" y2="90" stroke="#cbd5e1" stroke-width="1.5"/>
+  <line x1="140" y1="340" x2="720" y2="340" stroke="#cbd5e1" stroke-width="1.75"/>
+  <line x1="140" y1="340" x2="140" y2="90" stroke="#cbd5e1" stroke-width="1.75"/>
   <text x="726" y="344" class="label">维度 1</text>
   <text x="118" y="86" class="label">维度 2</text>
 
   <!-- vectors -->
-  <line x1="140" y1="340" x2="430" y2="250" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrowBlue)"/>
-  <line x1="140" y1="340" x2="470" y2="215" stroke="#6366f1" stroke-width="4" marker-end="url(#arrowIndigo)"/>
-  <line x1="140" y1="340" x2="230" y2="120" stroke="#94a3b8" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arrowGray)"/>
+  <line x1="140" y1="340" x2="430" y2="250" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <line x1="140" y1="340" x2="470" y2="215" stroke="#6366f1" stroke-width="2.5" marker-end="url(#arrowIndigo)"/>
+  <line x1="140" y1="340" x2="230" y2="120" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrowGray)"/>
 
   <defs>
     <marker id="arrowBlue" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3b82f6"/></marker>
@@ -46,7 +46,7 @@
   <text x="240" y="112" class="label">金鱼</text>
 
   <!-- similar arc -->
-  <path d="M 240 340 A 100 100 0 0 0 232 309" fill="none" stroke="#22c55e" stroke-width="3" class="arc"/>
+  <path d="M 240 340 A 100 100 0 0 0 232 309" fill="none" stroke="#22c55e" stroke-width="2.5" class="arc"/>
   <text x="268" y="318" class="cos" fill="#16a34a">cos ≈ 0.99</text>
 
   <!-- dissimilar arc -->
@@ -54,17 +54,17 @@
   <text x="196" y="292" class="cos" fill="#dc2626">cos ≈ 0.15</text>
 
   <!-- legend -->
-  <rect x="500" y="330" width="280" height="82" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
-  <line x1="518" y1="352" x2="552" y2="352" stroke="#3b82f6" stroke-width="4"/>
-  <text x="562" y="356" class="label">猫 [0.9, 0.1, 0.8]</text>
-  <line x1="518" y1="374" x2="552" y2="374" stroke="#6366f1" stroke-width="4"/>
-  <text x="562" y="378" class="label">老虎 [0.8, 0.0, 0.9]</text>
-  <line x1="518" y1="396" x2="552" y2="396" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6 4"/>
-  <text x="562" y="400" class="label">金鱼 [0.0, 1.0, 0.1]</text>
+  <rect x="520" y="64" width="270" height="78" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <line x1="538" y1="84" x2="572" y2="84" stroke="#3b82f6" stroke-width="2.5"/>
+  <text x="582" y="88" class="label">猫 [0.9, 0.1, 0.8]</text>
+  <line x1="538" y1="104" x2="572" y2="104" stroke="#6366f1" stroke-width="2.5"/>
+  <text x="582" y="108" class="label">老虎 [0.8, 0.0, 0.9]</text>
+  <line x1="538" y1="124" x2="572" y2="124" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="582" y="128" class="label">金鱼 [0.0, 1.0, 0.1]</text>
 
   <!-- moving probe -->
   <g class="drift">
-    <line x1="140" y1="340" x2="350" y2="290" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <line x1="140" y1="340" x2="350" y2="290" stroke="#f59e0b" stroke-width="1.75" stroke-dasharray="4 4"/>
     <text x="356" y="288" class="label" fill="#d97706">方向越一致，点积越大</text>
   </g>
 </svg>
