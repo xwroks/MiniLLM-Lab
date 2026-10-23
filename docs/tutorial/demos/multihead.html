@@ -4,37 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>多头注意力切换 · LLM-Lab</title>
-<style>
-  :root { color-scheme: dark; }
-  body { margin: 0; padding: 28px 20px; background: #0f172a; color: #e2e8f0;
-         font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
-  .wrap { max-width: 980px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 0 0 6px; }
-  p.lead { color: #94a3b8; margin: 0 0 20px; line-height: 1.7; font-size: 14px; }
-  .heads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
-  .head { background: #111c33; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; cursor: pointer; transition: .15s; }
-  .head:hover { border-color: #475569; }
-  .head.active { border-color: #818cf8; box-shadow: 0 0 0 1px #6366f1 inset; }
-  .head h2 { font-size: 14px; margin: 0 0 2px; }
-  .head p { font-size: 12px; color: #94a3b8; margin: 0 0 10px; min-height: 34px; }
-  .mini { display: grid; gap: 1px; }
-  .mini div { height: 9px; border-radius: 1px; }
-  .panel { background: #111c33; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
-  .sentence { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .token { padding: 6px 10px; border-radius: 7px; background: #1e293b; border: 1px solid #334155; cursor: pointer; font-size: 14px; }
-  .token.active { background: #312e81; border-color: #818cf8; }
-  .grid { display: grid; gap: 2px; }
-  .cell { height: 26px; border-radius: 2px; }
-  .bar-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
-  .bar-label { width: 52px; font-size: 13px; color: #cbd5e1; }
-  .bar-track { flex: 1; height: 18px; background: #1e293b; border-radius: 4px; overflow: hidden; }
-  .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg,#6366f1,#22d3ee); }
-  .bar-value { width: 56px; text-align: right; font-size: 12px; color: #94a3b8; }
-  .explain { font-size: 13px; color: #94a3b8; line-height: 1.8; margin: 10px 0 0; }
-  .flow { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 12px; color: #94a3b8; flex-wrap: wrap; }
-  .box { padding: 8px 12px; border: 1px solid #334155; border-radius: 7px; background: #1e293b; color: #cbd5e1; }
-  .arrow { color: #6366f1; font-weight: 700; }
-</style>
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <div class="wrap">
@@ -108,7 +78,7 @@
   }
 
   function color(w) {
-    return `rgba(99, 102, 241, ${Math.min(0.95, 0.05 + w * 1.5).toFixed(3)})`;
+    return `rgba(79, 70, 229, ${Math.min(0.95, 0.05 + w * 1.5).toFixed(3)})`;
   }
 
   const sentence = document.getElementById("sentence");

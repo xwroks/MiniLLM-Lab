@@ -32,6 +32,20 @@ figure svg [stroke-width="4"] {
   stroke-width: 2.5;
 }
 
+/* 统一 HTML 内联图配色到教程 token */
+:is(.figure, figure) svg [fill="#f8fafc" i] { fill: #FAF8F5; }
+:is(.figure, figure) svg [stroke="#f8fafc" i] { stroke: #FAF8F5; }
+:is(.figure, figure) svg [fill="#e2e8f0" i] { fill: #E2DED7; }
+:is(.figure, figure) svg [stroke="#e2e8f0" i] { stroke: #E2DED7; }
+:is(.figure, figure) svg [fill="#475569" i] { fill: #5A6172; }
+:is(.figure, figure) svg [stroke="#475569" i] { stroke: #5A6172; }
+:is(.figure, figure) svg [fill="#64748b" i] { fill: #6B7280; }
+:is(.figure, figure) svg [stroke="#64748b" i] { stroke: #6B7280; }
+:is(.figure, figure) svg [fill="#6366f1" i] { fill: #4F46E5; }
+:is(.figure, figure) svg [stroke="#6366f1" i] { stroke: #4F46E5; }
+:is(.figure, figure) svg [fill="#1e293b" i] { fill: #1A1F2E; }
+:is(.figure, figure) svg [stroke="#1e293b" i] { stroke: #1A1F2E; }
+
 .figure svg text,
 figure svg text {
   font-family: inherit;

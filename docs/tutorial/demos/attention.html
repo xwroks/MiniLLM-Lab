@@ -4,35 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>注意力热力图 · LLM-Lab</title>
-<style>
-  :root { color-scheme: dark; }
-  body { margin: 0; padding: 28px 20px; background: #0f172a; color: #e2e8f0;
-         font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
-  .wrap { max-width: 920px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 0 0 6px; }
-  p.lead { color: #94a3b8; margin: 0 0 20px; line-height: 1.7; font-size: 14px; }
-  .panel { background: #111c33; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
-  .sentence { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .token { padding: 7px 11px; border-radius: 8px; background: #1e293b; border: 1px solid #334155;
-           cursor: pointer; font-size: 15px; transition: .15s; }
-  .token:hover { border-color: #6366f1; }
-  .token.active { background: #312e81; border-color: #818cf8; color: #e0e7ff; }
-  .heatmap { display: grid; gap: 2px; margin-top: 12px; }
-  .cell { height: 30px; border-radius: 3px; cursor: pointer; position: relative; }
-  .cell:hover { outline: 1px solid #e2e8f0; }
-  .axis { display: grid; gap: 2px; font-size: 11px; color: #94a3b8; margin-top: 6px; }
-  .axis span { text-align: center; overflow: hidden; white-space: nowrap; }
-  .row { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; color: #cbd5e1; }
-  .bar-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
-  .bar-label { width: 52px; font-size: 13px; color: #cbd5e1; }
-  .bar-track { flex: 1; height: 20px; background: #1e293b; border-radius: 5px; overflow: hidden; }
-  .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg,#6366f1,#22d3ee); transition: width .18s; }
-  .bar-value { width: 58px; text-align: right; font-size: 12px; color: #94a3b8; font-variant-numeric: tabular-nums; }
-  .explain { margin: 10px 0 0; font-size: 13px; color: #94a3b8; line-height: 1.8; }
-  .note { font-size: 12px; color: #64748b; margin-top: 10px; }
-  code { background: #1e293b; padding: 2px 6px; border-radius: 4px; }
-  input[type=checkbox] { accent-color: #6366f1; }
-</style>
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <div class="wrap">
@@ -46,7 +18,7 @@
     <div class="axis" id="axis"></div>
     <div class="row">
       <label><input type="checkbox" id="causal" checked> 因果掩码（只能看左边）</label>
-      <span id="maskHint" style="color:#64748b">关闭后模型会“偷看”未来 token</span>
+      <span id="maskHint" style="color:#6B7280">关闭后模型会“偷看”未来 token</span>
     </div>
     <div class="note">颜色 = 该 Query 分配给每个 Key 的权重；每行权重之和为 1。</div>
   </div>
@@ -121,7 +93,7 @@
 
   function color(weight) {
     const alpha = Math.min(0.95, 0.06 + weight * 1.4);
-    return `rgba(99, 102, 241, ${alpha.toFixed(3)})`;
+    return `rgba(79, 70, 229, ${alpha.toFixed(3)})`;
   }
 
   function render() {

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 820 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
-    .label { font-size: 13px; fill: #475569; }
-    .note { font-size: 12px; fill: #64748b; }
+    .label { font-size: 13px; fill: #5A6172; }
+    .note { font-size: 12px; fill: #6B7280; }
     .ball { animation: pulse 1.6s ease-in-out infinite; }
     .trail { stroke-dasharray: 5 5; animation: flow 1.4s linear infinite; }
     @keyframes pulse { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
@@ -11,8 +11,8 @@
     }
   </style>
 
-  <rect width="820" height="440" fill="#f8fafc"/>
-  <text x="410" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">梯度下降：沿着最陡下坡方向，一小步一小步走</text>
+  <rect width="820" height="440" fill="#FAF8F5"/>
+  <text x="410" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">梯度下降：沿着最陡下坡方向，一小步一小步走</text>
   <text x="410" y="56" text-anchor="middle" class="label">L(w) = (w - 3)²，谷底在 w = 3</text>
 
   <!-- axes -->
@@ -22,7 +22,7 @@
   <text x="62" y="86" class="label">loss</text>
 
   <!-- loss curve -->
-  <path d="M 80 150 Q 420 470 760 150" fill="none" stroke="#6366f1" stroke-width="2.5"/>
+  <path d="M 80 150 Q 420 470 760 150" fill="none" stroke="#4F46E5" stroke-width="2.5"/>
 
   <!-- sampled gradient arrows -->
   <g stroke="#f59e0b" stroke-width="2" fill="none">
@@ -55,7 +55,7 @@
   <text x="392" y="392" class="note">谷底：梯度≈0，自动减速</text>
   <text x="600" y="198" class="note">方向始终是 -dL/dw</text>
 
-  <rect x="530" y="90" width="250" height="74" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="530" y="90" width="250" height="74" rx="10" fill="#ffffff" stroke="#E2DED7"/>
   <text x="548" y="114" class="label">更新公式：</text>
   <text x="548" y="136" font-size="14" font-weight="700" fill="#4338ca">w ← w − lr × dL/dw</text>
   <text x="548" y="154" class="note">lr 太大：跨过谷底；lr 太小：走不动</text>

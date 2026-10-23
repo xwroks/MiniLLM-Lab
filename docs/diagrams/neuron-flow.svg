@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 840 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
-    .label { font-size: 13px; fill: #475569; }
-    .small { font-size: 11px; fill: #64748b; }
+    .label { font-size: 13px; fill: #5A6172; }
+    .small { font-size: 11px; fill: #6B7280; }
     .flow { stroke-dasharray: 6 5; animation: flow 1.5s linear infinite; }
     .glow { animation: glow 2.4s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -20; } }
     @keyframes glow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .flow, .glow { animation: none; } }
   </style>
-  <rect width="840" height="380" fill="#f8fafc"/>
-  <text x="420" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">一个神经元：加权投票 + 激活</text>
+  <rect width="840" height="380" fill="#FAF8F5"/>
+  <text x="420" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">一个神经元：加权投票 + 激活</text>
   <text x="420" y="54" text-anchor="middle" class="label">z = w·x + b，y = activation(z)</text>
 
   <rect x="40" y="90" width="110" height="38" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="95" y="114" text-anchor="middle" class="label">x₁·w₁</text>

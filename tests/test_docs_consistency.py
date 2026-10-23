@@ -113,6 +113,8 @@ def test_diagram_style_tokens_are_normalized():
         assert 'shape-rendering="geometricPrecision"' in text, f"{path.name} 缺少几何精度"
         assert "font-family" in text, f"{path.name} 缺少统一字体"
         assert 'rx="14"' not in text, f"{path.name} 仍有过大圆角"
+        for legacy in ("#f8fafc", "#e2e8f0", "#6366f1", "#1e293b", "#475569", "#64748b"):
+            assert legacy not in text.lower(), f"{path.name} 仍有旧配色 {legacy}"
 
 
 def test_html_pages_include_diagram_animation_layer():
@@ -130,6 +132,8 @@ def test_html_pages_include_diagram_animation_layer():
     assert "prefers-reduced-motion" in css
     assert '[stroke-width="1"]' in css
     assert "stroke-linecap: round" in css
+    assert '[fill="#f8fafc" i]' in css
+    assert '[stroke="#6366f1" i]' in css
 
 
 def test_visual_gallery_and_demo_exist():
@@ -154,6 +158,25 @@ def test_interactive_demos_have_expected_mount_points():
         text = read(DOCS / "tutorial" / "demos" / filename)
         assert "<script" in text, f"{filename} 缺少脚本"
         assert mount in text, f"{filename} 缺少挂载点 {mount}"
+
+
+def test_demos_use_shared_light_theme():
+    demo_dir = DOCS / "tutorial" / "demos"
+    css = read(demo_dir / "demo.css")
+    for token in (
+        "--bg: #FAF8F5",
+        "--accent: #4F46E5",
+        "--border: #E2DED7",
+        "--font-serif:",
+        "color-scheme: light",
+    ):
+        assert token in css, f"demo.css 缺少统一主题 token: {token}"
+    for name in ("softmax", "attention", "multihead", "residual", "tokenizer", "gradient"):
+        text = read(demo_dir / f"{name}.html")
+        assert 'href="demo.css"' in text, f"{name}.html 未引入共享浅色主题"
+        assert "<style>" not in text, f"{name}.html 仍有独立深色样式"
+        assert "#0f172a" not in text, f"{name}.html 仍有深色背景"
+        assert "#111c33" not in text, f"{name}.html 仍有深色面板"
 
 
 def test_html_image_references_exist():

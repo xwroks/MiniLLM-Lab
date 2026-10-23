@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 900 430" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
-    .label { font-size: 13px; fill: #475569; }
-    .small { font-size: 11px; fill: #64748b; }
+    .label { font-size: 13px; fill: #5A6172; }
+    .small { font-size: 11px; fill: #6B7280; }
     .main-flow { stroke-dasharray: 8 6; animation: flow 1.5s linear infinite; }
     .bypass { stroke-dasharray: 7 6; animation: flow 2.2s linear infinite reverse; }
     .glow { animation: glow 2.4s ease-in-out infinite; }
@@ -10,13 +10,13 @@
     @media (prefers-reduced-motion: reduce) { .main-flow, .bypass, .glow { animation: none; } }
   </style>
 
-  <rect width="900" height="430" fill="#f8fafc"/>
-  <text x="450" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">残差连接与 LayerNorm：让 96 层也能训得动</text>
+  <rect width="900" height="430" fill="#FAF8F5"/>
+  <text x="450" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">残差连接与 LayerNorm：让 96 层也能训得动</text>
   <text x="450" y="54" text-anchor="middle" class="label">残差给梯度一条直通路；LayerNorm 把激活拉回稳定尺度</text>
 
   <!-- main chain -->
   <g>
-    <rect x="30" y="180" width="100" height="62" rx="9" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+    <rect x="30" y="180" width="100" height="62" rx="9" fill="#eef2ff" stroke="#4F46E5" stroke-width="2"/>
     <text x="80" y="206" text-anchor="middle" class="label" font-weight="700">输入 x</text>
     <text x="80" y="226" text-anchor="middle" class="small">(B,S,d)</text>
 
@@ -41,7 +41,7 @@
   </g>
 
   <!-- main arrows -->
-  <g stroke="#64748b" stroke-width="2.5" class="main-flow" fill="none">
+  <g stroke="#6B7280" stroke-width="2.5" class="main-flow" fill="none">
     <line x1="130" y1="211" x2="158" y2="211" marker-end="url(#am)"/>
     <line x1="250" y1="211" x2="278" y2="211" marker-end="url(#am)"/>
     <line x1="390" y1="211" x2="418" y2="211" marker-end="url(#am)"/>
@@ -59,7 +59,7 @@
   <text x="635" y="344" text-anchor="middle" font-size="12" font-weight="700" fill="#16a34a">再次直通：梯度不必穿过所有层</text>
 
   <defs>
-    <marker id="am" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#64748b"/></marker>
+    <marker id="am" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#6B7280"/></marker>
     <marker id="ag" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#22c55e"/></marker>
   </defs>
 
@@ -68,7 +68,7 @@
   <circle cx="635" cy="300" r="6" fill="#22c55e" class="glow" style="animation-delay:.8s"/>
 
   <!-- formula -->
-  <rect x="30" y="370" width="840" height="42" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="30" y="370" width="840" height="42" rx="8" fill="#ffffff" stroke="#E2DED7"/>
   <text x="450" y="396" text-anchor="middle" font-size="14" fill="#334155">
     y = x + f(LayerNorm(x))　　LayerNorm(z) = γ · (z − μ) / σ + β
   </text>
