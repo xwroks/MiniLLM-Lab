@@ -436,6 +436,9 @@ tr:hover td { background: var(--accent-light); }
 }
 .think-box ol { margin-left: 20px; margin-bottom: 0; }
 .think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+.think-box details { margin-top: 10px; }
+.think-box summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; }
+.think-box details li { color: var(--text-secondary); }
 
 /* 对应代码 */
 .figure {
@@ -706,6 +709,20 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
           <div class="code-block"><pre><code>uv run python labs/05_neuron.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算一个神经元的加权和与激活值。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch6">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>写出一个神经元的前向公式，并解释偏置 b 的作用。</li>
+            <li>为什么单个感知机不能解决 XOR 问题？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>y = activation(w·x + b)；偏置相当于平移激活阈值，让神经元不必刚好在原点附近才被激活。</li>
+              <li>XOR 不是线性可分的，一条直线无法把两类点分开；需要至少一个隐藏层来形成非线性边界。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -798,6 +815,20 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
           <div class="code-block"><pre><code>uv run python labs/06_activation.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 ReLU/Sigmoid/Tanh 的曲线。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch7">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么神经网络必须加非线性激活函数？</li>
+            <li>Sigmoid 在很深网络里容易遇到什么问题？ReLU 为什么更常用？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>没有激活函数时，多层线性变换叠加仍然是线性变换，无法拟合曲线、XOR 等非线性关系。</li>
+              <li>Sigmoid 两端饱和、梯度接近 0，深层容易梯度消失；ReLU 正区间梯度为 1，计算简单、收敛更快，但可能出现死亡神经元。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -882,6 +913,20 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run python labs/07_loss_function.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE 与交叉熵对错误预测的惩罚。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch8">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>MSE 和交叉熵分别适合什么任务？为什么分类通常用交叉熵？</li>
+            <li>模型对错误类别给出 0.99 的自信预测，为什么 loss 会非常大？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>MSE 适合回归；交叉熵适合分类/概率输出，对「自信且错误」的惩罚更强，梯度也更适合 softmax。</li>
+              <li>交叉熵是 −log(正确类概率)，正确类概率接近 0 时 −log p 会急剧增大。</li>
+            </ol>
+          </details>
         </div>
 </section>
 
@@ -1005,6 +1050,20 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
           <div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch9">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>链式法则在反向传播中起什么作用？为什么前向时要保存中间激活？</li>
+            <li>PyTorch 里 loss.backward() 之后参数的 .grad 是什么？为什么每轮更新前要 zero_grad()？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>反向传播用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层梯度时直接复用。</li>
+              <li>.grad 是 loss 对该参数的梯度；PyTorch 默认累加梯度，不清零会把上一轮的梯度也加进来。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 <section class="chapter" id="ch10">
         <div class="chapter-header">
@@ -1110,6 +1169,20 @@ optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run python labs/09_neural_network.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 10 行代码如何学会 y=2x+1。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch10">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>训练循环的四步是什么？训练集和验证集在流程上有什么区别？</li>
+            <li>过拟合时 train loss 和 val loss 通常怎么走？写出至少三种缓解方法。</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>前向传播 → 计算 loss → 反向传播 → 优化器更新；验证集只做前向和评估，不反向、不更新参数。</li>
+              <li>train loss 继续下降，val loss 先降后升；可用早停、Dropout、权重衰减、增加数据或数据增强。</li>
+            </ol>
+          </details>
         </div>
 </section>
 

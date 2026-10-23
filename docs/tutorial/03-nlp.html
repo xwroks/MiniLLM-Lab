@@ -436,6 +436,9 @@ tr:hover td { background: var(--accent-light); }
 }
 .think-box ol { margin-left: 20px; margin-bottom: 0; }
 .think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+.think-box details { margin-top: 10px; }
+.think-box summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; }
+.think-box details li { color: var(--text-secondary); }
 
 /* 对应代码 */
 .figure {
@@ -697,6 +700,20 @@ for i in range(len(words) - 2):
           <div class="code-block"><pre><code>uv run python labs/10_ngram.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">体验 N-gram 的稀疏灾难与固定窗口。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch11">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>N-gram 的 n 增大后，为什么组合数量和稀疏问题会迅速恶化？</li>
+            <li>N-gram 为什么难以建模长距离依赖？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>组合数随词表大小呈指数增长，绝大多数组合在语料里没出现，条件概率为 0，模型无法处理未见上下文。</li>
+              <li>它只条件于前 n−1 个词，窗口固定且很短；更早的信息直接被丢掉。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -800,6 +817,20 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
           <div class="code-block"><pre><code>uv run python labs/11_word_embedding.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看语义相近的词如何在向量空间靠近。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch12">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>one-hot 表示有什么缺点？Embedding 如何解决？</li>
+            <li>为什么词向量常做归一化或限制范数？「国王 − 男人 + 女人 ≈ 女王」说明了什么？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>one-hot 维度等于词表大小、非常稀疏，任意两个词的相似度都是 0；Embedding 用低维稠密向量，让语义相近的词靠近。</li>
+              <li>归一化能稳定训练、让余弦相似度更可靠；向量方向可以承载语义关系，词向量空间支持这种类比运算。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -856,6 +887,20 @@ probs = softmax(logits)  # 下一个词的概率分布</code></pre>
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch12b">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
+            <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
+              <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
+            </ol>
+          </details>
         </div>
 </section>
 
@@ -1007,6 +1052,20 @@ output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run python labs/12_rnn_lstm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch13">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>RNN 的隐藏状态 h 起什么作用？为什么普通 RNN 容易梯度消失？</li>
+            <li>LSTM 的门控解决了什么问题？GRU 做了哪些简化？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>h 把历史信息压缩后传给下一步；长序列反向传播要连乘很多雅可比矩阵，梯度容易指数衰减。</li>
+              <li>输入门/遗忘门/输出门让网络选择性写入、保留和读出记忆，缓解长距离依赖；GRU 合并为更新门和重置门，参数更少。</li>
+            </ol>
+          </details>
         </div>
 </section>
 

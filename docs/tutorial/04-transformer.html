@@ -436,6 +436,9 @@ tr:hover td { background: var(--accent-light); }
 }
 .think-box ol { margin-left: 20px; margin-bottom: 0; }
 .think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+.think-box details { margin-top: 10px; }
+.think-box summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; }
+.think-box details li { color: var(--text-secondary); }
 
 /* 对应代码 */
 .figure {
@@ -748,6 +751,20 @@ uv run python labs/19_multihead_attention.py
 uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看单头/多头权重，以及有无注意力的复制成功率对比。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch14">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>注意力里的 Q、K、V 分别负责什么？为什么分数要除以 √d？</li>
+            <li>因果掩码的作用是什么？多头注意力为什么比单头更有用？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>Q 表示当前位置要找什么，K 表示每个位置提供什么，V 是加权汇总的内容；除以 √d 防止点积方差随维度增大，避免 softmax 饱和。</li>
+              <li>因果掩码保证第 t 个位置只能看 ≤t 的位置，防止训练时偷看未来；多头在不同子空间学习局部语法、指代等不同关系。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -887,6 +904,20 @@ x = x + ffn(x)            # FFN残差</code></pre>
 uv run python labs/20_residual_layernorm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">拆解 Transformer，并对比残差/LayerNorm 对深层梯度的影响。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch15">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>残差连接和 LayerNorm 分别解决什么问题？Pre-LN 和 Post-LN 有什么区别？</li>
+            <li>Transformer 的 FFN 为什么先升维再降维？位置编码解决什么问题？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>残差给梯度一条恒等直通路，缓解深层梯度消失；LayerNorm 稳定激活尺度。Pre-LN 在子层前归一化，通常更适合深层训练。</li>
+              <li>升维提供更大的非线性容量，再降回模型维度；位置编码补上注意力本身没有的顺序信息。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -1009,6 +1040,20 @@ print(tokenizer.vocab_size)         # 词表大小
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：同一段文本被切成多个 token，英文可能拆成子词，中文按字/词切分</figcaption>
         </figure>
         <p style="text-align:center;font-size:13px"><a href="demos/tokenizer.html" target="_blank">打开分词演示 →</a></p>
+        <div class="think-box exercise-box" id="exercises-ch16">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>BPE 的基本合并规则是什么？为什么 tokenizer 数 strawberry 里的 r 会数不对？</li>
+            <li>为什么上下文长度和费用按 token 数算，而不是字符数？遇到词表外字符会怎样？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>反复合并语料中最高频的相邻符号对；模型看到的是 token 而不是字符，r 可能被合进更长的子词，所以不能按字符数推断。</li>
+              <li>模型计算、窗口和计费都按 token 计；字符与 token 不是一一对应。现代 tokenizer 通常回退到字节级表示，不会直接报错。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -1126,6 +1171,20 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run python labs/16_encoder_decoder.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比编码器、解码器与编码器-解码器结构。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch17">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>BERT、T5、GPT 分别属于 encoder-only、encoder-decoder 还是 decoder-only？各自擅长什么？</li>
+            <li>为什么 GPT 训练要用因果掩码，而 BERT 可以用双向注意力？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>BERT 是 encoder-only，擅长理解/分类；T5 是 encoder-decoder，适合翻译/摘要等序列到序列任务；GPT 是 decoder-only，擅长自回归生成。</li>
+              <li>GPT 的目标是预测下一个 token，必须防止看到未来；BERT 做掩码语言建模，允许同时看左右上下文来还原被遮住的词。</li>
+            </ol>
+          </details>
         </div>
 </section>
 

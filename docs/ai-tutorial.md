@@ -203,6 +203,20 @@ uv run python quickstart.py
 
 ***
 
+### 练习
+
+1. `quickstart.py` 训练 200 步后 loss 仍然不是 0，这正常吗？为什么？
+2. 把 `size_preset` 从 `tiny` 改成 `small`，训练时间、显存、最终 loss 大致会怎么变？
+
+<details><summary>参考答案</summary>
+
+1. 正常。模型是在「预测下一个 token」，语言本身有不确定性，loss 不会降到 0；只要验证集 loss 稳定、生成文本通顺，就说明学到了模式。
+2. 参数约 4.5M → 26M；训练更慢、显存更高；数据量足够时最终 loss 通常更低，但小数据上可能过拟合，收益不一定明显。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+
 ## 第 1 章：Token —— 大模型怎么「看」文字
 
 ### 生活类比
@@ -287,6 +301,23 @@ uv run python labs/15\_tokenizer.py
 
 
 ***
+
+### 练习
+
+1. 同一句中文和英文，为什么 token 数可能差很多？
+2. 为什么用 token 数而不是字符数来估算上下文长度和费用？
+3. 如果输入里出现 tokenizer 词表外的字符，会发生什么？
+
+<details>
+<summary>参考答案</summary>
+
+1. 分词器按子词切分：常见英文词可能是一个 token，中文常按字/常见词切分，也可能被拆成多个字节级 token。
+2. 模型的计算、上下文窗口和计费都按 token 计；字符数与 token 数不是一一对应。
+3. 现代 tokenizer 通常回退到字节级表示（不会直接报错），但可能被拆成多个 token，导致长度膨胀或语义被削弱。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 2 章：Embedding —— 把文字变成数字
 
@@ -379,6 +410,22 @@ uv run python labs/11\_word_embedding.py
 
 
 ***
+
+### 练习
+
+1. one-hot 表示有什么缺点？Embedding 如何解决？
+2. 为什么词向量通常要做归一化或限制范数？
+3. Embedding 层和输出投影层可以共享权重吗？有什么好处？
+
+<details><summary>参考答案</summary>
+
+1. one-hot 维度等于词表大小、极度稀疏，且任意两个词的相似度都是 0；Embedding 用低维稠密向量，让语义相近的词靠近。
+2. 防止向量范数无限增大导致训练不稳定，也让余弦相似度更可靠。
+3. 可以（weight tying）：输入和输出共享同一套词向量，减少参数、改善小模型效果。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 3 章：注意力机制 —— 模型怎么「聚焦」
 
@@ -534,6 +581,22 @@ uv run python labs/19_multihead_attention.py
 
 
 ***
+
+### 练习
+
+1. 为什么注意力分数要除以 `√d`？
+2. 因果掩码的作用是什么？没有它会怎样？
+3. 单头注意力和多头注意力在参数量上差多少？为什么还需要多头？
+
+<details><summary>参考答案</summary>
+
+1. 点积的方差随维度增大，不缩放会让 softmax 进入饱和区、梯度变小；除以 `√d` 让方差回到 1 附近。
+2. 保证第 t 个位置只能看到 ≤t 的位置；没有它，训练时会「偷看」未来 token，生成时信息泄漏。
+3. 总维度不变时参数量基本相同；多头让模型在不同子空间并行学习多种关系（局部语法、全局指代等）。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 4 章：Transformer —— 大模型的骨架
 
@@ -715,6 +778,24 @@ LayerNorm 则让激活标准差稳定在 1 附近，与输入被放大多少倍�
 
 ***
 
+### 练习
+
+1. 残差连接为什么能缓解梯度消失？
+2. LayerNorm 和 BatchNorm 的主要区别是什么？为什么 Transformer 常用 LayerNorm？
+3. RoPE 相比绝对位置编码有什么优势？
+4. GQA 为什么能省显存？代价是什么？
+
+<details><summary>参考答案</summary>
+
+1. `y=x+f(x)` 给梯度一条恒等直通路，反向时梯度可以不经多次连乘直接回传。
+2. LayerNorm 在单个样本的特征维归一化，不依赖 batch；BatchNorm 依赖 batch 统计。Transformer 的序列长度/batch 变化大，LayerNorm 更稳定。
+3. RoPE 把位置信息编码成旋转，天然表达相对位置，并且更容易外推到更长序列。
+4. 减少 K/V 头数，KV Cache 和注意力计算量下降；代价是表达能力略降，需要调参。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+
 ## 第 5 章：预训练 —— 让模型「读书」
 
 ### 生活类比
@@ -877,6 +958,24 @@ uv run LLM-Lab train pretrain
 
 ***
 
+### 练习
+
+1. 为什么评估必须用验证集，而不能用训练集？
+2. labels 里的 `-100` 表示什么？
+3. `*_best.pth` 是「loss 最低」的权重吗？
+4. 断点续训依赖什么文件？
+
+<details><summary>参考答案</summary>
+
+1. 训练集上的 loss 会因记忆而虚低；验证集才能反映泛化能力。
+2. 该位置不参与 loss 计算（例如 padding、SFT 中 user 的问题部分）。
+3. 不是。统一 CLI 保存的是该阶段的**终点权重**（命名沿用 best）；教学版训练器另有按 train loss 记录最佳的路径。
+4. `checkpoints/<stage>_state/index.json` 及其指向的恢复点（含优化器、RNG、数据位置）。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+
 ## 第 6 章：SFT —— 让模型学会「对话」
 
 ### 生活类比
@@ -980,6 +1079,22 @@ SFT 会自动加载 `pretrain_best.pth`，在对话数据上继续训练。
 
 
 ***
+
+### 练习
+
+1. 为什么 SFT 只对 assistant 回复算 loss？
+2. 训练和推理必须使用同一个 chat template 吗？为什么？
+3. SFT 训练轮数为什么通常比预训练少很多？
+
+<details><summary>参考答案</summary>
+
+1. 模型需要学的是「怎么回答」，而不是「怎么提问」；对 user 部分算 loss 会分散学习目标。
+2. 必须。模板决定特殊 token 和角色边界；训练/推理不一致会让模型「听不懂」输入格式。
+3. SFT 数据量小、目标窄，轮数多容易过拟合，通常 1–3 个 epoch 足够。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 7 章：DPO —— 让模型更「懂你」
 
@@ -1115,6 +1230,24 @@ loss = -ln(0.515) ≈ 0.664
 
 ***
 
+### 练习
+
+1. DPO 为什么需要冻结的参考模型？没有会怎样？
+2. β 参数控制什么？过大/过小分别会怎样？
+3. `reference_mode` 的 `cache` 模式省了什么？代价是什么？
+4. DPO 和 RLHF 的主要区别是什么？
+
+<details><summary>参考答案</summary>
+
+1. 参考模型提供「初始策略」的基准，防止模型为了偏好数据无限偏移；没有它，损失缺少约束，容易退化。
+2. 控制偏离参考模型的程度；β 太小 DPO 效果弱，β 太大模型走极端、损失语言能力。
+3. 首次计算参考 log-prob 并落盘，之后不再常驻参考模型，省约一半显存；代价是首次构建耗时、缓存与 checkpoint/数据绑定。
+4. RLHF 需要奖励模型 + PPO 强化学习循环；DPO 直接用偏好对构造损失，省掉奖励模型和 RL 循环，更稳定。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+
 ## 第 8 章：推理与部署 —— 把模型用起来
 
 ### 生成是怎么回事？
@@ -1233,6 +1366,24 @@ uv run LLM-Lab generate --prompt "写一首关于春天的诗"
 
 
 ***
+
+### 练习
+
+1. KV Cache 为什么能加速生成？它占多少显存？
+2. `temperature=0` 和 `temperature=1` 的输出有什么区别？
+3. API 返回 422 和 400 分别代表什么？未知字段会怎样？
+4. `finish_reason=length` 和 `stop` 有什么区别？
+
+<details><summary>参考答案</summary>
+
+1. 缓存历史 K/V，新 token 只做增量前向；显存约 `2 × 层数 × KV头数 × 头维度 × 序列长度 × 字节数`。
+2. `0` 是贪心，输出确定；`1` 按原始概率采样，更多样。
+3. 422 是请求结构不合法（空消息、未知角色、参数越界）；400 是结构正确但上下文放不下。未支持的可选字段会被忽略。
+4. `length` 表示达到 `max_tokens` 或上下文上限；`stop` 表示命中 EOS 或停止字符串。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 9 章：性能优化 —— 让训练又快又省显存
 
@@ -1452,6 +1603,24 @@ uv run python labs/21_sparse_attention.py
 
 
 ***
+
+### 练习
+
+1. 混合精度为什么能省显存又不明显损失精度？
+2. 梯度检查点用时间换显存，具体换的是什么？
+3. 长度分桶为什么能减少 padding？
+4. `LLM_LAB_SMOKE=1` 的作用是什么？为什么冒烟档的数字不能当结论？
+
+<details><summary>参考答案</summary>
+
+1. 前向/激活用 bf16/fp16（2 字节），主权重和优化器状态保留 fp32；bf16 动态范围足够，数值稳定。
+2. 前向不保存全部激活，反向时从检查点重算；激活显存下降，训练变慢。
+3. 同批只放长度接近的样本，减少为了对齐而补的 padding。
+4. 缩小训练规模只验证流程；规模变小后 loss/准确率不代表正式配置的效果。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 10 章：工程进阶 —— 从教学代码到生产系统
 
@@ -1697,6 +1866,24 @@ Linux 直接使用 `LLM-Lab` 命令即可。
 
 
 ***
+
+### 练习
+
+1. 语义指纹和运行时指纹分别包含什么？为什么分层？
+2. checkpoint 为什么要原子写？
+3. 控制台的租约 TTL 和取消看门狗分别解决什么问题？
+4. 为什么单个任务的事件文件损坏不应拖垮整个调度循环？
+
+<details><summary>参考答案</summary>
+
+1. 语义层含模型结构/训练配置/seed，运行时层含设备/精度/内存策略；换机器继续训练不该被拒绝，但换实验配置必须拒绝。
+2. 进程崩溃时不会留下半写文件，避免下游 `load_state_dict` 读到损坏权重。
+3. TTL 防止 worker 崩溃后永久占用 GPU；看门狗在取消/暂停超时后强杀进程树，避免状态卡死。
+4. 否则一次坏数据会让所有任务停止派发和续约；按任务隔离后，其余任务继续运行。
+
+</details>
+
+> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 基础卷（选读 · 补课）
 

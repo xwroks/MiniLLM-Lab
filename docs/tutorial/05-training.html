@@ -436,6 +436,9 @@ tr:hover td { background: var(--accent-light); }
 }
 .think-box ol { margin-left: 20px; margin-bottom: 0; }
 .think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+.think-box details { margin-top: 10px; }
+.think-box summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; }
+.think-box details li { color: var(--text-secondary); }
 
 /* 对应代码 */
 .figure {
@@ -684,6 +687,20 @@ uv run LLM-Lab train pretrain</code></pre>
 uv run LLM-Lab train pretrain</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">准备数据并启动预训练；中断后重跑会从恢复点继续。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch18">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>预训练的目标是什么？为什么可以用大规模无标注文本？</li>
+            <li>验证集为什么不能省？labels 里的 -100 和 *_best.pth 分别是什么意思？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>目标是预测下一个 token（或掩码 token），监督信号直接从文本本身构造，所以不需要人工标注。</li>
+              <li>验证集反映泛化能力，训练集 loss 可能因记忆而虚低；-100 表示该位置不参与 loss；*_best.pth 是阶段终点权重（命名沿用 best）。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -744,6 +761,20 @@ uv run LLM-Lab train pretrain</code></pre></div>
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run LLM-Lab train sft</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">在预训练权重上做对话微调，只对 assistant 回复算 loss。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch19">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>SFT 为什么通常只对 assistant 的回复算 loss？</li>
+            <li>训练和推理必须使用同一个 chat template 吗？SFT 为什么通常只训 1–3 个 epoch？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>模型要学的是「怎么回答」，对 user 提问部分算 loss 会分散目标，甚至让模型学会复述问题。</li>
+              <li>必须，模板决定角色边界和特殊 token；SFT 数据量小、目标窄，轮数多容易过拟合。</li>
+            </ol>
+          </details>
         </div>
 </section>
 
@@ -841,6 +872,20 @@ uv run LLM-Lab train pretrain</code></pre></div>
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run LLM-Lab train dpo</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch20">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>DPO 为什么需要冻结的参考模型？β 太大或太小分别会怎样？</li>
+            <li>DPO 和 RLHF 的主要区别是什么？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>参考模型提供初始策略基准，防止模型为偏好数据无限偏移；β 太小约束弱、效果不明显，β 太大模型走极端、损伤语言能力。</li>
+              <li>RLHF 需要奖励模型和 PPO 强化学习循环；DPO 直接用偏好对构造损失，省掉奖励模型和 RL 循环，更稳定。</li>
+            </ol>
+          </details>
         </div>
 </section>
 

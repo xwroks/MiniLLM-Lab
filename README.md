@@ -17,8 +17,9 @@
 - 💾 **不 OOM**：理论估算 + GPU 真实前向反向实测校准 batch，万一 OOM 自动减半重试
 - 📊 **实验可记录**：每次训练自动保存配置、loss 曲线、生成样本
 - 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、阶段终点 checkpoint（`*_best.pth`）
-- ✅ **可检验**：22 个可运行实验、章节练习与答案（[docs/exercises.md](docs/exercises.md)）、
-  教程命令与链接有自动化一致性测试
+- ✅ **可检验**：22 个可运行实验、每章末尾「练习 + 折叠答案」
+  （[练习索引](docs/tutorial/exercises.html)）、22 个 lab 的「改一改」任务
+  （[docs/exercises.md](docs/exercises.md)），教程命令与链接有自动化一致性测试
 - 🎬 **可视化**：21 张动画 SVG（教程所有图表均为 SVG 动画，统一线宽/字号/
   箭头/圆角规范）+ 6 个交互演示（浅色主题，与正文视觉一致：Softmax 温度、
   梯度下降、分词、注意力热力图、多头切换、残差开关），纯 SVG/CSS/JS、

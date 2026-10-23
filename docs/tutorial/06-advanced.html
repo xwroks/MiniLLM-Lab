@@ -436,6 +436,9 @@ tr:hover td { background: var(--accent-light); }
 }
 .think-box ol { margin-left: 20px; margin-bottom: 0; }
 .think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+.think-box details { margin-top: 10px; }
+.think-box summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; }
+.think-box details li { color: var(--text-secondary); }
 
 /* 对应代码 */
 .figure {
@@ -735,6 +738,20 @@ print(result.text)</code></pre>
 uv run python labs/21_sparse_attention.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch21">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>KV Cache 为什么能加速生成？它大约占多少显存？</li>
+            <li>temperature=0 和 temperature=1 的输出有什么区别？finish_reason=length 和 stop 呢？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>缓存历史 token 的 K/V，新 token 只做增量前向，避免重复计算；显存约为 2 × 层数 × KV 头数 × 头维度 × 序列长度 × 字节数。</li>
+              <li>0 是贪心、输出确定；1 按原始概率采样、更多样。length 表示达到长度上限，stop 表示命中 EOS 或停止字符串。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -817,6 +834,20 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           <div class="callout-title">跑起来（对应实验）</div>
           <div class="code-block"><pre><code>uv run python experiments/02_performance_optimization.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 AMP/SDPA/检查点/KV Cache 的显存与速度收益。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch22">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>混合精度为什么能省显存又不明显损失精度？bf16 和 fp16 有什么差异？</li>
+            <li>梯度检查点和长度分桶分别用什么换什么？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>前向/激活用 2 字节浮点，主权重和优化器状态保留 fp32；bf16 动态范围更大、通常更稳定，fp16 精度更高但更容易溢出。</li>
+              <li>梯度检查点用重算换显存（不保存全部激活，反向时重算）；长度分桶用更少的 padding 换更高的有效吞吐。</li>
+            </ol>
+          </details>
         </div>
 </section>
 
@@ -932,6 +963,20 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           <div class="code-block"><pre><code>uv run python experiments/03_moe_distillation.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
         </div>
+        <div class="think-box exercise-box" id="exercises-ch23">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>MoE 的 top-k 路由为什么能省计算？路由不均衡会带来什么问题？</li>
+            <li>知识蒸馏里，教师的软标签为什么比硬标签包含更多信息？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>每个 token 只激活少数专家，计算量不随总专家数线性增长；路由不均衡会让少数专家过载、其余闲置，需要负载均衡辅助损失。</li>
+              <li>软标签给出各类别的相对概率，包含「哪些错误答案更像正确答案」的暗知识；硬标签只有一个 0/1 目标。</li>
+            </ol>
+          </details>
+        </div>
 </section>
 
 
@@ -991,7 +1036,21 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
         <p>每一代技术都不是凭空出现的，而是在前一代的「死结」上长出来的。理解了这个演化逻辑，你就理解了为什么大模型是今天这个样子——它不是某个天才的灵光一现，而是几十年技术迭代的必然结果。</p>
         <h3>从参数到能力</h3>
         <p>Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。</p>
-      </section>
+              <div class="think-box exercise-box" id="exercises-ch24">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>从 N-gram → FFNN → RNN/LSTM → Transformer，每一代主要在解决上一代的什么死结？</li>
+            <li>为什么 Transformer 比 RNN 更容易并行训练？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>N-gram 解决计数但稀疏且窗口固定；FFNN 用连续表示缓解稀疏；RNN 引入记忆但难并行、长依赖易衰减；Transformer 用注意力实现全局依赖和并行。</li>
+              <li>RNN 必须按时间步串行计算隐藏状态；注意力的每个位置可以同时和所有位置计算，训练时能并行处理整个序列。</li>
+            </ol>
+          </details>
+        </div>
+</section>
 
       <!-- ========== 前沿与未来：下一程 ========== -->
 <section class="chapter" id="ch25">
@@ -1021,7 +1080,21 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
         </ul>
         <h3>给学习者的建议</h3>
         <p>技术会不断迭代，但基础不会变。向量、矩阵、梯度、概率、神经网络、注意力——这些是所有新技术的共同基础。把基础打牢，无论技术怎么变，你都能快速跟上。</p>
-      </section>
+              <div class="think-box exercise-box" id="exercises-ch25">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>长上下文、多模态、Agent 分别主要在解决什么问题？</li>
+            <li>评价一个大模型，为什么不能只看 benchmark 分数？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>长上下文扩展可处理的信息量；多模态让模型理解图像/音频等非文本输入；Agent 让模型能规划、调用工具并执行多步任务。</li>
+              <li>benchmark 可能被污染或过拟合，且不能覆盖真实任务的延迟、成本、安全、幻觉和用户体验；需要结合人工评估和线上指标。</li>
+            </ol>
+          </details>
+        </div>
+</section>
 
       <!-- ========== 进阶学习路径 ========== -->
 <section class="chapter" id="advanced">

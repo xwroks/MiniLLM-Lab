@@ -167,6 +167,28 @@ def test_coordinate_charts_use_thin_lines_and_small_points():
     assert 'r="5"' in gradient
 
 
+def test_every_chapter_has_exercises_with_answers():
+    chapter_ids = [f"ch{i}" for i in range(26)] + ["ch12b"]
+    all_html = "\n".join(
+        read(page) for page in (DOCS / "tutorial").glob("*.html")
+    )
+    for chapter_id in chapter_ids:
+        marker = f'id="exercises-{chapter_id}"'
+        assert marker in all_html, f"缺少 {chapter_id} 的章节练习"
+        start = all_html.index(marker)
+        block = all_html[start: all_html.index("</section>", start)]
+        assert "<details>" in block, f"{chapter_id} 练习缺少折叠答案"
+        assert "参考答案" in block, f"{chapter_id} 练习缺少答案标题"
+
+    index = read(DOCS / "tutorial" / "exercises.html")
+    for chapter_id in chapter_ids:
+        assert f"#exercises-{chapter_id}" in index, f"练习索引缺少 {chapter_id}"
+
+    markdown = read(DOCS / "ai-tutorial.md")
+    assert markdown.count("### 练习") >= 11
+    assert markdown.count("<details>") >= 11
+
+
 def test_basics_is_an_optional_supplement_at_the_bottom():
     index = read(DOCS / "tutorial" / "index.html")
     assert "补给与附录（选读）" in index
