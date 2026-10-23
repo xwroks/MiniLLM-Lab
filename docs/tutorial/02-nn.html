@@ -441,10 +441,9 @@ tr:hover td { background: var(--accent-light); }
 .figure {
   margin: 24px 0;
   padding: 24px 20px 16px;
-  background: rgba(26, 31, 46, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(45, 51, 72, 0.6);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   border-radius: 12px;
   text-align: center;
   overflow-x: auto;
@@ -458,13 +457,13 @@ tr:hover td { background: var(--accent-light); }
   margin-top: 14px;
   margin-bottom: 0;
   font-size: 13.5px;
-  color: #DCE2EE;
+  color: var(--text-muted);
   text-align: center;
   line-height: 1.6;
   font-weight: 400;
 }
 .chapter .figure-caption strong {
-  color: #C7D2FE;
+  color: var(--accent);
   font-weight: 600;
 }
 .code-ref {
@@ -609,33 +608,33 @@ body {
         <div class="figure">
           <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <circle cx="80" cy="50" r="18" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="55" text-anchor="middle" fill="#93c5fd" font-size="12">x1</text>
-            <circle cx="80" cy="110" r="18" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="115" text-anchor="middle" fill="#93c5fd" font-size="12">x2</text>
-            <circle cx="80" cy="170" r="18" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="175" text-anchor="middle" fill="#93c5fd" font-size="12">x3</text>
-            <text x="140" y="45" fill="#F59E0B" font-size="11">w1</text>
-            <text x="140" y="105" fill="#F59E0B" font-size="11">w2</text>
-            <text x="140" y="165" fill="#F59E0B" font-size="11">w3</text>
-            <line x1="98" y1="50" x2="260" y2="100" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <line x1="98" y1="110" x2="260" y2="105" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <line x1="98" y1="170" x2="260" y2="115" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <circle cx="300" cy="110" r="35" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="300" y="100" text-anchor="middle" fill="#c7d2fe" font-size="11">Σ加权</text>
-            <text x="300" y="118" text-anchor="middle" fill="#c7d2fe" font-size="11">+b</text>
-            <text x="300" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">z=Σwx+b</text>
-            <line x1="335" y1="110" x2="395" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <text x="365" y="100" text-anchor="middle" fill="#A8B5C8" font-size="10">激活</text>
-            <rect x="395" y="85" width="70" height="50" rx="6" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
-            <text x="430" y="105" text-anchor="middle" fill="#22D3EE" font-size="11">f(z)</text>
-            <text x="430" y="122" text-anchor="middle" fill="#A8B5C8" font-size="9">激活函数</text>
-            <line x1="465" y1="110" x2="530" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <circle cx="555" cy="110" r="18" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
-            <text x="555" y="115" text-anchor="middle" fill="#4ADE80" font-size="12">y</text>
-            <text x="300" y="195" text-anchor="middle" fill="#A8B5C8" font-size="11">输出 y = f(w1·x1 + w2·x2 + w3·x3 + b)</text>
+            <circle cx="80" cy="50" r="18" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="55" text-anchor="middle" fill="#1D4ED8" font-size="12">x1</text>
+            <circle cx="80" cy="110" r="18" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="115" text-anchor="middle" fill="#1D4ED8" font-size="12">x2</text>
+            <circle cx="80" cy="170" r="18" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="175" text-anchor="middle" fill="#1D4ED8" font-size="12">x3</text>
+            <text x="140" y="45" fill="#B45309" font-size="11">w1</text>
+            <text x="140" y="105" fill="#B45309" font-size="11">w2</text>
+            <text x="140" y="165" fill="#B45309" font-size="11">w3</text>
+            <line x1="98" y1="50" x2="260" y2="100" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <line x1="98" y1="110" x2="260" y2="105" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <line x1="98" y1="170" x2="260" y2="115" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <circle cx="300" cy="110" r="35" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="300" y="100" text-anchor="middle" fill="#4338CA" font-size="11">Σ加权</text>
+            <text x="300" y="118" text-anchor="middle" fill="#4338CA" font-size="11">+b</text>
+            <text x="300" y="135" text-anchor="middle" fill="#5A6172" font-size="9">z=Σwx+b</text>
+            <line x1="335" y1="110" x2="395" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <text x="365" y="100" text-anchor="middle" fill="#5A6172" font-size="10">激活</text>
+            <rect x="395" y="85" width="70" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="430" y="105" text-anchor="middle" fill="#0E7490" font-size="11">f(z)</text>
+            <text x="430" y="122" text-anchor="middle" fill="#5A6172" font-size="9">激活函数</text>
+            <line x1="465" y1="110" x2="530" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <circle cx="555" cy="110" r="18" fill="#F0FDF4" stroke="#22c55e" stroke-width="2"/>
+            <text x="555" y="115" text-anchor="middle" fill="#15803D" font-size="12">y</text>
+            <text x="300" y="195" text-anchor="middle" fill="#5A6172" font-size="11">输出 y = f(w1·x1 + w2·x2 + w3·x3 + b)</text>
           </svg>
           <p class="figure-caption"><strong>图 6-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
         </div>
@@ -715,19 +714,19 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
         
         <div class="figure">
           <svg viewBox="0 0 650 290"ns="http://www.w3.org/2000/svg">
-            <line x1="50" y1="140" x2="560" y2="140" stroke="#475569" stroke-width="1"/>
-            <line x1="300" y1="20" x2="300" y2="260" stroke="#475569" stroke-width="1"/>
-            <text x="640" y="145" text-anchor="end" fill="#A8B5C8" font-size="10">x</text>
-            <text x="295" y="15" fill="#A8B5C8" font-size="10">y</text>
+            <line x1="50" y1="140" x2="560" y2="140" stroke="#5A6172" stroke-width="1"/>
+            <line x1="300" y1="20" x2="300" y2="260" stroke="#5A6172" stroke-width="1"/>
+            <text x="640" y="145" text-anchor="end" fill="#5A6172" font-size="10">x</text>
+            <text x="295" y="15" fill="#5A6172" font-size="10">y</text>
             <path d="M 50 200 Q 200 195 280 160 Q 300 140 320 120 Q 400 85 560 80" fill="none" stroke="#3b82f6" stroke-width="2"/>
-            <text x="480" y="75" fill="#93c5fd" font-size="11">Sigmoid (0~1)</text>
+            <text x="480" y="75" fill="#1D4ED8" font-size="11">Sigmoid (0~1)</text>
             <path d="M 50 210 Q 250 205 290 160 Q 300 140 310 120 Q 350 75 560 70" fill="none" stroke="#f59e0b" stroke-width="2"/>
-            <text x="480" y="60" fill="#F59E0B" font-size="11">Tanh (-1~1)</text>
+            <text x="480" y="60" fill="#B45309" font-size="11">Tanh (-1~1)</text>
             <path d="M 50 140 L 298 140 L 302 138 L 560 30" fill="none" stroke="#22c55e" stroke-width="2.5"/>
-            <text x="480" y="25" fill="#4ADE80" font-size="11">ReLU (max(0,x))</text>
+            <text x="480" y="25" fill="#15803D" font-size="11">ReLU (max(0,x))</text>
             <path d="M 50 155 Q 200 152 280 145 Q 300 140 320 130 Q 400 95 560 50" fill="none" stroke="#06b6d4" stroke-width="2" stroke-dasharray="5,3"/>
-            <text x="480" y="45" fill="#22D3EE" font-size="11">SwiGLU (现代)</text>
-            <text x="300" y="275" text-anchor="middle" fill="#A8B5C8" font-size="11">激活函数演化：Sigmoid→Tanh→ReLU→SwiGLU，解决梯度消失并增强表达</text>
+            <text x="480" y="45" fill="#0E7490" font-size="11">SwiGLU (现代)</text>
+            <text x="300" y="275" text-anchor="middle" fill="#5A6172" font-size="11">激活函数演化：Sigmoid→Tanh→ReLU→SwiGLU，解决梯度消失并增强表达</text>
           </svg>
           <p class="figure-caption"><strong>图 7-1</strong> 四种激活函数对比：Sigmoid/Tanh 有梯度消失问题，ReLU 简单高效，SwiGLU 是现代大模型首选</p>
         </div>
@@ -888,30 +887,30 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
         <div class="figure">
           <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
               <marker id="arrow9r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker>
             </defs>
-            <circle cx="80" cy="60" r="20" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="65" text-anchor="middle" fill="#93c5fd" font-size="12">x</text>
-            <circle cx="80" cy="160" r="20" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="165" text-anchor="middle" fill="#93c5fd" font-size="12">w</text>
-            <circle cx="220" cy="110" r="25" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="220" y="108" text-anchor="middle" fill="#c7d2fe" font-size="11">乘法</text>
-            <text x="220" y="125" text-anchor="middle" fill="#A8B5C8" font-size="9">z=x·w</text>
-            <circle cx="380" cy="110" r="25" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
-            <text x="380" y="108" text-anchor="middle" fill="#22D3EE" font-size="11">激活</text>
-            <text x="380" y="125" text-anchor="middle" fill="#A8B5C8" font-size="9">y=f(z)</text>
-            <circle cx="520" cy="110" r="25" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
-            <text x="520" y="108" text-anchor="middle" fill="#F87171" font-size="11">损失</text>
-            <text x="520" y="125" text-anchor="middle" fill="#A8B5C8" font-size="9">L=(y-t)²</text>
-            <line x1="100" y1="65" x2="195" y2="100" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <line x1="100" y1="155" x2="195" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <line x1="245" y1="110" x2="355" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <line x1="405" y1="110" x2="495" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <circle cx="80" cy="60" r="20" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="65" text-anchor="middle" fill="#1D4ED8" font-size="12">x</text>
+            <circle cx="80" cy="160" r="20" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="165" text-anchor="middle" fill="#1D4ED8" font-size="12">w</text>
+            <circle cx="220" cy="110" r="25" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="220" y="108" text-anchor="middle" fill="#4338CA" font-size="11">乘法</text>
+            <text x="220" y="125" text-anchor="middle" fill="#5A6172" font-size="9">z=x·w</text>
+            <circle cx="380" cy="110" r="25" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="380" y="108" text-anchor="middle" fill="#0E7490" font-size="11">激活</text>
+            <text x="380" y="125" text-anchor="middle" fill="#5A6172" font-size="9">y=f(z)</text>
+            <circle cx="520" cy="110" r="25" fill="#FEF2F2" stroke="#ef4444" stroke-width="2"/>
+            <text x="520" y="108" text-anchor="middle" fill="#B91C1C" font-size="11">损失</text>
+            <text x="520" y="125" text-anchor="middle" fill="#5A6172" font-size="9">L=(y-t)²</text>
+            <line x1="100" y1="65" x2="195" y2="100" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="100" y1="155" x2="195" y2="120" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="245" y1="110" x2="355" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="405" y1="110" x2="495" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
             <path d="M 500 135 Q 450 180 400 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
             <path d="M 360 135 Q 300 180 240 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
             <path d="M 200 135 Q 140 180 100 175" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
-            <text x="300" y="200" text-anchor="middle" fill="#A8B5C8" font-size="11">前向传播（蓝）：x→z→y→L &nbsp;&nbsp; 反向传播（红虚线）：∂L/∂w 逐层传回</text>
+            <text x="300" y="200" text-anchor="middle" fill="#5A6172" font-size="11">前向传播（蓝）：x→z→y→L &nbsp;&nbsp; 反向传播（红虚线）：∂L/∂w 逐层传回</text>
           </svg>
           <p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向算输出和损失，反向用链式法则把梯度逐层传回，更新每个参数</p>
         </div>
@@ -1006,17 +1005,17 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
         
         <div class="figure">
           <svg viewBox="0 0 650 250" xmlns="http://www.w3.org/2000/svg">
-            <line x1="50" y1="200" x2="560" y2="200" stroke="#475569" stroke-width="1.5"/>
-            <line x1="50" y1="200" x2="50" y2="30" stroke="#475569" stroke-width="1.5"/>
-            <text x="640" y="205" text-anchor="end" fill="#A8B5C8" font-size="11">训练步数 →</text>
-            <text x="30" y="25" fill="#A8B5C8" font-size="11">Loss</text>
+            <line x1="50" y1="200" x2="560" y2="200" stroke="#5A6172" stroke-width="1.5"/>
+            <line x1="50" y1="200" x2="50" y2="30" stroke="#5A6172" stroke-width="1.5"/>
+            <text x="640" y="205" text-anchor="end" fill="#5A6172" font-size="11">训练步数 →</text>
+            <text x="30" y="25" fill="#5A6172" font-size="11">Loss</text>
             <path d="M 60 60 Q 150 80 250 120 Q 350 160 550 190" fill="none" stroke="#ef4444" stroke-width="2"/>
-            <text x="480" y="180" fill="#F87171" font-size="11">验证集 Loss（上升=过拟合）</text>
+            <text x="480" y="180" fill="#B91C1C" font-size="11">验证集 Loss（上升=过拟合）</text>
             <path d="M 60 60 Q 150 90 250 130 Q 350 155 550 170" fill="none" stroke="#22c55e" stroke-width="2"/>
-            <text x="480" y="155" fill="#4ADE80" font-size="11">训练集 Loss（持续下降）</text>
+            <text x="480" y="155" fill="#15803D" font-size="11">训练集 Loss（持续下降）</text>
             <line x1="250" y1="30" x2="250" y2="200" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,3"/>
-            <text x="255" y="45" fill="#F59E0B" font-size="11">最佳点</text>
-            <text x="300" y="235" text-anchor="middle" fill="#A8B5C8" font-size="11">训练Loss一直降，但验证Loss开始升——模型在「背答案」而不是「学规律」</text>
+            <text x="255" y="45" fill="#B45309" font-size="11">最佳点</text>
+            <text x="300" y="235" text-anchor="middle" fill="#5A6172" font-size="11">训练Loss一直降，但验证Loss开始升——模型在「背答案」而不是「学规律」</text>
           </svg>
           <p class="figure-caption"><strong>图 10-1</strong> 过拟合：训练集Loss持续下降，但验证集Loss开始上升。需要早停、Dropout、权重衰减等手段防治</p>
         </div>

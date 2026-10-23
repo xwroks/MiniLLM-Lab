@@ -441,10 +441,9 @@ tr:hover td { background: var(--accent-light); }
 .figure {
   margin: 24px 0;
   padding: 24px 20px 16px;
-  background: rgba(26, 31, 46, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(45, 51, 72, 0.6);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   border-radius: 12px;
   text-align: center;
   overflow-x: auto;
@@ -458,13 +457,13 @@ tr:hover td { background: var(--accent-light); }
   margin-top: 14px;
   margin-bottom: 0;
   font-size: 13.5px;
-  color: #DCE2EE;
+  color: var(--text-muted);
   text-align: center;
   line-height: 1.6;
   font-weight: 400;
 }
 .chapter .figure-caption strong {
-  color: #C7D2FE;
+  color: var(--accent);
   font-weight: 600;
 }
 .code-ref {
@@ -609,33 +608,33 @@ body {
         <div class="figure">
           <svg viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow14" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow14" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <rect x="20" y="90" width="60" height="60" rx="6" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
-            <text x="50" y="118" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="bold">Query</text>
-            <text x="50" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">我在找什么</text>
-            <rect x="120" y="90" width="60" height="60" rx="6" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="150" y="118" text-anchor="middle" fill="#c7d2fe" font-size="12" font-weight="bold">Key</text>
-            <text x="150" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">我是什么</text>
-            <rect x="220" y="90" width="60" height="60" rx="6" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
-            <text x="250" y="118" text-anchor="middle" fill="#22D3EE" font-size="12" font-weight="bold">Value</text>
-            <text x="250" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">我的内容</text>
-            <text x="50" y="80" text-anchor="middle" fill="#A8B5C8" font-size="10">当前词</text>
-            <text x="150" y="80" text-anchor="middle" fill="#A8B5C8" font-size="10">每个词</text>
-            <text x="250" y="80" text-anchor="middle" fill="#A8B5C8" font-size="10">每个词</text>
+            <rect x="20" y="90" width="60" height="60" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="50" y="118" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="bold">Query</text>
+            <text x="50" y="135" text-anchor="middle" fill="#5A6172" font-size="9">我在找什么</text>
+            <rect x="120" y="90" width="60" height="60" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="150" y="118" text-anchor="middle" fill="#4338CA" font-size="12" font-weight="bold">Key</text>
+            <text x="150" y="135" text-anchor="middle" fill="#5A6172" font-size="9">我是什么</text>
+            <rect x="220" y="90" width="60" height="60" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="250" y="118" text-anchor="middle" fill="#0E7490" font-size="12" font-weight="bold">Value</text>
+            <text x="250" y="135" text-anchor="middle" fill="#5A6172" font-size="9">我的内容</text>
+            <text x="50" y="80" text-anchor="middle" fill="#5A6172" font-size="10">当前词</text>
+            <text x="150" y="80" text-anchor="middle" fill="#5A6172" font-size="10">每个词</text>
+            <text x="250" y="80" text-anchor="middle" fill="#5A6172" font-size="10">每个词</text>
             <path d="M 80 110 Q 100 60 140 90" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow14)"/>
-            <text x="110" y="55" text-anchor="middle" fill="#F59E0B" font-size="10">点积算相似度</text>
-            <rect x="330" y="90" width="80" height="60" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
-            <text x="370" y="115" text-anchor="middle" fill="#F87171" font-size="11" font-weight="bold">注意力权重</text>
-            <text x="370" y="132" text-anchor="middle" fill="#A8B5C8" font-size="9">Softmax(QK^T)</text>
-            <line x1="180" y1="120" x2="330" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow14)"/>
-            <rect x="460" y="90" width="80" height="60" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
-            <text x="500" y="115" text-anchor="middle" fill="#4ADE80" font-size="11" font-weight="bold">输出</text>
-            <text x="500" y="132" text-anchor="middle" fill="#A8B5C8" font-size="9">权重×Value</text>
-            <line x1="280" y1="120" x2="460" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow14)"/>
-            <line x1="410" y1="120" x2="460" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow14)"/>
-            <text x="300" y="200" text-anchor="middle" fill="#A8B5C8" font-size="11">Attention(Q,K,V) = Softmax(Q·K^T/√d) · V</text>
-            <text x="300" y="220" text-anchor="middle" fill="#A8B5C8" font-size="11">Query找相似的Key，用相似度作为权重，对Value加权求和</text>
+            <text x="110" y="55" text-anchor="middle" fill="#B45309" font-size="10">点积算相似度</text>
+            <rect x="330" y="90" width="80" height="60" rx="6" fill="#FEF2F2" stroke="#ef4444" stroke-width="2"/>
+            <text x="370" y="115" text-anchor="middle" fill="#B91C1C" font-size="11" font-weight="bold">注意力权重</text>
+            <text x="370" y="132" text-anchor="middle" fill="#5A6172" font-size="9">Softmax(QK^T)</text>
+            <line x1="180" y1="120" x2="330" y2="120" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow14)"/>
+            <rect x="460" y="90" width="80" height="60" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="2"/>
+            <text x="500" y="115" text-anchor="middle" fill="#15803D" font-size="11" font-weight="bold">输出</text>
+            <text x="500" y="132" text-anchor="middle" fill="#5A6172" font-size="9">权重×Value</text>
+            <line x1="280" y1="120" x2="460" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow14)"/>
+            <line x1="410" y1="120" x2="460" y2="120" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow14)"/>
+            <text x="300" y="200" text-anchor="middle" fill="#5A6172" font-size="11">Attention(Q,K,V) = Softmax(Q·K^T/√d) · V</text>
+            <text x="300" y="220" text-anchor="middle" fill="#5A6172" font-size="11">Query找相似的Key，用相似度作为权重，对Value加权求和</text>
           </svg>
           <p class="figure-caption"><strong>图 14-1</strong> 自注意力机制：Query（我在找什么）与每个词的Key（我是什么）算相似度，用相似度做权重，对Value（我的内容）加权求和</p>
         </div>
@@ -763,32 +762,32 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
         <div class="figure">
           <svg viewBox="0 0 450 380" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow15" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow15" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <text x="200" y="25" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="bold">输入 x（词向量+位置编码）</text>
-            <line x1="200" y1="35" x2="200" y2="50" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <rect x="80" y="50" width="240" height="40" rx="6" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="200" y="75" text-anchor="middle" fill="#93c5fd" font-size="12">LayerNorm</text>
-            <line x1="200" y1="90" x2="200" y2="105" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <rect x="80" y="105" width="240" height="50" rx="6" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
-            <text x="200" y="128" text-anchor="middle" fill="#c7d2fe" font-size="12" font-weight="bold">多头自注意力</text>
-            <text x="200" y="145" text-anchor="middle" fill="#A8B5C8" font-size="10">Multi-Head Attention</text>
-            <line x1="200" y1="155" x2="200" y2="170" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <text x="200" y="25" text-anchor="middle" fill="#1A1F2E" font-size="13" font-weight="bold">输入 x（词向量+位置编码）</text>
+            <line x1="200" y1="35" x2="200" y2="50" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="50" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="200" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">LayerNorm</text>
+            <line x1="200" y1="90" x2="200" y2="105" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="105" width="240" height="50" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+            <text x="200" y="128" text-anchor="middle" fill="#4338CA" font-size="12" font-weight="bold">多头自注意力</text>
+            <text x="200" y="145" text-anchor="middle" fill="#5A6172" font-size="10">Multi-Head Attention</text>
+            <line x1="200" y1="155" x2="200" y2="170" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
             <path d="M 60 130 L 80 130" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
-            <text x="30" y="135" fill="#4ADE80" font-size="10">残差+</text>
-            <rect x="80" y="170" width="240" height="40" rx="6" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="200" y="195" text-anchor="middle" fill="#93c5fd" font-size="12">LayerNorm</text>
-            <line x1="200" y1="210" x2="200" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <rect x="80" y="225" width="240" height="50" rx="6" fill="#164e63" stroke="#06b6d4" stroke-width="1.5"/>
-            <text x="200" y="248" text-anchor="middle" fill="#22D3EE" font-size="12" font-weight="bold">前馈网络 FFN</text>
-            <text x="200" y="265" text-anchor="middle" fill="#A8B5C8" font-size="10">Feed-Forward Network</text>
-            <line x1="200" y1="275" x2="200" y2="290" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <text x="30" y="135" fill="#15803D" font-size="10">残差+</text>
+            <rect x="80" y="170" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="200" y="195" text-anchor="middle" fill="#1D4ED8" font-size="12">LayerNorm</text>
+            <line x1="200" y1="210" x2="200" y2="225" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="225" width="240" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="200" y="248" text-anchor="middle" fill="#0E7490" font-size="12" font-weight="bold">前馈网络 FFN</text>
+            <text x="200" y="265" text-anchor="middle" fill="#5A6172" font-size="10">Feed-Forward Network</text>
+            <line x1="200" y1="275" x2="200" y2="290" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
             <path d="M 60 250 L 80 250" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
-            <text x="30" y="255" fill="#4ADE80" font-size="10">残差+</text>
-            <rect x="80" y="290" width="240" height="40" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
-            <text x="200" y="315" text-anchor="middle" fill="#4ADE80" font-size="12" font-weight="bold">输出（下一层的输入）</text>
-            <text x="200" y="360" text-anchor="middle" fill="#A8B5C8" font-size="11">一个Transformer层 = 注意力 + FFN，各带残差连接和LayerNorm</text>
-            <text x="200" y="375" text-anchor="middle" fill="#A8B5C8" font-size="11">这样的层叠N层（本项目默认8层）</text>
+            <text x="30" y="255" fill="#15803D" font-size="10">残差+</text>
+            <rect x="80" y="290" width="240" height="40" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="1.5"/>
+            <text x="200" y="315" text-anchor="middle" fill="#15803D" font-size="12" font-weight="bold">输出（下一层的输入）</text>
+            <text x="200" y="360" text-anchor="middle" fill="#5A6172" font-size="11">一个Transformer层 = 注意力 + FFN，各带残差连接和LayerNorm</text>
+            <text x="200" y="375" text-anchor="middle" fill="#5A6172" font-size="11">这样的层叠N层（本项目默认8层）</text>
           </svg>
           <p class="figure-caption"><strong>图 15-1</strong> Transformer层结构（Pre-LN）：LayerNorm→多头注意力→残差→LayerNorm→FFN→残差，重复N层</p>
         </div>
@@ -902,31 +901,31 @@ uv run python labs/20_residual_layernorm.py</code></pre></div>
         <div class="figure">
           <svg viewBox="0 0 650 180" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow16" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow16" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <text x="80" y="30" text-anchor="middle" fill="#A8B5C8" font-size="11">初始（按字母）</text>
-            <rect x="20" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="35" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">l</text>
-            <rect x="55" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="70" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">o</text>
-            <rect x="90" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="105" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">w</text>
+            <text x="80" y="30" text-anchor="middle" fill="#5A6172" font-size="11">初始（按字母）</text>
+            <rect x="20" y="45" width="30" height="35" rx="3" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="35" y="68" text-anchor="middle" fill="#1D4ED8" font-size="13">l</text>
+            <rect x="55" y="45" width="30" height="35" rx="3" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="70" y="68" text-anchor="middle" fill="#1D4ED8" font-size="13">o</text>
+            <rect x="90" y="45" width="30" height="35" rx="3" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="105" y="68" text-anchor="middle" fill="#1D4ED8" font-size="13">w</text>
             <line x1="135" y1="62" x2="175" y2="62" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow16)"/>
-            <text x="155" y="52" text-anchor="middle" fill="#F59E0B" font-size="9">合并</text>
-            <text x="240" y="30" text-anchor="middle" fill="#A8B5C8" font-size="11">第1次合并</text>
-            <rect x="185" y="45" width="55" height="35" rx="3" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
-            <text x="212" y="68" text-anchor="middle" fill="#c7d2fe" font-size="13">lo</text>
-            <rect x="245" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="260" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">w</text>
+            <text x="155" y="52" text-anchor="middle" fill="#B45309" font-size="9">合并</text>
+            <text x="240" y="30" text-anchor="middle" fill="#5A6172" font-size="11">第1次合并</text>
+            <rect x="185" y="45" width="55" height="35" rx="3" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+            <text x="212" y="68" text-anchor="middle" fill="#4338CA" font-size="13">lo</text>
+            <rect x="245" y="45" width="30" height="35" rx="3" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="260" y="68" text-anchor="middle" fill="#1D4ED8" font-size="13">w</text>
             <line x1="290" y1="62" x2="330" y2="62" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow16)"/>
-            <text x="310" y="52" text-anchor="middle" fill="#F59E0B" font-size="9">合并</text>
-            <text x="400" y="30" text-anchor="middle" fill="#A8B5C8" font-size="11">第2次合并</text>
-            <rect x="340" y="45" width="80" height="35" rx="3" fill="#164e63" stroke="#06b6d4" stroke-width="1.5"/>
-            <text x="380" y="68" text-anchor="middle" fill="#22D3EE" font-size="13">low</text>
-            <text x="80" y="110" text-anchor="middle" fill="#A8B5C8" font-size="11">lower → l o w e r</text>
-            <text x="240" y="110" text-anchor="middle" fill="#A8B5C8" font-size="11">lower → lo w e r</text>
-            <text x="400" y="110" text-anchor="middle" fill="#A8B5C8" font-size="11">lower → low e r</text>
-            <text x="300" y="150" text-anchor="middle" fill="#A8B5C8" font-size="11">BPE：不断合并语料中出现频率最高的相邻字符对，直到词表达到目标大小</text>
+            <text x="310" y="52" text-anchor="middle" fill="#B45309" font-size="9">合并</text>
+            <text x="400" y="30" text-anchor="middle" fill="#5A6172" font-size="11">第2次合并</text>
+            <rect x="340" y="45" width="80" height="35" rx="3" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="380" y="68" text-anchor="middle" fill="#0E7490" font-size="13">low</text>
+            <text x="80" y="110" text-anchor="middle" fill="#5A6172" font-size="11">lower → l o w e r</text>
+            <text x="240" y="110" text-anchor="middle" fill="#5A6172" font-size="11">lower → lo w e r</text>
+            <text x="400" y="110" text-anchor="middle" fill="#5A6172" font-size="11">lower → low e r</text>
+            <text x="300" y="150" text-anchor="middle" fill="#5A6172" font-size="11">BPE：不断合并语料中出现频率最高的相邻字符对，直到词表达到目标大小</text>
           </svg>
           <p class="figure-caption"><strong>图 16-1</strong> BPE合并过程：从单个字母开始，「lo」出现频率最高先合并，「low」频率高再合并，最终常用词成为一个token</p>
         </div>
@@ -1023,29 +1022,29 @@ print(tokenizer.vocab_size)         # 词表大小
         
         <div class="figure">
           <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
-            <rect x="20" y="30" width="170" height="150" rx="8" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="105" y="55" text-anchor="middle" fill="#93c5fd" font-size="13" font-weight="bold">仅Encoder</text>
-            <rect x="50" y="70" width="110" height="40" rx="4" fill="#312e81" stroke="#818cf8" stroke-width="1"/>
-            <text x="105" y="95" text-anchor="middle" fill="#c7d2fe" font-size="11">双向注意力</text>
-            <text x="105" y="135" text-anchor="middle" fill="#A8B5C8" font-size="10">代表：BERT</text>
-            <text x="105" y="155" text-anchor="middle" fill="#A8B5C8" font-size="10">擅长：理解/分类</text>
-            <text x="105" y="170" text-anchor="middle" fill="#F87171" font-size="10">不能生成文本</text>
-            <rect x="215" y="30" width="170" height="150" rx="8" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
-            <text x="300" y="55" text-anchor="middle" fill="#c7d2fe" font-size="13" font-weight="bold">Encoder-Decoder</text>
-            <rect x="240" y="68" width="55" height="35" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1"/>
-            <text x="267" y="90" text-anchor="middle" fill="#93c5fd" font-size="10">Encoder</text>
-            <rect x="305" y="68" width="55" height="35" rx="4" fill="#164e63" stroke="#06b6d4" stroke-width="1"/>
-            <text x="332" y="90" text-anchor="middle" fill="#22D3EE" font-size="10">Decoder</text>
-            <text x="300" y="135" text-anchor="middle" fill="#A8B5C8" font-size="10">代表：T5、原始Transformer</text>
-            <text x="300" y="155" text-anchor="middle" fill="#A8B5C8" font-size="10">擅长：翻译/摘要</text>
-            <text x="300" y="170" text-anchor="middle" fill="#A8B5C8" font-size="10">理解+生成</text>
-            <rect x="410" y="30" width="170" height="150" rx="8" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
-            <text x="495" y="55" text-anchor="middle" fill="#22D3EE" font-size="13" font-weight="bold">仅Decoder</text>
-            <rect x="440" y="70" width="110" height="40" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
-            <text x="495" y="95" text-anchor="middle" fill="#4ADE80" font-size="11">因果注意力</text>
-            <text x="495" y="135" text-anchor="middle" fill="#A8B5C8" font-size="10">代表：GPT、LLaMA、本项目</text>
-            <text x="495" y="155" text-anchor="middle" fill="#A8B5C8" font-size="10">擅长：生成/对话</text>
-            <text x="495" y="170" text-anchor="middle" fill="#4ADE80" font-size="10">当前主流架构</text>
+            <rect x="20" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="105" y="55" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">仅Encoder</text>
+            <rect x="50" y="70" width="110" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1"/>
+            <text x="105" y="95" text-anchor="middle" fill="#4338CA" font-size="11">双向注意力</text>
+            <text x="105" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：BERT</text>
+            <text x="105" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：理解/分类</text>
+            <text x="105" y="170" text-anchor="middle" fill="#B91C1C" font-size="10">不能生成文本</text>
+            <rect x="215" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+            <text x="300" y="55" text-anchor="middle" fill="#4338CA" font-size="13" font-weight="bold">Encoder-Decoder</text>
+            <rect x="240" y="68" width="55" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1"/>
+            <text x="267" y="90" text-anchor="middle" fill="#1D4ED8" font-size="10">Encoder</text>
+            <rect x="305" y="68" width="55" height="35" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1"/>
+            <text x="332" y="90" text-anchor="middle" fill="#0E7490" font-size="10">Decoder</text>
+            <text x="300" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：T5、原始Transformer</text>
+            <text x="300" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：翻译/摘要</text>
+            <text x="300" y="170" text-anchor="middle" fill="#5A6172" font-size="10">理解+生成</text>
+            <rect x="410" y="30" width="170" height="150" rx="8" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="495" y="55" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">仅Decoder</text>
+            <rect x="440" y="70" width="110" height="40" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="1"/>
+            <text x="495" y="95" text-anchor="middle" fill="#15803D" font-size="11">因果注意力</text>
+            <text x="495" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：GPT、LLaMA、本项目</text>
+            <text x="495" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：生成/对话</text>
+            <text x="495" y="170" text-anchor="middle" fill="#15803D" font-size="10">当前主流架构</text>
           </svg>
           <p class="figure-caption"><strong>图 17-1</strong> 三种Transformer架构对比：仅Encoder（BERT）做理解，Encoder-Decoder（T5）做翻译，仅Decoder（GPT）做生成——当前大模型主流</p>
         </div>

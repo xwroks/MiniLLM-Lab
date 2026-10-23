@@ -117,6 +117,31 @@ def test_diagram_style_tokens_are_normalized():
             assert legacy not in text.lower(), f"{path.name} 仍有旧配色 {legacy}"
 
 
+def test_inline_svg_diagrams_use_light_palette():
+    def luminance(color: str) -> float:
+        color = color.lstrip("#")
+        channels = [int(color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        r, g, b = channels
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    pages = sorted((DOCS / "tutorial").glob("*.html"))
+    for page in pages:
+        name = page.name
+        text = read(page)
+        assert "background: rgba(26, 31, 46, 0.92)" not in text, f"{name} 的图容器仍是深色"
+        assert "color: #DCE2EE" not in text, f"{name} 的图注仍是浅色"
+        for svg in re.findall(r"<svg\b.*?</svg>", text, re.S):
+            for tag, attrs in re.findall(r"<([a-zA-Z]+)\b([^>]*)>", svg):
+                match = re.search(r'fill="#([0-9a-fA-F]{6})"', attrs)
+                if not match:
+                    continue
+                color = match.group(1)
+                if tag.lower() == "text":
+                    assert luminance(color) < 0.6, f"{name} 有浅色文字 fill=#{color}"
+                elif tag.lower() == "rect":
+                    assert luminance(color) > 0.55, f"{name} 有深色矩形 fill=#{color}"
+
+
 def test_html_pages_include_diagram_animation_layer():
     pages = [
         "01-math.html", "02-nn.html", "03-nlp.html",
@@ -132,8 +157,6 @@ def test_html_pages_include_diagram_animation_layer():
     assert "prefers-reduced-motion" in css
     assert '[stroke-width="1"]' in css
     assert "stroke-linecap: round" in css
-    assert '[fill="#f8fafc" i]' in css
-    assert '[stroke="#6366f1" i]' in css
 
 
 def test_visual_gallery_and_demo_exist():

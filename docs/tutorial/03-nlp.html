@@ -441,10 +441,9 @@ tr:hover td { background: var(--accent-light); }
 .figure {
   margin: 24px 0;
   padding: 24px 20px 16px;
-  background: rgba(26, 31, 46, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(45, 51, 72, 0.6);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   border-radius: 12px;
   text-align: center;
   overflow-x: auto;
@@ -458,13 +457,13 @@ tr:hover td { background: var(--accent-light); }
   margin-top: 14px;
   margin-bottom: 0;
   font-size: 13.5px;
-  color: #DCE2EE;
+  color: var(--text-muted);
   text-align: center;
   line-height: 1.6;
   font-weight: 400;
 }
 .chapter .figure-caption strong {
-  color: #C7D2FE;
+  color: var(--accent);
   font-weight: 600;
 }
 .code-ref {
@@ -609,25 +608,25 @@ body {
         <div class="figure">
           <svg viewBox="0 0 650 140" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <rect x="50" y="40" width="50" height="40" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="75" y="65" text-anchor="middle" fill="#93c5fd" font-size="13">我</text>
-            <rect x="110" y="40" width="50" height="40" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="135" y="65" text-anchor="middle" fill="#93c5fd" font-size="13">喜欢</text>
-            <rect x="170" y="40" width="50" height="40" rx="4" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="195" y="65" text-anchor="middle" fill="#c7d2fe" font-size="13">吃</text>
-            <rect x="230" y="40" width="50" height="40" rx="4" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
-            <text x="255" y="65" text-anchor="middle" fill="#22D3EE" font-size="13">苹果</text>
-            <rect x="290" y="40" width="50" height="40" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="315" y="65" text-anchor="middle" fill="#93c5fd" font-size="13">和</text>
-            <rect x="350" y="40" width="50" height="40" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="375" y="65" text-anchor="middle" fill="#93c5fd" font-size="13">香蕉</text>
+            <rect x="50" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="75" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">我</text>
+            <rect x="110" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="135" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">喜欢</text>
+            <rect x="170" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="195" y="65" text-anchor="middle" fill="#4338CA" font-size="13">吃</text>
+            <rect x="230" y="40" width="50" height="40" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="255" y="65" text-anchor="middle" fill="#0E7490" font-size="13">苹果</text>
+            <rect x="290" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="315" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">和</text>
+            <rect x="350" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="375" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">香蕉</text>
             <rect x="165" y="30" width="120" height="60" rx="6" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3"/>
-            <text x="225" y="22" text-anchor="middle" fill="#F59E0B" font-size="11">Trigram窗口 (前2词)</text>
+            <text x="225" y="22" text-anchor="middle" fill="#B45309" font-size="11">Trigram窗口 (前2词)</text>
             <line x1="285" y1="60" x2="310" y2="60" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow11)"/>
-            <text x="297" y="52" text-anchor="middle" fill="#F59E0B" font-size="10">预测</text>
-            <text x="300" y="115" text-anchor="middle" fill="#A8B5C8" font-size="11">P(苹果 | 我, 喜欢, 吃) — 用前3个词预测下一个词</text>
+            <text x="297" y="52" text-anchor="middle" fill="#B45309" font-size="10">预测</text>
+            <text x="300" y="115" text-anchor="middle" fill="#5A6172" font-size="11">P(苹果 | 我, 喜欢, 吃) — 用前3个词预测下一个词</text>
           </svg>
           <p class="figure-caption"><strong>图 11-1</strong> N-gram滑动窗口：Trigram用前2个词预测下一个词。窗口越大，上下文越多，但参数爆炸增长</p>
         </div>
@@ -707,28 +706,28 @@ for i in range(len(words) - 2):
         <div class="figure">
           <svg viewBox="0 0 550 280" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow12" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow12" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <line x1="50" y1="230" x2="460" y2="230" stroke="#475569" stroke-width="1"/>
-            <line x1="50" y1="230" x2="50" y2="30" stroke="#475569" stroke-width="1"/>
+            <line x1="50" y1="230" x2="460" y2="230" stroke="#5A6172" stroke-width="1"/>
+            <line x1="50" y1="230" x2="50" y2="30" stroke="#5A6172" stroke-width="1"/>
             <line x1="50" y1="230" x2="150" y2="180" stroke="#3b82f6" stroke-width="1"/>
             <circle cx="150" cy="180" r="5" fill="#3b82f6"/>
-            <text x="160" y="175" fill="#93c5fd" font-size="12">国王</text>
+            <text x="160" y="175" fill="#1D4ED8" font-size="12">国王</text>
             <line x1="50" y1="230" x2="130" y2="200" stroke="#06b6d4" stroke-width="1"/>
             <circle cx="130" cy="200" r="5" fill="#06b6d4"/>
-            <text x="140" y="210" fill="#22D3EE" font-size="12">王后</text>
+            <text x="140" y="210" fill="#0E7490" font-size="12">王后</text>
             <line x1="50" y1="230" x2="250" y2="150" stroke="#f59e0b" stroke-width="1"/>
             <circle cx="250" cy="150" r="5" fill="#f59e0b"/>
-            <text x="260" y="145" fill="#F59E0B" font-size="12">男人</text>
+            <text x="260" y="145" fill="#B45309" font-size="12">男人</text>
             <line x1="50" y1="230" x2="230" y2="175" stroke="#22c55e" stroke-width="1"/>
             <circle cx="230" cy="175" r="5" fill="#22c55e"/>
-            <text x="240" y="185" fill="#4ADE80" font-size="12">女人</text>
+            <text x="240" y="185" fill="#15803D" font-size="12">女人</text>
             <path d="M 150 180 L 250 150" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
             <path d="M 130 200 L 230 175" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
-            <text x="320" y="80" fill="#F87171" font-size="12">国王 - 男人</text>
-            <text x="320" y="100" fill="#F87171" font-size="12">≈ 王后 - 女人</text>
-            <text x="320" y="125" fill="#A8B5C8" font-size="11">「性别」方向一致</text>
-            <text x="250" y="265" text-anchor="middle" fill="#A8B5C8" font-size="11">词向量的语义运算：国王-男人+女人 ≈ 王后</text>
+            <text x="320" y="80" fill="#B91C1C" font-size="12">国王 - 男人</text>
+            <text x="320" y="100" fill="#B91C1C" font-size="12">≈ 王后 - 女人</text>
+            <text x="320" y="125" fill="#5A6172" font-size="11">「性别」方向一致</text>
+            <text x="250" y="265" text-anchor="middle" fill="#5A6172" font-size="11">词向量的语义运算：国王-男人+女人 ≈ 王后</text>
           </svg>
           <p class="figure-caption"><strong>图 12-1</strong> 词向量的语义空间：意思相近的词向量方向接近，「国王-男人」和「王后-女人」指向同一方向（性别）</p>
         </div>
@@ -866,44 +865,44 @@ probs = softmax(logits)  # 下一个词的概率分布</code></pre>
         <div class="figure">
           <svg viewBox="0 0 650 210"ns="http://www.w3.org/2000/svg">
             <defs>
-              <marker id="arrow13" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow13" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <rect x="30" y="140" width="50" height="35" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="55" y="162" text-anchor="middle" fill="#93c5fd" font-size="11">x1</text>
-            <rect x="150" y="140" width="50" height="35" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="175" y="162" text-anchor="middle" fill="#93c5fd" font-size="11">x2</text>
-            <rect x="270" y="140" width="50" height="35" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="295" y="162" text-anchor="middle" fill="#93c5fd" font-size="11">x3</text>
-            <rect x="390" y="140" width="50" height="35" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="415" y="162" text-anchor="middle" fill="#93c5fd" font-size="11">x4</text>
-            <rect x="510" y="140" width="50" height="35" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="535" y="162" text-anchor="middle" fill="#93c5fd" font-size="11">x5</text>
-            <circle cx="55" cy="80" r="22" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="55" y="78" text-anchor="middle" fill="#c7d2fe" font-size="10">RNN</text>
-            <text x="55" y="92" text-anchor="middle" fill="#A8B5C8" font-size="8">h1</text>
-            <circle cx="175" cy="80" r="22" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="175" y="78" text-anchor="middle" fill="#c7d2fe" font-size="10">RNN</text>
-            <text x="175" y="92" text-anchor="middle" fill="#A8B5C8" font-size="8">h2</text>
-            <circle cx="295" cy="80" r="22" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="295" y="78" text-anchor="middle" fill="#c7d2fe" font-size="10">RNN</text>
-            <text x="295" y="92" text-anchor="middle" fill="#A8B5C8" font-size="8">h3</text>
-            <circle cx="415" cy="80" r="22" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="415" y="78" text-anchor="middle" fill="#c7d2fe" font-size="10">RNN</text>
-            <text x="415" y="92" text-anchor="middle" fill="#A8B5C8" font-size="8">h4</text>
-            <circle cx="535" cy="80" r="22" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
-            <text x="535" y="78" text-anchor="middle" fill="#c7d2fe" font-size="10">RNN</text>
-            <text x="535" y="92" text-anchor="middle" fill="#A8B5C8" font-size="8">h5</text>
-            <line x1="55" y1="118" x2="55" y2="140" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow13)"/>
-            <line x1="175" y1="118" x2="175" y2="140" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow13)"/>
-            <line x1="295" y1="118" x2="295" y2="140" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow13)"/>
-            <line x1="415" y1="118" x2="415" y2="140" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow13)"/>
-            <line x1="535" y1="118" x2="535" y2="140" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow13)"/>
+            <rect x="30" y="140" width="50" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="55" y="162" text-anchor="middle" fill="#1D4ED8" font-size="11">x1</text>
+            <rect x="150" y="140" width="50" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="175" y="162" text-anchor="middle" fill="#1D4ED8" font-size="11">x2</text>
+            <rect x="270" y="140" width="50" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="295" y="162" text-anchor="middle" fill="#1D4ED8" font-size="11">x3</text>
+            <rect x="390" y="140" width="50" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="415" y="162" text-anchor="middle" fill="#1D4ED8" font-size="11">x4</text>
+            <rect x="510" y="140" width="50" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="535" y="162" text-anchor="middle" fill="#1D4ED8" font-size="11">x5</text>
+            <circle cx="55" cy="80" r="22" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="55" y="78" text-anchor="middle" fill="#4338CA" font-size="10">RNN</text>
+            <text x="55" y="92" text-anchor="middle" fill="#5A6172" font-size="8">h1</text>
+            <circle cx="175" cy="80" r="22" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="175" y="78" text-anchor="middle" fill="#4338CA" font-size="10">RNN</text>
+            <text x="175" y="92" text-anchor="middle" fill="#5A6172" font-size="8">h2</text>
+            <circle cx="295" cy="80" r="22" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="295" y="78" text-anchor="middle" fill="#4338CA" font-size="10">RNN</text>
+            <text x="295" y="92" text-anchor="middle" fill="#5A6172" font-size="8">h3</text>
+            <circle cx="415" cy="80" r="22" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="415" y="78" text-anchor="middle" fill="#4338CA" font-size="10">RNN</text>
+            <text x="415" y="92" text-anchor="middle" fill="#5A6172" font-size="8">h4</text>
+            <circle cx="535" cy="80" r="22" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="535" y="78" text-anchor="middle" fill="#4338CA" font-size="10">RNN</text>
+            <text x="535" y="92" text-anchor="middle" fill="#5A6172" font-size="8">h5</text>
+            <line x1="55" y1="118" x2="55" y2="140" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow13)"/>
+            <line x1="175" y1="118" x2="175" y2="140" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow13)"/>
+            <line x1="295" y1="118" x2="295" y2="140" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow13)"/>
+            <line x1="415" y1="118" x2="415" y2="140" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow13)"/>
+            <line x1="535" y1="118" x2="535" y2="140" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow13)"/>
             <path d="M 77 80 Q 115 60 153 80" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow13)"/>
             <path d="M 197 80 Q 235 60 273 80" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow13)"/>
             <path d="M 317 80 Q 355 60 393 80" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow13)"/>
             <path d="M 437 80 Q 475 60 513 80" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow13)"/>
-            <text x="300" y="35" text-anchor="middle" fill="#F59E0B" font-size="11">隐藏状态 h 传递「记忆」</text>
-            <text x="300" y="195" text-anchor="middle" fill="#A8B5C8" font-size="11">RNN按时间步展开：每个时刻接收输入x和上一时刻的隐藏状态h，输出新的h</text>
+            <text x="300" y="35" text-anchor="middle" fill="#B45309" font-size="11">隐藏状态 h 传递「记忆」</text>
+            <text x="300" y="195" text-anchor="middle" fill="#5A6172" font-size="11">RNN按时间步展开：每个时刻接收输入x和上一时刻的隐藏状态h，输出新的h</text>
           </svg>
           <p class="figure-caption"><strong>图 13-1</strong> RNN按时间步展开：隐藏状态h像「记忆」一样从左传到右，但长距离时梯度会衰减（梯度消失）</p>
         </div>
