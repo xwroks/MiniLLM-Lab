@@ -33,6 +33,21 @@ def test_manifest_round_trip():
     assert loaded == manifest
 
 
+def test_manifest_rejects_non_object_json():
+    """清单被误写成数组/字符串时应报「损坏」，而不是漏出 AttributeError。"""
+    from llm_lab.data import DataManifest
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        path = Path(tmpdir) / "manifest.json"
+        path.write_text('["not", "a", "manifest"]', encoding="utf-8")
+        try:
+            DataManifest.load(path)
+        except ValueError as exc:
+            assert "顶层应为对象" in str(exc)
+        else:
+            raise AssertionError("非对象 JSON 必须被拒绝")
+
+
 def test_manifest_rejects_incompatible_training_inputs():
     from llm_lab.data import DataManifest
 

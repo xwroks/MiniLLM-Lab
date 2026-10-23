@@ -40,6 +40,10 @@ def test_fingerprint_cache_reuses_until_file_changes(tmp_path):
     changed = indexer.scan()[0].fingerprint
     assert changed != first
     assert changed is not None
+    # 每个路径只保留最新一版：反复改写不会把缓存做成「一版一键」而涨满
+    from llm_lab.console.artifacts.indexer import ArtifactIndexer as _Indexer
+
+    assert sum(1 for key in _Indexer._FINGERPRINT_CACHE if key == str(target.resolve())) == 1
 
 
 def test_indexer_ignores_temporary_checkpoint_files(tmp_path):

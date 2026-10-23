@@ -26,6 +26,8 @@ class DataManifest:
         manifest_path = Path(path)
         try:
             raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                raise ValueError(f"清单顶层应为对象，实际是 {type(raw).__name__}")
             # 只取本 schema 认可的字段：prepare 的 meta 还携带 valid_count、
             # input_ids_file 之类训练侧冗余键，按 json.loads 原样解包会误报损坏
             known = {key: value for key, value in raw.items()

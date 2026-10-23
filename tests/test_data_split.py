@@ -44,6 +44,17 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
     assert meta["count"] == 60          # 62 条扫描，2 条空白跳过
     assert meta["skipped_count"] == 2
 
+    # 紧凑写入后磁盘大小必须与 meta["count"] 严格一致：
+    # memmap 按扫描行数预分配，若不裁剪，prepare 收尾的
+    # validate_stage_data（精确字节数校验）会直接报错
+    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == meta["count"] * 48 * 4
+    assert (tmp_path / "pretrain_labels.bin").stat().st_size == meta["count"] * 48 * 4
+    assert (tmp_path / "pretrain_lengths.bin").stat().st_size == meta["count"] * 4
+
+    from llm_lab.readiness.checks import validate_stage_data
+
+    assert validate_stage_data("pretrain", tmp_path, expected_seq_len=48).status == "pass"
+
     # val 索引文件与 meta 一致，且与逐样本哈希重算结果一致
     split = meta["split"]
     assert split["val_count"] > 0
@@ -134,6 +145,15 @@ def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer)
 
     assert meta["count"] == 2
     assert meta["skipped_count"] == 1
+    # 跳过样本后必须裁剪预分配的文件尾，否则 validate_stage_data 的
+    # 精确字节数校验会在 prepare 收尾时失败
+    assert (tmp_path / "sft_input_ids.bin").stat().st_size == meta["count"] * 32 * 4
+    assert (tmp_path / "sft_labels.bin").stat().st_size == meta["count"] * 32 * 4
+    assert (tmp_path / "sft_lengths.bin").stat().st_size == meta["count"] * 4
+
+    from llm_lab.readiness.checks import validate_stage_data
+
+    assert validate_stage_data("sft", tmp_path, expected_seq_len=32).status == "pass"
     # 被写下的样本 labels 必须有可计算 loss 的目标
     labels = np.memmap(tmp_path / "sft_labels.bin", dtype=np.int32,
                        mode="r", shape=(meta["count"], 32))
@@ -249,6 +269,26 @@ def test_memmap_dataset_rejects_legacy_meta_without_split(monkeypatch, tmp_path,
 
     with pytest.raises(ValueError, match="train/val"):
         MemmapDataset(tmp_path, "pretrain", split="train")
+
+
+def test_empty_val_split_still_allows_training(monkeypatch, tmp_path, tokenizer):
+    """小数据集按 5% 抽样可能抽不到验证样本：train 必须可用，val 报友好错误。"""
+    from pipeline.data import prepare
+
+    monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
+    monkeypatch.setattr(prepare, "_is_val_sample", lambda sample: False)
+    samples = [{"text": f"小文档{i}"} for i in range(8)]
+    source = _write_jsonl(tmp_path / "raw.jsonl", samples)
+    meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=16)
+
+    assert meta["split"]["val_count"] == 0
+    # 0 字节的索引文件不能被 np.memmap 打开，但 train 划分必须照常可用
+    from llm_lab.data import MemmapDataset
+
+    train = MemmapDataset(tmp_path, "pretrain", split="train")
+    assert len(train) == meta["count"]
+    with pytest.raises(ValueError, match="为空"):
+        MemmapDataset(tmp_path, "pretrain", split="val")
 
 
 def test_is_val_sample_deterministic():

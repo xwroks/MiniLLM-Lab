@@ -248,25 +248,26 @@ class Trainer:
             self.optimizer.zero_grad(set_to_none=True)
             self.state.batch_index = micro_idx + 1
 
-            if not stepped:
-                # 数据消费照常推进（batch_index 前移），但本轮更新被跳过
-                continue
-
-            self.state.micro_step = 0
-            self.state.update_step += 1
-            self.event_sink(
-                TrainingEvent(
-                    "train.progress",
-                    {
-                        "update_step": self.state.update_step,
-                        "micro_step": self.state.micro_step,
-                        "epoch": self.state.epoch,
-                        **self.last_metrics,
-                    },
+            if stepped:
+                self.state.micro_step = 0
+                self.state.update_step += 1
+                self.event_sink(
+                    TrainingEvent(
+                        "train.progress",
+                        {
+                            "update_step": self.state.update_step,
+                            "micro_step": self.state.micro_step,
+                            "epoch": self.state.epoch,
+                            **self.last_metrics,
+                        },
+                    )
                 )
-            )
-            if self.state.update_step % self.checkpoint_every_updates == 0:
-                self._save_recovery()
+                if self.state.update_step % self.checkpoint_every_updates == 0:
+                    self._save_recovery()
+
+            # 控制轮询不能只在「真实更新」分支里：梯度持续 inf/nan 导致
+            # 整步被跳时，若直接 continue，暂停/取消会长时间不生效，
+            # 只能等 30s 看门狗强杀（落成 INTERRUPTED 而非 PAUSED）。
             decision = self.control.poll(self.state)
             if decision is not ControlDecision.CONTINUE:
                 self.state.status = (

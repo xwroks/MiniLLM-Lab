@@ -180,7 +180,7 @@ def run_training_stage(
     compatibility = CheckpointCompatibility(
         # checkpoint 兼容性只严格校验语义层(模型结构/训练参数/seed);
         # 运行时层(设备/精度/内存策略)换机器继续训练是合法的,仅提示
-        config_fingerprint=config.semantic_fingerprint(),
+        config_fingerprint=config.semantic_fingerprint(stage),
         runtime_fingerprint=config.runtime_fingerprint(),
         tokenizer_fingerprint=fingerprint_tokenizer_directory(tokenizer_dir),
         data_fingerprint=_data_fingerprint(stage, PROCESSED_DIR),

@@ -181,21 +181,24 @@ class ExperimentConfig:
         if errors:
             raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
 
-    def semantic_fingerprint(self) -> str:
+    def semantic_fingerprint(self, stage: str | None = None) -> str:
         """语义指纹：决定「这条 loss 曲线长什么样」的字段。
 
         checkpoint 兼容性只严格校验这一层——更换设备/精度/内存策略属于
         「同一个实验换台机器继续跑」，不应阻止恢复；而模型结构、轮数、
         学习率、seq_len、数据规模或 seed 变了就是另一个实验。
+
+        传入 stage 时只纳入该阶段的训练配置（阶段之间相互独立：
+        改 dpo.beta 不应让 sft 的 checkpoint 恢复被判不兼容）；
+        不传则覆盖三个阶段（兼容旧调用口径）。
         """
         payload = {
             "model": asdict(self.model),
-            "pretrain": asdict(self.pretrain),
-            "sft": asdict(self.sft),
-            "dpo": asdict(self.dpo),
             "dataset_size": self.dataset_size,
             "seed": self.seed,
         }
+        for name in (("pretrain", "sft", "dpo") if stage is None else (stage,)):
+            payload[name] = asdict(getattr(self, name))
         return hashlib.sha256(
             json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
         ).hexdigest()

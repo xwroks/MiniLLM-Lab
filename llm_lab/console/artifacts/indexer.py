@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,10 +50,12 @@ def _fingerprint(path: Path) -> str:
 
 
 class ArtifactIndexer:
-    # 指纹缓存：键含路径 + 大小 + mtime(纳秒)，文件一旦被改写键就自然失效。
-    # 故意做成类级——API 层每个请求都新建 indexer 实例，实例级缓存等于没有。
-    # 上百 MB 的 checkpoint 重算 sha256 一次要数秒，不能每次 GET 都来一遍。
-    _FINGERPRINT_CACHE: dict[tuple[str, int, int], str] = {}
+    # 指纹缓存：每个路径只保留最新一版 {path: (size, mtime_ns, fingerprint)}，
+    # 命中时移到队尾，超限从队首淘汰（LRU）。不用 (path,size,mtime) 当键：
+    # 持续追加的 events.jsonl/日志每轮都会产生新键，旧键永不淘汰，涨满后
+    # 只能整表清空——恰好让所有大 checkpoint 周期性重算 sha256。
+    # 口径取舍：size+mtime_ns 相同的改写（如保留时间戳的备份还原）不会被发现。
+    _FINGERPRINT_CACHE: OrderedDict[str, tuple[int, int, str]] = OrderedDict()
     _CACHE_LIMIT = 4096
 
     def __init__(self, database: Database, roots: Mapping[str, str | Path]):
@@ -63,14 +66,20 @@ class ArtifactIndexer:
 
     @classmethod
     def _cached_fingerprint(cls, path: Path, stat: os.stat_result) -> str:
-        key = (str(path), stat.st_size, stat.st_mtime_ns)
+        key = str(path)
         cached = cls._FINGERPRINT_CACHE.get(key)
-        if cached is not None:
-            return cached
+        if (
+            cached is not None
+            and cached[0] == stat.st_size
+            and cached[1] == stat.st_mtime_ns
+        ):
+            cls._FINGERPRINT_CACHE.move_to_end(key)
+            return cached[2]
         value = _fingerprint(path)
-        if len(cls._FINGERPRINT_CACHE) >= cls._CACHE_LIMIT:
-            cls._FINGERPRINT_CACHE.clear()
-        cls._FINGERPRINT_CACHE[key] = value
+        cls._FINGERPRINT_CACHE[key] = (stat.st_size, stat.st_mtime_ns, value)
+        cls._FINGERPRINT_CACHE.move_to_end(key)
+        while len(cls._FINGERPRINT_CACHE) > cls._CACHE_LIMIT:
+            cls._FINGERPRINT_CACHE.popitem(last=False)
         return value
 
     def scan(self) -> list[ArtifactRecord]:

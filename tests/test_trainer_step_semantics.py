@@ -47,6 +47,21 @@ def test_semantic_fingerprint_ignores_runtime_changes():
     assert first.fingerprint() != second.fingerprint()
 
 
+def test_semantic_fingerprint_is_stage_scoped():
+    from llm_lab.config import ExperimentConfig
+
+    base = ExperimentConfig.from_mapping(sample_mapping())
+    changed = sample_mapping()
+    changed["training"]["dpo"]["learning_rate"] = 0.5
+    other = ExperimentConfig.from_mapping(changed)
+
+    # 只改 dpo 时，pretrain/sft 的恢复不应被误判为「另一个实验」
+    assert base.semantic_fingerprint("pretrain") == other.semantic_fingerprint("pretrain")
+    assert base.semantic_fingerprint("sft") == other.semantic_fingerprint("sft")
+    # 该阶段自身的学习率变了 → 语义指纹必须变
+    assert base.semantic_fingerprint("dpo") != other.semantic_fingerprint("dpo")
+
+
 def test_seed_and_training_fields_are_semantic():
     from llm_lab.config import ExperimentConfig
 
@@ -181,6 +196,19 @@ class _SkippingScaler:
         pass
 
 
+class _CountingControl:
+    """统计控制轮询次数：跳步路径也必须轮询（否则暂停/取消不生效）。"""
+
+    def __init__(self):
+        self.polls = 0
+
+    def poll(self, state):
+        from llm_lab.training.control import ControlDecision
+
+        self.polls += 1
+        return ControlDecision.CONTINUE
+
+
 def test_fp16_skipped_step_does_not_advance_scheduler_or_update_count():
     from llm_lab.training import Trainer
     from llm_lab.training.checkpoints import CheckpointManager
@@ -188,12 +216,13 @@ def test_fp16_skipped_step_does_not_advance_scheduler_or_update_count():
     model, optimizer = _build_regression(seed=3)
     initial_weight = model.weight.detach().clone()
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: 1.0)
+    control = _CountingControl()
     with tempfile.TemporaryDirectory() as directory:
         trainer = Trainer(
             model, optimizer, scheduler, RegressionStrategy(), make_regression_batches(),
             CheckpointManager(Path(directory)), _compatibility(),
             epochs=1, device="cpu", checkpoint_every_updates=99,
-            scaler=_SkippingScaler(),
+            scaler=_SkippingScaler(), control=control,
         )
         summary = trainer.fit()
 
@@ -201,6 +230,8 @@ def test_fp16_skipped_step_does_not_advance_scheduler_or_update_count():
     assert summary.state.update_step == 0
     assert torch.equal(model.weight.detach(), initial_weight)
     assert scheduler.state_dict()["last_epoch"] == 0
+    # 跳步路径也必须轮询控制信号，否则持续 inf/nan 时取消只能等看门狗
+    assert control.polls > 0
 
 
 def test_trailing_padding_columns_are_cropped():

@@ -55,6 +55,8 @@ class TaskScheduler:
         self._grace_started: dict[str, float] = {}
         self.cancel_grace_seconds = cancel_grace_seconds
         self._tick_failures = 0
+        # 单任务收集失败的连续次数(键=task_id):用于隔离坏任务并限流日志
+        self._collect_failures: dict[str, int] = {}
 
     async def run(self) -> None:
         while not self._stopping:
@@ -73,12 +75,6 @@ class TaskScheduler:
 
     def stop(self) -> None:
         self._stopping = True
-
-    def tick(self) -> None:
-        self._collect_active()
-        self._renew_leases()
-        self._watchdog()
-        self._advance_and_dispatch()
 
     def tick(self) -> None:
         self._collect_active()
@@ -128,14 +124,17 @@ class TaskScheduler:
                     continue   # 状态已被并发修改,下一 tick 再对账
                 state = TaskState.QUEUED
             if state in {TaskState.QUEUED, TaskState.RESUMING}:
-                self._dispatch_task(task)
+                # 传收尾后的真实状态:task 是 list() 的旧快照,
+                # RETRYING→QUEUED 之后若仍按 task.state 派发,
+                # CAS(RETRYING→RUNNING) 必然失败,白耗一个 tick
+                self._dispatch_task(task, state)
 
-    def _dispatch_task(self, task) -> None:
+    def _dispatch_task(self, task, source: TaskState | None = None) -> None:
         resource_class = ResourceClass(task.resource_class)
         lease = self.arbiter.try_acquire(task.id, resource_class)
         if lease is None:
             return
-        source = task.state
+        source = source or task.state
         preparing = (
             TaskState.PREPARING if source is TaskState.QUEUED else TaskState.RUNNING
         )
@@ -192,49 +191,68 @@ class TaskScheduler:
 
     def _collect_active(self) -> None:
         for task_id, active in list(self.active.items()):
-            reader = JsonlEventReader(active.handle.attempt_dir / "events.jsonl")
-            result = reader.read_from(active.event_offset)
-            for event in result.events:
-                self.repository.append_event(
-                    task_id,
-                    active.attempt.id,
-                    event.sequence,
-                    event.event_type,
-                    event.level,
-                    event.payload,
-                    event.occurred_at.isoformat(),
-                )
-                if event.event_type == "serve.ready":
-                    self.repository.compare_and_set_state(
-                        task_id, TaskState.PREPARING, TaskState.RUNNING
+            try:
+                self._collect_one(task_id, active)
+            except Exception:
+                # 单个任务的事件/result 文件损坏(半写、非法 JSON)或 DB 瞬时
+                # 错误不能拖死整个 tick:否则 _renew_leases/_watchdog/派发
+                # 全部停摆,所有队列任务一起卡死。这里按任务隔离,连续
+                # 失败只记首次与每 100 次。
+                count = self._collect_failures.get(task_id, 0) + 1
+                self._collect_failures[task_id] = count
+                if count == 1 or count % 100 == 0:
+                    LOGGER.exception(
+                        "任务 %s 的事件/结果收集失败(连续第 %d 次,已隔离该任务)",
+                        task_id,
+                        count,
                     )
-            active.event_offset = result.next_offset
-            if self.supervisor.inspect(active.handle) is ProcessStatus.RUNNING:
                 continue
+            self._collect_failures.pop(task_id, None)
 
-            result_path = active.handle.attempt_dir / "result.json"
-            worker_result = (
-                json.loads(result_path.read_text(encoding="utf-8"))
-                if result_path.exists()
-                else {"status": "interrupted", "error": {"message": "worker 无结果退出"}}
-            )
-            current = self.repository.get(task_id).state
-            target = {
-                "completed": TaskState.COMPLETED,
-                "failed": TaskState.FAILED,
-                "paused": TaskState.PAUSED,
-                "terminated": TaskState.INTERRUPTED,
-                "canceled": TaskState.CANCELED,
-            }.get(worker_result.get("status"), TaskState.INTERRUPTED)
-            self.repository.compare_and_set_state(task_id, current, target)
-            self.repository.finish_attempt(
+    def _collect_one(self, task_id: str, active: _ActiveTask) -> None:
+        reader = JsonlEventReader(active.handle.attempt_dir / "events.jsonl")
+        result = reader.read_from(active.event_offset)
+        for event in result.events:
+            self.repository.append_event(
+                task_id,
                 active.attempt.id,
-                exit_code=self.supervisor.exit_code(active.handle),
-                result=worker_result,
+                event.sequence,
+                event.event_type,
+                event.level,
+                event.payload,
+                event.occurred_at.isoformat(),
             )
-            self.arbiter.release(active.lease)
-            self._grace_started.pop(task_id, None)
-            del self.active[task_id]
+            if event.event_type == "serve.ready":
+                self.repository.compare_and_set_state(
+                    task_id, TaskState.PREPARING, TaskState.RUNNING
+                )
+        active.event_offset = result.next_offset
+        if self.supervisor.inspect(active.handle) is ProcessStatus.RUNNING:
+            return
+
+        result_path = active.handle.attempt_dir / "result.json"
+        worker_result = (
+            json.loads(result_path.read_text(encoding="utf-8"))
+            if result_path.exists()
+            else {"status": "interrupted", "error": {"message": "worker 无结果退出"}}
+        )
+        current = self.repository.get(task_id).state
+        target = {
+            "completed": TaskState.COMPLETED,
+            "failed": TaskState.FAILED,
+            "paused": TaskState.PAUSED,
+            "terminated": TaskState.INTERRUPTED,
+            "canceled": TaskState.CANCELED,
+        }.get(worker_result.get("status"), TaskState.INTERRUPTED)
+        self.repository.compare_and_set_state(task_id, current, target)
+        self.repository.finish_attempt(
+            active.attempt.id,
+            exit_code=self.supervisor.exit_code(active.handle),
+            result=worker_result,
+        )
+        self.arbiter.release(active.lease)
+        self._grace_started.pop(task_id, None)
+        del self.active[task_id]
 
     def force_terminate(self, task_id: str) -> bool:
         active = self.active.get(task_id)

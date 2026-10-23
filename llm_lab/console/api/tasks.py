@@ -81,9 +81,11 @@ async def task_action(task_id: str, request: Request):
     except ValueError as exc:
         # 未知动作名:请求非法,而不是任务不存在/冲突
         raise HTTPException(status_code=422, detail=f"未知动作: {exc}") from exc
+    if action is TaskAction.FORCE_TERMINATE and body.get("confirmation") != "force_terminate":
+        # 确认字段缺失/写错是请求体不合法(422),不是任务状态冲突(409);
+        # 与 DELETE /checkpoints/{id} 的确认语义保持一致
+        raise HTTPException(status_code=422, detail="强制终止需要精确确认")
     try:
-        if action is TaskAction.FORCE_TERMINATE and body.get("confirmation") != "force_terminate":
-            raise ValueError("强制终止需要精确确认")
         target = transition(task.state, action)
     except (ValueError, IllegalTransition) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc

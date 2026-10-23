@@ -36,6 +36,11 @@ def _load_val_indices(root: Path, meta: dict, stage: str) -> np.ndarray:
         raise FileNotFoundError(
             f"找不到划分索引文件 {path}；请重新运行 LLM-Lab prepare"
         )
+    if path.stat().st_size == 0:
+        # 验证集为空是合法情况（小数据集按 5% 抽样可能一条都抽不到）：
+        # 空文件不能 memmap，直接返回空数组，由 _SplitView 决定
+        # 「val 不可用」还是「train 用全量」。
+        return np.empty(0, dtype="<u4")
     indices = np.memmap(path, dtype="<u4", mode="r")[:]
     expected = int(split.get("val_count", indices.size))
     if int(indices.size) != expected:

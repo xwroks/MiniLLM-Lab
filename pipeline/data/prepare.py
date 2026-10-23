@@ -14,6 +14,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -72,6 +73,18 @@ def _is_val_sample(sample: dict) -> bool:
     payload = json.dumps(sample, ensure_ascii=False, sort_keys=True)
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return int(digest, 16) % _VAL_HASH_BUCKETS < int(VAL_FRACTION * _VAL_HASH_BUCKETS)
+
+
+def _truncate_compact(path: Path, expected_bytes: int) -> None:
+    """把预分配写入的 memmap 文件裁到实际有效行数。
+
+    memmap 必须按扫描行数预分配，但跳过无效样本后尾部会留下未写入的零行；
+    meta["count"] 记录的是有效行数，磁盘文件必须与之一致，否则
+    validate_stage_data 的「精确字节数」校验会在 prepare 收尾时失败。
+    调用前必须先释放 memmap 句柄（Windows 上打开的文件无法 truncate）。
+    """
+    if path.stat().st_size > expected_bytes:
+        os.truncate(path, expected_bytes)
 
 
 def _save_val_indices(indices: list[int], file_name: str) -> dict:
@@ -296,6 +309,11 @@ def preprocess_pretrain(
     input_ids_mm.flush()
     labels_mm.flush()
     lengths_mm.flush()
+    # 释放 memmap 句柄后把文件裁到有效行数（Windows 上必须）
+    del input_ids_mm, labels_mm, lengths_mm
+    _truncate_compact(input_ids_path, write_idx * seq_len * 4)
+    _truncate_compact(labels_path, write_idx * seq_len * 4)
+    _truncate_compact(lengths_path, write_idx * 4)
 
     if write_idx > 20 and len(val_indices) == 0:
         print(f"  [pretrain] ⚠ 验证集为空（样本过少），评估将不可用")
@@ -473,9 +491,14 @@ def preprocess_sft(
     input_ids_mm.flush()
     labels_mm.flush()
     lengths_mm.flush()
-    # memmap 物理文件按扫描总行数 count 预分配，紧凑写入后前 write_idx 行是有效
-    # 数据、尾部可能残留空洞零行；meta 只记录 write_idx，训练侧 MemmapDataset 以
-    # shape=(write_idx, seq_len) 打开，恰好只映射有效行，跳过样本的零行不会进入训练。
+    # memmap 物理文件按扫描总行数 count 预分配，紧凑写入后裁到 write_idx 行：
+    # meta["count"] 只记录有效样本数，validate_stage_data 会用
+    # count*seq_len*4 做精确字节数校验，尾部空洞零行必须去掉。
+    # Windows 上先释放 memmap 句柄再 truncate。
+    del input_ids_mm, labels_mm, lengths_mm
+    _truncate_compact(input_ids_path, write_idx * seq_len * 4)
+    _truncate_compact(labels_path, write_idx * seq_len * 4)
+    _truncate_compact(lengths_path, write_idx * 4)
 
     meta = {
         "format_version": 1,
@@ -657,8 +680,14 @@ def preprocess_dpo(
     for mm in [chosen_input_mm, chosen_labels_mm, rejected_input_mm, rejected_labels_mm]:
         mm.flush()
     lengths_mm.flush()
-    # 同 SFT：meta 只记录有效偏好对数 write_idx，DPODataset 以 shape=(write_idx,
-    # seq_len) 打开 4 个 memmap，只映射前 write_idx 行有效数据，跳过样本的零行不进入损失。
+    # 同 SFT：裁到 write_idx 行，使磁盘大小与 meta["count"] 严格一致；
+    # 先释放 4 个 memmap 句柄再 truncate（Windows 文件锁）
+    del chosen_input_mm, chosen_labels_mm, rejected_input_mm, rejected_labels_mm, lengths_mm
+    _truncate_compact(chosen_input_path, write_idx * seq_len * 4)
+    _truncate_compact(chosen_labels_path, write_idx * seq_len * 4)
+    _truncate_compact(rejected_input_path, write_idx * seq_len * 4)
+    _truncate_compact(rejected_labels_path, write_idx * seq_len * 4)
+    _truncate_compact(lengths_path, write_idx * 4)
 
     meta = {
         "format_version": 1,

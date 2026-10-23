@@ -1,7 +1,6 @@
 """P2-1 任务 API 契约收口测试：错误码语义、不派发真实 worker。"""
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 
 from fastapi import FastAPI
@@ -80,6 +79,23 @@ def test_action_on_missing_task_is_404(tmp_path):
         json={"action": "cancel"},
     )
     assert response.status_code == 404
+
+
+def test_force_terminate_requires_exact_confirmation(tmp_path):
+    client = make_client(tmp_path)
+    task = client.post(
+        "/api/console/v1/tasks",
+        headers={"Idempotency-Key": "k4"},
+        json=doctor_body(),
+    ).json()
+
+    # 缺/错 confirmation 是请求体非法(422)，不是任务状态冲突(409)
+    response = client.post(
+        f"/api/console/v1/tasks/{task['id']}/actions",
+        json={"action": "force_terminate"},
+    )
+    assert response.status_code == 422
+    assert "精确确认" in response.json()["detail"]
 
 
 def test_cancel_action_on_queued_task_succeeds(tmp_path):
