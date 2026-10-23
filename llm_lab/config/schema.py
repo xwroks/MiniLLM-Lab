@@ -1,0 +1,180 @@
+"""LLM-Lab 类型化配置与约束。"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass
+from typing import Any, Mapping
+
+
+MODEL_PRESETS = {
+    "tiny": dict(hidden_size=256, num_layers=4, num_heads=4, num_kv_heads=2, vocab_size=6400),
+    "small": dict(hidden_size=512, num_layers=8, num_heads=8, num_kv_heads=4, vocab_size=6400),
+    "standard": dict(hidden_size=768, num_layers=12, num_heads=12, num_kv_heads=4, vocab_size=6400),
+}
+
+
+@dataclass
+class ModelConfig:
+    hidden_size: int = 512
+    num_layers: int = 8
+    num_heads: int = 8
+    num_kv_heads: int = 4
+    vocab_size: int = 6400
+
+    @property
+    def head_dim(self) -> int:
+        return self.hidden_size // self.num_heads
+
+    @property
+    def intermediate_size(self) -> int:
+        return int(self.hidden_size * 8 / 3)
+
+
+@dataclass
+class StageConfig:
+    epochs: int = 3
+    learning_rate: float = 5e-4
+    micro_batch_size: int | None = None
+    gradient_accumulation_steps: int | None = None
+    seq_len: int = 512
+    beta: float = 0.1
+    reference_mode: str = "auto"
+
+
+@dataclass
+class HardwareConfig:
+    vram_limit_gb: float | None = None
+    device: str = "auto"
+    precision: str = "auto"
+    gradient_checkpointing: str = "auto"
+    auto_tune: bool = True
+    target_effective_batch_size: int = 32
+    warn_threshold: float = 0.85
+    on_oom: str = "auto_reduce"
+    profile: str = "auto"
+    explicit_fields: tuple[str, ...] = ()
+
+
+@dataclass
+class ExperimentConfig:
+    hardware: HardwareConfig
+    model: ModelConfig
+    pretrain: StageConfig
+    sft: StageConfig
+    dpo: StageConfig
+    dataset_size: str = "miniature"
+    seed: int = 42
+
+    @classmethod
+    def from_mapping(cls, raw: Mapping[str, Any]) -> "ExperimentConfig":
+        hardware_raw = dict(raw.get("hardware", {}))
+        memory_raw = dict(hardware_raw.get("memory_safety", {}))
+        vram = hardware_raw.get("vram_limit_gb")
+        hardware = HardwareConfig(
+            vram_limit_gb=float(vram) if vram is not None else None,
+            device=str(hardware_raw.get("device", "auto")),
+            precision=str(hardware_raw.get("precision", "auto")),
+            gradient_checkpointing=str(hardware_raw.get("gradient_checkpointing", "auto")),
+            auto_tune=bool(hardware_raw.get("auto_tune", True)),
+            target_effective_batch_size=int(hardware_raw.get("target_effective_batch_size", 32)),
+            warn_threshold=float(memory_raw.get("warn_threshold", 0.85)),
+            on_oom=str(memory_raw.get("on_oom", "auto_reduce")),
+            profile=str(hardware_raw.get("profile", "auto")),
+            explicit_fields=tuple(sorted(
+                key for key in hardware_raw
+                if key != "memory_safety"
+            )),
+        )
+
+        model_raw = dict(raw.get("model", {}))
+        preset = str(model_raw.get("size_preset", "small"))
+        if preset == "custom":
+            values = dict(model_raw.get("custom", {}))
+            defaults = MODEL_PRESETS["small"]
+            model = ModelConfig(**{
+                key: int(values.get(key, default)) for key, default in defaults.items()
+            })
+        elif preset in MODEL_PRESETS:
+            model = ModelConfig(**MODEL_PRESETS[preset])
+        else:
+            raise ValueError(f"model.size_preset 非法: {preset}")
+
+        training_raw = dict(raw.get("training", {}))
+
+        def stage(name: str, default_lr: float) -> StageConfig:
+            values = dict(training_raw.get(name, {}))
+            micro = values.get("micro_batch_size")
+            accum = values.get("gradient_accumulation_steps")
+            return StageConfig(
+                epochs=int(values.get("epochs", 3)),
+                learning_rate=float(values.get("learning_rate", default_lr)),
+                micro_batch_size=int(micro) if micro is not None else None,
+                gradient_accumulation_steps=int(accum) if accum is not None else None,
+                seq_len=int(values.get("seq_len", 512)),
+                beta=float(values.get("beta", 0.1)),
+                reference_mode=str(values.get("reference_mode", "auto")),
+            )
+
+        config = cls(
+            hardware=hardware,
+            model=model,
+            pretrain=stage("pretrain", 5e-4),
+            sft=stage("sft", 2e-5),
+            dpo=stage("dpo", 5e-7),
+            dataset_size=str(training_raw.get("dataset_size", "miniature")),
+            seed=int(raw.get("seed", 42)),
+        )
+        config.validate()
+        return config
+
+    def validate(self) -> None:
+        errors: list[str] = []
+        if self.model.hidden_size <= 0 or self.model.num_heads <= 0:
+            errors.append("model.hidden_size 和 model.num_heads 必须大于 0")
+        elif self.model.hidden_size % self.model.num_heads:
+            errors.append("model.hidden_size 必须能被 model.num_heads 整除")
+        if self.model.num_kv_heads <= 0:
+            errors.append("model.num_kv_heads 必须大于 0")
+        elif self.model.num_heads % self.model.num_kv_heads:
+            errors.append("model.num_heads 必须能被 model.num_kv_heads 整除")
+        if self.model.num_layers <= 0:
+            errors.append("model.num_layers 必须大于 0")
+        if self.model.vocab_size <= 0:
+            errors.append("model.vocab_size 必须大于 0")
+        for name in ("pretrain", "sft", "dpo"):
+            value = getattr(self, name)
+            prefix = f"training.{name}"
+            if value.epochs <= 0:
+                errors.append(f"{prefix}.epochs 必须大于 0")
+            if value.learning_rate <= 0:
+                errors.append(f"{prefix}.learning_rate 必须大于 0")
+            if value.seq_len <= 0:
+                errors.append(f"{prefix}.seq_len 必须大于 0")
+            if name == "dpo" and value.reference_mode not in ("online", "cache", "auto"):
+                errors.append(f"{prefix}.reference_mode 必须是 online、cache 或 auto")
+        if not 0 < self.hardware.warn_threshold <= 1:
+            errors.append("hardware.memory_safety.warn_threshold 必须在 (0, 1] 范围内")
+        if self.hardware.device not in ("auto", "cuda", "cpu"):
+            errors.append("hardware.device 只能是 auto、cuda 或 cpu")
+        if self.hardware.precision not in ("auto", "bf16", "fp16", "fp32"):
+            errors.append("hardware.precision 只能是 auto、bf16、fp16 或 fp32")
+        if str(self.hardware.gradient_checkpointing).lower() not in ("auto", "true", "false"):
+            errors.append("hardware.gradient_checkpointing 只能是 auto、true 或 false")
+        if self.hardware.on_oom not in ("auto_reduce", "error"):
+            errors.append("hardware.memory_safety.on_oom 只能是 auto_reduce 或 error")
+        if self.hardware.target_effective_batch_size <= 0:
+            errors.append("hardware.target_effective_batch_size 必须大于 0")
+        if self.hardware.profile not in ("auto", "minimal", "balanced", "throughput"):
+            errors.append("hardware.profile 只能是 auto、minimal、balanced 或 throughput")
+        if self.dataset_size not in ("miniature", "standard"):
+            errors.append("training.dataset_size 只能是 miniature 或 standard")
+        if errors:
+            raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
+
+    def fingerprint(self) -> str:
+        mapping = asdict(self)
+        mapping["hardware"].pop("explicit_fields", None)
+        payload = json.dumps(mapping, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()

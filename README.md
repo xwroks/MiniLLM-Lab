@@ -1,0 +1,242 @@
+# LLM-Lab：从零学习大语言模型
+
+> 一个面向零基础学生的大模型学习项目
+> 不需要深度学习基础，跟着步骤来，你就能理解大模型是怎么训练出来的。
+
+---
+
+## ✨ 特性
+
+- 🎓 **零基础友好**：每一步都有详细注释和解释
+- ⚡ **快速反馈**：教学阶段 3 分钟跑一轮实验
+- 🎯 **对比实验**：直观看到每个技术点的作用（含"性能优化开关对比"实验）
+- 🧠 **硬件自适应**：启动自动探测真实 GPU（显存 / bf16 / TF32 / FlashAttention），
+  8GB 只是保底基线不是上限——12/16/24GB 卡自动放大 batch 提速，4/6GB 卡自动收缩并开启省显存模式；没有 GPU 时回退 CPU + fp32 兜底并打印醒目警告（强烈建议 NVIDIA GPU）
+- 🚀 **现代训练加速**：混合精度 AMP（bf16 优先 / fp16 回退）、SDPA/Flash 注意力、
+  GQA 零拷贝、推理 KV Cache、梯度累积、梯度检查点、fused AdamW、TF32，全部可在配置里开关
+- 💾 **不 OOM**：理论估算 + GPU 真实前向反向实测校准 batch，万一 OOM 自动减半重试
+- 📊 **实验可记录**：每次训练自动保存配置、loss 曲线、生成样本
+- 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、最佳 checkpoint
+- 🎚️ **三阶段真实训练**：预训练 → SFT（只学 assistant 回复）→ DPO（真偏好对齐）
+- 🖥️ **本地训练控制台**：任务、训练、checkpoint、评估、生成、服务、全功能监控和告警统一 Web 管理，空闲时不加载模型
+
+---
+
+## 🚀 快速开始
+
+### 1. 一键部署（Windows / Linux）
+
+```powershell
+.\setup.ps1 -WithData        # Windows：环境、依赖、数据与训练就绪检查
+.\setup.ps1 -WithData -WithMonitoring
+.\setup.ps1 -SkipPythonInstall  # 不自动装 Python，缺失时仅报错
+.\setup.ps1 -Help            # 查看全部参数
+```
+
+```bash
+./setup.sh --with-data        # Linux
+./setup.sh --with-data --with-monitoring
+```
+
+脚本会**自动检测缺失项并下载安装配置**，全程幂等可重复运行：
+- **Python 3.10–3.14**：默认由 uv 安装和管理 Python 3.12
+- **uv 包管理器**：缺失时用官方脚本自动安装（pip 兜底）
+- **项目依赖**：`uv sync`，默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120）
+- **GPU / 驱动校验**：检测 NVIDIA GPU 与驱动版本（>=570），确认 PyTorch 为 CUDA 构建；有 GPU 但装成 CPU 版时自动强制重装 cu128 版
+- **数据**：训练前必须显式准备；使用 `-WithData` / `--with-data` 或运行 `LLM-Lab prepare`
+- **完整性 + 体检**：运行可打包的 `LLM-Lab doctor` 与严格的 `LLM-Lab ready`
+
+> **硬件建议**：强烈建议一张 NVIDIA 独显（8GB 显存为保底基线，12/16/24GB 更佳）。
+> 没有 GPU 时程序会回退 CPU + fp32 **兜底**并打印醒目警告，但训练三阶段会非常慢，只适合跑通概念；
+> 装回 GPU 版只需在项目目录执行 `uv sync`（详见 [docs/faq.md](docs/faq.md) 问题 2）。
+
+### 2. 快速上手（5 分钟）
+
+```powershell
+uv run python quickstart.py
+```
+
+你会在 5 分钟内：
+- 创建一个小模型
+- 训练 100 步
+- 看到模型生成一句话
+
+🎉 恭喜！你已经跑通了整个流程！
+
+### 3. 开始系统学习
+
+查看 [docs/guide.md](docs/guide.md)，按学习路线一步步来。
+
+### 4. 统一命令行
+
+```powershell
+uv run LLM-Lab doctor
+uv run LLM-Lab prepare
+uv run LLM-Lab ready --stage pretrain
+uv run LLM-Lab train pretrain
+uv run LLM-Lab train sft
+uv run LLM-Lab train dpo
+uv run LLM-Lab evaluate sft --output-dir runs/evaluation
+uv run LLM-Lab generate --prompt "你好" --max-tokens 64
+uv run LLM-Lab serve
+uv run LLM-Lab benchmark --profile minimal --steps 5
+uv run LLM-Lab console
+```
+
+Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.md) 中的 01–06 脚本；每个训练阶段都会先执行严格门禁，首次运行默认不恢复旧状态。
+首次部署、控制台启动和三阶段训练的完整顺序见 [首次运行与完整训练顺序](docs/first-run-guide.md)。
+
+训练默认自动从完整状态 checkpoint 恢复；传 `--no-resume` 可重新开始。服务默认只监听
+`127.0.0.1:8998`，且只允许一个生成任务占用模型。旧的 `python -m pipeline.train.*`
+与 `python -m pipeline.serve.server` 入口继续可用。
+
+资源档位：`minimal` 优先最低峰值，`balanced` 兼顾速度与容量，`throughput` 在显存充足时优先吞吐。
+显式配置始终覆盖档位；`auto` 表示继续交给档位或硬件决策。架构与实测见
+[docs/architecture.md](docs/architecture.md) 和 [docs/evaluation-report.md](docs/evaluation-report.md)。
+训练控制台的安全边界、暂停恢复、监控和构建方法见 [docs/training-console.md](docs/training-console.md)。
+跨平台部署、离线模式和正式训练准备见 [docs/deployment.md](docs/deployment.md)。
+
+---
+
+## 📚 学习路线
+
+```
+第一阶段：理解概念（1-2 天）
+├── Lab 01: Token 是什么
+├── Lab 02: Embedding 是什么
+├── Lab 03: 注意力机制
+├── 对比实验 01：有 Attention vs 没 Attention
+└── 对比实验 02：性能优化开关（AMP / Flash注意力 / 检查点 / KV Cache）
+
+第二阶段：跑通完整流程（2-3 天）
+├── 数据预处理
+├── 预训练（Pretrain）
+├── 监督微调（SFT）
+└── 偏好对齐（DPO）
+
+第三阶段：做自己的实验（持续）
+├── 改学习率 / 模型大小 / 数据量
+├── 在 user_config.yaml 里开关各项优化、对比显存与速度
+└── 启动推理服务
+```
+
+详细路线见 [docs/guide.md](docs/guide.md)。
+
+---
+
+## ⚙️ 配置
+
+所有配置都在 `user_config.yaml` 里，你只需要改这一个文件。**默认全部 `auto`/`null`，
+程序会探测你的真实 GPU 并给出综合最优配置，一般无需手动改。**
+
+```yaml
+hardware:
+  vram_limit_gb: null        # null=自动按物理显存×0.92 用满；填数字=手动封顶(GB)
+  device: "auto"             # auto / cuda / cpu
+  precision: "auto"          # auto / bf16 / fp16 / fp32
+  gradient_checkpointing: "auto"   # auto / true / false（用重算换显存）
+  auto_tune: true            # 训练前用真实前向+反向实测最稳 batch
+  target_effective_batch_size: 32  # micro_batch × 梯度累积步数 自动凑到它附近
+
+model:
+  size_preset: "small"       # tiny(~4.5M) / small(~26M) / standard(~80M)
+
+training:
+  dataset_size: "miniature"  # miniature（1万条）/ standard（全量）
+```
+
+自适应逻辑一览：
+
+| 你的硬件 | 自动决策 |
+| --- | --- |
+| 12/16/24GB 及以上 | bf16、放大 micro_batch、关闭检查点，吃满显存提速 |
+| 8GB（基线） | bf16、适中 batch，多数阶段流畅 |
+| 4/6GB 小卡 | 缩小 batch、自动开梯度检查点、用梯度累积维持等效大 batch |
+| 无 NVIDIA GPU | 回退 CPU + fp32 兜底（很慢，仅跑通概念），并打印醒目警告 |
+
+> 每项优化都能手动开关，本身就是最好的教学对照（见对比实验 02）。
+> 万一仍然 OOM，会自动把 micro_batch 减半、重算累积步数并重试。
+
+---
+
+## 📁 项目结构
+
+```
+LLM-Lab/
+├── quickstart.py          # 5 分钟快速上手
+├── check_env.py           # 环境体检（兼容入口，内部委托 LLM-Lab doctor）
+├── user_config.yaml       # 用户配置（硬件自适应 / 模型 / 训练）
+├── setup.ps1 / setup.sh   # 一键部署（Windows / Linux）
+├── pyproject.toml         # 依赖与 cu128 源配置（uv 管理）
+│
+├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
+│   ├── cli.py             #   统一命令行：doctor/prepare/ready/train/evaluate/generate/serve/benchmark/console
+│   ├── config/            #   类型化配置（schema + loader）
+│   ├── training/          #   可恢复训练器、版本化 checkpoint、DPO 参考缓存、阶段策略
+│   ├── data/              #   memmap 数据集、长度分桶采样器
+│   ├── inference/         #   统一生成引擎（含 KV cache 流式生成）
+│   ├── evaluation/        #   评估器与可重复基准测试
+│   ├── readiness/         #   doctor 环境诊断 + ready 训练就绪门禁
+│   ├── runtime/           #   资源档位（minimal/balanced/throughput）
+│   ├── console/           #   本地训练控制台（FastAPI + SQLite + WebSocket + 前端 SPA）
+│   └── api/               #   OpenAI 兼容推理 API schemas
+│
+├── core/                   # 教学核心：配置与硬件自适应
+│   ├── config.py           #   配置加载、显存估算
+│   ├── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
+│   └── output.py           #   控制台输出兼容
+│
+├── pipeline/               # 教学参考实现
+│   ├── data/prepare.py     #   数据预处理（ModelScope 下载 + tokenize + memmap）
+│   ├── model/architecture.py # 模型架构（SDPA/GQA/KV Cache，教学版）
+│   ├── train/              #   训练脚本（pretrain / sft / dpo）
+│   └── serve/server.py     #   推理服务（OpenAI 兼容）
+│
+├── labs/                   # 16个概念实验（数学4 + 神经网络5 + NLP3 + Transformer4）
+├── experiments/            # 3个对比实验（注意力 / 性能优化 / MoE蒸馏）
+├── tests/                  # 全量测试（175+ 用例，覆盖训练/控制台/数据/推理/评估）
+├── scripts/                # Windows 正式训练序列脚本（01-06）
+│
+├── runs/                   # 实验记录（自动生成）
+├── data/                   # 训练数据
+├── checkpoints/            # 模型权重
+│
+└── docs/
+    ├── ai-tutorial.html    # 零基础 AI 学习教程（HTML版，带目录导航，推荐阅读）
+    ├── ai-tutorial.md      # 零基础 AI 学习教程（Markdown版）
+    ├── guide.md            # 学习指南
+    ├── faq.md              # 常见问题
+    ├── architecture.md     # 架构说明
+    ├── deployment.md       # 跨平台部署与离线模式
+    ├── training-console.md # 训练控制台使用
+    ├── first-run-guide.md  # 首次运行与完整训练顺序
+    └── dev/                # 开发过程文档（规划与设计记录）
+```
+
+---
+
+## 🎯 学完你能做到什么？
+
+- ✅ 解释大模型的工作原理（Token、Embedding、Attention、Transformer）
+- ✅ 训练自己的小模型（预训练 → SFT → DPO）
+- ✅ 改配置做实验，观察不同参数的影响
+- ✅ 启动一个 OpenAI 兼容的推理服务
+
+---
+
+## ❓ 遇到问题？
+
+查看 [docs/faq.md](docs/faq.md)，里面有最常见问题的解决方案。
+
+> 当前 checkpoint 包含模型、优化器、调度器、混合精度、训练位置和随机状态，并在加载时
+> 校验配置、tokenizer、数据与阶段指纹。
+
+---
+
+## 📄 License
+
+MIT
+
+---
+
+祝你学习愉快！🚀

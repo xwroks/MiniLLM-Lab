@@ -1,0 +1,29 @@
+hardware:
+  vram_limit_gb: null
+  device: auto
+  precision: auto
+  gradient_checkpointing: auto
+  auto_tune: true
+  target_effective_batch_size: 32
+  profile: auto
+  memory_safety:
+    warn_threshold: 0.85
+    on_oom: auto_reduce
+model:
+  size_preset: small
+training:
+  dataset_size: miniature
+  pretrain:
+    epochs: 3
+    learning_rate: 5e-4
+    seq_len: 512
+  sft:
+    epochs: 3
+    learning_rate: 2e-5
+    seq_len: 512
+  dpo:
+    epochs: 1
+    learning_rate: 5e-7
+    seq_len: 512
+    beta: 0.1
+    reference_mode: auto

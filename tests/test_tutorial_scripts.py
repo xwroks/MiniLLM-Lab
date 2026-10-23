@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _gbk_environment() -> dict[str, str]:
+    environment = dict(os.environ)
+    environment.update(
+        {
+            "PYTHONIOENCODING": "gbk",
+            "PYTHONUNBUFFERED": "1",
+            "CUDA_VISIBLE_DEVICES": "-1",
+        }
+    )
+    return environment
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "labs/01_vector.py",
+        "labs/02_matrix.py",
+        "labs/03_gradient.py",
+        "labs/04_probability.py",
+        "labs/05_neuron.py",
+        "labs/06_activation.py",
+        "labs/07_loss_function.py",
+        "labs/08_backprop.py",
+        "labs/09_neural_network.py",
+        "labs/10_ngram.py",
+        "labs/11_word_embedding.py",
+        "labs/12_rnn_lstm.py",
+        "labs/13_attention.py",
+        "labs/14_transformer.py",
+        "labs/15_tokenizer.py",
+        "labs/16_encoder_decoder.py",
+        "labs/17_ffnn_lm.py",
+    ],
+)
+def test_tutorial_lab_runs_on_a_gbk_console(script):
+    completed = subprocess.run(
+        [sys.executable, str(ROOT / script)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="gbk",
+        errors="replace",
+        env=_gbk_environment(),
+        timeout=30,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "UnicodeEncodeError" not in completed.stderr
+
+
+def test_quickstart_reaches_model_loading_on_a_gbk_console():
+    process = subprocess.Popen(
+        [sys.executable, str(ROOT / "quickstart.py")],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="gbk",
+        errors="replace",
+        env=_gbk_environment(),
+    )
+    try:
+        stdout, stderr = process.communicate(timeout=8)
+    except subprocess.TimeoutExpired:
+        process.terminate()
+        stdout, stderr = process.communicate(timeout=5)
+
+    assert "[1/4]" in stdout
+    assert "UnicodeEncodeError" not in stderr

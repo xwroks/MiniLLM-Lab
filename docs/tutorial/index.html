@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM-Lab 零基础 AI 大模型学习教程</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234F46E5'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>L</text></svg>">
+<style>
+/* ===== 设计 Token ===== */
+:root {
+  --bg: #FAF8F5;
+  --bg-sidebar: #F0EDE8;
+  --bg-code: #1E1E2E;
+  --bg-code-inline: #EDE9E3;
+  --text: #1A1F2E;
+  --text-secondary: #5A6172;
+  --text-muted: #6B7280;
+  --accent: #4F46E5;
+  --accent-light: #EEF0FF;
+  --accent-hover: #4338CA;
+  --border: #E2DED7;
+  --border-light: #ECE8E1;
+  --code-text: #E4E4E7;
+  --code-comment: #6C7086;
+  --code-keyword: #C4B5FD;
+  --code-string: #A6E3A1;
+  --code-function: #89B4FA;
+  --warning-bg: #FFF8E6;
+  --warning-border: #F59E0B;
+  --tip-bg: #EFF6FF;
+  --tip-border: #3B82F6;
+  --success-bg: #F0FDF4;
+  --success-border: #22C55E;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --radius: 8px;
+  --radius-sm: 4px;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  --bg-card: #1A1F2E;
+  --text-on-dark: #E4E4E7;
+  --text-secondary-on-dark: #A0A8B8;
+  --accent-on-dark: #818CF8;
+}
+
+/* ===== 基础重置 ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.8;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== 布局 ===== */
+.layout { display: flex; min-height: 100vh; }
+
+/* 侧边栏 */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 32px 0;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+.sidebar-header {
+  padding: 0 24px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+}
+.sidebar-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.sidebar-nav { padding: 0 12px; }
+.nav-group { margin-bottom: 8px; }
+.nav-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 12px 12px 6px;
+}
+.nav-link {
+  display: block;
+  padding: 7px 12px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+  line-height: 1.5;
+}
+.nav-link:hover { background: var(--accent-light); color: var(--accent); }
+.nav-link.active { background: var(--accent); color: white; font-weight: 500; }
+.nav-link .num {
+  display: inline-block;
+  width: 22px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.nav-link.active .num { color: rgba(255,255,255,0.7); }
+
+/* 主内容 */
+.main {
+  margin-left: 280px;
+  flex: 1;
+  max-width: 100%;
+}
+.content {
+  max-width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 48px 40px 80px;
+}
+
+/* ===== 头部 Hero ===== */
+.hero {
+  padding: 64px 0 48px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 48px;
+}
+.hero-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-light);
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-bottom: 20px;
+  letter-spacing: 0.02em;
+}
+.hero h1 {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+}
+.hero p {
+  font-size: 17px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 640px;
+}
+.hero-meta {
+  display: flex;
+  gap: 24px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+.hero-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.hero-meta-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* 学习路径图 */
+.path-overview {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  margin-top: 32px;
+  box-shadow: var(--shadow-sm);
+}
+.path-overview h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.path-stages { display: flex; flex-direction: column; gap: 0; }
+.path-stage {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  position: relative;
+}
+.path-stage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 36px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--border);
+}
+.path-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.path-stage-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.path-stage-info p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+/* ===== 章节 ===== */
+.chapter { margin-bottom: 64px; }
+.chapter-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--text);
+}
+.chapter-num {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+.chapter h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.chapter h3 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 32px 0 14px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.4;
+}
+.chapter h4 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 24px 0 10px;
+}
+.chapter p { margin-bottom: 16px; color: var(--text); }
+.chapter ul, .chapter ol { margin: 0 0 16px 24px; }
+.chapter li { margin-bottom: 8px; line-height: 1.7; }
+.chapter strong { font-weight: 600; color: var(--text); }
+.chapter a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.15s; }
+.chapter a:hover { border-bottom-color: var(--accent); }
+
+/* 引用块 */
+.chapter blockquote {
+  background: var(--accent-light);
+  border-left: 3px solid var(--accent);
+  padding: 14px 20px;
+  margin: 20px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+.chapter blockquote p { margin-bottom: 0; }
+
+/* 提示框 */
+.callout {
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  margin: 20px 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  border: 1px solid;
+}
+.callout-tip { background: var(--tip-bg); border-color: var(--tip-border); color: #1E40AF; }
+.callout-warning { background: var(--warning-bg); border-color: var(--warning-border); color: #92400E; }
+.callout-success { background: var(--success-bg); border-color: var(--success-border); color: #166534; }
+.callout-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* 代码块 */
+.code-block {
+  position: relative;
+  background: var(--bg-code);
+  border-radius: var(--radius);
+  margin: 20px 0;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.code-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.code-lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--code-comment);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.copy-btn {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--code-comment);
+  font-size: 11px;
+  padding: 5px 12px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: all 0.15s;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { border-color: var(--success-border); color: var(--success-border); }
+.code-block pre {
+  padding: 16px 20px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--code-text);
+}
+.code-block code { font-family: inherit; }
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-code-inline);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  color: var(--accent-hover);
+  font-weight: 500;
+  vertical-align: baseline;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+/* 表格 */
+.table-wrap { overflow-x: auto; margin: 20px 0; border-radius: var(--radius); border: 1px solid var(--border); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  background: white;
+}
+thead { background: var(--bg-sidebar); }
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+  font-size: 13px;
+}
+td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--accent-light); }
+
+/* 动手实验卡片 */
+.hands-on {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 24px 0;
+  box-shadow: var(--shadow-sm);
+}
+.hands-on-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.hands-on-title svg { width: 18px; height: 18px; }
+
+/* 自己想想看 */
+.think-box {
+  background: linear-gradient(135deg, #F5F3FF 0%, #F0EDE8 100%);
+  border: 1px solid #DDD6FE;
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin: 24px 0;
+}
+.think-box-title {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.think-box ol { margin-left: 20px; margin-bottom: 0; }
+.think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+
+/* 对应代码 */
+.figure {
+  margin: 24px 0;
+  padding: 24px 20px 16px;
+  background: rgba(26, 31, 46, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(45, 51, 72, 0.6);
+  border-radius: 12px;
+  text-align: center;
+  overflow-x: auto;
+}
+.figure svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.chapter .figure-caption {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 13.5px;
+  color: #DCE2EE;
+  text-align: center;
+  line-height: 1.6;
+  font-weight: 400;
+}
+.chapter .figure-caption strong {
+  color: #C7D2FE;
+  font-weight: 600;
+}
+.code-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--bg-sidebar);
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+}
+
+/* 页脚 */
+.footer {
+  margin-top: 80px;
+  padding: 40px 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.footer a { color: var(--accent); text-decoration: none; }
+
+/* 回到顶部 */
+.back-top {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.25s ease;
+  z-index: 200;
+}
+.back-top.visible { opacity: 1; transform: translateY(0); }
+.back-top:hover { background: var(--accent-hover); }
+.back-top svg { width: 20px; height: 20px; }
+
+/* 移动端菜单按钮 */
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: 16px; left: 16px;
+  z-index: 300;
+  width: 40px; height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: white;
+  border: none;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+}
+.menu-toggle svg { width: 20px; height: 20px; }
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 99;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .menu-toggle { display: flex; }
+  .overlay.active { display: block; }
+  .main { margin-left: 0; }
+  .content { padding: 72px 24px 60px; max-width: 100%; }
+  .hero h1 { font-size: 30px; }
+  .chapter h2 { font-size: 20px; }
+  .hero { padding: 32px 0 32px; }
+}
+@media (max-width: 600px) {
+  .content { padding: 64px 18px 48px; max-width: 100%; }
+  .hero h1 { font-size: 26px; }
+  .chapter h2 { font-size: 18px; }
+  .chapter h3 { font-size: 17px; }
+  .code-block pre { font-size: 12px; padding: 12px 14px; }
+  .path-overview { padding: 20px; }
+}
+
+/* 打印 */
+@media print {
+  .sidebar, .menu-toggle, .back-top, .overlay { display: none !important; }
+  .main { margin-left: 0; }
+  .content { padding: 0; max-width: 100%; }
+  .code-block { break-inside: avoid; }
+  .chapter { break-inside: avoid-page; }
+}
+</style>
+<style>
+/* 框架模式专用样式 */
+.frame-layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+.frame-sidebar {
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+}
+.frame-sidebar .sidebar-nav {
+  padding: 20px 0;
+}
+.frame-content {
+  flex: 1;
+  height: 100vh;
+  overflow: hidden;
+}
+.frame-content iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+/* 移动端菜单按钮 */
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 18px;
+}
+.frame-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 999;
+}
+@media (max-width: 900px) {
+  .menu-toggle { display: block; }
+  .frame-sidebar {
+    position: fixed;
+    left: -280px;
+    top: 0;
+    z-index: 1000;
+    transition: left 0.3s;
+    box-shadow: 2px 0 12px rgba(0,0,0,0.15);
+  }
+  .frame-sidebar.open { left: 0; }
+  .frame-overlay.active { display: block; }
+}
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+<div class="frame-overlay" id="frameOverlay" onclick="toggleSidebar()"></div>
+<div class="frame-layout">
+  <aside class="frame-sidebar" id="frameSidebar">
+    <div style="padding: 20px 20px 12px; border-bottom: 1px solid var(--border); margin-bottom: 8px;">
+      <div style="font-size: 18px; font-weight: 800; color: var(--accent);">LLM-Lab 系统</div>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">零基础 AI 大模型开发学习教程</div>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">作者：彭涛</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group-title">入门</div>
+      <a class="nav-link" target="content-frame" href="01-math.html#ch0" class="nav-link active"><span class="num">00</span>AI 是什么</a>
+      <a class="nav-link" target="content-frame" href="01-math.html#ch1" class="nav-link active"><span class="num">01</span>5分钟跑通全流程</a>
+      <div class="nav-group-title">数学基础</div>
+      <a class="nav-link" target="content-frame" href="01-math.html#ch2" class="nav-link active"><span class="num">02</span>向量与相似度</a>
+      <a class="nav-link" target="content-frame" href="01-math.html#ch3" class="nav-link active"><span class="num">03</span>矩阵与线性变换</a>
+      <a class="nav-link" target="content-frame" href="01-math.html#ch4" class="nav-link active"><span class="num">04</span>梯度与梯度下降</a>
+      <a class="nav-link" target="content-frame" href="01-math.html#ch5" class="nav-link active"><span class="num">05</span>概率与交叉熵</a>
+      <div class="nav-group-title">神经网络</div>
+      <a class="nav-link" target="content-frame" href="02-nn.html#ch6"><span class="num">06</span>单个神经元</a>
+      <a class="nav-link" target="content-frame" href="02-nn.html#ch7"><span class="num">07</span>激活函数</a>
+      <a class="nav-link" target="content-frame" href="02-nn.html#ch8"><span class="num">08</span>损失函数</a>
+      <a class="nav-link" target="content-frame" href="02-nn.html#ch9"><span class="num">09</span>反向传播</a>
+      <a class="nav-link" target="content-frame" href="02-nn.html#ch10"><span class="num">10</span>完整神经网络</a>
+      <div class="nav-group-title">NLP 历史</div>
+      <a class="nav-link" target="content-frame" href="03-nlp.html#ch11"><span class="num">11</span>N-gram 语言模型</a>
+      <a class="nav-link" target="content-frame" href="03-nlp.html#ch12"><span class="num">12</span>词向量 Embedding</a>
+      <a class="nav-link" target="content-frame" href="03-nlp.html#ch12b"><span class="num">12B</span>前馈神经网络LM</a>
+      <a class="nav-link" target="content-frame" href="03-nlp.html#ch13"><span class="num">13</span>RNN 与 LSTM</a>
+      <div class="nav-group-title">Transformer 核心</div>
+      <a class="nav-link" target="content-frame" href="04-transformer.html#ch14"><span class="num">14</span>注意力机制</a>
+      <a class="nav-link" target="content-frame" href="04-transformer.html#ch15"><span class="num">15</span>Transformer 架构</a>
+      <a class="nav-link" target="content-frame" href="04-transformer.html#ch16"><span class="num">16</span>Tokenizer 分词</a>
+      <a class="nav-link" target="content-frame" href="04-transformer.html#ch17"><span class="num">17</span>编码器与解码器</a>
+      <div class="nav-group-title">训练全流程</div>
+      <a class="nav-link" target="content-frame" href="05-training.html#ch18"><span class="num">18</span>预训练 Pretrain</a>
+      <a class="nav-link" target="content-frame" href="05-training.html#ch19"><span class="num">19</span>监督微调 SFT</a>
+      <a class="nav-link" target="content-frame" href="05-training.html#ch20"><span class="num">20</span>偏好对齐 DPO</a>
+      <div class="nav-group-title">工程前沿</div>
+      <a class="nav-link" target="content-frame" href="06-advanced.html#ch21"><span class="num">21</span>推理与部署</a>
+      <a class="nav-link" target="content-frame" href="06-advanced.html#ch22"><span class="num">22</span>性能优化</a>
+      <a class="nav-link" target="content-frame" href="06-advanced.html#ch23"><span class="num">23</span>工程进阶与MoE</a>
+      <div class="nav-group-title">全景与展望</div>
+      <a class="nav-link" target="content-frame" href="06-advanced.html#ch24"><span class="num">24</span>串讲：N-gram到Transformer</a>
+      <a class="nav-link" target="content-frame" href="06-advanced.html#ch25"><span class="num">25</span>前沿与未来</a>
+      <div class="nav-group-title">进阶</div>
+      <a class="nav-link" target="content-frame" href="06-advanced.html#advanced"><span class="num">+</span>进阶学习路径</a>
+      <a class="nav-link" target="content-frame" href="faq.html#faq"><span class="num">?</span>常见问题速查</a>
+      <a class="nav-link" target="content-frame" href="appendix.html#appendix"><span class="num">@</span>附录：项目文件索引</a>
+    </nav>
+  </aside>
+  <main class="frame-content">
+    <iframe name="content-frame" id="contentFrame" src="01-math.html#ch0" title="教程内容"></iframe>
+    
+  </main>
+</div>
+<script>
+function toggleSidebar() {
+  document.getElementById('frameSidebar').classList.toggle('open');
+  document.getElementById('frameOverlay').classList.toggle('active');
+}
+// 点击侧边栏链接后关闭移动端菜单
+document.querySelectorAll('.frame-sidebar a').forEach(function(a) {
+  a.addEventListener('click', function() {
+    if (window.innerWidth <= 900) {
+      toggleSidebar();
+    }
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+# Changelog
+
+本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+版本规则：vX.Y.Z — X=架构与内核版本，Y=模块级代码变化，Z=功能级修改与BUG修复。
+
+---
+
+## [1.0.0] - 2026-09-30
+
+### 架构稳定版
+
+教程体系与工程系统全面对齐，形成"原理→实验→系统"完整学习闭环。
+
+### 重大新增
+
+- **多文件教程体系**（`docs/tutorial/`）：从单文件拆分为 iframe 框架模式，
+  6 篇内容 + FAQ + 附录，侧边栏固定导航，内容区域独立切换
+- **30 章系统教程**：覆盖数学基础（向量/矩阵/梯度/概率）、神经网络（神经元/激活/损失/反向传播）、
+  NLP 历史（N-gram/词向量/FFNN-LM/RNN-LSTM）、Transformer 核心（注意力/架构/Tokenizer/编解码）、
+  训练全流程（预训练/SFT/DPO）、工程前沿（推理/优化/MoE/蒸馏）
+- **17 个教学实验**（`labs/`）：与教程 ch2-ch17 逐章对应，全部可独立运行
+- **图文并茂**：每章配 SVG 示意图（矩阵乘法、注意力机制、Transformer 架构等）
+
+### 优化
+
+- 教程内容全面重构，零基础友好，每章含"开场问题→最小方案→发现不足→迭代→跑起来"结构
+- 侧边栏品牌标识统一为"LLM-Lab 系统 / 零基础 AI 大模型开发学习教程 / 作者：彭涛"
+- 内容页面宽度优化为 980px 居中，阅读体验最佳
+- 清理构建缓存与临时文件
+
+### 修复
+
+- 修复教程拆分后缺少 `<body>` 标签、导航 class 重复等问题
+- 修复框架模式下内容区域布局异常
+- 统一所有路径引用为 `D:\AIProjects\Projects\LLM-Lab`
+
+---
+
+## [0.1.0] - 2026-09-22
+
+### 首个正式版本
+
+LLM-Lab 是一个面向**零基础学生**的大语言模型教学项目，从 Token、Embedding、Attention 讲起，
+一路跑通 **预训练 → 监督微调(SFT) → 偏好对齐(DPO)** 三阶段真实训练，并提供 OpenAI 兼容的推理服务。
+
+### 核心特性
+
+- 🎓 **零基础友好**：每个模块都有详细中文注释与教学实验（labs/、experiments/）
+- 🧠 **硬件自适应**：启动自动探测真实 GPU（显存 / BF16 / TF32 / FlashAttention / SDPA），
+  8GB 只是保底基线而非上限——12/16/24GB 卡自动放大 batch 提速，4/6GB 卡自动收缩并开启省显存模式
+- ⚡ **GPU 优先 + CPU 兜底**：默认使用 GPU 加速；无 NVIDIA GPU 时回退 CPU + fp32 并打印醒目警告
+- 🚀 **现代训练加速**：混合精度 AMP（BF16 优先 / FP16 回退）、SDPA/Flash 注意力、
+  GQA 零拷贝、推理 KV Cache、梯度累积、梯度检查点、fused AdamW、TF32，全部可在配置中开关
+- 💾 **不 OOM**：理论估算 + GPU 真实前向反向实测校准 batch，万一 OOM 自动减半重试
+- 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、最佳 checkpoint、实验自动记录
+- 🎚️ **三阶段真实训练**：预训练 → SFT（只学 assistant 回复）→ DPO（真偏好对齐）
+- 🔧 **一键部署**：`setup.ps1` 自动检测并安装 Python / uv / 依赖（cu128 版 PyTorch）/ GPU 驱动校验，
+  检测到缺失即自动下载安装配置，全程幂等可重复运行
+- 📊 **环境体检**：`check_env.py` 打印硬件画像、三阶段显存预算表
+
+### 项目结构
+
+```
+LLM-Lab/
+├── setup.ps1              # 一键环境检测与部署
+├── check_env.py           # 环境体检（GPU 能力 + 显存预算）
+├── quickstart.py          # 5 分钟快速上手
+├── user_config.yaml       # 用户配置（硬件自适应 / 模型 / 训练）
+├── pyproject.toml         # 依赖与 cu128 源配置（uv 管理）
+├── core/                   # 配置加载、显存估算、GPU 探测与实测校准
+├── labs/                   # 概念实验（Tokenizer / Embedding / Attention）
+├── experiments/            # 对比实验（01 注意力 / 02 性能优化开关）
+├── pipeline/
+│   ├── data/               # 数据预处理（ModelScope 下载 + tokenize + memmap）
+│   ├── model/              # 模型架构（教学版 Transformer，SDPA/GQA/KV Cache）
+│   ├── train/              # pretrain / sft / dpo / 通用 trainer
+│   └── serve/              # FastAPI 推理服务（OpenAI 兼容）
+├── tests/                  # 核心单测（含梯度检查点逐层等价守护）
+└── docs/                   # 学习指南与常见问题
+```
+
+### 快速开始
+
+```powershell
+# 1. 一键部署（自动安装 Python / uv / cu128 依赖 / GPU 校验）
+.\setup.ps1
+
+# 2. 5 分钟快速上手
+uv run python quickstart.py
+
+# 3. 系统学习
+查看 docs\guide.md
+```
+
+### 已知说明
+
+- 真实训练数据约 10GB，首次运行 `setup.ps1 -WithData` 或训练时自动从 ModelScope 下载；
+  发布包中不含数据，`data/`、`runs/`、`checkpoints/` 目录在首次运行时自动创建。
+- 发布包不含预训练权重，`checkpoints/` 为空属预期；完成三阶段训练后会自动生成。
+- 强烈建议 NVIDIA GPU（8GB 显存为保底基线）；CPU 兜底仅适合跑通流程与教学验证。
+
+---
+
+## [0.2.0] - 2026-09-28
+
+### 重大新增
+
+- **本地训练控制台**（`llm_lab/console/`）：FastAPI + SQLite + WebSocket 全栈 Web 控制台，
+  支持任务调度、资源仲裁、GPU/主机遥测、告警规则、checkpoint 管理、训练产物索引、
+  会话令牌安全认证；前端为多页面 SPA（`LLM-Lab console` 启动）
+- **统一 CLI**（`LLM-Lab`）：9 个子命令 `doctor / prepare / ready / train / evaluate /
+  generate / serve / benchmark / console`，替代零散的 `python -m pipeline.*` 入口
+- **就绪门禁**（`llm_lab/readiness/`）：`doctor` 环境诊断 + `ready` 训练前就绪检查，
+  覆盖 Python/CUDA/PyTorch/显存/数据/checkpoint 兼容性
+- **可恢复训练状态机**（`llm_lab/training/`）：OOM 自适应分块重试、暂停/终止控制、
+  每步事件回调、每 update 保存 recovery checkpoint
+- **版本化原子 checkpoint**：兼容性指纹（config+tokenizer+data+stage）、完整 RNG 状态
+  捕获/恢复、原子写入（tmp+replace）、写入后回读验证
+- **评估与基准**（`llm_lab/evaluation/`）：统一 Evaluator、可重复 benchmark、
+  按有效 token/样本聚合指标，同时输出 metrics.json 与 metrics.txt
+- **跨平台一键部署**：新增 `setup.sh`（Linux/macOS），与 `setup.ps1`（Windows）对齐，
+  支持 `--with-data / --offline / --allow-cpu / --skip-python-install` 等参数
+- **资源档位**：`minimal` / `balanced` / `throughput` 三档，显式配置覆盖档位，
+  8GB 为保底基线，12/16/24GB 卡自动放大
+
+### 架构演进
+
+- 新增 `llm_lab/` 工程包（config/training/data/inference/evaluation/readiness/runtime/console/api），
+  与原 `core/` + `pipeline/` 教学参考实现形成双轨结构
+- `core/config.py` 类型统一：`FullConfig/TrainingConfig/HardwareConfig` 改为
+  `llm_lab.config.schema` 中对应类型的别名，消除双轨定义不一致
+- 推理服务默认监听 `127.0.0.1`（原 `0.0.0.0`），API 未知字段返回 422，非法上下文返回 400
+
+### 修复
+
+- 修复 padding 参与 loss、批量 EOS、上下文满载越界、梯度累积尾组缩放、OOM 无限重试、checkpoint 排序和日志冲突
+- 修复配置静默容错、GBK 控制台崩溃、空 assistant/DPO 目标和 checkpoint 不兼容误加载
+- 清理构建产物（build/、dist/、*.egg-info/）与缓存，更新 README 项目结构反映双轨架构
+
+### 兼容性
+
+- 旧训练与服务命令（`python -m pipeline.train.*`、`python -m pipeline.serve.server`）继续可用
+- `check_env.py` 保留为兼容入口，内部委托 `LLM-Lab doctor`
+- 发布包不含数据与预训练权重，首次运行自动创建 `data/`、`runs/`、`checkpoints/`

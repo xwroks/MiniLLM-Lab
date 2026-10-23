@@ -1,0 +1,39 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== 虚拟环境 =====
+.venv/
+venv/
+
+# ===== 运行产物(训练/数据/权重,体积大,不入库) =====
+data/processed/
+data/raw/
+checkpoints/
+runs/
+*.pt
+*.pth
+*.bin
+
+# ===== 前端控制台 =====
+console/node_modules/
+console/dist/
+console/test-results/
+console/playwright-report/
+
+# ===== 编辑器/系统 =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ===== uv 日志 =====
+uv.log

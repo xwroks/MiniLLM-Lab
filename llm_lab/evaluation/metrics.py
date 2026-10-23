@@ -1,0 +1,43 @@
+"""评估指标的数值安全实现。"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+
+def safe_perplexity(loss: float, limit: float = 20.0) -> float:
+    """限制指数输入，避免异常模型使报告溢出。"""
+    return math.exp(min(float(loss), float(limit)))
+
+
+def preference_accuracy(
+    chosen_rewards: Sequence[float], rejected_rewards: Sequence[float]
+) -> float:
+    if len(chosen_rewards) != len(rejected_rewards) or not chosen_rewards:
+        raise ValueError("奖励序列必须等长且非空")
+    return sum(
+        float(chosen > rejected)
+        for chosen, rejected in zip(chosen_rewards, rejected_rewards)
+    ) / len(chosen_rewards)
+
+
+class WeightedMetrics:
+    """按有效 token 或有效样本聚合指标。"""
+
+    def __init__(self) -> None:
+        self._totals: dict[str, float] = {}
+        self._weights: dict[str, int] = {}
+
+    def update(self, metrics: dict[str, float], weight: int) -> None:
+        if weight <= 0:
+            raise ValueError("指标权重必须大于 0")
+        for name, value in metrics.items():
+            self._totals[name] = self._totals.get(name, 0.0) + float(value) * weight
+            self._weights[name] = self._weights.get(name, 0) + weight
+
+    def result(self) -> dict[str, float]:
+        return {
+            name: total / self._weights[name]
+            for name, total in self._totals.items()
+        }

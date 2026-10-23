@@ -1,0 +1,127 @@
+"""
+Lab 13: 注意力机制（Self-Attention）
+
+实验目标：
+- 理解注意力机制是干什么的
+- 看到注意力权重矩阵长什么样
+- 理解为什么注意力能让模型"关注"相关的词
+
+用法：
+    uv run python labs/13_attention.py
+"""
+
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+from core.output import configure_console_output
+
+
+def simple_attention(query, key, value):
+    """
+    简化版的注意力计算
+
+    公式：softmax(Q @ K^T / sqrt(d_k)) @ V
+    """
+    d_k = query.size(-1)
+
+    # 计算注意力分数
+    scores = torch.matmul(query, key.transpose(-2, -1)) / torch.sqrt(torch.tensor(d_k, dtype=torch.float32))
+
+    # softmax 变成权重
+    attn_weights = F.softmax(scores, dim=-1)
+
+    # 加权求和
+    output = torch.matmul(attn_weights, value)
+
+    return output, attn_weights
+
+
+def main():
+    configure_console_output()
+    print("=" * 60)
+    print("  Lab 13: 注意力机制（Self-Attention）")
+    print("=" * 60)
+    print()
+    print("注意力机制让模型在处理每个词的时候，")
+    print("能'关注'句子里其他相关的词。")
+    print()
+
+    # 例子：处理句子 "猫 坐在 垫子 上 它 很 软"
+    # 当模型处理 "它" 的时候，应该关注 "猫"
+    print("[1] 一个例子：")
+    print()
+    print("  句子: 猫 坐在 垫子 上 它 很 软")
+    print("  当模型处理 '它' 的时候，应该关注 '猫'")
+    print()
+
+    # 构造一个简单的例子
+    # 假设每个词用一个 4 维向量表示
+    torch.manual_seed(42)
+    seq_len = 7
+    d_model = 4
+
+    # 随机的输入向量（教学演示）
+    x = torch.randn(seq_len, d_model)
+
+    # 投影出 Q, K, V（简化版）
+    W_q = torch.randn(d_model, d_model)
+    W_k = torch.randn(d_model, d_model)
+    W_v = torch.randn(d_model, d_model)
+
+    Q = x @ W_q  # (seq_len, d_model)
+    K = x @ W_k
+    V = x @ W_v
+
+    print("[2] 计算注意力权重...")
+    print()
+
+    output, attn_weights = simple_attention(Q, K, V)
+
+    print(f"  注意力权重矩阵 shape: {attn_weights.shape}")
+    print(f"  (7 个词，每个词对其他 7 个词的关注度)")
+    print()
+
+    # 打印 "它" 这个词（第 5 个，索引 4）对其他词的关注度
+    words = ["猫", "坐", "在", "垫", "它", "很", "软"]
+    its_index = 4  # "它" 的索引
+
+    print("[3] 看看 '它' 这个词关注了哪些词：")
+    print()
+
+    its_weights = attn_weights[its_index]
+    for i, word in enumerate(words):
+        bar = "█" * int(its_weights[i].item() * 20)
+        print(f"  对 '{word}': {its_weights[i]:.3f} {bar}")
+
+    print()
+    print("  (注意：这是随机初始化的权重，没有经过训练)")
+    print("  (训练好的模型，'它' 会更关注 '猫')")
+    print()
+
+    # 自检
+    print("=" * 60)
+    print("  ✅ 你应该看到：")
+    print("=" * 60)
+    print()
+    print("  1. 注意力权重矩阵是 7×7 的")
+    print("  2. 每个词对其他所有词都有一个关注度分数")
+    print("  3. 所有分数加起来等于 1（softmax 的性质）")
+    print()
+    print("  💡 关键理解：")
+    print("     - 注意力 = '我该关注谁'")
+    print("     - 训练过程就是在学这个权重")
+    print("     - 训练好的模型，'它' 会更关注它指代的 '猫'")
+    print()
+    print("  👉 下一步：跑 labs/14_transformer.py，看看完整的 Transformer 架构")
+    print("     看看有注意力和没注意力的区别")
+    print()
+
+
+if __name__ == "__main__":
+    main()

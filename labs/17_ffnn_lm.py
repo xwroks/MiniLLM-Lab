@@ -1,0 +1,208 @@
+"""
+Lab 17: 前馈神经网络语言模型——N-gram 之后的第一次革命
+
+实验目标：
+- 理解 N-gram 的稀疏灾难问题
+- 理解前馈神经网络语言模型（FFNN LM）如何解决稀疏问题
+- 看到词向量 + 前馈网络如何预测下一个词
+- 理解 FFNN LM 的局限（固定窗口），为 RNN 做铺垫
+
+用法：
+    uv run python labs/17_ffnn_lm.py
+"""
+
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+from core.output import configure_console_output
+
+
+class FeedForwardLM(nn.Module):
+    """简单的前馈神经网络语言模型。
+    输入：前 n-1 个词的词向量拼接
+    输出：下一个词的概率分布
+    """
+    def __init__(self, vocab_size: int, embed_dim: int, hidden_dim: int, context_len: int):
+        super().__init__()
+        self.embedding = nn.Embedding(vocab_size, embed_dim)
+        self.fc1 = nn.Linear(context_len * embed_dim, hidden_dim)
+        self.fc2 = nn.Linear(hidden_dim, vocab_size)
+        self.context_len = context_len
+
+    def forward(self, x):
+        # x: (batch, context_len) 词索引
+        embeds = self.embedding(x)  # (batch, context_len, embed_dim)
+        flat = embeds.view(embeds.size(0), -1)  # 拼接所有上下文词向量
+        hidden = F.tanh(self.fc1(flat))
+        logits = self.fc2(hidden)
+        return logits
+
+
+def main():
+    configure_console_output()
+    print("=" * 60)
+    print("  Lab 17: 前馈神经网络语言模型")
+    print("=" * 60)
+    print()
+    print("N-gram 用统计表预测下一个词，但组合太多导致数据稀疏。")
+    print("前馈神经网络语言模型（FFNN LM）用词向量+神经网络解决这个问题。")
+    print()
+
+    # [1] N-gram 的稀疏灾难
+    print("[1] N-gram 的稀疏灾难")
+    print()
+    print("  假设词表有 10000 个词，Trigram（看前2个词）：")
+    print(f"  可能的组合数: 10000 × 10000 = 1亿种")
+    print("  但训练语料可能只有几百万个三元组，绝大多数组合从没出现过！")
+    print()
+    print("  没出现过的组合，N-gram 只能给概率 0 或做平滑，效果很差。")
+    print()
+
+    # [2] FFNN LM 的思路
+    print("[2] FFNN LM 的思路：用词向量替代统计表")
+    print()
+    print("  步骤：")
+    print("  1. 把前 n-1 个词各自变成词向量（Embedding）")
+    print("  2. 把这些词向量拼接起来")
+    print("  3. 通过前馈神经网络（线性层 + 激活函数）")
+    print("  4. 输出层给出词表中每个词的分数")
+    print("  5. Softmax 变成概率，选概率最大的作为预测")
+    print()
+    print("  关键优势：词向量是连续的，「我吃苹果」和「我吃香蕉」")
+    print("  在向量空间里很接近，模型能泛化，不会因为没见过就给0概率。")
+    print()
+
+    # [3] 构建一个简单的 FFNN LM
+    print("[3] 构建一个简单的 FFNN LM")
+    print()
+    vocab_size = 100  # 小词表，方便演示
+    embed_dim = 16
+    hidden_dim = 32
+    context_len = 3  # 看前3个词预测第4个
+
+    model = FeedForwardLM(vocab_size, embed_dim, hidden_dim, context_len)
+    print(f"  词表大小: {vocab_size}")
+    print(f"  词向量维度: {embed_dim}")
+    print(f"  隐藏层维度: {hidden_dim}")
+    print(f"  上下文长度: {context_len}（看前{context_len}个词）")
+    print(f"  模型参数量: {sum(p.numel() for p in model.parameters()):,}")
+    print()
+
+    # [4] 前向传播演示
+    print("[4] 前向传播演示")
+    print()
+    # 输入：前3个词的索引
+    x = torch.tensor([[10, 20, 30]])  # batch=1, context_len=3
+    logits = model(x)
+    probs = F.softmax(logits, dim=-1)
+    print(f"  输入词索引: {x[0].tolist()}（前3个词）")
+    print(f"  输出 logits 形状: {logits.shape}（每个词一个分数）")
+    print(f"  预测概率最高的词: 索引 {probs.argmax().item()}，概率 {probs.max().item():.4f}")
+    print()
+
+    # [5] 训练演示
+    print("[5] 训练演示：让模型学会简单的模式")
+    print()
+    print("  训练数据：[我, 喜欢, 吃] → 苹果")
+    print("            [我, 喜欢, 吃] → 香蕉")
+    print("            [他, 喜欢, 吃] → 苹果")
+    print()
+    # 简单训练数据
+    train_data = [
+        ([1, 2, 3], 10),   # 我喜欢吃 → 苹果(10)
+        ([1, 2, 3], 11),   # 我喜欢吃 → 香蕉(11)
+        ([4, 2, 3], 10),   # 他喜欢吃 → 苹果(10)
+        ([1, 2, 5], 20),   # 我喜欢玩 → 游戏(20)
+    ]
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.01)
+
+    print("  训练前的预测：")
+    with torch.no_grad():
+        for context, target in train_data[:2]:
+            x = torch.tensor([context])
+            pred = model(x).argmax().item()
+            print(f"    {context} → 预测词 {pred}（正确: {target}）")
+
+    print()
+    print("  训练 100 步...")
+    for epoch in range(100):
+        total_loss = 0
+        for context, target in train_data:
+            x = torch.tensor([context])
+            y = torch.tensor([target])
+            logits = model(x)
+            loss = F.cross_entropy(logits, y)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            total_loss += loss.item()
+        if (epoch + 1) % 25 == 0:
+            print(f"    Epoch {epoch+1}: loss = {total_loss/len(train_data):.4f}")
+
+    print()
+    print("  训练后的预测：")
+    with torch.no_grad():
+        for context, target in train_data[:2]:
+            x = torch.tensor([context])
+            pred = model(x).argmax().item()
+            status = "✓" if pred == target else "✗"
+            print(f"    {context} → 预测词 {pred}（正确: {target}）{status}")
+    print()
+
+    # [6] FFNN LM 的局限
+    print("[6] FFNN LM 的局限：固定窗口")
+    print()
+    print("  FFNN LM 只能看固定数量的前文（context_len）。")
+    print("  如果重要信息在更早的位置，模型就看不到了。")
+    print()
+    print("  例如：「我昨天在学校遇到了很久没见的小学同学，他现在是一名___」")
+    print("  如果 context_len=3，模型只能看到「是一名」，完全不知道前文。")
+    print()
+    print("  这就是 RNN（循环神经网络）要解决的问题：")
+    print("  用隐藏状态记住任意长度的历史信息。")
+    print()
+
+    # [7] 历史地位
+    print("[7] FFNN LM 的历史地位")
+    print()
+    print("  Bengio 等人 2003 年提出的神经概率语言模型（NPLM），")
+    print("  是第一个用神经网络做语言模型的工作，也是词向量概念的起源。")
+    print()
+    print("  它证明了：")
+    print("  - 词向量可以捕捉语义相似性")
+    print("  - 神经网络可以解决 N-gram 的稀疏问题")
+    print("  - 但固定窗口限制了长距离依赖")
+    print()
+    print("  之后 RNN/LSTM 解决了固定窗口问题，")
+    print("  再之后 Transformer 用注意力彻底解决了长距离依赖。")
+    print()
+
+    # 自检
+    print("=" * 60)
+    print("  ✅ 你应该看到：")
+    print("=" * 60)
+    print()
+    print("  1. N-gram 的稀疏灾难：组合太多，语料不够")
+    print("  2. FFNN LM 用词向量+神经网络替代统计表")
+    print("  3. 词向量让语义相近的词共享信息，解决稀疏问题")
+    print("  4. FFNN LM 的局限：固定窗口，看不到更早的信息")
+    print("  5. 训练后模型能学会简单的模式")
+    print()
+    print("  💡 关键理解：")
+    print("     - FFNN LM 是 N-gram 到 RNN 的过渡")
+    print("     - 词向量概念最早来自 FFNN LM")
+    print("     - 固定窗口缺陷催生了 RNN")
+    print()
+    print("  👉 下一步：跑 labs/12_rnn_lstm.py，看看 RNN 怎么解决固定窗口问题")
+    print()
+
+
+if __name__ == "__main__":
+    main()

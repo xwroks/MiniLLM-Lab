@@ -1,0 +1,149 @@
+"""
+Lab 07: 损失函数——模型用什么标准衡量对错
+
+实验目标：
+- 理解损失函数就是模型的扣分标准
+- 对比 MSE（回归）和交叉熵（分类）
+- 理解为什么大模型用交叉熵
+- 看到损失如何指导梯度下降
+
+用法：
+    uv run python labs/07_loss_function.py
+"""
+
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+from core.output import configure_console_output
+
+
+def main():
+    configure_console_output()
+    print("=" * 60)
+    print("  Lab 07: 损失函数")
+    print("=" * 60)
+    print()
+    print("损失函数告诉模型：你这次预测错了多少分。")
+    print("分数越高（loss越大），错得越离谱，模型就要调整更多。")
+    print()
+
+    # [1] 什么是损失函数
+    print("[1] 什么是损失函数？")
+    print()
+    print("  预测 → 和正确答案比较 → 算出一个数字（loss）")
+    print("  loss 越大，错得越远；loss = 0，完全正确。")
+    print("  训练的目标：让 loss 不断变小。")
+    print()
+
+    # [2] MSE：回归任务的损失
+    print("[2] MSE（均方误差）——预测数字时用")
+    print()
+    print("  公式：MSE = 平均(预测值 - 真实值)²")
+    print()
+    pred = torch.tensor([2.5, 0.5, 1.8])
+    target = torch.tensor([3.0, 1.0, 2.0])
+    mse = F.mse_loss(pred, target)
+    print(f"  预测值: {pred.tolist()}")
+    print(f"  真实值: {target.tolist()}")
+    print(f"  误差:   {(pred-target).tolist()}")
+    print(f"  MSE = (0.5² + 0.5² + 0.2²)/3 = {mse.item():.4f}")
+    print()
+    print("  适用场景：预测房价、温度、年龄等连续数值。")
+    print()
+
+    # [3] 交叉熵：分类任务的损失
+    print("[3] 交叉熵——预测类别时用")
+    print()
+    print("  大模型预测下一个词，就是分类任务（词表里选一个词）。")
+    print("  所以大模型用交叉熵损失！")
+    print()
+    # 3个样本，5个类别
+    logits = torch.tensor([
+        [2.0, 1.0, 0.5, 0.3, 0.1],  # 样本1
+        [0.5, 2.5, 1.0, 0.2, 0.3],  # 样本2
+        [0.1, 0.2, 0.3, 2.0, 1.0],  # 样本3
+    ])
+    targets = torch.tensor([0, 1, 3])  # 正确类别
+    ce = F.cross_entropy(logits, targets)
+    print(f"  3个样本，每个预测5个类别的分数")
+    print(f"  正确类别: {targets.tolist()}")
+    print(f"  交叉熵损失: {ce.item():.4f}")
+    print()
+
+    # [4] 手算交叉熵验证
+    print("[4] 手算验证第一个样本")
+    print()
+    probs = F.softmax(logits[0], dim=0)
+    correct_prob = probs[targets[0]].item()
+    import math
+    manual_ce = -math.log(correct_prob)
+    print(f"  样本1正确类别是第0类")
+    print(f"  Softmax后第0类概率 = {correct_prob:.4f}")
+    print(f"  -log(概率) = {manual_ce:.4f}")
+    print(f"  （3个样本平均后就是总loss，和上面一致）")
+    print()
+
+    # [5] MSE vs 交叉熵
+    print("[5] 为什么分类不用 MSE？")
+    print()
+    print("  MSE 假设误差是正态分布，适合回归。")
+    print("  交叉熵假设输出是概率分布，适合分类。")
+    print()
+    print("  用MSE做分类的问题：")
+    print("  - 正确类别应该输出1，其他输出0，约束太硬")
+    print("  - 梯度在饱和区很小，训练慢")
+    print("  - 交叉熵对错误预测的惩罚更合理")
+    print()
+
+    # [6] 损失如何指导训练
+    print("[6] 损失如何指导梯度下降")
+    print()
+    print("  完整流程：")
+    print("  1. 前向传播：输入 → 模型 → 预测")
+    print("  2. 算损失：预测 vs 真实 → loss")
+    print("  3. 反向传播：loss 对每个参数求梯度")
+    print("  4. 更新参数：沿梯度反方向走一步")
+    print("  5. 重复")
+    print()
+    print("  损失是整个训练的指挥棒：它告诉模型哪里错了，错多少。")
+    print()
+
+    # [7] 大模型的损失
+    print("[7] 大模型的损失")
+    print()
+    print("  GPT训练时，每个位置都要预测下一个词：")
+    print("  输入: 人工智 → 预测: 能")
+    print("  输入: 人工智能 → 预测: 将")
+    print("  ...")
+    print("  每个位置算一个交叉熵，全部平均就是总loss。")
+    print()
+    print("  训练初期loss ~8-10（随机猜测），训练后降到 ~2-3。")
+    print()
+
+    # 自检
+    print("=" * 60)
+    print("  ✅ 你应该看到：")
+    print("=" * 60)
+    print()
+    print("  1. 损失函数 = 模型的扣分标准")
+    print("  2. MSE 用于回归（预测数字），交叉熵用于分类（预测类别）")
+    print("  3. 大模型是分类任务，用交叉熵")
+    print("  4. 损失指导梯度下降，让模型不断改进")
+    print()
+    print("  💡 关键理解：")
+    print("     - 选对损失函数是训练成功的前提")
+    print("     - loss 下降 = 模型在进步")
+    print("     - 交叉熵 + Softmax 是分类的黄金组合")
+    print()
+    print("  👉 下一步：跑 labs/08_backprop.py，看看梯度是怎么算出来的")
+    print()
+
+
+if __name__ == "__main__":
+    main()

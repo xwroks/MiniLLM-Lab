@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第4篇 Transformer 核心 - LLM-Lab 教程</title>
+<style>
+/* ===== 设计 Token ===== */
+:root {
+  --bg: #FAF8F5;
+  --bg-sidebar: #F0EDE8;
+  --bg-code: #1E1E2E;
+  --bg-code-inline: #EDE9E3;
+  --text: #1A1F2E;
+  --text-secondary: #5A6172;
+  --text-muted: #6B7280;
+  --accent: #4F46E5;
+  --accent-light: #EEF0FF;
+  --accent-hover: #4338CA;
+  --border: #E2DED7;
+  --border-light: #ECE8E1;
+  --code-text: #E4E4E7;
+  --code-comment: #6C7086;
+  --code-keyword: #C4B5FD;
+  --code-string: #A6E3A1;
+  --code-function: #89B4FA;
+  --warning-bg: #FFF8E6;
+  --warning-border: #F59E0B;
+  --tip-bg: #EFF6FF;
+  --tip-border: #3B82F6;
+  --success-bg: #F0FDF4;
+  --success-border: #22C55E;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --radius: 8px;
+  --radius-sm: 4px;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  --bg-card: #1A1F2E;
+  --text-on-dark: #E4E4E7;
+  --text-secondary-on-dark: #A0A8B8;
+  --accent-on-dark: #818CF8;
+}
+
+/* ===== 基础重置 ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.8;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== 布局 ===== */
+.layout { display: flex; min-height: 100vh; }
+
+/* 侧边栏 */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 32px 0;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+.sidebar-header {
+  padding: 0 24px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+}
+.sidebar-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.sidebar-nav { padding: 0 12px; }
+.nav-group { margin-bottom: 8px; }
+.nav-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 12px 12px 6px;
+}
+.nav-link {
+  display: block;
+  padding: 7px 12px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+  line-height: 1.5;
+}
+.nav-link:hover { background: var(--accent-light); color: var(--accent); }
+.nav-link.active { background: var(--accent); color: white; font-weight: 500; }
+.nav-link .num {
+  display: inline-block;
+  width: 22px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.nav-link.active .num { color: rgba(255,255,255,0.7); }
+
+/* 主内容 */
+.main {
+  margin-left: 280px;
+  flex: 1;
+  max-width: 100%;
+}
+.content {
+  max-width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 48px 40px 80px;
+}
+
+/* ===== 头部 Hero ===== */
+.hero {
+  padding: 64px 0 48px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 48px;
+}
+.hero-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-light);
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-bottom: 20px;
+  letter-spacing: 0.02em;
+}
+.hero h1 {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+}
+.hero p {
+  font-size: 17px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 640px;
+}
+.hero-meta {
+  display: flex;
+  gap: 24px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+.hero-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.hero-meta-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* 学习路径图 */
+.path-overview {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  margin-top: 32px;
+  box-shadow: var(--shadow-sm);
+}
+.path-overview h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.path-stages { display: flex; flex-direction: column; gap: 0; }
+.path-stage {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  position: relative;
+}
+.path-stage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 36px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--border);
+}
+.path-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.path-stage-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.path-stage-info p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+/* ===== 章节 ===== */
+.chapter { margin-bottom: 64px; }
+.chapter-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--text);
+}
+.chapter-num {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+.chapter h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.chapter h3 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 32px 0 14px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.4;
+}
+.chapter h4 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 24px 0 10px;
+}
+.chapter p { margin-bottom: 16px; color: var(--text); }
+.chapter ul, .chapter ol { margin: 0 0 16px 24px; }
+.chapter li { margin-bottom: 8px; line-height: 1.7; }
+.chapter strong { font-weight: 600; color: var(--text); }
+.chapter a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.15s; }
+.chapter a:hover { border-bottom-color: var(--accent); }
+
+/* 引用块 */
+.chapter blockquote {
+  background: var(--accent-light);
+  border-left: 3px solid var(--accent);
+  padding: 14px 20px;
+  margin: 20px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+.chapter blockquote p { margin-bottom: 0; }
+
+/* 提示框 */
+.callout {
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  margin: 20px 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  border: 1px solid;
+}
+.callout-tip { background: var(--tip-bg); border-color: var(--tip-border); color: #1E40AF; }
+.callout-warning { background: var(--warning-bg); border-color: var(--warning-border); color: #92400E; }
+.callout-success { background: var(--success-bg); border-color: var(--success-border); color: #166534; }
+.callout-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* 代码块 */
+.code-block {
+  position: relative;
+  background: var(--bg-code);
+  border-radius: var(--radius);
+  margin: 20px 0;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.code-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.code-lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--code-comment);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.copy-btn {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--code-comment);
+  font-size: 11px;
+  padding: 5px 12px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: all 0.15s;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { border-color: var(--success-border); color: var(--success-border); }
+.code-block pre {
+  padding: 16px 20px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--code-text);
+}
+.code-block code { font-family: inherit; }
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-code-inline);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  color: var(--accent-hover);
+  font-weight: 500;
+  vertical-align: baseline;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+/* 表格 */
+.table-wrap { overflow-x: auto; margin: 20px 0; border-radius: var(--radius); border: 1px solid var(--border); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  background: white;
+}
+thead { background: var(--bg-sidebar); }
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+  font-size: 13px;
+}
+td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--accent-light); }
+
+/* 动手实验卡片 */
+.hands-on {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 24px 0;
+  box-shadow: var(--shadow-sm);
+}
+.hands-on-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.hands-on-title svg { width: 18px; height: 18px; }
+
+/* 自己想想看 */
+.think-box {
+  background: linear-gradient(135deg, #F5F3FF 0%, #F0EDE8 100%);
+  border: 1px solid #DDD6FE;
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin: 24px 0;
+}
+.think-box-title {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.think-box ol { margin-left: 20px; margin-bottom: 0; }
+.think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+
+/* 对应代码 */
+.figure {
+  margin: 24px 0;
+  padding: 24px 20px 16px;
+  background: rgba(26, 31, 46, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(45, 51, 72, 0.6);
+  border-radius: 12px;
+  text-align: center;
+  overflow-x: auto;
+}
+.figure svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.chapter .figure-caption {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 13.5px;
+  color: #DCE2EE;
+  text-align: center;
+  line-height: 1.6;
+  font-weight: 400;
+}
+.chapter .figure-caption strong {
+  color: #C7D2FE;
+  font-weight: 600;
+}
+.code-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--bg-sidebar);
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+}
+
+/* 页脚 */
+.footer {
+  margin-top: 80px;
+  padding: 40px 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.footer a { color: var(--accent); text-decoration: none; }
+
+/* 回到顶部 */
+.back-top {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.25s ease;
+  z-index: 200;
+}
+.back-top.visible { opacity: 1; transform: translateY(0); }
+.back-top:hover { background: var(--accent-hover); }
+.back-top svg { width: 20px; height: 20px; }
+
+/* 移动端菜单按钮 */
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: 16px; left: 16px;
+  z-index: 300;
+  width: 40px; height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: white;
+  border: none;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+}
+.menu-toggle svg { width: 20px; height: 20px; }
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 99;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .menu-toggle { display: flex; }
+  .overlay.active { display: block; }
+  .main { margin-left: 0; }
+  .content { padding: 72px 24px 60px; max-width: 100%; }
+  .hero h1 { font-size: 30px; }
+  .chapter h2 { font-size: 20px; }
+  .hero { padding: 32px 0 32px; }
+}
+@media (max-width: 600px) {
+  .content { padding: 64px 18px 48px; max-width: 100%; }
+  .hero h1 { font-size: 26px; }
+  .chapter h2 { font-size: 18px; }
+  .chapter h3 { font-size: 17px; }
+  .code-block pre { font-size: 12px; padding: 12px 14px; }
+  .path-overview { padding: 20px; }
+}
+
+/* 打印 */
+@media print {
+  .sidebar, .menu-toggle, .back-top, .overlay { display: none !important; }
+  .main { margin-left: 0; }
+  .content { padding: 0; max-width: 100%; }
+  .code-block { break-inside: avoid; }
+  .chapter { break-inside: avoid-page; }
+}
+</style>
+<style>
+<style>
+/* 内容页面在iframe中：去掉侧边栏相关布局 */
+body {
+  background: var(--bg);
+}
+.layout {
+  display: block;
+}
+.sidebar-nav, .menu-toggle, .overlay {
+  display: none !important;
+}
+.main {
+  margin-left: 0 !important;
+}
+.content {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 40px 80px;
+}
+@media (max-width: 768px) {
+  .content { padding: 24px 16px 60px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="main">
+<div class="content">
+<section class="chapter" id="ch14">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 14 · Transformer 核心</span>
+          <h2>注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow14" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+            </defs>
+            <rect x="20" y="90" width="60" height="60" rx="6" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
+            <text x="50" y="118" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="bold">Query</text>
+            <text x="50" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">我在找什么</text>
+            <rect x="120" y="90" width="60" height="60" rx="6" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+            <text x="150" y="118" text-anchor="middle" fill="#c7d2fe" font-size="12" font-weight="bold">Key</text>
+            <text x="150" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">我是什么</text>
+            <rect x="220" y="90" width="60" height="60" rx="6" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
+            <text x="250" y="118" text-anchor="middle" fill="#22D3EE" font-size="12" font-weight="bold">Value</text>
+            <text x="250" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">我的内容</text>
+            <text x="50" y="80" text-anchor="middle" fill="#A8B5C8" font-size="10">当前词</text>
+            <text x="150" y="80" text-anchor="middle" fill="#A8B5C8" font-size="10">每个词</text>
+            <text x="250" y="80" text-anchor="middle" fill="#A8B5C8" font-size="10">每个词</text>
+            <path d="M 80 110 Q 100 60 140 90" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow14)"/>
+            <text x="110" y="55" text-anchor="middle" fill="#F59E0B" font-size="10">点积算相似度</text>
+            <rect x="330" y="90" width="80" height="60" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+            <text x="370" y="115" text-anchor="middle" fill="#F87171" font-size="11" font-weight="bold">注意力权重</text>
+            <text x="370" y="132" text-anchor="middle" fill="#A8B5C8" font-size="9">Softmax(QK^T)</text>
+            <line x1="180" y1="120" x2="330" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow14)"/>
+            <rect x="460" y="90" width="80" height="60" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+            <text x="500" y="115" text-anchor="middle" fill="#4ADE80" font-size="11" font-weight="bold">输出</text>
+            <text x="500" y="132" text-anchor="middle" fill="#A8B5C8" font-size="9">权重×Value</text>
+            <line x1="280" y1="120" x2="460" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow14)"/>
+            <line x1="410" y1="120" x2="460" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow14)"/>
+            <text x="300" y="200" text-anchor="middle" fill="#A8B5C8" font-size="11">Attention(Q,K,V) = Softmax(Q·K^T/√d) · V</text>
+            <text x="300" y="220" text-anchor="middle" fill="#A8B5C8" font-size="11">Query找相似的Key，用相似度作为权重，对Value加权求和</text>
+          </svg>
+          <p class="figure-caption"><strong>图 14-1</strong> 自注意力机制：Query（我在找什么）与每个词的Key（我是什么）算相似度，用相似度做权重，对Value（我的内容）加权求和</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但RNN/LSTM处理这句话时，信息要一步步传递，「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？</p>
+
+        <h3>最小方案：每个词都看所有词，取平均</h3>
+        <p>最朴素的想法：每个词的表示 = 所有词表示的平均值。这样每个词都「看到」了所有词。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。</p>
+
+        <h3>发现不足：平均没有重点</h3>
+        <p>取平均等于给每个词相同的权重，但实际上不同词的重要性不同。我们需要一种机制，让每个词自己计算「我该关注哪些词、各关注多少」，然后加权求和。</p>
+
+        <h3>迭代：自注意力（Self-Attention）</h3>
+        <p><strong>自注意力</strong>的思路：每个Token变出三个向量——<strong>Q（查询）</strong>、<strong>K（键）</strong>、<strong>V（值）</strong>。当前Token拿自己的Q去跟所有Token的K比一比相似度，算出来的就是「注意力权重」；再拿这组权重给所有Token的V加权求和，当前Token就拿到了「带着上下文信息的表示」。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">用一句话说清 Q/K/V</div>
+          Q 是「我在找什么」，K 是「我有什么」，V 是「我的实际内容」。
+        </div>
+        <p style="margin-top:12px"><strong>公式</strong>：Attention(Q,K,V) = softmax(QK^T/√d_k)V</p>
+        <p>除以√d_k是为了防止点积过大导致softmax梯度消失（点积越大，softmax输出越接近one-hot，梯度越小）。</p>
+
+        <h3>用数字走一遍</h3>
+        <div class="callout callout-tip">
+          <div class="callout-title">手算注意力（3个词的例子）</div>
+          <p style="margin:0 0 8px">句子：「我 吃 苹果」。假设每个词的 K 向量是 2 维：</p>
+          <p style="margin:0 0 8px">K(我)=[1, 0]，K(吃)=[0, 1]，K(苹果)=[1, 1]</p>
+          <p style="margin:0 0 8px">现在算「吃」这个词该关注谁。假设 Q(吃)=[0.8, 0.9]：</p>
+          <p style="margin:0 0 8px">· 和 K(我) 的相似度 = 0.8×1 + 0.9×0 = 0.8</p>
+          <p style="margin:0 0 8px">· 和 K(吃) 的相似度 = 0.8×0 + 0.9×1 = 0.9</p>
+          <p style="margin:0">· 和 K(苹果) 的相似度 = 0.8×1 + 0.9×1 = 1.7</p>
+        </div>
+        <p style="margin-top:12px">归一化后注意力权重 ≈ 我:20%，吃:22%，苹果:58%。「吃」最关注「苹果」——这很合理，因为吃的对象是苹果。然后用这组权重对V加权求和，「吃」就拿到了带着上下文信息的表示。</p>
+
+        <h3>多头注意力：一个头忙不过来</h3>
+        <p>一句话里既有指代关系（「他」指谁）、又有语法关系（主谓宾）、还有情感倾向。如果只有一个注意力头，它要同时处理所有这些关系，很难学好。</p>
+        <p><strong>多头注意力</strong>把Q、K、V分成h组（头），每组独立做注意力，最后拼接起来再过一个线性层。每个头学不同的「注意力模式」。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">用一个例子理解</div>
+          <p style="margin:0 0 8px">句子：「小明把苹果给了小红，因为他饿了。」</p>
+          <p style="margin:0 0 8px">· 头1 可能关注「他」→「小明」（指代关系）</p>
+          <p style="margin:0 0 8px">· 头2 可能关注「给」→「苹果」「小红」（动宾关系）</p>
+          <p style="margin:0">· 头3 可能关注「饿了」→「他」（因果关系）</p>
+        </div>
+
+        <h3>注意力的优势</h3>
+        <ul>
+          <li><strong>直接连接</strong>：任意两个位置之间路径长度都是1，梯度直接回传，长距离依赖容易学。</li>
+          <li><strong>完全并行</strong>：所有位置的注意力同时计算，GPU利用率高，训练快。</li>
+          <li><strong>可解释性</strong>：注意力权重可以可视化，看到模型在关注什么。</li>
+        </ul>
+
+        <h3>注意力的代价：O(n²)</h3>
+        <p>注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（性能优化章节详细讲）。</p>
+
+        <h3>总结</h3>
+        <p>从「RNN长距离依赖学不好」出发，我们发明了自注意力——让每个词直接看所有词，用Q/K/V计算注意力权重，加权求和得到上下文表示。多头注意力让模型同时关注多种关系。注意力直接连接、完全并行，但代价是O(n²)的计算量。这是Transformer的核心，也是大模型的基石。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来 1：注意力权重长什么样
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/13_attention.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">展示一句话中每个词对其他词的注意力权重、多头注意力的工作方式。</p>
+        </div>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来 2：有注意力和没注意力差多少
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python experiments/01_with_vs_without_attention.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。</p>
+        </div>
+        
+        <h3>代码精读：13_attention.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>Q = x @ W_Q  # 查询：我在找什么
+K = x @ W_K  # 键：我包含什么
+V = x @ W_V  # 值：我的实际内容
+scores = Q @ K.T / sqrt(d_k)  # 注意力分数：Q和K的相似度
+weights = softmax(scores)  # 归一化为权重
+output = weights @ V  # 加权求和：每个词聚合相关词的信息</code></pre>
+        </div>
+        <p>自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。</p>
+<div class="code-ref">对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py</div>
+      </section>
+
+
+      <!-- ========== Transformer——大模型的骨架 ========== -->
+<section class="chapter" id="ch15">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 15 · Transformer 核心</span>
+          <h2>Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 450 380" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow15" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+            </defs>
+            <text x="200" y="25" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="bold">输入 x（词向量+位置编码）</text>
+            <line x1="200" y1="35" x2="200" y2="50" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="50" width="240" height="40" rx="6" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="200" y="75" text-anchor="middle" fill="#93c5fd" font-size="12">LayerNorm</text>
+            <line x1="200" y1="90" x2="200" y2="105" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="105" width="240" height="50" rx="6" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
+            <text x="200" y="128" text-anchor="middle" fill="#c7d2fe" font-size="12" font-weight="bold">多头自注意力</text>
+            <text x="200" y="145" text-anchor="middle" fill="#A8B5C8" font-size="10">Multi-Head Attention</text>
+            <line x1="200" y1="155" x2="200" y2="170" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <path d="M 60 130 L 80 130" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="30" y="135" fill="#4ADE80" font-size="10">残差+</text>
+            <rect x="80" y="170" width="240" height="40" rx="6" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="200" y="195" text-anchor="middle" fill="#93c5fd" font-size="12">LayerNorm</text>
+            <line x1="200" y1="210" x2="200" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="225" width="240" height="50" rx="6" fill="#164e63" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="200" y="248" text-anchor="middle" fill="#22D3EE" font-size="12" font-weight="bold">前馈网络 FFN</text>
+            <text x="200" y="265" text-anchor="middle" fill="#A8B5C8" font-size="10">Feed-Forward Network</text>
+            <line x1="200" y1="275" x2="200" y2="290" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <path d="M 60 250 L 80 250" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="30" y="255" fill="#4ADE80" font-size="10">残差+</text>
+            <rect x="80" y="290" width="240" height="40" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+            <text x="200" y="315" text-anchor="middle" fill="#4ADE80" font-size="12" font-weight="bold">输出（下一层的输入）</text>
+            <text x="200" y="360" text-anchor="middle" fill="#A8B5C8" font-size="11">一个Transformer层 = 注意力 + FFN，各带残差连接和LayerNorm</text>
+            <text x="200" y="375" text-anchor="middle" fill="#A8B5C8" font-size="11">这样的层叠N层（本项目默认8层）</text>
+          </svg>
+          <p class="figure-caption"><strong>图 15-1</strong> Transformer层结构（Pre-LN）：LayerNorm→多头注意力→残差→LayerNorm→FFN→残差，重复N层</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>前面几章攒齐了零件：Embedding把词变成向量，注意力让每个词看到上下文，前馈网络增加表达能力。但怎么把这些零件组装成一个能训练、能生成文本的完整模型？2017年那篇《Attention Is All You Need》到底提出了什么？</p>
+
+        <h3>最小方案：一层注意力 + 一层前馈网络</h3>
+        <p>最朴素的想法：输入Embedding → 自注意力 → 前馈网络 → 输出。一层就够了吗？</p>
+
+        <h3>发现不足：一层不够深，而且梯度传不回去</h3>
+        <p>一层网络的表达能力有限，复杂的语言现象需要多层抽象。但叠多层有两个问题：第一，梯度消失——梯度从输出层传回输入层，层层衰减；第二，训练不稳定——每层输入分布不断变化（内部协变量偏移）。</p>
+
+        <h3>迭代：残差连接 + 层归一化 + 多层堆叠</h3>
+        <p>一个Transformer层（Block）包含：</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">Transformer层结构（Pre-LN）</div>
+          输入 → LayerNorm → 多头注意力 → 残差连接 → LayerNorm → 前馈网络(FFN) → 残差连接 → 输出
+        </div>
+
+        <h4>残差连接（Residual Connection）</h4>
+        <p>输出 = 层处理(x) + x。为什么要加回x？因为反向传播时梯度要层层相乘，每乘一个小于1的数就变小，乘几十层就趋近于0（梯度消失）。残差连接给梯度开了一条「高速公路」——梯度可以直接从输出层跳回输入层，不用层层衰减。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">类比：传话筒游戏</div>
+          10个人传话，传到最后意思全变了。残差连接就是让每个人都能直接听到原始那句话，信息不会在传递中丢失。
+        </div>
+
+        <h4>层归一化（Layer Normalization）</h4>
+        <p>把每一层输出的数字「标准化」——减去平均值，再除以标准差，让数据分布稳定在均值0、标准差1附近。不管上一层输出多大的数，归一化后都在差不多的范围里，下一层就不会因为输入忽大忽小而训练不稳。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">数字例子</div>
+          一层输出 [1, 3, 5]，均值 3，标准差 1.63，归一化后变成 [-1.22, 0, 1.22]。
+        </div>
+
+        <h4>前馈网络（FFN）</h4>
+        <p>注意力负责「看上下文」，FFN负责「思考和变换」。每个token独立经过一个两层线性网络+激活函数（通常是SwiGLU或GELU）。FFN的中间层维度通常是隐藏维度的4倍，提供强大的非线性表达能力。</p>
+
+        <h3>位置编码：注意力不知道词的顺序</h3>
+        <p>自注意力是「位置无关」的——把词的顺序打乱，注意力的结果不变。但语言是有顺序的，「狗咬人」和「人咬狗」意思完全不同。Transformer用<strong>位置编码（Positional Encoding）</strong>把位置信息加到词向量上。原始论文用正弦/余弦函数生成位置编码，现代模型用可学习的位置嵌入或RoPE（旋转位置编码）。</p>
+
+        <h3>把层叠起来</h3>
+        <p>把这样的层叠上N层（GPT-3是96层，本项目默认8层），一个完整的Transformer就出来了。最外面再接一个输出层（线性层+Softmax），负责预测「下一个Token该是什么」。</p>
+        <p>每层的注意力关注的层次不同：底层关注语法（词性、搭配），中层关注语义（句子结构），高层关注推理和知识。这就是「深度」的意义——逐层抽象。</p>
+
+        <h3>三种Transformer架构</h3>
+        <ul>
+          <li><strong>Encoder-Decoder</strong>：原始论文的架构，BERT用Encoder，T5用完整的Encoder-Decoder。适合翻译、摘要等需要理解输入再生成输出的任务。</li>
+          <li><strong>仅Encoder</strong>：BERT系列，双向注意力（每个词能看到所有词），适合理解类任务（分类、命名实体识别），不能直接生成文本。</li>
+          <li><strong>仅Decoder</strong>：GPT系列，因果注意力（每个词只能看到之前的词），适合生成文本。这是当前大模型的主流架构。</li>
+        </ul>
+
+        <h3>总结</h3>
+        <p>从「怎么把零件组装成完整模型」出发，我们发现一层不够、梯度传不回去，于是发明了残差连接（梯度高速公路）和层归一化（稳定训练），加上位置编码（告诉模型词的顺序），多层堆叠得到Transformer。它完全基于注意力，摒弃了循环和卷积，训练快、效果好，是今天所有大模型的骨架。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：拆解Transformer的每一层
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/14_transformer.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">逐步构建Transformer的每个组件：Embedding、位置编码、多头注意力、FFN、残差连接、LayerNorm，最后组装成完整模型。</p>
+        </div>
+        
+        <h3>代码精读：14_transformer.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code># 位置编码：正弦/余弦函数生成每个位置的独特向量
+pe = torch.zeros(seq_len, d_model)
+pe[:, 0::2] = torch.sin(position * div_term)
+pe[:, 1::2] = torch.cos(position * div_term)
+
+# 前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍
+ffn = nn.Sequential(
+    nn.Linear(d_model, d_model * 4),
+    nn.GELU(),
+    nn.Linear(d_model * 4, d_model),
+)
+
+# 残差连接：输出 = 输入 + 子层输出（梯度可直接回传）
+x = x + attention_output  # 注意力残差
+x = x + ffn(x)            # FFN残差</code></pre>
+        </div>
+        <p>实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成，FFN 用 <code>nn.Sequential</code> 定义（线性→GELU→线性），残差连接就是简单的 <code>x + sublayer(x)</code>。堆叠 N 个这样的 Block 就是完整的 Transformer。</p>
+<div class="code-ref">对应代码：labs/14_transformer.py、pipeline/model/architecture.py</div>
+      </section>
+
+
+      <!-- ========== Tokenizer——模型眼里的「字」是什么 ========== -->
+<section class="chapter" id="ch16">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 16 · Transformer 核心</span>
+          <h2>Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 180" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow16" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+            </defs>
+            <text x="80" y="30" text-anchor="middle" fill="#A8B5C8" font-size="11">初始（按字母）</text>
+            <rect x="20" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="35" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">l</text>
+            <rect x="55" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="70" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">o</text>
+            <rect x="90" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="105" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">w</text>
+            <line x1="135" y1="62" x2="175" y2="62" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow16)"/>
+            <text x="155" y="52" text-anchor="middle" fill="#F59E0B" font-size="9">合并</text>
+            <text x="240" y="30" text-anchor="middle" fill="#A8B5C8" font-size="11">第1次合并</text>
+            <rect x="185" y="45" width="55" height="35" rx="3" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
+            <text x="212" y="68" text-anchor="middle" fill="#c7d2fe" font-size="13">lo</text>
+            <rect x="245" y="45" width="30" height="35" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="260" y="68" text-anchor="middle" fill="#93c5fd" font-size="13">w</text>
+            <line x1="290" y1="62" x2="330" y2="62" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow16)"/>
+            <text x="310" y="52" text-anchor="middle" fill="#F59E0B" font-size="9">合并</text>
+            <text x="400" y="30" text-anchor="middle" fill="#A8B5C8" font-size="11">第2次合并</text>
+            <rect x="340" y="45" width="80" height="35" rx="3" fill="#164e63" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="380" y="68" text-anchor="middle" fill="#22D3EE" font-size="13">low</text>
+            <text x="80" y="110" text-anchor="middle" fill="#A8B5C8" font-size="11">lower → l o w e r</text>
+            <text x="240" y="110" text-anchor="middle" fill="#A8B5C8" font-size="11">lower → lo w e r</text>
+            <text x="400" y="110" text-anchor="middle" fill="#A8B5C8" font-size="11">lower → low e r</text>
+            <text x="300" y="150" text-anchor="middle" fill="#A8B5C8" font-size="11">BPE：不断合并语料中出现频率最高的相邻字符对，直到词表达到目标大小</text>
+          </svg>
+          <p class="figure-caption"><strong>图 16-1</strong> BPE合并过程：从单个字母开始，「lo」出现频率最高先合并，「low」频率高再合并，最终常用词成为一个token</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>大模型处理的是数字，不是文字。那文字怎么变成数字？最朴素的想法是按字切——「我喜欢人工智能」切成「我/喜/欢/人/工/智/能」。但英文怎么办？按字母切的话，「strawberry」有10个字母，太长了；按词切的话，词表会爆炸（英语有几十万个词）。模型眼里的「字」到底是什么？</p>
+
+        <h3>最小方案：按字/词切</h3>
+        <p><strong>按字切（Character-level）</strong>：每个字符是一个token。词表小（几十到几百），但序列太长，模型要处理更多步骤。</p>
+        <p><strong>按词切（Word-level）</strong>：每个词是一个token。序列短，但词表巨大，而且遇到没见过的词（OOV）就没办法。</p>
+
+        <h3>发现不足：要么太长，要么词表太大</h3>
+        <p>按字切序列太长，按词切词表太大且OOV问题严重。英语的词形变化（run/runs/running）、复合词、专有名词，让按词切的词表永远不够用。我们需要一种折中方案——比字大、比词小，而且能处理没见过的词。</p>
+
+        <h3>迭代：子词分词（Subword Tokenization）</h3>
+        <p><strong>子词分词</strong>的核心思想：常用词作为一个整体，不常用词拆成更小的单元。比如「unhappiness」拆成「un/happi/ness」，每个单元都在词表里，而且可以组合出任意词。</p>
+        <p>常见的子词算法：</p>
+        <ul>
+          <li><strong>BPE（Byte Pair Encoding）</strong>：从字符开始，不断合并出现频率最高的相邻字符对，直到词表达到目标大小。GPT系列用BPE。</li>
+          <li><strong>WordPiece</strong>：类似BPE，但合并标准是「最大似然提升」而不是频率。BERT用WordPiece。</li>
+          <li><strong>Unigram</strong>：从大词表开始，不断删除损失最小的token。T5、LLaMA用Unigram的变体（SentencePiece）。</li>
+        </ul>
+
+        <h3>为什么strawberry数不对r的个数</h3>
+        <p>大模型不是按字母处理文本的，而是按token。「strawberry」可能被切成一个token（如果它在训练语料中足够常见），模型看到的是一个数字，不是10个字母。所以你问「strawberry里有几个r」，模型可能答错——它从来没「看到」过这个词的字母组成，只是记住了这个token对应的语义。</p>
+        <p>这也解释了为什么大模型在拼写、计数等「低层次」任务上有时表现不好——它们的认知单位是token，不是字母或笔画。</p>
+
+        <h3>特殊token</h3>
+        <p>除了文本token，Tokenizer还定义了一些特殊token：</p>
+        <ul>
+          <li><strong>&lt;bos&gt;</strong>：序列开始（Beginning of Sequence）</li>
+          <li><strong>&lt;eos&gt;</strong>：序列结束（End of Sequence），模型生成到这个token就停止</li>
+          <li><strong>&lt;pad&gt;</strong>：填充，把不同长度的序列补齐到相同长度</li>
+          <li><strong>&lt;unk&gt;</strong>：未知词，词表里没有的token</li>
+        </ul>
+
+        <h3>Tokenizer的影响</h3>
+        <p>Tokenizer的设计直接影响模型性能：</p>
+        <ul>
+          <li><strong>词表大小</strong>：太大增加计算量，太小导致序列过长。通常3万~10万。</li>
+          <li><strong>多语言支持</strong>：不同语言的分词效率差异很大。好的Tokenizer对所有语言都高效。</li>
+          <li><strong>数字处理</strong>：数字是按位切还是整体切，影响模型的数学能力。</li>
+          <li><strong>空格处理</strong>：GPT的BPE把空格和前面的词绑在一起（「 hello」而不是「hello」），这导致一些奇怪的行为。</li>
+        </ul>
+
+        <h3>总结</h3>
+        <p>从「文字怎么变成数字」出发，我们发现按字切太长、按词切词表太大，于是迭代出子词分词——常用词整体保留，不常用词拆成子词。BPE、WordPiece、Unigram是三种主流算法。Tokenizer决定了模型的「认知单位」，也解释了为什么大模型有时拼不对单词、数不对字母。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：亲手训练一个Tokenizer
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/15_tokenizer.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练BPE分词器，观察合并过程，理解子词分词的工作原理。</p>
+        </div>
+        
+        <h3>代码精读：15_tokenizer.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>from transformers import AutoTokenizer
+tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
+ids = tokenizer.encode("人工智能")  # 文字 → id列表
+text = tokenizer.decode(ids)       # id列表 → 文字
+print(tokenizer.vocab_size)         # 词表大小
+# BPE分词：strawberry → straw + berry（不是s+t+r+a+w...）</code></pre>
+        </div>
+        <p>Tokenizer 是文字和数字的桥梁：<code>encode</code> 把文字切成 token 再转成 id，<code>decode</code> 反过来。BPE 算法会把常用组合合并成一个 token（如 strawberry → straw+berry），平衡词表大小和表达能力。</p>
+<div class="code-ref">对应代码：labs/15_tokenizer.py、pipeline/data/prepare.py</div>
+      </section>
+
+
+      <!-- ========== 编码器与解码器——BERT为什么不能生成文章 ========== -->
+<section class="chapter" id="ch17">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 17 · Transformer 核心</span>
+          <h2>编码器与解码器——同样是Transformer，BERT为什么不能生成文章，GPT为什么是主流？</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="30" width="170" height="150" rx="8" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="105" y="55" text-anchor="middle" fill="#93c5fd" font-size="13" font-weight="bold">仅Encoder</text>
+            <rect x="50" y="70" width="110" height="40" rx="4" fill="#312e81" stroke="#818cf8" stroke-width="1"/>
+            <text x="105" y="95" text-anchor="middle" fill="#c7d2fe" font-size="11">双向注意力</text>
+            <text x="105" y="135" text-anchor="middle" fill="#A8B5C8" font-size="10">代表：BERT</text>
+            <text x="105" y="155" text-anchor="middle" fill="#A8B5C8" font-size="10">擅长：理解/分类</text>
+            <text x="105" y="170" text-anchor="middle" fill="#F87171" font-size="10">不能生成文本</text>
+            <rect x="215" y="30" width="170" height="150" rx="8" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
+            <text x="300" y="55" text-anchor="middle" fill="#c7d2fe" font-size="13" font-weight="bold">Encoder-Decoder</text>
+            <rect x="240" y="68" width="55" height="35" rx="4" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1"/>
+            <text x="267" y="90" text-anchor="middle" fill="#93c5fd" font-size="10">Encoder</text>
+            <rect x="305" y="68" width="55" height="35" rx="4" fill="#164e63" stroke="#06b6d4" stroke-width="1"/>
+            <text x="332" y="90" text-anchor="middle" fill="#22D3EE" font-size="10">Decoder</text>
+            <text x="300" y="135" text-anchor="middle" fill="#A8B5C8" font-size="10">代表：T5、原始Transformer</text>
+            <text x="300" y="155" text-anchor="middle" fill="#A8B5C8" font-size="10">擅长：翻译/摘要</text>
+            <text x="300" y="170" text-anchor="middle" fill="#A8B5C8" font-size="10">理解+生成</text>
+            <rect x="410" y="30" width="170" height="150" rx="8" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
+            <text x="495" y="55" text-anchor="middle" fill="#22D3EE" font-size="13" font-weight="bold">仅Decoder</text>
+            <rect x="440" y="70" width="110" height="40" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+            <text x="495" y="95" text-anchor="middle" fill="#4ADE80" font-size="11">因果注意力</text>
+            <text x="495" y="135" text-anchor="middle" fill="#A8B5C8" font-size="10">代表：GPT、LLaMA、本项目</text>
+            <text x="495" y="155" text-anchor="middle" fill="#A8B5C8" font-size="10">擅长：生成/对话</text>
+            <text x="495" y="170" text-anchor="middle" fill="#4ADE80" font-size="10">当前主流架构</text>
+          </svg>
+          <p class="figure-caption"><strong>图 17-1</strong> 三种Transformer架构对比：仅Encoder（BERT）做理解，Encoder-Decoder（T5）做翻译，仅Decoder（GPT）做生成——当前大模型主流</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>Transformer有三种架构：Encoder-Decoder、仅Encoder、仅Decoder。BERT是仅Encoder，GPT是仅Decoder，T5是Encoder-Decoder。同样基于Transformer，为什么BERT不能生成文章？为什么GPT成为了大模型的主流？</p>
+
+        <h3>最小方案：完整的Encoder-Decoder</h3>
+        <p>原始Transformer论文用的是完整的Encoder-Decoder架构，用于机器翻译：</p>
+        <ul>
+          <li><strong>Encoder</strong>：读取源语言句子（如英语），用双向注意力理解每个词的上下文，输出一组「上下文表示」。</li>
+          <li><strong>Decoder</strong>：逐词生成目标语言句子（如中文）。自注意力用因果掩码（只能看到之前的词），还有一个「交叉注意力」层，关注Encoder的输出。</li>
+        </ul>
+        <p>这种架构很适合翻译、摘要等「理解输入→生成输出」的任务。</p>
+
+        <h3>发现不足：不是所有任务都需要Encoder-Decoder</h3>
+        <p>有些任务只需要「理解」，不需要「生成」——比如文本分类、情感分析、命名实体识别。有些任务只需要「生成」，输入就是前文。完整的Encoder-Decoder对这些任务来说太重了。</p>
+
+        <h3>迭代一：仅Encoder（BERT）</h3>
+        <p><strong>BERT</strong>只用Encoder，去掉了Decoder。它用双向注意力——每个词能看到左右所有词。这让BERT非常擅长「理解」任务：分类、问答、命名实体识别等。在GLUE等理解基准上，BERT大幅超越了之前的模型。</p>
+        <p>但BERT不能直接生成文本——因为双向注意力意味着每个词能看到未来的词，而生成时未来的词还不存在。BERT的预训练任务是「掩码语言模型」（遮住一些词让模型猜），不是「下一个词预测」，所以它天生不是为生成设计的。</p>
+
+        <h3>迭代二：仅Decoder（GPT）</h3>
+        <p><strong>GPT</strong>只用Decoder，去掉了Encoder和交叉注意力。它用因果注意力——每个词只能看到之前的词，不能看到未来的词。这正好符合「逐词生成」的需求：生成第t个词时，只能用前t-1个词。</p>
+        <p>GPT的预训练任务就是「下一个词预测」——给定前文，预测下一个词。这和生成文本的过程完全一致，所以GPT天生擅长生成。</p>
+
+        <h3>为什么GPT成为主流</h3>
+        <ol>
+          <li><strong>通用性</strong>：「下一个词预测」是一个极其通用的任务——几乎所有NLP任务都可以转化为「给定输入，生成输出」。分类可以生成标签，问答可以生成答案，翻译可以生成译文。</li>
+          <li><strong>规模化</strong>：GPT架构简单，容易扩展到更大的模型和更多的数据。GPT-3证明了「规模带来能力涌现」。</li>
+          <li><strong>指令遵循</strong>：通过SFT和RLHF/DPO，GPT可以学会遵循人类指令，成为通用助手。</li>
+          <li><strong>生态</strong>：GPT系列催生了大量开源模型（LLaMA、Qwen、Mistral等），形成了强大的生态。</li>
+        </ol>
+
+        <h3>三种架构对比</h3>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col style="width:20%"><col style="width:25%"><col style="width:25%"><col style="width:30%"></colgroup>
+            <thead><tr><th>架构</th><th>注意力</th><th>擅长</th><th>代表模型</th></tr></thead>
+            <tbody>
+              <tr><td>Encoder-Decoder</td><td>Encoder双向 + Decoder因果+交叉</td><td>翻译、摘要、理解+生成</td><td>T5、BART、原始Transformer</td></tr>
+              <tr><td>仅Encoder</td><td>双向</td><td>理解类任务（分类、NER）</td><td>BERT、RoBERTa</td></tr>
+              <tr><td>仅Decoder</td><td>因果（只能看过去）</td><td>生成、对话、通用助手</td><td>GPT、LLaMA、Claude、本项目</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>本项目的选择</h3>
+        <p>LLM-Lab采用仅Decoder架构（GPT风格），因为这是当前大模型的主流，也是最适合教学的——从「下一个词预测」到完整的训练推理流程，逻辑清晰。模型架构在 <span class="inline-code">pipeline/model/architecture.py</span> 中实现。</p>
+
+        <h3>总结</h3>
+        <p>从「三种Transformer架构有什么区别」出发，我们理解了Encoder负责理解、Decoder负责生成。BERT用仅Encoder做理解，GPT用仅Decoder做生成。GPT因为通用性、规模化、指令遵循和生态优势成为主流。理解了架构选择，就能理解为什么今天的大模型都是GPT风格的Decoder-only架构。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：理解编码器和解码器的区别
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/16_encoder_decoder.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比双向注意力和因果注意力的区别，理解为什么Decoder能生成而Encoder不能。</p>
+        </div>
+        
+        <h3>代码精读：16_encoder_decoder.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code># 编码器：双向注意力，能看到完整输入
+encoder_out = encoder(input_ids)
+# 解码器：单向注意力（只能看前面的词）+ 交叉注意力（看编码器输出）
+decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
+# GPT只用解码器（单向），BERT只用编码器（双向）
+# 翻译任务用编码器-解码器架构</code></pre>
+        </div>
+        <p>编码器用双向注意力理解完整输入，解码器用单向注意力逐词生成，交叉注意力让解码器能"看到"编码器的输出。GPT 只用解码器（适合生成），BERT 只用编码器（适合理解），翻译任务用完整的编解码架构。</p>
+<div class="code-ref">对应代码：labs/16_encoder_decoder.py</div>
+      </section>
+
+
+      <!-- ========== 预训练——让模型学会「接话」 ========== -->
+
+</div>
+</div>
+<footer style="text-align:center; padding:32px 20px 48px; margin-top:40px; border-top:1px solid var(--border); color:var(--text-muted); font-size:13px; line-height:1.8;">LLM-Lab系统 - 零基础AI大模型开发学习教程&nbsp;&nbsp;&nbsp;&nbsp;作者：彭涛</footer>
+<button id="backTop" class="back-top">↑</button>
+<script>
+// 回到顶部
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  backTop.classList.toggle('visible', window.scrollY > 400);
+});
+backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+// 复制代码按钮
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const code = btn.closest('.code-block').querySelector('code').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = '已复制';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 2000);
+    });
+  });
+});
+</script>
+</body>
+</html>

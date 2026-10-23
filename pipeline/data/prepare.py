@@ -1,0 +1,663 @@
+"""
+数据预处理模块
+
+功能：
+1. 从 ModelScope 下载预训练 / SFT / DPO 数据集
+2. 根据用户配置自动子集化（miniature = 1万条，standard = 全量）
+3. tokenize 成 memmap .bin 文件，训练时直接 mmap 读取
+
+教学点：
+- 数据预处理是训练前的必经步骤
+- tokenize 把文字变成模型能处理的数字 id
+- memmap 让大数据不需要全部加载到内存
+"""
+
+import json
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+from tqdm import tqdm
+from transformers import AutoTokenizer
+
+from llm_lab.data import fingerprint_tokenizer_directory
+
+# 项目根目录
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+DATA_DIR = ROOT_DIR / "data"
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
+
+# ModelScope 数据集 ID
+DATASET_ID = "gongjy/minimind_dataset"
+
+# 数据集文件名
+DATASET_FILES = {
+    "pretrain": "pretrain_t2t_mini.jsonl",
+    "sft": "sft_t2t_mini.jsonl",
+    "dpo": "dpo.jsonl",
+}
+
+
+def _tokenizer_fingerprint(tokenizer: AutoTokenizer) -> str:
+    path = getattr(tokenizer, "name_or_path", None) or (ROOT_DIR / "pipeline" / "model")
+    return fingerprint_tokenizer_directory(path)
+
+# 子集化大小（miniature 档位）
+MINIATURE_SIZE = {
+    "pretrain": 10000,   # 1 万条预训练数据
+    "sft": 5000,         # 5 千条 SFT 数据
+    "dpo": 1000,         # 1 千条 DPO 数据
+}
+
+
+def download_dataset(stage: str, offline: bool = False) -> Path:
+    """
+    从 ModelScope 下载数据集
+
+    Args:
+        stage: 数据阶段 (pretrain / sft / dpo)
+
+    Returns:
+        下载后的文件路径
+    """
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    file_name = DATASET_FILES[stage]
+    target_path = RAW_DIR / file_name
+
+    # 如果已经存在，直接返回
+    if target_path.exists():
+        print(f"  [{stage}] 数据已存在: {target_path.name}")
+        return target_path
+    if offline:
+        raise FileNotFoundError(
+            f"离线模式缺少 {target_path}；请先联网运行 LLM-Lab prepare，"
+            "或把对应 JSONL 文件放入 data/raw"
+        )
+
+    print(f"  [{stage}] 正在从 ModelScope 下载 {file_name} ...")
+    print(f"  (首次下载可能需要较长时间，请耐心等待)")
+
+    try:
+        from modelscope.hub.file_download import dataset_file_download
+        downloaded = dataset_file_download(
+            dataset_id=DATASET_ID,
+            file_path=file_name,
+            local_dir=str(RAW_DIR),
+        )
+        return Path(downloaded)
+    except ImportError:
+        raise ImportError(
+            "未安装 modelscope，请先运行: uv sync"
+        )
+
+
+def load_tokenizer(tokenizer_path: Optional[str] = None) -> AutoTokenizer:
+    """
+    加载分词器
+
+    Args:
+        tokenizer_path: 分词器路径，默认用项目自带的
+
+    Returns:
+        AutoTokenizer 对象
+    """
+    if tokenizer_path is None:
+        # 默认用项目自带的 tokenizer（在 model/ 目录下）
+        tokenizer_path = str(ROOT_DIR / "pipeline" / "model")
+
+    return AutoTokenizer.from_pretrained(tokenizer_path)
+
+
+def count_jsonl(path: Path, limit: Optional[int] = None) -> int:
+    """
+    统计 jsonl 文件的行数
+
+    Args:
+        path: 文件路径
+        limit: 最多统计多少行（如果是子集化，只需要前 N 行）
+
+    Returns:
+        行数
+    """
+    count = 0
+    with open(path, "r", encoding="utf-8") as f:
+        for i, line in enumerate(f):
+            if limit is not None and i >= limit:
+                break
+            if line.strip():
+                count += 1
+    return count
+
+
+def iter_jsonl(path: Path, limit: Optional[int] = None):
+    """
+    逐行读取 jsonl 文件
+
+    Args:
+        path: 文件路径
+        limit: 最多读多少行
+
+    Yields:
+        每一行的 JSON 字典
+    """
+    with open(path, "r", encoding="utf-8") as f:
+        for i, line in enumerate(f):
+            if limit is not None and i >= limit:
+                break
+            if line.strip():
+                yield json.loads(line)
+
+
+def preprocess_pretrain(
+    source_path: Path,
+    tokenizer: AutoTokenizer,
+    seq_len: int,
+    subset_size: Optional[int] = None,
+) -> dict:
+    """
+    预处理预训练数据
+
+    把文本 tokenize 成 input_ids 和 labels，存成 memmap .bin
+
+    Args:
+        source_path: 原始 jsonl 文件路径
+        tokenizer: 分词器
+        seq_len: 序列长度
+        subset_size: 子集大小（None = 全量）
+
+    Returns:
+        元信息字典（包含样本数、文件路径等）
+    """
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 统计样本数
+    count = count_jsonl(source_path, limit=subset_size)
+    print(f"  [pretrain] 共 {count} 条样本")
+
+    # 创建 memmap 文件
+    input_ids_path = PROCESSED_DIR / "pretrain_input_ids.bin"
+    labels_path = PROCESSED_DIR / "pretrain_labels.bin"
+    lengths_path = PROCESSED_DIR / "pretrain_lengths.bin"
+
+    input_ids_mm = np.memmap(
+        input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
+    labels_mm = np.memmap(
+        labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
+    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
+
+    # 逐条 tokenize
+    for idx, sample in enumerate(tqdm(
+        iter_jsonl(source_path, limit=subset_size),
+        total=count,
+        desc="预训练数据 tokenize",
+    )):
+        text = str(sample.get("text", ""))
+
+        # tokenize
+        tokens = tokenizer(
+            text,
+            add_special_tokens=False,
+            truncation=True,
+            max_length=seq_len - 2,
+        ).input_ids
+
+        # 加 BOS 和 EOS
+        tokens = [tokenizer.bos_token_id] + tokens + [tokenizer.eos_token_id]
+
+        # padding 到 seq_len
+        padded = tokens + [tokenizer.pad_token_id] * (seq_len - len(tokens))
+
+        # labels：padding 位置设成 -100（不计算 loss）
+        labels = [t if t != tokenizer.pad_token_id else -100 for t in padded]
+
+        input_ids_mm[idx] = np.asarray(padded, dtype=np.int32)
+        labels_mm[idx] = np.asarray(labels, dtype=np.int32)
+        lengths_mm[idx] = len(tokens)
+
+    input_ids_mm.flush()
+    labels_mm.flush()
+    lengths_mm.flush()
+
+    meta = {
+        "format_version": 1,
+        "stage": "pretrain",
+        "count": count,
+        "valid_count": count,
+        "skipped_count": 0,
+        "seq_len": seq_len,
+        "source": source_path.name,
+        "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
+        "files": {
+            "input_ids": input_ids_path.name,
+            "labels": labels_path.name,
+            "lengths": lengths_path.name,
+        },
+        "input_ids_file": input_ids_path.name,
+        "labels_file": labels_path.name,
+    }
+
+    # 保存元信息
+    meta_path = PROCESSED_DIR / "pretrain_meta.json"
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+
+    return meta
+
+
+def preprocess_sft(
+    source_path: Path,
+    tokenizer: AutoTokenizer,
+    seq_len: int,
+    subset_size: Optional[int] = None,
+) -> dict:
+    """
+    预处理 SFT（监督微调）数据
+
+    SFT 数据是对话格式，loss 只计算在 assistant 的回复上。
+    user 说的话 labels 设为 -100（不计算 loss）。
+
+    教学点：
+    - 我们只想让模型学习"怎么回答"，不想让它学习"怎么提问"
+    - 所以 user 部分的 loss 要 mask 掉
+
+    Args:
+        source_path: 原始 jsonl 文件路径
+        tokenizer: 分词器
+        seq_len: 序列长度
+        subset_size: 子集大小
+
+    Returns:
+        元信息字典
+    """
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+
+    count = count_jsonl(source_path, limit=subset_size)
+    print(f"  [sft] 共 {count} 条样本")
+
+    input_ids_path = PROCESSED_DIR / "sft_input_ids.bin"
+    labels_path = PROCESSED_DIR / "sft_labels.bin"
+    lengths_path = PROCESSED_DIR / "sft_lengths.bin"
+
+    input_ids_mm = np.memmap(
+        input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
+    labels_mm = np.memmap(
+        labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
+    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
+
+    skipped = 0
+    write_idx = 0  # 紧凑写入下标：被跳过的无效样本不占行，避免全零行污染训练
+    for idx, sample in enumerate(tqdm(
+        iter_jsonl(source_path, limit=subset_size),
+        total=count,
+        desc="SFT 数据 tokenize",
+    )):
+        conversations = sample.get("conversations", [])
+        if not conversations:
+            skipped += 1
+            continue
+
+        # 用"差值法"精确标记 assistant 回复的位置
+        # 思路：逐步累积对话，每加一条 assistant 回复，
+        #       新增的 token 就是需要计算 loss 的部分
+        all_input_ids = []
+        all_labels = []
+        history = []
+
+        for msg in conversations:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            history.append({"role": role, "content": content})
+
+            if role == "assistant":
+                # 编码"到这条 assistant 回复为止"的完整对话
+                full_text = tokenizer.apply_chat_template(
+                    history, tokenize=False, add_generation_prompt=False
+                )
+                full_tokens = tokenizer(full_text, add_special_tokens=False).input_ids
+
+                # 编码"到这条 assistant 回复之前"的对话（prompt 部分）
+                prompt_history = history[:-1]
+                prompt_text = tokenizer.apply_chat_template(
+                    prompt_history, tokenize=False, add_generation_prompt=True
+                )
+                prompt_tokens = tokenizer(prompt_text, add_special_tokens=False).input_ids
+
+                # 补齐 prompt 部分中新增长的 token（多轮对话中间的 user 消息）
+                if len(prompt_tokens) > len(all_input_ids):
+                    gap = prompt_tokens[len(all_input_ids):]
+                    all_input_ids.extend(gap)
+                    all_labels.extend([-100] * len(gap))
+
+                # 新增的 assistant 回复 token（labels 正常计算）
+                new_tokens = full_tokens[len(prompt_tokens):]
+                all_input_ids.extend(new_tokens)
+                all_labels.extend(new_tokens)
+
+        # 如果对话最后不是 assistant，也要把剩余 prompt 加进去
+        if not all_input_ids:
+            # 整条对话没有 assistant 回复，跳过
+            skipped += 1
+            continue
+
+        # 截断
+        all_input_ids = all_input_ids[:seq_len]
+        all_labels = all_labels[:seq_len]
+        actual_len = len(all_input_ids)
+
+        # padding
+        pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+        padded_input = all_input_ids + [pad_id] * (seq_len - actual_len)
+        padded_labels = all_labels + [-100] * (seq_len - actual_len)
+
+        input_ids_mm[write_idx] = np.asarray(padded_input, dtype=np.int32)
+        labels_mm[write_idx] = np.asarray(padded_labels, dtype=np.int32)
+        lengths_mm[write_idx] = actual_len
+        write_idx += 1
+
+    if skipped > 0:
+        print(f"  [sft] 跳过了 {skipped} 条空对话")
+    print(f"  [sft] 有效写入 {write_idx} 条（共扫描 {count} 条）")
+
+    input_ids_mm.flush()
+    labels_mm.flush()
+    lengths_mm.flush()
+    # memmap 物理文件按扫描总行数 count 预分配，紧凑写入后前 write_idx 行是有效
+    # 数据、尾部可能残留空洞零行；meta 只记录 write_idx，训练侧 MemmapDataset 以
+    # shape=(write_idx, seq_len) 打开，恰好只映射有效行，跳过样本的零行不会进入训练。
+
+    meta = {
+        "format_version": 1,
+        "stage": "sft",
+        "count": write_idx,
+        "valid_count": write_idx,
+        "skipped_count": skipped,
+        "seq_len": seq_len,
+        "source": source_path.name,
+        "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
+        "files": {
+            "input_ids": input_ids_path.name,
+            "labels": labels_path.name,
+            "lengths": lengths_path.name,
+        },
+        "input_ids_file": input_ids_path.name,
+        "labels_file": labels_path.name,
+    }
+
+    meta_path = PROCESSED_DIR / "sft_meta.json"
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+
+    return meta
+
+
+def preprocess_dpo(
+    source_path: Path,
+    tokenizer: AutoTokenizer,
+    seq_len: int,
+    subset_size: Optional[int] = None,
+) -> dict:
+    """
+    预处理 DPO（偏好对齐）数据
+
+    DPO 数据包含：
+    - prompt：对话历史（问题）
+    - chosen：更好的回答
+    - rejected：更差的回答
+
+    教学点：
+    - DPO 不是教模型"说什么"，而是教模型"哪个回答更好"
+    - 我们让 chosen 的概率变高，rejected 的概率变低
+
+    Args:
+        source_path: 原始 jsonl 文件路径
+        tokenizer: 分词器
+        seq_len: 序列长度
+        subset_size: 子集大小
+
+    Returns:
+        元信息字典
+    """
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+
+    count = count_jsonl(source_path, limit=subset_size)
+    print(f"  [dpo] 共 {count} 条偏好对")
+
+    # DPO 需要 4 个文件：chosen 的 input/labels + rejected 的 input/labels
+    chosen_input_path = PROCESSED_DIR / "dpo_chosen_input_ids.bin"
+    chosen_labels_path = PROCESSED_DIR / "dpo_chosen_labels.bin"
+    rejected_input_path = PROCESSED_DIR / "dpo_rejected_input_ids.bin"
+    rejected_labels_path = PROCESSED_DIR / "dpo_rejected_labels.bin"
+    lengths_path = PROCESSED_DIR / "dpo_lengths.bin"
+
+    chosen_input_mm = np.memmap(chosen_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
+    chosen_labels_mm = np.memmap(chosen_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
+    rejected_input_mm = np.memmap(rejected_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
+    rejected_labels_mm = np.memmap(rejected_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
+    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
+
+    pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+    skipped = 0
+    write_idx = 0  # 紧凑写入下标：格式不符被跳过的样本不占行，避免零行进入 DPO 损失
+
+    def encode_pair(prompt_messages: list, response_content: str):
+        """编码一对 (prompt, response)，返回 input_ids 和 labels（只对 response 计 loss）"""
+        # 编码 prompt
+        prompt_text = tokenizer.apply_chat_template(
+            prompt_messages, tokenize=False, add_generation_prompt=True
+        )
+        prompt_tokens = tokenizer(prompt_text, add_special_tokens=False).input_ids
+
+        # 编码 response
+        response_text = response_content
+        response_tokens = tokenizer(response_text, add_special_tokens=False).input_ids
+        if tokenizer.eos_token_id is not None:
+            response_tokens.append(tokenizer.eos_token_id)
+
+        input_ids = prompt_tokens + response_tokens
+        # prompt 部分 labels=-100，response 部分正常
+        labels = [-100] * len(prompt_tokens) + response_tokens
+
+        # 截断 + padding
+        input_ids = input_ids[:seq_len]
+        labels = labels[:seq_len]
+        actual_len = len(input_ids)
+        input_ids = input_ids + [pad_id] * (seq_len - actual_len)
+        labels = labels + [-100] * (seq_len - actual_len)
+        return input_ids, labels, actual_len
+
+    for idx, sample in enumerate(tqdm(
+        iter_jsonl(source_path, limit=subset_size),
+        total=count,
+        desc="DPO 数据 tokenize",
+    )):
+        # MiniMind 格式：chosen 和 rejected 各是一个完整对话列表
+        # {"chosen": [{user}, {assistant}], "rejected": [{user}, {assistant}]}
+        chosen_conv = sample.get("chosen", [])
+        rejected_conv = sample.get("rejected", [])
+
+        # 兼容旧格式：conversations + chosen/rejected 字符串
+        if not chosen_conv and "conversations" in sample:
+            conversations = sample["conversations"]
+            chosen_text = sample.get("chosen", "")
+            rejected_text = sample.get("rejected", "")
+            if isinstance(chosen_text, str) and isinstance(rejected_text, str):
+                chosen_conv = conversations + [{"role": "assistant", "content": chosen_text}]
+                rejected_conv = conversations + [{"role": "assistant", "content": rejected_text}]
+
+        # 从对话列表中提取 prompt（除最后一条 assistant 之外的部分）
+        def split_conv(conv):
+            """把对话分成 prompt 消息列表和 response 文本"""
+            if not conv:
+                return [], ""
+            # 最后一条应该是 assistant
+            response_msg = conv[-1]
+            prompt_msgs = conv[:-1]
+            # 确保最后一条 role 是 assistant
+            if response_msg.get("role") != "assistant":
+                # 找到最后一条 assistant
+                for i in range(len(conv) - 1, -1, -1):
+                    if conv[i].get("role") == "assistant":
+                        response_msg = conv[i]
+                        prompt_msgs = conv[:i]
+                        break
+            return prompt_msgs, response_msg.get("content", "")
+
+        chosen_prompt, chosen_text = split_conv(chosen_conv)
+        rejected_prompt, rejected_text = split_conv(rejected_conv)
+
+        # chosen 和 rejected 的 prompt 应该一致，优先用 chosen 的
+        prompt_messages = chosen_prompt if chosen_prompt else rejected_prompt
+
+        if not chosen_text or not rejected_text or not prompt_messages:
+            skipped += 1
+            continue
+
+        chosen_input, chosen_labels, chosen_len = encode_pair(prompt_messages, chosen_text)
+        rejected_input, rejected_labels, rejected_len = encode_pair(prompt_messages, rejected_text)
+
+        chosen_input_mm[write_idx] = np.asarray(chosen_input, dtype=np.int32)
+        chosen_labels_mm[write_idx] = np.asarray(chosen_labels, dtype=np.int32)
+        rejected_input_mm[write_idx] = np.asarray(rejected_input, dtype=np.int32)
+        rejected_labels_mm[write_idx] = np.asarray(rejected_labels, dtype=np.int32)
+        lengths_mm[write_idx] = max(chosen_len, rejected_len)
+        write_idx += 1
+
+    if skipped > 0:
+        print(f"  [dpo] 跳过了 {skipped} 条格式不符的样本")
+    print(f"  [dpo] 有效写入 {write_idx} 条（共扫描 {count} 条）")
+
+    for mm in [chosen_input_mm, chosen_labels_mm, rejected_input_mm, rejected_labels_mm]:
+        mm.flush()
+    lengths_mm.flush()
+    # 同 SFT：meta 只记录有效偏好对数 write_idx，DPODataset 以 shape=(write_idx,
+    # seq_len) 打开 4 个 memmap，只映射前 write_idx 行有效数据，跳过样本的零行不进入损失。
+
+    meta = {
+        "format_version": 1,
+        "stage": "dpo",
+        "count": write_idx,
+        "valid_count": write_idx,
+        "skipped_count": skipped,
+        "seq_len": seq_len,
+        "source": source_path.name,
+        "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
+        "files": {
+            "chosen_input_ids": chosen_input_path.name,
+            "chosen_labels": chosen_labels_path.name,
+            "rejected_input_ids": rejected_input_path.name,
+            "rejected_labels": rejected_labels_path.name,
+            "lengths": lengths_path.name,
+        },
+        "chosen_input_ids_file": chosen_input_path.name,
+        "chosen_labels_file": chosen_labels_path.name,
+        "rejected_input_ids_file": rejected_input_path.name,
+        "rejected_labels_file": rejected_labels_path.name,
+    }
+
+    meta_path = PROCESSED_DIR / "dpo_meta.json"
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+
+    return meta
+
+
+def prepare_all(
+    dataset_size: str = "miniature",
+    seq_len: int | None = None,
+    seq_lens: dict | None = None,
+    offline: bool = False,
+) -> dict:
+    """
+    预处理所有数据
+
+    Args:
+        dataset_size: 数据量档位 (miniature / standard)
+        seq_len: 统一序列长度（三阶段相同）；给了 seq_lens 则以它为准
+        seq_lens: 各阶段独立序列长度，形如 {"pretrain":512,"sft":512,"dpo":512}
+
+    Returns:
+        各阶段的元信息
+    """
+    # 各阶段独立 seq_len；没给就用统一的 seq_len
+    if seq_lens is None:
+        sl = seq_len if seq_len is not None else 512
+        seq_lens = {"pretrain": sl, "sft": sl, "dpo": sl}
+
+    print("=" * 60)
+    print("  数据预处理")
+    print("=" * 60)
+    print(f"数据量档位: {dataset_size}")
+    print(f"序列长度: {seq_lens}")
+    print()
+
+    # 确定子集大小
+    if dataset_size == "miniature":
+        subset_sizes = MINIATURE_SIZE
+    else:
+        subset_sizes = {"pretrain": None, "sft": None, "dpo": None}
+
+    tokenizer = load_tokenizer()
+
+    results = {}
+
+    # 预训练数据
+    print("\n[1/3] 预训练数据...")
+    pretrain_path = download_dataset("pretrain", offline=offline)
+    results["pretrain"] = preprocess_pretrain(
+        pretrain_path, tokenizer, seq_lens["pretrain"], subset_sizes["pretrain"]
+    )
+
+    # SFT 数据
+    print("\n[2/3] SFT 数据...")
+    sft_path = download_dataset("sft", offline=offline)
+    results["sft"] = preprocess_sft(
+        sft_path, tokenizer, seq_lens["sft"], subset_sizes["sft"]
+    )
+
+    # DPO 数据
+    print("\n[3/3] DPO 数据...")
+    dpo_path = download_dataset("dpo", offline=offline)
+    results["dpo"] = preprocess_dpo(
+        dpo_path, tokenizer, seq_lens["dpo"], subset_sizes["dpo"]
+    )
+
+    validate_prepared_outputs(seq_lens)
+
+    print("\n" + "=" * 60)
+    print("  ✅ 数据预处理完成")
+    print("=" * 60)
+    print(f"\n预处理后的数据保存在: {PROCESSED_DIR}")
+
+    return results
+
+
+def validate_prepared_outputs(seq_lens: dict[str, int]) -> None:
+    """确认三阶段输出完整且与配置序列长度一致。"""
+    from llm_lab.readiness.checks import validate_stage_data
+
+    for stage in ("pretrain", "sft", "dpo"):
+        result = validate_stage_data(stage, PROCESSED_DIR, int(seq_lens[stage]))
+        if result.status == "fail":
+            raise ValueError(result.message)
+
+
+if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(ROOT_DIR))
+    from core.config import load_config
+
+    cfg = load_config()
+    # 每个阶段用自己配置的 seq_len，避免维度不匹配
+    prepare_all(
+        dataset_size=cfg.dataset_size,
+        seq_lens={
+            "pretrain": cfg.pretrain.seq_len,
+            "sft": cfg.sft.seq_len,
+            "dpo": cfg.dpo.seq_len,
+        },
+    )

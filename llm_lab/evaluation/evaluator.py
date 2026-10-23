@@ -1,0 +1,124 @@
+"""按训练阶段聚合指标并生成可复现报告。"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+import torch
+
+from .metrics import WeightedMetrics, safe_perplexity
+
+
+@dataclass
+class EvaluationResult:
+    stage: str
+    metrics: dict[str, float]
+    samples: list[dict[str, Any]] = field(default_factory=list)
+    resource_metrics: dict[str, float | int] = field(default_factory=dict)
+    errors: list[str] = field(default_factory=list)
+    schema_version: int = 1
+
+
+def _batch_weight_and_tokens(stage: str, batch) -> tuple[int, int]:
+    if stage.casefold() == "dpo":
+        samples = int(batch[0].shape[0])
+        tokens = int(batch[1][:, 1:].ne(-100).sum() + batch[3][:, 1:].ne(-100).sum())
+        return samples, tokens
+    valid_tokens = int(batch[1][:, 1:].ne(-100).sum())
+    return valid_tokens, valid_tokens
+
+
+class Evaluator:
+    def __init__(self, output_dir: str | Path | None = None, generation_engine=None, artifacts=None):
+        self.output_dir = Path(output_dir) if output_dir is not None else None
+        self.generation_engine = generation_engine
+        self.artifacts = artifacts
+
+    @torch.no_grad()
+    def evaluate(
+        self,
+        model,
+        dataloader,
+        strategy,
+        context=None,
+        prompts: list[str] | None = None,
+    ) -> EvaluationResult:
+        aggregate = WeightedMetrics()
+        total_tokens = 0
+        batch_count = 0
+        start = time.perf_counter()
+        if model is not None:
+            model.eval()
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+
+        for batch in dataloader:
+            output = strategy.compute(model, batch, context)
+            weight, tokens = _batch_weight_and_tokens(strategy.name, batch)
+            aggregate.update(output.metrics, weight)
+            total_tokens += tokens
+            batch_count += 1
+        if batch_count == 0:
+            raise ValueError("评估数据集为空")
+
+        elapsed = max(time.perf_counter() - start, 1e-12)
+        metrics = aggregate.result()
+        if strategy.name.casefold() != "dpo":
+            metrics["perplexity"] = safe_perplexity(metrics["loss"])
+            metrics["tokens_per_second"] = total_tokens / elapsed
+
+        samples: list[dict[str, Any]] = []
+        errors: list[str] = []
+        if prompts:
+            if self.generation_engine is None:
+                errors.append("已配置固定提示词，但未提供 GenerationEngine")
+            else:
+                from llm_lab.inference import GenerationRequest
+
+                for prompt in prompts:
+                    try:
+                        generated = self.generation_engine.generate(
+                            GenerationRequest(prompt=prompt, seed=0)
+                        )
+                        samples.append({"prompt": prompt, "text": generated.text})
+                    except Exception as exc:
+                        errors.append(f"生成样本失败: {type(exc).__name__}: {exc}")
+
+        peak_memory = (
+            int(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else 0
+        )
+        result = EvaluationResult(
+            stage=strategy.name,
+            metrics=metrics,
+            samples=samples,
+            resource_metrics={
+                "total_tokens": total_tokens,
+                "elapsed_seconds": elapsed,
+                "peak_memory_bytes": peak_memory,
+            },
+            errors=errors,
+        )
+        if self.output_dir is not None:
+            self._write_report(result)
+        if self.artifacts is not None:
+            self.artifacts.write_json("metrics.json", asdict(result))
+        return result
+
+    def _write_report(self, result: EvaluationResult) -> None:
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        target = self.output_dir / "metrics.json"
+        temporary = target.with_suffix(".json.tmp")
+        temporary.write_text(
+            json.dumps(asdict(result), ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.replace(temporary, target)
+        lines = [f"stage: {result.stage}"]
+        lines.extend(f"{name}: {value:.6g}" for name, value in result.metrics.items())
+        if result.errors:
+            lines.extend(f"error: {error}" for error in result.errors)
+        (self.output_dir / "metrics.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -1,0 +1,58 @@
+# LLM-Lab 系统架构
+
+## 设计目标
+
+系统以“单机、单卡、低资源优先”为默认约束：同一套核心同时服务教学脚本、三阶段训练、评估、CLI 和 HTTP；优化均可关闭，资源不足时优先降低计算块、启用重算和缓存，而不是改变训练目标。
+
+## 分层
+
+```text
+React/TypeScript Console ─ FastAPI Control Plane ─ SQLite/Event Index
+                              │
+                    ProcessSupervisor / Worker
+                              │
+CLI / 旧兼容脚本 / Chat Completions API
+                 │
+        GenerationEngine / Evaluator
+                 │
+ Trainer ─ StageStrategy ─ CheckpointManager
+    │          │                 │
+ RuntimePlan   DataManifest      RunArtifacts
+    │          │
+ HardwareProfile ─ MemmapDataset ─ LengthBucketBatchSampler
+                         │
+                  DPO Reference Cache
+```
+
+- `llm_lab.config`：类型化配置、跨字段校验和规范化指纹。
+- `llm_lab.runtime`：`minimal`、`balanced`、`throughput` 三档纯决策；优先级固定为用户显式值、档位默认、硬件自动值。
+- `llm_lab.data`：版本化 manifest、memmap 数据集、实际长度和确定性分桶。
+- `llm_lab.training`：统一状态机、阶段策略、完整 checkpoint、OOM 计算块降级、DPO 参考缓存和运行产物。
+- `llm_lab.evaluation`：按有效 token/样本加权的评估器和可重复资源基准。
+- `llm_lab.inference`：上下文预算、KV cache 生成、真实逐 token 流式输出和 usage 语义。
+- `llm_lab.api`：严格请求模型、单槽默认并发、SSE 清理和本地安全默认值。
+- `pipeline.*`：教学实现与向后兼容入口，不再拥有第二套训练或推理语义。
+- `llm_lab.console`：仅本机控制面、显式任务状态机、独立 worker、十秒遥测汇总、告警与重启证据对账；空闲控制面不导入 PyTorch。
+
+## 关键不变量
+
+1. 配置、tokenizer、数据、阶段任一指纹不一致时，checkpoint 或 DPO 缓存拒绝复用。
+2. checkpoint 在更新边界原子写入，包含模型、优化器、调度器、scaler、数据位置和全部 RNG 状态。
+3. 长度分桶每个 epoch 对每个样本恰好访问一次；恢复使用同一 seed、epoch 和 batch index。
+4. OOM 重试从最近恢复点开始，并逐级缩小物理计算块；逻辑 batch 与损失加权不变。
+5. 上下文只按完整消息裁剪；必要消息仍超长时明确失败。
+6. 服务的非流式和流式路径都受同一个 semaphore 约束；取消或异常必定关闭生成器并释放槽位。
+
+## 低资源路径
+
+| 档位 | 上下文建议上限 | 检查点偏好 | 校准 batch 上限 | 默认目标有效 batch |
+|---|---:|---|---:|---:|
+| minimal | 256 | 开 | 4 | 16 |
+| balanced | 512 | 自动 | 32 | 32 |
+| throughput | 1024 | 关 | 128 | 64 |
+
+档位只提供缺省策略，不修改模型层数、隐藏维度或训练目标。`user_config.yaml` 中的非 `auto` 显式值始终优先。DPO 的 `reference_mode=auto` 首次计算并保存 float32 log-prob，之后训练不再常驻参考模型。
+
+## 兼容边界
+
+旧的 `python -m pipeline.train.pretrain|sft|dpo` 和 `python -m pipeline.serve.server` 仍可用，但新功能以 `python -m llm_lab.cli` 或安装后的 `LLM-Lab` 为主。HTTP 只实现 Chat Completions 的文本子集，不包含认证、工具调用、图片、音频或多模型路由。

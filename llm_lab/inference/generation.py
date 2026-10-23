@@ -1,0 +1,186 @@
+"""统一文本生成引擎。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterator
+
+import torch
+
+from pipeline.model.architecture import _sample_next_token, generate
+
+from .context import fit_messages_to_context
+
+
+@dataclass
+class GenerationRequest:
+    prompt: str | None = None
+    messages: list[dict[str, str]] | None = None
+    input_ids: list[int] | None = None
+    max_tokens: int = 128
+    temperature: float = 0.7
+    top_p: float = 0.9
+    stop: str | list[str] | None = None
+    seed: int | None = None
+
+    def __post_init__(self) -> None:
+        sources = sum(value is not None for value in (self.prompt, self.messages, self.input_ids))
+        if sources != 1:
+            raise ValueError("prompt、messages、input_ids 必须且只能提供一个")
+        if not 0 <= self.temperature <= 2:
+            raise ValueError("temperature 必须在 [0, 2] 范围内")
+        if not 0 < self.top_p <= 1:
+            raise ValueError("top_p 必须在 (0, 1] 范围内")
+        if self.max_tokens <= 0:
+            raise ValueError("max_tokens 必须大于 0")
+        if self.input_ids is not None and not self.input_ids:
+            raise ValueError("input_ids 不能为空")
+        if self.messages is not None and not self.messages:
+            raise ValueError("messages 不能为空")
+
+
+@dataclass(frozen=True)
+class GenerationResult:
+    text: str
+    output_token_ids: list[int]
+    prompt_tokens: int
+    completion_tokens: int
+    finish_reason: str
+
+    @property
+    def total_tokens(self) -> int:
+        return self.prompt_tokens + self.completion_tokens
+
+
+@dataclass(frozen=True)
+class GenerationChunk:
+    text: str
+    token_id: int | None = None
+    finish_reason: str | None = None
+
+
+class GenerationEngine:
+    """为 CLI 与 HTTP 服务提供一致的输入校验、上下文和统计语义。"""
+
+    def __init__(self, model, tokenizer):
+        self.model = model
+        self.tokenizer = tokenizer
+
+    @property
+    def max_seq_len(self) -> int:
+        return int(self.model.config.max_seq_len)
+
+    def _prompt_ids(self, request: GenerationRequest) -> list[int]:
+        if request.input_ids is not None:
+            return list(request.input_ids)
+        if request.messages is not None:
+            budget = max(1, self.max_seq_len - request.max_tokens)
+            _, token_ids = fit_messages_to_context(self.tokenizer, request.messages, budget)
+            return token_ids
+        return list(self.tokenizer.encode(request.prompt or "", add_special_tokens=True))
+
+    def generate(self, request: GenerationRequest) -> GenerationResult:
+        prompt_ids = self._prompt_ids(request)
+        if len(prompt_ids) > self.max_seq_len:
+            raise ValueError(
+                f"输入长度 {len(prompt_ids)} 超过模型上限 {self.max_seq_len}"
+            )
+        if len(prompt_ids) == self.max_seq_len:
+            return GenerationResult("", [], len(prompt_ids), 0, "length")
+
+        if request.seed is not None:
+            torch.manual_seed(request.seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(request.seed)
+
+        device = next(self.model.parameters()).device
+        input_tensor = torch.tensor([prompt_ids], dtype=torch.long, device=device)
+        available = self.max_seq_len - len(prompt_ids)
+        max_new_tokens = min(request.max_tokens, available)
+        full_ids = generate(
+            self.model,
+            input_tensor,
+            max_new_tokens=max_new_tokens,
+            temperature=request.temperature,
+            top_p=request.top_p,
+            eos_token_id=self.tokenizer.eos_token_id,
+        )[0].tolist()
+        output_ids = full_ids[len(prompt_ids):]
+        eos_id = self.tokenizer.eos_token_id
+        hit_eos = bool(output_ids and eos_id is not None and output_ids[-1] == eos_id)
+        text = self.tokenizer.decode(output_ids, skip_special_tokens=True)
+        finish_reason = "stop" if hit_eos else "length"
+
+        stops = [request.stop] if isinstance(request.stop, str) else (request.stop or [])
+        stop_positions = [text.find(stop) for stop in stops if stop and stop in text]
+        if stop_positions:
+            text = text[: min(stop_positions)]
+            output_ids = list(self.tokenizer.encode(text, add_special_tokens=False))
+            finish_reason = "stop"
+
+        return GenerationResult(
+            text=text,
+            output_token_ids=output_ids,
+            prompt_tokens=len(prompt_ids),
+            completion_tokens=len(output_ids),
+            finish_reason=finish_reason,
+        )
+
+    def validate(self, request: GenerationRequest) -> None:
+        """在开始 HTTP 流之前完成不会运行模型的校验。"""
+        prompt_ids = self._prompt_ids(request)
+        if len(prompt_ids) > self.max_seq_len:
+            raise ValueError(f"输入长度 {len(prompt_ids)} 超过模型上限 {self.max_seq_len}")
+
+    def stream(self, request: GenerationRequest) -> Iterator[GenerationChunk]:
+        """使用 KV cache 逐 token 生成，使首块延迟和取消都真实生效。"""
+        prompt_ids = self._prompt_ids(request)
+        if len(prompt_ids) > self.max_seq_len:
+            raise ValueError(f"输入长度 {len(prompt_ids)} 超过模型上限 {self.max_seq_len}")
+        if len(prompt_ids) == self.max_seq_len:
+            yield GenerationChunk(text="", finish_reason="length")
+            return
+        if request.seed is not None:
+            torch.manual_seed(request.seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(request.seed)
+        device = next(self.model.parameters()).device
+        current = torch.tensor([prompt_ids], dtype=torch.long, device=device)
+        limit = min(request.max_tokens, self.max_seq_len - len(prompt_ids))
+        eos_id = self.tokenizer.eos_token_id
+        stops = [request.stop] if isinstance(request.stop, str) else (request.stop or [])
+        pending = ""
+        hold_back = max((len(stop) for stop in stops if stop), default=0) - 1
+        self.model.eval()
+        with torch.no_grad():
+            output = self.model(current, use_cache=True)
+            cache = output["past_key_values"]
+            logits = output["logits"][:, -1, :]
+            for index in range(limit):
+                token = _sample_next_token(logits, request.temperature, request.top_p)
+                token_id = int(token.item())
+                if eos_id is not None and token_id == eos_id:
+                    if pending:
+                        yield GenerationChunk(text=pending)
+                    yield GenerationChunk(text="", token_id=token_id, finish_reason="stop")
+                    return
+                text = self.tokenizer.decode([token_id], skip_special_tokens=True)
+                pending += text
+                positions = [pending.find(stop) for stop in stops if stop and stop in pending]
+                if positions:
+                    prefix = pending[:min(positions)]
+                    if prefix:
+                        yield GenerationChunk(text=prefix)
+                    yield GenerationChunk(text="", token_id=token_id, finish_reason="stop")
+                    return
+                safe_length = len(pending) - max(0, hold_back)
+                if safe_length > 0:
+                    yield GenerationChunk(text=pending[:safe_length], token_id=token_id)
+                    pending = pending[safe_length:]
+                if index + 1 < limit:
+                    output = self.model(token, past_key_values=cache, use_cache=True)
+                    cache = output["past_key_values"]
+                    logits = output["logits"][:, -1, :]
+        if pending:
+            yield GenerationChunk(text=pending)
+        yield GenerationChunk(text="", finish_reason="length")

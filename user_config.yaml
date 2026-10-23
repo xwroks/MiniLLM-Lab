@@ -1,0 +1,103 @@
+# ============================================
+# LLM-Lab 用户配置文件
+# 修改此文件来自定义训练参数
+#
+# 核心理念：8GB 只是"保底基线"，不是上限。
+# 程序启动时会自动探测你机器上真实的 GPU（显存 / bf16 / TF32 / FlashAttention），
+# 然后自适应地决定精度、batch、梯度累积等：
+#   - 12/16/24GB 的卡：自动放大 batch，训练更快
+#   - 4/6GB 的卡：自动收缩 batch、开启省显存模式，保证不 OOM
+#   - 没有 GPU：自动回退 CPU（fp32，很慢，仅用于跑通概念），并打印醒目警告提示如何安装 GPU 版
+# 下面绝大多数选项保持默认（auto / null）即可获得"综合最优"。
+# ============================================
+
+# ---------- 硬件配置 ----------
+hardware:
+  # 显存上限（GB）
+  #   null = 自动：按探测到的物理显存 × 0.92 使用（推荐，能吃满你的卡）
+  #   填数字 = 手动封顶（比如你想边训练边用显卡干别的，可填 6、8）
+  # 注意：手动值即使超过物理显存也会被截断到物理显存的 98%，防止配置错误 OOM
+  vram_limit_gb: null
+
+  # 训练设备：auto / cuda / cpu（GPU 优先；任何回退到 CPU 的情况都会打印醒目警告）
+  #   auto = 有 GPU 用 GPU，否则回退 CPU（推荐）
+  #   cuda = 优先 GPU；检测不到 GPU 时安全回退 CPU 并警告
+  #   cpu  = 强制 CPU（也会提示 CPU 训练很慢）
+  device: "auto"
+
+  # 混合精度：auto / bf16 / fp16 / fp32
+  #   auto = Ampere(30系)及以上用 bf16，更老的卡回退 fp16（推荐）
+  #   bf16 数值最稳、无需梯度缩放；fp16 更通用但会自动启用 GradScaler
+  #   fp32 最稳但最费显存、最慢（CPU 上固定用 fp32）
+  precision: "auto"
+
+  # 梯度检查点（Gradient Checkpointing）：auto / true / false
+  #   开启后前向不保存全部中间激活，反向时重算，激活显存约降到 30%，
+  #   代价是训练慢约 15~25%。auto = 显存偏紧（<7GB）时自动开启
+  gradient_checkpointing: "auto"
+
+  # 是否在训练开始前用"真实的一次前向+反向"实测校准 micro_batch_size
+  #   true（推荐）= 理论估算后再在你的卡上实测，最准，几乎不会 OOM
+  #   false = 只用理论公式估算
+  auto_tune: true
+
+  # 目标等效大 batch：micro_batch × 梯度累积步数 会自动凑到这个值附近
+  #   小显存卡用小 micro_batch + 多累积几步，也能获得和大 batch 一样稳定的训练
+  target_effective_batch_size: 32
+
+  # 显存安全机制
+  memory_safety:
+    # 显存峰值超过预算的百分之多少时打一次警告日志
+    warn_threshold: 0.85
+    # 万一仍然 OOM 了怎么办：
+    #   auto_reduce = 自动把 micro_batch 减半、重算累积步数并重试（推荐）
+    #   error       = 直接报错，让你手动调整
+    on_oom: "auto_reduce"
+
+# ---------- 模型配置 ----------
+model:
+  # 大小档位：tiny / small / standard / custom
+  # tiny      ~4.5M   最快，验证流程用
+  # small     ~26M    微缩全流程，教学主力
+  # standard  ~80M    完整产线，进阶层（更吃显存，小卡会自动开检查点+小 batch）
+  size_preset: "small"
+
+  # 如果 size_preset = "custom"，用下面的自定义配置
+  custom:
+    hidden_size: 512
+    num_layers: 8
+    num_heads: 8
+    num_kv_heads: 4
+    vocab_size: 6400
+
+# ---------- 训练配置 ----------
+training:
+  # 数据量档位
+  # miniature  1 万条    教学主力，分钟级反馈
+  # standard   全量      完整训练，小时级
+  dataset_size: "miniature"
+
+  pretrain:
+    epochs: 3
+    learning_rate: 5e-4
+    # micro_batch_size：null = 自动（理论估算 + GPU 实测）；填数字 = 手动锁定
+    micro_batch_size: null
+    # gradient_accumulation_steps：null = 自动按 target_effective_batch_size 凑；
+    # 填数字 = 手动指定累积步数
+    gradient_accumulation_steps: null
+    seq_len: 512
+
+  sft:
+    epochs: 3
+    learning_rate: 2e-5
+    micro_batch_size: null
+    gradient_accumulation_steps: null
+    seq_len: 512
+
+  dpo:
+    epochs: 1
+    learning_rate: 5e-7
+    micro_batch_size: null        # DPO 双模型（policy+ref），自动算出来会更小
+    gradient_accumulation_steps: null
+    seq_len: 512
+    beta: 0.1                     # DPO 温度系数，控制偏离参考模型的程度

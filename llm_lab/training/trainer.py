@@ -1,0 +1,311 @@
+"""统一、可恢复的单机训练状态机。"""
+
+from __future__ import annotations
+
+import contextlib
+from dataclasses import dataclass
+from typing import Callable, Iterable
+
+import torch
+
+from pipeline.train.trainer import accumulation_group_size
+
+from .checkpoints import CheckpointCompatibility, CheckpointManager
+from .control import (
+    ContinueTrainingControl,
+    ControlDecision,
+    TrainingControl,
+    TrainingPaused,
+    TrainingTerminated,
+)
+from .events import TrainingEvent
+from .state import TrainerState
+
+
+class TrainingOOMError(RuntimeError):
+    """OOM 重试耗尽。"""
+
+
+@dataclass
+class TrainingSummary:
+    state: TrainerState
+    metrics: dict[str, float]
+
+
+def _to_device(value, device: str):
+    if torch.is_tensor(value):
+        return value.to(device)
+    if isinstance(value, tuple):
+        return tuple(_to_device(item, device) for item in value)
+    if isinstance(value, list):
+        return [_to_device(item, device) for item in value]
+    if isinstance(value, dict):
+        return {key: _to_device(item, device) for key, item in value.items()}
+    return value
+
+
+class Trainer:
+    def __init__(
+        self,
+        model,
+        optimizer,
+        scheduler,
+        strategy,
+        dataloader: Iterable,
+        checkpoint_manager: CheckpointManager,
+        compatibility: CheckpointCompatibility,
+        *,
+        epochs: int,
+        device: str,
+        context=None,
+        scaler=None,
+        accumulation_steps: int = 1,
+        grad_clip: float = 1.0,
+        checkpoint_every_updates: int = 1,
+        max_oom_retries: int = 3,
+        autocast_factory: Callable = contextlib.nullcontext,
+        event_sink: Callable[[TrainingEvent], None] | None = None,
+        artifacts=None,
+        control: TrainingControl | None = None,
+    ):
+        if epochs <= 0 or accumulation_steps <= 0:
+            raise ValueError("epochs 和 accumulation_steps 必须大于 0")
+        self.model = model
+        self.optimizer = optimizer
+        self.scheduler = scheduler
+        self.strategy = strategy
+        self.dataloader = dataloader
+        self.checkpoints = checkpoint_manager
+        self.compatibility = compatibility
+        self.epochs = epochs
+        self.device = device
+        self.context = context
+        self.scaler = scaler
+        self.accumulation_steps = accumulation_steps
+        self.grad_clip = grad_clip
+        self.checkpoint_every_updates = max(1, checkpoint_every_updates)
+        self.max_oom_retries = max_oom_retries
+        self.autocast_factory = autocast_factory
+        self.event_sink = event_sink or (lambda event: None)
+        self.artifacts = artifacts
+        self.control = control or ContinueTrainingControl()
+        self.state = TrainerState()
+        self.last_metrics: dict[str, float] = {}
+        self.adaptive_chunk_size: int | None = None
+        self._active_chunk_size: int | None = None
+
+    def fit(
+        self,
+        resume_from=None,
+        max_updates: int | None = None,
+    ) -> TrainingSummary:
+        if self.artifacts is None:
+            return self._fit_impl(resume_from, max_updates)
+        self.artifacts.finish("running")
+        try:
+            summary = self._fit_impl(resume_from, max_updates)
+        except TrainingPaused as exc:
+            self.artifacts.finish("paused", exc, checkpoint=str(exc.checkpoint))
+            raise
+        except TrainingTerminated as exc:
+            self.artifacts.finish("interrupted", exc, checkpoint=str(exc.checkpoint))
+            raise
+        except KeyboardInterrupt as exc:
+            self.artifacts.finish("interrupted", exc)
+            raise
+        except Exception as exc:
+            self.artifacts.finish("failed", exc)
+            raise
+        self.artifacts.finish(
+            summary.state.status,
+            update_step=summary.state.update_step,
+            epoch=summary.state.epoch,
+            metrics=summary.metrics,
+        )
+        return summary
+
+    def _fit_impl(
+        self,
+        resume_from=None,
+        max_updates: int | None = None,
+    ) -> TrainingSummary:
+        if resume_from is not None:
+            loaded = self.checkpoints.load(
+                resume_from,
+                self.model,
+                self.optimizer,
+                self.scheduler,
+                self.scaler,
+                self.compatibility,
+            )
+            self.state = loaded.state
+            self.state.status = "running"
+        else:
+            self.state = TrainerState()
+            self._save_recovery()
+
+        while self.state.epoch < self.epochs:
+            try:
+                completed = self._run_from_state(max_updates)
+                if not completed:
+                    self.state.status = "interrupted"
+                    self._save_recovery()
+                    return TrainingSummary(self.state, dict(self.last_metrics))
+            except torch.cuda.OutOfMemoryError as exc:
+                retry = self.state.oom_retries + 1
+                if retry > self.max_oom_retries:
+                    self.state.status = "failed"
+                    raise TrainingOOMError(
+                        f"OOM 重试耗尽: {self.max_oom_retries}"
+                    ) from exc
+                failed_chunk = self._active_chunk_size or 1
+                self.adaptive_chunk_size = max(1, failed_chunk // 2)
+                loaded = self.checkpoints.load(
+                    self.checkpoints.latest_path(),
+                    self.model,
+                    self.optimizer,
+                    self.scheduler,
+                    self.scaler,
+                    self.compatibility,
+                )
+                self.state = loaded.state
+                self.state.oom_retries = retry
+                self.optimizer.zero_grad(set_to_none=True)
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                self.event_sink(TrainingEvent("oom_retry", {
+                    "retry": retry, "compute_chunk_size": self.adaptive_chunk_size,
+                }))
+
+        self.state.status = "completed"
+        self._save_recovery()
+        return TrainingSummary(self.state, dict(self.last_metrics))
+
+    def _run_from_state(self, max_updates: int | None) -> bool:
+        total_batches = len(self.dataloader)
+        batch_sampler = getattr(self.dataloader, "batch_sampler", None)
+        set_epoch = getattr(batch_sampler, "set_epoch", None)
+        if callable(set_epoch):
+            set_epoch(self.state.epoch)
+        self.model.train()
+        self.optimizer.zero_grad(set_to_none=True)
+        start_batch = self.state.batch_index
+
+        for micro_idx, raw_batch in enumerate(self.dataloader):
+            if micro_idx < start_batch:
+                continue
+            batch = _to_device(raw_batch, self.device)
+            group_size = accumulation_group_size(
+                micro_idx, total_batches, self.accumulation_steps
+            )
+            self.last_metrics = self._compute_and_backward(batch, group_size)
+            labels = batch[1]
+            if torch.is_tensor(labels) and labels.ndim >= 2:
+                if len(batch) >= 4:
+                    valid = labels.ne(-100).sum() + batch[3].ne(-100).sum()
+                    total = labels.numel() + batch[3].numel()
+                else:
+                    valid = labels.ne(-100).sum()
+                    total = labels.numel()
+                self.last_metrics["padding_ratio"] = 1.0 - float(valid) / max(1, total)
+
+            boundary = (micro_idx + 1) % self.accumulation_steps == 0
+            is_last = micro_idx + 1 == total_batches
+            if not (boundary or is_last):
+                continue
+
+            if self.scaler is not None:
+                self.scaler.unscale_(self.optimizer)
+            if self.grad_clip > 0:
+                torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
+            if self.scaler is not None:
+                self.scaler.step(self.optimizer)
+                self.scaler.update()
+            else:
+                self.optimizer.step()
+            if self.scheduler is not None:
+                self.scheduler.step()
+            self.optimizer.zero_grad(set_to_none=True)
+
+            self.state.micro_step = 0
+            self.state.update_step += 1
+            self.state.batch_index = micro_idx + 1
+            self.event_sink(
+                TrainingEvent(
+                    "train.progress",
+                    {
+                        "update_step": self.state.update_step,
+                        "micro_step": self.state.micro_step,
+                        "epoch": self.state.epoch,
+                        **self.last_metrics,
+                    },
+                )
+            )
+            if self.state.update_step % self.checkpoint_every_updates == 0:
+                self._save_recovery()
+            decision = self.control.poll(self.state)
+            if decision is not ControlDecision.CONTINUE:
+                self.state.status = (
+                    "paused" if decision is ControlDecision.PAUSE else "interrupted"
+                )
+                checkpoint = self._save_recovery()
+                self.event_sink(
+                    TrainingEvent(
+                        "train.controlled_stop",
+                        {
+                            "decision": decision.value,
+                            "checkpoint": str(checkpoint),
+                            "update_step": self.state.update_step,
+                        },
+                    )
+                )
+                exception = (
+                    TrainingPaused
+                    if decision is ControlDecision.PAUSE
+                    else TrainingTerminated
+                )
+                raise exception(checkpoint, self.state)
+            if max_updates is not None and self.state.update_step >= max_updates:
+                return False
+
+        self.state.epoch += 1
+        self.state.batch_index = 0
+        return True
+
+    def _compute_and_backward(self, batch, group_size: int) -> dict[str, float]:
+        first_tensor = next((value for value in batch if torch.is_tensor(value) and value.ndim > 0), None)
+        logical_size = int(first_tensor.shape[0]) if first_tensor is not None else 1
+        chunk_size = min(self.adaptive_chunk_size or logical_size, logical_size)
+        self._active_chunk_size = chunk_size
+        totals: dict[str, float] = {}
+        for start in range(0, logical_size, chunk_size):
+            end = min(start + chunk_size, logical_size)
+            current_size = end - start
+            sub_batch = tuple(
+                value[start:end]
+                if torch.is_tensor(value) and value.ndim > 0 and value.shape[0] == logical_size
+                else value
+                for value in batch
+            )
+            with self.autocast_factory():
+                output = self.strategy.compute(self.model, sub_batch, self.context)
+                loss = output.loss * (current_size / logical_size) / group_size
+            if self.scaler is not None:
+                self.scaler.scale(loss).backward()
+            else:
+                loss.backward()
+            for name, value in output.metrics.items():
+                totals[name] = totals.get(name, 0.0) + float(value) * current_size
+        self._active_chunk_size = None
+        return {name: total / logical_size for name, total in totals.items()}
+
+    def _save_recovery(self):
+        return self.checkpoints.save(
+            "latest",
+            self.model,
+            self.optimizer,
+            self.scheduler,
+            self.scaler,
+            self.state,
+            self.compatibility,
+        )

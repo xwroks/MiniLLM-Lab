@@ -1,0 +1,159 @@
+"""
+Lab 01: 向量——把世界变成数字
+
+实验目标：
+- 理解向量就是一串数字，每个数字代表一个特征维度
+- 学会向量加法、点积、余弦相似度、欧氏距离
+- 用 7 种动物的例子，证明「猫和老虎比猫和金鱼更像」
+
+用法：
+    uv run python labs/01_vector.py
+"""
+
+import sys
+from pathlib import Path
+
+import torch
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+from core.output import configure_console_output
+
+
+def cosine_similarity(a: torch.Tensor, b: torch.Tensor) -> float:
+    """余弦相似度：两个向量方向越接近，值越接近 1。范围 [-1, 1]。"""
+    return torch.dot(a, b) / (a.norm() * b.norm() + 1e-8)
+
+
+def euclidean_distance(a: torch.Tensor, b: torch.Tensor) -> float:
+    """欧氏距离：两个向量端点之间的直线距离，越小越相似。"""
+    return torch.norm(a - b).item()
+
+
+def main():
+    configure_console_output()
+    print("=" * 60)
+    print("  Lab 01: 向量——把世界变成数字")
+    print("=" * 60)
+    print()
+    print("计算机只认识数字。向量就是一串数字，用来表示任何事物。")
+    print("大模型里，每个词、每个字都用一个向量来表示。")
+    print()
+
+    # [1] 什么是向量：7 种动物的 4 维向量
+    print("[1] 什么是向量？7 种动物的 4 维表示")
+    print()
+    print("  4 个维度：[大小, 凶猛, 会飞, 水生]，取值 0~1")
+    print()
+
+    cat    = torch.tensor([0.25, 0.20, 0.0, 0.0])  # 小，有点凶，不会飞，不水生
+    dog    = torch.tensor([0.45, 0.50, 0.0, 0.0])  # 中等，比较凶，不会飞，不水生
+    tiger  = torch.tensor([0.90, 0.85, 0.0, 0.0])  # 大，很凶，不会飞，不水生
+    shark  = torch.tensor([0.80, 0.75, 0.0, 1.0])  # 大，很凶，不会飞，水生
+    rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])  # 小，温顺，不会飞，不水生
+    bird   = torch.tensor([0.15, 0.10, 1.0, 0.0])  # 小，温顺，会飞，不水生
+    fish   = torch.tensor([0.05, 0.02, 0.0, 1.0])  # 很小，温顺，不会飞，水生
+
+    animals = [("猫", cat), ("狗", dog), ("老虎", tiger), ("鲨鱼", shark),
+               ("兔子", rabbit), ("鸟", bird), ("金鱼", fish)]
+    for name, vec in animals:
+        print(f"  {name:4s} = {vec.tolist()}")
+    print()
+    print("  规律：猫、狗、老虎都是陆地哺乳动物（前两维递增，后两维为0）")
+    print("       鲨鱼和金鱼都是水生（第4维为1），但大小和凶猛度不同")
+    print("       鸟的「会飞」维度是1，和其他动物区分开")
+    print()
+
+    # [2] 向量加法：把特征组合在一起
+    print("[2] 向量加法——对应位置相加")
+    print()
+    print("  猫 + 老虎 =", (cat + tiger).tolist())
+    print("  含义：比老虎还大还凶的「超级猫科动物」")
+    print()
+    print("  鸟 + 金鱼 =", (bird + fish).tolist())
+    print("  含义：既会飞又会水的「飞鱼」——向量能组合出自然界不存在的概念")
+    print()
+    print("  经典类比：国王 - 男人 + 女人 ≈ 女王")
+    print("  说明向量空间里藏着语义关系")
+    print()
+
+    # [3] 点积：对应位置相乘再相加
+    print("[3] 点积——对应位置相乘再相加")
+    print()
+    pairs = [("猫", "老虎", cat, tiger), ("猫", "狗", cat, dog),
+             ("猫", "兔子", cat, rabbit), ("猫", "金鱼", cat, fish),
+             ("老虎", "鲨鱼", tiger, shark)]
+    for n1, n2, v1, v2 in pairs:
+        dot = torch.dot(v1, v2)
+        print(f"  {n1}·{n2} = {dot.item():.3f}")
+    print()
+    print("  点积越大，两个向量越「同向」。")
+    print("  注意：老虎·鲨鱼(1.358) > 猫·老虎(0.395)，因为老虎和鲨鱼的向量更长")
+    print("  → 点积受向量长度影响，不公平！")
+    print()
+
+    # [4] 余弦相似度：只看方向，不看长度
+    print("[4] 余弦相似度——只看方向，不看长度")
+    print()
+    print("  公式：cos(a,b) = a·b / (|a| × |b|)，范围 [-1, 1]")
+    print()
+    for n1, n2, v1, v2 in pairs:
+        cos = cosine_similarity(v1, v2)
+        print(f"  cos({n1}, {n2}) = {cos:.4f}")
+    print()
+    print("  猫和老虎的余弦相似度(0.997)最高，因为它们都是陆地食肉动物")
+    print("  余弦相似度消除了长度影响，只比较方向——这是大模型的标准做法")
+    print()
+
+    # [5] 欧氏距离：端点之间的直线距离
+    print("[5] 欧氏距离——两个向量端点之间的直线距离")
+    print()
+    print("  公式：dist(a,b) = √((a₁-b₁)² + (a₂-b₂)² + ...)")
+    print()
+    dist_pairs = [("猫", "老虎", cat, tiger), ("猫", "狗", cat, dog),
+                  ("猫", "兔子", cat, rabbit)]
+    for n1, n2, v1, v2 in dist_pairs:
+        dist = euclidean_distance(v1, v2)
+        print(f"  距离({n1}, {n2}) = {dist:.3f}")
+    print()
+    print("  欧氏距离看「绝对位置差」，余弦相似度看「方向差」")
+    print("  大模型用词向量时，通常用余弦相似度")
+    print()
+
+    # [6] 高维向量
+    print("[6] 高维向量——大模型里用 256~4096 维")
+    print()
+    high_dim = torch.randn(512)
+    print(f"  创建了一个 512 维向量（大模型的典型配置）")
+    print(f"  前 5 维: {[round(x, 3) for x in high_dim[:5].tolist()]}")
+    print(f"  向量长度（模）: {high_dim.norm():.2f}")
+    print()
+    print("  本项目 MiniMind: 256 维 | GPT-2: 768 维 | GPT-3: 12288 维")
+    print("  维度越高，能表达的特征越细腻，但计算量也越大")
+    print("  这些特征不是人为指定的，是模型自己从数据中学出来的")
+    print()
+
+    # 自检
+    print("=" * 60)
+    print("  ✅ 你应该看到：")
+    print("=" * 60)
+    print()
+    print("  1. 7 种动物各用 4 个数字表示，语义相近的向量也相近")
+    print("  2. 向量加法 = 对应位置相加，能组合出新概念")
+    print("  3. 点积 = 对应位置相乘再相加，但受长度影响")
+    print("  4. 余弦相似度消除长度影响，猫和老虎最像(0.997)")
+    print("  5. 欧氏距离衡量绝对位置差")
+    print("  6. 大模型用 256~4096 维高维向量")
+    print()
+    print("  💡 关键理解：")
+    print("     - 大模型把每个词都变成一个高维向量")
+    print("     - 语义相近的词，向量方向也相近")
+    print("     - 余弦相似度是计算「词义相近」的核心工具")
+    print()
+    print("  👉 下一步：跑 labs/02_matrix.py，看看矩阵怎么把一组数字变成另一组")
+    print()
+
+
+if __name__ == "__main__":
+    main()

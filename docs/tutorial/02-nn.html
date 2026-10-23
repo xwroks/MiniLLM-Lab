@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第2篇 神经网络 - LLM-Lab 教程</title>
+<style>
+/* ===== 设计 Token ===== */
+:root {
+  --bg: #FAF8F5;
+  --bg-sidebar: #F0EDE8;
+  --bg-code: #1E1E2E;
+  --bg-code-inline: #EDE9E3;
+  --text: #1A1F2E;
+  --text-secondary: #5A6172;
+  --text-muted: #6B7280;
+  --accent: #4F46E5;
+  --accent-light: #EEF0FF;
+  --accent-hover: #4338CA;
+  --border: #E2DED7;
+  --border-light: #ECE8E1;
+  --code-text: #E4E4E7;
+  --code-comment: #6C7086;
+  --code-keyword: #C4B5FD;
+  --code-string: #A6E3A1;
+  --code-function: #89B4FA;
+  --warning-bg: #FFF8E6;
+  --warning-border: #F59E0B;
+  --tip-bg: #EFF6FF;
+  --tip-border: #3B82F6;
+  --success-bg: #F0FDF4;
+  --success-border: #22C55E;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --radius: 8px;
+  --radius-sm: 4px;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  --bg-card: #1A1F2E;
+  --text-on-dark: #E4E4E7;
+  --text-secondary-on-dark: #A0A8B8;
+  --accent-on-dark: #818CF8;
+}
+
+/* ===== 基础重置 ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.8;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== 布局 ===== */
+.layout { display: flex; min-height: 100vh; }
+
+/* 侧边栏 */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  padding: 32px 0;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+.sidebar-header {
+  padding: 0 24px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+}
+.sidebar-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.sidebar-nav { padding: 0 12px; }
+.nav-group { margin-bottom: 8px; }
+.nav-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 12px 12px 6px;
+}
+.nav-link {
+  display: block;
+  padding: 7px 12px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+  line-height: 1.5;
+}
+.nav-link:hover { background: var(--accent-light); color: var(--accent); }
+.nav-link.active { background: var(--accent); color: white; font-weight: 500; }
+.nav-link .num {
+  display: inline-block;
+  width: 22px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.nav-link.active .num { color: rgba(255,255,255,0.7); }
+
+/* 主内容 */
+.main {
+  margin-left: 280px;
+  flex: 1;
+  max-width: 100%;
+}
+.content {
+  max-width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 48px 40px 80px;
+}
+
+/* ===== 头部 Hero ===== */
+.hero {
+  padding: 64px 0 48px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 48px;
+}
+.hero-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-light);
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-bottom: 20px;
+  letter-spacing: 0.02em;
+}
+.hero h1 {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+}
+.hero p {
+  font-size: 17px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 640px;
+}
+.hero-meta {
+  display: flex;
+  gap: 24px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+.hero-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.hero-meta-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* 学习路径图 */
+.path-overview {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  margin-top: 32px;
+  box-shadow: var(--shadow-sm);
+}
+.path-overview h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.path-stages { display: flex; flex-direction: column; gap: 0; }
+.path-stage {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  position: relative;
+}
+.path-stage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 36px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--border);
+}
+.path-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.path-stage-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.path-stage-info p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+/* ===== 章节 ===== */
+.chapter { margin-bottom: 64px; }
+.chapter-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--text);
+}
+.chapter-num {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+.chapter h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.chapter h3 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 32px 0 14px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.4;
+}
+.chapter h4 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 24px 0 10px;
+}
+.chapter p { margin-bottom: 16px; color: var(--text); }
+.chapter ul, .chapter ol { margin: 0 0 16px 24px; }
+.chapter li { margin-bottom: 8px; line-height: 1.7; }
+.chapter strong { font-weight: 600; color: var(--text); }
+.chapter a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.15s; }
+.chapter a:hover { border-bottom-color: var(--accent); }
+
+/* 引用块 */
+.chapter blockquote {
+  background: var(--accent-light);
+  border-left: 3px solid var(--accent);
+  padding: 14px 20px;
+  margin: 20px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+.chapter blockquote p { margin-bottom: 0; }
+
+/* 提示框 */
+.callout {
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  margin: 20px 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  border: 1px solid;
+}
+.callout-tip { background: var(--tip-bg); border-color: var(--tip-border); color: #1E40AF; }
+.callout-warning { background: var(--warning-bg); border-color: var(--warning-border); color: #92400E; }
+.callout-success { background: var(--success-bg); border-color: var(--success-border); color: #166534; }
+.callout-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* 代码块 */
+.code-block {
+  position: relative;
+  background: var(--bg-code);
+  border-radius: var(--radius);
+  margin: 20px 0;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.code-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.code-lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--code-comment);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.copy-btn {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--code-comment);
+  font-size: 11px;
+  padding: 5px 12px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: all 0.15s;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { border-color: var(--success-border); color: var(--success-border); }
+.code-block pre {
+  padding: 16px 20px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--code-text);
+}
+.code-block code { font-family: inherit; }
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-code-inline);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  color: var(--accent-hover);
+  font-weight: 500;
+  vertical-align: baseline;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+/* 表格 */
+.table-wrap { overflow-x: auto; margin: 20px 0; border-radius: var(--radius); border: 1px solid var(--border); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  background: white;
+}
+thead { background: var(--bg-sidebar); }
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+  font-size: 13px;
+}
+td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--accent-light); }
+
+/* 动手实验卡片 */
+.hands-on {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 24px 0;
+  box-shadow: var(--shadow-sm);
+}
+.hands-on-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.hands-on-title svg { width: 18px; height: 18px; }
+
+/* 自己想想看 */
+.think-box {
+  background: linear-gradient(135deg, #F5F3FF 0%, #F0EDE8 100%);
+  border: 1px solid #DDD6FE;
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin: 24px 0;
+}
+.think-box-title {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.think-box ol { margin-left: 20px; margin-bottom: 0; }
+.think-box li { margin-bottom: 6px; font-size: 14.5px; color: var(--text-secondary); }
+
+/* 对应代码 */
+.figure {
+  margin: 24px 0;
+  padding: 24px 20px 16px;
+  background: rgba(26, 31, 46, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(45, 51, 72, 0.6);
+  border-radius: 12px;
+  text-align: center;
+  overflow-x: auto;
+}
+.figure svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.chapter .figure-caption {
+  margin-top: 14px;
+  margin-bottom: 0;
+  font-size: 13.5px;
+  color: #DCE2EE;
+  text-align: center;
+  line-height: 1.6;
+  font-weight: 400;
+}
+.chapter .figure-caption strong {
+  color: #C7D2FE;
+  font-weight: 600;
+}
+.code-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--bg-sidebar);
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+}
+
+/* 页脚 */
+.footer {
+  margin-top: 80px;
+  padding: 40px 0;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.footer a { color: var(--accent); text-decoration: none; }
+
+/* 回到顶部 */
+.back-top {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.25s ease;
+  z-index: 200;
+}
+.back-top.visible { opacity: 1; transform: translateY(0); }
+.back-top:hover { background: var(--accent-hover); }
+.back-top svg { width: 20px; height: 20px; }
+
+/* 移动端菜单按钮 */
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: 16px; left: 16px;
+  z-index: 300;
+  width: 40px; height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: white;
+  border: none;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+}
+.menu-toggle svg { width: 20px; height: 20px; }
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 99;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .menu-toggle { display: flex; }
+  .overlay.active { display: block; }
+  .main { margin-left: 0; }
+  .content { padding: 72px 24px 60px; max-width: 100%; }
+  .hero h1 { font-size: 30px; }
+  .chapter h2 { font-size: 20px; }
+  .hero { padding: 32px 0 32px; }
+}
+@media (max-width: 600px) {
+  .content { padding: 64px 18px 48px; max-width: 100%; }
+  .hero h1 { font-size: 26px; }
+  .chapter h2 { font-size: 18px; }
+  .chapter h3 { font-size: 17px; }
+  .code-block pre { font-size: 12px; padding: 12px 14px; }
+  .path-overview { padding: 20px; }
+}
+
+/* 打印 */
+@media print {
+  .sidebar, .menu-toggle, .back-top, .overlay { display: none !important; }
+  .main { margin-left: 0; }
+  .content { padding: 0; max-width: 100%; }
+  .code-block { break-inside: avoid; }
+  .chapter { break-inside: avoid-page; }
+}
+</style>
+<style>
+<style>
+/* 内容页面在iframe中：去掉侧边栏相关布局 */
+body {
+  background: var(--bg);
+}
+.layout {
+  display: block;
+}
+.sidebar-nav, .menu-toggle, .overlay {
+  display: none !important;
+}
+.main {
+  margin-left: 0 !important;
+}
+.content {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 40px 80px;
+}
+@media (max-width: 768px) {
+  .content { padding: 24px 16px 60px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="main">
+<div class="content">
+<section class="chapter" id="ch6">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 06 · 神经网络</span>
+          <h2>神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+            </defs>
+            <circle cx="80" cy="50" r="18" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="55" text-anchor="middle" fill="#93c5fd" font-size="12">x1</text>
+            <circle cx="80" cy="110" r="18" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="115" text-anchor="middle" fill="#93c5fd" font-size="12">x2</text>
+            <circle cx="80" cy="170" r="18" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="175" text-anchor="middle" fill="#93c5fd" font-size="12">x3</text>
+            <text x="140" y="45" fill="#F59E0B" font-size="11">w1</text>
+            <text x="140" y="105" fill="#F59E0B" font-size="11">w2</text>
+            <text x="140" y="165" fill="#F59E0B" font-size="11">w3</text>
+            <line x1="98" y1="50" x2="260" y2="100" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <line x1="98" y1="110" x2="260" y2="105" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <line x1="98" y1="170" x2="260" y2="115" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <circle cx="300" cy="110" r="35" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+            <text x="300" y="100" text-anchor="middle" fill="#c7d2fe" font-size="11">Σ加权</text>
+            <text x="300" y="118" text-anchor="middle" fill="#c7d2fe" font-size="11">+b</text>
+            <text x="300" y="135" text-anchor="middle" fill="#A8B5C8" font-size="9">z=Σwx+b</text>
+            <line x1="335" y1="110" x2="395" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <text x="365" y="100" text-anchor="middle" fill="#A8B5C8" font-size="10">激活</text>
+            <rect x="395" y="85" width="70" height="50" rx="6" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
+            <text x="430" y="105" text-anchor="middle" fill="#22D3EE" font-size="11">f(z)</text>
+            <text x="430" y="122" text-anchor="middle" fill="#A8B5C8" font-size="9">激活函数</text>
+            <line x1="465" y1="110" x2="530" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow6)"/>
+            <circle cx="555" cy="110" r="18" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+            <text x="555" y="115" text-anchor="middle" fill="#4ADE80" font-size="12">y</text>
+            <text x="300" y="195" text-anchor="middle" fill="#A8B5C8" font-size="11">输出 y = f(w1·x1 + w2·x2 + w3·x3 + b)</text>
+          </svg>
+          <p class="figure-caption"><strong>图 6-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>人脑有大约 860 亿个神经元，每个神经元都很简单——接收其他神经元的信号，汇总后决定是否「放电」把信号传下去。这么简单的东西，组合起来怎么就能产生智能？人工神经网络里的「神经元」又是怎么工作的？</p>
+
+        <h3>最小方案：加权求和 + 阈值</h3>
+        <p>最朴素的人工神经元（感知机）：接收多个输入，每个输入乘以一个权重（表示这个输入有多重要），加起来得到一个总分。如果总分超过阈值，就输出1（激活）；否则输出0（不激活）。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">一个例子：判断「要不要出门」</div>
+          <p style="margin:0 0 8px">输入：天气好(1)、有朋友约(1)、今天休息(0)</p>
+          <p style="margin:0 0 8px">权重：天气(0.5)、朋友(0.4)、休息(0.3)</p>
+          <p style="margin:0 0 8px">总分 = 1×0.5 + 1×0.4 + 0×0.3 = 0.9</p>
+          <p style="margin:0">阈值=0.8，0.9>0.8 → 出门！</p>
+        </div>
+
+        <h3>发现不足：只有「开/关」，学不了复杂的东西</h3>
+        <p>感知机只有0和1两种输出，是一个硬阈值。这导致两个问题：第一，不可导——阈值跳变无法用梯度下降优化；第二，表达能力有限——单个感知机只能解决线性可分问题（比如AND、OR），连XOR（异或）都解决不了。</p>
+
+        <h3>迭代：把硬阈值换成平滑的激活函数</h3>
+        <p>把「超过阈值就输出1」换成一个平滑的函数，让输出可以是0到1之间的任意值。这个函数叫<strong>激活函数（Activation Function）</strong>。这样神经元的输出就是连续的、可导的，可以用梯度下降来学习权重。</p>
+        <p>加上一个<strong>偏置（Bias）</strong>——相当于阈值的可学习版本，让神经元可以自己调整「什么时候该激活」。</p>
+        <p>于是一个现代神经元的计算变成：<span class="inline-code">输出 = 激活函数(加权和 + 偏置)</span>。</p>
+
+        <h3>神经元的三个组成部分</h3>
+        <ul>
+          <li><strong>权重（Weights）</strong>：每个输入的重要程度，是训练中要学习的参数。</li>
+          <li><strong>偏置（Bias）</strong>：调整激活的门槛，也是可学习的参数。</li>
+          <li><strong>激活函数</strong>：引入非线性，让网络能学复杂的模式。下一章详细讲。</li>
+        </ul>
+
+        <h3>为什么叫「神经网络」</h3>
+        <p>把很多个神经元排成一层，再把很多层叠起来，就得到了神经网络。每层的神经元接收上一层的输出，计算后传给下一层。信息从输入层流向输出层，中间的层叫「隐藏层」。只要网络足够大、足够深，理论上可以拟合任何函数——这就是「万能近似定理」。</p>
+
+        <h3>总结</h3>
+        <p>从「人脑神经元怎么工作」出发，我们先做了最简单的感知机（加权求和+硬阈值），发现它不可导、表达能力弱，于是换成平滑的激活函数+可学习的偏置。一个神经元就是「加权求和+激活」，很多神经元叠起来就是神经网络。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：亲手构建一个神经元
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/05_neuron.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手构建一个神经元，理解权重、偏置和激活函数的作用。</p>
+        </div>
+        
+        <h3>代码精读：05_neuron.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>x = torch.tensor([0.5, 0.3])  # 2个输入
+w = torch.tensor([0.8, -0.5])  # 2个权重（模型要学的参数）
+b = torch.tensor(0.1)  # 偏置
+z = torch.dot(x, w) + b  # 加权和 = x·w + b
+output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出</code></pre>
+        </div>
+        <p>一个神经元 = <code>加权和 + 激活函数</code>。<code>torch.dot(x, w)</code> 算加权和，<code>sigmoid</code> 把它压缩到 0-1 之间。大模型就是把几百万个这样的神经元堆起来。</p>
+<div class="code-ref">对应代码：labs/05_neuron.py</div>
+      </section>
+
+
+      <!-- ========== 激活函数——给网络引入「弯折」 ========== -->
+<section class="chapter" id="ch7">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 07 · 神经网络</span>
+          <h2>激活函数——为什么一百层直线叠起来还是直线？</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 290"ns="http://www.w3.org/2000/svg">
+            <line x1="50" y1="140" x2="560" y2="140" stroke="#475569" stroke-width="1"/>
+            <line x1="300" y1="20" x2="300" y2="260" stroke="#475569" stroke-width="1"/>
+            <text x="640" y="145" text-anchor="end" fill="#A8B5C8" font-size="10">x</text>
+            <text x="295" y="15" fill="#A8B5C8" font-size="10">y</text>
+            <path d="M 50 200 Q 200 195 280 160 Q 300 140 320 120 Q 400 85 560 80" fill="none" stroke="#3b82f6" stroke-width="2"/>
+            <text x="480" y="75" fill="#93c5fd" font-size="11">Sigmoid (0~1)</text>
+            <path d="M 50 210 Q 250 205 290 160 Q 300 140 310 120 Q 350 75 560 70" fill="none" stroke="#f59e0b" stroke-width="2"/>
+            <text x="480" y="60" fill="#F59E0B" font-size="11">Tanh (-1~1)</text>
+            <path d="M 50 140 L 298 140 L 302 138 L 560 30" fill="none" stroke="#22c55e" stroke-width="2.5"/>
+            <text x="480" y="25" fill="#4ADE80" font-size="11">ReLU (max(0,x))</text>
+            <path d="M 50 155 Q 200 152 280 145 Q 300 140 320 130 Q 400 95 560 50" fill="none" stroke="#06b6d4" stroke-width="2" stroke-dasharray="5,3"/>
+            <text x="480" y="45" fill="#22D3EE" font-size="11">SwiGLU (现代)</text>
+            <text x="300" y="275" text-anchor="middle" fill="#A8B5C8" font-size="11">激活函数演化：Sigmoid→Tanh→ReLU→SwiGLU，解决梯度消失并增强表达</text>
+          </svg>
+          <p class="figure-caption"><strong>图 7-1</strong> 四种激活函数对比：Sigmoid/Tanh 有梯度消失问题，ReLU 简单高效，SwiGLU 是现代大模型首选</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>上一章说，一个神经元就是「加权求和+激活函数」。但如果没有激活函数，神经元的输出就是输入的线性函数。那把很多层线性函数叠起来，结果还是一个线性函数——一百层和一层没有区别。激活函数到底做了什么，让深度网络有意义？</p>
+
+        <h3>最小方案：不用激活函数</h3>
+        <p>假设两层网络，每层都是线性变换：第一层 y = W1·x + b1，第二层 z = W2·y + b2。代入得到 z = W2·(W1·x+b1)+b2 = (W2·W1)·x + (W2·b1+b2)。这还是一个线性函数，等效于一层。</p>
+
+        <h3>发现不足：线性函数的组合还是线性函数</h3>
+        <p>没有激活函数，不管叠多少层，整个网络都等价于一个线性变换。而现实世界的问题（图像识别、语言理解）几乎都是非线性的——线性函数根本学不了。我们需要在层与层之间引入「弯折」，让网络能表达复杂的非线性函数。</p>
+
+        <h3>迭代：激活函数引入非线性</h3>
+        <p><strong>激活函数</strong>就是一个非线性函数，夹在两层线性变换之间。它把「直线」掰弯，让叠层有意义。常见的激活函数：</p>
+
+        <h4>Sigmoid</h4>
+        <p>把任意输入压缩到 (0,1) 之间。公式：σ(x) = 1/(1+e^(-x))。早期神经网络常用，但有两个问题：输入很大或很小时梯度几乎为0（梯度消失），输出不是0均值（训练不稳定）。现在很少在隐藏层用了。</p>
+
+        <h4>Tanh</h4>
+        <p>把输入压缩到 (-1,1)，输出是0均值，比Sigmoid好。但仍然有梯度消失问题。</p>
+
+        <h4>ReLU（最常用）</h4>
+        <p>公式：f(x) = max(0, x)。负数变0，正数不变。简单、计算快、缓解了梯度消失（正区间梯度恒为1）。是目前最常用的激活函数。但有「神经元死亡」问题——如果输入一直是负的，梯度永远是0，这个神经元就废了。</p>
+
+        <h4>GELU / SwiGLU（大模型常用）</h4>
+        <p>GPT等大模型用的是更平滑的激活函数。GELU是ReLU的「平滑版」，SwiGLU把输入分成两路，一路过SiLU激活，一路直接通过，然后相乘——相当于给每个神经元加了一个「门控」，自己决定哪些信息该通过。表达能力比ReLU强。</p>
+
+        <h3>怎么选激活函数</h3>
+        <ul>
+          <li>隐藏层：优先 ReLU（简单有效），大模型用 GELU/SwiGLU</li>
+          <li>二分类输出层：Sigmoid（输出0-1的概率）</li>
+          <li>多分类输出层：Softmax（输出每个类别的概率）</li>
+          <li>回归输出层：不用激活（直接输出数值）</li>
+        </ul>
+
+        <h3>总结</h3>
+        <p>从「为什么叠层没用」出发，我们发现线性函数的组合还是线性的，于是引入激活函数——在层之间加入非线性「弯折」。从Sigmoid到ReLU到SwiGLU，激活函数的演化就是为了让梯度更好传、表达能力更强。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：对比各种激活函数
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/06_activation.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 Sigmoid、Tanh、ReLU、GELU 的曲线和梯度，理解为什么ReLU成为主流。</p>
+        </div>
+        
+        <h3>代码精读：06_activation.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>x = torch.tensor([-2.0, -1.0, 0.0, 1.0, 2.0])
+relu_out = torch.relu(x)  # ReLU：负数变0，正数不变 → [0, 0, 0, 1, 2]
+sigmoid_out = torch.sigmoid(x)  # Sigmoid：压缩到0-1之间
+tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
+        </div>
+        <p>ReLU 最常用（计算快、缓解梯度消失），公式就是 <code>max(0, x)</code>。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。</p>
+<div class="code-ref">对应代码：labs/06_activation.py</div>
+      </section>
+
+
+      <!-- ========== 损失函数——「错得有多离谱」怎么变成一个数 ========== -->
+<section class="chapter" id="ch8">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 08 · 神经网络</span>
+          <h2>损失函数——「错得有多离谱」怎么变成一个可以比较的数？</h2>
+        </div>
+
+        <h3>开场问题</h3>
+        <p>神经网络预测了一个结果，和真实答案有差距。但「差距」是模糊的——差多少算好？怎么告诉模型「你这次错得很离谱，下次要改」？我们需要一个明确的数字，来衡量预测的好坏，并且这个数字要能指导梯度下降优化参数。</p>
+
+        <h3>最小方案：直接算差值</h3>
+        <p>最朴素的想法：预测值减真实值，取绝对值。比如预测价格105元，真实100元，差5元。这个叫<strong>平均绝对误差（MAE）</strong>。</p>
+
+        <h3>发现不足：差值有正有负，而且对大错误不够敏感</h3>
+        <p>MAE有两个问题：第一，在0点不可导（绝对值函数在0点有尖点），优化不稳定；第二，对大错误的惩罚不够——差10和差100，MAE只是10倍，但实际影响可能远大于10倍。我们希望「大错特错」时模型能收到强烈信号。</p>
+
+        <h3>迭代：均方误差（MSE）</h3>
+        <p>把差值平方再取平均：<span class="inline-code">MSE = (预测-真实)² 的平均</span>。平方有两个好处：第一，处处可导，梯度下降友好；第二，大错误被放大——差10是100，差100是10000，惩罚力度指数级增长。回归任务（预测数值）常用MSE。</p>
+
+        <h3>分类任务：交叉熵损失</h3>
+        <p>但大模型是分类任务——从词表里选一个词。上一章讲过，模型输出的是每个词的概率，我们用<strong>交叉熵损失</strong>：loss = -log(正确答案的概率)。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">为什么分类不用MSE</div>
+          <p style="margin:0">MSE假设误差服从高斯分布，适合回归。分类任务的输出是概率分布，误差服从多项分布，交叉熵是对应的最大似然估计。用MSE训练分类模型，梯度会很小，收敛很慢。</p>
+        </div>
+
+        <h3>常见损失函数一览</h3>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col style="width:25%"><col style="width:35%"><col style="width:40%"></colgroup>
+            <thead><tr><th>损失函数</th><th>适用场景</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>MSE 均方误差</td><td>回归（预测数值）</td><td>大错误惩罚重，处处可导</td></tr>
+              <tr><td>MAE 平均绝对误差</td><td>回归，对异常值鲁棒</td><td>0点不可导，大错误惩罚线性</td></tr>
+              <tr><td>交叉熵</td><td>分类（大模型主流）</td><td>概率分布的自然距离，梯度形式简单</td></tr>
+              <tr><td>对比损失</td><td>embedding学习</td><td>让相似的靠近，不相似的远离</td></tr>
+              <tr><td>DPO损失</td><td>偏好对齐</td><td>直接用偏好对优化，不需要训练奖励模型</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>损失函数和梯度下降的关系</h3>
+        <p>损失函数是「目标」——我们要最小化它。梯度下降是「方法」——算损失对每个参数的梯度，往反方向走。两者配合：前向传播算损失，反向传播算梯度，优化器更新参数。损失函数选得好不好，直接决定模型能不能学好。</p>
+
+        <h3>总结</h3>
+        <p>从「怎么衡量预测好坏」出发，我们从简单的差值开始，发现不可导、对大错误不敏感，于是迭代出MSE（回归）和交叉熵（分类）。损失函数把「错得多离谱」变成一个可优化的数字，是训练的指挥棒。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：对比不同损失函数
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/07_loss_function.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 MSE、MAE、交叉熵的曲线，理解不同损失函数的行为差异。</p>
+        </div>
+        
+        <h3>代码精读：07_loss_function.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>import torch.nn.functional as F
+# MSE：预测数字时用（回归任务）
+mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
+# 交叉熵：分类任务用（大模型预测下一个词就是分类）
+ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数似然
+# 训练时：loss.backward() 自动算每个参数对 loss 的梯度</code></pre>
+        </div>
+        <p>MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分布差多少"。实验中用 <code>F.mse_loss</code> 和 <code>F.cross_entropy</code> 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。</p>
+<div class="code-ref">对应代码：labs/07_loss_function.py</div>
+      </section>
+
+
+      <!-- ========== 反向传播——梯度是怎么算出来的 ========== -->
+<section class="chapter" id="ch9">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 09 · 神经网络</span>
+          <h2>反向传播——输出层错了，第一层的某个权重该负多大责任？</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748b"/></marker>
+              <marker id="arrow9r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker>
+            </defs>
+            <circle cx="80" cy="60" r="20" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="65" text-anchor="middle" fill="#93c5fd" font-size="12">x</text>
+            <circle cx="80" cy="160" r="20" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="165" text-anchor="middle" fill="#93c5fd" font-size="12">w</text>
+            <circle cx="220" cy="110" r="25" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+            <text x="220" y="108" text-anchor="middle" fill="#c7d2fe" font-size="11">乘法</text>
+            <text x="220" y="125" text-anchor="middle" fill="#A8B5C8" font-size="9">z=x·w</text>
+            <circle cx="380" cy="110" r="25" fill="#164e63" stroke="#06b6d4" stroke-width="2"/>
+            <text x="380" y="108" text-anchor="middle" fill="#22D3EE" font-size="11">激活</text>
+            <text x="380" y="125" text-anchor="middle" fill="#A8B5C8" font-size="9">y=f(z)</text>
+            <circle cx="520" cy="110" r="25" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+            <text x="520" y="108" text-anchor="middle" fill="#F87171" font-size="11">损失</text>
+            <text x="520" y="125" text-anchor="middle" fill="#A8B5C8" font-size="9">L=(y-t)²</text>
+            <line x1="100" y1="65" x2="195" y2="100" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="100" y1="155" x2="195" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="245" y1="110" x2="355" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="405" y1="110" x2="495" y2="110" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <path d="M 500 135 Q 450 180 400 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <path d="M 360 135 Q 300 180 240 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <path d="M 200 135 Q 140 180 100 175" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <text x="300" y="200" text-anchor="middle" fill="#A8B5C8" font-size="11">前向传播（蓝）：x→z→y→L &nbsp;&nbsp; 反向传播（红虚线）：∂L/∂w 逐层传回</text>
+          </svg>
+          <p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向算输出和损失，反向用链式法则把梯度逐层传回，更新每个参数</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>梯度下降需要知道每个参数的梯度——损失对这个参数的偏导数。但神经网络有几百万个参数，层层嵌套，怎么高效地算出所有梯度？一个输出层的错误，怎么「反推」到第一层的某个权重，告诉它该负多大责任？</p>
+
+        <h3>最小方案：每个参数都手动算偏导</h3>
+        <p>最朴素的想法：对每个参数，用定义算偏导——把参数加一个很小的ε，看损失变了多少，除以ε。但这要做几百万次前向传播，每次都要跑一遍整个网络，慢到根本不可行。</p>
+
+        <h3>发现不足：数值微分太慢</h3>
+        <p>一个有100万参数的网络，用数值微分算梯度要跑100万次前向传播。每次前向传播可能要几秒，那算一次梯度就要几十天。我们需要一个更聪明的方法，一次就能算出所有参数的梯度。</p>
+
+        <h3>迭代：链式法则 + 反向传播</h3>
+        <p>微积分里有个<strong>链式法则</strong>：复合函数的导数等于各层导数的乘积。神经网络就是一个巨大的复合函数，所以可以用链式法则从后往前逐层算梯度——这就是<strong>反向传播（Backpropagation）</strong>。</p>
+
+        <h3>反向传播的两步</h3>
+        <p><strong>第一步：前向传播</strong>。从输入到输出，逐层计算，保存每一层的中间结果（激活值、加权和等）。最后算出损失。</p>
+        <p><strong>第二步：反向传播</strong>。从输出层开始，先算损失对输出的梯度，然后用链式法则逐层往前传。每一层利用后一层传来的梯度和本层保存的中间结果，算出本层参数的梯度，再把梯度传给前一层。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">用一个两层网络走一遍</div>
+          <p style="margin:0 0 8px">网络：输入x → 隐藏层h=σ(W1·x+b1) → 输出y=W2·h+b2 → 损失L</p>
+          <p style="margin:0 0 8px">前向：算出h和y，保存下来。算出L。</p>
+          <p style="margin:0 0 8px">反向：先算∂L/∂y，再算∂L/∂W2 = ∂L/∂y · h^T，∂L/∂h = W2^T · ∂L/∂y</p>
+          <p style="margin:0">再算∂L/∂W1 = ∂L/∂h · σ'(W1·x+b1) · x^T。一次前向+一次反向，所有梯度都算好了。</p>
+        </div>
+
+        <h3>为什么叫「反向」</h3>
+        <p>因为梯度的计算方向和数据流方向相反。数据从输入流向输出（前向），梯度从输出流向输入（反向）。每一层的梯度都依赖后一层的梯度，所以必须从后往前算。</p>
+
+        <h3>梯度消失和梯度爆炸</h3>
+        <p>反向传播把梯度层层相乘。如果每层的梯度都小于1，乘几十层后梯度就趋近于0——<strong>梯度消失</strong>，前面的层学不到东西。如果每层梯度都大于1，乘几十层后梯度就爆炸——<strong>梯度爆炸</strong>，训练不稳定。这就是为什么深层网络需要残差连接、LayerNorm、好的初始化等技术来保证梯度顺畅传递（Transformer章节详细讲）。</p>
+
+        <h3>PyTorch 自动帮你做</h3>
+        <p>你不需要手动推导反向传播。PyTorch 的 <span class="inline-code">autograd</span> 会自动记录计算图，调用 <span class="inline-code">loss.backward()</span> 时自动用链式法则算出所有参数的梯度。你只需要定义前向传播，反向传播是免费的。</p>
+
+        <h3>总结</h3>
+        <p>从「怎么高效算几百万个梯度」出发，我们发现数值微分太慢，于是用链式法则从后往前逐层算——反向传播。一次前向保存中间结果，一次反向算出所有梯度。这是神经网络训练的核心算法，也是深度学习能工作的基础。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：亲手实现反向传播
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/08_backprop.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">不使用PyTorch的autograd，亲手实现一个两层网络的前向和反向传播，理解梯度怎么流动。</p>
+        </div>
+        
+        <h3>代码精读：08_backprop.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>x = torch.tensor(2.0, requires_grad=True)
+g = 2 * x + 1  # 中间函数
+y = g ** 2  # 最终输出
+y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10
+print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
+        </div>
+        <p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。</p>
+<div class="code-ref">对应代码：labs/08_backprop.py</div>
+
+        <hr class="section-divider">
+
+        <h3>链式法则</h3>
+        <p>如果 y = f(g(x))，那么 dy/dx = dy/dg × dg/dx。梯度像接力棒一样，从输出一层层传回输入。</p>
+        <div class="callout">
+          <strong>对应实验：</strong><span class="inline-code">labs/08_backprop.py</span>——手算一个两层网络的梯度，验证和 PyTorch 结果一致。
+        </div>
+
+        <h3>为什么叫反向传播？</h3>
+        <p>前向传播：输入 → 层1 → 层2 → loss（从输入到输出）。<br>
+        反向传播：loss → 层2梯度 → 层1梯度（从输出往回传）。</p>
+        <p>每一层只需要：记住前向时的输入和输出，收到后面传来的梯度，用链式法则算出自己参数的梯度，再把梯度继续往前传。</p>
+
+        <h3>PyTorch 自动求导</h3>
+        <p>你不需要手算梯度！只要设置 <span class="inline-code">requires_grad=True</span>，前向传播算出 loss，调用 <span class="inline-code">loss.backward()</span>，所有参数的 <span class="inline-code">.grad</span> 就自动填好了。优化器会读取梯度并更新参数。</p>
+
+      </section>
+<section class="chapter" id="ch10">
+        <div class="chapter-header">
+          <span class="chapter-num">CHAPTER 10 · 神经网络</span>
+          <h2>完整神经网络——把零件组装起来，让它自己「学」</h2>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 250" xmlns="http://www.w3.org/2000/svg">
+            <line x1="50" y1="200" x2="560" y2="200" stroke="#475569" stroke-width="1.5"/>
+            <line x1="50" y1="200" x2="50" y2="30" stroke="#475569" stroke-width="1.5"/>
+            <text x="640" y="205" text-anchor="end" fill="#A8B5C8" font-size="11">训练步数 →</text>
+            <text x="30" y="25" fill="#A8B5C8" font-size="11">Loss</text>
+            <path d="M 60 60 Q 150 80 250 120 Q 350 160 550 190" fill="none" stroke="#ef4444" stroke-width="2"/>
+            <text x="480" y="180" fill="#F87171" font-size="11">验证集 Loss（上升=过拟合）</text>
+            <path d="M 60 60 Q 150 90 250 130 Q 350 155 550 170" fill="none" stroke="#22c55e" stroke-width="2"/>
+            <text x="480" y="155" fill="#4ADE80" font-size="11">训练集 Loss（持续下降）</text>
+            <line x1="250" y1="30" x2="250" y2="200" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,3"/>
+            <text x="255" y="45" fill="#F59E0B" font-size="11">最佳点</text>
+            <text x="300" y="235" text-anchor="middle" fill="#A8B5C8" font-size="11">训练Loss一直降，但验证Loss开始升——模型在「背答案」而不是「学规律」</text>
+          </svg>
+          <p class="figure-caption"><strong>图 10-1</strong> 过拟合：训练集Loss持续下降，但验证集Loss开始上升。需要早停、Dropout、权重衰减等手段防治</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>前面几章攒齐了零件：神经元、激活函数、损失函数、梯度下降、反向传播。现在把它们组装成一个完整的神经网络，让它从数据中自己学习。「训练」到底在做什么？一个网络是怎么从「随机乱猜」变成「准确预测」的？</p>
+
+        <h3>最小方案：一个两层网络</h3>
+        <p>最简单的完整网络：输入层 → 隐藏层（线性+激活）→ 输出层（线性）。用MNIST手写数字识别做例子：输入是28×28=784个像素，隐藏层128个神经元，输出层10个神经元（对应0-9十个数字）。</p>
+
+        <h3>训练的完整循环</h3>
+        <p>训练就是不断重复这四步：</p>
+        <ol>
+          <li><strong>前向传播</strong>：输入数据，逐层计算，得到预测输出。</li>
+          <li><strong>算损失</strong>：用损失函数（如交叉熵）衡量预测和真实答案的差距。</li>
+          <li><strong>反向传播</strong>：从损失出发，用链式法则算出每个参数的梯度。</li>
+          <li><strong>更新参数</strong>：优化器（如Adam）用梯度更新所有权重和偏置。</li>
+        </ol>
+        <p>重复几万次，损失会越来越小，预测会越来越准。</p>
+
+        <h3>发现不足：过拟合——训练集很准，测试集很差</h3>
+        <p>如果网络足够大、训练足够久，它能把训练集背下来——训练准确率100%。但遇到没见过的新数据，表现反而很差。这叫<strong>过拟合（Overfitting）</strong>——模型记住了训练数据的细节和噪音，而不是学到了通用规律。</p>
+
+        <h3>迭代：防止过拟合的技术</h3>
+        <ul>
+          <li><strong>更多数据</strong>：最根本的方法，数据越多越不容易过拟合。</li>
+          <li><strong>Dropout</strong>：训练时随机「关掉」一部分神经元，强迫网络不依赖任何单个神经元。</li>
+          <li><strong>权重衰减（Weight Decay）</strong>：在损失里加一项权重的L2范数，惩罚过大的权重，让模型更简单。</li>
+          <li><strong>早停（Early Stopping）</strong>：在验证集上监控性能，一旦开始下降就停止训练。</li>
+          <li><strong>数据增强</strong>：对训练数据做随机变换（旋转、裁剪等），人为增加数据多样性。</li>
+        </ul>
+
+        <h3>训练中的常见问题</h3>
+        <ul>
+          <li><strong>欠拟合</strong>：模型太简单或训练不够，训练集和测试集都差。解决：增大模型、训练更久。</li>
+          <li><strong>损失不下降</strong>：学习率太大（跳过最优点）或太小（走不动），或数据有问题。</li>
+          <li><strong>梯度爆炸</strong>：损失变成NaN。解决：梯度裁剪（限制梯度的最大范数）。</li>
+          <li><strong>训练慢</strong>：学习率太小、初始化不好、没用GPU加速。</li>
+        </ul>
+
+        <h3>从神经网络到大模型</h3>
+        <p>一个普通的神经网络和大模型（GPT）本质上是一样的——都是层叠的线性变换+激活函数，用梯度下降训练。区别在于：大模型用了Transformer架构（注意力机制），参数量更大（几十亿到几万亿），训练数据更多（万亿token）。但最基本的训练循环——前向、算损失、反向、更新参数——完全相同。</p>
+
+        <h3>总结</h3>
+        <p>把神经元、激活函数、损失函数、梯度下降、反向传播组装起来，就是一个完整的神经网络。训练就是重复「前向→算损失→反向→更新参数」的循环。主要挑战是过拟合，用Dropout、权重衰减、早停等技术应对。理解了这个循环，就理解了所有深度学习模型的训练方式。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：训练一个完整的神经网络
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">PowerShell</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/09_neural_network.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">从零构建一个两层神经网络，在简单数据集上训练，观察loss下降和准确率提升，理解完整训练循环。</p>
+        </div>
+        
+        <h3>代码精读：09_neural_network.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>class TinyNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.linear = nn.Linear(1, 1)  # 1个输入，1个输出（最小网络）
+    def forward(self, x):
+        return self.linear(x)
+
+model = TinyNet()
+criterion = nn.MSELoss()              # 均方误差损失
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
+# 训练四步：前向预测 → 算loss → 反向传播 → 更新参数</code></pre>
+        </div>
+        <p>实验用自定义类 <code>nn.Module</code> 定义最小网络（只有一层 <code>nn.Linear</code>），目标是学 y = 2x + 1。<code>nn.MSELoss</code> 算损失，<code>SGD</code> 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。</p>
+<div class="code-ref">对应代码：labs/09_neural_network.py</div>
+      </section>
+
+
+      <!-- ========== N-gram——语言的概率游戏 ========== -->
+
+</div>
+</div>
+<footer style="text-align:center; padding:32px 20px 48px; margin-top:40px; border-top:1px solid var(--border); color:var(--text-muted); font-size:13px; line-height:1.8;">LLM-Lab系统 - 零基础AI大模型开发学习教程&nbsp;&nbsp;&nbsp;&nbsp;作者：彭涛</footer>
+<button id="backTop" class="back-top">↑</button>
+<script>
+// 回到顶部
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  backTop.classList.toggle('visible', window.scrollY > 400);
+});
+backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+// 复制代码按钮
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const code = btn.closest('.code-block').querySelector('code').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = '已复制';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 2000);
+    });
+  });
+});
+</script>
+</body>
+</html>

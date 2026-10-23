@@ -1,0 +1,295 @@
+# LLM-Lab 学习指南
+
+这是一个从零开始学习大语言模型（LLM）的教学项目。
+不需要任何深度学习基础，跟着指南一步步来，你就能理解大模型是怎么训练出来的。
+
+---
+
+## 🚀 快速开始
+
+### 第 0 步：部署环境（5 分钟）
+
+```powershell
+# Windows
+.\setup.ps1 -WithData
+
+# Linux
+./setup.sh --with-data
+```
+
+开始训练前运行 `uv run LLM-Lab ready --stage pretrain`。完整平台参数见 `docs/deployment.md`。
+
+这个脚本会自动：
+- 检查 Python 版本
+- 安装依赖
+- 检查 GPU
+- 打印显存预算
+
+### 第 1 步：快速上手（5 分钟）
+
+```powershell
+uv run python quickstart.py
+```
+
+也可以启动本地 Web 控制台，以可视方式完成环境检查、数据准备、训练、评估和监控：
+
+```powershell
+uv run LLM-Lab console
+```
+
+详细操作见 [training-console.md](training-console.md)。
+
+你会在 5 分钟内：
+- 创建一个小模型
+- 训练 100 步
+- 看到模型生成一句话
+
+🎉 恭喜！你已经跑通了整个流程！
+
+---
+
+## 📚 学习路线
+
+### 第一阶段：理解概念（1-2 天）
+
+这一阶段你不需要训练模型，只需要跑几个小实验，理解大模型的核心概念。
+
+| 实验 | 你将学到什么 | 运行命令 |
+|---|---|---|
+| Lab 01 | 向量与相似度 | `uv run python labs/01_vector.py` |
+| Lab 02 | 矩阵与线性变换 | `uv run python labs/02_matrix.py` |
+| Lab 03 | 梯度与梯度下降 | `uv run python labs/03_gradient.py` |
+| Lab 04 | 概率与交叉熵 | `uv run python labs/04_probability.py` |
+| Lab 05 | 单个神经元 | `uv run python labs/05_neuron.py` |
+| Lab 06 | 激活函数 | `uv run python labs/06_activation.py` |
+| Lab 07 | 损失函数 | `uv run python labs/07_loss_function.py` |
+| Lab 08 | 反向传播 | `uv run python labs/08_backprop.py` |
+| Lab 09 | 完整神经网络训练 | `uv run python labs/09_neural_network.py` |
+| Lab 10 | N-gram 语言模型 | `uv run python labs/10_ngram.py` |
+| Lab 11 | 词向量 Embedding | `uv run python labs/11_word_embedding.py` |
+| Lab 12 | RNN 与 LSTM | `uv run python labs/12_rnn_lstm.py` |
+| Lab 13 | 注意力机制 | `uv run python labs/13_attention.py` |
+| Lab 14 | Transformer 拆解 | `uv run python labs/14_transformer.py` |
+| Lab 15 | Tokenizer 分词 | `uv run python labs/15_tokenizer.py` |
+| Lab 16 | 编码器与解码器 | `uv run python labs/16_encoder_decoder.py` |
+| 对比实验 01 | 有 Attention vs 没 Attention | `uv run python experiments/01_with_vs_without_attention.py` |
+| 对比实验 02 | 性能优化开关 | `uv run python experiments/02_performance_optimization.py` |
+| 对比实验 03 | MoE 与模型蒸馏 | `uv run python experiments/03_moe_distillation.py` |
+
+**你应该达到的状态：**
+- 能解释向量、矩阵、梯度、概率这些数学基础
+- 能解释神经元、激活函数、损失函数、反向传播
+- 能解释什么是 token 和 embedding
+- 能解释 N-gram、RNN/LSTM 的历史和局限
+- 能解释注意力机制和 Transformer 架构
+- 能解释编码器和解码器的区别
+- 能说出混合精度、Flash/SDPA 注意力、梯度检查点、KV Cache 各自省什么显存、快多少
+- 了解 MoE 和模型蒸馏的基本思路
+
+---
+
+### 第二阶段：跑通完整流程（2-3 天）
+
+这一阶段你会用真实数据训练一个小模型，理解训练的完整流程。
+
+| 步骤 | 内容 | 运行命令 |
+|---|---|---|
+| 1 | 数据预处理 | `uv run python -m pipeline.data.prepare` |
+| 2 | 预训练（Pretrain） | `uv run python -m pipeline.train.pretrain` |
+| 3 | 监督微调（SFT） | `uv run python -m pipeline.train.sft` |
+| 4 | 偏好对齐（DPO） | `uv run python -m pipeline.train.dpo` |
+| 5 | 启动推理服务 | `uv run python -m pipeline.serve.server` |
+
+> **推理服务小知识**：启动时会**自动**按 `dpo_best → sft_best → pretrain_best` 的顺序加载最新的
+> checkpoint，也可以用 `--checkpoint 路径` 手动指定。服务端口为 8998，接口与 OpenAI 兼容。
+> 推理时同样使用 chat template 编码，保证和训练时的输入格式一致，模型才"听得懂"。
+
+**你应该达到的状态：**
+- 理解预训练是干什么的
+- 理解 SFT 是干什么的
+- 理解 DPO 是干什么的
+- 能解释三者的区别
+- 能把训练好的模型启动成一个 API 服务
+
+#### 训练过程中你会观察到的工程细节：
+
+这些是工业界训练大模型的标准做法，代码里都实现了：
+
+| 机制 | 作用 | 在哪里 |
+|---|---|---|
+| **硬件自适应** | 启动探测 GPU，自动定设备/精度/batch/检查点 | `core/hardware.py`、`build_stage_plan()` |
+| **混合精度 AMP** | bf16/fp16 前向，激活显存减半、矩阵乘更快 | `autocast_context()`、`train_loop()` |
+| **SDPA/Flash 注意力** | 不物化 seq×seq 分数矩阵，长序列又快又省显存 | `architecture.py` 的 `flash_self_attention()` |
+| **GQA 零拷贝** | KV 头更少且直接交给算子，不物理复制 K/V | `architecture.py`（`enable_gqa`/expand 回退） |
+| **梯度累积** | 小 micro_batch 累积多步，等效大 batch 稳定训练 | `train_loop()`、`compute_accumulation_steps()` |
+| **梯度检查点** | 不保存全部激活、反向重算，用时间换显存 | `gradient_checkpointing_enable()` |
+| **实测校准 batch** | GPU 上真实前向+反向逐级试探最稳 batch | `calibrate_micro_batch()` |
+| **推理 KV Cache** | 生成时复用历史 K/V，长文本快数倍 | `generate(use_cache=True)` |
+| **Warmup** | 训练开始时学习率从小到大，避免初期梯度不稳定 | `trainer.py` 的 `get_lr()` |
+| **Cosine 衰减** | 学习率随训练平滑下降，后期收敛更稳 | `trainer.py` 的 `get_lr()` |
+| **梯度裁剪** | 限制梯度大小，防止梯度爆炸 | `train_loop(grad_clip=1.0)` |
+| **最佳 checkpoint** | 自动保存 loss 最低的模型为 `*_best.pth` | `save_checkpoint(is_best=True)` |
+| **SFT loss mask** | SFT 只对 assistant 回复算 loss，不学问句 | `prepare.py` 的 `preprocess_sft()` |
+| **DPO 参考缓存** | 首次用冻结 ref 计算分数，之后只驻留 policy | `reference_cache.py`、`strategies.py` |
+| **OOM 自动降级** | 从完整恢复点重试并逐级缩小物理计算块，逻辑 batch 不变 | `llm_lab/training/trainer.py` |
+| **样本记录** | 每隔几步生成文本，存到 `runs/.../samples.txt` | `train_loop()` |
+
+---
+
+### 第三阶段：做自己的实验（持续）
+
+这一阶段你可以改配置、做实验，加深理解。
+
+#### 常见实验：
+
+1. **改学习率**：把 lr 从 5e-4 改成 1e-3，看 loss 曲线怎么变
+2. **改模型大小**：把 `size_preset` 从 `small` 改成 `tiny`，看训练快了多少
+3. **改数据量**：把 `dataset_size` 从 `miniature` 改成 `standard`，看效果差多少
+4. **改 batch size**：手动指定 `micro_batch_size`，看显存怎么变
+5. **开关性能优化（推荐）**：
+   - 把 `precision` 从 `auto` 改成 `fp32`，对比显存和速度（会明显变慢、更占显存）
+   - 把 `gradient_checkpointing` 从 `auto` 改成 `true`/`false`，对比时间与显存
+   - 直接跑 `experiments/02_performance_optimization.py`，一次性看到四项优化的收益
+
+#### 怎么改配置？
+
+打开 `user_config.yaml`，修改对应的参数。所有硬件相关选项默认都是 `auto`/`null`：
+- `vram_limit_gb: null` 表示自动按物理显存 ×0.92 用满你的卡；想限制占用就填数字
+- `precision / gradient_checkpointing / device` 都可设 `auto` 让程序决定
+- `target_effective_batch_size` 是想要的等效大 batch，程序用"micro_batch × 累积步数"自动凑
+- 每个阶段还能单独写 `micro_batch_size` 和 `gradient_accumulation_steps`（留空即自动）
+
+---
+
+## 🎯 学习目标
+
+完成这个项目后，你应该能：
+
+1. **解释大模型的工作原理**
+   - Token、Embedding、Attention、Transformer
+   - 预训练、SFT、DPO 的区别
+
+2. **训练自己的小模型**
+   - 会跑数据预处理
+   - 会跑预训练
+   - 会跑 SFT
+   - 会启动推理服务
+
+3. **做实验调参**
+   - 会改学习率、batch size、模型大小
+   - 会观察 loss 曲线
+   - 会对比不同配置的效果
+
+---
+
+## 📁 项目结构
+
+```
+LLM-Lab/
+├── quickstart.py          # 5 分钟快速上手
+├── check_env.py           # 环境体检（兼容入口，内部委托 LLM-Lab doctor）
+├── user_config.yaml       # 用户配置（改这里）
+├── setup.ps1 / setup.sh   # 一键部署（Windows / Linux）
+│
+├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
+│   ├── cli.py             #   统一命令行：doctor/prepare/ready/train/evaluate/...
+│   ├── config/            #   类型化配置
+│   ├── training/          #   可恢复训练器、版本化 checkpoint
+│   ├── data/              #   memmap 数据集、长度分桶采样
+│   ├── inference/         #   统一生成引擎（KV cache 流式生成）
+│   ├── evaluation/        #   评估器与基准测试
+│   ├── readiness/         #   doctor 环境诊断 + ready 训练就绪门禁
+│   ├── runtime/           #   资源档位（minimal/balanced/throughput）
+│   ├── console/           #   本地训练控制台（Web UI）
+│   └── api/               #   OpenAI 兼容推理 API
+│
+├── core/                   # 教学核心：配置与硬件自适应
+│   ├── config.py           #   配置加载、显存估算
+│   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
+│
+├── labs/                   # 概念实验（第一阶段）
+│   ├── 01_tokenizer.py
+│   ├── 02_embedding.py
+│   └── 03_attention.py
+│
+├── experiments/            # 对比实验
+│   ├── 01_with_vs_without_attention.py
+│   └── 02_performance_optimization.py
+│
+├── pipeline/               # 教学参考实现（第二阶段）
+│   ├── data/
+│   │   └── prepare.py      # 数据预处理
+│   ├── model/
+│   │   └── architecture.py # 模型架构（教学版，SDPA/GQA/KV Cache）
+│   ├── train/
+│   │   ├── trainer.py      # 训练循环（AMP/梯度累积/调度/记录）
+│   │   ├── pretrain.py     # 预训练
+│   │   ├── sft.py          # 监督微调
+│   │   └── dpo.py          # 偏好对齐
+│   └── serve/
+│       └── server.py       # 推理服务
+│
+├── tests/                  # 全量测试（175+ 用例）
+├── scripts/                # Windows 正式训练序列脚本
+│
+├── runs/                   # 实验记录（自动生成）
+├── data/                   # 训练数据
+├── checkpoints/            # 模型权重
+│
+└── docs/
+    ├── guide.md            # 本文件
+    ├── faq.md              # 常见问题
+    ├── architecture.md     # 架构说明
+    ├── deployment.md       # 跨平台部署
+    ├── training-console.md # 训练控制台使用
+    ├── first-run-guide.md  # 首次运行与完整训练顺序
+    └── dev/                # 开发过程文档（贡献者参考）
+```
+
+> **双轨说明**：`core/` + `pipeline/` 是教学参考实现（注释详尽，适合逐行阅读）；
+> `llm_lab/` 是工程级实现（统一 CLI、可恢复训练、Web 控制台）。两者共享模型架构，
+> 学习时读 `pipeline/`，正式训练用 `LLM-Lab` CLI 或控制台。
+
+---
+
+## ❓ 遇到问题？
+
+查看 [faq.md](faq.md)，里面有最常见问题的解决方案。
+
+## 统一评估与推理
+
+`LLM-Lab evaluate` 会按有效 token（DPO 按有效样本）聚合指标，同时写出
+`metrics.json` 与 `metrics.txt`。`LLM-Lab generate`、快速上手脚本和 HTTP 服务共享
+同一个 `GenerationEngine`，因此上下文裁剪、采样范围、EOS、停止原因和 token 用量一致。
+
+HTTP 服务实现 `/health` 和 `/v1/chat/completions` 的受控子集，支持非流式与 SSE。
+请求中的未知字段会被拒绝。默认监听环回地址；若显式绑定公网地址，程序会输出无认证风险提示。
+
+资源受限时使用 `LLM-Lab train pretrain --profile minimal`；常规单卡使用 `balanced`；
+显存充足且优先速度时使用 `throughput`。可先运行
+`LLM-Lab benchmark --profile minimal --steps 5`，结果会记录硬件、软件、开关、吞吐与峰值，
+无法测量的 CUDA 指标会标记为不可用，不会写成 0。
+
+---
+
+## 🎓 下一步
+
+学完这个项目后，你可以：
+
+1. **读更深入的理论**：
+   - 《Attention Is All You Need》原始论文
+   - 《LLaMA》论文
+   - Karpathy 的 YouTube 视频
+
+2. **用更大的模型**：
+   - 把 `size_preset` 改成 `standard`
+   - 用更多数据训练
+
+3. **做更复杂的实验**：
+   - LoRA 微调
+   - 推理优化
+   - 部署到生产环境
+
+---
+
+祝你学习愉快！🚀

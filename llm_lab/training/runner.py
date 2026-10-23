@@ -1,0 +1,199 @@
+"""三阶段训练的统一装配入口。"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from dataclasses import asdict
+from pathlib import Path
+
+import torch
+from torch.utils.data import DataLoader
+from transformers import AutoTokenizer
+
+from core.config import CONFIG_PATH, load_config
+from core.hardware import autocast_context, build_optimizer, make_grad_scaler
+from llm_lab.data import DPODataset, LengthBucketBatchSampler, MemmapDataset, fingerprint_tokenizer_directory
+from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+from pipeline.train.trainer import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
+
+from .checkpoints import CheckpointCompatibility, CheckpointManager
+from .reference_cache import ReferenceCacheCompatibility, ReferenceLogProbCache
+from .strategies import DPOContext, DPOStrategy, PretrainStrategy, SFTStrategy
+from .trainer import Trainer
+from .artifacts import RunArtifacts
+
+
+def create_stage_strategy(stage: str, beta: float = 0.1, reference_mode: str = "auto"):
+    if stage == "pretrain":
+        return PretrainStrategy()
+    if stage == "sft":
+        return SFTStrategy()
+    if stage == "dpo":
+        return DPOStrategy(beta=beta, reference_mode=reference_mode)
+    raise ValueError(f"未知训练阶段: {stage}")
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _load_upstream_weights(model, stage: str) -> None:
+    if stage == "pretrain":
+        return
+    upstream = "pretrain_best.pth" if stage == "sft" else "sft_best.pth"
+    path = CKPT_DIR / upstream
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{stage} 需要上游 checkpoint: {path}；请先完成前一阶段训练"
+        )
+    model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+
+
+def run_training_stage(
+    stage: str,
+    *,
+    config_path: str | Path | None = None,
+    resume: bool = True,
+    resume_from: str | Path | None = None,
+    profile: str | None = None,
+    output_dir: str | Path | None = None,
+    event_sink=None,
+    control=None,
+):
+    """装配并执行一个训练阶段。"""
+    config = load_config(Path(config_path) if config_path else CONFIG_PATH)
+    if profile is not None:
+        config.hardware.profile = profile
+    stage_cfg = getattr(config, stage)
+    tokenizer_dir = Path(__file__).resolve().parents[2] / "pipeline" / "model"
+    tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir))
+    if len(tokenizer) != config.model.vocab_size:
+        raise ValueError(
+            f"配置词表 {config.model.vocab_size} 与 tokenizer {len(tokenizer)} 不一致"
+        )
+
+    if stage == "dpo":
+        dataset = DPODataset(PROCESSED_DIR, include_index=stage_cfg.reference_mode != "online")
+    else:
+        dataset = MemmapDataset(PROCESSED_DIR, stage)
+
+    model_config = MiniMindConfig(
+        hidden_size=config.model.hidden_size,
+        num_layers=config.model.num_layers,
+        num_heads=config.model.num_heads,
+        num_kv_heads=config.model.num_kv_heads,
+        vocab_size=config.model.vocab_size,
+        max_seq_len=stage_cfg.seq_len,
+    )
+    model = MiniMindForCausalLM(model_config)
+    _load_upstream_weights(model, stage)
+    reference_model = None
+    context = None
+    if stage == "dpo":
+        reference_model = MiniMindForCausalLM(model_config)
+        reference_model.load_state_dict(model.state_dict())
+
+    plan, _ = build_stage_plan(
+        config, stage, stage_cfg, config.model,
+        model=model if stage != "dpo" else None,
+    )
+    model = model.to(plan.device)
+    if plan.gradient_checkpointing:
+        model.gradient_checkpointing_enable()
+    if reference_model is not None:
+        reference_model = reference_model.to(plan.device).eval()
+        for parameter in reference_model.parameters():
+            parameter.requires_grad = False
+        context = DPOContext(reference_model)
+
+    lengths = getattr(dataset, "lengths", None)
+    if lengths is not None:
+        sampler = LengthBucketBatchSampler(
+            lengths, plan.micro_batch_size, seed=config.seed
+        )
+        dataloader = DataLoader(
+            dataset, batch_sampler=sampler, num_workers=0,
+            pin_memory=plan.device == "cuda",
+        )
+    else:
+        dataloader = DataLoader(
+            dataset, batch_size=plan.micro_batch_size, shuffle=True, num_workers=0,
+            pin_memory=plan.device == "cuda",
+        )
+    optimizer = build_optimizer(model, stage_cfg.learning_rate, plan)
+    updates_per_epoch = math.ceil(len(dataloader) / max(1, plan.accumulation_steps))
+    total_updates = max(1, updates_per_epoch * stage_cfg.epochs)
+    warmup = {"pretrain": 100, "sft": 50, "dpo": 30}[stage]
+    scheduler = torch.optim.lr_scheduler.LambdaLR(
+        optimizer,
+        lambda step: get_lr(step, total_updates, 1.0, warmup),
+    )
+    scaler = make_grad_scaler(plan)
+
+    meta_path = PROCESSED_DIR / f"{stage}_meta.json"
+    compatibility = CheckpointCompatibility(
+        config_fingerprint=config.fingerprint(),
+        tokenizer_fingerprint=fingerprint_tokenizer_directory(tokenizer_dir),
+        data_fingerprint=_sha256_file(meta_path),
+        stage=stage,
+    )
+    if stage == "dpo" and stage_cfg.reference_mode != "online":
+        cache_compatibility = ReferenceCacheCompatibility(
+            checkpoint_fingerprint=_sha256_file(CKPT_DIR / "sft_best.pth"),
+            data_fingerprint=compatibility.data_fingerprint,
+            tokenizer_fingerprint=compatibility.tokenizer_fingerprint,
+            max_seq_len=stage_cfg.seq_len,
+        )
+        cache_dir = CKPT_DIR / "dpo_reference_cache"
+        try:
+            reference_cache = ReferenceLogProbCache.load(cache_dir, cache_compatibility)
+        except ValueError:
+            if stage_cfg.reference_mode == "cache":
+                raise
+            reference_cache = ReferenceLogProbCache.build(
+                cache_dir, reference_model, dataset, cache_compatibility, device=plan.device
+            )
+        context = DPOContext(reference_model=None, reference_cache=reference_cache)
+        del reference_model
+    manager = CheckpointManager(CKPT_DIR / f"{stage}_state")
+    artifacts = RunArtifacts.create(Path(output_dir) if output_dir else RUNS_DIR, stage)
+    artifacts.write_json("resolved_config.json", asdict(config))
+    artifacts.write_json("data_manifest.json", dataset.meta)
+    artifacts.write_json("runtime_plan.json", asdict(plan))
+    selected_resume = Path(resume_from) if resume_from is not None else None
+    if resume and selected_resume is None:
+        try:
+            selected_resume = manager.latest_path()
+        except FileNotFoundError:
+            pass
+
+    strategy = create_stage_strategy(
+        stage, beta=stage_cfg.beta, reference_mode=stage_cfg.reference_mode
+    )
+    trainer = Trainer(
+        model=model,
+        optimizer=optimizer,
+        scheduler=scheduler,
+        strategy=strategy,
+        dataloader=dataloader,
+        checkpoint_manager=manager,
+        compatibility=compatibility,
+        epochs=stage_cfg.epochs,
+        device=plan.device,
+        context=context,
+        scaler=scaler,
+        accumulation_steps=plan.accumulation_steps,
+        autocast_factory=lambda: autocast_context(plan),
+        artifacts=artifacts,
+        event_sink=event_sink,
+        control=control,
+    )
+    summary = trainer.fit(resume_from=selected_resume)
+    CKPT_DIR.mkdir(parents=True, exist_ok=True)
+    torch.save(model.state_dict(), CKPT_DIR / f"{stage}_best.pth")
+    return summary
