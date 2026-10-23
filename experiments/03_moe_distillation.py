@@ -23,7 +23,9 @@ Experiment 03: MoE 与模型蒸馏——大模型的高效化之路（真实闭�
 """
 
 import math
-import statistics
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
 import sys
 from pathlib import Path
 
@@ -264,7 +266,7 @@ def evaluate(model, data, device) -> tuple[float, float]:
     with torch.no_grad():
         logits = model(data.to(device), labels=data.to(device))
         predictions = logits["logits"].argmax(dim=-1)
-    # 序列布局 = [BOS, 8 个槽位, EOS]，长度 10。统计「查询位置 1..8」：
+    # 序列布局 = [BOS, 7 个槽位, EOS]，长度 9。统计「查询位置 1..7」：
     #   位置 0 预测动物——六种角色等概率，谁都学不会，统计会稀释指标；
     #   其余查询的目标（动物后继、随机槽位取值、EOS）都是可学的，统计进去。
     interior = list(range(1, data.size(1) - 1))
@@ -379,7 +381,7 @@ def main():
     teacher.eval()
     for parameter in teacher.parameters():
         parameter.requires_grad_(False)   # 冻结教师：学生时代开始，教师不再更新
-    print("  ✅ 教师已冻结（student 阶段只读参数.grad=False）")
+    print("  ✅ 教师已冻结（student 阶段全部参数 requires_grad_(False)）")
     print()
 
     # [6] 蒸馏闭环：学生 A 对照学生 B，同预算、同初始化、同数据顺序
@@ -476,7 +478,8 @@ def main():
     print("  1. MoE：总参数是稠密的 ~8 倍，但每个 token 只激活 2 个专家")
     print("     且专家负载分布大致均匀（top-1 路由直方图）")
     print("  2. 教师：充分训练后 val 准确率贴着「随机槽位的不确定性上限」"
-          "（本语料配置约 74%——六个确定位 + 三个随机槽位）")
+          "（本语料配置约 74%——7 个查询位里 4 个是确定位，3 个随机位"
+          "按真实概率 0.3/0.4/0.5 取值，(4 + 0.3 + 0.4 + 0.5) / 7 ≈ 74%）")
     print("  3. 蒸馏：同样训练预算，学生 B（软+硬标签）的学生 loss 低于学生 A")
     print("  4. Mixtral 8x7B 每 token 只激活约 13B 参数，效果接近 Llama 2 70B")
     print()

@@ -41,7 +41,7 @@ uv run LLM-Lab console
 
 你会在 5 分钟内：
 - 创建一个小模型
-- 训练 100 步
+- 训练 200 步
 - 看到模型生成一句话
 
 🎉 恭喜！你已经跑通了整个流程！
@@ -206,16 +206,16 @@ LLM-Lab/
 │
 ├── core/                   # 教学核心：配置与硬件自适应
 │   ├── config.py           #   配置加载、显存估算
+│   ├── output.py           #   控制台输出统一处理
 │   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │
 ├── labs/                   # 概念实验（第一阶段）
-│   ├── 01_tokenizer.py
-│   ├── 02_embedding.py
-│   └── 03_attention.py
+│   ├── 01_vector.py … 16_encoder_decoder.py   # 17 个教学实验
 │
 ├── experiments/            # 对比实验
 │   ├── 01_with_vs_without_attention.py
-│   └── 02_performance_optimization.py
+│   ├── 02_performance_optimization.py
+│   └── 03_moe_distillation.py
 │
 ├── pipeline/               # 教学参考实现（第二阶段）
 │   ├── data/

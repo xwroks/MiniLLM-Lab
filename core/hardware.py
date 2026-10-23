@@ -361,7 +361,10 @@ def make_grad_scaler(plan: RuntimePlan):
     bf16 的动态范围和 fp32 一样大，所以不需要它。
     """
     if plan.use_grad_scaler and plan.device == "cuda":
-        return torch.cuda.amp.GradScaler()
+        # torch.cuda.amp.GradScaler() 在 PyTorch ≥2.4 已弃用,每次 fp16
+        # 训练都会打 FutureWarning 污染教学输出;新 API 是 torch.amp.*,
+        # 设备名以字符串显式传给它
+        return torch.amp.GradScaler("cuda")
     return None
 
 

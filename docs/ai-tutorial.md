@@ -178,7 +178,7 @@ uv run python quickstart.py
 
 
 ```
-uv run python labs/01\_tokenizer.py
+uv run python labs/15\_tokenizer.py
 ```
 
 实验会展示：
@@ -262,7 +262,7 @@ Embedding 就是一个**数字列表**（比如 512 个数字），每个数字�
 
 
 ```
-uv run python labs/02\_embedding.py
+uv run python labs/11\_word_embedding.py
 ```
 
 实验会展示：
@@ -342,7 +342,7 @@ uv run python labs/02\_embedding.py
 
 
 ```
-uv run python labs/03\_attention.py
+uv run python labs/13\_attention.py
 ```
 
 实验会展示：
@@ -363,9 +363,9 @@ uv run python labs/03\_attention.py
 uv run python experiments/01\_with\_vs\_without\_attention.py
 ```
 
-这个实验训练两个小模型：一个用注意力，一个不用（用简单的平均池化）。
+这个实验训练两个**等参数量**的小模型：一个用注意力，一个不用（同样层数、逐位置等宽 FFN）。
 
-你会看到**有注意力的模型 loss 降得更快、生成质量更好**。
+你会看到**有注意力的模型 loss 降得更快、复制成功率更高**——正是注意力让模型能从第一段里「抄」出第二段。
 
 ### 深入理解
 
@@ -480,11 +480,11 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 
 
 
-1. `ModelConfig` — 模型有哪些超参数
+1. `MiniMindConfig` — 模型有哪些超参数
 
 2. `TransformerBlock` — 一层 Transformer 长什么样
 
-3. `TransformerLM` — 把多层拼起来，加上 Embedding 和输出层
+3. `MiniMindForCausalLM` — 把多层拼起来，加上 Embedding 和输出层
 
 4. `generate()` — 推理时怎么一个个生成 Token
 
@@ -497,11 +497,11 @@ uv run python experiments/01\_with\_vs\_without\_attention.py
 * **层数越多，模型越强，但越慢越吃显存**。本项目提供三档：
 
 
-  * `tiny`：4 层，约 6M 参数，适合快速实验
+  * `tiny`：4 层，约 4.5M 参数，最快，适合验证流程（与 user_config.yaml 注释一致）
 
-  * `small`：8 层，约 20M 参数，默认推荐
+  * `small`：8 层，约 26M 参数，默认推荐（教学主力）
 
-  * `standard`：12 层，约 50M 参数，效果更好
+  * `standard`：12 层，约 80M 参数，效果更好（完整产线，小卡会自动开检查点+小 batch）
 
 * **位置编码**：注意力本身不知道词的顺序，所以需要给每个位置加一个「位置向量」。
 
@@ -1063,11 +1063,19 @@ uv run python experiments/02\_performance\_optimization.py
 
 * 反向时从检查点重新计算中间激活
 
-* **用时间换显存**：激活值约降到 30%，但训练慢约 20-30%
+* **用时间换显存**：激活值约降到 30%，但训练慢约 15~25%
 
 * 本项目 `auto` 模式：显存紧张（<7GB）时自动开启
 
-**4. 梯度累积**
+**4. 推理 KV Cache**
+
+
+
+* 生成时把历史 K/V 缓存下来，每个新 token 只做一次增量前向，
+
+* 长文本提速明显，且贪心解码下与朴素全量重算逐 token 一致
+
+**5. 梯度累积**
 
 
 

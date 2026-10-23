@@ -128,9 +128,10 @@ class ModelWithoutAttention(nn.Module):
         self.embedding = nn.Embedding(vocab_size, hidden)
         encoding = sinusoidal_encoding(seq_len, hidden)
         self.register_buffer("encoding", encoding)
-        # 解方程：A 层(Linear h→w + Linear w→h + LN) 的参数量 ≈ B 层的参数量，
+        # 解方程：A 层(Linear h→w + Linear w→h，带偏置) 的参数量 = B 层的参数量。
+        # A 层参数 = 2hw + h + w = (2h+1)w + h → w = (target - h) / (2h+1)，
         # 让对比只在「有无注意力」这一个变量上（等参数量对照）
-        width = max(hidden, int((target_layer_params - 3 * hidden) / (2 * hidden + 1)))
+        width = max(hidden, int((target_layer_params - hidden) / (2 * hidden + 1)))
         self.layers = nn.ModuleList([
             nn.Sequential(
                 nn.Linear(hidden, width),
@@ -141,12 +142,6 @@ class ModelWithoutAttention(nn.Module):
         ])
         self.norm = nn.LayerNorm(hidden)
         self.head = nn.Linear(hidden, vocab_size)
-
-    @staticmethod
-    def __ffn_width(hidden: int, target_layer_params: int) -> int:
-        # 目标层参数 = 2*(hidden+1)*w + (w+1) + hidden + 1 时最接近 target 的整数解
-        base = (target_layer_params - hidden - 2) / 2
-        return max(hidden, int(base / (hidden + 1)))
 
     def forward(self, input_ids, labels=None):
         x = self.embedding(input_ids) + self.encoding
