@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import math
+import random
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch.utils.data import DataLoader
 from transformers import AutoTokenizer
@@ -22,6 +24,21 @@ from .reference_cache import ReferenceCacheCompatibility, ReferenceLogProbCache
 from .strategies import DPOContext, DPOStrategy, PretrainStrategy, SFTStrategy
 from .trainer import Trainer
 from .artifacts import RunArtifacts
+
+
+def seed_everything(seed: int) -> None:
+    """为训练设置全部随机源。
+
+    教学点：可复现性要求「同配置两次训练得到同一条 loss 曲线」。
+    模型初始化、DataLoader shuffle、dropout 都从全局随机流出数，
+    所以四路随机源必须同时固定；batch 顺序由 LengthBucketBatchSampler
+    的 seed+epoch 规则单独覆盖。
+    """
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
 
 
 def create_stage_strategy(stage: str, beta: float = 0.1, reference_mode: str = "auto"):
@@ -69,6 +86,9 @@ def run_training_stage(
     config = load_config(Path(config_path) if config_path else CONFIG_PATH)
     if profile is not None:
         config.hardware.profile = profile
+    # 必须赶在模型初始化与 DataLoader 创建之前固定随机源，
+    # 否则 seed 对权重初始化与采样顺序都不生效
+    seed_everything(config.seed)
     stage_cfg = getattr(config, stage)
     tokenizer_dir = Path(__file__).resolve().parents[2] / "pipeline" / "model"
     tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir))
@@ -78,9 +98,13 @@ def run_training_stage(
         )
 
     if stage == "dpo":
-        dataset = DPODataset(PROCESSED_DIR, include_index=stage_cfg.reference_mode != "online")
+        dataset = DPODataset(
+            PROCESSED_DIR,
+            include_index=stage_cfg.reference_mode != "online",
+            split="train",
+        )
     else:
-        dataset = MemmapDataset(PROCESSED_DIR, stage)
+        dataset = MemmapDataset(PROCESSED_DIR, stage, split="train")
 
     model_config = MiniMindConfig(
         hidden_size=config.model.hidden_size,
@@ -111,7 +135,10 @@ def run_training_stage(
             parameter.requires_grad = False
         context = DPOContext(reference_model)
 
-    lengths = getattr(dataset, "lengths", None)
+    # 优先用「划分后」的顺序长度：验证集被排除后，采样器看到的是真实训练样本
+    lengths = getattr(dataset, "sampling_lengths", None)
+    if lengths is None:
+        lengths = getattr(dataset, "lengths", None)
     if lengths is not None:
         sampler = LengthBucketBatchSampler(
             lengths, plan.micro_batch_size, seed=config.seed
@@ -124,6 +151,7 @@ def run_training_stage(
         dataloader = DataLoader(
             dataset, batch_size=plan.micro_batch_size, shuffle=True, num_workers=0,
             pin_memory=plan.device == "cuda",
+            generator=torch.Generator().manual_seed(config.seed),
         )
     optimizer = build_optimizer(model, stage_cfg.learning_rate, plan)
     updates_per_epoch = math.ceil(len(dataloader) / max(1, plan.accumulation_steps))

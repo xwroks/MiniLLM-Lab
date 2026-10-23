@@ -19,13 +19,18 @@ class DataManifest:
     source: str
     skipped_count: int = 0
     lengths_file: str | None = None
+    split: dict | None = None
 
     @classmethod
     def load(cls, path: str | Path) -> "DataManifest":
         manifest_path = Path(path)
         try:
             raw = json.loads(manifest_path.read_text(encoding="utf-8"))
-            manifest = cls(**raw)
+            # 只取本 schema 认可的字段：prepare 的 meta 还携带 valid_count、
+            # input_ids_file 之类训练侧冗余键，按 json.loads 原样解包会误报损坏
+            known = {key: value for key, value in raw.items()
+                     if key in {field.name for field in cls.__dataclass_fields__.values()}}
+            manifest = cls(**known)
         except (OSError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise ValueError(f"数据清单损坏或字段不完整: {manifest_path}: {exc}") from exc
         if manifest.format_version != 1 or manifest.count < 0 or manifest.seq_len <= 0:

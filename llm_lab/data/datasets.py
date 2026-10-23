@@ -1,4 +1,13 @@
-"""基于 memmap 的训练数据集。"""
+"""基于 memmap 的训练数据集。
+
+数据划分说明（train / val）：
+- prepare 阶段按样本内容哈希把样本确定性划入验证集，行号存在
+  `{stage}_val_indices.bin`（uint32 升序）。
+- MemmapDataset(split="train") 读的是「验证集之外的全部样本」（默认），
+  MemmapDataset(split="val") 读的恰好是验证集（评估专用，见 llm_lab/cli.py）。
+- 没有划分索引文件说明数据是旧格式，直接报错并要求重新 prepare，
+  避免旧数据混入新的评估语义。
+"""
 
 from __future__ import annotations
 
@@ -9,9 +18,56 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
+_VALID_SPLITS = ("train", "val")
+
+
+def _load_val_indices(root: Path, meta: dict, stage: str) -> np.ndarray:
+    split = meta.get("split")
+    if not isinstance(split, dict):
+        raise ValueError(
+            f"{stage} 数据清单缺少 train/val 划分字段；"
+            "这是旧格式数据（或尚未运行过 prepare），请重新运行 LLM-Lab prepare"
+        )
+    indices_file = split.get("indices_file")
+    if not indices_file:
+        raise ValueError(f"{stage} 数据清单的 split 缺少 indices_file 字段")
+    path = root / indices_file
+    if not path.exists():
+        raise FileNotFoundError(
+            f"找不到划分索引文件 {path}；请重新运行 LLM-Lab prepare"
+        )
+    indices = np.memmap(path, dtype="<u4", mode="r")[:]
+    expected = int(split.get("val_count", indices.size))
+    if int(indices.size) != expected:
+        raise ValueError(
+            f"{stage} 划分索引文件与 meta 不一致: {indices.size} != {expected}；"
+            "请重新运行 LLM-Lab prepare"
+        )
+    return np.asarray(indices)
+
+
+class _SplitView:
+    """根据 val 索引选出 train（补集）或 val（子集）的全局行号。"""
+
+    def __init__(self, total: int, val_indices: np.ndarray, split: str):
+        val = np.asarray(val_indices, dtype=np.int64)
+        mask = np.ones(total, dtype=bool)
+        if val.size:
+            mask[val] = False
+        if split == "val":
+            indices = val
+        else:
+            indices = np.flatnonzero(mask)
+        if indices.size == 0:
+            kind = "验证集" if split == "val" else "训练集"
+            raise ValueError(f"{kind} 为空（总样本 {total}），无法继续；请重新运行 LLM-Lab prepare")
+        self.indices = indices
+
 
 class MemmapDataset(Dataset):
-    def __init__(self, processed_dir: str | Path, stage: str):
+    def __init__(self, processed_dir: str | Path, stage: str, split: str = "train"):
+        if split not in _VALID_SPLITS:
+            raise ValueError(f"split 只能是 {' / '.join(_VALID_SPLITS)}，收到: {split}")
         root = Path(processed_dir)
         meta_path = root / f"{stage}_meta.json"
         if not meta_path.exists():
@@ -19,6 +75,7 @@ class MemmapDataset(Dataset):
         self.meta = json.loads(meta_path.read_text(encoding="utf-8"))
         if self.meta.get("stage") != stage:
             raise ValueError(f"数据 stage 不一致: {self.meta.get('stage')} != {stage}")
+        self.split = split
         shape = (int(self.meta["count"]), int(self.meta["seq_len"]))
         files = self.meta.get("files", {})
         input_file = files.get("input_ids", self.meta.get("input_ids_file"))
@@ -30,25 +87,45 @@ class MemmapDataset(Dataset):
             np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(shape[0],))
             if lengths_file else None
         )
+        view = _SplitView(
+            shape[0],
+            _load_val_indices(root, self.meta, stage),
+            split,
+        )
+        self.global_indices = view.indices
+        # 长度分桶采样器要拿到的是「划分后的顺序长度」，不是全量的
+        self.sampling_lengths = (
+            np.asarray(self.lengths[self.global_indices])
+            if self.lengths is not None else None
+        )
 
     def __len__(self) -> int:
-        return int(self.meta["count"])
+        return int(self.global_indices.size)
 
     def __getitem__(self, index: int):
+        global_index = int(self.global_indices[index])
         return (
-            torch.tensor(self.input_ids[index], dtype=torch.long),
-            torch.tensor(self.labels[index], dtype=torch.long),
+            torch.tensor(self.input_ids[global_index], dtype=torch.long),
+            torch.tensor(self.labels[global_index], dtype=torch.long),
         )
 
 
 class DPODataset(Dataset):
-    def __init__(self, processed_dir: str | Path, include_index: bool = False):
+    def __init__(
+        self,
+        processed_dir: str | Path,
+        include_index: bool = False,
+        split: str = "train",
+    ):
+        if split not in _VALID_SPLITS:
+            raise ValueError(f"split 只能是 {' / '.join(_VALID_SPLITS)}，收到: {split}")
         root = Path(processed_dir)
         meta_path = root / "dpo_meta.json"
         if not meta_path.exists():
             raise FileNotFoundError(f"未找到数据清单: {meta_path}")
         self.meta = json.loads(meta_path.read_text(encoding="utf-8"))
         self.include_index = include_index
+        self.split = split
         shape = (int(self.meta["count"]), int(self.meta["seq_len"]))
         files = self.meta.get("files", {})
 
@@ -65,14 +142,25 @@ class DPODataset(Dataset):
             np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(shape[0],))
             if lengths_file else None
         )
+        view = _SplitView(
+            shape[0],
+            _load_val_indices(root, self.meta, "dpo"),
+            split,
+        )
+        self.global_indices = view.indices
+        self.sampling_lengths = (
+            np.asarray(self.lengths[self.global_indices])
+            if self.lengths is not None else None
+        )
 
     def __len__(self) -> int:
-        return int(self.meta["count"])
+        return int(self.global_indices.size)
 
     def __getitem__(self, index: int):
+        global_index = int(self.global_indices[index])
         values = tuple(
-            torch.tensor(values[index], dtype=torch.long)
-            for values in (
+            torch.tensor(source[global_index], dtype=torch.long)
+            for source in (
                 self.chosen_input,
                 self.chosen_labels,
                 self.rejected_input,

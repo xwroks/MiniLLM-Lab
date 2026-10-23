@@ -79,7 +79,12 @@ def _evaluate(args: argparse.Namespace) -> int:
     from pipeline.train.trainer import PROCESSED_DIR
 
     engine = load_generation_engine(args.checkpoint, args.config)
-    dataset = DPODataset(PROCESSED_DIR) if args.stage == "dpo" else MemmapDataset(PROCESSED_DIR, args.stage)
+    # 泛化能力只能在「模型没见过」的数据上衡量：评估固定使用验证集划分
+    dataset = (
+        DPODataset(PROCESSED_DIR, split="val")
+        if args.stage == "dpo"
+        else MemmapDataset(PROCESSED_DIR, args.stage, split="val")
+    )
     strategy = create_stage_strategy(args.stage)
     context = None
     if args.stage == "dpo":

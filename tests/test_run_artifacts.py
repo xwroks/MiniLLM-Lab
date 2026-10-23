@@ -29,7 +29,12 @@ def test_lifecycle_records_failure_interrupt_and_environment():
         summary = json.loads((failed.path / "summary.json").read_text("utf-8"))
         assert summary["status"] == "failed" and summary["error_type"] == "ValueError"
         environment = json.loads((failed.path / "environment.json").read_text("utf-8"))
-        assert environment["git"]["available"] is False
+        # git 存在性跟随实际仓库状态:仓库存在时必须记录真实 commit 且 dirty 为布尔
+        if (ROOT_DIR / ".git").exists():
+            assert environment["git"]["available"] is True
+            assert environment["git"]["commit"] and isinstance(environment["git"]["dirty"], bool)
+        else:
+            assert environment["git"]["available"] is False
 
         interrupted = RunArtifacts.create(directory, "pretrain")
         try:

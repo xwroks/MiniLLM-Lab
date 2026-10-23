@@ -12,6 +12,7 @@
 - memmap 让大数据不需要全部加载到内存
 """
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Optional
@@ -49,6 +50,58 @@ MINIATURE_SIZE = {
     "sft": 5000,         # 5 千条 SFT 数据
     "dpo": 1000,         # 1 千条 DPO 数据
 }
+
+# ============================================================
+# train/val 划分
+#
+# 教学点：评估必须用「模型没见过」的数据（validation set），
+# 否则得到的 loss 只反映记忆能力，不能反映泛化能力。
+#
+# 划分方式：按样本内容的 sha256 哈希确定性切分——
+# - 同一份源数据无论重跑多少次 prepare，划分结果都一致；
+# - 与样本的文件内顺序无关，新增/删除样本不会整体错位；
+# - 每个 stage 独立写一个 val 索引文件（uint32，升序），
+#   训练读取补集、评估读取 val 子集（见 llm_lab/data/datasets.py）。
+# ============================================================
+VAL_FRACTION = 0.05          # 验证集比例：miniature 档下约 500/250/50 条，足够稳定
+_VAL_HASH_BUCKETS = 10_000   # 哈希桶数，VAL_FRACTION * 10000 = 500 个桶落入 val
+
+
+def _is_val_sample(sample: dict) -> bool:
+    """按样本内容的确定性哈希判断它是否属于验证集。"""
+    payload = json.dumps(sample, ensure_ascii=False, sort_keys=True)
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return int(digest, 16) % _VAL_HASH_BUCKETS < int(VAL_FRACTION * _VAL_HASH_BUCKETS)
+
+
+def _save_val_indices(indices: list[int], file_name: str) -> dict:
+    """把验证集中的样本下标（升序）写入 uint32 索引文件，并返回 meta 里的 split 字段。"""
+    array = np.asarray(sorted(indices), dtype="<u4")
+    array.tofile(PROCESSED_DIR / file_name)
+    return {
+        "method": "sha256-5pct",
+        "val_fraction": VAL_FRACTION,
+        "val_count": int(array.size),
+        "indices_file": file_name,
+        "indices_dtype": "<u4",
+    }
+
+
+def _resolve_document_ids(tokenizer) -> tuple[int, int, int]:
+    """解析 BOS / EOS / PAD id。
+
+    预训练用 BOS/EOS 标记文档边界——如果 tokenizer 没有它们，宁可明确报错，
+    也不要静默把 None 混进 token 序列（那会在 memmap 写入时抛出难以定位的错）。
+    """
+    bos_id = tokenizer.bos_token_id
+    eos_id = tokenizer.eos_token_id
+    if bos_id is None or eos_id is None:
+        raise ValueError(
+            "当前 tokenizer 缺少 bos_token_id / eos_token_id；"
+            "预训练依赖它们标记文档边界，请更换 tokenizer 或补齐特殊符号定义"
+        )
+    pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+    return bos_id, eos_id, pad_id
 
 
 def download_dataset(stage: str, offline: bool = False) -> Path:
@@ -188,13 +241,21 @@ def preprocess_pretrain(
     )
     lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
 
-    # 逐条 tokenize
-    for idx, sample in enumerate(tqdm(
+    bos_id, eos_id, pad_id = _resolve_document_ids(tokenizer)
+    skipped = 0
+    write_idx = 0  # 紧凑写入下标：空白文本被跳过，不占行
+    val_indices = []  # 属于验证集的样本，其行号
+    for sample in tqdm(
         iter_jsonl(source_path, limit=subset_size),
         total=count,
         desc="预训练数据 tokenize",
-    )):
+    ):
         text = str(sample.get("text", ""))
+
+        # 空白文本只会产出 [BOS, EOS] 的两 token 序列，不构成有效训练信号
+        if not text.strip():
+            skipped += 1
+            continue
 
         # tokenize
         tokens = tokenizer(
@@ -205,31 +266,50 @@ def preprocess_pretrain(
         ).input_ids
 
         # 加 BOS 和 EOS
-        tokens = [tokenizer.bos_token_id] + tokens + [tokenizer.eos_token_id]
+        tokens = [bos_id] + tokens + [eos_id]
+
+        # 极端兜底：单文档超过 seq_len 时截断（正常情况 max_length 已保证不超）
+        tokens = tokens[:seq_len]
 
         # padding 到 seq_len
-        padded = tokens + [tokenizer.pad_token_id] * (seq_len - len(tokens))
+        padded = tokens + [pad_id] * (seq_len - len(tokens))
 
-        # labels：padding 位置设成 -100（不计算 loss）
-        labels = [t if t != tokenizer.pad_token_id else -100 for t in padded]
+        # labels：按「位置」而非「id 值」决定是否计算 loss
+        # （如果按值判断，恰好等于 pad_id 的真实 token 会被错误遮蔽）
+        labels = list(tokens) + [-100] * (seq_len - len(tokens))
 
-        input_ids_mm[idx] = np.asarray(padded, dtype=np.int32)
-        labels_mm[idx] = np.asarray(labels, dtype=np.int32)
-        lengths_mm[idx] = len(tokens)
+        if _is_val_sample(sample):
+            val_indices.append(write_idx)
+
+        input_ids_mm[write_idx] = np.asarray(padded, dtype=np.int32)
+        labels_mm[write_idx] = np.asarray(labels, dtype=np.int32)
+        lengths_mm[write_idx] = len(tokens)
+        write_idx += 1
+
+    if write_idx == 0:
+        raise ValueError(f"预训练数据有效样本数为 0（扫描 {count} 条），无法继续")
+
+    if skipped > 0:
+        print(f"  [pretrain] 跳过了 {skipped} 条空白文本")
+    print(f"  [pretrain] 有效写入 {write_idx} 条（共扫描 {count} 条）")
 
     input_ids_mm.flush()
     labels_mm.flush()
     lengths_mm.flush()
 
+    if write_idx > 20 and len(val_indices) == 0:
+        print(f"  [pretrain] ⚠ 验证集为空（样本过少），评估将不可用")
+
     meta = {
         "format_version": 1,
         "stage": "pretrain",
-        "count": count,
-        "valid_count": count,
-        "skipped_count": 0,
+        "count": write_idx,
+        "valid_count": write_idx,
+        "skipped_count": skipped,
         "seq_len": seq_len,
         "source": source_path.name,
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
+        "split": _save_val_indices(val_indices, "pretrain_val_indices.bin"),
         "files": {
             "input_ids": input_ids_path.name,
             "labels": labels_path.name,
@@ -291,11 +371,12 @@ def preprocess_sft(
 
     skipped = 0
     write_idx = 0  # 紧凑写入下标：被跳过的无效样本不占行，避免全零行污染训练
-    for idx, sample in enumerate(tqdm(
+    val_indices = []  # 属于验证集的样本行号
+    for sample in tqdm(
         iter_jsonl(source_path, limit=subset_size),
         total=count,
         desc="SFT 数据 tokenize",
-    )):
+    ):
         conversations = sample.get("conversations", [])
         if not conversations:
             skipped += 1
@@ -307,40 +388,53 @@ def preprocess_sft(
         all_input_ids = []
         all_labels = []
         history = []
+        prefix_broken = False
 
         for msg in conversations:
             role = msg.get("role", "user")
             content = msg.get("content", "")
             history.append({"role": role, "content": content})
 
-            if role == "assistant":
-                # 编码"到这条 assistant 回复为止"的完整对话
-                full_text = tokenizer.apply_chat_template(
-                    history, tokenize=False, add_generation_prompt=False
-                )
-                full_tokens = tokenizer(full_text, add_special_tokens=False).input_ids
+            if role != "assistant":
+                continue
 
-                # 编码"到这条 assistant 回复之前"的对话（prompt 部分）
-                prompt_history = history[:-1]
-                prompt_text = tokenizer.apply_chat_template(
-                    prompt_history, tokenize=False, add_generation_prompt=True
-                )
-                prompt_tokens = tokenizer(prompt_text, add_special_tokens=False).input_ids
+            # 编码"到这条 assistant 回复为止"的完整对话
+            full_text = tokenizer.apply_chat_template(
+                history, tokenize=False, add_generation_prompt=False
+            )
+            full_tokens = tokenizer(full_text, add_special_tokens=False).input_ids
 
-                # 补齐 prompt 部分中新增长的 token（多轮对话中间的 user 消息）
-                if len(prompt_tokens) > len(all_input_ids):
-                    gap = prompt_tokens[len(all_input_ids):]
-                    all_input_ids.extend(gap)
-                    all_labels.extend([-100] * len(gap))
+            # 编码"到这条 assistant 回复之前"的对话（prompt 部分）
+            prompt_history = history[:-1]
+            prompt_text = tokenizer.apply_chat_template(
+                prompt_history, tokenize=False, add_generation_prompt=True
+            )
+            prompt_tokens = tokenizer(prompt_text, add_special_tokens=False).input_ids
 
-                # 新增的 assistant 回复 token（labels 正常计算）
-                new_tokens = full_tokens[len(prompt_tokens):]
-                all_input_ids.extend(new_tokens)
-                all_labels.extend(new_tokens)
+            # 内容断言：差值法成立的前提是「full 严格以 prompt 为前缀」
+            # 「累积的 all_input_ids 严格以 prompt 为前缀」。
+            # 没有这对断言，跨边界 BPE 合并/模板差异会静默错位 user/assistant
+            # 的 loss 掩码——损失数值看不出异常，但标签是错的。
+            if full_tokens[: len(prompt_tokens)] != prompt_tokens or \
+                    prompt_tokens[: len(all_input_ids)] != all_input_ids:
+                prefix_broken = True
+                break
 
-        # 如果对话最后不是 assistant，也要把剩余 prompt 加进去
+            # 补齐 prompt 部分中新增长的 token（多轮对话中间的 user 消息）
+            if len(prompt_tokens) > len(all_input_ids):
+                gap = prompt_tokens[len(all_input_ids):]
+                all_input_ids.extend(gap)
+                all_labels.extend([-100] * len(gap))
+
+            # 新增的 assistant 回复 token（labels 正常计算）
+            new_tokens = full_tokens[len(prompt_tokens):]
+            all_input_ids.extend(new_tokens)
+            all_labels.extend(new_tokens)
+
         if not all_input_ids:
-            # 整条对话没有 assistant 回复，跳过
+            # 整条对话没有 assistant 回复，或前缀断言失败
+            if prefix_broken:
+                print("  [sft] ⚠ 检测到 chat template 前缀错位，样本已跳过")
             skipped += 1
             continue
 
@@ -349,18 +443,31 @@ def preprocess_sft(
         all_labels = all_labels[:seq_len]
         actual_len = len(all_input_ids)
 
+        # 截断可能把 assistant 回复整个切掉（长 prompt 场景），labels 全为 -100。
+        # 训练侧要求 labels[:, 1:] 至少有一个有效目标（logits 需要移一位才能对齐），
+        # 所以这里同样按 [1:] 检查——在数据准备阶段就拦截，而不是几小时训练后崩溃。
+        if not any(t != -100 for t in all_labels[1:]):
+            skipped += 1
+            continue
+
         # padding
         pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
         padded_input = all_input_ids + [pad_id] * (seq_len - actual_len)
         padded_labels = all_labels + [-100] * (seq_len - actual_len)
+
+        if _is_val_sample(sample):
+            val_indices.append(write_idx)
 
         input_ids_mm[write_idx] = np.asarray(padded_input, dtype=np.int32)
         labels_mm[write_idx] = np.asarray(padded_labels, dtype=np.int32)
         lengths_mm[write_idx] = actual_len
         write_idx += 1
 
+    if write_idx == 0:
+        raise ValueError(f"SFT 数据有效样本数为 0（扫描 {count} 条），无法继续")
+
     if skipped > 0:
-        print(f"  [sft] 跳过了 {skipped} 条空对话")
+        print(f"  [sft] 跳过了 {skipped} 条无效样本（空对话/前缀错位/labels 全被截断）")
     print(f"  [sft] 有效写入 {write_idx} 条（共扫描 {count} 条）")
 
     input_ids_mm.flush()
@@ -379,6 +486,7 @@ def preprocess_sft(
         "seq_len": seq_len,
         "source": source_path.name,
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
+        "split": _save_val_indices(val_indices, "sft_val_indices.bin"),
         "files": {
             "input_ids": input_ids_path.name,
             "labels": labels_path.name,
@@ -443,6 +551,7 @@ def preprocess_dpo(
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     skipped = 0
     write_idx = 0  # 紧凑写入下标：格式不符被跳过的样本不占行，避免零行进入 DPO 损失
+    val_indices = []  # 属于验证集的偏好对行号（chosen/rejected 共用同一 split）
 
     def encode_pair(prompt_messages: list, response_content: str):
         """编码一对 (prompt, response)，返回 input_ids 和 labels（只对 response 计 loss）"""
@@ -520,6 +629,17 @@ def preprocess_dpo(
         chosen_input, chosen_labels, chosen_len = encode_pair(prompt_messages, chosen_text)
         rejected_input, rejected_labels, rejected_len = encode_pair(prompt_messages, rejected_text)
 
+        # 截断可能把回复整个切掉（长 prompt 场景），labels 全为 -100。
+        # 训练侧对 chosen/rejected 两侧都要求 labels[:, 1:] 至少有一个有效目标，
+        # 这里在数据准备阶段就拦截，而不是训练到中途崩溃。
+        if not any(t != -100 for t in chosen_labels[1:]) \
+                or not any(t != -100 for t in rejected_labels[1:]):
+            skipped += 1
+            continue
+
+        if _is_val_sample(sample):
+            val_indices.append(write_idx)
+
         chosen_input_mm[write_idx] = np.asarray(chosen_input, dtype=np.int32)
         chosen_labels_mm[write_idx] = np.asarray(chosen_labels, dtype=np.int32)
         rejected_input_mm[write_idx] = np.asarray(rejected_input, dtype=np.int32)
@@ -527,8 +647,11 @@ def preprocess_dpo(
         lengths_mm[write_idx] = max(chosen_len, rejected_len)
         write_idx += 1
 
+    if write_idx == 0:
+        raise ValueError(f"DPO 数据有效偏好对数为 0（扫描 {count} 条），无法继续")
+
     if skipped > 0:
-        print(f"  [dpo] 跳过了 {skipped} 条格式不符的样本")
+        print(f"  [dpo] 跳过了 {skipped} 条无效偏好对（格式不符/labels 全被截断）")
     print(f"  [dpo] 有效写入 {write_idx} 条（共扫描 {count} 条）")
 
     for mm in [chosen_input_mm, chosen_labels_mm, rejected_input_mm, rejected_labels_mm]:
@@ -546,6 +669,7 @@ def preprocess_dpo(
         "seq_len": seq_len,
         "source": source_path.name,
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
+        "split": _save_val_indices(val_indices, "dpo_val_indices.bin"),
         "files": {
             "chosen_input_ids": chosen_input_path.name,
             "chosen_labels": chosen_labels_path.name,
@@ -631,7 +755,12 @@ def prepare_all(
     print("\n" + "=" * 60)
     print("  ✅ 数据预处理完成")
     print("=" * 60)
+    for stage in ("pretrain", "sft", "dpo"):
+        total = int(results[stage]["count"])
+        val_count = int(results[stage].get("split", {}).get("val_count", 0))
+        print(f"  [{stage}] 共 {total} 条 → 训练集 {total - val_count} 条 + 验证集 {val_count} 条")
     print(f"\n预处理后的数据保存在: {PROCESSED_DIR}")
+    print("评估（LLM-Lab evaluate）默认使用验证集，以此衡量泛化能力")
 
     return results
 
