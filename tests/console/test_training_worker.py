@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
-import pytest
-
 from llm_lab.console.domain.models import TrainTaskSpec
 from llm_lab.console.workers.train import run_train_worker
 from llm_lab.training import TrainerState, TrainingPaused

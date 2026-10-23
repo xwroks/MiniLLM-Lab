@@ -14,18 +14,13 @@ Lab 09: 神经网络基础
 import sys
 from pathlib import Path
 
-# Windows 控制台 UTF-8 支持
-if sys.platform == "win32":
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
 import torch
 import torch.nn as nn
+
+from core.output import configure_console_output
 
 
 def detect_device():
@@ -42,6 +37,7 @@ def detect_device():
 
 
 def main():
+    configure_console_output()
     print("=" * 60)
     print("  Lab 09: 神经网络基础")
     print("=" * 60)
