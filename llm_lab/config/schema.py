@@ -173,8 +173,43 @@ class ExperimentConfig:
         if errors:
             raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
 
+    def semantic_fingerprint(self) -> str:
+        """语义指纹：决定「这条 loss 曲线长什么样」的字段。
+
+        checkpoint 兼容性只严格校验这一层——更换设备/精度/内存策略属于
+        「同一个实验换台机器继续跑」，不应阻止恢复；而模型结构、轮数、
+        学习率、seq_len、数据规模或 seed 变了就是另一个实验。
+        """
+        payload = {
+            "model": asdict(self.model),
+            "pretrain": asdict(self.pretrain),
+            "sft": asdict(self.sft),
+            "dpo": asdict(self.dpo),
+            "dataset_size": self.dataset_size,
+            "seed": self.seed,
+        }
+        return hashlib.sha256(
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+
+    def runtime_fingerprint(self) -> str:
+        """运行时指纹：只影响「在什么硬件/精度/内存策略下跑」的字段。"""
+        mapping = asdict(self.hardware)
+        mapping.pop("explicit_fields", None)
+        return hashlib.sha256(
+            json.dumps(mapping, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+
     def fingerprint(self) -> str:
-        mapping = asdict(self)
-        mapping["hardware"].pop("explicit_fields", None)
-        payload = json.dumps(mapping, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        return hashlib.sha256(payload).hexdigest()
+        """完整指纹 = 语义层 + 运行时层（记录与展示用）。
+
+        checkpoint 兼容性检查使用 semantic_fingerprint（严格）与
+        runtime_fingerprint（宽松，仅提示），见 CheckpointManager.load。
+        """
+        payload = {
+            "semantic": self.semantic_fingerprint(),
+            "runtime": self.runtime_fingerprint(),
+        }
+        return hashlib.sha256(
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()

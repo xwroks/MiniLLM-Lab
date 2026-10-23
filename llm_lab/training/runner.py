@@ -59,6 +59,20 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _data_fingerprint(stage: str, processed_dir: Path) -> str:
+    """数据指纹 = meta + val 索引两份文件。
+
+    P0-1 起 `{stage}_val_indices.bin` 决定了哪些样本进入训练集；
+    只哈希 meta 会漏掉「同一份 meta、不同 train/val 划分」的错误复用。
+    两份文件名也一起进入摘要，避免同名异位文件错配。
+    """
+    digest = hashlib.sha256()
+    for name in (f"{stage}_meta.json", f"{stage}_val_indices.bin"):
+        digest.update(name.encode("utf-8"))
+        digest.update(_sha256_file(processed_dir / name).encode("ascii"))
+    return digest.hexdigest()
+
+
 def _load_upstream_weights(model, stage: str) -> None:
     if stage == "pretrain":
         return
@@ -163,11 +177,13 @@ def run_training_stage(
     )
     scaler = make_grad_scaler(plan)
 
-    meta_path = PROCESSED_DIR / f"{stage}_meta.json"
     compatibility = CheckpointCompatibility(
-        config_fingerprint=config.fingerprint(),
+        # checkpoint 兼容性只严格校验语义层(模型结构/训练参数/seed);
+        # 运行时层(设备/精度/内存策略)换机器继续训练是合法的,仅提示
+        config_fingerprint=config.semantic_fingerprint(),
+        runtime_fingerprint=config.runtime_fingerprint(),
         tokenizer_fingerprint=fingerprint_tokenizer_directory(tokenizer_dir),
-        data_fingerprint=_sha256_file(meta_path),
+        data_fingerprint=_data_fingerprint(stage, PROCESSED_DIR),
         stage=stage,
     )
     if stage == "dpo" and stage_cfg.reference_mode != "online":
@@ -216,6 +232,7 @@ def run_training_stage(
         context=context,
         scaler=scaler,
         accumulation_steps=plan.accumulation_steps,
+        checkpoint_min_interval_seconds=2.0,
         autocast_factory=lambda: autocast_context(plan),
         artifacts=artifacts,
         event_sink=event_sink,

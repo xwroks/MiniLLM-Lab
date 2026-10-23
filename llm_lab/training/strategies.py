@@ -24,6 +24,11 @@ class DPOContext:
 
 class StageStrategy(ABC):
     name: str
+    # loss 的归约单位："sample"（按样本对平均，如 DPO）或 "token"
+    # （每个有效目标 token 的平均损失，如 Pretrain/SFT）。
+    # Trainer 的分块累加用它决定加权方式：padding 多的切片不该
+    # 因为样本数相同而获得与满切片一样的损失权重。
+    reduction: str = "sample"
 
     @abstractmethod
     def compute(self, model, batch, context: Any) -> StageOutput:
@@ -37,6 +42,8 @@ def _validate_labels(labels: torch.Tensor, stage: str) -> None:
 
 
 class _CausalLMStrategy(StageStrategy):
+    reduction = "token"  # CE loss 按「有效目标 token 的均值」归约
+
     def compute(self, model, batch, context=None) -> StageOutput:
         input_ids, labels = batch
         _validate_labels(labels, self.name)

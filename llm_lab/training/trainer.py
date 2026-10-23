@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import contextlib
+import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Iterable
 
 import torch
@@ -62,6 +64,7 @@ class Trainer:
         accumulation_steps: int = 1,
         grad_clip: float = 1.0,
         checkpoint_every_updates: int = 1,
+        checkpoint_min_interval_seconds: float = 0.0,
         max_oom_retries: int = 3,
         autocast_factory: Callable = contextlib.nullcontext,
         event_sink: Callable[[TrainingEvent], None] | None = None,
@@ -84,6 +87,13 @@ class Trainer:
         self.accumulation_steps = accumulation_steps
         self.grad_clip = grad_clip
         self.checkpoint_every_updates = max(1, checkpoint_every_updates)
+        # 恢复点写入节流（秒）。0 = 每次更新都写（旧行为）。
+        # 恢复点是「尽力而为」的快照：跳过的更新在恢复时会被重放，
+        # 语义无损，只是多算一遍——用时间换吞吐值得。关键路径
+        # （开始/暂停/中断/结束）永远强制写入。
+        self.checkpoint_min_interval_seconds = max(0.0, checkpoint_min_interval_seconds)
+        self._last_recovery_saved_at = float("-inf")
+        self._last_recovery_path: Path | None = None
         self.max_oom_retries = max_oom_retries
         self.autocast_factory = autocast_factory
         self.event_sink = event_sink or (lambda event: None)
@@ -142,14 +152,14 @@ class Trainer:
             self.state.status = "running"
         else:
             self.state = TrainerState()
-            self._save_recovery()
+            self._save_recovery(force=True)
 
         while self.state.epoch < self.epochs:
             try:
                 completed = self._run_from_state(max_updates)
                 if not completed:
                     self.state.status = "interrupted"
-                    self._save_recovery()
+                    self._save_recovery(force=True)
                     return TrainingSummary(self.state, dict(self.last_metrics))
             except torch.cuda.OutOfMemoryError as exc:
                 retry = self.state.oom_retries + 1
@@ -178,7 +188,7 @@ class Trainer:
                 }))
 
         self.state.status = "completed"
-        self._save_recovery()
+        self._save_recovery(force=True)
         return TrainingSummary(self.state, dict(self.last_metrics))
 
     def _run_from_state(self, max_updates: int | None) -> bool:
@@ -194,20 +204,16 @@ class Trainer:
         for micro_idx, raw_batch in enumerate(self.dataloader):
             if micro_idx < start_batch:
                 continue
-            batch = _to_device(raw_batch, self.device)
+            # padding_ratio 保持「裁剪前」的口径：它是一项教学指标，
+            # 讲的是「分桶采样把 padding 压到多低」——裁剪后永远≈0 就失去意义了
+            padding_ratio = self._padding_ratio(raw_batch)
+            batch = _to_device(self._crop_to_content(raw_batch), self.device)
             group_size = accumulation_group_size(
                 micro_idx, total_batches, self.accumulation_steps
             )
             self.last_metrics = self._compute_and_backward(batch, group_size)
-            labels = batch[1]
-            if torch.is_tensor(labels) and labels.ndim >= 2:
-                if len(batch) >= 4:
-                    valid = labels.ne(-100).sum() + batch[3].ne(-100).sum()
-                    total = labels.numel() + batch[3].numel()
-                else:
-                    valid = labels.ne(-100).sum()
-                    total = labels.numel()
-                self.last_metrics["padding_ratio"] = 1.0 - float(valid) / max(1, total)
+            if padding_ratio is not None:
+                self.last_metrics["padding_ratio"] = padding_ratio
 
             boundary = (micro_idx + 1) % self.accumulation_steps == 0
             is_last = micro_idx + 1 == total_batches
@@ -218,18 +224,36 @@ class Trainer:
                 self.scaler.unscale_(self.optimizer)
             if self.grad_clip > 0:
                 torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
+            # fp16 的 GradScaler 在梯度含 inf/nan 时会整步跳过 optimizer.step。
+            # 此时绝不能推进 scheduler 和 update_step——LR 曲线的
+            # 「步」的定义是真实发生的参数更新，跳过的更新不是一步。
+            parameters = [
+                parameter
+                for group in self.optimizer.param_groups
+                for parameter in group["params"]
+            ]
+            versions = [parameter._version for parameter in parameters]
             if self.scaler is not None:
                 self.scaler.step(self.optimizer)
                 self.scaler.update()
             else:
                 self.optimizer.step()
-            if self.scheduler is not None:
-                self.scheduler.step()
+            stepped = any(
+                parameter._version != version
+                for parameter, version in zip(parameters, versions)
+            )
+            if stepped:
+                if self.scheduler is not None:
+                    self.scheduler.step()
             self.optimizer.zero_grad(set_to_none=True)
+            self.state.batch_index = micro_idx + 1
+
+            if not stepped:
+                # 数据消费照常推进（batch_index 前移），但本轮更新被跳过
+                continue
 
             self.state.micro_step = 0
             self.state.update_step += 1
-            self.state.batch_index = micro_idx + 1
             self.event_sink(
                 TrainingEvent(
                     "train.progress",
@@ -248,7 +272,7 @@ class Trainer:
                 self.state.status = (
                     "paused" if decision is ControlDecision.PAUSE else "interrupted"
                 )
-                checkpoint = self._save_recovery()
+                checkpoint = self._save_recovery(force=True)
                 self.event_sink(
                     TrainingEvent(
                         "train.controlled_stop",
@@ -277,10 +301,21 @@ class Trainer:
         logical_size = int(first_tensor.shape[0]) if first_tensor is not None else 1
         chunk_size = min(self.adaptive_chunk_size or logical_size, logical_size)
         self._active_chunk_size = chunk_size
+        # 归一化权重按策略的 loss 归约单位选择：
+        # - token 归约（Pretrain/SFT 的 CE 平均）：按「有效目标 token 数」加权。
+        #   否则 padding 多的切片与满切片权重相同，pad 会稀释真实梯度比例。
+        # - sample 归约（DPO 的 per-sample 平均）：按样本数加权（旧行为）。
+        token_weighted = getattr(self.strategy, "reduction", "sample") == "token"
+        if token_weighted:
+            supervised = batch[1][:, 1:].ne(-100)   # 与模型内部 shift 后的有效目标一致
+            total_weight = int(supervised.sum())
+        else:
+            total_weight = logical_size
         totals: dict[str, float] = {}
         for start in range(0, logical_size, chunk_size):
             end = min(start + chunk_size, logical_size)
             current_size = end - start
+            chunk_weight = int(supervised[start:end].sum()) if token_weighted else current_size
             sub_batch = tuple(
                 value[start:end]
                 if torch.is_tensor(value) and value.ndim > 0 and value.shape[0] == logical_size
@@ -289,18 +324,79 @@ class Trainer:
             )
             with self.autocast_factory():
                 output = self.strategy.compute(self.model, sub_batch, self.context)
-                loss = output.loss * (current_size / logical_size) / group_size
+                if chunk_weight == 0 or total_weight == 0:
+                    loss = output.loss * 0.0   # 该切片没有有效目标：零贡献
+                else:
+                    loss = output.loss * (chunk_weight / total_weight) / group_size
             if self.scaler is not None:
                 self.scaler.scale(loss).backward()
             else:
                 loss.backward()
             for name, value in output.metrics.items():
-                totals[name] = totals.get(name, 0.0) + float(value) * current_size
+                totals[name] = totals.get(name, 0.0) + float(value) * chunk_weight
         self._active_chunk_size = None
-        return {name: total / logical_size for name, total in totals.items()}
+        if total_weight <= 0:
+            return totals
+        return {name: total / total_weight for name, total in totals.items()}
 
-    def _save_recovery(self):
-        return self.checkpoints.save(
+    def _padding_ratio(self, batch) -> float | None:
+        """整批的 padding 占比（对裁剪前的原始 batch 计算）。"""
+        if len(batch) < 2:
+            return None
+        labels = batch[1]
+        if not torch.is_tensor(labels) or labels.ndim < 2:
+            return None
+        if len(batch) >= 4 and torch.is_tensor(batch[3]) and batch[3].ndim >= 2:
+            valid = labels.ne(-100).sum() + batch[3].ne(-100).sum()
+            total = labels.numel() + batch[3].numel()
+        else:
+            valid = labels.ne(-100).sum()
+            total = labels.numel()
+        return 1.0 - float(valid) / max(1, total)
+
+    def _crop_to_content(self, batch):
+        """把 batch 的行宽裁到「本批最长有效内容」。
+
+        被裁掉的列全部是标签为 -100 的 padding：它们不进 loss，也不会
+        被有效位置注意力看到（padding 是尾部补齐）。行级分桶之后
+        同批长度相近，这个裁剪能省掉大部分无效列的算力；形状不变时原样返回。
+        """
+        first = batch[0] if batch else None
+        if not torch.is_tensor(first) or first.ndim < 2:
+            return batch
+        width = int(first.shape[-1])
+        crop_width = 0
+        found = False
+        for value in batch:
+            if not (
+                torch.is_tensor(value) and value.ndim >= 2 and value.shape[-1] == width
+                and value.dtype == torch.long and bool((value == -100).any())
+            ):
+                continue
+            content_mask = value.ne(-100).any(dim=0)
+            if not bool(content_mask.any()):
+                continue
+            crop_width = max(crop_width, int(torch.nonzero(content_mask)[-1]) + 1)
+            found = True
+        if not found or crop_width >= width:
+            return batch
+        return tuple(
+            value[:, :crop_width]
+            if torch.is_tensor(value) and value.ndim >= 2 and value.shape[-1] == width
+            else value
+            for value in batch
+        )
+
+    def _save_recovery(self, force: bool = False):
+        now = time.monotonic()
+        if (
+            not force and self.checkpoint_min_interval_seconds > 0
+            and now - self._last_recovery_saved_at < self.checkpoint_min_interval_seconds
+            and self._last_recovery_path is not None
+        ):
+            # 节流：沿用上一次快照。恢复时多算一段，语义无损。
+            return self._last_recovery_path
+        path = self.checkpoints.save(
             "latest",
             self.model,
             self.optimizer,
@@ -309,3 +405,6 @@ class Trainer:
             self.state,
             self.compatibility,
         )
+        self._last_recovery_saved_at = now
+        self._last_recovery_path = path
+        return path

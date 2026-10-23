@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import random
 import time
+import warnings
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable
@@ -29,10 +30,13 @@ def _replace_with_retry(source: Path, target: Path) -> None:
 
 @dataclass(frozen=True)
 class CheckpointCompatibility:
-    config_fingerprint: str
+    config_fingerprint: str          # 语义指纹：严格校验，不一致 = 不兼容
     tokenizer_fingerprint: str
     data_fingerprint: str
     stage: str
+    # 运行时指纹（设备/精度/内存策略）：宽松校验——换硬件恢复训练是合法的，
+    # 不一致只在日志里提示。旧版 checkpoint 没有这个字段时直接跳过比较。
+    runtime_fingerprint: str = ""
 
 
 @dataclass
@@ -135,13 +139,28 @@ class CheckpointManager:
             )
         actual = payload.get("compatibility", {})
         expected_mapping = asdict(expected)
-        differences = [
-            f"{key}: {actual.get(key)!r} != {value!r}"
-            for key, value in expected_mapping.items()
-            if actual.get(key) != value
-        ]
-        if differences:
-            raise ValueError("checkpoint 不兼容:\n- " + "\n- ".join(differences))
+        incompatible: list[str] = []
+        runtime_notes: list[str] = []
+        for key, value in expected_mapping.items():
+            actual_value = actual.get(key)
+            if actual_value == value:
+                continue
+            if key == "runtime_fingerprint":
+                if actual_value is None:
+                    continue  # 旧版 checkpoint 没有运行时指纹字段：不比较
+                runtime_notes.append(f"{key}: 记录 {actual_value!r} -> 本次 {value!r}")
+            else:
+                incompatible.append(f"{key}: {actual_value!r} != {value!r}")
+        if runtime_notes:
+            warnings.warn(
+                "checkpoint 运行时环境与本次不同（可以继续，不影响语义）:\n- "
+                + "\n- ".join(runtime_notes),
+                stacklevel=2,
+            )
+        if incompatible:
+            raise ValueError(
+                "checkpoint 不兼容(语义指纹不一致):\n- " + "\n- ".join(incompatible)
+            )
 
         model.load_state_dict(payload["model"])
         if optimizer is not None and payload.get("optimizer") is not None:
