@@ -156,7 +156,7 @@ def rewrite_for_book(body: str) -> str:
 def sidebar(chapters: list[dict], current: str | None = None) -> str:
     parts = [
         '<aside class="v1-sidebar">',
-        '<div class="v1-brand"><strong>LLM-Lab v1</strong><span>单一内容源 · 分章教程</span></div>',
+        '<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span></a></div>',
         '<nav class="v1-nav">',
     ]
     last_section = None
