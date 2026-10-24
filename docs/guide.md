@@ -221,8 +221,7 @@ LLM-Lab/
 │   ├── output.py           #   控制台输出统一处理
 │   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │
-├── labs/                   # 概念实验（第一阶段）
-│   ├── 01_vector.py … 17_ffnn_lm.py   # 22 个教学实验（编号按主题补充，学习顺序见上表）
+├── labs/                   # 22 个概念实验（01–22，按主题编号）
 │
 ├── experiments/            # 对比实验
 │   ├── 01_with_vs_without_attention.py
@@ -242,8 +241,8 @@ LLM-Lab/
 │   └── serve/
 │       └── server.py       # 推理服务
 │
-├── tests/                  # 全量测试（230+ 用例）
-├── scripts/                # Windows 正式训练序列脚本
+├── tests/                  # 全量测试（260+ 用例）
+├── scripts/                # Windows BAT + Linux SH 脚本
 │
 ├── runs/                   # 实验记录（自动生成）
 ├── data/                   # 训练数据
@@ -251,11 +250,13 @@ LLM-Lab/
 │
 └── docs/
     ├── guide.md            # 本文件
+    ├── exercises.md        # 章节练习集中复习版
     ├── faq.md              # 常见问题
     ├── architecture.md     # 架构说明
     ├── deployment.md       # 跨平台部署
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
+    ├── tutorial/           # HTML 分章教程（00–25 + 基础卷 + 练习索引）
     └── dev/                # 开发过程文档（贡献者参考）
 ```
 

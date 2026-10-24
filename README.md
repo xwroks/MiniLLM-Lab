@@ -211,24 +211,26 @@ LLM-Lab/
 │   ├── train/              #   训练脚本（pretrain / sft / dpo）
 │   └── serve/server.py     #   推理服务（OpenAI 兼容）
 │
-├── labs/                   # 22个概念实验（数学4 + 神经网络7 + NLP4 + Transformer6 + 进阶1）
-├── experiments/            # 3个对比实验（注意力 / 性能优化 / MoE蒸馏）
-├── tests/                  # 全量测试（230+ 用例，覆盖训练/控制台/数据/推理/评估）
-├── scripts/                # Windows 正式训练序列脚本（01-06）
+├── labs/                   # 22 个概念实验（数学 / 神经网络 / NLP / Transformer / 优化）
+├── experiments/            # 3 个对比实验（注意力 / 性能优化 / MoE 蒸馏）
+├── tests/                  # 全量测试（260+ 用例，覆盖训练/控制台/数据/推理/评估）
+├── scripts/                # Windows BAT + Linux SH 脚本（训练序列 / 构建 / 准备）
 │
 ├── runs/                   # 实验记录（自动生成）
 ├── data/                   # 训练数据
 ├── checkpoints/            # 模型权重
 │
 └── docs/
-    ├── ai-tutorial.html    # 零基础 AI 学习教程（HTML版，带目录导航，推荐阅读）
-    ├── ai-tutorial.md      # 零基础 AI 学习教程（Markdown版）
+    ├── ai-tutorial.html    # 零基础 AI 学习教程（HTML 入口，跳转到分章教程）
+    ├── ai-tutorial.md      # 零基础 AI 学习教程（Markdown 版）
+    ├── exercises.md        # 章节练习集中复习版（Markdown 11 章）
     ├── guide.md            # 学习指南
     ├── faq.md              # 常见问题
     ├── architecture.md     # 架构说明
     ├── deployment.md       # 跨平台部署与离线模式
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
+    ├── tutorial/           # HTML 分章教程（00–25 + 基础卷 + 练习索引）
     └── dev/                # 开发过程文档（规划与设计记录）
 ```
 

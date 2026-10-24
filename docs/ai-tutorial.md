@@ -2590,7 +2590,7 @@ A：运行 `setup.bat -WithData` 或 `uv run LLM-Lab prepare`，自动从 ModelS
 | **脚本与文档**       |                                               |
 | Windows 启动脚本    | `setup.bat`、`scripts/windows/README.md`       |
 | Linux 启动脚本      | `setup.sh`、`scripts/prepare_full_run.sh`      |
-| 全量测试           | `tests/`（230+ 用例）                            |
+| 全量测试           | `tests/`（260+ 用例）                            |
 | 完整学习路线         | `docs/guide.md`                               |
 | 常见问题           | `docs/faq.md`                                 |
 | 架构说明           | `docs/architecture.md`                        |

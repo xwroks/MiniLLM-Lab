@@ -167,6 +167,20 @@ def test_coordinate_charts_use_thin_lines_and_small_points():
     assert 'r="5"' in gradient
 
 
+def test_inline_svgs_are_well_formed():
+    import xml.etree.ElementTree as ET
+
+    redirect = read(DOCS / "ai-tutorial.html")
+    assert "#0f172a" not in redirect.lower(), "教程跳转页仍使用深色主题"
+
+    for page in (DOCS / "tutorial").glob("*.html"):
+        text = read(page)
+        ids = re.findall(r'id="([^"]+)"', text)
+        assert len(ids) == len(set(ids)), f"{page.name} 有重复 id"
+        for svg in re.findall(r"<svg\b.*?</svg>", text, re.S):
+            ET.fromstring(svg)
+
+
 def test_no_active_powershell_script_dependency():
     ignored = {".venv", "node_modules", ".git", "dist", "runs"}
     ps1 = [

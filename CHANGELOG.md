@@ -455,7 +455,20 @@
   不要照跑；历史 CHANGELOG 条目保留旧脚本名
 - 新增测试：禁止项目自有 `.ps1`；禁止 `.bat` 调用 PowerShell；用户文档
   不再使用 PowerShell 代码块/HTML 标签
-- 全量：263 passed, 1 skipped
+- 全量：264 passed, 1 skipped
+
+**教程/文档一致性审计（本批）**
+
+- 修复 5 个内联 SVG 的 XML 问题：4 处 `"ns=` 改为 `" xmlns=...`，
+  1 处 SVG 文本中的 `&nbsp;` 改为数字实体，保证 49 张内联图可解析
+- 新增测试：所有内联 SVG 必须 well-formed，页面 id 不得重复
+- `docs/exercises.md` 增加章节编号警告和 Markdown→HTML 映射表：
+  Markdown 第 0–10 章不等同于 HTML 00–25 章；HTML 练习统一走
+  `docs/tutorial/exercises.html`
+- README/guide 的目录树补齐 `docs/tutorial/`、`docs/exercises.md`，
+  修正 labs 数量描述；对比实验/脚本说明改为跨平台口径
+- 修复 `docs/ai-tutorial.html` 跳转页的深色背景，统一为浅色 token
+- 教程基线更新为 **264 passed, 1 skipped**（2026-10-24）
 
 ---
 
