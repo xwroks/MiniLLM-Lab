@@ -120,7 +120,7 @@ x.data -= lr * x.grad  # 梯度下降：往梯度反方向走</code></pre>
           <img src="../diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：球沿损失曲线下山，接近谷底时梯度自动变小</figcaption>
         </figure>
-        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/gradient.html" target="_blank">打开梯度下降演示 →</a></p>
+        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="site/demos/gradient.html" target="_blank">打开梯度下降演示 →</a></p>
 
         <div class="callout callout-tip" style="margin-top:18px">
           <div class="callout-title">跑起来（对应实验）</div>

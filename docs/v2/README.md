@@ -13,8 +13,8 @@ HTML 26 章与 Markdown 11 章并行维护、章号错位的问题。
 | 内容源 | `content/`，36 个章节源（00–33、12B、基础卷） |
 | HTML 生成 | `site/`，含首页、章节页、练习索引、搜索 |
 | Markdown 生成 | `book.md` |
-| 章节正文 | v1 章节无损迁移；新增章节使用 Markdown |
-| 章节元数据 | 36 章均有 level/duration/prereq；试点章有 objectives/commands |
+| 章节正文 | v1 章节无损迁移；02/14/18 和 26–33 已使用 Markdown |
+| 章节元数据 | 36 章均有 level/duration/prereq；试点与实战章有 objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
 | 练习 | 每章源文件内保留「练习 + 折叠答案」；试点章 3 题 |
 | 搜索 | `site/search.html` + 生成式索引 |
@@ -60,6 +60,11 @@ experiments: []
 主标题控制在 12 个字符以内，不使用 `——` 或问号；副标题控制在 28 个字符以内，作为章节页的一句话说明。
 正文中的 `id="exercises-*"` 会被自动收进练习索引；`labs` / `experiments`
 列出本章引用的可运行案例，构建测试会检查文件是否存在。
+
+## 内容质量
+
+质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)。当前 02/14/18 试点章和
+26–33 实战章已通过质量门槛：Markdown 正文、3 条目标、可运行命令、3 题练习。
 
 ## 迁移路线
 

@@ -135,7 +135,7 @@ uv run python labs/22_optimizers.py</code></pre></div>
     <p><strong>算一遍：</strong>z=[2,1,0.1,−1] → [63.8%, 23.5%, 9.5%, 3.2%]；
       T=0.5 时第一类升到 86.2%，T=2.0 时降到 45.1%。</p>
     <div class="code-block"><pre><code>uv run python labs/18_softmax.py</code></pre></div>
-    <p><strong>交互：</strong><a href="demos/softmax.html" target="_blank">拖动温度滑块，实时看概率与交叉熵</a>。</p>
+    <p><strong>交互：</strong><a href="site/demos/softmax.html" target="_blank">拖动温度滑块，实时看概率与交叉熵</a>。</p>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>温度趋近 0 时输出趋近什么？</li></ol>
       <details><summary>参考答案</summary><p>趋近 one-hot，几乎全部概率给分数最高的类（贪心）。</p></details>

@@ -259,13 +259,13 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
 > 计算机怎么表示「相似」
 
 <div class="callout callout-tip">
-          <div class="callout-title">卡住了？</div>
+<div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="site/basics.html#basic1">基础卷 B1：向量</a> 和 <a href="site/basics.html#basic2">B2：向量运算</a>，5 分钟手算一遍再回来。</p>
         </div>
 
         
-        <div class="figure">
-          <svg viewBox="0 0 750 180" xmlns="http://www.w3.org/2000/svg">
+<div class="figure">
+<svg viewBox="0 0 750 180" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow2a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#5A6172"/></marker>
             </defs>
@@ -362,27 +362,43 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
         
         
 
-        <h3>开场问题</h3>
-        <p>计算机只认识数字。你告诉它「猫」「老虎」「金鱼」「兔子」「鲨鱼」，它完全不知道这些词是什么意思，更不知道谁和谁更像。但大模型却能准确判断：「猫和老虎」的相似度远高于「猫和金鱼」，「兔子和猫」比「兔子和鲨鱼」更像——它是怎么做到的？</p>
-        <p>这个问题的答案，是整个大模型技术的基石。理解了它，你就理解了 AI 处理语言的最基本原理。</p>
+        
+### 开场问题
 
-        <h3>最小方案：给每个词一个编号</h3>
-        <p>最朴素的想法：给每个词编一个号。猫=1，老虎=2，狗=3，金鱼=4，兔子=5，鸟=6，鲨鱼=7。然后用编号差来表示相似度——差越小越像。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">编号方案的问题</div>
+        
+计算机只认识数字。你告诉它「猫」「老虎」「金鱼」「兔子」「鲨鱼」，它完全不知道这些词是什么意思，更不知道谁和谁更像。但大模型却能准确判断：「猫和老虎」的相似度远高于「猫和金鱼」，「兔子和猫」比「兔子和鲨鱼」更像——它是怎么做到的？
+
+        
+这个问题的答案，是整个大模型技术的基石。理解了它，你就理解了 AI 处理语言的最基本原理。
+
+        
+### 最小方案：给每个词一个编号
+
+        
+最朴素的想法：给每个词编一个号。猫=1，老虎=2，狗=3，金鱼=4，兔子=5，鸟=6，鲨鱼=7。然后用编号差来表示相似度——差越小越像。
+
+<div class="callout callout-tip">
+<div class="callout-title">编号方案的问题</div>
           <p style="margin:0 0 6px">猫(1)和老虎(2)差 1，猫(1)和金鱼(4)差 3 → 看起来猫和老虎更像 ✓</p>
           <p style="margin:0 0 6px">但如果换一种编号：猫=1，金鱼=2，老虎=3 → 猫和金鱼差 1，反而更像了 ✗</p>
           <p style="margin:0">编号是人为指定的，换个顺序结论就变了。<strong>编号本身没有任何语义信息。</strong></p>
         </div>
 
-        <h3>发现不足：一个数字装不下一个词的含义</h3>
-        <p>一个词有很多属性：大小、凶猛程度、会不会飞、生活在水里还是陆地上、有没有毛、是不是哺乳动物……只用一个数字，根本表达不了这么多信息。</p>
-        <p>比如图 2-1 里，狗和鳄鱼体型分接近（0.45 vs 0.50），但它们一个是哺乳动物一个是爬行动物，完全不同；鲨鱼和老虎体型分也接近（0.80 vs 0.90），但一个水生一个陆生。<strong>只用一个维度，会把完全不同的东西混在一起。</strong></p>
-        <p>而且编号之间的「距离」没有意义——2 和 3 的差，跟「猫和老虎的相似度」没有任何关系。我们需要一种能同时表达多个特征的表示方法。</p>
+        
+### 发现不足：一个数字装不下一个词的含义
 
         
-        <div class="figure">
-          <svg viewBox="0 0 450 320" xmlns="http://www.w3.org/2000/svg">
+一个词有很多属性：大小、凶猛程度、会不会飞、生活在水里还是陆地上、有没有毛、是不是哺乳动物……只用一个数字，根本表达不了这么多信息。
+
+        
+比如图 2-1 里，狗和鳄鱼体型分接近（0.45 vs 0.50），但它们一个是哺乳动物一个是爬行动物，完全不同；鲨鱼和老虎体型分也接近（0.80 vs 0.90），但一个水生一个陆生。**只用一个维度，会把完全不同的东西混在一起。**
+
+        
+而且编号之间的「距离」没有意义——2 和 3 的差，跟「猫和老虎的相似度」没有任何关系。我们需要一种能同时表达多个特征的表示方法。
+
+        
+<div class="figure">
+<svg viewBox="0 0 450 320" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow2b" markerWidth="6" markerHeight="4" refX="5.5" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#5A6172"/></marker>
             </defs>
@@ -422,10 +438,14 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
           <p class="figure-caption"><strong>图 2-2</strong> 二维向量：7 种动物在「体型+凶猛度」坐标系中的位置。猫、兔、鸟、金鱼聚在左下角（小而温顺），狗在中间，老虎和鲨鱼在右上角（大而凶猛）</p>
         </div>
 
-        <h3>迭代：用一串数字来表示一个词</h3>
-        <p>既然一个数字不够，那就用一串数字。每个数字代表一个特征维度。比如用 4 个数字表示一只动物：<span class="inline-code">[大小, 凶猛, 会飞, 水生]</span>。每个维度取值 0~1，0 表示完全没有，1 表示非常强。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">用数字描述 7 种动物</div>
+        
+### 迭代：用一串数字来表示一个词
+
+        
+既然一个数字不够，那就用一串数字。每个数字代表一个特征维度。比如用 4 个数字表示一只动物：`[大小, 凶猛, 会飞, 水生]`。每个维度取值 0~1，0 表示完全没有，1 表示非常强。
+
+<div class="callout callout-tip">
+<div class="callout-title">用数字描述 7 种动物</div>
           <p style="margin:0 0 6px">猫 = [0.25, 0.20, 0.0, 0.0]（小，有点凶，不会飞，不水生）</p>
           <p style="margin:0 0 6px">狗 = [0.45, 0.50, 0.0, 0.0]（中等，比较凶，不会飞，不水生）</p>
           <p style="margin:0 0 6px">老虎 = [0.90, 0.85, 0.0, 0.0]（大，很凶，不会飞，不水生）</p>
@@ -434,34 +454,49 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
           <p style="margin:0 0 6px">鸟 = [0.15, 0.10, 1.0, 0.0]（小，温顺，会飞，不水生）</p>
           <p style="margin:0">金鱼 = [0.05, 0.02, 0.0, 1.0]（很小，温顺，不会飞，水生）</p>
         </div>
-        <p style="margin-top:12px">这一串数字就叫<strong>向量（Vector）</strong>。每个数字叫一个「维度」。观察上面的向量，你能发现规律：</p>
-        <ul>
-          <li><strong>猫、狗、老虎</strong>：前两个维度（大小、凶猛）逐渐增大，后两个维度都是 0——它们都是陆地哺乳动物</li>
-          <li><strong>猫、兔子、鸟</strong>：都在左下角（小而温顺），但鸟的「会飞」维度是 1，和猫兔不同</li>
-          <li><strong>鲨鱼、金鱼</strong>：「水生」维度都是 1，但鲨鱼大而凶猛，金鱼小而温顺</li>
-          <li><strong>老虎 vs 鲨鱼</strong>：大小和凶猛度接近，但一个陆生一个水生——向量在第 4 维不同</li>
-        </ul>
-        <p>这就是向量的威力：<strong>语义相近的词，向量也相近；语义不同的词，向量在对应维度上有差异。</strong></p>
+        
+这一串数字就叫**向量（Vector）**。每个数字叫一个「维度」。观察上面的向量，你能发现规律：
 
-        <h3>怎么计算「像不像」：点积与余弦相似度</h3>
-        <p>有了向量，怎么量化两个向量的相似度？最直观的方法是<strong>点积（Dot Product）</strong>：对应位置相乘再相加。点积越大，两个向量越「同向」。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">手算点积：多组对比</div>
+        
+- **猫、狗、老虎**：前两个维度（大小、凶猛）逐渐增大，后两个维度都是 0——它们都是陆地哺乳动物
+- **猫、兔子、鸟**：都在左下角（小而温顺），但鸟的「会飞」维度是 1，和猫兔不同
+- **鲨鱼、金鱼**：「水生」维度都是 1，但鲨鱼大而凶猛，金鱼小而温顺
+- **老虎 vs 鲨鱼**：大小和凶猛度接近，但一个陆生一个水生——向量在第 4 维不同
+
+        
+这就是向量的威力：**语义相近的词，向量也相近；语义不同的词，向量在对应维度上有差异。**
+
+        
+### 怎么计算「像不像」：点积与余弦相似度
+
+        
+有了向量，怎么量化两个向量的相似度？最直观的方法是**点积（Dot Product）**：对应位置相乘再相加。点积越大，两个向量越「同向」。
+
+<div class="callout callout-tip">
+<div class="callout-title">手算点积：多组对比</div>
           <p style="margin:0 0 6px"><strong>猫·老虎</strong> = 0.25×0.90 + 0.20×0.85 + 0×0 + 0×0 = 0.225 + 0.170 = <strong>0.395</strong></p>
           <p style="margin:0 0 6px"><strong>猫·狗</strong> = 0.25×0.45 + 0.20×0.50 + 0×0 + 0×0 = 0.1125 + 0.100 = <strong>0.213</strong></p>
           <p style="margin:0 0 6px"><strong>猫·兔子</strong> = 0.25×0.10 + 0.20×0.05 + 0×0 + 0×0 = 0.025 + 0.010 = <strong>0.035</strong></p>
           <p style="margin:0 0 6px"><strong>猫·金鱼</strong> = 0.25×0.05 + 0.20×0.02 + 0×0 + 0×1.0 = 0.0125 + 0.004 = <strong>0.017</strong></p>
           <p style="margin:0"><strong>老虎·鲨鱼</strong> = 0.90×0.80 + 0.85×0.75 + 0×0 + 0×1.0 = 0.72 + 0.6375 = <strong>1.358</strong></p>
         </div>
-        <p style="margin-top:12px">观察结果：猫和老虎的点积（0.395）远大于猫和金鱼（0.017），符合直觉。但注意老虎·鲨鱼的点积（1.358）比猫·老虎大很多——这是因为老虎和鲨鱼的向量长度更长（数值更大），<strong>点积受向量长度影响</strong>。</p>
+        
+观察结果：猫和老虎的点积（0.395）远大于猫和金鱼（0.017），符合直觉。但注意老虎·鲨鱼的点积（1.358）比猫·老虎大很多——这是因为老虎和鲨鱼的向量长度更长（数值更大），**点积受向量长度影响**。
 
-        <h4>问题：点积不公平</h4>
-        <p>如果把老虎的向量每个数都乘以 2，点积也会翻倍，但老虎的「方向」没变。两个向量方向完全相同但长度不同，点积却差很多——这不公平。我们需要一种只看方向、不看长度的相似度。</p>
+        
+#### 问题：点积不公平
 
-        <h4>解决方案：余弦相似度</h4>
-        <p><strong>余弦相似度（Cosine Similarity）</strong> = 点积 ÷（向量A长度 × 向量B长度）。先把向量归一化（长度变成 1），再算点积。这样只看方向，不看长度。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">手算余弦相似度（4维向量）</div>
+        
+如果把老虎的向量每个数都乘以 2，点积也会翻倍，但老虎的「方向」没变。两个向量方向完全相同但长度不同，点积却差很多——这不公平。我们需要一种只看方向、不看长度的相似度。
+
+        
+#### 解决方案：余弦相似度
+
+        
+**余弦相似度（Cosine Similarity）** = 点积 ÷（向量A长度 × 向量B长度）。先把向量归一化（长度变成 1），再算点积。这样只看方向，不看长度。
+
+<div class="callout callout-tip">
+<div class="callout-title">手算余弦相似度（4维向量）</div>
           <p style="margin:0 0 6px">向量长度公式：|v| = √(v₁² + v₂² + v₃² + v₄²)</p>
           <p style="margin:0 0 6px">|猫| = √(0.25² + 0.20² + 0² + 0²) = √0.1025 ≈ 0.320</p>
           <p style="margin:0 0 6px">|老虎| = √(0.90² + 0.85² + 0² + 0²) = √1.5325 ≈ 1.238</p>
@@ -471,74 +506,101 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
           <p style="margin:0 0 6px"><strong>cos(猫,兔子)</strong> = 0.035 ÷ (0.320 × 0.112) ≈ <strong>0.978</strong></p>
           <p style="margin:0"><strong>cos(猫,金鱼)</strong> = 0.017 ÷ (0.320 × 1.001) ≈ <strong>0.052</strong>（一个陆生一个水生，方向几乎垂直）</p>
         </div>
-        <p style="margin-top:12px">余弦相似度的范围是 [-1, 1]：</p>
-        <ul>
-          <li><strong>接近 1</strong>：方向几乎相同，语义非常相似（猫和老虎 0.997，都是陆地食肉动物）</li>
-          <li><strong>接近 0</strong>：方向垂直，语义无关（猫和金鱼 0.052，一个陆生一个水生）</li>
-          <li><strong>接近 -1</strong>：方向相反，语义对立</li>
-        </ul>
-        <p>大模型判断「词义相近」用的就是余弦相似度。注意：猫和金鱼的余弦相似度只有 0.052，因为金鱼的「水生」维度是 1 而猫是 0——<strong>维度越多，区分能力越强，4 维向量已经能清楚区分陆生和水生动物。</strong></p>
+        
+余弦相似度的范围是 [-1, 1]：
 
-        <h4>另一种距离：欧氏距离</h4>
-        <p>除了点积和余弦，还有<strong>欧氏距离（Euclidean Distance）</strong>：两个向量端点之间的直线距离。公式：√((x₁-y₁)² + (x₂-y₂)² + ...)。距离越小越相似。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">欧氏距离对比</div>
+        
+- **接近 1**：方向几乎相同，语义非常相似（猫和老虎 0.997，都是陆地食肉动物）
+- **接近 0**：方向垂直，语义无关（猫和金鱼 0.052，一个陆生一个水生）
+- **接近 -1**：方向相反，语义对立
+
+        
+大模型判断「词义相近」用的就是余弦相似度。注意：猫和金鱼的余弦相似度只有 0.052，因为金鱼的「水生」维度是 1 而猫是 0——**维度越多，区分能力越强，4 维向量已经能清楚区分陆生和水生动物。**
+
+        
+#### 另一种距离：欧氏距离
+
+        
+除了点积和余弦，还有**欧氏距离（Euclidean Distance）**：两个向量端点之间的直线距离。公式：√((x₁-y₁)² + (x₂-y₂)² + ...)。距离越小越相似。
+
+<div class="callout callout-tip">
+<div class="callout-title">欧氏距离对比</div>
           <p style="margin:0 0 6px">距离(猫,老虎) = √((0.25-0.90)² + (0.20-0.85)²) = √(0.4225 + 0.4225) ≈ <strong>0.919</strong></p>
           <p style="margin:0 0 6px">距离(猫,狗) = √((0.25-0.45)² + (0.20-0.50)²) = √(0.04 + 0.09) ≈ <strong>0.361</strong></p>
           <p style="margin:0">距离(猫,兔子) = √((0.25-0.10)² + (0.20-0.05)²) = √(0.0225 + 0.0225) ≈ <strong>0.212</strong></p>
         </div>
-        <p style="margin-top:12px">欧氏距离看的是「绝对位置差」，余弦相似度看的是「方向差」。在大模型中，词向量通常用余弦相似度，因为我们关心的是语义方向，而不是向量的绝对长度。</p>
+        
+欧氏距离看的是「绝对位置差」，余弦相似度看的是「方向差」。在大模型中，词向量通常用余弦相似度，因为我们关心的是语义方向，而不是向量的绝对长度。
 
-        <h3>向量加法：把特征组合在一起</h3>
-        <p>两个向量相加，就是对应位置的数字相加。直觉上，这是把两个特征组合在一起。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">动物向量加法</div>
+        
+### 向量加法：把特征组合在一起
+
+        
+两个向量相加，就是对应位置的数字相加。直觉上，这是把两个特征组合在一起。
+
+<div class="callout callout-tip">
+<div class="callout-title">动物向量加法</div>
           <p style="margin:0 0 6px">猫 + 老虎 = [0.25+0.90, 0.20+0.85, 0+0, 0+0] = [1.15, 1.05, 0, 0]</p>
           <p style="margin:0 0 6px">含义：比老虎还大还凶的「超级猫科动物」（数值超过1是因为没有归一化）</p>
           <p style="margin:0 0 6px">鸟 + 金鱼 = [0.15+0.05, 0.10+0.02, 1.0+0, 0+1.0] = [0.20, 0.12, 1.0, 1.0]</p>
           <p style="margin:0">含义：既会飞又会水的「飞鱼」——向量加法能组合出自然界不存在的概念</p>
         </div>
-        <p style="margin-top:12px">更经典的例子是词向量的「类比推理」：<strong>国王 - 男人 + 女人 ≈ 女王</strong>。这说明向量空间里藏着语义关系——减去「男性」特征、加上「女性」特征，就能从「国王」得到「女王」。大模型的词向量能自动学到这种关系，不需要人为指定。</p>
+        
+更经典的例子是词向量的「类比推理」：**国王 - 男人 + 女人 ≈ 女王**。这说明向量空间里藏着语义关系——减去「男性」特征、加上「女性」特征，就能从「国王」得到「女王」。大模型的词向量能自动学到这种关系，不需要人为指定。
 
-        <h3>高维向量：大模型里的词向量</h3>
-        <p>上面的例子只用了 4 个维度（大小、凶猛、会飞、水生），但真实的词含义远比 4 个特征复杂。比如「猫」这个词，还包含：有没有毛、会不会抓老鼠、是不是宠物、叫声是什么、和人类的关系……这些都需要维度来表达。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">不同模型的词向量维度</div>
+        
+### 高维向量：大模型里的词向量
+
+        
+上面的例子只用了 4 个维度（大小、凶猛、会飞、水生），但真实的词含义远比 4 个特征复杂。比如「猫」这个词，还包含：有没有毛、会不会抓老鼠、是不是宠物、叫声是什么、和人类的关系……这些都需要维度来表达。
+
+<div class="callout callout-tip">
+<div class="callout-title">不同模型的词向量维度</div>
           <p style="margin:0 0 6px">本项目 MiniMind：<strong>256 维</strong>（教学用小模型）</p>
           <p style="margin:0 0 6px">GPT-2：<strong>768 维</strong></p>
           <p style="margin:0 0 6px">GPT-3：<strong>12288 维</strong></p>
           <p style="margin:0">LLaMA-7B：<strong>4096 维</strong></p>
         </div>
-        <p style="margin-top:12px">维度越高，能表达的特征越细腻，但计算量也越大（矩阵乘法的复杂度和维度平方成正比）。你可以把它想象成：用几千个数字来描述一个词的所有语义特征，而这些特征<strong>不是人为指定的</strong>，是模型自己从海量文本中自动学出来的——模型可能学到第 137 维代表「是否可爱」，第 2048 维代表「是否和水有关」，我们不需要提前定义。</p>
-        <p>这就是深度学习的魔力：<strong>我们只提供数据和目标，模型自己发现有用的特征表示。</strong></p>
+        
+维度越高，能表达的特征越细腻，但计算量也越大（矩阵乘法的复杂度和维度平方成正比）。你可以把它想象成：用几千个数字来描述一个词的所有语义特征，而这些特征**不是人为指定的**，是模型自己从海量文本中自动学出来的——模型可能学到第 137 维代表「是否可爱」，第 2048 维代表「是否和水有关」，我们不需要提前定义。
 
-        <h3>总结</h3>
-        <p>我们从「计算机怎么知道词和词的相似度」这个问题出发，经历了完整的迭代过程：</p>
-        <ol>
-          <li><strong>编号方案</strong>：给每个词一个编号 → 失败，编号无语义</li>
-          <li><strong>一维分数</strong>：用一个数字（如体型）表示 → 不够，一个维度装不下丰富含义</li>
-          <li><strong>向量</strong>：用一串数字表示一个词 → 成功，多个维度能表达丰富特征</li>
-          <li><strong>点积</strong>：量化相似度 → 有缺陷，受向量长度影响</li>
-          <li><strong>余弦相似度</strong>：归一化后只看方向 → 成熟方案，大模型的标准做法</li>
-        </ol>
-        <p>向量是大模型处理语言的最基础工具——每个词、每个字、每个 token 都变成一个向量，所有计算（注意力、前馈网络、训练）都在向量空间中进行。理解了向量，就理解了大模型 80% 的数学基础。</p>
+        
+这就是深度学习的魔力：**我们只提供数据和目标，模型自己发现有用的特征表示。**
 
-        <div class="hands-on">
-          <div class="hands-on-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        
+### 总结
+
+        
+我们从「计算机怎么知道词和词的相似度」这个问题出发，经历了完整的迭代过程：
+
+        
+1. **编号方案**：给每个词一个编号 → 失败，编号无语义
+2. **一维分数**：用一个数字（如体型）表示 → 不够，一个维度装不下丰富含义
+3. **向量**：用一串数字表示一个词 → 成功，多个维度能表达丰富特征
+4. **点积**：量化相似度 → 有缺陷，受向量长度影响
+5. **余弦相似度**：归一化后只看方向 → 成熟方案，大模型的标准做法
+
+        
+向量是大模型处理语言的最基础工具——每个词、每个字、每个 token 都变成一个向量，所有计算（注意力、前馈网络、训练）都在向量空间中进行。理解了向量，就理解了大模型 80% 的数学基础。
+
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手算向量相似度
           </div>
-          <div class="code-block">
-            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-            <pre><code>uv run python labs/01_vector.py</code></pre>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code>uv run python labs/01_vector.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手计算向量加法、点积和余弦相似度，用数字证明「猫和老虎比猫和金鱼更像」。</p>
         </div>
         
-        <h3>代码精读：01_vector.py 核心</h3>
-        <div class="code-block">
-          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-          <pre><code># 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
+        
+### 代码精读：01_vector.py 核心
+
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code># 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
 cat    = torch.tensor([0.25, 0.20, 0.0, 0.0])
 tiger  = torch.tensor([0.90, 0.85, 0.0, 0.0])
 shark  = torch.tensor([0.80, 0.75, 0.0, 1.0])
@@ -548,21 +610,23 @@ dot = torch.dot(cat, tiger)  # 点积：对应位置相乘再相加 = 0.395
 cos = torch.dot(cat, tiger) / (cat.norm() * tiger.norm())  # 余弦相似度 ≈ 0.997
 dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
         </div>
-        <p><code>torch.tensor()</code> 创建向量，<code>torch.dot()</code> 算点积，<code>.norm()</code> 算向量长度，<code>torch.norm(a-b)</code> 算欧氏距离。余弦相似度 = 点积 ÷ 长度乘积，只看方向不看长度。</p>
+        
+`torch.tensor()` 创建向量，`torch.dot()` 算点积，`.norm()` 算向量长度，`torch.norm(a-b)` 算欧氏距离。余弦相似度 = 点积 ÷ 长度乘积，只看方向不看长度。
+
 <div class="code-ref">对应代码：labs/01_vector.py</div>
       
-        <figure style="margin:24px 0;text-align:center">
-          <img src="../diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：夹角越小，余弦相似度越高；长度不影响余弦</figcaption>
         </figure>
 
-        <div class="callout callout-tip" style="margin-top:18px">
-          <div class="callout-title">跑起来（对应实验）</div>
-          <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
         </div>
-        <div class="think-box exercise-box" id="exercises-ch2">
-          <div class="think-box-title">练习</div>
+<div class="think-box exercise-box" id="exercises-ch2">
+<div class="think-box-title">练习</div>
           <ol>
             <li>猫·老虎 = 1.44，猫·金鱼 = 0.18，为什么余弦相似度分别约为 0.99 和 0.15？余弦到底看什么？</li>
             <li>把猫的向量整体乘以 10，余弦相似度和欧氏距离分别怎么变？</li>
@@ -805,7 +869,7 @@ x.data -= lr * x.grad  # 梯度下降：往梯度反方向走</code></pre>
           <img src="../diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：球沿损失曲线下山，接近谷底时梯度自动变小</figcaption>
         </figure>
-        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/gradient.html" target="_blank">打开梯度下降演示 →</a></p>
+        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="site/demos/gradient.html" target="_blank">打开梯度下降演示 →</a></p>
 
         <div class="callout callout-tip" style="margin-top:18px">
           <div class="callout-title">跑起来（对应实验）</div>
@@ -1957,7 +2021,7 @@ output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
 > 每个词自己决定看向哪里
 
 <div class="figure">
-          <svg viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow14" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -1989,27 +2053,45 @@ output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
           </svg>
           <p class="figure-caption"><strong>图 14-1</strong> 自注意力机制：Query（我在找什么）与每个词的Key（我是什么）算相似度，用相似度做权重，对Value（我的内容）加权求和</p>
         </div>
-        <h3>开场问题</h3>
-        <p>读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但RNN/LSTM处理这句话时，信息要一步步传递，「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？</p>
+        
+### 开场问题
 
-        <h3>最小方案：每个词都看所有词，取平均</h3>
-        <p>最朴素的想法：每个词的表示 = 所有词表示的平均值。这样每个词都「看到」了所有词。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。</p>
+        
+读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但RNN/LSTM处理这句话时，信息要一步步传递，「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？
 
-        <h3>发现不足：平均没有重点</h3>
-        <p>取平均等于给每个词相同的权重，但实际上不同词的重要性不同。我们需要一种机制，让每个词自己计算「我该关注哪些词、各关注多少」，然后加权求和。</p>
+        
+### 最小方案：每个词都看所有词，取平均
 
-        <h3>迭代：自注意力（Self-Attention）</h3>
-        <p><strong>自注意力</strong>的思路：每个Token变出三个向量——<strong>Q（查询）</strong>、<strong>K（键）</strong>、<strong>V（值）</strong>。当前Token拿自己的Q去跟所有Token的K比一比相似度，算出来的就是「注意力权重」；再拿这组权重给所有Token的V加权求和，当前Token就拿到了「带着上下文信息的表示」。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">用一句话说清 Q/K/V</div>
+        
+最朴素的想法：每个词的表示 = 所有词表示的平均值。这样每个词都「看到」了所有词。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。
+
+        
+### 发现不足：平均没有重点
+
+        
+取平均等于给每个词相同的权重，但实际上不同词的重要性不同。我们需要一种机制，让每个词自己计算「我该关注哪些词、各关注多少」，然后加权求和。
+
+        
+### 迭代：自注意力（Self-Attention）
+
+        
+**自注意力**的思路：每个Token变出三个向量——**Q（查询）**、**K（键）**、**V（值）**。当前Token拿自己的Q去跟所有Token的K比一比相似度，算出来的就是「注意力权重」；再拿这组权重给所有Token的V加权求和，当前Token就拿到了「带着上下文信息的表示」。
+
+<div class="callout callout-tip">
+<div class="callout-title">用一句话说清 Q/K/V</div>
           Q 是「我在找什么」，K 是「我有什么」，V 是「我的实际内容」。
         </div>
-        <p style="margin-top:12px"><strong>公式</strong>：Attention(Q,K,V) = softmax(QK^T/√d_k)V</p>
-        <p>除以√d_k是为了防止点积过大导致softmax梯度消失（点积越大，softmax输出越接近one-hot，梯度越小）。</p>
+        
+**公式**：Attention(Q,K,V) = softmax(QK^T/√d_k)V
 
-        <h3>用数字走一遍</h3>
-        <div class="callout callout-tip">
-          <div class="callout-title">手算注意力（3个词的例子）</div>
+        
+除以√d_k是为了防止点积过大导致softmax梯度消失（点积越大，softmax输出越接近one-hot，梯度越小）。
+
+        
+### 用数字走一遍
+
+<div class="callout callout-tip">
+<div class="callout-title">手算注意力（3个词的例子）</div>
           <p style="margin:0 0 8px">句子：「我 吃 苹果」。假设每个词的 K 向量是 2 维：</p>
           <p style="margin:0 0 8px">K(我)=[1, 0]，K(吃)=[0, 1]，K(苹果)=[1, 1]</p>
           <p style="margin:0 0 8px">现在算「吃」这个词该关注谁。假设 Q(吃)=[0.8, 0.9]：</p>
@@ -2017,90 +2099,110 @@ output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
           <p style="margin:0 0 8px">· 和 K(吃) 的相似度 = 0.8×0 + 0.9×1 = 0.9</p>
           <p style="margin:0">· 和 K(苹果) 的相似度 = 0.8×1 + 0.9×1 = 1.7</p>
         </div>
-        <p style="margin-top:12px">归一化后注意力权重 ≈ 我:20%，吃:22%，苹果:58%。「吃」最关注「苹果」——这很合理，因为吃的对象是苹果。然后用这组权重对V加权求和，「吃」就拿到了带着上下文信息的表示。</p>
+        
+归一化后注意力权重 ≈ 我:20%，吃:22%，苹果:58%。「吃」最关注「苹果」——这很合理，因为吃的对象是苹果。然后用这组权重对V加权求和，「吃」就拿到了带着上下文信息的表示。
 
-        <h3>多头注意力：一个头忙不过来</h3>
-        <p>一句话里既有指代关系（「他」指谁）、又有语法关系（主谓宾）、还有情感倾向。如果只有一个注意力头，它要同时处理所有这些关系，很难学好。</p>
-        <p><strong>多头注意力</strong>把Q、K、V分成h组（头），每组独立做注意力，最后拼接起来再过一个线性层。每个头学不同的「注意力模式」。</p>
-        <div class="callout callout-tip">
-          <div class="callout-title">用一个例子理解</div>
+        
+### 多头注意力：一个头忙不过来
+
+        
+一句话里既有指代关系（「他」指谁）、又有语法关系（主谓宾）、还有情感倾向。如果只有一个注意力头，它要同时处理所有这些关系，很难学好。
+
+        
+**多头注意力**把Q、K、V分成h组（头），每组独立做注意力，最后拼接起来再过一个线性层。每个头学不同的「注意力模式」。
+
+<div class="callout callout-tip">
+<div class="callout-title">用一个例子理解</div>
           <p style="margin:0 0 8px">句子：「小明把苹果给了小红，因为他饿了。」</p>
           <p style="margin:0 0 8px">· 头1 可能关注「他」→「小明」（指代关系）</p>
           <p style="margin:0 0 8px">· 头2 可能关注「给」→「苹果」「小红」（动宾关系）</p>
           <p style="margin:0">· 头3 可能关注「饿了」→「他」（因果关系）</p>
         </div>
 
-        <h3>注意力的优势</h3>
-        <ul>
-          <li><strong>直接连接</strong>：任意两个位置之间路径长度都是1，梯度直接回传，长距离依赖容易学。</li>
-          <li><strong>完全并行</strong>：所有位置的注意力同时计算，GPU利用率高，训练快。</li>
-          <li><strong>可解释性</strong>：注意力权重可以可视化，看到模型在关注什么。</li>
-        </ul>
+        
+### 注意力的优势
 
-        <h3>注意力的代价：O(n²)</h3>
-        <p>注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（性能优化章节详细讲）。</p>
+        
+- **直接连接**：任意两个位置之间路径长度都是1，梯度直接回传，长距离依赖容易学。
+- **完全并行**：所有位置的注意力同时计算，GPU利用率高，训练快。
+- **可解释性**：注意力权重可以可视化，看到模型在关注什么。
 
-        <h3>总结</h3>
-        <p>从「RNN长距离依赖学不好」出发，我们发明了自注意力——让每个词直接看所有词，用Q/K/V计算注意力权重，加权求和得到上下文表示。多头注意力让模型同时关注多种关系。注意力直接连接、完全并行，但代价是O(n²)的计算量。这是Transformer的核心，也是大模型的基石。</p>
+        
+### 注意力的代价：O(n²)
 
-        <div class="hands-on">
-          <div class="hands-on-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        
+注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（性能优化章节详细讲）。
+
+        
+### 总结
+
+        
+从「RNN长距离依赖学不好」出发，我们发明了自注意力——让每个词直接看所有词，用Q/K/V计算注意力权重，加权求和得到上下文表示。多头注意力让模型同时关注多种关系。注意力直接连接、完全并行，但代价是O(n²)的计算量。这是Transformer的核心，也是大模型的基石。
+
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来 1：注意力权重长什么样
           </div>
-          <div class="code-block">
-            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-            <pre><code>uv run python labs/13_attention.py</code></pre>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code>uv run python labs/13_attention.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">展示一句话中每个词对其他词的注意力权重、多头注意力的工作方式。</p>
         </div>
 
-        <div class="hands-on">
-          <div class="hands-on-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来 2：有注意力和没注意力差多少
           </div>
-          <div class="code-block">
-            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-            <pre><code>uv run python experiments/01_with_vs_without_attention.py</code></pre>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code>uv run python experiments/01_with_vs_without_attention.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。</p>
         </div>
         
-        <h3>代码精读：13_attention.py 核心</h3>
-        <div class="code-block">
-          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-          <pre><code>Q = x @ W_Q  # 查询：我在找什么
+        
+### 代码精读：13_attention.py 核心
+
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code>Q = x @ W_Q  # 查询：我在找什么
 K = x @ W_K  # 键：我包含什么
 V = x @ W_V  # 值：我的实际内容
 scores = Q @ K.T / sqrt(d_k)  # 注意力分数：Q和K的相似度
 weights = softmax(scores)  # 归一化为权重
 output = weights @ V  # 加权求和：每个词聚合相关词的信息</code></pre>
         </div>
-        <p>自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。</p>
+        
+自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。
+
 <div class="code-ref">对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py</div>
       
-        <figure style="margin:24px 0;text-align:center">
-          <img src="../diagrams/attention-weights.svg" alt="注意力权重动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/attention-weights.svg" alt="注意力权重动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：「它」把 67% 的注意力给小猫、33% 给马路</figcaption>
         </figure>
-        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/attention.html" target="_blank">打开注意力热力图 →</a></p>
+        
+[打开注意力热力图 →](site/demos/attention.html)
 
-        <figure style="margin:24px 0;text-align:center">
-          <img src="../diagrams/multihead-split.svg" alt="多头注意力动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/multihead-split.svg" alt="多头注意力动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：拆头 → 各头独立计算 → 拼接 → 输出投影</figcaption>
         </figure>
-        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/multihead.html" target="_blank">切换三个头 →</a></p>
+        
+[切换三个头 →](site/demos/multihead.html)
 
-        <div class="callout callout-tip" style="margin-top:18px">
-          <div class="callout-title">跑起来（对应实验）</div>
-          <div class="code-block"><pre><code>uv run python labs/13_attention.py
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block"><pre><code>uv run python labs/13_attention.py
 uv run python labs/19_multihead_attention.py
 uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看单头/多头权重，以及有无注意力的复制成功率对比。</p>
         </div>
-        <div class="think-box exercise-box" id="exercises-ch14">
-          <div class="think-box-title">练习</div>
+<div class="think-box exercise-box" id="exercises-ch14">
+<div class="think-box-title">练习</div>
           <ol>
             <li>注意力里的 Q、K、V 分别负责什么？为什么分数要除以 √d？</li>
             <li>因果掩码的作用是什么？多头注意力为什么比单头更有用？</li>
@@ -2240,7 +2342,7 @@ x = x + ffn(x)            # FFN残差</code></pre>
           <img src="../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：残差直通给梯度一条高速公路，LayerNorm 稳定尺度</figcaption>
         </figure>
-        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/residual.html" target="_blank">打开残差开关 →</a></p>
+        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="site/demos/residual.html" target="_blank">打开残差开关 →</a></p>
 
         <div class="callout callout-tip" style="margin-top:18px">
           <div class="callout-title">跑起来（对应实验）</div>
@@ -2377,7 +2479,7 @@ print(tokenizer.vocab_size)         # 词表大小
           <img src="../diagrams/tokenizer-split.svg" alt="Tokenizer 分词动画" style="width:100%;max-width:860px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：同一段文本被切成多个 token，英文可能拆成子词，中文按字/词切分</figcaption>
         </figure>
-        <p style="text-align:center;font-size:13px"><a href="demos/tokenizer.html" target="_blank">打开分词演示 →</a></p>
+        <p style="text-align:center;font-size:13px"><a href="site/demos/tokenizer.html" target="_blank">打开分词演示 →</a></p>
         <div class="think-box exercise-box" id="exercises-ch16">
           <div class="think-box-title">练习</div>
           <ol>
@@ -2524,7 +2626,7 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
 > 先让模型学会「接话」
 
 <div class="figure">
-          <svg viewBox="0 0 650 160" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 650 160" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow18" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -2550,60 +2652,86 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
           </svg>
           <p class="figure-caption"><strong>图 18-1</strong> 下一个词预测：给定前文，模型输出所有词的概率分布，训练时让正确答案的概率越来越高</p>
         </div>
-        <h3>开场问题</h3>
-        <p>一个随机初始化的Transformer，什么都不懂。怎么让它学会语言？最直接的想法是教它语法、词汇、常识——但这太多了，教不完。有没有一种更简单的方法，让模型自己从数据中学会所有语言知识？</p>
+        
+### 开场问题
 
-        <h3>最小方案：下一个词预测</h3>
-        <p>最朴素的想法：给模型看大量文本，让它做「下一个词预测」——给定前面的词，预测下一个词。比如给它看「今天天气真」，让它预测「好」。预测错了就用交叉熵算损失，反向传播更新参数。</p>
+        
+一个随机初始化的Transformer，什么都不懂。怎么让它学会语言？最直接的想法是教它语法、词汇、常识——但这太多了，教不完。有没有一种更简单的方法，让模型自己从数据中学会所有语言知识？
 
-        <h3>发现不足：这能学会什么？</h3>
-        <p>看起来「下一个词预测」很简单，但要做好这个任务，模型必须学会很多东西：</p>
-        <ul>
-          <li><strong>语法</strong>：「我吃」后面接名词，不接动词。</li>
-          <li><strong>词汇</strong>：哪些词经常一起出现。</li>
-          <li><strong>常识</strong>：「水在100度」后面接「沸腾」，需要知道物理常识。</li>
-          <li><strong>推理</strong>：「小明比小红高，小红比小刚高」后面接「小明最高」，需要逻辑推理。</li>
-          <li><strong>知识</strong>：「中国的首都是」后面接「北京」，需要事实知识。</li>
-        </ul>
-        <p>要在各种文本上都能准确预测下一个词，模型必须内化所有这些知识。这就是预训练的魔力——一个简单的任务，逼出了通用的语言能力。</p>
+        
+### 最小方案：下一个词预测
 
-        <h3>预训练的数据</h3>
-        <p>预训练需要海量数据：GPT-3用了约5000亿token，包括网页、书籍、代码、维基百科等。数据质量和多样性很重要——垃圾进，垃圾出。数据预处理包括：去重、过滤低质量内容、混合不同来源、设置合适的采样比例。</p>
+        
+最朴素的想法：给模型看大量文本，让它做「下一个词预测」——给定前面的词，预测下一个词。比如给它看「今天天气真」，让它预测「好」。预测错了就用交叉熵算损失，反向传播更新参数。
 
-        <h3>预训练的计算量</h3>
-        <p>预训练是最烧钱的阶段。GPT-3训练用了约355 GPU-years（一张A100跑355年）。但好消息是：预训练是「一次性」的——训好的模型可以用于各种下游任务，不需要重新预训练。</p>
+        
+### 发现不足：这能学会什么？
 
-        <h3>预训练后的模型能做什么</h3>
-        <p>预训练后的模型是一个「语言模型」——给它开头，它能续写文本。但它还不是一个「助手」——你问它问题，它可能继续编故事而不是回答问题；你让它写邮件，它可能不知道格式。要让它成为有用的助手，还需要监督微调（SFT）和偏好对齐（DPO/RLHF）。</p>
+        
+看起来「下一个词预测」很简单，但要做好这个任务，模型必须学会很多东西：
 
-        <h3>本项目的预训练</h3>
-        <p>LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 <span class="inline-code">uv run LLM-Lab prepare</span> 准备数据，<span class="inline-code">uv run LLM-Lab train pretrain</span> 开始预训练。</p>
+        
+- **语法**：「我吃」后面接名词，不接动词。
+- **词汇**：哪些词经常一起出现。
+- **常识**：「水在100度」后面接「沸腾」，需要知道物理常识。
+- **推理**：「小明比小红高，小红比小刚高」后面接「小明最高」，需要逻辑推理。
+- **知识**：「中国的首都是」后面接「北京」，需要事实知识。
 
-        <h3>总结</h3>
-        <p>从「怎么让模型学会语言」出发，我们发现「下一个词预测」这个简单任务能逼出通用语言能力。预训练用海量数据训练模型，是大模型能力的基础。但预训练后的模型只是「会接话」，还需要SFT和DPO才能成为「会帮忙」的助手。</p>
+        
+要在各种文本上都能准确预测下一个词，模型必须内化所有这些知识。这就是预训练的魔力——一个简单的任务，逼出了通用的语言能力。
 
-        <div class="hands-on">
-          <div class="hands-on-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        
+### 预训练的数据
+
+        
+预训练需要海量数据：GPT-3用了约5000亿token，包括网页、书籍、代码、维基百科等。数据质量和多样性很重要——垃圾进，垃圾出。数据预处理包括：去重、过滤低质量内容、混合不同来源、设置合适的采样比例。
+
+        
+### 预训练的计算量
+
+        
+预训练是最烧钱的阶段。GPT-3训练用了约355 GPU-years（一张A100跑355年）。但好消息是：预训练是「一次性」的——训好的模型可以用于各种下游任务，不需要重新预训练。
+
+        
+### 预训练后的模型能做什么
+
+        
+预训练后的模型是一个「语言模型」——给它开头，它能续写文本。但它还不是一个「助手」——你问它问题，它可能继续编故事而不是回答问题；你让它写邮件，它可能不知道格式。要让它成为有用的助手，还需要监督微调（SFT）和偏好对齐（DPO/RLHF）。
+
+        
+### 本项目的预训练
+
+        
+LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 `uv run LLM-Lab prepare` 准备数据，`uv run LLM-Lab train pretrain` 开始预训练。
+
+        
+### 总结
+
+        
+从「怎么让模型学会语言」出发，我们发现「下一个词预测」这个简单任务能逼出通用语言能力。预训练用海量数据训练模型，是大模型能力的基础。但预训练后的模型只是「会接话」，还需要SFT和DPO才能成为「会帮忙」的助手。
+
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：开始预训练
           </div>
-          <div class="code-block">
-            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-            <pre><code>uv run LLM-Lab prepare
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code>uv run LLM-Lab prepare
 uv run LLM-Lab train pretrain</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
-        <div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/trainer.py</div>
+<div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/trainer.py</div>
       
-        <div class="callout callout-tip" style="margin-top:18px">
-          <div class="callout-title">跑起来（对应实验）</div>
-          <div class="code-block"><pre><code>uv run LLM-Lab prepare
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block"><pre><code>uv run LLM-Lab prepare
 uv run LLM-Lab train pretrain</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">准备数据并启动预训练；中断后重跑会从恢复点继续。</p>
         </div>
-        <div class="think-box exercise-box" id="exercises-ch18">
-          <div class="think-box-title">练习</div>
+<div class="think-box exercise-box" id="exercises-ch18">
+<div class="think-box-title">练习</div>
           <ol>
             <li>预训练的目标是什么？为什么可以用大规模无标注文本？</li>
             <li>验证集为什么不能省？labels 里的 -100 和 *_best.pth 分别是什么意思？</li>
@@ -3940,7 +4068,7 @@ uv run python labs/22_optimizers.py</code></pre></div>
     <p><strong>算一遍：</strong>z=[2,1,0.1,−1] → [63.8%, 23.5%, 9.5%, 3.2%]；
       T=0.5 时第一类升到 86.2%，T=2.0 时降到 45.1%。</p>
     <div class="code-block"><pre><code>uv run python labs/18_softmax.py</code></pre></div>
-    <p><strong>交互：</strong><a href="demos/softmax.html" target="_blank">拖动温度滑块，实时看概率与交叉熵</a>。</p>
+    <p><strong>交互：</strong><a href="site/demos/softmax.html" target="_blank">拖动温度滑块，实时看概率与交叉熵</a>。</p>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>温度趋近 0 时输出趋近什么？</li></ol>
       <details><summary>参考答案</summary><p>趋近 one-hot，几乎全部概率给分数最高的类（贪心）。</p></details>

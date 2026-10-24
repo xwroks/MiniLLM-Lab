@@ -64,12 +64,16 @@ def page_name(chapter: dict) -> str:
 
 
 def rewrite_for_site(body: str) -> str:
+    body = body.replace('href="../site/demos/', 'href="demos/')
+    body = body.replace('href="site/demos/', 'href="demos/')
     body = body.replace('src="../diagrams/', 'src="../../diagrams/')
     body = body.replace('href="../diagrams/', 'href="../../diagrams/')
     return body
 
 
 def rewrite_for_book(body: str) -> str:
+    body = body.replace('](../site/demos/', '](site/demos/')
+    body = body.replace('href="../site/demos/', 'href="site/demos/')
     return body.replace('href="basics.html#', 'href="site/basics.html#')
 
 
