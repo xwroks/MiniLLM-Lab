@@ -36,8 +36,8 @@ DATASET_ID = os.environ.get("LLM_LAB_DATASET_ID", "").strip()
 
 # 数据集文件名
 DATASET_FILES = {
-    "pretrain": "pretrain_t2t_mini.jsonl",
-    "sft": "sft_t2t_mini.jsonl",
+    "pretrain": "pretrain.jsonl",
+    "sft": "sft.jsonl",
     "dpo": "dpo.jsonl",
 }
 
@@ -150,6 +150,104 @@ def _resolve_document_ids(tokenizer) -> tuple[int, int, int]:
         )
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     return bos_id, eos_id, pad_id
+
+
+def _first_text(sample: dict, keys: tuple[str, ...]) -> str:
+    """按顺序返回第一个非空字符串字段，找不到时返回空串。"""
+    for key in keys:
+        value = sample.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _sample_text(sample: dict) -> str:
+    """提取预训练文本：优先 ``text``，兼容 ``input`` + ``output`` 语料。"""
+    text = sample.get("text")
+    if isinstance(text, str) and text.strip():
+        return text
+    parts = [
+        value
+        for value in (
+            _first_text(sample, ("input",)),
+            _first_text(sample, ("output",)),
+        )
+        if value
+    ]
+    return "\n".join(parts)
+
+
+def _sample_conversations(sample: dict) -> list[dict]:
+    """提取 SFT 对话：支持 conversations/messages 和单轮 input/output。"""
+    conversations = sample.get("conversations") or sample.get("messages")
+    if isinstance(conversations, list) and conversations:
+        return [msg for msg in conversations if isinstance(msg, dict)]
+
+    response = _first_text(sample, ("output", "response", "answer"))
+    if not response:
+        return []
+
+    instruction = _first_text(sample, ("instruction", "query", "prompt"))
+    extra_input = _first_text(sample, ("input",))
+    if instruction:
+        user_text = f"{instruction}\n\n{extra_input}" if extra_input else instruction
+    else:
+        user_text = extra_input
+    if not user_text:
+        return []
+
+    return [
+        {"role": "user", "content": user_text},
+        {"role": "assistant", "content": response},
+    ]
+
+
+def _split_assistant_tail(conversation: list) -> tuple[list[dict], str]:
+    """把对话拆成 prompt 消息列表和最后一条 assistant 回复文本。"""
+    messages = [msg for msg in conversation if isinstance(msg, dict)]
+    if not messages:
+        return [], ""
+    index = len(messages) - 1
+    while index >= 0 and messages[index].get("role") != "assistant":
+        index -= 1
+    if index < 0:
+        return messages, ""
+    return messages[:index], str(messages[index].get("content", ""))
+
+
+def _sample_preference_pair(sample: dict) -> tuple[list[dict], str, str]:
+    """把各种 DPO 记录统一成 (prompt 消息列表, chosen 文本, rejected 文本)。"""
+    chosen = sample.get("chosen")
+    rejected = sample.get("rejected")
+
+    # 完整对话格式：chosen/rejected 各是一整段对话
+    if isinstance(chosen, list) and isinstance(rejected, list):
+        chosen_prompt, chosen_text = _split_assistant_tail(chosen)
+        rejected_prompt, rejected_text = _split_assistant_tail(rejected)
+        return chosen_prompt or rejected_prompt, chosen_text, rejected_text
+
+    # 字符串格式：prompt 来自 conversations / prompt / input
+    prompt_value = sample.get("conversations")
+    if not isinstance(prompt_value, list):
+        prompt_value = sample.get(
+            "prompt", sample.get("instruction", sample.get("input"))
+        )
+    if isinstance(prompt_value, str):
+        prompt = (
+            [{"role": "user", "content": prompt_value.strip()}]
+            if prompt_value.strip()
+            else []
+        )
+    elif isinstance(prompt_value, list):
+        prompt = [msg for msg in prompt_value if isinstance(msg, dict)]
+        if prompt and prompt[-1].get("role") == "assistant":
+            prompt = prompt[:-1]
+    else:
+        prompt = []
+
+    chosen_text = chosen.strip() if isinstance(chosen, str) else ""
+    rejected_text = rejected.strip() if isinstance(rejected, str) else ""
+    return prompt, chosen_text, rejected_text
 
 
 def download_dataset(stage: str, offline: bool = False) -> Path:
@@ -302,7 +400,7 @@ def preprocess_pretrain(
         total=count,
         desc="预训练数据 tokenize",
     ):
-        text = str(sample.get("text", ""))
+        text = _sample_text(sample)
 
         # 空白文本只会产出 [BOS, EOS] 的两 token 序列，不构成有效训练信号
         if not text.strip():
@@ -434,7 +532,7 @@ def preprocess_sft(
         total=count,
         desc="SFT 数据 tokenize",
     ):
-        conversations = sample.get("conversations", [])
+        conversations = _sample_conversations(sample)
         if not conversations:
             skipped += 1
             continue
@@ -646,43 +744,10 @@ def preprocess_dpo(
         total=count,
         desc="DPO 数据 tokenize",
     )):
-        # 对话偏好格式：chosen 和 rejected 各是一个完整对话列表
-        # {"chosen": [{user}, {assistant}], "rejected": [{user}, {assistant}]}
-        chosen_conv = sample.get("chosen", [])
-        rejected_conv = sample.get("rejected", [])
-
-        # 兼容旧格式：conversations + chosen/rejected 字符串
-        if not chosen_conv and "conversations" in sample:
-            conversations = sample["conversations"]
-            chosen_text = sample.get("chosen", "")
-            rejected_text = sample.get("rejected", "")
-            if isinstance(chosen_text, str) and isinstance(rejected_text, str):
-                chosen_conv = conversations + [{"role": "assistant", "content": chosen_text}]
-                rejected_conv = conversations + [{"role": "assistant", "content": rejected_text}]
-
-        # 从对话列表中提取 prompt（除最后一条 assistant 之外的部分）
-        def split_conv(conv):
-            """把对话分成 prompt 消息列表和 response 文本"""
-            if not conv:
-                return [], ""
-            # 最后一条应该是 assistant
-            response_msg = conv[-1]
-            prompt_msgs = conv[:-1]
-            # 确保最后一条 role 是 assistant
-            if response_msg.get("role") != "assistant":
-                # 找到最后一条 assistant
-                for i in range(len(conv) - 1, -1, -1):
-                    if conv[i].get("role") == "assistant":
-                        response_msg = conv[i]
-                        prompt_msgs = conv[:i]
-                        break
-            return prompt_msgs, response_msg.get("content", "")
-
-        chosen_prompt, chosen_text = split_conv(chosen_conv)
-        rejected_prompt, rejected_text = split_conv(rejected_conv)
-
-        # chosen 和 rejected 的 prompt 应该一致，优先用 chosen 的
-        prompt_messages = chosen_prompt if chosen_prompt else rejected_prompt
+        # 支持两类格式：
+        # 1. 完整对话：{"chosen": [{user}, {assistant}], "rejected": [...]}
+        # 2. prompt 字段 + 字符串：{"input": "...", "chosen": "...", "rejected": "..."}
+        prompt_messages, chosen_text, rejected_text = _sample_preference_pair(sample)
 
         if not chosen_text or not rejected_text or not prompt_messages:
             skipped += 1

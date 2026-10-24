@@ -71,6 +71,17 @@ def test_pretrain_reads_bom_and_limit_stops_early(tmp_path):
     assert len(read_jsonl(output)) == 3
 
 
+def test_pretrain_accepts_input_output_records(tmp_path):
+    source = write_jsonl(
+        tmp_path / "pre.jsonl", [{"input": "故事开头", "output": "故事续写"}]
+    )
+    output = tmp_path / "out.jsonl"
+
+    convert_file(source, output, options=ConversionOptions(stage="pretrain"))
+
+    assert read_jsonl(output) == [{"text": "故事开头\n故事续写"}]
+
+
 def test_sft_supports_messages_and_instruction_formats(tmp_path):
     source = write_jsonl(
         tmp_path / "sft.jsonl",
@@ -104,6 +115,24 @@ def test_sft_supports_messages_and_instruction_formats(tmp_path):
     }
 
 
+def test_sft_accepts_input_output_records(tmp_path):
+    source = write_jsonl(
+        tmp_path / "sft.jsonl", [{"input": "问题", "output": "回答"}]
+    )
+    output = tmp_path / "out.jsonl"
+
+    convert_file(source, output, options=ConversionOptions(stage="sft"))
+
+    assert read_jsonl(output) == [
+        {
+            "conversations": [
+                {"role": "user", "content": "问题"},
+                {"role": "assistant", "content": "回答"},
+            ]
+        }
+    ]
+
+
 def test_dpo_supports_string_and_conversation_formats(tmp_path):
     source = write_jsonl(
         tmp_path / "dpo.jsonl",
@@ -133,6 +162,23 @@ def test_dpo_supports_string_and_conversation_formats(tmp_path):
     assert rows[0]["chosen"][-1]["content"] == "沿负梯度方向更新参数。"
     assert rows[0]["rejected"][-1]["content"] == "随便猜。"
     assert rows[1]["chosen"][0]["role"] == "user"
+
+
+def test_dpo_accepts_input_prompt_with_string_answers(tmp_path):
+    source = write_jsonl(
+        tmp_path / "dpo.jsonl",
+        [{"input": "问题", "chosen": "好答案", "rejected": "差答案"}],
+    )
+    output = tmp_path / "out.jsonl"
+
+    convert_file(source, output, options=ConversionOptions(stage="dpo"))
+    row = read_jsonl(output)[0]
+
+    assert row["chosen"] == [
+        {"role": "user", "content": "问题"},
+        {"role": "assistant", "content": "好答案"},
+    ]
+    assert row["rejected"][-1] == {"role": "assistant", "content": "差答案"}
 
 
 def test_dpo_rejects_different_prompts(tmp_path):

@@ -119,6 +119,22 @@ def test_pretrain_raises_without_bos_eos(monkeypatch, tmp_path, tokenizer):
         prepare.preprocess_pretrain(source, _NoSpecials(), seq_len=8)  # type: ignore[arg-type]
 
 
+def test_pretrain_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
+    from pipeline.data import prepare
+
+    monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
+    samples = [{"input": f"第{i}段开头", "output": f"第{i}段续写"} for i in range(5)]
+    source = _write_jsonl(tmp_path / "raw.jsonl", samples)
+
+    meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=48)
+
+    assert meta["count"] == 5
+    assert meta["skipped_count"] == 0
+    assert prepare._sample_text({"input": "开头", "output": "续写"}) == "开头\n续写"
+    # text 字段优先，缺失时才回退到 input/output
+    assert prepare._sample_text({"text": "完整文本", "input": "开头"}) == "完整文本"
+
+
 # ---------------------------------------------------------------
 # SFT：前缀断言 + 全 -100 拦截 + 划分
 # ---------------------------------------------------------------
@@ -178,6 +194,26 @@ def test_sft_split_matches_hash_semantics(monkeypatch, tmp_path, tokenizer):
     assert sorted(val_rows) == expected
 
 
+def test_sft_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
+    from pipeline.data import prepare
+
+    monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
+    samples = [
+        {"input": f"请续写第{i}个故事", "output": f"第{i}个故事继续。"}
+        for i in range(5)
+    ]
+    source = _write_jsonl(tmp_path / "raw.jsonl", samples)
+
+    meta = prepare.preprocess_sft(source, tokenizer, seq_len=64)
+
+    assert meta["count"] == 5
+    assert meta["skipped_count"] == 0
+    assert prepare._sample_conversations({"input": "问题", "output": "回答"}) == [
+        {"role": "user", "content": "问题"},
+        {"role": "assistant", "content": "回答"},
+    ]
+
+
 # ---------------------------------------------------------------
 # DPO：两侧 labels 全 -100 拦截（偏好对共用 split）
 # ---------------------------------------------------------------
@@ -208,6 +244,31 @@ def test_dpo_skips_pairs_with_all_masked_side(monkeypatch, tmp_path, tokenizer):
     # split 用同一整数文件：train/val 的行号在四个 memmap 中含义一致
     assert np.fromfile(tmp_path / meta["split"]["indices_file"], dtype="<u4").size \
         == meta["split"]["val_count"]
+
+
+def test_dpo_accepts_prompt_and_string_answers(monkeypatch, tmp_path, tokenizer):
+    from pipeline.data import prepare
+
+    monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
+    samples = [
+        {
+            "input": f"请续写第{i}个故事",
+            "chosen": f"好的续写{i}。",
+            "rejected": f"差的续写{i}。",
+        }
+        for i in range(5)
+    ]
+    source = _write_jsonl(tmp_path / "raw.jsonl", samples)
+
+    meta = prepare.preprocess_dpo(source, tokenizer, seq_len=64)
+
+    assert meta["count"] == 5
+    assert meta["skipped_count"] == 0
+    prompt, chosen_text, rejected_text = prepare._sample_preference_pair(
+        {"input": "问题", "chosen": "好", "rejected": "差"}
+    )
+    assert prompt == [{"role": "user", "content": "问题"}]
+    assert (chosen_text, rejected_text) == ("好", "差")
 
 
 # ---------------------------------------------------------------

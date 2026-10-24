@@ -3,16 +3,18 @@
 转换器只负责「字段映射 + 清洗 + 去重 + 限量」，不负责下载数据。
 输出文件名与 ``pipeline/data/prepare.py`` 的约定一致：
 
-- pretrain -> data/raw/pretrain_t2t_mini.jsonl
-- sft      -> data/raw/sft_t2t_mini.jsonl
+- pretrain -> data/raw/pretrain.jsonl
+- sft      -> data/raw/sft.jsonl
 - dpo      -> data/raw/dpo.jsonl
 
 支持的源格式：
 
-- pretrain: ``{"text": "..."}``
+- pretrain: ``{"text": "..."}`` 或 ``{"input": "...", "output": "..."}``
 - sft:      ``{"conversations": [...]}`` / ``{"messages": [...]}``
             或 ``{"instruction": "...", "input": "...", "output": "..."}``
+            或 ``{"input": "...", "output": "..."}``
 - dpo:      ``{"prompt": "...", "chosen": "...", "rejected": "..."}``
+            或 ``{"input": "...", "chosen": "...", "rejected": "..."}``
             或 ``{"chosen": [...], "rejected": [...]}``
 
 设计目标是教学和中小规模数据：默认流式处理，只有 ``--shuffle`` 才需要
@@ -39,8 +41,8 @@ ROOT = Path(__file__).resolve().parents[2]
 STAGES = ("pretrain", "sft", "dpo")
 
 DEFAULT_OUTPUTS = {
-    "pretrain": ROOT / "data" / "raw" / "pretrain_t2t_mini.jsonl",
-    "sft": ROOT / "data" / "raw" / "sft_t2t_mini.jsonl",
+    "pretrain": ROOT / "data" / "raw" / "pretrain.jsonl",
+    "sft": ROOT / "data" / "raw" / "sft.jsonl",
     "dpo": ROOT / "data" / "raw" / "dpo.jsonl",
 }
 
@@ -188,6 +190,18 @@ def _require_assistant_turn(messages: list[dict[str, str]]) -> None:
 def _normalize_pretrain(record: Any, options: ConversionOptions) -> dict[str, str]:
     if isinstance(record, str):
         text = record.strip()
+    elif (
+        isinstance(record, dict)
+        and options.source_field == "text"
+        and "text" not in record
+    ):
+        # 兼容 input/output 两段式语料：拼接后作为一篇文档
+        parts = [
+            record[key].strip()
+            for key in ("input", "output")
+            if isinstance(record.get(key), str) and record[key].strip()
+        ]
+        text = "\n".join(parts)
     else:
         text = _require_text(_get_field(record, options.source_field), options.source_field)
     if not text:
@@ -209,18 +223,22 @@ def _sft_from_instruction(record: dict[str, Any]) -> dict[str, list[dict[str, st
         "instruction", record.get("query", record.get("prompt"))
     )
     output = record.get("output", record.get("response", record.get("answer")))
-    if instruction is None:
-        raise ConversionError("缺少 instruction/query/prompt 字段")
     if output is None:
         raise ConversionError("缺少 output/response/answer 字段")
 
-    instruction_text = _require_text(instruction, "instruction")
-    output_text = _require_text(output, "output")
     extra_input = record.get("input", "")
     if extra_input is None:
         extra_input = ""
     if not isinstance(extra_input, str):
         raise ConversionError("字段 input 必须是字符串")
+
+    if instruction is None:
+        # 兼容 {"input": "...", "output": "..."}：input 直接作为用户提问
+        instruction_text = _require_text(extra_input, "input")
+        extra_input = ""
+    else:
+        instruction_text = _require_text(instruction, "instruction")
+    output_text = _require_text(output, "output")
 
     user_text = instruction_text
     if extra_input.strip():
@@ -249,10 +267,23 @@ def _normalize_sft(
     if fmt == "auto":
         if "conversations" in record or "messages" in record:
             fmt = "messages"
-        elif any(key in record for key in ("instruction", "query", "prompt")):
+        elif any(
+            key in record
+            for key in (
+                "instruction",
+                "query",
+                "prompt",
+                "output",
+                "response",
+                "answer",
+                "input",
+            )
+        ):
             fmt = "instruction"
         else:
-            raise ConversionError("无法识别 SFT 格式（缺少 conversations/messages 或 instruction/output）")
+            raise ConversionError(
+                "无法识别 SFT 格式（缺少 conversations/messages 或 input/output）"
+            )
 
     if fmt == "messages":
         return _sft_from_messages(record)
@@ -291,7 +322,10 @@ def _dpo_from_prompt_response(
 ) -> dict[str, list[dict[str, str]]]:
     if prompt_raw is None:
         prompt_raw = record.get(
-            "prompt", record.get("question", record.get("instruction"))
+            "prompt",
+            record.get(
+                "question", record.get("instruction", record.get("input"))
+            ),
         )
     if prompt_raw is None:
         raise ConversionError("缺少 prompt/question/instruction 字段")

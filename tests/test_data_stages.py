@@ -13,6 +13,12 @@ def test_normalize_stages_accepts_common_forms():
     assert prepare.normalize_stages(["dpo", "pretrain", "dpo"]) == ("pretrain", "dpo")
 
 
+def test_converter_default_outputs_match_prepare_inputs():
+    from llm_lab.data.convert import DEFAULT_OUTPUTS
+
+    assert {stage: path.name for stage, path in DEFAULT_OUTPUTS.items()} == prepare.DATASET_FILES
+
+
 def test_normalize_stages_rejects_unknown_and_empty():
     with pytest.raises(ValueError, match="未知"):
         prepare.normalize_stages("pretrain,unknown")

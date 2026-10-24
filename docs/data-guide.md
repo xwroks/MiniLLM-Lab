@@ -36,26 +36,32 @@ checkpoints/
 
 ```text
 data/raw/
-├── pretrain_t2t_mini.jsonl   # 预训练
-├── sft_t2t_mini.jsonl        # 监督微调
-└── dpo.jsonl                 # 偏好对齐
+├── pretrain.jsonl   # 预训练
+├── sft.jsonl        # 监督微调
+└── dpo.jsonl        # 偏好对齐
 ```
 
 只训练某个阶段时，不需要准备全部三个文件；用 `--stages` 指定即可（见第五节）。
 
 ### 2.1 预训练数据
 
-每行一个 JSON 对象，字段为 `text`：
+每行一个 JSON 对象，默认字段为 `text`：
 
 ```json
 {"text": "大语言模型通过预测下一个 token 来学习语言规律。"}
 {"text": "Transformer 由编码器和解码器组成。"}
 ```
 
+也兼容 `input` / `output` 两段式语料，`prepare` 会把两段用换行拼成一篇文档：
+
+```json
+{"input": "从前有一只小猫，它住在……", "output": "……从此学会了分享。"}
+```
+
 要求：
 
 - UTF-8 编码，一行一个 JSON；
-- `text` 必须是非空字符串；
+- `text`（或 `input` / `output`）必须是非空字符串；
 - 单条文本超过 `seq_len - 2` 个 token 时会被截断；
 - 空白文本会被跳过。
 
@@ -68,6 +74,12 @@ data/raw/
   {"role": "user", "content": "什么是过拟合？"},
   {"role": "assistant", "content": "过拟合是模型在训练集上表现很好，但在新数据上表现变差。"}
 ]}
+```
+
+也兼容单轮 `input` / `output` 格式，`input` 作为用户提问、`output` 作为 assistant 回复：
+
+```json
+{"input": "请续写这个短故事：从前有一只小猫……", "output": "……它学会了分享。"}
 ```
 
 要求：
@@ -97,6 +109,12 @@ data/raw/
 
 ```json
 {"prompt": "如何学习深度学习？", "chosen": "先打基础，再做项目。", "rejected": "随便看看视频。"}
+```
+
+还可以用 `input` 代替 `prompt`：
+
+```json
+{"input": "如何学习深度学习？", "chosen": "先打基础，再做项目。", "rejected": "随便看看视频。"}
 ```
 
 要求：
@@ -201,6 +219,12 @@ uv run LLM-Lab prepare
 {"text": "第二段文本"}
 ```
 
+或 `input` / `output` 两段式记录（默认用换行拼接成一篇文档）：
+
+```json
+{"input": "故事开头", "output": "故事续写"}
+```
+
 转换：
 
 ```bat
@@ -213,11 +237,11 @@ uv run python scripts\convert_dataset.py --stage pretrain --input data\raw\_sour
 uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl --source-field content.body
 ```
 
-默认输出：`data/raw/pretrain_t2t_mini.jsonl`。
+默认输出：`data/raw/pretrain.jsonl`。
 
 ### 4.2 SFT
 
-支持两类输入：
+支持三类输入：
 
 **对话格式**（`conversations` 或 `messages`）：
 
@@ -236,6 +260,12 @@ uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl -
 {"instruction": "解释过拟合", "input": "给初学者", "output": "过拟合是记住训练集。"}
 ```
 
+也兼容只有 `input` / `output` 的单轮记录（`input` 直接作为用户提问）：
+
+```json
+{"input": "请续写这个短故事：从前有一只小猫……", "output": "……它学会了分享。"}
+```
+
 转换：
 
 ```bat
@@ -248,13 +278,14 @@ uv run python scripts\convert_dataset.py --stage sft --input data\raw\_source\sf
 uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --format instruction
 ```
 
-默认输出：`data/raw/sft_t2t_mini.jsonl`。
+默认输出：`data/raw/sft.jsonl`。
 
 ### 4.3 DPO
 
 支持：
 
 - `{"prompt": "...", "chosen": "...", "rejected": "..."}`
+- `{"input": "...", "chosen": "...", "rejected": "..."}`（`input` 作为 prompt）
 - `{"chosen": [...], "rejected": [...]}` 完整对话
 - 旧格式 `{"conversations": [...], "chosen": "...", "rejected": "..."}`
 
@@ -508,7 +539,7 @@ PII 处理：
 
 ## 九、常见问题
 
-### Q1：`prepare` 提示缺少 `data/raw/sft_t2t_mini.jsonl`
+### Q1：`prepare` 提示缺少 `data/raw/sft.jsonl`
 
 你只准备了预训练数据，但默认会处理三个阶段。用：
 

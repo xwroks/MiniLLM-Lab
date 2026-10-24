@@ -82,7 +82,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 **解决方案：**
 
 1. **使用本地数据（推荐）**
-   把 `pretrain_t2t_mini.jsonl`、`sft_t2t_mini.jsonl`、`dpo.jsonl` 放到 `data/raw/`。
+   把 `pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl` 放到 `data/raw/`。
    如果手头是其他格式，先用转换器：
 
    ```bat

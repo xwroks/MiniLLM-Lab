@@ -176,7 +176,8 @@ def test_no_legacy_brand_references_in_tracked_files():
 
 def test_data_guide_is_linked_and_actionable():
     guide = read(DOCS / "data-guide.md")
-    assert "data/raw/pretrain_t2t_mini.jsonl" in guide
+    assert "data/raw/pretrain.jsonl" in guide
+    assert "data/raw/sft.jsonl" in guide
     assert "scripts/convert_dataset.py" in guide
     assert "LLM-Lab prepare --stages" in guide
     assert "data-guide.md" in read(ROOT / "README.md")
