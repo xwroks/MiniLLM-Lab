@@ -545,6 +545,14 @@
 - 修复所有 demo 链接在 content / book / site 三种输出中的相对路径
 - 全量：277 passed, 1 skipped
 
+**v2 实战 lab 输出断言（本批）**
+
+- 新增 `tests/test_v2_labs.py`，对 23–30 的 8 个实战 lab 运行并检查
+  关键输出：指标、LoRA 参数、RAG 命中、Agent trace、护栏动作、
+  量化误差、滑窗成本、Capstone 命中率
+- 不再只验证“能启动”，开始验证“输出符合预期”
+- 全量：285 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30
