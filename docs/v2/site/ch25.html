@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch25"><div class="chapter-header"><span class="chapter-num">CHAPTER 25 · 前沿展望</span><h1>前沿与未来</h1><p class="chapter-subtitle">大模型之后，往哪里走</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 20 分钟</span><span>前置：<a href="ch24.html">技术串讲</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「前沿与未来」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><h3>当下最活跃的研究方向</h3>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch25"><div class="chapter-header"><span class="chapter-num">CHAPTER 25 · 前沿展望</span><h1>前沿与未来</h1><p class="chapter-subtitle">大模型之后，往哪里走</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 20 分钟</span><span>前置：<a href="ch24.html">技术串讲</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>区分长上下文、多模态、Agent 的能力边界</li><li>理解 benchmark 的局限</li><li>知道评估应结合真实任务</li></ul></div><h3>当下最活跃的研究方向</h3>
 <h4>1. 高效推理</h4>
 <p>大模型推理成本高，是落地的最大障碍。研究方向包括：模型压缩（量化、剪枝、蒸馏）、KV 缓存优化、推测解码（Speculative Decoding）、分页注意力（PagedAttention）等。目标是用更少的显存和算力，跑出同样好的结果。</p>
 <h4>2. 长上下文</h4>
@@ -108,18 +108,30 @@
 </ul>
 <h3>给学习者的建议</h3>
 <p>技术会不断迭代，但基础不会变。向量、矩阵、梯度、概率、神经网络、注意力——这些是所有新技术的共同基础。把基础打牢，无论技术怎么变，你都能快速跟上。</p>
+<h2>常见错误</h2>
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch25">
 <div class="think-box-title">练习</div>
           <ol>
             <li>长上下文、多模态、Agent 分别主要在解决什么问题？</li>
             <li>评价一个大模型，为什么不能只看 benchmark 分数？</li>
-          </ol>
+          <li>为什么不能只看 benchmark 分数评价模型？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>长上下文扩展可处理的信息量；多模态让模型理解图像/音频等非文本输入；Agent 让模型能规划、调用工具并执行多步任务。</li>
               <li>benchmark 可能被污染或过拟合，且不能覆盖真实任务的延迟、成本、安全、幻觉和用户体验；需要结合人工评估和线上指标。</li>
-            </ol>
+            <li>benchmark 可能污染/过拟合，不能覆盖真实延迟、成本、安全和体验。</li></ol>
           </details>
         </div>
 </section>

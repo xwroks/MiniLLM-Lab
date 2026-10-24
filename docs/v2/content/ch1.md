@@ -9,11 +9,13 @@ level: 入门
 duration: 15
 prereq: []
 objectives:
-- 理解「5 分钟跑通」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 能跑通 quickstart.py
+- 看懂 loss 与生成文本之间的关系
+- 知道 tiny/small 档位的差异
 source: v1/01-math.html
 labs: []
+commands:
+- uv run python quickstart.py
 format: markdown
 ---
 
@@ -149,17 +151,29 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
 <div class="code-block"><pre><code>uv run python quickstart.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">5 分钟跑通：建模型 → 训练 200 步 → 生成一句话。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch1">
 <div class="think-box-title">练习</div>
           <ol>
             <li>quickstart.py 训练 200 步后 loss 仍然不是 0，这正常吗？为什么？</li>
             <li>把 size_preset 从 tiny 改成 small，参数、训练时间、显存和效果大致会怎么变？</li>
-          </ol>
+          <li>quickstart 训练 200 步后 loss 仍不为 0，正常吗？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>正常。语言本身有不确定性，模型预测的是下一个 token 的分布，loss 不会降到 0；验证集 loss 稳定、生成文本通顺就说明学到了模式。</li>
               <li>参数约从 4.5M 增到 26M；训练更慢、显存更高；数据足够时效果通常更好，但小数据上也可能过拟合。</li>
-            </ol>
+            <li>正常，语言有不确定性；验证集稳定、生成通顺比 loss 归零更重要。</li></ol>
           </details>
         </div>

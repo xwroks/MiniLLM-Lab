@@ -10,12 +10,14 @@ duration: 25
 prereq:
 - ch12
 objectives:
-- 理解「前馈语言模型」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 理解 FFNN 语言模型的结构
+- 知道连续表示如何缓解稀疏
+- 解释固定上下文窗口的限制
 source: v1/03-nlp.html
 labs:
 - labs/17_ffnn_lm.py
+commands:
+- uv run python labs/17_ffnn_lm.py
 format: markdown
 ---
 
@@ -94,17 +96,29 @@ FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-
 <div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch12b">
 <div class="think-box-title">练习</div>
           <ol>
             <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
             <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
-          </ol>
+          <li>FFNN 语言模型相比 N-gram 的关键改进是什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
               <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
-            </ol>
+            <li>用连续词向量和共享参数泛化到未见组合，缓解离散计数稀疏。</li></ol>
           </details>
         </div>

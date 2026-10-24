@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">CHAPTER 23 · 工程前沿</span><h1>MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「MoE 与蒸馏」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">CHAPTER 23 · 工程前沿</span><h1>MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 MoE 的 top-k 路由</li><li>知道负载均衡问题</li><li>理解知识蒸馏的软标签</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow23" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
@@ -179,18 +179,30 @@
 <div class="code-block"><pre><code>uv run python experiments/03_moe_distillation.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch23">
 <div class="think-box-title">练习</div>
           <ol>
             <li>MoE 的 top-k 路由为什么能省计算？路由不均衡会带来什么问题？</li>
             <li>知识蒸馏里，教师的软标签为什么比硬标签包含更多信息？</li>
-          </ol>
+          <li>MoE 路由不均衡会带来什么问题？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>每个 token 只激活少数专家，计算量不随总专家数线性增长；路由不均衡会让少数专家过载、其余闲置，需要负载均衡辅助损失。</li>
               <li>软标签给出各类别的相对概率，包含「哪些错误答案更像正确答案」的暗知识；硬标签只有一个 0/1 目标。</li>
-            </ol>
+            <li>少数专家过载、其余闲置，需要辅助损失或容量控制。</li></ol>
           </details>
         </div>
 </section>

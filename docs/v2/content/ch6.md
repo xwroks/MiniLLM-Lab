@@ -10,12 +10,14 @@ duration: 25
 prereq:
 - ch2
 objectives:
-- 理解「神经元」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 写出神经元前向公式
+- 理解偏置的作用
+- 解释单层感知机为什么不能解 XOR
 source: v1/02-nn.html
 labs:
 - labs/05_neuron.py
+commands:
+- uv run python labs/05_neuron.py
 format: markdown
 ---
 
@@ -149,17 +151,29 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
 <div class="code-block"><pre><code>uv run python labs/05_neuron.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算一个神经元的加权和与激活值。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch6">
 <div class="think-box-title">练习</div>
           <ol>
             <li>写出一个神经元的前向公式，并解释偏置 b 的作用。</li>
             <li>为什么单个感知机不能解决 XOR 问题？</li>
-          </ol>
+          <li>偏置 b 改变后，神经元的激活阈值会怎样变化？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>y = activation(w·x + b)；偏置相当于平移激活阈值，让神经元不必刚好在原点附近才被激活。</li>
               <li>XOR 不是线性可分的，一条直线无法把两类点分开；需要至少一个隐藏层来形成非线性边界。</li>
-            </ol>
+            <li>偏置相当于平移阈值，让神经元不必在原点附近才被激活。</li></ol>
           </details>
         </div>

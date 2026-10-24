@@ -10,12 +10,14 @@ duration: 20
 prereq:
 - ch7
 objectives:
-- 理解「损失函数」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 区分 MSE 与交叉熵的适用场景
+- 理解「自信且错误」的惩罚
+- 知道标签平滑的作用
 source: v1/02-nn.html
 labs:
 - labs/07_loss_function.py
+commands:
+- uv run python labs/07_loss_function.py
 format: markdown
 ---
 
@@ -122,17 +124,29 @@ MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分�
 <div class="code-block"><pre><code>uv run python labs/07_loss_function.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE 与交叉熵对错误预测的惩罚。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch8">
 <div class="think-box-title">练习</div>
           <ol>
             <li>MSE 和交叉熵分别适合什么任务？为什么分类通常用交叉熵？</li>
             <li>模型对错误类别给出 0.99 的自信预测，为什么 loss 会非常大？</li>
-          </ol>
+          <li>模型对错误类别给出 0.99 的自信预测，为什么 loss 很大？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>MSE 适合回归；交叉熵适合分类/概率输出，对「自信且错误」的惩罚更强，梯度也更适合 softmax。</li>
               <li>交叉熵是 −log(正确类概率)，正确类概率接近 0 时 −log p 会急剧增大。</li>
-            </ol>
+            <li>交叉熵是 −log(正确类概率)，正确类概率接近 0 时 loss 急剧增大。</li></ol>
           </details>
         </div>

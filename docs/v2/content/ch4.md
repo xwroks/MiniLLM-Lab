@@ -10,15 +10,15 @@ duration: 30
 prereq:
 - ch3
 objectives:
-- 理解「梯度」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 理解梯度的方向含义
+- 知道学习率过大/过小的现象
+- 能手算一次参数更新
 source: v1/01-math.html
 labs:
 - labs/03_gradient.py
 - labs/22_optimizers.py
 commands:
-- uv run python labs/22_optimizers.py
+- uv run python labs/03_gradient.py
 format: markdown
 ---
 
@@ -176,17 +176,29 @@ x.data -= lr * x.grad  # 梯度下降：往梯度反方向走</code></pre>
 uv run python labs/22_optimizers.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比学习率、SGD/Momentum/Adam 的收敛差异。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch4">
 <div class="think-box-title">练习</div>
           <ol>
             <li>学习率太大和太小分别会发生什么？</li>
             <li>梯度指向 loss 上升最快的方向，为什么参数更新要减去梯度？</li>
-          </ol>
+          <li>学习率过大时训练会出现什么现象？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>太大容易震荡甚至发散；太小收敛很慢，可能很久走不到谷底。</li>
               <li>因为我们要让 loss 下降，所以沿负梯度方向走：w ← w − lr × dL/dw。</li>
-            </ol>
+            <li>步子跨过谷底，loss 震荡甚至发散；过小则收敛很慢。</li></ol>
           </details>
         </div>

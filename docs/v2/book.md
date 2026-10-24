@@ -135,18 +135,30 @@ setup.bat -WithData</code></pre>
           </ol>
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch0">
 <div class="think-box-title">练习</div>
           <ol>
             <li>普通程序和机器学习程序的核心区别是什么？大模型属于哪一种？</li>
             <li>为什么说「大模型的本质是预测下一个 token」？这和「理解语言」矛盾吗？</li>
-          </ol>
+          <li>大模型和搜索引擎的本质区别是什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>普通程序由人把规则写死；机器学习从数据中找规律。大模型是机器学习/深度学习的一种，用海量文本训练。</li>
               <li>生成时每一步都根据前文计算下一个 token 的概率。能稳定预测合理的下一个 token，说明模型压缩了语言规律；这不等同于人类理解，但足以完成很多语言任务。</li>
-            </ol>
+            <li>搜索引擎找已有内容；大模型根据训练学到的规律生成新的 token 序列。</li></ol>
           </details>
         </div>
 
@@ -286,18 +298,30 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
 <div class="code-block"><pre><code>uv run python quickstart.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">5 分钟跑通：建模型 → 训练 200 步 → 生成一句话。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch1">
 <div class="think-box-title">练习</div>
           <ol>
             <li>quickstart.py 训练 200 步后 loss 仍然不是 0，这正常吗？为什么？</li>
             <li>把 size_preset 从 tiny 改成 small，参数、训练时间、显存和效果大致会怎么变？</li>
-          </ol>
+          <li>quickstart 训练 200 步后 loss 仍不为 0，正常吗？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>正常。语言本身有不确定性，模型预测的是下一个 token 的分布，loss 不会降到 0；验证集 loss 稳定、生成文本通顺就说明学到了模式。</li>
               <li>参数约从 4.5M 增到 26M；训练更慢、显存更高；数据足够时效果通常更好，但小数据上也可能过拟合。</li>
-            </ol>
+            <li>正常，语言有不确定性；验证集稳定、生成通顺比 loss 归零更重要。</li></ol>
           </details>
         </div>
 
@@ -823,18 +847,30 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
 <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察矩阵如何旋转、拉伸、翻转单位正方形。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch3">
 <div class="think-box-title">练习</div>
           <ol>
             <li>矩阵 [[2,0],[0,0.5]] 对单位正方形做了什么？它的行列式是多少？</li>
             <li>nn.Linear(768, 3072) 有多少参数？为什么两层线性层叠起来仍然是线性变换？</li>
-          </ol>
+          <li>两层 Linear 中间不加激活，整体还是线性变换吗？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>把横向拉长 2 倍、纵向压扁一半；行列式 = 2×0.5 = 1，所以面积不变。</li>
               <li>参数量 = 768×3072 + 3072 = 2,362,368；没有激活函数时 W₂(W₁x+b₁)+b₂ 可以合并成一个线性变换。</li>
-            </ol>
+            <li>是；W2(W1x+b1)+b2 可以合并成一个线性变换，无法拟合 XOR。</li></ol>
           </details>
         </div>
 
@@ -996,18 +1032,30 @@ x.data -= lr * x.grad  # 梯度下降：往梯度反方向走</code></pre>
 uv run python labs/22_optimizers.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比学习率、SGD/Momentum/Adam 的收敛差异。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch4">
 <div class="think-box-title">练习</div>
           <ol>
             <li>学习率太大和太小分别会发生什么？</li>
             <li>梯度指向 loss 上升最快的方向，为什么参数更新要减去梯度？</li>
-          </ol>
+          <li>学习率过大时训练会出现什么现象？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>太大容易震荡甚至发散；太小收敛很慢，可能很久走不到谷底。</li>
               <li>因为我们要让 loss 下降，所以沿负梯度方向走：w ← w − lr × dL/dw。</li>
-            </ol>
+            <li>步子跨过谷底，loss 震荡甚至发散；过小则收敛很慢。</li></ol>
           </details>
         </div>
 
@@ -1139,18 +1187,30 @@ loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</cod
 uv run python labs/18_softmax.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看熵、交叉熵、温度与采样的变化。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch5">
 <div class="think-box-title">练习</div>
           <ol>
             <li>交叉熵、熵和 KL 散度是什么关系？为什么正确类概率越低，loss 越大？</li>
             <li>Softmax 为什么要先减去最大值？温度 T 变大或变小分别有什么效果？</li>
-          </ol>
+          <li>softmax 前为什么要减去最大值？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>交叉熵 = 熵 + KL 散度；正确类概率 p 越低，−log p 越大，所以 loss 越大。</li>
               <li>减去最大值是为了防止 exp 溢出，数值更稳定；T 变小分布更尖（更确定），T 变大分布更平（更随机）。</li>
-            </ol>
+            <li>防止 exp 溢出；减去同一个常数不改变 softmax 结果。</li></ol>
           </details>
         </div>
 
@@ -1288,18 +1348,30 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
 <div class="code-block"><pre><code>uv run python labs/05_neuron.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算一个神经元的加权和与激活值。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch6">
 <div class="think-box-title">练习</div>
           <ol>
             <li>写出一个神经元的前向公式，并解释偏置 b 的作用。</li>
             <li>为什么单个感知机不能解决 XOR 问题？</li>
-          </ol>
+          <li>偏置 b 改变后，神经元的激活阈值会怎样变化？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>y = activation(w·x + b)；偏置相当于平移激活阈值，让神经元不必刚好在原点附近才被激活。</li>
               <li>XOR 不是线性可分的，一条直线无法把两类点分开；需要至少一个隐藏层来形成非线性边界。</li>
-            </ol>
+            <li>偏置相当于平移阈值，让神经元不必在原点附近才被激活。</li></ol>
           </details>
         </div>
 
@@ -1420,18 +1492,30 @@ ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。
 <div class="code-block"><pre><code>uv run python labs/06_activation.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 ReLU/Sigmoid/Tanh 的曲线。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch7">
 <div class="think-box-title">练习</div>
           <ol>
             <li>为什么神经网络必须加非线性激活函数？</li>
             <li>Sigmoid 在很深网络里容易遇到什么问题？ReLU 为什么更常用？</li>
-          </ol>
+          <li>ReLU 神经元什么情况下会「死亡」？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>没有激活函数时，多层线性变换叠加仍然是线性变换，无法拟合曲线、XOR 等非线性关系。</li>
               <li>Sigmoid 两端饱和、梯度接近 0，深层容易梯度消失；ReLU 正区间梯度为 1，计算简单、收敛更快，但可能出现死亡神经元。</li>
-            </ol>
+            <li>输入长期为负、梯度为 0，参数不再更新，输出恒为 0。</li></ol>
           </details>
         </div>
 
@@ -1542,18 +1626,30 @@ MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分�
 <div class="code-block"><pre><code>uv run python labs/07_loss_function.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE 与交叉熵对错误预测的惩罚。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch8">
 <div class="think-box-title">练习</div>
           <ol>
             <li>MSE 和交叉熵分别适合什么任务？为什么分类通常用交叉熵？</li>
             <li>模型对错误类别给出 0.99 的自信预测，为什么 loss 会非常大？</li>
-          </ol>
+          <li>模型对错误类别给出 0.99 的自信预测，为什么 loss 很大？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>MSE 适合回归；交叉熵适合分类/概率输出，对「自信且错误」的惩罚更强，梯度也更适合 softmax。</li>
               <li>交叉熵是 −log(正确类概率)，正确类概率接近 0 时 −log p 会急剧增大。</li>
-            </ol>
+            <li>交叉熵是 −log(正确类概率)，正确类概率接近 0 时 loss 急剧增大。</li></ol>
           </details>
         </div>
 
@@ -1719,18 +1815,30 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
 <div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch9">
 <div class="think-box-title">练习</div>
           <ol>
             <li>链式法则在反向传播中起什么作用？为什么前向时要保存中间激活？</li>
             <li>PyTorch 里 loss.backward() 之后参数的 .grad 是什么？为什么每轮更新前要 zero_grad()？</li>
-          </ol>
+          <li>PyTorch 中为什么每轮更新前要调用 zero_grad()？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>反向传播用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层梯度时直接复用。</li>
               <li>.grad 是 loss 对该参数的梯度；PyTorch 默认累加梯度，不清零会把上一轮的梯度也加进来。</li>
-            </ol>
+            <li>默认梯度会累加；不清零会把上一轮的梯度也加进来。</li></ol>
           </details>
         </div>
 
@@ -1863,18 +1971,30 @@ optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
 <div class="code-block"><pre><code>uv run python labs/09_neural_network.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 10 行代码如何学会 y=2x+1。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch10">
 <div class="think-box-title">练习</div>
           <ol>
             <li>训练循环的四步是什么？训练集和验证集在流程上有什么区别？</li>
             <li>过拟合时 train loss 和 val loss 通常怎么走？写出至少三种缓解方法。</li>
-          </ol>
+          <li>train loss 下降但 val loss 上升，说明什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>前向传播 → 计算 loss → 反向传播 → 优化器更新；验证集只做前向和评估，不反向、不更新参数。</li>
               <li>train loss 继续下降，val loss 先降后升；可用早停、Dropout、权重衰减、增加数据或数据增强。</li>
-            </ol>
+            <li>开始过拟合；应早停、增加数据、Dropout 或权重衰减。</li></ol>
           </details>
         </div>
 
@@ -2012,18 +2132,30 @@ N-gram 纯靠统计：数"前面N个词后面跟着什么词"的次数，预测�
 <div class="code-block"><pre><code>uv run python labs/10_ngram.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">体验 N-gram 的稀疏灾难与固定窗口。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch11">
 <div class="think-box-title">练习</div>
           <ol>
             <li>N-gram 的 n 增大后，为什么组合数量和稀疏问题会迅速恶化？</li>
             <li>N-gram 为什么难以建模长距离依赖？</li>
-          </ol>
+          <li>N-gram 的 n 增大后为什么组合会爆炸？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>组合数随词表大小呈指数增长，绝大多数组合在语料里没出现，条件概率为 0，模型无法处理未见上下文。</li>
               <li>它只条件于前 n−1 个词，窗口固定且很短；更早的信息直接被丢掉。</li>
-            </ol>
+            <li>组合数随词表大小指数增长，绝大多数组合在语料中从未出现。</li></ol>
           </details>
         </div>
 
@@ -2155,18 +2287,30 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
 <div class="code-block"><pre><code>uv run python labs/11_word_embedding.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看语义相近的词如何在向量空间靠近。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch12">
 <div class="think-box-title">练习</div>
           <ol>
             <li>one-hot 表示有什么缺点？Embedding 如何解决？</li>
             <li>为什么词向量常做归一化或限制范数？「国王 − 男人 + 女人 ≈ 女王」说明了什么？</li>
-          </ol>
+          <li>为什么词向量常做归一化或限制范数？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>one-hot 维度等于词表大小、非常稀疏，任意两个词的相似度都是 0；Embedding 用低维稠密向量，让语义相近的词靠近。</li>
               <li>归一化能稳定训练、让余弦相似度更可靠；向量方向可以承载语义关系，词向量空间支持这种类比运算。</li>
-            </ol>
+            <li>稳定训练、让余弦相似度更可靠，防止范数无限增大。</li></ol>
           </details>
         </div>
 
@@ -2249,18 +2393,30 @@ FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-
 <div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch12b">
 <div class="think-box-title">练习</div>
           <ol>
             <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
             <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
-          </ol>
+          <li>FFNN 语言模型相比 N-gram 的关键改进是什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
               <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
-            </ol>
+            <li>用连续词向量和共享参数泛化到未见组合，缓解离散计数稀疏。</li></ol>
           </details>
         </div>
 
@@ -2459,18 +2615,30 @@ Transformer 用自注意力一次看到所有词，完全并行，GPU 利用率�
 <div class="code-block"><pre><code>uv run python labs/12_rnn_lstm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch13">
 <div class="think-box-title">练习</div>
           <ol>
             <li>RNN 的隐藏状态 h 起什么作用？为什么普通 RNN 容易梯度消失？</li>
             <li>LSTM 的门控解决了什么问题？GRU 做了哪些简化？</li>
-          </ol>
+          <li>LSTM 的遗忘门主要解决什么问题？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>h 把历史信息压缩后传给下一步；长序列反向传播要连乘很多雅可比矩阵，梯度容易指数衰减。</li>
               <li>输入门/遗忘门/输出门让网络选择性写入、保留和读出记忆，缓解长距离依赖；GRU 合并为更新门和重置门，参数更少。</li>
-            </ol>
+            <li>选择性丢弃历史信息，避免无用内容长期占用记忆，并缓解梯度问题。</li></ol>
           </details>
         </div>
 
@@ -2849,18 +3017,30 @@ x = x + ffn(x)            # FFN残差</code></pre>
 uv run python labs/20_residual_layernorm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">拆解 Transformer，并对比残差/LayerNorm 对深层梯度的影响。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch15">
 <div class="think-box-title">练习</div>
           <ol>
             <li>残差连接和 LayerNorm 分别解决什么问题？Pre-LN 和 Post-LN 有什么区别？</li>
             <li>Transformer 的 FFN 为什么先升维再降维？位置编码解决什么问题？</li>
-          </ol>
+          <li>Pre-LN 为什么通常比 Post-LN 更适合深层训练？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>残差给梯度一条恒等直通路，缓解深层梯度消失；LayerNorm 稳定激活尺度。Pre-LN 在子层前归一化，通常更适合深层训练。</li>
               <li>升维提供更大的非线性容量，再降回模型维度；位置编码补上注意力本身没有的顺序信息。</li>
-            </ol>
+            <li>归一化放在子层前，残差主路径更干净，梯度更稳定。</li></ol>
           </details>
         </div>
 
@@ -3015,18 +3195,30 @@ Tokenizer 是文字和数字的桥梁：`encode` 把文字切成 token 再转成
         
 [打开分词演示 →](site/demos/tokenizer.html)
 
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch16">
 <div class="think-box-title">练习</div>
           <ol>
             <li>BPE 的基本合并规则是什么？为什么 tokenizer 数 strawberry 里的 r 会数不对？</li>
             <li>为什么上下文长度和费用按 token 数算，而不是字符数？遇到词表外字符会怎样？</li>
-          </ol>
+          <li>为什么 strawberry 里 r 的个数不能按字符数直接问模型？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>反复合并语料中最高频的相邻符号对；模型看到的是 token 而不是字符，r 可能被合进更长的子词，所以不能按字符数推断。</li>
               <li>模型计算、窗口和计费都按 token 计；字符与 token 不是一一对应。现代 tokenizer 通常回退到字节级表示，不会直接报错。</li>
-            </ol>
+            <li>模型看到的是 token，不是字符；r 可能被合并进更长的子词。</li></ol>
           </details>
         </div>
 
@@ -3175,18 +3367,30 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
 <div class="code-block"><pre><code>uv run python labs/16_encoder_decoder.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比编码器、解码器与编码器-解码器结构。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch17">
 <div class="think-box-title">练习</div>
           <ol>
             <li>BERT、T5、GPT 分别属于 encoder-only、encoder-decoder 还是 decoder-only？各自擅长什么？</li>
             <li>为什么 GPT 训练要用因果掩码，而 BERT 可以用双向注意力？</li>
-          </ol>
+          <li>为什么 GPT 训练必须使用因果掩码？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>BERT 是 encoder-only，擅长理解/分类；T5 是 encoder-decoder，适合翻译/摘要等序列到序列任务；GPT 是 decoder-only，擅长自回归生成。</li>
               <li>GPT 的目标是预测下一个 token，必须防止看到未来；BERT 做掩码语言建模，允许同时看左右上下文来还原被遮住的词。</li>
-            </ol>
+            <li>目标是预测下一个 token，不能让当前位置看到未来答案。</li></ol>
           </details>
         </div>
 
@@ -3393,18 +3597,30 @@ LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分�
 <div class="code-block"><pre><code>uv run LLM-Lab train sft</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">在预训练权重上做对话微调，只对 assistant 回复算 loss。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch19">
 <div class="think-box-title">练习</div>
           <ol>
             <li>SFT 为什么通常只对 assistant 的回复算 loss？</li>
             <li>训练和推理必须使用同一个 chat template 吗？SFT 为什么通常只训 1–3 个 epoch？</li>
-          </ol>
+          <li>SFT 为什么通常只训练 1–3 个 epoch？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>模型要学的是「怎么回答」，对 user 提问部分算 loss 会分散目标，甚至让模型学会复述问题。</li>
               <li>必须，模板决定角色边界和特殊 token；SFT 数据量小、目标窄，轮数多容易过拟合。</li>
-            </ol>
+            <li>数据量小、目标窄，轮数多容易过拟合。</li></ol>
           </details>
         </div>
 
@@ -3524,18 +3740,30 @@ LLM-Lab实现了DPO偏好对齐：准备偏好对数据→计算DPO损失→微�
 <div class="code-block"><pre><code>uv run LLM-Lab train dpo</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch20">
 <div class="think-box-title">练习</div>
           <ol>
             <li>DPO 为什么需要冻结的参考模型？β 太大或太小分别会怎样？</li>
             <li>DPO 和 RLHF 的主要区别是什么？</li>
-          </ol>
+          <li>DPO 没有 reference model 会怎样？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>参考模型提供初始策略基准，防止模型为偏好数据无限偏移；β 太小约束弱、效果不明显，β 太大模型走极端、损伤语言能力。</li>
               <li>RLHF 需要奖励模型和 PPO 强化学习循环；DPO 直接用偏好对构造损失，省掉奖励模型和 RL 循环，更稳定。</li>
-            </ol>
+            <li>缺少初始策略约束，模型可能为偏好数据无限偏移、损伤语言能力。</li></ol>
           </details>
         </div>
 
@@ -3703,18 +3931,30 @@ print(result.text)</code></pre>
 uv run python labs/21_sparse_attention.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch21">
 <div class="think-box-title">练习</div>
           <ol>
             <li>KV Cache 为什么能加速生成？它大约占多少显存？</li>
             <li>temperature=0 和 temperature=1 的输出有什么区别？finish_reason=length 和 stop 呢？</li>
-          </ol>
+          <li>KV Cache 为什么能加速自回归生成？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>缓存历史 token 的 K/V，新 token 只做增量前向，避免重复计算；显存约为 2 × 层数 × KV 头数 × 头维度 × 序列长度 × 字节数。</li>
               <li>0 是贪心、输出确定；1 按原始概率采样、更多样。length 表示达到长度上限，stop 表示命中 EOS 或停止字符串。</li>
-            </ol>
+            <li>新 token 只做增量前向，历史 K/V 不再重复计算。</li></ol>
           </details>
         </div>
 
@@ -3827,18 +4067,30 @@ LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支
 <div class="code-block"><pre><code>uv run python experiments/02_performance_optimization.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 AMP/SDPA/检查点/KV Cache 的显存与速度收益。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch22">
 <div class="think-box-title">练习</div>
           <ol>
             <li>混合精度为什么能省显存又不明显损失精度？bf16 和 fp16 有什么差异？</li>
             <li>梯度检查点和长度分桶分别用什么换什么？</li>
-          </ol>
+          <li>梯度检查点用什么换什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>前向/激活用 2 字节浮点，主权重和优化器状态保留 fp32；bf16 动态范围更大、通常更稳定，fp16 精度更高但更容易溢出。</li>
               <li>梯度检查点用重算换显存（不保存全部激活，反向时重算）；长度分桶用更少的 padding 换更高的有效吞吐。</li>
-            </ol>
+            <li>用反向重算换显存，训练会变慢。</li></ol>
           </details>
         </div>
 
@@ -3982,18 +4234,30 @@ LLM-Lab提供了MoE和蒸馏的对比实验：用 `uv run python experiments/03_
 <div class="code-block"><pre><code>uv run python experiments/03_moe_distillation.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch23">
 <div class="think-box-title">练习</div>
           <ol>
             <li>MoE 的 top-k 路由为什么能省计算？路由不均衡会带来什么问题？</li>
             <li>知识蒸馏里，教师的软标签为什么比硬标签包含更多信息？</li>
-          </ol>
+          <li>MoE 路由不均衡会带来什么问题？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>每个 token 只激活少数专家，计算量不随总专家数线性增长；路由不均衡会让少数专家过载、其余闲置，需要负载均衡辅助损失。</li>
               <li>软标签给出各类别的相对概率，包含「哪些错误答案更像正确答案」的暗知识；硬标签只有一个 0/1 目标。</li>
-            </ol>
+            <li>少数专家过载、其余闲置，需要辅助损失或容量控制。</li></ol>
           </details>
         </div>
 
@@ -4062,18 +4326,30 @@ LLM-Lab提供了MoE和蒸馏的对比实验：用 `uv run python experiments/03_
         
 Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。
 
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch24">
 <div class="think-box-title">练习</div>
           <ol>
             <li>从 N-gram → FFNN → RNN/LSTM → Transformer，每一代主要在解决上一代的什么死结？</li>
             <li>为什么 Transformer 比 RNN 更容易并行训练？</li>
-          </ol>
+          <li>为什么 Transformer 比 RNN 更容易并行训练？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>N-gram 解决计数但稀疏且窗口固定；FFNN 用连续表示缓解稀疏；RNN 引入记忆但难并行、长依赖易衰减；Transformer 用注意力实现全局依赖和并行。</li>
               <li>RNN 必须按时间步串行计算隐藏状态；注意力的每个位置可以同时和所有位置计算，训练时能并行处理整个序列。</li>
-            </ol>
+            <li>注意力可同时计算所有位置；RNN 必须按时间步串行。</li></ol>
           </details>
         </div>
 
@@ -4134,18 +4410,30 @@ Transformer 之后，大家发现：只要模型够大、数据够多、训练�
         
 技术会不断迭代，但基础不会变。向量、矩阵、梯度、概率、神经网络、注意力——这些是所有新技术的共同基础。把基础打牢，无论技术怎么变，你都能快速跟上。
 
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch25">
 <div class="think-box-title">练习</div>
           <ol>
             <li>长上下文、多模态、Agent 分别主要在解决什么问题？</li>
             <li>评价一个大模型，为什么不能只看 benchmark 分数？</li>
-          </ol>
+          <li>为什么不能只看 benchmark 分数评价模型？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>长上下文扩展可处理的信息量；多模态让模型理解图像/音频等非文本输入；Agent 让模型能规划、调用工具并执行多步任务。</li>
               <li>benchmark 可能被污染或过拟合，且不能覆盖真实任务的延迟、成本、安全、幻觉和用户体验；需要结合人工评估和线上指标。</li>
-            </ol>
+            <li>benchmark 可能污染/过拟合，不能覆盖真实延迟、成本、安全和体验。</li></ol>
           </details>
         </div>
 
@@ -4325,6 +4613,11 @@ RAG（Retrieval-Augmented Generation）把回答拆成三步：
 
 ## 四个关键参数
 
+<figure style="margin:22px 0;text-align:center">
+  <img src="site/assets/rag-flow.svg" alt="RAG 检索增强流程" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">RAG：问题先检索文档，再把证据交给模型生成答案</figcaption>
+</figure>
+
 - **chunk size**：块太小会丢上下文，太大会引入噪声；
 - **embedding 模型**：决定语义召回质量；
 - **top-k**：召回多少块；太多会挤占上下文；
@@ -4395,6 +4688,11 @@ Agent 的核心不是“自由发挥”，而是 **在有限工具集里做可�
 
 ## 工具设计三原则
 
+<figure style="margin:22px 0;text-align:center">
+  <img src="site/assets/agent-loop.svg" alt="Agent 观察、决策、工具、再观察循环" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">Agent 的核心：每一步都产生可验证的观察</figcaption>
+</figure>
+
 1. **参数 schema 清晰**：城市名、日期、表达式都要有明确类型；
 2. **权限最小**：只暴露完成任务需要的工具；
 3. **结果可验证**：工具返回结构化结果，而不是一段模糊文本。
@@ -4457,6 +4755,11 @@ uv run python labs/26_tool_agent.py
 - **数据泄露**：把系统提示词、密钥、PII 或内部文档带进回答。
 
 ## 三层防线
+
+<figure style="margin:22px 0;text-align:center">
+  <img src="site/assets/safety-layers.svg" alt="输入、执行、输出三层安全防线" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">安全不是一句 system prompt，而是输入、执行、输出三层控制</figcaption>
+</figure>
 
 1. **输入层**：识别高风险模式，必要时拒答或隔离；
 2. **执行层**：最小权限、工具白名单、人工确认；
@@ -4526,6 +4829,11 @@ W_restored = W_int8 * scale
 保存时只存 int8 和 scale，读取时再反量化。
 
 ## 精度换显存
+
+<figure style="margin:22px 0;text-align:center">
+  <img src="site/assets/quantization-flow.svg" alt="fp16 量化到 int8 再反量化" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">量化：保存 int8 + scale，计算前再反量化</figcaption>
+</figure>
 
 粗略估算：
 
@@ -4657,6 +4965,11 @@ uv run python labs/29_long_context.py
 ```
 
 ## 最小验收标准
+
+<figure style="margin:22px 0;text-align:center">
+  <img src="site/assets/capstone-loop.svg" alt="Capstone 领域助手闭环" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">Capstone：检索、工具、安全、生成和评估形成闭环</figcaption>
+</figure>
 
 1. 有一个 50 条以上问题的评估集；
 2. 回答必须带至少一条引用；

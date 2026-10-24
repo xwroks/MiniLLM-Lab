@@ -96,6 +96,10 @@
 </code></pre>
 <p>模型不再“凭记忆答”，而是“带着证据答”。</p>
 <h2>四个关键参数</h2>
+<figure style="margin:22px 0;text-align:center">
+  <img src="assets/rag-flow.svg" alt="RAG 检索增强流程" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">RAG：问题先检索文档，再把证据交给模型生成答案</figcaption>
+</figure>
 <ul>
 <li><strong>chunk size</strong>：块太小会丢上下文，太大会引入噪声；</li>
 <li><strong>embedding 模型</strong>：决定语义召回质量；</li>

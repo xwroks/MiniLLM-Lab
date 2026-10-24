@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch7"><div class="chapter-header"><span class="chapter-num">CHAPTER 07 · 神经网络</span><h1>激活函数</h1><p class="chapter-subtitle">没有非线性，深层仍是直线</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 20 分钟</span><span>前置：<a href="ch6.html">神经元</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「激活函数」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch7"><div class="chapter-header"><span class="chapter-num">CHAPTER 07 · 神经网络</span><h1>激活函数</h1><p class="chapter-subtitle">没有非线性，深层仍是直线</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 20 分钟</span><span>前置：<a href="ch6.html">神经元</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>解释非线性激活的必要性</li><li>比较 Sigmoid 与 ReLU 的梯度</li><li>知道 ReLU 死亡问题</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 290" xmlns="http://www.w3.org/2000/svg">
             <line x1="50" y1="140" x2="560" y2="140" stroke="#5A6172" stroke-width="0.75"/>
             <line x1="300" y1="20" x2="300" y2="260" stroke="#5A6172" stroke-width="0.75"/>
@@ -155,18 +155,30 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
 <div class="code-block"><pre><code>uv run python labs/06_activation.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 ReLU/Sigmoid/Tanh 的曲线。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch7">
 <div class="think-box-title">练习</div>
           <ol>
             <li>为什么神经网络必须加非线性激活函数？</li>
             <li>Sigmoid 在很深网络里容易遇到什么问题？ReLU 为什么更常用？</li>
-          </ol>
+          <li>ReLU 神经元什么情况下会「死亡」？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>没有激活函数时，多层线性变换叠加仍然是线性变换，无法拟合曲线、XOR 等非线性关系。</li>
               <li>Sigmoid 两端饱和、梯度接近 0，深层容易梯度消失；ReLU 正区间梯度为 1，计算简单、收敛更快，但可能出现死亡神经元。</li>
-            </ol>
+            <li>输入长期为负、梯度为 0，参数不再更新，输出恒为 0。</li></ol>
           </details>
         </div>
 </section>

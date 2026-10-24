@@ -10,15 +10,15 @@ duration: 25
 prereq:
 - ch4
 objectives:
-- 理解「概率与交叉熵」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 理解概率分布与交叉熵
+- 知道 softmax 的数值稳定技巧
+- 解释 temperature 的作用
 source: v1/01-math.html
 labs:
 - labs/04_probability.py
 - labs/18_softmax.py
 commands:
-- uv run python labs/18_softmax.py
+- uv run python labs/04_probability.py
 format: markdown
 ---
 
@@ -146,17 +146,29 @@ loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</cod
 uv run python labs/18_softmax.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看熵、交叉熵、温度与采样的变化。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch5">
 <div class="think-box-title">练习</div>
           <ol>
             <li>交叉熵、熵和 KL 散度是什么关系？为什么正确类概率越低，loss 越大？</li>
             <li>Softmax 为什么要先减去最大值？温度 T 变大或变小分别有什么效果？</li>
-          </ol>
+          <li>softmax 前为什么要减去最大值？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>交叉熵 = 熵 + KL 散度；正确类概率 p 越低，−log p 越大，所以 loss 越大。</li>
               <li>减去最大值是为了防止 exp 溢出，数值更稳定；T 变小分布更尖（更确定），T 变大分布更平（更随机）。</li>
-            </ol>
+            <li>防止 exp 溢出；减去同一个常数不改变 softmax 结果。</li></ol>
           </details>
         </div>

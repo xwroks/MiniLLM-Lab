@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">CHAPTER 24 · 全景串讲</span><h1>技术串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「技术串讲」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">CHAPTER 24 · 全景串讲</span><h1>技术串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>串联 N-gram→FFNN→RNN→Transformer</li><li>解释每代技术解决的死结</li><li>理解并行性与长依赖的权衡</li></ul></div><div class="figure">
 <svg viewBox="0 0 750 130" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow24" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
@@ -134,18 +134,30 @@
 <p>每一代技术都不是凭空出现的，而是在前一代的「死结」上长出来的。理解了这个演化逻辑，你就理解了为什么大模型是今天这个样子——它不是某个天才的灵光一现，而是几十年技术迭代的必然结果。</p>
 <h3>从参数到能力</h3>
 <p>Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。</p>
+<h2>常见错误</h2>
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch24">
 <div class="think-box-title">练习</div>
           <ol>
             <li>从 N-gram → FFNN → RNN/LSTM → Transformer，每一代主要在解决上一代的什么死结？</li>
             <li>为什么 Transformer 比 RNN 更容易并行训练？</li>
-          </ol>
+          <li>为什么 Transformer 比 RNN 更容易并行训练？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>N-gram 解决计数但稀疏且窗口固定；FFNN 用连续表示缓解稀疏；RNN 引入记忆但难并行、长依赖易衰减；Transformer 用注意力实现全局依赖和并行。</li>
               <li>RNN 必须按时间步串行计算隐藏状态；注意力的每个位置可以同时和所有位置计算，训练时能并行处理整个序列。</li>
-            </ol>
+            <li>注意力可同时计算所有位置；RNN 必须按时间步串行。</li></ol>
           </details>
         </div>
 </section>

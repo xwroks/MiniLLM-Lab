@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">CHAPTER 11 · NLP 历史</span><h1>N-gram</h1><p class="chapter-subtitle">只靠数数，能否接出下一个词</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「N-gram」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="callout callout-tip">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">CHAPTER 11 · NLP 历史</span><h1>N-gram</h1><p class="chapter-subtitle">只靠数数，能否接出下一个词</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 N-gram 的条件概率</li><li>解释 n 增大后的稀疏问题</li><li>知道固定窗口的局限</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic10">基础卷 B10：语言模型三级跳</a>，建立 N-gram → 词向量 → RNN 的整体印象再回来。</p>
         </div>
@@ -166,18 +166,30 @@ for i in range(len(words) - 2):
 <div class="code-block"><pre><code>uv run python labs/10_ngram.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">体验 N-gram 的稀疏灾难与固定窗口。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch11">
 <div class="think-box-title">练习</div>
           <ol>
             <li>N-gram 的 n 增大后，为什么组合数量和稀疏问题会迅速恶化？</li>
             <li>N-gram 为什么难以建模长距离依赖？</li>
-          </ol>
+          <li>N-gram 的 n 增大后为什么组合会爆炸？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>组合数随词表大小呈指数增长，绝大多数组合在语料里没出现，条件概率为 0，模型无法处理未见上下文。</li>
               <li>它只条件于前 n−1 个词，窗口固定且很短；更早的信息直接被丢掉。</li>
-            </ol>
+            <li>组合数随词表大小指数增长，绝大多数组合在语料中从未出现。</li></ol>
           </details>
         </div>
 </section>

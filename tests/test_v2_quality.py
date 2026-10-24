@@ -26,10 +26,7 @@ def question_count(body: str) -> int:
 def test_v2_pilot_and_new_chapters_meet_content_quality_gate():
     build = load_build()
     chapters = {chapter["id"]: chapter for chapter in build.load_sources(build.DEFAULT_CONTENT)}
-    required = [
-        "ch2", "ch14", "ch18",
-        "ch26", "ch27", "ch28", "ch29", "ch30", "ch31", "ch32", "ch33",
-    ]
+    required = [chapter_id for chapter_id in chapters if chapter_id != "basics"]
     for chapter_id in required:
         chapter = chapters[chapter_id]
         body = chapter["_body"]

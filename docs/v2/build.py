@@ -29,6 +29,7 @@ THEME = Path(__file__).resolve().parent / "theme.css"
 LAYOUT = Path(__file__).resolve().parent / "v2.css"
 DIAGRAM_ANIM = ROOT / "docs" / "tutorial" / "diagram-anim.css"
 DEMOS = ROOT / "docs" / "tutorial" / "demos"
+V2_ASSETS = Path(__file__).resolve().parent / "assets"
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
 
 
@@ -64,6 +65,7 @@ def page_name(chapter: dict) -> str:
 
 
 def rewrite_for_site(body: str) -> str:
+    body = body.replace('src="site/assets/', 'src="assets/')
     body = body.replace('href="../site/demos/', 'href="demos/')
     body = body.replace('href="site/demos/', 'href="demos/')
     body = body.replace('src="../diagrams/', 'src="../../diagrams/')
@@ -417,6 +419,8 @@ def build_site(content_dir: Path = DEFAULT_CONTENT, out_dir: Path = DEFAULT_OUT)
         shutil.copy2(DIAGRAM_ANIM, out_dir / "diagram-anim.css")
     if DEMOS.exists():
         shutil.copytree(DEMOS, out_dir / "demos", dirs_exist_ok=True)
+    if V2_ASSETS.exists():
+        shutil.copytree(V2_ASSETS, out_dir / "assets", dirs_exist_ok=True)
 
     written = []
     for index, chapter in enumerate(chapters):

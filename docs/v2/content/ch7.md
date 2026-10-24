@@ -10,12 +10,14 @@ duration: 20
 prereq:
 - ch6
 objectives:
-- 理解「激活函数」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 解释非线性激活的必要性
+- 比较 Sigmoid 与 ReLU 的梯度
+- 知道 ReLU 死亡问题
 source: v1/02-nn.html
 labs:
 - labs/06_activation.py
+commands:
+- uv run python labs/06_activation.py
 format: markdown
 ---
 
@@ -132,17 +134,29 @@ ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。
 <div class="code-block"><pre><code>uv run python labs/06_activation.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 ReLU/Sigmoid/Tanh 的曲线。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch7">
 <div class="think-box-title">练习</div>
           <ol>
             <li>为什么神经网络必须加非线性激活函数？</li>
             <li>Sigmoid 在很深网络里容易遇到什么问题？ReLU 为什么更常用？</li>
-          </ol>
+          <li>ReLU 神经元什么情况下会「死亡」？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>没有激活函数时，多层线性变换叠加仍然是线性变换，无法拟合曲线、XOR 等非线性关系。</li>
               <li>Sigmoid 两端饱和、梯度接近 0，深层容易梯度消失；ReLU 正区间梯度为 1，计算简单、收敛更快，但可能出现死亡神经元。</li>
-            </ol>
+            <li>输入长期为负、梯度为 0，参数不再更新，输出恒为 0。</li></ol>
           </details>
         </div>

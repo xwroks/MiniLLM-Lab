@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">CHAPTER 09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「反向传播」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">CHAPTER 09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解链式法则在反向传播中的作用</li><li>知道为什么要保存前向激活</li><li>解释梯度累加与 zero_grad</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
@@ -183,18 +183,30 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
 <div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch9">
 <div class="think-box-title">练习</div>
           <ol>
             <li>链式法则在反向传播中起什么作用？为什么前向时要保存中间激活？</li>
             <li>PyTorch 里 loss.backward() 之后参数的 .grad 是什么？为什么每轮更新前要 zero_grad()？</li>
-          </ol>
+          <li>PyTorch 中为什么每轮更新前要调用 zero_grad()？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>反向传播用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层梯度时直接复用。</li>
               <li>.grad 是 loss 对该参数的梯度；PyTorch 默认累加梯度，不清零会把上一轮的梯度也加进来。</li>
-            </ol>
+            <li>默认梯度会累加；不清零会把上一轮的梯度也加进来。</li></ol>
           </details>
         </div>
 </section>

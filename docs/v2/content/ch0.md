@@ -9,11 +9,13 @@ level: 入门
 duration: 10
 prereq: []
 objectives:
-- 理解「AI 是什么」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 区分普通程序与机器学习
+- 解释大模型为什么在预测下一个 token
+- 知道 Token、训练和推理分别是什么
 source: v1/01-math.html
 labs: []
+commands:
+- uv run python quickstart.py
 format: markdown
 ---
 
@@ -107,17 +109,29 @@ setup.bat -WithData</code></pre>
           </ol>
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch0">
 <div class="think-box-title">练习</div>
           <ol>
             <li>普通程序和机器学习程序的核心区别是什么？大模型属于哪一种？</li>
             <li>为什么说「大模型的本质是预测下一个 token」？这和「理解语言」矛盾吗？</li>
-          </ol>
+          <li>大模型和搜索引擎的本质区别是什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>普通程序由人把规则写死；机器学习从数据中找规律。大模型是机器学习/深度学习的一种，用海量文本训练。</li>
               <li>生成时每一步都根据前文计算下一个 token 的概率。能稳定预测合理的下一个 token，说明模型压缩了语言规律；这不等同于人类理解，但足以完成很多语言任务。</li>
-            </ol>
+            <li>搜索引擎找已有内容；大模型根据训练学到的规律生成新的 token 序列。</li></ol>
           </details>
         </div>

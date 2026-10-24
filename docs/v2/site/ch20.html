@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">CHAPTER 20 · 训练全流程</span><h1>DPO 偏好对齐</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「DPO 偏好对齐」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">CHAPTER 20 · 训练全流程</span><h1>DPO 偏好对齐</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 DPO 的偏好对</li><li>知道 reference model 的作用</li><li>解释 beta 的影响</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
             <rect x="200" y="20" width="200" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
             <text x="300" y="45" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">问题：1+1等于几？</text>
@@ -163,18 +163,30 @@
 <div class="code-block"><pre><code>uv run LLM-Lab train dpo</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch20">
 <div class="think-box-title">练习</div>
           <ol>
             <li>DPO 为什么需要冻结的参考模型？β 太大或太小分别会怎样？</li>
             <li>DPO 和 RLHF 的主要区别是什么？</li>
-          </ol>
+          <li>DPO 没有 reference model 会怎样？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>参考模型提供初始策略基准，防止模型为偏好数据无限偏移；β 太小约束弱、效果不明显，β 太大模型走极端、损伤语言能力。</li>
               <li>RLHF 需要奖励模型和 PPO 强化学习循环；DPO 直接用偏好对构造损失，省掉奖励模型和 RL 循环，更稳定。</li>
-            </ol>
+            <li>缺少初始策略约束，模型可能为偏好数据无限偏移、损伤语言能力。</li></ol>
           </details>
         </div>
 </section>

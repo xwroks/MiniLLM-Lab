@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch3"><div class="chapter-header"><span class="chapter-num">CHAPTER 03 · 数学基础</span><h1>矩阵</h1><p class="chapter-subtitle">一层网络怎样变换一组数字</p></div><div class="chapter-meta"><span class="v2-badge">入门</span><span>⏱ 25 分钟</span><span>前置：<a href="ch2.html">向量</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「矩阵」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="callout callout-tip">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch3"><div class="chapter-header"><span class="chapter-num">CHAPTER 03 · 数学基础</span><h1>矩阵</h1><p class="chapter-subtitle">一层网络怎样变换一组数字</p></div><div class="chapter-meta"><span class="v2-badge">入门</span><span>⏱ 25 分钟</span><span>前置：<a href="ch2.html">向量</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解矩阵乘向量的形状变化</li><li>会计算 Linear 层参数量</li><li>解释为什么需要非线性激活</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic3">基础卷 B3：矩阵与线性变换</a>，把矩阵乘向量手算一遍再回来。</p>
         </div>
@@ -174,18 +174,30 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
 <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察矩阵如何旋转、拉伸、翻转单位正方形。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch3">
 <div class="think-box-title">练习</div>
           <ol>
             <li>矩阵 [[2,0],[0,0.5]] 对单位正方形做了什么？它的行列式是多少？</li>
             <li>nn.Linear(768, 3072) 有多少参数？为什么两层线性层叠起来仍然是线性变换？</li>
-          </ol>
+          <li>两层 Linear 中间不加激活，整体还是线性变换吗？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>把横向拉长 2 倍、纵向压扁一半；行列式 = 2×0.5 = 1，所以面积不变。</li>
               <li>参数量 = 768×3072 + 3072 = 2,362,368；没有激活函数时 W₂(W₁x+b₁)+b₂ 可以合并成一个线性变换。</li>
-            </ol>
+            <li>是；W2(W1x+b1)+b2 可以合并成一个线性变换，无法拟合 XOR。</li></ol>
           </details>
         </div>
 </section>

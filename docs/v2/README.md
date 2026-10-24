@@ -16,7 +16,7 @@ HTML 26 章与 Markdown 11 章并行维护、章号错位的问题。
 | 章节正文 | 全部 Markdown；复杂图表/代码/练习保留受控 HTML 片段 |
 | 章节元数据 | 36 章均有 level/duration/prereq/objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
-| 练习 | 每章源文件内保留「练习 + 折叠答案」；试点章 3 题 |
+| 练习 | 每章源文件内保留「练习 + 折叠答案」；非基础卷均为 3 题 |
 | 搜索 | `site/search.html` + 生成式索引 |
 | 阅读进度 | 浏览器 localStorage；侧栏显示已读 ✓ |
 | v1 兼容 | v1 保留为归档/对照；默认入口已切到 v2 |

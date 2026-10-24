@@ -10,12 +10,14 @@ duration: 25
 prereq:
 - ch2
 objectives:
-- 理解「矩阵」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 理解矩阵乘向量的形状变化
+- 会计算 Linear 层参数量
+- 解释为什么需要非线性激活
 source: v1/01-math.html
 labs:
 - labs/02_matrix.py
+commands:
+- uv run python labs/02_matrix.py
 format: markdown
 ---
 
@@ -149,17 +151,29 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
 <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察矩阵如何旋转、拉伸、翻转单位正方形。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch3">
 <div class="think-box-title">练习</div>
           <ol>
             <li>矩阵 [[2,0],[0,0.5]] 对单位正方形做了什么？它的行列式是多少？</li>
             <li>nn.Linear(768, 3072) 有多少参数？为什么两层线性层叠起来仍然是线性变换？</li>
-          </ol>
+          <li>两层 Linear 中间不加激活，整体还是线性变换吗？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>把横向拉长 2 倍、纵向压扁一半；行列式 = 2×0.5 = 1，所以面积不变。</li>
               <li>参数量 = 768×3072 + 3072 = 2,362,368；没有激活函数时 W₂(W₁x+b₁)+b₂ 可以合并成一个线性变换。</li>
-            </ol>
+            <li>是；W2(W1x+b1)+b2 可以合并成一个线性变换，无法拟合 XOR。</li></ol>
           </details>
         </div>

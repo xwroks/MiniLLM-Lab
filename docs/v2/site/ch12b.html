@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">CHAPTER 12B · NLP 历史</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「前馈语言模型」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><h3>开场问题</h3>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">CHAPTER 12B · NLP 历史</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 FFNN 语言模型的结构</li><li>知道连续表示如何缓解稀疏</li><li>解释固定上下文窗口的限制</li></ul></div><h3>开场问题</h3>
 <p>N-gram 靠统计表预测下一个词，但词表稍大就会遇到「稀疏灾难」——绝大多数词组组合从没在语料里出现过。有没有办法让模型在没见过某个组合时，也能根据语义相似性做出合理猜测？</p>
 <h3>最小方案：词向量 + 前馈网络</h3>
 <p>2003 年，Bengio 等人提出「神经概率语言模型」（NPLM），思路很直接：</p>
@@ -132,18 +132,30 @@ probs = softmax(logits)  # 下一个词的概率分布</code></pre>
 <div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch12b">
 <div class="think-box-title">练习</div>
           <ol>
             <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
             <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
-          </ol>
+          <li>FFNN 语言模型相比 N-gram 的关键改进是什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
               <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
-            </ol>
+            <li>用连续词向量和共享参数泛化到未见组合，缓解离散计数稀疏。</li></ol>
           </details>
         </div>
 </section>

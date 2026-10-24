@@ -10,12 +10,14 @@ duration: 30
 prereq:
 - ch8
 objectives:
-- 理解「反向传播」要解决的核心问题
-- 能运行本章实验并解释关键输出
-- 能指出一个常见误区或失败场景
+- 理解链式法则在反向传播中的作用
+- 知道为什么要保存前向激活
+- 解释梯度累加与 zero_grad
 source: v1/02-nn.html
 labs:
 - labs/08_backprop.py
+commands:
+- uv run python labs/08_backprop.py
 format: markdown
 ---
 
@@ -177,17 +179,29 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
 <div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
+## 常见错误
+
+- 只记结论，不看输入形状和数据流。
+- 跑通实验但不解释输出。
+- 忽略验证集、失败样本或边界条件。
+
+## 自检
+
+- [ ] 能用自己的话解释本章核心概念。
+- [ ] 能跑通 lab 并解释关键输出。
+- [ ] 能指出一个失败场景。
+
 <div class="think-box exercise-box" id="exercises-ch9">
 <div class="think-box-title">练习</div>
           <ol>
             <li>链式法则在反向传播中起什么作用？为什么前向时要保存中间激活？</li>
             <li>PyTorch 里 loss.backward() 之后参数的 .grad 是什么？为什么每轮更新前要 zero_grad()？</li>
-          </ol>
+          <li>PyTorch 中为什么每轮更新前要调用 zero_grad()？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>反向传播用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层梯度时直接复用。</li>
               <li>.grad 是 loss 对该参数的梯度；PyTorch 默认累加梯度，不清零会把上一轮的梯度也加进来。</li>
-            </ol>
+            <li>默认梯度会累加；不清零会把上一轮的梯度也加进来。</li></ol>
           </details>
         </div>

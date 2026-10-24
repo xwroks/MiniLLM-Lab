@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">CHAPTER 17 · Transformer 核心</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer</a>、<a href="ch16.html">Tokenizer</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「编码器与解码器」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">CHAPTER 17 · Transformer 核心</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer</a>、<a href="ch16.html">Tokenizer</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>区分 encoder-only、decoder-only、encoder-decoder</li><li>理解因果掩码的作用</li><li>知道 BERT/GPT/T5 的典型任务</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
             <rect x="20" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
             <text x="105" y="55" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">仅Encoder</text>
@@ -182,18 +182,30 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
 <div class="code-block"><pre><code>uv run python labs/16_encoder_decoder.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比编码器、解码器与编码器-解码器结构。</p>
         </div>
+## 常见错误
+<ul>
+<li>只记结论，不看输入形状和数据流。</li>
+<li>跑通实验但不解释输出。</li>
+<li>忽略验证集、失败样本或边界条件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用自己的话解释本章核心概念。</li>
+<li>[ ] 能跑通 lab 并解释关键输出。</li>
+<li>[ ] 能指出一个失败场景。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch17">
 <div class="think-box-title">练习</div>
           <ol>
             <li>BERT、T5、GPT 分别属于 encoder-only、encoder-decoder 还是 decoder-only？各自擅长什么？</li>
             <li>为什么 GPT 训练要用因果掩码，而 BERT 可以用双向注意力？</li>
-          </ol>
+          <li>为什么 GPT 训练必须使用因果掩码？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>BERT 是 encoder-only，擅长理解/分类；T5 是 encoder-decoder，适合翻译/摘要等序列到序列任务；GPT 是 decoder-only，擅长自回归生成。</li>
               <li>GPT 的目标是预测下一个 token，必须防止看到未来；BERT 做掩码语言建模，允许同时看左右上下文来还原被遮住的词。</li>
-            </ol>
+            <li>目标是预测下一个 token，不能让当前位置看到未来答案。</li></ol>
           </details>
         </div>
 </section>
