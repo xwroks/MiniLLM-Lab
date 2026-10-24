@@ -470,6 +470,21 @@
 - 修复 `docs/ai-tutorial.html` 跳转页的深色背景，统一为浅色 token
 - 教程基线更新为 **264 passed, 1 skipped**（2026-10-24）
 
+**教程 v2 启动（本批）**
+
+- 新建 `docs/v2/`：单一内容源 + 生成器，解决 v1 HTML/Markdown 双轨维护
+- `content/` 无损迁移 28 个章节源（00–25、12B、基础卷），
+  front matter 记录 id/order/number/section/title/labs/experiments
+- `build.py` 生成 `site/` 分章 HTML、首页、练习索引和 `book.md`；
+  统一侧栏、章节前后导航、浅色主题、图表动画、练习折叠答案
+- `site/` 保留 v1 内容与图表；基础卷链接、演练 demo 路径已改写到 v2；
+  v1 保持独立，README 增加 v2 预览入口
+- 新增测试：源元数据唯一/有序、labs/experiments 路径存在、生成页面
+  链接/锚点/图片、练习索引覆盖、两次构建结果一致、已提交 site 与源同步
+- 迁移策略：正文先无损承接 v1 HTML 片段，后续批次逐章规范化为
+  Markdown；v2 通过审核后再切换默认入口
+- 全量：268 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

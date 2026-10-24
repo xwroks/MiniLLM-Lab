@@ -1,0 +1,298 @@
+"""LLM-Lab v2 tutorial generator.
+
+单一内容源：docs/v2/content/*.md
+输出：
+- docs/v2/site/*.html   分章 HTML（含侧栏、练习、图表）
+- docs/v2/site/index.html
+- docs/v2/site/exercises.html
+- docs/v2/book.md       整书 Markdown
+
+内容源采用 YAML front matter + 正文；正文允许保留 HTML 片段（图表、代码块、
+折叠答案），便于从 v1 无损迁移，也方便后续逐步改成纯 Markdown。
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import re
+import shutil
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONTENT = Path(__file__).resolve().parent / "content"
+DEFAULT_OUT = Path(__file__).resolve().parent / "site"
+THEME = Path(__file__).resolve().parent / "theme.css"
+LAYOUT = Path(__file__).resolve().parent / "v2.css"
+DIAGRAM_ANIM = ROOT / "docs" / "tutorial" / "diagram-anim.css"
+DEMOS = ROOT / "docs" / "tutorial" / "demos"
+
+
+def read_source(path: Path) -> tuple[dict, str]:
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---"):
+        raise ValueError(f"{path}: 缺少 YAML front matter")
+    _, front, body = text.split("---", 2)
+    meta = yaml.safe_load(front) or {}
+    for key in ("id", "order", "number", "section", "title"):
+        if key not in meta:
+            raise ValueError(f"{path}: front matter 缺少 {key}")
+    return meta, body.lstrip("\n")
+
+
+def load_sources(content_dir: Path) -> list[dict]:
+    chapters = []
+    for path in sorted(content_dir.glob("*.md")):
+        meta, body = read_source(path)
+        meta = dict(meta)
+        meta["_path"] = path
+        meta["_body"] = body
+        meta["_has_exercises"] = bool(re.search(r'id="exercises-', body)) or bool(
+            re.search(r'id="basic\d+"', body)
+        )
+        chapters.append(meta)
+    chapters.sort(key=lambda item: (float(item["order"]), item["id"]))
+    return chapters
+
+
+def page_name(chapter: dict) -> str:
+    return "basics.html" if chapter["id"] == "basics" else f'{chapter["id"]}.html'
+
+
+def rewrite_for_site(body: str) -> str:
+    body = body.replace('src="../diagrams/', 'src="../../diagrams/')
+    body = body.replace('href="../diagrams/', 'href="../../diagrams/')
+    return body
+
+
+def rewrite_for_book(body: str) -> str:
+    return body.replace('href="basics.html#', 'href="site/basics.html#')
+
+
+def sidebar(chapters: list[dict], current: str | None = None) -> str:
+    parts = [
+        '<aside class="v2-sidebar">',
+        '<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>',
+        '<nav class="v2-nav">',
+    ]
+    last_section = None
+    for chapter in chapters:
+        section = str(chapter["section"])
+        if section != last_section:
+            if last_section is not None:
+                parts.append("</div>")
+            parts.append(f'<div class="v2-group">{html.escape(section)}</div><div>')
+            last_section = section
+        active = ' class="active"' if chapter["id"] == current else ""
+        parts.append(
+            f'<a{active} href="{page_name(chapter)}">'
+            f'<span class="v2-num">{html.escape(str(chapter["number"]))}</span>'
+            f'{html.escape(str(chapter["title"]))}</a>'
+        )
+    if last_section is not None:
+        parts.append("</div>")
+    parts += [
+        '<div class="v2-group">练习与工具</div>',
+        '<div><a href="exercises.html">✎ 章节练习索引</a>',
+        '<a href="../book.md">▤ 整书 Markdown</a>',
+        '<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>',
+        "</nav>",
+        "</aside>",
+    ]
+    return "\n".join(parts)
+
+
+def page_shell(title: str, chapters: list[dict], current: str | None, content: str) -> str:
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{html.escape(title)} · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body>
+<div class="v2-layout">
+{sidebar(chapters, current)}
+<main class="v2-main">
+<div class="v2-content">
+{content}
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {{
+  button.addEventListener('click', function () {{
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {{
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () {{ button.textContent = old; }}, 1200);
+    }});
+  }});
+}});
+</script>
+</body>
+</html>
+"""
+
+
+def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
+    if chapter["id"] == "basics":
+        body = rewrite_for_site(chapter["_body"])
+        content = (
+            '<div class="v2-back"><a href="index.html">← 教程首页</a></div>'
+            + body
+        )
+    else:
+        body = rewrite_for_site(chapter["_body"])
+        content = (
+            '<div class="v2-back"><a href="index.html">← 教程首页</a></div>'
+            f'<section class="chapter" id="{html.escape(chapter["id"])}">'
+            '<div class="chapter-header">'
+            f'<span class="chapter-num">CHAPTER {html.escape(str(chapter["number"]))} · {html.escape(str(chapter["section"]))}</span>'
+            f'<h2>{html.escape(str(chapter["title"]))}</h2>'
+            "</div>"
+            f"{body}"
+            "</section>"
+        )
+
+    previous = chapters[index - 1] if index > 0 else None
+    following = chapters[index + 1] if index + 1 < len(chapters) else None
+    pager = ['<nav class="v2-pager">']
+    if previous:
+        pager.append(
+            f'<a href="{page_name(previous)}">← {html.escape(str(previous["number"]))} '
+            f'{html.escape(str(previous["title"]))}</a>'
+        )
+    else:
+        pager.append("<span>已经是第一章</span>")
+    if following:
+        pager.append(
+            f'<a href="{page_name(following)}">{html.escape(str(following["number"]))} '
+            f'{html.escape(str(following["title"]))} →</a>'
+        )
+    else:
+        pager.append('<span><a href="exercises.html">去练习索引 →</a></span>')
+    pager.append("</nav>")
+    content += "\n" + "\n".join(pager)
+    return page_shell(str(chapter["title"]), chapters, chapter["id"], content)
+
+
+def index_page(chapters: list[dict]) -> str:
+    cards = []
+    last_section = None
+    for chapter in chapters:
+        section = str(chapter["section"])
+        if section != last_section:
+            if last_section is not None:
+                cards.append("</div>")
+            cards.append(f'<h2>{html.escape(section)}</h2><div class="v2-grid">')
+            last_section = section
+        labs = chapter.get("labs") or []
+        detail = f'{chapter["number"]} · {section} · {len(labs)} 个 lab' if labs else f'{chapter["number"]} · {section}'
+        cards.append(
+            f'<a class="v2-card" href="{page_name(chapter)}"><strong>{html.escape(str(chapter["title"]))}</strong>'
+            f'<span>{html.escape(detail)}</span></a>'
+        )
+    if last_section is not None:
+        cards.append("</div>")
+    content = f"""
+<div class="v2-hero">
+  <div class="v2-kicker">LLM-Lab v2 · SINGLE SOURCE PREVIEW</div>
+  <h1>从向量到语言模型</h1>
+  <p>所有章节由 <code>docs/v2/content/</code> 生成；分章 HTML、整书 Markdown 和练习索引共享同一份内容。
+     v1 稳定版仍保留在 <a href="../tutorial/index.html">docs/tutorial</a>。</p>
+</div>
+<div class="v2-grid" style="margin-bottom:22px">
+  <a class="v2-card" href="exercises.html"><strong>✎ 章节练习索引</strong><span>按章跳转到练习与折叠答案</span></a>
+  <a class="v2-card" href="../book.md"><strong>▤ 整书 Markdown</strong><span>由同一内容源生成</span></a>
+</div>
+{''.join(cards)}
+<p class="v2-note">v2 迁移状态：章节正文先无损承接 v1 的 HTML 片段，
+后续批次继续把正文规范化为 Markdown 并做逐章审校。当前 v1 不受影响。</p>
+"""
+    return page_shell("教程首页", chapters, None, content)
+
+
+def exercises_page(chapters: list[dict]) -> str:
+    cards = []
+    for chapter in chapters:
+        if not chapter["_has_exercises"]:
+            continue
+        anchor = "basic0" if chapter["id"] == "basics" else f'exercises-{chapter["id"]}'
+        cards.append(
+            f'<a class="v2-card" href="{page_name(chapter)}#{anchor}">'
+            f'<strong>{html.escape(str(chapter["number"]))} · {html.escape(str(chapter["title"]))}</strong>'
+            f'<span>练习 + 折叠答案</span></a>'
+        )
+    content = """
+<div class="v2-hero">
+  <div class="v2-kicker">PRACTICE INDEX</div>
+  <h1>章节练习索引</h1>
+  <p>先合上答案写，再展开检查。答案就在各章末尾的「参考答案」里。</p>
+</div>
+<div class="v2-grid">
+""" + "".join(cards) + """
+</div>
+<p class="v2-note">练习正文来自各章内容源，不单独维护第二份题目。</p>
+"""
+    return page_shell("章节练习索引", chapters, None, content)
+
+
+def book_markdown(chapters: list[dict]) -> str:
+    lines = [
+        "# LLM-Lab v2 教程",
+        "",
+        "> 由 `docs/v2/content/` 生成；正文中的 HTML 片段用于图表、代码块和折叠答案。",
+        "",
+        "## 目录",
+        "",
+    ]
+    for chapter in chapters:
+        lines.append(f'- {chapter["number"]} {chapter["title"]}（`{page_name(chapter)}`）')
+    lines.append("")
+    for chapter in chapters:
+        lines += [f'# {chapter["number"]} {chapter["title"]}', "", rewrite_for_book(chapter["_body"]).strip(), ""]
+    return "\n".join(lines)
+
+
+def build_site(content_dir: Path = DEFAULT_CONTENT, out_dir: Path = DEFAULT_OUT) -> list[Path]:
+    chapters = load_sources(content_dir)
+    if not chapters:
+        raise ValueError("没有找到 v2 内容源")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(THEME, out_dir / "theme.css")
+    shutil.copy2(LAYOUT, out_dir / "v2.css")
+    if DIAGRAM_ANIM.exists():
+        shutil.copy2(DIAGRAM_ANIM, out_dir / "diagram-anim.css")
+    if DEMOS.exists():
+        shutil.copytree(DEMOS, out_dir / "demos", dirs_exist_ok=True)
+
+    written = []
+    for index, chapter in enumerate(chapters):
+        path = out_dir / page_name(chapter)
+        path.write_text(chapter_page(chapter, chapters, index), encoding="utf-8")
+        written.append(path)
+    (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8")
+    (out_dir / "exercises.html").write_text(exercises_page(chapters), encoding="utf-8")
+    (out_dir.parent / "book.md").write_text(book_markdown(chapters), encoding="utf-8")
+    written += [out_dir / "index.html", out_dir / "exercises.html", out_dir.parent / "book.md"]
+    return written
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="生成 LLM-Lab v2 教程")
+    parser.add_argument("--content", type=Path, default=DEFAULT_CONTENT)
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    args = parser.parse_args()
+    written = build_site(args.content, args.out)
+    print(f"generated {len(written)} files in {args.out}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>前馈神经网络语言模型——N-gram之后的第一次革命 · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body>
+<div class="v2-layout">
+<aside class="v2-sidebar">
+<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v2-nav">
+<div class="v2-group">入门</div><div>
+<a href="ch0.html"><span class="v2-num">00</span>入门 —— AI 到底是什么</a>
+<a href="ch1.html"><span class="v2-num">01</span>5 分钟跑通整个流程</a>
+</div>
+<div class="v2-group">数学基础</div><div>
+<a href="ch2.html"><span class="v2-num">02</span>向量——计算机怎么知道「猫和老虎」比「猫和金鱼」更像？</a>
+<a href="ch3.html"><span class="v2-num">03</span>矩阵——神经网络每一层怎么把一组数字变成另一组？</a>
+<a href="ch4.html"><span class="v2-num">04</span>梯度——蒙着眼睛站在山坡上，怎么走到山谷最低点？</a>
+<a href="ch5.html"><span class="v2-num">05</span>概率与交叉熵——神经网络的输出为什么叫「概率」？</a>
+</div>
+<div class="v2-group">神经网络</div><div>
+<a href="ch6.html"><span class="v2-num">06</span>神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？</a>
+<a href="ch7.html"><span class="v2-num">07</span>激活函数——为什么一百层直线叠起来还是直线？</a>
+<a href="ch8.html"><span class="v2-num">08</span>损失函数——「错得有多离谱」怎么变成一个可以比较的数？</a>
+<a href="ch9.html"><span class="v2-num">09</span>反向传播——输出层错了，第一层的某个权重该负多大责任？</a>
+<a href="ch10.html"><span class="v2-num">10</span>完整神经网络——把零件组装起来，让它自己「学」</a>
+</div>
+<div class="v2-group">NLP 历史</div><div>
+<a href="ch11.html"><span class="v2-num">11</span>N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？</a>
+<a href="ch12.html"><span class="v2-num">12</span>词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？</a>
+<a class="active" href="ch12b.html"><span class="v2-num">12B</span>前馈神经网络语言模型——N-gram之后的第一次革命</a>
+<a href="ch13.html"><span class="v2-num">13</span>RNN 与 LSTM——固定窗口看不到更早的词，能不能给网络装上「记忆」？</a>
+</div>
+<div class="v2-group">Transformer 核心</div><div>
+<a href="ch14.html"><span class="v2-num">14</span>注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里</a>
+<a href="ch15.html"><span class="v2-num">15</span>Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？</a>
+<a href="ch16.html"><span class="v2-num">16</span>Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？</a>
+<a href="ch17.html"><span class="v2-num">17</span>编码器与解码器——同样是Transformer，BERT为什么不能生成文章，GPT为什么是主流？</a>
+</div>
+<div class="v2-group">训练全流程</div><div>
+<a href="ch18.html"><span class="v2-num">18</span>预训练——给模型看万亿字，让它学会「接话」</a>
+<a href="ch19.html"><span class="v2-num">19</span>监督微调 SFT——从「会接话」到「会听话」</a>
+<a href="ch20.html"><span class="v2-num">20</span>DPO 偏好对齐——从「会听话」到「说人话」</a>
+</div>
+<div class="v2-group">工程前沿</div><div>
+<a href="ch21.html"><span class="v2-num">21</span>推理与部署——训练好的模型，怎么给用户用？</a>
+<a href="ch22.html"><span class="v2-num">22</span>性能优化——70亿参数的模型，怎么在8GB显存上跑起来？</a>
+<a href="ch23.html"><span class="v2-num">23</span>MoE 与模型蒸馏——1.8万亿参数的模型，推理为什么只用一小部分？</a>
+</div>
+<div class="v2-group">全景串讲</div><div>
+<a href="ch24.html"><span class="v2-num">24</span>串讲：从 N-gram 到 Transformer——每一代技术都是来解上一代死结的</a>
+</div>
+<div class="v2-group">前沿展望</div><div>
+<a href="ch25.html"><span class="v2-num">25</span>前沿与未来：大模型之后往哪走</a>
+</div>
+<div class="v2-group">补给</div><div>
+<a href="basics.html"><span class="v2-num">B</span>基础卷：从向量到语言模型的 10 节补课</a>
+</div>
+<div class="v2-group">练习与工具</div>
+<div><a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a>
+<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>
+</nav>
+</aside>
+<main class="v2-main">
+<div class="v2-content">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">CHAPTER 12B · NLP 历史</span><h2>前馈神经网络语言模型——N-gram之后的第一次革命</h2></div><h3>开场问题</h3>
+        <p>N-gram 靠统计表预测下一个词，但词表稍大就会遇到「稀疏灾难」——绝大多数词组组合从没在语料里出现过。有没有办法让模型在没见过某个组合时，也能根据语义相似性做出合理猜测？</p>
+        <h3>最小方案：词向量 + 前馈网络</h3>
+        <p>2003 年，Bengio 等人提出「神经概率语言模型」（NPLM），思路很直接：</p>
+        <ol>
+          <li>把前 n-1 个词各自变成词向量（Embedding）</li>
+          <li>把这些词向量拼接成一个长向量</li>
+          <li>通过一层前馈神经网络（线性层 + tanh 激活）</li>
+          <li>输出层给出词表中每个词的分数，Softmax 变成概率</li>
+        </ol>
+        <h3>为什么能解决稀疏问题</h3>
+        <p>词向量是连续的实数向量。「我吃苹果」和「我吃香蕉」在向量空间里很接近，因为「苹果」和「香蕉」的词向量相近。模型见过「我吃苹果」，就能泛化到「我吃香蕉」，不会因为没见过就给概率 0。</p>
+        <h3>发现不足：固定窗口</h3>
+        <p>FFNN LM 只能看固定数量的前文（比如前 3 个词）。如果重要信息在更早的位置，模型就完全看不到。例如「我昨天在学校遇到了很久没见的小学同学，他现在是一名___」——如果窗口只有 3，模型只能看到「是一名」，根本不知道前文在说什么。</p>
+        <h3>迭代：给网络装上「记忆」</h3>
+        <p>固定窗口的缺陷直接催生了 RNN（循环神经网络）——用隐藏状态记住任意长度的历史信息。这就是下一章的内容。</p>
+        <h3>历史地位</h3>
+        <p>FFNN LM 是第一个用神经网络做语言模型的工作，也是「词向量」概念的起源。它证明了神经网络可以解决 N-gram 的稀疏问题，为后来的 Word2Vec、RNN、Transformer 铺平了道路。</p>
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：前馈神经网络语言模型
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/17_ffnn_lm.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">理解 FFNN LM 的结构：词向量拼接→前馈网络→Softmax，对比 N-gram 的稀疏问题。</p>
+        </div>
+        
+        <h3>代码精读：17_ffnn_lm.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code># 固定窗口：用前面N个词预测下一个词
+context_emb = embedding(context_ids)  # [N, hidden]
+flattened = context_emb.reshape(-1)  # 拼接成一个长向量
+hidden = torch.relu(W1 @ flattened + b1)  # 隐藏层
+logits = W2 @ hidden + b2  # 输出层：每个词一个分数
+probs = softmax(logits)  # 下一个词的概率分布</code></pre>
+        </div>
+        <p>FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。</p>
+<div class="code-ref">对应代码：labs/17_ffnn_lm.py</div>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch12b">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
+            <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
+              <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
+            </ol>
+          </details>
+        </div>
+</section>
+<nav class="v2-pager">
+<a href="ch12.html">← 12 词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？</a>
+<a href="ch13.html">13 RNN 与 LSTM——固定窗口看不到更早的词，能不能给网络装上「记忆」？ →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？ · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body>
+<div class="v2-layout">
+<aside class="v2-sidebar">
+<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v2-nav">
+<div class="v2-group">入门</div><div>
+<a href="ch0.html"><span class="v2-num">00</span>入门 —— AI 到底是什么</a>
+<a href="ch1.html"><span class="v2-num">01</span>5 分钟跑通整个流程</a>
+</div>
+<div class="v2-group">数学基础</div><div>
+<a href="ch2.html"><span class="v2-num">02</span>向量——计算机怎么知道「猫和老虎」比「猫和金鱼」更像？</a>
+<a href="ch3.html"><span class="v2-num">03</span>矩阵——神经网络每一层怎么把一组数字变成另一组？</a>
+<a href="ch4.html"><span class="v2-num">04</span>梯度——蒙着眼睛站在山坡上，怎么走到山谷最低点？</a>
+<a href="ch5.html"><span class="v2-num">05</span>概率与交叉熵——神经网络的输出为什么叫「概率」？</a>
+</div>
+<div class="v2-group">神经网络</div><div>
+<a href="ch6.html"><span class="v2-num">06</span>神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？</a>
+<a href="ch7.html"><span class="v2-num">07</span>激活函数——为什么一百层直线叠起来还是直线？</a>
+<a href="ch8.html"><span class="v2-num">08</span>损失函数——「错得有多离谱」怎么变成一个可以比较的数？</a>
+<a href="ch9.html"><span class="v2-num">09</span>反向传播——输出层错了，第一层的某个权重该负多大责任？</a>
+<a href="ch10.html"><span class="v2-num">10</span>完整神经网络——把零件组装起来，让它自己「学」</a>
+</div>
+<div class="v2-group">NLP 历史</div><div>
+<a href="ch11.html"><span class="v2-num">11</span>N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？</a>
+<a href="ch12.html"><span class="v2-num">12</span>词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？</a>
+<a href="ch12b.html"><span class="v2-num">12B</span>前馈神经网络语言模型——N-gram之后的第一次革命</a>
+<a href="ch13.html"><span class="v2-num">13</span>RNN 与 LSTM——固定窗口看不到更早的词，能不能给网络装上「记忆」？</a>
+</div>
+<div class="v2-group">Transformer 核心</div><div>
+<a href="ch14.html"><span class="v2-num">14</span>注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里</a>
+<a class="active" href="ch15.html"><span class="v2-num">15</span>Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？</a>
+<a href="ch16.html"><span class="v2-num">16</span>Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？</a>
+<a href="ch17.html"><span class="v2-num">17</span>编码器与解码器——同样是Transformer，BERT为什么不能生成文章，GPT为什么是主流？</a>
+</div>
+<div class="v2-group">训练全流程</div><div>
+<a href="ch18.html"><span class="v2-num">18</span>预训练——给模型看万亿字，让它学会「接话」</a>
+<a href="ch19.html"><span class="v2-num">19</span>监督微调 SFT——从「会接话」到「会听话」</a>
+<a href="ch20.html"><span class="v2-num">20</span>DPO 偏好对齐——从「会听话」到「说人话」</a>
+</div>
+<div class="v2-group">工程前沿</div><div>
+<a href="ch21.html"><span class="v2-num">21</span>推理与部署——训练好的模型，怎么给用户用？</a>
+<a href="ch22.html"><span class="v2-num">22</span>性能优化——70亿参数的模型，怎么在8GB显存上跑起来？</a>
+<a href="ch23.html"><span class="v2-num">23</span>MoE 与模型蒸馏——1.8万亿参数的模型，推理为什么只用一小部分？</a>
+</div>
+<div class="v2-group">全景串讲</div><div>
+<a href="ch24.html"><span class="v2-num">24</span>串讲：从 N-gram 到 Transformer——每一代技术都是来解上一代死结的</a>
+</div>
+<div class="v2-group">前沿展望</div><div>
+<a href="ch25.html"><span class="v2-num">25</span>前沿与未来：大模型之后往哪走</a>
+</div>
+<div class="v2-group">补给</div><div>
+<a href="basics.html"><span class="v2-num">B</span>基础卷：从向量到语言模型的 10 节补课</a>
+</div>
+<div class="v2-group">练习与工具</div>
+<div><a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a>
+<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>
+</nav>
+</aside>
+<main class="v2-main">
+<div class="v2-content">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch15"><div class="chapter-header"><span class="chapter-num">CHAPTER 15 · Transformer 核心</span><h2>Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？</h2></div><div class="figure">
+          <svg viewBox="0 0 450 380" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow15" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
+            </defs>
+            <text x="200" y="25" text-anchor="middle" fill="#1A1F2E" font-size="13" font-weight="bold">输入 x（词向量+位置编码）</text>
+            <line x1="200" y1="35" x2="200" y2="50" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="50" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="200" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">LayerNorm</text>
+            <line x1="200" y1="90" x2="200" y2="105" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="105" width="240" height="50" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+            <text x="200" y="128" text-anchor="middle" fill="#4338CA" font-size="12" font-weight="bold">多头自注意力</text>
+            <text x="200" y="145" text-anchor="middle" fill="#5A6172" font-size="10">Multi-Head Attention</text>
+            <line x1="200" y1="155" x2="200" y2="170" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <path d="M 60 130 L 80 130" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="30" y="135" fill="#15803D" font-size="10">残差+</text>
+            <rect x="80" y="170" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="200" y="195" text-anchor="middle" fill="#1D4ED8" font-size="12">LayerNorm</text>
+            <line x1="200" y1="210" x2="200" y2="225" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="225" width="240" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="200" y="248" text-anchor="middle" fill="#0E7490" font-size="12" font-weight="bold">前馈网络 FFN</text>
+            <text x="200" y="265" text-anchor="middle" fill="#5A6172" font-size="10">Feed-Forward Network</text>
+            <line x1="200" y1="275" x2="200" y2="290" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <path d="M 60 250 L 80 250" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="30" y="255" fill="#15803D" font-size="10">残差+</text>
+            <rect x="80" y="290" width="240" height="40" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="1.5"/>
+            <text x="200" y="315" text-anchor="middle" fill="#15803D" font-size="12" font-weight="bold">输出（下一层的输入）</text>
+            <text x="200" y="360" text-anchor="middle" fill="#5A6172" font-size="11">一个Transformer层 = 注意力 + FFN，各带残差连接和LayerNorm</text>
+            <text x="200" y="375" text-anchor="middle" fill="#5A6172" font-size="11">这样的层叠N层（本项目默认8层）</text>
+          </svg>
+          <p class="figure-caption"><strong>图 15-1</strong> Transformer层结构（Pre-LN）：LayerNorm→多头注意力→残差→LayerNorm→FFN→残差，重复N层</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>前面几章攒齐了零件：Embedding把词变成向量，注意力让每个词看到上下文，前馈网络增加表达能力。但怎么把这些零件组装成一个能训练、能生成文本的完整模型？2017年那篇《Attention Is All You Need》到底提出了什么？</p>
+
+        <h3>最小方案：一层注意力 + 一层前馈网络</h3>
+        <p>最朴素的想法：输入Embedding → 自注意力 → 前馈网络 → 输出。一层就够了吗？</p>
+
+        <h3>发现不足：一层不够深，而且梯度传不回去</h3>
+        <p>一层网络的表达能力有限，复杂的语言现象需要多层抽象。但叠多层有两个问题：第一，梯度消失——梯度从输出层传回输入层，层层衰减；第二，训练不稳定——每层输入分布不断变化（内部协变量偏移）。</p>
+
+        <h3>迭代：残差连接 + 层归一化 + 多层堆叠</h3>
+        <p>一个Transformer层（Block）包含：</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">Transformer层结构（Pre-LN）</div>
+          输入 → LayerNorm → 多头注意力 → 残差连接 → LayerNorm → 前馈网络(FFN) → 残差连接 → 输出
+        </div>
+
+        <h4>残差连接（Residual Connection）</h4>
+        <p>输出 = 层处理(x) + x。为什么要加回x？因为反向传播时梯度要层层相乘，每乘一个小于1的数就变小，乘几十层就趋近于0（梯度消失）。残差连接给梯度开了一条「高速公路」——梯度可以直接从输出层跳回输入层，不用层层衰减。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">类比：传话筒游戏</div>
+          10个人传话，传到最后意思全变了。残差连接就是让每个人都能直接听到原始那句话，信息不会在传递中丢失。
+        </div>
+
+        <h4>层归一化（Layer Normalization）</h4>
+        <p>把每一层输出的数字「标准化」——减去平均值，再除以标准差，让数据分布稳定在均值0、标准差1附近。不管上一层输出多大的数，归一化后都在差不多的范围里，下一层就不会因为输入忽大忽小而训练不稳。</p>
+        <div class="callout callout-tip">
+          <div class="callout-title">数字例子</div>
+          一层输出 [1, 3, 5]，均值 3，标准差 1.63，归一化后变成 [-1.22, 0, 1.22]。
+        </div>
+
+        <h4>前馈网络（FFN）</h4>
+        <p>注意力负责「看上下文」，FFN负责「思考和变换」。每个token独立经过一个两层线性网络+激活函数（通常是SwiGLU或GELU）。FFN的中间层维度通常是隐藏维度的4倍，提供强大的非线性表达能力。</p>
+
+        <h3>位置编码：注意力不知道词的顺序</h3>
+        <p>自注意力是「位置无关」的——把词的顺序打乱，注意力的结果不变。但语言是有顺序的，「狗咬人」和「人咬狗」意思完全不同。Transformer用<strong>位置编码（Positional Encoding）</strong>把位置信息加到词向量上。原始论文用正弦/余弦函数生成位置编码，现代模型用可学习的位置嵌入或RoPE（旋转位置编码）。</p>
+
+        <h3>把层叠起来</h3>
+        <p>把这样的层叠上N层（GPT-3是96层，本项目默认8层），一个完整的Transformer就出来了。最外面再接一个输出层（线性层+Softmax），负责预测「下一个Token该是什么」。</p>
+        <p>每层的注意力关注的层次不同：底层关注语法（词性、搭配），中层关注语义（句子结构），高层关注推理和知识。这就是「深度」的意义——逐层抽象。</p>
+
+        <h3>三种Transformer架构</h3>
+        <ul>
+          <li><strong>Encoder-Decoder</strong>：原始论文的架构，BERT用Encoder，T5用完整的Encoder-Decoder。适合翻译、摘要等需要理解输入再生成输出的任务。</li>
+          <li><strong>仅Encoder</strong>：BERT系列，双向注意力（每个词能看到所有词），适合理解类任务（分类、命名实体识别），不能直接生成文本。</li>
+          <li><strong>仅Decoder</strong>：GPT系列，因果注意力（每个词只能看到之前的词），适合生成文本。这是当前大模型的主流架构。</li>
+        </ul>
+
+        <h3>总结</h3>
+        <p>从「怎么把零件组装成完整模型」出发，我们发现一层不够、梯度传不回去，于是发明了残差连接（梯度高速公路）和层归一化（稳定训练），加上位置编码（告诉模型词的顺序），多层堆叠得到Transformer。它完全基于注意力，摒弃了循环和卷积，训练快、效果好，是今天所有大模型的骨架。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：拆解Transformer的每一层
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/14_transformer.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">逐步构建Transformer的每个组件：Embedding、位置编码、多头注意力、FFN、残差连接、LayerNorm，最后组装成完整模型。</p>
+        </div>
+        
+        <h3>代码精读：14_transformer.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code># 位置编码：正弦/余弦函数生成每个位置的独特向量
+pe = torch.zeros(seq_len, d_model)
+pe[:, 0::2] = torch.sin(position * div_term)
+pe[:, 1::2] = torch.cos(position * div_term)
+
+# 前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍
+ffn = nn.Sequential(
+    nn.Linear(d_model, d_model * 4),
+    nn.GELU(),
+    nn.Linear(d_model * 4, d_model),
+)
+
+# 残差连接：输出 = 输入 + 子层输出（梯度可直接回传）
+x = x + attention_output  # 注意力残差
+x = x + ffn(x)            # FFN残差</code></pre>
+        </div>
+        <p>实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成，FFN 用 <code>nn.Sequential</code> 定义（线性→GELU→线性），残差连接就是简单的 <code>x + sublayer(x)</code>。堆叠 N 个这样的 Block 就是完整的 Transformer。</p>
+<div class="code-ref">对应代码：labs/14_transformer.py、pipeline/model/architecture.py</div>
+      
+        <figure style="margin:24px 0;text-align:center">
+          <img src="../../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：残差直通给梯度一条高速公路，LayerNorm 稳定尺度</figcaption>
+        </figure>
+        <p style="text-align:center;font-size:13px;margin-top:-8px"><a href="demos/residual.html" target="_blank">打开残差开关 →</a></p>
+
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/14_transformer.py
+uv run python labs/20_residual_layernorm.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">拆解 Transformer，并对比残差/LayerNorm 对深层梯度的影响。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch15">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>残差连接和 LayerNorm 分别解决什么问题？Pre-LN 和 Post-LN 有什么区别？</li>
+            <li>Transformer 的 FFN 为什么先升维再降维？位置编码解决什么问题？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>残差给梯度一条恒等直通路，缓解深层梯度消失；LayerNorm 稳定激活尺度。Pre-LN 在子层前归一化，通常更适合深层训练。</li>
+              <li>升维提供更大的非线性容量，再降回模型维度；位置编码补上注意力本身没有的顺序信息。</li>
+            </ol>
+          </details>
+        </div>
+</section>
+<nav class="v2-pager">
+<a href="ch14.html">← 14 注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里</a>
+<a href="ch16.html">16 Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？ →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？ · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body>
+<div class="v2-layout">
+<aside class="v2-sidebar">
+<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v2-nav">
+<div class="v2-group">入门</div><div>
+<a href="ch0.html"><span class="v2-num">00</span>入门 —— AI 到底是什么</a>
+<a href="ch1.html"><span class="v2-num">01</span>5 分钟跑通整个流程</a>
+</div>
+<div class="v2-group">数学基础</div><div>
+<a href="ch2.html"><span class="v2-num">02</span>向量——计算机怎么知道「猫和老虎」比「猫和金鱼」更像？</a>
+<a href="ch3.html"><span class="v2-num">03</span>矩阵——神经网络每一层怎么把一组数字变成另一组？</a>
+<a href="ch4.html"><span class="v2-num">04</span>梯度——蒙着眼睛站在山坡上，怎么走到山谷最低点？</a>
+<a href="ch5.html"><span class="v2-num">05</span>概率与交叉熵——神经网络的输出为什么叫「概率」？</a>
+</div>
+<div class="v2-group">神经网络</div><div>
+<a href="ch6.html"><span class="v2-num">06</span>神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？</a>
+<a href="ch7.html"><span class="v2-num">07</span>激活函数——为什么一百层直线叠起来还是直线？</a>
+<a href="ch8.html"><span class="v2-num">08</span>损失函数——「错得有多离谱」怎么变成一个可以比较的数？</a>
+<a href="ch9.html"><span class="v2-num">09</span>反向传播——输出层错了，第一层的某个权重该负多大责任？</a>
+<a href="ch10.html"><span class="v2-num">10</span>完整神经网络——把零件组装起来，让它自己「学」</a>
+</div>
+<div class="v2-group">NLP 历史</div><div>
+<a class="active" href="ch11.html"><span class="v2-num">11</span>N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？</a>
+<a href="ch12.html"><span class="v2-num">12</span>词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？</a>
+<a href="ch12b.html"><span class="v2-num">12B</span>前馈神经网络语言模型——N-gram之后的第一次革命</a>
+<a href="ch13.html"><span class="v2-num">13</span>RNN 与 LSTM——固定窗口看不到更早的词，能不能给网络装上「记忆」？</a>
+</div>
+<div class="v2-group">Transformer 核心</div><div>
+<a href="ch14.html"><span class="v2-num">14</span>注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里</a>
+<a href="ch15.html"><span class="v2-num">15</span>Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？</a>
+<a href="ch16.html"><span class="v2-num">16</span>Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？</a>
+<a href="ch17.html"><span class="v2-num">17</span>编码器与解码器——同样是Transformer，BERT为什么不能生成文章，GPT为什么是主流？</a>
+</div>
+<div class="v2-group">训练全流程</div><div>
+<a href="ch18.html"><span class="v2-num">18</span>预训练——给模型看万亿字，让它学会「接话」</a>
+<a href="ch19.html"><span class="v2-num">19</span>监督微调 SFT——从「会接话」到「会听话」</a>
+<a href="ch20.html"><span class="v2-num">20</span>DPO 偏好对齐——从「会听话」到「说人话」</a>
+</div>
+<div class="v2-group">工程前沿</div><div>
+<a href="ch21.html"><span class="v2-num">21</span>推理与部署——训练好的模型，怎么给用户用？</a>
+<a href="ch22.html"><span class="v2-num">22</span>性能优化——70亿参数的模型，怎么在8GB显存上跑起来？</a>
+<a href="ch23.html"><span class="v2-num">23</span>MoE 与模型蒸馏——1.8万亿参数的模型，推理为什么只用一小部分？</a>
+</div>
+<div class="v2-group">全景串讲</div><div>
+<a href="ch24.html"><span class="v2-num">24</span>串讲：从 N-gram 到 Transformer——每一代技术都是来解上一代死结的</a>
+</div>
+<div class="v2-group">前沿展望</div><div>
+<a href="ch25.html"><span class="v2-num">25</span>前沿与未来：大模型之后往哪走</a>
+</div>
+<div class="v2-group">补给</div><div>
+<a href="basics.html"><span class="v2-num">B</span>基础卷：从向量到语言模型的 10 节补课</a>
+</div>
+<div class="v2-group">练习与工具</div>
+<div><a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a>
+<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>
+</nav>
+</aside>
+<main class="v2-main">
+<div class="v2-content">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">CHAPTER 11 · NLP 历史</span><h2>N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？</h2></div><div class="callout callout-tip">
+          <div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="basics.html#basic10">基础卷 B10：语言模型三级跳</a>，建立 N-gram → 词向量 → RNN 的整体印象再回来。</p>
+        </div>
+
+        
+        <div class="figure">
+          <svg viewBox="0 0 650 140" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
+            </defs>
+            <rect x="50" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="75" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">我</text>
+            <rect x="110" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="135" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">喜欢</text>
+            <rect x="170" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="195" y="65" text-anchor="middle" fill="#4338CA" font-size="13">吃</text>
+            <rect x="230" y="40" width="50" height="40" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="255" y="65" text-anchor="middle" fill="#0E7490" font-size="13">苹果</text>
+            <rect x="290" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="315" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">和</text>
+            <rect x="350" y="40" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="375" y="65" text-anchor="middle" fill="#1D4ED8" font-size="13">香蕉</text>
+            <rect x="165" y="30" width="120" height="60" rx="6" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3"/>
+            <text x="225" y="22" text-anchor="middle" fill="#B45309" font-size="11">Trigram窗口 (前2词)</text>
+            <line x1="285" y1="60" x2="310" y2="60" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow11)"/>
+            <text x="297" y="52" text-anchor="middle" fill="#B45309" font-size="10">预测</text>
+            <text x="300" y="115" text-anchor="middle" fill="#5A6172" font-size="11">P(苹果 | 我, 喜欢, 吃) — 用前3个词预测下一个词</text>
+          </svg>
+          <p class="figure-caption"><strong>图 11-1</strong> N-gram滑动窗口：Trigram用前2个词预测下一个词。窗口越大，上下文越多，但参数爆炸增长</p>
+        </div>
+        <h3>开场问题</h3>
+        <p>语言模型的任务是：给定前面的词，预测下一个词。最朴素的想法是统计——在大量文本里数一下，「我吃」后面跟着「苹果」出现了多少次，跟着「汽车」出现了多少次，然后选出现最多的。这种完全靠统计的方法，能行吗？</p>
+
+        <h3>最小方案：Unigram（只看当前词）</h3>
+        <p>最简单的语言模型：不管前文是什么，只看每个词在语料中出现的频率。哪个词出现得多，就预测哪个词。比如「的」出现频率最高，那不管前文是什么，都预测「的」。</p>
+
+        <h3>发现不足：完全忽略上下文</h3>
+        <p>Unigram显然不行——「我吃」后面跟「的」毫无意义。预测下一个词必须考虑前文。那看前一个词呢？</p>
+
+        <h3>迭代：Bigram（看前一个词）</h3>
+        <p><strong>Bigram</strong>统计「前一个词→当前词」的频率。比如在语料里，「吃」后面跟「苹果」100次，跟「汽车」2次，那看到「吃」就预测「苹果」。</p>
+        <p>比Unigram好，但还是不够——「我吃苹果」和「他吃苹果」，只看「吃」是一样的，但「我」和「他」可能影响后续。</p>
+
+        <h3>再迭代：Trigram（看前两个词）</h3>
+        <p><strong>Trigram</strong>看前两个词。「我吃」后面跟「苹果」的概率，和「猫吃」后面跟「苹果」的概率，可以不一样。看得越多，上下文越丰富，预测越准。</p>
+        <p>这就是<strong>N-gram</strong>：看前N-1个词，预测第N个词。N越大，上下文越长。</p>
+
+        <h3>N-gram的致命问题：稀疏灾难</h3>
+        <p>N-gram看起来很好，但有个致命问题：<strong>数据稀疏</strong>。假设词表有1万个词，Trigram的可能组合是1万×1万×1万=1万亿种。但训练语料可能只有几十亿个词——绝大多数组合从没出现过，概率只能给0或做平滑。</p>
+        <p>没见过的组合不代表不会出现。比如「紫色的大象」可能在训练语料里没出现过，但这是完全合理的短语。N-gram给它概率0，就完全无法生成这种短语。</p>
+
+        <h3>平滑技术：给没见过的组合一点概率</h3>
+        <p>为了解决稀疏问题，人们发明了各种平滑技术：加1平滑（每个组合至少出现1次）、回退（没见过Trigram就退到Bigram，再不行退到Unigram）、Kneser-Ney平滑等。但这些都是「补丁」，没有从根本上解决问题。</p>
+
+        <h3>N-gram的历史地位</h3>
+        <p>N-gram是最早的统计语言模型，从1940年代到2000年代初统治了NLP领域几十年。它简单、可解释、训练快，在机器翻译、语音识别等系统中广泛使用。但稀疏灾难和固定窗口的局限，最终让位于神经网络语言模型。</p>
+
+        <h3>总结</h3>
+        <p>从「光靠数数能不能预测下一个词」出发，我们从Unigram迭代到Bigram再到Trigram（N-gram），发现看得越多越准，但组合爆炸导致稀疏灾难。平滑技术只是补丁，根本解决需要新方法——这就是下一章的词向量和神经网络语言模型。</p>
+
+        <div class="hands-on">
+          <div class="hands-on-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：亲手构建一个N-gram语言模型
+          </div>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+            <pre><code>uv run python labs/10_ngram.py</code></pre>
+          </div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练Bigram和Trigram，生成文本，体验稀疏问题。</p>
+        </div>
+        
+        <h3>代码精读：10_ngram.py 核心</h3>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+          <pre><code>from collections import defaultdict
+counts = defaultdict(lambda: defaultdict(int))
+# 统计：前面2个词 → 下一个词 出现次数
+for i in range(len(words) - 2):
+    context = tuple(words[i:i+2])  # 前2个词
+    next_word = words[i+2]          # 下一个词
+    counts[context][next_word] += 1
+# 预测：选出现次数最多的下一个词</code></pre>
+        </div>
+        <p>N-gram 纯靠统计：数"前面N个词后面跟着什么词"的次数，预测时选次数最多的。简单但有效，是理解语言模型的起点。</p>
+<div class="code-ref">对应代码：labs/10_ngram.py</div>
+      
+        <div class="callout callout-tip" style="margin-top:18px">
+          <div class="callout-title">跑起来（对应实验）</div>
+          <div class="code-block"><pre><code>uv run python labs/10_ngram.py</code></pre></div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">体验 N-gram 的稀疏灾难与固定窗口。</p>
+        </div>
+        <div class="think-box exercise-box" id="exercises-ch11">
+          <div class="think-box-title">练习</div>
+          <ol>
+            <li>N-gram 的 n 增大后，为什么组合数量和稀疏问题会迅速恶化？</li>
+            <li>N-gram 为什么难以建模长距离依赖？</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>组合数随词表大小呈指数增长，绝大多数组合在语料里没出现，条件概率为 0，模型无法处理未见上下文。</li>
+              <li>它只条件于前 n−1 个词，窗口固定且很短；更早的信息直接被丢掉。</li>
+            </ol>
+          </details>
+        </div>
+</section>
+<nav class="v2-pager">
+<a href="ch10.html">← 10 完整神经网络——把零件组装起来，让它自己「学」</a>
+<a href="ch12.html">12 词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？ →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多头注意力切换 · LLM-Lab</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>多头注意力：切换头，看它在关注什么</h1>
+  <p class="lead">同一句话、同一组输入，三个头可以学出完全不同的注意力模式。点击卡片切换头，再点击句子里的词切换 Query。</p>
+
+  <div class="heads" id="heads"></div>
+
+  <div class="panel">
+    <div class="flow" style="margin-bottom:14px">
+      <span class="box">输入 (B,S,d)</span><span class="arrow">→</span>
+      <span class="box">拆成 3 个头</span><span class="arrow">→</span>
+      <span class="box">各自注意力</span><span class="arrow">→</span>
+      <span class="box">拼接</span><span class="arrow">→</span>
+      <span class="box">Wo 输出投影</span>
+    </div>
+    <div class="sentence" id="sentence"></div>
+    <div class="grid" id="grid"></div>
+    <div class="explain" id="explain"></div>
+  </div>
+
+  <div class="panel">
+    <h2 id="queryTitle" style="font-size:16px;margin:0 0 10px">Query：它</h2>
+    <div id="bars"></div>
+  </div>
+</div>
+
+<script>
+  const tokens = ["小猫", "没有", "过", "马路", "因为", "它", "太", "累", "了"];
+  const n = tokens.length;
+  let head = 1;
+  let query = 5;
+
+  const headsMeta = [
+    { id: 1, title: "头 1 · 局部语法", desc: "主要看前一个词，负责相邻搭配" },
+    { id: 2, title: "头 2 · 指代关系", desc: "「它」看向小猫/马路，负责指代消解" },
+    { id: 3, title: "头 3 · 语义焦点", desc: "名词与谓词互看，抓关键内容" },
+  ];
+
+  function baseRow(i) {
+    const row = Array(n).fill(0);
+    for (let j = 0; j <= i; j++) {
+      if (j === i) row[j] = 0.2;
+      else if (j === i - 1) row[j] = 0.7;
+      else row[j] = 0.1 / Math.max(i, 1);
+    }
+    return normalize(row);
+  }
+
+  function normalize(row) {
+    const total = row.reduce((a, b) => a + b, 0) || 1;
+    return row.map(v => v / total);
+  }
+
+  function matrixFor(headId) {
+    return Array.from({ length: n }, (_, i) => {
+      let row = baseRow(i);
+      if (headId === 2) {
+        if (i === 5) { row = Array(n).fill(0.02); row[0] = 0.46; row[3] = 0.34; row[5] = 0.1; }
+        if (i === 7) { row = Array(n).fill(0.02); row[5] = 0.5; row[0] = 0.16; row[7] = 0.14; }
+        if (i === 8) { row = Array(n).fill(0.02); row[7] = 0.55; row[5] = 0.2; row[8] = 0.1; }
+      }
+      if (headId === 3) {
+        if (i === 0 || i === 3) { row = Array(n).fill(0.02); row[0] = 0.2; row[3] = 0.25; row[i] = 0.2; row[5] = 0.1; }
+        if (i === 1 || i === 2) { row = Array(n).fill(0.02); row[0] = 0.3; row[3] = 0.3; row[i] = 0.1; }
+        if (i === 5) { row = Array(n).fill(0.02); row[0] = 0.35; row[3] = 0.25; row[7] = 0.15; }
+        if (i === 7) { row = Array(n).fill(0.02); row[5] = 0.3; row[0] = 0.2; row[3] = 0.2; row[7] = 0.15; }
+      }
+      return normalize(row);
+    });
+  }
+
+  function color(w) {
+    return `rgba(79, 70, 229, ${Math.min(0.95, 0.05 + w * 1.5).toFixed(3)})`;
+  }
+
+  const sentence = document.getElementById("sentence");
+  tokens.forEach((token, i) => {
+    const el = document.createElement("span");
+    el.className = "token";
+    el.textContent = token;
+    el.onclick = () => { query = i; render(); };
+    sentence.appendChild(el);
+  });
+
+  const headsRoot = document.getElementById("heads");
+
+  function renderHeads(mats) {
+    headsRoot.innerHTML = "";
+    headsMeta.forEach(meta => {
+      const card = document.createElement("div");
+      card.className = "head" + (meta.id === head ? " active" : "");
+      card.innerHTML = `<h2>${meta.title}</h2><p>${meta.desc}</p><div class="mini"></div>`;
+      const mini = card.querySelector(".mini");
+      mini.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+      const m = mats[meta.id];
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const cell = document.createElement("div");
+          cell.style.background = color(m[i][j]);
+          mini.appendChild(cell);
+        }
+      }
+      card.onclick = () => { head = meta.id; render(); };
+      headsRoot.appendChild(card);
+    });
+  }
+
+  function render() {
+    const mats = { 1: matrixFor(1), 2: matrixFor(2), 3: matrixFor(3) };
+    renderHeads(mats);
+    const m = mats[head];
+
+    [...sentence.children].forEach((el, i) => el.classList.toggle("active", i === query));
+
+    const grid = document.getElementById("grid");
+    grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    grid.innerHTML = "";
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.style.background = color(m[i][j]);
+        cell.title = `${tokens[i]} → ${tokens[j]}：${(m[i][j] * 100).toFixed(1)}%`;
+        grid.appendChild(cell);
+      }
+    }
+
+    document.getElementById("queryTitle").textContent = `${headsMeta[head - 1].title} · Query：${tokens[query]}`;
+    const bars = document.getElementById("bars");
+    bars.innerHTML = "";
+    tokens.forEach((token, j) => {
+      const row = document.createElement("div");
+      row.className = "bar-row";
+      row.innerHTML = `<span class="bar-label">${token}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${(m[query][j] * 100).toFixed(1)}%"></span></span>
+        <span class="bar-value">${(m[query][j] * 100).toFixed(1)}%</span>`;
+      bars.appendChild(row);
+    });
+
+    const desc = {
+      1: "头 1 的权重集中在「前一个词」：它负责局部搭配和语法结构，不关心远处指代。",
+      2: "头 2 在「它」处明显分给小猫（0.46）和马路（0.34）：这正是指代消解需要的信息。",
+      3: "头 3 更关注名词和谓词之间的语义联系：小猫/马路/累彼此可见，用于抓关键内容。",
+    };
+    document.getElementById("explain").textContent = desc[head];
+  }
+
+  render();
+</script>
+</body>
+</html>

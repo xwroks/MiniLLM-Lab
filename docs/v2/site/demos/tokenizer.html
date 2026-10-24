@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokenizer 分词演示 · LLM-Lab</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Tokenizer 分词演示</h1>
+  <p class="lead">输入一段中英混合文本，看它如何被切成 token。这里用一个小词表做「最长匹配」示意；
+    真实项目使用 <code>pipeline/model</code> 里的 BPE tokenizer。</p>
+
+  <div class="panel">
+    <input id="text" type="text" value="unhappy strawberry 小猫爱吃鱼">
+    <div class="presets">
+      <button class="preset" data-text="unhappy">unhappy</button>
+      <button class="preset" data-text="strawberry">strawberry</button>
+      <button class="preset" data-text="小猫爱吃鱼">小猫爱吃鱼</button>
+      <button class="preset" data-text="playing tokenization">playing tokenization</button>
+      <button class="preset" data-text="Hello 世界 123">Hello 世界 123</button>
+    </div>
+    <div class="tokens" id="tokens"></div>
+    <div class="meta" id="meta"></div>
+    <div class="note">注意：同一个英文单词可能被拆成多个子词；中文通常按字/常见词切分。
+      上下文长度和费用都按 token 数计算，而不是字符数。</div>
+  </div>
+</div>
+
+<script>
+  // 示意词表：长词优先匹配，匹配不到就退化为单字符
+  const vocab = [
+    "token", "ization", "playing", "play", "ing",
+    "un", "happy", "straw", "berry",
+    "小猫", "爱吃", "鱼", "世界", "你好", "爱", "吃",
+    "hello", "world", "the", "a"
+  ].sort((a, b) => b.length - a.length);
+
+  function isChinese(ch) {
+    return /[\u4e00-\u9fff]/.test(ch);
+  }
+
+  function tokenize(text) {
+    const lower = text.toLowerCase();
+    const tokens = [];
+    let i = 0;
+    while (i < text.length) {
+      if (text[i] === " ") { i++; continue; }
+      let matched = null;
+      for (const word of vocab) {
+        if (lower.startsWith(word, i)) { matched = word; break; }
+      }
+      if (matched) {
+        // 用原文大小写显示
+        tokens.push({ text: text.slice(i, i + matched.length), zh: isChinese(matched[0]) });
+        i += matched.length;
+      } else {
+        tokens.push({ text: text[i], zh: isChinese(text[i]) });
+        i += 1;
+      }
+    }
+    return tokens;
+  }
+
+  function render() {
+    const text = document.getElementById("text").value;
+    const tokens = tokenize(text);
+    const root = document.getElementById("tokens");
+    root.innerHTML = "";
+    tokens.forEach(token => {
+      const el = document.createElement("span");
+      el.className = "token" + (token.zh ? " zh" : "");
+      el.textContent = token.text;
+      root.appendChild(el);
+    });
+    document.getElementById("meta").innerHTML =
+      `字符数 <strong>${text.replace(/\\s/g, "").length}</strong> · token 数 <strong>${tokens.length}</strong>`;
+  }
+
+  document.getElementById("text").addEventListener("input", render);
+  document.querySelectorAll(".preset").forEach(button => {
+    button.addEventListener("click", () => {
+      document.getElementById("text").value = button.dataset.text;
+      render();
+    });
+  });
+  render();
+</script>
+</body>
+</html>

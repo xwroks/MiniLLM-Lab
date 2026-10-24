@@ -257,6 +257,7 @@ LLM-Lab/
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
     ├── tutorial/           # HTML 分章教程（00–25 + 基础卷 + 练习索引）
+    ├── v2/                 # 教程 v2（单一内容源，迁移中）
     └── dev/                # 开发过程文档（贡献者参考）
 ```
 

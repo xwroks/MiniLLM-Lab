@@ -4,7 +4,7 @@
 
 > **更新（2026-10-23）**：本报告是 2026-09-23 的复评快照，正文数字保留当时口径。
 > 此后完成了一轮 P0–P2 修复与全量复查（详见 [CHANGELOG](../CHANGELOG.md)）：
-> 当前自动化基线为 **264 passed, 1 skipped**（2026-10-24），Windows 启动脚本已由 PowerShell
+> 当前自动化基线为 **268 passed, 1 skipped**（2026-10-24），Windows 启动脚本已由 PowerShell
 > 切换为原生 `.bat`，本机验证环境为 Python 3.12 / PyTorch 2.11.0+cu128。
 
 ## 结论

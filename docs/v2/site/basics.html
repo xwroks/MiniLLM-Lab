@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基础卷：从向量到语言模型的 10 节补课 · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body>
+<div class="v2-layout">
+<aside class="v2-sidebar">
+<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v2-nav">
+<div class="v2-group">入门</div><div>
+<a href="ch0.html"><span class="v2-num">00</span>入门 —— AI 到底是什么</a>
+<a href="ch1.html"><span class="v2-num">01</span>5 分钟跑通整个流程</a>
+</div>
+<div class="v2-group">数学基础</div><div>
+<a href="ch2.html"><span class="v2-num">02</span>向量——计算机怎么知道「猫和老虎」比「猫和金鱼」更像？</a>
+<a href="ch3.html"><span class="v2-num">03</span>矩阵——神经网络每一层怎么把一组数字变成另一组？</a>
+<a href="ch4.html"><span class="v2-num">04</span>梯度——蒙着眼睛站在山坡上，怎么走到山谷最低点？</a>
+<a href="ch5.html"><span class="v2-num">05</span>概率与交叉熵——神经网络的输出为什么叫「概率」？</a>
+</div>
+<div class="v2-group">神经网络</div><div>
+<a href="ch6.html"><span class="v2-num">06</span>神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？</a>
+<a href="ch7.html"><span class="v2-num">07</span>激活函数——为什么一百层直线叠起来还是直线？</a>
+<a href="ch8.html"><span class="v2-num">08</span>损失函数——「错得有多离谱」怎么变成一个可以比较的数？</a>
+<a href="ch9.html"><span class="v2-num">09</span>反向传播——输出层错了，第一层的某个权重该负多大责任？</a>
+<a href="ch10.html"><span class="v2-num">10</span>完整神经网络——把零件组装起来，让它自己「学」</a>
+</div>
+<div class="v2-group">NLP 历史</div><div>
+<a href="ch11.html"><span class="v2-num">11</span>N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？</a>
+<a href="ch12.html"><span class="v2-num">12</span>词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？</a>
+<a href="ch12b.html"><span class="v2-num">12B</span>前馈神经网络语言模型——N-gram之后的第一次革命</a>
+<a href="ch13.html"><span class="v2-num">13</span>RNN 与 LSTM——固定窗口看不到更早的词，能不能给网络装上「记忆」？</a>
+</div>
+<div class="v2-group">Transformer 核心</div><div>
+<a href="ch14.html"><span class="v2-num">14</span>注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里</a>
+<a href="ch15.html"><span class="v2-num">15</span>Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？</a>
+<a href="ch16.html"><span class="v2-num">16</span>Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？</a>
+<a href="ch17.html"><span class="v2-num">17</span>编码器与解码器——同样是Transformer，BERT为什么不能生成文章，GPT为什么是主流？</a>
+</div>
+<div class="v2-group">训练全流程</div><div>
+<a href="ch18.html"><span class="v2-num">18</span>预训练——给模型看万亿字，让它学会「接话」</a>
+<a href="ch19.html"><span class="v2-num">19</span>监督微调 SFT——从「会接话」到「会听话」</a>
+<a href="ch20.html"><span class="v2-num">20</span>DPO 偏好对齐——从「会听话」到「说人话」</a>
+</div>
+<div class="v2-group">工程前沿</div><div>
+<a href="ch21.html"><span class="v2-num">21</span>推理与部署——训练好的模型，怎么给用户用？</a>
+<a href="ch22.html"><span class="v2-num">22</span>性能优化——70亿参数的模型，怎么在8GB显存上跑起来？</a>
+<a href="ch23.html"><span class="v2-num">23</span>MoE 与模型蒸馏——1.8万亿参数的模型，推理为什么只用一小部分？</a>
+</div>
+<div class="v2-group">全景串讲</div><div>
+<a href="ch24.html"><span class="v2-num">24</span>串讲：从 N-gram 到 Transformer——每一代技术都是来解上一代死结的</a>
+</div>
+<div class="v2-group">前沿展望</div><div>
+<a href="ch25.html"><span class="v2-num">25</span>前沿与未来：大模型之后往哪走</a>
+</div>
+<div class="v2-group">补给</div><div>
+<a class="active" href="basics.html"><span class="v2-num">B</span>基础卷：从向量到语言模型的 10 节补课</a>
+</div>
+<div class="v2-group">练习与工具</div>
+<div><a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a>
+<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>
+</nav>
+</aside>
+<main class="v2-main">
+<div class="v2-content">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="basic0">
+    <div class="chapter-header">
+      <span class="chapter-num">基础卷 · 选读补课</span>
+      <h2>从向量到语言模型：10 节补课（选读）</h2>
+    </div>
+    <p><strong>这不是习题集</strong>，而是给基础薄弱读者的 10 节补课。主线读得动，可以直接从
+      <a href="ch0.html#ch0">第 0 章</a>开始；如果读到向量、矩阵、梯度、神经网络时卡住，再回到这里按需补课。
+      它和主线第 2–13 章内容对应，不要求按顺序全部学完。</p>
+    <div class="callout callout-tip">
+      <div class="callout-title">怎么用这 10 节</div>
+      <p style="margin:0 0 8px">每节先读 3–5 分钟，再运行对应 lab；遇到公式就跟着手算一遍。
+        小测答案折叠在题目下方，先自己写再展开。</p>
+      <ol style="margin:0;padding-left:22px;line-height:1.9">
+        <li><a href="#basic1">向量：计算机怎么表示「相似」</a></li>
+        <li><a href="#basic2">向量运算：相似可以被计算</a></li>
+        <li><a href="#basic3">矩阵与线性变换</a></li>
+        <li><a href="#basic4">梯度与优化器</a></li>
+        <li><a href="#basic5">概率与熵</a></li>
+        <li><a href="#basic6">Softmax 与采样</a></li>
+        <li><a href="#basic7">神经元与激活函数</a></li>
+        <li><a href="#basic8">损失函数与反向传播</a></li>
+        <li><a href="#basic9">训练循环</a></li>
+        <li><a href="#basic10">语言模型三级跳</a></li>
+      </ol>
+    </div>
+  </section>
+
+<section class="chapter" id="basic1">
+    <div class="chapter-header"><span class="chapter-num">基础 01</span><h2>向量：计算机怎么表示「相似」</h2></div>
+    <p><strong>开场问题：</strong>计算机只认识数字，它怎么知道「猫」和「老虎」比「猫」和「金鱼」更像？</p>
+    <p>把特征各打一个分，就得到一组数字——向量。例如猫 <span class="inline-code">[0.9, 0.1, 0.8]</span>、
+      老虎 <span class="inline-code">[0.8, 0.0, 0.9]</span>、金鱼 <span class="inline-code">[0.0, 1.0, 0.1]</span>
+      （毛茸茸、水生、会叫）。</p>
+    <p><strong>算一遍：</strong>猫·老虎 = 0.72 + 0 + 0.72 = 1.44，余弦 ≈ 0.99；
+      猫·金鱼 = 0 + 0.1 + 0.08 = 0.18，余弦 ≈ 0.15。夹角越小，语义越近。</p>
+    <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
+    <p><strong>你应该看到：</strong>「猫–老虎」的余弦相似度明显高于「猫–金鱼」；向量整体放大后余弦不变。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>把猫的向量乘以 10，余弦会变吗？欧氏距离会变吗？</li></ol>
+      <details><summary>参考答案</summary><p>余弦不变（夹角不变）；欧氏距离放大 10 倍。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic2">
+    <div class="chapter-header"><span class="chapter-num">基础 02</span><h2>向量运算：相似可以被计算</h2></div>
+    <p>点积 <span class="inline-code">a·b = Σaᵢbᵢ</span> 衡量方向一致性；余弦再除以长度；
+      欧氏距离看两个点的位置差。</p>
+    <p><strong>算一遍：</strong>a=[1,2]、b=[2,1]：点积 4，|a|=|b|=√5，余弦 0.8，欧氏距离 √2≈1.414。
+      把 a 放大为 [2,4]，余弦仍是 0.8，距离变成约 2.55。</p>
+    <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
+    <p><strong>关键理解：</strong>余弦管方向，欧氏距离管位置；词向量的「国王 − 男人 + 女人 ≈ 女王」就是方向运算。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>两个向量点积为 0 说明什么？</li></ol>
+      <details><summary>参考答案</summary><p>夹角 90°，几何上没有共同方向，余弦相似度为 0。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic3">
+    <div class="chapter-header"><span class="chapter-num">基础 03</span><h2>矩阵与线性变换</h2></div>
+    <p>矩阵乘法把一整组数字变成另一组。例如 <span class="inline-code">[[2,0],[0,0.5]]</span>
+      把单位正方形横向拉长 2 倍、纵向压扁一半。</p>
+    <p><strong>算一遍：</strong>四个角 (0,0)(1,0)(1,1)(0,1) 变成 (0,0)(2,0)(2,0.5)(0,0.5)。</p>
+    <p>神经网络的一层就是 <span class="inline-code">y = Wx + b</span>；W 的形状是（输出维度, 输入维度）。
+      3 维输入、4 维输出时，W 有 12 个权重，b 有 4 个偏置。</p>
+    <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
+    <p><strong>关键理解：</strong>两层线性层叠起来仍是线性变换，必须加激活函数才能拟合非线性。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li><span class="inline-code">nn.Linear(768, 3072)</span> 有多少参数？</li></ol>
+      <details><summary>参考答案</summary><p>768×3072 + 3072 = 2,362,368。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic4">
+    <div class="chapter-header"><span class="chapter-num">基础 04</span><h2>梯度与优化器</h2></div>
+    <p>梯度指向 loss 上升最快的方向，沿反方向走一小步：<span class="inline-code">w ← w − lr × dL/dw</span>。</p>
+    <p><strong>算一遍：</strong>L(w) = (w−3)²，起点 w=0，lr=0.1：
+      0 → 0.6 → 1.08 → 1.464 → … → 2.785（第 10 步），逐渐逼近 3。</p>
+    <p>学习率太大跨过谷底，太小走不动；狭长山谷里 SGD 会震荡，Momentum 和 Adam 更稳。</p>
+    <div class="code-block"><pre><code>uv run python labs/03_gradient.py
+uv run python labs/22_optimizers.py</code></pre></div>
+    <p><strong>你应该看到：</strong>SGD 震荡、Momentum 加速、Adam 通常最快；学习率过大时 loss 发散。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>学习率为 0 会怎样？</li></ol>
+      <details><summary>参考答案</summary><p>参数永不更新，loss 保持不变。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic5">
+    <div class="chapter-header"><span class="chapter-num">基础 05</span><h2>概率、熵与交叉熵</h2></div>
+    <p>信息量 <span class="inline-code">I = −log p</span>；熵是平均信息量。分布越平，越难猜，熵越大。</p>
+    <p><strong>算一遍：</strong>p=[0.7,0.2,0.1] 的熵 ≈ 1.157 bit；均匀分布 [1/3,1/3,1/3] 的熵 ≈ 1.585 bit；
+      one-hot 的熵为 0。</p>
+    <p>交叉熵 <span class="inline-code">H(p,q) = −Σ p log q</span>：正确答案概率 0.7 时 ≈0.357；
+      只有 0.1 时 ≈2.303。困惑度 = exp(交叉熵)。</p>
+    <div class="code-block"><pre><code>uv run python labs/04_probability.py</code></pre></div>
+    <p><strong>关键理解：</strong>交叉熵只关心正确答案拿到了多少概率，所以适合训练分类/语言模型。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>交叉熵和困惑度是什么关系？</li></ol>
+      <details><summary>参考答案</summary><p>困惑度 = exp(交叉熵)（自然对数）；交叉熵越低，困惑度越低。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic6">
+    <div class="chapter-header"><span class="chapter-num">基础 06</span><h2>Softmax 与采样</h2></div>
+    <p>Softmax 把任意分数变成概率：<span class="inline-code">pᵢ = exp(zᵢ) / Σexp(zⱼ)</span>。温度 T 控制锐度。</p>
+    <p><strong>算一遍：</strong>z=[2,1,0.1,−1] → [63.8%, 23.5%, 9.5%, 3.2%]；
+      T=0.5 时第一类升到 86.2%，T=2.0 时降到 45.1%。</p>
+    <div class="code-block"><pre><code>uv run python labs/18_softmax.py</code></pre></div>
+    <p><strong>交互：</strong><a href="demos/softmax.html" target="_blank">拖动温度滑块，实时看概率与交叉熵</a>。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>温度趋近 0 时输出趋近什么？</li></ol>
+      <details><summary>参考答案</summary><p>趋近 one-hot，几乎全部概率给分数最高的类（贪心）。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic7">
+    <div class="chapter-header"><span class="chapter-num">基础 07</span><h2>神经元与激活函数</h2></div>
+    <p>神经元 = 加权求和 + 偏置 + 激活：<span class="inline-code">z = w·x + b，y = activation(z)</span>。</p>
+    <p><strong>算一遍：</strong>w=[0.5,−0.2,0.1]，x=[2,1,3]，b=0.1 → z=1.2；
+      ReLU=1.2，Sigmoid≈0.769，Tanh≈0.834。</p>
+    <p>没有激活函数，深层网络仍等价于一层线性变换；ReLU/GELU/SiLU 提供非线性。</p>
+    <div class="code-block"><pre><code>uv run python labs/05_neuron.py
+uv run python labs/06_activation.py</code></pre></div>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>为什么 ReLU 能让网络拟合非线性函数？</li></ol>
+      <details><summary>参考答案</summary><p>它在 0 处折弯，多个折弯叠加可以逼近分段线性函数。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic8">
+    <div class="chapter-header"><span class="chapter-num">基础 08</span><h2>损失函数与反向传播</h2></div>
+    <p>损失给出标量；反向传播用链式法则从输出往回求每个参数的梯度。</p>
+    <p><strong>算一遍：</strong>ŷ=wx，x=1，y=2，w=1，平方损失 L=(1−2)²=1；
+      dL/dw=2(ŷ−y)x=−2；lr=0.1 时 w 更新到 1.2，L 降到 0.64。</p>
+    <div class="code-block"><pre><code>uv run python labs/07_loss_function.py
+uv run python labs/08_backprop.py</code></pre></div>
+    <p><strong>关键理解：</strong>深层网络里梯度要连乘很多次，容易消失/爆炸——残差、LayerNorm、梯度裁剪就是为此而生。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>梯度消失的本质原因是什么？</li></ol>
+      <details><summary>参考答案</summary><p>链式法则连乘，每层导数都小于 1 时指数级趋近 0。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic9">
+    <div class="chapter-header"><span class="chapter-num">基础 09</span><h2>把零件装起来：训练循环</h2></div>
+    <p>四步循环：前向传播 → 计算 loss → 反向传播 → 优化器更新。</p>
+    <p><strong>算一遍：</strong>1000 条样本、batch=32 → 每 epoch 32 步；10 epoch = 320 次更新。
+      显存只够 micro=8 时，梯度累积 4 步即可等效 batch=32。</p>
+    <div class="code-block"><pre><code>uv run python labs/09_neural_network.py</code></pre></div>
+    <p><strong>你应该看到：</strong>loss 从大变小，参数逐渐逼近目标 y=2x+1。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>梯度累积为什么能用小显存模拟大 batch？</li></ol>
+      <details><summary>参考答案</summary><p>累加多个 micro-batch 的梯度再更新一次；峰值显存只按一个 micro-batch 算。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic10">
+    <div class="chapter-header"><span class="chapter-num">基础 10</span><h2>语言模型三级跳：N-gram → 词向量 → FFNN → RNN/LSTM</h2></div>
+    <p><strong>N-gram：</strong>P(你|我 爱)=30/100=0.3；没见过的组合概率为 0——这就是稀疏灾难。</p>
+    <p><strong>词向量 + FFNN：</strong>用连续向量和神经网络缓解稀疏。</p>
+    <p><strong>RNN/LSTM：</strong>h_t = tanh(Wx_t + Uh_{t-1})；LSTM 用遗忘门、输入门、输出门控制记忆。</p>
+    <div class="code-block"><pre><code>uv run python labs/10_ngram.py
+uv run python labs/11_word_embedding.py
+uv run python labs/17_ffnn_lm.py
+uv run python labs/12_rnn_lstm.py</code></pre></div>
+    <p><strong>关键理解：</strong>RNN/LSTM 仍难并行、长距离会衰减——注意力与 Transformer 正是下一站。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>N-gram 的稀疏灾难具体指什么？</li></ol>
+      <details><summary>参考答案</summary><p>组合数量随 n 指数增长，绝大多数组合没在语料中出现，条件概率为 0。</p></details>
+    </div>
+  </section>
+
+<nav class="v2-pager">
+<a href="ch25.html">← 25 前沿与未来：大模型之后往哪走</a>
+<span><a href="exercises.html">去练习索引 →</a></span>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

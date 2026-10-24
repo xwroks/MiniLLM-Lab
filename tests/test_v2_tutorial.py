@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+import importlib.util
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD_PATH = ROOT / "docs" / "v2" / "build.py"
+
+
+def load_build():
+    spec = importlib.util.spec_from_file_location("v2_build", BUILD_PATH)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_v2_sources_have_unique_metadata_and_existing_labs():
+    build = load_build()
+    chapters = build.load_sources(build.DEFAULT_CONTENT)
+    assert len(chapters) == 28
+    ids = [chapter["id"] for chapter in chapters]
+    numbers = [str(chapter["number"]) for chapter in chapters]
+    assert len(ids) == len(set(ids))
+    assert len(numbers) == len(set(numbers))
+    assert [float(chapter["order"]) for chapter in chapters] == sorted(
+        float(chapter["order"]) for chapter in chapters
+    )
+    for chapter in chapters:
+        for lab in chapter.get("labs") or []:
+            assert (ROOT / lab).is_file(), f"{chapter['id']} 引用了不存在的 lab: {lab}"
+        for experiment in chapter.get("experiments") or []:
+            assert (ROOT / experiment).is_file(), f"{chapter['id']} 引用了不存在的 experiment: {experiment}"
+
+
+def test_v2_build_pages_links_and_exercises(tmp_path):
+    build = load_build()
+    site = tmp_path / "site"
+    written = build.build_site(out_dir=site)
+    assert len(written) == 31
+    assert (site / "index.html").is_file()
+    assert (site / "exercises.html").is_file()
+    assert (tmp_path / "book.md").is_file()
+    for name in ("theme.css", "v2.css", "diagram-anim.css"):
+        assert (site / name).is_file()
+
+    pages = sorted(site.glob("*.html"))
+    all_ids = {}
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        ids = re.findall(r'id="([^"]+)"', text)
+        assert len(ids) == len(set(ids)), f"{page.name} 有重复 id"
+        all_ids[page.name] = set(ids)
+
+    exercises = (site / "exercises.html").read_text(encoding="utf-8")
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        for href in re.findall(r'<(?:a|link)[^>]+href="([^"]+)"', text):
+            if href.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            target, _, anchor = href.partition("#")
+            if target.endswith(".html"):
+                if target == "../tutorial/index.html":
+                    continue
+                target_path = (site / target).resolve()
+                assert target_path.is_file(), f"{page.name} -> missing {href}"
+                if anchor:
+                    assert anchor in all_ids.get(target_path.name, set()), f"{page.name} -> missing anchor {href}"
+            elif target == "../book.md":
+                assert (tmp_path / "book.md").is_file()
+            elif target.endswith(".md"):
+                assert (tmp_path / target.replace("site/", "")).is_file() or (tmp_path / target).is_file()
+            elif target.endswith(".css"):
+                assert (site / target).is_file()
+        for src in re.findall(r'<img[^>]+src="([^"]+)"', text):
+            if src.startswith("../../diagrams/"):
+                assert (ROOT / "docs" / "diagrams" / src.split("../../diagrams/", 1)[1]).is_file()
+            elif src.startswith("data:"):
+                continue
+            else:
+                assert (site / src).exists(), f"{page.name} -> missing image {src}"
+
+    for chapter in build.load_sources(build.DEFAULT_CONTENT):
+        if chapter["_has_exercises"]:
+            anchor = "basic0" if chapter["id"] == "basics" else f'exercises-{chapter["id"]}'
+            assert f"{build.page_name(chapter)}#{anchor}" in exercises
+
+
+def test_v2_committed_site_is_current(tmp_path):
+    build = load_build()
+    tmp_site = tmp_path / "site"
+    build.build_site(out_dir=tmp_site)
+
+    committed_site = ROOT / "docs" / "v2" / "site"
+    generated = {
+        path.relative_to(tmp_site).as_posix(): path
+        for path in tmp_site.rglob("*")
+        if path.is_file()
+    }
+    committed = {
+        path.relative_to(committed_site).as_posix(): path
+        for path in committed_site.rglob("*")
+        if path.is_file()
+    }
+    assert generated.keys() == committed.keys(), "v2 site 文件集合与构建结果不一致"
+    for name, path in generated.items():
+        assert path.read_bytes() == committed[name].read_bytes(), f"v2 site 过期: {name}"
+    assert (tmp_path / "book.md").read_bytes() == (ROOT / "docs" / "v2" / "book.md").read_bytes()
+
+
+def test_v2_build_is_deterministic(tmp_path):
+    build = load_build()
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    build.build_site(out_dir=first)
+    first_book = (tmp_path / "book.md").read_bytes()
+    build.build_site(out_dir=second)
+    second_book = (tmp_path / "book.md").read_bytes()
+    assert first_book == second_book
+    for path in sorted(first.iterdir()):
+        if path.is_file():
+            assert path.read_bytes() == (second / path.name).read_bytes(), f"{path.name} 构建结果不一致"

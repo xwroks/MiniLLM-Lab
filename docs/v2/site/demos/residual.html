@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>残差开关 · LLM-Lab</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>残差与 LayerNorm：深度如何影响梯度</h1>
+  <p class="lead">拖动深度、开关残差和 LayerNorm，观察首层梯度范数的变化。这是一个简化的示意模型：
+    每层保留一部分梯度，残差提供一条恒等直通路。</p>
+
+  <div class="panel">
+    <div class="controls">
+      <label>层数 <input id="depth" type="range" min="10" max="60" step="2" value="40">
+        <strong id="depthValue">40</strong></label>
+      <label><input id="residual" type="checkbox"> 残差连接</label>
+      <label><input id="norm" type="checkbox"> LayerNorm</label>
+    </div>
+    <div class="status">
+      <div><span class="big" id="gradValue">—</span> <span style="color:#6B7280">首层梯度范数</span></div>
+      <span class="tag" id="statusTag">—</span>
+    </div>
+    <div id="chart" style="margin-top:10px"></div>
+    <div class="legend">
+      <span><span class="dot" style="background:#4F46E5"></span>当前配置</span>
+      <span><span class="dot" style="background:#16A34A"></span>有残差（参考线，梯度≈1）</span>
+    </div>
+    <p class="explain" id="explain"></p>
+  </div>
+
+  <div class="panel">
+    <h2 style="font-size:16px;margin:0 0 8px">怎么读这张图</h2>
+    <p class="explain" style="margin-top:0">
+      纵轴是对数刻度的梯度范数，横轴是层数。没有残差时，梯度每层乘一个小于 1 的系数，
+      层数一多就指数级趋近 0（梯度消失）。残差让 <code>y = x + f(x)</code> 提供一条导数约为 1 的直通路，
+      深层网络的梯度才能传回第一层。LayerNorm 解决的是激活尺度问题，不能替代残差。
+    </p>
+    <p class="explain">想验证真实网络？运行 <code>uv run python labs/20_residual_layernorm.py</code>，
+      对比 40 层裸堆叠、残差、残差 + LayerNorm 的首层梯度与最终 loss。</p>
+  </div>
+</div>
+
+<script>
+  const depthInput = document.getElementById("depth");
+  const residual = document.getElementById("residual");
+  const norm = document.getElementById("norm");
+
+  function gain() {
+    if (residual.checked) return 1.0;      // 恒等直通路
+    return norm.checked ? 0.72 : 0.55;     // LN 只稳定激活，不提供直通
+  }
+
+  function gradAt(depth) {
+    return Math.pow(gain(), depth);
+  }
+
+  function fmt(value) {
+    if (value >= 0.01) return value.toFixed(3);
+    return value.toExponential(2);
+  }
+
+  function yFor(logGrad) {
+    const clamped = Math.max(-12, Math.min(0, logGrad));
+    return 220 - ((clamped + 12) / 12) * 190;
+  }
+
+  function xFor(depth) {
+    return 60 + ((depth - 5) / 55) * 540;
+  }
+
+  function drawChart(currentDepth) {
+    const g = gain();
+    const points = [];
+    for (let d = 5; d <= 60; d++) {
+      const grad = Math.pow(g, d);
+      points.push(`${xFor(d).toFixed(1)},${yFor(Math.log10(Math.max(grad, 1e-15))).toFixed(1)}`);
+    }
+    const grid = [1, -3, -6, -9, -12].map(exp => {
+      const y = yFor(exp);
+      return `<line x1="60" y1="${y}" x2="600" y2="${y}" stroke="#E2DED7" stroke-width="0.75"/>
+              <text x="14" y="${y + 4}" font-size="10" fill="#6B7280">1e${exp}</text>`;
+    }).join("");
+    const markerY = yFor(Math.log10(Math.max(gradAt(currentDepth), 1e-15)));
+    const markerX = xFor(currentDepth);
+    document.getElementById("chart").innerHTML = `
+      <svg viewBox="0 0 640 250" style="width:100%;height:auto">
+        <rect x="0" y="0" width="640" height="250" fill="#FAF8F5"/>
+        ${grid}
+        <line x1="60" y1="220" x2="600" y2="220" stroke="#CBD5E1" stroke-width="0.75"/>
+        <line x1="60" y1="30" x2="60" y2="220" stroke="#CBD5E1" stroke-width="0.75"/>
+        <text x="330" y="244" text-anchor="middle" font-size="11" fill="#6B7280">层数（越往右越深）</text>
+        <line x1="60" y1="${yFor(0)}" x2="600" y2="${yFor(0)}" stroke="#16A34A" stroke-width="0.75" stroke-dasharray="6 5"/>
+        <polyline points="${points.join(" ")}" fill="none" stroke="#4F46E5" stroke-width="1.25"/>
+        <circle cx="${markerX}" cy="${markerY}" r="3" fill="#4F46E5"/>
+        <text x="${Math.min(markerX + 12, 540)}" y="${markerY - 10}" font-size="11" fill="#4338CA">${fmt(gradAt(currentDepth))}</text>
+      </svg>`;
+  }
+
+  function render() {
+    const depth = parseInt(depthInput.value, 10);
+    document.getElementById("depthValue").textContent = depth;
+    const grad = gradAt(depth);
+    document.getElementById("gradValue").textContent = fmt(grad);
+    const tag = document.getElementById("statusTag");
+    if (grad < 1e-6) {
+      tag.textContent = "梯度消失：深层学不动";
+      tag.className = "tag bad";
+    } else if (grad < 0.05) {
+      tag.textContent = "梯度偏弱：需要小心调参";
+      tag.className = "tag mid";
+    } else {
+      tag.textContent = "梯度健康：可以训练";
+      tag.className = "tag ok";
+    }
+    const g = gain();
+    document.getElementById("explain").textContent = residual.checked
+      ? "残差开启：每层都有一条导数为 1 的直通路，梯度不会随深度指数衰减。实际模型还会叠加 LayerNorm、初始化和梯度裁剪来保持稳定。"
+      : norm.checked
+        ? "只有 LayerNorm：激活尺度更稳，但梯度仍要穿过 40 层连乘，深层依然会衰减。"
+        : "既没有残差也没有 LayerNorm：每层梯度乘 0.55，40 层后约 0.55^40 ≈ 4e-11，首层几乎学不到东西。";
+    drawChart(depth);
+  }
+
+  depthInput.addEventListener("input", render);
+  residual.addEventListener("change", render);
+  norm.addEventListener("change", render);
+  render();
+</script>
+</body>
+</html>

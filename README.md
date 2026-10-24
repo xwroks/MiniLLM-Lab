@@ -82,6 +82,10 @@ uv run python quickstart.py
 
 🎉 恭喜！你已经跑通了整个流程！
 
+> **教程 v2 预览**：正在从单一内容源重建，入口是
+> [docs/v2/site/index.html](docs/v2/site/index.html)；v1 稳定版仍在
+> [docs/tutorial/index.html](docs/tutorial/index.html)，两套互不影响。
+
 ### 3. 开始系统学习
 
 查看 [docs/guide.md](docs/guide.md)，按学习路线一步步来。
@@ -231,6 +235,7 @@ LLM-Lab/
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
     ├── tutorial/           # HTML 分章教程（00–25 + 基础卷 + 练习索引）
+    ├── v2/                 # 教程 v2（单一内容源，迁移中）
     └── dev/                # 开发过程文档（规划与设计记录）
 ```
 
