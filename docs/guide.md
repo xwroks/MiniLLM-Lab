@@ -264,8 +264,8 @@ LLM-Lab/
     ├── deployment.md       # 跨平台部署
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
-    ├── tutorial/           # HTML 分章教程（00–25 + 基础卷 + 练习索引）
-    ├── v2/                 # 教程 v2（单一内容源，迁移中）
+    ├── index.html          # 教程入口（跳转到 v1 教程）
+    ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
     └── dev/                # 开发过程文档（贡献者参考）
 ```
 

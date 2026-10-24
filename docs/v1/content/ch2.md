@@ -1,0 +1,421 @@
+---
+id: ch2
+order: 2
+number: '02'
+section: 数学基础
+title: 向量与相似度
+subtitle: 计算机怎么表示「相似」
+level: 入门
+duration: 35
+prereq:
+- ch0
+objectives:
+- 理解向量是特征的数值表示
+- 能计算点积与余弦相似度
+- 知道余弦相似度和欧氏距离的区别
+labs:
+- labs/01_vector.py
+commands:
+- uv run python labs/01_vector.py
+format: markdown
+---
+
+<div class="callout callout-tip">
+<div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="basics.html#basic1">基础卷 B1：向量</a> 和 <a href="basics.html#basic2">B2：向量运算</a>，5 分钟手算一遍再回来。</p>
+        </div>
+
+        
+<div class="figure">
+<svg viewBox="0 0 750 180" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow2a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#5A6172"/></marker>
+            </defs>
+            <line x1="50" y1="90" x2="680" y2="90" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow2a)"/>
+            <text x="700" y="80" text-anchor="end" fill="#5A6172" font-size="12">体型 →</text>
+            <!-- 金鱼 -->
+            <circle cx="70" cy="90" r="7" fill="#eab308"/>
+            <text x="70" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">金鱼</text>
+            <text x="70" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.02</text>
+            <!-- 鸟 -->
+            <circle cx="100" cy="90" r="7" fill="#22c55e"/>
+            <text x="100" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">鸟</text>
+            <text x="100" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.05</text>
+            <!-- 兔子 -->
+            <circle cx="135" cy="90" r="7" fill="#a78bfa"/>
+            <text x="135" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">兔子</text>
+            <text x="135" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.08</text>
+            <!-- 猫 -->
+            <circle cx="230" cy="90" r="7" fill="#3b82f6"/>
+            <text x="230" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">猫</text>
+            <text x="230" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.25</text>
+            <!-- 狗 -->
+            <circle cx="370" cy="90" r="7" fill="#f59e0b"/>
+            <text x="370" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">狗</text>
+            <text x="370" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.45</text>
+            <!-- 鲨鱼 -->
+            <circle cx="540" cy="90" r="7" fill="#ef4444"/>
+            <text x="540" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">鲨鱼</text>
+            <text x="540" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.80</text>
+            <!-- 老虎 -->
+            <circle cx="620" cy="90" r="7" fill="#06b6d4"/>
+            <text x="620" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">老虎</text>
+            <text x="620" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.90</text>
+            <!-- 距离标注 -->
+            <line x1="230" y1="140" x2="620" y2="140" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <text x="425" y="158" text-anchor="middle" fill="#B91C1C" font-size="11">距离(猫,老虎) = |0.25 - 0.90| = 0.65</text>
+            <line x1="70" y1="140" x2="135" y2="140" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <text x="102" y="172" text-anchor="middle" fill="#15803D" font-size="10">距离(金鱼,兔子) = 0.06</text>
+          </svg>
+          <p class="figure-caption"><strong>图 2-1</strong> 把 7 种动物压成一个「体型分」。金鱼、鸟、兔子聚在左端（小），鲨鱼、老虎聚在右端（大）。但只用一个维度有问题：狗和鳄鱼体型接近但完全不同，鲨鱼和老虎体型接近但一个水生一个陆生</p>
+        </div>
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+        
+
+        
+### 开场问题
+
+        
+计算机只认识数字。你告诉它「猫」「老虎」「金鱼」「兔子」「鲨鱼」，它完全不知道这些词是什么意思，更不知道谁和谁更像。但大模型却能准确判断：「猫和老虎」的相似度远高于「猫和金鱼」，「兔子和猫」比「兔子和鲨鱼」更像——它是怎么做到的？
+
+        
+这个问题的答案，是整个大模型技术的基石。理解了它，你就理解了 AI 处理语言的最基本原理。
+
+        
+### 最小方案：给每个词一个编号
+
+        
+最朴素的想法：给每个词编一个号。猫=1，老虎=2，狗=3，金鱼=4，兔子=5，鸟=6，鲨鱼=7。然后用编号差来表示相似度——差越小越像。
+
+<div class="callout callout-tip">
+<div class="callout-title">编号方案的问题</div>
+          <p style="margin:0 0 6px">猫(1)和老虎(2)差 1，猫(1)和金鱼(4)差 3 → 看起来猫和老虎更像 ✓</p>
+          <p style="margin:0 0 6px">但如果换一种编号：猫=1，金鱼=2，老虎=3 → 猫和金鱼差 1，反而更像了 ✗</p>
+          <p style="margin:0">编号是人为指定的，换个顺序结论就变了。<strong>编号本身没有任何语义信息。</strong></p>
+        </div>
+
+        
+### 发现不足：一个数字装不下一个词的含义
+
+        
+一个词有很多属性：大小、凶猛程度、会不会飞、生活在水里还是陆地上、有没有毛、是不是哺乳动物……只用一个数字，根本表达不了这么多信息。
+
+        
+比如图 2-1 里，狗和鳄鱼体型分接近（0.45 vs 0.50），但它们一个是哺乳动物一个是爬行动物，完全不同；鲨鱼和老虎体型分也接近（0.80 vs 0.90），但一个水生一个陆生。**只用一个维度，会把完全不同的东西混在一起。**
+
+        
+而且编号之间的「距离」没有意义——2 和 3 的差，跟「猫和老虎的相似度」没有任何关系。我们需要一种能同时表达多个特征的表示方法。
+
+        
+<div class="figure">
+<svg viewBox="0 0 450 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow2b" markerWidth="6" markerHeight="4" refX="5.5" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#5A6172"/></marker>
+            </defs>
+            <line x1="50" y1="270" x2="400" y2="270" stroke="#5A6172" stroke-width="0.75" marker-end="url(#arrow2b)"/>
+            <line x1="50" y1="270" x2="50" y2="25" stroke="#5A6172" stroke-width="0.75" marker-end="url(#arrow2b)"/>
+            <text x="435" y="275" text-anchor="end" fill="#5A6172" font-size="11">体型</text>
+            <text x="35" y="20" fill="#5A6172" font-size="11">凶猛度</text>
+            <!-- 猫 -->
+            <line x1="50" y1="270" x2="120" y2="235" stroke="#3b82f6" stroke-width="0.75"/>
+            <circle cx="120" cy="235" r="2.5" fill="#3b82f6"/>
+            <text x="130" y="230" fill="#1D4ED8" font-size="11">猫 (0.25, 0.20)</text>
+            <!-- 兔子 -->
+            <line x1="50" y1="270" x2="95" y2="255" stroke="#7C3AED" stroke-width="0.75"/>
+            <circle cx="95" cy="255" r="2.5" fill="#a78bfa"/>
+            <text x="105" y="268" fill="#6D28D9" font-size="11">兔 (0.10, 0.05)</text>
+            <!-- 狗 -->
+            <line x1="50" y1="270" x2="195" y2="175" stroke="#f59e0b" stroke-width="0.75"/>
+            <circle cx="195" cy="175" r="2.5" fill="#f59e0b"/>
+            <text x="205" y="170" fill="#B45309" font-size="11">狗 (0.45, 0.50)</text>
+            <!-- 老虎 -->
+            <line x1="50" y1="270" x2="310" y2="75" stroke="#06b6d4" stroke-width="0.75"/>
+            <circle cx="310" cy="75" r="2.5" fill="#06b6d4"/>
+            <text x="320" y="70" fill="#0E7490" font-size="11">老虎 (0.90, 0.85)</text>
+            <!-- 鲨鱼 -->
+            <line x1="50" y1="270" x2="280" y2="100" stroke="#ef4444" stroke-width="0.75"/>
+            <circle cx="280" cy="100" r="2.5" fill="#ef4444"/>
+            <text x="290" y="95" fill="#B91C1C" font-size="11">鲨鱼 (0.80, 0.75)</text>
+            <!-- 鸟 -->
+            <line x1="50" y1="270" x2="110" y2="210" stroke="#22c55e" stroke-width="0.75"/>
+            <circle cx="110" cy="210" r="2.5" fill="#22c55e"/>
+            <text x="120" y="205" fill="#15803D" font-size="11">鸟 (0.15, 0.10)</text>
+            <!-- 金鱼 -->
+            <line x1="50" y1="270" x2="75" y2="262" stroke="#eab308" stroke-width="0.75"/>
+            <circle cx="75" cy="262" r="2.5" fill="#eab308"/>
+            <text x="85" y="258" fill="#A16207" font-size="11">金鱼 (0.05, 0.02)</text>
+          </svg>
+          <p class="figure-caption"><strong>图 2-2</strong> 二维向量：7 种动物在「体型+凶猛度」坐标系中的位置。猫、兔、鸟、金鱼聚在左下角（小而温顺），狗在中间，老虎和鲨鱼在右上角（大而凶猛）</p>
+        </div>
+
+        
+### 迭代：用一串数字来表示一个词
+
+        
+既然一个数字不够，那就用一串数字。每个数字代表一个特征维度。比如用 4 个数字表示一只动物：`[大小, 凶猛, 会飞, 水生]`。每个维度取值 0~1，0 表示完全没有，1 表示非常强。
+
+<div class="callout callout-tip">
+<div class="callout-title">用数字描述 7 种动物</div>
+          <p style="margin:0 0 6px">猫 = [0.25, 0.20, 0.0, 0.0]（小，有点凶，不会飞，不水生）</p>
+          <p style="margin:0 0 6px">狗 = [0.45, 0.50, 0.0, 0.0]（中等，比较凶，不会飞，不水生）</p>
+          <p style="margin:0 0 6px">老虎 = [0.90, 0.85, 0.0, 0.0]（大，很凶，不会飞，不水生）</p>
+          <p style="margin:0 0 6px">鲨鱼 = [0.80, 0.75, 0.0, 1.0]（大，很凶，不会飞，水生）</p>
+          <p style="margin:0 0 6px">兔子 = [0.10, 0.05, 0.0, 0.0]（小，温顺，不会飞，不水生）</p>
+          <p style="margin:0 0 6px">鸟 = [0.15, 0.10, 1.0, 0.0]（小，温顺，会飞，不水生）</p>
+          <p style="margin:0">金鱼 = [0.05, 0.02, 0.0, 1.0]（很小，温顺，不会飞，水生）</p>
+        </div>
+        
+这一串数字就叫**向量（Vector）**。每个数字叫一个「维度」。观察上面的向量，你能发现规律：
+
+        
+- **猫、狗、老虎**：前两个维度（大小、凶猛）逐渐增大，后两个维度都是 0——它们都是陆地哺乳动物
+- **猫、兔子、鸟**：都在左下角（小而温顺），但鸟的「会飞」维度是 1，和猫兔不同
+- **鲨鱼、金鱼**：「水生」维度都是 1，但鲨鱼大而凶猛，金鱼小而温顺
+- **老虎 vs 鲨鱼**：大小和凶猛度接近，但一个陆生一个水生——向量在第 4 维不同
+
+        
+这就是向量的威力：**语义相近的词，向量也相近；语义不同的词，向量在对应维度上有差异。**
+
+        
+### 怎么计算「像不像」：点积与余弦相似度
+
+        
+有了向量，怎么量化两个向量的相似度？最直观的方法是**点积（Dot Product）**：对应位置相乘再相加。点积越大，两个向量越「同向」。
+
+<div class="callout callout-tip">
+<div class="callout-title">手算点积：多组对比</div>
+          <p style="margin:0 0 6px"><strong>猫·老虎</strong> = 0.25×0.90 + 0.20×0.85 + 0×0 + 0×0 = 0.225 + 0.170 = <strong>0.395</strong></p>
+          <p style="margin:0 0 6px"><strong>猫·狗</strong> = 0.25×0.45 + 0.20×0.50 + 0×0 + 0×0 = 0.1125 + 0.100 = <strong>0.213</strong></p>
+          <p style="margin:0 0 6px"><strong>猫·兔子</strong> = 0.25×0.10 + 0.20×0.05 + 0×0 + 0×0 = 0.025 + 0.010 = <strong>0.035</strong></p>
+          <p style="margin:0 0 6px"><strong>猫·金鱼</strong> = 0.25×0.05 + 0.20×0.02 + 0×0 + 0×1.0 = 0.0125 + 0.004 = <strong>0.017</strong></p>
+          <p style="margin:0"><strong>老虎·鲨鱼</strong> = 0.90×0.80 + 0.85×0.75 + 0×0 + 0×1.0 = 0.72 + 0.6375 = <strong>1.358</strong></p>
+        </div>
+        
+观察结果：猫和老虎的点积（0.395）远大于猫和金鱼（0.017），符合直觉。但注意老虎·鲨鱼的点积（1.358）比猫·老虎大很多——这是因为老虎和鲨鱼的向量长度更长（数值更大），**点积受向量长度影响**。
+
+        
+#### 问题：点积不公平
+
+        
+如果把老虎的向量每个数都乘以 2，点积也会翻倍，但老虎的「方向」没变。两个向量方向完全相同但长度不同，点积却差很多——这不公平。我们需要一种只看方向、不看长度的相似度。
+
+        
+#### 解决方案：余弦相似度
+
+        
+**余弦相似度（Cosine Similarity）** = 点积 ÷（向量A长度 × 向量B长度）。先把向量归一化（长度变成 1），再算点积。这样只看方向，不看长度。
+
+<div class="callout callout-tip">
+<div class="callout-title">手算余弦相似度（4维向量）</div>
+          <p style="margin:0 0 6px">向量长度公式：|v| = √(v₁² + v₂² + v₃² + v₄²)</p>
+          <p style="margin:0 0 6px">|猫| = √(0.25² + 0.20² + 0² + 0²) = √0.1025 ≈ 0.320</p>
+          <p style="margin:0 0 6px">|老虎| = √(0.90² + 0.85² + 0² + 0²) = √1.5325 ≈ 1.238</p>
+          <p style="margin:0 0 6px">|金鱼| = √(0.05² + 0.02² + 0² + 1²) = √1.0029 ≈ 1.001</p>
+          <p style="margin:0 0 6px"><strong>cos(猫,老虎)</strong> = 0.395 ÷ (0.320 × 1.238) ≈ <strong>0.997</strong>（都是陆地食肉动物，方向几乎相同）</p>
+          <p style="margin:0 0 6px"><strong>cos(猫,狗)</strong> = 0.213 ÷ (0.320 × 0.673) ≈ <strong>0.987</strong></p>
+          <p style="margin:0 0 6px"><strong>cos(猫,兔子)</strong> = 0.035 ÷ (0.320 × 0.112) ≈ <strong>0.978</strong></p>
+          <p style="margin:0"><strong>cos(猫,金鱼)</strong> = 0.017 ÷ (0.320 × 1.001) ≈ <strong>0.052</strong>（一个陆生一个水生，方向几乎垂直）</p>
+        </div>
+        
+余弦相似度的范围是 [-1, 1]：
+
+        
+- **接近 1**：方向几乎相同，语义非常相似（猫和老虎 0.997，都是陆地食肉动物）
+- **接近 0**：方向垂直，语义无关（猫和金鱼 0.052，一个陆生一个水生）
+- **接近 -1**：方向相反，语义对立
+
+        
+大模型判断「词义相近」用的就是余弦相似度。注意：猫和金鱼的余弦相似度只有 0.052，因为金鱼的「水生」维度是 1 而猫是 0——**维度越多，区分能力越强，4 维向量已经能清楚区分陆生和水生动物。**
+
+        
+#### 另一种距离：欧氏距离
+
+        
+除了点积和余弦，还有**欧氏距离（Euclidean Distance）**：两个向量端点之间的直线距离。公式：√((x₁-y₁)² + (x₂-y₂)² + ...)。距离越小越相似。
+
+<div class="callout callout-tip">
+<div class="callout-title">欧氏距离对比</div>
+          <p style="margin:0 0 6px">距离(猫,老虎) = √((0.25-0.90)² + (0.20-0.85)²) = √(0.4225 + 0.4225) ≈ <strong>0.919</strong></p>
+          <p style="margin:0 0 6px">距离(猫,狗) = √((0.25-0.45)² + (0.20-0.50)²) = √(0.04 + 0.09) ≈ <strong>0.361</strong></p>
+          <p style="margin:0">距离(猫,兔子) = √((0.25-0.10)² + (0.20-0.05)²) = √(0.0225 + 0.0225) ≈ <strong>0.212</strong></p>
+        </div>
+        
+欧氏距离看的是「绝对位置差」，余弦相似度看的是「方向差」。在大模型中，词向量通常用余弦相似度，因为我们关心的是语义方向，而不是向量的绝对长度。
+
+        
+### 向量加法：把特征组合在一起
+
+        
+两个向量相加，就是对应位置的数字相加。直觉上，这是把两个特征组合在一起。
+
+<div class="callout callout-tip">
+<div class="callout-title">动物向量加法</div>
+          <p style="margin:0 0 6px">猫 + 老虎 = [0.25+0.90, 0.20+0.85, 0+0, 0+0] = [1.15, 1.05, 0, 0]</p>
+          <p style="margin:0 0 6px">含义：比老虎还大还凶的「超级猫科动物」（数值超过1是因为没有归一化）</p>
+          <p style="margin:0 0 6px">鸟 + 金鱼 = [0.15+0.05, 0.10+0.02, 1.0+0, 0+1.0] = [0.20, 0.12, 1.0, 1.0]</p>
+          <p style="margin:0">含义：既会飞又会水的「飞鱼」——向量加法能组合出自然界不存在的概念</p>
+        </div>
+        
+更经典的例子是词向量的「类比推理」：**国王 - 男人 + 女人 ≈ 女王**。这说明向量空间里藏着语义关系——减去「男性」特征、加上「女性」特征，就能从「国王」得到「女王」。大模型的词向量能自动学到这种关系，不需要人为指定。
+
+        
+### 高维向量：大模型里的词向量
+
+        
+上面的例子只用了 4 个维度（大小、凶猛、会飞、水生），但真实的词含义远比 4 个特征复杂。比如「猫」这个词，还包含：有没有毛、会不会抓老鼠、是不是宠物、叫声是什么、和人类的关系……这些都需要维度来表达。
+
+<div class="callout callout-tip">
+<div class="callout-title">不同模型的词向量维度</div>
+          <p style="margin:0 0 6px">本项目教学模型：<strong>256 维</strong>（教学用小模型）</p>
+          <p style="margin:0 0 6px">GPT-2：<strong>768 维</strong></p>
+          <p style="margin:0 0 6px">GPT-3：<strong>12288 维</strong></p>
+          <p style="margin:0">LLaMA-7B：<strong>4096 维</strong></p>
+        </div>
+        
+维度越高，能表达的特征越细腻，但计算量也越大（矩阵乘法的复杂度和维度平方成正比）。你可以把它想象成：用几千个数字来描述一个词的所有语义特征，而这些特征**不是人为指定的**，是模型自己从海量文本中自动学出来的——模型可能学到第 137 维代表「是否可爱」，第 2048 维代表「是否和水有关」，我们不需要提前定义。
+
+        
+这就是深度学习的魔力：**我们只提供数据和目标，模型自己发现有用的特征表示。**
+
+        
+### 总结
+
+        
+我们从「计算机怎么知道词和词的相似度」这个问题出发，经历了完整的迭代过程：
+
+        
+1. **编号方案**：给每个词一个编号 → 失败，编号无语义
+2. **一维分数**：用一个数字（如体型）表示 → 不够，一个维度装不下丰富含义
+3. **向量**：用一串数字表示一个词 → 成功，多个维度能表达丰富特征
+4. **点积**：量化相似度 → 有缺陷，受向量长度影响
+5. **余弦相似度**：归一化后只看方向 → 成熟方案，大模型的标准做法
+
+        
+向量是大模型处理语言的最基础工具——每个词、每个字、每个 token 都变成一个向量，所有计算（注意力、前馈网络、训练）都在向量空间中进行。理解了向量，就理解了大模型 80% 的数学基础。
+
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：亲手算向量相似度
+          </div>
+```text
+uv run python labs/01_vector.py
+```
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手计算向量加法、点积和余弦相似度，用数字证明「猫和老虎比猫和金鱼更像」。</p>
+        </div>
+        
+        
+### 代码精读：01_vector.py 核心
+
+```python
+# 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
+cat    = torch.tensor([0.25, 0.20, 0.0, 0.0])
+tiger  = torch.tensor([0.90, 0.85, 0.0, 0.0])
+shark  = torch.tensor([0.80, 0.75, 0.0, 1.0])
+rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])
+
+dot = torch.dot(cat, tiger)  # 点积：对应位置相乘再相加 = 0.395
+cos = torch.dot(cat, tiger) / (cat.norm() * tiger.norm())  # 余弦相似度 ≈ 0.997
+dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
+```
+        
+`torch.tensor()` 创建向量，`torch.dot()` 算点积，`.norm()` 算向量长度，`torch.norm(a-b)` 算欧氏距离。余弦相似度 = 点积 ÷ 长度乘积，只看方向不看长度。
+
+<div class="code-ref">对应代码：labs/01_vector.py</div>
+      
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：夹角越小，余弦相似度越高；长度不影响余弦</figcaption>
+        </figure>
+
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+```text
+uv run python labs/01_vector.py
+```
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
+        </div>
+## 常见错误
+
+- **直接比较不同长度向量的点积**。长向量天然占优，点积大不代表语义更像；比较前先归一化，或改用余弦。
+- **把余弦当成「一定是正数」**。范围是 `[-1, 1]`，方向相反时为负；阈值要按实际分布校准，不能默认从 0 开始。
+- **向量入库前忘了归一化**。用内积检索时，长文档会系统性地排在前面，看起来像「相关性高」。
+- **余弦和欧氏距离混用阈值**。两者尺度不同，同一个 0.8 在余弦里很相似、在距离里可能很远。
+- **用编号或单维分数代替向量**。编号无语义，单维装不下多特征，换个顺序结论就变。
+
+## 自检
+
+- [ ] 能手算两个 4 维向量的点积、模长和余弦相似度；
+- [ ] 能说出余弦相似度的取值范围，以及 1、0、-1 分别代表什么；
+- [ ] 能解释为什么词向量通常用余弦而不是原始点积；
+- [ ] 能说明「向量先归一化再用内积」和「直接算余弦」的关系；
+- [ ] 能跑通 `labs/01_vector.py`，并解释猫–老虎与猫–金鱼的分数差异。
+
+<div class="think-box exercise-box" id="exercises-ch2">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>猫·老虎 = 0.395，猫·金鱼 = 0.017，为什么余弦相似度分别约为 0.997 和 0.052？余弦到底看什么？</li>
+            <li>把猫的向量整体乘以 10，余弦相似度和欧氏距离分别怎么变？</li>
+            <li>运行 `labs/01_vector.py`，把猫的「会飞」维度从 0 改成 0.8，重新看猫–老虎、猫–金鱼的余弦相似度，并解释排序是否改变、为什么。</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>余弦是点积除以两个向量长度的乘积，只看方向、不看长度；猫和老虎方向接近，猫和金鱼方向差得多。</li>
+              <li>余弦不变（方向没变）；欧氏距离放大 10 倍。</li>
+              <li>余弦只看方向：猫的向量多出一个非零维度后模长变大、方向偏移，和老虎（会飞=0）的夹角变大，相似度下降；和金鱼的相似度也同样变化。排序是否翻转取决于偏移幅度，这说明「多加一个维度」就足以改变近邻关系，向量设计必须贴合任务。</li>
+            </ol>
+          </details>
+        </div>

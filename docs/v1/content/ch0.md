@@ -1,0 +1,141 @@
+---
+id: ch0
+order: 0
+number: '00'
+section: 入门
+title: AI 是什么
+subtitle: 从程序、机器学习到语言模型
+level: 入门
+duration: 10
+prereq: []
+objectives:
+- 区分普通程序与机器学习
+- 解释大模型为什么在预测下一个 token
+- 知道 Token、训练和推理分别是什么
+labs: []
+commands:
+- uv run python quickstart.py
+format: markdown
+---
+
+### 先打个比方
+
+        
+你用计算器算 1+1，它永远等于 2——这是**普通程序**，人把规则写死，机器照着执行。
+
+        
+但如果你给机器看一万张猫的照片，它自己总结出「猫有尖耳朵、胡须、四条腿」的规律，再给它一张新照片，它能判断「这是猫」——这就是**机器学习**，机器从数据里自己找规律。
+
+        
+大模型就是机器学习的一种：给它看海量的文字，它自己学会「下一个字该接什么」，于是就能聊天、写文章、写代码。
+
+        
+### 到底在说什么
+
+        
+从大到小，这几个概念的关系是：
+
+<div class="callout callout-tip">
+<div class="callout-title">AI 的家族树</div>
+          AI（人工智能） ⊃ 机器学习（让机器从数据中学） ⊃ 深度学习（用多层神经网络学） ⊃ 大语言模型（用海量文字训练的深度学习模型）
+        </div>
+        
+**大模型的本质只有一句话**：给它前面的文字，它预测下一个字最可能是什么。反复预测，就生成了一段完整的话。
+
+        
+比如输入「今天天气真」，模型算出下一个字的概率：「好」60%、「热」20%、「冷」5%……它挑概率最高的「好」，然后输入变成「今天天气真好」，再猜下一个字。
+
+        
+### 3 分钟数学速览
+
+        
+别慌，不需要你会算，只要知道这几个词在说什么就行：
+
+        
+- **向量**：就是一串数字。比如「[0.2, -0.5, 0.8]」是一个 3 维向量。大模型里一个词就用一串数字表示，数字越多，描述越精细。
+- **矩阵**：就是数字排成的表格。向量是一行，矩阵是好多行。模型里的「参数」就是一个大矩阵。
+- **相似度**：两个向量有多「像」。意思接近的词，它们的向量方向就接近，相似度就高。
+- **梯度**：想象你蒙着眼下山，脚往四周探一探，找到最陡的下坡方向，往那边走一步。梯度就是「最陡的下坡方向」，模型靠它知道参数该往哪调。
+- **损失（Loss）**：模型预测错了多少。Loss 越大，错得越离谱；训练就是想办法让 Loss 越来越小。
+
+        
+### 环境怎么搭
+
+        
+在开始之前，你只需要准备一样东西：
+
+        
+1. **命令提示符（cmd）**：Windows 自带的命令行工具。按 `Win + X`，选「终端」或「命令提示符」就能打开。项目脚本是原生 `.bat`，直接运行即可。
+
+        
+先确认电脑上装了 `uv`（本项目用它管理 Python 和依赖）。如果没有，按 `setup.bat` 的提示从 `https://astral.sh/uv` 安装一次即可。然后进入项目目录，运行：
+
+```text
+cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
+setup.bat -WithData
+```
+        
+脚本会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
+
+<div class="callout callout-warning" style="margin-top:12px">
+<div class="callout-title">不需要额外配置终端策略</div>
+          <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run LLM-Lab prepare</span>。</p>
+        </div>
+
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来看看：环境检测（setup.bat 完成后运行）
+          </div>
+```text
+uv run LLM-Lab doctor
+```
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
+          <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>[PASS] data.pretrain: xxxx 条，seq_len=512<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
+          <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>
+        </div>
+
+<div class="think-box">
+<div class="think-box-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+            自己想想看
+          </div>
+          <ol>
+            <li>大模型和搜索引擎有什么区别？为什么大模型能「创造」新内容，搜索引擎只能「找到」已有内容？</li>
+            <li>如果模型每次都选概率最高的下一个字，生成的文字会有什么问题？（提示：想想多样性）</li>
+          </ol>
+        </div>
+<div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
+## 总结
+
+AI、机器学习、深度学习、大语言模型是层层包含的关系：大模型用海量文本训练，本质是反复预测下一个 token。它不存储事实，而是把语言规律压进参数，所以既能流畅作答，也会编造细节。理解这一点，后面的 tokenizer、训练、推理和评估才有落点。
+
+## 常见错误
+
+- **把大模型当成数据库**。它不存原文，参数是压缩后的统计规律；问到训练里没有的细节，它会编一个通顺的答案。
+- **用「它理解了」解释一切**。预测下一个 token 是机制描述，「理解」是拟人化说法，混用会让你误判能力边界。
+- **以为训练和推理是一回事**。训练改参数，推理不改参数，只是重复前向；线上出问题先分清是哪一侧。
+- **忽略 token 与字的差别**。窗口、计费、截断都按 token 算，按字数估算会系统性偏小。
+
+## 自检
+
+- [ ] 能举一个「规则写死」和「从数据中学」的例子，并说明大模型属于哪一类；
+- [ ] 能用自己的话说清「预测下一个 token」如何变成一段完整回答；
+- [ ] 能区分 Token、训练、推理三个词，并说出各自发生在哪一步；
+- [ ] 能解释大模型为什么会「一本正经地胡说」，而不是查不到就说没有；
+- [ ] 能跑通 `uv run python quickstart.py`，并指出输出里哪部分是输入、哪部分是生成。
+
+<div class="think-box exercise-box" id="exercises-ch0">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>普通程序和机器学习程序的核心区别是什么？大模型属于哪一种？</li>
+            <li>为什么说「大模型的本质是预测下一个 token」？这和「理解语言」矛盾吗？</li>
+          <li>运行 `uv run python quickstart.py`，把训练步数从 200 改成 20 和 500 各跑一次，记录 loss 和生成文本的变化，并解释为什么步数翻倍不等于质量翻倍。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>普通程序由人把规则写死；机器学习从数据中找规律。大模型是机器学习/深度学习的一种，用海量文本训练。</li>
+              <li>生成时每一步都根据前文计算下一个 token 的概率。能稳定预测合理的下一个 token，说明模型压缩了语言规律；这不等同于人类理解，但足以完成很多语言任务。</li>
+            <li>20 步时 loss 还很高，输出基本是高频字和重复片段；500 步 loss 更低、文本更连贯，但提升幅度递减，甚至开始复述训练语料。原因是模型在有限数据上快速拟合，收益随步数递减，继续加步数会转向过拟合。判断标准是验证 loss 和样本质量，而不是步数多少。</li></ol>
+          </details>
+        </div>

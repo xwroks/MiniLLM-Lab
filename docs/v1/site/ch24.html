@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四代语言模型串讲 · LLM-Lab v1</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch24">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><strong>LLM-Lab v1</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a class="active" data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">24 · 全景串讲</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>串联 N-gram→FFNN→RNN→Transformer</li><li>解释每代技术解决的死结</li><li>理解并行性与长依赖的权衡</li></ul></div><div class="figure">
+<svg viewBox="0 0 750 130" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow24" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
+            </defs>
+            <line x1="30" y1="60" x2="670" y2="60" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow24)"/>
+            <circle cx="80" cy="60" r="8" fill="#3b82f6"/>
+            <text x="80" y="40" text-anchor="middle" fill="#1D4ED8" font-size="11" font-weight="bold">N-gram</text>
+            <text x="80" y="90" text-anchor="middle" fill="#5A6172" font-size="9">统计语言模型</text>
+            <circle cx="200" cy="60" r="8" fill="#3b82f6"/>
+            <text x="200" y="40" text-anchor="middle" fill="#1D4ED8" font-size="11" font-weight="bold">Word2Vec</text>
+            <text x="200" y="90" text-anchor="middle" fill="#5A6172" font-size="9">词向量</text>
+            <circle cx="320" cy="60" r="8" fill="#6366F1"/>
+            <text x="320" y="40" text-anchor="middle" fill="#4338CA" font-size="11" font-weight="bold">RNN/LSTM</text>
+            <text x="320" y="90" text-anchor="middle" fill="#5A6172" font-size="9">循环神经网络</text>
+            <circle cx="440" cy="60" r="8" fill="#06b6d4"/>
+            <text x="440" y="40" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="bold">Transformer</text>
+            <text x="440" y="90" text-anchor="middle" fill="#5A6172" font-size="9">注意力机制</text>
+            <circle cx="560" cy="60" r="8" fill="#22c55e"/>
+            <text x="560" y="40" text-anchor="middle" fill="#15803D" font-size="11" font-weight="bold">GPT/BERT</text>
+            <text x="560" y="90" text-anchor="middle" fill="#5A6172" font-size="9">预训练大模型</text>
+            <circle cx="650" cy="60" r="8" fill="#f59e0b"/>
+            <text x="650" y="40" text-anchor="middle" fill="#B45309" font-size="11" font-weight="bold">GPT-4/Claude</text>
+            <text x="650" y="90" text-anchor="middle" fill="#5A6172" font-size="9">多模态+Agent</text>
+            <text x="350" y="115" text-anchor="middle" fill="#5A6172" font-size="11">NLP技术演进：从统计到深度学习，从循环到注意力，从单任务到通用大模型</text>
+          </svg>
+          <p class="figure-caption"><strong>图 24-1</strong> NLP技术演进时间线：每一代技术都解决了上一代的核心局限，最终汇聚到Transformer大模型</p>
+        </div>
+<h3>一条主线：语言模型的演化史</h3>
+<p>把所有技术串成一条线，你会发现每一代技术的出现，都是为了解决上一代技术的致命缺陷：</p>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:15%"><col style="width:25%"><col style="width:30%"><col style="width:30%"></colgroup>
+            <thead><tr><th>代际</th><th>技术</th><th>解决了什么问题</th><th>留下了什么死结</th></tr></thead>
+            <tbody>
+              <tr><td>第1代</td><td>N-gram</td><td>用统计方法预测下一个词，简单可解释</td><td>稀疏灾难：组合太多，语料不够；固定窗口</td></tr>
+              <tr><td>第2代</td><td>FFNN LM</td><td>用词向量+神经网络解决稀疏问题</td><td>固定窗口：看不到更早的信息</td></tr>
+              <tr><td>第3代</td><td>RNN</td><td>用隐藏状态记住任意长度的历史</td><td>梯度消失：长距离依赖学不到；无法并行</td></tr>
+              <tr><td>第4代</td><td>LSTM</td><td>用门控机制解决梯度消失</td><td>仍然无法并行；长序列仍然慢</td></tr>
+              <tr><td>第5代</td><td>Transformer</td><td>用注意力机制直接看任意位置；完全并行</td><td>注意力计算量 O(n²)；长序列显存爆炸</td></tr>
+              <tr><td>第6代</td><td>工程优化</td><td>KV缓存、FlashAttention、稀疏注意力、MoE</td><td>推理成本仍高；模型能力仍有上限</td></tr>
+            </tbody>
+          </table>
+        </div>
+<h3>核心洞察</h3>
+<p>每一代技术都不是凭空出现的，而是在前一代的「死结」上长出来的。理解了这个演化逻辑，你就理解了为什么大模型是今天这个样子——它不是某个天才的灵光一现，而是几十年技术迭代的必然结果。</p>
+<h3>从参数到能力</h3>
+<p>Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。</p>
+<h3>三个坐标：表达能力、并行性、成本</h3>
+<p>判断一个架构，别只看它「新不新」，把它放到三个坐标上看：</p>
+<ol>
+<li><strong>表达能力</strong>：能不能表示长距离、组合性的依赖。N-gram 只能看固定窗口，FFNN 窗口固定且组合数随词表指数膨胀，RNN 理论上能记任意长但梯度会衰减，Transformer 让任意两个位置直接相连。</li>
+<li><strong>并行性</strong>：训练时一个 batch 里能同时算多少。RNN 的第 t 步必须等第 t−1 步，序列越长越串行；Transformer 一次矩阵乘法处理整个序列，把「时间维」换成了「矩阵维」。</li>
+<li><strong>成本</strong>：参数、显存、计算量。注意力的两两打分是 O(n²)，序列翻倍、打分矩阵就变四倍；KV Cache 让推理不必重算历史，但缓存本身随长度线性增长。</li>
+</ol>
+<p>把这三项放在一起看，所谓「代际」其实是三条曲线在不同硬件约束下的交点：GPU 并行算力便宜时，用 O(n²) 换并行是划算的；显存紧张、序列很长时，又要用稀疏注意力、线性注意力把 n² 压回去。同一个架构在不同约束下会有不同的最优实现，这也是为什么「哪种模型最好」没有脱离场景的答案。</p>
+<h3>旧技术为什么没有消失</h3>
+<p>演化不是替换。N-gram 仍在输入法、拼写纠错和缓存里，因为它查表即可、延迟极低；RNN 仍在流式语音和低延迟场景里，因为它的状态可以边来边算，不需要等整个序列。判断该用哪一代，先问三个问题：序列有多长、延迟预算是多少、并发和显存哪个更紧张，再决定要不要为全局注意力付 n² 的代价。</p>
+<h2>总结</h2>
+<p>四代模型不是简单的替换关系，而是每一步都在「表达能力、并行性、成本」之间重新取舍：N-gram 用统计换简单，FFNN 用连续表示换泛化，RNN 用隐状态换长依赖却输掉并行，Transformer 用注意力同时拿到全局依赖和并行，代价是 O(n²) 的计算与随长度增长的 KV Cache。理解这条主线，才能判断一个新架构到底在解决哪一维的问题，而不是只记住它的名字。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>把技术演化当成简单替换</strong>。N-gram 仍用在检索、拼写纠错和缓存里，RNN 仍用在流式与低延迟场景；新架构不是把旧技术全部淘汰。</li>
+<li><strong>把 Transformer 的成功只归因于注意力</strong>。数据规模、并行训练、残差与归一化、工程栈同样关键，缺一项都复现不出同样的效果。</li>
+<li><strong>把参数量直接等同于能力</strong>。MoE 的总参数很大但每 token 只激活一部分，比较模型时要看激活参数、数据量和训练 token 数。</li>
+<li><strong>以为 O(n²) 已经被解决</strong>。KV Cache、FlashAttention 优化的是常数和显存占用，标准注意力的两两交互仍是 O(n²)。</li>
+<li><strong>把「代际」理解成线性进步</strong>。每一代都是在特定约束下的取舍，换一个约束（显存、延迟、数据量），最优选择可能反过来。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能说出 N-gram、FFNN、RNN/LSTM、Transformer 各自解决什么死结、又留下什么；</li>
+<li>[ ] 能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制；</li>
+<li>[ ] 能说明 KV Cache 属于哪一层优化，它省的是计算还是显存；</li>
+<li>[ ] 能区分总参数与激活参数，并解释 MoE 为什么能用大总参数换低推理成本；</li>
+<li>[ ] 能举出一个「旧技术仍在用」的例子，并说明它为什么没被替代。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch24">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>从 N-gram → FFNN → RNN/LSTM → Transformer，每一代主要在解决上一代的什么死结？</li>
+            <li>为什么 Transformer 比 RNN 更容易并行训练？</li>
+          <li>运行 <code>labs/14_transformer.py</code>，把 <code>n_heads</code> 从 4 改成 8、再把 <code>d_model</code> 从 32 改成 64，分别记录每个头的维度、投影参数量和单次前向耗时，说明 Transformer 的能力和成本是怎么一起涨的。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>N-gram 解决计数但稀疏且窗口固定；FFNN 用连续表示缓解稀疏；RNN 引入记忆但难并行、长依赖易衰减；Transformer 用注意力实现全局依赖和并行。</li>
+              <li>RNN 必须按时间步串行计算隐藏状态；注意力的每个位置可以同时和所有位置计算，训练时能并行处理整个序列。</li>
+            <li><code>n_heads</code> 4→8 时 head_dim 从 8 降到 4，Q/K/V 投影的总参数不变，只是观察视角变多；<code>d_model</code> 32→64 时投影参数按平方增长（约 4 倍），FFN 和 LM Head 同步变大，单次前向更慢。能力来自容量和视角，成本随 <code>d_model</code> 平方、随序列长度平方增长，选型要同时看三者。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch23.html">← 23 混合专家 MoE 与蒸馏</a>
+<a href="ch25.html">25 前沿与未来 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

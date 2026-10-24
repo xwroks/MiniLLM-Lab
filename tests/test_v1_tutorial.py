@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD_PATH = ROOT / "docs" / "v1" / "build.py"
+
+
+def load_build():
+    spec = importlib.util.spec_from_file_location("v1_build", BUILD_PATH)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_v1_sources_have_unique_metadata_and_existing_labs():
+    build = load_build()
+    chapters = build.load_sources(build.DEFAULT_CONTENT)
+    assert len(chapters) == 36
+    ids = [chapter["id"] for chapter in chapters]
+    numbers = [str(chapter["number"]) for chapter in chapters]
+    assert len(ids) == len(set(ids))
+    assert len(numbers) == len(set(numbers))
+    assert [float(chapter["order"]) for chapter in chapters] == sorted(
+        float(chapter["order"]) for chapter in chapters
+    )
+    ids = {chapter["id"] for chapter in chapters}
+    for chapter in chapters:
+        assert chapter["title"], f"{chapter['id']} 缺少主标题"
+        assert chapter["subtitle"], f"{chapter['id']} 缺少副标题"
+        assert chapter["level"] in {"入门", "核心", "进阶", "选读", "实战"}
+        assert int(chapter["duration"]) > 0
+        for prereq in chapter.get("prereq") or []:
+            assert prereq in ids, f"{chapter['id']} 引用了不存在的前置章节: {prereq}"
+        assert "——" not in chapter["title"], f"{chapter['id']} 主标题仍含破折号"
+        assert "？" not in chapter["title"], f"{chapter['id']} 主标题仍含问号"
+        assert len(chapter["title"]) <= 16, f"{chapter['id']} 主标题过长"
+        assert len(chapter["subtitle"]) <= 28, f"{chapter['id']} 副标题过长"
+        for lab in chapter.get("labs") or []:
+            assert (ROOT / lab).is_file(), f"{chapter['id']} 引用了不存在的 lab: {lab}"
+        for experiment in chapter.get("experiments") or []:
+            assert (ROOT / experiment).is_file(), f"{chapter['id']} 引用了不存在的 experiment: {experiment}"
+
+
+def test_v1_build_pages_links_and_exercises(tmp_path):
+    build = load_build()
+    site = tmp_path / "site"
+    written = build.build_site(out_dir=site)
+    assert len(written) == 41
+    assert (site / "index.html").is_file()
+    assert (site / "exercises.html").is_file()
+    assert (site / "search.html").is_file()
+    assert (site / "search.json").is_file()
+    assert (tmp_path / "book.md").is_file()
+    search_data = json.loads((site / "search.json").read_text(encoding="utf-8"))
+    assert len(search_data) == 36
+    for name in ("theme.css", "v1.css", "diagram-anim.css"):
+        assert (site / name).is_file()
+
+    pages = sorted(site.glob("*.html"))
+    all_ids = {}
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        ids = re.findall(r'id="([^"]+)"', text)
+        assert len(ids) == len(set(ids)), f"{page.name} 有重复 id"
+        all_ids[page.name] = set(ids)
+
+    exercises = (site / "exercises.html").read_text(encoding="utf-8")
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        for href in re.findall(r'<(?:a|link)[^>]+href="([^"]+)"', text):
+            if href.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            target, _, anchor = href.partition("#")
+            if target.endswith(".html"):
+                target_path = (site / target).resolve()
+                assert target_path.is_file(), f"{page.name} -> missing {href}"
+                if anchor:
+                    assert anchor in all_ids.get(target_path.name, set()), f"{page.name} -> missing anchor {href}"
+            elif target == "../book.md":
+                assert (tmp_path / "book.md").is_file()
+            elif target.endswith(".md"):
+                assert (tmp_path / target.replace("site/", "")).is_file() or (tmp_path / target).is_file()
+            elif target.endswith(".css"):
+                assert (site / target).is_file()
+        for src in re.findall(r'<img[^>]+src="([^"]+)"', text):
+            if src.startswith("../../diagrams/"):
+                assert (ROOT / "docs" / "diagrams" / src.split("../../diagrams/", 1)[1]).is_file()
+            elif src.startswith("data:"):
+                continue
+            else:
+                assert (site / src).exists(), f"{page.name} -> missing image {src}"
+
+    for chapter in build.load_sources(build.DEFAULT_CONTENT):
+        if chapter["_has_exercises"]:
+            anchor = "basic0" if chapter["id"] == "basics" else f'exercises-{chapter["id"]}'
+            assert f"{build.page_name(chapter)}#{anchor}" in exercises
+
+
+def test_v1_chapter_headers_start_with_number(tmp_path):
+    build = load_build()
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+
+    for chapter in build.load_sources(build.DEFAULT_CONTENT):
+        text = (site / build.page_name(chapter)).read_text(encoding="utf-8")
+        labels = re.findall(r'<span class="chapter-num">([^<]*)</span>', text)
+        assert labels, f"{chapter['id']} 缺少章节标签"
+        assert all("CHAPTER" not in label.upper() for label in labels), (
+            f"{chapter['id']} 的标签仍含 CHAPTER: {labels}"
+        )
+        cleaned = [label.strip() for label in labels]
+        if chapter["id"] == "basics":
+            assert cleaned[0].startswith("基础卷"), f"{chapter['id']} 的标签格式异常: {cleaned[0]}"
+        else:
+            assert len(cleaned) == 1, f"{chapter['id']} 的章节标签数量异常: {cleaned}"
+            number = str(chapter["number"])
+            assert cleaned[0] == f"{number} · {chapter['section']}", (
+                f"{chapter['id']} 的标签格式异常: {cleaned[0]}"
+            )
+
+
+def test_v1_committed_site_is_current(tmp_path):
+    build = load_build()
+    tmp_site = tmp_path / "site"
+    build.build_site(out_dir=tmp_site)
+
+    committed_site = ROOT / "docs" / "v1" / "site"
+    generated = {
+        path.relative_to(tmp_site).as_posix(): path
+        for path in tmp_site.rglob("*")
+        if path.is_file()
+    }
+    committed = {
+        path.relative_to(committed_site).as_posix(): path
+        for path in committed_site.rglob("*")
+        if path.is_file()
+    }
+    assert generated.keys() == committed.keys(), "v1 site 文件集合与构建结果不一致"
+    for name, path in generated.items():
+        assert path.read_bytes() == committed[name].read_bytes(), f"v1 site 过期: {name}"
+    assert (tmp_path / "book.md").read_bytes() == (ROOT / "docs" / "v1" / "book.md").read_bytes()
+
+
+def test_v1_build_is_deterministic(tmp_path):
+    build = load_build()
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    build.build_site(out_dir=first)
+    first_book = (tmp_path / "book.md").read_bytes()
+    build.build_site(out_dir=second)
+    second_book = (tmp_path / "book.md").read_bytes()
+    assert first_book == second_book
+    for path in sorted(first.iterdir()):
+        if path.is_file():
+            assert path.read_bytes() == (second / path.name).read_bytes(), f"{path.name} 构建结果不一致"

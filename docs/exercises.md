@@ -3,26 +3,11 @@
 > 用法：先读对应章节、跑完实验，再做题；先自己写答案，再展开对照。
 > 各章末尾也内嵌了同一组「练习 + 折叠答案」，方便读完即做；本文件用于集中复习。
 > 基础卷的 10 个小测已内嵌在教程里，本文件从主教程第 0 章开始，并附 30 个 lab 的「改一改」任务。
-> 23–30 为 v2 新增的评估、LoRA、RAG、Agent、安全、量化、长上下文和 Capstone 实验。
-> 对应教程：[docs/ai-tutorial.md](ai-tutorial.md)；学习路线：[docs/guide.md](guide.md)。
-
-> **章节编号警告：** 本文件的「第 0–10 章」只对应 **Markdown 主教程**
-> `docs/ai-tutorial.md` 的 11 章，**不是** HTML 分章教程的 00–25 章。
-> HTML 教程每章末尾的练习请使用 [docs/tutorial/exercises.html](tutorial/exercises.html)。
+> 23–30 为评估、LoRA、RAG、Agent、安全、量化、长上下文和 Capstone 实验。
+> 对应教程：[docs/v1/site/index.html](v1/site/index.html)；学习路线：[docs/guide.md](guide.md)。
 >
-> | Markdown 章 | HTML 章 |
-> |---|---|
-> | 第 0 章 | 01 |
-> | 第 1 章 | 16 |
-> | 第 2 章 | 12 |
-> | 第 3 章 | 14 |
-> | 第 4 章 | 15 / 17 |
-> | 第 5 章 | 18 |
-> | 第 6 章 | 19 |
-> | 第 7 章 | 20 |
-> | 第 8 章 | 21 |
-> | 第 9 章 | 22 |
-> | 第 10 章 | 23 / 24 |
+> 下面「主教程章节练习」按主题整理；完整的分章练习与折叠答案在
+> [docs/v1/site/exercises.html](v1/site/exercises.html)。
 
 ## 一、主教程章节练习
 

@@ -17,14 +17,14 @@
 - 💾 **不 OOM**：理论估算 + GPU 真实前向反向实测校准 batch，万一 OOM 自动减半重试
 - 📊 **实验可记录**：每次训练自动保存配置、loss 曲线、生成样本
 - 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、阶段终点 checkpoint（`*_best.pth`）
-- ✅ **可检验**：30 个可运行实验（22 个基础 lab + 8 个 v2 实战 lab）、
+- ✅ **可检验**：30 个可运行实验（22 个基础 lab + 8 个实战 lab）、
   每章末尾「练习 + 折叠答案」
-  （[练习索引](docs/tutorial/exercises.html)）、30 个 lab 的「改一改」任务
+  （[练习索引](docs/v1/site/exercises.html)）、30 个 lab 的「改一改」任务
   （[docs/exercises.md](docs/exercises.md)），教程命令与链接有自动化一致性测试
 - 🎬 **可视化**：21 张动画 SVG（教程所有图表均为 SVG 动画，统一线宽/字号/
   箭头/圆角规范）+ 6 个交互演示（浅色主题，与正文视觉一致：Softmax 温度、
   梯度下降、分词、注意力热力图、多头切换、残差开关），纯 SVG/CSS/JS、
-  无外部依赖（[视觉图集](docs/tutorial/visuals.html)）
+  无外部依赖（[教程首页](docs/v1/site/index.html)）
 - 🎚️ **三阶段真实训练**：预训练 → SFT（只学 assistant 回复）→ DPO（真偏好对齐）
 - 🖥️ **本地训练控制台**：任务、训练、checkpoint、评估、生成、服务、全功能监控和告警统一 Web 管理，空闲时不加载模型
 
@@ -83,8 +83,8 @@ uv run python quickstart.py
 
 🎉 恭喜！你已经跑通了整个流程！
 
-> **教程 v2 已成为默认入口**：[docs/v2/site/index.html](docs/v2/site/index.html)。
-> v1 稳定版保留在 [docs/tutorial/index.html](docs/tutorial/index.html)，便于对照和回滚。
+> **教程入口**：[docs/v1/site/index.html](docs/v1/site/index.html)。
+> v1 是当前唯一维护的教程主线，后续版本都从这一版分支扩展。
 
 ### 3. 开始系统学习
 
@@ -226,17 +226,16 @@ LLM-Lab/
 ├── checkpoints/            # 模型权重
 │
 └── docs/
-    ├── ai-tutorial.html    # 教程入口（跳转到 v2 默认教程）
-    ├── ai-tutorial.md      # 零基础 AI 学习教程（Markdown 版）
-    ├── exercises.md        # 章节练习集中复习版（Markdown 11 章）
+    ├── index.html          # 教程入口（跳转到 v1 教程）
+    ├── exercises.md        # 章节练习集中复习版
     ├── guide.md            # 学习指南
     ├── faq.md              # 常见问题
     ├── architecture.md     # 架构说明
     ├── deployment.md       # 跨平台部署与离线模式
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
-    ├── tutorial/           # v1 稳定版 HTML 分章教程
-    ├── v2/                 # v2 默认教程（单一内容源）
+    ├── diagrams/           # 共享动画 SVG
+    ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
     └── dev/                # 开发过程文档（规划与设计记录）
 ```
 

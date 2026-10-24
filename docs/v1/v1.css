@@ -1,0 +1,165 @@
+/* LLM-Lab v1 教程布局：单页面 + 固定侧栏 */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.8;
+  font-size: 16px;
+}
+.v1-layout { display: flex; min-height: 100vh; }
+.v1-sidebar {
+  width: 270px;
+  flex: 0 0 270px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  padding: 22px 14px 30px;
+}
+.v1-brand { padding: 0 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.v1-brand strong { display: block; color: var(--accent); font-size: 19px; letter-spacing: -0.02em; }
+.v1-brand span { display: block; color: var(--text-muted); font-size: 11px; margin-top: 4px; }
+.v1-nav { display: flex; flex-direction: column; gap: 2px; }
+.v1-group { margin: 14px 10px 4px; color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.v1-nav a {
+  display: block;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.v1-nav a:hover { background: var(--accent-light); color: var(--accent); }
+.v1-nav a.active { background: var(--accent); color: #fff; }
+.v1-nav a .v1-num { display: inline-block; width: 28px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.v1-nav a.active .v1-num { color: rgba(255,255,255,.72); }
+.v1-main { flex: 1; min-width: 0; }
+.v1-content { max-width: 980px; margin: 0 auto; padding: 42px 40px 90px; }
+.v1-content .chapter { margin: 0 0 44px; }
+.v1-content .chapter-header { display: block; margin-bottom: 30px; }
+.v1-content .chapter-num { display: block; margin-bottom: 10px; }
+.v1-content .chapter h1 {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.chapter pre {
+  background: var(--bg-code);
+  color: var(--code-text);
+  padding: 16px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 16px 0;
+}
+.chapter pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+.chapter :not(pre) > code {
+  background: var(--bg-code-inline);
+  color: var(--accent-hover);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.chapter-subtitle {
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 8px 0 0;
+}
+.chapter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: -14px 0 20px;
+}
+.chapter-meta a { color: var(--accent); text-decoration: none; }
+.v1-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 600;
+}
+.chapter-objectives {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 14px 18px;
+  margin: 0 0 24px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.chapter-objectives strong { display: block; color: var(--text); margin-bottom: 6px; }
+.chapter-objectives ul { margin: 0; padding-left: 20px; }
+.chapter-objectives li { margin: 3px 0; }
+.v1-nav a.visited::after { content: "✓"; float: right; color: #16A34A; font-size: 11px; }
+.v1-nav a.active.visited::after { color: rgba(255,255,255,.8); }
+.v1-search { max-width: 760px; }
+.v1-search input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: #fff;
+}
+.v1-search input:focus { outline: 2px solid var(--accent-light); border-color: var(--accent); }
+.v1-search-results { display: grid; gap: 12px; margin-top: 18px; }
+.v1-content .chapter:first-child .chapter-header { margin-top: 0; }
+.v1-kicker { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .08em; margin: 0 0 8px; }
+.v1-hero { padding: 16px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
+.v1-hero h1 { font-family: var(--font-serif); font-size: 38px; line-height: 1.25; margin: 0 0 12px; }
+.v1-hero p { color: var(--text-secondary); margin: 0; max-width: 720px; }
+.v1-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.v1-card {
+  display: block;
+  padding: 15px 17px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+  transition: .15s;
+}
+.v1-card:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(79,70,229,.08); }
+.v1-card strong { display: block; color: var(--accent); font-size: 14px; }
+.v1-card .v1-card-subtitle { display: block; color: var(--text-secondary); font-size: 13px; margin-top: 3px; }
+.v1-card .v1-card-meta { display: block; color: var(--text-muted); font-size: 11px; margin-top: 6px; }
+.v1-pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14px; }
+.v1-pager a { color: var(--accent); text-decoration: none; }
+.v1-pager span { color: var(--text-muted); }
+.v1-back { margin: 0 0 24px; font-size: 13px; }
+.v1-back a { color: var(--text-muted); text-decoration: none; }
+.v1-back a:hover { color: var(--accent); }
+.v1-note { margin-top: 28px; padding: 12px 16px; background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; color: var(--text-secondary); font-size: 13px; }
+@media (max-width: 900px) {
+  .v1-layout { display: block; }
+  .v1-sidebar { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .v1-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v1-content { padding: 28px 18px 60px; }
+  .v1-hero h1 { font-size: 30px; }
+  .v1-content .chapter h1 { font-size: 26px; }
+  .chapter-subtitle { font-size: 14px; }
+}
+@media (max-width: 620px) {
+  .v1-nav { grid-template-columns: 1fr; }
+  .v1-grid { grid-template-columns: 1fr; }
+  .v1-hero h1 { font-size: 26px; }
+}

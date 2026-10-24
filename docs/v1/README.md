@@ -1,0 +1,96 @@
+# LLM-Lab 教程 v1（主线版）
+
+v1 是当前唯一维护的教程版本：**单一内容源生成 HTML、Markdown 和练习索引**。
+后续版本都从这一版分支扩展，共享 `labs/`、`experiments/` 与
+`pipeline/`；不再保留旧版教程目录。
+
+## 当前状态
+
+| 项目 | 状态 |
+|---|---|
+| 内容源 | `content/`，36 个章节源（00–33、12B、基础卷） |
+| HTML 生成 | `site/`，含首页、章节页、练习索引、搜索 |
+| Markdown 生成 | `book.md` |
+| 章节正文 | 全部 Markdown；代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
+| 章节元数据 | 36 章均有 level/duration/prereq/objectives/commands |
+| 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
+| 练习 | 每章源文件内保留「练习 + 折叠答案」；非基础卷均为 3 题 |
+| 搜索 | `site/search.html` + 生成式索引 |
+| 阅读进度 | 浏览器 localStorage；侧栏显示已读 ✓ |
+
+## 生成
+
+```bat
+uv run python docs\v1\build.py
+```
+
+生成：
+
+```text
+docs/v1/site/index.html        教程首页
+docs/v1/site/ch0.html ...      分章 HTML（00–33 + 12B）
+docs/v1/site/basics.html       基础卷
+docs/v1/site/exercises.html    章节练习索引
+docs/v1/site/search.html       搜索
+docs/v1/book.md                整书 Markdown
+```
+
+站点入口：[`site/index.html`](site/index.html)。
+
+## 内容源格式
+
+```markdown
+---
+id: ch2
+order: 2
+number: "02"
+section: 数学基础
+title: 向量与相似度
+subtitle: 计算机怎么表示「相似」
+level: 入门
+duration: 35
+prereq: [ch1]
+objectives:
+  - 用向量表示事物
+  - 计算点积、余弦与欧氏距离
+labs:
+  - labs/01_vector.py
+commands:
+  - uv run python labs/01_vector.py
+---
+
+正文（图表和折叠答案可用受控 HTML；代码统一写围栏）
+```
+
+`id / order / number / section / title / subtitle / level / duration / prereq`
+必须存在；`order` 决定侧栏和前后章顺序。主标题控制在 16 个字符以内，
+采用完整命名，不使用 `——` 或问号；副标题控制在 28 个字符以内。
+
+正文中的 `id="exercises-*"` 会被自动收进练习索引；`labs` / `experiments`
+列出本章引用的可运行案例，构建测试会检查文件是否存在。
+
+## 内容质量
+
+质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)。全 35 个非基础卷章节已通过自动化门槛：
+Markdown 正文、净字符 ≥ 1,200（实际均 ≥ 1,820）、3 条目标、可运行命令、
+3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的
+常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复
+题目检测和练习类型校验。
+
+## 版本与分支
+
+- **v1 是基线**：直接修改 `docs/v1/content/`，重新生成站点与整书。
+- **后续版本**：从 v1 新建独立目录或分支承接改动，复用同一套
+  `labs/`、`experiments/` 和测试；不要原地重写 v1 的章节历史。
+- **兼容范围**：章节编号、练习锚点、搜索索引和 `book.md` 结构属于 v1 的
+  公开接口，改动时同步更新相关测试。
+
+## 生成物与源的一致性
+
+`tests/test_v1_tutorial.py` 会：
+
+- 构建到临时目录，检查 36 个章节页、首页、练习索引、搜索和整书 Markdown；
+- 检查每个源文件 front matter 的 id/order/number 唯一且有序；
+- 检查所有 `labs` 路径存在；
+- 检查生成页面链接、锚点、内联 SVG 和重复 id；
+- 检查重复构建结果一致。

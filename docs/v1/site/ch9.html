@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>反向传播 · LLM-Lab v1</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch9">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><strong>LLM-Lab v1</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a class="active" data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解链式法则在反向传播中的作用</li><li>知道为什么要保存前向激活</li><li>解释梯度累加与 zero_grad</li></ul></div><div class="figure">
+<svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
+              <marker id="arrow9r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker>
+            </defs>
+            <circle cx="80" cy="60" r="20" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="65" text-anchor="middle" fill="#1D4ED8" font-size="12">x</text>
+            <circle cx="80" cy="160" r="20" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="80" y="165" text-anchor="middle" fill="#1D4ED8" font-size="12">w</text>
+            <circle cx="220" cy="110" r="25" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="220" y="108" text-anchor="middle" fill="#4338CA" font-size="11">乘法</text>
+            <text x="220" y="125" text-anchor="middle" fill="#5A6172" font-size="9">z=x·w</text>
+            <circle cx="380" cy="110" r="25" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="380" y="108" text-anchor="middle" fill="#0E7490" font-size="11">激活</text>
+            <text x="380" y="125" text-anchor="middle" fill="#5A6172" font-size="9">y=f(z)</text>
+            <circle cx="520" cy="110" r="25" fill="#FEF2F2" stroke="#ef4444" stroke-width="2"/>
+            <text x="520" y="108" text-anchor="middle" fill="#B91C1C" font-size="11">损失</text>
+            <text x="520" y="125" text-anchor="middle" fill="#5A6172" font-size="9">L=(y-t)²</text>
+            <line x1="100" y1="65" x2="195" y2="100" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="100" y1="155" x2="195" y2="120" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="245" y1="110" x2="355" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <line x1="405" y1="110" x2="495" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
+            <path d="M 500 135 Q 450 180 400 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <path d="M 360 135 Q 300 180 240 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <path d="M 200 135 Q 140 180 100 175" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <text x="300" y="200" text-anchor="middle" fill="#5A6172" font-size="11">前向传播（蓝）：x→z→y→L &#160;&#160; 反向传播（红虚线）：∂L/∂w 逐层传回</text>
+          </svg>
+          <p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向算输出和损失，反向用链式法则把梯度逐层传回，更新每个参数</p>
+        </div>
+<h3>开场问题</h3>
+<p>梯度下降需要知道每个参数的梯度——损失对这个参数的偏导数。但神经网络有几百万个参数，层层嵌套，怎么高效地算出所有梯度？一个输出层的错误，怎么「反推」到第一层的某个权重，告诉它该负多大责任？</p>
+<h3>最小方案：每个参数都手动算偏导</h3>
+<p>最朴素的想法：对每个参数，用定义算偏导——把参数加一个很小的ε，看损失变了多少，除以ε。但这要做几百万次前向传播，每次都要跑一遍整个网络，慢到根本不可行。</p>
+<h3>发现不足：数值微分太慢</h3>
+<p>一个有100万参数的网络，用数值微分算梯度要跑100万次前向传播。每次前向传播可能要几秒，那算一次梯度就要几十天。我们需要一个更聪明的方法，一次就能算出所有参数的梯度。</p>
+<h3>迭代：链式法则 + 反向传播</h3>
+<p>微积分里有个<strong>链式法则</strong>：复合函数的导数等于各层导数的乘积。神经网络就是一个巨大的复合函数，所以可以用链式法则从后往前逐层算梯度——这就是<strong>反向传播（Backpropagation）</strong>。</p>
+<h3>反向传播的两步</h3>
+<p><strong>第一步：前向传播</strong>。从输入到输出，逐层计算，保存每一层的中间结果（激活值、加权和等）。最后算出损失。</p>
+<p><strong>第二步：反向传播</strong>。从输出层开始，先算损失对输出的梯度，然后用链式法则逐层往前传。每一层利用后一层传来的梯度和本层保存的中间结果，算出本层参数的梯度，再把梯度传给前一层。</p>
+<div class="callout callout-tip">
+<div class="callout-title">用一个两层网络走一遍</div>
+          <p style="margin:0 0 8px">网络：输入x → 隐藏层h=σ(W1·x+b1) → 输出y=W2·h+b2 → 损失L</p>
+          <p style="margin:0 0 8px">前向：算出h和y，保存下来。算出L。</p>
+          <p style="margin:0 0 8px">反向：先算∂L/∂y，再算∂L/∂W2 = ∂L/∂y · h^T，∂L/∂h = W2^T · ∂L/∂y</p>
+          <p style="margin:0">再算∂L/∂W1 = ∂L/∂h · σ'(W1·x+b1) · x^T。一次前向+一次反向，所有梯度都算好了。</p>
+        </div>
+<h3>为什么叫「反向」</h3>
+<p>因为梯度的计算方向和数据流方向相反。数据从输入流向输出（前向），梯度从输出流向输入（反向）。每一层的梯度都依赖后一层的梯度，所以必须从后往前算。</p>
+<h3>梯度消失和梯度爆炸</h3>
+<p>反向传播把梯度层层相乘。如果每层的梯度都小于1，乘几十层后梯度就趋近于0——<strong>梯度消失</strong>，前面的层学不到东西。如果每层梯度都大于1，乘几十层后梯度就爆炸——<strong>梯度爆炸</strong>，训练不稳定。这就是为什么深层网络需要残差连接、LayerNorm、好的初始化等技术来保证梯度顺畅传递（Transformer章节详细讲）。</p>
+<h3>PyTorch 自动帮你做</h3>
+<p>你不需要手动推导反向传播。PyTorch 的 <code>autograd</code> 会自动记录计算图，调用 <code>loss.backward()</code> 时自动用链式法则算出所有参数的梯度。你只需要定义前向传播，反向传播是免费的。</p>
+<h3>总结</h3>
+<p>从「怎么高效算几百万个梯度」出发，我们发现数值微分太慢，于是用链式法则从后往前逐层算——反向传播。一次前向保存中间结果，一次反向算出所有梯度。这是神经网络训练的核心算法，也是深度学习能工作的基础。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：亲手实现反向传播
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/08_backprop.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">不使用PyTorch的autograd，亲手实现一个两层网络的前向和反向传播，理解梯度怎么流动。</p>
+        </div>
+<h3>代码精读：08_backprop.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python">x = torch.tensor(2.0, requires_grad=True)
+g = 2 * x + 1  # 中间函数
+y = g ** 2  # 最终输出
+y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10
+print(x.grad)  # 10.0（链式法则自动完成）
+</code></pre>
+</div><p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。</p>
+<div class="code-ref">对应代码：labs/08_backprop.py</div>
+<pre><code>    &lt;hr class=&quot;section-divider&quot;&gt;
+</code></pre>
+<h3>链式法则</h3>
+<p>如果 y = f(g(x))，那么 dy/dx = dy/dg × dg/dx。梯度像接力棒一样，从输出一层层传回输入。</p>
+<div class="callout">
+          <strong>对应实验：</strong><span class="inline-code">labs/08_backprop.py</span>——手算一个两层网络的梯度，验证和 PyTorch 结果一致。
+        </div>
+<h3>为什么叫反向传播？</h3>
+<p>前向传播：输入 → 层1 → 层2 → loss（从输入到输出）。</p>
+<pre><code>    反向传播：loss → 层2梯度 → 层1梯度（从输出往回传）。
+</code></pre>
+<p>每一层只需要：记住前向时的输入和输出，收到后面传来的梯度，用链式法则算出自己参数的梯度，再把梯度继续往前传。</p>
+<h3>PyTorch 自动求导</h3>
+<p>你不需要手算梯度！只要设置 <code>requires_grad=True</code>，前向传播算出 loss，调用 <code>loss.backward()</code>，所有参数的 <code>.grad</code> 就自动填好了。优化器会读取梯度并更新参数。</p>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/08_backprop.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
+        </div>
+## 常见错误
+<ul>
+<li><strong>忘记 <code>zero_grad()</code></strong>。<code>.grad</code> 是累加的，不清零会把上一轮的梯度也算进来。</li>
+<li><strong>冻结了参数却没关 <code>requires_grad</code></strong>。白算梯度、白占显存，还可能被优化器误更新。</li>
+<li><strong>在 <code>no_grad</code> 里训练</strong>。计算图没建起来，<code>backward()</code> 直接报错。</li>
+<li><strong>用 in-place 操作改中间张量</strong>。反向传播需要的前向值被覆盖，梯度算错或报错。</li>
+<li><strong>以为 <code>.grad</code> 是本轮梯度</strong>。它一直是累加值，必须配合清零才等于本轮。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用链式法则手推一个两层网络的梯度；</li>
+<li>[ ] 能解释为什么前向要保存中间激活，代价是什么；</li>
+<li>[ ] 能说清 <code>loss.backward()</code> 与 <code>optimizer.step()</code> 各自做什么；</li>
+<li>[ ] 能解释梯度消失和梯度爆炸的成因及三种缓解手段；</li>
+<li>[ ] 能跑通 <code>labs/08_backprop.py</code>，并把自动求导结果和手算对上。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch9">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>链式法则在反向传播中起什么作用？为什么前向时要保存中间激活？</li>
+            <li>PyTorch 里 loss.backward() 之后参数的 .grad 是什么？为什么每轮更新前要 zero_grad()？</li>
+          <li>运行 <code>labs/08_backprop.py</code>，把输入 <code>x</code> 从 2.0 改成 -1.0，先手算 <code>dy/dx</code> 再和输出对比，说明链式法则里哪一项变了。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>反向传播用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层梯度时直接复用。</li>
+              <li>.grad 是 loss 对该参数的梯度；PyTorch 默认累加梯度，不清零会把上一轮的梯度也加进来。</li>
+            <li>y=(2x+1)²，dy/dx=4(2x+1)；x=-1 时 g=-1，dy/dx=-4。变的是外层对 g 的导数 <code>2g</code>，而 <code>dg/dx=2</code> 不变；链式法则把两项相乘，所以符号会跟着翻转。手算和自动求导对不上时，先查中间变量，而不是怀疑框架。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch8.html">← 08 损失函数</a>
+<a href="ch10.html">10 完整神经网络 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

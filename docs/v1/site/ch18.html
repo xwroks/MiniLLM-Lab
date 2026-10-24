@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>预训练 Pretrain · LLM-Lab v1</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch18">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><strong>LLM-Lab v1</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a class="active" data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18"><div class="chapter-header"><span class="chapter-num">18 · 训练全流程</span><h1>预训练 Pretrain</h1><p class="chapter-subtitle">先让模型学会「接话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解预训练的目标和数据来源</li><li>能区分训练集、验证集和 checkpoint</li><li>知道 loss 不降时应该检查什么</li></ul></div><div class="figure">
+<svg viewBox="0 0 650 160" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow18" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
+            </defs>
+            <rect x="20" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="45" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">今</text>
+            <rect x="80" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="105" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">天</text>
+            <rect x="140" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="165" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">天</text>
+            <rect x="200" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="225" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">气</text>
+            <rect x="260" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="285" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">真</text>
+            <rect x="320" y="50" width="60" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <text x="350" y="75" text-anchor="middle" fill="#4338CA" font-size="12">?</text>
+            <line x1="380" y1="70" x2="420" y2="70" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow18)"/>
+            <text x="400" y="60" text-anchor="middle" fill="#B45309" font-size="10">预测</text>
+            <rect x="430" y="40" width="150" height="60" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <text x="505" y="62" text-anchor="middle" fill="#0E7490" font-size="11" font-family="Consolas, 'Courier New', monospace">好 60%</text>
+            <text x="505" y="80" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">热 20% · 冷 5%</text>
+            <text x="505" y="95" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">...其他 15%</text>
+            <text x="300" y="130" text-anchor="middle" fill="#5A6172" font-size="11">给定前文「今天天气真」，模型预测下一个词的概率分布，选概率最高的「好」</text>
+          </svg>
+          <p class="figure-caption"><strong>图 18-1</strong> 下一个词预测：给定前文，模型输出所有词的概率分布，训练时让正确答案的概率越来越高</p>
+        </div>
+<h3>开场问题</h3>
+<p>一个随机初始化的Transformer，什么都不懂。怎么让它学会语言？最直接的想法是教它语法、词汇、常识——但这太多了，教不完。有没有一种更简单的方法，让模型自己从数据中学会所有语言知识？</p>
+<h3>最小方案：下一个词预测</h3>
+<p>最朴素的想法：给模型看大量文本，让它做「下一个词预测」——给定前面的词，预测下一个词。比如给它看「今天天气真」，让它预测「好」。预测错了就用交叉熵算损失，反向传播更新参数。</p>
+<h3>发现不足：这能学会什么？</h3>
+<p>看起来「下一个词预测」很简单，但要做好这个任务，模型必须学会很多东西：</p>
+<ul>
+<li><strong>语法</strong>：「我吃」后面接名词，不接动词。</li>
+<li><strong>词汇</strong>：哪些词经常一起出现。</li>
+<li><strong>常识</strong>：「水在100度」后面接「沸腾」，需要知道物理常识。</li>
+<li><strong>推理</strong>：「小明比小红高，小红比小刚高」后面接「小明最高」，需要逻辑推理。</li>
+<li><strong>知识</strong>：「中国的首都是」后面接「北京」，需要事实知识。</li>
+</ul>
+<p>要在各种文本上都能准确预测下一个词，模型必须内化所有这些知识。这就是预训练的魔力——一个简单的任务，逼出了通用的语言能力。</p>
+<h3>预训练的数据</h3>
+<p>预训练需要海量数据：GPT-3用了约5000亿token，包括网页、书籍、代码、维基百科等。数据质量和多样性很重要——垃圾进，垃圾出。数据预处理包括：去重、过滤低质量内容、混合不同来源、设置合适的采样比例。</p>
+<h3>预训练的计算量</h3>
+<p>预训练是最烧钱的阶段。GPT-3训练用了约355 GPU-years（一张A100跑355年）。但好消息是：预训练是「一次性」的——训好的模型可以用于各种下游任务，不需要重新预训练。</p>
+<h3>预训练后的模型能做什么</h3>
+<p>预训练后的模型是一个「语言模型」——给它开头，它能续写文本。但它还不是一个「助手」——你问它问题，它可能继续编故事而不是回答问题；你让它写邮件，它可能不知道格式。要让它成为有用的助手，还需要监督微调（SFT）和偏好对齐（DPO/RLHF）。</p>
+<h3>本项目的预训练</h3>
+<p>LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 <code>uv run LLM-Lab prepare</code> 准备数据，<code>uv run LLM-Lab train pretrain</code> 开始预训练。</p>
+<h3>loss 不降时，按这个顺序查</h3>
+<p>训练卡住时，最忌讳的是同时改学习率、换模型、加数据。按“从便宜到贵”的顺序排查，每次只动一个变量：</p>
+<ol>
+<li><strong>先看数据</strong>：把 batch 解码回文本，确认没有乱码、空样本或整段被截断；检查 token 是否都在词表内，BOS/EOS 是否成对；labels 里 <code>-100</code> 的比例是否异常高。</li>
+<li><strong>再看错位</strong>：语言模型的输入是 <code>tokens[:-1]</code>，标签是 <code>tokens[1:]</code>。忘记 shift 一位，模型就在学“复制当前词”，loss 会卡在一个不算高但降不下去的值。</li>
+<li><strong>再看学习率</strong>：loss 剧烈震荡或出现 NaN，通常是学习率太大或没有 warmup；loss 几乎一条直线，可能是太小。先用小模型、短序列跑几十步确认方向。</li>
+<li><strong>再看容量和步数</strong>：模型太小、层数太少，loss 会停在较高平台；步数不够则连训练集都没拟合。</li>
+<li><strong>最后看数值精度</strong>：fp16 在梯度很小时容易下溢，换成 bf16 或开启梯度裁剪；确认 loss 没有在 <code>log(0)</code> 附近。</li>
+<li><strong>区分过拟合</strong>：训练 loss 降、验证 loss 升，说明该早停、加数据或加正则，而不是继续调学习率。</li>
+</ol>
+<p>判断标准不是“loss 降到多少”，而是<strong>验证 loss 是否稳定下降、生成样本是否从乱码变成可读文本</strong>。两者要一起看。</p>
+<h3>总结</h3>
+<p>从「怎么让模型学会语言」出发，我们发现「下一个词预测」这个简单任务能逼出通用语言能力。预训练用海量数据训练模型，是大模型能力的基础。但预训练后的模型只是「会接话」，还需要SFT和DPO才能成为「会帮忙」的助手。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：开始预训练
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab prepare
+uv run LLM-Lab train pretrain</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
+        </div>
+<div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/trainer.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab prepare
+uv run LLM-Lab train pretrain</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">准备数据并启动预训练；中断后重跑会从恢复点继续。</p>
+        </div>
+## 常见错误
+<ul>
+<li><strong>输入和标签没有错开一位</strong>。<code>input_ids</code> 与 <code>labels</code> 完全对齐，模型学的是复制输入，loss 卡住且生成重复。</li>
+<li><strong>在 padding 位置也算 loss</strong>。忘记把 padding 标成 <code>-100</code>，模型会把大量“预测空白”当成任务，loss 虚低但生成很差。</li>
+<li><strong>用训练 loss 判断模型好坏</strong>。训练 loss 只反映记忆程度，验证 loss 和生成样本才反映泛化。</li>
+<li><strong>把 SFT 的学习率直接搬来预训练</strong>。预训练通常需要更大的学习率配 warmup，直接套小学习率会看起来“完全没学”。</li>
+<li><strong>中断后不检查恢复点</strong>。恢复的是优化器、步数和数据顺序，任一项不对都会让 loss 曲线出现断崖。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能解释为什么输入是 <code>tokens[:-1]</code>、标签是 <code>tokens[1:]</code>；</li>
+<li>[ ] 能说出 <code>-100</code> 在 loss 计算里的作用，以及漏设会发生什么；</li>
+<li>[ ] 能按“数据 → 错位 → 学习率 → 容量 → 数值 → 过拟合”的顺序排查 loss 不降；</li>
+<li>[ ] 能区分训练 loss 与验证 loss 的不同含义，并知道何时该早停；</li>
+<li>[ ] 能跑通 <code>prepare</code> + <code>train pretrain</code>，并解释 checkpoint 与 <code>*_best.pth</code> 的区别。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch18">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>预训练的目标是什么？为什么可以用大规模无标注文本？</li>
+            <li>验证集为什么不能省？labels 里的 -100 和 *_best.pth 分别是什么意思？</li>
+            <li>运行 <code>uv run LLM-Lab train pretrain</code> 训练几十步后中断，再重跑一次，记录恢复后的 step 和 loss，并说明 checkpoint 里除了权重还必须保存什么。</li>
+          </ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>目标是预测下一个 token（或掩码 token），监督信号直接从文本本身构造，所以不需要人工标注。</li>
+              <li>验证集反映泛化能力，训练集 loss 可能因记忆而虚低；-100 表示该位置不参与 loss；*_best.pth 是阶段终点权重（命名沿用 best）。</li>
+              <li>恢复后 step 从断点继续，loss 不应出现断崖；checkpoint 还必须保存优化器状态、学习率调度器、epoch/数据顺序和随机种子，少一项都会让曲线跳变或重复采样。只存权重只能做推理，不能继续训练。</li>
+            </ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch17.html">← 17 编码器与解码器</a>
+<a href="ch19.html">19 监督微调 SFT →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

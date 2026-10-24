@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>偏好对齐 DPO · LLM-Lab v1</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch20">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><strong>LLM-Lab v1</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a class="active" data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">20 · 训练全流程</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 DPO 的偏好对</li><li>知道 reference model 的作用</li><li>解释 beta 的影响</li></ul></div><div class="figure">
+<svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
+            <rect x="200" y="20" width="200" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <text x="300" y="45" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">问题：1+1等于几？</text>
+            <line x1="250" y1="60" x2="150" y2="90" stroke="#5A6172" stroke-width="1.5"/>
+            <line x1="350" y1="60" x2="450" y2="90" stroke="#5A6172" stroke-width="1.5"/>
+            <rect x="50" y="90" width="200" height="70" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="2"/>
+            <text x="150" y="115" text-anchor="middle" fill="#15803D" font-size="12" font-weight="bold">Chosen（人类更喜欢）</text>
+            <text x="150" y="138" text-anchor="middle" fill="#1A1F2E" font-size="11">1+1等于2。</text>
+            <text x="150" y="153" text-anchor="middle" fill="#5A6172" font-size="10">简洁、直接、正确</text>
+            <rect x="350" y="90" width="200" height="70" rx="6" fill="#FEF2F2" stroke="#ef4444" stroke-width="2"/>
+            <text x="450" y="115" text-anchor="middle" fill="#B91C1C" font-size="12" font-weight="bold">Rejected（人类不喜欢）</text>
+            <text x="450" y="138" text-anchor="middle" fill="#1A1F2E" font-size="11">1+1是一个基础的数学问题...</text>
+            <text x="450" y="153" text-anchor="middle" fill="#5A6172" font-size="10">啰嗦、不直接</text>
+            <text x="300" y="185" text-anchor="middle" fill="#5A6172" font-size="11">DPO：让模型增加Chosen的概率，减少Rejected的概率，一个损失函数搞定</text>
+          </svg>
+          <p class="figure-caption"><strong>图 20-1</strong> DPO偏好对：同一个问题，人类更喜欢的回答（Chosen）和不喜欢的回答（Rejected），让模型学会偏好</p>
+        </div>
+<h3>开场问题</h3>
+<p>SFT后的模型能回答问题了，但回答可能很啰嗦、可能有偏见、可能不够安全。比如你问「1+1等于几」，它可能回答「1+1等于2。这是一个基础的数学问题，在十进制下...」——正确但啰嗦。怎么让模型的回答更符合人类偏好——简洁、有用、安全？</p>
+<h3>最小方案：RLHF（强化学习人类反馈）</h3>
+<p>最早的方法是<strong>RLHF</strong>：先训练一个「奖励模型」，给模型的回答打分（人类觉得好的回答分高），然后用强化学习（PPO）让模型最大化奖励分数。这就是InstructGPT和ChatGPT用的方法。</p>
+<h3>发现不足：RLHF太复杂</h3>
+<p>RLHF有三个阶段：SFT→训练奖励模型→PPO强化学习。每个阶段都需要大量工程调优，PPO训练不稳定，奖励模型容易被「钻空子」（模型学会讨好奖励模型而不是真正变好）。有没有更简单的方法？</p>
+<h3>迭代：DPO（直接偏好优化）</h3>
+<p>2023年提出的**DPO（Direct Preference Optimization）**把偏好对齐简化成了一个分类问题。核心思想：给模型看「同一个问题的两个回答，一个人类更喜欢（chosen），一个不喜欢（rejected）」，让模型增加给chosen回答的概率、减少给rejected回答的概率。</p>
+<div class="callout callout-tip">
+<div class="callout-title">DPO的直觉</div>
+          <p style="margin:0">不需要奖励模型，不需要强化学习。直接用「偏好对」来微调模型：让好回答的概率变高，坏回答的概率变低。一个损失函数搞定，和普通的监督微调一样简单稳定。</p>
+        </div>
+<h3>DPO的数据</h3>
+<p>DPO需要「偏好对」数据：同一个prompt，有两个回答，标注哪个更好。可以来自：</p>
+<ul>
+<li><strong>人类标注</strong>：让人比较两个回答，选更好的。质量高但贵。</li>
+<li><strong>AI标注</strong>：用GPT-4等强模型来比较和选择。成本低，质量不错。</li>
+<li><strong>隐式反馈</strong>：用户点击、复制、停留时间等行为数据。</li>
+</ul>
+<h3>DPO vs RLHF</h3>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
+            <thead><tr><th>维度</th><th>RLHF</th><th>DPO</th></tr></thead>
+            <tbody>
+              <tr><td>训练阶段</td><td>SFT→奖励模型→PPO（3阶段）</td><td>SFT→DPO（2阶段）</td></tr>
+              <tr><td>稳定性</td><td>PPO训练不稳定，需要大量调优</td><td>和SFT一样稳定，超参数少</td></tr>
+              <tr><td>奖励模型</td><td>需要单独训练，容易被钻空子</td><td>不需要，隐式包含在损失里</td></tr>
+              <tr><td>效果</td><td>成熟，ChatGPT用的方法</td><td>更简单，效果接近RLHF，开源主流</td></tr>
+            </tbody>
+          </table>
+        </div>
+<h3>参考模型：给「变好」设一个锚点</h3>
+<p>DPO 的损失可以写成（简化版，忽略常数）：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">L = -log σ( β · [ log π(y+) - log π_ref(y+) - (log π(y-) - log π_ref(y-)) ] )
+</code></pre>
+</div><ul>
+<li><code>π</code> 是正在训练的模型，<code>π_ref</code> 是<strong>冻结的 SFT 模型</strong>；</li>
+<li>比的不是「chosen 的绝对概率」，而是「相对参考模型提升了多少」；</li>
+<li><code>y+</code> 是 chosen，<code>y-</code> 是 rejected。</li>
+</ul>
+<p>为什么必须有 <code>π_ref</code>？如果没有它，模型可以靠整体放大所有回答的概率、或者破坏语言能力来降低 loss——它只需要让 chosen 比 rejected 高，不需要保持「正常说话」。参考模型提供了一个锚点：<strong>可以偏离，但每一步都要付代价。</strong></p>
+<p>工程上要注意：</p>
+<ul>
+<li><code>π_ref</code> 必须冻结，不更新、不存优化器状态；训练时只做前向；</li>
+<li>如果拆开训练，参考 logprob 可以<strong>预先算好缓存</strong>（本项目的「参考分数缓存」），省掉每步一次前向；</li>
+<li>缓存必须和当前 tokenizer、chat template、checkpoint 严格对应，换其中任何一个都要重算；</li>
+<li>显存上多一份前向，但比 RLHF 的奖励模型 + PPO 便宜得多。</li>
+</ul>
+<h3>beta：约束的松紧</h3>
+<p><code>β</code> 控制「允许偏离参考模型多远」：</p>
+<ul>
+<li><strong>β 太小</strong>（如 0.01）：约束几乎消失，模型会猛优化偏好数据，容易过拟合、语言能力退化；</li>
+<li><strong>β 太大</strong>（如 1.0）：更新被压得很小，训练慢，效果不明显；</li>
+<li><strong>常用起点</strong>：0.1 左右，再和学习率一起小范围扫。</li>
+</ul>
+<p><code>β</code> 不是孤立超参数，它和 chosen/rejected 的分数差、数据质量一起决定更新幅度。判断依据不能只看 DPO loss，还要看：</p>
+<ol>
+<li>chosen 与 rejected 的 margin 是否在上升；</li>
+<li>与参考模型的 KL 是否失控；</li>
+<li>留出偏好集上的准确率；</li>
+<li>通用能力（问答、写作）有没有回退。</li>
+</ol>
+<h3>本项目的DPO</h3>
+<p>LLM-Lab实现了DPO偏好对齐：准备偏好对数据→计算DPO损失→微调。用 <code>uv run LLM-Lab train dpo</code> 开始偏好对齐。</p>
+<h3>三阶段训练总结</h3>
+<p>大模型的训练是三个阶段：</p>
+<ol>
+<li><strong>预训练</strong>：看海量文本，学会「接话」——获得通用语言能力。</li>
+<li><strong>SFT</strong>：看指令-回答对，学会「听话」——理解指令并给出回答。</li>
+<li><strong>DPO/RLHF</strong>：看偏好对，学会「说人话」——回答更符合人类偏好。</li>
+</ol>
+<p>每个阶段解决一个问题，层层递进，最终得到一个有用、安全、符合人类偏好的AI助手。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：DPO 偏好对齐
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab train dpo</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
+        </div>
+<div class="code-ref">对应代码：pipeline/train/trainer.py 中的 DPO 部分</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab train dpo</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
+        </div>
+## 总结
+<p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>参考模型没有冻结</strong>。<code>π_ref</code> 跟着一起更新，锚点就没了，DPO 退化成不稳定的自博弈。</li>
+<li><strong>把同一个模型同时当 <code>π</code> 和 <code>π_ref</code></strong>。比值恒为 1，loss 没有梯度信号。</li>
+<li><strong>参考分数缓存与当前配置不一致</strong>。换了 tokenizer、模板或 checkpoint 却没重算缓存，训练目标会悄悄错位。</li>
+<li><strong>只看 DPO loss</strong>。loss 降不代表回答变好，必须同时看 chosen margin、KL 和留出集准确率。</li>
+<li><strong><code>β</code> 取极端值</strong>。太小会过拟合偏好数据、语言能力退化；太大则几乎学不动。</li>
+<li><strong>忽略长度偏差</strong>。如果 chosen 平均比 rejected 长 40%，模型很可能只学到「越长越好」，而不是内容更好。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能写出 DPO 比较的是「相对参考模型的概率提升」，而不是绝对概率；</li>
+<li>[ ] 能解释 <code>π_ref</code> 为什么必须冻结，以及不冻结会发生什么；</li>
+<li>[ ] 能说出 <code>β</code> 太小和太大各自的症状；</li>
+<li>[ ] 能列出除 DPO loss 之外至少三个要监控的指标；</li>
+<li>[ ] 能跑通 <code>uv run LLM-Lab train dpo</code>，并说明参考分数缓存的作用。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch20">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>DPO 为什么需要冻结的参考模型？β 太大或太小分别会怎样？</li>
+            <li>DPO 和 RLHF 的主要区别是什么？</li>
+          <li>运行 <code>uv run LLM-Lab train dpo</code>，把配置里的 <code>beta</code> 从默认 0.1 分别改成 0.01 和 1.0，记录 chosen 与 rejected 的 margin 和 KL，并解释哪个更容易过拟合偏好数据。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>参考模型提供初始策略基准，防止模型为偏好数据无限偏移：没有它，模型可以靠整体放大概率或损伤语言能力来降低 loss。β 太小约束弱，容易过拟合偏好数据、语言能力退化；β 太大更新被压小，训练慢、效果不明显。</li>
+              <li>RLHF 需要奖励模型和 PPO 强化学习循环；DPO 直接用偏好对构造损失，省掉奖励模型和 RL 循环，更稳定。</li>
+              <li>β=0.01 时约束很弱，margin 涨得快，但和参考模型的 KL 迅速变大、语言能力容易退化；β=1.0 时更新被压小，margin 涨得慢。判断不能只看 margin，要同时看 KL、留出集准确率和通用能力有没有回退。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch19.html">← 19 监督微调 SFT</a>
+<a href="ch21.html">21 推理与部署 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>
