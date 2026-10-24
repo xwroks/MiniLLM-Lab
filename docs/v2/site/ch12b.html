@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">CHAPTER 12B · NLP 历史</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 FFNN 语言模型的结构</li><li>知道连续表示如何缓解稀疏</li><li>解释固定上下文窗口的限制</li></ul></div><h3>开场问题</h3>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">12B · NLP 历史</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 FFNN 语言模型的结构</li><li>知道连续表示如何缓解稀疏</li><li>解释固定上下文窗口的限制</li></ul></div><h3>开场问题</h3>
 <p>N-gram 靠统计表预测下一个词，但词表稍大就会遇到「稀疏灾难」——绝大多数词组组合从没在语料里出现过。有没有办法让模型在没见过某个组合时，也能根据语义相似性做出合理猜测？</p>
 <h3>最小方案：词向量 + 前馈网络</h3>
 <p>2003 年，Bengio 等人提出「神经概率语言模型」（NPLM），思路很直接：</p>

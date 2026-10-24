@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch19"><div class="chapter-header"><span class="chapter-num">CHAPTER 19 · 训练全流程</span><h1>监督微调 SFT</h1><p class="chapter-subtitle">从「会接话」到「会听话」</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch18.html">预训练</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 SFT 的数据格式</li><li>知道为什么只对 assistant 算 loss</li><li>理解 chat template 一致性</li></ul></div><h3>开场问题</h3>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch19"><div class="chapter-header"><span class="chapter-num">19 · 训练全流程</span><h1>监督微调 SFT</h1><p class="chapter-subtitle">从「会接话」到「会听话」</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch18.html">预训练</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 SFT 的数据格式</li><li>知道为什么只对 assistant 算 loss</li><li>理解 chat template 一致性</li></ul></div><h3>开场问题</h3>
 <p>预训练后的模型会接话了，但你问它「怎么泡一杯茶」，它可能续写「怎么泡一杯茶？怎么泡一杯咖啡？怎么泡一杯牛奶？」——它在模仿文本，而不是回答问题。怎么让模型理解「这是一个指令，我应该给出有用的回答」？</p>
 <h3>最小方案：用指令-回答对来训练</h3>
 <p>最朴素的想法：收集大量「指令→回答」对，比如「怎么泡茶→1.烧开水 2.放茶叶 3.倒水...」。把这些数据喂给模型，继续做下一个词预测——但这次模型学到的是「给定指令，应该生成什么样的回答」。这就是<strong>监督微调（Supervised Fine-Tuning, SFT）</strong>。</p>

@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">CHAPTER 26 · 评估与实战</span><h1>评估与基准</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch20.html">DPO 偏好对齐</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能区分准确率、precision、recall 和 F1</li><li>知道验证集、benchmark 和真实业务指标的区别</li><li>能设计一个最小的离线评估集</li></ul></div><h2>开场问题</h2>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">26 · 评估与实战</span><h1>评估与基准</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch20.html">DPO 偏好对齐</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能区分准确率、precision、recall 和 F1</li><li>知道验证集、benchmark 和真实业务指标的区别</li><li>能设计一个最小的离线评估集</li></ul></div><h2>开场问题</h2>
 <p>模型训练完了，loss 也降了，为什么上线后还是不好用？</p>
 <p>因为 <strong>loss 衡量的是训练目标，不是业务目标</strong>。一个只会回答“我不知道”的模型 loss 可能不低，但用户不会满意。</p>
 <h2>最小方案：先建一个固定的评估集</h2>

@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch32"><div class="chapter-header"><span class="chapter-num">CHAPTER 32 · 高级工程</span><h1>长上下文</h1><p class="chapter-subtitle">位置外推、滑窗与注意力成本</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer</a>、<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解绝对位置编码外推为什么困难</li><li>能解释 RoPE、滑窗和 KV Cache 的关系</li><li>知道长上下文不是简单把窗口调大</li></ul></div><h2>开场问题</h2>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch32"><div class="chapter-header"><span class="chapter-num">32 · 高级工程</span><h1>长上下文</h1><p class="chapter-subtitle">位置外推、滑窗与注意力成本</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer</a>、<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解绝对位置编码外推为什么困难</li><li>能解释 RoPE、滑窗和 KV Cache 的关系</li><li>知道长上下文不是简单把窗口调大</li></ul></div><h2>开场问题</h2>
 <p>把上下文窗口从 4K 扩到 128K，模型就能记住整本书吗？答案通常是否定的：位置编码、注意力成本和信息密度都会出问题。</p>
 <h2>位置编码为什么会外推失败</h2>
 <p>模型训练时只见过有限的位置范围。绝对位置编码把每个位置映射成固定向量；超过训练长度后，模型没见过这些位置，注意力模式会失准。</p>

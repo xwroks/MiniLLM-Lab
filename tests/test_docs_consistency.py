@@ -68,6 +68,20 @@ def test_no_stale_documentation_patterns():
     assert hits == [], "文档中仍有旧口径:\n" + "\n".join(hits)
 
 
+def test_tutorial_chapter_labels_are_number_first():
+    pages = sorted((DOCS / "tutorial").glob("*.html"))
+    assert pages, "v1 归档教程页面缺失"
+    numeric = 0
+    for page in pages:
+        labels = re.findall(r'<span class="chapter-num">([^<]*)</span>', read(page))
+        for label in labels:
+            label = label.strip()
+            assert "CHAPTER" not in label.upper(), f"{page.name} 的章节标签仍含 CHAPTER: {label}"
+            if re.match(r"^\d+[A-Z]?(?:\s|$)", label):
+                numeric += 1
+    assert numeric >= 27, f"v1 数字章节标签数量异常: {numeric}"
+
+
 def test_tutorial_code_fences_are_balanced():
     text = read(DOCS / "ai-tutorial.md")
     assert text.count("```") % 2 == 0

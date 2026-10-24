@@ -215,7 +215,7 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             '<div class="v2-back"><a href="index.html">← 教程首页</a></div>'
             f'<section class="chapter" id="{html.escape(chapter["id"])}">'
             '<div class="chapter-header">'
-            f'<span class="chapter-num">CHAPTER {html.escape(str(chapter["number"]))} · {html.escape(str(chapter["section"]))}</span>'
+            f'<span class="chapter-num">{html.escape(str(chapter["number"]))} · {html.escape(str(chapter["section"]))}</span>'
             f'<h1>{html.escape(str(chapter["title"]))}</h1>'
             f'<p class="chapter-subtitle">{html.escape(str(chapter["subtitle"]))}</p>'
             "</div>"

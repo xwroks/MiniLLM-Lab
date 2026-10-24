@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">CHAPTER 31 · 高级工程</span><h1>量化与高效推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解对称量化、scale 和反量化</li><li>能估算 fp16 与 int8/4bit 的显存差异</li><li>知道量化误差、per-channel 和校准集的作用</li></ul></div><h2>开场问题</h2>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">31 · 高级工程</span><h1>量化与高效推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解对称量化、scale 和反量化</li><li>能估算 fp16 与 int8/4bit 的显存差异</li><li>知道量化误差、per-channel 和校准集的作用</li></ul></div><h2>开场问题</h2>
 <p>一个 7B 模型用 fp16 存权重就要约 14GB，还没算 KV Cache 和中间激活。如果只有 8GB 显存，能不能把权重压小？</p>
 <h2>最小方案：把浮点数映射到整数</h2>
 <p>以 int8 对称量化为例：</p>

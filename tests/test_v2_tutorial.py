@@ -103,6 +103,29 @@ def test_v2_build_pages_links_and_exercises(tmp_path):
             assert f"{build.page_name(chapter)}#{anchor}" in exercises
 
 
+def test_v2_chapter_headers_start_with_number(tmp_path):
+    build = load_build()
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+
+    for chapter in build.load_sources(build.DEFAULT_CONTENT):
+        text = (site / build.page_name(chapter)).read_text(encoding="utf-8")
+        labels = re.findall(r'<span class="chapter-num">([^<]*)</span>', text)
+        assert labels, f"{chapter['id']} 缺少章节标签"
+        assert all("CHAPTER" not in label.upper() for label in labels), (
+            f"{chapter['id']} 的标签仍含 CHAPTER: {labels}"
+        )
+        cleaned = [label.strip() for label in labels]
+        if chapter["id"] == "basics":
+            assert cleaned[0].startswith("基础卷"), f"{chapter['id']} 的标签格式异常: {cleaned[0]}"
+        else:
+            assert len(cleaned) == 1, f"{chapter['id']} 的章节标签数量异常: {cleaned}"
+            number = str(chapter["number"])
+            assert cleaned[0] == f"{number} · {chapter['section']}", (
+                f"{chapter['id']} 的标签格式异常: {cleaned[0]}"
+            )
+
+
 def test_v2_committed_site_is_current(tmp_path):
     build = load_build()
     tmp_site = tmp_path / "site"

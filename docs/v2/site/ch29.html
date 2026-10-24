@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">CHAPTER 29 · 应用扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 agent 的观察、决策、行动、再观察循环</li><li>能为一个任务设计最小工具集和参数 schema</li><li>知道工具失败、超时和越权时如何处理</li></ul></div><h2>开场问题</h2>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">29 · 应用扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 agent 的观察、决策、行动、再观察循环</li><li>能为一个任务设计最小工具集和参数 schema</li><li>知道工具失败、超时和越权时如何处理</li></ul></div><h2>开场问题</h2>
 <p>用户问“帮我查一下北京天气，再算一下 18 到 26 度差多少”。模型自己不会查天气，也可能算错算术。它需要的不是更多参数，而是工具。</p>
 <h2>最小方案：一个受控的循环</h2>
 <pre><code class="language-text">while 未完成:

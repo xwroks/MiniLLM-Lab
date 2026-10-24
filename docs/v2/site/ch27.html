@@ -86,7 +86,7 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">CHAPTER 27 · 评估与实战</span><h1>LoRA 与高效微调</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 LoRA 的低秩分解 A/B</li><li>能估算 LoRA 与全量微调的参数量差异</li><li>知道 rank、alpha 和目标模块如何影响效果</li></ul></div><h2>开场问题</h2>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">27 · 评估与实战</span><h1>LoRA 与高效微调</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 LoRA 的低秩分解 A/B</li><li>能估算 LoRA 与全量微调的参数量差异</li><li>知道 rank、alpha 和目标模块如何影响效果</li></ul></div><h2>开场问题</h2>
 <p>全量 SFT 要更新模型的所有参数。7B 模型一次训练就要几十 GB 优化器状态；如果只是想教模型一个领域风格，真的需要改全部权重吗？</p>
 <h2>最小方案：冻结底座，只学一个低秩修正</h2>
 <p>LoRA 把权重更新写成：</p>
