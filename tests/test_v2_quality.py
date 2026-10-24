@@ -2,10 +2,30 @@ from __future__ import annotations
 
 import importlib.util
 import re
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_PATH = ROOT / "docs" / "v2" / "build.py"
+QUALITY_DOC = ROOT / "docs" / "v2" / "QUALITY.md"
+
+MIN_PROSE_CHARS = 1200
+MIN_EXERCISES = 3
+PUNCTUATION = "，。、；：？！“”‘’（）《》〈〉—…·「」【】,.;:?!\"'()<>[]"
+
+FENCED_CODE = re.compile(r"```.*?```", re.S)
+SVG_BLOCK = re.compile(r"<svg.*?</svg>", re.S)
+INLINE_CODE = re.compile(r"`[^`\n]+`")
+HTML_TAG = re.compile(r"<[^>]+>")
+WHITESPACE = re.compile(r"\s+")
+BOILERPLATE = (
+    "只记结论，不看输入形状和数据流。",
+    "跑通实验但不解释输出。",
+    "忽略验证集、失败样本或边界条件。",
+    "能用自己的话解释本章核心概念。",
+    "能跑通 lab 并解释关键输出。",
+    "能指出一个失败场景。",
+)
 
 
 def load_build():
@@ -16,23 +36,91 @@ def load_build():
     return module
 
 
-def question_count(body: str) -> int:
-    match = re.search(r'id="exercises-[^"]+">(.*?)<details>', body, re.S)
+def net_prose(body: str) -> str:
+    """去掉代码、SVG、行内代码和 HTML 后的正文。"""
+    text = FENCED_CODE.sub("", body)
+    text = SVG_BLOCK.sub("", text)
+    text = INLINE_CODE.sub("", text)
+    text = HTML_TAG.sub("", text)
+    return WHITESPACE.sub("", text)
+
+
+def section(body: str, heading: str) -> str:
+    match = re.search(rf"^#{{2,3}} {heading}\s*$(.*?)(?=^#{{2,3}} |\Z)", body, re.S | re.M)
+    return match.group(1) if match else ""
+
+
+def exercise_block(body: str) -> tuple[list[str], list[str]]:
+    match = re.search(r'id="exercises-[^"]+">(.*?)</div>\s*$', body, re.S)
     if not match:
-        return 0
-    return len(re.findall(r"<li>", match.group(1)))
+        return [], []
+    before, _, after = match.group(1).partition("<details>")
+    questions = re.findall(r"<li>(.*?)</li>", before, re.S)
+    answers = re.findall(r"<li>(.*?)</li>", after, re.S)
+    return questions, answers
 
 
-def test_v2_pilot_and_new_chapters_meet_content_quality_gate():
+def normalize(text: str) -> str:
+    return "".join(ch for ch in text if ch not in PUNCTUATION and not ch.isspace())
+
+
+def chapters():
     build = load_build()
-    chapters = {chapter["id"]: chapter for chapter in build.load_sources(build.DEFAULT_CONTENT)}
-    required = [chapter_id for chapter_id in chapters if chapter_id != "basics"]
-    for chapter_id in required:
-        chapter = chapters[chapter_id]
+    return {
+        chapter["id"]: chapter
+        for chapter in build.load_sources(build.DEFAULT_CONTENT)
+        if chapter["id"] != "basics"
+    }
+
+
+def test_v2_chapters_meet_content_quality_gate():
+    for chapter_id, chapter in chapters().items():
         body = chapter["_body"]
+        prose = net_prose(body)
+
         assert chapter["format"] == "markdown", f"{chapter_id} 不是 Markdown 内容源"
         assert len(chapter.get("objectives") or []) >= 3, f"{chapter_id} 学习目标不足"
         assert len(chapter.get("commands") or []) >= 1, f"{chapter_id} 缺少可运行命令"
-        assert question_count(body) >= 3, f"{chapter_id} 练习不足 3 题"
-        plain = re.sub(r"<[^>]+>", "", body)
-        assert len(plain) >= 700, f"{chapter_id} 正文过薄"
+
+        assert len(prose) >= MIN_PROSE_CHARS, (
+            f"{chapter_id} 正文过薄：{len(prose)} < {MIN_PROSE_CHARS}（已去掉代码/图表）"
+        )
+
+        errors = section(body, "常见错误")
+        error_points = [line for line in errors.splitlines() if line.strip().startswith("- ")]
+        assert len(error_points) >= 3, f"{chapter_id} 常见错误不足 3 条"
+        for phrase in BOILERPLATE:
+            assert phrase not in body, f"{chapter_id} 仍含模板化句子：{phrase}"
+
+        checks = section(body, "自检")
+        check_points = [line for line in checks.splitlines() if line.strip().startswith("- [ ]")]
+        assert len(check_points) >= 3, f"{chapter_id} 自检项不足 3 条"
+
+        summary = section(body, "总结")
+        assert len(net_prose(summary)) >= 50, f"{chapter_id} 缺少有效的「总结」"
+
+        questions, answers = exercise_block(body)
+        assert len(questions) >= MIN_EXERCISES, f"{chapter_id} 练习不足 {MIN_EXERCISES} 题"
+        assert len(answers) == len(questions), (
+            f"{chapter_id} 练习 {len(questions)} 题但答案 {len(answers)} 条"
+        )
+        assert len({normalize(question) for question in questions}) == len(questions), (
+            f"{chapter_id} 存在重复练习"
+        )
+
+
+def test_v2_exercises_are_not_repeated_across_chapters():
+    seen: dict[str, list[str]] = defaultdict(list)
+    for chapter_id, chapter in chapters().items():
+        questions, _ = exercise_block(chapter["_body"])
+        for question in questions:
+            seen[normalize(question)].append(chapter_id)
+
+    duplicates = {question: ids for question, ids in seen.items() if len(set(ids)) > 1}
+    assert not duplicates, f"跨章重复练习：{duplicates}"
+
+
+def test_quality_doc_matches_gate():
+    text = QUALITY_DOC.read_text(encoding="utf-8")
+    assert f"{MIN_PROSE_CHARS:,}" in text, "QUALITY.md 未同步正文门槛"
+    assert "总结" in text and "自检" in text, "QUALITY.md 未说明必备章节结构"
