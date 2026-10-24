@@ -135,6 +135,17 @@
 <p>预训练后的模型是一个「语言模型」——给它开头，它能续写文本。但它还不是一个「助手」——你问它问题，它可能继续编故事而不是回答问题；你让它写邮件，它可能不知道格式。要让它成为有用的助手，还需要监督微调（SFT）和偏好对齐（DPO/RLHF）。</p>
 <h3>本项目的预训练</h3>
 <p>LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 <code>uv run LLM-Lab prepare</code> 准备数据，<code>uv run LLM-Lab train pretrain</code> 开始预训练。</p>
+<h3>loss 不降时，按这个顺序查</h3>
+<p>训练卡住时，最忌讳的是同时改学习率、换模型、加数据。按“从便宜到贵”的顺序排查，每次只动一个变量：</p>
+<ol>
+<li><strong>先看数据</strong>：把 batch 解码回文本，确认没有乱码、空样本或整段被截断；检查 token 是否都在词表内，BOS/EOS 是否成对；labels 里 <code>-100</code> 的比例是否异常高。</li>
+<li><strong>再看错位</strong>：语言模型的输入是 <code>tokens[:-1]</code>，标签是 <code>tokens[1:]</code>。忘记 shift 一位，模型就在学“复制当前词”，loss 会卡在一个不算高但降不下去的值。</li>
+<li><strong>再看学习率</strong>：loss 剧烈震荡或出现 NaN，通常是学习率太大或没有 warmup；loss 几乎一条直线，可能是太小。先用小模型、短序列跑几十步确认方向。</li>
+<li><strong>再看容量和步数</strong>：模型太小、层数太少，loss 会停在较高平台；步数不够则连训练集都没拟合。</li>
+<li><strong>最后看数值精度</strong>：fp16 在梯度很小时容易下溢，换成 bf16 或开启梯度裁剪；确认 loss 没有在 <code>log(0)</code> 附近。</li>
+<li><strong>区分过拟合</strong>：训练 loss 降、验证 loss 升，说明该早停、加数据或加正则，而不是继续调学习率。</li>
+</ol>
+<p>判断标准不是“loss 降到多少”，而是<strong>验证 loss 是否稳定下降、生成样本是否从乱码变成可读文本</strong>。两者要一起看。</p>
 <h3>总结</h3>
 <p>从「怎么让模型学会语言」出发，我们发现「下一个词预测」这个简单任务能逼出通用语言能力。预训练用海量数据训练模型，是大模型能力的基础。但预训练后的模型只是「会接话」，还需要SFT和DPO才能成为「会帮忙」的助手。</p>
 <div class="hands-on">
@@ -156,6 +167,22 @@ uv run LLM-Lab train pretrain</code></pre>
 uv run LLM-Lab train pretrain</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">准备数据并启动预训练；中断后重跑会从恢复点继续。</p>
         </div>
+## 常见错误
+<ul>
+<li><strong>输入和标签没有错开一位</strong>。<code>input_ids</code> 与 <code>labels</code> 完全对齐，模型学的是复制输入，loss 卡住且生成重复。</li>
+<li><strong>在 padding 位置也算 loss</strong>。忘记把 padding 标成 <code>-100</code>，模型会把大量“预测空白”当成任务，loss 虚低但生成很差。</li>
+<li><strong>用训练 loss 判断模型好坏</strong>。训练 loss 只反映记忆程度，验证 loss 和生成样本才反映泛化。</li>
+<li><strong>把 SFT 的学习率直接搬来预训练</strong>。预训练通常需要更大的学习率配 warmup，直接套小学习率会看起来“完全没学”。</li>
+<li><strong>中断后不检查恢复点</strong>。恢复的是优化器、步数和数据顺序，任一项不对都会让 loss 曲线出现断崖。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能解释为什么输入是 <code>tokens[:-1]</code>、标签是 <code>tokens[1:]</code>；</li>
+<li>[ ] 能说出 <code>-100</code> 在 loss 计算里的作用，以及漏设会发生什么；</li>
+<li>[ ] 能按“数据 → 错位 → 学习率 → 容量 → 数值 → 过拟合”的顺序排查 loss 不降；</li>
+<li>[ ] 能区分训练 loss 与验证 loss 的不同含义，并知道何时该早停；</li>
+<li>[ ] 能跑通 <code>prepare</code> + <code>train pretrain</code>，并解释 checkpoint 与 <code>*_best.pth</code> 的区别。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch18">
 <div class="think-box-title">练习</div>
           <ol>

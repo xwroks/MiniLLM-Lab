@@ -315,10 +315,26 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
 <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
         </div>
+## 常见错误
+<ul>
+<li><strong>直接比较不同长度向量的点积</strong>。长向量天然占优，点积大不代表语义更像；比较前先归一化，或改用余弦。</li>
+<li><strong>把余弦当成「一定是正数」</strong>。范围是 <code>[-1, 1]</code>，方向相反时为负；阈值要按实际分布校准，不能默认从 0 开始。</li>
+<li><strong>向量入库前忘了归一化</strong>。用内积检索时，长文档会系统性地排在前面，看起来像「相关性高」。</li>
+<li><strong>余弦和欧氏距离混用阈值</strong>。两者尺度不同，同一个 0.8 在余弦里很相似、在距离里可能很远。</li>
+<li><strong>用编号或单维分数代替向量</strong>。编号无语义，单维装不下多特征，换个顺序结论就变。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能手算两个 4 维向量的点积、模长和余弦相似度；</li>
+<li>[ ] 能说出余弦相似度的取值范围，以及 1、0、-1 分别代表什么；</li>
+<li>[ ] 能解释为什么词向量通常用余弦而不是原始点积；</li>
+<li>[ ] 能说明「向量先归一化再用内积」和「直接算余弦」的关系；</li>
+<li>[ ] 能跑通 <code>labs/01_vector.py</code>，并解释猫–老虎与猫–金鱼的分数差异。</li>
+</ul>
 <div class="think-box exercise-box" id="exercises-ch2">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>猫·老虎 = 1.44，猫·金鱼 = 0.18，为什么余弦相似度分别约为 0.99 和 0.15？余弦到底看什么？</li>
+            <li>猫·老虎 = 0.395，猫·金鱼 = 0.017，为什么余弦相似度分别约为 0.997 和 0.052？余弦到底看什么？</li>
             <li>把猫的向量整体乘以 10，余弦相似度和欧氏距离分别怎么变？</li>
             <li>如果两个向量方向完全相反，余弦相似度和点积分别是什么？</li>
           </ol>
