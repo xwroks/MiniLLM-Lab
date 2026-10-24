@@ -108,11 +108,13 @@
 </ul>
 <h3>chat template：训练和推理必须是同一套格式</h3>
 <p>SFT 的数据不是裸文本，而是带角色标记的序列。以最常见的 ChatML 风格为例：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">&lt;|system|&gt;你是一个简洁的助手&lt;|end|&gt;
 &lt;|user|&gt;怎么泡一杯茶？&lt;|end|&gt;
 &lt;|assistant|&gt;1. 烧开水 2. 放茶叶 3. 倒水&lt;|end|&gt;
 </code></pre>
-<p>四个容易出错的细节：</p>
+</div><p>四个容易出错的细节：</p>
 <ul>
 <li><strong>特殊 token 必须来自 tokenizer</strong>。<code>&lt;|user|&gt;</code> 如果在词表里不存在，会被切成好几个普通 token，角色边界就消失了。</li>
 <li><strong>只对 assistant 段算 loss</strong>。实现上就是把 system 和 user 段的 labels 全部设为 <code>-100</code>，让交叉熵跳过它们。</li>
@@ -133,14 +135,17 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run LLM-Lab train sft</code></pre>
-          </div>
+<pre><code class="language-text">uv run LLM-Lab train sft</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在预训练模型基础上用指令-回答对微调，观察模型从「会接话」变成「会听话」。</p>
         </div>
 <div class="code-ref">对应代码：pipeline/train/trainer.py 中的 SFT 部分</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run LLM-Lab train sft</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab train sft</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">在预训练权重上做对话微调，只对 assistant 回复算 loss。</p>
         </div>
 ## 常见错误

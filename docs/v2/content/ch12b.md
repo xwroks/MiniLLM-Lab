@@ -67,25 +67,23 @@ FFNN LM 是第一个用神经网络做语言模型的工作，也是「词向量
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：前馈神经网络语言模型
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/17_ffnn_lm.py</code></pre>
-          </div>
+```text
+uv run python labs/17_ffnn_lm.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">理解 FFNN LM 的结构：词向量拼接→前馈网络→Softmax，对比 N-gram 的稀疏问题。</p>
         </div>
         
         
 ### 代码精读：17_ffnn_lm.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code># 固定窗口：用前面N个词预测下一个词
+```python
+# 固定窗口：用前面N个词预测下一个词
 context_emb = embedding(context_ids)  # [N, hidden]
 flattened = context_emb.reshape(-1)  # 拼接成一个长向量
 hidden = torch.relu(W1 @ flattened + b1)  # 隐藏层
 logits = W2 @ hidden + b2  # 输出层：每个词一个分数
-probs = softmax(logits)  # 下一个词的概率分布</code></pre>
-        </div>
+probs = softmax(logits)  # 下一个词的概率分布
+```
         
 FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。
 
@@ -93,7 +91,9 @@ FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
+```text
+uv run python labs/17_ffnn_lm.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
         </div>
 ## 总结

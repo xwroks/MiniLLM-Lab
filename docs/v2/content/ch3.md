@@ -124,23 +124,21 @@ format: markdown
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：手算矩阵乘法
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/02_matrix.py</code></pre>
-          </div>
+```text
+uv run python labs/02_matrix.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算矩阵乘法，理解缩放和旋转变换，看到神经网络中的矩阵乘法。</p>
         </div>
         
         
 ### 代码精读：02_matrix.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>W = torch.randn(3, 3)  # 3×3权重矩阵（神经网络的参数）
+```python
+W = torch.randn(3, 3)  # 3×3权重矩阵（神经网络的参数）
 x = torch.tensor([1.0, 2.0, 3.0])  # 输入向量
 y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
-# y 的每个元素 = W的一行 · x（点积）</code></pre>
-        </div>
+# y 的每个元素 = W的一行 · x（点积）
+```
         
 `W @ x` 是矩阵乘法的简写。神经网络每一层就是 `输出 = 激活(权重 × 输入 + 偏置)`，矩阵乘法是核心计算。
 
@@ -148,7 +146,9 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
+```text
+uv run python labs/02_matrix.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察矩阵如何旋转、拉伸、翻转单位正方形。</p>
         </div>
 ## 常见错误

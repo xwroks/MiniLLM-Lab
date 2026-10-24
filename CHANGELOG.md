@@ -736,6 +736,20 @@
 - 更新 `docs/v2/README.md` 的内容质量说明
 - 全量：307 passed, 1 skipped
 
+**代码块全部改为 Markdown 围栏（本批，P2 续）**
+
+- `docs/v2/build.py`：围栏代码块自动渲染成带语言标签和复制按钮的卡片，
+  站点交互与旧 HTML 写法保持一致
+- 新增 `render_markdown()`：Markdown 的 HTML 块会原样透传，
+  这里在渲染前把写在 `<div>` 容器里的围栏也替换成代码卡片，
+  因此提示框、图表容器无需重写
+- 25 个 Markdown 章节的 83 个 `<div class="code-block">` 全部改为围栏语法，
+  内容源只剩图表、折叠答案等必要 HTML
+- 顺带修复 3 处历史遗留问题：`ch10` 训练循环示例被截断，
+  `ch15`/`ch21` 的 `<` 未转义导致浏览器把代码当成 HTML 标签
+- `docs/v2/content/basics.md` 仍是 HTML 页，保持原样
+- 重新生成 `docs/v2/site/` 与 `docs/v2/book.md`
+
 ---
 
 ## [1.0.0] - 2026-09-30

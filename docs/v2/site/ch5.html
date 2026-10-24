@@ -147,23 +147,26 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/04_probability.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/04_probability.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算 Softmax 和交叉熵，对比好预测和差预测的损失。</p>
         </div>
 <h3>代码精读：04_probability.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
+<pre><code class="language-python">logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
 probs = torch.softmax(logits, dim=0)  # Softmax：分数变概率，总和=1
-loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</code></pre>
-        </div>
-<p><code>softmax</code> 把任意分数变成概率（0-1之间，总和=1），<code>cross_entropy</code> 衡量预测概率和真实答案的差距——正确答案概率越低，loss 越大。</p>
+loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失
+</code></pre>
+</div><p><code>softmax</code> 把任意分数变成概率（0-1之间，总和=1），<code>cross_entropy</code> 衡量预测概率和真实答案的差距——正确答案概率越低，loss 越大。</p>
 <div class="code-ref">对应代码：labs/04_probability.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/04_probability.py
-uv run python labs/18_softmax.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/04_probability.py
+uv run python labs/18_softmax.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看熵、交叉熵、温度与采样的变化。</p>
         </div>
 ## 常见错误

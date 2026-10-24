@@ -138,9 +138,11 @@
         </div>
 <h3>参考模型：给「变好」设一个锚点</h3>
 <p>DPO 的损失可以写成（简化版，忽略常数）：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">L = -log σ( β · [ log π(y+) - log π_ref(y+) - (log π(y-) - log π_ref(y-)) ] )
 </code></pre>
-<ul>
+</div><ul>
 <li><code>π</code> 是正在训练的模型，<code>π_ref</code> 是<strong>冻结的 SFT 模型</strong>；</li>
 <li>比的不是「chosen 的绝对概率」，而是「相对参考模型提升了多少」；</li>
 <li><code>y+</code> 是 chosen，<code>y-</code> 是 rejected。</li>
@@ -184,14 +186,17 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run LLM-Lab train dpo</code></pre>
-          </div>
+<pre><code class="language-text">uv run LLM-Lab train dpo</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
         </div>
 <div class="code-ref">对应代码：pipeline/train/trainer.py 中的 DPO 部分</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run LLM-Lab train dpo</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab train dpo</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
         </div>
 ## 总结

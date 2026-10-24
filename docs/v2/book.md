@@ -97,11 +97,10 @@
         
 先确认电脑上装了 `uv`（本项目用它管理 Python 和依赖）。如果没有，按 `setup.bat` 的提示从 `https://astral.sh/uv` 安装一次即可。然后进入项目目录，运行：
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">cmd</span><button class="copy-btn">复制</button></div>
-<pre><code>cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
-setup.bat -WithData</code></pre>
-        </div>
+```text
+cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
+setup.bat -WithData
+```
         
 脚本会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
 
@@ -115,10 +114,9 @@ setup.bat -WithData</code></pre>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来看看：环境检测（setup.bat 完成后运行）
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">cmd</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run LLM-Lab doctor</code></pre>
-          </div>
+```text
+uv run LLM-Lab doctor
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
           <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>[PASS] data.pretrain: xxxx 条，seq_len=512<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
           <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>
@@ -178,10 +176,9 @@ AI、机器学习、深度学习、大语言模型是层层包含的关系：大
         
 ### 跑起来：5分钟快速上手
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python quickstart.py</code></pre>
-        </div>
+```text
+uv run python quickstart.py
+```
 
         
 <div class="figure">
@@ -243,55 +240,51 @@ AI、机器学习、深度学习、大语言模型是层层包含的关系：大
         
 #### 第 1 步：检测硬件（第 58-64 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>profile = detect_hardware()      # 探测 GPU 型号、显存、计算能力
-device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底</code></pre>
-        </div>
+```python
+profile = detect_hardware()      # 探测 GPU 型号、显存、计算能力
+device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
+```
         
 `detect_hardware()` 会自动检测你的显卡：显存多大、是否支持 BF16、有没有 FlashAttention。`resolve_device()` 决定用 GPU 还是 CPU——有 GPU 就用 GPU，没有就用 CPU 并打印醒目警告。
 
         
 #### 第 2 步：创建模型（第 67-83 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
+```python
+tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
 config = LLMConfig(
     hidden_size=256,    # 每个 token 变成 256 维向量
     num_layers=4,       # 4 层 Transformer
     num_heads=4,        # 4 个注意力头
     vocab_size=6400,    # 词表大小
 )
-model = LLMForCausalLM(config).to(device)</code></pre>
-        </div>
+model = LLMForCausalLM(config).to(device)
+```
         
 这是一个**迷你版 GPT**：只有 4 层、256 维、约 450 万参数（真实 GPT-3 是 1750 亿参数）。小是小了点，但结构完全一样——后续章节会把每个零件拆开讲。
 
         
 #### 第 3 步：训练循环（第 110-124 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>for step in range(200):
+```python
+for step in range(200):
     outputs = model(input_tensor, labels=labels)  # 前向：预测下一个字，算误差
     loss = outputs["loss"]
     optimizer.zero_grad()   # 清空上一步的梯度
     loss.backward()         # 反向：算出每个参数该调多少
-    optimizer.step()        # 更新参数</code></pre>
-        </div>
+    optimizer.step()        # 更新参数
+```
         
 这 4 行就是训练的核心：**前向算误差 → 反向求梯度 → 更新参数**。重复 200 次，loss 就从 ~7 降到 ~0.5。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。
 
         
 #### 第 4 步：生成文本（第 134-151 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>result = GenerationEngine(model, tokenizer).generate(
+```python
+result = GenerationEngine(model, tokenizer).generate(
     GenerationRequest(input_ids=prompt_tokens, max_tokens=20, temperature=0.5)
-)</code></pre>
-        </div>
+)
+```
         
 训练好的模型怎么用？给它一个开头（"人工智能"），它一个字一个字地预测下一个最可能的字，重复 20 次就生成了一句话。`temperature` 控制随机性——越低越保守，越高越有创意。
 
@@ -302,7 +295,9 @@ model = LLMForCausalLM(config).to(device)</code></pre>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python quickstart.py</code></pre></div>
+```text
+uv run python quickstart.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">5 分钟跑通：建模型 → 训练 200 步 → 生成一句话。</p>
         </div>
 ## 总结
@@ -673,19 +668,17 @@ quickstart 的价值是先用最小代价看到全貌：准备数据、建模型
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手算向量相似度
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/01_vector.py</code></pre>
-          </div>
+```text
+uv run python labs/01_vector.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手计算向量加法、点积和余弦相似度，用数字证明「猫和老虎比猫和金鱼更像」。</p>
         </div>
         
         
 ### 代码精读：01_vector.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code># 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
+```python
+# 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
 cat    = torch.tensor([0.25, 0.20, 0.0, 0.0])
 tiger  = torch.tensor([0.90, 0.85, 0.0, 0.0])
 shark  = torch.tensor([0.80, 0.75, 0.0, 1.0])
@@ -693,8 +686,8 @@ rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])
 
 dot = torch.dot(cat, tiger)  # 点积：对应位置相乘再相加 = 0.395
 cos = torch.dot(cat, tiger) / (cat.norm() * tiger.norm())  # 余弦相似度 ≈ 0.997
-dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
-        </div>
+dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
+```
         
 `torch.tensor()` 创建向量，`torch.dot()` 算点积，`.norm()` 算向量长度，`torch.norm(a-b)` 算欧氏距离。余弦相似度 = 点积 ÷ 长度乘积，只看方向不看长度。
 
@@ -707,7 +700,9 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
 
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
+```text
+uv run python labs/01_vector.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
         </div>
 ## 常见错误
@@ -850,23 +845,21 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：手算矩阵乘法
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/02_matrix.py</code></pre>
-          </div>
+```text
+uv run python labs/02_matrix.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算矩阵乘法，理解缩放和旋转变换，看到神经网络中的矩阵乘法。</p>
         </div>
         
         
 ### 代码精读：02_matrix.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>W = torch.randn(3, 3)  # 3×3权重矩阵（神经网络的参数）
+```python
+W = torch.randn(3, 3)  # 3×3权重矩阵（神经网络的参数）
 x = torch.tensor([1.0, 2.0, 3.0])  # 输入向量
 y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
-# y 的每个元素 = W的一行 · x（点积）</code></pre>
-        </div>
+# y 的每个元素 = W的一行 · x（点积）
+```
         
 `W @ x` 是矩阵乘法的简写。神经网络每一层就是 `输出 = 激活(权重 × 输入 + 偏置)`，矩阵乘法是核心计算。
 
@@ -874,7 +867,9 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
+```text
+uv run python labs/02_matrix.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察矩阵如何旋转、拉伸、翻转单位正方形。</p>
         </div>
 ## 常见错误
@@ -1030,24 +1025,22 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手演示梯度下降
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/03_gradient.py</code></pre>
-          </div>
+```text
+uv run python labs/03_gradient.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 y=x² 亲手演示梯度下降，对比学习率太大和太小的区别。</p>
         </div>
         
         
 ### 代码精读：03_gradient.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>x = torch.tensor(3.0, requires_grad=True)  # 标记需要算梯度
+```python
+x = torch.tensor(3.0, requires_grad=True)  # 标记需要算梯度
 y = x ** 2  # 前向：y = x²
 y.backward()  # 反向：自动算 dy/dx
 print(x.grad)  # 梯度 = 2x = 6.0
-x.data -= lr * x.grad  # 梯度下降：往梯度反方向走</code></pre>
-        </div>
+x.data -= lr * x.grad  # 梯度下降：往梯度反方向走
+```
         
 `requires_grad=True` 告诉 PyTorch 跟踪这个变量，`.backward()` 自动用链式法则算梯度，`x.grad` 就是算好的梯度值。
 
@@ -1062,8 +1055,10 @@ x.data -= lr * x.grad  # 梯度下降：往梯度反方向走</code></pre>
 
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/03_gradient.py
-uv run python labs/22_optimizers.py</code></pre></div>
+```text
+uv run python labs/03_gradient.py
+uv run python labs/22_optimizers.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比学习率、SGD/Momentum/Adam 的收敛差异。</p>
         </div>
 ## 常见错误
@@ -1198,22 +1193,20 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：手算 Softmax 和交叉熵
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/04_probability.py</code></pre>
-          </div>
+```text
+uv run python labs/04_probability.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算 Softmax 和交叉熵，对比好预测和差预测的损失。</p>
         </div>
         
         
 ### 代码精读：04_probability.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
+```python
+logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
 probs = torch.softmax(logits, dim=0)  # Softmax：分数变概率，总和=1
-loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</code></pre>
-        </div>
+loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失
+```
         
 `softmax` 把任意分数变成概率（0-1之间，总和=1），`cross_entropy` 衡量预测概率和真实答案的差距——正确答案概率越低，loss 越大。
 
@@ -1221,8 +1214,10 @@ loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</cod
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/04_probability.py
-uv run python labs/18_softmax.py</code></pre></div>
+```text
+uv run python labs/04_probability.py
+uv run python labs/18_softmax.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看熵、交叉熵、温度与采样的变化。</p>
         </div>
 ## 常见错误
@@ -1362,24 +1357,22 @@ uv run python labs/18_softmax.py</code></pre></div>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手构建一个神经元
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/05_neuron.py</code></pre>
-          </div>
+```text
+uv run python labs/05_neuron.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手构建一个神经元，理解权重、偏置和激活函数的作用。</p>
         </div>
         
         
 ### 代码精读：05_neuron.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>x = torch.tensor([0.5, 0.3])  # 2个输入
+```python
+x = torch.tensor([0.5, 0.3])  # 2个输入
 w = torch.tensor([0.8, -0.5])  # 2个权重（模型要学的参数）
 b = torch.tensor(0.1)  # 偏置
 z = torch.dot(x, w) + b  # 加权和 = x·w + b
-output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出</code></pre>
-        </div>
+output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
+```
         
 一个神经元 = `加权和 + 激活函数`。`torch.dot(x, w)` 算加权和，`sigmoid` 把它压缩到 0-1 之间。大模型就是把几百万个这样的神经元堆起来。
 
@@ -1387,7 +1380,9 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/05_neuron.py</code></pre></div>
+```text
+uv run python labs/05_neuron.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算一个神经元的加权和与激活值。</p>
         </div>
 ## 常见错误
@@ -1510,23 +1505,21 @@ GPT等大模型用的是更平滑的激活函数。GELU是ReLU的「平滑版」
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：对比各种激活函数
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/06_activation.py</code></pre>
-          </div>
+```text
+uv run python labs/06_activation.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 Sigmoid、Tanh、ReLU、GELU 的曲线和梯度，理解为什么ReLU成为主流。</p>
         </div>
         
         
 ### 代码精读：06_activation.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>x = torch.tensor([-2.0, -1.0, 0.0, 1.0, 2.0])
+```python
+x = torch.tensor([-2.0, -1.0, 0.0, 1.0, 2.0])
 relu_out = torch.relu(x)  # ReLU：负数变0，正数不变 → [0, 0, 0, 1, 2]
 sigmoid_out = torch.sigmoid(x)  # Sigmoid：压缩到0-1之间
-tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
-        </div>
+tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间
+```
         
 ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。
 
@@ -1534,7 +1527,9 @@ ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/06_activation.py</code></pre></div>
+```text
+uv run python labs/06_activation.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 ReLU/Sigmoid/Tanh 的曲线。</p>
         </div>
 ## 常见错误
@@ -1645,25 +1640,23 @@ MAE有两个问题：第一，在0点不可导（绝对值函数在0点有尖点
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：对比不同损失函数
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/07_loss_function.py</code></pre>
-          </div>
+```text
+uv run python labs/07_loss_function.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 MSE、MAE、交叉熵的曲线，理解不同损失函数的行为差异。</p>
         </div>
         
         
 ### 代码精读：07_loss_function.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>import torch.nn.functional as F
+```python
+import torch.nn.functional as F
 # MSE：预测数字时用（回归任务）
 mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
 # 交叉熵：分类任务用（大模型预测下一个词就是分类）
 ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数似然
-# 训练时：loss.backward() 自动算每个参数对 loss 的梯度</code></pre>
-        </div>
+# 训练时：loss.backward() 自动算每个参数对 loss 的梯度
+```
         
 MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分布差多少"。实验中用 `F.mse_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
 
@@ -1671,7 +1664,9 @@ MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分�
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/07_loss_function.py</code></pre></div>
+```text
+uv run python labs/07_loss_function.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE 与交叉熵对错误预测的惩罚。</p>
         </div>
 ## 常见错误
@@ -1808,24 +1803,22 @@ MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分�
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手实现反向传播
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/08_backprop.py</code></pre>
-          </div>
+```text
+uv run python labs/08_backprop.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">不使用PyTorch的autograd，亲手实现一个两层网络的前向和反向传播，理解梯度怎么流动。</p>
         </div>
         
         
 ### 代码精读：08_backprop.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>x = torch.tensor(2.0, requires_grad=True)
+```python
+x = torch.tensor(2.0, requires_grad=True)
 g = 2 * x + 1  # 中间函数
 y = g ** 2  # 最终输出
 y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10
-print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
-        </div>
+print(x.grad)  # 10.0（链式法则自动完成）
+```
         
 链式法则：`dy/dx = dy/dg × dg/dx`。PyTorch 的 `.backward()` 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。
 
@@ -1863,7 +1856,9 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
+```text
+uv run python labs/08_backprop.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
 ## 常见错误
@@ -1992,19 +1987,17 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：训练一个完整的神经网络
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/09_neural_network.py</code></pre>
-          </div>
+```text
+uv run python labs/09_neural_network.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">从零构建一个两层神经网络，在简单数据集上训练，观察loss下降和准确率提升，理解完整训练循环。</p>
         </div>
         
         
 ### 代码精读：09_neural_network.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>class TinyNet(nn.Module):
+```python
+class TinyNet(nn.Module):
     def __init__(self):
         super().__init__()
         self.linear = nn.Linear(1, 1)  # 1个输入，1个输出（最小网络）
@@ -2014,8 +2007,16 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
 model = TinyNet()
 criterion = nn.MSELoss()              # 均方误差损失
 optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
-# 训练四步：前向预测 → 算loss → 反向传播 → 更新参数</code></pre>
-        </div>
+
+x = torch.linspace(-1, 1, 100).unsqueeze(1)
+y = 2 * x + 1
+for epoch in range(100):
+    prediction = model(x)             # 1. 前向预测
+    loss = criterion(prediction, y)   # 2. 算 loss
+    optimizer.zero_grad()
+    loss.backward()                   # 3. 反向传播
+    optimizer.step()                  # 4. 更新参数
+```
         
 实验用自定义类 `nn.Module` 定义最小网络（只有一层 `nn.Linear`），目标是学 y = 2x + 1。`nn.MSELoss` 算损失，`SGD` 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。
 
@@ -2023,7 +2024,9 @@ optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/09_neural_network.py</code></pre></div>
+```text
+uv run python labs/09_neural_network.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 10 行代码如何学会 y=2x+1。</p>
         </div>
 ## 常见错误
@@ -2159,27 +2162,25 @@ N-gram是最早的统计语言模型，从1940年代到2000年代初统治了NLP
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手构建一个N-gram语言模型
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/10_ngram.py</code></pre>
-          </div>
+```text
+uv run python labs/10_ngram.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练Bigram和Trigram，生成文本，体验稀疏问题。</p>
         </div>
         
         
 ### 代码精读：10_ngram.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>from collections import defaultdict
+```python
+from collections import defaultdict
 counts = defaultdict(lambda: defaultdict(int))
 # 统计：前面2个词 → 下一个词 出现次数
 for i in range(len(words) - 2):
     context = tuple(words[i:i+2])  # 前2个词
     next_word = words[i+2]          # 下一个词
     counts[context][next_word] += 1
-# 预测：选出现次数最多的下一个词</code></pre>
-        </div>
+# 预测：选出现次数最多的下一个词
+```
         
 N-gram 纯靠统计：数"前面N个词后面跟着什么词"的次数，预测时选次数最多的。简单但有效，是理解语言模型的起点。
 
@@ -2187,7 +2188,9 @@ N-gram 纯靠统计：数"前面N个词后面跟着什么词"的次数，预测�
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/10_ngram.py</code></pre></div>
+```text
+uv run python labs/10_ngram.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">体验 N-gram 的稀疏灾难与固定窗口。</p>
         </div>
 ## 常见错误
@@ -2321,23 +2324,21 @@ Word2Vec之后，GloVe、FastText等方法进一步改进了词向量。但这�
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：训练和可视化词向量
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/11_word_embedding.py</code></pre>
-          </div>
+```text
+uv run python labs/11_word_embedding.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练Embedding，观察训练过程中词向量的变化，验证语义相近的词向量也相近。</p>
         </div>
         
         
 ### 代码精读：11_word_embedding.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>embedding = torch.nn.Embedding(vocab_size, hidden_size)  # 词表大小×向量维度
+```python
+embedding = torch.nn.Embedding(vocab_size, hidden_size)  # 词表大小×向量维度
 token_ids = torch.tensor([101, 205, 309])  # 3个词的id
 vectors = embedding(token_ids)  # shape: [3, hidden_size]
-# 每个id变成一个向量，向量是训练出来的，语义相近的词向量也相近</code></pre>
-        </div>
+# 每个id变成一个向量，向量是训练出来的，语义相近的词向量也相近
+```
         
 `nn.Embedding` 本质是一个查找表：输入词 id，输出对应的向量。向量不是人为指定的，而是模型在训练中自动学出来的——语义相近的词，向量方向也相近。
 
@@ -2345,7 +2346,9 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/11_word_embedding.py</code></pre></div>
+```text
+uv run python labs/11_word_embedding.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看语义相近的词如何在向量空间靠近。</p>
         </div>
 ## 常见错误
@@ -2428,25 +2431,23 @@ FFNN LM 是第一个用神经网络做语言模型的工作，也是「词向量
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：前馈神经网络语言模型
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/17_ffnn_lm.py</code></pre>
-          </div>
+```text
+uv run python labs/17_ffnn_lm.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">理解 FFNN LM 的结构：词向量拼接→前馈网络→Softmax，对比 N-gram 的稀疏问题。</p>
         </div>
         
         
 ### 代码精读：17_ffnn_lm.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code># 固定窗口：用前面N个词预测下一个词
+```python
+# 固定窗口：用前面N个词预测下一个词
 context_emb = embedding(context_ids)  # [N, hidden]
 flattened = context_emb.reshape(-1)  # 拼接成一个长向量
 hidden = torch.relu(W1 @ flattened + b1)  # 隐藏层
 logits = W2 @ hidden + b2  # 输出层：每个词一个分数
-probs = softmax(logits)  # 下一个词的概率分布</code></pre>
-        </div>
+probs = softmax(logits)  # 下一个词的概率分布
+```
         
 FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。
 
@@ -2454,7 +2455,9 @@ FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
+```text
+uv run python labs/17_ffnn_lm.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
         </div>
 ## 总结
@@ -2622,24 +2625,22 @@ Transformer用自注意力机制，一次看到所有词，任意两个位置之
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：对比RNN和LSTM
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/12_rnn_lstm.py</code></pre>
-          </div>
+```text
+uv run python labs/12_rnn_lstm.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">实现简单的RNN和LSTM，在长序列任务上对比梯度消失现象，理解门控机制的作用。</p>
         </div>
         
         
 ### 代码精读：12_rnn_lstm.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>rnn = torch.nn.RNN(input_size, hidden_size, batch_first=True)
+```python
+rnn = torch.nn.RNN(input_size, hidden_size, batch_first=True)
 lstm = torch.nn.LSTM(input_size, hidden_size, batch_first=True)
 output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
 # LSTM比RNN多了细胞状态(cell state)，能记住更早的信息
-# 缺点：必须逐个处理，不能并行；长序列会遗忘</code></pre>
-        </div>
+# 缺点：必须逐个处理，不能并行；长序列会遗忘
+```
         
 RNN 逐个处理词，把之前的信息存在 `hidden` 里。LSTM 增加了"细胞状态"解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。
 
@@ -2683,7 +2684,9 @@ Transformer 用自注意力一次看到所有词，完全并行，GPU 利用率�
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/12_rnn_lstm.py</code></pre></div>
+```text
+uv run python labs/12_rnn_lstm.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
         </div>
 ## 常见错误
@@ -2844,10 +2847,9 @@ Transformer 用自注意力一次看到所有词，完全并行，GPU 利用率�
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来 1：注意力权重长什么样
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/13_attention.py</code></pre>
-          </div>
+```text
+uv run python labs/13_attention.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">展示一句话中每个词对其他词的注意力权重、多头注意力的工作方式。</p>
         </div>
 
@@ -2856,25 +2858,23 @@ Transformer 用自注意力一次看到所有词，完全并行，GPU 利用率�
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来 2：有注意力和没注意力差多少
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python experiments/01_with_vs_without_attention.py</code></pre>
-          </div>
+```text
+uv run python experiments/01_with_vs_without_attention.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。</p>
         </div>
         
         
 ### 代码精读：13_attention.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>Q = x @ W_Q  # 查询：我在找什么
+```python
+Q = x @ W_Q  # 查询：我在找什么
 K = x @ W_K  # 键：我包含什么
 V = x @ W_V  # 值：我的实际内容
 scores = Q @ K.T / sqrt(d_k)  # 注意力分数：Q和K的相似度
 weights = softmax(scores)  # 归一化为权重
-output = weights @ V  # 加权求和：每个词聚合相关词的信息</code></pre>
-        </div>
+output = weights @ V  # 加权求和：每个词聚合相关词的信息
+```
         
 自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。
 
@@ -2896,9 +2896,11 @@ output = weights @ V  # 加权求和：每个词聚合相关词的信息</code><
 
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/13_attention.py
+```text
+uv run python labs/13_attention.py
 uv run python labs/19_multihead_attention.py
-uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
+uv run python experiments/01_with_vs_without_attention.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看单头/多头权重，以及有无注意力的复制成功率对比。</p>
         </div>
 ## 常见错误
@@ -3061,19 +3063,17 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：拆解Transformer的每一层
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/14_transformer.py</code></pre>
-          </div>
+```text
+uv run python labs/14_transformer.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">逐步构建Transformer的每个组件：Embedding、位置编码、多头注意力、FFN、残差连接、LayerNorm，最后组装成完整模型。</p>
         </div>
         
         
 ### 代码精读：14_transformer.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code># 位置编码：正弦/余弦函数生成每个位置的独特向量
+```python
+# 位置编码：正弦/余弦函数生成每个位置的独特向量
 pe = torch.zeros(seq_len, d_model)
 pe[:, 0::2] = torch.sin(position * div_term)
 pe[:, 1::2] = torch.cos(position * div_term)
@@ -3087,8 +3087,8 @@ ffn = nn.Sequential(
 
 # 残差连接：输出 = 输入 + 子层输出（梯度可直接回传）
 x = x + attention_output  # 注意力残差
-x = x + ffn(x)            # FFN残差</code></pre>
-        </div>
+x = x + ffn(x)            # FFN残差
+```
         
 实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成，FFN 用 `nn.Sequential` 定义（线性→GELU→线性），残差连接就是简单的 `x + sublayer(x)`。堆叠 N 个这样的 Block 就是完整的 Transformer。
 
@@ -3103,8 +3103,10 @@ x = x + ffn(x)            # FFN残差</code></pre>
 
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/14_transformer.py
-uv run python labs/20_residual_layernorm.py</code></pre></div>
+```text
+uv run python labs/14_transformer.py
+uv run python labs/20_residual_layernorm.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">拆解 Transformer，并对比残差/LayerNorm 对深层梯度的影响。</p>
         </div>
 ## 常见错误
@@ -3251,25 +3253,23 @@ Tokenizer的设计直接影响模型性能：
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手训练一个Tokenizer
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/15_tokenizer.py</code></pre>
-          </div>
+```text
+uv run python labs/15_tokenizer.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练BPE分词器，观察合并过程，理解子词分词的工作原理。</p>
         </div>
         
         
 ### 代码精读：15_tokenizer.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>from transformers import AutoTokenizer
+```python
+from transformers import AutoTokenizer
 tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
 ids = tokenizer.encode("人工智能")  # 文字 → id列表
 text = tokenizer.decode(ids)       # id列表 → 文字
 print(tokenizer.vocab_size)         # 词表大小
-# BPE分词：strawberry → straw + berry（不是s+t+r+a+w...）</code></pre>
-        </div>
+# BPE分词：strawberry → straw + berry（不是s+t+r+a+w...）
+```
         
 Tokenizer 是文字和数字的桥梁：`encode` 把文字切成 token 再转成 id，`decode` 反过来。BPE 算法会把常用组合合并成一个 token（如 strawberry → straw+berry），平衡词表大小和表达能力。
 
@@ -3277,7 +3277,9 @@ Tokenizer 是文字和数字的桥梁：`encode` 把文字切成 token 再转成
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/15_tokenizer.py</code></pre></div>
+```text
+uv run python labs/15_tokenizer.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看一句话如何被切成 token 并映射成 ID。</p>
         </div>
 
@@ -3434,25 +3436,23 @@ LLM-Lab采用仅Decoder架构（GPT风格），因为这是当前大模型的主
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：理解编码器和解码器的区别
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/16_encoder_decoder.py</code></pre>
-          </div>
+```text
+uv run python labs/16_encoder_decoder.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比双向注意力和因果注意力的区别，理解为什么Decoder能生成而Encoder不能。</p>
         </div>
         
         
 ### 代码精读：16_encoder_decoder.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code># 编码器：双向注意力，能看到完整输入
+```python
+# 编码器：双向注意力，能看到完整输入
 encoder_out = encoder(input_ids)
 # 解码器：单向注意力（只能看前面的词）+ 交叉注意力（看编码器输出）
 decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
 # GPT只用解码器（单向），BERT只用编码器（双向）
-# 翻译任务用编码器-解码器架构</code></pre>
-        </div>
+# 翻译任务用编码器-解码器架构
+```
         
 编码器用双向注意力理解完整输入，解码器用单向注意力逐词生成，交叉注意力让解码器能"看到"编码器的输出。GPT 只用解码器（适合生成），BERT 只用编码器（适合理解），翻译任务用完整的编解码架构。
 
@@ -3460,7 +3460,9 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/16_encoder_decoder.py</code></pre></div>
+```text
+uv run python labs/16_encoder_decoder.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比编码器、解码器与编码器-解码器结构。</p>
         </div>
 ## 常见错误
@@ -3601,19 +3603,20 @@ LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建D
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：开始预训练
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run LLM-Lab prepare
-uv run LLM-Lab train pretrain</code></pre>
-          </div>
+```text
+uv run LLM-Lab prepare
+uv run LLM-Lab train pretrain
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
 <div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/trainer.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run LLM-Lab prepare
-uv run LLM-Lab train pretrain</code></pre></div>
+```text
+uv run LLM-Lab prepare
+uv run LLM-Lab train pretrain
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">准备数据并启动预训练；中断后重跑会从恢复点继续。</p>
         </div>
 ## 常见错误
@@ -3733,17 +3736,18 @@ LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分�
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：监督微调 SFT
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run LLM-Lab train sft</code></pre>
-          </div>
+```text
+uv run LLM-Lab train sft
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在预训练模型基础上用指令-回答对微调，观察模型从「会接话」变成「会听话」。</p>
         </div>
 <div class="code-ref">对应代码：pipeline/train/trainer.py 中的 SFT 部分</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run LLM-Lab train sft</code></pre></div>
+```text
+uv run LLM-Lab train sft
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">在预训练权重上做对话微调，只对 assistant 回复算 loss。</p>
         </div>
 ## 常见错误
@@ -3917,17 +3921,18 @@ LLM-Lab实现了DPO偏好对齐：准备偏好对数据→计算DPO损失→微�
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：DPO 偏好对齐
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run LLM-Lab train dpo</code></pre>
-          </div>
+```text
+uv run LLM-Lab train dpo
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
         </div>
 <div class="code-ref">对应代码：pipeline/train/trainer.py 中的 DPO 部分</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run LLM-Lab train dpo</code></pre></div>
+```text
+uv run LLM-Lab train dpo
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
         </div>
 ## 总结
@@ -4077,9 +4082,8 @@ LLM-Lab提供了完整的推理服务：用 `uv run LLM-Lab generate` 命令行�
         
 ### 代码精读：推理 API 怎么写
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>from fastapi import FastAPI
+```python
+from fastapi import FastAPI
 from llm_lab.inference import GenerationEngine, GenerationRequest
 
 app = FastAPI()
@@ -4093,17 +4097,16 @@ def chat(request: dict):
         temperature=request.get("temperature", 0.7),
         top_p=request.get("top_p", 0.9),
     ))
-    return {"choices": [{"message": {"content": result.text}}]}</code></pre>
-        </div>
+    return {"choices": [{"message": {"content": result.text}}]}
+```
         
 核心就三步：加载模型 → 接收请求 → 调用 `GenerationEngine.generate()` 生成。`GenerationEngine` 内部自动处理 KV 缓存、采样策略、停止条件，你只需要传 prompt 和参数。
 
         
 ### 代码精读：命令行生成
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>result = engine.generate(GenerationRequest(
+```python
+result = engine.generate(GenerationRequest(
     input_ids=tokenizer.encode("人工智能"),
     max_tokens=100,
     temperature=0.7,   # 0=贪心，越高越随机
@@ -4111,8 +4114,8 @@ def chat(request: dict):
     top_k=50,          # 只考虑概率最高的50个词
     repetition_penalty=1.1,  # 惩罚重复
 ))
-print(result.text)</code></pre>
-        </div>
+print(result.text)
+```
         
 这些参数控制生成质量：`temperature` 调随机性，`top_p/top_k` 过滤低概率词，`repetition_penalty` 防止陷入重复循环。
 
@@ -4150,8 +4153,10 @@ print(result.text)</code></pre>
 
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run LLM-Lab serve
-uv run python labs/21_sparse_attention.py</code></pre></div>
+```text
+uv run LLM-Lab serve
+uv run python labs/21_sparse_attention.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。</p>
         </div>
 ## 常见错误
@@ -4282,17 +4287,18 @@ LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：性能优化对比
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python experiments/02_performance_optimization.py</code></pre>
-          </div>
+```text
+uv run python experiments/02_performance_optimization.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比有无KV缓存、不同精度的速度和显存差异，直观感受性能优化的效果。</p>
         </div>
 <div class="code-ref">对应代码：experiments/02_performance_optimization.py、llm_lab/inference/generation.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python experiments/02_performance_optimization.py</code></pre></div>
+```text
+uv run python experiments/02_performance_optimization.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 AMP/SDPA/检查点/KV Cache 的显存与速度收益。</p>
         </div>
 ## 常见错误
@@ -4447,10 +4453,9 @@ LLM-Lab提供了MoE和蒸馏的对比实验：用 `uv run python experiments/03_
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：MoE与蒸馏对比
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python experiments/03_moe_distillation.py</code></pre>
-          </div>
+```text
+uv run python experiments/03_moe_distillation.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比稠密模型、MoE模型、蒸馏模型的参数量、推理速度和效果。</p>
         </div>
 <div class="code-ref">对应代码：experiments/03_moe_distillation.py</div>
@@ -4462,7 +4467,9 @@ LLM-Lab提供了MoE和蒸馏的对比实验：用 `uv run python experiments/03_
 
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python experiments/03_moe_distillation.py</code></pre></div>
+```text
+uv run python experiments/03_moe_distillation.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
         </div>
 ## 常见错误

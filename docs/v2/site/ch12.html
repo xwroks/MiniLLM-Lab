@@ -149,23 +149,26 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/11_word_embedding.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/11_word_embedding.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练Embedding，观察训练过程中词向量的变化，验证语义相近的词向量也相近。</p>
         </div>
 <h3>代码精读：11_word_embedding.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>embedding = torch.nn.Embedding(vocab_size, hidden_size)  # 词表大小×向量维度
+<pre><code class="language-python">embedding = torch.nn.Embedding(vocab_size, hidden_size)  # 词表大小×向量维度
 token_ids = torch.tensor([101, 205, 309])  # 3个词的id
 vectors = embedding(token_ids)  # shape: [3, hidden_size]
-# 每个id变成一个向量，向量是训练出来的，语义相近的词向量也相近</code></pre>
-        </div>
-<p><code>nn.Embedding</code> 本质是一个查找表：输入词 id，输出对应的向量。向量不是人为指定的，而是模型在训练中自动学出来的——语义相近的词，向量方向也相近。</p>
+# 每个id变成一个向量，向量是训练出来的，语义相近的词向量也相近
+</code></pre>
+</div><p><code>nn.Embedding</code> 本质是一个查找表：输入词 id，输出对应的向量。向量不是人为指定的，而是模型在训练中自动学出来的——语义相近的词，向量方向也相近。</p>
 <div class="code-ref">对应代码：labs/11_word_embedding.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/11_word_embedding.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/11_word_embedding.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看语义相近的词如何在向量空间靠近。</p>
         </div>
 ## 常见错误

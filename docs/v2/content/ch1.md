@@ -24,10 +24,9 @@ format: markdown
         
 ### 跑起来：5分钟快速上手
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python quickstart.py</code></pre>
-        </div>
+```text
+uv run python quickstart.py
+```
 
         
 <div class="figure">
@@ -89,55 +88,51 @@ format: markdown
         
 #### 第 1 步：检测硬件（第 58-64 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>profile = detect_hardware()      # 探测 GPU 型号、显存、计算能力
-device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底</code></pre>
-        </div>
+```python
+profile = detect_hardware()      # 探测 GPU 型号、显存、计算能力
+device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
+```
         
 `detect_hardware()` 会自动检测你的显卡：显存多大、是否支持 BF16、有没有 FlashAttention。`resolve_device()` 决定用 GPU 还是 CPU——有 GPU 就用 GPU，没有就用 CPU 并打印醒目警告。
 
         
 #### 第 2 步：创建模型（第 67-83 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
+```python
+tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
 config = LLMConfig(
     hidden_size=256,    # 每个 token 变成 256 维向量
     num_layers=4,       # 4 层 Transformer
     num_heads=4,        # 4 个注意力头
     vocab_size=6400,    # 词表大小
 )
-model = LLMForCausalLM(config).to(device)</code></pre>
-        </div>
+model = LLMForCausalLM(config).to(device)
+```
         
 这是一个**迷你版 GPT**：只有 4 层、256 维、约 450 万参数（真实 GPT-3 是 1750 亿参数）。小是小了点，但结构完全一样——后续章节会把每个零件拆开讲。
 
         
 #### 第 3 步：训练循环（第 110-124 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>for step in range(200):
+```python
+for step in range(200):
     outputs = model(input_tensor, labels=labels)  # 前向：预测下一个字，算误差
     loss = outputs["loss"]
     optimizer.zero_grad()   # 清空上一步的梯度
     loss.backward()         # 反向：算出每个参数该调多少
-    optimizer.step()        # 更新参数</code></pre>
-        </div>
+    optimizer.step()        # 更新参数
+```
         
 这 4 行就是训练的核心：**前向算误差 → 反向求梯度 → 更新参数**。重复 200 次，loss 就从 ~7 降到 ~0.5。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。
 
         
 #### 第 4 步：生成文本（第 134-151 行）
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>result = GenerationEngine(model, tokenizer).generate(
+```python
+result = GenerationEngine(model, tokenizer).generate(
     GenerationRequest(input_ids=prompt_tokens, max_tokens=20, temperature=0.5)
-)</code></pre>
-        </div>
+)
+```
         
 训练好的模型怎么用？给它一个开头（"人工智能"），它一个字一个字地预测下一个最可能的字，重复 20 次就生成了一句话。`temperature` 控制随机性——越低越保守，越高越有创意。
 
@@ -148,7 +143,9 @@ model = LLMForCausalLM(config).to(device)</code></pre>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python quickstart.py</code></pre></div>
+```text
+uv run python quickstart.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">5 分钟跑通：建模型 → 训练 200 步 → 生成一句话。</p>
         </div>
 ## 总结

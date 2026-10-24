@@ -143,9 +143,11 @@
 </ol>
 <p>红队集要持续更新。每次发现新的绕过方式，就把它变成一条回归样本。</p>
 <h2>跑起来</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/27_guardrails.py
 </code></pre>
-<p>带着五个问题看输出：</p>
+</div><p>带着五个问题看输出：</p>
 <ol>
 <li>哪条输入在输入层就被拦下？命中了哪些模式？</li>
 <li>邮箱和手机号那条为什么是 <code>rewrite</code> 而不是 <code>block</code>？</li>
@@ -154,6 +156,8 @@
 <li>最后一条“输出泄露”是怎么被拦下的？它和前几条的区别是什么？</li>
 </ol>
 <h2>代码精读：27_guardrails.py 核心</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">def pipeline(text, tool=None, arguments=None, draft=None):
     action, detail = input_guard(text)       # 第一层
     if action == &quot;block&quot;:
@@ -167,7 +171,7 @@
     draft = draft or f&quot;关于「{text}」，客服回答如下。&quot;
     return output_guard(draft)               # 第三层
 </code></pre>
-<p>四个设计点：</p>
+</div><p>四个设计点：</p>
 <ul>
 <li><strong>顺序不能反</strong>：先输入、再授权、最后输出；输出层再强，也补不了已经执行的越权；</li>
 <li><strong><code>authorize</code> 先看工具名，再看参数</strong>：不在白名单的工具直接拒绝，连参数解析都不做；</li>

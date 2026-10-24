@@ -71,11 +71,10 @@ format: markdown
         
 先确认电脑上装了 `uv`（本项目用它管理 Python 和依赖）。如果没有，按 `setup.bat` 的提示从 `https://astral.sh/uv` 安装一次即可。然后进入项目目录，运行：
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">cmd</span><button class="copy-btn">复制</button></div>
-<pre><code>cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
-setup.bat -WithData</code></pre>
-        </div>
+```text
+cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
+setup.bat -WithData
+```
         
 脚本会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
 
@@ -89,10 +88,9 @@ setup.bat -WithData</code></pre>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来看看：环境检测（setup.bat 完成后运行）
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">cmd</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run LLM-Lab doctor</code></pre>
-          </div>
+```text
+uv run LLM-Lab doctor
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
           <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>[PASS] data.pretrain: xxxx 条，seq_len=512<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
           <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>

@@ -121,24 +121,22 @@ format: markdown
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手实现反向传播
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/08_backprop.py</code></pre>
-          </div>
+```text
+uv run python labs/08_backprop.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">不使用PyTorch的autograd，亲手实现一个两层网络的前向和反向传播，理解梯度怎么流动。</p>
         </div>
         
         
 ### 代码精读：08_backprop.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>x = torch.tensor(2.0, requires_grad=True)
+```python
+x = torch.tensor(2.0, requires_grad=True)
 g = 2 * x + 1  # 中间函数
 y = g ** 2  # 最终输出
 y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10
-print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
-        </div>
+print(x.grad)  # 10.0（链式法则自动完成）
+```
         
 链式法则：`dy/dx = dy/dg × dg/dx`。PyTorch 的 `.backward()` 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。
 
@@ -176,7 +174,9 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
+```text
+uv run python labs/08_backprop.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
 ## 常见错误

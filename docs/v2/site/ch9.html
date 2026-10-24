@@ -149,20 +149,20 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/08_backprop.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/08_backprop.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">不使用PyTorch的autograd，亲手实现一个两层网络的前向和反向传播，理解梯度怎么流动。</p>
         </div>
 <h3>代码精读：08_backprop.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>x = torch.tensor(2.0, requires_grad=True)
+<pre><code class="language-python">x = torch.tensor(2.0, requires_grad=True)
 g = 2 * x + 1  # 中间函数
 y = g ** 2  # 最终输出
 y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10
-print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
-        </div>
-<p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。</p>
+print(x.grad)  # 10.0（链式法则自动完成）
+</code></pre>
+</div><p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。</p>
 <div class="code-ref">对应代码：labs/08_backprop.py</div>
 <pre><code>    &lt;hr class=&quot;section-divider&quot;&gt;
 </code></pre>
@@ -180,7 +180,10 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
 <p>你不需要手算梯度！只要设置 <code>requires_grad=True</code>，前向传播算出 loss，调用 <code>loss.backward()</code>，所有参数的 <code>.grad</code> 就自动填好了。优化器会读取梯度并更新参数。</p>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/08_backprop.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/08_backprop.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
 ## 常见错误

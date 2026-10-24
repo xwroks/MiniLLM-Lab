@@ -119,22 +119,20 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：手算 Softmax 和交叉熵
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/04_probability.py</code></pre>
-          </div>
+```text
+uv run python labs/04_probability.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算 Softmax 和交叉熵，对比好预测和差预测的损失。</p>
         </div>
         
         
 ### 代码精读：04_probability.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
+```python
+logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
 probs = torch.softmax(logits, dim=0)  # Softmax：分数变概率，总和=1
-loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</code></pre>
-        </div>
+loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失
+```
         
 `softmax` 把任意分数变成概率（0-1之间，总和=1），`cross_entropy` 衡量预测概率和真实答案的差距——正确答案概率越低，loss 越大。
 
@@ -142,8 +140,10 @@ loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失</cod
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/04_probability.py
-uv run python labs/18_softmax.py</code></pre></div>
+```text
+uv run python labs/04_probability.py
+uv run python labs/18_softmax.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看熵、交叉熵、温度与采样的变化。</p>
         </div>
 ## 常见错误

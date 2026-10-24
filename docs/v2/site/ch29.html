@@ -91,13 +91,15 @@
 <p>模型自己不会查天气，算术也可能算错。它需要的不是更多参数，而是<strong>工具</strong>：一个查天气的接口，一个计算器。</p>
 <p>但接上工具只是开始。真正难的是：工具报错怎么办？超时怎么办？模型想删库怎么办？它反复调用同一个工具怎么办？</p>
 <h2>最小方案：一个受控的循环</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">while 未完成 and step &lt; max_steps:
     观察当前状态（问题 + 历史结果 + 错误）
     选择工具和参数
     执行工具
     把结果或错误放回上下文
 </code></pre>
-<p>Agent 的核心不是“自由发挥”，而是 <strong>在有限工具集里做可验证的动作</strong>。三个词最关键：有限、可验证、可停止。</p>
+</div><p>Agent 的核心不是“自由发挥”，而是 <strong>在有限工具集里做可验证的动作</strong>。三个词最关键：有限、可验证、可停止。</p>
 <ul>
 <li><strong>有限</strong>：只暴露完成任务需要的工具；</li>
 <li><strong>可验证</strong>：每一步都有明确的输入输出，能判断成功还是失败；</li>
@@ -105,6 +107,8 @@
 </ul>
 <h2>工具设计：schema 是先决条件</h2>
 <p>让模型“自由写一个 URL 或 SQL”是最危险的设计。正确做法是给每个工具定义 schema：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">JSON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-json">{
   &quot;name&quot;: &quot;get_weather&quot;,
   &quot;description&quot;: &quot;查询指定城市的实时天气；没有实时数据时返回错误&quot;,
@@ -117,7 +121,7 @@
   }
 }
 </code></pre>
-<p>四个要点：</p>
+</div><p>四个要点：</p>
 <ol>
 <li><strong>类型和枚举</strong>：把非法输入挡在执行之前；</li>
 <li><strong>必填项</strong>：缺参数直接报错，不要让模型猜；</li>
@@ -176,15 +180,19 @@
 <p>重试要有预算：最多 1–2 次，配合退避；连续失败就停，而不是让模型“再试一次”试到天荒地老。</p>
 <h2>可观测性：每一步都要能回放</h2>
 <p>生产环境的 agent 必须记录 trace：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">step  action                args                  observation        latency
 1     get_weather           {&quot;city&quot;:&quot;北京&quot;}        晴 18-26℃          120ms
 2     calculate             {&quot;expr&quot;:&quot;26-18&quot;}       8                  3ms
 </code></pre>
-<p>trace 有三个用途：出问题时定位是哪一层错；把失败样本沉淀成评估集；给用户展示“我为什么这么答”。</p>
+</div><p>trace 有三个用途：出问题时定位是哪一层错；把失败样本沉淀成评估集；给用户展示“我为什么这么答”。</p>
 <h2>跑起来</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/26_tool_agent.py
 </code></pre>
-<p>带着六个问题看输出：</p>
+</div><p>带着六个问题看输出：</p>
 <ol>
 <li>计算器和天气工具分别在第几步返回？</li>
 <li>搜索超时后，agent 重试了几次？第二次的参数和第一次一样吗？</li>
@@ -194,6 +202,8 @@
 <li>如果把 <code>max_steps</code> 改成 1，哪些任务会失败？</li>
 </ol>
 <h2>代码精读：26_tool_agent.py 核心</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">for step in range(1, max_steps + 1):
     name, arguments = plan(task, history)          # 决策
     signature = (name, str(sorted(arguments.items())))
@@ -210,7 +220,7 @@
     except TimeoutError as error:
         observation = f&quot;错误：{error}&quot;             # 错误变成观察
 </code></pre>
-<p>四个设计点：</p>
+</div><p>四个设计点：</p>
 <ul>
 <li><strong><code>seen</code> 用“工具 + 参数”做签名</strong>：只比工具名会误杀“同一工具查不同城市”的合法调用；</li>
 <li><strong>权限检查在 <code>handler</code> 之前</strong>：执行后再检查，破坏已经发生了；</li>

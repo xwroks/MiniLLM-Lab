@@ -164,28 +164,30 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/14_transformer.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/14_transformer.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">逐步构建Transformer的每个组件：Embedding、位置编码、多头注意力、FFN、残差连接、LayerNorm，最后组装成完整模型。</p>
         </div>
 <h3>代码精读：14_transformer.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code># 位置编码：正弦/余弦函数生成每个位置的独特向量
+<pre><code class="language-python"># 位置编码：正弦/余弦函数生成每个位置的独特向量
 pe = torch.zeros(seq_len, d_model)
 pe[:, 0::2] = torch.sin(position * div_term)
 pe[:, 1::2] = torch.cos(position * div_term)
-<h1>前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍</h1>
-<p>ffn = nn.Sequential(
-nn.Linear(d_model, d_model * 4),
-nn.GELU(),
-nn.Linear(d_model * 4, d_model),
-)</p>
-<h1>残差连接：输出 = 输入 + 子层输出（梯度可直接回传）</h1>
-<p>x = x + attention_output  # 注意力残差
-x = x + ffn(x)            # FFN残差</code></pre>
-</div></p>
-<p>实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成，FFN 用 <code>nn.Sequential</code> 定义（线性→GELU→线性），残差连接就是简单的 <code>x + sublayer(x)</code>。堆叠 N 个这样的 Block 就是完整的 Transformer。</p>
+
+# 前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍
+ffn = nn.Sequential(
+    nn.Linear(d_model, d_model * 4),
+    nn.GELU(),
+    nn.Linear(d_model * 4, d_model),
+)
+
+# 残差连接：输出 = 输入 + 子层输出（梯度可直接回传）
+x = x + attention_output  # 注意力残差
+x = x + ffn(x)            # FFN残差
+</code></pre>
+</div><p>实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成，FFN 用 <code>nn.Sequential</code> 定义（线性→GELU→线性），残差连接就是简单的 <code>x + sublayer(x)</code>。堆叠 N 个这样的 Block 就是完整的 Transformer。</p>
 <div class="code-ref">对应代码：labs/14_transformer.py、pipeline/model/architecture.py</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
@@ -194,8 +196,11 @@ x = x + ffn(x)            # FFN残差</code></pre>
 <p><a href="demos/residual.html">打开残差开关 →</a></p>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/14_transformer.py
-uv run python labs/20_residual_layernorm.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/14_transformer.py
+uv run python labs/20_residual_layernorm.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">拆解 Transformer，并对比残差/LayerNorm 对深层梯度的影响。</p>
         </div>
 ## 常见错误

@@ -161,25 +161,28 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/16_encoder_decoder.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/16_encoder_decoder.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比双向注意力和因果注意力的区别，理解为什么Decoder能生成而Encoder不能。</p>
         </div>
 <h3>代码精读：16_encoder_decoder.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code># 编码器：双向注意力，能看到完整输入
+<pre><code class="language-python"># 编码器：双向注意力，能看到完整输入
 encoder_out = encoder(input_ids)
 # 解码器：单向注意力（只能看前面的词）+ 交叉注意力（看编码器输出）
 decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
 # GPT只用解码器（单向），BERT只用编码器（双向）
-# 翻译任务用编码器-解码器架构</code></pre>
-        </div>
-<p>编码器用双向注意力理解完整输入，解码器用单向注意力逐词生成，交叉注意力让解码器能&quot;看到&quot;编码器的输出。GPT 只用解码器（适合生成），BERT 只用编码器（适合理解），翻译任务用完整的编解码架构。</p>
+# 翻译任务用编码器-解码器架构
+</code></pre>
+</div><p>编码器用双向注意力理解完整输入，解码器用单向注意力逐词生成，交叉注意力让解码器能&quot;看到&quot;编码器的输出。GPT 只用解码器（适合生成），BERT 只用编码器（适合理解），翻译任务用完整的编解码架构。</p>
 <div class="code-ref">对应代码：labs/16_encoder_decoder.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/16_encoder_decoder.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/16_encoder_decoder.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比编码器、解码器与编码器-解码器结构。</p>
         </div>
 ## 常见错误

@@ -171,8 +171,8 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/13_attention.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/13_attention.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">展示一句话中每个词对其他词的注意力权重、多头注意力的工作方式。</p>
         </div>
 <div class="hands-on">
@@ -182,21 +182,21 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python experiments/01_with_vs_without_attention.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python experiments/01_with_vs_without_attention.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。</p>
         </div>
 <h3>代码精读：13_attention.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>Q = x @ W_Q  # 查询：我在找什么
+<pre><code class="language-python">Q = x @ W_Q  # 查询：我在找什么
 K = x @ W_K  # 键：我包含什么
 V = x @ W_V  # 值：我的实际内容
 scores = Q @ K.T / sqrt(d_k)  # 注意力分数：Q和K的相似度
 weights = softmax(scores)  # 归一化为权重
-output = weights @ V  # 加权求和：每个词聚合相关词的信息</code></pre>
-        </div>
-<p>自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。</p>
+output = weights @ V  # 加权求和：每个词聚合相关词的信息
+</code></pre>
+</div><p>自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。</p>
 <div class="code-ref">对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../../diagrams/attention-weights.svg" alt="注意力权重动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
@@ -210,9 +210,12 @@ output = weights @ V  # 加权求和：每个词聚合相关词的信息</code><
 <p><a href="demos/multihead.html">切换三个头 →</a></p>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/13_attention.py
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/13_attention.py
 uv run python labs/19_multihead_attention.py
-uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
+uv run python experiments/01_with_vs_without_attention.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看单头/多头权重，以及有无注意力的复制成功率对比。</p>
         </div>
 ## 常见错误

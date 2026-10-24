@@ -131,12 +131,14 @@
 </tr>
 </tbody>
 </table>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">accuracy  = (TP + TN) / 总数        —— 猜对的比例
 precision = TP / (TP + FP)          —— 报出来的里面，有多少是真的
 recall    = TP / (TP + FN)          —— 真正该报的里面，报出了多少
 F1        = 2PR / (P + R)           —— 两者的调和平均
 </code></pre>
-<p><code>precision</code> 回答“我报的准不准”，<code>recall</code> 回答“我漏没漏”。它们天然对立：阈值一松，报得多、漏得少，precision 掉；阈值一紧，报得少、准头高，recall 掉。</p>
+</div><p><code>precision</code> 回答“我报的准不准”，<code>recall</code> 回答“我漏没漏”。它们天然对立：阈值一松，报得多、漏得少，precision 掉；阈值一紧，报得少、准头高，recall 掉。</p>
 <h3>accuracy 什么时候会骗人</h3>
 <p>100 条里只有 5 条正例，全判负类，accuracy 是 <strong>95%</strong>，recall 是 <strong>0</strong>。这个模型什么都没做，但它在 accuracy 上很好看。</p>
 <p>所以看到类别不均衡，先别报 accuracy。至少同时给 precision、recall 和正例数量；三分类以上再加 <strong>macro-F1</strong>——它把每个类别当同等重要，少数类全错会立刻把分数拉下来，而 accuracy 会被多数类撑住。</p>
@@ -147,9 +149,11 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">同一批预测，阈值从 0.9 挪到 0.3：precision 从 1.0 掉到 0.5，recall 从 0.2 升到 1.0</figcaption>
 </figure>
 <p>怎么选？算成本：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">总成本 = FP × 误报成本 + FN × 漏报成本
 </code></pre>
-<ul>
+</div><ul>
 <li><strong>风控</strong>：漏掉一个坏账的代价远大于误拦一个正常用户，漏报成本高，阈值应该<strong>调低</strong>，宁可多报；</li>
 <li><strong>骚扰拦截</strong>：误杀一个重要电话的代价很大，误报成本高，阈值应该<strong>调高</strong>，宁可少拦。</li>
 </ul>
@@ -172,15 +176,19 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 </ol>
 <p>所以正确用法是：用 benchmark 排除明显不行的候选，再用自己的评估集做最终决定。上线后还要看真实指标——任务完成率、转人工率、投诉率、平均处理时长。</p>
 <h2>跑起来</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/23_evaluation.py
 </code></pre>
-<p>带着三个问题看输出：</p>
+</div><p>带着三个问题看输出：</p>
 <ol>
 <li>全判负类时 accuracy 是多少？为什么这个数字没有意义？</li>
 <li>阈值从 0.9 降到 0.3，precision 和 recall 各自往哪走？</li>
 <li>把漏报成本设成误报的 10 倍，最优阈值变了吗？反过来呢？</li>
 </ol>
 <h2>代码精读：23_evaluation.py 核心</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">def confusion(y_true, y_pred):
     tp = sum(1 for y, p in zip(y_true, y_pred) if y == 1 and p == 1)
     fp = sum(1 for y, p in zip(y_true, y_pred) if y == 0 and p == 1)
@@ -196,7 +204,7 @@ f1        = 2 * precision * recall / (precision + recall) if precision + recall 
 for threshold in (0.9, 0.7, 0.5, 0.4, 0.3):
     pred = [1 if score &gt;= threshold else 0 for score in scores]
 </code></pre>
-<p>三个细节值得注意：</p>
+</div><p>三个细节值得注意：</p>
 <ul>
 <li><strong>分母为 0 要兜底</strong>。一个正例都没预测时 <code>tp + fp == 0</code>，直接除会崩；返回 0 是约定，不是数学。</li>
 <li><strong>阈值扫描放在评估脚本里</strong>，不是写死在推理代码里。同一份分数可以服务多个业务场景，阈值是配置。</li>

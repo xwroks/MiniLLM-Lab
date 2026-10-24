@@ -7,8 +7,9 @@
 - docs/v2/site/exercises.html
 - docs/v2/book.md       整书 Markdown
 
-内容源采用 YAML front matter + 正文；正文允许保留 HTML 片段（图表、代码块、
-折叠答案），便于从 v1 无损迁移，也方便后续逐步改成纯 Markdown。
+内容源采用 YAML front matter + 正文；正文允许保留 HTML 片段（图表、
+折叠答案），便于从 v1 无损迁移。代码块统一用围栏语法，由生成器
+补上语言标签和复制按钮。
 """
 from __future__ import annotations
 
@@ -31,6 +32,60 @@ DIAGRAM_ANIM = ROOT / "docs" / "tutorial" / "diagram-anim.css"
 DEMOS = ROOT / "docs" / "tutorial" / "demos"
 V2_ASSETS = Path(__file__).resolve().parent / "assets"
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
+
+CODE_LABELS = {
+    "text": "终端",
+    "bash": "终端",
+    "shell": "终端",
+    "console": "终端",
+    "cmd": "终端",
+    "python": "Python",
+    "json": "JSON",
+    "yaml": "YAML",
+    "sql": "SQL",
+}
+
+
+def code_card(language: str, code: str) -> str:
+    label = CODE_LABELS.get(language, language.upper() or "文本")
+    return (
+        '<div class="code-block">\n'
+        f'<div class="code-header"><span class="code-lang">{label}</span>'
+        '<button class="copy-btn">复制</button></div>\n'
+        f'<pre><code class="language-{language}">{html.escape(code)}</code></pre>\n'
+        "</div>"
+    )
+
+
+def render_fence(renderer, tokens, idx, options, env):
+    """把围栏代码块渲染成带语言标签和复制按钮的卡片。"""
+    token = tokens[idx]
+    language = token.info.strip().split()[0] if token.info.strip() else "text"
+    return code_card(language, token.content)
+
+
+MD.add_render_rule("fence", render_fence)
+
+FENCE_IN_HTML = re.compile(
+    r"^[ \t]*```([A-Za-z0-9_+-]*)[ \t]*\n(.*?)\n[ \t]*```[ \t]*$",
+    re.S | re.M,
+)
+
+
+def render_markdown(body: str) -> str:
+    """渲染 Markdown；同时支持写在 HTML 容器里的围栏代码块。
+
+    Markdown 的 HTML 块会原样透传，围栏写在 <div class="..."> 里时
+    不会被解析。这里在渲染前把这些围栏替换成代码卡片。
+    """
+    tokens = MD.parse(body)
+    for token in tokens:
+        if token.type == "html_block" and "```" in token.content:
+            token.content = FENCE_IN_HTML.sub(
+                lambda match: code_card(match.group(1) or "text", match.group(2)),
+                token.content,
+            )
+    return MD.renderer.render(tokens, MD.options, {})
 
 
 def read_source(path: Path) -> tuple[dict, str]:
@@ -196,7 +251,7 @@ def objectives_block(chapter: dict) -> str:
 def chapter_body(chapter: dict) -> str:
     body = chapter["_body"]
     if chapter.get("format") == "markdown":
-        body = MD.render(body)
+        body = render_markdown(body)
     return body
 
 

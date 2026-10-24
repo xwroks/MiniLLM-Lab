@@ -143,27 +143,30 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/10_ngram.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/10_ngram.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练Bigram和Trigram，生成文本，体验稀疏问题。</p>
         </div>
 <h3>代码精读：10_ngram.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>from collections import defaultdict
+<pre><code class="language-python">from collections import defaultdict
 counts = defaultdict(lambda: defaultdict(int))
 # 统计：前面2个词 → 下一个词 出现次数
 for i in range(len(words) - 2):
     context = tuple(words[i:i+2])  # 前2个词
     next_word = words[i+2]          # 下一个词
     counts[context][next_word] += 1
-# 预测：选出现次数最多的下一个词</code></pre>
-        </div>
-<p>N-gram 纯靠统计：数&quot;前面N个词后面跟着什么词&quot;的次数，预测时选次数最多的。简单但有效，是理解语言模型的起点。</p>
+# 预测：选出现次数最多的下一个词
+</code></pre>
+</div><p>N-gram 纯靠统计：数&quot;前面N个词后面跟着什么词&quot;的次数，预测时选次数最多的。简单但有效，是理解语言模型的起点。</p>
 <div class="code-ref">对应代码：labs/10_ngram.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/10_ngram.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/10_ngram.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">体验 N-gram 的稀疏灾难与固定窗口。</p>
         </div>
 ## 常见错误

@@ -123,24 +123,22 @@ format: markdown
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手构建一个神经元
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/05_neuron.py</code></pre>
-          </div>
+```text
+uv run python labs/05_neuron.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手构建一个神经元，理解权重、偏置和激活函数的作用。</p>
         </div>
         
         
 ### 代码精读：05_neuron.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>x = torch.tensor([0.5, 0.3])  # 2个输入
+```python
+x = torch.tensor([0.5, 0.3])  # 2个输入
 w = torch.tensor([0.8, -0.5])  # 2个权重（模型要学的参数）
 b = torch.tensor(0.1)  # 偏置
 z = torch.dot(x, w) + b  # 加权和 = x·w + b
-output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出</code></pre>
-        </div>
+output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
+```
         
 一个神经元 = `加权和 + 激活函数`。`torch.dot(x, w)` 算加权和，`sigmoid` 把它压缩到 0-1 之间。大模型就是把几百万个这样的神经元堆起来。
 
@@ -148,7 +146,9 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/05_neuron.py</code></pre></div>
+```text
+uv run python labs/05_neuron.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算一个神经元的加权和与激活值。</p>
         </div>
 ## 常见错误

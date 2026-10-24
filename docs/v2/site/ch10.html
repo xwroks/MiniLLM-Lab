@@ -147,30 +147,41 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/09_neural_network.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/09_neural_network.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">从零构建一个两层神经网络，在简单数据集上训练，观察loss下降和准确率提升，理解完整训练循环。</p>
         </div>
 <h3>代码精读：09_neural_network.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>class TinyNet(nn.Module):
+<pre><code class="language-python">class TinyNet(nn.Module):
     def __init__(self):
         super().__init__()
         self.linear = nn.Linear(1, 1)  # 1个输入，1个输出（最小网络）
     def forward(self, x):
         return self.linear(x)
-<p>model = TinyNet()
+
+model = TinyNet()
 criterion = nn.MSELoss()              # 均方误差损失
-optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器</p>
-<h1>训练四步：前向预测 → 算loss → 反向传播 → 更新参数</code></pre></h1>
-<pre><code>    &lt;/div&gt;
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
+
+x = torch.linspace(-1, 1, 100).unsqueeze(1)
+y = 2 * x + 1
+for epoch in range(100):
+    prediction = model(x)             # 1. 前向预测
+    loss = criterion(prediction, y)   # 2. 算 loss
+    optimizer.zero_grad()
+    loss.backward()                   # 3. 反向传播
+    optimizer.step()                  # 4. 更新参数
 </code></pre>
-<p>实验用自定义类 <code>nn.Module</code> 定义最小网络（只有一层 <code>nn.Linear</code>），目标是学 y = 2x + 1。<code>nn.MSELoss</code> 算损失，<code>SGD</code> 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。</p>
+</div><p>实验用自定义类 <code>nn.Module</code> 定义最小网络（只有一层 <code>nn.Linear</code>），目标是学 y = 2x + 1。<code>nn.MSELoss</code> 算损失，<code>SGD</code> 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。</p>
 <div class="code-ref">对应代码：labs/09_neural_network.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/09_neural_network.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/09_neural_network.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 10 行代码如何学会 y=2x+1。</p>
         </div>
 ## 常见错误

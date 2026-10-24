@@ -91,15 +91,19 @@
 <p>能，这就是量化：<strong>用更少的 bit 表示同一个数</strong>。但压小不是免费的——误差会进来，而且误差在离群值面前会被放大得很难看。</p>
 <h2>最小方案：把浮点数映射到整数</h2>
 <p>以 int8 对称量化为例：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">scale = max(|W|) / 127
 W_int8 = round(W / scale)        # 量化
 W_restored = W_int8 * scale      # 反量化
 </code></pre>
-<p>保存时只存 <code>int8</code> 权重和 <code>scale</code>，计算前再反量化。8bit 每个参数 1 字节，权重直接变成 fp32 的 1/4。</p>
+</div><p>保存时只存 <code>int8</code> 权重和 <code>scale</code>，计算前再反量化。8bit 每个参数 1 字节，权重直接变成 fp32 的 1/4。</p>
 <p>如果数值分布不对称（比如激活值全是正的），可以用<strong>非对称量化</strong>，多存一个零点：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">W_int8 = round(W / scale) + zero_point
 </code></pre>
-<p>零点让映射区间可以平移，代价是多存一个参数、多一点计算。权重通常近似对称，所以常见做法仍是对称量化。</p>
+</div><p>零点让映射区间可以平移，代价是多存一个参数、多一点计算。权重通常近似对称，所以常见做法仍是对称量化。</p>
 <h2>误差从哪来</h2>
 <p>量化误差有两个来源：</p>
 <ol>
@@ -107,10 +111,12 @@ W_restored = W_int8 * scale      # 反量化
 <li><strong>截断误差</strong>：超出 <code>±max</code> 的值被 <code>clamp</code> 掉，直接丢失。</li>
 </ol>
 <p>第二类更危险。假设一层权重里有一个 <code>+50</code> 的离群值，其余都在 <code>±0.5</code>：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">per-tensor: scale = 50 / 127 ≈ 0.39
 正常权重 0.3 / 0.39 ≈ 0.77 → round 成 1 → 反量化 0.39
 </code></pre>
-<p>正常值几乎全被压成 0 或 ±0.39，这一层基本废了。<strong>离群值撑大 scale，把所有正常值挤到格子边缘</strong>——这就是量化最核心的矛盾。</p>
+</div><p>正常值几乎全被压成 0 或 ±0.39，这一层基本废了。<strong>离群值撑大 scale，把所有正常值挤到格子边缘</strong>——这就是量化最核心的矛盾。</p>
 <h2>粒度：把离群值关进小房间</h2>
 <ul>
 <li><strong>per-tensor</strong>：整个张量一个 scale，最简单，最怕离群值；</li>
@@ -118,11 +124,13 @@ W_restored = W_int8 * scale      # 反量化
 <li><strong>group-wise</strong>：每 32/64/128 个权重一组，4bit 量化的标准做法。</li>
 </ul>
 <p>粒度越细，误差越小，但<strong>scale 本身也要存</strong>：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">per-tensor  int8: 1 byte/参数 + 4 bytes
 per-channel int8: 1 byte/参数 + 4 bytes × 行数
 group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </code></pre>
-<p>组太小，scale 开销会吃掉收益。lab 里 8,192 个参数、group=32 时，存储从 8.0 KiB 涨到 9.0 KiB——精度换来的空间还没省下来。4bit 时这个权衡更明显：group=32 通常是甜点，再细就得不偿失。</p>
+</div><p>组太小，scale 开销会吃掉收益。lab 里 8,192 个参数、group=32 时，存储从 8.0 KiB 涨到 9.0 KiB——精度换来的空间还没省下来。4bit 时这个权衡更明显：group=32 通常是甜点，再细就得不偿失。</p>
 <h2>校准：scale 不能拍脑袋</h2>
 <p>权重的 <code>max(|W|)</code> 可以直接算，激活值的范围却依赖输入。所以激活量化需要<strong>校准集</strong>：</p>
 <ol>
@@ -166,9 +174,11 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </tbody>
 </table>
 <p>但推理时还有 KV Cache：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">KV bytes = 2 × layers × kv_heads × head_dim × seq_len × batch × bytes
 </code></pre>
-<p>以 32 层、32 头、head_dim=128、序列 4096、batch=1、fp16 为例，约 <strong>2.1GB</strong>。上下文翻倍，它就翻倍；并发翻倍，它也翻倍。</p>
+</div><p>以 32 层、32 头、head_dim=128、序列 4096、batch=1、fp16 为例，约 <strong>2.1GB</strong>。上下文翻倍，它就翻倍；并发翻倍，它也翻倍。</p>
 <p>所以“4bit 权重 3.3GB，8GB 卡能不能跑”取决于上下文和并发，而不是只看权重。KV Cache 量化（把缓存压到 int8）省的就是这一块。</p>
 <h2>权重、激活、缓存是三件事</h2>
 <ul>
@@ -178,9 +188,11 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </ul>
 <p>它们可以叠加，但误差也会叠加。上线前必须用同一套评估集比较量化前后的任务指标，而不是只看困惑度。</p>
 <h2>跑起来</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/28_quantization.py
 </code></pre>
-<p>带着五个问题看输出：</p>
+</div><p>带着五个问题看输出：</p>
 <ol>
 <li>per-tensor 的 <code>mean_error</code> 是 per-channel 的多少倍？</li>
 <li>为什么 per-tensor 和 per-channel 的 <code>max_error</code> 差不多？</li>
@@ -189,6 +201,8 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li>group_size 从 16 加到 128，误差怎么变？存储怎么变？</li>
 </ol>
 <h2>代码精读：28_quantization.py 核心</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">qmax = 2 ** (bits - 1) - 1
 scale = tensor.abs().max() / qmax
 quantized = torch.round(tensor / scale).clamp(-qmax, qmax)
@@ -198,7 +212,7 @@ restored = quantized * scale
 groups = padded.view(rows, -1, group_size)
 scale = groups.abs().amax(dim=2, keepdim=True) / qmax
 </code></pre>
-<p>三个细节：</p>
+</div><p>三个细节：</p>
 <ul>
 <li><strong><code>qmax = 127</code> 而不是 128</strong>：对称区间是 <code>[-127, 127]</code>，用 128 会溢出；</li>
 <li><strong><code>clamp</code> 必不可少</strong>：<code>round</code> 之后仍可能超出范围，尤其在有离群值时；</li>

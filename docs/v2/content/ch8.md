@@ -95,25 +95,23 @@ MAE有两个问题：第一，在0点不可导（绝对值函数在0点有尖点
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：对比不同损失函数
           </div>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/07_loss_function.py</code></pre>
-          </div>
+```text
+uv run python labs/07_loss_function.py
+```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 MSE、MAE、交叉熵的曲线，理解不同损失函数的行为差异。</p>
         </div>
         
         
 ### 代码精读：07_loss_function.py 核心
 
-<div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>import torch.nn.functional as F
+```python
+import torch.nn.functional as F
 # MSE：预测数字时用（回归任务）
 mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
 # 交叉熵：分类任务用（大模型预测下一个词就是分类）
 ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数似然
-# 训练时：loss.backward() 自动算每个参数对 loss 的梯度</code></pre>
-        </div>
+# 训练时：loss.backward() 自动算每个参数对 loss 的梯度
+```
         
 MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分布差多少"。实验中用 `F.mse_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
 
@@ -121,7 +119,9 @@ MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分�
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/07_loss_function.py</code></pre></div>
+```text
+uv run python labs/07_loss_function.py
+```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE 与交叉熵对错误预测的惩罚。</p>
         </div>
 ## 常见错误

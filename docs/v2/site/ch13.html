@@ -173,20 +173,20 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code>uv run python labs/12_rnn_lstm.py</code></pre>
-          </div>
+<pre><code class="language-text">uv run python labs/12_rnn_lstm.py</code></pre>
+</div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">实现简单的RNN和LSTM，在长序列任务上对比梯度消失现象，理解门控机制的作用。</p>
         </div>
 <h3>代码精读：12_rnn_lstm.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code>rnn = torch.nn.RNN(input_size, hidden_size, batch_first=True)
+<pre><code class="language-python">rnn = torch.nn.RNN(input_size, hidden_size, batch_first=True)
 lstm = torch.nn.LSTM(input_size, hidden_size, batch_first=True)
-output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
+output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存&quot;记忆&quot;
 # LSTM比RNN多了细胞状态(cell state)，能记住更早的信息
-# 缺点：必须逐个处理，不能并行；长序列会遗忘</code></pre>
-        </div>
-<p>RNN 逐个处理词，把之前的信息存在 <code>hidden</code> 里。LSTM 增加了&quot;细胞状态&quot;解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。</p>
+# 缺点：必须逐个处理，不能并行；长序列会遗忘
+</code></pre>
+</div><p>RNN 逐个处理词，把之前的信息存在 <code>hidden</code> 里。LSTM 增加了&quot;细胞状态&quot;解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。</p>
 <div class="code-ref">对应代码：labs/12_rnn_lstm.py</div>
 <pre><code>    &lt;hr class=&quot;section-divider&quot;&gt;
 </code></pre>
@@ -208,7 +208,10 @@ output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
 <p>Transformer 用自注意力一次看到所有词，完全并行，GPU 利用率高。这就是 GPT 用 Transformer 而不是 RNN 的原因。</p>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
-<div class="code-block"><pre><code>uv run python labs/12_rnn_lstm.py</code></pre></div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/12_rnn_lstm.py</code></pre>
+</div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
         </div>
 ## 常见错误

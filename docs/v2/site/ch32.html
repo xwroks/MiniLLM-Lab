@@ -104,10 +104,12 @@
 <h2>位置编码为什么会外推失败</h2>
 <p>绝对位置编码给每个位置一个固定向量。位置 5000 在训练时从没出现过，模型就没学过“第 5000 个位置该怎么注意”，输出自然失准。</p>
 <p>RoPE 换了个思路：不存位置向量，而是按位置旋转 Query 和 Key。两个 token 的内积只取决于它们的<strong>相对距离</strong>，形式上更利于外推：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">q_m = R(m·θ) q,   k_n = R(n·θ) k
 q_m · k_n  ∝  cos((m - n)·θ)
 </code></pre>
-<p>但“形式上是相对的”不等于“训练分布外仍然可靠”。每个频率的 <code>θ</code> 在训练长度内只转过了有限的角度，超出之后相位开始重复、混叠，模型没见过这种模式，注意力就会退化。这就是为什么 RoPE 模型直接拉到 128K，困惑度常常会突然变差。</p>
+</div><p>但“形式上是相对的”不等于“训练分布外仍然可靠”。每个频率的 <code>θ</code> 在训练长度内只转过了有限的角度，超出之后相位开始重复、混叠，模型没见过这种模式，注意力就会退化。这就是为什么 RoPE 模型直接拉到 128K，困惑度常常会突然变差。</p>
 <h2>四种常见的外推手段</h2>
 <table>
 <thead>
@@ -148,14 +150,18 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <p>实践顺序通常是：先试 YaRN/NTK 这类免训练或轻量方案，用长文评测集看衰减曲线；不够再拿几百条长文档做继续预训练。<strong>不要只看“能不能生成”，要看“第几个位置开始答错”。</strong></p>
 <h2>成本：注意力是平方，KV 是线性</h2>
 <p>全注意力要让每个位置和之前所有位置算相似度：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">attention pairs ≈ n² / 2
 </code></pre>
-<p>序列从 4K 到 16K，长度 4 倍，对数约 16 倍。滑窗注意力只保留最近 <code>w</code> 个位置，复杂度降到 <code>O(n·w)</code>：lab 里窗口 64 时，4K 序列只需要全注意力 3.1% 的对数，16K 时降到 0.8%。</p>
+</div><p>序列从 4K 到 16K，长度 4 倍，对数约 16 倍。滑窗注意力只保留最近 <code>w</code> 个位置，复杂度降到 <code>O(n·w)</code>：lab 里窗口 64 时，4K 序列只需要全注意力 3.1% 的对数，16K 时降到 0.8%。</p>
 <p>代价是窗口外的信息直接看不见。常见折中是<strong>分层滑窗</strong>：底层用滑窗，顶层保留全局注意力；或者留几个“注意力汇（attention sink）”位置，让模型仍有全局锚点。</p>
 <p>KV Cache 则是线性增长，ch22 已经给过公式：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">KV = 2 × layers × kv_heads × head_dim × seq_len × batch × bytes
 </code></pre>
-<p>32 层、32 头、head_dim=128、fp16、batch=1 时：</p>
+</div><p>32 层、32 头、head_dim=128、fp16、batch=1 时：</p>
 <table>
 <thead>
 <tr>
@@ -199,9 +205,11 @@ q_m · k_n  ∝  cos((m - n)·θ)
 </ul>
 <p>lab 用一个简化的位置偏置模拟这个现象：针的语义相关度是 1.0，干扰段落是 0.9，但位置权重在中间只有 0.6，结果中间位置的针会被干扰段落挤掉。真实模型的原因更复杂，但结论一样：<strong>窗口大小是容量，有效召回才是能力。</strong></p>
 <h2>跑起来</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/29_long_context.py
 </code></pre>
-<p>带着五个问题看输出：</p>
+</div><p>带着五个问题看输出：</p>
 <ol>
 <li>序列从 4K 到 16K，<code>full_pairs</code> 涨了几倍？<code>window64</code> 涨了几倍？</li>
 <li>为什么 128K 时 KV Cache 比 fp16 权重还大？</li>
@@ -210,6 +218,8 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <li>如果只把窗口从 64 调到 512，对数比例会怎么变？</li>
 </ol>
 <h2>代码精读：29_long_context.py 核心</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">def attention_pairs(seq_len, window=None):
     if window is None:
         return seq_len * (seq_len + 1) // 2          # 含对角线的上三角
@@ -221,7 +231,7 @@ def kv_cache_bytes(seq_len, layers=32, kv_heads=32, head_dim=128, batch=1, bytes
 def position_bonus(position_ratio):
     return 0.6 + 0.4 * (2 * position_ratio - 1) ** 2  # 首尾 1.0，中间 0.6
 </code></pre>
-<p>四个细节：</p>
+</div><p>四个细节：</p>
 <ul>
 <li><strong><code>min(window, position)</code></strong>：序列开头还没攒满窗口，只能看到 <code>position</code> 个历史，所以不能直接写 <code>seq_len * window</code>；</li>
 <li><strong>KV 里的 <code>2</code></strong>：Key 和 Value 各存一份，漏掉它会把显存低估一半；</li>
