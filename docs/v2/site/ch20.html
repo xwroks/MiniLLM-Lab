@@ -194,7 +194,9 @@
 <div class="code-block"><pre><code>uv run LLM-Lab train dpo</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
         </div>
-## 常见错误
+## 总结
+<p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
+<h2>常见错误</h2>
 <ul>
 <li><strong>参考模型没有冻结</strong>。<code>π_ref</code> 跟着一起更新，锚点就没了，DPO 退化成不稳定的自博弈。</li>
 <li><strong>把同一个模型同时当 <code>π</code> 和 <code>π_ref</code></strong>。比值恒为 1，loss 没有梯度信号。</li>

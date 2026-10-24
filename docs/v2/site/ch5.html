@@ -168,28 +168,32 @@ uv run python labs/18_softmax.py</code></pre></div>
         </div>
 ## 常见错误
 <ul>
-<li>只记结论，不看输入形状和数据流。</li>
-<li>跑通实验但不解释输出。</li>
-<li>忽略验证集、失败样本或边界条件。</li>
+<li><strong>softmax 前不减去最大值</strong>。分数一大，<code>exp</code> 直接溢出成 inf，loss 变 NaN。</li>
+<li><strong>把 softmax 输出当绝对信心</strong>。温度不同，同一组 logits 会给出完全不同的概率，跨设置不可比。</li>
+<li><strong>标签形式用错</strong>。交叉熵要的是类别索引或 one-hot，把概率当标签会算出一个无意义的数。</li>
+<li><strong>多分类里混用 sigmoid</strong>。sigmoid 让各类概率独立，加起来不等于 1；多分类要用 softmax。</li>
+<li><strong>只看 loss 不看分布</strong>。loss 正常但输出全是同一个类，说明模型塌缩了。</li>
 </ul>
 <h2>自检</h2>
 <ul>
-<li>[ ] 能用自己的话解释本章核心概念。</li>
-<li>[ ] 能跑通 lab 并解释关键输出。</li>
-<li>[ ] 能指出一个失败场景。</li>
+<li>[ ] 能写出 softmax 公式，并解释为什么要减去最大值；</li>
+<li>[ ] 能手算三个分数的 softmax，并说明温度 T 如何改变分布形状；</li>
+<li>[ ] 能写出交叉熵 <code>−log p(正确类)</code>，并解释 p 越低 loss 越大；</li>
+<li>[ ] 能说清交叉熵、熵、KL 散度三者的关系；</li>
+<li>[ ] 能跑通 <code>labs/04_probability.py</code>，并解释数值稳定前后的差异。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch5">
 <div class="think-box-title">练习</div>
           <ol>
             <li>交叉熵、熵和 KL 散度是什么关系？为什么正确类概率越低，loss 越大？</li>
             <li>Softmax 为什么要先减去最大值？温度 T 变大或变小分别有什么效果？</li>
-          <li>softmax 前为什么要减去最大值？</li></ol>
+          <li>为什么正确类概率已经很高时，交叉熵的梯度会变得很小？这对训练意味着什么？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>交叉熵 = 熵 + KL 散度；正确类概率 p 越低，−log p 越大，所以 loss 越大。</li>
               <li>减去最大值是为了防止 exp 溢出，数值更稳定；T 变小分布更尖（更确定），T 变大分布更平（更随机）。</li>
-            <li>防止 exp 溢出；减去同一个常数不改变 softmax 结果。</li></ol>
+            <li>softmax 加交叉熵对 logits 的梯度是 `p − y`。当正确类概率接近 1、其余接近 0 时，差值趋近 0，梯度自然变小。这意味着已经学会的样本贡献下降，训练会自动把权重转向错得多的样本——这也是交叉熵比 MSE 更适合分类的原因之一。</li></ol>
           </details>
         </div>
 </section>

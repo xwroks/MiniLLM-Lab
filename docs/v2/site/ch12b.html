@@ -132,30 +132,35 @@ probs = softmax(logits)  # 下一个词的概率分布</code></pre>
 <div class="code-block"><pre><code>uv run python labs/17_ffnn_lm.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
         </div>
-## 常见错误
+## 总结
+<p>FFNN 语言模型第一次把「数组合」变成「学表示」：连续词向量让没见过的组合也能分到概率，共享参数让模型规模不再随 n 指数膨胀。但它只是把窗口从 n 个词挪到了 n−1 个词，看多远的问题原封不动。正是这个缺口，把语言模型推向了 RNN，再推向注意力。</p>
+<h2>常见错误</h2>
 <ul>
-<li>只记结论，不看输入形状和数据流。</li>
-<li>跑通实验但不解释输出。</li>
-<li>忽略验证集、失败样本或边界条件。</li>
+<li><strong>沿用 N-gram 的 one-hot 输入</strong>。那等于把稀疏问题原样搬过来，词向量的作用完全没发挥。</li>
+<li><strong>窗口固定却声称能建模长依赖</strong>。超过 n−1 个词的信息真的看不到，不是「学得不够好」。</li>
+<li><strong>训练不收敛就先换模型</strong>。多数问题出在数据、学习率或标签错位上。</li>
+<li><strong>忽略输出层与词表规模</strong>。词表大时输出投影的参数和计算会占大头。</li>
 </ul>
 <h2>自检</h2>
 <ul>
-<li>[ ] 能用自己的话解释本章核心概念。</li>
-<li>[ ] 能跑通 lab 并解释关键输出。</li>
-<li>[ ] 能指出一个失败场景。</li>
+<li>[ ] 能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状；</li>
+<li>[ ] 能解释连续表示为什么能泛化到未见过的词组合；</li>
+<li>[ ] 能说清固定窗口限制了什么，以及窗口变长的代价；</li>
+<li>[ ] 能对比 FFNN LM 与 N-gram 的参数增长方式；</li>
+<li>[ ] 能跑通 <code>labs/17_ffnn_lm.py</code>，并解释 loss 与困惑度的变化。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch12b">
 <div class="think-box-title">练习</div>
           <ol>
             <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
             <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
-          <li>FFNN 语言模型相比 N-gram 的关键改进是什么？</li></ol>
+          <li>FFNN LM 用连续词向量缓解了稀疏，为什么仍然需要 RNN 或 Transformer？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
               <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
-            <li>用连续词向量和共享参数泛化到未见组合，缓解离散计数稀疏。</li></ol>
+            <li>它只解决了「没见过这个组合」的问题，没解决「能看多远」的问题：上下文窗口固定为 n−1，更早的信息直接丢失。要压缩任意长的历史，必须引入循环状态或注意力机制，这就是 ch13 和 ch14 的动机。</li></ol>
           </details>
         </div>
 </section>

@@ -157,28 +157,31 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
         </div>
 ## 常见错误
 <ul>
-<li>只记结论，不看输入形状和数据流。</li>
-<li>跑通实验但不解释输出。</li>
-<li>忽略验证集、失败样本或边界条件。</li>
+<li><strong>整网都用 Sigmoid</strong>。深层里两端饱和、梯度接近 0，训练几乎不动。</li>
+<li><strong>ReLU 配过大的学习率</strong>。大量神经元输入长期为负，直接死亡且不再恢复。</li>
+<li><strong>输出层乱用激活</strong>。多分类要 softmax，二分类用 sigmoid，回归通常不加激活。</li>
+<li><strong>以为激活函数越新越好</strong>。GELU、SiLU 更好但更贵，小模型上差异常常被其他因素淹没。</li>
 </ul>
 <h2>自检</h2>
 <ul>
-<li>[ ] 能用自己的话解释本章核心概念。</li>
-<li>[ ] 能跑通 lab 并解释关键输出。</li>
-<li>[ ] 能指出一个失败场景。</li>
+<li>[ ] 能用一行公式说明「两层线性不加激活仍等价于一层」；</li>
+<li>[ ] 能说出 Sigmoid、Tanh、ReLU 各自的饱和区间和梯度表现；</li>
+<li>[ ] 能解释 ReLU 死亡是怎么发生的，以及三种缓解办法；</li>
+<li>[ ] 能根据任务选择输出层激活；</li>
+<li>[ ] 能跑通 <code>labs/06_activation.py</code>，并对比不同激活的梯度大小。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch7">
 <div class="think-box-title">练习</div>
           <ol>
             <li>为什么神经网络必须加非线性激活函数？</li>
             <li>Sigmoid 在很深网络里容易遇到什么问题？ReLU 为什么更常用？</li>
-          <li>ReLU 神经元什么情况下会「死亡」？</li></ol>
+          <li>如果一层里 80% 的 ReLU 神经元输出恒为 0，你怎么判断是死亡还是正常稀疏？该怎么处理？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>没有激活函数时，多层线性变换叠加仍然是线性变换，无法拟合曲线、XOR 等非线性关系。</li>
               <li>Sigmoid 两端饱和、梯度接近 0，深层容易梯度消失；ReLU 正区间梯度为 1，计算简单、收敛更快，但可能出现死亡神经元。</li>
-            <li>输入长期为负、梯度为 0，参数不再更新，输出恒为 0。</li></ol>
+            <li>看它们在不同 batch 上是否始终为 0、梯度是否始终为 0；始终为 0 且梯度为 0 才是死亡，只在部分样本上为 0 属于正常稀疏。处理办法：降低学习率、换成 LeakyReLU/GELU、调整初始化或加归一化，让输入分布不要整体落到负半轴。</li></ol>
           </details>
         </div>
 </section>

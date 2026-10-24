@@ -170,28 +170,31 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
         </div>
 ## 常见错误
 <ul>
-<li>只记结论，不看输入形状和数据流。</li>
-<li>跑通实验但不解释输出。</li>
-<li>忽略验证集、失败样本或边界条件。</li>
+<li><strong>直接把 one-hot 喂给大模型</strong>。维度等于词表大小、极度稀疏，且任意两词相似度都是 0。</li>
+<li><strong>以为词向量维度越高越好</strong>。维度高能装更多信息，但参数、过拟合和存储成本也一起涨。</li>
+<li><strong>把类比运算当严格代数</strong>。「国王 − 男人 + 女人 ≈ 女王」是近似现象，不是恒等式。</li>
+<li><strong>把「向量相近」等同于「语义等价」</strong>。反义词、同领域词也可能很近。</li>
 </ul>
 <h2>自检</h2>
 <ul>
-<li>[ ] 能用自己的话解释本章核心概念。</li>
-<li>[ ] 能跑通 lab 并解释关键输出。</li>
-<li>[ ] 能指出一个失败场景。</li>
+<li>[ ] 能说出 one-hot 的三个缺点，以及 Embedding 如何解决；</li>
+<li>[ ] 能解释 Embedding 层本质上是一张可训练的表；</li>
+<li>[ ] 能说清归一化和限制范数分别防的是什么；</li>
+<li>[ ] 能解释类比运算为什么只是近似；</li>
+<li>[ ] 能跑通 <code>labs/11_word_embedding.py</code>，并观察近邻词的变化。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch12">
 <div class="think-box-title">练习</div>
           <ol>
             <li>one-hot 表示有什么缺点？Embedding 如何解决？</li>
             <li>为什么词向量常做归一化或限制范数？「国王 − 男人 + 女人 ≈ 女王」说明了什么？</li>
-          <li>为什么词向量常做归一化或限制范数？</li></ol>
+          <li>「国王 − 男人 + 女人 ≈ 女王」在什么情况下会失败？为什么它只是近似？</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>one-hot 维度等于词表大小、非常稀疏，任意两个词的相似度都是 0；Embedding 用低维稠密向量，让语义相近的词靠近。</li>
               <li>归一化能稳定训练、让余弦相似度更可靠；向量方向可以承载语义关系，词向量空间支持这种类比运算。</li>
-            <li>稳定训练、让余弦相似度更可靠，防止范数无限增大。</li></ol>
+            <li>低频词、多义词、语料有明显偏置时都会失败；比如「苹果」既指水果也指公司，一个向量装不下两种用法。词向量只捕捉共现统计，方向上的线性结构是训练后浮现的近似现象，不是严格代数，所以结果通常取最近邻而不是直接当答案。</li></ol>
           </details>
         </div>
 </section>
