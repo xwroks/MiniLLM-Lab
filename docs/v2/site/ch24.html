@@ -86,8 +86,8 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">CHAPTER 24 · 全景串讲</span><h1>技术串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">MoE 与蒸馏</a></span></div><div class="figure">
-          <svg viewBox="0 0 750 130" xmlns="http://www.w3.org/2000/svg">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">CHAPTER 24 · 全景串讲</span><h1>技术串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「技术串讲」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<svg viewBox="0 0 750 130" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow24" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -114,11 +114,10 @@
           </svg>
           <p class="figure-caption"><strong>图 24-1</strong> NLP技术演进时间线：每一代技术都解决了上一代的核心局限，最终汇聚到Transformer大模型</p>
         </div>
-
-        <h3>一条主线：语言模型的演化史</h3>
-        <p>把所有技术串成一条线，你会发现每一代技术的出现，都是为了解决上一代技术的致命缺陷：</p>
-        <div class="table-wrap">
-          <table>
+<h3>一条主线：语言模型的演化史</h3>
+<p>把所有技术串成一条线，你会发现每一代技术的出现，都是为了解决上一代技术的致命缺陷：</p>
+<div class="table-wrap">
+<table>
             <colgroup><col style="width:15%"><col style="width:25%"><col style="width:30%"><col style="width:30%"></colgroup>
             <thead><tr><th>代际</th><th>技术</th><th>解决了什么问题</th><th>留下了什么死结</th></tr></thead>
             <tbody>
@@ -131,12 +130,12 @@
             </tbody>
           </table>
         </div>
-        <h3>核心洞察</h3>
-        <p>每一代技术都不是凭空出现的，而是在前一代的「死结」上长出来的。理解了这个演化逻辑，你就理解了为什么大模型是今天这个样子——它不是某个天才的灵光一现，而是几十年技术迭代的必然结果。</p>
-        <h3>从参数到能力</h3>
-        <p>Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。</p>
-              <div class="think-box exercise-box" id="exercises-ch24">
-          <div class="think-box-title">练习</div>
+<h3>核心洞察</h3>
+<p>每一代技术都不是凭空出现的，而是在前一代的「死结」上长出来的。理解了这个演化逻辑，你就理解了为什么大模型是今天这个样子——它不是某个天才的灵光一现，而是几十年技术迭代的必然结果。</p>
+<h3>从参数到能力</h3>
+<p>Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。</p>
+<div class="think-box exercise-box" id="exercises-ch24">
+<div class="think-box-title">练习</div>
           <ol>
             <li>从 N-gram → FFNN → RNN/LSTM → Transformer，每一代主要在解决上一代的什么死结？</li>
             <li>为什么 Transformer 比 RNN 更容易并行训练？</li>

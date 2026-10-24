@@ -86,8 +86,8 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch16"><div class="chapter-header"><span class="chapter-num">CHAPTER 16 · Transformer 核心</span><h1>Tokenizer</h1><p class="chapter-subtitle">模型眼里的「字」不是字符</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch12.html">词向量</a></span></div><div class="figure">
-          <svg viewBox="0 0 650 180" xmlns="http://www.w3.org/2000/svg">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch16"><div class="chapter-header"><span class="chapter-num">CHAPTER 16 · Transformer 核心</span><h1>Tokenizer</h1><p class="chapter-subtitle">模型眼里的「字」不是字符</p></div><div class="chapter-meta"><span class="v2-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch12.html">词向量</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解「Tokenizer」要解决的核心问题</li><li>能运行本章实验并解释关键输出</li><li>能指出一个常见误区或失败场景</li></ul></div><div class="figure">
+<svg viewBox="0 0 650 180" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow16" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -117,88 +117,77 @@
           </svg>
           <p class="figure-caption"><strong>图 16-1</strong> BPE合并过程：从单个字母开始，「lo」出现频率最高先合并，「low」频率高再合并，最终常用词成为一个token</p>
         </div>
-        <h3>开场问题</h3>
-        <p>大模型处理的是数字，不是文字。那文字怎么变成数字？最朴素的想法是按字切——「我喜欢人工智能」切成「我/喜/欢/人/工/智/能」。但英文怎么办？按字母切的话，「strawberry」有10个字母，太长了；按词切的话，词表会爆炸（英语有几十万个词）。模型眼里的「字」到底是什么？</p>
-
-        <h3>最小方案：按字/词切</h3>
-        <p><strong>按字切（Character-level）</strong>：每个字符是一个token。词表小（几十到几百），但序列太长，模型要处理更多步骤。</p>
-        <p><strong>按词切（Word-level）</strong>：每个词是一个token。序列短，但词表巨大，而且遇到没见过的词（OOV）就没办法。</p>
-
-        <h3>发现不足：要么太长，要么词表太大</h3>
-        <p>按字切序列太长，按词切词表太大且OOV问题严重。英语的词形变化（run/runs/running）、复合词、专有名词，让按词切的词表永远不够用。我们需要一种折中方案——比字大、比词小，而且能处理没见过的词。</p>
-
-        <h3>迭代：子词分词（Subword Tokenization）</h3>
-        <p><strong>子词分词</strong>的核心思想：常用词作为一个整体，不常用词拆成更小的单元。比如「unhappiness」拆成「un/happi/ness」，每个单元都在词表里，而且可以组合出任意词。</p>
-        <p>常见的子词算法：</p>
-        <ul>
-          <li><strong>BPE（Byte Pair Encoding）</strong>：从字符开始，不断合并出现频率最高的相邻字符对，直到词表达到目标大小。GPT系列用BPE。</li>
-          <li><strong>WordPiece</strong>：类似BPE，但合并标准是「最大似然提升」而不是频率。BERT用WordPiece。</li>
-          <li><strong>Unigram</strong>：从大词表开始，不断删除损失最小的token。T5、LLaMA用Unigram的变体（SentencePiece）。</li>
-        </ul>
-
-        <h3>为什么strawberry数不对r的个数</h3>
-        <p>大模型不是按字母处理文本的，而是按token。「strawberry」可能被切成一个token（如果它在训练语料中足够常见），模型看到的是一个数字，不是10个字母。所以你问「strawberry里有几个r」，模型可能答错——它从来没「看到」过这个词的字母组成，只是记住了这个token对应的语义。</p>
-        <p>这也解释了为什么大模型在拼写、计数等「低层次」任务上有时表现不好——它们的认知单位是token，不是字母或笔画。</p>
-
-        <h3>特殊token</h3>
-        <p>除了文本token，Tokenizer还定义了一些特殊token：</p>
-        <ul>
-          <li><strong>&lt;bos&gt;</strong>：序列开始（Beginning of Sequence）</li>
-          <li><strong>&lt;eos&gt;</strong>：序列结束（End of Sequence），模型生成到这个token就停止</li>
-          <li><strong>&lt;pad&gt;</strong>：填充，把不同长度的序列补齐到相同长度</li>
-          <li><strong>&lt;unk&gt;</strong>：未知词，词表里没有的token</li>
-        </ul>
-
-        <h3>Tokenizer的影响</h3>
-        <p>Tokenizer的设计直接影响模型性能：</p>
-        <ul>
-          <li><strong>词表大小</strong>：太大增加计算量，太小导致序列过长。通常3万~10万。</li>
-          <li><strong>多语言支持</strong>：不同语言的分词效率差异很大。好的Tokenizer对所有语言都高效。</li>
-          <li><strong>数字处理</strong>：数字是按位切还是整体切，影响模型的数学能力。</li>
-          <li><strong>空格处理</strong>：GPT的BPE把空格和前面的词绑在一起（「 hello」而不是「hello」），这导致一些奇怪的行为。</li>
-        </ul>
-
-        <h3>总结</h3>
-        <p>从「文字怎么变成数字」出发，我们发现按字切太长、按词切词表太大，于是迭代出子词分词——常用词整体保留，不常用词拆成子词。BPE、WordPiece、Unigram是三种主流算法。Tokenizer决定了模型的「认知单位」，也解释了为什么大模型有时拼不对单词、数不对字母。</p>
-
-        <div class="hands-on">
-          <div class="hands-on-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<h3>开场问题</h3>
+<p>大模型处理的是数字，不是文字。那文字怎么变成数字？最朴素的想法是按字切——「我喜欢人工智能」切成「我/喜/欢/人/工/智/能」。但英文怎么办？按字母切的话，「strawberry」有10个字母，太长了；按词切的话，词表会爆炸（英语有几十万个词）。模型眼里的「字」到底是什么？</p>
+<h3>最小方案：按字/词切</h3>
+<p><strong>按字切（Character-level）</strong>：每个字符是一个token。词表小（几十到几百），但序列太长，模型要处理更多步骤。</p>
+<p><strong>按词切（Word-level）</strong>：每个词是一个token。序列短，但词表巨大，而且遇到没见过的词（OOV）就没办法。</p>
+<h3>发现不足：要么太长，要么词表太大</h3>
+<p>按字切序列太长，按词切词表太大且OOV问题严重。英语的词形变化（run/runs/running）、复合词、专有名词，让按词切的词表永远不够用。我们需要一种折中方案——比字大、比词小，而且能处理没见过的词。</p>
+<h3>迭代：子词分词（Subword Tokenization）</h3>
+<p><strong>子词分词</strong>的核心思想：常用词作为一个整体，不常用词拆成更小的单元。比如「unhappiness」拆成「un/happi/ness」，每个单元都在词表里，而且可以组合出任意词。</p>
+<p>常见的子词算法：</p>
+<ul>
+<li><strong>BPE（Byte Pair Encoding）</strong>：从字符开始，不断合并出现频率最高的相邻字符对，直到词表达到目标大小。GPT系列用BPE。</li>
+<li><strong>WordPiece</strong>：类似BPE，但合并标准是「最大似然提升」而不是频率。BERT用WordPiece。</li>
+<li><strong>Unigram</strong>：从大词表开始，不断删除损失最小的token。T5、LLaMA用Unigram的变体（SentencePiece）。</li>
+</ul>
+<h3>为什么strawberry数不对r的个数</h3>
+<p>大模型不是按字母处理文本的，而是按token。「strawberry」可能被切成一个token（如果它在训练语料中足够常见），模型看到的是一个数字，不是10个字母。所以你问「strawberry里有几个r」，模型可能答错——它从来没「看到」过这个词的字母组成，只是记住了这个token对应的语义。</p>
+<p>这也解释了为什么大模型在拼写、计数等「低层次」任务上有时表现不好——它们的认知单位是token，不是字母或笔画。</p>
+<h3>特殊token</h3>
+<p>除了文本token，Tokenizer还定义了一些特殊token：</p>
+<ul>
+<li><strong><bos></strong>：序列开始（Beginning of Sequence）</li>
+<li><strong><eos></strong>：序列结束（End of Sequence），模型生成到这个token就停止</li>
+<li><strong><pad></strong>：填充，把不同长度的序列补齐到相同长度</li>
+<li><strong><unk></strong>：未知词，词表里没有的token</li>
+</ul>
+<h3>Tokenizer的影响</h3>
+<p>Tokenizer的设计直接影响模型性能：</p>
+<ul>
+<li><strong>词表大小</strong>：太大增加计算量，太小导致序列过长。通常3万~10万。</li>
+<li><strong>多语言支持</strong>：不同语言的分词效率差异很大。好的Tokenizer对所有语言都高效。</li>
+<li><strong>数字处理</strong>：数字是按位切还是整体切，影响模型的数学能力。</li>
+<li><strong>空格处理</strong>：GPT的BPE把空格和前面的词绑在一起（「 hello」而不是「hello」），这导致一些奇怪的行为。</li>
+</ul>
+<h3>总结</h3>
+<p>从「文字怎么变成数字」出发，我们发现按字切太长、按词切词表太大，于是迭代出子词分词——常用词整体保留，不常用词拆成子词。BPE、WordPiece、Unigram是三种主流算法。Tokenizer决定了模型的「认知单位」，也解释了为什么大模型有时拼不对单词、数不对字母。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手训练一个Tokenizer
           </div>
-          <div class="code-block">
-            <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-            <pre><code>uv run python labs/15_tokenizer.py</code></pre>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code>uv run python labs/15_tokenizer.py</code></pre>
           </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练BPE分词器，观察合并过程，理解子词分词的工作原理。</p>
         </div>
-        
-        <h3>代码精读：15_tokenizer.py 核心</h3>
-        <div class="code-block">
-          <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-          <pre><code>from transformers import AutoTokenizer
+<h3>代码精读：15_tokenizer.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code>from transformers import AutoTokenizer
 tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
 ids = tokenizer.encode("人工智能")  # 文字 → id列表
 text = tokenizer.decode(ids)       # id列表 → 文字
 print(tokenizer.vocab_size)         # 词表大小
 # BPE分词：strawberry → straw + berry（不是s+t+r+a+w...）</code></pre>
         </div>
-        <p>Tokenizer 是文字和数字的桥梁：<code>encode</code> 把文字切成 token 再转成 id，<code>decode</code> 反过来。BPE 算法会把常用组合合并成一个 token（如 strawberry → straw+berry），平衡词表大小和表达能力。</p>
+<p>Tokenizer 是文字和数字的桥梁：<code>encode</code> 把文字切成 token 再转成 id，<code>decode</code> 反过来。BPE 算法会把常用组合合并成一个 token（如 strawberry → straw+berry），平衡词表大小和表达能力。</p>
 <div class="code-ref">对应代码：labs/15_tokenizer.py、pipeline/data/prepare.py</div>
-      
-        <div class="callout callout-tip" style="margin-top:18px">
-          <div class="callout-title">跑起来（对应实验）</div>
-          <div class="code-block"><pre><code>uv run python labs/15_tokenizer.py</code></pre></div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block"><pre><code>uv run python labs/15_tokenizer.py</code></pre></div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看一句话如何被切成 token 并映射成 ID。</p>
         </div>
-
-        <figure style="margin:24px 0;text-align:center">
-          <img src="../../diagrams/tokenizer-split.svg" alt="Tokenizer 分词动画" style="width:100%;max-width:860px;border-radius:10px;border:1px solid var(--border)">
+<figure style="margin:24px 0;text-align:center">
+<img src="../../diagrams/tokenizer-split.svg" alt="Tokenizer 分词动画" style="width:100%;max-width:860px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：同一段文本被切成多个 token，英文可能拆成子词，中文按字/词切分</figcaption>
         </figure>
-        <p style="text-align:center;font-size:13px"><a href="demos/tokenizer.html" target="_blank">打开分词演示 →</a></p>
-        <div class="think-box exercise-box" id="exercises-ch16">
-          <div class="think-box-title">练习</div>
+<p><a href="demos/tokenizer.html">打开分词演示 →</a></p>
+<div class="think-box exercise-box" id="exercises-ch16">
+<div class="think-box-title">练习</div>
           <ol>
             <li>BPE 的基本合并规则是什么？为什么 tokenizer 数 strawberry 里的 r 会数不对？</li>
             <li>为什么上下文长度和费用按 token 数算，而不是字符数？遇到词表外字符会怎样？</li>
