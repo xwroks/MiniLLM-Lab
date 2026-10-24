@@ -115,7 +115,7 @@ uv run LLM-Lab console
 
 | 步骤 | 内容 | 运行命令 |
 |---|---|---|
-| 1 | 数据预处理 | `uv run python -m pipeline.data.prepare` |
+| 1 | 数据预处理 | `uv run LLM-Lab prepare --stages pretrain,sft,dpo` |
 | 2 | 预训练（Pretrain） | `uv run python -m pipeline.train.pretrain` |
 | 3 | 监督微调（SFT） | `uv run python -m pipeline.train.sft` |
 | 4 | 偏好对齐（DPO） | `uv run python -m pipeline.train.dpo` |

@@ -28,6 +28,7 @@ def _prepare(args: argparse.Namespace) -> int:
         dataset_size=config.dataset_size,
         seq_lens={stage: getattr(config, stage).seq_len for stage in ("pretrain", "sft", "dpo")},
         offline=args.offline,
+        stages=args.stages,
     )
     return 0
 
@@ -215,9 +216,16 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--format", choices=("text", "json"), default="text")
     doctor.add_argument("--output")
 
-    prepare = commands.add_parser("prepare", help="下载并预处理数据")
+    prepare = commands.add_parser("prepare", help="预处理本地训练数据")
     prepare.add_argument("--config")
     prepare.add_argument("--offline", action="store_true", help="禁止下载，缺少本地数据时明确失败")
+    prepare.add_argument(
+        "--stages",
+        nargs="+",
+        default=None,
+        metavar="STAGE",
+        help="只处理指定阶段，可写 pretrain、sft、dpo，或逗号分隔（默认全部）",
+    )
 
     ready = commands.add_parser("ready", help="检查指定训练阶段是否已就绪")
     ready.add_argument("--stage", required=True, choices=("pretrain", "sft", "dpo"))

@@ -5,6 +5,7 @@ with_data=0
 with_monitoring=0
 offline=0
 allow_cpu=0
+stages=""
 python_version=3.12
 skip_python_install=0
 
@@ -13,6 +14,7 @@ usage() {
 LLM-Lab Linux setup
 
   ./setup.sh --with-data        # local data/raw or LLM_LAB_DATASET_ID
+  ./setup.sh --with-data --stages pretrain,sft
   ./setup.sh --with-monitoring
   ./setup.sh --offline
   ./setup.sh --allow-cpu
@@ -27,6 +29,7 @@ while (($#)); do
     --with-monitoring) with_monitoring=1 ;;
     --offline) offline=1 ;;
     --allow-cpu) allow_cpu=1 ;;
+    --stages) shift; [[ $# -gt 0 ]] || { echo "missing stage list" >&2; exit 2; }; stages=$1 ;;
     --skip-python-install) skip_python_install=1 ;;
     --python-version) shift; [[ $# -gt 0 ]] || { echo "missing Python version" >&2; exit 2; }; python_version=$1 ;;
     -h|--help) usage; exit 0 ;;
@@ -73,6 +76,7 @@ sync_args=(sync --frozen --python "$python_version")
 if [[ $with_data == 1 ]]; then
   prepare_args=(run --no-sync LLM-Lab prepare)
   [[ $offline == 1 ]] && prepare_args+=(--offline)
+  [[ -n $stages ]] && prepare_args+=(--stages "$stages")
   "$uv_bin" "${prepare_args[@]}"
 fi
 ready_args=(run --no-sync LLM-Lab ready --stage pretrain)

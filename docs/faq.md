@@ -81,18 +81,32 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 
 **解决方案：**
 
-1. **使用本地数据（推荐）**  
+1. **使用本地数据（推荐）**
    把 `pretrain_t2t_mini.jsonl`、`sft_t2t_mini.jsonl`、`dpo.jsonl` 放到 `data/raw/`。
+   如果手头是其他格式，先用转换器：
 
-2. **配置自己的数据集 ID**  
+   ```bat
+   uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl
+   ```
+
+2. **只准备需要的阶段**
+   只训练预训练时：
+
+   ```bat
+   uv run LLM-Lab prepare --stages pretrain
+   ```
+
+3. **配置自己的数据集 ID**
    设置环境变量 `LLM_LAB_DATASET_ID` 指向兼容数据集，再运行：
 
    ```text
    uv run LLM-Lab prepare
    ```
 
-3. **检查网络和文件名**  
+4. **检查网络和文件名**
    文件名必须与 `pipeline/data/prepare.py` 中的 `DATASET_FILES` 一致。
+
+完整格式和转换说明见 [data-guide.md](data-guide.md)。
 
 ---
 

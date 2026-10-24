@@ -243,6 +243,17 @@ def test_no_legacy_brand_references_in_tracked_files():
     assert term not in completed.stdout.lower()
 
 
+def test_data_guide_is_linked_and_actionable():
+    guide = read(DOCS / "data-guide.md")
+    assert "data/raw/pretrain_t2t_mini.jsonl" in guide
+    assert "scripts/convert_dataset.py" in guide
+    assert "LLM-Lab prepare --stages" in guide
+    assert "data-guide.md" in read(ROOT / "README.md")
+    assert "data-guide.md" in read(DOCS / "faq.md")
+    assert (ROOT / "scripts" / "convert_dataset.py").is_file()
+    assert (ROOT / "llm_lab" / "data" / "convert.py").is_file()
+
+
 def test_basics_is_an_optional_supplement_at_the_bottom():
     index = read(DOCS / "tutorial" / "index.html")
     assert "补给与附录（选读）" in index

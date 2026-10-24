@@ -51,7 +51,7 @@
 - **uv 包管理器**：Linux 脚本缺失时自动安装；Windows 批处理脚本提示从 <https://astral.sh/uv> 一次性安装
 - **项目依赖**：`uv sync`，默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120）
 - **GPU / 驱动校验**：检测 NVIDIA GPU 与驱动版本（>=570），确认 PyTorch 为 CUDA 构建；有 GPU 但装成 CPU 版时自动强制重装 cu128 版
-- **数据**：默认读取 `data/raw/`；设置 `LLM_LAB_DATASET_ID` 可从兼容数据集下载；`-WithData` / `--with-data` 会触发 `LLM-Lab prepare`
+- **数据**：默认读取 `data/raw/`；设置 `LLM_LAB_DATASET_ID` 可从兼容数据集下载；`-WithData` / `--with-data` 会触发 `LLM-Lab prepare`。数据格式、获取和转换见 [docs/data-guide.md](docs/data-guide.md)
 - **完整性 + 体检**：运行可打包的 `LLM-Lab doctor` 与严格的 `LLM-Lab ready`
 
 > **硬件建议**：强烈建议一张 NVIDIA 独显（8GB 显存为保底基线，12/16/24GB 更佳）。
@@ -108,6 +108,7 @@ uv run LLM-Lab console
 
 Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.md) 中的 01–06 脚本；每个训练阶段都会先执行严格门禁，首次运行默认不恢复旧状态。
 首次部署、控制台启动和三阶段训练的完整顺序见 [首次运行与完整训练顺序](docs/first-run-guide.md)。
+数据格式、公开数据转换和 `--stages` 用法见 [训练数据指南](docs/data-guide.md)。
 
 训练默认自动从完整状态 checkpoint 恢复；传 `--no-resume` 可重新开始。服务默认只监听
 `127.0.0.1:8998`，且只允许一个生成任务占用模型。旧的 `python -m pipeline.train.*`

@@ -14,6 +14,7 @@ set "OFFLINE=0"
 set "ALLOW_CPU=0"
 set "SKIP_PYTHON=0"
 set "PYVER=3.12"
+set "STAGES="
 set "HELP=0"
 
 :parse
@@ -24,10 +25,21 @@ if /i "%~1"=="-Offline" set "OFFLINE=1" & shift & goto :parse
 if /i "%~1"=="-AllowCpu" set "ALLOW_CPU=1" & shift & goto :parse
 if /i "%~1"=="-SkipPythonInstall" set "SKIP_PYTHON=1" & shift & goto :parse
 if /i "%~1"=="-PythonVersion" set "PYVER=%~2" & shift & shift & goto :parse
+if /i "%~1"=="-Stages" goto :parse_stages
 if /i "%~1"=="-Help" set "HELP=1" & shift & goto :parse
 echo Unknown argument: %~1 1>&2
 echo Run "%SCRIPT_NAME% -Help" for usage. 1>&2
 exit /b 2
+
+:parse_stages
+if "%~2"=="" (
+  echo Missing stage list after -Stages. Example: -Stages pretrain,sft 1>&2
+  exit /b 2
+)
+set "STAGES=%~2"
+shift
+shift
+goto :parse
 
 :parsed
 for %%I in ("%HERE%.") do set "PROJECT_ROOT=%%~fI"
@@ -69,6 +81,7 @@ if errorlevel 1 goto :uv_failed
 if not "%WITH_DATA%"=="1" goto :ready
 set "PREPARE_ARGS=run --no-sync LLM-Lab prepare"
 if "%OFFLINE%"=="1" set "PREPARE_ARGS=%PREPARE_ARGS% --offline"
+if not "%STAGES%"=="" set PREPARE_ARGS=%PREPARE_ARGS% --stages %STAGES%
 call "%UV%" %PREPARE_ARGS%
 if errorlevel 1 goto :uv_failed
 
@@ -85,6 +98,7 @@ exit /b 0
 echo LLM-Lab Windows setup
 echo.
 echo   setup.bat -WithData            Prepare local data (or LLM_LAB_DATASET_ID)
+echo   setup.bat -Stages pretrain,sft Limit -WithData to selected stages
 echo   setup.bat -WithMonitoring      Install optional NVML monitoring
 echo   setup.bat -Offline             Forbid network access
 echo   setup.bat -AllowCpu            Allow CPU-only readiness

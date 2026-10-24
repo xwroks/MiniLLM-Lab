@@ -575,6 +575,21 @@
   扫描 Git 跟踪文件，当前 tracked 引用为 0
 - 全量：286 passed, 1 skipped
 
+**数据工作流增强（本批）**
+
+- `LLM-Lab prepare --stages pretrain,sft`：只预处理并校验选中的阶段，
+  未选中的阶段不再要求文件存在
+- `setup.bat -Stages` / `setup.sh --stages` 同步支持阶段选择
+- 新增 `llm_lab/data/convert.py` 与 `scripts/convert_dataset.py`：
+  把 JSONL / JSON / Parquet 转换成预训练、SFT、DPO 三种项目格式，
+  支持字段映射、限流、shuffle、去重、dry-run、严格模式和统计报告
+- 新增 `docs/data-guide.md`：数据来源、三种 JSONL 格式、转换示例、
+  `--stages` 用法、质量清单和数据卡模板
+- README、FAQ、首次运行指南和 guide 补充数据入口
+- 新增 `tests/test_data_stages.py`、`tests/test_convert_dataset.py`
+  和文档可执行性检查
+- 全量：303 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

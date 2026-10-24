@@ -41,6 +41,40 @@ DATASET_FILES = {
     "dpo": "dpo.jsonl",
 }
 
+# 预处理阶段的固定顺序：训练依赖 pretrain → sft → dpo
+VALID_STAGES = ("pretrain", "sft", "dpo")
+
+
+def normalize_stages(stages: str | list[str] | tuple[str, ...] | None = None) -> tuple[str, ...]:
+    """把 --stages 的输入规范成去重、按训练顺序排列的阶段元组。
+
+    支持三种写法：
+    - None：三个阶段全选（保持旧行为）
+    - "pretrain,sft" / "pretrain sft"
+    - ["pretrain", "sft"]
+    """
+    if stages is None:
+        return VALID_STAGES
+
+    raw_items = [stages] if isinstance(stages, str) else list(stages)
+    items: list[str] = []
+    for item in raw_items:
+        if not isinstance(item, str):
+            raise TypeError("stages 必须是字符串或字符串列表")
+        items.extend(part.strip().lower() for part in item.replace(",", " ").split() if part.strip())
+
+    if not items:
+        raise ValueError(f"至少选择一个预处理阶段，可选：{', '.join(VALID_STAGES)}")
+
+    unknown = sorted({item for item in items if item not in VALID_STAGES})
+    if unknown:
+        raise ValueError(
+            f"未知的预处理阶段：{', '.join(unknown)}；可选：{', '.join(VALID_STAGES)}"
+        )
+
+    selected = set(items)
+    return tuple(stage for stage in VALID_STAGES if stage in selected)
+
 
 def _tokenizer_fingerprint(tokenizer: AutoTokenizer) -> str:
     path = getattr(tokenizer, "name_or_path", None) or (ROOT_DIR / "pipeline" / "model")
@@ -729,18 +763,23 @@ def prepare_all(
     seq_len: int | None = None,
     seq_lens: dict | None = None,
     offline: bool = False,
+    stages: str | list[str] | tuple[str, ...] | None = None,
 ) -> dict:
     """
-    预处理所有数据
+    预处理数据
 
     Args:
         dataset_size: 数据量档位 (miniature / standard)
         seq_len: 统一序列长度（三阶段相同）；给了 seq_lens 则以它为准
         seq_lens: 各阶段独立序列长度，形如 {"pretrain":512,"sft":512,"dpo":512}
+        offline: 禁止下载，仅使用 data/raw 中已有文件
+        stages: 只处理指定阶段；None 表示三个阶段全处理
 
     Returns:
         各阶段的元信息
     """
+    selected = normalize_stages(stages)
+
     # 各阶段独立 seq_len；没给就用统一的 seq_len
     if seq_lens is None:
         sl = seq_len if seq_len is not None else 512
@@ -751,6 +790,7 @@ def prepare_all(
     print("=" * 60)
     print(f"数据量档位: {dataset_size}")
     print(f"序列长度: {seq_lens}")
+    print(f"预处理阶段: {' → '.join(selected)}")
     print()
 
     # 确定子集大小
@@ -761,35 +801,27 @@ def prepare_all(
 
     tokenizer = load_tokenizer()
 
+    preprocessors = {
+        "pretrain": preprocess_pretrain,
+        "sft": preprocess_sft,
+        "dpo": preprocess_dpo,
+    }
+    labels = {"pretrain": "预训练数据", "sft": "SFT 数据", "dpo": "DPO 数据"}
+
     results = {}
+    for index, stage in enumerate(selected, start=1):
+        print(f"\n[{index}/{len(selected)}] {labels[stage]}...")
+        source_path = download_dataset(stage, offline=offline)
+        results[stage] = preprocessors[stage](
+            source_path, tokenizer, seq_lens[stage], subset_sizes[stage]
+        )
 
-    # 预训练数据
-    print("\n[1/3] 预训练数据...")
-    pretrain_path = download_dataset("pretrain", offline=offline)
-    results["pretrain"] = preprocess_pretrain(
-        pretrain_path, tokenizer, seq_lens["pretrain"], subset_sizes["pretrain"]
-    )
-
-    # SFT 数据
-    print("\n[2/3] SFT 数据...")
-    sft_path = download_dataset("sft", offline=offline)
-    results["sft"] = preprocess_sft(
-        sft_path, tokenizer, seq_lens["sft"], subset_sizes["sft"]
-    )
-
-    # DPO 数据
-    print("\n[3/3] DPO 数据...")
-    dpo_path = download_dataset("dpo", offline=offline)
-    results["dpo"] = preprocess_dpo(
-        dpo_path, tokenizer, seq_lens["dpo"], subset_sizes["dpo"]
-    )
-
-    validate_prepared_outputs(seq_lens)
+    validate_prepared_outputs(seq_lens, stages=selected)
 
     print("\n" + "=" * 60)
     print("  ✅ 数据预处理完成")
     print("=" * 60)
-    for stage in ("pretrain", "sft", "dpo"):
+    for stage in selected:
         total = int(results[stage]["count"])
         val_count = int(results[stage].get("split", {}).get("val_count", 0))
         print(f"  [{stage}] 共 {total} 条 → 训练集 {total - val_count} 条 + 验证集 {val_count} 条")
@@ -799,11 +831,14 @@ def prepare_all(
     return results
 
 
-def validate_prepared_outputs(seq_lens: dict[str, int]) -> None:
-    """确认三阶段输出完整且与配置序列长度一致。"""
+def validate_prepared_outputs(
+    seq_lens: dict[str, int],
+    stages: str | list[str] | tuple[str, ...] | None = None,
+) -> None:
+    """确认指定阶段的输出完整且与配置序列长度一致。"""
     from llm_lab.readiness.checks import validate_stage_data
 
-    for stage in ("pretrain", "sft", "dpo"):
+    for stage in normalize_stages(stages):
         result = validate_stage_data(stage, PROCESSED_DIR, int(seq_lens[stage]))
         if result.status == "fail":
             raise ValueError(result.message)

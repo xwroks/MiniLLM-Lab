@@ -853,6 +853,8 @@ uv run LLM-Lab prepare
 
 这会读取 `data/raw/` 下的本地 JSONL，或使用 `LLM_LAB_DATASET_ID` 指定的数据集，
 再用 tokenizer 处理成二进制文件（memmap 格式，加载快、省内存），存到 `data/` 目录。
+只准备部分阶段时用 `uv run LLM-Lab prepare --stages pretrain,sft`；
+完整的数据格式、转换器和质量规范见 [训练数据指南](data-guide.md)。
 
 准备阶段还会做几件保证训练正确的事：
 
