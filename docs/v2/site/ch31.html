@@ -86,58 +86,156 @@
 </aside>
 <main class="v2-main">
 <div class="v2-content">
-<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">31 · 高级工程</span><h1>量化与高效推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解对称量化、scale 和反量化</li><li>能估算 fp16 与 int8/4bit 的显存差异</li><li>知道量化误差、per-channel 和校准集的作用</li></ul></div><h2>开场问题</h2>
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">31 · 高级工程</span><h1>量化与高效推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解对称量化、scale、反量化和零点的作用</li><li>能估算不同精度下的权重与 KV Cache 显存</li><li>知道离群值、粒度、校准集如何影响量化误差</li></ul></div><h2>开场问题</h2>
 <p>一个 7B 模型用 fp16 存权重就要约 14GB，还没算 KV Cache 和中间激活。如果只有 8GB 显存，能不能把权重压小？</p>
+<p>能，这就是量化：<strong>用更少的 bit 表示同一个数</strong>。但压小不是免费的——误差会进来，而且误差在离群值面前会被放大得很难看。</p>
 <h2>最小方案：把浮点数映射到整数</h2>
 <p>以 int8 对称量化为例：</p>
 <pre><code class="language-text">scale = max(|W|) / 127
-W_int8 = round(W / scale)
-W_restored = W_int8 * scale
+W_int8 = round(W / scale)        # 量化
+W_restored = W_int8 * scale      # 反量化
 </code></pre>
-<p>保存时只存 int8 和 scale，读取时再反量化。</p>
-<h2>精度换显存</h2>
-<figure style="margin:22px 0;text-align:center">
-  <img src="assets/quantization-flow.svg" alt="fp16 量化到 int8 再反量化" style="width:100%;max-width:820px">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">量化：保存 int8 + scale，计算前再反量化</figcaption>
-</figure>
-<p>粗略估算：</p>
-<pre><code class="language-text">fp32  = 4 bytes/参数
-fp16  = 2 bytes/参数
-int8  = 1 byte/参数
-4bit  = 0.5 bytes/参数
+<p>保存时只存 <code>int8</code> 权重和 <code>scale</code>，计算前再反量化。8bit 每个参数 1 字节，权重直接变成 fp32 的 1/4。</p>
+<p>如果数值分布不对称（比如激活值全是正的），可以用<strong>非对称量化</strong>，多存一个零点：</p>
+<pre><code class="language-text">W_int8 = round(W / scale) + zero_point
 </code></pre>
-<p>7B 模型 fp16 约 14GB，int8 约 7GB，4bit 约 3.5GB。实际还要加 KV Cache、激活和框架开销。</p>
-<h2>粒度很重要</h2>
+<p>零点让映射区间可以平移，代价是多存一个参数、多一点计算。权重通常近似对称，所以常见做法仍是对称量化。</p>
+<h2>误差从哪来</h2>
+<p>量化误差有两个来源：</p>
+<ol>
+<li><strong>舍入误差</strong>：<code>round</code> 把连续值压到 256 个格子里，格子越粗误差越大——4bit 只有 16 个格子；</li>
+<li><strong>截断误差</strong>：超出 <code>±max</code> 的值被 <code>clamp</code> 掉，直接丢失。</li>
+</ol>
+<p>第二类更危险。假设一层权重里有一个 <code>+50</code> 的离群值，其余都在 <code>±0.5</code>：</p>
+<pre><code class="language-text">per-tensor: scale = 50 / 127 ≈ 0.39
+正常权重 0.3 / 0.39 ≈ 0.77 → round 成 1 → 反量化 0.39
+</code></pre>
+<p>正常值几乎全被压成 0 或 ±0.39，这一层基本废了。<strong>离群值撑大 scale，把所有正常值挤到格子边缘</strong>——这就是量化最核心的矛盾。</p>
+<h2>粒度：把离群值关进小房间</h2>
 <ul>
-<li><strong>per-tensor</strong>：整个张量共用一个 scale，简单但误差大；</li>
-<li><strong>per-channel</strong>：每个通道一个 scale，更精确；</li>
-<li><strong>group-wise</strong>：每 32/64/128 个权重一组，常见于 4bit。</li>
+<li><strong>per-tensor</strong>：整个张量一个 scale，最简单，最怕离群值；</li>
+<li><strong>per-channel</strong>：每个输出通道一个 scale，离群通道不再影响别人；</li>
+<li><strong>group-wise</strong>：每 32/64/128 个权重一组，4bit 量化的标准做法。</li>
 </ul>
+<p>粒度越细，误差越小，但<strong>scale 本身也要存</strong>：</p>
+<pre><code class="language-text">per-tensor  int8: 1 byte/参数 + 4 bytes
+per-channel int8: 1 byte/参数 + 4 bytes × 行数
+group-32    int8: 1 byte/参数 + 4 bytes × 组数
+</code></pre>
+<p>组太小，scale 开销会吃掉收益。lab 里 8,192 个参数、group=32 时，存储从 8.0 KiB 涨到 9.0 KiB——精度换来的空间还没省下来。4bit 时这个权衡更明显：group=32 通常是甜点，再细就得不偿失。</p>
+<h2>校准：scale 不能拍脑袋</h2>
+<p>权重的 <code>max(|W|)</code> 可以直接算，激活值的范围却依赖输入。所以激活量化需要<strong>校准集</strong>：</p>
+<ol>
+<li>取 100–500 条有代表性的真实输入；</li>
+<li>跑一遍前向，统计每层激活的分布；</li>
+<li>用 min-max 或百分位（如 99.9%）确定 scale；</li>
+<li>用校准集之外的样本验证误差。</li>
+</ol>
+<p>用 min-max 容易被极端值带偏；用百分位会截断少量尾部值，反而更稳。校准集分布和线上不一致，是量化后效果骤降的常见原因。</p>
+<h2>显存账：权重只是第一项</h2>
+<p>7B 模型按参数量估算：</p>
+<table>
+<thead>
+<tr>
+<th>精度</th>
+<th style="text-align:right">每参数字节</th>
+<th style="text-align:right">权重</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fp32</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">26 GB</td>
+</tr>
+<tr>
+<td>fp16</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">13 GB</td>
+</tr>
+<tr>
+<td>int8</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">6.5 GB</td>
+</tr>
+<tr>
+<td>4bit</td>
+<td style="text-align:right">0.5</td>
+<td style="text-align:right">3.3 GB</td>
+</tr>
+</tbody>
+</table>
+<p>但推理时还有 KV Cache：</p>
+<pre><code class="language-text">KV bytes = 2 × layers × kv_heads × head_dim × seq_len × batch × bytes
+</code></pre>
+<p>以 32 层、32 头、head_dim=128、序列 4096、batch=1、fp16 为例，约 <strong>2.1GB</strong>。上下文翻倍，它就翻倍；并发翻倍，它也翻倍。</p>
+<p>所以“4bit 权重 3.3GB，8GB 卡能不能跑”取决于上下文和并发，而不是只看权重。KV Cache 量化（把缓存压到 int8）省的就是这一块。</p>
+<h2>权重、激活、缓存是三件事</h2>
+<ul>
+<li><strong>W4A16</strong>：权重 4bit，激活 fp16。最常见的推理方案，实现简单，精度损失小；</li>
+<li><strong>W8A8</strong>：权重和激活都 8bit，需要校准，速度和显存都更好，但精度风险更高；</li>
+<li><strong>KV Cache 量化</strong>：只压缓存，长上下文收益最大。</li>
+</ul>
+<p>它们可以叠加，但误差也会叠加。上线前必须用同一套评估集比较量化前后的任务指标，而不是只看困惑度。</p>
 <h2>跑起来</h2>
 <pre><code class="language-text">uv run python labs/28_quantization.py
 </code></pre>
-<p>比较 per-tensor 与 per-channel 的最大误差、平均误差。</p>
+<p>带着五个问题看输出：</p>
+<ol>
+<li>per-tensor 的 <code>mean_error</code> 是 per-channel 的多少倍？</li>
+<li>为什么 per-tensor 和 per-channel 的 <code>max_error</code> 差不多？</li>
+<li>group-32 的 int8 存储为什么比 per-tensor 大？</li>
+<li>4bit 的 <code>max_error</code> 为什么比 8bit 大一个量级？</li>
+<li>group_size 从 16 加到 128，误差怎么变？存储怎么变？</li>
+</ol>
+<h2>代码精读：28_quantization.py 核心</h2>
+<pre><code class="language-python">qmax = 2 ** (bits - 1) - 1
+scale = tensor.abs().max() / qmax
+quantized = torch.round(tensor / scale).clamp(-qmax, qmax)
+restored = quantized * scale
+
+# group-wise：先 reshape 成 (rows, groups, group_size)，再按最后一维取 max
+groups = padded.view(rows, -1, group_size)
+scale = groups.abs().amax(dim=2, keepdim=True) / qmax
+</code></pre>
+<p>三个细节：</p>
+<ul>
+<li><strong><code>qmax = 127</code> 而不是 128</strong>：对称区间是 <code>[-127, 127]</code>，用 128 会溢出；</li>
+<li><strong><code>clamp</code> 必不可少</strong>：<code>round</code> 之后仍可能超出范围，尤其在有离群值时；</li>
+<li><strong>group 的 reshape 顺序</strong>：按最后一维分组，等价于“同一行相邻的 32 个权重共享 scale”，和真实量化库的布局一致。</li>
+</ul>
 <h2>常见错误</h2>
 <ul>
-<li>只算权重，不算 KV Cache；</li>
-<li>用未校准的量化直接上生产；</li>
-<li>把量化当成“无损压缩”；</li>
-<li>忽略不同硬件对 int8/4bit 算子支持不同。</li>
+<li><strong>只算权重，不算 KV Cache</strong>。4bit 权重 3.3GB，长上下文下 KV Cache 可能比权重还大。</li>
+<li><strong>用未校准的激活量化直接上生产</strong>。校准集和线上分布不一致，精度会掉得莫名其妙。</li>
+<li><strong>把量化当无损压缩</strong>。4bit 一定丢信息，区别只是丢多丢少。</li>
+<li><strong>忽略硬件支持</strong>。不是所有 GPU 都有高效的 int8/4bit 算子，纸面省显存不等于实际更快。</li>
+<li><strong>只看困惑度，不看任务指标</strong>。困惑度涨一点，分类或抽取任务可能已经崩了。</li>
 </ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能写出对称量化的 scale 公式，并解释 <code>qmax</code> 为什么是 127；</li>
+<li>[ ] 能说清离群值如何通过 scale 影响整层，以及 per-channel 为什么能缓解；</li>
+<li>[ ] 能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存；</li>
+<li>[ ] 能写出 KV Cache 的估算公式，并说明它和上下文长度的关系；</li>
+<li>[ ] 能跑通 lab，并解释为什么 group 越小误差越小、存储却可能更大。</li>
+</ul>
+<h2>总结</h2>
+<p>量化是把连续的权重压到离散格子里，误差来自舍入和截断，而截断的元凶是离群值。对抗离群值的办法是细化粒度：per-channel、group-wise，但 scale 本身有开销，粒度不是越细越好。激活量化还需要校准集。最后，显存账要同时算权重、KV Cache 和并发，量化只是其中一项。</p>
 <h2>练习</h2>
 <div class="think-box exercise-box" id="exercises-ch31">
   <div class="think-box-title">练习</div>
   <ol>
-    <li>int8 对称量化的 scale 怎么计算？</li>
-    <li>为什么 per-channel 通常比 per-tensor 误差小？</li>
-    <li>7B 模型 4bit 权重理论上约多少 GB？</li>
+    <li>一层权重里只有一个极大的离群值，为什么 per-tensor 量化的 <code>mean_error</code> 会明显变差，而 <code>max_error</code> 变化不大？</li>
+    <li>7B 模型用 4bit 权重（约 3.3GB），在 8GB 卡上跑 8K 上下文，为什么仍可能 OOM？需要再估算哪一项？</li>
+    <li>运行 <code>labs/28_quantization.py</code>，把 <code>group_size</code> 改成 8 和 256，记录误差与存储；再把第 0 行的放大倍数从 20 改成 2，观察 per-tensor 的误差如何变化。</li>
   </ol>
   <details>
     <summary>参考答案</summary>
     <ol>
-      <li>scale = max(|W|) / 127，再用 round(W/scale) 映射到 [-127, 127]。</li>
-      <li>每个通道有自己的动态范围，不会因为某个极端通道把整体 scale 拉大。</li>
-      <li>约 3.5GB，实际还要加 KV Cache、激活和运行时开销。</li>
+      <li>per-tensor 的 scale 由最大值决定，离群值把 scale 撑大，所有正常值被压到很少的几个格子上，整体舍入误差上升，所以 <code>mean_error</code> 变差；而 <code>max_error</code> 主要由离群值自身的量化步长决定，步长本来就大，变化不明显。这正是“平均值才能看出精度崩塌”的原因。</li>
+      <li>还要算 KV Cache：32 层、32 头、head_dim=128、8K 上下文、fp16 时约 4.2GB，加上 3.3GB 权重、激活和框架开销，8GB 很容易不够。应缩短上下文、降并发、做 KV Cache 量化，或换更大显存。</li>
+      <li>group 越小，scale 越贴近局部数值范围，误差越小，但 scale 数量成倍增加；group=8 时存储可能接近甚至超过 fp16，group=256 时误差上升、存储下降。把离群倍数从 20 降到 2 后，per-tensor 的 scale 不再被极端值主导，<code>mean_error</code> 会明显下降——说明量化效果取决于数据分布，不只是算法。</li>
     </ol>
   </details>
 </div>
