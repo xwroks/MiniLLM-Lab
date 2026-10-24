@@ -51,7 +51,7 @@
 - **uv 包管理器**：Linux 脚本缺失时自动安装；Windows 批处理脚本提示从 <https://astral.sh/uv> 一次性安装
 - **项目依赖**：`uv sync`，默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120）
 - **GPU / 驱动校验**：检测 NVIDIA GPU 与驱动版本（>=570），确认 PyTorch 为 CUDA 构建；有 GPU 但装成 CPU 版时自动强制重装 cu128 版
-- **数据**：训练前必须显式准备；使用 `-WithData` / `--with-data` 或运行 `LLM-Lab prepare`
+- **数据**：默认读取 `data/raw/`；设置 `LLM_LAB_DATASET_ID` 可从兼容数据集下载；`-WithData` / `--with-data` 会触发 `LLM-Lab prepare`
 - **完整性 + 体检**：运行可打包的 `LLM-Lab doctor` 与严格的 `LLM-Lab ready`
 
 > **硬件建议**：强烈建议一张 NVIDIA 独显（8GB 显存为保底基线，12/16/24GB 更佳）。
@@ -210,7 +210,7 @@ LLM-Lab/
 │   └── output.py           #   控制台输出兼容
 │
 ├── pipeline/               # 教学参考实现
-│   ├── data/prepare.py     #   数据预处理（ModelScope 下载 + tokenize + memmap）
+│   ├── data/prepare.py     #   数据预处理（本地数据/可配置数据集 + tokenize + memmap）
 │   ├── model/architecture.py # 模型架构（SDPA/GQA/KV Cache，教学版）
 │   ├── train/              #   训练脚本（pretrain / sft / dpo）
 │   └── serve/server.py     #   推理服务（OpenAI 兼容）

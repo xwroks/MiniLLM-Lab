@@ -129,7 +129,7 @@ def main():
     print(f"  前 5 维: {[round(x, 3) for x in high_dim[:5].tolist()]}")
     print(f"  向量长度（模）: {high_dim.norm():.2f}")
     print()
-    print("  本项目 MiniMind: 256 维 | GPT-2: 768 维 | GPT-3: 12288 维")
+    print("  本项目教学模型: 256 维 | GPT-2: 768 维 | GPT-3: 12288 维")
     print("  维度越高，能表达的特征越细腻，但计算量也越大")
     print("  这些特征不是人为指定的，是模型自己从数据中学出来的")
     print()

@@ -27,7 +27,7 @@ from torch import nn
 # 配置类
 # ============================================
 @dataclass
-class MiniMindConfig:
+class LLMConfig:
     """模型配置——所有超参数都在这里"""
     hidden_size: int = 512          # 隐藏层维度（每个 token 用多少维向量表示）
     num_layers: int = 8             # Transformer Block 的层数
@@ -263,7 +263,7 @@ class Attention(nn.Module):
     - 支持 KV cache（推理生成时复用历史的 K/V，速度提升数倍）
     """
 
-    def __init__(self, config: MiniMindConfig):
+    def __init__(self, config: LLMConfig):
         super().__init__()
         self.num_heads = config.num_heads
         self.num_kv_heads = config.num_kv_heads
@@ -353,7 +353,7 @@ class FeedForward(nn.Module):
     公式：down_proj(silu(gate_proj(x)) * up_proj(x))
     """
 
-    def __init__(self, config: MiniMindConfig):
+    def __init__(self, config: LLMConfig):
         super().__init__()
         self.intermediate_size = config.intermediate_size
 
@@ -388,7 +388,7 @@ class TransformerBlock(nn.Module):
     这样可以让梯度更好地传播，训练更深的模型。
     """
 
-    def __init__(self, config: MiniMindConfig):
+    def __init__(self, config: LLMConfig):
         super().__init__()
         # 注意力前的 RMSNorm
         self.attn_norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
@@ -420,9 +420,9 @@ class TransformerBlock(nn.Module):
 
 
 # ============================================
-# 完整模型：MiniMindForCausalLM
+# 完整模型：LLMForCausalLM
 # ============================================
-class MiniMindForCausalLM(nn.Module):
+class LLMForCausalLM(nn.Module):
     """
     完整的因果语言模型（Causal Language Model）
 
@@ -435,7 +435,7 @@ class MiniMindForCausalLM(nn.Module):
     4. LM Head：把向量变成词表大小的 logits（概率）
     """
 
-    def __init__(self, config: MiniMindConfig):
+    def __init__(self, config: LLMConfig):
         super().__init__()
         self.config = config
 
@@ -616,7 +616,7 @@ def _sample_next_token(
 
 @torch.no_grad()
 def generate(
-    model: MiniMindForCausalLM,
+    model: LLMForCausalLM,
     input_ids: torch.Tensor,
     max_new_tokens: int = 128,
     temperature: float = 0.7,

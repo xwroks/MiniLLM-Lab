@@ -79,8 +79,8 @@
 
 > `-WithData`
 >
->  会自动下载并预处理训练数据（约 10GB）。如果只是先跑概念实验，可以不加这个参数；
->  正式训练前再运行 `uv run LLM-Lab prepare` 准备数据——训练本身不会自动下载。
+>  会执行数据预处理。数据需放在 `data/raw/`，或设置 `LLM_LAB_DATASET_ID`
+>  指向兼容数据集；如果只是先跑概念实验，可以不加这个参数。训练本身不会自动下载。
 
 
 
@@ -675,11 +675,11 @@ uv run python labs/14_transformer.py
 
 
 
-1. `MiniMindConfig` — 模型有哪些超参数
+1. `LLMConfig` — 模型有哪些超参数
 
 2. `TransformerBlock` — 一层 Transformer 长什么样
 
-3. `MiniMindForCausalLM` — 把多层拼起来，加上 Embedding 和输出层
+3. `LLMForCausalLM` — 把多层拼起来，加上 Embedding 和输出层
 
 4. `generate()` — 推理时怎么一个个生成 Token
 
@@ -851,9 +851,8 @@ uv run LLM-Lab prepare
 # uv run python -m pipeline.data.prepare
 ```
 
-这会从 ModelScope 下载中文数据集，用 tokenizer 处理成二进制文件（memmap 格式，
-
-加载快、省内存），存到 `data/` 目录。
+这会读取 `data/raw/` 下的本地 JSONL，或使用 `LLM_LAB_DATASET_ID` 指定的数据集，
+再用 tokenizer 处理成二进制文件（memmap 格式，加载快、省内存），存到 `data/` 目录。
 
 准备阶段还会做几件保证训练正确的事：
 
@@ -2532,9 +2531,8 @@ A：看 loss 曲线是否稳定下降；每隔几步的样本生成质量是否�
 
 **Q：数据在哪里下载？**
 
-A：运行 `setup.bat -WithData` 或 `uv run LLM-Lab prepare`，自动从 ModelScope 下载
-
-中文数据集（约 10GB），存到 `data/` 目录。训练本身不会自动下载数据。
+A：把兼容的 JSONL 放入 `data/raw/`，或设置 `LLM_LAB_DATASET_ID` 后运行
+`setup.bat -WithData` / `uv run LLM-Lab prepare`。训练本身不会自动下载数据。
 
 
 

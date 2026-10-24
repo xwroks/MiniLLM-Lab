@@ -8,14 +8,14 @@ from core.config import load_config
 from core.hardware import detect_hardware, resolve_device
 from llm_lab.api import create_app
 from llm_lab.inference import GenerationEngine
-from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
 def load_generation_engine(checkpoint_path: str | None = None, config_path: str | None = None) -> GenerationEngine:
     config = load_config(Path(config_path) if config_path else None)
     tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
-    model = MiniMindForCausalLM(MiniMindConfig(
+    model = LLMForCausalLM(LLMConfig(
         hidden_size=config.model.hidden_size, num_layers=config.model.num_layers,
         num_heads=config.model.num_heads, num_kv_heads=config.model.num_kv_heads,
         vocab_size=len(tokenizer),

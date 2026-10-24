@@ -69,13 +69,13 @@ def test_config_loading():
 def test_model_forward():
     """测试模型前向传播"""
     print("\n[2/11] 测试模型前向传播...")
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM, generate
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM, generate
 
-    config = MiniMindConfig(
+    config = LLMConfig(
         hidden_size=256, num_layers=2, num_heads=4,
         num_kv_heads=2, vocab_size=6400, max_seq_len=64,
     )
-    model = MiniMindForCausalLM(config)
+    model = LLMForCausalLM(config)
 
     input_ids = torch.randint(0, 6400, (2, 32))
     outputs = model(input_ids)
@@ -198,19 +198,19 @@ def test_dpo_loss():
 def test_checkpoint_save_load():
     """测试 checkpoint 保存和加载"""
     print("\n[7/11] 测试 Checkpoint 保存/加载...")
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
     from pipeline.train.trainer import save_checkpoint, load_checkpoint
     import pipeline.train.trainer as trainer_mod
 
-    config = MiniMindConfig(hidden_size=64, num_layers=1, num_heads=2, num_kv_heads=1, vocab_size=100, max_seq_len=16)
-    model1 = MiniMindForCausalLM(config)
+    config = LLMConfig(hidden_size=64, num_layers=1, num_heads=2, num_kv_heads=1, vocab_size=100, max_seq_len=16)
+    model1 = LLMForCausalLM(config)
 
     with tempfile.TemporaryDirectory() as tmpdir:
         orig_ckpt = trainer_mod.CKPT_DIR
         trainer_mod.CKPT_DIR = Path(tmpdir)
         try:
             save_checkpoint(model1, "test", epoch=1, loss=5.0, is_best=True)
-            model2 = MiniMindForCausalLM(config)
+            model2 = LLMForCausalLM(config)
             model2 = load_checkpoint(model2, "test", use_best=True)
 
             # 验证权重一致
@@ -276,7 +276,7 @@ def test_stage_plan():
     print("\n[9/11] 测试阶段运行时计划 build_stage_plan...")
     from core.config import load_config
     from core.hardware import detect_hardware
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
     from pipeline.train.trainer import build_stage_plan
 
     cfg = load_config()
@@ -289,9 +289,9 @@ def test_stage_plan():
     cfg.pretrain.seq_len = 32
     cfg.hardware.target_effective_batch_size = 4
 
-    mcfg = MiniMindConfig(hidden_size=64, num_layers=2, num_heads=4,
+    mcfg = LLMConfig(hidden_size=64, num_layers=2, num_heads=4,
                           num_kv_heads=2, vocab_size=256, max_seq_len=32)
-    model = MiniMindForCausalLM(mcfg)
+    model = LLMForCausalLM(mcfg)
 
     plan, hw = build_stage_plan(cfg, "pretrain", cfg.pretrain, cfg.model, model=model)
 
@@ -314,12 +314,12 @@ def test_stage_plan():
 def test_kv_cache():
     """测试 KV Cache：预填充与增量前向都应与全量前向数值一致"""
     print("\n[10/11] 测试 KV Cache 数值正确性...")
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
     torch.manual_seed(0)
-    mcfg = MiniMindConfig(hidden_size=64, num_layers=2, num_heads=4,
+    mcfg = LLMConfig(hidden_size=64, num_layers=2, num_heads=4,
                           num_kv_heads=2, vocab_size=256, max_seq_len=64)
-    model = MiniMindForCausalLM(mcfg)
+    model = LLMForCausalLM(mcfg)
     model.eval()
 
     ids = torch.randint(0, 256, (1, 16))
@@ -348,23 +348,23 @@ def test_kv_cache():
 def test_gradient_checkpointing():
     """测试梯度检查点：能正常反传、参数都有梯度、且【梯度数值】与普通前向逐层一致"""
     print("\n[11/11] 测试梯度检查点...")
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
     torch.manual_seed(0)
     # 必须用【多层】模型：单层无法暴露"检查点重算时循环闭包误用最后一层"的问题
-    mcfg = MiniMindConfig(hidden_size=64, num_layers=4, num_heads=4,
+    mcfg = LLMConfig(hidden_size=64, num_layers=4, num_heads=4,
                           num_kv_heads=2, vocab_size=256, max_seq_len=32)
     ids = torch.randint(0, 256, (2, 32))
 
     # 参考：普通前向 + 反向（fp32，梯度精确）
-    model_ref = MiniMindForCausalLM(mcfg)
+    model_ref = LLMForCausalLM(mcfg)
     model_ref.train()
     ref_out = model_ref(ids, labels=ids)
     ref_out["loss"].backward()
     ref_loss = ref_out["loss"].item()
 
     # 被测：同权重、开启梯度检查点
-    model = MiniMindForCausalLM(mcfg)
+    model = LLMForCausalLM(mcfg)
     model.load_state_dict(model_ref.state_dict())
     model.train()
     model.gradient_checkpointing_enable()

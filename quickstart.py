@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT_DIR))
 from core.hardware import detect_hardware, resolve_device
 from core.output import configure_console_output
 from llm_lab.inference import GenerationEngine, GenerationRequest
-from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
 SEQ_LEN = 128
 
@@ -68,7 +68,7 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
     print(f"  tokenizer 词表大小: {len(tokenizer)}")
 
-    config = MiniMindConfig(
+    config = LLMConfig(
         hidden_size=256,
         num_layers=4,
         num_heads=4,
@@ -76,7 +76,7 @@ def main():
         vocab_size=len(tokenizer),
         max_seq_len=SEQ_LEN,
     )
-    model = MiniMindForCausalLM(config).to(device)
+    model = LLMForCausalLM(config).to(device)
 
     total_params = sum(p.numel() for p in model.parameters())
     print(f"  模型参数量: {total_params / 1e6:.1f} M")

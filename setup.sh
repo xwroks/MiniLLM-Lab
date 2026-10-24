@@ -12,7 +12,7 @@ usage() {
   cat <<'EOF'
 LLM-Lab Linux setup
 
-  ./setup.sh --with-data
+  ./setup.sh --with-data        # local data/raw or LLM_LAB_DATASET_ID
   ./setup.sh --with-monitoring
   ./setup.sh --offline
   ./setup.sh --allow-cpu

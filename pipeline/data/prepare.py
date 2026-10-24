@@ -2,7 +2,7 @@
 数据预处理模块
 
 功能：
-1. 从 ModelScope 下载预训练 / SFT / DPO 数据集
+1. 读取本地 JSONL，或从 LLM_LAB_DATASET_ID 指定的数据集下载
 2. 根据用户配置自动子集化（miniature = 1万条，standard = 全量）
 3. tokenize 成 memmap .bin 文件，训练时直接 mmap 读取
 
@@ -30,8 +30,9 @@ DATA_DIR = ROOT_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 
-# ModelScope 数据集 ID
-DATASET_ID = "gongjy/minimind_dataset"
+# 可选数据集 ID：通过环境变量 LLM_LAB_DATASET_ID 指定
+# 未配置时，prepare 只读取 data/raw/ 中用户自己放入的 JSONL
+DATASET_ID = os.environ.get("LLM_LAB_DATASET_ID", "").strip()
 
 # 数据集文件名
 DATASET_FILES = {
@@ -119,7 +120,7 @@ def _resolve_document_ids(tokenizer) -> tuple[int, int, int]:
 
 def download_dataset(stage: str, offline: bool = False) -> Path:
     """
-    从 ModelScope 下载数据集
+    从配置的数据集下载数据（需设置 LLM_LAB_DATASET_ID）
 
     Args:
         stage: 数据阶段 (pretrain / sft / dpo)
@@ -137,11 +138,15 @@ def download_dataset(stage: str, offline: bool = False) -> Path:
         return target_path
     if offline:
         raise FileNotFoundError(
-            f"离线模式缺少 {target_path}；请先联网运行 LLM-Lab prepare，"
-            "或把对应 JSONL 文件放入 data/raw"
+            f"离线模式缺少 {target_path}；请把对应 JSONL 文件放入 data/raw"
+        )
+    if not DATASET_ID:
+        raise FileNotFoundError(
+            f"缺少 {target_path}。请把 JSONL 放入 data/raw，"
+            "或设置 LLM_LAB_DATASET_ID 指向兼容数据集后重试。"
         )
 
-    print(f"  [{stage}] 正在从 ModelScope 下载 {file_name} ...")
+    print(f"  [{stage}] 正在从配置的数据集下载 {file_name} ...")
     print(f"  (首次下载可能需要较长时间，请耐心等待)")
 
     try:
@@ -607,7 +612,7 @@ def preprocess_dpo(
         total=count,
         desc="DPO 数据 tokenize",
     )):
-        # MiniMind 格式：chosen 和 rejected 各是一个完整对话列表
+        # 对话偏好格式：chosen 和 rejected 各是一个完整对话列表
         # {"chosen": [{user}, {assistant}], "rejected": [{user}, {assistant}]}
         chosen_conv = sample.get("chosen", [])
         rejected_conv = sample.get("rejected", [])

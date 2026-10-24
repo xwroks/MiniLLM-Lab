@@ -250,13 +250,13 @@ device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底<
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code>tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
-config = MiniMindConfig(
+config = LLMConfig(
     hidden_size=256,    # 每个 token 变成 256 维向量
     num_layers=4,       # 4 层 Transformer
     num_heads=4,        # 4 个注意力头
     vocab_size=6400,    # 词表大小
 )
-model = MiniMindForCausalLM(config).to(device)</code></pre>
+model = LLMForCausalLM(config).to(device)</code></pre>
         </div>
         
 这是一个**迷你版 GPT**：只有 4 层、256 维、约 450 万参数（真实 GPT-3 是 1750 亿参数）。小是小了点，但结构完全一样——后续章节会把每个零件拆开讲。
@@ -627,7 +627,7 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
 
 <div class="callout callout-tip">
 <div class="callout-title">不同模型的词向量维度</div>
-          <p style="margin:0 0 6px">本项目 MiniMind：<strong>256 维</strong>（教学用小模型）</p>
+          <p style="margin:0 0 6px">本项目教学模型：<strong>256 维</strong>（教学用小模型）</p>
           <p style="margin:0 0 6px">GPT-2：<strong>768 维</strong></p>
           <p style="margin:0 0 6px">GPT-3：<strong>12288 维</strong></p>
           <p style="margin:0">LLaMA-7B：<strong>4096 维</strong></p>

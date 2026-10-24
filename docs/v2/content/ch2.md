@@ -319,7 +319,7 @@ format: markdown
 
 <div class="callout callout-tip">
 <div class="callout-title">不同模型的词向量维度</div>
-          <p style="margin:0 0 6px">本项目 MiniMind：<strong>256 维</strong>（教学用小模型）</p>
+          <p style="margin:0 0 6px">本项目教学模型：<strong>256 维</strong>（教学用小模型）</p>
           <p style="margin:0 0 6px">GPT-2：<strong>768 维</strong></p>
           <p style="margin:0 0 6px">GPT-3：<strong>12288 维</strong></p>
           <p style="margin:0">LLaMA-7B：<strong>4096 维</strong></p>

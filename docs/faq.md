@@ -73,23 +73,26 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 
 ---
 
-## ❌ 问题 3：数据下载失败
+## ❌ 问题 3：数据准备失败
 
-**症状：** 运行数据预处理时报错
+**症状：** 运行 `LLM-Lab prepare` 或 `setup.bat -WithData` 时提示缺少数据文件。
 
-**原因：** 网络问题，ModelScope 下载失败
+**原因：** 未设置数据源，或网络下载失败。
 
 **解决方案：**
 
-1. **检查网络连接**
+1. **使用本地数据（推荐）**  
+   把 `pretrain_t2t_mini.jsonl`、`sft_t2t_mini.jsonl`、`dpo.jsonl` 放到 `data/raw/`。
 
-2. **手动下载数据**：
-   - 去 https://modelscope.cn/datasets/gongjy/minimind_dataset 手动下载
-   - 放到 `data/raw/` 目录下
+2. **配置自己的数据集 ID**  
+   设置环境变量 `LLM_LAB_DATASET_ID` 指向兼容数据集，再运行：
 
-3. **使用镜像**：
-   - 代码已经自动配置了国内镜像
-   - 如果还是失败，检查网络代理设置
+   ```text
+   uv run LLM-Lab prepare
+   ```
+
+3. **检查网络和文件名**  
+   文件名必须与 `pipeline/data/prepare.py` 中的 `DATASET_FILES` 一致。
 
 ---
 

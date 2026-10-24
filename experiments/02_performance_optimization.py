@@ -37,8 +37,8 @@ from core.hardware import (
     make_grad_scaler,
 )
 from pipeline.model.architecture import (
-    MiniMindConfig,
-    MiniMindForCausalLM,
+    LLMConfig,
+    LLMForCausalLM,
     generate,
     manual_self_attention,
     flash_self_attention,
@@ -195,7 +195,7 @@ def bench_precision_checkpoint(device: str, hw):
     print("-" * 60)
 
     # 小模型，CPU 也能快速跑完
-    mcfg = MiniMindConfig(
+    mcfg = LLMConfig(
         hidden_size=128, num_layers=4, num_heads=4, num_kv_heads=4,
         vocab_size=1000, max_seq_len=256,
     )
@@ -220,7 +220,7 @@ def bench_precision_checkpoint(device: str, hw):
     for name, plan in configs:
         # 每档用相同的初始权重，保证 loss 可比
         torch.manual_seed(123)
-        model = MiniMindForCausalLM(mcfg).to(device)
+        model = LLMForCausalLM(mcfg).to(device)
         elapsed, vram, loss = bench_train_step(model, ids, device, plan)
         results.append((name, elapsed, vram, loss))
         del model
@@ -242,12 +242,12 @@ def bench_precision_checkpoint(device: str, hw):
 def bench_kv_cache(device: str):
     print("\n[D] 推理 KV Cache：朴素全量重算 vs 增量缓存")
     print("-" * 60)
-    mcfg = MiniMindConfig(
+    mcfg = LLMConfig(
         hidden_size=128, num_layers=4, num_heads=4, num_kv_heads=4,
         vocab_size=1000, max_seq_len=256,
     )
     torch.manual_seed(7)
-    model = MiniMindForCausalLM(mcfg).to(device)
+    model = LLMForCausalLM(mcfg).to(device)
     model.eval()
 
     prompt = torch.randint(0, 1000, (1, 64), device=device)

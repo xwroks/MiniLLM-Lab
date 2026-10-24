@@ -16,14 +16,14 @@ sys.path.insert(0, str(ROOT_DIR))
 
 def tiny_engine(max_seq_len=32):
     from llm_lab.inference import GenerationEngine
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
     tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
-    config = MiniMindConfig(
+    config = LLMConfig(
         hidden_size=32, num_layers=1, num_heads=4, num_kv_heads=2,
         vocab_size=len(tokenizer), max_seq_len=max_seq_len,
     )
-    return GenerationEngine(MiniMindForCausalLM(config), tokenizer)
+    return GenerationEngine(LLMForCausalLM(config), tokenizer)
 
 
 def test_generation_request_validates_sampling_bounds():

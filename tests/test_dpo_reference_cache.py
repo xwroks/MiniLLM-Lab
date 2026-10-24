@@ -17,9 +17,9 @@ class Pairs:
     def __getitem__(self, index): return self.rows[index]
 
 def tiny_model():
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
     torch.manual_seed(5)
-    return MiniMindForCausalLM(MiniMindConfig(hidden_size=16,num_layers=1,num_heads=2,num_kv_heads=1,vocab_size=32,max_seq_len=8))
+    return LLMForCausalLM(LLMConfig(hidden_size=16,num_layers=1,num_heads=2,num_kv_heads=1,vocab_size=32,max_seq_len=8))
 
 def compatibility(**overrides):
     from llm_lab.training.reference_cache import ReferenceCacheCompatibility

@@ -95,7 +95,7 @@
 
 - docs/ai-tutorial.md：三处指向不存在 labs 文件的动手命令修正
   （01/02/03 → labs/15/11/13）；architecture.py 阅读指引类名改
-  MiniMindConfig / MiniMindForCausalLM；档位参数量修正为 ≈4.5M/26M/80M；
+  LLMConfig / LLMForCausalLM；档位参数量修正为 ≈4.5M/26M/80M；
   「四大优化」详解第 4 项改推理 KV Cache（梯度累积补为第 5 项）；
   梯度检查点开销统一为 15~25%；实验 01 描述改重做后口径
 - docs/guide.md：quickstart「训练 100 步」改 200 步；项目结构树 labs
@@ -562,6 +562,18 @@
 - 质量门禁扩展到全部 35 个非基础卷章节
 - v1 侧栏标注为归档版，并提供 v2 切换入口
 - 全量：285 passed, 1 skipped
+
+**品牌字样清理（本批）**
+
+- 模型配置类和因果语言模型类改为 `LLMConfig` / `LLMForCausalLM`，
+  同步更新所有 imports、测试、quickstart、CLI、服务、实验、教程和生成物
+- `labs/01_vector.py` 的对比文案改为“本项目教学模型”
+- 数据源不再硬编码外部数据集 ID：`prepare` 默认读取 `data/raw/`，
+  或使用 `LLM_LAB_DATASET_ID` 指定兼容数据集
+- FAQ、首次运行、README、ai-tutorial 的数据准备说明同步更新
+- 删除旧 `build/` 派生产物；新增 `test_no_legacy_brand_references`
+  扫描 Git 跟踪文件，当前 tracked 引用为 0
+- 全量：286 passed, 1 skipped
 
 ---
 

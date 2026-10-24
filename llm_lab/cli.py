@@ -122,14 +122,14 @@ def _benchmark(args: argparse.Namespace) -> int:
     from core.hardware import autocast_context, detect_hardware, make_grad_scaler
     from llm_lab.evaluation import run_benchmark
     from llm_lab.runtime import resolve_runtime_plan
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
     config = load_config(Path(args.config) if args.config else None)
     config.hardware.profile = args.profile
     hardware = detect_hardware()
     plan = resolve_runtime_plan(config, hardware)
     sequence_length = min(config.pretrain.seq_len, plan.sequence_length_limit)
-    model = MiniMindForCausalLM(MiniMindConfig(
+    model = LLMForCausalLM(LLMConfig(
         hidden_size=config.model.hidden_size, num_layers=config.model.num_layers,
         num_heads=config.model.num_heads, num_kv_heads=config.model.num_kv_heads,
         vocab_size=config.model.vocab_size, max_seq_len=sequence_length,

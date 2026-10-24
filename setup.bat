@@ -84,7 +84,7 @@ exit /b 0
 :help
 echo LLM-Lab Windows setup
 echo.
-echo   setup.bat -WithData            Download and validate training data
+echo   setup.bat -WithData            Prepare local data (or LLM_LAB_DATASET_ID)
 echo   setup.bat -WithMonitoring      Install optional NVML monitoring
 echo   setup.bat -Offline             Forbid network access
 echo   setup.bat -AllowCpu            Allow CPU-only readiness

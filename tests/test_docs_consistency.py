@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -226,6 +227,20 @@ def test_every_chapter_has_exercises_with_answers():
     markdown = read(DOCS / "ai-tutorial.md")
     assert markdown.count("### 练习") >= 11
     assert markdown.count("<details>") >= 11
+
+
+def test_no_legacy_brand_references_in_tracked_files():
+    term = "mini" + "mind"
+    completed = subprocess.run(
+        ["git", "grep", "-i", term],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    assert completed.returncode == 1, completed.stdout
+    assert term not in completed.stdout.lower()
 
 
 def test_basics_is_an_optional_supplement_at_the_bottom():

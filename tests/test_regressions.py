@@ -132,13 +132,13 @@ def test_prepare_offline_missing_data_has_actionable_error():
 @regression
 def test_generate_respects_full_context_boundary():
     """已占满上下文的 prompt 应原样返回，不得越过 RoPE 上限。"""
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM, generate
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM, generate
 
-    config = MiniMindConfig(
+    config = LLMConfig(
         hidden_size=32, num_layers=1, num_heads=4,
         num_kv_heads=2, vocab_size=32, max_seq_len=4,
     )
-    model = MiniMindForCausalLM(config)
+    model = LLMForCausalLM(config)
     prompt = torch.tensor([[1, 2, 3, 4]])
     output = generate(model, prompt, max_new_tokens=3, eos_token_id=31)
     assert torch.equal(output, prompt)
@@ -157,14 +157,14 @@ def test_zero_temperature_is_greedy():
 @regression
 def test_generate_tracks_eos_per_batch_item():
     """批量生成应分别跟踪完成状态，不能对多元素 Tensor 调用 item。"""
-    from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM, generate
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM, generate
 
     torch.manual_seed(0)
-    config = MiniMindConfig(
+    config = LLMConfig(
         hidden_size=32, num_layers=1, num_heads=4,
         num_kv_heads=2, vocab_size=32, max_seq_len=8,
     )
-    model = MiniMindForCausalLM(config)
+    model = LLMForCausalLM(config)
     prompt = torch.tensor([[1, 2], [3, 4]])
     output = generate(model, prompt, max_new_tokens=2, eos_token_id=31)
     assert output.shape == (2, 4)

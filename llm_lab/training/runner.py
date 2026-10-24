@@ -16,7 +16,7 @@ from transformers import AutoTokenizer
 from core.config import CONFIG_PATH, load_config
 from core.hardware import autocast_context, build_optimizer, make_grad_scaler
 from llm_lab.data import DPODataset, LengthBucketBatchSampler, MemmapDataset, fingerprint_tokenizer_directory
-from pipeline.model.architecture import MiniMindConfig, MiniMindForCausalLM
+from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 from pipeline.train.trainer import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
 
 from .checkpoints import CheckpointCompatibility, CheckpointManager, _replace_with_retry
@@ -120,7 +120,7 @@ def run_training_stage(
     else:
         dataset = MemmapDataset(PROCESSED_DIR, stage, split="train")
 
-    model_config = MiniMindConfig(
+    model_config = LLMConfig(
         hidden_size=config.model.hidden_size,
         num_layers=config.model.num_layers,
         num_heads=config.model.num_heads,
@@ -128,12 +128,12 @@ def run_training_stage(
         vocab_size=config.model.vocab_size,
         max_seq_len=stage_cfg.seq_len,
     )
-    model = MiniMindForCausalLM(model_config)
+    model = LLMForCausalLM(model_config)
     _load_upstream_weights(model, stage)
     reference_model = None
     context = None
     if stage == "dpo":
-        reference_model = MiniMindForCausalLM(model_config)
+        reference_model = LLMForCausalLM(model_config)
         reference_model.load_state_dict(model.state_dict())
 
     plan, _ = build_stage_plan(
