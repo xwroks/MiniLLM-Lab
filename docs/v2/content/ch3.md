@@ -5,6 +5,10 @@ number: '03'
 section: 数学基础
 title: 矩阵
 subtitle: 一层网络怎样变换一组数字
+level: 入门
+duration: 25
+prereq:
+- ch2
 source: v1/01-math.html
 labs:
 - labs/02_matrix.py

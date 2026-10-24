@@ -5,6 +5,9 @@ number: B
 section: 补给
 title: 基础卷
 subtitle: 从向量到语言模型的 10 节补课
+level: 选读
+duration: 120
+prereq: []
 source: v1/00-basics.html
 labs:
 - labs/01_vector.py

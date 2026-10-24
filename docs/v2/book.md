@@ -558,12 +558,14 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
           <ol>
             <li>猫·老虎 = 1.44，猫·金鱼 = 0.18，为什么余弦相似度分别约为 0.99 和 0.15？余弦到底看什么？</li>
             <li>把猫的向量整体乘以 10，余弦相似度和欧氏距离分别怎么变？</li>
+            <li>如果两个向量方向完全相反，余弦相似度和点积分别是什么？</li>
           </ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>余弦是点积除以两个向量长度的乘积，只看方向、不看长度；猫和老虎方向接近，猫和金鱼方向差得多。</li>
               <li>余弦不变（方向没变）；欧氏距离放大 10 倍。</li>
+              <li>余弦为 −1，点积为负数；方向相反，语义上通常表示几乎不相关或相反。</li>
             </ol>
           </details>
         </div>
@@ -2094,12 +2096,14 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
           <ol>
             <li>注意力里的 Q、K、V 分别负责什么？为什么分数要除以 √d？</li>
             <li>因果掩码的作用是什么？多头注意力为什么比单头更有用？</li>
+            <li>如果去掉缩放因子 √d，softmax 和梯度可能会发生什么变化？</li>
           </ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>Q 表示当前位置要找什么，K 表示每个位置提供什么，V 是加权汇总的内容；除以 √d 防止点积方差随维度增大，避免 softmax 饱和。</li>
               <li>因果掩码保证第 t 个位置只能看 ≤t 的位置，防止训练时偷看未来；多头在不同子空间学习局部语法、指代等不同关系。</li>
+              <li>分数方差随维度增大，softmax 容易变得极尖，梯度接近 0，训练更不稳定。</li>
             </ol>
           </details>
         </div>
@@ -2595,12 +2599,14 @@ uv run LLM-Lab train pretrain</code></pre></div>
           <ol>
             <li>预训练的目标是什么？为什么可以用大规模无标注文本？</li>
             <li>验证集为什么不能省？labels 里的 -100 和 *_best.pth 分别是什么意思？</li>
+            <li>如果训练 loss 持续下降但验证 loss 开始上升，应该先做什么？</li>
           </ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>目标是预测下一个 token（或掩码 token），监督信号直接从文本本身构造，所以不需要人工标注。</li>
               <li>验证集反映泛化能力，训练集 loss 可能因记忆而虚低；-100 表示该位置不参与 loss；*_best.pth 是阶段终点权重（命名沿用 best）。</li>
+              <li>说明开始过拟合，应先早停并比较验证集 checkpoint，再考虑增加数据、Dropout 或权重衰减。</li>
             </ol>
           </details>
         </div>

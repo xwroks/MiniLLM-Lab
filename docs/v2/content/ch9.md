@@ -5,6 +5,10 @@ number: 09
 section: 神经网络
 title: 反向传播
 subtitle: 输出层的错怎样追到第一层
+level: 核心
+duration: 30
+prereq:
+- ch8
 source: v1/02-nn.html
 labs:
 - labs/08_backprop.py

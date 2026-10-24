@@ -5,6 +5,10 @@ number: 08
 section: 神经网络
 title: 损失函数
 subtitle: 把「错得多离谱」变成一个数
+level: 核心
+duration: 20
+prereq:
+- ch7
 source: v1/02-nn.html
 labs:
 - labs/07_loss_function.py

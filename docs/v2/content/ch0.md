@@ -5,6 +5,9 @@ number: '00'
 section: 入门
 title: AI 是什么
 subtitle: 从程序、机器学习到语言模型
+level: 入门
+duration: 10
+prereq: []
 source: v1/01-math.html
 labs: []
 ---

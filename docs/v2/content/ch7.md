@@ -5,6 +5,10 @@ number: '07'
 section: 神经网络
 title: 激活函数
 subtitle: 没有非线性，深层仍是直线
+level: 核心
+duration: 20
+prereq:
+- ch6
 source: v1/02-nn.html
 labs:
 - labs/06_activation.py

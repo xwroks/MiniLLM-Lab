@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 
@@ -27,9 +28,14 @@ def test_v2_sources_have_unique_metadata_and_existing_labs():
     assert [float(chapter["order"]) for chapter in chapters] == sorted(
         float(chapter["order"]) for chapter in chapters
     )
+    ids = {chapter["id"] for chapter in chapters}
     for chapter in chapters:
         assert chapter["title"], f"{chapter['id']} 缺少主标题"
         assert chapter["subtitle"], f"{chapter['id']} 缺少副标题"
+        assert chapter["level"] in {"入门", "核心", "进阶", "选读"}
+        assert int(chapter["duration"]) > 0
+        for prereq in chapter.get("prereq") or []:
+            assert prereq in ids, f"{chapter['id']} 引用了不存在的前置章节: {prereq}"
         assert "——" not in chapter["title"], f"{chapter['id']} 主标题仍含破折号"
         assert "？" not in chapter["title"], f"{chapter['id']} 主标题仍含问号"
         assert len(chapter["title"]) <= 12, f"{chapter['id']} 主标题过长"
@@ -44,10 +50,14 @@ def test_v2_build_pages_links_and_exercises(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 31
+    assert len(written) == 33
     assert (site / "index.html").is_file()
     assert (site / "exercises.html").is_file()
+    assert (site / "search.html").is_file()
+    assert (site / "search.json").is_file()
     assert (tmp_path / "book.md").is_file()
+    search_data = json.loads((site / "search.json").read_text(encoding="utf-8"))
+    assert len(search_data) == 28
     for name in ("theme.css", "v2.css", "diagram-anim.css"):
         assert (site / name).is_file()
 

@@ -5,9 +5,19 @@ number: '02'
 section: 数学基础
 title: 向量
 subtitle: 计算机怎么表示「相似」
+level: 入门
+duration: 35
+prereq:
+- ch0
+objectives:
+- 理解向量是特征的数值表示
+- 能计算点积与余弦相似度
+- 知道余弦相似度和欧氏距离的区别
 source: v1/01-math.html
 labs:
 - labs/01_vector.py
+commands:
+- uv run python labs/01_vector.py
 ---
 
 <div class="callout callout-tip">
@@ -318,12 +328,14 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
           <ol>
             <li>猫·老虎 = 1.44，猫·金鱼 = 0.18，为什么余弦相似度分别约为 0.99 和 0.15？余弦到底看什么？</li>
             <li>把猫的向量整体乘以 10，余弦相似度和欧氏距离分别怎么变？</li>
+            <li>如果两个向量方向完全相反，余弦相似度和点积分别是什么？</li>
           </ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>余弦是点积除以两个向量长度的乘积，只看方向、不看长度；猫和老虎方向接近，猫和金鱼方向差得多。</li>
               <li>余弦不变（方向没变）；欧氏距离放大 10 倍。</li>
+              <li>余弦为 −1，点积为负数；方向相反，语义上通常表示几乎不相关或相反。</li>
             </ol>
           </details>
         </div>

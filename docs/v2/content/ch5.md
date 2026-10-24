@@ -5,6 +5,10 @@ number: '05'
 section: 数学基础
 title: 概率与交叉熵
 subtitle: 模型输出为什么能当概率
+level: 入门
+duration: 25
+prereq:
+- ch4
 source: v1/01-math.html
 labs:
 - labs/04_probability.py

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import shutil
 from pathlib import Path
@@ -35,7 +36,7 @@ def read_source(path: Path) -> tuple[dict, str]:
         raise ValueError(f"{path}: 缺少 YAML front matter")
     _, front, body = text.split("---", 2)
     meta = yaml.safe_load(front) or {}
-    for key in ("id", "order", "number", "section", "title", "subtitle"):
+    for key in ("id", "order", "number", "section", "title", "subtitle", "level", "duration", "prereq"):
         if key not in meta:
             raise ValueError(f"{path}: front matter 缺少 {key}")
     return meta, body.lstrip("\n")
@@ -86,7 +87,7 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
             last_section = section
         active = ' class="active"' if chapter["id"] == current else ""
         parts.append(
-            f'<a{active} href="{page_name(chapter)}">'
+            f'<a{active} data-chapter="{chapter["id"]}" href="{page_name(chapter)}">'
             f'<span class="v2-num">{html.escape(str(chapter["number"]))}</span>'
             f'{html.escape(str(chapter["title"]))}</a>'
         )
@@ -94,7 +95,8 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
         parts.append("</div>")
     parts += [
         '<div class="v2-group">练习与工具</div>',
-        '<div><a href="exercises.html">✎ 章节练习索引</a>',
+        '<div><a href="search.html">⌕ 搜索教程</a>',
+        '<a href="exercises.html">✎ 章节练习索引</a>',
         '<a href="../book.md">▤ 整书 Markdown</a>',
         '<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>',
         "</nav>",
@@ -104,6 +106,7 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
 
 
 def page_shell(title: str, chapters: list[dict], current: str | None, content: str) -> str:
+    current_attr = html.escape(current or "")
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -114,7 +117,7 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
 <link rel="stylesheet" href="v2.css">
 <link rel="stylesheet" href="diagram-anim.css">
 </head>
-<body>
+<body data-chapter="{current_attr}">
 <div class="v2-layout">
 {sidebar(chapters, current)}
 <main class="v2-main">
@@ -135,17 +138,60 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {{
     }});
   }});
 }});
+(function () {{
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try {{ visited = JSON.parse(localStorage.getItem(key) || '[]'); }} catch (e) {{ visited = []; }}
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {{
+    visited.push(current);
+    try {{ localStorage.setItem(key, JSON.stringify(visited)); }} catch (e) {{}}
+  }}
+  document.querySelectorAll('.v2-nav a[data-chapter]').forEach(function (link) {{
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  }});
+}})();
 </script>
 </body>
 </html>
 """
 
 
+def plain_text(value: str) -> str:
+    value = re.sub(r"<[^>]+>", " ", value)
+    value = html.unescape(value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def chapter_meta(chapter: dict, lookup: dict[str, dict]) -> str:
+    parts = [f'<span class="v2-badge">{html.escape(str(chapter["level"]))}</span>']
+    parts.append(f'<span>⏱ {int(chapter["duration"])} 分钟</span>')
+    prereq = chapter.get("prereq") or []
+    if prereq:
+        links = "、".join(
+            f'<a href="{page_name(lookup[item])}">{html.escape(str(lookup[item]["title"]))}</a>'
+            for item in prereq if item in lookup
+        )
+        if links:
+            parts.append(f"<span>前置：{links}</span>")
+    return '<div class="chapter-meta">' + "".join(parts) + "</div>"
+
+
+def objectives_block(chapter: dict) -> str:
+    objectives = chapter.get("objectives") or []
+    if not objectives:
+        return ""
+    items = "".join(f"<li>{html.escape(str(item))}</li>" for item in objectives)
+    return f'<div class="chapter-objectives"><strong>本章目标</strong><ul>{items}</ul></div>'
+
+
 def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
+    lookup = {item["id"]: item for item in chapters}
     if chapter["id"] == "basics":
         body = rewrite_for_site(chapter["_body"])
         content = (
             '<div class="v2-back"><a href="index.html">← 教程首页</a></div>'
+            + chapter_meta(chapter, lookup)
             + body
         )
     else:
@@ -158,7 +204,9 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             f'<h1>{html.escape(str(chapter["title"]))}</h1>'
             f'<p class="chapter-subtitle">{html.escape(str(chapter["subtitle"]))}</p>'
             "</div>"
-            f"{body}"
+            + chapter_meta(chapter, lookup)
+            + objectives_block(chapter)
+            + f"{body}"
             "</section>"
         )
 
@@ -195,7 +243,9 @@ def index_page(chapters: list[dict]) -> str:
             cards.append(f'<h2>{html.escape(section)}</h2><div class="v2-grid">')
             last_section = section
         labs = chapter.get("labs") or []
-        detail = f'{chapter["number"]} · {section} · {len(labs)} 个 lab' if labs else f'{chapter["number"]} · {section}'
+        detail = f'{chapter["number"]} · {chapter["level"]} · {int(chapter["duration"])} 分钟'
+        if labs:
+            detail += f' · {len(labs)} 个 lab'
         cards.append(
             f'<a class="v2-card" href="{page_name(chapter)}"><strong>{html.escape(str(chapter["title"]))}</strong>'
             f'<span class="v2-card-subtitle">{html.escape(str(chapter["subtitle"]))}</span>'
@@ -211,6 +261,7 @@ def index_page(chapters: list[dict]) -> str:
      v1 稳定版仍保留在 <a href="../tutorial/index.html">docs/tutorial</a>。</p>
 </div>
 <div class="v2-grid" style="margin-bottom:22px">
+  <a class="v2-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
   <a class="v2-card" href="exercises.html"><strong>✎ 章节练习索引</strong><span>按章跳转到练习与折叠答案</span></a>
   <a class="v2-card" href="../book.md"><strong>▤ 整书 Markdown</strong><span>由同一内容源生成</span></a>
 </div>
@@ -230,7 +281,7 @@ def exercises_page(chapters: list[dict]) -> str:
         cards.append(
             f'<a class="v2-card" href="{page_name(chapter)}#{anchor}">'
             f'<strong>{html.escape(str(chapter["number"]))} · {html.escape(str(chapter["title"]))}</strong>'
-            f'<span>练习 + 折叠答案</span></a>'
+            f'<span class="v2-card-subtitle">{html.escape(str(chapter["subtitle"]))}</span></a>'
         )
     content = """
 <div class="v2-hero">
@@ -244,6 +295,78 @@ def exercises_page(chapters: list[dict]) -> str:
 <p class="v2-note">练习正文来自各章内容源，不单独维护第二份题目。</p>
 """
     return page_shell("章节练习索引", chapters, None, content)
+
+
+def search_entries(chapters: list[dict]) -> list[dict]:
+    entries = []
+    for chapter in chapters:
+        entries.append(
+            {
+                "id": chapter["id"],
+                "number": str(chapter["number"]),
+                "title": str(chapter["title"]),
+                "subtitle": str(chapter["subtitle"]),
+                "section": str(chapter["section"]),
+                "level": str(chapter["level"]),
+                "duration": int(chapter["duration"]),
+                "url": page_name(chapter),
+                "text": plain_text(chapter["_body"])[:6000],
+            }
+        )
+    return entries
+
+
+def search_page(chapters: list[dict]) -> str:
+    payload = json.dumps(search_entries(chapters), ensure_ascii=False)
+    content = f"""
+<div class="v2-hero">
+  <div class="v2-kicker">SEARCH</div>
+  <h1>搜索教程</h1>
+  <p>按标题、副标题、章节名或正文关键词搜索；结果是章节级入口。</p>
+</div>
+<div class="v2-search">
+  <input id="searchInput" type="search" autocomplete="off" placeholder="例如：注意力、KV Cache、LoRA、SFT…">
+  <div id="searchResults" class="v2-search-results"><p class="v2-note">输入关键词开始搜索。</p></div>
+</div>
+<script>
+const V2_INDEX = {payload};
+const input = document.getElementById('searchInput');
+const results = document.getElementById('searchResults');
+function renderSearch() {{
+  const query = input.value.trim().toLowerCase();
+  if (!query) {{
+    results.innerHTML = '<p class="v2-note">输入关键词开始搜索。</p>';
+    return;
+  }}
+  const tokens = query.split(/\\s+/).filter(Boolean);
+  const hits = V2_INDEX.map(function (item) {{
+    const haystack = [item.number, item.title, item.subtitle, item.section, item.text].join(' ').toLowerCase();
+    const score = tokens.reduce(function (sum, token) {{
+      return sum + (item.title.toLowerCase().includes(token) ? 5 : 0)
+        + (item.subtitle.toLowerCase().includes(token) ? 3 : 0)
+        + (haystack.includes(token) ? 1 : 0);
+    }}, 0);
+    return {{ item: item, score: score }};
+  }}).filter(function (hit) {{ return hit.score > 0; }})
+    .sort(function (a, b) {{ return b.score - a.score; }})
+    .slice(0, 20);
+  if (!hits.length) {{
+    results.innerHTML = '<p class="v2-note">没有找到匹配章节。</p>';
+    return;
+  }}
+  results.innerHTML = hits.map(function (hit) {{
+    const item = hit.item;
+    return '<a class="v2-card" href="' + item.url + '">'
+      + '<strong>' + item.number + ' · ' + item.title + '</strong>'
+      + '<span class="v2-card-subtitle">' + item.subtitle + '</span>'
+      + '<span class="v2-card-meta">' + item.section + ' · ' + item.level + ' · ' + item.duration + ' 分钟</span></a>';
+  }}).join('');
+}}
+input.addEventListener('input', renderSearch);
+input.focus();
+</script>
+"""
+    return page_shell("搜索教程", chapters, None, content)
 
 
 def book_markdown(chapters: list[dict]) -> str:
@@ -289,8 +412,19 @@ def build_site(content_dir: Path = DEFAULT_CONTENT, out_dir: Path = DEFAULT_OUT)
         written.append(path)
     (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8")
     (out_dir / "exercises.html").write_text(exercises_page(chapters), encoding="utf-8")
+    (out_dir / "search.html").write_text(search_page(chapters), encoding="utf-8")
+    (out_dir / "search.json").write_text(
+        json.dumps(search_entries(chapters), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     (out_dir.parent / "book.md").write_text(book_markdown(chapters), encoding="utf-8")
-    written += [out_dir / "index.html", out_dir / "exercises.html", out_dir.parent / "book.md"]
+    written += [
+        out_dir / "index.html",
+        out_dir / "exercises.html",
+        out_dir / "search.html",
+        out_dir / "search.json",
+        out_dir.parent / "book.md",
+    ]
     return written
 
 

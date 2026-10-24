@@ -5,6 +5,10 @@ number: '04'
 section: 数学基础
 title: 梯度
 subtitle: 蒙眼下山，怎样找到最低点
+level: 入门
+duration: 30
+prereq:
+- ch3
 source: v1/01-math.html
 labs:
 - labs/03_gradient.py

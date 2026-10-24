@@ -5,6 +5,9 @@ number: '01'
 section: 入门
 title: 5 分钟跑通
 subtitle: 从环境准备到生成第一句话
+level: 入门
+duration: 15
+prereq: []
 source: v1/01-math.html
 labs: []
 ---
