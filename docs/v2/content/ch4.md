@@ -3,7 +3,7 @@ id: ch4
 order: 4
 number: '04'
 section: 数学基础
-title: 梯度
+title: 梯度与梯度下降
 subtitle: 蒙眼下山，怎样找到最低点
 level: 入门
 duration: 30

@@ -3,7 +3,7 @@ id: ch2
 order: 2
 number: '02'
 section: 数学基础
-title: 向量
+title: 向量与相似度
 subtitle: 计算机怎么表示「相似」
 level: 入门
 duration: 35

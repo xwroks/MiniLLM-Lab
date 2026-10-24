@@ -13,7 +13,7 @@
   {
     "id": "ch1",
     "number": "01",
-    "title": "5 分钟跑通",
+    "title": "5 分钟跑通全流程",
     "subtitle": "从环境准备到生成第一句话",
     "section": "入门",
     "level": "入门",
@@ -24,7 +24,7 @@
   {
     "id": "ch2",
     "number": "02",
-    "title": "向量",
+    "title": "向量与相似度",
     "subtitle": "计算机怎么表示「相似」",
     "section": "数学基础",
     "level": "入门",
@@ -35,7 +35,7 @@
   {
     "id": "ch3",
     "number": "03",
-    "title": "矩阵",
+    "title": "矩阵与线性变换",
     "subtitle": "一层网络怎样变换一组数字",
     "section": "数学基础",
     "level": "入门",
@@ -46,7 +46,7 @@
   {
     "id": "ch4",
     "number": "04",
-    "title": "梯度",
+    "title": "梯度与梯度下降",
     "subtitle": "蒙眼下山，怎样找到最低点",
     "section": "数学基础",
     "level": "入门",
@@ -68,7 +68,7 @@
   {
     "id": "ch6",
     "number": "06",
-    "title": "神经元",
+    "title": "单个神经元",
     "subtitle": "加权投票如何成为智能起点",
     "section": "神经网络",
     "level": "核心",
@@ -123,7 +123,7 @@
   {
     "id": "ch11",
     "number": "11",
-    "title": "N-gram",
+    "title": "N-gram 语言模型",
     "subtitle": "只靠数数，能否接出下一个词",
     "section": "NLP 历史",
     "level": "核心",
@@ -134,7 +134,7 @@
   {
     "id": "ch12",
     "number": "12",
-    "title": "词向量",
+    "title": "词向量 Embedding",
     "subtitle": "国王 − 男人 + 女人 ≈ 女王",
     "section": "NLP 历史",
     "level": "核心",
@@ -145,7 +145,7 @@
   {
     "id": "ch12b",
     "number": "12B",
-    "title": "前馈语言模型",
+    "title": "前馈神经网络 LM",
     "subtitle": "N-gram 之后的第一次跃迁",
     "section": "NLP 历史",
     "level": "核心",
@@ -173,12 +173,12 @@
     "level": "核心",
     "duration": 40,
     "url": "ch14.html",
-    "text": "Query 我在找什么 Key 我是什么 Value 我的内容 当前词 每个词 每个词 点积算相似度 注意力权重 Softmax(QK^T) 输出 权重×Value Attention(Q,K,V) = Softmax(Q·K^T/√d) · V Query找相似的Key，用相似度作为权重，对Value加权求和 图 14-1 自注意力机制：Query（我在找什么）与每个词的Key（我是什么）算相似度，用相似度做权重，对Value（我的内容）加权求和 ### 开场问题 读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但RNN/LSTM处理这句话时，信息要一步步传递，「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？ ### 最小方案：每个词都看所有词，取平均 最朴素的想法：每个词的表示 = 所有词表示的平均值。这样每个词都「看到」了所有词。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。 ### 发现不足：平均没有重点 取平均等于给每个词相同的权重，但实际上不同词的重要性不同。我们需要一种机制，让每个词自己计算「我该关注哪些词、各关注多少」，然后加权求和。 ### 迭代：自注意力（Self-Attention） **自注意力**的思路：每个Token变出三个向量——**Q（查询）**、**K（键）**、**V（值）**。当前Token拿自己的Q去跟所有Token的K比一比相似度，算出来的就是「注意力权重」；再拿这组权重给所有Token的V加权求和，当前Token就拿到了「带着上下文信息的表示」。 用一句话说清 Q/K/V Q 是「我在找什么」，K 是「我有什么」，V 是「我的实际内容」。 **公式**：Attention(Q,K,V) = softmax(QK^T/√d_k)V 除以√d_k是为了防止点积过大导致softmax梯度消失（点积越大，softmax输出越接近one-hot，梯度越小）。 ### 用数字走一遍 手算注意力（3个词的例子） 句子：「我 吃 苹果」。假设每个词的 K 向量是 2 维： K(我)=[1, 0]，K(吃)=[0, 1]，K(苹果)=[1, 1] 现在算「吃」这个词该关注谁。假设 Q(吃)=[0.8, 0.9]： · 和 K(我) 的相似度 = 0.8×1 + 0.9×0 = 0.8 · 和 K(吃) 的相似度 = 0.8×0 + 0.9×1 = 0.9 · 和 K(苹果) 的相似度 = 0.8×1 + 0.9×1 = 1.7 归一化后注意力权重 ≈ 我:20%，吃:22%，苹果:58%。「吃」最关注「苹果」——这很合理，因为吃的对象是苹果。然后用这组权重对V加权求和，「吃」就拿到了带着上下文信息的表示。 ### 多头注意力：一个头忙不过来 一句话里既有指代关系（「他」指谁）、又有语法关系（主谓宾）、还有情感倾向。如果只有一个注意力头，它要同时处理所有这些关系，很难学好。 **多头注意力**把Q、K、V分成h组（头），每组独立做注意力，最后拼接起来再过一个线性层。每个头学不同的「注意力模式」。 用一个例子理解 句子：「小明把苹果给了小红，因为他饿了。」 · 头1 可能关注「他」→「小明」（指代关系） · 头2 可能关注「给」→「苹果」「小红」（动宾关系） · 头3 可能关注「饿了」→「他」（因果关系） ### 注意力的优势 - **直接连接**：任意两个位置之间路径长度都是1，梯度直接回传，长距离依赖容易学。 - **完全并行**：所有位置的注意力同时计算，GPU利用率高，训练快。 - **可解释性**：注意力权重可以可视化，看到模型在关注什么。 ### 注意力的代价：O(n²) 注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（性能优化章节详细讲）。 ### 总结 从「RNN长距离依赖学不好」出发，我们发明了自注意力——让每个词直接看所有词，用Q/K/V计算注意力权重，加权求和得到上下文表示。多头注意力让模型同时关注多种关系。注意力直接连接、完全并行，但代价是O(n²)的计算量。这是Transformer的核心，也是大模型的基石。 跑起来 1：注意力权重长什么样 终端 复制 uv run python labs/13_attention.py 展示一句话中每个词对其他词的注意力权重、多头注意力的工作方式。 跑起来 2：有注意力和没注意力差多少 终端 复制 uv run python experiments/01_with_vs_without_attention.py 训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。 ### 代码精读：13_attention.py 核心 Python 复制 Q = x @ W_Q # 查询：我在找什么 K = x @ W_K # 键：我包含什么 V = x @ W_V # 值：我的实际内容 scores = Q @ K.T / sqrt(d_k) # 注意力分数：Q和K的相似度 weights = softmax(scores) # 归一化为权重 output = weights @ V # 加权求和：每个词聚合相关词的信息 自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。 对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py 动画：「它」把 67% 的注意力给小猫、33% 给马路 [打开注意力热力图 →](../site/demos/attention.html) 动画：拆头 → 各头独立计算 → 拼接 → 输出投影 [切换三个头 →](../site/demos/multihead.html) 跑起来（对应实验） uv run python labs/13_attention.py uv run python labs/19_multihead_attention.py uv run python experiments/01_with_vs_without_attention.py 看单头/多头权重，以及有无注意力的复制成功率对比。 练习 注意力里的 Q、K、V 分别负责什么？为什么分数要除以 √d？ 因果掩码的作用是什么？多头注意力为什么比单头更有用？ 如果去掉缩放因子 √d，softmax 和梯度可能会发生什么变化？ 参考答案 Q 表示当前位置要找什么，K 表示每个位置提供什么，V 是加权汇总的内容；除以 √d 防止点积方差随维度增大，避免 softmax 饱和。 因果掩码保证第 t 个位置只能看 ≤t 的位置，防止训练时偷看未来；多头在不同子空间学习局部语法、指代等不同关系。 分数方差随维度增大，softmax 容易变得极尖，梯度接近 0，训练更不稳定。"
+    "text": "Query 我在找什么 Key 我是什么 Value 我的内容 当前词 每个词 每个词 点积算相似度 注意力权重 Softmax(QK^T) 输出 权重×Value Attention(Q,K,V) = Softmax(Q·K^T/√d) · V Query找相似的Key，用相似度作为权重，对Value加权求和 图 14-1 自注意力机制：Query（我在找什么）与每个词的Key（我是什么）算相似度，用相似度做权重，对Value（我的内容）加权求和 ### 开场问题 读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但RNN/LSTM处理这句话时，信息要一步步传递，「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？ ### 最小方案：每个词都看所有词，取平均 最朴素的想法：每个词的表示 = 所有词表示的平均值。这样每个词都「看到」了所有词。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。 ### 发现不足：平均没有重点 取平均等于给每个词相同的权重，但实际上不同词的重要性不同。我们需要一种机制，让每个词自己计算「我该关注哪些词、各关注多少」，然后加权求和。 ### 迭代：自注意力（Self-Attention） **自注意力**的思路：每个Token变出三个向量——**Q（查询）**、**K（键）**、**V（值）**。当前Token拿自己的Q去跟所有Token的K比一比相似度，算出来的就是「注意力权重」；再拿这组权重给所有Token的V加权求和，当前Token就拿到了「带着上下文信息的表示」。 用一句话说清 Q/K/V Q 是「我在找什么」，K 是「我有什么」，V 是「我的实际内容」。 **公式**：Attention(Q,K,V) = softmax(QK^T/√d_k)V 除以√d_k是为了防止点积过大导致softmax梯度消失（点积越大，softmax输出越接近one-hot，梯度越小）。 ### 用数字走一遍 手算注意力（3个词的例子） 句子：「我 吃 苹果」。假设每个词的 K 向量是 2 维： K(我)=[1, 0]，K(吃)=[0, 1]，K(苹果)=[1, 1] 现在算「吃」这个词该关注谁。假设 Q(吃)=[0.8, 0.9]： · 和 K(我) 的相似度 = 0.8×1 + 0.9×0 = 0.8 · 和 K(吃) 的相似度 = 0.8×0 + 0.9×1 = 0.9 · 和 K(苹果) 的相似度 = 0.8×1 + 0.9×1 = 1.7 归一化后注意力权重 ≈ 我:20%，吃:22%，苹果:58%。「吃」最关注「苹果」——这很合理，因为吃的对象是苹果。然后用这组权重对V加权求和，「吃」就拿到了带着上下文信息的表示。 ### 多头注意力：一个头忙不过来 一句话里既有指代关系（「他」指谁）、又有语法关系（主谓宾）、还有情感倾向。如果只有一个注意力头，它要同时处理所有这些关系，很难学好。 **多头注意力**把Q、K、V分成h组（头），每组独立做注意力，最后拼接起来再过一个线性层。每个头学不同的「注意力模式」。 用一个例子理解 句子：「小明把苹果给了小红，因为他饿了。」 · 头1 可能关注「他」→「小明」（指代关系） · 头2 可能关注「给」→「苹果」「小红」（动宾关系） · 头3 可能关注「饿了」→「他」（因果关系） ### 注意力的优势 - **直接连接**：任意两个位置之间路径长度都是1，梯度直接回传，长距离依赖容易学。 - **完全并行**：所有位置的注意力同时计算，GPU利用率高，训练快。 - **可解释性**：注意力权重可以可视化，看到模型在关注什么。 ### 注意力的代价：O(n²) 注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（显存优化章节详细讲）。 ### 总结 从「RNN长距离依赖学不好」出发，我们发明了自注意力——让每个词直接看所有词，用Q/K/V计算注意力权重，加权求和得到上下文表示。多头注意力让模型同时关注多种关系。注意力直接连接、完全并行，但代价是O(n²)的计算量。这是Transformer的核心，也是大模型的基石。 跑起来 1：注意力权重长什么样 终端 复制 uv run python labs/13_attention.py 展示一句话中每个词对其他词的注意力权重、多头注意力的工作方式。 跑起来 2：有注意力和没注意力差多少 终端 复制 uv run python experiments/01_with_vs_without_attention.py 训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。 ### 代码精读：13_attention.py 核心 Python 复制 Q = x @ W_Q # 查询：我在找什么 K = x @ W_K # 键：我包含什么 V = x @ W_V # 值：我的实际内容 scores = Q @ K.T / sqrt(d_k) # 注意力分数：Q和K的相似度 weights = softmax(scores) # 归一化为权重 output = weights @ V # 加权求和：每个词聚合相关词的信息 自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。 对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py 动画：「它」把 67% 的注意力给小猫、33% 给马路 [打开注意力热力图 →](../site/demos/attention.html) 动画：拆头 → 各头独立计算 → 拼接 → 输出投影 [切换三个头 →](../site/demos/multihead.html) 跑起来（对应实验） uv run python labs/13_attention.py uv run python labs/19_multihead_attention.py uv run python experiments/01_with_vs_without_attention.py 看单头/多头权重，以及有无注意力的复制成功率对比。 练习 注意力里的 Q、K、V 分别负责什么？为什么分数要除以 √d？ 因果掩码的作用是什么？多头注意力为什么比单头更有用？ 如果去掉缩放因子 √d，softmax 和梯度可能会发生什么变化？ 参考答案 Q 表示当前位置要找什么，K 表示每个位置提供什么，V 是加权汇总的内容；除以 √d 防止点积方差随维度增大，避免 softmax 饱和。 因果掩码保证第 t 个位置只能看 ≤t 的位置，防止训练时偷看未来；多头在不同子空间学习局部语法、指代等不同关系。 分数方差随维度增大，softmax 容易变得极尖，梯度接近 0，训练更不稳定。"
   },
   {
     "id": "ch15",
     "number": "15",
-    "title": "Transformer",
+    "title": "Transformer 架构",
     "subtitle": "注意力、残差与 FFN 的组合",
     "section": "Transformer 核心",
     "level": "核心",
@@ -189,7 +189,7 @@
   {
     "id": "ch16",
     "number": "16",
-    "title": "Tokenizer",
+    "title": "Tokenizer 分词",
     "subtitle": "模型眼里的「字」不是字符",
     "section": "Transformer 核心",
     "level": "核心",
@@ -211,7 +211,7 @@
   {
     "id": "ch18",
     "number": "18",
-    "title": "预训练",
+    "title": "预训练 Pretrain",
     "subtitle": "先让模型学会「接话」",
     "section": "训练全流程",
     "level": "核心",
@@ -233,7 +233,7 @@
   {
     "id": "ch20",
     "number": "20",
-    "title": "DPO 偏好对齐",
+    "title": "偏好对齐 DPO",
     "subtitle": "从「会听话」到「说人话」",
     "section": "训练全流程",
     "level": "核心",
@@ -250,12 +250,12 @@
     "level": "进阶",
     "duration": 30,
     "url": "ch21.html",
-    "text": "输入开头 今天天气 模型预测 下一个词 采样选择 贪心/Top-k 拼到输入后 今天天气真 循环，直到生成结束符或最大长度 图 21-1 自回归生成：输入开头→预测下一个词→采样→拼回输入→循环，一个词一个词地生成完整文本 ### 开场问题 模型训练好了，保存在一个checkpoint文件里。但用户要的是一个能对话、能写文章、能写代码的AI助手。怎么把训练好的模型变成一个可用的服务？生成文本的过程是怎样的？ ### 最小方案：加载模型，循环生成 最朴素的推理流程： 1. 加载模型权重到GPU。 2. 把用户输入变成token（Tokenizer编码）。 3. 模型前向传播，得到下一个词的概率分布。 4. 从概率分布中选一个词（采样或贪心）。 5. 把这个词拼到输入后面，重复步骤3-4，直到生成结束符或达到最大长度。 这就是**自回归生成（Autoregressive Generation）**——一个词一个词地生成，每个新词都基于之前所有词。 ### 发现不足：生成速度慢，显存占用大 朴素的自回归生成有两个问题：第一，每生成一个词都要重新计算所有之前词的注意力，浪费计算；第二，生成过程中KV缓存不断增长，长文本显存爆炸。需要优化。 ### 迭代：采样策略和推理优化 #### 采样策略 - **贪心解码**：每次选概率最高的词。简单但容易重复、单调。 - **随机采样**：按概率分布随机选。多样性好，但可能生成不相关的内容。 - **Temperature**：调整概率分布的「尖锐度」。Temperature低→更确定（接近贪心），高→更随机（更多样性）。 - **Top-k**：只从概率最高的k个词中采样，过滤掉低概率词。 - **Top-p（核采样）**：从累积概率达到p的最小词集中采样，动态调整候选数量。 ### 部署方式 - **API服务**：用FastAPI等框架封装成HTTP接口，用户通过API调用。适合云端部署。 - **本地推理**：用llama.cpp、Ollama等工具在本地CPU/GPU上运行。适合隐私敏感场景。 - **边缘部署**：量化后的小模型可以在手机、嵌入式设备上运行。 ### 本项目的推理服务 LLM-Lab提供了完整的推理服务：用 `uv run LLM-Lab generate` 命令行生成文本，用 `uv run LLM-Lab serve` 启动HTTP API服务。推理时默认开启KV缓存，支持temperature、top-k、top-p等采样参数。 ### 代码精读：推理 API 怎么写 Python 复制 from fastapi import FastAPI from llm_lab.inference import GenerationEngine, GenerationRequest app = FastAPI() engine = GenerationEngine(model, tokenizer) # 加载模型一次，反复使用 @app.post(\"/v1/chat/completions\") def chat(request: dict): result = engine.generate(GenerationRequest( input_ids=tokenizer.encode(request[\"prompt\"]), max_tokens=request.get(\"max_tokens\", 512), temperature=request.get(\"temperature\", 0.7), top_p=request.get(\"top_p\", 0.9), )) return {\"choices\": [{\"message\": {\"content\": result.text}}]} 核心就三步：加载模型 → 接收请求 → 调用 `GenerationEngine.generate()` 生成。`GenerationEngine` 内部自动处理 KV 缓存、采样策略、停止条件，你只需要传 prompt 和参数。 ### 代码精读：命令行生成 Python 复制 result = engine.generate(GenerationRequest( input_ids=tokenizer.encode(\"人工智能\"), max_tokens=100, temperature=0.7, # 0=贪心，越高越随机 top_p=0.9, # 核采样：累积概率90%的词 top_k=50, # 只考虑概率最高的50个词 repetition_penalty=1.1, # 惩罚重复 )) print(result.text) 这些参数控制生成质量：`temperature` 调随机性，`top_p/top_k` 过滤低概率词，`repetition_penalty` 防止陷入重复循环。 ### 评估指标：怎么判断模型好不好 训练完模型，怎么知道它好不好？需要量化指标。 困惑度 Perplexity 最常用的语言模型指标。公式： PPL = 2^(交叉熵) 。困惑度越低，模型预测下一个词越准。一个好的中文模型 PPL 通常在 10-30 之间。PPL=10 意味着模型平均有 1/10 的概率选对下一个词。 BLEU 分数 翻译和生成任务常用。比较模型输出和参考答案的 n-gram 重合度，0-100 分，越高越好。BLEU=40 已经接近人类水平。 本项目的 evaluator LLM-Lab 内置评估器： uv run LLM-Lab evaluate sft --checkpoint checkpoints/sft_best.pth ，自动计算困惑度、损失、生成质量等指标，并保存评估报告。 ### 总结 从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章性能优化详细讲。 对应代码：llm_lab/inference/generation.py、pipeline/serve/server.py、llm_lab/inference/generation.py 动画：历史 K/V 复用，新 token 只追加一格 跑起来（对应实验） uv run LLM-Lab serve uv run python labs/21_sparse_attention.py 启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。 ## 常见错误 - 只记结论，不看输入形状和数据流。 - 跑通实验但不解释输出。 - 忽略验证集、失败样本或边界条件。 ## 自检 - [ ] 能用自己的话解释本章核心概念。 - [ ] 能跑通 lab 并解释关键输出。 - [ ] 能指出一个失败场景。 练习 KV Cache 为什么能加速生成？它大约占多少显存？ temperature=0 和 temperature=1 的输出有什么区别？finish_reason=length 和 stop 呢？ KV Cache 为什么能加速自回归生成？ 参考答案 缓存历史 token 的 K/V，新 token 只做增量前向，避免重复计算；显存约为 2 × 层数 × KV 头数 × 头维度 × 序列长度 × 字节数。 0 是贪心、输出确定；1 按原始概率采样、更多样。length 表示达到长度上限，stop 表示命中 EOS 或停止字符串。 新 token 只做增量前向，历史 K/V 不再重复计算。"
+    "text": "输入开头 今天天气 模型预测 下一个词 采样选择 贪心/Top-k 拼到输入后 今天天气真 循环，直到生成结束符或最大长度 图 21-1 自回归生成：输入开头→预测下一个词→采样→拼回输入→循环，一个词一个词地生成完整文本 ### 开场问题 模型训练好了，保存在一个checkpoint文件里。但用户要的是一个能对话、能写文章、能写代码的AI助手。怎么把训练好的模型变成一个可用的服务？生成文本的过程是怎样的？ ### 最小方案：加载模型，循环生成 最朴素的推理流程： 1. 加载模型权重到GPU。 2. 把用户输入变成token（Tokenizer编码）。 3. 模型前向传播，得到下一个词的概率分布。 4. 从概率分布中选一个词（采样或贪心）。 5. 把这个词拼到输入后面，重复步骤3-4，直到生成结束符或达到最大长度。 这就是**自回归生成（Autoregressive Generation）**——一个词一个词地生成，每个新词都基于之前所有词。 ### 发现不足：生成速度慢，显存占用大 朴素的自回归生成有两个问题：第一，每生成一个词都要重新计算所有之前词的注意力，浪费计算；第二，生成过程中KV缓存不断增长，长文本显存爆炸。需要优化。 ### 迭代：采样策略和推理优化 #### 采样策略 - **贪心解码**：每次选概率最高的词。简单但容易重复、单调。 - **随机采样**：按概率分布随机选。多样性好，但可能生成不相关的内容。 - **Temperature**：调整概率分布的「尖锐度」。Temperature低→更确定（接近贪心），高→更随机（更多样性）。 - **Top-k**：只从概率最高的k个词中采样，过滤掉低概率词。 - **Top-p（核采样）**：从累积概率达到p的最小词集中采样，动态调整候选数量。 ### 部署方式 - **API服务**：用FastAPI等框架封装成HTTP接口，用户通过API调用。适合云端部署。 - **本地推理**：用llama.cpp、Ollama等工具在本地CPU/GPU上运行。适合隐私敏感场景。 - **边缘部署**：量化后的小模型可以在手机、嵌入式设备上运行。 ### 本项目的推理服务 LLM-Lab提供了完整的推理服务：用 `uv run LLM-Lab generate` 命令行生成文本，用 `uv run LLM-Lab serve` 启动HTTP API服务。推理时默认开启KV缓存，支持temperature、top-k、top-p等采样参数。 ### 代码精读：推理 API 怎么写 Python 复制 from fastapi import FastAPI from llm_lab.inference import GenerationEngine, GenerationRequest app = FastAPI() engine = GenerationEngine(model, tokenizer) # 加载模型一次，反复使用 @app.post(\"/v1/chat/completions\") def chat(request: dict): result = engine.generate(GenerationRequest( input_ids=tokenizer.encode(request[\"prompt\"]), max_tokens=request.get(\"max_tokens\", 512), temperature=request.get(\"temperature\", 0.7), top_p=request.get(\"top_p\", 0.9), )) return {\"choices\": [{\"message\": {\"content\": result.text}}]} 核心就三步：加载模型 → 接收请求 → 调用 `GenerationEngine.generate()` 生成。`GenerationEngine` 内部自动处理 KV 缓存、采样策略、停止条件，你只需要传 prompt 和参数。 ### 代码精读：命令行生成 Python 复制 result = engine.generate(GenerationRequest( input_ids=tokenizer.encode(\"人工智能\"), max_tokens=100, temperature=0.7, # 0=贪心，越高越随机 top_p=0.9, # 核采样：累积概率90%的词 top_k=50, # 只考虑概率最高的50个词 repetition_penalty=1.1, # 惩罚重复 )) print(result.text) 这些参数控制生成质量：`temperature` 调随机性，`top_p/top_k` 过滤低概率词，`repetition_penalty` 防止陷入重复循环。 ### 评估指标：怎么判断模型好不好 训练完模型，怎么知道它好不好？需要量化指标。 困惑度 Perplexity 最常用的语言模型指标。公式： PPL = 2^(交叉熵) 。困惑度越低，模型预测下一个词越准。一个好的中文模型 PPL 通常在 10-30 之间。PPL=10 意味着模型平均有 1/10 的概率选对下一个词。 BLEU 分数 翻译和生成任务常用。比较模型输出和参考答案的 n-gram 重合度，0-100 分，越高越好。BLEU=40 已经接近人类水平。 本项目的 evaluator LLM-Lab 内置评估器： uv run LLM-Lab evaluate sft --checkpoint checkpoints/sft_best.pth ，自动计算困惑度、损失、生成质量等指标，并保存评估报告。 ### 总结 从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。 对应代码：llm_lab/inference/generation.py、pipeline/serve/server.py、llm_lab/inference/generation.py 动画：历史 K/V 复用，新 token 只追加一格 跑起来（对应实验） uv run LLM-Lab serve uv run python labs/21_sparse_attention.py 启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。 ## 常见错误 - 只记结论，不看输入形状和数据流。 - 跑通实验但不解释输出。 - 忽略验证集、失败样本或边界条件。 ## 自检 - [ ] 能用自己的话解释本章核心概念。 - [ ] 能跑通 lab 并解释关键输出。 - [ ] 能指出一个失败场景。 练习 KV Cache 为什么能加速生成？它大约占多少显存？ temperature=0 和 temperature=1 的输出有什么区别？finish_reason=length 和 stop 呢？ KV Cache 为什么能加速自回归生成？ 参考答案 缓存历史 token 的 K/V，新 token 只做增量前向，避免重复计算；显存约为 2 × 层数 × KV 头数 × 头维度 × 序列长度 × 字节数。 0 是贪心、输出确定；1 按原始概率采样、更多样。length 表示达到长度上限，stop 表示命中 EOS 或停止字符串。 新 token 只做增量前向，历史 K/V 不再重复计算。"
   },
   {
     "id": "ch22",
     "number": "22",
-    "title": "性能优化",
+    "title": "显存优化",
     "subtitle": "让大模型在有限显存里跑起来",
     "section": "工程前沿",
     "level": "进阶",
@@ -266,7 +266,7 @@
   {
     "id": "ch23",
     "number": "23",
-    "title": "MoE 与蒸馏",
+    "title": "混合专家 MoE 与蒸馏",
     "subtitle": "万亿参数为何只激活一小部分",
     "section": "工程前沿",
     "level": "进阶",
@@ -277,7 +277,7 @@
   {
     "id": "ch24",
     "number": "24",
-    "title": "技术串讲",
+    "title": "四代语言模型串讲",
     "subtitle": "从 N-gram 到 Transformer",
     "section": "全景串讲",
     "level": "进阶",
@@ -365,7 +365,7 @@
   {
     "id": "ch32",
     "number": "32",
-    "title": "长上下文",
+    "title": "长上下文与位置外推",
     "subtitle": "位置外推、滑窗与注意力成本",
     "section": "高级工程",
     "level": "进阶",
@@ -376,7 +376,7 @@
   {
     "id": "ch33",
     "number": "33",
-    "title": "领域助手",
+    "title": "领域助手实战",
     "subtitle": "把微调、RAG、Agent 和评估串起来",
     "section": "毕业项目",
     "level": "实战",

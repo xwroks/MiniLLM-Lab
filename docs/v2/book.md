@@ -5,31 +5,31 @@
 ## 目录
 
 - 00 AI 是什么（`ch0.html`）
-- 01 5 分钟跑通（`ch1.html`）
-- 02 向量（`ch2.html`）
-- 03 矩阵（`ch3.html`）
-- 04 梯度（`ch4.html`）
+- 01 5 分钟跑通全流程（`ch1.html`）
+- 02 向量与相似度（`ch2.html`）
+- 03 矩阵与线性变换（`ch3.html`）
+- 04 梯度与梯度下降（`ch4.html`）
 - 05 概率与交叉熵（`ch5.html`）
-- 06 神经元（`ch6.html`）
+- 06 单个神经元（`ch6.html`）
 - 07 激活函数（`ch7.html`）
 - 08 损失函数（`ch8.html`）
 - 09 反向传播（`ch9.html`）
 - 10 完整神经网络（`ch10.html`）
-- 11 N-gram（`ch11.html`）
-- 12 词向量（`ch12.html`）
-- 12B 前馈语言模型（`ch12b.html`）
+- 11 N-gram 语言模型（`ch11.html`）
+- 12 词向量 Embedding（`ch12.html`）
+- 12B 前馈神经网络 LM（`ch12b.html`）
 - 13 RNN 与 LSTM（`ch13.html`）
 - 14 注意力机制（`ch14.html`）
-- 15 Transformer（`ch15.html`）
-- 16 Tokenizer（`ch16.html`）
+- 15 Transformer 架构（`ch15.html`）
+- 16 Tokenizer 分词（`ch16.html`）
 - 17 编码器与解码器（`ch17.html`）
-- 18 预训练（`ch18.html`）
+- 18 预训练 Pretrain（`ch18.html`）
 - 19 监督微调 SFT（`ch19.html`）
-- 20 DPO 偏好对齐（`ch20.html`）
+- 20 偏好对齐 DPO（`ch20.html`）
 - 21 推理与部署（`ch21.html`）
-- 22 性能优化（`ch22.html`）
-- 23 MoE 与蒸馏（`ch23.html`）
-- 24 技术串讲（`ch24.html`）
+- 22 显存优化（`ch22.html`）
+- 23 混合专家 MoE 与蒸馏（`ch23.html`）
+- 24 四代语言模型串讲（`ch24.html`）
 - 25 前沿与未来（`ch25.html`）
 - 26 评估与基准（`ch26.html`）
 - 27 LoRA 与高效微调（`ch27.html`）
@@ -37,8 +37,8 @@
 - 29 Agent 与工具调用（`ch29.html`）
 - 30 安全与对齐（`ch30.html`）
 - 31 量化与高效推理（`ch31.html`）
-- 32 长上下文（`ch32.html`）
-- 33 领域助手（`ch33.html`）
+- 32 长上下文与位置外推（`ch32.html`）
+- 33 领域助手实战（`ch33.html`）
 - B 基础卷（`basics.html`）
 
 # 00 AI 是什么
@@ -162,7 +162,7 @@ setup.bat -WithData</code></pre>
           </details>
         </div>
 
-# 01 5 分钟跑通
+# 01 5 分钟跑通全流程
 
 > 从环境准备到生成第一句话
 
@@ -325,7 +325,7 @@ model = LLMForCausalLM(config).to(device)</code></pre>
           </details>
         </div>
 
-# 02 向量
+# 02 向量与相似度
 
 > 计算机怎么表示「相似」
 
@@ -713,7 +713,7 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
           </details>
         </div>
 
-# 03 矩阵
+# 03 矩阵与线性变换
 
 > 一层网络怎样变换一组数字
 
@@ -874,7 +874,7 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
           </details>
         </div>
 
-# 04 梯度
+# 04 梯度与梯度下降
 
 > 蒙眼下山，怎样找到最低点
 
@@ -1214,7 +1214,7 @@ uv run python labs/18_softmax.py</code></pre></div>
           </details>
         </div>
 
-# 06 神经元
+# 06 单个神经元
 
 > 加权投票如何成为智能起点
 
@@ -1998,7 +1998,7 @@ optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
           </details>
         </div>
 
-# 11 N-gram
+# 11 N-gram 语言模型
 
 > 只靠数数，能否接出下一个词
 
@@ -2159,7 +2159,7 @@ N-gram 纯靠统计：数"前面N个词后面跟着什么词"的次数，预测�
           </details>
         </div>
 
-# 12 词向量
+# 12 词向量 Embedding
 
 > 国王 − 男人 + 女人 ≈ 女王
 
@@ -2314,7 +2314,7 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
           </details>
         </div>
 
-# 12B 前馈语言模型
+# 12B 前馈神经网络 LM
 
 > N-gram 之后的第一次跃迁
 
@@ -2757,7 +2757,7 @@ Transformer 用自注意力一次看到所有词，完全并行，GPU 利用率�
 ### 注意力的代价：O(n²)
 
         
-注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（性能优化章节详细讲）。
+注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（显存优化章节详细讲）。
 
         
 ### 总结
@@ -2844,7 +2844,7 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
           </details>
         </div>
 
-# 15 Transformer
+# 15 Transformer 架构
 
 > 注意力、残差与 FFN 的组合
 
@@ -3044,7 +3044,7 @@ uv run python labs/20_residual_layernorm.py</code></pre></div>
           </details>
         </div>
 
-# 16 Tokenizer
+# 16 Tokenizer 分词
 
 > 模型眼里的「字」不是字符
 
@@ -3394,7 +3394,7 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
           </details>
         </div>
 
-# 18 预训练
+# 18 预训练 Pretrain
 
 > 先让模型学会「接话」
 
@@ -3624,7 +3624,7 @@ LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分�
           </details>
         </div>
 
-# 20 DPO 偏好对齐
+# 20 偏好对齐 DPO
 
 > 从「会听话」到「说人话」
 
@@ -3916,7 +3916,7 @@ print(result.text)</code></pre>
 ### 总结
 
         
-从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章性能优化详细讲。
+从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。
 
 <div class="code-ref">对应代码：llm_lab/inference/generation.py、pipeline/serve/server.py、llm_lab/inference/generation.py</div>
       
@@ -3958,7 +3958,7 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           </details>
         </div>
 
-# 22 性能优化
+# 22 显存优化
 
 > 让大模型在有限显存里跑起来
 
@@ -4094,7 +4094,7 @@ LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支
           </details>
         </div>
 
-# 23 MoE 与蒸馏
+# 23 混合专家 MoE 与蒸馏
 
 > 万亿参数为何只激活一小部分
 
@@ -4261,7 +4261,7 @@ LLM-Lab提供了MoE和蒸馏的对比实验：用 `uv run python experiments/03_
           </details>
         </div>
 
-# 24 技术串讲
+# 24 四代语言模型串讲
 
 > 从 N-gram 到 Transformer
 
@@ -4886,7 +4886,7 @@ uv run python labs/28_quantization.py
   </details>
 </div>
 
-# 32 长上下文
+# 32 长上下文与位置外推
 
 > 位置外推、滑窗与注意力成本
 
@@ -4950,7 +4950,7 @@ uv run python labs/29_long_context.py
   </details>
 </div>
 
-# 33 领域助手
+# 33 领域助手实战
 
 > 把微调、RAG、Agent 和评估串起来
 

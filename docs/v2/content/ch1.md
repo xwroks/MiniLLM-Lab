@@ -3,7 +3,7 @@ id: ch1
 order: 1
 number: '01'
 section: 入门
-title: 5 分钟跑通
+title: 5 分钟跑通全流程
 subtitle: 从环境准备到生成第一句话
 level: 入门
 duration: 15

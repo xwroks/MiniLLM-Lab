@@ -3,7 +3,7 @@ id: ch3
 order: 3
 number: '03'
 section: 数学基础
-title: 矩阵
+title: 矩阵与线性变换
 subtitle: 一层网络怎样变换一组数字
 level: 入门
 duration: 25

@@ -38,7 +38,7 @@ def test_v2_sources_have_unique_metadata_and_existing_labs():
             assert prereq in ids, f"{chapter['id']} 引用了不存在的前置章节: {prereq}"
         assert "——" not in chapter["title"], f"{chapter['id']} 主标题仍含破折号"
         assert "？" not in chapter["title"], f"{chapter['id']} 主标题仍含问号"
-        assert len(chapter["title"]) <= 12, f"{chapter['id']} 主标题过长"
+        assert len(chapter["title"]) <= 16, f"{chapter['id']} 主标题过长"
         assert len(chapter["subtitle"]) <= 28, f"{chapter['id']} 副标题过长"
         for lab in chapter.get("labs") or []:
             assert (ROOT / lab).is_file(), f"{chapter['id']} 引用了不存在的 lab: {lab}"

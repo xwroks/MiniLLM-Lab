@@ -3,7 +3,7 @@ id: ch6
 order: 6
 number: '06'
 section: 神经网络
-title: 神经元
+title: 单个神经元
 subtitle: 加权投票如何成为智能起点
 level: 核心
 duration: 25
