@@ -172,6 +172,7 @@ def test_inline_svgs_are_well_formed():
 
     redirect = read(DOCS / "ai-tutorial.html")
     assert "#0f172a" not in redirect.lower(), "教程跳转页仍使用深色主题"
+    assert "tutorial/v2/site/index.html" in redirect, "教程入口没有指向 v2"
 
     for page in (DOCS / "tutorial").glob("*.html"):
         text = read(page)
@@ -322,16 +323,17 @@ def test_html_image_references_exist():
     assert problems == [], "HTML 图片引用失效:\n" + "\n".join(problems)
 
 
-def test_every_lab_is_referenced_in_html_tutorial():
+def test_every_lab_is_referenced_in_tutorial():
     html = "\n".join(
-        read(page) for page in (DOCS / "tutorial").glob("*.html")
+        [read(page) for page in (DOCS / "tutorial").glob("*.html")]
+        + [read(page) for page in (DOCS / "v2" / "content").glob("*.md")]
     )
     labs = sorted(
         path.name for path in (ROOT / "labs").glob("*.py")
         if path.name != "__init__.py"
     )
     missing = [name for name in labs if f"labs/{name}" not in html]
-    assert missing == [], f"HTML 教程未引用以下实验: {missing}"
+    assert missing == [], f"教程未引用以下实验: {missing}"
 
 
 def test_html_basics_page_covers_ten_lessons():

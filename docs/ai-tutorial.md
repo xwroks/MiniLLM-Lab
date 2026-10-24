@@ -115,7 +115,7 @@
 > [轩辕的编程宇宙 · AI 大模型学习](https://www.xuanyuancode.com/ai-llm) 的公开课程大纲；
 > 正文、例子、图表和实验代码均为本项目重写，可完全离线运行。
 
-> 练习与答案：章节练习、22 个 lab 的「改一改」任务和综合项目题见
+> 练习与答案：章节练习、30 个 lab 的「改一改」任务和综合项目题见
 > [docs/exercises.md](exercises.md)。
 
 > 动态图集：21 张动画 SVG（覆盖五卷路线、向量、矩阵、梯度、Tokenizer、
@@ -215,7 +215,7 @@ uv run python quickstart.py
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 1 章：Token —— 大模型怎么「看」文字
 
@@ -317,7 +317,7 @@ uv run python labs/15\_tokenizer.py
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 2 章：Embedding —— 把文字变成数字
 
@@ -425,7 +425,7 @@ uv run python labs/11\_word_embedding.py
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 3 章：注意力机制 —— 模型怎么「聚焦」
 
@@ -596,7 +596,7 @@ uv run python labs/19_multihead_attention.py
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 4 章：Transformer —— 大模型的骨架
 
@@ -794,7 +794,7 @@ LayerNorm 则让激活标准差稳定在 1 附近，与输入被放大多少倍�
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 5 章：预训练 —— 让模型「读书」
 
@@ -974,7 +974,7 @@ uv run LLM-Lab train pretrain
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 6 章：SFT —— 让模型学会「对话」
 
@@ -1094,7 +1094,7 @@ SFT 会自动加载 `pretrain_best.pth`，在对话数据上继续训练。
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 7 章：DPO —— 让模型更「懂你」
 
@@ -1246,7 +1246,7 @@ loss = -ln(0.515) ≈ 0.664
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 8 章：推理与部署 —— 把模型用起来
 
@@ -1383,7 +1383,7 @@ uv run LLM-Lab generate --prompt "写一首关于春天的诗"
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 9 章：性能优化 —— 让训练又快又省显存
 
@@ -1620,7 +1620,7 @@ uv run python labs/21_sparse_attention.py
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 第 10 章：工程进阶 —— 从教学代码到生产系统
 
@@ -1883,7 +1883,7 @@ Linux 直接使用 `LLM-Lab` 命令即可。
 
 </details>
 
-> 更多章节练习和 22 个 lab 的「改一改」见 [exercises.md](exercises.md)。
+> 更多章节练习和 30 个 lab 的「改一改」见 [exercises.md](exercises.md)。
 
 ## 基础卷（选读 · 补课）
 
@@ -2548,7 +2548,7 @@ A：运行 `setup.bat -WithData` 或 `uv run LLM-Lab prepare`，自动从 ModelS
 | -------------- | --------------------------------------------- |
 | 5 分钟全流程        | `quickstart.py`                               |
 | 环境体检 + 显存预算表   | `check_env.py`（等价 `LLM-Lab doctor`）           |
-| **概念实验（22 个）** |                                               |
+| **概念实验（节选）** |                                               |
 | 向量与相似度         | `labs/01_vector.py`                           |
 | 矩阵与线性变换        | `labs/02_matrix.py`                           |
 | 梯度与梯度下降        | `labs/03_gradient.py`                         |

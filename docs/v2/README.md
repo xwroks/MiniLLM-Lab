@@ -1,25 +1,25 @@
-# LLM-Lab 教程 v2（迁移中）
+# LLM-Lab 教程 v2（默认版）
 
 v2 是教程的重构版本：**单一内容源生成 HTML、Markdown 和练习索引**，解决 v1 中
 HTML 26 章与 Markdown 11 章并行维护、章号错位的问题。
 
-> v1 稳定版仍在 [`../tutorial/index.html`](../tutorial/index.html)，
-> 本目录的生成物是 v2 预览，不影响 v1 的链接和测试。
+> v2 已切换为教程默认入口；v1 稳定版保留在
+> [`../tutorial/index.html`](../tutorial/index.html)，便于对照和回滚。
 
 ## 当前状态
 
 | 项目 | 状态 |
 |---|---|
-| 内容源 | `content/`，28 个章节源（00–25、12B、基础卷） |
-| HTML 生成 | `site/`，含首页、章节页、练习索引 |
+| 内容源 | `content/`，36 个章节源（00–33、12B、基础卷） |
+| HTML 生成 | `site/`，含首页、章节页、练习索引、搜索 |
 | Markdown 生成 | `book.md` |
-| 章节正文 | 已从 v1 无损迁移；保留 HTML 图表/代码块/折叠答案 |
-| 章节元数据 | 28 章均有 level/duration/prereq；试点章有 objectives/commands |
+| 章节正文 | v1 章节无损迁移；新增章节使用 Markdown |
+| 章节元数据 | 36 章均有 level/duration/prereq；试点章有 objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
 | 练习 | 每章源文件内保留「练习 + 折叠答案」；试点章 3 题 |
 | 搜索 | `site/search.html` + 生成式索引 |
 | 阅读进度 | 浏览器 localStorage；侧栏显示已读 ✓ |
-| v1 兼容 | v1 未改动；v2 是独立入口 |
+| v1 兼容 | v1 保留为归档/对照；默认入口已切到 v2 |
 
 ## 生成
 
@@ -31,9 +31,10 @@ uv run python docs\v2\build.py
 
 ```text
 docs/v2/site/index.html        教程首页
-docs/v2/site/ch00.html ...     分章 HTML（00–25 + 12B）
+docs/v2/site/ch00.html ...     分章 HTML（00–33 + 12B）
 docs/v2/site/basics.html       基础卷
 docs/v2/site/exercises.html    章节练习索引
+docs/v2/site/search.html       搜索
 docs/v2/book.md                整书 Markdown
 ```
 
@@ -62,19 +63,17 @@ experiments: []
 
 ## 迁移路线
 
-1. **当前批次（已完成）**：建立单一内容源、生成器、28 章的 v1→v2 无损迁移；
-   完成 3 个试点章（02/14/18）的目标、元数据、3 题练习；加入搜索、进度和
-   章节元数据展示。
-2. **下一批**：逐章把正文中的 HTML 片段规范化为 Markdown，优先迁移纯文本/公式段落；
-   把元数据、目标和练习深度推广到全部 28 章。
-3. **内容扩展**：按路线增加评估、LoRA、RAG、Agent、安全 5 个实战章及其 lab。
-4. **切换**：v2 通过链接/内容/命令测试后，再把默认入口从 v1 切到 v2，并保留 v1 归档重定向。
+1. **当前批次（已完成）**：建立单一内容源、生成器、28 个原有章节的 v1→v2
+   无损迁移，并新增 8 个实战章节（26–33）；加入搜索、进度和章节元数据。
+2. **下一批**：逐章把原有章节正文中的 HTML 片段规范化为 Markdown，
+   把元数据、目标和练习深度推广到全部章节。
+3. **切换（已完成）**：默认入口已从 v1 切到 v2；v1 保留为归档/对照。
 
 ## 生成物与源的一致性
 
 `tests/test_v2_tutorial.py` 会：
 
-- 构建到临时目录，检查 28 个章节页、首页、练习索引、整书 Markdown；
+- 构建到临时目录，检查 36 个章节页、首页、练习索引、搜索和整书 Markdown；
 - 检查每个源文件 front matter 的 id/order/number 唯一且有序；
 - 检查所有 `labs` 路径存在；
 - 检查生成页面链接、锚点、内联 SVG 和重复 id；

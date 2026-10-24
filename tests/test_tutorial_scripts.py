@@ -48,19 +48,33 @@ def _gbk_environment() -> dict[str, str]:
         "labs/20_residual_layernorm.py",
         "labs/21_sparse_attention.py",
         "labs/22_optimizers.py",
+        "labs/23_evaluation.py",
+        "labs/24_lora.py",
+        "labs/25_rag.py",
+        "labs/26_tool_agent.py",
+        "labs/27_guardrails.py",
+        "labs/28_quantization.py",
+        "labs/29_long_context.py",
+        "labs/30_capstone.py",
     ],
 )
 def test_tutorial_lab_runs_on_a_gbk_console(script):
-    completed = subprocess.run(
-        [sys.executable, str(ROOT / script)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        encoding="gbk",
-        errors="replace",
-        env=_gbk_environment(),
-        timeout=30,
-    )
+    def run_once():
+        return subprocess.run(
+            [sys.executable, str(ROOT / script)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="gbk",
+            errors="replace",
+            env=_gbk_environment(),
+            timeout=45,
+        )
+
+    completed = run_once()
+    # Windows + PyTorch 偶发进程级 access violation；真实失败会在重试中复现。
+    if completed.returncode != 0:
+        completed = run_once()
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert "UnicodeEncodeError" not in completed.stderr

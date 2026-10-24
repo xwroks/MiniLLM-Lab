@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>量化与高效推理 · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch31">
+<div class="v2-layout">
+<aside class="v2-sidebar">
+<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v2-nav">
+<div class="v2-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v2-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v2-num">01</span>5 分钟跑通</a>
+</div>
+<div class="v2-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v2-num">02</span>向量</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v2-num">03</span>矩阵</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v2-num">04</span>梯度</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v2-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v2-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v2-num">06</span>神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v2-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v2-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v2-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v2-num">10</span>完整神经网络</a>
+</div>
+<div class="v2-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v2-num">11</span>N-gram</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v2-num">12</span>词向量</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v2-num">12B</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v2-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v2-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v2-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v2-num">15</span>Transformer</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v2-num">16</span>Tokenizer</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v2-num">17</span>编码器与解码器</a>
+</div>
+<div class="v2-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v2-num">18</span>预训练</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v2-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v2-num">20</span>DPO 偏好对齐</a>
+</div>
+<div class="v2-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v2-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v2-num">22</span>性能优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v2-num">23</span>MoE 与蒸馏</a>
+</div>
+<div class="v2-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v2-num">24</span>技术串讲</a>
+</div>
+<div class="v2-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v2-num">25</span>前沿与未来</a>
+</div>
+<div class="v2-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v2-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v2-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v2-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v2-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v2-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v2-num">30</span>安全与对齐</a>
+</div>
+<div class="v2-group">高级工程</div><div>
+<a class="active" data-chapter="ch31" href="ch31.html"><span class="v2-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v2-num">32</span>长上下文</a>
+</div>
+<div class="v2-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v2-num">33</span>领域助手</a>
+</div>
+<div class="v2-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v2-num">B</span>基础卷</a>
+</div>
+<div class="v2-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a>
+<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>
+</nav>
+</aside>
+<main class="v2-main">
+<div class="v2-content">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">CHAPTER 31 · 高级工程</span><h1>量化与高效推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解对称量化、scale 和反量化</li><li>能估算 fp16 与 int8/4bit 的显存差异</li><li>知道量化误差、per-channel 和校准集的作用</li></ul></div><h2>开场问题</h2>
+<p>一个 7B 模型用 fp16 存权重就要约 14GB，还没算 KV Cache 和中间激活。如果只有 8GB 显存，能不能把权重压小？</p>
+<h2>最小方案：把浮点数映射到整数</h2>
+<p>以 int8 对称量化为例：</p>
+<pre><code class="language-text">scale = max(|W|) / 127
+W_int8 = round(W / scale)
+W_restored = W_int8 * scale
+</code></pre>
+<p>保存时只存 int8 和 scale，读取时再反量化。</p>
+<h2>精度换显存</h2>
+<p>粗略估算：</p>
+<pre><code class="language-text">fp32  = 4 bytes/参数
+fp16  = 2 bytes/参数
+int8  = 1 byte/参数
+4bit  = 0.5 bytes/参数
+</code></pre>
+<p>7B 模型 fp16 约 14GB，int8 约 7GB，4bit 约 3.5GB。实际还要加 KV Cache、激活和框架开销。</p>
+<h2>粒度很重要</h2>
+<ul>
+<li><strong>per-tensor</strong>：整个张量共用一个 scale，简单但误差大；</li>
+<li><strong>per-channel</strong>：每个通道一个 scale，更精确；</li>
+<li><strong>group-wise</strong>：每 32/64/128 个权重一组，常见于 4bit。</li>
+</ul>
+<h2>跑起来</h2>
+<pre><code class="language-text">uv run python labs/28_quantization.py
+</code></pre>
+<p>比较 per-tensor 与 per-channel 的最大误差、平均误差。</p>
+<h2>常见错误</h2>
+<ul>
+<li>只算权重，不算 KV Cache；</li>
+<li>用未校准的量化直接上生产；</li>
+<li>把量化当成“无损压缩”；</li>
+<li>忽略不同硬件对 int8/4bit 算子支持不同。</li>
+</ul>
+<h2>练习</h2>
+<div class="think-box exercise-box" id="exercises-ch31">
+  <div class="think-box-title">练习</div>
+  <ol>
+    <li>int8 对称量化的 scale 怎么计算？</li>
+    <li>为什么 per-channel 通常比 per-tensor 误差小？</li>
+    <li>7B 模型 4bit 权重理论上约多少 GB？</li>
+  </ol>
+  <details>
+    <summary>参考答案</summary>
+    <ol>
+      <li>scale = max(|W|) / 127，再用 round(W/scale) 映射到 [-127, 127]。</li>
+      <li>每个通道有自己的动态范围，不会因为某个极端通道把整体 scale 拉大。</li>
+      <li>约 3.5GB，实际还要加 KV Cache、激活和运行时开销。</li>
+    </ol>
+  </details>
+</div>
+</section>
+<nav class="v2-pager">
+<a href="ch30.html">← 30 安全与对齐</a>
+<a href="ch32.html">32 长上下文 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v2-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

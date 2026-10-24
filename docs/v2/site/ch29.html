@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent 与工具调用 · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch29">
+<div class="v2-layout">
+<aside class="v2-sidebar">
+<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v2-nav">
+<div class="v2-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v2-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v2-num">01</span>5 分钟跑通</a>
+</div>
+<div class="v2-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v2-num">02</span>向量</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v2-num">03</span>矩阵</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v2-num">04</span>梯度</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v2-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v2-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v2-num">06</span>神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v2-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v2-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v2-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v2-num">10</span>完整神经网络</a>
+</div>
+<div class="v2-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v2-num">11</span>N-gram</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v2-num">12</span>词向量</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v2-num">12B</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v2-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v2-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v2-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v2-num">15</span>Transformer</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v2-num">16</span>Tokenizer</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v2-num">17</span>编码器与解码器</a>
+</div>
+<div class="v2-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v2-num">18</span>预训练</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v2-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v2-num">20</span>DPO 偏好对齐</a>
+</div>
+<div class="v2-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v2-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v2-num">22</span>性能优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v2-num">23</span>MoE 与蒸馏</a>
+</div>
+<div class="v2-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v2-num">24</span>技术串讲</a>
+</div>
+<div class="v2-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v2-num">25</span>前沿与未来</a>
+</div>
+<div class="v2-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v2-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v2-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v2-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v2-num">28</span>RAG 与向量检索</a>
+<a class="active" data-chapter="ch29" href="ch29.html"><span class="v2-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v2-num">30</span>安全与对齐</a>
+</div>
+<div class="v2-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v2-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v2-num">32</span>长上下文</a>
+</div>
+<div class="v2-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v2-num">33</span>领域助手</a>
+</div>
+<div class="v2-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v2-num">B</span>基础卷</a>
+</div>
+<div class="v2-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a>
+<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>
+</nav>
+</aside>
+<main class="v2-main">
+<div class="v2-content">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">CHAPTER 29 · 应用扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 agent 的观察、决策、行动、再观察循环</li><li>能为一个任务设计最小工具集和参数 schema</li><li>知道工具失败、超时和越权时如何处理</li></ul></div><h2>开场问题</h2>
+<p>用户问“帮我查一下北京天气，再算一下 18 到 26 度差多少”。模型自己不会查天气，也可能算错算术。它需要的不是更多参数，而是工具。</p>
+<h2>最小方案：一个受控的循环</h2>
+<pre><code class="language-text">while 未完成:
+    观察当前状态
+    选择工具和参数
+    执行工具
+    把结果放回上下文
+</code></pre>
+<p>Agent 的核心不是“自由发挥”，而是 <strong>在有限工具集里做可验证的动作</strong>。</p>
+<h2>工具设计三原则</h2>
+<ol>
+<li><strong>参数 schema 清晰</strong>：城市名、日期、表达式都要有明确类型；</li>
+<li><strong>权限最小</strong>：只暴露完成任务需要的工具；</li>
+<li><strong>结果可验证</strong>：工具返回结构化结果，而不是一段模糊文本。</li>
+</ol>
+<h2>失败处理</h2>
+<ul>
+<li>工具报错：把错误信息作为观察结果，让模型重试或换工具；</li>
+<li>超时：设置最大步数和超时；</li>
+<li>越权：高风险动作必须人工确认；</li>
+<li>死循环：重复调用相同工具时强制停止。</li>
+</ul>
+<h2>跑起来</h2>
+<pre><code class="language-text">uv run python labs/26_tool_agent.py
+</code></pre>
+<p>观察计算器、天气工具和“无可用工具”三种路径的 trace。</p>
+<h2>常见错误</h2>
+<ul>
+<li>把工具结果直接当成用户可见答案，没有二次总结；</li>
+<li>让模型自由生成 URL、SQL 或 shell 命令；</li>
+<li>没有最大步数，agent 反复调用同一个工具；</li>
+<li>工具权限过大，提示注入可以诱导它泄露数据。</li>
+</ul>
+<h2>练习</h2>
+<div class="think-box exercise-box" id="exercises-ch29">
+  <div class="think-box-title">练习</div>
+  <ol>
+    <li>Agent 循环中的“观察”具体指什么？</li>
+    <li>为什么工具参数要用 schema，而不是让模型自由写字符串？</li>
+    <li>工具调用失败时，为什么不应该直接让模型编一个结果？</li>
+  </ol>
+  <details>
+    <summary>参考答案</summary>
+    <ol>
+      <li>工具返回的结果、错误、状态和当前任务进度，都会成为下一轮的观察。</li>
+      <li>schema 能校验类型、限制枚举和减少注入；自由字符串容易越权或格式错误。</li>
+      <li>编造结果会破坏可验证性；正确做法是报告失败、重试或请求人工介入。</li>
+    </ol>
+  </details>
+</div>
+</section>
+<nav class="v2-pager">
+<a href="ch28.html">← 28 RAG 与向量检索</a>
+<a href="ch30.html">30 安全与对齐 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v2-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

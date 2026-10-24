@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>长上下文 · LLM-Lab v2</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch32">
+<div class="v2-layout">
+<aside class="v2-sidebar">
+<div class="v2-brand"><strong>LLM-Lab v2</strong><span>单一内容源 · 分章教程</span></div>
+<nav class="v2-nav">
+<div class="v2-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v2-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v2-num">01</span>5 分钟跑通</a>
+</div>
+<div class="v2-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v2-num">02</span>向量</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v2-num">03</span>矩阵</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v2-num">04</span>梯度</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v2-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v2-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v2-num">06</span>神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v2-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v2-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v2-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v2-num">10</span>完整神经网络</a>
+</div>
+<div class="v2-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v2-num">11</span>N-gram</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v2-num">12</span>词向量</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v2-num">12B</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v2-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v2-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v2-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v2-num">15</span>Transformer</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v2-num">16</span>Tokenizer</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v2-num">17</span>编码器与解码器</a>
+</div>
+<div class="v2-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v2-num">18</span>预训练</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v2-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v2-num">20</span>DPO 偏好对齐</a>
+</div>
+<div class="v2-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v2-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v2-num">22</span>性能优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v2-num">23</span>MoE 与蒸馏</a>
+</div>
+<div class="v2-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v2-num">24</span>技术串讲</a>
+</div>
+<div class="v2-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v2-num">25</span>前沿与未来</a>
+</div>
+<div class="v2-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v2-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v2-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v2-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v2-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v2-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v2-num">30</span>安全与对齐</a>
+</div>
+<div class="v2-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v2-num">31</span>量化与高效推理</a>
+<a class="active" data-chapter="ch32" href="ch32.html"><span class="v2-num">32</span>长上下文</a>
+</div>
+<div class="v2-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v2-num">33</span>领域助手</a>
+</div>
+<div class="v2-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v2-num">B</span>基础卷</a>
+</div>
+<div class="v2-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a>
+<a href="../tutorial/index.html">↗ 返回 v1 稳定版</a></div>
+</nav>
+</aside>
+<main class="v2-main">
+<div class="v2-content">
+<div class="v2-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch32"><div class="chapter-header"><span class="chapter-num">CHAPTER 32 · 高级工程</span><h1>长上下文</h1><p class="chapter-subtitle">位置外推、滑窗与注意力成本</p></div><div class="chapter-meta"><span class="v2-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer</a>、<a href="ch22.html">性能优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解绝对位置编码外推为什么困难</li><li>能解释 RoPE、滑窗和 KV Cache 的关系</li><li>知道长上下文不是简单把窗口调大</li></ul></div><h2>开场问题</h2>
+<p>把上下文窗口从 4K 扩到 128K，模型就能记住整本书吗？答案通常是否定的：位置编码、注意力成本和信息密度都会出问题。</p>
+<h2>位置编码为什么会外推失败</h2>
+<p>模型训练时只见过有限的位置范围。绝对位置编码把每个位置映射成固定向量；超过训练长度后，模型没见过这些位置，注意力模式会失准。</p>
+<p>RoPE 把位置编码成旋转，天然表达相对距离，因此更容易外推；但外推到远距离仍需要训练或缩放策略。</p>
+<h2>注意力的成本</h2>
+<p>全注意力需要比较每个位置和之前所有位置：</p>
+<pre><code class="language-text">attention pairs ≈ n² / 2
+</code></pre>
+<p>序列长度翻倍，注意力计算量约变成 4 倍。滑窗注意力只保留最近 <code>w</code> 个位置，复杂度降到 <code>O(n·w)</code>，代价是看不到窗口外的信息。</p>
+<h2>长上下文的三个问题</h2>
+<ol>
+<li><strong>位置外推</strong>：模型能否理解超出训练长度的位置；</li>
+<li><strong>有效信息密度</strong>：长文档里真正相关的段落可能很少；</li>
+<li><strong>成本</strong>：KV Cache、注意力计算和显存都会增长。</li>
+</ol>
+<h2>跑起来</h2>
+<pre><code class="language-text">uv run python labs/29_long_context.py
+</code></pre>
+<p>比较全注意力和窗口 64 的注意力对数，观察相对位置分数如何随距离衰减。</p>
+<h2>常见错误</h2>
+<ul>
+<li>只改 <code>max_seq_len</code>，不重新训练或校准；</li>
+<li>忽略 KV Cache 的显存增长；</li>
+<li>把“能塞进上下文”当成“能有效利用”；</li>
+<li>不用长文档评测集验证。</li>
+</ul>
+<h2>练习</h2>
+<div class="think-box exercise-box" id="exercises-ch32">
+  <div class="think-box-title">练习</div>
+  <ol>
+    <li>全注意力为什么是 O(n²)？</li>
+    <li>滑窗注意力省了什么，又丢了什么？</li>
+    <li>RoPE 相比绝对位置编码的优势是什么？</li>
+  </ol>
+  <details>
+    <summary>参考答案</summary>
+    <ol>
+      <li>每个位置都要和之前所有位置计算相似度，序列翻倍计算量约翻四倍。</li>
+      <li>省掉窗口外的注意力和 KV 存储，但可能丢失远处依赖。</li>
+      <li>用旋转表达相对位置，更容易外推，也更适合长序列。</li>
+    </ol>
+  </details>
+</div>
+</section>
+<nav class="v2-pager">
+<a href="ch31.html">← 31 量化与高效推理</a>
+<a href="ch33.html">33 领域助手 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v2-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

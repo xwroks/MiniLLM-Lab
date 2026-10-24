@@ -82,11 +82,19 @@ uv run LLM-Lab console
 | Lab 21 | 稀疏注意力与 KV Cache | `uv run python labs/21_sparse_attention.py` |
 | Lab 15 | Tokenizer 分词 | `uv run python labs/15_tokenizer.py` |
 | Lab 16 | 编码器与解码器 | `uv run python labs/16_encoder_decoder.py` |
+| Lab 23 | 评估与指标 | `uv run python labs/23_evaluation.py` |
+| Lab 24 | LoRA 低秩微调 | `uv run python labs/24_lora.py` |
+| Lab 25 | RAG 与检索 | `uv run python labs/25_rag.py` |
+| Lab 26 | Agent 与工具调用 | `uv run python labs/26_tool_agent.py` |
+| Lab 27 | 安全与护栏 | `uv run python labs/27_guardrails.py` |
+| Lab 28 | 量化与高效推理 | `uv run python labs/28_quantization.py` |
+| Lab 29 | 长上下文与位置编码 | `uv run python labs/29_long_context.py` |
+| Lab 30 | Capstone 领域助手 | `uv run python labs/30_capstone.py` |
 | 对比实验 01 | 有 Attention vs 没 Attention | `uv run python experiments/01_with_vs_without_attention.py` |
 | 对比实验 02 | 性能优化开关 | `uv run python experiments/02_performance_optimization.py` |
 | 对比实验 03 | MoE 与模型蒸馏 | `uv run python experiments/03_moe_distillation.py` |
 
-> 每章练习、参考答案，以及 22 个 lab 的「改一改」任务：
+> 每章练习、参考答案，以及 30 个 lab 的「改一改」任务：
 > [docs/exercises.md](exercises.md)。
 
 **你应该达到的状态：**
@@ -221,7 +229,7 @@ LLM-Lab/
 │   ├── output.py           #   控制台输出统一处理
 │   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │
-├── labs/                   # 22 个概念实验（01–22，按主题编号）
+├── labs/                   # 30 个概念实验（01–30）
 │
 ├── experiments/            # 对比实验
 │   ├── 01_with_vs_without_attention.py

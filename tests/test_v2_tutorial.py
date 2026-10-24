@@ -20,7 +20,7 @@ def load_build():
 def test_v2_sources_have_unique_metadata_and_existing_labs():
     build = load_build()
     chapters = build.load_sources(build.DEFAULT_CONTENT)
-    assert len(chapters) == 28
+    assert len(chapters) == 36
     ids = [chapter["id"] for chapter in chapters]
     numbers = [str(chapter["number"]) for chapter in chapters]
     assert len(ids) == len(set(ids))
@@ -32,7 +32,7 @@ def test_v2_sources_have_unique_metadata_and_existing_labs():
     for chapter in chapters:
         assert chapter["title"], f"{chapter['id']} 缺少主标题"
         assert chapter["subtitle"], f"{chapter['id']} 缺少副标题"
-        assert chapter["level"] in {"入门", "核心", "进阶", "选读"}
+        assert chapter["level"] in {"入门", "核心", "进阶", "选读", "实战"}
         assert int(chapter["duration"]) > 0
         for prereq in chapter.get("prereq") or []:
             assert prereq in ids, f"{chapter['id']} 引用了不存在的前置章节: {prereq}"
@@ -50,14 +50,14 @@ def test_v2_build_pages_links_and_exercises(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 33
+    assert len(written) == 41
     assert (site / "index.html").is_file()
     assert (site / "exercises.html").is_file()
     assert (site / "search.html").is_file()
     assert (site / "search.json").is_file()
     assert (tmp_path / "book.md").is_file()
     search_data = json.loads((site / "search.json").read_text(encoding="utf-8"))
-    assert len(search_data) == 28
+    assert len(search_data) == 36
     for name in ("theme.css", "v2.css", "diagram-anim.css"):
         assert (site / name).is_file()
 

@@ -511,6 +511,20 @@
 - 下一批：把 3 个试点章正文规范化为 Markdown，再推广到 28 章，
   之后增加评估、LoRA、RAG、Agent、安全 5 个实战章
 
+**v2 实战扩展与默认切换（本批）**
+
+- 新增 8 个实战章节：26 评估与基准、27 LoRA、28 RAG、29 Agent、
+  30 安全与对齐、31 量化、32 长上下文、33 Capstone 领域助手
+- 新增 8 个可运行 lab（23–30），覆盖指标、LoRA、检索、工具调用、
+  护栏、量化、长上下文和 Capstone；全部纳入 GBK 冒烟测试
+- v2 生成器加入 Markdown 渲染（`format: markdown`）；新章节正文
+  使用 Markdown，原有章节继续无损保留 HTML 片段
+- 新增章节全部带学习目标、前置章节、预计时间、可运行命令和 3 题练习
+- 默认入口切换到 v2：`docs/ai-tutorial.html` 跳转到
+  `tutorial/v2/site/index.html`；v1 保留为归档/对照
+- 搜索、练习索引、整书 Markdown 和首页卡片自动包含新增章节
+- 全量：276 passed, 1 skipped
+
 ---
 
 ## [1.0.0] - 2026-09-30

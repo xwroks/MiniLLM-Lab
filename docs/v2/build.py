@@ -20,6 +20,7 @@ import shutil
 from pathlib import Path
 
 import yaml
+from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONTENT = Path(__file__).resolve().parent / "content"
@@ -28,6 +29,7 @@ THEME = Path(__file__).resolve().parent / "theme.css"
 LAYOUT = Path(__file__).resolve().parent / "v2.css"
 DIAGRAM_ANIM = ROOT / "docs" / "tutorial" / "diagram-anim.css"
 DEMOS = ROOT / "docs" / "tutorial" / "demos"
+MD = MarkdownIt("commonmark", {"html": True}).enable("table")
 
 
 def read_source(path: Path) -> tuple[dict, str]:
@@ -185,17 +187,24 @@ def objectives_block(chapter: dict) -> str:
     return f'<div class="chapter-objectives"><strong>本章目标</strong><ul>{items}</ul></div>'
 
 
+def chapter_body(chapter: dict) -> str:
+    body = chapter["_body"]
+    if chapter.get("format") == "markdown":
+        body = MD.render(body)
+    return body
+
+
 def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
     lookup = {item["id"]: item for item in chapters}
     if chapter["id"] == "basics":
-        body = rewrite_for_site(chapter["_body"])
+        body = rewrite_for_site(chapter_body(chapter))
         content = (
             '<div class="v2-back"><a href="index.html">← 教程首页</a></div>'
             + chapter_meta(chapter, lookup)
             + body
         )
     else:
-        body = rewrite_for_site(chapter["_body"])
+        body = rewrite_for_site(chapter_body(chapter))
         content = (
             '<div class="v2-back"><a href="index.html">← 教程首页</a></div>'
             f'<section class="chapter" id="{html.escape(chapter["id"])}">'
