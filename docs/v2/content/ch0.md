@@ -3,7 +3,8 @@ id: ch0
 order: 0
 number: '00'
 section: 入门
-title: 入门 —— AI 到底是什么
+title: AI 是什么
+subtitle: 从程序、机器学习到语言模型
 source: v1/01-math.html
 labs: []
 ---

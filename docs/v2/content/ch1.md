@@ -3,7 +3,8 @@ id: ch1
 order: 1
 number: '01'
 section: 入门
-title: 5 分钟跑通整个流程
+title: 5 分钟跑通
+subtitle: 从环境准备到生成第一句话
 source: v1/01-math.html
 labs: []
 ---

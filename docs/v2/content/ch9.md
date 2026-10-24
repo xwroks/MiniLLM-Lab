@@ -3,7 +3,8 @@ id: ch9
 order: 9
 number: 09
 section: 神经网络
-title: 反向传播——输出层错了，第一层的某个权重该负多大责任？
+title: 反向传播
+subtitle: 输出层的错怎样追到第一层
 source: v1/02-nn.html
 labs:
 - labs/08_backprop.py

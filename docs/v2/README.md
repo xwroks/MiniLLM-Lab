@@ -42,7 +42,8 @@ id: ch02
 order: 2
 number: "02"
 section: 数学基础
-title: 向量与相似度
+title: 向量
+subtitle: 计算机怎么表示「相似」
 labs:
   - labs/01_vector.py
 experiments: []
@@ -51,7 +52,8 @@ experiments: []
 正文（允许 HTML 片段，迁移期用于图表、代码块和折叠答案）
 ```
 
-`id / order / number / section / title` 必须存在；`order` 决定侧栏和前后章顺序。
+`id / order / number / section / title / subtitle` 必须存在；`order` 决定侧栏和前后章顺序。
+主标题控制在 12 个字符以内，不使用 `——` 或问号；副标题控制在 28 个字符以内，作为章节页的一句话说明。
 正文中的 `id="exercises-*"` 会被自动收进练习索引；`labs` / `experiments`
 列出本章引用的可运行案例，构建测试会检查文件是否存在。
 

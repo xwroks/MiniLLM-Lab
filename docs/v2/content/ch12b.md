@@ -3,7 +3,8 @@ id: ch12b
 order: 12.5
 number: 12B
 section: NLP 历史
-title: 前馈神经网络语言模型——N-gram之后的第一次革命
+title: 前馈语言模型
+subtitle: N-gram 之后的第一次跃迁
 source: v1/03-nlp.html
 labs:
 - labs/17_ffnn_lm.py

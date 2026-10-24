@@ -3,7 +3,8 @@ id: ch2
 order: 2
 number: '02'
 section: 数学基础
-title: 向量——计算机怎么知道「猫和老虎」比「猫和金鱼」更像？
+title: 向量
+subtitle: 计算机怎么表示「相似」
 source: v1/01-math.html
 labs:
 - labs/01_vector.py

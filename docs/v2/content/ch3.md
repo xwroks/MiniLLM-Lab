@@ -3,7 +3,8 @@ id: ch3
 order: 3
 number: '03'
 section: 数学基础
-title: 矩阵——神经网络每一层怎么把一组数字变成另一组？
+title: 矩阵
+subtitle: 一层网络怎样变换一组数字
 source: v1/01-math.html
 labs:
 - labs/02_matrix.py

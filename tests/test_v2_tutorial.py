@@ -28,6 +28,12 @@ def test_v2_sources_have_unique_metadata_and_existing_labs():
         float(chapter["order"]) for chapter in chapters
     )
     for chapter in chapters:
+        assert chapter["title"], f"{chapter['id']} 缺少主标题"
+        assert chapter["subtitle"], f"{chapter['id']} 缺少副标题"
+        assert "——" not in chapter["title"], f"{chapter['id']} 主标题仍含破折号"
+        assert "？" not in chapter["title"], f"{chapter['id']} 主标题仍含问号"
+        assert len(chapter["title"]) <= 12, f"{chapter['id']} 主标题过长"
+        assert len(chapter["subtitle"]) <= 28, f"{chapter['id']} 副标题过长"
         for lab in chapter.get("labs") or []:
             assert (ROOT / lab).is_file(), f"{chapter['id']} 引用了不存在的 lab: {lab}"
         for experiment in chapter.get("experiments") or []:

@@ -4,36 +4,38 @@
 
 ## 目录
 
-- 00 入门 —— AI 到底是什么（`ch0.html`）
-- 01 5 分钟跑通整个流程（`ch1.html`）
-- 02 向量——计算机怎么知道「猫和老虎」比「猫和金鱼」更像？（`ch2.html`）
-- 03 矩阵——神经网络每一层怎么把一组数字变成另一组？（`ch3.html`）
-- 04 梯度——蒙着眼睛站在山坡上，怎么走到山谷最低点？（`ch4.html`）
-- 05 概率与交叉熵——神经网络的输出为什么叫「概率」？（`ch5.html`）
-- 06 神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？（`ch6.html`）
-- 07 激活函数——为什么一百层直线叠起来还是直线？（`ch7.html`）
-- 08 损失函数——「错得有多离谱」怎么变成一个可以比较的数？（`ch8.html`）
-- 09 反向传播——输出层错了，第一层的某个权重该负多大责任？（`ch9.html`）
-- 10 完整神经网络——把零件组装起来，让它自己「学」（`ch10.html`）
-- 11 N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？（`ch11.html`）
-- 12 词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？（`ch12.html`）
-- 12B 前馈神经网络语言模型——N-gram之后的第一次革命（`ch12b.html`）
-- 13 RNN 与 LSTM——固定窗口看不到更早的词，能不能给网络装上「记忆」？（`ch13.html`）
-- 14 注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里（`ch14.html`）
-- 15 Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？（`ch15.html`）
-- 16 Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？（`ch16.html`）
-- 17 编码器与解码器——同样是Transformer，BERT为什么不能生成文章，GPT为什么是主流？（`ch17.html`）
-- 18 预训练——给模型看万亿字，让它学会「接话」（`ch18.html`）
-- 19 监督微调 SFT——从「会接话」到「会听话」（`ch19.html`）
-- 20 DPO 偏好对齐——从「会听话」到「说人话」（`ch20.html`）
-- 21 推理与部署——训练好的模型，怎么给用户用？（`ch21.html`）
-- 22 性能优化——70亿参数的模型，怎么在8GB显存上跑起来？（`ch22.html`）
-- 23 MoE 与模型蒸馏——1.8万亿参数的模型，推理为什么只用一小部分？（`ch23.html`）
-- 24 串讲：从 N-gram 到 Transformer——每一代技术都是来解上一代死结的（`ch24.html`）
-- 25 前沿与未来：大模型之后往哪走（`ch25.html`）
-- B 基础卷：从向量到语言模型的 10 节补课（`basics.html`）
+- 00 AI 是什么（`ch0.html`）
+- 01 5 分钟跑通（`ch1.html`）
+- 02 向量（`ch2.html`）
+- 03 矩阵（`ch3.html`）
+- 04 梯度（`ch4.html`）
+- 05 概率与交叉熵（`ch5.html`）
+- 06 神经元（`ch6.html`）
+- 07 激活函数（`ch7.html`）
+- 08 损失函数（`ch8.html`）
+- 09 反向传播（`ch9.html`）
+- 10 完整神经网络（`ch10.html`）
+- 11 N-gram（`ch11.html`）
+- 12 词向量（`ch12.html`）
+- 12B 前馈语言模型（`ch12b.html`）
+- 13 RNN 与 LSTM（`ch13.html`）
+- 14 注意力机制（`ch14.html`）
+- 15 Transformer（`ch15.html`）
+- 16 Tokenizer（`ch16.html`）
+- 17 编码器与解码器（`ch17.html`）
+- 18 预训练（`ch18.html`）
+- 19 监督微调 SFT（`ch19.html`）
+- 20 DPO 偏好对齐（`ch20.html`）
+- 21 推理与部署（`ch21.html`）
+- 22 性能优化（`ch22.html`）
+- 23 MoE 与蒸馏（`ch23.html`）
+- 24 技术串讲（`ch24.html`）
+- 25 前沿与未来（`ch25.html`）
+- B 基础卷（`basics.html`）
 
-# 00 入门 —— AI 到底是什么
+# 00 AI 是什么
+
+> 从程序、机器学习到语言模型
 
 <h3>先打个比方</h3>
         <p>你用计算器算 1+1，它永远等于 2——这是<strong>普通程序</strong>，人把规则写死，机器照着执行。</p>
@@ -116,7 +118,9 @@ setup.bat -WithData</code></pre>
           </details>
         </div>
 
-# 01 5 分钟跑通整个流程
+# 01 5 分钟跑通
+
+> 从环境准备到生成第一句话
 
 <p>别急着抠细节，先用 5 分钟把整条流水线跑一遍，心里有个全貌再说。</p>
 
@@ -242,7 +246,9 @@ model = MiniMindForCausalLM(config).to(device)</code></pre>
           </details>
         </div>
 
-# 02 向量——计算机怎么知道「猫和老虎」比「猫和金鱼」更像？
+# 02 向量
+
+> 计算机怎么表示「相似」
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -562,7 +568,9 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919</code></pre>
           </details>
         </div>
 
-# 03 矩阵——神经网络每一层怎么把一组数字变成另一组？
+# 03 矩阵
+
+> 一层网络怎样变换一组数字
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -678,7 +686,9 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
           </details>
         </div>
 
-# 04 梯度——蒙着眼睛站在山坡上，怎么走到山谷最低点？
+# 04 梯度
+
+> 蒙眼下山，怎样找到最低点
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -808,7 +818,9 @@ uv run python labs/22_optimizers.py</code></pre></div>
           </details>
         </div>
 
-# 05 概率与交叉熵——神经网络的输出为什么叫「概率」？
+# 05 概率与交叉熵
+
+> 模型输出为什么能当概率
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -917,7 +929,9 @@ uv run python labs/18_softmax.py</code></pre></div>
           </details>
         </div>
 
-# 06 神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？
+# 06 神经元
+
+> 加权投票如何成为智能起点
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -1036,7 +1050,9 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
           </details>
         </div>
 
-# 07 激活函数——为什么一百层直线叠起来还是直线？
+# 07 激活函数
+
+> 没有非线性，深层仍是直线
 
 <div class="figure">
           <svg viewBox="0 0 650 290" xmlns="http://www.w3.org/2000/svg">
@@ -1134,7 +1150,9 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间</code></pre>
           </details>
         </div>
 
-# 08 损失函数——「错得有多离谱」怎么变成一个可以比较的数？
+# 08 损失函数
+
+> 把「错得多离谱」变成一个数
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -1226,7 +1244,9 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
           </details>
         </div>
 
-# 09 反向传播——输出层错了，第一层的某个权重该负多大责任？
+# 09 反向传播
+
+> 输出层的错怎样追到第一层
 
 <div class="figure">
           <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
@@ -1354,7 +1374,9 @@ print(x.grad)  # 10.0（链式法则自动完成）</code></pre>
           </details>
         </div>
 
-# 10 完整神经网络——把零件组装起来，让它自己「学」
+# 10 完整神经网络
+
+> 把零件组装起来，让它自己学
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -1470,7 +1492,9 @@ optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
           </details>
         </div>
 
-# 11 N-gram——不懂语法、不懂语义，光靠「数数」能不能接出下一个词？
+# 11 N-gram
+
+> 只靠数数，能否接出下一个词
 
 <div class="callout callout-tip">
           <div class="callout-title">卡住了？</div>
@@ -1580,7 +1604,9 @@ for i in range(len(words) - 2):
           </details>
         </div>
 
-# 12 词向量——为什么「国王 − 男人 + 女人 ≈ 女王」？
+# 12 词向量
+
+> 国王 − 男人 + 女人 ≈ 女王
 
 <div class="figure">
           <svg viewBox="0 0 550 280" xmlns="http://www.w3.org/2000/svg">
@@ -1689,7 +1715,9 @@ vectors = embedding(token_ids)  # shape: [3, hidden_size]
           </details>
         </div>
 
-# 12B 前馈神经网络语言模型——N-gram之后的第一次革命
+# 12B 前馈语言模型
+
+> N-gram 之后的第一次跃迁
 
 <h3>开场问题</h3>
         <p>N-gram 靠统计表预测下一个词，但词表稍大就会遇到「稀疏灾难」——绝大多数词组组合从没在语料里出现过。有没有办法让模型在没见过某个组合时，也能根据语义相似性做出合理猜测？</p>
@@ -1754,7 +1782,9 @@ probs = softmax(logits)  # 下一个词的概率分布</code></pre>
           </details>
         </div>
 
-# 13 RNN 与 LSTM——固定窗口看不到更早的词，能不能给网络装上「记忆」？
+# 13 RNN 与 LSTM
+
+> 给网络装上可选择的记忆
 
 <div class="figure">
           <svg viewBox="0 0 650 210" xmlns="http://www.w3.org/2000/svg">
@@ -1912,7 +1942,9 @@ output, hidden = rnn(input_emb)  # 逐个处理序列，hidden保存"记忆"
           </details>
         </div>
 
-# 14 注意力机制——「它太累了」，「它」指谁？让每个词自己决定该看向哪里
+# 14 注意力机制
+
+> 每个词自己决定看向哪里
 
 <div class="figure">
           <svg viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg">
@@ -2072,7 +2104,9 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre></div>
           </details>
         </div>
 
-# 15 Transformer——把注意力、FFN、残差拼在一起，2017年那篇论文到底做了什么？
+# 15 Transformer
+
+> 注意力、残差与 FFN 的组合
 
 <div class="figure">
           <svg viewBox="0 0 450 380" xmlns="http://www.w3.org/2000/svg">
@@ -2217,7 +2251,9 @@ uv run python labs/20_residual_layernorm.py</code></pre></div>
           </details>
         </div>
 
-# 16 Tokenizer——模型眼里的「字」是什么？为什么 strawberry 数不对 r 的个数？
+# 16 Tokenizer
+
+> 模型眼里的「字」不是字符
 
 <div class="figure">
           <svg viewBox="0 0 650 180" xmlns="http://www.w3.org/2000/svg">
@@ -2345,7 +2381,9 @@ print(tokenizer.vocab_size)         # 词表大小
           </details>
         </div>
 
-# 17 编码器与解码器——同样是Transformer，BERT为什么不能生成文章，GPT为什么是主流？
+# 17 编码器与解码器
+
+> BERT、T5、GPT 的分工
 
 <div class="figure">
           <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
@@ -2469,7 +2507,9 @@ decoder_out = decoder(decoder_input, encoder_hidden=encoder_out)
           </details>
         </div>
 
-# 18 预训练——给模型看万亿字，让它学会「接话」
+# 18 预训练
+
+> 先让模型学会「接话」
 
 <div class="figure">
           <svg viewBox="0 0 650 160" xmlns="http://www.w3.org/2000/svg">
@@ -2565,7 +2605,9 @@ uv run LLM-Lab train pretrain</code></pre></div>
           </details>
         </div>
 
-# 19 监督微调 SFT——从「会接话」到「会听话」
+# 19 监督微调 SFT
+
+> 从「会接话」到「会听话」
 
 <h3>开场问题</h3>
         <p>预训练后的模型会接话了，但你问它「怎么泡一杯茶」，它可能续写「怎么泡一杯茶？怎么泡一杯咖啡？怎么泡一杯牛奶？」——它在模仿文本，而不是回答问题。怎么让模型理解「这是一个指令，我应该给出有用的回答」？</p>
@@ -2633,7 +2675,9 @@ uv run LLM-Lab train pretrain</code></pre></div>
           </details>
         </div>
 
-# 20 DPO 偏好对齐——从「会听话」到「说人话」
+# 20 DPO 偏好对齐
+
+> 从「会听话」到「说人话」
 
 <div class="figure">
           <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
@@ -2736,7 +2780,9 @@ uv run LLM-Lab train pretrain</code></pre></div>
           </details>
         </div>
 
-# 21 推理与部署——训练好的模型，怎么给用户用？
+# 21 推理与部署
+
+> 训练好的模型怎样服务用户
 
 <div class="figure">
           <svg viewBox="0 0 650 140" xmlns="http://www.w3.org/2000/svg">
@@ -2883,7 +2929,9 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           </details>
         </div>
 
-# 22 性能优化——70亿参数的模型，怎么在8GB显存上跑起来？
+# 22 性能优化
+
+> 让大模型在有限显存里跑起来
 
 <h3>开场问题</h3>
         <p>上一章我们知道了推理的基本流程。但实际部署时会遇到两个头疼的问题：生成速度慢（每个词都要重新计算注意力），显存不够用（模型权重+KV缓存占满显存）。怎么在有限的硬件上让大模型跑得又快又省？</p>
@@ -2972,7 +3020,9 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           </details>
         </div>
 
-# 23 MoE 与模型蒸馏——1.8万亿参数的模型，推理为什么只用一小部分？
+# 23 MoE 与蒸馏
+
+> 万亿参数为何只激活一小部分
 
 <div class="figure">
           <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
@@ -3093,7 +3143,9 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           </details>
         </div>
 
-# 24 串讲：从 N-gram 到 Transformer——每一代技术都是来解上一代死结的
+# 24 技术串讲
+
+> 从 N-gram 到 Transformer
 
 <div class="figure">
           <svg viewBox="0 0 750 130" xmlns="http://www.w3.org/2000/svg">
@@ -3159,7 +3211,9 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           </details>
         </div>
 
-# 25 前沿与未来：大模型之后往哪走
+# 25 前沿与未来
+
+> 大模型之后，往哪里走
 
 <h3>当下最活跃的研究方向</h3>
         <h4>1. 高效推理</h4>
@@ -3198,7 +3252,9 @@ uv run python labs/21_sparse_attention.py</code></pre></div>
           </details>
         </div>
 
-# B 基础卷：从向量到语言模型的 10 节补课
+# B 基础卷
+
+> 从向量到语言模型的 10 节补课
 
 <section class="chapter" id="basic0">
     <div class="chapter-header">

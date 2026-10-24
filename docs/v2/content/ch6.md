@@ -3,7 +3,8 @@ id: ch6
 order: 6
 number: '06'
 section: 神经网络
-title: 神经元——一个只会「加权投票」的小开关，凭什么是智能的起点？
+title: 神经元
+subtitle: 加权投票如何成为智能起点
 source: v1/02-nn.html
 labs:
 - labs/05_neuron.py

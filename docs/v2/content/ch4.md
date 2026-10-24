@@ -3,7 +3,8 @@ id: ch4
 order: 4
 number: '04'
 section: 数学基础
-title: 梯度——蒙着眼睛站在山坡上，怎么走到山谷最低点？
+title: 梯度
+subtitle: 蒙眼下山，怎样找到最低点
 source: v1/01-math.html
 labs:
 - labs/03_gradient.py

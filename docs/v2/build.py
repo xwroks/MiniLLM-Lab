@@ -35,7 +35,7 @@ def read_source(path: Path) -> tuple[dict, str]:
         raise ValueError(f"{path}: 缺少 YAML front matter")
     _, front, body = text.split("---", 2)
     meta = yaml.safe_load(front) or {}
-    for key in ("id", "order", "number", "section", "title"):
+    for key in ("id", "order", "number", "section", "title", "subtitle"):
         if key not in meta:
             raise ValueError(f"{path}: front matter 缺少 {key}")
     return meta, body.lstrip("\n")
@@ -155,7 +155,8 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             f'<section class="chapter" id="{html.escape(chapter["id"])}">'
             '<div class="chapter-header">'
             f'<span class="chapter-num">CHAPTER {html.escape(str(chapter["number"]))} · {html.escape(str(chapter["section"]))}</span>'
-            f'<h2>{html.escape(str(chapter["title"]))}</h2>'
+            f'<h1>{html.escape(str(chapter["title"]))}</h1>'
+            f'<p class="chapter-subtitle">{html.escape(str(chapter["subtitle"]))}</p>'
             "</div>"
             f"{body}"
             "</section>"
@@ -197,7 +198,8 @@ def index_page(chapters: list[dict]) -> str:
         detail = f'{chapter["number"]} · {section} · {len(labs)} 个 lab' if labs else f'{chapter["number"]} · {section}'
         cards.append(
             f'<a class="v2-card" href="{page_name(chapter)}"><strong>{html.escape(str(chapter["title"]))}</strong>'
-            f'<span>{html.escape(detail)}</span></a>'
+            f'<span class="v2-card-subtitle">{html.escape(str(chapter["subtitle"]))}</span>'
+            f'<span class="v2-card-meta">{html.escape(detail)}</span></a>'
         )
     if last_section is not None:
         cards.append("</div>")
@@ -257,7 +259,14 @@ def book_markdown(chapters: list[dict]) -> str:
         lines.append(f'- {chapter["number"]} {chapter["title"]}（`{page_name(chapter)}`）')
     lines.append("")
     for chapter in chapters:
-        lines += [f'# {chapter["number"]} {chapter["title"]}', "", rewrite_for_book(chapter["_body"]).strip(), ""]
+        lines += [
+            f'# {chapter["number"]} {chapter["title"]}',
+            "",
+            f'> {chapter["subtitle"]}',
+            "",
+            rewrite_for_book(chapter["_body"]).strip(),
+            "",
+        ]
     return "\n".join(lines)
 
 

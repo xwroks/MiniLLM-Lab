@@ -3,7 +3,8 @@ id: basics
 order: 90
 number: B
 section: 补给
-title: 基础卷：从向量到语言模型的 10 节补课
+title: 基础卷
+subtitle: 从向量到语言模型的 10 节补课
 source: v1/00-basics.html
 labs:
 - labs/01_vector.py

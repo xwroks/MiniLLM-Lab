@@ -3,7 +3,8 @@ id: ch5
 order: 5
 number: '05'
 section: 数学基础
-title: 概率与交叉熵——神经网络的输出为什么叫「概率」？
+title: 概率与交叉熵
+subtitle: 模型输出为什么能当概率
 source: v1/01-math.html
 labs:
 - labs/04_probability.py
