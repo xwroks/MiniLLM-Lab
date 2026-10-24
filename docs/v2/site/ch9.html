@@ -207,13 +207,13 @@ print(x.grad)  # 10.0（链式法则自动完成）
           <ol>
             <li>链式法则在反向传播中起什么作用？为什么前向时要保存中间激活？</li>
             <li>PyTorch 里 loss.backward() 之后参数的 .grad 是什么？为什么每轮更新前要 zero_grad()？</li>
-          <li>为什么推理时要包 `torch.no_grad()`？不包会怎样？</li></ol>
+          <li>运行 <code>labs/08_backprop.py</code>，把输入 <code>x</code> 从 2.0 改成 -1.0，先手算 <code>dy/dx</code> 再和输出对比，说明链式法则里哪一项变了。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>反向传播用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层梯度时直接复用。</li>
               <li>.grad 是 loss 对该参数的梯度；PyTorch 默认累加梯度，不清零会把上一轮的梯度也加进来。</li>
-            <li>不包会继续构建计算图并保存中间激活，显存随序列长度增长，速度也更慢。权重不会更新（没有调用 `backward()`），但资源被白白占用；长上下文推理时这部分开销足以导致 OOM。</li></ol>
+            <li>y=(2x+1)²，dy/dx=4(2x+1)；x=-1 时 g=-1，dy/dx=-4。变的是外层对 g 的导数 <code>2g</code>，而 <code>dg/dx=2</code> 不变；链式法则把两项相乘，所以符号会跟着翻转。手算和自动求导对不上时，先查中间变量，而不是怀疑框架。</li></ol>
           </details>
         </div>
 </section>

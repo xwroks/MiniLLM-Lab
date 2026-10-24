@@ -109,6 +109,21 @@ def test_v2_chapters_meet_content_quality_gate():
         )
 
 
+def test_v2_exercises_end_with_runnable_task():
+    """每题最后一道练习必须是可运行、可观察的任务，而不是纯概念问答。"""
+    for chapter_id, chapter in chapters().items():
+        questions, answers = exercise_block(chapter["_body"])
+        assert questions, f"{chapter_id} 缺少练习"
+        last_question = questions[-1]
+        assert INLINE_CODE.search(last_question), (
+            f"{chapter_id} 最后一道练习缺少可执行命令或参数（行内代码）"
+        )
+        assert any(word in last_question for word in ("运行", "跑", "执行")), (
+            f"{chapter_id} 最后一道练习缺少运行动作：{last_question[:40]}"
+        )
+        assert len(normalize(answers[-1])) >= 40, f"{chapter_id} 最后一道练习的答案过短"
+
+
 def test_v2_exercises_are_not_repeated_across_chapters():
     seen: dict[str, list[str]] = defaultdict(list)
     for chapter_id, chapter in chapters().items():

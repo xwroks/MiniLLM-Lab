@@ -223,13 +223,13 @@ uv run python labs/20_residual_layernorm.py</code></pre>
           <ol>
             <li>残差连接和 LayerNorm 分别解决什么问题？Pre-LN 和 Post-LN 有什么区别？</li>
             <li>Transformer 的 FFN 为什么先升维再降维？位置编码解决什么问题？</li>
-          <li>为什么 Transformer 的 FFN 参数量通常占总参数的三分之二？</li></ol>
+          <li>运行 <code>labs/14_transformer.py</code>，把 <code>n_heads</code> 从 4 改成 8（保持 hidden 不变），记录每个头的维度和投影参数量，并解释多头为什么不是「免费的分辨率」。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>残差给梯度一条恒等直通路，缓解深层梯度消失；LayerNorm 稳定激活尺度。Pre-LN 在子层前归一化，通常更适合深层训练。</li>
               <li>升维提供更大的非线性容量，再降回模型维度；位置编码补上注意力本身没有的顺序信息。</li>
-            <li>每层 FFN 是 `d → 4d → d`，参数量约 `8d²`；注意力的四个投影合计约 `4d²`（不计偏置）。层数相同时 FFN 自然占大头。MoE 正是把这一块换成稀疏专家，用总参数换激活计算量。</li></ol>
+            <li>每个头的维度从 32/4=8 降到 32/8=4，Q/K/V 三个投影的总参数量不变（仍是 3×d_model²）；多头提供的是多个观察视角，不是免费的容量：头太多每个头看得太窄，头太少又难以同时捕捉不同关系，所以头数是需要调的设计选择。</li></ol>
           </details>
         </div>
 </section>

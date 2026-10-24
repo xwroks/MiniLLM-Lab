@@ -208,13 +208,13 @@ model = LLMForCausalLM(config).to(device)
           <ol>
             <li>quickstart.py 训练 200 步后 loss 仍然不是 0，这正常吗？为什么？</li>
             <li>把 size_preset 从 tiny 改成 small，参数、训练时间、显存和效果大致会怎么变？</li>
-          <li>如果 quickstart 的输出全是重复的同一个字，你会先查哪三处？</li></ol>
+          <li>运行 <code>uv run python quickstart.py</code>，把 <code>hidden_size</code> 从 256 改成 128，记录参数量、单步耗时和生成结果的变化，并说明为什么不能只凭参数量判断效果。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>正常。语言本身有不确定性，模型预测的是下一个 token 的分布，loss 不会降到 0；验证集 loss 稳定、生成文本通顺就说明学到了模式。</li>
               <li>参数约从 4.5M 增到 26M；训练更慢、显存更高；数据足够时效果通常更好，但小数据上也可能过拟合。</li>
-            <li>先看数据：是否只有单一文本、预处理后是否几乎为空；再看采样：temperature 是否过低、top-k 是否等于 1、是否漏了 EOS；最后看训练：步数太少或学习率过大，都会让模型退化成反复输出高频 token。三处按「数据 → 采样 → 训练」顺序查，每次只改一个变量。</li></ol>
+            <li>参数量大约降到原来的四分之一（其余结构不变时），单步更快、显存更小；但容量下降后 loss 更高、生成更差。参数量只是容量上限，数据量、训练步数和任务难度共同决定最终效果，小模型在小任务上完全可能反超。</li></ol>
           </details>
         </div>
 </section>

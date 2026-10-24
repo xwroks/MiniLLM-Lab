@@ -70,21 +70,40 @@ FENCE_IN_HTML = re.compile(
     r"^[ \t]*```([A-Za-z0-9_+-]*)[ \t]*\n(.*?)\n[ \t]*```[ \t]*$",
     re.S | re.M,
 )
+INLINE_CODE = re.compile(r"`([^`\n]+)`")
+PRE_BLOCK = re.compile(r"<pre\b.*?</pre>", re.S | re.I)
+
+
+def render_inline_code(block: str) -> str:
+    """把 HTML 块里的行内反引号转成 <code>，<pre> 内的代码保持原样。"""
+    parts: list[str] = []
+    cursor = 0
+    for match in PRE_BLOCK.finditer(block):
+        parts.append(INLINE_CODE.sub(r"<code>\1</code>", block[cursor:match.start()]))
+        parts.append(match.group(0))
+        cursor = match.end()
+    parts.append(INLINE_CODE.sub(r"<code>\1</code>", block[cursor:]))
+    return "".join(parts)
 
 
 def render_markdown(body: str) -> str:
-    """渲染 Markdown；同时支持写在 HTML 容器里的围栏代码块。
+    """渲染 Markdown；同时支持写在 HTML 容器里的围栏和行内代码。
 
-    Markdown 的 HTML 块会原样透传，围栏写在 <div class="..."> 里时
-    不会被解析。这里在渲染前把这些围栏替换成代码卡片。
+    Markdown 的 HTML 块会原样透传，围栏与反引号写在
+    <div class="...">、<details> 里时不会被解析。这里在渲染前
+    先把围栏替换成代码卡片，再把行内反引号转成 <code>。
     """
     tokens = MD.parse(body)
     for token in tokens:
-        if token.type == "html_block" and "```" in token.content:
+        if token.type != "html_block":
+            continue
+        if "```" in token.content:
             token.content = FENCE_IN_HTML.sub(
                 lambda match: code_card(match.group(1) or "text", match.group(2)),
                 token.content,
             )
+        if "`" in token.content:
+            token.content = render_inline_code(token.content)
     return MD.renderer.render(tokens, MD.options, {})
 
 
