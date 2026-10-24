@@ -264,7 +264,7 @@ def index_page(chapters: list[dict]) -> str:
         cards.append("</div>")
     content = f"""
 <div class="v2-hero">
-  <div class="v2-kicker">LLM-Lab v2 · SINGLE SOURCE PREVIEW</div>
+  <div class="v2-kicker">LLM-Lab v2 · SINGLE SOURCE</div>
   <h1>从向量到语言模型</h1>
   <p>所有章节由 <code>docs/v2/content/</code> 生成；分章 HTML、整书 Markdown 和练习索引共享同一份内容。
      v1 稳定版仍保留在 <a href="../tutorial/index.html">docs/tutorial</a>。</p>
