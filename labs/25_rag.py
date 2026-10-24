@@ -1,15 +1,16 @@
-"""Lab 25: RAG——先检索，再回答
+"""Lab 25: RAG——召回、重排、带引用生成
 
 实验目标：
-- 用词袋向量做一个小型文档索引
-- 用余弦相似度召回 Top-K 文档
-- 观察“检索错了，后面全错”的连锁反应
+- 用字符 bigram + 词袋做一个小型中文文档索引
+- 用余弦相似度召回 Top-K，再用 rerank 重排
+- 观察“召回错了，后面全错”和“没有依据就拒答”
 
 用法：
     uv run python labs/25_rag.py
 """
 
 import math
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -21,16 +22,24 @@ from core.output import configure_console_output
 
 
 DOCUMENTS = [
-    ("doc-1", "LLM-Lab 用 pretrain、SFT、DPO 三个阶段训练小模型。"),
-    ("doc-2", "LoRA 冻结底座，只训练低秩矩阵 A 和 B。"),
-    ("doc-3", "RAG 先从知识库检索文档，再把文档放进上下文。"),
-    ("doc-4", "DPO 用 chosen/rejected 偏好对，不需要奖励模型。"),
-    ("doc-5", "KV Cache 缓存历史 Key/Value，减少重复计算。"),
+    {"id": "doc-1", "title": "训练流程", "text": "LLM-Lab 用 pretrain、SFT、DPO 三个阶段训练小模型。"},
+    {"id": "doc-2", "title": "LoRA", "text": "LoRA 冻结底座，只训练低秩矩阵 A 和 B，因此参数量和显存占用更小。"},
+    {"id": "doc-3", "title": "RAG", "text": "RAG 先从知识库检索文档，再把文档放进上下文，并给出来源引用。"},
+    {"id": "doc-4", "title": "DPO", "text": "DPO 用 chosen/rejected 偏好对，不需要单独训练奖励模型。"},
+    {"id": "doc-5", "title": "KV Cache", "text": "KV Cache 缓存历史 Key/Value，减少重复计算。"},
+    {"id": "doc-6", "title": "SFT", "text": "SFT 用指令-回答对微调模型，只对回答部分计算 loss。"},
+    {"id": "doc-7", "title": "量化", "text": "量化把 fp16 权重压到 int8 或 4bit，用更小显存推理。"},
+    {"id": "doc-8", "title": "Agent", "text": "Agent 通过工具调用完成计算和查询，失败时把错误作为观察。"},
 ]
 
 
 def tokenize(text: str) -> list[str]:
-    return [token for token in text.lower().replace("，", " ").replace("。", " ").split() if token]
+    """中文没有空格，按单字 + 相邻 bigram 切；英文数字按词切。"""
+    text = text.lower()
+    words = re.findall(r"[a-z0-9]+", text)
+    chars = re.findall(r"[\u4e00-\u9fff]", text)
+    bigrams = ["".join(pair) for pair in zip(chars, chars[1:])]
+    return words + chars + bigrams
 
 
 def vectorize(text: str, vocabulary: list[str]) -> list[float]:
@@ -45,30 +54,77 @@ def cosine(a: list[float], b: list[float]) -> float:
     return dot / (norm_a * norm_b) if norm_a and norm_b else 0.0
 
 
-def retrieve(query: str, top_k: int = 2) -> list[tuple[float, str, str]]:
-    vocabulary = sorted({word for _, text in DOCUMENTS for word in tokenize(text)})
+def retrieve(query: str, top_k: int = 3) -> list[tuple[float, dict]]:
+    corpus = [document["title"] + " " + document["text"] for document in DOCUMENTS]
+    vocabulary = sorted({token for text in corpus for token in tokenize(text)})
     query_vector = vectorize(query, vocabulary)
     scored = [
-        (cosine(query_vector, vectorize(text, vocabulary)), doc_id, text)
-        for doc_id, text in DOCUMENTS
+        (cosine(query_vector, vectorize(text, vocabulary)), document)
+        for text, document in zip(corpus, DOCUMENTS)
     ]
-    return sorted(scored, reverse=True)[:top_k]
+    return sorted(scored, key=lambda pair: pair[0], reverse=True)[:top_k]
+
+
+def terms(text: str) -> set[str]:
+    """只保留有信息的词：英文词和中文 bigram，丢掉单字噪声。"""
+    return {token for token in tokenize(text) if len(token) > 1}
+
+
+def rerank(query: str, candidates: list[tuple[float, dict]]) -> list[tuple[float, dict]]:
+    """用“词面覆盖率 + 标题命中”模拟 cross-encoder 重排。"""
+    query_terms = terms(query)
+    rescored = []
+    for recall_score, document in candidates:
+        doc_terms = terms(document["title"] + " " + document["text"])
+        coverage = len(query_terms & doc_terms) / max(len(query_terms), 1)
+        title_bonus = 0.5 if terms(document["title"]) & query_terms else 0.0
+        rescored.append((coverage + title_bonus, document, recall_score))
+    return sorted(rescored, key=lambda item: item[0], reverse=True)
+
+
+def generate(query: str, reranked: list[tuple[float, dict]], threshold: float = 0.25) -> str:
+    if not reranked or reranked[0][0] < threshold:
+        return "没有找到足够相关的依据，无法回答。请补充文档或换个问法。"
+    best_score, document, _ = reranked[0]
+    return (
+        f"答案：根据《{document['title']}》，{document['text']}\n"
+        f"依据：{document['id']}（rerank={best_score:.2f}）"
+    )
 
 
 def main():
     configure_console_output()
-    print("=" * 62)
+    print("=" * 66)
     print("  Lab 25: RAG 检索增强")
-    print("=" * 62)
+    print("=" * 66)
     print()
-    queries = ["LoRA 怎么省参数？", "DPO 需要奖励模型吗？", "如何缓存历史 Key Value？"]
+
+    queries = [
+        "LoRA 微调为什么省显存？",
+        "DPO 需要奖励模型吗？",
+        "如何缓存历史 Key Value？",
+        "今天北京的天气怎么样？",
+    ]
     for query in queries:
         print(f"  Query: {query}")
-        for score, doc_id, text in retrieve(query):
-            print(f"    {doc_id}  score={score:.3f}  {text}")
+        candidates = retrieve(query, top_k=3)
+        print("  召回:")
+        for score, document in candidates:
+            print(f"    {document['id']}  score={score:.3f}  {document['title']}")
+
+        reranked = rerank(query, candidates)
+        print("  重排:")
+        for score, document, recall_score in reranked:
+            print(f"    {document['id']}  rerank={score:.2f}  (召回 {recall_score:.3f})  "
+                  f"{document['title']}")
+
+        print("  生成:")
+        for line in generate(query, reranked).splitlines():
+            print(f"    {line}")
         print()
-    print("结论：RAG 的上限首先由召回率决定；")
-    print("      检索不到正确文档，生成模型只能凭空编造。")
+
+    print("结论：RAG 的上限首先由召回率决定；rerank 只能在候选里挑，")
+    print("      候选里没有正确文档时，正确行为是拒答，而不是让模型编造。")
 
 
 if __name__ == "__main__":
