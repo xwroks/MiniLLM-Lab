@@ -5,6 +5,8 @@ from pathlib import Path
 
 DEFAULT_CONFIG_PATH = Path(__file__).with_name("default_config.yaml")
 from .schema import (
+    DEFAULT_DATASET_FILES,
+    DataConfig,
     ExperimentConfig,
     HardwareConfig,
     ModelConfig,
@@ -12,6 +14,8 @@ from .schema import (
 )
 
 __all__ = [
+    "DEFAULT_DATASET_FILES",
+    "DataConfig",
     "ExperimentConfig",
     "HardwareConfig",
     "ModelConfig",

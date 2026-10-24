@@ -52,6 +52,39 @@ def test_training_change_changes_fingerprint():
     assert first.fingerprint() != second.fingerprint()
 
 
+def test_data_files_default_and_override():
+    from llm_lab.config import DEFAULT_DATASET_FILES, ExperimentConfig
+
+    default = ExperimentConfig.from_mapping(sample_mapping())
+    assert default.data.files == DEFAULT_DATASET_FILES
+    assert default.data.raw_dir == "data/raw"
+
+    raw = sample_mapping()
+    raw["data"] = {
+        "raw_dir": "corpus/raw",
+        "files": {"pretrain": "pre.jsonl"},
+    }
+    custom = ExperimentConfig.from_mapping(raw)
+    assert custom.data.raw_dir == "corpus/raw"
+    assert custom.data.files["pretrain"] == "pre.jsonl"
+    # 未指定的阶段沿用默认文件名
+    assert custom.data.files["sft"] == DEFAULT_DATASET_FILES["sft"]
+
+
+def test_data_file_names_reject_directories():
+    from llm_lab.config import ExperimentConfig
+
+    raw = sample_mapping()
+    raw["data"] = {"files": {"pretrain": "sub/pre.jsonl"}}
+    try:
+        ExperimentConfig.from_mapping(raw)
+    except ValueError as exc:
+        message = str(exc)
+    else:
+        raise AssertionError("包含目录的语料文件名未被拒绝")
+    assert "data.files.pretrain" in message
+
+
 def test_invalid_cross_field_constraints_are_reported():
     from llm_lab.config import ExperimentConfig
 
@@ -80,6 +113,8 @@ def main():
     tests = [
         test_semantically_equal_mappings_have_same_fingerprint,
         test_training_change_changes_fingerprint,
+        test_data_files_default_and_override,
+        test_data_file_names_reject_directories,
         test_invalid_cross_field_constraints_are_reported,
     ]
     for test in tests:

@@ -29,6 +29,8 @@ def _prepare(args: argparse.Namespace) -> int:
         seq_lens={stage: getattr(config, stage).seq_len for stage in ("pretrain", "sft", "dpo")},
         offline=args.offline,
         stages=args.stages,
+        dataset_files=config.data.files,
+        raw_dir=config.data.raw_dir,
     )
     return 0
 

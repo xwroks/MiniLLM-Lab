@@ -48,6 +48,8 @@ def _run_prepare(spec: PrepareTaskSpec) -> None:
             for stage in ("pretrain", "sft", "dpo")
         },
         offline=spec.offline,
+        dataset_files=config.data.files,
+        raw_dir=config.data.raw_dir,
     )
 
 

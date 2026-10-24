@@ -70,6 +70,18 @@ model:
     num_kv_heads: 4
     vocab_size: 6400
 
+# ---------- 数据配置 ----------
+data:
+  # 原始数据目录；相对路径按项目根目录计算
+  raw_dir: "data/raw"
+
+  # 三个阶段对应的语料文件名（只写文件名，不要带子目录）
+  # 改文件名只需改这里，prepare 与转换器会同步读取
+  files:
+    pretrain: "pretrain.jsonl"
+    sft: "sft.jsonl"
+    dpo: "dpo.jsonl"
+
 # ---------- 训练配置 ----------
 training:
   # 数据量档位

@@ -32,7 +32,18 @@ checkpoints/
 
 ## 二、必须准备的文件
 
-`pipeline/data/prepare.py` 通过固定文件名识别阶段：
+`prepare` 通过文件名识别阶段。所有语料文件名和数据目录统一由 `user_config.yaml` 的 `data` 段决定：
+
+```yaml
+data:
+  raw_dir: "data/raw"
+  files:
+    pretrain: "pretrain.jsonl"
+    sft: "sft.jsonl"
+    dpo: "dpo.jsonl"
+```
+
+默认目录结构：
 
 ```text
 data/raw/
@@ -40,6 +51,8 @@ data/raw/
 ├── sft.jsonl        # 监督微调
 └── dpo.jsonl        # 偏好对齐
 ```
+
+需要改文件名或换数据目录时，只改 `data` 段即可，`prepare` 和转换器会同步读取，不需要改代码。
 
 只训练某个阶段时，不需要准备全部三个文件；用 `--stages` 指定即可（见第五节）。
 
@@ -237,7 +250,7 @@ uv run python scripts\convert_dataset.py --stage pretrain --input data\raw\_sour
 uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl --source-field content.body
 ```
 
-默认输出：`data/raw/pretrain.jsonl`。
+默认输出：`data/raw/pretrain.jsonl`（由 `data.raw_dir` + `data.files` 决定）。
 
 ### 4.2 SFT
 
@@ -304,6 +317,7 @@ uv run python scripts\convert_dataset.py --stage dpo --input data\raw\_source\pa
 | 参数 | 作用 |
 |---|---|
 | `--output` | 指定输出路径 |
+| `--config user_config.yaml` | 指定配置文件；默认输出名从 `data.files` 读取 |
 | `--limit 10000` | 最多保留多少条 |
 | `--shuffle` | 打乱样本；会占用内存 |
 | `--seed 42` | shuffle 随机种子 |
@@ -558,7 +572,7 @@ uv run LLM-Lab prepare --stages pretrain
 检查：
 
 - 数据集是否在 ModelScope；
-- 文件名是否正好匹配 `DATASET_FILES`；
+- 文件名是否与 `user_config.yaml` 的 `data.files` 一致；
 - 字段格式是否符合本文第二节。
 
 不匹配时请下载后用转换器处理。

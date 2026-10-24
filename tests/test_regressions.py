@@ -122,7 +122,7 @@ def test_prepare_offline_missing_data_has_actionable_error():
             try:
                 prepare.download_dataset("pretrain", offline=True)
             except FileNotFoundError as exc:
-                assert "data/raw" in str(exc) and "离线" in str(exc)
+                assert str(Path(tmpdir)) in str(exc) and "离线" in str(exc)
             else:
                 raise AssertionError("离线缺少数据时必须失败")
         finally:

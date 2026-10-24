@@ -19,6 +19,55 @@ def test_converter_default_outputs_match_prepare_inputs():
     assert {stage: path.name for stage, path in DEFAULT_OUTPUTS.items()} == prepare.DATASET_FILES
 
 
+def test_download_dataset_uses_configured_files_and_dir(tmp_path):
+    custom = {"pretrain": "corpus.jsonl", "sft": "chat.jsonl", "dpo": "pairs.jsonl"}
+    (tmp_path / "chat.jsonl").write_text("{}\n", encoding="utf-8")
+
+    path = prepare.download_dataset(
+        "sft", offline=True, dataset_files=custom, raw_dir=tmp_path
+    )
+
+    assert path == tmp_path / "chat.jsonl"
+
+
+def test_resolve_raw_dir_relative_to_project():
+    assert prepare.resolve_raw_dir() == prepare.RAW_DIR
+    assert prepare.resolve_raw_dir("data/raw") == prepare.ROOT_DIR / "data" / "raw"
+
+
+def test_prepare_all_passes_configured_files(monkeypatch, tmp_path):
+    from pathlib import Path
+
+    seen: dict = {}
+    files = {"pretrain": "p.jsonl", "sft": "s.jsonl", "dpo": "d.jsonl"}
+
+    def fake_download(stage, offline=False, dataset_files=None, raw_dir=None):
+        seen[stage] = (dataset_files, Path(raw_dir))
+        return tmp_path / f"{stage}.jsonl"
+
+    monkeypatch.setattr(prepare, "download_dataset", fake_download)
+    monkeypatch.setattr(prepare, "load_tokenizer", lambda: object())
+    monkeypatch.setattr(
+        prepare,
+        "preprocess_sft",
+        lambda source, tokenizer, seq_len, subset_size: {
+            "stage": "sft",
+            "count": 1,
+            "split": {"val_count": 0},
+        },
+    )
+    monkeypatch.setattr(prepare, "validate_prepared_outputs", lambda *args, **kwargs: None)
+
+    prepare.prepare_all(
+        dataset_files=files,
+        raw_dir=tmp_path,
+        stages="sft",
+        seq_lens={"sft": 8},
+    )
+
+    assert seen == {"sft": (files, tmp_path)}
+
+
 def test_normalize_stages_rejects_unknown_and_empty():
     with pytest.raises(ValueError, match="未知"):
         prepare.normalize_stages("pretrain,unknown")
@@ -31,7 +80,9 @@ def test_prepare_all_only_runs_selected_stage(monkeypatch, tmp_path):
     validated: list[str] = []
 
     monkeypatch.setattr(
-        prepare, "download_dataset", lambda stage, offline=False: tmp_path / f"{stage}.jsonl"
+        prepare,
+        "download_dataset",
+        lambda stage, offline=False, **kwargs: tmp_path / f"{stage}.jsonl",
     )
     monkeypatch.setattr(prepare, "load_tokenizer", lambda: object())
 
@@ -66,7 +117,9 @@ def test_prepare_all_defaults_to_all_stages(monkeypatch, tmp_path):
     validated: list[str] = []
 
     monkeypatch.setattr(
-        prepare, "download_dataset", lambda stage, offline=False: tmp_path / f"{stage}.jsonl"
+        prepare,
+        "download_dataset",
+        lambda stage, offline=False, **kwargs: tmp_path / f"{stage}.jsonl",
     )
     monkeypatch.setattr(prepare, "load_tokenizer", lambda: object())
 

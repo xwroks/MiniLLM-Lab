@@ -9,6 +9,12 @@ hardware:
   memory_safety:
     warn_threshold: 0.85
     on_oom: auto_reduce
+data:
+  raw_dir: data/raw
+  files:
+    pretrain: pretrain.jsonl
+    sft: sft.jsonl
+    dpo: dpo.jsonl
 model:
   size_preset: small
 training:

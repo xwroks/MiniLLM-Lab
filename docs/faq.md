@@ -83,6 +83,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 
 1. **使用本地数据（推荐）**
    把 `pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl` 放到 `data/raw/`。
+   文件名和目录可在 `user_config.yaml` 的 `data` 段修改。
    如果手头是其他格式，先用转换器：
 
    ```bat

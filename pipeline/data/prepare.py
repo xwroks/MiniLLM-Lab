@@ -22,6 +22,7 @@ import numpy as np
 from tqdm import tqdm
 from transformers import AutoTokenizer
 
+from llm_lab.config.schema import DEFAULT_DATASET_FILES
 from llm_lab.data import fingerprint_tokenizer_directory
 
 # 项目根目录
@@ -34,15 +35,19 @@ PROCESSED_DIR = DATA_DIR / "processed"
 # 未配置时，prepare 只读取 data/raw/ 中用户自己放入的 JSONL
 DATASET_ID = os.environ.get("LLM_LAB_DATASET_ID", "").strip()
 
-# 数据集文件名
-DATASET_FILES = {
-    "pretrain": "pretrain.jsonl",
-    "sft": "sft.jsonl",
-    "dpo": "dpo.jsonl",
-}
+# 数据集文件名（默认值；实际以 user_config.yaml 的 data.files 为准）
+DATASET_FILES = dict(DEFAULT_DATASET_FILES)
 
 # 预处理阶段的固定顺序：训练依赖 pretrain → sft → dpo
 VALID_STAGES = ("pretrain", "sft", "dpo")
+
+
+def resolve_raw_dir(raw_dir: str | Path | None = None) -> Path:
+    """把配置里的原始数据目录解析成绝对路径（相对路径按项目根目录计算）。"""
+    if raw_dir is None:
+        return RAW_DIR
+    path = Path(raw_dir).expanduser()
+    return path if path.is_absolute() else ROOT_DIR / path
 
 
 def normalize_stages(stages: str | list[str] | tuple[str, ...] | None = None) -> tuple[str, ...]:
@@ -250,19 +255,34 @@ def _sample_preference_pair(sample: dict) -> tuple[list[dict], str, str]:
     return prompt, chosen_text, rejected_text
 
 
-def download_dataset(stage: str, offline: bool = False) -> Path:
+def download_dataset(
+    stage: str,
+    offline: bool = False,
+    dataset_files: dict[str, str] | None = None,
+    raw_dir: str | Path | None = None,
+) -> Path:
     """
-    从配置的数据集下载数据（需设置 LLM_LAB_DATASET_ID）
+    定位（必要时下载）某个阶段的原始数据
 
     Args:
         stage: 数据阶段 (pretrain / sft / dpo)
+        offline: 禁止下载，仅使用本地文件
+        dataset_files: 阶段 → 文件名的映射；None 用模块默认值
+        raw_dir: 原始数据目录；None 用 data/raw
 
     Returns:
-        下载后的文件路径
+        本地文件路径
     """
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    file_name = DATASET_FILES[stage]
-    target_path = RAW_DIR / file_name
+    files = DATASET_FILES if dataset_files is None else dataset_files
+    if stage not in files:
+        raise ValueError(f"数据配置缺少阶段 {stage!r} 的文件名")
+    file_name = files[stage]
+    if Path(file_name).name != file_name:
+        raise ValueError(f"data.files.{stage} 只能是文件名，不能包含目录: {file_name}")
+
+    directory = resolve_raw_dir(raw_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    target_path = directory / file_name
 
     # 如果已经存在，直接返回
     if target_path.exists():
@@ -270,11 +290,11 @@ def download_dataset(stage: str, offline: bool = False) -> Path:
         return target_path
     if offline:
         raise FileNotFoundError(
-            f"离线模式缺少 {target_path}；请把对应 JSONL 文件放入 data/raw"
+            f"离线模式缺少 {target_path}；请把对应 JSONL 文件放入 {directory}"
         )
     if not DATASET_ID:
         raise FileNotFoundError(
-            f"缺少 {target_path}。请把 JSONL 放入 data/raw，"
+            f"缺少 {target_path}。请把 JSONL 放入 {directory}，"
             "或设置 LLM_LAB_DATASET_ID 指向兼容数据集后重试。"
         )
 
@@ -286,7 +306,7 @@ def download_dataset(stage: str, offline: bool = False) -> Path:
         downloaded = dataset_file_download(
             dataset_id=DATASET_ID,
             file_path=file_name,
-            local_dir=str(RAW_DIR),
+            local_dir=str(directory),
         )
         return Path(downloaded)
     except ImportError:
@@ -829,6 +849,8 @@ def prepare_all(
     seq_lens: dict | None = None,
     offline: bool = False,
     stages: str | list[str] | tuple[str, ...] | None = None,
+    dataset_files: dict[str, str] | None = None,
+    raw_dir: str | Path | None = None,
 ) -> dict:
     """
     预处理数据
@@ -837,13 +859,17 @@ def prepare_all(
         dataset_size: 数据量档位 (miniature / standard)
         seq_len: 统一序列长度（三阶段相同）；给了 seq_lens 则以它为准
         seq_lens: 各阶段独立序列长度，形如 {"pretrain":512,"sft":512,"dpo":512}
-        offline: 禁止下载，仅使用 data/raw 中已有文件
+        offline: 禁止下载，仅使用本地文件
         stages: 只处理指定阶段；None 表示三个阶段全处理
+        dataset_files: 阶段 → 语料文件名；None 用 user_config.yaml 的 data.files
+        raw_dir: 原始数据目录；None 用 user_config.yaml 的 data.raw_dir
 
     Returns:
         各阶段的元信息
     """
     selected = normalize_stages(stages)
+    files = DATASET_FILES if dataset_files is None else dataset_files
+    directory = resolve_raw_dir(raw_dir)
 
     # 各阶段独立 seq_len；没给就用统一的 seq_len
     if seq_lens is None:
@@ -854,6 +880,8 @@ def prepare_all(
     print("  数据预处理")
     print("=" * 60)
     print(f"数据量档位: {dataset_size}")
+    print(f"数据目录: {directory}")
+    print(f"语料文件: " + ", ".join(f"{stage}={files[stage]}" for stage in selected))
     print(f"序列长度: {seq_lens}")
     print(f"预处理阶段: {' → '.join(selected)}")
     print()
@@ -876,7 +904,9 @@ def prepare_all(
     results = {}
     for index, stage in enumerate(selected, start=1):
         print(f"\n[{index}/{len(selected)}] {labels[stage]}...")
-        source_path = download_dataset(stage, offline=offline)
+        source_path = download_dataset(
+            stage, offline=offline, dataset_files=files, raw_dir=directory
+        )
         results[stage] = preprocessors[stage](
             source_path, tokenizer, seq_lens[stage], subset_sizes[stage]
         )

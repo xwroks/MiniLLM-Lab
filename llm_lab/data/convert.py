@@ -1,7 +1,8 @@
 """把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式。
 
 转换器只负责「字段映射 + 清洗 + 去重 + 限量」，不负责下载数据。
-输出文件名与 ``pipeline/data/prepare.py`` 的约定一致：
+输出文件名与 ``pipeline/data/prepare.py`` 的约定一致，并由
+``user_config.yaml`` 的 ``data.raw_dir`` / ``data.files`` 决定（默认）：
 
 - pretrain -> data/raw/pretrain.jsonl
 - sft      -> data/raw/sft.jsonl
@@ -36,14 +37,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
+from llm_lab.config.schema import DEFAULT_DATASET_FILES
+
 ROOT = Path(__file__).resolve().parents[2]
 
 STAGES = ("pretrain", "sft", "dpo")
 
 DEFAULT_OUTPUTS = {
-    "pretrain": ROOT / "data" / "raw" / "pretrain.jsonl",
-    "sft": ROOT / "data" / "raw" / "sft.jsonl",
-    "dpo": ROOT / "data" / "raw" / "dpo.jsonl",
+    stage: ROOT / "data" / "raw" / name
+    for stage, name in DEFAULT_DATASET_FILES.items()
 }
 
 FORMATS = {
@@ -654,6 +656,19 @@ def _print_stats(stats: ConversionStats, *, dry_run: bool) -> None:
         print(f"  输出: {target}")
 
 
+def resolve_default_output(
+    stage: str, config_path: str | Path | None = None
+) -> Path:
+    """按配置解析某阶段的默认输出路径。"""
+    from core.config import load_config
+
+    config = load_config(Path(config_path) if config_path else None)
+    raw_dir = Path(config.data.raw_dir).expanduser()
+    if not raw_dir.is_absolute():
+        raw_dir = ROOT / raw_dir
+    return raw_dir / config.data.files[stage]
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="convert_dataset",
@@ -661,7 +676,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--stage", required=True, choices=STAGES, help="目标阶段")
     parser.add_argument("--input", required=True, help="源文件或目录")
-    parser.add_argument("--output", help="输出文件；默认使用 data/raw 下的约定文件名")
+    parser.add_argument(
+        "--output", help="输出文件；默认按 user_config.yaml 的 data.files 生成"
+    )
+    parser.add_argument(
+        "--config",
+        help="配置文件路径；默认 user_config.yaml（决定 data.raw_dir / data.files）",
+    )
     parser.add_argument(
         "--format",
         default="auto",
@@ -691,9 +712,10 @@ def main(argv: list[str] | None = None) -> int:
     stage = normalize_stage(args.stage)
     try:
         fmt = normalize_format(stage, args.format)
+        output = args.output or resolve_default_output(stage, args.config)
         stats = convert_file(
             args.input,
-            args.output,
+            output,
             options=ConversionOptions(
                 stage=stage,
                 fmt=fmt,
@@ -712,6 +734,9 @@ def main(argv: list[str] | None = None) -> int:
         )
     except ConversionError as exc:
         print(f"错误: {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print(f"配置错误: {exc}", file=sys.stderr)
         return 2
     except OSError as exc:
         print(f"文件读写失败: {exc}", file=sys.stderr)

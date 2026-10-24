@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any, Mapping
 
 
@@ -13,6 +14,22 @@ MODEL_PRESETS = {
     "small": dict(hidden_size=512, num_layers=8, num_heads=8, num_kv_heads=4, vocab_size=6400),
     "standard": dict(hidden_size=768, num_layers=12, num_heads=12, num_kv_heads=4, vocab_size=6400),
 }
+
+# 语料文件名的唯一默认值：prepare 读取、converter 写出都以这里为准。
+# 需要改文件名时只改 user_config.yaml 的 data.files，不必改代码。
+DEFAULT_DATASET_FILES = {
+    "pretrain": "pretrain.jsonl",
+    "sft": "sft.jsonl",
+    "dpo": "dpo.jsonl",
+}
+
+
+@dataclass
+class DataConfig:
+    raw_dir: str = "data/raw"
+    files: dict[str, str] = field(
+        default_factory=lambda: dict(DEFAULT_DATASET_FILES)
+    )
 
 
 @dataclass
@@ -66,6 +83,7 @@ class ExperimentConfig:
     dpo: StageConfig
     dataset_size: str = "miniature"
     seed: int = 42
+    data: DataConfig = field(default_factory=DataConfig)
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> "ExperimentConfig":
@@ -86,6 +104,15 @@ class ExperimentConfig:
                 key for key in hardware_raw
                 if key != "memory_safety"
             )),
+        )
+
+        data_raw = dict(raw.get("data") or {})
+        files_raw = dict(data_raw.get("files") or {})
+        files = dict(DEFAULT_DATASET_FILES)
+        files.update({str(key): str(value) for key, value in files_raw.items()})
+        data = DataConfig(
+            raw_dir=str(data_raw.get("raw_dir", "data/raw")),
+            files=files,
         )
 
         model_raw = dict(raw.get("model", {}))
@@ -125,6 +152,7 @@ class ExperimentConfig:
             dpo=stage("dpo", 5e-7),
             dataset_size=str(training_raw.get("dataset_size", "miniature")),
             seed=int(raw.get("seed", 42)),
+            data=data,
         )
         config.validate()
         return config
@@ -178,6 +206,22 @@ class ExperimentConfig:
             errors.append("hardware.profile 只能是 auto、minimal、balanced 或 throughput")
         if self.dataset_size not in ("miniature", "standard"):
             errors.append("training.dataset_size 只能是 miniature 或 standard")
+        if not self.data.raw_dir.strip():
+            errors.append("data.raw_dir 不能为空")
+        missing_files = set(DEFAULT_DATASET_FILES) - set(self.data.files)
+        if missing_files:
+            errors.append(
+                "data.files 缺少阶段: " + ", ".join(sorted(missing_files))
+            )
+        for stage, name in self.data.files.items():
+            if stage not in DEFAULT_DATASET_FILES:
+                errors.append(f"data.files 含未知阶段: {stage}")
+            elif not name.strip():
+                errors.append(f"data.files.{stage} 不能为空")
+            elif Path(name).name != name or name in (".", ".."):
+                errors.append(
+                    f"data.files.{stage} 只能是文件名，不能包含目录: {name}"
+                )
         if errors:
             raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
 
