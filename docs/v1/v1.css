@@ -126,6 +126,7 @@ body {
 .v1-search-results { display: grid; gap: 12px; margin-top: 18px; }
 .v1-content .chapter:first-child .chapter-header { margin-top: 0; }
 .v1-kicker { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .08em; margin: 0 0 8px; }
+.v1-kicker-sub { display: block; margin-top: 5px; color: var(--text-secondary); font-weight: 500; font-size: 12px; letter-spacing: 0; }
 .v1-hero { padding: 16px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
 .v1-hero h1 { font-family: var(--font-serif); font-size: 38px; line-height: 1.25; margin: 0 0 12px; }
 .v1-hero p { color: var(--text-secondary); margin: 0; max-width: 720px; }

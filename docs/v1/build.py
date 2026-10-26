@@ -343,9 +343,8 @@ def index_page(chapters: list[dict]) -> str:
         cards.append("</div>")
     content = f"""
 <div class="v1-hero">
-  <div class="v1-kicker">LLM-Lab v1 · SINGLE SOURCE</div>
+  <div class="v1-kicker">LLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span></div>
   <h1>从向量到语言模型</h1>
-  <p>所有章节由 <code>docs/v1/content/</code> 生成；分章 HTML、整书 Markdown 和练习索引共享同一份内容。</p>
 </div>
 <div class="v1-grid" style="margin-bottom:22px">
   <a class="v1-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
