@@ -1,6 +1,7 @@
 """文档一致性测试：防止教程里的命令、链接、实验索引随代码演进漂移。"""
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -137,19 +138,29 @@ def test_inline_svgs_are_well_formed():
 
 
 def test_no_active_powershell_script_dependency():
-    ignored = {".venv", "node_modules", ".git", "dist", "runs"}
-    ps1 = [
-        path for path in ROOT.rglob("*.ps1")
+    ignored = {
+        ".venv", "node_modules", ".git", "dist", "build", "runs", "data",
+        ".pytest_cache", ".ruff_cache", "__pycache__", "htmlcov",
+    }
+    forbidden_suffixes = {".ps1", ".psm1", ".psd1", ".cmd", ".vbs"}
+    non_bat_scripts = [
+        path for path in ROOT.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() in forbidden_suffixes
+        and not ignored.intersection(path.parts)
+    ]
+    assert non_bat_scripts == [], f"项目中仍有非 BAT 的 Windows 脚本: {non_bat_scripts}"
+
+    bat_files = [
+        path for path in ROOT.rglob("*.bat")
         if not ignored.intersection(path.parts)
     ]
-    assert ps1 == [], f"项目中仍有 PowerShell 脚本: {ps1}"
-
-    bat_files = [ROOT / "setup.bat", *(ROOT / "scripts").rglob("*.bat")]
     assert bat_files
     for path in bat_files:
         text = read(path).lower()
-        assert "powershell.exe" not in text, f"{path.name} 仍在调用 PowerShell"
+        assert "powershell" not in text, f"{path.name} 仍在调用 PowerShell"
         assert "pwsh" not in text, f"{path.name} 仍在调用 pwsh"
+        assert "executionpolicy" not in text, f"{path.name} 仍提到执行策略"
 
     for name in ["README.md", "docs/faq.md", "docs/guide.md", "docs/training-console.md"]:
         assert "```powershell" not in read(ROOT / name).lower(), f"{name} 仍以 PowerShell 标注代码块"
@@ -278,3 +289,32 @@ def test_version_bump_script_calculates_next_semver():
     assert module.next_version("1.2.3", "patch") == "1.2.4"
     assert module.next_version("1.2.3", "minor") == "1.3.0"
     assert module.next_version("1.2.3", "major") == "2.0.0"
+
+
+def test_project_versions_match_tutorial_version():
+    version = read(TUTORIAL / "VERSION").strip()
+
+    pyproject = read(ROOT / "pyproject.toml")
+    match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
+    assert match, "pyproject.toml 缺少 project.version"
+    assert match.group(1) == version, "pyproject.toml 版本与教程 VERSION 不一致"
+
+    from llm_lab import __version__
+
+    assert __version__ == version, "llm_lab.__version__ 与教程 VERSION 不一致"
+
+    uv_lock = read(ROOT / "uv.lock")
+    lock_match = re.search(
+        r'(?ms)^name = "llm-lab"\r?\nversion = "([^"]+)"', uv_lock
+    )
+    assert lock_match, "uv.lock 缺少 llm-lab 版本"
+    assert lock_match.group(1) == version, "uv.lock 版本与教程 VERSION 不一致"
+
+    console = json.loads(read(ROOT / "console" / "package.json"))
+    assert console["version"] == version, "console/package.json 版本不一致"
+
+    console_lock = json.loads(read(ROOT / "console" / "package-lock.json"))
+    assert console_lock["version"] == version, "console/package-lock.json 根版本不一致"
+    assert console_lock["packages"][""]["version"] == version, (
+        "console/package-lock.json 包版本不一致"
+    )

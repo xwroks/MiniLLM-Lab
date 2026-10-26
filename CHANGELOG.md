@@ -9,7 +9,7 @@
 > **教程版本说明（2026-10-24）**：教程版本史已重置，当前 v1 为唯一维护基线；
 > 旧版教程与 v1/v2 双轨记录不再保留。
 
-## [未发布] - 2026-10-23
+## [未发布] - 2026-10-26
 
 ### 新增
 
@@ -18,8 +18,21 @@
   **每次修改后先运行 `uv run python docs/v1/bump_version.py patch|minor|major`
   计算递增，再运行 `uv run python docs/v1/build.py` 生成站点。**
 - 新增 `docs/v1/HISTORY.md`：按 81 个 Git 提交整理 2026-10-23 至 2026-10-26
-  的版本演进时间线，覆盖 9 个阶段和 `0.1.0`–`1.0.5` 的版本锚点；
-  版本按规则由 `1.0.4` 递增到 `1.0.5`。
+  的版本演进时间线，覆盖 9 个阶段和 `0.1.0`–`1.22.5` 的版本锚点；
+  版本先按规则由 `1.0.4` 递增到 `1.0.5`。
+
+### 变更
+
+- 版本号按指定值由 `1.0.5` 调整为 `1.22.5`；`VERSION`、站点、
+  `CHANGELOG.md` 与 `HISTORY.md` 同步更新。
+- 项目版本对齐：`pyproject.toml`、`llm_lab.__version__`、`uv.lock`、
+  `console/package.json`、`console/package-lock.json` 统一为 `1.22.5`；
+  新增版本一致性测试，防止教程版本与代码版本再次漂移。
+- Windows 脚本检查扩展到全部 `.bat`，并禁止 `.ps1`、`.psm1`、`.psd1`、
+  `.cmd`、`.vbs`；所有 `.bat` 均不得调用 PowerShell。
+- `docs/evaluation-report.md` 的测试基线更新为 `313 passed, 1 skipped`，
+  并标注当前版本 `1.22.5`。
+- 移除本地 SVN 快照归档，版本管理统一为 Git；`1.22.5` 以 Git 提交和标签记录。
 
 ### 修复
 
