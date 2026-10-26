@@ -11,7 +11,7 @@
 <body data-chapter="ch33">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch33"><div class="chapter-header"><span class="chapter-num">33 · 毕业项目</span><h1>领域助手实战</h1><p class="chapter-subtitle">把微调、RAG、Agent 和评估串起来</p></div><div class="chapter-meta"><span class="v1-badge">实战</span><span>⏱ 60 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch27.html">LoRA 与高效微调</a>、<a href="ch28.html">RAG 与向量检索</a>、<a href="ch29.html">Agent 与工具调用</a>、<a href="ch30.html">安全与对齐</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把检索、工具调用、三层护栏和分层评估组装成一条可运行的流水线</li><li>能设计一套带标签的验收集，并给每一层单独算指标</li><li>能根据失败样本定位是检索、生成、工具还是安全问题</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch33"><div class="chapter-header"><span class="chapter-num">33 · 毕业项目</span><h1>领域助手实战</h1><p class="chapter-subtitle">把微调、RAG、Agent 和评估串起来</p></div><div class="chapter-meta"><span class="v1-badge">实战</span><span>⏱ 60 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch27.html">LoRA 与高效微调</a>、<a href="ch28.html">RAG 与向量检索</a>、<a href="ch29.html">Agent 与工具调用</a>、<a href="ch30.html">安全与对齐</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把检索、工具调用、三层护栏和分层评估组装成一条可运行的流水线</li><li>能设计一套带标签的评估集，并给每一层单独算指标</li><li>能根据失败样本定位是检索、生成、工具还是安全问题</li></ul></div><h2>开场问题</h2>
 <p>前面每一章都单独跑通了：LoRA 能省显存、RAG 能带引用、Agent 能调工具、护栏能拦注入。但把它们拼在一起，为什么还是不能上线？</p>
 <p>因为真实请求不会按章节出现。用户可能在一句话里同时要求检索、计算，还夹着一个手机号；检索可能返回空；工具可能超时；模型可能把“没找到”说成“我知道”。<strong>Capstone 考的不是再学一个概念，而是让这些模块在同一条链路上都不互相拆台。</strong></p>
 <h2>项目目标与边界</h2>

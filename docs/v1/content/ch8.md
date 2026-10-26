@@ -10,9 +10,9 @@ duration: 20
 prereq:
 - ch7
 objectives:
-- 区分 MSE 与交叉熵的适用场景
-- 理解「自信且错误」的惩罚
-- 知道标签平滑的作用
+- 能按任务选损失：回归用均方误差（MSE），分类用交叉熵
+- 能解释为什么「自信且错误」会被重罚
+- 能说清标签平滑改了什么、代价是什么
 labs:
 - labs/07_loss_function.py
 commands:

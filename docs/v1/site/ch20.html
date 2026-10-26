@@ -11,7 +11,7 @@
 <body data-chapter="ch20">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">20 · 训练全流程</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 DPO 的偏好对</li><li>知道 reference model 的作用</li><li>解释 beta 的影响</li></ul></div><div class="figure">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">20 · 训练全流程</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
             <rect x="200" y="20" width="200" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
             <text x="300" y="45" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">问题：1+1等于几？</text>

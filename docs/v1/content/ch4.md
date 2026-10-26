@@ -10,9 +10,9 @@ duration: 30
 prereq:
 - ch3
 objectives:
-- 理解梯度的方向含义
-- 知道学习率过大/过小的现象
-- 能手算一次参数更新
+- 能说清梯度指向哪个方向，以及更新时为什么减去梯度
+- 能根据 loss 曲线判断学习率是过大、过小还是合适
+- 能手算一步 w ← w − lr × dL/dw
 labs:
 - labs/03_gradient.py
 - labs/22_optimizers.py

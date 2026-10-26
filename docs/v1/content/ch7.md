@@ -10,9 +10,9 @@ duration: 20
 prereq:
 - ch6
 objectives:
-- 解释非线性激活的必要性
-- 比较 Sigmoid 与 ReLU 的梯度
-- 知道 ReLU 死亡问题
+- 能用一行公式说明两层线性不加激活为什么仍等价于一层
+- 能说出 Sigmoid、Tanh、ReLU 各自在什么区间饱和、梯度如何
+- 能解释 ReLU 死亡怎么发生，以及三种缓解办法
 labs:
 - labs/06_activation.py
 commands:

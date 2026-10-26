@@ -11,7 +11,7 @@
 <body data-chapter="ch17">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">17 · Transformer 核心</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">Tokenizer 分词</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>区分 encoder-only、decoder-only、encoder-decoder</li><li>理解因果掩码的作用</li><li>知道 BERT/GPT/T5 的典型任务</li></ul></div><div class="figure">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">17 · Transformer 核心</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">Tokenizer 分词</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出仅编码器、仅解码器、编码器-解码器三种架构各自的注意力方向和典型任务（BERT / GPT / T5）</li><li>能解释因果掩码在训练时防止了什么，以及仅解码器为什么成为生成式主流</li><li>能说清编码器-解码器的交叉注意力如何把两侧连起来</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
             <rect x="20" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
             <text x="105" y="55" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">仅Encoder</text>

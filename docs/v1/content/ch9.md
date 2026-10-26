@@ -10,9 +10,9 @@ duration: 30
 prereq:
 - ch8
 objectives:
-- 理解链式法则在反向传播中的作用
-- 知道为什么要保存前向激活
-- 解释梯度累加与 zero_grad
+- 能用链式法则手推一个两层网络的梯度
+- 能解释为什么前向要保存中间激活，代价是什么
+- 能说清反向传播（backward）、参数更新（step）和梯度清零（zero_grad）各自做什么，以及不清零会怎样
 labs:
 - labs/08_backprop.py
 commands:

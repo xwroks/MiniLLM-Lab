@@ -11,7 +11,7 @@
 <body data-chapter="ch27">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">27 · 评估与实战</span><h1>LoRA 与高效微调</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 LoRA 的低秩分解 A/B，以及为什么 B 初始化为 0</li><li>能估算 LoRA 与全量微调的参数量、显存差异</li><li>知道 rank、alpha、target_modules 如何影响效果，并能排查常见调参错误</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">27 · 评估与实战</span><h1>LoRA 与高效微调</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清低秩适配（LoRA）为什么只训练两个小矩阵 A/B，以及 B 为什么从 0 开始</li><li>给一层 4096×4096、r=16，能算出 LoRA 参数占比</li><li>能说清秩（rank）、缩放系数（alpha）、目标模块（target_modules）各调什么，以及「固定 alpha 调大 rank」为什么看起来没效果</li></ul></div><h2>开场问题</h2>
 <p>全量 SFT 到底贵在哪？拿一个 7B 模型算一笔账：fp16 权重 14GB，梯度 14GB，Adam 的一阶、二阶动量各 28GB，合计 <strong>84GB</strong>，还没算中间激活。单张 80GB 卡都很紧张。</p>
 <p>但如果你只是想教模型一种回答风格、一套领域术语，真的需要改动全部 70 亿个参数吗？LoRA 的答案是：<strong>不需要，改动量本身是低秩的。</strong></p>
 <h2>最小方案：冻结底座，只学一个低秩修正</h2>

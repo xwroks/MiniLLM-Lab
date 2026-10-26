@@ -11,7 +11,7 @@
 <body data-chapter="ch9">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解链式法则在反向传播中的作用</li><li>知道为什么要保存前向激活</li><li>解释梯度累加与 zero_grad</li></ul></div><div class="figure">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用链式法则手推一个两层网络的梯度</li><li>能解释为什么前向要保存中间激活，代价是什么</li><li>能说清反向传播（backward）、参数更新（step）和梯度清零（zero_grad）各自做什么，以及不清零会怎样</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>

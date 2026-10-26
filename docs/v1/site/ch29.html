@@ -11,7 +11,7 @@
 <body data-chapter="ch29">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">29 · 应用扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 agent 的观察、决策、行动、再观察循环，以及它为什么会失控</li><li>能为一个任务设计最小工具集、参数 schema 和结构化返回值</li><li>知道工具失败、超时、越权和死循环时分别该怎么处理</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">29 · 应用扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出智能体（Agent）循环的四步，并说出每一步的输入输出</li><li>能给一个工具写出包含类型、枚举和必填项的参数模式（schema）</li><li>能列出至少三种失败类型，并给出对应的停止或重试策略</li></ul></div><h2>开场问题</h2>
 <p>用户问：“帮我查一下北京天气，再算一下 18 到 26 度差多少。”</p>
 <p>模型自己不会查天气，算术也可能算错。它需要的不是更多参数，而是<strong>工具</strong>：一个查天气的接口，一个计算器。</p>
 <p>但接上工具只是开始。真正难的是：工具报错怎么办？超时怎么办？模型想删库怎么办？它反复调用同一个工具怎么办？</p>

@@ -11,7 +11,7 @@
 <body data-chapter="ch15">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch15"><div class="chapter-header"><span class="chapter-num">15 · Transformer 核心</span><h1>Transformer 架构</h1><p class="chapter-subtitle">注意力、残差与 FFN 的组合</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch14.html">注意力机制</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 Transformer 的残差与 LayerNorm</li><li>知道 Pre-LN/Post-LN 的差异</li><li>解释 FFN 和位置编码的作用</li></ul></div><div class="figure">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch15"><div class="chapter-header"><span class="chapter-num">15 · Transformer 核心</span><h1>Transformer 架构</h1><p class="chapter-subtitle">注意力、残差与 FFN 的组合</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch14.html">注意力机制</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出解码器一层：注意力 → 残差 → 归一化 → FFN → 残差</li><li>能说清前置归一化（Pre-LN）与后置归一化（Post-LN）的差异和取舍</li><li>能解释 FFN 为什么先升维再降维，以及位置编码补了什么</li></ul></div><div class="figure">
 <svg viewBox="0 0 450 380" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow15" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>

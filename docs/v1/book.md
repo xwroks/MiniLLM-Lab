@@ -241,6 +241,10 @@ uv run python quickstart.py
           文字 → 切成 Token → 变成向量(Embedding) → Transformer 处理 → 预测下一个字 → 对比正确答案算误差 → 反向调整参数 → 重复
         </div>
         
+### tiny 和 small 差在哪？
+
+`quickstart.py` 用的是 **tiny** 级配置：4 层、256 维，约 450 万参数，普通电脑也能在几分钟内跑完。项目里还有 **small** 档：8 层、512 维，参数量、训练时间和显存都比 tiny 大几倍。先用 tiny 确认环境、数据和路径都没问题，再换 small 观察模型变大后 loss 和生成质量怎么变。
+
 ### 代码精读：quickstart.py 每一步在干什么
 
         

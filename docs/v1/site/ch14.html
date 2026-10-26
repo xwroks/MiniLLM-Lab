@@ -11,7 +11,7 @@
 <body data-chapter="ch14">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">14 · Transformer 核心</span><h1>注意力机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 Q、K、V 各自的职责</li><li>能解释缩放点积注意力和因果掩码</li><li>知道多头注意力为什么有用</li></ul></div><div class="figure">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">14 · Transformer 核心</span><h1>注意力机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=softmax(QKᵀ/√d_k)V，并说清 Q（查询）、K（键）、V（值）各自负责什么</li><li>能说清为什么要除以 √d_k，以及因果掩码在训练和推理时的作用</li><li>知道多头注意力为什么有用，以及注意力的 O(n²) 来自哪里</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow14" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>

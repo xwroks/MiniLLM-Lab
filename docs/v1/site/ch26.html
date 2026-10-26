@@ -11,7 +11,7 @@
 <body data-chapter="ch26">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">26 · 评估与实战</span><h1>评估与基准</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能区分 accuracy、precision、recall 和 F1，并说明类别不均衡时该看哪个</li><li>能根据误报/漏报成本选择分类阈值，而不是默认 0.5</li><li>能设计一个最小的离线评估集，并说清 benchmark 为什么不能当验收标准</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">26 · 评估与实战</span><h1>评估与基准</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出混淆矩阵，并算出准确率（accuracy）、精确率（precision）、召回率（recall）和 F1</li><li>能根据误报/漏报成本选分类阈值，而不是默认 0.5</li><li>能设计一套最小离线评估集，并说清基准测试（benchmark）为什么不能当验收标准</li></ul></div><h2>开场问题</h2>
 <p>模型训练完了，loss 从 2.1 降到 0.8，验证集也在降，为什么上线后用户还是说不好用？</p>
 <p>因为 <strong>loss 衡量的是“下一个词猜得准不准”，不是“这件事办没办成”</strong>。用户说“帮我退款”，模型回了一段语气很顺、但没有调用退款接口的话——交叉熵很低，任务成功率是 0。反过来，一个只会回答“我不知道”的模型，loss 也不会难看，但用户不会满意。</p>
 <p>评估要回答的其实只有一个问题：<strong>在同一套固定样本上，改完这版之后，模型是变好了还是变差了？</strong> 所有指标都是为这个问题服务的。</p>

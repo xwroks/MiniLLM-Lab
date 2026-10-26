@@ -10,9 +10,9 @@ duration: 25
 prereq:
 - ch12
 objectives:
-- 理解 FFNN 语言模型的结构
-- 知道连续表示如何缓解稀疏
-- 解释固定上下文窗口的限制
+- 能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状
+- 能解释连续表示为什么能泛化到没见过的词组合
+- 能说清固定窗口限制了什么，以及窗口变长的代价
 labs:
 - labs/17_ffnn_lm.py
 commands:

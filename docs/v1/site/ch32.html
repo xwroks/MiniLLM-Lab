@@ -11,7 +11,7 @@
 <body data-chapter="ch32">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch32"><div class="chapter-header"><span class="chapter-num">32 · 高级工程</span><h1>长上下文与位置外推</h1><p class="chapter-subtitle">位置外推、滑窗与注意力成本</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解绝对位置编码和 RoPE 在外推时的不同表现</li><li>能估算长上下文下的注意力计算量与 KV Cache 显存</li><li>知道位置插值、NTK、YaRN 和滑窗各自解决什么问题、代价是什么</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch32"><div class="chapter-header"><span class="chapter-num">32 · 高级工程</span><h1>长上下文与位置外推</h1><p class="chapter-subtitle">位置外推、滑窗与注意力成本</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释绝对位置编码和旋转位置编码（RoPE）在外推时分别缺什么</li><li>能写出注意力对数与键值缓存（KV Cache）的估算公式，并算出 128K、32 层模型的 KV 大小</li><li>能说清位置插值（PI）、NTK、YaRN 和继续预训练各自解决哪一层问题</li></ul></div><h2>开场问题</h2>
 <p>把上下文窗口从 4K 扩到 128K，模型就能记住整本书吗？</p>
 <p>通常不能。长度翻 32 倍，带来的是三个独立的问题：位置编码没见过那么远的位置，注意力和 KV Cache 的成本按平方或线性爆炸，以及关键信息落在中间时被忽略。<strong>把 <code>max_seq_len</code> 调大只是第一步，而且是最便宜的一步。</strong></p>
 <h2>最小方案：三道关一起过</h2>

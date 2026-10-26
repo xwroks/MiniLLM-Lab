@@ -10,9 +10,9 @@ duration: 25
 prereq:
 - ch2
 objectives:
-- 写出神经元前向公式
-- 理解偏置的作用
-- 解释单层感知机为什么不能解 XOR
+- 能写出 y = activation(w·x + b)，并说出每个符号的形状
+- 能解释偏置如何平移激活阈值
+- 能画一条直线说明单层感知机为什么分不开异或（XOR）
 labs:
 - labs/05_neuron.py
 commands:

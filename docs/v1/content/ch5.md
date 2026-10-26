@@ -10,9 +10,9 @@ duration: 25
 prereq:
 - ch4
 objectives:
-- 理解概率分布与交叉熵
-- 知道 softmax 的数值稳定技巧
-- 解释 temperature 的作用
+- 能写出 softmax 和交叉熵公式，并说清正确类概率越低 loss 为什么越大
+- 知道 softmax 为什么要先减去最大值
+- 能说清温度 T 如何改变概率分布
 labs:
 - labs/04_probability.py
 - labs/18_softmax.py

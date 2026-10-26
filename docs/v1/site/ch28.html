@@ -11,7 +11,7 @@
 <body data-chapter="ch28">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.4</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch28"><div class="chapter-header"><span class="chapter-num">28 · 应用扩展</span><h1>RAG 与向量检索</h1><p class="chapter-subtitle">先检索，再让模型带着证据回答</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12.html">词向量 Embedding</a>、<a href="ch21.html">推理与部署</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>理解 RAG 的索引、召回、重排、生成四段流程</li><li>能解释 chunk、embedding、top-k 和 rerank 各自影响哪一段</li><li>能根据失败样本判断该修检索还是修生成，并给出拒答条件</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch28"><div class="chapter-header"><span class="chapter-num">28 · 应用扩展</span><h1>RAG 与向量检索</h1><p class="chapter-subtitle">先检索，再让模型带着证据回答</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12.html">词向量 Embedding</a>、<a href="ch21.html">推理与部署</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「索引 → 召回 → 重排 → 生成」四段，并说出每段的输入输出</li><li>能解释切块（chunk）大小、向量化（embedding）、召回数量（top-k）、重排（rerank）各自影响哪一段</li><li>能根据一条失败样本判断该先修检索还是先修生成，并说清什么时候该拒答</li></ul></div><h2>开场问题</h2>
 <p>模型不知道你公司的内部文档，也不能凭记忆回答昨天刚更新的政策。把整份知识库塞进上下文既贵又容易超长，怎么办？</p>
 <p>RAG（Retrieval-Augmented Generation）的答案是：<strong>先查资料，再回答问题</strong>。模型不再“凭记忆答”，而是“带着证据答”。</p>
 <p>但它不是“接个向量库”就完事。检索错一个环节，后面全错——而且模型会非常自信地把错误证据复述出来。</p>
