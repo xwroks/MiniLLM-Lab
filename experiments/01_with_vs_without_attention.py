@@ -9,8 +9,9 @@
 每条序列是 [SPLIT, k1..kL, SPLIT, k1..kL]，模型做标准的下一词预测。
 要点：k1..kL 是随机抽的、每条样本只出现一次，第二段必须「照抄」第一段。
 - 有注意力的模型可以「回头看第一段 k_i 的下一个是谁」→ 理论上 loss 可以接近 0；
-- 没有注意力的模型孤立处理每个位置（当前位置 + 绝对位置），而第二段的下个 token
-  在信息上均匀随机（31 选 1），它的理论下限就是 ln(31) ≈ 3.43。
+- 没有注意力的模型孤立处理每个位置（当前位置 + 绝对位置），而第二段的下个 key
+  在信息上均匀随机（31 选 1）：单看 key 位置，均匀猜测的交叉熵参考值是 ln(31) ≈ 3.43；
+  整条序列的平均 loss 还会被 BOS/SPLIT 等确定位置拉低一些。
 随机数据做不出这个结论——任务里必须有「可以回头看的结构」，这是本实验的灵魂。
 
 对照的公平性（每个控制变量都要保持）：
@@ -330,8 +331,8 @@ def main():
     print("[1] 生成复制任务数据...")
     input_ids, labels, _ = build_dataset(NUM_SAMPLES, TASKS_SEED)
     print(f"  ✅ 生成了 {NUM_SAMPLES} 条（序列长 {SEQ_LEN}，内容词表 {KEY_VOCAB}）")
-    print(f"  理论参考：无注意力模型的下限 ≈ ln({KEY_VOCAB}) = {math.log(KEY_VOCAB):.3f}"
-          f"（{KEY_VOCAB} 个等可能 token 的不确定性）")
+    print(f"  理论参考：key 位置均匀猜测的交叉熵 ≈ ln({KEY_VOCAB}) = {math.log(KEY_VOCAB):.3f}"
+          f"（{KEY_VOCAB} 个等可能 token 的不确定性；整条序列均值会因确定位置略低）")
     print()
 
     model_with = ModelWithAttention(VOCAB_SIZE, HIDDEN, ATTN_HEADS, NUM_LAYERS, SEQ_LEN)
@@ -375,9 +376,9 @@ def main():
     if loss_with < loss_without - 0.05:
         improvement = (loss_without - loss_with) / loss_without * 100
         print(f"  有 attention 的模型 loss 更低：{loss_with:.4f} vs {loss_without:.4f}")
-        print(f"  无注意力臂贴着理论下限 ln({KEY_VOCAB})≈{math.log(KEY_VOCAB):.2f}，"
-              "它对下个 key 其实一无所知")
-        print(f"  注意力臂的 loss 显著低于该下限 → 它真的在「回头看并照抄」")
+        print(f"  无注意力臂停在 ln({KEY_VOCAB})≈{math.log(KEY_VOCAB):.2f} 附近"
+              "（略低来自 BOS/SPLIT 等确定位置），它对下个 key 基本一无所知")
+        print(f"  注意力臂的 loss 明显低于该参考值 → 它真的在「回头看并照抄」")
         print(f"  差距 {improvement:.1f}%")
     else:
         print(f"  ⚠ 本机运行下注意力优势不明显（{loss_with:.4f} vs {loss_without:.4f}）。")

@@ -233,6 +233,11 @@ def bench_precision_checkpoint(device: str, hw):
 
     print("  解读：AMP 让激活显存减半、矩阵乘更快，而 loss 几乎不变；")
     print("        再开梯度检查点，显存进一步下降，代价是慢一些（反向时重算部分前向）。")
+    if len(results) >= 2:
+        before, after = results[-2][1], results[-1][1]
+        if before > 0:
+            overhead = (after / before - 1) * 100
+            print(f"  本机实测：检查点让这一步慢 {overhead:.0f}%（模型越大、层数越多，比例会变化）。")
     return results
 
 
@@ -314,7 +319,7 @@ def main():
      长序列又快又省显存 —— 项目默认开启。
   2. 混合精度 AMP(bf16/fp16)：激活显存约减半、矩阵乘更快，loss 几乎不变；
      硬件支持 bf16 时优先 bf16（无需梯度缩放），老卡自动回退 fp16+GradScaler。
-  3. 梯度检查点：用约 15~25% 的额外时间，换来激活显存大幅下降，
+  3. 梯度检查点：用额外重算时间（本机实测见上方 B/C 表）换激活显存大幅下降，
      显存紧张（小卡 / 大模型 / DPO 双模型）时自动开启。
   4. KV Cache：推理生成从"每步全量重算"变"增量计算"，长文本提速明显，
      且贪心解码下与朴素路径逐 token 一致（只是省算力，不改变输出）。

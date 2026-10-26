@@ -150,7 +150,12 @@ def rewrite_for_site(body: str) -> str:
 def rewrite_for_book(body: str) -> str:
     body = body.replace('](../site/demos/', '](site/demos/')
     body = body.replace('href="../site/demos/', 'href="site/demos/')
-    return body.replace('href="basics.html#', 'href="site/basics.html#')
+    # book.md 位于 docs/v1/，章节页在 site/ 下，站内链接要补 site/ 前缀。
+    return re.sub(
+        r'href="((?:ch\d+b?|basics)\.html(?:#[^"]*)?)"',
+        r'href="site/\1"',
+        body,
+    )
 
 
 def sidebar(chapters: list[dict], current: str | None = None) -> str:
