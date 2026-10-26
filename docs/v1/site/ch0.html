@@ -11,7 +11,7 @@
 <body data-chapter="ch0">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.2</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.0.3</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a class="active" data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -85,7 +85,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch0"><div class="chapter-header"><span class="chapter-num">00 · 入门</span><h1>AI 是什么</h1><p class="chapter-subtitle">从程序、机器学习到语言模型</p></div><div class="chapter-meta"><span class="v1-badge">入门</span><span>⏱ 10 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>区分普通程序与机器学习</li><li>解释大模型为什么在预测下一个 token</li><li>知道 Token、训练和推理分别是什么</li></ul></div><h3>先打个比方</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch0"><div class="chapter-header"><span class="chapter-num">00 · 入门</span><h1>AI 是什么</h1><p class="chapter-subtitle">从程序、机器学习到语言模型</p></div><div class="chapter-meta"><span class="v1-badge">入门</span><span>⏱ 10 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>区分普通程序与机器学习，并说明大模型属于哪一类</li><li>解释「预测下一个 token」如何生成完整文本</li><li>知道 Token、训练和推理分别是什么</li></ul></div><h3>先打个比方</h3>
 <p>你用计算器算 1+1，它永远等于 2——这是<strong>普通程序</strong>，人把规则写死，机器照着执行。</p>
 <p>但如果你给机器看一万张猫的照片，它自己总结出「猫有尖耳朵、胡须、四条腿」的规律，再给它一张新照片，它能判断「这是猫」——这就是<strong>机器学习</strong>，机器从数据里自己找规律。</p>
 <p>大模型就是机器学习的一种：给它看海量的文字，它自己学会「下一个字该接什么」，于是就能聊天、写文章、写代码。</p>
@@ -95,8 +95,15 @@
 <div class="callout-title">AI 的家族树</div>
           AI（人工智能） ⊃ 机器学习（让机器从数据中学） ⊃ 深度学习（用多层神经网络学） ⊃ 大语言模型（用海量文字训练的深度学习模型）
         </div>
-<p><strong>大模型的本质只有一句话</strong>：给它前面的文字，它预测下一个字最可能是什么。反复预测，就生成了一段完整的话。</p>
-<p>比如输入「今天天气真」，模型算出下一个字的概率：「好」60%、「热」20%、「冷」5%……它挑概率最高的「好」，然后输入变成「今天天气真好」，再猜下一个字。</p>
+<p><strong>大模型的本质只有一句话</strong>：给它前面的文字，它预测下一个 token（文本的最小单位，可以粗略理解为一个字或一个词片段）最可能是什么。反复预测，就生成了一段完整的话。</p>
+<p>比如输入「今天天气真」，模型算出下一个 token 的概率（这里按字示意）：「好」60%、「热」20%、「冷」5%……它挑概率最高的「好」，然后输入变成「今天天气真好」，再猜下一个 token。</p>
+<h3>三个关键词：Token、训练、推理</h3>
+<ul>
+<li><strong>Token</strong>：模型读写文本的最小单位，不等于一个字。中文里一个 token 可能是一个字或一个词，英文里可能只是半个单词；上下文窗口、计费和截断都按 token 算。分词细节见 <a href="ch16.html">第 16 章 Tokenizer</a>。</li>
+<li><strong>训练</strong>：拿大量文本反复做「预测下一个 token」的练习，算 loss、反向传播、更新参数。训练会改变模型参数。</li>
+<li><strong>推理</strong>：训练完成后，用固定参数根据输入生成输出。推理不改参数，只是反复做前向计算；日常聊天、调用 API 都属于推理。</li>
+</ul>
+<p>一句话：训练是「改参数」，推理是「用参数」，Token 是两者共同处理的文本单位。</p>
 <h3>3 分钟数学速览</h3>
 <p>别慌，不需要你会算，只要知道这几个词在说什么就行：</p>
 <ul>
