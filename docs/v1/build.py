@@ -38,13 +38,9 @@ SITE_VERSION = "1.0.1"
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
 
 
-def version_badge() -> str:
-    """站内统一的版本标识；title/aria-label 便于读懂这个数字的含义。"""
-    label = f"教程站点版本 {SITE_VERSION}"
-    return (
-        f'<span class="v1-version-badge" title="{label}" aria-label="{label}">'
-        f"v{SITE_VERSION}</span>"
-    )
+def version_line() -> str:
+    """侧栏与首页作者行下方的版本标识，保持两处文案和数字一致。"""
+    return f'<span class="v1-version-line">版本：{SITE_VERSION}</span>'
 
 CODE_LABELS = {
     "text": "终端",
@@ -174,7 +170,7 @@ def rewrite_for_book(body: str) -> str:
 def sidebar(chapters: list[dict], current: str | None = None) -> str:
     parts = [
         '<aside class="v1-sidebar">',
-        f'<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统{version_badge()}</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span></a></div>',
+        f'<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span>{version_line()}</a></div>',
         '<nav class="v1-nav">',
     ]
     last_section = None
@@ -361,7 +357,7 @@ def index_page(chapters: list[dict]) -> str:
         cards.append("</div>")
     content = f"""
 <div class="v1-hero">
-  <div class="v1-kicker">LLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span><span class="v1-kicker-version">版本：{SITE_VERSION}</span></div>
+  <div class="v1-kicker">LLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span>{version_line()}</div>
   <h1>从向量到语言模型</h1>
 </div>
 <div class="v1-grid" style="margin-bottom:22px">

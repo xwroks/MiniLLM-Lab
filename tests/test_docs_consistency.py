@@ -251,20 +251,15 @@ def test_basics_page_covers_ten_lessons():
         assert f'id="basic{index}"' in text, f"缺少基础 {index}"
 
 
-def test_site_pages_show_consistent_version_badge():
-    pattern = re.compile(r'class="v1-version-badge"[^>]*>v(\d+\.\d+\.\d+)<')
+def test_site_pages_show_consistent_version():
+    pattern = re.compile(r'class="v1-version-line">版本：(\d+\.\d+\.\d+)<')
     pages = sorted(SITE.glob("*.html"))
     assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
     versions: set[str] = set()
     for page in pages:
         matches = pattern.findall(read(page))
-        assert matches, f"{page.name} 缺少 X.Y.Z 版本号"
+        assert matches, f"{page.name} 缺少「版本：X.Y.Z」"
         versions.update(matches)
     assert len(versions) == 1, f"各页面版本号不一致: {sorted(versions)}"
-    # 首页在作者行下方再用文字标一次「版本：X.Y.Z」，与侧栏徽标一致。
-    label = re.search(
-        r'class="v1-kicker-version">版本：(\d+\.\d+\.\d+)<',
-        read(SITE / "index.html"),
-    )
-    assert label, "首页作者行下方应显示「版本：X.Y.Z」"
-    assert label.group(1) in versions
+    # 侧栏版本在每页都有；首页作者行下方再显示一次，两处位置相同。
+    assert len(pattern.findall(read(SITE / "index.html"))) >= 2, "首页作者行下方应有版本"
