@@ -91,7 +91,8 @@ setup.bat -WithData
 uv run LLM-Lab doctor
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
-          <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>[PASS] data.pretrain: xxxx 条，seq_len=512<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
+          <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] python: Python 3.12.x (Windows)<br>[PASS] dependency.torch: torch x.x.x<br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>结果: READY<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
+          <p style="margin-top:6px;font-size:13px;color:var(--text-secondary)">注意：`doctor` 只查环境和显存，不查数据。要确认预训练数据可用，再运行 `uv run LLM-Lab ready --stage pretrain`，它会额外打印 `[PASS] data.pretrain`。</p>
           <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>
         </div>
 

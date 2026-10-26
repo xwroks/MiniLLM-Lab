@@ -5,6 +5,7 @@ Lab 14: Transformer 拆解——大模型的骨架
 - 理解 Transformer 的每个组件
 - 看到位置编码、多头注意力、FFN、残差连接如何配合
 - 理解一个 Transformer 层的完整计算流程
+- 亲手核对每头维度、Q/K/V/Wo 投影参数量和单次前向耗时
 - 知道 GPT 是解码器-only 的 Transformer
 
 用法：
@@ -12,10 +13,12 @@ Lab 14: Transformer 拆解——大模型的骨架
 """
 
 import sys
+import time
 from pathlib import Path
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
@@ -23,8 +26,76 @@ sys.path.insert(0, str(ROOT_DIR))
 from core.output import configure_console_output
 
 
+class MiniMHA(nn.Module):
+    """最小多头自注意力：Q/K/V 投影 → 分头 → 因果注意力 → 拼接 → 输出投影。"""
+
+    def __init__(self, d_model: int, n_heads: int):
+        super().__init__()
+        if d_model % n_heads != 0:
+            raise ValueError(f"d_model={d_model} 必须能被 n_heads={n_heads} 整除")
+        self.n_heads = n_heads
+        self.head_dim = d_model // n_heads
+        # 和 pipeline/model/architecture.py 一致：投影层不带 bias
+        self.q_proj = nn.Linear(d_model, d_model, bias=False)
+        self.k_proj = nn.Linear(d_model, d_model, bias=False)
+        self.v_proj = nn.Linear(d_model, d_model, bias=False)
+        self.out_proj = nn.Linear(d_model, d_model, bias=False)
+
+    def _split_heads(self, x: torch.Tensor) -> torch.Tensor:
+        batch, seq_len, _ = x.shape
+        return x.view(batch, seq_len, self.n_heads, self.head_dim).transpose(1, 2)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        q = self._split_heads(self.q_proj(x))
+        k = self._split_heads(self.k_proj(x))
+        v = self._split_heads(self.v_proj(x))
+        attn = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        batch, _, seq_len, _ = attn.shape
+        merged = attn.transpose(1, 2).contiguous().view(
+            batch, seq_len, self.n_heads * self.head_dim
+        )
+        return self.out_proj(merged)
+
+
+class MiniTransformerLayer(nn.Module):
+    """Pre-LN 结构：x = x + Attn(LN(x)); x = x + FFN(LN(x))。"""
+
+    def __init__(self, d_model: int, n_heads: int, ffn_ratio: int = 4):
+        super().__init__()
+        self.norm1 = nn.LayerNorm(d_model)
+        self.attn = MiniMHA(d_model, n_heads)
+        self.norm2 = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, d_model * ffn_ratio),
+            nn.GELU(),
+            nn.Linear(d_model * ffn_ratio, d_model),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = x + self.attn(self.norm1(x))
+        x = x + self.ffn(self.norm2(x))
+        return x
+
+
+def count_parameters(module: nn.Module) -> int:
+    return sum(p.numel() for p in module.parameters())
+
+
+def time_forward(module: nn.Module, x: torch.Tensor, repeats: int = 200) -> float:
+    """返回单次前向的平均耗时（秒）；先 warmup 排除首次编译/分配开销。"""
+    module.eval()
+    with torch.no_grad():
+        for _ in range(10):
+            module(x)
+        start = time.perf_counter()
+        for _ in range(repeats):
+            module(x)
+    return (time.perf_counter() - start) / repeats
+
+
 def main():
     configure_console_output()
+    torch.manual_seed(0)
     print("=" * 60)
     print("  Lab 14: Transformer 拆解")
     print("=" * 60)
@@ -70,8 +141,31 @@ def main():
     print("[3] 多头自注意力——每个头关注不同的关系")
     print()
     n_heads = 4
-    head_dim = d_model // n_heads
+    attn = MiniMHA(d_model, n_heads)
+    head_dim = attn.head_dim
     print(f"  向量维度 {d_model} = {n_heads}头 × {head_dim}维/头")
+    print()
+    x = torch.randn(batch, seq_len, d_model)
+    with torch.no_grad():
+        attn_out = attn(x)
+    print(f"  输入形状 (batch, seq, d_model): {tuple(x.shape)}")
+    print(f"  输出形状: {tuple(attn_out.shape)}（和输入完全一致）")
+    print()
+    print("  四个投影矩阵（无 bias）的参数量：")
+    print(f"    Q 投影  d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.q_proj):,}")
+    print(f"    K 投影  d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.k_proj):,}")
+    print(f"    V 投影  d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.v_proj):,}")
+    print(f"    Wo 投影 d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.out_proj):,}")
+    print(f"    合计: {count_parameters(attn):,}")
+    print()
+    print("  注意：Q/K/V/Wo 的参数量只跟 d_model 有关，和 head 数无关。")
+    print("  n_heads 改变的是「怎么切分维度」，不是总参数量：")
+    print("  把 n_heads 从 4 改成 8，head_dim 会从 8 降到 4，投影参数合计仍是", f"{count_parameters(attn):,}。")
+    print()
+    print(
+        f"  单次前向耗时: {time_forward(attn, x) * 1000:.3f} ms"
+        f"（batch={batch}, seq={seq_len}, 重复200次取平均）"
+    )
     print()
     print("  每个头独立做注意力：")
     print("  - 头1可能关注主谓关系")
@@ -91,17 +185,15 @@ def main():
     print("  FFN 结构：线性 → 激活 → 线性")
     print("  通常中间维度是输入的4倍：32 → 128 → 32")
     print()
-    ffn = nn.Sequential(
-        nn.Linear(d_model, d_model * 4),
-        nn.GELU(),
-        nn.Linear(d_model * 4, d_model),
-    )
-    x = torch.randn(batch, seq_len, d_model)
+    layer = MiniTransformerLayer(d_model, n_heads)
+    ffn = layer.ffn
     out = ffn(x)
     print(f"  输入形状: {x.shape}")
     print(f"  FFN输出形状: {out.shape}（形状不变，内容变了）")
+    print(f"  FFN 参数量: {count_parameters(ffn):,}")
     print()
     print("  FFN 是 Transformer 中参数量最大的部分（约占2/3）。")
+    print("  （真实模型常用 SwiGLU：gate/up/down 三个投影，本项目也是这样）")
     print()
 
     # [5] 残差连接和 LayerNorm
@@ -126,6 +218,26 @@ def main():
     print("    → LayerNorm → FFN → 残差加回")
     print("    → 输出（形状和输入完全一样）")
     print()
+    layer_out = layer(x)
+    print(f"  完整层前向: {tuple(x.shape)} → {tuple(layer_out.shape)}")
+    print()
+    attn_params = count_parameters(layer.attn)
+    ffn_params = count_parameters(layer.ffn)
+    norm_params = count_parameters(layer.norm1) + count_parameters(layer.norm2)
+    layer_params = count_parameters(layer)
+    print(f"  多头注意力(Q/K/V/Wo): {attn_params:,}（{attn_params / layer_params:.1%}）")
+    print(f"  FFN(升维+降维):       {ffn_params:,}（{ffn_params / layer_params:.1%}）")
+    print(f"  LayerNorm ×2:        {norm_params:,}（{norm_params / layer_params:.1%}）")
+    print(f"  单层合计:            {layer_params:,}（100.0%）")
+    print()
+    print("  核对公式（忽略 bias 与 LayerNorm 的近似值）：")
+    print(f"    注意力 4×d_model² = 4×{d_model}² = {4 * d_model * d_model:,}")
+    print(f"    FFN    2×d_model×4d_model = 8×{d_model}² = {8 * d_model * d_model:,}")
+    print()
+    print(
+        f"  单层单次前向耗时: {time_forward(layer, x) * 1000:.3f} ms"
+        f"（batch={batch}, seq={seq_len}）"
+    )
     print("  因为输入输出形状相同，所以可以堆叠很多层！")
     print()
 
@@ -137,7 +249,7 @@ def main():
     hidden = torch.randn(batch, seq_len, d_model)
     logits = lm_head(hidden)
     print(f"  隐藏层形状: {hidden.shape}")
-    print(f"  LM Head: {d_model} → {vocab_size}（词表大小）")
+    print(f"  LM Head: {d_model} → {vocab_size}（词表大小），参数量 {count_parameters(lm_head):,}")
     print(f"  输出 logits 形状: {logits.shape}")
     print(f"  每个位置输出 {vocab_size} 个分数，Softmax后就是每个词的概率")
     print()
@@ -169,6 +281,7 @@ def main():
     print("  3. 多头注意力从多个角度理解词之间的关系")
     print("  4. FFN 是参数量最大的部分，做非线性变换")
     print("  5. GPT 用因果掩码，只能看到前面的词")
+    print("  6. n_heads 只改变每头维度，不改变投影总参数量")
     print()
     print("  💡 关键理解：")
     print("     - Transformer 的设计非常简洁优雅")

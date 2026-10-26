@@ -118,7 +118,8 @@ setup.bat -WithData
 uv run LLM-Lab doctor
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
-          <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>[PASS] data.pretrain: xxxx 条，seq_len=512<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
+          <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] python: Python 3.12.x (Windows)<br>[PASS] dependency.torch: torch x.x.x<br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>结果: READY<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
+          <p style="margin-top:6px;font-size:13px;color:var(--text-secondary)">注意：`doctor` 只查环境和显存，不查数据。要确认预训练数据可用，再运行 `uv run LLM-Lab ready --stage pretrain`，它会额外打印 `[PASS] data.pretrain`。</p>
           <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>
         </div>
 
@@ -218,7 +219,7 @@ uv run python quickstart.py
 ### 观察一下，发生了什么？
 
         
-- 训练时 `loss` 数字在下降 —— 这说明模型在「学习」（预期：从 ~7 逐步降到 ~0.5 左右）
+- 训练时 `loss` 数字在下降 —— 这说明模型在「学习」（预期：从 ~8.7 逐步降到 1 以下；本机 200 步实测约 0.85，不同硬件会有浮动）
 - 最后生成了一段虽然简单但通顺的文字 —— 这就是大模型的基本能力（预期：输出一段中文，可能不完全通顺但能看出在「接话」）
 
         
@@ -275,7 +276,7 @@ for step in range(200):
     optimizer.step()        # 更新参数
 ```
         
-这 4 行就是训练的核心：**前向算误差 → 反向求梯度 → 更新参数**。重复 200 次，loss 就从 ~7 降到 ~0.5。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。
+这 4 行就是训练的核心：**前向算误差 → 反向求梯度 → 更新参数**。重复 200 次，loss 就从 ~8.7 降到 1 以下。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。
 
         
 #### 第 4 步：生成文本（第 134-151 行）
@@ -302,13 +303,14 @@ uv run python quickstart.py
         </div>
 ## 总结
 
-quickstart 的价值是先用最小代价看到全貌：准备数据、建模型、训练若干步、加载 checkpoint、生成文本。跑通之后，每一步都能在后续章节里展开。第一次运行不顺，多半是环境、档位或路径问题，而不是模型本身。
+quickstart 的价值是先用最小代价看到全貌：准备数据、建模型、训练若干步、直接生成文本。它为了保持「5 分钟」刻意不落盘，也不加载 checkpoint；跑通之后，每一步都能在后续章节里展开。第一次运行不顺，多半是环境、档位或路径问题，而不是模型本身。
 
 ## 常见错误
 
-- **第一次就跑 large**。显存和时间都按档位成倍放大，先用 tiny 把流程跑通，再换档位。
+- **一上来就把 `hidden_size`/`num_layers` 调得很大**。显存和时间会成倍放大，先用默认配置把流程跑通，再逐项调大。
 - **把生成的乱码当成 bug**。几百步的小模型只学到字符频率，输出不通顺很正常，先看 loss 趋势。
-- **换了 `size_preset` 却不确认 checkpoint**。不同档位的权重和配置不能混用，加载错档位会直接报形状错误。
+- **改了 `hidden_size` 却忘了同步 `num_heads`**。256 能被 4 整除，改成一个不能整除的值（如 250）会在分头时直接报错。
+- **以为 quickstart 会留下 checkpoint**。它只在内存里训练和生成，不写 `checkpoints/`；要保存权重请走 `LLM-Lab train`。
 - **只看 loss 不看生成样本**。loss 在降但输出反复重复同一个字，说明模型退化了，两个信号要一起看。
 
 ## 自检
@@ -316,20 +318,20 @@ quickstart 的价值是先用最小代价看到全貌：准备数据、建模型
 - [ ] 能说出 quickstart 从数据到生成经过了哪几个阶段；
 - [ ] 能解释 loss 不为 0 是正常的，以及该看哪两个信号判断模型在学；
 - [ ] 知道 tiny / small 在参数、时间、显存上的大致差别；
-- [ ] 能定位 quickstart 的入口脚本和 checkpoint 输出目录；
+- [ ] 能定位 quickstart 的入口脚本，并说清它为什么不需要 checkpoint（模型和训练数据都在内存里）；
 - [ ] 能独立重跑一次，并解释第二次运行快在哪里（缓存、已有数据或跳过准备）。
 
 <div class="think-box exercise-box" id="exercises-ch1">
 <div class="think-box-title">练习</div>
           <ol>
             <li>quickstart.py 训练 200 步后 loss 仍然不是 0，这正常吗？为什么？</li>
-            <li>把 size_preset 从 tiny 改成 small，参数、训练时间、显存和效果大致会怎么变？</li>
+            <li>把 `SEQ_LEN` 从 128 改成 64，训练速度、显存和 loss 会怎么变？为什么不能直接拿两次的 loss 比大小？</li>
           <li>运行 `uv run python quickstart.py`，把 `hidden_size` 从 256 改成 128，记录参数量、单步耗时和生成结果的变化，并说明为什么不能只凭参数量判断效果。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>正常。语言本身有不确定性，模型预测的是下一个 token 的分布，loss 不会降到 0；验证集 loss 稳定、生成文本通顺就说明学到了模式。</li>
-              <li>参数约从 4.5M 增到 26M；训练更慢、显存更高；数据足够时效果通常更好，但小数据上也可能过拟合。</li>
+              <li>序列变短后每步的激活和注意力计算都变少，训练更快、显存更低；但模型能看到的上文也变短，而且每条样本的有效 token 数不同，loss 的统计口径变了，所以两次 loss 不能直接比大小，只能看各自的下降趋势。</li>
             <li>参数量大约降到原来的四分之一（其余结构不变时），单步更快、显存更小；但容量下降后 loss 更高、生成更差。参数量只是容量上限，数据量、训练步数和任务难度共同决定最终效果，小模型在小任务上完全可能反超。</li></ol>
           </details>
         </div>
@@ -3221,7 +3223,7 @@ uv run python labs/20_residual_layernorm.py
         
 - **BPE（Byte Pair Encoding）**：从字符开始，不断合并出现频率最高的相邻字符对，直到词表达到目标大小。GPT系列用BPE。
 - **WordPiece**：类似BPE，但合并标准是「最大似然提升」而不是频率。BERT用WordPiece。
-- **Unigram**：从大词表开始，不断删除损失最小的token。T5、LLaMA用Unigram的变体（SentencePiece）。
+- **Unigram**：从大词表开始，不断删除损失最小的token。T5用Unigram（通过SentencePiece实现）；LLaMA用SentencePiece的BPE实现。注意SentencePiece是工具/框架，本身不限定算法。
 
         
 ### 为什么strawberry数不对r的个数
@@ -3265,12 +3267,12 @@ Tokenizer的设计直接影响模型性能：
 <div class="hands-on">
 <div class="hands-on-title">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            跑起来：亲手训练一个Tokenizer
+            跑起来：看 Tokenizer 怎么切分
           </div>
 ```text
 uv run python labs/15_tokenizer.py
 ```
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上训练BPE分词器，观察合并过程，理解子词分词的工作原理。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">加载项目自带的 tokenizer，观察中英文和数字被切成哪些 token，以及 encode/decode 如何互逆。</p>
         </div>
         
         
@@ -3623,7 +3625,7 @@ uv run LLM-Lab train pretrain
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
-<div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/trainer.py</div>
+<div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/runner.py、llm_lab/training/strategies.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -3755,7 +3757,7 @@ uv run LLM-Lab train sft
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在预训练模型基础上用指令-回答对微调，观察模型从「会接话」变成「会听话」。</p>
         </div>
-<div class="code-ref">对应代码：pipeline/train/trainer.py 中的 SFT 部分</div>
+<div class="code-ref">对应代码：llm_lab/training/strategies.py（SFTStrategy）、llm_lab/training/runner.py、pipeline/train/trainer.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -3940,7 +3942,7 @@ uv run LLM-Lab train dpo
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
         </div>
-<div class="code-ref">对应代码：pipeline/train/trainer.py 中的 DPO 部分</div>
+<div class="code-ref">对应代码：llm_lab/training/strategies.py（DPOStrategy）、llm_lab/training/reference_cache.py、llm_lab/training/runner.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -4055,6 +4057,8 @@ RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO �
 - **Top-k**：只从概率最高的k个词中采样，过滤掉低概率词。
 - **Top-p（核采样）**：从累积概率达到p的最小词集中采样，动态调整候选数量。
 
+本项目实现了 Temperature 和 Top-p；Top-k 在这里只作概念介绍，`GenerationRequest` 并没有 `top_k` 字段。
+
         
 ### 部署方式
 
@@ -4067,7 +4071,7 @@ RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO �
 ### 本项目的推理服务
 
         
-LLM-Lab提供了完整的推理服务：用 `uv run LLM-Lab generate` 命令行生成文本，用 `uv run LLM-Lab serve` 启动HTTP API服务。推理时默认开启KV缓存，支持temperature、top-k、top-p等采样参数。
+LLM-Lab提供了完整的推理服务：用 `uv run LLM-Lab generate` 命令行生成文本，用 `uv run LLM-Lab serve` 启动HTTP API服务。推理时默认开启KV缓存，支持temperature、top-p、stop、seed等采样参数。
 
         
 ### 一次请求返回什么
@@ -4079,7 +4083,7 @@ LLM-Lab提供了完整的推理服务：用 `uv run LLM-Lab generate` 命令行�
   "choices": [
     {"message": {"role": "assistant", "content": "..."}, "finish_reason": "stop"}
   ],
-  "usage": {"prompt_tokens": 12, "completion_tokens": 80}
+  "usage": {"prompt_tokens": 12, "completion_tokens": 80, "total_tokens": 92}
 }
 ```
 
@@ -4124,14 +4128,14 @@ result = engine.generate(GenerationRequest(
     input_ids=tokenizer.encode("人工智能"),
     max_tokens=100,
     temperature=0.7,   # 0=贪心，越高越随机
-    top_p=0.9,         # 核采样：累积概率90%的词
-    top_k=50,          # 只考虑概率最高的50个词
-    repetition_penalty=1.1,  # 惩罚重复
+    top_p=0.9,         # 核采样：只在累积概率前90%的词里挑
+    seed=42,           # 固定随机种子，便于复现
 ))
 print(result.text)
+print(result.finish_reason)  # stop / length
 ```
-        
-这些参数控制生成质量：`temperature` 调随机性，`top_p/top_k` 过滤低概率词，`repetition_penalty` 防止陷入重复循环。
+
+这些参数控制生成质量:`temperature` 调随机性，`top_p` 过滤低概率词的长尾，`seed` 让采样可复现。本项目没有实现 `top_k` 和 `repetition_penalty`；需要更可控的输出时，优先降低 `temperature` 或收紧 `top_p`。
 
         
 ### 评估指标：怎么判断模型好不好
@@ -4141,7 +4145,7 @@ print(result.text)
 
 <div class="callout callout-tip">
 <div class="callout-title">困惑度 Perplexity</div>
-          <p style="margin:0">最常用的语言模型指标。公式：<code>PPL = 2^(交叉熵)</code>。困惑度越低，模型预测下一个词越准。一个好的中文模型 PPL 通常在 10-30 之间。PPL=10 意味着模型平均有 1/10 的概率选对下一个词。</p>
+          <p style="margin:0">最常用的语言模型指标。公式：<code>PPL = e^(交叉熵)</code>（本项目 `safe_perplexity` 用 <code>math.exp(loss)</code>）。困惑度越低，模型预测下一个词越准。PPL=10 大致等价于「每一步平均在 10 个候选词之间犹豫」。</p>
         </div>
 <div class="callout callout-tip">
 <div class="callout-title">BLEU 分数</div>
@@ -4149,7 +4153,7 @@ print(result.text)
         </div>
 <div class="callout callout-tip">
 <div class="callout-title">本项目的 evaluator</div>
-          <p style="margin:0">LLM-Lab 内置评估器：<code>uv run LLM-Lab evaluate sft --checkpoint checkpoints/sft_best.pth</code>，自动计算困惑度、损失、生成质量等指标，并保存评估报告。</p>
+          <p style="margin:0">LLM-Lab 内置评估器：<code>uv run LLM-Lab evaluate sft --checkpoint checkpoints/sft_best.pth</code>，在评估集上计算 loss、perplexity、tokens_per_second 等指标并保存评估报告。它默认不传 prompt，所以不会做生成质量打分；要看生成效果请用 <code>uv run LLM-Lab generate</code>。</p>
         </div>
 
         
@@ -4158,7 +4162,7 @@ print(result.text)
         
 从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。
 
-<div class="code-ref">对应代码：llm_lab/inference/generation.py、pipeline/serve/server.py、llm_lab/inference/generation.py</div>
+<div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、pipeline/serve/server.py</div>
       
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/kv-cache.svg" alt="KV Cache 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
@@ -4186,7 +4190,7 @@ uv run python labs/21_sparse_attention.py
 
 - [ ] 能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环；
 - [ ] 能解释 KV Cache 加速了哪一步，代价是什么；
-- [ ] 能说清 temperature、top-k、top-p 分别在改什么；
+- [ ] 能说清 temperature、top-p 分别在改什么；
 - [ ] 能区分 `finish_reason` 的 `stop` 与 `length`，并说明前端该怎么处理；
 - [ ] 能跑通 `uv run LLM-Lab serve`，并看懂响应里的 `usage`。
 
@@ -4288,7 +4292,7 @@ uv run python labs/21_sparse_attention.py
 ### 本项目的性能优化
 
         
-LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支持）。用 `experiments/02_performance_optimization.py` 可以对比有无优化的速度和显存差异。配置文件 `llm_lab/config/default_config.yaml` 中可以调整精度、批大小、梯度检查点等参数。
+LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支持）。用 `experiments/02_performance_optimization.py` 可以对比有无优化的速度和显存差异。项目根目录的 `user_config.yaml` 中可以调整精度、梯度检查点、目标等效批大小等参数（如 `hardware.precision`、`hardware.gradient_checkpointing`、`hardware.target_effective_batch_size`）；`llm_lab/config/default_config.yaml` 只是默认值参考，改了不会生效。
 
         
 ### 总结
@@ -4335,13 +4339,13 @@ uv run python experiments/02_performance_optimization.py
           <ol>
             <li>混合精度为什么能省显存又不明显损失精度？bf16 和 fp16 有什么差异？</li>
             <li>梯度检查点和长度分桶分别用什么换什么？</li>
-          <li>运行 `uv run python experiments/02_performance_optimization.py`，把模型配置里的 `seq_len` 或 batch 调大一档再跑一次，记录「fp32」和「fp32 + 梯度检查点」两行的显存与耗时差距，并解释差距为什么会被放大。</li></ol>
+          <li>运行 `uv run python experiments/02_performance_optimization.py`，把脚本里 `bench_precision_checkpoint()` 的 `max_seq_len` 和 `ids` 的形状从 `256`、`(4, 256)` 调大一档（如 `512`、`(4, 512)`）再跑一次，记录「fp32」和「fp32 + 梯度检查点」两行的显存与耗时差距，并解释差距为什么会被放大。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>前向/激活用 2 字节浮点，主权重和优化器状态保留 fp32；bf16 动态范围更大、通常更稳定，fp16 精度更高但更容易溢出。</li>
               <li>梯度检查点用重算换显存（不保存全部激活，反向时重算）；长度分桶用更少的 padding 换更高的有效吞吐。</li>
-            <li>序列或 batch 变大后，激活显存随之上升，检查点省下的绝对值更大，但反向重算的步数也更多，耗时差距同步放大。显存够用时关掉检查点更快，显存不够时它是能不能跑起来的分界线，要按瓶颈选择。</li></ol>
+            <li>序列或 batch 变大后，激活显存随之上升，检查点省下的绝对值更大，但反向重算的步数也更多，耗时差距同步放大。显存够用时关掉检查点更快，显存不够时它是能不能跑起来的分界线，要按瓶颈选择。注意实验 02 的 `max_seq_len` 和 `ids` 形状是脚本内写死的，要同时改这两处，否则模型会因序列超长报错。</li></ol>
           </details>
         </div>
 
@@ -4506,13 +4510,13 @@ uv run python experiments/03_moe_distillation.py
           <ol>
             <li>MoE 的 top-k 路由为什么能省计算？路由不均衡会带来什么问题？</li>
             <li>知识蒸馏里，教师的软标签为什么比硬标签包含更多信息？</li>
-          <li>运行 `uv run python experiments/03_moe_distillation.py`，把温度对照表里的 `T` 从 1.0 改成 2.0 再看一次结果，记录学生准确率和 loss，并解释温度过高为什么有害。</li></ol>
+          <li>运行 `uv run python experiments/03_moe_distillation.py`，把 `temperature_variants` 从 `[1.0, 1.5, 2.0]` 扩展为 `[0.5, 1.0, 1.5, 2.0, 3.0]` 再跑一次，记录学生准确率和 loss，并解释温度过低和过高分别有什么害处。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>每个 token 只激活少数专家，计算量不随总专家数线性增长；路由不均衡会让少数专家过载、其余闲置，需要负载均衡辅助损失。</li>
               <li>软标签给出各类别的相对概率，包含「哪些错误答案更像正确答案」的暗知识；硬标签只有一个 0/1 目标。</li>
-            <li>T=2.0 会把教师对确定性位置的锋利判断也一起拉平，软标签里的暗知识被噪声淹没，学生准确率反而下降；T 要和软标签损失的权重一起调，通常在 1–2 之间小范围扫描，而不是越大越好。</li></ol>
+            <li>T 过低（如 0.5）时教师分布接近 one-hot，软标签退化成硬标签，暗知识消失；T 过高（如 3.0）会把教师对确定性位置的锋利判断也一起拉平，暗知识被噪声淹没，学生准确率反而下降。T 要和软标签损失的权重一起调，通常在 1–2 之间小范围扫描，而不是越大越好。</li></ol>
           </details>
         </div>
 
@@ -5001,7 +5005,7 @@ uv run python labs/24_lora.py
 
 带着三个问题看输出：
 
-1. LoRA 参数占底座的比例是多少？和上面的 0.39% 对得上吗？
+1. LoRA 参数占底座的比例是多少？为什么它比 4096×4096 层的 0.39% 高这么多？
 2. `step=0` 时的 loss 是多少？为什么它等于“底座原样输出”的误差？
 3. 只更新 A/B，loss 能降多少？降不下去说明什么？
 
@@ -5055,14 +5059,14 @@ LoRA 的核心不是“少训练几个参数”，而是**冻结底座 + 低秩�
   <ol>
     <li>LoRA 假设“微调带来的权重变化是低秩的”。什么任务下这个假设会明显不成立？那时应该怎么调整？</li>
     <li>把 `r` 从 16 调到 64，但 `alpha` 固定为 16，实际发生了什么？如果希望更新幅度不变，应该怎么改？</li>
-    <li>运行 `labs/24_lora.py`，把 rank 依次改成 2、8、16，记录 LoRA 参数量和最终 loss；再把 alpha 固定为 1.0、只改 rank，观察 loss 的变化并解释原因。</li>
+    <li>运行 `labs/24_lora.py`，把 rank 依次改成 2、8、16、64（默认 `alpha=1.0`），记录 LoRA 参数与最终 loss；解释 loss 为什么随 rank 下降，以及参数占比为什么远高于正文里的 0.39%。</li>
   </ol>
   <details>
     <summary>参考答案</summary>
     <ol>
       <li>教一门全新语言、注入大量新事实、或做大规模能力改造时，变化不再落在低维子空间，LoRA 会欠拟合。应先加 FFN 等 target_modules，再提高 rank，最后才考虑全量微调；判断依据是评估集而不是训练 loss。</li>
       <li>缩放系数 `alpha/r` 从 1.0 降到 0.25，等效学习率变成原来的 1/4，模型看起来“学了但没学会”。若要保持幅度，应把 alpha 同步放大到 64（即 `alpha=2r`），或把学习率提高约 4 倍并重新扫参。</li>
-      <li>参数量按 `2·r·d` 线性增长（rank 2/8/16 约为 256/1024/2048），最终 loss 通常随 rank 增大而下降，但收益递减；固定 alpha=1.0 时，rank 越大 scale 越小，loss 反而可能变差——这说明起作用的不是 rank 本身，而是 `alpha/r` 与学习率的组合。</li>
+      <li>参数量按 `2·r·d` 线性增长：本实验 `d=64`，rank 2/8/16/64 分别是 256/1024/2048/8192；底座是 64×64+64=4160，所以 rank=4 的 512 就占了 12.3%，远高于 4096×4096 层的 0.39%——占比取决于 `r/d`，底座越小占比越大。本实验数据充足、目标平滑，最终 loss 随 rank 单调下降（实测约 0.564/0.388/0.216/0.014）；虽然 `alpha/r` 随 rank 变小，但这里容量收益压过了等效学习率下降。真实微调数据少时，才会出现 rank 变大、训练 loss 降而评估变差的情况。</li>
     </ol>
   </details>
 </div>

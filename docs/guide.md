@@ -249,7 +249,7 @@ LLM-Lab/
 │   └── serve/
 │       └── server.py       # 推理服务
 │
-├── tests/                  # 全量测试（260+ 用例）
+├── tests/                  # 全量测试（310+ 用例）
 ├── scripts/                # Windows BAT + Linux SH 脚本
 │
 ├── runs/                   # 实验记录（自动生成）

@@ -24,9 +24,6 @@ Experiment 03: MoE 与模型蒸馏——大模型的高效化之路（真实闭�
 
 import math
 import os
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
 import sys
 from pathlib import Path
 

@@ -68,13 +68,13 @@ def main():
         prediction = model(x)
         loss = nn.functional.mse_loss(prediction, target)
         if initial is None:
-            initial = float(loss)
+            initial = float(loss.detach())
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
         if step % 50 == 0:
-            print(f"  step={step:3d}  loss={float(loss):.6f}")
-    print(f"  loss: {initial:.6f} -> {float(loss):.6f}")
+            print(f"  step={step:3d}  loss={float(loss.detach()):.6f}")
+    print(f"  loss: {initial:.6f} -> {float(loss.detach()):.6f}")
     print()
     print("结论：LoRA 冻结底座，只更新 A/B 两个小矩阵；")
     print("      秩 r 越小越省参数，但能表达的修正也越有限。")

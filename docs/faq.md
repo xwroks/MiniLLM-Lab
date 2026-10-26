@@ -105,7 +105,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
    ```
 
 4. **检查网络和文件名**
-   文件名必须与 `pipeline/data/prepare.py` 中的 `DATASET_FILES` 一致。
+   默认文件名是 `data/raw/pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl`；改了名字或目录时，要同步修改 `user_config.yaml` 的 `data.raw_dir` 和 `data.files`，而不是去改 `prepare.py`。
 
 完整格式和转换说明见 [data-guide.md](data-guide.md)。
 
