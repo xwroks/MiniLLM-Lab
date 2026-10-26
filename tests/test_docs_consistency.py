@@ -291,6 +291,22 @@ def test_version_bump_script_calculates_next_semver():
     assert module.next_version("1.2.3", "major") == "2.0.0"
 
 
+def test_git_tag_matches_tutorial_version_when_present():
+    version = read(TUTORIAL / "VERSION").strip()
+    result = subprocess.run(
+        ["git", "describe", "--tags", "--exact-match", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        # 普通开发提交不一定打标签；只有打了标签的发布提交才强制对齐。
+        return
+    assert result.stdout.strip() == f"v{version}", (
+        f"Git 标签 {result.stdout.strip()} 与教程 VERSION {version} 不一致"
+    )
+
+
 def test_project_versions_match_tutorial_version():
     version = read(TUTORIAL / "VERSION").strip()
 
