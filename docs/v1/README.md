@@ -96,7 +96,7 @@ uv run python docs\v1\build.py
 ```
 
 `build.py` 会校验 `VERSION` 必须是 `X.Y.Z`；测试会检查所有页面显示的版本
-与 `VERSION` 一致。
+与 `VERSION` 一致。完整的版本演进时间线见 [`HISTORY.md`](HISTORY.md)。
 
 ## 版本与分支
 

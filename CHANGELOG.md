@@ -17,6 +17,9 @@
   版本规则沿用本文件的 X.Y.Z 约定。
   **每次修改后先运行 `uv run python docs/v1/bump_version.py patch|minor|major`
   计算递增，再运行 `uv run python docs/v1/build.py` 生成站点。**
+- 新增 `docs/v1/HISTORY.md`：按 81 个 Git 提交整理 2026-10-23 至 2026-10-26
+  的版本演进时间线，覆盖 9 个阶段和 `0.1.0`–`1.0.5` 的版本锚点；
+  版本按规则由 `1.0.4` 递增到 `1.0.5`。
 
 ### 修复
 
