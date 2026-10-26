@@ -77,6 +77,27 @@ Markdown 正文、净字符 ≥ 1,200（实际均 ≥ 1,820）、3 条目标、�
 常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复
 题目检测和练习类型校验。
 
+## 站点版本号
+
+站点版本保存在 `VERSION`，格式 `X.Y.Z`，显示在侧栏与首页作者行下方。
+
+- **X**：架构与内核级变化
+- **Y**：模块级代码变化
+- **Z**：功能级修改与 BUG 修复
+
+**每次修改 `docs/v1/` 下的内容源、模板或样式后，都必须先计算并递增版本号**
+（同一组相关修改只递增一次），再重新生成站点：
+
+```bat
+uv run python docs\v1\bump_version.py patch   :: 功能级修改 / BUG 修复
+uv run python docs\v1\bump_version.py minor   :: 模块级变化
+uv run python docs\v1\bump_version.py major   :: 架构级变化
+uv run python docs\v1\build.py
+```
+
+`build.py` 会校验 `VERSION` 必须是 `X.Y.Z`；测试会检查所有页面显示的版本
+与 `VERSION` 一致。
+
 ## 版本与分支
 
 - **v1 是基线**：直接修改 `docs/v1/content/`，重新生成站点与整书。

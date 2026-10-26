@@ -13,9 +13,10 @@
 
 ### 新增
 
-- 教程站侧栏与首页的作者行下方显示站点版本（当前 `v1.0.1`）；
-  版本规则沿用本文件的 X.Y.Z 约定，由 `docs/v1/build.py` 的 `SITE_VERSION`
-  统一维护，改版本后重新运行 `uv run python docs/v1/build.py`。
+- 教程站侧栏与首页的作者行下方显示站点版本（当前 `v1.0.2`）；
+  版本规则沿用本文件的 X.Y.Z 约定，版本值保存在 `docs/v1/VERSION`。
+  **每次修改后先运行 `uv run python docs/v1/bump_version.py patch|minor|major`
+  计算递增，再运行 `uv run python docs/v1/build.py` 生成站点。**
 
 ### 修复
 

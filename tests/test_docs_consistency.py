@@ -253,6 +253,8 @@ def test_basics_page_covers_ten_lessons():
 
 def test_site_pages_show_consistent_version():
     pattern = re.compile(r'class="v1-version-line">版本：(\d+\.\d+\.\d+)<')
+    version_file = (TUTORIAL / "VERSION").read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version_file), f"VERSION 不是 X.Y.Z: {version_file}"
     pages = sorted(SITE.glob("*.html"))
     assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
     versions: set[str] = set()
@@ -260,6 +262,19 @@ def test_site_pages_show_consistent_version():
         matches = pattern.findall(read(page))
         assert matches, f"{page.name} 缺少「版本：X.Y.Z」"
         versions.update(matches)
-    assert len(versions) == 1, f"各页面版本号不一致: {sorted(versions)}"
+    assert versions == {version_file}, f"页面版本与 VERSION 不一致: {sorted(versions)}"
     # 侧栏版本在每页都有；首页作者行下方再显示一次，两处位置相同。
     assert len(pattern.findall(read(SITE / "index.html"))) >= 2, "首页作者行下方应有版本"
+
+
+def test_version_bump_script_calculates_next_semver():
+    import importlib.util
+
+    module_path = TUTORIAL / "bump_version.py"
+    spec = importlib.util.spec_from_file_location("v1_bump_version", module_path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.next_version("1.2.3", "patch") == "1.2.4"
+    assert module.next_version("1.2.3", "minor") == "1.3.0"
+    assert module.next_version("1.2.3", "major") == "2.0.0"

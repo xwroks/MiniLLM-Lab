@@ -31,10 +31,11 @@ LAYOUT = Path(__file__).resolve().parent / "v1.css"
 DIAGRAM_ANIM = ROOT / "docs" / "v1" / "diagram-anim.css"
 DEMOS = ROOT / "docs" / "v1" / "demos"
 ASSETS = Path(__file__).resolve().parent / "assets"
-# 站点版本遵循仓库 CHANGELOG 的 X.Y.Z 规则：
-# X=架构与内核版本，Y=模块级代码变化，Z=功能级修改与 BUG 修复。
-# 1.0.0 之后只调整教程站模板与样式（功能级），没有架构/模块级变化，故为 1.0.1。
-SITE_VERSION = "1.0.1"
+# 站点版本保存在同目录 VERSION 文件；每次修改先计算并递增（见 bump_version.py）。
+VERSION_FILE = Path(__file__).resolve().parent / "VERSION"
+SITE_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+", SITE_VERSION):
+    raise ValueError(f"{VERSION_FILE}: 版本号必须是 X.Y.Z，实际为 {SITE_VERSION!r}")
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
 
 
@@ -537,7 +538,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     written = build_site(args.content, args.out)
-    print(f"generated {len(written)} files in {args.out}")
+    print(f"generated {len(written)} files in {args.out} (v{SITE_VERSION})")
 
 
 if __name__ == "__main__":
