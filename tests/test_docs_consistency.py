@@ -261,10 +261,10 @@ def test_site_pages_show_consistent_version_badge():
         assert matches, f"{page.name} 缺少 X.Y.Z 版本号"
         versions.update(matches)
     assert len(versions) == 1, f"各页面版本号不一致: {sorted(versions)}"
-    # 首页在作者行下方再用文字标一次「版本号：X.Y.Z」，与侧栏徽标一致。
+    # 首页在作者行下方再用文字标一次「版本：X.Y.Z」，与侧栏徽标一致。
     label = re.search(
-        r'class="v1-kicker-version">版本号：(\d+\.\d+\.\d+)<',
+        r'class="v1-kicker-version">版本：(\d+\.\d+\.\d+)<',
         read(SITE / "index.html"),
     )
-    assert label, "首页作者行下方应显示「版本号：X.Y.Z」"
+    assert label, "首页作者行下方应显示「版本：X.Y.Z」"
     assert label.group(1) in versions

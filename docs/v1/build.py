@@ -361,7 +361,7 @@ def index_page(chapters: list[dict]) -> str:
         cards.append("</div>")
     content = f"""
 <div class="v1-hero">
-  <div class="v1-kicker">LLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span><span class="v1-kicker-version">版本号：{SITE_VERSION}</span></div>
+  <div class="v1-kicker">LLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span><span class="v1-kicker-version">版本：{SITE_VERSION}</span></div>
   <h1>从向量到语言模型</h1>
 </div>
 <div class="v1-grid" style="margin-bottom:22px">
