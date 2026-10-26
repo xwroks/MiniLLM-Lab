@@ -249,3 +249,17 @@ def test_basics_page_covers_ten_lessons():
     text = read(SITE / "basics.html")
     for index in range(1, 11):
         assert f'id="basic{index}"' in text, f"缺少基础 {index}"
+
+
+def test_site_pages_show_consistent_version_badge():
+    pattern = re.compile(r'class="v1-version-badge"[^>]*>v(\d+\.\d+\.\d+)<')
+    pages = sorted(SITE.glob("*.html"))
+    assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
+    versions: set[str] = set()
+    for page in pages:
+        matches = pattern.findall(read(page))
+        assert matches, f"{page.name} 缺少 X.Y.Z 版本号"
+        versions.update(matches)
+    assert len(versions) == 1, f"各页面版本号不一致: {sorted(versions)}"
+    # 侧栏在每页都有；首页标题旁还额外有一个。
+    assert len(pattern.findall(read(SITE / "index.html"))) >= 2, "首页标题旁应有版本号"

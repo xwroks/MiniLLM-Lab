@@ -31,7 +31,20 @@ LAYOUT = Path(__file__).resolve().parent / "v1.css"
 DIAGRAM_ANIM = ROOT / "docs" / "v1" / "diagram-anim.css"
 DEMOS = ROOT / "docs" / "v1" / "demos"
 ASSETS = Path(__file__).resolve().parent / "assets"
+# 站点版本遵循仓库 CHANGELOG 的 X.Y.Z 规则：
+# X=架构与内核版本，Y=模块级代码变化，Z=功能级修改与 BUG 修复。
+# 1.0.0 之后只调整教程站模板与样式（功能级），没有架构/模块级变化，故为 1.0.1。
+SITE_VERSION = "1.0.1"
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
+
+
+def version_badge() -> str:
+    """站内统一的版本标识；title/aria-label 便于读懂这个数字的含义。"""
+    label = f"教程站点版本 {SITE_VERSION}"
+    return (
+        f'<span class="v1-version-badge" title="{label}" aria-label="{label}">'
+        f"v{SITE_VERSION}</span>"
+    )
 
 CODE_LABELS = {
     "text": "终端",
@@ -161,7 +174,7 @@ def rewrite_for_book(body: str) -> str:
 def sidebar(chapters: list[dict], current: str | None = None) -> str:
     parts = [
         '<aside class="v1-sidebar">',
-        '<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span></a></div>',
+        f'<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统{version_badge()}</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span></a></div>',
         '<nav class="v1-nav">',
     ]
     last_section = None
@@ -349,7 +362,7 @@ def index_page(chapters: list[dict]) -> str:
     content = f"""
 <div class="v1-hero">
   <div class="v1-kicker">LLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span></div>
-  <h1>从向量到语言模型</h1>
+  <h1>从向量到语言模型{version_badge()}</h1>
 </div>
 <div class="v1-grid" style="margin-bottom:22px">
   <a class="v1-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
