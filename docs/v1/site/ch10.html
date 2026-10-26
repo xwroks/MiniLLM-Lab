@@ -107,8 +107,8 @@
         </div>
 <h3>开场问题</h3>
 <p>前面几章攒齐了零件：神经元、激活函数、损失函数、梯度下降、反向传播。现在把它们组装成一个完整的神经网络，让它从数据中自己学习。「训练」到底在做什么？一个网络是怎么从「随机乱猜」变成「准确预测」的？</p>
-<h3>最小方案：一个两层网络</h3>
-<p>最简单的完整网络：输入层 → 隐藏层（线性+激活）→ 输出层（线性）。用MNIST手写数字识别做例子：输入是28×28=784个像素，隐藏层128个神经元，输出层10个神经元（对应0-9十个数字）。</p>
+<h3>最小方案：一个最简单的网络</h3>
+<p>先从最小可运行的网络开始：输入 1 个数 → 线性层（1 个权重 + 1 个偏置）→ 输出 1 个数，让它学会 y = 2x + 1。它只有 2 个参数，但已经包含完整训练循环的所有要素。真实任务只是把规模放大：比如 MNIST 手写数字识别是 28×28=784 个像素输入、128 个隐藏神经元、10 个输出（对应 0-9）。</p>
 <h3>训练的完整循环</h3>
 <p>训练就是不断重复这四步：</p>
 <ol>
@@ -117,9 +117,10 @@
 <li><strong>反向传播</strong>：从损失出发，用链式法则算出每个参数的梯度。</li>
 <li><strong>更新参数</strong>：优化器（如Adam）用梯度更新所有权重和偏置。</li>
 </ol>
-<p>重复几万次，损失会越来越小，预测会越来越准。</p>
+<p>重复足够多步（实验里是 100 步），损失会越来越小，预测会越来越准。</p>
 <h3>发现不足：过拟合——训练集很准，测试集很差</h3>
 <p>如果网络足够大、训练足够久，它能把训练集背下来——训练准确率100%。但遇到没见过的新数据，表现反而很差。这叫<strong>过拟合（Overfitting）</strong>——模型记住了训练数据的细节和噪音，而不是学到了通用规律。</p>
+<p>实践上会把数据切成<strong>训练集</strong>和<strong>验证集</strong>：训练集用来算梯度、更新参数；验证集只做前向计算，不参与更新，用来判断模型是否真的学到规律。实验里模型只在 x=0~4 上训练，最后用没见过的 x=5、10 检查误差，就是一次最简单的泛化验证。</p>
 <h3>迭代：防止过拟合的技术</h3>
 <ul>
 <li><strong>更多数据</strong>：最根本的方法，数据越多越不容易过拟合。</li>
@@ -164,9 +165,9 @@ model = TinyNet()
 criterion = nn.MSELoss()              # 均方误差损失
 optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
 
-x = torch.linspace(-1, 1, 100).unsqueeze(1)
-y = 2 * x + 1
-for epoch in range(100):
+x = torch.tensor([[0.0], [1.0], [2.0], [3.0], [4.0]])  # 5 个训练点
+y = torch.tensor([[1.0], [3.0], [5.0], [7.0], [9.0]])  # y = 2x + 1
+for step in range(100):
     prediction = model(x)             # 1. 前向预测
     loss = criterion(prediction, y)   # 2. 算 loss
     optimizer.zero_grad()
@@ -196,7 +197,7 @@ for epoch in range(100):
 <li>[ ] 能解释 <code>train()</code> 与 <code>eval()</code> 对 Dropout、BatchNorm 的影响；</li>
 <li>[ ] 能根据 train/val 曲线判断欠拟合、过拟合和正常收敛；</li>
 <li>[ ] 能说出至少三种缓解过拟合的方法及其代价；</li>
-<li>[ ] 能跑通 <code>labs/09_neural_network.py</code>，并解释验证集的作用。</li>
+<li>[ ] 能跑通 <code>labs/09_neural_network.py</code>，并解释为什么要用没见过的 x=5、10 检查泛化。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch10">
 <div class="think-box-title">练习</div>

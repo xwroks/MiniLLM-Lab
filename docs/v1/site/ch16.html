@@ -168,12 +168,12 @@
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">from transformers import AutoTokenizer
 tokenizer = AutoTokenizer.from_pretrained(&quot;pipeline/model&quot;)
-ids = tokenizer.encode(&quot;人工智能&quot;)  # 文字 → id列表
-text = tokenizer.decode(ids)       # id列表 → 文字
-print(tokenizer.vocab_size)         # 词表大小
-# BPE分词：strawberry → straw + berry（不是s+t+r+a+w...）
+ids = tokenizer(&quot;人工智能&quot;, add_special_tokens=False).input_ids  # 文字 → id 列表
+text = tokenizer.decode(ids)                                      # id 列表 → 文字
+print(len(tokenizer))                                             # 词表大小
+# BPE 分词：strawberry 可能被切成 straw + berry 这类子词，而不是 10 个字母
 </code></pre>
-</div><p>Tokenizer 是文字和数字的桥梁：<code>encode</code> 把文字切成 token 再转成 id，<code>decode</code> 反过来。BPE 算法会把常用组合合并成一个 token（如 strawberry → straw+berry），平衡词表大小和表达能力。</p>
+</div><p>Tokenizer 是文字和数字的桥梁：编码把文字切成 token 再转成 id，解码反过来。BPE 算法会把常用组合合并成一个 token，平衡词表大小和表达能力。</p>
 <div class="code-ref">对应代码：labs/15_tokenizer.py、pipeline/data/prepare.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -201,7 +201,7 @@ print(tokenizer.vocab_size)         # 词表大小
 <li>[ ] 能解释为什么按 token 计费和限制长度，而不是按字符；</li>
 <li>[ ] 能说清 <code>strawberry</code> 数错 <code>r</code> 的机制；</li>
 <li>[ ] 知道特殊 token 必须通过 tokenizer 获取 id；</li>
-<li>[ ] 能跑通 <code>labs/15_tokenizer.py</code>，并对比中英文的 token/字符比。</li>
+<li>[ ] 能跑通 <code>labs/15_tokenizer.py</code>，并对比长短句的 token 数量。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch16">
 <div class="think-box-title">练习</div>

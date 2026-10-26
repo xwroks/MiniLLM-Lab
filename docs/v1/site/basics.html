@@ -133,7 +133,7 @@
     <p>点积 <span class="inline-code">a·b = Σaᵢbᵢ</span> 衡量方向一致性；余弦再除以长度；
       欧氏距离看两个点的位置差。</p>
     <p><strong>算一遍：</strong>a=[1,2]、b=[2,1]：点积 4，|a|=|b|=√5，余弦 0.8，欧氏距离 √2≈1.414。
-      把 a 放大为 [2,4]，余弦仍是 0.8，距离变成约 2.55。</p>
+      把 a 放大为 [2,4]，余弦仍是 0.8，距离变成 3。</p>
     <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
     <p><strong>关键理解：</strong>余弦管方向，欧氏距离管位置；词向量的「国王 − 男人 + 女人 ≈ 女王」就是方向运算。</p>
     <div class="think-box"><div class="think-box-title">小测</div>
@@ -161,7 +161,7 @@
     <div class="chapter-header"><span class="chapter-num">基础 04</span><h2>梯度与优化器</h2></div>
     <p>梯度指向 loss 上升最快的方向，沿反方向走一小步：<span class="inline-code">w ← w − lr × dL/dw</span>。</p>
     <p><strong>算一遍：</strong>L(w) = (w−3)²，起点 w=0，lr=0.1：
-      0 → 0.6 → 1.08 → 1.464 → … → 2.785（第 10 步），逐渐逼近 3。</p>
+      0 → 0.6 → 1.08 → 1.464 → … → 2.678（第 10 步），逐渐逼近 3。</p>
     <p>学习率太大跨过谷底，太小走不动；狭长山谷里 SGD 会震荡，Momentum 和 Adam 更稳。</p>
     <div class="code-block"><pre><code>uv run python labs/03_gradient.py
 uv run python labs/22_optimizers.py</code></pre></div>

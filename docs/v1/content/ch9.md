@@ -123,7 +123,7 @@ format: markdown
 ```text
 uv run python labs/08_backprop.py
 ```
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">不使用PyTorch的autograd，亲手实现一个两层网络的前向和反向传播，理解梯度怎么流动。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 autograd 跑一遍两层网络的反向传播，再手算 W2 的梯度与 PyTorch 结果对照。</p>
         </div>
         
         
@@ -131,17 +131,17 @@ uv run python labs/08_backprop.py
 
 ```python
 x = torch.tensor(2.0, requires_grad=True)
-g = 2 * x + 1  # 中间函数
-y = g ** 2  # 最终输出
-y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10
-print(x.grad)  # 10.0（链式法则自动完成）
+g = 2 * x + 1  # 中间函数，x=2 时 g=5
+y = g ** 2     # 最终输出，y=25
+y.backward()   # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
+print(x.grad)  # 20.0（链式法则自动完成）
 ```
         
 链式法则：`dy/dx = dy/dg × dg/dx`。PyTorch 的 `.backward()` 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。
 
 <div class="code-ref">对应代码：labs/08_backprop.py</div>
 
-        <hr class="section-divider">
+<hr class="section-divider">
 
         
 ### 链式法则
@@ -150,7 +150,7 @@ print(x.grad)  # 10.0（链式法则自动完成）
 如果 y = f(g(x))，那么 dy/dx = dy/dg × dg/dx。梯度像接力棒一样，从输出一层层传回输入。
 
 <div class="callout">
-          <strong>对应实验：</strong><span class="inline-code">labs/08_backprop.py</span>——手算一个两层网络的梯度，验证和 PyTorch 结果一致。
+          <strong>对应实验：</strong><span class="inline-code">labs/08_backprop.py</span>——用 autograd 跑两层网络，再手算 W2 的梯度，验证和 PyTorch 结果一致。
         </div>
 
         
@@ -159,7 +159,7 @@ print(x.grad)  # 10.0（链式法则自动完成）
         
 前向传播：输入 → 层1 → 层2 → loss（从输入到输出）。
 
-        反向传播：loss → 层2梯度 → 层1梯度（从输出往回传）。
+反向传播：loss → 层2梯度 → 层1梯度（从输出往回传）。
 
         
 每一层只需要：记住前向时的输入和输出，收到后面传来的梯度，用链式法则算出自己参数的梯度，再把梯度继续往前传。

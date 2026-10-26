@@ -88,7 +88,7 @@ def main():
         next_str = ", ".join(f"{w}({c}/{total_prev})" for w, c in nexts.items())
         print(f"    {' '.join(prev)} → {next_str}")
     print()
-    print("  预测: P(苹果 | 我 喜欢 吃) = 1/2 = 50%")
+    print("  预测: P(苹果 | 喜欢 吃) = 1/2 = 50%")
     print("  看得更远，预测更准。")
     print()
 

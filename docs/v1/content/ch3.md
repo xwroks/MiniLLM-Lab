@@ -133,13 +133,19 @@ uv run python labs/02_matrix.py
 ### 代码精读：02_matrix.py 核心
 
 ```python
-W = torch.randn(3, 3)  # 3×3权重矩阵（神经网络的参数）
-x = torch.tensor([1.0, 2.0, 3.0])  # 输入向量
-y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
-# y 的每个元素 = W的一行 · x（点积）
+# 1) 线性变换：缩放矩阵作用在平面上的点
+point = torch.tensor([1.0, 1.0])
+scale = torch.tensor([[2.0, 0.0], [0.0, 3.0]])  # x 放大 2 倍，y 放大 3 倍
+scaled = scale @ point                           # → tensor([2., 3.])
+
+# 2) 神经网络的一层：1×4 输入 → 1×3 输出
+x = torch.randn(1, 4)      # 1 个样本，4 个特征
+W = torch.randn(4, 3)      # 权重：把 4 维变成 3 维
+b = torch.randn(3)         # 偏置：每个输出维度一个
+y = x @ W + b              # → 1×3
 ```
-        
-`W @ x` 是矩阵乘法的简写。神经网络每一层就是 `输出 = 激活(权重 × 输入 + 偏置)`，矩阵乘法是核心计算。
+
+`@` 是矩阵乘法的简写。缩放矩阵 `[[2,0],[0,3]]` 把点 `[1,1]` 变成 `[2,3]`；神经网络每一层就是 `输出 = 激活(输入 @ 权重 + 偏置)`，矩阵乘法是核心计算。
 
 <div class="code-ref">对应代码：labs/02_matrix.py</div>
       
@@ -148,7 +154,7 @@ y = W @ x  # 矩阵乘法：输出 = 权重 × 输入
 ```text
 uv run python labs/02_matrix.py
 ```
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察矩阵如何旋转、拉伸、翻转单位正方形。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察缩放矩阵和旋转矩阵如何作用于同一个点，以及 1×4 输入怎样经过 4×3 权重变成 1×3 输出。</p>
         </div>
 ## 常见错误
 

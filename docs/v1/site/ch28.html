@@ -187,12 +187,16 @@
 
 def rerank(query, candidates):
     query_terms = terms(query)          # 只保留英文词和中文 bigram
+    rescored = []
     for recall_score, document in candidates:
-        coverage = len(query_terms &amp; terms(document)) / len(query_terms)
-        title_bonus = 0.5 if terms(document[&quot;title&quot;]) &amp; query_terms else 0
-        ...
+        doc_terms = terms(document[&quot;title&quot;] + &quot; &quot; + document[&quot;text&quot;])
+        coverage = len(query_terms &amp; doc_terms) / max(len(query_terms), 1)
+        title_bonus = 0.5 if terms(document[&quot;title&quot;]) &amp; query_terms else 0.0
+        rescored.append((coverage + title_bonus, document, recall_score))
+    return sorted(rescored, key=lambda item: item[0], reverse=True)
 </code></pre>
-</div><p>三个细节：</p>
+</div><p>注意返回的每条是三元组 <code>(rerank 分数, 文档, 召回分数)</code>，所以后面 <code>generate</code> 里解包成 <code>best_score, document, _</code>，打印时才能同时显示 <code>rerank=0.75 (召回 0.238)</code>。</p>
+<p>三个细节：</p>
 <ul>
 <li><strong>中文按 bigram 切</strong>：<code>[&quot;检&quot;, &quot;索&quot;]</code> 变成 <code>[&quot;检索&quot;]</code>，既有词义又不需要词典，是中文检索的常用兜底；</li>
 <li><strong>重排只看“有信息的词”</strong>：单字（的、是、在）命中率高但没有区分度，会把噪声顶上来；</li>
@@ -222,7 +226,7 @@ def rerank(query, candidates):
   <ol>
     <li>一份 50 页的产品手册要做 RAG。按 256 token 定长切块、重叠 10%，可能出什么问题？你会怎么改切块策略？</li>
     <li>线上发现“正确文档在 Top-50 里，但最终答案错了”。应该先加重排，还是先换 embedding？说明判断依据。</li>
-    <li>运行 <code>labs/25_rag.py</code>，把 <code>top_k</code> 从 3 改成 5、<code>threshold</code> 从 0.25 改成 0.1，记录哪些 query 的答案变了；再构造一个知识库外的问题，验证拒答是否仍然有效。</li>
+    <li>运行 <code>labs/25_rag.py</code>，把 <code>main()</code> 里 <code>retrieve(query, top_k=3)</code> 的 3 改成 5、把 <code>generate</code> 的 <code>threshold</code> 默认值从 0.25 改成 0.1，记录哪些 query 的答案变了；再构造一个知识库外的问题，验证拒答是否仍然有效。</li>
   </ol>
   <details>
     <summary>参考答案</summary>

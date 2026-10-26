@@ -136,7 +136,7 @@
 <h3>发现不足：只有「开/关」，学不了复杂的东西</h3>
 <p>感知机只有0和1两种输出，是一个硬阈值。这导致两个问题：第一，不可导——阈值跳变无法用梯度下降优化；第二，表达能力有限——单个感知机只能解决线性可分问题（比如AND、OR），连XOR（异或）都解决不了。</p>
 <h3>迭代：把硬阈值换成平滑的激活函数</h3>
-<p>把「超过阈值就输出1」换成一个平滑的函数，让输出可以是0到1之间的任意值。这个函数叫<strong>激活函数（Activation Function）</strong>。这样神经元的输出就是连续的、可导的，可以用梯度下降来学习权重。</p>
+<p>把「超过阈值就输出1」换成一个平滑的函数，让输出不再是硬生生的0或1。这个函数叫<strong>激活函数（Activation Function）</strong>，比如把值压到 0~1 的 sigmoid，或只保留正值的 ReLU。这样神经元的输出是连续的、可导的，可以用梯度下降来学习权重。</p>
 <p>加上一个<strong>偏置（Bias）</strong>——相当于阈值的可学习版本，让神经元可以自己调整「什么时候该激活」。</p>
 <p>于是一个现代神经元的计算变成：<code>输出 = 激活函数(加权和 + 偏置)</code>。</p>
 <h3>神经元的三个组成部分</h3>
@@ -169,9 +169,9 @@
 w = torch.tensor([0.8, -0.5])  # 2个权重（模型要学的参数）
 b = torch.tensor(0.1)  # 偏置
 z = torch.dot(x, w) + b  # 加权和 = x·w + b
-output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
+output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 </code></pre>
-</div><p>一个神经元 = <code>加权和 + 激活函数</code>。<code>torch.dot(x, w)</code> 算加权和，<code>sigmoid</code> 把它压缩到 0-1 之间。大模型就是把几百万个这样的神经元堆起来。</p>
+</div><p>一个神经元 = <code>加权和 + 激活函数</code>。<code>torch.dot(x, w)</code> 算加权和，<code>relu</code> 把负值压成 0、正值保留。大模型就是把几百万个这样的神经元堆起来。</p>
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -194,7 +194,7 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
 <li>[ ] 能解释偏置如何平移激活阈值；</li>
 <li>[ ] 能画出一条直线说明为什么它分不开 XOR；</li>
 <li>[ ] 能说出为什么要把硬阈值换成平滑激活；</li>
-<li>[ ] 能跑通 <code>labs/05_neuron.py</code>，并改变 <code>b</code> 观察输出翻转。</li>
+<li>[ ] 能跑通 <code>labs/05_neuron.py</code>，并改变 <code>b</code> 观察神经元是否被激活。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch6">
 <div class="think-box-title">练习</div>
@@ -207,7 +207,7 @@ output = torch.sigmoid(z)  # 激活函数：把加权和变成0-1之间的输出
             <ol>
               <li>y = activation(w·x + b)；偏置相当于平移激活阈值，让神经元不必刚好在原点附近才被激活。</li>
               <li>XOR 不是线性可分的，一条直线无法把两类点分开；需要至少一个隐藏层来形成非线性边界。</li>
-            <li>偏置变小相当于把激活阈值整体右移，同样的输入更难让神经元激活，输出会翻转；在几何上，偏置决定分类边界离原点多远。没有偏置时边界被迫过原点，很多数据根本分不开。</li></ol>
+            <li>偏置变小相当于把激活阈值整体右移，同样的输入更难让神经元激活，输出会翻转（b=0.1 时输出 0.35，b=-3 时 ReLU 输出 0）；在几何上，偏置决定分类边界离原点多远。没有偏置时边界被迫过原点，很多数据根本分不开。</li></ol>
           </details>
         </div>
 </section>

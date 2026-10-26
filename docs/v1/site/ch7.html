@@ -116,7 +116,7 @@
 <h4>Tanh</h4>
 <p>把输入压缩到 (-1,1)，输出是0均值，比Sigmoid好。但仍然有梯度消失问题。</p>
 <h4>ReLU（最常用）</h4>
-<p>公式：f(x) = max(0, x)。负数变0，正数不变。简单、计算快、缓解了梯度消失（正区间梯度恒为1）。是目前最常用的激活函数。但有「神经元死亡」问题——如果输入一直是负的，梯度永远是0，这个神经元就废了。</p>
+<p>公式：f(x) = max(0, x)。负数变0，正数不变。简单、计算快、缓解了梯度消失（正区间梯度恒为1）。是目前最常用的激活函数。但有「神经元死亡」问题——如果输入一直是负的，梯度永远是0，这个神经元就废了。常见缓解办法有三种：① 降低学习率、使用合适初始化，避免一次大更新把大量神经元推进负区；② 换成负区仍有小梯度的 Leaky ReLU、GELU、SiLU；③ 用 LayerNorm/BatchNorm 稳住每层输入分布。</p>
 <h4>GELU / SwiGLU（大模型常用）</h4>
 <p>GPT等大模型用的是更平滑的激活函数。GELU是ReLU的「平滑版」，SwiGLU把输入分成两路，一路过SiLU激活，一路直接通过，然后相乘——相当于给每个神经元加了一个「门控」，自己决定哪些信息该通过。表达能力比ReLU强。</p>
 <h3>怎么选激活函数</h3>
@@ -142,12 +142,13 @@
 <h3>代码精读：06_activation.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">x = torch.tensor([-2.0, -1.0, 0.0, 1.0, 2.0])
-relu_out = torch.relu(x)  # ReLU：负数变0，正数不变 → [0, 0, 0, 1, 2]
-sigmoid_out = torch.sigmoid(x)  # Sigmoid：压缩到0-1之间
-tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间
+<pre><code class="language-python">x = torch.tensor([-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0])
+sigmoid = torch.sigmoid(x)              # Sigmoid：压缩到 0~1
+tanh = torch.tanh(x)                    # Tanh：压缩到 -1~1
+relu = torch.relu(x)                    # ReLU：负数变 0，正数不变
+gelu = torch.nn.functional.gelu(x)      # GELU：ReLU 的平滑版
 </code></pre>
-</div><p>ReLU 最常用（计算快、缓解梯度消失），公式就是 <code>max(0, x)</code>。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。</p>
+</div><p>ReLU 最常用（计算快、缓解梯度消失），公式就是 <code>max(0, x)</code>。Transformer（GPT/BERT）则普遍用 GELU。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。</p>
 <div class="code-ref">对应代码：labs/06_activation.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -155,7 +156,7 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/06_activation.py</code></pre>
 </div>
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 ReLU/Sigmoid/Tanh 的曲线。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 Sigmoid / Tanh / ReLU / GELU 的曲线和梯度。</p>
         </div>
 ## 常见错误
 <ul>
@@ -177,7 +178,7 @@ tanh_out = torch.tanh(x)  # Tanh：压缩到-1到1之间
           <ol>
             <li>为什么神经网络必须加非线性激活函数？</li>
             <li>Sigmoid 在很深网络里容易遇到什么问题？ReLU 为什么更常用？</li>
-          <li>运行 <code>labs/06_activation.py</code>，把输入从 <code>[-2, 2]</code> 扩到 <code>[-10, 10]</code> 再跑一次，记录 Sigmoid 和 Tanh 在两端的变化，并解释为什么深层网络更偏爱 ReLU。</li></ol>
+          <li>运行 <code>labs/06_activation.py</code>，把输入张量从 <code>[-2, 2]</code> 的 7 个点扩到等间距的 <code>[-10, 10]</code> 再跑一次，记录 Sigmoid 和 Tanh 在两端的变化，并解释为什么深层网络更偏爱 ReLU。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>

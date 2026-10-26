@@ -125,7 +125,7 @@
 <h3>发现不足：不是所有参数都对每个token有用</h3>
 <p>观察发现：处理「数学问题」时，模型中某些神经元更活跃；处理「文学创作」时，另一些神经元更活跃。不是所有参数都对每个token有用——大部分参数在大部分时候是「闲置」的。能不能让每个token只调用一部分参数？</p>
 <h3>迭代：MoE（混合专家架构）</h3>
-<p>**MoE（Mixture of Experts，混合专家）**的核心思想：把FFN层拆成多个「专家」（每个专家是一个独立的FFN），用一个「路由器」（Router）决定每个token该调用哪些专家。</p>
+<p><strong>MoE</strong>（Mixture of Experts，混合专家）的核心思想：把FFN层拆成多个「专家」（每个专家是一个独立的FFN），用一个「路由器」（Router）决定每个token该调用哪些专家。</p>
 <div class="callout callout-tip">
 <div class="callout-title">MoE的工作方式</div>
           <p style="margin:0 0 8px">假设有8个专家，每个token选择top-2个专家。</p>

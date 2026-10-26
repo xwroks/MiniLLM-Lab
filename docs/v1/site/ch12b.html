@@ -120,12 +120,19 @@
 <h3>代码精读：17_ffnn_lm.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python"># 固定窗口：用前面N个词预测下一个词
-context_emb = embedding(context_ids)  # [N, hidden]
-flattened = context_emb.reshape(-1)  # 拼接成一个长向量
-hidden = torch.relu(W1 @ flattened + b1)  # 隐藏层
-logits = W2 @ hidden + b2  # 输出层：每个词一个分数
-probs = softmax(logits)  # 下一个词的概率分布
+<pre><code class="language-python">class FeedForwardLM(nn.Module):
+    def __init__(self, vocab_size, embed_dim, hidden_dim, context_len):
+        super().__init__()
+        self.embedding = nn.Embedding(vocab_size, embed_dim)
+        self.fc1 = nn.Linear(context_len * embed_dim, hidden_dim)
+        self.fc2 = nn.Linear(hidden_dim, vocab_size)
+
+    def forward(self, x):
+        embeds = self.embedding(x)               # [batch, context_len, embed_dim]
+        flat = embeds.view(embeds.size(0), -1)   # 拼接成一个长向量
+        hidden = F.tanh(self.fc1(flat))          # 隐藏层
+        logits = self.fc2(hidden)                # 每个词一个分数
+        return logits                             # 外部再 softmax 成概率
 </code></pre>
 </div><p>FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。</p>
 <div class="code-ref">对应代码：labs/17_ffnn_lm.py</div>
@@ -152,20 +159,20 @@ probs = softmax(logits)  # 下一个词的概率分布
 <li>[ ] 能解释连续表示为什么能泛化到未见过的词组合；</li>
 <li>[ ] 能说清固定窗口限制了什么，以及窗口变长的代价；</li>
 <li>[ ] 能对比 FFNN LM 与 N-gram 的参数增长方式；</li>
-<li>[ ] 能跑通 <code>labs/17_ffnn_lm.py</code>，并解释 loss 与困惑度的变化。</li>
+<li>[ ] 能跑通 <code>labs/17_ffnn_lm.py</code>，并解释训练前后 loss 与预测结果的变化。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch12b">
 <div class="think-box-title">练习</div>
           <ol>
             <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
             <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
-          <li>运行 <code>labs/17_ffnn_lm.py</code>，把 <code>context_len</code> 从 3 改成 1 和 5，记录 loss 和困惑度的变化，并解释窗口变长为什么不一定更好。</li></ol>
+          <li>运行 <code>labs/17_ffnn_lm.py</code>，把 <code>context_len</code> 从 3 改成 1 和 2，记录 loss 和预测结果的变化，并解释窗口变短为什么会丢信息。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
               <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
-            <li>context_len=1 时只看一个词，预测更难、loss 更高；改成 5 能利用更多上下文，但如果数据里的依赖只在前 3 个词内，多出的位置只是噪声，收敛反而更慢。窗口是容量，用不用得上取决于数据里是否真有长依赖。</li></ol>
+            <li>context_len=1 时只看最后一个词，[3] 同时对应苹果和香蕉，loss 降不下去；context_len=2 时 [2,3] 仍有冲突；只有 3 个词都看到，四个样本才可区分。窗口是容量：太短会丢掉关键上下文；但也不是越长越好，超出真实依赖长度的位置只是噪声，还会增加参数。</li></ol>
           </details>
         </div>
 </section>

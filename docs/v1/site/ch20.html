@@ -110,7 +110,7 @@
 <h3>发现不足：RLHF太复杂</h3>
 <p>RLHF有三个阶段：SFT→训练奖励模型→PPO强化学习。每个阶段都需要大量工程调优，PPO训练不稳定，奖励模型容易被「钻空子」（模型学会讨好奖励模型而不是真正变好）。有没有更简单的方法？</p>
 <h3>迭代：DPO（直接偏好优化）</h3>
-<p>2023年提出的**DPO（Direct Preference Optimization）**把偏好对齐简化成了一个分类问题。核心思想：给模型看「同一个问题的两个回答，一个人类更喜欢（chosen），一个不喜欢（rejected）」，让模型增加给chosen回答的概率、减少给rejected回答的概率。</p>
+<p>2023年提出的<strong>DPO</strong>（Direct Preference Optimization）把偏好对齐简化成了一个分类问题。核心思想：给模型看「同一个问题的两个回答，一个人类更喜欢（chosen），一个不喜欢（rejected）」，让模型增加给chosen回答的概率、减少给rejected回答的概率。</p>
 <div class="callout callout-tip">
 <div class="callout-title">DPO的直觉</div>
           <p style="margin:0">不需要奖励模型，不需要强化学习。直接用「偏好对」来微调模型：让好回答的概率变高，坏回答的概率变低。一个损失函数搞定，和普通的监督微调一样简单稳定。</p>

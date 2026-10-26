@@ -124,7 +124,7 @@
         </div>
 <p>Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都有机会。而且指数函数会放大差距——分数差一点，概率可能差很多。这让模型更「自信」地选择正确答案。</p>
 <h3>迭代第二步：交叉熵衡量「预测得有多好」</h3>
-<p>有了概率，怎么衡量预测得好不好？**交叉熵损失（Cross-Entropy Loss）**的公式很简单：<code>loss = -log(正确答案的概率)</code>。</p>
+<p>有了概率，怎么衡量预测得好不好？<strong>交叉熵损失</strong>（Cross-Entropy Loss）的公式很简单：<code>loss = -log(正确答案的概率)</code>。</p>
 <div class="callout callout-tip">
 <div class="callout-title">数字感受一下</div>
           <p style="margin:0 0 8px">正确答案概率 1.0 → loss = -log(1.0) = 0（完美预测，没有损失）</p>
@@ -154,10 +154,12 @@
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
-probs = torch.softmax(logits, dim=0)  # Softmax：分数变概率，总和=1
-loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失
+probs = F.softmax(logits, dim=0)                     # 分数变概率，总和=1
+
+target = torch.tensor(3)                             # 正确答案「吃」的索引
+loss = F.cross_entropy(logits.unsqueeze(0), target.unsqueeze(0))
 </code></pre>
-</div><p><code>softmax</code> 把任意分数变成概率（0-1之间，总和=1），<code>cross_entropy</code> 衡量预测概率和真实答案的差距——正确答案概率越低，loss 越大。</p>
+</div><p><code>F.softmax</code> 把任意分数变成概率（0-1之间，总和=1）；<code>F.cross_entropy</code> 要求输入形状是 <code>(batch, 类别数)</code>，所以单样本要 <code>unsqueeze(0)</code> 补一个 batch 维。它先把 logits 做 softmax，再取正确答案的 <code>-log p</code>——正确答案概率越低，loss 越大。</p>
 <div class="code-ref">对应代码：labs/04_probability.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -170,7 +172,7 @@ uv run python labs/18_softmax.py</code></pre>
         </div>
 ## 常见错误
 <ul>
-<li><strong>softmax 前不减去最大值</strong>。分数一大，<code>exp</code> 直接溢出成 inf，loss 变 NaN。</li>
+<li><strong>手写 softmax 时忘了先减去最大值</strong>。自己写 <code>exp(x)/sum(exp(x))</code>，分数一大就溢出成 inf；PyTorch 的 <code>F.softmax</code> 内部已经做了这个平移，不需要你手动减。</li>
 <li><strong>把 softmax 输出当绝对信心</strong>。温度不同，同一组 logits 会给出完全不同的概率，跨设置不可比。</li>
 <li><strong>标签形式用错</strong>。交叉熵要的是类别索引或 one-hot，把概率当标签会算出一个无意义的数。</li>
 <li><strong>多分类里混用 sigmoid</strong>。sigmoid 让各类概率独立，加起来不等于 1；多分类要用 softmax。</li>
@@ -182,7 +184,7 @@ uv run python labs/18_softmax.py</code></pre>
 <li>[ ] 能手算三个分数的 softmax，并说明温度 T 如何改变分布形状；</li>
 <li>[ ] 能写出交叉熵 <code>−log p(正确类)</code>，并解释 p 越低 loss 越大；</li>
 <li>[ ] 能说清交叉熵、熵、KL 散度三者的关系；</li>
-<li>[ ] 能跑通 <code>labs/04_probability.py</code>，并解释数值稳定前后的差异。</li>
+<li>[ ] 能跑通 <code>labs/04_probability.py</code>，并解释为什么正确类别概率越低 loss 越大。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch5">
 <div class="think-box-title">练习</div>

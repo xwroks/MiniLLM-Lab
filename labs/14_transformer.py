@@ -13,6 +13,7 @@ Lab 14: Transformer 拆解——大模型的骨架
 """
 
 import sys
+import math
 import time
 from pathlib import Path
 
@@ -122,10 +123,10 @@ def main():
     print("  所以要给每个位置加一个位置编码向量。")
     print()
     batch, seq_len, d_model = 1, 6, 32
-    # 简单的正弦位置编码
+    # 标准正弦位置编码（原论文 base=10000）
     pe = torch.zeros(seq_len, d_model)
     position = torch.arange(0, seq_len).unsqueeze(1).float()
-    div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-3.5 / d_model))
+    div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))
     pe[:, 0::2] = torch.sin(position * div_term)
     pe[:, 1::2] = torch.cos(position * div_term)
     print(f"  序列长度: {seq_len}, 向量维度: {d_model}")

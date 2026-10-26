@@ -134,7 +134,7 @@ def main():
     print("  训练前的预测：")
     with torch.no_grad():
         for context, target in train_data[:2]:
-            x = torch.tensor([context])
+            x = torch.tensor([context[-model.context_len:]])
             pred = model(x).argmax().item()
             print(f"    {context} → 预测词 {pred}（正确: {target}）")
 
@@ -143,7 +143,7 @@ def main():
     for epoch in range(100):
         total_loss = 0
         for context, target in train_data:
-            x = torch.tensor([context])
+            x = torch.tensor([context[-model.context_len:]])
             y = torch.tensor([target])
             logits = model(x)
             loss = F.cross_entropy(logits, y)
@@ -158,7 +158,7 @@ def main():
     print("  训练后的预测：")
     with torch.no_grad():
         for context, target in train_data[:2]:
-            x = torch.tensor([context])
+            x = torch.tensor([context[-model.context_len:]])
             pred = model(x).argmax().item()
             status = "✓" if pred == target else "✗"
             print(f"    {context} → 预测词 {pred}（正确: {target}）{status}")

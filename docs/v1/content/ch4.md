@@ -73,7 +73,7 @@ format: markdown
 ### 迭代：梯度就是最陡的上坡方向
 
         
-**梯度（Gradient）**就是函数在某点的「最陡上坡方向」。它是一个向量，每个分量是函数对对应参数的偏导数。梯度指向函数值增长最快的方向。
+**梯度**（Gradient）就是函数在某点的「最陡上坡方向」。它是一个向量，每个分量是函数对对应参数的偏导数。梯度指向函数值增长最快的方向。
 
         
 既然梯度指向上坡，那**梯度的反方向**就是最陡的下坡方向。要让损失变小，就往梯度的反方向走一步。这就是**梯度下降（Gradient Descent）**。
@@ -92,15 +92,15 @@ format: markdown
         
 **第一步**：算出当前位置的梯度（每个参数的偏导数）。
 
-        **第二步**：沿梯度反方向走一步，步长 = 学习率 × 梯度。
+**第二步**：沿梯度反方向走一步，步长 = 学习率 × 梯度。
 
-        **第三步**：重复，直到走到山谷最低点。
+**第三步**：重复，直到走到山谷最低点。
 
         
 ### 学习率：一步该迈多大
 
         
-步长由**学习率（Learning Rate）**控制。这是训练中最重要的超参数之一：
+步长由**学习率**（Learning Rate）控制。这是训练中最重要的超参数之一：
 
         
 - **学习率太小**：走得慢，需要很多步才能收敛，训练时间长。
@@ -150,13 +150,16 @@ uv run python labs/03_gradient.py
 
 ```python
 x = torch.tensor(3.0, requires_grad=True)  # 标记需要算梯度
-y = x ** 2  # 前向：y = x²
-y.backward()  # 反向：自动算 dy/dx
-print(x.grad)  # 梯度 = 2x = 6.0
-x.data -= lr * x.grad  # 梯度下降：往梯度反方向走
+y = x ** 2          # 前向：y = x²
+y.backward()        # 反向：自动算 dy/dx
+print(x.grad)       # 梯度 = 2x = 6.0
+
+with torch.no_grad():
+    x -= lr * x.grad    # 梯度下降：往梯度反方向走
+x.grad.zero_()          # 清空梯度，避免下一步累加
 ```
         
-`requires_grad=True` 告诉 PyTorch 跟踪这个变量，`.backward()` 自动用链式法则算梯度，`x.grad` 就是算好的梯度值。
+`requires_grad=True` 告诉 PyTorch 跟踪这个变量，`.backward()` 自动用链式法则算梯度，`x.grad` 就是算好的梯度值。更新参数时用 `torch.no_grad()` 暂停梯度记录，更新后必须 `x.grad.zero_()`，否则下一步的梯度会累加。
 
 <div class="code-ref">对应代码：labs/03_gradient.py</div>
       
@@ -196,12 +199,12 @@ uv run python labs/22_optimizers.py
           <ol>
             <li>学习率太大和太小分别会发生什么？</li>
             <li>梯度指向 loss 上升最快的方向，为什么参数更新要减去梯度？</li>
-          <li>运行 `labs/03_gradient.py`，把学习率分别改成 0.01 和 0.9，记录 loss 轨迹和最终位置，指出哪个是「太慢」、哪个是「震荡」。</li></ol>
+          <li>运行 `labs/03_gradient.py`，把目标函数从 y=x² 改成 y=(x-2)²（最小值移到 x=2），重新跑三段实验，记录 x 最终停在哪个值，并解释梯度公式变成了什么。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>太大容易震荡甚至发散；太小收敛很慢，可能很久走不到谷底。</li>
               <li>因为我们要让 loss 下降，所以沿负梯度方向走：w ← w − lr × dL/dw。</li>
-            <li>0.01 步长太小，loss 下降缓慢、要走很多步；0.9 在谷底两侧来回跳，loss 震荡甚至变大。合适的学习率让 loss 稳定下降，判断依据是曲线形状和是否收敛，而不是某一步的 loss 数值。</li></ol>
+              <li>梯度变成 dy/dx = 2(x-2)，最小值在 x=2；三段实验的 x 都会向 2 靠近（学习率 0.9 时在 2 两侧震荡）。</li></ol>
           </details>
         </div>

@@ -110,7 +110,7 @@
             <text x="225" y="22" text-anchor="middle" fill="#B45309" font-size="11">Trigram窗口 (前2词)</text>
             <line x1="285" y1="60" x2="310" y2="60" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow11)"/>
             <text x="297" y="52" text-anchor="middle" fill="#B45309" font-size="10">预测</text>
-            <text x="300" y="115" text-anchor="middle" fill="#5A6172" font-size="11">P(苹果 | 我, 喜欢, 吃) — 用前3个词预测下一个词</text>
+            <text x="300" y="115" text-anchor="middle" fill="#5A6172" font-size="11">P(苹果 | 喜欢, 吃) — 用前2个词预测下一个词</text>
           </svg>
           <p class="figure-caption"><strong>图 11-1</strong> N-gram滑动窗口：Trigram用前2个词预测下一个词。窗口越大，上下文越多，但参数爆炸增长</p>
         </div>
@@ -130,7 +130,8 @@
 <p>N-gram看起来很好，但有个致命问题：<strong>数据稀疏</strong>。假设词表有1万个词，Trigram的可能组合是1万×1万×1万=1万亿种。但训练语料可能只有几十亿个词——绝大多数组合从没出现过，概率只能给0或做平滑。</p>
 <p>没见过的组合不代表不会出现。比如「紫色的大象」可能在训练语料里没出现过，但这是完全合理的短语。N-gram给它概率0，就完全无法生成这种短语。</p>
 <h3>平滑技术：给没见过的组合一点概率</h3>
-<p>为了解决稀疏问题，人们发明了各种平滑技术：加1平滑（每个组合至少出现1次）、回退（没见过Trigram就退到Bigram，再不行退到Unigram）、Kneser-Ney平滑等。但这些都是「补丁」，没有从根本上解决问题。</p>
+<p>为了解决稀疏问题，人们发明了各种平滑技术：加1平滑（每个组合的计数都加1，保证概率不为0）、回退（没见过Trigram就退到Bigram，再不行退到Unigram）、Kneser-Ney平滑等。以实验语料为例，<code>P(吃|喜欢)</code> 原本是 2/3≈67%，加1平滑后变成 (2+1)/(3+6)=33.3%——好处是没见过的组合也有非零概率，代价是把见过组合的概率也压低了。平滑只是「补丁」，没有从根本上解决稀疏和固定窗口的问题。</p>
+<p>衡量语言模型常用<strong>困惑度（Perplexity）</strong>：<code>PPL = exp(交叉熵)</code>，可以理解为「模型平均在多少个词之间犹豫」。PPL 越低越好，但它依赖词表大小和分词方式，跨词表比较没有意义。</p>
 <h3>N-gram的历史地位</h3>
 <p>N-gram是最早的统计语言模型，从1940年代到2000年代初统治了NLP领域几十年。它简单、可解释、训练快，在机器翻译、语音识别等系统中广泛使用。但稀疏灾难和固定窗口的局限，最终让位于神经网络语言模型。</p>
 <h3>总结</h3>
@@ -151,10 +152,10 @@
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">from collections import defaultdict
 counts = defaultdict(lambda: defaultdict(int))
-# 统计：前面2个词 → 下一个词 出现次数
-for i in range(len(words) - 2):
-    context = tuple(words[i:i+2])  # 前2个词
-    next_word = words[i+2]          # 下一个词
+# 统计：前2个词 → 下一个词 出现次数
+for i in range(len(corpus) - 2):
+    context = tuple(corpus[i:i+2])  # 前2个词
+    next_word = corpus[i+2]          # 下一个词
     counts[context][next_word] += 1
 # 预测：选出现次数最多的下一个词
 </code></pre>
@@ -181,14 +182,14 @@ for i in range(len(words) - 2):
 <li>[ ] 能解释 n 增大后组合数为什么指数增长；</li>
 <li>[ ] 能说出加一平滑改了什么，代价是什么；</li>
 <li>[ ] 能解释困惑度与交叉熵的关系，以及跨词表比较的风险；</li>
-<li>[ ] 能跑通 <code>labs/10_ngram.py</code>，并观察未见组合的概率变化。</li>
+<li>[ ] 能跑通 <code>labs/10_ngram.py</code>，并解释为什么 Trigram 的候选分布比 Bigram 更稀疏。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch11">
 <div class="think-box-title">练习</div>
           <ol>
             <li>N-gram 的 n 增大后，为什么组合数量和稀疏问题会迅速恶化？</li>
             <li>N-gram 为什么难以建模长距离依赖？</li>
-          <li>运行 <code>labs/10_ngram.py</code>，往语料里加一句「我 喜欢 吃 西瓜」，再跑一次，对比 bigram/trigram 的概率表，说明为什么加一句话就能改变预测。</li></ol>
+          <li>运行 <code>labs/10_ngram.py</code>，往 <code>corpus</code> 末尾追加「我」「喜欢」「吃」「西瓜」四个词，再跑一次，对比 bigram/trigram 的概率表，说明为什么多加几个词就能改变预测。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>

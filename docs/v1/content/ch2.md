@@ -239,11 +239,11 @@ format: markdown
           <p style="margin:0 0 6px"><strong>猫·老虎</strong> = 0.25×0.90 + 0.20×0.85 + 0×0 + 0×0 = 0.225 + 0.170 = <strong>0.395</strong></p>
           <p style="margin:0 0 6px"><strong>猫·狗</strong> = 0.25×0.45 + 0.20×0.50 + 0×0 + 0×0 = 0.1125 + 0.100 = <strong>0.213</strong></p>
           <p style="margin:0 0 6px"><strong>猫·兔子</strong> = 0.25×0.10 + 0.20×0.05 + 0×0 + 0×0 = 0.025 + 0.010 = <strong>0.035</strong></p>
-          <p style="margin:0 0 6px"><strong>猫·金鱼</strong> = 0.25×0.05 + 0.20×0.02 + 0×0 + 0×1.0 = 0.0125 + 0.004 = <strong>0.017</strong></p>
+          <p style="margin:0 0 6px"><strong>猫·金鱼</strong> = 0.25×0.05 + 0.20×0.02 + 0×0 + 0×1.0 = 0.0125 + 0.004 = <strong>0.0165</strong>（lab 用 float32 打印为 0.016）</p>
           <p style="margin:0"><strong>老虎·鲨鱼</strong> = 0.90×0.80 + 0.85×0.75 + 0×0 + 0×1.0 = 0.72 + 0.6375 = <strong>1.358</strong></p>
         </div>
         
-观察结果：猫和老虎的点积（0.395）远大于猫和金鱼（0.017），符合直觉。但注意老虎·鲨鱼的点积（1.358）比猫·老虎大很多——这是因为老虎和鲨鱼的向量长度更长（数值更大），**点积受向量长度影响**。
+观察结果：猫和老虎的点积（0.395）远大于猫和金鱼（0.0165），符合直觉。但注意老虎·鲨鱼的点积（1.358）比猫·老虎大很多——这是因为老虎和鲨鱼的向量长度更长（数值更大），**点积受向量长度影响**。
 
         
 #### 问题：点积不公平
@@ -266,18 +266,18 @@ format: markdown
           <p style="margin:0 0 6px"><strong>cos(猫,老虎)</strong> = 0.395 ÷ (0.320 × 1.238) ≈ <strong>0.997</strong>（都是陆地食肉动物，方向几乎相同）</p>
           <p style="margin:0 0 6px"><strong>cos(猫,狗)</strong> = 0.213 ÷ (0.320 × 0.673) ≈ <strong>0.987</strong></p>
           <p style="margin:0 0 6px"><strong>cos(猫,兔子)</strong> = 0.035 ÷ (0.320 × 0.112) ≈ <strong>0.978</strong></p>
-          <p style="margin:0"><strong>cos(猫,金鱼)</strong> = 0.017 ÷ (0.320 × 1.001) ≈ <strong>0.052</strong>（一个陆生一个水生，方向几乎垂直）</p>
+          <p style="margin:0"><strong>cos(猫,金鱼)</strong> = 0.0165 ÷ (0.320 × 1.001) ≈ <strong>0.0515</strong>（一个陆生一个水生，方向几乎垂直）</p>
         </div>
         
 余弦相似度的范围是 [-1, 1]：
 
         
 - **接近 1**：方向几乎相同，语义非常相似（猫和老虎 0.997，都是陆地食肉动物）
-- **接近 0**：方向垂直，语义无关（猫和金鱼 0.052，一个陆生一个水生）
+- **接近 0**：方向垂直，语义无关（猫和金鱼 0.0515，一个陆生一个水生）
 - **接近 -1**：方向相反，语义对立
 
         
-大模型判断「词义相近」用的就是余弦相似度。注意：猫和金鱼的余弦相似度只有 0.052，因为金鱼的「水生」维度是 1 而猫是 0——**维度越多，区分能力越强，4 维向量已经能清楚区分陆生和水生动物。**
+大模型判断「词义相近」用的就是余弦相似度。注意：猫和金鱼的余弦相似度只有 0.0515，因为金鱼的「水生」维度是 1 而猫是 0——**维度越多，区分能力越强，4 维向量已经能清楚区分陆生和水生动物。**
 
         
 #### 另一种距离：欧氏距离
@@ -318,7 +318,8 @@ format: markdown
 
 <div class="callout callout-tip">
 <div class="callout-title">不同模型的词向量维度</div>
-          <p style="margin:0 0 6px">本项目教学模型：<strong>256 维</strong>（教学用小模型）</p>
+          <p style="margin:0 0 6px">本项目 quickstart 教学模型：<strong>256 维</strong>（4 层 4 头）</p>
+          <p style="margin:0 0 6px">本项目默认 small 预设：<strong>512 维</strong>（8 层 8 头）</p>
           <p style="margin:0 0 6px">GPT-2：<strong>768 维</strong></p>
           <p style="margin:0 0 6px">GPT-3：<strong>12288 维</strong></p>
           <p style="margin:0">LLaMA-7B：<strong>4096 维</strong></p>
@@ -406,7 +407,7 @@ uv run python labs/01_vector.py
 <div class="think-box exercise-box" id="exercises-ch2">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>猫·老虎 = 0.395，猫·金鱼 = 0.017，为什么余弦相似度分别约为 0.997 和 0.052？余弦到底看什么？</li>
+            <li>猫·老虎 = 0.395，猫·金鱼 = 0.0165，为什么余弦相似度分别约为 0.997 和 0.0515？余弦到底看什么？</li>
             <li>把猫的向量整体乘以 10，余弦相似度和欧氏距离分别怎么变？</li>
             <li>运行 `labs/01_vector.py`，把猫的「会飞」维度从 0 改成 0.8，重新看猫–老虎、猫–金鱼的余弦相似度，并解释排序是否改变、为什么。</li>
           </ol>

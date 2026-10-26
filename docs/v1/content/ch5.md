@@ -83,7 +83,7 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 ### 迭代第二步：交叉熵衡量「预测得有多好」
 
         
-有了概率，怎么衡量预测得好不好？**交叉熵损失（Cross-Entropy Loss）**的公式很简单：`loss = -log(正确答案的概率)`。
+有了概率，怎么衡量预测得好不好？**交叉熵损失**（Cross-Entropy Loss）的公式很简单：`loss = -log(正确答案的概率)`。
 
 <div class="callout callout-tip">
 <div class="callout-title">数字感受一下</div>
@@ -129,11 +129,13 @@ uv run python labs/04_probability.py
 
 ```python
 logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
-probs = torch.softmax(logits, dim=0)  # Softmax：分数变概率，总和=1
-loss = torch.nn.functional.cross_entropy(logits, target)  # 交叉熵损失
+probs = F.softmax(logits, dim=0)                     # 分数变概率，总和=1
+
+target = torch.tensor(3)                             # 正确答案「吃」的索引
+loss = F.cross_entropy(logits.unsqueeze(0), target.unsqueeze(0))
 ```
         
-`softmax` 把任意分数变成概率（0-1之间，总和=1），`cross_entropy` 衡量预测概率和真实答案的差距——正确答案概率越低，loss 越大。
+`F.softmax` 把任意分数变成概率（0-1之间，总和=1）；`F.cross_entropy` 要求输入形状是 `(batch, 类别数)`，所以单样本要 `unsqueeze(0)` 补一个 batch 维。它先把 logits 做 softmax，再取正确答案的 `-log p`——正确答案概率越低，loss 越大。
 
 <div class="code-ref">对应代码：labs/04_probability.py</div>
       
@@ -147,7 +149,7 @@ uv run python labs/18_softmax.py
         </div>
 ## 常见错误
 
-- **softmax 前不减去最大值**。分数一大，`exp` 直接溢出成 inf，loss 变 NaN。
+- **手写 softmax 时忘了先减去最大值**。自己写 `exp(x)/sum(exp(x))`，分数一大就溢出成 inf；PyTorch 的 `F.softmax` 内部已经做了这个平移，不需要你手动减。
 - **把 softmax 输出当绝对信心**。温度不同，同一组 logits 会给出完全不同的概率，跨设置不可比。
 - **标签形式用错**。交叉熵要的是类别索引或 one-hot，把概率当标签会算出一个无意义的数。
 - **多分类里混用 sigmoid**。sigmoid 让各类概率独立，加起来不等于 1；多分类要用 softmax。
@@ -159,7 +161,7 @@ uv run python labs/18_softmax.py
 - [ ] 能手算三个分数的 softmax，并说明温度 T 如何改变分布形状；
 - [ ] 能写出交叉熵 `−log p(正确类)`，并解释 p 越低 loss 越大；
 - [ ] 能说清交叉熵、熵、KL 散度三者的关系；
-- [ ] 能跑通 `labs/04_probability.py`，并解释数值稳定前后的差异。
+- [ ] 能跑通 `labs/04_probability.py`，并解释为什么正确类别概率越低 loss 越大。
 
 <div class="think-box exercise-box" id="exercises-ch5">
 <div class="think-box-title">练习</div>
