@@ -127,7 +127,7 @@ def test_v1_exercises_end_with_runnable_task():
 def test_v1_chapter_tail_sections_are_uniform():
     """每章末尾小节结构统一：总结 → 常见错误 → 自检，且「总结」是二级标题。
 
-    结构不统一会让生成的目录树层级错乱，也讓读者找不到"这一章留了什么"。
+    结构不统一会让生成的目录树层级错乱，也让读者找不到"这一章留了什么"。
     """
     for chapter_id, chapter in chapters().items():
         body = chapter["_body"]
@@ -148,6 +148,41 @@ def test_v1_chapter_tail_sections_are_uniform():
             f"{chapter_id} 的「常见错误」应排在「自检」之前"
         )
 
+
+# 章节类型 → 必须出现的结构小节
+ARCHETYPE_SECTIONS = {
+    # 概念章：先给问题，再给最小方案
+    "concept": ("开场问题", "最小方案"),
+    # 实战章：先给问题，再跑起来
+    "practice": ("开场问题", "跑起来"),
+    # Capstone：问题 → 跑起来 → 验收/评估
+    "capstone": ("开场问题", "跑起来", "验收标准"),
+    # 入门引导章：只要求能跑通
+    "onboarding": (),
+    # 综述章：不强制教学骨架
+    "survey": (),
+}
+KNOWN_ARCHETYPES = set(ARCHETYPE_SECTIONS)
+
+
+def test_v1_chapters_declare_valid_archetype():
+    for chapter_id, chapter in chapters().items():
+        archetype = chapter.get("archetype")
+        assert archetype in KNOWN_ARCHETYPES, (
+            f"{chapter_id} 的 archetype 非法或缺失: {archetype!r}"
+        )
+
+
+def test_v1_archetype_specific_sections_present():
+    """按章节类型校验教学骨架，避免用同一套标准要求所有章节。"""
+    for chapter_id, chapter in chapters().items():
+        archetype = chapter["archetype"]
+        body = chapter["_body"]
+        names = [name.strip() for _, name in re.findall(r"(?m)^(#{2,3}) (.+)$", body)]
+        for required in ARCHETYPE_SECTIONS[archetype]:
+            assert any(required in name for name in names), (
+                f"{chapter_id}（{archetype}）缺少「{required}」小节"
+            )
 
 
 def test_v1_exercises_are_not_repeated_across_chapters():

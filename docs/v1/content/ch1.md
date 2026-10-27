@@ -6,6 +6,7 @@ section: 入门
 title: 5 分钟跑通全流程
 subtitle: 从环境准备到生成第一句话
 level: 入门
+archetype: onboarding
 duration: 15
 prereq: []
 objectives:

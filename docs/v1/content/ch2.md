@@ -6,6 +6,7 @@ section: 数学基础
 title: 向量与相似度
 subtitle: 计算机怎么表示「相似」
 level: 入门
+archetype: concept
 duration: 35
 prereq:
 - ch0

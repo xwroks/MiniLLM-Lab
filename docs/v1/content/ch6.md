@@ -6,6 +6,7 @@ section: 神经网络
 title: 单个神经元
 subtitle: 加权投票如何成为智能起点
 level: 核心
+archetype: concept
 duration: 25
 prereq:
 - ch2

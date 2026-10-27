@@ -32,6 +32,11 @@
 
 ### 变更
 
+- 章节引入 `archetype` 类型字段（`concept` / `practice` / `capstone` /
+  `onboarding` / `survey`），质量门槛按类型校验教学骨架：
+  概念章必须有「开场问题 + 最小方案」，实战章必须有「开场问题 + 跑起来」，
+  capstone 额外要求「验收标准」，入门与综述章不强行套同一套结构。
+  35 章全部标注，`tests/test_v1_quality.py` 新增两项校验。
 - `docs/index.html`（跳转页）改由 `docs/v1/build.py` 生成，不再手写维护；
   新增 `.gitattributes` 把 `docs/v1/site/`、`book.md`、`llm_lab/console/static/`
   标记为生成物，GitHub diff 会自动折叠。

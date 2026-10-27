@@ -6,6 +6,7 @@ section: NLP 历史
 title: 前馈神经网络 LM
 subtitle: N-gram 之后的第一次跃迁
 level: 核心
+archetype: concept
 duration: 25
 prereq:
 - ch12
