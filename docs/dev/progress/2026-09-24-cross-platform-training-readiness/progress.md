@@ -1,3 +1,8 @@
+<!-- HISTORICAL-DOC-BANNER -->
+> **历史文档**：本文记录当时的方案、路径与命令，可能已与当前代码不一致。
+> 现行用法以 [架构说明](../../../architecture.md)、[教程说明](../../../v1/README.md) 和 [CHANGELOG](../../../../CHANGELOG.md) 为准。
+> **不要照本文执行命令。**
+
 # SDD ledger — plan: docs/superpowers/plans/2026-09-24-cross-platform-training-readiness.md
 
 Ruling: 当前目录不是 Git 仓库，原生 SDD workspace 脚本也被 Windows 拒绝执行；使用计划同名目录手工维护台账，不创建 worktree、不提交 commit — 代价：无法提供 commit 范围，只能以文件与测试证据审计。

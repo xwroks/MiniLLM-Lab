@@ -1,3 +1,8 @@
+<!-- HISTORICAL-DOC-BANNER -->
+> **历史文档**：本文记录当时的方案、路径与命令，可能已与当前代码不一致。
+> 现行用法以 [架构说明](../../../architecture.md)、[教程说明](../../../v1/README.md) 和 [CHANGELOG](../../../../CHANGELOG.md) 为准。
+> **不要照本文执行命令。**
+
 # SDD ledger — plan: docs/superpowers/plans/2026-09-23-phase1-correctness-baseline.md
 
 Setup Ruling: 当前目录不是 Git 仓库，无法创建 worktree、提取 BASE 或提交；在用户已授权的独立工作区原地实施，以逐任务测试和本账本替代提交边界。若判断错误，代价是缺少 Git 级回滚点，但不会扩大文件写入范围。

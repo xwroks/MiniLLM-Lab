@@ -78,8 +78,14 @@
 scripts\check.bat
 ```
 
-依次执行 ruff 静态检查、全量测试、链接/锚点审计、命令审计、站点重建与
-一致性校验。Linux/macOS 可直接执行同样的 `uv run` 命令，详见
+Linux/macOS：
+
+```bash
+bash scripts/check.sh
+```
+
+依次执行 ruff 静态检查、格式检查、全量测试、链接/锚点审计、命令审计、
+练习表生成、站点重建与一致性校验。详见
 [docs/v1/README.md](docs/v1/README.md#本地质量门禁)。
 
 ### 2. 快速上手（5 分钟）

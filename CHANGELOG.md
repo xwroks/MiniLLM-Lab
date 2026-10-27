@@ -32,6 +32,10 @@
 
 ### 变更
 
+- `docs/dev/` 下 22 个历史文档统一加上「历史文档」横幅，明确"路径/命令可能过时、
+  不要照本文执行"，并由 `tests/test_repo_audit.py` 检查横幅齐全。
+- 新增 `scripts/check.sh`（Linux/macOS），与 `scripts/check.bat` 等价的八步门禁；
+  CI 工作流补齐 Linux 侧的站点构建步骤，并新增 YAML 合法性与步骤覆盖测试。
 - 全仓执行 `ruff format`（196 个文件），并把 `ruff format --check` 加入
   `scripts/check.bat` 与 CI；教程 Markdown 中的 Python 代码块也随之一并规范化。
 - `docs/exercises.md` 的「改一改」表改为**从 lab 生成**：每个 lab 末尾声明

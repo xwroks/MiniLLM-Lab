@@ -36,3 +36,37 @@ def test_repo_commands_reference_real_targets():
     problems, stats = module.find_problems()
     assert stats["commands"] > 0, "文档里应至少出现一条 uv run 命令"
     assert problems == [], "命令指向不存在的目标:\n" + "\n".join(problems)
+
+
+def test_dev_docs_are_marked_historical():
+    """docs/dev 下的历史文档必须带「历史文档」横幅，避免被当成现行说明。"""
+    dev = ROOT / "docs" / "dev"
+    missing = [
+        path.relative_to(ROOT).as_posix()
+        for path in sorted(dev.rglob("*.md"))
+        if path.name != "README.md"
+        and "<!-- HISTORICAL-DOC-BANNER -->" not in path.read_text(encoding="utf-8")
+    ]
+    assert missing == [], f"以下历史文档缺少横幅: {missing}"
+
+
+def test_ci_workflow_is_valid_and_references_existing_scripts():
+    """CI 工作流必须是合法 YAML，且引用的仓库脚本真实存在。"""
+    import yaml
+
+    workflow = ROOT / ".github" / "workflows" / "ci.yml"
+    data = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+    assert data and "jobs" in data, "CI 工作流缺少 jobs"
+
+    steps = []
+    for job in data["jobs"].values():
+        steps.extend(job.get("steps", []))
+    commands = "\n".join(step.get("run", "") for step in steps)
+    for script in (
+        "scripts/audit/check_links.py",
+        "scripts/audit/check_commands.py",
+        "scripts/generate_exercises.py",
+        "docs/v1/build.py",
+    ):
+        assert script in commands or script.replace("/", "\\") in commands, f"CI 未运行 {script}"
+    assert "ruff format --check" in commands, "CI 未校验代码格式"

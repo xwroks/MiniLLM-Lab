@@ -44,6 +44,9 @@ jobs:
           uv run python scripts\audit\check_links.py
           uv run python scripts\audit\check_commands.py
 
+      - name: Regenerate exercise table from labs
+        run: uv run python scripts\generate_exercises.py
+
       - name: Build tutorial site and verify it is up to date
         run: |
           uv run python docs\v1\build.py
@@ -81,3 +84,11 @@ jobs:
         run: |
           uv run python scripts/audit/check_links.py
           uv run python scripts/audit/check_commands.py
+
+      - name: Regenerate exercise table from labs
+        run: uv run python scripts/generate_exercises.py
+
+      - name: Build tutorial site and verify it is up to date
+        run: |
+          uv run python docs/v1/build.py
+          uv run pytest -q tests/test_v1_tutorial.py

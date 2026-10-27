@@ -1,3 +1,8 @@
+<!-- HISTORICAL-DOC-BANNER -->
+> **历史文档**：本文记录当时的方案、路径与命令，可能已与当前代码不一致。
+> 现行用法以 [架构说明](../../../architecture.md)、[教程说明](../../../v1/README.md) 和 [CHANGELOG](../../../../CHANGELOG.md) 为准。
+> **不要照本文执行命令。**
+
 # SDD ledger — plan: docs/superpowers/plans/2026-09-23-phase3-evaluation-inference-cli.md
 
 Setup Ruling: 非 Git 工作区且 Bash 辅助脚本不可执行，继续手工账本和逐任务测试。若判断错误，代价是无自动 review package。
