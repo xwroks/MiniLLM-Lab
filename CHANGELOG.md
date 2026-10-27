@@ -32,6 +32,9 @@
 
 ### 变更
 
+- README 数量口径与仓库现状对齐：SVG 21 → 76（内联 48 + 资源 7 + 图集 21）、
+  测试 310+ → 420+、补充"36 章零基础教程"；新增 `tests/test_readme_claims.py`
+  按仓库现状自动核对 README 里的数字，避免再次漂移。
 - 补齐仓库级约定文件：新增 `LICENSE`（MIT，与 README 声明一致）与 `.editorconfig`
   （统一换行、缩进、末尾空行）；新增 `tests/test_repo_conventions.py` 守护。
 - 修正 Windows 脚本换行：11 个 `.bat` 中有 10 个是 LF 换行，
