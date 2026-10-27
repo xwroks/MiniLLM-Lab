@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 import re
 from pathlib import Path
 
@@ -52,17 +51,18 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 42
+    assert len(written) == 41
     assert (site / "index.html").is_file()
     assert (site / "exercises.html").is_file()
     assert (site / "search.html").is_file()
-    assert (site / "search.json").is_file()
+    assert not (site / "search.json").exists(), "搜索索引已内联进 search.html，不应再单独产出"
     assert (tmp_path / "book.md").is_file()
     # docs/index.html 由构建生成，只做跳转
     assert (tmp_path / "index.html").is_file()
     assert "v1/site/index.html" in (tmp_path / "index.html").read_text(encoding="utf-8")
-    search_data = json.loads((site / "search.json").read_text(encoding="utf-8"))
-    assert len(search_data) == 36
+    # 搜索索引内联在 search.html 里（file:// 打开时 fetch 会被跨源策略拦截）
+    search_html = (site / "search.html").read_text(encoding="utf-8")
+    assert "const V1_INDEX = " in search_html
     for name in ("theme.css", "v1.css", "diagram-anim.css"):
         assert (site / name).is_file()
 

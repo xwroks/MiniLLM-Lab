@@ -434,6 +434,12 @@ def search_entries(chapters: list[dict]) -> list[dict]:
 
 
 def search_page(chapters: list[dict]) -> str:
+    """搜索页。
+
+    索引**内联在页面里**而不是单独一份 JSON：教程站点要能直接用
+    ``file://`` 打开，浏览器的跨源策略会拦截 ``fetch("search.json")``。
+    早先额外生成的 ``search.json`` 没有任何消费者，属于重复数据，已移除。
+    """
     payload = json.dumps(search_entries(chapters), ensure_ascii=False)
     content = f"""
 <div class="v1-hero">
@@ -545,6 +551,9 @@ def build_site(
     if not chapters:
         raise ValueError("没有找到 v1 内容源")
     out_dir.mkdir(parents=True, exist_ok=True)
+    # 清理上一版遗留的产物，避免旧文件混进站点（例如已废弃的 search.json）
+    for stale in out_dir.glob("search.json"):
+        stale.unlink()
     shutil.copy2(THEME, out_dir / "theme.css")
     shutil.copy2(LAYOUT, out_dir / "v1.css")
     if DIAGRAM_ANIM.exists():
@@ -562,10 +571,6 @@ def build_site(
     (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8")
     (out_dir / "exercises.html").write_text(exercises_page(chapters), encoding="utf-8")
     (out_dir / "search.html").write_text(search_page(chapters), encoding="utf-8")
-    (out_dir / "search.json").write_text(
-        json.dumps(search_entries(chapters), ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
     (out_dir.parent / "book.md").write_text(book_markdown(chapters), encoding="utf-8")
     # docs/index.html 只做一次跳转；由构建生成，避免手写副本漂移。
     # 默认写到 out_dir 的上一级（测试用临时目录），正式构建由 main() 指定 docs/index.html。
@@ -575,7 +580,6 @@ def build_site(
         out_dir / "index.html",
         out_dir / "exercises.html",
         out_dir / "search.html",
-        out_dir / "search.json",
         out_dir.parent / "book.md",
         redirect,
     ]

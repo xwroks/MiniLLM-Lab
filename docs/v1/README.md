@@ -12,10 +12,10 @@ v1 是当前唯一维护的教程版本：**单一内容源生成 HTML、Markdow
 | HTML 生成 | `site/`，含首页、章节页、练习索引、搜索 |
 | Markdown 生成 | `book.md` |
 | 章节正文 | 全部 Markdown；代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
-| 章节元数据 | 36 章均有 level/duration/prereq/objectives/commands |
+| 章节元数据 | 36 章均有 level/duration/archetype/prereq/objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
-| 练习 | 每章源文件内保留「练习 + 折叠答案」；非基础卷均为 3 题 |
-| 搜索 | `site/search.html` + 生成式索引 |
+| 练习 | 每章源文件内保留「练习 + 折叠答案」；均为 3 题 |
+| 搜索 | `site/search.html`，索引内联在页面里（`file://` 打开也能用） |
 | 阅读进度 | 浏览器 localStorage；侧栏显示已读 ✓ |
 
 ## 生成
@@ -31,8 +31,9 @@ docs/v1/site/index.html        教程首页
 docs/v1/site/ch0.html ...      分章 HTML（00–33 + 12B）
 docs/v1/site/basics.html       基础卷
 docs/v1/site/exercises.html    章节练习索引
-docs/v1/site/search.html       搜索
+docs/v1/site/search.html       搜索（索引内联在页面里）
 docs/v1/book.md                整书 Markdown
+docs/index.html                跳转页（由构建生成）
 ```
 
 站点入口：[`site/index.html`](site/index.html)。
