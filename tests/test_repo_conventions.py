@@ -1,4 +1,4 @@
-"""仓库级工程约定：许可证、编辑器配置、Windows 脚本换行。
+"""仓库级工程约定：许可证、编辑器配置、Windows 脚本换行、打包元数据。
 
 这些是"文件存在与否"级别的小约定，但一旦被破坏很难第一时间发现，
 所以用测试钉住。
@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 IGNORED = {".venv", "node_modules", ".git", "build", "dist", "runs"}
@@ -33,6 +35,25 @@ def test_editorconfig_exists_and_covers_key_types():
     text = editorconfig.read_text(encoding="utf-8")
     for pattern in ("[*.py]", "[*.{md,markdown}]", "[*.{bat,cmd}]", "[*.sh]"):
         assert pattern in text, f".editorconfig 缺少 {pattern} 段"
+
+
+def test_pyproject_declares_packaging_metadata():
+    """wheel 的 METADATA 里要有描述、许可证与作者，否则包信息是空的。"""
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    project = data["project"]
+
+    readme = project.get("readme")
+    assert readme == "README.md", "pyproject 未声明 readme，wheel 里就没有长描述"
+    assert (ROOT / "README.md").is_file()
+
+    license_value = project.get("license")
+    if isinstance(license_value, dict):
+        license_value = license_value.get("text")
+    assert license_value == "MIT", f"pyproject 许可证应为 MIT，实际 {license_value!r}"
+
+    assert project.get("authors"), "pyproject 未声明作者"
+    assert project.get("classifiers"), "pyproject 未声明 classifiers"
+    assert project.get("keywords"), "pyproject 未声明关键词"
 
 
 def test_windows_batch_files_use_crlf():

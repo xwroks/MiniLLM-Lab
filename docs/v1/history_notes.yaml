@@ -159,3 +159,8 @@
   date: null
   sha: null
   note: 明确 HISTORY 叙事只复盘 1.0.5 之前的提交，与全量计数区分
+
+- version: "1.22.28"
+  date: null
+  sha: null
+  note: 修复学习率调度首步为 0 的 off-by-one，并补齐打包元数据与过期文档

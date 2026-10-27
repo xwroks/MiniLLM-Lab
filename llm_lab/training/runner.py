@@ -46,6 +46,18 @@ def seed_everything(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def build_lr_scheduler(optimizer, total_updates: int, warmup: int):
+    """warmup + cosine 学习率调度。
+
+    `LambdaLR` 的 `step` 从 0 开始，而 `get_lr(0)` 恒为 0。必须传 `step + 1`，
+    否则第一次参数更新拿到 lr=0，等于空转一步（短训练里影响明显）。
+    """
+    return torch.optim.lr_scheduler.LambdaLR(
+        optimizer,
+        lambda step: get_lr(step + 1, total_updates, 1.0, warmup),
+    )
+
+
 def create_stage_strategy(stage: str, beta: float = 0.1, reference_mode: str = "auto"):
     if stage == "pretrain":
         return PretrainStrategy()
@@ -178,10 +190,7 @@ def run_training_stage(
     updates_per_epoch = math.ceil(len(dataloader) / max(1, plan.accumulation_steps))
     total_updates = max(1, updates_per_epoch * stage_cfg.epochs)
     warmup = {"pretrain": 100, "sft": 50, "dpo": 30}[stage]
-    scheduler = torch.optim.lr_scheduler.LambdaLR(
-        optimizer,
-        lambda step: get_lr(step, total_updates, 1.0, warmup),
-    )
+    scheduler = build_lr_scheduler(optimizer, total_updates, warmup)
     scaler = make_grad_scaler(plan)
 
     compatibility = CheckpointCompatibility(

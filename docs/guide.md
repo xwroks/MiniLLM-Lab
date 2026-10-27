@@ -138,22 +138,22 @@ uv run LLM-Lab console
 
 | 机制 | 作用 | 在哪里 |
 |---|---|---|
-| **硬件自适应** | 启动探测 GPU，自动定设备/精度/batch/检查点 | `core/hardware.py`、`build_stage_plan()` |
-| **混合精度 AMP** | bf16/fp16 前向，激活显存减半、矩阵乘更快 | `autocast_context()`、`train_loop()` |
-| **SDPA/Flash 注意力** | 不物化 seq×seq 分数矩阵，长序列又快又省显存 | `architecture.py` 的 `flash_self_attention()` |
-| **GQA 零拷贝** | KV 头更少且直接交给算子，不物理复制 K/V | `architecture.py`（`enable_gqa`/expand 回退） |
-| **梯度累积** | 小 micro_batch 累积多步，等效大 batch 稳定训练 | `train_loop()`、`compute_accumulation_steps()` |
-| **梯度检查点** | 不保存全部激活、反向重算，用时间换显存 | `gradient_checkpointing_enable()` |
-| **实测校准 batch** | GPU 上真实前向+反向逐级试探最稳 batch | `calibrate_micro_batch()` |
-| **推理 KV Cache** | 生成时复用历史 K/V，长文本快数倍 | `generate(use_cache=True)` |
-| **Warmup** | 训练开始时学习率从小到大，避免初期梯度不稳定 | `trainer.py` 的 `get_lr()` |
-| **Cosine 衰减** | 学习率随训练平滑下降，后期收敛更稳 | `trainer.py` 的 `get_lr()` |
-| **梯度裁剪** | 限制梯度大小，防止梯度爆炸 | `train_loop(grad_clip=1.0)` |
-| **阶段终点 checkpoint** | 阶段结束保存最终权重为 `*_best.pth`（统一 CLI 路径；教学版训练器另按 train loss 记录最佳） | `runner.py`、`save_checkpoint(is_best=True)` |
-| **SFT loss mask** | SFT 只对 assistant 回复算 loss，不学问句 | `prepare.py` 的 `preprocess_sft()` |
-| **DPO 参考缓存** | 首次用冻结 ref 计算分数，之后只驻留 policy | `reference_cache.py`、`strategies.py` |
+| **硬件自适应** | 启动探测 GPU，自动定设备/精度/batch/检查点 | `core/hardware.py`、`llm_lab/training/engine.py` 的 `build_stage_plan()` |
+| **混合精度 AMP** | bf16/fp16 前向，激活显存减半、矩阵乘更快 | `core/hardware.py` 的 `autocast_context()` + `llm_lab/training/trainer.py` |
+| **SDPA/Flash 注意力** | 不物化 seq×seq 分数矩阵，长序列又快又省显存 | `llm_lab/model/architecture.py` 的 `flash_self_attention()` |
+| **GQA 零拷贝** | KV 头更少且直接交给算子，不物理复制 K/V | `llm_lab/model/architecture.py`（`enable_gqa`/expand 回退） |
+| **梯度累积** | 小 micro_batch 累积多步，等效大 batch 稳定训练 | `llm_lab/training/trainer.py`、`compute_accumulation_steps()` |
+| **梯度检查点** | 不保存全部激活、反向重算，用时间换显存 | `llm_lab/model/architecture.py` 的 `gradient_checkpointing_enable()` |
+| **实测校准 batch** | GPU 上真实前向+反向逐级试探最稳 batch | `core/hardware.py` 的 `calibrate_micro_batch()` |
+| **推理 KV Cache** | 生成时复用历史 K/V，长文本快数倍 | `llm_lab/inference/generation.py`（`use_cache=True`） |
+| **Warmup** | 训练开始时学习率从小到大，避免初期梯度不稳定 | `llm_lab/training/engine.py` 的 `get_lr()`（调用方传 1 起步号） |
+| **Cosine 衰减** | 学习率随训练平滑下降，后期收敛更稳 | `llm_lab/training/engine.py` 的 `get_lr()` |
+| **梯度裁剪** | 限制梯度大小，防止梯度爆炸 | `llm_lab/training/trainer.py`（`grad_clip=1.0`） |
+| **阶段终点 checkpoint** | 阶段结束保存最终权重为 `*_best.pth` | `llm_lab/training/runner.py`、`CheckpointManager` |
+| **SFT loss mask** | SFT 只对 assistant 回复算 loss，不学问句 | `llm_lab/data/prepare.py` 的 `preprocess_sft()` |
+| **DPO 参考缓存** | 首次用冻结 ref 计算分数，之后只驻留 policy | `llm_lab/training/reference_cache.py`、`strategies.py` |
 | **OOM 自动降级** | 从完整恢复点重试并逐级缩小物理计算块，逻辑 batch 不变 | `llm_lab/training/trainer.py` |
-| **样本记录** | 每隔几步生成文本，存到 `runs/.../samples.txt` | `train_loop()` |
+| **样本记录** | 每隔几步生成文本，存到 `runs/.../samples.txt` | `llm_lab/training/engine.py` 的 `train_loop()` |
 
 ---
 
@@ -215,7 +215,7 @@ LLM-Lab/
 ├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
 │   ├── cli.py             #   统一命令行：doctor/prepare/ready/train/evaluate/...
 │   ├── config/            #   类型化配置
-│   ├── training/          #   可恢复训练器、版本化 checkpoint
+│   ├── training/          #   可恢复训练器、版本化 checkpoint、教学版 train_loop
 │   ├── data/              #   memmap 数据集、长度分桶采样
 │   ├── inference/         #   统一生成引擎（KV cache 流式生成）
 │   ├── evaluation/        #   评估器与基准测试
@@ -224,8 +224,10 @@ LLM-Lab/
 │   ├── console/           #   本地训练控制台（Web UI）
 │   └── api/               #   OpenAI 兼容推理 API
 │
-├── core/                   # 教学核心：配置与硬件自适应
-│   ├── config.py           #   配置加载、显存估算
+├── core/                   # 底层：配置与硬件自适应（core ← llm_lab ← pipeline）
+│   ├── config_schema.py    #   类型化配置的唯一定义处
+│   ├── config_loader.py    #   配置文件加载
+│   ├── config.py           #   配置读取 + 显存预算估算
 │   ├── output.py           #   控制台输出统一处理
 │   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │
@@ -236,20 +238,13 @@ LLM-Lab/
 │   ├── 02_performance_optimization.py
 │   └── 03_moe_distillation.py
 │
-├── pipeline/               # 教学参考实现（第二阶段）
-│   ├── data/
-│   │   └── prepare.py      # 数据预处理
-│   ├── model/
-│   │   └── architecture.py # 模型架构（教学版，SDPA/GQA/KV Cache）
-│   ├── train/
-│   │   ├── trainer.py      # 训练循环（AMP/梯度累积/调度/记录）
-│   │   ├── pretrain.py     # 预训练
-│   │   ├── sft.py          # 监督微调
-│   │   └── dpo.py          # 偏好对齐
-│   └── serve/
-│       └── server.py       # 推理服务
+├── pipeline/               # 脚本层：只做“参数解析 + 调用”，不放训练逻辑
+│   └── train/
+│       ├── pretrain.py     # 预训练入口（python -m pipeline.train.pretrain）
+│       ├── sft.py          # 监督微调入口
+│       └── dpo.py          # 偏好对齐入口
 │
-├── tests/                  # 全量测试（310+ 用例）
+├── tests/                  # 全量测试（420+ 用例）
 ├── scripts/                # Windows BAT + Linux SH 脚本
 │
 ├── runs/                   # 实验记录（自动生成）
@@ -269,9 +264,13 @@ LLM-Lab/
     └── dev/                # 开发过程文档（贡献者参考）
 ```
 
-> **双轨说明**：`core/` + `pipeline/` 是教学参考实现（注释详尽，适合逐行阅读）；
-> `llm_lab/` 是工程级实现（统一 CLI、可恢复训练、Web 控制台）。两者共享模型架构，
-> 学习时读 `pipeline/`，正式训练用 `LLM-Lab` CLI 或控制台。
+> **分层说明**：依赖方向固定为 `core ← llm_lab ← pipeline`（`tests/test_package_layers.py` 守护）。
+> `core/` 放配置类型与硬件自适应；`llm_lab/` 是唯一的工程实现（模型、训练器、推理、
+> 评估、控制台、API）；`pipeline/` 只有三个脚本入口（`pretrain`/`sft`/`dpo`），
+> 负责解析参数并调用 `llm_lab.training.runner`。
+> 想逐行读训练内部实现，看 `llm_lab/training/trainer.py`（生产路径）与
+> `llm_lab/training/engine.py` 的 `train_loop()`（教学版循环，含 AMP、梯度累积、
+> 梯度裁剪、学习率调度与 checkpoint）。正式训练用 `LLM-Lab train <stage>`。
 
 ---
 

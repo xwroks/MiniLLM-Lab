@@ -32,6 +32,23 @@
 
 ### 变更
 
+- **修复学习率调度 off-by-one**：`get_lr(0)` 恒为 0，而两处调用都从 0 开始，
+  导致**第一次参数更新拿到 lr=0、参数一点没动**。
+  正式训练（`runner.py` 的 `LambdaLR`）与教学版 `train_loop` 都受影响，
+  短训练（几到几十步）里相当于白扔一步。现在调用方统一传 1 起步号，
+  并抽出 `build_lr_scheduler()` 便于测试。
+- 教学版训练循环（`llm_lab/training/engine.py` 的 `train_loop`）此前没有任何
+  测试覆盖，属于"文档指路、代码没人跑"的状态。新增
+  `tests/test_engine_train_loop.py`：在 CPU 上跑通整条路径，验证 loss 记录、
+  checkpoint、summary、梯度累积步数，以及"首次更新 lr 必须大于 0"的回归。
+- `pyproject.toml` 补齐打包元数据：`readme`、`license`/`license-files`、
+  `authors`、`keywords`、`classifiers`。此前 wheel 的 METADATA 里没有长描述，
+  `pip show` / PyPI 页面会是空的。新增测试守护这些字段。
+- 修正过期文档：`docs/guide.md` 的目录树仍写着已不存在的
+  `pipeline/data|model|serve`、`pipeline/train/trainer.py`，还保留"双轨实现"的
+  说法与 `trainer.py 的 get_lr()` 等错误位置；已按 `core ← llm_lab ← pipeline`
+  重写，并指向真实的训练实现。`ch22` 里的 `llm_lab/config/default_config.yaml`
+  改为实际的 `core/default_config.yaml`。
 - 明确 HISTORY 叙事只复盘 1.0.5 之前的提交，与全量计数区分
 - README 图表数量口径排除站点图标（`favicon.svg`）：`tests/test_readme_claims.py`
   统计的是教学内容里的图表，图标不该计入，否则加一个 favicon 就会让 README 数字过期。

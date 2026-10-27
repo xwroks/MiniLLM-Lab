@@ -1,8 +1,24 @@
 [project]
 name = "LLM-Lab"
-version = "1.22.27"
+version = "1.22.28"
 description = "从零开始学习大语言模型的教学项目（需要 NVIDIA GPU，CUDA 12.8+）"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "彭涛" }]
 requires-python = ">=3.10,<3.15"
+keywords = ["llm", "transformer", "education", "pytorch", "tutorial", "llm-lab"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Education",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 
 dependencies = [
     # Blackwell(sm_120，如 RTX 50 系)需要 PyTorch >= 2.7 且使用 cu128 构建

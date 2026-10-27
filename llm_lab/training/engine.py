@@ -303,6 +303,9 @@ def get_lr(step: int, total_steps: int, base_lr: float, warmup_steps: int = 100)
     教学点：
     - warmup：训练开始时梯度不稳定，用小 lr 热身
     - cosine decay：后期慢慢降低 lr，让模型收敛更稳
+
+    注意：`step=0` 恒为 0，所以调用方要传 **1 起的步号**（`step + 1`），
+    否则第一次参数更新会拿到 lr=0，白跑一步。
     """
     if step < warmup_steps:
         # 线性 warmup
@@ -720,8 +723,8 @@ def train_loop(
 
             # ---- 累积够一组，执行一次参数更新 ----
             if is_accum_boundary or is_last_micro:
-                # 学习率调度（按参数更新步）
-                current_lr = get_lr(update_step, total_update_steps, base_lr, warmup_steps)
+                # 学习率调度（按参数更新步；get_lr 的 step=0 恒为 0，故传 step+1）
+                current_lr = get_lr(update_step + 1, total_update_steps, base_lr, warmup_steps)
                 for pg in optimizer.param_groups:
                     pg["lr"] = current_lr
 
