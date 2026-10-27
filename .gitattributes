@@ -4,6 +4,13 @@ docs/v1/book.md linguist-generated=true
 llm_lab/console/static/** linguist-generated=true
 docs/index.html linguist-generated=true
 
+# Windows 批处理必须是 CRLF：cmd.exe 对 LF-only 的 .bat 在标签/goto 处会出怪问题
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Unix 脚本保持 LF
+*.sh text eol=lf
+
 # 二进制资源
 *.png binary
 *.jpg binary

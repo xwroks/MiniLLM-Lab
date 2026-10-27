@@ -1,0 +1,39 @@
+# 统一换行、缩进与结尾空白。
+# Python 的格式由 ruff format 负责（见 pyproject.toml 的 [tool.ruff.format]），
+# 这里只约束它管不到的部分：换行符、缩进宽度、末尾空行。
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.py]
+indent_size = 4
+
+[*.{md,markdown}]
+# Markdown 的行尾两空格是"硬换行"，不能被裁掉
+trim_trailing_whitespace = false
+indent_size = 2
+
+[*.{yml,yaml,json,toml}]
+indent_size = 2
+
+[*.{bat,cmd}]
+# Windows 批处理按 CRLF 解析最稳
+end_of_line = crlf
+indent_size = 4
+
+[*.sh]
+end_of_line = lf
+indent_size = 2
+
+[*.{js,jsx,ts,tsx,json,css,html,svg}]
+indent_size = 2
+
+[Makefile]
+indent_style = tab

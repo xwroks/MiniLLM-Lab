@@ -32,6 +32,13 @@
 
 ### 变更
 
+- 补齐仓库级约定文件：新增 `LICENSE`（MIT，与 README 声明一致）与 `.editorconfig`
+  （统一换行、缩进、末尾空行）；新增 `tests/test_repo_conventions.py` 守护。
+- 修正 Windows 脚本换行：11 个 `.bat` 中有 10 个是 LF 换行，
+  cmd.exe 对 LF-only 的批处理在标签/goto 处有已知怪问题；
+  `.gitattributes` 增加 `*.bat text eol=crlf` 后全部规范为 CRLF。
+  同时把 `setup.sh`、`scripts/prepare_full_run.sh` 从 CRLF 规范为 LF
+  （bash 遇 CRLF 会报 `bad interpreter`），并加测试守住。
 - 明确章节编号约定：`order` 是权威排序键、`number` 只用于显示且必须与 `order` 自洽
   （整数 order → 两位数字，插章用小数 order → 字母后缀，如 `12.5` → `12B`）；
   `id` 是稳定标识，发布后不再改名，插章只新增源文件、不重排已有章节。
