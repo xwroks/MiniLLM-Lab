@@ -365,6 +365,25 @@ uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --dedupe 
 uv run LLM-Lab prepare
 ```
 
+### 没有真实数据？先用合成语料跑通全流程
+
+```bat
+uv run LLM-Lab prepare --synthetic
+```
+
+会现场生成三个几百 KB 的玩具语料（写到 `data/raw/synthetic/`，不会覆盖真实数据），
+然后照常预处理。语料是一个"天气播报"小世界：
+
+| 阶段 | 内容 |
+|---|---|
+| pretrain | `北京 今天 晴 气温 二十 度` 这类短句的排列组合 |
+| sft | `北京今天天气怎么样？` → `北京今天晴，气温二十度。` |
+| dpo | 同一 prompt，信息完整的回答（chosen）对比敷衍回答（rejected） |
+
+生成是确定性的（默认 `--synthetic-seed 42`），同样的参数永远得到同样的文件。
+适合用来验证环境、跑通 `pretrain → SFT → DPO`，或给学生演示训练过程；
+真实效果仍请使用完整语料。
+
 只预处理预训练数据：
 
 ```bat

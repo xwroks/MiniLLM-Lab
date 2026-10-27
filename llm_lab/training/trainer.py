@@ -227,21 +227,35 @@ class Trainer:
             # fp16 的 GradScaler 在梯度含 inf/nan 时会整步跳过 optimizer.step。
             # 此时绝不能推进 scheduler 和 update_step——LR 曲线的
             # 「步」的定义是真实发生的参数更新，跳过的更新不是一步。
+            #
+            # 注意：不能用 ``parameter._version`` 判断是否真的更新了。
+            # CUDA 上的 fused AdamW 直接改 storage，不经过 autograd 的版本计数，
+            # `_version` 不会变化——在 GPU 上会把每一次真实更新都误判成「跳过」，
+            # 导致 update_step 永远为 0、学习率调度器不前进。
             parameters = [
                 parameter
                 for group in self.optimizer.param_groups
                 for parameter in group["params"]
             ]
+            has_grad = any(parameter.grad is not None for parameter in parameters)
             versions = [parameter._version for parameter in parameters]
             if self.scaler is not None:
+                get_scale = getattr(self.scaler, "get_scale", None)
+                scale_before = get_scale() if callable(get_scale) else None
                 self.scaler.step(self.optimizer)
                 self.scaler.update()
+                if scale_before is not None and callable(get_scale):
+                    # 真实 GradScaler：scale 变小说明这一步检测到 inf/nan 被跳过
+                    stepped = has_grad and get_scale() >= scale_before
+                else:
+                    # 读不到 scale 的自定义 scaler：退回版本计数判断
+                    stepped = has_grad and any(
+                        parameter._version != version
+                        for parameter, version in zip(parameters, versions, strict=True)
+                    )
             else:
                 self.optimizer.step()
-            stepped = any(
-                parameter._version != version
-                for parameter, version in zip(parameters, versions, strict=True)
-            )
+                stepped = has_grad
             if stepped:
                 if self.scheduler is not None:
                     self.scheduler.step()

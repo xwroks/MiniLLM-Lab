@@ -13,6 +13,10 @@
 
 ### 新增
 
+- 合成语料模式 `LLM-Lab prepare --synthetic`：现场生成几百 KB 的玩具语料
+  （`llm_lab/data/synthetic.py`，天气播报小世界），让没有 4GB 真实数据的读者
+  也能在几分钟内跑通 `pretrain → SFT → DPO`；生成确定性（默认 seed 42），
+  写到 `data/raw/synthetic/`，不覆盖真实数据。新增 `tests/test_synthetic_corpus.py`。
 - 本地质量门禁 `scripts/check.bat`：一次跑完 ruff 静态检查、全量测试、链接/锚点审计、
   命令审计、站点重建与生成物一致性校验。
 - 链接/锚点审计与命令审计进入仓库（`scripts/audit/`），并由 `tests/test_repo_audit.py`
@@ -66,6 +70,13 @@
 
 ### 修复
 
+- **训练步数统计在 GPU 上永远为 0**：`llm_lab/training/trainer.py` 用
+  `parameter._version` 判断优化器是否真的更新了参数，但 CUDA 上的 fused AdamW
+  直接改 storage、不经过 autograd 版本计数，导致每一步都被误判为"被 GradScaler 跳过"。
+  后果是 `update_step` 不增长、学习率调度器不前进、按步保存的 checkpoint 不触发。
+  改为用「是否存在梯度」+ GradScaler 的 scale 变化判断。修复后同一份合成语料
+  3 个 epoch 的 loss 从 8.68 降到 0.39（修复前几乎不动）。新增回归测试
+  `test_update_step_counts_steps_even_when_optimizer_does_not_bump_version`。
 - 统一每章末尾小节结构：20 章的「总结」由 `###` 提升为 `##`，
   ch26–ch33 的「总结」从「自检」之后移到「常见错误」之前；
   35 章现在统一为「总结 → 常见错误 → 自检」，并由

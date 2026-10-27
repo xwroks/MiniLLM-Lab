@@ -75,9 +75,63 @@ def test_resume_matches_continuous_training():
         assert torch.allclose(expected, actual, atol=1e-7)
 
 
-def test_oom_retries_current_update_without_advancing_state():
+class NoVersionBumpOptimizer(torch.optim.Optimizer):
+    """模拟 CUDA 上的 fused AdamW：直接改 ``.data``，不递增 ``_version``。
+
+    这类优化器在真实 GPU 训练里很常见，用它回归"步数统计不能依赖
+    ``parameter._version``"这个约束。
+    """
+
+    def __init__(self, params, lr: float = 0.01):
+        super().__init__(params, {"lr": lr})
+
+    @torch.no_grad()
+    def step(self, closure=None):
+        for group in self.param_groups:
+            for parameter in group["params"]:
+                if parameter.grad is not None:
+                    parameter.data.add_(parameter.grad, alpha=-group["lr"])
+
+    def zero_grad(self, set_to_none: bool = True):
+        for group in self.param_groups:
+            for parameter in group["params"]:
+                if set_to_none:
+                    parameter.grad = None
+                elif parameter.grad is not None:
+                    parameter.grad.zero_()
+
+
+def test_update_step_counts_steps_even_when_optimizer_does_not_bump_version():
+    """fused AdamW 不改变 ``_version``，但每一步都必须计入 update_step。"""
     from llm_lab.training import CheckpointCompatibility, CheckpointManager, Trainer
 
+    torch.manual_seed(7)
+    model = torch.nn.Linear(1, 1)
+    initial = [p.detach().clone() for p in model.parameters()]
+    optimizer = NoVersionBumpOptimizer(model.parameters(), lr=0.05)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda _: 1.0)
+    compatibility = CheckpointCompatibility("cfg", "tok", "data", "regression")
+
+    with tempfile.TemporaryDirectory() as directory:
+        trainer = Trainer(
+            model, optimizer, scheduler,
+            RegressionStrategy(), make_batches(), CheckpointManager(directory),
+            compatibility, epochs=1, device="cpu", checkpoint_every_updates=100,
+        )
+        summary = trainer.fit()
+
+    assert summary.state.update_step == len(make_batches()), (
+        "优化器不递增 _version 时仍必须统计为真实更新"
+    )
+    changed = any(
+        not torch.equal(before, after)
+        for before, after in zip(initial, model.parameters(), strict=True)
+    )
+    assert changed, "训练必须真的更新了参数"
+
+
+def test_oom_retries_current_update_without_advancing_state():
+    from llm_lab.training import CheckpointCompatibility, CheckpointManager, Trainer
     class OOMOnceStrategy(RegressionStrategy):
         def __init__(self):
             self.calls = 0

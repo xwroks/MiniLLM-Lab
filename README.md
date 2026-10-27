@@ -95,6 +95,23 @@ uv run python quickstart.py
 
 🎉 恭喜！你已经跑通了整个流程！
 
+### 2.5 不用下载 4GB 数据，也能跑完三阶段
+
+真实训练语料约 4GB，初次体验往往卡在"先下数据"。合成语料模式会现场生成
+几百 KB 的玩具语料（天气播报小世界），几分钟内跑通
+`pretrain → SFT → DPO`：
+
+```bat
+uv run LLM-Lab prepare --synthetic
+uv run LLM-Lab train pretrain
+uv run LLM-Lab train sft
+uv run LLM-Lab train dpo
+```
+
+- 语料生成是确定性的（默认 seed 42），同样参数永远得到同样文件；
+- 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
+- 想看真实数据训练效果时，改用 `uv run LLM-Lab prepare` 即可。
+
 > **教程入口**：[docs/v1/site/index.html](docs/v1/site/index.html)。
 > v1 是当前唯一维护的教程主线，后续版本都从这一版分支扩展。
 

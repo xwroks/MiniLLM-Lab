@@ -109,7 +109,7 @@ def run_training_stage(
     # 否则 seed 对权重初始化与采样顺序都不生效
     seed_everything(config.seed)
     stage_cfg = getattr(config, stage)
-    tokenizer_dir = Path(__file__).resolve().parents[2] / "pipeline" / "model"
+    tokenizer_dir = Path(__file__).resolve().parents[2] / "llm_lab" / "model"
     tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir))
     if len(tokenizer) != config.model.vocab_size:
         raise ValueError(

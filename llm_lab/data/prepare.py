@@ -81,7 +81,7 @@ def normalize_stages(stages: str | list[str] | tuple[str, ...] | None = None) ->
 
 
 def _tokenizer_fingerprint(tokenizer: AutoTokenizer) -> str:
-    path = getattr(tokenizer, "name_or_path", None) or (ROOT_DIR / "pipeline" / "model")
+    path = getattr(tokenizer, "name_or_path", None) or (ROOT_DIR / "llm_lab" / "model")
     return fingerprint_tokenizer_directory(path)
 
 # 子集化大小（miniature 档位）
@@ -326,7 +326,7 @@ def load_tokenizer(tokenizer_path: str | None = None) -> AutoTokenizer:
     """
     if tokenizer_path is None:
         # 默认用项目自带的 tokenizer（在 model/ 目录下）
-        tokenizer_path = str(ROOT_DIR / "pipeline" / "model")
+        tokenizer_path = str(ROOT_DIR / "llm_lab" / "model")
 
     return AutoTokenizer.from_pretrained(tokenizer_path)
 
@@ -850,6 +850,8 @@ def prepare_all(
     stages: str | list[str] | tuple[str, ...] | None = None,
     dataset_files: dict[str, str] | None = None,
     raw_dir: str | Path | None = None,
+    synthetic: bool = False,
+    synthetic_seed: int = 42,
 ) -> dict:
     """
     预处理数据
@@ -862,6 +864,8 @@ def prepare_all(
         stages: 只处理指定阶段；None 表示三个阶段全处理
         dataset_files: 阶段 → 语料文件名；None 用 user_config.yaml 的 data.files
         raw_dir: 原始数据目录；None 用 user_config.yaml 的 data.raw_dir
+        synthetic: 先生成一份极小的合成语料再处理，不需要下载 4GB 数据
+        synthetic_seed: 合成语料的随机种子
 
     Returns:
         各阶段的元信息
@@ -869,6 +873,24 @@ def prepare_all(
     selected = normalize_stages(stages)
     files = DATASET_FILES if dataset_files is None else dataset_files
     directory = resolve_raw_dir(raw_dir)
+
+    if synthetic:
+        from .synthetic import DEFAULT_COUNTS, generate_synthetic_corpus
+
+        directory = directory / "synthetic"
+        generate_synthetic_corpus(
+            directory,
+            counts={stage: DEFAULT_COUNTS[stage] for stage in selected},
+            seed=synthetic_seed,
+        )
+        print("=" * 60)
+        print("  已生成合成语料（无需下载真实数据）")
+        print("=" * 60)
+        print(f"目录: {directory}")
+        for stage in selected:
+            size_kb = (directory / files[stage]).stat().st_size / 1024
+            print(f"  {stage}: {files[stage]} ({size_kb:.0f} KB)")
+        print()
 
     # 各阶段独立 seq_len；没给就用统一的 seq_len
     if seq_lens is None:
@@ -904,7 +926,10 @@ def prepare_all(
     for index, stage in enumerate(selected, start=1):
         print(f"\n[{index}/{len(selected)}] {labels[stage]}...")
         source_path = download_dataset(
-            stage, offline=offline, dataset_files=files, raw_dir=directory
+            stage,
+            offline=offline or synthetic,
+            dataset_files=files,
+            raw_dir=directory,
         )
         results[stage] = preprocessors[stage](
             source_path, tokenizer, seq_lens[stage], subset_sizes[stage]

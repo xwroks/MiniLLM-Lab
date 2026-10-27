@@ -30,6 +30,8 @@ def _prepare(args: argparse.Namespace) -> int:
         stages=args.stages,
         dataset_files=config.data.files,
         raw_dir=config.data.raw_dir,
+        synthetic=args.synthetic,
+        synthetic_seed=args.synthetic_seed,
     )
     return 0
 
@@ -223,6 +225,17 @@ def build_parser() -> argparse.ArgumentParser:
     prepare = commands.add_parser("prepare", help="预处理本地训练数据")
     prepare.add_argument("--config")
     prepare.add_argument("--offline", action="store_true", help="禁止下载，缺少本地数据时明确失败")
+    prepare.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="生成极小的合成语料（几百 KB）再处理，不需要下载真实数据",
+    )
+    prepare.add_argument(
+        "--synthetic-seed",
+        type=int,
+        default=42,
+        help="合成语料的随机种子（默认 42）",
+    )
     prepare.add_argument(
         "--stages",
         nargs="+",
