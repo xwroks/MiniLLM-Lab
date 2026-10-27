@@ -63,9 +63,11 @@ commands:
 正文（图表和折叠答案可用受控 HTML；代码统一写围栏）
 ```
 
-`id / order / number / section / title / subtitle / level / duration / prereq`
-必须存在；`order` 决定侧栏和前后章顺序。主标题控制在 16 个字符以内，
-采用完整命名，不使用 `——` 或问号；副标题控制在 28 个字符以内。
+`id / order / number / section / title / subtitle / level / duration / archetype / prereq`
+必须存在；`order` 决定侧栏和前后章顺序（插章用小数，如 `12.5`），
+`number` 只用于显示并须与 `order` 自洽（`12.5` → `12B`）。
+主标题控制在 16 个字符以内，采用完整命名，不使用 `——` 或问号；副标题控制在 28 个字符以内。
+`id` 是稳定标识，发布后不要改名——链接、锚点、搜索与练习索引都依赖它。
 
 正文中的 `id="exercises-*"` 会被自动收进练习索引；`labs` / `experiments`
 列出本章引用的可运行案例，构建测试会检查文件是否存在。
