@@ -32,6 +32,11 @@
 
 ### 变更
 
+- `docs/index.html`（跳转页）改由 `docs/v1/build.py` 生成，不再手写维护；
+  新增 `.gitattributes` 把 `docs/v1/site/`、`book.md`、`llm_lab/console/static/`
+  标记为生成物，GitHub diff 会自动折叠。
+- 新增 `tests/test_exercises_index.py`：校验 `docs/exercises.md` 的 30 行
+  「改一改」表与 `labs/` 目录一一对应，防止新增/改名 lab 后表格漂移。
 - 30 个 lab 抽出公共脚手架 `labs/_common.py`（`banner` / `expect` / `key_points` /
   `next_step`），各 lab 只保留实验逻辑；`sys.path` 引导与 `core.output` 导入
   统一收敛到该模块，净减少约 190 行样板代码。

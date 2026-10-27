@@ -495,7 +495,37 @@ def book_markdown(chapters: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def build_site(content_dir: Path = DEFAULT_CONTENT, out_dir: Path = DEFAULT_OUT) -> list[Path]:
+def redirect_page() -> str:
+    """``docs/index.html``：把仓库根下的访问跳到 v1 站点。"""
+    return """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM-Lab 教程</title>
+<meta http-equiv="refresh" content="0; url=v1/site/index.html">
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #FAF8F5; color: #1A1F2E; }
+.redirect-box { text-align: center; }
+.redirect-box h1 { font-size: 24px; margin-bottom: 12px; }
+.redirect-box a { color: #4F46E5; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="redirect-box">
+  <h1>LLM-Lab 教程</h1>
+  <p><a href="v1/site/index.html">如果没有自动跳转，请点击这里</a></p>
+</div>
+</body>
+</html>
+"""
+
+
+def build_site(
+    content_dir: Path = DEFAULT_CONTENT,
+    out_dir: Path = DEFAULT_OUT,
+    redirect_path: Path | None = None,
+) -> list[Path]:
     chapters = load_sources(content_dir)
     if not chapters:
         raise ValueError("没有找到 v1 内容源")
@@ -522,12 +552,17 @@ def build_site(content_dir: Path = DEFAULT_CONTENT, out_dir: Path = DEFAULT_OUT)
         encoding="utf-8",
     )
     (out_dir.parent / "book.md").write_text(book_markdown(chapters), encoding="utf-8")
+    # docs/index.html 只做一次跳转；由构建生成，避免手写副本漂移。
+    # 默认写到 out_dir 的上一级（测试用临时目录），正式构建由 main() 指定 docs/index.html。
+    redirect = redirect_path if redirect_path is not None else out_dir.parent / "index.html"
+    redirect.write_text(redirect_page(), encoding="utf-8")
     written += [
         out_dir / "index.html",
         out_dir / "exercises.html",
         out_dir / "search.html",
         out_dir / "search.json",
         out_dir.parent / "book.md",
+        redirect,
     ]
     return written
 
@@ -537,7 +572,11 @@ def main() -> None:
     parser.add_argument("--content", type=Path, default=DEFAULT_CONTENT)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
-    written = build_site(args.content, args.out)
+    written = build_site(
+        args.content,
+        args.out,
+        redirect_path=Path(__file__).resolve().parents[2] / "docs" / "index.html",
+    )
     print(f"generated {len(written)} files in {args.out} (v{SITE_VERSION})")
 
 

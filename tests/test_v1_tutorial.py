@@ -50,12 +50,15 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 41
+    assert len(written) == 42
     assert (site / "index.html").is_file()
     assert (site / "exercises.html").is_file()
     assert (site / "search.html").is_file()
     assert (site / "search.json").is_file()
     assert (tmp_path / "book.md").is_file()
+    # docs/index.html 由构建生成，只做跳转
+    assert (tmp_path / "index.html").is_file()
+    assert "v1/site/index.html" in (tmp_path / "index.html").read_text(encoding="utf-8")
     search_data = json.loads((site / "search.json").read_text(encoding="utf-8"))
     assert len(search_data) == 36
     for name in ("theme.css", "v1.css", "diagram-anim.css"):
