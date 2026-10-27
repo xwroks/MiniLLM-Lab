@@ -10,16 +10,9 @@ Lab 13: 注意力机制（Self-Attention）
     uv run python labs/13_attention.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
 import torch.nn.functional as F
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points
 
 
 def simple_attention(query, key, value):
@@ -44,10 +37,7 @@ def simple_attention(query, key, value):
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 13: 注意力机制（Self-Attention）")
-    print("=" * 60)
-    print()
+    banner("Lab 13: 注意力机制（Self-Attention）")
     print("注意力机制让模型在处理每个词的时候，")
     print("能'关注'句子里其他相关的词。")
     print()
@@ -105,18 +95,16 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
-    print()
-    print("  1. 注意力权重矩阵是 7×7 的")
-    print("  2. 每个词对其他所有词都有一个关注度分数")
-    print("  3. 所有分数加起来等于 1（softmax 的性质）")
-    print()
-    print("  💡 关键理解：")
-    print("     - 注意力 = '我该关注谁'")
-    print("     - 训练过程就是在学这个权重")
-    print("     - 训练好的模型，'它' 会更关注它指代的 '猫'")
+    expect([
+        "注意力权重矩阵是 7×7 的",
+        "每个词对其他所有词都有一个关注度分数",
+        "所有分数加起来等于 1（softmax 的性质）",
+    ])
+    key_points([
+        "注意力 = '我该关注谁'",
+        "训练过程就是在学这个权重",
+        "训练好的模型，'它' 会更关注它指代的 '猫'",
+    ])
     print()
     print("  👉 下一步：跑 labs/14_transformer.py，看看完整的 Transformer 架构")
     print("     看看有注意力和没注意力的区别")

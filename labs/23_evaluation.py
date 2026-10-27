@@ -1,3 +1,5 @@
+from _common import configure_console_output
+
 """Lab 23: 评估与基准——准确率之外，还要看什么？
 
 实验目标：
@@ -9,14 +11,6 @@
 用法：
     uv run python labs/23_evaluation.py
 """
-
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
 
 
 def confusion(y_true: list[int], y_pred: list[int]) -> tuple[int, int, int, int]:

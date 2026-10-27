@@ -10,23 +10,14 @@ Lab 11: 词向量——语义的空间表示
     uv run python labs/11_word_embedding.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 11: 词向量——语义的空间表示")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 11: 词向量——语义的空间表示")
     print("Embedding 把每个 token id 变成一个向量。")
     print("模型处理的是向量，不是 id。")
     print()
@@ -95,19 +86,17 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
-    print()
-    print("  1. 每个 token id 对应一个向量（比如 64 维）")
-    print("  2. 同一个 token 的向量总是一样的")
-    print("  3. 不同 token 的向量不同")
-    print("  4. 训练过程中向量会不断变化")
-    print()
-    print("  💡 关键理解：")
-    print("     - Embedding 是一个大查找表：vocab_size × hidden_size")
-    print("     - 训练就是在调整这个查找表里的数值")
-    print("     - 训练好的 embedding 里，语义相近的词向量也相近")
+    expect([
+        "每个 token id 对应一个向量（比如 64 维）",
+        "同一个 token 的向量总是一样的",
+        "不同 token 的向量不同",
+        "训练过程中向量会不断变化",
+    ])
+    key_points([
+        "Embedding 是一个大查找表：vocab_size × hidden_size",
+        "训练就是在调整这个查找表里的数值",
+        "训练好的 embedding 里，语义相近的词向量也相近",
+    ])
     print()
     print("  👉 下一步：跑 labs/17_ffnn_lm.py——看看 FFNN LM 如何用词向量解决")
     print("     N-gram 的稀疏问题，并为 RNN 铺路")

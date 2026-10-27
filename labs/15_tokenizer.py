@@ -11,23 +11,13 @@ Lab 15: Tokenizer——模型眼里的字
     uv run python labs/15_tokenizer.py
 """
 
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
+from _common import ROOT_DIR, banner, configure_console_output, expect, key_points, next_step
 from transformers import AutoTokenizer
-
-from core.output import configure_console_output
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 15: Tokenizer——模型眼里的字")
-    print("=" * 60)
-    print()
+    banner("Lab 15: Tokenizer——模型眼里的字")
     print("大模型不直接处理文字，而是处理数字。")
     print("Tokenizer 就是把文字变成数字的工具。")
     print()
@@ -90,22 +80,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "每个句子被编码成了一串数字 id",
+        "解码后能还原成原来的中文",
+        "句子越长，token 数量越多",
+        "有 BOS/EOS/PAD 等特殊 token",
+    ])
+    key_points([
+        "大模型眼里，文字就是一串数字 id",
+        "Token 是模型和文字之间的桥梁",
+        "编码 = 文字变数字，解码 = 数字变文字",
+    ])
     print()
-    print("  1. 每个句子被编码成了一串数字 id")
-    print("  2. 解码后能还原成原来的中文")
-    print("  3. 句子越长，token 数量越多")
-    print("  4. 有 BOS/EOS/PAD 等特殊 token")
-    print()
-    print("  💡 关键理解：")
-    print("     - 大模型眼里，文字就是一串数字 id")
-    print("     - Token 是模型和文字之间的桥梁")
-    print("     - 编码 = 文字变数字，解码 = 数字变文字")
-    print()
-    print("  👉 下一步：跑 labs/16_encoder_decoder.py，理解编码器和解码器的区别")
-    print()
+    next_step("跑 labs/16_encoder_decoder.py，理解编码器和解码器的区别")
 
 
 if __name__ == "__main__":

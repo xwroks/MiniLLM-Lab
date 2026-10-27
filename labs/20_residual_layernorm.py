@@ -11,16 +11,9 @@ Lab 20: 残差连接与 LayerNorm
     uv run python labs/20_residual_layernorm.py
 """
 
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
 import torch
 import torch.nn as nn
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, key_points, next_step
 
 
 class Block(nn.Module):
@@ -79,10 +72,7 @@ def run_case(name: str, use_residual: bool, use_norm: bool,
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 20: 残差连接与 LayerNorm")
-    print("=" * 60)
-    print()
+    banner("Lab 20: 残差连接与 LayerNorm")
     print("把 40 层网络直接叠起来，会发生什么？")
     print("这个实验用同一个任务，对比三种深层结构的训练表现。")
     print()
@@ -127,13 +117,13 @@ def main():
     print("  3. LayerNorm 让激活标准差稳定在 1 附近，与输入放大倍数无关")
     print("     （本例任务简单，加 LN 的最终 loss 不一定更低；它的价值在于深层/大模型下的稳定性）")
     print()
-    print("  💡 关键理解：")
-    print("     - 残差 = 让信息/梯度有一条不经过变换的直通路")
-    print("     - LayerNorm = 把每层输入稳定在相近尺度")
-    print("     - 两者一起，才让几十上百层的 Transformer 可训练")
+    key_points([
+        "残差 = 让信息/梯度有一条不经过变换的直通路",
+        "LayerNorm = 把每层输入稳定在相近尺度",
+        "两者一起，才让几十上百层的 Transformer 可训练",
+    ])
     print()
-    print("  👉 下一步：跑 labs/21_sparse_attention.py，看长序列下的注意力开销")
-    print()
+    next_step("跑 labs/21_sparse_attention.py，看长序列下的注意力开销")
 
 
 if __name__ == "__main__":

@@ -12,16 +12,10 @@ Lab 19: 多头注意力
 """
 
 import math
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
 
 import torch
 import torch.nn.functional as F
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def attention_weights(query: torch.Tensor, key: torch.Tensor) -> torch.Tensor:
@@ -42,10 +36,7 @@ def show_matrix(title: str, weights: torch.Tensor, tokens: list[str]):
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 19: 多头注意力")
-    print("=" * 60)
-    print()
+    banner("Lab 19: 多头注意力")
     print("一句话里同时有指代、语法、情感……一个注意力头忙得过来吗？")
     print("Transformer 的答案是：拆成多个头，各看各的，最后拼起来。")
     print()
@@ -107,21 +98,18 @@ def main():
     print()
 
     # [5] 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "两个头的注意力矩阵模式明显不同（一个看前一个词，一个看首词）",
+        "每个头输出维度 = head_dim，拼接后回到 hidden",
+        "多头与单头参数量接近",
+    ])
+    key_points([
+        "Q/K 决定「看哪里」，V 是「被看的内容」",
+        "多头 = 多组独立的 Q/K/V，各学一种关系",
+        "拼接 + Wo = 把多路信息融合回一个表示",
+    ])
     print()
-    print("  1. 两个头的注意力矩阵模式明显不同（一个看前一个词，一个看首词）")
-    print("  2. 每个头输出维度 = head_dim，拼接后回到 hidden")
-    print("  3. 多头与单头参数量接近")
-    print()
-    print("  💡 关键理解：")
-    print("     - Q/K 决定「看哪里」，V 是「被看的内容」")
-    print("     - 多头 = 多组独立的 Q/K/V，各学一种关系")
-    print("     - 拼接 + Wo = 把多路信息融合回一个表示")
-    print()
-    print("  👉 下一步：跑 labs/14_transformer.py，看多头注意力如何嵌进完整架构")
-    print()
+    next_step("跑 labs/14_transformer.py，看多头注意力如何嵌进完整架构")
 
 
 if __name__ == "__main__":

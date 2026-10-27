@@ -11,24 +11,14 @@ Lab 04: 概率与交叉熵——模型输出为什么叫"概率"
     uv run python labs/04_probability.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
 import torch.nn.functional as F
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 04: 概率与交叉熵")
-    print("=" * 60)
-    print()
+    banner("Lab 04: 概率与交叉熵")
     print("大模型预测下一个词时，输出的不是「一个词」，")
     print("而是词表里每个词的概率。概率最高的那个，就是模型的预测。")
     print()
@@ -131,22 +121,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "模型输出 logits（任意大小的分数）",
+        "Softmax 把 logits 变成加起来等于 1 的概率",
+        "交叉熵 = -log(正确答案的概率)",
+        "预测越准，交叉熵越小",
+    ])
+    key_points([
+        "大模型的训练目标就是最小化交叉熵",
+        "loss 下降 = 模型给正确答案的概率在升高",
+        "Softmax + 交叉熵是分类任务的标准组合",
+    ])
     print()
-    print("  1. 模型输出 logits（任意大小的分数）")
-    print("  2. Softmax 把 logits 变成加起来等于 1 的概率")
-    print("  3. 交叉熵 = -log(正确答案的概率)")
-    print("  4. 预测越准，交叉熵越小")
-    print()
-    print("  💡 关键理解：")
-    print("     - 大模型的训练目标就是最小化交叉熵")
-    print("     - loss 下降 = 模型给正确答案的概率在升高")
-    print("     - Softmax + 交叉熵是分类任务的标准组合")
-    print()
-    print("  👉 下一步：跑 labs/05_neuron.py，看看一个神经元是怎么工作的")
-    print()
+    next_step("跑 labs/05_neuron.py，看看一个神经元是怎么工作的")
 
 
 if __name__ == "__main__":

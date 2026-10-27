@@ -11,23 +11,13 @@ Lab 08: 反向传播——梯度是怎么算出来的
     uv run python labs/08_backprop.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 08: 反向传播")
-    print("=" * 60)
-    print()
+    banner("Lab 08: 反向传播")
     print("梯度下降需要梯度，但几百万个参数的梯度怎么算？")
     print("答案：反向传播 + 链式法则。从后往前，一层一层算。")
     print()
@@ -141,22 +131,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "链式法则：复合函数梯度 = 各层梯度相乘",
+        "反向传播从 loss 出发，从后往前算梯度",
+        "PyTorch 的 backward() 自动完成所有计算",
+        "手算结果和 PyTorch 结果一致",
+    ])
+    key_points([
+        "反向传播是深度学习能训练的核心技术",
+        "你不需要手算梯度，但要理解原理",
+        "计算图是自动求导的基础",
+    ])
     print()
-    print("  1. 链式法则：复合函数梯度 = 各层梯度相乘")
-    print("  2. 反向传播从 loss 出发，从后往前算梯度")
-    print("  3. PyTorch 的 backward() 自动完成所有计算")
-    print("  4. 手算结果和 PyTorch 结果一致")
-    print()
-    print("  💡 关键理解：")
-    print("     - 反向传播是深度学习能训练的核心技术")
-    print("     - 你不需要手算梯度，但要理解原理")
-    print("     - 计算图是自动求导的基础")
-    print()
-    print("  👉 下一步：跑 labs/09_neural_network.py，看完整的神经网络训练")
-    print()
+    next_step("跑 labs/09_neural_network.py，看完整的神经网络训练")
 
 
 if __name__ == "__main__":

@@ -12,17 +12,11 @@ Lab 21: 稀疏注意力与 FlashAttention
 """
 
 import math
-import sys
 import time
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
 
 import torch
 import torch.nn.functional as F
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def sliding_window_weights(query: torch.Tensor, key: torch.Tensor, window: int) -> torch.Tensor:
@@ -37,10 +31,7 @@ def sliding_window_weights(query: torch.Tensor, key: torch.Tensor, window: int) 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 21: 稀疏注意力与 FlashAttention")
-    print("=" * 60)
-    print()
+    banner("Lab 21: 稀疏注意力与 FlashAttention")
     print("注意力的账单是 O(n²)：序列越长，分数矩阵涨得越快。")
     print("工程师用三种手段压这笔账：稀疏化、KV Cache、FlashAttention。")
     print()
@@ -112,22 +103,19 @@ def main():
     print()
 
     # [5] 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "完整注意力的显存随序列长度平方增长",
+        "滑动窗口的权重矩阵是「带状」的，窗口外为 0",
+        "SDPA 耗时随 n 增长明显（n×4 → 时间约 16 倍）",
+        "KV Cache 显存与序列长度、层数、KV 头数成正比",
+    ])
+    key_points([
+        "稀疏注意力 = 少算/少存一部分位置对",
+        "KV Cache = 用显存换生成速度（避免重复计算历史）",
+        "FlashAttention = 用分块计算避免把大矩阵写进显存",
+    ])
     print()
-    print("  1. 完整注意力的显存随序列长度平方增长")
-    print("  2. 滑动窗口的权重矩阵是「带状」的，窗口外为 0")
-    print("  3. SDPA 耗时随 n 增长明显（n×4 → 时间约 16 倍）")
-    print("  4. KV Cache 显存与序列长度、层数、KV 头数成正比")
-    print()
-    print("  💡 关键理解：")
-    print("     - 稀疏注意力 = 少算/少存一部分位置对")
-    print("     - KV Cache = 用显存换生成速度（避免重复计算历史）")
-    print("     - FlashAttention = 用分块计算避免把大矩阵写进显存")
-    print()
-    print("  👉 下一步：跑 labs/18_softmax.py 或 experiments/02_performance_optimization.py")
-    print()
+    next_step("跑 labs/18_softmax.py 或 experiments/02_performance_optimization.py")
 
 
 if __name__ == "__main__":

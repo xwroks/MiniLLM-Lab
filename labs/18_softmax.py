@@ -11,16 +11,9 @@ Lab 18: Softmax 与概率
     uv run python labs/18_softmax.py
 """
 
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
 import torch
 import torch.nn.functional as F
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def softmax_with_temperature(logits: torch.Tensor, temperature: float) -> torch.Tensor:
@@ -30,10 +23,7 @@ def softmax_with_temperature(logits: torch.Tensor, temperature: float) -> torch.
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 18: Softmax 与概率")
-    print("=" * 60)
-    print()
+    banner("Lab 18: Softmax 与概率")
     print("模型输出的不是「答案」，而是一组分数（logits）。")
     print("softmax 负责把这些分数翻译成「下一个词的概率」。")
     print()
@@ -89,23 +79,20 @@ def main():
     print()
 
     # [5] 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "softmax 后的概率永远非负且总和为 1",
+        "温度越低，最大概率越接近 1；温度越高，分布越平",
+        "交叉熵只由「正确答案的概率」决定",
+        "贪心输出永远一样，采样每次不同；温度低时采样接近贪心",
+    ])
+    key_points([
+        "softmax = 把分数变成概率的「归一化」",
+        "温度 = 概率分布的「锐度旋钮」",
+        "交叉熵 = 让正确答案的概率尽量接近 1",
+        "LLM 每生成一个 token，都要做一次 softmax + 采样",
+    ])
     print()
-    print("  1. softmax 后的概率永远非负且总和为 1")
-    print("  2. 温度越低，最大概率越接近 1；温度越高，分布越平")
-    print("  3. 交叉熵只由「正确答案的概率」决定")
-    print("  4. 贪心输出永远一样，采样每次不同；温度低时采样接近贪心")
-    print()
-    print("  💡 关键理解：")
-    print("     - softmax = 把分数变成概率的「归一化」")
-    print("     - 温度 = 概率分布的「锐度旋钮」")
-    print("     - 交叉熵 = 让正确答案的概率尽量接近 1")
-    print("     - LLM 每生成一个 token，都要做一次 softmax + 采样")
-    print()
-    print("  👉 下一步：跑 labs/22_optimizers.py，看参数是怎么被优化的")
-    print()
+    next_step("跑 labs/22_optimizers.py，看参数是怎么被优化的")
 
 
 if __name__ == "__main__":

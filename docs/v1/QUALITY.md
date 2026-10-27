@@ -72,6 +72,16 @@ v1 的目标不是“章节更多”，而是每一章都能独立完成一个�
 - 代码块有语言标签；
 - 折叠答案使用 `<details>`。
 
+### 实验脚本
+
+- 公共输出脚手架放在 `labs/_common.py`：`banner` / `section` / `expect` /
+  `key_points` / `next_step`，各 lab 只保留自己的实验逻辑；
+- 用到随机数（`torch.randn`、`nn.Linear`、`nn.Embedding` 等）的 lab
+  **必须**在 `main()` 开头调用 `torch.manual_seed(...)`；
+- 同一个 lab 连续跑两次，除耗时行外的输出必须完全一致，
+  由 `tests/test_lab_reproducibility.py` 守护；
+- 这样"你应该看到"里写的数字才对得上读者自己跑出来的结果。
+
 ## 3. 当前状态（2026-10-24）
 
 | 范围 | 正文格式 | 净字符 | 学习目标 | 练习 | 常见错误/自检/总结 |

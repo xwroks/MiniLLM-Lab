@@ -11,23 +11,13 @@ Lab 06: 激活函数——给神经网络注入非线性
     uv run python labs/06_activation.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 06: 激活函数")
-    print("=" * 60)
-    print()
+    banner("Lab 06: 激活函数")
     print("如果没有激活函数，神经网络不管多少层都等价于一层线性变换。")
     print("激活函数给网络注入了非线性，让它能学习复杂的模式。")
     print()
@@ -117,22 +107,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "没有激活函数，多层网络等价于一层",
+        "Sigmoid/Tanh 有梯度消失问题",
+        "ReLU 简单高效，正区间梯度恒为1",
+        "GELU 是 Transformer 的标准选择",
+    ])
+    key_points([
+        "激活函数 = 非线性的来源",
+        "选择激活函数会影响训练稳定性和效果",
+        "大模型普遍使用 GELU 或其变体",
+    ])
     print()
-    print("  1. 没有激活函数，多层网络等价于一层")
-    print("  2. Sigmoid/Tanh 有梯度消失问题")
-    print("  3. ReLU 简单高效，正区间梯度恒为1")
-    print("  4. GELU 是 Transformer 的标准选择")
-    print()
-    print("  💡 关键理解：")
-    print("     - 激活函数 = 非线性的来源")
-    print("     - 选择激活函数会影响训练稳定性和效果")
-    print("     - 大模型普遍使用 GELU 或其变体")
-    print()
-    print("  👉 下一步：跑 labs/07_loss_function.py，看看模型用什么标准衡量对错")
-    print()
+    next_step("跑 labs/07_loss_function.py，看看模型用什么标准衡量对错")
 
 
 if __name__ == "__main__":

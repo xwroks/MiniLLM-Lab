@@ -11,16 +11,9 @@ Lab 09: 神经网络基础
     uv run python labs/09_neural_network.py
 """
 
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
 import torch
 import torch.nn as nn
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def detect_device():
@@ -38,10 +31,8 @@ def detect_device():
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 09: 神经网络基础")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 09: 神经网络基础")
     print("神经网络说穿了就是：一堆可调参数 + 一层层计算。")
     print("这个实验用 10 行代码搭一个最小网络，让它学 y = 2x + 1。")
     print()
@@ -131,24 +122,21 @@ def main():
     print()
 
     # [6] 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "loss 从大变小（从几十降到接近 0）",
+        "weight 从随机值逐渐逼近 2.0",
+        "bias 从随机值逐渐逼近 1.0",
+        "预测值和真实值的误差越来越小",
+    ])
+    key_points([
+        "前向传播 = 输入经过参数计算得到预测",
+        "损失 = 预测和真实答案的差距",
+        "反向传播 = 算出每个参数该往哪调",
+        "梯度下降 = 沿着让损失变小的方向更新参数",
+        "大模型就是把这个过程重复几百万次、参数多几百万倍",
+    ])
     print()
-    print("  1. loss 从大变小（从几十降到接近 0）")
-    print("  2. weight 从随机值逐渐逼近 2.0")
-    print("  3. bias 从随机值逐渐逼近 1.0")
-    print("  4. 预测值和真实值的误差越来越小")
-    print()
-    print("  💡 关键理解：")
-    print("     - 前向传播 = 输入经过参数计算得到预测")
-    print("     - 损失 = 预测和真实答案的差距")
-    print("     - 反向传播 = 算出每个参数该往哪调")
-    print("     - 梯度下降 = 沿着让损失变小的方向更新参数")
-    print("     - 大模型就是把这个过程重复几百万次、参数多几百万倍")
-    print()
-    print("  👉 下一步：跑 labs/10_ngram.py，理解语言模型的起点")
-    print()
+    next_step("跑 labs/10_ngram.py，理解语言模型的起点")
 
 
 if __name__ == "__main__":

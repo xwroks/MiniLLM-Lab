@@ -9,16 +9,9 @@
     uv run python labs/28_quantization.py
 """
 
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
 import torch
 import torch.nn.functional as F
-
-from core.output import configure_console_output
+from _common import configure_console_output
 
 
 def quantize(

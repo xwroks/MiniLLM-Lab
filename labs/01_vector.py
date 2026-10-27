@@ -10,15 +10,8 @@ Lab 01: 向量——把世界变成数字
     uv run python labs/01_vector.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def cosine_similarity(a: torch.Tensor, b: torch.Tensor) -> float:
@@ -33,10 +26,8 @@ def euclidean_distance(a: torch.Tensor, b: torch.Tensor) -> float:
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 01: 向量——把世界变成数字")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 01: 向量——把世界变成数字")
     print("计算机只认识数字。向量就是一串数字，用来表示任何事物。")
     print("大模型里，每个词、每个字都用一个向量来表示。")
     print()
@@ -135,24 +126,21 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "7 种动物各用 4 个数字表示，语义相近的向量也相近",
+        "向量加法 = 对应位置相加，能组合出新概念",
+        "点积 = 对应位置相乘再相加，但受长度影响",
+        "余弦相似度消除长度影响，猫和老虎最像(0.997)",
+        "欧氏距离衡量绝对位置差",
+        "大模型用 256~4096 维高维向量",
+    ])
+    key_points([
+        "大模型把每个词都变成一个高维向量",
+        "语义相近的词，向量方向也相近",
+        "余弦相似度是计算「词义相近」的核心工具",
+    ])
     print()
-    print("  1. 7 种动物各用 4 个数字表示，语义相近的向量也相近")
-    print("  2. 向量加法 = 对应位置相加，能组合出新概念")
-    print("  3. 点积 = 对应位置相乘再相加，但受长度影响")
-    print("  4. 余弦相似度消除长度影响，猫和老虎最像(0.997)")
-    print("  5. 欧氏距离衡量绝对位置差")
-    print("  6. 大模型用 256~4096 维高维向量")
-    print()
-    print("  💡 关键理解：")
-    print("     - 大模型把每个词都变成一个高维向量")
-    print("     - 语义相近的词，向量方向也相近")
-    print("     - 余弦相似度是计算「词义相近」的核心工具")
-    print()
-    print("  👉 下一步：跑 labs/02_matrix.py，看看矩阵怎么把一组数字变成另一组")
-    print()
+    next_step("跑 labs/02_matrix.py，看看矩阵怎么把一组数字变成另一组")
 
 
 if __name__ == "__main__":

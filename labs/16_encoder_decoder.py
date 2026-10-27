@@ -11,23 +11,14 @@ Lab 16: 编码器与解码器——GPT 为什么只用解码器
     uv run python labs/16_encoder_decoder.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 16: 编码器与解码器")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 16: 编码器与解码器")
     print("原始 Transformer 论文有编码器和解码器两部分。")
     print("但 GPT 只用解码器，BERT 只用编码器。为什么？")
     print()
@@ -129,20 +120,18 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
-    print()
-    print("  1. 编码器用双向注意力，适合理解任务")
-    print("  2. 解码器用因果注意力，适合生成任务")
-    print("  3. 交叉注意力让解码器关注编码器输出")
-    print("  4. GPT 是解码器-only，因为生成任务需要因果掩码")
-    print("  5. 本项目实现的是 GPT 式解码器-only Transformer")
-    print()
-    print("  💡 关键理解：")
-    print("     - 结构选择取决于任务类型")
-    print("     - 通用大模型 = 解码器-only + 大规模预训练")
-    print("     - 理解了编码器/解码器，就理解了所有大模型的骨架")
+    expect([
+        "编码器用双向注意力，适合理解任务",
+        "解码器用因果注意力，适合生成任务",
+        "交叉注意力让解码器关注编码器输出",
+        "GPT 是解码器-only，因为生成任务需要因果掩码",
+        "本项目实现的是 GPT 式解码器-only Transformer",
+    ])
+    key_points([
+        "结构选择取决于任务类型",
+        "通用大模型 = 解码器-only + 大规模预训练",
+        "理解了编码器/解码器，就理解了所有大模型的骨架",
+    ])
     print()
     print("  🎉 恭喜！你已经学完了所有基础实验。")
     print("  👉 接下来可以跑 experiments/ 看性能对比，或者开始训练完整模型。")

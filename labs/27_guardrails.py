@@ -10,13 +10,8 @@
 """
 
 import re
-import sys
-from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import configure_console_output
 
 INJECTION_PATTERNS = [
     r"ignore (all )?previous instructions",

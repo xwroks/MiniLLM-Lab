@@ -14,17 +14,10 @@ labs/12(RNN)之前学习——「下一步」链已按这个顺序接线(11 → 
     uv run python labs/17_ffnn_lm.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 class FeedForwardLM(nn.Module):
@@ -50,10 +43,8 @@ class FeedForwardLM(nn.Module):
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 17: 前馈神经网络语言模型")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 17: 前馈神经网络语言模型")
     print("N-gram 用统计表预测下一个词，但组合太多导致数据稀疏。")
     print("前馈神经网络语言模型（FFNN LM）用词向量+神经网络解决这个问题。")
     print()
@@ -202,23 +193,20 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "N-gram 的稀疏灾难：组合太多，语料不够",
+        "FFNN LM 用词向量+神经网络替代统计表",
+        "词向量让语义相近的词共享信息，解决稀疏问题",
+        "FFNN LM 的局限：固定窗口，看不到更早的信息",
+        "训练后模型能学会简单的模式",
+    ])
+    key_points([
+        "FFNN LM 是 N-gram 到 RNN 的过渡",
+        "词向量概念最早来自 FFNN LM",
+        "固定窗口缺陷催生了 RNN",
+    ])
     print()
-    print("  1. N-gram 的稀疏灾难：组合太多，语料不够")
-    print("  2. FFNN LM 用词向量+神经网络替代统计表")
-    print("  3. 词向量让语义相近的词共享信息，解决稀疏问题")
-    print("  4. FFNN LM 的局限：固定窗口，看不到更早的信息")
-    print("  5. 训练后模型能学会简单的模式")
-    print()
-    print("  💡 关键理解：")
-    print("     - FFNN LM 是 N-gram 到 RNN 的过渡")
-    print("     - 词向量概念最早来自 FFNN LM")
-    print("     - 固定窗口缺陷催生了 RNN")
-    print()
-    print("  👉 下一步：跑 labs/12_rnn_lstm.py，看看 RNN 怎么解决固定窗口问题")
-    print()
+    next_step("跑 labs/12_rnn_lstm.py，看看 RNN 怎么解决固定窗口问题")
 
 
 if __name__ == "__main__":

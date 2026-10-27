@@ -13,18 +13,12 @@ Lab 14: Transformer 拆解——大模型的骨架
 """
 
 import math
-import sys
 import time
-from pathlib import Path
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 class MiniMHA(nn.Module):
@@ -97,10 +91,7 @@ def time_forward(module: nn.Module, x: torch.Tensor, repeats: int = 200) -> floa
 def main():
     configure_console_output()
     torch.manual_seed(0)
-    print("=" * 60)
-    print("  Lab 14: Transformer 拆解")
-    print("=" * 60)
-    print()
+    banner("Lab 14: Transformer 拆解")
     print("GPT、Claude、LLaMA 都是 Transformer。")
     print("把 Transformer 拆开，你会发现它就是几个组件的堆叠。")
     print()
@@ -273,24 +264,21 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "Transformer = 词向量+位置编码 → N层 → LM Head",
+        "每层 = 多头注意力 + FFN，都有残差和LayerNorm",
+        "多头注意力从多个角度理解词之间的关系",
+        "FFN 是参数量最大的部分，做非线性变换",
+        "GPT 用因果掩码，只能看到前面的词",
+        "n_heads 只改变每头维度，不改变投影总参数量",
+    ])
+    key_points([
+        "Transformer 的设计非常简洁优雅",
+        "每层结构相同，可以任意堆叠",
+        "本项目的模型就是这样的结构",
+    ])
     print()
-    print("  1. Transformer = 词向量+位置编码 → N层 → LM Head")
-    print("  2. 每层 = 多头注意力 + FFN，都有残差和LayerNorm")
-    print("  3. 多头注意力从多个角度理解词之间的关系")
-    print("  4. FFN 是参数量最大的部分，做非线性变换")
-    print("  5. GPT 用因果掩码，只能看到前面的词")
-    print("  6. n_heads 只改变每头维度，不改变投影总参数量")
-    print()
-    print("  💡 关键理解：")
-    print("     - Transformer 的设计非常简洁优雅")
-    print("     - 每层结构相同，可以任意堆叠")
-    print("     - 本项目的模型就是这样的结构")
-    print()
-    print("  👉 下一步：跑 labs/15_tokenizer.py，看看文本怎么变成数字")
-    print()
+    next_step("跑 labs/15_tokenizer.py，看看文本怎么变成数字")
 
 
 if __name__ == "__main__":

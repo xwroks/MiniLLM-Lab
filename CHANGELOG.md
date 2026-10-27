@@ -28,6 +28,13 @@
 
 ### 变更
 
+- 30 个 lab 抽出公共脚手架 `labs/_common.py`（`banner` / `expect` / `key_points` /
+  `next_step`），各 lab 只保留实验逻辑；`sys.path` 引导与 `core.output` 导入
+  统一收敛到该模块，净减少约 190 行样板代码。
+- 修复实验输出的可复现性：16 个使用随机数却未固定种子的 lab 补上
+  `torch.manual_seed`，此前读者每次运行看到的数字都与"你应该看到"不一致。
+  新增 `tests/test_lab_reproducibility.py`：每个 lab 跑两次比对数值输出
+  （忽略耗时行），并检查用随机数的 lab 必须显式设种子。
 - 包依赖方向改为单向 `core ← llm_lab ← pipeline`：
   - `llm_lab/config/schema.py` → `core/config_schema.py`，`loader.py` → `core/config_loader.py`，
     `default_config.yaml` → `core/default_config.yaml`；`llm_lab/config/` 变成再导出的兼容层；

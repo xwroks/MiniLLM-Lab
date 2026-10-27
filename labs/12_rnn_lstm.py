@@ -11,24 +11,14 @@ Lab 12: RNN 与 LSTM——序列模型的演进
     uv run python labs/12_rnn_lstm.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
 import torch.nn as nn
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 12: RNN 与 LSTM")
-    print("=" * 60)
-    print()
+    banner("Lab 12: RNN 与 LSTM")
     print("在 Transformer 之前，RNN 和 LSTM 是处理序列的主流。")
     print("理解它们的优缺点，才能理解 Transformer 为什么是革命。")
     print()
@@ -137,22 +127,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "RNN 逐个处理词，把信息存在隐藏状态里",
+        "RNN 有梯度消失问题，无法处理长距离依赖",
+        "LSTM 用门控机制和细胞状态解决了部分问题",
+        "Transformer 用自注意力实现了完全并行和长距离依赖",
+    ])
+    key_points([
+        "序列模型的演进：N-gram → RNN → LSTM → Transformer",
+        "每一代都在解决上一代的核心缺陷",
+        "Transformer 的自注意力是革命性的",
+    ])
     print()
-    print("  1. RNN 逐个处理词，把信息存在隐藏状态里")
-    print("  2. RNN 有梯度消失问题，无法处理长距离依赖")
-    print("  3. LSTM 用门控机制和细胞状态解决了部分问题")
-    print("  4. Transformer 用自注意力实现了完全并行和长距离依赖")
-    print()
-    print("  💡 关键理解：")
-    print("     - 序列模型的演进：N-gram → RNN → LSTM → Transformer")
-    print("     - 每一代都在解决上一代的核心缺陷")
-    print("     - Transformer 的自注意力是革命性的")
-    print()
-    print("  👉 下一步：跑 labs/13_attention.py，看看自注意力到底是什么")
-    print()
+    next_step("跑 labs/13_attention.py，看看自注意力到底是什么")
 
 
 if __name__ == "__main__":

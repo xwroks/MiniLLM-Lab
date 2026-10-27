@@ -37,7 +37,9 @@ def test_tutorial_python_commands_exist():
 
 
 def test_every_lab_is_covered_by_smoke_test():
-    labs = {path.name for path in (ROOT / "labs").glob("*.py")} - {"__init__.py"}
+    labs = {
+        path.name for path in (ROOT / "labs").glob("*.py")
+    } - {"__init__.py", "_common.py"}
     smoke = read(ROOT / "tests" / "test_tutorial_scripts.py")
     missing = sorted(name for name in labs if f"labs/{name}" not in smoke)
     assert missing == [], f"以下实验没有纳入 GBK 冒烟测试: {missing}"
@@ -250,7 +252,7 @@ def test_every_lab_is_referenced_in_tutorial():
     text = "\n".join(read(path) for path in (TUTORIAL / "content").glob("*.md"))
     labs = sorted(
         path.name for path in (ROOT / "labs").glob("*.py")
-        if path.name != "__init__.py"
+        if path.name not in {"__init__.py", "_common.py"}
     )
     missing = [name for name in labs if f"labs/{name}" not in text]
     assert missing == [], f"教程未引用以下实验: {missing}"

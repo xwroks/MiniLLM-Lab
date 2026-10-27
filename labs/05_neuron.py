@@ -10,23 +10,14 @@ Lab 05: 单个神经元——大模型最基本的计算单元
     uv run python labs/05_neuron.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 05: 单个神经元")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 05: 单个神经元")
     print("大模型有几十亿个参数，但最基本的计算单元只有一个：神经元。")
     print("理解了神经元，就理解了神经网络的基本积木。")
     print()
@@ -106,22 +97,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "神经元 = 加权求和 + 偏置 + 激活函数",
+        "权重决定神经元关注哪些输入特征",
+        "多个神经元组成一层，用矩阵乘法高效计算",
+        "大模型就是很多层堆叠在一起",
+    ])
+    key_points([
+        "训练 = 调整所有权重和偏置",
+        "推理 = 用调好的权重做加权求和",
+        "90%的计算量是矩阵乘法（Lab 02学过的）",
+    ])
     print()
-    print("  1. 神经元 = 加权求和 + 偏置 + 激活函数")
-    print("  2. 权重决定神经元关注哪些输入特征")
-    print("  3. 多个神经元组成一层，用矩阵乘法高效计算")
-    print("  4. 大模型就是很多层堆叠在一起")
-    print()
-    print("  💡 关键理解：")
-    print("     - 训练 = 调整所有权重和偏置")
-    print("     - 推理 = 用调好的权重做加权求和")
-    print("     - 90%的计算量是矩阵乘法（Lab 02学过的）")
-    print()
-    print("  👉 下一步：跑 labs/06_activation.py，看看激活函数为什么必不可少")
-    print()
+    next_step("跑 labs/06_activation.py，看看激活函数为什么必不可少")
 
 
 if __name__ == "__main__":

@@ -11,23 +11,14 @@ Lab 02: 矩阵与线性变换——神经网络每层在做什么
     uv run python labs/02_matrix.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 02: 矩阵与线性变换")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 02: 矩阵与线性变换")
     print("神经网络每一层，本质上就是做一次矩阵乘法。")
     print("理解了矩阵，就理解了神经网络 80% 的计算。")
     print()
@@ -125,22 +116,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "矩阵是一张数字表格，形状是 行×列",
+        "矩阵乘法：行乘列再相加，形状 (m×n)@(n×k)=(m×k)",
+        "缩放和旋转都可以用矩阵乘法表示",
+        "神经网络每层 = 矩阵乘法 + 偏置 + 激活函数",
+    ])
+    key_points([
+        "矩阵乘法是大模型 90% 以上的计算量",
+        "GPU 之所以快，就是因为专门优化了矩阵乘法",
+        "模型大小 = 所有层的权重矩阵参数之和",
+    ])
     print()
-    print("  1. 矩阵是一张数字表格，形状是 行×列")
-    print("  2. 矩阵乘法：行乘列再相加，形状 (m×n)@(n×k)=(m×k)")
-    print("  3. 缩放和旋转都可以用矩阵乘法表示")
-    print("  4. 神经网络每层 = 矩阵乘法 + 偏置 + 激活函数")
-    print()
-    print("  💡 关键理解：")
-    print("     - 矩阵乘法是大模型 90% 以上的计算量")
-    print("     - GPU 之所以快，就是因为专门优化了矩阵乘法")
-    print("     - 模型大小 = 所有层的权重矩阵参数之和")
-    print()
-    print("  👉 下一步：跑 labs/03_gradient.py，看看模型怎么「学习」")
-    print()
+    next_step("跑 labs/03_gradient.py，看看模型怎么「学习」")
 
 
 if __name__ == "__main__":

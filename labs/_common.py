@@ -1,0 +1,82 @@
+"""实验脚本的公共脚手架。
+
+30 个 lab 都遵循同一套输出结构，抽到这里可以让每个 lab 只剩下
+"这一步在讲什么"的逻辑本身：
+
+- :func:`banner`  打印章节标题
+- :func:`section` 打印小节标题
+- :func:`expect` 打印"你应该看到"的验收清单
+- :func:`key_points` 打印"关键理解"
+- :func:`next_step` 打印"下一步"
+
+设计原则：**只搬走纯输出代码，不动任何实验逻辑**。
+每个 lab 仍然是独立可读的脚本，教学价值不打折。
+
+使用方式（``labs`` 不是安装包，所以用同目录导入）::
+
+    from _common import banner, expect
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# 让 lab 脚本能直接 `uv run python labs/xx.py` 运行，无需先安装项目
+_LABS_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _LABS_DIR.parent
+for _path in (_LABS_DIR, _PROJECT_ROOT):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+from core.output import configure_console_output  # noqa: E402
+
+ROOT_DIR = _PROJECT_ROOT
+
+__all__ = [
+    "ROOT_DIR",
+    "banner",
+    "configure_console_output",
+    "expect",
+    "key_points",
+    "next_step",
+    "section",
+]
+
+
+def banner(title: str) -> None:
+    """打印 lab 标题横幅。"""
+    configure_console_output()
+    print("=" * 60)
+    print(f"  {title}")
+    print("=" * 60)
+    print()
+
+
+def section(title: str) -> None:
+    """打印小节标题，例如 ``[1] 一个例子``。"""
+    print(f"{title}")
+    print()
+
+
+def expect(items: list[str]) -> None:
+    """打印"你应该看到"的验收清单。"""
+    print("  ✅ 你应该看到：")
+    print()
+    for index, item in enumerate(items, 1):
+        print(f"  {index}. {item}")
+    print()
+
+
+def key_points(items: list[str]) -> None:
+    """打印"关键理解"要点。"""
+    print("  💡 关键理解：")
+    for item in items:
+        print(f"     - {item}")
+    print()
+
+
+def next_step(hint: str) -> None:
+    """打印"下一步"指引。"""
+    print(f"  👉 下一步：{hint}")
+    print()

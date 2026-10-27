@@ -11,24 +11,14 @@ Lab 07: 损失函数——模型用什么标准衡量对错
     uv run python labs/07_loss_function.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
 import torch.nn.functional as F
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 07: 损失函数")
-    print("=" * 60)
-    print()
+    banner("Lab 07: 损失函数")
     print("损失函数告诉模型：你这次预测错了多少分。")
     print("分数越高（loss越大），错得越离谱，模型就要调整更多。")
     print()
@@ -127,22 +117,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "损失函数 = 模型的扣分标准",
+        "MSE 用于回归（预测数字），交叉熵用于分类（预测类别）",
+        "大模型是分类任务，用交叉熵",
+        "损失指导梯度下降，让模型不断改进",
+    ])
+    key_points([
+        "选对损失函数是训练成功的前提",
+        "loss 下降 = 模型在进步",
+        "交叉熵 + Softmax 是分类的黄金组合",
+    ])
     print()
-    print("  1. 损失函数 = 模型的扣分标准")
-    print("  2. MSE 用于回归（预测数字），交叉熵用于分类（预测类别）")
-    print("  3. 大模型是分类任务，用交叉熵")
-    print("  4. 损失指导梯度下降，让模型不断改进")
-    print()
-    print("  💡 关键理解：")
-    print("     - 选对损失函数是训练成功的前提")
-    print("     - loss 下降 = 模型在进步")
-    print("     - 交叉熵 + Softmax 是分类的黄金组合")
-    print()
-    print("  👉 下一步：跑 labs/08_backprop.py，看看梯度是怎么算出来的")
-    print()
+    next_step("跑 labs/08_backprop.py，看看梯度是怎么算出来的")
 
 
 if __name__ == "__main__":

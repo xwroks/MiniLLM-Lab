@@ -11,23 +11,13 @@ Lab 03: 梯度——蒙着眼睛怎么走到山谷最低点
     uv run python labs/03_gradient.py
 """
 
-import sys
-from pathlib import Path
-
 import torch
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 03: 梯度——蒙眼下山")
-    print("=" * 60)
-    print()
+    banner("Lab 03: 梯度——蒙眼下山")
     print("模型「学习」的过程，就是不断调整参数，让损失（loss）变小。")
     print("梯度告诉我们：往哪个方向走，loss 会下降。")
     print()
@@ -124,22 +114,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "梯度 = 函数在某点的斜率，指向「上坡」方向",
+        "梯度下降 = 沿梯度反方向走一步（减去 学习率×梯度）",
+        "学习率太小收敛慢，太大容易跳过最低点",
+        "真实模型：前向算 loss → 反向算梯度 → 优化器更新参数",
+    ])
+    key_points([
+        "你不需要手算梯度，PyTorch 的 backward() 自动算好",
+        "你只需要选好学习率和优化器",
+        "训练 = 梯度下降重复几百万次",
+    ])
     print()
-    print("  1. 梯度 = 函数在某点的斜率，指向「上坡」方向")
-    print("  2. 梯度下降 = 沿梯度反方向走一步（减去 学习率×梯度）")
-    print("  3. 学习率太小收敛慢，太大容易跳过最低点")
-    print("  4. 真实模型：前向算 loss → 反向算梯度 → 优化器更新参数")
-    print()
-    print("  💡 关键理解：")
-    print("     - 你不需要手算梯度，PyTorch 的 backward() 自动算好")
-    print("     - 你只需要选好学习率和优化器")
-    print("     - 训练 = 梯度下降重复几百万次")
-    print()
-    print("  👉 下一步：跑 labs/04_probability.py，看看模型输出为什么叫「概率」")
-    print()
+    next_step("跑 labs/04_probability.py，看看模型输出为什么叫「概率」")
 
 
 if __name__ == "__main__":

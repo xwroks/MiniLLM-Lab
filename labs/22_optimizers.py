@@ -11,15 +11,8 @@ Lab 22: 梯度下降与优化器
     uv run python labs/22_optimizers.py
 """
 
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
 import torch
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def loss_fn(point: torch.Tensor) -> float:
@@ -81,10 +74,8 @@ def report(name: str, point: torch.Tensor, losses: list[float]):
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 22: 梯度下降与优化器")
-    print("=" * 60)
-    print()
+    torch.manual_seed(42)
+    banner("Lab 22: 梯度下降与优化器")
     print("损失函数像一个狭长的山谷：x 方向平坦、y 方向陡峭。")
     print("同一个起点，三种优化器的走法完全不同。")
     print()
@@ -118,23 +109,20 @@ def main():
     print()
 
     # [3] 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "SGD 的 loss 下降慢且伴随震荡",
+        "Momentum 比 SGD 更快接近 (0, 0)",
+        "Adam 在狭长山谷里通常最稳、最快",
+        "学习率过大时 loss 可能不降反升",
+    ])
+    key_points([
+        "梯度只告诉你方向，学习率决定步长",
+        "Momentum = 记住之前的运动方向（惯性）",
+        "Adam = 动量 + 每个参数的自适应步长",
+        "大模型训练几乎都用 AdamW 这类自适应优化器",
+    ])
     print()
-    print("  1. SGD 的 loss 下降慢且伴随震荡")
-    print("  2. Momentum 比 SGD 更快接近 (0, 0)")
-    print("  3. Adam 在狭长山谷里通常最稳、最快")
-    print("  4. 学习率过大时 loss 可能不降反升")
-    print()
-    print("  💡 关键理解：")
-    print("     - 梯度只告诉你方向，学习率决定步长")
-    print("     - Momentum = 记住之前的运动方向（惯性）")
-    print("     - Adam = 动量 + 每个参数的自适应步长")
-    print("     - 大模型训练几乎都用 AdamW 这类自适应优化器")
-    print()
-    print("  👉 下一步：回到 labs/09_neural_network.py，把优化器换掉试试")
-    print()
+    next_step("回到 labs/09_neural_network.py，把优化器换掉试试")
 
 
 if __name__ == "__main__":

@@ -9,16 +9,9 @@
     uv run python labs/24_lora.py
 """
 
-import sys
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
 import torch
+from _common import configure_console_output
 from torch import nn
-
-from core.output import configure_console_output
 
 
 class LoRALinear(nn.Module):

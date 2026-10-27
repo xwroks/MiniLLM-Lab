@@ -11,22 +11,14 @@ Lab 10: N-gram 语言模型——大模型的祖先
     uv run python labs/10_ngram.py
 """
 
-import sys
 from collections import defaultdict
-from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
-
-from core.output import configure_console_output
+from _common import banner, configure_console_output, expect, key_points, next_step
 
 
 def main():
     configure_console_output()
-    print("=" * 60)
-    print("  Lab 10: N-gram 语言模型")
-    print("=" * 60)
-    print()
+    banner("Lab 10: N-gram 语言模型")
     print("在神经网络出现之前，人们用统计方法做语言模型。")
     print("N-gram 就是最经典的方法，也是理解大模型的起点。")
     print()
@@ -121,22 +113,19 @@ def main():
     print()
 
     # 自检
-    print("=" * 60)
-    print("  ✅ 你应该看到：")
-    print("=" * 60)
+    expect([
+        "语言模型 = 预测下一个词的概率",
+        "Unigram 不看上下文，Bigram 看前1个，Trigram 看前2个",
+        "N 越大预测越准，但数据越稀疏",
+        "N-gram 无法处理长距离依赖和词义相似性",
+    ])
+    key_points([
+        "大模型和 N-gram 做的是同一件事",
+        "大模型用神经网络替代了统计表",
+        "理解 N-gram 是理解大模型的第一步",
+    ])
     print()
-    print("  1. 语言模型 = 预测下一个词的概率")
-    print("  2. Unigram 不看上下文，Bigram 看前1个，Trigram 看前2个")
-    print("  3. N 越大预测越准，但数据越稀疏")
-    print("  4. N-gram 无法处理长距离依赖和词义相似性")
-    print()
-    print("  💡 关键理解：")
-    print("     - 大模型和 N-gram 做的是同一件事")
-    print("     - 大模型用神经网络替代了统计表")
-    print("     - 理解 N-gram 是理解大模型的第一步")
-    print()
-    print("  👉 下一步：跑 labs/11_word_embedding.py，看看词怎么变成向量")
-    print()
+    next_step("跑 labs/11_word_embedding.py，看看词怎么变成向量")
 
 
 if __name__ == "__main__":
