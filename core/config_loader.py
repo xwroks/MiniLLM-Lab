@@ -10,6 +10,10 @@ from .config_schema import ExperimentConfig
 
 
 def load_experiment_config(path: str | Path) -> ExperimentConfig:
+    """读取 YAML 配置并返回已校验的 ExperimentConfig。
+
+    文件不存在或顶层不是映射时直接报错，避免带着半个配置继续跑。
+    """
     config_path = Path(path)
     if not config_path.exists():
         raise FileNotFoundError(f"配置文件不存在: {config_path}")

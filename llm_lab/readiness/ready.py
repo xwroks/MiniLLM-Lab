@@ -31,6 +31,7 @@ def collect_ready_report(
     project_root: str | Path | None = None,
     hardware: Any | None = None,
 ) -> ReadinessReport:
+    """收集训练就绪检查结果：数据、checkpoint 与显存预算。"""
     if stage not in {"pretrain", "sft", "dpo"}:
         raise ValueError(f"未知训练阶段: {stage}")
     root = Path(project_root) if project_root is not None else PROJECT_ROOT
@@ -107,6 +108,7 @@ def run_ready(
     output_format: str = "text",
     output: str | None = None,
 ) -> int:
+    """执行就绪门禁、打印报告并返回进程退出码。"""
     report = collect_ready_report(
         stage,
         config_path=config_path,

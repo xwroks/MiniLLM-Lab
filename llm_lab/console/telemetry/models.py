@@ -1,3 +1,5 @@
+"""遥测数据结构：GPU/主机采样与事件负载。"""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone

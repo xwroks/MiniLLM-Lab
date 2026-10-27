@@ -68,6 +68,8 @@ class _SplitView:
 
 
 class MemmapDataset(Dataset):
+    """从 memmap `.bin` + 索引读取定长 token 序列的数据集。"""
+
     def __init__(self, processed_dir: str | Path, stage: str, split: str = "train"):
         if split not in _VALID_SPLITS:
             raise ValueError(f"split 只能是 {' / '.join(_VALID_SPLITS)}，收到: {split}")
@@ -114,6 +116,8 @@ class MemmapDataset(Dataset):
 
 
 class DPODataset(Dataset):
+    """DPO 偏好对数据集：每条样本含 chosen 与 rejected 两条序列。"""
+
     def __init__(
         self,
         processed_dir: str | Path,

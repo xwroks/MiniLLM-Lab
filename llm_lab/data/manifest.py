@@ -10,6 +10,8 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class DataManifest:
+    """处理产物的版本化清单：形状、token 数、指纹与 train/val 划分。"""
+
     format_version: int
     stage: str
     count: int

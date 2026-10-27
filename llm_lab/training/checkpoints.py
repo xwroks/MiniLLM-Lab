@@ -30,6 +30,8 @@ def _replace_with_retry(source: Path, target: Path) -> None:
 
 @dataclass(frozen=True)
 class CheckpointCompatibility:
+    """checkpoint 兼容性指纹（配置 / 数据 / tokenizer / 阶段）。"""
+
     config_fingerprint: str  # 语义指纹：严格校验，不一致 = 不兼容
     tokenizer_fingerprint: str
     data_fingerprint: str
@@ -41,11 +43,14 @@ class CheckpointCompatibility:
 
 @dataclass
 class LoadedCheckpoint:
+    """加载后的 checkpoint：训练状态与文件路径。"""
+
     state: TrainerState
     path: Path
 
 
 def capture_rng_state() -> dict:
+    """抓取 python/numpy/torch/cuda 的完整随机状态，用于精确恢复。"""
     numpy_state = np.random.get_state()
     state = {
         "python": random.getstate(),
@@ -65,6 +70,7 @@ def capture_rng_state() -> dict:
 
 
 def restore_rng_state(state: dict) -> None:
+    """恢复 `capture_rng_state()` 抓取的随机状态。"""
     random.setstate(state["python"])
     numpy_state = state["numpy"]
     np.random.set_state(
@@ -82,6 +88,8 @@ def restore_rng_state(state: dict) -> None:
 
 
 class CheckpointManager:
+    """原子写入、写后校验、可精确恢复的版本化 checkpoint 管理。"""
+
     FORMAT_VERSION = 1
 
     def __init__(self, directory: str | Path, save_fn: Callable = torch.save):

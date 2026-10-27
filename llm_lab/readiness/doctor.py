@@ -14,6 +14,7 @@ from .render import emit_report
 
 
 def driver_result(version_text: str) -> CheckResult:
+    """把 `nvidia-smi` 的驱动版本文本解析成检查结果（cu128 需要 >= 570）。"""
     match = re.search(r"(\d+)(?:\.(\d+))?", version_text)
     if not match:
         return CheckResult(
@@ -64,6 +65,7 @@ def _package_check(name: str) -> CheckResult:
 
 
 def collect_doctor_report() -> ReadinessReport:
+    """收集环境诊断结果：Python、torch、CUDA、依赖与硬件。"""
     version = sys.version_info
     supported = (3, 10) <= version[:2] < (3, 15)
     checks = [
@@ -119,6 +121,7 @@ def collect_doctor_report() -> ReadinessReport:
 
 
 def run_doctor(*, output_format: str = "text", output: str | None = None) -> int:
+    """执行诊断、打印报告并返回进程退出码。"""
     report = collect_doctor_report()
     emit_report(report, output_format, output)
     if output_format == "text" and output is None:

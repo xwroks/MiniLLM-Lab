@@ -9,6 +9,8 @@ from torch.utils.data import Sampler
 
 
 class LengthBucketBatchSampler(Sampler[list[int]]):
+    """按序列长度分桶的 batch 采样器：减少 padding，且给定 seed 后可复现。"""
+
     def __init__(
         self,
         lengths: Sequence[int],
@@ -61,6 +63,7 @@ class LengthBucketBatchSampler(Sampler[list[int]]):
 
 
 def padding_tokens(lengths: Sequence[int], batches: Sequence[Sequence[int]]) -> int:
+    """统计按给定分桶打包后需要补多少 padding token（不修改原序列）。"""
     total = 0
     for batch in batches:
         maximum = max(lengths[index] for index in batch)

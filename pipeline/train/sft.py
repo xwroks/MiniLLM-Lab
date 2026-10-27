@@ -6,6 +6,7 @@ from ._entry import run_entry
 
 
 def main(argv=None):
+    """脚本入口：解析参数并调用统一训练核心（SFT）。"""
     return run_entry("sft", "SFT", argv)
 
 

@@ -30,6 +30,8 @@ class TrainingOOMError(RuntimeError):
 
 @dataclass
 class TrainingSummary:
+    """一次训练结束的摘要：训练状态与指标。"""
+
     state: TrainerState
     metrics: dict[str, float]
 
@@ -47,6 +49,8 @@ def _to_device(value, device: str):
 
 
 class Trainer:
+    """可恢复训练主循环：梯度累积、AMP、OOM 重试与 checkpoint。"""
+
     def __init__(
         self,
         model,

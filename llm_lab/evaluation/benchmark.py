@@ -35,6 +35,7 @@ def run_benchmark(
     output_path: str | Path | None = None,
     cuda_only: bool = False,
 ) -> dict:
+    """用给定的 step 函数跑 warmup + 测量步，返回吞吐与显存统计。"""
     if warmup_steps < 0 or measured_steps <= 0:
         raise ValueError("warmup_steps 必须非负且 measured_steps 必须为正")
     hardware = detect_hardware()

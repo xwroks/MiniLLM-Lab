@@ -1,6 +1,6 @@
 [project]
 name = "LLM-Lab"
-version = "1.22.30"
+version = "1.22.31"
 description = "从零开始学习大语言模型的教学项目（需要 NVIDIA GPU，CUDA 12.8+）"
 readme = "README.md"
 license = "MIT"

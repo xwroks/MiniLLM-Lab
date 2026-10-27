@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 @dataclass
 class TrainerState:
+    """可恢复的训练进度：epoch、batch、micro/update 步与最佳指标。"""
+
     epoch: int = 0
     batch_index: int = 0
     micro_step: int = 0

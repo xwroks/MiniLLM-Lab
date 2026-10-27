@@ -20,6 +20,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 def load_generation_engine(
     checkpoint_path: str | None = None, config_path: str | None = None
 ) -> GenerationEngine:
+    """加载 checkpoint 与 tokenizer，构造可用的生成引擎。"""
     config = load_config(Path(config_path) if config_path else None)
     tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
     model = LLMForCausalLM(
@@ -59,6 +60,7 @@ def run_server(
     port: int = 8998,
     max_concurrency: int = 1,
 ) -> None:
+    """启动 uvicorn 服务，阻塞直到收到中断。"""
     if host not in {"127.0.0.1", "localhost", "::1"}:
         print("安全警告：服务无内置认证，当前监听地址可能暴露给外部网络")
     build_server(checkpoint_path, config_path, host, port, max_concurrency).run()
@@ -85,6 +87,7 @@ def build_server(
 
 
 def main(argv: list[str] | None = None) -> None:
+    """`python -m llm_lab.api.server` 的入口。"""
     parser = argparse.ArgumentParser(description="LLM-Lab OpenAI Server")
     parser.add_argument("--checkpoint")
     parser.add_argument("--config")

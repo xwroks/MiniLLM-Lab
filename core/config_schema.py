@@ -49,12 +49,16 @@ DEFAULT_DATASET_FILES = {
 
 @dataclass
 class DataConfig:
+    """数据目录与三阶段文件名（改文件名只改这里）。"""
+
     raw_dir: str = "data/raw"
     files: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_DATASET_FILES))
 
 
 @dataclass
 class ModelConfig:
+    """Transformer 结构超参，由 `MODEL_PRESETS` 或 `model.custom` 填充。"""
+
     hidden_size: int = 512
     num_layers: int = 8
     num_heads: int = 8
@@ -72,6 +76,8 @@ class ModelConfig:
 
 @dataclass
 class StageConfig:
+    """单个训练阶段的超参：轮数、学习率、batch、seq_len、DPO beta。"""
+
     epochs: int = 3
     learning_rate: float = 5e-4
     micro_batch_size: int | None = None
@@ -83,6 +89,8 @@ class StageConfig:
 
 @dataclass
 class HardwareConfig:
+    """硬件与显存策略：设备、精度、梯度检查点、OOM 处理方式。"""
+
     vram_limit_gb: float | None = None
     device: str = "auto"
     precision: str = "auto"
@@ -97,6 +105,8 @@ class HardwareConfig:
 
 @dataclass
 class ExperimentConfig:
+    """一次实验的完整配置；`from_mapping` 负责解析并调用 `validate` 校验。"""
+
     hardware: HardwareConfig
     model: ModelConfig
     pretrain: StageConfig

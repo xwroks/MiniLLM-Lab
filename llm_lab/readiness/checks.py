@@ -24,6 +24,7 @@ def validate_stage_data(
     expected_seq_len: int | None = None,
     expected_tokenizer_fingerprint: str | None = None,
 ) -> CheckResult:
+    """检查某阶段处理后的数据、manifest 与 tokenizer 指纹是否匹配。"""
     root = Path(processed_dir)
     meta_path = root / f"{stage}_meta.json"
     try:
@@ -74,6 +75,7 @@ def validate_stage_data(
 
 
 def check_writable_directory(path: Path) -> CheckResult:
+    """检查目录可写（不存在时尝试创建）。"""
     existing = path
     while not existing.exists() and existing != existing.parent:
         existing = existing.parent
@@ -87,6 +89,7 @@ def check_writable_directory(path: Path) -> CheckResult:
 
 
 def check_disk(path: Path, required_gb: float) -> CheckResult:
+    """检查磁盘剩余空间是否满足训练所需。"""
     existing = path
     while not existing.exists() and existing != existing.parent:
         existing = existing.parent
@@ -102,6 +105,7 @@ def check_disk(path: Path, required_gb: float) -> CheckResult:
 
 
 def check_port(port: int = 8998) -> CheckResult:
+    """检查端口能否绑定（推理服务用）。"""
     try:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", port))
@@ -116,6 +120,7 @@ def check_port(port: int = 8998) -> CheckResult:
 
 
 def validate_checkpoint(stage: str, checkpoint_dir: Path) -> CheckResult:
+    """检查阶段 checkpoint 是否存在且可加载。"""
     path = checkpoint_dir / f"{stage}_best.pth"
     if not path.is_file() or path.stat().st_size <= 0:
         return CheckResult(

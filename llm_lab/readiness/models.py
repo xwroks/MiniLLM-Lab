@@ -11,6 +11,8 @@ CheckStatus = Literal["pass", "warn", "fail", "skip"]
 
 @dataclass(frozen=True)
 class CheckResult:
+    """单条检查结果：id、状态（pass/warn/fail）、说明与补救建议。"""
+
     id: str
     status: CheckStatus
     message: str
@@ -23,6 +25,8 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class ReadinessReport:
+    """一组检查结果，可渲染为 text 或 json。"""
+
     scope: str
     checks: tuple[CheckResult, ...]
     schema_version: int = 1

@@ -1,3 +1,5 @@
+"""告警查询与确认接口。"""
+
 from __future__ import annotations
 
 from dataclasses import asdict

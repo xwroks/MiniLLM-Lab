@@ -14,6 +14,8 @@ from .context import fit_messages_to_context
 
 @dataclass
 class GenerationRequest:
+    """生成请求：prompt、采样参数与长度上限（构造时校验取值范围）。"""
+
     prompt: str | None = None
     messages: list[dict[str, str]] | None = None
     input_ids: list[int] | None = None
@@ -41,6 +43,8 @@ class GenerationRequest:
 
 @dataclass(frozen=True)
 class GenerationResult:
+    """生成结果：文本、token 数与结束原因。"""
+
     text: str
     output_token_ids: list[int]
     prompt_tokens: int
@@ -54,6 +58,8 @@ class GenerationResult:
 
 @dataclass(frozen=True)
 class GenerationChunk:
+    """流式生成的一个增量块。"""
+
     text: str
     token_id: int | None = None
     finish_reason: str | None = None

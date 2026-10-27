@@ -174,3 +174,8 @@
   date: null
   sha: null
   note: 站点自包含：教学插图随构建复制进 site/diagrams
+
+- version: "1.22.31"
+  date: null
+  sha: null
+  note: 公共 API 补齐 docstring 并用测试守住（console 应用层豁免）

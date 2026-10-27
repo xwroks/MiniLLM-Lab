@@ -245,6 +245,7 @@ DEFAULT_HANDLERS: dict[str, Handler] = {
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """构造 CLI 解析器；测试与命令行共用这一份定义。"""
     parser = argparse.ArgumentParser(prog="LLM-Lab", description="低资源大模型实验室")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -334,6 +335,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None, *, handlers: dict[str, Handler] | None = None) -> int:
+    """命令行入口：解析参数并分发到 doctor/prepare/train 等子命令。"""
     from core.output import configure_console_output
 
     configure_console_output()

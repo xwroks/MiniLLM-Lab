@@ -17,6 +17,8 @@ import transformers
 
 
 class RunArtifacts:
+    """一次训练运行的产物目录：指标、样本、摘要与配置快照。"""
+
     def __init__(self, path: Path, run_id: str, stage: str):
         self.path, self.run_id, self.stage = path, run_id, stage
         self.started_at = time.time()

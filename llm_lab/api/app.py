@@ -31,6 +31,7 @@ def _sse(payload) -> str:
 
 
 def create_app(engine, model_name: str, max_concurrency: int = 1) -> FastAPI:
+    """创建 OpenAI 兼容的推理服务（Chat Completions + 流式）。"""
     if max_concurrency <= 0:
         raise ValueError("max_concurrency 必须大于 0")
     app = FastAPI(title="LLM-Lab Chat Completions", version="1.0")

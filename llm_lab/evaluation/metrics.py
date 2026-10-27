@@ -14,6 +14,7 @@ def safe_perplexity(loss: float, limit: float = 20.0) -> float:
 def preference_accuracy(
     chosen_rewards: Sequence[float], rejected_rewards: Sequence[float]
 ) -> float:
+    """偏好准确率：chosen 分数严格高于 rejected 的样本占比。"""
     if len(chosen_rewards) != len(rejected_rewards) or not chosen_rewards:
         raise ValueError("奖励序列必须等长且非空")
     return sum(

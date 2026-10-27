@@ -36,6 +36,11 @@
 
 ### 变更
 
+- **公共 API 补齐 docstring**：`core/`、`llm_lab/`（除 `console` 应用层）与
+  `pipeline/` 里的 83 个公共函数/类此前没有任何说明，教学项目里「函数名看得懂、
+  边界条件看不到」是明显缺陷。现已逐个补上说明，并新增
+  `tests/test_public_docstrings.py`：公共定义或模块缺 docstring 直接失败；
+  `llm_lab/console` 作为 FastAPI/React 应用，只要求模块级说明。
 - **站点改为自包含**：章节里的教学插图原本指向 `docs/diagrams/`（构建时改写成
   `../../diagrams/` 逃出站点目录），因此 `docs/v1/site/` 只能连同整个仓库一起看，
   单独拷走或部署到静态服务器时图片全部 404。现在构建会把 `docs/diagrams/` 复制到

@@ -9,6 +9,8 @@ from core.hardware import HardwareProfile, RuntimePlan, plan_runtime
 
 
 class ResourceProfile(str, Enum):
+    """资源档位枚举（minimal/balanced/throughput）。"""
+
     MINIMAL = "minimal"
     BALANCED = "balanced"
     THROUGHPUT = "throughput"
@@ -16,6 +18,8 @@ class ResourceProfile(str, Enum):
 
 @dataclass(frozen=True)
 class ProfileDefaults:
+    """档位对应的默认 seq_len、micro batch 与精度策略。"""
+
     sequence_length_limit: int
     checkpoint_preference: str
     auto_tune_max_batch: int
@@ -30,6 +34,7 @@ PROFILE_DEFAULTS = {
 
 
 def select_profile(name: str, hardware: HardwareProfile) -> ResourceProfile:
+    """按名称或显存大小选择资源档位（minimal/balanced/throughput）。"""
     if name != "auto":
         try:
             return ResourceProfile(name)

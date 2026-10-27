@@ -74,6 +74,8 @@ class ConversionError(ValueError):
 
 @dataclass(frozen=True)
 class ConversionOptions:
+    """转换选项：格式、字段映射、去重、shuffle、条数上限。"""
+
     stage: str
     fmt: str = "auto"
     source_field: str = "text"
@@ -84,6 +86,8 @@ class ConversionOptions:
 
 @dataclass
 class ConversionStats:
+    """本次转换的统计（读入、写出、跳过、去重数）。"""
+
     stage: str
     input: str
     output: str | None
@@ -112,12 +116,15 @@ class ConversionStats:
 
 @dataclass(frozen=True)
 class SourceItem:
+    """转换中的一条源记录及其来源位置。"""
+
     location: str
     record: Any = None
     error: str | None = None
 
 
 def normalize_stage(stage: str) -> str:
+    """校验并规范化阶段名（pretrain/sft/dpo）。"""
     value = str(stage).strip().lower()
     if value not in STAGES:
         raise ConversionError(f"未知阶段 {stage!r}；可选：{', '.join(STAGES)}")
@@ -125,6 +132,7 @@ def normalize_stage(stage: str) -> str:
 
 
 def normalize_format(stage: str, fmt: str) -> str:
+    """校验并规范化输入格式名；`auto` 表示按阶段推断。"""
     value = str(fmt).strip().lower()
     allowed = FORMATS[stage]
     if value not in allowed:
@@ -652,6 +660,7 @@ def resolve_default_output(stage: str, config_path: str | Path | None = None) ->
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """构造数据转换脚本的命令行解析器。"""
     parser = argparse.ArgumentParser(
         prog="convert_dataset",
         description="把 JSONL / JSON / Parquet 数据转换成 LLM-Lab 训练格式",
@@ -687,6 +696,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """数据转换命令行入口。"""
     parser = build_parser()
     args = parser.parse_args(argv)
     stage = normalize_stage(args.stage)

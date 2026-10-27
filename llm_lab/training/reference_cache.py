@@ -23,6 +23,8 @@ def _close_memmap(handle: np.memmap) -> None:
 
 @dataclass(frozen=True)
 class ReferenceCacheCompatibility:
+    """DPO 参考分数缓存的兼容性指纹。"""
+
     checkpoint_fingerprint: str
     data_fingerprint: str
     tokenizer_fingerprint: str
@@ -30,6 +32,8 @@ class ReferenceCacheCompatibility:
 
 
 class ReferenceLogProbCache:
+    """冻结参考模型的 log-prob 缓存，避免每一步重算。"""
+
     FORMAT_VERSION = 1
 
     def __init__(self, directory: Path, count: int):

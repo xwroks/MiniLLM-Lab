@@ -16,6 +16,8 @@ from .metrics import WeightedMetrics, safe_perplexity
 
 @dataclass
 class EvaluationResult:
+    """一次评估的结果：指标、有效 token 数与样本数。"""
+
     stage: str
     metrics: dict[str, float]
     samples: list[dict[str, Any]] = field(default_factory=list)
@@ -34,6 +36,8 @@ def _batch_weight_and_tokens(stage: str, batch) -> tuple[int, int]:
 
 
 class Evaluator:
+    """按阶段在验证集上计算 loss / perplexity / 偏好准确率。"""
+
     def __init__(
         self, output_dir: str | Path | None = None, generation_engine=None, artifacts=None
     ):

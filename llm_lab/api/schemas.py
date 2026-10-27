@@ -12,6 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ChatMessage(BaseModel):
+    """一条对话消息（role + content）。"""
+
     model_config = ConfigDict(extra="ignore")
     role: Literal["system", "user", "assistant"]
     content: str = Field(min_length=1)
@@ -25,6 +27,8 @@ class ChatMessage(BaseModel):
 
 
 class ChatCompletionRequest(BaseModel):
+    """Chat Completions 请求体（OpenAI 兼容的最小子集）。"""
+
     model_config = ConfigDict(extra="ignore")
     model: str | None = None
     messages: list[ChatMessage] = Field(min_length=1)
@@ -36,6 +40,8 @@ class ChatCompletionRequest(BaseModel):
 
 
 class Usage(BaseModel):
+    """token 用量统计（prompt / completion / total）。"""
+
     prompt_tokens: int
     completion_tokens: int
     total_tokens: int

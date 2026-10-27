@@ -60,6 +60,7 @@ def build_lr_scheduler(optimizer, total_updates: int, warmup: int):
 
 
 def create_stage_strategy(stage: str, beta: float = 0.1, reference_mode: str = "auto"):
+    """按阶段名创建对应的无状态训练策略。"""
     if stage == "pretrain":
         return PretrainStrategy()
     if stage == "sft":

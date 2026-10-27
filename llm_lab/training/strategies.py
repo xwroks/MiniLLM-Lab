@@ -12,17 +12,23 @@ import torch.nn.functional as F
 
 @dataclass
 class StageOutput:
+    """策略一步的输出：loss 与指标。"""
+
     loss: torch.Tensor
     metrics: dict[str, float]
 
 
 @dataclass
 class DPOContext:
+    """DPO 需要的参考模型或参考分数缓存。"""
+
     reference_model: torch.nn.Module | None = None
     reference_cache: Any = None
 
 
 class StageStrategy(ABC):
+    """无状态训练策略基类：把 batch 变成 loss（Pretrain/SFT/DPO 各自实现）。"""
+
     name: str
     # loss 的归约单位："sample"（按样本对平均，如 DPO）或 "token"
     # （每个有效目标 token 的平均损失，如 Pretrain/SFT）。
@@ -53,14 +59,19 @@ class _CausalLMStrategy(StageStrategy):
 
 
 class PretrainStrategy(_CausalLMStrategy):
+    """预训练：整条序列的语言建模损失。"""
+
     name = "Pretrain"
 
 
 class SFTStrategy(_CausalLMStrategy):
+    """SFT：只在 assistant 回复上算 loss（label 掩码）。"""
+
     name = "SFT"
 
 
 def sequence_log_probs(model, input_ids: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
+    """按 label 掩码求整条序列的 log-prob（DPO 用）。"""
     _validate_labels(labels, "DPO")
     logits = model(input_ids=input_ids)["logits"][:, :-1].float()
     shifted = labels[:, 1:]
@@ -77,6 +88,7 @@ def dpo_loss(
     ref_rejected_logps: torch.Tensor,
     beta: float = 0.1,
 ):
+    """DPO 损失：`-log sigmoid(beta * ((pi_c - pi_r) - (ref_c - ref_r)))`，同时返回两侧 reward。"""
     chosen_rewards = beta * (policy_chosen_logps - ref_chosen_logps).detach()
     rejected_rewards = beta * (policy_rejected_logps - ref_rejected_logps).detach()
     logits = beta * (
@@ -87,6 +99,8 @@ def dpo_loss(
 
 
 class DPOStrategy(StageStrategy):
+    """DPO：用偏好对提升 chosen 相对 rejected 的概率。"""
+
     name = "DPO"
 
     def __init__(self, beta: float = 0.1, reference_mode: str = "auto"):
