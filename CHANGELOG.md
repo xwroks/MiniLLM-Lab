@@ -32,6 +32,8 @@
 
 ### 变更
 
+- README 图表数量口径排除站点图标（`favicon.svg`）：`tests/test_readme_claims.py`
+  统计的是教学内容里的图表，图标不该计入，否则加一个 favicon 就会让 README 数字过期。
 - lab 输出改为按会话缓存（`tests/lab_runner.py`）：可复现性测试与数值契约测试
   共用同一份运行结果，30 个 lab 从「跑 90 次」降到「跑 60 次」，
   两个文件单独跑时分别只需 30 / 60 次。本机实测这两个文件从 129s 降到 93s。

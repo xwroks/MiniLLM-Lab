@@ -149,3 +149,8 @@
   date: null
   sha: null
   note: lab 输出按会话缓存，测试套件不再重复执行同一实验
+
+- version: "1.22.26"
+  date: null
+  sha: null
+  note: README 图表数量口径排除站点图标，避免 favicon 干扰统计

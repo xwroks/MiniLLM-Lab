@@ -32,7 +32,14 @@ def svg_count() -> int:
     inline = sum(
         len(re.findall(r"<svg", path.read_text(encoding="utf-8"))) for path in CONTENT.glob("*.md")
     )
-    assets = len(list((ROOT / "docs" / "v1" / "assets").glob("*.svg")))
+    # favicon 是站点图标，不算教学内容里的图表
+    assets = len(
+        [
+            path
+            for path in (ROOT / "docs" / "v1" / "assets").glob("*.svg")
+            if path.name != "favicon.svg"
+        ]
+    )
     diagrams = len(list((ROOT / "docs" / "diagrams").glob("*.svg")))
     return inline + assets + diagrams
 

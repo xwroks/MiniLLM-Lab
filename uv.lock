@@ -940,7 +940,7 @@ wheels = [
 
 [[package]]
 name = "llm-lab"
-version = "1.22.25"
+version = "1.22.26"
 source = { editable = "." }
 dependencies = [
     { name = "accelerate" },
