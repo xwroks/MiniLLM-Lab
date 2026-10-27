@@ -11,7 +11,7 @@
 <body data-chapter="ch30">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -177,6 +177,8 @@
 <li><strong>路径用前缀白名单</strong>：<code>startswith(&quot;/docs/&quot;)</code> 比“禁止 <code>..</code>”可靠，后者总有绕过写法；</li>
 <li><strong>每层返回 <code>action + detail</code></strong>：<code>detail</code> 要能进日志，否则出事无法定位是哪一层漏的。</li>
 </ul>
+<h2>总结</h2>
+<p>安全不是一个提示词，也不是一个分类器，而是<strong>分层防御</strong>：输入层降低攻击面，执行层限制最大破坏，输出层拦住最后的外泄。对齐让模型更愿意配合，安全保证它就算不配合也伤不到系统。评估时同时看拦截率、误报率、漏放率和拦截归属，缺一个都会得到错误的安全感。</p>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只靠一句“不要泄露密码”的 system prompt</strong>。提示词不是访问控制，模型被说服就会照做。</li>
@@ -193,8 +195,6 @@
 <li>[ ] 能设计一组红队样本，并同时统计拦截率和误报率；</li>
 <li>[ ] 能跑通 lab，并指出哪条样本是在执行层而不是输入层被拦下的。</li>
 </ul>
-<h2>总结</h2>
-<p>安全不是一个提示词，也不是一个分类器，而是<strong>分层防御</strong>：输入层降低攻击面，执行层限制最大破坏，输出层拦住最后的外泄。对齐让模型更愿意配合，安全保证它就算不配合也伤不到系统。评估时同时看拦截率、误报率、漏放率和拦截归属，缺一个都会得到错误的安全感。</p>
 <h2>练习</h2>
 <div class="think-box exercise-box" id="exercises-ch30">
   <div class="think-box-title">练习</div>

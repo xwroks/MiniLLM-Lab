@@ -11,7 +11,7 @@
 <body data-chapter="ch26">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -209,6 +209,8 @@ for threshold in (0.9, 0.7, 0.5, 0.4, 0.3):
 <li><strong>阈值扫描放在评估脚本里</strong>，不是写死在推理代码里。同一份分数可以服务多个业务场景，阈值是配置。</li>
 <li><strong><code>confusion</code> 返回四个数而不是四个指标</strong>：所有指标都能从混淆矩阵推出来，存原始计数才能换算法、加成本、做分层分析。</li>
 </ul>
+<h2>总结</h2>
+<p>评估的起点不是指标，是<strong>一套冻结的、覆盖真实分布的样本</strong>。分类任务先看混淆矩阵，再由误报/漏报成本决定阈值；类别不均衡时用 precision、recall 或 macro-F1，而不是 accuracy。生成任务没有唯一答案，自动指标负责回归，人工评审负责验收，任务成功率负责守门。benchmark 只能筛模型，产品好不好用，最终要靠自己的评估集和线上指标说话。</p>
 <h2>常见错误</h2>
 <ul>
 <li><strong>在评估集上调完阈值，又在同一套上报指标</strong>。这等于用考题调参，分数不再代表泛化能力；调阈值要用验证集，最终只在大评估集上跑一次。</li>
@@ -225,8 +227,6 @@ for threshold in (0.9, 0.7, 0.5, 0.4, 0.3):
 <li>[ ] 能说出 benchmark 不能当验收标准的三条理由；</li>
 <li>[ ] 能跑通 lab，并解释阈值变化时 precision 和 recall 为什么反向。</li>
 </ul>
-<h2>总结</h2>
-<p>评估的起点不是指标，是<strong>一套冻结的、覆盖真实分布的样本</strong>。分类任务先看混淆矩阵，再由误报/漏报成本决定阈值；类别不均衡时用 precision、recall 或 macro-F1，而不是 accuracy。生成任务没有唯一答案，自动指标负责回归，人工评审负责验收，任务成功率负责守门。benchmark 只能筛模型，产品好不好用，最终要靠自己的评估集和线上指标说话。</p>
 <h2>练习</h2>
 <div class="think-box exercise-box" id="exercises-ch26">
   <div class="think-box-title">练习</div>

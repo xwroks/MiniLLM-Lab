@@ -11,7 +11,7 @@
 <body data-chapter="ch8">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -123,7 +123,7 @@
 <p>梯度下降要沿导数走，所以损失函数必须对参数可导——这就是为什么分类任务不用「预测对了几个」这种离散计数：它要么对要么错，导数处处为 0，模型不知道该往哪改。交叉熵把「正确类的概率」平滑地映射成一个连续值，概率偏离正确方向一点点，loss 就变大一点点，梯度才有方向。MSE、MAE 也是同样的道理：它们是「错得多离谱」的可导代理，而不是最终业务指标本身。</p>
 <h3>标签平滑：别让模型太自信</h3>
 <p>交叉熵会鼓励模型把正确类概率推到 1——只要训练得够久，模型会对每个样本都「押满」。但真实数据里有标注噪声，过度自信会让模型在遇到难样本时错得很惨，输出分布也过度尖锐。<strong>标签平滑</strong>（Label Smoothing）的做法是：不再把正确类的目标设成 1、其余设成 0，而是设成 <code>1-ε</code> 和 <code>ε/(类别数-1)</code>。比如 5 分类、ε=0.1 时，正确类目标 0.9，其余四类各 0.025。这样 loss 不再逼模型输出 100% 的确定性，泛化通常更稳。代价是模型输出的概率会被系统性压低，做概率校准时要考虑这一点。</p>
-<h3>总结</h3>
+<h2>总结</h2>
 <p>从「怎么衡量预测好坏」出发，我们从简单的差值开始，发现不可导、对大错误不敏感，于是迭代出MSE（回归）和交叉熵（分类）。损失函数把「错得多离谱」变成一个可优化的数字，是训练的指挥棒。</p>
 <div class="hands-on">
 <div class="hands-on-title">

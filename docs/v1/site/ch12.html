@@ -11,7 +11,7 @@
 <body data-chapter="ch12">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -140,7 +140,7 @@
 <p>这说明词向量空间里藏着语义关系：「国王」和「女王」的差异，恰好是「男人」和「女人」的差异。向量的加减法对应了语义的类比关系。这是one-hot永远做不到的。</p>
 <h3>从Word2Vec到预训练Embedding</h3>
 <p>Word2Vec之后，GloVe、FastText等方法进一步改进了词向量。但这些都是「静态」词向量——一个词不管在什么上下文里，向量都一样。无法解决多义词问题（「苹果」可以是水果也可以是公司）。后来的ELMo、BERT、GPT用「上下文相关的词向量」解决了这个问题——同一个词在不同句子里有不同的表示。</p>
-<h3>总结</h3>
+<h2>总结</h2>
 <p>从「one-hot没有语义」出发，我们发明了词向量——用低维稠密向量表示词，从数据中学习，让语义相近的词向量也相近。词向量不仅解决了稀疏问题，还展现出神奇的语义运算性质。它是神经网络语言模型和大模型的基础——大模型的第一层就是Embedding。</p>
 <div class="hands-on">
 <div class="hands-on-title">

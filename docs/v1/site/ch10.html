@@ -11,7 +11,7 @@
 <body data-chapter="ch10">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -138,7 +138,7 @@
 </ul>
 <h3>从神经网络到大模型</h3>
 <p>一个普通的神经网络和大模型（GPT）本质上是一样的——都是层叠的线性变换+激活函数，用梯度下降训练。区别在于：大模型用了Transformer架构（注意力机制），参数量更大（几十亿到几万亿），训练数据更多（万亿token）。但最基本的训练循环——前向、算损失、反向、更新参数——完全相同。</p>
-<h3>总结</h3>
+<h2>总结</h2>
 <p>把神经元、激活函数、损失函数、梯度下降、反向传播组装起来，就是一个完整的神经网络。训练就是重复「前向→算损失→反向→更新参数」的循环。主要挑战是过拟合，用Dropout、权重衰减、早停等技术应对。理解了这个循环，就理解了所有深度学习模型的训练方式。</p>
 <div class="hands-on">
 <div class="hands-on-title">

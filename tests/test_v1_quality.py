@@ -124,6 +124,32 @@ def test_v1_exercises_end_with_runnable_task():
         assert len(normalize(answers[-1])) >= 40, f"{chapter_id} 最后一道练习的答案过短"
 
 
+def test_v1_chapter_tail_sections_are_uniform():
+    """每章末尾小节结构统一：总结 → 常见错误 → 自检，且「总结」是二级标题。
+
+    结构不统一会让生成的目录树层级错乱，也讓读者找不到"这一章留了什么"。
+    """
+    for chapter_id, chapter in chapters().items():
+        body = chapter["_body"]
+        headings = re.findall(r"(?m)^(#{2,3}) (.+)$", body)
+        names = [name.strip() for _, name in headings]
+
+        for level, name in headings:
+            if name.strip() == "总结":
+                assert level == "##", f"{chapter_id} 的「总结」应为二级标题"
+
+        for required in ("总结", "常见错误", "自检"):
+            assert required in names, f"{chapter_id} 缺少「{required}」小节"
+
+        assert names.index("总结") < names.index("常见错误"), (
+            f"{chapter_id} 的「总结」应排在「常见错误」之前"
+        )
+        assert names.index("常见错误") < names.index("自检"), (
+            f"{chapter_id} 的「常见错误」应排在「自检」之前"
+        )
+
+
+
 def test_v1_exercises_are_not_repeated_across_chapters():
     seen: dict[str, list[str]] = defaultdict(list)
     for chapter_id, chapter in chapters().items():

@@ -11,7 +11,7 @@
 <body data-chapter="ch27">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -180,6 +180,8 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong><code>x @ A.T</code></strong> 把 <code>(batch, in)</code> 压到 <code>(batch, r)</code>，再 <code>@ B.T</code> 升回 <code>(batch, out)</code>——这个“窄颈”就是低秩约束本身。</li>
 <li><strong><code>scale</code> 在 forward 里乘</strong>：所以改 <code>alpha</code> 不需要重新初始化，但改 <code>r</code> 会同时改变参数量和缩放，两个变量要分开看。</li>
 </ul>
+<h2>总结</h2>
+<p>LoRA 的核心不是“少训练几个参数”，而是<strong>冻结底座 + 低秩增量</strong>这个结构：它同时省掉了梯度和优化器状态，让微调从“改全部权重”变成“学一个小修正”。rank 决定子空间宽度，alpha 决定更新幅度，target_modules 决定改哪里；三者要一起调，且必须用评估集判断。QLoRA 再往前一步，把底座压到 4bit，用速度换显存。</p>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只训练了 adapter，推理时忘了加载或合并</strong>。加载的是底座，输出自然和微调前一模一样，却很容易被误判成“LoRA 没效果”。</li>
@@ -196,8 +198,6 @@ alpha = 16, r = 64  → scale = 0.25
 <li>[ ] 能说出“固定 alpha 把 rank 调大”为什么会看起来没效果；</li>
 <li>[ ] 能跑通 lab，并解释 <code>step=0</code> 的 loss 为什么不为 0、之后靠什么下降。</li>
 </ul>
-<h2>总结</h2>
-<p>LoRA 的核心不是“少训练几个参数”，而是<strong>冻结底座 + 低秩增量</strong>这个结构：它同时省掉了梯度和优化器状态，让微调从“改全部权重”变成“学一个小修正”。rank 决定子空间宽度，alpha 决定更新幅度，target_modules 决定改哪里；三者要一起调，且必须用评估集判断。QLoRA 再往前一步，把底座压到 4bit，用速度换显存。</p>
 <h2>练习</h2>
 <div class="think-box exercise-box" id="exercises-ch27">
   <div class="think-box-title">练习</div>

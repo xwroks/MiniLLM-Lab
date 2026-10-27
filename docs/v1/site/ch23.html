@@ -11,7 +11,7 @@
 <body data-chapter="ch23">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -155,7 +155,7 @@
 <p>两者也可以结合：先训练一个MoE大模型，再蒸馏成一个稠密小模型。</p>
 <h3>本项目的MoE和蒸馏实验</h3>
 <p>LLM-Lab提供了MoE和蒸馏的对比实验：用 <code>uv run python experiments/03_moe_distillation.py</code> 可以对比稠密模型、MoE模型、蒸馏模型的参数量、推理速度和效果。</p>
-<h3>总结</h3>
+<h2>总结</h2>
 <p>从「大模型推理太贵」出发，我们发现不是所有参数都对每个token有用，于是发明了MoE——每个token只调用一部分专家，总参数量大但推理快。另一个思路是蒸馏——用大模型的软标签教小模型，让小模型获得大模型的能力。两者都是大模型工程化的重要技术。</p>
 <div class="hands-on">
 <div class="hands-on-title">

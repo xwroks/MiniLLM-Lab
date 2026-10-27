@@ -11,7 +11,7 @@
 <body data-chapter="ch9">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -139,7 +139,7 @@
 <p>反向传播把梯度层层相乘。如果每层的梯度都小于1，乘几十层后梯度就趋近于0——<strong>梯度消失</strong>，前面的层学不到东西。如果每层梯度都大于1，乘几十层后梯度就爆炸——<strong>梯度爆炸</strong>，训练不稳定。这就是为什么深层网络需要残差连接、LayerNorm、好的初始化等技术来保证梯度顺畅传递（Transformer章节详细讲）。</p>
 <h3>PyTorch 自动帮你做</h3>
 <p>你不需要手动推导反向传播。PyTorch 的 <code>autograd</code> 会自动记录计算图，调用 <code>loss.backward()</code> 时自动用链式法则算出所有参数的梯度。你只需要定义前向传播，反向传播是免费的。</p>
-<h3>总结</h3>
+<h2>总结</h2>
 <p>从「怎么高效算几百万个梯度」出发，我们发现数值微分太慢，于是用链式法则从后往前逐层算——反向传播。一次前向保存中间结果，一次反向算出所有梯度。这是神经网络训练的核心算法，也是深度学习能工作的基础。</p>
 <div class="hands-on">
 <div class="hands-on-title">

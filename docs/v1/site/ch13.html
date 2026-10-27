@@ -11,7 +11,7 @@
 <body data-chapter="ch13">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -163,7 +163,7 @@
 <li><strong>长距离依赖仍有困难</strong>：LSTM比RNN好，但信息要经过几百个时间步的传递，仍然会衰减。</li>
 </ol>
 <p>Transformer用自注意力机制，一次看到所有词，任意两个位置之间路径长度都是1，而且完全并行。这就是GPT用Transformer而不是RNN的原因。</p>
-<h3>总结</h3>
+<h2>总结</h2>
 <p>从「固定窗口看不到更早的词」出发，我们发明了RNN——用隐藏状态做记忆，参数共享处理变长序列。但RNN有梯度消失问题，于是迭代出LSTM——用门控机制和细胞状态传送带解决梯度消失。但RNN系列无法并行、长距离依赖仍有困难，最终被Transformer取代。理解RNN/LSTM，能帮你更好地理解Transformer为什么是「更好的方案」。</p>
 <div class="hands-on">
 <div class="hands-on-title">

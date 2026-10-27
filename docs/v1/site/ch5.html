@@ -11,7 +11,7 @@
 <body data-chapter="ch5">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -137,7 +137,7 @@
 <p>交叉熵不是随便选的，它有深刻的概率论基础。从最大似然估计出发：我们希望模型分配给正确答案的概率最大，等价于最小化 -log(正确答案概率)。这就是交叉熵。它天然适合分类问题，而且梯度形式简单（预测概率 - 真实概率），计算高效。</p>
 <h3>从频率到概率：一个历史脉络</h3>
 <p>最早人们用「频率」来估计概率——抛硬币100次，正面60次，就说正面概率是0.6。但语言模型不可能把所有句子都数一遍（组合太多了），于是用模型来「估计」概率。Softmax把模型输出变成合理的概率分布，交叉熵衡量这个分布和真实分布的差距。训练就是不断缩小这个差距。</p>
-<h3>总结</h3>
+<h2>总结</h2>
 <p>从「分数怎么变成概率」和「怎么衡量预测好坏」出发，我们发明了 Softmax（把分数变成概率）和交叉熵（衡量预测和真实的差距）。大模型的训练目标就是最小化交叉熵——让模型给正确答案分配尽可能高的概率。</p>
 <div class="hands-on">
 <div class="hands-on-title">

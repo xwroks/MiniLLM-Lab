@@ -59,6 +59,10 @@
 
 ### 修复
 
+- 统一每章末尾小节结构：20 章的「总结」由 `###` 提升为 `##`，
+  ch26–ch33 的「总结」从「自检」之后移到「常见错误」之前；
+  35 章现在统一为「总结 → 常见错误 → 自检」，并由
+  `tests/test_v1_quality.py::test_v1_chapter_tail_sections_are_uniform` 守护。
 - `tests/test_api.py` 的 `__main__` 引用了已重命名的测试函数，单独运行该文件会直接
   `NameError` 崩溃；改为正确函数名。
 - `llm_lab/training/reference_cache.py` 构建失败时依赖 `UnboundLocalError` 清理 memmap，
