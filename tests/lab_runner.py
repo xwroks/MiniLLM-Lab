@@ -26,16 +26,8 @@ LABS = ROOT / "labs"
 _CACHE: dict[str, list[str]] = {}
 
 
-def _execute(path: Path) -> str:
-    env = dict(os.environ)
-    env.update(
-        {
-            "PYTHONIOENCODING": "utf-8",
-            "PYTHONUNBUFFERED": "1",
-            "CUDA_VISIBLE_DEVICES": "-1",
-        }
-    )
-    completed = subprocess.run(
+def _run_once(path: Path, env: dict[str, str]):
+    return subprocess.run(
         [sys.executable, str(path)],
         cwd=ROOT,
         capture_output=True,
@@ -45,8 +37,25 @@ def _execute(path: Path) -> str:
         env=env,
         timeout=120,
     )
+
+
+def _execute(path: Path) -> str:
+    env = dict(os.environ)
+    env.update(
+        {
+            "PYTHONIOENCODING": "utf-8",
+            "PYTHONUNBUFFERED": "1",
+            "CUDA_VISIBLE_DEVICES": "-1",
+        }
+    )
+    completed = _run_once(path, env)
+    if completed.returncode != 0 and not completed.stdout and not completed.stderr:
+        # Windows 上极偶发：python.exe 在加载 torch DLL 时被系统静默中断，
+        # 返回非零码却没有任何输出（不是脚本逻辑失败）。这种情况重试一次。
+        completed = _run_once(path, env)
     assert completed.returncode == 0, (
-        f"{path.name} 运行失败:\n{completed.stdout}\n{completed.stderr}"
+        f"{path.name} 运行失败（returncode={completed.returncode}）:\n"
+        f"{completed.stdout}\n{completed.stderr}"
     )
     return completed.stdout
 

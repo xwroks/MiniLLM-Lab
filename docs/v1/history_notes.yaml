@@ -179,3 +179,8 @@
   date: null
   sha: null
   note: 公共 API 补齐 docstring 并用测试守住（console 应用层豁免）
+
+- version: "1.22.32"
+  date: null
+  sha: null
+  note: 修复 lab 契约测试的偶发失败：窗口进程静默退出重试 + 放宽舍入边界

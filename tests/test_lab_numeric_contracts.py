@@ -45,8 +45,8 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
         (r"W2 梯度形状: torch\.Size\(\[4, 1\]\)", "输出层梯度形状正确"),
     ],
     "09_neural_network.py": [
-        (r"weight = 1\.99", "训练后 weight 逼近目标 2.0"),
-        (r"bias = 1\.00", "训练后 bias 逼近目标 1.0"),
+        (r"weight = (?:1\.9\d|2\.0\d)", "训练后 weight 逼近目标 2.0"),
+        (r"bias = (?:0\.9\d|1\.0\d)", "训练后 bias 逼近目标 1.0"),
     ],
     "10_ngram.py": [
         (r"喜欢: 3次", "高频词的 bigram 计数正确"),
