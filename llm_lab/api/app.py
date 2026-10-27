@@ -4,9 +4,12 @@ import json
 import logging
 import time
 import uuid
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
+
 from llm_lab.inference import GenerationRequest
+
 from .schemas import ChatCompletionRequest
 
 LOGGER = logging.getLogger(__name__)

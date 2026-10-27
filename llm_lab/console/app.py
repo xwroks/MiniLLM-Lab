@@ -10,17 +10,27 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from llm_lab.console.api import alerts, artifacts, checkpoints, configs, data, services, system, tasks, websocket
 from llm_lab.console.alerts import AlertService
+from llm_lab.console.api import (
+    alerts,
+    artifacts,
+    checkpoints,
+    configs,
+    data,
+    services,
+    system,
+    tasks,
+    websocket,
+)
 from llm_lab.console.security import InvalidSession, SessionGuard
+from llm_lab.console.static_assets import mount_console_assets
 from llm_lab.console.store.database import Database
 from llm_lab.console.store.repositories import TaskRepository
+from llm_lab.console.store.telemetry import TelemetryRepository
 from llm_lab.console.supervisor.processes import ProcessSupervisor
+from llm_lab.console.supervisor.reconcile import Reconciler
 from llm_lab.console.supervisor.resources import ResourceArbiter
 from llm_lab.console.supervisor.scheduler import TaskScheduler
-from llm_lab.console.supervisor.reconcile import Reconciler
-from llm_lab.console.static_assets import mount_console_assets
-from llm_lab.console.store.telemetry import TelemetryRepository
 from llm_lab.console.telemetry.gpu import GpuTelemetryProvider
 from llm_lab.console.telemetry.host import HostTelemetryProvider
 from llm_lab.console.telemetry.service import TelemetryService

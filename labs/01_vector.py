@@ -125,7 +125,7 @@ def main():
     print("[6] 高维向量——大模型里用 256~4096 维")
     print()
     high_dim = torch.randn(512)
-    print(f"  创建了一个 512 维向量（大模型的典型配置）")
+    print("  创建了一个 512 维向量（大模型的典型配置）")
     print(f"  前 5 维: {[round(x, 3) for x in high_dim[:5].tolist()]}")
     print(f"  向量长度（模）: {high_dim.norm():.2f}")
     print()

@@ -5,13 +5,13 @@ from __future__ import annotations
 import socket
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from llm_lab.console.domain.models import ServeTaskSpec
 
+from .paths import resolve_config_ref
 from .results import WorkerResult
 from .train import _checkpoint_path
-from .paths import resolve_config_ref
 
 
 def _run_supervised(spec: ServeTaskSpec, should_stop, on_ready) -> WorkerResult:

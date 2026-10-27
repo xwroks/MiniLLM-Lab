@@ -77,6 +77,27 @@ Markdown 正文、净字符 ≥ 1,200（实际均 ≥ 1,820）、3 条目标、�
 常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复
 题目检测和练习类型校验。
 
+## 本地质量门禁
+
+一条命令跑完全部检查（Windows 批处理，Linux 用等价命令）：
+
+```bat
+scripts\check.bat
+```
+
+它依次执行：
+
+1. `uv run ruff check .` —— 静态检查；
+2. `uv run pytest -q` —— 全量测试；
+3. `uv run python scripts\audit\check_links.py` —— 链接与锚点审计；
+4. `uv run python scripts\audit\check_commands.py` —— 文档命令审计；
+5. `uv run python docs\v1\build.py` —— 重建站点；
+6. `uv run pytest -q tests\test_v1_tutorial.py` —— 校验已提交站点与内容源一致。
+
+两个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
+因此 `uv run pytest` 本身就能守住链接与命令口径。`.github/workflows/ci.yml`
+在 Windows 与 Linux 上跑同一套检查。
+
 ## 站点版本号
 
 站点版本保存在 `VERSION`，格式 `X.Y.Z`，显示在侧栏与首页作者行下方。
@@ -94,6 +115,16 @@ uv run python docs\v1\bump_version.py minor   :: 模块级变化
 uv run python docs\v1\bump_version.py major   :: 架构级变化
 uv run python docs\v1\build.py
 ```
+
+也可以直接指定目标版本号：
+
+```bat
+uv run python docs\v1\bump_version.py --set 1.22.5
+```
+
+该脚本是版本号的**唯一写入入口**，会同时同步 `VERSION`、`pyproject.toml`、
+`llm_lab.__version__`、`console/package.json`、`console/package-lock.json`
+与 `uv.lock`，不会出现「站点改了、包版本没改」的漂移。
 
 `build.py` 会校验 `VERSION` 必须是 `X.Y.Z`；测试会检查所有页面显示的版本
 与 `VERSION` 一致。完整的版本演进时间线见 [`HISTORY.md`](HISTORY.md)。

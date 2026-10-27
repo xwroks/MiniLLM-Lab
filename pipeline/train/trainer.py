@@ -15,9 +15,10 @@ import math
 import re
 import sys
 import time
-from pathlib import Path
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable, TypeVar
+from pathlib import Path
+from typing import TypeVar
 from uuid import uuid4
 
 import numpy as np
@@ -32,8 +33,8 @@ if str(ROOT_DIR) not in sys.path:
 from core.hardware import (
     RuntimePlan,
     autocast_context,
-    make_grad_scaler,
     calibrate_micro_batch,
+    make_grad_scaler,
 )
 
 PROCESSED_DIR = ROOT_DIR / "data" / "processed"
@@ -66,7 +67,7 @@ class MemmapDataset(Dataset):
                 f"请先运行数据预处理: uv run python -m pipeline.data.prepare"
             )
 
-        with open(meta_path, "r", encoding="utf-8") as f:
+        with open(meta_path, encoding="utf-8") as f:
             self.meta = json.load(f)
 
         # 打开 memmap 文件
@@ -108,7 +109,7 @@ class DPODataset(Dataset):
                 f"请先运行数据预处理: uv run python -m pipeline.data.prepare"
             )
 
-        with open(meta_path, "r", encoding="utf-8") as f:
+        with open(meta_path, encoding="utf-8") as f:
             self.meta = json.load(f)
 
         shape = (self.meta["count"], self.meta["seq_len"])
@@ -254,10 +255,10 @@ def handle_oom_error(e: Exception, batch_size: int) -> int:
     clear_cuda_cache()
     new_batch_size = max(1, batch_size // 2)
 
-    print(f"\n  ⚠️  检测到 CUDA OOM（显存不足）！")
+    print("\n  ⚠️  检测到 CUDA OOM（显存不足）！")
     print(f"  当前 batch_size: {batch_size}")
     print(f"  建议降到: {new_batch_size}")
-    print(f"  (已清空 CUDA 缓存)\n")
+    print("  (已清空 CUDA 缓存)\n")
 
     return new_batch_size
 
@@ -489,13 +490,11 @@ def build_stage_plan(
     """
     from core.config import auto_calculate_batch_size
     from core.hardware import (
-        detect_hardware,
-        plan_runtime,
-        resolve_device,
-        resolve_precision,
-        resolve_usable_vram,
         compute_accumulation_steps,
+        detect_hardware,
         enable_tf32_if_needed,
+        plan_runtime,
+        resolve_usable_vram,
     )
 
     hw = detect_hardware()

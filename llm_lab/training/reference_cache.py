@@ -1,11 +1,24 @@
 """冻结 DPO 参考模型的磁盘 log-prob 缓存。"""
 from __future__ import annotations
+
 import json
 import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
 import numpy as np
 import torch
+
+
+def _close_memmap(handle: np.memmap) -> None:
+    """关闭 memmap 句柄；重复调用安全。
+
+    Windows 上文件句柄不释放就无法替换或删除临时文件。
+    """
+    mmap = getattr(handle, "_mmap", None)
+    if mmap is not None and not mmap.closed:
+        mmap.close()
+
 
 @dataclass(frozen=True)
 class ReferenceCacheCompatibility:
@@ -25,8 +38,8 @@ class ReferenceLogProbCache:
         rejected_map = np.memmap(directory / "rejected.bin", dtype=np.float32, mode="r", shape=(count,))
         self.chosen = np.array(chosen_map, copy=True)
         self.rejected = np.array(rejected_map, copy=True)
-        chosen_map._mmap.close()
-        rejected_map._mmap.close()
+        _close_memmap(chosen_map)
+        _close_memmap(rejected_map)
 
     @classmethod
     def build(cls, directory, model, dataset, compatibility, device: str | None = None):
@@ -54,19 +67,21 @@ class ReferenceLogProbCache:
                     values = [tensor.unsqueeze(0).to(model_device) for tensor in row]
                     chosen[index] = float(sequence_log_probs(model, values[0], values[1]).item())
                     rejected[index] = float(sequence_log_probs(model, values[2], values[3]).item())
-            chosen.flush(); rejected.flush()
-            del chosen, rejected
+            chosen.flush()
+            rejected.flush()
+            _close_memmap(chosen)
+            _close_memmap(rejected)
             os.replace(chosen_tmp, root / "chosen.bin")
             os.replace(rejected_tmp, root / "rejected.bin")
             complete = {**building, "status": "complete"}
             temporary_metadata.write_text(json.dumps(complete, ensure_ascii=False, indent=2), encoding="utf-8")
             os.replace(temporary_metadata, metadata)
         except Exception:
-            try:
-                del chosen, rejected
-            except UnboundLocalError:
-                pass
-            chosen_tmp.unlink(missing_ok=True); rejected_tmp.unlink(missing_ok=True)
+            # 失败时必须先关闭 memmap 句柄，否则 Windows 上临时文件删不掉
+            _close_memmap(chosen)
+            _close_memmap(rejected)
+            chosen_tmp.unlink(missing_ok=True)
+            rejected_tmp.unlink(missing_ok=True)
             raise
         return cls.load(root, compatibility)
 

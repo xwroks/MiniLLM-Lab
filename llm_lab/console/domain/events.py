@@ -30,7 +30,7 @@ class ConsoleEvent(BaseModel):
         event_type: str,
         level: Literal["info", "warning", "critical"],
         payload: dict[str, Any],
-    ) -> "ConsoleEvent":
+    ) -> ConsoleEvent:
         return cls(
             task_id=task_id,
             attempt=attempt,

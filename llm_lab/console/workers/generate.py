@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from llm_lab.console.domain.models import GenerateTaskSpec
 
+from .paths import resolve_config_ref
 from .results import WorkerResult
 from .train import _checkpoint_path
-from .paths import resolve_config_ref
 
 
 @dataclass

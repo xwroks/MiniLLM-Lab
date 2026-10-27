@@ -8,21 +8,15 @@
 4. 打印显存预算表，让学生知道会不会 OOM
 """
 
-from pathlib import Path
 from dataclasses import dataclass
-from typing import Optional
-
-import yaml
+from pathlib import Path
 
 # 类型统一：FullConfig / TrainingConfig / HardwareConfig 为
 # llm_lab.config.schema 中对应类型的别名，避免双轨定义不一致。
 # ModelConfig 保留在此处（教学示例 + 测试依赖），与 schema 中定义字段一致。
 from llm_lab.config.schema import (
     ExperimentConfig as FullConfig,
-    StageConfig as TrainingConfig,
-    HardwareConfig,
 )
-
 
 # 项目根目录
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -88,7 +82,7 @@ class ModelConfig:
 # ============================================
 # 配置加载
 # ============================================
-def load_config(config_path: Optional[Path] = None) -> FullConfig:
+def load_config(config_path: Path | None = None) -> FullConfig:
     """
     加载用户配置文件
 
@@ -357,7 +351,7 @@ def print_vram_budget(config: FullConfig, show_profile: bool = True) -> None:
     hw = detect_hardware()
 
     # 确定精度与检查点策略（与真实训练保持一致）
-    precision, use_amp, _ = resolve_precision(hw, config.hardware.precision)
+    precision, _, _ = resolve_precision(hw, config.hardware.precision)
     use_sdpa = True
 
     # 可用显存上限
@@ -373,7 +367,7 @@ def print_vram_budget(config: FullConfig, show_profile: bool = True) -> None:
         limit_source = "CPU 环境（假设一张 8GB 现代 GPU 的理论参考）"
         # 这份参考表按现代 GPU 默认的 bf16 混合精度估算（激活按 2 字节），
         # 才能贴近你将来切到 GPU 时的真实占用；CPU 本身实际仍固定 fp32（见文末说明）。
-        precision, use_amp = "bf16", True
+        precision = "bf16"
 
     # auto 模式下，显存紧张时开梯度检查点
     cp_pref = str(config.hardware.gradient_checkpointing).lower()

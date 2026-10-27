@@ -7,7 +7,6 @@ from fastapi import APIRouter, HTTPException, Request
 from llm_lab.console.domain.models import TaskState
 from llm_lab.console.workers.control import ControlFile
 
-
 router = APIRouter()
 
 

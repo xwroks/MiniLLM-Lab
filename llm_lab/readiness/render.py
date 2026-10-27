@@ -1,9 +1,15 @@
 """就绪报告的稳定输出。"""
 from __future__ import annotations
-import json, os, sys, tempfile
+
+import json
+import os
+import sys
+import tempfile
 from pathlib import Path
 from typing import TextIO
+
 from .models import ReadinessReport
+
 
 def render_report(report: ReadinessReport, output_format: str = "text") -> str:
     if output_format == "json":
@@ -35,8 +41,10 @@ def write_report_atomic(path: str | Path, content: str) -> Path:
                 handle.write("\n")
         os.replace(temporary, target)
     except BaseException:
-        try: os.unlink(temporary)
-        except FileNotFoundError: pass
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
         raise
     return target
 

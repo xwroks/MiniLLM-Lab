@@ -1,5 +1,6 @@
 """训练就绪报告的数据模型。"""
 from __future__ import annotations
+
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Literal

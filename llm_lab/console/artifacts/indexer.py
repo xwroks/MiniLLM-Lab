@@ -6,13 +6,13 @@ import hashlib
 import json
 import os
 from collections import OrderedDict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from llm_lab.console.store.database import Database
-
 
 _TEXT_KINDS = {
     ".json": "json",

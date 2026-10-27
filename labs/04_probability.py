@@ -89,7 +89,7 @@ def main():
     import math
     correct_prob = probs[target].item()
     manual_loss = -math.log(correct_prob)
-    print(f"  交叉熵 = -log(正确答案的概率)")
+    print("  交叉熵 = -log(正确答案的概率)")
     print(f"         = -log({correct_prob:.4f})")
     print(f"         = {manual_loss:.4f}")
     print()

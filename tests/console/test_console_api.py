@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 
 from llm_lab.console.app import ConsoleSettings, create_console_app
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 

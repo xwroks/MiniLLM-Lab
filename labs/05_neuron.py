@@ -74,7 +74,7 @@ def main():
 
     out1 = torch.relu(torch.dot(x, w_weather) + 0.0)
     out2 = torch.relu(torch.dot(x, w_time) + 0.0)
-    print(f"  输入: 天气好=1.0, 有空=0.0（天气好但没空）")
+    print("  输入: 天气好=1.0, 有空=0.0（天气好但没空）")
     print(f"  看重天气的人: 输出={out1.item():.2f}（倾向去）")
     print(f"  看重时间的人: 输出={out2.item():.2f}（倾向不去）")
     print()
@@ -88,7 +88,7 @@ def main():
     linear = torch.nn.Linear(4, 3)  # 4个输入 → 3个神经元 → 3个输出
     y = linear(x)
     print(f"  输入形状: {x.shape}（1个样本，4个特征）")
-    print(f"  线性层: 4输入 → 3输出（3个神经元）")
+    print("  线性层: 4输入 → 3输出（3个神经元）")
     print(f"  输出形状: {y.shape}")
     print(f"  参数量: 权重 4×3={4*3} + 偏置 3 = {4*3+3}")
     print()

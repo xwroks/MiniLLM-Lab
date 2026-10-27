@@ -79,7 +79,7 @@ def main():
     init_weight = model.linear.weight.item()
     init_bias = model.linear.bias.item()
     print(f"  初始参数: weight = {init_weight:.4f}, bias = {init_bias:.4f}")
-    print(f"  (目标: weight = 2.0, bias = 1.0)")
+    print("  (目标: weight = 2.0, bias = 1.0)")
     print()
 
     # [4] 训练

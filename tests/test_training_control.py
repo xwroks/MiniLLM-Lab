@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import torch
 import pytest
+import torch
 
 from llm_lab.training import CheckpointCompatibility, CheckpointManager, Trainer
 from llm_lab.training.control import (

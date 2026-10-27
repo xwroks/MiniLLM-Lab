@@ -66,6 +66,7 @@ def test_console_worker_doctor_does_not_import_root_check_env(monkeypatch):
 
 def test_doctor_returns_failure_when_transformers_is_missing(monkeypatch, capsys):
     from importlib import metadata
+
     from llm_lab.readiness import doctor
 
     real_version = metadata.version

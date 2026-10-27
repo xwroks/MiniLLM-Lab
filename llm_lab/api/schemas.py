@@ -6,7 +6,9 @@ frequency_penalty、top_k、name 等我们(刻意)不支持的参数，
 策略相反:对外宽松、对内严格。
 """
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 
 class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")

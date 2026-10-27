@@ -1,9 +1,12 @@
 """兼容旧命令的安全推理服务入口。"""
 from __future__ import annotations
+
 import argparse
 from pathlib import Path
+
 import torch
 from transformers import AutoTokenizer
+
 from core.config import load_config
 from core.hardware import detect_hardware, resolve_device
 from llm_lab.api import create_app

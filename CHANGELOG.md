@@ -13,6 +13,11 @@
 
 ### 新增
 
+- 本地质量门禁 `scripts/check.bat`：一次跑完 ruff 静态检查、全量测试、链接/锚点审计、
+  命令审计、站点重建与生成物一致性校验。
+- 链接/锚点审计与命令审计进入仓库（`scripts/audit/`），并由 `tests/test_repo_audit.py`
+  接入 pytest，不再依赖仓库外的临时脚本。
+- GitHub Actions 工作流 `.github/workflows/ci.yml`：Windows 与 Linux 双平台跑同一套检查。
 - 教程站侧栏与首页的作者行下方显示站点版本（版本值见 `docs/v1/VERSION`）；
   版本规则沿用本文件的 X.Y.Z 约定。
   **每次修改后先运行 `uv run python docs/v1/bump_version.py patch|minor|major`
@@ -25,6 +30,10 @@
 
 - 版本号按指定值由 `1.0.5` 调整为 `1.22.5`；`VERSION`、站点、
   `CHANGELOG.md` 与 `HISTORY.md` 同步更新。
+- `docs/v1/bump_version.py` 成为版本号的唯一写入入口：一次同步 `docs/v1/VERSION`、
+  `pyproject.toml`、`llm_lab.__version__`、`console/package.json`、
+  `console/package-lock.json` 与 `uv.lock`，并新增 `--set X.Y.Z` 直接指定版本号；
+  避免版本号在多个文件之间漂移。
 - 项目版本对齐：`pyproject.toml`、`llm_lab.__version__`、`uv.lock`、
   `console/package.json`、`console/package-lock.json` 统一为 `1.22.5`；
   新增版本一致性测试，防止教程版本与代码版本再次漂移。
@@ -33,8 +42,17 @@
 - `docs/evaluation-report.md` 的测试基线更新为 `313 passed, 1 skipped`，
   并标注当前版本 `1.22.5`。
 - 移除本地 SVN 快照归档，版本管理统一为 Git；`1.22.5` 以 Git 提交和标签记录。
+- 引入 ruff 静态检查（`[tool.ruff]` 配置，行宽 100），清理 250+ 处问题：
+  import 排序、多余 import、语义化版本写法、`zip()` 显式 `strict=` 等。
+  `ruff format` 暂不纳入门禁，避免一次性重排 187 个文件淹没真实改动。
 
 ### 修复
+
+- `tests/test_api.py` 的 `__main__` 引用了已重命名的测试函数，单独运行该文件会直接
+  `NameError` 崩溃；改为正确函数名。
+- `llm_lab/training/reference_cache.py` 构建失败时依赖 `UnboundLocalError` 清理 memmap，
+  句柄泄漏后在 Windows 上无法删除临时文件；改为显式关闭句柄并保证幂等。
+- `core/config.py` 显存预算表的 `use_amp` 变量赋值后从未使用，CPU 分支还会覆盖它；已移除。
 
 - ch0「AI 是什么」：本章目标与正文对齐——补上「大模型属于哪一类」和「如何生成完整文本」；
   新增 Token、训练、推理的定义，补齐原第三项目标缺失的内容支撑。

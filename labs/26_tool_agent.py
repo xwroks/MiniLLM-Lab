@@ -20,7 +20,6 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from core.output import configure_console_output
 
-
 OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -139,13 +138,13 @@ def run_agent(task: str, max_steps: int = 4) -> str:
         print(f"  step {step}  action: {name}({arguments})")
 
         if signature in seen:
-            print("  step {}  loop-guard: 重复调用同一工具，强制停止".format(step))
+            print(f"  step {step}  loop-guard: 重复调用同一工具，强制停止")
             return "检测到重复调用，已停止，避免死循环。"
         seen.add(signature)
 
         tool = TOOLS[name]
         if tool["dangerous"] and not arguments.get("confirmed"):
-            print("  step {}  permission: 高风险工具未确认，拒绝执行".format(step))
+            print(f"  step {step}  permission: 高风险工具未确认，拒绝执行")
             return f"拒绝执行 {name}：需要人工确认。"
 
         started = time.perf_counter()

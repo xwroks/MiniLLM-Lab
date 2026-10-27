@@ -12,8 +12,8 @@ Lab 14: Transformer 拆解——大模型的骨架
     uv run python labs/14_transformer.py
 """
 
-import sys
 import math
+import sys
 import time
 from pathlib import Path
 

@@ -16,7 +16,6 @@
 
 import math
 from dataclasses import dataclass
-from typing import Optional
 
 import torch
 import torch.nn.functional as F
@@ -150,7 +149,7 @@ def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.T
 # 检测当前 PyTorch 的 SDPA 是否原生支持 GQA（enable_gqa，PyTorch 2.5+）。
 # 原生支持时直接把较少的 KV 头交给算子，完全不复制 KV，最省显存；
 # 不支持时用 expand 把 KV 头"广播"开（不真正复制数据）。
-_SDPA_GQA_NATIVE: Optional[bool] = None
+_SDPA_GQA_NATIVE: bool | None = None
 
 
 def _sdpa_supports_gqa() -> bool:
@@ -286,7 +285,7 @@ class Attention(nn.Module):
         x: torch.Tensor,
         freqs_cos: torch.Tensor,
         freqs_sin: torch.Tensor,
-        past_kv: Optional[tuple] = None,
+        past_kv: tuple | None = None,
     ) -> tuple:
         """
         前向传播
@@ -405,7 +404,7 @@ class TransformerBlock(nn.Module):
         x: torch.Tensor,
         freqs_cos: torch.Tensor,
         freqs_sin: torch.Tensor,
-        past_kv: Optional[tuple] = None,
+        past_kv: tuple | None = None,
     ) -> tuple:
         # 第 1 部分：注意力 + 残差
         # x = x + Attention(RMSNorm(x))
@@ -497,7 +496,7 @@ class LLMForCausalLM(nn.Module):
         self,
         input_ids: torch.Tensor,
         labels: torch.Tensor | None = None,
-        past_key_values: Optional[list] = None,
+        past_key_values: list | None = None,
         use_cache: bool = False,
     ) -> dict:
         """

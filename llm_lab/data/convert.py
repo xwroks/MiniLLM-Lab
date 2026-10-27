@@ -33,9 +33,10 @@ import os
 import random
 import sys
 from collections import Counter
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any
 
 from llm_lab.config.schema import DEFAULT_DATASET_FILES
 

@@ -22,7 +22,7 @@ class DataManifest:
     split: dict | None = None
 
     @classmethod
-    def load(cls, path: str | Path) -> "DataManifest":
+    def load(cls, path: str | Path) -> DataManifest:
         manifest_path = Path(path)
         try:
             raw = json.loads(manifest_path.read_text(encoding="utf-8"))

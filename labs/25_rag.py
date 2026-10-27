@@ -20,7 +20,6 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from core.output import configure_console_output
 
-
 DOCUMENTS = [
     {"id": "doc-1", "title": "训练流程", "text": "LLM-Lab 用 pretrain、SFT、DPO 三个阶段训练小模型。"},
     {"id": "doc-2", "title": "LoRA", "text": "LoRA 冻结底座，只训练低秩矩阵 A 和 B，因此参数量和显存占用更小。"},

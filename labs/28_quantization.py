@@ -72,7 +72,7 @@ def main():
     weight[0] = weight[0] * 20  # 一行离群值
     fp32_storage = weight.numel() * 4
     print(f"  参数量: {weight.numel():,}，fp32 存储: {fp32_storage / 1024:.1f} KiB")
-    print(f"  其中第 0 行被人为放大 20 倍（模拟离群通道）")
+    print("  其中第 0 行被人为放大 20 倍（模拟离群通道）")
     print()
 
     print("[1] 8bit：粒度越细，离群值的影响越小")

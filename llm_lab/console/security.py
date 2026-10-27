@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import hmac
 import secrets
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Mapping
 
 
 class InvalidSession(PermissionError):
@@ -36,7 +36,7 @@ class SessionGuard:
         *,
         allowed_origins: set[str],
         allowed_hosts: set[str],
-    ) -> "SessionGuard":
+    ) -> SessionGuard:
         return cls(
             secrets.token_urlsafe(32),
             allowed_origins=allowed_origins,

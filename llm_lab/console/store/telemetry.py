@@ -49,9 +49,11 @@ class TelemetryRepository:
         clauses = ["scope = ?", "scope_id = ?"]
         parameters: list[object] = [scope, scope_id]
         if start is not None:
-            clauses.append("bucket_start >= ?"); parameters.append(start.isoformat())
+            clauses.append("bucket_start >= ?")
+            parameters.append(start.isoformat())
         if end is not None:
-            clauses.append("bucket_start <= ?"); parameters.append(end.isoformat())
+            clauses.append("bucket_start <= ?")
+            parameters.append(end.isoformat())
         with self.database.connect() as connection:
             rows = connection.execute(
                 f"SELECT * FROM telemetry_rollups WHERE {' AND '.join(clauses)} ORDER BY bucket_start",

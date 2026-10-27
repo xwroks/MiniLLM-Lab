@@ -1,9 +1,16 @@
 """可打包的环境诊断入口。"""
 from __future__ import annotations
-import platform, re, shutil, subprocess, sys
+
+import platform
+import re
+import shutil
+import subprocess
+import sys
 from importlib import metadata
+
 from .models import CheckResult, ReadinessReport
 from .render import emit_report
+
 
 def driver_result(version_text: str) -> CheckResult:
     match = re.search(r"(\d+)(?:\.(\d+))?", version_text)

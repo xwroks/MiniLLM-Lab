@@ -10,7 +10,6 @@ from fastapi.responses import PlainTextResponse
 
 from llm_lab.console.artifacts import ArtifactIndexer
 
-
 router = APIRouter()
 _PREVIEW_KINDS = {"json", "jsonl", "csv", "text", "log", "yaml", "markdown"}
 

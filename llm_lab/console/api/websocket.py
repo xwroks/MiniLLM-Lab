@@ -9,7 +9,6 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from llm_lab.console.security import InvalidSession
 
-
 router = APIRouter()
 
 

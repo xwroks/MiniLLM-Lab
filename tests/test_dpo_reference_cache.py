@@ -1,9 +1,12 @@
 """DPO 冻结参考分数缓存测试。"""
 from __future__ import annotations
-import tempfile
+
 import sys
+import tempfile
 from pathlib import Path
+
 import torch
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
@@ -23,7 +26,12 @@ def tiny_model():
 
 def compatibility(**overrides):
     from llm_lab.training.reference_cache import ReferenceCacheCompatibility
-    values = dict(checkpoint_fingerprint="model", data_fingerprint="data", tokenizer_fingerprint="tok", max_seq_len=8)
+    values = {
+        "checkpoint_fingerprint": "model",
+        "data_fingerprint": "data",
+        "tokenizer_fingerprint": "tok",
+        "max_seq_len": 8,
+    }
     values.update(overrides)
     return ReferenceCacheCompatibility(**values)
 
@@ -76,13 +84,15 @@ def test_cached_strategy_matches_online_loss_and_policy_gradients():
             cached_policy, batch4 + (torch.tensor([0, 1]),),
             DPOContext(reference_cache=cache),
         )
-        online.loss.backward(); cached.loss.backward()
+        online.loss.backward()
+        cached.loss.backward()
         assert torch.allclose(online.loss, cached.loss, atol=1e-6)
-        for left, right in zip(online_policy.parameters(), cached_policy.parameters()):
+        for left, right in zip(online_policy.parameters(), cached_policy.parameters(), strict=True):
             assert torch.allclose(left.grad, right.grad, atol=1e-6)
 
 if __name__ == "__main__":
     tests=[test_cache_matches_online_reference_scores,test_cache_rejects_fingerprint_changes_and_incomplete_state,test_cached_strategy_matches_online_loss_and_policy_gradients]
     for test in tests:
-        test(); print(f"[PASS] {test.__name__}")
+        test()
+        print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} DPO reference cache tests")

@@ -17,9 +17,9 @@ from llm_lab.console.domain.models import (
     EvaluateTaskSpec,
     GenerateTaskSpec,
     PrepareTaskSpec,
+    ServeTaskSpec,
     TaskSpec,
     TrainTaskSpec,
-    ServeTaskSpec,
 )
 
 from .control import _write_atomic_json

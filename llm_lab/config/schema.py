@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 MODEL_PRESETS = {
-    "tiny": dict(hidden_size=256, num_layers=4, num_heads=4, num_kv_heads=2, vocab_size=6400),
-    "small": dict(hidden_size=512, num_layers=8, num_heads=8, num_kv_heads=4, vocab_size=6400),
-    "standard": dict(hidden_size=768, num_layers=12, num_heads=12, num_kv_heads=4, vocab_size=6400),
+    "tiny": {"hidden_size": 256, "num_layers": 4, "num_heads": 4, "num_kv_heads": 2, "vocab_size": 6400},
+    "small": {"hidden_size": 512, "num_layers": 8, "num_heads": 8, "num_kv_heads": 4, "vocab_size": 6400},
+    "standard": {"hidden_size": 768, "num_layers": 12, "num_heads": 12, "num_kv_heads": 4, "vocab_size": 6400},
 }
 
 # 语料文件名的唯一默认值：prepare 读取、converter 写出都以这里为准。
@@ -86,7 +86,7 @@ class ExperimentConfig:
     data: DataConfig = field(default_factory=DataConfig)
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "ExperimentConfig":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> ExperimentConfig:
         hardware_raw = dict(raw.get("hardware", {}))
         memory_raw = dict(hardware_raw.get("memory_safety", {}))
         vram = hardware_raw.get("vram_limit_gb")

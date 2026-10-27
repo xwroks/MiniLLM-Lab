@@ -91,7 +91,7 @@ def main():
     change = (initial_vec - after_vec).abs().sum().item()
 
     print(f"  训练一步后，向量变化了 {change:.4f}")
-    print(f"  (训练过程就是在不断调整这些向量)")
+    print("  (训练过程就是在不断调整这些向量)")
     print()
 
     # 自检

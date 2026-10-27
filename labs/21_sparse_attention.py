@@ -105,7 +105,7 @@ def main():
     bytes_per_element = 2  # fp16
     cache_bytes = 2 * layers * kv_heads * head_dim * seq_len * bytes_per_element
     print(f"  假设：{layers} 层、{kv_heads} 个 KV 头、每头 {head_dim} 维、序列 {seq_len}、fp16")
-    print(f"  KV Cache ≈ 2 × 层数 × KV头数 × 头维度 × 序列长度 × 2 字节")
+    print("  KV Cache ≈ 2 × 层数 × KV头数 × 头维度 × 序列长度 × 2 字节")
     print(f"           ≈ {cache_bytes / 1024**2:.1f} MiB（单个样本）")
     print()
     print("  这就是为什么长上下文很吃显存，也是 GQA（减少 KV 头数）的价值。")

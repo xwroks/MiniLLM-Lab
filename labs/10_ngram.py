@@ -12,8 +12,8 @@ Lab 10: N-gram 语言模型——大模型的祖先
 """
 
 import sys
-from pathlib import Path
 from collections import defaultdict
+from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
@@ -49,7 +49,7 @@ def main():
         unigram[word] += 1
     total = len(corpus)
     print(f"  语料: {' '.join(corpus)}")
-    print(f"  词频:")
+    print("  词频:")
     for word, count in sorted(unigram.items(), key=lambda x: -x[1]):
         print(f"    {word}: {count}次, 概率={count/total:.2%}")
     print()

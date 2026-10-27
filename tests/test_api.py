@@ -81,7 +81,7 @@ def test_generation_value_error_maps_to_400():
 if __name__ == "__main__":
     tests = [
         test_health_and_non_streaming_response,
-        test_schema_rejects_invalid_requests_and_unknown_fields,
+        test_schema_rejects_invalid_requests_and_tolerates_unknown_fields,
         test_generation_value_error_maps_to_400,
     ]
     for test in tests:

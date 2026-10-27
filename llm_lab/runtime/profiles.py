@@ -1,8 +1,11 @@
 """确定性的低资源运行档位。"""
 from __future__ import annotations
+
 from dataclasses import dataclass, replace
 from enum import Enum
+
 from core.hardware import HardwareProfile, RuntimePlan, plan_runtime
+
 
 class ResourceProfile(str, Enum):
     MINIMAL = "minimal"

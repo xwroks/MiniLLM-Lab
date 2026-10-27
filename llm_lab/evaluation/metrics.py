@@ -18,7 +18,7 @@ def preference_accuracy(
         raise ValueError("奖励序列必须等长且非空")
     return sum(
         float(chosen > rejected)
-        for chosen, rejected in zip(chosen_rewards, rejected_rewards)
+        for chosen, rejected in zip(chosen_rewards, rejected_rewards, strict=True)
     ) / len(chosen_rewards)
 
 

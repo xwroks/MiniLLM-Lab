@@ -1,5 +1,6 @@
 """唯一、原子、可复现的运行产物目录。"""
 from __future__ import annotations
+
 import json
 import os
 import platform
@@ -9,8 +10,10 @@ import uuid
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+
 import torch
 import transformers
+
 
 class RunArtifacts:
     def __init__(self, path: Path, run_id: str, stage: str):
@@ -18,7 +21,7 @@ class RunArtifacts:
         self.started_at = time.time()
 
     @classmethod
-    def create(cls, output_root: str | Path, stage: str) -> "RunArtifacts":
+    def create(cls, output_root: str | Path, stage: str) -> RunArtifacts:
         root = Path(output_root)
         root.mkdir(parents=True, exist_ok=True)
         while True:

@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import torch
-from unittest.mock import patch
 from transformers import AutoTokenizer
-
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
@@ -80,7 +79,8 @@ def test_stream_does_not_leak_multi_token_stop_string():
             return {1: "a", 2: "b", 3: "c"}.get(ids[0], "")
     class Model(torch.nn.Module):
         def __init__(self):
-            super().__init__(); self.anchor = torch.nn.Parameter(torch.zeros(1))
+            super().__init__()
+            self.anchor = torch.nn.Parameter(torch.zeros(1))
             self.config = type("Config", (), {"max_seq_len": 8})()
         def forward(self, input_ids, past_key_values=None, use_cache=False):
             return {"logits": torch.zeros(1, input_ids.shape[1], 10), "past_key_values": []}

@@ -11,7 +11,6 @@ from llm_lab.console.domain.models import TaskAction, TaskSpec
 from llm_lab.console.domain.state_machine import IllegalTransition, allowed_actions, transition
 from llm_lab.console.workers.control import ControlFile
 
-
 router = APIRouter()
 
 

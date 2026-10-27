@@ -5,7 +5,6 @@ from fastapi.testclient import TestClient
 from llm_lab.console.app import ConsoleSettings, create_console_app
 from llm_lab.console.domain.models import TaskState, TrainTaskSpec
 
-
 HEADERS = {
     "X-Console-Token": "test-secret-token",
     "Origin": "http://testserver",

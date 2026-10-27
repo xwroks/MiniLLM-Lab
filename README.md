@@ -70,6 +70,18 @@
 > **Windows=BAT、Linux/macOS=SH、核心=Python**。PowerShell 不在运行依赖中。
 > 历史开发文档（`docs/dev/`）和旧版 CHANGELOG 里仍可能出现 `.ps1` 名称，那只是历史记录，不是当前运行步骤。
 
+### 本地质量门禁
+
+改动代码或教程后，跑一条命令确认没有破坏任何东西：
+
+```bat
+scripts\check.bat
+```
+
+依次执行 ruff 静态检查、全量测试、链接/锚点审计、命令审计、站点重建与
+一致性校验。Linux/macOS 可直接执行同样的 `uv run` 命令，详见
+[docs/v1/README.md](docs/v1/README.md#本地质量门禁)。
+
 ### 2. 快速上手（5 分钟）
 
 ```text

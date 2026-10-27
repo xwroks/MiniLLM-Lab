@@ -16,7 +16,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 from tqdm import tqdm
@@ -299,7 +298,7 @@ def download_dataset(
         )
 
     print(f"  [{stage}] 正在从配置的数据集下载 {file_name} ...")
-    print(f"  (首次下载可能需要较长时间，请耐心等待)")
+    print("  (首次下载可能需要较长时间，请耐心等待)")
 
     try:
         from modelscope.hub.file_download import dataset_file_download
@@ -309,13 +308,13 @@ def download_dataset(
             local_dir=str(directory),
         )
         return Path(downloaded)
-    except ImportError:
+    except ImportError as exc:
         raise ImportError(
             "未安装 modelscope，请先运行: uv sync"
-        )
+        ) from exc
 
 
-def load_tokenizer(tokenizer_path: Optional[str] = None) -> AutoTokenizer:
+def load_tokenizer(tokenizer_path: str | None = None) -> AutoTokenizer:
     """
     加载分词器
 
@@ -332,7 +331,7 @@ def load_tokenizer(tokenizer_path: Optional[str] = None) -> AutoTokenizer:
     return AutoTokenizer.from_pretrained(tokenizer_path)
 
 
-def count_jsonl(path: Path, limit: Optional[int] = None) -> int:
+def count_jsonl(path: Path, limit: int | None = None) -> int:
     """
     统计 jsonl 文件的行数
 
@@ -344,7 +343,7 @@ def count_jsonl(path: Path, limit: Optional[int] = None) -> int:
         行数
     """
     count = 0
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for i, line in enumerate(f):
             if limit is not None and i >= limit:
                 break
@@ -353,7 +352,7 @@ def count_jsonl(path: Path, limit: Optional[int] = None) -> int:
     return count
 
 
-def iter_jsonl(path: Path, limit: Optional[int] = None):
+def iter_jsonl(path: Path, limit: int | None = None):
     """
     逐行读取 jsonl 文件
 
@@ -364,7 +363,7 @@ def iter_jsonl(path: Path, limit: Optional[int] = None):
     Yields:
         每一行的 JSON 字典
     """
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for i, line in enumerate(f):
             if limit is not None and i >= limit:
                 break
@@ -376,7 +375,7 @@ def preprocess_pretrain(
     source_path: Path,
     tokenizer: AutoTokenizer,
     seq_len: int,
-    subset_size: Optional[int] = None,
+    subset_size: int | None = None,
 ) -> dict:
     """
     预处理预训练数据
@@ -473,7 +472,7 @@ def preprocess_pretrain(
     _truncate_compact(lengths_path, write_idx * 4)
 
     if write_idx > 20 and len(val_indices) == 0:
-        print(f"  [pretrain] ⚠ 验证集为空（样本过少），评估将不可用")
+        print("  [pretrain] ⚠ 验证集为空（样本过少），评估将不可用")
 
     meta = {
         "format_version": 1,
@@ -506,7 +505,7 @@ def preprocess_sft(
     source_path: Path,
     tokenizer: AutoTokenizer,
     seq_len: int,
-    subset_size: Optional[int] = None,
+    subset_size: int | None = None,
 ) -> dict:
     """
     预处理 SFT（监督微调）数据
@@ -687,7 +686,7 @@ def preprocess_dpo(
     source_path: Path,
     tokenizer: AutoTokenizer,
     seq_len: int,
-    subset_size: Optional[int] = None,
+    subset_size: int | None = None,
 ) -> dict:
     """
     预处理 DPO（偏好对齐）数据
@@ -759,11 +758,11 @@ def preprocess_dpo(
         labels = labels + [-100] * (seq_len - actual_len)
         return input_ids, labels, actual_len
 
-    for idx, sample in enumerate(tqdm(
+    for sample in tqdm(
         iter_jsonl(source_path, limit=subset_size),
         total=count,
         desc="DPO 数据 tokenize",
-    )):
+    ):
         # 支持两类格式：
         # 1. 完整对话：{"chosen": [{user}, {assistant}], "rejected": [...]}
         # 2. prompt 字段 + 字符串：{"input": "...", "chosen": "...", "rejected": "..."}
@@ -881,7 +880,7 @@ def prepare_all(
     print("=" * 60)
     print(f"数据量档位: {dataset_size}")
     print(f"数据目录: {directory}")
-    print(f"语料文件: " + ", ".join(f"{stage}={files[stage]}" for stage in selected))
+    print("语料文件: " + ", ".join(f"{stage}={files[stage]}" for stage in selected))
     print(f"序列长度: {seq_lens}")
     print(f"预处理阶段: {' → '.join(selected)}")
     print()

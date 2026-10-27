@@ -7,9 +7,8 @@ import secrets
 import socket
 import sys
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
-
 
 Handler = Callable[[argparse.Namespace], int | None]
 
@@ -71,7 +70,6 @@ def _generate(args: argparse.Namespace) -> int:
 
 
 def _evaluate(args: argparse.Namespace) -> int:
-    import torch
     from torch.utils.data import DataLoader
 
     from llm_lab.data import DPODataset, MemmapDataset
@@ -121,6 +119,7 @@ def _serve(args: argparse.Namespace) -> int:
 
 def _benchmark(args: argparse.Namespace) -> int:
     import torch
+
     from core.config import load_config
     from core.hardware import autocast_context, detect_hardware, make_grad_scaler
     from llm_lab.evaluation import run_benchmark
@@ -148,9 +147,12 @@ def _benchmark(args: argparse.Namespace) -> int:
         with autocast_context(plan):
             output = model(inputs, labels=inputs)
         if scaler is not None:
-            scaler.scale(output["loss"]).backward(); scaler.step(optimizer); scaler.update()
+            scaler.scale(output["loss"]).backward()
+            scaler.step(optimizer)
+            scaler.update()
         else:
-            output["loss"].backward(); optimizer.step()
+            output["loss"].backward()
+            optimizer.step()
         return inputs.numel()
     result = run_benchmark(
         step, output_path=args.output, profile=plan.profile,

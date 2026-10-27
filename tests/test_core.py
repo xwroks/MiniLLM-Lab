@@ -18,8 +18,8 @@ LLM-Lab 核心模块单元测试
 11. 梯度检查点（可反传、参数都有梯度、与普通前向 loss 一致）
 """
 
-import sys
 import math
+import sys
 import tempfile
 from pathlib import Path
 
@@ -37,7 +37,7 @@ configure_console_output()
 def test_config_loading():
     """测试配置加载"""
     print("[1/11] 测试配置加载...")
-    from core.config import load_config, estimate_model_params, auto_calculate_batch_size
+    from core.config import auto_calculate_batch_size, estimate_model_params, load_config
 
     config = load_config()
     # 新默认：显存上限为 None = 自动探测物理显存（8GB 只是保底，不再写死）
@@ -164,7 +164,7 @@ def test_lr_schedule():
     assert abs(final_lr - base_lr * 0.1) < 1e-6, f"结束 lr 应为 base_lr*0.1，实际 {final_lr}"
     # lr 应该单调（warmup 后递减）
     lrs = [get_lr(s, total, base_lr, warmup) for s in range(warmup, total, 100)]
-    for a, b in zip(lrs, lrs[1:]):
+    for a, b in zip(lrs, lrs[1:], strict=False):
         assert b <= a + 1e-9, "warmup 后 lr 应递减"
 
     print(f"  ✅ 学习率调度正常 (0 -> {base_lr} -> {base_lr*0.1})")
@@ -198,9 +198,9 @@ def test_dpo_loss():
 def test_checkpoint_save_load():
     """测试 checkpoint 保存和加载"""
     print("\n[7/11] 测试 Checkpoint 保存/加载...")
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
-    from pipeline.train.trainer import save_checkpoint, load_checkpoint
     import pipeline.train.trainer as trainer_mod
+    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
+    from pipeline.train.trainer import load_checkpoint, save_checkpoint
 
     config = LLMConfig(hidden_size=64, num_layers=1, num_heads=2, num_kv_heads=1, vocab_size=100, max_seq_len=16)
     model1 = LLMForCausalLM(config)
@@ -214,7 +214,7 @@ def test_checkpoint_save_load():
             model2 = load_checkpoint(model2, "test", use_best=True)
 
             # 验证权重一致
-            for (n1, p1), (n2, p2) in zip(model1.named_parameters(), model2.named_parameters()):
+            for (n1, p1), (n2, p2) in zip(model1.named_parameters(), model2.named_parameters(), strict=True):
                 assert n1 == n2 and torch.equal(p1, p2), f"权重 {n1} 加载后不一致"
 
             assert (Path(tmpdir) / "test_best.pth").exists(), "best checkpoint 应存在"
@@ -229,8 +229,12 @@ def test_hardware_runtime():
     """测试硬件探测与运行时工具"""
     print("\n[8/11] 测试硬件探测 / 精度决策 / 梯度累积 / 优化器...")
     from core.hardware import (
-        detect_hardware, resolve_precision, compute_accumulation_steps,
-        autocast_context, build_optimizer, RuntimePlan,
+        RuntimePlan,
+        autocast_context,
+        build_optimizer,
+        compute_accumulation_steps,
+        detect_hardware,
+        resolve_precision,
     )
 
     hw = detect_hardware()
@@ -275,7 +279,6 @@ def test_stage_plan():
     """测试 build_stage_plan 在当前设备上的自适应决策"""
     print("\n[9/11] 测试阶段运行时计划 build_stage_plan...")
     from core.config import load_config
-    from core.hardware import detect_hardware
     from pipeline.model.architecture import LLMConfig, LLMForCausalLM
     from pipeline.train.trainer import build_stage_plan
 
@@ -385,8 +388,8 @@ def test_gradient_checkpointing():
     #    此时前向 loss 仍正确、参数也"有梯度"，但前面层梯度是错的——只有逐层比对才能抓到。
     worst = 0.0
     worst_name = ""
-    for (n_ref, p_ref), (n_cp, p_cp) in zip(model_ref.named_parameters(),
-                                            model.named_parameters()):
+    for (_n_ref, p_ref), (n_cp, p_cp) in zip(model_ref.named_parameters(),
+                                              model.named_parameters(), strict=True):
         if p_ref.grad is not None and p_cp.grad is not None:
             d = (p_ref.grad - p_cp.grad).abs().max().item()
             if d > worst:

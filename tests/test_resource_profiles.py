@@ -1,11 +1,13 @@
 """低资源运行档位与配置优先级测试。"""
 from __future__ import annotations
+
 import sys
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 from core.hardware import HardwareProfile
+
 
 def config(mapping=None):
     from llm_lab.config import ExperimentConfig
@@ -57,5 +59,6 @@ def test_invalid_profile_is_rejected():
 if __name__ == "__main__":
     tests = [test_auto_profile_uses_hardware_tiers_deterministically, test_user_values_override_profile_defaults, test_invalid_profile_is_rejected]
     for test in tests:
-        test(); print(f"[PASS] {test.__name__}")
+        test()
+        print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} resource profile tests")

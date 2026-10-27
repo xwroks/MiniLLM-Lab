@@ -12,7 +12,6 @@ from fastapi.responses import JSONResponse
 
 from .artifacts import indexer_for, payload
 
-
 router = APIRouter()
 
 

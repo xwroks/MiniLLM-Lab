@@ -12,13 +12,18 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from llm_lab.console.domain.models import ResourceClass, ServeTaskSpec, TaskSpec, TaskState, TrainTaskSpec
+from llm_lab.console.domain.models import (
+    ResourceClass,
+    ServeTaskSpec,
+    TaskSpec,
+    TaskState,
+    TrainTaskSpec,
+)
 from llm_lab.console.store.repositories import AttemptRecord, TaskRepository
 from llm_lab.console.workers.event_io import JsonlEventReader
 
 from .processes import ProcessHandle, ProcessStatus, ProcessSupervisor
 from .resources import Lease, ResourceArbiter
-
 
 LOGGER = logging.getLogger(__name__)
 
@@ -84,7 +89,7 @@ class TaskScheduler:
 
     def _renew_leases(self) -> None:
         """给活跃任务的持久租约续期，防止 TTL 把正在运行的任务回收掉。"""
-        for task_id, active in self.active.items():
+        for active in self.active.values():
             if active.lease.persistent:
                 self.arbiter.renew(active.lease)
 

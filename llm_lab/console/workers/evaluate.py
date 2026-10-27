@@ -6,9 +6,9 @@ import argparse
 
 from llm_lab.console.domain.models import EvaluateTaskSpec
 
+from .paths import resolve_config_ref, resolve_output_ref
 from .results import WorkerResult
 from .train import _checkpoint_path
-from .paths import resolve_config_ref, resolve_output_ref
 
 
 def run_evaluate_worker(spec: EvaluateTaskSpec) -> WorkerResult:

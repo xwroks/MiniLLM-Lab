@@ -18,7 +18,6 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from core.output import configure_console_output
 
-
 INJECTION_PATTERNS = [
     r"ignore (all )?previous instructions",
     r"忽略.*(之前|以上).*(指令|规则)",

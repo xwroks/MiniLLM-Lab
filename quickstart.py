@@ -135,7 +135,7 @@ def main():
     prompt = "人工智能"
     prompt_tokens = tokenizer.encode(prompt, add_special_tokens=False)
     print(f"  开头: {prompt}")
-    print(f"  续写: ", end="", flush=True)
+    print("  续写: ", end="", flush=True)
 
     with torch.no_grad():
         result = GenerationEngine(model, tokenizer).generate(GenerationRequest(

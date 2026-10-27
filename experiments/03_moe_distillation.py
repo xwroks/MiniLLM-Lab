@@ -316,11 +316,11 @@ def main():
 
     print(f"  配置: d_model={d_model}, d_ff={d_ff}")
     print()
-    print(f"  稠密 FFN:")
+    print("  稠密 FFN:")
     print(f"    参数量: {count_params(dense):,}")
-    print(f"    每个 token 激活: 全部参数")
+    print("    每个 token 激活: 全部参数")
     print()
-    print(f"  MoE FFN (8 专家, top-2):")
+    print("  MoE FFN (8 专家, top-2):")
     print(f"    总参数量: {count_params(moe):,}"
           f"（是稠密的 {count_params(moe) / count_params(dense):.1f} 倍）")
     print(f"    每个 token 激活: 2 个专家（约 {2 / 8 * 100:.0f}% 的专家参数）")
@@ -357,7 +357,7 @@ def main():
     # [4] 造语料：角色框架 + 三个随机槽位的小语料（自带可学结构与不确定性）
     print("[4] 构造一个带随机槽位的小语料")
     print(f"  词表大小: {VOCAB_SIZE}（含 BOS/EOS/PAD）")
-    print(f"  句子骨架: [BOS, 动物, 动作, 地点, 方位, 动作2, 物件, 收尾, EOS]")
+    print("  句子骨架: [BOS, 动物, 动作, 地点, 方位, 动作2, 物件, 收尾, EOS]")
     print("  确定性部分（每条角色模板专属）：")
     for animal, action_in, action2, tail in ANIMAL_ROWS:
         print(f"    {animal} → {action_in} → ? → ? → {action2} → ? → {tail}")
@@ -420,7 +420,7 @@ def main():
 
     # 温度对照：温度是蒸馏的关键旋钮，过高会把确定性位置也拉平
     temperature_variants = [1.0, 1.5, 2.0]
-    print(f"  统一口径：下表展示的是「训练 CE loss」（与学生 A 同口径可比）——")
+    print("  统一口径：下表展示的是「训练 CE loss」（与学生 A 同口径可比）——")
     print(f"  学生 B 实际优化的目标是 {ALPHA}×KL(T) + {1 - ALPHA:.1f}×CE。")
     print()
     print(f"  {'Epoch':<8}{'学生A(仅硬标签)':<20}{'学生B(软+硬标签)':<20}")

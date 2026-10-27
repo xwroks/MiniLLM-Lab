@@ -27,11 +27,10 @@
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 import torch
-
 
 # ============================================
 # CPU 兜底的醒目警告（一个进程只打印一次）
@@ -64,7 +63,7 @@ def cpu_fallback_notice(reason: str = "未检测到可用的 NVIDIA GPU / CUDA �
     return msg
 
 
-def resolve_device(profile: "HardwareProfile", device_pref: str = "auto") -> str:
+def resolve_device(profile: HardwareProfile, device_pref: str = "auto") -> str:
     """
     统一的设备决策入口（GPU 优先、CPU 兜底并醒目警告）。
 
@@ -270,7 +269,7 @@ class RuntimePlan:
         return lines
 
 
-def resolve_usable_vram(profile: HardwareProfile, configured_limit: Optional[float]) -> tuple[float, bool]:
+def resolve_usable_vram(profile: HardwareProfile, configured_limit: float | None) -> tuple[float, bool]:
     """
     确定本次训练可用的显存上限。
 
@@ -324,7 +323,7 @@ def resolve_precision(profile: HardwareProfile, user_preference: str = "auto") -
     return "fp16", True, True
 
 
-def precision_to_dtype(precision: str) -> Optional[torch.dtype]:
+def precision_to_dtype(precision: str) -> torch.dtype | None:
     """把精度名字转成 torch.dtype；fp32 返回 None（表示不开 autocast）"""
     if precision == "bf16":
         return torch.bfloat16
@@ -437,7 +436,7 @@ def calibrate_micro_batch(
 
     budget = usable_vram_gb * safety_factor
 
-    def probe_once(batch: int) -> Optional[float]:
+    def probe_once(batch: int) -> float | None:
         """跑一次前向反向，返回（峰值显存+优化器状态）；OOM 则返回 None"""
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
@@ -486,7 +485,7 @@ def plan_runtime(
     profile: HardwareProfile,
     precision_pref: str = "auto",
     checkpoint_pref: str = "auto",
-    configured_vram_limit: Optional[float] = None,
+    configured_vram_limit: float | None = None,
     theoretical_batch: int = 1,
     target_effective_batch: int = 32,
     force_checkpointing_threshold_gb: float = 7.0,

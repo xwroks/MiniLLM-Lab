@@ -78,7 +78,8 @@ class AlertService:
         query = "SELECT * FROM alerts WHERE state='active'"
         params = ()
         if code:
-            query += " AND code=?"; params = (code,)
+            query += " AND code=?"
+            params = (code,)
         query += " ORDER BY last_seen_at DESC"
         with self.database.connect() as connection:
             rows = connection.execute(query, params).fetchall()

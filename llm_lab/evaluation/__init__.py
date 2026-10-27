@@ -1,8 +1,8 @@
 """统一评估接口。"""
 
+from .benchmark import run_benchmark
 from .evaluator import EvaluationResult, Evaluator
 from .metrics import WeightedMetrics, preference_accuracy, safe_perplexity
-from .benchmark import run_benchmark
 
 __all__ = [
     "EvaluationResult",

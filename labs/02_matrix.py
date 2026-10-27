@@ -39,7 +39,7 @@ def main():
         [1.0, 2.0, 3.0],
         [4.0, 5.0, 6.0],
     ])
-    print(f"  这是一个 2×3 矩阵（2 行 3 列）：")
+    print("  这是一个 2×3 矩阵（2 行 3 列）：")
     print(f"  {A[0].tolist()}")
     print(f"  {A[1].tolist()}")
     print()
@@ -55,7 +55,7 @@ def main():
         [11.0, 12.0],
     ])
     C = A @ B  # 2×3 乘 3×2 = 2×2
-    print(f"  A (2×3) @ B (3×2) = C (2×2):")
+    print("  A (2×3) @ B (3×2) = C (2×2):")
     print(f"  {C[0].tolist()}")
     print(f"  {C[1].tolist()}")
     print()
@@ -75,7 +75,7 @@ def main():
     ])
     scaled = scale @ point
     print(f"  原点: {point.tolist()}")
-    print(f"  缩放矩阵: x 放大 2 倍, y 放大 3 倍")
+    print("  缩放矩阵: x 放大 2 倍, y 放大 3 倍")
     print(f"  变换后: {scaled.tolist()}")
     print()
 
@@ -106,10 +106,10 @@ def main():
     b = torch.randn(3)
     # 线性层：y = x @ W + b
     y = x @ W + b
-    print(f"  输入 x: 1×4（1 个样本，4 个特征）")
-    print(f"  权重 W: 4×3（把 4 维变成 3 维）")
-    print(f"  偏置 b: 3（每个输出维度一个偏置）")
-    print(f"  输出 y = x @ W + b: 1×3")
+    print("  输入 x: 1×4（1 个样本，4 个特征）")
+    print("  权重 W: 4×3（把 4 维变成 3 维）")
+    print("  偏置 b: 3（每个输出维度一个偏置）")
+    print("  输出 y = x @ W + b: 1×3")
     print(f"  y = {y[0].tolist()}")
     print()
     print("  ✅ 这就是神经网络每一层的核心计算！")
@@ -120,8 +120,8 @@ def main():
     print("[6] 参数量直觉")
     print()
     print(f"  上面这一层的参数量: W (4×3={4*3}) + b (3) = {4*3+3}")
-    print(f"  大模型一层通常是: 4096×11008 ≈ 4500 万参数")
-    print(f"  70B 模型有 700 亿参数，就是这么一层层堆出来的。")
+    print("  大模型一层通常是: 4096×11008 ≈ 4500 万参数")
+    print("  70B 模型有 700 亿参数，就是这么一层层堆出来的。")
     print()
 
     # 自检

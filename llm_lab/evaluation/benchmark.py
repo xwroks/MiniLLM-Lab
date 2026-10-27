@@ -1,14 +1,18 @@
 """可重复、可解释的资源基准。"""
 from __future__ import annotations
+
 import json
 import os
 import platform
 import time
 import tracemalloc
 from pathlib import Path
+
 import torch
 import transformers
+
 from core.hardware import detect_hardware
+
 
 def _sync(device: str) -> None:
     if device == "cuda" and torch.cuda.is_available():

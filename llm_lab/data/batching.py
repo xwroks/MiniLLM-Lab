@@ -1,8 +1,11 @@
 """确定性、可恢复的局部长度分桶。"""
 from __future__ import annotations
+
 import random
 from collections.abc import Iterator, Sequence
+
 from torch.utils.data import Sampler
+
 
 class LengthBucketBatchSampler(Sampler[list[int]]):
     def __init__(self, lengths: Sequence[int], batch_size: int, *, seed: int = 42,

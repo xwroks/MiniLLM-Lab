@@ -84,7 +84,7 @@ def main():
     output, attn_weights = simple_attention(Q, K, V)
 
     print(f"  注意力权重矩阵 shape: {attn_weights.shape}")
-    print(f"  (7 个词，每个词对其他 7 个词的关注度)")
+    print("  (7 个词，每个词对其他 7 个词的关注度)")
     print()
 
     # 打印 "它" 这个词（第 5 个，索引 4）对其他词的关注度

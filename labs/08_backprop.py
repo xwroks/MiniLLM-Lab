@@ -43,11 +43,11 @@ def main():
     g = 2 * x + 1
     y = g ** 2
     y.backward()
-    print(f"  例子: y = (2x + 1)², x = 2")
+    print("  例子: y = (2x + 1)², x = 2")
     print(f"  g = 2×2 + 1 = {g.item():.0f}")
     print(f"  y = {g.item():.0f}² = {y.item():.0f}")
     print(f"  dy/dg = 2g = {2*g.item():.0f}")
-    print(f"  dg/dx = 2")
+    print("  dg/dx = 2")
     print(f"  dy/dx = dy/dg × dg/dx = {2*g.item():.0f} × 2 = {x.grad.item():.0f}")
     print()
 
@@ -96,12 +96,12 @@ def main():
     print()
     print("  y_pred = h @ W2 + b2")
     print("  dy_pred/dW2 = h（隐藏层输出）")
-    print(f"  dloss/dW2 = dloss/dy_pred × h")
+    print("  dloss/dW2 = dloss/dy_pred × h")
     print(f"  = {2*(y_pred.item()-1):.4f} × {h[0].tolist()}")
     manual_grad_W2 = (2 * (y_pred.item() - 1)) * h
     print(f"  = {manual_grad_W2[0].tolist()}")
     print(f"  PyTorch算出的W2梯度: {W2.grad.tolist()}")
-    print(f"  ✅ 一致！")
+    print("  ✅ 一致！")
     print()
 
     # [4] 为什么叫反向传播

@@ -20,7 +20,6 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from core.output import configure_console_output
 
-
 DOCS = [
     {
         "id": "doc-lora",

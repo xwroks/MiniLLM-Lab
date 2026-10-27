@@ -71,7 +71,7 @@ def main():
     ])
     targets = torch.tensor([0, 1, 3])  # 正确类别
     ce = F.cross_entropy(logits, targets)
-    print(f"  3个样本，每个预测5个类别的分数")
+    print("  3个样本，每个预测5个类别的分数")
     print(f"  正确类别: {targets.tolist()}")
     print(f"  交叉熵损失: {ce.item():.4f}")
     print()
@@ -83,10 +83,10 @@ def main():
     correct_prob = probs[targets[0]].item()
     import math
     manual_ce = -math.log(correct_prob)
-    print(f"  样本1正确类别是第0类")
+    print("  样本1正确类别是第0类")
     print(f"  Softmax后第0类概率 = {correct_prob:.4f}")
     print(f"  -log(概率) = {manual_ce:.4f}")
-    print(f"  （3个样本平均后就是总loss，和上面一致）")
+    print("  （3个样本平均后就是总loss，和上面一致）")
     print()
 
     # [5] MSE vs 交叉熵

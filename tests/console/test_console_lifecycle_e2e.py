@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import torch
 import pytest
+import torch
 
 from llm_lab.console.domain.models import GenerateTaskSpec
 from llm_lab.console.workers.generate import GenerationWorkerContext, run_generate_worker

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import contextlib
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable
 
 import torch
 
@@ -240,7 +240,7 @@ class Trainer:
                 self.optimizer.step()
             stepped = any(
                 parameter._version != version
-                for parameter, version in zip(parameters, versions)
+                for parameter, version in zip(parameters, versions, strict=True)
             )
             if stepped:
                 if self.scheduler is not None:

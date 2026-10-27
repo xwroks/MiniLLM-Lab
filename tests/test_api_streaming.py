@@ -1,8 +1,10 @@
 """SSE 流式协议与资源清理测试。"""
 from __future__ import annotations
+
 import json
 import sys
 from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -66,5 +68,6 @@ def test_stream_failure_is_sanitized_and_slot_is_reusable():
 if __name__ == "__main__":
     tests = [test_sse_protocol_and_generator_cleanup, test_stream_failure_is_sanitized_and_slot_is_reusable]
     for test in tests:
-        test(); print(f"[PASS] {test.__name__}")
+        test()
+        print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} streaming API tests")

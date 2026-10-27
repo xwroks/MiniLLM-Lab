@@ -5,14 +5,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
 
 def test_runner_creates_each_stage_strategy():
-    from llm_lab.training.runner import create_stage_strategy
     from llm_lab.training import DPOStrategy, PretrainStrategy, SFTStrategy
+    from llm_lab.training.runner import create_stage_strategy
 
     assert isinstance(create_stage_strategy("pretrain"), PretrainStrategy)
     assert isinstance(create_stage_strategy("sft"), SFTStrategy)

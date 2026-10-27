@@ -8,7 +8,6 @@ from pathlib import Path
 
 import torch
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
@@ -72,7 +71,7 @@ def test_resume_matches_continuous_training():
         summary = resumed.fit(resume_from=manager.latest_path())
         assert summary.state.update_step == 6
 
-    for expected, actual in zip(continuous_model.parameters(), resumed_model.parameters()):
+    for expected, actual in zip(continuous_model.parameters(), resumed_model.parameters(), strict=True):
         assert torch.allclose(expected, actual, atol=1e-7)
 
 

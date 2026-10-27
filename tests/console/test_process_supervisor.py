@@ -13,7 +13,6 @@ from llm_lab.console.supervisor.processes import (
 )
 from llm_lab.console.workers.event_io import JsonlEventReader
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 

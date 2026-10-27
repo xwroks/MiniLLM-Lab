@@ -1,10 +1,18 @@
 """按训练阶段聚合正式训练就绪报告。"""
 from __future__ import annotations
+
 from pathlib import Path
 from typing import Any
+
 from core.config import load_config
-from .checks import (check_disk, check_port, check_writable_directory,
-                     validate_checkpoint, validate_stage_data)
+
+from .checks import (
+    check_disk,
+    check_port,
+    check_writable_directory,
+    validate_checkpoint,
+    validate_stage_data,
+)
 from .models import CheckResult, ReadinessReport
 from .render import emit_report
 

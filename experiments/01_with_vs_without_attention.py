@@ -378,7 +378,7 @@ def main():
         print(f"  有 attention 的模型 loss 更低：{loss_with:.4f} vs {loss_without:.4f}")
         print(f"  无注意力臂停在 ln({KEY_VOCAB})≈{math.log(KEY_VOCAB):.2f} 附近"
               "（略低来自 BOS/SPLIT 等确定位置），它对下个 key 基本一无所知")
-        print(f"  注意力臂的 loss 明显低于该参考值 → 它真的在「回头看并照抄」")
+        print("  注意力臂的 loss 明显低于该参考值 → 它真的在「回头看并照抄」")
         print(f"  差距 {improvement:.1f}%")
     else:
         print(f"  ⚠ 本机运行下注意力优势不明显（{loss_with:.4f} vs {loss_without:.4f}）。")

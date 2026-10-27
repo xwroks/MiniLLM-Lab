@@ -1,9 +1,11 @@
 """可重复资源基准结构测试。"""
 from __future__ import annotations
+
 import json
 import sys
 import tempfile
 from pathlib import Path
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
@@ -41,5 +43,6 @@ def test_unavailable_cuda_metric_is_not_faked_as_zero():
 if __name__ == "__main__":
     tests=[test_cpu_benchmark_writes_versioned_complete_schema,test_unavailable_cuda_metric_is_not_faked_as_zero]
     for test in tests:
-        test(); print(f"[PASS] {test.__name__}")
+        test()
+        print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} benchmark tests")

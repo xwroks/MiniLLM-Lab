@@ -1,8 +1,10 @@
 """可恢复长度分桶测试。"""
 from __future__ import annotations
+
 import random
 import sys
 from pathlib import Path
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
@@ -31,6 +33,7 @@ def test_bucketing_reduces_padding_against_random_batches():
 
 def test_sampler_accepts_numpy_length_arrays():
     import numpy as np
+
     from llm_lab.data.batching import LengthBucketBatchSampler
 
     sampler = LengthBucketBatchSampler(np.asarray([3, 1, 2]), 2)
@@ -52,5 +55,6 @@ def test_sampler_len_matches_actual_batches_at_bucket_boundaries():
 if __name__ == "__main__":
     tests = [test_sampler_covers_once_is_deterministic_and_resumable, test_bucketing_reduces_padding_against_random_batches, test_sampler_len_matches_actual_batches_at_bucket_boundaries]
     for test in tests:
-        test(); print(f"[PASS] {test.__name__}")
+        test()
+        print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} length bucketing tests")

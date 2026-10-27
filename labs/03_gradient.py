@@ -38,7 +38,7 @@ def main():
     x = torch.tensor(3.0, requires_grad=True)
     y = x ** 2  # y = x²，最小值在 x=0
     y.backward()
-    print(f"  函数: y = x²")
+    print("  函数: y = x²")
     print(f"  在 x={x.item()} 处，y = {y.item():.1f}")
     print(f"  梯度 dy/dx = 2x = {x.grad.item():.1f}")
     print()

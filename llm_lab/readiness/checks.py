@@ -1,8 +1,13 @@
 """无副作用的训练就绪检查。"""
 from __future__ import annotations
-import json, os, shutil, socket
+
+import json
+import os
+import shutil
+import socket
 from pathlib import Path
 from typing import Any
+
 from .models import CheckResult
 
 DATA_KEYS = {

@@ -15,15 +15,20 @@ from transformers import AutoTokenizer
 
 from core.config import CONFIG_PATH, load_config
 from core.hardware import autocast_context, build_optimizer, make_grad_scaler
-from llm_lab.data import DPODataset, LengthBucketBatchSampler, MemmapDataset, fingerprint_tokenizer_directory
+from llm_lab.data import (
+    DPODataset,
+    LengthBucketBatchSampler,
+    MemmapDataset,
+    fingerprint_tokenizer_directory,
+)
 from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 from pipeline.train.trainer import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
 
+from .artifacts import RunArtifacts
 from .checkpoints import CheckpointCompatibility, CheckpointManager, _replace_with_retry
 from .reference_cache import ReferenceCacheCompatibility, ReferenceLogProbCache
 from .strategies import DPOContext, DPOStrategy, PretrainStrategy, SFTStrategy
 from .trainer import Trainer
-from .artifacts import RunArtifacts
 
 
 def seed_everything(seed: int) -> None:

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import argparse
-from typing import Callable
+from collections.abc import Callable
 
 from llm_lab.console.domain.models import BenchmarkTaskSpec
 
-from .results import WorkerResult
 from .paths import resolve_config_ref, resolve_output_ref
+from .results import WorkerResult
 
 
 def _invoke_cli(spec: BenchmarkTaskSpec) -> dict:

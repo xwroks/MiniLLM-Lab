@@ -1,9 +1,11 @@
 """运行产物唯一性与生命周期测试。"""
 from __future__ import annotations
+
 import json
 import sys
 import tempfile
 from pathlib import Path
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
@@ -48,5 +50,6 @@ def test_lifecycle_records_failure_interrupt_and_environment():
 if __name__ == "__main__":
     tests=[test_run_directories_are_unique_and_atomic_json_is_preserved,test_lifecycle_records_failure_interrupt_and_environment]
     for test in tests:
-        test(); print(f"[PASS] {test.__name__}")
+        test()
+        print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} run artifact tests")

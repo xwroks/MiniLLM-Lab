@@ -1,8 +1,10 @@
 """不依赖网络和 GPU 的核心链路集成测试。"""
 from __future__ import annotations
+
 import sys
 import tempfile
 from pathlib import Path
+
 import torch
 from fastapi.testclient import TestClient
 from transformers import AutoTokenizer
@@ -14,7 +16,12 @@ def test_train_resume_evaluate_generate_and_api_on_cpu():
     from llm_lab.api import create_app
     from llm_lab.evaluation import Evaluator
     from llm_lab.inference import GenerationEngine, GenerationRequest
-    from llm_lab.training import CheckpointCompatibility, CheckpointManager, PretrainStrategy, Trainer
+    from llm_lab.training import (
+        CheckpointCompatibility,
+        CheckpointManager,
+        PretrainStrategy,
+        Trainer,
+    )
     from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
     torch.manual_seed(7)

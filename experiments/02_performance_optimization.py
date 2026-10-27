@@ -30,20 +30,20 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
 from core.hardware import (
-    detect_hardware,
-    resolve_device,
     RuntimePlan,
     autocast_context,
+    detect_hardware,
     make_grad_scaler,
+    resolve_device,
 )
+from core.output import configure_console_output
 from pipeline.model.architecture import (
     LLMConfig,
     LLMForCausalLM,
+    flash_self_attention,
     generate,
     manual_self_attention,
-    flash_self_attention,
 )
-from core.output import configure_console_output
 
 
 # --------------------------------------------
