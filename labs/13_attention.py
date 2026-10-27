@@ -12,7 +12,7 @@ Lab 13: 注意力机制（Self-Attention）
 
 import torch
 import torch.nn.functional as F
-from _common import banner, configure_console_output, expect, key_points
+from _common import banner, check, configure_console_output, expect, key_points
 
 
 def simple_attention(query, key, value):
@@ -97,6 +97,15 @@ def main():
     print()
 
     # 自检
+    # 自校验：注意力权重是逐行归一化的概率分布
+    check(
+        torch.allclose(attn_weights.sum(dim=-1), torch.ones(seq_len), atol=1e-6),
+        "每个词的注意力权重之和为 1",
+    )
+    check(
+        attn_weights.shape == (seq_len, seq_len),
+        "注意力矩阵是 序列长度 × 序列长度",
+    )
     expect(
         [
             "注意力权重矩阵是 7×7 的",

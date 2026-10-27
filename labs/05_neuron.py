@@ -11,7 +11,7 @@ Lab 05: 单个神经元——大模型最基本的计算单元
 """
 
 import torch
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def main():
@@ -97,6 +97,12 @@ def main():
     print()
 
     # 自检
+    # 自校验：手算的 z 与 PyTorch 算出来的一致
+    check(abs(z - 0.35) < 1e-6, "手算 z = 0.35")
+    check(
+        abs(output - 0.35) < 1e-6,
+        "ReLU 输出与手算一致（z 为正时原样通过）",
+    )
     expect(
         [
             "神经元 = 加权求和 + 偏置 + 激活函数",

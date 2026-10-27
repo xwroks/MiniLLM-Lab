@@ -12,7 +12,7 @@ Lab 06: 激活函数——给神经网络注入非线性
 """
 
 import torch
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def main():
@@ -109,6 +109,10 @@ def main():
     print()
 
     # 自检
+    # 自校验：激活函数的关键性质
+    check(abs(sigmoid[3].item() - 0.5) < 1e-6, "sigmoid(0) = 0.5")
+    check(relu[0].item() == 0.0 and relu[-1].item() == 2.0, "ReLU 负半轴归零、正半轴原样")
+    check(abs(x_large.grad.item() - 0.0000454) < 1e-5, "sigmoid(10) 处梯度趋近 0")
     expect(
         [
             "没有激活函数，多层网络等价于一层",

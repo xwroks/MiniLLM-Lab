@@ -92,11 +92,17 @@ v1 的目标不是“章节更多”，而是每一章都能独立完成一个�
 ### 实验脚本
 
 - 公共输出脚手架放在 `labs/_common.py`：`banner` / `section` / `expect` /
-  `key_points` / `next_step`，各 lab 只保留自己的实验逻辑；
+  `key_points` / `next_step` / `check`，各 lab 只保留自己的实验逻辑；
+- `check(条件, 说明)` 是**实验自校验**：条件不成立就以非零码退出，
+  读者立刻看到 ❌，CI 也会因为 lab 跑失败而报警；
+  结论最硬的几章（向量、概率、神经元、激活、损失、训练、注意力、softmax、LoRA）
+  都用它把"你应该看到"变成机器可验证的断言；
 - 用到随机数（`torch.randn`、`nn.Linear`、`nn.Embedding` 等）的 lab
   **必须**在 `main()` 开头调用 `torch.manual_seed(...)`；
 - 同一个 lab 连续跑两次，除耗时行外的输出必须完全一致，
   由 `tests/test_lab_reproducibility.py` 守护；
+- `tests/test_lab_numeric_contracts.py` 另外校验关键数值结论，
+  30 个 lab 全部有断言覆盖；
 - 这样"你应该看到"里写的数字才对得上读者自己跑出来的结果。
 
 ## 3. 当前状态（2026-10-24）

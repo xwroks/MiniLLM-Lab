@@ -13,7 +13,7 @@ Lab 09: 神经网络基础
 
 import torch
 import torch.nn as nn
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def detect_device():
@@ -124,6 +124,15 @@ def main():
     print()
 
     # [6] 自检
+    # 自校验：训练真的把参数推到了目标附近
+    check(
+        abs(model.linear.weight.item() - 2.0) < 0.05,
+        "训练后 weight 逼近目标 2.0",
+    )
+    check(
+        abs(model.linear.bias.item() - 1.0) < 0.05,
+        "训练后 bias 逼近目标 1.0",
+    )
     expect(
         [
             "loss 从大变小（从几十降到接近 0）",

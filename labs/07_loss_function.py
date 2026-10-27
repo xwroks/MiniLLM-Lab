@@ -13,7 +13,7 @@ Lab 07: 损失函数——模型用什么标准衡量对错
 
 import torch
 import torch.nn.functional as F
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def main():
@@ -120,6 +120,13 @@ def main():
     print()
 
     # 自检
+    # 自校验：MSE 手算与 PyTorch 一致
+    check(abs(mse.item() - 0.18) < 1e-6, "MSE = 0.18")
+    check(
+        abs(manual_ce - F.cross_entropy(logits[0:1], targets[0:1]).item()) < 1e-6,
+        "手算交叉熵与该样本的 PyTorch 值一致",
+    )
+    check(ce.item() > 0, "交叉熵是平均损失，数值大于 0")
     expect(
         [
             "损失函数 = 模型的扣分标准",

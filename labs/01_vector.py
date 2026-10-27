@@ -11,7 +11,7 @@ Lab 01: 向量——把世界变成数字
 """
 
 import torch
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def cosine_similarity(a: torch.Tensor, b: torch.Tensor) -> float:
@@ -136,6 +136,15 @@ def main():
     print()
 
     # 自检
+    # 自校验：语义相近的向量，余弦相似度必须更高
+    check(
+        cosine_similarity(cat, tiger) > cosine_similarity(cat, fish),
+        "猫与老虎的余弦相似度高于猫与金鱼",
+    )
+    check(
+        abs(cosine_similarity(cat, cat) - 1.0) < 1e-6,
+        "向量与自身的余弦相似度为 1",
+    )
     expect(
         [
             "7 种动物各用 4 个数字表示，语义相近的向量也相近",

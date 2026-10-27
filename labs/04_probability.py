@@ -13,7 +13,7 @@ Lab 04: 概率与交叉熵——模型输出为什么叫"概率"
 
 import torch
 import torch.nn.functional as F
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def main():
@@ -122,6 +122,12 @@ def main():
     print()
 
     # 自检
+    # 自校验：softmax 的输出是一个合法的概率分布
+    check(abs(probs.sum().item() - 1.0) < 1e-6, "softmax 概率之和为 1")
+    check(
+        abs(manual_probs.sum().item() - 1.0) < 1e-6,
+        "手算 softmax 概率之和同样为 1",
+    )
     expect(
         [
             "模型输出 logits（任意大小的分数）",

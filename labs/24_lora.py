@@ -10,7 +10,7 @@
 """
 
 import torch
-from _common import configure_console_output
+from _common import check, configure_console_output
 from torch import nn
 
 
@@ -56,6 +56,11 @@ def main():
 
     # 目标：在冻结底座之上学一个低秩修正
     x = torch.randn(256, 64)
+    # 自校验：B 初始为 0，所以 LoRA 在训练前完全不改变底座输出
+    check(
+        torch.allclose(model.base(x), model(x), atol=1e-6),
+        "B 初始化为 0 时 LoRA 输出等于底座输出",
+    )
     target = torch.tanh(x @ torch.randn(64, 64) * 0.1)
     optimizer = torch.optim.Adam([model.a, model.b], lr=0.05)
     initial = None
@@ -70,6 +75,14 @@ def main():
         if step % 50 == 0:
             print(f"  step={step:3d}  loss={float(loss.detach()):.6f}")
     print(f"  loss: {initial:.6f} -> {float(loss.detach()):.6f}")
+    check(
+        model.lora_parameters < model.base_parameters,
+        "LoRA 参数量远小于底座参数量",
+    )
+    check(
+        float(loss.detach()) < initial,
+        "只训练 A/B 也能让 loss 下降",
+    )
     print()
     print("结论：LoRA 冻结底座，只更新 A/B 两个小矩阵；")
     print("      秩 r 越小越省参数，但能表达的修正也越有限。")

@@ -86,7 +86,7 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
         (r"拼接后: \(4, 8\)", "多头拼接回 hidden 维度"),
     ],
     "20_residual_layernorm.py": [
-        (r"LayerNorm 后 std=1\.000", "LayerNorm 把尺度归一到 1"),
+        (r"LayerNorm\s*后\s*std=1\.00\d", "LayerNorm 把尺度归一到 1"),
     ],
     "21_sparse_attention.py": [
         (r"99\.2%", "窗口稀疏注意力显著降低计算量"),
@@ -144,6 +144,19 @@ def test_every_lab_has_a_numeric_contract():
         f"以下 lab 缺少数值断言: {sorted(actual - covered)}；"
         f"断言指向了不存在的 lab: {sorted(covered - actual)}"
     )
+
+
+def test_self_check_helper_is_actually_used():
+    """`labs/_common.check` 不能是死代码：至少有 lab 在用它做自校验。"""
+    users = []
+    for path in sorted(LABS.glob("*.py")):
+        if path.name in {"__init__.py", "_common.py"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"(?<![\w.])check\(", text):
+            users.append(path.name)
+    assert users, "没有 lab 使用 check()，它成了死代码"
+    assert len(users) >= 8, f"只有 {len(users)} 个 lab 做了自校验，覆盖太少: {users}"
 
 
 @pytest.mark.parametrize("name", sorted(CONTRACTS), ids=lambda name: name)

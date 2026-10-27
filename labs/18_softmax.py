@@ -13,7 +13,7 @@ Lab 18: Softmax 与概率
 
 import torch
 import torch.nn.functional as F
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def softmax_with_temperature(logits: torch.Tensor, temperature: float) -> torch.Tensor:
@@ -79,6 +79,13 @@ def main():
     print()
 
     # [5] 自检
+    # 自校验：softmax 的输出是概率分布，温度越高越平坦
+    check(abs(probs.sum().item() - 1.0) < 1e-6, "softmax 概率之和为 1")
+    check(
+        softmax_with_temperature(logits, 2.0).max().item()
+        < softmax_with_temperature(logits, 0.1).max().item(),
+        "温度越高，最大概率越小（分布更平坦）",
+    )
     expect(
         [
             "softmax 后的概率永远非负且总和为 1",
