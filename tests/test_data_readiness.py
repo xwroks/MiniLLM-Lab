@@ -6,7 +6,7 @@ import pytest
 
 
 def test_prepare_rejects_zero_length_output(monkeypatch, tmp_path):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     for stage in ("pretrain", "sft", "dpo"):
@@ -27,7 +27,7 @@ def test_prepare_rejects_zero_length_output(monkeypatch, tmp_path):
 
 
 def test_offline_missing_file_never_imports_downloader(monkeypatch, tmp_path):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "RAW_DIR", tmp_path)
     with pytest.raises(FileNotFoundError):

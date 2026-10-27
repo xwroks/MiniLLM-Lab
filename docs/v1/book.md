@@ -264,7 +264,7 @@ device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
 #### 第 2 步：创建模型（第 67-83 行）
 
 ```python
-tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
+tokenizer = AutoTokenizer.from_pretrained("llm_lab/model")
 config = LLMConfig(
     hidden_size=256,    # 每个 token 变成 256 维向量
     num_layers=4,       # 4 层 Transformer
@@ -3161,7 +3161,7 @@ self.ffn = nn.Sequential(
         
 实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成（原论文 base=10000），FFN 用 `nn.Sequential` 定义（线性→GELU→线性），残差连接是 `x + sublayer(norm(x))`。堆叠 N 个这样的 Block 就是完整的 Transformer。
 
-<div class="code-ref">对应代码：labs/14_transformer.py、pipeline/model/architecture.py</div>
+<div class="code-ref">对应代码：labs/14_transformer.py、llm_lab/model/architecture.py</div>
       
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
@@ -3333,7 +3333,7 @@ uv run python labs/15_tokenizer.py
 
 ```python
 from transformers import AutoTokenizer
-tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
+tokenizer = AutoTokenizer.from_pretrained("llm_lab/model")
 ids = tokenizer("人工智能", add_special_tokens=False).input_ids  # 文字 → id 列表
 text = tokenizer.decode(ids)                                      # id 列表 → 文字
 print(len(tokenizer))                                             # 词表大小
@@ -3342,7 +3342,7 @@ print(len(tokenizer))                                             # 词表大小
         
 Tokenizer 是文字和数字的桥梁：编码把文字切成 token 再转成 id，解码反过来。BPE 算法会把常用组合合并成一个 token，平衡词表大小和表达能力。
 
-<div class="code-ref">对应代码：labs/15_tokenizer.py、pipeline/data/prepare.py</div>
+<div class="code-ref">对应代码：labs/15_tokenizer.py、llm_lab/data/prepare.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -3492,7 +3492,7 @@ GPT的预训练任务就是「下一个词预测」——给定前文，预测�
 ### 本项目的选择
 
         
-LLM-Lab采用仅Decoder架构（GPT风格），因为这是当前大模型的主流，也是最适合教学的——从「下一个词预测」到完整的训练推理流程，逻辑清晰。模型架构在 `pipeline/model/architecture.py` 中实现。
+LLM-Lab采用仅Decoder架构（GPT风格），因为这是当前大模型的主流，也是最适合教学的——从「下一个词预测」到完整的训练推理流程，逻辑清晰。模型架构在 `llm_lab/model/architecture.py` 中实现。
 
         
 ### 总结
@@ -3684,7 +3684,7 @@ uv run LLM-Lab train pretrain
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
-<div class="code-ref">对应代码：pipeline/train/trainer.py、llm_lab/training/runner.py、llm_lab/training/strategies.py</div>
+<div class="code-ref">对应代码：llm_lab/training/engine.py、llm_lab/training/runner.py、llm_lab/training/strategies.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -3816,7 +3816,7 @@ uv run LLM-Lab train sft
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在预训练模型基础上用指令-回答对微调，观察模型从「会接话」变成「会听话」。</p>
         </div>
-<div class="code-ref">对应代码：llm_lab/training/strategies.py（SFTStrategy）、llm_lab/training/runner.py、pipeline/train/trainer.py</div>
+<div class="code-ref">对应代码：llm_lab/training/strategies.py（SFTStrategy）、llm_lab/training/runner.py、llm_lab/training/engine.py</div>
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -4221,7 +4221,7 @@ print(result.finish_reason)  # stop / length
         
 从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。
 
-<div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、pipeline/serve/server.py</div>
+<div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、llm_lab/api/server.py</div>
       
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/kv-cache.svg" alt="KV Cache 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">

@@ -20,7 +20,7 @@ def _doctor(args: argparse.Namespace) -> int:
 
 def _prepare(args: argparse.Namespace) -> int:
     from core.config import load_config
-    from pipeline.data.prepare import prepare_all
+    from llm_lab.data.prepare import prepare_all
 
     config = load_config(Path(args.config) if args.config else None)
     prepare_all(
@@ -52,8 +52,8 @@ def _train(args: argparse.Namespace) -> int:
 
 
 def _generate(args: argparse.Namespace) -> int:
+    from llm_lab.api.server import load_generation_engine
     from llm_lab.inference import GenerationRequest
-    from pipeline.serve.server import load_generation_engine
 
     engine = load_generation_engine(args.checkpoint, args.config)
     result = engine.generate(
@@ -72,12 +72,12 @@ def _generate(args: argparse.Namespace) -> int:
 def _evaluate(args: argparse.Namespace) -> int:
     from torch.utils.data import DataLoader
 
+    from llm_lab.api.server import load_generation_engine
     from llm_lab.data import DPODataset, MemmapDataset
     from llm_lab.evaluation import Evaluator
     from llm_lab.training import DPOContext
+    from llm_lab.training.engine import PROCESSED_DIR
     from llm_lab.training.runner import create_stage_strategy
-    from pipeline.serve.server import load_generation_engine
-    from pipeline.train.trainer import PROCESSED_DIR
 
     engine = load_generation_engine(args.checkpoint, args.config)
     # 泛化能力只能在「模型没见过」的数据上衡量：评估固定使用验证集划分
@@ -106,7 +106,7 @@ def _evaluate(args: argparse.Namespace) -> int:
 
 
 def _serve(args: argparse.Namespace) -> int:
-    from pipeline.serve.server import run_server
+    from llm_lab.api.server import run_server
 
     run_server(
         checkpoint_path=args.checkpoint,
@@ -123,8 +123,8 @@ def _benchmark(args: argparse.Namespace) -> int:
     from core.config import load_config
     from core.hardware import autocast_context, detect_hardware, make_grad_scaler
     from llm_lab.evaluation import run_benchmark
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
     from llm_lab.runtime import resolve_runtime_plan
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
     config = load_config(Path(args.config) if args.config else None)
     config.hardware.profile = args.profile

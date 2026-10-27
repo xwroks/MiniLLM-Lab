@@ -388,7 +388,7 @@ def main():
     print("  💡 关键理解：")
     print("     - 注意力 = 「按内容寻址的软指针」，能把第一段的信息搬运到第二段")
     print("     - 没有注意力，模型只能靠「当前位置 token + 绝对位置」做判断")
-    gqa_reference = "本实验的注意力臂每层都有 Q/K/V 投影,启发自 labs/14 与 pipeline/model/architecture.py"
+    gqa_reference = "本实验的注意力臂每层都有 Q/K/V 投影,启发自 labs/14 与 llm_lab/model/architecture.py"
     print(f"     - {gqa_reference}")
     print()
     print("  👉 下一步：跑 labs/13_attention.py，深入理解注意力怎么计算")

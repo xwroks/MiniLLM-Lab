@@ -102,7 +102,7 @@ device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
 #### 第 2 步：创建模型（第 67-83 行）
 
 ```python
-tokenizer = AutoTokenizer.from_pretrained("pipeline/model")
+tokenizer = AutoTokenizer.from_pretrained("llm_lab/model")
 config = LLMConfig(
     hidden_size=256,    # 每个 token 变成 256 维向量
     num_layers=4,       # 4 层 Transformer

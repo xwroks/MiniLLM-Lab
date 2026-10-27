@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT_DIR))
 def tokenizer():
     from transformers import AutoTokenizer as _AutoTokenizer
 
-    return _AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
+    return _AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
 
 
 def _write_jsonl(path: Path, samples: list[dict]) -> Path:
@@ -31,7 +31,7 @@ def _write_jsonl(path: Path, samples: list[dict]) -> Path:
 # ---------------------------------------------------------------
 
 def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     samples = [{"text": f"这是第{i}号文档，讲一点小知识。"} for i in range(60)]
@@ -74,7 +74,7 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
 
 
 def test_pretrain_labels_pad_by_position(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     source = _write_jsonl(
@@ -100,7 +100,7 @@ def test_pretrain_labels_pad_by_position(monkeypatch, tmp_path, tokenizer):
 
 
 def test_pretrain_raises_without_bos_eos(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     source = _write_jsonl(tmp_path / "raw.jsonl", [{"text": "内容"}])
@@ -120,7 +120,7 @@ def test_pretrain_raises_without_bos_eos(monkeypatch, tmp_path, tokenizer):
 
 
 def test_pretrain_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     samples = [{"input": f"第{i}段开头", "output": f"第{i}段续写"} for i in range(5)]
@@ -147,7 +147,7 @@ def _sft_sample(user: str, assistant: str) -> dict:
 
 
 def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     huge_user = "很长很长的用户提问。" * 300  # 远超 seq_len=32
@@ -178,7 +178,7 @@ def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer)
 
 
 def test_sft_split_matches_hash_semantics(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     samples = [_sft_sample(f"问题{i}", f"回答{i}") for i in range(60)]
@@ -195,7 +195,7 @@ def test_sft_split_matches_hash_semantics(monkeypatch, tmp_path, tokenizer):
 
 
 def test_sft_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     samples = [
@@ -219,7 +219,7 @@ def test_sft_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
 # ---------------------------------------------------------------
 
 def test_dpo_skips_pairs_with_all_masked_side(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     huge_prompt = [{"role": "user", "content": "超长问题。" * 300}]
@@ -247,7 +247,7 @@ def test_dpo_skips_pairs_with_all_masked_side(monkeypatch, tmp_path, tokenizer):
 
 
 def test_dpo_accepts_prompt_and_string_answers(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     samples = [
@@ -284,7 +284,7 @@ def _pretrain_dataset_and_val(tmp_path) -> tuple:
 
 
 def test_memmap_dataset_split_views(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     source = _write_jsonl(
@@ -316,7 +316,7 @@ def test_memmap_dataset_split_views(monkeypatch, tmp_path, tokenizer):
 
 
 def test_memmap_dataset_rejects_legacy_meta_without_split(monkeypatch, tmp_path, tokenizer):
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     source = _write_jsonl(tmp_path / "raw.jsonl", [{"text": "文档"} for _ in range(4)])
@@ -334,7 +334,7 @@ def test_memmap_dataset_rejects_legacy_meta_without_split(monkeypatch, tmp_path,
 
 def test_empty_val_split_still_allows_training(monkeypatch, tmp_path, tokenizer):
     """小数据集按 5% 抽样可能抽不到验证样本：train 必须可用，val 报友好错误。"""
-    from pipeline.data import prepare
+    from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     monkeypatch.setattr(prepare, "_is_val_sample", lambda sample: False)
@@ -353,7 +353,7 @@ def test_empty_val_split_still_allows_training(monkeypatch, tmp_path, tokenizer)
 
 
 def test_is_val_sample_deterministic():
-    from pipeline.data.prepare import _is_val_sample
+    from llm_lab.data.prepare import _is_val_sample
 
     sample = {"text": "同一份文本"}
     first = [_is_val_sample(sample) for _ in range(50)]

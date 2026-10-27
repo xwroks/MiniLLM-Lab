@@ -15,9 +15,9 @@ sys.path.insert(0, str(ROOT_DIR))
 
 def tiny_engine(max_seq_len=32):
     from llm_lab.inference import GenerationEngine
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 
-    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
+    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
     config = LLMConfig(
         hidden_size=32, num_layers=1, num_heads=4, num_kv_heads=2,
         vocab_size=len(tokenizer), max_seq_len=max_seq_len,
@@ -57,7 +57,7 @@ def test_full_context_returns_length_without_overflow():
 def test_context_budget_keeps_system_and_recent_messages():
     from llm_lab.inference.context import fit_messages_to_context
 
-    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
+    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
     messages = [
         {"role": "system", "content": "规则"},
         {"role": "user", "content": "很早的问题" * 20},

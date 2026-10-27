@@ -1,7 +1,7 @@
 """把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式。
 
 转换器只负责「字段映射 + 清洗 + 去重 + 限量」，不负责下载数据。
-输出文件名与 ``pipeline/data/prepare.py`` 的约定一致，并由
+输出文件名与 ``llm_lab/data/prepare.py`` 的约定一致，并由
 ``user_config.yaml`` 的 ``data.raw_dir`` / ``data.files`` 决定（默认）：
 
 - pretrain -> data/raw/pretrain.jsonl
@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from llm_lab.config.schema import DEFAULT_DATASET_FILES
+from core.config_schema import DEFAULT_DATASET_FILES
 
 ROOT = Path(__file__).resolve().parents[2]
 

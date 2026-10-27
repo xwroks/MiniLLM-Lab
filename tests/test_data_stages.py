@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pipeline.data import prepare
+from llm_lab.data import prepare
 
 
 def test_normalize_stages_accepts_common_forms():

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import torch
 
-from pipeline.model.architecture import _sample_next_token, generate
+from llm_lab.model.architecture import _sample_next_token, generate
 
 from .context import fit_messages_to_context
 

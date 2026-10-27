@@ -8,75 +8,44 @@
 4. 打印显存预算表，让学生知道会不会 OOM
 """
 
-from dataclasses import dataclass
 from pathlib import Path
 
-# 类型统一：FullConfig / TrainingConfig / HardwareConfig 为
-# llm_lab.config.schema 中对应类型的别名，避免双轨定义不一致。
-# ModelConfig 保留在此处（教学示例 + 测试依赖），与 schema 中定义字段一致。
-from llm_lab.config.schema import (
+# 类型统一：所有配置类型都只在 core.config_schema 里定义一次，
+# 这里直接再导出，避免出现两套字段名不一致的"双轨定义"。
+from .config_loader import load_experiment_config
+from .config_schema import (
+    MODEL_PRESETS,
+    ModelConfig,
+)
+from .config_schema import (
     ExperimentConfig as FullConfig,
 )
 
 # 项目根目录
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT_DIR / "user_config.yaml"
+DEFAULT_CONFIG_PATH = Path(__file__).with_name("default_config.yaml")
 
 
-# ============================================
-# 模型大小档位预设
-# ============================================
-MODEL_PRESETS = {
-    "tiny": {
-        "hidden_size": 256,
-        "num_layers": 4,
-        "num_heads": 4,
-        "num_kv_heads": 2,
-        "vocab_size": 6400,
-    },
-    "small": {
-        "hidden_size": 512,
-        "num_layers": 8,
-        "num_heads": 8,
-        "num_kv_heads": 4,
-        "vocab_size": 6400,
-    },
-    "standard": {
-        "hidden_size": 768,
-        "num_layers": 12,
-        "num_heads": 12,
-        "num_kv_heads": 4,
-        "vocab_size": 6400,
-    },
-}
+__all__ = [
+    "CONFIG_PATH",
+    "FullConfig",
+    "MODEL_PRESETS",
+    "ModelConfig",
+    "auto_calculate_batch_size",
+    "estimate_model_params",
+    "estimate_vram_usage",
+    "load_config",
+    "print_vram_budget",
+    "validate_config",
+]
 
 
 # ============================================
 # 数据类定义
 # ============================================
-@dataclass
-class ModelConfig:
-    """模型配置"""
-    hidden_size: int = 512
-    num_layers: int = 8
-    num_heads: int = 8
-    num_kv_heads: int = 4
-    vocab_size: int = 6400
-
-    @property
-    def head_dim(self) -> int:
-        return self.hidden_size // self.num_heads
-
-    @property
-    def intermediate_size(self) -> int:
-        # SwiGLU FFN，约 hidden_size * 2.67
-        return int(self.hidden_size * 8 / 3)
-
-
-# FullConfig / TrainingConfig / HardwareConfig 已统一为
-# llm_lab.config.schema 中的 ExperimentConfig / StageConfig / HardwareConfig
-# （通过顶部 import 别名导入），此处不再重复定义。
-# ModelConfig 保留在此处（教学示例 + 测试依赖）。
+# ModelConfig / MODEL_PRESETS 的唯一定义处在 core.config_schema，
+# 上面已直接再导出，此处不再重复定义。
 
 
 # ============================================
@@ -96,10 +65,7 @@ def load_config(config_path: Path | None = None) -> FullConfig:
         if CONFIG_PATH.exists():
             config_path = CONFIG_PATH
         else:
-            from llm_lab.config import DEFAULT_CONFIG_PATH
             config_path = DEFAULT_CONFIG_PATH
-    from llm_lab.config import load_experiment_config
-
     return load_experiment_config(config_path)
 
 

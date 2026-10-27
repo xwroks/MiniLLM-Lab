@@ -69,7 +69,7 @@ def test_config_loading():
 def test_model_forward():
     """测试模型前向传播"""
     print("\n[2/11] 测试模型前向传播...")
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM, generate
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM, generate
 
     config = LLMConfig(
         hidden_size=256, num_layers=2, num_heads=4,
@@ -99,7 +99,7 @@ def test_model_forward():
 def test_tokenizer():
     """测试 tokenizer 加载和使用"""
     print("\n[3/11] 测试 Tokenizer...")
-    tokenizer_path = ROOT_DIR / "pipeline" / "model"
+    tokenizer_path = ROOT_DIR / "llm_lab" / "model"
     tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_path))
 
     assert len(tokenizer) == 6400, f"词表大小应该是 6400，实际: {len(tokenizer)}"
@@ -149,7 +149,7 @@ def test_vram_calculation():
 def test_lr_schedule():
     """测试学习率调度（warmup + cosine）"""
     print("\n[5/11] 测试学习率调度...")
-    from pipeline.train.trainer import get_lr
+    from llm_lab.training.engine import get_lr
 
     base_lr = 1e-3
     total = 1000
@@ -198,9 +198,9 @@ def test_dpo_loss():
 def test_checkpoint_save_load():
     """测试 checkpoint 保存和加载"""
     print("\n[7/11] 测试 Checkpoint 保存/加载...")
-    import pipeline.train.trainer as trainer_mod
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
-    from pipeline.train.trainer import load_checkpoint, save_checkpoint
+    import llm_lab.training.engine as trainer_mod
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
+    from llm_lab.training.engine import load_checkpoint, save_checkpoint
 
     config = LLMConfig(hidden_size=64, num_layers=1, num_heads=2, num_kv_heads=1, vocab_size=100, max_seq_len=16)
     model1 = LLMForCausalLM(config)
@@ -279,8 +279,8 @@ def test_stage_plan():
     """测试 build_stage_plan 在当前设备上的自适应决策"""
     print("\n[9/11] 测试阶段运行时计划 build_stage_plan...")
     from core.config import load_config
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
-    from pipeline.train.trainer import build_stage_plan
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
+    from llm_lab.training.engine import build_stage_plan
 
     cfg = load_config()
     # 缩小模型与序列，测试跑得快
@@ -317,7 +317,7 @@ def test_stage_plan():
 def test_kv_cache():
     """测试 KV Cache：预填充与增量前向都应与全量前向数值一致"""
     print("\n[10/11] 测试 KV Cache 数值正确性...")
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 
     torch.manual_seed(0)
     mcfg = LLMConfig(hidden_size=64, num_layers=2, num_heads=4,
@@ -351,7 +351,7 @@ def test_kv_cache():
 def test_gradient_checkpointing():
     """测试梯度检查点：能正常反传、参数都有梯度、且【梯度数值】与普通前向逐层一致"""
     print("\n[11/11] 测试梯度检查点...")
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 
     torch.manual_seed(0)
     # 必须用【多层】模型：单层无法暴露"检查点重算时循环闭包误用最后一层"的问题

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import torch
 
-from pipeline.train.trainer import accumulation_group_size
+from llm_lab.training.engine import accumulation_group_size
 
 from .checkpoints import CheckpointCompatibility, CheckpointManager
 from .control import (

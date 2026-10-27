@@ -36,7 +36,7 @@ def _run_doctor(_spec: DoctorTaskSpec) -> None:
 
 def _run_prepare(spec: PrepareTaskSpec) -> None:
     from core.config import load_config
-    from pipeline.data.prepare import prepare_all
+    from llm_lab.data.prepare import prepare_all
 
     from .paths import resolve_config_ref
 

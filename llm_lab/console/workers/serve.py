@@ -15,7 +15,7 @@ from .train import _checkpoint_path
 
 
 def _run_supervised(spec: ServeTaskSpec, should_stop, on_ready) -> WorkerResult:
-    from pipeline.serve.server import build_server
+    from llm_lab.api.server import build_server
 
     checkpoint = _checkpoint_path(spec.checkpoint_id)
     server = build_server(

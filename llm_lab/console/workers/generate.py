@@ -29,7 +29,7 @@ def run_generate_worker(
         checkpoint = _checkpoint_path(spec.checkpoint_id)
         if checkpoint is None:
             return WorkerResult("failed", "checkpoint_not_found", "生成 checkpoint 不存在")
-        from pipeline.serve.server import load_generation_engine
+        from llm_lab.api.server import load_generation_engine
 
         config_path = resolve_config_ref(spec.config_ref)
         engine = load_generation_engine(str(checkpoint), str(config_path) if config_path else None)

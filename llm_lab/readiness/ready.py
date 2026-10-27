@@ -17,7 +17,7 @@ from .models import CheckResult, ReadinessReport
 from .render import emit_report
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-PACKAGED_TOKENIZER = PROJECT_ROOT / "pipeline" / "model" / "tokenizer.json"
+PACKAGED_TOKENIZER = PROJECT_ROOT / "llm_lab" / "model" / "tokenizer.json"
 SAFE_DISK_GB = {"miniature": 15.0, "standard": 40.0}
 
 def collect_ready_report(stage: str, *, config_path: str | Path | None = None,
@@ -30,12 +30,12 @@ def collect_ready_report(stage: str, *, config_path: str | Path | None = None,
     config = load_config(Path(config_path) if config_path else None)
     stage_config = getattr(config, stage)
     checks: list[CheckResult] = [CheckResult("config", "pass", "配置校验通过")]
-    project_tokenizer = root / "pipeline" / "model" / "tokenizer.json"
+    project_tokenizer = root / "llm_lab" / "model" / "tokenizer.json"
     tokenizer = project_tokenizer if project_tokenizer.is_file() else PACKAGED_TOKENIZER
     checks.append(CheckResult(
         "tokenizer", "pass" if tokenizer.is_file() and tokenizer.stat().st_size > 0 else "fail",
         "tokenizer.json 可用" if tokenizer.is_file() and tokenizer.stat().st_size > 0 else "缺少 tokenizer.json",
-        remediation=None if tokenizer.is_file() else "恢复 pipeline/model/tokenizer.json",
+        remediation=None if tokenizer.is_file() else "恢复 llm_lab/model/tokenizer.json",
     ))
     if hardware is None:
         from core.hardware import detect_hardware

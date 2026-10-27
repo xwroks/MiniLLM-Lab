@@ -13,7 +13,6 @@ import csv
 import json
 import math
 import re
-import sys
 import time
 from collections.abc import Callable
 from datetime import datetime
@@ -25,11 +24,6 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-# 项目根目录
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
 from core.hardware import (
     RuntimePlan,
     autocast_context,
@@ -37,6 +31,8 @@ from core.hardware import (
     make_grad_scaler,
 )
 
+# 项目根目录（训练产物统一落在仓库根下）
+ROOT_DIR = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = ROOT_DIR / "data" / "processed"
 RUNS_DIR = ROOT_DIR / "runs"
 CKPT_DIR = ROOT_DIR / "checkpoints"
@@ -64,7 +60,7 @@ class MemmapDataset(Dataset):
         if not meta_path.exists():
             raise FileNotFoundError(
                 f"未找到 {meta_path}\n"
-                f"请先运行数据预处理: uv run python -m pipeline.data.prepare"
+                f"请先运行数据预处理: uv run python -m llm_lab.data.prepare"
             )
 
         with open(meta_path, encoding="utf-8") as f:
@@ -106,7 +102,7 @@ class DPODataset(Dataset):
         if not meta_path.exists():
             raise FileNotFoundError(
                 f"未找到 {meta_path}\n"
-                f"请先运行数据预处理: uv run python -m pipeline.data.prepare"
+                f"请先运行数据预处理: uv run python -m llm_lab.data.prepare"
             )
 
         with open(meta_path, encoding="utf-8") as f:
@@ -764,7 +760,7 @@ def train_loop(
 
 def _generate_and_log_sample(model, tokenizer, plan, logger, epoch, device, prompt):
     """训练中生成一个样本并记录（内部使用，推理走 KV cache）"""
-    from pipeline.model.architecture import generate
+    from llm_lab.model.architecture import generate
 
     model.eval()
     try:

@@ -511,7 +511,7 @@ uv run LLM-Lab evaluate pretrain --output-dir runs/evaluation
 
 ### 7.1 关于 tokenizer
 
-项目默认使用 `pipeline/model/` 下的 tokenizer。它决定了：
+项目默认使用 `llm_lab/model/` 下的 tokenizer。它决定了：
 
 - 词表大小；
 - BOS / EOS / PAD 符号；

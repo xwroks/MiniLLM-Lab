@@ -1,6 +1,6 @@
 [project]
 name = "LLM-Lab"
-version = "1.22.6"
+version = "1.22.7"
 description = "从零开始学习大语言模型的教学项目（需要 NVIDIA GPU，CUDA 12.8+）"
 requires-python = ">=3.10,<3.15"
 
@@ -36,8 +36,8 @@ LLM-Lab = "llm_lab.cli:main"
 include = ["llm_lab*", "core*", "pipeline*"]
 
 [tool.setuptools.package-data]
-"pipeline.model" = ["*.json", "*.txt", "*.model"]
-"llm_lab.config" = ["*.yaml"]
+"llm_lab.model" = ["*.json", "*.txt", "*.model"]
+"core" = ["*.yaml"]
 "llm_lab.console" = ["static/**/*"]
 
 # ============================================================

@@ -21,7 +21,7 @@ import numpy as np
 from tqdm import tqdm
 from transformers import AutoTokenizer
 
-from llm_lab.config.schema import DEFAULT_DATASET_FILES
+from core.config_schema import DEFAULT_DATASET_FILES
 from llm_lab.data import fingerprint_tokenizer_directory
 
 # 项目根目录
@@ -939,8 +939,6 @@ def validate_prepared_outputs(
 
 
 if __name__ == "__main__":
-    import sys
-    sys.path.insert(0, str(ROOT_DIR))
     from core.config import load_config
 
     cfg = load_config()

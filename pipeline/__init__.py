@@ -1,14 +1,15 @@
 """
-pipeline 训练流程模块（教学参考实现）
+pipeline：训练入口脚本层
 
-本模块提供数据预处理、模型架构、三阶段训练（pretrain/SFT/DPO）
-与推理服务的教学参考实现，每个文件都有详细中文注释。
+这一层只负责"把命令行接到工程实现上"，不再放模型定义或训练内核：
 
-工程级实现位于 llm_lab/ 包：
-- llm_lab/training/   可恢复训练状态机 + 版本化 checkpoint
-- llm_lab/inference/  统一生成引擎（含 KV cache 流式生成）
-- llm_lab/evaluation/ 评估器与可重复基准
-- llm_lab/console/    本地训练控制台（Web UI）
+- ``train/pretrain.py`` / ``sft.py`` / ``dpo.py``  三阶段训练入口
 
-两者共享 pipeline.model.architecture 中的模型定义与生成函数。
+包内依赖方向是单向的::
+
+    core  <-  llm_lab  <-  pipeline
+
+模型定义在 ``llm_lab/model/architecture.py``，训练内核在
+``llm_lab/training/engine.py``，配置类型在 ``core/config_schema.py``，
+数据准备与推理服务在 ``llm_lab/data/prepare.py`` 与 ``llm_lab/api/server.py``。
 """

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from .schema import ExperimentConfig
+from .config_schema import ExperimentConfig
 
 
 def load_experiment_config(path: str | Path) -> ExperimentConfig:

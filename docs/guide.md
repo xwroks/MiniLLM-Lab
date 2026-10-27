@@ -119,7 +119,7 @@ uv run LLM-Lab console
 | 2 | 预训练（Pretrain） | `uv run python -m pipeline.train.pretrain` |
 | 3 | 监督微调（SFT） | `uv run python -m pipeline.train.sft` |
 | 4 | 偏好对齐（DPO） | `uv run python -m pipeline.train.dpo` |
-| 5 | 启动推理服务 | `uv run python -m pipeline.serve.server` |
+| 5 | 启动推理服务 | `uv run LLM-Lab serve` |
 
 > **推理服务小知识**：启动时会**自动**按 `dpo_best → sft_best → pretrain_best` 的顺序加载最新的
 > checkpoint，也可以用 `--checkpoint 路径` 手动指定。服务端口为 8998，接口与 OpenAI 兼容。

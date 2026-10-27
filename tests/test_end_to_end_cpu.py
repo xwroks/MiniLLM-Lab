@@ -16,16 +16,16 @@ def test_train_resume_evaluate_generate_and_api_on_cpu():
     from llm_lab.api import create_app
     from llm_lab.evaluation import Evaluator
     from llm_lab.inference import GenerationEngine, GenerationRequest
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
     from llm_lab.training import (
         CheckpointCompatibility,
         CheckpointManager,
         PretrainStrategy,
         Trainer,
     )
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM
 
     torch.manual_seed(7)
-    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
+    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
     model = LLMForCausalLM(LLMConfig(
         hidden_size=16, num_layers=1, num_heads=2, num_kv_heads=1,
         vocab_size=len(tokenizer), max_seq_len=64,

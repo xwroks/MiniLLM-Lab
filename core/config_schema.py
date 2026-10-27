@@ -1,4 +1,9 @@
-"""LLM-Lab 类型化配置与约束。"""
+"""LLM-Lab 类型化配置与约束。
+
+这是配置体系的**唯一定义处**，位于最底层的 ``core`` 包：
+``llm_lab``、``pipeline`` 与教学示例都从这里取同一份定义，
+避免出现"两套字段名不一样"的漂移。
+"""
 
 from __future__ import annotations
 

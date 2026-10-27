@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT_DIR))
 from core.hardware import detect_hardware, resolve_device
 from core.output import configure_console_output
 from llm_lab.inference import GenerationEngine, GenerationRequest
-from pipeline.model.architecture import LLMConfig, LLMForCausalLM
+from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 
 SEQ_LEN = 128
 
@@ -65,7 +65,7 @@ def main():
 
     # 第 2 步：加载 tokenizer + 创建迷你 Transformer
     print("[2/4] 加载 tokenizer 和创建模型...")
-    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "pipeline" / "model"))
+    tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
     print(f"  tokenizer 词表大小: {len(tokenizer)}")
 
     config = LLMConfig(

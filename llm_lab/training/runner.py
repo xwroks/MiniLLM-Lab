@@ -21,8 +21,8 @@ from llm_lab.data import (
     MemmapDataset,
     fingerprint_tokenizer_directory,
 )
-from pipeline.model.architecture import LLMConfig, LLMForCausalLM
-from pipeline.train.trainer import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
+from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
+from llm_lab.training.engine import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
 
 from .artifacts import RunArtifacts
 from .checkpoints import CheckpointCompatibility, CheckpointManager, _replace_with_retry

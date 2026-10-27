@@ -34,7 +34,7 @@ def main():
 
     # 加载 tokenizer
     print("[1] 加载 tokenizer...")
-    tokenizer_path = ROOT_DIR / "pipeline" / "model"
+    tokenizer_path = ROOT_DIR / "llm_lab" / "model"
     tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_path))
     print("  ✅ tokenizer 加载完成")
     print(f"  词表大小: {len(tokenizer)}")

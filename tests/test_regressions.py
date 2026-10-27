@@ -87,7 +87,7 @@ def test_config_validation_reports_field_paths():
 def test_runtime_plan_uses_configured_warning_threshold():
     """显存警告阈值必须从用户配置进入运行计划。"""
     from core.config import load_config
-    from pipeline.train.trainer import build_stage_plan
+    from llm_lab.training.engine import build_stage_plan
 
     config = copy.deepcopy(load_config())
     config.hardware.auto_tune = False
@@ -112,7 +112,7 @@ def test_quickstart_masks_padding_labels():
 @regression
 def test_prepare_offline_missing_data_has_actionable_error():
     """离线预处理不得尝试网络，缺失文件时应说明放置位置。"""
-    import pipeline.data.prepare as prepare
+    import llm_lab.data.prepare as prepare
 
     with tempfile.TemporaryDirectory() as tmpdir:
         original = prepare.RAW_DIR
@@ -131,7 +131,7 @@ def test_prepare_offline_missing_data_has_actionable_error():
 @regression
 def test_generate_respects_full_context_boundary():
     """已占满上下文的 prompt 应原样返回，不得越过 RoPE 上限。"""
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM, generate
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM, generate
 
     config = LLMConfig(
         hidden_size=32, num_layers=1, num_heads=4,
@@ -146,7 +146,7 @@ def test_generate_respects_full_context_boundary():
 @regression
 def test_zero_temperature_is_greedy():
     """temperature=0 必须是确定性贪心，而不是近零温度的随机采样。"""
-    from pipeline.model.architecture import _sample_next_token
+    from llm_lab.model.architecture import _sample_next_token
 
     logits = torch.tensor([[0.1, 2.0, 1.9]])
     for _ in range(5):
@@ -156,7 +156,7 @@ def test_zero_temperature_is_greedy():
 @regression
 def test_generate_tracks_eos_per_batch_item():
     """批量生成应分别跟踪完成状态，不能对多元素 Tensor 调用 item。"""
-    from pipeline.model.architecture import LLMConfig, LLMForCausalLM, generate
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM, generate
 
     torch.manual_seed(0)
     config = LLMConfig(
@@ -172,7 +172,7 @@ def test_generate_tracks_eos_per_batch_item():
 @regression
 def test_partial_accumulation_group_uses_actual_size():
     """最后不足完整累积步数的一组必须按实际 micro step 数归一化。"""
-    from pipeline.train.trainer import accumulation_group_size
+    from llm_lab.training.engine import accumulation_group_size
 
     sizes = [accumulation_group_size(i, total=5, configured=4) for i in range(5)]
     assert sizes == [4, 4, 4, 4, 1]
@@ -187,7 +187,7 @@ def test_partial_accumulation_group_uses_actual_size():
 @regression
 def test_oom_retry_is_bounded_and_calls_rollback():
     """OOM 重试必须有限，每次重试前必须执行回滚。"""
-    from pipeline.train.trainer import run_with_oom_retries
+    from llm_lab.training.engine import run_with_oom_retries
 
     attempts = []
     rollbacks = []
@@ -225,7 +225,7 @@ def test_oom_retry_is_bounded_and_calls_rollback():
 @regression
 def test_latest_checkpoint_uses_numeric_epoch_order():
     """epoch10 必须比 epoch9 新，不能按文件名字典序选择。"""
-    import pipeline.train.trainer as trainer
+    import llm_lab.training.engine as trainer
 
     with tempfile.TemporaryDirectory() as tmpdir:
         original = trainer.CKPT_DIR

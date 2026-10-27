@@ -37,7 +37,7 @@ from core.hardware import (
     resolve_device,
 )
 from core.output import configure_console_output
-from pipeline.model.architecture import (
+from llm_lab.model.architecture import (
     LLMConfig,
     LLMForCausalLM,
     flash_self_attention,

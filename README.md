@@ -123,8 +123,7 @@ Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.
 数据格式、公开数据转换和 `--stages` 用法见 [训练数据指南](docs/data-guide.md)。
 
 训练默认自动从完整状态 checkpoint 恢复；传 `--no-resume` 可重新开始。服务默认只监听
-`127.0.0.1:8998`，且只允许一个生成任务占用模型。旧的 `python -m pipeline.train.*`
-与 `python -m pipeline.serve.server` 入口继续可用。
+`127.0.0.1:8998`，且只允许一个生成任务占用模型。`python -m pipeline.train.*` 兼容入口继续可用。
 
 资源档位：`minimal` 优先最低峰值，`balanced` 兼顾速度与容量，`throughput` 在显存充足时优先吞吐。
 显式配置始终覆盖档位；`auto` 表示继续交给档位或硬件决策。架构与实测见
@@ -207,26 +206,26 @@ LLM-Lab/
 │
 ├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
 │   ├── cli.py             #   统一命令行：doctor/prepare/ready/train/evaluate/generate/serve/benchmark/console
-│   ├── config/            #   类型化配置（schema + loader）
-│   ├── training/          #   可恢复训练器、版本化 checkpoint、DPO 参考缓存、阶段策略
-│   ├── data/              #   memmap 数据集、长度分桶采样器
+│   ├── config/            #   类型化配置的再导出（定义在 core/config_schema.py）
+│   ├── model/             #   Transformer 架构 + tokenizer 资源（唯一实现）
+│   ├── training/          #   训练内核、阶段策略、可恢复训练器、版本化 checkpoint、DPO 参考缓存
+│   ├── data/              #   memmap 数据集、长度分桶采样器、数据预处理
 │   ├── inference/         #   统一生成引擎（含 KV cache 流式生成）
 │   ├── evaluation/        #   评估器与可重复基准测试
 │   ├── readiness/         #   doctor 环境诊断 + ready 训练就绪门禁
 │   ├── runtime/           #   资源档位（minimal/balanced/throughput）
 │   ├── console/           #   本地训练控制台（FastAPI + SQLite + WebSocket + 前端 SPA）
-│   └── api/               #   OpenAI 兼容推理 API schemas
+│   └── api/               #   OpenAI 兼容推理 API 与服务
 │
-├── core/                   # 教学核心：配置与硬件自适应
-│   ├── config.py           #   配置加载、显存估算
+├── core/                   # 基础层：所有其它层都依赖它
+│   ├── config_schema.py    #   类型化配置与约束（唯一定义处）
+│   ├── config_loader.py    #   配置文件加载
+│   ├── config.py           #   配置读取 + 显存预算估算
 │   ├── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │   └── output.py           #   控制台输出兼容
 │
-├── pipeline/               # 教学参考实现
-│   ├── data/prepare.py     #   数据预处理（本地数据/可配置数据集 + tokenize + memmap）
-│   ├── model/architecture.py # 模型架构（SDPA/GQA/KV Cache，教学版）
-│   ├── train/              #   训练脚本（pretrain / sft / dpo）
-│   └── serve/server.py     #   推理服务（OpenAI 兼容）
+├── pipeline/               # 脚本层：只放训练入口
+│   └── train/              #   pretrain / sft / dpo 入口
 │
 ├── labs/                   # 30 个概念实验（01–30）
 ├── experiments/            # 3 个对比实验（注意力 / 性能优化 / MoE 蒸馏）

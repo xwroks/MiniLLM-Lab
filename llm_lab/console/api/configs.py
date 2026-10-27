@@ -9,7 +9,7 @@ import yaml
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from llm_lab.config.schema import ExperimentConfig
+from core.config_schema import ExperimentConfig
 
 router = APIRouter()
 

@@ -28,6 +28,17 @@
 
 ### 变更
 
+- 包依赖方向改为单向 `core ← llm_lab ← pipeline`：
+  - `llm_lab/config/schema.py` → `core/config_schema.py`，`loader.py` → `core/config_loader.py`，
+    `default_config.yaml` → `core/default_config.yaml`；`llm_lab/config/` 变成再导出的兼容层；
+  - `pipeline/model/architecture.py` → `llm_lab/model/architecture.py`，
+    tokenizer 资源随之迁到同一包；`pipeline/` 不再持有模型定义；
+  - `pipeline/train/trainer.py` → `llm_lab/training/engine.py`，
+    `pipeline/serve/server.py` → `llm_lab/api/server.py`，
+    `pipeline/data/prepare.py` → `llm_lab/data/prepare.py`；`pipeline/` 只剩训练入口脚本；
+  - `core/config.py` 里重复定义的 `ModelConfig` 与 `MODEL_PRESETS` 改为从
+    `core/config_schema.py` 再导出，消除双轨定义；
+  - 新增 `tests/test_package_layers.py` 锁死依赖方向与「配置类型只定义一次」。
 - 版本号按指定值由 `1.0.5` 调整为 `1.22.5`；`VERSION`、站点、
   `CHANGELOG.md` 与 `HISTORY.md` 同步更新。
 - `docs/v1/bump_version.py` 成为版本号的唯一写入入口：一次同步 `docs/v1/VERSION`、

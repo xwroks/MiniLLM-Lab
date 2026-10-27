@@ -24,15 +24,20 @@ CLI / 旧兼容脚本 / Chat Completions API
                   DPO Reference Cache
 ```
 
-- `llm_lab.config`：类型化配置、跨字段校验和规范化指纹。
+- `core.config_schema`：类型化配置、跨字段校验和规范化指纹（唯一定义处）。
+- `core.hardware`：硬件探测、精度选择与实测校准，训练内核的基础设施。
+- `llm_lab.config`：类型化配置的再导出层，保证既有 import 路径可用。
+- `llm_lab.model`：Transformer 架构与 tokenizer 资源（全项目唯一的模型实现）。
 - `llm_lab.runtime`：`minimal`、`balanced`、`throughput` 三档纯决策；优先级固定为用户显式值、档位默认、硬件自动值。
 - `llm_lab.data`：版本化 manifest、memmap 数据集、实际长度和确定性分桶。
-- `llm_lab.training`：统一状态机、阶段策略、完整 checkpoint、OOM 计算块降级、DPO 参考缓存和运行产物。
+- `llm_lab.training`：训练内核、统一状态机、阶段策略、完整 checkpoint、OOM 计算块降级、DPO 参考缓存和运行产物。
 - `llm_lab.evaluation`：按有效 token/样本加权的评估器和可重复资源基准。
 - `llm_lab.inference`：上下文预算、KV cache 生成、真实逐 token 流式输出和 usage 语义。
 - `llm_lab.api`：严格请求模型、单槽默认并发、SSE 清理和本地安全默认值。
-- `pipeline.*`：教学实现与向后兼容入口，不再拥有第二套训练或推理语义。
+- `pipeline.*`：训练入口脚本层，只做参数解析与调用，不再拥有第二套训练或推理语义。
 - `llm_lab.console`：仅本机控制面、显式任务状态机、独立 worker、十秒遥测汇总、告警与重启证据对账；空闲控制面不导入 PyTorch。
+
+包依赖方向固定为单向 `core ← llm_lab ← pipeline`，由 `tests/test_package_layers.py` 守护。
 
 ## 关键不变量
 
@@ -55,4 +60,6 @@ CLI / 旧兼容脚本 / Chat Completions API
 
 ## 兼容边界
 
-旧的 `python -m pipeline.train.pretrain|sft|dpo` 和 `python -m pipeline.serve.server` 仍可用，但新功能以 `python -m llm_lab.cli` 或安装后的 `LLM-Lab` 为主。HTTP 只实现 Chat Completions 的文本子集，不包含认证、工具调用、图片、音频或多模型路由。
+`python -m pipeline.train.pretrain|sft|dpo` 仍可用，但新功能以 `python -m llm_lab.cli` 或安装后的 `LLM-Lab` 为主。HTTP 只实现 Chat Completions 的文本子集，不包含认证、工具调用、图片、音频或多模型路由。
+
+`llm_lab.config` 作为兼容层继续可用，但配置类型的唯一定义处是 `core.config_schema`；新代码请直接引用后者。

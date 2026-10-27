@@ -36,7 +36,7 @@ class MiniMHA(nn.Module):
             raise ValueError(f"d_model={d_model} 必须能被 n_heads={n_heads} 整除")
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
-        # 和 pipeline/model/architecture.py 一致：投影层不带 bias
+        # 和 llm_lab/model/architecture.py 一致：投影层不带 bias
         self.q_proj = nn.Linear(d_model, d_model, bias=False)
         self.k_proj = nn.Linear(d_model, d_model, bias=False)
         self.v_proj = nn.Linear(d_model, d_model, bias=False)
