@@ -12,7 +12,7 @@
 <body data-chapter="ch15">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.30</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -193,11 +193,11 @@ self.ffn = nn.Sequential(
 </div><p>实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成（原论文 base=10000），FFN 用 <code>nn.Sequential</code> 定义（线性→GELU→线性），残差连接是 <code>x + sublayer(norm(x))</code>。堆叠 N 个这样的 Block 就是完整的 Transformer。</p>
 <div class="code-ref">对应代码：labs/14_transformer.py、llm_lab/model/architecture.py</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../../diagrams/transformer-overview.svg" alt="Transformer 一次前向" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/transformer-overview.svg" alt="Transformer 一次前向" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">从 Token IDs 到下一个词的概率：Embedding → RoPE → N 层 Block → LM Head</figcaption>
 </figure>
 <figure style="margin:24px 0;text-align:center">
-<img src="../../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：残差直通给梯度一条高速公路，LayerNorm 稳定尺度</figcaption>
         </figure>
 <p><a href="demos/residual.html">打开残差开关 →</a></p>

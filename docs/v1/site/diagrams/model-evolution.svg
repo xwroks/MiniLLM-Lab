@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 920 320" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <style>
+    .label { font-size: 12px; fill: #5A6172; }
+    .small { font-size: 10px; fill: #6B7280; }
+    .line { stroke-dasharray: 6 5; animation: flow 2s linear infinite; }
+    .pulse { animation: pulse 4s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -22; } }
+    @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .line, .pulse { animation: none; } }
+  </style>
+  <rect width="920" height="320" fill="#FAF8F5"/>
+  <text x="460" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">语言模型演进：每一代都在解上一代的死结</text>
+  <text x="460" y="54" text-anchor="middle" class="label">N-gram → 词向量 → FFNN → RNN → LSTM → 注意力 → Transformer</text>
+
+  <g>
+    <rect x="20" y="110" width="105" height="66" rx="9" fill="#f1f5f9" stroke="#94a3b8" class="pulse"/>
+    <text x="72" y="138" text-anchor="middle" class="label" font-weight="700">N-gram</text>
+    <text x="72" y="158" text-anchor="middle" class="small">稀疏 / 固定窗口</text>
+
+    <rect x="145" y="110" width="105" height="66" rx="9" fill="#dbeafe" stroke="#3b82f6" class="pulse" style="animation-delay:.4s"/>
+    <text x="197" y="138" text-anchor="middle" class="label" font-weight="700">词向量</text>
+    <text x="197" y="158" text-anchor="middle" class="small">语义变成方向</text>
+
+    <rect x="270" y="110" width="105" height="66" rx="9" fill="#dcfce7" stroke="#22c55e" class="pulse" style="animation-delay:.8s"/>
+    <text x="322" y="138" text-anchor="middle" class="label" font-weight="700">FFNN LM</text>
+    <text x="322" y="158" text-anchor="middle" class="small">缓解稀疏</text>
+
+    <rect x="395" y="110" width="105" height="66" rx="9" fill="#fef3c7" stroke="#f59e0b" class="pulse" style="animation-delay:1.2s"/>
+    <text x="447" y="138" text-anchor="middle" class="label" font-weight="700">RNN</text>
+    <text x="447" y="158" text-anchor="middle" class="small">记忆但难并行</text>
+
+    <rect x="520" y="110" width="105" height="66" rx="9" fill="#fde68a" stroke="#d97706" class="pulse" style="animation-delay:1.6s"/>
+    <text x="572" y="138" text-anchor="middle" class="label" font-weight="700">LSTM</text>
+    <text x="572" y="158" text-anchor="middle" class="small">门控记忆</text>
+
+    <rect x="645" y="110" width="105" height="66" rx="9" fill="#ede9fe" stroke="#8b5cf6" class="pulse" style="animation-delay:2s"/>
+    <text x="697" y="138" text-anchor="middle" class="label" font-weight="700">注意力</text>
+    <text x="697" y="158" text-anchor="middle" class="small">全局并行</text>
+
+    <rect x="770" y="110" width="130" height="66" rx="9" fill="#fee2e2" stroke="#ef4444" class="pulse" style="animation-delay:2.4s"/>
+    <text x="835" y="138" text-anchor="middle" class="label" font-weight="700">Transformer</text>
+    <text x="835" y="158" text-anchor="middle" class="small">可堆叠 / 可扩展</text>
+  </g>
+
+  <g stroke="#94a3b8" stroke-width="2" fill="none" class="line">
+    <line x1="127" y1="143" x2="141" y2="143" marker-end="url(#a)"/>
+    <line x1="252" y1="143" x2="266" y2="143" marker-end="url(#a)"/>
+    <line x1="377" y1="143" x2="391" y2="143" marker-end="url(#a)"/>
+    <line x1="502" y1="143" x2="516" y2="143" marker-end="url(#a)"/>
+    <line x1="627" y1="143" x2="641" y2="143" marker-end="url(#a)"/>
+    <line x1="752" y1="143" x2="766" y2="143" marker-end="url(#a)"/>
+  </g>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
+
+  <text x="460" y="240" text-anchor="middle" class="small">关键因果链：没见过的组合 → 用连续向量泛化 → 记忆历史 → 并行看全局 → 可堆叠的大模型</text>
+</svg>

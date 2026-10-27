@@ -36,6 +36,10 @@
 
 ### 变更
 
+- **站点改为自包含**：章节里的教学插图原本指向 `docs/diagrams/`（构建时改写成
+  `../../diagrams/` 逃出站点目录），因此 `docs/v1/site/` 只能连同整个仓库一起看，
+  单独拷走或部署到静态服务器时图片全部 404。现在构建会把 `docs/diagrams/` 复制到
+  `site/diagrams/` 并把引用改成站内相对路径，与 `site/assets`、`site/demos` 的做法一致。
 - **配置校验收敛为单一来源**：`core.config.validate_config()` 此前是一份独立的
   规则表，与加载时调用的 `ExperimentConfig.validate()` 覆盖范围不同（各自漏掉对方的
   检查，例如 `dpo.beta`、`hardware.precision`、`data.files`）。现在前者直接委托后者，

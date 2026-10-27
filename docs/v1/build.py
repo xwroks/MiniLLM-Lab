@@ -32,6 +32,9 @@ LAYOUT = Path(__file__).resolve().parent / "v1.css"
 DIAGRAM_ANIM = ROOT / "docs" / "v1" / "diagram-anim.css"
 DEMOS = ROOT / "docs" / "v1" / "demos"
 ASSETS = Path(__file__).resolve().parent / "assets"
+# 章节里引用的教学插图（`docs/diagrams/*.svg`）。构建时整目录复制进 site/，
+# 让 `docs/v1/site/` 成为可以单独拷走/部署的完整站点。
+DIAGRAMS = ROOT / "docs" / "diagrams"
 # 站点版本保存在同目录 VERSION 文件；每次修改先计算并递增（见 bump_version.py）。
 VERSION_FILE = Path(__file__).resolve().parent / "VERSION"
 SITE_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()
@@ -164,8 +167,8 @@ def rewrite_for_site(body: str) -> str:
     body = body.replace('src="site/assets/', 'src="assets/')
     body = body.replace('href="../site/demos/', 'href="demos/')
     body = body.replace('href="site/demos/', 'href="demos/')
-    body = body.replace('src="../diagrams/', 'src="../../diagrams/')
-    body = body.replace('href="../diagrams/', 'href="../../diagrams/')
+    body = body.replace('src="../diagrams/', 'src="diagrams/')
+    body = body.replace('href="../diagrams/', 'href="diagrams/')
     return body
 
 
@@ -561,6 +564,8 @@ def build_site(
         shutil.copy2(DIAGRAM_ANIM, out_dir / "diagram-anim.css")
     if DEMOS.exists():
         shutil.copytree(DEMOS, out_dir / "demos", dirs_exist_ok=True)
+    if DIAGRAMS.exists():
+        shutil.copytree(DIAGRAMS, out_dir / "diagrams", dirs_exist_ok=True)
     if ASSETS.exists():
         shutil.copytree(ASSETS, out_dir / "assets", dirs_exist_ok=True)
 

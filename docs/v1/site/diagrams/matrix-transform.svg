@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 780 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <style>
+    .label { font-size: 13px; fill: #5A6172; }
+    .small { font-size: 11px; fill: #6B7280; }
+    .ghost { fill: none; stroke-dasharray: 6 5; opacity: .6; }
+    .flow { stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+  </style>
+  <rect width="780" height="380" fill="#FAF8F5"/>
+  <text x="390" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">矩阵就是一次线性变换</text>
+  <text x="390" y="54" text-anchor="middle" class="label">[[2, 0], [0, 0.5]]：横向拉长 2 倍，纵向压扁一半</text>
+
+  <!-- left unit square -->
+  <line x1="50" y1="260" x2="250" y2="260" stroke="#cbd5e1"/>
+  <line x1="70" y1="280" x2="70" y2="90" stroke="#cbd5e1"/>
+  <rect x="70" y="120" width="120" height="120" fill="rgba(59,130,246,.15)" stroke="#3b82f6" stroke-width="2"/>
+  <text x="130" y="300" text-anchor="middle" class="small">原正方形</text>
+  <text x="130" y="318" text-anchor="middle" class="small">(0,0)…(1,1)</text>
+
+  <!-- arrow -->
+  <line x1="270" y1="190" x2="330" y2="190" stroke="#94a3b8" stroke-width="2.5" class="flow" marker-end="url(#a)"/>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+  <text x="300" y="176" text-anchor="middle" class="small">× 矩阵</text>
+
+  <!-- right target ghost and morphing polygon -->
+  <line x1="340" y1="260" x2="740" y2="260" stroke="#cbd5e1"/>
+  <line x1="360" y1="280" x2="360" y2="90" stroke="#cbd5e1"/>
+  <rect x="360" y="180" width="240" height="60" fill="rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1.75" class="ghost"/>
+  <polygon fill="rgba(99,102,241,.18)" stroke="#4F46E5" stroke-width="2.5">
+    <animate attributeName="points" dur="5s" repeatCount="indefinite"
+      values="70,240 190,240 190,120 70,120; 360,240 600,240 600,180 360,180; 70,240 190,240 190,120 70,120"/>
+  </polygon>
+  <text x="480" y="300" text-anchor="middle" class="small">变换后的图形</text>
+  <text x="480" y="318" text-anchor="middle" class="small">宽度 ×2，高度 ×0.5</text>
+
+  <!-- matrix -->
+  <rect x="590" y="80" width="150" height="80" rx="9" fill="#ffffff" stroke="#E2DED7"/>
+  <text x="665" y="106" text-anchor="middle" class="small">变换矩阵 W</text>
+  <text x="665" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 2   0 ]</text>
+  <text x="665" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 0  0.5]</text>
+
+  <text x="390" y="352" text-anchor="middle" class="small">神经网络的一层就是 y = Wx + b；W 的元素是可学习参数</text>
+</svg>

@@ -32,11 +32,15 @@ docs/v1/site/ch0.html ...      分章 HTML（00–33 + 12B）
 docs/v1/site/basics.html       基础卷
 docs/v1/site/exercises.html    章节练习索引
 docs/v1/site/search.html       搜索（索引内联在页面里）
+docs/v1/site/{assets,demos,diagrams}/   站点自带素材（构建时复制）
 docs/v1/book.md                整书 Markdown
 docs/index.html                跳转页（由构建生成）
 ```
 
 站点入口：[`site/index.html`](site/index.html)。
+
+`docs/v1/site/` 是**自包含**的：图片、交互演示与样式都在目录内，
+可以整个拷走或直接部署到任意静态服务器，不需要 `docs/` 的其余部分。
 
 ## 内容源格式
 

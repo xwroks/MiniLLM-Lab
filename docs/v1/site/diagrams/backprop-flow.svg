@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 860 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <style>
+    .label { font-size: 13px; fill: #5A6172; }
+    .small { font-size: 11px; fill: #6B7280; }
+    .forward { stroke-dasharray: 7 5; animation: flow 1.6s linear infinite; }
+    .backward { stroke-dasharray: 7 5; animation: flow 2.2s linear infinite reverse; }
+    .glow { animation: glow 2.6s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -24; } }
+    @keyframes glow { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .forward, .backward, .glow { animation: none; } }
+  </style>
+  <rect width="860" height="380" fill="#FAF8F5"/>
+  <text x="430" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">前向传播 vs 反向传播</text>
+  <text x="430" y="54" text-anchor="middle" class="label">前向算预测和 loss；反向用链式法则把误差逐层传回去</text>
+
+  <rect x="50" y="110" width="120" height="60" rx="9" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+  <text x="110" y="136" text-anchor="middle" class="label" font-weight="700">输入 x</text>
+  <text x="110" y="156" text-anchor="middle" class="small">(B, d)</text>
+
+  <rect x="240" y="110" width="140" height="60" rx="9" fill="#eef2ff" stroke="#4F46E5" stroke-width="2"/>
+  <text x="310" y="136" text-anchor="middle" class="label" font-weight="700">w · x + b</text>
+  <text x="310" y="156" text-anchor="middle" class="small">线性变换</text>
+
+  <rect x="450" y="110" width="120" height="60" rx="9" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+  <text x="510" y="136" text-anchor="middle" class="label" font-weight="700">预测 ŷ</text>
+  <text x="510" y="156" text-anchor="middle" class="small">activation</text>
+
+  <rect x="640" y="110" width="140" height="60" rx="9" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="glow"/>
+  <text x="710" y="136" text-anchor="middle" class="label" font-weight="700">损失 L</text>
+  <text x="710" y="156" text-anchor="middle" class="small">标量</text>
+
+  <g stroke="#3b82f6" stroke-width="2.5" fill="none" class="forward">
+    <line x1="172" y1="140" x2="236" y2="140" marker-end="url(#af)"/>
+    <line x1="382" y1="140" x2="446" y2="140" marker-end="url(#af)"/>
+    <line x1="572" y1="140" x2="636" y2="140" marker-end="url(#af)"/>
+  </g>
+  <defs>
+    <marker id="af" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3b82f6"/></marker>
+    <marker id="ab" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef4444"/></marker>
+  </defs>
+
+  <!-- backward arrows -->
+  <g stroke="#ef4444" stroke-width="2.5" fill="none" class="backward">
+    <path d="M 700 180 C 700 250, 540 250, 520 214" marker-end="url(#ab)"/>
+    <path d="M 470 214 C 430 270, 330 270, 320 214" marker-end="url(#ab)"/>
+    <path d="M 250 214 C 210 270, 140 270, 130 214" marker-end="url(#ab)"/>
+  </g>
+  <text x="610" y="250" class="small" fill="#dc2626">dL/dŷ</text>
+  <text x="410" y="286" class="small" fill="#dc2626">dL/dw</text>
+  <text x="200" y="286" class="small" fill="#dc2626">dL/dx</text>
+
+  <text x="430" y="340" text-anchor="middle" class="small">每一条红色箭头 = 一次链式法则：上层梯度 × 本层导数</text>
+  <text x="430" y="362" text-anchor="middle" class="small">层数越深，梯度连乘越多——这正是残差/LayerNorm 要解决的问题</text>
+</svg>

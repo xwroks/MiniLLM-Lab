@@ -12,7 +12,7 @@
 <body data-chapter="ch4">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.30</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -178,7 +178,7 @@ x.grad.zero_()  # 清空梯度，避免下一步累加
 </div><p><code>requires_grad=True</code> 告诉 PyTorch 跟踪这个变量，<code>.backward()</code> 自动用链式法则算梯度，<code>x.grad</code> 就是算好的梯度值。更新参数时用 <code>torch.no_grad()</code> 暂停梯度记录，更新后必须 <code>x.grad.zero_()</code>，否则下一步的梯度会累加。</p>
 <div class="code-ref">对应代码：labs/03_gradient.py</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../../diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：球沿损失曲线下山，接近谷底时梯度自动变小</figcaption>
         </figure>
 <p><a href="demos/gradient.html">打开梯度下降演示 →</a></p>
