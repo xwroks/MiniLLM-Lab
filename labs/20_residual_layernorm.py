@@ -128,3 +128,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `use_norm` 改成 `False`"""
+EXPECT = """激活尺度不稳定，深层梯度更抖"""

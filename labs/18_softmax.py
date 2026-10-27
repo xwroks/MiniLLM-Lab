@@ -97,3 +97,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把温度列表改成 `(0.05, 1.0, 5.0)`"""
+EXPECT = """低温度接近 one-hot，高温度接近均匀"""

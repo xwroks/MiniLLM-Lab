@@ -36,6 +36,7 @@ ROOT_DIR = _PROJECT_ROOT
 __all__ = [
     "ROOT_DIR",
     "banner",
+    "check",
     "configure_console_output",
     "expect",
     "key_points",
@@ -80,3 +81,16 @@ def next_step(hint: str) -> None:
     """打印"下一步"指引。"""
     print(f"  👉 下一步：{hint}")
     print()
+
+
+def check(condition: bool, message: str) -> None:
+    """验证一条数值/结构断言，失败时以非零码退出。
+
+    目的：让"你应该看到"从人工目测变成机器可验证——
+    读者跑完看到 ✅，CI 跑出 ❌ 就知道实验结论已经不成立了。
+    """
+    if condition:
+        print(f"  ✅ 校验通过：{message}")
+        return
+    print(f"  ❌ 校验失败：{message}")
+    raise SystemExit(1)

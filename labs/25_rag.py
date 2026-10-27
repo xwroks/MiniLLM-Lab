@@ -123,3 +123,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `top_k` 从 `3` 改成 `1` / `5`"""
+EXPECT = """召回更少/更多，噪声也增加"""

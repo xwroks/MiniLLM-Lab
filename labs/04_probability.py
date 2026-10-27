@@ -138,3 +138,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `logits` 里「吃」的 `3.0` 改成 `0.0`"""
+EXPECT = """最高分变成「我」，而目标仍是「吃」，交叉熵明显变大"""

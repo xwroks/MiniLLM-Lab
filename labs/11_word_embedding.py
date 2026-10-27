@@ -105,3 +105,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `hidden_size` 从 `64` 改成 `8`"""
+EXPECT = """参数量从 64,000 降到 8,000，每个 token 能表达的信息变少"""

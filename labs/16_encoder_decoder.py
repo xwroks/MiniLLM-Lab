@@ -140,3 +140,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `seq_len` 从 `6` 改成 `10`"""
+EXPECT = """双向/因果两种掩码都变宽，因果掩码的三角形更明显"""

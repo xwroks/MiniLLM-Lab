@@ -91,8 +91,10 @@ scripts\check.bat
 2. `uv run pytest -q` —— 全量测试；
 3. `uv run python scripts\audit\check_links.py` —— 链接与锚点审计；
 4. `uv run python scripts\audit\check_commands.py` —— 文档命令审计；
-5. `uv run python docs\v1\build.py` —— 重建站点；
-6. `uv run pytest -q tests\test_v1_tutorial.py` —— 校验已提交站点与内容源一致。
+5. `uv run python scripts\generate_exercises.py` —— 从 lab 的 `TASK`/`EXPECT`
+   重新生成练习表；
+6. `uv run python docs\v1\build.py` —— 重建站点；
+7. `uv run pytest -q tests\test_v1_tutorial.py` —— 校验已提交站点与内容源一致。
 
 两个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
 因此 `uv run pytest` 本身就能守住链接与命令口径。`.github/workflows/ci.yml`

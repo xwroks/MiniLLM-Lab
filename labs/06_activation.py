@@ -124,3 +124,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 ReLU 换成 tanh"""
+EXPECT = """负半轴不再为 0，曲线更平滑"""

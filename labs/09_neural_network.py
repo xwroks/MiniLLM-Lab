@@ -141,3 +141,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把训练步数从 `100` 改成 `20`"""
+EXPECT = """loss 降得不够，预测误差变大"""

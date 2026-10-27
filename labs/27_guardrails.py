@@ -131,3 +131,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """往 `INJECTION_PATTERNS` 加一条新模式"""
+EXPECT = """命中与拒绝策略变化"""

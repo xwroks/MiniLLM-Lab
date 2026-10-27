@@ -95,3 +95,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把窗口从 `64` 改成 `16`"""
+EXPECT = """注意力对数下降，覆盖变差"""

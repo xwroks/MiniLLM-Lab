@@ -97,3 +97,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """往 `test_sentences` 里加一句中英混合文本"""
+EXPECT = """同一句话的 token 数随切分方式变化"""

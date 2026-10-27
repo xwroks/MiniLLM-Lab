@@ -114,3 +114,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把偏置 `b` 从 `0.1` 改成 `0`"""
+EXPECT = """输出整体平移，激活值变化"""

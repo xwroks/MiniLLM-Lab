@@ -127,3 +127,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 SGD 的 `lr` 从 `0.04` 改成 `0.15`（和 Adam 对齐）"""
+EXPECT = """y 方向曲率是 20，步长因子 `1-0.15×20<0` 且绝对值大于 1，loss 直接发散"""

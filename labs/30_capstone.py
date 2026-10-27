@@ -237,3 +237,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """更换 `DOCS` 或 `run_case` 的问题"""
+EXPECT = """检索命中率和回答质量变化"""

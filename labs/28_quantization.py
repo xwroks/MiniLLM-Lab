@@ -99,3 +99,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 per-channel 那行的 `bits` 从 `8` 改成 `4`"""
+EXPECT = """`max_error` 从约 0.08 跳到约 1.45；`mean_error` 反而和 per-tensor 8bit 接近，说明位宽比粒度更致命"""

@@ -130,3 +130,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """在 `corpus` 末尾追加 `"我", "喜欢", "吃", "梨"` 四个词"""
+EXPECT = """Bigram/Trigram 概率表变化，稀疏性仍在"""

@@ -1,39 +1,45 @@
-"""`docs/exercises.md` 的「改一改」表与真实 lab 文件保持一致。"""
+"""`docs/exercises.md` 的「改一改」表由 labs/ 生成，必须与源保持一致。"""
 
 from __future__ import annotations
 
+import importlib.util
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LABS = ROOT / "labs"
 EXERCISES = ROOT / "docs" / "exercises.md"
+SCRIPT = ROOT / "scripts" / "generate_exercises.py"
 
 
-def lab_numbers() -> list[int]:
-    numbers = []
-    for path in LABS.glob("*.py"):
-        match = re.match(r"(\d{2})_", path.name)
-        if path.name in {"__init__.py", "_common.py"}:
-            continue
-        assert match, f"lab 文件名缺少两位编号前缀: {path.name}"
-        numbers.append(int(match.group(1)))
-    return sorted(numbers)
+def load_generator():
+    spec = importlib.util.spec_from_file_location("generate_exercises", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def table_numbers() -> list[int]:
-    text = EXERCISES.read_text(encoding="utf-8")
-    # 表格行形如：| 01 向量 | 改一改 | 预期现象 |
-    return [int(m) for m in re.findall(r"(?m)^\| (\d{2}) ", text)]
-
-
-def test_every_lab_has_a_rewrite_task_row():
-    labs = lab_numbers()
-    rows = table_numbers()
-    assert rows == labs, (
-        "docs/exercises.md 的「改一改」表与 labs/ 不一致："
-        f"缺少 {sorted(set(labs) - set(rows))}，多出 {sorted(set(rows) - set(labs))}"
+def test_exercises_table_matches_lab_sources():
+    """表格内容必须等于从 labs/ 的 TASK/EXPECT 生成的结果（单一来源）。"""
+    module = load_generator()
+    expected = module.render(module.lab_rows())
+    actual = EXERCISES.read_text(encoding="utf-8")
+    assert module.BEGIN in actual and module.END in actual, (
+        "docs/exercises.md 缺少生成标记，请运行 scripts/generate_exercises.py"
     )
+    start = actual.index(module.BEGIN)
+    stop = actual.index(module.END) + len(module.END)
+    assert actual[start:stop] == expected, (
+        "docs/exercises.md 的「改一改」表与 labs/ 不一致；"
+        "运行 `uv run python scripts/generate_exercises.py` 重新生成"
+    )
+
+
+def test_every_lab_declares_task_and_expect():
+    module = load_generator()
+    rows = module.lab_rows()
+    assert len(rows) == 30, f"应当有 30 个 lab 任务，实际 {len(rows)}"
 
 
 def test_rewrite_task_rows_have_expected_columns():

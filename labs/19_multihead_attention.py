@@ -114,3 +114,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `num_heads` 从 `2` 改成 `4`"""
+EXPECT = """每个头维度变小，模式更分散"""

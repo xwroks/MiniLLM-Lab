@@ -120,3 +120,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把窗口从 `3` 改成 `6`"""
+EXPECT = """带状区域变宽，显存/计算增加"""

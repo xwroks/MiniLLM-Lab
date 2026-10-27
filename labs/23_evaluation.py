@@ -111,3 +111,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把默认阈值 `0.5` 改成 `0.8`"""
+EXPECT = """precision 上升，recall 下降"""

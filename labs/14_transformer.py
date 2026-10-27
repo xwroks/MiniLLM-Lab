@@ -283,3 +283,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `n_heads` 从 `4` 改成 `8`"""
+EXPECT = """head_dim 8→4，Q/K/V/Wo 投影总参数不变"""

@@ -75,3 +75,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `rank` 从 `4` 改成 `2` / `8`"""
+EXPECT = """参数更少/更多，拟合能力变化"""

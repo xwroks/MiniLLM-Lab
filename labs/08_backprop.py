@@ -148,3 +148,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """换一个 `manual_seed`"""
+EXPECT = """数值变化，但手算梯度仍与 PyTorch 一致"""

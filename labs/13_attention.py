@@ -113,3 +113,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """去掉 `√d` 缩放"""
+EXPECT = """权重更尖，softmax 更饱和"""

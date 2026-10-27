@@ -200,3 +200,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把 `max_steps` 从 `4` 改成 `1`，或换成错误工具名"""
+EXPECT = """观察提前停止/失败恢复"""

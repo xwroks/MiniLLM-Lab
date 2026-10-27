@@ -133,3 +133,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# 「改一改」任务：docs/exercises.md 的表格由这里生成
+TASK = """把缩放矩阵改成 `[[1,0],[0,1]]`"""
+EXPECT = """图形不再变化（单位矩阵）"""

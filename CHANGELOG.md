@@ -32,6 +32,12 @@
 
 ### 变更
 
+- `docs/exercises.md` 的「改一改」表改为**从 lab 生成**：每个 lab 末尾声明
+  `TASK` / `EXPECT`，由 `scripts/generate_exercises.py` 渲染表格并接入
+  `scripts/check.bat`，测试校验文档与 lab 源一致。
+- 30 个 lab 补上数值契约：`tests/test_lab_numeric_contracts.py` 校验
+  softmax 概率和为 1、Sigmoid 饱和区梯度≈0、LayerNorm 后 std=1、
+  多头拆分/拼接形状、梯度连乘衰减等关键结论，30 个 lab 全部被覆盖。
 - 章节引入 `archetype` 类型字段（`concept` / `practice` / `capstone` /
   `onboarding` / `survey`），质量门槛按类型校验教学骨架：
   概念章必须有「开场问题 + 最小方案」，实战章必须有「开场问题 + 跑起来」，
