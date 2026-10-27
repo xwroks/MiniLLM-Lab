@@ -66,11 +66,7 @@ def normalize(text: str) -> str:
 
 def chapters():
     build = load_build()
-    return {
-        chapter["id"]: chapter
-        for chapter in build.load_sources(build.DEFAULT_CONTENT)
-        if chapter["id"] != "basics"
-    }
+    return {chapter["id"]: chapter for chapter in build.load_sources(build.DEFAULT_CONTENT)}
 
 
 def test_v1_chapters_meet_content_quality_gate():
@@ -159,6 +155,8 @@ ARCHETYPE_SECTIONS = {
     "capstone": ("开场问题", "跑起来", "验收标准"),
     # 入门引导章：只要求能跑通
     "onboarding": (),
+    # 基础卷：补课性质，不套主线骨架
+    "basics": (),
     # 综述章：不强制教学骨架
     "survey": (),
 }

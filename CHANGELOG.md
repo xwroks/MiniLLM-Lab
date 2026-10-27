@@ -32,6 +32,10 @@
 
 ### 变更
 
+- 基础卷纳入质量门槛：补上 `objectives`（本章目标）、`commands`、
+  `## 总结` / `## 常见错误` / `## 自检` 与 3 题练习（含折叠答案）；
+  站点基础卷页面开始渲染「本章目标」；
+  `tests/test_v1_quality.py` 不再排除 `basics`，基础卷与主线用同一套合同。
 - `docs/dev/` 下 22 个历史文档统一加上「历史文档」横幅，明确"路径/命令可能过时、
   不要照本文执行"，并由 `tests/test_repo_audit.py` 检查横幅齐全。
 - 新增 `scripts/check.sh`（Linux/macOS），与 `scripts/check.bat` 等价的八步门禁；

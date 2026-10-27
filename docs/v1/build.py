@@ -308,6 +308,7 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
         content = (
             '<div class="v1-back"><a href="index.html">← 教程首页</a></div>'
             + chapter_meta(chapter, lookup)
+            + objectives_block(chapter)
             + body
         )
     else:
