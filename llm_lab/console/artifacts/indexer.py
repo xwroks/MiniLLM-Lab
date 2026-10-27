@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from llm_lab.console.store.database import Database
+from llm_lab.hashing import sha256_file
 
 _TEXT_KINDS = {
     ".json": "json",
@@ -42,11 +43,8 @@ class ArtifactRecord:
 
 
 def _fingerprint(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+    """文件字节指纹；实现见 `llm_lab.hashing.sha256_file`。"""
+    return sha256_file(path)
 
 
 class ArtifactIndexer:

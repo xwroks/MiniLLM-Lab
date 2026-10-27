@@ -21,6 +21,7 @@ from llm_lab.data import (
     MemmapDataset,
     fingerprint_tokenizer_directory,
 )
+from llm_lab.hashing import sha256_file
 from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 from llm_lab.training.engine import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
 
@@ -68,14 +69,6 @@ def create_stage_strategy(stage: str, beta: float = 0.1, reference_mode: str = "
     raise ValueError(f"未知训练阶段: {stage}")
 
 
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _data_fingerprint(stage: str, processed_dir: Path) -> str:
     """数据指纹 = meta + val 索引两份文件。
 
@@ -86,7 +79,7 @@ def _data_fingerprint(stage: str, processed_dir: Path) -> str:
     digest = hashlib.sha256()
     for name in (f"{stage}_meta.json", f"{stage}_val_indices.bin"):
         digest.update(name.encode("utf-8"))
-        digest.update(_sha256_file(processed_dir / name).encode("ascii"))
+        digest.update(sha256_file(processed_dir / name).encode("ascii"))
     return digest.hexdigest()
 
 
@@ -204,7 +197,7 @@ def run_training_stage(
     )
     if stage == "dpo" and stage_cfg.reference_mode != "online":
         cache_compatibility = ReferenceCacheCompatibility(
-            checkpoint_fingerprint=_sha256_file(CKPT_DIR / "sft_best.pth"),
+            checkpoint_fingerprint=sha256_file(CKPT_DIR / "sft_best.pth"),
             data_fingerprint=compatibility.data_fingerprint,
             tokenizer_fingerprint=compatibility.tokenizer_fingerprint,
             max_seq_len=stage_cfg.seq_len,

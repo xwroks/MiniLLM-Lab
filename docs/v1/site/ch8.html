@@ -12,7 +12,7 @@
 <body data-chapter="ch8">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.28</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -148,7 +148,7 @@ mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
 ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数似然
 # 训练时：loss.backward() 自动算每个参数对 loss 的梯度
 </code></pre>
-</div><p>MSE 算&quot;预测值和真实值差多少&quot;，交叉熵算&quot;预测概率和真实分布差多少&quot;。实验中用 <code>F.mse_loss</code> 和 <code>F.cross_entropy</code> 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。</p>
+</div><p>MSE 算“预测值和真实值差多少”，交叉熵算“预测概率和真实分布差多少”。实验中用 <code>F.mse_loss</code> 和 <code>F.cross_entropy</code> 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。</p>
 <div class="code-ref">对应代码：labs/07_loss_function.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>

@@ -186,7 +186,7 @@ def test_lr_schedule():
 def test_dpo_loss():
     """测试 DPO 损失函数"""
     print("\n[6/11] 测试 DPO 损失...")
-    from pipeline.train.dpo import dpo_loss
+    from llm_lab.training import dpo_loss
 
     torch.manual_seed(0)
     B = 8

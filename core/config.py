@@ -70,54 +70,12 @@ def load_config(config_path: Path | None = None) -> FullConfig:
 
 
 def validate_config(config: FullConfig) -> None:
-    """集中校验配置，启动前一次性报告所有字段错误。"""
-    errors: list[str] = []
-    model = config.model
-    if model.hidden_size <= 0:
-        errors.append("model.hidden_size 必须大于 0")
-    if model.num_layers <= 0:
-        errors.append("model.num_layers 必须大于 0")
-    if model.num_heads <= 0:
-        errors.append("model.num_heads 必须大于 0")
-    if model.num_kv_heads <= 0:
-        errors.append("model.num_kv_heads 必须大于 0")
-    if model.vocab_size <= 0:
-        errors.append("model.vocab_size 必须大于 0")
-    if model.num_heads > 0 and model.hidden_size % model.num_heads != 0:
-        errors.append("model.hidden_size 必须能被 model.num_heads 整除")
-    if model.num_kv_heads > 0 and model.num_heads % model.num_kv_heads != 0:
-        errors.append("model.num_heads 必须能被 model.num_kv_heads 整除")
+    """集中校验配置，启动前一次性报告所有字段错误。
 
-    for name in ("pretrain", "sft", "dpo"):
-        stage = getattr(config, name)
-        prefix = f"training.{name}"
-        if stage.epochs <= 0:
-            errors.append(f"{prefix}.epochs 必须大于 0")
-        if stage.learning_rate <= 0:
-            errors.append(f"{prefix}.learning_rate 必须大于 0")
-        if stage.seq_len <= 0:
-            errors.append(f"{prefix}.seq_len 必须大于 0")
-        if stage.micro_batch_size is not None and stage.micro_batch_size <= 0:
-            errors.append(f"{prefix}.micro_batch_size 必须大于 0 或为 null")
-        if stage.gradient_accumulation_steps is not None and stage.gradient_accumulation_steps <= 0:
-            errors.append(f"{prefix}.gradient_accumulation_steps 必须大于 0 或为 null")
-    if config.dpo.beta <= 0:
-        errors.append("training.dpo.beta 必须大于 0")
-
-    hardware = config.hardware
-    if hardware.target_effective_batch_size <= 0:
-        errors.append("hardware.target_effective_batch_size 必须大于 0")
-    if not 0 < hardware.warn_threshold <= 1:
-        errors.append("hardware.memory_safety.warn_threshold 必须在 (0, 1] 范围内")
-    if hardware.vram_limit_gb is not None and hardware.vram_limit_gb <= 0:
-        errors.append("hardware.vram_limit_gb 必须大于 0 或为 null")
-    if hardware.on_oom not in ("auto_reduce", "error"):
-        errors.append("hardware.memory_safety.on_oom 只能是 auto_reduce 或 error")
-    if config.dataset_size not in ("miniature", "standard"):
-        errors.append("training.dataset_size 只能是 miniature 或 standard")
-
-    if errors:
-        raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
+    校验规则只写在 `ExperimentConfig.validate()`（`core.config_schema`）一处，
+    这里直接委托——否则两个入口各有一套规则，迟早会一个放行、一个拒绝。
+    """
+    config.validate()
 
 
 # ============================================

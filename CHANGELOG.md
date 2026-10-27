@@ -9,7 +9,11 @@
 > **教程版本说明（2026-10-24）**：教程版本史已重置，当前 v1 为唯一维护基线；
 > 旧版教程与 v1/v2 双轨记录不再保留。
 
-## [1.22.5] - 2026-10-26
+## [1.22.x 系列] - 2026-10-26 起
+
+> 本段汇总 `1.22.5` 起的连续迭代（条目按新→旧排列）。逐版本的一句话摘要见
+> [`docs/v1/HISTORY.md`](docs/v1/HISTORY.md) 的「版本锚点」表——那份表由
+> `git tag` 自动生成，不会手工漂移；下方条目保留完整细节，按版本倒序阅读即可。
 
 ### 新增
 
@@ -32,6 +36,41 @@
 
 ### 变更
 
+- **配置校验收敛为单一来源**：`core.config.validate_config()` 此前是一份独立的
+  规则表，与加载时调用的 `ExperimentConfig.validate()` 覆盖范围不同（各自漏掉对方的
+  检查，例如 `dpo.beta`、`hardware.precision`、`data.files`）。现在前者直接委托后者，
+  并把 `dpo.beta`、`hardware.vram_limit_gb` 两条规则补进唯一定义处；
+  新增 `tests/test_config_validation_single_source.py` 逐条比对两条路径的结论。
+- **配置项清单补全**：`core/default_config.yaml` 与 `user_config.yaml` 补上
+  `seed`、`hardware.profile`、`training.dpo.reference_mode` 以及三阶段的
+  `micro_batch_size` / `gradient_accumulation_steps`（此前只在代码里有默认值，
+  用户从配置文件里发现不了）。测试会校验「默认配置 = 支持项全集」。
+- **训练脚本层去重**：`pipeline/train/{pretrain,sft,dpo}.py` 三份 argparse 样板
+  收敛到 `pipeline/train/_entry.py`；`dpo.py` 不再反向再导出 `llm_lab` 的训练实现
+  （脚本层只该暴露 `main`）。新增 `tests/test_pipeline_entrypoints.py`，
+  三个入口此前是仅有的「测试从未导入」的模块。
+- **孤儿素材归位**：`docs/diagrams/` 里有 13 张、`docs/v1/assets/` 里有 2 张教学 SVG
+  从未被任何章节引用（`learning-map`、`training-loop`、`backprop-flow`、
+  `transformer-overview`、`dpo-flow`、`sliding-window`、`agent-loop`、
+  `quantization-flow` 等）。已按主题挂到 ch0/ch1/ch3/ch6/ch9/ch10/ch15/ch18/ch20/
+  ch21/ch24/ch29/ch31/ch32 的对应位置；新增 `tests/test_v1_assets.py` 防止再出现孤儿。
+- **修复章节 HTML 伪标签**：ch16 把特殊 token 直接写成 `<bos>` /`<eos>` /`<pad>` /
+  `<unk>`，浏览器会把它们当成未闭合标签，吞掉后面的文字。已转义为实体；
+  新增 `tests/test_v1_html_wellformed.py`，逐个页面用解析器校验标签闭合与重复 id。
+- **修复正文乱码**：`basics.md` 里「梯度方向」的中间两个字被替换成了 U+FFFD（编码事故残留），
+  页面直接显示乱码。已修正，并把中文正文里的 16 处半角双引号统一为“”；
+  新增「全仓不得含 U+FFFD」与「中文正文统一用中文引号」两条测试。
+- **QUALITY.md 数字回归自动校验**：正文净字符区间是手写的，早已与实际不符
+  （1,820–4,858 → 实际 1,923–4,917）。已更新，并加测试：章节改动后区间不匹配会直接失败。
+- **控制台修正**：仪表盘的「资源状态：监控采样将在阶段四接入」是过期占位文案
+  （遥测早已实现），改为指向「系统监控」页；告警卡片同样指向「事件与告警」。
+  另外，缺少会话令牌时前端此前会每 2 秒无限重连、刷出成串 403，现在直接停在
+  offline，不再空转。前端已重新构建并同步到 `llm_lab/console/static`。
+- **去重**：新增 `llm_lab/hashing.py`，训练侧与产物索引两份相同的 sha256 实现收敛为一处；
+  worker 里 `generate`/`serve` 重复的停止探测闭包收敛为 `ControlProbe`。
+- **文档时效性**：`docs/evaluation-report.md` 不再抄写「当前版本 / 当前测试数」这类
+  必然过期的数字，改为指向 `VERSION` 与门禁输出；`CHANGELOG.md` 顶部小节由
+  `[1.22.5]` 改为 `[1.22.x 系列]`，如实说明这一段汇总的是 1.22.5 起的连续迭代。
 - **修复学习率调度 off-by-one**：`get_lr(0)` 恒为 0，而两处调用都从 0 开始，
   导致**第一次参数更新拿到 lr=0、参数一点没动**。
   正式训练（`runner.py` 的 `LambdaLR`）与教学版 `train_loop` 都受影响，

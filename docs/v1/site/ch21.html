@@ -12,7 +12,7 @@
 <body data-chapter="ch21">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.28</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -218,6 +218,10 @@ print(result.finish_reason)  # stop / length
 <h2>总结</h2>
 <p>从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。</p>
 <div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、llm_lab/api/server.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../../diagrams/generation-loop.svg" alt="自回归生成循环" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">每一步：前向 → 采样 → 追加 → 缓存 K/V → 再前向</figcaption>
+</figure>
 <figure style="margin:24px 0;text-align:center">
 <img src="../../diagrams/kv-cache.svg" alt="KV Cache 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：历史 K/V 复用，新 token 只追加一格</figcaption>

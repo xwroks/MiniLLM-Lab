@@ -138,12 +138,23 @@ result = GenerationEngine(model, tokenizer).generate(
 )
 ```
         
-训练好的模型怎么用？给它一个开头（"人工智能"），它一个字一个字地预测下一个最可能的字，重复 20 次就生成了一句话。`temperature` 控制随机性——越低越保守，越高越有创意。
+训练好的模型怎么用？给它一个开头（“人工智能”），它一个字一个字地预测下一个最可能的字，重复 20 次就生成了一句话。`temperature` 控制随机性——越低越保守，越高越有创意。
 
         
 接下来的每一章，就把这条流水线的一个环节拆开来，慢慢讲清楚。
 
 <div class="code-ref">对应代码：quickstart.py（约 170 行，整个项目的最小缩影）</div>
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/pipeline-overview.svg" alt="一次完整的前向与反向流程" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">文字 → Token → Embedding → Transformer → 预测 → 损失 → 更新：一次完整的前向与反向</figcaption>
+</figure>
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/training-stages.svg" alt="三阶段训练" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">预训练 → SFT → DPO：每一阶段的输出，自动成为下一阶段的起点</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>

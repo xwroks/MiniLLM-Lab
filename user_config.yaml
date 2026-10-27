@@ -54,6 +54,18 @@ hardware:
     #   error       = 直接报错，让你手动调整
     on_oom: "auto_reduce"
 
+  # 资源档位：auto / minimal / balanced / throughput
+  #   auto       = 按探测到的显存自动选（推荐）
+  #   minimal    = 4GB 级：最小 batch、最省显存
+  #   balanced   = 8GB 级：默认平衡档
+  #   throughput = 24GB 级：大 batch，追求速度
+  # 对应的显存/seq_len/batch 目标见 docs/architecture.md 的「资源档位」表
+  profile: "auto"
+
+# ---------- 随机种子 ----------
+# 影响初始化、数据打散与可复现性；同一个 seed + 同一份数据 = 同一条 loss 曲线
+seed: 42
+
 # ---------- 模型配置 ----------
 model:
   # 大小档位：tiny / small / standard / custom
@@ -113,3 +125,8 @@ training:
     gradient_accumulation_steps: null
     seq_len: 512
     beta: 0.1                     # DPO 温度系数，控制偏离参考模型的程度
+    # 参考模型打分方式：auto / cache / online
+    #   auto   = 有缓存就用缓存，否则首次计算后缓存（推荐）
+    #   cache  = 只用缓存；缓存缺失时直接报错
+    #   online = 每步实时跑冻结的 ref 模型（更慢、更吃显存）
+    reference_mode: "auto"

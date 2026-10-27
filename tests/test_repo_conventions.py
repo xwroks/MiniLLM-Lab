@@ -73,3 +73,34 @@ def test_unix_scripts_use_lf():
         if b"\r\n" in data:
             offenders.append(path.relative_to(ROOT).as_posix())
     assert offenders == [], f"以下 .sh 含 CRLF 换行: {offenders}"
+
+
+TEXT_SUFFIXES = (
+    ".py",
+    ".md",
+    ".txt",
+    ".yaml",
+    ".yml",
+    ".json",
+    ".toml",
+    ".bat",
+    ".sh",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".css",
+    ".html",
+    ".svg",
+)
+
+
+def test_no_replacement_characters():
+    """U+FFFD 是编码事故的残留：合法 UTF-8，但页面上会显示成乱码。"""
+    offenders = []
+    for suffix in TEXT_SUFFIXES:
+        for path in tracked_files(suffix):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if "\ufffd" in text:
+                offenders.append(path.relative_to(ROOT).as_posix())
+    assert offenders == [], f"以下文件含乱码替换字符 U+FFFD: {sorted(set(offenders))}"

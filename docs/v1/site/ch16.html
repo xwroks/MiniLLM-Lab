@@ -12,7 +12,7 @@
 <body data-chapter="ch16">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.28</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -138,10 +138,10 @@
 <h3>特殊token</h3>
 <p>除了文本token，Tokenizer还定义了一些特殊token：</p>
 <ul>
-<li><strong><bos></strong>：序列开始（Beginning of Sequence）</li>
-<li><strong><eos></strong>：序列结束（End of Sequence），模型生成到这个token就停止</li>
-<li><strong><pad></strong>：填充，把不同长度的序列补齐到相同长度</li>
-<li><strong><unk></strong>：未知词，词表里没有的token</li>
+<li><strong>&lt;bos&gt;</strong>：序列开始（Beginning of Sequence）</li>
+<li><strong>&lt;eos&gt;</strong>：序列结束（End of Sequence），模型生成到这个token就停止</li>
+<li><strong>&lt;pad&gt;</strong>：填充，把不同长度的序列补齐到相同长度</li>
+<li><strong>&lt;unk&gt;</strong>：未知词，词表里没有的token</li>
 </ul>
 <h3>Tokenizer的影响</h3>
 <p>Tokenizer的设计直接影响模型性能：</p>

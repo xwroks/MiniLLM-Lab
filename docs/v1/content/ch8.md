@@ -122,7 +122,7 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
 # 训练时：loss.backward() 自动算每个参数对 loss 的梯度
 ```
         
-MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分布差多少"。实验中用 `F.mse_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
+MSE 算“预测值和真实值差多少”，交叉熵算“预测概率和真实分布差多少”。实验中用 `F.mse_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
 
 <div class="code-ref">对应代码：labs/07_loss_function.py</div>
       

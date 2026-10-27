@@ -12,7 +12,7 @@
 <body data-chapter="ch13">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.28</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -187,7 +187,7 @@ output, h_n = rnn(x)  # output: [1,5,8]，h_n: [1,1,8]
 lstm = nn.LSTM(input_size=4, hidden_size=8, batch_first=True)
 output, (h_n, c_n) = lstm(x)  # LSTM 比 RNN 多一个细胞状态 c_n
 </code></pre>
-</div><p>RNN 逐个处理时间步，把之前的信息存在 <code>h_n</code> 里。LSTM 增加了&quot;细胞状态&quot; <code>c_n</code> 解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。</p>
+</div><p>RNN 逐个处理时间步，把之前的信息存在 <code>h_n</code> 里。LSTM 增加了“细胞状态” <code>c_n</code> 解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。</p>
 <div class="code-ref">对应代码：labs/12_rnn_lstm.py</div>
 <hr class="section-divider">
 <h3>RNN：循环神经网络</h3>

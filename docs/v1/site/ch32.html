@@ -12,7 +12,7 @@
 <body data-chapter="ch32">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.28</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,6 +90,10 @@
 <p>把上下文窗口从 4K 扩到 128K，模型就能记住整本书吗？</p>
 <p>通常不能。长度翻 32 倍，带来的是三个独立的问题：位置编码没见过那么远的位置，注意力和 KV Cache 的成本按平方或线性爆炸，以及关键信息落在中间时被忽略。<strong>把 <code>max_seq_len</code> 调大只是第一步，而且是最便宜的一步。</strong></p>
 <h2>最小方案：三道关一起过</h2>
+<figure style="margin:24px 0;text-align:center">
+<img src="../../diagrams/sliding-window.svg" alt="滑动窗口注意力" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">只看最近 w 个位置：窗口外的分数不计算、不存储，显存从 O(n²) 降到 O(n·w)</figcaption>
+</figure>
 <figure style="margin:22px 0;text-align:center">
   <img src="assets/long-context.svg" alt="长上下文的三道关：位置外推、成本、信息密度" style="width:100%;max-width:820px">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">窗口变长不是单一开关：位置、成本、信息组织要同时设计</figcaption>

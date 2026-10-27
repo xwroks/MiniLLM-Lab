@@ -149,6 +149,11 @@ y = x @ W + b  # → 1×3
 `@` 是矩阵乘法的简写。缩放矩阵 `[[2,0],[0,3]]` 把点 `[1,1]` 变成 `[2,3]`；神经网络每一层就是 `输出 = 激活(输入 @ 权重 + 偏置)`，矩阵乘法是核心计算。
 
 <div class="code-ref">对应代码：labs/02_matrix.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">[[2,0],[0,0.5]] 把正方形横向拉长 2 倍、纵向压扁一半</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>

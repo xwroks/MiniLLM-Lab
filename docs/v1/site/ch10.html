@@ -12,7 +12,7 @@
 <body data-chapter="ch10">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.28</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -179,6 +179,10 @@ for step in range(100):
 </code></pre>
 </div><p>实验用自定义类 <code>nn.Module</code> 定义最小网络（只有一层 <code>nn.Linear</code>），目标是学 y = 2x + 1。<code>nn.MSELoss</code> 算损失，<code>SGD</code> 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。</p>
 <div class="code-ref">对应代码：labs/09_neural_network.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../../diagrams/training-loop.svg" alt="训练循环四步" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">前向 → 损失 → 反向 → 更新，四步一圈，重复到收敛</figcaption>
+</figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">

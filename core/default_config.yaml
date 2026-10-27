@@ -17,19 +17,26 @@ data:
     dpo: dpo.jsonl
 model:
   size_preset: small
+seed: 42
 training:
   dataset_size: miniature
   pretrain:
     epochs: 3
     learning_rate: 5e-4
+    micro_batch_size: null
+    gradient_accumulation_steps: null
     seq_len: 512
   sft:
     epochs: 3
     learning_rate: 2e-5
+    micro_batch_size: null
+    gradient_accumulation_steps: null
     seq_len: 512
   dpo:
     epochs: 1
     learning_rate: 5e-7
+    micro_batch_size: null
+    gradient_accumulation_steps: null
     seq_len: 512
     beta: 0.1
     reference_mode: auto

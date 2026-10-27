@@ -49,8 +49,8 @@ export function DashboardPage({
       <div className="dashboard-grid">
         <DoctorResult status={status} message={error || "任务创建完成，可在任务中心查看"} />
         <div className="card"><h3>当前任务</h3><p>通过任务中心查看实时状态。</p></div>
-        <div className="card"><h3>资源状态</h3><p>监控采样将在阶段四接入。</p></div>
-        <div className="card"><h3>告警</h3><p>当前没有活动告警。</p></div>
+        <div className="card"><h3>资源状态</h3><p>实时采样见「系统监控」页。</p></div>
+        <div className="card"><h3>告警</h3><p>在「事件与告警」页查看。</p></div>
       </div>
     </section>
   );

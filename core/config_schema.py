@@ -208,6 +208,8 @@ class ExperimentConfig:
                 errors.append(f"{prefix}.gradient_accumulation_steps 必须大于 0")
             if name == "dpo" and value.reference_mode not in ("online", "cache", "auto"):
                 errors.append(f"{prefix}.reference_mode 必须是 online、cache 或 auto")
+        if self.dpo.beta <= 0:
+            errors.append("training.dpo.beta 必须大于 0")
         if not 0 < self.hardware.warn_threshold <= 1:
             errors.append("hardware.memory_safety.warn_threshold 必须在 (0, 1] 范围内")
         if self.hardware.device not in ("auto", "cuda", "cpu"):
@@ -220,6 +222,8 @@ class ExperimentConfig:
             errors.append("hardware.memory_safety.on_oom 只能是 auto_reduce 或 error")
         if self.hardware.target_effective_batch_size <= 0:
             errors.append("hardware.target_effective_batch_size 必须大于 0")
+        if self.hardware.vram_limit_gb is not None and self.hardware.vram_limit_gb <= 0:
+            errors.append("hardware.vram_limit_gb 必须大于 0 或为 null")
         if self.hardware.profile not in ("auto", "minimal", "balanced", "throughput"):
             errors.append("hardware.profile 只能是 auto、minimal、balanced 或 throughput")
         if self.dataset_size not in ("miniature", "standard"):

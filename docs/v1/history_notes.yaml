@@ -164,3 +164,8 @@
   date: null
   sha: null
   note: 修复学习率调度首步为 0 的 off-by-one，并补齐打包元数据与过期文档
+
+- version: "1.22.29"
+  date: null
+  sha: null
+  note: 收敛式审计：配置校验单一来源、孤儿素材归位、修复 HTML 伪标签与正文乱码

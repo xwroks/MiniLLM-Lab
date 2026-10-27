@@ -12,7 +12,7 @@
 <body data-chapter="basics">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.28</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.29</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -248,20 +248,20 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
     </div>
   </section>
 <h2>总结</h2>
-<p>这 10 节按&quot;向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型&quot;的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到&quot;为什么这里要归一化&quot;&quot;为什么这一步要停下来&quot;时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。</p>
+<p>这 10 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型”的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。</p>
 <h2>常见错误</h2>
 <ul>
-<li><strong>把向量当成&quot;一列数&quot;而不是&quot;特征点&quot;</strong>。向量的方向表示语义，长度只表示强度；做相似度比较前要先归一化，否则长向量天然&quot;更相似&quot;。</li>
+<li><strong>把向量当成“一列数”而不是“特征点”</strong>。向量的方向表示语义，长度只表示强度；做相似度比较前要先归一化，否则长向量天然“更相似”。</li>
 <li><strong>梯度步长凭感觉设</strong>。步长过大 loss 会震荡甚至发散，过小则几乎不动；先固定一个能收敛的步长，再往上调或往下调观察曲线。</li>
-<li><strong>只看最终 loss，不看每一步的方向</strong>。loss 变大时通常是梯���方向反了或步长过大，而不是&quot;模型不行&quot;。</li>
+<li><strong>只看最终 loss，不看每一步的方向</strong>。loss 变大时通常是梯度方向反了或步长过大，而不是“模型不行”。</li>
 <li><strong>把 softmax 输出当成置信度直接用</strong>。它是相对大小，没有校准；换一批数据同样的 logits 可能对应完全不同的实际概率。</li>
 </ul>
 <h2>自检</h2>
 <ul>
-<li>[ ] 能解释&quot;猫和老虎比猫和金鱼更像&quot;是用哪种计算得到的，以及为什么要先归一化；</li>
+<li>[ ] 能解释“猫和老虎比猫和金鱼更像”是用哪种计算得到的，以及为什么要先归一化；</li>
 <li>[ ] 能手算一次 <code>w ← w − lr × dL/dw</code>，并说出 lr 过大和过小时 loss 曲线分别长什么样；</li>
-<li>[ ] 能说清交叉熵为什么在&quot;自信且错误&quot;时惩罚更重；</li>
-<li>[ ] 能画出&quot;前向算 loss → 反向算梯度 → 更新参数 → 下一轮&quot;的完整训练循环。</li>
+<li>[ ] 能说清交叉熵为什么在“自信且错误”时惩罚更重；</li>
+<li>[ ] 能画出“前向算 loss → 反向算梯度 → 更新参数 → 下一轮”的完整训练循环。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-basics">
 <div class="think-box-title">练习</div>
@@ -273,7 +273,7 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
             <summary>参考答案</summary>
             <ol>
               <li>点积 = 0.9×0.8 + 0.1×0.0 + 0.8×0.9 = 1.44。向量整体乘 10 后点积乘 100，变成 144。这说明原始点积会被向量长度污染，所以比较语义相似度要用余弦相似度。</li>
-              <li>loss = −log(0.2) ≈ 1.61。概率升到 0.9 时 loss = −log(0.9) ≈ 0.105，变小了。交叉熵惩罚的是"给正确答案的概率太低"，概率越高 loss 越低。</li>
+              <li>loss = −log(0.2) ≈ 1.61。概率升到 0.9 时 loss = −log(0.9) ≈ 0.105，变小了。交叉熵惩罚的是“给正确答案的概率太低”，概率越高 loss 越低。</li>
               <li>步数从 100 减到 10，参数还没走完梯度下降的路程，weight 会明显偏离 2.0（例如 1.9 附近）。梯度下降是逐步逼近的过程，步数不足就等于没训练完，不是模型结构有问题。</li></ol>
           </details>
         </div>

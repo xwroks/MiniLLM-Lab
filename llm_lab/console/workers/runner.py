@@ -25,6 +25,29 @@ from llm_lab.console.domain.models import (
 from .control import _write_atomic_json
 from .event_io import JsonlEventWriter
 
+STOP_ACTIONS = frozenset({"terminate", "force_terminate", "cancel"})
+
+
+class ControlProbe:
+    """轮询控制文件，判断是否收到了停止请求。
+
+    `generate` 与 `serve` 两个 worker 需要完全相同的逻辑，此前各写了一份
+    闭包；收敛成一个可调用对象，顺便把「读到第几版」的状态显式保存下来。
+    """
+
+    def __init__(self, path: Path) -> None:
+        from .control import ControlReader
+
+        self._reader = ControlReader(path)
+        self._revision = 0
+
+    def __call__(self) -> bool:
+        request = self._reader.read_if_new(self._revision)
+        if request is None:
+            return False
+        self._revision = request.revision
+        return request.action in STOP_ACTIONS
+
 
 def _run_doctor(_spec: DoctorTaskSpec) -> None:
     from llm_lab.readiness import run_doctor
@@ -104,24 +127,12 @@ def run_task(task_path: Path, attempt_dir: Path) -> int:
             writer.emit(f"worker.{result.status}", "info", payload)
             return 0 if result.status == "completed" else 1
         elif isinstance(spec, GenerateTaskSpec):
-            from .control import ControlReader
             from .generate import GenerationWorkerContext, run_generate_worker
-
-            reader = ControlReader(attempt_dir / "control.json")
-            revision = 0
-
-            def should_terminate():
-                nonlocal revision
-                request = reader.read_if_new(revision)
-                if request is None:
-                    return False
-                revision = request.revision
-                return request.action in {"terminate", "force_terminate", "cancel"}
 
             result = run_generate_worker(
                 spec,
                 GenerationWorkerContext(
-                    should_terminate=should_terminate,
+                    should_terminate=ControlProbe(attempt_dir / "control.json"),
                     emit=lambda name, payload: writer.emit(name, "info", payload),
                 ),
             )
@@ -130,23 +141,11 @@ def run_task(task_path: Path, attempt_dir: Path) -> int:
             writer.emit(f"worker.{result.status}", "info", payload)
             return 0 if result.status in {"completed", "terminated"} else 1
         elif isinstance(spec, ServeTaskSpec):
-            from .control import ControlReader
             from .serve import run_serve_worker
-
-            reader = ControlReader(attempt_dir / "control.json")
-            revision = 0
-
-            def should_stop_service():
-                nonlocal revision
-                request = reader.read_if_new(revision)
-                if request is None:
-                    return False
-                revision = request.revision
-                return request.action in {"terminate", "force_terminate", "cancel"}
 
             result = run_serve_worker(
                 spec,
-                should_stop=should_stop_service,
+                should_stop=ControlProbe(attempt_dir / "control.json"),
                 on_ready=lambda payload: writer.emit("serve.ready", "info", payload),
             )
             payload = result.to_dict()

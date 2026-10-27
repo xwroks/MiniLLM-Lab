@@ -116,6 +116,11 @@ uv run LLM-Lab doctor
           </ol>
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/learning-map.svg" alt="五卷学习路线图" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷路线：基础数学 → 神经网络 → 语言模型 → 训练 → 前沿，每一卷都在解决上一卷留下的问题</figcaption>
+</figure>
+
 ## 总结
 
 AI、机器学习、深度学习、大语言模型是层层包含的关系：大模型用海量文本训练，本质是反复预测下一个 token。它不存储事实，而是把语言规律压进参数，所以既能流畅作答，也会编造细节。理解这一点，后面的 tokenizer、训练、推理和评估才有落点。

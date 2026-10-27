@@ -3,10 +3,11 @@
 日期：2026-09-23
 
 > **更新（2026-10-26）**：本报告是 2026-09-23 的复评快照，正文数字保留当时口径。
-> 此后完成了一轮 P0–P2 修复、教程重构与版本对齐（详见 [CHANGELOG](../CHANGELOG.md)）：
-> 当前版本为 **1.22.5**，自动化基线为 **313 passed, 1 skipped**（2026-10-26），
-> Windows 启动脚本已由 PowerShell 切换为原生 `.bat`，本机验证环境为
-> Python 3.12 / PyTorch 2.11.0+cu128。
+> 此后完成了一轮 P0–P2 修复、教程重构与版本对齐（详见 [CHANGELOG](../CHANGELOG.md)）；
+> Windows 启动脚本已由 PowerShell 切换为原生 `.bat`。
+> **当前版本、测试总数等会随时间变化的数字不再抄在这里**，
+> 请以 [`docs/v1/VERSION`](v1/VERSION)、`CHANGELOG.md` 与本地 `scripts\check.bat`
+> 的输出为准——写死的数字必然过期。
 
 ## 结论
 

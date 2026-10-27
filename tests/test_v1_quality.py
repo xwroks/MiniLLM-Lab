@@ -196,3 +196,50 @@ def test_quality_doc_matches_gate():
     text = QUALITY_DOC.read_text(encoding="utf-8")
     assert f"{MIN_PROSE_CHARS:,}" in text, "QUALITY.md 未同步正文门槛"
     assert "总结" in text and "自检" in text, "QUALITY.md 未说明必备章节结构"
+
+
+def test_quality_doc_reports_current_prose_ranges():
+    """QUALITY.md「当前状态」写的净字符区间必须与实测一致，否则会悄悄过期。"""
+    main = []
+    practice = []
+    basics = []
+    for chapter_id, chapter in chapters().items():
+        size = len(net_prose(chapter["_body"]))
+        if chapter_id == "basics":
+            basics.append(size)
+        elif float(chapter["order"]) < 26:
+            main.append(size)
+        else:
+            practice.append(size)
+
+    text = QUALITY_DOC.read_text(encoding="utf-8")
+    expected = [
+        f"{min(main):,}–{max(main):,}",
+        f"{min(practice):,}–{max(practice):,}",
+        f"{basics[0]:,}",
+        f"最低 {min(main + practice):,}",
+    ]
+    for fragment in expected:
+        assert fragment in text, (
+            f"QUALITY.md 的当前状态与实际不符，应包含「{fragment}」；"
+            f"请更新 docs/v1/QUALITY.md 第 3 节的区间"
+        )
+
+
+ASCII_QUOTED = re.compile(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"')
+
+
+def test_prose_uses_chinese_quotes():
+    """中文正文统一用「」/“”，不混用半角双引号（代码与 HTML 属性除外）。"""
+    offenders = []
+    for chapter_id, chapter in chapters().items():
+        body = chapter["_body"]
+        for match in ASCII_QUOTED.finditer(body):
+            before = body[: match.start()]
+            if before.rfind("<") > before.rfind(">"):
+                continue  # 在 HTML 属性里
+            if before.count("`") % 2 == 1:
+                continue  # 在行内代码里
+            line = body.count("\n", 0, match.start()) + 1
+            offenders.append(f"{chapter_id}:{line} {match.group(0)[:40]}")
+    assert offenders == [], f"中文正文里混用了半角双引号: {offenders[:5]}"

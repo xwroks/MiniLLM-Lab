@@ -142,6 +142,11 @@ uv run LLM-Lab doctor
           </ol>
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/learning-map.svg" alt="五卷学习路线图" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷路线：基础数学 → 神经网络 → 语言模型 → 训练 → 前沿，每一卷都在解决上一卷留下的问题</figcaption>
+</figure>
+
 ## 总结
 
 AI、机器学习、深度学习、大语言模型是层层包含的关系：大模型用海量文本训练，本质是反复预测下一个 token。它不存储事实，而是把语言规律压进参数，所以既能流畅作答，也会编造细节。理解这一点，后面的 tokenizer、训练、推理和评估才有落点。
@@ -299,12 +304,23 @@ result = GenerationEngine(model, tokenizer).generate(
 )
 ```
         
-训练好的模型怎么用？给它一个开头（"人工智能"），它一个字一个字地预测下一个最可能的字，重复 20 次就生成了一句话。`temperature` 控制随机性——越低越保守，越高越有创意。
+训练好的模型怎么用？给它一个开头（“人工智能”），它一个字一个字地预测下一个最可能的字，重复 20 次就生成了一句话。`temperature` 控制随机性——越低越保守，越高越有创意。
 
         
 接下来的每一章，就把这条流水线的一个环节拆开来，慢慢讲清楚。
 
 <div class="code-ref">对应代码：quickstart.py（约 170 行，整个项目的最小缩影）</div>
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/pipeline-overview.svg" alt="一次完整的前向与反向流程" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">文字 → Token → Embedding → Transformer → 预测 → 损失 → 更新：一次完整的前向与反向</figcaption>
+</figure>
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/training-stages.svg" alt="三阶段训练" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">预训练 → SFT → DPO：每一阶段的输出，自动成为下一阶段的起点</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -885,6 +901,11 @@ y = x @ W + b  # → 1×3
 `@` 是矩阵乘法的简写。缩放矩阵 `[[2,0],[0,3]]` 把点 `[1,1]` 变成 `[2,3]`；神经网络每一层就是 `输出 = 激活(输入 @ 权重 + 偏置)`，矩阵乘法是核心计算。
 
 <div class="code-ref">对应代码：labs/02_matrix.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">[[2,0],[0,0.5]] 把正方形横向拉长 2 倍、纵向压扁一半</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -1407,6 +1428,11 @@ output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 一个神经元 = `加权和 + 激活函数`。`torch.dot(x, w)` 算加权和，`relu` 把负值压成 0、正值保留。大模型就是把几百万个这样的神经元堆起来。
 
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -1698,7 +1724,7 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
 # 训练时：loss.backward() 自动算每个参数对 loss 的梯度
 ```
         
-MSE 算"预测值和真实值差多少"，交叉熵算"预测概率和真实分布差多少"。实验中用 `F.mse_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
+MSE 算“预测值和真实值差多少”，交叉熵算“预测概率和真实分布差多少”。实验中用 `F.mse_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
 
 <div class="code-ref">对应代码：labs/07_loss_function.py</div>
       
@@ -1863,6 +1889,11 @@ print(x.grad)  # 20.0（链式法则自动完成）
 链式法则：`dy/dx = dy/dg × dg/dx`。PyTorch 的 `.backward()` 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。
 
 <div class="code-ref">对应代码：labs/08_backprop.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/backprop-flow.svg" alt="前向传播与反向传播" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">前向算预测和 loss，反向用链式法则把误差逐层传回去</figcaption>
+</figure>
+
 
 <hr class="section-divider">
 
@@ -2064,6 +2095,11 @@ for step in range(100):
 实验用自定义类 `nn.Module` 定义最小网络（只有一层 `nn.Linear`），目标是学 y = 2x + 1。`nn.MSELoss` 算损失，`SGD` 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。
 
 <div class="code-ref">对应代码：labs/09_neural_network.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/training-loop.svg" alt="训练循环四步" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">前向 → 损失 → 反向 → 更新，四步一圈，重复到收敛</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -2228,7 +2264,7 @@ for i in range(len(corpus) - 2):
 # 预测：选出现次数最多的下一个词
 ```
         
-N-gram 纯靠统计：数"前面N个词后面跟着什么词"的次数，预测时选次数最多的。简单但有效，是理解语言模型的起点。
+N-gram 纯靠统计：数“前面N个词后面跟着什么词”的次数，预测时选次数最多的。简单但有效，是理解语言模型的起点。
 
 <div class="code-ref">对应代码：labs/10_ngram.py</div>
       
@@ -2704,7 +2740,7 @@ lstm = nn.LSTM(input_size=4, hidden_size=8, batch_first=True)
 output, (h_n, c_n) = lstm(x)  # LSTM 比 RNN 多一个细胞状态 c_n
 ```
         
-RNN 逐个处理时间步，把之前的信息存在 `h_n` 里。LSTM 增加了"细胞状态" `c_n` 解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。
+RNN 逐个处理时间步，把之前的信息存在 `h_n` 里。LSTM 增加了“细胞状态” `c_n` 解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。
 
 <div class="code-ref">对应代码：labs/12_rnn_lstm.py</div>
 
@@ -3166,6 +3202,11 @@ self.ffn = nn.Sequential(
 实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成（原论文 base=10000），FFN 用 `nn.Sequential` 定义（线性→GELU→线性），残差连接是 `x + sublayer(norm(x))`。堆叠 N 个这样的 Block 就是完整的 Transformer。
 
 <div class="code-ref">对应代码：labs/14_transformer.py、llm_lab/model/architecture.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/transformer-overview.svg" alt="Transformer 一次前向" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">从 Token IDs 到下一个词的概率：Embedding → RoPE → N 层 Block → LM Head</figcaption>
+</figure>
+
       
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/residual-layernorm.svg" alt="残差与 LayerNorm 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
@@ -3298,10 +3339,10 @@ uv run python labs/20_residual_layernorm.py
 除了文本token，Tokenizer还定义了一些特殊token：
 
         
-- **<bos>**：序列开始（Beginning of Sequence）
-- **<eos>**：序列结束（End of Sequence），模型生成到这个token就停止
-- **<pad>**：填充，把不同长度的序列补齐到相同长度
-- **<unk>**：未知词，词表里没有的token
+- **&lt;bos&gt;**：序列开始（Beginning of Sequence）
+- **&lt;eos&gt;**：序列结束（End of Sequence），模型生成到这个token就停止
+- **&lt;pad&gt;**：填充，把不同长度的序列补齐到相同长度
+- **&lt;unk&gt;**：未知词，词表里没有的token
 
         
 ### Tokenizer的影响
@@ -3690,6 +3731,11 @@ uv run LLM-Lab train pretrain
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
 <div class="code-ref">对应代码：llm_lab/training/engine.py、llm_lab/training/runner.py、llm_lab/training/strategies.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/pretrain-pipeline.svg" alt="预训练数据流水线" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">原始文本 → token → 定长序列 → memmap → 分桶 batch → 前向/反向 → checkpoint</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -4007,6 +4053,11 @@ uv run LLM-Lab train dpo
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
         </div>
 <div class="code-ref">对应代码：llm_lab/training/strategies.py（DPOStrategy）、llm_lab/training/reference_cache.py、llm_lab/training/runner.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/dpo-flow.svg" alt="DPO 训练流程" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">策略模型与冻结的参考模型对比，直接用偏好对构造 margin，不需要奖励模型</figcaption>
+</figure>
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -4232,6 +4283,11 @@ print(result.finish_reason)  # stop / length
 从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。
 
 <div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、llm_lab/api/server.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/generation-loop.svg" alt="自回归生成循环" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">每一步：前向 → 采样 → 追加 → 缓存 K/V → 再前向</figcaption>
+</figure>
+
       
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/kv-cache.svg" alt="KV Cache 动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
@@ -4667,6 +4723,11 @@ Transformer 之后，大家发现：只要模型够大、数据够多、训练�
 
 演化不是替换。N-gram 仍在输入法、拼写纠错和缓存里，因为它查表即可、延迟极低；RNN 仍在流式语音和低延迟场景里，因为它的状态可以边来边算，不需要等整个序列。判断该用哪一代，先问三个问题：序列有多长、延迟预算是多少、并发和显存哪个更紧张，再决定要不要为全局注意力付 n² 的代价。
 
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/model-evolution.svg" alt="语言模型演进" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">N-gram → 词向量 → FFNN → RNN → LSTM → 注意力 → Transformer</figcaption>
+</figure>
 ## 总结
 
 四代模型不是简单的替换关系，而是每一步都在「表达能力、并行性、成本」之间重新取舍：N-gram 用统计换简单，FFNN 用连续表示换泛化，RNN 用隐状态换长依赖却输掉并行，Transformer 用注意力同时拿到全局依赖和并行，代价是 O(n²) 的计算与随长度增长的 KV Cache。理解这条主线，才能判断一个新架构到底在解决哪一维的问题，而不是只记住它的名字。
@@ -5315,6 +5376,11 @@ RAG 的工程质量主要由检索决定：切块决定信息是否完整，embe
 
 ## 最小方案：一个受控的循环
 
+<figure style="margin:24px 0;text-align:center">
+<img src="site/assets/agent-loop.svg" alt="Agent 的观察—决策—工具循环" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">观察 → 决策 → 工具 → 再观察：Agent 的核心是一个受控的循环</figcaption>
+</figure>
+
 ```text
 while 未完成 and step < max_steps:
     观察当前状态（问题 + 历史结果 + 错误）
@@ -5637,6 +5703,11 @@ def pipeline(text, tool=None, arguments=None, draft=None):
 
 ## 最小方案：把浮点数映射到整数
 
+<figure style="margin:24px 0;text-align:center">
+<img src="site/assets/quantization-flow.svg" alt="量化流程" style="width:100%;max-width:820px">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">fp16 权重 → scale + round → int8 / 4bit：用更小的权重换更低的显存</figcaption>
+</figure>
+
 以 int8 对称量化为例：
 
 ```text
@@ -5810,6 +5881,11 @@ scale = groups.abs().amax(dim=2, keepdim=True) / qmax
 通常不能。长度翻 32 倍，带来的是三个独立的问题：位置编码没见过那么远的位置，注意力和 KV Cache 的成本按平方或线性爆炸，以及关键信息落在中间时被忽略。**把 `max_seq_len` 调大只是第一步，而且是最便宜的一步。**
 
 ## 最小方案：三道关一起过
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/sliding-window.svg" alt="滑动窗口注意力" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">只看最近 w 个位置：窗口外的分数不计算、不存储，显存从 O(n²) 降到 O(n·w)</figcaption>
+</figure>
 
 <figure style="margin:22px 0;text-align:center">
   <img src="site/assets/long-context.svg" alt="长上下文的三道关：位置外推、成本、信息密度" style="width:100%;max-width:820px">
@@ -6321,21 +6397,21 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
 
 ## 总结
 
-这 10 节按"向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型"的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到"为什么这里要归一化""为什么这一步要停下来"时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
+这 10 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型”的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
 
 ## 常见错误
 
-- **把向量当成"一列数"而不是"特征点"**。向量的方向表示语义，长度只表示强度；做相似度比较前要先归一化，否则长向量天然"更相似"。
+- **把向量当成“一列数”而不是“特征点”**。向量的方向表示语义，长度只表示强度；做相似度比较前要先归一化，否则长向量天然“更相似”。
 - **梯度步长凭感觉设**。步长过大 loss 会震荡甚至发散，过小则几乎不动；先固定一个能收敛的步长，再往上调或往下调观察曲线。
-- **只看最终 loss，不看每一步的方向**。loss 变大时通常是梯���方向反了或步长过大，而不是"模型不行"。
+- **只看最终 loss，不看每一步的方向**。loss 变大时通常是梯度方向反了或步长过大，而不是“模型不行”。
 - **把 softmax 输出当成置信度直接用**。它是相对大小，没有校准；换一批数据同样的 logits 可能对应完全不同的实际概率。
 
 ## 自检
 
-- [ ] 能解释"猫和老虎比猫和金鱼更像"是用哪种计算得到的，以及为什么要先归一化；
+- [ ] 能解释“猫和老虎比猫和金鱼更像”是用哪种计算得到的，以及为什么要先归一化；
 - [ ] 能手算一次 `w ← w − lr × dL/dw`，并说出 lr 过大和过小时 loss 曲线分别长什么样；
-- [ ] 能说清交叉熵为什么在"自信且错误"时惩罚更重；
-- [ ] 能画出"前向算 loss → 反向算梯度 → 更新参数 → 下一轮"的完整训练循环。
+- [ ] 能说清交叉熵为什么在“自信且错误”时惩罚更重；
+- [ ] 能画出“前向算 loss → 反向算梯度 → 更新参数 → 下一轮”的完整训练循环。
 
 <div class="think-box exercise-box" id="exercises-basics">
 <div class="think-box-title">练习</div>
@@ -6347,7 +6423,7 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
             <summary>参考答案</summary>
             <ol>
               <li>点积 = 0.9×0.8 + 0.1×0.0 + 0.8×0.9 = 1.44。向量整体乘 10 后点积乘 100，变成 144。这说明原始点积会被向量长度污染，所以比较语义相似度要用余弦相似度。</li>
-              <li>loss = −log(0.2) ≈ 1.61。概率升到 0.9 时 loss = −log(0.9) ≈ 0.105，变小了。交叉熵惩罚的是"给正确答案的概率太低"，概率越高 loss 越低。</li>
+              <li>loss = −log(0.2) ≈ 1.61。概率升到 0.9 时 loss = −log(0.9) ≈ 0.105，变小了。交叉熵惩罚的是“给正确答案的概率太低”，概率越高 loss 越低。</li>
               <li>步数从 100 减到 10，参数还没走完梯度下降的路程，weight 会明显偏离 2.0（例如 1.9 附近）。梯度下降是逐步逼近的过程，步数不足就等于没训练完，不是模型结构有问题。</li></ol>
           </details>
         </div>

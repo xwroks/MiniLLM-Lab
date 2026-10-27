@@ -19,7 +19,11 @@ export function App() {
         () => sessionStorage.setItem("llm-lab.event-cursor", "0"),
         (state) => {
           setConnection(state);
-          if (state === "offline" && !disposed) retry = setTimeout(connect, 2000);
+          // 没有会话令牌时重连永远不会成功（服务端会一直 403），
+          // 直接停在 offline，避免无限重试把控制台日志刷满。
+          if (state === "offline" && !disposed && readSessionToken()) {
+            retry = setTimeout(connect, 2000);
+          }
         },
       );
     };
