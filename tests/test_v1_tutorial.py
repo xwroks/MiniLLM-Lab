@@ -86,6 +86,15 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
         assert (site / name).is_file()
 
     pages = sorted(site.glob("*.html"))
+
+    # 每个页面都要有 favicon，且图标文件真实存在（否则浏览器控制台一直报 404）
+    for page in pages:
+        html = page.read_text(encoding="utf-8")
+        match = re.search(r'<link rel="icon" href="([^"]+)"', html)
+        assert match, f"{page.name} 缺少 favicon 声明"
+        icon = site / match.group(1)
+        assert icon.is_file(), f"{page.name} 的 favicon 不存在: {match.group(1)}"
+
     all_ids = {}
     for page in pages:
         text = page.read_text(encoding="utf-8")

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="LLM-Lab">
+  <rect width="64" height="64" rx="14" fill="#4F46E5"/>
+  <!-- 三个 Transformer 层：对应"层叠"的直观意象 -->
+  <g fill="#EEF2FF">
+    <rect x="14" y="18" width="36" height="6" rx="3"/>
+    <rect x="14" y="29" width="36" height="6" rx="3"/>
+    <rect x="14" y="40" width="36" height="6" rx="3"/>
+  </g>
+  <!-- 注意力连线：上、中两层之间 -->
+  <g stroke="#C7D2FE" stroke-width="2" stroke-linecap="round" opacity="0.9">
+    <path d="M20 24 L20 29"/>
+    <path d="M32 24 L32 29"/>
+    <path d="M44 24 L44 29"/>
+  </g>
+  <circle cx="32" cy="32" r="3.5" fill="#4F46E5" stroke="#C7D2FE" stroke-width="2"/>
+</svg>

@@ -32,6 +32,9 @@
 
 ### 变更
 
+- 站点补 favicon（`docs/v1/assets/favicon.svg`，随构建复制到 `site/assets/`），
+  所有页面声明 `<link rel="icon">`，消除浏览器控制台的 404；
+  新增测试检查每个页面都有可用图标。
 - README 数量口径与仓库现状对齐：SVG 21 → 76（内联 48 + 资源 7 + 图集 21）、
   测试 310+ → 420+、补充"36 章零基础教程"；新增 `tests/test_readme_claims.py`
   按仓库现状自动核对 README 里的数字，避免再次漂移。
