@@ -32,6 +32,7 @@
 
 ### 变更
 
+- 明确 HISTORY 叙事只复盘 1.0.5 之前的提交，与全量计数区分
 - README 图表数量口径排除站点图标（`favicon.svg`）：`tests/test_readme_claims.py`
   统计的是教学内容里的图表，图标不该计入，否则加一个 favicon 就会让 README 数字过期。
 - lab 输出改为按会话缓存（`tests/lab_runner.py`）：可复现性测试与数值契约测试
