@@ -4,6 +4,12 @@ LLM-Lab 快速上手脚本 — 5 分钟跑通大模型训练完整流程。
 用法：uv run python quickstart.py
 
 流水线：文字 → Token → 向量 → Transformer → 预测下一个字 → 算误差 → 反向调参 → 重复
+
+说明：这里刻意保留了几行手写的训练循环（AdamW + 200 步），让读者能逐行看懂
+"前向 → 反向 → 更新"这三步是怎么回事。它是**教学演示**，不是生产训练入口：
+正式训练请用 ``uv run LLM-Lab train pretrain``，生产训练引擎在
+``llm_lab/training/engine.py``。模型定义与生成引擎都直接复用生产代码
+（``llm_lab.model.architecture`` / ``llm_lab.inference``），不在脚本里重写。
 """
 
 import sys

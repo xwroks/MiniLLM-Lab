@@ -32,6 +32,14 @@
 
 ### 变更
 
+- `quickstart.py` 明确自身定位：保留的手写训练循环是**教学演示**，
+  正式训练走 `uv run LLM-Lab train pretrain`，生产引擎在 `llm_lab/training/engine.py`；
+  模型与生成引擎直接复用生产代码。新增 `tests/test_quickstart_consistency.py`
+  校验脚本与教程 ch1 的四步一一对应。
+- `core` 与 `llm_lab` 两个配置入口的关系写成可验证的合同：
+  类型只在 `core/config_schema.py` 定义一次，其余位置只做再导出；
+  两个入口解析同一份 `user_config.yaml` 必须得到相同结果
+  （`tests/test_core_llm_lab_boundary.py`）。
 - 站点补 favicon（`docs/v1/assets/favicon.svg`，随构建复制到 `site/assets/`），
   所有页面声明 `<link rel="icon">`，消除浏览器控制台的 404；
   新增测试检查每个页面都有可用图标。
