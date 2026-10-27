@@ -91,11 +91,11 @@ class FeedForwardLM(nn.Module):
         self.fc2 = nn.Linear(hidden_dim, vocab_size)
 
     def forward(self, x):
-        embeds = self.embedding(x)               # [batch, context_len, embed_dim]
-        flat = embeds.view(embeds.size(0), -1)   # 拼接成一个长向量
-        hidden = F.tanh(self.fc1(flat))          # 隐藏层
-        logits = self.fc2(hidden)                # 每个词一个分数
-        return logits                             # 外部再 softmax 成概率
+        embeds = self.embedding(x)  # [batch, context_len, embed_dim]
+        flat = embeds.view(embeds.size(0), -1)  # 拼接成一个长向量
+        hidden = F.tanh(self.fc1(flat))  # 隐藏层
+        logits = self.fc2(hidden)  # 每个词一个分数
+        return logits  # 外部再 softmax 成概率
 ```
         
 FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。

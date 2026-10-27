@@ -42,14 +42,14 @@ from core.output import configure_console_output
 _SMOKE = os.environ.get("LLM_LAB_SMOKE") == "1"
 # 冒烟模式（LLM_LAB_SMOKE=1，供自动化测试）：只验证端到端能跑完，
 # 训练规模大幅缩小，输出数字不能当教学结论读。
-CORPUS_SEED = 77            # 语料生成的种子
-TRAIN_SEED = 2024           # 教师/学生训练的种子
-TEACHER_EPOCHS = 2 if _SMOKE else 30   # 教师充分训练，直到 loss 很低
-STUDENT_EPOCHS = 2 if _SMOKE else 6    # 故意让学生的训练预算很少——教师的价值才看得见
+CORPUS_SEED = 77  # 语料生成的种子
+TRAIN_SEED = 2024  # 教师/学生训练的种子
+TEACHER_EPOCHS = 2 if _SMOKE else 30  # 教师充分训练，直到 loss 很低
+STUDENT_EPOCHS = 2 if _SMOKE else 6  # 故意让学生的训练预算很少——教师的价值才看得见
 CORPUS_SIZE = 80 if _SMOKE else 200
 LEARNING_RATE = 3e-3
-TEMPERATURE = 1.0           # 蒸馏温度：主设置 T=1.0（见 [6] 的温度对照——T 过高会拉平确定性判断）
-ALPHA = 0.5                 # 总损失 = α×KL软标签 + (1-α)×硬标签CE
+TEMPERATURE = 1.0  # 蒸馏温度：主设置 T=1.0（见 [6] 的温度对照——T 过高会拉平确定性判断）
+ALPHA = 0.5  # 总损失 = α×KL软标签 + (1-α)×硬标签CE
 
 
 class DenseFFN(nn.Module):
@@ -79,10 +79,12 @@ class MoEFFN(nn.Module):
         super().__init__()
         self.n_experts = n_experts
         self.top_k = top_k
-        self.experts = nn.ModuleList([
-            nn.Sequential(nn.Linear(d_model, d_ff), nn.GELU(), nn.Linear(d_ff, d_model))
-            for _ in range(n_experts)
-        ])
+        self.experts = nn.ModuleList(
+            [
+                nn.Sequential(nn.Linear(d_model, d_ff), nn.GELU(), nn.Linear(d_ff, d_model))
+                for _ in range(n_experts)
+            ]
+        )
         self.gate = nn.Linear(d_model, n_experts)
         # 最近一次 forward 的 top-1 专家分配计数（教学展示负载分布用）
         self.last_top1_counts: torch.Tensor | None = None
@@ -90,8 +92,8 @@ class MoEFFN(nn.Module):
     def forward(self, x):
         # x: (batch, seq, d_model)
         batch, seq, d = x.shape
-        x_flat = x.reshape(-1, d)                      # (batch*seq, d)
-        gate_logits = self.gate(x_flat)                # (batch*seq, n_experts)
+        x_flat = x.reshape(-1, d)  # (batch*seq, d)
+        gate_logits = self.gate(x_flat)  # (batch*seq, n_experts)
         top_k_weights, top_k_indices = torch.topk(gate_logits, self.top_k, dim=-1)
         top_k_weights = F.softmax(top_k_weights, dim=-1)  # 只在选中的 2 个分数上归一化
 
@@ -102,7 +104,7 @@ class MoEFFN(nn.Module):
         # 真 top-2：两个专家分别算，再按权重累加
         output = torch.zeros_like(x_flat)
         for i in range(self.n_experts):
-            expert_mask = (top_k_indices == i)          # (batch*seq, top_k) 布尔
+            expert_mask = top_k_indices == i  # (batch*seq, top_k) 布尔
             token_is_routed, slot = expert_mask.max(dim=-1)  # 该 token 是否路由到专家 i
             if token_is_routed.any():
                 expert_input = x_flat[token_is_routed]
@@ -136,7 +138,9 @@ class TinyLM(nn.Module):
         self.attn = nn.MultiheadAttention(hidden, heads, batch_first=True)
         self.ffn_norm = nn.LayerNorm(hidden)
         self.ffn = nn.Sequential(
-            nn.Linear(hidden, hidden * 2), nn.GELU(), nn.Linear(hidden * 2, hidden),
+            nn.Linear(hidden, hidden * 2),
+            nn.GELU(),
+            nn.Linear(hidden * 2, hidden),
         )
         self.norm = nn.LayerNorm(hidden)
         self.head = nn.Linear(hidden, vocab_size)
@@ -145,8 +149,9 @@ class TinyLM(nn.Module):
         x = self.embedding(input_ids) + self.encoding
         residual = x
         x_norm = self.attn_norm(x)
-        attn_out, _ = self.attn(x_norm, x_norm, x_norm,
-                                attn_mask=self.attn_mask, need_weights=False)
+        attn_out, _ = self.attn(
+            x_norm, x_norm, x_norm, attn_mask=self.attn_mask, need_weights=False
+        )
         x = residual + attn_out
         x = x + self.ffn(self.ffn_norm(x))
         logits = self.head(self.norm(x))
@@ -190,10 +195,15 @@ TOY_POOL = [("皮球", 0.50), ("毛线", 0.20), ("蝴蝶", 0.30)]
 
 BOS, EOS, PAD = 0, 1, 2
 VOCAB_OFFSET = 3
-word_index = {word: index for index, word in enumerate(
-    sorted({word for row in ANIMAL_ROWS for word in row}
-           | {word for pool in (PLACE_POOL, SIDE_POOL, TOY_POOL) for word, _ in pool})
-)}
+word_index = {
+    word: index
+    for index, word in enumerate(
+        sorted(
+            {word for row in ANIMAL_ROWS for word in row}
+            | {word for pool in (PLACE_POOL, SIDE_POOL, TOY_POOL) for word, _ in pool}
+        )
+    )
+}
 VOCAB_SIZE = VOCAB_OFFSET + len(word_index)
 
 
@@ -208,9 +218,9 @@ def build_corpus(num_samples: int, seed: int):
     generator = torch.Generator().manual_seed(seed)
     rows = []
     for _ in range(num_samples):
-        animal, action_in, action2, tail = ANIMAL_ROWS[int(
-            torch.randint(0, len(ANIMAL_ROWS), (1,), generator=generator)
-        )]
+        animal, action_in, action2, tail = ANIMAL_ROWS[
+            int(torch.randint(0, len(ANIMAL_ROWS), (1,), generator=generator))
+        ]
         place = _draw_slot(PLACE_POOL, generator)
         side = _draw_slot(SIDE_POOL, generator)
         toy = _draw_slot(TOY_POOL, generator)
@@ -251,7 +261,7 @@ def train_epoch(model, data, optimizer, generator, teacher=None, temperature=TEM
                 F.log_softmax(output["logits"] / temperature, dim=-1),
                 F.softmax(teacher_logits / temperature, dim=-1),
                 reduction="batchmean",
-            ) * (temperature ** 2)
+            ) * (temperature**2)
             objective = ALPHA * soft_loss + (1 - ALPHA) * ce_loss
         optimizer.zero_grad()
         objective.backward()
@@ -274,7 +284,8 @@ def evaluate(model, data, device) -> tuple[float, float]:
     interior = list(range(1, data.size(1) - 1))
     hit = sum(
         int(int(predictions[i, position]) == int(data[i, position + 1]))
-        for i in range(data.size(0)) for position in interior
+        for i in range(data.size(0))
+        for position in interior
     )
     total = data.size(0) * len(interior)
     return logits["loss"].item(), hit / total
@@ -321,8 +332,10 @@ def main():
     print("    每个 token 激活: 全部参数")
     print()
     print("  MoE FFN (8 专家, top-2):")
-    print(f"    总参数量: {count_params(moe):,}"
-          f"（是稠密的 {count_params(moe) / count_params(dense):.1f} 倍）")
+    print(
+        f"    总参数量: {count_params(moe):,}"
+        f"（是稠密的 {count_params(moe) / count_params(dense):.1f} 倍）"
+    )
     print(f"    每个 token 激活: 2 个专家（约 {2 / 8 * 100:.0f}% 的专家参数）")
     print()
     print("  MoE 的核心思想：总参数多，但每个 token 只算一小部分。")
@@ -363,7 +376,9 @@ def main():
         print(f"    {animal} → {action_in} → ? → ? → {action2} → ? → {tail}")
     print("  随机槽位（共享池,按真实概率抽取）：")
     for name, pool in (("地点", PLACE_POOL), ("方位", SIDE_POOL), ("物件", TOY_POOL)):
-        print(f"    {name}: " + "，".join(f"{word} {probability:.0%}" for word, probability in pool))
+        print(
+            f"    {name}: " + "，".join(f"{word} {probability:.0%}" for word, probability in pool)
+        )
     torch.manual_seed(CORPUS_SEED)
     corpus = build_corpus(CORPUS_SIZE, CORPUS_SEED)
     # 按真实项目的 80/20 比例切分(此前硬编码 160/40,冒烟档会切出空 val)
@@ -383,11 +398,13 @@ def main():
         teacher_objective, _ = train_epoch(teacher, train_data, optimizer, generator, teacher=None)
     val_loss, val_accuracy = evaluate(teacher, val_data, device)
     print(f"  教师 hidden=128, 参数 {count_params(teacher):,}")
-    print(f"  训练 {TEACHER_EPOCHS} epochs → 最终 train loss {teacher_objective:.4f}, "
-          f"val loss {val_loss:.4f}, val 下一词准确率 {val_accuracy * 100:.1f}%")
+    print(
+        f"  训练 {TEACHER_EPOCHS} epochs → 最终 train loss {teacher_objective:.4f}, "
+        f"val loss {val_loss:.4f}, val 下一词准确率 {val_accuracy * 100:.1f}%"
+    )
     teacher.eval()
     for parameter in teacher.parameters():
-        parameter.requires_grad_(False)   # 冻结教师：学生时代开始，教师不再更新
+        parameter.requires_grad_(False)  # 冻结教师：学生时代开始，教师不再更新
     print("  ✅ 教师已冻结（student 阶段全部参数 requires_grad_(False)）")
     print()
 
@@ -404,14 +421,17 @@ def main():
     histories: dict[str, list[float]] = {name: [] for name, _ in student_plans}
     final_scores: dict[str, tuple[float, float]] = {}
     for name, use_teacher in student_plans:
-        torch.manual_seed(TRAIN_SEED)   # 同权重起点
+        torch.manual_seed(TRAIN_SEED)  # 同权重起点
         student = TinyLM(VOCAB_SIZE, hidden=32, seq_len=train_data.size(1)).to(device)
         generator = torch.Generator().manual_seed(TRAIN_SEED)  # 同数据顺序
         optimizer = torch.optim.AdamW(student.parameters(), lr=LEARNING_RATE)
         print(f"  训练 {name}（hidden=32, 参数 {count_params(student):,}）...")
         for epoch in range(STUDENT_EPOCHS):
             _, epoch_ce = train_epoch(
-                student, train_data, optimizer, generator,
+                student,
+                train_data,
+                optimizer,
+                generator,
                 teacher=teacher if use_teacher else None,
             )
             histories[name].append(epoch_ce)
@@ -443,8 +463,14 @@ def main():
         generator = torch.Generator().manual_seed(TRAIN_SEED)
         optimizer = torch.optim.AdamW(student.parameters(), lr=LEARNING_RATE)
         for epoch in range(STUDENT_EPOCHS):
-            train_epoch(student, train_data, optimizer, generator,
-                        teacher=teacher, temperature=temperature_variant)
+            train_epoch(
+                student,
+                train_data,
+                optimizer,
+                generator,
+                teacher=teacher,
+                temperature=temperature_variant,
+            )
         variant_loss, variant_accuracy = evaluate(student, val_data, device)
         print(f"  {temperature_variant:<8.1f}{variant_loss:<12.4f}{variant_accuracy * 100:<12.1f}")
         del student
@@ -484,9 +510,11 @@ def main():
     print()
     print("  1. MoE：FFN 总参数是稠密的 ~8 倍，但每个 token 只激活 2 个专家")
     print("     且专家负载分布大致均匀（top-1 路由直方图）")
-    print("  2. 教师：充分训练后 val 准确率贴着「随机槽位的不确定性上限」"
-          "（本语料配置约 74%——7 个查询位里 4 个是确定位，3 个随机位"
-          "按真实概率 0.3/0.4/0.5 取值，(4 + 0.3 + 0.4 + 0.5) / 7 ≈ 74%）")
+    print(
+        "  2. 教师：充分训练后 val 准确率贴着「随机槽位的不确定性上限」"
+        "（本语料配置约 74%——7 个查询位里 4 个是确定位，3 个随机位"
+        "按真实概率 0.3/0.4/0.5 取值，(4 + 0.3 + 0.4 + 0.5) / 7 ≈ 74%）"
+    )
     print("  3. 蒸馏：同样训练预算，学生 B（软+硬标签）的学生 loss 低于学生 A")
     print("  4. Mixtral 8x7B 每 token 只激活约 13B 参数，效果接近 Llama 2 70B")
     print()

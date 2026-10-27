@@ -3,6 +3,7 @@
 该函数是 prepare `__main__` 收尾与 doctor 就绪检查共用的门禁:
 meta 缺字段/文件字节数对不上/tokenizer 指纹漂移都必须 fail 并给出 remediation。
 """
+
 from __future__ import annotations
 
 import json
@@ -78,8 +79,6 @@ def test_validate_stage_data_fails_on_tokenizer_drift(tmp_path):
     from llm_lab.readiness.checks import validate_stage_data
 
     processed = write_valid_stage(tmp_path, "pretrain")
-    result = validate_stage_data(
-        "pretrain", processed, expected_tokenizer_fingerprint="brand-new"
-    )
+    result = validate_stage_data("pretrain", processed, expected_tokenizer_fingerprint="brand-new")
     assert result.status == "fail"
     assert "tokenizer fingerprint 不一致" in result.message

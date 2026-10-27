@@ -60,19 +60,13 @@ class ArtifactIndexer:
 
     def __init__(self, database: Database, roots: Mapping[str, str | Path]):
         self.database = database
-        self.roots = {
-            alias: Path(path).resolve(strict=False) for alias, path in roots.items()
-        }
+        self.roots = {alias: Path(path).resolve(strict=False) for alias, path in roots.items()}
 
     @classmethod
     def _cached_fingerprint(cls, path: Path, stat: os.stat_result) -> str:
         key = str(path)
         cached = cls._FINGERPRINT_CACHE.get(key)
-        if (
-            cached is not None
-            and cached[0] == stat.st_size
-            and cached[1] == stat.st_mtime_ns
-        ):
+        if cached is not None and cached[0] == stat.st_size and cached[1] == stat.st_mtime_ns:
             cls._FINGERPRINT_CACHE.move_to_end(key)
             return cached[2]
         value = _fingerprint(path)

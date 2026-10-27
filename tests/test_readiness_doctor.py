@@ -70,6 +70,7 @@ def test_doctor_returns_failure_when_transformers_is_missing(monkeypatch, capsys
     from llm_lab.readiness import doctor
 
     real_version = metadata.version
+
     def version(name: str):
         if name == "transformers":
             raise metadata.PackageNotFoundError(name)

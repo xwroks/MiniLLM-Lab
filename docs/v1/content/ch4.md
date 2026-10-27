@@ -151,13 +151,13 @@ uv run python labs/03_gradient.py
 
 ```python
 x = torch.tensor(3.0, requires_grad=True)  # 标记需要算梯度
-y = x ** 2          # 前向：y = x²
-y.backward()        # 反向：自动算 dy/dx
-print(x.grad)       # 梯度 = 2x = 6.0
+y = x**2  # 前向：y = x²
+y.backward()  # 反向：自动算 dy/dx
+print(x.grad)  # 梯度 = 2x = 6.0
 
 with torch.no_grad():
-    x -= lr * x.grad    # 梯度下降：往梯度反方向走
-x.grad.zero_()          # 清空梯度，避免下一步累加
+    x -= lr * x.grad  # 梯度下降：往梯度反方向走
+x.grad.zero_()  # 清空梯度，避免下一步累加
 ```
         
 `requires_grad=True` 告诉 PyTorch 跟踪这个变量，`.backward()` 自动用链式法则算梯度，`x.grad` 就是算好的梯度值。更新参数时用 `torch.no_grad()` 暂停梯度记录，更新后必须 `x.grad.zero_()`，否则下一步的梯度会累加。

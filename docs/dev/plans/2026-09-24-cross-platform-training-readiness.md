@@ -53,10 +53,12 @@ def test_doctor_report_serializes_stable_json():
     report = ReadinessReport(scope="doctor", checks=[CheckResult("python", "pass", "ok")])
     assert json.loads(render_report(report, "json"))["checks"][0]["id"] == "python"
 
+
 def test_safe_text_can_be_written_to_ascii_stream():
     stream = io.TextIOWrapper(io.BytesIO(), encoding="ascii", errors="strict")
     write_console_text(stream, "通过 ✓")
     stream.flush()
+
 
 def test_cli_doctor_does_not_import_root_check_env(monkeypatch):
     monkeypatch.setitem(sys.modules, "check_env", None)
@@ -102,13 +104,20 @@ def test_pretrain_fails_when_processed_data_is_missing(tmp_path):
     assert report.ready is False
     assert report.by_id("data.pretrain").status == "fail"
 
+
 def test_sft_requires_pretrain_checkpoint(tmp_path, complete_sft_data):
     report = collect_ready_report("sft", project_root=tmp_path, hardware=CUDA_OK)
     assert report.by_id("checkpoint.pretrain").status == "fail"
 
+
 def test_cpu_requires_explicit_allow_flag(tmp_path, complete_pretrain_data):
     assert collect_ready_report("pretrain", project_root=tmp_path, hardware=CPU_ONLY).ready is False
-    assert collect_ready_report("pretrain", project_root=tmp_path, hardware=CPU_ONLY, allow_cpu=True).by_id("hardware.cuda").status == "warn"
+    assert (
+        collect_ready_report("pretrain", project_root=tmp_path, hardware=CPU_ONLY, allow_cpu=True)
+        .by_id("hardware.cuda")
+        .status
+        == "warn"
+    )
 ```
 
 - [ ] **Step 2: Verify RED**
@@ -150,10 +159,13 @@ def test_prepare_rejects_zero_length_output(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="pretrain"):
         validate_prepared_outputs({"pretrain": 512, "sft": 512, "dpo": 512})
 
+
 def test_offline_missing_file_never_calls_downloader(monkeypatch, tmp_path):
     monkeypatch.setattr(prepare, "RAW_DIR", tmp_path)
     calls = []
-    monkeypatch.setattr(prepare, "dataset_file_download", lambda **kwargs: calls.append(kwargs), raising=False)
+    monkeypatch.setattr(
+        prepare, "dataset_file_download", lambda **kwargs: calls.append(kwargs), raising=False
+    )
     with pytest.raises(FileNotFoundError):
         prepare.download_dataset("pretrain", offline=True)
     assert calls == []

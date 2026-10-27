@@ -15,9 +15,27 @@ from pathlib import Path
 from typing import Any
 
 MODEL_PRESETS = {
-    "tiny": {"hidden_size": 256, "num_layers": 4, "num_heads": 4, "num_kv_heads": 2, "vocab_size": 6400},
-    "small": {"hidden_size": 512, "num_layers": 8, "num_heads": 8, "num_kv_heads": 4, "vocab_size": 6400},
-    "standard": {"hidden_size": 768, "num_layers": 12, "num_heads": 12, "num_kv_heads": 4, "vocab_size": 6400},
+    "tiny": {
+        "hidden_size": 256,
+        "num_layers": 4,
+        "num_heads": 4,
+        "num_kv_heads": 2,
+        "vocab_size": 6400,
+    },
+    "small": {
+        "hidden_size": 512,
+        "num_layers": 8,
+        "num_heads": 8,
+        "num_kv_heads": 4,
+        "vocab_size": 6400,
+    },
+    "standard": {
+        "hidden_size": 768,
+        "num_layers": 12,
+        "num_heads": 12,
+        "num_kv_heads": 4,
+        "vocab_size": 6400,
+    },
 }
 
 # 语料文件名的唯一默认值：prepare 读取、converter 写出都以这里为准。
@@ -32,9 +50,7 @@ DEFAULT_DATASET_FILES = {
 @dataclass
 class DataConfig:
     raw_dir: str = "data/raw"
-    files: dict[str, str] = field(
-        default_factory=lambda: dict(DEFAULT_DATASET_FILES)
-    )
+    files: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_DATASET_FILES))
 
 
 @dataclass
@@ -105,10 +121,7 @@ class ExperimentConfig:
             warn_threshold=float(memory_raw.get("warn_threshold", 0.85)),
             on_oom=str(memory_raw.get("on_oom", "auto_reduce")),
             profile=str(hardware_raw.get("profile", "auto")),
-            explicit_fields=tuple(sorted(
-                key for key in hardware_raw
-                if key != "memory_safety"
-            )),
+            explicit_fields=tuple(sorted(key for key in hardware_raw if key != "memory_safety")),
         )
 
         data_raw = dict(raw.get("data") or {})
@@ -125,9 +138,9 @@ class ExperimentConfig:
         if preset == "custom":
             values = dict(model_raw.get("custom", {}))
             defaults = MODEL_PRESETS["small"]
-            model = ModelConfig(**{
-                key: int(values.get(key, default)) for key, default in defaults.items()
-            })
+            model = ModelConfig(
+                **{key: int(values.get(key, default)) for key, default in defaults.items()}
+            )
         elif preset in MODEL_PRESETS:
             model = ModelConfig(**MODEL_PRESETS[preset])
         else:
@@ -215,18 +228,14 @@ class ExperimentConfig:
             errors.append("data.raw_dir 不能为空")
         missing_files = set(DEFAULT_DATASET_FILES) - set(self.data.files)
         if missing_files:
-            errors.append(
-                "data.files 缺少阶段: " + ", ".join(sorted(missing_files))
-            )
+            errors.append("data.files 缺少阶段: " + ", ".join(sorted(missing_files)))
         for stage, name in self.data.files.items():
             if stage not in DEFAULT_DATASET_FILES:
                 errors.append(f"data.files 含未知阶段: {stage}")
             elif not name.strip():
                 errors.append(f"data.files.{stage} 不能为空")
             elif Path(name).name != name or name in (".", ".."):
-                errors.append(
-                    f"data.files.{stage} 只能是文件名，不能包含目录: {name}"
-                )
+                errors.append(f"data.files.{stage} 只能是文件名，不能包含目录: {name}")
         if errors:
             raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
 
@@ -246,10 +255,12 @@ class ExperimentConfig:
             "dataset_size": self.dataset_size,
             "seed": self.seed,
         }
-        for name in (("pretrain", "sft", "dpo") if stage is None else (stage,)):
+        for name in ("pretrain", "sft", "dpo") if stage is None else (stage,):
             payload[name] = asdict(getattr(self, name))
         return hashlib.sha256(
-            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            )
         ).hexdigest()
 
     def runtime_fingerprint(self) -> str:
@@ -257,7 +268,9 @@ class ExperimentConfig:
         mapping = asdict(self.hardware)
         mapping.pop("explicit_fields", None)
         return hashlib.sha256(
-            json.dumps(mapping, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            json.dumps(mapping, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            )
         ).hexdigest()
 
     def fingerprint(self) -> str:
@@ -271,5 +284,7 @@ class ExperimentConfig:
             "runtime": self.runtime_fingerprint(),
         }
         return hashlib.sha256(
-            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            )
         ).hexdigest()

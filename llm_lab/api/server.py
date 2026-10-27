@@ -1,4 +1,5 @@
 """兼容旧命令的安全推理服务入口。"""
+
 from __future__ import annotations
 
 import argparse
@@ -15,20 +16,34 @@ from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
-def load_generation_engine(checkpoint_path: str | None = None, config_path: str | None = None) -> GenerationEngine:
+
+def load_generation_engine(
+    checkpoint_path: str | None = None, config_path: str | None = None
+) -> GenerationEngine:
     config = load_config(Path(config_path) if config_path else None)
     tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
-    model = LLMForCausalLM(LLMConfig(
-        hidden_size=config.model.hidden_size, num_layers=config.model.num_layers,
-        num_heads=config.model.num_heads, num_kv_heads=config.model.num_kv_heads,
-        vocab_size=len(tokenizer),
-        max_seq_len=max(config.pretrain.seq_len, config.sft.seq_len, config.dpo.seq_len),
-    ))
-    selected = Path(checkpoint_path) if checkpoint_path else next((
-        ROOT_DIR / "checkpoints" / name
-        for name in ("dpo_best.pth", "sft_best.pth", "pretrain_best.pth")
-        if (ROOT_DIR / "checkpoints" / name).exists()
-    ), None)
+    model = LLMForCausalLM(
+        LLMConfig(
+            hidden_size=config.model.hidden_size,
+            num_layers=config.model.num_layers,
+            num_heads=config.model.num_heads,
+            num_kv_heads=config.model.num_kv_heads,
+            vocab_size=len(tokenizer),
+            max_seq_len=max(config.pretrain.seq_len, config.sft.seq_len, config.dpo.seq_len),
+        )
+    )
+    selected = (
+        Path(checkpoint_path)
+        if checkpoint_path
+        else next(
+            (
+                ROOT_DIR / "checkpoints" / name
+                for name in ("dpo_best.pth", "sft_best.pth", "pretrain_best.pth")
+                if (ROOT_DIR / "checkpoints" / name).exists()
+            ),
+            None,
+        )
+    )
     if selected is not None:
         model.load_state_dict(torch.load(selected, map_location="cpu", weights_only=True))
     else:
@@ -36,18 +51,30 @@ def load_generation_engine(checkpoint_path: str | None = None, config_path: str 
     device = resolve_device(detect_hardware(), config.hardware.device)
     return GenerationEngine(model.to(device).eval(), tokenizer)
 
-def run_server(checkpoint_path: str | None = None, config_path: str | None = None,
-               host: str = "127.0.0.1", port: int = 8998, max_concurrency: int = 1) -> None:
+
+def run_server(
+    checkpoint_path: str | None = None,
+    config_path: str | None = None,
+    host: str = "127.0.0.1",
+    port: int = 8998,
+    max_concurrency: int = 1,
+) -> None:
     if host not in {"127.0.0.1", "localhost", "::1"}:
         print("安全警告：服务无内置认证，当前监听地址可能暴露给外部网络")
     build_server(checkpoint_path, config_path, host, port, max_concurrency).run()
 
 
-def build_server(checkpoint_path: str | None = None, config_path: str | None = None,
-                 host: str = "127.0.0.1", port: int = 8998, max_concurrency: int = 1):
+def build_server(
+    checkpoint_path: str | None = None,
+    config_path: str | None = None,
+    host: str = "127.0.0.1",
+    port: int = 8998,
+    max_concurrency: int = 1,
+):
     """构造可由 CLI 或 supervisor 驱动的同一 Uvicorn 服务实例。"""
     engine = load_generation_engine(checkpoint_path, config_path)
     import uvicorn
+
     config = uvicorn.Config(
         create_app(engine, "LLM-Lab", max_concurrency),
         host=host,
@@ -55,6 +82,7 @@ def build_server(checkpoint_path: str | None = None, config_path: str | None = N
         log_level="info",
     )
     return uvicorn.Server(config)
+
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="LLM-Lab OpenAI Server")
@@ -65,6 +93,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-concurrency", type=int, default=1)
     args = parser.parse_args(argv)
     run_server(args.checkpoint, args.config, args.host, args.port, args.max_concurrency)
+
 
 if __name__ == "__main__":
     main()

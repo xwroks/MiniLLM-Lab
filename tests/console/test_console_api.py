@@ -37,9 +37,7 @@ def auth_headers(idempotency_key=None):
 def wait_for_terminal(client, task_id, timeout=20):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        response = client.get(
-            f"/api/console/v1/tasks/{task_id}", headers=auth_headers()
-        )
+        response = client.get(f"/api/console/v1/tasks/{task_id}", headers=auth_headers())
         task = response.json()
         if task["state"] in {"completed", "failed", "canceled", "interrupted"}:
             return task
@@ -87,12 +85,8 @@ def test_mutation_without_origin_is_rejected(tmp_path):
 def test_duplicate_post_returns_same_task(tmp_path):
     with make_client(tmp_path) as client:
         headers = auth_headers("doctor-1")
-        first = client.post(
-            "/api/console/v1/tasks", headers=headers, json={"type": "doctor"}
-        )
-        second = client.post(
-            "/api/console/v1/tasks", headers=headers, json={"type": "doctor"}
-        )
+        first = client.post("/api/console/v1/tasks", headers=headers, json={"type": "doctor"})
+        second = client.post("/api/console/v1/tasks", headers=headers, json={"type": "doctor"})
 
     assert first.status_code == second.status_code == 201
     assert first.json()["id"] == second.json()["id"]

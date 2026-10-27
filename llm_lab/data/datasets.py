@@ -33,9 +33,7 @@ def _load_val_indices(root: Path, meta: dict, stage: str) -> np.ndarray:
         raise ValueError(f"{stage} 数据清单的 split 缺少 indices_file 字段")
     path = root / indices_file
     if not path.exists():
-        raise FileNotFoundError(
-            f"找不到划分索引文件 {path}；请重新运行 LLM-Lab prepare"
-        )
+        raise FileNotFoundError(f"找不到划分索引文件 {path}；请重新运行 LLM-Lab prepare")
     if path.stat().st_size == 0:
         # 验证集为空是合法情况（小数据集按 5% 抽样可能一条都抽不到）：
         # 空文件不能 memmap，直接返回空数组，由 _SplitView 决定
@@ -90,7 +88,8 @@ class MemmapDataset(Dataset):
         lengths_file = files.get("lengths")
         self.lengths = (
             np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(shape[0],))
-            if lengths_file else None
+            if lengths_file
+            else None
         )
         view = _SplitView(
             shape[0],
@@ -100,8 +99,7 @@ class MemmapDataset(Dataset):
         self.global_indices = view.indices
         # 长度分桶采样器要拿到的是「划分后的顺序长度」，不是全量的
         self.sampling_lengths = (
-            np.asarray(self.lengths[self.global_indices])
-            if self.lengths is not None else None
+            np.asarray(self.lengths[self.global_indices]) if self.lengths is not None else None
         )
 
     def __len__(self) -> int:
@@ -145,7 +143,8 @@ class DPODataset(Dataset):
         lengths_file = files.get("lengths")
         self.lengths = (
             np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(shape[0],))
-            if lengths_file else None
+            if lengths_file
+            else None
         )
         view = _SplitView(
             shape[0],
@@ -154,8 +153,7 @@ class DPODataset(Dataset):
         )
         self.global_indices = view.indices
         self.sampling_lengths = (
-            np.asarray(self.lengths[self.global_indices])
-            if self.lengths is not None else None
+            np.asarray(self.lengths[self.global_indices]) if self.lengths is not None else None
         )
 
     def __len__(self) -> int:

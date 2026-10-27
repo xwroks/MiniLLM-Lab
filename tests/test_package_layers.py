@@ -62,11 +62,7 @@ def test_configuration_types_have_a_single_definition():
     """ModelConfig 等类型只能在 core.config_schema 定义一次。"""
     definition = ROOT / "core" / "config_schema.py"
     tree = ast.parse(definition.read_text(encoding="utf-8"), filename=str(definition))
-    defined = {
-        node.name
-        for node in tree.body
-        if isinstance(node, ast.ClassDef)
-    }
+    defined = {node.name for node in tree.body if isinstance(node, ast.ClassDef)}
     assert "ModelConfig" in defined
 
     # 其它地方不允许再定义同名 dataclass（只允许 import / 再导出）

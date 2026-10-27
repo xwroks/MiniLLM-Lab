@@ -25,6 +25,7 @@ class FeedForwardLM(nn.Module):
     输入：前 n-1 个词的词向量拼接
     输出：下一个词的概率分布
     """
+
     def __init__(self, vocab_size: int, embed_dim: int, hidden_dim: int, context_len: int):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, embed_dim)
@@ -115,17 +116,17 @@ def main():
     print()
     # 简单训练数据
     train_data = [
-        ([1, 2, 3], 10),   # 我喜欢吃 → 苹果(10)
-        ([4, 2, 3], 10),   # 他喜欢吃 → 苹果(10)
-        ([7, 2, 3], 11),   # 你喜欢吃 → 香蕉(11)
-        ([1, 2, 5], 20),   # 我喜欢玩 → 游戏(20)
+        ([1, 2, 3], 10),  # 我喜欢吃 → 苹果(10)
+        ([4, 2, 3], 10),  # 他喜欢吃 → 苹果(10)
+        ([7, 2, 3], 11),  # 你喜欢吃 → 香蕉(11)
+        ([1, 2, 5], 20),  # 我喜欢玩 → 游戏(20)
     ]
     optimizer = torch.optim.Adam(model.parameters(), lr=0.01)
 
     print("  训练前的预测：")
     with torch.no_grad():
         for context, target in train_data[:2]:
-            x = torch.tensor([context[-model.context_len:]])
+            x = torch.tensor([context[-model.context_len :]])
             pred = model(x).argmax().item()
             print(f"    {context} → 预测词 {pred}（正确: {target}）")
 
@@ -134,7 +135,7 @@ def main():
     for epoch in range(100):
         total_loss = 0
         for context, target in train_data:
-            x = torch.tensor([context[-model.context_len:]])
+            x = torch.tensor([context[-model.context_len :]])
             y = torch.tensor([target])
             logits = model(x)
             loss = F.cross_entropy(logits, y)
@@ -143,13 +144,13 @@ def main():
             optimizer.step()
             total_loss += loss.item()
         if (epoch + 1) % 25 == 0:
-            print(f"    Epoch {epoch+1}: loss = {total_loss/len(train_data):.4f}")
+            print(f"    Epoch {epoch + 1}: loss = {total_loss / len(train_data):.4f}")
 
     print()
     print("  训练后的预测：")
     with torch.no_grad():
         for context, target in train_data[:2]:
-            x = torch.tensor([context[-model.context_len:]])
+            x = torch.tensor([context[-model.context_len :]])
             pred = model(x).argmax().item()
             status = "✓" if pred == target else "✗"
             print(f"    {context} → 预测词 {pred}（正确: {target}）{status}")
@@ -193,18 +194,22 @@ def main():
     print()
 
     # 自检
-    expect([
-        "N-gram 的稀疏灾难：组合太多，语料不够",
-        "FFNN LM 用词向量+神经网络替代统计表",
-        "词向量让语义相近的词共享信息，解决稀疏问题",
-        "FFNN LM 的局限：固定窗口，看不到更早的信息",
-        "训练后模型能学会简单的模式",
-    ])
-    key_points([
-        "FFNN LM 是 N-gram 到 RNN 的过渡",
-        "词向量概念最早来自 FFNN LM",
-        "固定窗口缺陷催生了 RNN",
-    ])
+    expect(
+        [
+            "N-gram 的稀疏灾难：组合太多，语料不够",
+            "FFNN LM 用词向量+神经网络替代统计表",
+            "词向量让语义相近的词共享信息，解决稀疏问题",
+            "FFNN LM 的局限：固定窗口，看不到更早的信息",
+            "训练后模型能学会简单的模式",
+        ]
+    )
+    key_points(
+        [
+            "FFNN LM 是 N-gram 到 RNN 的过渡",
+            "词向量概念最早来自 FFNN LM",
+            "固定窗口缺陷催生了 RNN",
+        ]
+    )
     print()
     next_step("跑 labs/12_rnn_lstm.py，看看 RNN 怎么解决固定窗口问题")
 

@@ -1,4 +1,5 @@
 """就绪报告的稳定输出。"""
+
 from __future__ import annotations
 
 import json
@@ -25,10 +26,12 @@ def render_report(report: ReadinessReport, output_format: str = "text") -> str:
     lines.append(f"结果: {'READY' if report.ready else 'NOT READY'}")
     return "\n".join(lines)
 
+
 def write_console_text(stream: TextIO, text: str) -> None:
     encoding = getattr(stream, "encoding", None) or "utf-8"
     safe = (text + "\n").encode(encoding, errors="replace").decode(encoding)
     stream.write(safe)
+
 
 def write_report_atomic(path: str | Path, content: str) -> Path:
     target = Path(path)
@@ -48,8 +51,13 @@ def write_report_atomic(path: str | Path, content: str) -> Path:
         raise
     return target
 
-def emit_report(report: ReadinessReport, output_format: str = "text",
-                output: str | Path | None = None, stream: TextIO | None = None) -> str:
+
+def emit_report(
+    report: ReadinessReport,
+    output_format: str = "text",
+    output: str | Path | None = None,
+    stream: TextIO | None = None,
+) -> str:
     rendered = render_report(report, output_format)
     if output is not None:
         write_report_atomic(output, rendered)

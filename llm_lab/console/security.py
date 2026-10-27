@@ -67,10 +67,7 @@ class SessionGuard:
 
 class PathPolicy:
     def __init__(self, roots: Mapping[str, str | Path]):
-        self._roots = {
-            alias: Path(root).resolve(strict=False)
-            for alias, root in roots.items()
-        }
+        self._roots = {alias: Path(root).resolve(strict=False) for alias, root in roots.items()}
 
     def resolve_allowed(self, alias: str, relative_path: str | Path) -> Path:
         try:

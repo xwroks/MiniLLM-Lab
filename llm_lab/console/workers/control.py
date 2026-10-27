@@ -56,4 +56,3 @@ def _write_atomic_json(path: Path, payload: dict) -> None:
         encoding="utf-8",
     )
     os.replace(temporary, path)
-

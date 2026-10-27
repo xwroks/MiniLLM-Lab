@@ -72,7 +72,11 @@ async def resolve_config(request: Request):
     except (TypeError, ValueError) as exc:
         return JSONResponse(
             status_code=422,
-            content={"code": "invalid_config", "message": str(exc), "field_errors": _field_errors(str(exc))},
+            content={
+                "code": "invalid_config",
+                "message": str(exc),
+                "field_errors": _field_errors(str(exc)),
+            },
         )
     return {
         "config": asdict(config),

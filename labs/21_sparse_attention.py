@@ -103,17 +103,21 @@ def main():
     print()
 
     # [5] 自检
-    expect([
-        "完整注意力的显存随序列长度平方增长",
-        "滑动窗口的权重矩阵是「带状」的，窗口外为 0",
-        "SDPA 耗时随 n 增长明显（n×4 → 时间约 16 倍）",
-        "KV Cache 显存与序列长度、层数、KV 头数成正比",
-    ])
-    key_points([
-        "稀疏注意力 = 少算/少存一部分位置对",
-        "KV Cache = 用显存换生成速度（避免重复计算历史）",
-        "FlashAttention = 用分块计算避免把大矩阵写进显存",
-    ])
+    expect(
+        [
+            "完整注意力的显存随序列长度平方增长",
+            "滑动窗口的权重矩阵是「带状」的，窗口外为 0",
+            "SDPA 耗时随 n 增长明显（n×4 → 时间约 16 倍）",
+            "KV Cache 显存与序列长度、层数、KV 头数成正比",
+        ]
+    )
+    key_points(
+        [
+            "稀疏注意力 = 少算/少存一部分位置对",
+            "KV Cache = 用显存换生成速度（避免重复计算历史）",
+            "FlashAttention = 用分块计算避免把大矩阵写进显存",
+        ]
+    )
     print()
     next_step("跑 labs/18_softmax.py 或 experiments/02_performance_optimization.py")
 

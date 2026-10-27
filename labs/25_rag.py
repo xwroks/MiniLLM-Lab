@@ -16,14 +16,34 @@ from collections import Counter
 from _common import configure_console_output
 
 DOCUMENTS = [
-    {"id": "doc-1", "title": "训练流程", "text": "LLM-Lab 用 pretrain、SFT、DPO 三个阶段训练小模型。"},
-    {"id": "doc-2", "title": "LoRA", "text": "LoRA 冻结底座，只训练低秩矩阵 A 和 B，因此参数量和显存占用更小。"},
-    {"id": "doc-3", "title": "RAG", "text": "RAG 先从知识库检索文档，再把文档放进上下文，并给出来源引用。"},
-    {"id": "doc-4", "title": "DPO", "text": "DPO 用 chosen/rejected 偏好对，不需要单独训练奖励模型。"},
+    {
+        "id": "doc-1",
+        "title": "训练流程",
+        "text": "LLM-Lab 用 pretrain、SFT、DPO 三个阶段训练小模型。",
+    },
+    {
+        "id": "doc-2",
+        "title": "LoRA",
+        "text": "LoRA 冻结底座，只训练低秩矩阵 A 和 B，因此参数量和显存占用更小。",
+    },
+    {
+        "id": "doc-3",
+        "title": "RAG",
+        "text": "RAG 先从知识库检索文档，再把文档放进上下文，并给出来源引用。",
+    },
+    {
+        "id": "doc-4",
+        "title": "DPO",
+        "text": "DPO 用 chosen/rejected 偏好对，不需要单独训练奖励模型。",
+    },
     {"id": "doc-5", "title": "KV Cache", "text": "KV Cache 缓存历史 Key/Value，减少重复计算。"},
     {"id": "doc-6", "title": "SFT", "text": "SFT 用指令-回答对微调模型，只对回答部分计算 loss。"},
     {"id": "doc-7", "title": "量化", "text": "量化把 fp16 权重压到 int8 或 4bit，用更小显存推理。"},
-    {"id": "doc-8", "title": "Agent", "text": "Agent 通过工具调用完成计算和查询，失败时把错误作为观察。"},
+    {
+        "id": "doc-8",
+        "title": "Agent",
+        "text": "Agent 通过工具调用完成计算和查询，失败时把错误作为观察。",
+    },
 ]
 
 
@@ -109,8 +129,10 @@ def main():
         reranked = rerank(query, candidates)
         print("  重排:")
         for score, document, recall_score in reranked:
-            print(f"    {document['id']}  rerank={score:.2f}  (召回 {recall_score:.3f})  "
-                  f"{document['title']}")
+            print(
+                f"    {document['id']}  rerank={score:.2f}  (召回 {recall_score:.3f})  "
+                f"{document['title']}"
+            )
 
         print("  生成:")
         for line in generate(query, reranked).splitlines():

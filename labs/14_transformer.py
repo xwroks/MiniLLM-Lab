@@ -46,8 +46,8 @@ class MiniMHA(nn.Module):
         v = self._split_heads(self.v_proj(x))
         attn = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         batch, _, seq_len, _ = attn.shape
-        merged = attn.transpose(1, 2).contiguous().view(
-            batch, seq_len, self.n_heads * self.head_dim
+        merged = (
+            attn.transpose(1, 2).contiguous().view(batch, seq_len, self.n_heads * self.head_dim)
         )
         return self.out_proj(merged)
 
@@ -147,12 +147,17 @@ def main():
     print(f"    Q 投影  d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.q_proj):,}")
     print(f"    K 投影  d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.k_proj):,}")
     print(f"    V 投影  d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.v_proj):,}")
-    print(f"    Wo 投影 d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.out_proj):,}")
+    print(
+        f"    Wo 投影 d_model×d_model = {d_model}×{d_model} = {count_parameters(attn.out_proj):,}"
+    )
     print(f"    合计: {count_parameters(attn):,}")
     print()
     print("  注意：Q/K/V/Wo 的参数量只跟 d_model 有关，和 head 数无关。")
     print("  n_heads 改变的是「怎么切分维度」，不是总参数量：")
-    print("  把 n_heads 从 4 改成 8，head_dim 会从 8 降到 4，投影参数合计仍是", f"{count_parameters(attn):,}。")
+    print(
+        "  把 n_heads 从 4 改成 8，head_dim 会从 8 降到 4，投影参数合计仍是",
+        f"{count_parameters(attn):,}。",
+    )
     print()
     print(
         f"  单次前向耗时: {time_forward(attn, x) * 1000:.3f} ms"
@@ -264,19 +269,23 @@ def main():
     print()
 
     # 自检
-    expect([
-        "Transformer = 词向量+位置编码 → N层 → LM Head",
-        "每层 = 多头注意力 + FFN，都有残差和LayerNorm",
-        "多头注意力从多个角度理解词之间的关系",
-        "FFN 是参数量最大的部分，做非线性变换",
-        "GPT 用因果掩码，只能看到前面的词",
-        "n_heads 只改变每头维度，不改变投影总参数量",
-    ])
-    key_points([
-        "Transformer 的设计非常简洁优雅",
-        "每层结构相同，可以任意堆叠",
-        "本项目的模型就是这样的结构",
-    ])
+    expect(
+        [
+            "Transformer = 词向量+位置编码 → N层 → LM Head",
+            "每层 = 多头注意力 + FFN，都有残差和LayerNorm",
+            "多头注意力从多个角度理解词之间的关系",
+            "FFN 是参数量最大的部分，做非线性变换",
+            "GPT 用因果掩码，只能看到前面的词",
+            "n_heads 只改变每头维度，不改变投影总参数量",
+        ]
+    )
+    key_points(
+        [
+            "Transformer 的设计非常简洁优雅",
+            "每层结构相同，可以任意堆叠",
+            "本项目的模型就是这样的结构",
+        ]
+    )
     print()
     next_step("跑 labs/15_tokenizer.py，看看文本怎么变成数字")
 

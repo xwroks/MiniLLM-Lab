@@ -1,4 +1,5 @@
 """确定性、可恢复的局部长度分桶。"""
+
 from __future__ import annotations
 
 import random
@@ -8,8 +9,15 @@ from torch.utils.data import Sampler
 
 
 class LengthBucketBatchSampler(Sampler[list[int]]):
-    def __init__(self, lengths: Sequence[int], batch_size: int, *, seed: int = 42,
-                 bucket_size: int | None = None, drop_last: bool = False):
+    def __init__(
+        self,
+        lengths: Sequence[int],
+        batch_size: int,
+        *,
+        seed: int = 42,
+        bucket_size: int | None = None,
+        drop_last: bool = False,
+    ):
         if len(lengths) == 0 or batch_size <= 0:
             raise ValueError("lengths 不能为空且 batch_size 必须大于 0")
         self.lengths = [int(value) for value in lengths]
@@ -30,10 +38,10 @@ class LengthBucketBatchSampler(Sampler[list[int]]):
         rng.shuffle(indices)
         batches: list[list[int]] = []
         for offset in range(0, len(indices), self.bucket_size):
-            bucket = indices[offset:offset + self.bucket_size]
+            bucket = indices[offset : offset + self.bucket_size]
             bucket.sort(key=self.lengths.__getitem__)
             for start in range(0, len(bucket), self.batch_size):
-                batch = bucket[start:start + self.batch_size]
+                batch = bucket[start : start + self.batch_size]
                 if len(batch) == self.batch_size or not self.drop_last:
                     batches.append(batch)
         rng.shuffle(batches)
@@ -50,6 +58,7 @@ class LengthBucketBatchSampler(Sampler[list[int]]):
 
     def batches_from(self, batch_index: int) -> Iterator[list[int]]:
         return iter(self._batches()[batch_index:])
+
 
 def padding_tokens(lengths: Sequence[int], batches: Sequence[Sequence[int]]) -> int:
     total = 0

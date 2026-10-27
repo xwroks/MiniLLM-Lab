@@ -25,8 +25,8 @@ def main():
     # 创建一个简单的 embedding 层
     print("[1] 创建一个 embedding 层...")
 
-    vocab_size = 1000    # 词表大小
-    hidden_size = 64    # 向量维度
+    vocab_size = 1000  # 词表大小
+    hidden_size = 64  # 向量维度
 
     embedding = torch.nn.Embedding(vocab_size, hidden_size)
     print(f"  ✅ 创建了 embedding 层: {vocab_size} × {hidden_size}")
@@ -86,17 +86,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "每个 token id 对应一个向量（比如 64 维）",
-        "同一个 token 的向量总是一样的",
-        "不同 token 的向量不同",
-        "训练过程中向量会不断变化",
-    ])
-    key_points([
-        "Embedding 是一个大查找表：vocab_size × hidden_size",
-        "训练就是在调整这个查找表里的数值",
-        "训练好的 embedding 里，语义相近的词向量也相近",
-    ])
+    expect(
+        [
+            "每个 token id 对应一个向量（比如 64 维）",
+            "同一个 token 的向量总是一样的",
+            "不同 token 的向量不同",
+            "训练过程中向量会不断变化",
+        ]
+    )
+    key_points(
+        [
+            "Embedding 是一个大查找表：vocab_size × hidden_size",
+            "训练就是在调整这个查找表里的数值",
+            "训练好的 embedding 里，语义相近的词向量也相近",
+        ]
+    )
     print()
     print("  👉 下一步：跑 labs/17_ffnn_lm.py——看看 FFNN LM 如何用词向量解决")
     print("     N-gram 的稀疏问题，并为 RNN 铺路")

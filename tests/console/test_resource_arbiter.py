@@ -19,9 +19,7 @@ def test_only_one_gpu_lease_wins_under_race(tmp_path):
     with ThreadPoolExecutor(max_workers=2) as pool:
         leases = list(
             pool.map(
-                lambda task_id: arbiter.try_acquire(
-                    task_id, ResourceClass.GPU_EXCLUSIVE
-                ),
+                lambda task_id: arbiter.try_acquire(task_id, ResourceClass.GPU_EXCLUSIVE),
                 ["a", "b"],
             )
         )

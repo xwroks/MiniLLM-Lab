@@ -82,9 +82,7 @@ class GenerationEngine:
     def generate(self, request: GenerationRequest) -> GenerationResult:
         prompt_ids = self._prompt_ids(request)
         if len(prompt_ids) > self.max_seq_len:
-            raise ValueError(
-                f"输入长度 {len(prompt_ids)} 超过模型上限 {self.max_seq_len}"
-            )
+            raise ValueError(f"输入长度 {len(prompt_ids)} 超过模型上限 {self.max_seq_len}")
         if len(prompt_ids) == self.max_seq_len:
             return GenerationResult("", [], len(prompt_ids), 0, "length")
 
@@ -105,7 +103,7 @@ class GenerationEngine:
             top_p=request.top_p,
             eos_token_id=self.tokenizer.eos_token_id,
         )[0].tolist()
-        output_ids = full_ids[len(prompt_ids):]
+        output_ids = full_ids[len(prompt_ids) :]
         eos_id = self.tokenizer.eos_token_id
         hit_eos = bool(output_ids and eos_id is not None and output_ids[-1] == eos_id)
         text = self.tokenizer.decode(output_ids, skip_special_tokens=True)
@@ -168,7 +166,7 @@ class GenerationEngine:
                 pending += text
                 positions = [pending.find(stop) for stop in stops if stop and stop in pending]
                 if positions:
-                    prefix = pending[:min(positions)]
+                    prefix = pending[: min(positions)]
                     if prefix:
                         yield GenerationChunk(text=prefix)
                     yield GenerationChunk(text="", token_id=token_id, finish_reason="stop")

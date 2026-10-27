@@ -45,8 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 STAGES = ("pretrain", "sft", "dpo")
 
 DEFAULT_OUTPUTS = {
-    stage: ROOT / "data" / "raw" / name
-    for stage, name in DEFAULT_DATASET_FILES.items()
+    stage: ROOT / "data" / "raw" / name for stage, name in DEFAULT_DATASET_FILES.items()
 }
 
 FORMATS = {
@@ -129,9 +128,7 @@ def normalize_format(stage: str, fmt: str) -> str:
     value = str(fmt).strip().lower()
     allowed = FORMATS[stage]
     if value not in allowed:
-        raise ConversionError(
-            f"{stage} 不支持格式 {fmt!r}；可选：{', '.join(allowed)}"
-        )
+        raise ConversionError(f"{stage} 不支持格式 {fmt!r}；可选：{', '.join(allowed)}")
     return value
 
 
@@ -193,11 +190,7 @@ def _require_assistant_turn(messages: list[dict[str, str]]) -> None:
 def _normalize_pretrain(record: Any, options: ConversionOptions) -> dict[str, str]:
     if isinstance(record, str):
         text = record.strip()
-    elif (
-        isinstance(record, dict)
-        and options.source_field == "text"
-        and "text" not in record
-    ):
+    elif isinstance(record, dict) and options.source_field == "text" and "text" not in record:
         # 兼容 input/output 两段式语料：拼接后作为一篇文档
         parts = [
             record[key].strip()
@@ -222,9 +215,7 @@ def _sft_from_messages(record: dict[str, Any]) -> dict[str, list[dict[str, str]]
 
 
 def _sft_from_instruction(record: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
-    instruction = record.get(
-        "instruction", record.get("query", record.get("prompt"))
-    )
+    instruction = record.get("instruction", record.get("query", record.get("prompt")))
     output = record.get("output", record.get("response", record.get("answer")))
     if output is None:
         raise ConversionError("缺少 output/response/answer 字段")
@@ -260,9 +251,7 @@ def _sft_from_instruction(record: dict[str, Any]) -> dict[str, list[dict[str, st
     return {"conversations": messages}
 
 
-def _normalize_sft(
-    record: Any, options: ConversionOptions
-) -> dict[str, list[dict[str, str]]]:
+def _normalize_sft(record: Any, options: ConversionOptions) -> dict[str, list[dict[str, str]]]:
     if not isinstance(record, dict):
         raise ConversionError("SFT 样本必须是 JSON 对象")
 
@@ -326,9 +315,7 @@ def _dpo_from_prompt_response(
     if prompt_raw is None:
         prompt_raw = record.get(
             "prompt",
-            record.get(
-                "question", record.get("instruction", record.get("input"))
-            ),
+            record.get("question", record.get("instruction", record.get("input"))),
         )
     if prompt_raw is None:
         raise ConversionError("缺少 prompt/question/instruction 字段")
@@ -366,9 +353,7 @@ def _dpo_from_legacy(record: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
     }
 
 
-def _normalize_dpo(
-    record: Any, options: ConversionOptions
-) -> dict[str, list[dict[str, str]]]:
+def _normalize_dpo(record: Any, options: ConversionOptions) -> dict[str, list[dict[str, str]]]:
     if not isinstance(record, dict):
         raise ConversionError("DPO 样本必须是 JSON 对象")
 
@@ -394,9 +379,7 @@ def _normalize_dpo(
     return _dpo_from_prompt_response(record)
 
 
-def normalize_record(
-    record: Any, options: ConversionOptions
-) -> dict[str, Any]:
+def normalize_record(record: Any, options: ConversionOptions) -> dict[str, Any]:
     """把单条源记录转换成项目训练格式；失败抛 ConversionError。"""
     stage = normalize_stage(options.stage)
     fmt = normalize_format(stage, options.fmt)
@@ -422,9 +405,7 @@ def _record_chars(stage: str, record: dict[str, Any]) -> int:
     if stage == "sft":
         return sum(len(message["content"]) for message in record["conversations"])
     return sum(
-        len(message["content"])
-        for side in ("chosen", "rejected")
-        for message in record[side]
+        len(message["content"]) for side in ("chosen", "rejected") for message in record[side]
     )
 
 
@@ -509,7 +490,9 @@ def _dedupe_key(record: dict[str, Any]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _reservoir(items: Iterable[dict[str, Any]], size: int, rng: random.Random) -> list[dict[str, Any]]:
+def _reservoir(
+    items: Iterable[dict[str, Any]], size: int, rng: random.Random
+) -> list[dict[str, Any]]:
     reservoir: list[dict[str, Any]] = []
     for index, item in enumerate(items):
         if index < size:
@@ -545,9 +528,7 @@ def convert_file(
     source = Path(input_path)
     destination = Path(output_path) if output_path else DEFAULT_OUTPUTS[stage]
     if destination.exists() and not force and not dry_run:
-        raise ConversionError(
-            f"输出已存在: {destination}；确认覆盖请加 --force"
-        )
+        raise ConversionError(f"输出已存在: {destination}；确认覆盖请加 --force")
 
     stats = ConversionStats(
         stage=stage,
@@ -644,7 +625,9 @@ def convert_file(
 
 def _print_stats(stats: ConversionStats, *, dry_run: bool) -> None:
     target = "（dry-run，未写文件）" if dry_run else stats.output
-    print(f"\n[{stats.stage}] 读取 {stats.read} 条 → 选中 {stats.selected} 条 → 写入 {stats.written} 条")
+    print(
+        f"\n[{stats.stage}] 读取 {stats.read} 条 → 选中 {stats.selected} 条 → 写入 {stats.written} 条"
+    )
     if stats.skipped or stats.duplicates:
         print(f"  跳过 {stats.skipped} 条，重复 {stats.duplicates} 条")
     for reason, count in stats.reasons.most_common(5):
@@ -657,9 +640,7 @@ def _print_stats(stats: ConversionStats, *, dry_run: bool) -> None:
         print(f"  输出: {target}")
 
 
-def resolve_default_output(
-    stage: str, config_path: str | Path | None = None
-) -> Path:
+def resolve_default_output(stage: str, config_path: str | Path | None = None) -> Path:
     """按配置解析某阶段的默认输出路径。"""
     from core.config import load_config
 
@@ -677,9 +658,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--stage", required=True, choices=STAGES, help="目标阶段")
     parser.add_argument("--input", required=True, help="源文件或目录")
-    parser.add_argument(
-        "--output", help="输出文件；默认按 user_config.yaml 的 data.files 生成"
-    )
+    parser.add_argument("--output", help="输出文件；默认按 user_config.yaml 的 data.files 生成")
     parser.add_argument(
         "--config",
         help="配置文件路径；默认 user_config.yaml（决定 data.raw_dir / data.files）",

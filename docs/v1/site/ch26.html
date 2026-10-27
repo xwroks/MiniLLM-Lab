@@ -11,7 +11,7 @@
 <body data-chapter="ch26">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -195,9 +195,10 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
     fn = sum(1 for y, p in zip(y_true, y_pred) if y == 1 and p == 0)
     return tp, fp, tn, fn
 
+
 precision = tp / (tp + fp) if tp + fp else 0.0
-recall    = tp / (tp + fn) if tp + fn else 0.0
-f1        = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+recall = tp / (tp + fn) if tp + fn else 0.0
+f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
 
 # 阈值不是模型的一部分，是评估循环里扫出来的
 for threshold in (0.9, 0.7, 0.5, 0.4, 0.3):

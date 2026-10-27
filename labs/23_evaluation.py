@@ -63,8 +63,10 @@ def main():
     print(f"  真实正 (5)      TP={tp:<4}   FN={fn}")
     print(f"  真实负 (95)     FP={fp:<4}   TN={tn}")
     result = metrics(y_true, y_pred)
-    print(f"  accuracy={result['accuracy']:.4f}  precision={result['precision']:.4f}  "
-          f"recall={result['recall']:.4f}  f1={result['f1']:.4f}")
+    print(
+        f"  accuracy={result['accuracy']:.4f}  precision={result['precision']:.4f}  "
+        f"recall={result['recall']:.4f}  f1={result['f1']:.4f}"
+    )
     print()
 
     print("[2] 类别不均衡时，accuracy 会骗人")
@@ -77,19 +79,25 @@ def main():
     for threshold in (0.9, 0.7, 0.5, 0.4, 0.3):
         pred = [1 if score >= threshold else 0 for score in scores]
         item = metrics(y_true, pred)
-        print(f"  threshold={threshold:.1f}  precision={item['precision']:.2f}  "
-              f"recall={item['recall']:.2f}  f1={item['f1']:.2f}")
+        print(
+            f"  threshold={threshold:.1f}  precision={item['precision']:.2f}  "
+            f"recall={item['recall']:.2f}  f1={item['f1']:.2f}"
+        )
     print()
 
     print("[4] F1 假设误报和漏报一样贵；真实业务通常不是")
     for fp_cost, fn_cost, scene in ((1, 10, "漏报更贵（风控）"), (10, 1, "误报更贵（骚扰拦截）")):
         best = min(
-            ((t, cost(y_true, [1 if s >= t else 0 for s in scores], fp_cost, fn_cost))
-             for t in (0.9, 0.7, 0.5, 0.4, 0.3)),
+            (
+                (t, cost(y_true, [1 if s >= t else 0 for s in scores], fp_cost, fn_cost))
+                for t in (0.9, 0.7, 0.5, 0.4, 0.3)
+            ),
             key=lambda pair: pair[1],
         )
-        print(f"  {scene}: fp_cost={fp_cost}, fn_cost={fn_cost} -> best threshold={best[0]:.1f}, "
-              f"cost={best[1]:.0f}")
+        print(
+            f"  {scene}: fp_cost={fp_cost}, fn_cost={fn_cost} -> best threshold={best[0]:.1f}, "
+            f"cost={best[1]:.0f}"
+        )
     print("  同一批预测，成本假设一变，最优阈值就变了。")
     print()
 
@@ -101,8 +109,10 @@ def main():
     print(f"  全预测为类别 0: accuracy={correct / len(labels):.2f}, macro_f1={macro:.2f}")
     for label in (0, 1, 2):
         item = class_metrics(labels, preds, label)
-        print(f"  class={label}  precision={item['precision']:.2f}  "
-              f"recall={item['recall']:.2f}  f1={item['f1']:.2f}")
+        print(
+            f"  class={label}  precision={item['precision']:.2f}  "
+            f"recall={item['recall']:.2f}  f1={item['f1']:.2f}"
+        )
     print("  accuracy 被多数类撑起来了；macro-F1 把每个类别当同等重要，问题立刻暴露。")
     print()
     print("结论：先明确业务更怕误报还是漏报，再选指标和阈值。")

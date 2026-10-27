@@ -19,9 +19,10 @@ def _encode_messages(tokenizer, messages: Sequence[dict[str, str]]) -> list[int]
             encoded = encoded["input_ids"]
         return list(encoded)
     except (AttributeError, ValueError, TypeError):
-        text = "".join(
-            f"<{message['role']}>\n{message['content']}\n" for message in messages
-        ) + "<assistant>\n"
+        text = (
+            "".join(f"<{message['role']}>\n{message['content']}\n" for message in messages)
+            + "<assistant>\n"
+        )
         return list(tokenizer.encode(text, add_special_tokens=True))
 
 
@@ -45,9 +46,7 @@ def fit_messages_to_context(
         protected = {len(fitted) - 1}
         if fitted and fitted[0].get("role") == "system":
             protected.add(0)
-        removable = next(
-            (index for index in range(len(fitted)) if index not in protected), None
-        )
+        removable = next((index for index in range(len(fitted)) if index not in protected), None)
         if removable is None:
             raise ContextLengthError(
                 f"必要消息需要 {len(token_ids)} 个 token，超过上限 {max_tokens}"

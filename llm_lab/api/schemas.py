@@ -5,6 +5,7 @@ frequency_penalty、top_k、name 等我们(刻意)不支持的参数，
 一律忽略而不是 422 报错。与 console 的任务 API(内部契约,extra="forbid")
 策略相反:对外宽松、对内严格。
 """
+
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -22,6 +23,7 @@ class ChatMessage(BaseModel):
             raise ValueError("content 不能为空白")
         return value
 
+
 class ChatCompletionRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     model: str | None = None
@@ -31,6 +33,7 @@ class ChatCompletionRequest(BaseModel):
     top_p: float = Field(default=0.9, gt=0, le=1)
     stream: bool = False
     stop: str | list[str] | None = None
+
 
 class Usage(BaseModel):
     prompt_tokens: int

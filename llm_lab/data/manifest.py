@@ -30,8 +30,11 @@ class DataManifest:
                 raise ValueError(f"清单顶层应为对象，实际是 {type(raw).__name__}")
             # 只取本 schema 认可的字段：prepare 的 meta 还携带 valid_count、
             # input_ids_file 之类训练侧冗余键，按 json.loads 原样解包会误报损坏
-            known = {key: value for key, value in raw.items()
-                     if key in {field.name for field in cls.__dataclass_fields__.values()}}
+            known = {
+                key: value
+                for key, value in raw.items()
+                if key in {field.name for field in cls.__dataclass_fields__.values()}
+            }
             manifest = cls(**known)
         except (OSError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise ValueError(f"数据清单损坏或字段不完整: {manifest_path}: {exc}") from exc
@@ -43,9 +46,7 @@ class DataManifest:
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         temp = target.with_suffix(target.suffix + ".tmp")
-        temp.write_text(
-            json.dumps(asdict(self), ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temp.write_text(json.dumps(asdict(self), ensure_ascii=False, indent=2), encoding="utf-8")
         temp.replace(target)
 
     def validate(
@@ -70,7 +71,8 @@ def fingerprint_tokenizer_directory(path: str | Path) -> str:
     directory = Path(path)
     digest = hashlib.sha256()
     files = sorted(
-        item for item in directory.iterdir()
+        item
+        for item in directory.iterdir()
         if item.is_file() and item.name.startswith("tokenizer") and item.suffix == ".json"
     )
     if not files:

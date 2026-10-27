@@ -97,8 +97,9 @@ def main():
         if (step + 1) % 10 == 0:
             w = model.linear.weight.item()
             b = model.linear.bias.item()
-            print(f"  Step {step+1:3d}: loss = {loss.item():.6f}, "
-                  f"weight = {w:.4f}, bias = {b:.4f}")
+            print(
+                f"  Step {step + 1:3d}: loss = {loss.item():.6f}, weight = {w:.4f}, bias = {b:.4f}"
+            )
 
     print()
 
@@ -111,30 +112,35 @@ def main():
             x_tensor = torch.tensor([[x_val]], device=device)
             y_pred = model(x_tensor).item()
             y_true = 2 * x_val + 1
-            print(f"  x = {x_val:5.1f} → 预测 y = {y_pred:7.4f}, "
-                  f"真实 y = {y_true:5.1f}, 误差 = {abs(y_pred - y_true):.4f}")
+            print(
+                f"  x = {x_val:5.1f} → 预测 y = {y_pred:7.4f}, "
+                f"真实 y = {y_true:5.1f}, 误差 = {abs(y_pred - y_true):.4f}"
+            )
 
     print()
     final_weight = model.linear.weight.item()
     final_bias = model.linear.bias.item()
-    print(f"  最终参数: weight = {final_weight:.4f} (目标 2.0), "
-          f"bias = {final_bias:.4f} (目标 1.0)")
+    print(f"  最终参数: weight = {final_weight:.4f} (目标 2.0), bias = {final_bias:.4f} (目标 1.0)")
     print()
 
     # [6] 自检
-    expect([
-        "loss 从大变小（从几十降到接近 0）",
-        "weight 从随机值逐渐逼近 2.0",
-        "bias 从随机值逐渐逼近 1.0",
-        "预测值和真实值的误差越来越小",
-    ])
-    key_points([
-        "前向传播 = 输入经过参数计算得到预测",
-        "损失 = 预测和真实答案的差距",
-        "反向传播 = 算出每个参数该往哪调",
-        "梯度下降 = 沿着让损失变小的方向更新参数",
-        "大模型就是把这个过程重复几百万次、参数多几百万倍",
-    ])
+    expect(
+        [
+            "loss 从大变小（从几十降到接近 0）",
+            "weight 从随机值逐渐逼近 2.0",
+            "bias 从随机值逐渐逼近 1.0",
+            "预测值和真实值的误差越来越小",
+        ]
+    )
+    key_points(
+        [
+            "前向传播 = 输入经过参数计算得到预测",
+            "损失 = 预测和真实答案的差距",
+            "反向传播 = 算出每个参数该往哪调",
+            "梯度下降 = 沿着让损失变小的方向更新参数",
+            "大模型就是把这个过程重复几百万次、参数多几百万倍",
+        ]
+    )
     print()
     next_step("跑 labs/10_ngram.py，理解语言模型的起点")
 

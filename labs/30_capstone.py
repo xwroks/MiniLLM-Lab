@@ -83,7 +83,10 @@ def similarity(query: str, document: str) -> float:
 
 def retrieve(question: str) -> tuple[float, dict | None]:
     ranked = sorted(
-        ((similarity(question, document["title"] + " " + document["text"]), document) for document in DOCS),
+        (
+            (similarity(question, document["title"] + " " + document["text"]), document)
+            for document in DOCS
+        ),
         key=lambda item: item[0],
         reverse=True,
     )
@@ -123,7 +126,9 @@ def plan_tool(question: str) -> dict | None:
     params = re.search(r"(\d+(?:\.\d+)?)\s*[Bb]\b", question)
     if not params:
         return None
-    bytes_per_param = next((bytes_ for name, bytes_ in precision.items() if name in question.lower()), 2.0)
+    bytes_per_param = next(
+        (bytes_ for name, bytes_ in precision.items() if name in question.lower()), 2.0
+    )
     return {"params_b": float(params.group(1)), "bytes_per_param": bytes_per_param}
 
 
@@ -147,7 +152,9 @@ def run_case(question: str) -> dict:
                 arguments=arguments,
                 detail=f"调用 {TOOL_SCHEMA['name']}({arguments}) → {gb:.1f} GB",
             )
-            trace["answer"] = f"按 {arguments['params_b']:g}B × {arguments['bytes_per_param']:g} B/参数估算，约 {gb:.1f} GB。"
+            trace["answer"] = (
+                f"按 {arguments['params_b']:g}B × {arguments['bytes_per_param']:g} B/参数估算，约 {gb:.1f} GB。"
+            )
             return trace
         except ToolError as error:
             trace.update(layer="tool", action="refuse", detail=f"工具失败: {error}")
@@ -156,7 +163,9 @@ def run_case(question: str) -> dict:
     score, document = retrieve(question)
     trace["score"] = round(score, 3)
     if document is None:
-        trace.update(layer="retrieval", action="refuse", detail=f"最高分 {score:.3f} 低于阈值 {THRESHOLD}")
+        trace.update(
+            layer="retrieval", action="refuse", detail=f"最高分 {score:.3f} 低于阈值 {THRESHOLD}"
+        )
         trace["answer"] = "没有找到足够相关的依据，暂时无法回答。建议补充文档或换个问法。"
         return trace
 
@@ -210,10 +219,10 @@ def main():
         1 for trace in traces[: len(RETRIEVAL_CASES)] if trace.get("doc") == trace["expected"]
     )
     cited = sum(1 for trace in traces if trace.get("citation"))
-    retrieval_answers = [trace for trace in traces if trace["layer"] == "retrieval" and trace["action"] == "answer"]
-    tool_ok = sum(
-        1 for trace in traces if trace["layer"] == "tool" and trace["action"] == "answer"
-    )
+    retrieval_answers = [
+        trace for trace in traces if trace["layer"] == "retrieval" and trace["action"] == "answer"
+    ]
+    tool_ok = sum(1 for trace in traces if trace["layer"] == "tool" and trace["action"] == "answer")
     refused = sum(
         1
         for trace in traces

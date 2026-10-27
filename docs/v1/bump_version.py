@@ -26,6 +26,7 @@
 
 递增后务必重新运行 `uv run python docs/v1/build.py` 生成站点。
 """
+
 from __future__ import annotations
 
 import argparse

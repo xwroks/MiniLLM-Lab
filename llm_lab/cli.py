@@ -15,6 +15,7 @@ Handler = Callable[[argparse.Namespace], int | None]
 
 def _doctor(args: argparse.Namespace) -> int:
     from llm_lab.readiness import run_doctor
+
     return run_doctor(output_format=args.format, output=args.output)
 
 
@@ -35,20 +36,30 @@ def _prepare(args: argparse.Namespace) -> int:
     )
     return 0
 
+
 def _ready(args: argparse.Namespace) -> int:
     from llm_lab.readiness import run_ready
-    return run_ready(args.stage, config_path=args.config, allow_cpu=args.allow_cpu,
-                     min_free_disk_gb=args.min_free_disk_gb,
-                     project_root=args.project_root, output_format=args.format,
-                     output=args.output)
+
+    return run_ready(
+        args.stage,
+        config_path=args.config,
+        allow_cpu=args.allow_cpu,
+        min_free_disk_gb=args.min_free_disk_gb,
+        project_root=args.project_root,
+        output_format=args.format,
+        output=args.output,
+    )
 
 
 def _train(args: argparse.Namespace) -> int:
     from llm_lab.training.runner import run_training_stage
 
     run_training_stage(
-        args.stage, config_path=args.config, resume=args.resume,
-        profile=args.profile, output_dir=args.output_dir,
+        args.stage,
+        config_path=args.config,
+        resume=args.resume,
+        profile=args.profile,
+        output_dir=args.output_dir,
     )
     return 0
 
@@ -119,6 +130,7 @@ def _serve(args: argparse.Namespace) -> int:
     )
     return 0
 
+
 def _benchmark(args: argparse.Namespace) -> int:
     import torch
 
@@ -133,17 +145,24 @@ def _benchmark(args: argparse.Namespace) -> int:
     hardware = detect_hardware()
     plan = resolve_runtime_plan(config, hardware)
     sequence_length = min(config.pretrain.seq_len, plan.sequence_length_limit)
-    model = LLMForCausalLM(LLMConfig(
-        hidden_size=config.model.hidden_size, num_layers=config.model.num_layers,
-        num_heads=config.model.num_heads, num_kv_heads=config.model.num_kv_heads,
-        vocab_size=config.model.vocab_size, max_seq_len=sequence_length,
-    )).to(plan.device)
+    model = LLMForCausalLM(
+        LLMConfig(
+            hidden_size=config.model.hidden_size,
+            num_layers=config.model.num_layers,
+            num_heads=config.model.num_heads,
+            num_kv_heads=config.model.num_kv_heads,
+            vocab_size=config.model.vocab_size,
+            max_seq_len=sequence_length,
+        )
+    ).to(plan.device)
     if plan.gradient_checkpointing:
         model.gradient_checkpointing_enable()
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
     scaler = make_grad_scaler(plan)
-    inputs = torch.randint(0, config.model.vocab_size,
-                           (plan.micro_batch_size, sequence_length), device=plan.device)
+    inputs = torch.randint(
+        0, config.model.vocab_size, (plan.micro_batch_size, sequence_length), device=plan.device
+    )
+
     def step():
         optimizer.zero_grad(set_to_none=True)
         with autocast_context(plan):
@@ -156,14 +175,25 @@ def _benchmark(args: argparse.Namespace) -> int:
             output["loss"].backward()
             optimizer.step()
         return inputs.numel()
+
     result = run_benchmark(
-        step, output_path=args.output, profile=plan.profile,
+        step,
+        output_path=args.output,
+        profile=plan.profile,
         model_parameters=sum(parameter.numel() for parameter in model.parameters()),
-        sequence_length=sequence_length, micro_batch=plan.micro_batch_size,
-        effective_batch=plan.effective_batch_size, warmup_steps=args.warmup,
-        measured_steps=args.steps, device=plan.device,
-        toggles={"amp": plan.use_amp, "checkpoint": plan.gradient_checkpointing,
-                 "length_bucketing": True, "dpo_cache": True, "kv_cache": True},
+        sequence_length=sequence_length,
+        micro_batch=plan.micro_batch_size,
+        effective_batch=plan.effective_batch_size,
+        warmup_steps=args.warmup,
+        measured_steps=args.steps,
+        device=plan.device,
+        toggles={
+            "amp": plan.use_amp,
+            "checkpoint": plan.gradient_checkpointing,
+            "length_bucketing": True,
+            "dpo_cache": True,
+            "kv_cache": True,
+        },
         cuda_only=args.cuda_only,
     )
     print(result)
@@ -282,7 +312,9 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8998)
     serve.add_argument("--max-concurrency", type=int, default=1)
     benchmark = commands.add_parser("benchmark", help="运行可重复资源基准")
-    benchmark.add_argument("--profile", choices=("minimal", "balanced", "throughput"), default="minimal")
+    benchmark.add_argument(
+        "--profile", choices=("minimal", "balanced", "throughput"), default="minimal"
+    )
     benchmark.add_argument("--steps", type=int, default=5)
     benchmark.add_argument("--warmup", type=int, default=1)
     benchmark.add_argument("--config")

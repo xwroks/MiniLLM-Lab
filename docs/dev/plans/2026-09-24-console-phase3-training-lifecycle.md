@@ -56,6 +56,7 @@ def test_pause_during_accumulation_waits_for_complete_update(tiny_trainer):
     assert paused.value.state.update_step == 1
     assert checkpoint_contains_optimizer_scheduler_scaler(paused.value.checkpoint)
 
+
 def test_progress_event_fires_after_committed_update(tiny_trainer):
     events = []
     tiny_trainer(event_sink=events.append).fit(max_updates=1)
@@ -108,10 +109,13 @@ If Git exists: commit with `feat(training): add safe external controls`.
 
 ```python
 def test_training_worker_maps_pause_to_paused_result(fake_training, attempt_dir):
-    fake_training.side_effect = TrainingPaused(checkpoint=Path("runs/x/checkpoint.pt"), state=TrainerState(update_step=3))
+    fake_training.side_effect = TrainingPaused(
+        checkpoint=Path("runs/x/checkpoint.pt"), state=TrainerState(update_step=3)
+    )
     result = run_train_worker(train_spec(), attempt_dir)
     assert result.status == "paused"
     assert result.recoverable is True
+
 
 def test_incompatible_resume_fails_before_fit(fake_checkpoint_loader, fake_trainer):
     fake_checkpoint_loader.side_effect = ValueError("checkpoint 不兼容")
@@ -156,9 +160,12 @@ If Git exists: commit with `feat(console): control training lifecycle`.
 
 ```python
 def test_checkpoint_referenced_by_paused_task_cannot_be_deleted(auth_client, paused_task):
-    response = auth_client.delete(f"/api/console/v1/checkpoints/{paused_task.checkpoint_id}", json={"confirmation": "delete"})
+    response = auth_client.delete(
+        f"/api/console/v1/checkpoints/{paused_task.checkpoint_id}", json={"confirmation": "delete"}
+    )
     assert response.status_code == 409
     assert response.json()["code"] == "checkpoint_in_use"
+
 
 def test_artifact_content_rejects_unknown_media_type(auth_client, indexed_binary):
     response = auth_client.get(f"/api/console/v1/artifacts/{indexed_binary.id}/content")
@@ -211,6 +218,7 @@ def test_generate_cancel_closes_iterator_and_returns_lease(fake_engine, worker_c
     assert worker_context.lease_released
     assert result.status == "terminated"
 
+
 def test_benchmark_rejects_cuda_only_without_cuda(worker_context):
     result = run_benchmark_worker(benchmark_spec(cuda_only=True), worker_context.no_cuda())
     assert result.status == "failed"
@@ -258,6 +266,7 @@ def test_busy_port_fails_without_running_state(serve_runner, occupied_port):
     assert result.status == "failed"
     assert result.error_code == "port_in_use"
     assert not result.child_alive
+
 
 def test_serve_spec_rejects_non_loopback_host():
     with pytest.raises(ValidationError):

@@ -105,7 +105,9 @@ def plan(task: str, history: list[tuple[str, dict, str]]) -> tuple[str, dict] | 
         order_id = task.split("订单", 1)[1].strip().split()[0] if "订单" in task else "A100"
         return "order_status", {"order_id": order_id}
     if any(character.isdigit() for character in task):
-        expression = "".join(character for character in task if character in "0123456789+-*/(). ").strip()
+        expression = "".join(
+            character for character in task if character in "0123456789+-*/(). "
+        ).strip()
         return "calculate", {"expression": expression}
     if "搜索" in task or "论文" in task:
         attempt = sum(1 for name, _, _ in history if name == "search")

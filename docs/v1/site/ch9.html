@@ -11,7 +11,7 @@
 <body data-chapter="ch9">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -157,8 +157,8 @@
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">x = torch.tensor(2.0, requires_grad=True)
 g = 2 * x + 1  # 中间函数，x=2 时 g=5
-y = g ** 2     # 最终输出，y=25
-y.backward()   # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
+y = g**2  # 最终输出，y=25
+y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
 print(x.grad)  # 20.0（链式法则自动完成）
 </code></pre>
 </div><p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。</p>

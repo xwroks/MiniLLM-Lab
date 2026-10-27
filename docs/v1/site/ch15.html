@@ -11,7 +11,7 @@
 <body data-chapter="ch15">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -179,8 +179,8 @@ pe[:, 0::2] = torch.sin(position * div_term)
 pe[:, 1::2] = torch.cos(position * div_term)
 
 # Pre-LN Transformer 层：先归一化，再进子层，最后加残差
-x = x + self.attn(self.norm1(x))   # 注意力 + 残差
-x = x + self.ffn(self.norm2(x))    # FFN + 残差
+x = x + self.attn(self.norm1(x))  # 注意力 + 残差
+x = x + self.ffn(self.norm2(x))  # FFN + 残差
 
 # 前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍
 self.ffn = nn.Sequential(

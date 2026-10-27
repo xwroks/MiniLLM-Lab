@@ -31,14 +31,14 @@ def main():
     # 简单例子：y = (2x + 1)²
     x = torch.tensor(2.0, requires_grad=True)
     g = 2 * x + 1
-    y = g ** 2
+    y = g**2
     y.backward()
     print("  例子: y = (2x + 1)², x = 2")
     print(f"  g = 2×2 + 1 = {g.item():.0f}")
     print(f"  y = {g.item():.0f}² = {y.item():.0f}")
-    print(f"  dy/dg = 2g = {2*g.item():.0f}")
+    print(f"  dy/dg = 2g = {2 * g.item():.0f}")
     print("  dg/dx = 2")
-    print(f"  dy/dx = dy/dg × dg/dx = {2*g.item():.0f} × 2 = {x.grad.item():.0f}")
+    print(f"  dy/dx = dy/dg × dg/dx = {2 * g.item():.0f} × 2 = {x.grad.item():.0f}")
     print()
 
     # [2] 一个两层网络
@@ -58,7 +58,7 @@ def main():
 
     # 前向传播
     h = torch.relu(x @ W1 + b1)  # 第一层 + ReLU
-    y_pred = h @ W2 + b2          # 第二层
+    y_pred = h @ W2 + b2  # 第二层
     loss = ((y_pred - y_true) ** 2).mean()  # MSE损失
 
     print(f"  输入 x: {x[0].tolist()}")
@@ -82,12 +82,12 @@ def main():
     print()
     print("  loss = (y_pred - y_true)²")
     print("  dloss/dy_pred = 2(y_pred - y_true)")
-    print(f"  = 2 × ({y_pred.item():.4f} - 1.0) = {2*(y_pred.item()-1):.4f}")
+    print(f"  = 2 × ({y_pred.item():.4f} - 1.0) = {2 * (y_pred.item() - 1):.4f}")
     print()
     print("  y_pred = h @ W2 + b2")
     print("  dy_pred/dW2 = h（隐藏层输出）")
     print("  dloss/dW2 = dloss/dy_pred × h")
-    print(f"  = {2*(y_pred.item()-1):.4f} × {h[0].tolist()}")
+    print(f"  = {2 * (y_pred.item() - 1):.4f} × {h[0].tolist()}")
     manual_grad_W2 = (2 * (y_pred.item() - 1)) * h
     print(f"  = {manual_grad_W2[0].tolist()}")
     print(f"  PyTorch算出的W2梯度: {W2.grad.tolist()}")
@@ -131,17 +131,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "链式法则：复合函数梯度 = 各层梯度相乘",
-        "反向传播从 loss 出发，从后往前算梯度",
-        "PyTorch 的 backward() 自动完成所有计算",
-        "手算结果和 PyTorch 结果一致",
-    ])
-    key_points([
-        "反向传播是深度学习能训练的核心技术",
-        "你不需要手算梯度，但要理解原理",
-        "计算图是自动求导的基础",
-    ])
+    expect(
+        [
+            "链式法则：复合函数梯度 = 各层梯度相乘",
+            "反向传播从 loss 出发，从后往前算梯度",
+            "PyTorch 的 backward() 自动完成所有计算",
+            "手算结果和 PyTorch 结果一致",
+        ]
+    )
+    key_points(
+        [
+            "反向传播是深度学习能训练的核心技术",
+            "你不需要手算梯度，但要理解原理",
+            "计算图是自动求导的基础",
+        ]
+    )
     print()
     next_step("跑 labs/09_neural_network.py，看完整的神经网络训练")
 

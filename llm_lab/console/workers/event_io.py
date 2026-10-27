@@ -43,9 +43,7 @@ class JsonlEventWriter:
                 payload=payload,
             )
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            encoded = (
-                event.model_dump_json(exclude_none=True) + "\n"
-            ).encode("utf-8")
+            encoded = (event.model_dump_json(exclude_none=True) + "\n").encode("utf-8")
             with self.path.open("ab") as handle:
                 handle.write(encoded)
                 handle.flush()
@@ -74,9 +72,7 @@ class JsonlEventReader:
 
         complete = data[: last_newline + 1]
         events = [
-            ConsoleEvent.model_validate_json(line)
-            for line in complete.splitlines()
-            if line.strip()
+            ConsoleEvent.model_validate_json(line) for line in complete.splitlines() if line.strip()
         ]
         return EventReadResult(
             events=events,

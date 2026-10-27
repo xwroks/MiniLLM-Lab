@@ -18,9 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-COMMAND_RE = re.compile(
-    r"^\s*(?:\$ )?(uv run(?: --no-sync)? (?:python|LLM-Lab)\b[^\n`]*)", re.M
-)
+COMMAND_RE = re.compile(r"^\s*(?:\$ )?(uv run(?: --no-sync)? (?:python|LLM-Lab)\b[^\n`]*)", re.M)
 PY_SCRIPT_RE = re.compile(r"uv run(?: --no-sync)? python\s+([^\s`]+\.py)")
 PY_MODULE_RE = re.compile(r"uv run(?: --no-sync)? python\s+-m\s+([A-Za-z_][\w.]*)")
 CLI_RE = re.compile(r"uv run(?: --no-sync)? LLM-Lab\s+([a-z][\w-]*)")

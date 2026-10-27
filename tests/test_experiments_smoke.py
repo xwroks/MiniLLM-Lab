@@ -5,6 +5,7 @@
 的快速档跑通端到端：只断言脚本正常退出且关键结构存在，不对冒烟档
 的数字做断言（正式档数字在人肉实验时验证）。
 """
+
 from __future__ import annotations
 
 import os
@@ -63,7 +64,7 @@ def test_experiment_02_performance_toggles_runs_in_full_scale():
     assert completed.returncode == 0, completed.stderr[-2000:]
     output = completed.stdout
     assert "KV Cache" in output
-    assert "输出一致" in output     # 贪心解码下两路径逐 token 一致
+    assert "输出一致" in output  # 贪心解码下两路径逐 token 一致
     assert "实验结论" in output
 
 

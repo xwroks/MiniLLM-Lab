@@ -17,4 +17,3 @@ def test_host_sample_reports_unavailable_as_capability_not_fake_zero(tmp_path):
     assert sample.scope_id == "local"
     assert sample.metrics["disk_total_bytes"] > 0
     assert "disk" in sample.capabilities
-

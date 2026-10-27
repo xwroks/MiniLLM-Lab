@@ -48,8 +48,10 @@ def main():
     base = nn.Linear(64, 64)
     model = LoRALinear(base, rank=4)
     print(f"  底座参数量: {model.base_parameters:,}")
-    print(f"  LoRA 参数量: {model.lora_parameters:,} "
-          f"({model.lora_parameters / model.base_parameters:.1%} of base)")
+    print(
+        f"  LoRA 参数量: {model.lora_parameters:,} "
+        f"({model.lora_parameters / model.base_parameters:.1%} of base)"
+    )
     print()
 
     # 目标：在冻结底座之上学一个低秩修正

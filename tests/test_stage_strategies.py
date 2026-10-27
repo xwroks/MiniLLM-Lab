@@ -27,7 +27,8 @@ class FixedLogitModel(torch.nn.Module):
             else:
                 loss = torch.nn.functional.cross_entropy(
                     logits[:, :-1].reshape(-1, logits.shape[-1]),
-                    shifted.reshape(-1), ignore_index=-100,
+                    shifted.reshape(-1),
+                    ignore_index=-100,
                 )
             result["loss"] = loss
         return result
@@ -63,9 +64,7 @@ def test_dpo_initial_loss_is_log_two():
     ids = torch.tensor([[1, 2, 3]])
     labels = torch.tensor([[-100, 2, 3]])
     batch = (ids, labels, ids.clone(), labels.clone())
-    output = DPOStrategy(beta=0.1).compute(
-        model, batch, DPOContext(reference_model=reference)
-    )
+    output = DPOStrategy(beta=0.1).compute(model, batch, DPOContext(reference_model=reference))
     assert abs(output.loss.item() - math.log(2)) < 1e-6
     assert output.metrics["reward_margin"] == 0.0
 

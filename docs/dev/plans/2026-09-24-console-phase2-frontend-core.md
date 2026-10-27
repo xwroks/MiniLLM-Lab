@@ -269,7 +269,9 @@ If Git exists: commit with `feat(console-ui): add live task center`.
 
 ```python
 def test_config_api_returns_field_paths(auth_client):
-    response = auth_client.post("/api/console/v1/configs/validate", json={"pretrain": {"epochs": 0}})
+    response = auth_client.post(
+        "/api/console/v1/configs/validate", json={"pretrain": {"epochs": 0}}
+    )
     assert response.status_code == 422
     assert response.json()["field_errors"][0]["path"] == "pretrain.epochs"
 ```
@@ -373,6 +375,7 @@ def test_spa_route_returns_index(auth_client):
     response = auth_client.get("/training")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
+
 
 def test_api_404_is_not_spa_html(auth_client):
     response = auth_client.get("/api/console/v1/not-real")

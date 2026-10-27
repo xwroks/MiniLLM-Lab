@@ -32,9 +32,7 @@ class FakeProcessApi:
 
 
 def test_process_with_same_pid_but_wrong_identity_is_not_adopted(tmp_path):
-    process_api = FakeProcessApi(
-        ProcessIdentity(pid=42, started_at=200.0, marker="other")
-    )
+    process_api = FakeProcessApi(ProcessIdentity(pid=42, started_at=200.0, marker="other"))
     supervisor = ProcessSupervisor(tmp_path, process_api=process_api)
     handle = ProcessHandle(
         pid=42,
@@ -61,9 +59,7 @@ def test_doctor_worker_writes_result_and_events(tmp_path):
             raise AssertionError("doctor worker 未在 20 秒内结束")
         time.sleep(0.05)
 
-    result = json.loads(
-        (handle.attempt_dir / "result.json").read_text(encoding="utf-8")
-    )
+    result = json.loads((handle.attempt_dir / "result.json").read_text(encoding="utf-8"))
     events = JsonlEventReader(handle.attempt_dir / "events.jsonl").read_from(0)
     assert result["status"] == "completed"
     assert [event.event_type for event in events.events] == [

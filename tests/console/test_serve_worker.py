@@ -26,6 +26,4 @@ def test_busy_port_fails_cleanly():
 
 def test_serve_spec_rejects_non_loopback_host():
     with pytest.raises(ValidationError):
-        ServeTaskSpec(
-            type="serve", checkpoint_id="cp", host="0.0.0.0", port=8998
-        )
+        ServeTaskSpec(type="serve", checkpoint_id="cp", host="0.0.0.0", port=8998)

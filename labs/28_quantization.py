@@ -49,8 +49,10 @@ def quantize(
 
 def report(label: str, original: torch.Tensor, restored: torch.Tensor, storage: float) -> None:
     error = (restored - original).abs()
-    print(f"  {label:<16} max_error={error.max():.5f}  mean_error={error.mean():.5f}  "
-          f"storage={storage / 1024:.1f} KiB")
+    print(
+        f"  {label:<16} max_error={error.max():.5f}  mean_error={error.mean():.5f}  "
+        f"storage={storage / 1024:.1f} KiB"
+    )
 
 
 def main():
@@ -90,8 +92,10 @@ def main():
     for group_size in (16, 32, 64, 128):
         restored, storage = quantize(weight, bits=4, granularity="group", group_size=group_size)
         error = (restored - weight).abs()
-        print(f"  group_size={group_size:<4} max_error={error.max():.5f}  "
-              f"mean_error={error.mean():.5f}  storage={storage / 1024:.1f} KiB")
+        print(
+            f"  group_size={group_size:<4} max_error={error.max():.5f}  "
+            f"mean_error={error.mean():.5f}  storage={storage / 1024:.1f} KiB"
+        )
     print()
     print("结论：量化省的是显存和带宽，代价是数值误差；")
     print("      离群值会撑大 scale，粒度越细越能把它隔离在局部。")

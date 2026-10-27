@@ -26,7 +26,7 @@ def main():
     print("[1] 什么是梯度？")
     print()
     x = torch.tensor(3.0, requires_grad=True)
-    y = x ** 2  # y = x²，最小值在 x=0
+    y = x**2  # y = x²，最小值在 x=0
     y.backward()
     print("  函数: y = x²")
     print(f"  在 x={x.item()} 处，y = {y.item():.1f}")
@@ -46,7 +46,7 @@ def main():
     print()
 
     for step in range(1, 11):
-        y = x ** 2
+        y = x**2
         y.backward()
         with torch.no_grad():
             x -= lr * x.grad  # 核心：沿梯度反方向走一步
@@ -64,7 +64,7 @@ def main():
     x = torch.tensor(3.0, requires_grad=True)
     lr = 0.01
     for step in range(10):
-        y = x ** 2
+        y = x**2
         y.backward()
         with torch.no_grad():
             x -= lr * x.grad
@@ -80,7 +80,7 @@ def main():
     lr = 0.9
     print(f"  学习率 {lr}：")
     for step in range(1, 6):
-        y = x ** 2
+        y = x**2
         y.backward()
         with torch.no_grad():
             x -= lr * x.grad
@@ -114,17 +114,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "梯度 = 函数在某点的斜率，指向「上坡」方向",
-        "梯度下降 = 沿梯度反方向走一步（减去 学习率×梯度）",
-        "学习率太小收敛慢，太大容易跳过最低点",
-        "真实模型：前向算 loss → 反向算梯度 → 优化器更新参数",
-    ])
-    key_points([
-        "你不需要手算梯度，PyTorch 的 backward() 自动算好",
-        "你只需要选好学习率和优化器",
-        "训练 = 梯度下降重复几百万次",
-    ])
+    expect(
+        [
+            "梯度 = 函数在某点的斜率，指向「上坡」方向",
+            "梯度下降 = 沿梯度反方向走一步（减去 学习率×梯度）",
+            "学习率太小收敛慢，太大容易跳过最低点",
+            "真实模型：前向算 loss → 反向算梯度 → 优化器更新参数",
+        ]
+    )
+    key_points(
+        [
+            "你不需要手算梯度，PyTorch 的 backward() 自动算好",
+            "你只需要选好学习率和优化器",
+            "训练 = 梯度下降重复几百万次",
+        ]
+    )
     print()
     next_step("跑 labs/04_probability.py，看看模型输出为什么叫「概率」")
 

@@ -19,8 +19,11 @@ def _hardware(cuda: bool) -> HardwareProfile:
 def _write_stage(root: Path, stage: str, *, seq_len: int = 512, count: int = 2) -> None:
     processed = root / "data" / "processed"
     processed.mkdir(parents=True, exist_ok=True)
-    keys = (["input_ids", "labels"] if stage != "dpo" else
-            ["chosen_input_ids", "chosen_labels", "rejected_input_ids", "rejected_labels"])
+    keys = (
+        ["input_ids", "labels"]
+        if stage != "dpo"
+        else ["chosen_input_ids", "chosen_labels", "rejected_input_ids", "rejected_labels"]
+    )
     files = {}
     for key in keys:
         name = f"{stage}_{key}.bin"
@@ -29,11 +32,21 @@ def _write_stage(root: Path, stage: str, *, seq_len: int = 512, count: int = 2) 
     length_name = f"{stage}_lengths.bin"
     (processed / length_name).write_bytes(b"\0" * (count * 4))
     files["lengths"] = length_name
-    (processed / f"{stage}_meta.json").write_text(json.dumps({
-        "format_version": 1, "stage": stage, "count": count,
-        "seq_len": seq_len, "files": files,
-        "tokenizer_fingerprint": "test", "source": "fixture", "skipped_count": 0,
-    }), encoding="utf-8")
+    (processed / f"{stage}_meta.json").write_text(
+        json.dumps(
+            {
+                "format_version": 1,
+                "stage": stage,
+                "count": count,
+                "seq_len": seq_len,
+                "files": files,
+                "tokenizer_fingerprint": "test",
+                "source": "fixture",
+                "skipped_count": 0,
+            }
+        ),
+        encoding="utf-8",
+    )
 
 
 def test_pretrain_fails_when_processed_data_is_missing(tmp_path):
@@ -82,7 +95,9 @@ def test_stage_data_rejects_tokenizer_fingerprint_mismatch(tmp_path):
 
     _write_stage(tmp_path, "pretrain")
     result = validate_stage_data(
-        "pretrain", tmp_path / "data" / "processed", 512,
+        "pretrain",
+        tmp_path / "data" / "processed",
+        512,
         expected_tokenizer_fingerprint="actual-tokenizer",
     )
     assert result.status == "fail"

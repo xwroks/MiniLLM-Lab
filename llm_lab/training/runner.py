@@ -84,9 +84,7 @@ def _load_upstream_weights(model, stage: str) -> None:
     upstream = "pretrain_best.pth" if stage == "sft" else "sft_best.pth"
     path = CKPT_DIR / upstream
     if not path.exists():
-        raise FileNotFoundError(
-            f"{stage} 需要上游 checkpoint: {path}；请先完成前一阶段训练"
-        )
+        raise FileNotFoundError(f"{stage} 需要上游 checkpoint: {path}；请先完成前一阶段训练")
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
 
 
@@ -112,9 +110,7 @@ def run_training_stage(
     tokenizer_dir = Path(__file__).resolve().parents[2] / "llm_lab" / "model"
     tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir))
     if len(tokenizer) != config.model.vocab_size:
-        raise ValueError(
-            f"配置词表 {config.model.vocab_size} 与 tokenizer {len(tokenizer)} 不一致"
-        )
+        raise ValueError(f"配置词表 {config.model.vocab_size} 与 tokenizer {len(tokenizer)} 不一致")
 
     if stage == "dpo":
         dataset = DPODataset(
@@ -142,7 +138,10 @@ def run_training_stage(
         reference_model.load_state_dict(model.state_dict())
 
     plan, _ = build_stage_plan(
-        config, stage, stage_cfg, config.model,
+        config,
+        stage,
+        stage_cfg,
+        config.model,
         model=model if stage != "dpo" else None,
     )
     model = model.to(plan.device)
@@ -159,16 +158,19 @@ def run_training_stage(
     if lengths is None:
         lengths = getattr(dataset, "lengths", None)
     if lengths is not None:
-        sampler = LengthBucketBatchSampler(
-            lengths, plan.micro_batch_size, seed=config.seed
-        )
+        sampler = LengthBucketBatchSampler(lengths, plan.micro_batch_size, seed=config.seed)
         dataloader = DataLoader(
-            dataset, batch_sampler=sampler, num_workers=0,
+            dataset,
+            batch_sampler=sampler,
+            num_workers=0,
             pin_memory=plan.device == "cuda",
         )
     else:
         dataloader = DataLoader(
-            dataset, batch_size=plan.micro_batch_size, shuffle=True, num_workers=0,
+            dataset,
+            batch_size=plan.micro_batch_size,
+            shuffle=True,
+            num_workers=0,
             pin_memory=plan.device == "cuda",
             generator=torch.Generator().manual_seed(config.seed),
         )

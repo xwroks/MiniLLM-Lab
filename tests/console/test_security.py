@@ -66,6 +66,4 @@ def test_session_guard_accepts_allowed_local_request():
         allowed_hosts={"127.0.0.1:8765"},
     )
 
-    guard.validate(
-        "secret-token", "http://127.0.0.1:8765", "127.0.0.1:8765"
-    )
+    guard.validate("secret-token", "http://127.0.0.1:8765", "127.0.0.1:8765")

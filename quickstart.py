@@ -121,7 +121,7 @@ def main():
         optimizer.step()
 
         if (step + 1) % 40 == 0:
-            print(f"    Step {step+1:3d}/200 | Loss: {loss.item():.4f}")
+            print(f"    Step {step + 1:3d}/200 | Loss: {loss.item():.4f}")
 
     print()
     print(f"  训练完成！最终 Loss: {loss.item():.4f}")
@@ -138,12 +138,14 @@ def main():
     print("  续写: ", end="", flush=True)
 
     with torch.no_grad():
-        result = GenerationEngine(model, tokenizer).generate(GenerationRequest(
-            input_ids=prompt_tokens,
-            max_tokens=20,
-            temperature=0.5,
-            top_p=0.9,
-        ))
+        result = GenerationEngine(model, tokenizer).generate(
+            GenerationRequest(
+                input_ids=prompt_tokens,
+                max_tokens=20,
+                temperature=0.5,
+                top_p=0.9,
+            )
+        )
 
     # 过滤控制字符，截断重复循环
     generated = "".join(c for c in result.text if ord(c) >= 32 or c in "\n\t")

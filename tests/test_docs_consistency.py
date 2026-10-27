@@ -1,4 +1,5 @@
 """文档一致性测试：防止教程里的命令、链接、实验索引随代码演进漂移。"""
+
 from __future__ import annotations
 
 import json
@@ -37,9 +38,7 @@ def test_tutorial_python_commands_exist():
 
 
 def test_every_lab_is_covered_by_smoke_test():
-    labs = {
-        path.name for path in (ROOT / "labs").glob("*.py")
-    } - {"__init__.py", "_common.py"}
+    labs = {path.name for path in (ROOT / "labs").glob("*.py")} - {"__init__.py", "_common.py"}
     smoke = read(ROOT / "tests" / "test_tutorial_scripts.py")
     missing = sorted(name for name in labs if f"labs/{name}" not in smoke)
     assert missing == [], f"以下实验没有纳入 GBK 冒烟测试: {missing}"
@@ -141,22 +140,29 @@ def test_inline_svgs_are_well_formed():
 
 def test_no_active_powershell_script_dependency():
     ignored = {
-        ".venv", "node_modules", ".git", "dist", "build", "runs", "data",
-        ".pytest_cache", ".ruff_cache", "__pycache__", "htmlcov",
+        ".venv",
+        "node_modules",
+        ".git",
+        "dist",
+        "build",
+        "runs",
+        "data",
+        ".pytest_cache",
+        ".ruff_cache",
+        "__pycache__",
+        "htmlcov",
     }
     forbidden_suffixes = {".ps1", ".psm1", ".psd1", ".cmd", ".vbs"}
     non_bat_scripts = [
-        path for path in ROOT.rglob("*")
+        path
+        for path in ROOT.rglob("*")
         if path.is_file()
         and path.suffix.lower() in forbidden_suffixes
         and not ignored.intersection(path.parts)
     ]
     assert non_bat_scripts == [], f"项目中仍有非 BAT 的 Windows 脚本: {non_bat_scripts}"
 
-    bat_files = [
-        path for path in ROOT.rglob("*.bat")
-        if not ignored.intersection(path.parts)
-    ]
+    bat_files = [path for path in ROOT.rglob("*.bat") if not ignored.intersection(path.parts)]
     assert bat_files
     for path in bat_files:
         text = read(path).lower()
@@ -165,7 +171,9 @@ def test_no_active_powershell_script_dependency():
         assert "executionpolicy" not in text, f"{path.name} 仍提到执行策略"
 
     for name in ["README.md", "docs/faq.md", "docs/guide.md", "docs/training-console.md"]:
-        assert "```powershell" not in read(ROOT / name).lower(), f"{name} 仍以 PowerShell 标注代码块"
+        assert "```powershell" not in read(ROOT / name).lower(), (
+            f"{name} 仍以 PowerShell 标注代码块"
+        )
 
     for page in SITE.glob("*.html"):
         text = read(page).lower()
@@ -251,7 +259,8 @@ def test_demos_use_shared_light_theme():
 def test_every_lab_is_referenced_in_tutorial():
     text = "\n".join(read(path) for path in (TUTORIAL / "content").glob("*.md"))
     labs = sorted(
-        path.name for path in (ROOT / "labs").glob("*.py")
+        path.name
+        for path in (ROOT / "labs").glob("*.py")
         if path.name not in {"__init__.py", "_common.py"}
     )
     missing = [name for name in labs if f"labs/{name}" not in text]
@@ -361,9 +370,7 @@ def test_project_versions_match_tutorial_version():
     assert __version__ == version, "llm_lab.__version__ 与教程 VERSION 不一致"
 
     uv_lock = read(ROOT / "uv.lock")
-    lock_match = re.search(
-        r'(?ms)^name = "llm-lab"\r?\nversion = "([^"]+)"', uv_lock
-    )
+    lock_match = re.search(r'(?ms)^name = "llm-lab"\r?\nversion = "([^"]+)"', uv_lock)
     assert lock_match, "uv.lock 缺少 llm-lab 版本"
     assert lock_match.group(1) == version, "uv.lock 版本与教程 VERSION 不一致"
 

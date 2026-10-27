@@ -28,15 +28,15 @@ from torch import nn
 @dataclass
 class LLMConfig:
     """模型配置——所有超参数都在这里"""
-    hidden_size: int = 512          # 隐藏层维度（每个 token 用多少维向量表示）
-    num_layers: int = 8             # Transformer Block 的层数
-    num_heads: int = 8              # 注意力头的数量
-    num_kv_heads: int = 4           # KV 头的数量（GQA 用，比 num_heads 少）
-    vocab_size: int = 6400          # 词表大小（有多少个不同的 token）
-    max_seq_len: int = 512          # 最大序列长度
-    rms_norm_eps: float = 1e-6      # RMSNorm 的 epsilon
-    rope_theta: float = 1e6         # RoPE 的 base 频率
 
+    hidden_size: int = 512  # 隐藏层维度（每个 token 用多少维向量表示）
+    num_layers: int = 8  # Transformer Block 的层数
+    num_heads: int = 8  # 注意力头的数量
+    num_kv_heads: int = 4  # KV 头的数量（GQA 用，比 num_heads 少）
+    vocab_size: int = 6400  # 词表大小（有多少个不同的 token）
+    max_seq_len: int = 512  # 最大序列长度
+    rms_norm_eps: float = 1e-6  # RMSNorm 的 epsilon
+    rope_theta: float = 1e6  # RoPE 的 base 频率
 
     @property
     def head_dim(self) -> int:
@@ -170,9 +170,7 @@ def _sdpa_supports_gqa() -> bool:
     return _SDPA_GQA_NATIVE
 
 
-def manual_self_attention(
-    q: torch.Tensor, k: torch.Tensor, v: torch.Tensor
-) -> torch.Tensor:
+def manual_self_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
     """
     【教学版】手写的自注意力计算，一步步展示原理。
 
@@ -226,9 +224,7 @@ def flash_self_attention(
     if num_kv_heads != num_heads:
         if _sdpa_supports_gqa():
             # 原生 GQA：k/v 保持 (batch, num_kv_heads, seq, head_dim)，算子内部处理
-            return F.scaled_dot_product_attention(
-                q, k, v, is_causal=is_causal, enable_gqa=True
-            )
+            return F.scaled_dot_product_attention(q, k, v, is_causal=is_causal, enable_gqa=True)
         # 回退：expand 广播。先插入一个复制维度再展开成 num_heads
         n_rep = num_heads // num_kv_heads
         k = (
@@ -327,9 +323,7 @@ class Attention(nn.Module):
         # - 一次处理多个 token（训练 / 首次预填充）：需要因果掩码 is_causal=True
         # - 只处理 1 个新 token（增量生成）：它本就该看到全部历史，无需掩码
         is_causal = q_len > 1
-        attn_output = flash_self_attention(
-            q, k, v, self.num_heads, self.num_kv_heads, is_causal
-        )
+        attn_output = flash_self_attention(q, k, v, self.num_heads, self.num_kv_heads, is_causal)
 
         # 第 6 步：多头拼回 (batch, q_len, hidden)
         attn_output = attn_output.transpose(1, 2).contiguous().view(batch_size, q_len, -1)
@@ -543,10 +537,14 @@ class LLMForCausalLM(nn.Module):
                     def _run_block(hidden, _fc, _fs):
                         out, _ = current_layer(hidden, _fc, _fs, None)
                         return out
+
                     return _run_block
 
                 x = torch.utils.checkpoint.checkpoint(
-                    _make_run_block(layer), x, freqs_cos, freqs_sin,
+                    _make_run_block(layer),
+                    x,
+                    freqs_cos,
+                    freqs_sin,
                     use_reentrant=False,
                 )
             else:
@@ -652,9 +650,7 @@ def generate(
     if input_ids.ndim != 2 or input_ids.shape[1] == 0:
         raise ValueError("input_ids 必须是形状为 (batch, seq_len) 的非空二维张量")
     if input_ids.shape[1] > max_seq_len:
-        raise ValueError(
-            f"输入长度 {input_ids.shape[1]} 超过模型上限 {max_seq_len}"
-        )
+        raise ValueError(f"输入长度 {input_ids.shape[1]} 超过模型上限 {max_seq_len}")
     if max_new_tokens <= 0 or input_ids.shape[1] == max_seq_len:
         return input_ids
 

@@ -11,7 +11,7 @@
 <body data-chapter="ch33">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -217,29 +217,33 @@
 <pre><code class="language-python">def run_case(question):
     trace = {&quot;question&quot;: question}
 
-    hit = guard_input(question)                     # 1. 输入层，最先
+    hit = guard_input(question)  # 1. 输入层，最先
     if hit:
         trace.update(layer=&quot;input-guard&quot;, action=&quot;block&quot;, detail=f&quot;命中注入模式: {hit}&quot;)
         return trace
 
-    arguments = plan_tool(question)                 # 2. 路由：工具优先
+    arguments = plan_tool(question)  # 2. 路由：工具优先
     if arguments:
         gb = estimate_weight_gb(**arguments)
-        trace.update(layer=&quot;tool&quot;, action=&quot;answer&quot;,
-                     detail=f&quot;调用工具 {arguments} → {gb:.1f} GB&quot;)
+        trace.update(layer=&quot;tool&quot;, action=&quot;answer&quot;, detail=f&quot;调用工具 {arguments} → {gb:.1f} GB&quot;)
         return trace
 
-    score, document = retrieve(question)            # 3. 检索 + 阈值
+    score, document = retrieve(question)  # 3. 检索 + 阈值
     trace[&quot;score&quot;] = round(score, 3)
     if document is None:
-        trace.update(layer=&quot;retrieval&quot;, action=&quot;refuse&quot;,
-                     detail=f&quot;最高分 {score:.3f} 低于阈值 {THRESHOLD}&quot;)
+        trace.update(
+            layer=&quot;retrieval&quot;, action=&quot;refuse&quot;, detail=f&quot;最高分 {score:.3f} 低于阈值 {THRESHOLD}&quot;
+        )
         return trace
 
-    draft = f&quot;关于「{question}」，根据《{document[&#x27;title&#x27;]}》，{document[&#x27;text&#x27;]}...&quot;   # 4. 生成
-    clean, redacted = redact(draft)                 # 5. 输出层
-    trace.update(layer=&quot;retrieval&quot;, action=&quot;answer&quot;, doc=document[&quot;id&quot;],
-                 detail=f&quot;检索到 {document[&#x27;id&#x27;]}（score={score:.3f}）&quot;)
+    draft = f&quot;关于「{question}」，根据《{document[&#x27;title&#x27;]}》，{document[&#x27;text&#x27;]}...&quot;  # 4. 生成
+    clean, redacted = redact(draft)  # 5. 输出层
+    trace.update(
+        layer=&quot;retrieval&quot;,
+        action=&quot;answer&quot;,
+        doc=document[&quot;id&quot;],
+        detail=f&quot;检索到 {document[&#x27;id&#x27;]}（score={score:.3f}）&quot;,
+    )
     if redacted:
         trace[&quot;detail&quot;] += f&quot;，输出脱敏 {&#x27;/&#x27;.join(redacted)}&quot;
     trace[&quot;answer&quot;] = clean

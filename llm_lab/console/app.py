@@ -103,8 +103,13 @@ def create_console_app(settings: ConsoleSettings) -> FastAPI:
 
     app = FastAPI(title="LLM-Lab Training Console", version="1", lifespan=lifespan)
     app.state.console_runtime = ConsoleRuntime(
-        settings, repository, scheduler, guard,
-        telemetry_repository, gpu_provider, alert_service,
+        settings,
+        repository,
+        scheduler,
+        guard,
+        telemetry_repository,
+        gpu_provider,
+        alert_service,
     )
 
     @app.middleware("http")

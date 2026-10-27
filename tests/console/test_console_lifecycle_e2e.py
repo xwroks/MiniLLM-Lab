@@ -43,8 +43,15 @@ def test_tiny_cpu_pause_resume_and_generate_adapter(tmp_path):
     manager = CheckpointManager(tmp_path / "checkpoints")
     model, optimizer, scheduler = _objects()
     first = Trainer(
-        model, optimizer, scheduler, Strategy(), batches, manager, compatibility,
-        epochs=1, device="cpu",
+        model,
+        optimizer,
+        scheduler,
+        Strategy(),
+        batches,
+        manager,
+        compatibility,
+        epochs=1,
+        device="cpu",
         control=ScriptedTrainingControl([ControlDecision.PAUSE]),
     )
     with pytest.raises(TrainingPaused) as paused:
@@ -52,8 +59,15 @@ def test_tiny_cpu_pause_resume_and_generate_adapter(tmp_path):
 
     resumed_model, resumed_optimizer, resumed_scheduler = _objects(seed=99)
     summary = Trainer(
-        resumed_model, resumed_optimizer, resumed_scheduler, Strategy(), batches,
-        manager, compatibility, epochs=1, device="cpu",
+        resumed_model,
+        resumed_optimizer,
+        resumed_scheduler,
+        Strategy(),
+        batches,
+        manager,
+        compatibility,
+        epochs=1,
+        device="cpu",
     ).fit(resume_from=paused.value.checkpoint)
     assert summary.state.status == "completed"
     assert summary.state.update_step == 3
@@ -61,6 +75,7 @@ def test_tiny_cpu_pause_resume_and_generate_adapter(tmp_path):
     class Engine:
         def stream(self, request):
             from llm_lab.inference import GenerationChunk
+
             yield GenerationChunk("完成", finish_reason="stop")
 
     generated = run_generate_worker(

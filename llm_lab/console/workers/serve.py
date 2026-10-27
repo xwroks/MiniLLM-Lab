@@ -21,7 +21,9 @@ def _run_supervised(spec: ServeTaskSpec, should_stop, on_ready) -> WorkerResult:
     server = build_server(
         str(checkpoint),
         str(resolve_config_ref(spec.config_ref)) if spec.config_ref else None,
-        spec.host, spec.port, spec.max_concurrency
+        spec.host,
+        spec.port,
+        spec.max_concurrency,
     )
     thread = threading.Thread(target=server.run, name="LLM-Lab-inference", daemon=True)
     thread.start()

@@ -61,16 +61,20 @@ def main():
     for seq_len in (128, 1024, 4096, 16384):
         full = attention_pairs(seq_len)
         window = attention_pairs(seq_len, window=64)
-        print(f"  seq={seq_len:6d}  full_pairs={full:12,d}  window64={window:10,d}  "
-              f"ratio={window / full:6.1%}")
+        print(
+            f"  seq={seq_len:6d}  full_pairs={full:12,d}  window64={window:10,d}  "
+            f"ratio={window / full:6.1%}"
+        )
     print("  → 全注意力随长度平方增长；窗口 64 后近似线性。")
     print()
 
     print("[2] KV Cache 显存（32 层 / 32 头 / head_dim=128 / batch=1 / fp16）")
     for seq_len in (4096, 16384, 65536, 131072):
         cache = kv_cache_bytes(seq_len)
-        print(f"  seq={seq_len:6d}  kv_cache={cache / 1024**3:6.2f} GiB  "
-              f"weight_fp16≈13.0 GiB  total≈{(cache / 1024**3) + 13.0:6.2f} GiB")
+        print(
+            f"  seq={seq_len:6d}  kv_cache={cache / 1024**3:6.2f} GiB  "
+            f"weight_fp16≈13.0 GiB  total≈{(cache / 1024**3) + 13.0:6.2f} GiB"
+        )
     print("  → 上下文翻倍，KV Cache 也翻倍；长上下文下它可能超过权重本身。")
     print()
 
@@ -84,8 +88,10 @@ def main():
     for ratio in (0.0, 0.25, 0.5, 0.75, 0.99):
         margin = needle_rank(ratio)
         verdict = "命中" if margin > 0 else "被干扰段落挤掉"
-        print(f"  position={ratio:4.2f}  bonus={position_bonus(ratio):.2f}  "
-              f"margin={margin:+.2f}  {verdict}")
+        print(
+            f"  position={ratio:4.2f}  bonus={position_bonus(ratio):.2f}  "
+            f"margin={margin:+.2f}  {verdict}"
+        )
     print("  → 中间位置最容易被忽略；窗口够大不等于信息能被用上。")
     print()
 

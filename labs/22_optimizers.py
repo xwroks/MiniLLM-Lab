@@ -18,7 +18,7 @@ from _common import banner, configure_console_output, expect, key_points, next_s
 def loss_fn(point: torch.Tensor) -> float:
     """一个「狭长山谷」：x 方向平坦，y 方向陡峭。"""
     x, y = point[0], point[1]
-    return float(0.5 * (x ** 2 + 20.0 * y ** 2))
+    return float(0.5 * (x**2 + 20.0 * y**2))
 
 
 def gradient(point: torch.Tensor) -> torch.Tensor:
@@ -56,17 +56,16 @@ def run_adam(lr: float, steps: int):
     for step in range(1, steps + 1):
         grad = gradient(point)
         first = beta1 * first + (1 - beta1) * grad
-        second = beta2 * second + (1 - beta2) * grad ** 2
-        first_hat = first / (1 - beta1 ** step)
-        second_hat = second / (1 - beta2 ** step)
+        second = beta2 * second + (1 - beta2) * grad**2
+        first_hat = first / (1 - beta1**step)
+        second_hat = second / (1 - beta2**step)
         point = point - lr * first_hat / (second_hat.sqrt() + eps)
         losses.append(loss_fn(point))
     return point, losses
 
 
 def report(name: str, point: torch.Tensor, losses: list[float]):
-    print(f"  {name:<20} 最终点=({point[0]: .4f}, {point[1]: .4f})  "
-          f"loss={losses[-1]:.6f}")
+    print(f"  {name:<20} 最终点=({point[0]: .4f}, {point[1]: .4f})  loss={losses[-1]:.6f}")
     marks = [losses[index] for index in (0, 29, 59, 89, 119) if index < len(losses)]
     print(f"  {'':<20} loss 轨迹: " + " → ".join(f"{value:.4f}" for value in marks))
     print()
@@ -109,18 +108,22 @@ def main():
     print()
 
     # [3] 自检
-    expect([
-        "SGD 的 loss 下降慢且伴随震荡",
-        "Momentum 比 SGD 更快接近 (0, 0)",
-        "Adam 在狭长山谷里通常最稳、最快",
-        "学习率过大时 loss 可能不降反升",
-    ])
-    key_points([
-        "梯度只告诉你方向，学习率决定步长",
-        "Momentum = 记住之前的运动方向（惯性）",
-        "Adam = 动量 + 每个参数的自适应步长",
-        "大模型训练几乎都用 AdamW 这类自适应优化器",
-    ])
+    expect(
+        [
+            "SGD 的 loss 下降慢且伴随震荡",
+            "Momentum 比 SGD 更快接近 (0, 0)",
+            "Adam 在狭长山谷里通常最稳、最快",
+            "学习率过大时 loss 可能不降反升",
+        ]
+    )
+    key_points(
+        [
+            "梯度只告诉你方向，学习率决定步长",
+            "Momentum = 记住之前的运动方向（惯性）",
+            "Adam = 动量 + 每个参数的自适应步长",
+            "大模型训练几乎都用 AdamW 这类自适应优化器",
+        ]
+    )
     print()
     next_step("回到 labs/09_neural_network.py，把优化器换掉试试")
 

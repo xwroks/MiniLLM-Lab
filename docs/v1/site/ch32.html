@@ -11,7 +11,7 @@
 <body data-chapter="ch32">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -221,11 +221,13 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">def attention_pairs(seq_len, window=None):
     if window is None:
-        return seq_len * (seq_len + 1) // 2          # 含对角线的上三角
+        return seq_len * (seq_len + 1) // 2  # 含对角线的上三角
     return sum(min(window, position) for position in range(1, seq_len + 1))
+
 
 def kv_cache_bytes(seq_len, layers=32, kv_heads=32, head_dim=128, batch=1, bytes_per_value=2):
     return 2 * layers * kv_heads * head_dim * seq_len * batch * bytes_per_value
+
 
 def position_bonus(position_ratio):
     return 0.6 + 0.4 * (2 * position_ratio - 1) ** 2  # 首尾 1.0，中间 0.6

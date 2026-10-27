@@ -12,11 +12,21 @@ class FakeNvml:
         if self.permission:
             raise PermissionError("denied")
 
-    def count(self): return 1
-    def name(self, index): return "Fake GPU"
-    def utilization(self, index): return {"gpu_percent": 50, "memory_percent": 25}
-    def memory(self, index): return {"used_bytes": 100, "total_bytes": 1000}
-    def temperature(self, index): return 55
+    def count(self):
+        return 1
+
+    def name(self, index):
+        return "Fake GPU"
+
+    def utilization(self, index):
+        return {"gpu_percent": 50, "memory_percent": 25}
+
+    def memory(self, index):
+        return {"used_bytes": 100, "total_bytes": 1000}
+
+    def temperature(self, index):
+        return 55
+
     def power(self, index):
         if self.power_error:
             raise RuntimeError("not supported")

@@ -18,6 +18,7 @@ router = APIRouter()
 # 说明：同 api/artifacts.py——scan 与 subprocess.run 都是同步阻塞操作，
 # 用 def 路由让 FastAPI 放到线程池执行，避免事件循环被卡死。
 
+
 @router.get("/checkpoints")
 def list_checkpoints(request: Request):
     indexer = indexer_for(request)

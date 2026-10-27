@@ -43,9 +43,11 @@ def main():
     gelu = torch.nn.functional.gelu(x)
 
     print(f"  {'输入':>6} | {'Sigmoid':>8} | {'Tanh':>8} | {'ReLU':>8} | {'GELU':>8}")
-    print(f"  {'-'*6}-+-{'-'*8}-+-{'-'*8}-+-{'-'*8}-+-{'-'*8}")
+    print(f"  {'-' * 6}-+-{'-' * 8}-+-{'-' * 8}-+-{'-' * 8}-+-{'-' * 8}")
     for i in range(len(x)):
-        print(f"  {x[i]:6.1f} | {sigmoid[i]:8.4f} | {tanh[i]:8.4f} | {relu[i]:8.4f} | {gelu[i]:8.4f}")
+        print(
+            f"  {x[i]:6.1f} | {sigmoid[i]:8.4f} | {tanh[i]:8.4f} | {relu[i]:8.4f} | {gelu[i]:8.4f}"
+        )
     print()
 
     # [3] 各激活函数特点
@@ -107,17 +109,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "没有激活函数，多层网络等价于一层",
-        "Sigmoid/Tanh 有梯度消失问题",
-        "ReLU 简单高效，正区间梯度恒为1",
-        "GELU 是 Transformer 的标准选择",
-    ])
-    key_points([
-        "激活函数 = 非线性的来源",
-        "选择激活函数会影响训练稳定性和效果",
-        "大模型普遍使用 GELU 或其变体",
-    ])
+    expect(
+        [
+            "没有激活函数，多层网络等价于一层",
+            "Sigmoid/Tanh 有梯度消失问题",
+            "ReLU 简单高效，正区间梯度恒为1",
+            "GELU 是 Transformer 的标准选择",
+        ]
+    )
+    key_points(
+        [
+            "激活函数 = 非线性的来源",
+            "选择激活函数会影响训练稳定性和效果",
+            "大模型普遍使用 GELU 或其变体",
+        ]
+    )
     print()
     next_step("跑 labs/07_loss_function.py，看看模型用什么标准衡量对错")
 

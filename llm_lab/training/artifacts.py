@@ -1,4 +1,5 @@
 """唯一、原子、可复现的运行产物目录。"""
+
 from __future__ import annotations
 
 import json
@@ -47,15 +48,21 @@ class RunArtifacts:
         temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
         if is_dataclass(value):
             value = asdict(value)
-        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        temporary.write_text(
+            json.dumps(value, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
+        )
         os.replace(temporary, target)
         return target
 
     def finish(self, status: str, error: BaseException | None = None, **details) -> None:
         summary = {
-            "run_id": self.run_id, "stage": self.stage, "status": status,
-            "started_at": self.started_at, "updated_at": time.time(),
-            "duration_seconds": max(0.0, time.time() - self.started_at), **details,
+            "run_id": self.run_id,
+            "stage": self.stage,
+            "status": status,
+            "started_at": self.started_at,
+            "updated_at": time.time(),
+            "duration_seconds": max(0.0, time.time() - self.started_at),
+            **details,
         }
         if error is not None:
             summary.update(error_type=type(error).__name__, error=str(error))
@@ -80,12 +87,20 @@ class RunArtifacts:
         try:
             commit = subprocess.run(
                 ["git", "-C", str(project_root), "rev-parse", "HEAD"],
-                capture_output=True, text=True, timeout=3, check=True,
+                capture_output=True,
+                text=True,
+                timeout=3,
+                check=True,
             ).stdout.strip()
-            dirty = bool(subprocess.run(
-                ["git", "-C", str(project_root), "status", "--porcelain"],
-                capture_output=True, text=True, timeout=3, check=True,
-            ).stdout.strip())
+            dirty = bool(
+                subprocess.run(
+                    ["git", "-C", str(project_root), "status", "--porcelain"],
+                    capture_output=True,
+                    text=True,
+                    timeout=3,
+                    check=True,
+                ).stdout.strip()
+            )
             git = {"available": True, "commit": commit, "dirty": dirty}
         except (OSError, subprocess.SubprocessError):
             pass
@@ -93,7 +108,11 @@ class RunArtifacts:
         if torch.cuda.is_available():
             gpu = torch.cuda.get_device_name(0)
         return {
-            "python": platform.python_version(), "platform": platform.platform(),
-            "torch": torch.__version__, "transformers": transformers.__version__,
-            "cuda": torch.version.cuda, "gpu": gpu, "git": git,
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "torch": torch.__version__,
+            "transformers": transformers.__version__,
+            "cuda": torch.version.cuda,
+            "gpu": gpu,
+            "git": git,
         }

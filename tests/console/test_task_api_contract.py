@@ -1,4 +1,5 @@
 """P2-1 任务 API 契约收口测试：错误码语义、不派发真实 worker。"""
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -51,7 +52,7 @@ def test_action_body_must_carry_action_field(tmp_path):
 
     response = client.post(
         f"/api/console/v1/tasks/{task['id']}/actions",
-        json={"confirmation": "force_terminate"},   # 缺 "action" 键
+        json={"confirmation": "force_terminate"},  # 缺 "action" 键
     )
     # 缺键是请求非法(422),不能被「任务不存在(404)」吃掉
     assert response.status_code == 422

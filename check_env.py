@@ -1,4 +1,5 @@
 """兼容入口；新代码请使用 ``LLM-Lab doctor``。"""
+
 from llm_lab.readiness import run_doctor
 
 

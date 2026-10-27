@@ -23,7 +23,9 @@ def _setup(tmp_path, spec, state):
 
 def test_live_owned_process_with_stale_heartbeat_is_adopted_not_killed(tmp_path):
     repository, task, attempt_dir = _setup(tmp_path, DoctorTaskSpec(), TaskState.RUNNING)
-    (attempt_dir / "heartbeat.json").write_text(json.dumps({"pid": 42, "marker": "marker", "updated_at": 1}), encoding="utf-8")
+    (attempt_dir / "heartbeat.json").write_text(
+        json.dumps({"pid": 42, "marker": "marker", "updated_at": 1}), encoding="utf-8"
+    )
     reconciler = Reconciler(repository, tmp_path / "state", process_alive=lambda pid: True)
 
     report = reconciler.run()
@@ -42,8 +44,12 @@ def test_missing_process_without_result_is_interrupted(tmp_path):
 
 
 def test_pause_result_wins_over_missing_process(tmp_path):
-    repository, task, attempt_dir = _setup(tmp_path, TrainTaskSpec(type="train.pretrain"), TaskState.PAUSING)
-    (attempt_dir / "result.json").write_text(json.dumps({"status": "paused", "checkpoint": "latest.pth"}), encoding="utf-8")
+    repository, task, attempt_dir = _setup(
+        tmp_path, TrainTaskSpec(type="train.pretrain"), TaskState.PAUSING
+    )
+    (attempt_dir / "result.json").write_text(
+        json.dumps({"status": "paused", "checkpoint": "latest.pth"}), encoding="utf-8"
+    )
 
     report = Reconciler(repository, tmp_path / "state", process_alive=lambda pid: False).run()
 

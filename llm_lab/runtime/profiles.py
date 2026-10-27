@@ -1,4 +1,5 @@
 """确定性的低资源运行档位。"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -12,6 +13,7 @@ class ResourceProfile(str, Enum):
     BALANCED = "balanced"
     THROUGHPUT = "throughput"
 
+
 @dataclass(frozen=True)
 class ProfileDefaults:
     sequence_length_limit: int
@@ -19,11 +21,13 @@ class ProfileDefaults:
     auto_tune_max_batch: int
     target_effective_batch_size: int
 
+
 PROFILE_DEFAULTS = {
     ResourceProfile.MINIMAL: ProfileDefaults(256, "true", 4, 16),
     ResourceProfile.BALANCED: ProfileDefaults(512, "auto", 32, 32),
     ResourceProfile.THROUGHPUT: ProfileDefaults(1024, "false", 128, 64),
 }
+
 
 def select_profile(name: str, hardware: HardwareProfile) -> ResourceProfile:
     if name != "auto":
@@ -37,6 +41,7 @@ def select_profile(name: str, hardware: HardwareProfile) -> ResourceProfile:
         return ResourceProfile.BALANCED
     return ResourceProfile.THROUGHPUT
 
+
 def resolve_runtime_plan(config, hardware: HardwareProfile, stage: str = "pretrain") -> RuntimePlan:
     """按 user > profile > auto 的顺序生成纯运行计划。"""
     selected = select_profile(config.hardware.profile, hardware)
@@ -44,17 +49,17 @@ def resolve_runtime_plan(config, hardware: HardwareProfile, stage: str = "pretra
     explicit = set(config.hardware.explicit_fields)
     stage_config = getattr(config, stage)
 
-    device = (
-        "cpu" if config.hardware.device == "cpu"
-        else "cuda" if hardware.has_cuda
-        else "cpu"
-    )
+    device = "cpu" if config.hardware.device == "cpu" else "cuda" if hardware.has_cuda else "cpu"
     effective_hardware = replace(hardware, device=device)
     checkpoint_is_user = (
         "gradient_checkpointing" in explicit
         and str(config.hardware.gradient_checkpointing).lower() != "auto"
     )
-    checkpoint_pref = config.hardware.gradient_checkpointing if checkpoint_is_user else defaults.checkpoint_preference
+    checkpoint_pref = (
+        config.hardware.gradient_checkpointing
+        if checkpoint_is_user
+        else defaults.checkpoint_preference
+    )
     target_batch = (
         config.hardware.target_effective_batch_size
         if "target_effective_batch_size" in explicit
@@ -85,7 +90,9 @@ def resolve_runtime_plan(config, hardware: HardwareProfile, stage: str = "pretra
         "precision": "user" if "precision" in explicit else "auto",
         "gradient_checkpointing": "user" if checkpoint_is_user else "profile",
         "micro_batch_size": micro_source,
-        "target_effective_batch_size": "user" if "target_effective_batch_size" in explicit else "profile",
+        "target_effective_batch_size": "user"
+        if "target_effective_batch_size" in explicit
+        else "profile",
         "sequence_length_limit": "profile",
         "auto_tune_max_batch": "profile",
     }

@@ -32,6 +32,8 @@
 
 ### 变更
 
+- 全仓执行 `ruff format`（196 个文件），并把 `ruff format --check` 加入
+  `scripts/check.bat` 与 CI；教程 Markdown 中的 Python 代码块也随之一并规范化。
 - `docs/exercises.md` 的「改一改」表改为**从 lab 生成**：每个 lab 末尾声明
   `TASK` / `EXPECT`，由 `scripts/generate_exercises.py` 渲染表格并接入
   `scripts/check.bat`，测试校验文档与 lab 源一致。

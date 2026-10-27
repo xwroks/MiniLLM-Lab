@@ -33,10 +33,10 @@ def test_fingerprint_cache_reuses_until_file_changes(tmp_path):
 
     indexer = ArtifactIndexer(database, {"checkpoints": checkpoints})
     first = indexer.scan()[0].fingerprint
-    again = indexer.scan()[0].fingerprint      # 未变更:命中缓存
+    again = indexer.scan()[0].fingerprint  # 未变更:命中缓存
     assert again == first
 
-    target.write_bytes(b"first-version-and-more-bytes")   # 尺寸变化 → 键失效
+    target.write_bytes(b"first-version-and-more-bytes")  # 尺寸变化 → 键失效
     changed = indexer.scan()[0].fingerprint
     assert changed != first
     assert changed is not None

@@ -93,7 +93,7 @@ uv run python quickstart.py
 #### 第 1 步：检测硬件（第 58-64 行）
 
 ```python
-profile = detect_hardware()      # 探测 GPU 型号、显存、计算能力
+profile = detect_hardware()  # 探测 GPU 型号、显存、计算能力
 device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
 ```
         
@@ -105,10 +105,10 @@ device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
 ```python
 tokenizer = AutoTokenizer.from_pretrained("llm_lab/model")
 config = LLMConfig(
-    hidden_size=256,    # 每个 token 变成 256 维向量
-    num_layers=4,       # 4 层 Transformer
-    num_heads=4,        # 4 个注意力头
-    vocab_size=6400,    # 词表大小
+    hidden_size=256,  # 每个 token 变成 256 维向量
+    num_layers=4,  # 4 层 Transformer
+    num_heads=4,  # 4 个注意力头
+    vocab_size=6400,  # 词表大小
 )
 model = LLMForCausalLM(config).to(device)
 ```
@@ -122,9 +122,9 @@ model = LLMForCausalLM(config).to(device)
 for step in range(200):
     outputs = model(input_tensor, labels=labels)  # 前向：预测下一个字，算误差
     loss = outputs["loss"]
-    optimizer.zero_grad()   # 清空上一步的梯度
-    loss.backward()         # 反向：算出每个参数该调多少
-    optimizer.step()        # 更新参数
+    optimizer.zero_grad()  # 清空上一步的梯度
+    loss.backward()  # 反向：算出每个参数该调多少
+    optimizer.step()  # 更新参数
 ```
         
 这 4 行就是训练的核心：**前向算误差 → 反向求梯度 → 更新参数**。重复 200 次，loss 就从 ~8.7 降到 1 以下。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。

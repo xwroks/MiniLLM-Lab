@@ -1,4 +1,5 @@
 """P1a 可靠性批的专项测试：指纹分层、token 加权、fp16 跳步、padding 裁剪、恢复点节流。"""
+
 from __future__ import annotations
 
 import sys
@@ -32,6 +33,7 @@ def sample_mapping():
 # ---------------------------------------------------------------
 # 1. 配置指纹拆层：语义严格 / 运行时宽松
 # ---------------------------------------------------------------
+
 
 def test_semantic_fingerprint_ignores_runtime_changes():
     from llm_lab.config import ExperimentConfig
@@ -68,16 +70,23 @@ def test_seed_and_training_fields_are_semantic():
     first = ExperimentConfig.from_mapping(sample_mapping())
     changed = sample_mapping()
     changed["seed"] = 7
-    assert first.semantic_fingerprint() != ExperimentConfig.from_mapping(changed).semantic_fingerprint()
+    assert (
+        first.semantic_fingerprint()
+        != ExperimentConfig.from_mapping(changed).semantic_fingerprint()
+    )
 
     changed = sample_mapping()
     changed["training"]["pretrain"]["epochs"] = 2
-    assert first.semantic_fingerprint() != ExperimentConfig.from_mapping(changed).semantic_fingerprint()
+    assert (
+        first.semantic_fingerprint()
+        != ExperimentConfig.from_mapping(changed).semantic_fingerprint()
+    )
 
 
 # ---------------------------------------------------------------
 # 2. 数据指纹覆盖 val 索引
 # ---------------------------------------------------------------
+
 
 def test_data_fingerprint_covers_meta_and_val_indices(tmp_path):
     from llm_lab.training.runner import _data_fingerprint
@@ -99,6 +108,7 @@ def test_data_fingerprint_covers_meta_and_val_indices(tmp_path):
 # 3. token 加权 / 裁剪等 Trainer 行为
 # ---------------------------------------------------------------
 
+
 class RegressionStrategy:
     name = "regression"
 
@@ -111,10 +121,7 @@ class RegressionStrategy:
 
 
 def make_regression_batches():
-    return [
-        (torch.tensor([[float(i)]]), torch.tensor([[float(2 * i + 1)]]))
-        for i in range(1, 7)
-    ]
+    return [(torch.tensor([[float(i)]]), torch.tensor([[float(2 * i + 1)]])) for i in range(1, 7)]
 
 
 def _build_regression(seed=11):
@@ -147,11 +154,17 @@ def test_token_reduction_weights_chunks_by_valid_targets():
         torch.tensor([[-100, -100, 7], [8, 9, 10]]),
     )
     trainer = Trainer(
-        _ChunkLossModel(), None, None, PretrainStrategy(), [],
-        CheckpointManager(Path(tempfile.mkdtemp()) / "ckpt"), _compatibility("pretrain"),
-        epochs=1, device="cpu",
+        _ChunkLossModel(),
+        None,
+        None,
+        PretrainStrategy(),
+        [],
+        CheckpointManager(Path(tempfile.mkdtemp()) / "ckpt"),
+        _compatibility("pretrain"),
+        epochs=1,
+        device="cpu",
     )
-    trainer.adaptive_chunk_size = 1   # 强制把 batch 切成两块,分别观测权重
+    trainer.adaptive_chunk_size = 1  # 强制把 batch 切成两块,分别观测权重
     metrics = trainer._compute_and_backward(batch, group_size=1)
 
     # token 加权:行0 首列=1(权重1),行1 首列=4(权重2) → (1×1 + 4×2) / 3 = 3
@@ -165,9 +178,15 @@ def test_sample_reduction_keeps_sample_weighting():
 
     model, optimizer = _build_regression()
     trainer = Trainer(
-        model, optimizer, None, RegressionStrategy(), make_regression_batches(),
-        CheckpointManager(Path(tempfile.mkdtemp()) / "ckpt"), _compatibility(),
-        epochs=1, device="cpu",
+        model,
+        optimizer,
+        None,
+        RegressionStrategy(),
+        make_regression_batches(),
+        CheckpointManager(Path(tempfile.mkdtemp()) / "ckpt"),
+        _compatibility(),
+        epochs=1,
+        device="cpu",
     )
     batch = make_regression_batches()[0]
     metrics = trainer._compute_and_backward(batch, group_size=1)
@@ -219,10 +238,18 @@ def test_fp16_skipped_step_does_not_advance_scheduler_or_update_count():
     control = _CountingControl()
     with tempfile.TemporaryDirectory() as directory:
         trainer = Trainer(
-            model, optimizer, scheduler, RegressionStrategy(), make_regression_batches(),
-            CheckpointManager(Path(directory)), _compatibility(),
-            epochs=1, device="cpu", checkpoint_every_updates=99,
-            scaler=_SkippingScaler(), control=control,
+            model,
+            optimizer,
+            scheduler,
+            RegressionStrategy(),
+            make_regression_batches(),
+            CheckpointManager(Path(directory)),
+            _compatibility(),
+            epochs=1,
+            device="cpu",
+            checkpoint_every_updates=99,
+            scaler=_SkippingScaler(),
+            control=control,
         )
         summary = trainer.fit()
 
@@ -240,21 +267,29 @@ def test_trailing_padding_columns_are_cropped():
 
     model, optimizer = _build_regression()
     trainer = Trainer(
-        model, optimizer, None, RegressionStrategy(), [],
-        CheckpointManager(Path(tempfile.mkdtemp()) / "ckpt"), _compatibility(),
-        epochs=1, device="cpu",
+        model,
+        optimizer,
+        None,
+        RegressionStrategy(),
+        [],
+        CheckpointManager(Path(tempfile.mkdtemp()) / "ckpt"),
+        _compatibility(),
+        epochs=1,
+        device="cpu",
     )
-    labels = torch.tensor([
-        [-100, 2, 3, -100, -100, -100],   # 有效内容到列2
-        [4, 5, 6, 7, 8, -100],            # 有效内容到列4
-    ])
+    labels = torch.tensor(
+        [
+            [-100, 2, 3, -100, -100, -100],  # 有效内容到列2
+            [4, 5, 6, 7, 8, -100],  # 有效内容到列4
+        ]
+    )
     inputs = torch.arange(12, dtype=torch.long).reshape(2, 6) % 37
-    index = torch.tensor([0, 1])       # DPO 的样本索引张量(dim-1)不能被切
+    index = torch.tensor([0, 1])  # DPO 的样本索引张量(dim-1)不能被切
     cropped = trainer._crop_to_content((inputs, labels, labels, labels, index))
 
-    assert cropped[0].shape == (2, 5)          # 裁到本批最长有效内容(列0..4)
+    assert cropped[0].shape == (2, 5)  # 裁到本批最长有效内容(列0..4)
     assert cropped[1].shape == (2, 5)
-    assert torch.equal(cropped[4], index)      # 维度不匹配的张量原样保留
+    assert torch.equal(cropped[4], index)  # 维度不匹配的张量原样保留
 
     # 完全 packed(没有任何 -100)→ 不裁剪
     packed = (torch.arange(12, dtype=torch.long).reshape(2, 6), torch.arange(12).reshape(2, 6))
@@ -274,10 +309,17 @@ def test_checkpoint_throttle_saves_have_periodic_gap():
     model, optimizer = _build_regression()
     with tempfile.TemporaryDirectory() as directory:
         trainer = Trainer(
-            model, optimizer, None, RegressionStrategy(), make_regression_batches(),
-            CheckpointManager(directory, save_fn=counting_save), _compatibility(),
-            epochs=1, device="cpu",
-            checkpoint_every_updates=1, checkpoint_min_interval_seconds=3600.0,
+            model,
+            optimizer,
+            None,
+            RegressionStrategy(),
+            make_regression_batches(),
+            CheckpointManager(directory, save_fn=counting_save),
+            _compatibility(),
+            epochs=1,
+            device="cpu",
+            checkpoint_every_updates=1,
+            checkpoint_min_interval_seconds=3600.0,
         )
         trainer.fit()
 

@@ -43,7 +43,7 @@ def main():
     print(f"  语料: {' '.join(corpus)}")
     print("  词频:")
     for word, count in sorted(unigram.items(), key=lambda x: -x[1]):
-        print(f"    {word}: {count}次, 概率={count/total:.2%}")
+        print(f"    {word}: {count}次, 概率={count / total:.2%}")
     print()
     print("  Unigram 不考虑上下文，只看词本身出现频率。")
     print("  问题：无法区分我喜欢吃 和 他喜欢吃。")
@@ -54,12 +54,14 @@ def main():
     print()
     bigram = defaultdict(lambda: defaultdict(int))
     for i in range(len(corpus) - 1):
-        bigram[corpus[i]][corpus[i+1]] += 1
+        bigram[corpus[i]][corpus[i + 1]] += 1
 
     print("  Bigram 统计（前一个词 → 下一个词）:")
     for prev, nexts in bigram.items():
         total_prev = sum(nexts.values())
-        next_str = ", ".join(f"{w}({c}/{total_prev}={c/total_prev:.0%})" for w, c in nexts.items())
+        next_str = ", ".join(
+            f"{w}({c}/{total_prev}={c / total_prev:.0%})" for w, c in nexts.items()
+        )
         print(f"    {prev} → {next_str}")
     print()
     print("  预测: P(吃 | 喜欢) = 2/3 = 67%")
@@ -71,8 +73,8 @@ def main():
     print()
     trigram = defaultdict(lambda: defaultdict(int))
     for i in range(len(corpus) - 2):
-        key = (corpus[i], corpus[i+1])
-        trigram[key][corpus[i+2]] += 1
+        key = (corpus[i], corpus[i + 1])
+        trigram[key][corpus[i + 2]] += 1
 
     print("  Trigram 统计（前两个词 → 下一个词）:")
     for prev, nexts in trigram.items():
@@ -113,17 +115,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "语言模型 = 预测下一个词的概率",
-        "Unigram 不看上下文，Bigram 看前1个，Trigram 看前2个",
-        "N 越大预测越准，但数据越稀疏",
-        "N-gram 无法处理长距离依赖和词义相似性",
-    ])
-    key_points([
-        "大模型和 N-gram 做的是同一件事",
-        "大模型用神经网络替代了统计表",
-        "理解 N-gram 是理解大模型的第一步",
-    ])
+    expect(
+        [
+            "语言模型 = 预测下一个词的概率",
+            "Unigram 不看上下文，Bigram 看前1个，Trigram 看前2个",
+            "N 越大预测越准，但数据越稀疏",
+            "N-gram 无法处理长距离依赖和词义相似性",
+        ]
+    )
+    key_points(
+        [
+            "大模型和 N-gram 做的是同一件事",
+            "大模型用神经网络替代了统计表",
+            "理解 N-gram 是理解大模型的第一步",
+        ]
+    )
     print()
     next_step("跑 labs/11_word_embedding.py，看看词怎么变成向量")
 

@@ -91,9 +91,7 @@ def test_checkpoint_rejects_incompatible_inputs():
     changed = CheckpointCompatibility("cfg2", "tok", "data", "pretrain")
     with tempfile.TemporaryDirectory() as tmpdir:
         manager = CheckpointManager(tmpdir)
-        path = manager.save(
-            "latest", model, optimizer, scheduler, None, TrainerState(), original
-        )
+        path = manager.save("latest", model, optimizer, scheduler, None, TrainerState(), original)
         try:
             manager.load(path, model, optimizer, scheduler, None, changed)
         except ValueError as exc:

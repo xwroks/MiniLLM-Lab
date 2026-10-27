@@ -65,16 +65,16 @@ def normalize_stages(stages: str | list[str] | tuple[str, ...] | None = None) ->
     for item in raw_items:
         if not isinstance(item, str):
             raise TypeError("stages 必须是字符串或字符串列表")
-        items.extend(part.strip().lower() for part in item.replace(",", " ").split() if part.strip())
+        items.extend(
+            part.strip().lower() for part in item.replace(",", " ").split() if part.strip()
+        )
 
     if not items:
         raise ValueError(f"至少选择一个预处理阶段，可选：{', '.join(VALID_STAGES)}")
 
     unknown = sorted({item for item in items if item not in VALID_STAGES})
     if unknown:
-        raise ValueError(
-            f"未知的预处理阶段：{', '.join(unknown)}；可选：{', '.join(VALID_STAGES)}"
-        )
+        raise ValueError(f"未知的预处理阶段：{', '.join(unknown)}；可选：{', '.join(VALID_STAGES)}")
 
     selected = set(items)
     return tuple(stage for stage in VALID_STAGES if stage in selected)
@@ -84,11 +84,12 @@ def _tokenizer_fingerprint(tokenizer: AutoTokenizer) -> str:
     path = getattr(tokenizer, "name_or_path", None) or (ROOT_DIR / "llm_lab" / "model")
     return fingerprint_tokenizer_directory(path)
 
+
 # 子集化大小（miniature 档位）
 MINIATURE_SIZE = {
-    "pretrain": 10000,   # 1 万条预训练数据
-    "sft": 5000,         # 5 千条 SFT 数据
-    "dpo": 1000,         # 1 千条 DPO 数据
+    "pretrain": 10000,  # 1 万条预训练数据
+    "sft": 5000,  # 5 千条 SFT 数据
+    "dpo": 1000,  # 1 千条 DPO 数据
 }
 
 # ============================================================
@@ -103,8 +104,8 @@ MINIATURE_SIZE = {
 # - 每个 stage 独立写一个 val 索引文件（uint32，升序），
 #   训练读取补集、评估读取 val 子集（见 llm_lab/data/datasets.py）。
 # ============================================================
-VAL_FRACTION = 0.05          # 验证集比例：miniature 档下约 500/250/50 条，足够稳定
-_VAL_HASH_BUCKETS = 10_000   # 哈希桶数，VAL_FRACTION * 10000 = 500 个桶落入 val
+VAL_FRACTION = 0.05  # 验证集比例：miniature 档下约 500/250/50 条，足够稳定
+_VAL_HASH_BUCKETS = 10_000  # 哈希桶数，VAL_FRACTION * 10000 = 500 个桶落入 val
 
 
 def _is_val_sample(sample: dict) -> bool:
@@ -233,15 +234,9 @@ def _sample_preference_pair(sample: dict) -> tuple[list[dict], str, str]:
     # 字符串格式：prompt 来自 conversations / prompt / input
     prompt_value = sample.get("conversations")
     if not isinstance(prompt_value, list):
-        prompt_value = sample.get(
-            "prompt", sample.get("instruction", sample.get("input"))
-        )
+        prompt_value = sample.get("prompt", sample.get("instruction", sample.get("input")))
     if isinstance(prompt_value, str):
-        prompt = (
-            [{"role": "user", "content": prompt_value.strip()}]
-            if prompt_value.strip()
-            else []
-        )
+        prompt = [{"role": "user", "content": prompt_value.strip()}] if prompt_value.strip() else []
     elif isinstance(prompt_value, list):
         prompt = [msg for msg in prompt_value if isinstance(msg, dict)]
         if prompt and prompt[-1].get("role") == "assistant":
@@ -288,9 +283,7 @@ def download_dataset(
         print(f"  [{stage}] 数据已存在: {target_path.name}")
         return target_path
     if offline:
-        raise FileNotFoundError(
-            f"离线模式缺少 {target_path}；请把对应 JSONL 文件放入 {directory}"
-        )
+        raise FileNotFoundError(f"离线模式缺少 {target_path}；请把对应 JSONL 文件放入 {directory}")
     if not DATASET_ID:
         raise FileNotFoundError(
             f"缺少 {target_path}。请把 JSONL 放入 {directory}，"
@@ -302,6 +295,7 @@ def download_dataset(
 
     try:
         from modelscope.hub.file_download import dataset_file_download
+
         downloaded = dataset_file_download(
             dataset_id=DATASET_ID,
             file_path=file_name,
@@ -309,9 +303,7 @@ def download_dataset(
         )
         return Path(downloaded)
     except ImportError as exc:
-        raise ImportError(
-            "未安装 modelscope，请先运行: uv sync"
-        ) from exc
+        raise ImportError("未安装 modelscope，请先运行: uv sync") from exc
 
 
 def load_tokenizer(tokenizer_path: str | None = None) -> AutoTokenizer:
@@ -402,12 +394,8 @@ def preprocess_pretrain(
     labels_path = PROCESSED_DIR / "pretrain_labels.bin"
     lengths_path = PROCESSED_DIR / "pretrain_lengths.bin"
 
-    input_ids_mm = np.memmap(
-        input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
-    labels_mm = np.memmap(
-        labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
+    input_ids_mm = np.memmap(input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
+    labels_mm = np.memmap(labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
     lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
 
     bos_id, eos_id, pad_id = _resolve_document_ids(tokenizer)
@@ -535,12 +523,8 @@ def preprocess_sft(
     labels_path = PROCESSED_DIR / "sft_labels.bin"
     lengths_path = PROCESSED_DIR / "sft_lengths.bin"
 
-    input_ids_mm = np.memmap(
-        input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
-    labels_mm = np.memmap(
-        labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
+    input_ids_mm = np.memmap(input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
+    labels_mm = np.memmap(labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
     lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
 
     skipped = 0
@@ -589,19 +573,21 @@ def preprocess_sft(
             # 「累积的 all_input_ids 严格以 prompt 为前缀」。
             # 没有这对断言，跨边界 BPE 合并/模板差异会静默错位 user/assistant
             # 的 loss 掩码——损失数值看不出异常，但标签是错的。
-            if full_tokens[: len(prompt_tokens)] != prompt_tokens or \
-                    prompt_tokens[: len(all_input_ids)] != all_input_ids:
+            if (
+                full_tokens[: len(prompt_tokens)] != prompt_tokens
+                or prompt_tokens[: len(all_input_ids)] != all_input_ids
+            ):
                 prefix_broken = True
                 break
 
             # 补齐 prompt 部分中新增长的 token（多轮对话中间的 user 消息）
             if len(prompt_tokens) > len(all_input_ids):
-                gap = prompt_tokens[len(all_input_ids):]
+                gap = prompt_tokens[len(all_input_ids) :]
                 all_input_ids.extend(gap)
                 all_labels.extend([-100] * len(gap))
 
             # 新增的 assistant 回复 token（labels 正常计算）
-            new_tokens = full_tokens[len(prompt_tokens):]
+            new_tokens = full_tokens[len(prompt_tokens) :]
             all_input_ids.extend(new_tokens)
             all_labels.extend(new_tokens)
 
@@ -721,10 +707,18 @@ def preprocess_dpo(
     rejected_labels_path = PROCESSED_DIR / "dpo_rejected_labels.bin"
     lengths_path = PROCESSED_DIR / "dpo_lengths.bin"
 
-    chosen_input_mm = np.memmap(chosen_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
-    chosen_labels_mm = np.memmap(chosen_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
-    rejected_input_mm = np.memmap(rejected_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
-    rejected_labels_mm = np.memmap(rejected_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
+    chosen_input_mm = np.memmap(
+        chosen_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
+    chosen_labels_mm = np.memmap(
+        chosen_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
+    rejected_input_mm = np.memmap(
+        rejected_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
+    rejected_labels_mm = np.memmap(
+        rejected_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
+    )
     lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
 
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
@@ -778,8 +772,9 @@ def preprocess_dpo(
         # 截断可能把回复整个切掉（长 prompt 场景），labels 全为 -100。
         # 训练侧对 chosen/rejected 两侧都要求 labels[:, 1:] 至少有一个有效目标，
         # 这里在数据准备阶段就拦截，而不是训练到中途崩溃。
-        if not any(t != -100 for t in chosen_labels[1:]) \
-                or not any(t != -100 for t in rejected_labels[1:]):
+        if not any(t != -100 for t in chosen_labels[1:]) or not any(
+            t != -100 for t in rejected_labels[1:]
+        ):
             skipped += 1
             continue
 

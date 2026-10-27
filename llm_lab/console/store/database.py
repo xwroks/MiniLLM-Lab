@@ -46,17 +46,13 @@ class Database:
             )
             applied = {
                 row["version"]
-                for row in connection.execute(
-                    "SELECT version FROM schema_migrations"
-                )
+                for row in connection.execute("SELECT version FROM schema_migrations")
             }
             for version, sql in MIGRATIONS:
                 if version in applied:
                     continue
                 connection.executescript(sql)
                 connection.execute(
-                    "INSERT INTO schema_migrations(version, applied_at) "
-                    "VALUES (?, ?)",
+                    "INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
                     (version, datetime.now(timezone.utc).isoformat()),
                 )
-

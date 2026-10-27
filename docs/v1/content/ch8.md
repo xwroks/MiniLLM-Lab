@@ -114,6 +114,7 @@ uv run python labs/07_loss_function.py
 
 ```python
 import torch.nn.functional as F
+
 # MSE：预测数字时用（回归任务）
 mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
 # 交叉熵：分类任务用（大模型预测下一个词就是分类）

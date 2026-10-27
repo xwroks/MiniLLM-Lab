@@ -130,9 +130,9 @@ uv run python labs/04_probability.py
 
 ```python
 logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
-probs = F.softmax(logits, dim=0)                     # 分数变概率，总和=1
+probs = F.softmax(logits, dim=0)  # 分数变概率，总和=1
 
-target = torch.tensor(3)                             # 正确答案「吃」的索引
+target = torch.tensor(3)  # 正确答案「吃」的索引
 loss = F.cross_entropy(logits.unsqueeze(0), target.unsqueeze(0))
 ```
         

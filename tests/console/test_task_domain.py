@@ -20,9 +20,7 @@ from llm_lab.console.domain.state_machine import (
 
 def test_task_spec_rejects_unknown_type():
     with pytest.raises(ValidationError):
-        TypeAdapter(TaskSpec).validate_python(
-            {"type": "shell", "command": "whoami"}
-        )
+        TypeAdapter(TaskSpec).validate_python({"type": "shell", "command": "whoami"})
 
 
 def test_task_spec_applies_fixed_resource_classes():
@@ -31,9 +29,7 @@ def test_task_spec_applies_fixed_resource_classes():
 
 
 def test_running_training_can_pause_but_doctor_cannot():
-    assert TaskAction.PAUSE in allowed_actions(
-        TaskState.RUNNING, "train.pretrain"
-    )
+    assert TaskAction.PAUSE in allowed_actions(TaskState.RUNNING, "train.pretrain")
     assert TaskAction.PAUSE not in allowed_actions(TaskState.RUNNING, "doctor")
 
 

@@ -43,9 +43,11 @@
 ```python
 TESTS = []
 
+
 def regression(fn):
     TESTS.append(fn)
     return fn
+
 
 def main():
     failures = []
@@ -56,6 +58,7 @@ def main():
             failures.append((test.__name__, exc))
     if failures:
         raise AssertionError(failures)
+
 
 if __name__ == "__main__":
     main()

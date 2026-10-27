@@ -77,6 +77,7 @@ def main():
     print("[5] 手算交叉熵")
     print()
     import math
+
     correct_prob = probs[target].item()
     manual_loss = -math.log(correct_prob)
     print("  交叉熵 = -log(正确答案的概率)")
@@ -121,17 +122,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "模型输出 logits（任意大小的分数）",
-        "Softmax 把 logits 变成加起来等于 1 的概率",
-        "交叉熵 = -log(正确答案的概率)",
-        "预测越准，交叉熵越小",
-    ])
-    key_points([
-        "大模型的训练目标就是最小化交叉熵",
-        "loss 下降 = 模型给正确答案的概率在升高",
-        "Softmax + 交叉熵是分类任务的标准组合",
-    ])
+    expect(
+        [
+            "模型输出 logits（任意大小的分数）",
+            "Softmax 把 logits 变成加起来等于 1 的概率",
+            "交叉熵 = -log(正确答案的概率)",
+            "预测越准，交叉熵越小",
+        ]
+    )
+    key_points(
+        [
+            "大模型的训练目标就是最小化交叉熵",
+            "loss 下降 = 模型给正确答案的概率在升高",
+            "Softmax + 交叉熵是分类任务的标准组合",
+        ]
+    )
     print()
     next_step("跑 labs/05_neuron.py，看看一个神经元是怎么工作的")
 

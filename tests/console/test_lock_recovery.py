@@ -1,4 +1,5 @@
 """P0-3 死锁修复的专项测试：取消看门狗、租约 TTL 回收、CANCELING 强杀。"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -39,7 +40,10 @@ def _scheduler(tmp_path, grace_seconds: float = 30.0):
     database.migrate()
     repository = TaskRepository(database)
     scheduler = TaskScheduler(
-        repository, _FakeSupervisor(), ResourceArbiter(database), tmp_path,
+        repository,
+        _FakeSupervisor(),
+        ResourceArbiter(database),
+        tmp_path,
         cancel_grace_seconds=grace_seconds,
     )
     return repository, scheduler
@@ -126,9 +130,7 @@ def test_expired_lease_is_reclaimed_by_next_acquire(tmp_path):
 
     # 模拟持有者死亡、无人 release：把 expires_at 人工拨到过去
     with database.transaction() as connection:
-        connection.execute(
-            "UPDATE resource_leases SET expires_at = '2000-01-01T00:00:00+00:00'"
-        )
+        connection.execute("UPDATE resource_leases SET expires_at = '2000-01-01T00:00:00+00:00'")
 
     assert arbiter.try_acquire("next-task", ResourceClass.GPU_EXCLUSIVE) is not None
 
@@ -140,9 +142,7 @@ def test_exhausted_worker_renewal_cannot_resurrect_dead_lease(tmp_path):
     lease = arbiter.try_acquire("task-a", ResourceClass.CPU_HEAVY)
 
     with database.transaction() as connection:
-        connection.execute(
-            "UPDATE resource_leases SET expires_at = '2000-01-01T00:00:00+00:00'"
-        )
+        connection.execute("UPDATE resource_leases SET expires_at = '2000-01-01T00:00:00+00:00'")
     arbiter.purge_expired()
 
     # 续约已被回收的租约必须失败（token 不存在）
@@ -180,9 +180,7 @@ def test_reconciler_purges_expired_leases_on_startup(tmp_path):
     arbiter = ResourceArbiter(database)
     assert arbiter.try_acquire("dead-task", ResourceClass.CPU_HEAVY) is not None
     with database.transaction() as connection:
-        connection.execute(
-            "UPDATE resource_leases SET expires_at = '2000-01-01T00:00:00+00:00'"
-        )
+        connection.execute("UPDATE resource_leases SET expires_at = '2000-01-01T00:00:00+00:00'")
 
     repository = TaskRepository(database)
     scheduler = TaskScheduler(repository, _FakeSupervisor(), arbiter, state_dir)

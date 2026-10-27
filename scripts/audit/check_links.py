@@ -102,8 +102,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
     other = sorted(
         p
         for p in ROOT.glob("docs/**/*.md")
-        if "v1/content" not in p.as_posix().replace("\\", "/")
-        and p.name != "book.md"
+        if "v1/content" not in p.as_posix().replace("\\", "/") and p.name != "book.md"
     ) + [ROOT / "README.md"]
     stats["other"] = len(other)
     for path in other:

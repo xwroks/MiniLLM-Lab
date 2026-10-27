@@ -41,7 +41,7 @@ def main():
     mse = F.mse_loss(pred, target)
     print(f"  预测值: {pred.tolist()}")
     print(f"  真实值: {target.tolist()}")
-    print(f"  误差:   {(pred-target).tolist()}")
+    print(f"  误差:   {(pred - target).tolist()}")
     print(f"  MSE = (0.5² + 0.5² + 0.2²)/3 = {mse.item():.4f}")
     print()
     print("  适用场景：预测房价、温度、年龄等连续数值。")
@@ -54,11 +54,13 @@ def main():
     print("  所以大模型用交叉熵损失！")
     print()
     # 3个样本，5个类别
-    logits = torch.tensor([
-        [2.0, 1.0, 0.5, 0.3, 0.1],  # 样本1
-        [0.5, 2.5, 1.0, 0.2, 0.3],  # 样本2
-        [0.1, 0.2, 0.3, 2.0, 1.0],  # 样本3
-    ])
+    logits = torch.tensor(
+        [
+            [2.0, 1.0, 0.5, 0.3, 0.1],  # 样本1
+            [0.5, 2.5, 1.0, 0.2, 0.3],  # 样本2
+            [0.1, 0.2, 0.3, 2.0, 1.0],  # 样本3
+        ]
+    )
     targets = torch.tensor([0, 1, 3])  # 正确类别
     ce = F.cross_entropy(logits, targets)
     print("  3个样本，每个预测5个类别的分数")
@@ -72,6 +74,7 @@ def main():
     probs = F.softmax(logits[0], dim=0)
     correct_prob = probs[targets[0]].item()
     import math
+
     manual_ce = -math.log(correct_prob)
     print("  样本1正确类别是第0类")
     print(f"  Softmax后第0类概率 = {correct_prob:.4f}")
@@ -117,17 +120,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "损失函数 = 模型的扣分标准",
-        "MSE 用于回归（预测数字），交叉熵用于分类（预测类别）",
-        "大模型是分类任务，用交叉熵",
-        "损失指导梯度下降，让模型不断改进",
-    ])
-    key_points([
-        "选对损失函数是训练成功的前提",
-        "loss 下降 = 模型在进步",
-        "交叉熵 + Softmax 是分类的黄金组合",
-    ])
+    expect(
+        [
+            "损失函数 = 模型的扣分标准",
+            "MSE 用于回归（预测数字），交叉熵用于分类（预测类别）",
+            "大模型是分类任务，用交叉熵",
+            "损失指导梯度下降，让模型不断改进",
+        ]
+    )
+    key_points(
+        [
+            "选对损失函数是训练成功的前提",
+            "loss 下降 = 模型在进步",
+            "交叉熵 + Softmax 是分类的黄金组合",
+        ]
+    )
     print()
     next_step("跑 labs/08_backprop.py，看看梯度是怎么算出来的")
 

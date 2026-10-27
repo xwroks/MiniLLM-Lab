@@ -127,17 +127,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "RNN 逐个处理词，把信息存在隐藏状态里",
-        "RNN 有梯度消失问题，无法处理长距离依赖",
-        "LSTM 用门控机制和细胞状态解决了部分问题",
-        "Transformer 用自注意力实现了完全并行和长距离依赖",
-    ])
-    key_points([
-        "序列模型的演进：N-gram → RNN → LSTM → Transformer",
-        "每一代都在解决上一代的核心缺陷",
-        "Transformer 的自注意力是革命性的",
-    ])
+    expect(
+        [
+            "RNN 逐个处理词，把信息存在隐藏状态里",
+            "RNN 有梯度消失问题，无法处理长距离依赖",
+            "LSTM 用门控机制和细胞状态解决了部分问题",
+            "Transformer 用自注意力实现了完全并行和长距离依赖",
+        ]
+    )
+    key_points(
+        [
+            "序列模型的演进：N-gram → RNN → LSTM → Transformer",
+            "每一代都在解决上一代的核心缺陷",
+            "Transformer 的自注意力是革命性的",
+        ]
+    )
     print()
     next_step("跑 labs/13_attention.py，看看自注意力到底是什么")
 

@@ -34,7 +34,9 @@ def _batch_weight_and_tokens(stage: str, batch) -> tuple[int, int]:
 
 
 class Evaluator:
-    def __init__(self, output_dir: str | Path | None = None, generation_engine=None, artifacts=None):
+    def __init__(
+        self, output_dir: str | Path | None = None, generation_engine=None, artifacts=None
+    ):
         self.output_dir = Path(output_dir) if output_dir is not None else None
         self.generation_engine = generation_engine
         self.artifacts = artifacts
@@ -89,9 +91,7 @@ class Evaluator:
                     except Exception as exc:
                         errors.append(f"生成样本失败: {type(exc).__name__}: {exc}")
 
-        peak_memory = (
-            int(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else 0
-        )
+        peak_memory = int(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else 0
         result = EvaluationResult(
             stage=strategy.name,
             metrics=metrics,

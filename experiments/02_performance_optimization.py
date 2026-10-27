@@ -73,7 +73,7 @@ def fmt_vram(v):
 
 
 def fmt_time(t):
-    return f"{t*1000:.1f} ms"
+    return f"{t * 1000:.1f} ms"
 
 
 def bench_repeats(fn, device: str, repeats: int) -> float:
@@ -134,8 +134,10 @@ def bench_attention(device: str, seq_len=256, batch=2, heads=4, head_dim=32, rep
     print(f"  {'SDPA/Flash(推荐)':<20}{fmt_time(sdpa_time):<14}{fmt_vram(sdpa_vram)}")
     print(f"  {'手写(物化seq×seq)':<19}{fmt_time(manual_time):<14}{fmt_vram(manual_vram)}")
     if manual_time > 1e-9:
-        print(f"  SDPA 提速约 {manual_time/sdpa_time:.2f}×；"
-              f"手写会额外物化 {heads}×{seq_len}×{seq_len} 的分数矩阵（随 seq² 暴涨）")
+        print(
+            f"  SDPA 提速约 {manual_time / sdpa_time:.2f}×；"
+            f"手写会额外物化 {heads}×{seq_len}×{seq_len} 的分数矩阵（随 seq² 暴涨）"
+        )
     return sdpa_time, manual_time
 
 
@@ -186,7 +188,7 @@ def bench_train_step(model, ids, device, plan, repeats=3):
         last_loss = step_once()
         sync(device)
         times.append(time.perf_counter() - t0)
-    elapsed = statistics.median(times)   # 中位数：偶发毛刺不拉飞结论
+    elapsed = statistics.median(times)  # 中位数：偶发毛刺不拉飞结论
     return elapsed, peak_vram_gb(device), last_loss
 
 
@@ -196,8 +198,12 @@ def bench_precision_checkpoint(device: str, hw):
 
     # 小模型，CPU 也能快速跑完
     mcfg = LLMConfig(
-        hidden_size=128, num_layers=4, num_heads=4, num_kv_heads=4,
-        vocab_size=1000, max_seq_len=256,
+        hidden_size=128,
+        num_layers=4,
+        num_heads=4,
+        num_kv_heads=4,
+        vocab_size=1000,
+        max_seq_len=256,
     )
     ids = torch.randint(0, 1000, (4, 256), device=device)
 
@@ -228,7 +234,7 @@ def bench_precision_checkpoint(device: str, hw):
     print(f"  {'配置':<24}{'单次耗时':<13}{'峰值显存':<14}{'Loss'}")
     base_time, base_vram = results[0][1], results[0][2]
     for name, elapsed, vram, loss in results:
-        speed = f"{base_time/elapsed:.2f}×" if elapsed > 0 else "-"
+        speed = f"{base_time / elapsed:.2f}×" if elapsed > 0 else "-"
         print(f"  {name:<22}{fmt_time(elapsed):<13}{fmt_vram(vram):<14}{loss:.4f}  ({speed})")
 
     print("  解读：AMP 让激活显存减半、矩阵乘更快，而 loss 几乎不变；")
@@ -237,7 +243,9 @@ def bench_precision_checkpoint(device: str, hw):
         before, after = results[-2][1], results[-1][1]
         if before > 0:
             overhead = (after / before - 1) * 100
-            print(f"  本机实测：检查点让这一步慢 {overhead:.0f}%（模型越大、层数越多，比例会变化）。")
+            print(
+                f"  本机实测：检查点让这一步慢 {overhead:.0f}%（模型越大、层数越多，比例会变化）。"
+            )
     return results
 
 
@@ -248,8 +256,12 @@ def bench_kv_cache(device: str):
     print("\n[D] 推理 KV Cache：朴素全量重算 vs 增量缓存")
     print("-" * 60)
     mcfg = LLMConfig(
-        hidden_size=128, num_layers=4, num_heads=4, num_kv_heads=4,
-        vocab_size=1000, max_seq_len=256,
+        hidden_size=128,
+        num_layers=4,
+        num_heads=4,
+        num_kv_heads=4,
+        vocab_size=1000,
+        max_seq_len=256,
     )
     torch.manual_seed(7)
     model = LLMForCausalLM(mcfg).to(device)
@@ -262,16 +274,18 @@ def bench_kv_cache(device: str):
         # 关 cache
         sync(device)
         t0 = time.perf_counter()
-        out_full = generate(model, prompt, max_new_tokens=new_tokens,
-                            temperature=0.0, use_cache=False)
+        out_full = generate(
+            model, prompt, max_new_tokens=new_tokens, temperature=0.0, use_cache=False
+        )
         sync(device)
         full_time = time.perf_counter() - t0
 
         # 开 cache（temperature=0 贪心：两条路径的输出必须逐 token 一致）
         sync(device)
         t0 = time.perf_counter()
-        out_cache = generate(model, prompt, max_new_tokens=new_tokens,
-                             temperature=0.0, use_cache=True)
+        out_cache = generate(
+            model, prompt, max_new_tokens=new_tokens, temperature=0.0, use_cache=True
+        )
         sync(device)
         cache_time = time.perf_counter() - t0
 
@@ -284,7 +298,7 @@ def bench_kv_cache(device: str):
     print(f"  {'方式':<20}{'总耗时':<14}输出长度")
     print(f"  {'KV Cache(推荐)':<18}{fmt_time(cache_time):<14}{out_cache.shape[1]}")
     print(f"  {'全量重算':<20}{fmt_time(full_time):<14}{out_full.shape[1]}")
-    print(f"  KV Cache 提速约 {full_time/cache_time:.2f}×")
+    print(f"  KV Cache 提速约 {full_time / cache_time:.2f}×")
     print("  原理：不用 cache 时每生成一个 token 都把整段序列重算一遍（O(n²) 重复）；")
     print("        开 cache 后历史 K/V 直接复用，每个新 token 只做一次增量前向。")
     return full_time, cache_time
@@ -302,8 +316,10 @@ def main():
     device = resolve_device(hw, "auto")  # GPU 优先；CPU 兜底时打印醒目警告
     print(f"\n计算设备: {device}")
     if hw.has_cuda:
-        print(f"GPU: {hw.gpu_name} | 显存 {hw.total_vram_gb:.1f} GB | "
-              f"BF16: {'是' if hw.supports_bf16 else '否'}")
+        print(
+            f"GPU: {hw.gpu_name} | 显存 {hw.total_vram_gb:.1f} GB | "
+            f"BF16: {'是' if hw.supports_bf16 else '否'}"
+        )
     else:
         print("（无 GPU：显存列显示 N/A，AMP 自动跳过；其余对比照常）")
 

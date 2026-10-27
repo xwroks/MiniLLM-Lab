@@ -98,8 +98,14 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
 
 # 已有输出断言的 8 个实战 lab（23–30）由 test_v1_labs.py 覆盖
 COVERED_ELSEWHERE = [
-    "23_evaluation.py", "24_lora.py", "25_rag.py", "26_tool_agent.py",
-    "27_guardrails.py", "28_quantization.py", "29_long_context.py", "30_capstone.py",
+    "23_evaluation.py",
+    "24_lora.py",
+    "25_rag.py",
+    "26_tool_agent.py",
+    "27_guardrails.py",
+    "28_quantization.py",
+    "29_long_context.py",
+    "30_capstone.py",
 ]
 
 
@@ -122,7 +128,9 @@ def run_lab(path: Path) -> str:
         env=env,
         timeout=120,
     )
-    assert completed.returncode == 0, f"{path.name} 运行失败:\n{completed.stdout}\n{completed.stderr}"
+    assert completed.returncode == 0, (
+        f"{path.name} 运行失败:\n{completed.stdout}\n{completed.stderr}"
+    )
     return completed.stdout
 
 
@@ -130,8 +138,7 @@ def test_every_lab_has_a_numeric_contract():
     """所有 30 个 lab 都必须被某种数值断言覆盖，不能有"只跑不验"的实验。"""
     covered = set(CONTRACTS) | set(COVERED_ELSEWHERE)
     actual = {
-        path.name for path in LABS.glob("*.py")
-        if path.name not in {"__init__.py", "_common.py"}
+        path.name for path in LABS.glob("*.py") if path.name not in {"__init__.py", "_common.py"}
     }
     assert actual == covered, (
         f"以下 lab 缺少数值断言: {sorted(actual - covered)}；"

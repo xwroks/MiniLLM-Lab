@@ -28,4 +28,6 @@ def run_evaluate_worker(spec: EvaluateTaskSpec) -> WorkerResult:
         )
     except (OSError, RuntimeError, TypeError, ValueError) as exc:
         return WorkerResult("failed", "evaluation_failed", str(exc))
-    return WorkerResult("completed", summary={"exit_code": int(code or 0), "output": spec.output_ref})
+    return WorkerResult(
+        "completed", summary={"exit_code": int(code or 0), "output": spec.output_ref}
+    )

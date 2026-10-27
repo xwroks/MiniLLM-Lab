@@ -11,6 +11,7 @@
 （图表、折叠答案）。代码块统一用围栏语法，由生成器补上语言标签
 和复制按钮。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -42,6 +43,7 @@ MD = MarkdownIt("commonmark", {"html": True}).enable("table")
 def version_line() -> str:
     """侧栏与首页作者行下方的版本标识，保持两处文案和数字一致。"""
     return f'<span class="v1-version-line">版本：{SITE_VERSION}</span>'
+
 
 CODE_LABELS = {
     "text": "终端",
@@ -89,7 +91,7 @@ def render_inline_code(block: str) -> str:
     parts: list[str] = []
     cursor = 0
     for match in PRE_BLOCK.finditer(block):
-        parts.append(INLINE_CODE.sub(r"<code>\1</code>", block[cursor:match.start()]))
+        parts.append(INLINE_CODE.sub(r"<code>\1</code>", block[cursor : match.start()]))
         parts.append(match.group(0))
         cursor = match.end()
     parts.append(INLINE_CODE.sub(r"<code>\1</code>", block[cursor:]))
@@ -123,7 +125,17 @@ def read_source(path: Path) -> tuple[dict, str]:
         raise ValueError(f"{path}: 缺少 YAML front matter")
     _, front, body = text.split("---", 2)
     meta = yaml.safe_load(front) or {}
-    for key in ("id", "order", "number", "section", "title", "subtitle", "level", "duration", "prereq"):
+    for key in (
+        "id",
+        "order",
+        "number",
+        "section",
+        "title",
+        "subtitle",
+        "level",
+        "duration",
+        "prereq",
+    ):
         if key not in meta:
             raise ValueError(f"{path}: front matter 缺少 {key}")
     return meta, body.lstrip("\n")
@@ -145,7 +157,7 @@ def load_sources(content_dir: Path) -> list[dict]:
 
 
 def page_name(chapter: dict) -> str:
-    return "basics.html" if chapter["id"] == "basics" else f'{chapter["id"]}.html'
+    return "basics.html" if chapter["id"] == "basics" else f"{chapter['id']}.html"
 
 
 def rewrite_for_site(body: str) -> str:
@@ -158,7 +170,7 @@ def rewrite_for_site(body: str) -> str:
 
 
 def rewrite_for_book(body: str) -> str:
-    body = body.replace('](../site/demos/', '](site/demos/')
+    body = body.replace("](../site/demos/", "](site/demos/")
     body = body.replace('href="../site/demos/', 'href="site/demos/')
     # book.md 位于 docs/v1/，章节页在 site/ 下，站内链接要补 site/ 前缀。
     return re.sub(
@@ -186,7 +198,7 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
         parts.append(
             f'<a{active} data-chapter="{chapter["id"]}" href="{page_name(chapter)}">'
             f'<span class="v1-num">{html.escape(str(chapter["number"]))}</span>'
-            f'{html.escape(str(chapter["title"]))}</a>'
+            f"{html.escape(str(chapter['title']))}</a>"
         )
     if last_section is not None:
         parts.append("</div>")
@@ -261,12 +273,13 @@ def plain_text(value: str) -> str:
 
 def chapter_meta(chapter: dict, lookup: dict[str, dict]) -> str:
     parts = [f'<span class="v1-badge">{html.escape(str(chapter["level"]))}</span>']
-    parts.append(f'<span>⏱ {int(chapter["duration"])} 分钟</span>')
+    parts.append(f"<span>⏱ {int(chapter['duration'])} 分钟</span>")
     prereq = chapter.get("prereq") or []
     if prereq:
         links = "、".join(
             f'<a href="{page_name(lookup[item])}">{html.escape(str(lookup[item]["title"]))}</a>'
-            for item in prereq if item in lookup
+            for item in prereq
+            if item in lookup
         )
         if links:
             parts.append(f"<span>前置：{links}</span>")
@@ -304,12 +317,9 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             f'<section class="chapter" id="{html.escape(chapter["id"])}">'
             '<div class="chapter-header">'
             f'<span class="chapter-num">{html.escape(str(chapter["number"]))} · {html.escape(str(chapter["section"]))}</span>'
-            f'<h1>{html.escape(str(chapter["title"]))}</h1>'
+            f"<h1>{html.escape(str(chapter['title']))}</h1>"
             f'<p class="chapter-subtitle">{html.escape(str(chapter["subtitle"]))}</p>'
-            "</div>"
-            + chapter_meta(chapter, lookup)
-            + objectives_block(chapter)
-            + f"{body}"
+            "</div>" + chapter_meta(chapter, lookup) + objectives_block(chapter) + f"{body}"
             "</section>"
         )
 
@@ -319,14 +329,14 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
     if previous:
         pager.append(
             f'<a href="{page_name(previous)}">← {html.escape(str(previous["number"]))} '
-            f'{html.escape(str(previous["title"]))}</a>'
+            f"{html.escape(str(previous['title']))}</a>"
         )
     else:
         pager.append("<span>已经是第一章</span>")
     if following:
         pager.append(
             f'<a href="{page_name(following)}">{html.escape(str(following["number"]))} '
-            f'{html.escape(str(following["title"]))} →</a>'
+            f"{html.escape(str(following['title']))} →</a>"
         )
     else:
         pager.append('<span><a href="exercises.html">去练习索引 →</a></span>')
@@ -346,9 +356,9 @@ def index_page(chapters: list[dict]) -> str:
             cards.append(f'<h2>{html.escape(section)}</h2><div class="v1-grid">')
             last_section = section
         labs = chapter.get("labs") or []
-        detail = f'{chapter["number"]} · {chapter["level"]} · {int(chapter["duration"])} 分钟'
+        detail = f"{chapter['number']} · {chapter['level']} · {int(chapter['duration'])} 分钟"
         if labs:
-            detail += f' · {len(labs)} 个 lab'
+            detail += f" · {len(labs)} 个 lab"
         cards.append(
             f'<a class="v1-card" href="{page_name(chapter)}"><strong>{html.escape(str(chapter["title"]))}</strong>'
             f'<span class="v1-card-subtitle">{html.escape(str(chapter["subtitle"]))}</span>'
@@ -366,7 +376,7 @@ def index_page(chapters: list[dict]) -> str:
   <a class="v1-card" href="exercises.html"><strong>✎ 章节练习索引</strong><span>按章跳转到练习与折叠答案</span></a>
   <a class="v1-card" href="../book.md"><strong>▤ 整书 Markdown</strong><span>由同一内容源生成</span></a>
 </div>
-{''.join(cards)}
+{"".join(cards)}
 <p class="v1-note">全 36 章共享单一内容源：正文用 Markdown，图表与折叠答案保留受控 HTML；
 代码块由生成器补语言标签和复制按钮。改动内容源后运行
 <code>uv run python docs/v1/build.py</code> 重新生成站点与整书。</p>
@@ -379,23 +389,27 @@ def exercises_page(chapters: list[dict]) -> str:
     for chapter in chapters:
         if not chapter["_has_exercises"]:
             continue
-        anchor = "basic0" if chapter["id"] == "basics" else f'exercises-{chapter["id"]}'
+        anchor = "basic0" if chapter["id"] == "basics" else f"exercises-{chapter['id']}"
         cards.append(
             f'<a class="v1-card" href="{page_name(chapter)}#{anchor}">'
-            f'<strong>{html.escape(str(chapter["number"]))} · {html.escape(str(chapter["title"]))}</strong>'
+            f"<strong>{html.escape(str(chapter['number']))} · {html.escape(str(chapter['title']))}</strong>"
             f'<span class="v1-card-subtitle">{html.escape(str(chapter["subtitle"]))}</span></a>'
         )
-    content = """
+    content = (
+        """
 <div class="v1-hero">
   <div class="v1-kicker">PRACTICE INDEX</div>
   <h1>章节练习索引</h1>
   <p>先合上答案写，再展开检查。答案就在各章末尾的「参考答案」里。</p>
 </div>
 <div class="v1-grid">
-""" + "".join(cards) + """
+"""
+        + "".join(cards)
+        + """
 </div>
 <p class="v1-note">练习正文来自各章内容源，不单独维护第二份题目。</p>
 """
+    )
     return page_shell("章节练习索引", chapters, None, content)
 
 
@@ -481,13 +495,13 @@ def book_markdown(chapters: list[dict]) -> str:
         "",
     ]
     for chapter in chapters:
-        lines.append(f'- {chapter["number"]} {chapter["title"]}（`{page_name(chapter)}`）')
+        lines.append(f"- {chapter['number']} {chapter['title']}（`{page_name(chapter)}`）")
     lines.append("")
     for chapter in chapters:
         lines += [
-            f'# {chapter["number"]} {chapter["title"]}',
+            f"# {chapter['number']} {chapter['title']}",
             "",
-            f'> {chapter["subtitle"]}',
+            f"> {chapter['subtitle']}",
             "",
             rewrite_for_book(chapter["_body"]).strip(),
             "",

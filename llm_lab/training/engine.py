@@ -59,8 +59,7 @@ class MemmapDataset(Dataset):
         meta_path = PROCESSED_DIR / f"{stage}_meta.json"
         if not meta_path.exists():
             raise FileNotFoundError(
-                f"未找到 {meta_path}\n"
-                f"请先运行数据预处理: uv run python -m llm_lab.data.prepare"
+                f"未找到 {meta_path}\n请先运行数据预处理: uv run python -m llm_lab.data.prepare"
             )
 
         with open(meta_path, encoding="utf-8") as f:
@@ -101,18 +100,31 @@ class DPODataset(Dataset):
         meta_path = PROCESSED_DIR / "dpo_meta.json"
         if not meta_path.exists():
             raise FileNotFoundError(
-                f"未找到 {meta_path}\n"
-                f"请先运行数据预处理: uv run python -m llm_lab.data.prepare"
+                f"未找到 {meta_path}\n请先运行数据预处理: uv run python -m llm_lab.data.prepare"
             )
 
         with open(meta_path, encoding="utf-8") as f:
             self.meta = json.load(f)
 
         shape = (self.meta["count"], self.meta["seq_len"])
-        self.chosen_input = np.memmap(PROCESSED_DIR / self.meta["chosen_input_ids_file"], dtype=np.int32, mode="r", shape=shape)
-        self.chosen_labels = np.memmap(PROCESSED_DIR / self.meta["chosen_labels_file"], dtype=np.int32, mode="r", shape=shape)
-        self.rejected_input = np.memmap(PROCESSED_DIR / self.meta["rejected_input_ids_file"], dtype=np.int32, mode="r", shape=shape)
-        self.rejected_labels = np.memmap(PROCESSED_DIR / self.meta["rejected_labels_file"], dtype=np.int32, mode="r", shape=shape)
+        self.chosen_input = np.memmap(
+            PROCESSED_DIR / self.meta["chosen_input_ids_file"],
+            dtype=np.int32,
+            mode="r",
+            shape=shape,
+        )
+        self.chosen_labels = np.memmap(
+            PROCESSED_DIR / self.meta["chosen_labels_file"], dtype=np.int32, mode="r", shape=shape
+        )
+        self.rejected_input = np.memmap(
+            PROCESSED_DIR / self.meta["rejected_input_ids_file"],
+            dtype=np.int32,
+            mode="r",
+            shape=shape,
+        )
+        self.rejected_labels = np.memmap(
+            PROCESSED_DIR / self.meta["rejected_labels_file"], dtype=np.int32, mode="r", shape=shape
+        )
 
     def __len__(self) -> int:
         return self.meta["count"]
@@ -495,6 +507,7 @@ def build_stage_plan(
 
     hw = detect_hardware()
     from llm_lab.runtime import PROFILE_DEFAULTS, ResourceProfile, resolve_runtime_plan
+
     profile_plan = resolve_runtime_plan(config, hw, stage_name)
     defaults = PROFILE_DEFAULTS[ResourceProfile(profile_plan.profile)]
     target_effective_batch = (
@@ -519,8 +532,12 @@ def build_stage_plan(
         theo_batch = stage_cfg.micro_batch_size
     elif device == "cuda":
         theo_batch = auto_calculate_batch_size(
-            model_cfg, usable, stage_cfg.seq_len, stage_name,
-            precision=precision, gradient_checkpointing=checkpointing,
+            model_cfg,
+            usable,
+            stage_cfg.seq_len,
+            stage_name,
+            precision=precision,
+            gradient_checkpointing=checkpointing,
         )
         theo_batch = min(theo_batch, profile_plan.auto_tune_max_batch)
     else:
@@ -562,8 +579,12 @@ def build_stage_plan(
                 measured = custom_calibrate(plan, theo_batch)
             else:
                 measured = calibrate_training_batch(
-                    model, plan, stage_cfg.seq_len,
-                    model_cfg.vocab_size, theo_batch, verbose=verbose,
+                    model,
+                    plan,
+                    stage_cfg.seq_len,
+                    model_cfg.vocab_size,
+                    theo_batch,
+                    verbose=verbose,
                     hard_max=profile_plan.auto_tune_max_batch,
                 )
             plan.micro_batch_size = max(1, measured)
@@ -579,9 +600,10 @@ def build_stage_plan(
         plan.accumulation_steps = max(1, stage_cfg.gradient_accumulation_steps)
     else:
         plan.accumulation_steps = compute_accumulation_steps(
-            plan.micro_batch_size, config.hardware.target_effective_batch_size
+            plan.micro_batch_size,
+            config.hardware.target_effective_batch_size
             if profile_plan.decision_sources["target_effective_batch_size"] == "user"
-            else target_effective_batch
+            else target_effective_batch,
         )
     plan.effective_batch_size = plan.micro_batch_size * plan.accumulation_steps
 
@@ -640,13 +662,17 @@ def train_loop(
     total_update_steps = updates_per_epoch * epochs
     base_lr = optimizer.param_groups[0]["lr"]
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  开始训练: {stage}")
-    print(f"  精度: {plan.precision.upper()} | 梯度检查点: {'开' if plan.gradient_checkpointing else '关'}")
-    print(f"  micro_batch={plan.micro_batch_size} × 累积{accum}步 = 等效batch {plan.micro_batch_size*accum}")
+    print(
+        f"  精度: {plan.precision.upper()} | 梯度检查点: {'开' if plan.gradient_checkpointing else '关'}"
+    )
+    print(
+        f"  micro_batch={plan.micro_batch_size} × 累积{accum}步 = 等效batch {plan.micro_batch_size * accum}"
+    )
     print(f"  总参数更新步: {total_update_steps} ({epochs} epochs × {updates_per_epoch} updates)")
     print(f"  基础学习率: {base_lr} | Warmup: {warmup_steps} 步 | 梯度裁剪: {grad_clip}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
     update_step = 0
     vram_warned = False
@@ -663,9 +689,7 @@ def train_loop(
 
             # ---- 前向（混合精度）----
             # 梯度累积：把 loss 除以累积步数，累积完的梯度恰好等于"大 batch 平均梯度"
-            group_size = accumulation_group_size(
-                micro_idx, micro_steps_per_epoch, accum
-            )
+            group_size = accumulation_group_size(micro_idx, micro_steps_per_epoch, accum)
             with autocast_context(plan):
                 outputs = model(input_ids, labels=labels)
                 loss = outputs["loss"] / group_size
@@ -717,8 +741,9 @@ def train_loop(
 
                 # 定期生成样本（推理默认走 KV cache，更快）
                 if tokenizer is not None and update_step % sample_interval == 0:
-                    _generate_and_log_sample(model, tokenizer, plan, logger,
-                                             epoch, device, sample_prompt)
+                    _generate_and_log_sample(
+                        model, tokenizer, plan, logger, epoch, device, sample_prompt
+                    )
                     model.train()
                     if plan.gradient_checkpointing:
                         model.gradient_checkpointing_enable()
@@ -726,8 +751,8 @@ def train_loop(
             # 打印进度（按 micro batch）
             if micro_idx % 10 == 0 or is_last_micro:
                 print(
-                    f"[{stage}] Epoch {epoch+1}/{epochs} | "
-                    f"Micro {micro_idx+1}/{micro_steps_per_epoch} | "
+                    f"[{stage}] Epoch {epoch + 1}/{epochs} | "
+                    f"Micro {micro_idx + 1}/{micro_steps_per_epoch} | "
                     f"Loss: {real_loss:.4f} | "
                     f"LR: {current_lr:.2e} | "
                     f"VRAM: {vram:.2f} GB"
@@ -737,7 +762,7 @@ def train_loop(
         avg_loss = epoch_loss / max(1, epoch_micro_count)
         epoch_time = time.time() - epoch_start
 
-        print(f"\n  📊 Epoch {epoch+1} 完成")
+        print(f"\n  📊 Epoch {epoch + 1} 完成")
         print(f"     平均 Loss: {avg_loss:.4f}")
         print(f"     耗时: {epoch_time:.1f} 秒\n")
 
@@ -749,11 +774,11 @@ def train_loop(
         # 保存 checkpoint
         save_checkpoint(model, stage, epoch + 1, avg_loss, is_best=is_best)
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  ✅ 训练完成: {stage}")
     print(f"  最佳 Loss: {logger.best_loss:.4f}")
     print(f"  实验记录: {logger.run_dir}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
     logger.close()
 
@@ -768,11 +793,15 @@ def _generate_and_log_sample(model, tokenizer, plan, logger, epoch, device, prom
         prompt_tensor = torch.tensor([prompt_ids], dtype=torch.long).to(device)
         with torch.no_grad():
             generated = generate(
-                model, prompt_tensor,
-                max_new_tokens=40, temperature=0.8, top_p=0.9,
-                eos_token_id=tokenizer.eos_token_id, use_cache=True,
+                model,
+                prompt_tensor,
+                max_new_tokens=40,
+                temperature=0.8,
+                top_p=0.9,
+                eos_token_id=tokenizer.eos_token_id,
+                use_cache=True,
             )
-        gen_tokens = generated[0].tolist()[len(prompt_ids):]
+        gen_tokens = generated[0].tolist()[len(prompt_ids) :]
         response = tokenizer.decode(gen_tokens, skip_special_tokens=True)
         logger.log_sample(epoch + 1, prompt, response)
         print(f"\n  📝 样本记录: '{prompt}' -> '{response[:50]}'\n")

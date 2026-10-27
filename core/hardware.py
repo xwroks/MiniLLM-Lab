@@ -41,6 +41,7 @@ _CPU_WARNING_SHOWN = False
 def cpu_fallback_notice(reason: str = "未检测到可用的 NVIDIA GPU / CUDA 版 PyTorch") -> str:
     """生成 CPU 兜底时的醒目多行警告（同时负责打印，进程内只打印一次）。"""
     from core.output import configure_console_output
+
     configure_console_output()
     global _CPU_WARNING_SHOWN
     bar = "=" * 62
@@ -76,8 +77,10 @@ def resolve_device(profile: HardwareProfile, device_pref: str = "auto") -> str:
 
     # 非法取值（常见为拼写错误，如 gpu / tpu / cuda:1）不能被静默当成 auto，明确提示
     if pref not in ("auto", "cuda", "cpu"):
-        print(f"⚠️ user_config.yaml 中 device=\"{device_pref}\" 不是合法取值"
-              f"（可选 auto / cuda / cpu），已按 auto 处理。")
+        print(
+            f'⚠️ user_config.yaml 中 device="{device_pref}" 不是合法取值'
+            f"（可选 auto / cuda / cpu），已按 auto 处理。"
+        )
         pref = "auto"
 
     if profile.has_cuda and pref != "cpu":
@@ -85,9 +88,9 @@ def resolve_device(profile: HardwareProfile, device_pref: str = "auto") -> str:
 
     # 以下情况都会落到 CPU
     if pref == "cuda":
-        cpu_fallback_notice("配置要求 device=\"cuda\"，但未检测到可用 GPU")
+        cpu_fallback_notice('配置要求 device="cuda"，但未检测到可用 GPU')
     elif pref == "cpu":
-        cpu_fallback_notice("你在 user_config.yaml 中显式指定了 device=\"cpu\"")
+        cpu_fallback_notice('你在 user_config.yaml 中显式指定了 device="cpu"')
     else:
         cpu_fallback_notice()
     return "cpu"
@@ -101,17 +104,17 @@ class HardwareProfile:
     """描述当前机器的硬件能力"""
 
     has_cuda: bool = False
-    device: str = "cpu"               # "cuda" 或 "cpu"
-    gpu_name: str = ""               # GPU 型号名
-    total_vram_gb: float = 0.0       # 显存总量（GB）
-    compute_major: int = 0           # 计算能力主版本号（如 8.6 的 8）
-    compute_minor: int = 0           # 计算能力次版本号
-    supports_bf16: bool = False      # 是否原生支持 bf16（Ampere 30系及以后）
-    supports_tf32: bool = False      # 是否支持 TF32（Ampere 及以后，矩阵乘加速）
-    sdpa_flash: bool = False         # SDPA 是否能用 Flash Attention 后端
-    sdpa_mem_efficient: bool = False # SDPA 是否能用内存高效后端
-    fused_adamw: bool = False        # 是否能用 fused 版 AdamW（更快）
-    cpu_threads: int = 1             # CPU 线程数（CPU 兜底时参考）
+    device: str = "cpu"  # "cuda" 或 "cpu"
+    gpu_name: str = ""  # GPU 型号名
+    total_vram_gb: float = 0.0  # 显存总量（GB）
+    compute_major: int = 0  # 计算能力主版本号（如 8.6 的 8）
+    compute_minor: int = 0  # 计算能力次版本号
+    supports_bf16: bool = False  # 是否原生支持 bf16（Ampere 30系及以后）
+    supports_tf32: bool = False  # 是否支持 TF32（Ampere 及以后，矩阵乘加速）
+    sdpa_flash: bool = False  # SDPA 是否能用 Flash Attention 后端
+    sdpa_mem_efficient: bool = False  # SDPA 是否能用内存高效后端
+    fused_adamw: bool = False  # 是否能用 fused 版 AdamW（更快）
+    cpu_threads: int = 1  # CPU 线程数（CPU 兜底时参考）
 
     def summary_lines(self) -> list[str]:
         """生成用于打印的硬件摘要"""
@@ -206,6 +209,7 @@ def detect_hardware() -> HardwareProfile:
             flash_sdp_enabled,
             mem_efficient_sdp_enabled,
         )
+
         profile.sdpa_flash = bool(flash_sdp_enabled())
         profile.sdpa_mem_efficient = bool(mem_efficient_sdp_enabled())
     except Exception:
@@ -225,21 +229,21 @@ class RuntimePlan:
     """一次训练的具体运行时决策结果"""
 
     device: str = "cpu"
-    precision: str = "fp32"               # "bf16" / "fp16" / "fp32"
-    use_amp: bool = False                 # 是否启用混合精度
-    use_grad_scaler: bool = False         # fp16 需要 GradScaler，bf16 不需要
+    precision: str = "fp32"  # "bf16" / "fp16" / "fp32"
+    use_amp: bool = False  # 是否启用混合精度
+    use_grad_scaler: bool = False  # fp16 需要 GradScaler，bf16 不需要
     gradient_checkpointing: bool = False  # 是否启用梯度检查点
-    micro_batch_size: int = 1             # 每次前向反向的小 batch
-    accumulation_steps: int = 1           # 梯度累积步数
-    effective_batch_size: int = 1         # 等效大 batch = micro × accumulation
-    use_tf32: bool = False                # 是否启用 TF32
-    fused_optimizer: bool = False         # 是否用 fused AdamW
-    optimizer_bytes_per_param: int = 8    # 优化器状态每参数字节数（fp32 AdamW=8）
-    usable_vram_gb: float = 0.0           # 实际可用显存（扣除安全余量后）
-    vram_limit_gb: float = 8.0            # 显存上限（用户指定或自动探测）
-    vram_is_auto: bool = False            # 显存上限是否为自动探测
-    calibrated: bool = False              # batch_size 是否经过 GPU 实测校准
-    warn_threshold: float = 0.85          # 显存达到预算比例时提示
+    micro_batch_size: int = 1  # 每次前向反向的小 batch
+    accumulation_steps: int = 1  # 梯度累积步数
+    effective_batch_size: int = 1  # 等效大 batch = micro × accumulation
+    use_tf32: bool = False  # 是否启用 TF32
+    fused_optimizer: bool = False  # 是否用 fused AdamW
+    optimizer_bytes_per_param: int = 8  # 优化器状态每参数字节数（fp32 AdamW=8）
+    usable_vram_gb: float = 0.0  # 实际可用显存（扣除安全余量后）
+    vram_limit_gb: float = 8.0  # 显存上限（用户指定或自动探测）
+    vram_is_auto: bool = False  # 显存上限是否为自动探测
+    calibrated: bool = False  # batch_size 是否经过 GPU 实测校准
+    warn_threshold: float = 0.85  # 显存达到预算比例时提示
     profile: str = "balanced"
     sequence_length_limit: int = 512
     auto_tune_max_batch: int = 32
@@ -248,13 +252,18 @@ class RuntimePlan:
     def summary_lines(self) -> list[str]:
         """生成用于打印的运行时计划摘要"""
         lines = []
-        lines.append(f"计算设备: {self.device}"
-                     + ("" if self.device == "cuda" else "（CPU 兜底，训练很慢）"))
-        lines.append(f"混合精度: {self.precision.upper()}"
-                     + ("（激活值显存减半、计算加速）" if self.use_amp else "（全精度，最稳但最费显存）"))
+        lines.append(
+            f"计算设备: {self.device}" + ("" if self.device == "cuda" else "（CPU 兜底，训练很慢）")
+        )
+        lines.append(
+            f"混合精度: {self.precision.upper()}"
+            + ("（激活值显存减半、计算加速）" if self.use_amp else "（全精度，最稳但最费显存）")
+        )
         if self.use_grad_scaler:
             lines.append("梯度缩放: 启用（fp16 防数值溢出）")
-        lines.append(f"梯度检查点: {'启用（用重算换显存）' if self.gradient_checkpointing else '关闭'}")
+        lines.append(
+            f"梯度检查点: {'启用（用重算换显存）' if self.gradient_checkpointing else '关闭'}"
+        )
         lines.append(
             f"batch 策略: micro_batch={self.micro_batch_size} × "
             f"累积{self.accumulation_steps}步 = 等效batch {self.effective_batch_size}"
@@ -269,7 +278,9 @@ class RuntimePlan:
         return lines
 
 
-def resolve_usable_vram(profile: HardwareProfile, configured_limit: float | None) -> tuple[float, bool]:
+def resolve_usable_vram(
+    profile: HardwareProfile, configured_limit: float | None
+) -> tuple[float, bool]:
     """
     确定本次训练可用的显存上限。
 
@@ -292,7 +303,9 @@ def resolve_usable_vram(profile: HardwareProfile, configured_limit: float | None
     return auto_limit, True
 
 
-def resolve_precision(profile: HardwareProfile, user_preference: str = "auto") -> tuple[str, bool, bool]:
+def resolve_precision(
+    profile: HardwareProfile, user_preference: str = "auto"
+) -> tuple[str, bool, bool]:
     """
     决定混合精度模式。
 
@@ -511,7 +524,11 @@ def plan_runtime(
     # 显存预算
     usable, is_auto = resolve_usable_vram(profile, configured_vram_limit)
     plan.usable_vram_gb = usable
-    plan.vram_limit_gb = configured_vram_limit if (configured_vram_limit and not is_auto) else (profile.total_vram_gb if profile.has_cuda else 0.0)
+    plan.vram_limit_gb = (
+        configured_vram_limit
+        if (configured_vram_limit and not is_auto)
+        else (profile.total_vram_gb if profile.has_cuda else 0.0)
+    )
     plan.vram_is_auto = is_auto
 
     # 精度

@@ -30,7 +30,7 @@ def _replace_with_retry(source: Path, target: Path) -> None:
 
 @dataclass(frozen=True)
 class CheckpointCompatibility:
-    config_fingerprint: str          # 语义指纹：严格校验，不一致 = 不兼容
+    config_fingerprint: str  # 语义指纹：严格校验，不一致 = 不兼容
     tokenizer_fingerprint: str
     data_fingerprint: str
     stage: str
@@ -67,11 +67,15 @@ def capture_rng_state() -> dict:
 def restore_rng_state(state: dict) -> None:
     random.setstate(state["python"])
     numpy_state = state["numpy"]
-    np.random.set_state((
-        numpy_state["algorithm"], numpy_state["keys"].cpu().numpy(),
-        numpy_state["position"], numpy_state["has_gauss"],
-        numpy_state["cached_gaussian"],
-    ))
+    np.random.set_state(
+        (
+            numpy_state["algorithm"],
+            numpy_state["keys"].cpu().numpy(),
+            numpy_state["position"],
+            numpy_state["has_gauss"],
+            numpy_state["cached_gaussian"],
+        )
+    )
     torch.set_rng_state(state["torch"])
     if state.get("cuda") is not None and torch.cuda.is_available():
         torch.cuda.set_rng_state_all(state["cuda"])
@@ -134,9 +138,7 @@ class CheckpointManager:
         except Exception as exc:
             raise ValueError(f"checkpoint 损坏或无法读取: {checkpoint_path}: {exc}") from exc
         if payload.get("format_version") != self.FORMAT_VERSION:
-            raise ValueError(
-                f"checkpoint format_version 不兼容: {payload.get('format_version')}"
-            )
+            raise ValueError(f"checkpoint format_version 不兼容: {payload.get('format_version')}")
         actual = payload.get("compatibility", {})
         expected_mapping = asdict(expected)
         incompatible: list[str] = []
@@ -158,9 +160,7 @@ class CheckpointManager:
                 stacklevel=2,
             )
         if incompatible:
-            raise ValueError(
-                "checkpoint 不兼容(语义指纹不一致):\n- " + "\n- ".join(incompatible)
-            )
+            raise ValueError("checkpoint 不兼容(语义指纹不一致):\n- " + "\n- ".join(incompatible))
 
         model.load_state_dict(payload["model"])
         if optimizer is not None and payload.get("optimizer") is not None:

@@ -126,7 +126,7 @@ class TaskScheduler:
                 if not self.repository.compare_and_set_state(
                     task.id, TaskState.RETRYING, TaskState.QUEUED
                 ):
-                    continue   # 状态已被并发修改,下一 tick 再对账
+                    continue  # 状态已被并发修改,下一 tick 再对账
                 state = TaskState.QUEUED
             if state in {TaskState.QUEUED, TaskState.RESUMING}:
                 # 传收尾后的真实状态:task 是 list() 的旧快照,
@@ -140,9 +140,7 @@ class TaskScheduler:
         if lease is None:
             return
         source = source or task.state
-        preparing = (
-            TaskState.PREPARING if source is TaskState.QUEUED else TaskState.RUNNING
-        )
+        preparing = TaskState.PREPARING if source is TaskState.QUEUED else TaskState.RUNNING
         if not self.repository.compare_and_set_state(task.id, source, preparing):
             self.arbiter.release(lease)
             return
@@ -155,20 +153,17 @@ class TaskScheduler:
                 if not checkpoint:
                     raise ValueError("暂停任务没有可恢复 checkpoint")
                 checkpoint_path = Path(checkpoint).resolve(strict=False)
-                checkpoint_root = (self.supervisor.project_root / "checkpoints").resolve(strict=False)
+                checkpoint_root = (self.supervisor.project_root / "checkpoints").resolve(
+                    strict=False
+                )
                 try:
                     relative_checkpoint = checkpoint_path.relative_to(checkpoint_root)
                 except ValueError as exc:
                     raise ValueError("暂停 checkpoint 不在项目 checkpoints 目录") from exc
-                spec = spec.model_copy(update={
-                    "resume_checkpoint_id": relative_checkpoint.as_posix()
-                })
-            attempt_dir = (
-                self.state_dir
-                / "attempts"
-                / task.id
-                / f"attempt-{attempt.attempt_no}"
-            )
+                spec = spec.model_copy(
+                    update={"resume_checkpoint_id": relative_checkpoint.as_posix()}
+                )
+            attempt_dir = self.state_dir / "attempts" / task.id / f"attempt-{attempt.attempt_no}"
             handle = self.supervisor.start(
                 task.id,
                 attempt.attempt_no,
@@ -185,13 +180,9 @@ class TaskScheduler:
                 self.repository.compare_and_set_state(
                     task.id, TaskState.PREPARING, TaskState.RUNNING
                 )
-            self.active[task.id] = _ActiveTask(
-                task.id, attempt, handle, lease
-            )
+            self.active[task.id] = _ActiveTask(task.id, attempt, handle, lease)
         except BaseException:
-            self.repository.compare_and_set_state(
-                task.id, preparing, TaskState.FAILED
-            )
+            self.repository.compare_and_set_state(task.id, preparing, TaskState.FAILED)
             self.arbiter.release(lease)
 
     def _collect_active(self) -> None:

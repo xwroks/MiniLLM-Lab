@@ -19,18 +19,33 @@ class _PynvmlAdapter:
 
         self.nvml = pynvml
 
-    def initialize(self): self.nvml.nvmlInit()
-    def count(self): return self.nvml.nvmlDeviceGetCount()
-    def handle(self, index): return self.nvml.nvmlDeviceGetHandleByIndex(index)
-    def name(self, index): return str(self.nvml.nvmlDeviceGetName(self.handle(index)))
+    def initialize(self):
+        self.nvml.nvmlInit()
+
+    def count(self):
+        return self.nvml.nvmlDeviceGetCount()
+
+    def handle(self, index):
+        return self.nvml.nvmlDeviceGetHandleByIndex(index)
+
+    def name(self, index):
+        return str(self.nvml.nvmlDeviceGetName(self.handle(index)))
+
     def utilization(self, index):
         value = self.nvml.nvmlDeviceGetUtilizationRates(self.handle(index))
         return {"gpu_percent": value.gpu, "memory_percent": value.memory}
+
     def memory(self, index):
         value = self.nvml.nvmlDeviceGetMemoryInfo(self.handle(index))
         return {"used_bytes": value.used, "total_bytes": value.total}
-    def temperature(self, index): return self.nvml.nvmlDeviceGetTemperature(self.handle(index), self.nvml.NVML_TEMPERATURE_GPU)
-    def power(self, index): return self.nvml.nvmlDeviceGetPowerUsage(self.handle(index)) / 1000.0
+
+    def temperature(self, index):
+        return self.nvml.nvmlDeviceGetTemperature(
+            self.handle(index), self.nvml.NVML_TEMPERATURE_GPU
+        )
+
+    def power(self, index):
+        return self.nvml.nvmlDeviceGetPowerUsage(self.handle(index)) / 1000.0
 
 
 class GpuTelemetryProvider:
@@ -74,10 +89,12 @@ class GpuTelemetryProvider:
                 except Exception:
                     continue
                 capabilities.add(capability)
-            samples.append(TelemetrySample(
-                scope="gpu",
-                scope_id=str(index),
-                metrics=metrics,
-                capabilities=capabilities,
-            ))
+            samples.append(
+                TelemetrySample(
+                    scope="gpu",
+                    scope_id=str(index),
+                    metrics=metrics,
+                    capabilities=capabilities,
+                )
+            )
         return samples

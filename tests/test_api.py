@@ -24,13 +24,18 @@ def test_health_and_non_streaming_response():
 
     client = TestClient(create_app(FakeEngine(), "tiny-model"))
     assert client.get("/health").json() == {
-        "status": "ok", "model": "tiny-model", "max_concurrency": 1
+        "status": "ok",
+        "model": "tiny-model",
+        "max_concurrency": 1,
     }
-    response = client.post("/v1/chat/completions", json={
-        "model": "ignored-client-name",
-        "messages": [{"role": "user", "content": "你好"}],
-        "max_tokens": 8,
-    })
+    response = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "ignored-client-name",
+            "messages": [{"role": "user", "content": "你好"}],
+            "max_tokens": 8,
+        },
+    )
     assert response.status_code == 200
     body = response.json()
     assert body["model"] == "tiny-model"
@@ -56,10 +61,15 @@ def test_schema_rejects_invalid_requests_and_tolerates_unknown_fields():
 
     # 外部客户端常带 frequency_penalty / tools 等本项目不支持的参数:
     # 公开兼容端点选择忽略未知字段(对外宽松),而不是 422 拒绝
-    tolerated = client.post("/v1/chat/completions", json={
-        "messages": [{"role": "user", "content": "你好"}],
-        "frequency_penalty": 0.5, "tools": [], "unknown": True,
-    })
+    tolerated = client.post(
+        "/v1/chat/completions",
+        json={
+            "messages": [{"role": "user", "content": "你好"}],
+            "frequency_penalty": 0.5,
+            "tools": [],
+            "unknown": True,
+        },
+    )
     assert tolerated.status_code == 200
 
 

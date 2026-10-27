@@ -103,25 +103,19 @@ class TaskRepository:
                 if row is None:
                     raise
                 return self._task(row)
-            row = connection.execute(
-                "SELECT * FROM tasks WHERE id = ?", (task_id,)
-            ).fetchone()
+            row = connection.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
             return self._task(row)
 
     def get(self, task_id: str) -> TaskRecord:
         with self.database.connect() as connection:
-            row = connection.execute(
-                "SELECT * FROM tasks WHERE id = ?", (task_id,)
-            ).fetchone()
+            row = connection.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
         if row is None:
             raise KeyError(task_id)
         return self._task(row)
 
     def list(self) -> list[TaskRecord]:
         with self.database.connect() as connection:
-            rows = connection.execute(
-                "SELECT * FROM tasks ORDER BY created_at, id"
-            ).fetchall()
+            rows = connection.execute("SELECT * FROM tasks ORDER BY created_at, id").fetchall()
         return [self._task(row) for row in rows]
 
     def compare_and_set_state(
@@ -132,8 +126,7 @@ class TaskRepository:
     ) -> bool:
         with self.database.transaction() as connection:
             cursor = connection.execute(
-                "UPDATE tasks SET state = ?, updated_at = ? "
-                "WHERE id = ? AND state = ?",
+                "UPDATE tasks SET state = ?, updated_at = ? WHERE id = ? AND state = ?",
                 (target.value, _now(), task_id, expected.value),
             )
             return cursor.rowcount == 1
@@ -141,14 +134,12 @@ class TaskRepository:
     def create_attempt(self, task_id: str) -> AttemptRecord:
         with self.database.transaction() as connection:
             number = connection.execute(
-                "SELECT COALESCE(MAX(attempt_no), 0) + 1 FROM task_attempts "
-                "WHERE task_id = ?",
+                "SELECT COALESCE(MAX(attempt_no), 0) + 1 FROM task_attempts WHERE task_id = ?",
                 (task_id,),
             ).fetchone()[0]
             attempt_id = str(uuid.uuid4())
             connection.execute(
-                "INSERT INTO task_attempts(id, task_id, attempt_no) "
-                "VALUES (?, ?, ?)",
+                "INSERT INTO task_attempts(id, task_id, attempt_no) VALUES (?, ?, ?)",
                 (attempt_id, task_id, number),
             )
         return AttemptRecord(attempt_id, task_id, number)
@@ -156,8 +147,7 @@ class TaskRepository:
     def latest_attempt(self, task_id: str) -> AttemptRecord | None:
         with self.database.connect() as connection:
             row = connection.execute(
-                "SELECT * FROM task_attempts WHERE task_id = ? "
-                "ORDER BY attempt_no DESC LIMIT 1",
+                "SELECT * FROM task_attempts WHERE task_id = ? ORDER BY attempt_no DESC LIMIT 1",
                 (task_id,),
             ).fetchone()
         if row is None:
@@ -274,19 +264,14 @@ class TaskRepository:
     ) -> list[EventRecord]:
         with self.database.connect() as connection:
             rows = connection.execute(
-                "SELECT * FROM events WHERE task_id = ? AND id > ? "
-                "ORDER BY id LIMIT ?",
+                "SELECT * FROM events WHERE task_id = ? AND id > ? ORDER BY id LIMIT ?",
                 (task_id, cursor, limit),
             ).fetchall()
         return [self._event(row) for row in rows]
 
     def max_event_cursor(self) -> int:
         with self.database.connect() as connection:
-            return int(
-                connection.execute(
-                    "SELECT COALESCE(MAX(id), 0) FROM events"
-                ).fetchone()[0]
-            )
+            return int(connection.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0])
 
     def append_action(
         self,
@@ -297,8 +282,7 @@ class TaskRepository:
         with self.database.transaction() as connection:
             revision = int(
                 connection.execute(
-                    "SELECT COALESCE(MAX(revision), 0) + 1 FROM task_actions "
-                    "WHERE task_id = ?",
+                    "SELECT COALESCE(MAX(revision), 0) + 1 FROM task_actions WHERE task_id = ?",
                     (task_id,),
                 ).fetchone()[0]
             )

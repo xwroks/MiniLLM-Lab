@@ -38,16 +38,23 @@ def main():
     print("  4 个维度：[大小, 凶猛, 会飞, 水生]，取值 0~1")
     print()
 
-    cat    = torch.tensor([0.25, 0.20, 0.0, 0.0])  # 小，有点凶，不会飞，不水生
-    dog    = torch.tensor([0.45, 0.50, 0.0, 0.0])  # 中等，比较凶，不会飞，不水生
-    tiger  = torch.tensor([0.90, 0.85, 0.0, 0.0])  # 大，很凶，不会飞，不水生
-    shark  = torch.tensor([0.80, 0.75, 0.0, 1.0])  # 大，很凶，不会飞，水生
+    cat = torch.tensor([0.25, 0.20, 0.0, 0.0])  # 小，有点凶，不会飞，不水生
+    dog = torch.tensor([0.45, 0.50, 0.0, 0.0])  # 中等，比较凶，不会飞，不水生
+    tiger = torch.tensor([0.90, 0.85, 0.0, 0.0])  # 大，很凶，不会飞，不水生
+    shark = torch.tensor([0.80, 0.75, 0.0, 1.0])  # 大，很凶，不会飞，水生
     rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])  # 小，温顺，不会飞，不水生
-    bird   = torch.tensor([0.15, 0.10, 1.0, 0.0])  # 小，温顺，会飞，不水生
-    fish   = torch.tensor([0.05, 0.02, 0.0, 1.0])  # 很小，温顺，不会飞，水生
+    bird = torch.tensor([0.15, 0.10, 1.0, 0.0])  # 小，温顺，会飞，不水生
+    fish = torch.tensor([0.05, 0.02, 0.0, 1.0])  # 很小，温顺，不会飞，水生
 
-    animals = [("猫", cat), ("狗", dog), ("老虎", tiger), ("鲨鱼", shark),
-               ("兔子", rabbit), ("鸟", bird), ("金鱼", fish)]
+    animals = [
+        ("猫", cat),
+        ("狗", dog),
+        ("老虎", tiger),
+        ("鲨鱼", shark),
+        ("兔子", rabbit),
+        ("鸟", bird),
+        ("金鱼", fish),
+    ]
     for name, vec in animals:
         print(f"  {name:4s} = {vec.tolist()}")
     print()
@@ -72,9 +79,13 @@ def main():
     # [3] 点积：对应位置相乘再相加
     print("[3] 点积——对应位置相乘再相加")
     print()
-    pairs = [("猫", "老虎", cat, tiger), ("猫", "狗", cat, dog),
-             ("猫", "兔子", cat, rabbit), ("猫", "金鱼", cat, fish),
-             ("老虎", "鲨鱼", tiger, shark)]
+    pairs = [
+        ("猫", "老虎", cat, tiger),
+        ("猫", "狗", cat, dog),
+        ("猫", "兔子", cat, rabbit),
+        ("猫", "金鱼", cat, fish),
+        ("老虎", "鲨鱼", tiger, shark),
+    ]
     for n1, n2, v1, v2 in pairs:
         dot = torch.dot(v1, v2)
         print(f"  {n1}·{n2} = {dot.item():.3f}")
@@ -102,8 +113,7 @@ def main():
     print()
     print("  公式：dist(a,b) = √((a₁-b₁)² + (a₂-b₂)² + ...)")
     print()
-    dist_pairs = [("猫", "老虎", cat, tiger), ("猫", "狗", cat, dog),
-                  ("猫", "兔子", cat, rabbit)]
+    dist_pairs = [("猫", "老虎", cat, tiger), ("猫", "狗", cat, dog), ("猫", "兔子", cat, rabbit)]
     for n1, n2, v1, v2 in dist_pairs:
         dist = euclidean_distance(v1, v2)
         print(f"  距离({n1}, {n2}) = {dist:.3f}")
@@ -126,19 +136,23 @@ def main():
     print()
 
     # 自检
-    expect([
-        "7 种动物各用 4 个数字表示，语义相近的向量也相近",
-        "向量加法 = 对应位置相加，能组合出新概念",
-        "点积 = 对应位置相乘再相加，但受长度影响",
-        "余弦相似度消除长度影响，猫和老虎最像(0.997)",
-        "欧氏距离衡量绝对位置差",
-        "大模型用 256~4096 维高维向量",
-    ])
-    key_points([
-        "大模型把每个词都变成一个高维向量",
-        "语义相近的词，向量方向也相近",
-        "余弦相似度是计算「词义相近」的核心工具",
-    ])
+    expect(
+        [
+            "7 种动物各用 4 个数字表示，语义相近的向量也相近",
+            "向量加法 = 对应位置相加，能组合出新概念",
+            "点积 = 对应位置相乘再相加，但受长度影响",
+            "余弦相似度消除长度影响，猫和老虎最像(0.997)",
+            "欧氏距离衡量绝对位置差",
+            "大模型用 256~4096 维高维向量",
+        ]
+    )
+    key_points(
+        [
+            "大模型把每个词都变成一个高维向量",
+            "语义相近的词，向量方向也相近",
+            "余弦相似度是计算「词义相近」的核心工具",
+        ]
+    )
     print()
     next_step("跑 labs/02_matrix.py，看看矩阵怎么把一组数字变成另一组")
 

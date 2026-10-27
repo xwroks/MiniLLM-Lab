@@ -55,7 +55,12 @@ class _TaskSpecBase(BaseModel):
         if value is None:
             return value
         path = Path(value)
-        if path.is_absolute() or not path.parts or path.parts[0] != "runs" or any(part in {"", ".", ".."} for part in path.parts):
+        if (
+            path.is_absolute()
+            or not path.parts
+            or path.parts[0] != "runs"
+            or any(part in {"", ".", ".."} for part in path.parts)
+        ):
             raise ValueError("output_ref 必须是 runs 下的安全相对路径")
         return value
 
@@ -63,9 +68,7 @@ class _TaskSpecBase(BaseModel):
 class DoctorTaskSpec(_TaskSpecBase):
     type: Literal["doctor"] = "doctor"
     display_name: str = "环境检查"
-    resource_class: Literal[ResourceClass.LIGHTWEIGHT] = (
-        ResourceClass.LIGHTWEIGHT
-    )
+    resource_class: Literal[ResourceClass.LIGHTWEIGHT] = ResourceClass.LIGHTWEIGHT
 
 
 class PrepareTaskSpec(_TaskSpecBase):

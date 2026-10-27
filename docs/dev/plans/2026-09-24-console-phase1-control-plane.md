@@ -49,9 +49,11 @@ def test_task_spec_rejects_unknown_type():
     with pytest.raises(ValidationError):
         TypeAdapter(TaskSpec).validate_python({"type": "shell", "command": "whoami"})
 
+
 def test_running_training_can_pause_but_doctor_cannot():
     assert TaskAction.PAUSE in allowed_actions(TaskState.RUNNING, "train.pretrain")
     assert TaskAction.PAUSE not in allowed_actions(TaskState.RUNNING, "doctor")
+
 
 def test_illegal_transition_raises_conflict():
     with pytest.raises(IllegalTransition):
@@ -81,10 +83,12 @@ class TaskState(StrEnum):
     RETRYING = "retrying"
     INTERRUPTED = "interrupted"
 
+
 class DoctorTaskSpec(BaseModel):
     type: Literal["doctor"]
     display_name: str = "环境检查"
     resource_class: Literal[ResourceClass.LIGHTWEIGHT] = ResourceClass.LIGHTWEIGHT
+
 
 class PrepareTaskSpec(BaseModel):
     type: Literal["prepare"]
@@ -92,6 +96,7 @@ class PrepareTaskSpec(BaseModel):
     config_ref: str | None = None
     offline: bool = False
     resource_class: Literal[ResourceClass.CPU_HEAVY] = ResourceClass.CPU_HEAVY
+
 
 TaskSpec = Annotated[DoctorTaskSpec | PrepareTaskSpec, Field(discriminator="type")]
 ```
@@ -129,6 +134,7 @@ def test_create_task_is_idempotent(tmp_path):
     second = repo.create(DoctorTaskSpec(), "same-key")
     assert first.id == second.id
     assert len(repo.list()) == 1
+
 
 def test_state_compare_and_set_detects_race(tmp_path):
     repo = make_repository(tmp_path)
@@ -201,6 +207,7 @@ def test_reader_waits_for_truncated_tail(tmp_path):
     assert result.next_offset == 0
     assert result.incomplete_tail is True
 
+
 def test_writer_assigns_monotonic_sequence(tmp_path):
     writer = JsonlEventWriter(tmp_path / "events.jsonl", "task-1", 1)
     assert writer.emit("worker.started", "info", {}).sequence == 1
@@ -254,8 +261,13 @@ If Git exists: `git add llm_lab/console/domain/events.py llm_lab/console/workers
 ```python
 def test_only_one_gpu_lease_wins_under_race(arbiter):
     with ThreadPoolExecutor(max_workers=2) as pool:
-        leases = list(pool.map(lambda task: arbiter.try_acquire(task, ResourceClass.GPU_EXCLUSIVE), ["a", "b"]))
+        leases = list(
+            pool.map(
+                lambda task: arbiter.try_acquire(task, ResourceClass.GPU_EXCLUSIVE), ["a", "b"]
+            )
+        )
     assert sum(lease is not None for lease in leases) == 1
+
 
 def test_lightweight_can_run_with_gpu_task(arbiter):
     assert arbiter.try_acquire("gpu", ResourceClass.GPU_EXCLUSIVE)
@@ -303,6 +315,7 @@ def test_process_with_same_pid_but_wrong_identity_is_not_adopted(fake_process_ap
     fake_process_api.describe.return_value = ProcessIdentity(pid=42, started_at=200, marker="other")
     assert supervisor.inspect(ProcessHandle(pid=42, started_at=100, marker="task-x")).owned is False
 
+
 def test_control_reader_only_returns_new_revision(tmp_path):
     control = ControlFile(tmp_path / "control.json")
     control.request("terminate", 2)
@@ -322,10 +335,24 @@ Expected: supervisor and control modules are absent.
 Use argument arrays with `sys.executable`; set `cwd` to project root; redirect stdout/stderr to attempt files; set a random `LLM_LAB_WORKER_MARKER`. On Windows create a new process group. Match PID, process creation time, and marker/command identity before adoption or termination.
 
 ```python
-argv = [sys.executable, "-m", "llm_lab.console.workers.runner", "--task", str(task_path), "--attempt-dir", str(attempt_dir)]
-process = subprocess.Popen(argv, cwd=project_root, stdin=subprocess.DEVNULL,
-                           stdout=stdout_file, stderr=stderr_file, env=worker_env,
-                           creationflags=creation_flags)
+argv = [
+    sys.executable,
+    "-m",
+    "llm_lab.console.workers.runner",
+    "--task",
+    str(task_path),
+    "--attempt-dir",
+    str(attempt_dir),
+]
+process = subprocess.Popen(
+    argv,
+    cwd=project_root,
+    stdin=subprocess.DEVNULL,
+    stdout=stdout_file,
+    stderr=stderr_file,
+    env=worker_env,
+    creationflags=creation_flags,
+)
 ```
 
 Implement atomic `control.json` replacement and heartbeat writes. The initial runner supports `doctor` and `prepare` by calling the same Python functions used by `llm_lab.cli`, emitting lifecycle events and `result.json`.
@@ -356,6 +383,7 @@ def test_parent_escape_is_rejected(path_policy):
     with pytest.raises(PathOutsideRoots):
         path_policy.resolve_allowed("runs", "../../secret.txt")
 
+
 def test_symlink_escape_is_rejected(path_policy, tmp_path):
     outside = tmp_path.parent / "outside"
     outside.mkdir(exist_ok=True)
@@ -363,8 +391,11 @@ def test_symlink_escape_is_rejected(path_policy, tmp_path):
     with pytest.raises(PathOutsideRoots):
         path_policy.resolve_allowed("runs", "link/file")
 
+
 def test_wrong_origin_is_denied(client):
-    response = client.post("/api/console/v1/tasks", headers={"Origin": "https://evil.test"}, json={"type": "doctor"})
+    response = client.post(
+        "/api/console/v1/tasks", headers={"Origin": "https://evil.test"}, json={"type": "doctor"}
+    )
     assert response.status_code == 403
 ```
 
@@ -414,11 +445,13 @@ def test_duplicate_post_returns_same_task(auth_client):
     assert first.status_code == second.status_code == 201
     assert first.json()["id"] == second.json()["id"]
 
+
 def test_websocket_cursor_replays_only_missing_events(auth_client):
     task = create_finished_doctor(auth_client)
     with auth_client.websocket_connect("/ws/console/v1/events?cursor=1") as socket:
         assert socket.receive_json()["type"] == "hello"
         assert socket.receive_json()["cursor"] > 1
+
 
 def test_console_cli_refuses_public_host():
     assert main(["console", "--host", "0.0.0.0", "--no-open"]) == 2

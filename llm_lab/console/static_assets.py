@@ -32,4 +32,3 @@ def mount_console_assets(app: FastAPI, static_root: Path = STATIC_ROOT) -> None:
         if not index.exists():
             raise HTTPException(status_code=503, detail="控制台前端尚未构建")
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
-

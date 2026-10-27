@@ -41,11 +41,16 @@ class AlertService:
                 return
             severity, message = finding
             self.raise_alert(
-                "disk_low", severity, value.scope, value.scope_id,
+                "disk_low",
+                severity,
+                value.scope,
+                value.scope_id,
                 {"message": message, "metrics": value.metrics},
             )
 
-    def raise_alert(self, code: str, severity: str, scope: str, scope_id: str, details: dict) -> AlertRecord:
+    def raise_alert(
+        self, code: str, severity: str, scope: str, scope_id: str, details: dict
+    ) -> AlertRecord:
         alert_id = hashlib.sha256(f"{code}|{scope}|{scope_id}".encode()).hexdigest()[:24]
         now = _now()
         enriched = {**details, "scope": scope, "scope_id": scope_id}
@@ -92,4 +97,13 @@ class AlertService:
 
     @staticmethod
     def _record(row) -> AlertRecord:
-        return AlertRecord(row["id"], row["code"], row["severity"], row["state"], row["first_seen_at"], row["last_seen_at"], json.loads(row["details_json"]), row["task_id"])
+        return AlertRecord(
+            row["id"],
+            row["code"],
+            row["severity"],
+            row["state"],
+            row["first_seen_at"],
+            row["last_seen_at"],
+            json.loads(row["details_json"]),
+            row["task_id"],
+        )

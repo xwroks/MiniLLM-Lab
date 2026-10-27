@@ -24,10 +24,7 @@ class RegressionStrategy:
 
 
 def make_batches():
-    return [
-        (torch.tensor([[float(i)]]), torch.tensor([[float(2 * i + 1)]]))
-        for i in range(1, 7)
-    ]
+    return [(torch.tensor([[float(i)]]), torch.tensor([[float(2 * i + 1)]])) for i in range(1, 7)]
 
 
 def build_objects(seed=11):
@@ -45,9 +42,16 @@ def test_resume_matches_continuous_training():
     continuous_model, continuous_optimizer, continuous_scheduler = build_objects()
     with tempfile.TemporaryDirectory() as continuous_dir:
         continuous = Trainer(
-            continuous_model, continuous_optimizer, continuous_scheduler,
-            RegressionStrategy(), make_batches(), CheckpointManager(continuous_dir),
-            compatibility, epochs=1, device="cpu", checkpoint_every_updates=1,
+            continuous_model,
+            continuous_optimizer,
+            continuous_scheduler,
+            RegressionStrategy(),
+            make_batches(),
+            CheckpointManager(continuous_dir),
+            compatibility,
+            epochs=1,
+            device="cpu",
+            checkpoint_every_updates=1,
         )
         continuous.fit()
 
@@ -55,23 +59,39 @@ def test_resume_matches_continuous_training():
     with tempfile.TemporaryDirectory() as split_dir:
         manager = CheckpointManager(split_dir)
         first = Trainer(
-            split_model, split_optimizer, split_scheduler,
-            RegressionStrategy(), make_batches(), manager,
-            compatibility, epochs=1, device="cpu", checkpoint_every_updates=1,
+            split_model,
+            split_optimizer,
+            split_scheduler,
+            RegressionStrategy(),
+            make_batches(),
+            manager,
+            compatibility,
+            epochs=1,
+            device="cpu",
+            checkpoint_every_updates=1,
         )
         partial = first.fit(max_updates=3)
         assert partial.state.update_step == 3
 
         resumed_model, resumed_optimizer, resumed_scheduler = build_objects(seed=99)
         resumed = Trainer(
-            resumed_model, resumed_optimizer, resumed_scheduler,
-            RegressionStrategy(), make_batches(), manager,
-            compatibility, epochs=1, device="cpu", checkpoint_every_updates=1,
+            resumed_model,
+            resumed_optimizer,
+            resumed_scheduler,
+            RegressionStrategy(),
+            make_batches(),
+            manager,
+            compatibility,
+            epochs=1,
+            device="cpu",
+            checkpoint_every_updates=1,
         )
         summary = resumed.fit(resume_from=manager.latest_path())
         assert summary.state.update_step == 6
 
-    for expected, actual in zip(continuous_model.parameters(), resumed_model.parameters(), strict=True):
+    for expected, actual in zip(
+        continuous_model.parameters(), resumed_model.parameters(), strict=True
+    ):
         assert torch.allclose(expected, actual, atol=1e-7)
 
 
@@ -114,9 +134,16 @@ def test_update_step_counts_steps_even_when_optimizer_does_not_bump_version():
 
     with tempfile.TemporaryDirectory() as directory:
         trainer = Trainer(
-            model, optimizer, scheduler,
-            RegressionStrategy(), make_batches(), CheckpointManager(directory),
-            compatibility, epochs=1, device="cpu", checkpoint_every_updates=100,
+            model,
+            optimizer,
+            scheduler,
+            RegressionStrategy(),
+            make_batches(),
+            CheckpointManager(directory),
+            compatibility,
+            epochs=1,
+            device="cpu",
+            checkpoint_every_updates=100,
         )
         summary = trainer.fit()
 
@@ -132,6 +159,7 @@ def test_update_step_counts_steps_even_when_optimizer_does_not_bump_version():
 
 def test_oom_retries_current_update_without_advancing_state():
     from llm_lab.training import CheckpointCompatibility, CheckpointManager, Trainer
+
     class OOMOnceStrategy(RegressionStrategy):
         def __init__(self):
             self.calls = 0
@@ -145,34 +173,51 @@ def test_oom_retries_current_update_without_advancing_state():
     model, optimizer, scheduler = build_objects()
     with tempfile.TemporaryDirectory() as tmpdir:
         summary = Trainer(
-            model, optimizer, scheduler, OOMOnceStrategy(), make_batches()[:1],
+            model,
+            optimizer,
+            scheduler,
+            OOMOnceStrategy(),
+            make_batches()[:1],
             CheckpointManager(tmpdir),
             CheckpointCompatibility("cfg", "tok", "data", "regression"),
-            epochs=1, device="cpu", max_oom_retries=2,
+            epochs=1,
+            device="cpu",
+            max_oom_retries=2,
         ).fit()
     assert summary.state.update_step == 1
     assert summary.state.oom_retries == 1
+
 
 def test_oom_retry_reduces_compute_chunk_without_changing_logical_batch():
     from llm_lab.training import CheckpointCompatibility, CheckpointManager, Trainer
 
     class SizeLimitedStrategy(RegressionStrategy):
         seen = []
+
         def compute(self, model, batch, context):
             self.seen.append(batch[0].shape[0])
             if batch[0].shape[0] > 2:
                 raise torch.cuda.OutOfMemoryError("simulated size limit")
             return super().compute(model, batch, context)
 
-    batch = (torch.arange(1, 5, dtype=torch.float32).unsqueeze(1),
-             torch.arange(3, 11, 2, dtype=torch.float32).unsqueeze(1))
+    batch = (
+        torch.arange(1, 5, dtype=torch.float32).unsqueeze(1),
+        torch.arange(3, 11, 2, dtype=torch.float32).unsqueeze(1),
+    )
     model, optimizer, scheduler = build_objects()
     strategy = SizeLimitedStrategy()
     with tempfile.TemporaryDirectory() as tmpdir:
         summary = Trainer(
-            model, optimizer, scheduler, strategy, [batch], CheckpointManager(tmpdir),
+            model,
+            optimizer,
+            scheduler,
+            strategy,
+            [batch],
+            CheckpointManager(tmpdir),
             CheckpointCompatibility("cfg", "tok", "data", "regression"),
-            epochs=1, device="cpu", max_oom_retries=3,
+            epochs=1,
+            device="cpu",
+            max_oom_retries=3,
         ).fit()
     assert strategy.seen == [4, 2, 2]
     assert summary.state.update_step == 1 and summary.state.oom_retries == 1

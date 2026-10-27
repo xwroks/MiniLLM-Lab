@@ -56,8 +56,7 @@ class ResourceArbiter:
                     (now.isoformat(),),
                 )
                 row = connection.execute(
-                    "SELECT task_id, token FROM resource_leases "
-                    "WHERE resource_class = ?",
+                    "SELECT task_id, token FROM resource_leases WHERE resource_class = ?",
                     (resource_class.value,),
                 ).fetchone()
                 if row is not None:
@@ -83,13 +82,10 @@ class ResourceArbiter:
         """活跃租约续期；返回 False 表示租约已被回收（token 不存在）。"""
         if not lease.persistent:
             return True
-        expires = (
-            self._now() + timedelta(seconds=self.LEASE_TTL_SECONDS)
-        ).isoformat()
+        expires = (self._now() + timedelta(seconds=self.LEASE_TTL_SECONDS)).isoformat()
         with self.database.transaction() as connection:
             cursor = connection.execute(
-                "UPDATE resource_leases SET expires_at = ? "
-                "WHERE token = ? AND task_id = ?",
+                "UPDATE resource_leases SET expires_at = ? WHERE token = ? AND task_id = ?",
                 (expires, lease.token, lease.task_id),
             )
             return cursor.rowcount == 1

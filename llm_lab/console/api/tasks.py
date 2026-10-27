@@ -74,9 +74,7 @@ async def task_action(task_id: str, request: Request):
         body = await request.json()
         action = TaskAction(body["action"])
     except (KeyError, TypeError) as exc:
-        raise HTTPException(
-            status_code=422, detail='请求体需要 {"action": "<动作名>"}'
-        ) from exc
+        raise HTTPException(status_code=422, detail='请求体需要 {"action": "<动作名>"}') from exc
     except ValueError as exc:
         # 未知动作名:请求非法,而不是任务不存在/冲突
         raise HTTPException(status_code=422, detail=f"未知动作: {exc}") from exc
@@ -91,15 +89,10 @@ async def task_action(task_id: str, request: Request):
     if not repository.compare_and_set_state(task.id, task.state, target):
         raise HTTPException(status_code=409, detail="任务状态已变化，请刷新")
     attempt = repository.latest_attempt(task.id)
-    revision = repository.append_action(
-        task.id, attempt.id if attempt else None, action.value
-    )
+    revision = repository.append_action(task.id, attempt.id if attempt else None, action.value)
     if attempt is not None:
         attempt_dir = (
-            runtime.settings.state_dir
-            / "attempts"
-            / task.id
-            / f"attempt-{attempt.attempt_no}"
+            runtime.settings.state_dir / "attempts" / task.id / f"attempt-{attempt.attempt_no}"
         )
         ControlFile(attempt_dir / "control.json").request(action.value, revision)
     if action is TaskAction.FORCE_TERMINATE:

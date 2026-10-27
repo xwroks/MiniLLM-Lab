@@ -50,6 +50,7 @@ def test_counter_reset_does_not_create_negative_rate():
     current = Counters(at=21, read_bytes=10)
     assert derive_rate(previous, current, "read_bytes") is None
 
+
 def test_rollup_query_respects_point_limit(repository):
     repository.insert_samples(make_samples(36_000))
     result = repository.query("host", None, start=0, end=40_000, max_points=600)
@@ -104,6 +105,7 @@ def test_permission_denied_degrades_without_exception(fake_nvml):
     assert provider.detect().state == "permission_denied"
     assert provider.sample() == []
 
+
 def test_missing_power_metric_is_omitted_not_zero(fake_nvml):
     fake_nvml.power.side_effect = NotSupported()
     sample = GpuTelemetryProvider(fake_nvml).sample()[0]
@@ -152,6 +154,7 @@ def test_repeated_low_disk_samples_update_one_alert(alert_service):
     alert_service.evaluate(disk_sample(free_bytes=1_900_000_000))
     assert len(alert_service.active(code="disk_low")) == 1
 
+
 def test_failed_checkpoint_keeps_previous_valid_file(checkpoint_manager, disk_full):
     previous = checkpoint_manager.save(valid_state(step=1))
     with pytest.raises(OSError):
@@ -198,8 +201,10 @@ def test_live_owned_process_with_stale_heartbeat_is_adopted_not_killed(reconcile
     assert report.for_task(owned_process.task_id).decision == "adopted"
     assert not owned_process.was_terminated
 
+
 def test_missing_process_without_result_is_interrupted(reconciler, orphan_task):
     assert reconciler.run().for_task(orphan_task.id).decision == "interrupted"
+
 
 def test_pause_result_wins_over_missing_process(reconciler, paused_result):
     assert reconciler.run().for_task(paused_result.task_id).decision == "paused"
@@ -288,11 +293,14 @@ If Git exists: commit with `feat(console-ui): add full system monitoring`.
 - [ ] **Step 1: Add backend fault/security tests**
 
 ```python
-@pytest.mark.parametrize("fault", ["db_locked", "events_truncated", "worker_crash", "telemetry_failure", "disk_full"])
+@pytest.mark.parametrize(
+    "fault", ["db_locked", "events_truncated", "worker_crash", "telemetry_failure", "disk_full"]
+)
 def test_fault_never_reports_false_completion(console_harness, fault):
     task = console_harness.run_with_fault(fault)
     assert task.state in {"failed", "interrupted", "paused"}
     assert task.state != "completed"
+
 
 def test_mutation_requires_token_origin_and_loopback_host(raw_client):
     response = raw_client.post("/api/console/v1/tasks", json={"type": "doctor"})
@@ -348,6 +356,7 @@ If Git exists: commit with `test(console): harden security accessibility faults`
 def test_wheel_contains_console_index(built_wheel):
     with zipfile.ZipFile(built_wheel) as wheel:
         assert any(name.endswith("llm_lab/console/static/index.html") for name in wheel.namelist())
+
 
 def test_idle_control_plane_does_not_initialize_cuda(console_process):
     status = console_process.get("/api/console/v1/bootstrap").json()

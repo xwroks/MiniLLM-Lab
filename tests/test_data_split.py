@@ -1,4 +1,5 @@
 """train/val 划分、全 -100 样本拦截与位置 padding 的专项测试。"""
+
 from __future__ import annotations
 
 import json
@@ -30,6 +31,7 @@ def _write_jsonl(path: Path, samples: list[dict]) -> Path:
 # 预训练：空白跳过 / 位置 padding / train-val 划分
 # ---------------------------------------------------------------
 
+
 def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokenizer):
     from llm_lab.data import prepare
 
@@ -41,7 +43,7 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
 
     meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=48)
 
-    assert meta["count"] == 60          # 62 条扫描，2 条空白跳过
+    assert meta["count"] == 60  # 62 条扫描，2 条空白跳过
     assert meta["skipped_count"] == 2
 
     # 紧凑写入后磁盘大小必须与 meta["count"] 严格一致：
@@ -62,9 +64,7 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
     assert len(val_rows) == split["val_count"] > 0
     # 无跳过行（该用例前 30 条都有效），写入顺序 = 扫描顺序，行号可直接对回样本
     effective = [s for s in samples if str(s.get("text", "")).strip()]
-    expected = [
-        row for row, sample in enumerate(effective) if prepare._is_val_sample(sample)
-    ]
+    expected = [row for row, sample in enumerate(effective) if prepare._is_val_sample(sample)]
     assert sorted(val_rows) == expected
 
     # train 与 val 无交集
@@ -83,12 +83,15 @@ def test_pretrain_labels_pad_by_position(monkeypatch, tmp_path, tokenizer):
     )
     meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=64)
 
-    input_ids = np.memmap(tmp_path / "pretrain_input_ids.bin", dtype=np.int32,
-                          mode="r", shape=(meta["count"], 64))
-    labels = np.memmap(tmp_path / "pretrain_labels.bin", dtype=np.int32,
-                       mode="r", shape=(meta["count"], 64))
-    lengths = np.memmap(tmp_path / "pretrain_lengths.bin", dtype=np.int32,
-                        mode="r", shape=(meta["count"],))
+    input_ids = np.memmap(
+        tmp_path / "pretrain_input_ids.bin", dtype=np.int32, mode="r", shape=(meta["count"], 64)
+    )
+    labels = np.memmap(
+        tmp_path / "pretrain_labels.bin", dtype=np.int32, mode="r", shape=(meta["count"], 64)
+    )
+    lengths = np.memmap(
+        tmp_path / "pretrain_lengths.bin", dtype=np.int32, mode="r", shape=(meta["count"],)
+    )
     for row in range(meta["count"]):
         length = int(lengths[row])
         # 长度内绝不出现 -100（真实 token 不会被误遮蔽）
@@ -104,6 +107,7 @@ def test_pretrain_raises_without_bos_eos(monkeypatch, tmp_path, tokenizer):
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     source = _write_jsonl(tmp_path / "raw.jsonl", [{"text": "内容"}])
+
     # 伪造一个没有 bos/eos 的 tokenizer：预训练应显式报错而不是静默写 None
     class _NoSpecials:
         name_or_path = None
@@ -113,6 +117,7 @@ def test_pretrain_raises_without_bos_eos(monkeypatch, tmp_path, tokenizer):
 
         def __call__(self, text, **kwargs):
             from types import SimpleNamespace
+
             return SimpleNamespace(input_ids=[1, 2, 3])
 
     with pytest.raises(ValueError, match="bos_token_id"):
@@ -139,11 +144,14 @@ def test_pretrain_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer)
 # SFT：前缀断言 + 全 -100 拦截 + 划分
 # ---------------------------------------------------------------
 
+
 def _sft_sample(user: str, assistant: str) -> dict:
-    return {"conversations": [
-        {"role": "user", "content": user},
-        {"role": "assistant", "content": assistant},
-    ]}
+    return {
+        "conversations": [
+            {"role": "user", "content": user},
+            {"role": "assistant", "content": assistant},
+        ]
+    }
 
 
 def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer):
@@ -153,7 +161,7 @@ def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer)
     huge_user = "很长很长的用户提问。" * 300  # 远超 seq_len=32
     samples = [
         _sft_sample("你好", "你好！有什么可以帮你？"),
-        _sft_sample(huge_user, "这回复会被截断。"),   # prompt 占满 → labels 全 -100 → 跳过
+        _sft_sample(huge_user, "这回复会被截断。"),  # prompt 占满 → labels 全 -100 → 跳过
         _sft_sample("第二个问题", "第二个回答。"),
     ]
     source = _write_jsonl(tmp_path / "raw.jsonl", samples)
@@ -171,8 +179,9 @@ def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer)
 
     assert validate_stage_data("sft", tmp_path, expected_seq_len=32).status == "pass"
     # 被写下的样本 labels 必须有可计算 loss 的目标
-    labels = np.memmap(tmp_path / "sft_labels.bin", dtype=np.int32,
-                       mode="r", shape=(meta["count"], 32))
+    labels = np.memmap(
+        tmp_path / "sft_labels.bin", dtype=np.int32, mode="r", shape=(meta["count"], 32)
+    )
     for row in range(meta["count"]):
         assert (labels[row, 1:] != -100).any()
 
@@ -188,9 +197,7 @@ def test_sft_split_matches_hash_semantics(monkeypatch, tmp_path, tokenizer):
     assert meta["count"] == 60
     split = meta["split"]
     val_rows = np.fromfile(tmp_path / split["indices_file"], dtype="<u4")
-    expected = [
-        row for row, sample in enumerate(samples) if prepare._is_val_sample(sample)
-    ]
+    expected = [row for row, sample in enumerate(samples) if prepare._is_val_sample(sample)]
     assert sorted(val_rows) == expected
 
 
@@ -198,10 +205,7 @@ def test_sft_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
     from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
-    samples = [
-        {"input": f"请续写第{i}个故事", "output": f"第{i}个故事继续。"}
-        for i in range(5)
-    ]
+    samples = [{"input": f"请续写第{i}个故事", "output": f"第{i}个故事继续。"} for i in range(5)]
     source = _write_jsonl(tmp_path / "raw.jsonl", samples)
 
     meta = prepare.preprocess_sft(source, tokenizer, seq_len=64)
@@ -218,18 +222,37 @@ def test_sft_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
 # DPO：两侧 labels 全 -100 拦截（偏好对共用 split）
 # ---------------------------------------------------------------
 
+
 def test_dpo_skips_pairs_with_all_masked_side(monkeypatch, tmp_path, tokenizer):
     from llm_lab.data import prepare
 
     monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
     huge_prompt = [{"role": "user", "content": "超长问题。" * 300}]
     samples = [
-        {"chosen": huge_prompt + [{"role": "assistant", "content": "好回答"}],
-         "rejected": huge_prompt + [{"role": "assistant", "content": "差回答"}]},
-        {"chosen": [{"role": "user", "content": "问题A"}, {"role": "assistant", "content": "好回答A"}],
-         "rejected": [{"role": "user", "content": "问题A"}, {"role": "assistant", "content": "差回答A"}]},
-        {"chosen": [{"role": "user", "content": "问题B"}, {"role": "assistant", "content": "好回答B"}],
-         "rejected": [{"role": "user", "content": "问题B"}, {"role": "assistant", "content": "差回答B"}]},
+        {
+            "chosen": huge_prompt + [{"role": "assistant", "content": "好回答"}],
+            "rejected": huge_prompt + [{"role": "assistant", "content": "差回答"}],
+        },
+        {
+            "chosen": [
+                {"role": "user", "content": "问题A"},
+                {"role": "assistant", "content": "好回答A"},
+            ],
+            "rejected": [
+                {"role": "user", "content": "问题A"},
+                {"role": "assistant", "content": "差回答A"},
+            ],
+        },
+        {
+            "chosen": [
+                {"role": "user", "content": "问题B"},
+                {"role": "assistant", "content": "好回答B"},
+            ],
+            "rejected": [
+                {"role": "user", "content": "问题B"},
+                {"role": "assistant", "content": "差回答B"},
+            ],
+        },
     ]
     source = _write_jsonl(tmp_path / "raw.jsonl", samples)
     meta = prepare.preprocess_dpo(source, tokenizer, seq_len=32)
@@ -237,13 +260,16 @@ def test_dpo_skips_pairs_with_all_masked_side(monkeypatch, tmp_path, tokenizer):
     assert meta["count"] == 2
     assert meta["skipped_count"] == 1
     for key in ("chosen_labels", "rejected_labels"):
-        labels = np.memmap(tmp_path / f"dpo_{key}.bin", dtype=np.int32,
-                           mode="r", shape=(meta["count"], 32))
+        labels = np.memmap(
+            tmp_path / f"dpo_{key}.bin", dtype=np.int32, mode="r", shape=(meta["count"], 32)
+        )
         for row in range(meta["count"]):
             assert (labels[row, 1:] != -100).any()
     # split 用同一整数文件：train/val 的行号在四个 memmap 中含义一致
-    assert np.fromfile(tmp_path / meta["split"]["indices_file"], dtype="<u4").size \
+    assert (
+        np.fromfile(tmp_path / meta["split"]["indices_file"], dtype="<u4").size
         == meta["split"]["val_count"]
+    )
 
 
 def test_dpo_accepts_prompt_and_string_answers(monkeypatch, tmp_path, tokenizer):
@@ -275,6 +301,7 @@ def test_dpo_accepts_prompt_and_string_answers(monkeypatch, tmp_path, tokenizer)
 # MemmapDataset / DPODataset 的 split 视图语义
 # ---------------------------------------------------------------
 
+
 def _pretrain_dataset_and_val(tmp_path) -> tuple:
     from llm_lab.data import MemmapDataset
 
@@ -297,9 +324,14 @@ def test_memmap_dataset_split_views(monkeypatch, tmp_path, tokenizer):
     train, val = _pretrain_dataset_and_val(tmp_path)
     assert len(train) + len(val) == meta["count"]
     val_rows = np.fromfile(tmp_path / meta["split"]["indices_file"], dtype="<u4")
-    assert (train.global_indices == np.concatenate([
-        np.setdiff1d(np.arange(meta["count"]), val_rows.astype(np.int64)),
-    ])).all()
+    assert (
+        train.global_indices
+        == np.concatenate(
+            [
+                np.setdiff1d(np.arange(meta["count"]), val_rows.astype(np.int64)),
+            ]
+        )
+    ).all()
     assert (val.global_indices == val_rows.astype(np.int64)).all()
 
     # val 数据集第 k 行恰好对应全局 val 索引第 k 行

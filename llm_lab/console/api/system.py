@@ -21,7 +21,17 @@ async def bootstrap(request: Request):
         "version": 1,
         "protocol_version": 1,
         "capabilities": {
-            "task_types": ["doctor", "prepare", "train.pretrain", "train.sft", "train.dpo", "evaluate", "generate", "serve", "benchmark"],
+            "task_types": [
+                "doctor",
+                "prepare",
+                "train.pretrain",
+                "train.sft",
+                "train.dpo",
+                "evaluate",
+                "generate",
+                "serve",
+                "benchmark",
+            ],
             "websocket": True,
             "gpu_telemetry": runtime.gpu_provider.detect().state,
         },
@@ -46,7 +56,9 @@ async def telemetry(
     if scope == "gpu":
         for sample in runtime.gpu_provider.sample():
             runtime.telemetry_repository.insert(sample)
-    samples = runtime.telemetry_repository.query(scope, scope_id, start=start, end=end, max_points=max_points)
+    samples = runtime.telemetry_repository.query(
+        scope, scope_id, start=start, end=end, max_points=max_points
+    )
     return {
         "scope": scope,
         "scope_id": scope_id,

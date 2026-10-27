@@ -11,7 +11,7 @@
 <body data-chapter="ch27">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -166,7 +166,7 @@ alpha = 16, r = 64  → scale = 0.25
         super().__init__()
         self.base = base
         for parameter in self.base.parameters():
-            parameter.requires_grad = False   # 底座冻结
+            parameter.requires_grad = False  # 底座冻结
         self.scale = alpha / rank
         self.a = nn.Parameter(torch.randn(rank, base.in_features) * 0.01)
         self.b = nn.Parameter(torch.zeros(base.out_features, rank))  # 零初始化

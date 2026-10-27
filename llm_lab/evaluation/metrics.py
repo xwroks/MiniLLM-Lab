@@ -37,7 +37,4 @@ class WeightedMetrics:
             self._weights[name] = self._weights.get(name, 0) + weight
 
     def result(self) -> dict[str, float]:
-        return {
-            name: total / self._weights[name]
-            for name, total in self._totals.items()
-        }
+        return {name: total / self._weights[name] for name, total in self._totals.items()}

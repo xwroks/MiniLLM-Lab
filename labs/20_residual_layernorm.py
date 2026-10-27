@@ -36,9 +36,7 @@ class Block(nn.Module):
 class DeepStack(nn.Module):
     def __init__(self, hidden: int, depth: int, use_residual: bool, use_norm: bool):
         super().__init__()
-        self.blocks = nn.ModuleList(
-            [Block(hidden, use_residual, use_norm) for _ in range(depth)]
-        )
+        self.blocks = nn.ModuleList([Block(hidden, use_residual, use_norm) for _ in range(depth)])
         self.head = nn.Linear(hidden, hidden)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -47,8 +45,9 @@ class DeepStack(nn.Module):
         return self.head(x)
 
 
-def run_case(name: str, use_residual: bool, use_norm: bool,
-             inputs: torch.Tensor, targets: torch.Tensor) -> tuple[float, float]:
+def run_case(
+    name: str, use_residual: bool, use_norm: bool, inputs: torch.Tensor, targets: torch.Tensor
+) -> tuple[float, float]:
     """训练一个 40 层堆叠，返回 (首层梯度范数, 最终 loss)。"""
     torch.manual_seed(42)
     model = DeepStack(hidden=32, depth=40, use_residual=use_residual, use_norm=use_norm)
@@ -100,8 +99,10 @@ def main():
     for scale in (1.0, 50.0):
         raw = x * scale
         normed = nn.LayerNorm(32)(raw)
-        print(f"  输入放大 {scale:>4.0f} 倍：原始激活 std={raw.std().item():8.3f}，"
-              f"LayerNorm 后 std={normed.std().item():.3f}")
+        print(
+            f"  输入放大 {scale:>4.0f} 倍：原始激活 std={raw.std().item():8.3f}，"
+            f"LayerNorm 后 std={normed.std().item():.3f}"
+        )
     print()
     print("  LayerNorm 对每个样本做归一化：减均值、除标准差，再缩放平移。")
     print("  所以无论上一层输出多大，下一层看到的尺度都差不多。")
@@ -117,11 +118,13 @@ def main():
     print("  3. LayerNorm 让激活标准差稳定在 1 附近，与输入放大倍数无关")
     print("     （本例任务简单，加 LN 的最终 loss 不一定更低；它的价值在于深层/大模型下的稳定性）")
     print()
-    key_points([
-        "残差 = 让信息/梯度有一条不经过变换的直通路",
-        "LayerNorm = 把每层输入稳定在相近尺度",
-        "两者一起，才让几十上百层的 Transformer 可训练",
-    ])
+    key_points(
+        [
+            "残差 = 让信息/梯度有一条不经过变换的直通路",
+            "LayerNorm = 把每层输入稳定在相近尺度",
+            "两者一起，才让几十上百层的 Transformer 可训练",
+        ]
+    )
     print()
     next_step("跑 labs/21_sparse_attention.py，看长序列下的注意力开销")
 

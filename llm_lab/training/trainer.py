@@ -165,9 +165,7 @@ class Trainer:
                 retry = self.state.oom_retries + 1
                 if retry > self.max_oom_retries:
                     self.state.status = "failed"
-                    raise TrainingOOMError(
-                        f"OOM 重试耗尽: {self.max_oom_retries}"
-                    ) from exc
+                    raise TrainingOOMError(f"OOM 重试耗尽: {self.max_oom_retries}") from exc
                 failed_chunk = self._active_chunk_size or 1
                 self.adaptive_chunk_size = max(1, failed_chunk // 2)
                 loaded = self.checkpoints.load(
@@ -183,9 +181,15 @@ class Trainer:
                 self.optimizer.zero_grad(set_to_none=True)
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
-                self.event_sink(TrainingEvent("oom_retry", {
-                    "retry": retry, "compute_chunk_size": self.adaptive_chunk_size,
-                }))
+                self.event_sink(
+                    TrainingEvent(
+                        "oom_retry",
+                        {
+                            "retry": retry,
+                            "compute_chunk_size": self.adaptive_chunk_size,
+                        },
+                    )
+                )
 
         self.state.status = "completed"
         self._save_recovery(force=True)
@@ -208,9 +212,7 @@ class Trainer:
             # 讲的是「分桶采样把 padding 压到多低」——裁剪后永远≈0 就失去意义了
             padding_ratio = self._padding_ratio(raw_batch)
             batch = _to_device(self._crop_to_content(raw_batch), self.device)
-            group_size = accumulation_group_size(
-                micro_idx, total_batches, self.accumulation_steps
-            )
+            group_size = accumulation_group_size(micro_idx, total_batches, self.accumulation_steps)
             self.last_metrics = self._compute_and_backward(batch, group_size)
             if padding_ratio is not None:
                 self.last_metrics["padding_ratio"] = padding_ratio
@@ -233,9 +235,7 @@ class Trainer:
             # `_version` 不会变化——在 GPU 上会把每一次真实更新都误判成「跳过」，
             # 导致 update_step 永远为 0、学习率调度器不前进。
             parameters = [
-                parameter
-                for group in self.optimizer.param_groups
-                for parameter in group["params"]
+                parameter for group in self.optimizer.param_groups for parameter in group["params"]
             ]
             has_grad = any(parameter.grad is not None for parameter in parameters)
             versions = [parameter._version for parameter in parameters]
@@ -284,9 +284,7 @@ class Trainer:
             # 只能等 30s 看门狗强杀（落成 INTERRUPTED 而非 PAUSED）。
             decision = self.control.poll(self.state)
             if decision is not ControlDecision.CONTINUE:
-                self.state.status = (
-                    "paused" if decision is ControlDecision.PAUSE else "interrupted"
-                )
+                self.state.status = "paused" if decision is ControlDecision.PAUSE else "interrupted"
                 checkpoint = self._save_recovery(force=True)
                 self.event_sink(
                     TrainingEvent(
@@ -299,9 +297,7 @@ class Trainer:
                     )
                 )
                 exception = (
-                    TrainingPaused
-                    if decision is ControlDecision.PAUSE
-                    else TrainingTerminated
+                    TrainingPaused if decision is ControlDecision.PAUSE else TrainingTerminated
                 )
                 raise exception(checkpoint, self.state)
             if max_updates is not None and self.state.update_step >= max_updates:
@@ -312,7 +308,9 @@ class Trainer:
         return True
 
     def _compute_and_backward(self, batch, group_size: int) -> dict[str, float]:
-        first_tensor = next((value for value in batch if torch.is_tensor(value) and value.ndim > 0), None)
+        first_tensor = next(
+            (value for value in batch if torch.is_tensor(value) and value.ndim > 0), None
+        )
         logical_size = int(first_tensor.shape[0]) if first_tensor is not None else 1
         chunk_size = min(self.adaptive_chunk_size or logical_size, logical_size)
         self._active_chunk_size = chunk_size
@@ -322,7 +320,7 @@ class Trainer:
         # - sample 归约（DPO 的 per-sample 平均）：按样本数加权（旧行为）。
         token_weighted = getattr(self.strategy, "reduction", "sample") == "token"
         if token_weighted:
-            supervised = batch[1][:, 1:].ne(-100)   # 与模型内部 shift 后的有效目标一致
+            supervised = batch[1][:, 1:].ne(-100)  # 与模型内部 shift 后的有效目标一致
             total_weight = int(supervised.sum())
         else:
             total_weight = logical_size
@@ -340,7 +338,7 @@ class Trainer:
             with self.autocast_factory():
                 output = self.strategy.compute(self.model, sub_batch, self.context)
                 if chunk_weight == 0 or total_weight == 0:
-                    loss = output.loss * 0.0   # 该切片没有有效目标：零贡献
+                    loss = output.loss * 0.0  # 该切片没有有效目标：零贡献
                 else:
                     loss = output.loss * (chunk_weight / total_weight) / group_size
             if self.scaler is not None:
@@ -384,7 +382,9 @@ class Trainer:
         found = False
         for value in batch:
             if not (
-                torch.is_tensor(value) and value.ndim >= 2 and value.shape[-1] == width
+                torch.is_tensor(value)
+                and value.ndim >= 2
+                and value.shape[-1] == width
                 and value.dtype == torch.long
             ):
                 continue
@@ -410,7 +410,8 @@ class Trainer:
     def _save_recovery(self, force: bool = False):
         now = time.monotonic()
         if (
-            not force and self.checkpoint_min_interval_seconds > 0
+            not force
+            and self.checkpoint_min_interval_seconds > 0
             and now - self._last_recovery_saved_at < self.checkpoint_min_interval_seconds
             and self._last_recovery_path is not None
         ):

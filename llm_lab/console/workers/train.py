@@ -51,7 +51,11 @@ class FileTrainingControl:
 
 def _checkpoint_path(checkpoint_id: str) -> Path | None:
     relative = Path(checkpoint_id)
-    if relative.is_absolute() or not relative.parts or any(part in {"", ".", ".."} for part in relative.parts):
+    if (
+        relative.is_absolute()
+        or not relative.parts
+        or any(part in {"", ".", ".."} for part in relative.parts)
+    ):
         return None
     root = Path.cwd() / "checkpoints"
     candidate = (root / relative).resolve(strict=False)

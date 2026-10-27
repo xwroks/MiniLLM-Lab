@@ -107,11 +107,7 @@ class ProcessSupervisor:
         environment = os.environ.copy()
         environment["LLM_LAB_WORKER_MARKER"] = marker
         environment["PYTHONIOENCODING"] = "utf-8"
-        creation_flags = (
-            subprocess.CREATE_NEW_PROCESS_GROUP
-            if sys.platform == "win32"
-            else 0
-        )
+        creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
         try:
             process = subprocess.Popen(
                 [
@@ -155,10 +151,7 @@ class ProcessSupervisor:
         if identity is None:
             self._close_streams(handle.pid)
             return ProcessStatus.EXITED
-        if (
-            identity.marker != handle.marker
-            or abs(identity.started_at - handle.started_at) > 1.0
-        ):
+        if identity.marker != handle.marker or abs(identity.started_at - handle.started_at) > 1.0:
             return ProcessStatus.UNOWNED
         return ProcessStatus.RUNNING
 

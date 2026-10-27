@@ -11,7 +11,7 @@
 <body data-chapter="ch11">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -151,11 +151,12 @@
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">from collections import defaultdict
+
 counts = defaultdict(lambda: defaultdict(int))
 # 统计：前2个词 → 下一个词 出现次数
 for i in range(len(corpus) - 2):
-    context = tuple(corpus[i:i+2])  # 前2个词
-    next_word = corpus[i+2]          # 下一个词
+    context = tuple(corpus[i : i + 2])  # 前2个词
+    next_word = corpus[i + 2]  # 下一个词
     counts[context][next_word] += 1
 # 预测：选出现次数最多的下一个词
 </code></pre>

@@ -33,6 +33,7 @@ def payload(record) -> dict:
 # 让 FastAPI 把它们放进线程池执行——否则一次大目录扫描会把整个事件循环
 # 卡住：wS 消息、遥测、其他请求全部停摆。
 
+
 @router.get("/artifacts")
 def list_artifacts(request: Request):
     indexer = indexer_for(request)

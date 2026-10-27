@@ -51,13 +51,25 @@ def test_manifest_rejects_incompatible_training_inputs():
     from llm_lab.data import DataManifest
 
     manifest = DataManifest(
-        format_version=1, stage="pretrain", count=4, seq_len=32,
-        files={}, tokenizer_fingerprint="tok-a", source="x", skipped_count=0,
+        format_version=1,
+        stage="pretrain",
+        count=4,
+        seq_len=32,
+        files={},
+        tokenizer_fingerprint="tok-a",
+        source="x",
+        skipped_count=0,
     )
     for kwargs, expected in [
         ({"expected_stage": "sft", "seq_len": 32, "tokenizer_fingerprint": "tok-a"}, "stage"),
-        ({"expected_stage": "pretrain", "seq_len": 64, "tokenizer_fingerprint": "tok-a"}, "seq_len"),
-        ({"expected_stage": "pretrain", "seq_len": 32, "tokenizer_fingerprint": "tok-b"}, "tokenizer"),
+        (
+            {"expected_stage": "pretrain", "seq_len": 64, "tokenizer_fingerprint": "tok-a"},
+            "seq_len",
+        ),
+        (
+            {"expected_stage": "pretrain", "seq_len": 32, "tokenizer_fingerprint": "tok-b"},
+            "tokenizer",
+        ),
     ]:
         try:
             manifest.validate(**kwargs)

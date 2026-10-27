@@ -24,7 +24,9 @@ def simple_attention(query, key, value):
     d_k = query.size(-1)
 
     # 计算注意力分数
-    scores = torch.matmul(query, key.transpose(-2, -1)) / torch.sqrt(torch.tensor(d_k, dtype=torch.float32))
+    scores = torch.matmul(query, key.transpose(-2, -1)) / torch.sqrt(
+        torch.tensor(d_k, dtype=torch.float32)
+    )
 
     # softmax 变成权重
     attn_weights = F.softmax(scores, dim=-1)
@@ -95,16 +97,20 @@ def main():
     print()
 
     # 自检
-    expect([
-        "注意力权重矩阵是 7×7 的",
-        "每个词对其他所有词都有一个关注度分数",
-        "所有分数加起来等于 1（softmax 的性质）",
-    ])
-    key_points([
-        "注意力 = '我该关注谁'",
-        "训练过程就是在学这个权重",
-        "训练好的模型，'它' 会更关注它指代的 '猫'",
-    ])
+    expect(
+        [
+            "注意力权重矩阵是 7×7 的",
+            "每个词对其他所有词都有一个关注度分数",
+            "所有分数加起来等于 1（softmax 的性质）",
+        ]
+    )
+    key_points(
+        [
+            "注意力 = '我该关注谁'",
+            "训练过程就是在学这个权重",
+            "训练好的模型，'它' 会更关注它指代的 '猫'",
+        ]
+    )
     print()
     print("  👉 下一步：跑 labs/14_transformer.py，看看完整的 Transformer 架构")
     print("     看看有注意力和没注意力的区别")

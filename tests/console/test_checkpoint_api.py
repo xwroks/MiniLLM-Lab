@@ -43,9 +43,9 @@ def test_checkpoint_referenced_by_paused_task_cannot_be_deleted(tmp_path):
     )
 
     with TestClient(app) as client:
-        checkpoint_id = client.get(
-            "/api/console/v1/checkpoints", headers=HEADERS
-        ).json()["items"][0]["id"]
+        checkpoint_id = client.get("/api/console/v1/checkpoints", headers=HEADERS).json()["items"][
+            0
+        ]["id"]
         response = client.request(
             "DELETE",
             f"/api/console/v1/checkpoints/{checkpoint_id}",
@@ -66,8 +66,6 @@ def test_artifact_content_rejects_unknown_media_type(tmp_path):
     with TestClient(app) as client:
         items = client.get("/api/console/v1/artifacts", headers=HEADERS).json()["items"]
         artifact_id = next(item["id"] for item in items if item["name"] == "sample.bin")
-        response = client.get(
-            f"/api/console/v1/artifacts/{artifact_id}/content", headers=HEADERS
-        )
+        response = client.get(f"/api/console/v1/artifacts/{artifact_id}/content", headers=HEADERS)
 
     assert response.status_code == 415

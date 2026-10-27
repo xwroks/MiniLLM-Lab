@@ -11,9 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts" / "windows"
 
-pytestmark = pytest.mark.skipif(
-    sys.platform != "win32", reason="Windows batch scripts"
-)
+pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows batch scripts")
 
 
 def _run_script(

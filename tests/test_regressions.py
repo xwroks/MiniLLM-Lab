@@ -33,8 +33,10 @@ def test_console_output_replaces_unencodable_symbols():
     class _FakeTty:
         def __init__(self):
             self.options = {}
+
         def isatty(self):
             return True
+
         def reconfigure(self, **options):
             self.options.update(options)
 
@@ -134,8 +136,12 @@ def test_generate_respects_full_context_boundary():
     from llm_lab.model.architecture import LLMConfig, LLMForCausalLM, generate
 
     config = LLMConfig(
-        hidden_size=32, num_layers=1, num_heads=4,
-        num_kv_heads=2, vocab_size=32, max_seq_len=4,
+        hidden_size=32,
+        num_layers=1,
+        num_heads=4,
+        num_kv_heads=2,
+        vocab_size=32,
+        max_seq_len=4,
     )
     model = LLMForCausalLM(config)
     prompt = torch.tensor([[1, 2, 3, 4]])
@@ -160,8 +166,12 @@ def test_generate_tracks_eos_per_batch_item():
 
     torch.manual_seed(0)
     config = LLMConfig(
-        hidden_size=32, num_layers=1, num_heads=4,
-        num_kv_heads=2, vocab_size=32, max_seq_len=8,
+        hidden_size=32,
+        num_layers=1,
+        num_heads=4,
+        num_kv_heads=2,
+        vocab_size=32,
+        max_seq_len=8,
     )
     model = LLMForCausalLM(config)
     prompt = torch.tensor([[1, 2], [3, 4]])

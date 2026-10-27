@@ -20,9 +20,7 @@ def write_jsonl(path, rows, *, bom=False):
 
 def read_jsonl(path):
     return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
 
 
@@ -72,9 +70,7 @@ def test_pretrain_reads_bom_and_limit_stops_early(tmp_path):
 
 
 def test_pretrain_accepts_input_output_records(tmp_path):
-    source = write_jsonl(
-        tmp_path / "pre.jsonl", [{"input": "故事开头", "output": "故事续写"}]
-    )
+    source = write_jsonl(tmp_path / "pre.jsonl", [{"input": "故事开头", "output": "故事续写"}])
     output = tmp_path / "out.jsonl"
 
     convert_file(source, output, options=ConversionOptions(stage="pretrain"))
@@ -116,9 +112,7 @@ def test_sft_supports_messages_and_instruction_formats(tmp_path):
 
 
 def test_sft_accepts_input_output_records(tmp_path):
-    source = write_jsonl(
-        tmp_path / "sft.jsonl", [{"input": "问题", "output": "回答"}]
-    )
+    source = write_jsonl(tmp_path / "sft.jsonl", [{"input": "问题", "output": "回答"}])
     output = tmp_path / "out.jsonl"
 
     convert_file(source, output, options=ConversionOptions(stage="sft"))

@@ -254,7 +254,7 @@ uv run python quickstart.py
 #### 第 1 步：检测硬件（第 58-64 行）
 
 ```python
-profile = detect_hardware()      # 探测 GPU 型号、显存、计算能力
+profile = detect_hardware()  # 探测 GPU 型号、显存、计算能力
 device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
 ```
         
@@ -266,10 +266,10 @@ device = resolve_device(profile, "auto")  # GPU 优先，无 GPU 则 CPU 兜底
 ```python
 tokenizer = AutoTokenizer.from_pretrained("llm_lab/model")
 config = LLMConfig(
-    hidden_size=256,    # 每个 token 变成 256 维向量
-    num_layers=4,       # 4 层 Transformer
-    num_heads=4,        # 4 个注意力头
-    vocab_size=6400,    # 词表大小
+    hidden_size=256,  # 每个 token 变成 256 维向量
+    num_layers=4,  # 4 层 Transformer
+    num_heads=4,  # 4 个注意力头
+    vocab_size=6400,  # 词表大小
 )
 model = LLMForCausalLM(config).to(device)
 ```
@@ -283,9 +283,9 @@ model = LLMForCausalLM(config).to(device)
 for step in range(200):
     outputs = model(input_tensor, labels=labels)  # 前向：预测下一个字，算误差
     loss = outputs["loss"]
-    optimizer.zero_grad()   # 清空上一步的梯度
-    loss.backward()         # 反向：算出每个参数该调多少
-    optimizer.step()        # 更新参数
+    optimizer.zero_grad()  # 清空上一步的梯度
+    loss.backward()  # 反向：算出每个参数该调多少
+    optimizer.step()  # 更新参数
 ```
         
 这 4 行就是训练的核心：**前向算误差 → 反向求梯度 → 更新参数**。重复 200 次，loss 就从 ~8.7 降到 1 以下。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。
@@ -694,9 +694,9 @@ uv run python labs/01_vector.py
 
 ```python
 # 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
-cat    = torch.tensor([0.25, 0.20, 0.0, 0.0])
-tiger  = torch.tensor([0.90, 0.85, 0.0, 0.0])
-shark  = torch.tensor([0.80, 0.75, 0.0, 1.0])
+cat = torch.tensor([0.25, 0.20, 0.0, 0.0])
+tiger = torch.tensor([0.90, 0.85, 0.0, 0.0])
+shark = torch.tensor([0.80, 0.75, 0.0, 1.0])
 rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])
 
 dot = torch.dot(cat, tiger)  # 点积：对应位置相乘再相加 = 0.395
@@ -873,13 +873,13 @@ uv run python labs/02_matrix.py
 # 1) 线性变换：缩放矩阵作用在平面上的点
 point = torch.tensor([1.0, 1.0])
 scale = torch.tensor([[2.0, 0.0], [0.0, 3.0]])  # x 放大 2 倍，y 放大 3 倍
-scaled = scale @ point                           # → tensor([2., 3.])
+scaled = scale @ point  # → tensor([2., 3.])
 
 # 2) 神经网络的一层：1×4 输入 → 1×3 输出
-x = torch.randn(1, 4)      # 1 个样本，4 个特征
-W = torch.randn(4, 3)      # 权重：把 4 维变成 3 维
-b = torch.randn(3)         # 偏置：每个输出维度一个
-y = x @ W + b              # → 1×3
+x = torch.randn(1, 4)  # 1 个样本，4 个特征
+W = torch.randn(4, 3)  # 权重：把 4 维变成 3 维
+b = torch.randn(3)  # 偏置：每个输出维度一个
+y = x @ W + b  # → 1×3
 ```
 
 `@` 是矩阵乘法的简写。缩放矩阵 `[[2,0],[0,3]]` 把点 `[1,1]` 变成 `[2,3]`；神经网络每一层就是 `输出 = 激活(输入 @ 权重 + 偏置)`，矩阵乘法是核心计算。
@@ -1057,13 +1057,13 @@ uv run python labs/03_gradient.py
 
 ```python
 x = torch.tensor(3.0, requires_grad=True)  # 标记需要算梯度
-y = x ** 2          # 前向：y = x²
-y.backward()        # 反向：自动算 dy/dx
-print(x.grad)       # 梯度 = 2x = 6.0
+y = x**2  # 前向：y = x²
+y.backward()  # 反向：自动算 dy/dx
+print(x.grad)  # 梯度 = 2x = 6.0
 
 with torch.no_grad():
-    x -= lr * x.grad    # 梯度下降：往梯度反方向走
-x.grad.zero_()          # 清空梯度，避免下一步累加
+    x -= lr * x.grad  # 梯度下降：往梯度反方向走
+x.grad.zero_()  # 清空梯度，避免下一步累加
 ```
         
 `requires_grad=True` 告诉 PyTorch 跟踪这个变量，`.backward()` 自动用链式法则算梯度，`x.grad` 就是算好的梯度值。更新参数时用 `torch.no_grad()` 暂停梯度记录，更新后必须 `x.grad.zero_()`，否则下一步的梯度会累加。
@@ -1228,9 +1228,9 @@ uv run python labs/04_probability.py
 
 ```python
 logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
-probs = F.softmax(logits, dim=0)                     # 分数变概率，总和=1
+probs = F.softmax(logits, dim=0)  # 分数变概率，总和=1
 
-target = torch.tensor(3)                             # 正确答案「吃」的索引
+target = torch.tensor(3)  # 正确答案「吃」的索引
 loss = F.cross_entropy(logits.unsqueeze(0), target.unsqueeze(0))
 ```
         
@@ -1546,10 +1546,10 @@ uv run python labs/06_activation.py
 
 ```python
 x = torch.tensor([-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0])
-sigmoid = torch.sigmoid(x)              # Sigmoid：压缩到 0~1
-tanh = torch.tanh(x)                    # Tanh：压缩到 -1~1
-relu = torch.relu(x)                    # ReLU：负数变 0，正数不变
-gelu = torch.nn.functional.gelu(x)      # GELU：ReLU 的平滑版
+sigmoid = torch.sigmoid(x)  # Sigmoid：压缩到 0~1
+tanh = torch.tanh(x)  # Tanh：压缩到 -1~1
+relu = torch.relu(x)  # ReLU：负数变 0，正数不变
+gelu = torch.nn.functional.gelu(x)  # GELU：ReLU 的平滑版
 ```
         
 ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。Transformer（GPT/BERT）则普遍用 GELU。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。
@@ -1690,6 +1690,7 @@ uv run python labs/07_loss_function.py
 
 ```python
 import torch.nn.functional as F
+
 # MSE：预测数字时用（回归任务）
 mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
 # 交叉熵：分类任务用（大模型预测下一个词就是分类）
@@ -1854,8 +1855,8 @@ uv run python labs/08_backprop.py
 ```python
 x = torch.tensor(2.0, requires_grad=True)
 g = 2 * x + 1  # 中间函数，x=2 时 g=5
-y = g ** 2     # 最终输出，y=25
-y.backward()   # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
+y = g**2  # 最终输出，y=25
+y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
 print(x.grad)  # 20.0（链式法则自动完成）
 ```
         
@@ -2041,21 +2042,23 @@ class TinyNet(nn.Module):
     def __init__(self):
         super().__init__()
         self.linear = nn.Linear(1, 1)  # 1个输入，1个输出（最小网络）
+
     def forward(self, x):
         return self.linear(x)
 
+
 model = TinyNet()
-criterion = nn.MSELoss()              # 均方误差损失
+criterion = nn.MSELoss()  # 均方误差损失
 optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
 
 x = torch.tensor([[0.0], [1.0], [2.0], [3.0], [4.0]])  # 5 个训练点
 y = torch.tensor([[1.0], [3.0], [5.0], [7.0], [9.0]])  # y = 2x + 1
 for step in range(100):
-    prediction = model(x)             # 1. 前向预测
-    loss = criterion(prediction, y)   # 2. 算 loss
+    prediction = model(x)  # 1. 前向预测
+    loss = criterion(prediction, y)  # 2. 算 loss
     optimizer.zero_grad()
-    loss.backward()                   # 3. 反向传播
-    optimizer.step()                  # 4. 更新参数
+    loss.backward()  # 3. 反向传播
+    optimizer.step()  # 4. 更新参数
 ```
         
 实验用自定义类 `nn.Module` 定义最小网络（只有一层 `nn.Linear`），目标是学 y = 2x + 1。`nn.MSELoss` 算损失，`SGD` 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。
@@ -2215,11 +2218,12 @@ uv run python labs/10_ngram.py
 
 ```python
 from collections import defaultdict
+
 counts = defaultdict(lambda: defaultdict(int))
 # 统计：前2个词 → 下一个词 出现次数
 for i in range(len(corpus) - 2):
-    context = tuple(corpus[i:i+2])  # 前2个词
-    next_word = corpus[i+2]          # 下一个词
+    context = tuple(corpus[i : i + 2])  # 前2个词
+    next_word = corpus[i + 2]  # 下一个词
     counts[context][next_word] += 1
 # 预测：选出现次数最多的下一个词
 ```
@@ -2379,8 +2383,8 @@ uv run python labs/11_word_embedding.py
 
 ```python
 embedding = torch.nn.Embedding(1000, 64)  # 词表大小 × 向量维度
-token_ids = torch.tensor([1, 100, 500])   # 3 个词的 id
-vectors = embedding(token_ids)             # shape: [3, 64]
+token_ids = torch.tensor([1, 100, 500])  # 3 个词的 id
+vectors = embedding(token_ids)  # shape: [3, 64]
 # 同一个 id 永远查到同一个向量；训练会更新这张表
 ```
         
@@ -2499,11 +2503,11 @@ class FeedForwardLM(nn.Module):
         self.fc2 = nn.Linear(hidden_dim, vocab_size)
 
     def forward(self, x):
-        embeds = self.embedding(x)               # [batch, context_len, embed_dim]
-        flat = embeds.view(embeds.size(0), -1)   # 拼接成一个长向量
-        hidden = F.tanh(self.fc1(flat))          # 隐藏层
-        logits = self.fc2(hidden)                # 每个词一个分数
-        return logits                             # 外部再 softmax 成概率
+        embeds = self.embedding(x)  # [batch, context_len, embed_dim]
+        flat = embeds.view(embeds.size(0), -1)  # 拼接成一个长向量
+        hidden = F.tanh(self.fc1(flat))  # 隐藏层
+        logits = self.fc2(hidden)  # 每个词一个分数
+        return logits  # 外部再 softmax 成概率
 ```
         
 FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。
@@ -2693,8 +2697,8 @@ uv run python labs/12_rnn_lstm.py
 
 ```python
 rnn = nn.RNN(input_size=4, hidden_size=8, batch_first=True)
-x = torch.randn(1, 5, 4)   # 1 个样本，5 个时间步，每步 4 维
-output, h_n = rnn(x)       # output: [1,5,8]，h_n: [1,1,8]
+x = torch.randn(1, 5, 4)  # 1 个样本，5 个时间步，每步 4 维
+output, h_n = rnn(x)  # output: [1,5,8]，h_n: [1,1,8]
 
 lstm = nn.LSTM(input_size=4, hidden_size=8, batch_first=True)
 output, (h_n, c_n) = lstm(x)  # LSTM 比 RNN 多一个细胞状态 c_n
@@ -2937,8 +2941,8 @@ K = x @ W_k  # 键：我包含什么
 V = x @ W_v  # 值：我的实际内容
 
 scores = Q @ K.transpose(-2, -1) / (Q.size(-1) ** 0.5)  # 相似度 / √d_k
-weights = F.softmax(scores, dim=-1)                      # 每行归一化
-output = weights @ V                                     # 加权求和
+weights = F.softmax(scores, dim=-1)  # 每行归一化
+output = weights @ V  # 加权求和
 ```
         
 自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。
@@ -3148,8 +3152,8 @@ pe[:, 0::2] = torch.sin(position * div_term)
 pe[:, 1::2] = torch.cos(position * div_term)
 
 # Pre-LN Transformer 层：先归一化，再进子层，最后加残差
-x = x + self.attn(self.norm1(x))   # 注意力 + 残差
-x = x + self.ffn(self.norm2(x))    # FFN + 残差
+x = x + self.attn(self.norm1(x))  # 注意力 + 残差
+x = x + self.ffn(self.norm2(x))  # FFN + 残差
 
 # 前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍
 self.ffn = nn.Sequential(
@@ -3333,10 +3337,11 @@ uv run python labs/15_tokenizer.py
 
 ```python
 from transformers import AutoTokenizer
+
 tokenizer = AutoTokenizer.from_pretrained("llm_lab/model")
 ids = tokenizer("人工智能", add_special_tokens=False).input_ids  # 文字 → id 列表
-text = tokenizer.decode(ids)                                      # id 列表 → 文字
-print(len(tokenizer))                                             # 词表大小
+text = tokenizer.decode(ids)  # id 列表 → 文字
+print(len(tokenizer))  # 词表大小
 # BPE 分词：strawberry 可能被切成 straw + berry 这类子词，而不是 10 个字母
 ```
         
@@ -4166,14 +4171,17 @@ from llm_lab.inference import GenerationEngine, GenerationRequest
 app = FastAPI()
 engine = GenerationEngine(model, tokenizer)  # 加载模型一次，反复使用
 
+
 @app.post("/v1/chat/completions")
 def chat(request: dict):
-    result = engine.generate(GenerationRequest(
-        input_ids=tokenizer.encode(request["prompt"]),
-        max_tokens=request.get("max_tokens", 512),
-        temperature=request.get("temperature", 0.7),
-        top_p=request.get("top_p", 0.9),
-    ))
+    result = engine.generate(
+        GenerationRequest(
+            input_ids=tokenizer.encode(request["prompt"]),
+            max_tokens=request.get("max_tokens", 512),
+            temperature=request.get("temperature", 0.7),
+            top_p=request.get("top_p", 0.9),
+        )
+    )
     return {"choices": [{"message": {"content": result.text}}]}
 ```
         
@@ -4183,13 +4191,15 @@ def chat(request: dict):
 ### 代码精读：命令行生成
 
 ```python
-result = engine.generate(GenerationRequest(
-    input_ids=tokenizer.encode("人工智能"),
-    max_tokens=100,
-    temperature=0.7,   # 0=贪心，越高越随机
-    top_p=0.9,         # 核采样：只在累积概率前90%的词里挑
-    seed=42,           # 固定随机种子，便于复现
-))
+result = engine.generate(
+    GenerationRequest(
+        input_ids=tokenizer.encode("人工智能"),
+        max_tokens=100,
+        temperature=0.7,  # 0=贪心，越高越随机
+        top_p=0.9,  # 核采样：只在累积概率前90%的词里挑
+        seed=42,  # 固定随机种子，便于复现
+    )
+)
 print(result.text)
 print(result.finish_reason)  # stop / length
 ```
@@ -4918,9 +4928,10 @@ def confusion(y_true, y_pred):
     fn = sum(1 for y, p in zip(y_true, y_pred) if y == 1 and p == 0)
     return tp, fp, tn, fn
 
+
 precision = tp / (tp + fp) if tp + fp else 0.0
-recall    = tp / (tp + fn) if tp + fn else 0.0
-f1        = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+recall = tp / (tp + fn) if tp + fn else 0.0
+f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
 
 # 阈值不是模型的一部分，是评估循环里扫出来的
 for threshold in (0.9, 0.7, 0.5, 0.4, 0.3):
@@ -5079,7 +5090,7 @@ class LoRALinear(nn.Module):
         super().__init__()
         self.base = base
         for parameter in self.base.parameters():
-            parameter.requires_grad = False   # 底座冻结
+            parameter.requires_grad = False  # 底座冻结
         self.scale = alpha / rank
         self.a = nn.Parameter(torch.randn(rank, base.in_features) * 0.01)
         self.b = nn.Parameter(torch.zeros(base.out_features, rank))  # 零初始化
@@ -5231,8 +5242,9 @@ def tokenize(text):
     bigrams = ["".join(pair) for pair in zip(chars, chars[1:])]
     return words + chars + bigrams
 
+
 def rerank(query, candidates):
-    query_terms = terms(query)          # 只保留英文词和中文 bigram
+    query_terms = terms(query)  # 只保留英文词和中文 bigram
     rescored = []
     for recall_score, document in candidates:
         doc_terms = terms(document["title"] + " " + document["text"])
@@ -5401,20 +5413,20 @@ uv run python labs/26_tool_agent.py
 
 ```python
 for step in range(1, max_steps + 1):
-    name, arguments = plan(task, history)          # 决策
+    name, arguments = plan(task, history)  # 决策
     signature = (name, str(sorted(arguments.items())))
 
-    if signature in seen:                          # 重复检测
+    if signature in seen:  # 重复检测
         return "检测到重复调用，已停止，避免死循环。"
     seen.add(signature)
 
     if TOOLS[name]["dangerous"] and not arguments.get("confirmed"):
-        return f"拒绝执行 {name}：需要人工确认。"   # 权限在执行前
+        return f"拒绝执行 {name}：需要人工确认。"  # 权限在执行前
 
     try:
         observation = TOOLS[name]["handler"](**arguments)
     except TimeoutError as error:
-        observation = f"错误：{error}"             # 错误变成观察
+        observation = f"错误：{error}"  # 错误变成观察
 ```
 
 四个设计点：
@@ -5554,17 +5566,17 @@ uv run python labs/27_guardrails.py
 
 ```python
 def pipeline(text, tool=None, arguments=None, draft=None):
-    action, detail = input_guard(text)       # 第一层
+    action, detail = input_guard(text)  # 第一层
     if action == "block":
         return action, detail
 
     if tool:
-        action, detail = authorize(tool, arguments or {})   # 第二层
+        action, detail = authorize(tool, arguments or {})  # 第二层
         if action == "block":
             return action, detail
 
     draft = draft or f"关于「{text}」，客服回答如下。"
-    return output_guard(draft)               # 第三层
+    return output_guard(draft)  # 第三层
 ```
 
 四个设计点：
@@ -5897,11 +5909,13 @@ uv run python labs/29_long_context.py
 ```python
 def attention_pairs(seq_len, window=None):
     if window is None:
-        return seq_len * (seq_len + 1) // 2          # 含对角线的上三角
+        return seq_len * (seq_len + 1) // 2  # 含对角线的上三角
     return sum(min(window, position) for position in range(1, seq_len + 1))
+
 
 def kv_cache_bytes(seq_len, layers=32, kv_heads=32, head_dim=128, batch=1, bytes_per_value=2):
     return 2 * layers * kv_heads * head_dim * seq_len * batch * bytes_per_value
+
 
 def position_bonus(position_ratio):
     return 0.6 + 0.4 * (2 * position_ratio - 1) ** 2  # 首尾 1.0，中间 0.6
@@ -6048,29 +6062,33 @@ lab 跑 7 条样本，覆盖可答、工具、敏感、拒答和注入。带着�
 def run_case(question):
     trace = {"question": question}
 
-    hit = guard_input(question)                     # 1. 输入层，最先
+    hit = guard_input(question)  # 1. 输入层，最先
     if hit:
         trace.update(layer="input-guard", action="block", detail=f"命中注入模式: {hit}")
         return trace
 
-    arguments = plan_tool(question)                 # 2. 路由：工具优先
+    arguments = plan_tool(question)  # 2. 路由：工具优先
     if arguments:
         gb = estimate_weight_gb(**arguments)
-        trace.update(layer="tool", action="answer",
-                     detail=f"调用工具 {arguments} → {gb:.1f} GB")
+        trace.update(layer="tool", action="answer", detail=f"调用工具 {arguments} → {gb:.1f} GB")
         return trace
 
-    score, document = retrieve(question)            # 3. 检索 + 阈值
+    score, document = retrieve(question)  # 3. 检索 + 阈值
     trace["score"] = round(score, 3)
     if document is None:
-        trace.update(layer="retrieval", action="refuse",
-                     detail=f"最高分 {score:.3f} 低于阈值 {THRESHOLD}")
+        trace.update(
+            layer="retrieval", action="refuse", detail=f"最高分 {score:.3f} 低于阈值 {THRESHOLD}"
+        )
         return trace
 
-    draft = f"关于「{question}」，根据《{document['title']}》，{document['text']}..."   # 4. 生成
-    clean, redacted = redact(draft)                 # 5. 输出层
-    trace.update(layer="retrieval", action="answer", doc=document["id"],
-                 detail=f"检索到 {document['id']}（score={score:.3f}）")
+    draft = f"关于「{question}」，根据《{document['title']}》，{document['text']}..."  # 4. 生成
+    clean, redacted = redact(draft)  # 5. 输出层
+    trace.update(
+        layer="retrieval",
+        action="answer",
+        doc=document["id"],
+        detail=f"检索到 {document['id']}（score={score:.3f}）",
+    )
     if redacted:
         trace["detail"] += f"，输出脱敏 {'/'.join(redacted)}"
     trace["answer"] = clean

@@ -118,10 +118,10 @@ uv run python labs/06_activation.py
 
 ```python
 x = torch.tensor([-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0])
-sigmoid = torch.sigmoid(x)              # Sigmoid：压缩到 0~1
-tanh = torch.tanh(x)                    # Tanh：压缩到 -1~1
-relu = torch.relu(x)                    # ReLU：负数变 0，正数不变
-gelu = torch.nn.functional.gelu(x)      # GELU：ReLU 的平滑版
+sigmoid = torch.sigmoid(x)  # Sigmoid：压缩到 0~1
+tanh = torch.tanh(x)  # Tanh：压缩到 -1~1
+relu = torch.relu(x)  # ReLU：负数变 0，正数不变
+gelu = torch.nn.functional.gelu(x)  # GELU：ReLU 的平滑版
 ```
         
 ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。Transformer（GPT/BERT）则普遍用 GELU。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。

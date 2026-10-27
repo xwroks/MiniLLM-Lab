@@ -9,9 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
-pytestmark = pytest.mark.skipif(
-    sys.platform != "win32", reason="Windows batch scripts"
-)
+pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows batch scripts")
 
 
 def _run_windows(tmp_path: Path, *arguments: str):
@@ -30,9 +28,19 @@ def _run_windows(tmp_path: Path, *arguments: str):
     environment = dict(os.environ)
     environment.update({"LLM_LAB_UV": str(fake), "FAKE_UV_LOG": str(log)})
     completed = subprocess.run(
-        ["cmd", "/c", str(ROOT / "scripts" / "prepare_full_run.bat"),
-         "-ReportDir", str(tmp_path / "reports"), *arguments],
-        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        [
+            "cmd",
+            "/c",
+            str(ROOT / "scripts" / "prepare_full_run.bat"),
+            "-ReportDir",
+            str(tmp_path / "reports"),
+            *arguments,
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
         env=environment,
     )
     return completed, log.read_text(encoding="utf-8") if log.exists() else ""
@@ -59,6 +67,8 @@ def test_windows_full_run_orders_prepare_benchmark_and_ready(tmp_path):
     benchmark = next(i for i, line in enumerate(lines) if "LLM-Lab benchmark" in line)
     ready = next(i for i, line in enumerate(lines) if "LLM-Lab ready" in line)
     assert doctor < prepare < benchmark < ready
-    assert all(lines[index].startswith("run --no-sync ") for index in (doctor, prepare, benchmark, ready))
+    assert all(
+        lines[index].startswith("run --no-sync ") for index in (doctor, prepare, benchmark, ready)
+    )
     assert "--output" in lines[doctor]
     assert "--output" in lines[ready]

@@ -11,7 +11,7 @@
 <body data-chapter="ch13">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -180,8 +180,8 @@
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">rnn = nn.RNN(input_size=4, hidden_size=8, batch_first=True)
-x = torch.randn(1, 5, 4)   # 1 个样本，5 个时间步，每步 4 维
-output, h_n = rnn(x)       # output: [1,5,8]，h_n: [1,1,8]
+x = torch.randn(1, 5, 4)  # 1 个样本，5 个时间步，每步 4 维
+output, h_n = rnn(x)  # output: [1,5,8]，h_n: [1,1,8]
 
 lstm = nn.LSTM(input_size=4, hidden_size=8, batch_first=True)
 output, (h_n, c_n) = lstm(x)  # LSTM 比 RNN 多一个细胞状态 c_n

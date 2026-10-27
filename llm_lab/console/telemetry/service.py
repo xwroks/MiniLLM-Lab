@@ -9,7 +9,14 @@ from llm_lab.console.store.telemetry import TelemetryRepository
 
 
 class TelemetryService:
-    def __init__(self, provider, repository: TelemetryRepository, active_tasks, max_raw_samples: int = 1800, on_sample=None):
+    def __init__(
+        self,
+        provider,
+        repository: TelemetryRepository,
+        active_tasks,
+        max_raw_samples: int = 1800,
+        on_sample=None,
+    ):
         self.provider = provider
         self.repository = repository
         self.active_tasks = active_tasks

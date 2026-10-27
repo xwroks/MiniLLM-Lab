@@ -168,9 +168,7 @@ KNOWN_ARCHETYPES = set(ARCHETYPE_SECTIONS)
 def test_v1_chapters_declare_valid_archetype():
     for chapter_id, chapter in chapters().items():
         archetype = chapter.get("archetype")
-        assert archetype in KNOWN_ARCHETYPES, (
-            f"{chapter_id} 的 archetype 非法或缺失: {archetype!r}"
-        )
+        assert archetype in KNOWN_ARCHETYPES, f"{chapter_id} 的 archetype 非法或缺失: {archetype!r}"
 
 
 def test_v1_archetype_specific_sections_present():

@@ -26,10 +26,12 @@ def main():
     # [1] 什么是矩阵
     print("[1] 什么是矩阵？")
     print()
-    A = torch.tensor([
-        [1.0, 2.0, 3.0],
-        [4.0, 5.0, 6.0],
-    ])
+    A = torch.tensor(
+        [
+            [1.0, 2.0, 3.0],
+            [4.0, 5.0, 6.0],
+        ]
+    )
     print("  这是一个 2×3 矩阵（2 行 3 列）：")
     print(f"  {A[0].tolist()}")
     print(f"  {A[1].tolist()}")
@@ -40,17 +42,19 @@ def main():
     # [2] 矩阵乘法
     print("[2] 矩阵乘法——行乘列，再相加")
     print()
-    B = torch.tensor([
-        [7.0, 8.0],
-        [9.0, 10.0],
-        [11.0, 12.0],
-    ])
+    B = torch.tensor(
+        [
+            [7.0, 8.0],
+            [9.0, 10.0],
+            [11.0, 12.0],
+        ]
+    )
     C = A @ B  # 2×3 乘 3×2 = 2×2
     print("  A (2×3) @ B (3×2) = C (2×2):")
     print(f"  {C[0].tolist()}")
     print(f"  {C[1].tolist()}")
     print()
-    print(f"  手算验证 C[0][0] = 1×7 + 2×9 + 3×11 = {1*7+2*9+3*11}")
+    print(f"  手算验证 C[0][0] = 1×7 + 2×9 + 3×11 = {1 * 7 + 2 * 9 + 3 * 11}")
     print()
     print("  规则：第一个矩阵的列数 = 第二个矩阵的行数")
     print("  结果矩阵的形状 = (第一个的行数, 第二个的列数)")
@@ -60,10 +64,12 @@ def main():
     print("[3] 线性变换 1：缩放矩阵")
     print()
     point = torch.tensor([1.0, 1.0])  # 平面上一个点
-    scale = torch.tensor([
-        [2.0, 0.0],
-        [0.0, 3.0],
-    ])
+    scale = torch.tensor(
+        [
+            [2.0, 0.0],
+            [0.0, 3.0],
+        ]
+    )
     scaled = scale @ point
     print(f"  原点: {point.tolist()}")
     print("  缩放矩阵: x 放大 2 倍, y 放大 3 倍")
@@ -74,11 +80,14 @@ def main():
     print("[4] 线性变换 2：旋转矩阵")
     print()
     import math
+
     angle = math.pi / 4  # 45 度
-    rotate = torch.tensor([
-        [math.cos(angle), -math.sin(angle)],
-        [math.sin(angle), math.cos(angle)],
-    ])
+    rotate = torch.tensor(
+        [
+            [math.cos(angle), -math.sin(angle)],
+            [math.sin(angle), math.cos(angle)],
+        ]
+    )
     rotated = rotate @ point
     print(f"  原点: {point.tolist()}")
     print(f"  旋转 45° 后: ({rotated[0]:.3f}, {rotated[1]:.3f})")
@@ -110,23 +119,27 @@ def main():
     # [6] 参数量
     print("[6] 参数量直觉")
     print()
-    print(f"  上面这一层的参数量: W (4×3={4*3}) + b (3) = {4*3+3}")
+    print(f"  上面这一层的参数量: W (4×3={4 * 3}) + b (3) = {4 * 3 + 3}")
     print("  大模型一层通常是: 4096×11008 ≈ 4500 万参数")
     print("  70B 模型有 700 亿参数，就是这么一层层堆出来的。")
     print()
 
     # 自检
-    expect([
-        "矩阵是一张数字表格，形状是 行×列",
-        "矩阵乘法：行乘列再相加，形状 (m×n)@(n×k)=(m×k)",
-        "缩放和旋转都可以用矩阵乘法表示",
-        "神经网络每层 = 矩阵乘法 + 偏置 + 激活函数",
-    ])
-    key_points([
-        "矩阵乘法是大模型 90% 以上的计算量",
-        "GPU 之所以快，就是因为专门优化了矩阵乘法",
-        "模型大小 = 所有层的权重矩阵参数之和",
-    ])
+    expect(
+        [
+            "矩阵是一张数字表格，形状是 行×列",
+            "矩阵乘法：行乘列再相加，形状 (m×n)@(n×k)=(m×k)",
+            "缩放和旋转都可以用矩阵乘法表示",
+            "神经网络每层 = 矩阵乘法 + 偏置 + 激活函数",
+        ]
+    )
+    key_points(
+        [
+            "矩阵乘法是大模型 90% 以上的计算量",
+            "GPU 之所以快，就是因为专门优化了矩阵乘法",
+            "模型大小 = 所有层的权重矩阵参数之和",
+        ]
+    )
     print()
     next_step("跑 labs/03_gradient.py，看看模型怎么「学习」")
 

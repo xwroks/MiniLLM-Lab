@@ -47,6 +47,8 @@ async def stop_service(task_id: str, request: Request):
     ):
         raise HTTPException(status_code=409, detail="服务状态已变化")
     revision = runtime.repository.append_action(task.id, attempt.id, "terminate")
-    attempt_dir = runtime.settings.state_dir / "attempts" / task.id / f"attempt-{attempt.attempt_no}"
+    attempt_dir = (
+        runtime.settings.state_dir / "attempts" / task.id / f"attempt-{attempt.attempt_no}"
+    )
     ControlFile(attempt_dir / "control.json").request("terminate", revision)
     return {"id": task.id, "state": "canceling"}

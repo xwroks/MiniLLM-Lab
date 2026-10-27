@@ -99,8 +99,7 @@ def validate_config(config: FullConfig) -> None:
             errors.append(f"{prefix}.seq_len 必须大于 0")
         if stage.micro_batch_size is not None and stage.micro_batch_size <= 0:
             errors.append(f"{prefix}.micro_batch_size 必须大于 0 或为 null")
-        if (stage.gradient_accumulation_steps is not None
-                and stage.gradient_accumulation_steps <= 0):
+        if stage.gradient_accumulation_steps is not None and stage.gradient_accumulation_steps <= 0:
             errors.append(f"{prefix}.gradient_accumulation_steps 必须大于 0 或为 null")
     if config.dpo.beta <= 0:
         errors.append("training.dpo.beta 必须大于 0")
@@ -206,11 +205,7 @@ def estimate_vram_usage(
         act_factor += model_cfg.num_heads * seq_len / model_cfg.hidden_size
 
     act_elements = (
-        micro_batch_size
-        * seq_len
-        * model_cfg.hidden_size
-        * model_cfg.num_layers
-        * act_factor
+        micro_batch_size * seq_len * model_cfg.hidden_size * model_cfg.num_layers * act_factor
     )
     # 4.3 梯度检查点：只保留少数检查点边界的激活，反向时重算其余部分
     if gradient_checkpointing:
@@ -229,15 +224,17 @@ def estimate_vram_usage(
     ref_model_gb = 0
     dpo_extra_act_gb = 0
     if stage == "dpo":
-        ref_model_gb = params * 4 / GB          # ref 模型参数
-        dpo_extra_act_gb = act_gb               # policy 第二次前向（rejected）
+        ref_model_gb = params * 4 / GB  # ref 模型参数
+        dpo_extra_act_gb = act_gb  # policy 第二次前向（rejected）
         total += ref_model_gb + dpo_extra_act_gb
 
     return {
         "model_params_gb": round(params_gb, 2),
         "grads_gb": round(grads_gb, 2),
         "optimizer_gb": round(optimizer_gb, 2),
-        "activations_gb": round(act_gb + dpo_extra_act_gb, 2) if stage == "dpo" else round(act_gb, 2),
+        "activations_gb": round(act_gb + dpo_extra_act_gb, 2)
+        if stage == "dpo"
+        else round(act_gb, 2),
         "fixed_gb": round(fixed_gb, 2),
         "ref_model_gb": round(ref_model_gb, 2),
         "total_gb": round(total, 2),
@@ -288,7 +285,10 @@ def auto_calculate_batch_size(
     best = 1
     while batch <= 128:  # 128 为上限保护
         usage = estimate_vram_usage(
-            model_cfg, batch, seq_len, stage,
+            model_cfg,
+            batch,
+            seq_len,
+            stage,
             precision=precision,
             gradient_checkpointing=gradient_checkpointing,
             use_sdpa=use_sdpa,
@@ -351,11 +351,15 @@ def print_vram_budget(config: FullConfig, show_profile: bool = True) -> None:
             print(line)
     print("-" * 60)
     print(f"显存预算: {limit_source}")
-    print(f"混合精度: {precision.upper()} | SDPA/Flash注意力: {'是' if use_sdpa else '否'} | "
-          f"梯度检查点: {'是' if checkpointing else '否'}")
-    print(f"模型档位: hidden={config.model.hidden_size}, "
-          f"layers={config.model.num_layers}, "
-          f"~{estimate_model_params(config.model)/1e6:.1f}M params")
+    print(
+        f"混合精度: {precision.upper()} | SDPA/Flash注意力: {'是' if use_sdpa else '否'} | "
+        f"梯度检查点: {'是' if checkpointing else '否'}"
+    )
+    print(
+        f"模型档位: hidden={config.model.hidden_size}, "
+        f"layers={config.model.num_layers}, "
+        f"~{estimate_model_params(config.model) / 1e6:.1f}M params"
+    )
     print("-" * 60)
 
     stage_keys = [
@@ -400,8 +404,10 @@ def print_vram_budget(config: FullConfig, show_profile: bool = True) -> None:
         print(f"\n[{stage_name}]")
         print(f"  micro_batch_size: {batch} ({batch_source})")
         print(f"  seq_len: {stage_cfg.seq_len}")
-        print(f"  预估总显存: {usage['total_gb']:.2f} GB "
-              + (f"({ratio*100:.1f}%) {status}" if hw.has_cuda else status))
+        print(
+            f"  预估总显存: {usage['total_gb']:.2f} GB "
+            + (f"({ratio * 100:.1f}%) {status}" if hw.has_cuda else status)
+        )
         print(f"    - 模型参数: {usage['model_params_gb']:.2f} GB")
         print(f"    - 梯度: {usage['grads_gb']:.2f} GB")
         print(f"    - 优化器: {usage['optimizer_gb']:.2f} GB")
@@ -410,11 +416,14 @@ def print_vram_budget(config: FullConfig, show_profile: bool = True) -> None:
             print(f"    - DPO ref 模型: {usage['ref_model_gb']:.2f} GB")
 
     if not hw.has_cuda:
-        print("\nℹ️  当前为 CPU：上表是按一张 8GB 现代 GPU、bf16 混合精度估算的理论参考，仅用于理解显存构成；")
+        print(
+            "\nℹ️  当前为 CPU：上表是按一张 8GB 现代 GPU、bf16 混合精度估算的理论参考，仅用于理解显存构成；"
+        )
         print("    CPU 实际训练会固定 micro_batch_size=2、使用 fp32（慢，只用于跑通流程）。")
         print("    安装 CUDA 版 PyTorch 后，这里会按真实显存自动估算，并在训练前实测校准。")
         # 统一的醒目 CPU 兜底警告（含如何安装 GPU 版 PyTorch）
         from core.hardware import cpu_fallback_notice
+
         cpu_fallback_notice()
 
     print("\n" + "=" * 60)

@@ -137,13 +137,13 @@ uv run python labs/02_matrix.py
 # 1) 线性变换：缩放矩阵作用在平面上的点
 point = torch.tensor([1.0, 1.0])
 scale = torch.tensor([[2.0, 0.0], [0.0, 3.0]])  # x 放大 2 倍，y 放大 3 倍
-scaled = scale @ point                           # → tensor([2., 3.])
+scaled = scale @ point  # → tensor([2., 3.])
 
 # 2) 神经网络的一层：1×4 输入 → 1×3 输出
-x = torch.randn(1, 4)      # 1 个样本，4 个特征
-W = torch.randn(4, 3)      # 权重：把 4 维变成 3 维
-b = torch.randn(3)         # 偏置：每个输出维度一个
-y = x @ W + b              # → 1×3
+x = torch.randn(1, 4)  # 1 个样本，4 个特征
+W = torch.randn(4, 3)  # 权重：把 4 维变成 3 维
+b = torch.randn(3)  # 偏置：每个输出维度一个
+y = x @ W + b  # → 1×3
 ```
 
 `@` 是矩阵乘法的简写。缩放矩阵 `[[2,0],[0,3]]` 把点 `[1,1]` 变成 `[2,3]`；神经网络每一层就是 `输出 = 激活(输入 @ 权重 + 偏置)`，矩阵乘法是核心计算。

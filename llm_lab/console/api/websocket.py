@@ -48,4 +48,3 @@ async def event_stream(websocket: WebSocket):
             await asyncio.sleep(0.1)
     except (WebSocketDisconnect, asyncio.CancelledError):
         return
-

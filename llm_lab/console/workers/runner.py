@@ -43,10 +43,7 @@ def _run_prepare(spec: PrepareTaskSpec) -> None:
     config = load_config(resolve_config_ref(spec.config_ref))
     prepare_all(
         dataset_size=config.dataset_size,
-        seq_lens={
-            stage: getattr(config, stage).seq_len
-            for stage in ("pretrain", "sft", "dpo")
-        },
+        seq_lens={stage: getattr(config, stage).seq_len for stage in ("pretrain", "sft", "dpo")},
         offline=spec.offline,
         dataset_files=config.data.files,
         raw_dir=config.data.raw_dir,
@@ -80,9 +77,7 @@ def run_task(task_path: Path, attempt_dir: Path) -> int:
             result = run_train_worker(
                 spec,
                 attempt_dir,
-                event_sink=lambda event: writer.emit(
-                    event.name, "info", event.payload
-                ),
+                event_sink=lambda event: writer.emit(event.name, "info", event.payload),
             )
             payload = result.to_dict()
             _write_atomic_json(attempt_dir / "result.json", payload)

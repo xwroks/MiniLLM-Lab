@@ -11,7 +11,7 @@
 <body data-chapter="ch29">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -204,20 +204,20 @@
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">for step in range(1, max_steps + 1):
-    name, arguments = plan(task, history)          # 决策
+    name, arguments = plan(task, history)  # 决策
     signature = (name, str(sorted(arguments.items())))
 
-    if signature in seen:                          # 重复检测
+    if signature in seen:  # 重复检测
         return &quot;检测到重复调用，已停止，避免死循环。&quot;
     seen.add(signature)
 
     if TOOLS[name][&quot;dangerous&quot;] and not arguments.get(&quot;confirmed&quot;):
-        return f&quot;拒绝执行 {name}：需要人工确认。&quot;   # 权限在执行前
+        return f&quot;拒绝执行 {name}：需要人工确认。&quot;  # 权限在执行前
 
     try:
         observation = TOOLS[name][&quot;handler&quot;](**arguments)
     except TimeoutError as error:
-        observation = f&quot;错误：{error}&quot;             # 错误变成观察
+        observation = f&quot;错误：{error}&quot;  # 错误变成观察
 </code></pre>
 </div><p>四个设计点：</p>
 <ul>

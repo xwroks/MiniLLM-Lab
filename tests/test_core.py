@@ -59,11 +59,13 @@ def test_config_loading():
 
     # 未指定显存（CPU / 自动）时给出保守 batch
     batch_size = auto_calculate_batch_size(
-        config.model, None, config.pretrain.seq_len,
+        config.model,
+        None,
+        config.pretrain.seq_len,
     )
     assert batch_size >= 1, "batch_size 应该至少是 1"
 
-    print(f"  ✅ 配置加载正常 (~{params/1e6:.1f}M, 自动 batch={batch_size})")
+    print(f"  ✅ 配置加载正常 (~{params / 1e6:.1f}M, 自动 batch={batch_size})")
 
 
 def test_model_forward():
@@ -72,8 +74,12 @@ def test_model_forward():
     from llm_lab.model.architecture import LLMConfig, LLMForCausalLM, generate
 
     config = LLMConfig(
-        hidden_size=256, num_layers=2, num_heads=4,
-        num_kv_heads=2, vocab_size=6400, max_seq_len=64,
+        hidden_size=256,
+        num_layers=2,
+        num_heads=4,
+        num_kv_heads=2,
+        vocab_size=6400,
+        max_seq_len=64,
     )
     model = LLMForCausalLM(config)
 
@@ -119,7 +125,9 @@ def test_vram_calculation():
     print("\n[4/11] 测试显存计算与优化估算...")
     from core.config import ModelConfig, estimate_vram_usage
 
-    config = ModelConfig(hidden_size=256, num_layers=4, num_heads=4, num_kv_heads=2, vocab_size=6400)
+    config = ModelConfig(
+        hidden_size=256, num_layers=4, num_heads=4, num_kv_heads=2, vocab_size=6400
+    )
     usage = estimate_vram_usage(config, micro_batch_size=2, seq_len=128)
     assert usage["total_gb"] > 0
 
@@ -134,16 +142,21 @@ def test_vram_calculation():
     # 1) AMP(bf16) 激活值应约为 fp32 的一半
     assert bf16["activations_gb"] < fp32["activations_gb"], "bf16 激活显存应小于 fp32"
     # 2) 梯度检查点应进一步显著降低激活显存
-    cp = estimate_vram_usage(config, 4, 128, precision="bf16",
-                            gradient_checkpointing=True, use_sdpa=True)
+    cp = estimate_vram_usage(
+        config, 4, 128, precision="bf16", gradient_checkpointing=True, use_sdpa=True
+    )
     assert cp["activations_gb"] < bf16["activations_gb"], "开检查点后激活显存应更小"
     # 3) 手写注意力（物化 seq×seq）应不小于 SDPA
     manual = estimate_vram_usage(config, 4, 128, precision="bf16", use_sdpa=False)
     assert manual["total_gb"] >= bf16["total_gb"], "手写注意力显存不应低于 SDPA"
 
-    print(f"  ✅ 显存计算正常 (pretrain={usage['total_gb']:.2f}GB, dpo={usage_dpo['total_gb']:.2f}GB)")
-    print(f"     激活显存 fp32={fp32['activations_gb']:.3f} > bf16={bf16['activations_gb']:.3f} "
-          f"> bf16+检查点={cp['activations_gb']:.3f} GB")
+    print(
+        f"  ✅ 显存计算正常 (pretrain={usage['total_gb']:.2f}GB, dpo={usage_dpo['total_gb']:.2f}GB)"
+    )
+    print(
+        f"     激活显存 fp32={fp32['activations_gb']:.3f} > bf16={bf16['activations_gb']:.3f} "
+        f"> bf16+检查点={cp['activations_gb']:.3f} GB"
+    )
 
 
 def test_lr_schedule():
@@ -167,7 +180,7 @@ def test_lr_schedule():
     for a, b in zip(lrs, lrs[1:], strict=False):
         assert b <= a + 1e-9, "warmup 后 lr 应递减"
 
-    print(f"  ✅ 学习率调度正常 (0 -> {base_lr} -> {base_lr*0.1})")
+    print(f"  ✅ 学习率调度正常 (0 -> {base_lr} -> {base_lr * 0.1})")
 
 
 def test_dpo_loss():
@@ -202,7 +215,9 @@ def test_checkpoint_save_load():
     from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
     from llm_lab.training.engine import load_checkpoint, save_checkpoint
 
-    config = LLMConfig(hidden_size=64, num_layers=1, num_heads=2, num_kv_heads=1, vocab_size=100, max_seq_len=16)
+    config = LLMConfig(
+        hidden_size=64, num_layers=1, num_heads=2, num_kv_heads=1, vocab_size=100, max_seq_len=16
+    )
     model1 = LLMForCausalLM(config)
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -214,7 +229,9 @@ def test_checkpoint_save_load():
             model2 = load_checkpoint(model2, "test", use_best=True)
 
             # 验证权重一致
-            for (n1, p1), (n2, p2) in zip(model1.named_parameters(), model2.named_parameters(), strict=True):
+            for (n1, p1), (n2, p2) in zip(
+                model1.named_parameters(), model2.named_parameters(), strict=True
+            ):
                 assert n1 == n2 and torch.equal(p1, p2), f"权重 {n1} 加载后不一致"
 
             assert (Path(tmpdir) / "test_best.pth").exists(), "best checkpoint 应存在"
@@ -257,8 +274,8 @@ def test_hardware_runtime():
 
     # 梯度累积步数：目标 32，micro=8 -> 累积 4 步
     assert compute_accumulation_steps(8, 32) == 4
-    assert compute_accumulation_steps(6, 32) == 6   # 向上取整（32/6=5.33 -> 6）
-    assert compute_accumulation_steps(0, 32) == 1   # 非法输入兜底
+    assert compute_accumulation_steps(6, 32) == 6  # 向上取整（32/6=5.33 -> 6）
+    assert compute_accumulation_steps(0, 32) == 1  # 非法输入兜底
     assert compute_accumulation_steps(64, 32) == 1  # micro 已超过目标，不拆分
 
     # autocast 上下文在 CPU 上也应能正常进入、不报错
@@ -292,8 +309,9 @@ def test_stage_plan():
     cfg.pretrain.seq_len = 32
     cfg.hardware.target_effective_batch_size = 4
 
-    mcfg = LLMConfig(hidden_size=64, num_layers=2, num_heads=4,
-                          num_kv_heads=2, vocab_size=256, max_seq_len=32)
+    mcfg = LLMConfig(
+        hidden_size=64, num_layers=2, num_heads=4, num_kv_heads=2, vocab_size=256, max_seq_len=32
+    )
     model = LLMForCausalLM(mcfg)
 
     plan, hw = build_stage_plan(cfg, "pretrain", cfg.pretrain, cfg.model, model=model)
@@ -309,9 +327,11 @@ def test_stage_plan():
     else:
         assert plan.device == "cuda"
 
-    print(f"  ✅ build_stage_plan 正常 (device={plan.device}, precision={plan.precision}, "
-          f"micro={plan.micro_batch_size}, accum={plan.accumulation_steps}, "
-          f"effective={plan.effective_batch_size}, 实测={plan.calibrated})")
+    print(
+        f"  ✅ build_stage_plan 正常 (device={plan.device}, precision={plan.precision}, "
+        f"micro={plan.micro_batch_size}, accum={plan.accumulation_steps}, "
+        f"effective={plan.effective_batch_size}, 实测={plan.calibrated})"
+    )
 
 
 def test_kv_cache():
@@ -320,8 +340,9 @@ def test_kv_cache():
     from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 
     torch.manual_seed(0)
-    mcfg = LLMConfig(hidden_size=64, num_layers=2, num_heads=4,
-                          num_kv_heads=2, vocab_size=256, max_seq_len=64)
+    mcfg = LLMConfig(
+        hidden_size=64, num_layers=2, num_heads=4, num_kv_heads=2, vocab_size=256, max_seq_len=64
+    )
     model = LLMForCausalLM(mcfg)
     model.eval()
 
@@ -355,8 +376,9 @@ def test_gradient_checkpointing():
 
     torch.manual_seed(0)
     # 必须用【多层】模型：单层无法暴露"检查点重算时循环闭包误用最后一层"的问题
-    mcfg = LLMConfig(hidden_size=64, num_layers=4, num_heads=4,
-                          num_kv_heads=2, vocab_size=256, max_seq_len=32)
+    mcfg = LLMConfig(
+        hidden_size=64, num_layers=4, num_heads=4, num_kv_heads=2, vocab_size=256, max_seq_len=32
+    )
     ids = torch.randint(0, 256, (2, 32))
 
     # 参考：普通前向 + 反向（fp32，梯度精确）
@@ -380,16 +402,18 @@ def test_gradient_checkpointing():
     assert len(missing) == 0, f"这些参数没有梯度: {missing}"
 
     # 2) 检查点只是重算激活，前向 loss 应与普通前向一致
-    assert abs(out["loss"].item() - ref_loss) < 1e-4, \
+    assert abs(out["loss"].item() - ref_loss) < 1e-4, (
         f"检查点前向 loss 应与普通前向一致: {out['loss'].item()} vs {ref_loss}"
+    )
 
     # 3) 【关键回归守护】逐层梯度数值必须一致。
     #    若检查点在层循环里用闭包直接引用循环变量 layer，反向重算会全部落到最后一层，
     #    此时前向 loss 仍正确、参数也"有梯度"，但前面层梯度是错的——只有逐层比对才能抓到。
     worst = 0.0
     worst_name = ""
-    for (_n_ref, p_ref), (n_cp, p_cp) in zip(model_ref.named_parameters(),
-                                              model.named_parameters(), strict=True):
+    for (_n_ref, p_ref), (n_cp, p_cp) in zip(
+        model_ref.named_parameters(), model.named_parameters(), strict=True
+    ):
         if p_ref.grad is not None and p_cp.grad is not None:
             d = (p_ref.grad - p_cp.grad).abs().max().item()
             if d > worst:
@@ -403,8 +427,10 @@ def test_gradient_checkpointing():
     model.gradient_checkpointing_disable()
     assert model.gradient_checkpointing is False
 
-    print(f"  ✅ 梯度检查点正常 (loss={out['loss'].item():.4f} 一致、全部参数有梯度、"
-          f"逐层梯度最大误差 {worst:.1e})")
+    print(
+        f"  ✅ 梯度检查点正常 (loss={out['loss'].item():.4f} 一致、全部参数有梯度、"
+        f"逐层梯度最大误差 {worst:.1e})"
+    )
 
 
 def main():
@@ -448,6 +474,7 @@ def main():
         print("=" * 60)
         print(f"  错误: {e}")
         import traceback
+
         traceback.print_exc()
         sys.exit(1)
 

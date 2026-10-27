@@ -1,4 +1,5 @@
 """无副作用的训练就绪检查。"""
+
 from __future__ import annotations
 
 import json
@@ -16,9 +17,13 @@ DATA_KEYS = {
     "dpo": ("chosen_input_ids", "chosen_labels", "rejected_input_ids", "rejected_labels"),
 }
 
-def validate_stage_data(stage: str, processed_dir: str | Path,
-                        expected_seq_len: int | None = None,
-                        expected_tokenizer_fingerprint: str | None = None) -> CheckResult:
+
+def validate_stage_data(
+    stage: str,
+    processed_dir: str | Path,
+    expected_seq_len: int | None = None,
+    expected_tokenizer_fingerprint: str | None = None,
+) -> CheckResult:
     root = Path(processed_dir)
     meta_path = root / f"{stage}_meta.json"
     try:
@@ -30,8 +35,10 @@ def validate_stage_data(stage: str, processed_dir: str | Path,
             raise ValueError("count 和 seq_len 必须大于 0")
         if expected_seq_len is not None and seq_len != expected_seq_len:
             raise ValueError(f"seq_len={seq_len}，配置要求 {expected_seq_len}")
-        if (expected_tokenizer_fingerprint is not None
-                and meta.get("tokenizer_fingerprint") != expected_tokenizer_fingerprint):
+        if (
+            expected_tokenizer_fingerprint is not None
+            and meta.get("tokenizer_fingerprint") != expected_tokenizer_fingerprint
+        ):
             raise ValueError("tokenizer fingerprint 不一致")
         files = meta.get("files")
         if not isinstance(files, dict):
@@ -52,10 +59,19 @@ def validate_stage_data(stage: str, processed_dir: str | Path,
             if not path.is_file() or path.stat().st_size != expected_bytes:
                 raise ValueError(f"{lengths} 大小不正确")
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
-        return CheckResult(f"data.{stage}", "fail", f"{stage} 数据不可用: {exc}",
-                           remediation="运行 LLM-Lab prepare 后重试")
-    return CheckResult(f"data.{stage}", "pass", f"{count} 条，seq_len={seq_len}",
-                       details={"count": count, "seq_len": seq_len, "meta": meta_path.name})
+        return CheckResult(
+            f"data.{stage}",
+            "fail",
+            f"{stage} 数据不可用: {exc}",
+            remediation="运行 LLM-Lab prepare 后重试",
+        )
+    return CheckResult(
+        f"data.{stage}",
+        "pass",
+        f"{count} 条，seq_len={seq_len}",
+        details={"count": count, "seq_len": seq_len, "meta": meta_path.name},
+    )
+
 
 def check_writable_directory(path: Path) -> CheckResult:
     existing = path
@@ -63,10 +79,12 @@ def check_writable_directory(path: Path) -> CheckResult:
         existing = existing.parent
     writable = existing.is_dir() and os.access(existing, os.W_OK)
     return CheckResult(
-        "filesystem.writable", "pass" if writable else "fail",
+        "filesystem.writable",
+        "pass" if writable else "fail",
         f"可写: {path.name}" if writable else f"目录不可写: {path}",
         remediation=None if writable else "为项目输出目录授予写权限",
     )
+
 
 def check_disk(path: Path, required_gb: float) -> CheckResult:
     existing = path
@@ -74,10 +92,14 @@ def check_disk(path: Path, required_gb: float) -> CheckResult:
         existing = existing.parent
     free_gb = shutil.disk_usage(existing).free / 1024**3
     status = "pass" if free_gb >= required_gb else "fail"
-    return CheckResult("filesystem.disk", status,
-                       f"可用 {free_gb:.1f} GB，最低要求 {required_gb:.1f} GB",
-                       details={"free_gb": round(free_gb, 3), "required_gb": required_gb},
-                       remediation=None if status == "pass" else "释放磁盘空间或更换输出盘")
+    return CheckResult(
+        "filesystem.disk",
+        status,
+        f"可用 {free_gb:.1f} GB，最低要求 {required_gb:.1f} GB",
+        details={"free_gb": round(free_gb, 3), "required_gb": required_gb},
+        remediation=None if status == "pass" else "释放磁盘空间或更换输出盘",
+    )
+
 
 def check_port(port: int = 8998) -> CheckResult:
     try:
@@ -85,20 +107,31 @@ def check_port(port: int = 8998) -> CheckResult:
             sock.bind(("127.0.0.1", port))
         return CheckResult("service.port", "pass", f"127.0.0.1:{port} 可用")
     except OSError as exc:
-        return CheckResult("service.port", "warn", f"端口 {port} 已占用: {exc}",
-                           remediation="停止已有服务或为 serve 指定其他端口")
+        return CheckResult(
+            "service.port",
+            "warn",
+            f"端口 {port} 已占用: {exc}",
+            remediation="停止已有服务或为 serve 指定其他端口",
+        )
+
 
 def validate_checkpoint(stage: str, checkpoint_dir: Path) -> CheckResult:
     path = checkpoint_dir / f"{stage}_best.pth"
     if not path.is_file() or path.stat().st_size <= 0:
-        return CheckResult(f"checkpoint.{stage}", "fail", f"缺少 {path.name}",
-                           remediation=f"先完成 {stage} 训练")
+        return CheckResult(
+            f"checkpoint.{stage}", "fail", f"缺少 {path.name}", remediation=f"先完成 {stage} 训练"
+        )
     try:
         import torch
+
         payload: Any = torch.load(path, map_location="cpu", weights_only=True)
         if not isinstance(payload, dict) or not payload:
             raise ValueError("权重映射为空")
     except Exception as exc:
-        return CheckResult(f"checkpoint.{stage}", "fail", f"{path.name} 无法读取: {exc}",
-                           remediation=f"重新完成 {stage} 训练或恢复有效 checkpoint")
+        return CheckResult(
+            f"checkpoint.{stage}",
+            "fail",
+            f"{path.name} 无法读取: {exc}",
+            remediation=f"重新完成 {stage} 训练或恢复有效 checkpoint",
+        )
     return CheckResult(f"checkpoint.{stage}", "pass", f"{path.name} 可读取")

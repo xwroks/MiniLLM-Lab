@@ -19,8 +19,12 @@ def tiny_engine(max_seq_len=32):
 
     tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
     config = LLMConfig(
-        hidden_size=32, num_layers=1, num_heads=4, num_kv_heads=2,
-        vocab_size=len(tokenizer), max_seq_len=max_seq_len,
+        hidden_size=32,
+        num_layers=1,
+        num_heads=4,
+        num_kv_heads=2,
+        vocab_size=len(tokenizer),
+        max_seq_len=max_seq_len,
     )
     return GenerationEngine(LLMForCausalLM(config), tokenizer)
 
@@ -70,25 +74,34 @@ def test_context_budget_keeps_system_and_recent_messages():
     assert len(token_ids) <= 32
     assert len(fitted) < len(messages)
 
+
 def test_stream_does_not_leak_multi_token_stop_string():
     from llm_lab.inference import GenerationEngine, GenerationRequest
 
     class Tokenizer:
         eos_token_id = 9
+
         def decode(self, ids, skip_special_tokens=True):
             return {1: "a", 2: "b", 3: "c"}.get(ids[0], "")
+
     class Model(torch.nn.Module):
         def __init__(self):
             super().__init__()
             self.anchor = torch.nn.Parameter(torch.zeros(1))
             self.config = type("Config", (), {"max_seq_len": 8})()
+
         def forward(self, input_ids, past_key_values=None, use_cache=False):
             return {"logits": torch.zeros(1, input_ids.shape[1], 10), "past_key_values": []}
+
     values = iter([torch.tensor([[1]]), torch.tensor([[2]]), torch.tensor([[3]])])
-    with patch("llm_lab.inference.generation._sample_next_token", side_effect=lambda *args: next(values)):
-        chunks = list(GenerationEngine(Model(), Tokenizer()).stream(
-            GenerationRequest(input_ids=[0], max_tokens=3, stop="ab")
-        ))
+    with patch(
+        "llm_lab.inference.generation._sample_next_token", side_effect=lambda *args: next(values)
+    ):
+        chunks = list(
+            GenerationEngine(Model(), Tokenizer()).stream(
+                GenerationRequest(input_ids=[0], max_tokens=3, stop="ab")
+            )
+        )
     assert "".join(chunk.text for chunk in chunks) == ""
     assert chunks[-1].finish_reason == "stop"
 

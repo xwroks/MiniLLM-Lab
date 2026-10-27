@@ -133,8 +133,8 @@ uv run python labs/08_backprop.py
 ```python
 x = torch.tensor(2.0, requires_grad=True)
 g = 2 * x + 1  # 中间函数，x=2 时 g=5
-y = g ** 2     # 最终输出，y=25
-y.backward()   # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
+y = g**2  # 最终输出，y=25
+y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
 print(x.grad)  # 20.0（链式法则自动完成）
 ```
         

@@ -59,9 +59,7 @@ def transition(state: TaskState, action: TaskAction) -> TaskState:
 
 def allowed_actions(state: TaskState, task_type: str) -> frozenset[TaskAction]:
     actions = {
-        action
-        for (source, action), _target in _ACTION_TRANSITIONS.items()
-        if source is state
+        action for (source, action), _target in _ACTION_TRANSITIONS.items() if source is state
     }
     if not task_type.startswith("train."):
         actions.discard(TaskAction.PAUSE)

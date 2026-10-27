@@ -14,37 +14,42 @@ if not exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
 
 set "STEP=1"
 
-echo [STEP %STEP%/7] ruff check
+echo [STEP %STEP%/8] ruff check
 uv run ruff check .
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/7] pytest
+echo [STEP %STEP%/8] ruff format check
+uv run ruff format --check .
+if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/8] pytest
 uv run pytest -q
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/7] docs link and anchor audit
+echo [STEP %STEP%/8] docs link and anchor audit
 uv run python scripts\audit\check_links.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/7] docs command audit
+echo [STEP %STEP%/8] docs command audit
 uv run python scripts\audit\check_commands.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/7] regenerate exercise table from labs
+echo [STEP %STEP%/8] regenerate exercise table from labs
 uv run python scripts\generate_exercises.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/7] rebuild tutorial site
+echo [STEP %STEP%/8] rebuild tutorial site
 uv run python docs\v1\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/7] verify committed site matches sources
+echo [STEP %STEP%/8] verify committed site matches sources
 uv run pytest -q tests\test_v1_tutorial.py
 if errorlevel 1 exit /b 1
 

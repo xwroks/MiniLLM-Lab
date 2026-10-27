@@ -26,12 +26,8 @@ def test_state_compare_and_set_detects_race(tmp_path):
     repository = make_repository(tmp_path)
     task = repository.create(DoctorTaskSpec(), "key")
 
-    assert repository.compare_and_set_state(
-        task.id, TaskState.QUEUED, TaskState.PREPARING
-    )
-    assert not repository.compare_and_set_state(
-        task.id, TaskState.QUEUED, TaskState.RUNNING
-    )
+    assert repository.compare_and_set_state(task.id, TaskState.QUEUED, TaskState.PREPARING)
+    assert not repository.compare_and_set_state(task.id, TaskState.QUEUED, TaskState.RUNNING)
     assert repository.get(task.id).state is TaskState.PREPARING
 
 
@@ -41,9 +37,7 @@ def test_concurrent_duplicate_key_creates_one_task(tmp_path):
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = list(
             pool.map(
-                lambda _index: repository.create(
-                    DoctorTaskSpec(), "concurrent-key"
-                ),
+                lambda _index: repository.create(DoctorTaskSpec(), "concurrent-key"),
                 range(2),
             )
         )
@@ -57,12 +51,8 @@ def test_event_sequence_is_unique_per_attempt(tmp_path):
     task = repository.create(DoctorTaskSpec(), "event-key")
     attempt = repository.create_attempt(task.id)
 
-    first = repository.append_event(
-        task.id, attempt.id, 1, "worker.started", "info", {}
-    )
-    duplicate = repository.append_event(
-        task.id, attempt.id, 1, "worker.started", "info", {}
-    )
+    first = repository.append_event(task.id, attempt.id, 1, "worker.started", "info", {})
+    duplicate = repository.append_event(task.id, attempt.id, 1, "worker.started", "info", {})
 
     assert first.id == duplicate.id
     assert repository.events_after(0)[0].sequence == 1

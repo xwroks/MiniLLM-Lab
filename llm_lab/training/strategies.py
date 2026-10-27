@@ -66,9 +66,7 @@ def sequence_log_probs(model, input_ids: torch.Tensor, labels: torch.Tensor) -> 
     shifted = labels[:, 1:]
     mask = shifted.ne(-100)
     safe_labels = shifted.clamp(min=0)
-    token_log_probs = F.log_softmax(logits, dim=-1).gather(
-        2, safe_labels.unsqueeze(-1)
-    ).squeeze(-1)
+    token_log_probs = F.log_softmax(logits, dim=-1).gather(2, safe_labels.unsqueeze(-1)).squeeze(-1)
     return (token_log_probs * mask).sum(dim=-1)
 
 
@@ -82,8 +80,7 @@ def dpo_loss(
     chosen_rewards = beta * (policy_chosen_logps - ref_chosen_logps).detach()
     rejected_rewards = beta * (policy_rejected_logps - ref_rejected_logps).detach()
     logits = beta * (
-        (policy_chosen_logps - ref_chosen_logps)
-        - (policy_rejected_logps - ref_rejected_logps)
+        (policy_chosen_logps - ref_chosen_logps) - (policy_rejected_logps - ref_rejected_logps)
     )
     loss = -F.logsigmoid(logits).mean()
     return loss, chosen_rewards.mean(), rejected_rewards.mean()
@@ -105,7 +102,11 @@ class DPOStrategy(StageStrategy):
             raise ValueError("DPO 需要参考模型或参考缓存")
         chosen_ids, chosen_labels, rejected_ids, rejected_labels = batch[:4]
         indices = batch[4] if len(batch) > 4 else None
-        use_cache = context.reference_cache is not None and indices is not None and self.reference_mode != "online"
+        use_cache = (
+            context.reference_cache is not None
+            and indices is not None
+            and self.reference_mode != "online"
+        )
         if use_cache:
             ref_chosen, ref_rejected = context.reference_cache.get(indices)
             ref_chosen = ref_chosen.to(chosen_ids.device)
@@ -117,7 +118,9 @@ class DPOStrategy(StageStrategy):
                 raise ValueError("DPO 在线模式需要 reference_model")
             with torch.no_grad():
                 ref_chosen = sequence_log_probs(context.reference_model, chosen_ids, chosen_labels)
-                ref_rejected = sequence_log_probs(context.reference_model, rejected_ids, rejected_labels)
+                ref_rejected = sequence_log_probs(
+                    context.reference_model, rejected_ids, rejected_labels
+                )
         policy_chosen = sequence_log_probs(model, chosen_ids, chosen_labels)
         policy_rejected = sequence_log_probs(model, rejected_ids, rejected_labels)
         loss, chosen_reward, rejected_reward = dpo_loss(
@@ -132,8 +135,7 @@ class DPOStrategy(StageStrategy):
                 "rejected_reward": float(rejected_reward),
                 "reward_margin": float(margin),
                 "preference_accuracy": float(
-                    (policy_chosen - policy_rejected > ref_chosen - ref_rejected)
-                    .float().mean()
+                    (policy_chosen - policy_rejected > ref_chosen - ref_rejected).float().mean()
                 ),
             },
         )

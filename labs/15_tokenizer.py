@@ -80,17 +80,21 @@ def main():
     print()
 
     # 自检
-    expect([
-        "每个句子被编码成了一串数字 id",
-        "解码后能还原成原来的中文",
-        "句子越长，token 数量越多",
-        "有 BOS/EOS/PAD 等特殊 token",
-    ])
-    key_points([
-        "大模型眼里，文字就是一串数字 id",
-        "Token 是模型和文字之间的桥梁",
-        "编码 = 文字变数字，解码 = 数字变文字",
-    ])
+    expect(
+        [
+            "每个句子被编码成了一串数字 id",
+            "解码后能还原成原来的中文",
+            "句子越长，token 数量越多",
+            "有 BOS/EOS/PAD 等特殊 token",
+        ]
+    )
+    key_points(
+        [
+            "大模型眼里，文字就是一串数字 id",
+            "Token 是模型和文字之间的桥梁",
+            "编码 = 文字变数字，解码 = 数字变文字",
+        ]
+    )
     print()
     next_step("跑 labs/16_encoder_decoder.py，理解编码器和解码器的区别")
 

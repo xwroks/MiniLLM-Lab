@@ -1,4 +1,5 @@
 """受控并发的 OpenAI Chat Completions 子集。"""
+
 import asyncio
 import json
 import logging
@@ -15,16 +16,19 @@ from .schemas import ChatCompletionRequest
 LOGGER = logging.getLogger(__name__)
 _END = object()
 
+
 def _next_or_end(iterator):
     try:
         return next(iterator)
     except StopIteration:
         return _END
 
+
 def _sse(payload) -> str:
     if isinstance(payload, str):
         return f"data: {payload}\n\n"
     return f"data: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
+
 
 def create_app(engine, model_name: str, max_concurrency: int = 1) -> FastAPI:
     if max_concurrency <= 0:
@@ -55,26 +59,47 @@ def create_app(engine, model_name: str, max_concurrency: int = 1) -> FastAPI:
                     validate(generation_request)
                 except ValueError as exc:
                     raise HTTPException(status_code=400, detail=str(exc)) from exc
+
             async def event_stream():
                 iterator = None
                 try:
                     async with semaphore:
                         iterator = engine.stream(generation_request)
-                        yield _sse({
-                            "id": completion_id, "object": "chat.completion.chunk",
-                            "created": created, "model": model_name,
-                            "choices": [{"index": 0, "delta": {"role": "assistant"}, "finish_reason": None}],
-                        })
+                        yield _sse(
+                            {
+                                "id": completion_id,
+                                "object": "chat.completion.chunk",
+                                "created": created,
+                                "model": model_name,
+                                "choices": [
+                                    {
+                                        "index": 0,
+                                        "delta": {"role": "assistant"},
+                                        "finish_reason": None,
+                                    }
+                                ],
+                            }
+                        )
                         while True:
                             chunk = await asyncio.to_thread(_next_or_end, iterator)
                             if chunk is _END:
                                 break
                             delta = {"content": chunk.text} if chunk.text else {}
-                            yield _sse({
-                                "id": completion_id, "object": "chat.completion.chunk",
-                                "created": created, "model": model_name,
-                                "choices": [{"index": 0, "delta": delta, "finish_reason": chunk.finish_reason}],
-                            })
+                            yield _sse(
+                                {
+                                    "id": completion_id,
+                                    "object": "chat.completion.chunk",
+                                    "created": created,
+                                    "model": model_name,
+                                    "choices": [
+                                        {
+                                            "index": 0,
+                                            "delta": delta,
+                                            "finish_reason": chunk.finish_reason,
+                                        }
+                                    ],
+                                }
+                            )
                         yield _sse("[DONE]")
                 except asyncio.CancelledError:
                     raise
@@ -85,6 +110,7 @@ def create_app(engine, model_name: str, max_concurrency: int = 1) -> FastAPI:
                     close = getattr(iterator, "close", None)
                     if close is not None:
                         close()
+
             return StreamingResponse(event_stream(), media_type="text/event-stream")
         try:
             async with semaphore:
@@ -96,7 +122,18 @@ def create_app(engine, model_name: str, max_concurrency: int = 1) -> FastAPI:
             "object": "chat.completion",
             "created": created,
             "model": model_name,
-            "choices": [{"index": 0, "message": {"role": "assistant", "content": result.text}, "finish_reason": result.finish_reason}],
-            "usage": {"prompt_tokens": result.prompt_tokens, "completion_tokens": result.completion_tokens, "total_tokens": result.total_tokens},
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": result.text},
+                    "finish_reason": result.finish_reason,
+                }
+            ],
+            "usage": {
+                "prompt_tokens": result.prompt_tokens,
+                "completion_tokens": result.completion_tokens,
+                "total_tokens": result.total_tokens,
+            },
         }
+
     return app

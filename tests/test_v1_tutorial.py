@@ -43,7 +43,9 @@ def test_v1_sources_have_unique_metadata_and_existing_labs():
         for lab in chapter.get("labs") or []:
             assert (ROOT / lab).is_file(), f"{chapter['id']} 引用了不存在的 lab: {lab}"
         for experiment in chapter.get("experiments") or []:
-            assert (ROOT / experiment).is_file(), f"{chapter['id']} 引用了不存在的 experiment: {experiment}"
+            assert (ROOT / experiment).is_file(), (
+                f"{chapter['id']} 引用了不存在的 experiment: {experiment}"
+            )
 
 
 def test_v1_build_pages_links_and_exercises(tmp_path):
@@ -83,11 +85,15 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
                 target_path = (site / target).resolve()
                 assert target_path.is_file(), f"{page.name} -> missing {href}"
                 if anchor:
-                    assert anchor in all_ids.get(target_path.name, set()), f"{page.name} -> missing anchor {href}"
+                    assert anchor in all_ids.get(target_path.name, set()), (
+                        f"{page.name} -> missing anchor {href}"
+                    )
             elif target == "../book.md":
                 assert (tmp_path / "book.md").is_file()
             elif target.endswith(".md"):
-                assert (tmp_path / target.replace("site/", "")).is_file() or (tmp_path / target).is_file()
+                assert (tmp_path / target.replace("site/", "")).is_file() or (
+                    tmp_path / target
+                ).is_file()
             elif target.endswith(".css"):
                 assert (site / target).is_file()
         for src in re.findall(r'<img[^>]+src="([^"]+)"', text):
@@ -100,7 +106,7 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
 
     for chapter in build.load_sources(build.DEFAULT_CONTENT):
         if chapter["_has_exercises"]:
-            anchor = "basic0" if chapter["id"] == "basics" else f'exercises-{chapter["id"]}'
+            anchor = "basic0" if chapter["id"] == "basics" else f"exercises-{chapter['id']}"
             assert f"{build.page_name(chapter)}#{anchor}" in exercises
 
 
@@ -160,4 +166,6 @@ def test_v1_build_is_deterministic(tmp_path):
     assert first_book == second_book
     for path in sorted(first.iterdir()):
         if path.is_file():
-            assert path.read_bytes() == (second / path.name).read_bytes(), f"{path.name} 构建结果不一致"
+            assert path.read_bytes() == (second / path.name).read_bytes(), (
+                f"{path.name} 构建结果不一致"
+            )

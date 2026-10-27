@@ -13,7 +13,9 @@ def test_worker_crash_without_result_never_reports_false_completion(tmp_path):
     task = repository.create(DoctorTaskSpec(), "crash")
     repository.compare_and_set_state(task.id, TaskState.QUEUED, TaskState.RUNNING)
     attempt = repository.create_attempt(task.id)
-    repository.set_attempt_process(attempt.id, pid=999999, process_identity="gone", started_at="now")
+    repository.set_attempt_process(
+        attempt.id, pid=999999, process_identity="gone", started_at="now"
+    )
 
     Reconciler(repository, tmp_path / "state", process_alive=lambda pid: False).run()
 

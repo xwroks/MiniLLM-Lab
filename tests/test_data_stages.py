@@ -23,9 +23,7 @@ def test_download_dataset_uses_configured_files_and_dir(tmp_path):
     custom = {"pretrain": "corpus.jsonl", "sft": "chat.jsonl", "dpo": "pairs.jsonl"}
     (tmp_path / "chat.jsonl").write_text("{}\n", encoding="utf-8")
 
-    path = prepare.download_dataset(
-        "sft", offline=True, dataset_files=custom, raw_dir=tmp_path
-    )
+    path = prepare.download_dataset("sft", offline=True, dataset_files=custom, raw_dir=tmp_path)
 
     assert path == tmp_path / "chat.jsonl"
 

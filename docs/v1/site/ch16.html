@@ -11,7 +11,7 @@
 <body data-chapter="ch16">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.13</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.14</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -167,10 +167,11 @@
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">from transformers import AutoTokenizer
+
 tokenizer = AutoTokenizer.from_pretrained(&quot;llm_lab/model&quot;)
 ids = tokenizer(&quot;人工智能&quot;, add_special_tokens=False).input_ids  # 文字 → id 列表
-text = tokenizer.decode(ids)                                      # id 列表 → 文字
-print(len(tokenizer))                                             # 词表大小
+text = tokenizer.decode(ids)  # id 列表 → 文字
+print(len(tokenizer))  # 词表大小
 # BPE 分词：strawberry 可能被切成 straw + berry 这类子词，而不是 10 个字母
 </code></pre>
 </div><p>Tokenizer 是文字和数字的桥梁：编码把文字切成 token 再转成 id，解码反过来。BPE 算法会把常用组合合并成一个 token，平衡词表大小和表达能力。</p>

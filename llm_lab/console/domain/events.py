@@ -40,4 +40,3 @@ class ConsoleEvent(BaseModel):
             level=level,
             payload=payload,
         )
-

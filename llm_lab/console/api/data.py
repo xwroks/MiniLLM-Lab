@@ -38,4 +38,3 @@ async def data_detail(manifest_id: str, request: Request):
         if path.stem == manifest_id:
             return _manifest_item(path)
     raise HTTPException(status_code=404, detail="数据 manifest 不存在")
-

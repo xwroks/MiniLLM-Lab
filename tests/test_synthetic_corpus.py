@@ -9,16 +9,18 @@ from llm_lab.data.synthetic import DEFAULT_COUNTS, generate_synthetic_corpus
 
 
 def read_jsonl(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
 
 
 def test_synthetic_corpus_is_deterministic(tmp_path):
     first = generate_synthetic_corpus(tmp_path / "a", seed=42)
     second = generate_synthetic_corpus(tmp_path / "b", seed=42)
     for stage in ("pretrain", "sft", "dpo"):
-        assert first[stage].read_text(encoding="utf-8") == second[stage].read_text(encoding="utf-8"), (
-            f"{stage} 语料不确定：同 seed 两次生成内容不同"
-        )
+        assert first[stage].read_text(encoding="utf-8") == second[stage].read_text(
+            encoding="utf-8"
+        ), f"{stage} 语料不确定：同 seed 两次生成内容不同"
 
 
 def test_synthetic_corpus_has_expected_shape(tmp_path):

@@ -363,9 +363,9 @@ uv run python labs/01_vector.py
 
 ```python
 # 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
-cat    = torch.tensor([0.25, 0.20, 0.0, 0.0])
-tiger  = torch.tensor([0.90, 0.85, 0.0, 0.0])
-shark  = torch.tensor([0.80, 0.75, 0.0, 1.0])
+cat = torch.tensor([0.25, 0.20, 0.0, 0.0])
+tiger = torch.tensor([0.90, 0.85, 0.0, 0.0])
+shark = torch.tensor([0.80, 0.75, 0.0, 1.0])
 rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])
 
 dot = torch.dot(cat, tiger)  # 点积：对应位置相乘再相加 = 0.395
