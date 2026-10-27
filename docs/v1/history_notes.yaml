@@ -144,3 +144,8 @@
   date: null
   sha: null
   note: HISTORY 与 CHANGELOG 条目纳入发布流程（git tag 生成锚点表，--note 自动登记）
+
+- version: "1.22.25"
+  date: null
+  sha: null
+  note: lab 输出按会话缓存，测试套件不再重复执行同一实验

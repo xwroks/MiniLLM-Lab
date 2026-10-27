@@ -5,20 +5,18 @@
 
 1. 用到随机数的 lab 必须显式固定种子；
 2. 所有 lab 连续跑两次，数值输出必须一致（耗时行除外）。
+
+lab 的输出由 `tests/lab_runner.py` 缓存，与数值契约测试共用同一份结果，
+避免同一个 lab 在一次会话里被反复执行。
 """
 
 from __future__ import annotations
 
-import os
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
-LABS = ROOT / "labs"
+from lab_runner import LABS, run_lab
 
 # 只比较数值输出；耗时、显存等机器相关行会被忽略
 TIMING_LINE = re.compile(r"(耗时|ms\b|it/s|tokens/s|秒|内存|显存)")
@@ -28,31 +26,6 @@ def lab_files() -> list[Path]:
     return sorted(
         path for path in LABS.glob("*.py") if path.name not in {"__init__.py", "_common.py"}
     )
-
-
-def run_lab(path: Path) -> str:
-    env = dict(os.environ)
-    env.update(
-        {
-            "PYTHONIOENCODING": "utf-8",
-            "PYTHONUNBUFFERED": "1",
-            "CUDA_VISIBLE_DEVICES": "-1",
-        }
-    )
-    completed = subprocess.run(
-        [sys.executable, str(path)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        env=env,
-        timeout=120,
-    )
-    assert completed.returncode == 0, (
-        f"{path.name} 运行失败:\n{completed.stdout}\n{completed.stderr}"
-    )
-    return completed.stdout
 
 
 def value_lines(output: str) -> list[str]:
@@ -86,8 +59,7 @@ def test_lab_fixes_random_seed_when_it_uses_randomness(path: Path):
 
 @pytest.mark.parametrize("path", lab_files(), ids=lambda path: path.name)
 def test_lab_output_is_reproducible(path: Path):
-    first = value_lines(run_lab(path))
-    second = value_lines(run_lab(path))
+    first, second = (value_lines(output) for output in run_lab(path, runs=2))
     assert first == second, (
         f"{path.name} 两次运行输出不一致（耗时行已忽略）；请固定随机种子或去除不稳定来源"
     )

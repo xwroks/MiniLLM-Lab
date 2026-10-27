@@ -5,20 +5,15 @@
 sigmoid 在饱和区梯度趋近 0、LayerNorm 后 std 归一到 1）。
 
 契约用正则匹配实验室输出里的关键行；改动实验导致结论不再成立时会直接失败。
+lab 的输出由 `tests/lab_runner.py` 缓存，与可复现性测试共用同一份结果。
 """
 
 from __future__ import annotations
 
-import os
 import re
-import subprocess
-import sys
-from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
-LABS = ROOT / "labs"
+from lab_runner import LABS, run_lab
 
 # 每个 lab → [(正则, 这条断言在验证什么)]
 CONTRACTS: dict[str, list[tuple[str, str]]] = {
@@ -109,31 +104,6 @@ COVERED_ELSEWHERE = [
 ]
 
 
-def run_lab(path: Path) -> str:
-    env = dict(os.environ)
-    env.update(
-        {
-            "PYTHONIOENCODING": "utf-8",
-            "PYTHONUNBUFFERED": "1",
-            "CUDA_VISIBLE_DEVICES": "-1",
-        }
-    )
-    completed = subprocess.run(
-        [sys.executable, str(path)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        env=env,
-        timeout=120,
-    )
-    assert completed.returncode == 0, (
-        f"{path.name} 运行失败:\n{completed.stdout}\n{completed.stderr}"
-    )
-    return completed.stdout
-
-
 def test_every_lab_has_a_numeric_contract():
     """所有 30 个 lab 都必须被某种数值断言覆盖，不能有"只跑不验"的实验。"""
     covered = set(CONTRACTS) | set(COVERED_ELSEWHERE)
@@ -161,7 +131,7 @@ def test_self_check_helper_is_actually_used():
 
 @pytest.mark.parametrize("name", sorted(CONTRACTS), ids=lambda name: name)
 def test_lab_numeric_contract(name: str):
-    output = run_lab(LABS / name)
+    (output,) = run_lab(LABS / name)
     for pattern, description in CONTRACTS[name]:
         assert re.search(pattern, output), (
             f"{name} 不满足数值契约「{description}」（模式 {pattern} 未匹配）"
