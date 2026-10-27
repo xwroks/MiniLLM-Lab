@@ -1,0 +1,146 @@
+# 版本锚点说明（HISTORY.md 的唯一数据源）
+#
+# `docs/v1/sync_history.py` 读取本文件 + `git tag`，生成 HISTORY.md 里的
+# 「版本锚点」表和「当前状态」区块，不要手工改 HISTORY.md 的那两处。
+#
+# - version: 语义化版本号（对应 Git 标签 `v<version>`）
+# - date:    发布日期；该版本有 Git 标签时会以标签日期为准自动覆盖
+# - sha:     锚点提交；有 Git 标签时以标签指向的提交为准自动覆盖
+# - note:    一句话说明，写进 HISTORY 表格的「说明」列
+#
+# 新增版本由 `bump_version.py --note "..."` 自动追加，一般不需要手改本文件。
+
+- version: "0.1.0"
+  date: 2026-09-22
+  sha: null
+  note: 首个正式版本，无 Git 标签，见 CHANGELOG.md
+
+- version: "1.0.0"
+  date: 2026-09-30
+  sha: null
+  note: 教程体系稳定版；无 Git 标签，见 CHANGELOG.md
+
+- version: "1.0.1"
+  date: 2026-10-26
+  sha: d0ca639
+  note: 站点首次显示版本号
+
+- version: "1.0.2"
+  date: 2026-10-26
+  sha: fb27630
+  note: 版本号改为 VERSION 单一来源，新增递增脚本
+
+- version: "1.0.3"
+  date: 2026-10-26
+  sha: 8931c68
+  note: 给 ch0 补章节目标
+
+- version: "1.0.4"
+  date: 2026-10-26
+  sha: 3ba321a
+  note: 全站 34 个目标改为可验证的短语
+
+- version: "1.0.5"
+  date: 2026-10-26
+  sha: 0583fd7
+  note: 补历史时间线，不同步版本号
+
+- version: "1.22.5"
+  date: 2026-10-26
+  sha: null
+  note: 统一站点、Python 与前端包版本
+
+- version: "1.22.6"
+  date: 2026-10-27
+  sha: null
+  note: 审计脚本进仓库、接入 ruff 与 CI，版本号统一写入
+
+- version: "1.22.7"
+  date: 2026-10-27
+  sha: null
+  note: 包依赖收敛为 core ← llm_lab ← pipeline
+
+- version: "1.22.8"
+  date: 2026-10-27
+  sha: null
+  note: 统一每章末尾小节结构层级
+
+- version: "1.22.9"
+  date: 2026-10-27
+  sha: null
+  note: lab 抽公共脚手架并修复输出可复现
+
+- version: "1.22.10"
+  date: 2026-10-27
+  sha: null
+  note: 合成语料模式，修复 GPU 训练步数统计
+
+- version: "1.22.11"
+  date: 2026-10-27
+  sha: null
+  note: 首页跳转纳入构建，练习表校验
+
+- version: "1.22.12"
+  date: 2026-10-27
+  sha: null
+  note: 新增 archetype 与按类型校验教学骨架
+
+- version: "1.22.13"
+  date: 2026-10-27
+  sha: null
+  note: lab 数值契约，练习表由 lab 生成
+
+- version: "1.22.14"
+  date: 2026-10-27
+  sha: null
+  note: 全仓 ruff format，格式检查纳入门禁
+
+- version: "1.22.15"
+  date: 2026-10-27
+  sha: null
+  note: 历史文档横幅、Linux 门禁脚本与 CI 校验
+
+- version: "1.22.16"
+  date: 2026-10-27
+  sha: null
+  note: 基础卷纳入质量门槛，补齐目标/自检/练习
+
+- version: "1.22.17"
+  date: 2026-10-27
+  sha: null
+  note: 移除无消费者的 search.json，搜索索引内联
+
+- version: "1.22.18"
+  date: 2026-10-27
+  sha: null
+  note: 9 个关键 lab 接入实验自校验
+
+- version: "1.22.19"
+  date: 2026-10-27
+  sha: null
+  note: 明确章节编号约定，插章不再重排已有章节
+
+- version: "1.22.20"
+  date: 2026-10-27
+  sha: null
+  note: 补 LICENSE/.editorconfig 并规范脚本换行
+
+- version: "1.22.21"
+  date: 2026-10-27
+  sha: null
+  note: README 数量口径对齐并加自动核对
+
+- version: "1.22.22"
+  date: 2026-10-27
+  sha: null
+  note: 内容源示例补 archetype，站点加 favicon
+
+- version: "1.22.23"
+  date: 2026-10-27
+  sha: null
+  note: quickstart 定位说明与 core/llm_lab 边界合同
+
+- version: "1.22.24"
+  date: null
+  sha: null
+  note: HISTORY 与 CHANGELOG 条目纳入发布流程（git tag 生成锚点表，--note 自动登记）

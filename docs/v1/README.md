@@ -116,11 +116,13 @@ scripts\check.bat
 （同一组相关修改只递增一次），再重新生成站点：
 
 ```bat
-uv run python docs\v1\bump_version.py patch   :: 功能级修改 / BUG 修复
-uv run python docs\v1\bump_version.py minor   :: 模块级变化
-uv run python docs\v1\bump_version.py major   :: 架构级变化
+uv run python docs\v1\bump_version.py patch --note "一句话说明"   :: 功能级修改 / BUG 修复
 uv run python docs\v1\build.py
 ```
+
+`--note` 会把这句话同时登记到 `CHANGELOG.md` 当前小节的第一条和
+`docs/v1/history_notes.yaml`，随后自动重算 `HISTORY.md` 的版本锚点表与当前状态；
+详细描述再在 `CHANGELOG.md` 里补全。级别换成 `minor` / `major` 即可递增中位或主位。
 
 也可以直接指定目标版本号：
 
@@ -131,6 +133,10 @@ uv run python docs\v1\bump_version.py --set 1.22.5
 该脚本是版本号的**唯一写入入口**，会同时同步 `VERSION`、`pyproject.toml`、
 `llm_lab.__version__`、`console/package.json`、`console/package-lock.json`
 与 `uv.lock`，不会出现「站点改了、包版本没改」的漂移。
+
+`HISTORY.md` 里的**机械部分**（顶部锚点链、版本锚点表、当前状态）由
+`uv run python docs\v1\sync_history.py` 从 `git tag` 与 `history_notes.yaml` 生成，
+不要手改；想单独核对是否最新可加 `--check`。阶段划分与逐提交明细仍是手写叙述。
 
 `build.py` 会校验 `VERSION` 必须是 `X.Y.Z`；测试会检查所有页面显示的版本
 与 `VERSION` 一致。完整的版本演进时间线见 [`HISTORY.md`](HISTORY.md)。

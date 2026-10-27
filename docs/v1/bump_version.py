@@ -24,6 +24,12 @@
 - ``console/package.json`` / ``console/package-lock.json``：前端包版本
 - ``uv.lock``：锁定文件里的项目版本
 
+传 ``--note "一句话说明"`` 时会额外登记两处：
+
+- ``CHANGELOG.md`` 当前小节的第一条（最省事、也最难漏的条目位置）
+- ``docs/v1/history_notes.yaml``，随后自动重算 ``docs/v1/HISTORY.md``
+  的版本锚点表与当前状态
+
 递增后务必重新运行 `uv run python docs/v1/build.py` 生成站点。
 """
 
@@ -44,6 +50,8 @@ PACKAGE_INIT = PROJECT_ROOT / "llm_lab" / "__init__.py"
 CONSOLE_PACKAGE = PROJECT_ROOT / "console" / "package.json"
 CONSOLE_LOCK = PROJECT_ROOT / "console" / "package-lock.json"
 UV_LOCK = PROJECT_ROOT / "uv.lock"
+CHANGELOG = PROJECT_ROOT / "CHANGELOG.md"
+HISTORY_NOTES = TUTORIAL_DIR / "history_notes.yaml"
 
 PATTERN = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 PARTS = ("major", "minor", "patch")
@@ -132,6 +140,47 @@ def sync_version_files(version: str) -> list[Path]:
     return changed
 
 
+def record_history_note(version: str, note: str) -> bool:
+    """把版本说明登记进 history_notes.yaml（已存在则跳过）。"""
+    text = HISTORY_NOTES.read_text(encoding="utf-8")
+    if re.search(rf'^- version: "{re.escape(version)}"$', text, re.M):
+        return False
+    entry = f'\n- version: "{version}"\n  date: null\n  sha: null\n  note: {note}\n'
+    HISTORY_NOTES.write_text(text.rstrip("\n") + "\n" + entry, encoding="utf-8", newline="")
+    return True
+
+
+def insert_changelog_entry(version: str, note: str) -> bool:
+    """在 CHANGELOG 当前小节的「### 变更」下插入一条（最新的在最上面）。"""
+    text = CHANGELOG.read_text(encoding="utf-8")
+    if f"[{version}]" in text:
+        return False
+    anchor = "### 变更\n\n"
+    index = text.find(anchor)
+    if index == -1:
+        raise ValueError("CHANGELOG.md 缺少「### 变更」小节")
+    insert_at = index + len(anchor)
+    bullet = f"- {note}\n"
+    CHANGELOG.write_text(text[:insert_at] + bullet + text[insert_at:], encoding="utf-8", newline="")
+    return True
+
+
+def sync_history(version: str) -> None:
+    """调用 sync_history.py 重算 HISTORY.md 的机械部分。"""
+    sys.path.insert(0, str(TUTORIAL_DIR))
+    try:
+        import sync_history as history_module
+    finally:
+        sys.path.pop(0)
+
+    anchors = history_module.load_anchors()
+    current = history_module.HISTORY.read_text(encoding="utf-8")
+    updated = history_module.render(current, anchors, version)
+    if updated != current:
+        history_module.HISTORY.write_text(updated, encoding="utf-8", newline="")
+        print("  synced docs/v1/HISTORY.md")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="递增或指定项目版本号（X.Y.Z）")
     parser.add_argument(
@@ -146,6 +195,11 @@ def main() -> None:
         dest="explicit",
         metavar="X.Y.Z",
         help="直接指定目标版本号，替代递增",
+    )
+    parser.add_argument(
+        "--note",
+        metavar="说明",
+        help="本版一句话说明：自动登记到 CHANGELOG 与 history_notes.yaml",
     )
     args = parser.parse_args()
 
@@ -163,6 +217,16 @@ def main() -> None:
         print(f"  synced {path.relative_to(PROJECT_ROOT).as_posix()}")
     if not changed:
         print("  (所有位置的版本号已经一致，无需修改)")
+
+    if args.note:
+        if record_history_note(new, args.note):
+            print("  synced docs/v1/history_notes.yaml")
+        if insert_changelog_entry(new, args.note):
+            print("  synced CHANGELOG.md")
+    else:
+        print("  [提示] 未传 --note，CHANGELOG 与 HISTORY 的说明需手工补")
+
+    sync_history(new)
     print("记得重新运行: uv run python docs/v1/build.py")
 
 

@@ -32,6 +32,14 @@
 
 ### 变更
 
+- `HISTORY.md` 的机械部分改为生成：顶部锚点链、版本锚点表（含真实提交号与日期）、
+  覆盖范围统计、当前状态区块，全部由 `docs/v1/sync_history.py` 从 `git tag` +
+  `docs/v1/history_notes.yaml` 生成，不再每版手改四处。
+  之前版本表里的「本次调整」占位符已全部换成真实锚点提交（`--check` 可校验漂移）。
+- `bump_version.py` 新增 `--note "一句话说明"`：自动把说明写进 `CHANGELOG.md`
+  当前小节第一条、登记到 `history_notes.yaml`，并立即重算 `HISTORY.md`，
+  发布流程不再需要手工补这两处。`scripts/check.bat` / `check.sh` 增至 9 步，
+  新增 HISTORY 同步；CI 加了 `--check` 校验。新增 `tests/test_history_sync.py`。
 - `quickstart.py` 明确自身定位：保留的手写训练循环是**教学演示**，
   正式训练走 `uv run LLM-Lab train pretrain`，生产引擎在 `llm_lab/training/engine.py`；
   模型与生成引擎直接复用生产代码。新增 `tests/test_quickstart_consistency.py`

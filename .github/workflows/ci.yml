@@ -44,6 +44,9 @@ jobs:
           uv run python scripts\audit\check_links.py
           uv run python scripts\audit\check_commands.py
 
+      - name: Verify HISTORY anchors match git tags
+        run: uv run python docs\v1\sync_history.py --check
+
       - name: Regenerate exercise table from labs
         run: uv run python scripts\generate_exercises.py
 
@@ -84,6 +87,9 @@ jobs:
         run: |
           uv run python scripts/audit/check_links.py
           uv run python scripts/audit/check_commands.py
+
+      - name: Verify HISTORY anchors match git tags
+        run: uv run python docs/v1/sync_history.py --check
 
       - name: Regenerate exercise table from labs
         run: uv run python scripts/generate_exercises.py
