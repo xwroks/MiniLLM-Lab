@@ -12,7 +12,7 @@
 <body data-chapter="ch20">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.34</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.0</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -78,6 +78,7 @@
 <div class="v1-group">工程系统</div><div>
 <a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>训练内核与可恢复性</a>
 <a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>数据管线</a>
+<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>控制面</a>
 </div>
 <div class="v1-group">补给</div><div>
 <a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
@@ -207,7 +208,11 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
         </div>
-## 总结
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+</div>
+<h2>总结</h2>
 <p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
 <h2>常见错误</h2>
 <ul>

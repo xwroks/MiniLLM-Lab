@@ -36,6 +36,22 @@
 
 ### 变更
 
+- **新增「工程系统」卷（第 34–36 章 + lab 31–33）**，补齐教程里长期缺失的
+  「系统实现」层。此前的教程能讲透原理与模型/推理主线，但工程子系统只有使用手册：
+  - **第 34 章 训练内核与可恢复性**（`labs/31_recoverable_training.py`）：
+    可恢复训练的五件套、原子写、语义/运行时双层指纹、OOM 降级不改逻辑 batch，
+    逐位比对「断点续训 vs 连续训练」；指路 `trainer.py` / `checkpoints.py` /
+    `control.py` 并给出一次 resume 的完整调用链。
+  - **第 35 章 数据管线**（`labs/32_data_pipeline.py`）：三 schema 统一、去重、
+    可复现打散、memmap + 索引、长度分桶（lab 实测 padding 44% → 3.2%）、
+    manifest 指纹；指路 `convert.py` / `prepare.py` / `manifest.py` / `datasets.py` /
+    `batching.py`。
+  - **第 36 章 控制面**（`labs/33_control_plane.py`）：12 状态任务机、控制文件 +
+    单调 revision、幂等提交、资源租约准入、重启对账（adopt vs interrupted）、
+    事件游标；指路 `console/` 的调度器、监督器、存储与 WebSocket。
+- 第 16/18/19/20/21/22 章各加一条「系统怎么做到的」交叉链接，指向 34–36 章。
+- 回归测试同步：lab 重试改为「任何非零退出都重试一次」（消除 Windows 偶发）、
+  可复现性测试能识别 `random.Random` 随机源、练习表生成器改为按文件数动态断言。
 - 新增第 35 章：数据管线（另附 lab 32）
 - 新增第 34 章：训练内核与可恢复性（另附 lab 31）
 - **修复门禁的偶发失败**：`test_lab_numeric_contracts` / `test_lab_reproducibility`

@@ -12,7 +12,7 @@
 <body data-chapter="ch16">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.34</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.0</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -78,6 +78,7 @@
 <div class="v1-group">工程系统</div><div>
 <a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>训练内核与可恢复性</a>
 <a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>数据管线</a>
+<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>控制面</a>
 </div>
 <div class="v1-group">补给</div><div>
 <a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
@@ -155,6 +156,10 @@
 <li><strong>数字处理</strong>：数字是按位切还是整体切，影响模型的数学能力。</li>
 <li><strong>空格处理</strong>：GPT的BPE把空格和前面的词绑在一起（「 hello」而不是「hello」），这导致一些奇怪的行为。</li>
 </ul>
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch35.html">第 35 章：数据管线</a>。</p>
+</div>
 <h2>总结</h2>
 <p>从「文字怎么变成数字」出发，我们发现按字切太长、按词切词表太大，于是迭代出子词分词——常用词整体保留，不常用词拆成子词。BPE、WordPiece、Unigram是三种主流算法。Tokenizer决定了模型的「认知单位」，也解释了为什么大模型有时拼不对单词、数不对字母。</p>
 <div class="hands-on">

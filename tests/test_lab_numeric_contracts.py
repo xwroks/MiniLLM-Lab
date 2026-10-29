@@ -100,6 +100,13 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
         (r"int32 落盘大小 = 4 字节 × token 数", "memmap 大小正确"),
         (r"长度分桶：padding \d+/\d+ = \d\.\d%", "分桶后 padding 压到个位数百分比"),
     ],
+    "33_control_plane.py": [
+        (r"幂等键去重：重复提交不会创建新任务", "幂等键去重"),
+        (r"并发准入：超过上限的任务留在队列里", "准入上限生效"),
+        (r"非法状态转移被拒绝", "非法转移被拒绝"),
+        (r"心跳过期的任务被标记 interrupted", "对账标记 interrupted"),
+        (r"从游标读事件既不丢也不重", "事件游标可续读"),
+    ],
 }
 
 # 已有输出断言的 8 个实战 lab（23–30）由 test_v1_labs.py 覆盖

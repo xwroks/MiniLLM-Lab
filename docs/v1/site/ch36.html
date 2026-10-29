@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>控制面 · LLM-Lab v1</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch36">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.0</span></a></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">工程系统</div><div>
+<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>训练内核与可恢复性</a>
+<a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>数据管线</a>
+<a class="active" data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>控制面</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">36 · 工程系统</span><h1>控制面</h1><p class="chapter-subtitle">状态机、监督器与事件流</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch34.html">训练内核与可恢复性</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出任务的状态机，并说清哪些转移必须拒绝、为什么公共接口只能走“动作”而不是直接改状态</li><li>能解释控制文件 + 单调 revision 的暂停/终止协议，以及幂等键如何挡住重复提交</li><li>能说清重启对账的判定逻辑（接管还是标记 interrupted），以及事件游标为什么不能省</li></ul></div><h3>开场问题</h3>
+<p>你在控制台点了“暂停”，然后关掉浏览器。问题是：</p>
+<ul>
+<li>任务是真的停下来了，还是只是页面不再刷新？</li>
+<li>关掉控制台进程，正在跑的训练会跟着死吗？</li>
+<li>重启之后，那个“跑到一半”的任务会变成什么状态？</li>
+</ul>
+<p>这三个问题都不能靠 <code>if</code> 堆出来。它们需要三样东西：一个<strong>状态机</strong>（能做什么）、
+一个<strong>监督器</strong>（谁在跑、死了怎么办）、一条<strong>事件流</strong>（发生过什么）。
+这三样合起来叫<strong>控制面</strong>。</p>
+<h3>最小方案：一个 dict 存状态</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python">tasks = {&quot;task-1&quot;: {&quot;state&quot;: &quot;running&quot;}}
+</code></pre>
+</div><p>够用一天。然后你会遇到三件事：</p>
+<ol>
+<li><strong>重启就失忆</strong>：<code>dict</code> 在内存里，进程一退全没了；</li>
+<li><strong>重复提交跑两份</strong>：用户手抖点了两次，或者网络重试了一次；</li>
+<li><strong>进程死了没人收尸</strong>：状态永远停在 <code>running</code>，名额被占着，新任务排不进来。</li>
+</ol>
+<p>每一条都不是“写个 try/except”能解决的，它们分别对应持久化、幂等、对账。</p>
+<h3>状态机：不是“几个字符串”，而是“允许的动作”</h3>
+<p>本项目的任务有 12 个状态，关键的是区分<strong>中间态</strong>：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">queued → preparing → running → completed
+                        ├→ pausing → paused → resuming → running
+                        ├→ canceling → canceled
+                        ├→ failed → retrying → queued
+                        └→ interrupted → resuming → running
+</code></pre>
+</div><p>为什么要 <code>pausing</code> 而不是一步到 <code>paused</code>？因为“请求暂停”和“真的停下”之间隔着一次存档：
+worker 可能还在写 checkpoint。中间态让“正在停下来”变成一个<strong>可观察</strong>的事实，
+而不是猜。</p>
+<p>状态机写在 <code>llm_lab/console/domain/state_machine.py</code>，而且是<strong>两张表</strong>：</p>
+<ul>
+<li><code>_ACTION_TRANSITIONS</code>：用户动作（pause / resume / cancel / retry）能触发的转移；</li>
+<li><code>_INTERNAL_TRANSITIONS</code>：调度器与对账内部推进的转移（queued→preparing→running）。</li>
+</ul>
+<p>公共接口只能发“动作”，不能直接改状态——否则任何人都能写 <code>task.state = &quot;completed&quot;</code>，
+状态机就形同虚设。非法转移会抛 <code>IllegalTransition</code>，这是<strong>拒绝</strong>，不是“尽力而为”。</p>
+<h3>控制协议：控制文件 + 单调 revision</h3>
+<p>控制台和 worker 是两个进程，不能直接调函数。本项目的协议是一个 JSON 文件：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">JSON</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-json">{&quot;action&quot;: &quot;pause&quot;, &quot;revision&quot;: 3}
+</code></pre>
+</div><ul>
+<li>控制台写入时 revision 必须<strong>严格递增</strong>（<code>ControlFile.request</code> 会校验）；</li>
+<li>worker 用 <code>ControlReader.read_if_new(last_revision)</code> 读；已经处理过的 revision 直接忽略。</li>
+</ul>
+<p>这样解决了两件事：<strong>重复读不会重复触发</strong>，<strong>旧命令不会覆盖新命令</strong>。
+Lab 33 用同样的思路实现了“暂停→存档→恢复”，并验证恢复后 <code>update_step</code> 连续。</p>
+<h3>幂等：同一个 key 只有一份</h3>
+<p>提交任务时带一个 <code>idempotencyKey</code>。控制面维护 <code>key → task_id</code> 的映射：</p>
+<ul>
+<li>第一次提交：创建任务；</li>
+<li>同一个 key 再提交：直接返回已有任务，<strong>不新建</strong>。</li>
+</ul>
+<p>这不是“防手抖”的小技巧——网络重试、前端 double-submit、用户刷新后重发，
+都会让同一个请求到达两次。没有幂等键，你会得到两个训练进程抢同一张卡。</p>
+<h3>准入：资源租约，而不是“看看有没有空位”</h3>
+<p>“同时最多跑 2 个任务”不能靠 <code>len(running) &lt; 2</code> 判断——检查和启动之间可能有别的任务插进来。
+本项目的做法是<strong>资源租约</strong>：调度器先向 arbiter 申请租约，拿到才启动；
+启动失败或任务结束再释放。租约还带过期时间，进程崩了不会把资源永久占住。</p>
+<p>排队中的任务在每次调度 tick 被重新评估；<code>retrying → queued</code> 也会在同一 tick 完成，
+避免&quot;重试的任务卡在中间态&quot;。</p>
+<h3>对账：接管（adopt）还是标记（interrupted）</h3>
+<p>控制台重启后，数据库里还有一堆 <code>running</code> 的任务。它们真的还在跑吗？</p>
+<p><code>Reconciler</code> 的判定很克制——只有同时满足三个条件才<strong>接管</strong>：</p>
+<ol>
+<li><code>attempt</code> 目录里有 <code>heartbeat.json</code>；</li>
+<li>心跳里的 <code>pid</code> 与记录的 pid 一致；</li>
+<li>心跳里的 <code>marker</code>（进程身份）一致，且该 pid 现在确实存活。</li>
+</ol>
+<p>否则一律标记 <code>interrupted</code> 并释放租约。<strong>&quot;说不清&quot;比&quot;猜它还在跑&quot;安全</strong>——
+猜错了会有两个进程写同一个 checkpoint。</p>
+<p>如果 worker 已经写出了 <code>result.json</code>，对账直接按结果结算（<code>completed</code> / <code>failed</code> / <code>interrupted</code>），
+不需要再启动一次。</p>
+<h3>事件流：为什么要 cursor</h3>
+<p>前端不是靠轮询拿状态的，而是订阅事件流：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">ws://.../ws/console/v1/events?cursor=42&amp;token=...
+</code></pre>
+</div><p>服务端从 <code>cursor</code> 之后推事件，每条带自增 id。好处是：</p>
+<ul>
+<li>断线重连只补&quot;没收到的那几条&quot;，不用全量刷新；</li>
+<li>客户端可以检测到<strong>游标跳号</strong>（说明中间丢了事件），触发一次全量 resync；</li>
+<li>事件是<strong>只追加</strong>的，天然可以回放，排查&quot;当时到底发生了什么&quot;。</li>
+</ul>
+<p><code>max_cursor</code> 让客户端知道服务端最新位置；收到 <code>resync_required</code> 就重新拉一次快照。</p>
+<h3>本项目的控制面（指路）</h3>
+<table>
+<thead>
+<tr>
+<th>关心的问题</th>
+<th>看这里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>状态与合法转移</td>
+<td><code>llm_lab/console/domain/state_machine.py</code></td>
+</tr>
+<tr>
+<td>任务模型与资源类别</td>
+<td><code>llm_lab/console/domain/models.py</code></td>
+</tr>
+<tr>
+<td>调度、准入、租约</td>
+<td><code>llm_lab/console/supervisor/scheduler.py</code> + <code>resources.py</code></td>
+</tr>
+<tr>
+<td>进程启动与 pid/心跳</td>
+<td><code>llm_lab/console/supervisor/processes.py</code></td>
+</tr>
+<tr>
+<td>重启对账</td>
+<td><code>llm_lab/console/supervisor/reconcile.py</code></td>
+</tr>
+<tr>
+<td>持久化（SQLite）</td>
+<td><code>llm_lab/console/store/database.py</code> / <code>repositories.py</code></td>
+</tr>
+<tr>
+<td>控制文件协议</td>
+<td><code>llm_lab/console/workers/control.py</code></td>
+</tr>
+<tr>
+<td>事件推送</td>
+<td><code>llm_lab/console/api/websocket.py</code></td>
+</tr>
+<tr>
+<td>会话与来源校验</td>
+<td><code>llm_lab/console/security.py</code></td>
+</tr>
+</tbody>
+</table>
+<h3>代码精读：一个任务从提交到完成</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">POST /tasks（带 idempotencyKey）
+  → repository.create_task()            # 幂等键去重
+  → 状态 queued，写入 events
+  → scheduler.tick()
+      → arbiter.acquire(lease)          # 资源准入
+      → CAS: queued → preparing → running
+      → processes.spawn(worker)         # 子进程 + pid + heartbeat
+  → worker 写 heartbeat.json / 事件 / result.json
+  → scheduler 收尾：CAS running → completed，释放租约
+重启后：
+  → reconcile.run()
+      → 有心跳且 pid/marker 存活 → adopt（接管）
+      → 否则 → interrupted（释放租约）
+</code></pre>
+</div><p>关键在 <code>CAS</code>（compare-and-set）：所有状态推进都带&quot;期望的原状态&quot;，
+并发两个 tick 只有一个能成功。没有它，状态机会在并发下被写坏。</p>
+<h3>任务卡住时，按这个顺序查</h3>
+<ol>
+<li><strong>状态</strong>：<code>queued</code> 卡住通常是准入没通过（租约没释放 / 上限满）；</li>
+<li><strong>心跳</strong>：<code>running</code> 但没有心跳，说明 worker 已经死了，等对账或手动触发；</li>
+<li><strong>控制文件</strong>：点了暂停没反应，看 <code>control.json</code> 的 revision 是否被写入；</li>
+<li><strong>事件</strong>：前端不更新，看 WebSocket 是否 403（token 失效）或游标跳号；</li>
+<li><strong>存储</strong>：数据库被占用/损坏，先看 <code>console.sqlite3</code> 是否可读。</li>
+</ol>
+<h2>总结</h2>
+<p>控制面解决的不是&quot;训练怎么跑&quot;，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能说出
+真相&quot;。状态机把&quot;能做什么&quot;写死，让非法操作在入口就被拒绝；控制文件用单调 revision
+让暂停/终止变成可靠的一次性命令；幂等键和资源租约挡住重复与超额；对账在重启后
+逐个判断&quot;接管还是标记&quot;，宁可标记也不猜；事件游标让前端可以续读而不是全量刷新。
+这五件事合起来，才让一个本地训练系统具备&quot;可运维&quot;的最低条件。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>直接改状态字段</strong>。绕过状态机，<code>completed</code> 之后还能被改成 <code>running</code>，历史就不可信了。</li>
+<li><strong>用轮询代替事件流</strong>。轮询会漏掉两次采样之间的状态变化，也放大了延迟。</li>
+<li><strong>暂停只发信号不等确认</strong>。worker 还在写 checkpoint 就杀掉，会留下半个文件；要等 <code>paused</code>。</li>
+<li><strong>对账时&quot;猜&quot;任务还活着</strong>。猜错会有两个进程写同一份 checkpoint；说不清就标记 interrupted。</li>
+<li><strong>没有幂等键</strong>。前端双击或网络重试会启动两个训练进程，争抢同一张显卡。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能说出 <code>pausing</code> 与 <code>paused</code> 的区别，以及为什么需要中间态；</li>
+<li>[ ] 能解释控制文件里 revision 为什么必须严格递增；</li>
+<li>[ ] 能说出对账接管一个任务需要同时满足哪三个条件；</li>
+<li>[ ] 能解释事件游标如何做到&quot;断线重连不丢不重&quot;；</li>
+<li>[ ] 能跑通 <code>labs/33_control_plane.py</code>，并说明六条校验各自在验证什么。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch36">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么状态机要区分“用户动作”和“内部推进”两张转移表？如果合成一张会出什么问题？</li>
+            <li>一个任务在 running 状态下心跳文件存在，但 pid 已被系统复用给别的进程。对账会怎么处理？</li>
+            <li>运行 <code>uv run python labs/33_control_plane.py</code>，把 <code>MAX_ACTIVE</code> 从 <code>2</code> 改成 <code>1</code>，观察提交三个任务后的状态分布，再把 <code>reconcile</code> 的 <code>stale_seconds</code> 改成 <code>0</code>，记录对账结果的变化。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>用户动作是外部能触发的、需要审计的（暂停、恢复、取消），内部推进是调度器/对账在满足条件后完成的（preparing→running、pausing→paused）。合成一张表意味着任何调用方都能“模拟内部推进”，把 queued 直接写成 running，从而绕过准入和资源租约；分开之后，公共接口只能发动作，内部推进由受控的 CAS 完成。</li>
+              <li>只核对 pid 不够，会把别人的进程当成自己的任务接管。所以心跳里还带一个进程身份 marker（启动时生成），对账要求 pid 与 marker 同时匹配且进程存活；pid 被复用但 marker 不同时，判定为无法证明归属，标记 interrupted 并释放租约。</li>
+              <li><code>MAX_ACTIVE=1</code> 时，提交三个任务只有第一个是 running，另外两个停在 queued（准入生效）。把 <code>stale_seconds</code> 设成 0 后，连刚刚启动、心跳还很新的任务也会被判为过期，因为“现在 - 心跳时间”几乎必然大于 0——这说明对账阈值不能取 0，必须给心跳留出正常间隔的余量，否则每次对账都会误杀活着的任务。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch35.html">← 35 数据管线</a>
+<a href="basics.html">B 基础卷 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

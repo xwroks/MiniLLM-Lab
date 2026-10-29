@@ -194,3 +194,8 @@
   date: null
   sha: null
   note: 新增第 35 章：数据管线（另附 lab 32）
+
+- version: "1.23.0"
+  date: null
+  sha: null
+  note: 新增工程系统卷：第 36 章 控制面（另附 lab 33），教程 v1.23

@@ -12,7 +12,7 @@
 <body data-chapter="ch22">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.34</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.0</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -78,6 +78,7 @@
 <div class="v1-group">工程系统</div><div>
 <a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>训练内核与可恢复性</a>
 <a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>数据管线</a>
+<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>控制面</a>
 </div>
 <div class="v1-group">补给</div><div>
 <a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
@@ -130,6 +131,10 @@
 <p>用一个小模型（草稿模型）快速生成几个候选词，大模型一次并行验证所有候选。如果小模型猜对了k个词，就一步生成k个词，速度提升2-3倍。小模型通常是大模型的蒸馏版本或同系列小参数版本。</p>
 <h3>本项目的性能优化</h3>
 <p>LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支持）。用 <code>experiments/02_performance_optimization.py</code> 可以对比有无优化的速度和显存差异。项目根目录的 <code>user_config.yaml</code> 中可以调整精度、梯度检查点、目标等效批大小等参数（如 <code>hardware.precision</code>、<code>hardware.gradient_checkpointing</code>、<code>hardware.target_effective_batch_size</code>）；<code>core/default_config.yaml</code> 只是默认值参考，改了不会生效。</p>
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+</div>
 <h2>总结</h2>
 <p>从「模型太大跑不动」出发，我们发现了显存和速度双重瓶颈，于是迭代出六大优化技术：KV缓存省重复计算、量化压权重、梯度检查点省训练显存、混合精度加速计算、FlashAttention优化注意力IO、推测解码加速生成。这些技术组合使用，可以让70亿参数模型在8GB显存上流畅运行。</p>
 <div class="hands-on">

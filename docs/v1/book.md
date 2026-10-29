@@ -41,6 +41,7 @@
 - 33 领域助手实战（`ch33.html`）
 - 34 训练内核与可恢复性（`ch34.html`）
 - 35 数据管线（`ch35.html`）
+- 36 控制面（`ch36.html`）
 - B 基础卷（`basics.html`）
 
 # 00 AI 是什么
@@ -3359,6 +3360,11 @@ Tokenizer的设计直接影响模型性能：
 - **空格处理**：GPT的BPE把空格和前面的词绑在一起（「 hello」而不是「hello」），这导致一些奇怪的行为。
 
         
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch35.html">第 35 章：数据管线</a>。</p>
+</div>
+
 ## 总结
 
         
@@ -3716,6 +3722,11 @@ LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建D
 判断标准不是“loss 降到多少”，而是**验证 loss 是否稳定下降、生成样本是否从乱码变成可读文本**。两者要一起看。
 
         
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>、<a href="site/ch35.html">第 35 章：数据管线</a>。</p>
+</div>
+
 ## 总结
 
         
@@ -3854,6 +3865,11 @@ SFT后的模型能理解指令并给出有用的回答——你问它问题，�
 LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分损失→微调→保存。用 `uv run LLM-Lab train sft` 开始监督微调。
 
         
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+</div>
+
 ## 总结
 
         
@@ -4068,6 +4084,11 @@ uv run LLM-Lab train dpo
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
         </div>
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+</div>
+
 ## 总结
 
 RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 `β`。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。
@@ -4279,6 +4300,11 @@ print(result.finish_reason)  # stop / length
         </div>
 
         
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch36.html">第 36 章：控制面</a>。</p>
+</div>
+
 ## 总结
 
         
@@ -4422,6 +4448,11 @@ uv run python labs/21_sparse_attention.py
 LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支持）。用 `experiments/02_performance_optimization.py` 可以对比有无优化的速度和显存差异。项目根目录的 `user_config.yaml` 中可以调整精度、梯度检查点、目标等效批大小等参数（如 `hardware.precision`、`hardware.gradient_checkpointing`、`hardware.target_effective_batch_size`）；`core/default_config.yaml` 只是默认值参考，改了不会生效。
 
         
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+</div>
+
 ## 总结
 
         
@@ -6608,6 +6639,207 @@ memmap 负责让内存不随数据量增长，manifest 与指纹负责让“换�
               <li>按行号去重只能去掉完全相同的行，换个字段顺序或前后多一个空格就会漏掉；按内容去重先把记录规范化（统一字段、去首尾空白），再比较整条内容，能抓住“看起来不同、语义相同”的重复。只差一个空格的两条会被规范化成同一条，从而被去重。</li>
               <li>最长 40，总槽位 4×40=160，有效 token 10+12+40+9=71，padding 89，比例约 55.6%。按长度排序后通常分成 [9,10] 与 [12,40] 两组，槽位 2×10 + 2×40 = 100，padding 29，比例降到 29%——但分桶的收益取决于长度分布，极端情况下（长度几乎相同）收益会趋近于零。</li>
               <li>batch 变小后，随机取样更容易出现“一个长序列拖着一堆短序列”，padding 比例通常下降；分桶本身已经接近最优，变化不大。两者差距变小，是因为小 batch 下随机分组的方差更大、有时也会碰到长度相近的组合。这说明分桶的收益与 batch 大小、长度分布都有关，不能只看一个数字。</li></ol>
+          </details>
+        </div>
+
+# 36 控制面
+
+> 状态机、监督器与事件流
+
+### 开场问题
+
+你在控制台点了“暂停”，然后关掉浏览器。问题是：
+
+- 任务是真的停下来了，还是只是页面不再刷新？
+- 关掉控制台进程，正在跑的训练会跟着死吗？
+- 重启之后，那个“跑到一半”的任务会变成什么状态？
+
+这三个问题都不能靠 `if` 堆出来。它们需要三样东西：一个**状态机**（能做什么）、
+一个**监督器**（谁在跑、死了怎么办）、一条**事件流**（发生过什么）。
+这三样合起来叫**控制面**。
+
+### 最小方案：一个 dict 存状态
+
+```python
+tasks = {"task-1": {"state": "running"}}
+```
+
+够用一天。然后你会遇到三件事：
+
+1. **重启就失忆**：`dict` 在内存里，进程一退全没了；
+2. **重复提交跑两份**：用户手抖点了两次，或者网络重试了一次；
+3. **进程死了没人收尸**：状态永远停在 `running`，名额被占着，新任务排不进来。
+
+每一条都不是“写个 try/except”能解决的，它们分别对应持久化、幂等、对账。
+
+### 状态机：不是“几个字符串”，而是“允许的动作”
+
+本项目的任务有 12 个状态，关键的是区分**中间态**：
+
+```text
+queued → preparing → running → completed
+                        ├→ pausing → paused → resuming → running
+                        ├→ canceling → canceled
+                        ├→ failed → retrying → queued
+                        └→ interrupted → resuming → running
+```
+
+为什么要 `pausing` 而不是一步到 `paused`？因为“请求暂停”和“真的停下”之间隔着一次存档：
+worker 可能还在写 checkpoint。中间态让“正在停下来”变成一个**可观察**的事实，
+而不是猜。
+
+状态机写在 `llm_lab/console/domain/state_machine.py`，而且是**两张表**：
+
+- `_ACTION_TRANSITIONS`：用户动作（pause / resume / cancel / retry）能触发的转移；
+- `_INTERNAL_TRANSITIONS`：调度器与对账内部推进的转移（queued→preparing→running）。
+
+公共接口只能发“动作”，不能直接改状态——否则任何人都能写 `task.state = "completed"`，
+状态机就形同虚设。非法转移会抛 `IllegalTransition`，这是**拒绝**，不是“尽力而为”。
+
+### 控制协议：控制文件 + 单调 revision
+
+控制台和 worker 是两个进程，不能直接调函数。本项目的协议是一个 JSON 文件：
+
+```json
+{"action": "pause", "revision": 3}
+```
+
+- 控制台写入时 revision 必须**严格递增**（`ControlFile.request` 会校验）；
+- worker 用 `ControlReader.read_if_new(last_revision)` 读；已经处理过的 revision 直接忽略。
+
+这样解决了两件事：**重复读不会重复触发**，**旧命令不会覆盖新命令**。
+Lab 33 用同样的思路实现了“暂停→存档→恢复”，并验证恢复后 `update_step` 连续。
+
+### 幂等：同一个 key 只有一份
+
+提交任务时带一个 `idempotencyKey`。控制面维护 `key → task_id` 的映射：
+
+- 第一次提交：创建任务；
+- 同一个 key 再提交：直接返回已有任务，**不新建**。
+
+这不是“防手抖”的小技巧——网络重试、前端 double-submit、用户刷新后重发，
+都会让同一个请求到达两次。没有幂等键，你会得到两个训练进程抢同一张卡。
+
+### 准入：资源租约，而不是“看看有没有空位”
+
+“同时最多跑 2 个任务”不能靠 `len(running) < 2` 判断——检查和启动之间可能有别的任务插进来。
+本项目的做法是**资源租约**：调度器先向 arbiter 申请租约，拿到才启动；
+启动失败或任务结束再释放。租约还带过期时间，进程崩了不会把资源永久占住。
+
+排队中的任务在每次调度 tick 被重新评估；`retrying → queued` 也会在同一 tick 完成，
+避免"重试的任务卡在中间态"。
+
+### 对账：接管（adopt）还是标记（interrupted）
+
+控制台重启后，数据库里还有一堆 `running` 的任务。它们真的还在跑吗？
+
+`Reconciler` 的判定很克制——只有同时满足三个条件才**接管**：
+
+1. `attempt` 目录里有 `heartbeat.json`；
+2. 心跳里的 `pid` 与记录的 pid 一致；
+3. 心跳里的 `marker`（进程身份）一致，且该 pid 现在确实存活。
+
+否则一律标记 `interrupted` 并释放租约。**"说不清"比"猜它还在跑"安全**——
+猜错了会有两个进程写同一个 checkpoint。
+
+如果 worker 已经写出了 `result.json`，对账直接按结果结算（`completed` / `failed` / `interrupted`），
+不需要再启动一次。
+
+### 事件流：为什么要 cursor
+
+前端不是靠轮询拿状态的，而是订阅事件流：
+
+```text
+ws://.../ws/console/v1/events?cursor=42&token=...
+```
+
+服务端从 `cursor` 之后推事件，每条带自增 id。好处是：
+
+- 断线重连只补"没收到的那几条"，不用全量刷新；
+- 客户端可以检测到**游标跳号**（说明中间丢了事件），触发一次全量 resync；
+- 事件是**只追加**的，天然可以回放，排查"当时到底发生了什么"。
+
+`max_cursor` 让客户端知道服务端最新位置；收到 `resync_required` 就重新拉一次快照。
+
+### 本项目的控制面（指路）
+
+| 关心的问题 | 看这里 |
+|---|---|
+| 状态与合法转移 | `llm_lab/console/domain/state_machine.py` |
+| 任务模型与资源类别 | `llm_lab/console/domain/models.py` |
+| 调度、准入、租约 | `llm_lab/console/supervisor/scheduler.py` + `resources.py` |
+| 进程启动与 pid/心跳 | `llm_lab/console/supervisor/processes.py` |
+| 重启对账 | `llm_lab/console/supervisor/reconcile.py` |
+| 持久化（SQLite） | `llm_lab/console/store/database.py` / `repositories.py` |
+| 控制文件协议 | `llm_lab/console/workers/control.py` |
+| 事件推送 | `llm_lab/console/api/websocket.py` |
+| 会话与来源校验 | `llm_lab/console/security.py` |
+
+### 代码精读：一个任务从提交到完成
+
+```text
+POST /tasks（带 idempotencyKey）
+  → repository.create_task()            # 幂等键去重
+  → 状态 queued，写入 events
+  → scheduler.tick()
+      → arbiter.acquire(lease)          # 资源准入
+      → CAS: queued → preparing → running
+      → processes.spawn(worker)         # 子进程 + pid + heartbeat
+  → worker 写 heartbeat.json / 事件 / result.json
+  → scheduler 收尾：CAS running → completed，释放租约
+重启后：
+  → reconcile.run()
+      → 有心跳且 pid/marker 存活 → adopt（接管）
+      → 否则 → interrupted（释放租约）
+```
+
+关键在 `CAS`（compare-and-set）：所有状态推进都带"期望的原状态"，
+并发两个 tick 只有一个能成功。没有它，状态机会在并发下被写坏。
+
+### 任务卡住时，按这个顺序查
+
+1. **状态**：`queued` 卡住通常是准入没通过（租约没释放 / 上限满）；
+2. **心跳**：`running` 但没有心跳，说明 worker 已经死了，等对账或手动触发；
+3. **控制文件**：点了暂停没反应，看 `control.json` 的 revision 是否被写入；
+4. **事件**：前端不更新，看 WebSocket 是否 403（token 失效）或游标跳号；
+5. **存储**：数据库被占用/损坏，先看 `console.sqlite3` 是否可读。
+
+## 总结
+
+控制面解决的不是"训练怎么跑"，而是"训练被打断、被重复提交、被关掉之后，系统还能不能说出
+真相"。状态机把"能做什么"写死，让非法操作在入口就被拒绝；控制文件用单调 revision
+让暂停/终止变成可靠的一次性命令；幂等键和资源租约挡住重复与超额；对账在重启后
+逐个判断"接管还是标记"，宁可标记也不猜；事件游标让前端可以续读而不是全量刷新。
+这五件事合起来，才让一个本地训练系统具备"可运维"的最低条件。
+
+## 常见错误
+
+- **直接改状态字段**。绕过状态机，`completed` 之后还能被改成 `running`，历史就不可信了。
+- **用轮询代替事件流**。轮询会漏掉两次采样之间的状态变化，也放大了延迟。
+- **暂停只发信号不等确认**。worker 还在写 checkpoint 就杀掉，会留下半个文件；要等 `paused`。
+- **对账时"猜"任务还活着**。猜错会有两个进程写同一份 checkpoint；说不清就标记 interrupted。
+- **没有幂等键**。前端双击或网络重试会启动两个训练进程，争抢同一张显卡。
+
+## 自检
+
+- [ ] 能说出 `pausing` 与 `paused` 的区别，以及为什么需要中间态；
+- [ ] 能解释控制文件里 revision 为什么必须严格递增；
+- [ ] 能说出对账接管一个任务需要同时满足哪三个条件；
+- [ ] 能解释事件游标如何做到"断线重连不丢不重"；
+- [ ] 能跑通 `labs/33_control_plane.py`，并说明六条校验各自在验证什么。
+
+<div class="think-box exercise-box" id="exercises-ch36">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么状态机要区分“用户动作”和“内部推进”两张转移表？如果合成一张会出什么问题？</li>
+            <li>一个任务在 running 状态下心跳文件存在，但 pid 已被系统复用给别的进程。对账会怎么处理？</li>
+            <li>运行 `uv run python labs/33_control_plane.py`，把 `MAX_ACTIVE` 从 `2` 改成 `1`，观察提交三个任务后的状态分布，再把 `reconcile` 的 `stale_seconds` 改成 `0`，记录对账结果的变化。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>用户动作是外部能触发的、需要审计的（暂停、恢复、取消），内部推进是调度器/对账在满足条件后完成的（preparing→running、pausing→paused）。合成一张表意味着任何调用方都能“模拟内部推进”，把 queued 直接写成 running，从而绕过准入和资源租约；分开之后，公共接口只能发动作，内部推进由受控的 CAS 完成。</li>
+              <li>只核对 pid 不够，会把别人的进程当成自己的任务接管。所以心跳里还带一个进程身份 marker（启动时生成），对账要求 pid 与 marker 同时匹配且进程存活；pid 被复用但 marker 不同时，判定为无法证明归属，标记 interrupted 并释放租约。</li>
+              <li>`MAX_ACTIVE=1` 时，提交三个任务只有第一个是 running，另外两个停在 queued（准入生效）。把 `stale_seconds` 设成 0 后，连刚刚启动、心跳还很新的任务也会被判为过期，因为“现在 - 心跳时间”几乎必然大于 0——这说明对账阈值不能取 0，必须给心跳留出正常间隔的余量，否则每次对账都会误杀活着的任务。</li></ol>
           </details>
         </div>
 
