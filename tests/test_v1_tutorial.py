@@ -19,7 +19,7 @@ def load_build():
 def test_v1_sources_have_unique_metadata_and_existing_labs():
     build = load_build()
     chapters = build.load_sources(build.DEFAULT_CONTENT)
-    assert len(chapters) == 40
+    assert len(chapters) == 41
     ids = [chapter["id"] for chapter in chapters]
     numbers = [str(chapter["number"]) for chapter in chapters]
     assert len(ids) == len(set(ids))
@@ -70,7 +70,7 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 45
+    assert len(written) == 46
     assert (site / "index.html").is_file()
     assert (site / "exercises.html").is_file()
     assert (site / "search.html").is_file()

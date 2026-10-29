@@ -209,3 +209,8 @@
   date: null
   sha: null
   note: 新增第 37 章：系统骨架（CLI/配置/门禁/档位，另附 lab 34）
+
+- version: "1.23.3"
+  date: null
+  sha: null
+  note: 新增第 38 章：硬件自适应与评估框架（另附 lab 35）

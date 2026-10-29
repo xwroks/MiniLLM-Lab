@@ -116,6 +116,14 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
         (r"出现 fail 时门禁拦截", "门禁退出码规则"),
         (r"24GB 选择 throughput", "档位随显存选择"),
     ],
+    "35_hardware_eval.py": [
+        (r"CPU 固定 fp32", "CPU 精度分支"),
+        (r"fp16 必须配 GradScaler", "fp16 缩放器分支"),
+        (r"micro=2、目标 32 需要累积 16 步", "梯度累积步数"),
+        (r"校准确实把 batch 降下来了", "实测校准生效"),
+        (r"按有效 token 加权得到 1\.18", "token 加权正确"),
+        (r"perplexity 就是 loss 的指数", "perplexity 定义"),
+    ],
 }
 
 # 已有输出断言的 8 个实战 lab（23–30）由 test_v1_labs.py 覆盖

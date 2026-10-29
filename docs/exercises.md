@@ -1,15 +1,15 @@
 # 练习与参考答案
 
-> 主线教程共 40 章（基础卷 + 主教程），每章末尾都内嵌了「练习 + 折叠答案」。
+> 主线教程共 41 章（基础卷 + 主教程），每章末尾都内嵌了「练习 + 折叠答案」。
 > 按章跳转到练习与答案的索引见
 > [docs/v1/site/exercises.html](v1/site/exercises.html)；
 > 学习路线见 [docs/guide.md](guide.md)，教程首页见
 > [docs/v1/site/index.html](v1/site/index.html)。
 >
-> 本文件只保留两件事：34 个 lab 的「改一改」清单，以及跨章节的综合项目题。
+> 本文件只保留两件事：35 个 lab 的「改一改」清单，以及跨章节的综合项目题。
 > 章节练习不再在这里重复维护，避免与 `docs/v1/content/` 的内容源不同步。
 
-## 一、34 个 lab 的「改一改」
+## 一、35 个 lab 的「改一改」
 
 先跑一遍原版，记下输出；然后只改一处，先预测结果，再运行验证。
 
@@ -50,6 +50,7 @@
 | 32 数据管线 | 把 `SEQ_BATCH` 从 `8` 改成 `4` | 分桶的 padding 比例更低，但两种方式的差距变小 |
 | 33 控制面 | 把 `MAX_ACTIVE` 从 `2` 改成 `1` | 只有第一个任务在跑，后两个都停在 queued |
 | 34 系统骨架 | 把 `select_profile` 的 8GB 阈值改成 12GB | 12GB 的卡从 balanced 变成 throughput |
+| 35 硬件自适应与评估框架 | 把 `calibrate_micro_batch` 的 `safety` 从 `0.90` 改成 `0.50` | 校准出的 batch 更小，显存余量更大但吞吐下降 |
 <!-- REWRITE-TASKS:END -->
 
 ## 二、综合项目题
