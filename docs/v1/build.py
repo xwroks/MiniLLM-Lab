@@ -252,7 +252,32 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
     root.style.scrollBehavior = previous;
   }}
   window.__llmLabJump = jump;
+  // 让侧栏里的当前章节贴到列表顶端，保证"选中项"一眼可见。
+  function alignActive() {{
+    var box = document.querySelector('.v1-sidebar');
+    var active = box && box.querySelector('a.active');
+    if (!box || !active) return;
+    var spacer = box.querySelector('.v1-nav-spacer');
+    if (spacer) spacer.remove();
+    spacer = document.createElement('div');
+    spacer.className = 'v1-nav-spacer';
+    spacer.style.height = '0px';
+    box.appendChild(spacer);
+    var delta = active.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    var target = box.scrollTop + delta;
+    box.scrollTop = target;
+    // 内容不足一屏时逐步补空白，直到选中项真的能贴到顶端。
+    for (var i = 0; i < 3; i++) {{
+      var missing = target - box.scrollTop;
+      if (missing <= 0) break;
+      spacer.style.height = (spacer.offsetHeight + missing) + 'px';
+      box.scrollTop = target;
+    }}
+  }}
+  window.__llmLabAlignActive = alignActive;
   jump(window.location.hash);
+  alignActive();
+  window.addEventListener('load', alignActive);
   // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
   document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {{
     link.addEventListener('click', function (event) {{
@@ -260,6 +285,7 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
       if (target.pathname === location.pathname) {{
         event.preventDefault();
         jump(target.hash);
+        alignActive();
         history.replaceState(null, '', target.hash);
       }}
     }});

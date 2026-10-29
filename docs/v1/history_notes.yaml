@@ -254,3 +254,8 @@
   date: null
   sha: null
   note: 卷名改为 LLM-Lab设计与实现，修复侧栏点击定位
+
+- version: "1.26.3"
+  date: null
+  sha: null
+  note: 侧栏点击后把选中项对齐到列表顶端
