@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据管线 · LLM-Lab v1</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch35">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.22.34</span></a></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">工程系统</div><div>
+<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>训练内核与可恢复性</a>
+<a class="active" data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>数据管线</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch35"><div class="chapter-header"><span class="chapter-num">35 · 工程系统</span><h1>数据管线</h1><p class="chapter-subtitle">从原始文本到可复现的 batch</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch16.html">Tokenizer 分词</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把三种常见 schema 的原始记录统一成训练格式，并按内容去重、按 seed 可复现打散</li><li>说清 tokenize → memmap → 索引 → 分桶 这条链上每一步的产物与用途</li><li>能解释数据指纹如何防止“用错数据续训”，以及长度分桶为什么能把 padding 压到个位数</li></ul></div><h3>开场问题</h3>
+<p>同样是 <code>LLM-Lab train pretrain</code>，两个人跑出来的 loss 曲线却不一样。</p>
+<p>代码一样、种子一样、超参一样——差在哪？通常差在<strong>数据</strong>：</p>
+<ul>
+<li>一个用的是 <code>{&quot;text&quot;: ...}</code>，另一个是 <code>{&quot;instruction&quot;: ..., &quot;output&quot;: ...}</code>；</li>
+<li>一份语料里 3% 是完全重复的样本，另一份已经去过重；</li>
+<li>一个把变长序列直接拼成 batch，padding 占了一半；另一个按长度分桶。</li>
+</ul>
+<p>这些差异不会报错，只会让“同一个实验”变成两个。这一章讲的是数据管线：
+<strong>原始文本怎么变成喂给模型的 batch，以及怎么保证它可复现、可验证。</strong></p>
+<h3>最小方案：读 JSONL，切 token，喂模型</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python">records = [json.loads(line) for line in open(&quot;data/raw/pretrain.jsonl&quot;)]
+tokens = [tokenizer(text) for text in (r[&quot;text&quot;] for r in records)]
+</code></pre>
+</div><p>能跑。但只适用于“格式刚好对、没有重复、长度都差不多、数据永远不会换”的理想情况。
+真实项目里，这四个假设一个都不成立。</p>
+<h3>发现不足：三个坑，而且都不报错</h3>
+<ol>
+<li><strong>格式不统一</strong>。同一批数据里可能混着三种 schema，字段名各不相同；</li>
+<li><strong>长度浪费</strong>。变长序列拼 batch 时必须补齐到最长，padding 白白占显存和算力；</li>
+<li><strong>换了数据没人知道</strong>。你换了语料，checkpoint 却还在复用——loss 曲线从此说不清。</li>
+</ol>
+<p>数据管线就是把这三个坑显式化：<strong>统一格式 → 去重 → 可复现打散 → 组织序列 → 落盘 → 分桶 → 指纹</strong>。</p>
+<h3>第一步：转换（统一 schema、去重）</h3>
+<p>本项目的转换器是 <code>llm_lab/data/convert.py</code>，命令行入口是 <code>scripts/convert_dataset.py</code>。
+它只做“字段映射 + 清洗 + 去重 + 抽样”，不碰模型：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python scripts/convert_dataset.py --stage pretrain --input corpus.jsonl
+uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --dedupe
+uv run python scripts/convert_dataset.py --stage dpo --input pairs.jsonl --dry-run
+</code></pre>
+</div><p>它支持 JSONL / JSON / Parquet 三种来源，以及 <code>auto</code>、<code>messages</code>、<code>instruction</code>、
+<code>conversations</code>、<code>prompt-response</code> 等格式。三种阶段各自的规范输出是：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>输出</th>
+<th>关键字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pretrain</td>
+<td><code>data/raw/pretrain.jsonl</code></td>
+<td><code>{&quot;text&quot;: ...}</code></td>
+</tr>
+<tr>
+<td>sft</td>
+<td><code>data/raw/sft.jsonl</code></td>
+<td><code>{&quot;messages&quot;: [...]}</code></td>
+</tr>
+<tr>
+<td>dpo</td>
+<td><code>data/raw/dpo.jsonl</code></td>
+<td><code>{&quot;prompt&quot;: ..., &quot;chosen&quot;: ..., &quot;rejected&quot;: ...}</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么要先去重</strong>：重复样本会让模型在这几条上过拟合，等于悄悄改了数据分布。
+去重按“规范化后的整条内容”比较，不是按行号。</p>
+<h3>第二步：可复现打散</h3>
+<p>打散必须带 seed，否则两次 prepare 得到不同的数据顺序，“同一个实验”就不成立了。</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python">random.Random(seed).shuffle(records)
+</code></pre>
+</div><p>Lab 32 的做法是：同 seed 打散两次，比较前 5 条——必须完全一致。
+真实实现里 seed 来自 <code>user_config.yaml</code> 的 <code>seed</code> 字段（默认 42）。</p>
+<h3>第三步：组织序列</h3>
+<p>两种常见做法：</p>
+<ul>
+<li><strong>定长窗口</strong>：把长文本切成固定长度（比如 512），短文本补齐。实现简单，但短文本 padding 多；</li>
+<li><strong>变长序列 + 分桶</strong>：保留原始长度，batch 内补到该 batch 的最长，再按长度分桶减少浪费。</li>
+</ul>
+<p>本项目的 <code>prepare.py</code> 用的是定长窗口（<code>seq_len</code>），
+而 <code>llm_lab/data/batching.py</code> 的 <code>LengthBucketBatchSampler</code> 负责把长度相近的样本放进同一个 batch。
+两者叠加：窗口保证形状固定，分桶保证 padding 少。</p>
+<p>Lab 32 的实测数字：随机取样 padding 占 <strong>44%</strong>，长度分桶后降到 <strong>3.2%</strong>。
+这不是“更快的算法”，而是<strong>同样的算力里有效 token 更多</strong>。</p>
+<h3>第四步：落盘（memmap + 索引）</h3>
+<p>数据不能每次训练都重新 tokenize。本项目的做法是写二进制 + 索引：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">data/processed/
+├── pretrain_input_ids.bin     # int32 token 流
+├── pretrain_labels.bin        # label（SFT 里非 assistant 位置是 -100）
+├── pretrain_lengths.bin       # 每条序列的长度
+├── pretrain_val_indices.bin   # 哪些样本属于验证集
+└── pretrain_meta.json         # 清单（manifest）
+</code></pre>
+</div><p><code>MemmapDataset</code> 用 <code>np.memmap</code> 打开 <code>.bin</code>，按索引 <code>seek</code> 到某一条——<strong>不用把全量数据读进内存</strong>。
+这也是为什么数据规模变大时，内存占用基本不变。</p>
+<p>Lab 32 验证了一个很硬的判据：<strong>文件大小 = 4 字节 × token 数</strong>（int32），
+以及“按索引读回的 token 与原始完全一致”。</p>
+<h3>第五步：manifest 与指纹</h3>
+<p>最后一步是把“这份数据是什么”写下来。本项目的 <code>DataManifest</code> 记录：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">format_version / stage / count / seq_len / files /
+tokenizer_fingerprint / source / skipped_count / lengths_file / split
+</code></pre>
+</div><p>其中 <code>tokenizer_fingerprint</code> 很关键：tokenizer 变了，同一份文本的 token 序列就变了，
+旧 checkpoint 不能复用。<code>runner.py</code> 在训练前会把这份指纹写进 <code>CheckpointCompatibility</code>，
+所以“换了数据/换了 tokenizer 还接着训”会被直接拒绝。</p>
+<p>Lab 32 演示了另一面：改一个字节，文件指纹立刻变化；改回去，指纹恢复。</p>
+<h3>本项目的管线（指路）</h3>
+<table>
+<thead>
+<tr>
+<th>关心的问题</th>
+<th>看这里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>格式转换、去重、抽样</td>
+<td><code>llm_lab/data/convert.py</code>（CLI：<code>scripts/convert_dataset.py</code>）</td>
+</tr>
+<tr>
+<td>预处理、tokenize、写 memmap、生成 manifest</td>
+<td><code>llm_lab/data/prepare.py</code> 的 <code>prepare_all()</code></td>
+</tr>
+<tr>
+<td>清单结构与指纹</td>
+<td><code>llm_lab/data/manifest.py</code> 的 <code>DataManifest</code></td>
+</tr>
+<tr>
+<td>读取数据集</td>
+<td><code>llm_lab/data/datasets.py</code> 的 <code>MemmapDataset</code> / <code>DPODataset</code></td>
+</tr>
+<tr>
+<td>长度分桶</td>
+<td><code>llm_lab/data/batching.py</code> 的 <code>LengthBucketBatchSampler</code></td>
+</tr>
+<tr>
+<td>padding 统计</td>
+<td>同文件的 <code>padding_tokens()</code></td>
+</tr>
+</tbody>
+</table>
+<h3>代码精读：一次 prepare 做了什么</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab prepare --synthetic
+  → prepare_all(dataset_size, seq_lens, offline, stages, ...)
+      → 逐阶段读取 data/raw/&lt;stage&gt;.jsonl
+      → tokenize（BOS/EOS、label 右移、SFT 掩码）
+      → 写 &lt;stage&gt;_input_ids.bin / _labels.bin / _lengths.bin
+      → 按比例切出验证集，写 &lt;stage&gt;_val_indices.bin
+      → 生成 &lt;stage&gt;_meta.json（含 tokenizer_fingerprint 与 split）
+</code></pre>
+</div><p>注意 <code>_labels.bin</code> 这一份：pretrain 的 label 就是 input 右移一位；
+SFT 只保留 assistant 回复位置，其余置 <code>-100</code>（交叉熵会忽略）。
+<strong>同一套数据管线，靠 label 的写法区分三个阶段</strong>——这也是为什么 SFT 不需要单独的数据格式。</p>
+<h3>数据对不上时，按这个顺序查</h3>
+<ol>
+<li><strong>文件与配置</strong>：<code>user_config.yaml</code> 的 <code>data.files</code> 与磁盘上的文件名是否一致？</li>
+<li><strong>tokenizer</strong>：用的是 <code>llm_lab/model/tokenizer.json</code>，还是别的目录？指纹一致吗？</li>
+<li><strong>manifest</strong>：<code>count</code> / <code>seq_len</code> / <code>split</code> 与你的预期是否一致？</li>
+<li><strong>label</strong>：SFT 的 label 里，句问位置是不是 <code>-100</code>？</li>
+<li><strong>长度</strong>：<code>_lengths.bin</code> 的最大值是否超过模型 <code>max_seq_len</code>？</li>
+</ol>
+<h2>总结</h2>
+<p>数据管线的目标不是“把文件读进来”，而是让<strong>同一份数据 + 同一个 seed = 同一个训练输入</strong>。
+转换负责统一格式与去重，打散负责可复现，窗口与分桶负责把 padding 压到最低，
+memmap 负责让内存不随数据量增长，manifest 与指纹负责让“换了数据”这件事无法悄悄发生。
+把这五件事分开做，每一件都有可验证的判据——Lab 32 里每一条都是断言，而不是“看起来对”。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>不去重</strong>。重复样本等于给某些数据加权，loss 会偏低但泛化变差。</li>
+<li><strong>打散不带 seed</strong>。两次 prepare 得到不同顺序，“同一个实验”无法复现。</li>
+<li><strong>直接把全量数据读进内存</strong>。几十 GB 的语料会直接把内存打爆；用 memmap + 索引。</li>
+<li><strong>忽略 padding</strong>。随机拼 batch 时 padding 可能占掉一半算力，还以为“训练慢是正常的”。</li>
+<li><strong>换数据不换指纹</strong>。复用旧 checkpoint 会让 loss 曲线无法归因，甚至掩盖数据错误。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能说出三种原始 schema 分别对应哪个训练阶段，以及转换后的标准格式；</li>
+<li>[ ] 能解释“同 seed 两次打散结果一致”为什么是数据可复现的最低要求；</li>
+<li>[ ] 能算出一个 batch 的 padding 比例，并说明分桶为什么能降低它；</li>
+<li>[ ] 能说出 memmap + 索引相比“读一个大 JSON”省在哪里；</li>
+<li>[ ] 能列出 <code>DataManifest</code> 里至少四个字段，并说明 <code>tokenizer_fingerprint</code> 的作用。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch35">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么“按整条内容去重”比“按行号去重”更可靠？如果两条样本只差一个空格，去重会怎么处理？</li>
+            <li>一个 batch 里序列长度是 [10, 12, 40, 9]，补齐到最长后 padding 比例是多少？按长度排序后重新分组，比例会怎么变？</li>
+            <li>运行 <code>uv run python labs/32_data_pipeline.py</code>，把 <code>SEQ_BATCH</code> 从 <code>8</code> 改成 <code>4</code>，记录「随机取样」与「长度分桶」的 padding 比例各自变成多少，并解释为什么两者差距变小。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>按行号去重只能去掉完全相同的行，换个字段顺序或前后多一个空格就会漏掉；按内容去重先把记录规范化（统一字段、去首尾空白），再比较整条内容，能抓住“看起来不同、语义相同”的重复。只差一个空格的两条会被规范化成同一条，从而被去重。</li>
+              <li>最长 40，总槽位 4×40=160，有效 token 10+12+40+9=71，padding 89，比例约 55.6%。按长度排序后通常分成 [9,10] 与 [12,40] 两组，槽位 2×10 + 2×40 = 100，padding 29，比例降到 29%——但分桶的收益取决于长度分布，极端情况下（长度几乎相同）收益会趋近于零。</li>
+              <li>batch 变小后，随机取样更容易出现“一个长序列拖着一堆短序列”，padding 比例通常下降；分桶本身已经接近最优，变化不大。两者差距变小，是因为小 batch 下随机分组的方差更大、有时也会碰到长度相近的组合。这说明分桶的收益与 batch 大小、长度分布都有关，不能只看一个数字。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch34.html">← 34 训练内核与可恢复性</a>
+<a href="basics.html">B 基础卷 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

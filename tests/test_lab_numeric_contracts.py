@@ -94,6 +94,12 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
         (r"捕获：CUDA out of memory", "OOM 被捕获并触发降级"),
         (r"逻辑 batch = 4 × 2 = 8", "降级后逻辑 batch 不变"),
     ],
+    "32_data_pipeline.py": [
+        (r"去掉 2 条重复", "按内容去重去掉 2 条"),
+        (r"同 seed 两次打散结果一致", "打散可复现"),
+        (r"int32 落盘大小 = 4 字节 × token 数", "memmap 大小正确"),
+        (r"长度分桶：padding \d+/\d+ = \d\.\d%", "分桶后 padding 压到个位数百分比"),
+    ],
 }
 
 # 已有输出断言的 8 个实战 lab（23–30）由 test_v1_labs.py 覆盖

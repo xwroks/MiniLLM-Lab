@@ -50,11 +50,14 @@ def test_lab_fixes_random_seed_when_it_uses_randomness(path: Path):
             "nn.Linear",
             "torch.nn.Embedding",
             "nn.Embedding",
+            "random.Random",
+            "random.shuffle",
         )
     )
     if not uses_randomness:
         pytest.skip("该 lab 不使用随机数")
-    assert "manual_seed" in text, f"{path.name} 使用随机数但未固定种子，读者每次看到的数字都不同"
+    fixed_seed = "manual_seed" in text or "random.Random(" in text
+    assert fixed_seed, f"{path.name} 使用随机数但未固定种子，读者每次看到的数字都不同"
 
 
 @pytest.mark.parametrize("path", lab_files(), ids=lambda path: path.name)

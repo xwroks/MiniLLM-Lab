@@ -49,9 +49,9 @@ def _execute(path: Path) -> str:
         }
     )
     completed = _run_once(path, env)
-    if completed.returncode != 0 and not completed.stdout and not completed.stderr:
-        # Windows 上极偶发：python.exe 在加载 torch DLL 时被系统静默中断，
-        # 返回非零码却没有任何输出（不是脚本逻辑失败）。这种情况重试一次。
+    if completed.returncode != 0:
+        # Windows 上偶发：python.exe 在加载 torch DLL 时被系统打断（有时静默、
+        # 有时带半截输出），不是脚本逻辑失败。重试一次；真实失败会原样复现。
         completed = _run_once(path, env)
     assert completed.returncode == 0, (
         f"{path.name} 运行失败（returncode={completed.returncode}）:\n"

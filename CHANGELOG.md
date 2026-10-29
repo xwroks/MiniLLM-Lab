@@ -36,6 +36,7 @@
 
 ### 变更
 
+- 新增第 35 章：数据管线（另附 lab 32）
 - 新增第 34 章：训练内核与可恢复性（另附 lab 31）
 - **修复门禁的偶发失败**：`test_lab_numeric_contracts` / `test_lab_reproducibility`
   约每十次全量跑会失败一次，原因是两件事叠加——(1) Windows 上 `python.exe` 偶发

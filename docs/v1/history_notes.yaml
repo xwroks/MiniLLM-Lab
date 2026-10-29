@@ -189,3 +189,8 @@
   date: null
   sha: null
   note: 新增第 34 章：训练内核与可恢复性（另附 lab 31）
+
+- version: "1.22.34"
+  date: null
+  sha: null
+  note: 新增第 35 章：数据管线（另附 lab 32）

@@ -56,6 +56,7 @@ def _gbk_environment() -> dict[str, str]:
         "labs/29_long_context.py",
         "labs/30_capstone.py",
         "labs/31_recoverable_training.py",
+        "labs/32_data_pipeline.py",
     ],
 )
 def test_tutorial_lab_runs_on_a_gbk_console(script):
