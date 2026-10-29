@@ -60,6 +60,7 @@ def _gbk_environment() -> dict[str, str]:
         "labs/33_control_plane.py",
         "labs/34_system_skeleton.py",
         "labs/35_hardware_eval.py",
+        "labs/36_feature_lifecycle.py",
     ],
 )
 def test_tutorial_lab_runs_on_a_gbk_console(script):

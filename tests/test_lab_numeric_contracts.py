@@ -124,6 +124,12 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
         (r"按有效 token 加权得到 1\.18", "token 加权正确"),
         (r"perplexity 就是 loss 的指数", "perplexity 定义"),
     ],
+    "36_feature_lifecycle.py": [
+        (r"规格里写清了四条验收标准", "规格先行"),
+        (r"三条测试全部通过，门禁放行", "门禁放行"),
+        (r"与规格冲突的测试会让门禁拦截（退出码 1）", "门禁拦截"),
+        (r"补丁位递增", "发布递增版本"),
+    ],
 }
 
 # 已有输出断言的 8 个实战 lab（23–30）由 test_v1_labs.py 覆盖

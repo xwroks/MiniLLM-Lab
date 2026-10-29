@@ -17,9 +17,9 @@
 - 💾 **不 OOM**：理论估算 + GPU 真实前向反向实测校准 batch，万一 OOM 自动减半重试
 - 📊 **实验可记录**：每次训练自动保存配置、loss 曲线、生成样本
 - 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、阶段终点 checkpoint（`*_best.pth`）
-- ✅ **可检验**：41 章零基础教程 + 35 个可运行实验（22 个基础 lab + 13 个实战 lab）、
+- ✅ **可检验**：42 章零基础教程 + 36 个可运行实验（22 个基础 lab + 14 个实战 lab）、
   每章末尾「练习 + 折叠答案」
-  （[练习索引](docs/v1/site/exercises.html)）、35 个 lab 的「改一改」任务
+  （[练习索引](docs/v1/site/exercises.html)）、36 个 lab 的「改一改」任务
   （[docs/exercises.md](docs/exercises.md)），教程命令与链接有自动化一致性测试
 - 🎬 **可视化**：76 张 SVG（教程内联 48 + 资源 7 + 图集 21，全部为 SVG 动画，统一线宽/字号/
   箭头/圆角规范）+ 6 个交互演示（浅色主题，与正文视觉一致：Softmax 温度、
@@ -250,7 +250,7 @@ LLM-Lab/
 ├── pipeline/               # 脚本层：只放训练入口
 │   └── train/              #   pretrain / sft / dpo 入口
 │
-├── labs/                   # 35 个概念实验（01–35）
+├── labs/                   # 36 个概念实验（01–36）
 ├── experiments/            # 3 个对比实验（注意力 / 性能优化 / MoE 蒸馏）
 ├── tests/                  # 全量测试（420+ 用例，覆盖训练/控制台/数据/推理/评估）
 ├── scripts/                # Windows BAT + Linux SH 脚本（训练序列 / 构建 / 准备）
