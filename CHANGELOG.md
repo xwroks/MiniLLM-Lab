@@ -36,6 +36,7 @@
 
 ### 变更
 
+- 工程课站点补 favicon，消除浏览器 404
 - **新增独立的工程课「从零构建 LLM-Lab」**（`docs/build/`，与 AI 教程完全独立）：
   - 自己的内容源 `docs/build/content/`、构建器 `build.py`、样式与站点 `site/`；
     不 import `docs/v1/build.py`，不读取 v1 的内容或模板，只共用仓库版本号；

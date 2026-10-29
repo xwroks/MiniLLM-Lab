@@ -229,3 +229,8 @@
   date: null
   sha: null
   note: 新增独立的工程课「从零构建 LLM-Lab」（docs/build）
+
+- version: "1.24.3"
+  date: null
+  sha: null
+  note: 工程课站点补 favicon，消除浏览器 404

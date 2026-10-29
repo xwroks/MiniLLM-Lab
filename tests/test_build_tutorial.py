@@ -131,6 +131,7 @@ def test_committed_site_is_current(tmp_path):
     expected = {path.name for path in out.iterdir() if path.is_file()}
     actual = {path.name for path in SITE.iterdir() if path.is_file()} if SITE.is_dir() else set()
     assert expected == actual, f"站点文件集合不一致：缺 {expected - actual}，多 {actual - expected}"
+    assert "favicon.svg" in actual, "站点缺少 favicon"
     for name in sorted(expected):
         assert (out / name).read_text(encoding="utf-8") == (SITE / name).read_text(
             encoding="utf-8"
