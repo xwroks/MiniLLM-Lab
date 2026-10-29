@@ -198,8 +198,9 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
             parts.append(f'<div class="v1-group">{html.escape(section)}</div><div>')
             last_section = section
         active = ' class="active"' if chapter["id"] == current else ""
+        anchor = "basic0" if chapter["id"] == "basics" else chapter["id"]
         parts.append(
-            f'<a{active} data-chapter="{chapter["id"]}" href="{page_name(chapter)}">'
+            f'<a{active} data-chapter="{chapter["id"]}" href="{page_name(chapter)}#{anchor}">'
             f'<span class="v1-num">{html.escape(str(chapter["number"]))}</span>'
             f"{html.escape(str(chapter['title']))}</a>"
         )
@@ -239,6 +240,31 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
 </main>
 </div>
 <script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {{
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {{
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }}
+  window.__llmLabJump = jump;
+  jump(window.location.hash);
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {{
+    link.addEventListener('click', function (event) {{
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {{
+        event.preventDefault();
+        jump(target.hash);
+        history.replaceState(null, '', target.hash);
+      }}
+    }});
+  }});
+}})();
 document.querySelectorAll('.copy-btn').forEach(function (button) {{
   button.addEventListener('click', function () {{
     var pre = button.closest('.code-block')?.querySelector('pre');

@@ -36,6 +36,16 @@
 
 ### 变更
 
+- **卷名改为「LLM-Lab设计与实现」**：ch34–ch43 的 `section` 去掉中间空格，
+  站点侧栏分组、首页目录与章节徽标同步更新。
+- **修复侧栏点击后不定位到章节标题**：
+  - 侧栏链接统一带锚点（`chXX.html#chXX`、`basics.html#basic0`、`NN.html#chapter-NN`），
+    页面加载时按 hash 显式跳转，并设 `history.scrollRestoration = 'manual'`，
+    不再恢复上一次的滚动位置；
+  - 点击当前章节的侧栏项不会触发导航，改为 `preventDefault` + 显式跳转 +
+    `history.replaceState`；
+  - 跳转前临时把 `scroll-behavior` 置为 `auto`，绕过 `theme.css` 的平滑滚动，
+    避免"点了但还在滚"的延迟感；工程课构建器采用同一套实现。
 - **补齐「系统设计与实现」十章与代码的对应缺口**（按行覆盖率 70% → 91%）：
   - ch36 增「运行时档位」小节与指路：`runtime/profiles.py`、`readiness/doctor.py`、
     `readiness/render.py`、`pipeline/train` 三个脚本入口；
