@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测试发布 · LLM-Lab v1</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch43">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.0</span></a></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">LLM-Lab 系统设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>可运行</a>
+<a data-chapter="ch37" href="ch37.html"><span class="v1-num">37</span>数据</a>
+<a data-chapter="ch38" href="ch38.html"><span class="v1-num">38</span>训练</a>
+<a data-chapter="ch39" href="ch39.html"><span class="v1-num">39</span>恢复</a>
+<a data-chapter="ch40" href="ch40.html"><span class="v1-num">40</span>评估</a>
+<a data-chapter="ch41" href="ch41.html"><span class="v1-num">41</span>服务</a>
+<a data-chapter="ch42" href="ch42.html"><span class="v1-num">42</span>控制面</a>
+<a class="active" data-chapter="ch43" href="ch43.html"><span class="v1-num">43</span>测试发布</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch43"><div class="chapter-header"><span class="chapter-num">43 · LLM-Lab 系统设计与实现</span><h1>测试发布</h1><p class="chapter-subtitle">把“能跑”变成“可以交付”</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch42.html">控制面</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能为一个功能设计三层测试（单元 / 契约 / 端到端），并说明每层抓什么</li><li>能把测试结果变成退出码门禁，并解释为什么日志不能替代退出码</li><li>能走完一次可重复发布：递增版本、写变更条目、打标签</li></ul></div><h2>开场问题</h2>
+<p>前九章做出了一个“能跑”的系统。但“能跑”离“能交给别人”还差三件事：</p>
+<ol>
+<li>别人改了一行代码，怎么知道没弄坏别的？</li>
+<li>合并前怎么自动判断“这版能不能发”？</li>
+<li>发出去的这一版，怎么对应到代码的某个状态？</li>
+</ol>
+<p>答案分别是：<strong>分层测试</strong>、<strong>退出码门禁</strong>、<strong>可重复发布</strong>。</p>
+<h2>测试：三层各抓一类问题</h2>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>抓什么</th>
+<th>本项目的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单元</td>
+<td>函数在边界下的行为</td>
+<td><code>merge</code> 深合并、<code>token_weighted</code> 加权</td>
+</tr>
+<tr>
+<td>契约</td>
+<td>对外接口不变</td>
+<td>CLI 退出码 0/1/2、API 的 422</td>
+</tr>
+<tr>
+<td>端到端</td>
+<td>装起来还能跑</td>
+<td>子进程跑 <code>LLM-Lab prepare</code>、HTTP 起服务再请求</td>
+</tr>
+</tbody>
+</table>
+<p>只写单元测试，接口改了没人知道；只写端到端，失败时定位不到函数。三层不是“越多越好”，
+而是各自回答不同的问题。</p>
+<h2>门禁：退出码才是结论</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">全部通过 → 0
+任意失败 → 1
+</code></pre>
+</div><p>CI、发布脚本、<code>check.bat</code> 都只看退出码。日志给人看，退出码给机器看；两者都要有，
+但不能用日志替代——那等于让机器读中文判断。</p>
+<p>本仓库的 <code>scripts\check.bat</code> 把十步串起来：静态检查、格式、全量测试、链接审计、
+命令审计、HISTORY 同步、练习表生成、两个站点重建、产物一致性。任何一步非零就停。</p>
+<h2>发布：三件事必须同时发生</h2>
+<table>
+<thead>
+<tr>
+<th>产物</th>
+<th>少了会怎样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>版本号</td>
+<td>无法引用“这一版”</td>
+</tr>
+<tr>
+<td>变更条目</td>
+<td>不知道这版改了什么</td>
+</tr>
+<tr>
+<td>标签</td>
+<td>回不到那个版本的代码</td>
+</tr>
+</tbody>
+</table>
+<p>本仓库用一条命令同步六个版本位置（<code>VERSION</code>、<code>pyproject.toml</code>、<code>__version__</code>、
+<code>package.json</code>、<code>package-lock.json</code>、<code>uv.lock</code>），并自动登记 CHANGELOG 与 HISTORY。
+<strong>发布动作里不应该有“手工改某处”</strong>，否则一定会漏。</p>
+<h2>跑起来</h2>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/40_release.py
+</code></pre>
+</div><p>你会看到六段：三层测试（三条 PASS + 退出码 0）、反例（一条按旧约定的测试被门禁拦截，
+退出码 1）、发布（版本递增、条目、标签）、以及这门课的十步收尾。</p>
+<h2>验收标准</h2>
+<ul>
+<li>[ ] 三条测试全部通过时，门禁退出码为 0；</li>
+<li>[ ] 加入一条与约定冲突的测试后，退出码变为 1；</li>
+<li>[ ] 发布产出版本号、变更条目、标签三样，且版本号递增正确；</li>
+<li>[ ] 能说出三层测试各自抓什么问题。</li>
+</ul>
+<h2>总结</h2>
+<p>一个功能的生命周期里，代码只占中间一段：前面是需求与架构，后面是测试、门禁与发布。
+这十步里最容易省、也最不该省的是第一步和最后一步——需求省了会边写边改，
+门禁省了就会“人肉记得跑测试”。把这两步固化成动作，质量就不再依赖某个人当天是否细心。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>只写单元测试</strong>。函数对了、接口改了、链路断了，集成时才炸。</li>
+<li><strong>门禁写成打印日志</strong>。没有退出码，自动化接不进来。</li>
+<li><strong>发布靠手记</strong>。版本号、条目、标签三处漏一处，历史就对不上。</li>
+<li><strong>测试不随约定更新</strong>。约定改了测试没改，门禁会一直拦你，最后被人为绕过。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能为“配置合并”设计三层测试各一条；</li>
+<li>[ ] 能解释门禁为什么必须用退出码；</li>
+<li>[ ] 能说出发布三件事，并解释各少了会怎样。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch43">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>一个“配置合并”函数，单元、契约、端到端测试分别该写什么？</li>
+            <li>为什么发布时“打标签”不能省？只写 CHANGELOG 有什么问题？</li>
+            <li>运行 <code>uv run python labs/40_release.py</code>，把 <code>EXPECTED_NEXT</code> 改成 <code>9.9.9</code>，观察哪一步断言失败，并解释门禁为什么能发现“发布约定被改坏”。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>单元：给定默认值与被覆盖的键，返回值是否正确、未覆盖的键是否保留；契约：函数签名、返回类型、异常类型不变；端到端：用真实配置文件跑一次 CLI，确认最终生效值与预期一致。</li>
+              <li>标签把版本号固定到具体提交。只写 CHANGELOG 时你知道发过什么版本，但无法回到那个版本的代码；标签是唯一、不可歧义的定位方式。</li>
+              <li>发布模拟的版本断言立即失败，门禁退出码变成 1。这说明“发布约定”也被测试固定了：任何人改坏版本规则，都会在合并前被拦下，而不是等发版时才发现。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch42.html">← 42 控制面</a>
+<a href="basics.html">B 基础卷 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

@@ -39,12 +39,16 @@
 - 31 量化与高效推理（`ch31.html`）
 - 32 长上下文与位置外推（`ch32.html`）
 - 33 领域助手实战（`ch33.html`）
-- 34 训练内核与可恢复性（`ch34.html`）
-- 35 数据管线（`ch35.html`）
-- 36 控制面（`ch36.html`）
-- 37 系统骨架（`ch37.html`）
-- 38 硬件自适应与评估框架（`ch38.html`）
-- 39 从设计到发布（`ch39.html`）
+- 34 需求与边界（`ch34.html`）
+- 35 架构与分层（`ch35.html`）
+- 36 可运行（`ch36.html`）
+- 37 数据（`ch37.html`）
+- 38 训练（`ch38.html`）
+- 39 恢复（`ch39.html`）
+- 40 评估（`ch40.html`）
+- 41 服务（`ch41.html`）
+- 42 控制面（`ch42.html`）
+- 43 测试发布（`ch43.html`）
 - B 基础卷（`basics.html`）
 
 # 00 AI 是什么
@@ -3365,7 +3369,7 @@ Tokenizer的设计直接影响模型性能：
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch35.html">第 35 章：数据管线</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch37.html">第 37 章：数据</a>。</p>
 </div>
 
 ## 总结
@@ -3727,7 +3731,7 @@ LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建D
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>、<a href="site/ch35.html">第 35 章：数据管线</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>、<a href="site/ch39.html">第 39 章：恢复</a>、<a href="site/ch37.html">第 37 章：数据</a>。</p>
 </div>
 
 ## 总结
@@ -3870,7 +3874,7 @@ LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分�
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>。</p>
 </div>
 
 ## 总结
@@ -4089,7 +4093,7 @@ uv run LLM-Lab train dpo
         </div>
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>、<a href="site/ch39.html">第 39 章：恢复</a>。</p>
 </div>
 
 ## 总结
@@ -4305,7 +4309,7 @@ print(result.finish_reason)  # stop / length
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch36.html">第 36 章：控制面</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch41.html">第 41 章：服务</a>、<a href="site/ch42.html">第 42 章：控制面</a>。</p>
 </div>
 
 ## 总结
@@ -4471,7 +4475,7 @@ LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>、<a href="site/ch39.html">第 39 章：恢复</a>。</p>
 </div>
 
 ## 总结
@@ -6308,1157 +6312,1069 @@ Capstone 把前面几章从“知识点”变成“系统”：检索决定证�
   </details>
 </div>
 
-# 34 训练内核与可恢复性
+# 34 需求与边界
 
-> 中断、恢复与不重复的每一步
+> 先决定做什么，以及不做什么
 
 ### 开场问题
 
-凌晨两点，预训练跑到第 3000 步，机器重启了。
+如果你想给 LLM-Lab 加一个功能，第一件事是什么？多数人会直接打开编辑器。
 
-第二天你重新执行 `LLM-Lab train pretrain`，它说「从 `checkpoints/pretrain_state/index.json`
-恢复」。问题是：**它凭什么能接着跑？** 只把模型权重存下来够不够？如果恢复后的
-loss 曲线和“从没停过”的那条对不上，你怎么知道？
+但真正决定这个功能能不能活下来的，是更早的一步：**它服务于谁、解决什么问题、不做什么**。
+没有这一步，后面每个技术选择都会变成争论——要不要支持多机？要不要做 Web UI？
+要不要接第三方数据集？这些问题没有对错，只有“是否服务于需求”。
 
-这一章讲的是训练内核里最不显眼、但最决定“能不能长期跑”的部分：**可恢复性**。
-它不是“加个 `torch.save`”，而是一套关于「什么状态定义了这一步」的约定。
+### 最小方案：一句口号
 
-### 最小方案：把模型存下来
+“做一个好用的本地训练平台。”
 
-最直觉的做法只有一行：
+这句话能说服自己，但无法指导实现：什么叫好用？本地是单机还是局域网？
+平台要能训多大的模型？当你开始写代码，每个问题都会以“要不要多加一个开关”的形式回来。
 
-```python
-torch.save(model.state_dict(), "checkpoint.pth")
-```
+口号式需求最大的问题是**无法验收**：做完之后没人能说“达标了”或“没达标”。
 
-恢复时新建模型、`load_state_dict`，然后从第 0 步重新开始数——反正权重已经学到了东西。
+### 设计：四个格子
 
-这个方案能跑，但会留下三个隐患，而且都不报错：
-
-- **优化器状态丢了**。SGD 有动量、Adam 有一阶/二阶矩，它们记录了“最近几步往哪走”。
-  权重一样、动量清零，下一步的方向就变了；
-- **学习率调度器归零了**。第 3000 步本该是 `base_lr × 0.1`，重建后回到 `base_lr`，
-  相当于把学习率突然放大十倍；
-- **数据位置丢了**。dataloader 从第 0 条重新读，模型会先把旧数据再学一遍。
-
-更隐蔽的是 **随机状态**：只要有 Dropout、数据打散、混合精度缩放，下一步用到的随机数
-就不同。权重一模一样，dropout 掩码不一样，梯度就不一样。
-
-### 发现不足：loss 在两段之间“跳”了一下
-
-把上面三件事都忽略、只恢复权重，然后画 loss 曲线，你会看到：
-
-```text
-... 第 3000 步  loss = 1.82   ← 断电
-第 3001 步  loss = 2.35   ← 恢复后突然跳高
-```
-
-跳高不是“模型退化了”，是你恢复到了一条**不同的数学轨迹**上。这条轨迹可能也能收敛，
-但它和你原来的实验不是同一个实验——你没法比较、没法复现、没法说清是哪次改动带来的差异。
-
-Lab 31 把这件事量化了：连续跑 40 步的 loss 序列，与“跑 20 步 → 保存 → 恢复 → 再跑 20 步”
-的序列，**逐步比较、最大差值必须小于 `1e-6`**。这个标准听起来苛刻，但对同一份代码、
-同一份数据、同一个种子，它是可以达到的——前提是五样东西都存了。
-
-### 五件套：缺一样，恢复就不成立
-
-| 保存什么 | 不存会怎样 | 在哪 |
+| 格子 | 要写什么 | 反例 |
 |---|---|---|
-| 模型参数 | 前面白训 | `model.state_dict()` |
-| 优化器状态 | 动量/二阶矩清零，方向改变 | `optimizer.state_dict()` |
-| 调度器状态 | 学习率跳回初始值 | `scheduler.state_dict()` |
-| 随机状态 | Dropout/打散/缩放掩码不同 | `torch.get_rng_state()`、CUDA RNG |
-| 数据位置 | 重复读样本、epoch 计数错乱 | `epoch` + `batch_index` |
+| 用户 | 具体是谁、有什么基础 | “所有人” |
+| 场景 | 什么机器、跑多久、产出什么 | “训练大模型” |
+| 非目标 | 明确不做什么 | （空着） |
+| 验收 | 可执行的判据 | “性能要好” |
 
-还有一个“第 0.5 件”：**精度缩放器（GradScaler）**。用 fp16 时它维护一个动态缩放因子，
-不存它，恢复后前几步的梯度尺度就变了。Lab 31 用 SGD + Dropout 演示；真实训练里这五项
-一项都不能少。
+以本项目为例：
 
-### 原子写：先写 `.tmp`，再整体替换
+- **用户**：有 Python 基础、懂一点 PyTorch、但没搭过训练平台的开发者；
+- **场景**：单机、一张 8GB 级显卡（无 GPU 时 CPU 兜底）、几小时跑完三阶段训练；
+- **非目标**：多机分布式、多租户、云原生、自动调参；
+- **验收**：一条命令准备数据；中断可恢复且 loss 逐步一致；OOM 自动降级；一条命令起服务。
 
-断电不只发生在训练循环里，也可能发生在**保存的那一刻**。如果直接往目标文件写：
+**非目标是这一页里最值钱的部分**。写下“不做多机”，你就不必为分布式锁、参数服务器、
+跨节点通信预留接口——省下的复杂度会直接变成可读性与可测试性。
 
-```python
-torch.save(payload, "latest.pth")  # 写到一半断电 → 文件损坏
-```
+### 把形容词换成判据
 
-下次启动读到半个文件，恢复直接失败，而你手里最好的模型就这么没了。
+| 形容词 | 可执行判据 |
+|---|---|
+| 稳定 | 中断恢复后与连续训练的 loss 逐步一致（差值小于 1e-6） |
+| 快 | 8GB 卡上 micro batch 不小于 4，吞吐不低于基线 |
+| 易用 | 首次运行两条命令内跑通，失败给出可执行的下一步 |
+| 可维护 | 新增一个配置项只改一处，且有测试守护 |
 
-工程上的做法是 **原子替换**：先写同目录下的临时文件，`fsync`/关闭之后再 `replace` 到目标名。
-`replace` 在同一文件系统上是原子的——要么是旧文件，要么是新文件，不会出现中间态。
-本项目的 `CheckpointManager.save()` 就是这么做的，而且写完还会**回读校验**
-`format_version`，确认文件真的可读。
+判据必须是**别人能复现的**：给定同样输入，跑出同样结论。否则它只是愿望。
 
-### 指纹：换张卡能续，改个配置不能
-
-下一个问题是：**这个 checkpoint 还能不能用？**
-
-答案不是“文件存在就能用”。项目把指纹分成两层：
-
-- **语义指纹（semantic）**：模型结构、阶段、`seq_len`、学习率、seed、数据规模。
-  这些一变，就是**另一个实验**，必须拒绝加载；
-- **运行时指纹（runtime）**：设备、精度、显存策略。
-  这些变了只是“换台机器接着训”，属于合法恢复，只记录不阻止。
-
-Lab 31 里改一个字节的数据，指纹就变了，加载直接抛错。真实实现里，
-`CheckpointCompatibility` 就是这两层指纹的载体。
-
-### OOM 降级：缩小物理计算块，不改变逻辑 batch
-
-训练中途 OOM 也很常见。正确的处理不是“把 batch 减半继续”——那会改变梯度尺度，
-等于换了个实验。正确做法是拆成两层：
+### 实现
 
 ```text
-逻辑 batch = micro_batch × 梯度累积步数
+uv run python labs/31_requirements.py
 ```
 
-OOM 时只把 `micro_batch` 减半、把累积步数翻倍，**逻辑 batch 保持不变**。
-这样每一步的梯度仍然是同一个数学量，只是被拆成更多次前向/反向。
+Lab 把需求卡写成数据，并检查三件事：四个格子都不为空、每条验收标准都含可判定成分、
+非目标不是空话。它还构造了一份“训练要稳定 / 性能要好”的反例，演示这种写法会被打回。
 
-本项目的 `Trainer` 在捕获 `torch.cuda.OutOfMemoryError` 后做的正是这件事：
-把当前计算块减半、从最近一次恢复点重新加载、清空缓存，然后重试；
-重试次数用尽才真正失败。
-
-### 本项目的训练内核（指路）
+### 本项目的实现（指路）
 
 | 关心的问题 | 看这里 |
 |---|---|
-| 主循环、梯度累积、OOM 重试、暂停/终止 | `llm_lab/training/trainer.py` 的 `Trainer` |
-| checkpoint 原子写、回读校验、`index.json` | `llm_lab/training/checkpoints.py` 的 `CheckpointManager` |
-| 恢复点如何被选中 | `llm_lab/training/runner.py` 的 `CheckpointManager(CKPT_DIR / f"{stage}_state")` |
-| 暂停/终止信号 | `llm_lab/training/control.py` 的 `ControlDecision` |
-| 学习率调度 | `llm_lab/training/engine.py` 的 `get_lr()` |
-
-注意一个容易读错的地方：`engine.py` 里还有一个 `train_loop()`，那是**教学版**循环，
-用来逐行讲解“前向 → 反向 → 更新”；真正跑 `LLM-Lab train` 的是 `trainer.py` 的 `Trainer`。
-两者共享同一套 checkpoint 与调度约定。
-
-<div class="code-ref">对应代码：llm_lab/training/trainer.py（Trainer）、llm_lab/training/checkpoints.py（CheckpointManager）、llm_lab/training/control.py、labs/31_recoverable_training.py</div>
-
-### 代码精读：一次 resume 的调用链
-
-```text
-python -m pipeline.train.pretrain --resume
-  → run_training_stage(stage="pretrain", resume=True)
-      → manager = CheckpointManager(CKPT_DIR / "pretrain_state")
-      → selected = manager.latest_path()          # 读 index.json 的 latest
-      → Trainer.fit(resume_from=selected)
-          → checkpoints.load(...)                 # 校验 format_version + 指纹
-          → 恢复 model / optimizer / scheduler / scaler / state / RNG
-          → state.batch_index 让 dataloader 跳过已消费的 batch
-          → while state.epoch < epochs: _run_from_state()
-```
-
-关键在倒数第二行：`state.batch_index` 不是一个"展示用"的计数器，它是
-**数据位置的唯一真相**。恢复时 `_run_from_state()` 会 `continue` 掉前 `batch_index` 个 batch，
-所以第 3001 步拿到的数据和"从没停过"的那次完全一样。
-
-### 跑起来
-
-```text
-uv run python labs/31_recoverable_training.py
-```
-
-你会看到四组对照：连续训练 vs 断点续训（逐步一致）、只恢复权重（立刻分叉）、
-换数据后加载（被指纹拒绝）、OOM 降级（逻辑 batch 不变）。四组都不是"大概接近"，
-而是有明确数值判据的。
-
-### loss 对不上时，按这个顺序查
-
-1. **数据位置**：`batch_index` 与 epoch 数是否真的恢复了？分桶采样器的 `set_epoch` 是否调了？
-2. **随机状态**：CPU RNG、CUDA RNG、numpy/python random 是否都存了？
-3. **优化器**：动量/二阶矩是否随 checkpoint 一起加载？
-4. **调度器**：第 3001 步的 lr 是否等于原来的值？先打印，再判断。
-5. **精度**：fp16 是否漏了 GradScaler 状态？bf16 是否被误当成 fp16？
+| 用户与场景的实际约束 | `README.md` 的“零基础友好”一节 |
+| 非目标落在代码里的样子 | `docs/v1/QUALITY.md` 的“验收门槛” |
+| 配置项的边界 | `user_config.yaml` 的注释 |
+| 需求与测试的对应 | `tests/` 下的契约测试 |
 
 ## 总结
 
-可恢复性不是"多存几个文件"，而是**用一组显式状态定义"这一步"**：模型、优化器、调度器、
-随机状态、数据位置，五样齐了，恢复后的轨迹才和原来逐步重合；缺一样，你得到的是一条
-相似但不同的曲线，而且不会报错。原子写保证不会留下半个 checkpoint，两层指纹区分
-"换台机器接着跑"与"换了个实验"，OOM 降级只改物理计算块、不改逻辑 batch。
-这四件事合起来，才让"跑三天三夜"变成一个可以中断、可以复现的工程行为。
+需求卡不是文档装饰，而是**后面所有取舍的裁判**。四个格子里，非目标最容易被跳过，
+也最能救命：它把“看起来都该做”的功能挡在门外。验收标准则要写成判据而不是形容词，
+这样“做完了”才是一个可以被别人复现的事实，而不是一句自我感觉。
 
 ## 常见错误
 
-- **只存 `model.state_dict()`**。权重对了、动量和学习率没对，恢复点立刻分叉——而且 loss 可能仍在下降，掩盖了问题。
-- **直接覆盖目标文件**。写到一半断电就是半个文件；必须写临时文件再原子替换。
-- **把运行时差异当成不兼容**。换显卡、换精度不需要重训，只有语义指纹变了才必须拒绝。
-- **OOM 后直接把 batch 减半**。逻辑 batch 变了，梯度尺度跟着变，等价于换了实验；应该拆 micro batch + 累积。
-- **用 `_version` 判断参数是否真的更新**。CUDA 的 fused AdamW 不经过 autograd 版本计数，会误判成"没更新"。
+- **非目标留空**。等于默认什么都可以加，范围会一直膨胀。
+- **验收写成形容词**。“稳定”“高效”无法判断，最后只能靠感觉验收。
+- **用户写“所有人”**。人群越模糊，功能越容易做成四不像。
+- **一次写全所有需求**。第一版只覆盖主路径，剩下的等真的需要时再加。
 
 ## 自检
 
-- [ ] 能列出可恢复训练必须保存的五样东西，并说清各自缺失后的症状；
-- [ ] 能解释原子写的必要性，以及为什么不能直接覆盖目标文件；
-- [ ] 能区分语义指纹与运行时指纹，并举例说明哪种变化必须拒绝加载；
-- [ ] 能说出 OOM 降级时 `micro_batch` 与梯度累积步数如何联动，为什么逻辑 batch 不变；
-- [ ] 能跑通 `labs/31_recoverable_training.py`，并解释四组对照各自的判据。
+- [ ] 能用一句话说清这个平台为谁解决什么问题；
+- [ ] 能列出三条非目标，并说明各自省掉了什么复杂度；
+- [ ] 写的每条验收标准，别人都能按同样步骤复现。
 
 <div class="think-box exercise-box" id="exercises-ch34">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>一个训练脚本只保存了模型权重，恢复后 loss 从 1.82 跳到 2.35。请按可能性从高到低列出至少三个原因，并说明各自怎么验证。</li>
-            <li>为什么 checkpoint 要先写 `.tmp` 再 `replace`，而不是直接写目标文件？如果临时文件和目标文件不在同一个文件系统，会发生什么？</li>
-            <li>运行 `uv run python labs/31_recoverable_training.py`，把 `INTERRUPT_AT` 从 `20` 改成 `5`、`STEPS` 改成 `10`，观察「最大差值」是否仍然是 `0.00e+00`；再故意删掉 checkpoint 里的 `rng` 字段，记录从第几步开始分叉。</li></ol>
+            <li>如果把“支持多机分布式训练”写进需求，会连带引入哪些新问题？至少列三个。</li>
+            <li>把“训练要稳定”改写成两条可执行的验收标准。</li>
+            <li>运行 `uv run python labs/31_requirements.py`，把 `non_goals` 清空后重新运行，观察哪一项检查失败，并解释为什么非目标是必填项。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>①优化器状态没恢复（动量清零，方向突变）——保存前后打印 `optimizer.state_dict()['state']` 是否为空；②调度器没恢复（学习率跳回初始值）——打印恢复后第一步的 `param_groups[0]['lr']`；③随机状态没恢复（Dropout 掩码不同）——固定输入、`model.train()` 下连续前向两次，比较输出；④数据位置没恢复（重复读样本）——打印第 3001 步取到的样本 id。任一命中都会让曲线分叉。</li>
-              <li>`replace` 在同一文件系统内是原子操作，读者只会看到旧文件或新文件，不会看到半个文件；如果临时文件跨文件系统，`replace` 退化成“复制 + 删除”，就不再原子，断电仍可能留下不完整的目标文件。所以临时文件必须放在目标文件所在目录。</li>
-              <li>把参数改小后，恢复点前的轨迹短了、恢复点后的步数也少了，但「逐步一致」这个性质与训练长度无关，最大差值仍应是 `0.00e+00`。删掉 `rng` 后，Dropout 掩码无法复现，通常从恢复后的第一步就开始分叉（差值约在 1e-2 量级），因为随机状态是五件套里唯一“看起来无关紧要”的一项。</li></ol>
+              <li>至少包括：跨节点通信与容错、数据分片与一致性、全局 batch 与学习率换算、checkpoint 的分布式聚合、以及本地无法复现带来的调试成本。这些都会反向影响本可以很简单的接口。</li>
+              <li>①中断后从最近 checkpoint 恢复，loss 与不中断运行逐步一致（差值小于 1e-6）；②OOM 时 micro batch 减半、逻辑 batch 不变，最多重试 3 次，超过则退出码非零。</li>
+              <li>「非目标」检查失败。非目标是范围边界：缺了它，就无法判断一个新功能该不该做，需求卡会退化成愿望清单，后面的复杂度控制也失去依据。</li></ol>
           </details>
         </div>
 
-# 35 数据管线
+# 35 架构与分层
+
+> 先定依赖方向，再定目录
+
+### 开场问题
+
+需求定了，接下来是结构。新手最常见的分法是按文件类型：`models/`、`utils/`、`config/`。
+写两周就会发现：加一个功能要横跨五个目录，依赖关系变成一张网，改一处不知道会碰坏哪里。
+
+问题不在目录名，而在**依赖方向没定**。
+
+### 最小方案：都放一个包
+
+最省事的做法是全部塞进一个包，互相随便 import：
+
+```python
+from utils import load_config
+from utils import train
+```
+
+能跑，但很快会出现循环依赖：`utils` 里既放配置又放训练，训练要用配置，配置又想读训练状态。
+Python 不会在写代码时拦住你，只会在某个 import 顺序下突然报 `ImportError`。
+
+### 设计：三层，单向
+
+```text
+入口（scripts / CLI）      只解析参数、调用下层
+        ↓
+应用（data / training / inference / console）
+        ↓
+底层（config / hardware / output）
+```
+
+规则只有一条：**箭头只能往下**。底层不知道“训练”是什么，入口层不实现训练。
+
+| 如果违反 | 后果 |
+|---|---|
+| 底层 import 上层 | 循环依赖；底层无法单独导入；单测被迫加载整个训练栈 |
+| 入口层写业务 | 换一个入口（HTTP、脚本）就要复制一遍逻辑 |
+| 应用层互相 import | 想单独用数据管线时，得连控制台一起装 |
+
+本仓库就是这么分的，并用 `tests/test_package_layers.py` 守住。任何人加了一条反向 import，
+测试立刻失败——这比写在文档里可靠得多。
+
+### 目录是结果，不是起点
+
+先画依赖，再落目录，自然得到：
+
+```text
+core/            配置、硬件、输出、指纹
+llm_lab/data/    数据管线
+llm_lab/training/训练内核
+llm_lab/inference/推理
+llm_lab/console/ 控制台
+pipeline/train/  三个脚本入口
+```
+
+每个目录只回答一个问题：**这一层允许知道什么**。
+
+### 接口放在哪
+
+被多层共享的类型（配置、训练状态）放在**底层**，其它层只 import、不重新定义；
+只在一层内部使用的类型就留在那一层。不要为了“复用”提前上提——那是在给未来的耦合
+提前开门。等真的出现第二个使用者再上提，成本更低。
+
+### 实现
+
+```text
+uv run python labs/32_architecture.py
+```
+
+Lab 用两棵虚拟目录树演示检查器：干净树 0 违规；故意让 `core` 反向 import `app` 时，
+检查器精确报出 `core/config.py → app/training.py`。
+
+### 本项目的实现（指路）
+
+| 关心的问题 | 看这里 |
+|---|---|
+| 分层规则与守护测试 | `tests/test_package_layers.py` |
+| 底层包含什么 | `core/`（配置、硬件、输出） |
+| 应用层怎么分 | `llm_lab/data|training|inference|console` |
+| 入口层有多薄 | `pipeline/train/_entry.py`（约 30 行） |
+
+## 总结
+
+分层不是画在文档里的图，而是一条能被测试执行的规则：**依赖只能从入口指向底层**。
+它带来的直接好处是“每层可以单独测试”：底层不需要 GPU，应用层不需要控制台，
+入口层不需要理解训练。反过来，一条反向 import 就能把这些好处全部破坏，而且往往
+在几个月后才以“循环依赖”或“单测跑不动”的形式暴露。
+
+## 常见错误
+
+- **按文件类型分目录**。`utils/` 会长成垃圾场，任何东西都往里塞。
+- **底层 import 上层**。一开始只是“图省事拿个类型”，最后变成循环依赖。
+- **入口层写业务**。CLI 里直接训练，导致 HTTP 入口要复制一遍。
+- **过早抽象**。为一个使用者造接口，等第二个使用者出现时发现接口完全不合适。
+
+## 自检
+
+- [ ] 能说出这个项目里哪两个目录绝对不能互相 import；
+- [ ] 能在不运行代码的情况下判断一条 import 是否违规；
+- [ ] 知道分层检查应该放在测试里，而不是写在文档里。
+
+<div class="think-box exercise-box" id="exercises-ch35">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>如果让 `core/config.py` 直接 import `llm_lab/training/trainer.py` 里的类型，会发生什么？请从依赖方向解释。</li>
+            <li>为什么“把 CLI 里的业务逻辑抽到应用层”能让新增一个 HTTP 入口变便宜？</li>
+            <li>运行 `uv run python labs/32_architecture.py`，在 `BROKEN` 里再加一条 `app → entry` 的反向依赖，观察违规数如何变化。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>形成“底层 → 应用层”的反向依赖，而训练本来就依赖 core，于是构成循环。后果是 core 无法单独导入、单测被迫加载 torch 与整个训练栈、打包时也无法只装底层。</li>
+              <li>业务逻辑只写一次，入口只负责把外部输入翻译成应用层调用。新增 HTTP 入口时只需要薄适配层（路由 + 参数校验），不会出现两套行为不一致。</li>
+              <li>违规数从 1 条变成 2 条，且第二条的来源是 `app`、目标是 `entry`。这说明检查器是按“层号大小”判断方向，而不是靠白名单。</li></ol>
+          </details>
+        </div>
+
+# 36 可运行
+
+> 一条命令、一份配置、一次假训练
+
+### 开场问题
+
+需求和分层都定了，怎么证明这套结构真的能跑？很多人这时直接接真实模型，
+结果环境、数据、显存、日志四个问题同时爆发，分不清是哪一层坏了。
+
+正确顺序是相反的：**先让一条命令从头跑到尾，里面每一步都可以是假的。**
+
+### 最小方案：一个 main 函数
+
+```python
+def main():
+    model = build_model()
+    train(model)
+```
+
+它的问题是：参数写死在代码里、配置散落在各处、失败时只能看 traceback、
+换一个入口就要复制一遍。这些与模型无关，却会在接上真实训练后一起变成麻烦。
+
+### 设计：三个最小件 + 一条约定
+
+| 件 | 职责 | 最小实现 |
+|---|---|---|
+| 命令入口 | 把字符串参数变成结构化调用 | `argparse` + 子命令 |
+| 配置对象 | 默认值 + 用户覆盖 + 校验 | 深合并 + 字段校验 |
+| 执行循环 | 迭代、打印、决定退出码 | 一个 `for` 循环 |
+
+约定只有一条：**退出码即结论**。0 成功、1 业务失败、2 参数错误。
+脚本与 CI 只看这个；日志给人看，不承担判断职责。
+
+### 为什么先做假训练
+
+真实训练会引入 torch、CUDA、显存、数据格式四个变量。假训练把它们全换成常量：
+
+```text
+for step in range(steps):
+    loss = 8.0 * 0.82 ** step
+```
+
+它能验证：参数是否传对、配置是否生效、日志是否可读、异常路径是否干净退出。
+它**不能**验证：梯度是否正确、显存估算是否准确、数值是否溢出。这两类问题的验证
+要等第 38 章把真实前向接进来。
+
+### 实现
+
+```text
+uv run python labs/33_minimal_runnable.py
+```
+
+Lab 用一个最小 CLI 演示四条路径：`train` 正常返回 0、配置非法返回 1、
+参数错误返回 2、`check` 只校验不训练。配置采用深合并，未覆盖的键保留默认值。
+
+### 本项目的实现（指路）
+
+| 关心的问题 | 看这里 |
+|---|---|
+| 九个命令行子命令 | `llm_lab/cli.py` 的 `build_parser()` |
+| 配置读取与深合并 | `core/config.py` 的 `load_config()` |
+| 配置校验（一次报全） | `core/config_schema.py` 的 `ExperimentConfig.validate()` |
+| 启动前门禁 | `llm_lab/readiness/ready.py` 与 `checks.py` |
+
+## 总结
+
+“能跑”是最低标准，但它有明确的结构：命令入口只解析、配置只在一处校验、执行循环
+决定退出码。把这三件事拆开后，每一件都能单独测试；而把它们混在一个 main 里，
+你会在接入真实训练后被“到底是哪一层坏了”困住。假训练不是偷懒，而是把骨架
+和数值解耦，让问题一次只出现一类。
+
+## 常见错误
+
+- **一上来就接真实模型**。环境/数据/显存同时出问题，定位成本翻倍。
+- **用日志判断成败**。脚本没法读中文，退出码才是机器能用的结论。
+- **配置默认值散落各处**。`get("lr", 5e-4)` 写十个地方，就有十个版本。
+- **入口层做业务**。CLI 里直接训练，HTTP 入口只能复制。
+
+## 自检
+
+- [ ] 能说出三个最小件各自的一句话职责；
+- [ ] 知道参数错误为什么用退出码 2，而不是 1；
+- [ ] 能在不接真实模型的情况下验证配置、日志、退出码三件事。
+
+<div class="think-box exercise-box" id="exercises-ch36">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么假训练能验证配置与退出码，却验证不了梯度？</li>
+            <li>如果把配置校验改成“遇到第一个错误就退出”，对使用者有什么影响？</li>
+            <li>运行 `uv run python labs/33_minimal_runnable.py`，把 `validate` 里的 `lr` 检查删掉，观察 `train --lr -1` 的退出码变化。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>假训练的 loss 是常量函数，没有反向传播，因此无法暴露梯度错误、数值溢出与显存估算偏差。它验证的是骨架：参数传递、配置生效、日志格式、退出码、异常路径。</li>
+              <li>使用者要改一处、跑一次、再改一处，反复启动；更糟的是改完第五处才发现第一处还有错。一次报全把启动次数从 N 次降到 1 次，也让错误信息更容易被脚本解析。</li>
+              <li>删掉后 `--lr -1` 不再被拦截，退出码从 1 变成 0，非法配置被放行。这说明退出码是“校验真的执行了”的可观察证据。</li></ol>
+          </details>
+        </div>
+
+# 37 数据
 
 > 从原始文本到可复现的 batch
 
 ### 开场问题
 
-同样是 `LLM-Lab train pretrain`，两个人跑出来的 loss 曲线却不一样。
+同一份代码、同一个种子、同一套超参，两个人跑出来的 loss 曲线却不一样。
 
-代码一样、种子一样、超参一样——差在哪？通常差在**数据**：
+差在哪？通常差在数据：一个人用的是 `{"text": ...}`，另一个是 `{"instruction": ..., "output": ...}`；
+一份语料有 3% 重复样本，另一份去过重；一个把变长序列直接拼 batch，padding 占了一半。
 
-- 一个用的是 `{"text": ...}`，另一个是 `{"instruction": ..., "output": ...}`；
-- 一份语料里 3% 是完全重复的样本，另一份已经去过重；
-- 一个把变长序列直接拼成 batch，padding 占了一半；另一个按长度分桶。
+这些差异不会报错，只会让“同一个实验”变成两个。数据管线的任务就是把这些差异显式化。
 
-这些差异不会报错，只会让“同一个实验”变成两个。这一章讲的是数据管线：
-**原始文本怎么变成喂给模型的 batch，以及怎么保证它可复现、可验证。**
-
-### 最小方案：读 JSONL，切 token，喂模型
+### 最小方案：读 JSONL，切 token
 
 ```python
 records = [json.loads(line) for line in open("data/raw/pretrain.jsonl")]
-tokens = [tokenizer(text) for text in (r["text"] for r in records)]
+tokens = [tokenizer(r["text"]) for r in records]
 ```
 
-能跑。但只适用于“格式刚好对、没有重复、长度都差不多、数据永远不会换”的理想情况。
-真实项目里，这四个假设一个都不成立。
+在“格式刚好对、没有重复、长度接近、数据永远不换”的假设下能跑。真实项目里这四个假设
+一个都不成立。
 
-### 发现不足：三个坑，而且都不报错
+### 设计：六段流水线
 
-1. **格式不统一**。同一批数据里可能混着三种 schema，字段名各不相同；
-2. **长度浪费**。变长序列拼 batch 时必须补齐到最长，padding 白白占显存和算力；
-3. **换了数据没人知道**。你换了语料，checkpoint 却还在复用——loss 曲线从此说不清。
-
-数据管线就是把这三个坑显式化：**统一格式 → 去重 → 可复现打散 → 组织序列 → 落盘 → 分桶 → 指纹**。
-
-### 第一步：转换（统一 schema、去重）
-
-本项目的转换器是 `llm_lab/data/convert.py`，命令行入口是 `scripts/convert_dataset.py`。
-它只做“字段映射 + 清洗 + 去重 + 抽样”，不碰模型：
-
-```text
-uv run python scripts/convert_dataset.py --stage pretrain --input corpus.jsonl
-uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --dedupe
-uv run python scripts/convert_dataset.py --stage dpo --input pairs.jsonl --dry-run
-```
-
-它支持 JSONL / JSON / Parquet 三种来源，以及 `auto`、`messages`、`instruction`、
-`conversations`、`prompt-response` 等格式。三种阶段各自的规范输出是：
-
-| 阶段 | 输出 | 关键字段 |
+| 环节 | 不做会怎样 | 判据 |
 |---|---|---|
-| pretrain | `data/raw/pretrain.jsonl` | `{"text": ...}` |
-| sft | `data/raw/sft.jsonl` | `{"messages": [...]}` |
-| dpo | `data/raw/dpo.jsonl` | `{"prompt": ..., "chosen": ..., "rejected": ...}` |
+| 规范化 | 三种 schema 混在一起，训练脚本要写分支 | 每条记录形状一致 |
+| 去重 | 重复样本被反复学习，分布悄悄改变 | 去重后条数 = 唯一内容数 |
+| 带 seed 打散 | 两次 prepare 顺序不同，“同一个实验”不成立 | 同 seed 两次结果一致 |
+| memmap 落盘 | 每次训练重新 tokenize，慢且吃内存 | 文件大小 = 4 字节 × token 数 |
+| 分桶 | padding 占掉大量算力 | padding 比例显著下降 |
+| 指纹 | 换数据后复用旧 checkpoint，曲线无法归因 | 改一个字节指纹就变 |
 
-**为什么要先去重**：重复样本会让模型在这几条上过拟合，等于悄悄改了数据分布。
-去重按“规范化后的整条内容”比较，不是按行号。
+### 落盘：二进制 + 索引
 
-### 第二步：可复现打散
-
-打散必须带 seed，否则两次 prepare 得到不同的数据顺序，“同一个实验”就不成立了。
-
-```python
-random.Random(seed).shuffle(records)
-```
-
-Lab 32 的做法是：同 seed 打散两次，比较前 5 条——必须完全一致。
-真实实现里 seed 来自 `user_config.yaml` 的 `seed` 字段（默认 42）。
-
-### 第三步：组织序列
-
-两种常见做法：
-
-- **定长窗口**：把长文本切成固定长度（比如 512），短文本补齐。实现简单，但短文本 padding 多；
-- **变长序列 + 分桶**：保留原始长度，batch 内补到该 batch 的最长，再按长度分桶减少浪费。
-
-本项目的 `prepare.py` 用的是定长窗口（`seq_len`），
-而 `llm_lab/data/batching.py` 的 `LengthBucketBatchSampler` 负责把长度相近的样本放进同一个 batch。
-两者叠加：窗口保证形状固定，分桶保证 padding 少。
-
-Lab 32 的实测数字：随机取样 padding 占 **44%**，长度分桶后降到 **3.2%**。
-这不是“更快的算法”，而是**同样的算力里有效 token 更多**。
-
-### 第四步：落盘（memmap + 索引）
-
-数据不能每次训练都重新 tokenize。本项目的做法是写二进制 + 索引：
+把所有样本存成一个大 JSON 的问题是“读一条要解析整个文件”。改用：
 
 ```text
-data/processed/
-├── pretrain_input_ids.bin     # int32 token 流
-├── pretrain_labels.bin        # label（SFT 里非 assistant 位置是 -100）
-├── pretrain_lengths.bin       # 每条序列的长度
-├── pretrain_val_indices.bin   # 哪些样本属于验证集
-└── pretrain_meta.json         # 清单（manifest）
+tokens.bin     连续存放所有 token（int32）
+index.json     [offset, length] 列表
+manifest.json  条数、seq_len、tokenizer 指纹、文件清单
 ```
 
-`MemmapDataset` 用 `np.memmap` 打开 `.bin`，按索引 `seek` 到某一条——**不用把全量数据读进内存**。
-这也是为什么数据规模变大时，内存占用基本不变。
+读第 i 条只需 seek 到 offset，读 length 个 int32。内存占用与数据总量解耦。
+**记住一个数字**：int32 每 token 4 字节，文件大小可以直接当校验。
 
-Lab 32 验证了一个很硬的判据：**文件大小 = 4 字节 × token 数**（int32），
-以及“按索引读回的 token 与原始完全一致”。
+### 分桶：省的是无效 padding
 
-### 第五步：manifest 与指纹
+随机分组时，一条长样本会拖着十几条短样本一起补零。Lab 的实测：随机取样 padding 约 40%，
+按长度分桶后约 5%。模型没变、数据没变，只是把长度相近的放进同一个 batch。
 
-最后一步是把“这份数据是什么”写下来。本项目的 `DataManifest` 记录：
+### 实现
 
 ```text
-format_version / stage / count / seq_len / files /
-tokenizer_fingerprint / source / skipped_count / lengths_file / split
+uv run python labs/34_data_pipeline.py
 ```
 
-其中 `tokenizer_fingerprint` 很关键：tokenizer 变了，同一份文本的 token 序列就变了，
-旧 checkpoint 不能复用。`runner.py` 在训练前会把这份指纹写进 `CheckpointCompatibility`，
-所以“换了数据/换了 tokenizer 还接着训”会被直接拒绝。
+Lab 在临时目录里跑完整条管线，并验证五个判据：去重条数、同 seed 一致、
+文件大小、分桶比例、指纹变化。
 
-Lab 32 演示了另一面：改一个字节，文件指纹立刻变化；改回去，指纹恢复。
-
-### 本项目的管线（指路）
+### 本项目的实现（指路）
 
 | 关心的问题 | 看这里 |
 |---|---|
-| 格式转换、去重、抽样 | `llm_lab/data/convert.py`（CLI：`scripts/convert_dataset.py`） |
-| 预处理、tokenize、写 memmap、生成 manifest | `llm_lab/data/prepare.py` 的 `prepare_all()` |
-| 清单结构与指纹 | `llm_lab/data/manifest.py` 的 `DataManifest` |
+| 格式转换与去重 | `llm_lab/data/convert.py`（CLI：`scripts/convert_dataset.py`） |
+| 预处理与 manifest | `llm_lab/data/prepare.py` 的 `prepare_all()` |
+| 清单结构 | `llm_lab/data/manifest.py` 的 `DataManifest` |
 | 读取数据集 | `llm_lab/data/datasets.py` 的 `MemmapDataset` / `DPODataset` |
 | 长度分桶 | `llm_lab/data/batching.py` 的 `LengthBucketBatchSampler` |
-| padding 统计 | 同文件的 `padding_tokens()` |
-
-<div class="code-ref">对应代码：llm_lab/data/convert.py、llm_lab/data/prepare.py、llm_lab/data/manifest.py、llm_lab/data/datasets.py、llm_lab/data/batching.py</div>
-
-### 代码精读：一次 prepare 做了什么
-
-```text
-uv run LLM-Lab prepare --synthetic
-  → prepare_all(dataset_size, seq_lens, offline, stages, ...)
-      → 逐阶段读取 data/raw/<stage>.jsonl
-      → tokenize（BOS/EOS、label 右移、SFT 掩码）
-      → 写 <stage>_input_ids.bin / _labels.bin / _lengths.bin
-      → 按比例切出验证集，写 <stage>_val_indices.bin
-      → 生成 <stage>_meta.json（含 tokenizer_fingerprint 与 split）
-```
-
-注意 `_labels.bin` 这一份：pretrain 的 label 就是 input 右移一位；
-SFT 只保留 assistant 回复位置，其余置 `-100`（交叉熵会忽略）。
-**同一套数据管线，靠 label 的写法区分三个阶段**——这也是为什么 SFT 不需要单独的数据格式。
-
-### 数据对不上时，按这个顺序查
-
-1. **文件与配置**：`user_config.yaml` 的 `data.files` 与磁盘上的文件名是否一致？
-2. **tokenizer**：用的是 `llm_lab/model/tokenizer.json`，还是别的目录？指纹一致吗？
-3. **manifest**：`count` / `seq_len` / `split` 与你的预期是否一致？
-4. **label**：SFT 的 label 里，句问位置是不是 `-100`？
-5. **长度**：`_lengths.bin` 的最大值是否超过模型 `max_seq_len`？
 
 ## 总结
 
 数据管线的目标不是“把文件读进来”，而是让**同一份数据 + 同一个 seed = 同一个训练输入**。
-转换负责统一格式与去重，打散负责可复现，窗口与分桶负责把 padding 压到最低，
-memmap 负责让内存不随数据量增长，manifest 与指纹负责让“换了数据”这件事无法悄悄发生。
-把这五件事分开做，每一件都有可验证的判据——Lab 32 里每一条都是断言，而不是“看起来对”。
+规范化与去重保证内容一致，带 seed 打散保证顺序一致，memmap 与分桶保证吞吐，
+manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一环都有可验证的判据，
+而不是“看起来对”。
 
 ## 常见错误
 
-- **不去重**。重复样本等于给某些数据加权，loss 会偏低但泛化变差。
-- **打散不带 seed**。两次 prepare 得到不同顺序，“同一个实验”无法复现。
-- **直接把全量数据读进内存**。几十 GB 的语料会直接把内存打爆；用 memmap + 索引。
-- **忽略 padding**。随机拼 batch 时 padding 可能占掉一半算力，还以为“训练慢是正常的”。
-- **换数据不换指纹**。复用旧 checkpoint 会让 loss 曲线无法归因，甚至掩盖数据错误。
+- **不打散就去重**。先去重再打散更稳定；反过来会让“保留哪一条”随 seed 变化。
+- **shuffle 不带种子**。同一次 prepare 都可能得到两个顺序。
+- **直接读整个 JSON**。数据一大就吃满内存，且每次重新解析。
+- **不写 manifest**。换了 tokenizer 没人知道，checkpoint 复用时 loss 会莫名偏。
+- **把 padding 当无所谓**。随机分组时可能浪费近一半算力。
 
 ## 自检
 
-- [ ] 能说出三种原始 schema 分别对应哪个训练阶段，以及转换后的标准格式；
-- [ ] 能解释“同 seed 两次打散结果一致”为什么是数据可复现的最低要求；
-- [ ] 能算出一个 batch 的 padding 比例，并说明分桶为什么能降低它；
-- [ ] 能说出 memmap + 索引相比“读一个大 JSON”省在哪里；
-- [ ] 能列出 `DataManifest` 里至少四个字段，并说明 `tokenizer_fingerprint` 的作用。
+- [ ] 能说出六段流水线各自的失败后果；
+- [ ] 能解释 memmap + 索引相比一个大 JSON 省在哪；
+- [ ] 能用文件大小验证落盘是否正确。
 
-<div class="think-box exercise-box" id="exercises-ch35">
+<div class="think-box exercise-box" id="exercises-ch37">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>为什么“按整条内容去重”比“按行号去重”更可靠？如果两条样本只差一个空格，去重会怎么处理？</li>
-            <li>一个 batch 里序列长度是 [10, 12, 40, 9]，补齐到最长后 padding 比例是多少？按长度排序后重新分组，比例会怎么变？</li>
-            <li>运行 `uv run python labs/32_data_pipeline.py`，把 `SEQ_BATCH` 从 `8` 改成 `4`，记录「随机取样」与「长度分桶」的 padding 比例各自变成多少，并解释为什么两者差距变小。</li></ol>
+            <li>为什么“先规范化再去重”比“先去重再规范化”更可靠？举一个会漏掉重复的例子。</li>
+            <li>12,000 条序列、平均 40 token，用 int32 落盘大约多大？改成 int16 有什么风险？</li>
+            <li>运行 `uv run python labs/34_data_pipeline.py`，把 `SEQ_BATCH` 从 `8` 改成 `2`，记录两种方式的 padding 比例并解释差距变化。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>按行号去重只能去掉完全相同的行，换个字段顺序或前后多一个空格就会漏掉；按内容去重先把记录规范化（统一字段、去首尾空白），再比较整条内容，能抓住“看起来不同、语义相同”的重复。只差一个空格的两条会被规范化成同一条，从而被去重。</li>
-              <li>最长 40，总槽位 4×40=160，有效 token 10+12+40+9=71，padding 89，比例约 55.6%。按长度排序后通常分成 [9,10] 与 [12,40] 两组，槽位 2×10 + 2×40 = 100，padding 29，比例降到 29%——但分桶的收益取决于长度分布，极端情况下（长度几乎相同）收益会趋近于零。</li>
-              <li>batch 变小后，随机取样更容易出现“一个长序列拖着一堆短序列”，padding 比例通常下降；分桶本身已经接近最优，变化不大。两者差距变小，是因为小 batch 下随机分组的方差更大、有时也会碰到长度相近的组合。这说明分桶的收益与 batch 大小、长度分布都有关，不能只看一个数字。</li></ol>
+              <li>去重依赖“什么算同一条”，而这由规范化定义。先去重时，`{"text": "a b"}` 与 `{"text": "a  b"}`（两个空格）会被当成两条；规范化统一空白与字段后再去重才能识别。</li>
+              <li>12,000 × 40 × 4 字节约 1.92 MB。int16 减半，但只能表示 65,536 个值；词表超过就会溢出（不同 token 映射到同一值），必须做越界检查。</li>
+              <li>batch 变小后，随机分组更容易出现“一条长样本带一条短样本”，padding 比例上升；分桶仍把长度相近的放在一起，变化较小。差距因此可能扩大，说明分桶收益与 batch 大小、长度分布都相关。</li></ol>
           </details>
         </div>
 
-# 36 控制面
+# 38 训练
 
-> 状态机、监督器与事件流
+> 一次参数更新的七步与三个陷阱
 
 ### 开场问题
 
-你在控制台点了“暂停”，然后关掉浏览器。问题是：
+有了数据，训练内核看起来就是一句话：“前向、算损失、反向、更新”。
 
-- 任务是真的停下来了，还是只是页面不再刷新？
-- 关掉控制台进程，正在跑的训练会跟着死吗？
-- 重启之后，那个“跑到一半”的任务会变成什么状态？
+但真正写过可训练代码的人都知道，这四步之间还夹着清零、裁剪、调度器推进，
+以及“什么时候该更新”的判断。漏掉任何一件都不会立刻报错，只会让 loss 曲线慢慢变形。
 
-这三个问题都不能靠 `if` 堆出来。它们需要三样东西：一个**状态机**（能做什么）、
-一个**监督器**（谁在跑、死了怎么办）、一条**事件流**（发生过什么）。
-这三样合起来叫**控制面**。
+### 最小方案：四行循环
 
-### 最小方案：一个 dict 存状态
+```python
+for xb, yb in loader:
+    loss = mse(model(xb), yb)
+    loss.backward()
+    optimizer.step()
+```
+
+它的问题从第二行就开始：**没有 `zero_grad`**。梯度会跨步累加，等效学习率越来越大，
+表现为“前几百步正常，然后突然爆掉”。
+
+### 设计：七步
+
+```text
+zero_grad → forward → loss → backward → clip → step → zero_grad
+```
+
+| 漏掉 | 症状 |
+|---|---|
+| `zero_grad` | 梯度跨步累加，学习率越走越大，最后发散 |
+| `backward` | 参数不动，loss 一条直线 |
+| 梯度裁剪 | 偶发大梯度把参数打飞，恢复不了 |
+| `scheduler.step()` | 学习率不衰减，后期在最优点附近震荡 |
+
+### 陷阱一：累积时漏了除法
+
+显存不够时把大 batch 拆成 micro batch，梯度累加后一次更新。**loss 必须除以累积步数**：
+
+```text
+(Σ L_i) / N  ==  大 batch 的平均损失
+```
+
+不除的话梯度被放大 N 倍，等效于把学习率乘以 N。它不会立刻报错，而是训练一阵后突然发散。
+另一个边界：**最后一个不完整的累积组也要更新**，否则尾部梯度被丢掉。
+
+### 陷阱二：warmup 首步为 0
+
+`lr = base × step / warmup`，当 `step=0` 时学习率是 0——第一次更新白跑。
+调用方要传 1 起步号（`step + 1`）。这个坑在本仓库真实出现过，修完后第一次更新才有实际步长。
+
+### 陷阱三：fp16 的裁剪顺序
+
+fp16 用 GradScaler 时，梯度是放大过的。要先 `unscale_` 再裁剪，否则裁的是放大后的值，
+等于裁得过狠，模型学不动。
+
+### 实现
+
+```text
+uv run python labs/35_training_core.py
+```
+
+Lab 验证三件事：累积 2 次与整批的梯度差小于 1e-6；学习率曲线首步非 0、warmup 末到
+`base_lr`、末尾到 10%；训练 200 步 loss 至少减半。
+
+### 本项目的实现（指路）
+
+| 关心的问题 | 看这里 |
+|---|---|
+| 生产训练主循环 | `llm_lab/training/trainer.py` 的 `Trainer` |
+| 梯度累积与 AMP | 同文件的 `_run_from_state()` |
+| 学习率调度 | `llm_lab/training/engine.py` 的 `get_lr()` |
+| 阶段策略（预训练/SFT/DPO） | `llm_lab/training/strategies.py` |
+| 累积步数计算 | `core/hardware.py` 的 `compute_accumulation_steps()` |
+
+## 总结
+
+训练内核的复杂度不在数学，而在**顺序与边界**：清零、反向、裁剪、调度必须按对顺序执行；
+累积要除、末组要更新、首步不能为 0、fp16 要先 unscale。这些细节单看都很小，
+但每一个都能让 loss 曲线在某个时刻突然变坏，而错误信息里不会写原因。
+
+## 常见错误
+
+- **忘记 `zero_grad`**。梯度跨步累加，表现为先降后突然爆炸。
+- **累积时忘记除以步数**。等效放大学习率，稍微调参就发散。
+- **只更新完整的累积组**。数据尾部的梯度被静默丢弃。
+- **warmup 传 0 起步号**。第一次更新步长为 0，等于空转。
+- **fp16 先裁剪后 unscale**。裁的是放大后的梯度，等于裁得过狠。
+
+## 自检
+
+- [ ] 能默写七步并说出每步漏掉的症状；
+- [ ] 能手算“micro 2 × 累积 4”的等效 batch；
+- [ ] 能解释 warmup 与 cosine 各自解决什么问题。
+
+<div class="think-box exercise-box" id="exercises-ch38">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>如果 loss 没有除以累积步数，等效学习率变成多少？为什么它不一定立刻报错？</li>
+            <li>为什么梯度裁剪要在 `unscale` 之后？不 unscale 会裁成什么？</li>
+            <li>运行 `uv run python labs/35_training_core.py`，把 `ACCUM` 从 `2` 改成 `4`，观察梯度等价性与 loss 曲线是否仍然成立。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>等效于学习率乘以累积步数 N。单步更新仍在数值范围内，所以不会立刻报错；但参数以 N 倍速度移动，几步后越过最优点，loss 先降后震荡乃至发散。</li>
+              <li>GradScaler 会把 loss 与梯度放大，先 `unscale_` 才能拿到真实梯度，裁剪阈值才有意义；不 unscale 会把放大后的梯度裁掉，等于裁得过狠，模型学不动。</li>
+              <li>累积改成 4 后每个 micro batch 更小，梯度噪声更大；只要 loss 仍按组数平均、末组也更新，等价性依然成立。但同样数据被切成更多块，需要更多步覆盖一个 epoch。</li></ol>
+          </details>
+        </div>
+
+# 39 恢复
+
+> 断电之后还能接着跑
+
+### 开场问题
+
+训练可能跑几小时，中间会断电、被 Ctrl+C、被 OOM 打断。
+
+恢复之后如果 loss 跳一下，或者干脆从头开始，前面就白跑了。更糟的是它不报错：
+曲线看起来还在降，只是比原来的轨迹偏了一点，而你没有任何依据判断“偏得对不对”。
+
+### 最小方案：只存模型权重
+
+```python
+torch.save(model.state_dict(), "ckpt.pth")
+```
+
+恢复后 `load_state_dict`，继续训练。能跑，但会留下三个不报错的隐患：
+
+- 优化器动量清零，下一步方向变了；
+- 学习率调度器归零，相当于突然放大十倍；
+- 数据从第 0 条重读，模型把旧数据又学一遍。
+
+还有第四个更隐蔽的：Dropout 与数据打散的**随机状态**不同，权重一样、梯度也不一样。
+
+### 设计：五件套
+
+| 保存什么 | 缺失的症状 |
+|---|---|
+| 模型参数 | 完全从头开始 |
+| 优化器状态 | 动量/二阶矩清零，恢复点方向突变 |
+| 调度器状态 | 学习率跳回初始值 |
+| 随机状态（RNG） | Dropout 掩码不同，梯度不同 |
+| 数据位置 | 重复读样本、epoch 计数错乱 |
+
+fp16 还要多存一个 GradScaler 状态，否则恢复后前几步的梯度尺度就变了。
+
+### 原子写：先临时文件，再替换
+
+```python
+temporary = path.with_name(path.name + ".tmp")
+torch.save(payload, temporary)
+temporary.replace(path)
+```
+
+直接写目标文件的风险是：写到一半断电，得到一个损坏的 checkpoint，而它可能覆盖掉
+你唯一能用的那个。`replace` 在同一文件系统上是原子的，读者只会看到旧文件或新文件。
+
+### 指纹：换机器能续，换实验不能
+
+- **语义指纹**：模型结构、学习率、seq_len、数据规模、seed —— 变了就是另一个实验，拒绝加载；
+- **运行时指纹**：设备、精度、显存策略 —— 变了只是换台机器，允许续训。
+
+### 实现
+
+```text
+uv run python labs/36_recovery.py
+```
+
+Lab 跑两条时间线：连续 12 步 vs 跑 6 步存档再跑 6 步，逐位比较（差值应为 0）；
+再做反例：只恢复模型权重，观察恢复点立刻分叉；最后验证指纹守卫与临时文件不残留。
+
+### 本项目的实现（指路）
+
+| 关心的问题 | 看这里 |
+|---|---|
+| checkpoint 原子写与索引 | `llm_lab/training/checkpoints.py` 的 `CheckpointManager` |
+| 兼容性指纹 | 同文件的 `CheckpointCompatibility` |
+| 训练状态 | `llm_lab/training/state.py` 的 `TrainerState` |
+| 暂停/终止信号 | `llm_lab/training/control.py` 的 `ControlDecision` |
+| 恢复入口 | `llm_lab/training/runner.py` 的 `CheckpointManager(stage_state)` |
+
+## 总结
+
+可恢复性不是“多存几个文件”，而是**用一组显式状态定义“这一步”**：模型、优化器、调度器、
+随机状态、数据位置，五样齐了，恢复后的轨迹才和原来逐步重合；缺一样，你得到的是一条
+相似但不同的曲线，而且不会报错。原子写保证不会留下半个 checkpoint，两层指纹区分
+“换台机器接着跑”与“换了个实验”。
+
+## 常见错误
+
+- **只存 `model.state_dict()`**。权重对了、动量和学习率没对，恢复点立刻分叉。
+- **直接覆盖目标文件**。写到一半就是半个文件，可能覆盖掉唯一能用的 checkpoint。
+- **恢复后重新播种**。会覆盖 checkpoint 里的 RNG，Dropout 掩码全变。
+- **不校验指纹**。换了数据还接着训，曲线无法归因。
+
+## 自检
+
+- [ ] 能说出五件套，并各举一个“缺了会怎样”；
+- [ ] 知道为什么必须用临时文件 + `replace`；
+- [ ] 能设计一个“恢复是否等价”的测试，而不是肉眼看曲线。
+
+<div class="think-box exercise-box" id="exercises-ch39">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么恢复之后不能重新调用 `torch.manual_seed`？会破坏哪一项状态？</li>
+            <li>只有模型权重、没有数据位置时，恢复后会发生什么？</li>
+            <li>运行 `uv run python labs/36_recovery.py`，把 `INTERRUPT_AT` 从 `6` 改成 `3`，观察最大差值；再把存档里的 `rng` 删掉，记录从第几步开始分叉。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>`manual_seed` 会重置全局随机数生成器，覆盖从 checkpoint 恢复的 RNG 状态，之后 Dropout 掩码与打散顺序都变，梯度与“没停过”的那次不同。</li>
+              <li>数据加载器从第 0 条重新开始，模型把已学过的样本再学一遍，表现为恢复后 loss 先降得很快、随后进入平台；epoch 计数也错乱。</li>
+              <li>改小中断点后两条时间线都变短，但“逐步一致”是局部性质，最大差值仍应为 0。删掉 `rng` 后通常从恢复后第一步就开始分叉（差值在 1e-2 量级），并逐渐扩大。</li></ol>
+          </details>
+        </div>
+
+# 40 评估
+
+> 指标口径比模型更影响结论
+
+### 开场问题
+
+训练跑起来了，接下来要回答“模型好不好”。
+
+同一个模型，换个平均方式，loss 能差出 0.8——足以让两条实验曲线看起来完全不同。
+大多数“这版不如上版”的判断，问题不在模型，而在**口径**。
+
+### 最小方案：把所有 loss 平均一下
+
+```python
+loss = sum(batch_losses) / len(batch_losses)
+```
+
+这是“按 batch 平均”。它假设每个 batch 同等重要，但 batch 的有效 token 数并不相同：
+一个 100 token 的 batch 与一个 10 token 的 batch 被赋予相同权重，后者被放大了 10 倍。
+
+### 设计：三个指标，两个陷阱
+
+| 指标 | 定义 | 陷阱 |
+|---|---|---|
+| loss | 平均交叉熵 | 按 batch 平均 vs 按 token 加权 |
+| perplexity | `exp(loss)` | 异常大的 loss 会溢出 |
+| 偏好准确率 | chosen 严格高于 rejected 的占比 | 两侧用不同参考模型算分 |
+
+### 陷阱一：分母是谁
+
+```text
+按 batch 平均： (1.0 + 3.0) / 2            = 2.00
+按 token 加权： (1.0×100 + 3.0×10) / 110   = 1.18
+```
+
+后者才是“模型在每个 token 上的平均表现”。有效 token 指 `labels != -100` 的位置：
+SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100，
+所以不能用 `batch_size × seq_len` 当分母。
+
+### 陷阱二：perplexity 的指数
+
+`exp(loss)` 在 loss 正常时很小，但模型坏掉或数据错位时 loss 可能到几十，
+`exp(50)` 直接溢出成 `inf`，报告就坏了。做法是给指数设上限（例如 20），
+并在报告里注明“已截断”。
+
+### 偏好准确率：只比大小
+
+```text
+accuracy = count(chosen > rejected) / N
+```
+
+注意“严格”：相等算没学会，不计入。也不要用平均分差——差值的量纲会随 beta 变化，
+准确率则稳定。
+
+### 实现
+
+```text
+uv run python labs/37_evaluation.py
+```
+
+Lab 对照两种平均（2.00 vs 1.18）、验证 perplexity 定义与截断、算一组偏好准确率，
+并把报告写成 JSON 再读回校验。
+
+### 本项目的实现（指路）
+
+| 关心的问题 | 看这里 |
+|---|---|
+| 加权指标 | `llm_lab/evaluation/metrics.py` 的 `WeightedMetrics` |
+| perplexity 截断 | 同文件的 `safe_perplexity()` |
+| 偏好准确率 | 同文件的 `preference_accuracy()` |
+| 分阶段评估 | `llm_lab/evaluation/evaluator.py` 的 `Evaluator` |
+| 资源基准 | `llm_lab/evaluation/benchmark.py` 的 `run_benchmark()` |
+
+## 总结
+
+评估的第一个坑不是模型，是分母。按有效 token 加权才接近“每个 token 的平均表现”；
+perplexity 是 loss 的指数，必须防溢出；偏好准确率看严格大小，不看分差。
+把指标写成报告而不是日志，才能让“这版到底是多少”可复现。
+
+## 常见错误
+
+- **用 `batch_size × seq_len` 当分母**。padding 与问句被算进去，loss 系统性偏低。
+- **perplexity 直接 `exp`**。loss 异常时溢出成 `inf`。
+- **偏好准确率用大于等于**。相等被当成学会，指标虚高。
+- **报告只写日志**。回头无法复现“当时到底是哪个数”。
+
+## 自检
+
+- [ ] 能解释为什么按 token 加权更接近真实表现；
+- [ ] 知道 SFT 的有效 token 是哪些位置；
+- [ ] 能说出报告里至少四个必备字段。
+
+<div class="think-box exercise-box" id="exercises-ch40">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>一个 batch 有 8 条样本、每条 128 token，其中一半是 padding。用 `batch×seq` 当分母会高估还是低估 loss？</li>
+            <li>loss 从 2.0 降到 1.0，perplexity 从多少降到多少？</li>
+            <li>运行 `uv run python labs/37_evaluation.py`，把 `TOKENS` 改成 `[10, 100]`，观察加权结果是否变化并解释。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>会低估。padding 位置的 loss 通常为 0（被 ignore），把它们算进分母等于用一堆“免费的正确”稀释错误，loss 看起来更小。</li>
+              <li>`exp(2.0) ≈ 7.39`，`exp(1.0) ≈ 2.72`。perplexity 可以理解为每一步要在多少个候选里犹豫，下降说明不确定性显著降低。</li>
+              <li>结果不变。加权平均是 `(l1×t1 + l2×t2)/(t1+t2)`，交换两组只是交换加法顺序，总和与分母都不变。会变的是“按 batch 平均”，但那本来就不是正确口径。</li></ol>
+          </details>
+        </div>
+
+# 41 服务
+
+> 把模型变成可调用的接口
+
+### 开场问题
+
+模型训练完只是权重文件，别人用不了。要把它变成“可调用”，需要一个服务：
+
+- 别人怎么描述请求？
+- 参数不合法时返回什么？
+- 同时来十个请求会怎样？
+- 服务活着吗？
+
+这一步做的是骨架：生成逻辑可以先不接真实模型，但**契约与错误码必须一次定对**。
+
+### 最小方案：一个函数
+
+```python
+def chat(prompt):
+    return model.generate(prompt)
+```
+
+在本地脚本里够用。但一旦暴露给外部，就会遇到：参数越界没人拦、并发一多全卡死、
+出错时只返回 500、不知道服务是否健康。
+
+### 设计：四件事
+
+| 关注点 | 做法 | 判据 |
+|---|---|---|
+| 契约 | Pydantic 请求/响应模型 | 字段缺失或类型错误返回 422 |
+| 校验 | 取值范围在模型层约束 | temperature 越界返回 422 |
+| 并发 | 信号量限制在处理的请求数 | 超限返回 429 |
+| 健康 | `/health` 返回状态与版本 | 200 且不加载模型 |
+
+两个容易忽略的细节：
+
+1. **错误码要能区分“你错了”和“我忙”**：422 改参数、429 等一会、500 是真坏了；
+2. **健康检查不要做重活**：它会被频繁调用，每次加载模型会把服务拖垮。
+
+### 并发：快速失败优于无限排队
+
+推理是计算密集型，同时跑太多只会互相抢资源。用信号量做准入：拿到槽位才处理，
+拿不到直接 429。排队会让延迟无上限增长，客户端以为服务挂了；快速失败反而让客户端
+知道该退避重试。
+
+### 生成逻辑可以是替身
+
+```python
+def generate(prompt, max_tokens):
+    return f"[demo] {prompt}"[: max_tokens * 4]
+```
+
+它让接口层可以独立测试。等接入真实模型时，**接口契约不需要改**——先定契约、
+再换实现，是服务化最常见的顺序。
+
+### 实现
+
+```text
+uv run python labs/38_serving.py
+```
+
+Lab 用 FastAPI + TestClient 在进程内验证：`/health` 200、正常请求 200 且 usage 自洽、
+`temperature=3` 返回 422、槽位占满时快速失败、未知路径 404。
+
+### 本项目的实现（指路）
+
+| 关心的问题 | 看这里 |
+|---|---|
+| 生成引擎 | `llm_lab/inference/generation.py` |
+| HTTP 应用 | `llm_lab/api/app.py` |
+| 服务入口 | `llm_lab/api/server.py` |
+| 并发上限 | `llm_lab/api/app.py` 的 semaphore |
+| 请求/响应模型 | `llm_lab/api/schemas.py` |
+
+## 总结
+
+服务化不是“把模型包一层”，而是定四件事：契约让人知道怎么调，校验让错误在入口被拦住，
+并发闸门保护后端，健康检查让运维知道它还活着。生成实现可以后换，但契约、错误码、
+并发策略最好一次定对——它们决定了客户端怎么写重试与降级。
+
+## 常见错误
+
+- **参数错误返回 500**。客户端无法区分“自己写错了”和“服务坏了”。
+- **无限排队**。延迟无上限增长，最后所有请求一起超时。
+- **健康检查里加载模型**。探活频繁调用，会把服务拖垮。
+- **把生成逻辑写进路由函数**。换模型要改路由，接口层与模型耦合。
+
+## 自检
+
+- [ ] 能说清 422 / 429 / 500 各自代表什么、客户端该怎么反应；
+- [ ] 知道为什么并发控制要快速失败而不是排队；
+- [ ] 能用测试客户端覆盖正常、参数错误、超限三条路径。
+
+<div class="think-box exercise-box" id="exercises-ch41">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么参数校验失败应该返回 422 而不是 400？两者语义上有什么区别？</li>
+            <li>并发上限设为 1 时服务会有什么表现？什么场景下这是合理选择？</li>
+            <li>运行 `uv run python labs/38_serving.py`，把 `MAX_INFLIGHT` 从 `2` 改成 `1`，观察槽位检查是否仍稳定，并解释为什么它能稳定复现。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>400 表示请求本身格式错误（无法解析）；422 表示格式正确但语义不合法（字段越界、缺少业务字段）。区分它们能让客户端知道该修语法还是修取值。</li>
+              <li>同时只能处理一个请求，其余全部 429。适合单卡、显存只够一份模型的场景；不适合高并发，因为吞吐被压到 1，客户端需要退避。</li>
+              <li>改成 1 后，先占住唯一槽位再请求必然失败，因此 429 稳定复现；释放后恢复。触发条件是“槽位不足”，与请求速度无关，所以可复现。</li></ol>
+          </details>
+        </div>
+
+# 42 控制面
+
+> 状态、准入与对账
+
+### 开场问题
+
+前几章都是“跑一次”的逻辑：训练、恢复、评估、服务。真实系统还要回答：
+
+- 谁在跑？跑到哪一步？能不能暂停？
+- 用户手抖点两次，会不会起两个训练进程？
+- 控制台重启后，那个“正在跑”的任务还算数吗？
+
+这些不是模型问题，而是**控制面**问题。控制面管任务，不管计算。
+
+### 最小方案：一个字典存状态
 
 ```python
 tasks = {"task-1": {"state": "running"}}
 ```
 
-够用一天。然后你会遇到三件事：
+够用一天。然后会遇到三件事：重启就失忆、重复提交跑两份、进程死了没人收尸。
+它们分别对应持久化、幂等、对账。
 
-1. **重启就失忆**：`dict` 在内存里，进程一退全没了；
-2. **重复提交跑两份**：用户手抖点了两次，或者网络重试了一次；
-3. **进程死了没人收尸**：状态永远停在 `running`，名额被占着，新任务排不进来。
+### 设计：五个问题
 
-每一条都不是“写个 try/except”能解决的，它们分别对应持久化、幂等、对账。
+| 问题 | 机制 | 判据 |
+|---|---|---|
+| 现在是什么状态 | 显式状态机 | 非法转移抛错 |
+| 能做什么 | 动作表（pause/resume/cancel） | 排队中不能暂停 |
+| 同一任务提交两次 | 幂等键 | 只创建一个任务 |
+| 同时能跑几个 | 资源准入 | 超限停在队列 |
+| 进程崩了怎么办 | 对账 | 心跳过期标记 interrupted |
 
-### 状态机：不是“几个字符串”，而是“允许的动作”
+### 为什么需要中间态
 
-本项目的任务有 12 个状态，关键的是区分**中间态**：
+`pausing` 不是多余的：从“请求暂停”到“真的停下”之间，worker 还要保存 checkpoint。
+一步从 running 跳到 paused 会让“正在停下来”不可观察，重启时也分不清
+“它停了”还是“它还在写盘”。
 
-```text
-queued → preparing → running → completed
-                        ├→ pausing → paused → resuming → running
-                        ├→ canceling → canceled
-                        ├→ failed → retrying → queued
-                        └→ interrupted → resuming → running
-```
+### 对账：宁可标记，不要猜
 
-为什么要 `pausing` 而不是一步到 `paused`？因为“请求暂停”和“真的停下”之间隔着一次存档：
-worker 可能还在写 checkpoint。中间态让“正在停下来”变成一个**可观察**的事实，
-而不是猜。
+重启后看到一堆 running 的任务，它们真的还活着吗？判定要保守：有新鲜心跳、
+pid 与进程身份都对得上 → 接管；否则 → 标记 interrupted 并释放名额。
 
-状态机写在 `llm_lab/console/domain/state_machine.py`，而且是**两张表**：
+猜错的代价是两个进程写同一个 checkpoint，比“误杀一个活任务”严重得多。
 
-- `_ACTION_TRANSITIONS`：用户动作（pause / resume / cancel / retry）能触发的转移；
-- `_INTERNAL_TRANSITIONS`：调度器与对账内部推进的转移（queued→preparing→running）。
+### 幂等与准入
 
-公共接口只能发“动作”，不能直接改状态——否则任何人都能写 `task.state = "completed"`，
-状态机就形同虚设。非法转移会抛 `IllegalTransition`，这是**拒绝**，不是“尽力而为”。
+- **幂等键**：网络重试、前端双击、刷新重发都会让同一请求到达两次；没有幂等键，
+  你会得到两个训练进程抢同一张卡；
+- **准入**：用租约而不是 `len(running) < N`，因为检查与启动之间可能有别的任务插进来。
 
-### 控制协议：控制文件 + 单调 revision
-
-控制台和 worker 是两个进程，不能直接调函数。本项目的协议是一个 JSON 文件：
-
-```json
-{"action": "pause", "revision": 3}
-```
-
-- 控制台写入时 revision 必须**严格递增**（`ControlFile.request` 会校验）；
-- worker 用 `ControlReader.read_if_new(last_revision)` 读；已经处理过的 revision 直接忽略。
-
-这样解决了两件事：**重复读不会重复触发**，**旧命令不会覆盖新命令**。
-Lab 33 用同样的思路实现了“暂停→存档→恢复”，并验证恢复后 `update_step` 连续。
-
-### 幂等：同一个 key 只有一份
-
-提交任务时带一个 `idempotencyKey`。控制面维护 `key → task_id` 的映射：
-
-- 第一次提交：创建任务；
-- 同一个 key 再提交：直接返回已有任务，**不新建**。
-
-这不是“防手抖”的小技巧——网络重试、前端 double-submit、用户刷新后重发，
-都会让同一个请求到达两次。没有幂等键，你会得到两个训练进程抢同一张卡。
-
-### 准入：资源租约，而不是“看看有没有空位”
-
-“同时最多跑 2 个任务”不能靠 `len(running) < 2` 判断——检查和启动之间可能有别的任务插进来。
-本项目的做法是**资源租约**：调度器先向 arbiter 申请租约，拿到才启动；
-启动失败或任务结束再释放。租约还带过期时间，进程崩了不会把资源永久占住。
-
-排队中的任务在每次调度 tick 被重新评估；`retrying → queued` 也会在同一 tick 完成，
-避免"重试的任务卡在中间态"。
-
-### 对账：接管（adopt）还是标记（interrupted）
-
-控制台重启后，数据库里还有一堆 `running` 的任务。它们真的还在跑吗？
-
-`Reconciler` 的判定很克制——只有同时满足三个条件才**接管**：
-
-1. `attempt` 目录里有 `heartbeat.json`；
-2. 心跳里的 `pid` 与记录的 pid 一致；
-3. 心跳里的 `marker`（进程身份）一致，且该 pid 现在确实存活。
-
-否则一律标记 `interrupted` 并释放租约。**"说不清"比"猜它还在跑"安全**——
-猜错了会有两个进程写同一个 checkpoint。
-
-如果 worker 已经写出了 `result.json`，对账直接按结果结算（`completed` / `failed` / `interrupted`），
-不需要再启动一次。
-
-### 事件流：为什么要 cursor
-
-前端不是靠轮询拿状态的，而是订阅事件流：
+### 实现
 
 ```text
-ws://.../ws/console/v1/events?cursor=42&token=...
+uv run python labs/39_control_plane.py
 ```
 
-服务端从 `cursor` 之后推事件，每条带自增 id。好处是：
+Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂停恢复进度连续、心跳过期对账、
+事件游标重放。每一条都有明确判据。
 
-- 断线重连只补"没收到的那几条"，不用全量刷新；
-- 客户端可以检测到**游标跳号**（说明中间丢了事件），触发一次全量 resync；
-- 事件是**只追加**的，天然可以回放，排查"当时到底发生了什么"。
-
-`max_cursor` 让客户端知道服务端最新位置；收到 `resync_required` 就重新拉一次快照。
-
-### 本项目的控制面（指路）
+### 本项目的实现（指路）
 
 | 关心的问题 | 看这里 |
 |---|---|
 | 状态与合法转移 | `llm_lab/console/domain/state_machine.py` |
-| 任务模型与资源类别 | `llm_lab/console/domain/models.py` |
-| 调度、准入、租约 | `llm_lab/console/supervisor/scheduler.py` + `resources.py` |
-| 进程启动与 pid/心跳 | `llm_lab/console/supervisor/processes.py` |
+| 调度与准入 | `llm_lab/console/supervisor/scheduler.py` |
 | 重启对账 | `llm_lab/console/supervisor/reconcile.py` |
-| 持久化（SQLite） | `llm_lab/console/store/database.py` / `repositories.py` |
 | 控制文件协议 | `llm_lab/console/workers/control.py` |
 | 事件推送 | `llm_lab/console/api/websocket.py` |
-| 会话与来源校验 | `llm_lab/console/security.py` |
-
-<div class="code-ref">对应代码：llm_lab/console/domain/state_machine.py、llm_lab/console/supervisor/scheduler.py、llm_lab/console/supervisor/reconcile.py、llm_lab/console/workers/control.py</div>
-
-### 代码精读：一个任务从提交到完成
-
-```text
-POST /tasks（带 idempotencyKey）
-  → repository.create_task()            # 幂等键去重
-  → 状态 queued，写入 events
-  → scheduler.tick()
-      → arbiter.acquire(lease)          # 资源准入
-      → CAS: queued → preparing → running
-      → processes.spawn(worker)         # 子进程 + pid + heartbeat
-  → worker 写 heartbeat.json / 事件 / result.json
-  → scheduler 收尾：CAS running → completed，释放租约
-重启后：
-  → reconcile.run()
-      → 有心跳且 pid/marker 存活 → adopt（接管）
-      → 否则 → interrupted（释放租约）
-```
-
-关键在 `CAS`（compare-and-set）：所有状态推进都带“期望的原状态”，
-并发两个 tick 只有一个能成功。没有它，状态机会在并发下被写坏。
-
-### 任务卡住时，按这个顺序查
-
-1. **状态**：`queued` 卡住通常是准入没通过（租约没释放 / 上限满）；
-2. **心跳**：`running` 但没有心跳，说明 worker 已经死了，等对账或手动触发；
-3. **控制文件**：点了暂停没反应，看 `control.json` 的 revision 是否被写入；
-4. **事件**：前端不更新，看 WebSocket 是否 403（token 失效）或游标跳号；
-5. **存储**：数据库被占用/损坏，先看 `console.sqlite3` 是否可读。
+| 持久化 | `llm_lab/console/store/database.py` |
 
 ## 总结
 
-控制面解决的不是“训练怎么跑”，而是"训练被打断、被重复提交、被关掉之后，系统还能不能说出
-真相“。状态机把”能做什么"写死，让非法操作在入口就被拒绝；控制文件用单调 revision
-让暂停/终止变成可靠的一次性命令；幂等键和资源租约挡住重复与超额；对账在重启后
-逐个判断“接管还是标记”，宁可标记也不猜；事件游标让前端可以续读而不是全量刷新。
-这五件事合起来，才让一个本地训练系统具备“可运维”的最低条件。
+控制面解决的不是"训练怎么跑"，而是"训练被打断、被重复提交、被关掉之后，系统还能不能
+说出真相"。状态机让非法操作在入口被拒绝，幂等键与租约挡住重复与超额，对账在重启后
+逐个判断接管还是标记，事件游标让前端可以续读。这四件事合起来，系统才具备可运维的最低条件。
 
 ## 常见错误
 
-- **直接改状态字段**。绕过状态机，`completed` 之后还能被改成 `running`，历史就不可信了。
-- **用轮询代替事件流**。轮询会漏掉两次采样之间的状态变化，也放大了延迟。
-- **暂停只发信号不等确认**。worker 还在写 checkpoint 就杀掉，会留下半个文件；要等 `paused`。
-- **对账时“猜”任务还活着**。猜错会有两个进程写同一份 checkpoint；说不清就标记 interrupted。
-- **没有幂等键**。前端双击或网络重试会启动两个训练进程，争抢同一张显卡。
+- **直接改状态字段**。绕过状态机，completed 之后还能被改成 running。
+- **没有幂等键**。重试会创建重复任务，两个进程抢同一张卡。
+- **对账时"猜"任务还活着**。猜错会有两个进程写同一份 checkpoint。
+- **暂停只发信号不等确认**。worker 还在写盘就被杀，会留下半个文件。
 
 ## 自检
 
-- [ ] 能说出 `pausing` 与 `paused` 的区别，以及为什么需要中间态；
-- [ ] 能解释控制文件里 revision 为什么必须严格递增；
-- [ ] 能说出对账接管一个任务需要同时满足哪三个条件；
-- [ ] 能解释事件游标如何做到“断线重连不丢不重”；
-- [ ] 能跑通 `labs/33_control_plane.py`，并说明六条校验各自在验证什么。
+- [ ] 能画出状态机并指出两条非法转移；
+- [ ] 能解释幂等键、准入、对账各自解决哪个问题；
+- [ ] 知道为什么对账要保守（标记优先于接管）。
 
-<div class="think-box exercise-box" id="exercises-ch36">
+<div class="think-box exercise-box" id="exercises-ch42">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>为什么状态机要区分“用户动作”和“内部推进”两张转移表？如果合成一张会出什么问题？</li>
-            <li>一个任务在 running 状态下心跳文件存在，但 pid 已被系统复用给别的进程。对账会怎么处理？</li>
-            <li>运行 `uv run python labs/33_control_plane.py`，把 `MAX_ACTIVE` 从 `2` 改成 `1`，观察提交三个任务后的状态分布，再把 `reconcile` 的 `stale_seconds` 改成 `0`，记录对账结果的变化。</li></ol>
+            <li>为什么状态机要把“用户动作”和“内部推进”分开？合成一张表会怎样？</li>
+            <li>对账只看 pid、不看进程身份，会误接管什么情况？</li>
+            <li>运行 `uv run python labs/39_control_plane.py`，把 `MAX_ACTIVE` 从 `2` 改成 `1`，观察三个任务的状态分布并解释。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>用户动作是外部能触发的、需要审计的（暂停、恢复、取消），内部推进是调度器/对账在满足条件后完成的（preparing→running、pausing→paused）。合成一张表意味着任何调用方都能“模拟内部推进”，把 queued 直接写成 running，从而绕过准入和资源租约；分开之后，公共接口只能发动作，内部推进由受控的 CAS 完成。</li>
-              <li>只核对 pid 不够，会把别人的进程当成自己的任务接管。所以心跳里还带一个进程身份 marker（启动时生成），对账要求 pid 与 marker 同时匹配且进程存活；pid 被复用但 marker 不同时，判定为无法证明归属，标记 interrupted 并释放租约。</li>
-              <li>`MAX_ACTIVE=1` 时，提交三个任务只有第一个是 running，另外两个停在 queued（准入生效）。把 `stale_seconds` 设成 0 后，连刚刚启动、心跳还很新的任务也会被判为过期，因为“现在 - 心跳时间”几乎必然大于 0——这说明对账阈值不能取 0，必须给心跳留出正常间隔的余量，否则每次对账都会误杀活着的任务。</li></ol>
+              <li>用户动作是外部可触发、需审计的；内部推进由调度器在对账/准入后完成。合成一张表意味着任何调用方都能“模拟内部推进”，把 queued 直接写成 running，绕过准入。</li>
+              <li>pid 会被系统复用。旧任务崩溃后 pid 可能已分配给无关进程，只看 pid 存活就接管，会把别人的进程当成自己的任务，甚至向它发控制信号。</li>
+              <li>上限改成 1 后只有第一个任务 running，后两个停在 queued。说明准入按当前活跃数逐个放行，不是一次性批量启动。</li></ol>
           </details>
         </div>
 
-# 37 系统骨架
+# 43 测试发布
 
-> CLI、配置、门禁与档位
-
-### 开场问题
-
-同一个仓库、同一条命令，在你的机器上能跑，在同学的机器上却报 `CUDA out of memory`；
-换了个配置文件，训练能启动但 loss 曲线完全不同；`LLM-Lab ready` 说“未就绪”，
-可你不知道是哪一项没过。
-
-这些都不是模型问题，而是**系统骨架**的问题：命令怎么进、配置怎么合、启动前怎么判断、资源按什么默认值走。
-骨架不写进教程，读者就只能靠猜。
-
-### 最小方案：argparse + yaml.load
-
-```python
-args = parser.parse_args()
-config = yaml.safe_load(open("user_config.yaml"))
-train(args.stage, config)
-```
-
-能跑。但它把三件事混在了一起：
-
-- 默认值散落在代码各处的 `config.get("lr", 5e-4)`；
-- 用户配置缺字段时，不同模块用不同默认值，行为不可预期；
-- 配置错了要跑到一半才炸，而且错误信息只报第一个字段。
-
-### 第一层：CLI 只做「解析 + 分发」
-
-本项目的命令入口是 `llm_lab/cli.py` 的 `build_parser()`，九个子命令：
-
-| 子命令 | 用途 | 关键参数 |
-|---|---|---|
-| `doctor` | 环境诊断 | `--format` / `--output` |
-| `prepare` | 数据预处理 | `--offline` / `--synthetic` / `--stages` |
-| `ready` | 训练就绪门禁 | `--stage` / `--allow-cpu` / `--min-free-disk-gb` |
-| `train` | 训练一个阶段 | `--profile` / `--resume` / `--no-resume` |
-| `evaluate` | 评估 | `--checkpoint` |
-| `generate` | 命令行生成 | `--prompt` / `--temperature` / `--top-p` |
-| `serve` | 推理服务 | `--host` / `--port` / `--max-concurrency` |
-| `benchmark` | 资源基准 | `--profile` / `--steps` |
-| `console` | 本地控制台 | `--state-dir` / `--open` |
-
-**CLI 层的职责边界**：只把命令行字符串变成结构化参数，然后调用对应模块。
-它不读配置、不建模型、不训练——所以命令行可以单测（`build_parser()` 是单一来源，
-测试与真实命令共用同一份定义，不会出现“文档写的参数不存在”）。
-
-参数错误时 `argparse` 会以**退出码 2** 结束，这是“命令层失败”的约定；
-业务失败用退出码 1。脚本里靠退出码分流，就不用去解析错误文本。
-
-### 第二层：配置是三层，不是一份文件
-
-```text
-core/default_config.yaml        默认值（唯一参考清单）
-        ↓ 深合并
-user_config.yaml                用户覆盖（只写关心的键）
-        ↓ 解析 + 校验
-ExperimentConfig                类型化对象（唯一真相）
-```
-
-合并规则是**深合并**：用户只覆盖自己写了的键，嵌套字典逐层合并，其余保留默认。
-`from_mapping()` 负责把 YAML 的宽松结构转成类型化对象，缺失的键用默认值补齐。
-
-有两个容易踩的点：
-
-- **`model.size_preset` 与 `model.custom`**：档位决定结构超参（`tiny` / `small` / `standard`），
-  只有 `custom` 时才读 `custom.*`。写了 `custom` 但没把 `size_preset` 设成 `custom`，
-  这些值是**不生效的**；
-- **`explicit_fields`**：`HardwareConfig` 会记录“用户显式写过哪些键”。
-  档位只提供默认值，用户显式值永远优先——这就是“换台机器配置不该被覆盖”的实现方式。
-
-校验集中在 `ExperimentConfig.validate()`，**一次性报出所有字段错误**，而不是遇到第一个就退出：
-
-```text
-配置校验失败:
-- model.num_heads 必须能被 model.num_kv_heads 整除
-- training.dpo.beta 必须大于 0
-```
-
-### 第三层：两类指纹，两种命运
-
-配置对象能算出两个指纹：
-
-| 指纹 | 由什么决定 | 变了会怎样 |
-|---|---|---|
-| **语义指纹** | 模型结构、阶段、学习率、`seq_len`、数据规模、seed | 视为**另一个实验**，checkpoint 拒绝加载 |
-| **运行时指纹** | 设备、精度、梯度检查点、显存策略 | 允许“换台机器接着训”，只记录不阻止 |
-
-Lab 34 用一个简化配置演示了这条边界：改 `lr` 只动语义指纹，改 `device` 只动运行时指纹。
-
-### 第四层：门禁分两种，职责不同
-
-| 命令 | 回答的问题 | 检查项 | 何时用 |
-|---|---|---|---|
-| `LLM-Lab doctor` | 这台机器**能不能装得下**这个项目 | Python / torch / CUDA / 驱动版本 / 依赖版本 | 第一次跑之前、换机器之后 |
-| `LLM-Lab ready --stage X` | **这个阶段现在能不能跑** | 配置、tokenizer、数据与 manifest、上游 checkpoint、磁盘、端口、显存预算 | 每次训练前 |
-
-两者都返回一组 `CheckResult`，状态有四种：`pass` / `warn` / `fail` / `skip`。
-
-**退出码规则**：只要有 `fail` 就返回 1；`warn` 不拦截（比如显存偏紧、CPU 兜底）。
-这条规则很重要——如果 warn 也拦截，“能用但慢”的机器就完全跑不了。
-
-### 第五层：档位是默认值集合，不是硬编码
-
-`llm_lab/runtime/profiles.py` 定义三个档位：
-
-| 档位 | 典型显存 | 默认 `seq_len` | 默认 micro batch |
-|---|---|---:|---:|
-| `minimal` | ≤ 4 GB | 256 | 4 |
-| `balanced` | ≤ 8 GB | 512 | 32 |
-| `throughput` | > 8 GB | 1024 | 128 |
-
-`select_profile(name, hardware)`：显式传档位就用传的；传 `auto` 才按显存自动选。
-再次强调优先级：**用户显式值 > 档位默认值 > 代码兜底**。
-
-### 本项目的实现（指路）
-
-| 关心的问题 | 看这里 |
-|---|---|
-| 命令行定义与分发 | `llm_lab/cli.py` 的 `build_parser()` / `main()` |
-| 配置类型与校验 | `core/config_schema.py` 的 `ExperimentConfig` |
-| 配置读取与深合并 | `core/config_loader.py` / `core/config.py` 的 `load_config()` |
-| 环境诊断 | `llm_lab/readiness/doctor.py` |
-| 训练就绪门禁 | `llm_lab/readiness/ready.py` / `checks.py` |
-| 门禁结果模型 | `llm_lab/readiness/models.py` 的 `CheckResult` |
-| 档位默认值 | `llm_lab/runtime/profiles.py` 的 `select_profile()` |
-| 脚本入口 | `pipeline/train/_entry.py` |
-
-### 代码精读：一次 `LLM-Lab train` 的装配链
-
-```text
-LLM-Lab train pretrain --profile balanced
-  → cli.build_parser() 解析参数（错误 → 退出码 2）
-  → load_config(config_path)
-      → load_experiment_config()          # 读 YAML
-      → ExperimentConfig.from_mapping()   # 深合并 + 类型化
-      → validate()                        # 一次报全所有字段错误
-  → select_profile() / build_stage_plan() # 档位 + 显存预算
-  → run_training_stage(stage, ...)        # 见第 34 章
-```
-
-注意顺序：**配置校验在选档位之前**。配置本身不合法时，没必要再算显存；
-反过来，如果先算档位再校验，用户会看到一个基于错误配置算出来的 batch 建议。
-
-### 启动失败时，按这个顺序查
-
-1. **退出码 2**：命令层——参数名/取值写错了，看 usage；
-2. **`配置校验失败`**：配置层——错误信息里有字段路径，逐条改；
-3. **`ready` 的 fail 项**：门禁层——缺数据、缺 tokenizer、上游 checkpoint 不兼容；
-4. **`CUDA out of memory`**：资源层——先用 `--profile minimal` 或手动 `vram_limit_gb`；
-5. **训练能启动但 loss 异常**：不是骨架问题，回第 18/34 章查训练与数据。
-
-## 总结
-
-系统骨架由四层组成：CLI 把字符串变成参数（错误用退出码 2），配置把“默认 + 用户覆盖”合成
-一个经过集中校验的对象（错误一次报全），指纹把“同一个实验”与“同一台机器”区分开，
-门禁用 `pass/warn/fail` 把“能不能跑”变成可编程的退出码，档位则给出一组可被显式值覆盖的默认值。
-这四层每一层都只做一件事，所以每一层都能单独测试——这正是它比“一个万能 main 函数”可靠的原因。
-
-## 常见错误
-
-- **默认值写在业务代码里**。同一个参数在不同模块取到不同默认值，行为不可预期；默认值只该存在于 `core/default_config.yaml`。
-- **配置校验遇到第一个错就退出**。用户要改五遍才能启动；应当一次报全。
-- **把运行时差异当成不兼容**。换显卡、换精度不需要重训，只有语义指纹变了才拒绝加载。
-- **warn 也当 fail 处理**。显存偏紧、CPU 兜底都属于“能跑但慢”，拦截它们等于把可用机器排除在外。
-- **在代码里硬编码档位参数**。档位只是默认值，用户显式设置必须优先，否则“自动优化”会覆盖人的决定。
-
-## 自检
-
-- [ ] 能说出 `LLM-Lab` 至少六个子命令及其用途，并解释为什么参数错误用退出码 2；
-- [ ] 能画出「默认配置 → 用户覆盖 → 校验 → 类型化对象」这条链，并说明深合并的规则；
-- [ ] 能区分语义指纹与运行时指纹，各举一个“变了会怎样”的例子；
-- [ ] 能说出 `doctor` 与 `ready` 的职责差异，以及 `warn` 为什么不该拦截；
-- [ ] 能跑通 `labs/34_system_skeleton.py`，并解释六个校验各自对应骨架的哪一层。
-
-<div class="think-box exercise-box" id="exercises-ch37">
-<div class="think-box-title">练习</div>
-          <ol>
-            <li>为什么默认值只应该存在于 `default_config.yaml`，而不是分散在各模块的 `get(key, default)` 里？</li>
-            <li>`ready` 返回 `warn`（显存偏紧）时退出码是 0，而返回 `fail`（缺数据）时是 1。如果反过来会有什么后果？</li>
-            <li>运行 `uv run python labs/34_system_skeleton.py`，把 `select_profile` 的 8GB 阈值改成 12GB，记录 12GB 与 8GB 各自落到哪个档位；再把 `merge` 改成浅合并，观察嵌套键 `train.seq_len` 是否被意外丢掉。</li></ol>
-          <details>
-            <summary>参考答案</summary>
-            <ol>
-              <li>默认值分散会让“同一个参数”在不同调用路径取到不同值，用户无法通过一份文件推断最终行为；集中之后，默认值是可审阅、可测试、可生成文档的单一清单，改默认值只需要改一处，也不会出现两个模块各自猜一个值。</li>
-              <li>如果把 warn 当 fail，显存偏紧或只能 CPU 的机器会被直接拒绝，明明可以降档慢跑却完全跑不起来；反过来把 fail 当 warn 更危险：缺数据、checkpoint 不兼容这类问题会放行，训练跑到一半才炸，甚至悄悄用错数据。所以规则必须是“fail 拦截、warn 提示”。</li>
-              <li>阈值改成 12GB 后，12GB 与 8GB 都会落到 `throughput`（因为判断是 `<=12`），只有 4GB 仍是 `minimal`。改成浅合并后，用户的 `{"train": {"lr": ...}}` 会整个替换掉默认的 `train` 字典，`seq_len` 与 `epochs` 丢失，后续读取 `config["train"]["seq_len"]` 直接 `KeyError`——这就是深合并必须存在的原因。</li></ol>
-          </details>
-        </div>
-
-# 38 硬件自适应与评估框架
-
-> 让同一份代码跑在不同卡上
-
-### 开场问题
-
-同一份代码，在 24GB 的新卡、8GB 的笔记本、只有 CPU 的机器上都要能跑。
-但“能跑”不是一句口号，它要回答四个问题：
-
-1. 用 GPU 还是 CPU？
-2. 用什么精度？bf16、fp16 还是 fp32？
-3. 一张卡能放多大的 micro batch？
-4. 训练完，指标怎么算才算对？
-
-这四个问题以前散在各处，靠人凭经验填。这一章讲的是把它们变成**可复现的决策**。
-
-### 最小方案：把参数写死
-
-最省事的做法是写死一套“我觉得能跑”的参数：
-
-```python
-device = "cuda"
-precision = "bf16"
-micro_batch = 32
-```
-
-在开发机（24GB、Ampere）上跑得很好。换到 8GB 的笔记本：`micro_batch=32` 直接 OOM；
-换到老卡（不支持 bf16）：精度设置被忽略或报错；换到没有 GPU 的机器：第一行就崩。
-同一份代码，在三种机器上是三种失败方式。
-
-更麻烦的是**指标口径**：训练跑通之后，如果按 batch 平均算 loss，长短样本被等权，
-两条实验曲线看起来完全不同——但差异其实来自统计方式，不是模型。
-
-所以这一章要解决的是两件事：**启动参数怎么由硬件推出来**，以及**指标怎么算才可比**。
-
-### 第一层：设备与精度，是硬件能力的函数
-
-本项目的 `core/hardware.py` 在启动时探测出一份硬件画像：
-
-| 字段 | 含义 | 影响 |
-|---|---|---|
-| `has_cuda` / `total_vram_gb` | 有没有 GPU、多大显存 | 设备选择、显存预算 |
-| `compute_major` / `compute_minor` | 计算能力（如 8.6） | bf16 / TF32 / Flash 支持判断 |
-| `supports_bf16` | 是否原生支持 bf16 | 精度分支 |
-| `sdpa_flash` / `sdpa_mem_efficient` | SDPA 后端能力 | 注意力实现 |
-| `fused_adamw` | 是否支持融合 AdamW | 优化器选择 |
-| `cpu_threads` | CPU 线程数 | CPU 兜底时的并行度 |
-
-精度决策 `resolve_precision()` 返回三个值 `(precision, use_amp, use_grad_scaler)`，分支只有三条：
-
-```text
-没有 CUDA            → fp32, 不开 AMP, 不用 Scaler   （CPU 上 bf16 更慢且精度收益近乎为零）
-支持 bf16            → bf16, 开 AMP, 不用 Scaler     （bf16 动态范围大，不需要梯度缩放）
-不支持 bf16 但有 GPU  → fp16, 开 AMP, 必须用 Scaler   （fp16 容易下溢）
-```
-
-注意“用户偏好”的位置：用户写 `precision: bf16` 但硬件不支持时，项目退回 fp32，
-而不是硬上——**不能让配置把程序带进不确定的状态**。
-
-### 第二层：显存预算，先扣安全边际
-
-可用显存不是“物理显存”：
-
-```text
-usable = min(用户上限, 物理显存 × 0.98) × 0.92      # 有 GPU 时
-```
-
-0.92 是留给 CUDA context、cuDNN workspace、内存碎片的余量。这个数字不是拍脑袋：
-分配器不会把显存还干净，“理论够用”经常在实际分配时 OOM。
-
-预算确定后，`estimate_vram_usage()` 把显存拆成五块：权重、梯度、优化器状态、激活、固定开销。
-其中激活是唯一随 batch/seq 线性增长、也最值得优化的部分（第 22 章讲过怎么压）。
-
-### 第三层：batch 与累积，解耦「物理」与「逻辑」
-
-两件事必须分开：
-
-- **micro batch**：一次前向/反向真正喂进去多少条，受显存限制；
-- **逻辑 batch**：一步参数更新累计了多少条，影响梯度质量。
-
-```text
-逻辑 batch = micro_batch × 梯度累积步数
-```
-
-`compute_accumulation_steps(micro, target)` 用向上取整算出需要累积几步。
-小卡用 micro=2、累积 16 步，同样能凑出 target=32 的逻辑 batch。
-
-### 第四层：理论估算只是起点，实测校准才算数
-
-`calibrate_micro_batch()` 的做法是**在真机上试**：拿一个候选 batch 做一次前向+反向，
-量峰值显存；放不下就减半，直到落进 `usable × safety_factor`（默认 0.90）。
-
-为什么不信理论公式？因为激活显存与算子实现、序列长度分布、框架版本都有关，
-公式只能给量级。项目的原则是：**理论定起点，实测定结果**，校准值覆盖理论值
-（`plan.calibrated = True` 就是标记这件事发生过）。
-
-### 评估：第一个坑不是模型，是口径
-
-训练完要算 loss、perplexity、偏好准确率。这里有个容易被忽略的细节：
-
-> 一个 batch 有 100 个有效 token、另一个只有 10 个，它们的 loss 该等权平均吗？
-
-不该。按 batch 平均会让“短样本”的权重被放大 10 倍。本项目的 `WeightedMetrics`
-按**有效 token 数加权**：
-
-```text
-loss = Σ(loss_i × tokens_i) / Σ tokens_i
-```
-
-Lab 35 的对照：两个 batch 的 loss 分别是 1.0 和 3.0，按 batch 平均得 **2.00**，
-按 token 加权得 **1.18**——差了 0.8，足以让两条实验曲线看起来“完全不同”。
-
-其余两个指标：
-
-- **perplexity = exp(loss)**，并对指数输入设上限（`safe_perplexity`），防止异常模型把报告撑爆；
-- **偏好准确率 = chosen 分数严格高于 rejected 的样本占比**，DPO 用它判断“模型是否更偏好人类选的那条”。
-
-### 本项目的实现（指路）
-
-| 关心的问题 | 看这里 |
-|---|---|
-| 硬件探测与精度决策 | `core/hardware.py` 的 `detect_hardware()` / `resolve_precision()` |
-| 显存预算与运行时计划 | 同文件的 `resolve_usable_vram()` / `RuntimePlan` |
-| 实测校准与累积步数 | `calibrate_micro_batch()` / `compute_accumulation_steps()` |
-| 决策顺序的装配 | `llm_lab/training/engine.py` 的 `build_stage_plan()` |
-| 评估指标 | `llm_lab/evaluation/metrics.py` |
-| 分阶段评估 | `llm_lab/evaluation/evaluator.py` 的 `Evaluator` |
-| 资源基准 | `llm_lab/evaluation/benchmark.py` 的 `run_benchmark()` |
-
-### 代码精读：`build_stage_plan()` 的决策顺序
-
-```text
-build_stage_plan(stage, config, profile)
-  1. 选档位（minimal/balanced/throughput）           # 只提供默认值
-  2. 选设备（cuda/cpu，CPU 时打印醒目警告）
-  3. 定精度（fp32/bf16/fp16 + 是否需要 GradScaler）
-  4. 算可用显存（物理 × 0.92，或被用户上限截断）
-  5. 定 micro batch（理论估算 → GPU 上实测校准）
-  6. 定累积步数（凑 target_effective_batch_size）
-  7. 开 TF32（Ampere+ 且用户没关）
-  8. 组装 RuntimePlan
-```
-
-顺序不能乱：精度影响激活的字节数，激活影响显存估算，显存估算决定 batch，
-batch 决定累积步数。任何一步提前，后面的数字都是错的。
-
-### 指标不对时，按这个顺序查
-
-1. **加权口径**：pretrain/SFT 按 token 加权，DPO 按样本对加权，别混用；
-2. **有效 token**：`labels == -100` 的比例是否异常（SFT 掩码写错会让 loss 偏低）；
-3. **perplexity**：确认是 `exp(loss)` 而不是 `loss` 本身，也确认 loss 没被裁剪；
-4. **偏好准确率**：chosen/rejected 的分数是不是同一套参考模型算的；
-5. **benchmark**：warmup 步是否计入、是否同一 batch/seq 下比较。
-
-## 总结
-
-硬件自适应把“凭经验填参数”变成四步可复现的决策：先选设备，再定精度（CPU 固定 fp32、
-bf16 免缩放、fp16 必配 GradScaler），然后算带安全边际的显存预算，最后用“理论估算 + 实测校准”
-定 micro batch，并用梯度累积把逻辑 batch 补回来。评估侧则要记住：指标的分母是**有效 token**
-而不是 batch 数，perplexity 是 loss 的指数，偏好准确率看的是 chosen 是否严格更高。
-决策顺序与加权口径这两件事，比任何单个超参都更影响“两条曲线能不能比较”。
-
-## 常见错误
-
-- **在 CPU 上开 bf16**。CPU 的 bf16 算子不一定更快，精度收益也几乎为零；CPU 固定 fp32 更稳。
-- **fp16 不配 GradScaler**。小梯度下溢成 0，训练会“看起来在跑但参数不动”。
-- **把物理显存当可用显存**。不留 8%–10% 余量，理论够用也会 OOM。
-- **只信理论估算**。激活显存与算子实现强相关，必须实测校准。
-- **评估按 batch 平均**。长短样本被等权，loss 与 perplexity 都会失真。
-
-## 自检
-
-- [ ] 能说出精度决策的三条分支，以及 CPU 为什么固定 fp32；
-- [ ] 能写出“逻辑 batch = micro × 累积”，并算出 micro=2、target=32 需要几步；
-- [ ] 能解释实测校准为什么优先于理论公式，以及安全系数的作用；
-- [ ] 能手算一组“按 batch 平均 vs 按 token 加权”的差异；
-- [ ] 能跑通 `labs/35_hardware_eval.py`，并说出六组校验各自在验证哪一层。
-
-<div class="think-box exercise-box" id="exercises-ch38">
-<div class="think-box-title">练习</div>
-          <ol>
-            <li>为什么 fp16 需要 GradScaler 而 bf16 不需要？如果 fp16 忘了配 Scaler，训练会表现出什么症状？</li>
-            <li>两个 batch 的 loss 分别是 0.5（10 token）和 2.0（90 token），按 batch 平均和按 token 加权分别是多少？哪个更接近“模型在每个 token 上的平均表现”？</li>
-            <li>运行 `uv run python labs/35_hardware_eval.py`，把 `calibrate_micro_batch` 的 `safety` 从 `0.90` 改成 `0.50`，记录校准后的 batch 与显存占用，并解释为什么吞吐会下降。</li></ol>
-          <details>
-            <summary>参考答案</summary>
-            <ol>
-              <li>fp16 的尾数少、可表示的最小正规数大，梯度很小时会被下溢成 0；GradScaler 先把 loss 放大再反向、更新前再缩回，避免下溢。bf16 的指数位与 fp32 相同（动态范围大），只是精度低，不需要缩放。忘记配 Scaler 时，训练不会报错，但很多层的梯度已经变成 0，表现为 loss 长期不降、参数几乎不变。</li>
-              <li>按 batch 平均 = (0.5+2.0)/2 = 1.25；按 token 加权 = (0.5×10 + 2.0×90)/100 = 1.85。后者才是“每个 token 的平均损失”，因为第二个 batch 贡献了 90% 的 token；按 batch 平均会让只有 10 个 token 的 batch 获得一半权重，明显高估了它的重要性。</li>
-              <li>safety 从 0.9 降到 0.5 后，可用上限从 7.2GB 降到 4.0GB，校准会把 batch 继续减半（128→64→32），显存占用随之下降、余量变大；但每个 micro batch 处理的样本更少，同样的数据要更多次前向/反向，吞吐（tokens/s）因此下降。这说明“更安全”和“更快”是同一个旋钮的两端。</li></ol>
-          </details>
-        </div>
-
-# 39 从设计到发布
-
-> 一个功能的完整落地
+> 把“能跑”变成“可以交付”
 
 ## 开场问题
 
-前五章讲的都是**系统长什么样**：训练内核、数据管线、控制面、骨架、硬件与评估。
-但一个功能是怎么被做出来的？为什么有的功能上线三个月还稳定，有的两周就开始还债？
+前九章做出了一个“能跑”的系统。但“能跑”离“能交给别人”还差三件事：
 
-差别通常不在“写代码快不快”，而在**顺序**：先写规格还是先写代码、测试在实现前还是后、
-发布靠手记还是靠脚本。这一章用一个真实的小功能——**任务失败重试**——把
-「规格 → 计划 → 实现 → 测试 → 门禁 → 发布」走一遍。
+1. 别人改了一行代码，怎么知道没弄坏别的？
+2. 合并前怎么自动判断“这版能不能发”？
+3. 发出去的这一版，怎么对应到代码的某个状态？
 
-## 目标与边界
+答案分别是：**分层测试**、**退出码门禁**、**可重复发布**。
 
-要做的功能很小：任务失败时自动重试，但有上限，且只对可重试的错误重试。
+## 测试：三层各抓一类问题
 
-边界必须一开始就说清：
-
-- **只处理两类错误**：可重试（超时、偶发失败）与致命（输入非法、权限不足）；
-- **重试次数有上限**：默认 2 次，避免无限重试把队列堵死；
-- **不改变调用方接口**：仍然是一个“执行任务”的函数，返回值不变。
-
-不做的事也要写下来：不做退避（backoff）、不做熔断、不跨进程重试。
-把“不做什么”写进规格，比写“做什么”更能防止范围蔓延。
-
-## 第一步：写规格（约束 + 验收标准）
-
-规格不是需求文档的长篇大论，而是**可被测试引用**的几条断言：
-
-```text
-1. 可重试错误最多重试 max_retries 次
-2. 致命错误不重试
-3. 重试耗尽后抛出最后一次错误
-4. 门禁在任一测试失败时返回 1
-```
-
-这四条同时满足三件事：人能看懂、能直接翻译成测试、能作为“做完”的判据。
-仓库里 `docs/dev/specs/` 下的设计稿就是这个思路——先写约束与验收，再谈实现。
-
-## 第二步：把规格拆成任务
-
-一份计划的价值在于**每个任务都能单独验收**：
-
-| 任务 | 产出 | 验收 |
+| 层 | 抓什么 | 本项目的例子 |
 |---|---|---|
-| T1 定义错误类型 | `RetryableError` / `FatalError` | 两类错误能被区分 |
-| T2 实现重试循环 | `run_with_retries()` | 上限内重试、致命不重试 |
-| T3 写三条测试 | 成功 / 耗尽 / 致命 | 三条都通过 |
-| T4 接入门禁 | 退出码 | 全过 0，有失败 1 |
-| T5 发布 | 版本 + 条目 + 标签 | 三件齐全 |
+| 单元 | 函数在边界下的行为 | `merge` 深合并、`token_weighted` 加权 |
+| 契约 | 对外接口不变 | CLI 退出码 0/1/2、API 的 422 |
+| 端到端 | 装起来还能跑 | 子进程跑 `LLM-Lab prepare`、HTTP 起服务再请求 |
 
-`docs/dev/plans/` 里的计划文档就是这个格式：Global Constraints → Review Focus →
-Task 1..N（每个带验收标准）→ Exit Criteria。控制台的 Phase 1 计划就是这么拆出 7 个任务的。
+只写单元测试，接口改了没人知道；只写端到端，失败时定位不到函数。三层不是“越多越好”，
+而是各自回答不同的问题。
 
-## 第三步：实现（骨架先于细节）
-
-实现顺序建议**从错误类型开始**：先定义“什么算可重试”，循环才有意义。
-然后是最小循环：
-
-```python
-for index in range(max_retries + 1):
-    try:
-        return task(index)
-    except FatalError:
-        raise  # 致命错误立刻退出
-    except RetryableError:
-        if index == max_retries:
-            raise  # 最后一次仍失败，抛出
-```
-
-注意 `range(max_retries + 1)`：第一次执行不算“重试”，所以总尝试次数是 `1 + max_retries`。
-这是最容易写错的地方——写错一个 `+1`，测试会立刻抓到你。
-
-## 第四步：测试分三层
-
-| 层 | 抓什么 | 例子 |
-|---|---|---|
-| **单元** | 函数在边界下的行为 | 第三次成功、上限耗尽、致命不重试 |
-| **契约** | 对外接口不变 | 返回值类型、异常类型、调用次数 |
-| **端到端** | 真实链路上能跑 | 任务提交 → 重试 → 状态落库 |
-
-这一章的 lab 只做前两层。三层不是“越多越好”，而是每层回答不同的问题：
-单元测试保正确性、契约测试保兼容性、端到端测试保“装起来还能跑”。
-
-## 第五步：门禁（退出码比日志重要）
-
-测试跑完要变成**退出码**：
+## 门禁：退出码才是结论
 
 ```text
 全部通过 → 0
 任意失败 → 1
 ```
 
-这一步看起来平淡，但它是自动化的前提：CI、`check.bat`、发布脚本都只看退出码。
-本仓库的 `scripts\check.bat` 就是九个步骤串起来——ruff、格式、pytest、链接审计、
-命令审计、HISTORY 同步、练习表生成、重建站点、产物一致性——任何一步非零就停。
+CI、发布脚本、`check.bat` 都只看退出码。日志给人看，退出码给机器看；两者都要有，
+但不能用日志替代——那等于让机器读中文判断。
 
-## 第六步：发布（可重复，不靠记忆）
+本仓库的 `scripts\check.bat` 把十步串起来：静态检查、格式、全量测试、链接审计、
+命令审计、HISTORY 同步、练习表生成、两个站点重建、产物一致性。任何一步非零就停。
 
-本仓库的发布是五条命令：
+## 发布：三件事必须同时发生
 
-```bat
-uv run python docs\v1\bump_version.py patch --note "一句话说明"
-uv run python docs\v1\build.py
-scripts\check.bat
-git commit -am "..." && git tag -a vX.Y.Z -m "LLM-Lab vX.Y.Z"
-uv run python docs\v1\sync_history.py
-```
+| 产物 | 少了会怎样 |
+|---|---|
+| 版本号 | 无法引用“这一版” |
+| 变更条目 | 不知道这版改了什么 |
+| 标签 | 回不到那个版本的代码 |
 
-每一件事都有对应的自动化：`bump_version` 同步六个版本位置并登记 CHANGELOG/HISTORY，
-`build.py` 重建站点与整书，`check.bat` 是门禁，`sync_history.py` 从 `git tag` 生成版本锚点表。
+本仓库用一条命令同步六个版本位置（`VERSION`、`pyproject.toml`、`__version__`、
+`package.json`、`package-lock.json`、`uv.lock`），并自动登记 CHANGELOG 与 HISTORY。
 **发布动作里不应该有“手工改某处”**，否则一定会漏。
-
-每个模块的职责与「去哪一章读」见 docs/v1/MODULE_MAP.md（由脚本从代码生成）。
-
-## 验收标准
-
-这个功能“做完”的判据只有四条，和规格一一对应：
-
-- [ ] 可重试错误在 `max_retries` 内重试，超过后抛出；
-- [ ] 致命错误一次都不重试；
-- [ ] 门禁在测试失败时返回 1，全过返回 0；
-- [ ] 发布的版本号、变更条目、标签三者一致。
-
-不满足任何一条，功能就还在“开发中”，不管代码看起来多完整。
 
 ## 跑起来
 
 ```text
-uv run python labs/36_feature_lifecycle.py
+uv run python labs/40_release.py
 ```
 
-你会看到六段：规格、计划、门禁（三条 PASS + 退出码 0）、反例（一条按旧规格写的测试
-被门禁拦截，退出码 1）、发布（1.23.3 → 1.23.4）、结论。
+你会看到六段：三层测试（三条 PASS + 退出码 0）、反例（一条按旧约定的测试被门禁拦截，
+退出码 1）、发布（版本递增、条目、标签）、以及这门课的十步收尾。
+
+## 验收标准
+
+- [ ] 三条测试全部通过时，门禁退出码为 0；
+- [ ] 加入一条与约定冲突的测试后，退出码变为 1；
+- [ ] 发布产出版本号、变更条目、标签三样，且版本号递增正确；
+- [ ] 能说出三层测试各自抓什么问题。
 
 ## 总结
 
-一个功能的生命周期里，代码只占中间一小段。前面是**规格**（约束与验收标准）和**计划**
-（可验收的任务），后面是**测试**（三层各司其职）、**门禁**（退出码）与**发布**（可重复的动作）。
-这五步里最容易省、也最不该省的是第一步和第五步：规格省了就会边写边改需求，门禁省了就会
-“人肉记得跑测试”。把这两步固化成动作，功能的质量就不再依赖某个人当天是否细心。
+一个功能的生命周期里，代码只占中间一段：前面是需求与架构，后面是测试、门禁与发布。
+这十步里最容易省、也最不该省的是第一步和最后一步——需求省了会边写边改，
+门禁省了就会“人肉记得跑测试”。把这两步固化成动作，质量就不再依赖某个人当天是否细心。
 
 ## 常见错误
 
-- **先写代码后补规格**。需求会在实现过程中悄悄变形，最后没人说得清“做到什么算完”。
-- **只写单元测试**。函数对了、接口改了、链路断了，仍然会在集成时炸。
-- **把门禁写成“打印日志”**。没有退出码，自动化就接不进来，最后还是靠人看。
-- **发布靠手记**。版本号、变更条目、标签三处只要有一处漏掉，历史就对不上。
-- **测试不随规格更新**。规格改了、测试没改，门禁会一直拦你，最后被人为绕过。
+- **只写单元测试**。函数对了、接口改了、链路断了，集成时才炸。
+- **门禁写成打印日志**。没有退出码，自动化接不进来。
+- **发布靠手记**。版本号、条目、标签三处漏一处，历史就对不上。
+- **测试不随约定更新**。约定改了测试没改，门禁会一直拦你，最后被人为绕过。
 
 ## 自检
 
-- [ ] 能为一个功能写出四条可被测试引用的验收标准；
-- [ ] 能把规格拆成 3–5 个可单独验收的任务；
-- [ ] 能说出单元 / 契约 / 端到端三层测试各自抓什么；
-- [ ] 能解释门禁为什么必须用退出码而不是日志；
-- [ ] 能跑通 `labs/36_feature_lifecycle.py`，并复述一遍六步顺序。
+- [ ] 能为“配置合并”设计三层测试各一条；
+- [ ] 能解释门禁为什么必须用退出码；
+- [ ] 能说出发布三件事，并解释各少了会怎样。
 
-<div class="think-box exercise-box" id="exercises-ch39">
+<div class="think-box exercise-box" id="exercises-ch43">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>为什么“验收标准”要在实现之前写？如果写完代码再补，通常会退化成什么？</li>
-            <li>单元测试、契约测试、端到端测试各抓一类问题。请为“任务失败重试”这个功能各举一个例子。</li>
-            <li>运行 `uv run python labs/36_feature_lifecycle.py`，把 `SPEC["max_retries"]` 从 `2` 改成 `0`，观察哪几条测试失败、门禁退出码变成多少；再把测试里的期望同步改成"不重试"，确认退出码回到 0。</li></ol>
+            <li>一个“配置合并”函数，单元、契约、端到端测试分别该写什么？</li>
+            <li>为什么发布时“打标签”不能省？只写 CHANGELOG 有什么问题？</li>
+            <li>运行 `uv run python labs/40_release.py`，把 `EXPECTED_NEXT` 改成 `9.9.9`，观察哪一步断言失败，并解释门禁为什么能发现“发布约定被改坏”。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>验收标准在实现前写，才能约束“做什么、不做什么”；写完代码再补，标准会不自觉地照着已有实现来写，变成“代码能跑就算达标”，边界条件（比如致命错误不重试）最容易被漏掉。最终结果是测试在验证实现，而不是验证需求。</li>
-              <li>单元：重试上限内第三次成功、上限耗尽抛错、致命错误只调用一次；契约：`run_with_retries` 的返回值与异常类型不变，调用方不需要改代码；端到端：任务提交到控制面后失败两次、第三次成功，最终状态落库为 completed，且事件流里能看到三次尝试。</li>
-              <li>`max_retries=0` 时，“flaky 第三次成功”会失败（第一次就抛错）、“重试耗尽”仍然通过（第一次即耗尽）、“致命不重试”仍然通过，门禁退出码变成 1。把 flaky 测试的期望改成“第一次就抛 RetryableError”后，三条测试重新与规格一致，退出码回到 0——这说明规格变更必须同步测试，否则门禁会一直拦你。</li></ol>
+              <li>单元：给定默认值与被覆盖的键，返回值是否正确、未覆盖的键是否保留；契约：函数签名、返回类型、异常类型不变；端到端：用真实配置文件跑一次 CLI，确认最终生效值与预期一致。</li>
+              <li>标签把版本号固定到具体提交。只写 CHANGELOG 时你知道发过什么版本，但无法回到那个版本的代码；标签是唯一、不可歧义的定位方式。</li>
+              <li>发布模拟的版本断言立即失败，门禁退出码变成 1。这说明“发布约定”也被测试固定了：任何人改坏版本规则，都会在合并前被拦下，而不是等发版时才发现。</li></ol>
           </details>
         </div>
 

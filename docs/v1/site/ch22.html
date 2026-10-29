@@ -12,7 +12,7 @@
 <body data-chapter="ch22">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.25.0</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.0</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -75,13 +75,17 @@
 <div class="v1-group">毕业项目</div><div>
 <a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">工程系统</div><div>
-<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>训练内核与可恢复性</a>
-<a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>数据管线</a>
-<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>控制面</a>
-<a data-chapter="ch37" href="ch37.html"><span class="v1-num">37</span>系统骨架</a>
-<a data-chapter="ch38" href="ch38.html"><span class="v1-num">38</span>硬件自适应与评估框架</a>
-<a data-chapter="ch39" href="ch39.html"><span class="v1-num">39</span>从设计到发布</a>
+<div class="v1-group">LLM-Lab 系统设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>可运行</a>
+<a data-chapter="ch37" href="ch37.html"><span class="v1-num">37</span>数据</a>
+<a data-chapter="ch38" href="ch38.html"><span class="v1-num">38</span>训练</a>
+<a data-chapter="ch39" href="ch39.html"><span class="v1-num">39</span>恢复</a>
+<a data-chapter="ch40" href="ch40.html"><span class="v1-num">40</span>评估</a>
+<a data-chapter="ch41" href="ch41.html"><span class="v1-num">41</span>服务</a>
+<a data-chapter="ch42" href="ch42.html"><span class="v1-num">42</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html"><span class="v1-num">43</span>测试发布</a>
 </div>
 <div class="v1-group">补给</div><div>
 <a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
@@ -151,7 +155,7 @@ micro=2、累积 16 步 → 等效 batch=32
 <p>LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支持）。用 <code>experiments/02_performance_optimization.py</code> 可以对比有无优化的速度和显存差异。项目根目录的 <code>user_config.yaml</code> 中可以调整精度、梯度检查点、目标等效批大小等参数（如 <code>hardware.precision</code>、<code>hardware.gradient_checkpointing</code>、<code>hardware.target_effective_batch_size</code>）；<code>core/default_config.yaml</code> 只是默认值参考，改了不会生效。</p>
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch34.html">第 34 章：训练内核与可恢复性</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 38 章：训练</a>、<a href="ch39.html">第 39 章：恢复</a>。</p>
 </div>
 <h2>总结</h2>
 <p>从「模型太大跑不动」出发，我们发现了显存和速度双重瓶颈，于是迭代出七大优化技术：KV缓存省重复计算、量化压权重、梯度累积用小显存凑大 batch、梯度检查点省训练显存、混合精度加速计算、FlashAttention优化注意力IO、推测解码加速生成。这些技术组合使用，可以让70亿参数模型在8GB显存上流畅运行。</p>

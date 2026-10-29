@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>服务 · LLM-Lab v1</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="diagram-anim.css">
+</head>
+<body data-chapter="ch41">
+<div class="v1-layout">
+<aside class="v1-sidebar">
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.0</span></a></div>
+<nav class="v1-nav">
+<div class="v1-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html"><span class="v1-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="v1-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html"><span class="v1-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html"><span class="v1-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html"><span class="v1-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html"><span class="v1-num">05</span>概率与交叉熵</a>
+</div>
+<div class="v1-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html"><span class="v1-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html"><span class="v1-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html"><span class="v1-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html"><span class="v1-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html"><span class="v1-num">10</span>完整神经网络</a>
+</div>
+<div class="v1-group">NLP 历史</div><div>
+<a data-chapter="ch11" href="ch11.html"><span class="v1-num">11</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html"><span class="v1-num">12</span>词向量 Embedding</a>
+<a data-chapter="ch12b" href="ch12b.html"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch13" href="ch13.html"><span class="v1-num">13</span>RNN 与 LSTM</a>
+</div>
+<div class="v1-group">Transformer 核心</div><div>
+<a data-chapter="ch14" href="ch14.html"><span class="v1-num">14</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html"><span class="v1-num">15</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch17" href="ch17.html"><span class="v1-num">17</span>编码器与解码器</a>
+</div>
+<div class="v1-group">训练全流程</div><div>
+<a data-chapter="ch18" href="ch18.html"><span class="v1-num">18</span>预训练 Pretrain</a>
+<a data-chapter="ch19" href="ch19.html"><span class="v1-num">19</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html"><span class="v1-num">20</span>偏好对齐 DPO</a>
+</div>
+<div class="v1-group">工程前沿</div><div>
+<a data-chapter="ch21" href="ch21.html"><span class="v1-num">21</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html"><span class="v1-num">22</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html"><span class="v1-num">23</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="v1-group">全景串讲</div><div>
+<a data-chapter="ch24" href="ch24.html"><span class="v1-num">24</span>四代语言模型串讲</a>
+</div>
+<div class="v1-group">前沿展望</div><div>
+<a data-chapter="ch25" href="ch25.html"><span class="v1-num">25</span>前沿与未来</a>
+</div>
+<div class="v1-group">评估与实战</div><div>
+<a data-chapter="ch26" href="ch26.html"><span class="v1-num">26</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html"><span class="v1-num">27</span>LoRA 与高效微调</a>
+</div>
+<div class="v1-group">应用扩展</div><div>
+<a data-chapter="ch28" href="ch28.html"><span class="v1-num">28</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html"><span class="v1-num">29</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html"><span class="v1-num">30</span>安全与对齐</a>
+</div>
+<div class="v1-group">高级工程</div><div>
+<a data-chapter="ch31" href="ch31.html"><span class="v1-num">31</span>量化与高效推理</a>
+<a data-chapter="ch32" href="ch32.html"><span class="v1-num">32</span>长上下文与位置外推</a>
+</div>
+<div class="v1-group">毕业项目</div><div>
+<a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
+</div>
+<div class="v1-group">LLM-Lab 系统设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>可运行</a>
+<a data-chapter="ch37" href="ch37.html"><span class="v1-num">37</span>数据</a>
+<a data-chapter="ch38" href="ch38.html"><span class="v1-num">38</span>训练</a>
+<a data-chapter="ch39" href="ch39.html"><span class="v1-num">39</span>恢复</a>
+<a data-chapter="ch40" href="ch40.html"><span class="v1-num">40</span>评估</a>
+<a class="active" data-chapter="ch41" href="ch41.html"><span class="v1-num">41</span>服务</a>
+<a data-chapter="ch42" href="ch42.html"><span class="v1-num">42</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html"><span class="v1-num">43</span>测试发布</a>
+</div>
+<div class="v1-group">补给</div><div>
+<a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
+</div>
+<div class="v1-group">练习与工具</div>
+<div><a href="search.html">⌕ 搜索教程</a>
+<a href="exercises.html">✎ 章节练习索引</a>
+<a href="../book.md">▤ 整书 Markdown</a></div>
+</nav>
+</aside>
+<main class="v1-main">
+<div class="v1-content">
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch41"><div class="chapter-header"><span class="chapter-num">41 · LLM-Lab 系统设计与实现</span><h1>服务</h1><p class="chapter-subtitle">把模型变成可调用的接口</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch38.html">训练</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能设计最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制在处理的请求数，并在超限时快速失败</li><li>能用进程内测试客户端覆盖正常、参数错误、超限三条路径</li></ul></div><h3>开场问题</h3>
+<p>模型训练完只是权重文件，别人用不了。要把它变成“可调用”，需要一个服务：</p>
+<ul>
+<li>别人怎么描述请求？</li>
+<li>参数不合法时返回什么？</li>
+<li>同时来十个请求会怎样？</li>
+<li>服务活着吗？</li>
+</ul>
+<p>这一步做的是骨架：生成逻辑可以先不接真实模型，但<strong>契约与错误码必须一次定对</strong>。</p>
+<h3>最小方案：一个函数</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python">def chat(prompt):
+    return model.generate(prompt)
+</code></pre>
+</div><p>在本地脚本里够用。但一旦暴露给外部，就会遇到：参数越界没人拦、并发一多全卡死、
+出错时只返回 500、不知道服务是否健康。</p>
+<h3>设计：四件事</h3>
+<table>
+<thead>
+<tr>
+<th>关注点</th>
+<th>做法</th>
+<th>判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>契约</td>
+<td>Pydantic 请求/响应模型</td>
+<td>字段缺失或类型错误返回 422</td>
+</tr>
+<tr>
+<td>校验</td>
+<td>取值范围在模型层约束</td>
+<td>temperature 越界返回 422</td>
+</tr>
+<tr>
+<td>并发</td>
+<td>信号量限制在处理的请求数</td>
+<td>超限返回 429</td>
+</tr>
+<tr>
+<td>健康</td>
+<td><code>/health</code> 返回状态与版本</td>
+<td>200 且不加载模型</td>
+</tr>
+</tbody>
+</table>
+<p>两个容易忽略的细节：</p>
+<ol>
+<li><strong>错误码要能区分“你错了”和“我忙”</strong>：422 改参数、429 等一会、500 是真坏了；</li>
+<li><strong>健康检查不要做重活</strong>：它会被频繁调用，每次加载模型会把服务拖垮。</li>
+</ol>
+<h3>并发：快速失败优于无限排队</h3>
+<p>推理是计算密集型，同时跑太多只会互相抢资源。用信号量做准入：拿到槽位才处理，
+拿不到直接 429。排队会让延迟无上限增长，客户端以为服务挂了；快速失败反而让客户端
+知道该退避重试。</p>
+<h3>生成逻辑可以是替身</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python">def generate(prompt, max_tokens):
+    return f&quot;[demo] {prompt}&quot;[: max_tokens * 4]
+</code></pre>
+</div><p>它让接口层可以独立测试。等接入真实模型时，<strong>接口契约不需要改</strong>——先定契约、
+再换实现，是服务化最常见的顺序。</p>
+<h3>实现</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/38_serving.py
+</code></pre>
+</div><p>Lab 用 FastAPI + TestClient 在进程内验证：<code>/health</code> 200、正常请求 200 且 usage 自洽、
+<code>temperature=3</code> 返回 422、槽位占满时快速失败、未知路径 404。</p>
+<h3>本项目的实现（指路）</h3>
+<table>
+<thead>
+<tr>
+<th>关心的问题</th>
+<th>看这里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成引擎</td>
+<td><code>llm_lab/inference/generation.py</code></td>
+</tr>
+<tr>
+<td>HTTP 应用</td>
+<td><code>llm_lab/api/app.py</code></td>
+</tr>
+<tr>
+<td>服务入口</td>
+<td><code>llm_lab/api/server.py</code></td>
+</tr>
+<tr>
+<td>并发上限</td>
+<td><code>llm_lab/api/app.py</code> 的 semaphore</td>
+</tr>
+<tr>
+<td>请求/响应模型</td>
+<td><code>llm_lab/api/schemas.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2>总结</h2>
+<p>服务化不是“把模型包一层”，而是定四件事：契约让人知道怎么调，校验让错误在入口被拦住，
+并发闸门保护后端，健康检查让运维知道它还活着。生成实现可以后换，但契约、错误码、
+并发策略最好一次定对——它们决定了客户端怎么写重试与降级。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>参数错误返回 500</strong>。客户端无法区分“自己写错了”和“服务坏了”。</li>
+<li><strong>无限排队</strong>。延迟无上限增长，最后所有请求一起超时。</li>
+<li><strong>健康检查里加载模型</strong>。探活频繁调用，会把服务拖垮。</li>
+<li><strong>把生成逻辑写进路由函数</strong>。换模型要改路由，接口层与模型耦合。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能说清 422 / 429 / 500 各自代表什么、客户端该怎么反应；</li>
+<li>[ ] 知道为什么并发控制要快速失败而不是排队；</li>
+<li>[ ] 能用测试客户端覆盖正常、参数错误、超限三条路径。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch41">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么参数校验失败应该返回 422 而不是 400？两者语义上有什么区别？</li>
+            <li>并发上限设为 1 时服务会有什么表现？什么场景下这是合理选择？</li>
+            <li>运行 <code>uv run python labs/38_serving.py</code>，把 <code>MAX_INFLIGHT</code> 从 <code>2</code> 改成 <code>1</code>，观察槽位检查是否仍稳定，并解释为什么它能稳定复现。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>400 表示请求本身格式错误（无法解析）；422 表示格式正确但语义不合法（字段越界、缺少业务字段）。区分它们能让客户端知道该修语法还是修取值。</li>
+              <li>同时只能处理一个请求，其余全部 429。适合单卡、显存只够一份模型的场景；不适合高并发，因为吞吐被压到 1，客户端需要退避。</li>
+              <li>改成 1 后，先占住唯一槽位再请求必然失败，因此 429 稳定复现；释放后恢复。触发条件是“槽位不足”，与请求速度无关，所以可复现。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="v1-pager">
+<a href="ch40.html">← 40 评估</a>
+<a href="ch42.html">42 控制面 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

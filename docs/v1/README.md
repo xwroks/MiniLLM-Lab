@@ -12,7 +12,7 @@ v1 是当前唯一维护的教程版本：**单一内容源生成 HTML、Markdow
 | HTML 生成 | `site/`，含首页、章节页、练习索引、搜索 |
 | Markdown 生成 | `book.md` |
 | 章节正文 | 全部 Markdown；代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
-| 章节元数据 | 42 章均有 level/duration/archetype/prereq/objectives/commands |
+| 章节元数据 | 46 章均有 level/duration/archetype/prereq/objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
 | 练习 | 每章源文件内保留「练习 + 折叠答案」；均为 3 题 |
 | 搜索 | `site/search.html`，索引内联在页面里（`file://` 打开也能用） |

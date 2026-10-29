@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>硬件自适应与评估框架 · LLM-Lab v1</title>
+<title>训练 · LLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -12,7 +12,7 @@
 <body data-chapter="ch38">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.25.0</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.0</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -75,13 +75,17 @@
 <div class="v1-group">毕业项目</div><div>
 <a data-chapter="ch33" href="ch33.html"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">工程系统</div><div>
-<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>训练内核与可恢复性</a>
-<a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>数据管线</a>
-<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>控制面</a>
-<a data-chapter="ch37" href="ch37.html"><span class="v1-num">37</span>系统骨架</a>
-<a class="active" data-chapter="ch38" href="ch38.html"><span class="v1-num">38</span>硬件自适应与评估框架</a>
-<a data-chapter="ch39" href="ch39.html"><span class="v1-num">39</span>从设计到发布</a>
+<div class="v1-group">LLM-Lab 系统设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html"><span class="v1-num">34</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html"><span class="v1-num">35</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html"><span class="v1-num">36</span>可运行</a>
+<a data-chapter="ch37" href="ch37.html"><span class="v1-num">37</span>数据</a>
+<a class="active" data-chapter="ch38" href="ch38.html"><span class="v1-num">38</span>训练</a>
+<a data-chapter="ch39" href="ch39.html"><span class="v1-num">39</span>恢复</a>
+<a data-chapter="ch40" href="ch40.html"><span class="v1-num">40</span>评估</a>
+<a data-chapter="ch41" href="ch41.html"><span class="v1-num">41</span>服务</a>
+<a data-chapter="ch42" href="ch42.html"><span class="v1-num">42</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html"><span class="v1-num">43</span>测试发布</a>
 </div>
 <div class="v1-group">补给</div><div>
 <a data-chapter="basics" href="basics.html"><span class="v1-num">B</span>基础卷</a>
@@ -94,128 +98,72 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">38 · 工程系统</span><h1>硬件自适应与评估框架</h1><p class="chapter-subtitle">让同一份代码跑在不同卡上</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch22.html">显存优化</a>、<a href="ch37.html">系统骨架</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「设备 → 精度 → 显存预算 → batch/累积」这四步决策的顺序与依据</li><li>能解释 CPU 为何固定 fp32、bf16 与 fp16 的分支差异，以及实测校准为什么比理论公式可靠</li><li>能用「按有效 token 加权」算对 loss/perplexity/偏好准确率，并说清按 batch 平均错在哪</li></ul></div><h3>开场问题</h3>
-<p>同一份代码，在 24GB 的新卡、8GB 的笔记本、只有 CPU 的机器上都要能跑。
-但“能跑”不是一句口号，它要回答四个问题：</p>
-<ol>
-<li>用 GPU 还是 CPU？</li>
-<li>用什么精度？bf16、fp16 还是 fp32？</li>
-<li>一张卡能放多大的 micro batch？</li>
-<li>训练完，指标怎么算才算对？</li>
-</ol>
-<p>这四个问题以前散在各处，靠人凭经验填。这一章讲的是把它们变成<strong>可复现的决策</strong>。</p>
-<h3>最小方案：把参数写死</h3>
-<p>最省事的做法是写死一套“我觉得能跑”的参数：</p>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">38 · LLM-Lab 系统设计与实现</span><h1>训练</h1><p class="chapter-subtitle">一次参数更新的七步与三个陷阱</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a>、<a href="ch37.html">数据</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写一次参数更新的七个步骤，并说出每一步漏掉的症状</li><li>能证明梯度累积与整批梯度等价，并解释 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine，并说明首步为 0 的坑</li></ul></div><h3>开场问题</h3>
+<p>有了数据，训练内核看起来就是一句话：“前向、算损失、反向、更新”。</p>
+<p>但真正写过可训练代码的人都知道，这四步之间还夹着清零、裁剪、调度器推进，
+以及“什么时候该更新”的判断。漏掉任何一件都不会立刻报错，只会让 loss 曲线慢慢变形。</p>
+<h3>最小方案：四行循环</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">device = &quot;cuda&quot;
-precision = &quot;bf16&quot;
-micro_batch = 32
+<pre><code class="language-python">for xb, yb in loader:
+    loss = mse(model(xb), yb)
+    loss.backward()
+    optimizer.step()
 </code></pre>
-</div><p>在开发机（24GB、Ampere）上跑得很好。换到 8GB 的笔记本：<code>micro_batch=32</code> 直接 OOM；
-换到老卡（不支持 bf16）：精度设置被忽略或报错；换到没有 GPU 的机器：第一行就崩。
-同一份代码，在三种机器上是三种失败方式。</p>
-<p>更麻烦的是<strong>指标口径</strong>：训练跑通之后，如果按 batch 平均算 loss，长短样本被等权，
-两条实验曲线看起来完全不同——但差异其实来自统计方式，不是模型。</p>
-<p>所以这一章要解决的是两件事：<strong>启动参数怎么由硬件推出来</strong>，以及<strong>指标怎么算才可比</strong>。</p>
-<h3>第一层：设备与精度，是硬件能力的函数</h3>
-<p>本项目的 <code>core/hardware.py</code> 在启动时探测出一份硬件画像：</p>
-<table>
+</div><p>它的问题从第二行就开始：<strong>没有 <code>zero_grad</code></strong>。梯度会跨步累加，等效学习率越来越大，
+表现为“前几百步正常，然后突然爆掉”。</p>
+<h3>设计：七步</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">zero_grad → forward → loss → backward → clip → step → zero_grad
+</code></pre>
+</div><table>
 <thead>
 <tr>
-<th>字段</th>
-<th>含义</th>
-<th>影响</th>
+<th>漏掉</th>
+<th>症状</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>has_cuda</code> / <code>total_vram_gb</code></td>
-<td>有没有 GPU、多大显存</td>
-<td>设备选择、显存预算</td>
+<td><code>zero_grad</code></td>
+<td>梯度跨步累加，学习率越走越大，最后发散</td>
 </tr>
 <tr>
-<td><code>compute_major</code> / <code>compute_minor</code></td>
-<td>计算能力（如 8.6）</td>
-<td>bf16 / TF32 / Flash 支持判断</td>
+<td><code>backward</code></td>
+<td>参数不动，loss 一条直线</td>
 </tr>
 <tr>
-<td><code>supports_bf16</code></td>
-<td>是否原生支持 bf16</td>
-<td>精度分支</td>
+<td>梯度裁剪</td>
+<td>偶发大梯度把参数打飞，恢复不了</td>
 </tr>
 <tr>
-<td><code>sdpa_flash</code> / <code>sdpa_mem_efficient</code></td>
-<td>SDPA 后端能力</td>
-<td>注意力实现</td>
-</tr>
-<tr>
-<td><code>fused_adamw</code></td>
-<td>是否支持融合 AdamW</td>
-<td>优化器选择</td>
-</tr>
-<tr>
-<td><code>cpu_threads</code></td>
-<td>CPU 线程数</td>
-<td>CPU 兜底时的并行度</td>
+<td><code>scheduler.step()</code></td>
+<td>学习率不衰减，后期在最优点附近震荡</td>
 </tr>
 </tbody>
 </table>
-<p>精度决策 <code>resolve_precision()</code> 返回三个值 <code>(precision, use_amp, use_grad_scaler)</code>，分支只有三条：</p>
+<h3>陷阱一：累积时漏了除法</h3>
+<p>显存不够时把大 batch 拆成 micro batch，梯度累加后一次更新。<strong>loss 必须除以累积步数</strong>：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">没有 CUDA            → fp32, 不开 AMP, 不用 Scaler   （CPU 上 bf16 更慢且精度收益近乎为零）
-支持 bf16            → bf16, 开 AMP, 不用 Scaler     （bf16 动态范围大，不需要梯度缩放）
-不支持 bf16 但有 GPU  → fp16, 开 AMP, 必须用 Scaler   （fp16 容易下溢）
+<pre><code class="language-text">(Σ L_i) / N  ==  大 batch 的平均损失
 </code></pre>
-</div><p>注意“用户偏好”的位置：用户写 <code>precision: bf16</code> 但硬件不支持时，项目退回 fp32，
-而不是硬上——<strong>不能让配置把程序带进不确定的状态</strong>。</p>
-<h3>第二层：显存预算，先扣安全边际</h3>
-<p>可用显存不是“物理显存”：</p>
+</div><p>不除的话梯度被放大 N 倍，等效于把学习率乘以 N。它不会立刻报错，而是训练一阵后突然发散。
+另一个边界：<strong>最后一个不完整的累积组也要更新</strong>，否则尾部梯度被丢掉。</p>
+<h3>陷阱二：warmup 首步为 0</h3>
+<p><code>lr = base × step / warmup</code>，当 <code>step=0</code> 时学习率是 0——第一次更新白跑。
+调用方要传 1 起步号（<code>step + 1</code>）。这个坑在本仓库真实出现过，修完后第一次更新才有实际步长。</p>
+<h3>陷阱三：fp16 的裁剪顺序</h3>
+<p>fp16 用 GradScaler 时，梯度是放大过的。要先 <code>unscale_</code> 再裁剪，否则裁的是放大后的值，
+等于裁得过狠，模型学不动。</p>
+<h3>实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">usable = min(用户上限, 物理显存 × 0.98) × 0.92      # 有 GPU 时
+<pre><code class="language-text">uv run python labs/35_training_core.py
 </code></pre>
-</div><p>0.92 是留给 CUDA context、cuDNN workspace、内存碎片的余量。这个数字不是拍脑袋：
-分配器不会把显存还干净，“理论够用”经常在实际分配时 OOM。</p>
-<p>预算确定后，<code>estimate_vram_usage()</code> 把显存拆成五块：权重、梯度、优化器状态、激活、固定开销。
-其中激活是唯一随 batch/seq 线性增长、也最值得优化的部分（第 22 章讲过怎么压）。</p>
-<h3>第三层：batch 与累积，解耦「物理」与「逻辑」</h3>
-<p>两件事必须分开：</p>
-<ul>
-<li><strong>micro batch</strong>：一次前向/反向真正喂进去多少条，受显存限制；</li>
-<li><strong>逻辑 batch</strong>：一步参数更新累计了多少条，影响梯度质量。</li>
-</ul>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">逻辑 batch = micro_batch × 梯度累积步数
-</code></pre>
-</div><p><code>compute_accumulation_steps(micro, target)</code> 用向上取整算出需要累积几步。
-小卡用 micro=2、累积 16 步，同样能凑出 target=32 的逻辑 batch。</p>
-<h3>第四层：理论估算只是起点，实测校准才算数</h3>
-<p><code>calibrate_micro_batch()</code> 的做法是<strong>在真机上试</strong>：拿一个候选 batch 做一次前向+反向，
-量峰值显存；放不下就减半，直到落进 <code>usable × safety_factor</code>（默认 0.90）。</p>
-<p>为什么不信理论公式？因为激活显存与算子实现、序列长度分布、框架版本都有关，
-公式只能给量级。项目的原则是：<strong>理论定起点，实测定结果</strong>，校准值覆盖理论值
-（<code>plan.calibrated = True</code> 就是标记这件事发生过）。</p>
-<h3>评估：第一个坑不是模型，是口径</h3>
-<p>训练完要算 loss、perplexity、偏好准确率。这里有个容易被忽略的细节：</p>
-<blockquote>
-<p>一个 batch 有 100 个有效 token、另一个只有 10 个，它们的 loss 该等权平均吗？</p>
-</blockquote>
-<p>不该。按 batch 平均会让“短样本”的权重被放大 10 倍。本项目的 <code>WeightedMetrics</code>
-按<strong>有效 token 数加权</strong>：</p>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">loss = Σ(loss_i × tokens_i) / Σ tokens_i
-</code></pre>
-</div><p>Lab 35 的对照：两个 batch 的 loss 分别是 1.0 和 3.0，按 batch 平均得 <strong>2.00</strong>，
-按 token 加权得 <strong>1.18</strong>——差了 0.8，足以让两条实验曲线看起来“完全不同”。</p>
-<p>其余两个指标：</p>
-<ul>
-<li><strong>perplexity = exp(loss)</strong>，并对指数输入设上限（<code>safe_perplexity</code>），防止异常模型把报告撑爆；</li>
-<li><strong>偏好准确率 = chosen 分数严格高于 rejected 的样本占比</strong>，DPO 用它判断“模型是否更偏好人类选的那条”。</li>
-</ul>
+</div><p>Lab 验证三件事：累积 2 次与整批的梯度差小于 1e-6；学习率曲线首步非 0、warmup 末到
+<code>base_lr</code>、末尾到 10%；训练 200 步 loss 至少减半。</p>
 <h3>本项目的实现（指路）</h3>
 <table>
 <thead>
@@ -226,98 +174,63 @@ micro_batch = 32
 </thead>
 <tbody>
 <tr>
-<td>硬件探测与精度决策</td>
-<td><code>core/hardware.py</code> 的 <code>detect_hardware()</code> / <code>resolve_precision()</code></td>
+<td>生产训练主循环</td>
+<td><code>llm_lab/training/trainer.py</code> 的 <code>Trainer</code></td>
 </tr>
 <tr>
-<td>显存预算与运行时计划</td>
-<td>同文件的 <code>resolve_usable_vram()</code> / <code>RuntimePlan</code></td>
+<td>梯度累积与 AMP</td>
+<td>同文件的 <code>_run_from_state()</code></td>
 </tr>
 <tr>
-<td>实测校准与累积步数</td>
-<td><code>calibrate_micro_batch()</code> / <code>compute_accumulation_steps()</code></td>
+<td>学习率调度</td>
+<td><code>llm_lab/training/engine.py</code> 的 <code>get_lr()</code></td>
 </tr>
 <tr>
-<td>决策顺序的装配</td>
-<td><code>llm_lab/training/engine.py</code> 的 <code>build_stage_plan()</code></td>
+<td>阶段策略（预训练/SFT/DPO）</td>
+<td><code>llm_lab/training/strategies.py</code></td>
 </tr>
 <tr>
-<td>评估指标</td>
-<td><code>llm_lab/evaluation/metrics.py</code></td>
-</tr>
-<tr>
-<td>分阶段评估</td>
-<td><code>llm_lab/evaluation/evaluator.py</code> 的 <code>Evaluator</code></td>
-</tr>
-<tr>
-<td>资源基准</td>
-<td><code>llm_lab/evaluation/benchmark.py</code> 的 <code>run_benchmark()</code></td>
+<td>累积步数计算</td>
+<td><code>core/hardware.py</code> 的 <code>compute_accumulation_steps()</code></td>
 </tr>
 </tbody>
 </table>
-<h3>代码精读：<code>build_stage_plan()</code> 的决策顺序</h3>
-<div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">build_stage_plan(stage, config, profile)
-  1. 选档位（minimal/balanced/throughput）           # 只提供默认值
-  2. 选设备（cuda/cpu，CPU 时打印醒目警告）
-  3. 定精度（fp32/bf16/fp16 + 是否需要 GradScaler）
-  4. 算可用显存（物理 × 0.92，或被用户上限截断）
-  5. 定 micro batch（理论估算 → GPU 上实测校准）
-  6. 定累积步数（凑 target_effective_batch_size）
-  7. 开 TF32（Ampere+ 且用户没关）
-  8. 组装 RuntimePlan
-</code></pre>
-</div><p>顺序不能乱：精度影响激活的字节数，激活影响显存估算，显存估算决定 batch，
-batch 决定累积步数。任何一步提前，后面的数字都是错的。</p>
-<h3>指标不对时，按这个顺序查</h3>
-<ol>
-<li><strong>加权口径</strong>：pretrain/SFT 按 token 加权，DPO 按样本对加权，别混用；</li>
-<li><strong>有效 token</strong>：<code>labels == -100</code> 的比例是否异常（SFT 掩码写错会让 loss 偏低）；</li>
-<li><strong>perplexity</strong>：确认是 <code>exp(loss)</code> 而不是 <code>loss</code> 本身，也确认 loss 没被裁剪；</li>
-<li><strong>偏好准确率</strong>：chosen/rejected 的分数是不是同一套参考模型算的；</li>
-<li><strong>benchmark</strong>：warmup 步是否计入、是否同一 batch/seq 下比较。</li>
-</ol>
 <h2>总结</h2>
-<p>硬件自适应把“凭经验填参数”变成四步可复现的决策：先选设备，再定精度（CPU 固定 fp32、
-bf16 免缩放、fp16 必配 GradScaler），然后算带安全边际的显存预算，最后用“理论估算 + 实测校准”
-定 micro batch，并用梯度累积把逻辑 batch 补回来。评估侧则要记住：指标的分母是<strong>有效 token</strong>
-而不是 batch 数，perplexity 是 loss 的指数，偏好准确率看的是 chosen 是否严格更高。
-决策顺序与加权口径这两件事，比任何单个超参都更影响“两条曲线能不能比较”。</p>
+<p>训练内核的复杂度不在数学，而在<strong>顺序与边界</strong>：清零、反向、裁剪、调度必须按对顺序执行；
+累积要除、末组要更新、首步不能为 0、fp16 要先 unscale。这些细节单看都很小，
+但每一个都能让 loss 曲线在某个时刻突然变坏，而错误信息里不会写原因。</p>
 <h2>常见错误</h2>
 <ul>
-<li><strong>在 CPU 上开 bf16</strong>。CPU 的 bf16 算子不一定更快，精度收益也几乎为零；CPU 固定 fp32 更稳。</li>
-<li><strong>fp16 不配 GradScaler</strong>。小梯度下溢成 0，训练会“看起来在跑但参数不动”。</li>
-<li><strong>把物理显存当可用显存</strong>。不留 8%–10% 余量，理论够用也会 OOM。</li>
-<li><strong>只信理论估算</strong>。激活显存与算子实现强相关，必须实测校准。</li>
-<li><strong>评估按 batch 平均</strong>。长短样本被等权，loss 与 perplexity 都会失真。</li>
+<li><strong>忘记 <code>zero_grad</code></strong>。梯度跨步累加，表现为先降后突然爆炸。</li>
+<li><strong>累积时忘记除以步数</strong>。等效放大学习率，稍微调参就发散。</li>
+<li><strong>只更新完整的累积组</strong>。数据尾部的梯度被静默丢弃。</li>
+<li><strong>warmup 传 0 起步号</strong>。第一次更新步长为 0，等于空转。</li>
+<li><strong>fp16 先裁剪后 unscale</strong>。裁的是放大后的梯度，等于裁得过狠。</li>
 </ul>
 <h2>自检</h2>
 <ul>
-<li>[ ] 能说出精度决策的三条分支，以及 CPU 为什么固定 fp32；</li>
-<li>[ ] 能写出“逻辑 batch = micro × 累积”，并算出 micro=2、target=32 需要几步；</li>
-<li>[ ] 能解释实测校准为什么优先于理论公式，以及安全系数的作用；</li>
-<li>[ ] 能手算一组“按 batch 平均 vs 按 token 加权”的差异；</li>
-<li>[ ] 能跑通 <code>labs/35_hardware_eval.py</code>，并说出六组校验各自在验证哪一层。</li>
+<li>[ ] 能默写七步并说出每步漏掉的症状；</li>
+<li>[ ] 能手算“micro 2 × 累积 4”的等效 batch；</li>
+<li>[ ] 能解释 warmup 与 cosine 各自解决什么问题。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch38">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>为什么 fp16 需要 GradScaler 而 bf16 不需要？如果 fp16 忘了配 Scaler，训练会表现出什么症状？</li>
-            <li>两个 batch 的 loss 分别是 0.5（10 token）和 2.0（90 token），按 batch 平均和按 token 加权分别是多少？哪个更接近“模型在每个 token 上的平均表现”？</li>
-            <li>运行 <code>uv run python labs/35_hardware_eval.py</code>，把 <code>calibrate_micro_batch</code> 的 <code>safety</code> 从 <code>0.90</code> 改成 <code>0.50</code>，记录校准后的 batch 与显存占用，并解释为什么吞吐会下降。</li></ol>
+            <li>如果 loss 没有除以累积步数，等效学习率变成多少？为什么它不一定立刻报错？</li>
+            <li>为什么梯度裁剪要在 <code>unscale</code> 之后？不 unscale 会裁成什么？</li>
+            <li>运行 <code>uv run python labs/35_training_core.py</code>，把 <code>ACCUM</code> 从 <code>2</code> 改成 <code>4</code>，观察梯度等价性与 loss 曲线是否仍然成立。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>fp16 的尾数少、可表示的最小正规数大，梯度很小时会被下溢成 0；GradScaler 先把 loss 放大再反向、更新前再缩回，避免下溢。bf16 的指数位与 fp32 相同（动态范围大），只是精度低，不需要缩放。忘记配 Scaler 时，训练不会报错，但很多层的梯度已经变成 0，表现为 loss 长期不降、参数几乎不变。</li>
-              <li>按 batch 平均 = (0.5+2.0)/2 = 1.25；按 token 加权 = (0.5×10 + 2.0×90)/100 = 1.85。后者才是“每个 token 的平均损失”，因为第二个 batch 贡献了 90% 的 token；按 batch 平均会让只有 10 个 token 的 batch 获得一半权重，明显高估了它的重要性。</li>
-              <li>safety 从 0.9 降到 0.5 后，可用上限从 7.2GB 降到 4.0GB，校准会把 batch 继续减半（128→64→32），显存占用随之下降、余量变大；但每个 micro batch 处理的样本更少，同样的数据要更多次前向/反向，吞吐（tokens/s）因此下降。这说明“更安全”和“更快”是同一个旋钮的两端。</li></ol>
+              <li>等效于学习率乘以累积步数 N。单步更新仍在数值范围内，所以不会立刻报错；但参数以 N 倍速度移动，几步后越过最优点，loss 先降后震荡乃至发散。</li>
+              <li>GradScaler 会把 loss 与梯度放大，先 <code>unscale_</code> 才能拿到真实梯度，裁剪阈值才有意义；不 unscale 会把放大后的梯度裁掉，等于裁得过狠，模型学不动。</li>
+              <li>累积改成 4 后每个 micro batch 更小，梯度噪声更大；只要 loss 仍按组数平均、末组也更新，等价性依然成立。但同样数据被切成更多块，需要更多步覆盖一个 epoch。</li></ol>
           </details>
         </div>
 </section>
 <nav class="v1-pager">
-<a href="ch37.html">← 37 系统骨架</a>
-<a href="ch39.html">39 从设计到发布 →</a>
+<a href="ch37.html">← 37 数据</a>
+<a href="ch39.html">39 恢复 →</a>
 </nav>
 </div>
 </main>
