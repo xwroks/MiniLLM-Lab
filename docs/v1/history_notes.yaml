@@ -219,3 +219,8 @@
   date: null
   sha: null
   note: 新增第 39 章 从设计到发布与模块地图，工程系统卷收官（v1.24）
+
+- version: "1.24.1"
+  date: null
+  sha: null
+  note: P2 收尾：ch22 补梯度累积，专题章标注系统未实现

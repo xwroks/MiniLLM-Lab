@@ -12,7 +12,7 @@
 <body data-chapter="ch23">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.24.0</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.24.1</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -127,6 +127,10 @@
           </svg>
           <p class="figure-caption"><strong>图 23-1</strong> MoE混合专家：路由器为每个token选择top-k个专家（如2/8），只激活选中的专家，推理速度快</p>
         </div>
+<div class="callout callout-warning">
+<div class="callout-title">本章定位：独立对照实验</div>
+<p style="margin:0">MoE 与蒸馏在本项目里以 <code>experiments/03_moe_distillation.py</code> 的形式实现，**不在**主训练路径（<code>LLM-Lab train pretrain|sft|dpo</code>）中；本章讲清原理与取舍，并给出可运行的对照实验。</p>
+</div>
 <h3>开场问题</h3>
 <p>GPT-4据说有1.8万亿参数，但每次推理只激活其中一小部分（约几百亿）。这怎么可能？参数越多模型越强，但推理成本也越高——能不能既有大模型的能力，又有小模型的速度？</p>
 <h3>最小方案：稠密模型（所有参数都用）</h3>
