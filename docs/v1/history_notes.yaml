@@ -204,3 +204,8 @@
   date: null
   sha: null
   note: 工程系统三章补齐 code-ref 与交叉链接口径
+
+- version: "1.23.2"
+  date: null
+  sha: null
+  note: 新增第 37 章：系统骨架（CLI/配置/门禁/档位，另附 lab 34）

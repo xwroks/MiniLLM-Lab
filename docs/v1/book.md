@@ -42,6 +42,7 @@
 - 34 训练内核与可恢复性（`ch34.html`）
 - 35 数据管线（`ch35.html`）
 - 36 控制面（`ch36.html`）
+- 37 系统骨架（`ch37.html`）
 - B 基础卷（`basics.html`）
 
 # 00 AI 是什么
@@ -6846,6 +6847,183 @@ POST /tasks（带 idempotencyKey）
               <li>用户动作是外部能触发的、需要审计的（暂停、恢复、取消），内部推进是调度器/对账在满足条件后完成的（preparing→running、pausing→paused）。合成一张表意味着任何调用方都能“模拟内部推进”，把 queued 直接写成 running，从而绕过准入和资源租约；分开之后，公共接口只能发动作，内部推进由受控的 CAS 完成。</li>
               <li>只核对 pid 不够，会把别人的进程当成自己的任务接管。所以心跳里还带一个进程身份 marker（启动时生成），对账要求 pid 与 marker 同时匹配且进程存活；pid 被复用但 marker 不同时，判定为无法证明归属，标记 interrupted 并释放租约。</li>
               <li>`MAX_ACTIVE=1` 时，提交三个任务只有第一个是 running，另外两个停在 queued（准入生效）。把 `stale_seconds` 设成 0 后，连刚刚启动、心跳还很新的任务也会被判为过期，因为“现在 - 心跳时间”几乎必然大于 0——这说明对账阈值不能取 0，必须给心跳留出正常间隔的余量，否则每次对账都会误杀活着的任务。</li></ol>
+          </details>
+        </div>
+
+# 37 系统骨架
+
+> CLI、配置、门禁与档位
+
+### 开场问题
+
+同一个仓库、同一条命令，在你的机器上能跑，在同学的机器上却报 `CUDA out of memory`；
+换了个配置文件，训练能启动但 loss 曲线完全不同；`LLM-Lab ready` 说“未就绪”，
+可你不知道是哪一项没过。
+
+这些都不是模型问题，而是**系统骨架**的问题：命令怎么进、配置怎么合、启动前怎么判断、资源按什么默认值走。
+骨架不写进教程，读者就只能靠猜。
+
+### 最小方案：argparse + yaml.load
+
+```python
+args = parser.parse_args()
+config = yaml.safe_load(open("user_config.yaml"))
+train(args.stage, config)
+```
+
+能跑。但它把三件事混在了一起：
+
+- 默认值散落在代码各处的 `config.get("lr", 5e-4)`；
+- 用户配置缺字段时，不同模块用不同默认值，行为不可预期；
+- 配置错了要跑到一半才炸，而且错误信息只报第一个字段。
+
+### 第一层：CLI 只做「解析 + 分发」
+
+本项目的命令入口是 `llm_lab/cli.py` 的 `build_parser()`，九个子命令：
+
+| 子命令 | 用途 | 关键参数 |
+|---|---|---|
+| `doctor` | 环境诊断 | `--format` / `--output` |
+| `prepare` | 数据预处理 | `--offline` / `--synthetic` / `--stages` |
+| `ready` | 训练就绪门禁 | `--stage` / `--allow-cpu` / `--min-free-disk-gb` |
+| `train` | 训练一个阶段 | `--profile` / `--resume` / `--no-resume` |
+| `evaluate` | 评估 | `--checkpoint` |
+| `generate` | 命令行生成 | `--prompt` / `--temperature` / `--top-p` |
+| `serve` | 推理服务 | `--host` / `--port` / `--max-concurrency` |
+| `benchmark` | 资源基准 | `--profile` / `--steps` |
+| `console` | 本地控制台 | `--state-dir` / `--open` |
+
+**CLI 层的职责边界**：只把命令行字符串变成结构化参数，然后调用对应模块。
+它不读配置、不建模型、不训练——所以命令行可以单测（`build_parser()` 是单一来源，
+测试与真实命令共用同一份定义，不会出现“文档写的参数不存在”）。
+
+参数错误时 `argparse` 会以**退出码 2** 结束，这是“命令层失败”的约定；
+业务失败用退出码 1。脚本里靠退出码分流，就不用去解析错误文本。
+
+### 第二层：配置是三层，不是一份文件
+
+```text
+core/default_config.yaml        默认值（唯一参考清单）
+        ↓ 深合并
+user_config.yaml                用户覆盖（只写关心的键）
+        ↓ 解析 + 校验
+ExperimentConfig                类型化对象（唯一真相）
+```
+
+合并规则是**深合并**：用户只覆盖自己写了的键，嵌套字典逐层合并，其余保留默认。
+`from_mapping()` 负责把 YAML 的宽松结构转成类型化对象，缺失的键用默认值补齐。
+
+有两个容易踩的点：
+
+- **`model.size_preset` 与 `model.custom`**：档位决定结构超参（`tiny` / `small` / `standard`），
+  只有 `custom` 时才读 `custom.*`。写了 `custom` 但没把 `size_preset` 设成 `custom`，
+  这些值是**不生效的**；
+- **`explicit_fields`**：`HardwareConfig` 会记录“用户显式写过哪些键”。
+  档位只提供默认值，用户显式值永远优先——这就是“换台机器配置不该被覆盖”的实现方式。
+
+校验集中在 `ExperimentConfig.validate()`，**一次性报出所有字段错误**，而不是遇到第一个就退出：
+
+```text
+配置校验失败:
+- model.num_heads 必须能被 model.num_kv_heads 整除
+- training.dpo.beta 必须大于 0
+```
+
+### 第三层：两类指纹，两种命运
+
+配置对象能算出两个指纹：
+
+| 指纹 | 由什么决定 | 变了会怎样 |
+|---|---|---|
+| **语义指纹** | 模型结构、阶段、学习率、`seq_len`、数据规模、seed | 视为**另一个实验**，checkpoint 拒绝加载 |
+| **运行时指纹** | 设备、精度、梯度检查点、显存策略 | 允许“换台机器接着训”，只记录不阻止 |
+
+Lab 34 用一个简化配置演示了这条边界：改 `lr` 只动语义指纹，改 `device` 只动运行时指纹。
+
+### 第四层：门禁分两种，职责不同
+
+| 命令 | 回答的问题 | 检查项 | 何时用 |
+|---|---|---|---|
+| `LLM-Lab doctor` | 这台机器**能不能装得下**这个项目 | Python / torch / CUDA / 驱动版本 / 依赖版本 | 第一次跑之前、换机器之后 |
+| `LLM-Lab ready --stage X` | **这个阶段现在能不能跑** | 配置、tokenizer、数据与 manifest、上游 checkpoint、磁盘、端口、显存预算 | 每次训练前 |
+
+两者都返回一组 `CheckResult`，状态有四种：`pass` / `warn` / `fail` / `skip`。
+
+**退出码规则**：只要有 `fail` 就返回 1；`warn` 不拦截（比如显存偏紧、CPU 兜底）。
+这条规则很重要——如果 warn 也拦截，“能用但慢”的机器就完全跑不了。
+
+### 第五层：档位是默认值集合，不是硬编码
+
+`llm_lab/runtime/profiles.py` 定义三个档位：
+
+| 档位 | 典型显存 | 默认 `seq_len` | 默认 micro batch |
+|---|---|---:|---:|
+| `minimal` | ≤ 4 GB | 256 | 4 |
+| `balanced` | ≤ 8 GB | 512 | 32 |
+| `throughput` | > 8 GB | 1024 | 128 |
+
+`select_profile(name, hardware)`：显式传档位就用传的；传 `auto` 才按显存自动选。
+再次强调优先级：**用户显式值 > 档位默认值 > 代码兜底**。
+
+### 代码精读：一次 `LLM-Lab train` 的装配链
+
+```text
+LLM-Lab train pretrain --profile balanced
+  → cli.build_parser() 解析参数（错误 → 退出码 2）
+  → load_config(config_path)
+      → load_experiment_config()          # 读 YAML
+      → ExperimentConfig.from_mapping()   # 深合并 + 类型化
+      → validate()                        # 一次报全所有字段错误
+  → select_profile() / build_stage_plan() # 档位 + 显存预算
+  → run_training_stage(stage, ...)        # 见第 34 章
+```
+
+注意顺序：**配置校验在选档位之前**。配置本身不合法时，没必要再算显存；
+反过来，如果先算档位再校验，用户会看到一个基于错误配置算出来的 batch 建议。
+
+### 启动失败时，按这个顺序查
+
+1. **退出码 2**：命令层——参数名/取值写错了，看 usage；
+2. **`配置校验失败`**：配置层——错误信息里有字段路径，逐条改；
+3. **`ready` 的 fail 项**：门禁层——缺数据、缺 tokenizer、上游 checkpoint 不兼容；
+4. **`CUDA out of memory`**：资源层——先用 `--profile minimal` 或手动 `vram_limit_gb`；
+5. **训练能启动但 loss 异常**：不是骨架问题，回第 18/34 章查训练与数据。
+
+## 总结
+
+系统骨架由四层组成：CLI 把字符串变成参数（错误用退出码 2），配置把“默认 + 用户覆盖”合成
+一个经过集中校验的对象（错误一次报全），指纹把“同一个实验”与“同一台机器”区分开，
+门禁用 `pass/warn/fail` 把“能不能跑”变成可编程的退出码，档位则给出一组可被显式值覆盖的默认值。
+这四层每一层都只做一件事，所以每一层都能单独测试——这正是它比“一个万能 main 函数”可靠的原因。
+
+## 常见错误
+
+- **默认值写在业务代码里**。同一个参数在不同模块取到不同默认值，行为不可预期；默认值只该存在于 `core/default_config.yaml`。
+- **配置校验遇到第一个错就退出**。用户要改五遍才能启动；应当一次报全。
+- **把运行时差异当成不兼容**。换显卡、换精度不需要重训，只有语义指纹变了才拒绝加载。
+- **warn 也当 fail 处理**。显存偏紧、CPU 兜底都属于“能跑但慢”，拦截它们等于把可用机器排除在外。
+- **在代码里硬编码档位参数**。档位只是默认值，用户显式设置必须优先，否则“自动优化”会覆盖人的决定。
+
+## 自检
+
+- [ ] 能说出 `LLM-Lab` 至少六个子命令及其用途，并解释为什么参数错误用退出码 2；
+- [ ] 能画出「默认配置 → 用户覆盖 → 校验 → 类型化对象」这条链，并说明深合并的规则；
+- [ ] 能区分语义指纹与运行时指纹，各举一个“变了会怎样”的例子；
+- [ ] 能说出 `doctor` 与 `ready` 的职责差异，以及 `warn` 为什么不该拦截；
+- [ ] 能跑通 `labs/34_system_skeleton.py`，并解释六个校验各自对应骨架的哪一层。
+
+<div class="think-box exercise-box" id="exercises-ch37">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么默认值只应该存在于 `default_config.yaml`，而不是分散在各模块的 `get(key, default)` 里？</li>
+            <li>`ready` 返回 `warn`（显存偏紧）时退出码是 0，而返回 `fail`（缺数据）时是 1。如果反过来会有什么后果？</li>
+            <li>运行 `uv run python labs/34_system_skeleton.py`，把 `select_profile` 的 8GB 阈值改成 12GB，记录 12GB 与 8GB 各自落到哪个档位；再把 `merge` 改成浅合并，观察嵌套键 `train.seq_len` 是否被意外丢掉。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>默认值分散会让“同一个参数”在不同调用路径取到不同值，用户无法通过一份文件推断最终行为；集中之后，默认值是可审阅、可测试、可生成文档的单一清单，改默认值只需要改一处，也不会出现两个模块各自猜一个值。</li>
+              <li>如果把 warn 当 fail，显存偏紧或只能 CPU 的机器会被直接拒绝，明明可以降档慢跑却完全跑不起来；反过来把 fail 当 warn 更危险：缺数据、checkpoint 不兼容这类问题会放行，训练跑到一半才炸，甚至悄悄用错数据。所以规则必须是“fail 拦截、warn 提示”。</li>
+              <li>阈值改成 12GB 后，12GB 与 8GB 都会落到 `throughput`（因为判断是 `<=12`），只有 4GB 仍是 `minimal`。改成浅合并后，用户的 `{"train": {"lr": ...}}` 会整个替换掉默认的 `train` 字典，`seq_len` 与 `epochs` 丢失，后续读取 `config["train"]["seq_len"]` 直接 `KeyError`——这就是深合并必须存在的原因。</li></ol>
           </details>
         </div>
 
