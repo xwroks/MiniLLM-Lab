@@ -6496,7 +6496,7 @@ Lab 用两棵虚拟目录树演示检查器：干净树 0 违规；故意让 `co
 | 分层规则与守护测试 | `tests/test_package_layers.py` |
 | 底层包含什么 | `core/`（配置、硬件、输出） |
 | 应用层怎么分 | `llm_lab/data|training|inference|console` |
-| 入口层有多薄 | `pipeline/train/_entry.py`（约 30 行） |
+| 入口层有多薄 | `pipeline/train/_entry.py`（20 余行） |
 
 ## 总结
 
@@ -6588,6 +6588,21 @@ uv run python labs/33_minimal_runnable.py
 Lab 用一个最小 CLI 演示四条路径：`train` 正常返回 0、配置非法返回 1、
 参数错误返回 2、`check` 只校验不训练。配置采用深合并，未覆盖的键保留默认值。
 
+### 运行时档位：默认值是一组，不是硬编码
+
+同一份代码要跑在 4GB 的旧卡和 24GB 的新卡上。档位把"这台机器该用多大 seq_len
+与 micro batch"打包成一组默认值：
+
+| 档位 | 典型显存 | 默认 seq_len | 默认 micro batch |
+|---|---|---:|---:|
+| minimal | 不超过 4 GB | 256 | 4 |
+| balanced | 不超过 8 GB | 512 | 32 |
+| throughput | 大于 8 GB | 1024 | 128 |
+
+关键是优先级：**用户显式值大于档位默认值，档位默认值大于代码兜底**。
+档位只在用户没写时才生效，否则“自动优化”会悄悄覆盖人的决定。
+`select_profile("auto", hardware)` 按显存自动选档，显式传档位则直接用传的。
+
 ### 本项目的实现（指路）
 
 | 关心的问题 | 看这里 |
@@ -6596,6 +6611,10 @@ Lab 用一个最小 CLI 演示四条路径：`train` 正常返回 0、配置非�
 | 配置读取与深合并 | `core/config.py` 的 `load_config()` |
 | 配置校验（一次报全） | `core/config_schema.py` 的 `ExperimentConfig.validate()` |
 | 启动前门禁 | `llm_lab/readiness/ready.py` 与 `checks.py` |
+| 环境诊断（doctor） | `llm_lab/readiness/doctor.py` |
+| 报告渲染（text/json） | `llm_lab/readiness/render.py` |
+| 档位与默认值 | `llm_lab/runtime/profiles.py` 的 `select_profile()` |
+| 训练脚本入口 | `pipeline/train/_entry.py` 与 `pretrain.py` / `sft.py` / `dpo.py` |
 
 ## 总结
 
@@ -7128,6 +7147,13 @@ uv run python labs/38_serving.py
 Lab 用 FastAPI + TestClient 在进程内验证：`/health` 200、正常请求 200 且 usage 自洽、
 `temperature=3` 返回 422、槽位占满时快速失败、未知路径 404。
 
+### 还有一个隐含参数：上下文预算
+
+服务要回答“一次请求最多能带多长历史”。这个上限不是 `max_seq_len` 一个数字，
+而是 KV Cache 能放多少：序列越长，缓存越大，显存越紧张。推理侧把它单独放在
+`inference/context.py`，由它决定“接受多长的请求、超出时截断还是拒绝”。
+接口层只负责把结果翻译成 200 或 422，不自己算显存。
+
 ### 本项目的实现（指路）
 
 | 关心的问题 | 看这里 |
@@ -7137,6 +7163,7 @@ Lab 用 FastAPI + TestClient 在进程内验证：`/health` 200、正常请求 2
 | 服务入口 | `llm_lab/api/server.py` |
 | 并发上限 | `llm_lab/api/app.py` 的 semaphore |
 | 请求/响应模型 | `llm_lab/api/schemas.py` |
+| 上下文预算（KV Cache 上限） | `llm_lab/inference/context.py` |
 
 ## 总结
 
@@ -7243,6 +7270,26 @@ Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂�
 | 控制文件协议 | `llm_lab/console/workers/control.py` |
 | 事件推送 | `llm_lab/console/api/websocket.py` |
 | 持久化 | `llm_lab/console/store/database.py` |
+
+### 控制台目录地图
+
+控制面只是控制台的一部分。其余模块按职责分布如下——不必逐段读，知道去哪找即可：
+
+| 目录 / 文件 | 职责 |
+|---|---|
+| `console/domain/` | 任务模型、状态机、事件与状态转移表（`state_machine.py` / `models.py`） |
+| `console/supervisor/` | 调度准入、进程启动、心跳对账、资源租约（`scheduler.py` / `reconcile.py` / `processes.py`） |
+| `console/workers/` | worker 入口与结果回写（`runner.py` / `train.py` / `generate.py` / `serve.py`） |
+| `console/store/` | SQLite 表结构与仓储（`schema.py` / `repositories.py` / `database.py`） |
+| `console/api/` | REST 路由（`tasks.py` / `configs.py` / `data.py` / `artifacts.py` / `checkpoints.py` / `websocket.py`） |
+| `console/telemetry/` | GPU 与主机采样（`gpu.py` / `host.py` / `service.py`） |
+| `console/artifacts/` | 产物索引（`indexer.py`：大小、mtime、指纹） |
+| `console/alerts/` | 告警规则与服务（`rules.py` / `service.py`） |
+| `console/security.py` | 会话令牌、Origin/Host 校验、路径策略 |
+| `console/static_assets.py` | 前端静态资源挂载 |
+
+读控制台的顺序建议：`domain` → `supervisor` → `api` → `store` → `workers`，
+先看"允许什么状态"，再看"谁去执行"，最后看"怎么持久化与暴露"。
 
 ## 总结
 

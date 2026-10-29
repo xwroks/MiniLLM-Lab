@@ -36,6 +36,14 @@
 
 ### 变更
 
+- **补齐「系统设计与实现」十章与代码的对应缺口**（按行覆盖率 70% → 91%）：
+  - ch36 增「运行时档位」小节与指路：`runtime/profiles.py`、`readiness/doctor.py`、
+    `readiness/render.py`、`pipeline/train` 三个脚本入口；
+  - ch41 增「上下文预算」小节与指路：`inference/context.py`（KV Cache 上限）；
+  - ch42 增「控制台目录地图」：domain / supervisor / workers / store / api /
+    telemetry / artifacts / alerts / security / static_assets，各列代表性文件；
+  - ch35 把 `_entry.py` 的「约 30 行」修正为「20 余行」；
+  - 现在 12 个子系统全部有入口，最低覆盖 80%（pipeline），合计 91%（按行）。
 - **「工程系统」卷重做为「LLM-Lab 系统设计与实现」**：原 6 章（训练内核/数据/控制面/
   骨架/硬件评估/流程）整体替换为按用户给定顺序的 10 章，旧章节与旧 lab 删除：
   - 34 需求与边界 · 35 架构与分层 · 36 可运行 · 37 数据 · 38 训练

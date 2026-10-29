@@ -12,7 +12,7 @@
 <body data-chapter="ch36">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.0</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.1</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -157,6 +157,42 @@
 </code></pre>
 </div><p>Lab 用一个最小 CLI 演示四条路径：<code>train</code> 正常返回 0、配置非法返回 1、
 参数错误返回 2、<code>check</code> 只校验不训练。配置采用深合并，未覆盖的键保留默认值。</p>
+<h3>运行时档位：默认值是一组，不是硬编码</h3>
+<p>同一份代码要跑在 4GB 的旧卡和 24GB 的新卡上。档位把&quot;这台机器该用多大 seq_len
+与 micro batch&quot;打包成一组默认值：</p>
+<table>
+<thead>
+<tr>
+<th>档位</th>
+<th>典型显存</th>
+<th style="text-align:right">默认 seq_len</th>
+<th style="text-align:right">默认 micro batch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>minimal</td>
+<td>不超过 4 GB</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">4</td>
+</tr>
+<tr>
+<td>balanced</td>
+<td>不超过 8 GB</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">32</td>
+</tr>
+<tr>
+<td>throughput</td>
+<td>大于 8 GB</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">128</td>
+</tr>
+</tbody>
+</table>
+<p>关键是优先级：<strong>用户显式值大于档位默认值，档位默认值大于代码兜底</strong>。
+档位只在用户没写时才生效，否则“自动优化”会悄悄覆盖人的决定。
+<code>select_profile(&quot;auto&quot;, hardware)</code> 按显存自动选档，显式传档位则直接用传的。</p>
 <h3>本项目的实现（指路）</h3>
 <table>
 <thead>
@@ -181,6 +217,22 @@
 <tr>
 <td>启动前门禁</td>
 <td><code>llm_lab/readiness/ready.py</code> 与 <code>checks.py</code></td>
+</tr>
+<tr>
+<td>环境诊断（doctor）</td>
+<td><code>llm_lab/readiness/doctor.py</code></td>
+</tr>
+<tr>
+<td>报告渲染（text/json）</td>
+<td><code>llm_lab/readiness/render.py</code></td>
+</tr>
+<tr>
+<td>档位与默认值</td>
+<td><code>llm_lab/runtime/profiles.py</code> 的 <code>select_profile()</code></td>
+</tr>
+<tr>
+<td>训练脚本入口</td>
+<td><code>pipeline/train/_entry.py</code> 与 <code>pretrain.py</code> / <code>sft.py</code> / <code>dpo.py</code></td>
 </tr>
 </tbody>
 </table>

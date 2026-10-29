@@ -12,7 +12,7 @@
 <body data-chapter="ch41">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.0</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.1</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -171,6 +171,11 @@
 </code></pre>
 </div><p>Lab 用 FastAPI + TestClient 在进程内验证：<code>/health</code> 200、正常请求 200 且 usage 自洽、
 <code>temperature=3</code> 返回 422、槽位占满时快速失败、未知路径 404。</p>
+<h3>还有一个隐含参数：上下文预算</h3>
+<p>服务要回答“一次请求最多能带多长历史”。这个上限不是 <code>max_seq_len</code> 一个数字，
+而是 KV Cache 能放多少：序列越长，缓存越大，显存越紧张。推理侧把它单独放在
+<code>inference/context.py</code>，由它决定“接受多长的请求、超出时截断还是拒绝”。
+接口层只负责把结果翻译成 200 或 422，不自己算显存。</p>
 <h3>本项目的实现（指路）</h3>
 <table>
 <thead>
@@ -199,6 +204,10 @@
 <tr>
 <td>请求/响应模型</td>
 <td><code>llm_lab/api/schemas.py</code></td>
+</tr>
+<tr>
+<td>上下文预算（KV Cache 上限）</td>
+<td><code>llm_lab/inference/context.py</code></td>
 </tr>
 </tbody>
 </table>

@@ -244,3 +244,8 @@
   date: null
   sha: null
   note: 工程系统卷重做为「LLM-Lab 系统设计与实现」十步（v1.26）
+
+- version: "1.26.1"
+  date: null
+  sha: null
+  note: 补齐章节与代码的对应缺口：档位/诊断/上下文预算/控制台目录地图
