@@ -80,7 +80,14 @@ def update_document(text: str, block: str) -> str:
 
 def main() -> None:
     rows = lab_rows()
-    assert len(rows) == 30, f"期望 30 个 lab，实际 {len(rows)}"
+    # lab 数量由文件系统决定：新增 lab 时不用再改这里的魔法数字
+    expected = len(
+        [path for path in LABS.glob("*.py") if path.name not in {"__init__.py", "_common.py"}]
+    )
+    assert len(rows) == expected, (
+        f"有 {expected} 个 lab 文件，但只解析出 {len(rows)} 条 TASK/EXPECT；"
+        "请检查缺失的 lab 是否写了 TASK / EXPECT"
+    )
     block = render(rows)
     text = DOC.read_text(encoding="utf-8")
     updated = update_document(text, block)

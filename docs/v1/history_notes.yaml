@@ -184,3 +184,8 @@
   date: null
   sha: null
   note: 修复 lab 契约测试的偶发失败：窗口进程静默退出重试 + 放宽舍入边界
+
+- version: "1.22.33"
+  date: null
+  sha: null
+  note: 新增第 34 章：训练内核与可恢复性（另附 lab 31）

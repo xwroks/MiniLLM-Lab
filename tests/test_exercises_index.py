@@ -39,7 +39,7 @@ def test_exercises_table_matches_lab_sources():
 def test_every_lab_declares_task_and_expect():
     module = load_generator()
     rows = module.lab_rows()
-    assert len(rows) == 30, f"应当有 30 个 lab 任务，实际 {len(rows)}"
+    assert len(rows) == 31, f"应当有 30 个 lab 任务，实际 {len(rows)}"
 
 
 def test_rewrite_task_rows_have_expected_columns():

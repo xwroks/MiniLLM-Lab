@@ -202,23 +202,28 @@ def test_quality_doc_reports_current_prose_ranges():
     """QUALITY.md「当前状态」写的净字符区间必须与实测一致，否则会悄悄过期。"""
     main = []
     practice = []
+    engineering = []
     basics = []
     for chapter_id, chapter in chapters().items():
         size = len(net_prose(chapter["_body"]))
+        order = float(chapter["order"])
         if chapter_id == "basics":
             basics.append(size)
-        elif float(chapter["order"]) < 26:
+        elif order < 26:
             main.append(size)
-        else:
+        elif order < 34:
             practice.append(size)
+        else:
+            engineering.append(size)
 
     text = QUALITY_DOC.read_text(encoding="utf-8")
     expected = [
         f"{min(main):,}–{max(main):,}",
         f"{min(practice):,}–{max(practice):,}",
-        f"{basics[0]:,}",
-        f"最低 {min(main + practice):,}",
     ]
+    if engineering:
+        expected.append(f"{min(engineering):,}–{max(engineering):,}")
+    expected += [f"{basics[0]:,}", f"最低 {min(main + practice + engineering):,}"]
     for fragment in expected:
         assert fragment in text, (
             f"QUALITY.md 的当前状态与实际不符，应包含「{fragment}」；"

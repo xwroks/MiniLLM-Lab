@@ -89,6 +89,11 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
     "22_optimizers.py": [
         (r"Adam \(lr=0\.15\).*loss=0\.0000", "Adam 在病态目标上收敛得更快"),
     ],
+    "31_recoverable_training.py": [
+        (r"最大差值: 0\.00e\+00", "断点续训与连续训练逐步一致"),
+        (r"捕获：CUDA out of memory", "OOM 被捕获并触发降级"),
+        (r"逻辑 batch = 4 × 2 = 8", "降级后逻辑 batch 不变"),
+    ],
 }
 
 # 已有输出断言的 8 个实战 lab（23–30）由 test_v1_labs.py 覆盖
