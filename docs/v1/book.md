@@ -6377,6 +6377,8 @@ OOM 时只把 `micro_batch` 减半、把累积步数翻倍，**逻辑 batch 保�
 用来逐行讲解“前向 → 反向 → 更新”；真正跑 `LLM-Lab train` 的是 `trainer.py` 的 `Trainer`。
 两者共享同一套 checkpoint 与调度约定。
 
+<div class="code-ref">对应代码：llm_lab/training/trainer.py（Trainer）、llm_lab/training/checkpoints.py（CheckpointManager）、llm_lab/training/control.py、labs/31_recoverable_training.py</div>
+
 ### 代码精读：一次 resume 的调用链
 
 ```text
@@ -6580,6 +6582,8 @@ Lab 32 演示了另一面：改一个字节，文件指纹立刻变化；改回�
 | 长度分桶 | `llm_lab/data/batching.py` 的 `LengthBucketBatchSampler` |
 | padding 统计 | 同文件的 `padding_tokens()` |
 
+<div class="code-ref">对应代码：llm_lab/data/convert.py、llm_lab/data/prepare.py、llm_lab/data/manifest.py、llm_lab/data/datasets.py、llm_lab/data/batching.py</div>
+
 ### 代码精读：一次 prepare 做了什么
 
 ```text
@@ -6775,6 +6779,8 @@ ws://.../ws/console/v1/events?cursor=42&token=...
 | 事件推送 | `llm_lab/console/api/websocket.py` |
 | 会话与来源校验 | `llm_lab/console/security.py` |
 
+<div class="code-ref">对应代码：llm_lab/console/domain/state_machine.py、llm_lab/console/supervisor/scheduler.py、llm_lab/console/supervisor/reconcile.py、llm_lab/console/workers/control.py</div>
+
 ### 代码精读：一个任务从提交到完成
 
 ```text
@@ -6793,7 +6799,7 @@ POST /tasks（带 idempotencyKey）
       → 否则 → interrupted（释放租约）
 ```
 
-关键在 `CAS`（compare-and-set）：所有状态推进都带"期望的原状态"，
+关键在 `CAS`（compare-and-set）：所有状态推进都带“期望的原状态”，
 并发两个 tick 只有一个能成功。没有它，状态机会在并发下被写坏。
 
 ### 任务卡住时，按这个顺序查
@@ -6806,18 +6812,18 @@ POST /tasks（带 idempotencyKey）
 
 ## 总结
 
-控制面解决的不是"训练怎么跑"，而是"训练被打断、被重复提交、被关掉之后，系统还能不能说出
-真相"。状态机把"能做什么"写死，让非法操作在入口就被拒绝；控制文件用单调 revision
+控制面解决的不是“训练怎么跑”，而是"训练被打断、被重复提交、被关掉之后，系统还能不能说出
+真相“。状态机把”能做什么"写死，让非法操作在入口就被拒绝；控制文件用单调 revision
 让暂停/终止变成可靠的一次性命令；幂等键和资源租约挡住重复与超额；对账在重启后
-逐个判断"接管还是标记"，宁可标记也不猜；事件游标让前端可以续读而不是全量刷新。
-这五件事合起来，才让一个本地训练系统具备"可运维"的最低条件。
+逐个判断“接管还是标记”，宁可标记也不猜；事件游标让前端可以续读而不是全量刷新。
+这五件事合起来，才让一个本地训练系统具备“可运维”的最低条件。
 
 ## 常见错误
 
 - **直接改状态字段**。绕过状态机，`completed` 之后还能被改成 `running`，历史就不可信了。
 - **用轮询代替事件流**。轮询会漏掉两次采样之间的状态变化，也放大了延迟。
 - **暂停只发信号不等确认**。worker 还在写 checkpoint 就杀掉，会留下半个文件；要等 `paused`。
-- **对账时"猜"任务还活着**。猜错会有两个进程写同一份 checkpoint；说不清就标记 interrupted。
+- **对账时“猜”任务还活着**。猜错会有两个进程写同一份 checkpoint；说不清就标记 interrupted。
 - **没有幂等键**。前端双击或网络重试会启动两个训练进程，争抢同一张显卡。
 
 ## 自检
@@ -6825,7 +6831,7 @@ POST /tasks（带 idempotencyKey）
 - [ ] 能说出 `pausing` 与 `paused` 的区别，以及为什么需要中间态；
 - [ ] 能解释控制文件里 revision 为什么必须严格递增；
 - [ ] 能说出对账接管一个任务需要同时满足哪三个条件；
-- [ ] 能解释事件游标如何做到"断线重连不丢不重"；
+- [ ] 能解释事件游标如何做到“断线重连不丢不重”；
 - [ ] 能跑通 `labs/33_control_plane.py`，并说明六条校验各自在验证什么。
 
 <div class="think-box exercise-box" id="exercises-ch36">

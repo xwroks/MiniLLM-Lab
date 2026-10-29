@@ -12,7 +12,7 @@
 <body data-chapter="ch34">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.0</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.1</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -235,6 +235,7 @@ loss 曲线和“从没停过”的那条对不上，你怎么知道？</p>
 <p>注意一个容易读错的地方：<code>engine.py</code> 里还有一个 <code>train_loop()</code>，那是<strong>教学版</strong>循环，
 用来逐行讲解“前向 → 反向 → 更新”；真正跑 <code>LLM-Lab train</code> 的是 <code>trainer.py</code> 的 <code>Trainer</code>。
 两者共享同一套 checkpoint 与调度约定。</p>
+<div class="code-ref">对应代码：llm_lab/training/trainer.py（Trainer）、llm_lab/training/checkpoints.py（CheckpointManager）、llm_lab/training/control.py、labs/31_recoverable_training.py</div>
 <h3>代码精读：一次 resume 的调用链</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>

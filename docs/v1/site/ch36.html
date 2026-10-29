@@ -12,7 +12,7 @@
 <body data-chapter="ch36">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.0</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.23.1</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html"><span class="v1-num">00</span>AI 是什么</a>
@@ -231,6 +231,7 @@ Lab 33 用同样的思路实现了“暂停→存档→恢复”，并验证恢�
 </tr>
 </tbody>
 </table>
+<div class="code-ref">对应代码：llm_lab/console/domain/state_machine.py、llm_lab/console/supervisor/scheduler.py、llm_lab/console/supervisor/reconcile.py、llm_lab/console/workers/control.py</div>
 <h3>代码精读：一个任务从提交到完成</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -248,7 +249,7 @@ Lab 33 用同样的思路实现了“暂停→存档→恢复”，并验证恢�
       → 有心跳且 pid/marker 存活 → adopt（接管）
       → 否则 → interrupted（释放租约）
 </code></pre>
-</div><p>关键在 <code>CAS</code>（compare-and-set）：所有状态推进都带&quot;期望的原状态&quot;，
+</div><p>关键在 <code>CAS</code>（compare-and-set）：所有状态推进都带“期望的原状态”，
 并发两个 tick 只有一个能成功。没有它，状态机会在并发下被写坏。</p>
 <h3>任务卡住时，按这个顺序查</h3>
 <ol>
@@ -259,17 +260,17 @@ Lab 33 用同样的思路实现了“暂停→存档→恢复”，并验证恢�
 <li><strong>存储</strong>：数据库被占用/损坏，先看 <code>console.sqlite3</code> 是否可读。</li>
 </ol>
 <h2>总结</h2>
-<p>控制面解决的不是&quot;训练怎么跑&quot;，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能说出
-真相&quot;。状态机把&quot;能做什么&quot;写死，让非法操作在入口就被拒绝；控制文件用单调 revision
+<p>控制面解决的不是“训练怎么跑”，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能说出
+真相“。状态机把”能做什么&quot;写死，让非法操作在入口就被拒绝；控制文件用单调 revision
 让暂停/终止变成可靠的一次性命令；幂等键和资源租约挡住重复与超额；对账在重启后
-逐个判断&quot;接管还是标记&quot;，宁可标记也不猜；事件游标让前端可以续读而不是全量刷新。
-这五件事合起来，才让一个本地训练系统具备&quot;可运维&quot;的最低条件。</p>
+逐个判断“接管还是标记”，宁可标记也不猜；事件游标让前端可以续读而不是全量刷新。
+这五件事合起来，才让一个本地训练系统具备“可运维”的最低条件。</p>
 <h2>常见错误</h2>
 <ul>
 <li><strong>直接改状态字段</strong>。绕过状态机，<code>completed</code> 之后还能被改成 <code>running</code>，历史就不可信了。</li>
 <li><strong>用轮询代替事件流</strong>。轮询会漏掉两次采样之间的状态变化，也放大了延迟。</li>
 <li><strong>暂停只发信号不等确认</strong>。worker 还在写 checkpoint 就杀掉，会留下半个文件；要等 <code>paused</code>。</li>
-<li><strong>对账时&quot;猜&quot;任务还活着</strong>。猜错会有两个进程写同一份 checkpoint；说不清就标记 interrupted。</li>
+<li><strong>对账时“猜”任务还活着</strong>。猜错会有两个进程写同一份 checkpoint；说不清就标记 interrupted。</li>
 <li><strong>没有幂等键</strong>。前端双击或网络重试会启动两个训练进程，争抢同一张显卡。</li>
 </ul>
 <h2>自检</h2>
@@ -277,7 +278,7 @@ Lab 33 用同样的思路实现了“暂停→存档→恢复”，并验证恢�
 <li>[ ] 能说出 <code>pausing</code> 与 <code>paused</code> 的区别，以及为什么需要中间态；</li>
 <li>[ ] 能解释控制文件里 revision 为什么必须严格递增；</li>
 <li>[ ] 能说出对账接管一个任务需要同时满足哪三个条件；</li>
-<li>[ ] 能解释事件游标如何做到&quot;断线重连不丢不重&quot;；</li>
+<li>[ ] 能解释事件游标如何做到“断线重连不丢不重”；</li>
 <li>[ ] 能跑通 <code>labs/33_control_plane.py</code>，并说明六条校验各自在验证什么。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch36">

@@ -199,3 +199,8 @@
   date: null
   sha: null
   note: 新增工程系统卷：第 36 章 控制面（另附 lab 33），教程 v1.23
+
+- version: "1.23.1"
+  date: null
+  sha: null
+  note: 工程系统三章补齐 code-ref 与交叉链接口径
