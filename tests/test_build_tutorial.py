@@ -1,0 +1,152 @@
+"""「从零构建 LLM-Lab」课程的质量门禁（与 docs/v1 的测试相互独立）。
+
+检查四件事：
+
+1. 每章 front matter 齐全，且有三条学习目标、一条可运行命令；
+2. 每章都有「验收标准 / 常见错误 / 自检 / 练习」，练习带折叠答案；
+3. 章内引用的示例脚本真实存在，并且能跑通（退出码 0）；
+4. 已提交的 `docs/build/site/` 与内容源一致（防止忘了重建）。
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD_DIR = ROOT / "docs" / "build"
+CONTENT = BUILD_DIR / "content"
+SITE = BUILD_DIR / "site"
+EXAMPLES = BUILD_DIR / "examples"
+MIN_PROSE = 1000
+
+FENCED = re.compile(r"```.*?```", re.S)
+HTML_TAG = re.compile(r"<[^>]+>")
+WHITESPACE = re.compile(r"\s+")
+
+
+def load_chapters() -> list[tuple[Path, dict, str]]:
+    chapters = []
+    for path in sorted(CONTENT.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        assert text.startswith("---\n"), f"{path.name} 缺少 front matter"
+        _, front, body = text.split("---", 2)
+        chapters.append((path, yaml.safe_load(front) or {}, body))
+    return chapters
+
+
+def net_prose(body: str) -> str:
+    text = FENCED.sub("", body)
+    text = HTML_TAG.sub("", text)
+    return WHITESPACE.sub("", text)
+
+
+def section(body: str, heading: str) -> str:
+    match = re.search(rf"(?m)^## {heading}\s*$(.*?)(?=^## |\Z)", body, re.S)
+    return match.group(1) if match else ""
+
+
+def test_course_has_chapters():
+    assert len(load_chapters()) >= 4
+
+
+@pytest.mark.parametrize("chapter", load_chapters(), ids=lambda item: item[0].stem)
+def test_chapter_metadata(chapter):
+    path, meta, body = chapter
+    for field in ("id", "order", "title", "subtitle", "duration", "objectives", "commands"):
+        assert field in meta, f"{path.name} 缺少 {field}"
+    assert len(meta["objectives"]) >= 3, f"{path.name} 学习目标不足 3 条"
+    assert meta["commands"], f"{path.name} 缺少可运行命令"
+    assert int(meta["duration"]) > 0
+    assert len(net_prose(body)) >= MIN_PROSE, (
+        f"{path.name} 正文过薄：{len(net_prose(body))} < {MIN_PROSE}"
+    )
+
+
+@pytest.mark.parametrize("chapter", load_chapters(), ids=lambda item: item[0].stem)
+def test_chapter_structure(chapter):
+    path, _, body = chapter
+    for heading in ("验收标准", "常见错误", "自检", "练习"):
+        assert section(body, heading), f"{path.name} 缺少「{heading}」小节"
+
+    errors = [line for line in section(body, "常见错误").splitlines() if line.startswith("- ")]
+    assert len(errors) >= 3, f"{path.name} 常见错误不足 3 条"
+
+    checks = [line for line in section(body, "自检").splitlines() if line.startswith("- [ ]")]
+    assert len(checks) >= 3, f"{path.name} 自检项不足 3 条"
+
+    exercises = section(body, "练习")
+    questions = re.findall(r"(?m)^\d+\. ", exercises)
+    assert len(questions) >= 3, f"{path.name} 练习不足 3 题"
+    assert "<details>" in exercises, f"{path.name} 练习缺少折叠答案"
+
+
+@pytest.mark.parametrize("chapter", load_chapters(), ids=lambda item: item[0].stem)
+def test_example_exists(chapter):
+    path, meta, _ = chapter
+    example = meta.get("example")
+    if not example:
+        return
+    assert (BUILD_DIR / example).is_file(), f"{path.name} 引用了不存在的示例: {example}"
+
+
+def example_scripts() -> list[Path]:
+    return sorted(EXAMPLES.glob("*.py"))
+
+
+@pytest.mark.parametrize("script", example_scripts(), ids=lambda path: path.stem)
+def test_example_runs(script: Path):
+    completed = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+        env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"},
+    )
+    assert completed.returncode == 0, (
+        f"{script.name} 运行失败:\n{completed.stdout}\n{completed.stderr}"
+    )
+
+
+def test_committed_site_is_current(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_course", BUILD_DIR / "build.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    out = tmp_path / "site"
+    module.build(out)
+
+    expected = {path.name for path in out.iterdir() if path.is_file()}
+    actual = {path.name for path in SITE.iterdir() if path.is_file()} if SITE.is_dir() else set()
+    assert expected == actual, f"站点文件集合不一致：缺 {expected - actual}，多 {actual - expected}"
+    for name in sorted(expected):
+        assert (out / name).read_text(encoding="utf-8") == (SITE / name).read_text(
+            encoding="utf-8"
+        ), f"{name} 与内容源不一致，请运行: uv run python docs/build/build.py"
+
+
+def test_course_is_independent_from_v1():
+    """这门课的构建器不能 import v1 的构建器或内容源。"""
+    source = (BUILD_DIR / "build.py").read_text(encoding="utf-8")
+    imports = [
+        line.strip()
+        for line in source.splitlines()
+        if line.strip().startswith(("import ", "from "))
+    ]
+    offenders = [line for line in imports if "v1" in line]
+    assert offenders == [], f"构建器不应 import v1: {offenders}"
+    for path in CONTENT.glob("*.md"):
+        body = path.read_text(encoding="utf-8")
+        assert "docs/v1/content" not in body, f"{path.name} 不应引用 v1 内容源"

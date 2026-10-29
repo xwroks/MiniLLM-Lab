@@ -224,3 +224,8 @@
   date: null
   sha: null
   note: P2 收尾：ch22 补梯度累积，专题章标注系统未实现
+
+- version: "1.24.2"
+  date: null
+  sha: null
+  note: 新增独立的工程课「从零构建 LLM-Lab」（docs/build）

@@ -119,7 +119,11 @@ uv run LLM-Lab train dpo
 - 想看真实数据训练效果时，改用 `uv run LLM-Lab prepare` 即可。
 
 > **教程入口**：[docs/v1/site/index.html](docs/v1/site/index.html)。
-> v1 是当前唯一维护的教程主线，后续版本都从这一版分支扩展。
+> v1 是当前唯一维护的 AI 教程主线，后续版本都从这一版分支扩展。
+
+> **工程课（独立）**：[docs/build/site/index.html](docs/build/site/index.html)。
+> 从零构建同一个系统的项目式课程（需求 → 架构 → 开发 → 测试 → 发布），
+> 与上面的 AI 教程互不混合，也不共享章节内容。
 
 ### 3. 开始系统学习
 

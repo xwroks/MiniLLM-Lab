@@ -13,7 +13,7 @@ if not exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
 )
 
 set "STEP=1"
-set "TOTAL=9"
+set "TOTAL=10"
 
 echo [STEP %STEP%/%TOTAL%] ruff check
 uv run ruff check .
@@ -52,6 +52,11 @@ set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] rebuild tutorial site
 uv run python docs\v1\build.py
+if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/%TOTAL%] rebuild build tutorial site
+uv run python docs\build\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
