@@ -384,3 +384,8 @@
   date: null
   sha: null
   note: 浏览器滚动回归测试，卷五副标题补全
+
+- version: "1.26.29"
+  date: null
+  sha: null
+  note: 十章覆盖 100%，CHANGELOG 明细
