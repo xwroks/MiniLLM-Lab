@@ -299,3 +299,8 @@
   date: null
   sha: null
   note: 教程版面：正文 840 + 右侧目录 240，左侧保持 270
+
+- version: "1.26.12"
+  date: null
+  sha: null
+  note: 移除右侧目录，恢复 980 正文布局
