@@ -35,7 +35,7 @@
 
     <rect x="870" y="100" width="120" height="90" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
     <text x="930" y="132" text-anchor="middle" class="label" font-weight="700">卷五 · 前沿</text>
-    <text x="930" y="154" text-anchor="middle" class="small">长上下文 / RAG</text>
+    <text x="930" y="154" text-anchor="middle" class="small">全景 / 评估 / 应用</text>
     <text x="930" y="172" text-anchor="middle" class="small">Agent / 多模态</text>
   </g>
 
@@ -57,5 +57,5 @@
 
   <text x="510" y="360" text-anchor="middle" class="small">建议顺序：先跑实验，再读原理，最后改一处参数验证</text>
   <text x="510" y="392" text-anchor="middle" class="small">每一卷都在解决上一卷留下的问题；第六卷把十步落到真实仓库</text>
-  <text x="510" y="418" text-anchor="middle" class="small">另有：入门 00–01 · 全景 24 · 基础卷 B</text>
+  <text x="510" y="418" text-anchor="middle" class="small">另有：入门 00–01 · 基础卷 B</text>
 </svg>

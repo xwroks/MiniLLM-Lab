@@ -71,6 +71,9 @@ def test_learning_map_uses_wider_gaps_and_smaller_arrows():
     for x in (30, 240, 450, 660, 870):
         assert f'<rect x="{x}" y="100"' in svg, f"方框 x={x} 缺失"
     assert "卷六 · 工程实现" in svg, "缺少第六卷工程实现"
+    assert "全景 / 评估 / 应用" in svg, "卷五应覆盖全景/评估/应用"
+    assert "另有：入门 00–01 · 基础卷 B" in svg
+    assert "全景 24" not in svg
     assert 'x1="510" y1="208" x2="510" y2="246"' in svg
     assert 'markerWidth="5"' in svg and 'markerHeight="4"' in svg
     assert 'x1="186" y1="145" x2="234"' in svg

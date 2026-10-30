@@ -99,9 +99,10 @@ def main() -> None:
         ["uv", "run", "python", "scripts/audit/check_commands.py"],
     ]
 
-    for command in generate:
-        run(command, dry_run=args.dry_run)
+    # 先跑检查：失败时不要留下"版本号已改、但没提交"的半成品工作区。
     for command in checks:
+        run(command, dry_run=args.dry_run)
+    for command in generate:
         run(command, dry_run=args.dry_run)
 
     run(["git", "add", "-A"], dry_run=args.dry_run)
