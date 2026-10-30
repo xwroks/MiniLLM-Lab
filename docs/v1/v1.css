@@ -60,7 +60,7 @@ body {
 .v1-nav a .v1-num { display: inline-block; width: 28px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .v1-nav a.active .v1-num { color: rgba(255,255,255,.72); }
 .v1-main { flex: 1; min-width: 0; }
-.v1-content { max-width: 1520px; margin: 0 auto; padding: 42px 40px 90px; }
+.v1-content { max-width: 1440px; margin: 0 auto; padding: 42px 0 90px; }
 .v1-content .chapter { margin: 0 0 44px; }
 .v1-content .chapter-header { display: block; margin-bottom: 30px; }
 .v1-content .chapter-num { display: block; margin-bottom: 10px; }
@@ -171,6 +171,9 @@ body {
 .v1-back a { color: var(--text-muted); text-decoration: none; }
 .v1-back a:hover { color: var(--accent); }
 .v1-note { margin-top: 28px; padding: 12px 16px; background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; color: var(--text-secondary); font-size: 13px; }
+@media (max-width: 1600px) {
+  .v1-content { padding-left: 24px; padding-right: 24px; }
+}
 @media (max-width: 900px) {
   .v1-layout { display: block; }
   .v1-sidebar { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
