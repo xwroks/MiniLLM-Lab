@@ -24,8 +24,8 @@
     <text x="315" y="172" text-anchor="middle" class="small">损失 / 反向传播</text>
 
     <rect x="450" y="100" width="150" height="90" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.6s"/>
-    <text x="525" y="132" text-anchor="middle" class="label" font-weight="700">卷三 · NLP</text>
-    <text x="525" y="154" text-anchor="middle" class="small">N-gram / 词向量</text>
+    <text x="525" y="132" text-anchor="middle" class="label" font-weight="700">卷三 · 语言模型</text>
+    <text x="525" y="154" text-anchor="middle" class="small">NLP：N-gram / 词向量</text>
     <text x="525" y="172" text-anchor="middle" class="small">FFNN / RNN / LSTM</text>
 
     <rect x="660" y="100" width="150" height="90" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" class="pulse" style="animation-delay:.9s"/>
