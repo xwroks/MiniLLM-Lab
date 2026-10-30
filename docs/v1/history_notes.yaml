@@ -359,3 +359,8 @@
   date: null
   sha: null
   note: 学习路线图补充入门/串讲/基础卷说明
+
+- version: "1.26.24"
+  date: null
+  sha: null
+  note: 路线图卷三/卷四命名与章节对齐
