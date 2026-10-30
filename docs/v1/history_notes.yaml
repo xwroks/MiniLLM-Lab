@@ -259,3 +259,8 @@
   date: null
   sha: null
   note: 侧栏点击后把选中项对齐到列表顶端
+
+- version: "1.26.4"
+  date: null
+  sha: null
+  note: 侧栏品牌栏吸顶，去掉补白，列表滚到边界为止

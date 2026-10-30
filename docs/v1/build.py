@@ -252,27 +252,14 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
     root.style.scrollBehavior = previous;
   }}
   window.__llmLabJump = jump;
-  // 让侧栏里的当前章节贴到列表顶端，保证"选中项"一眼可见。
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
   function alignActive() {{
     var box = document.querySelector('.v1-sidebar');
+    var brand = box && box.querySelector('.v1-brand');
     var active = box && box.querySelector('a.active');
-    if (!box || !active) return;
-    var spacer = box.querySelector('.v1-nav-spacer');
-    if (spacer) spacer.remove();
-    spacer = document.createElement('div');
-    spacer.className = 'v1-nav-spacer';
-    spacer.style.height = '0px';
-    box.appendChild(spacer);
-    var delta = active.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    var target = box.scrollTop + delta;
-    box.scrollTop = target;
-    // 内容不足一屏时逐步补空白，直到选中项真的能贴到顶端。
-    for (var i = 0; i < 3; i++) {{
-      var missing = target - box.scrollTop;
-      if (missing <= 0) break;
-      spacer.style.height = (spacer.offsetHeight + missing) + 'px';
-      box.scrollTop = target;
-    }}
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
   }}
   window.__llmLabAlignActive = alignActive;
   jump(window.location.hash);
