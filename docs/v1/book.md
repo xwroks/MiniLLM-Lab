@@ -6683,11 +6683,11 @@ tokens = [tokenizer(r["text"]) for r in records]
 | 环节 | 不做会怎样 | 判据 |
 |---|---|---|
 | 规范化 | 三种 schema 混在一起，训练脚本要写分支 | 每条记录形状一致 |
-| 去重 | 重复样本被反复学习，分布悄悄改变 | 去重后条数 = 唯一内容数 |
-| 带 seed 打散 | 两次运行 batch 顺序不同，“同一个实验”不成立 | 同 seed 两次 batch 顺序一致 |
+| 去重（可选 `--dedupe`） | 重复样本被反复学习，分布悄悄改变 | 去重后条数 = 唯一内容数 |
+| 带 seed 打散（`--shuffle` / 每 epoch） | 两次运行 batch 顺序不同，“同一个实验”不成立 | 同 seed 两次 batch 顺序一致 |
 | memmap 落盘 | 每次训练重新 tokenize，慢且吃内存 | 单个 `input_ids` 文件 = 4 × count × seq_len（定宽，含 padding） |
 | 分桶 | padding 占掉大量算力 | padding 比例显著下降 |
-| 指纹 | 换数据或换 train/val 划分后复用旧 checkpoint，曲线无法归因 | 换数据或换划分后指纹就变（默认 meta；content 覆盖二进制） |
+| 指纹 | 换数据或换 train/val 划分后复用旧 checkpoint，曲线无法归因 | 换 meta/划分后指纹就变；`content` 模式下改一个字节也会变 |
 
 这六段分属三个工具：`convert` 负责规范化、可选去重与打乱，`prepare` 负责切分、
 落盘与 train/val 划分，`batching` 负责分桶与每 epoch 打散。
@@ -6713,7 +6713,8 @@ tokens = [tokenizer(r["text"]) for r in records]
 checkpoint 兼容性里的数据指纹默认覆盖 `{stage}_meta.json` 与 `{stage}_val_indices.bin`：
 重跑 prepare、换划分都会变；它不校验 `{stage}_input_ids.bin` 的字节。
 把 `data.fingerprint_mode` 设为 `content`，会把 `{stage}_*.bin` 一起纳入哈希，
-能发现“直接改二进制”，代价是大文件启动更慢。
+能发现“直接改二进制”，代价是大文件启动更慢。切换模式会让旧 checkpoint 的
+数据指纹不再匹配，需要重新训练或重新导出。
 
 ### 分桶：省的是无效 padding
 
@@ -7159,6 +7160,11 @@ def chat(prompt):
 `--queue-timeout N` 最多等 N 秒，超时 429。默认都不开，保持排队。
 两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。
 
+```text
+uv run LLM-Lab serve --reject-on-full
+uv run LLM-Lab serve --max-concurrency 2 --queue-timeout 3
+```
+
 ### 生成逻辑可以是替身
 
 ```python
@@ -7406,8 +7412,12 @@ CI、发布脚本、`check.bat` 都只看退出码。日志给人看，退出码
 本仓库用一条命令同步六个版本位置（`VERSION`、`pyproject.toml`、`__version__`、
 `package.json`、`package-lock.json`、`uv.lock`），并自动登记 CHANGELOG 与 HISTORY。
 **发布动作里不应该有“手工改某处”**，否则一定会漏。
-这些动作已经收进 `scripts/release.py`：`uv run python scripts/release.py patch --note "..."`
-会顺序完成递增、生成、构建、检查、提交、打标签与 HISTORY 同步，并要求工作区干净。
+这些动作已经收进 `scripts/release.py`：它会顺序完成递增、生成、构建、检查、提交、
+打标签与 HISTORY 同步，并要求工作区干净。
+
+```text
+uv run python scripts/release.py patch --note "一句话变更"
+```
 
 ## 跑起来
 

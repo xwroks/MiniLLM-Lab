@@ -97,6 +97,7 @@ data:
   # 数据指纹模式：
   #   meta     默认，只哈希 meta + train/val 划分，启动快
   #   content  额外哈希 input_ids/labels 等二进制，能发现“直接改字节”，大文件更慢
+  # 注意：切换模式会让旧 checkpoint 的数据指纹不再匹配。
   fingerprint_mode: "meta"
 
 # ---------- 训练配置 ----------

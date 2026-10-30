@@ -53,6 +53,19 @@ def test_console_cli_refuses_public_host():
     assert main(["console", "--host", "0.0.0.0", "--no-open"]) == 2
 
 
+def test_serve_exposes_admission_flags():
+    from llm_lab.cli import build_parser
+
+    parser = build_parser()
+    args = parser.parse_args(["serve", "--reject-on-full", "--queue-timeout", "3"])
+    assert args.reject_on_full is True
+    assert args.queue_timeout == 3.0
+
+    defaults = parser.parse_args(["serve"])
+    assert defaults.reject_on_full is False
+    assert defaults.queue_timeout is None
+
+
 def test_cli_configures_console_output(monkeypatch):
     import core.output
     from llm_lab.cli import main
@@ -69,6 +82,7 @@ if __name__ == "__main__":
         test_commands_dispatch_without_side_effects,
         test_train_requires_valid_stage,
         test_console_cli_refuses_public_host,
+        test_serve_exposes_admission_flags,
     ]
     for test in tests:
         test()

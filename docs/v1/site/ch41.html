@@ -165,7 +165,12 @@
 <p><code>LLM-Lab serve</code> 现在提供两个可选开关：<code>--reject-on-full</code> 满槽立即 429；
 <code>--queue-timeout N</code> 最多等 N 秒，超时 429。默认都不开，保持排队。
 两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。</p>
-<h3>生成逻辑可以是替身</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run LLM-Lab serve --reject-on-full
+uv run LLM-Lab serve --max-concurrency 2 --queue-timeout 3
+</code></pre>
+</div><h3>生成逻辑可以是替身</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">def generate(prompt, max_tokens):
