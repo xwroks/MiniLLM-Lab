@@ -12,7 +12,7 @@
 - ``console/``     本地训练控制台（Web UI）
 """
 
-__version__ = "1.26.20"
+__version__ = "1.26.21"
 
 from .config import ExperimentConfig, load_experiment_config
 

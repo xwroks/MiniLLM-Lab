@@ -31,7 +31,7 @@
   <rect x="750" y="80" width="150" height="76" rx="12" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
     <text x="825" y="108" text-anchor="middle" class="t" font-weight="700">paused</text>
     <text x="825" y="130" text-anchor="middle" class="s">进度已落盘</text>
-  <rect x="330" y="250" width="340" height="64" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2" class="pulse" style="animation-delay:0.5s"/>
+  <rect x="330" y="250" width="340" height="64" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" class="pulse" style="animation-delay:0.5s"/>
     <text x="500" y="278" text-anchor="middle" class="t" font-weight="700">重启对账：心跳 + 身份 + 存活</text>
     <text x="500" y="300" text-anchor="middle" class="s">对不上就标记 interrupted</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">

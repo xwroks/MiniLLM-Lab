@@ -344,3 +344,8 @@
   date: null
   sha: null
   note: 五卷路线图箭头线加倍
+
+- version: "1.26.21"
+  date: null
+  sha: null
+  note: 设计与实现十章补齐动画图
