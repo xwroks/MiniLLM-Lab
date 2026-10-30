@@ -209,7 +209,7 @@
         </div>
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 38 章：训练</a>、<a href="ch39.html">第 39 章：恢复</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 38 章：训练内核</a>、<a href="ch39.html">第 39 章：检查点与恢复</a>。</p>
 </div>
 <h2>总结</h2>
 <p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>

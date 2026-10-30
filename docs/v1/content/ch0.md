@@ -49,7 +49,7 @@ format: markdown
         
 ### 三个关键词：Token、训练、推理
 
-- **Token**：模型读写文本的最小单位，不等于一个字。中文里一个 token 可能是一个字或一个词，英文里可能只是半个单词；上下文窗口、计费和截断都按 token 算。分词细节见 <a href="ch16.html">第 16 章 Tokenizer</a>。
+- **Token**：模型读写文本的最小单位，不等于一个字。中文里一个 token 可能是一个字或一个词，英文里可能只是半个单词；上下文窗口、计费和截断都按 token 算。分词细节见 <a href="ch16.html">第 16 章 分词器与词表</a>。
 - **训练**：拿大量文本反复做「预测下一个 token」的练习，算 loss、反向传播、更新参数。训练会改变模型参数。
 - **推理**：训练完成后，用固定参数根据输入生成输出。推理不改参数，只是反复做前向计算；日常聊天、调用 API 都属于推理。
 
@@ -117,8 +117,8 @@ uv run LLM-Lab doctor
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/learning-map.svg" alt="五卷主线与工程实现路线图" style="width:100%;max-width:930px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷主线 + 工程实现：基础数学 → 神经网络 → 语言模型（NLP）→ Transformer（含训练）→ 前沿；第六卷把需求、架构、数据、训练、恢复、评估、服务、控制、发布落到真实仓库。另有入门（00–01）与基础卷（B）作为补充。</figcaption>
+<img src="../diagrams/learning-map.svg" alt="五卷主线与设计实现路线图" style="width:100%;max-width:930px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷主线 + 设计实现：数学基础 → 神经网络 → 语言模型演进 → Transformer 与分词 → 评估与前沿；第六卷把需求与边界、架构与分层、最小可运行、数据管线、训练内核、检查点与恢复、评估与指标、推理服务、控制面、测试与发布落到真实仓库。另有入门（00–01）与基础卷（B）作为补充。</figcaption>
 </figure>
 
 ## 总结

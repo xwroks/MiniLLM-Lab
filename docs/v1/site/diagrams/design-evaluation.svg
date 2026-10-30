@@ -13,7 +13,7 @@
     }
   </style>
   <rect width="1000" height="340" fill="#FAF8F5"/>
-  <text x="500" y="32" text-anchor="middle" class="h">评估口径：同样的 loss，平均方式不同差 0.8</text>
+  <text x="500" y="32" text-anchor="middle" class="h">评估与指标：同样的 loss，平均方式不同差 0.8</text>
   <text x="500" y="54" text-anchor="middle" class="s">按 batch 平均 2.00 vs 按有效 token 加权 1.18</text>
   
   <rect x="60" y="80" width="230" height="84" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>

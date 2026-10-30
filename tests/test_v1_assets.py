@@ -70,8 +70,13 @@ def test_learning_map_uses_wider_gaps_and_smaller_arrows():
     assert 'viewBox="0 0 1020 440"' in svg
     for x in (30, 240, 450, 660, 870):
         assert f'<rect x="{x}" y="100"' in svg, f"方框 x={x} 缺失"
-    assert "卷六 · 工程实现" in svg, "缺少第六卷工程实现"
-    assert "全景 / 评估 / 应用" in svg, "卷五应覆盖全景/评估/应用"
+    assert "卷六 · LLM-Lab设计与实现" in svg, "缺少第六卷设计与实现"
+    assert "卷一 · 数学基础" in svg
+    assert "卷三 · 语言模型演进" in svg
+    assert "卷四 · Transformer 与分词" in svg
+    assert "卷五 · 评估与前沿" in svg
+    assert "全景 / 评估 / 扩展" in svg, "卷五应覆盖全景/评估/扩展"
+    assert "卷五 · 前沿" not in svg
     assert "另有：入门 00–01 · 基础卷 B" in svg
     assert "全景 24" not in svg
     assert 'x1="510" y1="208" x2="510" y2="246"' in svg

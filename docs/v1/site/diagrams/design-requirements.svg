@@ -13,7 +13,7 @@
     }
   </style>
   <rect width="1000" height="340" fill="#FAF8F5"/>
-  <text x="500" y="32" text-anchor="middle" class="h">需求四格：把口号变成可验收的判据</text>
+  <text x="500" y="32" text-anchor="middle" class="h">需求与边界：把口号变成可验收的判据</text>
   <text x="500" y="54" text-anchor="middle" class="s">用户 / 场景 / 非目标 / 验收——四个格子都要写成可复现的话</text>
   
   <rect x="60" y="86" width="300" height="62" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>

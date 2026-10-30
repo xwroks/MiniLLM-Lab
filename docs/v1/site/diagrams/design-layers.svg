@@ -13,7 +13,7 @@
     }
   </style>
   <rect width="1000" height="380" fill="#FAF8F5"/>
-  <text x="500" y="32" text-anchor="middle" class="h">三层单向依赖：箭头只能往下</text>
+  <text x="500" y="32" text-anchor="middle" class="h">架构与分层：箭头只能往下</text>
   <text x="500" y="54" text-anchor="middle" class="s">底层不知道“训练”是什么，入口层不实现训练</text>
   
   <rect x="300" y="80" width="400" height="64" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>

@@ -13,7 +13,7 @@
     }
   </style>
   <rect width="1000" height="330" fill="#FAF8F5"/>
-  <text x="500" y="32" text-anchor="middle" class="h">服务化：契约、校验、准入、健康</text>
+  <text x="500" y="32" text-anchor="middle" class="h">推理服务：契约、校验、准入、健康</text>
   <text x="500" y="54" text-anchor="middle" class="s">默认排队；--reject-on-full / --queue-timeout 可返回 429</text>
   
   <rect x="30" y="80" width="150" height="84" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>

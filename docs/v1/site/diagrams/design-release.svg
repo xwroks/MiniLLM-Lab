@@ -13,7 +13,7 @@
     }
   </style>
   <rect width="1000" height="320" fill="#FAF8F5"/>
-  <text x="500" y="32" text-anchor="middle" class="h">测试到发布：三层测试 → 门禁 → 版本/标签</text>
+  <text x="500" y="32" text-anchor="middle" class="h">测试与发布：三层测试 → 门禁 → 版本/标签</text>
   <text x="500" y="54" text-anchor="middle" class="s">日志给人看，退出码给机器看；发布三件事必须同时发生</text>
   
   <rect x="40" y="84" width="160" height="80" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>

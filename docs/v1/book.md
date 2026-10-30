@@ -85,7 +85,7 @@
         
 ### 三个关键词：Token、训练、推理
 
-- **Token**：模型读写文本的最小单位，不等于一个字。中文里一个 token 可能是一个字或一个词，英文里可能只是半个单词；上下文窗口、计费和截断都按 token 算。分词细节见 <a href="site/ch16.html">第 16 章 Tokenizer</a>。
+- **Token**：模型读写文本的最小单位，不等于一个字。中文里一个 token 可能是一个字或一个词，英文里可能只是半个单词；上下文窗口、计费和截断都按 token 算。分词细节见 <a href="site/ch16.html">第 16 章 分词器与词表</a>。
 - **训练**：拿大量文本反复做「预测下一个 token」的练习，算 loss、反向传播、更新参数。训练会改变模型参数。
 - **推理**：训练完成后，用固定参数根据输入生成输出。推理不改参数，只是反复做前向计算；日常聊天、调用 API 都属于推理。
 
@@ -153,8 +153,8 @@ uv run LLM-Lab doctor
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/learning-map.svg" alt="五卷主线与工程实现路线图" style="width:100%;max-width:930px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷主线 + 工程实现：基础数学 → 神经网络 → 语言模型（NLP）→ Transformer（含训练）→ 前沿；第六卷把需求、架构、数据、训练、恢复、评估、服务、控制、发布落到真实仓库。另有入门（00–01）与基础卷（B）作为补充。</figcaption>
+<img src="../diagrams/learning-map.svg" alt="五卷主线与设计实现路线图" style="width:100%;max-width:930px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷主线 + 设计实现：数学基础 → 神经网络 → 语言模型演进 → Transformer 与分词 → 评估与前沿；第六卷把需求与边界、架构与分层、最小可运行、数据管线、训练内核、检查点与恢复、评估与指标、推理服务、控制面、测试与发布落到真实仓库。另有入门（00–01）与基础卷（B）作为补充。</figcaption>
 </figure>
 
 ## 总结
@@ -3369,7 +3369,7 @@ Tokenizer的设计直接影响模型性能：
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch37.html">第 37 章：数据</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch37.html">第 37 章：数据管线</a>。</p>
 </div>
 
 ## 总结
@@ -3731,7 +3731,7 @@ LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建D
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>、<a href="site/ch39.html">第 39 章：恢复</a>、<a href="site/ch37.html">第 37 章：数据</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练内核</a>、<a href="site/ch39.html">第 39 章：检查点与恢复</a>、<a href="site/ch37.html">第 37 章：数据管线</a>。</p>
 </div>
 
 ## 总结
@@ -3874,7 +3874,7 @@ LLM-Lab的SFT演示了完整流程：准备指令数据→只计算回答部分�
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练内核</a>。</p>
 </div>
 
 ## 总结
@@ -4093,7 +4093,7 @@ uv run LLM-Lab train dpo
         </div>
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>、<a href="site/ch39.html">第 39 章：恢复</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练内核</a>、<a href="site/ch39.html">第 39 章：检查点与恢复</a>。</p>
 </div>
 
 ## 总结
@@ -4309,7 +4309,7 @@ print(result.finish_reason)  # stop / length
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch41.html">第 41 章：服务</a>、<a href="site/ch42.html">第 42 章：控制面</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch41.html">第 41 章：推理服务</a>、<a href="site/ch42.html">第 42 章：控制面</a>。</p>
 </div>
 
 ## 总结
@@ -4475,7 +4475,7 @@ LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支
         
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
-<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练</a>、<a href="site/ch39.html">第 39 章：恢复</a>。</p>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="site/ch38.html">第 38 章：训练内核</a>、<a href="site/ch39.html">第 39 章：检查点与恢复</a>。</p>
 </div>
 
 ## 总结
@@ -5792,7 +5792,7 @@ def pipeline(text, tool=None, arguments=None, draft=None):
 ## 最小方案：把浮点数映射到整数
 
 <figure style="margin:24px 0;text-align:center">
-<img src="site/assets/quantization-flow.svg" alt="量化流程" style="width:100%;max-width:820px">
+<img src="site/assets/quantization-flow.svg" alt="量化与低比特推理：权重映射流程" style="width:100%;max-width:820px">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">fp16 权重 → scale + round → int8 / 4bit：用更小的权重换更低的显存</figcaption>
 </figure>
 
@@ -6364,8 +6364,8 @@ Capstone 把前面几章从“知识点”变成“系统”：检索决定证�
 判据必须是**别人能复现的**：给定同样输入，跑出同样结论。否则它只是愿望。
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-requirements.svg" alt="需求四格与验收判据" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">需求四格与验收判据：四个格子都要写成可复现的话</figcaption>
+<img src="../diagrams/design-requirements.svg" alt="需求与边界：四格验收判据" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">需求与边界：四个格子都要写成可复现的话</figcaption>
 </figure>
 
 ### 实现
@@ -6465,8 +6465,8 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
 测试立刻失败——这比写在文档里可靠得多。
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-layers.svg" alt="三层单向依赖" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">三层单向依赖：箭头只能往下，反向 import 会被测试拦住</figcaption>
+<img src="../diagrams/design-layers.svg" alt="架构与分层：三层单向依赖" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">架构与分层：箭头只能往下，反向 import 会被测试拦住</figcaption>
 </figure>
 
 ### 目录是结果，不是起点
@@ -6711,8 +6711,8 @@ tokens = [tokenizer(r["text"]) for r in records]
 落盘与 train/val 划分，`batching` 负责分桶与每 epoch 打散。
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-data.svg" alt="数据六段流水线" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">数据六段流水线：规范化 → 去重 → 打散 → memmap → 分桶 → 指纹</figcaption>
+<img src="../diagrams/design-data.svg" alt="数据管线：六段流水线" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">数据管线：规范化 → 去重 → 打散 → memmap → 分桶 → 指纹</figcaption>
 </figure>
 
 ### 落盘：定宽 memmap + 清单
@@ -6839,8 +6839,8 @@ zero_grad → forward → loss → backward → clip → step → zero_grad
 | `scheduler.step()` | 学习率不衰减，后期在最优点附近震荡 |
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-training.svg" alt="训练循环" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练循环：前向 → loss → 反向 → 更新，边界都在圈上</figcaption>
+<img src="../diagrams/design-training.svg" alt="训练内核：训练循环" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练内核：前向 → loss → 反向 → 更新，边界都在圈上</figcaption>
 </figure>
 
 ### 陷阱一：累积时漏了除法
@@ -6958,8 +6958,8 @@ torch.save(model.state_dict(), "ckpt.pth")
 fp16 还要多存一个 GradScaler 状态，否则恢复后前几步的梯度尺度就变了。
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-recovery.svg" alt="恢复五件套与原子写" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">恢复五件套与原子写：temp → replace，恢复后逐位一致</figcaption>
+<img src="../diagrams/design-recovery.svg" alt="检查点与恢复：五件套与原子写" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">检查点与恢复：五件套 + 原子写，恢复后逐位一致</figcaption>
 </figure>
 
 ### 原子写：先临时文件，再替换
@@ -7061,8 +7061,8 @@ loss = sum(batch_losses) / len(batch_losses)
 | 偏好准确率 | chosen 严格高于 rejected 的占比 | 两侧用不同参考模型算分 |
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-evaluation.svg" alt="评估口径" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">评估口径：按 batch 平均 vs 按有效 token 加权</figcaption>
+<img src="../diagrams/design-evaluation.svg" alt="评估与指标：口径对比" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">评估与指标：按 batch 平均 vs 按有效 token 加权</figcaption>
 </figure>
 
 ### 陷阱一：分母是谁
@@ -7188,8 +7188,8 @@ def chat(prompt):
 2. **健康检查不要做重活**：它会被频繁调用，每次加载模型会把服务拖垮。
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-serving.svg" alt="服务准入" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">服务准入：请求 → 校验 → 准入 → 生成 → 响应，超限 429</figcaption>
+<img src="../diagrams/design-serving.svg" alt="推理服务：请求准入" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">推理服务：请求 → 校验 → 准入 → 生成 → 响应，超限 429</figcaption>
 </figure>
 
 ### 并发：排队还是快速失败
@@ -7440,8 +7440,8 @@ Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂�
 而是各自回答不同的问题。
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/design-release.svg" alt="测试到发布" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">测试到发布：三层测试 → 门禁 → 版本/标签</figcaption>
+<img src="../diagrams/design-release.svg" alt="测试与发布" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">测试与发布：三层测试 → 门禁 → 版本/标签</figcaption>
 </figure>
 
 ## 门禁：退出码才是结论

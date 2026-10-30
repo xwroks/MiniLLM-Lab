@@ -13,7 +13,7 @@
     }
   </style>
   <rect width="1000" height="310" fill="#FAF8F5"/>
-  <text x="500" y="32" text-anchor="middle" class="h">恢复五件套：原子写 + 指纹</text>
+  <text x="500" y="32" text-anchor="middle" class="h">检查点与恢复：五件套 + 原子写 + 指纹</text>
   <text x="500" y="54" text-anchor="middle" class="s">只存权重会丢动量、调度器、RNG 与数据位置</text>
   
   <rect x="40" y="80" width="170" height="84" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
