@@ -304,3 +304,8 @@
   date: null
   sha: null
   note: 移除右侧目录，恢复 980 正文布局
+
+- version: "1.26.13"
+  date: null
+  sha: null
+  note: 正文宽度 1536（1920 的 80%），两侧各留 57
