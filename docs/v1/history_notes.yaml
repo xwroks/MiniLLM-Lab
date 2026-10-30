@@ -364,3 +364,8 @@
   date: null
   sha: null
   note: 路线图卷三/卷四命名与章节对齐
+
+- version: "1.26.25"
+  date: null
+  sha: null
+  note: 刷新后恢复正文滚动位置
