@@ -349,3 +349,8 @@
   date: null
   sha: null
   note: 设计与实现十章补齐动画图
+
+- version: "1.26.22"
+  date: null
+  sha: null
+  note: 路线图加入第六卷工程实现
