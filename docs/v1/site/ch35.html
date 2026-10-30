@@ -182,6 +182,18 @@ pipeline/train/  三个脚本入口
 <td><code>core/</code>（配置、硬件、输出）</td>
 </tr>
 <tr>
+<td>配置读取（YAML → 类型）</td>
+<td><code>core/config_loader.py</code> 的 <code>load_experiment_config()</code></td>
+</tr>
+<tr>
+<td>控制台编码与输出</td>
+<td><code>core/output.py</code></td>
+</tr>
+<tr>
+<td>包公开接口</td>
+<td>各子包的 <code>__init__.py</code>（只做再导出）</td>
+</tr>
+<tr>
 <td>应用层怎么分</td>
 <td>`llm_lab/data</td>
 </tr>

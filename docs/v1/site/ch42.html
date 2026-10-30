@@ -214,23 +214,23 @@
 <tbody>
 <tr>
 <td><code>llm_lab/console/domain/</code></td>
-<td>任务模型、状态机、事件与状态转移表（<code>state_machine.py</code> / <code>models.py</code>）</td>
+<td>任务模型、状态机、事件与状态转移表（<code>state_machine.py</code> / <code>models.py</code> / <code>events.py</code>）</td>
 </tr>
 <tr>
 <td><code>llm_lab/console/supervisor/</code></td>
-<td>调度准入、进程启动、心跳对账、资源租约（<code>scheduler.py</code> / <code>reconcile.py</code> / <code>processes.py</code>）</td>
+<td>调度准入、进程启动、心跳对账、资源租约（<code>scheduler.py</code> / <code>reconcile.py</code> / <code>processes.py</code> / <code>resources.py</code>）</td>
 </tr>
 <tr>
 <td><code>llm_lab/console/workers/</code></td>
-<td>worker 入口与结果回写（<code>runner.py</code> / <code>train.py</code> / <code>generate.py</code> / <code>serve.py</code>）</td>
+<td>worker 入口与结果回写（<code>runner.py</code> / <code>train.py</code> / <code>generate.py</code> / <code>serve.py</code> / <code>checkpoint_validate.py</code> / <code>evaluate.py</code> / <code>event_io.py</code> / <code>paths.py</code> / <code>results.py</code>）</td>
 </tr>
 <tr>
 <td><code>llm_lab/console/store/</code></td>
-<td>SQLite 表结构与仓储（<code>schema.py</code> / <code>repositories.py</code> / <code>database.py</code>）</td>
+<td>SQLite 表结构与仓储（<code>schema.py</code> / <code>repositories.py</code> / <code>database.py</code> / <code>telemetry.py</code>）</td>
 </tr>
 <tr>
 <td><code>llm_lab/console/api/</code></td>
-<td>REST 路由（<code>tasks.py</code> / <code>configs.py</code> / <code>data.py</code> / <code>artifacts.py</code> / <code>checkpoints.py</code> / <code>websocket.py</code>）</td>
+<td>REST 路由（<code>tasks.py</code> / <code>configs.py</code> / <code>data.py</code> / <code>artifacts.py</code> / <code>checkpoints.py</code> / <code>websocket.py</code> / <code>alerts.py</code> / <code>services.py</code> / <code>system.py</code>）</td>
 </tr>
 <tr>
 <td><code>llm_lab/console/telemetry/</code></td>

@@ -6505,6 +6505,9 @@ Lab 用两棵虚拟目录树演示检查器：干净树 0 违规；故意让 `co
 |---|---|
 | 分层规则与守护测试 | `tests/test_package_layers.py` |
 | 底层包含什么 | `core/`（配置、硬件、输出） |
+| 配置读取（YAML → 类型） | `core/config_loader.py` 的 `load_experiment_config()` |
+| 控制台编码与输出 | `core/output.py` |
+| 包公开接口 | 各子包的 `__init__.py`（只做再导出） |
 | 应用层怎么分 | `llm_lab/data|training|inference|console` |
 | 入口层有多薄 | `pipeline/train/_entry.py` 的 `run_entry()`（20 余行） |
 
@@ -6761,6 +6764,7 @@ Lab 在临时目录里跑完整条管线，并验证五个判据：去重条数�
 | 清单结构 | `llm_lab/data/manifest.py` 的 `DataManifest` |
 | 读取数据集 | `llm_lab/data/datasets.py` 的 `MemmapDataset` / `DPODataset` |
 | 长度分桶 | `llm_lab/data/batching.py` 的 `LengthBucketBatchSampler` |
+| 合成语料（无需下载） | `llm_lab/data/synthetic.py` |
 
 ## 总结
 
@@ -6878,6 +6882,8 @@ Lab 验证三件事：累积 2 次与整批的梯度差小于 1e-6；学习率�
 | 学习率调度 | `llm_lab/training/engine.py` 的 `get_lr()` |
 | 阶段策略（预训练/SFT/DPO） | `llm_lab/training/strategies.py` |
 | 累积步数计算 | `core/hardware.py` 的 `compute_accumulation_steps()` |
+| 训练事件流 | `llm_lab/training/events.py` |
+| DPO 参考 logits 缓存 | `llm_lab/training/reference_cache.py` |
 
 ## 总结
 
@@ -7360,11 +7366,11 @@ Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂�
 
 | 目录 / 文件 | 职责 |
 |---|---|
-| `llm_lab/console/domain/` | 任务模型、状态机、事件与状态转移表（`state_machine.py` / `models.py`） |
-| `llm_lab/console/supervisor/` | 调度准入、进程启动、心跳对账、资源租约（`scheduler.py` / `reconcile.py` / `processes.py`） |
-| `llm_lab/console/workers/` | worker 入口与结果回写（`runner.py` / `train.py` / `generate.py` / `serve.py`） |
-| `llm_lab/console/store/` | SQLite 表结构与仓储（`schema.py` / `repositories.py` / `database.py`） |
-| `llm_lab/console/api/` | REST 路由（`tasks.py` / `configs.py` / `data.py` / `artifacts.py` / `checkpoints.py` / `websocket.py`） |
+| `llm_lab/console/domain/` | 任务模型、状态机、事件与状态转移表（`state_machine.py` / `models.py` / `events.py`） |
+| `llm_lab/console/supervisor/` | 调度准入、进程启动、心跳对账、资源租约（`scheduler.py` / `reconcile.py` / `processes.py` / `resources.py`） |
+| `llm_lab/console/workers/` | worker 入口与结果回写（`runner.py` / `train.py` / `generate.py` / `serve.py` / `checkpoint_validate.py` / `evaluate.py` / `event_io.py` / `paths.py` / `results.py`） |
+| `llm_lab/console/store/` | SQLite 表结构与仓储（`schema.py` / `repositories.py` / `database.py` / `telemetry.py`） |
+| `llm_lab/console/api/` | REST 路由（`tasks.py` / `configs.py` / `data.py` / `artifacts.py` / `checkpoints.py` / `websocket.py` / `alerts.py` / `services.py` / `system.py`） |
 | `llm_lab/console/telemetry/` | GPU 与主机采样（`gpu.py` / `host.py` / `service.py`） |
 | `llm_lab/console/artifacts/` | 产物索引（`indexer.py`：大小、mtime、指纹） |
 | `llm_lab/console/alerts/` | 告警规则与服务（`rules.py` / `service.py`） |
