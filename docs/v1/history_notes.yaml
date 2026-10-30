@@ -334,3 +334,8 @@
   date: null
   sha: null
   note: 正文 1024px（125% 缩放下 1280 物理像素）
+
+- version: "1.26.19"
+  date: null
+  sha: null
+  note: 五卷路线图间距加倍、箭头减半
