@@ -59,7 +59,7 @@ def main():
     configure_console_output()
     torch.manual_seed(0)
     print("=" * 70)
-    print("  Lab 28: 量化与高效推理")
+    print("  Lab 28: 量化与低比特推理")
     print("=" * 70)
     print()
 

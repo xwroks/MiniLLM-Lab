@@ -16,12 +16,12 @@
 - 09 反向传播（`ch9.html`）
 - 10 完整神经网络（`ch10.html`）
 - 11 N-gram 语言模型（`ch11.html`）
-- 12 词向量 Embedding（`ch12.html`）
-- 12B 前馈神经网络 LM（`ch12b.html`）
+- 12 词向量（Embedding）（`ch12.html`）
+- 12B 前馈语言模型（`ch12b.html`）
 - 13 RNN 与 LSTM（`ch13.html`）
 - 14 注意力机制（`ch14.html`）
 - 15 Transformer 架构（`ch15.html`）
-- 16 Tokenizer 分词（`ch16.html`）
+- 16 分词器与词表（`ch16.html`）
 - 17 编码器与解码器（`ch17.html`）
 - 18 预训练 Pretrain（`ch18.html`）
 - 19 监督微调 SFT（`ch19.html`）
@@ -36,19 +36,19 @@
 - 28 RAG 与向量检索（`ch28.html`）
 - 29 Agent 与工具调用（`ch29.html`）
 - 30 安全与对齐（`ch30.html`）
-- 31 量化与高效推理（`ch31.html`）
+- 31 量化与低比特推理（`ch31.html`）
 - 32 长上下文与位置外推（`ch32.html`）
 - 33 领域助手实战（`ch33.html`）
 - 34 需求与边界（`ch34.html`）
 - 35 架构与分层（`ch35.html`）
-- 36 可运行（`ch36.html`）
-- 37 数据（`ch37.html`）
-- 38 训练（`ch38.html`）
-- 39 恢复（`ch39.html`）
-- 40 评估（`ch40.html`）
-- 41 服务（`ch41.html`）
+- 36 最小可运行（`ch36.html`）
+- 37 数据管线（`ch37.html`）
+- 38 训练内核（`ch38.html`）
+- 39 检查点与恢复（`ch39.html`）
+- 40 评估与指标（`ch40.html`）
+- 41 推理服务（`ch41.html`）
 - 42 控制面（`ch42.html`）
-- 43 测试发布（`ch43.html`）
+- 43 测试与发布（`ch43.html`）
 - B 基础卷（`basics.html`）
 
 # 00 AI 是什么
@@ -2315,7 +2315,7 @@ uv run python labs/10_ngram.py
           </details>
         </div>
 
-# 12 词向量 Embedding
+# 12 词向量（Embedding）
 
 > 国王 − 男人 + 女人 ≈ 女王
 
@@ -2475,7 +2475,7 @@ uv run python labs/11_word_embedding.py
           </details>
         </div>
 
-# 12B 前馈神经网络 LM
+# 12B 前馈语言模型
 
 > N-gram 之后的第一次跃迁
 
@@ -3263,7 +3263,7 @@ uv run python labs/20_residual_layernorm.py
           </details>
         </div>
 
-# 16 Tokenizer 分词
+# 16 分词器与词表
 
 > 模型眼里的「字」不是字符
 
@@ -3414,7 +3414,7 @@ uv run python labs/15_tokenizer.py
         </div>
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/tokenizer-split.svg" alt="Tokenizer 分词动画" style="width:100%;max-width:860px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/tokenizer-split.svg" alt="分词器与词表动画" style="width:100%;max-width:860px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：同一段文本被切成多个 token，英文可能拆成子词，中文按字/词切分</figcaption>
         </figure>
         
@@ -5774,7 +5774,7 @@ def pipeline(text, tool=None, arguments=None, draft=None):
   </details>
 </div>
 
-# 31 量化与高效推理
+# 31 量化与低比特推理
 
 > 用更小的权重换更低的显存
 
@@ -6546,7 +6546,7 @@ Lab 用两棵虚拟目录树演示检查器：干净树 0 违规；故意让 `co
           </details>
         </div>
 
-# 36 可运行
+# 36 最小可运行
 
 > 一条命令、一份配置、一次假训练
 
@@ -6673,7 +6673,7 @@ Lab 用一个最小 CLI 演示四条路径：`train` 正常返回 0、配置非�
           </details>
         </div>
 
-# 37 数据
+# 37 数据管线
 
 > 从原始文本到可复现的 batch
 
@@ -6802,7 +6802,7 @@ manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一�
           </details>
         </div>
 
-# 38 训练
+# 38 训练内核
 
 > 一次参数更新的七步与三个陷阱
 
@@ -6920,7 +6920,7 @@ Lab 验证三件事：累积 2 次与整批的梯度差小于 1e-6；学习率�
           </details>
         </div>
 
-# 39 恢复
+# 39 检查点与恢复
 
 > 断电之后还能接着跑
 
@@ -7032,7 +7032,7 @@ Lab 跑两条时间线：连续 12 步 vs 跑 6 步存档再跑 6 步，逐位�
           </details>
         </div>
 
-# 40 评估
+# 40 评估与指标
 
 > 指标口径比模型更影响结论
 
@@ -7147,7 +7147,7 @@ perplexity 是 loss 的指数，必须防溢出；偏好准确率看严格大小
           </details>
         </div>
 
-# 41 服务
+# 41 推理服务
 
 > 把模型变成可调用的接口
 
@@ -7414,7 +7414,7 @@ Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂�
           </details>
         </div>
 
-# 43 测试发布
+# 43 测试与发布
 
 > 把“能跑”变成“可以交付”
 

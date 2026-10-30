@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>评估 · LLM-Lab v1</title>
+<title>评估与指标 · LLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -31,19 +31,19 @@
 <a data-chapter="ch9" href="ch9.html#ch9"><span class="v1-num">09</span>反向传播</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="v1-num">10</span>完整神经网络</a>
 </div>
-<div class="v1-group">NLP 历史</div><div>
+<div class="v1-group">语言模型演进</div><div>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="v1-num">11</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="v1-num">12</span>词向量 Embedding</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="v1-num">12B</span>前馈神经网络 LM</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="v1-num">12</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="v1-num">12B</span>前馈语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="v1-num">13</span>RNN 与 LSTM</a>
 </div>
-<div class="v1-group">Transformer 核心</div><div>
+<div class="v1-group">Transformer 与分词</div><div>
 <a data-chapter="ch14" href="ch14.html#ch14"><span class="v1-num">14</span>注意力机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="v1-num">15</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="v1-num">16</span>Tokenizer 分词</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="v1-num">16</span>分词器与词表</a>
 <a data-chapter="ch17" href="ch17.html#ch17"><span class="v1-num">17</span>编码器与解码器</a>
 </div>
-<div class="v1-group">训练与工程</div><div>
+<div class="v1-group">训练与推理</div><div>
 <a data-chapter="ch18" href="ch18.html#ch18"><span class="v1-num">18</span>预训练 Pretrain</a>
 <a data-chapter="ch19" href="ch19.html#ch19"><span class="v1-num">19</span>监督微调 SFT</a>
 <a data-chapter="ch20" href="ch20.html#ch20"><span class="v1-num">20</span>偏好对齐 DPO</a>
@@ -55,31 +55,31 @@
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="v1-num">24</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="v1-num">25</span>前沿与未来</a>
 </div>
-<div class="v1-group">评估与应用</div><div>
+<div class="v1-group">评估与扩展</div><div>
 <a data-chapter="ch26" href="ch26.html#ch26"><span class="v1-num">26</span>评估与基准</a>
 <a data-chapter="ch27" href="ch27.html#ch27"><span class="v1-num">27</span>LoRA 与高效微调</a>
 <a data-chapter="ch28" href="ch28.html#ch28"><span class="v1-num">28</span>RAG 与向量检索</a>
 <a data-chapter="ch29" href="ch29.html#ch29"><span class="v1-num">29</span>Agent 与工具调用</a>
 <a data-chapter="ch30" href="ch30.html#ch30"><span class="v1-num">30</span>安全与对齐</a>
 </div>
-<div class="v1-group">工程与毕业</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="v1-num">31</span>量化与高效推理</a>
+<div class="v1-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="v1-num">31</span>量化与低比特推理</a>
 <a data-chapter="ch32" href="ch32.html#ch32"><span class="v1-num">32</span>长上下文与位置外推</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="v1-num">33</span>领域助手实战</a>
 </div>
 <div class="v1-group">LLM-Lab设计与实现</div><div>
 <a data-chapter="ch34" href="ch34.html#ch34"><span class="v1-num">34</span>需求与边界</a>
 <a data-chapter="ch35" href="ch35.html#ch35"><span class="v1-num">35</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="v1-num">37</span>数据</a>
-<a data-chapter="ch38" href="ch38.html#ch38"><span class="v1-num">38</span>训练</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="v1-num">39</span>恢复</a>
-<a class="active" data-chapter="ch40" href="ch40.html#ch40"><span class="v1-num">40</span>评估</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="v1-num">41</span>服务</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="v1-num">37</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="v1-num">38</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="v1-num">39</span>检查点与恢复</a>
+<a class="active" data-chapter="ch40" href="ch40.html#ch40"><span class="v1-num">40</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="v1-num">41</span>推理服务</a>
 <a data-chapter="ch42" href="ch42.html#ch42"><span class="v1-num">42</span>控制面</a>
-<a data-chapter="ch43" href="ch43.html#ch43"><span class="v1-num">43</span>测试发布</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="v1-num">43</span>测试与发布</a>
 </div>
-<div class="v1-group">补给</div><div>
+<div class="v1-group">基础补强</div><div>
 <a data-chapter="basics" href="basics.html#basic0"><span class="v1-num">B</span>基础卷</a>
 </div>
 <div class="v1-group">练习与工具</div>
@@ -90,7 +90,7 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch40"><div class="chapter-header"><span class="chapter-num">40 · LLM-Lab设计与实现</span><h1>评估</h1><p class="chapter-subtitle">指标口径比模型更影响结论</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch38.html">训练</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清“按 batch 平均”与“按有效 token 加权”的差异，并手算一个例子</li><li>能正确计算 perplexity，并解释为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch40"><div class="chapter-header"><span class="chapter-num">40 · LLM-Lab设计与实现</span><h1>评估与指标</h1><p class="chapter-subtitle">指标口径比模型更影响结论</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清“按 batch 平均”与“按有效 token 加权”的差异，并手算一个例子</li><li>能正确计算 perplexity，并解释为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><h3>开场问题</h3>
 <p>训练跑起来了，接下来要回答“模型好不好”。</p>
 <p>同一个模型，换个平均方式，loss 能差出 0.8——足以让两条实验曲线看起来完全不同。
 大多数“这版不如上版”的判断，问题不在模型，而在<strong>口径</strong>。</p>
@@ -226,8 +226,8 @@ perplexity 是 loss 的指数，必须防溢出；偏好准确率看严格大小
         </div>
 </section>
 <nav class="v1-pager">
-<a href="ch39.html">← 39 恢复</a>
-<a href="ch41.html">41 服务 →</a>
+<a href="ch39.html">← 39 检查点与恢复</a>
+<a href="ch41.html">41 推理服务 →</a>
 </nav>
 </div>
 </main>

@@ -72,7 +72,7 @@ uv run LLM-Lab console
 | Lab 08 | 反向传播 | `uv run python labs/08_backprop.py` |
 | Lab 09 | 完整神经网络训练 | `uv run python labs/09_neural_network.py` |
 | Lab 10 | N-gram 语言模型 | `uv run python labs/10_ngram.py` |
-| Lab 11 | 词向量 Embedding | `uv run python labs/11_word_embedding.py` |
+| Lab 11 | 词向量（Embedding） | `uv run python labs/11_word_embedding.py` |
 | Lab 17 | 前馈网络语言模型（N-gram → RNN 过渡） | `uv run python labs/17_ffnn_lm.py` |
 | Lab 12 | RNN 与 LSTM | `uv run python labs/12_rnn_lstm.py` |
 | Lab 13 | 注意力机制 | `uv run python labs/13_attention.py` |
@@ -80,14 +80,14 @@ uv run LLM-Lab console
 | Lab 14 | Transformer 拆解 | `uv run python labs/14_transformer.py` |
 | Lab 20 | 残差连接与 LayerNorm | `uv run python labs/20_residual_layernorm.py` |
 | Lab 21 | 稀疏注意力与 KV Cache | `uv run python labs/21_sparse_attention.py` |
-| Lab 15 | Tokenizer 分词 | `uv run python labs/15_tokenizer.py` |
+| Lab 15 | 分词器与词表 | `uv run python labs/15_tokenizer.py` |
 | Lab 16 | 编码器与解码器 | `uv run python labs/16_encoder_decoder.py` |
 | Lab 23 | 评估与指标 | `uv run python labs/23_evaluation.py` |
 | Lab 24 | LoRA 低秩微调 | `uv run python labs/24_lora.py` |
 | Lab 25 | RAG 与检索 | `uv run python labs/25_rag.py` |
 | Lab 26 | Agent 与工具调用 | `uv run python labs/26_tool_agent.py` |
 | Lab 27 | 安全与护栏 | `uv run python labs/27_guardrails.py` |
-| Lab 28 | 量化与高效推理 | `uv run python labs/28_quantization.py` |
+| Lab 28 | 量化与低比特推理 | `uv run python labs/28_quantization.py` |
 | Lab 29 | 长上下文与位置编码 | `uv run python labs/29_long_context.py` |
 | Lab 30 | Capstone 领域助手 | `uv run python labs/30_capstone.py` |
 | 对比实验 01 | 有 Attention vs 没 Attention | `uv run python experiments/01_with_vs_without_attention.py` |

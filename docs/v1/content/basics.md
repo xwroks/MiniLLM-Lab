@@ -2,7 +2,7 @@
 id: basics
 order: 90
 number: B
-section: 补给
+section: 基础补强
 title: 基础卷
 subtitle: 从向量到语言模型的 10 节补课
 level: 选读

@@ -2,8 +2,8 @@
 id: ch12b
 order: 12.5
 number: 12B
-section: NLP 历史
-title: 前馈神经网络 LM
+section: 语言模型演进
+title: 前馈语言模型
 subtitle: N-gram 之后的第一次跃迁
 level: 核心
 archetype: concept
