@@ -97,8 +97,9 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch43"><div class="chapter-header"><span class="chapter-num">43 · LLM-Lab设计与实现</span><h1>测试发布</h1><p class="chapter-subtitle">把“能跑”变成“可以交付”</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch42.html">控制面</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能为一个功能设计三层测试（单元 / 契约 / 端到端），并说明每层抓什么</li><li>能把测试结果变成退出码门禁，并解释为什么日志不能替代退出码</li><li>能走完一次可重复发布：递增版本、写变更条目、打标签</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch43"><div class="chapter-header"><span class="chapter-num">43 · LLM-Lab设计与实现</span><h1>测试发布</h1><p class="chapter-subtitle">把“能跑”变成“可以交付”</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch42.html">控制面</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能为一个功能设计三层测试（单元 / 契约 / 端到端），并说明每层抓什么</li><li>能把测试结果变成退出码门禁，并解释为什么日志不能替代退出码</li><li>能走完一次可重复发布：递增版本、写变更条目、打标签</li></ul></div><h2 id="开场问题">开场问题</h2>
 <p>前九章做出了一个“能跑”的系统。但“能跑”离“能交给别人”还差三件事：</p>
 <ol>
 <li>别人改了一行代码，怎么知道没弄坏别的？</li>
@@ -106,7 +107,7 @@
 <li>发出去的这一版，怎么对应到代码的某个状态？</li>
 </ol>
 <p>答案分别是：<strong>分层测试</strong>、<strong>退出码门禁</strong>、<strong>可重复发布</strong>。</p>
-<h2>测试：三层各抓一类问题</h2>
+<h2 id="测试-三层各抓一类问题">测试：三层各抓一类问题</h2>
 <table>
 <thead>
 <tr>
@@ -135,7 +136,7 @@
 </table>
 <p>只写单元测试，接口改了没人知道；只写端到端，失败时定位不到函数。三层不是“越多越好”，
 而是各自回答不同的问题。</p>
-<h2>门禁：退出码才是结论</h2>
+<h2 id="门禁-退出码才是结论">门禁：退出码才是结论</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">全部通过 → 0
@@ -145,7 +146,7 @@
 但不能用日志替代——那等于让机器读中文判断。</p>
 <p>本仓库的 <code>scripts\check.bat</code> 把十步串起来：静态检查、格式、全量测试、链接审计、
 命令审计、HISTORY 同步、练习表与模块地图生成、两个站点重建、产物一致性。任何一步非零就停。</p>
-<h2>发布：三件事必须同时发生</h2>
+<h2 id="发布-三件事必须同时发生">发布：三件事必须同时发生</h2>
 <table>
 <thead>
 <tr>
@@ -177,32 +178,32 @@
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python scripts/release.py patch --note &quot;一句话变更&quot;
 </code></pre>
-</div><h2>跑起来</h2>
+</div><h2 id="跑起来">跑起来</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/40_release.py
 </code></pre>
 </div><p>你会看到三组：三条 PASS 的三层测试示例、门禁的两条路径（全部通过 → 0，
 加入冲突测试 → 1）、发布模拟（版本递增、条目、标签）。</p>
-<h2>验收标准</h2>
+<h2 id="验收标准">验收标准</h2>
 <ul>
 <li>[ ] 三条测试全部通过时，门禁退出码为 0；</li>
 <li>[ ] 加入一条与约定冲突的测试后，退出码变为 1；</li>
 <li>[ ] 发布产出版本号、变更条目、标签三样，且版本号递增正确；</li>
 <li>[ ] 能说出三层测试各自抓什么问题。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>一个功能的生命周期里，代码只占中间一段：前面是需求与架构，后面是测试、门禁与发布。
 这十步里最容易省、也最不该省的是第一步和最后一步——需求省了会边写边改，
 门禁省了就会“人肉记得跑测试”。把这两步固化成动作，质量就不再依赖某个人当天是否细心。</p>
-<h2>常见错误</h2>
+<h2 id="常见错误">常见错误</h2>
 <ul>
 <li><strong>只写单元测试</strong>。函数对了、接口改了、链路断了，集成时才炸。</li>
 <li><strong>门禁写成打印日志</strong>。没有退出码，自动化接不进来。</li>
 <li><strong>发布靠手记</strong>。版本号、条目、标签三处漏一处，历史就对不上。</li>
 <li><strong>测试不随约定更新</strong>。约定改了测试没改，门禁会一直拦你，最后被人为绕过。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能为“配置合并”设计三层测试各一条；</li>
 <li>[ ] 能解释门禁为什么必须用退出码；</li>
@@ -227,6 +228,8 @@
 <a href="ch42.html">← 42 控制面</a>
 <a href="basics.html">B 基础卷 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h2" href="#开场问题">开场问题</a><a class="v1-toc-h2" href="#测试-三层各抓一类问题">测试：三层各抓一类问题</a><a class="v1-toc-h2" href="#门禁-退出码才是结论">门禁：退出码才是结论</a><a class="v1-toc-h2" href="#发布-三件事必须同时发生">发布：三件事必须同时发生</a><a class="v1-toc-h2" href="#跑起来">跑起来</a><a class="v1-toc-h2" href="#验收标准">验收标准</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

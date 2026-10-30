@@ -97,6 +97,7 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch3"><div class="chapter-header"><span class="chapter-num">03 · 数学基础</span><h1>矩阵与线性变换</h1><p class="chapter-subtitle">一层网络怎样变换一组数字</p></div><div class="chapter-meta"><span class="v1-badge">入门</span><span>⏱ 25 分钟</span><span>前置：<a href="ch2.html">向量与相似度</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出矩阵相乘后结果形状怎么变</li><li>会算全连接层（如 768 → 3072）的参数量（含偏置）</li><li>能用一行公式说明两层线性不加激活为什么等价于一层</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
@@ -128,9 +129,9 @@
           </svg>
           <p class="figure-caption"><strong>图 3-1</strong> 矩阵乘法：输入向量 × 权重矩阵 = 输出向量，每个输出都是输入的加权和</p>
         </div>
-<h3>开场问题</h3>
+<h3 id="开场问题">开场问题</h3>
 <p>上一章我们知道了词可以用向量表示。但神经网络要做的事，是把一个向量变成另一个向量——比如把「输入词的向量」变成「下一个词的概率分布」。这个变换用什么来表示？</p>
-<h3>最小方案：每个输出 = 输入的加权和</h3>
+<h3 id="最小方案-每个输出-输入的加权和">最小方案：每个输出 = 输入的加权和</h3>
 <p>假设输入是一个 3 维向量 [x1, x2, x3]，要变成一个 2 维输出 [y1, y2]。最朴素的想法：每个输出都是所有输入的加权和。</p>
 <div class="callout callout-tip">
 <div class="callout-title">加权和</div>
@@ -138,9 +139,9 @@
           <p style="margin:0">y2 = w21·x1 + w22·x2 + w23·x3</p>
         </div>
 <p>这里有 6 个权重（w11, w12, w13, w21, w22, w23）。如果把它们排成一张 2 行 3 列的表格，就得到了一个<strong>矩阵（Matrix）</strong>。</p>
-<h3>发现不足：手写公式太麻烦</h3>
+<h3 id="发现不足-手写公式太麻烦">发现不足：手写公式太麻烦</h3>
 <p>如果输入是 512 维，输出也是 512 维，那就要写 512 个公式，每个公式有 512 项——总共 26 万个权重。手写根本不可能。我们需要一种简洁的方式来表示这种「加权和」操作。</p>
-<h3>迭代：矩阵乘法</h3>
+<h3 id="迭代-矩阵乘法">迭代：矩阵乘法</h3>
 <p>矩阵乘法就是「加权和」的简洁写法。形状为 (m×n) 的矩阵乘以 (n×k) 的矩阵，得到 (m×k) 的矩阵。每个元素是「行乘列再相加」。</p>
 <div class="callout callout-tip">
 <div class="callout-title">矩阵乘法的形状规则</div>
@@ -148,7 +149,7 @@
           <p style="margin:0">第一个矩阵的列数必须等于第二个矩阵的行数，否则不能相乘。</p>
         </div>
 <p>神经网络里，一层的计算就是 <code>输出 = 输入 × 权重矩阵 + 偏置</code>。输入是一个行向量，权重矩阵把它变成另一个向量。这就是矩阵在神经网络中的核心作用。</p>
-<h3>矩阵乘法到底在做什么：线性变换</h3>
+<h3 id="矩阵乘法到底在做什么-线性变换">矩阵乘法到底在做什么：线性变换</h3>
 <p>从几何角度看，矩阵乘法是一种<strong>线性变换</strong>——它把整个空间一起旋转、拉伸、剪切。比如一个 2×2 的矩阵可以把平面上的所有点同时变换：</p>
 <ul>
 <li><strong>缩放矩阵</strong>：[[2,0],[0,0.5]] 把 x 方向放大2倍，y 方向缩小一半</li>
@@ -156,9 +157,9 @@
 <li><strong>剪切矩阵</strong>：[[1,k],[0,1]] 把图形沿 x 方向「推斜」</li>
 </ul>
 <p>神经网络的每一层，就是对输入向量做一次线性变换（矩阵乘法），再加上一个非线性的「弯折」（激活函数，下一章讲）。多层叠加，就能表达极其复杂的函数。</p>
-<h3>为什么叫「线性」变换</h3>
+<h3 id="为什么叫-线性-变换">为什么叫「线性」变换</h3>
 <p>因为它满足两条性质：可加性 f(x+y)=f(x)+f(y)，齐次性 f(ax)=a·f(x)。直观上说：变换前是直线，变换后还是直线；原点变换后还是原点。矩阵乘法天然满足这两条性质，所以叫线性变换。</p>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>从「怎么把一个向量变成另一个向量」出发，我们发现加权和是最自然的方案，但权重太多写不下，于是发明了矩阵——把权重排成表格，用矩阵乘法一次性完成所有加权和。矩阵乘法就是线性变换，是神经网络每一层的基本操作。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -171,7 +172,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算矩阵乘法，理解缩放和旋转变换，看到神经网络中的矩阵乘法。</p>
         </div>
-<h3>代码精读：02_matrix.py 核心</h3>
+<h3 id="代码精读-02matrix-py-核心">代码精读：02_matrix.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"># 1) 线性变换：缩放矩阵作用在平面上的点
@@ -207,7 +208,7 @@ y = x @ W + b  # → 1×3
 <li><strong>把矩阵乘法当成可交换</strong>。<code>AB</code> 和 <code>BA</code> 通常不相等，甚至只有一边能相乘。</li>
 <li><strong>用元素个数代替形状检查</strong>。两个矩阵元素总数相同也可能无法相乘，先看 <code>(m×n)×(n×k)</code> 的中间维度是否相等。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能给 <code>(2×3)</code> 和 <code>(3×4)</code> 的矩阵相乘，并说出结果形状；</li>
 <li>[ ] 能算出 <code>nn.Linear(768, 3072)</code> 的参数量（含偏置）；</li>
@@ -234,6 +235,8 @@ y = x @ W + b  # → 1×3
 <a href="ch2.html">← 02 向量与相似度</a>
 <a href="ch4.html">04 梯度与梯度下降 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-每个输出-输入的加权和">最小方案：每个输出 = 输入的加权和</a><a class="v1-toc-h3" href="#发现不足-手写公式太麻烦">发现不足：手写公式太麻烦</a><a class="v1-toc-h3" href="#迭代-矩阵乘法">迭代：矩阵乘法</a><a class="v1-toc-h3" href="#矩阵乘法到底在做什么-线性变换">矩阵乘法到底在做什么：线性变换</a><a class="v1-toc-h3" href="#为什么叫-线性-变换">为什么叫「线性」变换</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-02matrix-py-核心">代码精读：02matrix.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

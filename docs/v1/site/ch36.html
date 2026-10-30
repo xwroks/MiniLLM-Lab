@@ -97,12 +97,13 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">36 · LLM-Lab设计与实现</span><h1>可运行</h1><p class="chapter-subtitle">一条命令、一份配置、一次假训练</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">架构与分层</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">36 · LLM-Lab设计与实现</span><h1>可运行</h1><p class="chapter-subtitle">一条命令、一份配置、一次假训练</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">架构与分层</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><h3 id="开场问题">开场问题</h3>
 <p>需求和分层都定了，怎么证明这套结构真的能跑？很多人这时直接接真实模型，
 结果环境、数据、显存、日志四个问题同时爆发，分不清是哪一层坏了。</p>
 <p>正确顺序是相反的：<strong>先让一条命令从头跑到尾，里面每一步都可以是假的。</strong></p>
-<h3>最小方案：一个 main 函数</h3>
+<h3 id="最小方案-一个-main-函数">最小方案：一个 main 函数</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">def main():
@@ -111,7 +112,7 @@
 </code></pre>
 </div><p>它的问题是：参数写死在代码里、配置散落在各处、失败时只能看 traceback、
 换一个入口就要复制一遍。这些与模型无关，却会在接上真实训练后一起变成麻烦。</p>
-<h3>设计：三个最小件 + 一条约定</h3>
+<h3 id="设计-三个最小件-一条约定">设计：三个最小件 + 一条约定</h3>
 <table>
 <thead>
 <tr>
@@ -141,7 +142,7 @@
 <p>约定只有一条：<strong>退出码即结论</strong>。0 成功；1 门禁没通过（<code>ready</code> / <code>doctor</code>）；
 2 参数、配置或文件错误（argparse 与 <code>ValueError</code> / <code>FileNotFoundError</code> 统一处理）。
 脚本与 CI 只看这个；日志给人看，不承担判断职责。</p>
-<h3>为什么先做假训练</h3>
+<h3 id="为什么先做假训练">为什么先做假训练</h3>
 <p>真实训练会引入 torch、CUDA、显存、数据格式四个变量。假训练把它们全换成常量：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -151,7 +152,7 @@
 </div><p>它能验证：参数是否传对、配置是否生效、日志是否可读、异常路径是否干净退出。
 它<strong>不能</strong>验证：梯度是否正确、显存估算是否准确、数值是否溢出。这两类问题的验证
 要等第 38 章把真实前向接进来。</p>
-<h3>实现</h3>
+<h3 id="实现">实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/33_minimal_runnable.py
@@ -161,7 +162,7 @@
 真实 CLI 把配置与文件错误归到 2（<code>llm_lab/cli.py</code> 的 <code>main()</code> 捕获 <code>ValueError</code> /
 <code>FileNotFoundError</code>），1 只留给 <code>ready</code> / <code>doctor</code> 的门禁结论。配置采用深合并，
 未覆盖的键保留默认值。</p>
-<h3>运行时档位：默认值是一组，不是硬编码</h3>
+<h3 id="运行时档位-默认值是一组-不是硬编码">运行时档位：默认值是一组，不是硬编码</h3>
 <p>同一份代码要跑在 4GB 的旧卡和 24GB 的新卡上。档位把&quot;这台机器该用多大 seq_len
 与 micro batch&quot;打包成一组默认值：</p>
 <table>
@@ -197,7 +198,7 @@
 <p>关键是优先级：<strong>用户显式值大于档位默认值，档位默认值大于代码兜底</strong>。
 档位只在用户没写时才生效，否则“自动优化”会悄悄覆盖人的决定。
 <code>select_profile(&quot;auto&quot;, hardware)</code> 按显存自动选档，显式传档位则直接用传的。</p>
-<h3>本项目的实现（指路）</h3>
+<h3 id="本项目的实现-指路">本项目的实现（指路）</h3>
 <table>
 <thead>
 <tr>
@@ -240,19 +241,19 @@
 </tr>
 </tbody>
 </table>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>“能跑”是最低标准，但它有明确的结构：命令入口只解析、配置只在一处校验、执行循环
 决定退出码。把这三件事拆开后，每一件都能单独测试；而把它们混在一个 main 里，
 你会在接入真实训练后被“到底是哪一层坏了”困住。假训练不是偷懒，而是把骨架
 和数值解耦，让问题一次只出现一类。</p>
-<h2>常见错误</h2>
+<h2 id="常见错误">常见错误</h2>
 <ul>
 <li><strong>一上来就接真实模型</strong>。环境/数据/显存同时出问题，定位成本翻倍。</li>
 <li><strong>用日志判断成败</strong>。脚本没法读中文，退出码才是机器能用的结论。</li>
 <li><strong>配置默认值散落各处</strong>。<code>get(&quot;lr&quot;, 5e-4)</code> 写十个地方，就有十个版本。</li>
 <li><strong>入口层做业务</strong>。CLI 里直接训练，HTTP 入口只能复制。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能说出三个最小件各自的一句话职责；</li>
 <li>[ ] 知道参数错误为什么用退出码 2，而不是 1；</li>
@@ -277,6 +278,8 @@
 <a href="ch35.html">← 35 架构与分层</a>
 <a href="ch37.html">37 数据 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-一个-main-函数">最小方案：一个 main 函数</a><a class="v1-toc-h3" href="#设计-三个最小件-一条约定">设计：三个最小件 + 一条约定</a><a class="v1-toc-h3" href="#为什么先做假训练">为什么先做假训练</a><a class="v1-toc-h3" href="#实现">实现</a><a class="v1-toc-h3" href="#运行时档位-默认值是一组-不是硬编码">运行时档位：默认值是一组，不是硬编码</a><a class="v1-toc-h3" href="#本项目的实现-指路">本项目的实现（指路）</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

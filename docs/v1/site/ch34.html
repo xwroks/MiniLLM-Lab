@@ -97,18 +97,19 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">34 · LLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">34 · LLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><h3 id="开场问题">开场问题</h3>
 <p>如果你想给 LLM-Lab 加一个功能，第一件事是什么？多数人会直接打开编辑器。</p>
 <p>但真正决定这个功能能不能活下来的，是更早的一步：<strong>它服务于谁、解决什么问题、不做什么</strong>。
 没有这一步，后面每个技术选择都会变成争论——要不要支持多机？要不要做 Web UI？
 要不要接第三方数据集？这些问题没有对错，只有“是否服务于需求”。</p>
-<h3>最小方案：一句口号</h3>
+<h3 id="最小方案-一句口号">最小方案：一句口号</h3>
 <p>“做一个好用的本地训练平台。”</p>
 <p>这句话能说服自己，但无法指导实现：什么叫好用？本地是单机还是局域网？
 平台要能训多大的模型？当你开始写代码，每个问题都会以“要不要多加一个开关”的形式回来。</p>
 <p>口号式需求最大的问题是<strong>无法验收</strong>：做完之后没人能说“达标了”或“没达标”。</p>
-<h3>设计：四个格子</h3>
+<h3 id="设计-四个格子">设计：四个格子</h3>
 <table>
 <thead>
 <tr>
@@ -149,7 +150,7 @@
 </ul>
 <p><strong>非目标是这一页里最值钱的部分</strong>。写下“不做多机”，你就不必为分布式锁、参数服务器、
 跨节点通信预留接口——省下的复杂度会直接变成可读性与可测试性。</p>
-<h3>把形容词换成判据</h3>
+<h3 id="把形容词换成判据">把形容词换成判据</h3>
 <table>
 <thead>
 <tr>
@@ -177,14 +178,14 @@
 </tbody>
 </table>
 <p>判据必须是<strong>别人能复现的</strong>：给定同样输入，跑出同样结论。否则它只是愿望。</p>
-<h3>实现</h3>
+<h3 id="实现">实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/31_requirements.py
 </code></pre>
 </div><p>Lab 把需求卡写成数据，并检查三件事：四个格子都不为空、每条验收标准都含可判定成分、
 非目标不是空话。它还构造了一份“训练要稳定 / 性能要好”的反例，演示这种写法会被打回。</p>
-<h3>本项目的实现（指路）</h3>
+<h3 id="本项目的实现-指路">本项目的实现（指路）</h3>
 <table>
 <thead>
 <tr>
@@ -211,18 +212,18 @@
 </tr>
 </tbody>
 </table>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>需求卡不是文档装饰，而是<strong>后面所有取舍的裁判</strong>。四个格子里，非目标最容易被跳过，
 也最能救命：它把“看起来都该做”的功能挡在门外。验收标准则要写成判据而不是形容词，
 这样“做完了”才是一个可以被别人复现的事实，而不是一句自我感觉。</p>
-<h2>常见错误</h2>
+<h2 id="常见错误">常见错误</h2>
 <ul>
 <li><strong>非目标留空</strong>。等于默认什么都可以加，范围会一直膨胀。</li>
 <li><strong>验收写成形容词</strong>。“稳定”“高效”无法判断，最后只能靠感觉验收。</li>
 <li><strong>用户写“所有人”</strong>。人群越模糊，功能越容易做成四不像。</li>
 <li><strong>一次写全所有需求</strong>。第一版只覆盖主路径，剩下的等真的需要时再加。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能用一句话说清这个平台为谁解决什么问题；</li>
 <li>[ ] 能列出三条非目标，并说明各自省掉了什么复杂度；</li>
@@ -247,6 +248,8 @@
 <a href="ch33.html">← 33 领域助手实战</a>
 <a href="ch35.html">35 架构与分层 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-一句口号">最小方案：一句口号</a><a class="v1-toc-h3" href="#设计-四个格子">设计：四个格子</a><a class="v1-toc-h3" href="#把形容词换成判据">把形容词换成判据</a><a class="v1-toc-h3" href="#实现">实现</a><a class="v1-toc-h3" href="#本项目的实现-指路">本项目的实现（指路）</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

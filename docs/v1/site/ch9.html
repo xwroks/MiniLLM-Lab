@@ -97,6 +97,7 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用链式法则手推一个两层网络的梯度</li><li>能解释为什么前向要保存中间激活，代价是什么</li><li>能说清反向传播（backward）、参数更新（step）和梯度清零（zero_grad）各自做什么，以及不清零会怎样</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
@@ -128,15 +129,15 @@
           </svg>
           <p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向算输出和损失，反向用链式法则把梯度逐层传回，更新每个参数</p>
         </div>
-<h3>开场问题</h3>
+<h3 id="开场问题">开场问题</h3>
 <p>梯度下降需要知道每个参数的梯度——损失对这个参数的偏导数。但神经网络有几百万个参数，层层嵌套，怎么高效地算出所有梯度？一个输出层的错误，怎么「反推」到第一层的某个权重，告诉它该负多大责任？</p>
-<h3>最小方案：每个参数都手动算偏导</h3>
+<h3 id="最小方案-每个参数都手动算偏导">最小方案：每个参数都手动算偏导</h3>
 <p>最朴素的想法：对每个参数，用定义算偏导——把参数加一个很小的ε，看损失变了多少，除以ε。但这要做几百万次前向传播，每次都要跑一遍整个网络，慢到根本不可行。</p>
-<h3>发现不足：数值微分太慢</h3>
+<h3 id="发现不足-数值微分太慢">发现不足：数值微分太慢</h3>
 <p>一个有100万参数的网络，用数值微分算梯度要跑100万次前向传播。每次前向传播可能要几秒，那算一次梯度就要几十天。我们需要一个更聪明的方法，一次就能算出所有参数的梯度。</p>
-<h3>迭代：链式法则 + 反向传播</h3>
+<h3 id="迭代-链式法则-反向传播">迭代：链式法则 + 反向传播</h3>
 <p>微积分里有个<strong>链式法则</strong>：复合函数的导数等于各层导数的乘积。神经网络就是一个巨大的复合函数，所以可以用链式法则从后往前逐层算梯度——这就是<strong>反向传播（Backpropagation）</strong>。</p>
-<h3>反向传播的两步</h3>
+<h3 id="反向传播的两步">反向传播的两步</h3>
 <p><strong>第一步：前向传播</strong>。从输入到输出，逐层计算，保存每一层的中间结果（激活值、加权和等）。最后算出损失。</p>
 <p><strong>第二步：反向传播</strong>。从输出层开始，先算损失对输出的梯度，然后用链式法则逐层往前传。每一层利用后一层传来的梯度和本层保存的中间结果，算出本层参数的梯度，再把梯度传给前一层。</p>
 <div class="callout callout-tip">
@@ -146,13 +147,13 @@
           <p style="margin:0 0 8px">反向：先算∂L/∂y，再算∂L/∂W2 = ∂L/∂y · h^T，∂L/∂h = W2^T · ∂L/∂y</p>
           <p style="margin:0">再算∂L/∂W1 = ∂L/∂h · σ'(W1·x+b1) · x^T。一次前向+一次反向，所有梯度都算好了。</p>
         </div>
-<h3>为什么叫「反向」</h3>
+<h3 id="为什么叫-反向">为什么叫「反向」</h3>
 <p>因为梯度的计算方向和数据流方向相反。数据从输入流向输出（前向），梯度从输出流向输入（反向）。每一层的梯度都依赖后一层的梯度，所以必须从后往前算。</p>
-<h3>梯度消失和梯度爆炸</h3>
+<h3 id="梯度消失和梯度爆炸">梯度消失和梯度爆炸</h3>
 <p>反向传播把梯度层层相乘。如果每层的梯度都小于1，乘几十层后梯度就趋近于0——<strong>梯度消失</strong>，前面的层学不到东西。如果每层梯度都大于1，乘几十层后梯度就爆炸——<strong>梯度爆炸</strong>，训练不稳定。这就是为什么深层网络需要残差连接、LayerNorm、好的初始化等技术来保证梯度顺畅传递（Transformer章节详细讲）。</p>
-<h3>PyTorch 自动帮你做</h3>
+<h3 id="pytorch-自动帮你做">PyTorch 自动帮你做</h3>
 <p>你不需要手动推导反向传播。PyTorch 的 <code>autograd</code> 会自动记录计算图，调用 <code>loss.backward()</code> 时自动用链式法则算出所有参数的梯度。你只需要定义前向传播，反向传播是免费的。</p>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>从「怎么高效算几百万个梯度」出发，我们发现数值微分太慢，于是用链式法则从后往前逐层算——反向传播。一次前向保存中间结果，一次反向算出所有梯度。这是神经网络训练的核心算法，也是深度学习能工作的基础。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -165,7 +166,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 autograd 跑一遍两层网络的反向传播，再手算 W2 的梯度与 PyTorch 结果对照。</p>
         </div>
-<h3>代码精读：08_backprop.py 核心</h3>
+<h3 id="代码精读-08backprop-py-核心">代码精读：08_backprop.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">x = torch.tensor(2.0, requires_grad=True)
@@ -181,16 +182,16 @@ print(x.grad)  # 20.0（链式法则自动完成）
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">前向算预测和 loss，反向用链式法则把误差逐层传回去</figcaption>
 </figure>
 <hr class="section-divider">
-<h3>链式法则</h3>
+<h3 id="链式法则">链式法则</h3>
 <p>如果 y = f(g(x))，那么 dy/dx = dy/dg × dg/dx。梯度像接力棒一样，从输出一层层传回输入。</p>
 <div class="callout">
           <strong>对应实验：</strong><span class="inline-code">labs/08_backprop.py</span>——用 autograd 跑两层网络，再手算 W2 的梯度，验证和 PyTorch 结果一致。
         </div>
-<h3>为什么叫反向传播？</h3>
+<h3 id="为什么叫反向传播">为什么叫反向传播？</h3>
 <p>前向传播：输入 → 层1 → 层2 → loss（从输入到输出）。</p>
 <p>反向传播：loss → 层2梯度 → 层1梯度（从输出往回传）。</p>
 <p>每一层只需要：记住前向时的输入和输出，收到后面传来的梯度，用链式法则算出自己参数的梯度，再把梯度继续往前传。</p>
-<h3>PyTorch 自动求导</h3>
+<h3 id="pytorch-自动求导">PyTorch 自动求导</h3>
 <p>你不需要手算梯度！只要设置 <code>requires_grad=True</code>，前向传播算出 loss，调用 <code>loss.backward()</code>，所有参数的 <code>.grad</code> 就自动填好了。优化器会读取梯度并更新参数。</p>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -208,7 +209,7 @@ print(x.grad)  # 20.0（链式法则自动完成）
 <li><strong>用 in-place 操作改中间张量</strong>。反向传播需要的前向值被覆盖，梯度算错或报错。</li>
 <li><strong>以为 <code>.grad</code> 是本轮梯度</strong>。它一直是累加值，必须配合清零才等于本轮。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能用链式法则手推一个两层网络的梯度；</li>
 <li>[ ] 能解释为什么前向要保存中间激活，代价是什么；</li>
@@ -235,6 +236,8 @@ print(x.grad)  # 20.0（链式法则自动完成）
 <a href="ch8.html">← 08 损失函数</a>
 <a href="ch10.html">10 完整神经网络 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-每个参数都手动算偏导">最小方案：每个参数都手动算偏导</a><a class="v1-toc-h3" href="#发现不足-数值微分太慢">发现不足：数值微分太慢</a><a class="v1-toc-h3" href="#迭代-链式法则-反向传播">迭代：链式法则 + 反向传播</a><a class="v1-toc-h3" href="#反向传播的两步">反向传播的两步</a><a class="v1-toc-h3" href="#为什么叫-反向">为什么叫「反向」</a><a class="v1-toc-h3" href="#梯度消失和梯度爆炸">梯度消失和梯度爆炸</a><a class="v1-toc-h3" href="#pytorch-自动帮你做">PyTorch 自动帮你做</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-08backprop-py-核心">代码精读：08backprop.py 核心</a><a class="v1-toc-h3" href="#链式法则">链式法则</a><a class="v1-toc-h3" href="#为什么叫反向传播">为什么叫反向传播？</a><a class="v1-toc-h3" href="#pytorch-自动求导">PyTorch 自动求导</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

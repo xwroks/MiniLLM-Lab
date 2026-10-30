@@ -97,6 +97,7 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">24 · 全景串讲</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 N-gram → FFNN → RNN/LSTM → Transformer 说出每代技术解决了什么死结、又留下什么</li><li>能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制，以及键值缓存（KV Cache）属于哪一层优化</li><li>能区分总参数与激活参数，并举出一个旧技术仍在用的例子</li></ul></div><div class="figure">
 <svg viewBox="0 0 750 130" xmlns="http://www.w3.org/2000/svg">
@@ -126,7 +127,7 @@
           </svg>
           <p class="figure-caption"><strong>图 24-1</strong> NLP技术演进时间线：每一代技术都解决了上一代的核心局限，最终汇聚到Transformer大模型</p>
         </div>
-<h3>一条主线：语言模型的演化史</h3>
+<h3 id="一条主线-语言模型的演化史">一条主线：语言模型的演化史</h3>
 <p>把所有技术串成一条线，你会发现每一代技术的出现，都是为了解决上一代技术的致命缺陷：</p>
 <div class="table-wrap">
 <table>
@@ -141,11 +142,11 @@
             </tbody>
           </table>
         </div>
-<h3>核心洞察</h3>
+<h3 id="核心洞察">核心洞察</h3>
 <p>每一代技术都不是凭空出现的，而是在前一代的「死结」上长出来的。理解了这个演化逻辑，你就理解了为什么大模型是今天这个样子——它不是某个天才的灵光一现，而是几十年技术迭代的必然结果。</p>
-<h3>从参数到能力</h3>
+<h3 id="从参数到能力">从参数到能力</h3>
 <p>Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。</p>
-<h3>三个坐标：表达能力、并行性、成本</h3>
+<h3 id="三个坐标-表达能力-并行性-成本">三个坐标：表达能力、并行性、成本</h3>
 <p>判断一个架构，别只看它「新不新」，把它放到三个坐标上看：</p>
 <ol>
 <li><strong>表达能力</strong>：能不能表示长距离、组合性的依赖。N-gram 只能看固定窗口，FFNN 窗口固定且组合数随词表指数膨胀，RNN 理论上能记任意长但梯度会衰减，Transformer 让任意两个位置直接相连。</li>
@@ -153,7 +154,7 @@
 <li><strong>成本</strong>：参数、显存、计算量。注意力的两两打分是 O(n²)，序列翻倍、打分矩阵就变四倍；KV Cache 让推理不必重算历史，但缓存本身随长度线性增长。</li>
 </ol>
 <p>把这三项放在一起看，所谓「代际」其实是三条曲线在不同硬件约束下的交点：GPU 并行算力便宜时，用 O(n²) 换并行是划算的；显存紧张、序列很长时，又要用稀疏注意力、线性注意力把 n² 压回去。同一个架构在不同约束下会有不同的最优实现，这也是为什么「哪种模型最好」没有脱离场景的答案。</p>
-<h3>旧技术为什么没有消失</h3>
+<h3 id="旧技术为什么没有消失">旧技术为什么没有消失</h3>
 <p>演化不是替换。N-gram 仍在输入法、拼写纠错和缓存里，因为它查表即可、延迟极低；RNN 仍在流式语音和低延迟场景里，因为它的状态可以边来边算，不需要等整个序列。判断该用哪一代，先问三个问题：序列有多长、延迟预算是多少、并发和显存哪个更紧张，再决定要不要为全局注意力付 n² 的代价。</p>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/model-evolution.svg" alt="语言模型演进" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
@@ -161,7 +162,7 @@
 </figure>
 ## 总结
 <p>四代模型不是简单的替换关系，而是每一步都在「表达能力、并行性、成本」之间重新取舍：N-gram 用统计换简单，FFNN 用连续表示换泛化，RNN 用隐状态换长依赖却输掉并行，Transformer 用注意力同时拿到全局依赖和并行，代价是 O(n²) 的计算与随长度增长的 KV Cache。理解这条主线，才能判断一个新架构到底在解决哪一维的问题，而不是只记住它的名字。</p>
-<h2>常见错误</h2>
+<h2 id="常见错误">常见错误</h2>
 <ul>
 <li><strong>把技术演化当成简单替换</strong>。N-gram 仍用在检索、拼写纠错和缓存里，RNN 仍用在流式与低延迟场景；新架构不是把旧技术全部淘汰。</li>
 <li><strong>把 Transformer 的成功只归因于注意力</strong>。数据规模、并行训练、残差与归一化、工程栈同样关键，缺一项都复现不出同样的效果。</li>
@@ -169,7 +170,7 @@
 <li><strong>以为 O(n²) 已经被解决</strong>。KV Cache、FlashAttention 优化的是常数和显存占用，标准注意力的两两交互仍是 O(n²)。</li>
 <li><strong>把「代际」理解成线性进步</strong>。每一代都是在特定约束下的取舍，换一个约束（显存、延迟、数据量），最优选择可能反过来。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能说出 N-gram、FFNN、RNN/LSTM、Transformer 各自解决什么死结、又留下什么；</li>
 <li>[ ] 能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制；</li>
@@ -196,6 +197,8 @@
 <a href="ch23.html">← 23 混合专家 MoE 与蒸馏</a>
 <a href="ch25.html">25 前沿与未来 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#一条主线-语言模型的演化史">一条主线：语言模型的演化史</a><a class="v1-toc-h3" href="#核心洞察">核心洞察</a><a class="v1-toc-h3" href="#从参数到能力">从参数到能力</a><a class="v1-toc-h3" href="#三个坐标-表达能力-并行性-成本">三个坐标：表达能力、并行性、成本</a><a class="v1-toc-h3" href="#旧技术为什么没有消失">旧技术为什么没有消失</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

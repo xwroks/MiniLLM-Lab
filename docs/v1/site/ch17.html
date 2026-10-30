@@ -97,6 +97,7 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">17 · Transformer 核心</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">Tokenizer 分词</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出仅编码器、仅解码器、编码器-解码器三种架构各自的注意力方向和典型任务（BERT / GPT / T5）</li><li>能解释因果掩码在训练时防止了什么，以及仅解码器为什么成为生成式主流</li><li>能说清编码器-解码器的交叉注意力如何把两侧连起来</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
@@ -126,31 +127,31 @@
           </svg>
           <p class="figure-caption"><strong>图 17-1</strong> 三种Transformer架构对比：仅Encoder（BERT）做理解，Encoder-Decoder（T5）做翻译，仅Decoder（GPT）做生成——当前大模型主流</p>
         </div>
-<h3>开场问题</h3>
+<h3 id="开场问题">开场问题</h3>
 <p>Transformer有三种架构：Encoder-Decoder、仅Encoder、仅Decoder。BERT是仅Encoder，GPT是仅Decoder，T5是Encoder-Decoder。同样基于Transformer，为什么BERT不能生成文章？为什么GPT成为了大模型的主流？</p>
-<h3>最小方案：完整的Encoder-Decoder</h3>
+<h3 id="最小方案-完整的encoder-decoder">最小方案：完整的Encoder-Decoder</h3>
 <p>原始Transformer论文用的是完整的Encoder-Decoder架构，用于机器翻译：</p>
 <ul>
 <li><strong>Encoder</strong>：读取源语言句子（如英语），用双向注意力理解每个词的上下文，输出一组「上下文表示」。</li>
 <li><strong>Decoder</strong>：逐词生成目标语言句子（如中文）。自注意力用因果掩码（只能看到之前的词），还有一个「交叉注意力」层，关注Encoder的输出。</li>
 </ul>
 <p>这种架构很适合翻译、摘要等「理解输入→生成输出」的任务。</p>
-<h3>发现不足：不是所有任务都需要Encoder-Decoder</h3>
+<h3 id="发现不足-不是所有任务都需要encoder-decoder">发现不足：不是所有任务都需要Encoder-Decoder</h3>
 <p>有些任务只需要「理解」，不需要「生成」——比如文本分类、情感分析、命名实体识别。有些任务只需要「生成」，输入就是前文。完整的Encoder-Decoder对这些任务来说太重了。</p>
-<h3>迭代一：仅Encoder（BERT）</h3>
+<h3 id="迭代一-仅encoder-bert">迭代一：仅Encoder（BERT）</h3>
 <p><strong>BERT</strong>只用Encoder，去掉了Decoder。它用双向注意力——每个词能看到左右所有词。这让BERT非常擅长「理解」任务：分类、问答、命名实体识别等。在GLUE等理解基准上，BERT大幅超越了之前的模型。</p>
 <p>但BERT不能直接生成文本——因为双向注意力意味着每个词能看到未来的词，而生成时未来的词还不存在。BERT的预训练任务是「掩码语言模型」（遮住一些词让模型猜），不是「下一个词预测」，所以它天生不是为生成设计的。</p>
-<h3>迭代二：仅Decoder（GPT）</h3>
+<h3 id="迭代二-仅decoder-gpt">迭代二：仅Decoder（GPT）</h3>
 <p><strong>GPT</strong>只用Decoder，去掉了Encoder和交叉注意力。它用因果注意力——每个词只能看到之前的词，不能看到未来的词。这正好符合「逐词生成」的需求：生成第t个词时，只能用前t-1个词。</p>
 <p>GPT的预训练任务就是「下一个词预测」——给定前文，预测下一个词。这和生成文本的过程完全一致，所以GPT天生擅长生成。</p>
-<h3>为什么GPT成为主流</h3>
+<h3 id="为什么gpt成为主流">为什么GPT成为主流</h3>
 <ol>
 <li><strong>通用性</strong>：「下一个词预测」是一个极其通用的任务——几乎所有NLP任务都可以转化为「给定输入，生成输出」。分类可以生成标签，问答可以生成答案，翻译可以生成译文。</li>
 <li><strong>规模化</strong>：GPT架构简单，容易扩展到更大的模型和更多的数据。GPT-3证明了「规模带来能力涌现」。</li>
 <li><strong>指令遵循</strong>：通过SFT和RLHF/DPO，GPT可以学会遵循人类指令，成为通用助手。</li>
 <li><strong>生态</strong>：GPT系列催生了大量开源模型（LLaMA、Qwen、Mistral等），形成了强大的生态。</li>
 </ol>
-<h3>三种架构对比</h3>
+<h3 id="三种架构对比">三种架构对比</h3>
 <div class="table-wrap">
 <table>
             <colgroup><col style="width:20%"><col style="width:25%"><col style="width:25%"><col style="width:30%"></colgroup>
@@ -162,9 +163,9 @@
             </tbody>
           </table>
         </div>
-<h3>本项目的选择</h3>
+<h3 id="本项目的选择">本项目的选择</h3>
 <p>LLM-Lab采用仅Decoder架构（GPT风格），因为这是当前大模型的主流，也是最适合教学的——从「下一个词预测」到完整的训练推理流程，逻辑清晰。模型架构在 <code>llm_lab/model/architecture.py</code> 中实现。</p>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>从「三种Transformer架构有什么区别」出发，我们理解了Encoder负责理解、Decoder负责生成。BERT用仅Encoder做理解，GPT用仅Decoder做生成。GPT因为通用性、规模化、指令遵循和生态优势成为主流。理解了架构选择，就能理解为什么今天的大模型都是GPT风格的Decoder-only架构。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -177,7 +178,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比双向注意力和因果注意力的区别，理解为什么Decoder能生成而Encoder不能。</p>
         </div>
-<h3>代码精读：16_encoder_decoder.py 核心</h3>
+<h3 id="代码精读-16encoderdecoder-py-核心">代码精读：16_encoder_decoder.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">seq_len = 6
@@ -210,7 +211,7 @@ for i in range(seq_len):
 <li><strong>encoder-decoder 的交叉注意力写错</strong>。Query 来自解码器、Key/Value 来自编码器，弄反了信息流就断了。</li>
 <li><strong>忘记位置编码或因果掩码</strong>。前者让模型分不清顺序，后者让解码器偷看答案。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能说出三种架构各自的注意力方向和典型任务；</li>
 <li>[ ] 能解释因果掩码在训练时防止了什么；</li>
@@ -237,6 +238,8 @@ for i in range(seq_len):
 <a href="ch16.html">← 16 Tokenizer 分词</a>
 <a href="ch18.html">18 预训练 Pretrain →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-完整的encoder-decoder">最小方案：完整的Encoder-Decoder</a><a class="v1-toc-h3" href="#发现不足-不是所有任务都需要encoder-decoder">发现不足：不是所有任务都需要Encoder-Decoder</a><a class="v1-toc-h3" href="#迭代一-仅encoder-bert">迭代一：仅Encoder（BERT）</a><a class="v1-toc-h3" href="#迭代二-仅decoder-gpt">迭代二：仅Decoder（GPT）</a><a class="v1-toc-h3" href="#为什么gpt成为主流">为什么GPT成为主流</a><a class="v1-toc-h3" href="#三种架构对比">三种架构对比</a><a class="v1-toc-h3" href="#本项目的选择">本项目的选择</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-16encoderdecoder-py-核心">代码精读：16encoderdecoder.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

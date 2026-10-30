@@ -97,6 +97,7 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch5"><div class="chapter-header"><span class="chapter-num">05 · 数学基础</span><h1>概率与交叉熵</h1><p class="chapter-subtitle">模型输出为什么能当概率</p></div><div class="chapter-meta"><span class="v1-badge">入门</span><span>⏱ 25 分钟</span><span>前置：<a href="ch4.html">梯度与梯度下降</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 softmax 和交叉熵公式，并说清正确类概率越低 loss 为什么越大</li><li>知道 softmax 为什么要先减去最大值</li><li>能说清温度 T 如何改变概率分布</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
@@ -120,13 +121,13 @@
           </svg>
           <p class="figure-caption"><strong>图 5-1</strong> Softmax vs 线性归一化：Softmax 用指数函数放大差距，让「最可能的词」概率突出</p>
         </div>
-<h3>开场问题</h3>
+<h3 id="开场问题">开场问题</h3>
 <p>大模型预测下一个词时，输出的不是「一个词」，而是词表里每个词的一个分数。这些分数有大有小，可能是负数，加起来也不等于1。但我们常说「模型认为下一个词是『苹果』的概率是30%」——分数是怎么变成概率的？「预测错了」又怎么变成一个可以优化的数字？</p>
-<h3>最小方案：分数最高的就是答案</h3>
+<h3 id="最小方案-分数最高的就是答案">最小方案：分数最高的就是答案</h3>
 <p>最朴素的想法：哪个词的分数最高，就预测哪个词。训练时，如果最高分的词是正确答案，就算对；否则就算错。</p>
-<h3>发现不足：只有「对/错」，没有「错得多离谱」</h3>
+<h3 id="发现不足-只有-对-错-没有-错得多离谱">发现不足：只有「对/错」，没有「错得多离谱」</h3>
 <p>这种方案有两个问题：第一，只有对和错两种状态，无法区分「差一点就对了」和「完全离谱」——模型不知道该往哪个方向调整。第二，不可导——「选最高分」这个操作无法用梯度下降优化（梯度是0或不存在）。我们需要一个平滑的、可导的指标，来衡量「预测得有多好」。</p>
-<h3>迭代第一步：Softmax 把分数变成概率</h3>
+<h3 id="迭代第一步-softmax-把分数变成概率">迭代第一步：Softmax 把分数变成概率</h3>
 <p><strong>Softmax</strong>把任意分数变成加起来等于1的概率。公式很简单：每个分数取指数，再除以所有指数之和。</p>
 <div class="callout callout-tip">
 <div class="callout-title">手算 Softmax</div>
@@ -136,7 +137,7 @@
           <p style="margin:0">概率：[7.39/11.11, 2.72/11.11, 1.00/11.11] = [66.5%, 24.5%, 9.0%]</p>
         </div>
 <p>Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都有机会。而且指数函数会放大差距——分数差一点，概率可能差很多。这让模型更「自信」地选择正确答案。</p>
-<h3>迭代第二步：交叉熵衡量「预测得有多好」</h3>
+<h3 id="迭代第二步-交叉熵衡量-预测得有多好">迭代第二步：交叉熵衡量「预测得有多好」</h3>
 <p>有了概率，怎么衡量预测得好不好？<strong>交叉熵损失</strong>（Cross-Entropy Loss）的公式很简单：<code>loss = -log(正确答案的概率)</code>。</p>
 <div class="callout callout-tip">
 <div class="callout-title">数字感受一下</div>
@@ -146,11 +147,11 @@
           <p style="margin:0">正确答案概率 0.01 → loss = -log(0.01) = 4.61（非常差，需要大幅调整）</p>
         </div>
 <p>交叉熵的直觉：模型对正确答案越有信心（概率越高），损失越小；越没信心，损失越大。而且 -log 函数在概率接近0时会急剧增大，给模型强烈的信号「你错得很离谱，赶紧改」。</p>
-<h3>为什么用交叉熵而不是其他指标</h3>
+<h3 id="为什么用交叉熵而不是其他指标">为什么用交叉熵而不是其他指标</h3>
 <p>交叉熵不是随便选的，它有深刻的概率论基础。从最大似然估计出发：我们希望模型分配给正确答案的概率最大，等价于最小化 -log(正确答案概率)。这就是交叉熵。它天然适合分类问题，而且梯度形式简单（预测概率 - 真实概率），计算高效。</p>
-<h3>从频率到概率：一个历史脉络</h3>
+<h3 id="从频率到概率-一个历史脉络">从频率到概率：一个历史脉络</h3>
 <p>最早人们用「频率」来估计概率——抛硬币100次，正面60次，就说正面概率是0.6。但语言模型不可能把所有句子都数一遍（组合太多了），于是用模型来「估计」概率。Softmax把模型输出变成合理的概率分布，交叉熵衡量这个分布和真实分布的差距。训练就是不断缩小这个差距。</p>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>从「分数怎么变成概率」和「怎么衡量预测好坏」出发，我们发明了 Softmax（把分数变成概率）和交叉熵（衡量预测和真实的差距）。大模型的训练目标就是最小化交叉熵——让模型给正确答案分配尽可能高的概率。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -163,7 +164,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算 Softmax 和交叉熵，对比好预测和差预测的损失。</p>
         </div>
-<h3>代码精读：04_probability.py 核心</h3>
+<h3 id="代码精读-04probability-py-核心">代码精读：04_probability.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">logits = torch.tensor([2.5, 1.0, 0.5, 3.0, -1.0])  # 模型原始输出
@@ -191,7 +192,7 @@ uv run python labs/18_softmax.py</code></pre>
 <li><strong>多分类里混用 sigmoid</strong>。sigmoid 让各类概率独立，加起来不等于 1；多分类要用 softmax。</li>
 <li><strong>只看 loss 不看分布</strong>。loss 正常但输出全是同一个类，说明模型塌缩了。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能写出 softmax 公式，并解释为什么要减去最大值；</li>
 <li>[ ] 能手算三个分数的 softmax，并说明温度 T 如何改变分布形状；</li>
@@ -218,6 +219,8 @@ uv run python labs/18_softmax.py</code></pre>
 <a href="ch4.html">← 04 梯度与梯度下降</a>
 <a href="ch6.html">06 单个神经元 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-分数最高的就是答案">最小方案：分数最高的就是答案</a><a class="v1-toc-h3" href="#发现不足-只有-对-错-没有-错得多离谱">发现不足：只有「对/错」，没有「错得多离谱」</a><a class="v1-toc-h3" href="#迭代第一步-softmax-把分数变成概率">迭代第一步：Softmax 把分数变成概率</a><a class="v1-toc-h3" href="#迭代第二步-交叉熵衡量-预测得有多好">迭代第二步：交叉熵衡量「预测得有多好」</a><a class="v1-toc-h3" href="#为什么用交叉熵而不是其他指标">为什么用交叉熵而不是其他指标</a><a class="v1-toc-h3" href="#从频率到概率-一个历史脉络">从频率到概率：一个历史脉络</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-04probability-py-核心">代码精读：04probability.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

@@ -109,6 +109,7 @@ def render_markdown(body: str) -> str:
     先把围栏替换成代码卡片，再把行内反引号转成 <code>。
     """
     tokens = MD.parse(body)
+    _extract_headings(tokens)
     for token in tokens:
         if token.type != "html_block":
             continue
@@ -120,6 +121,61 @@ def render_markdown(body: str) -> str:
         if "`" in token.content:
             token.content = render_inline_code(token.content)
     return MD.renderer.render(tokens, MD.options, {})
+
+
+def _plain_heading(text: str) -> str:
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"`([^`]*)`", r"\1", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"[*_~]", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _heading_slug(text: str) -> str:
+    slug = re.sub(r"[^\w\u4e00-\u9fff-]+", "-", text.lower()).strip("-")
+    return slug or "section"
+
+
+def _extract_headings(tokens) -> list[dict]:
+    """给 h2/h3 加锚点，并返回目录条目；同页重复标题自动加序号。"""
+    headings: list[dict] = []
+    used: set[str] = set()
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open" or token.tag not in ("h2", "h3"):
+            continue
+        inline = tokens[index + 1] if index + 1 < len(tokens) else None
+        text = _plain_heading(inline.content if inline else "")
+        base = _heading_slug(text)
+        slug = base
+        suffix = 2
+        while slug in used:
+            slug = f"{base}-{suffix}"
+            suffix += 1
+        used.add(slug)
+        token.attrSet("id", slug)
+        headings.append({"level": int(token.tag[1]), "text": text, "id": slug})
+    return headings
+
+
+def markdown_headings(body: str) -> list[dict]:
+    return _extract_headings(MD.parse(body))
+
+
+def toc_block(headings: list[dict]) -> str:
+    if not headings:
+        return ""
+    parts = [
+        '<aside class="v1-toc">',
+        '<div class="v1-toc-title">本页目录</div>',
+        '<nav class="v1-toc-nav">',
+    ]
+    for item in headings:
+        level = "v1-toc-h2" if item["level"] == 2 else "v1-toc-h3"
+        parts.append(
+            f'<a class="{level}" href="#{html.escape(item["id"])}">{html.escape(item["text"])}</a>'
+        )
+    parts += ["</nav>", "</aside>"]
+    return "".join(parts)
 
 
 def read_source(path: Path) -> tuple[dict, str]:
@@ -217,8 +273,15 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
     return "\n".join(parts)
 
 
-def page_shell(title: str, chapters: list[dict], current: str | None, content: str) -> str:
+def page_shell(
+    title: str,
+    chapters: list[dict],
+    current: str | None,
+    content: str,
+    toc: str = "",
+) -> str:
     current_attr = html.escape(current or "")
+    toc_class = " v1-main-inner--toc" if toc else ""
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -234,8 +297,11 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
 <div class="v1-layout">
 {sidebar(chapters, current)}
 <main class="v1-main">
+<div class="v1-main-inner{toc_class}">
 <div class="v1-content">
 {content}
+</div>
+{toc}
 </div>
 </main>
 </div>
@@ -373,6 +439,8 @@ def chapter_body(chapter: dict) -> str:
 
 def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
     lookup = {item["id"]: item for item in chapters}
+    headings = markdown_headings(chapter["_body"]) if chapter.get("format") == "markdown" else []
+    toc = toc_block(headings)
     if chapter["id"] == "basics":
         body = rewrite_for_site(chapter_body(chapter))
         content = (
@@ -413,7 +481,7 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
         pager.append('<span><a href="exercises.html">去练习索引 →</a></span>')
     pager.append("</nav>")
     content += "\n" + "\n".join(pager)
-    return page_shell(str(chapter["title"]), chapters, chapter["id"], content)
+    return page_shell(str(chapter["title"]), chapters, chapter["id"], content, toc=toc)
 
 
 def index_page(chapters: list[dict]) -> str:

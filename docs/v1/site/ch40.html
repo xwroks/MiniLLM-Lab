@@ -97,19 +97,20 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch40"><div class="chapter-header"><span class="chapter-num">40 · LLM-Lab设计与实现</span><h1>评估</h1><p class="chapter-subtitle">指标口径比模型更影响结论</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch38.html">训练</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清“按 batch 平均”与“按有效 token 加权”的差异，并手算一个例子</li><li>能正确计算 perplexity，并解释为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch40"><div class="chapter-header"><span class="chapter-num">40 · LLM-Lab设计与实现</span><h1>评估</h1><p class="chapter-subtitle">指标口径比模型更影响结论</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch38.html">训练</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清“按 batch 平均”与“按有效 token 加权”的差异，并手算一个例子</li><li>能正确计算 perplexity，并解释为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><h3 id="开场问题">开场问题</h3>
 <p>训练跑起来了，接下来要回答“模型好不好”。</p>
 <p>同一个模型，换个平均方式，loss 能差出 0.8——足以让两条实验曲线看起来完全不同。
 大多数“这版不如上版”的判断，问题不在模型，而在<strong>口径</strong>。</p>
-<h3>最小方案：把所有 loss 平均一下</h3>
+<h3 id="最小方案-把所有-loss-平均一下">最小方案：把所有 loss 平均一下</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">loss = sum(batch_losses) / len(batch_losses)
 </code></pre>
 </div><p>这是“按 batch 平均”。它假设每个 batch 同等重要，但 batch 的有效 token 数并不相同：
 一个 100 token 的 batch 与一个 10 token 的 batch 被赋予相同权重，后者被放大了 10 倍。</p>
-<h3>设计：三个指标，两个陷阱</h3>
+<h3 id="设计-三个指标-两个陷阱">设计：三个指标，两个陷阱</h3>
 <table>
 <thead>
 <tr>
@@ -136,7 +137,7 @@
 </tr>
 </tbody>
 </table>
-<h3>陷阱一：分母是谁</h3>
+<h3 id="陷阱一-分母是谁">陷阱一：分母是谁</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">按 batch 平均： (1.0 + 3.0) / 2            = 2.00
@@ -145,28 +146,28 @@
 </div><p>后者才是“模型在每个 token 上的平均表现”。有效 token 指 <code>labels != -100</code> 的位置：
 SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100，
 所以不能用 <code>batch_size × seq_len</code> 当分母。</p>
-<h3>陷阱二：perplexity 的指数</h3>
+<h3 id="陷阱二-perplexity-的指数">陷阱二：perplexity 的指数</h3>
 <p><code>exp(loss)</code> 在 loss 正常时很小，但模型坏掉或数据错位时 loss 可能到几十，
 <code>exp(50)</code> 直接溢出成 <code>inf</code>，报告就坏了。做法是给指数设上限（例如 20，
 <code>safe_perplexity</code> 就是这么做的）；报告里用 <code>perplexity_truncated</code> 记这个标志，
 方便判断这条 perplexity 还能不能用来横向比较。如果 loss 本身是 NaN/Inf，
 <code>safe_perplexity</code> 直接报错、不生成报告——那已经不是“截断”能解释的问题。
 <code>perplexity_truncated</code> 是增量字段，报告的 <code>schema_version</code> 仍为 1；消费方应容忍未知键。</p>
-<h3>偏好准确率：只比大小</h3>
+<h3 id="偏好准确率-只比大小">偏好准确率：只比大小</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">accuracy = count(chosen &gt; rejected) / N
 </code></pre>
 </div><p>注意“严格”：相等算没学会，不计入。也不要用平均分差——差值的量纲会随 beta 变化，
 准确率则稳定。</p>
-<h3>实现</h3>
+<h3 id="实现">实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/37_evaluation.py
 </code></pre>
 </div><p>Lab 对照两种平均（2.00 vs 1.18）、验证 perplexity 定义与截断、算一组偏好准确率，
 并把报告写成 JSON 再读回校验。</p>
-<h3>本项目的实现（指路）</h3>
+<h3 id="本项目的实现-指路">本项目的实现（指路）</h3>
 <table>
 <thead>
 <tr>
@@ -197,18 +198,18 @@ SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100�
 </tr>
 </tbody>
 </table>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>评估的第一个坑不是模型，是分母。按有效 token 加权才接近“每个 token 的平均表现”；
 perplexity 是 loss 的指数，必须防溢出；偏好准确率看严格大小，不看分差。
 把指标写成报告而不是日志，才能让“这版到底是多少”可复现。</p>
-<h2>常见错误</h2>
+<h2 id="常见错误">常见错误</h2>
 <ul>
 <li><strong>用 <code>batch_size × seq_len</code> 当分母</strong>。padding 与问句被算进去，loss 系统性偏低。</li>
 <li><strong>perplexity 直接 <code>exp</code></strong>。loss 异常时溢出成 <code>inf</code>。</li>
 <li><strong>偏好准确率用大于等于</strong>。相等被当成学会，指标虚高。</li>
 <li><strong>报告只写日志</strong>。回头无法复现“当时到底是哪个数”。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能解释为什么按 token 加权更接近真实表现；</li>
 <li>[ ] 知道 SFT 的有效 token 是哪些位置；</li>
@@ -233,6 +234,8 @@ perplexity 是 loss 的指数，必须防溢出；偏好准确率看严格大小
 <a href="ch39.html">← 39 恢复</a>
 <a href="ch41.html">41 服务 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-把所有-loss-平均一下">最小方案：把所有 loss 平均一下</a><a class="v1-toc-h3" href="#设计-三个指标-两个陷阱">设计：三个指标，两个陷阱</a><a class="v1-toc-h3" href="#陷阱一-分母是谁">陷阱一：分母是谁</a><a class="v1-toc-h3" href="#陷阱二-perplexity-的指数">陷阱二：perplexity 的指数</a><a class="v1-toc-h3" href="#偏好准确率-只比大小">偏好准确率：只比大小</a><a class="v1-toc-h3" href="#实现">实现</a><a class="v1-toc-h3" href="#本项目的实现-指路">本项目的实现（指路）</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

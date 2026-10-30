@@ -97,8 +97,9 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch25"><div class="chapter-header"><span class="chapter-num">25 · 前沿展望</span><h1>前沿与未来</h1><p class="chapter-subtitle">大模型之后，往哪里走</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 20 分钟</span><span>前置：<a href="ch24.html">四代语言模型串讲</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出长上下文、多模态、智能体（Agent）各自扩展了什么能力、边界在哪</li><li>能解释基准测试（benchmark）分数为什么不能代表可用性，并说出评估要看的维度</li><li>能判断一个新方向是在解决能力问题还是成本问题，并给出自己的学习优先级</li></ul></div><h3>当下最活跃的研究方向</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch25"><div class="chapter-header"><span class="chapter-num">25 · 前沿展望</span><h1>前沿与未来</h1><p class="chapter-subtitle">大模型之后，往哪里走</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 20 分钟</span><span>前置：<a href="ch24.html">四代语言模型串讲</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出长上下文、多模态、智能体（Agent）各自扩展了什么能力、边界在哪</li><li>能解释基准测试（benchmark）分数为什么不能代表可用性，并说出评估要看的维度</li><li>能判断一个新方向是在解决能力问题还是成本问题，并给出自己的学习优先级</li></ul></div><h3 id="当下最活跃的研究方向">当下最活跃的研究方向</h3>
 <h4>1. 高效推理</h4>
 <p>大模型推理成本高，是落地的最大障碍。研究方向包括：模型压缩（量化、剪枝、蒸馏）、KV 缓存优化、推测解码（Speculative Decoding）、分页注意力（PagedAttention）等。目标是用更少的显存和算力，跑出同样好的结果。</p>
 <h4>2. 长上下文</h4>
@@ -111,18 +112,18 @@
 <p>当前大模型在简单推理上表现不错，但复杂数学、逻辑推理仍然容易出错。o1、DeepSeek-R1 等推理模型通过「思维链」和强化学习，展示了更强的推理能力。让模型学会「思考」而不只是「模仿」，是重要方向。</p>
 <h4>6. 小模型路线</h4>
 <p>不是所有场景都需要千亿参数模型。小模型（7B 以下）在特定任务上可以媲美大模型，而且推理成本低、可以本地部署。Phi、Gemma、Qwen 等小模型展示了「小而精」的路线。</p>
-<h3>可能的演变方向</h3>
+<h3 id="可能的演变方向">可能的演变方向</h3>
 <ul>
 <li><strong>端侧 AI</strong>：模型越来越小，手机、PC 本地就能跑，隐私和延迟问题迎刃而解</li>
 <li><strong>AI 科学家</strong>：AI 不只是工具，还能自己提出假设、设计实验、发现新知识</li>
 <li><strong>世界模型</strong>：让 AI 理解物理世界的规律，像人一样预测行动的后果</li>
 <li><strong>对齐与安全</strong>：模型越强，越需要确保它的目标与人类一致，避免失控</li>
 </ul>
-<h3>benchmark 能说明什么、不能说明什么</h3>
+<h3 id="benchmark-能说明什么-不能说明什么">benchmark 能说明什么、不能说明什么</h3>
 <p>榜单适合做粗筛，不适合做结论。常见问题有三类：<strong>数据污染</strong>（测试题出现在预训练语料里，分数虚高）、<strong>过拟合</strong>（针对榜单格式调 prompt，换个问法就崩）、<strong>任务错位</strong>（榜单考的是选择题，你的业务要的是长文档抽取）。更可靠的评估是拿你的真实任务做小规模盲测，同时记录正确率、延迟、成本和失败案例；benchmark 只用来判断「值不值得进一步试」。</p>
-<h3>给学习者的建议</h3>
+<h3 id="给学习者的建议">给学习者的建议</h3>
 <p>技术会不断迭代，但基础不会变。向量、矩阵、梯度、概率、神经网络、注意力——这些是所有新技术的共同基础。把基础打牢，无论技术怎么变，你都能快速跟上。</p>
-<h3>一个方向值不值得跟：三个筛子</h3>
+<h3 id="一个方向值不值得跟-三个筛子">一个方向值不值得跟：三个筛子</h3>
 <p>遇到新论文或新模型，先用三个筛子过一遍，再决定要不要投入时间：</p>
 <ol>
 <li><strong>它解决的是能力还是成本</strong>：能力问题（做不到）和成本问题（做得到但太贵）需要完全不同的验证方式。前者看失败案例是否真的消失，后者看单位请求的成本、延迟和吞吐。</li>
@@ -130,16 +131,16 @@
 <li><strong>它的代价落在哪里</strong>：长上下文换来的是显存和首 token 延迟，Agent 换来的是多步调用的费用和错误累积，量化换来的是精度损失。任何收益都有对应的账单，先找到账单再决定是否接受。</li>
 </ol>
 <p>举例：把上下文从 8K 拉到 128K，看起来是纯收益，但注意力成本、KV Cache 显存和检索精度都会随长度变化；如果你的任务其实只需要 4K，多出来的窗口只是把成本和噪声一起放大。判断标准永远是「在你的任务上测过」，而不是「榜单上更高」。</p>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>前沿方向看起来很多，但大多在回答三个问题：能不能处理更多信息（长上下文、多模态）、能不能做更多步骤（Agent、工具）、能不能更便宜（量化、MoE、蒸馏）。对学习者来说，先把注意力、训练流程和评估这三块打通，再挑一个方向深入，比追每一个新名词更有效。</p>
-<h2>常见错误</h2>
+<h2 id="常见错误">常见错误</h2>
 <ul>
 <li><strong>把 demo 当能力</strong>。精心挑选的演示看不出失败率和边界条件。</li>
 <li><strong>只看 benchmark 排名</strong>。榜单可能被污染或过拟合，也和你的任务分布不一致。</li>
 <li><strong>忽略成本、延迟与合规</strong>。能答对但贵十倍、慢三倍，业务上同样不可用。</li>
 <li><strong>追新方向却不打基础</strong>。注意力、优化、评估这些基础没打通，新名词只会增加焦虑。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能说出长上下文、多模态、Agent 各自扩展了什么能力、边界在哪；</li>
 <li>[ ] 能解释 benchmark 分数为什么不能直接代表可用性；</li>
@@ -166,6 +167,8 @@
 <a href="ch24.html">← 24 四代语言模型串讲</a>
 <a href="ch26.html">26 评估与基准 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#当下最活跃的研究方向">当下最活跃的研究方向</a><a class="v1-toc-h3" href="#可能的演变方向">可能的演变方向</a><a class="v1-toc-h3" href="#benchmark-能说明什么-不能说明什么">benchmark 能说明什么、不能说明什么</a><a class="v1-toc-h3" href="#给学习者的建议">给学习者的建议</a><a class="v1-toc-h3" href="#一个方向值不值得跟-三个筛子">一个方向值不值得跟：三个筛子</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

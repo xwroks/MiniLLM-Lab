@@ -97,6 +97,7 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10"><div class="chapter-header"><span class="chapter-num">10 · 神经网络</span><h1>完整神经网络</h1><p class="chapter-subtitle">把零件组装起来，让它自己学</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch9.html">反向传播</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写训练循环四步，并说清训练集和验证集各用来做什么</li><li>能根据训练/验证（train/val）曲线判断欠拟合、过拟合和正常收敛</li><li>能说出至少三种缓解过拟合的方法及其代价</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
@@ -118,11 +119,11 @@
           </svg>
           <p class="figure-caption"><strong>图 10-1</strong> 过拟合：训练集Loss持续下降，但验证集Loss开始上升。需要早停、Dropout、权重衰减等手段防治</p>
         </div>
-<h3>开场问题</h3>
+<h3 id="开场问题">开场问题</h3>
 <p>前面几章攒齐了零件：神经元、激活函数、损失函数、梯度下降、反向传播。现在把它们组装成一个完整的神经网络，让它从数据中自己学习。「训练」到底在做什么？一个网络是怎么从「随机乱猜」变成「准确预测」的？</p>
-<h3>最小方案：一个最简单的网络</h3>
+<h3 id="最小方案-一个最简单的网络">最小方案：一个最简单的网络</h3>
 <p>先从最小可运行的网络开始：输入 1 个数 → 线性层（1 个权重 + 1 个偏置）→ 输出 1 个数，让它学会 y = 2x + 1。它只有 2 个参数，但已经包含完整训练循环的所有要素。真实任务只是把规模放大：比如 MNIST 手写数字识别是 28×28=784 个像素输入、128 个隐藏神经元、10 个输出（对应 0-9）。</p>
-<h3>训练的完整循环</h3>
+<h3 id="训练的完整循环">训练的完整循环</h3>
 <p>训练就是不断重复这四步：</p>
 <ol>
 <li><strong>前向传播</strong>：输入数据，逐层计算，得到预测输出。</li>
@@ -131,10 +132,10 @@
 <li><strong>更新参数</strong>：优化器（如Adam）用梯度更新所有权重和偏置。</li>
 </ol>
 <p>重复足够多步（实验里是 100 步），损失会越来越小，预测会越来越准。</p>
-<h3>发现不足：过拟合——训练集很准，测试集很差</h3>
+<h3 id="发现不足-过拟合-训练集很准-测试集很差">发现不足：过拟合——训练集很准，测试集很差</h3>
 <p>如果网络足够大、训练足够久，它能把训练集背下来——训练准确率100%。但遇到没见过的新数据，表现反而很差。这叫<strong>过拟合（Overfitting）</strong>——模型记住了训练数据的细节和噪音，而不是学到了通用规律。</p>
 <p>实践上会把数据切成<strong>训练集</strong>和<strong>验证集</strong>：训练集用来算梯度、更新参数；验证集只做前向计算，不参与更新，用来判断模型是否真的学到规律。实验里模型只在 x=0~4 上训练，最后用没见过的 x=5、10 检查误差，就是一次最简单的泛化验证。</p>
-<h3>迭代：防止过拟合的技术</h3>
+<h3 id="迭代-防止过拟合的技术">迭代：防止过拟合的技术</h3>
 <ul>
 <li><strong>更多数据</strong>：最根本的方法，数据越多越不容易过拟合。</li>
 <li><strong>Dropout</strong>：训练时随机「关掉」一部分神经元，强迫网络不依赖任何单个神经元。</li>
@@ -142,16 +143,16 @@
 <li><strong>早停（Early Stopping）</strong>：在验证集上监控性能，一旦开始下降就停止训练。</li>
 <li><strong>数据增强</strong>：对训练数据做随机变换（旋转、裁剪等），人为增加数据多样性。</li>
 </ul>
-<h3>训练中的常见问题</h3>
+<h3 id="训练中的常见问题">训练中的常见问题</h3>
 <ul>
 <li><strong>欠拟合</strong>：模型太简单或训练不够，训练集和测试集都差。解决：增大模型、训练更久。</li>
 <li><strong>损失不下降</strong>：学习率太大（跳过最优点）或太小（走不动），或数据有问题。</li>
 <li><strong>梯度爆炸</strong>：损失变成NaN。解决：梯度裁剪（限制梯度的最大范数）。</li>
 <li><strong>训练慢</strong>：学习率太小、初始化不好、没用GPU加速。</li>
 </ul>
-<h3>从神经网络到大模型</h3>
+<h3 id="从神经网络到大模型">从神经网络到大模型</h3>
 <p>一个普通的神经网络和大模型（GPT）本质上是一样的——都是层叠的线性变换+激活函数，用梯度下降训练。区别在于：大模型用了Transformer架构（注意力机制），参数量更大（几十亿到几万亿），训练数据更多（万亿token）。但最基本的训练循环——前向、算损失、反向、更新参数——完全相同。</p>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>把神经元、激活函数、损失函数、梯度下降、反向传播组装起来，就是一个完整的神经网络。训练就是重复「前向→算损失→反向→更新参数」的循环。主要挑战是过拟合，用Dropout、权重衰减、早停等技术应对。理解了这个循环，就理解了所有深度学习模型的训练方式。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -164,7 +165,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">从零构建一个两层神经网络，在简单数据集上训练，观察loss下降和准确率提升，理解完整训练循环。</p>
         </div>
-<h3>代码精读：09_neural_network.py 核心</h3>
+<h3 id="代码精读-09neuralnetwork-py-核心">代码精读：09_neural_network.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">class TinyNet(nn.Module):
@@ -210,7 +211,7 @@ for step in range(100):
 <li><strong>只报最后一个 epoch</strong>。最后一个不一定最好，按验证集选 checkpoint 才是常规做法。</li>
 <li><strong>数据泄漏</strong>。同一样本、同一用户或近重复文本同时出现在训练和验证里，分数虚高。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能默写训练循环四步，并指出验证循环少了哪两步；</li>
 <li>[ ] 能解释 <code>train()</code> 与 <code>eval()</code> 对 Dropout、BatchNorm 的影响；</li>
@@ -237,6 +238,8 @@ for step in range(100):
 <a href="ch9.html">← 09 反向传播</a>
 <a href="ch11.html">11 N-gram 语言模型 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-一个最简单的网络">最小方案：一个最简单的网络</a><a class="v1-toc-h3" href="#训练的完整循环">训练的完整循环</a><a class="v1-toc-h3" href="#发现不足-过拟合-训练集很准-测试集很差">发现不足：过拟合——训练集很准，测试集很差</a><a class="v1-toc-h3" href="#迭代-防止过拟合的技术">迭代：防止过拟合的技术</a><a class="v1-toc-h3" href="#训练中的常见问题">训练中的常见问题</a><a class="v1-toc-h3" href="#从神经网络到大模型">从神经网络到大模型</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-09neuralnetwork-py-核心">代码精读：09neuralnetwork.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

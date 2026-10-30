@@ -97,6 +97,7 @@
 </nav>
 </aside>
 <main class="v1-main">
+<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">20 · 训练全流程</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
@@ -116,26 +117,26 @@
           </svg>
           <p class="figure-caption"><strong>图 20-1</strong> DPO偏好对：同一个问题，人类更喜欢的回答（Chosen）和不喜欢的回答（Rejected），让模型学会偏好</p>
         </div>
-<h3>开场问题</h3>
+<h3 id="开场问题">开场问题</h3>
 <p>SFT后的模型能回答问题了，但回答可能很啰嗦、可能有偏见、可能不够安全。比如你问「1+1等于几」，它可能回答「1+1等于2。这是一个基础的数学问题，在十进制下...」——正确但啰嗦。怎么让模型的回答更符合人类偏好——简洁、有用、安全？</p>
-<h3>最小方案：RLHF（强化学习人类反馈）</h3>
+<h3 id="最小方案-rlhf-强化学习人类反馈">最小方案：RLHF（强化学习人类反馈）</h3>
 <p>最早的方法是<strong>RLHF</strong>：先训练一个「奖励模型」，给模型的回答打分（人类觉得好的回答分高），然后用强化学习（PPO）让模型最大化奖励分数。这就是InstructGPT和ChatGPT用的方法。</p>
-<h3>发现不足：RLHF太复杂</h3>
+<h3 id="发现不足-rlhf太复杂">发现不足：RLHF太复杂</h3>
 <p>RLHF有三个阶段：SFT→训练奖励模型→PPO强化学习。每个阶段都需要大量工程调优，PPO训练不稳定，奖励模型容易被「钻空子」（模型学会讨好奖励模型而不是真正变好）。有没有更简单的方法？</p>
-<h3>迭代：DPO（直接偏好优化）</h3>
+<h3 id="迭代-dpo-直接偏好优化">迭代：DPO（直接偏好优化）</h3>
 <p>2023年提出的<strong>DPO</strong>（Direct Preference Optimization）把偏好对齐简化成了一个分类问题。核心思想：给模型看「同一个问题的两个回答，一个人类更喜欢（chosen），一个不喜欢（rejected）」，让模型增加给chosen回答的概率、减少给rejected回答的概率。</p>
 <div class="callout callout-tip">
 <div class="callout-title">DPO的直觉</div>
           <p style="margin:0">不需要奖励模型，不需要强化学习。直接用「偏好对」来微调模型：让好回答的概率变高，坏回答的概率变低。一个损失函数搞定，和普通的监督微调一样简单稳定。</p>
         </div>
-<h3>DPO的数据</h3>
+<h3 id="dpo的数据">DPO的数据</h3>
 <p>DPO需要「偏好对」数据：同一个prompt，有两个回答，标注哪个更好。可以来自：</p>
 <ul>
 <li><strong>人类标注</strong>：让人比较两个回答，选更好的。质量高但贵。</li>
 <li><strong>AI标注</strong>：用GPT-4等强模型来比较和选择。成本低，质量不错。</li>
 <li><strong>隐式反馈</strong>：用户点击、复制、停留时间等行为数据。</li>
 </ul>
-<h3>DPO vs RLHF</h3>
+<h3 id="dpo-vs-rlhf">DPO vs RLHF</h3>
 <div class="table-wrap">
 <table>
             <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
@@ -148,7 +149,7 @@
             </tbody>
           </table>
         </div>
-<h3>参考模型：给「变好」设一个锚点</h3>
+<h3 id="参考模型-给-变好-设一个锚点">参考模型：给「变好」设一个锚点</h3>
 <p>DPO 的损失可以写成（简化版，忽略常数）：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -167,7 +168,7 @@
 <li>缓存必须和当前 tokenizer、chat template、checkpoint 严格对应，换其中任何一个都要重算；</li>
 <li>显存上多一份前向，但比 RLHF 的奖励模型 + PPO 便宜得多。</li>
 </ul>
-<h3>beta：约束的松紧</h3>
+<h3 id="beta-约束的松紧">beta：约束的松紧</h3>
 <p><code>β</code> 控制「允许偏离参考模型多远」：</p>
 <ul>
 <li><strong>β 太小</strong>（如 0.01）：约束几乎消失，模型会猛优化偏好数据，容易过拟合、语言能力退化；</li>
@@ -181,9 +182,9 @@
 <li>留出偏好集上的准确率；</li>
 <li>通用能力（问答、写作）有没有回退。</li>
 </ol>
-<h3>本项目的DPO</h3>
+<h3 id="本项目的dpo">本项目的DPO</h3>
 <p>LLM-Lab实现了DPO偏好对齐：准备偏好对数据→计算DPO损失→微调。用 <code>uv run LLM-Lab train dpo</code> 开始偏好对齐。</p>
-<h3>三阶段训练总结</h3>
+<h3 id="三阶段训练总结">三阶段训练总结</h3>
 <p>大模型的训练是三个阶段：</p>
 <ol>
 <li><strong>预训练</strong>：看海量文本，学会「接话」——获得通用语言能力。</li>
@@ -219,9 +220,9 @@
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 38 章：训练</a>、<a href="ch39.html">第 39 章：恢复</a>。</p>
 </div>
-<h2>总结</h2>
+<h2 id="总结">总结</h2>
 <p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
-<h2>常见错误</h2>
+<h2 id="常见错误">常见错误</h2>
 <ul>
 <li><strong>参考模型没有冻结</strong>。<code>π_ref</code> 跟着一起更新，锚点就没了，DPO 退化成不稳定的自博弈。</li>
 <li><strong>把同一个模型同时当 <code>π</code> 和 <code>π_ref</code></strong>。比值恒为 1，loss 没有梯度信号。</li>
@@ -230,7 +231,7 @@
 <li><strong><code>β</code> 取极端值</strong>。太小会过拟合偏好数据、语言能力退化；太大则几乎学不动。</li>
 <li><strong>忽略长度偏差</strong>。如果 chosen 平均比 rejected 长 40%，模型很可能只学到「越长越好」，而不是内容更好。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="自检">自检</h2>
 <ul>
 <li>[ ] 能写出 DPO 比较的是「相对参考模型的概率提升」，而不是绝对概率；</li>
 <li>[ ] 能解释 <code>π_ref</code> 为什么必须冻结，以及不冻结会发生什么；</li>
@@ -257,6 +258,8 @@
 <a href="ch19.html">← 19 监督微调 SFT</a>
 <a href="ch21.html">21 推理与部署 →</a>
 </nav>
+</div>
+<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-rlhf-强化学习人类反馈">最小方案：RLHF（强化学习人类反馈）</a><a class="v1-toc-h3" href="#发现不足-rlhf太复杂">发现不足：RLHF太复杂</a><a class="v1-toc-h3" href="#迭代-dpo-直接偏好优化">迭代：DPO（直接偏好优化）</a><a class="v1-toc-h3" href="#dpo的数据">DPO的数据</a><a class="v1-toc-h3" href="#dpo-vs-rlhf">DPO vs RLHF</a><a class="v1-toc-h3" href="#参考模型-给-变好-设一个锚点">参考模型：给「变好」设一个锚点</a><a class="v1-toc-h3" href="#beta-约束的松紧">beta：约束的松紧</a><a class="v1-toc-h3" href="#本项目的dpo">本项目的DPO</a><a class="v1-toc-h3" href="#三阶段训练总结">三阶段训练总结</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>
