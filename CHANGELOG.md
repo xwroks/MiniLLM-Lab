@@ -36,6 +36,14 @@
 
 ### 变更
 
+- **发布流程脚本化**：新增 `scripts/release.py`（以及 `release.bat` / `release.sh`），
+  一条命令完成递增版本 → 生成练习表/模块地图 → 重建两个站点 → ruff / pytest /
+  链接与命令审计 → 提交 → 打标签 → 同步 HISTORY → amend → 重新打标签 → 校验标签；
+  要求工作区干净，支持 `--dry-run`。`docs/guide.md` 与 ch43 同步说明。
+- **CI 生成物校验**：Windows / Linux 两个 job 都增加了
+  `generate_module_map.py` 与工程课站点构建，并在生成/构建后执行
+  `git diff --ignore-cr-at-eol --exit-code`，防止生成物与提交内容漂移。
+- **check.bat**：第 7 步同时再生成练习表与模块地图（步数仍为 10）。
 - **并发准入可选策略**：新增 `--reject-on-full`（满槽立即 429）与
   `--queue-timeout N`（最多等 N 秒，超时 429）；默认仍是排队，行为不变。
   准入逻辑收敛到 `llm_lab/api/app.py` 的 `_Admission`，流式与非流式共用；

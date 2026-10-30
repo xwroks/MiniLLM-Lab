@@ -45,8 +45,10 @@ uv run python docs\v1\sync_history.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/%TOTAL%] regenerate exercise table from labs
+echo [STEP %STEP%/%TOTAL%] regenerate exercise table and module map
 uv run python scripts\generate_exercises.py
+if errorlevel 1 exit /b 1
+uv run python scripts\generate_module_map.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 

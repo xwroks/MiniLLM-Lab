@@ -284,3 +284,8 @@
   date: null
   sha: null
   note: 并发准入开关、数据指纹 content 模式、侧栏细节
+
+- version: "1.26.9"
+  date: null
+  sha: null
+  note: 发布流程脚本化，CI 校验生成物

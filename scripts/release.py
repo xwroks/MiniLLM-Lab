@@ -1,0 +1,126 @@
+"""一次可重复的发布：递增版本、生成产物、跑门禁、提交、打标签、同步 HISTORY。
+
+用法：
+    uv run python scripts/release.py patch --note "一句话变更"
+    uv run python scripts/release.py minor --note "..."
+    uv run python scripts/release.py --dry-run patch --note "..."
+
+要求：工作区干净；脚本会自己完成 bump → 生成/构建 → ruff/pytest/审计 →
+commit → tag → sync_history → amend → 重新打标签 → 校验标签。
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION_FILE = ROOT / "docs" / "v1" / "VERSION"
+TAG_TEST = "tests/test_docs_consistency.py::test_git_tag_matches_tutorial_version_when_present"
+
+
+def run(command: list[str], *, dry_run: bool = False) -> None:
+    print("+", " ".join(command))
+    if dry_run:
+        return
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+def capture(command: list[str]) -> str:
+    completed = subprocess.run(
+        command,
+        cwd=ROOT,
+        check=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+    )
+    return completed.stdout.strip()
+
+
+def next_version(current: str, level: str) -> str:
+    major, minor, patch = (int(part) for part in current.split("."))
+    if level == "major":
+        return f"{major + 1}.0.0"
+    if level == "minor":
+        return f"{major}.{minor + 1}.0"
+    return f"{major}.{minor}.{patch + 1}"
+
+
+def ensure_clean_tree(dry_run: bool) -> None:
+    if dry_run:
+        return
+    status = capture(["git", "status", "--porcelain"])
+    if status:
+        print("工作区不干净，先提交或撤销改动：\n" + status, file=sys.stderr)
+        raise SystemExit(1)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="LLM-Lab 发布脚本")
+    parser.add_argument("level", choices=("patch", "minor", "major"))
+    parser.add_argument("--note", default="", help="写进提交信息与 CHANGELOG 的一句话说明")
+    parser.add_argument("--dry-run", action="store_true", help="只打印步骤，不改文件")
+    args = parser.parse_args()
+
+    current = VERSION_FILE.read_text(encoding="utf-8").strip()
+    version = next_version(current, args.level)
+    tag = f"v{version}"
+
+    if not args.dry_run:
+        ensure_clean_tree(False)
+        if (
+            subprocess.run(
+                ["git", "rev-parse", "--verify", f"refs/tags/{tag}"],
+                cwd=ROOT,
+                capture_output=True,
+            ).returncode
+            == 0
+        ):
+            print(f"标签 {tag} 已存在，拒绝重复发布", file=sys.stderr)
+            raise SystemExit(1)
+
+    print(f"发布 {current} -> {version}（{tag}）")
+    generate = [
+        ["uv", "run", "python", "docs/v1/bump_version.py", args.level, "--note", args.note],
+        ["uv", "run", "python", "scripts/generate_exercises.py"],
+        ["uv", "run", "python", "scripts/generate_module_map.py"],
+        ["uv", "run", "python", "docs/v1/build.py"],
+        ["uv", "run", "python", "docs/build/build.py"],
+    ]
+    checks = [
+        ["uv", "run", "ruff", "check", "."],
+        ["uv", "run", "ruff", "format", "--check", "."],
+        ["uv", "run", "pytest", "-q", "--deselect", TAG_TEST],
+        ["uv", "run", "python", "scripts/audit/check_links.py"],
+        ["uv", "run", "python", "scripts/audit/check_commands.py"],
+    ]
+
+    for command in generate:
+        run(command, dry_run=args.dry_run)
+    for command in checks:
+        run(command, dry_run=args.dry_run)
+
+    run(["git", "add", "-A"], dry_run=args.dry_run)
+    message = f"release: {tag}"
+    commit = ["git", "commit", "-m", message]
+    if args.note:
+        commit += ["-m", args.note]
+    run(commit, dry_run=args.dry_run)
+    run(["git", "tag", "-a", tag, "-m", f"LLM-Lab {tag}"], dry_run=args.dry_run)
+
+    run(["uv", "run", "python", "docs/v1/sync_history.py"], dry_run=args.dry_run)
+    run(["git", "add", "-A"], dry_run=args.dry_run)
+    if args.dry_run or capture(["git", "status", "--porcelain"]):
+        run(["git", "commit", "--amend", "--no-edit"], dry_run=args.dry_run)
+    run(["git", "tag", "-f", "-a", tag, "-m", f"LLM-Lab {tag}"], dry_run=args.dry_run)
+    run(["uv", "run", "pytest", "-q", TAG_TEST], dry_run=args.dry_run)
+
+    print(f"\n完成：{tag}（{message}）")
+
+
+if __name__ == "__main__":
+    main()

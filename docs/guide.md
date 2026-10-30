@@ -300,6 +300,24 @@ HTTP 服务实现 `/health` 和 `/v1/chat/completions` 的受控子集，支持�
 
 ---
 
+## 🚀 发布与版本
+
+版本号只在 `docs/v1/VERSION` 维护，`bump_version.py` 会把它同步到
+`pyproject.toml`、`llm_lab/__init__.py`、`console/package.json`、
+`console/package-lock.json` 与 `uv.lock`，并登记 CHANGELOG 与 HISTORY。
+
+一次完整发布推荐用脚本（要求工作区干净）：
+
+```text
+uv run python scripts/release.py patch --note "一句话变更"
+```
+
+脚本会依次完成：递增版本 → 生成练习表/模块地图 → 重建两个站点 →
+ruff / pytest / 链接与命令审计 → 提交 → 打标签 → 同步 HISTORY →
+amend 并重新打标签 → 校验标签。只查看步骤可加 `--dry-run`。
+
+---
+
 ## 🎓 下一步
 
 学完这个项目后，你可以：

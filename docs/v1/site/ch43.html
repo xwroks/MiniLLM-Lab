@@ -12,7 +12,7 @@
 <body data-chapter="ch43">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.8</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.9</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -144,7 +144,7 @@
 </div><p>CI、发布脚本、<code>check.bat</code> 都只看退出码。日志给人看，退出码给机器看；两者都要有，
 但不能用日志替代——那等于让机器读中文判断。</p>
 <p>本仓库的 <code>scripts\check.bat</code> 把十步串起来：静态检查、格式、全量测试、链接审计、
-命令审计、HISTORY 同步、练习表生成、两个站点重建、产物一致性。任何一步非零就停。</p>
+命令审计、HISTORY 同步、练习表与模块地图生成、两个站点重建、产物一致性。任何一步非零就停。</p>
 <h2>发布：三件事必须同时发生</h2>
 <table>
 <thead>
@@ -170,7 +170,9 @@
 </table>
 <p>本仓库用一条命令同步六个版本位置（<code>VERSION</code>、<code>pyproject.toml</code>、<code>__version__</code>、
 <code>package.json</code>、<code>package-lock.json</code>、<code>uv.lock</code>），并自动登记 CHANGELOG 与 HISTORY。
-<strong>发布动作里不应该有“手工改某处”</strong>，否则一定会漏。</p>
+<strong>发布动作里不应该有“手工改某处”</strong>，否则一定会漏。
+这些动作已经收进 <code>scripts/release.py</code>：<code>uv run python scripts/release.py patch --note &quot;...&quot;</code>
+会顺序完成递增、生成、构建、检查、提交、打标签与 HISTORY 同步，并要求工作区干净。</p>
 <h2>跑起来</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
