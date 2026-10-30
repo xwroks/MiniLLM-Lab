@@ -153,8 +153,8 @@ uv run LLM-Lab doctor
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/learning-map.svg" alt="五卷主线与设计实现路线图" style="width:100%;max-width:930px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷主线 + 设计实现：数学基础 → 神经网络 → 语言模型演进 → Transformer 与分词 → 评估与前沿；第六卷把需求与边界、架构与分层、最小可运行、数据管线、训练内核、检查点与恢复、评估与指标、推理服务、控制面、测试与发布落到真实仓库。另有入门（00–01）与基础卷（B）作为补充。</figcaption>
+<img src="../diagrams/learning-map.svg" alt="十章主线与基础补强路线图" style="width:100%;max-width:1120px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">10 组主线 + 基础补强：入门（00–01）→ 数学基础（02–05）→ 神经网络（06–10）→ 语言模型演进（11–13）→ Transformer 与分词（14–17）→ 训练与推理（18–23）→ 全景与前沿（24–25）→ 评估与扩展（26–30）→ 工程与项目（31–33）→ LLM-Lab设计与实现（34–43）。基础补强 B 可随时插读，不计入主线顺序。</figcaption>
 </figure>
 
 ## 总结

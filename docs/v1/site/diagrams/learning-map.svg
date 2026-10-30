@@ -1,61 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1020 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1220 650" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
-    .label { font-size: 13px; fill: #5A6172; }
-    .small { font-size: 11px; fill: #6B7280; }
+    .h { font-size: 15px; font-weight: 700; fill: #1A1F2E; }
+    .s { font-size: 12px; fill: #5A6172; }
+    .stage { font-size: 14px; font-weight: 700; }
     .flow { stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -22; } }
     @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
   </style>
-  <rect width="1020" height="440" fill="#FAF8F5"/>
-  <text x="510" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">五卷主线 + 设计实现：从向量走到可交付系统</text>
-  <text x="510" y="56" text-anchor="middle" class="label">五卷回答“模型怎么学”，第六卷回答“系统怎么交付”</text>
+  <rect width="1220" height="650" fill="#FAF8F5"/>
+  <text x="610" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">46 章学习路线：10 组主线 + 基础补强</text>
+  <text x="610" y="64" text-anchor="middle" class="s" font-size="13">从入门到可交付系统；侧栏 10 组主线与这张图一一对应，基础补强 B 见脚注</text>
 
   <g>
-    <rect x="30" y="100" width="150" height="90" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
-    <text x="105" y="132" text-anchor="middle" class="label" font-weight="700">卷一 · 数学基础</text>
-    <text x="105" y="154" text-anchor="middle" class="small">向量 / 矩阵</text>
-    <text x="105" y="172" text-anchor="middle" class="small">梯度 / 概率</text>
+    <line x1="50" y1="128" x2="50" y2="540" stroke="#CBD5E1" stroke-width="2.5" class="flow" marker-end="url(#railArrow)"/>
+    <circle cx="50" cy="163" r="7" fill="#3b82f6"/>
+    <circle cx="50" cy="283" r="7" fill="#f59e0b"/>
+    <circle cx="50" cy="403" r="7" fill="#ef4444"/>
+    <circle cx="50" cy="523" r="7" fill="#4F46E5"/>
+    <text x="72" y="168" class="stage" fill="#1D4ED8">基础</text>
+    <text x="72" y="288" class="stage" fill="#B45309">模型</text>
+    <text x="72" y="408" class="stage" fill="#B91C1C" font-size="13">扩展与工程</text>
+    <text x="72" y="528" class="stage" fill="#4338CA">交付</text>
+  </g>
 
-    <rect x="240" y="100" width="150" height="90" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:.3s"/>
-    <text x="315" y="132" text-anchor="middle" class="label" font-weight="700">卷二 · 神经网络</text>
-    <text x="315" y="154" text-anchor="middle" class="small">神经元 / 激活</text>
-    <text x="315" y="172" text-anchor="middle" class="small">损失 / 反向传播</text>
+  <g>
+    <rect x="170" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
+    <text x="320" y="152" text-anchor="middle" class="h">入门 · 00–01</text>
+    <text x="320" y="176" text-anchor="middle" class="s">先跑通一次全流程</text>
 
-    <rect x="450" y="100" width="150" height="90" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.6s"/>
-    <text x="525" y="132" text-anchor="middle" class="label" font-weight="700">卷三 · 语言模型演进</text>
-    <text x="525" y="154" text-anchor="middle" class="small">N-gram / 词向量</text>
-    <text x="525" y="172" text-anchor="middle" class="small">前馈 / RNN / LSTM</text>
+    <rect x="510" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" style="animation-delay:.2s"/>
+    <text x="660" y="152" text-anchor="middle" class="h">数学基础 · 02–05</text>
+    <text x="660" y="176" text-anchor="middle" class="s">向量 / 矩阵 / 梯度 / 概率</text>
 
-    <rect x="660" y="100" width="150" height="90" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" class="pulse" style="animation-delay:.9s"/>
-    <text x="735" y="132" text-anchor="middle" class="label" font-weight="700" font-size="11.5">卷四 · Transformer 与分词</text>
-    <text x="735" y="154" text-anchor="middle" class="small">注意力 / 多头 / 分词</text>
-    <text x="735" y="172" text-anchor="middle" class="small">预训练 / SFT / DPO</text>
+    <rect x="850" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" style="animation-delay:.4s"/>
+    <text x="1000" y="152" text-anchor="middle" class="h">神经网络 · 06–10</text>
+    <text x="1000" y="176" text-anchor="middle" class="s">神经元 / 激活 / 反向传播</text>
+  </g>
 
-    <rect x="870" y="100" width="140" height="90" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
-    <text x="940" y="132" text-anchor="middle" class="label" font-weight="700">卷五 · 评估与前沿</text>
-    <text x="940" y="154" text-anchor="middle" class="small">全景 / 评估 / 扩展</text>
-    <text x="940" y="172" text-anchor="middle" class="small" font-size="10.5">长上下文 / RAG / Agent</text>
+  <g>
+    <rect x="170" y="240" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.6s"/>
+    <text x="320" y="272" text-anchor="middle" class="h">语言模型演进 · 11–13</text>
+    <text x="320" y="296" text-anchor="middle" class="s">N-gram / 词向量 / RNN</text>
+
+    <rect x="510" y="240" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.8s"/>
+    <text x="660" y="272" text-anchor="middle" class="h">Transformer 与分词 · 14–17</text>
+    <text x="660" y="296" text-anchor="middle" class="s">注意力 / 多头 / 分词</text>
+
+    <rect x="850" y="240" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:1s"/>
+    <text x="1000" y="272" text-anchor="middle" class="h">训练与推理 · 18–23</text>
+    <text x="1000" y="296" text-anchor="middle" class="s">预训练 / SFT / DPO / 推理</text>
+  </g>
+
+  <g>
+    <rect x="170" y="360" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
+    <text x="320" y="392" text-anchor="middle" class="h">全景与前沿 · 24–25</text>
+    <text x="320" y="416" text-anchor="middle" class="s">四代串讲 / 前沿方向</text>
+
+    <rect x="510" y="360" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.4s"/>
+    <text x="660" y="392" text-anchor="middle" class="h">评估与扩展 · 26–30</text>
+    <text x="660" y="416" text-anchor="middle" class="s">指标 / 微调 / RAG / Agent</text>
+
+    <rect x="850" y="360" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.6s"/>
+    <text x="1000" y="392" text-anchor="middle" class="h">工程与项目 · 31–33</text>
+    <text x="1000" y="416" text-anchor="middle" class="s">量化 / 长上下文 / Capstone</text>
+  </g>
+
+  <g>
+    <rect x="170" y="480" width="980" height="86" rx="12" fill="#ede9fe" stroke="#4F46E5" stroke-width="2" class="pulse" style="animation-delay:1.8s"/>
+    <text x="660" y="512" text-anchor="middle" class="h">LLM-Lab设计与实现 · 34–43</text>
+    <text x="660" y="536" text-anchor="middle" class="s">需求 / 架构 / 最小可运行 / 数据管线 / 训练内核 / 检查点与恢复 / 评估与指标 / 推理服务 / 控制面 / 测试与发布</text>
   </g>
 
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
-    <line x1="186" y1="145" x2="234" y2="145" marker-end="url(#a)"/>
-    <line x1="396" y1="145" x2="444" y2="145" marker-end="url(#a)"/>
-    <line x1="606" y1="145" x2="654" y2="145" marker-end="url(#a)"/>
-    <line x1="816" y1="145" x2="864" y2="145" marker-end="url(#a)"/>
-    <path d="M60,208 L1010,208"/>
-    <line x1="510" y1="208" x2="510" y2="246" marker-end="url(#a)"/>
-  </g>
-  <defs><marker id="a" markerWidth="5" markerHeight="4" refX="4.5" refY="2" orient="auto"><path d="M0,0 L5,2 L0,4 z" fill="#94a3b8"/></marker></defs>
-
-  <g>
-    <rect x="60" y="250" width="900" height="80" rx="12" fill="#ede9fe" stroke="#4F46E5" stroke-width="2" class="pulse" style="animation-delay:1.5s"/>
-    <text x="510" y="278" text-anchor="middle" class="label" font-weight="700">卷六 · LLM-Lab设计与实现（第 34–43 章）</text>
-    <text x="510" y="300" text-anchor="middle" class="small">需求 / 架构 / 最小可运行 / 数据管线 / 训练内核 / 检查点与恢复 / 评估与指标 / 推理服务 / 控制面 / 测试与发布</text>
+    <line x1="474" y1="163" x2="506" y2="163" marker-end="url(#a)"/>
+    <line x1="814" y1="163" x2="846" y2="163" marker-end="url(#a)"/>
+    <line x1="474" y1="283" x2="506" y2="283" marker-end="url(#a)"/>
+    <line x1="814" y1="283" x2="846" y2="283" marker-end="url(#a)"/>
+    <line x1="474" y1="403" x2="506" y2="403" marker-end="url(#a)"/>
+    <line x1="814" y1="403" x2="846" y2="403" marker-end="url(#a)"/>
   </g>
 
-  <text x="510" y="360" text-anchor="middle" class="small">建议顺序：先跑实验，再读原理，最后改一处参数验证</text>
-  <text x="510" y="392" text-anchor="middle" class="small">每一卷都在解决上一卷留下的问题；第六卷把十步落到真实仓库</text>
-  <text x="510" y="418" text-anchor="middle" class="small">另有：入门 00–01 · 基础卷 B</text>
+  <defs>
+    <marker id="a" markerWidth="5" markerHeight="4" refX="4.5" refY="2" orient="auto"><path d="M0,0 L5,2 L0,4 z" fill="#94a3b8"/></marker>
+    <marker id="railArrow" markerWidth="5" markerHeight="4" refX="4.5" refY="2" orient="auto"><path d="M0,0 L5,2 L0,4 z" fill="#94a3b8"/></marker>
+  </defs>
+
+  <text x="610" y="600" text-anchor="middle" class="s">基础补强 B：10 节补课，可随时插读，不计入主线顺序</text>
+  <text x="610" y="622" text-anchor="middle" class="s">每一组都在解决上一组留下的问题；设计实现把十步落到真实仓库</text>
 </svg>

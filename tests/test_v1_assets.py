@@ -64,23 +64,28 @@ def test_every_referenced_diagram_exists():
     assert missing == [], f"章节引用了不存在的图示: {sorted(missing)}"
 
 
-def test_learning_map_uses_wider_gaps_and_smaller_arrows():
-    """五卷路线图：方框间距 30→60，箭头头部 10×8→5×4，箭头线 24→48。"""
+def test_learning_map_mirrors_sidebar_groups():
+    """路线图按侧栏 10 组主线重排，基础补强只作脚注。"""
     svg = (DIAGRAMS / "learning-map.svg").read_text(encoding="utf-8")
-    assert 'viewBox="0 0 1020 440"' in svg
-    for x in (30, 240, 450, 660, 870):
-        assert f'<rect x="{x}" y="100"' in svg, f"方框 x={x} 缺失"
-    assert "卷六 · LLM-Lab设计与实现" in svg, "缺少第六卷设计与实现"
-    assert "卷一 · 数学基础" in svg
-    assert "卷三 · 语言模型演进" in svg
-    assert "卷四 · Transformer 与分词" in svg
-    assert "卷五 · 评估与前沿" in svg
-    assert "全景 / 评估 / 扩展" in svg, "卷五应覆盖全景/评估/扩展"
-    assert "卷五 · 前沿" not in svg
-    assert "另有：入门 00–01 · 基础卷 B" in svg
-    assert "全景 24" not in svg
-    assert 'x1="510" y1="208" x2="510" y2="246"' in svg
+    assert 'viewBox="0 0 1220 650"' in svg
+    groups = (
+        ("入门", "00–01"),
+        ("数学基础", "02–05"),
+        ("神经网络", "06–10"),
+        ("语言模型演进", "11–13"),
+        ("Transformer 与分词", "14–17"),
+        ("训练与推理", "18–23"),
+        ("全景与前沿", "24–25"),
+        ("评估与扩展", "26–30"),
+        ("工程与项目", "31–33"),
+        ("LLM-Lab设计与实现", "34–43"),
+    )
+    for name, bounds in groups:
+        assert f"{name} · {bounds}" in svg, f"缺少分组: {name} {bounds}"
+    assert "基础补强 B" in svg
+    for legacy in ("卷五 · 前沿", "卷六 · 工程实现", "五卷主线", "另有：入门 00–01"):
+        assert legacy not in svg, f"旧路线图内容仍存在: {legacy}"
     assert 'markerWidth="5"' in svg and 'markerHeight="4"' in svg
-    assert 'x1="186" y1="145" x2="234"' in svg
+    assert "prefers-reduced-motion" in svg
     page = (CONTENT / "ch0.md").read_text(encoding="utf-8")
-    assert "max-width:930px" in page, "图示显示宽度应与新画布比例匹配"
+    assert "max-width:1120px" in page, "图示显示宽度应与新画布比例匹配"
