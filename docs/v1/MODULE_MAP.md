@@ -22,7 +22,7 @@
 |---|---:|---|---|
 | `llm_lab/__init__.py` | 19 | LLM-Lab 工程实现层 | — |
 | `llm_lab/api/__init__.py` | 6 | HTTP 服务公开接口 | — |
-| `llm_lab/api/app.py` | 140 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
+| `llm_lab/api/app.py` | 146 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
 | `llm_lab/api/schemas.py` | 47 | Chat Completions 子集的数据模型 | 41 · 服务 |
 | `llm_lab/api/server.py` | 102 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
 | `llm_lab/cli.py` | 354 | LLM-Lab 的统一命令行入口 | 36 · 可运行 |
@@ -84,10 +84,10 @@
 | `llm_lab/data/manifest.py` | 87 | 版本化预处理数据清单 | 37 · 数据 |
 | `llm_lab/data/prepare.py` | 973 | 数据预处理模块 | 16 · Tokenizer 分词 |
 | `llm_lab/data/synthetic.py` | 110 | 生成极小规模的合成语料，让完整三阶段流程能在几分钟内跑通 | — |
-| `llm_lab/evaluation/__init__.py` | 14 | 统一评估接口 | — |
+| `llm_lab/evaluation/__init__.py` | 15 | 统一评估接口 | — |
 | `llm_lab/evaluation/benchmark.py` | 116 | 可重复、可解释的资源基准 | 40 · 评估 |
-| `llm_lab/evaluation/evaluator.py` | 133 | 按训练阶段聚合指标并生成可复现报告 | 40 · 评估 |
-| `llm_lab/evaluation/metrics.py` | 41 | 评估指标的数值安全实现 | 40 · 评估 |
+| `llm_lab/evaluation/evaluator.py` | 140 | 按训练阶段聚合指标并生成可复现报告 | 40 · 评估 |
+| `llm_lab/evaluation/metrics.py` | 43 | 评估指标的数值安全实现 | 40 · 评估 |
 | `llm_lab/hashing.py` | 25 | 文件指纹工具 | — |
 | `llm_lab/inference/__init__.py` | 18 | 统一推理接口 | — |
 | `llm_lab/inference/context.py` | 54 | 对话上下文预算管理 | 32 · 长上下文与位置外推 |

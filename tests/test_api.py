@@ -20,12 +20,14 @@ class FakeEngine:
 
 
 def test_health_and_non_streaming_response():
+    from llm_lab import __version__
     from llm_lab.api import create_app
 
     client = TestClient(create_app(FakeEngine(), "tiny-model"))
     assert client.get("/health").json() == {
         "status": "ok",
         "model": "tiny-model",
+        "version": __version__,
         "max_concurrency": 1,
     }
     response = client.post(

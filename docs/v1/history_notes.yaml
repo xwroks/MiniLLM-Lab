@@ -269,3 +269,8 @@
   date: null
   sha: null
   note: 校正设计与实现十章与代码的对应：退出码、落盘、并发、对账、测试示例
+
+- version: "1.26.6"
+  date: null
+  sha: null
+  note: 契约层补强：/health 带版本，评估报告带 perplexity_truncated

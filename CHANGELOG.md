@@ -36,6 +36,16 @@
 
 ### 变更
 
+- **契约层补强（代码服从设计）**：
+  - `GET /health` 增加 `version` 字段（取自 `llm_lab.__version__`），
+    便于排障与确认实际运行版本；健康检查仍然不加载模型；
+  - 评估报告增加 `perplexity_truncated` 标志：`metrics.json` 里是布尔值，
+    `metrics.txt` 里是 `true` / `false`；截断上限提取为 `PERPLEXITY_LIMIT = 20.0`，
+    `safe_perplexity()` 与评估器共用同一常量；
+  - 同步更新 ch40 / ch41 的说明与“本项目的实现”指路；
+  - 新增测试覆盖“未截断 / 已截断”两条路径，并校验 `metrics.txt` 的格式。
+- **明确不改的边界**：CLI 退出码 0/1/2、默认并发排队（429 仅 Lab/可选）、
+  数据指纹默认覆盖 meta + 划分索引——这些留在文档里解释，不为了句子成立而改运行时行为。
 - **校正「LLM-Lab设计与实现」十章与代码的对应关系**（全量路径/符号/命令审计 + 逐章语义核对）：
   - ch35：`core/` 不再声称包含“指纹”（指纹实际在 `llm_lab/data/manifest.py`）；
     `_entry.py` 的“20 余行”改为指向 `run_entry()`；

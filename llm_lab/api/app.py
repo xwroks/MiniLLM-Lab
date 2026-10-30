@@ -9,6 +9,7 @@ import uuid
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 
+from llm_lab import __version__
 from llm_lab.inference import GenerationRequest
 
 from .schemas import ChatCompletionRequest
@@ -40,7 +41,12 @@ def create_app(engine, model_name: str, max_concurrency: int = 1) -> FastAPI:
 
     @app.get("/health")
     async def health():
-        return {"status": "ok", "model": model_name, "max_concurrency": max_concurrency}
+        return {
+            "status": "ok",
+            "model": model_name,
+            "version": __version__,
+            "max_concurrency": max_concurrency,
+        }
 
     @app.post("/v1/chat/completions")
     async def chat_completions(request: ChatCompletionRequest):

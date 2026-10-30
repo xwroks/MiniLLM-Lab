@@ -11,7 +11,7 @@ from typing import Any
 
 import torch
 
-from .metrics import WeightedMetrics, safe_perplexity
+from .metrics import PERPLEXITY_LIMIT, WeightedMetrics, safe_perplexity
 
 
 @dataclass
@@ -19,11 +19,17 @@ class EvaluationResult:
     """一次评估的结果：指标、有效 token 数与样本数。"""
 
     stage: str
-    metrics: dict[str, float]
+    metrics: dict[str, float | bool]
     samples: list[dict[str, Any]] = field(default_factory=list)
     resource_metrics: dict[str, float | int] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
     schema_version: int = 1
+
+
+def _format_metric(value: float | bool) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return f"{value:.6g}"
 
 
 def _batch_weight_and_tokens(stage: str, batch) -> tuple[int, int]:
@@ -76,6 +82,7 @@ class Evaluator:
         metrics = aggregate.result()
         if strategy.name.casefold() != "dpo":
             metrics["perplexity"] = safe_perplexity(metrics["loss"])
+            metrics["perplexity_truncated"] = metrics["loss"] > PERPLEXITY_LIMIT
             metrics["tokens_per_second"] = total_tokens / elapsed
 
         samples: list[dict[str, Any]] = []
@@ -122,7 +129,7 @@ class Evaluator:
         )
         os.replace(temporary, target)
         lines = [f"stage: {result.stage}"]
-        lines.extend(f"{name}: {value:.6g}" for name, value in result.metrics.items())
+        lines.extend(f"{name}: {_format_metric(value)}" for name, value in result.metrics.items())
         if result.errors:
             lines.extend(f"error: {error}" for error in result.errors)
         # 与 metrics.json 同口径:人类可读摘要也走 tmp+os.replace,

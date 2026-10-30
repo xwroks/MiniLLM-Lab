@@ -5,8 +5,10 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
+PERPLEXITY_LIMIT = 20.0
 
-def safe_perplexity(loss: float, limit: float = 20.0) -> float:
+
+def safe_perplexity(loss: float, limit: float = PERPLEXITY_LIMIT) -> float:
     """限制指数输入，避免异常模型使报告溢出。"""
     return math.exp(min(float(loss), float(limit)))
 

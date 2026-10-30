@@ -42,11 +42,23 @@ def test_evaluator_weights_loss_by_valid_tokens_and_writes_report():
     with tempfile.TemporaryDirectory() as directory:
         result = Evaluator(output_dir=directory).evaluate(None, batches, FixedStrategy())
         assert result.metrics["loss"] == 2.5
+        assert result.metrics["perplexity_truncated"] is False
         assert result.resource_metrics["total_tokens"] == 4
         report = json.loads((Path(directory) / "metrics.json").read_text("utf-8"))
         assert report["schema_version"] == 1
         assert report["stage"] == "Pretrain"
         assert (Path(directory) / "metrics.txt").exists()
+        text = (Path(directory) / "metrics.txt").read_text("utf-8")
+        assert "perplexity_truncated: false" in text
+
+
+def test_perplexity_truncation_is_flagged():
+    from llm_lab.evaluation import Evaluator
+
+    batches = [(torch.ones(1, 2, dtype=torch.long), torch.tensor([[-100, 30]]))]
+    result = Evaluator().evaluate(None, batches, FixedStrategy())
+    assert result.metrics["perplexity"] == math.exp(20)
+    assert result.metrics["perplexity_truncated"] is True
 
 
 def test_preference_accuracy_and_empty_dataset_failure():
@@ -66,6 +78,7 @@ if __name__ == "__main__":
     tests = [
         test_perplexity_is_bounded,
         test_evaluator_weights_loss_by_valid_tokens_and_writes_report,
+        test_perplexity_truncation_is_flagged,
         test_preference_accuracy_and_empty_dataset_failure,
     ]
     for test in tests:

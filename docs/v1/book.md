@@ -7032,7 +7032,7 @@ SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100�
 
 `exp(loss)` 在 loss 正常时很小，但模型坏掉或数据错位时 loss 可能到几十，
 `exp(50)` 直接溢出成 `inf`，报告就坏了。做法是给指数设上限（例如 20，
-`safe_perplexity` 就是这么做的）；更完整的报告还可以记一个“是否截断”的标志，
+`safe_perplexity` 就是这么做的）；报告里用 `perplexity_truncated` 记这个标志，
 方便判断这条 perplexity 还能不能用来横向比较。
 
 ### 偏好准确率：只比大小
@@ -7058,7 +7058,7 @@ Lab 对照两种平均（2.00 vs 1.18）、验证 perplexity 定义与截断、�
 | 关心的问题 | 看这里 |
 |---|---|
 | 加权指标 | `llm_lab/evaluation/metrics.py` 的 `WeightedMetrics` |
-| perplexity 截断 | 同文件的 `safe_perplexity()` |
+| perplexity 截断与标志 | `llm_lab/evaluation/metrics.py` 的 `safe_perplexity()` / `PERPLEXITY_LIMIT` |
 | 偏好准确率 | 同文件的 `preference_accuracy()` |
 | 分阶段评估 | `llm_lab/evaluation/evaluator.py` 的 `Evaluator` |
 | 资源基准 | `llm_lab/evaluation/benchmark.py` 的 `run_benchmark()` |
@@ -7129,7 +7129,7 @@ def chat(prompt):
 | 契约 | Pydantic 请求/响应模型 | 字段缺失或类型错误返回 422 |
 | 校验 | 取值范围在模型层约束 | temperature 越界返回 422 |
 | 并发 | 信号量限制在处理的请求数 | 超限排队（Lab 演示 429 快速失败） |
-| 健康 | `/health` 返回状态、模型名与并发上限 | 200 且不加载模型 |
+| 健康 | `/health` 返回状态、模型名、版本与并发上限 | 200 且不加载模型 |
 
 两个容易忽略的细节：
 
