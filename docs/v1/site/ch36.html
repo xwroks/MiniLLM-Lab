@@ -161,6 +161,10 @@
 真实 CLI 把配置与文件错误归到 2（<code>llm_lab/cli.py</code> 的 <code>main()</code> 捕获 <code>ValueError</code> /
 <code>FileNotFoundError</code>），1 只留给 <code>ready</code> / <code>doctor</code> 的门禁结论。配置采用深合并，
 未覆盖的键保留默认值。</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-runnable.svg" alt="最小可运行链路" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">最小可运行：参数 → CLI → 配置 → 循环 → 退出码</figcaption>
+</figure>
 <h3>运行时档位：默认值是一组，不是硬编码</h3>
 <p>同一份代码要跑在 4GB 的旧卡和 24GB 的新卡上。档位把&quot;这台机器该用多大 seq_len
 与 micro batch&quot;打包成一组默认值：</p>

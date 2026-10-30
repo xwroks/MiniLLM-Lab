@@ -153,6 +153,10 @@
 500 是真坏了；如果采用快速失败，429 表示“我忙，等一会”；</li>
 <li><strong>健康检查不要做重活</strong>：它会被频繁调用，每次加载模型会把服务拖垮。</li>
 </ol>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-serving.svg" alt="服务准入" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">服务准入：请求 → 校验 → 准入 → 生成 → 响应，超限 429</figcaption>
+</figure>
 <h3>并发：排队还是快速失败</h3>
 <p>推理是计算密集型，同时跑太多只会互相抢资源，所以两种做法都要用信号量做准入；
 差别在拿不到槽位时怎么办：</p>

@@ -150,6 +150,10 @@
 </tr>
 </tbody>
 </table>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-control.svg" alt="控制面状态机与对账" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">控制面：状态转移与重启对账</figcaption>
+</figure>
 <h3>为什么需要中间态</h3>
 <p><code>pausing</code> 不是多余的：从“请求暂停”到“真的停下”之间，worker 还要保存 checkpoint。
 一步从 running 跳到 paused 会让“正在停下来”不可观察，重启时也分不清

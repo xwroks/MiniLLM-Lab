@@ -6363,6 +6363,11 @@ Capstone 把前面几章从“知识点”变成“系统”：检索决定证�
 
 判据必须是**别人能复现的**：给定同样输入，跑出同样结论。否则它只是愿望。
 
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-requirements.svg" alt="需求四格与验收判据" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">需求四格与验收判据：四个格子都要写成可复现的话</figcaption>
+</figure>
+
 ### 实现
 
 ```text
@@ -6458,6 +6463,11 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
 
 本仓库就是这么分的，并用 `tests/test_package_layers.py` 守住。任何人加了一条反向 import，
 测试立刻失败——这比写在文档里可靠得多。
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-layers.svg" alt="三层单向依赖" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">三层单向依赖：箭头只能往下，反向 import 会被测试拦住</figcaption>
+</figure>
 
 ### 目录是结果，不是起点
 
@@ -6592,6 +6602,11 @@ Lab 用一个最小 CLI 演示四条路径：`train` 正常返回 0、配置非�
 `FileNotFoundError`），1 只留给 `ready` / `doctor` 的门禁结论。配置采用深合并，
 未覆盖的键保留默认值。
 
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-runnable.svg" alt="最小可运行链路" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">最小可运行：参数 → CLI → 配置 → 循环 → 退出码</figcaption>
+</figure>
+
 ### 运行时档位：默认值是一组，不是硬编码
 
 同一份代码要跑在 4GB 的旧卡和 24GB 的新卡上。档位把"这台机器该用多大 seq_len
@@ -6691,6 +6706,11 @@ tokens = [tokenizer(r["text"]) for r in records]
 
 这六段分属三个工具：`convert` 负责规范化、可选去重与打乱，`prepare` 负责切分、
 落盘与 train/val 划分，`batching` 负责分桶与每 epoch 打散。
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-data.svg" alt="数据六段流水线" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">数据六段流水线：规范化 → 去重 → 打散 → memmap → 分桶 → 指纹</figcaption>
+</figure>
 
 ### 落盘：定宽 memmap + 清单
 
@@ -6814,6 +6834,11 @@ zero_grad → forward → loss → backward → clip → step → zero_grad
 | 梯度裁剪 | 偶发大梯度把参数打飞，恢复不了 |
 | `scheduler.step()` | 学习率不衰减，后期在最优点附近震荡 |
 
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-training.svg" alt="训练循环" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练循环：前向 → loss → 反向 → 更新，边界都在圈上</figcaption>
+</figure>
+
 ### 陷阱一：累积时漏了除法
 
 显存不够时把大 batch 拆成 micro batch，梯度累加后一次更新。**loss 必须除以累积步数**：
@@ -6926,6 +6951,11 @@ torch.save(model.state_dict(), "ckpt.pth")
 
 fp16 还要多存一个 GradScaler 状态，否则恢复后前几步的梯度尺度就变了。
 
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-recovery.svg" alt="恢复五件套与原子写" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">恢复五件套与原子写：temp → replace，恢复后逐位一致</figcaption>
+</figure>
+
 ### 原子写：先临时文件，再替换
 
 ```python
@@ -7023,6 +7053,11 @@ loss = sum(batch_losses) / len(batch_losses)
 | loss | 平均交叉熵 | 按 batch 平均 vs 按 token 加权 |
 | perplexity | `exp(loss)` | 异常大的 loss 会溢出 |
 | 偏好准确率 | chosen 严格高于 rejected 的占比 | 两侧用不同参考模型算分 |
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-evaluation.svg" alt="评估口径" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">评估口径：按 batch 平均 vs 按有效 token 加权</figcaption>
+</figure>
 
 ### 陷阱一：分母是谁
 
@@ -7145,6 +7180,11 @@ def chat(prompt):
 1. **错误码要能区分“你错了”和“我忙”**：422 改参数、400 改请求内容（如上下文超长）、
    500 是真坏了；如果采用快速失败，429 表示“我忙，等一会”；
 2. **健康检查不要做重活**：它会被频繁调用，每次加载模型会把服务拖垮。
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-serving.svg" alt="服务准入" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">服务准入：请求 → 校验 → 准入 → 生成 → 响应，超限 429</figcaption>
+</figure>
 
 ### 并发：排队还是快速失败
 
@@ -7270,6 +7310,11 @@ tasks = {"task-1": {"state": "running"}}
 | 同时能跑几个 | 资源准入 | 超限停在队列 |
 | 进程崩了怎么办 | 对账 | 心跳缺失/身份不符/进程已死 → 标记 interrupted |
 
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-control.svg" alt="控制面状态机与对账" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">控制面：状态转移与重启对账</figcaption>
+</figure>
+
 ### 为什么需要中间态
 
 `pausing` 不是多余的：从“请求暂停”到“真的停下”之间，worker 还要保存 checkpoint。
@@ -7387,6 +7432,11 @@ Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂�
 
 只写单元测试，接口改了没人知道；只写端到端，失败时定位不到函数。三层不是“越多越好”，
 而是各自回答不同的问题。
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/design-release.svg" alt="测试到发布" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">测试到发布：三层测试 → 门禁 → 版本/标签</figcaption>
+</figure>
 
 ## 门禁：退出码才是结论
 
