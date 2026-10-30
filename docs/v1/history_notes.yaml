@@ -309,3 +309,8 @@
   date: null
   sha: null
   note: 正文宽度 1536（1920 的 80%），两侧各留 57
+
+- version: "1.26.14"
+  date: null
+  sha: null
+  note: 正文固定 1440px
