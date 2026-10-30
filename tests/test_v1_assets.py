@@ -67,7 +67,7 @@ def test_every_referenced_diagram_exists():
 def test_learning_map_uses_wider_gaps_and_smaller_arrows():
     """五卷路线图：方框间距 30→60，箭头头部 10×8→5×4，箭头线 24→48。"""
     svg = (DIAGRAMS / "learning-map.svg").read_text(encoding="utf-8")
-    assert 'viewBox="0 0 1020 420"' in svg
+    assert 'viewBox="0 0 1020 440"' in svg
     for x in (30, 240, 450, 660, 870):
         assert f'<rect x="{x}" y="100"' in svg, f"方框 x={x} 缺失"
     assert "卷六 · 工程实现" in svg, "缺少第六卷工程实现"

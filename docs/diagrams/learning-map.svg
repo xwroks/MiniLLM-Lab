@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1020 420" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1020 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 13px; fill: #5A6172; }
     .small { font-size: 11px; fill: #6B7280; }
@@ -8,7 +8,7 @@
     @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
   </style>
-  <rect width="1020" height="420" fill="#FAF8F5"/>
+  <rect width="1020" height="440" fill="#FAF8F5"/>
   <text x="510" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">五卷主线 + 工程实现：从向量走到可交付系统</text>
   <text x="510" y="56" text-anchor="middle" class="label">五卷回答“模型怎么学”，第六卷回答“系统怎么交付”</text>
 
@@ -57,4 +57,5 @@
 
   <text x="510" y="360" text-anchor="middle" class="small">建议顺序：先跑实验，再读原理，最后改一处参数验证</text>
   <text x="510" y="392" text-anchor="middle" class="small">每一卷都在解决上一卷留下的问题；第六卷把十步落到真实仓库</text>
+  <text x="510" y="418" text-anchor="middle" class="small">另有：入门 00–01 · 全景串讲 24 · 基础卷 B</text>
 </svg>
