@@ -389,3 +389,8 @@
   date: null
   sha: null
   note: 十章覆盖 100%，CHANGELOG 明细
+
+- version: "1.26.30"
+  date: null
+  sha: null
+  note: 侧栏卷名与章节标题统一
