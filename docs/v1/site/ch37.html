@@ -12,7 +12,7 @@
 <body data-chapter="ch37">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.6</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.7</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -139,7 +139,7 @@ tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
 <tr>
 <td>memmap 落盘</td>
 <td>每次训练重新 tokenize，慢且吃内存</td>
-<td>文件大小 = 4 × count × seq_len（定宽，含 padding）</td>
+<td>单个 <code>input_ids</code> 文件 = 4 × count × seq_len（定宽，含 padding）</td>
 </tr>
 <tr>
 <td>分桶</td>
@@ -153,6 +153,8 @@ tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
 </tr>
 </tbody>
 </table>
+<p>这六段分属三个工具：<code>convert</code> 负责规范化、可选去重与打乱，<code>prepare</code> 负责切分、
+落盘与 train/val 划分，<code>batching</code> 负责分桶与每 epoch 打散。</p>
 <h3>落盘：定宽 memmap + 清单</h3>
 <p>把所有样本存成一个大 JSON 的问题是“读一条要解析整个文件”。本项目改成定宽二进制：</p>
 <div class="code-block">
@@ -167,6 +169,7 @@ tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
 <code>[offset, length]</code> 索引；<code>lengths[i]</code> 告诉你这一行有多少是有效 token。
 代价是文件按“槽位”而不是按“有效 token”占空间：
 <strong>int32 每槽位 4 字节，<code>input_ids</code> 的文件大小 = 4 × count × seq_len</strong>（padding 也算）。
+整个数据集还要算上 <code>labels</code>（同样大小）与 <code>lengths</code>（4 × count）。
 <code>{stage}_meta.json</code> 记下 tokenizer 指纹与文件清单，换数据或换分词器都能被发现。
 checkpoint 兼容性里的数据指纹覆盖 <code>{stage}_meta.json</code> 与 <code>{stage}_val_indices.bin</code>：重跑 prepare、
 换划分都会变；它不校验 <code>{stage}_input_ids.bin</code> 的字节，要防“直接改二进制”还需要额外校验和。</p>

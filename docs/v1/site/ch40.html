@@ -12,7 +12,7 @@
 <body data-chapter="ch40">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.6</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.7</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -149,7 +149,8 @@ SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100�
 <p><code>exp(loss)</code> 在 loss 正常时很小，但模型坏掉或数据错位时 loss 可能到几十，
 <code>exp(50)</code> 直接溢出成 <code>inf</code>，报告就坏了。做法是给指数设上限（例如 20，
 <code>safe_perplexity</code> 就是这么做的）；报告里用 <code>perplexity_truncated</code> 记这个标志，
-方便判断这条 perplexity 还能不能用来横向比较。</p>
+方便判断这条 perplexity 还能不能用来横向比较。如果 loss 本身是 NaN/Inf，
+<code>safe_perplexity</code> 直接报错、不生成报告——那已经不是“截断”能解释的问题。</p>
 <h3>偏好准确率：只比大小</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>

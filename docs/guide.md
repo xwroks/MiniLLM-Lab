@@ -281,7 +281,9 @@ LLM-Lab/
 ## 统一评估与推理
 
 `LLM-Lab evaluate` 会按有效 token（DPO 按有效样本）聚合指标，同时写出
-`metrics.json` 与 `metrics.txt`。`LLM-Lab generate`、快速上手脚本和 HTTP 服务共享
+`metrics.json` 与 `metrics.txt`。报告里的 `perplexity_truncated` 表示 perplexity
+是否触发了指数上限；loss 非有限（NaN/Inf）时评估直接失败，不生成报告。
+`LLM-Lab generate`、快速上手脚本和 HTTP 服务共享
 同一个 `GenerationEngine`，因此上下文裁剪、采样范围、EOS、停止原因和 token 用量一致。
 
 HTTP 服务实现 `/health` 和 `/v1/chat/completions` 的受控子集，支持非流式与 SSE。

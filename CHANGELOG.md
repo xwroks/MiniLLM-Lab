@@ -36,6 +36,19 @@
 
 ### 变更
 
+- **评估健壮性**：`safe_perplexity()` 遇到 NaN/Inf 直接抛 `ValueError`，
+  评估器不再生成含非标准 `NaN` 的报告；新增两条测试覆盖非有限 loss。
+- **侧栏导航回归**：新增 `tests/test_sidebar_navigation.py`，锁定
+  v1 与工程课的“侧栏锚点 + `scrollRestoration` + `alignActive` + 品牌吸顶”，
+  防止 CSS/JS 改动悄悄破坏定位。
+- **十章守卫扩展**：`test_design_code_correspondence.py` 现在同时检查
+  - 正文路径是否存在（原有）；
+  - `name()` 形式的符号是否真实存在（点号外部调用除外）；
+  - 档位默认值（256/4、512/32、1024/128）、九个 CLI 子命令、`check.bat` 十步。
+- **文档精度**：ch37 明确“单个 `input_ids` 文件大小”并补上三段工具边界；
+  README 的 OOM 描述改为“前向 chunk 减半 + 回滚重试”；`docs/guide.md` 补充
+  `perplexity_truncated` 与非有限 loss 的行为；Lab 40 改用中性的 1.0.0 → 1.0.1；
+  `QUALITY.md` 区间同步为 1,427–2,013。
 - **契约层补强（代码服从设计）**：
   - `GET /health` 增加 `version` 字段（取自 `llm_lab.__version__`），
     便于排障与确认实际运行版本；健康检查仍然不加载模型；

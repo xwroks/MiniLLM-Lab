@@ -9,8 +9,11 @@ PERPLEXITY_LIMIT = 20.0
 
 
 def safe_perplexity(loss: float, limit: float = PERPLEXITY_LIMIT) -> float:
-    """限制指数输入，避免异常模型使报告溢出。"""
-    return math.exp(min(float(loss), float(limit)))
+    """限制指数输入，避免异常模型使报告溢出；非有限 loss 直接拒绝。"""
+    value = float(loss)
+    if not math.isfinite(value):
+        raise ValueError("loss 非有限（NaN/Inf），无法计算 perplexity")
+    return math.exp(min(value, float(limit)))
 
 
 def preference_accuracy(

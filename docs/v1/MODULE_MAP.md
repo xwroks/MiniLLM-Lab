@@ -87,7 +87,7 @@
 | `llm_lab/evaluation/__init__.py` | 15 | 统一评估接口 | — |
 | `llm_lab/evaluation/benchmark.py` | 116 | 可重复、可解释的资源基准 | 40 · 评估 |
 | `llm_lab/evaluation/evaluator.py` | 140 | 按训练阶段聚合指标并生成可复现报告 | 40 · 评估 |
-| `llm_lab/evaluation/metrics.py` | 43 | 评估指标的数值安全实现 | 40 · 评估 |
+| `llm_lab/evaluation/metrics.py` | 46 | 评估指标的数值安全实现 | 40 · 评估 |
 | `llm_lab/hashing.py` | 25 | 文件指纹工具 | — |
 | `llm_lab/inference/__init__.py` | 18 | 统一推理接口 | — |
 | `llm_lab/inference/context.py` | 54 | 对话上下文预算管理 | 32 · 长上下文与位置外推 |

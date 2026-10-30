@@ -26,10 +26,31 @@ class FixedStrategy:
         return StageOutput(loss=loss, metrics={"loss": value})
 
 
+class NaNLossStrategy:
+    name = "Pretrain"
+
+    def compute(self, model, batch, context=None):
+        from llm_lab.training import StageOutput
+
+        return StageOutput(loss=torch.tensor(float("nan")), metrics={"loss": float("nan")})
+
+
 def test_perplexity_is_bounded():
     from llm_lab.evaluation.metrics import safe_perplexity
 
     assert safe_perplexity(1000, limit=20) == math.exp(20)
+
+
+def test_perplexity_rejects_non_finite_loss():
+    from llm_lab.evaluation.metrics import safe_perplexity
+
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        try:
+            safe_perplexity(bad)
+        except ValueError as exc:
+            assert "有限" in str(exc)
+        else:
+            raise AssertionError(f"{bad!r} 应被拒绝，而不是生成非有限 perplexity")
 
 
 def test_evaluator_weights_loss_by_valid_tokens_and_writes_report():
@@ -61,6 +82,18 @@ def test_perplexity_truncation_is_flagged():
     assert result.metrics["perplexity_truncated"] is True
 
 
+def test_evaluator_rejects_non_finite_loss():
+    from llm_lab.evaluation import Evaluator
+
+    batches = [(torch.ones(1, 2, dtype=torch.long), torch.tensor([[-100, 1]]))]
+    try:
+        Evaluator().evaluate(None, batches, NaNLossStrategy())
+    except ValueError as exc:
+        assert "有限" in str(exc)
+    else:
+        raise AssertionError("NaN loss 不应生成评估报告")
+
+
 def test_preference_accuracy_and_empty_dataset_failure():
     from llm_lab.evaluation import Evaluator
     from llm_lab.evaluation.metrics import preference_accuracy
@@ -77,8 +110,10 @@ def test_preference_accuracy_and_empty_dataset_failure():
 if __name__ == "__main__":
     tests = [
         test_perplexity_is_bounded,
+        test_perplexity_rejects_non_finite_loss,
         test_evaluator_weights_loss_by_valid_tokens_and_writes_report,
         test_perplexity_truncation_is_flagged,
+        test_evaluator_rejects_non_finite_loss,
         test_preference_accuracy_and_empty_dataset_failure,
     ]
     for test in tests:

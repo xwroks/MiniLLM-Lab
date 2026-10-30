@@ -14,8 +14,8 @@ import copy
 
 from _common import banner, check, configure_console_output, expect, key_points, next_step
 
-CURRENT = "1.25.0"
-EXPECTED_NEXT = "1.25.1"
+CURRENT = "1.0.0"
+EXPECTED_NEXT = "1.0.1"
 
 
 def merge(defaults: dict, overrides: dict) -> dict:
