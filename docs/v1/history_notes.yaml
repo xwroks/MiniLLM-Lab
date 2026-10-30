@@ -374,3 +374,8 @@
   date: null
   sha: null
   note: 侧栏分组合并为 11 组
+
+- version: "1.26.27"
+  date: null
+  sha: null
+  note: 卷五覆盖 24–33，发布脚本前置检查
