@@ -339,3 +339,8 @@
   date: null
   sha: null
   note: 五卷路线图间距加倍、箭头减半
+
+- version: "1.26.20"
+  date: null
+  sha: null
+  note: 五卷路线图箭头线加倍
