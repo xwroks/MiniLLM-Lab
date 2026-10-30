@@ -1,0 +1,26 @@
+"""教程版面契约：左侧 270，正文 980 居中，不显示右侧目录。"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "docs" / "v1" / "site"
+
+
+def test_chapter_page_has_no_right_toc():
+    page = (SITE / "ch40.html").read_text(encoding="utf-8")
+    assert "v1-toc" not in page, "章节页不应出现右侧目录"
+    assert "v1-main-inner" not in page, "章节页应保持原来的 main 结构"
+
+
+def test_layout_widths_match_previous_design():
+    css = (ROOT / "docs" / "v1" / "v1.css").read_text(encoding="utf-8")
+    sidebar = re.search(r"\.v1-sidebar\s*\{([^}]*)\}", css)
+    assert sidebar and "width: 270px" in sidebar.group(1), "左侧栏宽度应保持 270px"
+    content = re.search(r"\.v1-content\s*\{([^}]*)\}", css)
+    assert content, "缺少 .v1-content 样式"
+    assert "max-width: 980px" in content.group(1)
+    assert "v1-toc" not in css, "不应保留右侧目录样式"
+    assert "max-width: 1439px" not in css, "不应保留目录断点"

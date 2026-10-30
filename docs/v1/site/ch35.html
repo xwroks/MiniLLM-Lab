@@ -97,13 +97,12 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch35"><div class="chapter-header"><span class="chapter-num">35 · LLM-Lab设计与实现</span><h1>架构与分层</h1><p class="chapter-subtitle">先定依赖方向，再定目录</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch34.html">需求与边界</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出三层结构（入口 / 应用 / 底层），并说明依赖只能单向</li><li>能指出一条反向 import 会导致的具体问题，并解释为什么单测会因此失效</li><li>能写出一个分层检查，而不是靠代码评审时口头约定</li></ul></div><h3 id="开场问题">开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch35"><div class="chapter-header"><span class="chapter-num">35 · LLM-Lab设计与实现</span><h1>架构与分层</h1><p class="chapter-subtitle">先定依赖方向，再定目录</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch34.html">需求与边界</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出三层结构（入口 / 应用 / 底层），并说明依赖只能单向</li><li>能指出一条反向 import 会导致的具体问题，并解释为什么单测会因此失效</li><li>能写出一个分层检查，而不是靠代码评审时口头约定</li></ul></div><h3>开场问题</h3>
 <p>需求定了，接下来是结构。新手最常见的分法是按文件类型：<code>models/</code>、<code>utils/</code>、<code>config/</code>。
 写两周就会发现：加一个功能要横跨五个目录，依赖关系变成一张网，改一处不知道会碰坏哪里。</p>
 <p>问题不在目录名，而在<strong>依赖方向没定</strong>。</p>
-<h3 id="最小方案-都放一个包">最小方案：都放一个包</h3>
+<h3>最小方案：都放一个包</h3>
 <p>最省事的做法是全部塞进一个包，互相随便 import：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
@@ -112,7 +111,7 @@ from utils import train
 </code></pre>
 </div><p>能跑，但很快会出现循环依赖：<code>utils</code> 里既放配置又放训练，训练要用配置，配置又想读训练状态。
 Python 不会在写代码时拦住你，只会在某个 import 顺序下突然报 <code>ImportError</code>。</p>
-<h3 id="设计-三层-单向">设计：三层，单向</h3>
+<h3>设计：三层，单向</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">入口（scripts / CLI）      只解析参数、调用下层
@@ -146,7 +145,7 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
 </table>
 <p>本仓库就是这么分的，并用 <code>tests/test_package_layers.py</code> 守住。任何人加了一条反向 import，
 测试立刻失败——这比写在文档里可靠得多。</p>
-<h3 id="目录是结果-不是起点">目录是结果，不是起点</h3>
+<h3>目录是结果，不是起点</h3>
 <p>先画依赖，再落目录，自然得到：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -158,18 +157,18 @@ llm_lab/console/ 控制台
 pipeline/train/  三个脚本入口
 </code></pre>
 </div><p>每个目录只回答一个问题：<strong>这一层允许知道什么</strong>。</p>
-<h3 id="接口放在哪">接口放在哪</h3>
+<h3>接口放在哪</h3>
 <p>被多层共享的类型（配置、训练状态）放在<strong>底层</strong>，其它层只 import、不重新定义；
 只在一层内部使用的类型就留在那一层。不要为了“复用”提前上提——那是在给未来的耦合
 提前开门。等真的出现第二个使用者再上提，成本更低。</p>
-<h3 id="实现">实现</h3>
+<h3>实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/32_architecture.py
 </code></pre>
 </div><p>Lab 用两棵虚拟目录树演示检查器：干净树 0 违规；故意让 <code>core</code> 反向 import <code>app</code> 时，
 检查器精确报出 <code>core/config.py → app/training.py</code>。</p>
-<h3 id="本项目的实现-指路">本项目的实现（指路）</h3>
+<h3>本项目的实现（指路）</h3>
 <table>
 <thead>
 <tr>
@@ -196,19 +195,19 @@ pipeline/train/  三个脚本入口
 </tr>
 </tbody>
 </table>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>分层不是画在文档里的图，而是一条能被测试执行的规则：<strong>依赖只能从入口指向底层</strong>。
 它带来的直接好处是“每层可以单独测试”：底层不需要 GPU，应用层不需要控制台，
 入口层不需要理解训练。反过来，一条反向 import 就能把这些好处全部破坏，而且往往
 在几个月后才以“循环依赖”或“单测跑不动”的形式暴露。</p>
-<h2 id="常见错误">常见错误</h2>
+<h2>常见错误</h2>
 <ul>
 <li><strong>按文件类型分目录</strong>。<code>utils/</code> 会长成垃圾场，任何东西都往里塞。</li>
 <li><strong>底层 import 上层</strong>。一开始只是“图省事拿个类型”，最后变成循环依赖。</li>
 <li><strong>入口层写业务</strong>。CLI 里直接训练，导致 HTTP 入口要复制一遍。</li>
 <li><strong>过早抽象</strong>。为一个使用者造接口，等第二个使用者出现时发现接口完全不合适。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能说出这个项目里哪两个目录绝对不能互相 import；</li>
 <li>[ ] 能在不运行代码的情况下判断一条 import 是否违规；</li>
@@ -233,8 +232,6 @@ pipeline/train/  三个脚本入口
 <a href="ch34.html">← 34 需求与边界</a>
 <a href="ch36.html">36 可运行 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-都放一个包">最小方案：都放一个包</a><a class="v1-toc-h3" href="#设计-三层-单向">设计：三层，单向</a><a class="v1-toc-h3" href="#目录是结果-不是起点">目录是结果，不是起点</a><a class="v1-toc-h3" href="#接口放在哪">接口放在哪</a><a class="v1-toc-h3" href="#实现">实现</a><a class="v1-toc-h3" href="#本项目的实现-指路">本项目的实现（指路）</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

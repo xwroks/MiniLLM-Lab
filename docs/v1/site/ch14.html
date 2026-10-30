@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">14 · Transformer 核心</span><h1>注意力机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=softmax(QKᵀ/√d_k)V，并说清 Q（查询）、K（键）、V（值）各自负责什么</li><li>能说清为什么要除以 √d_k，以及因果掩码在训练和推理时的作用</li><li>知道多头注意力为什么有用，以及注意力的 O(n²) 来自哪里</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 240" xmlns="http://www.w3.org/2000/svg">
@@ -132,13 +131,13 @@
           </svg>
           <p class="figure-caption"><strong>图 14-1</strong> 自注意力机制：Query（我在找什么）与每个词的Key（我是什么）算相似度，用相似度做权重，对Value（我的内容）加权求和</p>
         </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但RNN/LSTM处理这句话时，信息要一步步传递，「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？</p>
-<h3 id="最小方案-每个词都看所有词-取平均">最小方案：每个词都看所有词，取平均</h3>
+<h3>最小方案：每个词都看所有词，取平均</h3>
 <p>最朴素的想法：每个词的表示 = 所有词表示的平均值。这样每个词都「看到」了所有词。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。</p>
-<h3 id="发现不足-平均没有重点">发现不足：平均没有重点</h3>
+<h3>发现不足：平均没有重点</h3>
 <p>取平均等于给每个词相同的权重，但实际上不同词的重要性不同。我们需要一种机制，让每个词自己计算「我该关注哪些词、各关注多少」，然后加权求和。</p>
-<h3 id="迭代-自注意力-self-attention">迭代：自注意力（Self-Attention）</h3>
+<h3>迭代：自注意力（Self-Attention）</h3>
 <p><strong>自注意力</strong>的思路：每个Token变出三个向量——<strong>Q（查询）</strong>、<strong>K（键）</strong>、<strong>V（值）</strong>。当前Token拿自己的Q去跟所有Token的K比一比相似度，算出来的就是「注意力权重」；再拿这组权重给所有Token的V加权求和，当前Token就拿到了「带着上下文信息的表示」。</p>
 <div class="callout callout-tip">
 <div class="callout-title">用一句话说清 Q/K/V</div>
@@ -146,7 +145,7 @@
         </div>
 <p><strong>公式</strong>：Attention(Q,K,V) = softmax(QK^T/√d_k)V</p>
 <p>除以√d_k是为了防止点积过大导致softmax梯度消失（点积越大，softmax输出越接近one-hot，梯度越小）。</p>
-<h3 id="用数字走一遍">用数字走一遍</h3>
+<h3>用数字走一遍</h3>
 <div class="callout callout-tip">
 <div class="callout-title">手算注意力（3个词的例子）</div>
           <p style="margin:0 0 8px">句子：「我 吃 苹果」。假设每个词的 K 向量是 2 维：</p>
@@ -159,7 +158,7 @@
           <p style="margin:0">softmax 后注意力权重 ≈ 我:25.2%，吃:27.1%，苹果:47.7%</p>
         </div>
 <p>「吃」最关注「苹果」——这很合理，因为吃的对象是苹果。然后用这组权重对V加权求和，「吃」就拿到了带着上下文信息的表示。</p>
-<h3 id="多头注意力-一个头忙不过来">多头注意力：一个头忙不过来</h3>
+<h3>多头注意力：一个头忙不过来</h3>
 <p>一句话里既有指代关系（「他」指谁）、又有语法关系（主谓宾）、还有情感倾向。如果只有一个注意力头，它要同时处理所有这些关系，很难学好。</p>
 <p><strong>多头注意力</strong>把Q、K、V分成h组（头），每组独立做注意力，最后拼接起来再过一个线性层。每个头学不同的「注意力模式」。</p>
 <div class="callout callout-tip">
@@ -169,17 +168,17 @@
           <p style="margin:0 0 8px">· 头2 可能关注「给」→「苹果」「小红」（动宾关系）</p>
           <p style="margin:0">· 头3 可能关注「饿了」→「他」（因果关系）</p>
         </div>
-<h3 id="注意力的优势">注意力的优势</h3>
+<h3>注意力的优势</h3>
 <ul>
 <li><strong>直接连接</strong>：任意两个位置之间路径长度都是1，梯度直接回传，长距离依赖容易学。</li>
 <li><strong>完全并行</strong>：所有位置的注意力同时计算，GPU利用率高，训练快。</li>
 <li><strong>可解释性</strong>：注意力权重可以可视化，看到模型在关注什么。</li>
 </ul>
-<h3 id="因果掩码-解码器不能偷看未来">因果掩码：解码器不能偷看未来</h3>
+<h3>因果掩码：解码器不能偷看未来</h3>
 <p>GPT 这类解码器是「从左往右」生成的，训练时也一样：第 t 个位置只能看 ≤t 的词。做法是在 softmax 之前，把「未来位置」的注意力分数设成 <code>-inf</code>，softmax 后这些位置的权重就是 0。如果忘了加掩码，训练时每个位置都能看到答案，loss 会降得很好看，但推理时没有未来词可看，模型完全不会续写。</p>
-<h3 id="注意力的代价-o-n²">注意力的代价：O(n²)</h3>
+<h3>注意力的代价：O(n²)</h3>
 <p>注意力矩阵的大小是「序列长度 × 序列长度」。序列越长，计算量和显存占用越大。处理一本书（几万token）时，O(n²)完全不可行。这就是KV缓存、FlashAttention、稀疏注意力等工程优化要解决的问题（显存优化章节详细讲）。其中 <strong>KV Cache</strong> 利用的正是「前面位置的 K/V 不会变」：推理时把已算过的 K/V 存下来，每生成一个新 token 只算它自己的 Q/K/V，避免重复计算整个前缀。</p>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「RNN长距离依赖学不好」出发，我们发明了自注意力——让每个词直接看所有词，用Q/K/V计算注意力权重，加权求和得到上下文表示。多头注意力让模型同时关注多种关系。注意力直接连接、完全并行，但代价是O(n²)的计算量。这是Transformer的核心，也是大模型的基石。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -203,7 +202,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">训练两个小模型对比：有注意力的 loss 降得更快、生成质量更好。</p>
         </div>
-<h3 id="代码精读-13attention-py-核心">代码精读：13_attention.py 核心</h3>
+<h3>代码精读：13_attention.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">Q = x @ W_q  # 查询：我在找什么
@@ -244,7 +243,7 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre>
 <li><strong>掩码用 0 而不是负无穷</strong>。softmax 之前填 0 仍会分到概率，必须填 <code>-inf</code>（或很大的负数）才能真屏蔽。</li>
 <li><strong>把注意力权重直接当解释</strong>。权重高只说明这一层这个头在聚合该位置，不代表模型因果上依赖它；多头平均后更容易误导。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能写出 <code>Attention(Q,K,V)=softmax(QKᵀ/√d_k)V</code> 并解释每个符号；</li>
 <li>[ ] 能说清为什么要除以 <code>√d_k</code>，不除会发生什么；</li>
@@ -273,8 +272,6 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre>
 <a href="ch13.html">← 13 RNN 与 LSTM</a>
 <a href="ch15.html">15 Transformer 架构 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-每个词都看所有词-取平均">最小方案：每个词都看所有词，取平均</a><a class="v1-toc-h3" href="#发现不足-平均没有重点">发现不足：平均没有重点</a><a class="v1-toc-h3" href="#迭代-自注意力-self-attention">迭代：自注意力（Self-Attention）</a><a class="v1-toc-h3" href="#用数字走一遍">用数字走一遍</a><a class="v1-toc-h3" href="#多头注意力-一个头忙不过来">多头注意力：一个头忙不过来</a><a class="v1-toc-h3" href="#注意力的优势">注意力的优势</a><a class="v1-toc-h3" href="#因果掩码-解码器不能偷看未来">因果掩码：解码器不能偷看未来</a><a class="v1-toc-h3" href="#注意力的代价-o-n²">注意力的代价：O(n²)</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-13attention-py-核心">代码精读：13attention.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

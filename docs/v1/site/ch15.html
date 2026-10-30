@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch15"><div class="chapter-header"><span class="chapter-num">15 · Transformer 核心</span><h1>Transformer 架构</h1><p class="chapter-subtitle">注意力、残差与 FFN 的组合</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch14.html">注意力机制</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出解码器一层：注意力 → 残差 → 归一化 → FFN → 残差</li><li>能说清前置归一化（Pre-LN）与后置归一化（Post-LN）的差异和取舍</li><li>能解释 FFN 为什么先升维再降维，以及位置编码补了什么</li></ul></div><div class="figure">
 <svg viewBox="0 0 450 380" xmlns="http://www.w3.org/2000/svg">
@@ -131,13 +130,13 @@
           </svg>
           <p class="figure-caption"><strong>图 15-1</strong> Transformer层结构（Pre-LN）：LayerNorm→多头注意力→残差→LayerNorm→FFN→残差，重复N层</p>
         </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>前面几章攒齐了零件：Embedding把词变成向量，注意力让每个词看到上下文，前馈网络增加表达能力。但怎么把这些零件组装成一个能训练、能生成文本的完整模型？2017年那篇《Attention Is All You Need》到底提出了什么？</p>
-<h3 id="最小方案-一层注意力-一层前馈网络">最小方案：一层注意力 + 一层前馈网络</h3>
+<h3>最小方案：一层注意力 + 一层前馈网络</h3>
 <p>最朴素的想法：输入Embedding → 自注意力 → 前馈网络 → 输出。一层就够了吗？</p>
-<h3 id="发现不足-一层不够深-而且梯度传不回去">发现不足：一层不够深，而且梯度传不回去</h3>
+<h3>发现不足：一层不够深，而且梯度传不回去</h3>
 <p>一层网络的表达能力有限，复杂的语言现象需要多层抽象。但叠多层有两个问题：第一，梯度消失——梯度从输出层传回输入层，层层衰减；第二，训练不稳定——每层输入分布不断变化（内部协变量偏移）。</p>
-<h3 id="迭代-残差连接-层归一化-多层堆叠">迭代：残差连接 + 层归一化 + 多层堆叠</h3>
+<h3>迭代：残差连接 + 层归一化 + 多层堆叠</h3>
 <p>一个Transformer层（Block）包含：</p>
 <div class="callout callout-tip">
 <div class="callout-title">Transformer层结构（Pre-LN）</div>
@@ -158,18 +157,18 @@
         </div>
 <h4>前馈网络（FFN）</h4>
 <p>注意力负责「看上下文」，FFN负责「思考和变换」。每个token独立经过一个两层线性网络+激活函数（通常是SwiGLU或GELU）。FFN的中间层维度通常是隐藏维度的4倍，提供强大的非线性表达能力。</p>
-<h3 id="位置编码-注意力不知道词的顺序">位置编码：注意力不知道词的顺序</h3>
+<h3>位置编码：注意力不知道词的顺序</h3>
 <p>自注意力是「位置无关」的——把词的顺序打乱，注意力的结果不变。但语言是有顺序的，「狗咬人」和「人咬狗」意思完全不同。Transformer用<strong>位置编码</strong>（Positional Encoding）把位置信息加到词向量上。原始论文用正弦/余弦函数生成位置编码，现代模型用可学习的位置嵌入或RoPE（旋转位置编码）。</p>
-<h3 id="把层叠起来">把层叠起来</h3>
+<h3>把层叠起来</h3>
 <p>把这样的层叠上N层（GPT-3是96层，本项目默认8层），一个完整的Transformer就出来了。最外面再接一个输出层（线性层+Softmax），负责预测「下一个Token该是什么」。</p>
 <p>每层的注意力关注的层次不同：底层关注语法（词性、搭配），中层关注语义（句子结构），高层关注推理和知识。这就是「深度」的意义——逐层抽象。</p>
-<h3 id="三种transformer架构">三种Transformer架构</h3>
+<h3>三种Transformer架构</h3>
 <ul>
 <li><strong>Encoder-Decoder</strong>：原始论文的架构，BERT用Encoder，T5用完整的Encoder-Decoder。适合翻译、摘要等需要理解输入再生成输出的任务。</li>
 <li><strong>仅Encoder</strong>：BERT系列，双向注意力（每个词能看到所有词），适合理解类任务（分类、命名实体识别），不能直接生成文本。</li>
 <li><strong>仅Decoder</strong>：GPT系列，因果注意力（每个词只能看到之前的词），适合生成文本。这是当前大模型的主流架构。</li>
 </ul>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「怎么把零件组装成完整模型」出发，我们发现一层不够、梯度传不回去，于是发明了残差连接（梯度高速公路）和层归一化（稳定训练），加上位置编码（告诉模型词的顺序），多层堆叠得到Transformer。它完全基于注意力，摒弃了循环和卷积，训练快、效果好，是今天所有大模型的骨架。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -182,7 +181,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">逐步构建Transformer的每个组件：Embedding、位置编码、多头注意力、FFN、残差连接、LayerNorm，最后组装成完整模型。</p>
         </div>
-<h3 id="代码精读-14transformer-py-核心">代码精读：14_transformer.py 核心</h3>
+<h3>代码精读：14_transformer.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"># 位置编码：正弦/余弦函数生成每个位置的独特向量
@@ -230,7 +229,7 @@ uv run python labs/20_residual_layernorm.py</code></pre>
 <li><strong>位置编码超出训练长度</strong>。外推能力有限，超长输入需要缩放或插值方案。</li>
 <li><strong>FFN 维度随手写 4 倍却不看显存</strong>。这部分通常占总参数的三分之二。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能画出解码器一层里「注意力 → 残差 → 归一化 → FFN → 残差」的顺序；</li>
 <li>[ ] 能解释残差和 LayerNorm 各自解决什么问题；</li>
@@ -257,8 +256,6 @@ uv run python labs/20_residual_layernorm.py</code></pre>
 <a href="ch14.html">← 14 注意力机制</a>
 <a href="ch16.html">16 Tokenizer 分词 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-一层注意力-一层前馈网络">最小方案：一层注意力 + 一层前馈网络</a><a class="v1-toc-h3" href="#发现不足-一层不够深-而且梯度传不回去">发现不足：一层不够深，而且梯度传不回去</a><a class="v1-toc-h3" href="#迭代-残差连接-层归一化-多层堆叠">迭代：残差连接 + 层归一化 + 多层堆叠</a><a class="v1-toc-h3" href="#位置编码-注意力不知道词的顺序">位置编码：注意力不知道词的顺序</a><a class="v1-toc-h3" href="#把层叠起来">把层叠起来</a><a class="v1-toc-h3" href="#三种transformer架构">三种Transformer架构</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-14transformer-py-核心">代码精读：14transformer.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

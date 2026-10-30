@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch6"><div class="chapter-header"><span class="chapter-num">06 · 神经网络</span><h1>单个神经元</h1><p class="chapter-subtitle">加权投票如何成为智能起点</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch2.html">向量与相似度</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 y = activation(w·x + b)，并说出每个符号的形状</li><li>能解释偏置如何平移激活阈值</li><li>能画一条直线说明单层感知机为什么分不开异或（XOR）</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
@@ -136,9 +135,9 @@
           </svg>
           <p class="figure-caption"><strong>图 6-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
         </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>人脑有大约 860 亿个神经元，每个神经元都很简单——接收其他神经元的信号，汇总后决定是否「放电」把信号传下去。这么简单的东西，组合起来怎么就能产生智能？人工神经网络里的「神经元」又是怎么工作的？</p>
-<h3 id="最小方案-加权求和-阈值">最小方案：加权求和 + 阈值</h3>
+<h3>最小方案：加权求和 + 阈值</h3>
 <p>最朴素的人工神经元（感知机）：接收多个输入，每个输入乘以一个权重（表示这个输入有多重要），加起来得到一个总分。如果总分超过阈值，就输出1（激活）；否则输出0（不激活）。</p>
 <div class="callout callout-tip">
 <div class="callout-title">一个例子：判断「要不要出门」</div>
@@ -147,23 +146,23 @@
           <p style="margin:0 0 8px">总分 = 1×0.5 + 1×0.4 + 0×0.3 = 0.9</p>
           <p style="margin:0">阈值=0.8，0.9>0.8 → 出门！</p>
         </div>
-<h3 id="发现不足-只有-开-关-学不了复杂的东西">发现不足：只有「开/关」，学不了复杂的东西</h3>
+<h3>发现不足：只有「开/关」，学不了复杂的东西</h3>
 <p>感知机只有0和1两种输出，是一个硬阈值。这导致两个问题：第一，不可导——阈值跳变无法用梯度下降优化；第二，表达能力有限——单个感知机只能解决线性可分问题（比如AND、OR），连XOR（异或）都解决不了。</p>
-<h3 id="迭代-把硬阈值换成平滑的激活函数">迭代：把硬阈值换成平滑的激活函数</h3>
+<h3>迭代：把硬阈值换成平滑的激活函数</h3>
 <p>把「超过阈值就输出1」换成一个平滑的函数，让输出不再是硬生生的0或1。这个函数叫<strong>激活函数（Activation Function）</strong>，比如把值压到 0~1 的 sigmoid，或只保留正值的 ReLU。这样神经元的输出是连续的、可导的，可以用梯度下降来学习权重。</p>
 <p>加上一个<strong>偏置（Bias）</strong>——相当于阈值的可学习版本，让神经元可以自己调整「什么时候该激活」。</p>
 <p>于是一个现代神经元的计算变成：<code>输出 = 激活函数(加权和 + 偏置)</code>。</p>
-<h3 id="神经元的三个组成部分">神经元的三个组成部分</h3>
+<h3>神经元的三个组成部分</h3>
 <ul>
 <li><strong>权重（Weights）</strong>：每个输入的重要程度，是训练中要学习的参数。</li>
 <li><strong>偏置（Bias）</strong>：调整激活的门槛，也是可学习的参数。</li>
 <li><strong>激活函数</strong>：引入非线性，让网络能学复杂的模式。下一章详细讲。</li>
 </ul>
-<h3 id="为什么叫-神经网络">为什么叫「神经网络」</h3>
+<h3>为什么叫「神经网络」</h3>
 <p>把很多个神经元排成一层，再把很多层叠起来，就得到了神经网络。每层的神经元接收上一层的输出，计算后传给下一层。信息从输入层流向输出层，中间的层叫「隐藏层」。只要网络足够大、足够深，理论上可以拟合任何函数——这就是「万能近似定理」。</p>
-<h3 id="一个神经元有多少参数">一个神经元有多少参数</h3>
+<h3>一个神经元有多少参数</h3>
 <p>输入维度是 d，一个神经元就有 d 个权重加 1 个偏置，共 d+1 个参数；它的计算是「点积 + 偏置 + 激活」。一层有 m 个这样的神经元，参数就是 m×(d+1)。把层叠起来，参数量按「输入维 × 输出维」增长——这也是为什么后面模型的参数量能到几十亿：不是单个神经元变聪明了，而是数量和维度都变大了。</p>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「人脑神经元怎么工作」出发，我们先做了最简单的感知机（加权求和+硬阈值），发现它不可导、表达能力弱，于是换成平滑的激活函数+可学习的偏置。一个神经元就是「加权求和+激活」，很多神经元叠起来就是神经网络。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -176,7 +175,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手构建一个神经元，理解权重、偏置和激活函数的作用。</p>
         </div>
-<h3 id="代码精读-05neuron-py-核心">代码精读：05_neuron.py 核心</h3>
+<h3>代码精读：05_neuron.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">x = torch.tensor([0.5, 0.3])  # 2个输入
@@ -206,7 +205,7 @@ output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 <li><strong>以为单层能解 XOR</strong>。一条直线分不开异或的两类点，必须加隐藏层。</li>
 <li><strong>把「神经元」当成生物神经元</strong>。它只是一个加权求和加非线性，别用生物学直觉推断能力。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能写出 <code>y = activation(w·x + b)</code> 并说明每个符号的形状；</li>
 <li>[ ] 能解释偏置如何平移激活阈值；</li>
@@ -233,8 +232,6 @@ output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 <a href="ch5.html">← 05 概率与交叉熵</a>
 <a href="ch7.html">07 激活函数 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-加权求和-阈值">最小方案：加权求和 + 阈值</a><a class="v1-toc-h3" href="#发现不足-只有-开-关-学不了复杂的东西">发现不足：只有「开/关」，学不了复杂的东西</a><a class="v1-toc-h3" href="#迭代-把硬阈值换成平滑的激活函数">迭代：把硬阈值换成平滑的激活函数</a><a class="v1-toc-h3" href="#神经元的三个组成部分">神经元的三个组成部分</a><a class="v1-toc-h3" href="#为什么叫-神经网络">为什么叫「神经网络」</a><a class="v1-toc-h3" href="#一个神经元有多少参数">一个神经元有多少参数</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-05neuron-py-核心">代码精读：05neuron.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

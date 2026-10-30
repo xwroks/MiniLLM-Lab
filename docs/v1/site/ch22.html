@@ -97,19 +97,18 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch22"><div class="chapter-header"><span class="chapter-num">22 · 工程前沿</span><h1>显存优化</h1><p class="chapter-subtitle">让大模型在有限显存里跑起来</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出训练显存的四个主要部分（权重、梯度、优化器状态、激活）</li><li>能解释混合精度为什么省显存，以及 bf16 和 fp16 两种半精度格式的差别</li><li>能说清梯度检查点和长度分桶各自省什么、代价是什么</li></ul></div><h3 id="开场问题">开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch22"><div class="chapter-header"><span class="chapter-num">22 · 工程前沿</span><h1>显存优化</h1><p class="chapter-subtitle">让大模型在有限显存里跑起来</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出训练显存的四个主要部分（权重、梯度、优化器状态、激活）</li><li>能解释混合精度为什么省显存，以及 bf16 和 fp16 两种半精度格式的差别</li><li>能说清梯度检查点和长度分桶各自省什么、代价是什么</li></ul></div><h3>开场问题</h3>
 <p>上一章我们知道了推理的基本流程。但实际部署时会遇到两个头疼的问题：生成速度慢（每个词都要重新计算注意力），显存不够用（模型权重+KV缓存占满显存）。怎么在有限的硬件上让大模型跑得又快又省？</p>
-<h3 id="最小方案-什么都不优化">最小方案：什么都不优化</h3>
+<h3>最小方案：什么都不优化</h3>
 <p>最朴素的做法：模型权重用fp32全精度存储，每生成一个词都重新计算所有之前词的注意力，不做任何缓存。结果：70亿参数模型需要28GB显存（fp32），生成一个词要几秒，完全不可用。</p>
-<h3 id="发现不足-显存和速度双重瓶颈">发现不足：显存和速度双重瓶颈</h3>
+<h3>发现不足：显存和速度双重瓶颈</h3>
 <ul>
 <li><strong>显存瓶颈</strong>：fp32权重太大，长文本的KV缓存持续增长。</li>
 <li><strong>速度瓶颈</strong>：每步重复计算历史注意力，O(n²)复杂度。</li>
 <li><strong>计算瓶颈</strong>：fp32计算慢，GPU利用率低。</li>
 </ul>
-<h3 id="迭代-七大性能优化技术">迭代：七大性能优化技术</h3>
+<h3>迭代：七大性能优化技术</h3>
 <h4>1. KV缓存（推理加速）</h4>
 <p>生成第n个词时，前n-1个词的K和V已经算过了，不需要重复计算。把它们缓存起来，每步只算新词的K和V。速度提升数倍，是推理最基础的优化。</p>
 <div class="callout callout-tip">
@@ -152,13 +151,13 @@ micro=2、累积 16 步 → 等效 batch=32
 <p>标准注意力需要把完整的注意力矩阵（n×n）写到显存，再读回来计算。FlashAttention把计算分块（tiling），在GPU SRAM中完成，不写完整矩阵到HBM。IO减少，速度提升2-4倍，显存从O(n²)降到O(n)。是现代大模型训练推理的标配。</p>
 <h4>7. 推测解码（生成加速）</h4>
 <p>用一个小模型（草稿模型）快速生成几个候选词，大模型一次并行验证所有候选。如果小模型猜对了k个词，就一步生成k个词，速度提升2-3倍。小模型通常是大模型的蒸馏版本或同系列小参数版本。</p>
-<h3 id="本项目的性能优化">本项目的性能优化</h3>
+<h3>本项目的性能优化</h3>
 <p>LLM-Lab默认开启KV缓存和混合精度，支持FlashAttention（如果GPU支持）。用 <code>experiments/02_performance_optimization.py</code> 可以对比有无优化的速度和显存差异。项目根目录的 <code>user_config.yaml</code> 中可以调整精度、梯度检查点、目标等效批大小等参数（如 <code>hardware.precision</code>、<code>hardware.gradient_checkpointing</code>、<code>hardware.target_effective_batch_size</code>）；<code>core/default_config.yaml</code> 只是默认值参考，改了不会生效。</p>
 <div class="callout callout-tip">
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 38 章：训练</a>、<a href="ch39.html">第 39 章：恢复</a>。</p>
 </div>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「模型太大跑不动」出发，我们发现了显存和速度双重瓶颈，于是迭代出七大优化技术：KV缓存省重复计算、量化压权重、梯度累积用小显存凑大 batch、梯度检查点省训练显存、混合精度加速计算、FlashAttention优化注意力IO、推测解码加速生成。这些技术组合使用，可以让70亿参数模型在8GB显存上流畅运行。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -187,7 +186,7 @@ micro=2、累积 16 步 → 等效 batch=32
 <li><strong>把梯度检查点用在推理</strong>。它用重算换训练显存，推理时只会更慢。</li>
 <li><strong>分桶后不同长度混在一个 batch</strong>。等于没分桶，padding 比例还是很高。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能列出训练显存的四个主要部分（权重、梯度、优化器状态、激活）；</li>
 <li>[ ] 能解释混合精度为什么省显存，以及 bf16 与 fp16 的差异；</li>
@@ -214,8 +213,6 @@ micro=2、累积 16 步 → 等效 batch=32
 <a href="ch21.html">← 21 推理与部署</a>
 <a href="ch23.html">23 混合专家 MoE 与蒸馏 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-什么都不优化">最小方案：什么都不优化</a><a class="v1-toc-h3" href="#发现不足-显存和速度双重瓶颈">发现不足：显存和速度双重瓶颈</a><a class="v1-toc-h3" href="#迭代-七大性能优化技术">迭代：七大性能优化技术</a><a class="v1-toc-h3" href="#本项目的性能优化">本项目的性能优化</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

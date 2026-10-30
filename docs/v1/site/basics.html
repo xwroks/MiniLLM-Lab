@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><div class="chapter-meta"><span class="v1-badge">选读</span><span>⏱ 120 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>知道向量、矩阵、梯度、概率这四个概念各自解决什么问题</li><li>能手算一次点积、一次梯度更新、一次 softmax 与交叉熵</li><li>能说清从训练循环到语言模型的演进主线</li></ul></div><section class="chapter" id="basic0">
     <div class="chapter-header">
@@ -260,16 +259,16 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
       <details><summary>参考答案</summary><p>组合数量随 n 指数增长，绝大多数组合没在语料中出现，条件概率为 0。</p></details>
     </div>
   </section>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>这 10 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型”的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。</p>
-<h2 id="常见错误">常见错误</h2>
+<h2>常见错误</h2>
 <ul>
 <li><strong>把向量当成“一列数”而不是“特征点”</strong>。向量的方向表示语义，长度只表示强度；做相似度比较前要先归一化，否则长向量天然“更相似”。</li>
 <li><strong>梯度步长凭感觉设</strong>。步长过大 loss 会震荡甚至发散，过小则几乎不动；先固定一个能收敛的步长，再往上调或往下调观察曲线。</li>
 <li><strong>只看最终 loss，不看每一步的方向</strong>。loss 变大时通常是梯度方向反了或步长过大，而不是“模型不行”。</li>
 <li><strong>把 softmax 输出当成置信度直接用</strong>。它是相对大小，没有校准；换一批数据同样的 logits 可能对应完全不同的实际概率。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能解释“猫和老虎比猫和金鱼更像”是用哪种计算得到的，以及为什么要先归一化；</li>
 <li>[ ] 能手算一次 <code>w ← w − lr × dL/dw</code>，并说出 lr 过大和过小时 loss 曲线分别长什么样；</li>
@@ -295,8 +294,6 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
 <a href="ch43.html">← 43 测试发布</a>
 <span><a href="exercises.html">去练习索引 →</a></span>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

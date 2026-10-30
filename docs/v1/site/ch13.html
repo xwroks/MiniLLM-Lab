@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">13 · NLP 历史</span><h1>RNN 与 LSTM</h1><p class="chapter-subtitle">给网络装上可选择的记忆</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12b.html">前馈神经网络 LM</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出循环神经网络（RNN）的隐藏状态更新式，并说明 h 里存了什么</li><li>能解释长序列反向传播为什么会梯度消失</li><li>能说清长短期记忆网络（LSTM）的三个门分别负责写入、保留还是读出</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 210" xmlns="http://www.w3.org/2000/svg">
@@ -143,13 +142,13 @@
           </svg>
           <p class="figure-caption"><strong>图 13-1</strong> RNN按时间步展开：隐藏状态h像「记忆」一样从左传到右，但长距离时梯度会衰减（梯度消失）</p>
         </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>前馈神经网络语言模型（FFNN LM）解决了N-gram的稀疏问题，但有个局限：只能看固定数量的前文（比如前3个词）。如果重要信息在更早的位置——比如「我昨天在学校遇到了很久没见的小学同学，他现在是一名___」——模型只看到「是一名」，完全不知道前文在说什么。能不能给网络装上「记忆」，记住任意长度的历史信息？</p>
-<h3 id="最小方案-把所有前文都拼起来">最小方案：把所有前文都拼起来</h3>
+<h3>最小方案：把所有前文都拼起来</h3>
 <p>最朴素的想法：把前面所有词的向量都拼起来，输入给网络。但这有两个问题：第一，输入长度不固定，网络的输入层大小是固定的；第二，序列越长，输入维度越大，参数爆炸。</p>
-<h3 id="发现不足-固定输入大小和参数爆炸">发现不足：固定输入大小和参数爆炸</h3>
+<h3>发现不足：固定输入大小和参数爆炸</h3>
 <p>前馈网络的输入维度是固定的，无法处理变长序列。而且如果把100个词的向量拼起来，输入维度就是100×embed_dim，参数量巨大。我们需要一种能处理任意长度序列、参数共享的机制。</p>
-<h3 id="迭代-rnn-用隐藏状态做记忆">迭代：RNN——用隐藏状态做记忆</h3>
+<h3>迭代：RNN——用隐藏状态做记忆</h3>
 <p><strong>RNN</strong>（循环神经网络）的核心思想：用一个<strong>隐藏状态</strong>（Hidden State）来保存历史信息。每个时间步，RNN接收当前词的向量和上一步的隐藏状态，输出新的隐藏状态和预测。</p>
 <div class="callout callout-tip">
 <div class="callout-title">RNN的计算</div>
@@ -157,9 +156,9 @@
           <p style="margin:0">y_t = W_y·h_t + b_y</p>
         </div>
 <p>关键设计：<strong>参数共享</strong>——每个时间步用同一组权重（W_h, W_x, W_y）。这意味着不管序列多长，参数量不变。隐藏状态h_t就像「记忆」，理论上包含了前面所有词的信息。</p>
-<h3 id="rnn的致命问题-梯度消失">RNN的致命问题：梯度消失</h3>
+<h3>RNN的致命问题：梯度消失</h3>
 <p>RNN看起来完美，但训练时有个致命问题：<strong>梯度消失</strong>。反向传播时，梯度要从最后一个时间步传回第一个。每经过一个时间步，梯度要乘以W_h的重复乘积。如果W_h的特征值小于1，梯度会指数级衰减——100步后可能只剩0.00003。结果：前面的词几乎学不到东西，「记忆」实际上只能记住最近几个词。</p>
-<h3 id="迭代-lstm-给记忆装上-阀门">迭代：LSTM——给记忆装上「阀门」</h3>
+<h3>迭代：LSTM——给记忆装上「阀门」</h3>
 <p><strong>LSTM</strong>（长短期记忆网络）在1997年被提出，专门解决梯度消失问题。它引入了三个「门」和一条「细胞状态传送带」：</p>
 <ul>
 <li><strong>遗忘门</strong>：决定之前的记忆哪些该忘掉。比如新句子开始了，忘掉上一句的主语。</li>
@@ -168,16 +167,16 @@
 <li><strong>细胞状态</strong>：一条「传送带」，信息可以原样流过很多时间步，梯度不会消失。</li>
 </ul>
 <p>有了门控机制，LSTM可以学会：重要信息一直保留，不重要信息及时忘掉。长距离依赖的学习能力比RNN强得多。</p>
-<h3 id="gru-lstm的简化版">GRU：LSTM的简化版</h3>
+<h3>GRU：LSTM的简化版</h3>
 <p>LSTM有三个门，参数较多。2014年提出的<strong>GRU</strong>（门控循环单元）把遗忘门和输入门合并成一个「更新门」，只有两个门，参数更少，训练更快，效果和LSTM差不多。</p>
-<h3 id="为什么transformer取代了rnn-lstm">为什么Transformer取代了RNN/LSTM</h3>
+<h3>为什么Transformer取代了RNN/LSTM</h3>
 <p>尽管LSTM解决了梯度消失，但RNN系列有两个根本缺陷：</p>
 <ol>
 <li><strong>无法并行</strong>：第t步依赖第t-1步的隐藏状态，必须串行计算，GPU利用率低，训练慢。</li>
 <li><strong>长距离依赖仍有困难</strong>：LSTM比RNN好，但信息要经过几百个时间步的传递，仍然会衰减。</li>
 </ol>
 <p>Transformer用自注意力机制，一次看到所有词，任意两个位置之间路径长度都是1，而且完全并行。这就是GPT用Transformer而不是RNN的原因。</p>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「固定窗口看不到更早的词」出发，我们发明了RNN——用隐藏状态做记忆，参数共享处理变长序列。但RNN有梯度消失问题，于是迭代出LSTM——用门控机制和细胞状态传送带解决梯度消失。但RNN系列无法并行、长距离依赖仍有困难，最终被Transformer取代。理解RNN/LSTM，能帮你更好地理解Transformer为什么是「更好的方案」。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -190,7 +189,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用数值演示看梯度消失，对比 RNN 与 LSTM 的状态形状，理解门控机制的作用。</p>
         </div>
-<h3 id="代码精读-12rnnlstm-py-核心">代码精读：12_rnn_lstm.py 核心</h3>
+<h3>代码精读：12_rnn_lstm.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">rnn = nn.RNN(input_size=4, hidden_size=8, batch_first=True)
@@ -203,16 +202,16 @@ output, (h_n, c_n) = lstm(x)  # LSTM 比 RNN 多一个细胞状态 c_n
 </div><p>RNN 逐个处理时间步，把之前的信息存在 <code>h_n</code> 里。LSTM 增加了“细胞状态” <code>c_n</code> 解决遗忘问题。但两者都必须串行处理，无法并行——这是 Transformer 用注意力取代它们的原因。</p>
 <div class="code-ref">对应代码：labs/12_rnn_lstm.py</div>
 <hr class="section-divider">
-<h3 id="rnn-循环神经网络">RNN：循环神经网络</h3>
+<h3>RNN：循环神经网络</h3>
 <p>RNN 逐个处理词，把之前的信息存在隐藏状态里。每个时间步用相同的权重（参数共享）。理论上，隐藏状态包含了前面所有词的信息。</p>
 <div class="callout">
           <strong>对应实验：</strong><span class="inline-code">labs/12_rnn_lstm.py</span>——理解 RNN 的梯度消失，LSTM 的门控机制，以及为什么 Transformer 取代了 RNN。
         </div>
-<h3 id="rnn-的致命问题-梯度消失">RNN 的致命问题：梯度消失</h3>
+<h3>RNN 的致命问题：梯度消失</h3>
 <p>反向传播时，梯度要从最后一个时间步传回第一个。每经过一个时间步，梯度要乘以重复的权重矩阵。如果权重特征值小于1，梯度会指数级衰减——100步后可能只剩 0.00003。结果：前面的词几乎学不到东西。</p>
-<h3 id="lstm-用门控解决梯度消失">LSTM：用门控解决梯度消失</h3>
+<h3>LSTM：用门控解决梯度消失</h3>
 <p>LSTM 引入了三个门（遗忘门、输入门、输出门）和一条细胞状态传送带。信息可以原样流过很多时间步，梯度不会消失。模型可以学会：重要信息一直保留，不重要信息及时忘掉。</p>
-<h3 id="为什么-transformer-取代了-rnn">为什么 Transformer 取代了 RNN？</h3>
+<h3>为什么 Transformer 取代了 RNN？</h3>
 <ol>
 <li>RNN/LSTM 必须串行处理（第t步依赖第t-1步），无法并行，训练慢。</li>
 <li>长距离依赖仍有困难（LSTM比RNN好但不够）。</li>
@@ -234,7 +233,7 @@ output, (h_n, c_n) = lstm(x)  # LSTM 比 RNN 多一个细胞状态 c_n
 <li><strong>门顺序或激活写错</strong>。LSTM 的 i/f/o/g 四个门各用不同激活，写反了模型仍能跑但学不好。</li>
 <li><strong>单向 RNN 用于需要后文的任务</strong>。翻译、填空这类任务要双向编码。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能写出 RNN 的隐藏状态更新式，并说明 <code>h</code> 携带什么；</li>
 <li>[ ] 能解释长序列反向传播为什么会梯度消失；</li>
@@ -261,8 +260,6 @@ output, (h_n, c_n) = lstm(x)  # LSTM 比 RNN 多一个细胞状态 c_n
 <a href="ch12b.html">← 12B 前馈神经网络 LM</a>
 <a href="ch14.html">14 注意力机制 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-把所有前文都拼起来">最小方案：把所有前文都拼起来</a><a class="v1-toc-h3" href="#发现不足-固定输入大小和参数爆炸">发现不足：固定输入大小和参数爆炸</a><a class="v1-toc-h3" href="#迭代-rnn-用隐藏状态做记忆">迭代：RNN——用隐藏状态做记忆</a><a class="v1-toc-h3" href="#rnn的致命问题-梯度消失">RNN的致命问题：梯度消失</a><a class="v1-toc-h3" href="#迭代-lstm-给记忆装上-阀门">迭代：LSTM——给记忆装上「阀门」</a><a class="v1-toc-h3" href="#gru-lstm的简化版">GRU：LSTM的简化版</a><a class="v1-toc-h3" href="#为什么transformer取代了rnn-lstm">为什么Transformer取代了RNN/LSTM</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-12rnnlstm-py-核心">代码精读：12rnnlstm.py 核心</a><a class="v1-toc-h3" href="#rnn-循环神经网络">RNN：循环神经网络</a><a class="v1-toc-h3" href="#rnn-的致命问题-梯度消失">RNN 的致命问题：梯度消失</a><a class="v1-toc-h3" href="#lstm-用门控解决梯度消失">LSTM：用门控解决梯度消失</a><a class="v1-toc-h3" href="#为什么-transformer-取代了-rnn">为什么 Transformer 取代了 RNN？</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">23 · 工程前沿</span><h1>混合专家 MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 Top-k 路由（只选前 k 个专家）为什么能在大总参数下保持低计算量</li><li>能说清路由不均衡的两种后果和常见缓解手段</li><li>能解释软标签比硬标签多带了什么信息</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
@@ -136,13 +135,13 @@
 <div class="callout-title">本章定位：独立对照实验</div>
 <p style="margin:0">MoE 与蒸馏在本项目里以 <code>experiments/03_moe_distillation.py</code> 的形式实现，**不在**主训练路径（<code>LLM-Lab train pretrain|sft|dpo</code>）中；本章讲清原理与取舍，并给出可运行的对照实验。</p>
 </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>GPT-4据说有1.8万亿参数，但每次推理只激活其中一小部分（约几百亿）。这怎么可能？参数越多模型越强，但推理成本也越高——能不能既有大模型的能力，又有小模型的速度？</p>
-<h3 id="最小方案-稠密模型-所有参数都用">最小方案：稠密模型（所有参数都用）</h3>
+<h3>最小方案：稠密模型（所有参数都用）</h3>
 <p>普通的Transformer是「稠密模型」——每个token都要经过所有层、所有参数。模型越大，推理越慢、越贵。要增强能力，只能增加参数，但推理成本线性增长。</p>
-<h3 id="发现不足-不是所有参数都对每个token有用">发现不足：不是所有参数都对每个token有用</h3>
+<h3>发现不足：不是所有参数都对每个token有用</h3>
 <p>观察发现：处理「数学问题」时，模型中某些神经元更活跃；处理「文学创作」时，另一些神经元更活跃。不是所有参数都对每个token有用——大部分参数在大部分时候是「闲置」的。能不能让每个token只调用一部分参数？</p>
-<h3 id="迭代-moe-混合专家架构">迭代：MoE（混合专家架构）</h3>
+<h3>迭代：MoE（混合专家架构）</h3>
 <p><strong>MoE</strong>（Mixture of Experts，混合专家）的核心思想：把FFN层拆成多个「专家」（每个专家是一个独立的FFN），用一个「路由器」（Router）决定每个token该调用哪些专家。</p>
 <div class="callout callout-tip">
 <div class="callout-title">MoE的工作方式</div>
@@ -151,29 +150,29 @@
           <p style="margin:0">文学问题 → 调用专家1和专家7（擅长语言）</p>
         </div>
 <p>这样，模型总参数量可以很大（比如1.8万亿），但每个token只激活2个专家（约几百亿参数），推理速度和小模型差不多。训练时所有专家都被不同token激活，都能学到东西。</p>
-<h3 id="moe的关键技术">MoE的关键技术</h3>
+<h3>MoE的关键技术</h3>
 <ul>
 <li><strong>负载均衡</strong>：防止所有token都涌向同一个专家，导致其他专家学不到东西。用辅助损失鼓励均衡分配。</li>
 <li><strong>专家并行</strong>：不同专家放在不同GPU上，token路由到对应GPU计算。</li>
 <li><strong>共享专家</strong>：所有token都调用的专家，处理通用知识。</li>
 </ul>
-<h3 id="模型蒸馏-把大模型的能力-传授-给小模型">模型蒸馏：把大模型的能力「传授」给小模型</h3>
+<h3>模型蒸馏：把大模型的能力「传授」给小模型</h3>
 <p>MoE解决了「大模型推理慢」的问题，但还有另一个思路：<strong>知识蒸馏（Knowledge Distillation）</strong>——用大模型（教师）来训练小模型（学生），让小模型学到大模型的能力。</p>
 <p>关键是<strong>软标签（Soft Labels）</strong>：教师模型输出的不是「正确答案是A」，而是「A概率90%，B概率8%，C概率2%」。这些概率分布里藏着「暗知识」——比如B和C为什么也有一定概率，说明它们和A有某种相似性。学生模型学习这个软标签，比只学硬标签（A是正确答案）能学到更多。</p>
 <div class="callout callout-tip">
 <div class="callout-title">蒸馏损失</div>
           <p style="margin:0">蒸馏损失 = α × KL散度(学生vs教师软标签) + (1-α) × 交叉熵(学生vs真实标签)</p>
         </div>
-<h3 id="moe和蒸馏的关系">MoE和蒸馏的关系</h3>
+<h3>MoE和蒸馏的关系</h3>
 <p>MoE和蒸馏是两种不同的效率优化方向：</p>
 <ul>
 <li><strong>MoE</strong>：训练大模型，推理时只用一部分。适合需要超强能力的场景。</li>
 <li><strong>蒸馏</strong>：用大模型教小模型，推理时用小模型。适合需要低成本部署的场景。</li>
 </ul>
 <p>两者也可以结合：先训练一个MoE大模型，再蒸馏成一个稠密小模型。</p>
-<h3 id="本项目的moe和蒸馏实验">本项目的MoE和蒸馏实验</h3>
+<h3>本项目的MoE和蒸馏实验</h3>
 <p>LLM-Lab提供了MoE和蒸馏的对比实验：用 <code>uv run python experiments/03_moe_distillation.py</code> 可以对比稠密模型、MoE模型、蒸馏模型的参数量、推理速度和效果。</p>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「大模型推理太贵」出发，我们发现不是所有参数都对每个token有用，于是发明了MoE——每个token只调用一部分专家，总参数量大但推理快。另一个思路是蒸馏——用大模型的软标签教小模型，让小模型获得大模型的能力。两者都是大模型工程化的重要技术。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -206,7 +205,7 @@
 <li><strong>蒸馏只学硬标签</strong>。丢掉教师分布里的「次优类别关系」，小模型学不到暗知识。</li>
 <li><strong>忽略容量因子</strong>。专家容量满了会丢 token，输出质量无声下降。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能解释 top-k 路由为什么能在大总参数下保持低计算量；</li>
 <li>[ ] 能说清路由不均衡的两种后果和常见缓解手段；</li>
@@ -233,8 +232,6 @@
 <a href="ch22.html">← 22 显存优化</a>
 <a href="ch24.html">24 四代语言模型串讲 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-稠密模型-所有参数都用">最小方案：稠密模型（所有参数都用）</a><a class="v1-toc-h3" href="#发现不足-不是所有参数都对每个token有用">发现不足：不是所有参数都对每个token有用</a><a class="v1-toc-h3" href="#迭代-moe-混合专家架构">迭代：MoE（混合专家架构）</a><a class="v1-toc-h3" href="#moe的关键技术">MoE的关键技术</a><a class="v1-toc-h3" href="#模型蒸馏-把大模型的能力-传授-给小模型">模型蒸馏：把大模型的能力「传授」给小模型</a><a class="v1-toc-h3" href="#moe和蒸馏的关系">MoE和蒸馏的关系</a><a class="v1-toc-h3" href="#本项目的moe和蒸馏实验">本项目的MoE和蒸馏实验</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

@@ -97,27 +97,26 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch8"><div class="chapter-header"><span class="chapter-num">08 · 神经网络</span><h1>损失函数</h1><p class="chapter-subtitle">把「错得多离谱」变成一个数</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 20 分钟</span><span>前置：<a href="ch7.html">激活函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按任务选损失：回归用均方误差（MSE），分类用交叉熵</li><li>能解释为什么「自信且错误」会被重罚</li><li>能说清标签平滑改了什么、代价是什么</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic8">基础卷 B8：损失与反向传播</a>，理解误差怎么传回去再回来。</p>
         </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>神经网络预测了一个结果，和真实答案有差距。但「差距」是模糊的——差多少算好？怎么告诉模型「你这次错得很离谱，下次要改」？我们需要一个明确的数字，来衡量预测的好坏，并且这个数字要能指导梯度下降优化参数。</p>
-<h3 id="最小方案-直接算差值">最小方案：直接算差值</h3>
+<h3>最小方案：直接算差值</h3>
 <p>最朴素的想法：预测值减真实值，取绝对值。比如预测价格105元，真实100元，差5元。这个叫<strong>平均绝对误差（MAE）</strong>。</p>
-<h3 id="发现不足-差值有正有负-而且对大错误不够敏感">发现不足：差值有正有负，而且对大错误不够敏感</h3>
+<h3>发现不足：差值有正有负，而且对大错误不够敏感</h3>
 <p>MAE有两个问题：第一，在0点不可导（绝对值函数在0点有尖点），优化不稳定；第二，对大错误的惩罚不够——差10和差100，MAE只是10倍，但实际影响可能远大于10倍。我们希望「大错特错」时模型能收到强烈信号。</p>
-<h3 id="迭代-均方误差-mse">迭代：均方误差（MSE）</h3>
+<h3>迭代：均方误差（MSE）</h3>
 <p>把差值平方再取平均：<code>MSE = (预测-真实)² 的平均</code>。平方有两个好处：第一，处处可导，梯度下降友好；第二，大错误被放大——差10是100，差100是10000，惩罚力度按平方增长。回归任务（预测数值）常用MSE。</p>
-<h3 id="分类任务-交叉熵损失">分类任务：交叉熵损失</h3>
+<h3>分类任务：交叉熵损失</h3>
 <p>但大模型是分类任务——从词表里选一个词。上一章讲过，模型输出的是每个词的概率，我们用<strong>交叉熵损失</strong>：loss = -log(正确答案的概率)。</p>
 <div class="callout callout-tip">
 <div class="callout-title">为什么分类不用MSE</div>
           <p style="margin:0">MSE假设误差服从高斯分布，适合回归。分类任务的输出是概率分布，误差服从多项分布，交叉熵是对应的最大似然估计。用MSE训练分类模型，梯度会很小，收敛很慢。</p>
         </div>
-<h3 id="常见损失函数一览">常见损失函数一览</h3>
+<h3>常见损失函数一览</h3>
 <div class="table-wrap">
 <table>
             <colgroup><col style="width:25%"><col style="width:35%"><col style="width:40%"></colgroup>
@@ -131,13 +130,13 @@
             </tbody>
           </table>
         </div>
-<h3 id="损失函数和梯度下降的关系">损失函数和梯度下降的关系</h3>
+<h3>损失函数和梯度下降的关系</h3>
 <p>损失函数是「目标」——我们要最小化它。梯度下降是「方法」——算损失对每个参数的梯度，往反方向走。两者配合：前向传播算损失，反向传播算梯度，优化器更新参数。损失函数选得好不好，直接决定模型能不能学好。</p>
-<h3 id="为什么损失函数必须可导">为什么损失函数必须可导</h3>
+<h3>为什么损失函数必须可导</h3>
 <p>梯度下降要沿导数走，所以损失函数必须对参数可导——这就是为什么分类任务不用「预测对了几个」这种离散计数：它要么对要么错，导数处处为 0，模型不知道该往哪改。交叉熵把「正确类的概率」平滑地映射成一个连续值，概率偏离正确方向一点点，loss 就变大一点点，梯度才有方向。MSE、MAE 也是同样的道理：它们是「错得多离谱」的可导代理，而不是最终业务指标本身。</p>
-<h3 id="标签平滑-别让模型太自信">标签平滑：别让模型太自信</h3>
+<h3>标签平滑：别让模型太自信</h3>
 <p>交叉熵会鼓励模型把正确类概率推到 1——只要训练得够久，模型会对每个样本都「押满」。但真实数据里有标注噪声，过度自信会让模型在遇到难样本时错得很惨，输出分布也过度尖锐。<strong>标签平滑</strong>（Label Smoothing）的做法是：不再把正确类的目标设成 1、其余设成 0，而是设成 <code>1-ε</code> 和 <code>ε/(类别数-1)</code>。比如 5 分类、ε=0.1 时，正确类目标 0.9，其余四类各 0.025。这样 loss 不再逼模型输出 100% 的确定性，泛化通常更稳。代价是模型输出的概率会被系统性压低，做概率校准时要考虑这一点。</p>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「怎么衡量预测好坏」出发，我们从简单的差值开始，发现不可导、对大错误不敏感，于是迭代出MSE（回归）和交叉熵（分类）。损失函数把「错得多离谱」变成一个可优化的数字，是训练的指挥棒。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -150,7 +149,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 MSE、MAE、交叉熵的曲线，理解不同损失函数的行为差异。</p>
         </div>
-<h3 id="代码精读-07lossfunction-py-核心">代码精读：07_loss_function.py 核心</h3>
+<h3>代码精读：07_loss_function.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">import torch.nn.functional as F
@@ -178,7 +177,7 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
 <li><strong>类别不均衡只看 accuracy</strong>。全预测多数类也能有 95%，但少数类全错。</li>
 <li><strong>在不该平滑的地方做标签平滑</strong>。需要精确概率或校准的场景，平滑会系统性压低置信度。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能说出 MSE 与交叉熵分别适合什么任务，以及为什么；</li>
 <li>[ ] 能解释「自信且错误」为什么会被重罚；</li>
@@ -205,8 +204,6 @@ ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数
 <a href="ch7.html">← 07 激活函数</a>
 <a href="ch9.html">09 反向传播 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-直接算差值">最小方案：直接算差值</a><a class="v1-toc-h3" href="#发现不足-差值有正有负-而且对大错误不够敏感">发现不足：差值有正有负，而且对大错误不够敏感</a><a class="v1-toc-h3" href="#迭代-均方误差-mse">迭代：均方误差（MSE）</a><a class="v1-toc-h3" href="#分类任务-交叉熵损失">分类任务：交叉熵损失</a><a class="v1-toc-h3" href="#常见损失函数一览">常见损失函数一览</a><a class="v1-toc-h3" href="#损失函数和梯度下降的关系">损失函数和梯度下降的关系</a><a class="v1-toc-h3" href="#为什么损失函数必须可导">为什么损失函数必须可导</a><a class="v1-toc-h3" href="#标签平滑-别让模型太自信">标签平滑：别让模型太自信</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-07lossfunction-py-核心">代码精读：07lossfunction.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

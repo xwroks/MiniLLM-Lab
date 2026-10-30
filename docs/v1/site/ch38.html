@@ -97,13 +97,12 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">38 · LLM-Lab设计与实现</span><h1>训练</h1><p class="chapter-subtitle">一次参数更新的七步与三个陷阱</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a>、<a href="ch37.html">数据</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写一次参数更新的七个步骤，并说出每一步漏掉的症状</li><li>能证明梯度累积与整批梯度等价，并解释 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine，并说明首步为 0 的坑</li></ul></div><h3 id="开场问题">开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">38 · LLM-Lab设计与实现</span><h1>训练</h1><p class="chapter-subtitle">一次参数更新的七步与三个陷阱</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a>、<a href="ch37.html">数据</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写一次参数更新的七个步骤，并说出每一步漏掉的症状</li><li>能证明梯度累积与整批梯度等价，并解释 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine，并说明首步为 0 的坑</li></ul></div><h3>开场问题</h3>
 <p>有了数据，训练内核看起来就是一句话：“前向、算损失、反向、更新”。</p>
 <p>但真正写过可训练代码的人都知道，这四步之间还夹着清零、裁剪、调度器推进，
 以及“什么时候该更新”的判断。漏掉任何一件都不会立刻报错，只会让 loss 曲线慢慢变形。</p>
-<h3 id="最小方案-四行循环">最小方案：四行循环</h3>
+<h3>最小方案：四行循环</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">for xb, yb in loader:
@@ -113,7 +112,7 @@
 </code></pre>
 </div><p>它的问题从第二行就开始：<strong>没有 <code>zero_grad</code></strong>。梯度会跨步累加，等效学习率越来越大，
 表现为“前几百步正常，然后突然爆掉”。</p>
-<h3 id="设计-七步">设计：七步</h3>
+<h3>设计：七步</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">zero_grad → forward → loss → backward → clip → step → zero_grad
@@ -144,7 +143,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="陷阱一-累积时漏了除法">陷阱一：累积时漏了除法</h3>
+<h3>陷阱一：累积时漏了除法</h3>
 <p>显存不够时把大 batch 拆成 micro batch，梯度累加后一次更新。<strong>loss 必须除以累积步数</strong>：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -152,20 +151,20 @@
 </code></pre>
 </div><p>不除的话梯度被放大 N 倍，等效于把学习率乘以 N。它不会立刻报错，而是训练一阵后突然发散。
 另一个边界：<strong>最后一个不完整的累积组也要更新</strong>，否则尾部梯度被丢掉。</p>
-<h3 id="陷阱二-warmup-首步为-0">陷阱二：warmup 首步为 0</h3>
+<h3>陷阱二：warmup 首步为 0</h3>
 <p><code>lr = base × step / warmup</code>，当 <code>step=0</code> 时学习率是 0——第一次更新白跑。
 调用方要传 1 起步号（<code>step + 1</code>）。这个坑在本仓库真实出现过，修完后第一次更新才有实际步长。</p>
-<h3 id="陷阱三-fp16-的裁剪顺序">陷阱三：fp16 的裁剪顺序</h3>
+<h3>陷阱三：fp16 的裁剪顺序</h3>
 <p>fp16 用 GradScaler 时，梯度是放大过的。要先 <code>unscale_</code> 再裁剪，否则裁的是放大后的值，
 等于裁得过狠，模型学不动。</p>
-<h3 id="实现">实现</h3>
+<h3>实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/35_training_core.py
 </code></pre>
 </div><p>Lab 验证三件事：累积 2 次与整批的梯度差小于 1e-6；学习率曲线首步非 0、warmup 末到
 <code>base_lr</code>、末尾到 10%；训练 200 步 loss 至少减半。</p>
-<h3 id="本项目的实现-指路">本项目的实现（指路）</h3>
+<h3>本项目的实现（指路）</h3>
 <table>
 <thead>
 <tr>
@@ -196,11 +195,11 @@
 </tr>
 </tbody>
 </table>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>训练内核的复杂度不在数学，而在<strong>顺序与边界</strong>：清零、反向、裁剪、调度必须按对顺序执行；
 累积要除、末组要更新、首步不能为 0、fp16 要先 unscale。这些细节单看都很小，
 但每一个都能让 loss 曲线在某个时刻突然变坏，而错误信息里不会写原因。</p>
-<h2 id="常见错误">常见错误</h2>
+<h2>常见错误</h2>
 <ul>
 <li><strong>忘记 <code>zero_grad</code></strong>。梯度跨步累加，表现为先降后突然爆炸。</li>
 <li><strong>累积时忘记除以步数</strong>。等效放大学习率，稍微调参就发散。</li>
@@ -208,7 +207,7 @@
 <li><strong>warmup 传 0 起步号</strong>。第一次更新步长为 0，等于空转。</li>
 <li><strong>fp16 先裁剪后 unscale</strong>。裁的是放大后的梯度，等于裁得过狠。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能默写七步并说出每步漏掉的症状；</li>
 <li>[ ] 能手算“micro 2 × 累积 4”的等效 batch；</li>
@@ -233,8 +232,6 @@
 <a href="ch37.html">← 37 数据</a>
 <a href="ch39.html">39 恢复 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-四行循环">最小方案：四行循环</a><a class="v1-toc-h3" href="#设计-七步">设计：七步</a><a class="v1-toc-h3" href="#陷阱一-累积时漏了除法">陷阱一：累积时漏了除法</a><a class="v1-toc-h3" href="#陷阱二-warmup-首步为-0">陷阱二：warmup 首步为 0</a><a class="v1-toc-h3" href="#陷阱三-fp16-的裁剪顺序">陷阱三：fp16 的裁剪顺序</a><a class="v1-toc-h3" href="#实现">实现</a><a class="v1-toc-h3" href="#本项目的实现-指路">本项目的实现（指路）</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

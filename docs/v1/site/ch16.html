@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch16"><div class="chapter-header"><span class="chapter-num">16 · Transformer 核心</span><h1>Tokenizer 分词</h1><p class="chapter-subtitle">模型眼里的「字」不是字符</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch12.html">词向量 Embedding</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能描述字节对编码（BPE）怎样从字符一步步合并出子词</li><li>能说清 token（词元）和字符的区别，以及 strawberry 为什么数错 r</li><li>能解释为什么按 token 计费、限制长度，而不是按字符</li></ul></div><div class="figure">
 <svg viewBox="0 0 650 180" xmlns="http://www.w3.org/2000/svg">
@@ -130,14 +129,14 @@
           </svg>
           <p class="figure-caption"><strong>图 16-1</strong> BPE合并过程：从单个字母开始，「lo」出现频率最高先合并，「low」频率高再合并，最终常用词成为一个token</p>
         </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>大模型处理的是数字，不是文字。那文字怎么变成数字？最朴素的想法是按字切——「我喜欢人工智能」切成「我/喜/欢/人/工/智/能」。但英文怎么办？按字母切的话，「strawberry」有10个字母，太长了；按词切的话，词表会爆炸（英语有几十万个词）。模型眼里的「字」到底是什么？</p>
-<h3 id="最小方案-按字-词切">最小方案：按字/词切</h3>
+<h3>最小方案：按字/词切</h3>
 <p><strong>按字切（Character-level）</strong>：每个字符是一个token。词表小（几十到几百），但序列太长，模型要处理更多步骤。</p>
 <p><strong>按词切（Word-level）</strong>：每个词是一个token。序列短，但词表巨大，而且遇到没见过的词（OOV）就没办法。</p>
-<h3 id="发现不足-要么太长-要么词表太大">发现不足：要么太长，要么词表太大</h3>
+<h3>发现不足：要么太长，要么词表太大</h3>
 <p>按字切序列太长，按词切词表太大且OOV问题严重。英语的词形变化（run/runs/running）、复合词、专有名词，让按词切的词表永远不够用。我们需要一种折中方案——比字大、比词小，而且能处理没见过的词。</p>
-<h3 id="迭代-子词分词-subword-tokenization">迭代：子词分词（Subword Tokenization）</h3>
+<h3>迭代：子词分词（Subword Tokenization）</h3>
 <p><strong>子词分词</strong>的核心思想：常用词作为一个整体，不常用词拆成更小的单元。比如「unhappiness」拆成「un/happi/ness」，每个单元都在词表里，而且可以组合出任意词。</p>
 <p>常见的子词算法：</p>
 <ul>
@@ -145,10 +144,10 @@
 <li><strong>WordPiece</strong>：类似BPE，但合并标准是「最大似然提升」而不是频率。BERT用WordPiece。</li>
 <li><strong>Unigram</strong>：从大词表开始，不断删除损失最小的token。T5用Unigram（通过SentencePiece实现）；LLaMA用SentencePiece的BPE实现。注意SentencePiece是工具/框架，本身不限定算法。</li>
 </ul>
-<h3 id="为什么strawberry数不对r的个数">为什么strawberry数不对r的个数</h3>
+<h3>为什么strawberry数不对r的个数</h3>
 <p>大模型不是按字母处理文本的，而是按token。「strawberry」可能被切成一个token（如果它在训练语料中足够常见），模型看到的是一个数字，不是10个字母。所以你问「strawberry里有几个r」，模型可能答错——它从来没「看到」过这个词的字母组成，只是记住了这个token对应的语义。</p>
 <p>这也解释了为什么大模型在拼写、计数等「低层次」任务上有时表现不好——它们的认知单位是token，不是字母或笔画。</p>
-<h3 id="特殊token">特殊token</h3>
+<h3>特殊token</h3>
 <p>除了文本token，Tokenizer还定义了一些特殊token：</p>
 <ul>
 <li><strong>&lt;bos&gt;</strong>：序列开始（Beginning of Sequence）</li>
@@ -156,7 +155,7 @@
 <li><strong>&lt;pad&gt;</strong>：填充，把不同长度的序列补齐到相同长度</li>
 <li><strong>&lt;unk&gt;</strong>：未知词，词表里没有的token</li>
 </ul>
-<h3 id="tokenizer的影响">Tokenizer的影响</h3>
+<h3>Tokenizer的影响</h3>
 <p>Tokenizer的设计直接影响模型性能：</p>
 <ul>
 <li><strong>词表大小</strong>：太大增加计算量，太小导致序列过长。通常3万~10万。</li>
@@ -168,7 +167,7 @@
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch37.html">第 37 章：数据</a>。</p>
 </div>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「文字怎么变成数字」出发，我们发现按字切太长、按词切词表太大，于是迭代出子词分词——常用词整体保留，不常用词拆成子词。BPE、WordPiece、Unigram是三种主流算法。Tokenizer决定了模型的「认知单位」，也解释了为什么大模型有时拼不对单词、数不对字母。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -181,7 +180,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">加载项目自带的 tokenizer，观察中英文和数字被切成哪些 token，以及 encode/decode 如何互逆。</p>
         </div>
-<h3 id="代码精读-15tokenizer-py-核心">代码精读：15_tokenizer.py 核心</h3>
+<h3>代码精读：15_tokenizer.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">from transformers import AutoTokenizer
@@ -207,14 +206,14 @@ print(len(tokenizer))  # 词表大小
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：同一段文本被切成多个 token，英文可能拆成子词，中文按字/词切分</figcaption>
         </figure>
 <p><a href="demos/tokenizer.html">打开分词演示 →</a></p>
-<h2 id="常见错误">常见错误</h2>
+<h2>常见错误</h2>
 <ul>
 <li><strong>假设 1 token = 1 字</strong>。中文常见词可能合成一个 token，也可能拆成多个字节，长度预算会差很多。</li>
 <li><strong>中文按空格切词</strong>。中文没有空格，必须靠子词或字节级方案。</li>
 <li><strong>手工拼特殊 token 字符串</strong>。必须从 tokenizer 取 token id，拼错会变成普通文本。</li>
 <li><strong>换了 tokenizer 却不重算上下文预算</strong>。同一段文本的 token 数可能差 30% 以上。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能描述 BPE 从字符到子词的合并过程；</li>
 <li>[ ] 能解释为什么按 token 计费和限制长度，而不是按字符；</li>
@@ -241,8 +240,6 @@ print(len(tokenizer))  # 词表大小
 <a href="ch15.html">← 15 Transformer 架构</a>
 <a href="ch17.html">17 编码器与解码器 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-按字-词切">最小方案：按字/词切</a><a class="v1-toc-h3" href="#发现不足-要么太长-要么词表太大">发现不足：要么太长，要么词表太大</a><a class="v1-toc-h3" href="#迭代-子词分词-subword-tokenization">迭代：子词分词（Subword Tokenization）</a><a class="v1-toc-h3" href="#为什么strawberry数不对r的个数">为什么strawberry数不对r的个数</a><a class="v1-toc-h3" href="#特殊token">特殊token</a><a class="v1-toc-h3" href="#tokenizer的影响">Tokenizer的影响</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-15tokenizer-py-核心">代码精读：15tokenizer.py 核心</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

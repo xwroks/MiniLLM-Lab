@@ -97,7 +97,6 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">12 · NLP 历史</span><h1>词向量 Embedding</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及词向量（Embedding）怎么解决</li><li>知道为什么要给词向量做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><div class="figure">
 <svg viewBox="0 0 550 280" xmlns="http://www.w3.org/2000/svg">
@@ -127,16 +126,16 @@
           </svg>
           <p class="figure-caption"><strong>图 12-1</strong> 词向量的语义空间：意思相近的词向量方向接近，「国王-男人」和「王后-女人」指向同一方向（性别）</p>
         </div>
-<h3 id="开场问题">开场问题</h3>
+<h3>开场问题</h3>
 <p>N-gram用one-hot编码表示词——每个词是一个很长的向量，只有一个位置是1，其余是0。但「猫」和「狗」的one-hot向量完全不同，点积为0——模型完全不知道它们都是动物。怎么让模型知道词和词之间的语义关系？为什么「国王 − 男人 + 女人」会得到「女王」？</p>
-<h3 id="最小方案-one-hot编码">最小方案：One-hot编码</h3>
+<h3>最小方案：One-hot编码</h3>
 <p>最朴素的表示：词表有V个词，每个词用一个V维向量表示，只有对应位置是1。比如词表[猫,狗,苹果]，猫=[1,0,0]，狗=[0,1,0]。简单、无歧义。</p>
-<h3 id="发现不足-语义信息完全丢失">发现不足：语义信息完全丢失</h3>
+<h3>发现不足：语义信息完全丢失</h3>
 <p>One-hot有三个致命问题：第一，维度太高——词表1万个词，每个词就是1万维向量；第二，极其稀疏——每个向量只有一个位置是1，存储和计算都浪费；第三，<strong>任何两个词的向量都是正交的</strong>（点积为0），模型无法知道「猫」和「狗」比「猫」和「苹果」更像。语义信息完全丢失。</p>
-<h3 id="迭代-用低维稠密向量表示词">迭代：用低维稠密向量表示词</h3>
+<h3>迭代：用低维稠密向量表示词</h3>
 <p>既然one-hot太稀疏、没有语义，那就用一个低维的、稠密的向量来表示每个词——这就是<strong>词向量（Word Embedding）</strong>。每个词映射到一个d维向量（比如d=100或300），向量的每个维度代表一个潜在的语义特征。</p>
 <p>关键是：这些向量不是人为指定的，而是<strong>从数据中学习出来的</strong>。学习的目标是「上下文相似的词，向量也相似」——因为出现在相似语境中的词，含义往往也相似。</p>
-<h3 id="怎么学习词向量-word2vec">怎么学习词向量：Word2Vec</h3>
+<h3>怎么学习词向量：Word2Vec</h3>
 <p>2013年Google提出的Word2Vec是最经典的词向量学习方法，有两种模式：</p>
 <ul>
 <li><strong>CBOW（连续词袋）</strong>：用上下文的词预测中心词。比如「我 __ 苹果」，中间是「吃」，用「我」和「苹果」预测「吃」。</li>
@@ -144,7 +143,7 @@
 </ul>
 <p>训练完成后，每个词就有了一个向量。语义相近的词，在向量空间里距离也近。</p>
 <p>工程上还常做两件事：一是对词向量做 <strong>L2 归一化</strong>，把长度统一成 1，这样内积就等于余弦相似度；二是训练时做 <strong>范数裁剪</strong>（限制每个向量的最大长度），防止少数向量越训越大、把 softmax 推爆。前者统一尺度，后者防数值失控。</p>
-<h3 id="词向量的神奇性质-向量运算有语义意义">词向量的神奇性质：向量运算有语义意义</h3>
+<h3>词向量的神奇性质：向量运算有语义意义</h3>
 <div class="callout callout-tip">
 <div class="callout-title">经典例子</div>
           <p style="margin:0 0 8px">国王 − 男人 + 女人 ≈ 女王</p>
@@ -152,9 +151,9 @@
           <p style="margin:0">大 − 更大 ≈ 小 − 更小</p>
         </div>
 <p>这说明词向量空间里藏着语义关系：「国王」和「女王」的差异，恰好是「男人」和「女人」的差异。向量的加减法对应了语义的类比关系。这是one-hot永远做不到的。</p>
-<h3 id="从word2vec到预训练embedding">从Word2Vec到预训练Embedding</h3>
+<h3>从Word2Vec到预训练Embedding</h3>
 <p>Word2Vec之后，GloVe、FastText等方法进一步改进了词向量。但这些都是「静态」词向量——一个词不管在什么上下文里，向量都一样。无法解决多义词问题（「苹果」可以是水果也可以是公司）。后来的ELMo、BERT、GPT用「上下文相关的词向量」解决了这个问题——同一个词在不同句子里有不同的表示。</p>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>从「one-hot没有语义」出发，我们发明了词向量——用低维稠密向量表示词，从数据中学习，让语义相近的词向量也相近。词向量不仅解决了稀疏问题，还展现出神奇的语义运算性质。它是神经网络语言模型和大模型的基础——大模型的第一层就是Embedding。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -167,7 +166,7 @@
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">创建一个 Embedding 层，观察 token id 如何变成向量、同一 id 的向量为何固定，以及一步训练后参数怎样变化。</p>
         </div>
-<h3 id="代码精读-11wordembedding-py-核心">代码精读：11_word_embedding.py 核心</h3>
+<h3>代码精读：11_word_embedding.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">embedding = torch.nn.Embedding(1000, 64)  # 词表大小 × 向量维度
@@ -192,7 +191,7 @@ vectors = embedding(token_ids)  # shape: [3, 64]
 <li><strong>把类比运算当严格代数</strong>。「国王 − 男人 + 女人 ≈ 女王」是近似现象，不是恒等式。</li>
 <li><strong>把「向量相近」等同于「语义等价」</strong>。反义词、同领域词也可能很近。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能说出 one-hot 的三个缺点，以及 Embedding 如何解决；</li>
 <li>[ ] 能解释 Embedding 层本质上是一张可训练的表；</li>
@@ -219,8 +218,6 @@ vectors = embedding(token_ids)  # shape: [3, 64]
 <a href="ch11.html">← 11 N-gram 语言模型</a>
 <a href="ch12b.html">12B 前馈神经网络 LM →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-one-hot编码">最小方案：One-hot编码</a><a class="v1-toc-h3" href="#发现不足-语义信息完全丢失">发现不足：语义信息完全丢失</a><a class="v1-toc-h3" href="#迭代-用低维稠密向量表示词">迭代：用低维稠密向量表示词</a><a class="v1-toc-h3" href="#怎么学习词向量-word2vec">怎么学习词向量：Word2Vec</a><a class="v1-toc-h3" href="#词向量的神奇性质-向量运算有语义意义">词向量的神奇性质：向量运算有语义意义</a><a class="v1-toc-h3" href="#从word2vec到预训练embedding">从Word2Vec到预训练Embedding</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h3" href="#代码精读-11wordembedding-py-核心">代码精读：11wordembedding.py 核心</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

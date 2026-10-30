@@ -60,34 +60,7 @@ body {
 .v1-nav a .v1-num { display: inline-block; width: 28px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .v1-nav a.active .v1-num { color: rgba(255,255,255,.72); }
 .v1-main { flex: 1; min-width: 0; }
-.v1-main-inner { max-width: 980px; margin: 0 auto; display: flex; gap: 32px; }
-.v1-main-inner--toc { max-width: 1112px; }
-.v1-content { flex: 1; min-width: 0; max-width: 980px; margin: 0; padding: 42px 40px 90px; }
-.v1-main-inner--toc .v1-content { max-width: 840px; flex: 0 1 840px; }
-.v1-toc {
-  width: 240px;
-  flex: 0 0 240px;
-  align-self: flex-start;
-  position: sticky;
-  top: 24px;
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
-  padding: 42px 0 40px 18px;
-  border-left: 1px solid var(--border);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-.v1-toc-title {
-  color: var(--text-muted);
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: .08em;
-  margin-bottom: 10px;
-}
-.v1-toc-nav { display: flex; flex-direction: column; gap: 2px; }
-.v1-toc a { color: var(--text-muted); text-decoration: none; padding: 3px 0; }
-.v1-toc a:hover { color: var(--accent); }
-.v1-toc .v1-toc-h3 { padding-left: 12px; font-size: 12px; }
+.v1-content { max-width: 980px; margin: 0 auto; padding: 42px 40px 90px; }
 .v1-content .chapter { margin: 0 0 44px; }
 .v1-content .chapter-header { display: block; margin-bottom: 30px; }
 .v1-content .chapter-num { display: block; margin-bottom: 10px; }
@@ -198,11 +171,6 @@ body {
 .v1-back a { color: var(--text-muted); text-decoration: none; }
 .v1-back a:hover { color: var(--accent); }
 .v1-note { margin-top: 28px; padding: 12px 16px; background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; color: var(--text-secondary); font-size: 13px; }
-@media (max-width: 1439px) {
-  .v1-toc { display: none; }
-  .v1-main-inner--toc { max-width: 840px; }
-  .v1-main-inner--toc .v1-content { max-width: 840px; flex: 1 1 auto; }
-}
 @media (max-width: 900px) {
   .v1-layout { display: block; }
   .v1-sidebar { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }

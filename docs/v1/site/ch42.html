@@ -97,9 +97,8 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch42"><div class="chapter-header"><span class="chapter-num">42 · LLM-Lab设计与实现</span><h1>控制面</h1><p class="chapter-subtitle">状态、准入与对账</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch39.html">恢复</a>、<a href="ch41.html">服务</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能定义任务状态机，并说清哪些转移必须被拒绝、为什么需要中间态</li><li>能用幂等键与资源准入解决重复提交与超额并发</li><li>能用对账处理进程崩溃：接管还是标记，把账做平</li></ul></div><h3 id="开场问题">开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch42"><div class="chapter-header"><span class="chapter-num">42 · LLM-Lab设计与实现</span><h1>控制面</h1><p class="chapter-subtitle">状态、准入与对账</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch39.html">恢复</a>、<a href="ch41.html">服务</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能定义任务状态机，并说清哪些转移必须被拒绝、为什么需要中间态</li><li>能用幂等键与资源准入解决重复提交与超额并发</li><li>能用对账处理进程崩溃：接管还是标记，把账做平</li></ul></div><h3>开场问题</h3>
 <p>前几章都是“跑一次”的逻辑：训练、恢复、评估、服务。真实系统还要回答：</p>
 <ul>
 <li>谁在跑？跑到哪一步？能不能暂停？</li>
@@ -107,14 +106,14 @@
 <li>控制台重启后，那个“正在跑”的任务还算数吗？</li>
 </ul>
 <p>这些不是模型问题，而是<strong>控制面</strong>问题。控制面管任务，不管计算。</p>
-<h3 id="最小方案-一个字典存状态">最小方案：一个字典存状态</h3>
+<h3>最小方案：一个字典存状态</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">tasks = {&quot;task-1&quot;: {&quot;state&quot;: &quot;running&quot;}}
 </code></pre>
 </div><p>够用一天。然后会遇到三件事：重启就失忆、重复提交跑两份、进程死了没人收尸。
 它们分别对应持久化、幂等、对账。</p>
-<h3 id="设计-五个问题">设计：五个问题</h3>
+<h3>设计：五个问题</h3>
 <table>
 <thead>
 <tr>
@@ -151,28 +150,28 @@
 </tr>
 </tbody>
 </table>
-<h3 id="为什么需要中间态">为什么需要中间态</h3>
+<h3>为什么需要中间态</h3>
 <p><code>pausing</code> 不是多余的：从“请求暂停”到“真的停下”之间，worker 还要保存 checkpoint。
 一步从 running 跳到 paused 会让“正在停下来”不可观察，重启时也分不清
 “它停了”还是“它还在写盘”。</p>
-<h3 id="对账-宁可标记-不要猜">对账：宁可标记，不要猜</h3>
+<h3>对账：宁可标记，不要猜</h3>
 <p>重启后看到一堆 running 的任务，它们真的还活着吗？判定要保守：heartbeat 的 pid
 与进程身份都对得上、且进程还活着 → 接管；否则 → 标记 interrupted 并释放名额。</p>
 <p>猜错的代价是两个进程写同一个 checkpoint，比“误杀一个活任务”严重得多。</p>
-<h3 id="幂等与准入">幂等与准入</h3>
+<h3>幂等与准入</h3>
 <ul>
 <li><strong>幂等键</strong>：网络重试、前端双击、刷新重发都会让同一请求到达两次；没有幂等键，
 你会得到两个训练进程抢同一张卡；</li>
 <li><strong>准入</strong>：用租约而不是 <code>len(running) &lt; N</code>，因为检查与启动之间可能有别的任务插进来。</li>
 </ul>
-<h3 id="实现">实现</h3>
+<h3>实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/39_control_plane.py
 </code></pre>
 </div><p>Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂停恢复进度连续、心跳过期对账、
 事件游标重放。每一条都有明确判据。</p>
-<h3 id="本项目的实现-指路">本项目的实现（指路）</h3>
+<h3>本项目的实现（指路）</h3>
 <table>
 <thead>
 <tr>
@@ -207,7 +206,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="控制台目录地图">控制台目录地图</h3>
+<h3>控制台目录地图</h3>
 <p>控制面只是控制台的一部分。其余模块按职责分布如下——不必逐段读，知道去哪找即可：</p>
 <table>
 <thead>
@@ -261,18 +260,18 @@
 </table>
 <p>读控制台的顺序建议：<code>domain</code> → <code>supervisor</code> → <code>api</code> → <code>store</code> → <code>workers</code>，
 先看&quot;允许什么状态&quot;，再看&quot;谁去执行&quot;，最后看&quot;怎么持久化与暴露&quot;。</p>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>控制面解决的不是&quot;训练怎么跑&quot;，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能
 说出真相&quot;。状态机让非法操作在入口被拒绝，幂等键与租约挡住重复与超额，对账在重启后
 逐个判断接管还是标记，事件游标让前端可以续读。这四件事合起来，系统才具备可运维的最低条件。</p>
-<h2 id="常见错误">常见错误</h2>
+<h2>常见错误</h2>
 <ul>
 <li><strong>直接改状态字段</strong>。绕过状态机，completed 之后还能被改成 running。</li>
 <li><strong>没有幂等键</strong>。重试会创建重复任务，两个进程抢同一张卡。</li>
 <li><strong>对账时&quot;猜&quot;任务还活着</strong>。猜错会有两个进程写同一份 checkpoint。</li>
 <li><strong>暂停只发信号不等确认</strong>。worker 还在写盘就被杀，会留下半个文件。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能画出状态机并指出两条非法转移；</li>
 <li>[ ] 能解释幂等键、准入、对账各自解决哪个问题；</li>
@@ -297,8 +296,6 @@
 <a href="ch41.html">← 41 服务</a>
 <a href="ch43.html">43 测试发布 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-一个字典存状态">最小方案：一个字典存状态</a><a class="v1-toc-h3" href="#设计-五个问题">设计：五个问题</a><a class="v1-toc-h3" href="#为什么需要中间态">为什么需要中间态</a><a class="v1-toc-h3" href="#对账-宁可标记-不要猜">对账：宁可标记，不要猜</a><a class="v1-toc-h3" href="#幂等与准入">幂等与准入</a><a class="v1-toc-h3" href="#实现">实现</a><a class="v1-toc-h3" href="#本项目的实现-指路">本项目的实现（指路）</a><a class="v1-toc-h3" href="#控制台目录地图">控制台目录地图</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>

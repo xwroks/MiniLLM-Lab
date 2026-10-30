@@ -97,14 +97,13 @@
 </nav>
 </aside>
 <main class="v1-main">
-<div class="v1-main-inner v1-main-inner--toc">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch37"><div class="chapter-header"><span class="chapter-num">37 · LLM-Lab设计与实现</span><h1>数据</h1><p class="chapter-subtitle">从原始文本到可复现的 batch</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch16.html">Tokenizer 分词</a>、<a href="ch36.html">可运行</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能走完“规范化 → 去重 → 打散 → 落盘 → 分桶 → 指纹”这条管线，并说出每步失败的后果</li><li>能设计 memmap + 索引的落盘方案，并用文件大小验证</li><li>能解释长度分桶为什么能显著降低 padding 浪费</li></ul></div><h3 id="开场问题">开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch37"><div class="chapter-header"><span class="chapter-num">37 · LLM-Lab设计与实现</span><h1>数据</h1><p class="chapter-subtitle">从原始文本到可复现的 batch</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 50 分钟</span><span>前置：<a href="ch16.html">Tokenizer 分词</a>、<a href="ch36.html">可运行</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能走完“规范化 → 去重 → 打散 → 落盘 → 分桶 → 指纹”这条管线，并说出每步失败的后果</li><li>能设计 memmap + 索引的落盘方案，并用文件大小验证</li><li>能解释长度分桶为什么能显著降低 padding 浪费</li></ul></div><h3>开场问题</h3>
 <p>同一份代码、同一个种子、同一套超参，两个人跑出来的 loss 曲线却不一样。</p>
 <p>差在哪？通常差在数据：一个人用的是 <code>{&quot;text&quot;: ...}</code>，另一个是 <code>{&quot;instruction&quot;: ..., &quot;output&quot;: ...}</code>；
 一份语料有 3% 重复样本，另一份去过重；一个把变长序列直接拼 batch，padding 占了一半。</p>
 <p>这些差异不会报错，只会让“同一个实验”变成两个。数据管线的任务就是把这些差异显式化。</p>
-<h3 id="最小方案-读-jsonl-切-token">最小方案：读 JSONL，切 token</h3>
+<h3>最小方案：读 JSONL，切 token</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python">records = [json.loads(line) for line in open(&quot;data/raw/pretrain.jsonl&quot;)]
@@ -112,7 +111,7 @@ tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
 </code></pre>
 </div><p>在“格式刚好对、没有重复、长度接近、数据永远不换”的假设下能跑。真实项目里这四个假设
 一个都不成立。</p>
-<h3 id="设计-六段流水线">设计：六段流水线</h3>
+<h3>设计：六段流水线</h3>
 <table>
 <thead>
 <tr>
@@ -156,7 +155,7 @@ tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
 </table>
 <p>这六段分属三个工具：<code>convert</code> 负责规范化、可选去重与打乱，<code>prepare</code> 负责切分、
 落盘与 train/val 划分，<code>batching</code> 负责分桶与每 epoch 打散。</p>
-<h3 id="落盘-定宽-memmap-清单">落盘：定宽 memmap + 清单</h3>
+<h3>落盘：定宽 memmap + 清单</h3>
 <p>把所有样本存成一个大 JSON 的问题是“读一条要解析整个文件”。本项目改成定宽二进制：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -177,10 +176,10 @@ checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code
 把 <code>data.fingerprint_mode</code> 设为 <code>content</code>，会把 <code>{stage}_*.bin</code> 一起纳入哈希，
 能发现“直接改二进制”，代价是大文件启动更慢。切换模式会让旧 checkpoint 的
 数据指纹不再匹配，需要重新训练或重新导出。</p>
-<h3 id="分桶-省的是无效-padding">分桶：省的是无效 padding</h3>
+<h3>分桶：省的是无效 padding</h3>
 <p>随机分组时，一条长样本会拖着十几条短样本一起补零。Lab 的实测：随机取样 padding 约 40%，
 按长度分桶后约 5%。模型没变、数据没变，只是把长度相近的放进同一个 batch。</p>
-<h3 id="实现">实现</h3>
+<h3>实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/34_data_pipeline.py
@@ -189,7 +188,7 @@ checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code
 文件大小、分桶比例、指纹变化。为了让原理一眼看清，Lab 用最朴素的
 <code>tokens.bin</code> + <code>[offset, length]</code> 索引；生产实现用的是上一节的定宽 memmap，
 按行直接取、不需要索引，代价是文件按槽位而不是有效 token 占空间。</p>
-<h3 id="本项目的实现-指路">本项目的实现（指路）</h3>
+<h3>本项目的实现（指路）</h3>
 <table>
 <thead>
 <tr>
@@ -220,12 +219,12 @@ checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code
 </tr>
 </tbody>
 </table>
-<h2 id="总结">总结</h2>
+<h2>总结</h2>
 <p>数据管线的目标不是“把文件读进来”，而是让<strong>同一份数据 + 同一个 seed = 同一个训练输入</strong>。
 规范化与去重保证内容一致，带 seed 打散保证顺序一致，memmap 与分桶保证吞吐，
 manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一环都有可验证的判据，
 而不是“看起来对”。</p>
-<h2 id="常见错误">常见错误</h2>
+<h2>常见错误</h2>
 <ul>
 <li><strong>不打散就去重</strong>。先去重再打散更稳定；反过来会让“保留哪一条”随 seed 变化。</li>
 <li><strong>shuffle 不带种子</strong>。同一次 prepare 都可能得到两个顺序。</li>
@@ -233,7 +232,7 @@ manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一�
 <li><strong>不写 manifest</strong>。换了 tokenizer 没人知道，checkpoint 复用时 loss 会莫名偏。</li>
 <li><strong>把 padding 当无所谓</strong>。随机分组时可能浪费近一半算力。</li>
 </ul>
-<h2 id="自检">自检</h2>
+<h2>自检</h2>
 <ul>
 <li>[ ] 能说出六段流水线各自的失败后果；</li>
 <li>[ ] 能解释 memmap + 索引相比一个大 JSON 省在哪；</li>
@@ -258,8 +257,6 @@ manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一�
 <a href="ch36.html">← 36 可运行</a>
 <a href="ch38.html">38 训练 →</a>
 </nav>
-</div>
-<aside class="v1-toc"><div class="v1-toc-title">本页目录</div><nav class="v1-toc-nav"><a class="v1-toc-h3" href="#开场问题">开场问题</a><a class="v1-toc-h3" href="#最小方案-读-jsonl-切-token">最小方案：读 JSONL，切 token</a><a class="v1-toc-h3" href="#设计-六段流水线">设计：六段流水线</a><a class="v1-toc-h3" href="#落盘-定宽-memmap-清单">落盘：定宽 memmap + 清单</a><a class="v1-toc-h3" href="#分桶-省的是无效-padding">分桶：省的是无效 padding</a><a class="v1-toc-h3" href="#实现">实现</a><a class="v1-toc-h3" href="#本项目的实现-指路">本项目的实现（指路）</a><a class="v1-toc-h2" href="#总结">总结</a><a class="v1-toc-h2" href="#常见错误">常见错误</a><a class="v1-toc-h2" href="#自检">自检</a></nav></aside>
 </div>
 </main>
 </div>
