@@ -153,8 +153,8 @@ uv run LLM-Lab doctor
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/learning-map.svg" alt="五卷学习路线图" style="width:100%;max-width:930px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷路线：基础数学 → 神经网络 → 语言模型 → 训练 → 前沿，每一卷都在解决上一卷留下的问题</figcaption>
+<img src="../diagrams/learning-map.svg" alt="五卷主线与工程实现路线图" style="width:100%;max-width:930px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">五卷主线 + 工程实现：基础数学 → 神经网络 → 语言模型 → 训练 → 前沿；第六卷把需求、架构、数据、训练、恢复、评估、服务、控制、发布落到真实仓库</figcaption>
 </figure>
 
 ## 总结
