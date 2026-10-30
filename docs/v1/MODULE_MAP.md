@@ -12,7 +12,7 @@
 | `core/__init__.py` | 18 | core：LLM-Lab 的基础层（被所有其它层依赖） | — |
 | `core/config.py` | 393 | 配置加载与显存自动计算模块 | 35 · 架构与分层 |
 | `core/config_loader.py` | 24 | 配置文件加载 | — |
-| `core/config_schema.py` | 304 | LLM-Lab 类型化配置与约束 | 36 · 可运行 |
+| `core/config_schema.py` | 308 | LLM-Lab 类型化配置与约束 | 36 · 可运行 |
 | `core/hardware.py` | 595 | 硬件探测与运行时自适应模块 | 38 · 训练 |
 | `core/output.py` | 35 | 控制台输出兼容工具 | — |
 
@@ -22,10 +22,10 @@
 |---|---:|---|---|
 | `llm_lab/__init__.py` | 19 | LLM-Lab 工程实现层 | — |
 | `llm_lab/api/__init__.py` | 6 | HTTP 服务公开接口 | — |
-| `llm_lab/api/app.py` | 146 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
+| `llm_lab/api/app.py` | 197 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
 | `llm_lab/api/schemas.py` | 47 | Chat Completions 子集的数据模型 | 41 · 服务 |
-| `llm_lab/api/server.py` | 102 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
-| `llm_lab/cli.py` | 354 | LLM-Lab 的统一命令行入口 | 36 · 可运行 |
+| `llm_lab/api/server.py` | 132 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
+| `llm_lab/cli.py` | 358 | LLM-Lab 的统一命令行入口 | 36 · 可运行 |
 | `llm_lab/config/__init__.py` | 34 | 类型化配置公开接口（兼容层） | — |
 | `llm_lab/console/__init__.py` | 1 | LLM-Lab 本地训练控制台 | — |
 | `llm_lab/console/alerts/__init__.py` | 5 | 告警记录与服务 | — |

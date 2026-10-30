@@ -59,11 +59,22 @@ def run_server(
     host: str = "127.0.0.1",
     port: int = 8998,
     max_concurrency: int = 1,
+    *,
+    reject_on_full: bool = False,
+    queue_timeout: float | None = None,
 ) -> None:
     """启动 uvicorn 服务，阻塞直到收到中断。"""
     if host not in {"127.0.0.1", "localhost", "::1"}:
         print("安全警告：服务无内置认证，当前监听地址可能暴露给外部网络")
-    build_server(checkpoint_path, config_path, host, port, max_concurrency).run()
+    build_server(
+        checkpoint_path,
+        config_path,
+        host,
+        port,
+        max_concurrency,
+        reject_on_full=reject_on_full,
+        queue_timeout=queue_timeout,
+    ).run()
 
 
 def build_server(
@@ -72,13 +83,22 @@ def build_server(
     host: str = "127.0.0.1",
     port: int = 8998,
     max_concurrency: int = 1,
+    *,
+    reject_on_full: bool = False,
+    queue_timeout: float | None = None,
 ):
     """构造可由 CLI 或 supervisor 驱动的同一 Uvicorn 服务实例。"""
     engine = load_generation_engine(checkpoint_path, config_path)
     import uvicorn
 
     config = uvicorn.Config(
-        create_app(engine, "LLM-Lab", max_concurrency),
+        create_app(
+            engine,
+            "LLM-Lab",
+            max_concurrency,
+            reject_on_full=reject_on_full,
+            queue_timeout=queue_timeout,
+        ),
         host=host,
         port=port,
         log_level="info",
@@ -94,8 +114,18 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8998)
     parser.add_argument("--max-concurrency", type=int, default=1)
+    parser.add_argument("--reject-on-full", action="store_true")
+    parser.add_argument("--queue-timeout", type=float, default=None)
     args = parser.parse_args(argv)
-    run_server(args.checkpoint, args.config, args.host, args.port, args.max_concurrency)
+    run_server(
+        args.checkpoint,
+        args.config,
+        args.host,
+        args.port,
+        args.max_concurrency,
+        reject_on_full=args.reject_on_full,
+        queue_timeout=args.queue_timeout,
+    )
 
 
 if __name__ == "__main__":

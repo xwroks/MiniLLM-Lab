@@ -36,6 +36,20 @@
 
 ### 变更
 
+- **并发准入可选策略**：新增 `--reject-on-full`（满槽立即 429）与
+  `--queue-timeout N`（最多等 N 秒，超时 429）；默认仍是排队，行为不变。
+  准入逻辑收敛到 `llm_lab/api/app.py` 的 `_Admission`，流式与非流式共用；
+  新增 5 条测试覆盖立即拒绝、排队超时与 HTTP 状态码。
+- **数据指纹 content 模式**：新增 `data.fingerprint_mode`（`meta` 默认 / `content`）。
+  `content` 会把 `{stage}_*.bin`（含 input_ids、labels、lengths、val 索引）一起
+  纳入 SHA256，能发现“直接改二进制”；代价是大文件启动更慢。配置校验、示例配置
+  与 ch37 文档同步，并新增指纹模式测试。
+- **侧栏细节**：v1 滚动到边界时，被品牌栏截断的分组标题自动隐藏
+  （`markClippedGroups` + `.is-clipped`）；工程课侧栏补“课程资料”区块并加大行距，
+  减少 700px 窗口下约 174px 的底部留白。
+- **报告 schema**：`perplexity_truncated` 作为增量字段保留，`schema_version` 仍为 1；
+  ch40 明确“消费方需容忍未知键”。
+- 同步 `QUALITY.md` 区间与 `MODULE_MAP.md`（代码行数变化）。
 - **评估健壮性**：`safe_perplexity()` 遇到 NaN/Inf 直接抛 `ValueError`，
   评估器不再生成含非标准 `NaN` 的报告；新增两条测试覆盖非有限 loss。
 - **侧栏导航回归**：新增 `tests/test_sidebar_navigation.py`，锁定

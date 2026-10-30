@@ -287,6 +287,8 @@ LLM-Lab/
 同一个 `GenerationEngine`，因此上下文裁剪、采样范围、EOS、停止原因和 token 用量一致。
 
 HTTP 服务实现 `/health` 和 `/v1/chat/completions` 的受控子集，支持非流式与 SSE。
+默认并发超限会排队；`--reject-on-full` 改为满槽立即 429，`--queue-timeout N`
+改为最多等 N 秒、超时 429。
 请求中未支持的可选字段（如 `frequency_penalty`）会被忽略以兼容真实客户端；
 空消息、未知角色、越界采样参数等结构问题返回 422。控制台内部任务 API 仍严格拒绝未知字段。
 默认监听环回地址；若显式绑定公网地址，程序会输出无认证风险提示。

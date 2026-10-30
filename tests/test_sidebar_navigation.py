@@ -20,12 +20,14 @@ def test_v1_sidebar_has_anchor_and_scroll_guards():
     assert 'id="ch40"' in page, "章节容器必须提供同名锚点"
     assert "scrollRestoration" in page, "必须关闭浏览器滚动位置恢复"
     assert "alignActive" in page, "必须把选中项对齐到品牌栏下沿"
+    assert "markClippedGroups" in page, "必须隐藏被品牌栏截断的分组标题"
     assert "preventDefault" in page, "同页点击当前章节时必须显式处理"
 
     css = (ROOT / "docs" / "v1" / "v1.css").read_text(encoding="utf-8")
     brand_rule = re.search(r"\.v1-brand\s*\{([^}]*)\}", css)
     assert brand_rule, "缺少 .v1-brand 样式"
     assert "position: sticky" in brand_rule.group(1), "品牌栏必须吸顶"
+    assert ".v1-group.is-clipped" in css, "缺少截断分组标题的隐藏样式"
 
 
 def test_build_course_sidebar_has_anchor_and_scroll_guards():
@@ -34,8 +36,10 @@ def test_build_course_sidebar_has_anchor_and_scroll_guards():
     assert 'id="chapter-03"' in page, "工程课章节容器必须提供同名锚点"
     assert "scrollRestoration" in page, "必须关闭浏览器滚动位置恢复"
     assert "alignActive" in page, "必须把选中项对齐到品牌栏下沿"
+    assert "nav-extra" in page and "课程首页" in page, "工程课侧栏缺少课程资料区块"
 
     css = (ROOT / "docs" / "build" / "style.css").read_text(encoding="utf-8")
     brand_rule = re.search(r"\.brand\s*\{([^}]*)\}", css)
     assert brand_rule, "缺少 .brand 样式"
     assert "position: sticky" in brand_rule.group(1), "工程课品牌栏必须吸顶"
+    assert ".nav-extra" in css, "缺少课程资料区块样式"

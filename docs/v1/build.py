@@ -262,9 +262,36 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
     box.scrollTop = Math.max(0, box.scrollTop + delta);
   }}
   window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {{
+    var sidebarBox = document.querySelector('.v1-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.v1-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.v1-group').forEach(function (group) {{
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    }});
+  }}
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.v1-sidebar');
+  if (sidebarBox) {{
+    sidebarBox.addEventListener('scroll', function () {{
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {{
+        markClippedGroups();
+        scrollTicking = false;
+      }});
+    }});
+  }}
   jump(window.location.hash);
   alignActive();
-  window.addEventListener('load', alignActive);
+  markClippedGroups();
+  window.addEventListener('load', function () {{
+    alignActive();
+    markClippedGroups();
+  }});
   // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
   document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {{
     link.addEventListener('click', function (event) {{

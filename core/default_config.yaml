@@ -15,6 +15,7 @@ data:
     pretrain: pretrain.jsonl
     sft: sft.jsonl
     dpo: dpo.jsonl
+  fingerprint_mode: meta
 model:
   size_preset: small
 seed: 42

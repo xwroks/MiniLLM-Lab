@@ -279,3 +279,8 @@
   date: null
   sha: null
   note: 补强评估健壮性、侧栏回归与十章符号/数字守卫
+
+- version: "1.26.8"
+  date: null
+  sha: null
+  note: 并发准入开关、数据指纹 content 模式、侧栏细节

@@ -53,6 +53,7 @@ class DataConfig:
 
     raw_dir: str = "data/raw"
     files: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_DATASET_FILES))
+    fingerprint_mode: str = "meta"
 
 
 @dataclass
@@ -141,6 +142,7 @@ class ExperimentConfig:
         data = DataConfig(
             raw_dir=str(data_raw.get("raw_dir", "data/raw")),
             files=files,
+            fingerprint_mode=str(data_raw.get("fingerprint_mode", "meta")),
         )
 
         model_raw = dict(raw.get("model", {}))
@@ -250,6 +252,8 @@ class ExperimentConfig:
                 errors.append(f"data.files.{stage} 不能为空")
             elif Path(name).name != name or name in (".", ".."):
                 errors.append(f"data.files.{stage} 只能是文件名，不能包含目录: {name}")
+        if self.data.fingerprint_mode not in ("meta", "content"):
+            errors.append("data.fingerprint_mode 只能是 meta 或 content")
         if errors:
             raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
 

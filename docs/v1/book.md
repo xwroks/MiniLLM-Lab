@@ -6687,7 +6687,7 @@ tokens = [tokenizer(r["text"]) for r in records]
 | 带 seed 打散 | 两次运行 batch 顺序不同，“同一个实验”不成立 | 同 seed 两次 batch 顺序一致 |
 | memmap 落盘 | 每次训练重新 tokenize，慢且吃内存 | 单个 `input_ids` 文件 = 4 × count × seq_len（定宽，含 padding） |
 | 分桶 | padding 占掉大量算力 | padding 比例显著下降 |
-| 指纹 | 换数据或换 train/val 划分后复用旧 checkpoint，曲线无法归因 | 换数据或换划分后指纹就变（meta + 划分索引纳入哈希） |
+| 指纹 | 换数据或换 train/val 划分后复用旧 checkpoint，曲线无法归因 | 换数据或换划分后指纹就变（默认 meta；content 覆盖二进制） |
 
 这六段分属三个工具：`convert` 负责规范化、可选去重与打乱，`prepare` 负责切分、
 落盘与 train/val 划分，`batching` 负责分桶与每 epoch 打散。
@@ -6710,8 +6710,10 @@ tokens = [tokenizer(r["text"]) for r in records]
 **int32 每槽位 4 字节，`input_ids` 的文件大小 = 4 × count × seq_len**（padding 也算）。
 整个数据集还要算上 `labels`（同样大小）与 `lengths`（4 × count）。
 `{stage}_meta.json` 记下 tokenizer 指纹与文件清单，换数据或换分词器都能被发现。
-checkpoint 兼容性里的数据指纹覆盖 `{stage}_meta.json` 与 `{stage}_val_indices.bin`：重跑 prepare、
-换划分都会变；它不校验 `{stage}_input_ids.bin` 的字节，要防“直接改二进制”还需要额外校验和。
+checkpoint 兼容性里的数据指纹默认覆盖 `{stage}_meta.json` 与 `{stage}_val_indices.bin`：
+重跑 prepare、换划分都会变；它不校验 `{stage}_input_ids.bin` 的字节。
+把 `data.fingerprint_mode` 设为 `content`，会把 `{stage}_*.bin` 一起纳入哈希，
+能发现“直接改二进制”，代价是大文件启动更慢。
 
 ### 分桶：省的是无效 padding
 
@@ -7039,6 +7041,7 @@ SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100�
 `safe_perplexity` 就是这么做的）；报告里用 `perplexity_truncated` 记这个标志，
 方便判断这条 perplexity 还能不能用来横向比较。如果 loss 本身是 NaN/Inf，
 `safe_perplexity` 直接报错、不生成报告——那已经不是“截断”能解释的问题。
+`perplexity_truncated` 是增量字段，报告的 `schema_version` 仍为 1；消费方应容忍未知键。
 
 ### 偏好准确率：只比大小
 
@@ -7133,7 +7136,7 @@ def chat(prompt):
 |---|---|---|
 | 契约 | Pydantic 请求/响应模型 | 字段缺失或类型错误返回 422 |
 | 校验 | 取值范围在模型层约束 | temperature 越界返回 422 |
-| 并发 | 信号量限制在处理的请求数 | 超限排队（Lab 演示 429 快速失败） |
+| 并发 | 信号量限制在处理的请求数 | 默认排队；`--reject-on-full` / `--queue-timeout` 可返回 429 |
 | 健康 | `/health` 返回状态、模型名、版本与并发上限 | 200 且不加载模型 |
 
 两个容易忽略的细节：
@@ -7147,11 +7150,13 @@ def chat(prompt):
 推理是计算密集型，同时跑太多只会互相抢资源，所以两种做法都要用信号量做准入；
 差别在拿不到槽位时怎么办：
 
-- **排队**：本项目的 `llm_lab/api/app.py` 用 `async with semaphore`，请求等到有槽位再处理。
-  实现简单、突发流量不丢；代价是延迟可能无上限增长，客户端会以为服务挂了；
+- **排队**：默认行为，请求等到有槽位再处理。实现简单、突发流量不丢；
+  代价是延迟可能无上限增长，客户端会以为服务挂了；
 - **快速失败**：拿不到槽位直接 429，让客户端退避重试（Lab 38 演示的是这一版）。
   延迟可控，但客户端必须能处理 429。
 
+`LLM-Lab serve` 现在提供两个可选开关：`--reject-on-full` 满槽立即 429；
+`--queue-timeout N` 最多等 N 秒，超时 429。默认都不开，保持排队。
 两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。
 
 ### 生成逻辑可以是替身
@@ -7188,6 +7193,7 @@ Lab 用 FastAPI + TestClient 在进程内验证：`/health` 200、正常请求 2
 | HTTP 应用 | `llm_lab/api/app.py` |
 | 服务入口 | `llm_lab/api/server.py` |
 | 并发上限 | `llm_lab/api/app.py` 的 semaphore |
+| 并发准入策略 | 同文件的 `_Admission`；CLI：`--reject-on-full` / `--queue-timeout` |
 | 请求/响应模型 | `llm_lab/api/schemas.py` |
 | 上下文预算（KV Cache 上限） | `llm_lab/inference/context.py` |
 

@@ -12,7 +12,7 @@
 <body data-chapter="ch41">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.7</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.8</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -138,7 +138,7 @@
 <tr>
 <td>并发</td>
 <td>信号量限制在处理的请求数</td>
-<td>超限排队（Lab 演示 429 快速失败）</td>
+<td>默认排队；<code>--reject-on-full</code> / <code>--queue-timeout</code> 可返回 429</td>
 </tr>
 <tr>
 <td>健康</td>
@@ -157,12 +157,14 @@
 <p>推理是计算密集型，同时跑太多只会互相抢资源，所以两种做法都要用信号量做准入；
 差别在拿不到槽位时怎么办：</p>
 <ul>
-<li><strong>排队</strong>：本项目的 <code>llm_lab/api/app.py</code> 用 <code>async with semaphore</code>，请求等到有槽位再处理。
-实现简单、突发流量不丢；代价是延迟可能无上限增长，客户端会以为服务挂了；</li>
+<li><strong>排队</strong>：默认行为，请求等到有槽位再处理。实现简单、突发流量不丢；
+代价是延迟可能无上限增长，客户端会以为服务挂了；</li>
 <li><strong>快速失败</strong>：拿不到槽位直接 429，让客户端退避重试（Lab 38 演示的是这一版）。
 延迟可控，但客户端必须能处理 429。</li>
 </ul>
-<p>两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。</p>
+<p><code>LLM-Lab serve</code> 现在提供两个可选开关：<code>--reject-on-full</code> 满槽立即 429；
+<code>--queue-timeout N</code> 最多等 N 秒，超时 429。默认都不开，保持排队。
+两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。</p>
 <h3>生成逻辑可以是替身</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
@@ -207,6 +209,10 @@
 <tr>
 <td>并发上限</td>
 <td><code>llm_lab/api/app.py</code> 的 semaphore</td>
+</tr>
+<tr>
+<td>并发准入策略</td>
+<td>同文件的 <code>_Admission</code>；CLI：<code>--reject-on-full</code> / <code>--queue-timeout</code></td>
 </tr>
 <tr>
 <td>请求/响应模型</td>
@@ -280,9 +286,36 @@
     box.scrollTop = Math.max(0, box.scrollTop + delta);
   }
   window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.v1-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.v1-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.v1-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.v1-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
   jump(window.location.hash);
   alignActive();
-  window.addEventListener('load', alignActive);
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+  });
   // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
   document.querySelectorAll('.v1-nav a[data-chapter]').forEach(function (link) {
     link.addEventListener('click', function (event) {

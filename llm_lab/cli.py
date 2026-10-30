@@ -127,6 +127,8 @@ def _serve(args: argparse.Namespace) -> int:
         host=args.host,
         port=args.port,
         max_concurrency=args.max_concurrency,
+        reject_on_full=args.reject_on_full,
+        queue_timeout=args.queue_timeout,
     )
     return 0
 
@@ -312,6 +314,8 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8998)
     serve.add_argument("--max-concurrency", type=int, default=1)
+    serve.add_argument("--reject-on-full", action="store_true")
+    serve.add_argument("--queue-timeout", type=float, default=None)
     benchmark = commands.add_parser("benchmark", help="运行可重复资源基准")
     benchmark.add_argument(
         "--profile", choices=("minimal", "balanced", "throughput"), default="minimal"

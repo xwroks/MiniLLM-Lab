@@ -50,6 +50,7 @@ INVALID_CASES = {
     "raw_dir 为空": lambda c: setattr(c.data, "raw_dir", "   "),
     "data.files 缺阶段": lambda c: c.data.files.pop("sft", None),
     "data.files 含目录": lambda c: c.data.files.__setitem__("pretrain", "sub/pretrain.jsonl"),
+    "data.fingerprint_mode 非法": lambda c: setattr(c.data, "fingerprint_mode", "bytes"),
 }
 
 
@@ -88,6 +89,7 @@ EXPECTED_DEFAULT_KEYS = {
     "data.files.pretrain",
     "data.files.sft",
     "data.files.dpo",
+    "data.fingerprint_mode",
     "model.size_preset",
     "seed",
     "training.dataset_size",
