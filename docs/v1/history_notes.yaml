@@ -394,3 +394,8 @@
   date: null
   sha: null
   note: 侧栏卷名与章节标题统一
+
+- version: "1.26.31"
+  date: null
+  sha: null
+  note: 图表、图注与交叉引用同步新卷名与标题
