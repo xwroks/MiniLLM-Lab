@@ -314,3 +314,8 @@
   date: null
   sha: null
   note: 正文固定 1440px
+
+- version: "1.26.15"
+  date: null
+  sha: null
+  note: 正文文字固定 1440（容器 1520）
