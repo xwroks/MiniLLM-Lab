@@ -60,7 +60,7 @@ body {
 .v1-nav a .v1-num { display: inline-block; width: 28px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .v1-nav a.active .v1-num { color: rgba(255,255,255,.72); }
 .v1-main { flex: 1; min-width: 0; }
-.v1-content { max-width: 1440px; margin: 0 auto; padding: 42px 0 90px; }
+.v1-content { max-width: 1280px; margin: 0 auto; padding: 42px 0 90px; }
 .v1-content .chapter { margin: 0 0 44px; }
 .v1-content .chapter-header { display: block; margin-bottom: 30px; }
 .v1-content .chapter-num { display: block; margin-bottom: 10px; }

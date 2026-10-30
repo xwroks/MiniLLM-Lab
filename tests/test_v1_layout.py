@@ -1,4 +1,4 @@
-"""教程版面契约：左侧 270，正文 1440（容器与正文同宽），不显示右侧目录。"""
+"""教程版面契约：左侧 270，正文 1280（容器与正文同宽），不显示右侧目录。"""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def test_layout_widths_match_previous_design():
     assert sidebar and "width: 270px" in sidebar.group(1), "左侧栏宽度应保持 270px"
     content = re.search(r"\.v1-content\s*\{([^}]*)\}", css)
     assert content, "缺少 .v1-content 样式"
-    assert "max-width: 1440px" in content.group(1), "正文容器与正文区都应固定 1440px"
+    assert "max-width: 1280px" in content.group(1), "正文容器与正文区都应固定 1280px"
     assert "padding: 42px 0 90px" in content.group(1), "1920 下左右不再额外占宽"
     assert "v1-toc" not in css, "不应保留右侧目录样式"
     assert "max-width: 1439px" not in css, "不应保留目录断点"
