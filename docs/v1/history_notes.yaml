@@ -379,3 +379,8 @@
   date: null
   sha: null
   note: 卷五覆盖 24–33，发布脚本前置检查
+
+- version: "1.26.28"
+  date: null
+  sha: null
+  note: 浏览器滚动回归测试，卷五副标题补全
