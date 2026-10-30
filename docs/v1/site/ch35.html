@@ -12,7 +12,7 @@
 <body data-chapter="ch35">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.4</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.5</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -149,7 +149,7 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
 <p>先画依赖，再落目录，自然得到：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">core/            配置、硬件、输出、指纹
+<pre><code class="language-text">core/            配置、硬件、输出
 llm_lab/data/    数据管线
 llm_lab/training/训练内核
 llm_lab/inference/推理
@@ -191,7 +191,7 @@ pipeline/train/  三个脚本入口
 </tr>
 <tr>
 <td>入口层有多薄</td>
-<td><code>pipeline/train/_entry.py</code>（20 余行）</td>
+<td><code>pipeline/train/_entry.py</code> 的 <code>run_entry()</code>（20 余行）</td>
 </tr>
 </tbody>
 </table>

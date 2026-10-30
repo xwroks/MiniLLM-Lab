@@ -12,7 +12,7 @@
 <body data-chapter="ch37">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.4</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.5</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -133,13 +133,13 @@ tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
 </tr>
 <tr>
 <td>带 seed 打散</td>
-<td>两次 prepare 顺序不同，“同一个实验”不成立</td>
-<td>同 seed 两次结果一致</td>
+<td>两次运行 batch 顺序不同，“同一个实验”不成立</td>
+<td>同 seed 两次 batch 顺序一致</td>
 </tr>
 <tr>
 <td>memmap 落盘</td>
 <td>每次训练重新 tokenize，慢且吃内存</td>
-<td>文件大小 = 4 字节 × token 数</td>
+<td>文件大小 = 4 × count × seq_len（定宽，含 padding）</td>
 </tr>
 <tr>
 <td>分桶</td>
@@ -148,21 +148,28 @@ tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
 </tr>
 <tr>
 <td>指纹</td>
-<td>换数据后复用旧 checkpoint，曲线无法归因</td>
-<td>改一个字节指纹就变</td>
+<td>换数据或换 train/val 划分后复用旧 checkpoint，曲线无法归因</td>
+<td>换数据或换划分后指纹就变（meta + 划分索引纳入哈希）</td>
 </tr>
 </tbody>
 </table>
-<h3>落盘：二进制 + 索引</h3>
-<p>把所有样本存成一个大 JSON 的问题是“读一条要解析整个文件”。改用：</p>
+<h3>落盘：定宽 memmap + 清单</h3>
+<p>把所有样本存成一个大 JSON 的问题是“读一条要解析整个文件”。本项目改成定宽二进制：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">tokens.bin     连续存放所有 token（int32）
-index.json     [offset, length] 列表
-manifest.json  条数、seq_len、tokenizer 指纹、文件清单
+<pre><code class="language-text">{stage}_input_ids.bin    count × seq_len，int32
+{stage}_labels.bin       count × seq_len，int32（padding 与问句为 -100）
+{stage}_lengths.bin      count，int32，每条的有效长度
+{stage}_val_indices.bin  uint32，验证集行号（按内容哈希确定性划分）
+{stage}_meta.json        count、seq_len、tokenizer 指纹、文件清单与划分信息
 </code></pre>
-</div><p>读第 i 条只需 seek 到 offset，读 length 个 int32。内存占用与数据总量解耦。
-<strong>记住一个数字</strong>：int32 每 token 4 字节，文件大小可以直接当校验。</p>
+</div><p>所有行都补到同一个 <code>seq_len</code>，第 i 条就是第 i 行：<code>memmap[i]</code> 直接取，不需要
+<code>[offset, length]</code> 索引；<code>lengths[i]</code> 告诉你这一行有多少是有效 token。
+代价是文件按“槽位”而不是按“有效 token”占空间：
+<strong>int32 每槽位 4 字节，<code>input_ids</code> 的文件大小 = 4 × count × seq_len</strong>（padding 也算）。
+<code>{stage}_meta.json</code> 记下 tokenizer 指纹与文件清单，换数据或换分词器都能被发现。
+checkpoint 兼容性里的数据指纹覆盖 <code>{stage}_meta.json</code> 与 <code>{stage}_val_indices.bin</code>：重跑 prepare、
+换划分都会变；它不校验 <code>{stage}_input_ids.bin</code> 的字节，要防“直接改二进制”还需要额外校验和。</p>
 <h3>分桶：省的是无效 padding</h3>
 <p>随机分组时，一条长样本会拖着十几条短样本一起补零。Lab 的实测：随机取样 padding 约 40%，
 按长度分桶后约 5%。模型没变、数据没变，只是把长度相近的放进同一个 batch。</p>
@@ -172,7 +179,9 @@ manifest.json  条数、seq_len、tokenizer 指纹、文件清单
 <pre><code class="language-text">uv run python labs/34_data_pipeline.py
 </code></pre>
 </div><p>Lab 在临时目录里跑完整条管线，并验证五个判据：去重条数、同 seed 一致、
-文件大小、分桶比例、指纹变化。</p>
+文件大小、分桶比例、指纹变化。为了让原理一眼看清，Lab 用最朴素的
+<code>tokens.bin</code> + <code>[offset, length]</code> 索引；生产实现用的是上一节的定宽 memmap，
+按行直接取、不需要索引，代价是文件按槽位而不是有效 token 占空间。</p>
 <h3>本项目的实现（指路）</h3>
 <table>
 <thead>

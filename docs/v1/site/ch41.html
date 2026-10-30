@@ -12,7 +12,7 @@
 <body data-chapter="ch41">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.4</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.5</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -138,24 +138,31 @@
 <tr>
 <td>并发</td>
 <td>信号量限制在处理的请求数</td>
-<td>超限返回 429</td>
+<td>超限排队（Lab 演示 429 快速失败）</td>
 </tr>
 <tr>
 <td>健康</td>
-<td><code>/health</code> 返回状态与版本</td>
+<td><code>/health</code> 返回状态、模型名与并发上限</td>
 <td>200 且不加载模型</td>
 </tr>
 </tbody>
 </table>
 <p>两个容易忽略的细节：</p>
 <ol>
-<li><strong>错误码要能区分“你错了”和“我忙”</strong>：422 改参数、429 等一会、500 是真坏了；</li>
+<li><strong>错误码要能区分“你错了”和“我忙”</strong>：422 改参数、400 改请求内容（如上下文超长）、
+500 是真坏了；如果采用快速失败，429 表示“我忙，等一会”；</li>
 <li><strong>健康检查不要做重活</strong>：它会被频繁调用，每次加载模型会把服务拖垮。</li>
 </ol>
-<h3>并发：快速失败优于无限排队</h3>
-<p>推理是计算密集型，同时跑太多只会互相抢资源。用信号量做准入：拿到槽位才处理，
-拿不到直接 429。排队会让延迟无上限增长，客户端以为服务挂了；快速失败反而让客户端
-知道该退避重试。</p>
+<h3>并发：排队还是快速失败</h3>
+<p>推理是计算密集型，同时跑太多只会互相抢资源，所以两种做法都要用信号量做准入；
+差别在拿不到槽位时怎么办：</p>
+<ul>
+<li><strong>排队</strong>：本项目的 <code>llm_lab/api/app.py</code> 用 <code>async with semaphore</code>，请求等到有槽位再处理。
+实现简单、突发流量不丢；代价是延迟可能无上限增长，客户端会以为服务挂了；</li>
+<li><strong>快速失败</strong>：拿不到槽位直接 429，让客户端退避重试（Lab 38 演示的是这一版）。
+延迟可控，但客户端必须能处理 429。</li>
+</ul>
+<p>两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。</p>
 <h3>生成逻辑可以是替身</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
@@ -175,7 +182,7 @@
 <p>服务要回答“一次请求最多能带多长历史”。这个上限不是 <code>max_seq_len</code> 一个数字，
 而是 KV Cache 能放多少：序列越长，缓存越大，显存越紧张。推理侧把它单独放在
 <code>inference/context.py</code>，由它决定“接受多长的请求、超出时截断还是拒绝”。
-接口层只负责把结果翻译成 200 或 422，不自己算显存。</p>
+接口层只负责把结果翻译成 200、400 或 422，不自己算显存。</p>
 <h3>本项目的实现（指路）</h3>
 <table>
 <thead>

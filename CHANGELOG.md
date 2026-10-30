@@ -36,6 +36,29 @@
 
 ### 变更
 
+- **校正「LLM-Lab设计与实现」十章与代码的对应关系**（全量路径/符号/命令审计 + 逐章语义核对）：
+  - ch35：`core/` 不再声称包含“指纹”（指纹实际在 `llm_lab/data/manifest.py`）；
+    `_entry.py` 的“20 余行”改为指向 `run_entry()`；
+  - ch36：退出码口径改为真实实现——0 成功、1 `ready`/`doctor` 门禁不通过、
+    2 参数/配置/文件错误（`main()` 捕获 `ValueError` / `FileNotFoundError`）；
+    补上配置合并真正所在的 `core/config_schema.py` 的 `from_mapping()`；
+    说明 Lab 用 1 表示配置失败只是教学约定；
+  - ch37：落盘从“tokens.bin + index.json”改为真实的定宽 memmap
+    （`{stage}_input_ids.bin` / `labels.bin` / `lengths.bin` / `val_indices.bin` /
+    `meta.json`），文件大小改为 `4 × count × seq_len`；说明验证集按内容哈希
+    5% 划分、数据指纹覆盖 meta + 划分索引但不等价于字节校验；
+    Lab 的 tokens.bin 实现标注为教学简化；
+  - ch39：恢复入口改为 `runner.py` 里按阶段创建 `CheckpointManager(..._state)`；
+  - ch40：perplexity 截断说明与 `safe_perplexity` 一致，不再声称报告已标注截断；
+  - ch41：并发改为“排队（本项目）vs 快速失败 429（Lab）”，`/health` 字段改为
+    状态/模型名/并发上限，错误码补上生成侧 400 与请求模型 422 的区分；
+  - ch42：目录地图统一补 `llm_lab/` 前缀；对账判据改为“心跳缺失/身份不符/进程已死”，
+    不再声称有“心跳过期”TTL；
+  - ch43：三层测试示例换成仓库里真实存在的 `safe_perplexity` / `preference_accuracy`、
+    `quickstart.py` 子进程、`TestClient`；Lab 40 的描述从“六段”改为实际的三组；
+  - 新增 `tests/test_design_code_correspondence.py`：十章正文里的仓库路径必须能按
+    完整路径或后缀找到，防止后续改动再次漂移；
+  - 同步更新 `docs/v1/QUALITY.md` 的净字符区间。
 - **侧栏改为「品牌吸顶 + 不补空白」**：
   - 站名/版本那一栏 `position: sticky`，滚动时始终停在侧栏顶部，
     不再随列表滚走（对应"上边不能空"）；

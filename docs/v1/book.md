@@ -6376,7 +6376,7 @@ Lab 把需求卡写成数据，并检查三件事：四个格子都不为空、�
 
 | 关心的问题 | 看这里 |
 |---|---|
-| 用户与场景的实际约束 | `README.md` 的“零基础友好”一节 |
+| 用户与场景的实际约束 | `README.md` 的“特性”里“零基础友好”一条 |
 | 非目标落在代码里的样子 | `docs/v1/QUALITY.md` 的“验收门槛” |
 | 配置项的边界 | `user_config.yaml` 的注释 |
 | 需求与测试的对应 | `tests/` 下的契约测试 |
@@ -6464,7 +6464,7 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
 先画依赖，再落目录，自然得到：
 
 ```text
-core/            配置、硬件、输出、指纹
+core/            配置、硬件、输出
 llm_lab/data/    数据管线
 llm_lab/training/训练内核
 llm_lab/inference/推理
@@ -6496,7 +6496,7 @@ Lab 用两棵虚拟目录树演示检查器：干净树 0 违规；故意让 `co
 | 分层规则与守护测试 | `tests/test_package_layers.py` |
 | 底层包含什么 | `core/`（配置、硬件、输出） |
 | 应用层怎么分 | `llm_lab/data|training|inference|console` |
-| 入口层有多薄 | `pipeline/train/_entry.py`（20 余行） |
+| 入口层有多薄 | `pipeline/train/_entry.py` 的 `run_entry()`（20 余行） |
 
 ## 总结
 
@@ -6563,7 +6563,8 @@ def main():
 | 配置对象 | 默认值 + 用户覆盖 + 校验 | 深合并 + 字段校验 |
 | 执行循环 | 迭代、打印、决定退出码 | 一个 `for` 循环 |
 
-约定只有一条：**退出码即结论**。0 成功、1 业务失败、2 参数错误。
+约定只有一条：**退出码即结论**。0 成功；1 门禁没通过（`ready` / `doctor`）；
+2 参数、配置或文件错误（argparse 与 `ValueError` / `FileNotFoundError` 统一处理）。
 脚本与 CI 只看这个；日志给人看，不承担判断职责。
 
 ### 为什么先做假训练
@@ -6586,7 +6587,10 @@ uv run python labs/33_minimal_runnable.py
 ```
 
 Lab 用一个最小 CLI 演示四条路径：`train` 正常返回 0、配置非法返回 1、
-参数错误返回 2、`check` 只校验不训练。配置采用深合并，未覆盖的键保留默认值。
+参数错误返回 2、`check` 只校验不训练。这里的 1 是 Lab 为把三类结果分开做的教学约定；
+真实 CLI 把配置与文件错误归到 2（`llm_lab/cli.py` 的 `main()` 捕获 `ValueError` /
+`FileNotFoundError`），1 只留给 `ready` / `doctor` 的门禁结论。配置采用深合并，
+未覆盖的键保留默认值。
 
 ### 运行时档位：默认值是一组，不是硬编码
 
@@ -6608,7 +6612,7 @@ Lab 用一个最小 CLI 演示四条路径：`train` 正常返回 0、配置非�
 | 关心的问题 | 看这里 |
 |---|---|
 | 九个命令行子命令 | `llm_lab/cli.py` 的 `build_parser()` |
-| 配置读取与深合并 | `core/config.py` 的 `load_config()` |
+| 配置读取与深合并 | `core/config.py` 的 `load_config()` → `core/config_schema.py` 的 `from_mapping()` |
 | 配置校验（一次报全） | `core/config_schema.py` 的 `ExperimentConfig.validate()` |
 | 启动前门禁 | `llm_lab/readiness/ready.py` 与 `checks.py` |
 | 环境诊断（doctor） | `llm_lab/readiness/doctor.py` |
@@ -6680,23 +6684,30 @@ tokens = [tokenizer(r["text"]) for r in records]
 |---|---|---|
 | 规范化 | 三种 schema 混在一起，训练脚本要写分支 | 每条记录形状一致 |
 | 去重 | 重复样本被反复学习，分布悄悄改变 | 去重后条数 = 唯一内容数 |
-| 带 seed 打散 | 两次 prepare 顺序不同，“同一个实验”不成立 | 同 seed 两次结果一致 |
-| memmap 落盘 | 每次训练重新 tokenize，慢且吃内存 | 文件大小 = 4 字节 × token 数 |
+| 带 seed 打散 | 两次运行 batch 顺序不同，“同一个实验”不成立 | 同 seed 两次 batch 顺序一致 |
+| memmap 落盘 | 每次训练重新 tokenize，慢且吃内存 | 文件大小 = 4 × count × seq_len（定宽，含 padding） |
 | 分桶 | padding 占掉大量算力 | padding 比例显著下降 |
-| 指纹 | 换数据后复用旧 checkpoint，曲线无法归因 | 改一个字节指纹就变 |
+| 指纹 | 换数据或换 train/val 划分后复用旧 checkpoint，曲线无法归因 | 换数据或换划分后指纹就变（meta + 划分索引纳入哈希） |
 
-### 落盘：二进制 + 索引
+### 落盘：定宽 memmap + 清单
 
-把所有样本存成一个大 JSON 的问题是“读一条要解析整个文件”。改用：
+把所有样本存成一个大 JSON 的问题是“读一条要解析整个文件”。本项目改成定宽二进制：
 
 ```text
-tokens.bin     连续存放所有 token（int32）
-index.json     [offset, length] 列表
-manifest.json  条数、seq_len、tokenizer 指纹、文件清单
+{stage}_input_ids.bin    count × seq_len，int32
+{stage}_labels.bin       count × seq_len，int32（padding 与问句为 -100）
+{stage}_lengths.bin      count，int32，每条的有效长度
+{stage}_val_indices.bin  uint32，验证集行号（按内容哈希确定性划分）
+{stage}_meta.json        count、seq_len、tokenizer 指纹、文件清单与划分信息
 ```
 
-读第 i 条只需 seek 到 offset，读 length 个 int32。内存占用与数据总量解耦。
-**记住一个数字**：int32 每 token 4 字节，文件大小可以直接当校验。
+所有行都补到同一个 `seq_len`，第 i 条就是第 i 行：`memmap[i]` 直接取，不需要
+`[offset, length]` 索引；`lengths[i]` 告诉你这一行有多少是有效 token。
+代价是文件按“槽位”而不是按“有效 token”占空间：
+**int32 每槽位 4 字节，`input_ids` 的文件大小 = 4 × count × seq_len**（padding 也算）。
+`{stage}_meta.json` 记下 tokenizer 指纹与文件清单，换数据或换分词器都能被发现。
+checkpoint 兼容性里的数据指纹覆盖 `{stage}_meta.json` 与 `{stage}_val_indices.bin`：重跑 prepare、
+换划分都会变；它不校验 `{stage}_input_ids.bin` 的字节，要防“直接改二进制”还需要额外校验和。
 
 ### 分桶：省的是无效 padding
 
@@ -6710,7 +6721,9 @@ uv run python labs/34_data_pipeline.py
 ```
 
 Lab 在临时目录里跑完整条管线，并验证五个判据：去重条数、同 seed 一致、
-文件大小、分桶比例、指纹变化。
+文件大小、分桶比例、指纹变化。为了让原理一眼看清，Lab 用最朴素的
+`tokens.bin` + `[offset, length]` 索引；生产实现用的是上一节的定宽 memmap，
+按行直接取、不需要索引，代价是文件按槽位而不是有效 token 占空间。
 
 ### 本项目的实现（指路）
 
@@ -6939,7 +6952,7 @@ Lab 跑两条时间线：连续 12 步 vs 跑 6 步存档再跑 6 步，逐位�
 | 兼容性指纹 | 同文件的 `CheckpointCompatibility` |
 | 训练状态 | `llm_lab/training/state.py` 的 `TrainerState` |
 | 暂停/终止信号 | `llm_lab/training/control.py` 的 `ControlDecision` |
-| 恢复入口 | `llm_lab/training/runner.py` 的 `CheckpointManager(stage_state)` |
+| 恢复入口 | `llm_lab/training/runner.py` 里按阶段创建 `CheckpointManager(..._state)` |
 
 ## 总结
 
@@ -7018,8 +7031,9 @@ SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100�
 ### 陷阱二：perplexity 的指数
 
 `exp(loss)` 在 loss 正常时很小，但模型坏掉或数据错位时 loss 可能到几十，
-`exp(50)` 直接溢出成 `inf`，报告就坏了。做法是给指数设上限（例如 20），
-并在报告里注明“已截断”。
+`exp(50)` 直接溢出成 `inf`，报告就坏了。做法是给指数设上限（例如 20，
+`safe_perplexity` 就是这么做的）；更完整的报告还可以记一个“是否截断”的标志，
+方便判断这条 perplexity 还能不能用来横向比较。
 
 ### 偏好准确率：只比大小
 
@@ -7114,19 +7128,26 @@ def chat(prompt):
 |---|---|---|
 | 契约 | Pydantic 请求/响应模型 | 字段缺失或类型错误返回 422 |
 | 校验 | 取值范围在模型层约束 | temperature 越界返回 422 |
-| 并发 | 信号量限制在处理的请求数 | 超限返回 429 |
-| 健康 | `/health` 返回状态与版本 | 200 且不加载模型 |
+| 并发 | 信号量限制在处理的请求数 | 超限排队（Lab 演示 429 快速失败） |
+| 健康 | `/health` 返回状态、模型名与并发上限 | 200 且不加载模型 |
 
 两个容易忽略的细节：
 
-1. **错误码要能区分“你错了”和“我忙”**：422 改参数、429 等一会、500 是真坏了；
+1. **错误码要能区分“你错了”和“我忙”**：422 改参数、400 改请求内容（如上下文超长）、
+   500 是真坏了；如果采用快速失败，429 表示“我忙，等一会”；
 2. **健康检查不要做重活**：它会被频繁调用，每次加载模型会把服务拖垮。
 
-### 并发：快速失败优于无限排队
+### 并发：排队还是快速失败
 
-推理是计算密集型，同时跑太多只会互相抢资源。用信号量做准入：拿到槽位才处理，
-拿不到直接 429。排队会让延迟无上限增长，客户端以为服务挂了；快速失败反而让客户端
-知道该退避重试。
+推理是计算密集型，同时跑太多只会互相抢资源，所以两种做法都要用信号量做准入；
+差别在拿不到槽位时怎么办：
+
+- **排队**：本项目的 `llm_lab/api/app.py` 用 `async with semaphore`，请求等到有槽位再处理。
+  实现简单、突发流量不丢；代价是延迟可能无上限增长，客户端会以为服务挂了；
+- **快速失败**：拿不到槽位直接 429，让客户端退避重试（Lab 38 演示的是这一版）。
+  延迟可控，但客户端必须能处理 429。
+
+两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。
 
 ### 生成逻辑可以是替身
 
@@ -7152,7 +7173,7 @@ Lab 用 FastAPI + TestClient 在进程内验证：`/health` 200、正常请求 2
 服务要回答“一次请求最多能带多长历史”。这个上限不是 `max_seq_len` 一个数字，
 而是 KV Cache 能放多少：序列越长，缓存越大，显存越紧张。推理侧把它单独放在
 `inference/context.py`，由它决定“接受多长的请求、超出时截断还是拒绝”。
-接口层只负责把结果翻译成 200 或 422，不自己算显存。
+接口层只负责把结果翻译成 200、400 或 422，不自己算显存。
 
 ### 本项目的实现（指路）
 
@@ -7230,7 +7251,7 @@ tasks = {"task-1": {"state": "running"}}
 | 能做什么 | 动作表（pause/resume/cancel） | 排队中不能暂停 |
 | 同一任务提交两次 | 幂等键 | 只创建一个任务 |
 | 同时能跑几个 | 资源准入 | 超限停在队列 |
-| 进程崩了怎么办 | 对账 | 心跳过期标记 interrupted |
+| 进程崩了怎么办 | 对账 | 心跳缺失/身份不符/进程已死 → 标记 interrupted |
 
 ### 为什么需要中间态
 
@@ -7240,8 +7261,8 @@ tasks = {"task-1": {"state": "running"}}
 
 ### 对账：宁可标记，不要猜
 
-重启后看到一堆 running 的任务，它们真的还活着吗？判定要保守：有新鲜心跳、
-pid 与进程身份都对得上 → 接管；否则 → 标记 interrupted 并释放名额。
+重启后看到一堆 running 的任务，它们真的还活着吗？判定要保守：heartbeat 的 pid
+与进程身份都对得上、且进程还活着 → 接管；否则 → 标记 interrupted 并释放名额。
 
 猜错的代价是两个进程写同一个 checkpoint，比“误杀一个活任务”严重得多。
 
@@ -7277,16 +7298,16 @@ Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂�
 
 | 目录 / 文件 | 职责 |
 |---|---|
-| `console/domain/` | 任务模型、状态机、事件与状态转移表（`state_machine.py` / `models.py`） |
-| `console/supervisor/` | 调度准入、进程启动、心跳对账、资源租约（`scheduler.py` / `reconcile.py` / `processes.py`） |
-| `console/workers/` | worker 入口与结果回写（`runner.py` / `train.py` / `generate.py` / `serve.py`） |
-| `console/store/` | SQLite 表结构与仓储（`schema.py` / `repositories.py` / `database.py`） |
-| `console/api/` | REST 路由（`tasks.py` / `configs.py` / `data.py` / `artifacts.py` / `checkpoints.py` / `websocket.py`） |
-| `console/telemetry/` | GPU 与主机采样（`gpu.py` / `host.py` / `service.py`） |
-| `console/artifacts/` | 产物索引（`indexer.py`：大小、mtime、指纹） |
-| `console/alerts/` | 告警规则与服务（`rules.py` / `service.py`） |
-| `console/security.py` | 会话令牌、Origin/Host 校验、路径策略 |
-| `console/static_assets.py` | 前端静态资源挂载 |
+| `llm_lab/console/domain/` | 任务模型、状态机、事件与状态转移表（`state_machine.py` / `models.py`） |
+| `llm_lab/console/supervisor/` | 调度准入、进程启动、心跳对账、资源租约（`scheduler.py` / `reconcile.py` / `processes.py`） |
+| `llm_lab/console/workers/` | worker 入口与结果回写（`runner.py` / `train.py` / `generate.py` / `serve.py`） |
+| `llm_lab/console/store/` | SQLite 表结构与仓储（`schema.py` / `repositories.py` / `database.py`） |
+| `llm_lab/console/api/` | REST 路由（`tasks.py` / `configs.py` / `data.py` / `artifacts.py` / `checkpoints.py` / `websocket.py`） |
+| `llm_lab/console/telemetry/` | GPU 与主机采样（`gpu.py` / `host.py` / `service.py`） |
+| `llm_lab/console/artifacts/` | 产物索引（`indexer.py`：大小、mtime、指纹） |
+| `llm_lab/console/alerts/` | 告警规则与服务（`rules.py` / `service.py`） |
+| `llm_lab/console/security.py` | 会话令牌、Origin/Host 校验、路径策略 |
+| `llm_lab/console/static_assets.py` | 前端静态资源挂载 |
 
 读控制台的顺序建议：`domain` → `supervisor` → `api` → `store` → `workers`，
 先看"允许什么状态"，再看"谁去执行"，最后看"怎么持久化与暴露"。
@@ -7343,9 +7364,9 @@ Lab 演示六个场景：幂等提交、并发排队、非法转移被拒、暂�
 
 | 层 | 抓什么 | 本项目的例子 |
 |---|---|---|
-| 单元 | 函数在边界下的行为 | `merge` 深合并、`token_weighted` 加权 |
+| 单元 | 函数在边界下的行为 | `safe_perplexity` 截断、`preference_accuracy` 严格比较 |
 | 契约 | 对外接口不变 | CLI 退出码 0/1/2、API 的 422 |
-| 端到端 | 装起来还能跑 | 子进程跑 `LLM-Lab prepare`、HTTP 起服务再请求 |
+| 端到端 | 装起来还能跑 | 子进程跑 `quickstart.py`、用 `TestClient` 请求 API |
 
 只写单元测试，接口改了没人知道；只写端到端，失败时定位不到函数。三层不是“越多越好”，
 而是各自回答不同的问题。
@@ -7381,8 +7402,8 @@ CI、发布脚本、`check.bat` 都只看退出码。日志给人看，退出码
 uv run python labs/40_release.py
 ```
 
-你会看到六段：三层测试（三条 PASS + 退出码 0）、反例（一条按旧约定的测试被门禁拦截，
-退出码 1）、发布（版本递增、条目、标签）、以及这门课的十步收尾。
+你会看到三组：三条 PASS 的三层测试示例、门禁的两条路径（全部通过 → 0，
+加入冲突测试 → 1）、发布模拟（版本递增、条目、标签）。
 
 ## 验收标准
 

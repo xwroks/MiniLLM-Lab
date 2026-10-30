@@ -12,7 +12,7 @@
 <body data-chapter="ch36">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.4</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.5</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -138,7 +138,8 @@
 </tr>
 </tbody>
 </table>
-<p>约定只有一条：<strong>退出码即结论</strong>。0 成功、1 业务失败、2 参数错误。
+<p>约定只有一条：<strong>退出码即结论</strong>。0 成功；1 门禁没通过（<code>ready</code> / <code>doctor</code>）；
+2 参数、配置或文件错误（argparse 与 <code>ValueError</code> / <code>FileNotFoundError</code> 统一处理）。
 脚本与 CI 只看这个；日志给人看，不承担判断职责。</p>
 <h3>为什么先做假训练</h3>
 <p>真实训练会引入 torch、CUDA、显存、数据格式四个变量。假训练把它们全换成常量：</p>
@@ -156,7 +157,10 @@
 <pre><code class="language-text">uv run python labs/33_minimal_runnable.py
 </code></pre>
 </div><p>Lab 用一个最小 CLI 演示四条路径：<code>train</code> 正常返回 0、配置非法返回 1、
-参数错误返回 2、<code>check</code> 只校验不训练。配置采用深合并，未覆盖的键保留默认值。</p>
+参数错误返回 2、<code>check</code> 只校验不训练。这里的 1 是 Lab 为把三类结果分开做的教学约定；
+真实 CLI 把配置与文件错误归到 2（<code>llm_lab/cli.py</code> 的 <code>main()</code> 捕获 <code>ValueError</code> /
+<code>FileNotFoundError</code>），1 只留给 <code>ready</code> / <code>doctor</code> 的门禁结论。配置采用深合并，
+未覆盖的键保留默认值。</p>
 <h3>运行时档位：默认值是一组，不是硬编码</h3>
 <p>同一份代码要跑在 4GB 的旧卡和 24GB 的新卡上。档位把&quot;这台机器该用多大 seq_len
 与 micro batch&quot;打包成一组默认值：</p>
@@ -208,7 +212,7 @@
 </tr>
 <tr>
 <td>配置读取与深合并</td>
-<td><code>core/config.py</code> 的 <code>load_config()</code></td>
+<td><code>core/config.py</code> 的 <code>load_config()</code> → <code>core/config_schema.py</code> 的 <code>from_mapping()</code></td>
 </tr>
 <tr>
 <td>配置校验（一次报全）</td>

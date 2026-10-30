@@ -12,7 +12,7 @@
 <body data-chapter="ch42">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.4</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.5</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -146,7 +146,7 @@
 <tr>
 <td>进程崩了怎么办</td>
 <td>对账</td>
-<td>心跳过期标记 interrupted</td>
+<td>心跳缺失/身份不符/进程已死 → 标记 interrupted</td>
 </tr>
 </tbody>
 </table>
@@ -155,8 +155,8 @@
 一步从 running 跳到 paused 会让“正在停下来”不可观察，重启时也分不清
 “它停了”还是“它还在写盘”。</p>
 <h3>对账：宁可标记，不要猜</h3>
-<p>重启后看到一堆 running 的任务，它们真的还活着吗？判定要保守：有新鲜心跳、
-pid 与进程身份都对得上 → 接管；否则 → 标记 interrupted 并释放名额。</p>
+<p>重启后看到一堆 running 的任务，它们真的还活着吗？判定要保守：heartbeat 的 pid
+与进程身份都对得上、且进程还活着 → 接管；否则 → 标记 interrupted 并释放名额。</p>
 <p>猜错的代价是两个进程写同一个 checkpoint，比“误杀一个活任务”严重得多。</p>
 <h3>幂等与准入</h3>
 <ul>
@@ -217,43 +217,43 @@ pid 与进程身份都对得上 → 接管；否则 → 标记 interrupted 并�
 </thead>
 <tbody>
 <tr>
-<td><code>console/domain/</code></td>
+<td><code>llm_lab/console/domain/</code></td>
 <td>任务模型、状态机、事件与状态转移表（<code>state_machine.py</code> / <code>models.py</code>）</td>
 </tr>
 <tr>
-<td><code>console/supervisor/</code></td>
+<td><code>llm_lab/console/supervisor/</code></td>
 <td>调度准入、进程启动、心跳对账、资源租约（<code>scheduler.py</code> / <code>reconcile.py</code> / <code>processes.py</code>）</td>
 </tr>
 <tr>
-<td><code>console/workers/</code></td>
+<td><code>llm_lab/console/workers/</code></td>
 <td>worker 入口与结果回写（<code>runner.py</code> / <code>train.py</code> / <code>generate.py</code> / <code>serve.py</code>）</td>
 </tr>
 <tr>
-<td><code>console/store/</code></td>
+<td><code>llm_lab/console/store/</code></td>
 <td>SQLite 表结构与仓储（<code>schema.py</code> / <code>repositories.py</code> / <code>database.py</code>）</td>
 </tr>
 <tr>
-<td><code>console/api/</code></td>
+<td><code>llm_lab/console/api/</code></td>
 <td>REST 路由（<code>tasks.py</code> / <code>configs.py</code> / <code>data.py</code> / <code>artifacts.py</code> / <code>checkpoints.py</code> / <code>websocket.py</code>）</td>
 </tr>
 <tr>
-<td><code>console/telemetry/</code></td>
+<td><code>llm_lab/console/telemetry/</code></td>
 <td>GPU 与主机采样（<code>gpu.py</code> / <code>host.py</code> / <code>service.py</code>）</td>
 </tr>
 <tr>
-<td><code>console/artifacts/</code></td>
+<td><code>llm_lab/console/artifacts/</code></td>
 <td>产物索引（<code>indexer.py</code>：大小、mtime、指纹）</td>
 </tr>
 <tr>
-<td><code>console/alerts/</code></td>
+<td><code>llm_lab/console/alerts/</code></td>
 <td>告警规则与服务（<code>rules.py</code> / <code>service.py</code>）</td>
 </tr>
 <tr>
-<td><code>console/security.py</code></td>
+<td><code>llm_lab/console/security.py</code></td>
 <td>会话令牌、Origin/Host 校验、路径策略</td>
 </tr>
 <tr>
-<td><code>console/static_assets.py</code></td>
+<td><code>llm_lab/console/static_assets.py</code></td>
 <td>前端静态资源挂载</td>
 </tr>
 </tbody>

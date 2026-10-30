@@ -264,3 +264,8 @@
   date: null
   sha: null
   note: 侧栏品牌栏吸顶，去掉补白，列表滚到边界为止
+
+- version: "1.26.5"
+  date: null
+  sha: null
+  note: 校正设计与实现十章与代码的对应：退出码、落盘、并发、对账、测试示例
