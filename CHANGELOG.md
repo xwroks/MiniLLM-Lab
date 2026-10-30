@@ -36,6 +36,7 @@
 
 ### 变更
 
+- 补齐十章精度、发布与侧栏契约
 - **发布流程脚本化**：新增 `scripts/release.py`（以及 `release.bat` / `release.sh`），
   一条命令完成递增版本 → 生成练习表/模块地图 → 重建两个站点 → ruff / pytest /
   链接与命令审计 → 提交 → 打标签 → 同步 HISTORY → amend → 重新打标签 → 校验标签；
