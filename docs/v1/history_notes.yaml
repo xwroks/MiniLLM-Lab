@@ -329,3 +329,8 @@
   date: null
   sha: null
   note: 正文区固定 1280px
+
+- version: "1.26.18"
+  date: null
+  sha: null
+  note: 正文 1024px（125% 缩放下 1280 物理像素）
