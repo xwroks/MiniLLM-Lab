@@ -21,6 +21,6 @@ def test_layout_widths_match_previous_design():
     assert sidebar and "width: 270px" in sidebar.group(1), "左侧栏宽度应保持 270px"
     content = re.search(r"\.v1-content\s*\{([^}]*)\}", css)
     assert content, "缺少 .v1-content 样式"
-    assert "max-width: 1536px" in content.group(1), "正文应占 1920 的 80%（1536px）"
+    assert "max-width: 1440px" in content.group(1), "正文应固定 1440px"
     assert "v1-toc" not in css, "不应保留右侧目录样式"
     assert "max-width: 1439px" not in css, "不应保留目录断点"
