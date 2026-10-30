@@ -65,12 +65,12 @@ def test_every_referenced_diagram_exists():
 
 
 def test_learning_map_uses_wider_gaps_and_smaller_arrows():
-    """五卷路线图：方框间距 30→60，箭头头部 10×8→5×4，箭头线长度保持 24。"""
+    """五卷路线图：方框间距 30→60，箭头头部 10×8→5×4，箭头线 24→48。"""
     svg = (DIAGRAMS / "learning-map.svg").read_text(encoding="utf-8")
     assert 'viewBox="0 0 1020 300"' in svg
     for x in (30, 240, 450, 660, 870):
         assert f'<rect x="{x}" y="100"' in svg, f"方框 x={x} 缺失"
     assert 'markerWidth="5"' in svg and 'markerHeight="4"' in svg
-    assert 'x1="198" y1="145" x2="222"' in svg
+    assert 'x1="186" y1="145" x2="234"' in svg
     page = (CONTENT / "ch0.md").read_text(encoding="utf-8")
     assert "max-width:930px" in page, "图示显示宽度应与新画布比例匹配"
