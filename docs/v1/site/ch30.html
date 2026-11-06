@@ -166,19 +166,18 @@
 <h2>代码精读：27_guardrails.py 核心</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">def pipeline(text, tool=None, arguments=None, draft=None):
-    action, detail = input_guard(text)  # 第一层
-    if action == &quot;block&quot;:
-        return action, detail
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">pipeline</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">arguments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">draft</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="n">action</span><span class="p">,</span> <span class="n">detail</span> <span class="o">=</span> <span class="n">input_guard</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>  <span class="c1"># 第一层</span>
+    <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"block"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">action</span><span class="p">,</span> <span class="n">detail</span>
 
-    if tool:
-        action, detail = authorize(tool, arguments or {})  # 第二层
-        if action == &quot;block&quot;:
-            return action, detail
+    <span class="k">if</span> <span class="n">tool</span><span class="p">:</span>
+        <span class="n">action</span><span class="p">,</span> <span class="n">detail</span> <span class="o">=</span> <span class="n">authorize</span><span class="p">(</span><span class="n">tool</span><span class="p">,</span> <span class="n">arguments</span> <span class="ow">or</span> <span class="p">{})</span>  <span class="c1"># 第二层</span>
+        <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"block"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">action</span><span class="p">,</span> <span class="n">detail</span>
 
-    draft = draft or f&quot;关于「{text}」，客服回答如下。&quot;
-    return output_guard(draft)  # 第三层
-</code></pre>
+    <span class="n">draft</span> <span class="o">=</span> <span class="n">draft</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"关于「</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">」，客服回答如下。"</span>
+    <span class="k">return</span> <span class="n">output_guard</span><span class="p">(</span><span class="n">draft</span><span class="p">)</span>  <span class="c1"># 第三层</span></code></pre>
 </div><p>四个设计点：</p>
 <ul>
 <li><strong>顺序不能反</strong>：先输入、再授权、最后输出；输出层再强，也补不了已经执行的越权；</li>

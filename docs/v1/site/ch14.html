@@ -197,14 +197,13 @@
 <h3>代码精读：13_attention.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">Q = x @ W_q  # 查询：我在找什么
-K = x @ W_k  # 键：我包含什么
-V = x @ W_v  # 值：我的实际内容
+<pre><code class="language-python"><span class="n">Q</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">W_q</span>  <span class="c1"># 查询：我在找什么</span>
+<span class="n">K</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">W_k</span>  <span class="c1"># 键：我包含什么</span>
+<span class="n">V</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">W_v</span>  <span class="c1"># 值：我的实际内容</span>
 
-scores = Q @ K.transpose(-2, -1) / (Q.size(-1) ** 0.5)  # 相似度 / √d_k
-weights = F.softmax(scores, dim=-1)  # 每行归一化
-output = weights @ V  # 加权求和
-</code></pre>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">Q</span> <span class="o">@</span> <span class="n">K</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">Q</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">)</span>  <span class="c1"># 相似度 / √d_k</span>
+<span class="n">weights</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># 每行归一化</span>
+<span class="n">output</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">V</span>  <span class="c1"># 加权求和</span></code></pre>
 </div><p>自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。</p>
 <div class="code-ref">对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py</div>
 <figure style="margin:24px 0;text-align:center">

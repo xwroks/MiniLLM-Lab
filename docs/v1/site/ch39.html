@@ -97,8 +97,7 @@
 <h3>最小方案：只存模型权重</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">torch.save(model.state_dict(), &quot;ckpt.pth&quot;)
-</code></pre>
+<pre><code class="language-python"><span class="n">torch</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">state_dict</span><span class="p">(),</span> <span class="s2">"ckpt.pth"</span><span class="p">)</span></code></pre>
 </div><p>恢复后 <code>load_state_dict</code>，继续训练。能跑，但会留下三个不报错的隐患：</p>
 <ul>
 <li>优化器动量清零，下一步方向变了；</li>
@@ -145,10 +144,9 @@
 <h3>原子写：先临时文件，再替换</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">temporary = path.with_name(path.name + &quot;.tmp&quot;)
-torch.save(payload, temporary)
-temporary.replace(path)
-</code></pre>
+<pre><code class="language-python"><span class="n">temporary</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".tmp"</span><span class="p">)</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">temporary</span><span class="p">)</span>
+<span class="n">temporary</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">path</span><span class="p">)</span></code></pre>
 </div><p>直接写目标文件的风险是：写到一半断电，得到一个损坏的 checkpoint，而它可能覆盖掉
 你唯一能用的那个。<code>replace</code> 在同一文件系统上是原子的，读者只会看到旧文件或新文件。</p>
 <h3>指纹：换机器能续，换实验不能</h3>

@@ -125,20 +125,19 @@
 <h3>代码精读：17_ffnn_lm.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">class FeedForwardLM(nn.Module):
-    def __init__(self, vocab_size, embed_dim, hidden_dim, context_len):
-        super().__init__()
-        self.embedding = nn.Embedding(vocab_size, embed_dim)
-        self.fc1 = nn.Linear(context_len * embed_dim, hidden_dim)
-        self.fc2 = nn.Linear(hidden_dim, vocab_size)
+<pre><code class="language-python"><span class="k">class</span><span class="w"> </span><span class="nc">FeedForwardLM</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">,</span> <span class="n">embed_dim</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">,</span> <span class="n">context_len</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">embedding</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Embedding</span><span class="p">(</span><span class="n">vocab_size</span><span class="p">,</span> <span class="n">embed_dim</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fc1</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">context_len</span> <span class="o">*</span> <span class="n">embed_dim</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fc2</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">hidden_dim</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">)</span>
 
-    def forward(self, x):
-        embeds = self.embedding(x)  # [batch, context_len, embed_dim]
-        flat = embeds.view(embeds.size(0), -1)  # 拼接成一个长向量
-        hidden = F.tanh(self.fc1(flat))  # 隐藏层
-        logits = self.fc2(hidden)  # 每个词一个分数
-        return logits  # 外部再 softmax 成概率
-</code></pre>
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">embeds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">embedding</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># [batch, context_len, embed_dim]</span>
+        <span class="n">flat</span> <span class="o">=</span> <span class="n">embeds</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">embeds</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># 拼接成一个长向量</span>
+        <span class="n">hidden</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fc1</span><span class="p">(</span><span class="n">flat</span><span class="p">))</span>  <span class="c1"># 隐藏层</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fc2</span><span class="p">(</span><span class="n">hidden</span><span class="p">)</span>  <span class="c1"># 每个词一个分数</span>
+        <span class="k">return</span> <span class="n">logits</span>  <span class="c1"># 外部再 softmax 成概率</span></code></pre>
 </div><p>FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。</p>
 <div class="code-ref">对应代码：labs/17_ffnn_lm.py</div>
 <div class="callout callout-tip" style="margin-top:18px">

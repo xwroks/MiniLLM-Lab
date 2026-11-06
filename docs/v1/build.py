@@ -23,6 +23,10 @@ from pathlib import Path
 
 import yaml
 from markdown_it import MarkdownIt
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONTENT = Path(__file__).resolve().parent / "content"
@@ -60,6 +64,20 @@ CODE_LABELS = {
     "sql": "SQL",
 }
 
+PLAIN_LANGUAGES = {"", "text", "plain", "output"}
+HIGHLIGHTER = HtmlFormatter(nowrap=True)
+
+
+def highlighted_code(language: str, code: str) -> str:
+    """按围栏语言做语法着色；纯文本与未知语言保持转义后的原文。"""
+    if language in PLAIN_LANGUAGES:
+        return html.escape(code)
+    try:
+        lexer = get_lexer_by_name(language)
+    except ClassNotFound:
+        return html.escape(code)
+    return highlight(code, lexer, HIGHLIGHTER).rstrip("\n")
+
 
 def code_card(language: str, code: str) -> str:
     label = CODE_LABELS.get(language, language.upper() or "文本")
@@ -67,7 +85,7 @@ def code_card(language: str, code: str) -> str:
         '<div class="code-block">\n'
         f'<div class="code-header"><span class="code-lang">{label}</span>'
         '<button class="copy-btn">复制</button></div>\n'
-        f'<pre><code class="language-{language}">{html.escape(code)}</code></pre>\n'
+        f'<pre><code class="language-{language}">{highlighted_code(language, code)}</code></pre>\n'
         "</div>"
     )
 

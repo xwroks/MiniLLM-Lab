@@ -188,23 +188,22 @@
 <h2>代码精读：25_rag.py 核心</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">def tokenize(text):
-    words = re.findall(r&quot;[a-z0-9]+&quot;, text.lower())
-    chars = re.findall(r&quot;[\u4e00-\u9fff]&quot;, text)
-    bigrams = [&quot;&quot;.join(pair) for pair in zip(chars, chars[1:])]
-    return words + chars + bigrams
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">tokenize</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[a-z0-9]+"</span><span class="p">,</span> <span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+    <span class="n">chars</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[\u4e00-\u9fff]"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">bigrams</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pair</span><span class="p">)</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">chars</span><span class="p">,</span> <span class="n">chars</span><span class="p">[</span><span class="mi">1</span><span class="p">:])]</span>
+    <span class="k">return</span> <span class="n">words</span> <span class="o">+</span> <span class="n">chars</span> <span class="o">+</span> <span class="n">bigrams</span>
 
 
-def rerank(query, candidates):
-    query_terms = terms(query)  # 只保留英文词和中文 bigram
-    rescored = []
-    for recall_score, document in candidates:
-        doc_terms = terms(document[&quot;title&quot;] + &quot; &quot; + document[&quot;text&quot;])
-        coverage = len(query_terms &amp; doc_terms) / max(len(query_terms), 1)
-        title_bonus = 0.5 if terms(document[&quot;title&quot;]) &amp; query_terms else 0.0
-        rescored.append((coverage + title_bonus, document, recall_score))
-    return sorted(rescored, key=lambda item: item[0], reverse=True)
-</code></pre>
+<span class="k">def</span><span class="w"> </span><span class="nf">rerank</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">candidates</span><span class="p">):</span>
+    <span class="n">query_terms</span> <span class="o">=</span> <span class="n">terms</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>  <span class="c1"># 只保留英文词和中文 bigram</span>
+    <span class="n">rescored</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">recall_score</span><span class="p">,</span> <span class="n">document</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+        <span class="n">doc_terms</span> <span class="o">=</span> <span class="n">terms</span><span class="p">(</span><span class="n">document</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">document</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span>
+        <span class="n">coverage</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">query_terms</span> <span class="o">&amp;</span> <span class="n">doc_terms</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">query_terms</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">title_bonus</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="k">if</span> <span class="n">terms</span><span class="p">(</span><span class="n">document</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])</span> <span class="o">&amp;</span> <span class="n">query_terms</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="n">rescored</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">coverage</span> <span class="o">+</span> <span class="n">title_bonus</span><span class="p">,</span> <span class="n">document</span><span class="p">,</span> <span class="n">recall_score</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">rescored</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code></pre>
 </div><p>注意返回的每条是三元组 <code>(rerank 分数, 文档, 召回分数)</code>，所以后面 <code>generate</code> 里解包成 <code>best_score, document, _</code>，打印时才能同时显示 <code>rerank=0.75 (召回 0.238)</code>。</p>
 <p>三个细节：</p>
 <ul>

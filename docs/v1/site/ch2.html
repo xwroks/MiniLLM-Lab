@@ -300,16 +300,15 @@
 <h3>代码精读：01_vector.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python"># 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]
-cat = torch.tensor([0.25, 0.20, 0.0, 0.0])
-tiger = torch.tensor([0.90, 0.85, 0.0, 0.0])
-shark = torch.tensor([0.80, 0.75, 0.0, 1.0])
-rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])
+<pre><code class="language-python"><span class="c1"># 7种动物的4维向量：[大小, 凶猛, 会飞, 水生]</span>
+<span class="n">cat</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+<span class="n">tiger</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.85</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+<span class="n">shark</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.80</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>
+<span class="n">rabbit</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.10</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
 
-dot = torch.dot(cat, tiger)  # 点积：对应位置相乘再相加 = 0.395
-cos = torch.dot(cat, tiger) / (cat.norm() * tiger.norm())  # 余弦相似度 ≈ 0.997
-dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
-</code></pre>
+<span class="n">dot</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">tiger</span><span class="p">)</span>  <span class="c1"># 点积：对应位置相乘再相加 = 0.395</span>
+<span class="n">cos</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">tiger</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">cat</span><span class="o">.</span><span class="n">norm</span><span class="p">()</span> <span class="o">*</span> <span class="n">tiger</span><span class="o">.</span><span class="n">norm</span><span class="p">())</span>  <span class="c1"># 余弦相似度 ≈ 0.997</span>
+<span class="n">dist</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">cat</span> <span class="o">-</span> <span class="n">tiger</span><span class="p">)</span>  <span class="c1"># 欧氏距离 ≈ 0.919</span></code></pre>
 </div><p><code>torch.tensor()</code> 创建向量，<code>torch.dot()</code> 算点积，<code>.norm()</code> 算向量长度，<code>torch.norm(a-b)</code> 算欧氏距离。余弦相似度 = 点积 ÷ 长度乘积，只看方向不看长度。</p>
 <div class="code-ref">对应代码：labs/01_vector.py</div>
 <figure style="margin:24px 0;text-align:center">

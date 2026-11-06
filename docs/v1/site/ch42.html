@@ -101,8 +101,7 @@
 <h3>最小方案：一个字典存状态</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">tasks = {&quot;task-1&quot;: {&quot;state&quot;: &quot;running&quot;}}
-</code></pre>
+<pre><code class="language-python"><span class="n">tasks</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"task-1"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"state"</span><span class="p">:</span> <span class="s2">"running"</span><span class="p">}}</span></code></pre>
 </div><p>够用一天。然后会遇到三件事：重启就失忆、重复提交跑两份、进程死了没人收尸。
 它们分别对应持久化、幂等、对账。</p>
 <h3>设计：五个问题</h3>

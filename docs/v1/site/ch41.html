@@ -102,9 +102,8 @@
 <h3>最小方案：一个函数</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">def chat(prompt):
-    return model.generate(prompt)
-</code></pre>
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span><span class="n">prompt</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span></code></pre>
 </div><p>在本地脚本里够用。但一旦暴露给外部，就会遇到：参数越界没人拦、并发一多全卡死、
 出错时只返回 500、不知道服务是否健康。</p>
 <h3>设计：四件事</h3>
@@ -169,9 +168,8 @@ uv run LLM-Lab serve --max-concurrency 2 --queue-timeout 3
 </div><h3>生成逻辑可以是替身</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">def generate(prompt, max_tokens):
-    return f&quot;[demo] {prompt}&quot;[: max_tokens * 4]
-</code></pre>
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">max_tokens</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"[demo] </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span><span class="p">[:</span> <span class="n">max_tokens</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span></code></pre>
 </div><p>它让接口层可以独立测试。等接入真实模型时，<strong>接口契约不需要改</strong>——先定契约、
 再换实现，是服务化最常见的顺序。</p>
 <h3>实现</h3>

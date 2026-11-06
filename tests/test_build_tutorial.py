@@ -151,3 +151,27 @@ def test_course_is_independent_from_v1():
     for path in CONTENT.glob("*.md"):
         body = path.read_text(encoding="utf-8")
         assert "docs/v1/content" not in body, f"{path.name} 不应引用 v1 内容源"
+
+
+def test_code_blocks_are_syntax_highlighted():
+    """构建课程同样按围栏语言着色，text 保持纯文本。"""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_course_highlight", BUILD_DIR / "build.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    python = module.highlight_fences(
+        '<pre><code class="language-python">def add(a, b):\n    return a + b\n</code></pre>'
+    )
+    assert '<span class="k">def</span>' in python
+
+    plain = module.highlight_fences(
+        '<pre><code class="language-text">uv run python examples/x.py\n</code></pre>'
+    )
+    assert "<span" not in plain, "text 围栏不应被着色"
+
+    css = (BUILD_DIR / "style.css").read_text(encoding="utf-8")
+    for token in (".c1", ".k", ".s", ".nf", ".mi", ".o", ".nb"):
+        assert f"article pre {token}" in css, f"缺少 token 配色: {token}"

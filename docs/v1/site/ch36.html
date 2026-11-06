@@ -97,10 +97,9 @@
 <h3>最小方案：一个 main 函数</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">def main():
-    model = build_model()
-    train(model)
-</code></pre>
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">()</span>
+    <span class="n">train</span><span class="p">(</span><span class="n">model</span><span class="p">)</span></code></pre>
 </div><p>它的问题是：参数写死在代码里、配置散落在各处、失败时只能看 traceback、
 换一个入口就要复制一遍。这些与模型无关，却会在接上真实训练后一起变成麻烦。</p>
 <h3>设计：三个最小件 + 一条约定</h3>

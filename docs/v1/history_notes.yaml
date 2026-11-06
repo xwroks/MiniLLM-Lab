@@ -401,6 +401,6 @@
   note: 图表、图注与交叉引用同步新卷名与标题
 
 - version: "1.26.32"
-  date: null
+  date: "2026-10-30"
   sha: null
   note: 路线图按侧栏 10 组主线重构

@@ -97,11 +97,10 @@
 <h3>最小方案：四行循环</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">for xb, yb in loader:
-    loss = mse(model(xb), yb)
-    loss.backward()
-    optimizer.step()
-</code></pre>
+<pre><code class="language-python"><span class="k">for</span> <span class="n">xb</span><span class="p">,</span> <span class="n">yb</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">mse</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">xb</span><span class="p">),</span> <span class="n">yb</span><span class="p">)</span>
+    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+    <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span></code></pre>
 </div><p>它的问题从第二行就开始：<strong>没有 <code>zero_grad</code></strong>。梯度会跨步累加，等效学习率越来越大，
 表现为“前几百步正常，然后突然爆掉”。</p>
 <h3>设计：七步</h3>

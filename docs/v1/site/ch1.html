@@ -146,41 +146,37 @@
 <h4>第 1 步：检测硬件（第 58-64 行）</h4>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">profile = detect_hardware()  # 探测 GPU 型号、显存、计算能力
-device = resolve_device(profile, &quot;auto&quot;)  # GPU 优先，无 GPU 则 CPU 兜底
-</code></pre>
+<pre><code class="language-python"><span class="n">profile</span> <span class="o">=</span> <span class="n">detect_hardware</span><span class="p">()</span>  <span class="c1"># 探测 GPU 型号、显存、计算能力</span>
+<span class="n">device</span> <span class="o">=</span> <span class="n">resolve_device</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="s2">"auto"</span><span class="p">)</span>  <span class="c1"># GPU 优先，无 GPU 则 CPU 兜底</span></code></pre>
 </div><p><code>detect_hardware()</code> 会自动检测你的显卡：显存多大、是否支持 BF16、有没有 FlashAttention。<code>resolve_device()</code> 决定用 GPU 还是 CPU——有 GPU 就用 GPU，没有就用 CPU 并打印醒目警告。</p>
 <h4>第 2 步：创建模型（第 67-83 行）</h4>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">tokenizer = AutoTokenizer.from_pretrained(&quot;llm_lab/model&quot;)
-config = LLMConfig(
-    hidden_size=256,  # 每个 token 变成 256 维向量
-    num_layers=4,  # 4 层 Transformer
-    num_heads=4,  # 4 个注意力头
-    vocab_size=6400,  # 词表大小
-)
-model = LLMForCausalLM(config).to(device)
-</code></pre>
+<pre><code class="language-python"><span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"llm_lab/model"</span><span class="p">)</span>
+<span class="n">config</span> <span class="o">=</span> <span class="n">LLMConfig</span><span class="p">(</span>
+    <span class="n">hidden_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>  <span class="c1"># 每个 token 变成 256 维向量</span>
+    <span class="n">num_layers</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># 4 层 Transformer</span>
+    <span class="n">num_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># 4 个注意力头</span>
+    <span class="n">vocab_size</span><span class="o">=</span><span class="mi">6400</span><span class="p">,</span>  <span class="c1"># 词表大小</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">LLMForCausalLM</span><span class="p">(</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span></code></pre>
 </div><p>这是一个<strong>迷你版 GPT</strong>：只有 4 层、256 维、约 450 万参数（真实 GPT-3 是 1750 亿参数）。小是小了点，但结构完全一样——后续章节会把每个零件拆开讲。</p>
 <h4>第 3 步：训练循环（第 110-124 行）</h4>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">for step in range(200):
-    outputs = model(input_tensor, labels=labels)  # 前向：预测下一个字，算误差
-    loss = outputs[&quot;loss&quot;]
-    optimizer.zero_grad()  # 清空上一步的梯度
-    loss.backward()  # 反向：算出每个参数该调多少
-    optimizer.step()  # 更新参数
-</code></pre>
+<pre><code class="language-python"><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">200</span><span class="p">):</span>
+    <span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">input_tensor</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">)</span>  <span class="c1"># 前向：预测下一个字，算误差</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"loss"</span><span class="p">]</span>
+    <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>  <span class="c1"># 清空上一步的梯度</span>
+    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>  <span class="c1"># 反向：算出每个参数该调多少</span>
+    <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>  <span class="c1"># 更新参数</span></code></pre>
 </div><p>这 4 行就是训练的核心：<strong>前向算误差 → 反向求梯度 → 更新参数</strong>。重复 200 次，loss 就从 ~8.7 降到 1 以下。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。</p>
 <h4>第 4 步：生成文本（第 134-151 行）</h4>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">result = GenerationEngine(model, tokenizer).generate(
-    GenerationRequest(input_ids=prompt_tokens, max_tokens=20, temperature=0.5)
-)
-</code></pre>
+<pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">GenerationEngine</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">)</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+    <span class="n">GenerationRequest</span><span class="p">(</span><span class="n">input_ids</span><span class="o">=</span><span class="n">prompt_tokens</span><span class="p">,</span> <span class="n">max_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="p">)</span></code></pre>
 </div><p>训练好的模型怎么用？给它一个开头（“人工智能”），它一个字一个字地预测下一个最可能的字，重复 20 次就生成了一句话。<code>temperature</code> 控制随机性——越低越保守，越高越有创意。</p>
 <p>接下来的每一章，就把这条流水线的一个环节拆开来，慢慢讲清楚。</p>
 <div class="code-ref">对应代码：quickstart.py（约 170 行，整个项目的最小缩影）</div>

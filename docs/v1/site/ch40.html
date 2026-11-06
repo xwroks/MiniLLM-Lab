@@ -97,8 +97,7 @@
 <h3>最小方案：把所有 loss 平均一下</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">loss = sum(batch_losses) / len(batch_losses)
-</code></pre>
+<pre><code class="language-python"><span class="n">loss</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">batch_losses</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch_losses</span><span class="p">)</span></code></pre>
 </div><p>这是“按 batch 平均”。它假设每个 batch 同等重要，但 batch 的有效 token 数并不相同：
 一个 100 token 的 batch 与一个 10 token 的 batch 被赋予相同权重，后者被放大了 10 倍。</p>
 <h3>设计：三个指标，两个陷阱</h3>

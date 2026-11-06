@@ -215,15 +215,14 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <h2>代码精读：28_quantization.py 核心</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">qmax = 2 ** (bits - 1) - 1
-scale = tensor.abs().max() / qmax
-quantized = torch.round(tensor / scale).clamp(-qmax, qmax)
-restored = quantized * scale
+<pre><code class="language-python"><span class="n">qmax</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="n">bits</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+<span class="n">scale</span> <span class="o">=</span> <span class="n">tensor</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">qmax</span>
+<span class="n">quantized</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">tensor</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="o">-</span><span class="n">qmax</span><span class="p">,</span> <span class="n">qmax</span><span class="p">)</span>
+<span class="n">restored</span> <span class="o">=</span> <span class="n">quantized</span> <span class="o">*</span> <span class="n">scale</span>
 
-# group-wise：先 reshape 成 (rows, groups, group_size)，再按最后一维取 max
-groups = padded.view(rows, -1, group_size)
-scale = groups.abs().amax(dim=2, keepdim=True) / qmax
-</code></pre>
+<span class="c1"># group-wise：先 reshape 成 (rows, groups, group_size)，再按最后一维取 max</span>
+<span class="n">groups</span> <span class="o">=</span> <span class="n">padded</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">group_size</span><span class="p">)</span>
+<span class="n">scale</span> <span class="o">=</span> <span class="n">groups</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">amax</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span></code></pre>
 </div><p>三个细节：</p>
 <ul>
 <li><strong><code>qmax = 127</code> 而不是 128</strong>：对称区间是 <code>[-127, 127]</code>，用 128 会溢出；</li>

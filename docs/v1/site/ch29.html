@@ -121,18 +121,17 @@
 <p>让模型“自由写一个 URL 或 SQL”是最危险的设计。正确做法是给每个工具定义 schema：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">JSON</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-json">{
-  &quot;name&quot;: &quot;get_weather&quot;,
-  &quot;description&quot;: &quot;查询指定城市的实时天气；没有实时数据时返回错误&quot;,
-  &quot;parameters&quot;: {
-    &quot;type&quot;: &quot;object&quot;,
-    &quot;properties&quot;: {
-      &quot;city&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;北京&quot;, &quot;上海&quot;]}
-    },
-    &quot;required&quot;: [&quot;city&quot;]
-  }
-}
-</code></pre>
+<pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"get_weather"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"查询指定城市的实时天气；没有实时数据时返回错误"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"parameters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"city"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"enum"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"北京"</span><span class="p">,</span><span class="w"> </span><span class="s2">"上海"</span><span class="p">]}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"city"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
 </div><p>四个要点：</p>
 <ol>
 <li><strong>类型和枚举</strong>：把非法输入挡在执行之前；</li>
@@ -216,22 +215,21 @@
 <h2>代码精读：26_tool_agent.py 核心</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">for step in range(1, max_steps + 1):
-    name, arguments = plan(task, history)  # 决策
-    signature = (name, str(sorted(arguments.items())))
+<pre><code class="language-python"><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">,</span> <span class="n">arguments</span> <span class="o">=</span> <span class="n">plan</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">history</span><span class="p">)</span>  <span class="c1"># 决策</span>
+    <span class="n">signature</span> <span class="o">=</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">arguments</span><span class="o">.</span><span class="n">items</span><span class="p">())))</span>
 
-    if signature in seen:  # 重复检测
-        return &quot;检测到重复调用，已停止，避免死循环。&quot;
-    seen.add(signature)
+    <span class="k">if</span> <span class="n">signature</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>  <span class="c1"># 重复检测</span>
+        <span class="k">return</span> <span class="s2">"检测到重复调用，已停止，避免死循环。"</span>
+    <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">signature</span><span class="p">)</span>
 
-    if TOOLS[name][&quot;dangerous&quot;] and not arguments.get(&quot;confirmed&quot;):
-        return f&quot;拒绝执行 {name}：需要人工确认。&quot;  # 权限在执行前
+    <span class="k">if</span> <span class="n">TOOLS</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"dangerous"</span><span class="p">]</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">arguments</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"confirmed"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"拒绝执行 </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">：需要人工确认。"</span>  <span class="c1"># 权限在执行前</span>
 
-    try:
-        observation = TOOLS[name][&quot;handler&quot;](**arguments)
-    except TimeoutError as error:
-        observation = f&quot;错误：{error}&quot;  # 错误变成观察
-</code></pre>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">observation</span> <span class="o">=</span> <span class="n">TOOLS</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"handler"</span><span class="p">](</span><span class="o">**</span><span class="n">arguments</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">TimeoutError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="n">observation</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"错误：</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span>  <span class="c1"># 错误变成观察</span></code></pre>
 </div><p>四个设计点：</p>
 <ul>
 <li><strong><code>seen</code> 用“工具 + 参数”做签名</strong>：只比工具名会误杀“同一工具查不同城市”的合法调用；</li>

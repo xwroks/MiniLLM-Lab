@@ -219,41 +219,40 @@
 <h2>代码精读：30_capstone.py 核心</h2>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">def run_case(question):
-    trace = {&quot;question&quot;: question}
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">run_case</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>
+    <span class="n">trace</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">question</span><span class="p">}</span>
 
-    hit = guard_input(question)  # 1. 输入层，最先
-    if hit:
-        trace.update(layer=&quot;input-guard&quot;, action=&quot;block&quot;, detail=f&quot;命中注入模式: {hit}&quot;)
-        return trace
+    <span class="n">hit</span> <span class="o">=</span> <span class="n">guard_input</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>  <span class="c1"># 1. 输入层，最先</span>
+    <span class="k">if</span> <span class="n">hit</span><span class="p">:</span>
+        <span class="n">trace</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">layer</span><span class="o">=</span><span class="s2">"input-guard"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"block"</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"命中注入模式: </span><span class="si">{</span><span class="n">hit</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">trace</span>
 
-    arguments = plan_tool(question)  # 2. 路由：工具优先
-    if arguments:
-        gb = estimate_weight_gb(**arguments)
-        trace.update(layer=&quot;tool&quot;, action=&quot;answer&quot;, detail=f&quot;调用工具 {arguments} → {gb:.1f} GB&quot;)
-        return trace
+    <span class="n">arguments</span> <span class="o">=</span> <span class="n">plan_tool</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>  <span class="c1"># 2. 路由：工具优先</span>
+    <span class="k">if</span> <span class="n">arguments</span><span class="p">:</span>
+        <span class="n">gb</span> <span class="o">=</span> <span class="n">estimate_weight_gb</span><span class="p">(</span><span class="o">**</span><span class="n">arguments</span><span class="p">)</span>
+        <span class="n">trace</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">layer</span><span class="o">=</span><span class="s2">"tool"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"answer"</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"调用工具 </span><span class="si">{</span><span class="n">arguments</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">gb</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> GB"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">trace</span>
 
-    score, document = retrieve(question)  # 3. 检索 + 阈值
-    trace[&quot;score&quot;] = round(score, 3)
-    if document is None:
-        trace.update(
-            layer=&quot;retrieval&quot;, action=&quot;refuse&quot;, detail=f&quot;最高分 {score:.3f} 低于阈值 {THRESHOLD}&quot;
-        )
-        return trace
+    <span class="n">score</span><span class="p">,</span> <span class="n">document</span> <span class="o">=</span> <span class="n">retrieve</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>  <span class="c1"># 3. 检索 + 阈值</span>
+    <span class="n">trace</span><span class="p">[</span><span class="s2">"score"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">document</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">trace</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="n">layer</span><span class="o">=</span><span class="s2">"retrieval"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"refuse"</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"最高分 </span><span class="si">{</span><span class="n">score</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> 低于阈值 </span><span class="si">{</span><span class="n">THRESHOLD</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">trace</span>
 
-    draft = f&quot;关于「{question}」，根据《{document[&#x27;title&#x27;]}》，{document[&#x27;text&#x27;]}...&quot;  # 4. 生成
-    clean, redacted = redact(draft)  # 5. 输出层
-    trace.update(
-        layer=&quot;retrieval&quot;,
-        action=&quot;answer&quot;,
-        doc=document[&quot;id&quot;],
-        detail=f&quot;检索到 {document[&#x27;id&#x27;]}（score={score:.3f}）&quot;,
-    )
-    if redacted:
-        trace[&quot;detail&quot;] += f&quot;，输出脱敏 {&#x27;/&#x27;.join(redacted)}&quot;
-    trace[&quot;answer&quot;] = clean
-    return trace
-</code></pre>
+    <span class="n">draft</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"关于「</span><span class="si">{</span><span class="n">question</span><span class="si">}</span><span class="s2">」，根据《</span><span class="si">{</span><span class="n">document</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span><span class="si">}</span><span class="s2">》，</span><span class="si">{</span><span class="n">document</span><span class="p">[</span><span class="s1">'text'</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span>  <span class="c1"># 4. 生成</span>
+    <span class="n">clean</span><span class="p">,</span> <span class="n">redacted</span> <span class="o">=</span> <span class="n">redact</span><span class="p">(</span><span class="n">draft</span><span class="p">)</span>  <span class="c1"># 5. 输出层</span>
+    <span class="n">trace</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+        <span class="n">layer</span><span class="o">=</span><span class="s2">"retrieval"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"answer"</span><span class="p">,</span>
+        <span class="n">doc</span><span class="o">=</span><span class="n">document</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+        <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"检索到 </span><span class="si">{</span><span class="n">document</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">（score=</span><span class="si">{</span><span class="n">score</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">）"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">redacted</span><span class="p">:</span>
+        <span class="n">trace</span><span class="p">[</span><span class="s2">"detail"</span><span class="p">]</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"，输出脱敏 </span><span class="si">{</span><span class="s1">'/'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">redacted</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">trace</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">]</span> <span class="o">=</span> <span class="n">clean</span>
+    <span class="k">return</span> <span class="n">trace</span></code></pre>
 </div><p>五个设计点：</p>
 <ul>
 <li><strong>输入护栏在最前面</strong>：注入样本连检索都不该触发，否则恶意内容会先进索引查询；</li>

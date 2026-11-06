@@ -17,6 +17,10 @@
   --code-keyword: #C4B5FD;
   --code-string: #A6E3A1;
   --code-function: #89B4FA;
+  --code-number: #FAB387;
+  --code-type: #F9E2AF;
+  --code-operator: #89DCEB;
+  --code-builtin: #F38BA8;
   --warning-bg: #FFF8E6;
   --warning-border: #F59E0B;
   --tip-bg: #EFF6FF;
@@ -351,6 +355,52 @@ body {
   color: var(--code-text);
 }
 .code-block code { font-family: inherit; }
+/* Pygments token colors: 与代码块的深色底保持一致 */
+.code-block pre .c,
+.code-block pre .ch,
+.code-block pre .cm,
+.code-block pre .cp,
+.code-block pre .cpf,
+.code-block pre .c1,
+.code-block pre .cs { color: var(--code-comment); font-style: italic; }
+.code-block pre .k,
+.code-block pre .kc,
+.code-block pre .kd,
+.code-block pre .kn,
+.code-block pre .kp,
+.code-block pre .kr,
+.code-block pre .kt { color: var(--code-keyword); }
+.code-block pre .s,
+.code-block pre .sa,
+.code-block pre .sb,
+.code-block pre .sc,
+.code-block pre .dl,
+.code-block pre .sd,
+.code-block pre .s2,
+.code-block pre .se,
+.code-block pre .sh,
+.code-block pre .si,
+.code-block pre .sx,
+.code-block pre .sr,
+.code-block pre .s1,
+.code-block pre .ss { color: var(--code-string); }
+.code-block pre .nf,
+.code-block pre .fm { color: var(--code-function); }
+.code-block pre .nc,
+.code-block pre .nn,
+.code-block pre .nd { color: var(--code-type); }
+.code-block pre .m,
+.code-block pre .mb,
+.code-block pre .mf,
+.code-block pre .mh,
+.code-block pre .mi,
+.code-block pre .mo { color: var(--code-number); }
+.code-block pre .o,
+.code-block pre .ow { color: var(--code-operator); }
+.code-block pre .nb,
+.code-block pre .bp { color: var(--code-builtin); }
+.code-block pre .gp { color: var(--code-comment); }
+.code-block pre .err { color: var(--code-builtin); background: none; }
 .inline-code {
   font-family: var(--font-mono);
   font-size: 0.88em;

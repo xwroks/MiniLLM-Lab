@@ -151,13 +151,12 @@
 <p>一个兼容 OpenAI 风格的响应大致长这样：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">JSON</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-json">{
-  &quot;choices&quot;: [
-    {&quot;message&quot;: {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;...&quot;}, &quot;finish_reason&quot;: &quot;stop&quot;}
-  ],
-  &quot;usage&quot;: {&quot;prompt_tokens&quot;: 12, &quot;completion_tokens&quot;: 80, &quot;total_tokens&quot;: 92}
-}
-</code></pre>
+<pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"choices"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">,</span><span class="w"> </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">},</span><span class="w"> </span><span class="nt">"finish_reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stop"</span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"usage"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"prompt_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nt">"completion_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="nt">"total_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">92</span><span class="p">}</span>
+<span class="p">}</span></code></pre>
 </div><p><code>finish_reason</code> 是最容易被忽略、却必须处理的字段：</p>
 <ul>
 <li><strong><code>stop</code></strong>：命中 EOS 或停止词，回答自然结束；</li>
@@ -169,41 +168,39 @@
 <h3>代码精读：推理 API 怎么写</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">from fastapi import FastAPI
-from llm_lab.inference import GenerationEngine, GenerationRequest
+<pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llm_lab.inference</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenerationEngine</span><span class="p">,</span> <span class="n">GenerationRequest</span>
 
-app = FastAPI()
-engine = GenerationEngine(model, tokenizer)  # 加载模型一次，反复使用
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">GenerationEngine</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">)</span>  <span class="c1"># 加载模型一次，反复使用</span>
 
 
-@app.post(&quot;/v1/chat/completions&quot;)
-def chat(request: dict):
-    result = engine.generate(
-        GenerationRequest(
-            input_ids=tokenizer.encode(request[&quot;prompt&quot;]),
-            max_tokens=request.get(&quot;max_tokens&quot;, 512),
-            temperature=request.get(&quot;temperature&quot;, 0.7),
-            top_p=request.get(&quot;top_p&quot;, 0.9),
-        )
-    )
-    return {&quot;choices&quot;: [{&quot;message&quot;: {&quot;content&quot;: result.text}}]}
-</code></pre>
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/v1/chat/completions"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+        <span class="n">GenerationRequest</span><span class="p">(</span>
+            <span class="n">input_ids</span><span class="o">=</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">request</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">]),</span>
+            <span class="n">max_tokens</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max_tokens"</span><span class="p">,</span> <span class="mi">512</span><span class="p">),</span>
+            <span class="n">temperature</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"temperature"</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">),</span>
+            <span class="n">top_p</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"top_p"</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">),</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"choices"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">text</span><span class="p">}}]}</span></code></pre>
 </div><p>核心就三步：加载模型 → 接收请求 → 调用 <code>GenerationEngine.generate()</code> 生成。<code>GenerationEngine</code> 内部自动处理 KV 缓存、采样策略、停止条件，你只需要传 prompt 和参数。</p>
 <h3>代码精读：命令行生成</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">result = engine.generate(
-    GenerationRequest(
-        input_ids=tokenizer.encode(&quot;人工智能&quot;),
-        max_tokens=100,
-        temperature=0.7,  # 0=贪心，越高越随机
-        top_p=0.9,  # 核采样：只在累积概率前90%的词里挑
-        seed=42,  # 固定随机种子，便于复现
-    )
-)
-print(result.text)
-print(result.finish_reason)  # stop / length
-</code></pre>
+<pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+    <span class="n">GenerationRequest</span><span class="p">(</span>
+        <span class="n">input_ids</span><span class="o">=</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"人工智能"</span><span class="p">),</span>
+        <span class="n">max_tokens</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>  <span class="c1"># 0=贪心，越高越随机</span>
+        <span class="n">top_p</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span>  <span class="c1"># 核采样：只在累积概率前90%的词里挑</span>
+        <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>  <span class="c1"># 固定随机种子，便于复现</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">finish_reason</span><span class="p">)</span>  <span class="c1"># stop / length</span></code></pre>
 </div><p>这些参数控制生成质量:<code>temperature</code> 调随机性，<code>top_p</code> 过滤低概率词的长尾，<code>seed</code> 让采样可复现。本项目没有实现 <code>top_k</code> 和 <code>repetition_penalty</code>；需要更可控的输出时，优先降低 <code>temperature</code> 或收紧 <code>top_p</code>。</p>
 <h3>评估指标：怎么判断模型好不好</h3>
 <p>训练完模型，怎么知道它好不好？需要量化指标。</p>

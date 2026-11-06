@@ -160,12 +160,11 @@
 <h3>代码精读：08_backprop.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">x = torch.tensor(2.0, requires_grad=True)
-g = 2 * x + 1  # 中间函数，x=2 时 g=5
-y = g**2  # 最终输出，y=25
-y.backward()  # 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20
-print(x.grad)  # 20.0（链式法则自动完成）
-</code></pre>
+<pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="mi">1</span>  <span class="c1"># 中间函数，x=2 时 g=5</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">g</span><span class="o">**</span><span class="mi">2</span>  <span class="c1"># 最终输出，y=25</span>
+<span class="n">y</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>  <span class="c1"># 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">grad</span><span class="p">)</span>  <span class="c1"># 20.0（链式法则自动完成）</span></code></pre>
 </div><p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。</p>
 <div class="code-ref">对应代码：labs/08_backprop.py</div>
 <figure style="margin:24px 0;text-align:center">

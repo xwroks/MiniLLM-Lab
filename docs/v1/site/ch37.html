@@ -98,9 +98,8 @@
 <h3>最小方案：读 JSONL，切 token</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">records = [json.loads(line) for line in open(&quot;data/raw/pretrain.jsonl&quot;)]
-tokens = [tokenizer(r[&quot;text&quot;]) for r in records]
-</code></pre>
+<pre><code class="language-python"><span class="n">records</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"data/raw/pretrain.jsonl"</span><span class="p">)]</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">tokenizer</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="p">]</span></code></pre>
 </div><p>在“格式刚好对、没有重复、长度接近、数据永远不换”的假设下能跑。真实项目里这四个假设
 一个都不成立。</p>
 <h3>设计：六段流水线</h3>

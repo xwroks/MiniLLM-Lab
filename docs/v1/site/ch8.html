@@ -144,14 +144,13 @@
 <h3>代码精读：07_loss_function.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">import torch.nn.functional as F
+<pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
 
-# MSE：预测数字时用（回归任务）
-mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
-# 交叉熵：分类任务用（大模型预测下一个词就是分类）
-ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数似然
-# 训练时：loss.backward() 自动算每个参数对 loss 的梯度
-</code></pre>
+<span class="c1"># MSE：预测数字时用（回归任务）</span>
+<span class="n">mse</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">mse_loss</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>  <span class="c1"># 等价于 mean((pred - target)²)</span>
+<span class="c1"># 交叉熵：分类任务用（大模型预测下一个词就是分类）</span>
+<span class="n">ce_loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>  <span class="c1"># 内部自动做 softmax + 负对数似然</span>
+<span class="c1"># 训练时：loss.backward() 自动算每个参数对 loss 的梯度</span></code></pre>
 </div><p>MSE 算“预测值和真实值差多少”，交叉熵算“预测概率和真实分布差多少”。实验中用 <code>F.mse_loss</code> 和 <code>F.cross_entropy</code> 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。</p>
 <div class="code-ref">对应代码：labs/07_loss_function.py</div>
 <div class="callout callout-tip" style="margin-top:18px">

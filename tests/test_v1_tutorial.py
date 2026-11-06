@@ -197,3 +197,32 @@ def test_v1_build_is_deterministic(tmp_path):
             assert path.read_bytes() == (second / path.name).read_bytes(), (
                 f"{path.name} 构建结果不一致"
             )
+
+
+def test_code_blocks_are_syntax_highlighted():
+    """所有章节代码块按围栏语言着色：text 保持纯文本，语言 token 有 CSS 配色。"""
+    build = load_build()
+
+    def inner(card: str) -> str:
+        match = re.search(r"<pre><code[^>]*>(.*?)</code></pre>", card, re.S)
+        assert match, card
+        return match.group(1)
+
+    python_card = build.code_card("python", "def add(a, b):\n    return a + b\n")
+    assert '<span class="k">def</span>' in python_card
+    assert 'class="language-python"' in python_card
+
+    json_card = build.code_card("json", '{"a": 1}\n')
+    assert '<span class="nt">' in json_card
+    assert '<span class="mi">1</span>' in json_card
+
+    terminal = inner(build.code_card("text", "uv run python labs/10_ngram.py\n"))
+    assert "<span" not in terminal, "text 围栏不应被着色"
+    assert "uv run python labs/10_ngram.py" in terminal
+
+    unknown = inner(build.code_card("not-a-language", "x = 1\n"))
+    assert "<span" not in unknown, "未知语言应回退为纯文本"
+
+    theme = (ROOT / "docs" / "v1" / "theme.css").read_text(encoding="utf-8")
+    for token in (".c1", ".k", ".s", ".nf", ".mi", ".o", ".nb"):
+        assert f".code-block pre {token}" in theme, f"缺少 token 配色: {token}"

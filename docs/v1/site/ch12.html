@@ -161,11 +161,10 @@
 <h3>代码精读：11_word_embedding.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">embedding = torch.nn.Embedding(1000, 64)  # 词表大小 × 向量维度
-token_ids = torch.tensor([1, 100, 500])  # 3 个词的 id
-vectors = embedding(token_ids)  # shape: [3, 64]
-# 同一个 id 永远查到同一个向量；训练会更新这张表
-</code></pre>
+<pre><code class="language-python"><span class="n">embedding</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Embedding</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>  <span class="c1"># 词表大小 × 向量维度</span>
+<span class="n">token_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">500</span><span class="p">])</span>  <span class="c1"># 3 个词的 id</span>
+<span class="n">vectors</span> <span class="o">=</span> <span class="n">embedding</span><span class="p">(</span><span class="n">token_ids</span><span class="p">)</span>  <span class="c1"># shape: [3, 64]</span>
+<span class="c1"># 同一个 id 永远查到同一个向量；训练会更新这张表</span></code></pre>
 </div><p><code>nn.Embedding</code> 本质是一个查找表：输入词 id，输出对应的向量。向量不是人为指定的，而是模型在训练中自动学出来的——语义相近的词，向量方向也相近。</p>
 <div class="code-ref">对应代码：labs/11_word_embedding.py</div>
 <div class="callout callout-tip" style="margin-top:18px">

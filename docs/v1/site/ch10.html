@@ -159,28 +159,27 @@
 <h3>代码精读：09_neural_network.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python">class TinyNet(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.linear = nn.Linear(1, 1)  # 1个输入，1个输出（最小网络）
+<pre><code class="language-python"><span class="k">class</span><span class="w"> </span><span class="nc">TinyNet</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">linear</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># 1个输入，1个输出（最小网络）</span>
 
-    def forward(self, x):
-        return self.linear(x)
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">linear</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
 
 
-model = TinyNet()
-criterion = nn.MSELoss()  # 均方误差损失
-optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # SGD优化器
+<span class="n">model</span> <span class="o">=</span> <span class="n">TinyNet</span><span class="p">()</span>
+<span class="n">criterion</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">MSELoss</span><span class="p">()</span>  <span class="c1"># 均方误差损失</span>
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">SGD</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>  <span class="c1"># SGD优化器</span>
 
-x = torch.tensor([[0.0], [1.0], [2.0], [3.0], [4.0]])  # 5 个训练点
-y = torch.tensor([[1.0], [3.0], [5.0], [7.0], [9.0]])  # y = 2x + 1
-for step in range(100):
-    prediction = model(x)  # 1. 前向预测
-    loss = criterion(prediction, y)  # 2. 算 loss
-    optimizer.zero_grad()
-    loss.backward()  # 3. 反向传播
-    optimizer.step()  # 4. 更新参数
-</code></pre>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">4.0</span><span class="p">]])</span>  <span class="c1"># 5 个训练点</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">7.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">9.0</span><span class="p">]])</span>  <span class="c1"># y = 2x + 1</span>
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">):</span>
+    <span class="n">prediction</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># 1. 前向预测</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">criterion</span><span class="p">(</span><span class="n">prediction</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>  <span class="c1"># 2. 算 loss</span>
+    <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>  <span class="c1"># 3. 反向传播</span>
+    <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>  <span class="c1"># 4. 更新参数</span></code></pre>
 </div><p>实验用自定义类 <code>nn.Module</code> 定义最小网络（只有一层 <code>nn.Linear</code>），目标是学 y = 2x + 1。<code>nn.MSELoss</code> 算损失，<code>SGD</code> 优化器更新参数。训练四步：前向预测、算 loss、反向传播、更新参数。</p>
 <div class="code-ref">对应代码：labs/09_neural_network.py</div>
 <figure style="margin:24px 0;text-align:center">

@@ -176,24 +176,23 @@
 <h3>代码精读：14_transformer.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-python"># 位置编码：正弦/余弦函数生成每个位置的独特向量
-position = torch.arange(0, seq_len).unsqueeze(1).float()
-div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))
-pe = torch.zeros(seq_len, d_model)
-pe[:, 0::2] = torch.sin(position * div_term)
-pe[:, 1::2] = torch.cos(position * div_term)
+<pre><code class="language-python"><span class="c1"># 位置编码：正弦/余弦函数生成每个位置的独特向量</span>
+<span class="n">position</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+<span class="n">div_term</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">()</span> <span class="o">*</span> <span class="p">(</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">10000.0</span><span class="p">)</span> <span class="o">/</span> <span class="n">d_model</span><span class="p">))</span>
+<span class="n">pe</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">seq_len</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span>
+<span class="n">pe</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">position</span> <span class="o">*</span> <span class="n">div_term</span><span class="p">)</span>
+<span class="n">pe</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">position</span> <span class="o">*</span> <span class="n">div_term</span><span class="p">)</span>
 
-# Pre-LN Transformer 层：先归一化，再进子层，最后加残差
-x = x + self.attn(self.norm1(x))  # 注意力 + 残差
-x = x + self.ffn(self.norm2(x))  # FFN + 残差
+<span class="c1"># Pre-LN Transformer 层：先归一化，再进子层，最后加残差</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">attn</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">norm1</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>  <span class="c1"># 注意力 + 残差</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">ffn</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">norm2</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>  <span class="c1"># FFN + 残差</span>
 
-# 前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍
-self.ffn = nn.Sequential(
-    nn.Linear(d_model, d_model * 4),
-    nn.GELU(),
-    nn.Linear(d_model * 4, d_model),
-)
-</code></pre>
+<span class="c1"># 前馈网络 FFN：线性 → GELU → 线性，中间维度是输入的4倍</span>
+<span class="bp">self</span><span class="o">.</span><span class="n">ffn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span>
+    <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_model</span> <span class="o">*</span> <span class="mi">4</span><span class="p">),</span>
+    <span class="n">nn</span><span class="o">.</span><span class="n">GELU</span><span class="p">(),</span>
+    <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span> <span class="n">d_model</span><span class="p">),</span>
+<span class="p">)</span></code></pre>
 </div><p>实验用脚本式写法逐步拆解 Transformer：位置编码用正弦函数生成（原论文 base=10000），FFN 用 <code>nn.Sequential</code> 定义（线性→GELU→线性），残差连接是 <code>x + sublayer(norm(x))</code>。堆叠 N 个这样的 Block 就是完整的 Transformer。</p>
 <div class="code-ref">对应代码：labs/14_transformer.py、llm_lab/model/architecture.py</div>
 <figure style="margin:24px 0;text-align:center">
