@@ -404,3 +404,8 @@
   date: "2026-10-30"
   sha: null
   note: 路线图按侧栏 10 组主线重构
+
+- version: "1.26.33"
+  date: null
+  sha: null
+  note: 代码块按语言语法高亮
