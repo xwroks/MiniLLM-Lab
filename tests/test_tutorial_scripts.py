@@ -90,6 +90,9 @@ def test_tutorial_lab_runs_on_a_gbk_console(script):
 
 
 def test_quickstart_reaches_model_loading_on_a_gbk_console():
+    # 超时给宽松一点：这个用例验证的是"在 GBK 控制台能走到模型加载"，
+    # 不是"跑得多快"。机器繁忙时 torch 导入 + 建模会超过 8 秒，
+    # 硬超时会把环境噪声误判成回归。
     process = subprocess.Popen(
         [sys.executable, str(ROOT / "quickstart.py")],
         cwd=ROOT,
@@ -101,7 +104,7 @@ def test_quickstart_reaches_model_loading_on_a_gbk_console():
         env=_gbk_environment(),
     )
     try:
-        stdout, stderr = process.communicate(timeout=8)
+        stdout, stderr = process.communicate(timeout=60)
     except subprocess.TimeoutExpired:
         process.terminate()
         stdout, stderr = process.communicate(timeout=5)

@@ -73,7 +73,7 @@ def is_doc_only(files: list[str]) -> bool:
 
 def plan(files: list[str]) -> list[list[str]]:
     if is_doc_only(files):
-        return [FULL_COMMAND[:1] + ["pytest", "-q", *DOC_TEST_PATHS], *DOC_EXTRA_COMMANDS]
+        return [["uv", "run", "pytest", "-q", *DOC_TEST_PATHS], *DOC_EXTRA_COMMANDS]
     return [FULL_COMMAND]
 
 
