@@ -86,9 +86,7 @@ def ensure_clean_tree(dry_run: bool) -> None:
     # 多少提交"——发布后只要有新提交，这个数字就会变。它属于发布时会被重新
     # 生成的文件，不算"工作区不干净"。
     blocking = [
-        line
-        for line in status.splitlines()
-        if line.strip() and "docs/v1/HISTORY.md" not in line
+        line for line in status.splitlines() if line.strip() and "docs/v1/HISTORY.md" not in line
     ]
     if blocking:
         print("工作区不干净，先提交或撤销改动：\n" + "\n".join(blocking), file=sys.stderr)
