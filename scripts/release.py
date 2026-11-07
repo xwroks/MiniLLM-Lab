@@ -149,6 +149,14 @@ def main() -> None:
         ["uv", "run", "python", "docs/build/build.py"],
     ]
 
+    # 站点重建要先跑一次：改了 docs/v1 内容源后，已提交站点会与源不一致，
+    # pytest 的"站点与源一致"守卫会先失败。站点重建不涉及版本号，可以提前做；
+    # generate 里还会再重建一次，把新的版本号带进站点。
+    pre_generate = [
+        ["uv", "run", "python", "docs/v1/build.py"],
+        ["uv", "run", "python", "docs/build/build.py"],
+    ]
+
     pytest_command = ["uv", "run", "pytest", "-q", "--deselect", TAG_TEST]
     if args.fast:
         files = changed_files()
@@ -167,6 +175,8 @@ def main() -> None:
         ["uv", "run", "python", "scripts/audit/check_commands.py"],
     ]
 
+    for command in pre_generate:
+        run(command, dry_run=args.dry_run)
     # 先跑检查：失败时不要留下"版本号已改、但没提交"的半成品工作区。
     for command in checks:
         run(command, dry_run=args.dry_run)
