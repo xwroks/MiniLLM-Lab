@@ -449,3 +449,8 @@
   date: null
   sha: null
   note: 按改动范围选测试：check_changed、发布 --fast、门禁工作区洁净核对
+
+- version: "1.26.42"
+  date: null
+  sha: null
+  note: 门禁加入工作区洁净核对，发布支持 --fast 与按改动范围选测试
