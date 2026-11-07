@@ -70,7 +70,7 @@ def test_readme_claims_matching_repository_counts():
 
 
 def test_every_chapter_has_exercises():
-    """36 个章节源都必须带练习（含基础卷），避免出现"没有自检的内容"。"""
+    """46 个章节源都必须带练习（含基础卷），避免出现"没有自检的内容"。"""
     missing = [
         path.stem
         for path in sorted(CONTENT.glob("*.md"))
