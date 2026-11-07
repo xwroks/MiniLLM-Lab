@@ -272,6 +272,7 @@ LLM-Lab/
     ├── deployment.md       # 跨平台部署与离线模式
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
+    ├── ACKNOWLEDGEMENTS.md # 代码中直接使用的开源项目与鸣谢
     ├── diagrams/           # 共享动画 SVG
     ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
     └── dev/                # 开发过程文档（规划与设计记录）
@@ -300,6 +301,11 @@ LLM-Lab/
 ## 📄 License
 
 MIT
+
+第三方组件与致谢：
+
+- [docs/ACKNOWLEDGEMENTS.md](docs/ACKNOWLEDGEMENTS.md)：代码中直接使用的开源项目清单
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)：随 wheel 分发的第三方前端组件许可证与版权声明全文
 
 ---
 

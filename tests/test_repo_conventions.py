@@ -56,6 +56,29 @@ def test_pyproject_declares_packaging_metadata():
     assert project.get("keywords"), "pyproject 未声明关键词"
 
 
+def test_third_party_notices_cover_bundled_frontend():
+    """wheel 里打包了 console/static 前端 bundle，必须同时附带第三方许可证清单。"""
+    notices = ROOT / "THIRD_PARTY_NOTICES.md"
+    assert notices.is_file(), "仓库缺少 THIRD_PARTY_NOTICES.md"
+
+    text = notices.read_text(encoding="utf-8")
+    for name in (
+        "React",
+        "React Router",
+        "TanStack Query",
+        "Zustand",
+        "Apache ECharts",
+        "ZRender",
+    ):
+        assert name in text, f"第三方许可证清单缺少 {name}"
+    for license_id in ("MIT", "Apache-2.0", "BSD-3-Clause"):
+        assert license_id in text, f"第三方许可证清单缺少 {license_id}"
+
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    license_files = data["project"].get("license-files", [])
+    assert "THIRD_PARTY_NOTICES.md" in license_files, "wheel 元数据未包含第三方许可证清单"
+
+
 def test_windows_batch_files_use_crlf():
     """cmd.exe 对 LF-only 的 .bat 在标签/goto 处有已知怪问题，统一 CRLF。"""
     offenders = []
