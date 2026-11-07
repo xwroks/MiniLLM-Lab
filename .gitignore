@@ -15,8 +15,10 @@ htmlcov/
 venv/
 
 # ===== 运行产物(训练/数据/权重,体积大,不入库) =====
-/data/processed/
-/data/raw/
+# data/ 整目录不入库：真实语料是 GB 级（pretrain/sft/dpo 各 2GB 上下），
+# 进版本库会让仓库和克隆体积失控；数据由 scripts/convert_dataset.py 或
+# LLM-Lab prepare --synthetic 现场生成。
+/data/
 /checkpoints/
 /runs/
 *.pt
@@ -38,4 +40,3 @@ Thumbs.db
 
 # ===== uv 日志 =====
 uv.log
-/data

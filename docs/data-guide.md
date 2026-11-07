@@ -619,7 +619,7 @@ uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --shuffle
 
 ### Q6：可以提交 `data/raw` 吗
 
-不建议。训练数据通常体积大、含隐私或受许可证限制。仓库已通过 `.gitignore` 忽略 `data/raw/` 和 `data/processed/`。
+不建议。训练数据通常体积大、含隐私或受许可证限制。仓库已通过 `.gitignore` 忽略整个 `data/` 目录（真实语料是 GB 级，进版本库会让克隆体积失控）。
 
 ---
 
