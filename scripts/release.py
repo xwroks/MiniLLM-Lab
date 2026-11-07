@@ -22,6 +22,32 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION_FILE = ROOT / "docs" / "v1" / "VERSION"
 TAG_TEST = "tests/test_docs_consistency.py::test_git_tag_matches_tutorial_version_when_present"
 
+# 这两组测试要把 40 个 lab 真跑一遍（两次），是全量套件里最慢的部分。
+SLOW_LAB_TESTS = (
+    "tests/test_lab_numeric_contracts.py",
+    "tests/test_lab_reproducibility.py",
+)
+
+
+def changed_files() -> list[str]:
+    """本次要发布的改动：工作区有改动时用它，否则用最近一次提交。"""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_changed  # noqa: PLC0415
+
+    return check_changed.changed_files()
+
+
+def fast_is_safe(files: list[str]) -> bool:
+    """只有纯文档改动才允许跳过 lab 测试。
+
+    文档改动不可能改变 lab 的数值结论或可复现性，因此跳过是安全的；
+    只要沾到代码、配置或脚本，就老老实实跑全量——加速不能牺牲覆盖率。
+    """
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_changed  # noqa: PLC0415
+
+    return check_changed.is_doc_only(files)
+
 
 def run(command: list[str], *, dry_run: bool = False, cwd: Path | None = None) -> None:
     print("+", " ".join(command))
@@ -90,6 +116,11 @@ def main() -> None:
     parser.add_argument("level", choices=("patch", "minor", "major"))
     parser.add_argument("--note", default="", help="写进提交信息与 CHANGELOG 的一句话说明")
     parser.add_argument("--dry-run", action="store_true", help="只打印步骤，不改文件")
+    parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="仅当本次改动全是文档时，跳过最慢的 lab 数值契约与可复现性测试",
+    )
     args = parser.parse_args()
 
     current = VERSION_FILE.read_text(encoding="utf-8").strip()
@@ -117,10 +148,21 @@ def main() -> None:
         ["uv", "run", "python", "docs/v1/build.py"],
         ["uv", "run", "python", "docs/build/build.py"],
     ]
+
+    pytest_command = ["uv", "run", "pytest", "-q", "--deselect", TAG_TEST]
+    if args.fast:
+        files = changed_files()
+        if fast_is_safe(files):
+            for slow in SLOW_LAB_TESTS:
+                pytest_command += ["--ignore", slow]
+            print(f"[--fast] 本次改动只有文档（{len(files)} 个文件），跳过 lab 契约与可复现性")
+        else:
+            print(f"[--fast] 本次改动涉及代码或配置（{len(files)} 个文件），照常跑全量")
+
     checks = [
         ["uv", "run", "ruff", "check", "."],
         ["uv", "run", "ruff", "format", "--check", "."],
-        ["uv", "run", "pytest", "-q", "--deselect", TAG_TEST],
+        pytest_command,
         ["uv", "run", "python", "scripts/audit/check_links.py"],
         ["uv", "run", "python", "scripts/audit/check_commands.py"],
     ]

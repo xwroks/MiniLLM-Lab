@@ -85,8 +85,10 @@ bash scripts/check.sh
 ```
 
 依次执行 ruff 静态检查、格式检查、全量测试、链接/锚点审计、命令审计、
-HISTORY 锚点同步、练习表生成、站点重建与一致性校验。详见
-[docs/v1/README.md](docs/v1/README.md#本地质量门禁)。
+HISTORY 锚点同步、练习表生成、站点重建、一致性校验，以及"测试有没有把
+仓库改脏"的工作区核对。只想跑受影响的检查时用
+`uv run python scripts\check_changed.py`（仅文档改动才走局部测试），
+详见 [docs/v1/README.md](docs/v1/README.md#本地质量门禁)。
 
 ### 2. 快速上手（5 分钟）
 

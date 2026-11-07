@@ -104,5 +104,5 @@ def test_design_numeric_claims_match_code():
     assert len(command.choices) == 9, "ch36 声称九个命令行子命令"
 
     check = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
-    assert 'set "TOTAL=10"' in check
-    assert check.count("echo [STEP") == 10, "ch43 声称门禁十步"
+    assert 'set "TOTAL=12"' in check
+    assert check.count("echo [STEP") == 12, "ch43 声称门禁十二步"

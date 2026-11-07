@@ -6,6 +6,7 @@ README 常常写着"多少个 lab""多少张图""多少条测试"，这些数字
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -63,15 +64,21 @@ def chapter_count() -> int:
 
 
 def collected_test_count() -> int:
-    """用一次只收集不执行的 pytest 拿到真实用例数。"""
+    """用一次只收集不执行的 pytest 拿到真实用例数。
+
+    子进程必须隔离 xdist 环境变量：外层若以 ``-n`` 并行运行，子进程会继承
+    ``PYTEST_XDIST_WORKER``，被 pytest-xdist 当成 worker 而收不到用例。
+    """
+    env = {key: value for key, value in os.environ.items() if not key.startswith("PYTEST_")}
     completed = subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q"],
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:xdist"],
         cwd=ROOT,
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
         timeout=600,
+        env=env,
     )
     match = re.search(r"(\d+) tests? collected", completed.stdout)
     assert match, f"无法解析 pytest 收集结果:\n{completed.stdout[-2000:]}"

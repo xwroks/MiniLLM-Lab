@@ -99,20 +99,40 @@ scripts\check.bat
 
 它依次执行：
 
-1. `uv run ruff check .` —— 静态检查；
-2. `uv run ruff format --check .` —— 格式检查；
-3. `uv run pytest -q` —— 全量测试；
-4. `uv run python scripts\audit\check_links.py` —— 链接与锚点审计；
-5. `uv run python scripts\audit\check_commands.py` —— 文档命令审计；
-6. `uv run python docs\v1\sync_history.py` —— 从 `git tag` 同步 HISTORY 锚点；
-7. `uv run python scripts\generate_exercises.py` —— 从 lab 的 `TASK`/`EXPECT`
-   重新生成练习表；
-8. `uv run python docs\v1\build.py` —— 重建站点；
-9. `uv run pytest -q tests\test_v1_tutorial.py` —— 校验已提交站点与内容源一致。
+1. `uv run python scripts\worktree_snapshot.py snapshot` —— 记录工作区状态；
+2. `uv run ruff check .` —— 静态检查；
+3. `uv run ruff format --check .` —— 格式检查；
+4. `uv run pytest -q` —— 全量测试；
+5. `uv run python scripts\audit\check_links.py` —— 链接与锚点审计；
+6. `uv run python scripts\audit\check_commands.py` —— 文档命令审计；
+7. `uv run python docs\v1\sync_history.py` —— 从 `git tag` 同步 HISTORY 锚点；
+8. `uv run python scripts\generate_exercises.py` —— 从 lab 的 `TASK`/`EXPECT`
+   重新生成练习表；同一步还跑 `scripts\generate_module_map.py` 刷新模块地图；
+9. `uv run python docs\v1\build.py` —— 重建 v1 站点；
+10. `uv run python docs\build\build.py` —— 重建工程课站点；
+11. `uv run pytest -q tests\test_v1_tutorial.py` —— 校验已提交站点与内容源一致；
+12. `uv run python scripts\worktree_snapshot.py verify` —— 确认整轮检查没有把
+    仓库改脏（测试若异常中断留下半截文件，这里会立刻报出来）。
 
 两个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
 因此 `uv run pytest` 本身就能守住链接与命令口径。`.github/workflows/ci.yml`
 在 Windows 与 Linux 上跑同一套检查。
+
+### 只跑受影响的检查
+
+改一行文案不必等 5 分钟的全量测试：
+
+```bat
+uv run python scripts\check_changed.py
+```
+
+它按 `git diff` 判断改动范围：**只有当改动全是 `.md` 文档时**才走文档局部
+测试（链接审计、命令审计、文档口径守卫、站点重建校验），其余情况一律回落到
+全量。这样加速不会牺牲覆盖率——文档改动不可能影响 lab 的数值结论。
+
+发布脚本也有对应的开关：`uv run python scripts\release.py patch --fast`。
+只有当本次改动全是文档时，它才会跳过最慢的 lab 数值契约与可复现性测试；
+只要沾到代码或配置，就照常跑全量。
 
 ## 站点版本号
 

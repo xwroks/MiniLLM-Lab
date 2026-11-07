@@ -13,7 +13,13 @@ if not exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
 )
 
 set "STEP=1"
-set "TOTAL=10"
+set "TOTAL=12"
+set "SNAPSHOT=%TEMP%\llm-lab-worktree-%RANDOM%.txt"
+
+echo [STEP %STEP%/%TOTAL%] snapshot worktree state
+uv run python scripts\worktree_snapshot.py snapshot "%SNAPSHOT%"
+if errorlevel 1 exit /b 1
+set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] ruff check
 uv run ruff check .
@@ -65,6 +71,12 @@ set /a STEP+=1
 echo [STEP %STEP%/%TOTAL%] verify committed site matches sources
 uv run pytest -q tests\test_v1_tutorial.py
 if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/%TOTAL%] verify worktree is unchanged by the checks
+uv run python scripts\worktree_snapshot.py verify "%SNAPSHOT%"
+if errorlevel 1 exit /b 1
+del /q "%SNAPSHOT%" >nul 2>&1
 
 echo.
 echo [PASS] all checks passed
