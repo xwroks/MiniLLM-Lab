@@ -254,9 +254,11 @@ LLM-Lab/
 ├── pipeline/               # 脚本层：只放训练入口
 │   └── train/              #   pretrain / sft / dpo 入口
 │
+├── console/                # 前端控制台源码（React + Vite + Vitest）
+│
 ├── labs/                   # 40 个概念实验（01–40）
 ├── experiments/            # 3 个对比实验（注意力 / 性能优化 / MoE 蒸馏）
-├── tests/                  # 全量测试（420+ 用例，覆盖训练/控制台/数据/推理/评估）
+├── tests/                  # 全量测试（650+ 用例，覆盖训练/控制台/数据/推理/评估）
 ├── scripts/                # Windows BAT + Linux SH 脚本（训练序列 / 构建 / 准备）
 │
 ├── runs/                   # 实验记录（自动生成）
@@ -276,6 +278,7 @@ LLM-Lab/
     ├── THIRD_PARTY_NOTICES.md # 随 wheel 分发的前端组件许可证全文
     ├── diagrams/           # 共享动画 SVG
     ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
+    ├── build/              # 独立工程课「从零构建 LLM-Lab」（内容源 + 生成站点）
     └── dev/                # 开发过程文档（规划与设计记录）
 ```
 

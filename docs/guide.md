@@ -254,7 +254,9 @@ LLM-Lab/
 │       ├── sft.py          # 监督微调入口
 │       └── dpo.py          # 偏好对齐入口
 │
-├── tests/                  # 全量测试（420+ 用例）
+├── console/                # 前端控制台源码（React + Vite + Vitest）
+│
+├── tests/                  # 全量测试（650+ 用例）
 ├── scripts/                # Windows BAT + Linux SH 脚本
 │
 ├── runs/                   # 实验记录（自动生成）
@@ -271,6 +273,7 @@ LLM-Lab/
     ├── first-run-guide.md  # 首次运行与完整训练顺序
     ├── index.html          # 教程入口（跳转到 v1 教程）
     ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
+    ├── build/              # 独立工程课「从零构建 LLM-Lab」（内容源 + 生成站点）
     └── dev/                # 开发过程文档（贡献者参考）
 ```
 

@@ -7,10 +7,14 @@ README 常常写着"多少个 lab""多少张图""多少条测试"，这些数字
 from __future__ import annotations
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
+GUIDE = ROOT / "docs" / "guide.md"
+V1_README = ROOT / "docs" / "v1" / "README.md"
 CONTENT = ROOT / "docs" / "v1" / "content"
 
 
@@ -28,7 +32,8 @@ def lab_count() -> int:
     )
 
 
-def svg_count() -> int:
+def svg_parts() -> tuple[int, int, int]:
+    """返回（教程内联、站点资源、共享图集）三部分 SVG 数量。"""
     inline = sum(
         len(re.findall(r"<svg", path.read_text(encoding="utf-8"))) for path in CONTENT.glob("*.md")
     )
@@ -41,6 +46,11 @@ def svg_count() -> int:
         ]
     )
     diagrams = len(list((ROOT / "docs" / "diagrams").glob("*.svg")))
+    return inline, assets, diagrams
+
+
+def svg_count() -> int:
+    inline, assets, diagrams = svg_parts()
     return inline + assets + diagrams
 
 
@@ -50,6 +60,22 @@ def demo_count() -> int:
 
 def chapter_count() -> int:
     return len(list(CONTENT.glob("*.md")))
+
+
+def collected_test_count() -> int:
+    """用一次只收集不执行的 pytest 拿到真实用例数。"""
+    completed = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=600,
+    )
+    match = re.search(r"(\d+) tests? collected", completed.stdout)
+    assert match, f"无法解析 pytest 收集结果:\n{completed.stdout[-2000:]}"
+    return int(match.group(1))
 
 
 def test_readme_claims_matching_repository_counts():
@@ -67,6 +93,41 @@ def test_readme_claims_matching_repository_counts():
 
     chapters = chapter_count()
     assert re.search(rf"{chapters} 章", text), f"README 的章节数与实际（{chapters} 个章节源）不一致"
+
+
+def test_readme_svg_split_matches_repository():
+    """SVG 总数对了还不够，拆分（内联/资源/图集）也要对得上。"""
+    inline, assets, diagrams = svg_parts()
+    text = readme_text()
+    for label, count in (("内联", inline), ("资源", assets), ("图集", diagrams)):
+        assert f"{label} {count}" in text, f"README 的 SVG 拆分「{label} {count}」与实际不符"
+
+
+def test_documented_test_counts_are_not_stale():
+    """README / guide.md 写的用例数不能低于真实收集数，也不能虚高太多。"""
+    actual = collected_test_count()
+    for path in (README, GUIDE):
+        text = path.read_text(encoding="utf-8")
+        match = re.search(r"(\d+)\+ 用例", text)
+        assert match, f"{path.name} 没有写明测试用例数"
+        claimed = int(match.group(1))
+        assert claimed <= actual, (
+            f"{path.name} 写的 {claimed}+ 用例低于实际收集的 {actual} 个，请更新"
+        )
+        assert actual - claimed <= 50, (
+            f"{path.name} 写的 {claimed}+ 用例与实际收集的 {actual} 个差距过大，请更新"
+        )
+
+
+def test_v1_readme_chapter_counts_match_repository():
+    """docs/v1/README.md 里的章节口径也要与内容源一致。"""
+    text = V1_README.read_text(encoding="utf-8")
+    chapters = chapter_count()
+    non_basics = chapters - 1  # 除基础卷外的章节
+    assert f"{chapters} 个章节源" in text, f"docs/v1/README.md 的章节源数应为 {chapters}"
+    assert f"{non_basics} 个非基础卷章节" in text, (
+        f"docs/v1/README.md 的非基础章节数应为 {non_basics}"
+    )
 
 
 def test_every_chapter_has_exercises():

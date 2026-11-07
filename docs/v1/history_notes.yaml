@@ -429,3 +429,8 @@
   date: null
   sha: null
   note: 同步 lab 与章节数量口径：40 个 lab、46 个章节源
+
+- version: "1.26.38"
+  date: null
+  sha: null
+  note: 补齐 docs 入口页的工程课链接、结构树与数量口径守卫
