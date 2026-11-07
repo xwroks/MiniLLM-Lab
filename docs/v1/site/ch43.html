@@ -12,7 +12,7 @@
 <body data-chapter="ch43">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.40</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.41</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -139,8 +139,9 @@
 </code></pre>
 </div><p>CI、发布脚本、<code>check.bat</code> 都只看退出码。日志给人看，退出码给机器看；两者都要有，
 但不能用日志替代——那等于让机器读中文判断。</p>
-<p>本仓库的 <code>scripts\check.bat</code> 把十步串起来：静态检查、格式、全量测试、链接审计、
-命令审计、HISTORY 同步、练习表与模块地图生成、两个站点重建、产物一致性。任何一步非零就停。</p>
+<p>本仓库的 <code>scripts\check.bat</code> 把十二步串起来：工作区快照、静态检查、格式、全量测试、
+链接审计、命令审计、HISTORY 同步、练习表与模块地图生成、两个站点重建、产物一致性，
+最后再核对工作区有没有被检查过程改脏。任何一步非零就停。</p>
 <h2>发布：三件事必须同时发生</h2>
 <table>
 <thead>
@@ -189,8 +190,10 @@
 </ul>
 <h2>总结</h2>
 <p>一个功能的生命周期里，代码只占中间一段：前面是需求与架构，后面是测试、门禁与发布。
-这十步里最容易省、也最不该省的是第一步和最后一步——需求省了会边写边改，
-门禁省了就会“人肉记得跑测试”。把这两步固化成动作，质量就不再依赖某个人当天是否细心。</p>
+这十二步里最容易省、也最不该省的是第一步和最后一步——需求省了会边写边改，
+门禁省了就会“人肉记得跑测试”。把这两步固化成动作，质量就不再依赖某个人当天是否细心。
+最后那一步（核对工作区）专门防的是“测试把仓库改脏却没人发现”：快照与核对一对照，
+被改写或被删掉的文件会当场报出来。</p>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只写单元测试</strong>。函数对了、接口改了、链路断了，集成时才炸。</li>

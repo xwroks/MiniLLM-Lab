@@ -444,3 +444,8 @@
   date: null
   sha: null
   note: 明确 data/ 整目录不入库并同步文档说明
+
+- version: "1.26.41"
+  date: null
+  sha: null
+  note: 按改动范围选测试：check_changed、发布 --fast、门禁工作区洁净核对
