@@ -8,7 +8,6 @@ rem wheel and run the release checks. Pure batch: no external shell required.
 for %%I in ("%HERE%..") do set "PROJECT_ROOT=%%~fI"
 set "CONSOLE_ROOT=%PROJECT_ROOT%\console"
 set "DIST_ROOT=%CONSOLE_ROOT%\dist"
-set "STATIC_ROOT=%PROJECT_ROOT%\llm_lab\console\static"
 
 if not exist "%PROJECT_ROOT%\pyproject.toml" goto :no_project
 cd /d "%PROJECT_ROOT%"
@@ -27,9 +26,7 @@ popd
 
 if not exist "%DIST_ROOT%\index.html" goto :no_index
 
-if exist "%STATIC_ROOT%" rmdir /s /q "%STATIC_ROOT%"
-mkdir "%STATIC_ROOT%" 2>nul
-xcopy /e /i /y /q "%DIST_ROOT%\*" "%STATIC_ROOT%\" >nul
+call uv run python scripts\sync_console_static.py
 if errorlevel 1 goto :copy_failed
 
 set "STAMP="

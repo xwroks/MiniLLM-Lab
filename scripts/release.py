@@ -6,12 +6,14 @@
     uv run python scripts/release.py --dry-run patch --note "..."
 
 要求：工作区干净；脚本会自己完成 bump → 生成/构建 → ruff/pytest/审计 →
-commit → tag → sync_history → amend → 重新打标签 → 校验标签。
+前端重建与静态资源同步 → commit → tag → sync_history → amend → 重新打标签 →
+校验标签。``console/node_modules`` 不存在时跳过前端同步，不会因此卡住发布。
 """
 
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,11 +23,11 @@ VERSION_FILE = ROOT / "docs" / "v1" / "VERSION"
 TAG_TEST = "tests/test_docs_consistency.py::test_git_tag_matches_tutorial_version_when_present"
 
 
-def run(command: list[str], *, dry_run: bool = False) -> None:
+def run(command: list[str], *, dry_run: bool = False, cwd: Path | None = None) -> None:
     print("+", " ".join(command))
     if dry_run:
         return
-    subprocess.run(command, cwd=ROOT, check=True)
+    subprocess.run(command, cwd=cwd or ROOT, check=True)
 
 
 def capture(command: list[str]) -> str:
@@ -57,6 +59,30 @@ def ensure_clean_tree(dry_run: bool) -> None:
     if status:
         print("工作区不干净，先提交或撤销改动：\n" + status, file=sys.stderr)
         raise SystemExit(1)
+
+
+def npm_command() -> str | None:
+    """Windows 上 npm 是 npm.cmd，必须显式解析，不能直接交给 CreateProcess。"""
+    return shutil.which("npm")
+
+
+def sync_console_static(dry_run: bool) -> None:
+    """发布前重建前端并同步 ``llm_lab/console/static``。
+
+    没有安装前端依赖时跳过：仓库里已提交的静态资源就是上一版的产物，
+    不应该因为本机没有 node 就把发布卡住。
+    """
+    console = ROOT / "console"
+    if not (console / "node_modules").is_dir():
+        print("跳过前端同步：console/node_modules 不存在（需要时先执行 cd console && npm ci）")
+        return
+    npm = npm_command()
+    if npm is None:
+        print("跳过前端同步：找不到 npm 可执行文件")
+        return
+    for script in ("test:run", "typecheck", "build"):
+        run([npm, "run", script], dry_run=dry_run, cwd=console)
+    run(["uv", "run", "python", "scripts/sync_console_static.py"], dry_run=dry_run)
 
 
 def main() -> None:
@@ -104,6 +130,8 @@ def main() -> None:
         run(command, dry_run=args.dry_run)
     for command in generate:
         run(command, dry_run=args.dry_run)
+
+    sync_console_static(args.dry_run)
 
     run(["git", "add", "-A"], dry_run=args.dry_run)
     message = f"release: {tag}"

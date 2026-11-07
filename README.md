@@ -63,7 +63,7 @@
 | 平台 | 入口 | 说明 |
 |---|---|---|
 | Windows 10/11 | `setup.bat`、`scripts/windows/*.bat`、`scripts/*.bat` | 原生 cmd 批处理；**不需要 PowerShell** |
-| Linux / macOS | `setup.sh`、`scripts/prepare_full_run.sh` | Bash 4+；BAT 无法在 Linux/macOS 运行 |
+| Linux / macOS | `setup.sh`、`scripts/*.sh`（`check.sh`、`release.sh`、`prepare_full_run.sh`、`build_console.sh`） | Bash 4+；BAT 无法在 Linux/macOS 运行 |
 | 所有平台 | `uv run LLM-Lab ...` | 核心逻辑在 Python CLI，不依赖任何 PowerShell 模块 |
 
 > BAT 是 Windows 专用批处理格式，不能作为 Linux/macOS 的唯一脚本方案；因此项目的脚本分工是

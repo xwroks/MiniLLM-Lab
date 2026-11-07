@@ -113,6 +113,38 @@ def test_ci_and_test_dependencies_are_tracked():
         assert tracked.returncode == 0, f"{relative} 未被 git 跟踪"
 
 
+def test_console_build_scripts_stay_in_sync():
+    """Windows/Linux 的控制台构建脚本必须成对存在，且关键步骤一致。
+
+    之前只有 build_console.bat，Linux 用户没有等价入口；一旦两边步骤漂移，
+    打包进 wheel 的前端产物就会与源码不一致。
+    """
+    bat = ROOT / "scripts" / "build_console.bat"
+    sh = ROOT / "scripts" / "build_console.sh"
+    sync = ROOT / "scripts" / "sync_console_static.py"
+    assert bat.is_file(), "仓库缺少 scripts/build_console.bat"
+    assert sh.is_file(), "仓库缺少 scripts/build_console.sh"
+    assert sync.is_file(), "仓库缺少 scripts/sync_console_static.py"
+
+    required_steps = (
+        "test:run",
+        "typecheck",
+        "build",
+        "sync_console_static.py",
+        "test_distribution.py",
+        "test_idle_resources.py",
+    )
+    bat_text = bat.read_text(encoding="utf-8")
+    sh_text = sh.read_text(encoding="utf-8")
+    for step in required_steps:
+        assert step in bat_text, f"build_console.bat 缺少步骤: {step}"
+        assert step in sh_text, f"build_console.sh 缺少步骤: {step}"
+
+    # 两个脚本都必须真正调用同一个同步实现，而不是各自复制拷贝逻辑。
+    assert "sync_console_static.py" in bat_text
+    assert "sync_console_static.py" in sh_text
+
+
 def test_windows_batch_files_use_crlf():
     """cmd.exe 对 LF-only 的 .bat 在标签/goto 处有已知怪问题，统一 CRLF。"""
     offenders = []
