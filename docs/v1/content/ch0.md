@@ -91,6 +91,26 @@ setup.bat -WithData
           <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run LLM-Lab prepare</span>。</p>
         </div>
 
+#### 最低配置与推荐配置
+
+不同目标对硬件的要求差别很大：只想跑通概念实验，普通笔记本就够；要完整跑通预训练 → SFT → DPO，建议准备一张 NVIDIA 显卡。下表的数值来自项目自身的门禁与自动档位规则，装好后可用 `uv run LLM-Lab doctor` 核对。
+
+| 项目 | 最低（跑通概念 / 教学实验） | 推荐（完整三阶段训练） |
+|---|---|---|
+| 操作系统 | Windows 10/11 或 x86_64 Linux（Bash 4+） | 同左 |
+| Python | 3.10 – 3.14 | 3.12（脚本默认） |
+| GPU | 可以没有；无 NVIDIA 时回退 CPU + fp32 | NVIDIA 独显，8GB 显存起步；12/16/24GB 更佳 |
+| 显存 | 有 GPU 时 4GB，自动进入 `minimal` 档 | 8GB 进入 `balanced`；超过 8GB 自动进入 `throughput` |
+| 驱动 | — | NVIDIA 驱动 ≥ 570（对应 CUDA 12.8 / cu128） |
+| CUDA Toolkit | 不需要单独安装 | 同左，cu128 wheel 自带运行时 |
+| 磁盘剩余 | 15GB（`miniature` 数据集） | 40GB（`standard` 全量数据） |
+| 系统内存 | 项目未设硬性门槛 | 未量化，按数据规模预留 |
+
+<div class="callout callout-warning" style="margin-top:12px">
+<div class="callout-title">最低配置的边界</div>
+          <p style="margin:0">CPU 只能跑 <span class="inline-code">quickstart.py</span>、<span class="inline-code">labs/</span> 这类小规模实验；正式训练的 <span class="inline-code">LLM-Lab ready</span> 默认要求可用 CUDA，CPU 需显式加 <span class="inline-code">--allow-cpu</span>。4GB 显存档位用于保证流程能启动，项目尚未在实体 4GB 显卡上做吞吐验收。</p>
+        </div>
+
 <div class="hands-on">
 <div class="hands-on-title">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
