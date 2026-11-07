@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import argparse
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +34,12 @@ def status_lines() -> list[str]:
     return sorted(line for line in completed.stdout.splitlines() if line.strip())
 
 
+def is_allowed(line: str, allow: list[str]) -> bool:
+    """判断一行状态是否属于允许变化的路径（门禁自身重写的生成物）。"""
+    path = line[3:].strip().strip('"')
+    return any(path == item or path.endswith("/" + item) for item in allow)
+
+
 def snapshot(target: Path) -> None:
     lines = status_lines()
     # 空工作区就写空文件：否则读回来会多出一个空行，核对时误判成"有变化"
@@ -40,14 +47,20 @@ def snapshot(target: Path) -> None:
     print(f"已记录工作区状态（{len(lines)} 项）-> {target}")
 
 
-def verify(target: Path) -> int:
+def verify(target: Path, allow: list[str] | None = None) -> int:
+    allow = allow or []
     if not target.is_file():
         print(f"[FAIL] 找不到快照文件: {target}", file=sys.stderr)
         return 1
     before = [line for line in target.read_text(encoding="utf-8").splitlines() if line.strip()]
     after = status_lines()
+    ignored = [line for line in sorted(set(before) ^ set(after)) if is_allowed(line, allow)]
+    before = [line for line in before if not is_allowed(line, allow)]
+    after = [line for line in after if not is_allowed(line, allow)]
+    for line in ignored:
+        print(f"  (已忽略门禁自身重写的生成物: {line[3:].strip()})")
     if before == after:
-        print("工作区状态未变化（测试没有污染仓库）")
+        print("工作区状态未变化（检查没有污染仓库）")
         return 0
     print("[FAIL] 测试过程改动了工作区：", file=sys.stderr)
     for line in sorted(set(before) ^ set(after)):
@@ -58,17 +71,21 @@ def verify(target: Path) -> int:
 
 
 def main() -> None:
-    if len(sys.argv) < 3:
-        print(__doc__, file=sys.stderr)
-        raise SystemExit(2)
-    action, target = sys.argv[1], Path(sys.argv[2])
-    if action == "snapshot":
-        snapshot(target)
+    parser = argparse.ArgumentParser(description="记录并核对工作区状态")
+    parser.add_argument("action", choices=("snapshot", "verify"))
+    parser.add_argument("target", type=Path)
+    parser.add_argument(
+        "--allow",
+        action="append",
+        default=[],
+        help="允许变化的路径（门禁自身重写的生成物），可重复",
+    )
+    args = parser.parse_args()
+
+    if args.action == "snapshot":
+        snapshot(args.target)
         raise SystemExit(0)
-    if action == "verify":
-        raise SystemExit(verify(target))
-    print(f"未知子命令: {action}", file=sys.stderr)
-    raise SystemExit(2)
+    raise SystemExit(verify(args.target, args.allow))
 
 
 if __name__ == "__main__":

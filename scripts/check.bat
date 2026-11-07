@@ -74,7 +74,7 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify worktree is unchanged by the checks
-uv run python scripts\worktree_snapshot.py verify "%SNAPSHOT%"
+uv run python scripts\worktree_snapshot.py verify "%SNAPSHOT%" --allow docs/v1/HISTORY.md
 if errorlevel 1 exit /b 1
 del /q "%SNAPSHOT%" >nul 2>&1
 

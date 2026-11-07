@@ -46,7 +46,7 @@ echo "[11/12] verify committed site matches sources"
 uv run pytest -q tests/test_v1_tutorial.py
 
 echo "[12/12] verify worktree is unchanged by the checks"
-uv run python scripts/worktree_snapshot.py verify "$SNAPSHOT"
+uv run python scripts/worktree_snapshot.py verify "$SNAPSHOT" --allow docs/v1/HISTORY.md
 rm -f "$SNAPSHOT"
 
 echo
