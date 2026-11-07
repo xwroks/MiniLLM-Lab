@@ -409,3 +409,8 @@
   date: null
   sha: null
   note: 代码块按语言语法高亮
+
+- version: "1.26.34"
+  date: null
+  sha: null
+  note: 补充开源鸣谢与第三方许可证清单
