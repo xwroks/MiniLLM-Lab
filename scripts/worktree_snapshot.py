@@ -34,15 +34,17 @@ def status_lines() -> list[str]:
 
 
 def snapshot(target: Path) -> None:
-    target.write_text("\n".join(status_lines()) + "\n", encoding="utf-8")
-    print(f"已记录工作区状态（{len(status_lines())} 项）-> {target}")
+    lines = status_lines()
+    # 空工作区就写空文件：否则读回来会多出一个空行，核对时误判成"有变化"
+    target.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    print(f"已记录工作区状态（{len(lines)} 项）-> {target}")
 
 
 def verify(target: Path) -> int:
     if not target.is_file():
         print(f"[FAIL] 找不到快照文件: {target}", file=sys.stderr)
         return 1
-    before = target.read_text(encoding="utf-8").splitlines()
+    before = [line for line in target.read_text(encoding="utf-8").splitlines() if line.strip()]
     after = status_lines()
     if before == after:
         print("工作区状态未变化（测试没有污染仓库）")
