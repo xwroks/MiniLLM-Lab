@@ -28,8 +28,9 @@ uv run python scripts/audit/check_commands.py
 echo "[6/10] sync HISTORY anchors from git tags"
 uv run python docs/v1/sync_history.py
 
-echo "[7/10] regenerate exercise table from labs"
+echo "[7/10] regenerate exercise table and module map"
 uv run python scripts/generate_exercises.py
+uv run python scripts/generate_module_map.py
 
 echo "[8/10] rebuild tutorial site"
 uv run python docs/v1/build.py

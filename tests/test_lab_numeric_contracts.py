@@ -1,4 +1,4 @@
-"""30 个 lab 的数值契约：确保实验结论在数值上真的成立。
+"""40 个 lab 的数值契约：确保实验结论在数值上真的成立。
 
 `tests/test_lab_reproducibility.py` 只保证"两次运行一致"，
 本文件进一步保证"打印出来的数字符合数学预期"（例如 softmax 概率和为 1、
@@ -152,7 +152,7 @@ COVERED_ELSEWHERE = [
 
 
 def test_every_lab_has_a_numeric_contract():
-    """所有 30 个 lab 都必须被某种数值断言覆盖，不能有"只跑不验"的实验。"""
+    """所有 40 个 lab 都必须被某种数值断言覆盖，不能有"只跑不验"的实验。"""
     covered = set(CONTRACTS) | set(COVERED_ELSEWHERE)
     actual = {
         path.name for path in LABS.glob("*.py") if path.name not in {"__init__.py", "_common.py"}

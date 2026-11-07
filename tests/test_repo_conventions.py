@@ -6,20 +6,26 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
+import pytest
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-IGNORED = {".venv", "node_modules", ".git", "build", "dist", "runs"}
+IGNORED = {".venv", "node_modules", ".git", "__pycache__", "dist", "runs"}
 
 
 def tracked_files(suffix: str) -> list[Path]:
-    return [
-        path
-        for path in ROOT.rglob(f"*{suffix}")
-        if path.is_file() and not IGNORED.intersection(path.parts)
-    ]
+    files = []
+    for path in ROOT.rglob(f"*{suffix}"):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(ROOT)
+        if IGNORED.intersection(relative.parts) or relative.parts[0] == "build":
+            continue
+        files.append(path)
+    return files
 
 
 def test_license_file_exists_and_declares_mit():
@@ -58,8 +64,8 @@ def test_pyproject_declares_packaging_metadata():
 
 def test_third_party_notices_cover_bundled_frontend():
     """wheel 里打包了 console/static 前端 bundle，必须同时附带第三方许可证清单。"""
-    notices = ROOT / "THIRD_PARTY_NOTICES.md"
-    assert notices.is_file(), "仓库缺少 THIRD_PARTY_NOTICES.md"
+    notices = ROOT / "docs" / "THIRD_PARTY_NOTICES.md"
+    assert notices.is_file(), "仓库缺少 docs/THIRD_PARTY_NOTICES.md"
 
     text = notices.read_text(encoding="utf-8")
     for name in (
@@ -76,7 +82,35 @@ def test_third_party_notices_cover_bundled_frontend():
 
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     license_files = data["project"].get("license-files", [])
-    assert "THIRD_PARTY_NOTICES.md" in license_files, "wheel 元数据未包含第三方许可证清单"
+    assert "docs/THIRD_PARTY_NOTICES.md" in license_files, "wheel 元数据未包含第三方许可证清单"
+
+
+def test_ci_and_test_dependencies_are_tracked():
+    """CI 与测试依赖的源码必须真正入库，不能只存在于本机工作区。"""
+    if not (ROOT / ".git").exists():
+        pytest.skip("不在 Git 工作区中")
+
+    required = (
+        "docs/build/build.py",
+        "docs/build/content/01_spec.md",
+        "docs/build/examples/step03_cli.py",
+        "docs/build/site/index.html",
+        "console/src/features/checkpoints/CheckpointPage.tsx",
+    )
+    for relative in required:
+        assert (ROOT / relative).is_file(), f"仓库缺少 {relative}"
+        ignored = subprocess.run(
+            ["git", "check-ignore", "--quiet", "--", relative],
+            cwd=ROOT,
+            capture_output=True,
+        )
+        assert ignored.returncode == 1, f"{relative} 仍被 .gitignore 忽略"
+        tracked = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "--", relative],
+            cwd=ROOT,
+            capture_output=True,
+        )
+        assert tracked.returncode == 0, f"{relative} 未被 git 跟踪"
 
 
 def test_windows_batch_files_use_crlf():

@@ -3,8 +3,8 @@
 本文件适用于 `llm_lab/console/static/` 下随 Python wheel 一起分发的前端静态资源。这些资源由 `console/` 中的 React 应用经 Vite/Rolldown 构建生成，包含下列第三方组件。
 
 - Python 依赖（PyTorch、FastAPI、Pydantic 等）由包管理器在安装时单独获取，其许可证随各自的发行版提供。
-- 完整的开源项目清单与用途说明见 [`docs/ACKNOWLEDGEMENTS.md`](docs/ACKNOWLEDGEMENTS.md)。
-- 本项目自身代码以 MIT License 发布，见 [`LICENSE`](LICENSE)。
+- 完整的开源项目清单与用途说明见 [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md)。
+- 本项目自身代码以 MIT License 发布，见 [`LICENSE`](../LICENSE)。
 
 ## 一、随包分发的组件
 

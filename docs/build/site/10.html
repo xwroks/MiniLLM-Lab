@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测试、门禁与发布 · 从零构建 LLM-Lab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="index.html">
+    <strong>从零构建 LLM-Lab</strong>
+    <span>需求 · 设计 · 开发 · 测试 · 运行</span>
+    <em>v1.26.35</em>
+  </a>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li class="active"><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">课程首页</a>
+    <a href="01.html#chapter-01">从第 1 步开始</a>
+    <span>共 10 步 · 每步 35–55 分钟</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-10"><div class="kicker">第 10 步 · 55 分钟</div><h1>测试、门禁与发布</h1><p class="subtitle">把&quot;能跑&quot;变成&quot;可以交给别人&quot;</p><div class="objectives"><strong>本章目标</strong><ul><li>能设计三层测试（单元 / 契约 / 端到端），并为每层举一个本课程的真实例子</li><li>能把测试结果变成退出码门禁，并解释为什么日志不能替代退出码</li><li>能走完一次可重复的发布：递增版本、写变更条目、打标签</li></ul></div><article><h2>这一步要解决什么</h2>
+<p>前九步做出了一个&quot;能跑&quot;的系统。但&quot;能跑&quot;离&quot;能交给别人&quot;还差三件事：</p>
+<ol>
+<li>别人改了一行代码，怎么知道没弄坏别的？</li>
+<li>怎么在合并前自动判断&quot;这版能不能发&quot;？</li>
+<li>发出去的这一版，怎么对应到代码的某个状态？</li>
+</ol>
+<p>答案分别是：<strong>分层测试</strong>、<strong>退出码门禁</strong>、<strong>可重复发布</strong>。</p>
+<h2>设计：三层测试，各抓一类问题</h2>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>抓什么</th>
+<th>本课程的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单元</td>
+<td>函数在边界下的行为</td>
+<td><code>merge</code> 深合并、<code>token_weighted</code> 加权</td>
+</tr>
+<tr>
+<td>契约</td>
+<td>对外接口不变</td>
+<td>CLI 的退出码约定（0/1/2）</td>
+</tr>
+<tr>
+<td>端到端</td>
+<td>装起来还能跑</td>
+<td>用子进程跑 <code>step03_cli.py train --steps 3</code></td>
+</tr>
+</tbody>
+</table>
+<p>三层不是&quot;越多越好&quot;：单元测试保证算对，契约测试保证调用方不用改，端到端保证集成没断。
+只写单元测试，接口改了没人知道；只写端到端，失败时定位不到函数。</p>
+<h2>门禁：退出码才是结论</h2>
+<pre><code class="language-text">全部通过 → 0
+任意失败 → 1
+</code></pre>
+<p>CI、发布脚本、<code>check.bat</code> 都只看退出码。日志是给人看的，退出码是给机器看的；
+两者都要有，但不能用日志替代退出码——那等于让机器&quot;读中文判断&quot;。</p>
+<p>门禁还应该<strong>快速失败</strong>：先跑便宜的静态检查，再跑慢的测试，最后才构建产物。</p>
+<h2>发布：三件事必须同时发生</h2>
+<table>
+<thead>
+<tr>
+<th>产物</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>版本号</td>
+<td>让&quot;这一版&quot;可被引用</td>
+</tr>
+<tr>
+<td>变更条目</td>
+<td>让人知道这版改了什么</td>
+</tr>
+<tr>
+<td>标签</td>
+<td>把版本号固定到某个提交</td>
+</tr>
+</tbody>
+</table>
+<p>少一件，历史就会对不上：只有版本号没标签，你回不到那一版；只有标签没条目，
+你不知道为什么发。本仓库的做法是一条命令同步六个版本位置，并自动登记变更条目。</p>
+<h2>实现</h2>
+<pre><code class="language-text">uv run python docs/build/examples/step10_release.py
+</code></pre>
+<p>示例做四件事：</p>
+<ol>
+<li>用三层测试检查第 3 步的配置合并与 CLI 行为；</li>
+<li>跑门禁，打印每条结果与退出码；</li>
+<li>故意加一条&quot;按旧约定&quot;的测试，观察门禁拦截；</li>
+<li>模拟发布：<code>1.24.3 → 1.24.4</code>、变更条目、标签字符串。</li>
+</ol>
+<h2>验收标准</h2>
+<ul>
+<li>[ ] 三条测试全部通过时，门禁退出码为 0；</li>
+<li>[ ] 加入一条与约定冲突的测试后，退出码为 1；</li>
+<li>[ ] 端到端测试真的启动了子进程，而不是直接调用函数；</li>
+<li>[ ] 发布模拟产出版本号、条目、标签三样。</li>
+</ul>
+<h2>常见错误</h2>
+<ul>
+<li><strong>只写单元测试</strong>。接口一改，调用方全挂，测试还是绿的。</li>
+<li><strong>门禁只看日志</strong>。没有退出码，自动化接不进来。</li>
+<li><strong>发布靠手记</strong>。版本号、条目、标签三处漏一处，历史就对不上。</li>
+<li><strong>测试与约定脱节</strong>。约定改了测试没改，门禁会一直拦，最后被人为绕过。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 我能为&quot;登录接口&quot;设计三层测试各一条；</li>
+<li>[ ] 我知道门禁为什么必须用退出码；</li>
+<li>[ ] 我能说出发布三件事，并解释各少了会怎样。</li>
+</ul>
+<h2>练习</h2>
+<ol>
+<li>一个&quot;配置合并&quot;函数，单元测试、契约测试、端到端测试分别该写什么？</li>
+<li>为什么发布时&quot;打标签&quot;不能省？只写 CHANGELOG 有什么问题？</li>
+<li>运行 <code>uv run python docs/build/examples/step10_release.py</code>，把 <code>EXPECTED_NEXT</code> 改成 <code>&quot;9.9.9&quot;</code>，观察哪一步断言失败，并解释门禁为什么能立刻发现这种&quot;发布约定被改坏&quot;。</li>
+</ol>
+<details>
+<summary>参考答案</summary>
+<ol>
+<li>单元：给定默认值与被覆盖的键，返回值是否正确、未覆盖的键是否保留；契约：函数的签名、返回类型、异常类型不变，调用方不需要改；端到端：用真实配置文件跑一次 CLI，确认最终生效的值与预期一致。</li>
+<li>标签把&quot;版本号&quot;固定到一个具体提交。只写 CHANGELOG 的话，你知道发过什么版本，但无法回到那个版本的代码；标签是唯一的、不可歧义的定位方式（配合 <code>git describe</code> 还能知道你离上一版多远）。</li>
+<li>改 <code>EXPECTED_NEXT</code> 后，发布模拟的断言立即失败（版本递增结果与预期不符），门禁退出码变为 1。这说明&quot;发布约定&quot;也可以被测试固定：任何人改坏了版本规则，都会在合并前被拦下，而不是等发版时才发现。</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="09.html">← 控制面</a></nav></div>
+<footer class="foot">
+  <span>从零构建 LLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立</span>
+</footer>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前步骤对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var brand = box && box.querySelector('.brand');
+    var active = box && box.querySelector('li.active a');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = '复制';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = '复制'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

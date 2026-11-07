@@ -90,11 +90,21 @@ uv run LLM-Lab console
 | Lab 28 | 量化与低比特推理 | `uv run python labs/28_quantization.py` |
 | Lab 29 | 长上下文与位置编码 | `uv run python labs/29_long_context.py` |
 | Lab 30 | Capstone 领域助手 | `uv run python labs/30_capstone.py` |
+| Lab 31 | 需求与边界 | `uv run python labs/31_requirements.py` |
+| Lab 32 | 架构与分层 | `uv run python labs/32_architecture.py` |
+| Lab 33 | 最小可运行 | `uv run python labs/33_minimal_runnable.py` |
+| Lab 34 | 数据管线 | `uv run python labs/34_data_pipeline.py` |
+| Lab 35 | 训练内核 | `uv run python labs/35_training_core.py` |
+| Lab 36 | 可恢复训练 | `uv run python labs/36_recovery.py` |
+| Lab 37 | 评估 | `uv run python labs/37_evaluation.py` |
+| Lab 38 | 服务层 | `uv run python labs/38_serving.py` |
+| Lab 39 | 控制面 | `uv run python labs/39_control_plane.py` |
+| Lab 40 | 测试、门禁与发布 | `uv run python labs/40_release.py` |
 | 对比实验 01 | 有 Attention vs 没 Attention | `uv run python experiments/01_with_vs_without_attention.py` |
 | 对比实验 02 | 性能优化开关 | `uv run python experiments/02_performance_optimization.py` |
 | 对比实验 03 | MoE 与模型蒸馏 | `uv run python experiments/03_moe_distillation.py` |
 
-> 每章练习、参考答案，以及 30 个 lab 的「改一改」任务：
+> 每章练习、参考答案，以及 40 个 lab 的「改一改」任务：
 > [docs/exercises.md](exercises.md)。
 
 **你应该达到的状态：**
@@ -231,7 +241,7 @@ LLM-Lab/
 │   ├── output.py           #   控制台输出统一处理
 │   └── hardware.py         #   GPU 探测、AMP/精度、实测校准 batch
 │
-├── labs/                   # 30 个概念实验（01–30）
+├── labs/                   # 40 个概念实验（01–40）
 │
 ├── experiments/            # 对比实验
 │   ├── 01_with_vs_without_attention.py

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课程首页 · 从零构建 LLM-Lab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="index.html">
+    <strong>从零构建 LLM-Lab</strong>
+    <span>需求 · 设计 · 开发 · 测试 · 运行</span>
+    <em>v1.26.35</em>
+  </a>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">课程首页</a>
+    <a href="01.html#chapter-01">从第 1 步开始</a>
+    <span>共 10 步 · 每步 35–55 分钟</span>
+  </div>
+</aside>
+<main class="content">
+
+<div class="hero">
+  <div class="kicker">从零构建 · 项目式课程</div>
+  <h1>从零构建 LLM-Lab</h1>
+  <p class="lead">不读一个现成的系统，而是从需求开始，一步一步把它写出来：
+  需求 → 架构 → 最小可运行 → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。
+  每一步都有可运行的增量与验收标准。</p>
+  <p class="note">这门课与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立：
+  AI 教程讲「大模型怎么训练出来」，这门课讲「训练平台怎么造出来」。</p>
+</div>
+<ol class="toc">
+<li><a href="01.html"><span class="num">第 01 步</span><strong>需求与边界</strong><span class="sub">先决定做什么，以及不做什么</span></a></li><li><a href="02.html"><span class="num">第 02 步</span><strong>架构与分层</strong><span class="sub">先定依赖方向，再定目录</span></a></li><li><a href="03.html"><span class="num">第 03 步</span><strong>最小可运行</strong><span class="sub">一条命令、一份配置、一次假训练</span></a></li><li><a href="04.html"><span class="num">第 04 步</span><strong>数据管线</strong><span class="sub">从原始 JSONL 到可复现的 batch</span></a></li><li><a href="05.html"><span class="num">第 05 步</span><strong>训练内核</strong><span class="sub">把假 loss 换成真梯度</span></a></li><li><a href="06.html"><span class="num">第 06 步</span><strong>可恢复性</strong><span class="sub">断电之后还能接着跑</span></a></li><li><a href="07.html"><span class="num">第 07 步</span><strong>评估</strong><span class="sub">指标口径比模型更影响结论</span></a></li><li><a href="08.html"><span class="num">第 08 步</span><strong>服务化</strong><span class="sub">把模型变成一个可调用的接口</span></a></li><li><a href="09.html"><span class="num">第 09 步</span><strong>控制面</strong><span class="sub">任务的状态、准入与对账</span></a></li><li><a href="10.html"><span class="num">第 10 步</span><strong>测试、门禁与发布</strong><span class="sub">把&quot;能跑&quot;变成&quot;可以交给别人&quot;</span></a></li>
+</ol>
+
+<footer class="foot">
+  <span>从零构建 LLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立</span>
+</footer>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前步骤对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var brand = box && box.querySelector('.brand');
+    var active = box && box.querySelector('li.active a');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = '复制';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = '复制'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

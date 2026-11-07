@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>控制面 · 从零构建 LLM-Lab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="index.html">
+    <strong>从零构建 LLM-Lab</strong>
+    <span>需求 · 设计 · 开发 · 测试 · 运行</span>
+    <em>v1.26.35</em>
+  </a>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li class="active"><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">课程首页</a>
+    <a href="01.html#chapter-01">从第 1 步开始</a>
+    <span>共 10 步 · 每步 35–55 分钟</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-09"><div class="kicker">第 09 步 · 50 分钟</div><h1>控制面</h1><p class="subtitle">任务的状态、准入与对账</p><div class="objectives"><strong>本章目标</strong><ul><li>能定义任务状态机，并说清哪些转移必须被拒绝、为什么需要中间态</li><li>能用幂等键与资源准入，解决重复提交与超额并发</li><li>能用&quot;对账&quot;处理进程崩溃：接管还是标记，把账做平</li></ul></div><article><h2>这一步要解决什么</h2>
+<p>前八步都是&quot;跑一次&quot;的逻辑：训练、恢复、评估、服务。真实系统还要回答：</p>
+<ul>
+<li>谁在跑？跑到哪一步？能不能暂停？</li>
+<li>用户手抖点两次，会不会起两个训练进程？</li>
+<li>控制台重启后，那个&quot;正在跑&quot;的任务还算数吗？</li>
+</ul>
+<p>这些不是模型问题，而是<strong>控制面</strong>问题。控制面管的是&quot;任务&quot;，不是&quot;计算&quot;。</p>
+<h2>设计：五个必须回答的问题</h2>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>机制</th>
+<th>判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>现在是什么状态</td>
+<td>显式状态机</td>
+<td>非法转移抛错，而不是&quot;尽力而为&quot;</td>
+</tr>
+<tr>
+<td>能做什么</td>
+<td>动作表（pause/resume/cancel）</td>
+<td>排队中不能暂停</td>
+</tr>
+<tr>
+<td>同一个任务提交两次</td>
+<td>幂等键</td>
+<td>只创建一个任务</td>
+</tr>
+<tr>
+<td>同时能跑几个</td>
+<td>资源准入</td>
+<td>超限的任务停在队列</td>
+</tr>
+<tr>
+<td>进程崩了怎么办</td>
+<td>对账</td>
+<td>心跳过期标记 interrupted，释放名额</td>
+</tr>
+</tbody>
+</table>
+<h3>为什么需要&quot;中间态&quot;</h3>
+<p><code>pausing</code> 不是多余的：从&quot;请求暂停&quot;到&quot;真的停下&quot;之间，worker 还要保存 checkpoint。
+一步从 <code>running</code> 跳到 <code>paused</code> 会让&quot;正在停下来&quot;不可观察，重启时也分不清
+&quot;它停了&quot;还是&quot;它还在写盘&quot;。</p>
+<h3>对账：宁可标记，不要猜</h3>
+<p>控制台重启后看到一堆 <code>running</code> 的任务，它们真的还活着吗？判定要保守：</p>
+<ul>
+<li>有新鲜心跳、pid 与进程身份都对得上 → <strong>接管</strong>；</li>
+<li>否则 → 标记 <code>interrupted</code> 并释放名额。</li>
+</ul>
+<p>猜错的代价是两个进程写同一个 checkpoint——比&quot;误杀一个活任务&quot;严重得多。</p>
+<h3>幂等：不是为了防手抖</h3>
+<p>网络重试、前端双击、刷新后重发，都会让同一个请求到达两次。没有幂等键，
+你会得到两个训练进程抢同一张卡。幂等键是&quot;提交&quot;这件事的唯一定义。</p>
+<h2>实现</h2>
+<pre><code class="language-text">uv run python docs/build/examples/step09_control.py
+</code></pre>
+<p>示例实现一个最小控制面：</p>
+<ol>
+<li>提交三个任务（上限 2）→ 两个 running、一个 queued；</li>
+<li>重复提交第一个 → 仍然是同一个任务；</li>
+<li>对 queued 任务执行 pause → 被拒绝；</li>
+<li>暂停 running 任务并恢复 → <code>update_step</code> 连续；</li>
+<li>心跳过期 → 对账标记 interrupted，并让出名额；</li>
+<li>从游标读事件 → 不丢不重。</li>
+</ol>
+<h2>验收标准</h2>
+<ul>
+<li>[ ] 幂等键相同的两次提交只创建一个任务；</li>
+<li>[ ] 超过并发上限的任务停在 queued；</li>
+<li>[ ] 非法转移（排队中暂停）被拒绝；</li>
+<li>[ ] 心跳过期被标记 interrupted，队列任务被拉起；</li>
+<li>[ ] 事件从游标重放不丢不重。</li>
+</ul>
+<h2>常见错误</h2>
+<ul>
+<li><strong>直接改状态字段</strong>。绕过状态机，<code>completed</code> 之后还能被改成 <code>running</code>。</li>
+<li><strong>没有幂等键</strong>。重试会创建重复任务，两个进程抢同一张卡。</li>
+<li><strong>对账时&quot;猜&quot;任务还活着</strong>。猜错会有两个进程写同一份 checkpoint。</li>
+<li><strong>暂停只发信号不等确认</strong>。worker 还在写盘就被杀，会留下半个文件。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 我能画出状态机，并指出至少两条非法转移；</li>
+<li>[ ] 我能解释幂等键、准入、对账各自解决哪个问题；</li>
+<li>[ ] 我知道为什么对账要保守（标记优先于接管）。</li>
+</ul>
+<h2>练习</h2>
+<ol>
+<li>为什么状态机要把&quot;用户动作&quot;和&quot;内部推进&quot;分开？合成一张表会带来什么问题？</li>
+<li>如果对账只看 pid、不看进程身份，会误接管什么情况？</li>
+<li>运行 <code>uv run python docs/build/examples/step09_control.py</code>，把 <code>MAX_ACTIVE</code> 从 <code>2</code> 改成 <code>1</code>，观察三个任务的状态分布与事件条数，并解释为什么队列里会出现两个任务。</li>
+</ol>
+<details>
+<summary>参考答案</summary>
+<ol>
+<li>用户动作是外部可触发的、需要审计的（暂停、恢复、取消）；内部推进是调度器在对账/准入后完成的（preparing → running）。合成一张表意味着任何调用方都能&quot;模拟内部推进&quot;，把 queued 直接写成 running，绕过准入与资源租约。</li>
+<li>pid 会被操作系统复用。旧任务崩溃后，pid 可能已经分配给一个完全无关的进程；只看 pid 存活就接管，会让控制台把别人的进程当成自己的任务，甚至向它发控制信号。所以要同时比对启动时生成的进程身份（marker）。</li>
+<li>上限改成 1 后，只有第一个任务是 running，后两个都停在 queued；事件里会多出两条 <code>task.queued</code>，但不会有对应的 <code>task.running</code>。这说明准入是按&quot;当前活跃数&quot;逐个放行的，不是一次性批量启动。</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="08.html">← 服务化</a><a class="next" href="10.html">测试、门禁与发布 →</a></nav></div>
+<footer class="foot">
+  <span>从零构建 LLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立</span>
+</footer>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前步骤对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var brand = box && box.querySelector('.brand');
+    var active = box && box.querySelector('li.active a');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = '复制';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = '复制'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

@@ -21,7 +21,7 @@
   每章末尾「练习 + 折叠答案」
   （[练习索引](docs/v1/site/exercises.html)）、40 个 lab 的「改一改」任务
   （[docs/exercises.md](docs/exercises.md)），教程命令与链接有自动化一致性测试
-- 🎬 **可视化**：86 张 SVG（教程内联 48 + 资源 7 + 图集 21，全部为 SVG 动画，统一线宽/字号/
+- 🎬 **可视化**：86 张 SVG（教程内联 48 + 资源 7 + 图集 31，全部为 SVG 动画，统一线宽/字号/
   箭头/圆角规范）+ 6 个交互演示（浅色主题，与正文视觉一致：Softmax 温度、
   梯度下降、分词、注意力热力图、多头切换、残差开关），纯 SVG/CSS/JS、
   无外部依赖（[教程首页](docs/v1/site/index.html)）
@@ -273,6 +273,7 @@ LLM-Lab/
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
     ├── ACKNOWLEDGEMENTS.md # 代码中直接使用的开源项目与鸣谢
+    ├── THIRD_PARTY_NOTICES.md # 随 wheel 分发的前端组件许可证全文
     ├── diagrams/           # 共享动画 SVG
     ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
     └── dev/                # 开发过程文档（规划与设计记录）
@@ -305,7 +306,7 @@ MIT
 第三方组件与致谢：
 
 - [docs/ACKNOWLEDGEMENTS.md](docs/ACKNOWLEDGEMENTS.md)：代码中直接使用的开源项目清单
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)：随 wheel 分发的第三方前端组件许可证与版权声明全文
+- [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md)：随 wheel 分发的第三方前端组件许可证与版权声明全文
 
 ---
 

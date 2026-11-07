@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评估 · 从零构建 LLM-Lab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="index.html">
+    <strong>从零构建 LLM-Lab</strong>
+    <span>需求 · 设计 · 开发 · 测试 · 运行</span>
+    <em>v1.26.35</em>
+  </a>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li class="active"><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">课程首页</a>
+    <a href="01.html#chapter-01">从第 1 步开始</a>
+    <span>共 10 步 · 每步 35–55 分钟</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-07"><div class="kicker">第 07 步 · 45 分钟</div><h1>评估</h1><p class="subtitle">指标口径比模型更影响结论</p><div class="objectives"><strong>本章目标</strong><ul><li>能说清&quot;按 batch 平均&quot;与&quot;按有效 token 加权&quot;的差异，并手算一个例子</li><li>能正确计算 perplexity，并知道为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><article><h2>这一步要解决什么</h2>
+<p>训练跑起来了，接下来要回答&quot;模型好不好&quot;。这里最容易出错的地方不是模型，而是<strong>口径</strong>：
+同一个模型，换个平均方式，loss 能差出 0.8，足以让两条实验曲线看起来完全不同。</p>
+<p>这一步结束时，你应该有一套<strong>别人能复现</strong>的指标计算与报告。</p>
+<h2>设计：三个指标，两个陷阱</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>定义</th>
+<th>陷阱</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>loss</td>
+<td>平均交叉熵</td>
+<td>按 batch 平均 vs 按 token 加权</td>
+</tr>
+<tr>
+<td>perplexity</td>
+<td><code>exp(loss)</code></td>
+<td>直接 <code>exp</code> 一个异常大的 loss 会溢出</td>
+</tr>
+<tr>
+<td>偏好准确率</td>
+<td>chosen 分数严格高于 rejected 的占比</td>
+<td>用不同参考模型算两侧分数</td>
+</tr>
+</tbody>
+</table>
+<h3>陷阱一：分母是谁</h3>
+<p>假设两个 batch：一个 100 个有效 token、loss 1.0；另一个 10 个 token、loss 3.0。</p>
+<pre><code class="language-text">按 batch 平均： (1.0 + 3.0) / 2            = 2.00
+按 token 加权： (1.0×100 + 3.0×10) / 110   = 1.18
+</code></pre>
+<p>后者才是&quot;模型在每个 token 上的平均表现&quot;。按 batch 平均会让只有 10 个 token 的 batch
+拿到一半权重——它明明只占 8% 的数据。</p>
+<p><strong>有效 token</strong> 指 <code>labels != -100</code> 的位置。SFT 里只有 assistant 回复参与计算，
+padding 和问句都被置成 -100，所以不能用 <code>batch_size × seq_len</code> 当分母。</p>
+<h3>陷阱二：perplexity 的指数</h3>
+<pre><code class="language-python"><span class="n">perplexity</span> <span class="o">=</span> <span class="n">exp</span><span class="p">(</span><span class="n">loss</span><span class="p">)</span></code></pre>
+<p>loss 是平均值，理论上不会太大；但如果模型坏掉、数据错位，loss 可能到几十，
+<code>exp(30)</code> 已经超过 1e13，再大就溢出成 <code>inf</code>，报告直接坏掉。做法是给指数设上限
+（例如 20），并在报告里注明&quot;已截断&quot;。</p>
+<h2>偏好准确率：只比大小，不算差值</h2>
+<p>DPO 场景下每个样本有 chosen 与 rejected 两条序列，模型给它们打分。
+准确率的定义是 <strong>chosen 严格高于 rejected 的样本占比</strong>：</p>
+<pre><code class="language-text">accuracy = count(chosen &gt; rejected) / N
+</code></pre>
+<p>注意&quot;严格&quot;：相等算没学会，不计入。也不要用平均分差——差值的量纲会随 beta 变化，
+而准确率是稳定的。</p>
+<h2>报告：让指标可复现</h2>
+<p>一份最小报告至少包含：阶段、样本数、有效 token 数、各项指标、生成时间、schema 版本。
+它是<strong>产物</strong>，不是日志：同样的输入应该得到同样的数字，而不是&quot;大概这个范围&quot;。</p>
+<h2>实现</h2>
+<pre><code class="language-text">uv run python docs/build/examples/step07_eval.py
+</code></pre>
+<p>示例会：用两组不同大小的 batch 对照两种平均方式；算 perplexity（含截断）；
+算一组偏好准确率；把结果写成 JSON 并读回校验。</p>
+<h2>验收标准</h2>
+<ul>
+<li>[ ] 手算&quot;100 token / 10 token&quot;两组 batch 的两种平均结果；</li>
+<li>[ ] loss 与 perplexity 的关系正确（<code>ppl == exp(loss)</code>）；</li>
+<li>[ ] 偏好准确率用严格大于，且分母是样本对数；</li>
+<li>[ ] 报告 JSON 可被读回，且字段齐全。</li>
+</ul>
+<h2>常见错误</h2>
+<ul>
+<li><strong>用 <code>batch_size × seq_len</code> 当分母</strong>。padding 与问句被算进去，loss 会系统性偏低。</li>
+<li><strong>perplexity 直接 <code>exp</code></strong>。loss 异常时溢出，报告变成 <code>inf</code>。</li>
+<li><strong>偏好准确率用 <code>&gt;=</code></strong>。相等被当成&quot;学会&quot;，指标虚高。</li>
+<li><strong>报告只写日志不写文件</strong>。回头无法复现&quot;当时到底是哪个数&quot;。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 我能解释为什么按 token 加权更接近&quot;每个 token 的平均表现&quot;；</li>
+<li>[ ] 我知道 SFT 的有效 token 是哪些位置；</li>
+<li>[ ] 我能说出报告里至少四个必备字段。</li>
+</ul>
+<h2>练习</h2>
+<ol>
+<li>一个 batch 有 8 条样本、每条 128 token，其中一半是 padding。按 <code>batch×seq</code> 当分母会把 loss 高估还是低估？</li>
+<li>模型 loss 从 2.0 降到 1.0，perplexity 从多少降到多少？这个变化说明什么？</li>
+<li>运行 <code>uv run python docs/build/examples/step07_eval.py</code>，把 <code>TOKENS</code> 从 <code>[100, 10]</code> 改成 <code>[10, 100]</code>（loss 不变），观察加权结果是否变化，并解释为什么。</li>
+</ol>
+<details>
+<summary>参考答案</summary>
+<ol>
+<li>会低估。padding 位置的 loss 通常是 0（被 ignore），把它们算进分母等于用一堆&quot;免费的正确&quot;去稀释错误，loss 看起来更小。正确做法是只统计 <code>labels != -100</code> 的位置。</li>
+<li><code>exp(2.0) ≈ 7.39</code>，<code>exp(1.0) ≈ 2.72</code>。perplexity 可以理解为&quot;模型在每一步平均要在多少个候选里犹豫&quot;，从 7.4 降到 2.7 说明预测的不确定性显著下降。</li>
+<li>结果不变。加权平均是 <code>(l1×t1 + l2×t2)/(t1+t2)</code>，交换两组数据只是交换了加法顺序，总和与分母都不变。真正会变的是&quot;按 batch 平均&quot;——但那本来就不是正确的口径。</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="06.html">← 可恢复性</a><a class="next" href="08.html">服务化 →</a></nav></div>
+<footer class="foot">
+  <span>从零构建 LLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立</span>
+</footer>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前步骤对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var brand = box && box.querySelector('.brand');
+    var active = box && box.querySelector('li.active a');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = '复制';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = '复制'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

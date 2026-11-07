@@ -27,35 +27,36 @@ jobs:
 
       - name: Install dependencies (CPU torch, no GPU in CI)
         run: |
+          uv venv --python 3.12
           uv pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.7.0"
           uv sync --all-extras --dev --no-install-package torch
 
       - name: Lint (ruff)
-        run: uv run ruff check .
+        run: uv run --no-sync ruff check .
 
       - name: Format check (ruff)
-        run: uv run ruff format --check .
+        run: uv run --no-sync ruff format --check .
 
       - name: Test
-        run: uv run pytest -q
+        run: uv run --no-sync pytest -q
 
       - name: Audit docs links and commands
         run: |
-          uv run python scripts\audit\check_links.py
-          uv run python scripts\audit\check_commands.py
+          uv run --no-sync python scripts\audit\check_links.py
+          uv run --no-sync python scripts\audit\check_commands.py
 
       - name: Verify HISTORY anchors match git tags
-        run: uv run python docs\v1\sync_history.py --check
+        run: uv run --no-sync python docs\v1\sync_history.py --check
 
       - name: Regenerate exercise table and module map
         run: |
-          uv run python scripts\generate_exercises.py
-          uv run python scripts\generate_module_map.py
+          uv run --no-sync python scripts\generate_exercises.py
+          uv run --no-sync python scripts\generate_module_map.py
 
       - name: Build tutorial sites
         run: |
-          uv run python docs\v1\build.py
-          uv run python docs\build\build.py
+          uv run --no-sync python docs\v1\build.py
+          uv run --no-sync python docs\build\build.py
 
       - name: Verify generated artifacts are committed
         run: git diff --ignore-cr-at-eol --exit-code
@@ -76,35 +77,68 @@ jobs:
 
       - name: Install dependencies (CPU torch, no GPU in CI)
         run: |
+          uv venv --python 3.12
           uv pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.7.0"
           uv sync --all-extras --dev --no-install-package torch
 
       - name: Lint (ruff)
-        run: uv run ruff check .
+        run: uv run --no-sync ruff check .
 
       - name: Format check (ruff)
-        run: uv run ruff format --check .
+        run: uv run --no-sync ruff format --check .
 
       - name: Test
-        run: uv run pytest -q
+        run: uv run --no-sync pytest -q
 
       - name: Audit docs links and commands
         run: |
-          uv run python scripts/audit/check_links.py
-          uv run python scripts/audit/check_commands.py
+          uv run --no-sync python scripts/audit/check_links.py
+          uv run --no-sync python scripts/audit/check_commands.py
 
       - name: Verify HISTORY anchors match git tags
-        run: uv run python docs/v1/sync_history.py --check
+        run: uv run --no-sync python docs/v1/sync_history.py --check
 
       - name: Regenerate exercise table and module map
         run: |
-          uv run python scripts/generate_exercises.py
-          uv run python scripts/generate_module_map.py
+          uv run --no-sync python scripts/generate_exercises.py
+          uv run --no-sync python scripts/generate_module_map.py
 
       - name: Build tutorial sites
         run: |
-          uv run python docs/v1/build.py
-          uv run python docs/build/build.py
+          uv run --no-sync python docs/v1/build.py
+          uv run --no-sync python docs/build/build.py
 
       - name: Verify generated artifacts are committed
         run: git diff --ignore-cr-at-eol --exit-code
+
+  console:
+    name: console build (ubuntu, node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+
+      - name: Install dependencies
+        working-directory: console
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: console
+        run: npm run typecheck
+
+      - name: Unit tests
+        working-directory: console
+        run: npm run test:run
+
+      - name: Build
+        working-directory: console
+        run: npm run build
+
+      - name: Verify committed static assets match the build
+        run: git diff --no-index --exit-code llm_lab/console/static console/dist

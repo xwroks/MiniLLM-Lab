@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>可恢复性 · 从零构建 LLM-Lab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="index.html">
+    <strong>从零构建 LLM-Lab</strong>
+    <span>需求 · 设计 · 开发 · 测试 · 运行</span>
+    <em>v1.26.35</em>
+  </a>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li class="active"><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">课程首页</a>
+    <a href="01.html#chapter-01">从第 1 步开始</a>
+    <span>共 10 步 · 每步 35–55 分钟</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-06"><div class="kicker">第 06 步 · 50 分钟</div><h1>可恢复性</h1><p class="subtitle">断电之后还能接着跑</p><div class="objectives"><strong>本章目标</strong><ul><li>能列出可恢复训练必须保存的五样东西，并说清各自缺失后的症状</li><li>能实现原子写与指纹校验，避免半个 checkpoint 与&quot;用错数据续训&quot;</li><li>能通过&quot;续训 vs 连续训练&quot;逐位对比，证明恢复逻辑是对的</li></ul></div><article><h2>这一步要解决什么</h2>
+<p>训练可能跑几小时，中间会断电、被 Ctrl+C、被 OOM 打断。如果恢复之后 loss 跳一下，
+或者干脆从头开始，前面就白跑了。</p>
+<p>这一步的目标很具体：<strong>让&quot;跑 12 步&quot;和&quot;跑 6 步 → 存 → 读 → 再跑 6 步&quot;得到同一条 loss 序列。</strong></p>
+<h2>设计：五件套，缺一不可</h2>
+<table>
+<thead>
+<tr>
+<th>保存什么</th>
+<th>缺失的症状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模型参数</td>
+<td>完全从头开始</td>
+</tr>
+<tr>
+<td>优化器状态</td>
+<td>动量/二阶矩清零，恢复点方向突变</td>
+</tr>
+<tr>
+<td>调度器状态</td>
+<td>学习率跳回初始值，相当于突然放大</td>
+</tr>
+<tr>
+<td>随机状态（RNG）</td>
+<td>Dropout 掩码、数据打散不同，梯度不同</td>
+</tr>
+<tr>
+<td>数据位置</td>
+<td>重复读样本、epoch 计数错乱</td>
+</tr>
+</tbody>
+</table>
+<p>还有一个&quot;半件&quot;：fp16 的 <code>GradScaler</code> 状态。用 fp16 时它维护动态缩放因子，
+不存它，恢复后前几步的梯度尺度就变了。</p>
+<h2>原子写：先临时文件，再替换</h2>
+<pre><code class="language-python"><span class="n">tmp</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".tmp"</span><span class="p">)</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span>
+<span class="n">tmp</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>  <span class="c1"># 同文件系统内是原子操作</span></code></pre>
+<p>直接写目标文件的风险是：写到一半断电，得到一个<strong>损坏的 checkpoint</strong>，
+而它可能覆盖掉你唯一能用的那个。<code>replace</code> 保证读者只会看到旧文件或新文件。</p>
+<p>真实项目还会在写完后<strong>回读校验</strong>（格式版本、能否加载），确认文件真的可用。</p>
+<h2>指纹：换机器能续，换实验不能</h2>
+<p>checkpoint 里再放一份指纹，加载前比较：</p>
+<ul>
+<li><strong>语义指纹</strong>：模型结构、学习率、<code>seq_len</code>、数据规模、seed —— 变了就是另一个实验，必须拒绝；</li>
+<li><strong>运行时指纹</strong>：设备、精度、显存策略 —— 变了只是换台机器，允许续训。</li>
+</ul>
+<p>这一步的示例只做最小版（数据指纹），但你要记住这个区分。</p>
+<h2>实现</h2>
+<pre><code class="language-text">uv run python docs/build/examples/step06_resume.py
+</code></pre>
+<p>示例会：</p>
+<ol>
+<li>连续跑 12 步，记录每一步 loss（基线）；</li>
+<li>另一条时间线跑 6 步后保存，再从 checkpoint 恢复跑完；</li>
+<li>逐位比较两条 loss 序列（差值应为 0）；</li>
+<li>做一次反例：只恢复模型权重，观察恢复点立刻分叉。</li>
+</ol>
+<h2>验收标准</h2>
+<ul>
+<li>[ ] 续训与连续训练的 loss 逐步一致（差值小于 1e-8）；</li>
+<li>[ ] 只恢复模型权重时，恢复后第一步就出现明显偏差；</li>
+<li>[ ] checkpoint 写入是&quot;临时文件 + 替换&quot;，中途失败不会破坏旧文件；</li>
+<li>[ ] 加载时能发现指纹不一致并拒绝。</li>
+</ul>
+<h2>常见错误</h2>
+<ul>
+<li><strong>只存 <code>model.state_dict()</code></strong>。权重一样，但动量和学习率不对，曲线仍然分叉。</li>
+<li><strong>直接覆盖目标文件</strong>。写到一半就是半个文件，下次启动可能读不出来。</li>
+<li><strong>恢复后重新 <code>manual_seed</code></strong>。那会覆盖 checkpoint 里的随机状态，Dropout 掩码全变。</li>
+<li><strong>不校验指纹</strong>。换了一份数据还接着训，loss 曲线无法归因，甚至掩盖数据错误。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 我能说出五件套，并给每样举一个&quot;缺了会怎样&quot;；</li>
+<li>[ ] 我知道为什么必须用临时文件 + <code>replace</code>；</li>
+<li>[ ] 我能设计一个&quot;恢复是否等价&quot;的测试，而不是靠肉眼看曲线。</li>
+</ul>
+<h2>练习</h2>
+<ol>
+<li>为什么恢复之后不能重新调用 <code>torch.manual_seed(0)</code>？如果调用了，会破坏哪一项状态？</li>
+<li>一个 checkpoint 只有模型权重、没有数据位置时，恢复后会发生什么？请从&quot;样本被重复学习&quot;的角度解释。</li>
+<li>运行 <code>uv run python docs/build/examples/step06_resume.py</code>，把 <code>INTERRUPT_AT</code> 从 <code>6</code> 改成 <code>3</code>，观察&quot;最大差值&quot;是否仍为 0；再把保存的 <code>rng</code> 字段删掉，记录从第几步开始分叉。</li>
+</ol>
+<details>
+<summary>参考答案</summary>
+<ol>
+<li><code>manual_seed</code> 会重置全局随机数生成器，覆盖掉从 checkpoint 恢复的 RNG 状态。之后 Dropout 掩码、数据打散顺序都会变，梯度与&quot;没停过&quot;的那次不同，loss 立刻分叉。正确做法是恢复 RNG 状态，而不是重新播种。</li>
+<li>数据加载器会从第 0 条重新开始，模型把已经学过的样本再学一遍，表现为恢复后 loss 先降得很快、随后进入平台；同时 epoch 计数错乱，原本 3 个 epoch 可能实际跑了 4 个。看起来&quot;收敛更快&quot;，实际上分布被重复加权了。</li>
+<li>改小中断点时，两条时间线的步数都变短，但&quot;逐步一致&quot;是局部性质，最大差值仍应为 0。删掉 <code>rng</code> 后，恢复后的 Dropout 掩码无法复现，通常从恢复后的第一步就开始分叉（差值在 1e-2 量级），之后越来越大。</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="05.html">← 训练内核</a><a class="next" href="07.html">评估 →</a></nav></div>
+<footer class="foot">
+  <span>从零构建 LLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立</span>
+</footer>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前步骤对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var brand = box && box.querySelector('.brand');
+    var active = box && box.querySelector('li.active a');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = '复制';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = '复制'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

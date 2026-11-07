@@ -8,7 +8,7 @@ v1 是当前唯一维护的教程版本：**单一内容源生成 HTML、Markdow
 
 | 项目 | 状态 |
 |---|---|
-| 内容源 | `content/`，36 个章节源（00–33、12B、基础卷） |
+| 内容源 | `content/`，46 个章节源（00–43、12B、基础卷） |
 | HTML 生成 | `site/`，含首页、章节页、练习索引、搜索 |
 | Markdown 生成 | `book.md` |
 | 章节正文 | 全部 Markdown；代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
@@ -28,7 +28,7 @@ uv run python docs\v1\build.py
 
 ```text
 docs/v1/site/index.html        教程首页
-docs/v1/site/ch0.html ...      分章 HTML（00–33 + 12B）
+docs/v1/site/ch0.html ...      分章 HTML（00–43 + 12B）
 docs/v1/site/basics.html       基础卷
 docs/v1/site/exercises.html    章节练习索引
 docs/v1/site/search.html       搜索（索引内联在页面里）
@@ -83,7 +83,7 @@ commands:
 
 ## 内容质量
 
-质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)。全 35 个非基础卷章节已通过自动化门槛：
+质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)。全 45 个非基础卷章节已通过自动化门槛：
 Markdown 正文、净字符 ≥ 1,200（实际均 ≥ 1,820）、3 条目标、可运行命令、
 3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的
 常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复
@@ -163,7 +163,7 @@ uv run python docs\v1\bump_version.py --set 1.22.5
 
 `tests/test_v1_tutorial.py` 会：
 
-- 构建到临时目录，检查 36 个章节页、首页、练习索引、搜索和整书 Markdown；
+- 构建到临时目录，检查 46 个章节页、首页、练习索引、搜索和整书 Markdown；
 - 检查每个源文件 front matter 的 id/order/number 唯一且有序；
 - 检查所有 `labs` 路径存在；
 - 检查生成页面链接、锚点、内联 SVG 和重复 id；
