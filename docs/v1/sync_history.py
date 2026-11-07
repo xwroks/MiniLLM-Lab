@@ -79,6 +79,9 @@ def load_anchors() -> list[Anchor]:
     例外是**当前版本**：它可能还没打标签，也可能刚打完标签、提交号又被 amend
     改写。若把当前版本的提交号写进 HISTORY，就会陷入「写文件 → 提交 → 打标签 →
     提交号变了」的循环。所以当前版本固定渲染 `—`，等下一次发版时再回填。
+
+    但日期不同：标签一旦存在，日期就以标签为准。否则当前版本会退回
+    `date.today()`，导致发布后的第二天 HISTORY 与标签日期不一致。
     """
     raw = yaml.safe_load(NOTES.read_text(encoding="utf-8")) or []
     tags = git_tags()
@@ -90,8 +93,10 @@ def load_anchors() -> list[Anchor]:
         date = str(item.get("date") or "")
         sha = item.get("sha")
         tagged = tags.get(version)
-        if tagged is not None and version != current:
-            date, sha = tagged
+        if tagged is not None:
+            date = tagged[0]
+            if version != current:
+                sha = tagged[1]
         if version == current:
             sha = None
         if not date:
