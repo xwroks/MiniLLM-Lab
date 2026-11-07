@@ -439,3 +439,8 @@
   date: null
   sha: null
   note: 补齐前端构建的 Linux 入口，发布流程自动同步静态资源
+
+- version: "1.26.40"
+  date: null
+  sha: null
+  note: 明确 data/ 整目录不入库并同步文档说明
