@@ -414,3 +414,8 @@
   date: null
   sha: null
   note: 补充开源鸣谢与第三方许可证清单
+
+- version: "1.26.35"
+  date: null
+  sha: null
+  note: 第 00 章补充最低与推荐硬件配置
