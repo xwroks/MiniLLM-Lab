@@ -419,3 +419,8 @@
   date: null
   sha: null
   note: 第 00 章补充最低与推荐硬件配置
+
+- version: "1.26.36"
+  date: null
+  sha: null
+  note: 修复仓库忽略规则误伤、CI 安装流程与前端门禁，补回 docs/build 与 checkpoint 页面入库
