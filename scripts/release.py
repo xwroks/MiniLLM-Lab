@@ -82,9 +82,19 @@ def ensure_clean_tree(dry_run: bool) -> None:
     if dry_run:
         return
     status = capture(["git", "status", "--porcelain"])
-    if status:
-        print("工作区不干净，先提交或撤销改动：\n" + status, file=sys.stderr)
+    # docs/v1/HISTORY.md 的机械部分由 sync_history.py 生成，里面记着"仓库共有
+    # 多少提交"——发布后只要有新提交，这个数字就会变。它属于发布时会被重新
+    # 生成的文件，不算"工作区不干净"。
+    blocking = [
+        line
+        for line in status.splitlines()
+        if line.strip() and "docs/v1/HISTORY.md" not in line
+    ]
+    if blocking:
+        print("工作区不干净，先提交或撤销改动：\n" + "\n".join(blocking), file=sys.stderr)
         raise SystemExit(1)
+    if status.strip():
+        print("提示：docs/v1/HISTORY.md 有差异，发布时会按当前提交数重新生成")
 
 
 def npm_command() -> str | None:
