@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import math
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import torch
 
+from llm_lab.data.batching import crop_to_content, move_batch_to_device
 from llm_lab.training.engine import accumulation_group_size
 
 from .checkpoints import CheckpointCompatibility, CheckpointManager
@@ -34,18 +36,6 @@ class TrainingSummary:
 
     state: TrainerState
     metrics: dict[str, float]
-
-
-def _to_device(value, device: str):
-    if torch.is_tensor(value):
-        return value.to(device)
-    if isinstance(value, tuple):
-        return tuple(_to_device(item, device) for item in value)
-    if isinstance(value, list):
-        return [_to_device(item, device) for item in value]
-    if isinstance(value, dict):
-        return {key: _to_device(item, device) for key, item in value.items()}
-    return value
 
 
 class Trainer:
@@ -107,14 +97,21 @@ class Trainer:
         self.last_metrics: dict[str, float] = {}
         self.adaptive_chunk_size: int | None = None
         self._active_chunk_size: int | None = None
+        # 进度输出：默认把整轮训练切成约 20 条日志，长训练也能在终端
+        # 看到进展，短训练（<20 次更新）则每次更新都打印一行。
+        self._log_every_updates = 1
+        self._train_started_at = 0.0
 
     def fit(
         self,
         resume_from=None,
         max_updates: int | None = None,
     ) -> TrainingSummary:
+        self._log_training_start()
         if self.artifacts is None:
-            return self._fit_impl(resume_from, max_updates)
+            summary = self._fit_impl(resume_from, max_updates)
+            self._log_training_end(summary)
+            return summary
         self.artifacts.finish("running")
         try:
             summary = self._fit_impl(resume_from, max_updates)
@@ -136,7 +133,63 @@ class Trainer:
             epoch=summary.state.epoch,
             metrics=summary.metrics,
         )
+        self._log_training_end(summary)
         return summary
+
+    def _log_training_start(self) -> None:
+        self._train_started_at = time.perf_counter()
+        try:
+            batches_per_epoch = len(self.dataloader)
+        except TypeError:
+            batches_per_epoch = 0
+        if batches_per_epoch:
+            total_updates = max(
+                1,
+                math.ceil(batches_per_epoch / max(1, self.accumulation_steps)) * self.epochs,
+            )
+            self._log_every_updates = max(1, total_updates // 20)
+        else:
+            self._log_every_updates = 1
+        print(f"\n{'=' * 60}")
+        stage_name = getattr(self.strategy, "name", type(self.strategy).__name__)
+        print(f"  开始训练: {stage_name}")
+        print(
+            f"  {self.epochs} epochs × {batches_per_epoch or '?'} micro-batch"
+            f" | 梯度累积 {self.accumulation_steps} | 设备 {self.device}"
+        )
+        print(f"{'=' * 60}", flush=True)
+
+    def _log_progress(self) -> None:
+        lr = None
+        get_last_lr = getattr(self.scheduler, "get_last_lr", None)
+        if callable(get_last_lr):
+            learning_rates = get_last_lr()
+            if learning_rates:
+                lr = float(learning_rates[0])
+        parts = [
+            f"  step {self.state.update_step}",
+            f"epoch {self.state.epoch + 1}/{self.epochs}",
+        ]
+        loss = self.last_metrics.get("loss")
+        if loss is not None:
+            parts.append(f"loss {float(loss):.4f}")
+        padding_ratio = self.last_metrics.get("padding_ratio")
+        if padding_ratio is not None:
+            parts.append(f"padding {float(padding_ratio) * 100:.1f}%")
+        if lr is not None:
+            parts.append(f"lr {lr:.3g}")
+        print(" | ".join(parts), flush=True)
+
+    def _log_training_end(self, summary: TrainingSummary) -> None:
+        elapsed = max(0.0, time.perf_counter() - self._train_started_at)
+        print(f"\n  训练结束: {summary.state.status}")
+        print(f"  参数更新 {summary.state.update_step} 次 | 用时 {elapsed:.1f}s")
+        if summary.metrics:
+            rendered = ", ".join(
+                f"{name}={float(value):.6g}" for name, value in summary.metrics.items()
+            )
+            print(f"  最终指标: {rendered}")
+        print(f"{'=' * 60}", flush=True)
 
     def _fit_impl(
         self,
@@ -215,7 +268,7 @@ class Trainer:
             # padding_ratio 保持「裁剪前」的口径：它是一项教学指标，
             # 讲的是「分桶采样把 padding 压到多低」——裁剪后永远≈0 就失去意义了
             padding_ratio = self._padding_ratio(raw_batch)
-            batch = _to_device(self._crop_to_content(raw_batch), self.device)
+            batch = move_batch_to_device(crop_to_content(raw_batch), self.device)
             group_size = accumulation_group_size(micro_idx, total_batches, self.accumulation_steps)
             self.last_metrics = self._compute_and_backward(batch, group_size)
             if padding_ratio is not None:
@@ -280,6 +333,11 @@ class Trainer:
                         },
                     )
                 )
+                if (
+                    self.state.update_step % self._log_every_updates == 0
+                    or micro_idx + 1 == total_batches
+                ):
+                    self._log_progress()
                 if self.state.update_step % self.checkpoint_every_updates == 0:
                     self._save_recovery()
 
@@ -372,44 +430,8 @@ class Trainer:
         return 1.0 - float(valid) / max(1, total)
 
     def _crop_to_content(self, batch):
-        """把 batch 的行宽裁到「本批最长有效内容」。
-
-        被裁掉的列全部是标签为 -100 的 padding：它们不进 loss，也不会
-        被有效位置注意力看到（padding 是尾部补齐）。行级分桶之后
-        同批长度相近，这个裁剪能省掉大部分无效列的算力；形状不变时原样返回。
-        """
-        first = batch[0] if batch else None
-        if not torch.is_tensor(first) or first.ndim < 2:
-            return batch
-        width = int(first.shape[-1])
-        crop_width = 0
-        found = False
-        for value in batch:
-            if not (
-                torch.is_tensor(value)
-                and value.ndim >= 2
-                and value.shape[-1] == width
-                and value.dtype == torch.long
-            ):
-                continue
-            # 只扫描出一张 bool 掩码,has-pad 与列内容都从它归约:
-            # 没有 -100 的张量(完全 packed 的 input/无 pad 标签)不参与定宽
-            invalid = value.eq(-100)
-            if not bool(invalid.any()):
-                continue
-            valid_col = ~invalid.all(dim=0)
-            if not bool(valid_col.any()):
-                continue
-            crop_width = max(crop_width, int(torch.nonzero(valid_col)[-1]) + 1)
-            found = True
-        if not found or crop_width >= width:
-            return batch
-        return tuple(
-            value[:, :crop_width]
-            if torch.is_tensor(value) and value.ndim >= 2 and value.shape[-1] == width
-            else value
-            for value in batch
-        )
+        """把 batch 的行宽裁到「本批最长有效内容」（实现见 data.batching）。"""
+        return crop_to_content(batch)
 
     def _save_recovery(self, force: bool = False):
         now = time.monotonic()

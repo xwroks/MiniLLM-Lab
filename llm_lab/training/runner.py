@@ -94,6 +94,21 @@ def _load_upstream_weights(model, stage: str) -> None:
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
 
 
+def ensure_stage_data_matches_config(stage: str, dataset, expected_seq_len: int) -> None:
+    """训练前核对数据 seq_len 与配置一致。
+
+    训练循环会裁掉尾部 padding，DPO 的参考缓存和评估路径却直接吃
+    原始行宽；两者不一致时，同一份配置会出现「pretrain/SFT 静默裁剪、
+    DPO 直接崩溃」的分裂行为。这里统一成启动即报错。
+    """
+    data_seq_len = int(dataset.meta["seq_len"])
+    if data_seq_len != int(expected_seq_len):
+        raise ValueError(
+            f"{stage} 数据 seq_len={data_seq_len} 与配置 seq_len={expected_seq_len} 不一致；"
+            "请用同一份配置重新运行 LLM-Lab prepare（训练不会静默裁剪或补齐）"
+        )
+
+
 def run_training_stage(
     stage: str,
     *,
@@ -126,6 +141,9 @@ def run_training_stage(
         )
     else:
         dataset = MemmapDataset(PROCESSED_DIR, stage, split="train")
+
+    # 数据行宽必须与配置一致：这是 prepare 与训练之间的显式契约。
+    ensure_stage_data_matches_config(stage, dataset, stage_cfg.seq_len)
 
     model_config = LLMConfig(
         hidden_size=config.model.hidden_size,
@@ -256,4 +274,5 @@ def run_training_stage(
     best_path = CKPT_DIR / f"{stage}_best.pth"
     torch.save(model.state_dict(), best_path.with_suffix(".pth.tmp"))
     _replace_with_retry(best_path.with_suffix(".pth.tmp"), best_path)
+    print(f"  最佳权重: {best_path}", flush=True)
     return summary

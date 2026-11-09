@@ -25,7 +25,7 @@
 | `llm_lab/api/app.py` | 197 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
 | `llm_lab/api/schemas.py` | 47 | Chat Completions 子集的数据模型 | 41 · 推理服务 |
 | `llm_lab/api/server.py` | 132 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
-| `llm_lab/cli.py` | 358 | LLM-Lab 的统一命令行入口 | 36 · 最小可运行 |
+| `llm_lab/cli.py` | 364 | LLM-Lab 的统一命令行入口 | 36 · 最小可运行 |
 | `llm_lab/config/__init__.py` | 34 | 类型化配置公开接口（兼容层） | 35 · 架构与分层 |
 | `llm_lab/console/__init__.py` | 1 | LLM-Lab 本地训练控制台 | 35 · 架构与分层 |
 | `llm_lab/console/alerts/__init__.py` | 5 | 告警记录与服务 | 35 · 架构与分层 |
@@ -78,7 +78,7 @@
 | `llm_lab/console/workers/serve.py` | 75 | 受监督推理服务 worker | 42 · 控制面 |
 | `llm_lab/console/workers/train.py` | 124 | 训练任务到统一训练核心的轻量适配器 | 36 · 最小可运行 |
 | `llm_lab/data/__init__.py` | 27 | 数据清单与 Dataset；重型 Torch Dataset 按需加载 | 35 · 架构与分层 |
-| `llm_lab/data/batching.py` | 71 | 确定性、可恢复的局部长度分桶 | 37 · 数据管线 |
+| `llm_lab/data/batching.py` | 130 | 确定性、可恢复的局部长度分桶 | 37 · 数据管线 |
 | `llm_lab/data/convert.py` | 741 | 把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式 | 37 · 数据管线 |
 | `llm_lab/data/datasets.py` | 177 | 基于 memmap 的训练数据集 | 37 · 数据管线 |
 | `llm_lab/data/manifest.py` | 87 | 版本化预处理数据清单 | 37 · 数据管线 |
@@ -86,7 +86,7 @@
 | `llm_lab/data/synthetic.py` | 110 | 生成极小规模的合成语料，让完整三阶段流程能在几分钟内跑通 | 37 · 数据管线 |
 | `llm_lab/evaluation/__init__.py` | 15 | 统一评估接口 | 35 · 架构与分层 |
 | `llm_lab/evaluation/benchmark.py` | 116 | 可重复、可解释的资源基准 | 40 · 评估与指标 |
-| `llm_lab/evaluation/evaluator.py` | 140 | 按训练阶段聚合指标并生成可复现报告 | 40 · 评估与指标 |
+| `llm_lab/evaluation/evaluator.py` | 169 | 按训练阶段聚合指标并生成可复现报告 | 40 · 评估与指标 |
 | `llm_lab/evaluation/metrics.py` | 46 | 评估指标的数值安全实现 | 40 · 评估与指标 |
 | `llm_lab/hashing.py` | 25 | 文件指纹工具 | — |
 | `llm_lab/inference/__init__.py` | 18 | 统一推理接口 | 35 · 架构与分层 |
@@ -109,10 +109,10 @@
 | `llm_lab/training/engine.py` | 812 | 训练工具模块（公共） | 18 · 预训练 Pretrain |
 | `llm_lab/training/events.py` | 14 | 训练事件 | 38 · 训练内核 |
 | `llm_lab/training/reference_cache.py` | 132 | 冻结 DPO 参考模型的磁盘 log-prob 缓存 | 20 · 偏好对齐 DPO |
-| `llm_lab/training/runner.py` | 259 | 三阶段训练的统一装配入口 | 18 · 预训练 Pretrain |
+| `llm_lab/training/runner.py` | 278 | 三阶段训练的统一装配入口 | 18 · 预训练 Pretrain |
 | `llm_lab/training/state.py` | 18 | 可序列化训练状态 | 39 · 检查点与恢复 |
 | `llm_lab/training/strategies.py` | 155 | Pretrain、SFT 与 DPO 的无状态训练策略 | 18 · 预训练 Pretrain |
-| `llm_lab/training/trainer.py` | 435 | 统一、可恢复的单机训练状态机 | 35 · 架构与分层 |
+| `llm_lab/training/trainer.py` | 457 | 统一、可恢复的单机训练状态机 | 35 · 架构与分层 |
 
 ## pipeline（脚本入口）
 

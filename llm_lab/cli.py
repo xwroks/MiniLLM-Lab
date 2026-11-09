@@ -88,6 +88,7 @@ def _evaluate(args: argparse.Namespace) -> int:
     from llm_lab.api.server import load_generation_engine
     from llm_lab.data import DPODataset, MemmapDataset
     from llm_lab.evaluation import Evaluator
+    from llm_lab.evaluation.evaluator import validate_eval_sequence_length
     from llm_lab.training import DPOContext
     from llm_lab.training.engine import PROCESSED_DIR
     from llm_lab.training.runner import create_stage_strategy
@@ -98,6 +99,11 @@ def _evaluate(args: argparse.Namespace) -> int:
         DPODataset(PROCESSED_DIR, split="val")
         if args.stage == "dpo"
         else MemmapDataset(PROCESSED_DIR, args.stage, split="val")
+    )
+    validate_eval_sequence_length(
+        args.stage,
+        int(dataset.meta["seq_len"]),
+        int(engine.model.config.max_seq_len),
     )
     strategy = create_stage_strategy(args.stage)
     context = None

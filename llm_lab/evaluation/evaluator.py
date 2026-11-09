@@ -11,6 +11,8 @@ from typing import Any
 
 import torch
 
+from llm_lab.data.batching import crop_to_content, move_batch_to_device
+
 from .metrics import PERPLEXITY_LIMIT, WeightedMetrics, safe_perplexity
 
 
@@ -41,6 +43,30 @@ def _batch_weight_and_tokens(stage: str, batch) -> tuple[int, int]:
     return valid_tokens, valid_tokens
 
 
+def _model_device(model) -> torch.device:
+    """模型所在设备；评估的输入必须搬到同一设备上。"""
+    if model is None:
+        return torch.device("cpu")
+    try:
+        return next(model.parameters()).device
+    except (AttributeError, StopIteration, TypeError):
+        return torch.device("cpu")
+
+
+def validate_eval_sequence_length(stage: str, data_seq_len: int, model_max_seq_len: int) -> None:
+    """评估数据不能长于模型的位置编码上限。
+
+    训练路径会先裁掉尾部 padding 再前向，评估路径不能靠"碰巧裁到"
+    掩盖配置错误：数据 seq_len 超过模型上限时直接给出可执行的提示。
+    """
+    if int(data_seq_len) <= int(model_max_seq_len):
+        return
+    raise ValueError(
+        f"{stage} 数据 seq_len={data_seq_len} 超过模型上限 max_seq_len={model_max_seq_len}；"
+        "请使用训练时的配置（seq_len 需与数据一致），或重新运行 LLM-Lab prepare"
+    )
+
+
 class Evaluator:
     """按阶段在验证集上计算 loss / perplexity / 偏好准确率。"""
 
@@ -64,12 +90,15 @@ class Evaluator:
         total_tokens = 0
         batch_count = 0
         start = time.perf_counter()
+        device = _model_device(model)
         if model is not None:
             model.eval()
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
 
         for batch in dataloader:
+            # 先裁尾部 padding 再搬设备：减少传输量，且与训练路径同一份实现。
+            batch = move_batch_to_device(crop_to_content(batch), device)
             output = strategy.compute(model, batch, context)
             weight, tokens = _batch_weight_and_tokens(strategy.name, batch)
             aggregate.update(output.metrics, weight)
