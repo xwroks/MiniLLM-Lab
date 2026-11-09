@@ -95,17 +95,17 @@ def _load_upstream_weights(model, stage: str) -> None:
 
 
 def ensure_stage_data_matches_config(stage: str, dataset, expected_seq_len: int) -> None:
-    """训练前核对数据 seq_len 与配置一致。
+    """训练前核对数据行宽没有超过配置上界。
 
-    训练循环会裁掉尾部 padding，DPO 的参考缓存和评估路径却直接吃
-    原始行宽；两者不一致时，同一份配置会出现「pretrain/SFT 静默裁剪、
-    DPO 直接崩溃」的分裂行为。这里统一成启动即报错。
+    prepare 按「数据里实际最长的样本」存储行宽（配置里的 seq_len 只是上界），
+    所以数据比配置窄是正常的；比配置宽才说明这份数据是用更大的 seq_len
+    准备的，必须重跑 prepare——否则训练会拿到与配置不一致的样本。
     """
     data_seq_len = int(dataset.meta["seq_len"])
-    if data_seq_len != int(expected_seq_len):
+    if data_seq_len > int(expected_seq_len):
         raise ValueError(
-            f"{stage} 数据 seq_len={data_seq_len} 与配置 seq_len={expected_seq_len} 不一致；"
-            "请用同一份配置重新运行 LLM-Lab prepare（训练不会静默裁剪或补齐）"
+            f"{stage} 数据 seq_len={data_seq_len} 超过配置上界 seq_len={expected_seq_len}；"
+            "请用同一份配置重新运行 LLM-Lab prepare"
         )
 
 

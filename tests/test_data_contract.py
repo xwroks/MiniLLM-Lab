@@ -34,6 +34,13 @@ def test_training_accepts_matching_seq_len():
     ensure_stage_data_matches_config("pretrain", _Dataset(512), 512)
 
 
+def test_training_accepts_narrower_data_than_the_configured_bound():
+    """prepare 按实际最长样本存储行宽：数据比配置上界窄是正常的。"""
+    from llm_lab.training.runner import ensure_stage_data_matches_config
+
+    ensure_stage_data_matches_config("pretrain", _Dataset(45), 512)
+
+
 def test_eval_rejects_data_longer_than_model():
     from llm_lab.evaluation.evaluator import validate_eval_sequence_length
 

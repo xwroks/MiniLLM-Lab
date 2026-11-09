@@ -60,3 +60,18 @@ def test_quickstart_documents_its_own_training_loop():
     assert "llm_lab/training/engine.py" in source, (
         "quickstart 应说明生产训练引擎的位置，避免读者以为这是唯一的训练入口"
     )
+
+
+def test_quickstart_fixes_the_random_seed():
+    """quickstart 必须固定随机源。
+
+    教程 ch1 直接引用了它跑出来的 loss 数字（"200 步实测约 0.2"），
+    不固定种子的话每次数字都不同，读者会怀疑自己装错了环境。
+    """
+    source = quickstart_source()
+    assert "SEED = 42" in source, "quickstart 应定义固定的 SEED"
+    assert "torch.manual_seed(SEED)" in source, "建模型前必须播种，否则权重初始化不可复现"
+    assert "seed=SEED" in source, "生成采样也要用同一个种子"
+    assert "seed=42" in CHAPTER.read_text(encoding="utf-8"), (
+        "教程 ch1 引用的 quickstart 数字应写明依赖固定种子"
+    )

@@ -53,14 +53,25 @@ def test_validate_stage_data_passes_on_consistent_stage(tmp_path):
     assert result.details["count"] == 4
 
 
-def test_validate_stage_data_fails_on_seq_len_mismatch(tmp_path):
+def test_validate_stage_data_fails_when_data_is_wider_than_the_configured_bound(tmp_path):
+    """数据比配置上界还宽 → 必须失败（它是用更大的 seq_len 准备的）。"""
     from llm_lab.readiness.checks import validate_stage_data
 
-    processed = write_valid_stage(tmp_path, "sft")
+    processed = write_valid_stage(tmp_path, "sft", seq_len=128)
     result = validate_stage_data("sft", processed, expected_seq_len=64)
     assert result.status == "fail"
     assert "seq_len" in result.message
     assert result.remediation == "运行 LLM-Lab prepare 后重试"
+
+
+def test_validate_stage_data_accepts_narrower_rows(tmp_path):
+    """数据行宽比配置上界窄是正常的（prepare 按实际最长样本存储）。"""
+    from llm_lab.readiness.checks import validate_stage_data
+
+    processed = write_valid_stage(tmp_path, "sft", seq_len=8)
+    result = validate_stage_data("sft", processed, expected_seq_len=64)
+    assert result.status == "pass"
+    assert result.details["seq_len"] == 8
 
 
 def test_validate_stage_data_fails_on_corrupt_data_file(tmp_path):

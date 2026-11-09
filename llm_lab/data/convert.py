@@ -579,11 +579,14 @@ def convert_file(
                 record_skip(item.location, f"文本长度 {chars} < min-chars {options.min_chars}")
                 continue
 
-            key = _dedupe_key(normalized)
-            if options.dedupe and key in seen:
-                stats.duplicates += 1
-                continue
-            seen.add(key)
+            # 只有开了去重才算哈希、才记 seen：默认路径（--dedupe 是可选开关）
+            # 在几百万条的语料上白算一遍 sha256 还把哈希全存进内存，纯浪费。
+            if options.dedupe:
+                key = _dedupe_key(normalized)
+                if key in seen:
+                    stats.duplicates += 1
+                    continue
+                seen.add(key)
             stats.selected += 1
             yield normalized
 

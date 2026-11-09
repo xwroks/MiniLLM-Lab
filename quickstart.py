@@ -27,6 +27,9 @@ from llm_lab.inference import GenerationEngine, GenerationRequest
 from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
 
 SEQ_LEN = 128
+# 固定随机源：模型初始化与生成采样都用它，教程里引用的 loss 数字才可复现。
+# （不固定的话每次跑出来的曲线都不一样，读者会怀疑"是不是我哪里装错了"。）
+SEED = 42
 
 
 def build_training_example(tokens: list[int], seq_len: int, pad_id: int):
@@ -73,6 +76,11 @@ def main():
     print("[2/4] 加载 tokenizer 和创建模型...")
     tokenizer = AutoTokenizer.from_pretrained(str(ROOT_DIR / "llm_lab" / "model"))
     print(f"  tokenizer 词表大小: {len(tokenizer)}")
+
+    # 必须在建模型之前播种：权重初始化吃的就是全局随机源
+    torch.manual_seed(SEED)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(SEED)
 
     config = LLMConfig(
         hidden_size=256,
@@ -150,6 +158,7 @@ def main():
                 max_tokens=20,
                 temperature=0.5,
                 top_p=0.9,
+                seed=SEED,
             )
         )
 

@@ -34,8 +34,10 @@ def validate_stage_data(
         count, seq_len = int(meta["count"]), int(meta["seq_len"])
         if count <= 0 or seq_len <= 0:
             raise ValueError("count 和 seq_len 必须大于 0")
-        if expected_seq_len is not None and seq_len != expected_seq_len:
-            raise ValueError(f"seq_len={seq_len}，配置要求 {expected_seq_len}")
+        if expected_seq_len is not None and seq_len > expected_seq_len:
+            # 数据的行宽是「实际最长样本」，配置里的 seq_len 是上界：
+            # 数据比上界还宽，说明它是用更大的 seq_len 准备的，必须重跑。
+            raise ValueError(f"seq_len={seq_len} 超过配置上界 {expected_seq_len}")
         if (
             expected_tokenizer_fingerprint is not None
             and meta.get("tokenizer_fingerprint") != expected_tokenizer_fingerprint

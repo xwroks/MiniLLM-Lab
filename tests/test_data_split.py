@@ -46,11 +46,11 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
     assert meta["count"] == 60  # 62 条扫描，2 条空白跳过
     assert meta["skipped_count"] == 2
 
-    # 紧凑写入后磁盘大小必须与 meta["count"] 严格一致：
-    # memmap 按扫描行数预分配，若不裁剪，prepare 收尾的
-    # validate_stage_data（精确字节数校验）会直接报错
-    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == meta["count"] * 48 * 4
-    assert (tmp_path / "pretrain_labels.bin").stat().st_size == meta["count"] * 48 * 4
+    # 紧凑写入后磁盘大小必须与 meta["count"]、meta["seq_len"] 严格一致：
+    # validate_stage_data（精确字节数校验）会直接失败
+    width = int(meta["seq_len"])
+    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == meta["count"] * width * 4
+    assert (tmp_path / "pretrain_labels.bin").stat().st_size == meta["count"] * width * 4
     assert (tmp_path / "pretrain_lengths.bin").stat().st_size == meta["count"] * 4
 
     from llm_lab.readiness.checks import validate_stage_data
@@ -91,11 +91,20 @@ def test_pretrain_labels_pad_by_position(monkeypatch, tmp_path, tokenizer):
     )
     meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=64)
 
+    # 行宽按数据里实际最长的样本存储（配置的 seq_len 只是上界）
+    width = int(meta["seq_len"])
+    assert width <= 64
     input_ids = np.memmap(
-        tmp_path / "pretrain_input_ids.bin", dtype=np.int32, mode="r", shape=(meta["count"], 64)
+        tmp_path / "pretrain_input_ids.bin",
+        dtype=np.int32,
+        mode="r",
+        shape=(meta["count"], width),
     )
     labels = np.memmap(
-        tmp_path / "pretrain_labels.bin", dtype=np.int32, mode="r", shape=(meta["count"], 64)
+        tmp_path / "pretrain_labels.bin",
+        dtype=np.int32,
+        mode="r",
+        shape=(meta["count"], width),
     )
     lengths = np.memmap(
         tmp_path / "pretrain_lengths.bin", dtype=np.int32, mode="r", shape=(meta["count"],)
@@ -105,9 +114,36 @@ def test_pretrain_labels_pad_by_position(monkeypatch, tmp_path, tokenizer):
         # 长度内绝不出现 -100（真实 token 不会被误遮蔽）
         assert (labels[row, :length] != -100).all()
         # 长度之外全为 -100（padding 位置不计 loss）
-        if length < 64:
+        if length < width:
             assert (labels[row, length:] == -100).all()
             assert (input_ids[row, length:] == 0).all()  # pad_id 兜底为 0
+
+
+def test_prepare_stores_the_actual_max_width_not_the_configured_bound(
+    monkeypatch, tmp_path, tokenizer
+):
+    """prepare 按数据里实际最长的样本存储行宽，配置里的 seq_len 只是上界。
+
+    早先固定按 seq_len 存，短文本语料里九成以上的磁盘与 IO 都花在 padding 上。
+    """
+    from llm_lab.data import prepare
+
+    monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
+    source = _write_jsonl(
+        tmp_path / "raw.jsonl",
+        [{"text": f"第{i}号内容"} for i in range(10)],
+    )
+
+    meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=512)
+
+    lengths = np.fromfile(tmp_path / "pretrain_lengths.bin", dtype="<i4")
+    assert meta["configured_seq_len"] == 512
+    assert meta["seq_len"] == int(lengths.max())
+    assert meta["seq_len"] < 512
+    # 磁盘大小按实际行宽，而不是配置上界
+    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == (
+        meta["count"] * meta["seq_len"] * 4
+    )
 
 
 def test_pretrain_raises_without_bos_eos(monkeypatch, tmp_path, tokenizer):
@@ -177,10 +213,10 @@ def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer)
 
     assert meta["count"] == 2
     assert meta["skipped_count"] == 1
-    # 跳过样本后必须裁剪预分配的文件尾，否则 validate_stage_data 的
-    # 精确字节数校验会在 prepare 收尾时失败
-    assert (tmp_path / "sft_input_ids.bin").stat().st_size == meta["count"] * 32 * 4
-    assert (tmp_path / "sft_labels.bin").stat().st_size == meta["count"] * 32 * 4
+    # 磁盘大小必须与 meta 里的 count / seq_len 严格一致（行宽按实际最长样本）
+    width = int(meta["seq_len"])
+    assert (tmp_path / "sft_input_ids.bin").stat().st_size == meta["count"] * width * 4
+    assert (tmp_path / "sft_labels.bin").stat().st_size == meta["count"] * width * 4
     assert (tmp_path / "sft_lengths.bin").stat().st_size == meta["count"] * 4
 
     from llm_lab.readiness.checks import validate_stage_data
@@ -188,7 +224,10 @@ def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer)
     assert validate_stage_data("sft", tmp_path, expected_seq_len=32).status == "pass"
     # 被写下的样本 labels 必须有可计算 loss 的目标
     labels = np.memmap(
-        tmp_path / "sft_labels.bin", dtype=np.int32, mode="r", shape=(meta["count"], 32)
+        tmp_path / "sft_labels.bin",
+        dtype=np.int32,
+        mode="r",
+        shape=(meta["count"], width),
     )
     for row in range(meta["count"]):
         assert (labels[row, 1:] != -100).any()
@@ -271,9 +310,13 @@ def test_dpo_skips_pairs_with_all_masked_side(monkeypatch, tmp_path, tokenizer):
 
     assert meta["count"] == 2
     assert meta["skipped_count"] == 1
+    width = int(meta["seq_len"])
     for key in ("chosen_labels", "rejected_labels"):
         labels = np.memmap(
-            tmp_path / f"dpo_{key}.bin", dtype=np.int32, mode="r", shape=(meta["count"], 32)
+            tmp_path / f"dpo_{key}.bin",
+            dtype=np.int32,
+            mode="r",
+            shape=(meta["count"], width),
         )
         for row in range(meta["count"]):
             assert (labels[row, 1:] != -100).any()

@@ -158,16 +158,84 @@ def _pretrain_tokens(text: str, tokenizer, seq_len: int) -> list[int]:
     return tokens[:seq_len]
 
 
-def _truncate_compact(path: Path, expected_bytes: int) -> None:
-    """把预分配写入的 memmap 文件裁到实际有效行数。
+class _TokenBuffer:
+    """按样本顺序把 token 序列平铺记录下来，最后摊成定长数组。
 
-    memmap 必须按扫描行数预分配，但跳过无效样本后尾部会留下未写入的零行；
-    meta["count"] 记录的是有效行数，磁盘文件必须与之一致，否则
-    validate_stage_data 的「精确字节数」校验会在 prepare 收尾时失败。
-    调用前必须先释放 memmap 句柄（Windows 上打开的文件无法 truncate）。
+    为什么不直接预分配 (count, seq_len)：行宽取决于数据本身的最长样本，
+    扫描结束前根本不知道该分配多宽。早先固定按配置的 seq_len 存，短文本
+    语料里九成以上的磁盘与 IO 都花在 padding 上。这里先平铺（只 tokenize
+    一次），再按真实最大长度摊平。
     """
-    if path.stat().st_size > expected_bytes:
-        os.truncate(path, expected_bytes)
+
+    def __init__(self, directory: Path, prefix: str, array_count: int = 2):
+        self.directory = directory
+        # 临时文件带 .tmp 后缀：控制台的产物索引会跳过 .tmp，不会把它们当产物
+        self.paths = [directory / f".{prefix}_{index}.flat.tmp" for index in range(array_count)]
+        # 上一次 prepare 中途失败可能留下平铺临时文件，先清掉
+        for path in self.paths:
+            path.unlink(missing_ok=True)
+        self._handles = [path.open("wb") for path in self.paths]
+        self.lengths: list[int] = []
+
+    def add(self, arrays: Sequence[Sequence[int]]) -> None:
+        """追加一条样本的若干条等长数组。"""
+        length = len(arrays[0])
+        for array, handle in zip(arrays, self._handles, strict=True):
+            np.asarray(array, dtype=np.int32).tofile(handle)
+        self.lengths.append(length)
+
+    @property
+    def width(self) -> int:
+        return max(self.lengths) if self.lengths else 0
+
+    def flush(self) -> None:
+        for handle in self._handles:
+            handle.flush()
+
+    def close(self) -> None:
+        for handle in self._handles:
+            if not handle.closed:
+                handle.close()
+
+    def discard(self) -> None:
+        """关闭并删除平铺临时文件（成功或失败都要调用）。"""
+        self.close()
+        for path in self.paths:
+            path.unlink(missing_ok=True)
+
+    def scatter(
+        self,
+        count: int,
+        width: int,
+        outputs: Sequence[Path],
+        pad_values: Sequence[int],
+    ) -> None:
+        """把平铺数据摊成 (count, width) 的定长数组。
+
+        行内第 j 列有内容时写实际 token；其余列填 padding（ids 填 pad_id，
+        labels 填 -100 表示不计 loss）。
+        """
+        self.flush()
+        lengths = np.asarray(self.lengths, dtype=np.int64)
+        arrays = [
+            np.memmap(path, dtype=np.int32, mode="w+", shape=(count, width)) for path in outputs
+        ]
+        for array, pad in zip(arrays, pad_values, strict=True):
+            array[:] = pad
+        block = 65536
+        offset = 0  # 已摊平的 token 数
+        for start in range(0, count, block):
+            end = min(start + block, count)
+            block_lengths = lengths[start:end]
+            mask = np.arange(width, dtype=np.int64)[None, :] < block_lengths[:, None]
+            tokens = int(block_lengths.sum())
+            for path, array in zip(self.paths, arrays, strict=True):
+                flat = np.fromfile(path, dtype=np.int32, count=tokens, offset=offset * 4)
+                array[start:end][mask] = flat
+            offset += tokens
+        for array in arrays:
+            array.flush()
+        del arrays
 
 
 def _save_val_indices(indices: list[int], file_name: str) -> dict:
@@ -432,65 +500,61 @@ def preprocess_pretrain(
     count = count_jsonl(source_path, limit=subset_size)
     print(f"  [pretrain] 共 {count} 条样本")
 
-    # 创建 memmap 文件
+    # 创建输出文件路径（行宽稍后按真实最大长度确定）
     input_ids_path = PROCESSED_DIR / "pretrain_input_ids.bin"
     labels_path = PROCESSED_DIR / "pretrain_labels.bin"
     lengths_path = PROCESSED_DIR / "pretrain_lengths.bin"
 
-    input_ids_mm = np.memmap(input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
-    labels_mm = np.memmap(labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
-    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
-
     # 校验 tokenizer 必须有 bos/eos（缺失时给出明确报错），并取 pad id
     _, _, pad_id = _resolve_document_ids(tokenizer)
+    buffer = _TokenBuffer(PROCESSED_DIR, "pretrain")
     skipped = 0
     write_idx = 0  # 紧凑写入下标：空白文本被跳过，不占行
     val_indices = []  # 属于验证集的样本，其行号
-    for sample in tqdm(
-        iter_jsonl(source_path, limit=subset_size),
-        total=count,
-        desc="预训练数据 tokenize",
-    ):
-        text = _sample_text(sample)
+    try:
+        for sample in tqdm(
+            iter_jsonl(source_path, limit=subset_size),
+            total=count,
+            desc="预训练数据 tokenize",
+        ):
+            text = _sample_text(sample)
 
-        # 空白文本只会产出 [BOS, EOS] 的两 token 序列，不构成有效训练信号
-        if not text.strip():
-            skipped += 1
-            continue
+            # 空白文本只会产出 [BOS, EOS] 的两 token 序列，不构成有效训练信号
+            if not text.strip():
+                skipped += 1
+                continue
 
-        # tokenize（切分键复用同一份 token 序列，不重复 tokenize）
-        tokens = _pretrain_tokens(text, tokenizer, seq_len)
+            # tokenize（切分键复用同一份 token 序列，不重复 tokenize）
+            tokens = _pretrain_tokens(text, tokenizer, seq_len)
 
-        # padding 到 seq_len
-        padded = tokens + [pad_id] * (seq_len - len(tokens))
+            # labels：按「位置」而非「id 值」决定是否计算 loss
+            # （如果按值判断，恰好等于 pad_id 的真实 token 会被错误遮蔽）
+            # 这里只写有效部分，padding 区在摊平时统一填 -100。
+            buffer.add([tokens, tokens])
 
-        # labels：按「位置」而非「id 值」决定是否计算 loss
-        # （如果按值判断，恰好等于 pad_id 的真实 token 会被错误遮蔽）
-        labels = list(tokens) + [-100] * (seq_len - len(tokens))
+            if _is_val_sample(_content_key(tokens)):
+                val_indices.append(write_idx)
+            write_idx += 1
 
-        if _is_val_sample(_content_key(tokens)):
-            val_indices.append(write_idx)
+        if write_idx == 0:
+            raise ValueError(f"预训练数据有效样本数为 0（扫描 {count} 条），无法继续")
 
-        input_ids_mm[write_idx] = np.asarray(padded, dtype=np.int32)
-        labels_mm[write_idx] = np.asarray(labels, dtype=np.int32)
-        lengths_mm[write_idx] = len(tokens)
-        write_idx += 1
-
-    if write_idx == 0:
-        raise ValueError(f"预训练数据有效样本数为 0（扫描 {count} 条），无法继续")
+        # 行宽 = 实际最长样本（不会超过配置的 seq_len 上界）
+        width = buffer.width
+        buffer.scatter(write_idx, width, [input_ids_path, labels_path], [pad_id, -100])
+        lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(write_idx,))
+        lengths_mm[:] = np.asarray(buffer.lengths, dtype=np.int32)
+        lengths_mm.flush()
+        del lengths_mm
+    finally:
+        buffer.discard()
 
     if skipped > 0:
         print(f"  [pretrain] 跳过了 {skipped} 条空白文本")
-    print(f"  [pretrain] 有效写入 {write_idx} 条（共扫描 {count} 条）")
-
-    input_ids_mm.flush()
-    labels_mm.flush()
-    lengths_mm.flush()
-    # 释放 memmap 句柄后把文件裁到有效行数（Windows 上必须）
-    del input_ids_mm, labels_mm, lengths_mm
-    _truncate_compact(input_ids_path, write_idx * seq_len * 4)
-    _truncate_compact(labels_path, write_idx * seq_len * 4)
-    _truncate_compact(lengths_path, write_idx * 4)
+    print(
+        f"  [pretrain] 有效写入 {write_idx} 条（共扫描 {count} 条），"
+        f"行宽 {width}（配置上界 {seq_len}）"
+    )
 
     if write_idx > 20 and len(val_indices) == 0:
         print("  [pretrain] ⚠ 验证集为空（样本过少），评估将不可用")
@@ -501,7 +565,8 @@ def preprocess_pretrain(
         "count": write_idx,
         "valid_count": write_idx,
         "skipped_count": skipped,
-        "seq_len": seq_len,
+        "seq_len": width,
+        "configured_seq_len": seq_len,
         "source": source_path.name,
         "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
@@ -557,9 +622,8 @@ def preprocess_sft(
     labels_path = PROCESSED_DIR / "sft_labels.bin"
     lengths_path = PROCESSED_DIR / "sft_lengths.bin"
 
-    input_ids_mm = np.memmap(input_ids_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
-    labels_mm = np.memmap(labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
-    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
+    pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+    buffer = _TokenBuffer(PROCESSED_DIR, "sft")
 
     skipped = 0
     write_idx = 0  # 紧凑写入下标：被跳过的无效样本不占行，避免全零行污染训练
@@ -635,7 +699,6 @@ def preprocess_sft(
         # 截断
         all_input_ids = all_input_ids[:seq_len]
         all_labels = all_labels[:seq_len]
-        actual_len = len(all_input_ids)
 
         # 截断可能把 assistant 回复整个切掉（长 prompt 场景），labels 全为 -100。
         # 训练侧要求 labels[:, 1:] 至少有一个有效目标（logits 需要移一位才能对齐），
@@ -644,17 +707,11 @@ def preprocess_sft(
             skipped += 1
             continue
 
-        # padding
-        pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
-        padded_input = all_input_ids + [pad_id] * (seq_len - actual_len)
-        padded_labels = all_labels + [-100] * (seq_len - actual_len)
-
         if _is_val_sample(_content_key(all_input_ids)):
             val_indices.append(write_idx)
 
-        input_ids_mm[write_idx] = np.asarray(padded_input, dtype=np.int32)
-        labels_mm[write_idx] = np.asarray(padded_labels, dtype=np.int32)
-        lengths_mm[write_idx] = actual_len
+        # 只写有效部分，padding 区在摊平时统一填（ids 用 pad_id，labels 用 -100）
+        buffer.add([all_input_ids, all_labels])
         write_idx += 1
 
     if write_idx == 0:
@@ -662,19 +719,16 @@ def preprocess_sft(
 
     if skipped > 0:
         print(f"  [sft] 跳过了 {skipped} 条无效样本（空对话/前缀错位/labels 全被截断）")
-    print(f"  [sft] 有效写入 {write_idx} 条（共扫描 {count} 条）")
-
-    input_ids_mm.flush()
-    labels_mm.flush()
+    width = buffer.width
+    buffer.scatter(write_idx, width, [input_ids_path, labels_path], [pad_id, -100])
+    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(write_idx,))
+    lengths_mm[:] = np.asarray(buffer.lengths, dtype=np.int32)
     lengths_mm.flush()
-    # memmap 物理文件按扫描总行数 count 预分配，紧凑写入后裁到 write_idx 行：
-    # meta["count"] 只记录有效样本数，validate_stage_data 会用
-    # count*seq_len*4 做精确字节数校验，尾部空洞零行必须去掉。
-    # Windows 上先释放 memmap 句柄再 truncate。
-    del input_ids_mm, labels_mm, lengths_mm
-    _truncate_compact(input_ids_path, write_idx * seq_len * 4)
-    _truncate_compact(labels_path, write_idx * seq_len * 4)
-    _truncate_compact(lengths_path, write_idx * 4)
+    del lengths_mm
+    buffer.discard()
+    print(
+        f"  [sft] 有效写入 {write_idx} 条（共扫描 {count} 条），行宽 {width}（配置上界 {seq_len}）"
+    )
 
     meta = {
         "format_version": 1,
@@ -682,7 +736,8 @@ def preprocess_sft(
         "count": write_idx,
         "valid_count": write_idx,
         "skipped_count": skipped,
-        "seq_len": seq_len,
+        "seq_len": width,
+        "configured_seq_len": seq_len,
         "source": source_path.name,
         "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
@@ -742,21 +797,9 @@ def preprocess_dpo(
     rejected_labels_path = PROCESSED_DIR / "dpo_rejected_labels.bin"
     lengths_path = PROCESSED_DIR / "dpo_lengths.bin"
 
-    chosen_input_mm = np.memmap(
-        chosen_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
-    chosen_labels_mm = np.memmap(
-        chosen_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
-    rejected_input_mm = np.memmap(
-        rejected_input_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
-    rejected_labels_mm = np.memmap(
-        rejected_labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len)
-    )
-    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
-
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+    chosen_buffer = _TokenBuffer(PROCESSED_DIR, "dpo_chosen")
+    rejected_buffer = _TokenBuffer(PROCESSED_DIR, "dpo_rejected")
     skipped = 0
     write_idx = 0  # 紧凑写入下标：格式不符被跳过的样本不占行，避免零行进入 DPO 损失
     val_indices = []  # 属于验证集的偏好对行号（chosen/rejected 共用同一 split）
@@ -779,13 +822,10 @@ def preprocess_dpo(
         # prompt 部分 labels=-100，response 部分正常
         labels = [-100] * len(prompt_tokens) + response_tokens
 
-        # 截断 + padding
+        # 截断（padding 区在摊平时统一填）
         input_ids = input_ids[:seq_len]
         labels = labels[:seq_len]
-        actual_len = len(input_ids)
-        input_ids = input_ids + [pad_id] * (seq_len - actual_len)
-        labels = labels + [-100] * (seq_len - actual_len)
-        return input_ids, labels, actual_len
+        return input_ids, labels, len(input_ids)
 
     for sample in tqdm(
         iter_jsonl(source_path, limit=subset_size),
@@ -816,11 +856,8 @@ def preprocess_dpo(
         if _is_val_sample(_content_key(chosen_input) + _content_key(rejected_input)):
             val_indices.append(write_idx)
 
-        chosen_input_mm[write_idx] = np.asarray(chosen_input, dtype=np.int32)
-        chosen_labels_mm[write_idx] = np.asarray(chosen_labels, dtype=np.int32)
-        rejected_input_mm[write_idx] = np.asarray(rejected_input, dtype=np.int32)
-        rejected_labels_mm[write_idx] = np.asarray(rejected_labels, dtype=np.int32)
-        lengths_mm[write_idx] = max(chosen_len, rejected_len)
+        chosen_buffer.add([chosen_input, chosen_labels])
+        rejected_buffer.add([rejected_input, rejected_labels])
         write_idx += 1
 
     if write_idx == 0:
@@ -828,19 +865,25 @@ def preprocess_dpo(
 
     if skipped > 0:
         print(f"  [dpo] 跳过了 {skipped} 条无效偏好对（格式不符/labels 全被截断）")
-    print(f"  [dpo] 有效写入 {write_idx} 条（共扫描 {count} 条）")
 
-    for mm in [chosen_input_mm, chosen_labels_mm, rejected_input_mm, rejected_labels_mm]:
-        mm.flush()
+    # 四个文件共用同一个行宽（数据集按单一 seq_len 读取）
+    width = max(chosen_buffer.width, rejected_buffer.width)
+    chosen_buffer.scatter(write_idx, width, [chosen_input_path, chosen_labels_path], [pad_id, -100])
+    rejected_buffer.scatter(
+        write_idx, width, [rejected_input_path, rejected_labels_path], [pad_id, -100]
+    )
+    lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(write_idx,))
+    lengths_mm[:] = np.maximum(
+        np.asarray(chosen_buffer.lengths, dtype=np.int32),
+        np.asarray(rejected_buffer.lengths, dtype=np.int32),
+    )
     lengths_mm.flush()
-    # 同 SFT：裁到 write_idx 行，使磁盘大小与 meta["count"] 严格一致；
-    # 先释放 4 个 memmap 句柄再 truncate（Windows 文件锁）
-    del chosen_input_mm, chosen_labels_mm, rejected_input_mm, rejected_labels_mm, lengths_mm
-    _truncate_compact(chosen_input_path, write_idx * seq_len * 4)
-    _truncate_compact(chosen_labels_path, write_idx * seq_len * 4)
-    _truncate_compact(rejected_input_path, write_idx * seq_len * 4)
-    _truncate_compact(rejected_labels_path, write_idx * seq_len * 4)
-    _truncate_compact(lengths_path, write_idx * 4)
+    del lengths_mm
+    chosen_buffer.discard()
+    rejected_buffer.discard()
+    print(
+        f"  [dpo] 有效写入 {write_idx} 条（共扫描 {count} 条），行宽 {width}（配置上界 {seq_len}）"
+    )
 
     meta = {
         "format_version": 1,
@@ -848,7 +891,8 @@ def preprocess_dpo(
         "count": write_idx,
         "valid_count": write_idx,
         "skipped_count": skipped,
-        "seq_len": seq_len,
+        "seq_len": width,
+        "configured_seq_len": seq_len,
         "source": source_path.name,
         "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),

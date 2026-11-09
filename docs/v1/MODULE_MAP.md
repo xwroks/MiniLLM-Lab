@@ -79,10 +79,10 @@
 | `llm_lab/console/workers/train.py` | 124 | 训练任务到统一训练核心的轻量适配器 | 36 · 最小可运行 |
 | `llm_lab/data/__init__.py` | 27 | 数据清单与 Dataset；重型 Torch Dataset 按需加载 | 35 · 架构与分层 |
 | `llm_lab/data/batching.py` | 130 | 确定性、可恢复的局部长度分桶 | 37 · 数据管线 |
-| `llm_lab/data/convert.py` | 741 | 把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式 | 37 · 数据管线 |
+| `llm_lab/data/convert.py` | 744 | 把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式 | 37 · 数据管线 |
 | `llm_lab/data/datasets.py` | 177 | 基于 memmap 的训练数据集 | 37 · 数据管线 |
 | `llm_lab/data/manifest.py` | 89 | 版本化预处理数据清单 | 37 · 数据管线 |
-| `llm_lab/data/prepare.py` | 1009 | 数据预处理模块 | 16 · 分词器与词表 |
+| `llm_lab/data/prepare.py` | 1053 | 数据预处理模块 | 16 · 分词器与词表 |
 | `llm_lab/data/synthetic.py` | 110 | 生成极小规模的合成语料，让完整三阶段流程能在几分钟内跑通 | 37 · 数据管线 |
 | `llm_lab/evaluation/__init__.py` | 15 | 统一评估接口 | 35 · 架构与分层 |
 | `llm_lab/evaluation/benchmark.py` | 116 | 可重复、可解释的资源基准 | 40 · 评估与指标 |
@@ -95,7 +95,7 @@
 | `llm_lab/model/__init__.py` | 6 | 模型定义：Transformer 架构与配套 tokenizer 资源 | 35 · 架构与分层 |
 | `llm_lab/model/architecture.py` | 713 | 教学版 Transformer 模型架构 | 15 · Transformer 架构 |
 | `llm_lab/readiness/__init__.py` | 21 | 跨平台环境诊断与训练就绪检查 | 35 · 架构与分层 |
-| `llm_lab/readiness/checks.py` | 142 | 无副作用的训练就绪检查 | 36 · 最小可运行 |
+| `llm_lab/readiness/checks.py` | 144 | 无副作用的训练就绪检查 | 36 · 最小可运行 |
 | `llm_lab/readiness/doctor.py` | 137 | 可打包的环境诊断入口 | 36 · 最小可运行 |
 | `llm_lab/readiness/models.py` | 49 | 训练就绪报告的数据模型 | 42 · 控制面 |
 | `llm_lab/readiness/ready.py` | 120 | 按训练阶段聚合正式训练就绪报告 | 36 · 最小可运行 |

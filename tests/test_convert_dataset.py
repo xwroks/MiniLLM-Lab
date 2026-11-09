@@ -49,6 +49,28 @@ def test_pretrain_skips_blank_and_dedupes(tmp_path):
     assert read_jsonl(output) == [{"text": "第一条"}, {"text": "第二条"}]
 
 
+def test_without_dedupe_repeated_records_are_kept(tmp_path):
+    """默认不开 --dedupe：重复记录必须原样保留。
+
+    开启去重时才计算哈希并记录 seen；关闭时不做这些额外工作。
+    """
+    source = write_jsonl(
+        tmp_path / "pre.jsonl",
+        [{"text": "重复"}, {"text": "重复"}, {"text": "另一条"}],
+    )
+    output = tmp_path / "out.jsonl"
+
+    stats = convert_file(
+        source,
+        output,
+        options=ConversionOptions(stage="pretrain", dedupe=False),
+    )
+
+    assert stats.selected == 3
+    assert stats.duplicates == 0
+    assert read_jsonl(output) == [{"text": "重复"}, {"text": "重复"}, {"text": "另一条"}]
+
+
 def test_pretrain_reads_bom_and_limit_stops_early(tmp_path):
     source = write_jsonl(
         tmp_path / "pre.jsonl",

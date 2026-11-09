@@ -256,7 +256,7 @@ LLM-Lab/
 │
 ├── console/                # 前端控制台源码（React + Vite + Vitest）
 │
-├── tests/                  # 全量测试（650+ 用例）
+├── tests/                  # 全量测试（700+ 用例）
 ├── scripts/                # Windows BAT + Linux SH 脚本
 │
 ├── runs/                   # 实验记录（自动生成）
