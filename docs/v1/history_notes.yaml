@@ -459,3 +459,8 @@
   date: null
   sha: null
   note: 全量测试并行化：BLAS 线程固定为 1，worker 数按 CPU 与内存自动计算
+
+- version: "1.26.44"
+  date: null
+  sha: null
+  note: 修复 GPU 评估设备不匹配、训练/评估 seq_len 契约缺失、训练无进度输出
