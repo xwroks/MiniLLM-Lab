@@ -163,7 +163,7 @@ uv run LLM-Lab console
 | **SFT loss mask** | SFT 只对 assistant 回复算 loss，不学问句 | `llm_lab/data/prepare.py` 的 `preprocess_sft()` |
 | **DPO 参考缓存** | 首次用冻结 ref 计算分数，之后只驻留 policy | `llm_lab/training/reference_cache.py`、`strategies.py` |
 | **OOM 自动降级** | 从完整恢复点重试并逐级缩小物理计算块，逻辑 batch 不变 | `llm_lab/training/trainer.py` |
-| **样本记录** | 每隔几步生成文本，存到 `runs/.../samples.txt` | `llm_lab/training/engine.py` 的 `train_loop()` |
+| **样本记录** | 教学版循环每隔几步生成文本，存到 `runs/.../samples.txt`；统一训练入口保存指标与摘要 | `llm_lab/training/engine.py` 的 `train_loop()` |
 
 ---
 

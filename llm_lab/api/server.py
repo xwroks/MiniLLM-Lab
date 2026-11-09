@@ -46,7 +46,27 @@ def load_generation_engine(
         )
     )
     if selected is not None:
-        model.load_state_dict(torch.load(selected, map_location="cpu", weights_only=True))
+        state = torch.load(selected, map_location="cpu", weights_only=True)
+        try:
+            model.load_state_dict(state)
+        except RuntimeError as exc:
+            details = [line.strip() for line in str(exc).splitlines() if line.strip()]
+            interesting = next(
+                (
+                    line
+                    for line in details
+                    if line.startswith(("size mismatch", "Missing key", "Unexpected key"))
+                ),
+                details[0] if details else type(exc).__name__,
+            )
+            remaining = len(details) - 1
+            suffix = f"（另有 {remaining} 行不匹配详情）" if remaining > 0 else ""
+            raise ValueError(
+                f"checkpoint {selected} 与当前模型结构不匹配；"
+                "请用训练该 checkpoint 时的配置（--config）重新运行，"
+                "或把 user_config.yaml 的 model.size_preset / model.custom 调整成同一结构。"
+                f"首个不匹配: {interesting}{suffix}"
+            ) from exc
     else:
         print("警告：未找到 checkpoint，服务使用随机初始化模型")
     device = resolve_device(detect_hardware(), config.hardware.device)

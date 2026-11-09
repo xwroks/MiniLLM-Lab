@@ -39,8 +39,6 @@ class RunArtifacts:
         (path / "checkpoints").mkdir()
         instance = cls(path, run_id, stage)
         instance.write_json("environment.json", instance._environment())
-        instance.write_json("metrics.json", {})
-        instance.write_json("samples.json", [])
         instance.finish("running")
         return instance
 
@@ -57,6 +55,9 @@ class RunArtifacts:
         return target
 
     def finish(self, status: str, error: BaseException | None = None, **details) -> None:
+        # metrics 是「最终指标」：summary.json 里保留一份（兼容既有读取方），
+        # 同时单独落到 metrics.json，避免出现「一个为空、一个有值」的语义冲突。
+        metrics = details.get("metrics")
         summary = {
             "run_id": self.run_id,
             "stage": self.stage,
@@ -69,6 +70,8 @@ class RunArtifacts:
         if error is not None:
             summary.update(error_type=type(error).__name__, error=str(error))
         self.write_json("summary.json", summary)
+        if metrics is not None:
+            self.write_json("metrics.json", metrics)
 
     def __enter__(self):
         self.finish("running")

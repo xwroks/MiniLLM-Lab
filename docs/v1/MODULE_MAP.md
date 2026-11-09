@@ -24,7 +24,7 @@
 | `llm_lab/api/__init__.py` | 6 | HTTP 服务公开接口 | 35 · 架构与分层 |
 | `llm_lab/api/app.py` | 197 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
 | `llm_lab/api/schemas.py` | 47 | Chat Completions 子集的数据模型 | 41 · 推理服务 |
-| `llm_lab/api/server.py` | 132 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
+| `llm_lab/api/server.py` | 152 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
 | `llm_lab/cli.py` | 364 | LLM-Lab 的统一命令行入口 | 36 · 最小可运行 |
 | `llm_lab/config/__init__.py` | 34 | 类型化配置公开接口（兼容层） | 35 · 架构与分层 |
 | `llm_lab/console/__init__.py` | 1 | LLM-Lab 本地训练控制台 | 35 · 架构与分层 |
@@ -103,7 +103,7 @@
 | `llm_lab/runtime/__init__.py` | 5 | 运行时资源策略 | 35 · 架构与分层 |
 | `llm_lab/runtime/profiles.py` | 104 | 确定性的低资源运行档位 | 36 · 最小可运行 |
 | `llm_lab/training/__init__.py` | 52 | 统一训练核心公开接口 | 35 · 架构与分层 |
-| `llm_lab/training/artifacts.py` | 120 | 唯一、原子、可复现的运行产物目录 | 42 · 控制面 |
+| `llm_lab/training/artifacts.py` | 123 | 唯一、原子、可复现的运行产物目录 | 42 · 控制面 |
 | `llm_lab/training/checkpoints.py` | 210 | 版本化、原子、可精确恢复的 checkpoint | 39 · 检查点与恢复 |
 | `llm_lab/training/control.py` | 62 | 训练更新边界上的外部控制协议 | 39 · 检查点与恢复 |
 | `llm_lab/training/engine.py` | 812 | 训练工具模块（公共） | 18 · 预训练 Pretrain |

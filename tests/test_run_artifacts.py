@@ -53,10 +53,27 @@ def test_lifecycle_records_failure_interrupt_and_environment():
         assert summary["status"] == "interrupted"
 
 
+def test_metrics_are_written_on_finish_instead_of_empty_placeholder():
+    from llm_lab.training.artifacts import RunArtifacts
+
+    with tempfile.TemporaryDirectory() as directory:
+        run = RunArtifacts.create(directory, "pretrain")
+        # 启动时不再创建空的 metrics.json / samples.json
+        assert not (run.path / "metrics.json").exists()
+        assert not (run.path / "samples.json").exists()
+
+        run.finish("completed", update_step=3, metrics={"loss": 1.5})
+
+        assert json.loads((run.path / "metrics.json").read_text("utf-8")) == {"loss": 1.5}
+        summary = json.loads((run.path / "summary.json").read_text("utf-8"))
+        assert summary["metrics"] == {"loss": 1.5}
+
+
 if __name__ == "__main__":
     tests = [
         test_run_directories_are_unique_and_atomic_json_is_preserved,
         test_lifecycle_records_failure_interrupt_and_environment,
+        test_metrics_are_written_on_finish_instead_of_empty_placeholder,
     ]
     for test in tests:
         test()
