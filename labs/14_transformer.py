@@ -18,7 +18,7 @@ import time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 class MiniMHA(nn.Module):
@@ -227,10 +227,34 @@ def main():
     print(f"  LayerNorm ×2:        {norm_params:,}（{norm_params / layer_params:.1%}）")
     print(f"  单层合计:            {layer_params:,}（100.0%）")
     print()
-    print("  核对公式（忽略 bias 与 LayerNorm 的近似值）：")
-    print(f"    注意力 4×d_model² = 4×{d_model}² = {4 * d_model * d_model:,}")
-    print(f"    FFN    2×d_model×4d_model = 8×{d_model}² = {8 * d_model * d_model:,}")
+    print(
+        "  核对公式（权重部分；每个 Linear 还有 bias：4d_model² 是纯权重，实际多为 +5×d_model）："
+    )
+    print(f"    注意力 权重 4×d_model² = 4×{d_model}² = {4 * d_model * d_model:,}")
+    print(f"    FFN    权重 2×d_model×4d_model = 8×{d_model}² = {8 * d_model * d_model:,}")
+    print(
+        f"    实际 FFN  {ffn_params:,}（= {8 * d_model * d_model:,} 权重 + {ffn_params - 8 * d_model * d_model:,} bias）"
+    )
+    print(
+        f"    实际注意力 {attn_params:,}（本 lab 的 Q/K/V/Wo 用 bias=False，所以与权重公式完全相等）"
+    )
     print()
+    # 上面的公式直接与真实参数量核对：Q/K/V/Wo 无 bias，FFN 的两个 Linear 有 bias
+    check(
+        attn_params == 4 * d_model * d_model,
+        "注意力参数量 = 4×d_model²（Q/K/V/Wo 各一个方阵，无 bias）",
+    )
+    check(
+        ffn_params == 8 * d_model * d_model + 5 * d_model,
+        "FFN 参数量 = 8×d_model²（权重） + 5×d_model（两个 Linear 的 bias）",
+    )
+    check(
+        layer_params == attn_params + ffn_params + norm_params,
+        "单层合计 = 注意力 + FFN + 两个 LayerNorm，没有漏项",
+    )
+    check(
+        tuple(layer_out.shape) == tuple(x.shape), "Transformer 层输出形状与输入完全一致（可堆叠）"
+    )
     print(
         f"  单层单次前向耗时: {time_forward(layer, x) * 1000:.3f} ms"
         f"（batch={batch}, seq={seq_len}）"

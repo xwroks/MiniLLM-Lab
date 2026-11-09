@@ -164,7 +164,11 @@ def test_every_lab_has_a_numeric_contract():
 
 
 def test_self_check_helper_is_actually_used():
-    """`labs/_common.check` 不能是死代码：至少有 lab 在用它做自校验。"""
+    """`labs/_common.check` 不能是死代码：必须有足够多的 lab 做自校验。
+
+    check() 会在断言不成立时以非零码退出——这是把「你应该看到」从人工目测
+    变成机器可验证的唯一手段。门槛设为当前实际覆盖数，只允许增加不允许减少。
+    """
     users = []
     for path in sorted(LABS.glob("*.py")):
         if path.name in {"__init__.py", "_common.py"}:
@@ -173,7 +177,7 @@ def test_self_check_helper_is_actually_used():
         if re.search(r"(?<![\w.])check\(", text):
             users.append(path.name)
     assert users, "没有 lab 使用 check()，它成了死代码"
-    assert len(users) >= 8, f"只有 {len(users)} 个 lab 做了自校验，覆盖太少: {users}"
+    assert len(users) >= 23, f"只有 {len(users)} 个 lab 做了自校验，不得少于 23 个: {users}"
 
 
 @pytest.mark.parametrize("name", sorted(CONTRACTS), ids=lambda name: name)

@@ -16,7 +16,7 @@ import time
 
 import torch
 import torch.nn.functional as F
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def sliding_window_weights(query: torch.Tensor, key: torch.Tensor, window: int) -> torch.Tensor:
@@ -49,6 +49,19 @@ def main():
     print("  序列从 512 涨到 8192（16 倍），完整矩阵的显存涨了 256 倍。")
     print("  滑动窗口只保留最近 64 个位置，显存随 n 线性增长。")
     print()
+    # 上面的结论直接在这里机器校验：平方增长 vs 线性增长
+    full_small = 512 * 512 * 2 / 1024**2
+    full_large = 8192 * 8192 * 2 / 1024**2
+    window_small = 512 * 64 * 2 / 1024**2
+    window_large = 8192 * 64 * 2 / 1024**2
+    check(
+        abs(full_large / full_small - 256) < 1,
+        "完整注意力的显存随序列长度平方增长（16 倍长度 → 256 倍显存）",
+    )
+    check(
+        abs(window_large / window_small - 16) < 0.1,
+        "滑动窗口的显存随序列长度线性增长（16 倍长度 → 16 倍显存）",
+    )
 
     # [2] 两种注意力的权重对比
     print("[2] 完整注意力 vs 滑动窗口注意力")
@@ -72,6 +85,15 @@ def main():
     show("滑动窗口（只看最近 3 个位置）", window)
     print("  窗口外的权重为 0：不是「不重要」，而是根本不算、不存。")
     print()
+    # 滑动窗口必须真的是带状的：窗口外严格为 0
+    positions = window.shape[0]
+    outside = sum(
+        1
+        for i in range(positions)
+        for j in range(positions)
+        if abs(i - j) > 3 and window[i, j] != 0
+    )
+    check(outside == 0, "滑动窗口权重是带状的，窗口外严格为 0")
 
     # [3] 实测一次完整注意力的耗时与显存
     print("[3] 实测：完整注意力在长序列下的耗时")

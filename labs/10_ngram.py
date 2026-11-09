@@ -13,7 +13,7 @@ Lab 10: N-gram 语言模型——大模型的祖先
 
 from collections import defaultdict
 
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def main():
@@ -67,6 +67,11 @@ def main():
     print("  预测: P(吃 | 喜欢) = 2/3 = 67%")
     print("  比 Unigram 聪明了，会看上下文了！")
     print()
+    # 硬编码的预测值必须与真实统计一致
+    check(
+        bigram["喜欢"]["吃"] == 2 and sum(bigram["喜欢"].values()) == 3,
+        "P(吃 | 喜欢) = 2/3 与语料统计一致",
+    )
 
     # [4] Trigram
     print("[4] Trigram——看前两个词")
@@ -83,8 +88,18 @@ def main():
         print(f"    {' '.join(prev)} → {next_str}")
     print()
     print("  预测: P(苹果 | 喜欢 吃) = 1/2 = 50%")
-    print("  看得更远，预测更准。")
+    print("  Trigram 能看到两个词的上下文：同样的「吃」，前面是「喜欢」时")
+    print("  苹果和香蕉各出现一次，所以单看这两个词仍然无法消歧——")
+    print("  这正是 N-gram 的天花板：它只能数频次，不理解语义。")
     print()
+    check(
+        trigram[("喜欢", "吃")]["苹果"] == 1 and sum(trigram[("喜欢", "吃")].values()) == 2,
+        "P(苹果 | 喜欢 吃) = 1/2 与语料统计一致",
+    )
+    check(
+        len(trigram[("喜欢", "吃")]) == 2,
+        "「喜欢 吃」后面有苹果/香蕉两种可能，说明更长的上下文并未消歧",
+    )
 
     # [5] N-gram 的局限
     print("[5] N-gram 的局限")

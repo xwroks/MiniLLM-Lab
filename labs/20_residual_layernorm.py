@@ -13,7 +13,7 @@ Lab 20: 残差连接与 LayerNorm
 
 import torch
 import torch.nn as nn
-from _common import banner, configure_console_output, key_points, next_step
+from _common import banner, check, configure_console_output, key_points, next_step
 
 
 class Block(nn.Module):
@@ -82,23 +82,30 @@ def main():
 
     print("[1] 同一任务、同一初始化，只改结构")
     print()
-    run_case("裸堆叠（无残差）", False, False, inputs, targets)
-    run_case("仅残差", True, False, inputs, targets)
-    run_case("残差 + LayerNorm", True, True, inputs, targets)
+    plain_grad, plain_loss = run_case("裸堆叠（无残差）", False, False, inputs, targets)
+    residual_grad, residual_loss = run_case("仅残差", True, False, inputs, targets)
+    normed_grad, normed_loss = run_case("残差 + LayerNorm", True, True, inputs, targets)
     print()
     print("  没有残差时，梯度要穿过 40 层连乘，首层梯度通常明显更小；")
     print("  残差提供了一条「直通」路径，让梯度可以直接回传。")
     print("  LayerNorm 则把每层输入拉回稳定尺度，避免激活值爆炸/消失。")
     print()
 
+    # 这一段就是上面「你应该看到」的机器校验：结论漂移时以非零码退出
+    check(plain_grad < 1e-3, "裸堆叠的首层梯度几乎传不回去（< 1e-3）")
+    check(residual_grad > plain_grad * 100, "加残差后首层梯度明显恢复（> 100 倍）")
+    check(residual_loss < plain_loss, "加残差后最终 loss 更低")
+
     # [2] 激活值尺度：LayerNorm 的作用
     print("[2] LayerNorm 如何稳定激活尺度")
     print()
     torch.manual_seed(1)
     x = torch.randn(64, 32)
+    normed_stds = []
     for scale in (1.0, 50.0):
         raw = x * scale
         normed = nn.LayerNorm(32)(raw)
+        normed_stds.append(float(normed.detach().std()))
         print(
             f"  输入放大 {scale:>4.0f} 倍：原始激活 std={raw.std().item():8.3f}，"
             f"LayerNorm 后 std={normed.std().item():.3f}"
@@ -107,6 +114,7 @@ def main():
     print("  LayerNorm 对每个样本做归一化：减均值、除标准差，再缩放平移。")
     print("  所以无论上一层输出多大，下一层看到的尺度都差不多。")
     print()
+    check(all(abs(value - 1.0) < 0.05 for value in normed_stds), "LayerNorm 后 std 稳定在 1 附近")
 
     # [3] 自检
     print("=" * 60)
