@@ -32,7 +32,9 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] pytest
-uv run pytest -q
+set "PYTEST_PARALLEL="
+for /f "delims=" %%I in ('uv run python scripts\pytest_workers.py') do set "PYTEST_PARALLEL=%%I"
+uv run pytest -q %PYTEST_PARALLEL% %LLM_LAB_PYTEST_ARGS%
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 

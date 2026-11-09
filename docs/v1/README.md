@@ -134,6 +134,26 @@ uv run python scripts\check_changed.py
 只有当本次改动全是文档时，它才会跳过最慢的 lab 数值契约与可复现性测试；
 只要沾到代码或配置，就照常跑全量。
 
+### 并行执行
+
+全量测试默认并行，worker 数由 `scripts/pytest_workers.py` 按 **CPU 与内存**
+算出（24 核 / 31.5GB 的机器上是 16 个）。实测 292 秒 → 70 秒，用例一个不少。
+
+```bat
+set LLM_LAB_PYTEST_JOBS=serial   :: 退回串行
+set LLM_LAB_PYTEST_JOBS=8        :: 指定 8 个 worker
+```
+
+**不要直接用 `-n auto`**：auto 等于逻辑核数，而每个 worker 都要加载一份
+PyTorch（约 1.5GB 常驻）。24 个 worker 会把内存打满，表现为
+`WinError 1455 页面文件太小` 和大面积假失败。
+
+`tests/conftest.py` 把 BLAS 线程数固定成 1，理由是 lab 的可复现性契约依赖
+"同样的输入得到同样的输出"：多线程 BLAS 的浮点累加顺序随调度变化，并行时
+会让契约漂移。固定之后串行与并行结果完全一致，CI 与本地不会出现同一份代码
+两种结论。实测固定后串行不升反降——这些用例的瓶颈是 `import torch` 的加载
+开销，不是矩阵计算。
+
 ## 站点版本号
 
 站点版本保存在 `VERSION`，格式 `X.Y.Z`，显示在侧栏与首页作者行下方。

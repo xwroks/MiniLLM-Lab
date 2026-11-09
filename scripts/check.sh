@@ -21,7 +21,8 @@ echo "[3/12] ruff format check"
 uv run ruff format --check .
 
 echo "[4/12] pytest"
-uv run pytest -q
+PYTEST_PARALLEL="$(uv run python scripts/pytest_workers.py)"
+uv run pytest -q $PYTEST_PARALLEL ${LLM_LAB_PYTEST_ARGS:-}
 
 echo "[5/12] docs link and anchor audit"
 uv run python scripts/audit/check_links.py

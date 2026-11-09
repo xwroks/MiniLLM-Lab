@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -166,6 +167,20 @@ def main() -> None:
     ]
 
     pytest_command = ["uv", "run", "pytest", "-q", "--deselect", TAG_TEST]
+    # 并行：worker 数由 scripts/pytest_workers.py 按 CPU 与内存算出，
+    # 避免 -n auto 在大内存/小内存机器上忽快忽慢或直接打爆内存。
+    try:
+        parallel = capture(["uv", "run", "python", "scripts/pytest_workers.py"]).split()
+    except subprocess.CalledProcessError:
+        parallel = []
+    if parallel:
+        pytest_command += parallel
+        print(f"[pytest] 并行参数: {' '.join(parallel)}")
+    # 可选追加：LLM_LAB_PYTEST_ARGS="-p no:cacheprovider" 之类。
+    extra = os.environ.get("LLM_LAB_PYTEST_ARGS", "").split()
+    if extra:
+        pytest_command += extra
+        print(f"[pytest] 追加参数: {' '.join(extra)}")
     if args.fast:
         files = changed_files()
         if fast_is_safe(files):

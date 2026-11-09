@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -69,3 +70,45 @@ def test_check_sh_matches_check_bat_steps():
     # 路径分隔符不同：批处理用反斜杠，Shell 用正斜杠
     assert "docs\\build\\build.py" in bat
     assert "docs/build/build.py" in sh
+
+
+def test_pytest_parallel_is_bounded_by_cpu_and_memory():
+    """并行 worker 数必须同时受 CPU 与内存约束，不能用 -n auto。
+
+    每个 worker 都要加载一份 PyTorch（约 1.5GB 常驻）；按核数直接拉满会在
+    内存不够的机器上直接打爆（WinError 1455），表现为大面积假失败。
+    """
+    script = ROOT / "scripts" / "pytest_workers.py"
+    assert script.is_file(), "仓库缺少 scripts/pytest_workers.py"
+
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("pytest_workers_probe", script)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    assert module.MAX_WORKERS <= 16, "并行上限必须留出内存余量"
+    assert module.MEMORY_PER_WORKER_GB >= 1.0, "每个 worker 的内存估算过低"
+
+    workers = module.recommended_workers()
+    assert 2 <= workers <= module.MAX_WORKERS
+    assert workers <= (os.cpu_count() or 2), "worker 数不能超过 CPU 核数"
+    assert workers <= int(module.total_memory_gb() / module.MEMORY_PER_WORKER_GB), (
+        "worker 数不能超过内存能支撑的上限"
+    )
+
+    # 两个门禁脚本都必须走同一个计算入口，不能各自写死 -n
+    for path in (ROOT / "scripts" / "check.bat", ROOT / "scripts" / "check.sh"):
+        assert "pytest_workers.py" in path.read_text(encoding="utf-8"), (
+            f"{path.name} 必须用 scripts/pytest_workers.py 计算并行度"
+        )
+
+
+def test_blas_threads_are_pinned_for_reproducibility():
+    """BLAS 线程数必须固定，否则并行时 lab 的浮点结论会漂移。"""
+    conftest = (ROOT / "tests" / "conftest.py").read_text(encoding="utf-8")
+    for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        assert f'setdefault("{variable}", "1")' in conftest, (
+            f"tests/conftest.py 必须把 {variable} 固定为 1"
+        )
