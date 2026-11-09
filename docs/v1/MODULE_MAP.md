@@ -13,7 +13,7 @@
 | `core/config.py` | 393 | 配置加载与显存自动计算模块 | 35 · 架构与分层 |
 | `core/config_loader.py` | 24 | 配置文件加载 | 35 · 架构与分层 |
 | `core/config_schema.py` | 308 | LLM-Lab 类型化配置与约束 | 36 · 最小可运行 |
-| `core/hardware.py` | 595 | 硬件探测与运行时自适应模块 | 38 · 训练内核 |
+| `core/hardware.py` | 598 | 硬件探测与运行时自适应模块 | 38 · 训练内核 |
 | `core/output.py` | 35 | 控制台输出兼容工具 | 35 · 架构与分层 |
 
 ## llm_lab（入口与工具）
@@ -22,8 +22,8 @@
 |---|---:|---|---|
 | `llm_lab/__init__.py` | 19 | LLM-Lab 工程实现层 | 35 · 架构与分层 |
 | `llm_lab/api/__init__.py` | 6 | HTTP 服务公开接口 | 35 · 架构与分层 |
-| `llm_lab/api/app.py` | 197 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
-| `llm_lab/api/schemas.py` | 47 | Chat Completions 子集的数据模型 | 41 · 推理服务 |
+| `llm_lab/api/app.py` | 198 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
+| `llm_lab/api/schemas.py` | 49 | Chat Completions 子集的数据模型 | 41 · 推理服务 |
 | `llm_lab/api/server.py` | 163 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
 | `llm_lab/cli.py` | 364 | LLM-Lab 的统一命令行入口 | 36 · 最小可运行 |
 | `llm_lab/config/__init__.py` | 34 | 类型化配置公开接口（兼容层） | 35 · 架构与分层 |
@@ -81,8 +81,8 @@
 | `llm_lab/data/batching.py` | 130 | 确定性、可恢复的局部长度分桶 | 37 · 数据管线 |
 | `llm_lab/data/convert.py` | 741 | 把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式 | 37 · 数据管线 |
 | `llm_lab/data/datasets.py` | 177 | 基于 memmap 的训练数据集 | 37 · 数据管线 |
-| `llm_lab/data/manifest.py` | 87 | 版本化预处理数据清单 | 37 · 数据管线 |
-| `llm_lab/data/prepare.py` | 973 | 数据预处理模块 | 16 · 分词器与词表 |
+| `llm_lab/data/manifest.py` | 89 | 版本化预处理数据清单 | 37 · 数据管线 |
+| `llm_lab/data/prepare.py` | 1009 | 数据预处理模块 | 16 · 分词器与词表 |
 | `llm_lab/data/synthetic.py` | 110 | 生成极小规模的合成语料，让完整三阶段流程能在几分钟内跑通 | 37 · 数据管线 |
 | `llm_lab/evaluation/__init__.py` | 15 | 统一评估接口 | 35 · 架构与分层 |
 | `llm_lab/evaluation/benchmark.py` | 116 | 可重复、可解释的资源基准 | 40 · 评估与指标 |
@@ -91,9 +91,9 @@
 | `llm_lab/hashing.py` | 25 | 文件指纹工具 | — |
 | `llm_lab/inference/__init__.py` | 18 | 统一推理接口 | 35 · 架构与分层 |
 | `llm_lab/inference/context.py` | 54 | 对话上下文预算管理 | 32 · 长上下文与位置外推 |
-| `llm_lab/inference/generation.py` | 190 | 统一文本生成引擎 | 21 · 推理与部署 |
+| `llm_lab/inference/generation.py` | 218 | 统一文本生成引擎 | 21 · 推理与部署 |
 | `llm_lab/model/__init__.py` | 6 | 模型定义：Transformer 架构与配套 tokenizer 资源 | 35 · 架构与分层 |
-| `llm_lab/model/architecture.py` | 704 | 教学版 Transformer 模型架构 | 15 · Transformer 架构 |
+| `llm_lab/model/architecture.py` | 713 | 教学版 Transformer 模型架构 | 15 · Transformer 架构 |
 | `llm_lab/readiness/__init__.py` | 21 | 跨平台环境诊断与训练就绪检查 | 35 · 架构与分层 |
 | `llm_lab/readiness/checks.py` | 142 | 无副作用的训练就绪检查 | 36 · 最小可运行 |
 | `llm_lab/readiness/doctor.py` | 137 | 可打包的环境诊断入口 | 36 · 最小可运行 |
@@ -112,7 +112,7 @@
 | `llm_lab/training/runner.py` | 278 | 三阶段训练的统一装配入口 | 18 · 预训练 Pretrain |
 | `llm_lab/training/state.py` | 18 | 可序列化训练状态 | 39 · 检查点与恢复 |
 | `llm_lab/training/strategies.py` | 155 | Pretrain、SFT 与 DPO 的无状态训练策略 | 18 · 预训练 Pretrain |
-| `llm_lab/training/trainer.py` | 457 | 统一、可恢复的单机训练状态机 | 35 · 架构与分层 |
+| `llm_lab/training/trainer.py` | 463 | 统一、可恢复的单机训练状态机 | 35 · 架构与分层 |
 
 ## pipeline（脚本入口）
 

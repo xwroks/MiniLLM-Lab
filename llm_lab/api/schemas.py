@@ -37,6 +37,8 @@ class ChatCompletionRequest(BaseModel):
     top_p: float = Field(default=0.9, gt=0, le=1)
     stream: bool = False
     stop: str | list[str] | None = None
+    # OpenAI 兼容：指定 seed 后同一请求的采样可复现（用局部随机源，不影响其他请求）
+    seed: int | None = None
 
 
 class Usage(BaseModel):

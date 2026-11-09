@@ -106,12 +106,54 @@ def test_stream_does_not_leak_multi_token_stop_string():
     assert chunks[-1].finish_reason == "stop"
 
 
+def test_seeded_generation_is_reproducible_and_keeps_global_rng_untouched():
+    """带 seed 的生成必须可复现，且不能改动进程级随机源。
+
+    早前用 `torch.manual_seed` 改的是全局 RNG：并发请求会互相重置随机源，
+    同一个 seed 在不同并发下可能得到不同结果。
+    """
+    from llm_lab.inference import GenerationRequest
+
+    engine = tiny_engine(max_seq_len=32)
+    state_before = torch.random.get_rng_state()
+    first = engine.generate(GenerationRequest(prompt="你好", seed=7, max_tokens=8))
+    state_after = torch.random.get_rng_state()
+    second = engine.generate(GenerationRequest(prompt="你好", seed=7, max_tokens=8))
+
+    assert torch.equal(state_before, state_after), "带 seed 的生成不应改动进程级 RNG"
+    assert first.output_token_ids == second.output_token_ids
+
+
+def test_different_seeds_sample_differently():
+    from llm_lab.inference import GenerationRequest
+
+    engine = tiny_engine(max_seq_len=32)
+    first = engine.generate(GenerationRequest(prompt="你好", seed=1, max_tokens=12))
+    second = engine.generate(GenerationRequest(prompt="你好", seed=2, max_tokens=12))
+
+    assert first.output_token_ids != second.output_token_ids
+
+
+def test_stop_truncation_keeps_the_original_token_ids():
+    """stop 截断后必须保留原始 token：重新分词会让 token 计数对不上。"""
+    engine = tiny_engine()
+    ids = engine.tokenizer.encode("今天天气不错", add_special_tokens=False)
+
+    kept = engine._truncate_ids_at(ids, "今天")
+
+    assert kept == ids[: len(kept)]
+    assert engine.tokenizer.decode(kept, skip_special_tokens=True) == "今天"
+
+
 def main():
     tests = [
         test_generation_request_validates_sampling_bounds,
         test_full_context_returns_length_without_overflow,
         test_context_budget_keeps_system_and_recent_messages,
         test_stream_does_not_leak_multi_token_stop_string,
+        test_seeded_generation_is_reproducible_and_keeps_global_rng_untouched,
+        test_different_seeds_sample_differently,
+        test_stop_truncation_keeps_the_original_token_ids,
     ]
     for test in tests:
         test()

@@ -76,6 +76,20 @@ class GenerationEngine:
     def max_seq_len(self) -> int:
         return int(self.model.config.max_seq_len)
 
+    @staticmethod
+    def _generator(seed: int | None, device) -> torch.Generator | None:
+        """带 seed 的请求使用**局部**随机源。
+
+        早前用 `torch.manual_seed` 改的是进程级 RNG：并发请求会互相重置
+        随机源，同一个 seed 在不同并发下可能得到不同结果。现在只影响
+        本次请求自己的采样。
+        """
+        if seed is None:
+            return None
+        generator = torch.Generator(device=device)
+        generator.manual_seed(int(seed))
+        return generator
+
     def _prompt_ids(self, request: GenerationRequest) -> list[int]:
         if request.input_ids is not None:
             return list(request.input_ids)
@@ -92,12 +106,8 @@ class GenerationEngine:
         if len(prompt_ids) == self.max_seq_len:
             return GenerationResult("", [], len(prompt_ids), 0, "length")
 
-        if request.seed is not None:
-            torch.manual_seed(request.seed)
-            if torch.cuda.is_available():
-                torch.cuda.manual_seed_all(request.seed)
-
         device = next(self.model.parameters()).device
+        generator = self._generator(request.seed, device)
         input_tensor = torch.tensor([prompt_ids], dtype=torch.long, device=device)
         available = self.max_seq_len - len(prompt_ids)
         max_new_tokens = min(request.max_tokens, available)
@@ -108,6 +118,7 @@ class GenerationEngine:
             temperature=request.temperature,
             top_p=request.top_p,
             eos_token_id=self.tokenizer.eos_token_id,
+            generator=generator,
         )[0].tolist()
         output_ids = full_ids[len(prompt_ids) :]
         eos_id = self.tokenizer.eos_token_id
@@ -119,7 +130,7 @@ class GenerationEngine:
         stop_positions = [text.find(stop) for stop in stops if stop and stop in text]
         if stop_positions:
             text = text[: min(stop_positions)]
-            output_ids = list(self.tokenizer.encode(text, add_special_tokens=False))
+            output_ids = self._truncate_ids_at(output_ids, text)
             finish_reason = "stop"
 
         return GenerationResult(
@@ -129,6 +140,26 @@ class GenerationEngine:
             completion_tokens=len(output_ids),
             finish_reason=finish_reason,
         )
+
+    def _truncate_ids_at(self, token_ids: list[int], kept_text: str) -> list[int]:
+        """按保留文本的长度截断**原始** token 序列。
+
+        早前是把截断后的文本重新 encode：重新分词的边界可能和原来不同，
+        completion_tokens 会和实际生成的 token 数对不上。现在保留原 token，
+        用二分找出"解码后不超过保留长度"的最大前缀。
+        """
+        if not token_ids:
+            return token_ids
+        kept = len(kept_text)
+        low, high = 0, len(token_ids)
+        while low < high:
+            middle = (low + high + 1) // 2
+            piece = self.tokenizer.decode(token_ids[:middle], skip_special_tokens=True)
+            if len(piece) <= kept:
+                low = middle
+            else:
+                high = middle - 1
+        return token_ids[:low]
 
     def validate(self, request: GenerationRequest) -> None:
         """在开始 HTTP 流之前完成不会运行模型的校验。"""
@@ -144,24 +175,21 @@ class GenerationEngine:
         if len(prompt_ids) == self.max_seq_len:
             yield GenerationChunk(text="", finish_reason="length")
             return
-        if request.seed is not None:
-            torch.manual_seed(request.seed)
-            if torch.cuda.is_available():
-                torch.cuda.manual_seed_all(request.seed)
         device = next(self.model.parameters()).device
+        generator = self._generator(request.seed, device)
         current = torch.tensor([prompt_ids], dtype=torch.long, device=device)
         limit = min(request.max_tokens, self.max_seq_len - len(prompt_ids))
         eos_id = self.tokenizer.eos_token_id
         stops = [request.stop] if isinstance(request.stop, str) else (request.stop or [])
         pending = ""
-        hold_back = max((len(stop) for stop in stops if stop), default=0) - 1
+        hold_back = max(0, max((len(stop) for stop in stops if stop), default=0) - 1)
         self.model.eval()
         with torch.no_grad():
             output = self.model(current, use_cache=True)
             cache = output["past_key_values"]
             logits = output["logits"][:, -1, :]
             for index in range(limit):
-                token = _sample_next_token(logits, request.temperature, request.top_p)
+                token = _sample_next_token(logits, request.temperature, request.top_p, generator)
                 token_id = int(token.item())
                 if eos_id is not None and token_id == eos_id:
                     if pending:

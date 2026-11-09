@@ -216,7 +216,10 @@ def flash_self_attention(
 
     GQA（KV 头比 Q 头少）的处理：
     - 若 PyTorch 支持 enable_gqa，直接交给算子，零拷贝
-    - 否则用 expand 广播 KV 头（视图，不复制真实数据）
+    - 否则退回到"展开 KV 头"：注意这一步会**真实复制**一份 K/V
+      （expand 出来的是 stride=0 的视图，再 reshape 会物化），
+      也就是说回退路径拿不到 GQA 省显存的好处，显存会翻倍。
+      新版 PyTorch 都走原生 enable_gqa，这条回退只是兜底。
     """
     batch = q.shape[0]
     kv_len = k.shape[2]
@@ -225,7 +228,8 @@ def flash_self_attention(
         if _sdpa_supports_gqa():
             # 原生 GQA：k/v 保持 (batch, num_kv_heads, seq, head_dim)，算子内部处理
             return F.scaled_dot_product_attention(q, k, v, is_causal=is_causal, enable_gqa=True)
-        # 回退：expand 广播。先插入一个复制维度再展开成 num_heads
+        # 回退：展开 KV 头。先插入一个复制维度再展开成 num_heads。
+        # reshape 会把 stride=0 的 expand 视图物化成真实副本（不是零拷贝）。
         n_rep = num_heads // num_kv_heads
         k = (
             k[:, :, None, :, :]
@@ -582,12 +586,16 @@ def _sample_next_token(
     logits: torch.Tensor,
     temperature: float,
     top_p: float,
+    generator: torch.Generator | None = None,
 ) -> torch.Tensor:
     """
     根据最后一个位置的 logits 采样下一个 token。
 
     temperature：温度。越高越随机、越有创造力；越低越确定。
     top_p：核采样，只从累积概率前 p 的 token 里挑，去掉长尾的离谱 token。
+
+    generator：可选的局部随机源。传它就不会改动进程级 RNG 状态——
+    否则一个带 seed 的请求会重置全局随机源，让并发请求的采样失去可复现性。
 
     返回 shape (batch, 1) 的下一个 token id。
     """
@@ -608,7 +616,7 @@ def _sample_next_token(
     logits = logits.masked_fill(indices_to_remove, float("-inf"))
 
     probs = F.softmax(logits, dim=-1)
-    return torch.multinomial(probs, num_samples=1)
+    return torch.multinomial(probs, num_samples=1, generator=generator)
 
 
 @torch.no_grad()
@@ -620,6 +628,7 @@ def generate(
     top_p: float = 0.9,
     eos_token_id: int | None = 2,
     use_cache: bool = True,
+    generator: torch.Generator | None = None,
 ) -> torch.Tensor:
     """
     自回归生成文本。
@@ -664,7 +673,7 @@ def generate(
         logits = out["logits"][:, -1, :]
 
         for _ in range(max_new_tokens):
-            next_token = _sample_next_token(logits, temperature, top_p)
+            next_token = _sample_next_token(logits, temperature, top_p, generator)
             if eos_token_id is not None:
                 eos_fill = torch.full_like(next_token, eos_token_id)
                 next_token = torch.where(finished.unsqueeze(1), eos_fill, next_token)
@@ -689,7 +698,7 @@ def generate(
     for _ in range(max_new_tokens):
         outputs = model(input_ids)
         logits = outputs["logits"][:, -1, :]
-        next_token = _sample_next_token(logits, temperature, top_p)
+        next_token = _sample_next_token(logits, temperature, top_p, generator)
         if eos_token_id is not None:
             eos_fill = torch.full_like(next_token, eos_token_id)
             next_token = torch.where(finished.unsqueeze(1), eos_fill, next_token)

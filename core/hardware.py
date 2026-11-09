@@ -396,6 +396,9 @@ def compute_accumulation_steps(micro_batch: int, target_effective_batch: int) ->
 
     例如目标等效 batch=32，micro_batch=8，则累积 4 步再更新一次参数。
     至少为 1。
+
+    向上取整，所以实际等效 batch 可能略超目标（最多超 micro_batch-1）：
+    宁可略大也不要低于用户设定的目标。运行计划会打印真实的等效 batch。
     """
     if micro_batch <= 0:
         return 1

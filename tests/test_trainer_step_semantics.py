@@ -327,6 +327,50 @@ def test_checkpoint_throttle_saves_have_periodic_gap():
     assert len(calls) == 2
 
 
+def test_accumulation_group_averages_per_batch_token_means():
+    """累积组 = 各 micro-batch token 均值的**平均**，不是全局 token 加权平均。
+
+    两者只在各 micro-batch 有效 token 数相等时一致（长度分桶让偏差很小）。
+    这个口径必须写清楚：文档里的「等效大 batch」在 token 归约下是近似说法。
+    """
+    from llm_lab.training import PretrainStrategy, Trainer
+    from llm_lab.training.checkpoints import CheckpointManager
+
+    class _MeanLossModel:
+        """按有效目标求均值的桩模型，等价于 CE 的 token 均值口径。"""
+
+        def __call__(self, input_ids=None, labels=None):
+            valid = labels[labels != -100].float()
+            # 桩模型没有参数，loss 不会带 grad_fn；补成可反传的叶子张量
+            return {"loss": valid.mean().detach().clone().requires_grad_(True)}
+
+    trainer = Trainer(
+        _MeanLossModel(),
+        None,
+        None,
+        PretrainStrategy(),
+        [],
+        CheckpointManager(Path(tempfile.mkdtemp()) / "ckpt"),
+        _compatibility("pretrain"),
+        epochs=1,
+        device="cpu",
+    )
+
+    first = (torch.tensor([[1, 2]]), torch.tensor([[-100, 1.0]]))  # 1 个有效目标，均值 1
+    second = (
+        torch.tensor([[3, 4, 5]]),
+        torch.tensor([[-100, 2.0, 2.0]]),
+    )  # 2 个有效目标，均值 2
+
+    accumulated = 0.0
+    for batch in (first, second):
+        metrics = trainer._compute_and_backward(batch, group_size=2)
+        accumulated += metrics["loss"] / 2
+
+    assert abs(accumulated - 1.5) < 1e-6  # 各批均值的平均
+    assert abs(accumulated - 5 / 3) > 1e-6  # 与全局 token 加权平均不同
+
+
 def main():
     tests = [
         test_semantic_fingerprint_ignores_runtime_changes,
@@ -337,6 +381,7 @@ def main():
         test_fp16_skipped_step_does_not_advance_scheduler_or_update_count,
         test_trailing_padding_columns_are_cropped,
         test_checkpoint_throttle_saves_have_periodic_gap,
+        test_accumulation_group_averages_per_batch_token_means,
     ]
     for test in tests:
         test()

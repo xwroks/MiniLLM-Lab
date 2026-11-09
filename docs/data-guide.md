@@ -449,14 +449,22 @@ training:
 
 ### 5.3 训练集 / 验证集
 
-`prepare` 按样本内容的 sha256 确定性划分 5% 作为验证集：
+`prepare` 按**真正进入训练的内容**（token 序列）的 sha256 确定性划分 5% 作为验证集：
 
 - 同一份数据重复运行，划分结果一致；
 - 与文件内顺序无关；
+- 重复样本（同一段内容）必然落在同一个 split，不会一半在 train、一半在 val；
 - 每个阶段独立生成 `*_val_indices.bin`；
 - 训练读取补集，评估读取验证集。
 
 不需要自己提前切分训练集和验证集。
+
+**数据指纹与恢复**：`{stage}_meta.json` 里除了形状与 tokenizer 指纹，还记录了**原始 jsonl 的 sha256**
+（`source_fingerprint`）。checkpoint 的数据指纹由 meta 决定，所以：
+
+- 换成内容不同的另一份数据重新 `prepare` 后，旧 checkpoint 的兼容性检查会失败，
+  不会在旧权重上悄悄接着训新数据；
+- 想连预处理产物本身也纳入指纹，把 `data.fingerprint_mode` 设为 `content`。
 
 ### 5.4 输出文件
 

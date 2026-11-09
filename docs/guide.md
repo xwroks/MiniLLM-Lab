@@ -152,7 +152,7 @@ uv run LLM-Lab console
 | **混合精度 AMP** | bf16/fp16 前向，激活显存减半、矩阵乘更快 | `core/hardware.py` 的 `autocast_context()` + `llm_lab/training/trainer.py` |
 | **SDPA/Flash 注意力** | 不物化 seq×seq 分数矩阵，长序列又快又省显存 | `llm_lab/model/architecture.py` 的 `flash_self_attention()` |
 | **GQA 零拷贝** | KV 头更少且直接交给算子，不物理复制 K/V | `llm_lab/model/architecture.py`（`enable_gqa`/expand 回退） |
-| **梯度累积** | 小 micro_batch 累积多步，等效大 batch 稳定训练 | `llm_lab/training/trainer.py`、`compute_accumulation_steps()` |
+| **梯度累积** | 小 micro_batch 累积多步，逼近等效大 batch（各 micro-batch 有效 token 数相近时与真正的大 batch 一致） | `llm_lab/training/trainer.py`、`compute_accumulation_steps()` |
 | **梯度检查点** | 不保存全部激活、反向重算，用时间换显存 | `llm_lab/model/architecture.py` 的 `gradient_checkpointing_enable()` |
 | **实测校准 batch** | GPU 上真实前向+反向逐级试探最稳 batch | `core/hardware.py` 的 `calibrate_micro_batch()` |
 | **推理 KV Cache** | 生成时复用历史 K/V，长文本快数倍 | `llm_lab/inference/generation.py`（`use_cache=True`） |
@@ -187,7 +187,7 @@ uv run LLM-Lab console
 打开 `user_config.yaml`，修改对应的参数。所有硬件相关选项默认都是 `auto`/`null`：
 - `vram_limit_gb: null` 表示自动按物理显存 ×0.92 用满你的卡；想限制占用就填数字
 - `precision / gradient_checkpointing / device` 都可设 `auto` 让程序决定
-- `target_effective_batch_size` 是想要的等效大 batch，程序用"micro_batch × 累积步数"自动凑
+- `target_effective_batch_size` 是想要的等效大 batch，程序用"micro_batch × 累积步数"自动凑（向上取整，实际值可能略超目标，运行计划里会打印真实等效 batch）
 - 每个阶段还能单独写 `micro_batch_size` 和 `gradient_accumulation_steps`（留空即自动）
 
 ---

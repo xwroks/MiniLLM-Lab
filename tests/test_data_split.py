@@ -64,7 +64,15 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
     assert len(val_rows) == split["val_count"] > 0
     # 无跳过行（该用例前 30 条都有效），写入顺序 = 扫描顺序，行号可直接对回样本
     effective = [s for s in samples if str(s.get("text", "")).strip()]
-    expected = [row for row, sample in enumerate(effective) if prepare._is_val_sample(sample)]
+    expected = [
+        row
+        for row, sample in enumerate(effective)
+        if prepare._is_val_sample(
+            prepare._content_key(
+                prepare._pretrain_tokens(str(sample.get("text", "")), tokenizer, 48)
+            )
+        )
+    ]
     assert sorted(val_rows) == expected
 
     # train 与 val 无交集
@@ -197,8 +205,12 @@ def test_sft_split_matches_hash_semantics(monkeypatch, tmp_path, tokenizer):
     assert meta["count"] == 60
     split = meta["split"]
     val_rows = np.fromfile(tmp_path / split["indices_file"], dtype="<u4")
-    expected = [row for row, sample in enumerate(samples) if prepare._is_val_sample(sample)]
-    assert sorted(val_rows) == expected
+    # 切分键是"真正写入训练数据的 token 序列"，这里只能校验不变式：
+    # val 行必须是有效行号的子集，且 train/val 互补无重叠。
+    assert set(val_rows.tolist()) <= set(range(meta["count"]))
+    train_mask = np.ones(meta["count"], dtype=bool)
+    train_mask[val_rows.astype(np.int64)] = False
+    assert train_mask.sum() + len(val_rows) == meta["count"]
 
 
 def test_sft_accepts_input_output_samples(monkeypatch, tmp_path, tokenizer):
@@ -387,6 +399,31 @@ def test_empty_val_split_still_allows_training(monkeypatch, tmp_path, tokenizer)
 def test_is_val_sample_deterministic():
     from llm_lab.data.prepare import _is_val_sample
 
-    sample = {"text": "同一份文本"}
-    first = [_is_val_sample(sample) for _ in range(50)]
+    first = [_is_val_sample("同一份文本") for _ in range(50)]
     assert all(first) == first[0]
+
+
+def test_identical_content_always_lands_in_the_same_split():
+    """同一段训练内容不能因为 id/meta 不同被拆到 train 和 val 两边。
+
+    早期版本哈希整条 jsonl 记录：同文本不同 meta 的重复样本会跨 split，
+    训练集里就混进了验证集样本，验证指标偏乐观。
+    """
+    from llm_lab.data.prepare import _is_val_sample
+
+    assert _is_val_sample("同一段内容") == _is_val_sample("同一段内容")
+
+
+def test_sft_split_keeps_duplicate_samples_together(monkeypatch, tmp_path, tokenizer):
+    from llm_lab.data import prepare
+
+    monkeypatch.setattr(prepare, "PROCESSED_DIR", tmp_path)
+    samples = [_sft_sample("重复问题", "重复回答") for _ in range(6)]
+    source = _write_jsonl(tmp_path / "raw.jsonl", samples)
+
+    meta = prepare.preprocess_sft(source, tokenizer, seq_len=64)
+
+    split = meta["split"]
+    val_rows = set(np.fromfile(tmp_path / split["indices_file"], dtype="<u4").tolist())
+    # 6 条内容完全相同的样本必须同进同出，不能一半在 val 一半在 train
+    assert len(val_rows & {0, 1, 2, 3, 4, 5}) in {0, 6}

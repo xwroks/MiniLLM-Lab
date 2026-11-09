@@ -322,6 +322,11 @@ class Trainer:
             if stepped:
                 self.state.micro_step = 0
                 self.state.update_step += 1
+                loss = self.last_metrics.get("loss")
+                if loss is not None and math.isfinite(float(loss)):
+                    best = self.state.best_metric
+                    if best is None or float(loss) < float(best):
+                        self.state.best_metric = float(loss)
                 self.event_sink(
                     TrainingEvent(
                         "train.progress",
@@ -329,6 +334,7 @@ class Trainer:
                             "update_step": self.state.update_step,
                             "micro_step": self.state.micro_step,
                             "epoch": self.state.epoch,
+                            "best_metric": self.state.best_metric,
                             **self.last_metrics,
                         },
                     )

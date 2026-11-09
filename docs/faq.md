@@ -241,7 +241,9 @@ pip install uv
 - **梯度累积（gradient accumulation）**：显存只够放小 micro batch 时，连续做若干次
   前向+反向、把梯度累加起来再更新一次参数。这样"小批"也能得到"大批"的稳定梯度：
   `等效 batch = micro_batch_size × 累积步数`，程序会自动把它凑到
-  `target_effective_batch_size` 附近。
+  `target_effective_batch_size` 附近（向上取整，实际值可能略超目标）。
+  严格地说，token 归约下累积组是"各 micro-batch 有效 token 均值的平均"，
+  与真正合并成一个大 batch 的全局 token 加权平均在有效 token 数不等时略有差异。
 - **梯度检查点**：不保存全部中间激活，反向时按需重算，用约 15~25% 的额外时间换大量显存。
 
 这些开关的实际收益，跑 `experiments/02_performance_optimization.py` 就能逐项看到。

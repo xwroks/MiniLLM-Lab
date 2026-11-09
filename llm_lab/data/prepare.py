@@ -15,6 +15,7 @@
 import hashlib
 import json
 import os
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,7 @@ from transformers import AutoTokenizer
 
 from core.config_schema import DEFAULT_DATASET_FILES
 from llm_lab.data import fingerprint_tokenizer_directory
+from llm_lab.hashing import sha256_file
 
 # 项目根目录
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
@@ -108,11 +110,52 @@ VAL_FRACTION = 0.05  # 验证集比例：miniature 档下约 500/250/50 条，�
 _VAL_HASH_BUCKETS = 10_000  # 哈希桶数，VAL_FRACTION * 10000 = 500 个桶落入 val
 
 
-def _is_val_sample(sample: dict) -> bool:
-    """按样本内容的确定性哈希判断它是否属于验证集。"""
-    payload = json.dumps(sample, ensure_ascii=False, sort_keys=True)
-    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+def _is_val_sample(content: str) -> bool:
+    """按**训练内容**的确定性哈希判断它是否属于验证集。
+
+    早期版本哈希的是整条 jsonl 记录：同一段文本只要 id/meta 不同就会被分到
+    不同 split，训练集里就混进了验证集的样本，验证指标会偏乐观。
+    只哈希真正进入训练的内容，重复文本必然落在同一个 split。
+    """
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
     return int(digest, 16) % _VAL_HASH_BUCKETS < int(VAL_FRACTION * _VAL_HASH_BUCKETS)
+
+
+def _source_fingerprint(path: Path) -> str:
+    """原始数据文件的 sha256。
+
+    写进 meta 之后，checkpoint 的数据指纹就能反映"数据本身换了"：
+    之前只哈希 meta（stage/count/seq_len/source 文件名），同形状的另一个
+    数据集会得到完全相同的 meta，恢复训练不会被拦下。
+    """
+    try:
+        return sha256_file(path)
+    except OSError:
+        return ""
+
+
+def _content_key(token_ids: Sequence[int]) -> str:
+    """把 token 序列变成稳定的切分键。
+
+    用 token 而不是原始文本：同一段文本在不同 chat template 下可能得到不同
+    token，但"训练时实际喂给模型的内容"才是应该保持同 split 的东西。
+    """
+    return ",".join(str(int(token)) for token in token_ids)
+
+
+def _pretrain_tokens(text: str, tokenizer, seq_len: int) -> list[int]:
+    """预训练样本的 token 序列：BOS + 正文（截断）+ EOS。
+
+    实现与切分键共用这一份，避免为了算切分键把每条样本再 tokenize 一遍。
+    """
+    tokens = tokenizer(
+        text,
+        add_special_tokens=False,
+        truncation=True,
+        max_length=seq_len - 2,
+    ).input_ids
+    tokens = [tokenizer.bos_token_id] + tokens + [tokenizer.eos_token_id]
+    return tokens[:seq_len]
 
 
 def _truncate_compact(path: Path, expected_bytes: int) -> None:
@@ -132,7 +175,7 @@ def _save_val_indices(indices: list[int], file_name: str) -> dict:
     array = np.asarray(sorted(indices), dtype="<u4")
     array.tofile(PROCESSED_DIR / file_name)
     return {
-        "method": "sha256-5pct",
+        "method": "sha256-content-5pct",
         "val_fraction": VAL_FRACTION,
         "val_count": int(array.size),
         "indices_file": file_name,
@@ -398,7 +441,8 @@ def preprocess_pretrain(
     labels_mm = np.memmap(labels_path, dtype=np.int32, mode="w+", shape=(count, seq_len))
     lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(count,))
 
-    bos_id, eos_id, pad_id = _resolve_document_ids(tokenizer)
+    # 校验 tokenizer 必须有 bos/eos（缺失时给出明确报错），并取 pad id
+    _, _, pad_id = _resolve_document_ids(tokenizer)
     skipped = 0
     write_idx = 0  # 紧凑写入下标：空白文本被跳过，不占行
     val_indices = []  # 属于验证集的样本，其行号
@@ -414,19 +458,8 @@ def preprocess_pretrain(
             skipped += 1
             continue
 
-        # tokenize
-        tokens = tokenizer(
-            text,
-            add_special_tokens=False,
-            truncation=True,
-            max_length=seq_len - 2,
-        ).input_ids
-
-        # 加 BOS 和 EOS
-        tokens = [bos_id] + tokens + [eos_id]
-
-        # 极端兜底：单文档超过 seq_len 时截断（正常情况 max_length 已保证不超）
-        tokens = tokens[:seq_len]
+        # tokenize（切分键复用同一份 token 序列，不重复 tokenize）
+        tokens = _pretrain_tokens(text, tokenizer, seq_len)
 
         # padding 到 seq_len
         padded = tokens + [pad_id] * (seq_len - len(tokens))
@@ -435,7 +468,7 @@ def preprocess_pretrain(
         # （如果按值判断，恰好等于 pad_id 的真实 token 会被错误遮蔽）
         labels = list(tokens) + [-100] * (seq_len - len(tokens))
 
-        if _is_val_sample(sample):
+        if _is_val_sample(_content_key(tokens)):
             val_indices.append(write_idx)
 
         input_ids_mm[write_idx] = np.asarray(padded, dtype=np.int32)
@@ -470,6 +503,7 @@ def preprocess_pretrain(
         "skipped_count": skipped,
         "seq_len": seq_len,
         "source": source_path.name,
+        "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
         "split": _save_val_indices(val_indices, "pretrain_val_indices.bin"),
         "files": {
@@ -615,7 +649,7 @@ def preprocess_sft(
         padded_input = all_input_ids + [pad_id] * (seq_len - actual_len)
         padded_labels = all_labels + [-100] * (seq_len - actual_len)
 
-        if _is_val_sample(sample):
+        if _is_val_sample(_content_key(all_input_ids)):
             val_indices.append(write_idx)
 
         input_ids_mm[write_idx] = np.asarray(padded_input, dtype=np.int32)
@@ -650,6 +684,7 @@ def preprocess_sft(
         "skipped_count": skipped,
         "seq_len": seq_len,
         "source": source_path.name,
+        "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
         "split": _save_val_indices(val_indices, "sft_val_indices.bin"),
         "files": {
@@ -778,7 +813,7 @@ def preprocess_dpo(
             skipped += 1
             continue
 
-        if _is_val_sample(sample):
+        if _is_val_sample(_content_key(chosen_input) + _content_key(rejected_input)):
             val_indices.append(write_idx)
 
         chosen_input_mm[write_idx] = np.asarray(chosen_input, dtype=np.int32)
@@ -815,6 +850,7 @@ def preprocess_dpo(
         "skipped_count": skipped,
         "seq_len": seq_len,
         "source": source_path.name,
+        "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
         "split": _save_val_indices(val_indices, "dpo_val_indices.bin"),
         "files": {

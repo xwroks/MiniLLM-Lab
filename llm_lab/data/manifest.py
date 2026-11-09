@@ -22,6 +22,8 @@ class DataManifest:
     skipped_count: int = 0
     lengths_file: str | None = None
     split: dict | None = None
+    # 原始 jsonl 的 sha256：数据指纹据此判断"数据本身换了"
+    source_fingerprint: str | None = None
 
     @classmethod
     def load(cls, path: str | Path) -> DataManifest:

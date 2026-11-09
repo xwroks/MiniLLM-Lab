@@ -97,6 +97,7 @@ def create_app(
             temperature=request.temperature,
             top_p=request.top_p,
             stop=request.stop,
+            seed=request.seed,
         )
         completion_id = f"chatcmpl-{uuid.uuid4().hex}"
         created = int(time.time())
