@@ -34,7 +34,9 @@ def auth_headers(idempotency_key=None):
     return headers
 
 
-def wait_for_terminal(client, task_id, timeout=20):
+def wait_for_terminal(client, task_id, timeout=90):
+    # doctor worker 需要导入 PyTorch 并跑硬件检查；在并行测试（16 worker）
+    # 或冷缓存下 20 秒不够，会把真实回归掩盖成随机超时。
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         response = client.get(f"/api/console/v1/tasks/{task_id}", headers=auth_headers())
