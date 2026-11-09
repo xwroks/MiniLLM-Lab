@@ -43,3 +43,17 @@ def test_reader_starts_at_supplied_byte_offset(tmp_path):
     second = JsonlEventReader(path).read_from(first.next_offset)
 
     assert [event.event_type for event in second.events] == ["two"]
+
+
+def test_reader_skips_corrupt_lines_without_wedging(tmp_path):
+    path = tmp_path / "events.jsonl"
+    writer = JsonlEventWriter(path, "task-1", 1)
+    writer.emit("one", "info", {})
+    with path.open("ab") as handle:
+        handle.write(b'{"broken": \n')
+    writer.emit("two", "warning", {})
+
+    result = JsonlEventReader(path).read_from(0)
+
+    assert [event.event_type for event in result.events] == ["one", "two"]
+    assert result.skipped == 1

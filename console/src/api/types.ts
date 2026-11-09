@@ -41,6 +41,7 @@ export interface Artifact {
   id: string;
   kind: string;
   canonical_path: string;
+  relative_path?: string | null;
   fingerprint: string | null;
   metadata: { size?: number; root?: string };
   observed_at: string;

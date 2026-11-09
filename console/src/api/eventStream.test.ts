@@ -48,4 +48,41 @@ describe("event stream connection lifecycle", () => {
 
     expect(states).toEqual(["connecting", "offline"]);
   });
+
+  it("advances past a gap so the following event is not stuck in resync", () => {
+    class FakeWebSocket {
+      static instance: FakeWebSocket;
+      onopen: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onmessage: ((message: { data: string }) => void) | null = null;
+
+      constructor(_url: string) {
+        FakeWebSocket.instance = this;
+      }
+
+      close() {}
+    }
+
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    const received: number[] = [];
+    let resyncs = 0;
+    new EventStream("test-token").connect(
+      0,
+      (cursor) => received.push(cursor),
+      () => { resyncs += 1; },
+      () => undefined,
+    );
+
+    const send = (cursor: number) =>
+      FakeWebSocket.instance.onmessage?.({
+        data: JSON.stringify({ type: "event", cursor, event: { id: cursor } }),
+      });
+
+    send(5); // 0 -> 5 是空洞：触发一次 resync，并把 cursor 推进到 5
+    send(6); // 空洞之后必须能继续接收
+
+    expect(resyncs).toBe(1);
+    expect(received).toEqual([6]);
+  });
 });

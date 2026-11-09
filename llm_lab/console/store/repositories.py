@@ -18,6 +18,10 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+class IdempotencyConflict(ValueError):
+    """同一个 Idempotency-Key 被用于不同的任务请求。"""
+
+
 @dataclass(frozen=True)
 class TaskRecord:
     id: str
@@ -102,6 +106,12 @@ class TaskRepository:
                 ).fetchone()
                 if row is None:
                     raise
+                # 幂等键必须绑定同一份请求：同键不同 body 若静默返回旧任务，
+                # 调用方会以为自己创建了新任务，实际拿到的是别的东西。
+                if row["type"] != spec.type or json.loads(row["spec_json"]) != payload:
+                    raise IdempotencyConflict(
+                        "同一 Idempotency-Key 不能用于不同的任务请求"
+                    ) from None
                 return self._task(row)
             row = connection.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
             return self._task(row)
@@ -215,8 +225,17 @@ class TaskRepository:
     ) -> EventRecord:
         timestamp = occurred_at or _now()
         with self.database.transaction() as connection:
+            # 先查后插：``INSERT OR IGNORE`` 遇到重复虽然不新增行，但会消耗
+            # AUTOINCREMENT id，导致全局事件游标出现空洞。控制台重启后
+            # 重放 events.jsonl 会触发大量重复插入，空洞会被前端误判成丢事件。
+            existing = connection.execute(
+                "SELECT * FROM events WHERE attempt_id = ? AND sequence = ?",
+                (attempt_id, sequence),
+            ).fetchone()
+            if existing is not None:
+                return self._event(existing)
             connection.execute(
-                "INSERT OR IGNORE INTO events "
+                "INSERT INTO events "
                 "(task_id, attempt_id, sequence, event_type, level, "
                 "occurred_at, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (

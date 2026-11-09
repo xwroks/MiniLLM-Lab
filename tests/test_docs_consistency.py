@@ -302,8 +302,12 @@ def test_version_bump_script_calculates_next_semver():
     assert module.next_version("1.2.3", "major") == "2.0.0"
 
 
-def test_bump_version_syncs_every_version_location():
-    """bump_version.py 必须能一次同步所有版本位置，避免手工漏改。"""
+def test_bump_version_syncs_every_version_location(tmp_path, monkeypatch):
+    """bump_version.py 必须能一次同步所有版本位置，避免手工漏改。
+
+    测试必须在临时副本上跑：直接在真实仓库上改 6 个版本文件再恢复，
+    并行执行时其他测试会读到中间的 ``9.8.7``，进程被中断还会把仓库写坏。
+    """
     import importlib.util
 
     module_path = TUTORIAL / "bump_version.py"
@@ -312,33 +316,34 @@ def test_bump_version_syncs_every_version_location():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
-    targets = [
-        module.VERSION_FILE,
-        module.PYPROJECT,
-        module.PACKAGE_INIT,
-        module.CONSOLE_PACKAGE,
-        module.CONSOLE_LOCK,
-        module.UV_LOCK,
-    ]
-    # 所有目标文件都必须真实存在，否则"同步"只是空转
-    for path in targets:
-        assert path.is_file(), f"版本同步目标缺失: {path}"
+    attributes = (
+        "VERSION_FILE",
+        "PYPROJECT",
+        "PACKAGE_INIT",
+        "CONSOLE_PACKAGE",
+        "CONSOLE_LOCK",
+        "UV_LOCK",
+    )
+    copies: list[Path] = []
+    for attribute in attributes:
+        original = getattr(module, attribute)
+        # 所有目标文件都必须真实存在，否则"同步"只是空转
+        assert original.is_file(), f"版本同步目标缺失: {original}"
+        copy = tmp_path / f"{attribute}-{original.name}"
+        copy.write_text(original.read_text(encoding="utf-8"), encoding="utf-8")
+        monkeypatch.setattr(module, attribute, copy)
+        copies.append(copy)
 
-    original = {path: path.read_text(encoding="utf-8") for path in targets}
+    module.sync_version_files("9.8.7")
+    for path in copies:
+        assert "9.8.7" in path.read_text(encoding="utf-8"), f"{path.name} 未同步版本号"
+    # 同步到非法版本号必须报错而不是写坏文件
     try:
-        module.sync_version_files("9.8.7")
-        for path in targets:
-            assert "9.8.7" in path.read_text(encoding="utf-8"), f"{path.name} 未同步版本号"
-        # 同步到非法版本号必须报错而不是写坏文件
-        try:
-            module.sync_version_files("not-a-version")
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("非法版本号应当被拒绝")
-    finally:
-        for path, text in original.items():
-            path.write_text(text, encoding="utf-8")
+        module.sync_version_files("not-a-version")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("非法版本号应当被拒绝")
 
 
 def test_git_tag_matches_tutorial_version_when_present():

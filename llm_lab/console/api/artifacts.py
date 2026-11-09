@@ -52,11 +52,16 @@ def artifact_content(
         record = indexer.get(artifact_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="产物不存在") from exc
+    if not indexer.is_allowed(record):
+        raise HTTPException(status_code=404, detail="产物不存在")
     if record.kind not in _PREVIEW_KINDS:
         raise HTTPException(status_code=415, detail="该产物类型不允许在线预览")
     path = Path(record.canonical_path)
     # 只读预览窗口这 limit 字节,而不是 read_bytes()[:limit] 整读再切片
     # (预览一个 GB 级 checkpoint/jsonl 会把整个文件载入内存)
-    with path.open("rb") as handle:
-        data = handle.read(limit)
+    try:
+        with path.open("rb") as handle:
+            data = handle.read(limit)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="产物已被删除或移动") from exc
     return PlainTextResponse(data.decode("utf-8", errors="replace"))

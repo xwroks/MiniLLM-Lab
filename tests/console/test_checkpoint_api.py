@@ -69,3 +69,29 @@ def test_artifact_content_rejects_unknown_media_type(tmp_path):
         response = client.get(f"/api/console/v1/artifacts/{artifact_id}/content", headers=HEADERS)
 
     assert response.status_code == 415
+
+
+def test_nested_checkpoint_exposes_relative_path(tmp_path):
+    app = _app(tmp_path)
+    nested = tmp_path / "project" / "checkpoints" / "pretrain_state"
+    nested.mkdir(parents=True)
+    (nested / "latest.pth").write_bytes(b"checkpoint")
+
+    with TestClient(app) as client:
+        items = client.get("/api/console/v1/checkpoints", headers=HEADERS).json()["items"]
+
+    assert len(items) == 1
+    assert items[0]["relative_path"] == "pretrain_state/latest.pth"
+
+
+def test_relative_path_round_trips_to_the_same_file(tmp_path, monkeypatch):
+    project = tmp_path / "project"
+    nested = project / "checkpoints" / "pretrain_state"
+    nested.mkdir(parents=True)
+    target = nested / "latest.pth"
+    target.write_bytes(b"checkpoint")
+    monkeypatch.chdir(project)
+
+    from llm_lab.console.workers.train import _checkpoint_path
+
+    assert _checkpoint_path("pretrain_state/latest.pth") == target.resolve()

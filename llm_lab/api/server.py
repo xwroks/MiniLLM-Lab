@@ -46,7 +46,18 @@ def load_generation_engine(
         )
     )
     if selected is not None:
-        state = torch.load(selected, map_location="cpu", weights_only=True)
+        payload = torch.load(selected, map_location="cpu", weights_only=True)
+        # 兼容两种格式：
+        # - *_best.pth：裸 state_dict（阶段终点权重）
+        # - *_state/latest.pth：CheckpointManager 保存的完整恢复点，权重在 "model" 下
+        state = payload.get("model") if isinstance(payload, dict) else None
+        if state is None:
+            state = payload
+        if not isinstance(state, dict):
+            raise ValueError(
+                f"checkpoint {selected} 不是可识别的模型权重格式；"
+                "请使用训练产出的 *_best.pth 或 *_state/latest.pth"
+            )
         try:
             model.load_state_dict(state)
         except RuntimeError as exc:

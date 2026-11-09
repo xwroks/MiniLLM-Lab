@@ -79,12 +79,14 @@ class Reconciler:
                 except (OSError, ValueError):
                     result = None
                 if result:
-                    status = result.get("status")
+                    status = result.get("status") if isinstance(result, dict) else None
                     target = {
                         "completed": TaskState.COMPLETED,
                         "paused": TaskState.PAUSED,
                         "failed": TaskState.FAILED,
                         "terminated": TaskState.INTERRUPTED,
+                        "canceled": TaskState.CANCELED,
+                        "interrupted": TaskState.INTERRUPTED,
                     }.get(status, TaskState.INTERRUPTED)
                     self.repository.compare_and_set_state(task.id, task.state, target)
                     self.repository.finish_attempt(attempt.id, exit_code=None, result=result)
@@ -104,7 +106,7 @@ class Reconciler:
             except (OSError, ValueError):
                 pass
             owned = bool(
-                heartbeat
+                isinstance(heartbeat, dict)
                 and attempt.pid is not None
                 and heartbeat.get("pid") == attempt.pid
                 and heartbeat.get("marker") == attempt.process_identity

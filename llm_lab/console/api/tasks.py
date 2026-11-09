@@ -9,6 +9,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from llm_lab.console.domain.models import TaskAction, TaskSpec
 from llm_lab.console.domain.state_machine import IllegalTransition, allowed_actions, transition
+from llm_lab.console.store.repositories import IdempotencyConflict
 from llm_lab.console.workers.control import ControlFile
 
 router = APIRouter()
@@ -47,6 +48,8 @@ async def create_task(
     repository = request.app.state.console_runtime.repository
     try:
         task = repository.create(spec, idempotency_key)
+    except IdempotencyConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         # 空白 Idempotency-Key 属于请求本身的错误,不是服务端故障
         raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -1,9 +1,10 @@
 import type { PropsWithChildren } from "react";
 import { NavLink } from "react-router-dom";
 
+import type { ConnectionState } from "@/api/connection";
 import { useThemeStore, type ThemePreference } from "@/theme/themeStore";
 
-export type ConnectionState = "online" | "connecting" | "offline";
+export type { ConnectionState } from "@/api/connection";
 
 export const NAV_ITEMS = [
   ["总览", "/"],

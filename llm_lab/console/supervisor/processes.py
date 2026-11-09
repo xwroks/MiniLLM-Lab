@@ -55,8 +55,13 @@ class _LocalProcessApi:
         try:
             os.kill(pid, 0)
         except OSError:
+            # 进程已退出：顺手清掉身份记录，避免长期运行后只增不减。
+            self.identities.pop(pid, None)
             return None
         return self.identities.get(pid)
+
+    def unregister(self, pid: int) -> None:
+        self.identities.pop(pid, None)
 
     def terminate(self, pid: int) -> None:
         os.kill(pid, signal.SIGTERM)
@@ -81,6 +86,7 @@ class ProcessSupervisor:
         self.process_api = process_api or _LocalProcessApi()
         self._processes: dict[int, subprocess.Popen] = {}
         self._streams: dict[int, tuple[object, object]] = {}
+        self._exit_codes: dict[int, int | None] = {}
 
     def start(
         self,
@@ -143,8 +149,12 @@ class ProcessSupervisor:
     def inspect(self, handle: ProcessHandle) -> ProcessStatus:
         process = self._processes.get(handle.pid)
         if process is not None:
-            if process.poll() is None:
+            code = process.poll()
+            if code is None:
                 return ProcessStatus.RUNNING
+            # 退出码要留到 finish_attempt 读取，但 Popen 对象本身不能永久驻留。
+            self._exit_codes[handle.pid] = code
+            self._processes.pop(handle.pid, None)
             self._close_streams(handle.pid)
             return ProcessStatus.EXITED
         identity = self.process_api.describe(handle.pid)
@@ -167,6 +177,8 @@ class ProcessSupervisor:
                 return False
             finally:
                 self._close_streams(handle.pid)
+            self._exit_codes[handle.pid] = process.returncode
+            self._processes.pop(handle.pid, None)
             return True
         self.process_api.terminate(handle.pid)
         return True
@@ -184,12 +196,16 @@ class ProcessSupervisor:
                 # 让调用方(看门狗)下一 tick 仍有机会重试
                 self._close_streams(handle.pid)
                 return False
+            self._exit_codes[handle.pid] = process.returncode
+            self._processes.pop(handle.pid, None)
             self._close_streams(handle.pid)
             return True
         self.process_api.kill(handle.pid)
         return True
 
     def exit_code(self, handle: ProcessHandle) -> int | None:
+        if handle.pid in self._exit_codes:
+            return self._exit_codes[handle.pid]
         process = self._processes.get(handle.pid)
         return process.poll() if process is not None else None
 
@@ -205,3 +221,6 @@ class ProcessSupervisor:
         if streams:
             for stream in streams:
                 stream.close()
+        unregister = getattr(self.process_api, "unregister", None)
+        if callable(unregister):
+            unregister(pid)

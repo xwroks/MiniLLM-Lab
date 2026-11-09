@@ -55,3 +55,13 @@ def test_pause_result_wins_over_missing_process(tmp_path):
 
     assert report.for_task(task.id).decision == "paused"
     assert repository.get(task.id).state is TaskState.PAUSED
+
+
+def test_canceled_result_maps_to_canceled_not_interrupted(tmp_path):
+    repository, task, attempt_dir = _setup(tmp_path, DoctorTaskSpec(), TaskState.CANCELING)
+    (attempt_dir / "result.json").write_text(json.dumps({"status": "canceled"}), encoding="utf-8")
+
+    report = Reconciler(repository, tmp_path / "state", process_alive=lambda pid: False).run()
+
+    assert report.for_task(task.id).decision == "canceled"
+    assert repository.get(task.id).state is TaskState.CANCELED

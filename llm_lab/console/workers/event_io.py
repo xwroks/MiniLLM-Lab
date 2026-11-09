@@ -16,6 +16,7 @@ class EventReadResult:
     events: list[ConsoleEvent]
     next_offset: int
     incomplete_tail: bool
+    skipped: int = 0
 
 
 class JsonlEventWriter:
@@ -71,11 +72,20 @@ class JsonlEventReader:
             return EventReadResult([], offset, True)
 
         complete = data[: last_newline + 1]
-        events = [
-            ConsoleEvent.model_validate_json(line) for line in complete.splitlines() if line.strip()
-        ]
+        events = []
+        skipped = 0
+        for line in complete.splitlines():
+            if not line.strip():
+                continue
+            try:
+                events.append(ConsoleEvent.model_validate_json(line))
+            except (TypeError, ValueError):
+                # 单行损坏不能让整条任务永久卡死：跳过并让调用方记录告警，
+                # 后续完整事件仍然继续收集。
+                skipped += 1
         return EventReadResult(
             events=events,
             next_offset=offset + len(complete),
             incomplete_tail=last_newline != len(data) - 1,
+            skipped=skipped,
         )

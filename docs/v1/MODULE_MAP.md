@@ -24,7 +24,7 @@
 | `llm_lab/api/__init__.py` | 6 | HTTP 服务公开接口 | 35 · 架构与分层 |
 | `llm_lab/api/app.py` | 197 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
 | `llm_lab/api/schemas.py` | 47 | Chat Completions 子集的数据模型 | 41 · 推理服务 |
-| `llm_lab/api/server.py` | 152 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
+| `llm_lab/api/server.py` | 163 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
 | `llm_lab/cli.py` | 364 | LLM-Lab 的统一命令行入口 | 36 · 最小可运行 |
 | `llm_lab/config/__init__.py` | 34 | 类型化配置公开接口（兼容层） | 35 · 架构与分层 |
 | `llm_lab/console/__init__.py` | 1 | LLM-Lab 本地训练控制台 | 35 · 架构与分层 |
@@ -33,17 +33,17 @@
 | `llm_lab/console/alerts/service.py` | 109 | 去重、可恢复的本地告警存储 | 42 · 控制面 |
 | `llm_lab/console/api/__init__.py` | 1 | 控制台 REST 与 WebSocket API | 35 · 架构与分层 |
 | `llm_lab/console/api/alerts.py` | 15 | 告警查询与确认接口 | 42 · 控制面 |
-| `llm_lab/console/api/artifacts.py` | 62 | 受限产物查询和文本预览 API | 42 · 控制面 |
-| `llm_lab/console/api/checkpoints.py` | 87 | checkpoint 索引、隔离校验和可恢复删除 API | 39 · 检查点与恢复 |
-| `llm_lab/console/api/configs.py` | 89 | 类型化实验配置的只读、校验与解析 API | 42 · 控制面 |
+| `llm_lab/console/api/artifacts.py` | 67 | 受限产物查询和文本预览 API | 42 · 控制面 |
+| `llm_lab/console/api/checkpoints.py` | 128 | checkpoint 索引、隔离校验和可恢复删除 API | 39 · 检查点与恢复 |
+| `llm_lab/console/api/configs.py` | 134 | 类型化实验配置的只读、校验与解析 API | 42 · 控制面 |
 | `llm_lab/console/api/data.py` | 40 | 预处理数据 manifest 的安全只读索引 | 42 · 控制面 |
 | `llm_lab/console/api/services.py` | 54 | 受监督本地推理服务视图与停止 API | 42 · 控制面 |
 | `llm_lab/console/api/system.py` | 67 | 控制台系统端点 | 42 · 控制面 |
-| `llm_lab/console/api/tasks.py` | 150 | 任务 REST API | 42 · 控制面 |
+| `llm_lab/console/api/tasks.py` | 153 | 任务 REST API | 42 · 控制面 |
 | `llm_lab/console/api/websocket.py` | 50 | 可按 cursor 重放的控制台事件流 | 42 · 控制面 |
 | `llm_lab/console/app.py` | 143 | LLM-Lab 本地训练控制台 FastAPI 应用 | 21 · 推理与部署 |
 | `llm_lab/console/artifacts/__init__.py` | 5 | 文件系统产物的安全索引 | 35 · 架构与分层 |
-| `llm_lab/console/artifacts/indexer.py` | 166 | 只读取文件元数据和字节指纹的产物索引器 | 42 · 控制面 |
+| `llm_lab/console/artifacts/indexer.py` | 199 | 只读取文件元数据和字节指纹的产物索引器 | 42 · 控制面 |
 | `llm_lab/console/domain/__init__.py` | 19 | 控制台领域模型 | 35 · 架构与分层 |
 | `llm_lab/console/domain/events.py` | 42 | 控制台事件协议 | 38 · 训练内核 |
 | `llm_lab/console/domain/models.py` | 158 | 任务规格与公共枚举 | 42 · 控制面 |
@@ -51,15 +51,15 @@
 | `llm_lab/console/security.py` | 80 | 仅本机控制台的会话与路径安全边界 | 42 · 控制面 |
 | `llm_lab/console/static_assets.py` | 34 | 生产前端静态资源与 SPA 回退 | 42 · 控制面 |
 | `llm_lab/console/store/__init__.py` | 6 | 控制台 SQLite 持久化 | 35 · 架构与分层 |
-| `llm_lab/console/store/database.py` | 58 | SQLite 连接和迁移 | 42 · 控制面 |
-| `llm_lab/console/store/repositories.py` | 295 | 控制台任务与事件仓储 | 42 · 控制面 |
+| `llm_lab/console/store/database.py` | 74 | SQLite 连接和迁移 | 42 · 控制面 |
+| `llm_lab/console/store/repositories.py` | 314 | 控制台任务与事件仓储 | 42 · 控制面 |
 | `llm_lab/console/store/schema.py` | 119 | 控制台数据库迁移 | 36 · 最小可运行 |
-| `llm_lab/console/store/telemetry.py` | 108 | 十秒对齐遥测汇总和有界查询 | 42 · 控制面 |
+| `llm_lab/console/store/telemetry.py` | 125 | 十秒对齐遥测汇总和有界查询 | 42 · 控制面 |
 | `llm_lab/console/supervisor/__init__.py` | 1 | 受管进程与本机资源仲裁 | 35 · 架构与分层 |
-| `llm_lab/console/supervisor/processes.py` | 207 | 隔离 worker 进程监督 | 42 · 控制面 |
-| `llm_lab/console/supervisor/reconcile.py` | 129 | 控制平面重启后的证据优先任务对账 | 42 · 控制面 |
+| `llm_lab/console/supervisor/processes.py` | 226 | 隔离 worker 进程监督 | 42 · 控制面 |
+| `llm_lab/console/supervisor/reconcile.py` | 131 | 控制平面重启后的证据优先任务对账 | 42 · 控制面 |
 | `llm_lab/console/supervisor/resources.py` | 138 | 本机任务资源租约 | 42 · 控制面 |
-| `llm_lab/console/supervisor/scheduler.py` | 270 | 本机任务派发与 worker 结果归集 | 42 · 控制面 |
+| `llm_lab/console/supervisor/scheduler.py` | 297 | 本机任务派发与 worker 结果归集 | 42 · 控制面 |
 | `llm_lab/console/telemetry/__init__.py` | 5 | 有界、能力感知的本机遥测 | 35 · 架构与分层 |
 | `llm_lab/console/telemetry/gpu.py` | 100 | 惰性加载、能力降级的可选 NVML 遥测 | 42 · 控制面 |
 | `llm_lab/console/telemetry/host.py` | 56 | 不依赖第三方库的跨平台主机遥测 | 42 · 控制面 |
@@ -70,7 +70,7 @@
 | `llm_lab/console/workers/checkpoint_validate.py` | 29 | 在隔离子进程中读取 checkpoint 元数据 | 42 · 控制面 |
 | `llm_lab/console/workers/control.py` | 58 | 控制平面与 worker 之间的原子控制文件 | 39 · 检查点与恢复 |
 | `llm_lab/console/workers/evaluate.py` | 33 | 复用 CLI 评估装配流程的任务适配器 | 42 · 控制面 |
-| `llm_lab/console/workers/event_io.py` | 81 | worker 事件的 JSONL 读写 | 42 · 控制面 |
+| `llm_lab/console/workers/event_io.py` | 91 | worker 事件的 JSONL 读写 | 42 · 控制面 |
 | `llm_lab/console/workers/generate.py` | 72 | 可取消、可释放资源的流式生成任务适配器 | 42 · 控制面 |
 | `llm_lab/console/workers/paths.py` | 29 | 将控制面路径别名解析到项目允许根目录 | 42 · 控制面 |
 | `llm_lab/console/workers/results.py` | 17 | 模型任务 worker 的稳定结果格式 | 42 · 控制面 |

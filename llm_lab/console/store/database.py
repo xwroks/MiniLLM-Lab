@@ -11,10 +11,20 @@ from .schema import MIGRATIONS
 
 
 class Database:
+    _wal_initialized: set[str] = set()
+
     def __init__(self, path: str | Path):
         self.path = Path(path)
 
-    def connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def connect(self):
+        """打开连接并在退出时关闭。
+
+        用 contextmanager 而不是直接返回 Connection：`with connection:` 只
+        负责提交/回滚，不会关闭连接；在 Windows 上长期运行会积累句柄。
+        WAL 只需对每个数据库文件设置一次，反复执行 `PRAGMA journal_mode`
+        会在并发连接下制造不必要的写锁竞争。
+        """
         self.path.parent.mkdir(parents=True, exist_ok=True)
         connection = sqlite3.connect(
             self.path,
@@ -23,8 +33,14 @@ class Database:
         )
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys=ON")
-        connection.execute("PRAGMA journal_mode=WAL")
-        return connection
+        key = str(self.path.resolve(strict=False))
+        if key not in self._wal_initialized:
+            connection.execute("PRAGMA journal_mode=WAL")
+            self._wal_initialized.add(key)
+        try:
+            yield connection
+        finally:
+            connection.close()
 
     @contextmanager
     def transaction(self):

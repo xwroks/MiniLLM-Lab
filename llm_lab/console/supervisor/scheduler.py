@@ -89,9 +89,15 @@ class TaskScheduler:
 
     def _renew_leases(self) -> None:
         """给活跃任务的持久租约续期，防止 TTL 把正在运行的任务回收掉。"""
-        for active in self.active.values():
-            if active.lease.persistent:
-                self.arbiter.renew(active.lease)
+        for task_id, active in list(self.active.items()):
+            if not active.lease.persistent:
+                continue
+            if self.arbiter.renew(active.lease):
+                continue
+            # 续期失败说明租约已被回收（如系统休眠超过 TTL）。此时若不停止
+            # worker，另一个同类任务可以合法拿到同一资源，造成两个 GPU 任务并发。
+            LOGGER.error("任务 %s 的资源租约已失效，终止 worker 以避免资源并发", task_id)
+            self.supervisor.kill_tree(active.handle)
 
     def _watchdog(self) -> None:
         """取消/暂停宽限看门狗：worker 超时不退就强杀，避免 CANCELING 永久卡死。"""
@@ -144,6 +150,7 @@ class TaskScheduler:
         if not self.repository.compare_and_set_state(task.id, source, preparing):
             self.arbiter.release(lease)
             return
+        handle: ProcessHandle | None = None
         try:
             attempt = self.repository.create_attempt(task.id)
             spec = TypeAdapter(TaskSpec).validate_python(task.spec)
@@ -182,6 +189,11 @@ class TaskScheduler:
                 )
             self.active[task.id] = _ActiveTask(task.id, attempt, handle, lease)
         except BaseException:
+            # 进程可能已经启动（例如 set_attempt_process 写库失败）。不杀进程
+            # 就释放租约，会让孤儿 worker 占着 GPU 与新任务并发。
+            LOGGER.exception("任务 %s 派发失败，回收进程与租约", task.id)
+            if handle is not None:
+                self.supervisor.kill_tree(handle)
             self.repository.compare_and_set_state(task.id, preparing, TaskState.FAILED)
             self.arbiter.release(lease)
 
@@ -208,6 +220,8 @@ class TaskScheduler:
     def _collect_one(self, task_id: str, active: _ActiveTask) -> None:
         reader = JsonlEventReader(active.handle.attempt_dir / "events.jsonl")
         result = reader.read_from(active.event_offset)
+        if result.skipped:
+            LOGGER.warning("任务 %s 有 %d 条损坏事件被跳过", task_id, result.skipped)
         for event in result.events:
             self.repository.append_event(
                 task_id,
@@ -227,11 +241,24 @@ class TaskScheduler:
             return
 
         result_path = active.handle.attempt_dir / "result.json"
-        worker_result = (
-            json.loads(result_path.read_text(encoding="utf-8"))
-            if result_path.exists()
-            else {"status": "interrupted", "error": {"message": "worker 无结果退出"}}
-        )
+        try:
+            worker_result = (
+                json.loads(result_path.read_text(encoding="utf-8"))
+                if result_path.exists()
+                else {"status": "interrupted", "error": {"message": "worker 无结果退出"}}
+            )
+        except (OSError, ValueError) as exc:
+            # 结果文件半写/损坏时不能抛异常：那会让任务永久留在 active、
+            # 租约被无限续期，所有同类任务一起饿死。降级为 interrupted 收尾。
+            worker_result = {
+                "status": "interrupted",
+                "error": {"code": "result_unreadable", "message": f"worker 结果无法解析: {exc}"},
+            }
+        if not isinstance(worker_result, dict):
+            worker_result = {
+                "status": "interrupted",
+                "error": {"code": "result_unreadable", "message": "worker 结果不是 JSON 对象"},
+            }
         current = self.repository.get(task_id).state
         target = {
             "completed": TaskState.COMPLETED,

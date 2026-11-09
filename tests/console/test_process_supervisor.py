@@ -66,3 +66,6 @@ def test_doctor_worker_writes_result_and_events(tmp_path):
         "worker.started",
         "worker.completed",
     ]
+    # 进程退出后不能把 Popen 对象永久留在 _processes 里，但退出码还要能读到
+    assert handle.pid not in supervisor._processes
+    assert supervisor.exit_code(handle) == 0

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 
 from llm_lab.console.telemetry.models import TelemetrySample
 
@@ -11,10 +12,26 @@ from .database import Database
 
 
 class TelemetryRepository:
+    # 十秒汇总没有删除路径的话会无限增长（每天约 8640 行）。保留 7 天
+    # 足够覆盖“最近一次训练”的排查窗口，又不至于让 SQLite 文件长期膨胀。
+    RETENTION_DAYS = 7
+    PRUNE_INTERVAL_SECONDS = 3600.0
+
     def __init__(self, database: Database):
         self.database = database
+        self._last_prune = 0.0
+
+    def _maybe_prune(self) -> None:
+        now = time.monotonic()
+        if now - self._last_prune < self.PRUNE_INTERVAL_SECONDS:
+            return
+        self._last_prune = now
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=self.RETENTION_DAYS)).isoformat()
+        with self.database.transaction() as connection:
+            connection.execute("DELETE FROM telemetry_rollups WHERE bucket_start < ?", (cutoff,))
 
     def insert(self, sample: TelemetrySample) -> None:
+        self._maybe_prune()
         timestamp = sample.occurred_at.timestamp()
         bucket = int(timestamp // 10) * 10
         bucket_start = datetime.fromtimestamp(bucket, tz=timezone.utc).isoformat()

@@ -39,6 +39,25 @@ def test_config_api_returns_field_paths(tmp_path):
     assert response.json()["field_errors"][0]["path"] == "training.pretrain.epochs"
 
 
+def test_config_file_endpoints_validate_and_resolve_known_files(tmp_path):
+    with make_client(tmp_path) as client:
+        validated = client.post(
+            "/api/console/v1/configs/file/validate", headers=HEADERS, json={"id": "user"}
+        )
+        resolved = client.post(
+            "/api/console/v1/configs/file/resolve", headers=HEADERS, json={"id": "user"}
+        )
+        missing = client.post(
+            "/api/console/v1/configs/file/validate", headers=HEADERS, json={"id": "missing"}
+        )
+
+    assert validated.status_code == 200
+    assert validated.json()["valid"] is True
+    assert resolved.status_code == 200
+    assert "runtime_plan" in resolved.json()
+    assert missing.status_code == 404
+
+
 def test_data_api_indexes_known_manifests_only(tmp_path):
     processed = PROJECT_ROOT / "data" / "processed"
     processed.mkdir(parents=True, exist_ok=True)

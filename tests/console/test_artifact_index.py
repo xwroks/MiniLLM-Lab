@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import subprocess
+import sys
+
+import pytest
+
 from llm_lab.console.artifacts.indexer import ArtifactIndexer
 from llm_lab.console.store.database import Database
 
@@ -59,3 +64,48 @@ def test_indexer_ignores_temporary_checkpoint_files(tmp_path):
     records = ArtifactIndexer(database, {"checkpoints": checkpoints}).scan()
 
     assert {record.canonical_path for record in records} == {str(completed.resolve())}
+
+
+def test_indexer_prunes_files_deleted_outside_the_console(tmp_path):
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    target = runs / "metrics.json"
+    target.write_text('{"loss": 1.0}', encoding="utf-8")
+    database = Database(tmp_path / "state.sqlite3")
+    database.migrate()
+    indexer = ArtifactIndexer(database, {"runs": runs})
+
+    assert [record.name for record in indexer.scan()] == ["metrics.json"]
+
+    target.unlink()
+
+    assert indexer.scan() == []
+    assert indexer.list() == []
+
+
+def test_indexer_does_not_follow_links_outside_the_root(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("OUTSIDE", encoding="utf-8")
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    link = runs / "linked"
+    if sys.platform == "win32":
+        created = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(outside)],
+            capture_output=True,
+            text=True,
+        )
+        if created.returncode != 0:
+            pytest.skip("当前环境不允许创建目录联接")
+    else:
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except OSError:
+            pytest.skip("当前环境不允许创建符号链接")
+
+    database = Database(tmp_path / "state.sqlite3")
+    database.migrate()
+    records = ArtifactIndexer(database, {"runs": runs}).scan()
+
+    assert records == []

@@ -52,8 +52,8 @@ export class ConsoleApi {
       body: JSON.stringify({ action, ...(action === "force_terminate" ? { confirmation: "force_terminate" } : {}) }),
     });
   }
-  events(id: string, cursor: number): Promise<{ items: ConsoleEvent[]; next_cursor: number }> {
-    return this.request(`/tasks/${id}/events?cursor=${cursor}`);
+  events(id: string, cursor: number, limit = 1000): Promise<{ items: ConsoleEvent[]; next_cursor: number }> {
+    return this.request(`/tasks/${id}/events?cursor=${cursor}&limit=${limit}`);
   }
   logs(id: string, stream: "stdout" | "stderr", offset: number, limit = 65536) {
     return this.request<{ text: string; next_offset: number; eof: boolean }>(
@@ -68,6 +68,12 @@ export class ConsoleApi {
   }
   resolveConfig(config: Record<string, unknown>): Promise<Record<string, unknown>> {
     return this.request("/configs/resolve", { method: "POST", body: JSON.stringify(config) });
+  }
+  validateConfigFile(id: string): Promise<Record<string, unknown>> {
+    return this.request("/configs/file/validate", { method: "POST", body: JSON.stringify({ id }) });
+  }
+  resolveConfigFile(id: string): Promise<Record<string, unknown>> {
+    return this.request("/configs/file/resolve", { method: "POST", body: JSON.stringify({ id }) });
   }
   data(): Promise<{ items: Array<Record<string, unknown> & { id: string; name: string; valid: boolean }> }> {
     return this.request("/data");

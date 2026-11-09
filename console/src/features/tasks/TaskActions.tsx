@@ -1,5 +1,5 @@
 import type { Task, TaskAction } from "@/api/types";
-import type { ConnectionState } from "@/components/layout/AppShell";
+import type { ConnectionState } from "@/api/connection";
 import { useEffect, useRef, useState } from "react";
 
 const LABELS: Record<TaskAction, string> = {

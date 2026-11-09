@@ -76,6 +76,7 @@ class ArtifactIndexer:
 
     def scan(self) -> list[ArtifactRecord]:
         records: list[ArtifactRecord] = []
+        seen: set[str] = set()
         for alias, root in self.roots.items():
             if not root.exists():
                 continue
@@ -83,6 +84,10 @@ class ArtifactIndexer:
                 if path.suffix.lower() == ".tmp":
                     continue
                 canonical = path.resolve(strict=True)
+                # 索引根目录下的 junction/symlink 可以指向外部：resolve 之后
+                # 必须重新确认仍在允许根目录内，否则预览/删除会越界到任意文件。
+                if not self._within(alias, canonical):
+                    continue
                 suffix = canonical.suffix.lower()
                 kind = (
                     "checkpoint"
@@ -107,7 +112,35 @@ class ArtifactIndexer:
                 )
                 self._upsert(record)
                 records.append(record)
+                seen.add(str(canonical))
+        # 文件被外部删除/移动后，索引里的旧行必须清掉；否则列表会出现幽灵条目，
+        # 预览与删除会对着不存在的路径报 500。
+        for root in self.roots.values():
+            self._prune(root, seen)
         return records
+
+    def _within(self, alias: str, canonical: Path) -> bool:
+        root = self.roots[alias]
+        return canonical == root or root in canonical.parents
+
+    def is_allowed(self, record: ArtifactRecord) -> bool:
+        """记录路径是否仍在它声明的索引根目录内（防御 DB 被手工篡改）。"""
+        alias = record.metadata.get("root")
+        if not isinstance(alias, str) or alias not in self.roots:
+            return False
+        canonical = Path(record.canonical_path).resolve(strict=False)
+        return self._within(alias, canonical)
+
+    def _prune(self, root: Path, seen: set[str]) -> None:
+        prefix = str(root) + os.sep
+        with self.database.transaction() as connection:
+            rows = connection.execute(
+                "SELECT id, canonical_path FROM artifact_index WHERE canonical_path LIKE ?",
+                (f"{prefix}%",),
+            ).fetchall()
+            stale = [row["id"] for row in rows if row["canonical_path"] not in seen]
+            for artifact_id in stale:
+                connection.execute("DELETE FROM artifact_index WHERE id = ?", (artifact_id,))
 
     def _upsert(self, record: ArtifactRecord) -> None:
         with self.database.transaction() as connection:

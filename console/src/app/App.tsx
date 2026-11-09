@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { AppRoutes } from "./routes";
 import { AppShell } from "@/components/layout/AppShell";
-import { EventStream, type ConnectionState } from "@/api/eventStream";
+import { EventStream } from "@/api/eventStream";
+import { ConnectionContext, type ConnectionState } from "@/api/connection";
 import { readSessionToken } from "@/api/http";
 
 export function App() {
@@ -31,8 +32,10 @@ export function App() {
     return () => { disposed = true; if (retry) clearTimeout(retry); disconnect(); };
   }, []);
   return (
-    <AppShell connection={connection}>
-      <AppRoutes />
-    </AppShell>
+    <ConnectionContext.Provider value={connection}>
+      <AppShell connection={connection}>
+        <AppRoutes />
+      </AppShell>
+    </ConnectionContext.Provider>
   );
 }

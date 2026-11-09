@@ -1,13 +1,17 @@
 import { useState } from "react";
 
-import type { Task } from "@/api/types";
+import { useConnection } from "@/api/connection";
 import { TaskDetailDrawer } from "./TaskDetailDrawer";
 import { useTaskAction, useTasks } from "./api";
 
 export function TaskListPage() {
   const tasks = useTasks();
   const action = useTaskAction();
-  const [selected, setSelected] = useState<Task | null>(null);
+  const connection = useConnection();
+  // 只存 id：动作后列表会刷新，抽屉必须跟着拿到最新状态与可用按钮，
+  // 而不是停留在点击瞬间的快照。
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = tasks.data?.items.find((task) => task.id === selectedId) ?? null;
   if (tasks.isLoading) return <p role="status">正在加载任务</p>;
   if (tasks.isError) return <p role="alert">任务加载失败：{tasks.error.message}</p>;
   return (
@@ -22,7 +26,7 @@ export function TaskListPage() {
               <tr key={task.id}>
                 <td>{task.display_name}</td><td>{task.type}</td><td>{task.state}</td>
                 <td>{task.resource_class}</td>
-                <td><button type="button" onClick={() => setSelected(task)}>详情</button></td>
+                <td><button type="button" onClick={() => setSelectedId(task.id)}>详情</button></td>
               </tr>
             ))}
           </tbody>
@@ -32,12 +36,11 @@ export function TaskListPage() {
       {selected && (
         <TaskDetailDrawer
           task={selected}
-          connection="online"
-          onClose={() => setSelected(null)}
+          connection={connection}
+          onClose={() => setSelectedId(null)}
           onAction={(next) => action.mutate({ id: selected.id, action: next })}
         />
       )}
     </section>
   );
 }
-

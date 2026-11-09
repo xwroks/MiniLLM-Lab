@@ -137,3 +137,20 @@ def test_websocket_cursor_replays_only_missing_events(tmp_path):
     assert hello["type"] == "hello"
     assert replayed["cursor"] > first_cursor
     assert replayed["event"]["event_type"] == "worker.completed"
+
+
+def test_reusing_idempotency_key_for_different_spec_is_conflict(tmp_path):
+    with make_client(tmp_path) as client:
+        first = client.post(
+            "/api/console/v1/tasks",
+            headers=auth_headers("reused-key"),
+            json={"type": "doctor"},
+        )
+        second = client.post(
+            "/api/console/v1/tasks",
+            headers=auth_headers("reused-key"),
+            json={"type": "prepare", "offline": False},
+        )
+
+    assert first.status_code == 201
+    assert second.status_code == 409

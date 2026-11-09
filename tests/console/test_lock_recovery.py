@@ -116,6 +116,38 @@ def test_running_task_is_not_touched_by_watchdog(tmp_path):
     assert task_id in scheduler.active
 
 
+def test_corrupt_result_is_collected_and_active_entry_removed(tmp_path):
+    repository, scheduler = _scheduler(tmp_path)
+    task_id = _active_doctor_task(tmp_path, repository, scheduler)
+    active = scheduler.active[task_id]
+    (active.handle.attempt_dir / "result.json").write_text('{"status": ', encoding="utf-8")
+    scheduler.supervisor.stopped.add(active.handle.pid)
+
+    scheduler.tick()
+
+    assert task_id not in scheduler.active
+    assert repository.get(task_id).state is TaskState.INTERRUPTED
+
+
+def test_failed_lease_renewal_terminates_worker(tmp_path, monkeypatch):
+    repository, scheduler = _scheduler(tmp_path)
+    task = repository.create(DoctorTaskSpec(), "renew-key")
+    repository.compare_and_set_state(task.id, TaskState.QUEUED, TaskState.PREPARING)
+    repository.compare_and_set_state(task.id, TaskState.PREPARING, TaskState.RUNNING)
+    attempt = repository.create_attempt(task.id)
+    attempt_dir = tmp_path / "attempts" / task.id / "attempt-1"
+    attempt_dir.mkdir(parents=True)
+    lease = scheduler.arbiter.try_acquire(task.id, ResourceClass.CPU_HEAVY)
+    assert lease is not None and lease.persistent
+    handle = ProcessHandle(pid=5151, started_at=0.0, marker="x", attempt_dir=attempt_dir)
+    scheduler.active[task.id] = _ActiveTask(task.id, attempt, handle, lease)
+    monkeypatch.setattr(scheduler.arbiter, "renew", lambda _lease: False)
+
+    scheduler.tick()
+
+    assert [item.pid for item in scheduler.supervisor.killed] == [5151]
+
+
 def test_canceling_accepts_force_terminate_action():
     assert transition(TaskState.CANCELING, TaskAction.FORCE_TERMINATE) is TaskState.CANCELING
     assert TaskAction.FORCE_TERMINATE in allowed_actions(TaskState.CANCELING, "train.pretrain")

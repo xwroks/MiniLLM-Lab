@@ -26,3 +26,12 @@ export function useTaskAction() {
   });
 }
 
+export function useTaskEvents(id: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.events(id),
+    queryFn: () => consoleApi.events(id, 0, 5000),
+    enabled: enabled && Boolean(id),
+    refetchInterval: enabled ? 2_000 : false,
+  });
+}
+

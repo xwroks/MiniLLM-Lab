@@ -31,6 +31,24 @@ def _known_configs(project_root: Path) -> dict[str, Path]:
     return {name: path for name, path in candidates.items() if path.exists()}
 
 
+def _load_raw(path: Path) -> dict:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        raise ValueError("配置文件顶层必须是映射")
+    return data
+
+
+def _invalid_response(exc: Exception, message: str = "配置校验失败") -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "code": "invalid_config",
+            "message": message,
+            "field_errors": _field_errors(str(exc)),
+        },
+    )
+
+
 @router.get("/configs")
 async def list_configs(request: Request):
     root = request.app.state.console_runtime.settings.project_root
@@ -42,42 +60,24 @@ async def list_configs(request: Request):
     }
 
 
-@router.post("/configs/validate")
-async def validate_config(request: Request):
-    raw = await request.json()
+def _validate_mapping(raw):
     try:
         config = ExperimentConfig.from_mapping(raw)
     except (TypeError, ValueError) as exc:
-        return JSONResponse(
-            status_code=422,
-            content={
-                "code": "invalid_config",
-                "message": "配置校验失败",
-                "field_errors": _field_errors(str(exc)),
-            },
-        )
-    return {"valid": True, "config": asdict(config), "fingerprint": config.fingerprint()}
+        return None, _invalid_response(exc)
+    return {"valid": True, "config": asdict(config), "fingerprint": config.fingerprint()}, None
 
 
-@router.post("/configs/resolve")
-async def resolve_config(request: Request):
+def _resolve_mapping(raw):
     # 硬件探测会导入 PyTorch，仅在显式解析请求时加载，保持控制面空闲轻量。
     from core.hardware import detect_hardware
     from llm_lab.runtime import resolve_runtime_plan
 
-    raw = await request.json()
     try:
         config = ExperimentConfig.from_mapping(raw)
         plan = resolve_runtime_plan(config, detect_hardware())
     except (TypeError, ValueError) as exc:
-        return JSONResponse(
-            status_code=422,
-            content={
-                "code": "invalid_config",
-                "message": str(exc),
-                "field_errors": _field_errors(str(exc)),
-            },
-        )
+        return None, _invalid_response(exc, str(exc))
     return {
         "config": asdict(config),
         "runtime_plan": asdict(plan),
@@ -86,4 +86,49 @@ async def resolve_config(request: Request):
             "hardware.device": "user" if config.hardware.device != "auto" else "hardware",
         },
         "yaml": yaml.safe_dump(raw, allow_unicode=True, sort_keys=False),
-    }
+    }, None
+
+
+async def _known_config_raw(request: Request, body):
+    root = request.app.state.console_runtime.settings.project_root
+    config_id = str(body.get("id", "")) if isinstance(body, dict) else ""
+    path = _known_configs(root).get(config_id)
+    if path is None:
+        return None, JSONResponse(
+            status_code=404,
+            content={"code": "config_not_found", "message": f"未知配置文件: {config_id}"},
+        )
+    try:
+        return _load_raw(path), None
+    except (OSError, ValueError) as exc:
+        return None, _invalid_response(exc, "配置文件无法读取")
+
+
+@router.post("/configs/validate")
+async def validate_config(request: Request):
+    payload, error = _validate_mapping(await request.json())
+    return error or payload
+
+
+@router.post("/configs/resolve")
+async def resolve_config(request: Request):
+    payload, error = _resolve_mapping(await request.json())
+    return error or payload
+
+
+@router.post("/configs/file/validate")
+async def validate_config_file(request: Request):
+    raw, error = await _known_config_raw(request, await request.json())
+    if error is not None:
+        return error
+    payload, error = _validate_mapping(raw)
+    return error or payload
+
+
+@router.post("/configs/file/resolve")
+async def resolve_config_file(request: Request):
+    raw, error = await _known_config_raw(request, await request.json())
+    if error is not None:
+        return error
+    payload, error = _resolve_mapping(raw)
+    return error or payload
