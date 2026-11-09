@@ -489,3 +489,8 @@
   date: null
   sha: null
   note: 放宽并行测试的子进程超时，消除随机失败
+
+- version: "1.26.50"
+  date: null
+  sha: null
+  note: prepare 按真实长度存储，quickstart 可复现，收紧并行度避免 GPU 资源耗尽
