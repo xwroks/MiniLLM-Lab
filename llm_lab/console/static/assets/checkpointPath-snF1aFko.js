@@ -1,0 +1,1 @@
+function e(e){return e.relative_path??e.name}export{e as t};

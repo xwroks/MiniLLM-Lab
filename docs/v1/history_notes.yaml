@@ -469,3 +469,8 @@
   date: null
   sha: null
   note: 修正训练产物语义与 checkpoint 报错，升级前后端依赖修复已知漏洞
+
+- version: "1.26.46"
+  date: null
+  sha: null
+  note: 修复控制台 checkpoint 契约、事件游标、损坏产物与租约回收

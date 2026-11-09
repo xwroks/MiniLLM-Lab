@@ -1,1 +1,0 @@
-import{y as e}from"./index-DNQ1bCZj.js";var t=e();function n({title:e}){return(0,t.jsxs)(`section`,{children:[(0,t.jsx)(`h1`,{className:`page-title`,children:e}),(0,t.jsx)(`p`,{className:`subtitle`,children:`该功能将在当前实施计划的后续任务中接入。`}),(0,t.jsx)(`div`,{className:`card`,children:`暂无数据`})]})}export{n as PlaceholderPage};
