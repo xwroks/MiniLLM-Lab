@@ -454,3 +454,8 @@
   date: null
   sha: null
   note: 门禁加入工作区洁净核对，发布支持 --fast 与按改动范围选测试
+
+- version: "1.26.43"
+  date: null
+  sha: null
+  note: 全量测试并行化：BLAS 线程固定为 1，worker 数按 CPU 与内存自动计算
