@@ -17,6 +17,27 @@ DATA_KEYS = {
     "dpo": ("chosen_input_ids", "chosen_labels", "rejected_input_ids", "rejected_labels"),
 }
 
+# 变长布局（meta["layout"] == "ragged"）额外有 offsets 索引文件
+OFFSET_KEYS = {
+    "pretrain": ("offsets",),
+    "sft": ("offsets",),
+    "dpo": ("chosen_offsets", "rejected_offsets"),
+}
+
+
+def _expected_bytes(layout: str, key: str, meta: dict, count: int, seq_len: int) -> int:
+    """按布局算出某个文件应有的字节数。"""
+    if layout == "ragged":
+        if key in {"offsets", "chosen_offsets", "rejected_offsets"}:
+            return (count + 1) * 4
+        # DPO 的两侧长度不同，各算各的 token 总数
+        if key.startswith("chosen_"):
+            return int(meta.get("chosen_total_tokens", 0)) * 4
+        if key.startswith("rejected_"):
+            return int(meta.get("rejected_total_tokens", 0)) * 4
+        return int(meta.get("total_tokens", 0)) * 4
+    return count * seq_len * 4
+
 
 def validate_stage_data(
     stage: str,
@@ -46,12 +67,13 @@ def validate_stage_data(
         files = meta.get("files")
         if not isinstance(files, dict):
             raise ValueError("缺少 files 映射")
-        for key in DATA_KEYS[stage]:
+        layout = str(meta.get("layout", "fixed"))
+        for key in DATA_KEYS[stage] + (OFFSET_KEYS[stage] if layout == "ragged" else ()):
             name = files.get(key)
             if not isinstance(name, str) or not name:
                 raise ValueError(f"缺少文件字段 {key}")
             path = root / name
-            expected_bytes = count * seq_len * 4
+            expected_bytes = _expected_bytes(layout, key, meta, count, seq_len)
             if not path.is_file() or path.stat().st_size != expected_bytes:
                 actual = path.stat().st_size if path.exists() else 0
                 raise ValueError(f"{name} 大小 {actual}，期望 {expected_bytes}")
@@ -72,7 +94,12 @@ def validate_stage_data(
         f"data.{stage}",
         "pass",
         f"{count} 条，seq_len={seq_len}",
-        details={"count": count, "seq_len": seq_len, "meta": meta_path.name},
+        details={
+            "count": count,
+            "seq_len": seq_len,
+            "layout": str(meta.get("layout", "fixed")),
+            "meta": meta_path.name,
+        },
     )
 
 

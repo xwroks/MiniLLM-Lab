@@ -19,6 +19,7 @@ from llm_lab.data import (
     DPODataset,
     LengthBucketBatchSampler,
     MemmapDataset,
+    dynamic_collate,
     fingerprint_tokenizer_directory,
 )
 from llm_lab.hashing import sha256_file
@@ -188,6 +189,8 @@ def run_training_stage(
             batch_sampler=sampler,
             num_workers=0,
             pin_memory=plan.device == "cuda",
+            # 变长数据按 batch 内最长补齐（labels 用 -100 不计 loss）
+            collate_fn=dynamic_collate,
         )
     else:
         dataloader = DataLoader(
@@ -197,6 +200,7 @@ def run_training_stage(
             num_workers=0,
             pin_memory=plan.device == "cuda",
             generator=torch.Generator().manual_seed(config.seed),
+            collate_fn=dynamic_collate,
         )
     optimizer = build_optimizer(model, stage_cfg.learning_rate, plan)
     updates_per_epoch = math.ceil(len(dataloader) / max(1, plan.accumulation_steps))

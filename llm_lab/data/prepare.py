@@ -159,12 +159,14 @@ def _pretrain_tokens(text: str, tokenizer, seq_len: int) -> list[int]:
 
 
 class _TokenBuffer:
-    """按样本顺序把 token 序列平铺记录下来，最后摊成定长数组。
+    """按样本顺序把 token 序列平铺记录下来，最后落成变长二进制。
 
-    为什么不直接预分配 (count, seq_len)：行宽取决于数据本身的最长样本，
-    扫描结束前根本不知道该分配多宽。早先固定按配置的 seq_len 存，短文本
-    语料里九成以上的磁盘与 IO 都花在 padding 上。这里先平铺（只 tokenize
-    一次），再按真实最大长度摊平。
+    为什么是变长而不是定宽：定宽要么按配置上界存（短文本语料里九成以上
+    是 padding），要么按数据最长样本存（异构语料里每个 batch 都在补齐）。
+    变长存储 + 每个 batch 按 batch 内最长补齐，两头都省掉了——这正是
+    工程课里「tokens.bin + index」的写法。
+
+    为了只 tokenize 一次，这里先平铺写盘，扫描结束再改名成正式文件。
     """
 
     def __init__(self, directory: Path, prefix: str, array_count: int = 2):
@@ -188,6 +190,10 @@ class _TokenBuffer:
     def width(self) -> int:
         return max(self.lengths) if self.lengths else 0
 
+    @property
+    def total_tokens(self) -> int:
+        return sum(self.lengths)
+
     def flush(self) -> None:
         for handle in self._handles:
             handle.flush()
@@ -203,39 +209,16 @@ class _TokenBuffer:
         for path in self.paths:
             path.unlink(missing_ok=True)
 
-    def scatter(
-        self,
-        count: int,
-        width: int,
-        outputs: Sequence[Path],
-        pad_values: Sequence[int],
-    ) -> None:
-        """把平铺数据摊成 (count, width) 的定长数组。
-
-        行内第 j 列有内容时写实际 token；其余列填 padding（ids 填 pad_id，
-        labels 填 -100 表示不计 loss）。
-        """
+    def finalize(self, targets: Sequence[Path], offsets_path: Path) -> None:
+        """把平铺文件改名成正式文件，并写出 offsets（uint32，长度 count+1）。"""
         self.flush()
-        lengths = np.asarray(self.lengths, dtype=np.int64)
-        arrays = [
-            np.memmap(path, dtype=np.int32, mode="w+", shape=(count, width)) for path in outputs
-        ]
-        for array, pad in zip(arrays, pad_values, strict=True):
-            array[:] = pad
-        block = 65536
-        offset = 0  # 已摊平的 token 数
-        for start in range(0, count, block):
-            end = min(start + block, count)
-            block_lengths = lengths[start:end]
-            mask = np.arange(width, dtype=np.int64)[None, :] < block_lengths[:, None]
-            tokens = int(block_lengths.sum())
-            for path, array in zip(self.paths, arrays, strict=True):
-                flat = np.fromfile(path, dtype=np.int32, count=tokens, offset=offset * 4)
-                array[start:end][mask] = flat
-            offset += tokens
-        for array in arrays:
-            array.flush()
-        del arrays
+        self.close()
+        for source, target in zip(self.paths, targets, strict=True):
+            source.replace(target)
+        offsets = np.zeros(len(self.lengths) + 1, dtype="<u4")
+        if self.lengths:
+            offsets[1:] = np.cumsum(np.asarray(self.lengths, dtype=np.uint64))
+        offsets.tofile(offsets_path)
 
 
 def _save_val_indices(indices: list[int], file_name: str) -> dict:
@@ -500,13 +483,14 @@ def preprocess_pretrain(
     count = count_jsonl(source_path, limit=subset_size)
     print(f"  [pretrain] 共 {count} 条样本")
 
-    # 创建输出文件路径（行宽稍后按真实最大长度确定）
+    # 创建输出文件路径（变长布局：token 平铺 + offsets 索引）
     input_ids_path = PROCESSED_DIR / "pretrain_input_ids.bin"
     labels_path = PROCESSED_DIR / "pretrain_labels.bin"
+    offsets_path = PROCESSED_DIR / "pretrain_offsets.bin"
     lengths_path = PROCESSED_DIR / "pretrain_lengths.bin"
 
-    # 校验 tokenizer 必须有 bos/eos（缺失时给出明确报错），并取 pad id
-    _, _, pad_id = _resolve_document_ids(tokenizer)
+    # 校验 tokenizer 必须有 bos/eos（缺失时给出明确报错）
+    _resolve_document_ids(tokenizer)
     buffer = _TokenBuffer(PROCESSED_DIR, "pretrain")
     skipped = 0
     write_idx = 0  # 紧凑写入下标：空白文本被跳过，不占行
@@ -539,9 +523,9 @@ def preprocess_pretrain(
         if write_idx == 0:
             raise ValueError(f"预训练数据有效样本数为 0（扫描 {count} 条），无法继续")
 
-        # 行宽 = 实际最长样本（不会超过配置的 seq_len 上界）
+        # 变长落盘：token 平铺 + offsets 索引（第 i 条 = [offsets[i], offsets[i+1])）
         width = buffer.width
-        buffer.scatter(write_idx, width, [input_ids_path, labels_path], [pad_id, -100])
+        buffer.finalize([input_ids_path, labels_path], offsets_path)
         lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(write_idx,))
         lengths_mm[:] = np.asarray(buffer.lengths, dtype=np.int32)
         lengths_mm.flush()
@@ -553,7 +537,7 @@ def preprocess_pretrain(
         print(f"  [pretrain] 跳过了 {skipped} 条空白文本")
     print(
         f"  [pretrain] 有效写入 {write_idx} 条（共扫描 {count} 条），"
-        f"行宽 {width}（配置上界 {seq_len}）"
+        f"最长 {width} token（配置上界 {seq_len}）"
     )
 
     if write_idx > 20 and len(val_indices) == 0:
@@ -561,12 +545,14 @@ def preprocess_pretrain(
 
     meta = {
         "format_version": 1,
+        "layout": "ragged",
         "stage": "pretrain",
         "count": write_idx,
         "valid_count": write_idx,
         "skipped_count": skipped,
         "seq_len": width,
         "configured_seq_len": seq_len,
+        "total_tokens": int(sum(buffer.lengths)),
         "source": source_path.name,
         "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
@@ -574,6 +560,7 @@ def preprocess_pretrain(
         "files": {
             "input_ids": input_ids_path.name,
             "labels": labels_path.name,
+            "offsets": offsets_path.name,
             "lengths": lengths_path.name,
         },
         "input_ids_file": input_ids_path.name,
@@ -620,9 +607,9 @@ def preprocess_sft(
 
     input_ids_path = PROCESSED_DIR / "sft_input_ids.bin"
     labels_path = PROCESSED_DIR / "sft_labels.bin"
+    offsets_path = PROCESSED_DIR / "sft_offsets.bin"
     lengths_path = PROCESSED_DIR / "sft_lengths.bin"
 
-    pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     buffer = _TokenBuffer(PROCESSED_DIR, "sft")
 
     skipped = 0
@@ -710,7 +697,7 @@ def preprocess_sft(
         if _is_val_sample(_content_key(all_input_ids)):
             val_indices.append(write_idx)
 
-        # 只写有效部分，padding 区在摊平时统一填（ids 用 pad_id，labels 用 -100）
+        # 只写有效部分：padding 在 batch 阶段按 batch 内最长补齐
         buffer.add([all_input_ids, all_labels])
         write_idx += 1
 
@@ -720,24 +707,27 @@ def preprocess_sft(
     if skipped > 0:
         print(f"  [sft] 跳过了 {skipped} 条无效样本（空对话/前缀错位/labels 全被截断）")
     width = buffer.width
-    buffer.scatter(write_idx, width, [input_ids_path, labels_path], [pad_id, -100])
+    buffer.finalize([input_ids_path, labels_path], offsets_path)
     lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(write_idx,))
     lengths_mm[:] = np.asarray(buffer.lengths, dtype=np.int32)
     lengths_mm.flush()
     del lengths_mm
     buffer.discard()
     print(
-        f"  [sft] 有效写入 {write_idx} 条（共扫描 {count} 条），行宽 {width}（配置上界 {seq_len}）"
+        f"  [sft] 有效写入 {write_idx} 条（共扫描 {count} 条），"
+        f"最长 {width} token（配置上界 {seq_len}）"
     )
 
     meta = {
         "format_version": 1,
+        "layout": "ragged",
         "stage": "sft",
         "count": write_idx,
         "valid_count": write_idx,
         "skipped_count": skipped,
         "seq_len": width,
         "configured_seq_len": seq_len,
+        "total_tokens": int(sum(buffer.lengths)),
         "source": source_path.name,
         "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
@@ -745,6 +735,7 @@ def preprocess_sft(
         "files": {
             "input_ids": input_ids_path.name,
             "labels": labels_path.name,
+            "offsets": offsets_path.name,
             "lengths": lengths_path.name,
         },
         "input_ids_file": input_ids_path.name,
@@ -790,14 +781,15 @@ def preprocess_dpo(
     count = count_jsonl(source_path, limit=subset_size)
     print(f"  [dpo] 共 {count} 条偏好对")
 
-    # DPO 需要 4 个文件：chosen 的 input/labels + rejected 的 input/labels
+    # DPO 需要 4 个 token 文件 + 2 份 offsets（chosen 与 rejected 长度不同）
     chosen_input_path = PROCESSED_DIR / "dpo_chosen_input_ids.bin"
     chosen_labels_path = PROCESSED_DIR / "dpo_chosen_labels.bin"
+    chosen_offsets_path = PROCESSED_DIR / "dpo_chosen_offsets.bin"
     rejected_input_path = PROCESSED_DIR / "dpo_rejected_input_ids.bin"
     rejected_labels_path = PROCESSED_DIR / "dpo_rejected_labels.bin"
+    rejected_offsets_path = PROCESSED_DIR / "dpo_rejected_offsets.bin"
     lengths_path = PROCESSED_DIR / "dpo_lengths.bin"
 
-    pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     chosen_buffer = _TokenBuffer(PROCESSED_DIR, "dpo_chosen")
     rejected_buffer = _TokenBuffer(PROCESSED_DIR, "dpo_rejected")
     skipped = 0
@@ -822,7 +814,7 @@ def preprocess_dpo(
         # prompt 部分 labels=-100，response 部分正常
         labels = [-100] * len(prompt_tokens) + response_tokens
 
-        # 截断（padding 区在摊平时统一填）
+        # 截断（padding 在 batch 阶段按 batch 内最长补齐）
         input_ids = input_ids[:seq_len]
         labels = labels[:seq_len]
         return input_ids, labels, len(input_ids)
@@ -866,12 +858,10 @@ def preprocess_dpo(
     if skipped > 0:
         print(f"  [dpo] 跳过了 {skipped} 条无效偏好对（格式不符/labels 全被截断）")
 
-    # 四个文件共用同一个行宽（数据集按单一 seq_len 读取）
+    # chosen 与 rejected 各自平铺 + 各自的 offsets（两侧长度不同，不能共用）
     width = max(chosen_buffer.width, rejected_buffer.width)
-    chosen_buffer.scatter(write_idx, width, [chosen_input_path, chosen_labels_path], [pad_id, -100])
-    rejected_buffer.scatter(
-        write_idx, width, [rejected_input_path, rejected_labels_path], [pad_id, -100]
-    )
+    chosen_buffer.finalize([chosen_input_path, chosen_labels_path], chosen_offsets_path)
+    rejected_buffer.finalize([rejected_input_path, rejected_labels_path], rejected_offsets_path)
     lengths_mm = np.memmap(lengths_path, dtype=np.int32, mode="w+", shape=(write_idx,))
     lengths_mm[:] = np.maximum(
         np.asarray(chosen_buffer.lengths, dtype=np.int32),
@@ -882,17 +872,22 @@ def preprocess_dpo(
     chosen_buffer.discard()
     rejected_buffer.discard()
     print(
-        f"  [dpo] 有效写入 {write_idx} 条（共扫描 {count} 条），行宽 {width}（配置上界 {seq_len}）"
+        f"  [dpo] 有效写入 {write_idx} 条（共扫描 {count} 条），"
+        f"最长 {width} token（配置上界 {seq_len}）"
     )
 
     meta = {
         "format_version": 1,
+        "layout": "ragged",
         "stage": "dpo",
         "count": write_idx,
         "valid_count": write_idx,
         "skipped_count": skipped,
         "seq_len": width,
         "configured_seq_len": seq_len,
+        "total_tokens": int(sum(chosen_buffer.lengths) + sum(rejected_buffer.lengths)),
+        "chosen_total_tokens": int(sum(chosen_buffer.lengths)),
+        "rejected_total_tokens": int(sum(rejected_buffer.lengths)),
         "source": source_path.name,
         "source_fingerprint": _source_fingerprint(source_path),
         "tokenizer_fingerprint": _tokenizer_fingerprint(tokenizer),
@@ -900,8 +895,10 @@ def preprocess_dpo(
         "files": {
             "chosen_input_ids": chosen_input_path.name,
             "chosen_labels": chosen_labels_path.name,
+            "chosen_offsets": chosen_offsets_path.name,
             "rejected_input_ids": rejected_input_path.name,
             "rejected_labels": rejected_labels_path.name,
+            "rejected_offsets": rejected_offsets_path.name,
             "lengths": lengths_path.name,
         },
         "chosen_input_ids_file": chosen_input_path.name,

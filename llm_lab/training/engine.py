@@ -20,9 +20,8 @@ from pathlib import Path
 from typing import TypeVar
 from uuid import uuid4
 
-import numpy as np
 import torch
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader
 
 from core.hardware import (
     RuntimePlan,
@@ -37,105 +36,6 @@ PROCESSED_DIR = ROOT_DIR / "data" / "processed"
 RUNS_DIR = ROOT_DIR / "runs"
 CKPT_DIR = ROOT_DIR / "checkpoints"
 T = TypeVar("T")
-
-
-# ============================================
-# 数据集类
-# ============================================
-class MemmapDataset(Dataset):
-    """
-    从 memmap .bin 文件读取的数据集
-
-    教学点：
-    - memmap 让我们不需要把整个数据集加载到内存
-    - 训练时按需读取，节省内存
-    """
-
-    def __init__(self, stage: str):
-        """
-        Args:
-            stage: 数据阶段 (pretrain / sft)
-        """
-        meta_path = PROCESSED_DIR / f"{stage}_meta.json"
-        if not meta_path.exists():
-            raise FileNotFoundError(
-                f"未找到 {meta_path}\n请先运行数据预处理: uv run python -m llm_lab.data.prepare"
-            )
-
-        with open(meta_path, encoding="utf-8") as f:
-            self.meta = json.load(f)
-
-        # 打开 memmap 文件
-        self.input_ids = np.memmap(
-            PROCESSED_DIR / self.meta["input_ids_file"],
-            dtype=np.int32,
-            mode="r",
-            shape=(self.meta["count"], self.meta["seq_len"]),
-        )
-        self.labels = np.memmap(
-            PROCESSED_DIR / self.meta["labels_file"],
-            dtype=np.int32,
-            mode="r",
-            shape=(self.meta["count"], self.meta["seq_len"]),
-        )
-
-    def __len__(self) -> int:
-        return self.meta["count"]
-
-    def __getitem__(self, idx: int):
-        return (
-            torch.tensor(self.input_ids[idx], dtype=torch.long),
-            torch.tensor(self.labels[idx], dtype=torch.long),
-        )
-
-
-class DPODataset(Dataset):
-    """
-    DPO 偏好对数据集
-
-    每个样本包含 chosen 和 rejected 两组 input_ids/labels
-    """
-
-    def __init__(self):
-        meta_path = PROCESSED_DIR / "dpo_meta.json"
-        if not meta_path.exists():
-            raise FileNotFoundError(
-                f"未找到 {meta_path}\n请先运行数据预处理: uv run python -m llm_lab.data.prepare"
-            )
-
-        with open(meta_path, encoding="utf-8") as f:
-            self.meta = json.load(f)
-
-        shape = (self.meta["count"], self.meta["seq_len"])
-        self.chosen_input = np.memmap(
-            PROCESSED_DIR / self.meta["chosen_input_ids_file"],
-            dtype=np.int32,
-            mode="r",
-            shape=shape,
-        )
-        self.chosen_labels = np.memmap(
-            PROCESSED_DIR / self.meta["chosen_labels_file"], dtype=np.int32, mode="r", shape=shape
-        )
-        self.rejected_input = np.memmap(
-            PROCESSED_DIR / self.meta["rejected_input_ids_file"],
-            dtype=np.int32,
-            mode="r",
-            shape=shape,
-        )
-        self.rejected_labels = np.memmap(
-            PROCESSED_DIR / self.meta["rejected_labels_file"], dtype=np.int32, mode="r", shape=shape
-        )
-
-    def __len__(self) -> int:
-        return self.meta["count"]
-
-    def __getitem__(self, idx: int):
-        return (
-            torch.tensor(self.chosen_input[idx], dtype=torch.long),
-            torch.tensor(self.chosen_labels[idx], dtype=torch.long),
-            torch.tensor(self.rejected_input[idx], dtype=torch.long),
-            torch.tensor(self.rejected_labels[idx], dtype=torch.long),
-        )
 
 
 # ============================================

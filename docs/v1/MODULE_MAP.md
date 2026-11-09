@@ -77,12 +77,12 @@
 | `llm_lab/console/workers/runner.py` | 208 | 类型化任务的隔离 worker 入口 | 18 · 预训练 Pretrain |
 | `llm_lab/console/workers/serve.py` | 75 | 受监督推理服务 worker | 42 · 控制面 |
 | `llm_lab/console/workers/train.py` | 124 | 训练任务到统一训练核心的轻量适配器 | 36 · 最小可运行 |
-| `llm_lab/data/__init__.py` | 27 | 数据清单与 Dataset；重型 Torch Dataset 按需加载 | 35 · 架构与分层 |
+| `llm_lab/data/__init__.py` | 32 | 数据清单与 Dataset；重型 Torch Dataset 按需加载 | 35 · 架构与分层 |
 | `llm_lab/data/batching.py` | 130 | 确定性、可恢复的局部长度分桶 | 37 · 数据管线 |
 | `llm_lab/data/convert.py` | 744 | 把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式 | 37 · 数据管线 |
-| `llm_lab/data/datasets.py` | 177 | 基于 memmap 的训练数据集 | 37 · 数据管线 |
-| `llm_lab/data/manifest.py` | 89 | 版本化预处理数据清单 | 37 · 数据管线 |
-| `llm_lab/data/prepare.py` | 1053 | 数据预处理模块 | 16 · 分词器与词表 |
+| `llm_lab/data/datasets.py` | 274 | 基于 memmap 的训练数据集 | 37 · 数据管线 |
+| `llm_lab/data/manifest.py` | 93 | 版本化预处理数据清单 | 37 · 数据管线 |
+| `llm_lab/data/prepare.py` | 1050 | 数据预处理模块 | 16 · 分词器与词表 |
 | `llm_lab/data/synthetic.py` | 110 | 生成极小规模的合成语料，让完整三阶段流程能在几分钟内跑通 | 37 · 数据管线 |
 | `llm_lab/evaluation/__init__.py` | 15 | 统一评估接口 | 35 · 架构与分层 |
 | `llm_lab/evaluation/benchmark.py` | 116 | 可重复、可解释的资源基准 | 40 · 评估与指标 |
@@ -95,7 +95,7 @@
 | `llm_lab/model/__init__.py` | 6 | 模型定义：Transformer 架构与配套 tokenizer 资源 | 35 · 架构与分层 |
 | `llm_lab/model/architecture.py` | 713 | 教学版 Transformer 模型架构 | 15 · Transformer 架构 |
 | `llm_lab/readiness/__init__.py` | 21 | 跨平台环境诊断与训练就绪检查 | 35 · 架构与分层 |
-| `llm_lab/readiness/checks.py` | 144 | 无副作用的训练就绪检查 | 36 · 最小可运行 |
+| `llm_lab/readiness/checks.py` | 171 | 无副作用的训练就绪检查 | 36 · 最小可运行 |
 | `llm_lab/readiness/doctor.py` | 137 | 可打包的环境诊断入口 | 36 · 最小可运行 |
 | `llm_lab/readiness/models.py` | 49 | 训练就绪报告的数据模型 | 42 · 控制面 |
 | `llm_lab/readiness/ready.py` | 120 | 按训练阶段聚合正式训练就绪报告 | 36 · 最小可运行 |
@@ -106,10 +106,10 @@
 | `llm_lab/training/artifacts.py` | 123 | 唯一、原子、可复现的运行产物目录 | 42 · 控制面 |
 | `llm_lab/training/checkpoints.py` | 210 | 版本化、原子、可精确恢复的 checkpoint | 39 · 检查点与恢复 |
 | `llm_lab/training/control.py` | 62 | 训练更新边界上的外部控制协议 | 39 · 检查点与恢复 |
-| `llm_lab/training/engine.py` | 812 | 训练工具模块（公共） | 18 · 预训练 Pretrain |
+| `llm_lab/training/engine.py` | 712 | 训练工具模块（公共） | 18 · 预训练 Pretrain |
 | `llm_lab/training/events.py` | 14 | 训练事件 | 38 · 训练内核 |
 | `llm_lab/training/reference_cache.py` | 132 | 冻结 DPO 参考模型的磁盘 log-prob 缓存 | 20 · 偏好对齐 DPO |
-| `llm_lab/training/runner.py` | 278 | 三阶段训练的统一装配入口 | 18 · 预训练 Pretrain |
+| `llm_lab/training/runner.py` | 282 | 三阶段训练的统一装配入口 | 18 · 预训练 Pretrain |
 | `llm_lab/training/state.py` | 18 | 可序列化训练状态 | 39 · 检查点与恢复 |
 | `llm_lab/training/strategies.py` | 155 | Pretrain、SFT 与 DPO 的无状态训练策略 | 18 · 预训练 Pretrain |
 | `llm_lab/training/trainer.py` | 463 | 统一、可恢复的单机训练状态机 | 35 · 架构与分层 |

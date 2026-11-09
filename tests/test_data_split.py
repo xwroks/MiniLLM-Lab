@@ -46,11 +46,10 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
     assert meta["count"] == 60  # 62 条扫描，2 条空白跳过
     assert meta["skipped_count"] == 2
 
-    # 紧凑写入后磁盘大小必须与 meta["count"]、meta["seq_len"] 严格一致：
-    # validate_stage_data（精确字节数校验）会直接失败
-    width = int(meta["seq_len"])
-    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == meta["count"] * width * 4
-    assert (tmp_path / "pretrain_labels.bin").stat().st_size == meta["count"] * width * 4
+    # 磁盘大小必须与 meta 里的 count / total_tokens 严格一致（变长布局）
+    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == meta["total_tokens"] * 4
+    assert (tmp_path / "pretrain_labels.bin").stat().st_size == meta["total_tokens"] * 4
+    assert (tmp_path / "pretrain_offsets.bin").stat().st_size == (meta["count"] + 1) * 4
     assert (tmp_path / "pretrain_lengths.bin").stat().st_size == meta["count"] * 4
 
     from llm_lab.readiness.checks import validate_stage_data
@@ -81,6 +80,17 @@ def test_pretrain_skips_blank_and_validates_split(monkeypatch, tmp_path, tokeniz
     assert np.flatnonzero(train_mask).size == meta["count"] - len(expected)
 
 
+def _read_rows(directory, prefix, count):
+    """按 offsets 读出变长布局的每一行（ids, labels）。"""
+    offsets = np.fromfile(directory / f"{prefix}_offsets.bin", dtype="<u4")
+    ids = np.fromfile(directory / f"{prefix}_input_ids.bin", dtype=np.int32)
+    labels = np.fromfile(directory / f"{prefix}_labels.bin", dtype=np.int32)
+    return [
+        (ids[offsets[index] : offsets[index + 1]], labels[offsets[index] : offsets[index + 1]])
+        for index in range(count)
+    ]
+
+
 def test_pretrain_labels_pad_by_position(monkeypatch, tmp_path, tokenizer):
     from llm_lab.data import prepare
 
@@ -91,38 +101,26 @@ def test_pretrain_labels_pad_by_position(monkeypatch, tmp_path, tokenizer):
     )
     meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=64)
 
-    # 行宽按数据里实际最长的样本存储（配置的 seq_len 只是上界）
-    width = int(meta["seq_len"])
-    assert width <= 64
-    input_ids = np.memmap(
-        tmp_path / "pretrain_input_ids.bin",
-        dtype=np.int32,
-        mode="r",
-        shape=(meta["count"], width),
-    )
-    labels = np.memmap(
-        tmp_path / "pretrain_labels.bin",
-        dtype=np.int32,
-        mode="r",
-        shape=(meta["count"], width),
-    )
+    # 变长布局：token 平铺 + offsets 索引，padding 留到 batch 阶段补
+    assert meta["layout"] == "ragged"
+    assert meta["seq_len"] <= 64
     lengths = np.memmap(
         tmp_path / "pretrain_lengths.bin", dtype=np.int32, mode="r", shape=(meta["count"],)
     )
-    for row in range(meta["count"]):
+    rows = _read_rows(tmp_path, "pretrain", meta["count"])
+    for row, (ids, labels) in enumerate(rows):
         length = int(lengths[row])
+        # 每行只存有效 token，长度与 lengths 一致
+        assert len(ids) == length == len(labels)
         # 长度内绝不出现 -100（真实 token 不会被误遮蔽）
-        assert (labels[row, :length] != -100).all()
-        # 长度之外全为 -100（padding 位置不计 loss）
-        if length < width:
-            assert (labels[row, length:] == -100).all()
-            assert (input_ids[row, length:] == 0).all()  # pad_id 兜底为 0
+        assert (labels != -100).all()
+        assert (ids >= 0).all()
 
 
 def test_prepare_stores_the_actual_max_width_not_the_configured_bound(
     monkeypatch, tmp_path, tokenizer
 ):
-    """prepare 按数据里实际最长的样本存储行宽，配置里的 seq_len 只是上界。
+    """prepare 存的是变长布局：token 平铺 + offsets，配置里的 seq_len 只是上界。
 
     早先固定按 seq_len 存，短文本语料里九成以上的磁盘与 IO 都花在 padding 上。
     """
@@ -137,13 +135,13 @@ def test_prepare_stores_the_actual_max_width_not_the_configured_bound(
     meta = prepare.preprocess_pretrain(source, tokenizer, seq_len=512)
 
     lengths = np.fromfile(tmp_path / "pretrain_lengths.bin", dtype="<i4")
+    assert meta["layout"] == "ragged"
     assert meta["configured_seq_len"] == 512
     assert meta["seq_len"] == int(lengths.max())
     assert meta["seq_len"] < 512
-    # 磁盘大小按实际行宽，而不是配置上界
-    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == (
-        meta["count"] * meta["seq_len"] * 4
-    )
+    # 磁盘只按有效 token 算（不再按 count × 行宽）
+    assert (tmp_path / "pretrain_input_ids.bin").stat().st_size == meta["total_tokens"] * 4
+    assert meta["total_tokens"] == int(lengths.sum())
 
 
 def test_pretrain_raises_without_bos_eos(monkeypatch, tmp_path, tokenizer):
@@ -213,24 +211,18 @@ def test_sft_skips_all_masked_after_truncation(monkeypatch, tmp_path, tokenizer)
 
     assert meta["count"] == 2
     assert meta["skipped_count"] == 1
-    # 磁盘大小必须与 meta 里的 count / seq_len 严格一致（行宽按实际最长样本）
-    width = int(meta["seq_len"])
-    assert (tmp_path / "sft_input_ids.bin").stat().st_size == meta["count"] * width * 4
-    assert (tmp_path / "sft_labels.bin").stat().st_size == meta["count"] * width * 4
+    # 磁盘大小按 token 总数（变长布局），不是 count × 上界
+    assert (tmp_path / "sft_input_ids.bin").stat().st_size == meta["total_tokens"] * 4
+    assert (tmp_path / "sft_labels.bin").stat().st_size == meta["total_tokens"] * 4
+    assert (tmp_path / "sft_offsets.bin").stat().st_size == (meta["count"] + 1) * 4
     assert (tmp_path / "sft_lengths.bin").stat().st_size == meta["count"] * 4
 
     from llm_lab.readiness.checks import validate_stage_data
 
     assert validate_stage_data("sft", tmp_path, expected_seq_len=32).status == "pass"
     # 被写下的样本 labels 必须有可计算 loss 的目标
-    labels = np.memmap(
-        tmp_path / "sft_labels.bin",
-        dtype=np.int32,
-        mode="r",
-        shape=(meta["count"], width),
-    )
-    for row in range(meta["count"]):
-        assert (labels[row, 1:] != -100).any()
+    for _ids, labels in _read_rows(tmp_path, "sft", meta["count"]):
+        assert (labels[1:] != -100).any()
 
 
 def test_sft_split_matches_hash_semantics(monkeypatch, tmp_path, tokenizer):
@@ -310,16 +302,12 @@ def test_dpo_skips_pairs_with_all_masked_side(monkeypatch, tmp_path, tokenizer):
 
     assert meta["count"] == 2
     assert meta["skipped_count"] == 1
-    width = int(meta["seq_len"])
-    for key in ("chosen_labels", "rejected_labels"):
-        labels = np.memmap(
-            tmp_path / f"dpo_{key}.bin",
-            dtype=np.int32,
-            mode="r",
-            shape=(meta["count"], width),
-        )
-        for row in range(meta["count"]):
-            assert (labels[row, 1:] != -100).any()
+    for prefix in ("dpo_chosen", "dpo_rejected"):
+        offsets = np.fromfile(tmp_path / f"{prefix}_offsets.bin", dtype="<u4")
+        labels = np.fromfile(tmp_path / f"{prefix}_labels.bin", dtype=np.int32)
+        for index in range(meta["count"]):
+            row = labels[offsets[index] : offsets[index + 1]]
+            assert (row[1:] != -100).any()
     # split 用同一整数文件：train/val 的行号在四个 memmap 中含义一致
     assert (
         np.fromfile(tmp_path / meta["split"]["indices_file"], dtype="<u4").size
@@ -391,9 +379,10 @@ def test_memmap_dataset_split_views(monkeypatch, tmp_path, tokenizer):
 
     # val 数据集第 k 行恰好对应全局 val 索引第 k 行
     if len(val):
-        first_val = val_rows.astype(np.int64)[0]
-        assert (val.input_ids[int(val.global_indices[0])] == train.input_ids[first_val]).all()
-        assert (val.labels[int(val.global_indices[0])] == train.labels[first_val]).all()
+        first_val = int(val_rows.astype(np.int64)[0])
+        val_item = val[0][0]
+        raw_rows = _read_rows(tmp_path, "pretrain", meta["count"])
+        assert (val_item.numpy() == raw_rows[first_val][0]).all()
 
     # 划分后的采样长度与全量长度对齐
     assert train.sampling_lengths is not None

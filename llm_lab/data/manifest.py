@@ -24,6 +24,10 @@ class DataManifest:
     split: dict | None = None
     # 原始 jsonl 的 sha256：数据指纹据此判断"数据本身换了"
     source_fingerprint: str | None = None
+    # 落盘布局：ragged（token 平铺 + offsets）或 fixed（旧版定宽）
+    layout: str = "fixed"
+    # 变长布局下的 token 总数（fixed 布局为空）
+    total_tokens: int | None = None
 
     @classmethod
     def load(cls, path: str | Path) -> DataManifest:

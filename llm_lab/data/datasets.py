@@ -1,5 +1,12 @@
 """基于 memmap 的训练数据集。
 
+数据落盘有两种布局（meta 里的 `layout` 字段区分）：
+
+- `ragged`（当前）：token 平铺存放 + `*_offsets.bin` 索引，第 i 条样本是
+  `[offsets[i], offsets[i+1])` 区间。读取时按样本原长返回，padding 留到
+  batch 阶段按「batch 内最长」补齐——短文本语料与异构语料都不浪费。
+- `fixed`（旧格式，兼容读取）：`count × seq_len` 的定宽数组。
+
 数据划分说明（train / val）：
 - prepare 阶段按样本内容哈希把样本确定性划入验证集，行号存在
   `{stage}_val_indices.bin`（uint32 升序）。
@@ -19,6 +26,64 @@ import torch
 from torch.utils.data import Dataset
 
 _VALID_SPLITS = ("train", "val")
+
+LAYOUT_FIXED = "fixed"
+LAYOUT_RAGGED = "ragged"
+
+# batch 里第几列是 labels：补齐时填 -100（不计 loss），其余列填 0。
+_LABEL_COLUMNS = {1, 3}
+
+
+def dynamic_collate(batch):
+    """把变长样本补齐到 batch 内最长。
+
+    ids 列用 0 兜底（tokenizer 没有 pad_token 时同样是 0），labels 列用
+    -100（这些位置不进 loss）。DPO 的样本下标是 0 维张量，直接堆叠。
+    定宽数据走这里也不会变形（每行本来就一样长）。
+    """
+    if not batch:
+        return batch
+    columns = list(zip(*batch, strict=False))
+    result = []
+    for position, column in enumerate(columns):
+        first = column[0]
+        if first.ndim == 1:
+            width = max(int(item.shape[0]) for item in column)
+            fill = -100 if position in _LABEL_COLUMNS else 0
+            padded = []
+            for item in column:
+                missing = width - int(item.shape[0])
+                if missing == 0:
+                    padded.append(item)
+                else:
+                    padded.append(torch.cat([item, item.new_full((missing,), fill)]))
+            result.append(torch.stack(padded))
+        else:
+            result.append(torch.stack([item.reshape(()) for item in column]))
+    return tuple(result)
+
+
+class _RaggedStore:
+    """变长布局的读取端：token 平铺 + offsets 索引。"""
+
+    def __init__(
+        self,
+        root: Path,
+        ids_file: str,
+        labels_file: str,
+        offsets_file: str,
+        count: int,
+    ):
+        offsets = np.memmap(root / offsets_file, dtype="<u4", mode="r", shape=(count + 1,))
+        self.offsets = np.asarray(offsets)
+        total = int(self.offsets[-1]) if count else 0
+        self.ids = np.memmap(root / ids_file, dtype=np.int32, mode="r", shape=(total,))
+        self.labels = np.memmap(root / labels_file, dtype=np.int32, mode="r", shape=(total,))
+
+    def row(self, index: int) -> tuple[np.ndarray, np.ndarray]:
+        start = int(self.offsets[index])
+        end = int(self.offsets[index + 1])
+        return self.ids[start:end], self.labels[start:end]
 
 
 def _load_val_indices(root: Path, meta: dict, stage: str) -> np.ndarray:
@@ -68,7 +133,7 @@ class _SplitView:
 
 
 class MemmapDataset(Dataset):
-    """从 memmap `.bin` + 索引读取定长 token 序列的数据集。"""
+    """从 memmap `.bin` + 索引读取 token 序列的数据集（变长或定宽）。"""
 
     def __init__(self, processed_dir: str | Path, stage: str, split: str = "train"):
         if split not in _VALID_SPLITS:
@@ -81,20 +146,31 @@ class MemmapDataset(Dataset):
         if self.meta.get("stage") != stage:
             raise ValueError(f"数据 stage 不一致: {self.meta.get('stage')} != {stage}")
         self.split = split
-        shape = (int(self.meta["count"]), int(self.meta["seq_len"]))
+        count = int(self.meta["count"])
         files = self.meta.get("files", {})
-        input_file = files.get("input_ids", self.meta.get("input_ids_file"))
-        labels_file = files.get("labels", self.meta.get("labels_file"))
-        self.input_ids = np.memmap(root / input_file, dtype=np.int32, mode="r", shape=shape)
-        self.labels = np.memmap(root / labels_file, dtype=np.int32, mode="r", shape=shape)
+        self.layout = str(self.meta.get("layout", LAYOUT_FIXED))
+        if self.layout == LAYOUT_RAGGED:
+            self.store = _RaggedStore(
+                root,
+                files["input_ids"],
+                files["labels"],
+                files["offsets"],
+                count,
+            )
+        else:
+            shape = (count, int(self.meta["seq_len"]))
+            input_file = files.get("input_ids", self.meta.get("input_ids_file"))
+            labels_file = files.get("labels", self.meta.get("labels_file"))
+            self.input_ids = np.memmap(root / input_file, dtype=np.int32, mode="r", shape=shape)
+            self.labels = np.memmap(root / labels_file, dtype=np.int32, mode="r", shape=shape)
         lengths_file = files.get("lengths")
         self.lengths = (
-            np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(shape[0],))
+            np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(count,))
             if lengths_file
             else None
         )
         view = _SplitView(
-            shape[0],
+            count,
             _load_val_indices(root, self.meta, stage),
             split,
         )
@@ -109,9 +185,13 @@ class MemmapDataset(Dataset):
 
     def __getitem__(self, index: int):
         global_index = int(self.global_indices[index])
+        if self.layout == LAYOUT_RAGGED:
+            ids, labels = self.store.row(global_index)
+        else:
+            ids, labels = self.input_ids[global_index], self.labels[global_index]
         return (
-            torch.tensor(self.input_ids[global_index], dtype=torch.long),
-            torch.tensor(self.labels[global_index], dtype=torch.long),
+            torch.tensor(ids, dtype=torch.long),
+            torch.tensor(labels, dtype=torch.long),
         )
 
 
@@ -133,25 +213,44 @@ class DPODataset(Dataset):
         self.meta = json.loads(meta_path.read_text(encoding="utf-8"))
         self.include_index = include_index
         self.split = split
-        shape = (int(self.meta["count"]), int(self.meta["seq_len"]))
+        count = int(self.meta["count"])
         files = self.meta.get("files", {})
+        self.layout = str(self.meta.get("layout", LAYOUT_FIXED))
+        if self.layout == LAYOUT_RAGGED:
+            # chosen 与 rejected 长度不同，各用一份 offsets
+            self.chosen_store = _RaggedStore(
+                root,
+                files["chosen_input_ids"],
+                files["chosen_labels"],
+                files["chosen_offsets"],
+                count,
+            )
+            self.rejected_store = _RaggedStore(
+                root,
+                files["rejected_input_ids"],
+                files["rejected_labels"],
+                files["rejected_offsets"],
+                count,
+            )
+        else:
+            shape = (count, int(self.meta["seq_len"]))
 
-        def open_map(new_key: str, legacy_key: str):
-            name = files.get(new_key, self.meta.get(legacy_key))
-            return np.memmap(root / name, dtype=np.int32, mode="r", shape=shape)
+            def open_map(new_key: str, legacy_key: str):
+                name = files.get(new_key, self.meta.get(legacy_key))
+                return np.memmap(root / name, dtype=np.int32, mode="r", shape=shape)
 
-        self.chosen_input = open_map("chosen_input_ids", "chosen_input_ids_file")
-        self.chosen_labels = open_map("chosen_labels", "chosen_labels_file")
-        self.rejected_input = open_map("rejected_input_ids", "rejected_input_ids_file")
-        self.rejected_labels = open_map("rejected_labels", "rejected_labels_file")
+            self.chosen_input = open_map("chosen_input_ids", "chosen_input_ids_file")
+            self.chosen_labels = open_map("chosen_labels", "chosen_labels_file")
+            self.rejected_input = open_map("rejected_input_ids", "rejected_input_ids_file")
+            self.rejected_labels = open_map("rejected_labels", "rejected_labels_file")
         lengths_file = files.get("lengths")
         self.lengths = (
-            np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(shape[0],))
+            np.memmap(root / lengths_file, dtype=np.int32, mode="r", shape=(count,))
             if lengths_file
             else None
         )
         view = _SplitView(
-            shape[0],
+            count,
             _load_val_indices(root, self.meta, "dpo"),
             split,
         )
@@ -165,13 +264,11 @@ class DPODataset(Dataset):
 
     def __getitem__(self, index: int):
         global_index = int(self.global_indices[index])
-        values = tuple(
-            torch.tensor(source[global_index], dtype=torch.long)
-            for source in (
-                self.chosen_input,
-                self.chosen_labels,
-                self.rejected_input,
-                self.rejected_labels,
-            )
-        )
+        if self.layout == LAYOUT_RAGGED:
+            chosen = self.chosen_store.row(global_index)
+            rejected = self.rejected_store.row(global_index)
+        else:
+            chosen = (self.chosen_input[global_index], self.chosen_labels[global_index])
+            rejected = (self.rejected_input[global_index], self.rejected_labels[global_index])
+        values = tuple(torch.tensor(source, dtype=torch.long) for source in (*chosen, *rejected))
         return values + (torch.tensor(index, dtype=torch.long),) if self.include_index else values

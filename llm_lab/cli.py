@@ -86,7 +86,7 @@ def _evaluate(args: argparse.Namespace) -> int:
     from torch.utils.data import DataLoader
 
     from llm_lab.api.server import load_generation_engine
-    from llm_lab.data import DPODataset, MemmapDataset
+    from llm_lab.data import DPODataset, MemmapDataset, dynamic_collate
     from llm_lab.evaluation import Evaluator
     from llm_lab.evaluation.evaluator import validate_eval_sequence_length
     from llm_lab.training import DPOContext
@@ -116,7 +116,7 @@ def _evaluate(args: argparse.Namespace) -> int:
         context = DPOContext(reference_model)
     result = Evaluator(args.output_dir, engine).evaluate(
         engine.model,
-        DataLoader(dataset, batch_size=1, shuffle=False),
+        DataLoader(dataset, batch_size=1, shuffle=False, collate_fn=dynamic_collate),
         strategy,
         context=context,
     )

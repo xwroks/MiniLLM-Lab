@@ -445,9 +445,9 @@ training:
     seq_len: 512
 ```
 
-`prepare` 把这些值当作**上界**：每个阶段实际存储的行宽是「这批数据里最长样本的 token 数」，
-不超过配置值（示例语料通常只有 20–50 token，磁盘占用因此比按 512 存储小一个数量级）。
-meta 里 `seq_len` 是实际行宽，`configured_seq_len` 是配置上界。
+`prepare` 把这些值当作**上界**：每个样本按自己的实际长度存储（token 平铺 + `*_offsets.bin`
+索引），padding 留到 batch 阶段按「batch 内最长」补齐，所以磁盘与算力都不浪费在 padding 上。
+meta 里 `seq_len` 是这批数据里最长样本的 token 数，`configured_seq_len` 是配置上界。
 
 训练时配置变小（`seq_len` 改小）会导致数据不可用，需要重新预处理；配置变大则可以继续用旧数据。
 
@@ -477,24 +477,32 @@ meta 里 `seq_len` 是实际行宽，`configured_seq_len` 是配置上界。
 ```text
 pretrain_input_ids.bin
 pretrain_labels.bin
+pretrain_offsets.bin
 pretrain_lengths.bin
 pretrain_val_indices.bin
 pretrain_meta.json
 
 sft_input_ids.bin
 sft_labels.bin
+sft_offsets.bin
 sft_lengths.bin
 sft_val_indices.bin
 sft_meta.json
 
 dpo_chosen_input_ids.bin
 dpo_chosen_labels.bin
+dpo_chosen_offsets.bin
 dpo_rejected_input_ids.bin
 dpo_rejected_labels.bin
+dpo_rejected_offsets.bin
 dpo_lengths.bin
 dpo_val_indices.bin
 dpo_meta.json
 ```
+
+`*_input_ids.bin` / `*_labels.bin` 是**平铺**的 token 流，`*_offsets.bin`（uint32，长度 count+1）
+给出每条样本的区间：第 i 条 = `[offsets[i], offsets[i+1])`。这样磁盘只按有效 token 计，
+padding 在 batch 阶段按 batch 内最长补齐。
 
 这些文件是派生数据，可以随时删除后重新生成，不要提交进 Git。
 
