@@ -494,3 +494,8 @@
   date: null
   sha: null
   note: prepare 按真实长度存储，quickstart 可复现，收紧并行度避免 GPU 资源耗尽
+
+- version: "1.26.51"
+  date: null
+  sha: null
+  note: 数据改为变长存储与 batch 级动态补齐
