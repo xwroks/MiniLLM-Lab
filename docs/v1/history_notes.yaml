@@ -479,3 +479,8 @@
   date: null
   sha: null
   note: 修复数据指纹、采样可复现与验证集切分口径
+
+- version: "1.26.48"
+  date: null
+  sha: null
+  note: 守护 lab 练习任务的可执行性
