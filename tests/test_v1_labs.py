@@ -33,7 +33,9 @@ def test_v1_practical_lab_has_expected_output(script, expected):
         encoding="utf-8",
         errors="replace",
         env=environment,
-        timeout=45,
+        # 与 tests/lab_runner.py 的 120 秒一致：并行执行时导入 PyTorch
+        # 与模型初始化会明显变慢，超时太紧会变成随机失败。
+        timeout=120,
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
     for token in expected:

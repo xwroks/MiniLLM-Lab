@@ -77,7 +77,10 @@ def test_tutorial_lab_runs_on_a_gbk_console(script):
             encoding="gbk",
             errors="replace",
             env=_gbk_environment(),
-            timeout=45,
+            # 与 tests/lab_runner.py 的 120 秒一致：并行跑 40 个 lab 时，
+            # 单个 lab 的启动 + PyTorch 导入在负载下可能明显变慢，
+            # 超时太紧会把真实回归掩盖成随机失败。
+            timeout=120,
         )
 
     completed = run_once()
