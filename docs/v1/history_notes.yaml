@@ -484,3 +484,8 @@
   date: null
   sha: null
   note: 守护 lab 练习任务的可执行性
+
+- version: "1.26.49"
+  date: null
+  sha: null
+  note: 放宽并行测试的子进程超时，消除随机失败
