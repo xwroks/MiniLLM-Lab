@@ -71,5 +71,5 @@
 4. **改一个实验**：在 `experiments/03_moe_distillation.py` 中把学生 B 的 `ALPHA` 从 `0.5` 改成
    `0.2` / `0.8`，观察蒸馏效果的变化，并解释原因。
 5. **加一个功能**：给推理 API 增加 `top_k` 参数（`schemas.py` + 生成引擎 + 采样实现 + 测试），
-   并用 `curl` 验证。注意当前 `GenerationRequest` 只有 `temperature`/`top_p`，新增参数要
-   一路传到 `_sample_next_token`，不能只改请求模型。
+   并用 `curl` 验证。注意当前 `GenerationRequest` 有 `temperature`/`top_p`/`stop`/`seed`
+   但没有 `top_k`，新增参数要一路传到 `_sample_next_token`，不能只改请求模型。
