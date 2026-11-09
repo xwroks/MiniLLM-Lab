@@ -474,3 +474,8 @@
   date: null
   sha: null
   note: 修复控制台 checkpoint 契约、事件游标、损坏产物与租约回收
+
+- version: "1.26.47"
+  date: null
+  sha: null
+  note: 修复数据指纹、采样可复现与验证集切分口径
