@@ -499,3 +499,8 @@
   date: null
   sha: null
   note: 数据改为变长存储与 batch 级动态补齐
+
+- version: "1.26.52"
+  date: null
+  sha: null
+  note: labs 自校验覆盖到 23 个，修正参数量与 n-gram 口径
