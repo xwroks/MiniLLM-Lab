@@ -23,12 +23,23 @@ from __future__ import annotations
 
 import os
 import platform
+import shutil
 import sys
 
 # 每个 worker 常驻内存的估算值（加载 PyTorch + 运行时）。
 MEMORY_PER_WORKER_GB = 1.5
 MAX_WORKERS = 16
+# 有 NVIDIA 显卡时收紧上限：显存是全局共享资源，而且 tests/ 里的
+# experiments 与部分控制台用例会真的在 GPU 上训练；并行跑多个会直接
+# "CUDA error: out of memory"。同时主机内存也更吃紧（worker 自己一份
+# PyTorch + 各自拉起的子进程），页面文件不够时会出现 WinError 1455。
+MAX_WORKERS_WITH_GPU = 8
 MIN_WORKERS = 2
+
+
+def has_gpu() -> bool:
+    """是否存在 NVIDIA 显卡（不导入 torch，避免脚本本身吃 1.5GB 内存）。"""
+    return shutil.which("nvidia-smi") is not None
 
 
 def total_memory_gb() -> float:
@@ -74,7 +85,8 @@ def recommended_workers() -> int:
     """CPU 与内存双重约束下的安全 worker 数。"""
     cpu = os.cpu_count() or 2
     by_memory = int(total_memory_gb() / MEMORY_PER_WORKER_GB)
-    return max(MIN_WORKERS, min(cpu - 2, by_memory, MAX_WORKERS))
+    upper = MAX_WORKERS_WITH_GPU if has_gpu() else MAX_WORKERS
+    return max(MIN_WORKERS, min(cpu - 2, by_memory, upper))
 
 
 def parallel_args() -> list[str]:
@@ -82,6 +94,11 @@ def parallel_args() -> list[str]:
 
     环境变量 ``LLM_LAB_PYTEST_JOBS`` 可以显式指定：给数字就用它，
     给 ``serial`` / ``0`` / ``none`` 就退回串行。
+
+    这里不用 ``--dist loadgroup``：它按**模块**调度，会把 40 个 lab 的
+    参数化用例塞进同一个 worker 串行跑，整套测试从 100 秒涨到 350 秒。
+    真正要防的是并行度本身——显存与主机内存都是共享资源，所以有显卡时
+    把 worker 数收紧即可。
     """
     explicit = os.environ.get("LLM_LAB_PYTEST_JOBS", "").strip().lower()
     if explicit in {"0", "serial", "none", "off"}:

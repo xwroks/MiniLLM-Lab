@@ -15,6 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# 这三个实验会真的在 GPU 上训练/计时，是全套测试里最吃显存的几个。
+# 并行度由 scripts/pytest_workers.py 在有显卡时收紧（有 GPU 时 ≤ 8 个
+# worker），否则多个训练同时抢显存会直接 "CUDA error: out of memory"。
+
 
 def run_experiment(script: str) -> str:
     environment = dict(os.environ)

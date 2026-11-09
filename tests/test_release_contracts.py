@@ -90,6 +90,7 @@ def test_pytest_parallel_is_bounded_by_cpu_and_memory():
 
     assert module.MAX_WORKERS <= 16, "并行上限必须留出内存余量"
     assert module.MEMORY_PER_WORKER_GB >= 1.0, "每个 worker 的内存估算过低"
+    assert module.MAX_WORKERS_WITH_GPU <= module.MAX_WORKERS, "有显卡时的上限不能更高"
 
     workers = module.recommended_workers()
     assert 2 <= workers <= module.MAX_WORKERS
@@ -97,6 +98,15 @@ def test_pytest_parallel_is_bounded_by_cpu_and_memory():
     assert workers <= int(module.total_memory_gb() / module.MEMORY_PER_WORKER_GB), (
         "worker 数不能超过内存能支撑的上限"
     )
+    if module.has_gpu():
+        assert workers <= module.MAX_WORKERS_WITH_GPU, (
+            "有显卡时必须收紧并行度：显存是共享资源，并行训练会 OOM"
+        )
+
+    # 并行参数不能是 -n auto：每个 worker 都要一份 PyTorch，
+    # 16 路并行会直接打爆页面文件（WinError 1455）
+    args = module.parallel_args()
+    assert "auto" not in args, "不能用 -n auto，worker 数必须由脚本算出来"
 
     # 两个门禁脚本都必须走同一个计算入口，不能各自写死 -n
     for path in (ROOT / "scripts" / "check.bat", ROOT / "scripts" / "check.sh"):
