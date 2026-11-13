@@ -80,7 +80,7 @@ format: markdown
 先确认电脑上装了 `uv`（本项目用它管理 Python 和依赖）。如果没有，按 `setup.bat` 的提示从 `https://astral.sh/uv` 安装一次即可。然后进入项目目录，运行：
 
 ```text
-cd 你的项目路径（比如 D:\AIProjects\Projects\LLM-Lab）
+cd 你的项目路径（比如 D:\AIProjects\Projects\MiniLLM-Lab）
 setup.bat -WithData
 ```
         
@@ -88,12 +88,12 @@ setup.bat -WithData
 
 <div class="callout callout-warning" style="margin-top:12px">
 <div class="callout-title">不需要额外配置终端策略</div>
-          <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run LLM-Lab prepare</span>。</p>
+          <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run MiniLLM-Lab prepare</span>。</p>
         </div>
 
 #### 最低配置与推荐配置
 
-不同目标对硬件的要求差别很大：只想跑通概念实验，普通笔记本就够；要完整跑通预训练 → SFT → DPO，建议准备一张 NVIDIA 显卡。下表的数值来自项目自身的门禁与自动档位规则，装好后可用 `uv run LLM-Lab doctor` 核对。
+不同目标对硬件的要求差别很大：只想跑通概念实验，普通笔记本就够；要完整跑通预训练 → SFT → DPO，建议准备一张 NVIDIA 显卡。下表的数值来自项目自身的门禁与自动档位规则，装好后可用 `uv run MiniLLM-Lab doctor` 核对。
 
 | 项目 | 最低（跑通概念 / 教学实验） | 推荐（完整三阶段训练） |
 |---|---|---|
@@ -108,7 +108,7 @@ setup.bat -WithData
 
 <div class="callout callout-warning" style="margin-top:12px">
 <div class="callout-title">最低配置的边界</div>
-          <p style="margin:0">CPU 只能跑 <span class="inline-code">quickstart.py</span>、<span class="inline-code">labs/</span> 这类小规模实验；正式训练的 <span class="inline-code">LLM-Lab ready</span> 默认要求可用 CUDA，CPU 需显式加 <span class="inline-code">--allow-cpu</span>。4GB 显存档位用于保证流程能启动，项目尚未在实体 4GB 显卡上做吞吐验收。</p>
+          <p style="margin:0">CPU 只能跑 <span class="inline-code">quickstart.py</span>、<span class="inline-code">labs/</span> 这类小规模实验；正式训练的 <span class="inline-code">MiniLLM-Lab ready</span> 默认要求可用 CUDA，CPU 需显式加 <span class="inline-code">--allow-cpu</span>。4GB 显存档位用于保证流程能启动，项目尚未在实体 4GB 显卡上做吞吐验收。</p>
         </div>
 
 <div class="hands-on">
@@ -117,11 +117,11 @@ setup.bat -WithData
             跑起来看看：环境检测（setup.bat 完成后运行）
           </div>
 ```text
-uv run LLM-Lab doctor
+uv run MiniLLM-Lab doctor
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
           <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] python: Python 3.12.x (Windows)<br>[PASS] dependency.torch: torch x.x.x<br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>结果: READY<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
-          <p style="margin-top:6px;font-size:13px;color:var(--text-secondary)">注意：`doctor` 只查环境和显存，不查数据。要确认预训练数据可用，再运行 `uv run LLM-Lab ready --stage pretrain`，它会额外打印 `[PASS] data.pretrain`。</p>
+          <p style="margin-top:6px;font-size:13px;color:var(--text-secondary)">注意：`doctor` 只查环境和显存，不查数据。要确认预训练数据可用，再运行 `uv run MiniLLM-Lab ready --stage pretrain`，它会额外打印 `[PASS] data.pretrain`。</p>
           <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>
         </div>
 
@@ -138,7 +138,7 @@ uv run LLM-Lab doctor
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/learning-map.svg" alt="十章主线与基础补强路线图" style="width:100%;max-width:1120px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">10 组主线 + 基础补强：入门（00–01）→ 数学基础（02–05）→ 神经网络（06–10）→ 语言模型演进（11–13）→ Transformer 与分词（14–17）→ 训练与推理（18–23）→ 全景与前沿（24–25）→ 评估与扩展（26–30）→ 工程与项目（31–33）→ LLM-Lab设计与实现（34–43）。基础补强 B 可随时插读，不计入主线顺序。</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">10 组主线 + 基础补强：入门（00–01）→ 数学基础（02–05）→ 神经网络（06–10）→ 语言模型演进（11–13）→ Transformer 与分词（14–17）→ 训练与推理（18–23）→ 全景与前沿（24–25）→ 评估与扩展（26–30）→ 工程与项目（31–33）→ MiniLLM-Lab设计与实现（34–43）。基础补强 B 可随时插读，不计入主线顺序。</figcaption>
 </figure>
 
 ## 总结

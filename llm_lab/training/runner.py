@@ -106,7 +106,7 @@ def ensure_stage_data_matches_config(stage: str, dataset, expected_seq_len: int)
     if data_seq_len > int(expected_seq_len):
         raise ValueError(
             f"{stage} 数据 seq_len={data_seq_len} 超过配置上界 seq_len={expected_seq_len}；"
-            "请用同一份配置重新运行 LLM-Lab prepare"
+            "请用同一份配置重新运行 MiniLLM-Lab prepare"
         )
 
 

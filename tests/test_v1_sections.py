@@ -19,7 +19,7 @@ EXPECTED = [
     ("全景与前沿", ["ch24", "ch25"]),
     ("评估与扩展", ["ch26", "ch27", "ch28", "ch29", "ch30"]),
     ("工程与项目", ["ch31", "ch32", "ch33"]),
-    ("LLM-Lab设计与实现", [f"ch{n}" for n in range(34, 44)]),
+    ("MiniLLM-Lab设计与实现", [f"ch{n}" for n in range(34, 44)]),
     ("基础补强", ["basics"]),
 ]
 

@@ -29,6 +29,7 @@ uv run python scripts/audit/check_links.py
 
 echo "[6/12] docs command audit"
 uv run python scripts/audit/check_commands.py
+uv run python scripts/audit/check_names.py
 
 echo "[7/12] sync HISTORY anchors from git tags"
 uv run python docs/v1/sync_history.py

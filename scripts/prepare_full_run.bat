@@ -50,25 +50,25 @@ call :make_stamp
 set "DOCTOR_REPORT=%REPORT_PATH%\doctor-%STAMP%.json"
 set "READY_REPORT=%REPORT_PATH%\pretrain-%STAMP%.json"
 
-call "%UV%" run --no-sync LLM-Lab doctor --format json --output "%DOCTOR_REPORT%"
+call "%UV%" run --no-sync MiniLLM-Lab doctor --format json --output "%DOCTOR_REPORT%"
 if errorlevel 1 goto :uv_failed
 
 if "%DRYRUN%"=="1" goto :ready
 
-set "PREPARE_ARGS=run --no-sync LLM-Lab prepare"
+set "PREPARE_ARGS=run --no-sync MiniLLM-Lab prepare"
 if not "%CONFIG%"=="" set "PREPARE_ARGS=%PREPARE_ARGS% --config "%CONFIG%""
 if "%OFFLINE%"=="1" set "PREPARE_ARGS=%PREPARE_ARGS% --offline"
 call "%UV%" %PREPARE_ARGS%
 if errorlevel 1 goto :uv_failed
 
 if "%ALLOW_CPU%"=="1" goto :ready
-set "BENCH_ARGS=run --no-sync LLM-Lab benchmark --profile minimal --steps 1 --warmup 1 --cuda-only --output "%REPORT_PATH%\gpu-smoke-%STAMP%.json""
+set "BENCH_ARGS=run --no-sync MiniLLM-Lab benchmark --profile minimal --steps 1 --warmup 1 --cuda-only --output "%REPORT_PATH%\gpu-smoke-%STAMP%.json""
 if not "%CONFIG%"=="" set "BENCH_ARGS=%BENCH_ARGS% --config "%CONFIG%""
 call "%UV%" %BENCH_ARGS%
 if errorlevel 1 goto :uv_failed
 
 :ready
-set "READY_ARGS=run --no-sync LLM-Lab ready --stage pretrain --format json --output "%READY_REPORT%""
+set "READY_ARGS=run --no-sync MiniLLM-Lab ready --stage pretrain --format json --output "%READY_REPORT%""
 if not "%CONFIG%"=="" set "READY_ARGS=%READY_ARGS% --config "%CONFIG%""
 if "%ALLOW_CPU%"=="1" set "READY_ARGS=%READY_ARGS% --allow-cpu"
 call "%UV%" %READY_ARGS%

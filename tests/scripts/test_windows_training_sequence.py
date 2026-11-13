@@ -32,7 +32,7 @@ def _run_script(
             encoding="utf-8",
         )
         (state_dir / "latest.pth").write_bytes(b"checkpoint")
-    fake = tmp_path / "LLM-Lab.cmd"
+    fake = tmp_path / "MiniLLM-Lab.cmd"
     log = tmp_path / "calls.log"
     fake.write_text(
         "@echo off\r\n"

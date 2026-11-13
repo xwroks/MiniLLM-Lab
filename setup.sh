@@ -11,7 +11,7 @@ skip_python_install=0
 
 usage() {
   cat <<'EOF'
-LLM-Lab Linux setup
+MiniLLM-Lab Linux setup
 
   ./setup.sh --with-data        # local data/raw or LLM_LAB_DATASET_ID
   ./setup.sh --with-data --stages pretrain,sft
@@ -72,14 +72,14 @@ sync_args=(sync --frozen --python "$python_version")
 [[ $offline == 1 ]] && sync_args+=(--offline)
 [[ $with_monitoring == 1 ]] && sync_args+=(--extra monitoring)
 "$uv_bin" "${sync_args[@]}"
-"$uv_bin" run --no-sync LLM-Lab doctor
+"$uv_bin" run --no-sync MiniLLM-Lab doctor
 if [[ $with_data == 1 ]]; then
-  prepare_args=(run --no-sync LLM-Lab prepare)
+  prepare_args=(run --no-sync MiniLLM-Lab prepare)
   [[ $offline == 1 ]] && prepare_args+=(--offline)
   [[ -n $stages ]] && prepare_args+=(--stages "$stages")
   "$uv_bin" "${prepare_args[@]}"
 fi
-ready_args=(run --no-sync LLM-Lab ready --stage pretrain)
+ready_args=(run --no-sync MiniLLM-Lab ready --stage pretrain)
 [[ $allow_cpu == 1 ]] && ready_args+=(--allow-cpu)
 "$uv_bin" "${ready_args[@]}"
-echo "LLM-Lab environment and pretrain readiness checks passed."
+echo "MiniLLM-Lab environment and pretrain readiness checks passed."

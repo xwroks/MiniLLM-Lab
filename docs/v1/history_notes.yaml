@@ -228,7 +228,7 @@
 - version: "1.24.2"
   date: null
   sha: null
-  note: 新增独立的工程课「从零构建 LLM-Lab」（docs/build）
+  note: 新增独立的工程课「从零构建 MiniLLM-Lab」（docs/build）
 
 - version: "1.24.3"
   date: null
@@ -243,7 +243,7 @@
 - version: "1.26.0"
   date: null
   sha: null
-  note: 工程系统卷重做为「LLM-Lab 系统设计与实现」十步（v1.26）
+  note: 工程系统卷重做为「MiniLLM-Lab 系统设计与实现」十步（v1.26）
 
 - version: "1.26.1"
   date: null
@@ -253,7 +253,7 @@
 - version: "1.26.2"
   date: null
   sha: null
-  note: 卷名改为 LLM-Lab设计与实现，修复侧栏点击定位
+  note: 卷名改为 MiniLLM-Lab设计与实现，修复侧栏点击定位
 
 - version: "1.26.3"
   date: null

@@ -18,10 +18,14 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-COMMAND_RE = re.compile(r"^\s*(?:\$ )?(uv run(?: --no-sync)? (?:python|LLM-Lab)\b[^\n`]*)", re.M)
+# 命令名：新名 MiniLLM-Lab 是主入口，旧名 LLM-Lab 作为弃用别名仍然接受。
+CLI_PROGRAM = r"(?:MiniLLM-Lab|LLM-Lab)"
+COMMAND_RE = re.compile(
+    rf"^\s*(?:\$ )?(uv run(?: --no-sync)? (?:python|{CLI_PROGRAM})\b[^\n`]*)", re.M
+)
 PY_SCRIPT_RE = re.compile(r"uv run(?: --no-sync)? python\s+([^\s`]+\.py)")
 PY_MODULE_RE = re.compile(r"uv run(?: --no-sync)? python\s+-m\s+([A-Za-z_][\w.]*)")
-CLI_RE = re.compile(r"uv run(?: --no-sync)? LLM-Lab\s+([a-z][\w-]*)")
+CLI_RE = re.compile(rf"uv run(?: --no-sync)? {CLI_PROGRAM}\s+([a-z][\w-]*)")
 PLACEHOLDERS = ("<", ">", "your_", "path/to", "...", "xxx", "checkpoint.pt")
 
 
@@ -74,7 +78,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
             elif cli:
                 token = cli.group(1)
                 if token not in subcommands:
-                    problems.append(f"{rel}: unknown LLM-Lab subcommand -> {token}")
+                    problems.append(f"{rel}: unknown MiniLLM-Lab subcommand -> {token}")
     return problems, {"files": len(files), "commands": commands}
 
 

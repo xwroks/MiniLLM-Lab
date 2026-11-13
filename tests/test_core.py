@@ -1,5 +1,5 @@
 """
-LLM-Lab 核心模块单元测试
+MiniLLM-Lab 核心模块单元测试
 
 用法：
     uv run python tests/test_core.py
@@ -435,7 +435,7 @@ def test_gradient_checkpointing():
 
 def main():
     print("=" * 60)
-    print("  LLM-Lab 核心模块单元测试")
+    print("  MiniLLM-Lab 核心模块单元测试")
     print("=" * 60)
     print()
 

@@ -125,7 +125,7 @@ def build_server(
     config = uvicorn.Config(
         create_app(
             engine,
-            "LLM-Lab",
+            "MiniLLM-Lab",
             max_concurrency,
             reject_on_full=reject_on_full,
             queue_timeout=queue_timeout,
@@ -139,7 +139,7 @@ def build_server(
 
 def main(argv: list[str] | None = None) -> None:
     """`python -m llm_lab.api.server` 的入口。"""
-    parser = argparse.ArgumentParser(description="LLM-Lab OpenAI Server")
+    parser = argparse.ArgumentParser(description="MiniLLM-Lab OpenAI Server")
     parser.add_argument("--checkpoint")
     parser.add_argument("--config")
     parser.add_argument("--host", default="127.0.0.1")

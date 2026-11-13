@@ -974,7 +974,7 @@ wheels = [
 ]
 
 [[package]]
-name = "llm-lab"
+name = "minillm-lab"
 version = "1.26.52"
 source = { editable = "." }
 dependencies = [

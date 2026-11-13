@@ -59,9 +59,9 @@ def test_windows_setup_propagates_flags_to_uv(tmp_path):
     calls = log.read_text(encoding="utf-8")
     # -SkipPythonInstall must also disable implicit Python downloads.
     assert "sync --frozen --python 3.12 --offline --no-python-downloads --extra monitoring" in calls
-    assert "run --no-sync LLM-Lab doctor" in calls
-    assert "run --no-sync LLM-Lab prepare --offline" in calls
-    assert "run --no-sync LLM-Lab ready --stage pretrain --allow-cpu" in calls
+    assert "run --no-sync MiniLLM-Lab doctor" in calls
+    assert "run --no-sync MiniLLM-Lab prepare --offline" in calls
+    assert "run --no-sync MiniLLM-Lab ready --stage pretrain --allow-cpu" in calls
 
 
 def _working_bash() -> str | None:

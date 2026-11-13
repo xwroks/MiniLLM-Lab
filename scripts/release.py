@@ -121,7 +121,7 @@ def sync_console_static(dry_run: bool) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="LLM-Lab 发布脚本")
+    parser = argparse.ArgumentParser(description="MiniLLM-Lab 发布脚本")
     parser.add_argument("level", choices=("patch", "minor", "major"))
     parser.add_argument("--note", default="", help="写进提交信息与 CHANGELOG 的一句话说明")
     parser.add_argument("--dry-run", action="store_true", help="只打印步骤，不改文件")
@@ -214,13 +214,13 @@ def main() -> None:
     if args.note:
         commit += ["-m", args.note]
     run(commit, dry_run=args.dry_run)
-    run(["git", "tag", "-a", tag, "-m", f"LLM-Lab {tag}"], dry_run=args.dry_run)
+    run(["git", "tag", "-a", tag, "-m", f"MiniLLM-Lab {tag}"], dry_run=args.dry_run)
 
     run(["uv", "run", "python", "docs/v1/sync_history.py"], dry_run=args.dry_run)
     run(["git", "add", "-A"], dry_run=args.dry_run)
     if args.dry_run or capture(["git", "status", "--porcelain"]):
         run(["git", "commit", "--amend", "--no-edit"], dry_run=args.dry_run)
-    run(["git", "tag", "-f", "-a", tag, "-m", f"LLM-Lab {tag}"], dry_run=args.dry_run)
+    run(["git", "tag", "-f", "-a", tag, "-m", f"MiniLLM-Lab {tag}"], dry_run=args.dry_run)
     run(["uv", "run", "pytest", "-q", TAG_TEST], dry_run=args.dry_run)
 
     print(f"\n完成：{tag}（{message}）")

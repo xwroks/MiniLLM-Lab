@@ -1017,7 +1017,7 @@ def prepare_all(
         val_count = int(results[stage].get("split", {}).get("val_count", 0))
         print(f"  [{stage}] 共 {total} 条 → 训练集 {total - val_count} 条 + 验证集 {val_count} 条")
     print(f"\n预处理后的数据保存在: {PROCESSED_DIR}")
-    print("评估（LLM-Lab evaluate）默认使用验证集，以此衡量泛化能力")
+    print("评估（MiniLLM-Lab evaluate）默认使用验证集，以此衡量泛化能力")
 
     return results
 

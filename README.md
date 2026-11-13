@@ -1,4 +1,4 @@
-# LLM-Lab：从零学习大语言模型
+# MiniLLM-Lab：从零学习大语言模型
 
 > 一个面向零基础学生的大模型学习项目
 > 不需要深度学习基础，跟着步骤来，你就能理解大模型是怎么训练出来的。
@@ -51,8 +51,8 @@
 - **uv 包管理器**：Linux 脚本缺失时自动安装；Windows 批处理脚本提示从 <https://astral.sh/uv> 一次性安装
 - **项目依赖**：`uv sync`，默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120）
 - **GPU / 驱动校验**：检测 NVIDIA GPU 与驱动版本（>=570），确认 PyTorch 为 CUDA 构建；有 GPU 但装成 CPU 版时自动强制重装 cu128 版
-- **数据**：默认读取 `data/raw/pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl`；文件名与目录可在 `user_config.yaml` 的 `data` 段修改；设置 `LLM_LAB_DATASET_ID` 可从兼容数据集下载；`-WithData` / `--with-data` 会触发 `LLM-Lab prepare`。数据格式、获取和转换见 [docs/data-guide.md](docs/data-guide.md)
-- **完整性 + 体检**：运行可打包的 `LLM-Lab doctor` 与严格的 `LLM-Lab ready`
+- **数据**：默认读取 `data/raw/pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl`；文件名与目录可在 `user_config.yaml` 的 `data` 段修改；设置 `LLM_LAB_DATASET_ID` 可从兼容数据集下载；`-WithData` / `--with-data` 会触发 `MiniLLM-Lab prepare`。数据格式、获取和转换见 [docs/data-guide.md](docs/data-guide.md)
+- **完整性 + 体检**：运行可打包的 `MiniLLM-Lab doctor` 与严格的 `MiniLLM-Lab ready`
 
 > **硬件建议**：强烈建议一张 NVIDIA 独显（8GB 显存为保底基线，12/16/24GB 更佳）。
 > 没有 GPU 时程序会回退 CPU + fp32 **兜底**并打印醒目警告，但训练三阶段会非常慢，只适合跑通概念；
@@ -64,7 +64,7 @@
 |---|---|---|
 | Windows 10/11 | `setup.bat`、`scripts/windows/*.bat`、`scripts/*.bat` | 原生 cmd 批处理；**不需要 PowerShell** |
 | Linux / macOS | `setup.sh`、`scripts/*.sh`（`check.sh`、`release.sh`、`prepare_full_run.sh`、`build_console.sh`） | Bash 4+；BAT 无法在 Linux/macOS 运行 |
-| 所有平台 | `uv run LLM-Lab ...` | 核心逻辑在 Python CLI，不依赖任何 PowerShell 模块 |
+| 所有平台 | `uv run MiniLLM-Lab ...` | 核心逻辑在 Python CLI，不依赖任何 PowerShell 模块 |
 
 > BAT 是 Windows 专用批处理格式，不能作为 Linux/macOS 的唯一脚本方案；因此项目的脚本分工是
 > **Windows=BAT、Linux/macOS=SH、核心=Python**。PowerShell 不在运行依赖中。
@@ -110,15 +110,15 @@ uv run python quickstart.py
 `pretrain → SFT → DPO`：
 
 ```bat
-uv run LLM-Lab prepare --synthetic
-uv run LLM-Lab train pretrain
-uv run LLM-Lab train sft
-uv run LLM-Lab train dpo
+uv run MiniLLM-Lab prepare --synthetic
+uv run MiniLLM-Lab train pretrain
+uv run MiniLLM-Lab train sft
+uv run MiniLLM-Lab train dpo
 ```
 
 - 语料生成是确定性的（默认 seed 42），同样参数永远得到同样文件；
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
-- 想看真实数据训练效果时，改用 `uv run LLM-Lab prepare` 即可。
+- 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
 > **教程入口**：[docs/v1/site/index.html](docs/v1/site/index.html)。
 > v1 是当前唯一维护的 AI 教程主线，后续版本都从这一版分支扩展。
@@ -134,17 +134,17 @@ uv run LLM-Lab train dpo
 ### 4. 统一命令行
 
 ```text
-uv run LLM-Lab doctor
-uv run LLM-Lab prepare
-uv run LLM-Lab ready --stage pretrain
-uv run LLM-Lab train pretrain
-uv run LLM-Lab train sft
-uv run LLM-Lab train dpo
-uv run LLM-Lab evaluate sft --output-dir runs/evaluation
-uv run LLM-Lab generate --prompt "你好" --max-tokens 64
-uv run LLM-Lab serve
-uv run LLM-Lab benchmark --profile minimal --steps 5
-uv run LLM-Lab console
+uv run MiniLLM-Lab doctor
+uv run MiniLLM-Lab prepare
+uv run MiniLLM-Lab ready --stage pretrain
+uv run MiniLLM-Lab train pretrain
+uv run MiniLLM-Lab train sft
+uv run MiniLLM-Lab train dpo
+uv run MiniLLM-Lab evaluate sft --output-dir runs/evaluation
+uv run MiniLLM-Lab generate --prompt "你好" --max-tokens 64
+uv run MiniLLM-Lab serve
+uv run MiniLLM-Lab benchmark --profile minimal --steps 5
+uv run MiniLLM-Lab console
 ```
 
 Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.md) 中的 01–06 脚本；每个训练阶段都会先执行严格门禁，首次运行默认不恢复旧状态。
@@ -226,9 +226,9 @@ training:
 ## 📁 项目结构
 
 ```
-LLM-Lab/
+MiniLLM-Lab/
 ├── quickstart.py          # 5 分钟快速上手
-├── check_env.py           # 环境体检（兼容入口，内部委托 LLM-Lab doctor）
+├── check_env.py           # 环境体检（兼容入口，内部委托 MiniLLM-Lab doctor）
 ├── user_config.yaml       # 用户配置（硬件自适应 / 模型 / 训练）
 ├── setup.bat / setup.sh   # 一键部署（Windows / Linux）
 ├── pyproject.toml         # 依赖与 cu128 源配置（uv 管理）
@@ -280,7 +280,7 @@ LLM-Lab/
     ├── THIRD_PARTY_NOTICES.md # 随 wheel 分发的前端组件许可证全文
     ├── diagrams/           # 共享动画 SVG
     ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
-    ├── build/              # 独立工程课「从零构建 LLM-Lab」（内容源 + 生成站点）
+    ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
     └── dev/                # 开发过程文档（规划与设计记录）
 ```
 

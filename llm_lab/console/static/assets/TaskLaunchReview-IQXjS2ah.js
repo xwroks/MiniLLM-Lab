@@ -1,1 +1,0 @@
-import{b as e}from"./index-CMxGEO3s.js";var t=e();function n({resource:e,dependencies:n}){return(0,t.jsxs)(`aside`,{className:`review-panel`,"aria-label":`启动前检查`,children:[(0,t.jsx)(`strong`,{children:`启动前检查`}),(0,t.jsxs)(`span`,{children:[`资源：`,e]}),(0,t.jsxs)(`span`,{children:[`依赖：`,n.length?n.join(`、`):`无`]})]})}export{n as t};

@@ -88,7 +88,7 @@ def validate_stage_data(
             f"data.{stage}",
             "fail",
             f"{stage} 数据不可用: {exc}",
-            remediation="运行 LLM-Lab prepare 后重试",
+            remediation="运行 MiniLLM-Lab prepare 后重试",
         )
     return CheckResult(
         f"data.{stage}",

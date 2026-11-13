@@ -1,4 +1,4 @@
-"""把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式。
+"""把常见 JSONL / JSON / Parquet 数据转换成 MiniLLM-Lab 的训练格式。
 
 转换器只负责「字段映射 + 清洗 + 去重 + 限量」，不负责下载数据。
 输出文件名与 ``llm_lab/data/prepare.py`` 的约定一致，并由
@@ -666,7 +666,7 @@ def build_parser() -> argparse.ArgumentParser:
     """构造数据转换脚本的命令行解析器。"""
     parser = argparse.ArgumentParser(
         prog="convert_dataset",
-        description="把 JSONL / JSON / Parquet 数据转换成 LLM-Lab 训练格式",
+        description="把 JSONL / JSON / Parquet 数据转换成 MiniLLM-Lab 训练格式",
     )
     parser.add_argument("--stage", required=True, choices=STAGES, help="目标阶段")
     parser.add_argument("--input", required=True, help="源文件或目录")

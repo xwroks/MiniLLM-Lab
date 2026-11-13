@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -143,6 +144,21 @@ def test_console_build_scripts_stay_in_sync():
     # 两个脚本都必须真正调用同一个同步实现，而不是各自复制拷贝逻辑。
     assert "sync_console_static.py" in bat_text
     assert "sync_console_static.py" in sh_text
+
+    # 清理的 egg-info 目录名必须与 setuptools 实际生成的目录名一致。
+    # setuptools 把发行名里的连字符换成下划线但保留大小写（MiniLLM-Lab ->
+    # MiniLLM_Lab.egg-info），而 wheel 文件名才用全小写归一化形式。两者混淆
+    # 时清理会静默落空、构建后残留目录，故在此钉死。
+    project_name = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "name"
+    ]
+    egg_info = re.sub(r"[^A-Za-z0-9.]+", "_", project_name) + ".egg-info"
+    assert egg_info in bat_text, (
+        f"build_console.bat 清理的 egg-info 目录名与实际生成名 {egg_info} 不一致"
+    )
+    assert egg_info in sh_text, (
+        f"build_console.sh 清理的 egg-info 目录名与实际生成名 {egg_info} 不一致"
+    )
 
 
 def test_windows_batch_files_use_crlf():

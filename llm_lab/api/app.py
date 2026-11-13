@@ -76,7 +76,7 @@ def create_app(
         raise ValueError("max_concurrency 必须大于 0")
     if queue_timeout is not None and queue_timeout <= 0:
         raise ValueError("queue_timeout 必须大于 0 或为 None")
-    app = FastAPI(title="LLM-Lab Chat Completions", version="1.0")
+    app = FastAPI(title="MiniLLM-Lab Chat Completions", version="1.0")
     semaphore = asyncio.Semaphore(max_concurrency)
     app.state.generation_semaphore = semaphore
 

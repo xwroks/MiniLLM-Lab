@@ -1,4 +1,4 @@
-# LLM-Lab 系统架构
+# MiniLLM-Lab 系统架构
 
 ## 设计目标
 
@@ -60,6 +60,6 @@ CLI / 旧兼容脚本 / Chat Completions API
 
 ## 兼容边界
 
-`python -m pipeline.train.pretrain|sft|dpo` 仍可用，但新功能以 `python -m llm_lab.cli` 或安装后的 `LLM-Lab` 为主。HTTP 只实现 Chat Completions 的文本子集，不包含认证、工具调用、图片、音频或多模型路由。
+`python -m pipeline.train.pretrain|sft|dpo` 仍可用，但新功能以 `python -m llm_lab.cli` 或安装后的 `MiniLLM-Lab` 为主。HTTP 只实现 Chat Completions 的文本子集，不包含认证、工具调用、图片、音频或多模型路由。
 
 `llm_lab.config` 作为兼容层继续可用，但配置类型的唯一定义处是 `core.config_schema`；新代码请直接引用后者。

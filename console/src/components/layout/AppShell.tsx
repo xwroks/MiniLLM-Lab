@@ -37,7 +37,7 @@ export function AppShell({
     <div className="app-shell">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <header className="topbar">
-        <span className="brand">LLM-Lab</span>
+        <span className="brand">MiniLLM-Lab</span>
         <span>单机训练控制台</span>
         <span className={`connection ${connection}`} role="status" aria-live="polite">
           {CONNECTION_TEXT[connection]}

@@ -25,7 +25,7 @@ def _run_supervised(spec: ServeTaskSpec, should_stop, on_ready) -> WorkerResult:
         spec.port,
         spec.max_concurrency,
     )
-    thread = threading.Thread(target=server.run, name="LLM-Lab-inference", daemon=True)
+    thread = threading.Thread(target=server.run, name="MiniLLM-Lab-inference", daemon=True)
     thread.start()
     deadline = time.monotonic() + 120
     while thread.is_alive() and not server.started:

@@ -49,23 +49,23 @@ def _run_windows(tmp_path: Path, *arguments: str):
 def test_windows_dry_run_never_prepares_or_benchmarks(tmp_path):
     completed, calls = _run_windows(tmp_path, "-DryRun", "-AllowCpu")
     assert completed.returncode == 0, completed.stdout + completed.stderr
-    assert "run --no-sync LLM-Lab doctor" in calls
-    ready_line = next(line for line in calls.splitlines() if "LLM-Lab ready" in line)
+    assert "run --no-sync MiniLLM-Lab doctor" in calls
+    ready_line = next(line for line in calls.splitlines() if "MiniLLM-Lab ready" in line)
     assert ready_line.startswith("run --no-sync ")
     assert "--stage pretrain" in ready_line
     assert "--allow-cpu" in ready_line
-    assert "LLM-Lab prepare" not in calls
-    assert "LLM-Lab benchmark" not in calls
+    assert "MiniLLM-Lab prepare" not in calls
+    assert "MiniLLM-Lab benchmark" not in calls
 
 
 def test_windows_full_run_orders_prepare_benchmark_and_ready(tmp_path):
     completed, calls = _run_windows(tmp_path, "-Offline")
     assert completed.returncode == 0, completed.stdout + completed.stderr
     lines = calls.splitlines()
-    doctor = next(i for i, line in enumerate(lines) if "LLM-Lab doctor" in line)
-    prepare = next(i for i, line in enumerate(lines) if "LLM-Lab prepare --offline" in line)
-    benchmark = next(i for i, line in enumerate(lines) if "LLM-Lab benchmark" in line)
-    ready = next(i for i, line in enumerate(lines) if "LLM-Lab ready" in line)
+    doctor = next(i for i, line in enumerate(lines) if "MiniLLM-Lab doctor" in line)
+    prepare = next(i for i, line in enumerate(lines) if "MiniLLM-Lab prepare --offline" in line)
+    benchmark = next(i for i, line in enumerate(lines) if "MiniLLM-Lab benchmark" in line)
+    ready = next(i for i, line in enumerate(lines) if "MiniLLM-Lab ready" in line)
     assert doctor < prepare < benchmark < ready
     assert all(
         lines[index].startswith("run --no-sync ") for index in (doctor, prepare, benchmark, ready)

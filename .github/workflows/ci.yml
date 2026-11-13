@@ -44,6 +44,7 @@ jobs:
         run: |
           uv run --no-sync python scripts\audit\check_links.py
           uv run --no-sync python scripts\audit\check_commands.py
+          uv run --no-sync python scripts\audit\check_names.py
 
       - name: Verify HISTORY anchors match git tags
         run: uv run --no-sync python docs\v1\sync_history.py --check
@@ -94,6 +95,7 @@ jobs:
         run: |
           uv run --no-sync python scripts/audit/check_links.py
           uv run --no-sync python scripts/audit/check_commands.py
+          uv run --no-sync python scripts/audit/check_names.py
 
       - name: Verify HISTORY anchors match git tags
         run: uv run --no-sync python docs/v1/sync_history.py --check

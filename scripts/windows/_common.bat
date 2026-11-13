@@ -19,6 +19,7 @@ exit /b 2
 for %%I in ("%~dp0..\..") do set "PROJECT_ROOT=%%~fI"
 set "LLMLAB_EXE="
 if defined LLM_LAB_EXE if exist "%LLM_LAB_EXE%" for %%I in ("%LLM_LAB_EXE%") do set "LLMLAB_EXE=%%~fI"
+if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\MiniLLM-Lab.exe" set "LLMLAB_EXE=%PROJECT_ROOT%\.venv\Scripts\MiniLLM-Lab.exe"
 if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe" set "LLMLAB_EXE=%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe"
 if not defined LLMLAB_EXE goto :no_exe
 cd /d "%PROJECT_ROOT%"
@@ -29,7 +30,7 @@ if not defined LLM_LAB_SKIP_CHCP chcp 65001 >nul 2>&1
 exit /b 0
 
 :no_exe
-echo LLM-Lab executable not found. Run setup.bat -WithData first. 1>&2
+echo MiniLLM-Lab executable not found. Run setup.bat -WithData first. 1>&2
 exit /b 1
 
 :start_stage

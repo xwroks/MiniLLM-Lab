@@ -5,7 +5,7 @@
 ## 启动
 
 ```text
-uv run LLM-Lab console
+uv run MiniLLM-Lab console
 ```
 
 命令会打印包含一次性会话 token 的本地 URL。浏览器首次打开后 token 保存到当前标签页的 `sessionStorage`，地址栏随即移除 token。不要转发该 URL；控制台不提供远程认证，也不允许监听 `0.0.0.0`。
@@ -13,7 +13,7 @@ uv run LLM-Lab console
 ## 推荐流程
 
 1. 在总览运行环境检查和数据准备。
-2. 在配置中心确认解析后的硬件档位，在数据中心确认 manifest；命令行可用 `LLM-Lab ready --stage pretrain` 执行严格门禁。
+2. 在配置中心确认解析后的硬件档位，在数据中心确认 manifest；命令行可用 `MiniLLM-Lab ready --stage pretrain` 执行严格门禁。
 3. 创建 Pretrain、SFT 或 DPO 任务；同一时刻只运行一个 GPU 独占任务。
 4. “安全暂停”会等待完整 optimizer 更新、原子保存 checkpoint 后退出；“恢复训练”校验并使用该 checkpoint 新建 attempt。
 5. 完成后依次运行评估、试验场生成或本地推理服务。
@@ -24,7 +24,7 @@ uv run LLM-Lab console
 
 ## 恢复与删除
 
-控制面重启时按 worker result、进程身份、暂停 checkpoint、进程缺失的证据顺序对账；无法证明完成的任务标记为 `interrupted`。删除 checkpoint 前检查暂停任务引用，成功删除也只移动到 `.LLM-Lab-console/trash/checkpoints`，可人工恢复。
+控制面重启时按 worker result、进程身份、暂停 checkpoint、进程缺失的证据顺序对账；无法证明完成的任务标记为 `interrupted`。删除 checkpoint 前检查暂停任务引用，成功删除也只移动到 `.MiniLLM-Lab-console/trash/checkpoints`，可人工恢复。
 
 ## 构建与发布
 

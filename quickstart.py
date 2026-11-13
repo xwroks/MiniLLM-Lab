@@ -1,5 +1,5 @@
 """
-LLM-Lab 快速上手脚本 — 5 分钟跑通大模型训练完整流程。
+MiniLLM-Lab 快速上手脚本 — 5 分钟跑通大模型训练完整流程。
 
 用法：uv run python quickstart.py
 
@@ -7,7 +7,7 @@ LLM-Lab 快速上手脚本 — 5 分钟跑通大模型训练完整流程。
 
 说明：这里刻意保留了几行手写的训练循环（AdamW + 200 步），让读者能逐行看懂
 "前向 → 反向 → 更新"这三步是怎么回事。它是**教学演示**，不是生产训练入口：
-正式训练请用 ``uv run LLM-Lab train pretrain``，生产训练引擎在
+正式训练请用 ``uv run MiniLLM-Lab train pretrain``，生产训练引擎在
 ``llm_lab/training/engine.py``。模型定义与生成引擎都直接复用生产代码
 （``llm_lab.model.architecture`` / ``llm_lab.inference``），不在脚本里重写。
 """
@@ -58,7 +58,7 @@ def main():
     configure_console_output()
 
     print("=" * 60)
-    print("  LLM-Lab 快速上手")
+    print("  MiniLLM-Lab 快速上手")
     print("=" * 60)
     print()
     print("5 分钟内完成：检测硬件 → 创建模型 → 训练 200 步 → 生成文本")

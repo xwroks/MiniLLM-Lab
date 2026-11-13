@@ -129,7 +129,7 @@ def sync_version_files(version: str) -> list[Path]:
     text = UV_LOCK.read_text(encoding="utf-8")
     updated = _replace_once(
         text,
-        r'(?ms)(^name = "llm-lab"\r?\nversion = )"[^"]+"',
+        r'(?ms)(^name = "minillm-lab"\r?\nversion = )"[^"]+"',
         rf'\g<1>"{version}"',
         "uv.lock",
     )

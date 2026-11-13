@@ -60,10 +60,10 @@
 
 ## 二、综合项目题
 
-1. **端到端跑通**：`setup.bat -WithData`（Linux 用 `setup.sh --with-data`）→ `LLM-Lab prepare` →
-   `LLM-Lab train pretrain` → `sft` → `dpo` → `LLM-Lab evaluate dpo`。
+1. **端到端跑通**：`setup.bat -WithData`（Linux 用 `setup.sh --with-data`）→ `MiniLLM-Lab prepare` →
+   `MiniLLM-Lab train pretrain` → `sft` → `dpo` → `MiniLLM-Lab evaluate dpo`。
    记录每阶段耗时、显存峰值和 loss，比较 `minimal` 与 `balanced` 两档。
-2. **公平对比**：用 `LLM-Lab benchmark --profile minimal --steps 20` 和
+2. **公平对比**：用 `MiniLLM-Lab benchmark --profile minimal --steps 20` 和
    `--profile balanced --steps 20` 各跑一次，比较吞吐与峰值显存，解释差异来源。
 3. **改一个结构**：把 `user_config.yaml` 的 `model.size_preset` 设为 `custom`，再把
    `model.custom.num_kv_heads` 从 `4` 改成 `8`（GQA → MHA），重新训练一个小模型，

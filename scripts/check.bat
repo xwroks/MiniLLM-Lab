@@ -14,7 +14,7 @@ if not exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
 
 set "STEP=1"
 set "TOTAL=12"
-set "SNAPSHOT=%TEMP%\llm-lab-worktree-%RANDOM%.txt"
+set "SNAPSHOT=%TEMP%\minillm-lab-worktree-%RANDOM%.txt"
 
 echo [STEP %STEP%/%TOTAL%] snapshot worktree state
 uv run python scripts\worktree_snapshot.py snapshot "%SNAPSHOT%"
@@ -45,6 +45,8 @@ set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] docs command audit
 uv run python scripts\audit\check_commands.py
+if errorlevel 1 exit /b 1
+uv run python scripts\audit\check_names.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 

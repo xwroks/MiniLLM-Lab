@@ -61,7 +61,7 @@ def test_validate_stage_data_fails_when_data_is_wider_than_the_configured_bound(
     result = validate_stage_data("sft", processed, expected_seq_len=64)
     assert result.status == "fail"
     assert "seq_len" in result.message
-    assert result.remediation == "运行 LLM-Lab prepare 后重试"
+    assert result.remediation == "运行 MiniLLM-Lab prepare 后重试"
 
 
 def test_validate_stage_data_accepts_narrower_rows(tmp_path):

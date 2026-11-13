@@ -1,4 +1,4 @@
-# LLM-Lab 学习指南
+# MiniLLM-Lab 学习指南
 
 这是一个从零开始学习大语言模型（LLM）的教学项目。
 不需要任何深度学习基础，跟着指南一步步来，你就能理解大模型是怎么训练出来的。
@@ -21,7 +21,7 @@
 ./setup.sh --with-data
 ```
 
-开始训练前运行 `uv run LLM-Lab ready --stage pretrain`。完整平台参数见 `docs/deployment.md`。
+开始训练前运行 `uv run MiniLLM-Lab ready --stage pretrain`。完整平台参数见 `docs/deployment.md`。
 
 这个脚本会自动：
 - 检查 Python 版本
@@ -38,7 +38,7 @@ uv run python quickstart.py
 也可以启动本地 Web 控制台，以可视方式完成环境检查、数据准备、训练、评估和监控：
 
 ```text
-uv run LLM-Lab console
+uv run MiniLLM-Lab console
 ```
 
 详细操作见 [training-console.md](training-console.md)。
@@ -125,11 +125,11 @@ uv run LLM-Lab console
 
 | 步骤 | 内容 | 运行命令 |
 |---|---|---|
-| 1 | 数据预处理 | `uv run LLM-Lab prepare --stages pretrain,sft,dpo` |
+| 1 | 数据预处理 | `uv run MiniLLM-Lab prepare --stages pretrain,sft,dpo` |
 | 2 | 预训练（Pretrain） | `uv run python -m pipeline.train.pretrain` |
 | 3 | 监督微调（SFT） | `uv run python -m pipeline.train.sft` |
 | 4 | 偏好对齐（DPO） | `uv run python -m pipeline.train.dpo` |
-| 5 | 启动推理服务 | `uv run LLM-Lab serve` |
+| 5 | 启动推理服务 | `uv run MiniLLM-Lab serve` |
 
 > **推理服务小知识**：启动时会**自动**按 `dpo_best → sft_best → pretrain_best` 的顺序加载最新的
 > checkpoint，也可以用 `--checkpoint 路径` 手动指定。服务端口为 8998，接口与 OpenAI 兼容。
@@ -216,9 +216,9 @@ uv run LLM-Lab console
 ## 📁 项目结构
 
 ```
-LLM-Lab/
+MiniLLM-Lab/
 ├── quickstart.py          # 5 分钟快速上手
-├── check_env.py           # 环境体检（兼容入口，内部委托 LLM-Lab doctor）
+├── check_env.py           # 环境体检（兼容入口，内部委托 MiniLLM-Lab doctor）
 ├── user_config.yaml       # 用户配置（改这里）
 ├── setup.bat / setup.sh   # 一键部署（Windows / Linux）
 │
@@ -273,7 +273,7 @@ LLM-Lab/
     ├── first-run-guide.md  # 首次运行与完整训练顺序
     ├── index.html          # 教程入口（跳转到 v1 教程）
     ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
-    ├── build/              # 独立工程课「从零构建 LLM-Lab」（内容源 + 生成站点）
+    ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
     └── dev/                # 开发过程文档（贡献者参考）
 ```
 
@@ -283,7 +283,7 @@ LLM-Lab/
 > 负责解析参数并调用 `llm_lab.training.runner`。
 > 想逐行读训练内部实现，看 `llm_lab/training/trainer.py`（生产路径）与
 > `llm_lab/training/engine.py` 的 `train_loop()`（教学版循环，含 AMP、梯度累积、
-> 梯度裁剪、学习率调度与 checkpoint）。正式训练用 `LLM-Lab train <stage>`。
+> 梯度裁剪、学习率调度与 checkpoint）。正式训练用 `MiniLLM-Lab train <stage>`。
 
 ---
 
@@ -293,10 +293,10 @@ LLM-Lab/
 
 ## 统一评估与推理
 
-`LLM-Lab evaluate` 会按有效 token（DPO 按有效样本）聚合指标，同时写出
+`MiniLLM-Lab evaluate` 会按有效 token（DPO 按有效样本）聚合指标，同时写出
 `metrics.json` 与 `metrics.txt`。报告里的 `perplexity_truncated` 表示 perplexity
 是否触发了指数上限；loss 非有限（NaN/Inf）时评估直接失败，不生成报告。
-`LLM-Lab generate`、快速上手脚本和 HTTP 服务共享
+`MiniLLM-Lab generate`、快速上手脚本和 HTTP 服务共享
 同一个 `GenerationEngine`，因此上下文裁剪、采样范围、EOS、停止原因和 token 用量一致。
 
 HTTP 服务实现 `/health` 和 `/v1/chat/completions` 的受控子集，支持非流式与 SSE。
@@ -304,17 +304,17 @@ HTTP 服务实现 `/health` 和 `/v1/chat/completions` 的受控子集，支持�
 改为最多等 N 秒、超时 429。
 
 ```text
-uv run LLM-Lab serve --reject-on-full
-uv run LLM-Lab serve --max-concurrency 2 --queue-timeout 3
+uv run MiniLLM-Lab serve --reject-on-full
+uv run MiniLLM-Lab serve --max-concurrency 2 --queue-timeout 3
 ```
 
 请求中未支持的可选字段（如 `frequency_penalty`）会被忽略以兼容真实客户端；
 空消息、未知角色、越界采样参数等结构问题返回 422。控制台内部任务 API 仍严格拒绝未知字段。
 默认监听环回地址；若显式绑定公网地址，程序会输出无认证风险提示。
 
-资源受限时使用 `LLM-Lab train pretrain --profile minimal`；常规单卡使用 `balanced`；
+资源受限时使用 `MiniLLM-Lab train pretrain --profile minimal`；常规单卡使用 `balanced`；
 显存充足且优先速度时使用 `throughput`。可先运行
-`LLM-Lab benchmark --profile minimal --steps 5`，结果会记录硬件、软件、开关、吞吐与峰值，
+`MiniLLM-Lab benchmark --profile minimal --steps 5`，结果会记录硬件、软件、开关、吞吐与峰值，
 无法测量的 CUDA 指标会标记为不可用，不会写成 0。
 
 ---

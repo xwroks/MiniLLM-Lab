@@ -1,4 +1,4 @@
-"""LLM-Lab 的统一命令行入口。"""
+"""MiniLLM-Lab 的统一命令行入口。"""
 
 from __future__ import annotations
 
@@ -11,6 +11,19 @@ from collections.abc import Callable
 from pathlib import Path
 
 Handler = Callable[[argparse.Namespace], int | None]
+
+# 旧命令名：项目更名后作为弃用别名保留，1.x 生命周期内仍可调用
+LEGACY_PROGRAM_NAMES = frozenset({"LLM-Lab"})
+
+
+def _warn_legacy_program_name() -> None:
+    """以旧命令名调用时打印迁移提示（只提示，不影响退出码）。"""
+    program = Path(sys.argv[0]).stem if sys.argv and sys.argv[0] else ""
+    if program in LEGACY_PROGRAM_NAMES:
+        print(
+            "提示：命令 LLM-Lab 已更名为 MiniLLM-Lab，旧名将在后续版本移除，请改用 MiniLLM-Lab。",
+            file=sys.stderr,
+        )
 
 
 def _doctor(args: argparse.Namespace) -> int:
@@ -232,7 +245,7 @@ def _console(args: argparse.Namespace) -> int:
         allowed_hosts={f"{args.host}:{port}", f"localhost:{port}"},
     )
     url = f"{origin}/?token={token}"
-    print(f"LLM-Lab 控制台: {url}")
+    print(f"MiniLLM-Lab 控制台: {url}")
     if args.open:
         webbrowser.open(url)
     uvicorn.run(create_console_app(settings), host=args.host, port=port)
@@ -254,7 +267,7 @@ DEFAULT_HANDLERS: dict[str, Handler] = {
 
 def build_parser() -> argparse.ArgumentParser:
     """构造 CLI 解析器；测试与命令行共用这一份定义。"""
-    parser = argparse.ArgumentParser(prog="LLM-Lab", description="低资源大模型实验室")
+    parser = argparse.ArgumentParser(prog="MiniLLM-Lab", description="低资源大模型实验室")
     commands = parser.add_subparsers(dest="command", required=True)
 
     doctor = commands.add_parser("doctor", help="检查运行环境")
@@ -349,6 +362,7 @@ def main(argv: list[str] | None = None, *, handlers: dict[str, Handler] | None =
     from core.output import configure_console_output
 
     configure_console_output()
+    _warn_legacy_program_name()
     args = build_parser().parse_args(argv)
     selected = (handlers or DEFAULT_HANDLERS).get(args.command)
     if selected is None:

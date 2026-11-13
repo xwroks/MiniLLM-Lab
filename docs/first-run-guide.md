@@ -1,4 +1,4 @@
-# LLM-Lab 首次运行与完整训练顺序
+# MiniLLM-Lab 首次运行与完整训练顺序
 
 本文说明从全新环境到 Web 控制台、三阶段训练和推理服务的标准执行顺序。除特别说明外，所有命令均在项目根目录执行。
 
@@ -126,18 +126,18 @@ scripts/windows/03_start_pretrain.bat
 启动控制台：
 
 ```bash
-uv run --no-sync LLM-Lab doctor
-uv run --no-sync LLM-Lab ready --stage pretrain
-uv run --no-sync LLM-Lab console
+uv run --no-sync MiniLLM-Lab doctor
+uv run --no-sync MiniLLM-Lab ready --stage pretrain
+uv run --no-sync MiniLLM-Lab console
 ```
 
 在另一个终端依次执行训练和服务命令：
 
 ```bash
-uv run --no-sync LLM-Lab train pretrain --no-resume
-uv run --no-sync LLM-Lab train sft --no-resume
-uv run --no-sync LLM-Lab train dpo --no-resume
-uv run --no-sync LLM-Lab serve
+uv run --no-sync MiniLLM-Lab train pretrain --no-resume
+uv run --no-sync MiniLLM-Lab train sft --no-resume
+uv run --no-sync MiniLLM-Lab train dpo --no-resume
+uv run --no-sync MiniLLM-Lab serve
 ```
 
 Linux 同样必须等待前一训练阶段完成并生成所需最佳检查点后，再进入下一阶段。

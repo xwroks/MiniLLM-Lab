@@ -27,7 +27,7 @@ def run_entry(stage: str, label: str, argv: list[str] | None = None):
         ``llm_lab.training.TrainingSummary``
     """
     configure_console_output()
-    parser = argparse.ArgumentParser(description=f"LLM-Lab {label}")
+    parser = argparse.ArgumentParser(description=f"MiniLLM-Lab {label}")
     parser.add_argument("--config")
     parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args(argv)

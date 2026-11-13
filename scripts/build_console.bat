@@ -33,7 +33,7 @@ set "STAMP="
 call :make_stamp
 set "WHEEL_ROOT=%PROJECT_ROOT%\dist\console-%STAMP%"
 if not exist "%WHEEL_ROOT%" mkdir "%WHEEL_ROOT%"
-set "UV_CACHE_DIR=%TEMP%\LLM-Lab-uv-build-cache"
+set "UV_CACHE_DIR=%TEMP%\MiniLLM-Lab-uv-build-cache"
 
 call uv build --wheel --out-dir "%WHEEL_ROOT%"
 if errorlevel 1 goto :wheel_failed
@@ -43,7 +43,7 @@ if errorlevel 1 goto :tests_failed
 
 call :clean_generated "%PROJECT_ROOT%\build"
 if errorlevel 1 exit /b 1
-call :clean_generated "%PROJECT_ROOT%\llm_lab.egg-info"
+call :clean_generated "%PROJECT_ROOT%\MiniLLM_Lab.egg-info"
 if errorlevel 1 exit /b 1
 
 echo Console build completed. Wheel: %WHEEL_ROOT%
@@ -75,7 +75,7 @@ exit /b 0
 :clean_generated
 rem Only ever delete the two whitelisted generated paths.
 if /i "%~1"=="%PROJECT_ROOT%\build" goto :clean_do
-if /i "%~1"=="%PROJECT_ROOT%\llm_lab.egg-info" goto :clean_do
+if /i "%~1"=="%PROJECT_ROOT%\MiniLLM_Lab.egg-info" goto :clean_do
 echo Refusing to clean a path outside the whitelist: %~1 1>&2
 exit /b 1
 :clean_do

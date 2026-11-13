@@ -4,7 +4,7 @@ rem shift also moves %0, so freeze the script location before parsing args.
 set "HERE=%~dp0"
 set "SCRIPT_NAME=%~nx0"
 
-rem LLM-Lab Windows idempotent environment bootstrap (batch version).
+rem MiniLLM-Lab Windows idempotent environment bootstrap (batch version).
 rem All messages are English on purpose: cmd.exe decodes batch files with the
 rem OEM code page, so non-ASCII literals are not portable across locales.
 
@@ -75,27 +75,27 @@ if "%WITH_MONITORING%"=="1" set "SYNC_ARGS=%SYNC_ARGS% --extra monitoring"
 call "%UV%" %SYNC_ARGS%
 if errorlevel 1 goto :uv_failed
 
-call "%UV%" run --no-sync LLM-Lab doctor
+call "%UV%" run --no-sync MiniLLM-Lab doctor
 if errorlevel 1 goto :uv_failed
 
 if not "%WITH_DATA%"=="1" goto :ready
-set "PREPARE_ARGS=run --no-sync LLM-Lab prepare"
+set "PREPARE_ARGS=run --no-sync MiniLLM-Lab prepare"
 if "%OFFLINE%"=="1" set "PREPARE_ARGS=%PREPARE_ARGS% --offline"
 if not "%STAGES%"=="" set PREPARE_ARGS=%PREPARE_ARGS% --stages %STAGES%
 call "%UV%" %PREPARE_ARGS%
 if errorlevel 1 goto :uv_failed
 
 :ready
-set "READY_ARGS=run --no-sync LLM-Lab ready --stage pretrain"
+set "READY_ARGS=run --no-sync MiniLLM-Lab ready --stage pretrain"
 if "%ALLOW_CPU%"=="1" set "READY_ARGS=%READY_ARGS% --allow-cpu"
 call "%UV%" %READY_ARGS%
 if errorlevel 1 goto :uv_failed
 
-echo LLM-Lab environment and pretrain readiness checks passed.
+echo MiniLLM-Lab environment and pretrain readiness checks passed.
 exit /b 0
 
 :help
-echo LLM-Lab Windows setup
+echo MiniLLM-Lab Windows setup
 echo.
 echo   setup.bat -WithData            Prepare local data (or LLM_LAB_DATASET_ID)
 echo   setup.bat -Stages pretrain,sft Limit -WithData to selected stages

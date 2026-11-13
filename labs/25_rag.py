@@ -19,7 +19,7 @@ DOCUMENTS = [
     {
         "id": "doc-1",
         "title": "训练流程",
-        "text": "LLM-Lab 用 pretrain、SFT、DPO 三个阶段训练小模型。",
+        "text": "MiniLLM-Lab 用 pretrain、SFT、DPO 三个阶段训练小模型。",
     },
     {
         "id": "doc-2",

@@ -1,4 +1,4 @@
-"""LLM-Lab 正确性回归测试。"""
+"""MiniLLM-Lab 正确性回归测试。"""
 
 from __future__ import annotations
 

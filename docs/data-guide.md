@@ -1,6 +1,6 @@
 # 训练数据指南：获取、转换与预处理
 
-本文说明 LLM-Lab 的训练数据从哪里来、应该长什么样、如何转换成项目格式，以及如何只预处理需要的阶段。
+本文说明 MiniLLM-Lab 的训练数据从哪里来、应该长什么样、如何转换成项目格式，以及如何只预处理需要的阶段。
 
 适用读者：准备用自己的数据训练，或第一次从公开数据集整理数据的人。
 
@@ -8,7 +8,7 @@
 
 ## 一、项目的数据策略
 
-LLM-Lab 不在训练时自动下载数据，也不把训练数据提交进 Git。
+MiniLLM-Lab 不在训练时自动下载数据，也不把训练数据提交进 Git。
 
 数据流程固定为：
 
@@ -16,9 +16,9 @@ LLM-Lab 不在训练时自动下载数据，也不把训练数据提交进 Git�
 原始数据（自有 / 公开数据集）
         ↓  清洗、字段映射
 data/raw/*.jsonl
-        ↓  LLM-Lab prepare
+        ↓  MiniLLM-Lab prepare
 data/processed/*.bin + *_meta.json
-        ↓  LLM-Lab train
+        ↓  MiniLLM-Lab train
 checkpoints/
 ```
 
@@ -190,12 +190,12 @@ uv run python scripts/convert_dataset.py \
 
 ```bat
 set LLM_LAB_DATASET_ID=你的数据集ID
-uv run LLM-Lab prepare
+uv run MiniLLM-Lab prepare
 ```
 
 ```bash
 export LLM_LAB_DATASET_ID="你的数据集ID"
-uv run LLM-Lab prepare
+uv run MiniLLM-Lab prepare
 ```
 
 限制：
@@ -362,13 +362,13 @@ uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --dedupe 
 完整预处理：
 
 ```bat
-uv run LLM-Lab prepare
+uv run MiniLLM-Lab prepare
 ```
 
 ### 没有真实数据？先用合成语料跑通全流程
 
 ```bat
-uv run LLM-Lab prepare --synthetic
+uv run MiniLLM-Lab prepare --synthetic
 ```
 
 会现场生成三个几百 KB 的玩具语料（写到 `data/raw/synthetic/`，不会覆盖真实数据），
@@ -387,25 +387,25 @@ uv run LLM-Lab prepare --synthetic
 只预处理预训练数据：
 
 ```bat
-uv run LLM-Lab prepare --stages pretrain
+uv run MiniLLM-Lab prepare --stages pretrain
 ```
 
 预处理预训练 + SFT：
 
 ```bat
-uv run LLM-Lab prepare --stages pretrain,sft
+uv run MiniLLM-Lab prepare --stages pretrain,sft
 ```
 
 也可以写成空格分隔：
 
 ```bat
-uv run LLM-Lab prepare --stages pretrain sft
+uv run MiniLLM-Lab prepare --stages pretrain sft
 ```
 
 只使用本地文件、不联网：
 
 ```bat
-uv run LLM-Lab prepare --stages pretrain --offline
+uv run MiniLLM-Lab prepare --stages pretrain --offline
 ```
 
 `--stages` 只处理并校验选中的阶段；未选中的阶段不会读取文件，也不会要求文件存在。
@@ -513,21 +513,21 @@ padding 在 batch 阶段按 batch 内最长补齐。
 预处理后先检查：
 
 ```bat
-uv run LLM-Lab ready --stage pretrain
+uv run MiniLLM-Lab ready --stage pretrain
 ```
 
 再训练：
 
 ```bat
-uv run LLM-Lab train pretrain
-uv run LLM-Lab train sft
-uv run LLM-Lab train dpo
+uv run MiniLLM-Lab train pretrain
+uv run MiniLLM-Lab train sft
+uv run MiniLLM-Lab train dpo
 ```
 
 评估：
 
 ```bat
-uv run LLM-Lab evaluate pretrain --output-dir runs/evaluation
+uv run MiniLLM-Lab evaluate pretrain --output-dir runs/evaluation
 ```
 
 如果 `ready` 失败，先看它给出的 remediation，不要直接开始训练。
@@ -597,7 +597,7 @@ PII 处理：
 你只准备了预训练数据，但默认会处理三个阶段。用：
 
 ```bat
-uv run LLM-Lab prepare --stages pretrain
+uv run MiniLLM-Lab prepare --stages pretrain
 ```
 
 或者补齐 SFT 文件。

@@ -1,4 +1,4 @@
-"""LLM-Lab 本地训练控制台 FastAPI 应用。"""
+"""MiniLLM-Lab 本地训练控制台 FastAPI 应用。"""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ def create_console_app(settings: ConsoleSettings) -> FastAPI:
             with suppress(asyncio.CancelledError):
                 await telemetry_task
 
-    app = FastAPI(title="LLM-Lab Training Console", version="1", lifespan=lifespan)
+    app = FastAPI(title="MiniLLM-Lab Training Console", version="1", lifespan=lifespan)
     app.state.console_runtime = ConsoleRuntime(
         settings,
         repository,

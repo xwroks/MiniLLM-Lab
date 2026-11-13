@@ -91,14 +91,14 @@ def _load_val_indices(root: Path, meta: dict, stage: str) -> np.ndarray:
     if not isinstance(split, dict):
         raise ValueError(
             f"{stage} 数据清单缺少 train/val 划分字段；"
-            "这是旧格式数据（或尚未运行过 prepare），请重新运行 LLM-Lab prepare"
+            "这是旧格式数据（或尚未运行过 prepare），请重新运行 MiniLLM-Lab prepare"
         )
     indices_file = split.get("indices_file")
     if not indices_file:
         raise ValueError(f"{stage} 数据清单的 split 缺少 indices_file 字段")
     path = root / indices_file
     if not path.exists():
-        raise FileNotFoundError(f"找不到划分索引文件 {path}；请重新运行 LLM-Lab prepare")
+        raise FileNotFoundError(f"找不到划分索引文件 {path}；请重新运行 MiniLLM-Lab prepare")
     if path.stat().st_size == 0:
         # 验证集为空是合法情况（小数据集按 5% 抽样可能一条都抽不到）：
         # 空文件不能 memmap，直接返回空数组，由 _SplitView 决定
@@ -109,7 +109,7 @@ def _load_val_indices(root: Path, meta: dict, stage: str) -> np.ndarray:
     if int(indices.size) != expected:
         raise ValueError(
             f"{stage} 划分索引文件与 meta 不一致: {indices.size} != {expected}；"
-            "请重新运行 LLM-Lab prepare"
+            "请重新运行 MiniLLM-Lab prepare"
         )
     return np.asarray(indices)
 
@@ -128,7 +128,9 @@ class _SplitView:
             indices = np.flatnonzero(mask)
         if indices.size == 0:
             kind = "验证集" if split == "val" else "训练集"
-            raise ValueError(f"{kind} 为空（总样本 {total}），无法继续；请重新运行 LLM-Lab prepare")
+            raise ValueError(
+                f"{kind} 为空（总样本 {total}），无法继续；请重新运行 MiniLLM-Lab prepare"
+            )
         self.indices = indices
 
 

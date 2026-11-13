@@ -19,7 +19,7 @@ def render_report(report: ReadinessReport, output_format: str = "text") -> str:
     if output_format != "text":
         raise ValueError("format 只能是 text 或 json")
     labels = {"pass": "PASS", "warn": "WARN", "fail": "FAIL", "skip": "SKIP"}
-    lines = [f"LLM-Lab readiness: {report.scope}"]
+    lines = [f"MiniLLM-Lab readiness: {report.scope}"]
     for check in report.checks:
         lines.append(f"[{labels[check.status]}] {check.id}: {check.message}")
         if check.remediation:

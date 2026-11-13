@@ -60,7 +60,7 @@ def test_markdown_links_resolve():
 def test_no_stale_documentation_patterns():
     stale = [
         "setup.ps1",
-        "LLM-Lab train --stage",
+        "MiniLLM-Lab train --stage",
         "llm_lab/training/dpo",
         "175+ 用例",
     ]
@@ -200,7 +200,7 @@ def test_data_guide_is_linked_and_actionable():
     assert "data/raw/pretrain.jsonl" in guide
     assert "data/raw/sft.jsonl" in guide
     assert "scripts/convert_dataset.py" in guide
-    assert "LLM-Lab prepare --stages" in guide
+    assert "MiniLLM-Lab prepare --stages" in guide
     assert "data-guide.md" in read(ROOT / "README.md")
     assert "data-guide.md" in read(DOCS / "faq.md")
     assert (ROOT / "scripts" / "convert_dataset.py").is_file()
@@ -375,8 +375,8 @@ def test_project_versions_match_tutorial_version():
     assert __version__ == version, "llm_lab.__version__ 与教程 VERSION 不一致"
 
     uv_lock = read(ROOT / "uv.lock")
-    lock_match = re.search(r'(?ms)^name = "llm-lab"\r?\nversion = "([^"]+)"', uv_lock)
-    assert lock_match, "uv.lock 缺少 llm-lab 版本"
+    lock_match = re.search(r'(?ms)^name = "minillm-lab"\r?\nversion = "([^"]+)"', uv_lock)
+    assert lock_match, "uv.lock 缺少 minillm-lab 版本"
     assert lock_match.group(1) == version, "uv.lock 版本与教程 VERSION 不一致"
 
     console = json.loads(read(ROOT / "console" / "package.json"))

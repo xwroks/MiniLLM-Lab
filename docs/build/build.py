@@ -1,4 +1,4 @@
-"""「从零构建 LLM-Lab」课程的独立站点生成器。
+"""「从零构建 MiniLLM-Lab」课程的独立站点生成器。
 
 这门课程与 `docs/v1`（AI 教程）**完全独立**：
 
@@ -33,7 +33,7 @@ STYLE = HERE / "style.css"
 FAVICON = HERE / "favicon.svg"
 VERSION_FILE = HERE.parent / "v1" / "VERSION"
 
-COURSE_TITLE = "从零构建 LLM-Lab"
+COURSE_TITLE = "从零构建 MiniLLM-Lab"
 COURSE_SUBTITLE = "需求 · 设计 · 开发 · 测试 · 运行"
 
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")

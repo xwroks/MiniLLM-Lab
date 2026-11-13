@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="从零构建 LLM-Lab">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="从零构建 MiniLLM-Lab">
   <rect width="64" height="64" rx="14" fill="#0F766E"/>
   <!-- 三层积木：对应“一层一层搭起来”的项目式课程 -->
   <g fill="#CCFBF1">

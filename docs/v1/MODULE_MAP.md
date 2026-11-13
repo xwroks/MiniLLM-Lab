@@ -9,10 +9,10 @@
 
 | 模块 | 行数 | 职责 | 教程章节 |
 |---|---:|---|---|
-| `core/__init__.py` | 18 | core：LLM-Lab 的基础层（被所有其它层依赖） | 35 · 架构与分层 |
+| `core/__init__.py` | 18 | core：MiniLLM-Lab 的基础层（被所有其它层依赖） | 35 · 架构与分层 |
 | `core/config.py` | 393 | 配置加载与显存自动计算模块 | 35 · 架构与分层 |
 | `core/config_loader.py` | 24 | 配置文件加载 | 35 · 架构与分层 |
-| `core/config_schema.py` | 308 | LLM-Lab 类型化配置与约束 | 36 · 最小可运行 |
+| `core/config_schema.py` | 308 | MiniLLM-Lab 类型化配置与约束 | 36 · 最小可运行 |
 | `core/hardware.py` | 598 | 硬件探测与运行时自适应模块 | 38 · 训练内核 |
 | `core/output.py` | 35 | 控制台输出兼容工具 | 35 · 架构与分层 |
 
@@ -20,14 +20,14 @@
 
 | 模块 | 行数 | 职责 | 教程章节 |
 |---|---:|---|---|
-| `llm_lab/__init__.py` | 19 | LLM-Lab 工程实现层 | 35 · 架构与分层 |
+| `llm_lab/__init__.py` | 19 | MiniLLM-Lab 工程实现层 | 35 · 架构与分层 |
 | `llm_lab/api/__init__.py` | 6 | HTTP 服务公开接口 | 35 · 架构与分层 |
 | `llm_lab/api/app.py` | 198 | 受控并发的 OpenAI Chat Completions 子集 | 21 · 推理与部署 |
 | `llm_lab/api/schemas.py` | 49 | Chat Completions 子集的数据模型 | 41 · 推理服务 |
 | `llm_lab/api/server.py` | 163 | 兼容旧命令的安全推理服务入口 | 21 · 推理与部署 |
-| `llm_lab/cli.py` | 364 | LLM-Lab 的统一命令行入口 | 36 · 最小可运行 |
+| `llm_lab/cli.py` | 378 | MiniLLM-Lab 的统一命令行入口 | 36 · 最小可运行 |
 | `llm_lab/config/__init__.py` | 34 | 类型化配置公开接口（兼容层） | 35 · 架构与分层 |
-| `llm_lab/console/__init__.py` | 1 | LLM-Lab 本地训练控制台 | 35 · 架构与分层 |
+| `llm_lab/console/__init__.py` | 1 | MiniLLM-Lab 本地训练控制台 | 35 · 架构与分层 |
 | `llm_lab/console/alerts/__init__.py` | 5 | 告警记录与服务 | 35 · 架构与分层 |
 | `llm_lab/console/alerts/rules.py` | 17 | 无副作用的确定性告警规则 | 42 · 控制面 |
 | `llm_lab/console/alerts/service.py` | 109 | 去重、可恢复的本地告警存储 | 42 · 控制面 |
@@ -41,7 +41,7 @@
 | `llm_lab/console/api/system.py` | 67 | 控制台系统端点 | 42 · 控制面 |
 | `llm_lab/console/api/tasks.py` | 153 | 任务 REST API | 42 · 控制面 |
 | `llm_lab/console/api/websocket.py` | 50 | 可按 cursor 重放的控制台事件流 | 42 · 控制面 |
-| `llm_lab/console/app.py` | 143 | LLM-Lab 本地训练控制台 FastAPI 应用 | 21 · 推理与部署 |
+| `llm_lab/console/app.py` | 143 | MiniLLM-Lab 本地训练控制台 FastAPI 应用 | 21 · 推理与部署 |
 | `llm_lab/console/artifacts/__init__.py` | 5 | 文件系统产物的安全索引 | 35 · 架构与分层 |
 | `llm_lab/console/artifacts/indexer.py` | 199 | 只读取文件元数据和字节指纹的产物索引器 | 42 · 控制面 |
 | `llm_lab/console/domain/__init__.py` | 19 | 控制台领域模型 | 35 · 架构与分层 |
@@ -79,8 +79,8 @@
 | `llm_lab/console/workers/train.py` | 124 | 训练任务到统一训练核心的轻量适配器 | 36 · 最小可运行 |
 | `llm_lab/data/__init__.py` | 32 | 数据清单与 Dataset；重型 Torch Dataset 按需加载 | 35 · 架构与分层 |
 | `llm_lab/data/batching.py` | 130 | 确定性、可恢复的局部长度分桶 | 37 · 数据管线 |
-| `llm_lab/data/convert.py` | 744 | 把常见 JSONL / JSON / Parquet 数据转换成 LLM-Lab 的训练格式 | 37 · 数据管线 |
-| `llm_lab/data/datasets.py` | 274 | 基于 memmap 的训练数据集 | 37 · 数据管线 |
+| `llm_lab/data/convert.py` | 744 | 把常见 JSONL / JSON / Parquet 数据转换成 MiniLLM-Lab 的训练格式 | 37 · 数据管线 |
+| `llm_lab/data/datasets.py` | 276 | 基于 memmap 的训练数据集 | 37 · 数据管线 |
 | `llm_lab/data/manifest.py` | 93 | 版本化预处理数据清单 | 37 · 数据管线 |
 | `llm_lab/data/prepare.py` | 1050 | 数据预处理模块 | 16 · 分词器与词表 |
 | `llm_lab/data/synthetic.py` | 110 | 生成极小规模的合成语料，让完整三阶段流程能在几分钟内跑通 | 37 · 数据管线 |

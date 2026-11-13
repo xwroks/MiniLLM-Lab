@@ -172,7 +172,7 @@ quickstart 的价值是先用最小代价看到全貌：准备数据、建模型
 - **一上来就把 `hidden_size`/`num_layers` 调得很大**。显存和时间会成倍放大，先用默认配置把流程跑通，再逐项调大。
 - **把生成的乱码当成 bug**。几百步的小模型只学到字符频率，输出不通顺很正常，先看 loss 趋势。
 - **改了 `hidden_size` 却忘了同步 `num_heads`**。256 能被 4 整除，改成一个不能整除的值（如 250）会在分头时直接报错。
-- **以为 quickstart 会留下 checkpoint**。它只在内存里训练和生成，不写 `checkpoints/`；要保存权重请走 `LLM-Lab train`。
+- **以为 quickstart 会留下 checkpoint**。它只在内存里训练和生成，不写 `checkpoints/`；要保存权重请走 `MiniLLM-Lab train`。
 - **只看 loss 不看生成样本**。loss 在降但输出反复重复同一个字，说明模型退化了，两个信号要一起看。
 
 ## 自检

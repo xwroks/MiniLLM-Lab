@@ -33,9 +33,9 @@ def test_version_locations_match_version_file():
 
     uv_lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
     assert re.search(
-        rf'name = "llm-lab"\r?\nversion = "{re.escape(version)}"',
+        rf'name = "minillm-lab"\r?\nversion = "{re.escape(version)}"',
         uv_lock,
-    ), "uv.lock 的 llm-lab 版本未同步"
+    ), "uv.lock 的 minillm-lab 版本未同步"
 
 
 def test_check_bat_has_twelve_steps_and_generators():

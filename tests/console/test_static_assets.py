@@ -35,7 +35,7 @@ def test_spa_route_returns_index(tmp_path):
         response = client.get("/training")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "LLM-Lab 训练控制台" in response.text
+    assert "MiniLLM-Lab 训练控制台" in response.text
 
 
 def test_api_404_is_not_spa_html(tmp_path):

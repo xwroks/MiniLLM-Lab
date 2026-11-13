@@ -63,7 +63,7 @@ def validate_eval_sequence_length(stage: str, data_seq_len: int, model_max_seq_l
         return
     raise ValueError(
         f"{stage} 数据 seq_len={data_seq_len} 超过模型上限 max_seq_len={model_max_seq_len}；"
-        "请使用训练时的配置（seq_len 需与数据一致），或重新运行 LLM-Lab prepare"
+        "请使用训练时的配置（seq_len 需与数据一致），或重新运行 MiniLLM-Lab prepare"
     )
 
 

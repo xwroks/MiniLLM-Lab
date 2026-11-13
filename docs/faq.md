@@ -1,10 +1,10 @@
 # 常见问题 FAQ
 
-正式训练前优先执行 `uv run LLM-Lab ready --stage pretrain`；它会同时检查 CUDA、磁盘、数据和阶段依赖。Windows/Linux 一键部署与离线恢复见 `docs/deployment.md`。
+正式训练前优先执行 `uv run MiniLLM-Lab ready --stage pretrain`；它会同时检查 CUDA、磁盘、数据和阶段依赖。Windows/Linux 一键部署与离线恢复见 `docs/deployment.md`。
 
 ## 训练控制台无法连接或按钮不可用
 
-确认终端中的 `LLM-Lab console` 仍在运行，并使用该次启动打印的新 URL。控制台只接受回环 Host、可信 Origin 和当前会话 token；WebSocket 断开时所有破坏性任务操作会禁用。NVML/GPU 遥测不可用不影响训练，可在“系统监控”查看具体能力状态。
+确认终端中的 `MiniLLM-Lab console` 仍在运行，并使用该次启动打印的新 URL。控制台只接受回环 Host、可信 Origin 和当前会话 token；WebSocket 断开时所有破坏性任务操作会禁用。NVML/GPU 遥测不可用不影响训练，可在“系统监控”查看具体能力状态。
 
 ---
 
@@ -75,7 +75,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 
 ## ❌ 问题 3：数据准备失败
 
-**症状：** 运行 `LLM-Lab prepare` 或 `setup.bat -WithData` 时提示缺少数据文件。
+**症状：** 运行 `MiniLLM-Lab prepare` 或 `setup.bat -WithData` 时提示缺少数据文件。
 
 **原因：** 未设置数据源，或网络下载失败。
 
@@ -94,14 +94,14 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
    只训练预训练时：
 
    ```bat
-   uv run LLM-Lab prepare --stages pretrain
+   uv run MiniLLM-Lab prepare --stages pretrain
    ```
 
 3. **配置自己的数据集 ID**
    设置环境变量 `LLM_LAB_DATASET_ID` 指向兼容数据集，再运行：
 
    ```text
-   uv run LLM-Lab prepare
+   uv run MiniLLM-Lab prepare
    ```
 
 4. **检查网络和文件名**
@@ -194,7 +194,7 @@ pip install uv
 **症状：** 训练 SFT 时报找不到上游 pretrain checkpoint
 
 **解决方案：**
-- 先完成预训练：`uv run LLM-Lab train pretrain`（教学入口 `uv run python -m pipeline.train.pretrain` 等价）
+- 先完成预训练：`uv run MiniLLM-Lab train pretrain`（教学入口 `uv run python -m pipeline.train.pretrain` 等价）
 - 确认 `checkpoints/pretrain_best.pth` 存在（统一 CLI 保存的阶段终点权重）
 - 如果改过配置/数据/tokenizer，checkpoint 指纹不匹配会被拒绝；按提示重新训练该阶段
 
@@ -265,8 +265,8 @@ pip install uv
 - `balanced`：6–8GB 目标流程，速度与容量折中。
 - `throughput`：显存较充足时减少重算并放大校准上限。
 
-这些是策略档位而不是硬件保证。先运行 `LLM-Lab doctor`，再用
-`LLM-Lab benchmark --profile minimal` 实测本机。配置中的非 `auto` 值优先级最高。
+这些是策略档位而不是硬件保证。先运行 `MiniLLM-Lab doctor`，再用
+`MiniLLM-Lab benchmark --profile minimal` 实测本机。配置中的非 `auto` 值优先级最高。
 
 ## ❌ 问题 15：DPO 为什么第一次慢、之后显存更低？
 

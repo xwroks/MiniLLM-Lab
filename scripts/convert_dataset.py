@@ -1,4 +1,4 @@
-"""把本地数据转换成 LLM-Lab 训练格式的命令行入口。
+"""把本地数据转换成 MiniLLM-Lab 训练格式的命令行入口。
 
 示例：
     uv run python scripts/convert_dataset.py --stage pretrain --input corpus.jsonl

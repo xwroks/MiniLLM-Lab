@@ -28,6 +28,6 @@ echo "[4/5] distribution and idle-resource checks"
 uv run pytest -q tests/console/test_distribution.py tests/console/test_idle_resources.py
 
 echo "[5/5] clean generated build artifacts"
-rm -rf "$PROJECT_ROOT/build" "$PROJECT_ROOT/llm_lab.egg-info"
+rm -rf "$PROJECT_ROOT/build" "$PROJECT_ROOT/MiniLLM_Lab.egg-info"
 
 echo "Console build completed. Wheel: $WHEEL_ROOT"
