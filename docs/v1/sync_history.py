@@ -199,7 +199,7 @@ uv run python docs\\v1\\bump_version.py patch --note "一句话说明"
 uv run python docs\\v1\\build.py
 ```
 
-每次修改后先递增版本、再重建站点与整书；版本演进由 `git tag` 与
+每次修改后先递增版本、再重建站点；版本演进由 `git tag` 与
 `docs/v1/history_notes.yaml` 自动汇总（`uv run python docs\\v1\\sync_history.py`）。
 """
     text = replace_block(text, "五、当前状态", status)

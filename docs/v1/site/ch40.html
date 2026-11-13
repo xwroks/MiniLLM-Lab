@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>评估与指标 · LLM-Lab v1</title>
+<title>评估与指标 · MiniLLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -12,7 +12,7 @@
 <body data-chapter="ch40">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -67,7 +67,7 @@
 <a data-chapter="ch32" href="ch32.html#ch32"><span class="v1-num">32</span>长上下文与位置外推</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">LLM-Lab设计与实现</div><div>
+<div class="v1-group">MiniLLM-Lab设计与实现</div><div>
 <a data-chapter="ch34" href="ch34.html#ch34"><span class="v1-num">34</span>需求与边界</a>
 <a data-chapter="ch35" href="ch35.html#ch35"><span class="v1-num">35</span>架构与分层</a>
 <a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>最小可运行</a>
@@ -84,13 +84,12 @@
 </div>
 <div class="v1-group">练习与工具</div>
 <div><a href="search.html">⌕ 搜索教程</a>
-<a href="exercises.html">✎ 章节练习索引</a>
-<a href="../book.md">▤ 整书 Markdown</a></div>
+<a href="exercises.html">✎ 章节练习索引</a></div>
 </nav>
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch40"><div class="chapter-header"><span class="chapter-num">40 · LLM-Lab设计与实现</span><h1>评估与指标</h1><p class="chapter-subtitle">指标口径比模型更影响结论</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清“按 batch 平均”与“按有效 token 加权”的差异，并手算一个例子</li><li>能正确计算 perplexity，并解释为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch40"><div class="chapter-header"><span class="chapter-num">40 · MiniLLM-Lab设计与实现</span><h1>评估与指标</h1><p class="chapter-subtitle">指标口径比模型更影响结论</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清“按 batch 平均”与“按有效 token 加权”的差异，并手算一个例子</li><li>能正确计算 perplexity，并解释为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><h3>开场问题</h3>
 <p>训练跑起来了，接下来要回答“模型好不好”。</p>
 <p>同一个模型，换个平均方式，loss 能差出 0.8——足以让两条实验曲线看起来完全不同。
 大多数“这版不如上版”的判断，问题不在模型，而在<strong>口径</strong>。</p>

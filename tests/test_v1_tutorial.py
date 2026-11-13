@@ -66,16 +66,30 @@ def test_v1_sources_have_unique_metadata_and_existing_labs():
             )
 
 
+def test_v1_index_states_real_chapter_count(tmp_path):
+    """首页「全 N 章」必须是实际章节数，不允许再出现写死的历史数字。"""
+    build = load_build()
+    chapters = build.load_sources(build.DEFAULT_CONTENT)
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+    index_html = (site / "index.html").read_text(encoding="utf-8")
+    stated = re.findall(r"全 (\d+) 章", index_html)
+    assert stated, "首页缺少「全 N 章」说明"
+    assert all(count == str(len(chapters)) for count in stated), (
+        f"首页章节数与内容源不一致：页面写 {stated}，实际 {len(chapters)} 章"
+    )
+
+
 def test_v1_build_pages_links_and_exercises(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 51
+    assert len(written) == 50
     assert (site / "index.html").is_file()
     assert (site / "exercises.html").is_file()
     assert (site / "search.html").is_file()
     assert not (site / "search.json").exists(), "搜索索引已内联进 search.html，不应再单独产出"
-    assert (tmp_path / "book.md").is_file()
+    assert not (tmp_path / "book.md").exists(), "整书 Markdown 章节已移除，不应再产出 book.md"
     # docs/index.html 由构建生成，只做跳转
     assert (tmp_path / "index.html").is_file()
     assert "v1/site/index.html" in (tmp_path / "index.html").read_text(encoding="utf-8")
@@ -105,6 +119,7 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
     exercises = (site / "exercises.html").read_text(encoding="utf-8")
     for page in pages:
         text = page.read_text(encoding="utf-8")
+        assert "../book.md" not in text, f"{page.name} 仍在链接已移除的整书 Markdown"
         for href in re.findall(r'<(?:a|link)[^>]+href="([^"]+)"', text):
             if href.startswith(("http://", "https://", "mailto:", "#")):
                 continue
@@ -116,8 +131,6 @@ def test_v1_build_pages_links_and_exercises(tmp_path):
                     assert anchor in all_ids.get(target_path.name, set()), (
                         f"{page.name} -> missing anchor {href}"
                     )
-            elif target == "../book.md":
-                assert (tmp_path / "book.md").is_file()
             elif target.endswith(".md"):
                 assert (tmp_path / target.replace("site/", "")).is_file() or (
                     tmp_path / target
@@ -180,7 +193,6 @@ def test_v1_committed_site_is_current(tmp_path):
     assert generated.keys() == committed.keys(), "v1 site 文件集合与构建结果不一致"
     for name, path in generated.items():
         assert path.read_bytes() == committed[name].read_bytes(), f"v1 site 过期: {name}"
-    assert (tmp_path / "book.md").read_bytes() == (ROOT / "docs" / "v1" / "book.md").read_bytes()
 
 
 def test_v1_build_is_deterministic(tmp_path):
@@ -188,10 +200,7 @@ def test_v1_build_is_deterministic(tmp_path):
     first = tmp_path / "first"
     second = tmp_path / "second"
     build.build_site(out_dir=first)
-    first_book = (tmp_path / "book.md").read_bytes()
     build.build_site(out_dir=second)
-    second_book = (tmp_path / "book.md").read_bytes()
-    assert first_book == second_book
     for path in sorted(first.iterdir()):
         if path.is_file():
             assert path.read_bytes() == (second / path.name).read_bytes(), (

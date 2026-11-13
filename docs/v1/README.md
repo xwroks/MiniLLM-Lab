@@ -1,4 +1,4 @@
-# LLM-Lab 教程 v1（主线版）
+# MiniLLM-Lab 教程 v1（主线版）
 
 v1 是当前唯一维护的教程版本：**单一内容源生成 HTML、Markdown 和练习索引**。
 后续版本都从这一版分支扩展，共享 `labs/`、`experiments/` 与
@@ -10,7 +10,6 @@ v1 是当前唯一维护的教程版本：**单一内容源生成 HTML、Markdow
 |---|---|
 | 内容源 | `content/`，46 个章节源（00–43、12B、基础卷） |
 | HTML 生成 | `site/`，含首页、章节页、练习索引、搜索 |
-| Markdown 生成 | `book.md` |
 | 章节正文 | 全部 Markdown；代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
 | 章节元数据 | 46 章均有 level/duration/archetype/prereq/objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
@@ -33,7 +32,6 @@ docs/v1/site/basics.html       基础卷
 docs/v1/site/exercises.html    章节练习索引
 docs/v1/site/search.html       搜索（索引内联在页面里）
 docs/v1/site/{assets,demos,diagrams}/   站点自带素材（构建时复制）
-docs/v1/book.md                整书 Markdown
 docs/index.html                跳转页（由构建生成）
 ```
 
@@ -193,17 +191,17 @@ uv run python docs\v1\bump_version.py --set 1.22.5
 
 ## 版本与分支
 
-- **v1 是基线**：直接修改 `docs/v1/content/`，重新生成站点与整书。
+- **v1 是基线**：直接修改 `docs/v1/content/`，重新生成站点。
 - **后续版本**：从 v1 新建独立目录或分支承接改动，复用同一套
   `labs/`、`experiments/` 和测试；不要原地重写 v1 的章节历史。
-- **兼容范围**：章节编号、练习锚点、搜索索引和 `book.md` 结构属于 v1 的
+- **兼容范围**：章节编号、练习锚点、搜索索引属于 v1 的
   公开接口，改动时同步更新相关测试。
 
 ## 生成物与源的一致性
 
 `tests/test_v1_tutorial.py` 会：
 
-- 构建到临时目录，检查 46 个章节页、首页、练习索引、搜索和整书 Markdown；
+- 构建到临时目录，检查 46 个章节页、首页、练习索引和搜索；
 - 检查每个源文件 front matter 的 id/order/number 唯一且有序；
 - 检查所有 `labs` 路径存在；
 - 检查生成页面链接、锚点、内联 SVG 和重复 id；

@@ -9,6 +9,47 @@
 > **教程版本说明（2026-10-24）**：教程版本史已重置，当前 v1 为唯一维护基线；
 > 旧版教程与 v1/v2 双轨记录不再保留。
 
+## [Unreleased]
+
+> 尚未发版的改动集中在这里；发版时若把本节并入某个版本，记得把下方条目移到对应小节。
+
+### 变更
+
+- **项目更名 `llm-lab` → `MiniLLM-Lab`**：发行名 `[project].name` 改为 `MiniLLM-Lab`
+  （PyPI 归一化 `minillm-lab`，wheel 文件名变为 `minillm_lab-*.whl`），CLI 主入口改为
+  `MiniLLM-Lab`；**旧命令名 `LLM-Lab` 保留为弃用别名**，运行时会打印一次更名提示，1.x
+  生命周期内继续可用。
+- **仓库目录名同步修改**：本地工作副本目录由 `llm-lab` 改为 `MiniLLM-Lab`。已存在的
+  克隆改名后需执行 `uv sync`（或重建 editable 安装）修复 `.venv` 里写死的绝对路径，
+  否则 `import llm_lab` 会失败。
+- **新增名称门禁** `scripts/audit/check_names.py`（并接入 `scripts/check.bat` /
+  `scripts/check.sh` 与 CI）：禁止全仓再出现旧品牌串，白名单只放行刻意保留的弃用别名、
+  浏览器存储键、环境变量与历史档案。
+- **修正构建脚本清理目标**：`scripts/build_console.bat` / `build_console.sh` 清理的
+  egg-info 目录名改为 setuptools 实际生成的 `MiniLLM_Lab.egg-info`（原写法
+  `minillm_lab.egg-info` 与 wheel 的归一化名混淆，导致构建后残留目录）。
+- **教程首页章节数改为动态生成**：首页「全 N 章」不再写死，随内容源章节数变化，
+  并新增回归测试 `test_v1_index_states_real_chapter_count`。
+- **图示方框间距统一加大**：全仓 SVG 里「成排/成列堆叠的方框」间距小于 45px 的一律翻倍，
+  涉及 `design-release`、`design-layers`、`design-requirements`、`design-evaluation`、
+  `design-data`、`design-serving`、`generation-loop`、`residual-layernorm`、`learning-map`、
+  `pipeline-overview`、`pretrain-pipeline`、`model-evolution`、`transformer-overview`、
+  `moe-routing`、`multihead-split`、`attention-weights`、`dpo-flow`、`tokenizer-split`、
+  `quantization-flow`、`rag-flow`、`capstone-loop`、`long-context`、`safety-layers` 等图；
+  网格/词块与并行分支保持原样。
+- **图示动画去掉沿箭头移动的圆点**：各章 SVG 只保留「虚线流动 + 节点呼吸」两种动画，
+  不再有沿路径跑的实心圆点（`<animateMotion>` 全仓清零）；`tests/test_design_diagrams.py`
+  相应改为断言「不应再有移动圆点」。
+- **移除「整书 Markdown」章节**：教程侧栏与首页不再提供 `book.md` 入口，构建器不再生成
+  `docs/v1/book.md`（已删除该生成物），链接审计同步取消对它的检查；回归测试改为断言
+  「页面不得再链接 `../book.md`、构建不得再产出 `book.md`」。以后各版本教程都不保留此产物。
+
+### 未改动（刻意保留）
+
+- Python 包名 `llm_lab`、`LLM_LAB_*` 环境变量、浏览器存储键 `llm-lab.*` 与前端全局
+  `window.__llmLab*` 全部保持不变：它们是机器读取的标识符，改名会破坏导入、跨进程
+  worker 判定与用户已有的阅读进度/主题/会话。
+
 ## [1.22.x 系列] - 2026-10-26 起
 
 > 本段汇总 `1.22.5` 起的连续迭代（条目按新→旧排列）。逐版本的一句话摘要见

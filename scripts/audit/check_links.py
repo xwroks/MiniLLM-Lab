@@ -4,7 +4,6 @@
 
 - ``docs/v1/content/*.md``：按站点视角解析（``rewrite_for_site``）；
 - 其他 Markdown（``docs/**/*.md``、``README.md``）：按仓库视角解析；
-- ``docs/v1/book.md``：整书生成物；
 - ``docs/v1/site/*.html``：生成后的站点页面。
 
 用法::
@@ -100,9 +99,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         problems.extend(check_file(path, SITE, _links_of(text)))
 
     other = sorted(
-        p
-        for p in ROOT.glob("docs/**/*.md")
-        if "v1/content" not in p.as_posix().replace("\\", "/") and p.name != "book.md"
+        p for p in ROOT.glob("docs/**/*.md") if "v1/content" not in p.as_posix().replace("\\", "/")
     ) + [ROOT / "README.md"]
     stats["other"] = len(other)
     for path in other:
@@ -110,11 +107,6 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         text = FENCE_RE.sub("", text)
         text = INLINE_CODE_RE.sub("", text)
         problems.extend(check_file(path, path.parent, _links_of(text)))
-
-    book = ROOT / "docs" / "v1" / "book.md"
-    if book.exists():
-        text = FENCE_RE.sub("", book.read_text(encoding="utf-8", errors="replace"))
-        problems.extend(check_file(book, book.parent, _links_of(text)))
 
     html_files = sorted(SITE.glob("*.html"))
     stats["html"] = len(html_files)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>推理服务 · LLM-Lab v1</title>
+<title>推理服务 · MiniLLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -12,7 +12,7 @@
 <body data-chapter="ch41">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -67,7 +67,7 @@
 <a data-chapter="ch32" href="ch32.html#ch32"><span class="v1-num">32</span>长上下文与位置外推</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">LLM-Lab设计与实现</div><div>
+<div class="v1-group">MiniLLM-Lab设计与实现</div><div>
 <a data-chapter="ch34" href="ch34.html#ch34"><span class="v1-num">34</span>需求与边界</a>
 <a data-chapter="ch35" href="ch35.html#ch35"><span class="v1-num">35</span>架构与分层</a>
 <a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>最小可运行</a>
@@ -84,13 +84,12 @@
 </div>
 <div class="v1-group">练习与工具</div>
 <div><a href="search.html">⌕ 搜索教程</a>
-<a href="exercises.html">✎ 章节练习索引</a>
-<a href="../book.md">▤ 整书 Markdown</a></div>
+<a href="exercises.html">✎ 章节练习索引</a></div>
 </nav>
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch41"><div class="chapter-header"><span class="chapter-num">41 · LLM-Lab设计与实现</span><h1>推理服务</h1><p class="chapter-subtitle">把模型变成可调用的接口</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能设计最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制在处理的请求数，并在超限时快速失败</li><li>能用进程内测试客户端覆盖正常、参数错误、超限三条路径</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch41"><div class="chapter-header"><span class="chapter-num">41 · MiniLLM-Lab设计与实现</span><h1>推理服务</h1><p class="chapter-subtitle">把模型变成可调用的接口</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能设计最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制在处理的请求数，并在超限时快速失败</li><li>能用进程内测试客户端覆盖正常、参数错误、超限三条路径</li></ul></div><h3>开场问题</h3>
 <p>模型训练完只是权重文件，别人用不了。要把它变成“可调用”，需要一个服务：</p>
 <ul>
 <li>别人怎么描述请求？</li>
@@ -157,13 +156,13 @@
 <li><strong>快速失败</strong>：拿不到槽位直接 429，让客户端退避重试（Lab 38 演示的是这一版）。
 延迟可控，但客户端必须能处理 429。</li>
 </ul>
-<p><code>LLM-Lab serve</code> 现在提供两个可选开关：<code>--reject-on-full</code> 满槽立即 429；
+<p><code>MiniLLM-Lab serve</code> 现在提供两个可选开关：<code>--reject-on-full</code> 满槽立即 429；
 <code>--queue-timeout N</code> 最多等 N 秒，超时 429。默认都不开，保持排队。
 两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">uv run LLM-Lab serve --reject-on-full
-uv run LLM-Lab serve --max-concurrency 2 --queue-timeout 3
+<pre><code class="language-text">uv run MiniLLM-Lab serve --reject-on-full
+uv run MiniLLM-Lab serve --max-concurrency 2 --queue-timeout 3
 </code></pre>
 </div><h3>生成逻辑可以是替身</h3>
 <div class="code-block">

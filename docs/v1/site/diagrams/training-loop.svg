@@ -38,10 +38,5 @@
   <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
 
   <!-- cycling dot -->
-  <circle r="7" fill="#4F46E5">
-    <animateMotion dur="5s" repeatCount="indefinite"
-      path="M 60 70 L 740 70 L 740 350 L 60 350 Z"/>
-  </circle>
-
   <text x="400" y="372" text-anchor="middle" class="small">1000 条样本、batch=32 → 每 epoch 32 步；10 epoch = 320 次参数更新</text>
 </svg>

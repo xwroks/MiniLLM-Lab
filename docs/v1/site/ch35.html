@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>架构与分层 · LLM-Lab v1</title>
+<title>架构与分层 · MiniLLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -12,7 +12,7 @@
 <body data-chapter="ch35">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -67,7 +67,7 @@
 <a data-chapter="ch32" href="ch32.html#ch32"><span class="v1-num">32</span>长上下文与位置外推</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">LLM-Lab设计与实现</div><div>
+<div class="v1-group">MiniLLM-Lab设计与实现</div><div>
 <a data-chapter="ch34" href="ch34.html#ch34"><span class="v1-num">34</span>需求与边界</a>
 <a class="active" data-chapter="ch35" href="ch35.html#ch35"><span class="v1-num">35</span>架构与分层</a>
 <a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>最小可运行</a>
@@ -84,13 +84,12 @@
 </div>
 <div class="v1-group">练习与工具</div>
 <div><a href="search.html">⌕ 搜索教程</a>
-<a href="exercises.html">✎ 章节练习索引</a>
-<a href="../book.md">▤ 整书 Markdown</a></div>
+<a href="exercises.html">✎ 章节练习索引</a></div>
 </nav>
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch35"><div class="chapter-header"><span class="chapter-num">35 · LLM-Lab设计与实现</span><h1>架构与分层</h1><p class="chapter-subtitle">先定依赖方向，再定目录</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch34.html">需求与边界</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出三层结构（入口 / 应用 / 底层），并说明依赖只能单向</li><li>能指出一条反向 import 会导致的具体问题，并解释为什么单测会因此失效</li><li>能写出一个分层检查，而不是靠代码评审时口头约定</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch35"><div class="chapter-header"><span class="chapter-num">35 · MiniLLM-Lab设计与实现</span><h1>架构与分层</h1><p class="chapter-subtitle">先定依赖方向，再定目录</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch34.html">需求与边界</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出三层结构（入口 / 应用 / 底层），并说明依赖只能单向</li><li>能指出一条反向 import 会导致的具体问题，并解释为什么单测会因此失效</li><li>能写出一个分层检查，而不是靠代码评审时口头约定</li></ul></div><h3>开场问题</h3>
 <p>需求定了，接下来是结构。新手最常见的分法是按文件类型：<code>models/</code>、<code>utils/</code>、<code>config/</code>。
 写两周就会发现：加一个功能要横跨五个目录，依赖关系变成一张网，改一处不知道会碰坏哪里。</p>
 <p>问题不在目录名，而在<strong>依赖方向没定</strong>。</p>

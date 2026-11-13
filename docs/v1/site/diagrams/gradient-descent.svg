@@ -2,7 +2,6 @@
   <style>
     .label { font-size: 13px; fill: #5A6172; }
     .note { font-size: 12px; fill: #6B7280; }
-    .ball { animation: pulse 1.6s ease-in-out infinite; }
     .trail { stroke-dasharray: 5 5; animation: flow 1.4s linear infinite; }
     @keyframes pulse { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
     @keyframes flow { to { stroke-dashoffset: -20; } }
@@ -45,9 +44,6 @@
   </g>
 
   <!-- moving ball along the curve -->
-  <circle r="5" fill="#ef4444" class="ball">
-    <animateMotion dur="5s" repeatCount="indefinite" path="M 80 150 Q 420 470 760 150"/>
-  </circle>
   <circle cx="420" cy="360" r="5" fill="#ef4444" opacity=".55"/>
 
   <!-- labels -->

@@ -1,11 +1,10 @@
-"""LLM-Lab v1 tutorial generator.
+"""MiniLLM-Lab v1 tutorial generator.
 
 单一内容源：docs/v1/content/*.md
 输出：
 - docs/v1/site/*.html   分章 HTML（含侧栏、练习、图表）
 - docs/v1/site/index.html
 - docs/v1/site/exercises.html
-- docs/v1/book.md       整书 Markdown
 
 内容源采用 YAML front matter + 正文；正文允许保留受控 HTML 片段
 （图表、折叠答案）。代码块统一用围栏语法，由生成器补上语言标签
@@ -190,21 +189,10 @@ def rewrite_for_site(body: str) -> str:
     return body
 
 
-def rewrite_for_book(body: str) -> str:
-    body = body.replace("](../site/demos/", "](site/demos/")
-    body = body.replace('href="../site/demos/', 'href="site/demos/')
-    # book.md 位于 docs/v1/，章节页在 site/ 下，站内链接要补 site/ 前缀。
-    return re.sub(
-        r'href="((?:ch\d+b?|basics)\.html(?:#[^"]*)?)"',
-        r'href="site/\1"',
-        body,
-    )
-
-
 def sidebar(chapters: list[dict], current: str | None = None) -> str:
     parts = [
         '<aside class="v1-sidebar">',
-        f'<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span>{version_line()}</a></div>',
+        f'<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span>{version_line()}</a></div>',
         '<nav class="v1-nav">',
     ]
     last_section = None
@@ -227,8 +215,7 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
     parts += [
         '<div class="v1-group">练习与工具</div>',
         '<div><a href="search.html">⌕ 搜索教程</a>',
-        '<a href="exercises.html">✎ 章节练习索引</a>',
-        '<a href="../book.md">▤ 整书 Markdown</a></div>',
+        '<a href="exercises.html">✎ 章节练习索引</a></div>',
         "</nav>",
         "</aside>",
     ]
@@ -242,7 +229,7 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{html.escape(title)} · LLM-Lab v1</title>
+<title>{html.escape(title)} · MiniLLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -493,18 +480,17 @@ def index_page(chapters: list[dict]) -> str:
         cards.append("</div>")
     content = f"""
 <div class="v1-hero">
-  <div class="v1-kicker">LLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span>{version_line()}</div>
+  <div class="v1-kicker">MiniLLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span>{version_line()}</div>
   <h1>从向量到语言模型</h1>
 </div>
 <div class="v1-grid" style="margin-bottom:22px">
   <a class="v1-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
   <a class="v1-card" href="exercises.html"><strong>✎ 章节练习索引</strong><span>按章跳转到练习与折叠答案</span></a>
-  <a class="v1-card" href="../book.md"><strong>▤ 整书 Markdown</strong><span>由同一内容源生成</span></a>
 </div>
 {"".join(cards)}
-<p class="v1-note">全 36 章共享单一内容源：正文用 Markdown，图表与折叠答案保留受控 HTML；
+<p class="v1-note">全 {len(chapters)} 章共享单一内容源：正文用 Markdown，图表与折叠答案保留受控 HTML；
 代码块由生成器补语言标签和复制按钮。改动内容源后运行
-<code>uv run python docs/v1/build.py</code> 重新生成站点与整书。</p>
+<code>uv run python docs/v1/build.py</code> 重新生成站点。</p>
 """
     return page_shell("教程首页", chapters, None, content)
 
@@ -525,7 +511,7 @@ def exercises_page(chapters: list[dict]) -> str:
 <div class="v1-hero">
   <div class="v1-kicker">PRACTICE INDEX</div>
   <h1>章节练习索引</h1>
-  <p>先合上答案写，再展开检查。答案就在各章末尾的「参考答案」里。</p>
+  <p>各章节练习的答案，请在各章节末尾的「参考答案」里查看。</p>
 </div>
 <div class="v1-grid">
 """
@@ -616,30 +602,6 @@ input.focus();
     return page_shell("搜索教程", chapters, None, content)
 
 
-def book_markdown(chapters: list[dict]) -> str:
-    lines = [
-        "# LLM-Lab v1 教程",
-        "",
-        "> 由 `docs/v1/content/` 生成；正文中的 HTML 片段用于图表和折叠答案。",
-        "",
-        "## 目录",
-        "",
-    ]
-    for chapter in chapters:
-        lines.append(f"- {chapter['number']} {chapter['title']}（`{page_name(chapter)}`）")
-    lines.append("")
-    for chapter in chapters:
-        lines += [
-            f"# {chapter['number']} {chapter['title']}",
-            "",
-            f"> {chapter['subtitle']}",
-            "",
-            rewrite_for_book(chapter["_body"]).strip(),
-            "",
-        ]
-    return "\n".join(lines)
-
-
 def redirect_page() -> str:
     """``docs/index.html``：把仓库根下的访问跳到 v1 站点。"""
     return """<!DOCTYPE html>
@@ -647,7 +609,7 @@ def redirect_page() -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LLM-Lab 教程</title>
+<title>MiniLLM-Lab 教程</title>
 <meta http-equiv="refresh" content="0; url=v1/site/index.html">
 <style>
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #FAF8F5; color: #1A1F2E; }
@@ -659,9 +621,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; d
 </head>
 <body>
 <div class="redirect-box">
-  <h1>LLM-Lab 教程</h1>
+  <h1>MiniLLM-Lab 教程</h1>
   <p><a href="v1/site/index.html">如果没有自动跳转，请点击这里</a></p>
-  <p class="alt"><a href="build/site/index.html">工程课：从零构建 LLM-Lab</a></p>
+  <p class="alt"><a href="build/site/index.html">工程课：从零构建 MiniLLM-Lab</a></p>
 </div>
 </body>
 </html>
@@ -677,9 +639,11 @@ def build_site(
     if not chapters:
         raise ValueError("没有找到 v1 内容源")
     out_dir.mkdir(parents=True, exist_ok=True)
-    # 清理上一版遗留的产物，避免旧文件混进站点（例如已废弃的 search.json）
-    for stale in out_dir.glob("search.json"):
-        stale.unlink()
+    # 清理上一版遗留的产物，避免旧文件混进站点（例如已废弃的 search.json、
+    # 已移除的整书 book.md）。
+    for stale in (out_dir / "search.json", out_dir.parent / "book.md"):
+        if stale.is_file():
+            stale.unlink()
     shutil.copy2(THEME, out_dir / "theme.css")
     shutil.copy2(LAYOUT, out_dir / "v1.css")
     if DIAGRAM_ANIM.exists():
@@ -699,7 +663,6 @@ def build_site(
     (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8")
     (out_dir / "exercises.html").write_text(exercises_page(chapters), encoding="utf-8")
     (out_dir / "search.html").write_text(search_page(chapters), encoding="utf-8")
-    (out_dir.parent / "book.md").write_text(book_markdown(chapters), encoding="utf-8")
     # docs/index.html 只做一次跳转；由构建生成，避免手写副本漂移。
     # 默认写到 out_dir 的上一级（测试用临时目录），正式构建由 main() 指定 docs/index.html。
     redirect = redirect_path if redirect_path is not None else out_dir.parent / "index.html"
@@ -708,14 +671,13 @@ def build_site(
         out_dir / "index.html",
         out_dir / "exercises.html",
         out_dir / "search.html",
-        out_dir.parent / "book.md",
         redirect,
     ]
     return written
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成 LLM-Lab v1 教程")
+    parser = argparse.ArgumentParser(description="生成 MiniLLM-Lab v1 教程")
     parser.add_argument("--content", type=Path, default=DEFAULT_CONTENT)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()

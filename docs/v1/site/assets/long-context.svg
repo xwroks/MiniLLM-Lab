@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 820 320" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
-  <rect width="820" height="320" fill="#FAF8F5"/>
-  <text x="410" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">把窗口从 4K 拉到 128K，要同时过三道关</text>
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 970 320" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <rect width="970" height="320" fill="#FAF8F5"/>
+  <text x="485" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">把窗口从 4K 拉到 128K，要同时过三道关</text>
 
   <rect x="30" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
   <rect x="30" y="58" width="240" height="6" rx="3" fill="#3b82f6"/>
@@ -11,25 +11,25 @@
   <text x="50" y="196" font-size="11" fill="#5A6172">或继续预训练补位置样本</text>
   <text x="50" y="220" font-size="11" fill="#B45309">只改配置 = 更贵，不是更长</text>
 
-  <rect x="290" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
-  <rect x="290" y="58" width="240" height="6" rx="3" fill="#f59e0b"/>
-  <text x="410" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">② 注意力与 KV 成本</text>
-  <text x="310" y="120" font-size="12" fill="#1A1F2E">注意力对数 ≈ n² / 2</text>
-  <text x="310" y="140" font-size="12" fill="#1A1F2E">KV Cache 随长度线性增长</text>
-  <text x="310" y="176" font-size="11" fill="#5A6172">128K、32 层、fp16 时</text>
-  <text x="310" y="196" font-size="11" fill="#5A6172">KV 约 64 GiB，超过权重</text>
-  <text x="310" y="220" font-size="11" fill="#B45309">窗口翻倍，成本不是翻倍</text>
+  <rect x="350" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
+  <rect x="350" y="58" width="240" height="6" rx="3" fill="#f59e0b"/>
+  <text x="470" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">② 注意力与 KV 成本</text>
+  <text x="370" y="120" font-size="12" fill="#1A1F2E">注意力对数 ≈ n² / 2</text>
+  <text x="370" y="140" font-size="12" fill="#1A1F2E">KV Cache 随长度线性增长</text>
+  <text x="370" y="176" font-size="11" fill="#5A6172">128K、32 层、fp16 时</text>
+  <text x="370" y="196" font-size="11" fill="#5A6172">KV 约 64 GiB，超过权重</text>
+  <text x="370" y="220" font-size="11" fill="#B45309">窗口翻倍，成本不是翻倍</text>
 
-  <rect x="550" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
-  <rect x="550" y="58" width="240" height="6" rx="3" fill="#10b981"/>
-  <text x="670" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">③ 有效信息密度</text>
-  <text x="570" y="120" font-size="12" fill="#1A1F2E">关键段落落在中间时，</text>
-  <text x="570" y="140" font-size="12" fill="#1A1F2E">更容易被首尾内容挤掉</text>
-  <text x="570" y="176" font-size="11" fill="#5A6172">“lost in the middle”</text>
-  <text x="570" y="196" font-size="11" fill="#5A6172">需要检索、重排或分段处理</text>
-  <text x="570" y="220" font-size="11" fill="#B45309">塞得进 ≠ 用得上</text>
+  <rect x="670" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
+  <rect x="670" y="58" width="240" height="6" rx="3" fill="#10b981"/>
+  <text x="790" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">③ 有效信息密度</text>
+  <text x="690" y="120" font-size="12" fill="#1A1F2E">关键段落落在中间时，</text>
+  <text x="690" y="140" font-size="12" fill="#1A1F2E">更容易被首尾内容挤掉</text>
+  <text x="690" y="176" font-size="11" fill="#5A6172">“lost in the middle”</text>
+  <text x="690" y="196" font-size="11" fill="#5A6172">需要检索、重排或分段处理</text>
+  <text x="690" y="220" font-size="11" fill="#B45309">塞得进 ≠ 用得上</text>
 
-  <line x1="30" y1="262" x2="790" y2="262" stroke="#E3DED4" stroke-width="1"/>
-  <text x="410" y="288" text-anchor="middle" font-size="11" fill="#5A6172">长上下文能力 = 位置方案 + 成本预算 + 信息组织方式，三者缺一不可</text>
-  <text x="410" y="306" text-anchor="middle" font-size="11" fill="#5A6172">评测时除了“能塞多少 token”，还要测“第几个位置开始答错”</text>
+  <line x1="30" y1="262" x2="910" y2="262" stroke="#E3DED4" stroke-width="1"/>
+  <text x="485" y="288" text-anchor="middle" font-size="11" fill="#5A6172">长上下文能力 = 位置方案 + 成本预算 + 信息组织方式，三者缺一不可</text>
+  <text x="485" y="306" text-anchor="middle" font-size="11" fill="#5A6172">评测时除了“能塞多少 token”，还要测“第几个位置开始答错”</text>
 </svg>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>预训练 Pretrain · LLM-Lab v1</title>
+<title>预训练 Pretrain · MiniLLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -12,7 +12,7 @@
 <body data-chapter="ch18">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -67,7 +67,7 @@
 <a data-chapter="ch32" href="ch32.html#ch32"><span class="v1-num">32</span>长上下文与位置外推</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">LLM-Lab设计与实现</div><div>
+<div class="v1-group">MiniLLM-Lab设计与实现</div><div>
 <a data-chapter="ch34" href="ch34.html#ch34"><span class="v1-num">34</span>需求与边界</a>
 <a data-chapter="ch35" href="ch35.html#ch35"><span class="v1-num">35</span>架构与分层</a>
 <a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>最小可运行</a>
@@ -84,8 +84,7 @@
 </div>
 <div class="v1-group">练习与工具</div>
 <div><a href="search.html">⌕ 搜索教程</a>
-<a href="exercises.html">✎ 章节练习索引</a>
-<a href="../book.md">▤ 整书 Markdown</a></div>
+<a href="exercises.html">✎ 章节练习索引</a></div>
 </nav>
 </aside>
 <main class="v1-main">
@@ -138,7 +137,7 @@
 <h3>预训练后的模型能做什么</h3>
 <p>预训练后的模型是一个「语言模型」——给它开头，它能续写文本。但它还不是一个「助手」——你问它问题，它可能继续编故事而不是回答问题；你让它写邮件，它可能不知道格式。要让它成为有用的助手，还需要监督微调（SFT）和偏好对齐（DPO/RLHF）。</p>
 <h3>本项目的预训练</h3>
-<p>LLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 <code>uv run LLM-Lab prepare</code> 准备数据，<code>uv run LLM-Lab train pretrain</code> 开始预训练。</p>
+<p>MiniLLM-Lab的预训练在小数据集上演示完整流程：准备数据→构建DataLoader→训练循环→保存checkpoint。用 <code>uv run MiniLLM-Lab prepare</code> 准备数据，<code>uv run MiniLLM-Lab train pretrain</code> 开始预训练。</p>
 <h3>loss 不降时，按这个顺序查</h3>
 <p>训练卡住时，最忌讳的是同时改学习率、换模型、加数据。按“从便宜到贵”的顺序排查，每次只动一个变量：</p>
 <ol>
@@ -163,8 +162,8 @@
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">uv run LLM-Lab prepare
-uv run LLM-Lab train pretrain</code></pre>
+<pre><code class="language-text">uv run MiniLLM-Lab prepare
+uv run MiniLLM-Lab train pretrain</code></pre>
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">准备数据后开始预训练，观察 loss 下降，理解下一个词预测的训练过程。</p>
         </div>
@@ -177,8 +176,8 @@ uv run LLM-Lab train pretrain</code></pre>
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">uv run LLM-Lab prepare
-uv run LLM-Lab train pretrain</code></pre>
+<pre><code class="language-text">uv run MiniLLM-Lab prepare
+uv run MiniLLM-Lab train pretrain</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">准备数据并启动预训练；中断后重跑会从恢复点继续。</p>
         </div>
@@ -203,7 +202,7 @@ uv run LLM-Lab train pretrain</code></pre>
           <ol>
             <li>预训练的目标是什么？为什么可以用大规模无标注文本？</li>
             <li>验证集为什么不能省？labels 里的 -100 和 *_best.pth 分别是什么意思？</li>
-            <li>运行 <code>uv run LLM-Lab train pretrain</code> 训练几十步后中断，再重跑一次，记录恢复后的 step 和 loss，并说明 checkpoint 里除了权重还必须保存什么。</li>
+            <li>运行 <code>uv run MiniLLM-Lab train pretrain</code> 训练几十步后中断，再重跑一次，记录恢复后的 step 和 loss，并说明 checkpoint 里除了权重还必须保存什么。</li>
           </ol>
           <details>
             <summary>参考答案</summary>

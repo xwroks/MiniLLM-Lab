@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>编码器与解码器 · LLM-Lab v1</title>
+<title>编码器与解码器 · MiniLLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -12,7 +12,7 @@
 <body data-chapter="ch17">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -67,7 +67,7 @@
 <a data-chapter="ch32" href="ch32.html#ch32"><span class="v1-num">32</span>长上下文与位置外推</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">LLM-Lab设计与实现</div><div>
+<div class="v1-group">MiniLLM-Lab设计与实现</div><div>
 <a data-chapter="ch34" href="ch34.html#ch34"><span class="v1-num">34</span>需求与边界</a>
 <a data-chapter="ch35" href="ch35.html#ch35"><span class="v1-num">35</span>架构与分层</a>
 <a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>最小可运行</a>
@@ -84,8 +84,7 @@
 </div>
 <div class="v1-group">练习与工具</div>
 <div><a href="search.html">⌕ 搜索教程</a>
-<a href="exercises.html">✎ 章节练习索引</a>
-<a href="../book.md">▤ 整书 Markdown</a></div>
+<a href="exercises.html">✎ 章节练习索引</a></div>
 </nav>
 </aside>
 <main class="v1-main">
@@ -155,7 +154,7 @@
           </table>
         </div>
 <h3>本项目的选择</h3>
-<p>LLM-Lab采用仅Decoder架构（GPT风格），因为这是当前大模型的主流，也是最适合教学的——从「下一个词预测」到完整的训练推理流程，逻辑清晰。模型架构在 <code>llm_lab/model/architecture.py</code> 中实现。</p>
+<p>MiniLLM-Lab采用仅Decoder架构（GPT风格），因为这是当前大模型的主流，也是最适合教学的——从「下一个词预测」到完整的训练推理流程，逻辑清晰。模型架构在 <code>llm_lab/model/architecture.py</code> 中实现。</p>
 <h2>总结</h2>
 <p>从「三种Transformer架构有什么区别」出发，我们理解了Encoder负责理解、Decoder负责生成。BERT用仅Encoder做理解，GPT用仅Decoder做生成。GPT因为通用性、规模化、指令遵循和生态优势成为主流。理解了架构选择，就能理解为什么今天的大模型都是GPT风格的Decoder-only架构。</p>
 <div class="hands-on">

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>需求与边界 · LLM-Lab v1</title>
+<title>需求与边界 · MiniLLM-Lab v1</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
@@ -12,7 +12,7 @@
 <body data-chapter="ch34">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>LLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.52</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -67,7 +67,7 @@
 <a data-chapter="ch32" href="ch32.html#ch32"><span class="v1-num">32</span>长上下文与位置外推</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="v1-num">33</span>领域助手实战</a>
 </div>
-<div class="v1-group">LLM-Lab设计与实现</div><div>
+<div class="v1-group">MiniLLM-Lab设计与实现</div><div>
 <a class="active" data-chapter="ch34" href="ch34.html#ch34"><span class="v1-num">34</span>需求与边界</a>
 <a data-chapter="ch35" href="ch35.html#ch35"><span class="v1-num">35</span>架构与分层</a>
 <a data-chapter="ch36" href="ch36.html#ch36"><span class="v1-num">36</span>最小可运行</a>
@@ -84,14 +84,13 @@
 </div>
 <div class="v1-group">练习与工具</div>
 <div><a href="search.html">⌕ 搜索教程</a>
-<a href="exercises.html">✎ 章节练习索引</a>
-<a href="../book.md">▤ 整书 Markdown</a></div>
+<a href="exercises.html">✎ 章节练习索引</a></div>
 </nav>
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">34 · LLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><h3>开场问题</h3>
-<p>如果你想给 LLM-Lab 加一个功能，第一件事是什么？多数人会直接打开编辑器。</p>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">34 · MiniLLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><h3>开场问题</h3>
+<p>如果你想给 MiniLLM-Lab 加一个功能，第一件事是什么？多数人会直接打开编辑器。</p>
 <p>但真正决定这个功能能不能活下来的，是更早的一步：<strong>它服务于谁、解决什么问题、不做什么</strong>。
 没有这一步，后面每个技术选择都会变成争论——要不要支持多机？要不要做 Web UI？
 要不要接第三方数据集？这些问题没有对错，只有“是否服务于需求”。</p>
