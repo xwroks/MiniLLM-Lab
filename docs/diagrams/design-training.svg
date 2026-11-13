@@ -9,7 +9,6 @@
     @keyframes pulse { 0%,100% { opacity: .62; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
       .flow, .pulse { animation: none; }
-      .travel { display: none; }
     }
   </style>
   <rect width="1000" height="360" fill="#FAF8F5"/>
@@ -36,11 +35,6 @@
     <line x1="608" y1="258" x2="354" y2="258" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="245" y1="218" x2="245" y2="170" marker-end="url(#a)" stroke="#94a3b8"/>
   </g>
-  <circle class="travel" r="5" fill="#4F46E5"><animateMotion dur="1.6s" begin="0s" repeatCount="indefinite" path="M352,128 L606,128"/></circle>
-  <circle class="travel" r="5" fill="#4F46E5"><animateMotion dur="0.9s" begin="0.8s" repeatCount="indefinite" path="M715,168 L715,216"/></circle>
-  <circle class="travel" r="5" fill="#4F46E5"><animateMotion dur="1.6s" begin="1.2s" repeatCount="indefinite" path="M608,258 L354,258"/></circle>
-  <circle class="travel" r="5" fill="#4F46E5"><animateMotion dur="0.9s" begin="2.0s" repeatCount="indefinite" path="M245,218 L245,170"/></circle>
-
   <defs>
     <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker>
     <marker id="r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#ef4444"/></marker>

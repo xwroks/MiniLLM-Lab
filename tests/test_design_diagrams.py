@@ -25,10 +25,11 @@ FIGURES = {
 def test_each_design_chapter_has_an_animated_figure():
     for number, name in FIGURES.items():
         svg = (DIAGRAMS / name).read_text(encoding="utf-8")
-        assert "<animateMotion" in svg, f"{name} 缺少运动元素"
         assert 'class="flow"' in svg, f"{name} 缺少流动箭头"
         assert "prefers-reduced-motion" in svg, f"{name} 未处理减少动画偏好"
         assert 'class="pulse"' in svg, f"{name} 缺少节点呼吸"
+        # 箭头动画只保留虚线流动，不再挂沿路径移动的实心圆点。
+        assert "<animateMotion" not in svg, f"{name} 仍有沿箭头移动的圆点"
 
         chapter = (CONTENT / f"ch{number}.md").read_text(encoding="utf-8")
         assert f"../diagrams/{name}" in chapter, f"ch{number} 未引用 {name}"

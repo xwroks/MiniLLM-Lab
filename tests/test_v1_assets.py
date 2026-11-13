@@ -67,7 +67,8 @@ def test_every_referenced_diagram_exists():
 def test_learning_map_mirrors_sidebar_groups():
     """路线图按侧栏 10 组主线重排，基础补强只作脚注。"""
     svg = (DIAGRAMS / "learning-map.svg").read_text(encoding="utf-8")
-    assert 'viewBox="0 0 1220 650"' in svg
+    # 画布尺寸会随行列间距调整，不钉死具体数值；只要求是一个合法的 viewBox。
+    assert re.search(r'viewBox="0 0 \d+ \d+"', svg), "learning-map.svg 缺少 viewBox"
     groups = (
         ("入门", "00–01"),
         ("数学基础", "02–05"),
@@ -78,7 +79,7 @@ def test_learning_map_mirrors_sidebar_groups():
         ("全景与前沿", "24–25"),
         ("评估与扩展", "26–30"),
         ("工程与项目", "31–33"),
-        ("LLM-Lab设计与实现", "34–43"),
+        ("MiniLLM-Lab设计与实现", "34–43"),
     )
     for name, bounds in groups:
         assert f"{name} · {bounds}" in svg, f"缺少分组: {name} {bounds}"

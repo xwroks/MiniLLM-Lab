@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 432" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
     .t { font-size: 13px; fill: #5A6172; }
@@ -9,35 +9,30 @@
     @keyframes pulse { 0%,100% { opacity: .62; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
       .flow, .pulse { animation: none; }
-      .travel { display: none; }
     }
   </style>
-  <rect width="1000" height="380" fill="#FAF8F5"/>
+  <rect width="1000" height="432" fill="#FAF8F5"/>
   <text x="500" y="32" text-anchor="middle" class="h">架构与分层：箭头只能往下</text>
   <text x="500" y="54" text-anchor="middle" class="s">底层不知道“训练”是什么，入口层不实现训练</text>
   
   <rect x="300" y="80" width="400" height="64" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
     <text x="500" y="108" text-anchor="middle" class="t" font-weight="700">入口层：scripts / CLI</text>
     <text x="500" y="130" text-anchor="middle" class="s">只解析参数，不写业务</text>
-  <rect x="300" y="170" width="400" height="64" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.4s"/>
-    <text x="500" y="198" text-anchor="middle" class="t" font-weight="700">应用层：data / training / inference / console</text>
-    <text x="500" y="220" text-anchor="middle" class="s">按能力分，单向依赖</text>
-  <rect x="300" y="260" width="400" height="64" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.8s"/>
-    <text x="500" y="288" text-anchor="middle" class="t" font-weight="700">底层：config / hardware / output</text>
-    <text x="500" y="310" text-anchor="middle" class="s">谁都不 import 上层</text>
+  <rect x="300" y="196" width="400" height="64" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.4s"/>
+    <text x="500" y="224" text-anchor="middle" class="t" font-weight="700">应用层：data / training / inference / console</text>
+    <text x="500" y="246" text-anchor="middle" class="s">按能力分，单向依赖</text>
+  <rect x="300" y="312" width="400" height="64" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.8s"/>
+    <text x="500" y="340" text-anchor="middle" class="t" font-weight="700">底层：config / hardware / output</text>
+    <text x="500" y="362" text-anchor="middle" class="s">谁都不 import 上层</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
-    <line x1="500" y1="144" x2="500" y2="166" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="500" y1="234" x2="500" y2="256" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="760" y1="292" x2="760" y2="112" marker-end="url(#r)" stroke="#ef4444"/>
+    <line x1="500" y1="144" x2="500" y2="192" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="500" y1="260" x2="500" y2="308" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="760" y1="344" x2="760" y2="112" marker-end="url(#r)" stroke="#ef4444"/>
   </g>
-  <text x="790" y="205" class="s" fill="#ef4444">反向 import ×</text>
-  <circle class="travel" r="5" fill="#4F46E5"><animateMotion dur="1.2s" begin="0s" repeatCount="indefinite" path="M500,144 L500,166"/></circle>
-  <circle class="travel" r="5" fill="#4F46E5"><animateMotion dur="1.2s" begin="0.5s" repeatCount="indefinite" path="M500,234 L500,256"/></circle>
-  <circle class="travel" r="5" fill="#ef4444"><animateMotion dur="3.2s" begin="0s" repeatCount="indefinite" path="M760,292 L760,112"/></circle>
-
+  <text x="790" y="231" class="s" fill="#ef4444">反向 import ×</text>
   <defs>
     <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker>
     <marker id="r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#ef4444"/></marker>
   </defs>
-  <text x="500" y="362" text-anchor="middle" class="s">反向 import 由 tests/test_package_layers.py 拦住</text>
+  <text x="500" y="414" text-anchor="middle" class="s">反向 import 由 tests/test_package_layers.py 拦住</text>
 </svg>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 880 400" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 880 470" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 12px; fill: #5A6172; }
     .small { font-size: 10px; fill: #6B7280; }
@@ -8,7 +8,7 @@
     @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
   </style>
-  <rect width="880" height="400" fill="#FAF8F5"/>
+  <rect width="880" height="470" fill="#FAF8F5"/>
   <text x="440" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">DPO：让策略模型比参考模型更偏好 chosen</text>
   <text x="440" y="54" text-anchor="middle" class="label">不需要奖励模型，直接用偏好对构造 margin 与 loss</text>
 
@@ -16,48 +16,48 @@
   <text x="105" y="118" text-anchor="middle" class="label" font-weight="700">策略模型 π</text>
   <text x="105" y="138" text-anchor="middle" class="small">正在训练</text>
 
-  <rect x="40" y="250" width="130" height="66" rx="9" fill="#E2DED7" stroke="#6B7280" stroke-width="2"/>
-  <text x="105" y="278" text-anchor="middle" class="label" font-weight="700">参考模型 π_ref</text>
-  <text x="105" y="298" text-anchor="middle" class="small">冻结，不更新</text>
+  <rect x="40" y="306" width="130" height="66" rx="9" fill="#E2DED7" stroke="#6B7280" stroke-width="2"/>
+  <text x="105" y="334" text-anchor="middle" class="label" font-weight="700">参考模型 π_ref</text>
+  <text x="105" y="354" text-anchor="middle" class="small">冻结，不更新</text>
 
-  <rect x="220" y="64" width="150" height="52" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
-  <text x="295" y="86" text-anchor="middle" class="label">log π(chosen)</text>
-  <text x="295" y="104" text-anchor="middle" class="small">策略对好回答的分数</text>
+  <rect x="220" y="57" width="150" height="52" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="295" y="79" text-anchor="middle" class="label">log π(chosen)</text>
+  <text x="295" y="97" text-anchor="middle" class="small">策略对好回答的分数</text>
 
-  <rect x="220" y="130" width="150" height="52" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
-  <text x="295" y="152" text-anchor="middle" class="label">log π(rejected)</text>
-  <text x="295" y="170" text-anchor="middle" class="small">策略对坏回答的分数</text>
+  <rect x="220" y="137" width="150" height="52" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="295" y="159" text-anchor="middle" class="label">log π(rejected)</text>
+  <text x="295" y="177" text-anchor="middle" class="small">策略对坏回答的分数</text>
 
-  <rect x="220" y="224" width="150" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
-  <text x="295" y="246" text-anchor="middle" class="label">log π_ref(chosen)</text>
-  <text x="295" y="264" text-anchor="middle" class="small">参考对好回答的分数</text>
+  <rect x="220" y="273" width="150" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="295" y="295" text-anchor="middle" class="label">log π_ref(chosen)</text>
+  <text x="295" y="313" text-anchor="middle" class="small">参考对好回答的分数</text>
 
-  <rect x="220" y="290" width="150" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
-  <text x="295" y="312" text-anchor="middle" class="label">log π_ref(rejected)</text>
-  <text x="295" y="330" text-anchor="middle" class="small">参考对坏回答的分数</text>
+  <rect x="220" y="353" width="150" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="295" y="375" text-anchor="middle" class="label">log π_ref(rejected)</text>
+  <text x="295" y="393" text-anchor="middle" class="small">参考对坏回答的分数</text>
 
-  <rect x="430" y="145" width="210" height="95" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse"/>
-  <text x="535" y="172" text-anchor="middle" class="label" font-weight="700">margin</text>
-  <text x="535" y="194" text-anchor="middle" class="small">β·[(πc−πr) − (refc−refr)]</text>
-  <text x="535" y="216" text-anchor="middle" class="small">β 默认 0.1</text>
+  <rect x="430" y="184" width="210" height="95" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse"/>
+  <text x="535" y="211" text-anchor="middle" class="label" font-weight="700">margin</text>
+  <text x="535" y="233" text-anchor="middle" class="small">β·[(πc−πr) − (refc−refr)]</text>
+  <text x="535" y="255" text-anchor="middle" class="small">β 默认 0.1</text>
 
-  <rect x="680" y="150" width="150" height="82" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:.5s"/>
-  <text x="755" y="178" text-anchor="middle" class="label" font-weight="700">loss</text>
-  <text x="755" y="198" text-anchor="middle" class="small">−log σ(margin)</text>
-  <text x="755" y="218" text-anchor="middle" class="small">margin 越大 loss 越小</text>
+  <rect x="680" y="190" width="150" height="82" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:.5s"/>
+  <text x="755" y="218" text-anchor="middle" class="label" font-weight="700">loss</text>
+  <text x="755" y="238" text-anchor="middle" class="small">−log σ(margin)</text>
+  <text x="755" y="258" text-anchor="middle" class="small">margin 越大 loss 越小</text>
 
   <g stroke="#94a3b8" stroke-width="2" fill="none" class="flow">
-    <path d="M 172 118 L 216 92" marker-end="url(#a)"/>
-    <path d="M 172 128 L 216 150" marker-end="url(#a)"/>
-    <path d="M 172 282 L 216 250" marker-end="url(#a)"/>
-    <path d="M 172 292 L 216 312" marker-end="url(#a)"/>
-    <path d="M 372 90 L 446 168" marker-end="url(#a)"/>
-    <path d="M 372 156 L 446 180" marker-end="url(#a)"/>
-    <path d="M 372 250 L 446 192" marker-end="url(#a)"/>
-    <path d="M 372 316 L 446 204" marker-end="url(#a)"/>
-    <path d="M 642 170 L 676 170" marker-end="url(#a)"/>
+    <path d="M 172 118 L 216 85" marker-end="url(#a)"/>
+    <path d="M 172 128 L 216 165" marker-end="url(#a)"/>
+    <path d="M 172 334 L 216 301" marker-end="url(#a)"/>
+    <path d="M 172 344 L 216 381" marker-end="url(#a)"/>
+    <path d="M 372 83 L 446 207" marker-end="url(#a)"/>
+    <path d="M 372 163 L 446 219" marker-end="url(#a)"/>
+    <path d="M 372 299 L 446 231" marker-end="url(#a)"/>
+    <path d="M 372 379 L 446 243" marker-end="url(#a)"/>
+    <path d="M 642 231 L 676 231" marker-end="url(#a)"/>
   </g>
   <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
 
-  <text x="440" y="378" text-anchor="middle" class="small">训练只更新策略模型；参考模型提供「初始水平」基准，防止模型为了偏好数据无限偏移</text>
+  <text x="440" y="440" text-anchor="middle" class="small">训练只更新策略模型；参考模型提供「初始水平」基准，防止模型为了偏好数据无限偏移</text>
 </svg>

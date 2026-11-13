@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 960 620" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1010 680" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
     <style>
     line[stroke], path[stroke] { stroke-dasharray: 7 5; animation: diagramFlow 2.6s linear infinite; }
     circle { animation: diagramPulse 3.8s ease-in-out infinite; }
@@ -18,9 +18,9 @@
     </linearGradient>
   </defs>
 
-  <rect width="960" height="620" fill="#FAF8F5"/>
-  <text x="480" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">Transformer 一次前向：从 Token 到下一个词的概率</text>
-  <text x="480" y="62" text-anchor="middle" font-size="13" fill="#6B7280">以单条序列为例，形状标注为（batch, seq, d）</text>
+  <rect width="1010" height="680" fill="#FAF8F5"/>
+  <text x="505" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">Transformer 一次前向：从 Token 到下一个词的概率</text>
+  <text x="505" y="62" text-anchor="middle" font-size="13" fill="#6B7280">以单条序列为例，形状标注为（batch, seq, d）</text>
 
   <!-- input -->
   <rect x="40" y="100" width="140" height="56" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
@@ -28,71 +28,71 @@
   <text x="110" y="144" text-anchor="middle" font-size="11" fill="#3b82f6">(B, S)</text>
 
   <!-- embedding -->
-  <rect x="220" y="100" width="150" height="56" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
-  <text x="295" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#166534">Embedding</text>
-  <text x="295" y="144" text-anchor="middle" font-size="11" fill="#16a34a">(B, S, d)</text>
+  <rect x="260" y="100" width="150" height="56" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+  <text x="335" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#166534">Embedding</text>
+  <text x="335" y="144" text-anchor="middle" font-size="11" fill="#16a34a">(B, S, d)</text>
 
   <!-- rope -->
-  <rect x="410" y="100" width="150" height="56" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
-  <text x="485" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e">+ RoPE 位置编码</text>
-  <text x="485" y="144" text-anchor="middle" font-size="11" fill="#d97706">只改变表示，不改变形状</text>
+  <rect x="490" y="100" width="150" height="56" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+  <text x="565" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e">+ RoPE 位置编码</text>
+  <text x="565" y="144" text-anchor="middle" font-size="11" fill="#d97706">只改变表示，不改变形状</text>
 
   <!-- transformer block -->
-  <rect x="120" y="205" width="720" height="230" rx="12" fill="url(#blockBg)" stroke="#4F46E5" stroke-width="2"/>
-  <text x="480" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">Transformer Block × N（每层重复）</text>
+  <rect x="120" y="205" width="850" height="255" rx="12" fill="url(#blockBg)" stroke="#4F46E5" stroke-width="2"/>
+  <text x="545" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">Transformer Block × N（每层重复）</text>
 
   <rect x="160" y="250" width="130" height="46" rx="6" fill="#ffffff" stroke="#94a3b8"/>
   <text x="225" y="278" text-anchor="middle" font-size="13" fill="#334155">LayerNorm</text>
 
-  <rect x="330" y="250" width="190" height="46" rx="6" fill="#e0e7ff" stroke="#4F46E5"/>
-  <text x="425" y="272" text-anchor="middle" font-size="13" font-weight="600" fill="#3730a3">多头自注意力</text>
-  <text x="425" y="288" text-anchor="middle" font-size="10" fill="#4F46E5">Q/K/V：(B, heads, S, d_head)</text>
+  <rect x="370" y="250" width="190" height="46" rx="6" fill="#e0e7ff" stroke="#4F46E5"/>
+  <text x="465" y="272" text-anchor="middle" font-size="13" font-weight="600" fill="#3730a3">多头自注意力</text>
+  <text x="465" y="288" text-anchor="middle" font-size="10" fill="#4F46E5">Q/K/V：(B, heads, S, d_head)</text>
 
-  <rect x="560" y="250" width="100" height="46" rx="6" fill="#fce7f3" stroke="#ec4899"/>
-  <text x="610" y="278" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
+  <rect x="640" y="250" width="100" height="46" rx="6" fill="#fce7f3" stroke="#ec4899"/>
+  <text x="690" y="278" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
 
-  <rect x="700" y="250" width="110" height="46" rx="6" fill="#ffffff" stroke="#94a3b8"/>
-  <text x="755" y="278" text-anchor="middle" font-size="13" fill="#334155">LayerNorm</text>
+  <rect x="820" y="250" width="110" height="46" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="875" y="278" text-anchor="middle" font-size="13" fill="#334155">LayerNorm</text>
 
-  <rect x="330" y="340" width="190" height="46" rx="6" fill="#ccfbf1" stroke="#14b8a6"/>
-  <text x="425" y="362" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">前馈网络 FFN</text>
-  <text x="425" y="378" text-anchor="middle" font-size="10" fill="#0d9488">d → 4d → d</text>
+  <rect x="370" y="384" width="190" height="46" rx="6" fill="#ccfbf1" stroke="#14b8a6"/>
+  <text x="465" y="406" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">前馈网络 FFN</text>
+  <text x="465" y="422" text-anchor="middle" font-size="10" fill="#0d9488">d → 4d → d</text>
 
-  <rect x="560" y="340" width="100" height="46" rx="6" fill="#fce7f3" stroke="#ec4899"/>
-  <text x="610" y="368" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
+  <rect x="640" y="384" width="100" height="46" rx="6" fill="#fce7f3" stroke="#ec4899"/>
+  <text x="690" y="412" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
 
   <!-- block arrows -->
-  <line x1="290" y1="273" x2="328" y2="273" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="520" y1="273" x2="558" y2="273" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="660" y1="273" x2="698" y2="273" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <path d="M755,296 L755,318 L425,318 L425,338" fill="none" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="520" y1="363" x2="558" y2="363" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <path d="M610,386 L610,410 L850,410 L850,300 L820,300" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-dasharray="5 4"/>
-  <text x="866" y="360" font-size="10" fill="#6B7280" transform="rotate(-90 866 360)">回到下一层输入</text>
+  <line x1="290" y1="273" x2="368" y2="273" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="560" y1="273" x2="638" y2="273" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="740" y1="273" x2="818" y2="273" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M875,296 L875,344 L465,344 L465,382" fill="none" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="560" y1="407" x2="638" y2="407" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M690,430 L690,455 L950,455 L950,300 L820,300" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-dasharray="5 4"/>
+  <text x="936" y="380" font-size="10" fill="#6B7280" transform="rotate(-90 936 380)">回到下一层输入</text>
 
   <!-- final layers -->
-  <rect x="300" y="470" width="150" height="52" rx="8" fill="#E2DED7" stroke="#6B7280" stroke-width="2"/>
-  <text x="375" y="494" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">最终 LayerNorm</text>
-  <text x="375" y="512" text-anchor="middle" font-size="10" fill="#6B7280">(B, S, d)</text>
+  <rect x="300" y="530" width="150" height="52" rx="8" fill="#E2DED7" stroke="#6B7280" stroke-width="2"/>
+  <text x="375" y="554" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">最终 LayerNorm</text>
+  <text x="375" y="572" text-anchor="middle" font-size="10" fill="#6B7280">(B, S, d)</text>
 
-  <rect x="490" y="470" width="150" height="52" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
-  <text x="565" y="494" text-anchor="middle" font-size="13" font-weight="600" fill="#5b21b6">LM Head（线性层）</text>
-  <text x="565" y="512" text-anchor="middle" font-size="10" fill="#7c3aed">d → vocab</text>
+  <rect x="530" y="530" width="150" height="52" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="605" y="554" text-anchor="middle" font-size="13" font-weight="600" fill="#5b21b6">LM Head（线性层）</text>
+  <text x="605" y="572" text-anchor="middle" font-size="10" fill="#7c3aed">d → vocab</text>
 
-  <rect x="680" y="470" width="150" height="52" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
-  <text x="755" y="494" text-anchor="middle" font-size="13" font-weight="600" fill="#991b1b">Softmax → 概率</text>
-  <text x="755" y="512" text-anchor="middle" font-size="10" fill="#dc2626">采样 / argmax</text>
+  <rect x="760" y="530" width="150" height="52" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+  <text x="835" y="554" text-anchor="middle" font-size="13" font-weight="600" fill="#991b1b">Softmax → 概率</text>
+  <text x="835" y="572" text-anchor="middle" font-size="10" fill="#dc2626">采样 / argmax</text>
 
   <!-- main arrows -->
   <line x1="110" y1="156" x2="110" y2="190" stroke="#6B7280" stroke-width="2"/>
-  <line x1="110" y1="190" x2="220" y2="190" stroke="#6B7280" stroke-width="2"/>
-  <line x1="220" y1="190" x2="220" y2="156" stroke="#6B7280" stroke-width="2"/>
-  <line x1="370" y1="128" x2="408" y2="128" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="560" y1="128" x2="640" y2="128" stroke="#6B7280" stroke-width="2"/>
-  <line x1="640" y1="128" x2="640" y2="205" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="480" y1="435" x2="480" y2="468" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="450" y1="496" x2="488" y2="496" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="640" y1="496" x2="678" y2="496" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="110" y1="190" x2="260" y2="190" stroke="#6B7280" stroke-width="2"/>
+  <line x1="260" y1="190" x2="260" y2="156" stroke="#6B7280" stroke-width="2"/>
+  <line x1="410" y1="128" x2="488" y2="128" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="640" y1="128" x2="720" y2="128" stroke="#6B7280" stroke-width="2"/>
+  <line x1="720" y1="128" x2="720" y2="205" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="375" y1="460" x2="375" y2="528" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="450" y1="556" x2="528" y2="556" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="680" y1="556" x2="758" y2="556" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <text x="480" y="580" text-anchor="middle" font-size="12" fill="#94a3b8">记住三个数：B（batch）、S（序列长度）、d（隐藏维度）；heads × d_head = d</text>
+  <text x="505" y="640" text-anchor="middle" font-size="12" fill="#94a3b8">记住三个数：B（batch）、S（序列长度）、d（隐藏维度）；heads × d_head = d</text>
 </svg>
