@@ -2,8 +2,8 @@
 
 检查对象：`docs/v1/content/ch34.md`–`ch43.md` 正文里用反引号标出的仓库路径。
 规则：每个路径都要能在仓库里按「完整路径或路径后缀」找到；示意的反例目录
-（ch35 说明“不要按文件类型分”时的 `models/` / `utils/` / `config/`）与
-`{stage}_xxx` 占位名除外。
+（ch35 说明“不要按文件类型分”时的 `models/` / `utils/` / `config/`）、
+`{stage}_xxx` 占位名、以及运行时才生成的临时文件除外。
 """
 
 from __future__ import annotations
@@ -16,6 +16,8 @@ CONTENT = ROOT / "docs" / "v1" / "content"
 CHAPTERS = range(34, 44)
 
 ILLUSTRATIVE = {"models/", "utils/", "config/"}
+# 运行时产物名：lab 在临时目录里现写现用，不入库（labs/34_data_pipeline.py:91）。
+RUNTIME_ARTIFACTS = {"tokens.bin"}
 PATH_RE = re.compile(
     r"^[\w.\-/]+/[\w.\-/]*$"
     r"|^[\w.\-]+\.(?:py|md|json|yaml|yml|jsonl|sh|bat|bin|html|css)$"
@@ -48,7 +50,7 @@ def test_design_chapters_reference_existing_paths():
                 ref = ref.strip()
                 if not PATH_RE.match(ref) or ref.startswith("http"):
                     continue
-                if ref in ILLUSTRATIVE or "{" in ref or "}" in ref:
+                if ref in ILLUSTRATIVE or ref in RUNTIME_ARTIFACTS or "{" in ref or "}" in ref:
                     continue
                 checked += 1
                 if not exists(ref):
