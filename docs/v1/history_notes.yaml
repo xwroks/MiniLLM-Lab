@@ -504,3 +504,8 @@
   date: null
   sha: null
   note: labs 自校验覆盖到 23 个，修正参数量与 n-gram 口径
+
+- version: "1.26.53"
+  date: null
+  sha: null
+  note: 项目更名为 MiniLLM-Lab，发行名与 CLI 同步更名，旧命令名保留为弃用别名；教程图示可读性与站点产物结构调整
