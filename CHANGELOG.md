@@ -9,6 +9,30 @@
 > **教程版本说明（2026-10-24）**：教程版本史已重置，当前 v1 为唯一维护基线；
 > 旧版教程与 v1/v2 双轨记录不再保留。
 
+## [Unreleased]
+
+### 变更
+
+- **补齐缺图**：为原本只有文字或内联静态图的章节新增 13 张自带动画的 SVG
+  （`docs/diagrams/`）：`loss-curves`（第 08 章）、`activation-gradients`（第 07 章）、
+  `optimizer-comparison`（第 04 章与基础卷）、`softmax-crossentropy`（第 05 章）、
+  `ngram-window`（第 11 章）、`embedding-space`（第 12 章）、`lstm-gates`（第 13 章）、
+  `attention-mask`（第 17 章）、`sft-loss-mask`（第 19 章）、`training-memory`（第 22 章）、
+  `frontier-map`（第 25 章）、`lora-adapter`（第 27 章）、`ffnn-lm-dataflow`（第 12B 章）；
+  基础卷另补 7 处引用图（向量、矩阵、优化器、神经元、反向传播、训练循环、语言模型演进）。
+- **三章内联静态图换成外链动图**：第 05 / 11 / 12 章原来自绘的内联 SVG 换成
+  `softmax-crossentropy` / `ngram-window` / `embedding-space`，并把图里的数字与正文代码对齐
+  （第 05 章对齐 `logits=[2.5,1.0,0.5,3.0,-1.0]` 的 0.543 / 0.61，第 11 章对齐「词表 1 万」的
+  1 亿 / 1 万亿 / 10¹⁶ / 10²⁰，第 12 章统一用「女王」并给出余弦 0.98）。
+- **给原本静止的图补动画**：第 08 章 `loss-curves`（重罚区呼吸 + 三个真实点错峰点亮）、
+  第 07 章 `activation-gradients`（层间虚线流动 + 饱和区呼吸）、第 04 章 `optimizer-comparison`
+  （三条轨迹流动 + 终点节点呼吸）、第 26 章 `eval-threshold`（阈值线扫描 + 最优点呼吸）、
+  第 32 章 `long-context`（三段窗口色条依次高亮）。
+- **外链图统一为 `<figure>` + `<figcaption>` 写法**：不再与内联 SVG 的
+  `<div class="figure">` 混用，图注也不再写死「图 N-1」编号。
+- **lab 06 / 07 / 18 增补**：激活函数加 ASCII 迷你曲线、损失函数补 MAE 与「大错误被平方放大」
+  的对比、softmax 补温度与采样的说明与自检。
+
 ## [1.26.53] - 2026-11-16
 
 ### 变更

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="100%" role="img" aria-label="前沿方向地图：信息更多、步骤更多、更便宜三列共六个方向，每格写清解决什么与账单在哪，底部是效果、成本、延迟三个筛子" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<style>
+  .label{font-size:13px;fill:#5A6172;}
+  .note{font-size:12px;fill:#4B5563;}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E;}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E;}
+  .flow{stroke-dasharray:6 5;animation:flow 1.6s linear infinite;}
+  @keyframes flow{to{stroke-dashoffset:-22;}}
+  @media (prefers-reduced-motion: reduce){.flow{animation:none;}}
+</style>
+<rect width="1000" height="680" fill="#FAF8F5"/>
+
+<defs>
+  <marker id="fmIndigo" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4F46E5"/></marker>
+</defs>
+
+<text x="500" y="44" text-anchor="middle" class="title">前沿方向地图：信息更多 / 步骤更多 / 更便宜</text>
+<text x="500" y="70" text-anchor="middle" class="note">榜单适合做粗筛，不适合做结论；先过三个筛子，再决定要不要投入时间</text>
+
+<!-- 三列主题 -->
+<text x="171" y="108" text-anchor="middle" font-size="14" font-weight="700" fill="#3b82f6">信息更多</text>
+<text x="171" y="130" text-anchor="middle" class="note">长上下文、多模态</text>
+
+<text x="500" y="108" text-anchor="middle" font-size="14" font-weight="700" fill="#4F46E5">步骤更多</text>
+<text x="500" y="130" text-anchor="middle" class="note">Agent、工具</text>
+
+<text x="827" y="108" text-anchor="middle" font-size="14" font-weight="700" fill="#15803d">更便宜</text>
+<text x="827" y="130" text-anchor="middle" class="note">量化、MoE、蒸馏</text>
+
+<!-- 第一行 -->
+<rect x="30" y="150" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="50" cy="174" r="6" fill="#3b82f6"/>
+<text x="64" y="180" font-size="14" font-weight="600" fill="#1A1F2E">长上下文</text>
+<text x="46" y="208" class="note">解决：O(n²) 注意力让长序列显存爆炸</text>
+<text x="46" y="230" class="note">目标：处理整本书、整个代码库</text>
+<text x="46" y="252" class="note">方向：线性注意力、Mamba/SSM、稀疏注意力</text>
+<text x="46" y="274" font-size="12" fill="#B45309">账单：显存 + 首 token 延迟</text>
+
+<rect x="358" y="150" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="378" cy="174" r="6" fill="#4F46E5"/>
+<text x="392" y="180" font-size="14" font-weight="600" fill="#1A1F2E">智能体（Agent）</text>
+<text x="374" y="208" class="note">解决：模型不只聊天，还能规划、</text>
+<text x="374" y="230" class="note">调用工具并执行多步任务</text>
+<text x="374" y="252" font-size="12" fill="#B45309">账单：多步调用的费用 + 错误累积</text>
+
+<rect x="686" y="150" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="706" cy="174" r="6" fill="#15803d"/>
+<text x="720" y="180" font-size="14" font-weight="600" fill="#1A1F2E">高效推理</text>
+<text x="702" y="208" class="note">解决：推理成本高是落地最大障碍</text>
+<text x="702" y="230" class="note">方向：量化、剪枝、蒸馏、KV 缓存优化、</text>
+<text x="702" y="252" class="note">推测解码、分页注意力</text>
+<text x="702" y="274" font-size="12" fill="#B45309">账单：省显存与算力，量化换来精度损失</text>
+
+<!-- 第二行 -->
+<rect x="30" y="355" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="50" cy="379" r="6" fill="#3b82f6"/>
+<text x="64" y="385" font-size="14" font-weight="600" fill="#1A1F2E">多模态</text>
+<text x="46" y="413" class="note">解决：让 AI 同时理解文本、图像、</text>
+<text x="46" y="435" class="note">音频、视频，像人一样用多种感官理解世界</text>
+<text x="46" y="457" font-size="12" fill="#B45309">账单：数据依赖（多模态数据与对齐）</text>
+
+<rect x="358" y="355" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="378" cy="379" r="6" fill="#4F46E5"/>
+<text x="392" y="385" font-size="14" font-weight="600" fill="#1A1F2E">推理能力（思维链 + 强化学习）</text>
+<text x="374" y="413" class="note">解决：复杂数学与逻辑仍易错，</text>
+<text x="374" y="435" class="note">让模型学会「思考」而不只是「模仿」</text>
+<text x="374" y="457" font-size="12" fill="#B45309">账单：成本与延迟（每题多走几步）</text>
+
+<rect x="686" y="355" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="706" cy="379" r="6" fill="#15803d"/>
+<text x="720" y="385" font-size="14" font-weight="600" fill="#1A1F2E">小模型路线</text>
+<text x="702" y="413" class="note">解决：不是所有场景都要千亿参数</text>
+<text x="702" y="435" class="note">7B 以下在特定任务上媲美大模型</text>
+<text x="702" y="457" class="note">可本地部署，推理成本低</text>
+<text x="702" y="479" font-size="12" fill="#B45309">账单：能力边界——不是所有场景都够用</text>
+
+<!-- 三个筛子 -->
+<text x="30" y="538" class="label">三个筛子：过一遍再决定要不要投入</text>
+<path d="M 500 518 L 500 546" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#fmIndigo)"/>
+
+<rect x="30" y="552" width="283" height="94" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25"/>
+<text x="46" y="578" font-size="14" font-weight="700" fill="#B45309">效果</text>
+<text x="46" y="602" class="note">用自己的真实任务盲测，记录正确率、</text>
+<text x="46" y="624" class="note">失败案例；benchmark 只做粗筛</text>
+
+<rect x="358" y="552" width="283" height="94" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25"/>
+<text x="374" y="578" font-size="14" font-weight="700" fill="#B45309">成本</text>
+<text x="374" y="602" class="note">看单位请求的成本、吞吐与延迟</text>
+<text x="374" y="624" class="note">量化换来的是精度损失</text>
+
+<rect x="686" y="552" width="283" height="94" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25"/>
+<text x="702" y="578" font-size="14" font-weight="700" fill="#B45309">延迟</text>
+<text x="702" y="602" class="note">长上下文换来首 token 延迟</text>
+<text x="702" y="624" class="note">Agent 换来多步调用的延迟与错误累积</text>
+</svg>

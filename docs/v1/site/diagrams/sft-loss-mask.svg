@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" role="img" aria-label="SFT 的 labels 掩码：只对 assistant 回复计算交叉熵" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<style>
+  .label{font-size:13px;fill:#5A6172;}
+  .note{font-size:12px;fill:#4B5563;}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E;}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E;}
+  .flow{stroke-dasharray:6 5;animation:flow 1.6s linear infinite;}
+  @keyframes flow{to{stroke-dashoffset:-22;}}
+  @media (prefers-reduced-motion: reduce){.flow{animation:none;}}
+</style>
+<defs>
+  <marker id="mGray" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#4B5563"/></marker>
+  <marker id="mAmber" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#f59e0b"/></marker>
+  <pattern id="ignore" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect x="0" y="0" width="8" height="8" fill="#E2DED7"/>
+    <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="2.5"/>
+  </pattern>
+</defs>
+<rect width="1000" height="620" fill="#FAF8F5"/>
+
+<text x="500" y="40" text-anchor="middle" class="title">SFT 的 labels：只对 assistant 的回复算 loss</text>
+<text x="500" y="70" text-anchor="middle" class="label">本项目用模板差值法切出 assistant 段，其余位置 labels 置 -100</text>
+
+<text x="72" y="104" class="label">① 输入 token 序列（chat template 渲染结果）</text>
+<text x="72" y="126" class="note">system</text>
+<text x="140" y="126" class="note">你是一个简洁的助手</text>
+<text x="270" y="126" class="note">user</text>
+<text x="330" y="126" class="note">怎么泡一杯茶？</text>
+<text x="534" y="126" class="note">assistant</text>
+<text x="610" y="126" class="note">1. 烧开水 2. 放茶叶 3. 倒水</text>
+
+<rect x="72" y="136" width="196" height="46" rx="10" fill="#55606E"/>
+<rect x="270" y="136" width="262" height="46" rx="10" fill="#0EA5E9"/>
+<rect x="534" y="136" width="394" height="46" rx="10" fill="#4F46E5"/>
+<g stroke="#ffffff" stroke-width="2">
+  <line x1="138" y1="140" x2="138" y2="178"/>
+  <line x1="204" y1="140" x2="204" y2="178"/>
+  <line x1="336" y1="140" x2="336" y2="178"/>
+  <line x1="402" y1="140" x2="402" y2="178"/>
+  <line x1="468" y1="140" x2="468" y2="178"/>
+  <line x1="600" y1="140" x2="600" y2="178"/>
+  <line x1="666" y1="140" x2="666" y2="178"/>
+  <line x1="732" y1="140" x2="732" y2="178"/>
+  <line x1="798" y1="140" x2="798" y2="178"/>
+  <line x1="864" y1="140" x2="864" y2="178"/>
+</g>
+
+<g stroke="#cbd5e1" stroke-width="1">
+  <line x1="104" y1="184" x2="104" y2="212"/>
+  <line x1="170" y1="184" x2="170" y2="212"/>
+  <line x1="236" y1="184" x2="236" y2="212"/>
+  <line x1="302" y1="184" x2="302" y2="212"/>
+  <line x1="368" y1="184" x2="368" y2="212"/>
+  <line x1="434" y1="184" x2="434" y2="212"/>
+  <line x1="500" y1="184" x2="500" y2="212"/>
+  <line x1="566" y1="184" x2="566" y2="212"/>
+  <line x1="632" y1="184" x2="632" y2="212"/>
+  <line x1="698" y1="184" x2="698" y2="212"/>
+  <line x1="764" y1="184" x2="764" y2="212"/>
+  <line x1="830" y1="184" x2="830" y2="212"/>
+  <line x1="896" y1="184" x2="896" y2="212"/>
+</g>
+
+<rect x="72" y="214" width="64" height="46" rx="10" fill="url(#ignore)" stroke="#cbd5e1" stroke-width="1"/>
+<text x="104" y="243" text-anchor="middle" class="note">-100</text>
+<rect x="138" y="214" width="64" height="46" rx="10" fill="url(#ignore)" stroke="#cbd5e1" stroke-width="1"/>
+<text x="170" y="243" text-anchor="middle" class="note">-100</text>
+<rect x="204" y="214" width="64" height="46" rx="10" fill="url(#ignore)" stroke="#cbd5e1" stroke-width="1"/>
+<text x="236" y="243" text-anchor="middle" class="note">-100</text>
+<rect x="270" y="214" width="64" height="46" rx="10" fill="url(#ignore)" stroke="#cbd5e1" stroke-width="1"/>
+<text x="302" y="243" text-anchor="middle" class="note">-100</text>
+<rect x="336" y="214" width="64" height="46" rx="10" fill="url(#ignore)" stroke="#cbd5e1" stroke-width="1"/>
+<text x="368" y="243" text-anchor="middle" class="note">-100</text>
+<rect x="402" y="214" width="64" height="46" rx="10" fill="url(#ignore)" stroke="#cbd5e1" stroke-width="1"/>
+<text x="434" y="243" text-anchor="middle" class="note">-100</text>
+<rect x="468" y="214" width="64" height="46" rx="10" fill="url(#ignore)" stroke="#cbd5e1" stroke-width="1"/>
+<text x="500" y="243" text-anchor="middle" class="note">-100</text>
+
+<rect x="534" y="214" width="64" height="46" rx="10" fill="#ede9fe" stroke="#E2DED7" stroke-width="1"/>
+<text x="566" y="243" text-anchor="middle" class="strong">1024</text>
+<rect x="600" y="214" width="64" height="46" rx="10" fill="#ede9fe" stroke="#E2DED7" stroke-width="1"/>
+<text x="632" y="243" text-anchor="middle" class="strong">2049</text>
+<rect x="666" y="214" width="64" height="46" rx="10" fill="#ede9fe" stroke="#E2DED7" stroke-width="1"/>
+<text x="698" y="243" text-anchor="middle" class="strong">3187</text>
+<rect x="732" y="214" width="64" height="46" rx="10" fill="#ede9fe" stroke="#E2DED7" stroke-width="1"/>
+<text x="764" y="243" text-anchor="middle" class="strong">914</text>
+<rect x="798" y="214" width="64" height="46" rx="10" fill="#ede9fe" stroke="#E2DED7" stroke-width="1"/>
+<text x="830" y="243" text-anchor="middle" class="strong">271</text>
+<rect x="876" y="214" width="40" height="40" rx="10" fill="#1A1F2E"/>
+<text x="896" y="241" text-anchor="middle" font-size="12" fill="#ffffff">EOS</text>
+
+<text x="72" y="292" class="label">② labels 行（与输入逐位对齐）</text>
+<path d="M 534 272 V 300 H 928 V 272" fill="none" stroke="#15803d" stroke-width="2"/>
+<text x="731" y="322" text-anchor="middle" font-size="12" font-weight="600" fill="#15803d">loss 只在这一段计算</text>
+
+<rect x="600" y="330" width="350" height="50" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="616" y="360" class="note">结束符也要算 loss：否则模型学不会停下来</text>
+<path d="M 916 234 H 940 V 328" fill="none" stroke="#f59e0b" stroke-width="1.25" class="flow" marker-end="url(#mAmber)"/>
+
+<rect x="40" y="425" width="920" height="125" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1.5"/>
+<text x="60" y="448" class="strong">推理侧（生成时）</text>
+<rect x="60" y="462" width="110" height="34" rx="10" fill="#55606E"/>
+<text x="115" y="484" text-anchor="middle" font-size="12" fill="#ffffff">system</text>
+<rect x="180" y="462" width="150" height="34" rx="10" fill="#0EA5E9"/>
+<text x="255" y="484" text-anchor="middle" font-size="12" fill="#1A1F2E">user</text>
+<rect x="340" y="462" width="160" height="34" rx="10" fill="#4F46E5"/>
+<text x="420" y="484" text-anchor="middle" font-size="12" fill="#ffffff">assistant（生成起点）</text>
+<line x1="505" y1="479" x2="540" y2="479" stroke="#4B5563" stroke-width="1.25" marker-end="url(#mGray)"/>
+<rect x="545" y="462" width="90" height="34" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="590" y="484" text-anchor="middle" class="note">生成的文本</text>
+<text x="655" y="468" class="note">推理必须复用同一模板，否则格式对不上</text>
+<text x="655" y="494" class="note">手拼成 User: … Assistant: 会让模型变笨</text>
+
+<text x="500" y="578" text-anchor="middle" class="note">labels = −100 → 忽略；真实 id → 参与交叉熵</text>
+<text x="500" y="602" text-anchor="middle" class="note">本项目 SFT 数据当前未追加 EOS（正文有说明），此处画的是通用机制</text>
+</svg>

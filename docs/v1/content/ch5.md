@@ -28,24 +28,10 @@ format: markdown
         </div>
 
         
-<div class="figure">
-<svg viewBox="0 0 650 250" xmlns="http://www.w3.org/2000/svg">
-            <line x1="60" y1="200" x2="560" y2="200" stroke="#5A6172" stroke-width="1.5"/>
-            <line x1="60" y1="200" x2="60" y2="30" stroke="#5A6172" stroke-width="1.5"/>
-            <text x="640" y="205" text-anchor="end" fill="#5A6172" font-size="11">分数</text>
-            <text x="40" y="25" fill="#5A6172" font-size="11">概率</text>
-            <path d="M 60 195 Q 200 190 300 170 Q 400 120 500 50 Q 540 30 560 25" fill="none" stroke="#06b6d4" stroke-width="2.5"/>
-            <text x="450" y="60" fill="#0E7490" font-size="12">Softmax</text>
-            <line x1="60" y1="180" x2="560" y2="180" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,3"/>
-            <text x="640" y="185" text-anchor="end" fill="#1D4ED8" font-size="10">线性归一化</text>
-            <circle cx="300" cy="170" r="4" fill="#06b6d4"/>
-            <text x="310" y="165" fill="#0E7490" font-size="10">分数=0 → 概率≈0.3</text>
-            <circle cx="500" cy="50" r="4" fill="#06b6d4"/>
-            <text x="430" y="40" fill="#0E7490" font-size="10">分数大 → 概率接近1</text>
-            <text x="300" y="235" text-anchor="middle" fill="#5A6172" font-size="11">Softmax 把分数「拉大差距」：大的更大，小的更小</text>
-          </svg>
-          <p class="figure-caption"><strong>图 5-1</strong> Softmax vs 线性归一化：Softmax 用指数函数放大差距，让「最可能的词」概率突出</p>
-        </div>
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/softmax-crossentropy.svg" alt="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">分数 → Softmax 概率 → 只取正确答案那一格 → 交叉熵损失：同一组 logits，目标词换个位置，loss 就从 0.61 变成 4.61</figcaption>
+</figure>
         
 ### 开场问题
 
@@ -146,7 +132,7 @@ loss = F.cross_entropy(logits.unsqueeze(0), target.unsqueeze(0))
 uv run python labs/04_probability.py
 uv run python labs/18_softmax.py
 ```
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看熵、交叉熵、温度与采样的变化。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看温度表里的熵与交叉熵怎么随温度变化，再对比贪心与采样两种解码结果。</p>
         </div>
 ## 常见错误
 

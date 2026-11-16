@@ -61,6 +61,12 @@ MAE有两个问题：第一，在0点不可导（绝对值函数在0点有尖点
           <p style="margin:0">MSE假设误差服从高斯分布，适合回归。分类任务的输出是概率分布，误差服从多项分布，交叉熵是对应的最大似然估计。用MSE训练分类模型，梯度会很小，收敛很慢。</p>
         </div>
 
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/loss-curves.svg" alt="交叉熵、MAE、MSE 随正确类概率变化的对比曲线" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">交叉熵在 p→0 时惩罚无上限，这正是「自信且错误」被重罚的原因</figcaption>
+        </figure>
+        
+
         
 ### 常见损失函数一览
 
@@ -106,7 +112,7 @@ MAE有两个问题：第一，在0点不可导（绝对值函数在0点有尖点
 ```text
 uv run python labs/07_loss_function.py
 ```
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">可视化 MSE、MAE、交叉熵的曲线，理解不同损失函数的行为差异。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比 MSE、MAE、交叉熵在同一批预测上的数值，理解不同损失函数的行为差异。</p>
         </div>
         
         
@@ -117,12 +123,14 @@ import torch.nn.functional as F
 
 # MSE：预测数字时用（回归任务）
 mse = F.mse_loss(pred, target)  # 等价于 mean((pred - target)²)
+# MAE：同样是回归损失，对异常值更鲁棒
+mae = F.l1_loss(pred, target)  # 等价于 mean(|pred - target|)
 # 交叉熵：分类任务用（大模型预测下一个词就是分类）
 ce_loss = F.cross_entropy(logits, target)  # 内部自动做 softmax + 负对数似然
 # 训练时：loss.backward() 自动算每个参数对 loss 的梯度
 ```
         
-MSE 算“预测值和真实值差多少”，交叉熵算“预测概率和真实分布差多少”。实验中用 `F.mse_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
+MSE 算“预测值和真实值差多少”，MAE 用绝对值衡量同一个差距，交叉熵算“预测概率和真实分布差多少”。实验中用 `F.mse_loss`、`F.l1_loss` 和 `F.cross_entropy` 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。
 
 <div class="code-ref">对应代码：labs/07_loss_function.py</div>
       
@@ -131,7 +139,7 @@ MSE 算“预测值和真实值差多少”，交叉熵算“预测概率和真�
 ```text
 uv run python labs/07_loss_function.py
 ```
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE 与交叉熵对错误预测的惩罚。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE、MAE 与交叉熵在同一批预测上的数值，看谁罚得更重。</p>
         </div>
 ## 常见错误
 

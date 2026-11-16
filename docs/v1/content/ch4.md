@@ -179,6 +179,12 @@ uv run python labs/22_optimizers.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比学习率、SGD/Momentum/Adam 的收敛差异。</p>
         </div>
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/optimizer-comparison.svg" alt="同一个起点，三种走法：SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一个起点，三种走法：SGD 走得稳但慢，Momentum 沿陡峭方向来回摆动，Adam 自适应步长最快</figcaption>
+        </figure>
+        
 ## 常见错误
 
 - **忘记 `zero_grad()`**。PyTorch 默认累加梯度，不清零等于悄悄放大了学习率。

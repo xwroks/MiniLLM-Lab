@@ -4,7 +4,12 @@
     .grid { stroke: #E8E3DA; stroke-width: 1; stroke-dasharray: 3 4; }
     .tick { font-size: 11px; fill: #5A6172; }
     .legend { font-size: 12px; fill: #1A1F2E; }
-    .note { font-size: 11px; fill: #5A6172; }
+    .note { font-size: 12px; fill: #5A6172; }
+    .sweep { animation: sweep 4.4s ease-in-out infinite; }
+    .pulse { animation: beat 3s ease-in-out infinite; }
+    @keyframes sweep { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+    @keyframes beat { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .sweep,.pulse { animation: none; opacity: 1; } }
   </style>
   <rect width="820" height="310" fill="#FAF8F5"/>
   <text x="410" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">同一个模型，阈值一挪，precision 和 recall 就互换</text>
@@ -30,14 +35,16 @@
   <text class="tick" x="435" y="282" text-anchor="middle">分类阈值（放宽 →）</text>
   <text class="tick" x="60" y="35" text-anchor="middle">分数</text>
 
-  <line x1="320" y1="45" x2="320" y2="240" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <g class="sweep">
+  <line x1="320" y1="45" x2="320" y2="240" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5 4"/>
+  </g>
   <text class="note" x="328" y="58" fill="#1D4ED8">F1 最高（0.75）</text>
 
   <polyline points="110,60 320,60 530,119 635,150 740,150" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
   <polyline points="110,204 320,132 530,96 635,96 740,60" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
 
   <circle cx="110" cy="60" r="4" fill="#3b82f6"/>
-  <circle cx="320" cy="60" r="4" fill="#3b82f6"/>
+  <circle class="pulse" cx="320" cy="60" r="5.5" fill="#1D4ED8"/>
   <circle cx="530" cy="119" r="4" fill="#3b82f6"/>
   <circle cx="635" cy="150" r="4" fill="#3b82f6"/>
   <circle cx="740" cy="150" r="4" fill="#3b82f6"/>

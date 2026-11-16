@@ -1,9 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 970 320" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
-  <rect width="970" height="320" fill="#FAF8F5"/>
+  <style>
+  .gate{animation:gate 3.6s ease-in-out infinite;}
+  @keyframes gate{0%,100%{opacity:.4;}50%{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){.gate{animation:none;opacity:1;}}
+</style>
+<rect width="970" height="320" fill="#FAF8F5"/>
   <text x="485" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">把窗口从 4K 拉到 128K，要同时过三道关</text>
 
   <rect x="30" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
-  <rect x="30" y="58" width="240" height="6" rx="3" fill="#3b82f6"/>
+  <rect class="gate" x="30" y="58" width="240" height="6" rx="3" fill="#3b82f6"/>
   <text x="150" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">① 位置外推</text>
   <text x="50" y="107" font-size="12" fill="#1A1F2E">4K 之外的位置，模型训练时</text>
   <text x="50" y="135.9" font-size="12" fill="#1A1F2E">从没见过，注意力模式失准</text>
@@ -12,7 +17,7 @@
   <text x="50" y="222.5" font-size="12" fill="#B45309">只改配置 = 更贵，不是更长</text>
 
   <rect x="350" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
-  <rect x="350" y="58" width="240" height="6" rx="3" fill="#f59e0b"/>
+  <rect class="gate" style="animation-delay:.7s" x="350" y="58" width="240" height="6" rx="3" fill="#f59e0b"/>
   <text x="470" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">② 注意力与 KV 成本</text>
   <text x="370" y="107" font-size="12" fill="#1A1F2E">注意力对数 ≈ n² / 2</text>
   <text x="370" y="135.9" font-size="12" fill="#1A1F2E">KV Cache 随长度线性增长</text>
@@ -21,7 +26,7 @@
   <text x="370" y="222.5" font-size="12" fill="#B45309">窗口翻倍，成本不是翻倍</text>
 
   <rect x="670" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
-  <rect x="670" y="58" width="240" height="6" rx="3" fill="#10b981"/>
+  <rect class="gate" style="animation-delay:1.4s" x="670" y="58" width="240" height="6" rx="3" fill="#10b981"/>
   <text x="790" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">③ 有效信息密度</text>
   <text x="690" y="107" font-size="12" fill="#1A1F2E">关键段落落在中间时，</text>
   <text x="690" y="135.9" font-size="12" fill="#1A1F2E">更容易被首尾内容挤掉</text>

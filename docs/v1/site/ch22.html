@@ -119,6 +119,10 @@
             </tbody>
           </table>
         </div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/training-memory.svg" alt="训练显存的四部分构成与混合精度、梯度累积、梯度检查点、量化各自的作用" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练显存 = 权重 + 梯度 + 优化器状态 + 激活值；四把刀分别砍掉其中不同的一块</figcaption>
+        </figure>
 <h4>3. 梯度累积（小显存换大 batch）</h4>
 <p>显存放不下目标 batch 时，不要缩小逻辑 batch——把它拆成几个 micro batch：
 每次前向/反向只算一小块，梯度累加，攒够一步再统一更新。</p>
@@ -159,7 +163,7 @@ micro=2、累积 16 步 → 等效 batch=32
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python experiments/02_performance_optimization.py</code></pre>
 </div>
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比有无KV缓存、不同精度的速度和显存差异，直观感受性能优化的效果。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比注意力实现、AMP 与梯度检查点的速度和显存差异，以及 KV Cache 的提速幅度，直观感受性能优化的效果。</p>
         </div>
 <div class="code-ref">对应代码：experiments/02_performance_optimization.py、llm_lab/inference/generation.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
@@ -168,7 +172,7 @@ micro=2、累积 16 步 → 等效 batch=32
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python experiments/02_performance_optimization.py</code></pre>
 </div>
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 AMP/SDPA/检查点/KV Cache 的显存与速度收益。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比注意力实现（SDPA vs 手写）、AMP 与梯度检查点的显存/速度差异，以及 KV Cache 的提速幅度（KV Cache 一节只比耗时，不测显存）。</p>
         </div>
 ## 常见错误
 <ul>
@@ -190,13 +194,13 @@ micro=2、累积 16 步 → 等效 batch=32
           <ol>
             <li>混合精度为什么能省显存又不明显损失精度？bf16 和 fp16 有什么差异？</li>
             <li>梯度检查点和长度分桶分别用什么换什么？</li>
-          <li>运行 <code>uv run python experiments/02_performance_optimization.py</code>，把脚本里 <code>bench_precision_checkpoint()</code> 的 <code>max_seq_len</code> 和 <code>ids</code> 的形状从 <code>256</code>、<code>(4, 256)</code> 调大一档（如 <code>512</code>、<code>(4, 512)</code>）再跑一次，记录「fp32」和「fp32 + 梯度检查点」两行的显存与耗时差距，并解释差距为什么会被放大。</li></ol>
+          <li>运行 <code>uv run python experiments/02_performance_optimization.py</code>，把脚本里 <code>bench_precision_checkpoint()</code> 的 <code>max_seq_len</code> 和 <code>ids</code> 的形状从 <code>256</code>、<code>(4, 256)</code> 调大一档（如 <code>512</code>、<code>(4, 512)</code>）再跑一次，记录显存与耗时的差距，并解释差距为什么会被放大。表格的行名按设备分支不同：有 NVIDIA GPU（CUDA）时是 <code>fp32（无优化）</code>、<code>BF16 AMP</code>（不支持 bf16 的老卡显示 <code>FP16 AMP</code>）、<code>AMP+检查点</code> 三行，脚本里**没有**「fp32 + 梯度检查点」这一行，所以要拆成两组看——先比 <code>fp32（无优化）</code> 与 <code>AMP</code>（精度的收益），再比 <code>AMP</code> 与 <code>AMP+检查点</code>（只差一个检查点开关，两者的差就是检查点的代价）；只有 CPU 时 AMP 被自动跳过（固定 fp32），表格只有 <code>fp32（无优化）</code> 和 <code>fp32 + 梯度检查点</code> 两行，而且**显存列一律显示 <code>N/A(CPU)</code>**——<code>peak_vram_gb()</code> 只在 CUDA 上读 <code>torch.cuda.max_memory_allocated()</code>，CPU 上没有显存指标可测，这时只能比耗时（检查点让这一步慢了多少），显存差异要到有 GPU 的机器上才看得到。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>前向/激活用 2 字节浮点，主权重和优化器状态保留 fp32；bf16 动态范围更大、通常更稳定，fp16 精度更高但更容易溢出。</li>
               <li>梯度检查点用重算换显存（不保存全部激活，反向时重算）；长度分桶用更少的 padding 换更高的有效吞吐。</li>
-            <li>序列或 batch 变大后，激活显存随之上升，检查点省下的绝对值更大，但反向重算的步数也更多，耗时差距同步放大。显存够用时关掉检查点更快，显存不够时它是能不能跑起来的分界线，要按瓶颈选择。注意实验 02 的 <code>max_seq_len</code> 和 <code>ids</code> 形状是脚本内写死的，要同时改这两处，否则模型会因序列超长报错。</li></ol>
+            <li>序列或 batch 变大后，激活显存随之上升，检查点省下的绝对值更大，但反向重算的步数也更多，耗时差距同步放大。显存够用时关掉检查点更快，显存不够时它是能不能跑起来的分界线，要按瓶颈选择。注意实验 02 的 <code>max_seq_len</code> 和 <code>ids</code> 形状是脚本内写死的，要同时改这两处，否则模型会因序列超长报错。对照的两行也要按设备分支选：CUDA 上没有「fp32 + 梯度检查点」，只能用 <code>AMP</code> 与 <code>AMP+检查点</code> 这一对来隔离检查点的影响（另用 <code>fp32（无优化）</code> 与 <code>AMP</code> 隔离精度的影响）；CPU 上虽然有「fp32 + 梯度检查点」这一行，但显存列是 <code>N/A(CPU)</code>，只能读耗时。</li></ol>
           </details>
         </div>
 </section>

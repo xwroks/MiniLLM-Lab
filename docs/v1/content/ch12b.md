@@ -101,7 +101,12 @@ class FeedForwardLM(nn.Module):
 FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。
 
 <div class="code-ref">对应代码：labs/17_ffnn_lm.py</div>
-      
+
+<figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/ffnn-lm-dataflow.svg" alt="前馈语言模型的数据流：窗口词块 → 词向量 → 拼接 → 隐藏层 → Softmax" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">固定窗口 → 词向量 → 拼接 → 前馈层 → Softmax：把离散计数表换成连续表示</figcaption>
+        </figure>
+        
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 ```text

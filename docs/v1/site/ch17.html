@@ -126,6 +126,10 @@
 <li><strong>Decoder</strong>：逐词生成目标语言句子（如中文）。自注意力用因果掩码（只能看到之前的词），还有一个「交叉注意力」层，关注Encoder的输出。</li>
 </ul>
 <p>这种架构很适合翻译、摘要等「理解输入→生成输出」的任务。</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/attention-mask.svg" alt="因果掩码与交叉注意力的掩码形状" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">左：Encoder 双向自注意力（6×6 全亮）；右：Decoder 交叉注意力（看得到全部 encoder token）</figcaption>
+        </figure>
 <h3>发现不足：不是所有任务都需要Encoder-Decoder</h3>
 <p>有些任务只需要「理解」，不需要「生成」——比如文本分类、情感分析、命名实体识别。有些任务只需要「生成」，输入就是前文。完整的Encoder-Decoder对这些任务来说太重了。</p>
 <h3>迭代一：仅Encoder（BERT）</h3>

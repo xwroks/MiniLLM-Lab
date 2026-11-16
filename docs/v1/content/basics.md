@@ -87,6 +87,10 @@ labs:
       把 a 放大为 [2,4]，余弦仍是 0.8，距离变成 3。</p>
     <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
     <p><strong>关键理解：</strong>余弦管方向，欧氏距离管位置；词向量的「国王 − 男人 + 女人 ≈ 女王」就是方向运算。</p>
+    <figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/vector-similarity.svg" alt="向量夹角与相似度的关系" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">夹角越小，方向越一致，相似度越高</figcaption>
+        </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>两个向量点积为 0 说明什么？</li></ol>
       <details><summary>参考答案</summary><p>夹角 90°，几何上没有共同方向，余弦相似度为 0。</p></details>
@@ -102,6 +106,10 @@ labs:
       3 维输入、4 维输出时，W 有 12 个权重，b 有 4 个偏置。</p>
     <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
     <p><strong>关键理解：</strong>两层线性层叠起来仍是线性变换，必须加激活函数才能拟合非线性。</p>
+    <figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/matrix-transform.svg" alt="矩阵乘法的几何含义：线性变换把空间拉伸或旋转" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">矩阵乘法就是一次线性变换：把向量拉伸、旋转、投影</figcaption>
+        </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li><span class="inline-code">nn.Linear(768, 3072)</span> 有多少参数？</li></ol>
       <details><summary>参考答案</summary><p>768×3072 + 3072 = 2,362,368。</p></details>
@@ -114,6 +122,10 @@ labs:
     <p><strong>算一遍：</strong>L(w) = (w−3)²，起点 w=0，lr=0.1：
       0 → 0.6 → 1.08 → 1.464 → … → 2.678（第 10 步），逐渐逼近 3。</p>
     <p>学习率太大跨过谷底，太小走不动；狭长山谷里 SGD 会震荡，Momentum 和 Adam 更稳。</p>
+    <figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/optimizer-comparison.svg" alt="SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一个起点，三种走法：SGD 走得稳但慢，Momentum 沿陡峭方向来回摆动，Adam 自适应步长最快</figcaption>
+        </figure>
     <div class="code-block"><pre><code>uv run python labs/03_gradient.py
 uv run python labs/22_optimizers.py</code></pre></div>
     <p><strong>你应该看到：</strong>SGD 震荡、Momentum 加速、Adam 通常最快；学习率过大时 loss 发散。</p>
@@ -157,6 +169,10 @@ uv run python labs/22_optimizers.py</code></pre></div>
     <p><strong>算一遍：</strong>w=[0.5,−0.2,0.1]，x=[2,1,3]，b=0.1 → z=1.2；
       ReLU=1.2，Sigmoid≈0.769，Tanh≈0.834。</p>
     <p>没有激活函数，深层网络仍等价于一层线性变换；ReLU/GELU/SiLU 提供非线性。</p>
+    <figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/neuron-flow.svg" alt="一个神经元内部的数据流：加权求和、偏置与激活函数" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">神经元内部：加权求和 → 加偏置 → 过激活函数</figcaption>
+        </figure>
     <div class="code-block"><pre><code>uv run python labs/05_neuron.py
 uv run python labs/06_activation.py</code></pre></div>
     <div class="think-box"><div class="think-box-title">小测</div>
@@ -173,6 +189,10 @@ uv run python labs/06_activation.py</code></pre></div>
     <div class="code-block"><pre><code>uv run python labs/07_loss_function.py
 uv run python labs/08_backprop.py</code></pre></div>
     <p><strong>关键理解：</strong>深层网络里梯度要连乘很多次，容易消失/爆炸——残差、LayerNorm、梯度裁剪就是为此而生。</p>
+    <figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/backprop-flow.svg" alt="反向传播：梯度从输出层一路回传到输入层" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">反向传播：损失从后往前，梯度沿着计算图逐层回传</figcaption>
+        </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>梯度消失的本质原因是什么？</li></ol>
       <details><summary>参考答案</summary><p>链式法则连乘，每层导数都小于 1 时指数级趋近 0。</p></details>
@@ -186,6 +206,10 @@ uv run python labs/08_backprop.py</code></pre></div>
       显存只够 micro=8 时，梯度累积 4 步即可等效 batch=32。</p>
     <div class="code-block"><pre><code>uv run python labs/09_neural_network.py</code></pre></div>
     <p><strong>你应该看到：</strong>loss 从大变小，参数逐渐逼近目标 y=2x+1。</p>
+    <figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/training-loop.svg" alt="训练循环：前向传播、算损失、反向传播、优化器更新" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练循环四步：前向传播 → 算 loss → 反向传播 → 更新参数</figcaption>
+        </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>梯度累积为什么能用小显存模拟大 batch？</li></ol>
       <details><summary>参考答案</summary><p>累加多个 micro-batch 的梯度再更新一次；峰值显存只按一个 micro-batch 算。</p></details>
@@ -202,6 +226,10 @@ uv run python labs/11_word_embedding.py
 uv run python labs/17_ffnn_lm.py
 uv run python labs/12_rnn_lstm.py</code></pre></div>
     <p><strong>关键理解：</strong>RNN/LSTM 仍难并行、长距离会衰减——注意力与 Transformer 正是下一站。</p>
+    <figure style="margin:24px 0;text-align:center">
+<img src="../diagrams/model-evolution.svg" alt="语言模型的三级跳：N-gram、词向量加前馈网络、RNN 与 LSTM" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">语言模型的三级跳：计数稀疏 → 连续表示 → 带记忆的循环网络</figcaption>
+        </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>N-gram 的稀疏灾难具体指什么？</li></ol>
       <details><summary>参考答案</summary><p>组合数量随 n 指数增长，绝大多数组合没在语料中出现，条件概率为 0。</p></details>
