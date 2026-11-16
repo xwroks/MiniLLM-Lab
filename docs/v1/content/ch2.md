@@ -378,7 +378,7 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
 <div class="code-ref">对应代码：labs/01_vector.py</div>
       
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：夹角越小，余弦相似度越高；长度不影响余弦</figcaption>
         </figure>
 

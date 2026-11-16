@@ -146,12 +146,12 @@ result = GenerationEngine(model, tokenizer).generate(
 <div class="code-ref">对应代码：quickstart.py（约 170 行，整个项目的最小缩影）</div>
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/pipeline-overview.svg" alt="一次完整的前向与反向流程" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/pipeline-overview.svg" alt="一次完整的前向与反向流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">文字 → Token → Embedding → Transformer → 预测 → 损失 → 更新：一次完整的前向与反向</figcaption>
 </figure>
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/training-stages.svg" alt="三阶段训练" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/training-stages.svg" alt="三阶段训练" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">预训练 → SFT → DPO：每一阶段的输出，自动成为下一阶段的起点</figcaption>
 </figure>
 

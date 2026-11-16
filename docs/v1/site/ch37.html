@@ -146,7 +146,7 @@
 <p>这六段分属三个工具：<code>convert</code> 负责规范化、可选去重与打乱，<code>prepare</code> 负责切分、
 落盘与 train/val 划分，<code>batching</code> 负责分桶与每 epoch 打散。</p>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/design-data.svg" alt="数据管线：六段流水线" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/design-data.svg" alt="数据管线：六段流水线" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
 <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">数据管线：规范化 → 去重 → 打散 → memmap → 分桶 → 指纹</figcaption>
 </figure>
 <h3>落盘：变长 memmap + 索引</h3>

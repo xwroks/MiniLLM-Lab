@@ -14,20 +14,20 @@
   <text x="430" y="54" text-anchor="middle" class="label">前向算预测和 loss；反向用链式法则把误差逐层传回去</text>
 
   <rect x="50" y="110" width="120" height="60" rx="9" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
-  <text x="110" y="136" text-anchor="middle" class="label" font-weight="700">输入 x</text>
-  <text x="110" y="156" text-anchor="middle" class="small">(B, d)</text>
+  <text x="110" y="129.5" text-anchor="middle" class="label" font-weight="700">输入 x</text>
+  <text x="110" y="158.3" text-anchor="middle" class="small">(B, d)</text>
 
   <rect x="240" y="110" width="140" height="60" rx="9" fill="#eef2ff" stroke="#4F46E5" stroke-width="2"/>
-  <text x="310" y="136" text-anchor="middle" class="label" font-weight="700">w · x + b</text>
-  <text x="310" y="156" text-anchor="middle" class="small">线性变换</text>
+  <text x="310" y="129.5" text-anchor="middle" class="label" font-weight="700">w · x + b</text>
+  <text x="310" y="158.3" text-anchor="middle" class="small">线性变换</text>
 
   <rect x="450" y="110" width="120" height="60" rx="9" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
-  <text x="510" y="136" text-anchor="middle" class="label" font-weight="700">预测 ŷ</text>
-  <text x="510" y="156" text-anchor="middle" class="small">activation</text>
+  <text x="510" y="129.5" text-anchor="middle" class="label" font-weight="700">预测 ŷ</text>
+  <text x="510" y="158.3" text-anchor="middle" class="small">activation</text>
 
   <rect x="640" y="110" width="140" height="60" rx="9" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="glow"/>
-  <text x="710" y="136" text-anchor="middle" class="label" font-weight="700">损失 L</text>
-  <text x="710" y="156" text-anchor="middle" class="small">标量</text>
+  <text x="710" y="129.5" text-anchor="middle" class="label" font-weight="700">损失 L</text>
+  <text x="710" y="158.3" text-anchor="middle" class="small">标量</text>
 
   <g stroke="#3b82f6" stroke-width="2.5" fill="none" class="forward">
     <line x1="172" y1="140" x2="236" y2="140" marker-end="url(#af)"/>

@@ -89,4 +89,5 @@ def test_learning_map_mirrors_sidebar_groups():
     assert 'markerWidth="5"' in svg and 'markerHeight="4"' in svg
     assert "prefers-reduced-motion" in svg
     page = (CONTENT / "ch0.md").read_text(encoding="utf-8")
-    assert "max-width:1120px" in page, "图示显示宽度应与新画布比例匹配"
+    # 教程正文列宽是 1024px：图示按正文列宽满宽显示，宽度值随版面调整，只要求与列宽一致
+    assert "max-width:1024px" in page, "图示显示宽度应与教程正文列宽（1024px）一致"

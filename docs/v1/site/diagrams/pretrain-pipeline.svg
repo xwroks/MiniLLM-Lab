@@ -1,45 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1244 340" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1324 340" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
-    .label { font-size: 12px; fill: #5A6172; }
-    .small { font-size: 10px; fill: #6B7280; }
+    .label { font-size: 18px; fill: #5A6172; }
+    .small { font-size: 16px; fill: #6B7280; }
     .flow { stroke-dasharray: 6 5; animation: flow 1.7s linear infinite; }
     .pulse { animation: pulse 3.2s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -22; } }
     @keyframes pulse { 0%,100% { opacity: .6; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
   </style>
-  <rect width="1244" height="340" fill="#FAF8F5"/>
-  <text x="642" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">预训练数据流水线</text>
-  <text x="642" y="54" text-anchor="middle" class="label">原始文本 → token → 定长序列 → memmap → 分桶 batch → 前向/反向 → checkpoint</text>
+  <rect width="1324" height="340" fill="#FAF8F5"/>
+  <text x="662" y="32" text-anchor="middle" font-size="25" font-weight="700" fill="#1A1F2E">预训练数据流水线</text>
+  <text x="662" y="54" text-anchor="middle" class="label">原始文本 → token → 定长序列 → memmap → 分桶 batch → 前向/反向 → checkpoint</text>
 
   <g>
     <rect x="20" y="120" width="112" height="70" rx="9" fill="#f1f5f9" stroke="#94a3b8" class="pulse"/>
-    <text x="76" y="148" text-anchor="middle" class="label" font-weight="700">原始文本</text>
-    <text x="76" y="168" text-anchor="middle" class="small">jsonl</text>
+    <text x="76" y="141.1" text-anchor="middle" class="label" font-weight="700">原始文本</text>
+    <text x="76" y="178.9" text-anchor="middle" class="small">jsonl</text>
 
     <rect x="212" y="120" width="112" height="70" rx="9" fill="#dbeafe" stroke="#3b82f6" class="pulse" style="animation-delay:.3s"/>
-    <text x="268" y="148" text-anchor="middle" class="label" font-weight="700">Tokenizer</text>
-    <text x="268" y="168" text-anchor="middle" class="small">切子词 → ID</text>
+    <text x="268" y="141.1" text-anchor="middle" class="label" font-weight="700">Tokenizer</text>
+    <text x="268" y="178.9" text-anchor="middle" class="small">切子词 → ID</text>
 
     <rect x="404" y="120" width="112" height="70" rx="9" fill="#dcfce7" stroke="#22c55e" class="pulse" style="animation-delay:.6s"/>
-    <text x="460" y="148" text-anchor="middle" class="label" font-weight="700">定长序列</text>
-    <text x="460" y="168" text-anchor="middle" class="small">BOS/EOS 定长</text>
+    <text x="460" y="141.1" text-anchor="middle" class="label" font-weight="700">定长序列</text>
+    <text x="460" y="178.9" text-anchor="middle" class="small">BOS/EOS 定长</text>
 
     <rect x="596" y="120" width="112" height="70" rx="9" fill="#fef3c7" stroke="#f59e0b" class="pulse" style="animation-delay:.9s"/>
-    <text x="652" y="148" text-anchor="middle" class="label" font-weight="700">Memmap</text>
-    <text x="652" y="168" text-anchor="middle" class="small">.bin 文件</text>
+    <text x="652" y="141.1" text-anchor="middle" class="label" font-weight="700">Memmap</text>
+    <text x="652" y="178.9" text-anchor="middle" class="small">.bin 文件</text>
 
     <rect x="788" y="120" width="132" height="70" rx="9" fill="#ede9fe" stroke="#8b5cf6" class="pulse" style="animation-delay:1.2s"/>
-    <text x="854" y="148" text-anchor="middle" class="label" font-weight="700">长度分桶</text>
-    <text x="854" y="168" text-anchor="middle" class="small">DataLoader</text>
+    <text x="854" y="141.1" text-anchor="middle" class="label" font-weight="700">长度分桶</text>
+    <text x="854" y="178.9" text-anchor="middle" class="small">DataLoader</text>
 
     <rect x="1000" y="120" width="112" height="70" rx="9" fill="#fee2e2" stroke="#ef4444" class="pulse" style="animation-delay:1.5s"/>
-    <text x="1056" y="148" text-anchor="middle" class="label" font-weight="700">前向/反向</text>
-    <text x="1056" y="168" text-anchor="middle" class="small">梯度更新</text>
+    <text x="1056" y="141.1" text-anchor="middle" class="label" font-weight="700">前向/反向</text>
+    <text x="1056" y="178.9" text-anchor="middle" class="small">梯度更新</text>
 
-    <rect x="1152" y="120" width="72" height="70" rx="9" fill="#fce7f3" stroke="#ec4899" class="pulse" style="animation-delay:1.8s"/>
-    <text x="1188" y="148" text-anchor="middle" class="label" font-weight="700">阶段</text>
-    <text x="1188" y="168" text-anchor="middle" class="small">终点 ckpt</text>
+    <rect x="1192" y="120" width="112" height="70" rx="9" fill="#fce7f3" stroke="#ec4899" class="pulse" style="animation-delay:1.8s"/>
+    <text x="1248" y="141.1" text-anchor="middle" class="label" font-weight="700">阶段</text>
+    <text x="1248" y="178.9" text-anchor="middle" class="small">终点 ckpt</text>
   </g>
 
   <g stroke="#94a3b8" stroke-width="2" fill="none" class="flow">
@@ -48,10 +48,10 @@
     <line x1="516" y1="155" x2="592" y2="155" marker-end="url(#a)"/>
     <line x1="708" y1="155" x2="784" y2="155" marker-end="url(#a)"/>
     <line x1="920" y1="155" x2="996" y2="155" marker-end="url(#a)"/>
-    <line x1="1112" y1="155" x2="1148" y2="155" marker-end="url(#a)"/>
+    <line x1="1112" y1="155" x2="1188" y2="155" marker-end="url(#a)"/>
   </g>
   <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
 
-  <text x="642" y="250" text-anchor="middle" class="small">训练前先跑 `MiniLLM-Lab prepare`；有效样本数、val 划分、字节数都在这一步固定下来</text>
-  <text x="642" y="274" text-anchor="middle" class="small">分桶让同批序列长度接近，尾部 padding 会被裁掉，loss 语义不变</text>
+  <text x="662" y="250" text-anchor="middle" class="small">训练前先跑 `MiniLLM-Lab prepare`；有效样本数、val 划分、字节数都在这一步固定下来</text>
+  <text x="662" y="274" text-anchor="middle" class="small">分桶让同批序列长度接近，尾部 padding 会被裁掉，loss 语义不变</text>
 </svg>

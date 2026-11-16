@@ -15,31 +15,31 @@
 
   <!-- input -->
   <rect x="40" y="221" width="130" height="72" rx="10" fill="#eef2ff" stroke="#4F46E5" stroke-width="2"/>
-  <text x="105" y="249" text-anchor="middle" class="label" font-weight="700">输入</text>
-  <text x="105" y="269" text-anchor="middle" class="small">(B, S, d)</text>
+  <text x="105" y="246.5" text-anchor="middle" class="label" font-weight="700">输入</text>
+  <text x="105" y="275.3" text-anchor="middle" class="small">(B, S, d)</text>
 
   <!-- heads -->
   <rect x="250" y="78" width="170" height="70" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="head"/>
-  <text x="335" y="105" text-anchor="middle" class="label" font-weight="700">头 1 · 局部语法</text>
-  <text x="335" y="125" text-anchor="middle" class="small">看前一个词</text>
+  <text x="335" y="102.5" text-anchor="middle" class="label" font-weight="700">头 1 · 局部语法</text>
+  <text x="335" y="131.3" text-anchor="middle" class="small">看前一个词</text>
 
   <rect x="250" y="222" width="170" height="70" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="head" style="animation-delay:.4s"/>
-  <text x="335" y="249" text-anchor="middle" class="label" font-weight="700">头 2 · 指代关系</text>
-  <text x="335" y="269" text-anchor="middle" class="small">看句首主语</text>
+  <text x="335" y="246.5" text-anchor="middle" class="label" font-weight="700">头 2 · 指代关系</text>
+  <text x="335" y="275.3" text-anchor="middle" class="small">看句首主语</text>
 
   <rect x="250" y="366" width="170" height="70" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="head" style="animation-delay:.8s"/>
-  <text x="335" y="393" text-anchor="middle" class="label" font-weight="700">头 3 · 语义/情感</text>
-  <text x="335" y="413" text-anchor="middle" class="small">看关键词</text>
+  <text x="335" y="390.5" text-anchor="middle" class="label" font-weight="700">头 3 · 语义/情感</text>
+  <text x="335" y="419.3" text-anchor="middle" class="small">看关键词</text>
 
   <!-- concat -->
   <rect x="500" y="221" width="120" height="72" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
-  <text x="560" y="249" text-anchor="middle" class="label" font-weight="700">拼接</text>
-  <text x="560" y="269" text-anchor="middle" class="small">heads × d_head</text>
+  <text x="560" y="246.5" text-anchor="middle" class="label" font-weight="700">拼接</text>
+  <text x="560" y="275.3" text-anchor="middle" class="small">heads × d_head</text>
 
   <!-- Wo -->
   <rect x="700" y="221" width="110" height="72" rx="10" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
-  <text x="755" y="249" text-anchor="middle" class="label" font-weight="700">输出投影 Wo</text>
-  <text x="755" y="269" text-anchor="middle" class="small">回到 d 维</text>
+  <text x="755" y="246.5" text-anchor="middle" class="label" font-weight="700">输出投影 Wo</text>
+  <text x="755" y="275.3" text-anchor="middle" class="small">回到 d 维</text>
 
   <!-- paths -->
   <path d="M 170 246 C 200 211, 215 124, 248 114" fill="none" stroke="#3b82f6" stroke-width="2.5" class="flow" marker-end="url(#a1)"/>

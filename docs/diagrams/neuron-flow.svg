@@ -12,21 +12,21 @@
   <text x="420" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">一个神经元：加权投票 + 激活</text>
   <text x="420" y="54" text-anchor="middle" class="label">z = w·x + b，y = activation(z)</text>
 
-  <rect x="40" y="90" width="110" height="38" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="95" y="114" text-anchor="middle" class="label">x₁·w₁</text>
-  <rect x="40" y="170" width="110" height="38" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="95" y="194" text-anchor="middle" class="label">x₂·w₂</text>
-  <rect x="40" y="250" width="110" height="38" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="95" y="274" text-anchor="middle" class="label">x₃·w₃</text>
+  <rect x="40" y="90" width="110" height="38" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="95" y="112.6" text-anchor="middle" class="label">x₁·w₁</text>
+  <rect x="40" y="170" width="110" height="38" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="95" y="192.6" text-anchor="middle" class="label">x₂·w₂</text>
+  <rect x="40" y="250" width="110" height="38" rx="8" fill="#dbeafe" stroke="#3b82f6"/><text x="95" y="272.6" text-anchor="middle" class="label">x₃·w₃</text>
 
   <rect x="330" y="155" width="150" height="70" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="glow"/>
-  <text x="405" y="184" text-anchor="middle" class="label" font-weight="700">Σ + b</text>
-  <text x="405" y="204" text-anchor="middle" class="small">加权求和</text>
+  <text x="405" y="179.5" text-anchor="middle" class="label" font-weight="700">Σ + b</text>
+  <text x="405" y="208.3" text-anchor="middle" class="small">加权求和</text>
 
   <rect x="540" y="155" width="130" height="70" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="glow" style="animation-delay:.5s"/>
-  <text x="605" y="184" text-anchor="middle" class="label" font-weight="700">激活函数</text>
-  <text x="605" y="204" text-anchor="middle" class="small">ReLU / GELU</text>
+  <text x="605" y="179.5" text-anchor="middle" class="label" font-weight="700">激活函数</text>
+  <text x="605" y="208.3" text-anchor="middle" class="small">ReLU / GELU</text>
 
   <rect x="720" y="155" width="90" height="70" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
-  <text x="765" y="184" text-anchor="middle" class="label" font-weight="700">输出 y</text>
-  <text x="765" y="204" text-anchor="middle" class="small">给下一层</text>
+  <text x="765" y="179.5" text-anchor="middle" class="label" font-weight="700">输出 y</text>
+  <text x="765" y="208.3" text-anchor="middle" class="small">给下一层</text>
 
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
     <line x1="150" y1="109" x2="326" y2="170" marker-end="url(#a)"/>

@@ -165,7 +165,7 @@ x.grad.zero_()  # 清空梯度，避免下一步累加
 <div class="code-ref">对应代码：labs/03_gradient.py</div>
       
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：球沿损失曲线下山，接近谷底时梯度自动变小</figcaption>
         </figure>
         

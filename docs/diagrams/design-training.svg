@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 360" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
-    .t { font-size: 13px; fill: #5A6172; }
-    .s { font-size: 11px; fill: #6B7280; }
+    .t { font-size: 14px; fill: #5A6172; }
+    .s { font-size: 12px; fill: #6B7280; }
     .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -24; } }
@@ -16,17 +16,17 @@
   <text x="500" y="54" text-anchor="middle" class="s">zero_grad → forward → loss → backward → clip → step</text>
   
   <rect x="140" y="90" width="210" height="76" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
-    <text x="245" y="118" text-anchor="middle" class="t" font-weight="700">前向</text>
-    <text x="245" y="140" text-anchor="middle" class="s">输入 → 预测</text>
+    <text x="245" y="116.6" text-anchor="middle" class="t" font-weight="700">前向</text>
+    <text x="245" y="147.7" text-anchor="middle" class="s">输入 → 预测</text>
   <rect x="610" y="90" width="210" height="76" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.4s"/>
-    <text x="715" y="118" text-anchor="middle" class="t" font-weight="700">loss</text>
-    <text x="715" y="140" text-anchor="middle" class="s">预测与答案差多少</text>
+    <text x="715" y="116.6" text-anchor="middle" class="t" font-weight="700">loss</text>
+    <text x="715" y="147.7" text-anchor="middle" class="s">预测与答案差多少</text>
   <rect x="610" y="220" width="210" height="76" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:0.8s"/>
-    <text x="715" y="248" text-anchor="middle" class="t" font-weight="700">反向</text>
-    <text x="715" y="270" text-anchor="middle" class="s">链式法则求梯度</text>
+    <text x="715" y="246.6" text-anchor="middle" class="t" font-weight="700">反向</text>
+    <text x="715" y="277.7" text-anchor="middle" class="s">链式法则求梯度</text>
   <rect x="140" y="220" width="210" height="76" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
-    <text x="245" y="248" text-anchor="middle" class="t" font-weight="700">更新</text>
-    <text x="245" y="270" text-anchor="middle" class="s">optimizer.step()</text>
+    <text x="245" y="246.6" text-anchor="middle" class="t" font-weight="700">更新</text>
+    <text x="245" y="277.7" text-anchor="middle" class="s">optimizer.step()</text>
   <text x="500" y="175" text-anchor="middle" class="t">loss ÷ 累积步数</text>
   <text x="500" y="197" text-anchor="middle" class="s">先 unscale，再 clip</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">

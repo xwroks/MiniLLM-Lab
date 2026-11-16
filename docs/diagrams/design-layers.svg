@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 432" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
-    .t { font-size: 13px; fill: #5A6172; }
-    .s { font-size: 11px; fill: #6B7280; }
+    .t { font-size: 14px; fill: #5A6172; }
+    .s { font-size: 12px; fill: #6B7280; }
     .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -24; } }
@@ -16,14 +16,14 @@
   <text x="500" y="54" text-anchor="middle" class="s">底层不知道“训练”是什么，入口层不实现训练</text>
   
   <rect x="300" y="80" width="400" height="64" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
-    <text x="500" y="108" text-anchor="middle" class="t" font-weight="700">入口层：scripts / CLI</text>
-    <text x="500" y="130" text-anchor="middle" class="s">只解析参数，不写业务</text>
+    <text x="500" y="100.6" text-anchor="middle" class="t" font-weight="700">入口层：scripts / CLI</text>
+    <text x="500" y="131.7" text-anchor="middle" class="s">只解析参数，不写业务</text>
   <rect x="300" y="196" width="400" height="64" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.4s"/>
-    <text x="500" y="224" text-anchor="middle" class="t" font-weight="700">应用层：data / training / inference / console</text>
-    <text x="500" y="246" text-anchor="middle" class="s">按能力分，单向依赖</text>
+    <text x="500" y="216.6" text-anchor="middle" class="t" font-weight="700">应用层：data / training / inference / console</text>
+    <text x="500" y="247.7" text-anchor="middle" class="s">按能力分，单向依赖</text>
   <rect x="300" y="312" width="400" height="64" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.8s"/>
-    <text x="500" y="340" text-anchor="middle" class="t" font-weight="700">底层：config / hardware / output</text>
-    <text x="500" y="362" text-anchor="middle" class="s">谁都不 import 上层</text>
+    <text x="500" y="332.6" text-anchor="middle" class="t" font-weight="700">底层：config / hardware / output</text>
+    <text x="500" y="363.7" text-anchor="middle" class="s">谁都不 import 上层</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
     <line x1="500" y1="144" x2="500" y2="192" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="500" y1="260" x2="500" y2="308" marker-end="url(#a)" stroke="#94a3b8"/>

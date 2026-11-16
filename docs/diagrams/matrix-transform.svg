@@ -35,10 +35,10 @@
   <text x="480" y="318" text-anchor="middle" class="small">宽度 ×2，高度 ×0.5</text>
 
   <!-- matrix -->
-  <rect x="590" y="80" width="150" height="80" rx="9" fill="#ffffff" stroke="#E2DED7"/>
-  <text x="665" y="106" text-anchor="middle" class="small">变换矩阵 W</text>
-  <text x="665" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 2   0 ]</text>
-  <text x="665" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 0  0.5]</text>
+  <rect x="590" y="76.99" width="150" height="86.02" rx="9" fill="#ffffff" stroke="#E2DED7"/>
+  <text x="665" y="91" text-anchor="middle" class="small">变换矩阵 W</text>
+  <text x="665" y="121" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 2   0 ]</text>
+  <text x="665" y="154.4" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 0  0.5]</text>
 
   <text x="390" y="352" text-anchor="middle" class="small">神经网络的一层就是 y = Wx + b；W 的元素是可学习参数</text>
 </svg>

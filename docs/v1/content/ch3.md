@@ -150,7 +150,7 @@ y = x @ W + b  # → 1×3
 
 <div class="code-ref">对应代码：labs/02_matrix.py</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">[[2,0],[0,0.5]] 把正方形横向拉长 2 倍、纵向压扁一半</figcaption>
 </figure>
 

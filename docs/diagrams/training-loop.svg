@@ -13,20 +13,20 @@
   <text x="400" y="54" text-anchor="middle" class="label">前向 → 损失 → 反向 → 更新</text>
 
   <rect x="90" y="100" width="210" height="78" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
-  <text x="195" y="132" text-anchor="middle" class="label" font-weight="700">1. 前向传播</text>
-  <text x="195" y="154" text-anchor="middle" class="small">输入 → 预测 ŷ</text>
+  <text x="195" y="128.3" text-anchor="middle" class="label" font-weight="700">1. 前向传播</text>
+  <text x="195" y="158.3" text-anchor="middle" class="small">输入 → 预测 ŷ</text>
 
   <rect x="500" y="100" width="210" height="78" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.4s"/>
-  <text x="605" y="132" text-anchor="middle" class="label" font-weight="700">2. 计算 loss</text>
-  <text x="605" y="154" text-anchor="middle" class="small">预测和真实答案差多少</text>
+  <text x="605" y="128.3" text-anchor="middle" class="label" font-weight="700">2. 计算 loss</text>
+  <text x="605" y="158.3" text-anchor="middle" class="small">预测和真实答案差多少</text>
 
   <rect x="500" y="250" width="210" height="78" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:.8s"/>
-  <text x="605" y="282" text-anchor="middle" class="label" font-weight="700">3. 反向传播</text>
-  <text x="605" y="304" text-anchor="middle" class="small">链式法则求每个参数的梯度</text>
+  <text x="605" y="278.3" text-anchor="middle" class="label" font-weight="700">3. 反向传播</text>
+  <text x="605" y="308.3" text-anchor="middle" class="small">链式法则求每个参数的梯度</text>
 
   <rect x="90" y="250" width="210" height="78" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
-  <text x="195" y="282" text-anchor="middle" class="label" font-weight="700">4. 优化器更新</text>
-  <text x="195" y="304" text-anchor="middle" class="small">w ← w − lr × grad</text>
+  <text x="195" y="278.3" text-anchor="middle" class="label" font-weight="700">4. 优化器更新</text>
+  <text x="195" y="308.3" text-anchor="middle" class="small">w ← w − lr × grad</text>
 
   <!-- arrows around the loop -->
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">

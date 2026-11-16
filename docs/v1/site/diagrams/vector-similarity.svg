@@ -54,13 +54,13 @@
   <text x="196" y="292" class="cos" fill="#dc2626">cos ≈ 0.15</text>
 
   <!-- legend -->
-  <rect x="520" y="64" width="270" height="78" rx="10" fill="#ffffff" stroke="#E2DED7"/>
+  <rect x="520" y="59.86" width="270" height="86.28" rx="10" fill="#ffffff" stroke="#E2DED7"/>
   <line x1="538" y1="84" x2="572" y2="84" stroke="#3b82f6" stroke-width="1.25"/>
-  <text x="582" y="88" class="label">猫 [0.9, 0.1, 0.8]</text>
+  <text x="582" y="75.5" class="label">猫 [0.9, 0.1, 0.8]</text>
   <line x1="538" y1="104" x2="572" y2="104" stroke="#4F46E5" stroke-width="1.25"/>
-  <text x="582" y="108" class="label">老虎 [0.8, 0.0, 0.9]</text>
+  <text x="582" y="106.6" class="label">老虎 [0.8, 0.0, 0.9]</text>
   <line x1="538" y1="124" x2="572" y2="124" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6 4"/>
-  <text x="582" y="128" class="label">金鱼 [0.0, 1.0, 0.1]</text>
+  <text x="582" y="137.8" class="label">金鱼 [0.0, 1.0, 0.1]</text>
 
   <!-- moving probe -->
   <g class="drift">

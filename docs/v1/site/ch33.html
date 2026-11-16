@@ -105,7 +105,7 @@
   → trace + 分层评估
 </code></pre>
 </div><figure style="margin:22px 0;text-align:center">
-  <img src="assets/capstone-loop.svg" alt="Capstone 领域助手闭环" style="width:100%;max-width:820px">
+  <img src="assets/capstone-loop.svg" alt="Capstone 领域助手闭环" style="width:100%;max-width:1024px">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">Capstone：检索、工具、安全、生成和评估形成闭环</figcaption>
 </figure>
 <p>边界要写清楚：不接外部模型、不连真实数据库、不做真实删除。这不是偷懒，而是<strong>先把控制流和评估跑通，再替换其中任意一个模块</strong>。真实项目里，模型和向量库是最容易换的部分，难的是链路和验收标准。</p>

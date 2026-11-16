@@ -24,42 +24,42 @@
 
   <!-- input -->
   <rect x="40" y="100" width="140" height="56" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
-  <text x="110" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#1e40af">Token IDs</text>
-  <text x="110" y="144" text-anchor="middle" font-size="11" fill="#3b82f6">(B, S)</text>
+  <text x="110" y="116.6" text-anchor="middle" font-size="14" font-weight="600" fill="#1e40af">Token IDs</text>
+  <text x="110" y="147.7" text-anchor="middle" font-size="12" fill="#3b82f6">(B, S)</text>
 
   <!-- embedding -->
   <rect x="260" y="100" width="150" height="56" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
-  <text x="335" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#166534">Embedding</text>
-  <text x="335" y="144" text-anchor="middle" font-size="11" fill="#16a34a">(B, S, d)</text>
+  <text x="335" y="116.6" text-anchor="middle" font-size="14" font-weight="600" fill="#166534">Embedding</text>
+  <text x="335" y="147.7" text-anchor="middle" font-size="12" fill="#16a34a">(B, S, d)</text>
 
   <!-- rope -->
   <rect x="490" y="100" width="150" height="56" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
-  <text x="565" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e">+ RoPE 位置编码</text>
-  <text x="565" y="144" text-anchor="middle" font-size="11" fill="#d97706">只改变表示，不改变形状</text>
+  <text x="565" y="116.6" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e">+ RoPE 位置编码</text>
+  <text x="565" y="147.7" text-anchor="middle" font-size="12" fill="#d97706">只改变表示，不改变形状</text>
 
   <!-- transformer block -->
   <rect x="120" y="205" width="850" height="255" rx="12" fill="url(#blockBg)" stroke="#4F46E5" stroke-width="2"/>
-  <text x="545" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">Transformer Block × N（每层重复）</text>
+  <text x="545" y="228" text-anchor="middle" font-size="15" font-weight="700" fill="#4338ca">Transformer Block × N（每层重复）</text>
 
   <rect x="160" y="250" width="130" height="46" rx="6" fill="#ffffff" stroke="#94a3b8"/>
-  <text x="225" y="278" text-anchor="middle" font-size="13" fill="#334155">LayerNorm</text>
+  <text x="225" y="276.9" text-anchor="middle" font-size="14" fill="#334155">LayerNorm</text>
 
-  <rect x="370" y="250" width="190" height="46" rx="6" fill="#e0e7ff" stroke="#4F46E5"/>
-  <text x="465" y="272" text-anchor="middle" font-size="13" font-weight="600" fill="#3730a3">多头自注意力</text>
-  <text x="465" y="288" text-anchor="middle" font-size="10" fill="#4F46E5">Q/K/V：(B, heads, S, d_head)</text>
+  <rect x="370" y="245.14" width="190" height="55.72" rx="6" fill="#e0e7ff" stroke="#4F46E5"/>
+  <text x="465" y="261.6" text-anchor="middle" font-size="14" font-weight="600" fill="#3730a3">多头自注意力</text>
+  <text x="465" y="292.7" text-anchor="middle" font-size="12" fill="#4F46E5">Q/K/V：(B, heads, S, d_head)</text>
 
   <rect x="640" y="250" width="100" height="46" rx="6" fill="#fce7f3" stroke="#ec4899"/>
-  <text x="690" y="278" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
+  <text x="690" y="276.9" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
 
   <rect x="820" y="250" width="110" height="46" rx="6" fill="#ffffff" stroke="#94a3b8"/>
-  <text x="875" y="278" text-anchor="middle" font-size="13" fill="#334155">LayerNorm</text>
+  <text x="875" y="276.9" text-anchor="middle" font-size="14" fill="#334155">LayerNorm</text>
 
-  <rect x="370" y="384" width="190" height="46" rx="6" fill="#ccfbf1" stroke="#14b8a6"/>
-  <text x="465" y="406" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">前馈网络 FFN</text>
-  <text x="465" y="422" text-anchor="middle" font-size="10" fill="#0d9488">d → 4d → d</text>
+  <rect x="370" y="379.14" width="190" height="55.72" rx="6" fill="#ccfbf1" stroke="#14b8a6"/>
+  <text x="465" y="395.6" text-anchor="middle" font-size="14" font-weight="600" fill="#115e59">前馈网络 FFN</text>
+  <text x="465" y="426.7" text-anchor="middle" font-size="12" fill="#0d9488">d → 4d → d</text>
 
   <rect x="640" y="384" width="100" height="46" rx="6" fill="#fce7f3" stroke="#ec4899"/>
-  <text x="690" y="412" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
+  <text x="690" y="410.9" text-anchor="middle" font-size="14" font-weight="700" fill="#9d174d">+ 残差</text>
 
   <!-- block arrows -->
   <line x1="290" y1="273" x2="368" y2="273" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
@@ -68,20 +68,20 @@
   <path d="M875,296 L875,344 L465,344 L465,382" fill="none" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="560" y1="407" x2="638" y2="407" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M690,430 L690,455 L950,455 L950,300 L820,300" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-dasharray="5 4"/>
-  <text x="936" y="380" font-size="10" fill="#6B7280" transform="rotate(-90 936 380)">回到下一层输入</text>
+  <text x="936" y="380" font-size="12" fill="#6B7280" transform="rotate(-90 936 380)">回到下一层输入</text>
 
   <!-- final layers -->
-  <rect x="300" y="530" width="150" height="52" rx="8" fill="#E2DED7" stroke="#6B7280" stroke-width="2"/>
-  <text x="375" y="554" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">最终 LayerNorm</text>
-  <text x="375" y="572" text-anchor="middle" font-size="10" fill="#6B7280">(B, S, d)</text>
+  <rect x="300" y="528.14" width="150" height="55.72" rx="8" fill="#E2DED7" stroke="#6B7280" stroke-width="2"/>
+  <text x="375" y="544.6" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">最终 LayerNorm</text>
+  <text x="375" y="575.7" text-anchor="middle" font-size="12" fill="#6B7280">(B, S, d)</text>
 
-  <rect x="530" y="530" width="150" height="52" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
-  <text x="605" y="554" text-anchor="middle" font-size="13" font-weight="600" fill="#5b21b6">LM Head（线性层）</text>
-  <text x="605" y="572" text-anchor="middle" font-size="10" fill="#7c3aed">d → vocab</text>
+  <rect x="530" y="528.14" width="150" height="55.72" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="605" y="544.6" text-anchor="middle" font-size="14" font-weight="600" fill="#5b21b6">LM Head（线性层）</text>
+  <text x="605" y="575.7" text-anchor="middle" font-size="12" fill="#7c3aed">d → vocab</text>
 
-  <rect x="760" y="530" width="150" height="52" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
-  <text x="835" y="554" text-anchor="middle" font-size="13" font-weight="600" fill="#991b1b">Softmax → 概率</text>
-  <text x="835" y="572" text-anchor="middle" font-size="10" fill="#dc2626">采样 / argmax</text>
+  <rect x="760" y="528.14" width="150" height="55.72" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+  <text x="835" y="544.6" text-anchor="middle" font-size="14" font-weight="600" fill="#991b1b">Softmax → 概率</text>
+  <text x="835" y="575.7" text-anchor="middle" font-size="12" fill="#dc2626">采样 / argmax</text>
 
   <!-- main arrows -->
   <line x1="110" y1="156" x2="110" y2="190" stroke="#6B7280" stroke-width="2"/>

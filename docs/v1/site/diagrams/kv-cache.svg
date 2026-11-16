@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 860 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 13px; fill: #5A6172; }
-    .small { font-size: 11px; fill: #6B7280; }
+    .small { font-size: 12px; fill: #6B7280; }
     .tok { opacity: 0; animation: tokIn 6s ease-in-out infinite; }
     .cell { opacity: .12; animation: cellIn 6s ease-in-out infinite; }
     .arrow { stroke-dasharray: 6 5; animation: flow 1.6s linear infinite; }
@@ -22,15 +22,15 @@
   <text x="50" y="100" class="label" font-weight="700">生成序列</text>
   <g>
     <rect x="50" y="116" width="86" height="42" rx="8" fill="#dbeafe" stroke="#3b82f6"/>
-    <text x="93" y="143" text-anchor="middle" font-size="14" fill="#1e40af">今天</text>
+    <text x="93" y="140.9" text-anchor="middle" font-size="14" fill="#1e40af">今天</text>
     <rect x="146" y="116" width="86" height="42" rx="8" fill="#dbeafe" stroke="#3b82f6" class="tok" style="animation-delay:.5s"/>
-    <text x="189" y="143" text-anchor="middle" font-size="14" fill="#1e40af">天气</text>
+    <text x="189" y="140.9" text-anchor="middle" font-size="14" fill="#1e40af">天气</text>
     <rect x="242" y="116" width="86" height="42" rx="8" fill="#dbeafe" stroke="#3b82f6" class="tok" style="animation-delay:1s"/>
-    <text x="285" y="143" text-anchor="middle" font-size="14" fill="#1e40af">真</text>
+    <text x="285" y="140.9" text-anchor="middle" font-size="14" fill="#1e40af">真</text>
     <rect x="338" y="116" width="86" height="42" rx="8" fill="#dbeafe" stroke="#3b82f6" class="tok" style="animation-delay:1.5s"/>
-    <text x="381" y="143" text-anchor="middle" font-size="14" fill="#1e40af">好</text>
+    <text x="381" y="140.9" text-anchor="middle" font-size="14" fill="#1e40af">好</text>
     <rect x="440" y="116" width="86" height="42" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="tok" style="animation-delay:2s"/>
-    <text x="483" y="143" text-anchor="middle" font-size="14" fill="#92400e">新 token</text>
+    <text x="483" y="140.9" text-anchor="middle" font-size="14" fill="#92400e">新 token</text>
   </g>
 
   <!-- arrow to cache -->
@@ -64,6 +64,6 @@
 
   <!-- memory formula -->
   <rect x="50" y="360" width="700" height="52" rx="9" fill="#ffffff" stroke="#E2DED7"/>
-  <text x="66" y="382" class="small">显存 ≈ 2 × 层数 × KV 头数 × 头维度 × 序列长度 × 字节数</text>
-  <text x="66" y="402" class="small">例：12 层 / 4 个 KV 头 / 64 维 / 4096 长度 / fp16 ≈ 48 MiB（单样本）</text>
+  <text x="66" y="374.9" class="small">显存 ≈ 2 × 层数 × KV 头数 × 头维度 × 序列长度 × 字节数</text>
+  <text x="66" y="403.8" class="small">例：12 层 / 4 个 KV 头 / 64 维 / 4096 长度 / fp16 ≈ 48 MiB（单样本）</text>
 </svg>

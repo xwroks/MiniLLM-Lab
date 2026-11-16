@@ -2,7 +2,7 @@
   <style>
     .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
     .t { font-size: 13px; fill: #5A6172; }
-    .s { font-size: 11px; fill: #6B7280; }
+    .s { font-size: 12px; fill: #6B7280; }
     .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -24; } }
@@ -16,20 +16,20 @@
   <text x="490" y="54" text-anchor="middle" class="s">日志给人看，退出码给机器看；发布三件事必须同时发生</text>
   
   <rect x="40" y="84" width="160" height="80" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
-    <text x="120" y="112" text-anchor="middle" class="t" font-weight="700">单元</text>
-    <text x="120" y="134" text-anchor="middle" class="s">边界函数</text>
+    <text x="120" y="112.8" text-anchor="middle" class="t" font-weight="700">单元</text>
+    <text x="120" y="142.8" text-anchor="middle" class="s">边界函数</text>
   <rect x="280" y="84" width="160" height="80" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.3s"/>
-    <text x="360" y="112" text-anchor="middle" class="t" font-weight="700">契约</text>
-    <text x="360" y="134" text-anchor="middle" class="s">退出码 / 422</text>
+    <text x="360" y="112.8" text-anchor="middle" class="t" font-weight="700">契约</text>
+    <text x="360" y="142.8" text-anchor="middle" class="s">退出码 / 422</text>
   <rect x="520" y="84" width="160" height="80" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.6s"/>
-    <text x="600" y="112" text-anchor="middle" class="t" font-weight="700">端到端</text>
-    <text x="600" y="134" text-anchor="middle" class="s">子进程 / TestClient</text>
+    <text x="600" y="112.8" text-anchor="middle" class="t" font-weight="700">端到端</text>
+    <text x="600" y="142.8" text-anchor="middle" class="s">子进程 / TestClient</text>
   <rect x="760" y="84" width="180" height="80" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" class="pulse" style="animation-delay:0.9s"/>
-    <text x="850" y="112" text-anchor="middle" class="t" font-weight="700">门禁</text>
-    <text x="850" y="134" text-anchor="middle" class="s">退出码 0 / 1</text>
+    <text x="850" y="112.8" text-anchor="middle" class="t" font-weight="700">门禁</text>
+    <text x="850" y="142.8" text-anchor="middle" class="s">退出码 0 / 1</text>
   <rect x="760" y="230" width="180" height="66" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:0.4s"/>
-    <text x="850" y="258" text-anchor="middle" class="t" font-weight="700">发布</text>
-    <text x="850" y="280" text-anchor="middle" class="s">版本 + 条目 + 标签</text>
+    <text x="850" y="251.8" text-anchor="middle" class="t" font-weight="700">发布</text>
+    <text x="850" y="281.8" text-anchor="middle" class="s">版本 + 条目 + 标签</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
     <line x1="202" y1="124" x2="276" y2="124" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="442" y1="124" x2="516" y2="124" marker-end="url(#a)" stroke="#94a3b8"/>

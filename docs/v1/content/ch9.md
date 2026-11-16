@@ -142,7 +142,7 @@ print(x.grad)  # 20.0（链式法则自动完成）
 
 <div class="code-ref">对应代码：labs/08_backprop.py</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/backprop-flow.svg" alt="前向传播与反向传播" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/backprop-flow.svg" alt="前向传播与反向传播" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">前向算预测和 loss，反向用链式法则把误差逐层传回去</figcaption>
 </figure>
 

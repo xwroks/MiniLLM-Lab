@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1300 752" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
-    .h { font-size: 15px; font-weight: 700; fill: #1A1F2E; }
-    .s { font-size: 12px; fill: #5A6172; }
-    .stage { font-size: 14px; font-weight: 700; }
+    .h { font-size: 18px; font-weight: 700; fill: #1A1F2E; }
+    .s { font-size: 16px; fill: #5A6172; }
+    .stage { font-size: 16px; font-weight: 700; }
     .flow { stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -22; } }
@@ -10,8 +10,8 @@
     @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
   </style>
   <rect width="1300" height="752" fill="#FAF8F5"/>
-  <text x="650" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">46 章学习路线：10 组主线 + 基础补强</text>
-  <text x="650" y="64" text-anchor="middle" class="s" font-size="13">从入门到可交付系统；侧栏 10 组主线与这张图一一对应，基础补强 B 见脚注</text>
+  <text x="650" y="38" text-anchor="middle" font-size="26" font-weight="700" fill="#1A1F2E">46 章学习路线：10 组主线 + 基础补强</text>
+  <text x="650" y="64" text-anchor="middle" class="s" font-size="16">从入门到可交付系统；侧栏 10 组主线与这张图一一对应，基础补强 B 见脚注</text>
 
   <g>
     <line x1="50" y1="128" x2="50" y2="642" stroke="#CBD5E1" stroke-width="2.5" class="flow" marker-end="url(#railArrow)"/>
@@ -21,56 +21,56 @@
     <circle cx="50" cy="625" r="7" fill="#4F46E5"/>
     <text x="72" y="168" class="stage" fill="#1D4ED8">基础</text>
     <text x="72" y="322" class="stage" fill="#B45309">模型</text>
-    <text x="72" y="476" class="stage" fill="#B91C1C" font-size="13">扩展与工程</text>
+    <text x="72" y="476" class="stage" fill="#B91C1C" font-size="16">扩展与工程</text>
     <text x="72" y="630" class="stage" fill="#4338CA">交付</text>
   </g>
 
   <g>
     <rect x="170" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
-    <text x="320" y="152" text-anchor="middle" class="h">入门 · 00–01</text>
-    <text x="320" y="176" text-anchor="middle" class="s">先跑通一次全流程</text>
+    <text x="320" y="148.3" text-anchor="middle" class="h">入门 · 00–01</text>
+    <text x="320" y="188.3" text-anchor="middle" class="s">先跑通一次全流程</text>
 
     <rect x="550" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" style="animation-delay:.2s"/>
-    <text x="700" y="152" text-anchor="middle" class="h">数学基础 · 02–05</text>
-    <text x="700" y="176" text-anchor="middle" class="s">向量 / 矩阵 / 梯度 / 概率</text>
+    <text x="700" y="148.3" text-anchor="middle" class="h">数学基础 · 02–05</text>
+    <text x="700" y="188.3" text-anchor="middle" class="s">向量 / 矩阵 / 梯度 / 概率</text>
 
     <rect x="930" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" style="animation-delay:.4s"/>
-    <text x="1080" y="152" text-anchor="middle" class="h">神经网络 · 06–10</text>
-    <text x="1080" y="176" text-anchor="middle" class="s">神经元 / 激活 / 反向传播</text>
+    <text x="1080" y="148.3" text-anchor="middle" class="h">神经网络 · 06–10</text>
+    <text x="1080" y="188.3" text-anchor="middle" class="s">神经元 / 激活 / 反向传播</text>
   </g>
 
   <g>
     <rect x="170" y="274" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.6s"/>
-    <text x="320" y="306" text-anchor="middle" class="h">语言模型演进 · 11–13</text>
-    <text x="320" y="330" text-anchor="middle" class="s">N-gram / 词向量 / RNN</text>
+    <text x="320" y="302.3" text-anchor="middle" class="h">语言模型演进 · 11–13</text>
+    <text x="320" y="342.3" text-anchor="middle" class="s">N-gram / 词向量 / RNN</text>
 
     <rect x="550" y="274" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.8s"/>
-    <text x="700" y="306" text-anchor="middle" class="h">Transformer 与分词 · 14–17</text>
-    <text x="700" y="330" text-anchor="middle" class="s">注意力 / 多头 / 分词</text>
+    <text x="700" y="302.3" text-anchor="middle" class="h">Transformer 与分词 · 14–17</text>
+    <text x="700" y="342.3" text-anchor="middle" class="s">注意力 / 多头 / 分词</text>
 
     <rect x="930" y="274" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:1s"/>
-    <text x="1080" y="306" text-anchor="middle" class="h">训练与推理 · 18–23</text>
-    <text x="1080" y="330" text-anchor="middle" class="s">预训练 / SFT / DPO / 推理</text>
+    <text x="1080" y="302.3" text-anchor="middle" class="h">训练与推理 · 18–23</text>
+    <text x="1080" y="342.3" text-anchor="middle" class="s">预训练 / SFT / DPO / 推理</text>
   </g>
 
   <g>
     <rect x="170" y="428" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
-    <text x="320" y="460" text-anchor="middle" class="h">全景与前沿 · 24–25</text>
-    <text x="320" y="484" text-anchor="middle" class="s">四代串讲 / 前沿方向</text>
+    <text x="320" y="456.3" text-anchor="middle" class="h">全景与前沿 · 24–25</text>
+    <text x="320" y="496.3" text-anchor="middle" class="s">四代串讲 / 前沿方向</text>
 
     <rect x="550" y="428" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.4s"/>
-    <text x="700" y="460" text-anchor="middle" class="h">评估与扩展 · 26–30</text>
-    <text x="700" y="484" text-anchor="middle" class="s">指标 / 微调 / RAG / Agent</text>
+    <text x="700" y="456.3" text-anchor="middle" class="h">评估与扩展 · 26–30</text>
+    <text x="700" y="496.3" text-anchor="middle" class="s">指标 / 微调 / RAG / Agent</text>
 
     <rect x="930" y="428" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.6s"/>
-    <text x="1080" y="460" text-anchor="middle" class="h">工程与项目 · 31–33</text>
-    <text x="1080" y="484" text-anchor="middle" class="s">量化 / 长上下文 / Capstone</text>
+    <text x="1080" y="456.3" text-anchor="middle" class="h">工程与项目 · 31–33</text>
+    <text x="1080" y="496.3" text-anchor="middle" class="s">量化 / 长上下文 / Capstone</text>
   </g>
 
   <g>
     <rect x="170" y="582" width="980" height="86" rx="12" fill="#ede9fe" stroke="#4F46E5" stroke-width="2" class="pulse" style="animation-delay:1.8s"/>
-    <text x="700" y="614" text-anchor="middle" class="h">MiniLLM-Lab设计与实现 · 34–43</text>
-    <text x="700" y="638" text-anchor="middle" class="s">需求 / 架构 / 最小可运行 / 数据管线 / 训练内核 / 检查点与恢复 / 评估与指标 / 推理服务 / 控制面 / 测试与发布</text>
+    <text x="700" y="610.3" text-anchor="middle" class="h">MiniLLM-Lab设计与实现 · 34–43</text>
+    <text x="700" y="650.3" text-anchor="middle" class="s">需求 / 架构 / 最小可运行 / 数据管线 / 训练内核 / 检查点与恢复 / 评估与指标 / 推理服务 / 控制面 / 测试与发布</text>
   </g>
 
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 960 460" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 13px; fill: #5A6172; }
-    .small { font-size: 11px; fill: #6B7280; }
+    .small { font-size: 12px; fill: #6B7280; }
     .flow { stroke-dasharray: 7 5; animation: flow 1.5s linear infinite; }
     .bar { transform-box: fill-box; transform-origin: left center; animation: grow 3s ease-in-out infinite alternate; }
     .glow { animation: glow 2s ease-in-out infinite; }
@@ -20,15 +20,15 @@
   <!-- tokens -->
   <g>
     <rect x="70" y="82" width="86" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6"/>
-    <text x="113" y="108" text-anchor="middle" font-size="14" fill="#1e40af">小猫</text>
+    <text x="113" y="105.9" text-anchor="middle" font-size="14" fill="#1e40af">小猫</text>
     <rect x="186" y="82" width="86" height="40" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
-    <text x="248" y="108" text-anchor="middle" font-size="14" fill="#5A6172">没有</text>
+    <text x="248" y="105.9" text-anchor="middle" font-size="14" fill="#5A6172">没有</text>
     <rect x="342" y="82" width="86" height="40" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
-    <text x="385" y="108" text-anchor="middle" font-size="14" fill="#5A6172">过</text>
+    <text x="385" y="105.9" text-anchor="middle" font-size="14" fill="#5A6172">过</text>
     <rect x="476" y="82" width="86" height="40" rx="8" fill="#dcfce7" stroke="#22c55e"/>
-    <text x="541" y="108" text-anchor="middle" font-size="14" fill="#166534">马路</text>
+    <text x="541" y="105.9" text-anchor="middle" font-size="14" fill="#166534">马路</text>
     <rect x="614" y="82" width="86" height="40" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
-    <text x="674" y="108" text-anchor="middle" font-size="14" fill="#92400e">它</text>
+    <text x="674" y="105.9" text-anchor="middle" font-size="14" fill="#92400e">它</text>
   </g>
 
   <!-- attention arrows -->
@@ -66,21 +66,21 @@
   </g>
 
   <!-- QKV / output -->
-  <rect x="90" y="360" width="120" height="52" rx="8" fill="#eef2ff" stroke="#4F46E5"/>
-  <text x="150" y="382" text-anchor="middle" class="label" font-weight="700">Q（它）</text>
-  <text x="150" y="400" text-anchor="middle" class="small">[1, 0]</text>
+  <rect x="90" y="359.11" width="120" height="53.78" rx="8" fill="#eef2ff" stroke="#4F46E5"/>
+  <text x="150" y="374.8" text-anchor="middle" class="label" font-weight="700">Q（它）</text>
+  <text x="150" y="404.8" text-anchor="middle" class="small">[1, 0]</text>
 
-  <rect x="290" y="360" width="150" height="52" rx="8" fill="#ecfdf5" stroke="#22c55e"/>
-  <text x="365" y="382" text-anchor="middle" class="label" font-weight="700">K（候选词）</text>
-  <text x="365" y="400" text-anchor="middle" class="small">q·k / √d → 分数</text>
+  <rect x="290" y="359.11" width="150" height="53.78" rx="8" fill="#ecfdf5" stroke="#22c55e"/>
+  <text x="365" y="374.8" text-anchor="middle" class="label" font-weight="700">K（候选词）</text>
+  <text x="365" y="404.8" text-anchor="middle" class="small">q·k / √d → 分数</text>
 
-  <rect x="520" y="360" width="120" height="52" rx="8" fill="#fef3c7" stroke="#f59e0b"/>
-  <text x="580" y="382" text-anchor="middle" class="label" font-weight="700">softmax</text>
-  <text x="580" y="400" text-anchor="middle" class="small">归一化成权重</text>
+  <rect x="520" y="359.11" width="120" height="53.78" rx="8" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="580" y="374.8" text-anchor="middle" class="label" font-weight="700">softmax</text>
+  <text x="580" y="404.8" text-anchor="middle" class="small">归一化成权重</text>
 
-  <rect x="720" y="360" width="150" height="52" rx="8" fill="#fee2e2" stroke="#ef4444"/>
-  <text x="795" y="382" text-anchor="middle" class="label" font-weight="700">加权求和 V</text>
-  <text x="795" y="400" text-anchor="middle" class="small">[0.67, 0.33]</text>
+  <rect x="720" y="359.11" width="150" height="53.78" rx="8" fill="#fee2e2" stroke="#ef4444"/>
+  <text x="795" y="374.8" text-anchor="middle" class="label" font-weight="700">加权求和 V</text>
+  <text x="795" y="404.8" text-anchor="middle" class="small">[0.67, 0.33]</text>
 
   <g class="glow">
     <circle cx="113" cy="102" r="28" fill="none" stroke="#3b82f6" stroke-width="2"/>

@@ -177,7 +177,7 @@
 </div><p>一个神经元 = <code>加权和 + 激活函数</code>。<code>torch.dot(x, w)</code> 算加权和，<code>relu</code> 把负值压成 0、正值保留。大模型就是把几百万个这样的神经元堆起来。</p>
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:820px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
 </figure>
 <div class="callout callout-tip" style="margin-top:18px">

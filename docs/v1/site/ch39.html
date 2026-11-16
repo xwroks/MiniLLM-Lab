@@ -137,7 +137,7 @@
 </table>
 <p>fp16 还要多存一个 GradScaler 状态，否则恢复后前几步的梯度尺度就变了。</p>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/design-recovery.svg" alt="检查点与恢复：五件套与原子写" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/design-recovery.svg" alt="检查点与恢复：五件套与原子写" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
 <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">检查点与恢复：五件套 + 原子写，恢复后逐位一致</figcaption>
 </figure>
 <h3>原子写：先临时文件，再替换</h3>
