@@ -4,12 +4,15 @@ Lab 18: Softmax 与概率
 实验目标：
 - 理解 softmax 如何把任意分数变成「加起来等于 1」的概率
 - 看到温度（temperature）如何改变概率分布的「锋利程度」
+- 用 Shannon 熵量化概率分布有多「分散」
 - 理解交叉熵为什么适合衡量「预测概率 vs 正确答案」
 - 比较贪心解码与按概率采样的区别
 
 用法：
     uv run python labs/18_softmax.py
 """
+
+import math
 
 import torch
 import torch.nn.functional as F
@@ -19,6 +22,12 @@ from _common import banner, check, configure_console_output, expect, key_points,
 def softmax_with_temperature(logits: torch.Tensor, temperature: float) -> torch.Tensor:
     """带温度的 softmax：T<1 更确定，T>1 更随机。"""
     return F.softmax(logits / temperature, dim=-1)
+
+
+def shannon_entropy(probs: torch.Tensor) -> float:
+    """Shannon 熵 H(p) = -Σ p log p：数值越大，概率分布越分散、越随机。"""
+    safe = probs.clamp_min(1e-12)
+    return float(-(probs * safe.log()).sum().item())
 
 
 def main():
@@ -42,14 +51,19 @@ def main():
     # [2] 温度
     print("[2] 温度 temperature：控制「坚定」还是「发散」")
     print()
-    print(f"  {'T':<6}{'苹果':>10}{'香蕉':>10}{'西瓜':>10}{'石头':>10}")
+    print(f"  {'T':<6}{'苹果':>10}{'香蕉':>10}{'西瓜':>10}{'石头':>10}{'熵':>10}")
     for temperature in (0.1, 1.0, 2.0):
         p = softmax_with_temperature(logits, temperature)
         row = "".join(f"{value:>10.2%}" for value in p.tolist())
-        print(f"  {temperature:<6.1f}{row}")
+        print(f"  {temperature:<6.1f}{row}{shannon_entropy(p):>10.4f}")
     print()
     print("  T 越小：最大概率越接近 100%，输出更稳定、更保守")
     print("  T 越大：分布越平，输出更多样，也更容易胡说")
+    print()
+    print("  熵（Shannon 熵）= -Σ p log p，衡量这个分布有多「分散」：")
+    print("  熵越大 = 概率越均匀 = 越随机；熵越小 = 概率越集中 = 越确定。")
+    print(f"  {len(words)} 个词完全均匀时熵最大 = log({len(words)}) = {math.log(len(words)):.4f}；")
+    print("  全部概率压在一个词上时熵 = 0。")
     print()
 
     # [3] 交叉熵
@@ -86,10 +100,20 @@ def main():
         < softmax_with_temperature(logits, 0.1).max().item(),
         "温度越高，最大概率越小（分布更平坦）",
     )
+    check(
+        shannon_entropy(softmax_with_temperature(logits, 0.1))
+        < shannon_entropy(softmax_with_temperature(logits, 2.0)),
+        "温度越高，熵越大（分布越分散）",
+    )
+    check(
+        abs(shannon_entropy(torch.full((4,), 0.25)) - math.log(4)) < 1e-6,
+        "均匀分布的熵 = log(4) ≈ 1.3863",
+    )
     expect(
         [
             "softmax 后的概率永远非负且总和为 1",
             "温度越低，最大概率越接近 1；温度越高，分布越平",
+            "熵越大表示分布越分散：均匀分布的熵 = log(词表大小)",
             "交叉熵只由「正确答案的概率」决定",
             "贪心输出永远一样，采样每次不同；温度低时采样接近贪心",
         ]
@@ -98,6 +122,7 @@ def main():
         [
             "softmax = 把分数变成概率的「归一化」",
             "温度 = 概率分布的「锐度旋钮」",
+            "熵 = 分布分散程度的量化指标，熵大 = 更随机",
             "交叉熵 = 让正确答案的概率尽量接近 1",
             "LLM 每生成一个 token，都要做一次 softmax + 采样",
         ]

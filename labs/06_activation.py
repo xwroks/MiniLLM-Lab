@@ -4,6 +4,7 @@ Lab 06: 激活函数——给神经网络注入非线性
 实验目标：
 - 理解为什么需要激活函数（没有它就是线性变换）
 - 对比 Sigmoid / Tanh / ReLU / GELU 四种激活函数
+- 用 ASCII 迷你曲线看清形状，用网格梯度看清梯度分布
 - 理解梯度消失问题
 - 知道 Transformer 用的是 GELU
 
@@ -11,8 +12,36 @@ Lab 06: 激活函数——给神经网络注入非线性
     uv run python labs/06_activation.py
 """
 
+import sys
+
 import torch
 from _common import banner, check, configure_console_output, expect, key_points, next_step
+
+BLOCKS = "▁▂▃▄▅▆▇█"
+ASCII_BLOCKS = ".:-=+*#%@"
+
+
+def curve_blocks() -> str:
+    """方块字符在 GBK 终端里会变乱码，编码不支持时退回 ASCII 字符。"""
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        BLOCKS.encode(encoding)
+    except (LookupError, UnicodeEncodeError):
+        return ASCII_BLOCKS
+    return BLOCKS
+
+
+def mini_curve(values: torch.Tensor) -> str:
+    """把一串数值画成迷你曲线：每个采样点一个字符，按自身最小/最大值归一化。"""
+    numbers = [float(value) for value in values]
+    blocks = curve_blocks()
+    lowest = min(numbers)
+    highest = max(numbers)
+    span = highest - lowest
+    if span == 0:
+        return blocks[0] * len(numbers)
+    levels = [round((number - lowest) / span * (len(blocks) - 1)) for number in numbers]
+    return "".join(blocks[level] for level in levels)
 
 
 def main():
@@ -35,7 +64,7 @@ def main():
     # [2] 四种激活函数对比
     print("[2] 四种激活函数对比")
     print()
-    x = torch.tensor([-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0])
+    x = torch.linspace(-6.0, 6.0, 21)  # 21 个等间距采样点，覆盖 [-6, 6]
 
     sigmoid = torch.sigmoid(x)
     tanh = torch.tanh(x)
@@ -48,6 +77,21 @@ def main():
         print(
             f"  {x[i]:6.1f} | {sigmoid[i]:8.4f} | {tanh[i]:8.4f} | {relu[i]:8.4f} | {gelu[i]:8.4f}"
         )
+    print()
+    print("  ASCII 迷你曲线（每列一个采样点，从左到右 x = -6 → 6）：")
+    for name, values in (
+        ("Sigmoid", sigmoid),
+        ("Tanh   ", tanh),
+        ("ReLU   ", relu),
+        ("GELU   ", gelu),
+    ):
+        low = float(values.min())
+        high = float(values.max())
+        print(f"    {name}: {mini_curve(values)}   取值范围 [{low:6.3f}, {high:6.3f}]")
+    print()
+    print("  每条曲线按自己的最小/最大值归一化：看形状，高度看后面的区间。")
+    print("  ReLU 一眼可见——负半轴贴地，正半轴是一条直线。")
+    print("  Sigmoid/Tanh 两端被压平（饱和），GELU 则是 ReLU 的平滑版。")
     print()
 
     # [3] 各激活函数特点
@@ -97,8 +141,40 @@ def main():
     print("  这就是 ReLU 成为默认选择的原因：简单且不会梯度消失。")
     print()
 
-    # [6] 大模型用什么
-    print("[6] 大模型用什么激活函数？")
+    # [6] 在网格上批量算梯度
+    print("[6] 在网格上批量算梯度（一次 backward 拿到 21 个点的梯度）")
+    print()
+    grid_grads = {}
+    for name, fn in (
+        ("Sigmoid", torch.sigmoid),
+        ("Tanh", torch.tanh),
+        ("ReLU", torch.relu),
+        ("GELU", torch.nn.functional.gelu),
+    ):
+        leaf = x.clone().requires_grad_(True)
+        fn(leaf).sum().backward()
+        grid_grads[name] = leaf.grad
+    print(f"  {'输入':>6} | {'Sigmoid':>10} | {'Tanh':>10} | {'ReLU':>10} | {'GELU':>10}")
+    print(f"  {'-' * 6}-+-{'-' * 10}-+-{'-' * 10}-+-{'-' * 10}-+-{'-' * 10}")
+    for idx in (0, 5, 10, 15, 20):
+        row = "".join(
+            f" | {grid_grads[name][idx]:10.6f}" for name in ("Sigmoid", "Tanh", "ReLU", "GELU")
+        )
+        print(f"  {x[idx]:6.1f}{row}")
+    print()
+    print("  梯度迷你曲线（同样按各自范围归一化）：")
+    for name in ("Sigmoid", "Tanh", "ReLU", "GELU"):
+        grads = grid_grads[name]
+        low = float(grads.min())
+        high = float(grads.max())
+        print(f"    {name:<8}: {mini_curve(grads)}   取值范围 [{low:7.4f}, {high:7.4f}]")
+    print()
+    print("  Sigmoid/Tanh 的梯度在两端趋近 0（这就是梯度消失），")
+    print("  ReLU 的梯度在负半轴恒为 0、正半轴恒为 1，GELU 则处处平滑。")
+    print()
+
+    # [7] 大模型用什么
+    print("[7] 大模型用什么激活函数？")
     print()
     print("  GPT 系列: GELU")
     print("  LLaMA 系列: SwiGLU（GELU的变体，效果更好）")
@@ -110,21 +186,35 @@ def main():
 
     # 自检
     # 自校验：激活函数的关键性质
-    check(abs(sigmoid[3].item() - 0.5) < 1e-6, "sigmoid(0) = 0.5")
-    check(relu[0].item() == 0.0 and relu[-1].item() == 2.0, "ReLU 负半轴归零、正半轴原样")
+    zero_index = int((x == 0.0).nonzero().item())
+    check(abs(sigmoid[zero_index].item() - 0.5) < 1e-6, "sigmoid(0) = 0.5")
+    check(
+        relu[0].item() == 0.0 and relu[-1].item() == x[-1].item(),
+        "ReLU 负半轴归零、正半轴原样",
+    )
     check(abs(x_large.grad.item() - 0.0000454) < 1e-5, "sigmoid(10) 处梯度趋近 0")
+    check(
+        grid_grads["ReLU"][-1].item() > 0.9,
+        "网格上 ReLU 正半轴的梯度约为 1",
+    )
+    check(
+        grid_grads["Sigmoid"][zero_index].item() > grid_grads["Sigmoid"][0].item(),
+        "网格上 Sigmoid 的梯度在 x=0 处最大，两端更小",
+    )
     expect(
         [
             "没有激活函数，多层网络等价于一层",
             "Sigmoid/Tanh 有梯度消失问题",
             "ReLU 简单高效，正区间梯度恒为1",
             "GELU 是 Transformer 的标准选择",
+            "ASCII 迷你曲线能一眼看出形状，网格梯度能看出梯度在哪",
         ]
     )
     key_points(
         [
             "激活函数 = 非线性的来源",
             "选择激活函数会影响训练稳定性和效果",
+            "迷你曲线看形状，网格梯度看训练信号往哪传",
             "大模型普遍使用 GELU 或其变体",
         ]
     )

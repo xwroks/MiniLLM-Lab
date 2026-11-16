@@ -3,7 +3,7 @@ Lab 07: 损失函数——模型用什么标准衡量对错
 
 实验目标：
 - 理解损失函数就是模型的扣分标准
-- 对比 MSE（回归）和交叉熵（分类）
+- 对比 MSE（回归）和 MAE（回归）
 - 理解为什么大模型用交叉熵
 - 看到损失如何指导梯度下降
 
@@ -47,8 +47,35 @@ def main():
     print("  适用场景：预测房价、温度、年龄等连续数值。")
     print()
 
-    # [3] 交叉熵：分类任务的损失
-    print("[3] 交叉熵——预测类别时用")
+    # [3] MAE：回归任务的另一种损失
+    print("[3] MAE（平均绝对误差）——大错误按差值本身惩罚")
+    print()
+    print("  公式：MAE = 平均|预测值 - 真实值|")
+    print()
+    abs_error = (pred - target).abs()
+    mae = F.l1_loss(pred, target)
+    print(f"  预测值: {pred.tolist()}")
+    print(f"  真实值: {target.tolist()}")
+    print(f"  绝对误差: {abs_error.tolist()}")
+    print(f"  MAE = (0.5 + 0.5 + 0.2)/3 = {mae.item():.4f}")
+    print()
+    print(f"  同一批预测：MSE = {mse.item():.4f}，MAE = {mae.item():.4f}")
+    print("  （这批误差都不到 1，平方之后变小，所以这里 MSE < MAE）")
+    print()
+    print("  真正的差别在大错误上。把第一个预测从 2.5 改成 10.0：")
+    big_pred = torch.tensor([10.0, 0.5, 1.8])
+    big_mse = F.mse_loss(big_pred, target)
+    big_mae = F.l1_loss(big_pred, target)
+    print(f"    预测值: {big_pred.tolist()}")
+    print(f"    MSE = {big_mse.item():.4f}（平方后被放大）")
+    print(f"    MAE = {big_mae.item():.4f}（只按差值本身惩罚）")
+    print()
+    print("  MAE 对异常值更鲁棒，但 0 点不可导；MSE 处处可导，训练更稳。")
+    print("  大模型做的是分类，用的是交叉熵，不是这两种。")
+    print()
+
+    # [4] 交叉熵：分类任务的损失
+    print("[4] 交叉熵——预测类别时用")
     print()
     print("  大模型预测下一个词，就是分类任务（词表里选一个词）。")
     print("  所以大模型用交叉熵损失！")
@@ -68,8 +95,8 @@ def main():
     print(f"  交叉熵损失: {ce.item():.4f}")
     print()
 
-    # [4] 手算交叉熵验证
-    print("[4] 手算验证第一个样本")
+    # [5] 手算交叉熵验证
+    print("[5] 手算验证第一个样本")
     print()
     probs = F.softmax(logits[0], dim=0)
     correct_prob = probs[targets[0]].item()
@@ -82,8 +109,8 @@ def main():
     print("  （3个样本平均后就是总loss，和上面一致）")
     print()
 
-    # [5] MSE vs 交叉熵
-    print("[5] 为什么分类不用 MSE？")
+    # [6] MSE vs 交叉熵
+    print("[6] 为什么分类不用 MSE？")
     print()
     print("  MSE 假设误差是正态分布，适合回归。")
     print("  交叉熵假设输出是概率分布，适合分类。")
@@ -94,8 +121,8 @@ def main():
     print("  - 交叉熵对错误预测的惩罚更合理")
     print()
 
-    # [6] 损失如何指导训练
-    print("[6] 损失如何指导梯度下降")
+    # [7] 损失如何指导训练
+    print("[7] 损失如何指导梯度下降")
     print()
     print("  完整流程：")
     print("  1. 前向传播：输入 → 模型 → 预测")
@@ -107,8 +134,8 @@ def main():
     print("  损失是整个训练的指挥棒：它告诉模型哪里错了，错多少。")
     print()
 
-    # [7] 大模型的损失
-    print("[7] 大模型的损失")
+    # [8] 大模型的损失
+    print("[8] 大模型的损失")
     print()
     print("  GPT训练时，每个位置都要预测下一个词：")
     print("  输入: 人工智 → 预测: 能")
@@ -122,6 +149,8 @@ def main():
     # 自检
     # 自校验：MSE 手算与 PyTorch 一致
     check(abs(mse.item() - 0.18) < 1e-6, "MSE = 0.18")
+    check(abs(mae.item() - 0.4) < 1e-6, "MAE = 0.4（平均绝对误差与手算一致）")
+    check(big_mse.item() > big_mae.item(), "大误差时 MSE > MAE（平方放大了惩罚）")
     check(
         abs(manual_ce - F.cross_entropy(logits[0:1], targets[0:1]).item()) < 1e-6,
         "手算交叉熵与该样本的 PyTorch 值一致",
@@ -131,6 +160,7 @@ def main():
         [
             "损失函数 = 模型的扣分标准",
             "MSE 用于回归（预测数字），交叉熵用于分类（预测类别）",
+            "MAE 也是回归损失：对异常值更鲁棒，但 0 点不可导",
             "大模型是分类任务，用交叉熵",
             "损失指导梯度下降，让模型不断改进",
         ]
