@@ -47,6 +47,19 @@
   37 张 SVG 的字号同步上调（标题约 20→25px、框内主文字约 12→17px、辅助文字约 10→15px），
   框内多行文字重新排布基线并整体居中，装不下时对称加高方框；目标是把图里最小的有效
   字号从 7~9px 提到 12px 以上，正文里一眼能看清。
+- **图示可读性细节修复**：逐张复核 38 张图后修掉「看得清但读不准」的一批问题——
+  ① 辅助文字与注释颜色由 `#6B7280` / `#d97706` / `#94a3b8` 提为 `#4B5563` /
+  `#B45309` / `#5A6172`（最低对比度从 2.3:1 提到 4.5:1 以上）；② `gradient-descent`
+  的「起点」标注不再被 loss 曲线穿过、公式框不再遮住曲线右端；
+  `transformer-overview` 的竖排标注不再被虚线压字；③ `eval-threshold` 图例移到右下，
+  不再被 recall 曲线划掉，`design-control` 的「非法转移」不再被竖虚线穿过；
+  ④ `attention-weights` 的条形长度与 `0.67 / 0.33` 标注改为等比，并补上主语；
+  `dpo-flow` 四个箭头端点分开，不再糊成灰块；⑤ `generation-loop` 的脚注原本误用了
+  `sliding-window` 的文案，已改回 KV Cache 的说明；⑥ `design-layers` 去掉左侧大片空白，
+  `sliding-window` 的标题/脚注与图形对齐；⑦ `learning-map`、`generation-loop`、
+  `moe-routing`、`multihead-split`、`training-stages`、`residual-layernorm`、
+  `transformer-overview` 再抬一档字号，`model-evolution`、`design-runnable`、
+  `generation-loop`、`learning-map` 加宽方框消除文字溢出。
 
 ### 未改动（刻意保留）
 

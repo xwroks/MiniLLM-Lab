@@ -2,7 +2,7 @@
   <style>
     .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
     .t { font-size: 14px; fill: #5A6172; }
-    .s { font-size: 12px; fill: #6B7280; }
+    .s { font-size: 12px; fill: #4B5563; }
     .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -24; } }
@@ -19,10 +19,10 @@
     <text x="115" y="106.2" text-anchor="middle" class="t" font-weight="700">参数</text>
     <text x="115" y="137.3" text-anchor="middle" class="s">字符串 → 结构化</text>
     <text x="115" y="166.2" text-anchor="middle" class="s">argparse</text>
-  <rect x="240" y="89.7" width="150" height="84.6" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.3s"/>
-    <text x="315" y="106.2" text-anchor="middle" class="t" font-weight="700">CLI</text>
-    <text x="315" y="137.3" text-anchor="middle" class="s">子命令分发</text>
-    <text x="315" y="166.2" text-anchor="middle" class="s">doctor / prepare / train</text>
+  <rect x="240" y="89.7" width="168" height="84.6" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.3s"/>
+    <text x="324" y="106.2" text-anchor="middle" class="t" font-weight="700">CLI</text>
+    <text x="324" y="137.3" text-anchor="middle" class="s">子命令分发</text>
+    <text x="324" y="166.2" text-anchor="middle" class="s">doctor / prepare / train</text>
   <rect x="440" y="89.7" width="150" height="84.6" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.6s"/>
     <text x="515" y="106.2" text-anchor="middle" class="t" font-weight="700">配置</text>
     <text x="515" y="137.3" text-anchor="middle" class="s">默认 + 覆盖 + 校验</text>
@@ -37,7 +37,7 @@
     <text x="915" y="166.2" text-anchor="middle" class="s">1 门禁 / 2 参数</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
     <line x1="190" y1="132" x2="236" y2="132" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="390" y1="132" x2="436" y2="132" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="408" y1="132" x2="436" y2="132" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="590" y1="132" x2="636" y2="132" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="790" y1="132" x2="836" y2="132" marker-end="url(#a)" stroke="#94a3b8"/>
   </g>

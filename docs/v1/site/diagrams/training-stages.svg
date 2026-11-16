@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 880 340" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 13px; fill: #5A6172; }
-    .small { font-size: 11px; fill: #6B7280; }
+    .small { font-size: 12px; fill: #4B5563; }
     .flow { stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3.4s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -22; } }

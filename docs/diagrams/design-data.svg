@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1120 300" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .h { font-size: 22px; font-weight: 700; fill: #1A1F2E; }
-    .t { font-size: 15px; fill: #5A6172; }
-    .s { font-size: 14px; fill: #6B7280; }
+    .t { font-size: 17px; fill: #5A6172; }
+    .s { font-size: 16px; fill: #4B5563; }
     .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -24; } }

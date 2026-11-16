@@ -65,6 +65,6 @@
   <!-- moving probe -->
   <g class="drift">
     <line x1="140" y1="340" x2="350" y2="290" stroke="#f59e0b" stroke-width="0.75" stroke-dasharray="4 4"/>
-    <text x="356" y="288" class="label" fill="#d97706">方向越一致，点积越大</text>
+    <text x="356" y="288" class="label" fill="#B45309">方向越一致，点积越大</text>
   </g>
 </svg>

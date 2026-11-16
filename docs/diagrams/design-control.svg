@@ -2,7 +2,7 @@
   <style>
     .h { font-size: 21px; font-weight: 700; fill: #1A1F2E; }
     .t { font-size: 14px; fill: #5A6172; }
-    .s { font-size: 13px; fill: #6B7280; }
+    .s { font-size: 13px; fill: #4B5563; }
     .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -24; } }
@@ -41,7 +41,7 @@
     <line x1="530" y1="158" x2="530" y2="246" marker-end="url(#a)" stroke="#94a3b8"/>
     <path d="M110,158 C110,220 950,220 950,158" marker-end="url(#r)" stroke="#ef4444"/>
   </g>
-  <text x="530" y="238" text-anchor="middle" class="s" fill="#ef4444">非法转移 ×</text>
+  <text x="546" y="238" text-anchor="start" class="s" fill="#ef4444">非法转移 ×</text>
   <defs>
     <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker>
     <marker id="r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#ef4444"/></marker>

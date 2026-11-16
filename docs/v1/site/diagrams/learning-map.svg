@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1300 752" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
-    .h { font-size: 18px; font-weight: 700; fill: #1A1F2E; }
-    .s { font-size: 16px; fill: #5A6172; }
-    .stage { font-size: 16px; font-weight: 700; }
+    .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
+    .s { font-size: 18px; fill: #5A6172; }
+    .stage { font-size: 18px; font-weight: 700; }
     .flow { stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -22; } }
@@ -11,7 +11,7 @@
   </style>
   <rect width="1300" height="752" fill="#FAF8F5"/>
   <text x="650" y="38" text-anchor="middle" font-size="26" font-weight="700" fill="#1A1F2E">46 章学习路线：10 组主线 + 基础补强</text>
-  <text x="650" y="64" text-anchor="middle" class="s" font-size="16">从入门到可交付系统；侧栏 10 组主线与这张图一一对应，基础补强 B 见脚注</text>
+  <text x="650" y="64" text-anchor="middle" class="s" font-size="18">从入门到可交付系统；侧栏 10 组主线与这张图一一对应，基础补强 B 见脚注</text>
 
   <g>
     <line x1="50" y1="128" x2="50" y2="642" stroke="#CBD5E1" stroke-width="2.5" class="flow" marker-end="url(#railArrow)"/>
@@ -21,7 +21,7 @@
     <circle cx="50" cy="625" r="7" fill="#4F46E5"/>
     <text x="72" y="168" class="stage" fill="#1D4ED8">基础</text>
     <text x="72" y="322" class="stage" fill="#B45309">模型</text>
-    <text x="72" y="476" class="stage" fill="#B91C1C" font-size="16">扩展与工程</text>
+    <text x="72" y="476" class="stage" fill="#B91C1C" font-size="18">扩展与工程</text>
     <text x="72" y="630" class="stage" fill="#4338CA">交付</text>
   </g>
 
@@ -68,7 +68,7 @@
   </g>
 
   <g>
-    <rect x="170" y="582" width="980" height="86" rx="12" fill="#ede9fe" stroke="#4F46E5" stroke-width="2" class="pulse" style="animation-delay:1.8s"/>
+    <rect x="170" y="582" width="1060" height="86" rx="12" fill="#ede9fe" stroke="#4F46E5" stroke-width="2" class="pulse" style="animation-delay:1.8s"/>
     <text x="700" y="610.3" text-anchor="middle" class="h">MiniLLM-Lab设计与实现 · 34–43</text>
     <text x="700" y="650.3" text-anchor="middle" class="s">需求 / 架构 / 最小可运行 / 数据管线 / 训练内核 / 检查点与恢复 / 评估与指标 / 推理服务 / 控制面 / 测试与发布</text>
   </g>

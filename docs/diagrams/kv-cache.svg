@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 860 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 13px; fill: #5A6172; }
-    .small { font-size: 12px; fill: #6B7280; }
+    .small { font-size: 12px; fill: #4B5563; }
     .tok { opacity: 0; animation: tokIn 6s ease-in-out infinite; }
     .cell { opacity: .12; animation: cellIn 6s ease-in-out infinite; }
     .arrow { stroke-dasharray: 6 5; animation: flow 1.6s linear infinite; }

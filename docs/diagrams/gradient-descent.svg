@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 820 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 13px; fill: #5A6172; }
-    .note { font-size: 12px; fill: #6B7280; }
+    .note { font-size: 12px; fill: #4B5563; }
     .trail { stroke-dasharray: 5 5; animation: flow 1.4s linear infinite; }
     @keyframes pulse { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
     @keyframes flow { to { stroke-dashoffset: -20; } }
@@ -47,12 +47,12 @@
   <circle cx="420" cy="360" r="5" fill="#ef4444" opacity=".55"/>
 
   <!-- labels -->
-  <text x="120" y="198" class="note">起点：梯度大，步子大</text>
+  <text x="95" y="135" class="note">起点：梯度大，步子大</text>
   <text x="392" y="392" class="note">谷底：梯度≈0，自动减速</text>
   <text x="600" y="198" class="note">方向始终是 -dL/dw</text>
 
-  <rect x="530" y="83.43" width="250" height="87.14" rx="10" fill="#ffffff" stroke="#E2DED7"/>
-  <text x="548" y="99.1" class="label">更新公式：</text>
-  <text x="548" y="131.3" font-size="14" font-weight="700" fill="#4338ca">w ← w − lr × dL/dw</text>
-  <text x="548" y="162.4" class="note">lr 太大：跨过谷底；lr 太小：走不动</text>
+  <rect x="470" y="83.43" width="250" height="87.14" rx="10" fill="#ffffff" stroke="#E2DED7"/>
+  <text x="488" y="99.1" class="label">更新公式：</text>
+  <text x="488" y="131.3" font-size="14" font-weight="700" fill="#4338ca">w ← w − lr × dL/dw</text>
+  <text x="488" y="162.4" class="note">lr 太大：跨过谷底；lr 太小：走不动</text>
 </svg>

@@ -47,10 +47,10 @@
   <circle cx="635" cy="96" r="4" fill="#f59e0b"/>
   <circle cx="740" cy="60" r="4" fill="#f59e0b"/>
 
-  <line x1="560" y1="70" x2="600" y2="70" stroke="#3b82f6" stroke-width="2.5"/>
-  <text class="legend" x="608" y="74">precision</text>
-  <line x1="560" y1="94" x2="600" y2="94" stroke="#f59e0b" stroke-width="2.5"/>
-  <text class="legend" x="608" y="98">recall</text>
+  <line x1="560" y1="180" x2="600" y2="180" stroke="#3b82f6" stroke-width="2.5"/>
+  <text class="legend" x="608" y="184">precision</text>
+  <line x1="560" y1="204" x2="600" y2="204" stroke="#f59e0b" stroke-width="2.5"/>
+  <text class="legend" x="608" y="208">recall</text>
 
   <text class="note" x="110" y="298">阈值越严格（左），precision 高、recall 低；阈值越宽松（右），两者反向。</text>
 </svg>

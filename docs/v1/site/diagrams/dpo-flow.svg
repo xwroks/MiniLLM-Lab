@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 880 470" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
   <style>
     .label { font-size: 12px; fill: #5A6172; }
-    .small { font-size: 11px; fill: #6B7280; }
+    .small { font-size: 11px; fill: #4B5563; }
     .flow { stroke-dasharray: 6 5; animation: flow 1.7s linear infinite; }
     .pulse { animation: pulse 3s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -22; } }
@@ -51,10 +51,10 @@
     <path d="M 172 128 L 216 165" marker-end="url(#a)"/>
     <path d="M 172 334 L 216 301" marker-end="url(#a)"/>
     <path d="M 172 344 L 216 381" marker-end="url(#a)"/>
-    <path d="M 372 83 L 446 207" marker-end="url(#a)"/>
-    <path d="M 372 163 L 446 219" marker-end="url(#a)"/>
-    <path d="M 372 299 L 446 231" marker-end="url(#a)"/>
-    <path d="M 372 379 L 446 243" marker-end="url(#a)"/>
+    <path d="M 372 83 L 446 200" marker-end="url(#a)"/>
+    <path d="M 372 163 L 446 220" marker-end="url(#a)"/>
+    <path d="M 372 299 L 446 240" marker-end="url(#a)"/>
+    <path d="M 372 379 L 446 260" marker-end="url(#a)"/>
     <path d="M 642 231 L 676 231" marker-end="url(#a)"/>
   </g>
   <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
