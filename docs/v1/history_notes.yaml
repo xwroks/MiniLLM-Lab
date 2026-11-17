@@ -509,3 +509,8 @@
   date: null
   sha: null
   note: 项目更名为 MiniLLM-Lab，发行名与 CLI 同步更名，旧命令名保留为弃用别名；教程图示可读性与站点产物结构调整
+
+- version: "1.26.54"
+  date: null
+  sha: null
+  note: 新增 13 张缺图并为 5 张静止图补动画，外链图统一 figure 写法；lab 06/07/18 增补自检曲线

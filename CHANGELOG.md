@@ -9,10 +9,11 @@
 > **教程版本说明（2026-10-24）**：教程版本史已重置，当前 v1 为唯一维护基线；
 > 旧版教程与 v1/v2 双轨记录不再保留。
 
-## [Unreleased]
+## [1.26.54] - 2026-11-17
 
 ### 变更
 
+- 新增 13 张缺图并为 5 张静止图补动画，外链图统一 figure 写法；lab 06/07/18 增补自检曲线
 - **补齐缺图**：为原本只有文字或内联静态图的章节新增 13 张自带动画的 SVG
   （`docs/diagrams/`）：`loss-curves`（第 08 章）、`activation-gradients`（第 07 章）、
   `optimizer-comparison`（第 04 章与基础卷）、`softmax-crossentropy`（第 05 章）、
