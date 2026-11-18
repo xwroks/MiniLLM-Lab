@@ -109,8 +109,9 @@
             label: "解码器看得见",
             color: "#3B82F6",
             size: 0.07,
-            points: data.visible.map(function (cell, index) {
-              return place(cell, 0, index === 0 ? "解码器看得见" : null);
+            points: data.visible.map(function (cell) {
+              /* 蓝/红两层由下方 callout 说明；两层首点的标签几乎重合，不再重复标注。 */
+              return place(cell, 0, null);
             }),
           },
           {
@@ -119,8 +120,8 @@
             label: "解码器被挡住",
             color: "#DC2626",
             size: 0.07,
-            points: data.masked.map(function (cell, index) {
-              return place(cell, 0, index === 0 ? "解码器被挡住" : null);
+            points: data.masked.map(function (cell) {
+              return place(cell, 0, null);
             }),
           },
           {

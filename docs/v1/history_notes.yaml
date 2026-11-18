@@ -634,3 +634,8 @@
   date: null
   sha: null
   note: 修复运行时三档图：纵轴上限盖住序列长度，两柱并排不再叠在一起
+
+- version: "1.26.79"
+  date: null
+  sha: null
+  note: 清理 3D 图重复/重叠的点标签：MoE 专家与注意力掩码层

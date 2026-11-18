@@ -116,7 +116,9 @@
           label: "被选中的专家",
           color: "#DC2626",
           size: 0.075,
-          points: [[target[0], target[1], target[2], "专家 " + index]],
+          /* 专家点本身已有「专家 N」标签，这里不要再加一个：
+             两个标签完全重合，会糊成一团。 */
+          points: [[target[0], target[1], target[2]]],
         });
       });
       return { marks: marks };
