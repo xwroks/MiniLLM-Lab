@@ -639,3 +639,8 @@
   date: null
   sha: null
   note: 清理 3D 图重复/重叠的点标签：MoE 专家与注意力掩码层
+
+- version: "1.26.80"
+  date: null
+  sha: null
+  note: 提示框改为点击圆点显示、鼠标离开圆点收起；初始化隐藏

@@ -61,7 +61,8 @@
     var marksById = {};
     var progress = {};
     var annotationOn = {};
-    var calloutOn = {};
+    /* 提示框改为交互显示：初始化不显示，点中圆点才出现，鼠标离开圆点就收起。 */
+    var activeCallout = null;
     var focusId = null;
     var insetNode = null;
     var anchors = [];
@@ -231,6 +232,8 @@
     }
 
     function drawAnnotations(scale) {
+      /* 注解圆点的世界坐标每帧重建：点击判定与引线都用它。 */
+      anchorPoints = {};
       (spec.annotations || []).forEach(function (annotation) {
         if (!annotationOn[annotation.id]) {
           hideAnnotation(annotation.id);
@@ -261,10 +264,8 @@
         var marker = new THREE.Mesh(geometry, material);
         marker.position.copy(toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2])));
         scene.add(marker);
-        if (calloutOn[annotation.id]) {
-          /* 提示框进底部注解栏；引线每帧按投影重画，旋转时始终指着球点。 */
-          anchorPoints[annotation.id] = marker.position.clone();
-        }
+        /* 每个注解圆点都可点击；只有当前点开的那个画提示框与引线。 */
+        anchorPoints[annotation.id] = marker.position.clone();
       });
     }
 
@@ -298,7 +299,8 @@
     function placeCallouts() {
       var entries = [];
       (spec.annotations || []).forEach(function (annotation) {
-        if (!calloutOn[annotation.id]) {
+        if (annotation.id !== activeCallout) {
+          hideAnnotation(annotation.id);
           return;
         }
         var world = anchorPoints[annotation.id];
@@ -373,6 +375,10 @@
       var line = leaders.querySelector('[data-id="' + id + '"]');
       if (line) {
         line.style.display = "none";
+      }
+      /* 收起后清掉横向槽位：下次点开时气泡重新排到圆点正下方。 */
+      if (slots[id] != null) {
+        delete slots[id];
       }
     }
 
@@ -491,8 +497,6 @@
         });
       } else if (step.do === "mark") {
         annotationOn[step.id] = value > 0;
-      } else if (step.do === "callout") {
-        calloutOn[step.id] = value > 0;
       } else if (step.do === "focus") {
         focusId = (step.series || [])[0] || null;
       } else if (step.do === "inset") {
@@ -509,7 +513,51 @@
     var lastX = 0;
     var lastY = 0;
     canvas.style.cursor = "grab";
+
+    /* 点中注解圆点的判定半径（CSS 像素）。 */
+    var HIT_RADIUS = 18;
+
+    function hitAnnotation(event) {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        return null;
+      }
+      var px = (event.clientX - rect.left) * (plotWidth() / rect.width);
+      var py = (event.clientY - rect.top) * (stage.clientHeight / rect.height);
+      var best = null;
+      var bestDist = HIT_RADIUS;
+      Object.keys(anchorPoints).forEach(function (id) {
+        var projected = anchorPoints[id].clone().project(camera);
+        if (projected.z > 1) {
+          return;
+        }
+        var x = (projected.x * 0.5 + 0.5) * plotWidth();
+        var y = plotTop() + (-projected.y * 0.5 + 0.5) * plotHeight();
+        var dx = px - x;
+        var dy = py - y;
+        var distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance <= bestDist) {
+          bestDist = distance;
+          best = id;
+        }
+      });
+      return best;
+    }
+
     canvas.addEventListener("pointerdown", function (event) {
+      /* 点在注解圆点上：显示提示框，不进入拖拽（否则旋转会把点移离鼠标）。 */
+      var id = hitAnnotation(event);
+      if (id) {
+        activeCallout = id;
+        canvas.style.cursor = "pointer";
+        render();
+        return;
+      }
+      /* 点空白处同样收起（触摸设备没有「鼠标移开」这一事件）。 */
+      if (activeCallout) {
+        activeCallout = null;
+        render();
+      }
       dragging = true;
       lastX = event.clientX;
       lastY = event.clientY;
@@ -517,22 +565,39 @@
       canvas.style.cursor = "grabbing";
     });
     canvas.addEventListener("pointermove", function (event) {
-      if (!dragging) {
-        return;
+      if (dragging) {
+        var dx = event.clientX - lastX;
+        var dy = event.clientY - lastY;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        var offset = camera.position.clone().sub(target);
+        var spherical = new THREE.Spherical().setFromVector3(offset);
+        spherical.theta -= dx * 0.008;
+        spherical.phi = THREE.MathUtils.clamp(
+          spherical.phi - dy * 0.008, 0.15, Math.PI - 0.15
+        );
+        camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
+        camera.lookAt(target);
+        render();
       }
-      var dx = event.clientX - lastX;
-      var dy = event.clientY - lastY;
-      lastX = event.clientX;
-      lastY = event.clientY;
-      var offset = camera.position.clone().sub(target);
-      var spherical = new THREE.Spherical().setFromVector3(offset);
-      spherical.theta -= dx * 0.008;
-      spherical.phi = THREE.MathUtils.clamp(
-        spherical.phi - dy * 0.008, 0.15, Math.PI - 0.15
-      );
-      camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
-      camera.lookAt(target);
-      render();
+      var id = hitAnnotation(event);
+      /* 鼠标离开当前圆点：立刻收起提示框。 */
+      if (activeCallout && id !== activeCallout) {
+        activeCallout = null;
+        render();
+      }
+      if (!dragging) {
+        canvas.style.cursor = id ? "pointer" : "grab";
+      }
+    });
+    canvas.addEventListener("pointerleave", function () {
+      if (activeCallout) {
+        activeCallout = null;
+        render();
+      }
+      if (!dragging) {
+        canvas.style.cursor = "grab";
+      }
     });
     function endDrag() {
       dragging = false;
@@ -550,6 +615,11 @@
       camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
       camera.lookAt(target);
       render();
+      /* 缩放后圆点可能已经不在鼠标下：同样收起提示框。 */
+      if (activeCallout && hitAnnotation(event) !== activeCallout) {
+        activeCallout = null;
+        render();
+      }
     }, { passive: false });
 
     resize();

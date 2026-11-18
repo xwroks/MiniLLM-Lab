@@ -64,6 +64,8 @@
       { at: 3200, do: "callout", id: "one" },
       { at: 3800, do: "mark", id: "zero-b" },
       { at: 4200, do: "callout", id: "zero-b" },
+      /* 四个角点都要有可点击的标记；这一个原先漏了 mark 步骤。 */
+      { at: 4400, do: "mark", id: "one-b" },
       { at: 4800, do: "inset" },
     ],
     prepare: function (data) {

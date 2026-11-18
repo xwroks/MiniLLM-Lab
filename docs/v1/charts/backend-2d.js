@@ -51,7 +51,10 @@
     var marks = prepared.marks || [];
     var progress = {};
     var annotationOn = {};
-    var calloutOn = {};
+    /* 提示框改为交互显示：初始化不显示，点中圆点才出现，鼠标离开圆点就收起。 */
+    var activeCallout = null;
+    /* 可点击的注解圆点：id -> 画布坐标（与鼠标事件同一套 CSS 像素坐标）。 */
+    var markerPoints = {};
     var focusId = null;
     var insetNode = null;
     var marksById = {};
@@ -412,6 +415,7 @@
 
     function drawAnnotations(scale) {
       var calloutItems = [];
+      markerPoints = {};
       (spec.annotations || []).forEach(function (annotation) {
         if (!annotationOn[annotation.id]) {
           hideAnnotation(annotation.id);
@@ -443,12 +447,23 @@
         marker.position.set(scale.x(point[0]), scale.y(point[1]), 1);
         scene.add(marker);
 
-        if (calloutOn[annotation.id]) {
+        /* 每个注解圆点都可点击；只有当前点开的那个显示提示框。 */
+        markerPoints[annotation.id] = {
+          x: scale.x(point[0]),
+          y: scale.y(point[1]),
+        };
+        if (activeCallout === annotation.id) {
           calloutItems.push({
             annotation: annotation,
             px: scale.x(point[0]),
             py: scale.y(point[1]),
           });
+        }
+      });
+      /* 同一时刻只显示一个提示框：其余的全部收起。 */
+      (spec.annotations || []).forEach(function (annotation) {
+        if (annotation.id !== activeCallout) {
+          hideAnnotation(annotation.id);
         }
       });
       placeCallouts(calloutItems);
@@ -536,6 +551,58 @@
       /* 2D 后端没有常驻循环：外部改动后由调用方直接 render。 */
     }
 
+    /* 点中注解圆点的判定半径（CSS 像素）。圆点本身半径 6px，留些余量更好点。 */
+    var HIT_RADIUS = 16;
+
+    function hitAnnotation(event) {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        return null;
+      }
+      var px = (event.clientX - rect.left) * (width / rect.width);
+      var py = (event.clientY - rect.top) * (height / rect.height);
+      var best = null;
+      var bestDist = HIT_RADIUS;
+      Object.keys(markerPoints).forEach(function (id) {
+        var point = markerPoints[id];
+        var dx = px - point.x;
+        var dy = py - point.y;
+        var distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance <= bestDist) {
+          bestDist = distance;
+          best = id;
+        }
+      });
+      return best;
+    }
+
+    /* 点击圆点显示提示框；鼠标离开圆点立刻收起。 */
+    canvas.addEventListener("pointerdown", function (event) {
+      var id = hitAnnotation(event);
+      if (id) {
+        activeCallout = id;
+        render();
+      } else if (activeCallout) {
+        /* 点空白处同样收起（触摸设备没有「鼠标移开」这一事件）。 */
+        activeCallout = null;
+        render();
+      }
+    });
+    canvas.addEventListener("pointermove", function (event) {
+      var id = hitAnnotation(event);
+      canvas.style.cursor = id ? "pointer" : "default";
+      if (activeCallout && id !== activeCallout) {
+        activeCallout = null;
+        render();
+      }
+    });
+    canvas.addEventListener("pointerleave", function () {
+      if (activeCallout) {
+        activeCallout = null;
+        render();
+      }
+    });
+
     function applyCommand(step, value) {
       if (step.do === "draw") {
         (step.series || []).forEach(function (id) {
@@ -543,8 +610,6 @@
         });
       } else if (step.do === "mark") {
         annotationOn[step.id] = value > 0;
-      } else if (step.do === "callout") {
-        calloutOn[step.id] = value > 0;
       } else if (step.do === "focus") {
         focusId = (step.series || [])[0] || null;
       } else if (step.do === "inset") {
