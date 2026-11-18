@@ -117,3 +117,41 @@ test("timelineState 算出当前步骤与进度", () => {
   assert.equal(Core.timelineState(steps, 700, false).index, 1);
   assert.equal(Core.timelineState(steps, 2000, false).done, true);
 });
+
+test("pickLabelSpot 避开已占用的区域", () => {
+  const spots = [
+    { x: 100, y: 100, width: 40, height: 16 },
+    { x: 200, y: 100, width: 40, height: 16 },
+  ];
+  // 第一个位置被占，第二个空着
+  const avoid = [{ x0: 95, y0: 95, x1: 145, y1: 121 }];
+  assert.equal(Core.pickLabelSpot(spots, avoid, { min: 0, max: 500 }), 1);
+});
+
+test("pickLabelSpot 都没空位时挑重叠最小的", () => {
+  const spots = [
+    { x: 100, y: 100, width: 40, height: 16 },
+    { x: 100, y: 100, width: 40, height: 16 },
+  ];
+  const avoid = [{ x0: 95, y0: 95, x1: 145, y1: 121 }];
+  assert.equal(Core.pickLabelSpot(spots, avoid, { min: 0, max: 500 }), 0);
+});
+
+test("pickLabelSpot 越界面积也计入罚分", () => {
+  const spots = [
+    { x: 100, y: 100, width: 40, height: 16 },   // 压住文字 40×16=640
+    { x: -40, y: 100, width: 40, height: 16 },   // 越界 40×16=640，但没压字
+  ];
+  const avoid = [{ x0: 95, y0: 95, x1: 145, y1: 121 }];
+  // 两者罚分相同，取先出现的那个
+  assert.equal(Core.pickLabelSpot(spots, avoid, { min: 0, max: 500 }), 0);
+});
+
+test("pickLabelSpot 完全干净的位置最优先", () => {
+  const spots = [
+    { x: 100, y: 100, width: 40, height: 16 },   // 压住文字
+    { x: 300, y: 100, width: 40, height: 16 },   // 干净
+  ];
+  const avoid = [{ x0: 95, y0: 95, x1: 145, y1: 121 }];
+  assert.equal(Core.pickLabelSpot(spots, avoid, { min: 0, max: 500 }), 1);
+});

@@ -68,6 +68,8 @@
     var anchors = [];
     /* 三根轴的轴名标签；每帧重建，位置在 placeAxisLabels() 里确定。 */
     var axisLabelItems = [];
+    /* 原点标签：每帧跟着原点重新定位。 */
+    var zeroLabelItem = null;
     var hidden = options.initialHidden || [];
 
     marks.forEach(function (mark) {
@@ -154,13 +156,14 @@
         });
       });
 
-      /* 坐标零点：三轴交点画一个小灰点，并标上 0（原点）。 */
+      /* 坐标零点：三轴交点就是原点，画一个小灰点标出来。
+         三维里三根轴都过原点，所以这里只要点 + 文字，不必再画准星。 */
       var zeroDot = new THREE.Mesh(
         new THREE.SphereGeometry(0.028, 12, 10),
-        new THREE.MeshBasicMaterial({ color: "#8A93A6" })
+        new THREE.MeshBasicMaterial({ color: "#5A6172" })
       );
       scene.add(zeroDot);
-      var zeroLabel = el("span", "chart-zero-label", "0");
+      var zeroLabel = el("span", "chart-zero-label", "原点 (0,0)");
       overlay.appendChild(zeroLabel);
       var zeroHalfW = zeroLabel.offsetWidth / 2;
       var zeroHalfH = zeroLabel.offsetHeight / 2;
@@ -174,6 +177,8 @@
           Math.max(origin.y - 14, plotTop() + zeroHalfH + 2),
           plotBottom() - zeroHalfH - 4
         ) + "px";
+      /* 原点标签每帧都要重排：三维里点会动，标签不能被数据点压住。 */
+      zeroLabelItem = { el: zeroLabel, origin: origin };
     }
 
     /* 标题：HTML 覆盖层，不是 canvas 文字。 */
@@ -596,6 +601,23 @@
               pointBoxes.concat(placedBoxes, dotBoxes).forEach(function (other) {
                 score += overlapArea(box, other);
               });
+              /* 不重叠还不够：离得太近读起来也像连成一句。
+                 留出 8px 间隙，否则会出现「专家 0x 轴：…」这种糊在一起的效果。 */
+              pointBoxes.concat(placedBoxes).forEach(function (other) {
+                var gapX = Math.max(other.x0 - box.x1, box.x0 - other.x1);
+                var gapY = Math.max(other.y0 - box.y1, box.y0 - other.y1);
+                var horizontal = gapX < 0;
+                var vertical = gapY < 0;
+                if (horizontal && vertical) {
+                  return;
+                }
+                if (horizontal && gapY < 8) {
+                  score += (8 - gapY) * 40;
+                }
+                if (vertical && gapX < 8) {
+                  score += (8 - gapX) * 40;
+                }
+              });
               candidates.push({
                 score: score,
                 priority: endIndex * 1000 + (side ? 200 : 0) + offset,
@@ -617,6 +639,41 @@
         item.el.style.top = best.cy + "px";
         placedBoxes.push(labelBoxAt(item.el, best.cx, best.cy));
       });
+      /* 原点标签排在轴名之后：这样它会避开轴名，读者不会把两者混为一谈。 */
+      if (zeroLabelItem) {
+        var zeroEl = zeroLabelItem.el;
+        var zeroW = zeroEl.offsetWidth;
+        var zeroH = zeroEl.offsetHeight;
+        var zeroOrigin = projectPoint(toWorld(0, 0, 0));
+        var zeroCandidates = [];
+        [
+          { dx: 14, dy: -16 }, { dx: -14, dy: -16 },
+          { dx: 14, dy: 16 }, { dx: -14, dy: 16 },
+          { dx: 0, dy: -22 }, { dx: 0, dy: 22 },
+        ].forEach(function (offset) {
+          var cx = Math.min(
+            Math.max(zeroOrigin.x + offset.dx, zeroW / 2 + 4),
+            plotWidth() - zeroW / 2 - 4
+          );
+          var cy = Math.min(
+            Math.max(zeroOrigin.y + offset.dy, plotTop() + zeroH / 2 + 2),
+            plotBottom() - zeroH / 2 - 4
+          );
+          zeroCandidates.push({
+            x: cx - zeroW / 2,
+            y: cy - zeroH / 2,
+            width: zeroW,
+            height: zeroH,
+          });
+        });
+        var zeroPick = core.pickLabelSpot(
+          zeroCandidates,
+          pointBoxes.concat(placedBoxes, dotBoxes),
+          { min: 4, max: plotWidth() - 4 }
+        );
+        zeroEl.style.left = (zeroCandidates[zeroPick].x + zeroW / 2) + "px";
+        zeroEl.style.top = (zeroCandidates[zeroPick].y + zeroH / 2) + "px";
+      }
     }
 
     function render() {

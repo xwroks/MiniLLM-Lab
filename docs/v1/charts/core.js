@@ -213,6 +213,47 @@
     return sorted;
   }
 
+  /* 给一个标签找一个不压住别人的位置。
+     items: [{x, y, width, height}]（候选位置，按优先级排列）
+     avoid: [{x0, y0, x1, y1}]（已占用的区域）
+     bounds: {min, max}（可用范围，水平方向）
+     返回选中的下标；全都压住时返回罚分最小的那个。
+
+     罚分统一用面积（像素²）：压住别人的面积 + 越出边界的面积，
+     两者量纲一致，才能公平比较。 */
+  function pickLabelSpot(items, avoid, bounds) {
+    var best = -1;
+    var bestScore = Infinity;
+    for (var i = 0; i < items.length; i += 1) {
+      var item = items[i];
+      var score = 0;
+      for (var j = 0; j < avoid.length; j += 1) {
+        var other = avoid[j];
+        var ox = Math.min(item.x + item.width, other.x1) - Math.max(item.x, other.x0);
+        var oy = Math.min(item.y + item.height, other.y1) - Math.max(item.y, other.y0);
+        if (ox > 0 && oy > 0) {
+          score += ox * oy;
+        }
+      }
+      if (bounds) {
+        if (item.x < bounds.min) {
+          score += (bounds.min - item.x) * item.height;
+        }
+        if (item.x + item.width > bounds.max) {
+          score += (item.x + item.width - bounds.max) * item.height;
+        }
+      }
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+      if (score === 0) {
+        break;
+      }
+    }
+    return best;
+  }
+
   return {
     scaleLinear: scaleLinear,
     niceTicks: niceTicks,
@@ -221,5 +262,6 @@
     validateSpec: validateSpec,
     timelineState: timelineState,
     layoutCallouts: layoutCallouts,
+    pickLabelSpot: pickLabelSpot,
   };
 });

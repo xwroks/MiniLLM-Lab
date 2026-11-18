@@ -352,12 +352,100 @@
       return axis + " 轴：" + text;
     }
 
+    /* 给两个轴名找位置。
+       轴线画到 0 之后，轴名原本的位置（底边中点 / 左边中点）可能正好压在
+       数据或刻度上，所以挨个候选位置试，挑压得最少的一个。 */
+    function placeAxisTitles(scale, axisX, axisY, widestTick, yTitleHalfWidth, xLabel, yLabel) {
+      var area = scale.area;
+      /* 已占用的区域：刻度文字 + 数据点。 */
+      var avoid = [];
+      overlay.querySelectorAll(".chart-tick").forEach(function (node) {
+        var left = parseFloat(node.style.left);
+        var top = parseFloat(node.style.top);
+        var w = node.offsetWidth;
+        var h = node.offsetHeight;
+        avoid.push({
+          x0: left - w / 2, y0: top - h / 2,
+          x1: left + w / 2, y1: top + h / 2,
+        });
+      });
+      marks.forEach(function (mark) {
+        if (mark.type !== "point" && mark.type !== "bar") {
+          return;
+        }
+        var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
+        var count = Math.round((mark.points || []).length * fraction);
+        for (var i = 0; i < count; i += 1) {
+          var point = mark.points[i];
+          var px = scale.x(point[0]);
+          var py = scale.y(point[1]);
+          avoid.push({ x0: px - 9, y0: py - 9, x1: px + 9, y1: py + 9 });
+        }
+      });
+
+      /* x 轴名：优先贴在 x 轴线下方；轴线在图内时退到绘图区底边下方。 */
+      var xW = xLabel.offsetWidth;
+      var xH = xLabel.offsetHeight;
+      var xCandidates = [
+        { x: (area.x0 + area.x1) / 2, y: axisY + 30 },
+        { x: (area.x0 + area.x1) / 2, y: area.y1 + 30 },
+        { x: axisX, y: axisY + 30 },
+      ];
+      var xSpots = xCandidates.map(function (candidate) {
+        return {
+          x: candidate.x - xW / 2,
+          y: candidate.y - xH / 2,
+          width: xW,
+          height: xH,
+        };
+      });
+      var xPick = core.pickLabelSpot(
+        xSpots, avoid, { min: 4, max: width - 4 }
+      );
+      xLabel.style.left = (xSpots[xPick].x + xW / 2) + "px";
+      xLabel.style.top = (xSpots[xPick].y + xH / 2) + "px";
+
+      /* y 轴名：竖排在纵轴左侧，避开最宽的刻度。 */
+      var yH = yLabel.offsetWidth;
+      var yW = yTitleHalfWidth * 2;
+      var yX = axisX - 10 - widestTick / 2 - 8 - yTitleHalfWidth;
+      var yCandidates = [
+        { x: yX, y: (area.y0 + area.y1) / 2 },
+        { x: yX, y: area.y0 + yH / 2 },
+        { x: area.x0 - 10 - widestTick / 2 - 8 - yTitleHalfWidth, y: (area.y0 + area.y1) / 2 },
+      ];
+      var ySpots = yCandidates.map(function (candidate) {
+        return {
+          x: candidate.x - yW / 2,
+          y: candidate.y - yH / 2,
+          width: yW,
+          height: yH,
+        };
+      });
+      var yPick = core.pickLabelSpot(
+        ySpots, avoid, { min: 4, max: width - 4 }
+      );
+      yLabel.style.left = (ySpots[yPick].x + yW / 2) + "px";
+      yLabel.style.top = (ySpots[yPick].y + yH / 2) + "px";
+    }
+
     function drawAxes(scale) {
       var area = scale.area;
       var xAxis = spec.axes.x;
       var yAxis = spec.axes.y;
       var xTicks = core.niceTicks(scale.xDomain[0], scale.xDomain[1], xAxis.ticks || 6);
       var yTicks = core.niceTicks(scale.yDomain[0], scale.yDomain[1], yAxis.ticks || 6);
+
+      /* 坐标系以 0 为原点：两根轴线画在 x=0 和 y=0 上，在原点交叉。
+         定义域不含 0 的那一轴（例如 y 从 5000 起）退回画在绘图区边框上，
+         否则那根轴无处可画。
+         分类轴（吃 / 苹果 / 香蕉…）的 0 是「第一个类目」而不是数值零点，
+         把竖轴画到那里会从第一个柱子中间穿过去，所以分类轴仍画在左边框。 */
+      var isCategorical = !!(xAxis.marks && xAxis.marks.length);
+      var hasZeroX = !isCategorical && xAxis.min <= 0 && xAxis.max >= 0;
+      var hasZeroY = yAxis.min <= 0 && yAxis.max >= 0;
+      var axisX = hasZeroX ? scale.x(0) : area.x0;
+      var axisY = hasZeroY ? scale.y(0) : area.y1;
 
       var gridGeometry = new THREE.BufferGeometry();
       var gridPoints = [];
@@ -374,9 +462,11 @@
         gridGeometry, new THREE.LineBasicMaterial({ color: GRID })
       ));
 
+      /* 轴线：x 轴画在 y=0，y 轴画在 x=0，两者在原点交叉。
+         轴线比网格深一档，读图时先看到坐标系再看曲线。 */
       var axisGeometry = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(area.x0, area.y1, 0), new THREE.Vector3(area.x1, area.y1, 0),
-        new THREE.Vector3(area.x0, area.y0, 0), new THREE.Vector3(area.x0, area.y1, 0),
+        new THREE.Vector3(area.x0, axisY, 0), new THREE.Vector3(area.x1, axisY, 0),
+        new THREE.Vector3(axisX, area.y0, 0), new THREE.Vector3(axisX, area.y1, 0),
       ]);
       scene.add(new THREE.LineSegments(
         axisGeometry, new THREE.LineBasicMaterial({ color: AXIS })
@@ -391,7 +481,7 @@
         xTicks.forEach(function (tick) {
           var label = el("span", "chart-tick", core.formatNumber(tick, 3));
           label.style.left = scale.x(tick) + "px";
-          label.style.top = area.y1 + 8 + "px";
+          label.style.top = axisY + 8 + "px";
           overlay.appendChild(label);
         });
       }
@@ -399,51 +489,96 @@
       (xAxis.marks || []).forEach(function (item) {
         var label = el("span", "chart-tick chart-tick-category", item.text);
         label.style.left = scale.x(item.at) + "px";
-        label.style.top = area.y1 + 8 + "px";
+        label.style.top = axisY + 8 + "px";
         overlay.appendChild(label);
       });
+      var yTickLabels = [];
       yTicks.forEach(function (tick) {
         var label = el("span", "chart-tick", core.formatNumber(tick, 3));
-        label.style.left = area.x0 - 10 + "px";
+        label.style.left = axisX - 10 + "px";
         label.style.top = scale.y(tick) + "px";
         overlay.appendChild(label);
+        yTickLabels.push(label);
       });
 
       /* 轴名带上「x 轴 / y 轴」，让读者一眼知道文字对应哪根轴。 */
       var xLabel = el("span", "chart-axis-label", axisName("x", xAxis.label));
-      xLabel.style.left = (area.x0 + area.x1) / 2 + "px";
-      xLabel.style.top = area.y1 + 30 + "px";
       overlay.appendChild(xLabel);
 
-      /* 纵轴标题竖排：贴在纵轴左侧并旋转 90°，等比例图缩窄后也不会飘远。 */
+      /* 纵轴标题竖排：贴在纵轴左侧并旋转 90°，等比例图缩窄后也不会飘远。
+         刻度数字可能有六位（500000），标题必须让开最宽的那个刻度，
+         否则两者会叠在一起。 */
       var yLabel = el(
         "span", "chart-axis-label chart-axis-label-y", axisName("y", yAxis.label)
       );
-      yLabel.style.left = Math.max(14, Math.round(area.x0 - 30)) + "px";
-      yLabel.style.top = (area.y0 + area.y1) / 2 + "px";
       overlay.appendChild(yLabel);
+      var widestTick = 0;
+      yTickLabels.forEach(function (node) {
+        widestTick = Math.max(widestTick, node.offsetWidth);
+      });
+      /* 旋转 90° 后标题在屏幕上的横向宽度就是字号高度（约 19px）。 */
+      var yTitleHalfWidth = yLabel.offsetHeight / 2;
+      placeAxisTitles(scale, axisX, axisY, widestTick, yTitleHalfWidth, xLabel, yLabel);
 
-      /* 坐标零点：两个定义域都含 0 时，标出原点位置与文字。 */
-      if (xAxis.min <= 0 && xAxis.max >= 0 && yAxis.min <= 0 && yAxis.max >= 0) {
+      /* 坐标零点：两个定义域都含 0 时，轴线就交叉在原点，
+         这里只需补一句文字说明，免得读者把交叉处当成普通网格交点。
+         分类轴的 0 是「第一个类目」而不是数值零点，不标原点。 */
+      if (!isCategorical && xAxis.min <= 0 && xAxis.max >= 0 && yAxis.min <= 0 && yAxis.max >= 0) {
         var zeroX = scale.x(0);
         var zeroY = scale.y(0);
-        var zeroDot = new THREE.Mesh(
-          new THREE.CircleGeometry(3, 16),
-          new THREE.MeshBasicMaterial({ color: "#8A93A6" })
-        );
-        zeroDot.position.set(zeroX, zeroY, 2);
-        scene.add(zeroDot);
-        var zeroLabel = el("span", "chart-zero-label", "0");
+        /* 文字写「原点 (0,0)」：光一个「0」和刻度上的 0 长得一样，分不清。 */
+        var zeroLabel = el("span", "chart-zero-label", "原点 (0,0)");
         overlay.appendChild(zeroLabel);
         var zeroHalfW = zeroLabel.offsetWidth / 2;
         var zeroHalfH = zeroLabel.offsetHeight / 2;
-        zeroLabel.style.left =
-          Math.min(Math.max(zeroX + 12, zeroHalfW + 4), width - zeroHalfW - 4) + "px";
-        zeroLabel.style.top =
-          Math.min(
-            Math.max(zeroY - 16, zeroHalfH + 4),
-            height - railHeight() - zeroHalfH - 4
-          ) + "px";
+        /* 原点常常紧挨着坐标轴的 0 刻度和数据点，文字要躲开它们，
+           否则「原点 (0,0)」会和刻度上的「0」或某个数据点叠在一起。 */
+        var avoid = [];
+        overlay.querySelectorAll(".chart-tick").forEach(function (node) {
+          var left = parseFloat(node.style.left);
+          var top = parseFloat(node.style.top);
+          var w = node.offsetWidth;
+          var h = node.offsetHeight;
+          avoid.push({
+            x0: left - w / 2, y0: top - h / 2,
+            x1: left + w / 2, y1: top + h / 2,
+          });
+        });
+        /* 数据点也要让开：原点附近常常正好有第一个数据点。 */
+        marks.forEach(function (mark) {
+          if (mark.type !== "point" && mark.type !== "bar") {
+            return;
+          }
+          var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
+          var count = Math.round((mark.points || []).length * fraction);
+          for (var i = 0; i < count; i += 1) {
+            var point = mark.points[i];
+            var px = scale.x(point[0]);
+            var py = scale.y(point[1]);
+            avoid.push({
+              x0: px - 9, y0: py - 9, x1: px + 9, y1: py + 9,
+            });
+          }
+        });
+        /* 文字整个放进原点的一个象限里，不能压在轴线上：
+           轴线画在 0 之后，正上/正下/正左/正右都会被线穿过。
+           所以候选直接给出文字框的左上角，四种象限各一个。 */
+        var boxW = zeroHalfW * 2;
+        var boxH = zeroHalfH * 2;
+        var gap = 8;
+        var spots = [
+          { x: zeroX + gap, y: zeroY - gap - boxH },
+          { x: zeroX - gap - boxW, y: zeroY - gap - boxH },
+          { x: zeroX + gap, y: zeroY + gap },
+          { x: zeroX - gap - boxW, y: zeroY + gap },
+        ];
+        var pick = core.pickLabelSpot(
+          spots,
+          avoid,
+          { min: 4, max: width - 4 }
+        );
+        zeroLabel.style.left = (spots[pick].x + zeroHalfW) + "px";
+        zeroLabel.style.top = (spots[pick].y + zeroHalfH) + "px";
       }
 
       var legendTop = area.y1 + 52;
@@ -489,6 +624,8 @@
         var geometry = new THREE.CircleGeometry(6, 24);
         var material = new THREE.MeshBasicMaterial({
           color: annotation.tone === "warn" ? "#DC2626" : "#4F46E5",
+          /* 同上：单面圆片会被背面剔除，注解圆点就整个消失了。 */
+          side: THREE.DoubleSide,
         });
         var marker = new THREE.Mesh(geometry, material);
         marker.position.set(scale.x(point[0]), scale.y(point[1]), 1);

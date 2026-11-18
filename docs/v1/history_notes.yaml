@@ -649,3 +649,8 @@
   date: null
   sha: null
   note: 点标签改为小字号并放在圆点旁；每个轴标注轴向名，标出坐标零点
+
+- version: "1.26.82"
+  date: null
+  sha: null
+  note: 2D 坐标轴改为以 0 为原点绘制；修复圆点被背面剔除导致不可见
