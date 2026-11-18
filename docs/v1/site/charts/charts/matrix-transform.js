@@ -10,8 +10,9 @@
     data: "matrix-transform",
     title: "矩阵乘法就是线性变换",
     axes: {
-      x: { label: "x", min: -1, max: 3, ticks: 5 },
-      y: { label: "y", min: -0.4, max: 3.4, ticks: 6 },
+      /* 负半轴只是给坐标轴留位置，没有数据，标出 -1 会让人以为图里有负值。 */
+      x: { label: "x", min: -1, max: 3, ticks: 5, hideNegative: true },
+      y: { label: "y", min: -0.4, max: 3.4, ticks: 6, hideNegative: true },
     },
     teaching:
       "缩放矩阵把单位方格拉成 2×3 的矩形：行列式 6 就是面积放大倍数",

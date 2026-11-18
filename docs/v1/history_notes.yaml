@@ -654,3 +654,8 @@
   date: null
   sha: null
   note: 2D 坐标轴改为以 0 为原点绘制；修复圆点被背面剔除导致不可见
+
+- version: "1.26.83"
+  date: null
+  sha: null
+  note: 矩阵与线性变换章节：负半轴不标刻度，形状注解锚在重心

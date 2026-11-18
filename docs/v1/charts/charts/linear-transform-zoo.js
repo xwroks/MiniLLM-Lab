@@ -10,8 +10,10 @@
     data: "matrix-transform",
     title: "缩放 / 剪切 / 旋转：三种线性变换",
     axes: {
-      x: { label: "x", min: -1.5, max: 3, ticks: 6 },
-      y: { label: "y", min: -0.4, max: 3.2, ticks: 6 },
+      /* 负半轴只是给坐标轴留位置（旋转后的方格只探出一小截），
+         标出 -1 会让人以为图的主体在负数区。 */
+      x: { label: "x", min: -1.5, max: 3, ticks: 6, hideNegative: true },
+      y: { label: "y", min: -0.4, max: 3.2, ticks: 6, hideNegative: true },
     },
     teaching:
       "缩放把面积放大 6 倍（det=6）；剪切保持面积（det=1）；旋转同时保持长度",

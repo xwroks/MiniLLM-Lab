@@ -449,11 +449,19 @@
 
       var gridGeometry = new THREE.BufferGeometry();
       var gridPoints = [];
+      /* hideNegative：负半轴只是留白、没有数据时不标刻度，
+         网格线也一起去掉——留一条没有数字的网格线反而让人以为那里有值。 */
       xTicks.forEach(function (tick) {
+        if (xAxis.hideNegative && tick < 0) {
+          return;
+        }
         var px = scale.x(tick);
         gridPoints.push(new THREE.Vector3(px, area.y0, 0), new THREE.Vector3(px, area.y1, 0));
       });
       yTicks.forEach(function (tick) {
+        if (yAxis.hideNegative && tick < 0) {
+          return;
+        }
         var py = scale.y(tick);
         gridPoints.push(new THREE.Vector3(area.x0, py, 0), new THREE.Vector3(area.x1, py, 0));
       });
@@ -479,6 +487,10 @@
       /* 有分类标签时不再画数字刻度：两套标在同一根轴上会互相压盖。 */
       if (!(xAxis.marks && xAxis.marks.length)) {
         xTicks.forEach(function (tick) {
+          /* 同上：负半轴没有数据时，负刻度不标。 */
+          if (xAxis.hideNegative && tick < 0) {
+            return;
+          }
           var label = el("span", "chart-tick", core.formatNumber(tick, 3));
           label.style.left = scale.x(tick) + "px";
           label.style.top = axisY + 8 + "px";
@@ -494,6 +506,10 @@
       });
       var yTickLabels = [];
       yTicks.forEach(function (tick) {
+        /* 有些图只要正向刻度：负半轴没有数据，标出来反而像有负值。 */
+        if (yAxis.hideNegative && tick < 0) {
+          return;
+        }
         var label = el("span", "chart-tick", core.formatNumber(tick, 3));
         label.style.left = axisX - 10 + "px";
         label.style.top = scale.y(tick) + "px";
@@ -609,7 +625,12 @@
           return;
         }
         var point = null;
-        if (typeof at.index === "number") {
+        /* 形状（多边形）的注解锚在形状重心，而不是某个顶点：
+           顶点常常同时落在别的形状的边上，读者会以为标的是那个交点。
+           例如「单位方格」标在右下角，看上去就像蓝色矩形的顶点。 */
+        if (mark.type === "polygon") {
+          point = core.polygonCentroid(mark.points);
+        } else if (typeof at.index === "number") {
           point = mark.points[at.index];
         } else if (typeof at.x === "number") {
           mark.points.forEach(function (candidate) {

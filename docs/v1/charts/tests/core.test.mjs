@@ -155,3 +155,24 @@ test("pickLabelSpot 完全干净的位置最优先", () => {
   const avoid = [{ x0: 95, y0: 95, x1: 145, y1: 121 }];
   assert.equal(Core.pickLabelSpot(spots, avoid, { min: 0, max: 500 }), 1);
 });
+
+test("polygonCentroid 算出方格中心", () => {
+  const square = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]];
+  const [x, y] = Core.polygonCentroid(square);
+  assert.ok(Math.abs(x - 0.5) < 1e-9, `x 应为 0.5，实际 ${x}`);
+  assert.ok(Math.abs(y - 0.5) < 1e-9, `y 应为 0.5，实际 ${y}`);
+});
+
+test("polygonCentroid 对矩形也成立", () => {
+  const rect = [[0, 0], [2, 0], [2, 3], [0, 3], [0, 0]];
+  const [x, y] = Core.polygonCentroid(rect);
+  assert.ok(Math.abs(x - 1) < 1e-9, `x 应为 1，实际 ${x}`);
+  assert.ok(Math.abs(y - 1.5) < 1e-9, `y 应为 1.5，实际 ${y}`);
+});
+
+test("polygonCentroid 对平行四边形成立", () => {
+  const para = [[0, 0], [1, 0], [2, 1], [1, 1], [0, 0]];
+  const [x, y] = Core.polygonCentroid(para);
+  assert.ok(Math.abs(x - 1) < 1e-9, `x 应为 1，实际 ${x}`);
+  assert.ok(Math.abs(y - 0.5) < 1e-9, `y 应为 0.5，实际 ${y}`);
+});

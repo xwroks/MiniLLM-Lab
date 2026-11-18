@@ -254,6 +254,38 @@
     return best;
   }
 
+  /* 多边形的面积重心（标准公式，收尾的重复点不影响结果）。
+     给「整个形状」的注解用它当锚点：顶点只是轮廓上的一个角，
+     标在那里读者会以为在讲那个角，而不是这个形状。 */
+  function polygonCentroid(points) {
+    if (!Array.isArray(points) || points.length === 0) {
+      return null;
+    }
+    var area = 0;
+    var cx = 0;
+    var cy = 0;
+    var count = points.length;
+    for (var i = 0; i < count; i += 1) {
+      var j = (i + 1) % count;
+      var cross = points[i][0] * points[j][1] - points[j][0] * points[i][1];
+      area += cross;
+      cx += (points[i][0] + points[j][0]) * cross;
+      cy += (points[i][1] + points[j][1]) * cross;
+    }
+    area /= 2;
+    if (Math.abs(area) < 1e-12) {
+      /* 退化多边形（点重合）：退回顶点平均。 */
+      var sumX = 0;
+      var sumY = 0;
+      for (var k = 0; k < count; k += 1) {
+        sumX += points[k][0];
+        sumY += points[k][1];
+      }
+      return [sumX / count, sumY / count];
+    }
+    return [cx / (6 * area), cy / (6 * area)];
+  }
+
   return {
     scaleLinear: scaleLinear,
     niceTicks: niceTicks,
@@ -263,5 +295,6 @@
     timelineState: timelineState,
     layoutCallouts: layoutCallouts,
     pickLabelSpot: pickLabelSpot,
+    polygonCentroid: polygonCentroid,
   };
 });

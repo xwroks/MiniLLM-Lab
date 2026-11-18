@@ -10,8 +10,9 @@
     data: "matrix-transform",
     title: "两层线性叠在一起，等于一层",
     axes: {
-      x: { label: "x", min: -1, max: 4.4, ticks: 6 },
-      y: { label: "y", min: -0.4, max: 3.4, ticks: 6 },
+      /* 负半轴只是给坐标轴留位置，没有数据，标出 -1 会让人以为图里有负值。 */
+      x: { label: "x", min: -1, max: 4.4, ticks: 6, hideNegative: true },
+      y: { label: "y", min: -0.4, max: 3.4, ticks: 6, hideNegative: true },
     },
     teaching:
       "先剪切再缩放，最终形状和直接用复合矩阵 [[2,2],[0,3]] 算出来完全一样（面积都是 6 倍）",
