@@ -14,15 +14,15 @@
           { at: 0.5, text: "第 1 步" }, { at: 1.5, text: "第 2 步" },
           { at: 2.5, text: "第 3 步" }, { at: 3.5, text: "第 4 步" },
         ] },
-      y: { label: "累积后的梯度", min: -0.6, max: 0.4, ticks: 5 },
+      y: { label: "占最终梯度的比例", min: 0, max: 1.05, ticks: 5 },
     },
     teaching:
-      "累积 4 个 micro-batch 的梯度与一次性大 batch 完全一致（最大差 0.000000）",
+      "累积到第 4 步时正好等于一次性大 batch 的梯度（最大差 0.000000）",
     annotations: [
       {
         id: "sum",
-        at: { series: "grad", index: 0 },
-        label: "4 个 micro-batch 的梯度加总 = 等效 batch=4 的一次更新",
+        at: { series: "grad", index: 3 },
+        label: "累积到第 4 步 = 一次性大 batch 的 100%",
         tone: "ok",
       },
     ],

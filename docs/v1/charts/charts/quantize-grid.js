@@ -24,7 +24,7 @@
       {
         id: "flat",
         at: { series: "restored", index: 3 },
-        label: "普通权重被量化成同一个值——精度就这么丢了",
+        label: "4bit 下普通权重全被压到同一个值——精度就这么丢了",
         tone: "default",
       },
     ],
@@ -67,10 +67,10 @@
           {
             type: "point",
             id: "restored",
-            label: "8bit 量化还原",
+            label: "4bit 量化还原",
             color: "#4F46E5",
             size: 6,
-            points: data.restored_row.map(function (value, index) {
+            points: data.restored_row_4bit.map(function (value, index) {
               return [index + 0.5, value];
             }),
           },

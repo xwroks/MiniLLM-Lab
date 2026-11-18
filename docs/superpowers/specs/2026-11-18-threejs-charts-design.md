@@ -121,6 +121,10 @@
 A7 `optimizer-comparison`、A10 `xor-hidden-layer`、B3 `embedding-space`），
 **2D 39 张**。
 
+> **实施结果（2026-11-18）**：44 张全部落地并接入章节；另加 3D 试点
+> `moe-routing`（ch23，原属流程图，因 3D 空间关系更清楚而改）与 `attention-mask`
+> （ch17，三层掩码平面）。未动的 49 张流程/架构图保持 SVG。
+
 > B9 `attention-mask` 可另做一版三维掩码面作为**可选增强**，不计入 44 张基线。
 > 分组只为排期，编号在实施中可微调；**清单本身是门禁 F16 的依据**。
 

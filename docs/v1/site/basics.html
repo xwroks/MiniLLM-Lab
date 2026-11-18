@@ -289,7 +289,7 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
   <div class="chart-stage" role="img" aria-label="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32"></div>
   <noscript><img src="diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32"></noscript>
   <figcaption>图 10-1　梯度累积：4 个 micro-batch 的梯度加总，与一次性大 batch 完全一致（最大差 0）。</figcaption>
-<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">effective_batch</th><td>4</td></tr><tr><th scope="row">grad_diff</th><td>48.0308</td></tr><tr><th scope="row">micro_batches</th><td>4</td></tr><tr><th scope="row">micro_size</th><td>1</td></tr></tbody></table><table><caption>steps</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>15.5055</td></tr><tr><td>1</td><td>5.28183</td></tr></tbody></table></details></figure>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">effective_batch</th><td>4</td></tr><tr><th scope="row">full_norm</th><td>9.15821</td></tr><tr><th scope="row">grad_diff</th><td>0</td></tr><tr><th scope="row">micro_batches</th><td>4</td></tr><tr><th scope="row">micro_size</th><td>1</td></tr></tbody></table><table><caption>steps</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>1</td><td>0.009281</td></tr><tr><td>2</td><td>0.086013</td></tr><tr><td>3</td><td>0.365098</td></tr><tr><td>4</td><td>1</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>把向量当成“一列数”而不是“特征点”</strong>。向量的方向表示语义，长度只表示强度；做相似度比较前要先归一化，否则长向量天然“更相似”。</li>

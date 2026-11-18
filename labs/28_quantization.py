@@ -135,6 +135,8 @@ def chart_data(chart_id: str = "") -> dict:
     outlier = weight[0][:8].tolist()
     restored, _ = quantize(weight, bits=8, granularity="tensor")
     restored_row = restored[0][:8].tolist()
+    restored4, _ = quantize(weight, bits=4, granularity="tensor")
+    restored_row_4bit = restored4[0][:8].tolist()
     # 4bit 的格点密度（只有 15 个可用值）与 8bit（255 个）。
     grids = []
     for bits in (8, 4):
@@ -147,6 +149,7 @@ def chart_data(chart_id: str = "") -> dict:
         "rows": rows,
         "outlier_row": [round(value, 6) for value in outlier],
         "restored_row": [round(value, 6) for value in restored_row],
+        "restored_row_4bit": [round(value, 6) for value in restored_row_4bit],
         "grids": grids,
     }
 

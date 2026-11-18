@@ -167,25 +167,38 @@ def chart_data(chart_id: str = "") -> dict:
     torch.manual_seed(42)
     x = torch.tensor([[0.0], [1.0], [2.0], [3.0], [4.0]])
     y = torch.tensor([[1.0], [3.0], [5.0], [7.0], [9.0]])
+    # 同一个模型（固定种子）：否则两次算的是不同权重的梯度，没法比较。
+    model = nn.Linear(1, 1)
 
     def grads_of(batches):
-        model = nn.Linear(1, 1)
+        """累积梯度：每个 micro-batch 的 loss 除以批数（与 labs/35 的 grads_accum 同口径）。"""
         model.zero_grad(set_to_none=True)
         for xb, yb in batches:
-            ((model(xb) - yb) ** 2).mean().backward()
+            (((model(xb) - yb) ** 2).mean() / len(batches)).backward()
         return [parameter.grad.detach().clone() for parameter in model.parameters()]
 
     micro = [(x[i : i + 1], y[i : i + 1]) for i in range(4)]
-    once = grads_of([(x, y)])
+    # 等价的「大 batch」必须同样取这 4 个样本：只有批大小相等且 loss 取平均时，
+    # 「4 个 micro-batch 各除以 4 再相加」才等于「一次性算这 4 个样本」。
+    once = grads_of([(x[:4], y[:4])])
     accumulated = grads_of(micro)
     diff = max(float((a - b).abs().max()) for a, b in zip(once, accumulated, strict=True))
+    # 逐步累积时的梯度大小（占最终梯度的比例）：第 4 步应当等于一次性大 batch。
+    model.zero_grad(set_to_none=True)
+    steps = []
+    for index, (xb, yb) in enumerate(micro):
+        (((model(xb) - yb) ** 2).mean() / len(micro)).backward()
+        norm = float(max(p.grad.abs().max() for p in model.parameters()))
+        steps.append([index + 1, norm])
+    full_norm = float(max(p.grad.abs().max() for p in model.parameters()))
     return {
         "id": chart_id or "gradient-accumulation",
         "micro_batches": 4,
         "micro_size": 1,
         "effective_batch": 4,
         "grad_diff": diff,
-        "steps": [[index, round(float(once[index].abs().max()), 8)] for index in range(len(once))],
+        "full_norm": round(full_norm, 8),
+        "steps": [[step, round(norm / full_norm, 6)] for step, norm in steps],
     }
 
 
