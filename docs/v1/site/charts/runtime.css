@@ -56,6 +56,14 @@
   color: #1A1F2E;
 }
 
+.chart-axis-names {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: #5A6172;
+  white-space: nowrap;
+}
+
 .chart-tick-category {
   font-size: 12px;
   color: #1A1F2E;
@@ -87,16 +95,43 @@
 
 .chart-callout {
   position: absolute;
-  transform: translate(0, -50%);
-  max-width: 260px;
+  max-width: 196px;
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid #E2DED7;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.96);
   color: #1A1F2E;
   font-size: 13px;
   line-height: 1.5;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* 右侧注解栏：提示框待在这里，不压着坐标；细引线连回它指的点。 */
+.chart-rail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 216px;
+  pointer-events: none;
+}
+
+.chart-leaders {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.chart-leader {
+  fill: none;
+  stroke: #8A93A6;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-leader.is-warn {
+  stroke: #DC2626;
 }
 
 .chart-callout.is-warn {

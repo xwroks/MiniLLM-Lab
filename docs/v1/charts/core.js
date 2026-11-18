@@ -161,6 +161,48 @@
     return { done: true, index: steps.length - 1, progress: 1, final: false };
   }
 
+  /* 提示框排布：每个气泡想待在锚点的纵向位置，但彼此不能压住。
+
+     items: [{key, desired, height}]（desired = 锚点的纵向位置）
+     bounds: {top, bottom}（可放置的纵向范围）
+     返回按 top 从小到大排好的数组，每项带上最终 top。
+  */
+  function layoutCallouts(items, bounds, gap) {
+    var spacing = gap == null ? 8 : gap;
+    var sorted = items.slice().sort(function (a, b) {
+      return a.desired - b.desired;
+    });
+    var i;
+    /* 起始位置就是锚点位置 */
+    for (i = 0; i < sorted.length; i += 1) {
+      sorted[i].top = sorted[i].desired;
+    }
+    /* 先往下推开 */
+    for (i = 1; i < sorted.length; i += 1) {
+      var minTop = sorted[i - 1].top + sorted[i - 1].height + spacing;
+      if (sorted[i].top < minTop) {
+        sorted[i].top = minTop;
+      }
+    }
+    /* 整体超出下边界就上移，再从下往上压一遍 */
+    var last = sorted[sorted.length - 1];
+    if (last) {
+      var overflow = last.top + last.height - bounds.bottom;
+      if (overflow > 0) {
+        for (i = 0; i < sorted.length; i += 1) {
+          sorted[i].top -= overflow;
+        }
+        for (i = sorted.length - 2; i >= 0; i -= 1) {
+          var limit = sorted[i + 1].top - sorted[i].height - spacing;
+          if (sorted[i].top > limit) {
+            sorted[i].top = limit;
+          }
+        }
+      }
+    }
+    return sorted;
+  }
+
   return {
     scaleLinear: scaleLinear,
     niceTicks: niceTicks,
@@ -168,5 +210,6 @@
     formatNumber: formatNumber,
     validateSpec: validateSpec,
     timelineState: timelineState,
+    layoutCallouts: layoutCallouts,
   };
 });

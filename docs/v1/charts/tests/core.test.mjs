@@ -79,6 +79,27 @@ test("timelineState 在 reduced 模式下直接给终态", () => {
   assert.equal(state.progress, 1);
 });
 
+test("layoutCallouts 把互相压住的提示框推开", () => {
+  const items = [
+    { key: "a", desired: 100, height: 40 },
+    { key: "b", desired: 105, height: 40 },
+  ];
+  const placed = Core.layoutCallouts(items, { top: 0, bottom: 400 }, 8);
+  assert.equal(placed.length, 2);
+  assert.ok(placed[1].top - placed[0].top >= 48, "两个提示框之间要留出间距");
+});
+
+test("layoutCallouts 超出下边界时整体上移", () => {
+  const items = [
+    { key: "a", desired: 360, height: 40 },
+    { key: "b", desired: 380, height: 40 },
+  ];
+  const placed = Core.layoutCallouts(items, { top: 0, bottom: 400 }, 8);
+  const last = placed[placed.length - 1];
+  assert.ok(last.top + last.height <= 400, "不能超出下边界");
+  assert.ok(placed[0].top >= 0);
+});
+
 test("timelineState 算出当前步骤与进度", () => {
   const steps = [{ at: 0, duration: 600 }, { at: 700, duration: 600 }];
   assert.equal(Core.timelineState(steps, 0, false).index, 0);

@@ -9,6 +9,8 @@
   var AXIS = "#5A6172";
   var PAD = { left: 70, right: 28, top: 30, bottom: 86 };
   var LEGEND_HEIGHT = 30;
+  /* 右侧注解栏宽度：提示框放这里，用引线连回绘图区里的圆点。 */
+  var RAIL_WIDTH = 216;
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -25,8 +27,17 @@
     var core = options.core || Core;
     var canvas = el("canvas", "chart-canvas");
     var overlay = el("div", "chart-overlay");
+    var leaders = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    leaders.setAttribute("class", "chart-leaders");
+    leaders.setAttribute("width", "100%");
+    leaders.setAttribute("height", "100%");
+    /* 提示框放在右侧的「注解栏」，不压着坐标；用细引线连回它指的圆点。 */
+    var rail = el("div", "chart-rail");
     stage.appendChild(canvas);
+    stage.appendChild(leaders);
+    stage.appendChild(rail);
     stage.appendChild(overlay);
+    var callouts = {};
 
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -53,7 +64,7 @@
     function plotArea() {
       var area = {
         x0: PAD.left,
-        x1: width - PAD.right,
+        x1: width - PAD.right - railWidth(),
         y0: spec.title ? PAD.top + 28 : PAD.top,
         y1: height - PAD.bottom - LEGEND_HEIGHT,
       };
@@ -72,6 +83,79 @@
         }
       }
       return area;
+    }
+
+    /* 右侧注解栏：只有图上真的有注解时才留位置。 */
+    function railWidth() {
+      var list = spec.annotations || [];
+      return list.length ? RAIL_WIDTH : 0;
+    }
+
+    /* 提示框放进右侧注解栏，用细引线连回它指的圆点。
+       先收集所有可见提示框想要的纵向位置，再统一排布（彼此不压住）。 */
+    function placeCallouts(items) {
+      var railLeft = width - railWidth() + 14;
+      var entries = items.map(function (item) {
+        var bubble = callouts[item.annotation.id];
+        if (!bubble) {
+          bubble = el("span", "chart-callout", item.annotation.label);
+          if (item.annotation.tone === "warn") {
+            bubble.classList.add("is-warn");
+          }
+          rail.appendChild(bubble);
+          callouts[item.annotation.id] = bubble;
+        }
+        bubble.style.display = "";
+        var bubbleHeight = bubble.offsetHeight || 36;
+        return {
+          key: item.annotation.id,
+          annotation: item.annotation,
+          bubble: bubble,
+          px: item.px,
+          py: item.py,
+          height: bubbleHeight,
+          desired: item.py - bubbleHeight / 2,
+        };
+      });
+      var placed = core.layoutCallouts(entries, { top: 8, bottom: height - 8 }, 8);
+      placed.forEach(function (entry) {
+        /* 气泡在 rail 里定位，坐标相对 rail 自身；引线在整幅画布里定位。 */
+        entry.bubble.style.left = "14px";
+        entry.bubble.style.top = entry.top + "px";
+        var line = leaderOf(entry.annotation);
+        line.setAttribute("points", [
+          railLeft - 6 + "," + (entry.top + entry.height / 2),
+          railLeft - 14 + "," + (entry.top + entry.height / 2),
+          entry.px + "," + entry.py,
+        ].join(" "));
+        line.style.display = "";
+      });
+    }
+
+    function leaderOf(annotation) {
+      var id = annotation.id;
+      var line = leaders.querySelector('[data-id="' + id + '"]');
+      if (!line) {
+        line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        line.setAttribute("data-id", id);
+        line.setAttribute(
+          "class",
+          "chart-leader" + (annotation.tone === "warn" ? " is-warn" : "")
+        );
+        leaders.appendChild(line);
+      }
+      return line;
+    }
+
+    function hideAnnotation(id) {
+      var bubble = callouts[id];
+      if (bubble) {
+        bubble.style.display = "none";
+      }
+      var line = leaders.querySelector('[data-id="' + id + '"]');
+      if (line) {
+        line.style.display = "none";
+      }
     }
 
     function scales() {
@@ -321,8 +405,10 @@
     }
 
     function drawAnnotations(scale) {
+      var calloutItems = [];
       (spec.annotations || []).forEach(function (annotation) {
         if (!annotationOn[annotation.id]) {
+          hideAnnotation(annotation.id);
           return;
         }
         var at = annotation.at || {};
@@ -352,21 +438,14 @@
         scene.add(marker);
 
         if (calloutOn[annotation.id]) {
-          var bubble = el("span", "chart-callout", annotation.label);
-          if (annotation.tone === "warn") {
-            bubble.classList.add("is-warn");
-          }
-          overlay.appendChild(bubble);
-          /* 贴边收拢：气泡别被容器的 overflow 裁掉。 */
-          var left = scale.x(point[0]) + 12;
-          var top = scale.y(point[1]) - 12;
-          /* 上边界要让开标题，否则气泡会压在标题上。 */
-          var minTop = spec.title ? 44 : 6;
-          bubble.style.left = Math.max(6, Math.min(left, width - bubble.offsetWidth - 6)) + "px";
-          bubble.style.top =
-            Math.max(minTop, Math.min(top, height - bubble.offsetHeight - 6)) + "px";
+          calloutItems.push({
+            annotation: annotation,
+            px: scale.x(point[0]),
+            py: scale.y(point[1]),
+          });
         }
       });
+      placeCallouts(calloutItems);
     }
 
     function drawInset() {

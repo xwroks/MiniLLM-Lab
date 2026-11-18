@@ -66,6 +66,8 @@ TEMPLATE = """<!DOCTYPE html>
   }}, 1500);
   setTimeout(function () {{
     push("HAS_THREE=" + (typeof window.THREE));
+    var note = document.querySelector(".chart-fallback-note");
+    push("FALLBACK=" + (note ? note.textContent : "none"));
     push("HAS_CORE=" + (typeof window.LLMLabChartCore));
     push("HAS_RUNTIME=" + (typeof window.LLMLabChart));
     push("CANVAS=" + document.querySelectorAll("canvas").length);
@@ -105,6 +107,7 @@ def main() -> int:
                 "--headless=new",
                 "--disable-gpu",
                 "--virtual-time-budget=8000",
+                *(["--force-prefers-reduced-motion"] if "--reduced" in sys.argv else []),
                 "--dump-dom",
                 page.resolve().as_uri(),
             ],

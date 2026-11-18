@@ -8,6 +8,9 @@
   var GRID = "#E2DED7";
   /* 轴线用灰蓝：数据系列常用红/绿/蓝，轴线若也用这三色就会和轨迹撞色。 */
   var AXIS_COLORS = { x: "#8A93A6", y: "#A8B0BF", z: "#C3CAD6" };
+  /* 右侧注解栏宽度：提示框放这里，用引线连回三维空间里的球点。 */
+  var RAIL_WIDTH = 216;
+  var PAD_LEFT = 70;
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -24,8 +27,19 @@
     var core = options.core || Core;
     var canvas = el("canvas", "chart-canvas");
     var overlay = el("div", "chart-overlay");
+    var leaders = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    leaders.setAttribute("class", "chart-leaders");
+    leaders.setAttribute("width", "100%");
+    leaders.setAttribute("height", "100%");
+    /* 提示框放在右侧的「注解栏」，不压着三维场景；用细引线连回它指的球点。 */
+    var rail = el("div", "chart-rail");
     stage.appendChild(canvas);
+    stage.appendChild(leaders);
+    stage.appendChild(rail);
     stage.appendChild(overlay);
+    var callouts = {};
+    /* 注解锚点的三维坐标：每帧重新投影，引线才能跟上球点。 */
+    var anchorPoints = {};
 
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -117,17 +131,18 @@
         gridGeometry, new THREE.LineBasicMaterial({ color: GRID })
       ));
 
-      /* 轴标题放在轴的中段外侧：末端会和数据点、点标签撞在一起。 */
-      var tips = {
-        x: toWorld(0, -1.2, -1),
-        y: toWorld(-1.2, 0, -1),
-        z: toWorld(0, 0, 1.2),
-      };
-      ["x", "y", "z"].forEach(function (name) {
-        var label = el("span", "chart-axis-label", spec.axes[name].label);
-        overlay.appendChild(label);
-        anchors.push({ el: label, pos: tips[name] });
-      });
+      /* 三维场景里轴名常和数据点标签撞在一起，
+         改成在标题下方一行写清三个轴名——保证不遮挡任何数据。 */
+      var names = ["x", "y", "z"]
+        .map(function (name) {
+          return name + "：" + spec.axes[name].label;
+        })
+        .join("　·　");
+      var label = el("span", "chart-axis-names", names);
+      /* 与标题同一条中线 */
+      label.style.left = "50%";
+      label.style.top = (spec.title ? 34 : 8) + "px";
+      overlay.appendChild(label);
     }
 
     /* 标题：HTML 覆盖层，不是 canvas 文字。 */
@@ -217,6 +232,7 @@
     function drawAnnotations(scale) {
       (spec.annotations || []).forEach(function (annotation) {
         if (!annotationOn[annotation.id]) {
+          hideAnnotation(annotation.id);
           return;
         }
         var at = annotation.at || {};
@@ -245,14 +261,107 @@
         marker.position.copy(toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2])));
         scene.add(marker);
         if (calloutOn[annotation.id]) {
-          var bubble = el("span", "chart-callout", annotation.label);
+          /* 提示框进右侧注解栏；引线每帧按投影重画，旋转时始终指着球点。 */
+          anchorPoints[annotation.id] = marker.position.clone();
+        }
+      });
+    }
+
+    /* 相机用 setViewOffset 只渲染左侧那块，投影换算要按它的宽。 */
+    function plotWidth() {
+      return Math.max(120, stage.clientWidth - railWidth());
+    }
+
+    /* 右侧注解栏：只有图上真的有注解时才留位置。 */
+    function railWidth() {
+      var list = spec.annotations || [];
+      return list.length ? RAIL_WIDTH : 0;
+    }
+
+    /* 提示框放进右侧注解栏，用细引线连回三维空间里的球点。
+       球的投影位置每帧都变，所以引线每帧重画。 */
+    function placeCallouts() {
+      var railLeft = stage.clientWidth - railWidth() + 14;
+      var entries = [];
+      (spec.annotations || []).forEach(function (annotation) {
+        if (!calloutOn[annotation.id]) {
+          return;
+        }
+        var world = anchorPoints[annotation.id];
+        if (!world) {
+          return;
+        }
+        var bubble = callouts[annotation.id];
+        if (!bubble) {
+          bubble = el("span", "chart-callout", annotation.label);
           if (annotation.tone === "warn") {
             bubble.classList.add("is-warn");
           }
-          overlay.appendChild(bubble);
-          anchors.push({ el: bubble, pos: marker.position.clone() });
+          rail.appendChild(bubble);
+          callouts[annotation.id] = bubble;
         }
+        bubble.style.display = "";
+        var projected = world.clone().project(camera);
+        var px = (projected.x * 0.5 + 0.5) * plotWidth();
+        var py = (-projected.y * 0.5 + 0.5) * stage.clientHeight;
+        var bubbleHeight = bubble.offsetHeight || 36;
+        entries.push({
+          key: annotation.id,
+          annotation: annotation,
+          bubble: bubble,
+          px: px,
+          py: py,
+          height: bubbleHeight,
+          desired: py - bubbleHeight / 2,
+          top: 0,
+        });
       });
+      var placed = core.layoutCallouts(
+        entries, { top: 8, bottom: stage.clientHeight - 8 }, 8
+      );
+      placed.forEach(function (entry) {
+        /* 气泡在 rail 里定位，坐标相对 rail 自身；引线在整幅画布里定位。 */
+        entry.bubble.style.left = "14px";
+        entry.bubble.style.top = entry.top + "px";
+        var line = leaderOf(entry.annotation);
+        line.setAttribute("points", [
+          railLeft - 6 + "," + (entry.top + entry.height / 2),
+          railLeft - 14 + "," + (entry.top + entry.height / 2),
+          entry.px + "," + entry.py,
+        ].join(" "));
+        line.style.display = "";
+      });
+    }
+
+    function leaderOf(annotation) {
+      var id = annotation.id;
+      var line = leaders.querySelector('[data-id="' + id + '"]');
+      if (!line) {
+        line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        line.setAttribute("data-id", id);
+        line.setAttribute(
+          "class",
+          "chart-leader" + (annotation.tone === "warn" ? " is-warn" : "")
+        );
+        leaders.appendChild(line);
+      }
+      return line;
+    }
+
+    function hideAnnotation(id) {
+      var bubble = callouts[id];
+      if (bubble) {
+        bubble.style.display = "none";
+      }
+      var line = leaders.querySelector('[data-id="' + id + '"]');
+      if (line) {
+        line.style.display = "none";
+      }
+    }
+
+    /* 每帧把注解重新投影：三维旋转时提示框与引线始终跟着球点走。 */
+    function refreshCallouts() {
+      placeCallouts();
     }
 
     function drawInset() {
@@ -290,7 +399,7 @@
     }
 
     function placeLabels() {
-      var w = stage.clientWidth;
+      var w = plotWidth();
       var h = stage.clientHeight;
       anchors.forEach(function (anchor) {
         var projected = anchor.pos.clone().project(camera);
@@ -301,12 +410,15 @@
         anchor.el.style.display = "";
         var x = (projected.x * 0.5 + 0.5) * w;
         var y = (-projected.y * 0.5 + 0.5) * h;
-        /* 贴边收拢：标签别被容器裁掉。 */
+        /* 贴边收拢：标签别被容器裁掉；上边界要给标题让位。 */
         var halfW = anchor.el.offsetWidth / 2;
         var halfH = anchor.el.offsetHeight / 2;
+        var minY = (spec.title ? 40 : 4) + halfH;
         anchor.el.style.left = Math.min(Math.max(x, halfW + 4), w - halfW - 4) + "px";
-        anchor.el.style.top = Math.min(Math.max(y, halfH + 4), h - halfH - 4) + "px";
+        anchor.el.style.top = Math.min(Math.max(y, minY), h - halfH - 4) + "px";
       });
+      /* 注解的引线同样每帧重画：旋转时始终指着球点。 */
+      refreshCallouts();
     }
 
     function render() {
@@ -338,6 +450,13 @@
       var h = Math.max(240, stage.clientHeight);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      /* 把场景渲染在左侧，右侧留给注解栏——提示框不压着三维场景。 */
+      var rail = railWidth();
+      if (rail > 0) {
+        camera.setViewOffset(w, h, 0, 0, w - rail, h);
+      } else {
+        camera.clearViewOffset();
+      }
       camera.updateProjectionMatrix();
     }
 
