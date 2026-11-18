@@ -11,7 +11,9 @@
     axes: {
       x: { label: "档位", min: 0, max: 3, ticks: 3,
         marks: [{ at: 0.5, text: "minimal" }, { at: 1.5, text: "balanced" }, { at: 2.5, text: "throughput" }] },
-      y: { label: "数值", min: 0, max: 140, ticks: 5 },
+      /* 纵轴要盖住序列长度上限（256/512/1024）；若按 batch 的 128 取上限，
+         序列柱会冲出画布，提示框引线也会指到画布外。 */
+      y: { label: "数值", min: 0, max: 1100, ticks: 5 },
     },
     teaching:
       "minimal：序列上限 256、自动调 batch 上限 4；balanced：512 / 32；throughput：1024 / 128",
@@ -60,6 +62,8 @@
       { at: 3500, do: "inset" },
     ],
     prepare: function (data) {
+      /* 两柱并排而不是叠在一起：叠在同一位置会看成「堆叠柱」，
+         读不出 batch 上限与序列上限是两个独立旋钮。 */
       return {
         marks: [
           {
@@ -68,7 +72,7 @@
             label: "序列长度上限",
             color: "#4F46E5",
             points: data.tiers.map(function (tier, index) {
-              return [index + 0.5, tier.sequence_length_limit, "", 0.32];
+              return [index + 0.5 - 0.17, tier.sequence_length_limit, "", 0.28];
             }),
           },
           {
@@ -77,7 +81,7 @@
             label: "自动调 batch 上限",
             color: "#D97706",
             points: data.tiers.map(function (tier, index) {
-              return [index + 0.5, tier.auto_tune_max_batch, "", 0.32];
+              return [index + 0.5 + 0.17, tier.auto_tune_max_batch, "", 0.28];
             }),
           },
         ],
