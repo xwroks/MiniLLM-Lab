@@ -66,6 +66,8 @@
     var focusId = null;
     var insetNode = null;
     var anchors = [];
+    /* 三根轴的轴名标签；每帧重建，位置在 placeAxisLabels() 里确定。 */
+    var axisLabelItems = [];
     var hidden = options.initialHidden || [];
 
     marks.forEach(function (mark) {
@@ -133,18 +135,45 @@
         gridGeometry, new THREE.LineBasicMaterial({ color: GRID })
       ));
 
-      /* 三维场景里轴名常和数据点标签撞在一起，
-         改成在标题下方一行写清三个轴名——保证不遮挡任何数据。 */
-      var names = ["x", "y", "z"]
-        .map(function (name) {
-          return name + "：" + spec.axes[name].label;
-        })
-        .join("　·　");
-      var label = el("span", "chart-axis-names", names);
-      /* 与标题同一条中线 */
-      label.style.left = "50%";
-      label.style.top = (spec.title ? 34 : 8) + "px";
-      overlay.appendChild(label);
+      /* 轴名标签先创建，具体放在哪一端由 placeAxisLabels() 按点标签避让结果定。
+         标签是 HTML overlay，随相机旋转每帧重新投影。 */
+      var origin = projectPoint(toWorld(0, 0, 0));
+      axisLabelItems = [];
+      ["x", "y", "z"].forEach(function (name) {
+        var label = el(
+          "span", "chart-axis-name", axisName(name, spec.axes[name].label)
+        );
+        overlay.appendChild(label);
+        axisLabelItems.push({
+          el: label,
+          origin: origin,
+          ends: [
+            projectPoint(ends[name]),
+            projectPoint(ends[name].clone().multiplyScalar(-1)),
+          ],
+        });
+      });
+
+      /* 坐标零点：三轴交点画一个小灰点，并标上 0（原点）。 */
+      var zeroDot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 12, 10),
+        new THREE.MeshBasicMaterial({ color: "#8A93A6" })
+      );
+      scene.add(zeroDot);
+      var zeroLabel = el("span", "chart-zero-label", "0");
+      overlay.appendChild(zeroLabel);
+      var zeroHalfW = zeroLabel.offsetWidth / 2;
+      var zeroHalfH = zeroLabel.offsetHeight / 2;
+      zeroLabel.style.left =
+        Math.min(
+          Math.max(origin.x + 12, zeroHalfW + 4),
+          plotWidth() - zeroHalfW - 4
+        ) + "px";
+      zeroLabel.style.top =
+        Math.min(
+          Math.max(origin.y - 14, plotTop() + zeroHalfH + 2),
+          plotBottom() - zeroHalfH - 4
+        ) + "px";
     }
 
     /* 标题：HTML 覆盖层，不是 canvas 文字。 */
@@ -288,6 +317,25 @@
       return plotTop() + plotHeight();
     }
 
+    /* 轴名带上「x 轴 / y 轴 / z 轴」；标签本身就叫 x、y、z 时不再重复。 */
+    function axisName(axis, label) {
+      var text = label == null ? "" : String(label);
+      if (text === axis || text === axis + " 轴") {
+        return axis + " 轴";
+      }
+      return axis + " 轴：" + text;
+    }
+
+    /* 世界坐标 → 画布像素（与 placeLabels / placeCallouts 同一套换算）。 */
+    function projectPoint(point) {
+      var projected = point.clone().project(camera);
+      return {
+        x: (projected.x * 0.5 + 0.5) * plotWidth(),
+        y: plotTop() + (-projected.y * 0.5 + 0.5) * plotHeight(),
+        z: projected.z,
+      };
+    }
+
     /* 底部提示框条带：只有图上真的有注解时才留位置。 */
     function railHeight() {
       var list = spec.annotations || [];
@@ -421,7 +469,7 @@
       insetNode.hidden = false;
     }
 
-    function placeLabels() {
+    function placeLabels(scale) {
       var w = plotWidth();
       var h = plotHeight();
       var top = plotTop();
@@ -434,15 +482,141 @@
         anchor.el.style.display = "";
         var x = (projected.x * 0.5 + 0.5) * w;
         var y = top + (-projected.y * 0.5 + 0.5) * h;
-        /* 贴边收拢：标签别被容器裁掉；上下边界都在场景带内。 */
-        var halfW = anchor.el.offsetWidth / 2;
-        var halfH = anchor.el.offsetHeight / 2;
-        anchor.el.style.left = Math.min(Math.max(x, halfW + 4), w - halfW - 4) + "px";
+        /* 点标签放在圆点边上：默认右侧，贴右边界时翻到左侧，避免压住圆点。 */
+        var labelWidth = anchor.el.offsetWidth || 60;
+        var labelHeight = anchor.el.offsetHeight || 14;
+        var left = x + 9;
+        if (left + labelWidth > w - 4) {
+          left = x - 9 - labelWidth;
+        }
+        left = Math.min(Math.max(left, 4), w - labelWidth - 4);
+        anchor.el.style.left = left + "px";
         anchor.el.style.top =
-          Math.min(Math.max(y, top + halfH + 2), top + h - halfH - 4) + "px";
+          Math.min(
+            Math.max(y, top + labelHeight / 2 + 2),
+            top + h - labelHeight / 2 - 4
+          ) + "px";
       });
+      /* 轴名标签放在点标签之后定位：可以避开已经排好的点标签和数据圆点。 */
+      placeAxisLabels(scale);
       /* 注解的引线同样每帧重画：旋转时始终指着球点。 */
       refreshCallouts();
+    }
+
+    function labelBoxAt(el, cx, cy) {
+      var halfW = el.offsetWidth / 2;
+      var halfH = el.offsetHeight / 2;
+      return { x0: cx - halfW, x1: cx + halfW, y0: cy - halfH, y1: cy + halfH };
+    }
+
+    function overlapArea(a, b) {
+      var ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+      var oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      return ox > 0 && oy > 0 ? ox * oy : 0;
+    }
+
+    /* 收集当前帧可见数据圆点的屏幕包围盒：轴名标签不能压住它们。 */
+    function collectDotBoxes(scale) {
+      var boxes = [];
+      marks.forEach(function (mark) {
+        if (mark.type !== "point3" || !mark.points) {
+          return;
+        }
+        var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
+        var count = Math.round(mark.points.length * fraction);
+        for (var i = 0; i < count; i += 1) {
+          var point = mark.points[i];
+          var screen = projectPoint(
+            toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2]))
+          );
+          if (screen.z > 1) {
+            continue;
+          }
+          var radius = 14;
+          boxes.push({
+            x0: screen.x - radius,
+            x1: screen.x + radius,
+            y0: screen.y - radius,
+            y1: screen.y + radius,
+          });
+        }
+      });
+      return boxes;
+    }
+
+    /* 轴名标签放在轴的一端外侧；若会压住点标签或数据圆点，
+       就依次尝试另一端、沿垂直方向错开、加大外移距离，取重叠面积最小的位置。 */
+    function placeAxisLabels(scale) {
+      var pointBoxes = [];
+      anchors.forEach(function (anchor) {
+        if (anchor.el.style.display === "none") {
+          return;
+        }
+        var left = parseFloat(anchor.el.style.left) || 0;
+        var top = parseFloat(anchor.el.style.top) || 0;
+        pointBoxes.push({
+          x0: left,
+          x1: left + anchor.el.offsetWidth,
+          y0: top - anchor.el.offsetHeight / 2,
+          y1: top + anchor.el.offsetHeight / 2,
+        });
+      });
+      var dotBoxes = collectDotBoxes(scale);
+      var placedBoxes = [];
+      axisLabelItems.forEach(function (item) {
+        var w = item.el.offsetWidth;
+        var h = item.el.offsetHeight;
+        var candidates = [];
+        item.ends.forEach(function (end, endIndex) {
+          if (end.z > 1) {
+            return;
+          }
+          var dx = end.x - item.origin.x;
+          var dy = end.y - item.origin.y;
+          var distance = Math.sqrt(dx * dx + dy * dy);
+          var ox = distance > 1 ? dx / distance : 0;
+          var oy = distance > 1 ? dy / distance : -1;
+          var px = -oy;
+          var py = ox;
+          [0, 1, -1].forEach(function (side) {
+            [22, 40, 58].forEach(function (offset) {
+              var cx = end.x + ox * offset;
+              var cy = end.y + oy * offset;
+              if (side) {
+                cx += px * (w / 2 + 10) * side;
+                cy += py * (w / 2 + 10) * side;
+              }
+              cx = Math.min(Math.max(cx, w / 2 + 4), plotWidth() - w / 2 - 4);
+              cy = Math.min(
+                Math.max(cy, plotTop() + h / 2 + 2),
+                plotBottom() - h / 2 - 4
+              );
+              var box = labelBoxAt(item.el, cx, cy);
+              var score = 0;
+              pointBoxes.concat(placedBoxes, dotBoxes).forEach(function (other) {
+                score += overlapArea(box, other);
+              });
+              candidates.push({
+                score: score,
+                priority: endIndex * 1000 + (side ? 200 : 0) + offset,
+                cx: cx,
+                cy: cy,
+              });
+            });
+          });
+        });
+        candidates.sort(function (a, b) {
+          return a.score - b.score || a.priority - b.priority;
+        });
+        var best = candidates[0];
+        if (!best) {
+          item.el.style.display = "none";
+          return;
+        }
+        item.el.style.left = best.cx + "px";
+        item.el.style.top = best.cy + "px";
+        placedBoxes.push(labelBoxAt(item.el, best.cx, best.cy));
+      });
     }
 
     function render() {
@@ -469,7 +643,7 @@
         }
       });
       drawAnnotations(scale);
-      placeLabels();
+      placeLabels(scale);
       renderer.render(scene, camera);
     }
 

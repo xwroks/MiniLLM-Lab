@@ -259,6 +259,19 @@
       }
     }
 
+    /* 点标签放在圆点边上：默认右侧，贴右边界时翻到左侧，避免压住圆点或出界。 */
+    function placePointLabel(label, x, y) {
+      var labelWidth = label.offsetWidth || 60;
+      var left = x + 9;
+      if (left + labelWidth > width - 6) {
+        left = x - 9 - labelWidth;
+      }
+      left = Math.max(4, Math.min(width - labelWidth - 4, left));
+      label.style.left = left + "px";
+      label.style.top =
+        Math.max(12, Math.min(height - railHeight() - 12, y)) + "px";
+    }
+
     function addPoints(points, color, fraction, scale, size) {
       var count = Math.round(points.length * fraction);
       for (var i = 0; i < count; i += 1) {
@@ -271,9 +284,8 @@
         /* 点的第三个元素是标签文字（和 3D 后端的 point[3] 一个意思） */
         if (point[2]) {
           var label = el("span", "chart-point-label", point[2]);
-          label.style.left = scale.x(point[0]) + "px";
-          label.style.top = scale.y(point[1]) - 14 + "px";
           overlay.appendChild(label);
+          placePointLabel(label, scale.x(point[0]), scale.y(point[1]));
         }
       }
     }
@@ -329,6 +341,15 @@
           scene.add(cell);
         });
       });
+    }
+
+    /* 轴名带上「x 轴 / y 轴」；标签本身就叫 x、y 时不再重复。 */
+    function axisName(axis, label) {
+      var text = label == null ? "" : String(label);
+      if (text === axis || text === axis + " 轴") {
+        return axis + " 轴";
+      }
+      return axis + " 轴：" + text;
     }
 
     function drawAxes(scale) {
@@ -388,16 +409,42 @@
         overlay.appendChild(label);
       });
 
-      var xLabel = el("span", "chart-axis-label", xAxis.label);
+      /* 轴名带上「x 轴 / y 轴」，让读者一眼知道文字对应哪根轴。 */
+      var xLabel = el("span", "chart-axis-label", axisName("x", xAxis.label));
       xLabel.style.left = (area.x0 + area.x1) / 2 + "px";
       xLabel.style.top = area.y1 + 30 + "px";
       overlay.appendChild(xLabel);
 
-      /* 纵轴标题竖排：放左侧留白中间并旋转 90°，否则宽标题会被容器裁掉。 */
-      var yLabel = el("span", "chart-axis-label chart-axis-label-y", yAxis.label);
-      yLabel.style.left = Math.round(PAD.left / 2) + "px";
+      /* 纵轴标题竖排：贴在纵轴左侧并旋转 90°，等比例图缩窄后也不会飘远。 */
+      var yLabel = el(
+        "span", "chart-axis-label chart-axis-label-y", axisName("y", yAxis.label)
+      );
+      yLabel.style.left = Math.max(14, Math.round(area.x0 - 30)) + "px";
       yLabel.style.top = (area.y0 + area.y1) / 2 + "px";
       overlay.appendChild(yLabel);
+
+      /* 坐标零点：两个定义域都含 0 时，标出原点位置与文字。 */
+      if (xAxis.min <= 0 && xAxis.max >= 0 && yAxis.min <= 0 && yAxis.max >= 0) {
+        var zeroX = scale.x(0);
+        var zeroY = scale.y(0);
+        var zeroDot = new THREE.Mesh(
+          new THREE.CircleGeometry(3, 16),
+          new THREE.MeshBasicMaterial({ color: "#8A93A6" })
+        );
+        zeroDot.position.set(zeroX, zeroY, 2);
+        scene.add(zeroDot);
+        var zeroLabel = el("span", "chart-zero-label", "0");
+        overlay.appendChild(zeroLabel);
+        var zeroHalfW = zeroLabel.offsetWidth / 2;
+        var zeroHalfH = zeroLabel.offsetHeight / 2;
+        zeroLabel.style.left =
+          Math.min(Math.max(zeroX + 12, zeroHalfW + 4), width - zeroHalfW - 4) + "px";
+        zeroLabel.style.top =
+          Math.min(
+            Math.max(zeroY - 16, zeroHalfH + 4),
+            height - railHeight() - zeroHalfH - 4
+          ) + "px";
+      }
 
       var legendTop = area.y1 + 52;
       marks.filter(function (mark) { return !mark.hideLegend; })

@@ -58,11 +58,27 @@
   color: #1A1F2E;
 }
 
-.chart-axis-names {
+/* 三维坐标轴名：贴在各自的轴端点旁边，随旋转重新投影。 */
+.chart-axis-name {
   position: absolute;
-  transform: translateX(-50%);
-  font-size: 13px;
-  color: #5A6172;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: #222222;
+  text-shadow: 0 0 2px #FAF8F5, 0 0 3px #FAF8F5;
+  white-space: nowrap;
+}
+
+/* 坐标零点文字：小号中性灰 + 浅色底，和数据点的彩色圆区别开。 */
+.chart-zero-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgba(250, 248, 245, 0.85);
+  font-size: 11px;
+  font-weight: 600;
+  color: #4B5563;
   white-space: nowrap;
 }
 
@@ -91,8 +107,12 @@
 }
 
 .chart-point-label {
-  font-weight: 700;
-  color: #1A1F2E;
+  /* 小字号放在圆点旁边；中性近黑，和蓝/绿/红/橙/灰的数据圆点都不接近。 */
+  transform: translate(0, -50%);
+  font-size: 11px;
+  font-weight: 600;
+  color: #222222;
+  text-shadow: 0 0 2px #FAF8F5, 0 0 3px #FAF8F5;
 }
 
 .chart-callout {

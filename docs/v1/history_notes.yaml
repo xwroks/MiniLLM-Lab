@@ -644,3 +644,8 @@
   date: null
   sha: null
   note: 提示框改为点击圆点显示、鼠标离开圆点收起；初始化隐藏
+
+- version: "1.26.81"
+  date: null
+  sha: null
+  note: 点标签改为小字号并放在圆点旁；每个轴标注轴向名，标出坐标零点
