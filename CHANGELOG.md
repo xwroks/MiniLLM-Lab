@@ -13,6 +13,7 @@
 
 ### 变更
 
+- C、D 组 16 张图表接入 Three.js：评估阈值/混淆矩阵/DPO/训练显存/LoRA/量化/KV Cache/运行时三档等
 - B 组 15 张图表接入 Three.js：n-gram / 注意力 / 掩码 / KV Cache 等
 - A 组 10 张坐标图接入 Three.js：变换/梯度/softmax/激活函数/异或
 - 教程坐标图改为 Three.js 图表：运行时 + 数据快照 + 5 张样板图 + 图表门禁 F16–F21

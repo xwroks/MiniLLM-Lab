@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch38">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.75</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -202,10 +202,11 @@
 <p>训练内核的复杂度不在数学，而在<strong>顺序与边界</strong>：清零、反向、裁剪、调度必须按对顺序执行；
 累积要除、末组要更新、首步不能为 0、fp16 要先 unscale。这些细节单看都很小，
 但每一个都能让 loss 曲线在某个时刻突然变坏，而错误信息里不会写原因。</p>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/design-lr-warmup.svg" alt="warmup 首步 lr=0 与梯度累积不除以 N 导致等效学习率放大" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">warmup 线性上升后 cosine 衰减；若 <code>warmup</code> 从 step=0 起算，第一次更新 lr=0（传 step+1）。梯度累积必须 <code>loss ÷ N</code>，否则等效学习率被放大 N 倍，后期必然发散。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="design-lr-warmup" data-fallback="diagrams/design-lr-warmup.svg">
+  <div class="chart-stage" role="img" aria-label="warmup 首步 lr=0 与梯度累积不除以 N 导致等效学习率放大"></div>
+  <noscript><img src="diagrams/design-lr-warmup.svg" alt="warmup 首步 lr=0 与梯度累积不除以 N 导致等效学习率放大"></noscript>
+  <figcaption>图 38-1　warmup 与 cosine 调度：前 10 步从 0 线性升到 0.01，之后按 cosine 缓慢下降——第 1 步的 lr 正好是 0。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">accum</th><td>2</td></tr><tr><th scope="row">base_lr</th><td>0.01</td></tr><tr><th scope="row">grad_diff</th><td>4.76837e-07</td></tr><tr><th scope="row">total</th><td>40</td></tr><tr><th scope="row">warmup</th><td>10</td></tr></tbody></table><table><caption>lr_curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0.001</td></tr><tr><td>2</td><td>0.002</td></tr><tr><td>3</td><td>0.003</td></tr><tr><td>4</td><td>0.004</td></tr><tr><td>5</td><td>0.005</td></tr><tr><td>6</td><td>0.006</td></tr><tr><td>7</td><td>0.007</td></tr><tr><td>8</td><td>0.008</td></tr><tr><td>9</td><td>0.009</td></tr><tr><td>10</td><td>0.01</td></tr><tr><td>11</td><td>0.00997535</td></tr><tr><td>12</td><td>0.00990166</td></tr><tr><td>13</td><td>0.00977975</td></tr><tr><td>14</td><td>0.00961095</td></tr><tr><td>15</td><td>0.00939711</td></tr><tr><td>16</td><td>0.00914058</td></tr><tr><td>17</td><td>0.00884415</td></tr><tr><td>18</td><td>0.00851109</td></tr><tr><td>19</td><td>0.00814503</td></tr><tr><td>20</td><td>0.00775</td></tr><tr><td>21</td><td>0.00733031</td></tr><tr><td>22</td><td>0.00689058</td></tr><tr><td>23</td><td>0.0064356</td></tr><tr><td>24</td><td>0.00597038</td></tr><tr><td>25</td><td>0.0055</td></tr><tr><td>26</td><td>0.00502962</td></tr><tr><td>27</td><td>0.0045644</td></tr><tr><td>28</td><td>0.00410942</td></tr><tr><td>29</td><td>0.00366969</td></tr><tr><td>30</td><td>0.00325</td></tr><tr><td>31</td><td>0.00285497</td></tr><tr><td>32</td><td>0.00248891</td></tr><tr><td>33</td><td>0.00215585</td></tr><tr><td>34</td><td>0.00185942</td></tr><tr><td>35</td><td>0.00160289</td></tr><tr><td>36</td><td>0.00138905</td></tr><tr><td>37</td><td>0.00122025</td></tr><tr><td>38</td><td>0.00109834</td></tr><tr><td>39</td><td>0.00102465</td></tr><tr><td>40</td><td>0.001</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>忘记 <code>zero_grad</code></strong>。梯度跨步累加，表现为先降后突然爆炸。</li>
@@ -369,5 +370,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

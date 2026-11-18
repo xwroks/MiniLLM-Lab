@@ -1,0 +1,81 @@
+/* 图 31-1　量化格点与离群值（2D）。
+   数据来自 labs/28_quantization.py 的 chart_data()：真实权重量化后的还原值与误差。
+   教学点：4bit 只有 256 个格点，离群值把 scale 撑大，普通权重全被压到同一个格点。 */
+(function () {
+  "use strict";
+
+  window.LLMLabChart.registerChart("quantize-grid", {
+    dim: "2d",
+    data: "quantize-grid",
+    title: "离群值把 scale 撑大",
+    axes: {
+      x: { label: "权重值（离群通道的前 8 个）", min: 0, max: 8, ticks: 8 },
+      y: { label: "数值", min: -12, max: 12, ticks: 5 },
+    },
+    teaching:
+      "8bit 有 255 个格点、4bit 只有 15 个：离群值撑大 scale 后，普通权重被挤进同一格点",
+    annotations: [
+      {
+        id: "outlier",
+        at: { series: "weight", index: 0 },
+        label: "离群值：把整行的 scale 撑到最大",
+        tone: "warn",
+      },
+      {
+        id: "flat",
+        at: { series: "restored", index: 3 },
+        label: "普通权重被量化成同一个值——精度就这么丢了",
+        tone: "default",
+      },
+    ],
+    linked: {
+      type: "inset",
+      title: "各粒度的量化误差",
+      items: function (data) {
+        return data.rows.map(function (row) {
+          return {
+            label: row.label,
+            value: row.max_error,
+            display: "max " + row.max_error.toFixed(3),
+            tone: row.bits === 4 ? "warn" : "default",
+          };
+        });
+      },
+    },
+    timeline: [
+      { at: 0, do: "draw", series: ["weight"] },
+      { at: 700, do: "mark", id: "outlier" },
+      { at: 1100, do: "callout", id: "outlier" },
+      { at: 1700, do: "draw", series: ["restored"] },
+      { at: 2400, do: "mark", id: "flat" },
+      { at: 2800, do: "callout", id: "flat" },
+      { at: 3500, do: "inset" },
+    ],
+    prepare: function (data) {
+      return {
+        marks: [
+          {
+            type: "point",
+            id: "weight",
+            label: "原始权重",
+            color: "#DC2626",
+            size: 6,
+            points: data.outlier_row.map(function (value, index) {
+              return [index + 0.5, value];
+            }),
+          },
+          {
+            type: "point",
+            id: "restored",
+            label: "8bit 量化还原",
+            color: "#4F46E5",
+            size: 6,
+            points: data.restored_row.map(function (value, index) {
+              return [index + 0.5, value];
+            }),
+          },
+        ],
+      };
+    },
+  });
+})();

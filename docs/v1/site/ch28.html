@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch28">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.75</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -213,9 +213,10 @@
 </ul>
 <h2>总结</h2>
 <p>RAG 的工程质量主要由检索决定：切块决定信息是否完整，embedding 决定能不能召回，top-k 决定候选够不够，rerank 决定噪声多不多。生成侧真正要设计的不是“怎么答”，而是“什么时候不答”。排查时先看命中率，再看答案质量；先修索引，再调提示词。</p>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/rag-chunk-recall.svg" alt="切块尺寸与重叠、以及召回 Top-50 经 rerank 只留 5 条" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">切块太小丢上下文、太大稀释语义；起点 256–512 token、相邻块重叠 10%–15%。检索先宽召回（Top-50，快但可能不准），再 rerank 留 5 条进上下文。</figcaption>
+<figure class="chart-figure" data-chart="rag-chunk-recall" data-fallback="diagrams/rag-chunk-recall.svg">
+  <div class="chart-stage" role="img" aria-label="切块尺寸与重叠、以及召回 Top-50 经 rerank 只留 5 条"></div>
+  <noscript><img src="diagrams/rag-chunk-recall.svg" alt="切块尺寸与重叠、以及召回 Top-50 经 rerank 只留 5 条"></noscript>
+  <figcaption>图 28-1　召回 → 重排：召回只按相似度取前 3 块，重排只能在这 3 块里挑；候选之外的正确文档在召回阶段就丢了。</figcaption>
 </figure>
 <h3>交互演示：召回 50 条，重排留 5 条</h3>
 <p><a href="demos/rag-rerank.html">打开召回与重排演示 →</a></p>
@@ -388,5 +389,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

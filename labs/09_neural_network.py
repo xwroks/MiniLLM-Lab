@@ -158,6 +158,37 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：梯度累积把 4 个 micro-batch 合成一次大更新。
+
+    与正文同口径：同一份 y=2x+1 的数据、同一套 SGD 更新；
+    这里用真实梯度验证「累积后与一次性大 batch 等价」。
+    """
+    torch.manual_seed(42)
+    x = torch.tensor([[0.0], [1.0], [2.0], [3.0], [4.0]])
+    y = torch.tensor([[1.0], [3.0], [5.0], [7.0], [9.0]])
+
+    def grads_of(batches):
+        model = nn.Linear(1, 1)
+        model.zero_grad(set_to_none=True)
+        for xb, yb in batches:
+            ((model(xb) - yb) ** 2).mean().backward()
+        return [parameter.grad.detach().clone() for parameter in model.parameters()]
+
+    micro = [(x[i : i + 1], y[i : i + 1]) for i in range(4)]
+    once = grads_of([(x, y)])
+    accumulated = grads_of(micro)
+    diff = max(float((a - b).abs().max()) for a, b in zip(once, accumulated, strict=True))
+    return {
+        "id": chart_id or "gradient-accumulation",
+        "micro_batches": 4,
+        "micro_size": 1,
+        "effective_batch": 4,
+        "grad_diff": diff,
+        "steps": [[index, round(float(once[index].abs().max()), 8)] for index in range(len(once))],
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把训练步数从 `100` 改成 `20`"""
 EXPECT = """loss 降得不够，预测误差变大"""

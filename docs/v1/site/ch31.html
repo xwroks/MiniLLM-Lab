@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch31">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.75</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -231,10 +231,11 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </ul>
 <h2>总结</h2>
 <p>量化是把连续的权重压到离散格子里，误差来自舍入和截断，而截断的元凶是离群值。对抗离群值的办法是细化粒度：per-channel、group-wise，但 scale 本身有开销，粒度不是越细越好。激活量化还需要校准集。最后，显存账要同时算权重、KV Cache 和并发，量化只是其中一项。</p>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/quantize-grid.svg" alt="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">8bit 有 256 个格子、4bit 只有 16 个，同样的曲线误差差一个量级。离群值把 <code>scale</code> 撑大后，正常值被挤到格子边缘——解法是 per-channel / group-wise。超出 ±max 必须 clamp。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="quantize-grid" data-fallback="diagrams/quantize-grid.svg">
+  <div class="chart-stage" role="img" aria-label="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></div>
+  <noscript><img src="diagrams/quantize-grid.svg" alt="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></noscript>
+  <figcaption>图 31-1　量化格点：8bit 有 255 个格点、4bit 只有 15 个；离群值撑大 scale 后，普通权重被压进同一个格点。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">fp32_kib</th><td>32</td></tr></tbody></table></details></figure>
 <h3>交互演示：量化格点与离群值</h3>
 <p><a href="demos/quantize.html">打开量化格点演示 →</a></p>
 <p>拖动位数与离群值滑块，直接看 scale、最大误差与「正常值还能用几个格子」怎么变。</p>
@@ -406,5 +407,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

@@ -1,0 +1,2 @@
+window.LLMLabChartData = window.LLMLabChartData || {};
+window.LLMLabChartData["kv-cache-scaling"] = {"id": "kv-cache-scaling", "model": "32 层 / 32 头 / head_dim 128，权重 13 GB", "rows": [{"kv_gib": 0.5, "ratio": 0.038462, "seq_len": 1024, "weight_gb": 13.0}, {"kv_gib": 2.0, "ratio": 0.153846, "seq_len": 4096, "weight_gb": 13.0}, {"kv_gib": 8.0, "ratio": 0.615385, "seq_len": 16384, "weight_gb": 13.0}, {"kv_gib": 32.0, "ratio": 2.461538, "seq_len": 65536, "weight_gb": 13.0}, {"kv_gib": 64.0, "ratio": 4.923077, "seq_len": 131072, "weight_gb": 13.0}]};

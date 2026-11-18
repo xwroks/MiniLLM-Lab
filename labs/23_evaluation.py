@@ -123,6 +123,49 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：阈值扫描下的 precision / recall、混淆矩阵与成本曲线。
+
+    与正文 [1][3][4] 同口径：同一份 100 条样本、同一个 metrics / cost 函数。
+    """
+    y_true = [1] * 5 + [0] * 95
+    scores = [0.95, 0.85, 0.70, 0.55, 0.35] + [0.60, 0.50, 0.45, 0.40, 0.30] + [0.10] * 90
+    thresholds = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+    curve = []
+    for threshold in thresholds:
+        pred = [1 if score >= threshold else 0 for score in scores]
+        item = metrics(y_true, pred)
+        curve.append(
+            {
+                "threshold": threshold,
+                "precision": round(item["precision"], 6),
+                "recall": round(item["recall"], 6),
+                "f1": round(item["f1"], 6),
+            }
+        )
+    pred = [1 if score >= 0.5 else 0 for score in scores]
+    tp, fp, tn, fn = confusion(y_true, pred)
+    cost_curve = []
+    for threshold in thresholds:
+        p = [1 if score >= threshold else 0 for score in scores]
+        cost_curve.append(
+            {
+                "threshold": threshold,
+                "fn_cost": cost(y_true, p, 0, 10),
+                "fp_cost": cost(y_true, p, 10, 0),
+            }
+        )
+    return {
+        "id": chart_id or "eval-threshold",
+        "thresholds": thresholds,
+        "curve": curve,
+        "confusion": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
+        "metrics": {key: round(value, 6) for key, value in metrics(y_true, pred).items()},
+        "baseline_accuracy": round(metrics(y_true, [0] * 100)["accuracy"], 6),
+        "cost_curve": cost_curve,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把默认阈值 `0.5` 改成 `0.8`"""
 EXPECT = """precision 上升，recall 下降"""

@@ -244,9 +244,10 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
 
 这 10 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型”的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
 
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">显存不够时的正确做法：4 个 micro-batch 各 8 条，梯度累加后一次 `step()`，等效 batch = 32。分母必须是本组累计样本数，否则等效学习率被放大 4 倍。</figcaption>
+<figure class="chart-figure" data-chart="gradient-accumulation" data-fallback="../diagrams/gradient-accumulation.svg">
+  <div class="chart-stage" role="img" aria-label="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32"></div>
+  <noscript><img src="../diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32"></noscript>
+  <figcaption>图 10-1　梯度累积：4 个 micro-batch 的梯度加总，与一次性大 batch 完全一致（最大差 0）。</figcaption>
 </figure>
 
 ## 常见错误

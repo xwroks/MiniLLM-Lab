@@ -105,6 +105,52 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：量化格点、离群值与各粒度的误差。
+
+    与正文 [1][3] 同口径：同一份带离群通道的权重、同一个 quantize 函数。
+    """
+    torch.manual_seed(0)
+    weight = torch.randn(64, 128) * 0.3
+    weight[0] = weight[0] * 20
+    rows = []
+    for label, granularity, bits in (
+        ("per-tensor", "tensor", 8),
+        ("per-channel", "channel", 8),
+        ("group-32", "group", 8),
+        ("group-32 4bit", "group", 4),
+    ):
+        restored, storage = quantize(weight, bits=bits, granularity=granularity)
+        error = (restored - weight).abs()
+        rows.append(
+            {
+                "label": label,
+                "bits": bits,
+                "max_error": round(float(error.max()), 6),
+                "mean_error": round(float(error.mean()), 6),
+                "storage_kib": round(storage / 1024, 4),
+            }
+        )
+    # 一行离群值撑大 scale 的直观证据：同一行里各点的量化格点。
+    outlier = weight[0][:8].tolist()
+    restored, _ = quantize(weight, bits=8, granularity="tensor")
+    restored_row = restored[0][:8].tolist()
+    # 4bit 的格点密度（只有 15 个可用值）与 8bit（255 个）。
+    grids = []
+    for bits in (8, 4):
+        qmax = 2 ** (bits - 1) - 1
+        grids.append({"bits": bits, "levels": qmax * 2 + 1})
+    return {
+        "id": chart_id or "quantize-grid",
+        "weight_shape": list(weight.shape),
+        "fp32_kib": round(weight.numel() * 4 / 1024, 4),
+        "rows": rows,
+        "outlier_row": [round(value, 6) for value in outlier],
+        "restored_row": [round(value, 6) for value in restored_row],
+        "grids": grids,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 per-channel 那行的 `bits` 从 `8` 改成 `4`"""
 EXPECT = """`max_error` 从约 0.08 跳到约 1.45；`mean_error` 反而和 per-tensor 8bit 接近，说明位宽比粒度更致命"""

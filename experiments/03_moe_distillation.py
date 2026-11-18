@@ -531,33 +531,54 @@ if __name__ == "__main__":
     main()
 
 
-def chart_data() -> dict:
-    """给教程图表用的数据：MoE 路由与专家负载分布。
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：这个实验供两张图使用。
 
-    与正文 [2][3] 同口径：同一个 MoEFFN、同一份输入、同一份 top-1 计数。
-    这里自己固定随机种子，保证图上的数每次都一样。
+    - ``moe-routing``（ch23）：路由器与专家负载分布。
+    - ``moe-activation-ratio``（ch23）：总参数与激活参数的两个预算。
+
+    口径与正文 [1][2][3] 一致：同一个 DenseFFN / MoEFFN、同一套参数账本。
     """
-    torch.manual_seed(42)
     d_model, d_ff = 256, 1024
+    if chart_id == "moe-routing":
+        torch.manual_seed(42)
+        moe = MoEFFN(d_model, d_ff, n_experts=8, top_k=2)
+        x = torch.randn(1, 10, d_model)
+        with torch.no_grad():
+            moe(x)
+            flat = x.reshape(-1, d_model)
+            logits = moe.gate(flat)
+            weights, indices = torch.topk(logits, moe.top_k, dim=-1)
+            weights = F.softmax(weights, dim=-1)
+        counts = [int(value) for value in moe.last_top1_counts.tolist()]
+        total = sum(counts)
+        return {
+            "id": "moe-routing",
+            "n_experts": 8,
+            "top_k": 2,
+            "tokens": 10,
+            "counts": counts,
+            "shares": [round(value / total, 6) for value in counts] if total else [],
+            "first_token_experts": [int(value) for value in indices[0].tolist()],
+            "first_token_weights": [round(float(value), 6) for value in weights[0].tolist()],
+            "expert_params": count_params(moe.experts[0]),
+            "total_params": count_params(moe),
+        }
+
+    dense = DenseFFN(d_model, d_ff)
     moe = MoEFFN(d_model, d_ff, n_experts=8, top_k=2)
-    x = torch.randn(1, 10, d_model)
-    with torch.no_grad():
-        moe(x)
-        flat = x.reshape(-1, d_model)
-        logits = moe.gate(flat)
-        weights, indices = torch.topk(logits, moe.top_k, dim=-1)
-        weights = F.softmax(weights, dim=-1)
-    counts = [int(value) for value in moe.last_top1_counts.tolist()]
-    total = sum(counts)
+    dense_params = count_params(dense)
+    moe_params = count_params(moe)
+    expert_params = count_params(moe.experts[0])
+    active_params = expert_params * moe.top_k
     return {
-        "id": "moe-routing",
-        "n_experts": 8,
-        "top_k": 2,
-        "tokens": 10,
-        "counts": counts,
-        "shares": [round(value / total, 6) for value in counts] if total else [],
-        "first_token_experts": [int(value) for value in indices[0].tolist()],
-        "first_token_weights": [round(float(value), 6) for value in weights[0].tolist()],
-        "expert_params": count_params(moe.experts[0]),
-        "total_params": count_params(moe),
+        "id": chart_id or "moe-activation-ratio",
+        "dense_params": dense_params,
+        "moe_params": moe_params,
+        "expert_params": expert_params,
+        "n_experts": moe.n_experts,
+        "top_k": moe.top_k,
+        "active_params": active_params,
+        "active_ratio": round(active_params / moe_params, 6),
+        "dense_ratio": round(dense_params / moe_params, 6),
     }

@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch20">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.75</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -215,13 +215,15 @@
 </div>
 <h2>总结</h2>
 <p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/dpo-margin.svg" alt="DPO 的 margin：chosen 与 rejected 的对数概率差，margin 接近 0 时样本最难" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">DPO 不训奖励模型，直接用偏好对：目标是拉大 chosen 的概率、压低 rejected，同时用参考模型 KL 约束。margin 越接近 0 样本越难，全是简单样本时训练看起来停滞。</figcaption>
-</figure>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/dpo-beta.svg" alt="DPO 的 β 三个档位：0.1 学得快易跑偏、0.3 常用起点、0.7 稳但可能欠拟合" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">β 买的是稳定性、付的是收敛速度与最终拟合度：β=0.1 学得快易偏离参考模型，0.3 是常用起点，0.7 稳但可能欠拟合。调 β 前先确认偏好数据质量。</figcaption>
+<figure class="chart-figure" data-chart="dpo-margin" data-fallback="diagrams/dpo-margin.svg">
+  <div class="chart-stage" role="img" aria-label="DPO 的 margin：chosen 与 rejected 的对数概率差，margin 接近 0 时样本最难"></div>
+  <noscript><img src="diagrams/dpo-margin.svg" alt="DPO 的 margin：chosen 与 rejected 的对数概率差，margin 接近 0 时样本最难"></noscript>
+  <figcaption>图 20-1　DPO 的 margin：margin=0 时损失 0.693（模型还没分出高下），margin=2 时降到 0.127——越接近 0 的样本越难。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">beta</th><td>1</td></tr><tr><th scope="row">hardest</th><td>0</td></tr></tbody></table></details></figure>
+<figure class="chart-figure" data-chart="dpo-beta" data-fallback="diagrams/dpo-beta.svg">
+  <div class="chart-stage" role="img" aria-label="DPO 的 β 三个档位：0.1 学得快易跑偏、0.3 常用起点、0.7 稳但可能欠拟合"></div>
+  <noscript><img src="diagrams/dpo-beta.svg" alt="DPO 的 β 三个档位：0.1 学得快易跑偏、0.3 常用起点、0.7 稳但可能欠拟合"></noscript>
+  <figcaption>图 20-2　DPO 的 β 三档：同一个 margin=0.5，β=0.1 时损失 0.6685、β=0.3 时 0.6210、β=0.7 时 0.5334——β 越大越保守。</figcaption>
 </figure>
 <h2>常见错误</h2>
 <ul>
@@ -389,5 +391,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

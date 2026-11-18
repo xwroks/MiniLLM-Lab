@@ -1,0 +1,68 @@
+{
+  "fp32_kib": 32.0,
+  "grids": [
+    {
+      "bits": 8,
+      "levels": 255
+    },
+    {
+      "bits": 4,
+      "levels": 15
+    }
+  ],
+  "id": "quantize-grid",
+  "outlier_row": [
+    -6.755039,
+    -6.914162,
+    -1.503472,
+    -2.603273,
+    5.092263,
+    4.152055,
+    -1.896077,
+    -12.691317
+  ],
+  "restored_row": [
+    -6.767296,
+    -6.928422,
+    -1.450135,
+    -2.578018,
+    5.156035,
+    4.189279,
+    -1.933513,
+    -12.728963
+  ],
+  "rows": [
+    {
+      "bits": 8,
+      "label": "per-tensor",
+      "max_error": 0.080562,
+      "mean_error": 0.039998,
+      "storage_kib": 8.0039
+    },
+    {
+      "bits": 8,
+      "label": "per-channel",
+      "max_error": 0.080442,
+      "mean_error": 0.002315,
+      "storage_kib": 8.25
+    },
+    {
+      "bits": 8,
+      "label": "group-32",
+      "max_error": 0.080174,
+      "mean_error": 0.0018,
+      "storage_kib": 9.0
+    },
+    {
+      "bits": 4,
+      "label": "group-32 4bit",
+      "max_error": 1.432799,
+      "mean_error": 0.032041,
+      "storage_kib": 5.0
+    }
+  ],
+  "weight_shape": [
+    64,
+    128
+  ]
+}

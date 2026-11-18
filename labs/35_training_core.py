@@ -125,6 +125,28 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：warmup + cosine 的学习率曲线与梯度累积的等价性。
+
+    与正文同口径：同一个 get_lr、同一份 ACCUM / WARMUP / TOTAL。
+    """
+    lr_curve = [[step, get_lr(step, TOTAL, BASE_LR, WARMUP)] for step in range(0, TOTAL + 1)]
+    x, y = build_data()
+    model = build_model()
+    full = grads_full(model, x, y)
+    accum = grads_accum(model, x, y, ACCUM)
+    diff = max(float((a - b).abs().max()) for a, b in zip(full, accum, strict=True))
+    return {
+        "id": chart_id or "design-lr-warmup",
+        "lr_curve": [[step, round(value, 8)] for step, value in lr_curve],
+        "base_lr": BASE_LR,
+        "warmup": WARMUP,
+        "total": TOTAL,
+        "accum": ACCUM,
+        "grad_diff": diff,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `ACCUM` 从 `2` 改成 `4`"""
 EXPECT = """梯度等价性仍成立，但每个 micro batch 更小"""

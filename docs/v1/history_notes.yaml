@@ -614,3 +614,8 @@
   date: null
   sha: null
   note: B 组 15 张图表接入 Three.js：n-gram / 注意力 / 掩码 / KV Cache 等
+
+- version: "1.26.75"
+  date: null
+  sha: null
+  note: C、D 组 16 张图表接入 Three.js：评估阈值/混淆矩阵/DPO/训练显存/LoRA/量化/KV Cache/运行时三档等

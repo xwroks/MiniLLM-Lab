@@ -27,6 +27,20 @@ DATA_DIR = ROOT / "docs" / "v1" / "charts" / "data"
 # 新增图表时在这里登记，导出脚本会检查 lab 是否提供了 chart_data() 钩子。
 CHART_SOURCES = {
     "attention-mask": "labs/16_encoder_decoder.py",
+    # C 组（ch20–ch26）
+    "eval-threshold": "labs/23_evaluation.py",
+    "confusion-matrix": "labs/23_evaluation.py",
+    "threshold-cost": "labs/23_evaluation.py",
+    "moe-activation-ratio": "experiments/03_moe_distillation.py",
+    # D 组（ch10、ch27–ch38）
+    "gradient-accumulation": "labs/09_neural_network.py",
+    "rank-ladder": "labs/24_lora.py",
+    "quantize-grid": "labs/28_quantization.py",
+    "design-runtime-tiers": "labs/33_minimal_runnable.py",
+    "design-ragged-layout": "labs/34_data_pipeline.py",
+    "design-lr-warmup": "labs/35_training_core.py",
+    "kv-cache-scaling": "labs/29_long_context.py",
+    "rag-chunk-recall": "labs/25_rag.py",
     "loss-curves": "labs/07_loss_function.py",
     "moe-routing": "experiments/03_moe_distillation.py",
     "optimizer-comparison": "labs/22_optimizers.py",
@@ -182,8 +196,120 @@ def build_kv_cache_growth() -> dict:
     }
 
 
+def build_dpo_margin() -> dict:
+    """DPO 的 margin：chosen 与 rejected 的对数概率差。
+
+    口径与 llm_lab/training/strategies.py 的 dpo_loss 相同：
+    logits = beta * ((pi_c - pi_r) - (ref_c - ref_r))，margin 越接近 0 样本越难。
+    """
+    import torch
+
+    from llm_lab.training.strategies import dpo_loss
+
+    # 一批合成偏好对：margin 从易到难排列。
+    margins = [-2.0, -1.0, -0.5, -0.2, -0.05, 0.0, 0.05, 0.2, 0.5, 1.0, 2.0]
+    rows = []
+    for margin in margins:
+        policy_chosen = torch.tensor([margin])
+        policy_rejected = torch.tensor([0.0])
+        ref_chosen = torch.tensor([0.0])
+        ref_rejected = torch.tensor([0.0])
+        loss, chosen_reward, rejected_reward = dpo_loss(
+            policy_chosen, policy_rejected, ref_chosen, ref_rejected, beta=1.0
+        )
+        rows.append(
+            {
+                "margin": margin,
+                "loss": round(float(loss.item()), 6),
+                "chosen_reward": round(float(chosen_reward.item()), 6),
+            }
+        )
+    return {
+        "id": "dpo-margin",
+        "rows": rows,
+        "beta": 1.0,
+        "hardest": 0.0,
+    }
+
+
+def build_dpo_beta() -> dict:
+    """DPO 的 β 三档：0.1 / 0.3 / 0.7 对同一个 margin 的损失影响。
+
+    用的还是 dpo_loss 本身，只是换 beta。
+    """
+    import torch
+
+    from llm_lab.training.strategies import dpo_loss
+
+    betas = [0.1, 0.3, 0.7]
+    margins = [0.0, 0.5, 1.0, 2.0, 4.0]
+    rows = []
+    for beta in betas:
+        points = []
+        for margin in margins:
+            loss, _, _ = dpo_loss(
+                torch.tensor([margin]),
+                torch.tensor([0.0]),
+                torch.tensor([0.0]),
+                torch.tensor([0.0]),
+                beta=beta,
+            )
+            points.append([margin, round(float(loss.item()), 6)])
+        rows.append({"beta": beta, "points": points})
+    return {
+        "id": "dpo-beta",
+        "betas": betas,
+        "rows": rows,
+        "margins": margins,
+    }
+
+
+def build_training_memory() -> dict:
+    """训练显存的四部分：权重 / 梯度 / 优化器状态 / 激活值。
+
+    口径：参数量取 LLMConfig 默认配置下的真实模型；
+    字节数按 AdamW + 混合精度的通行算法（权重 bf16、梯度与优化器状态 fp32）。
+    """
+
+    from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
+
+    config = LLMConfig()
+    model = LLMForCausalLM(config)
+    params = sum(parameter.numel() for parameter in model.parameters())
+    weights = params * 2  # bf16
+    grads = params * 4  # fp32 主梯度
+    optimizer_states = params * 8  # AdamW 的 m 与 v，各 fp32
+    # 激活值：每层每 token 保留若干中间量，粗略按 hidden × 层 × batch × seq 估算。
+    batch, seq = 1, config.max_seq_len
+    activations = batch * seq * config.hidden_size * config.num_layers * 2 * 4
+    parts = [
+        {"name": "权重（bf16）", "bytes": weights, "tone": "default"},
+        {"name": "梯度（fp32）", "bytes": grads, "tone": "default"},
+        {"name": "优化器状态（fp32 ×2）", "bytes": optimizer_states, "tone": "warn"},
+        {"name": "激活值（估算）", "bytes": activations, "tone": "default"},
+    ]
+    total = sum(part["bytes"] for part in parts)
+    for part in parts:
+        part["mb"] = round(part["bytes"] / 1024**2, 4)
+        part["ratio"] = round(part["bytes"] / total, 6)
+    return {
+        "id": "training-memory",
+        "optimizer_over_weights": round(optimizer_states / weights, 4),
+        "grad_over_weights": round(grads / weights, 4),
+        "params": params,
+        "hidden_size": config.hidden_size,
+        "num_layers": config.num_layers,
+        "max_seq_len": config.max_seq_len,
+        "parts": parts,
+        "total_mb": round(total / 1024**2, 4),
+    }
+
+
 BUILT_CHARTS = {
     "pretrain-shift": build_pretrain_shift,
+    "dpo-margin": build_dpo_margin,
+    "dpo-beta": build_dpo_beta,
+    "training-memory": build_training_memory,
     "sft-loss-mask": build_sft_loss_mask,
     "sft-template-diff": build_sft_template_diff,
     "kv-cache-growth": build_kv_cache_growth,

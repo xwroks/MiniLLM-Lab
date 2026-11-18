@@ -92,6 +92,42 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：LoRA 各 rank 的参数量与占比。
+
+    与正文 [1] 同口径：同一个 LoRALinear、同一个底座 nn.Linear(64, 64)。
+    """
+    ranks = [2, 4, 8, 16, 32, 64]
+    # 真实模型的投影层宽度：底座 4096×4096 才是 0.2%/0.4%/0.8% 那组数字的来源。
+    # lab 自己的玩具底座是 64×64，占比会大得多——两者都列出来，正好说明「占比取决于底座」。
+    ladders = {}
+    for width in (4096, 64):
+        base = nn.Linear(width, width)
+        base_params = sum(parameter.numel() for parameter in base.parameters())
+        rows = []
+        for rank in ranks:
+            model = LoRALinear(base, rank=rank)
+            lora_params = model.lora_parameters
+            rows.append(
+                {
+                    "rank": rank,
+                    "lora_params": lora_params,
+                    "ratio": round(lora_params / base_params, 8),
+                    "percent": round(lora_params / base_params * 100, 4),
+                }
+            )
+        ladders[str(width)] = {"base_params": base_params, "rows": rows}
+    return {
+        "id": chart_id or "rank-ladder",
+        "base_params": ladders["4096"]["base_params"],
+        "toy_base_params": ladders["64"]["base_params"],
+        "in_features": 4096,
+        "out_features": 4096,
+        "ladder": ladders["4096"]["rows"],
+        "toy_ladder": ladders["64"]["rows"],
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `rank` 从 `4` 改成 `2` / `8`"""
 EXPECT = """参数更少/更多，拟合能力变化"""

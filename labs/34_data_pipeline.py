@@ -189,6 +189,16 @@ if __name__ == "__main__":
     main()
 
 
+def _ragged_offsets(lengths: list[int]) -> list[list[int]]:
+    """变长布局的 offsets：第 i 条样本占 [start, end) 这段平铺 token。"""
+    offsets = []
+    cursor = 0
+    for length in lengths:
+        offsets.append([cursor, cursor + length])
+        cursor += length
+    return offsets
+
+
 def chart_data(chart_id: str = "") -> dict:
     """给教程图表用的数据：随机取样与长度分桶的 padding 比例。
 
@@ -207,6 +217,9 @@ def chart_data(chart_id: str = "") -> dict:
     bucket_sizes = sorted(lengths)
     return {
         "id": chart_id or "packing-bucketing",
+        # 变长布局：token 首尾相接平铺，offsets 记录每条样本的起止。
+        "offsets": _ragged_offsets(lengths[:12]),
+        "flat_tokens": sum(lengths),
         "records": len(lengths),
         "seq_batch": SEQ_BATCH,
         "random_ratio": round(random_ratio, 6),

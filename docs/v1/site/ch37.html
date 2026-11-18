@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch37">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.75</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -223,10 +223,11 @@ checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code
 规范化与去重保证内容一致，带 seed 打散保证顺序一致，memmap 与分桶保证吞吐，
 manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一环都有可验证的判据，
 而不是“看起来对”。</p>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/design-ragged-layout.svg" alt="变长 memmap 与 offsets：token 首尾相接平铺，offsets 记录每条区间，文件只按有效 token 占空间" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">第 i 条样本 = <code>[offsets[i], offsets[i+1])</code>；短样本不再被 padding 占槽位，文件大小 = 4 × 有效 token 总数。下方红线是被否掉的定宽布局。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="design-ragged-layout" data-fallback="diagrams/design-ragged-layout.svg">
+  <div class="chart-stage" role="img" aria-label="变长 memmap 与 offsets：token 首尾相接平铺，offsets 记录每条区间，文件只按有效 token 占空间"></div>
+  <noscript><img src="diagrams/design-ragged-layout.svg" alt="变长 memmap 与 offsets：token 首尾相接平铺，offsets 记录每条区间，文件只按有效 token 占空间"></noscript>
+  <figcaption>图 37-1　变长布局：token 首尾相接平铺，offsets 记录每条的起止——没有 padding，文件大小 = 4 × 有效 token 数。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">bucket_ratio</th><td>0.0515</td></tr><tr><th scope="row">flat_tokens</th><td>7717</td></tr><tr><th scope="row">max_len</th><td>125</td></tr><tr><th scope="row">min_len</th><td>6</td></tr><tr><th scope="row">random_ratio</th><td>0.405653</td></tr><tr><th scope="row">records</th><td>120</td></tr><tr><th scope="row">seq_batch</th><td>8</td></tr></tbody></table><table><caption>offsets</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>8</td></tr><tr><td>8</td><td>54</td></tr><tr><td>54</td><td>118</td></tr><tr><td>118</td><td>159</td></tr><tr><td>159</td><td>235</td></tr><tr><td>235</td><td>328</td></tr><tr><td>328</td><td>439</td></tr><tr><td>439</td><td>517</td></tr><tr><td>517</td><td>634</td></tr><tr><td>634</td><td>679</td></tr><tr><td>679</td><td>688</td></tr><tr><td>688</td><td>806</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>不打散就去重</strong>。先去重再打散更稳定；反过来会让“保留哪一条”随 seed 变化。</li>
@@ -390,5 +391,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

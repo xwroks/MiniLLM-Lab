@@ -13,7 +13,7 @@
 <body data-chapter="ch23">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.75</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -197,10 +197,11 @@
   <img src="diagrams/distillation-soft-labels.svg" alt="知识蒸馏：教师软标签 + 学生 logits，损失由软分布 KL 与硬标签交叉熵加权" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">软标签（0.8/0.15/0.05）比 one-hot 多说两类之间的关系，这是「暗知识」；<code>T²</code> 让拉平后的梯度回到与硬标签相当的尺度。蒸馏不提高上限，只压缩成本。</figcaption>
 </figure>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/moe-activation-ratio.svg" alt="MoE 的总参数与激活参数是两个预算：显存按总参数、算力按激活专家" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">MoE 里显存按总参数（47B）算、速度按激活参数（13B）算：它省算力不省显存。代价是负载均衡损失、专家并行通信与路由塌缩。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="moe-activation-ratio" data-fallback="diagrams/moe-activation-ratio.svg">
+  <div class="chart-stage" role="img" aria-label="MoE 的总参数与激活参数是两个预算：显存按总参数、算力按激活专家"></div>
+  <noscript><img src="diagrams/moe-activation-ratio.svg" alt="MoE 的总参数与激活参数是两个预算：显存按总参数、算力按激活专家"></noscript>
+  <figcaption>图 23-2　MoE 的两个预算：总参数 4206600，是稠密 525568 的 8.0000 倍（显存按它算），但每 token 只激活 1051136（占总量 0.2499）。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">active_params</th><td>1051136</td></tr><tr><th scope="row">active_ratio</th><td>0.249878</td></tr><tr><th scope="row">dense_params</th><td>525568</td></tr><tr><th scope="row">dense_ratio</th><td>0.124939</td></tr><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">moe_params</th><td>4206600</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">top_k</th><td>2</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>把总参数当成推理成本</strong>。MoE 每 token 只激活少数专家，比较时要看激活参数。</li>

@@ -147,8 +147,8 @@ if __name__ == "__main__":
     main()
 
 
-def chart_data() -> dict:
-    """给教程图表用的数据：召回与重排对同一批候选的两种排序。
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：召回与重排对同一批候选的两种排序，以及切块布局。
 
     口径与正文一致：同一套 retrieve / rerank / 同一份语料，
     图上的名次与分数就是脚本跑出来的名次与分数。

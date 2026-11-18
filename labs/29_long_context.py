@@ -103,6 +103,31 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：KV Cache 随上下文长度的增长与权重的对比。
+
+    与正文同口径：同一个 kv_cache_bytes、同一组序列长度。
+    """
+    lengths = [1024, 4096, 16384, 65536, 131072]
+    rows = []
+    weight_gb = 13.0  # 正文的模型：13 GB 权重
+    for seq_len in lengths:
+        kv_gib = kv_cache_bytes(seq_len) / 1024**3
+        rows.append(
+            {
+                "seq_len": seq_len,
+                "kv_gib": round(kv_gib, 4),
+                "weight_gb": weight_gb,
+                "ratio": round(kv_gib / weight_gb, 6),
+            }
+        )
+    return {
+        "id": chart_id or "kv-cache-scaling",
+        "rows": rows,
+        "model": "32 层 / 32 头 / head_dim 128，权重 13 GB",
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把窗口从 `64` 改成 `16`"""
 EXPECT = """注意力对数下降，覆盖变差"""

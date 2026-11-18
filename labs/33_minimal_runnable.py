@@ -134,6 +134,32 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：运行时三档的默认值与上限。
+
+    与正文同口径：同一份配置合并与校验逻辑（merge / validate）。
+    """
+    from llm_lab.runtime.profiles import PROFILE_DEFAULTS, ResourceProfile
+
+    tiers = []
+    for profile in ResourceProfile:
+        defaults = PROFILE_DEFAULTS[profile]
+        tiers.append(
+            {
+                "name": profile.value,
+                "sequence_length_limit": defaults.sequence_length_limit,
+                "auto_tune_max_batch": defaults.auto_tune_max_batch,
+                "target_effective_batch_size": defaults.target_effective_batch_size,
+                "checkpoint_preference": defaults.checkpoint_preference,
+            }
+        )
+    return {
+        "id": chart_id or "design-runtime-tiers",
+        "tiers": tiers,
+        "defaults": DEFAULTS,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `validate` 里的 `lr` 检查删掉"""
 EXPECT = """`train --lr -1` 不再返回 1，非法配置会被放行"""

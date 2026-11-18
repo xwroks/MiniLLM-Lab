@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -449,9 +450,20 @@ def check_demos(problems: list[str]) -> None:
                     )
 
 
-def sig3(value: float) -> float:
-    """3 位有效数字：图注写 4.61，数据是 4.60517，两者应当判为同一个数。"""
-    return float(f"{value:.3g}")
+def close_numbers(left: float, right: float) -> bool:
+    """两个数在"3 位有效数字"的意义上是否相等。
+
+    不能用 f"{v:.3g}" 直接比：100.5 会变成 1e+02（100），而 100.5176 变成 101，
+    明明只差 0.02% 却判为不等。改成按末位容差比较：容差取最后一位的一半。
+    """
+    if left == right:
+        return True
+    scale = max(abs(left), abs(right))
+    if scale == 0:
+        return True
+    digits = 3
+    tolerance = 0.5 * 10 ** (math.floor(math.log10(scale)) - (digits - 1))
+    return abs(left - right) <= tolerance
 
 
 def collect_numbers(value) -> list[float]:
@@ -547,7 +559,7 @@ def check_charts(problems: list[str]) -> None:
                 matched = False
                 for value in values:
                     for candidate in candidates:
-                        if sig3(candidate) == sig3(value):
+                        if close_numbers(candidate, value):
                             matched = True
                             break
                     if matched:
