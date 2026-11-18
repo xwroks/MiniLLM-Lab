@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch13">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,7 +91,7 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">13 · 语言模型演进</span><h1>RNN 与 LSTM</h1><p class="chapter-subtitle">给网络装上可选择的记忆</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12b.html">前馈语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出循环神经网络（RNN）的隐藏状态更新式，并说明 h 里存了什么</li><li>能解释长序列反向传播为什么会梯度消失</li><li>能说清长短期记忆网络（LSTM）的三个门分别负责写入、保留还是读出</li></ul></div><div class="figure">
-<svg viewBox="0 0 650 210" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:799px" viewBox="-16 0 592 210" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow13" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -210,7 +211,15 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
         </div>
-## 常见错误
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/grad-vanish-rnn.svg" alt="RNN 梯度消失：权重连乘导致远距离梯度衰减，w=0.9 与 w=0.99 的对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">梯度 = 每步 <code>Wᵀ · 激活导数</code> 连乘：w=0.9 时 0.9^20≈0.12，w=0.99 要 100 步才开始疼。这就是 LSTM/GRU 用加法更新、残差给梯度开路的理由。</figcaption>
+</figure>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/gru-vs-lstm.svg" alt="GRU 与 LSTM 的门结构对比：参数少约 25% vs 多一条长期记忆通道" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">GRU 把 h 与 C 合并、省一个门：依赖跨度短、数据少时更划算；LSTM 的 C 可以「几乎不清空」：跨度长时更稳。两者都靠加法+门控绕开连乘。</figcaption>
+</figure>
+<h2>常见错误</h2>
 <ul>
 <li><strong>把隐藏状态当成无限记忆</strong>。它是固定维度向量，信息会被不断覆盖。</li>
 <li><strong>长序列训练不做梯度裁剪</strong>。普通 RNN 的梯度容易爆炸，一步更新就能毁掉参数。</li>

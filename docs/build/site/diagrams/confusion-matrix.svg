@@ -1,0 +1,48 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="100%" role="img" aria-label="混淆矩阵与两个指标｜precision 看预测侧，recall 看真实侧" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>混淆矩阵与两个指标｜precision 看预测侧，recall 看真实侧</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5"/>
+  <g transform="translate(125,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">混淆矩阵与两个指标</text>
+  <text x="500" y="60" text-anchor="middle" class="label">precision 看预测侧，recall 看真实侧</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <text x="220" y="160" text-anchor="end" class="label">真实正</text>
+  <text x="220" y="260" text-anchor="end" class="label">真实负</text>
+  <text x="400" y="104" text-anchor="middle" class="label">预测正</text>
+  <text x="620" y="104" text-anchor="middle" class="label">预测负</text>
+  <rect class="cell" data-anim="1" style="animation-delay:0.00s" x="300" y="120" width="200" height="86" rx="8" fill="#dcfce7" stroke="#cbd5e1" stroke-width="1.25"/><text x="400" y="158" text-anchor="middle" class="box-title" style="fill:#15803D">TP</text><text x="400" y="182" text-anchor="middle" class="note">预测正</text>
+  <rect class="cell" data-anim="1" style="animation-delay:0.25s" x="520" y="120" width="200" height="86" rx="8" fill="#fee2e2" stroke="#cbd5e1" stroke-width="1.25"/><text x="620" y="158" text-anchor="middle" class="box-title" style="fill:#B91C1C">FN</text><text x="620" y="182" text-anchor="middle" class="note">预测负</text>
+  <rect class="cell" data-anim="1" style="animation-delay:0.50s" x="300" y="220" width="200" height="86" rx="8" fill="#fee2e2" stroke="#cbd5e1" stroke-width="1.25"/><text x="400" y="258" text-anchor="middle" class="box-title" style="fill:#B91C1C">FP</text><text x="400" y="282" text-anchor="middle" class="note">预测正</text>
+  <rect class="cell" data-anim="1" style="animation-delay:0.75s" x="520" y="220" width="200" height="86" rx="8" fill="#dcfce7" stroke="#cbd5e1" stroke-width="1.25"/><text x="620" y="258" text-anchor="middle" class="box-title" style="fill:#15803D">TN</text><text x="620" y="282" text-anchor="middle" class="note">预测负</text>
+  <text x="30" y="330" class="note">precision = TP / (TP + FP)：我说「正」时有多可信</text>
+  <text x="30" y="354" class="note">recall = TP / (TP + FN)：本该抓到多少，实际抓到多少</text>
+  <text x="30" y="378" class="note">两个指标的分母不同：一个看预测侧，一个看真实侧——这就是它们会此消彼长的原因</text>
+  </g>
+</svg>

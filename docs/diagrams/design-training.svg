@@ -1,17 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 360" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 360" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="训练内核：一圈四步，边界都在圈上">
+  <title>训练内核：一圈四步，边界都在圈上</title>
   <style>
-    .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
-    .t { font-size: 14px; fill: #5A6172; }
-    .s { font-size: 12px; fill: #4B5563; }
-    .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
-    .pulse { animation: pulse 3s ease-in-out infinite; }
-    @keyframes flow { to { stroke-dashoffset: -24; } }
-    @keyframes pulse { 0%,100% { opacity: .62; } 50% { opacity: 1; } }
+    .h{font-size: 20px; font-weight: 700; fill: #1A1F2E}
+    .t{font-size: 14px; fill: #5A6172}
+    .s{font-size: 12px; fill: #4B5563}
+    .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
     @media (prefers-reduced-motion: reduce) {
-      .flow, .pulse { animation: none; }
+      .flow, .pulse{animation: none}
     }
-  </style>
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
   <rect width="1000" height="360" fill="#FAF8F5"/>
+  <g transform="translate(20,0)" data-center-fix="1">
   <text x="500" y="32" text-anchor="middle" class="h">训练内核：一圈四步，边界都在圈上</text>
   <text x="500" y="54" text-anchor="middle" class="s">zero_grad → forward → loss → backward → clip → step</text>
   
@@ -40,4 +47,6 @@
     <marker id="r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#ef4444"/></marker>
   </defs>
   <text x="500" y="342" text-anchor="middle" class="s">累积 loss ÷ N；最后不完整组也更新；warmup 从 step+1 开始</text>
+
+  </g>
 </svg>

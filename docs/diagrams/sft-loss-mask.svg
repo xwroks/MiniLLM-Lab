@@ -1,12 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" role="img" aria-label="SFT 的 labels 掩码：只对 assistant 回复计算交叉熵" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" role="img" aria-label="SFT 的 labels 掩码：只对 assistant 回复计算交叉熵" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
 <style>
-  .label{font-size:13px;fill:#5A6172;}
-  .note{font-size:12px;fill:#4B5563;}
-  .strong{font-size:14px;font-weight:600;fill:#1A1F2E;}
-  .title{font-size:22px;font-weight:700;fill:#1A1F2E;}
-  .flow{stroke-dasharray:6 5;animation:flow 1.6s linear infinite;}
-  @keyframes flow{to{stroke-dashoffset:-22;}}
-  @media (prefers-reduced-motion: reduce){.flow{animation:none;}}
+  .label{font-size:13px;fill:#5A6172}
+  .note{font-size:12px;fill:#4B5563}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}}
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
 </style>
 <defs>
   <marker id="mGray" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#4B5563"/></marker>

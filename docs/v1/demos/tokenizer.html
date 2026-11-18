@@ -14,6 +14,7 @@
     真实项目使用 <code>pipeline/model</code> 里的 BPE tokenizer。</p>
 
   <div class="panel">
+    <label for="text">输入文本</label>
     <input id="text" type="text" value="unhappy strawberry 小猫爱吃鱼">
     <div class="presets">
       <button class="preset" data-text="unhappy">unhappy</button>
@@ -76,7 +77,7 @@
       root.appendChild(el);
     });
     document.getElementById("meta").innerHTML =
-      `字符数 <strong>${text.replace(/\\s/g, "").length}</strong> · token 数 <strong>${tokens.length}</strong>`;
+      `字符数 <strong>${text.replace(/\s/g, "").length}</strong> · token 数 <strong>${tokens.length}</strong>`;
   }
 
   document.getElementById("text").addEventListener("input", render);

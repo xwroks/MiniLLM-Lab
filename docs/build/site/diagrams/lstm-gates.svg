@@ -1,0 +1,93 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="100%" role="img" aria-label="LSTM 的三道门：细胞状态传送带与门控机制" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<style>
+  .label{font-size:13px;fill:#5A6172}
+  .note{font-size:12px;fill:#4B5563}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}}
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
+<defs>
+  <marker id="mAmber" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#f59e0b"/></marker>
+  <marker id="mIndigo" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#4F46E5"/></marker>
+  <marker id="mGreen" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#15803d"/></marker>
+  <marker id="mGray" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#4B5563"/></marker>
+</defs>
+<rect width="1000" height="640" fill="#FAF8F5"/>
+  <g transform="translate(-2,0)" data-center-fix="1">
+
+<text x="500" y="44" text-anchor="middle" class="title">LSTM 的三道门：让梯度沿着细胞状态走</text>
+<text x="500" y="74" text-anchor="middle" class="label">细胞状态 c 是一条横向传送带：门决定什么能通过、什么被忘掉</text>
+
+<rect x="150" y="105" width="110" height="100" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+<text x="205" y="135" text-anchor="middle" class="strong">遗忘门 f</text>
+<text x="205" y="162" text-anchor="middle" class="label">忘记旧信息</text>
+<text x="205" y="187" text-anchor="middle" class="note">sigmoid → 0~1</text>
+
+<rect x="445" y="105" width="110" height="100" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="2"/>
+<text x="500" y="135" text-anchor="middle" class="strong">输入门 i</text>
+<text x="500" y="162" text-anchor="middle" class="label">写入新信息</text>
+<text x="500" y="187" text-anchor="middle" class="note">sigmoid → 0~1</text>
+
+<rect x="640" y="105" width="110" height="100" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+<text x="695" y="135" text-anchor="middle" class="strong">输出门 o</text>
+<text x="695" y="162" text-anchor="middle" class="label">决定输出多少</text>
+<text x="695" y="187" text-anchor="middle" class="note">sigmoid → 0~1</text>
+
+<line x1="110" y1="250" x2="690" y2="250" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#mAmber)"/>
+<text x="110" y="292" class="label">细胞状态 c：一条横向传送带</text>
+<text x="100" y="257" text-anchor="end" class="strong">c_{t-1}</text>
+<text x="700" y="257" class="strong">c_t</text>
+
+<circle cx="205" cy="250" r="17" fill="#ffffff" stroke="#f59e0b" stroke-width="2"/>
+<text x="205" y="257" text-anchor="middle" font-size="18" fill="#1A1F2E">⊗</text>
+<circle cx="500" cy="250" r="17" fill="#ffffff" stroke="#4F46E5" stroke-width="2"/>
+<text x="500" y="257" text-anchor="middle" font-size="18" fill="#1A1F2E">⊕</text>
+<circle cx="695" cy="355" r="17" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+<text x="695" y="362" text-anchor="middle" font-size="18" fill="#1A1F2E">⊗</text>
+
+<line x1="205" y1="205" x2="205" y2="231" stroke="#f59e0b" stroke-width="1.75" class="flow" marker-end="url(#mAmber)"/>
+<line x1="500" y1="205" x2="500" y2="231" stroke="#4F46E5" stroke-width="1.75" class="flow" marker-end="url(#mIndigo)"/>
+<line x1="695" y1="205" x2="695" y2="336" stroke="#15803d" stroke-width="1.75" class="flow" marker-end="url(#mGreen)"/>
+<text x="213" y="228" class="note">f_t</text>
+<text x="508" y="228" class="note">i_t ⊙ c̃_t</text>
+<text x="703" y="228" class="note">o_t</text>
+
+<!-- 候选 g：tanh(x_t·W_xg + h_{t-1}·U_xg)，与 i_t 相乘后写入传送带 -->
+<rect x="250" y="306" width="210" height="54" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.25"/>
+<text x="355" y="347" text-anchor="middle" font-size="12" fill="#4B5563">由 x_t 与 h_{t-1} 算出</text>
+<path d="M 460 333 C 486 333, 500 306, 500 269" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#mGray)"/>
+<text x="470" y="303" text-anchor="middle" font-size="12" fill="#4B5563">c̃_t</text>
+<!-- 候选 g：tanh(x_t·W_xg + h_{t-1}·U_xg)，与 i_t 相乘后写入传送带 -->
+<rect x="250" y="306" width="210" height="54" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.25"/>
+<text x="355" y="328" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">候选 g = tanh(...)</text>
+<text x="355" y="347" text-anchor="middle" font-size="12" fill="#4B5563">由 x_t 与 h_{t-1} 算出</text>
+<path d="M 460 333 C 486 333, 500 306, 500 269" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#mGray)"/>
+<text x="470" y="303" text-anchor="middle" font-size="12" fill="#4B5563">c̃_t</text>
+<line x1="565" y1="250" x2="565" y2="328" stroke="#4B5563" stroke-width="1.25" class="flow" marker-end="url(#mGray)"/>
+<rect x="505" y="330" width="120" height="50" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="565" y="361" text-anchor="middle" class="label">tanh(c_t)</text>
+<line x1="625" y1="355" x2="676" y2="355" stroke="#4B5563" stroke-width="1.25" marker-end="url(#mGray)"/>
+<line x1="712" y1="355" x2="813" y2="355" stroke="#15803d" stroke-width="1.25" marker-end="url(#mGreen)"/>
+<rect x="815" y="330" width="150" height="50" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="890" y="361" text-anchor="middle" class="strong">h_t → 输出</text>
+
+<rect x="40" y="425" width="460" height="180" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1.5"/>
+<text x="60" y="462" class="strong">c_t = f_t ⊙ c_{t-1} + i_t ⊙ c̃_t</text>
+<text x="60" y="497" class="strong">h_t = o_t ⊙ tanh(c_t)</text>
+<text x="60" y="530" class="note">⊙ 逐元素相乘；⊕ 逐元素相加</text>
+<text x="60" y="563" class="note">传送带上只加「写入项」，不会清空旧记忆</text>
+
+<rect x="545" y="425" width="415" height="180" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1.5"/>
+<text x="565" y="468" class="label">① 门控让梯度可以沿 c 传很多层 → 缓解梯度消失</text>
+<text x="565" y="508" class="label">② 代价：多了三个门，参数量与计算量都更高</text>
+<text x="565" y="548" class="note">对应代码：nn.LSTM 的 (h_n, c_n) 就是细胞状态</text>
+
+  </g>
+</svg>

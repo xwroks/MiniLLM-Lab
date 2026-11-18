@@ -255,3 +255,34 @@ summary { cursor: pointer; font-weight: 600; }
   .brand { position: static; }
   .content { padding: 28px 20px 60px; }
 }
+
+/* 图表卡片：与正文同宽，窄屏可横向滚动 */
+.figure {
+  margin: 28px 0;
+  padding: 18px 16px 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  text-align: center;
+  overflow-x: auto;
+}
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 640px;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+.figure figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #6b7280;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

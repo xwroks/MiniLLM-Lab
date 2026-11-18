@@ -40,7 +40,7 @@
       深层网络的梯度才能传回第一层。LayerNorm 解决的是激活尺度问题，不能替代残差。
     </p>
     <p class="explain">想验证真实网络？运行 <code>uv run python labs/20_residual_layernorm.py</code>，
-      对比 40 层裸堆叠、残差、残差 + LayerNorm 的首层梯度与最终 loss。</p>
+      对比裸堆叠、残差、残差 + LayerNorm 的首层梯度与最终 loss。</p>
   </div>
 </div>
 
@@ -120,8 +120,8 @@
     document.getElementById("explain").textContent = residual.checked
       ? "残差开启：每层都有一条导数为 1 的直通路，梯度不会随深度指数衰减。实际模型还会叠加 LayerNorm、初始化和梯度裁剪来保持稳定。"
       : norm.checked
-        ? "只有 LayerNorm：激活尺度更稳，但梯度仍要穿过 40 层连乘，深层依然会衰减。"
-        : "既没有残差也没有 LayerNorm：每层梯度乘 0.55，40 层后约 0.55^40 ≈ 4e-11，首层几乎学不到东西。";
+        ? `只有 LayerNorm：激活尺度更稳，但梯度仍要穿过 ${depth} 层连乘，深层依然会衰减。`
+        : `既没有残差也没有 LayerNorm：每层梯度乘 0.55，${depth} 层后约 0.55^${depth} ≈ ${gradAt(depth).toExponential(1)}，首层几乎学不到东西。`;
     drawChart(depth);
   }
 

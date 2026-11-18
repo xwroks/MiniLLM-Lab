@@ -1,0 +1,47 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="100%" role="img" aria-label="DPO 的 margin 与 β｜偏好对的概率差决定梯度大小" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>DPO 的 margin 与 β｜偏好对的概率差决定梯度大小</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="440" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" class="title">DPO 的 margin 与 β</text>
+  <text x="500" y="60" text-anchor="middle" class="label">偏好对的概率差决定梯度大小</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <line x1="60" y1="240" x2="940" y2="240" stroke="#cbd5e1" stroke-width="1.25"/>
+  <text x="60" y="266" class="note">log π(chosen) − log π(rejected)</text>
+  <line x1="60" y1="240" x2="60" y2="110" stroke="#cbd5e1" stroke-width="1.25"/>
+  <text x="66" y="106" class="note">概率差</text>
+  <path d="M 60 236 C 260 210, 480 150, 940 128" fill="none" stroke="#4F46E5" stroke-width="2.5"/>
+  <g class="marg" data-anim="1"><circle cx="520" cy="168" r="6" fill="#ef4444"/><text x="536" y="164" class="note" style="fill:#B91C1C">margin ≈ 0：模型还分不清好坏</text></g>
+  <text x="30" y="304" class="label">DPO 不训练奖励模型，直接用偏好对构造损失</text>
+  <text x="30" y="330" class="note">目标：让 chosen 的概率上升、rejected 下降，同时用参考模型 KL 约束防止跑偏</text>
+  <text x="30" y="354" class="note">margin 越接近 0，样本越「难」；全是简单样本时梯度很小，训练看起来停滞</text>
+  <rect x="30" y="374" width="940" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn"/>
+  <text x="500.0" y="392.0" text-anchor="middle" class="box-title">β 控制「离参考模型多远」</text>
+  <text x="500.0" y="412.0" text-anchor="middle" class="note">β 小 → 学得猛但易跑偏；β 大 → 稳但欠拟合</text>
+</svg>

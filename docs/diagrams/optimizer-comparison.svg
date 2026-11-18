@@ -1,16 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" role="img" aria-label="三种优化器在同一狭长山谷上的收敛路径" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" role="img" aria-label="三种优化器在同一狭长山谷上的收敛路径" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
 <style>
-  .label{font-size:13px;fill:#5A6172;}
-  .note{font-size:12px;fill:#4B5563;}
-  .strong{font-size:14px;font-weight:600;fill:#1A1F2E;}
-  .title{font-size:22px;font-weight:700;fill:#1A1F2E;}
-  .flow{stroke-dasharray:6 5;animation:flow 1.6s linear infinite;}
-  .pulse{animation:beat 3s ease-in-out infinite;}
-  @keyframes beat{0%,100%{opacity:.4;}50%{opacity:1;}}
-  @keyframes flow{to{stroke-dashoffset:-22;}}
-  @media (prefers-reduced-motion: reduce){.flow{animation:none;}.pulse{animation:none;opacity:1;}}
+  .label{font-size:13px;fill:#5A6172}
+  .note{font-size:12px;fill:#4B5563}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}.pulse{animation:none;opacity:1}}
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
 </style>
 <rect width="1000" height="620" fill="#FAF8F5"/>
+  <g transform="translate(34,0)" data-center-fix="1">
+  <g transform="translate(23,0)" data-center-fix="1">
 
 <text x="500" y="34" text-anchor="middle" class="title">同一个起点，三种走法</text>
 <text x="500" y="58" text-anchor="middle" class="label">损失函数 L(x,y)=0.5(x²+20y²)：x 方向平坦、y 方向陡峭；起点 (9, 1)</text>
@@ -44,7 +51,7 @@
 <circle cx="482.6" cy="180.0" r="5" fill="#1A1F2E"/>
 <text x="472.6" y="170.0" text-anchor="end" class="strong">起点 (9, 1)</text>
 <circle cx="146.1" cy="305.0" r="5" fill="#15803d"/>
-<text x="146.1" y="329.0" text-anchor="middle" class="strong" fill="#15803d">极小值 (0, 0)</text>
+<text x="146.1" y="329.0" text-anchor="middle" class="strong" style="fill:#15803d">极小值 (0, 0)</text>
 <text x="775" y="104" text-anchor="middle" class="strong">loss 轨迹（纵轴对数刻度）</text>
 <line x1="600" y1="480" x2="950" y2="480" stroke="#cbd5e1" stroke-width="1.25"/>
 <line x1="595" y1="480.0" x2="600" y2="480.0" stroke="#cbd5e1" stroke-width="0.875"/>
@@ -81,4 +88,8 @@
 <text x="532" y="553" class="note">Adam (lr=0.15) 末值 1.9e-05</text>
 <text x="100" y="578" class="label">SGD 走得稳但慢；Momentum 沿陡峭方向来回摆动；Adam 自适应步长，最快也最稳</text>
 <text x="100" y="600" class="note">轨迹按 labs/22_optimizers.py 的同一实现复刻（120 步，起点 (9, 1)）</text>
+
+  </g>
+
+  </g>
 </svg>

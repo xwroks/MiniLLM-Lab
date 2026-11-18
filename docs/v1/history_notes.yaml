@@ -514,3 +514,93 @@
   date: null
   sha: null
   note: 新增 13 张缺图并为 5 张静止图补动画，外链图统一 figure 写法；lab 06/07/18 增补自检曲线
+
+- version: "1.26.55"
+  date: null
+  sha: null
+  note: 教程图表与动画全量修正：语义色层叠、图文口径、demo 缺陷与图表门禁
+
+- version: "1.26.56"
+  date: null
+  sha: null
+  note: 图表动画二期：12 张新图、素材并轨、语义动画与工程课配图
+
+- version: "1.26.57"
+  date: null
+  sha: null
+  note: 补齐 30 张建议图与 3 个交互演示，图表覆盖审计全清单
+
+- version: "1.26.58"
+  date: null
+  sha: null
+  note: 图表动画去掉透明度渐变：改用位移与缩放表达，强调不再忽明忽暗
+
+- version: "1.26.59"
+  date: null
+  sha: null
+  note: 图表动画只保留描边流动与曲线绘制：去掉方框滑动与柱状生长
+
+- version: "1.26.60"
+  date: null
+  sha: null
+  note: 内联图与柱状动画同步清理：全站只保留描边流动与曲线绘制
+
+- version: "1.26.61"
+  date: null
+  sha: null
+  note: 按阅读辅助原则清理循环动效：只保留一次性曲线绘制
+
+- version: "1.26.62"
+  date: null
+  sha: null
+  note: 回补连接线虚线流动：只动描边图案，辅助读者顺线看流向
+
+- version: "1.26.63"
+  date: null
+  sha: null
+  note: 渲染验收修正三张图：反向传播语义与箭头脱节、LSTM 候选框重叠、激活函数峰值标签
+
+- version: "1.26.64"
+  date: null
+  sha: null
+  note: 全量图表版面与美术审查：新增 G1-G8 版面门禁，修正 12 张图的排版缺陷
+
+- version: "1.26.65"
+  date: null
+  sha: null
+  note: 图表版面门禁补齐 G9 文字溢出规则，并修正 5 张图的文字溢出
+
+- version: "1.26.66"
+  date: null
+  sha: null
+  note: 逐张目视核查全部 97 张图：修复文字叠印、柱子越界、配色被类覆盖等 12 类缺陷
+
+- version: "1.26.67"
+  date: null
+  sha: null
+  note: 修正 attention-mask 第三栏 K/V 标注压框问题，并把 G8 升级为按文字外接框判定
+
+- version: "1.26.68"
+  date: null
+  sha: null
+  note: 修正回环箭头指向、多余高亮圈、说明文字压框等 9 处图表缺陷
+
+- version: "1.26.69"
+  date: null
+  sha: null
+  note: 统一内联图显示比例到 1.35 倍，并用像素测量把 27 张图的内容移到画布中心
+
+- version: "1.26.70"
+  date: null
+  sha: null
+  note: 新增 G10 规则：连接线长度必须与两端方框间距相称，覆盖外部图/内联图/曲线三类
+
+- version: "1.26.71"
+  date: null
+  sha: null
+  note: pipeline-overview 箭头缩短 1/3 并把释放的宽度给方框；新增 G11 文字溢出精确检查
+
+- version: "1.26.72"
+  date: null
+  sha: null
+  note: 教程坐标图改为 Three.js 图表：运行时 + 数据快照 + 5 张样板图 + 图表门禁 F16–F21

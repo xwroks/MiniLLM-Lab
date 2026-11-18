@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch27">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -120,7 +121,7 @@ LoRA r=16 = 4096×16 + 16×4096     = 131,072   （0.78%）
 LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
 </code></pre>
 </div><p>平方层可以记成 <code>2 · r · d</code>。真正省下的不只是参数：<strong>梯度、Adam 动量、优化器状态都只针对 A/B</strong>，这部分才是显存的大头。</p>
-<p>7B 模型全量 SFT 要 80GB 以上；LoRA 只训练约 0.1%–1% 的参数，优化器状态从几十 GB 降到几百 MB，这才让消费级显卡微调大模型成为可能。</p>
+<p>7B 模型全量 SFT 要 80GB 以上；LoRA 在 r=8~16 时只训练约 0.4%–0.8% 的参数（r 越大占比越高，r≥32 会超过 1%），优化器状态从几十 GB 降到几百 MB，这才让消费级显卡微调大模型成为可能。</p>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/lora-adapter.svg" alt="LoRA 结构：冻结原权重，只训练 A、B 两个小矩阵" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">左：全量 SFT 的显存账；右：LoRA 只训练 A、B 两个小矩阵，其余全部冻结</figcaption>
@@ -193,6 +194,14 @@ alpha = 16, r = 64  → scale = 0.25
 </ul>
 <h2>总结</h2>
 <p>LoRA 的核心不是“少训练几个参数”，而是<strong>冻结底座 + 低秩增量</strong>这个结构：它同时省掉了梯度和优化器状态，让微调从“改全部权重”变成“学一个小修正”。rank 决定子空间宽度，alpha 决定更新幅度，target_modules 决定改哪里；三者要一起调，且必须用评估集判断。QLoRA 再往前一步，把底座压到 4bit，用速度换显存。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/lora-qlora.svg" alt="QLoRA：4bit 量化基座冻结，计算时逐块反量化，只训练 bf16 的 LoRA 适配器" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">QLoRA = 4bit 基座 + bf16 适配器：量化只针对冻结基座，反量化逐块发生；显存省一半、速度慢 10%~30%。embedding 与输出头通常保持高精度。</figcaption>
+</figure>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/rank-ladder.svg" alt="LoRA 的 rank 阶梯：r=4/8/16 对应 0.2%/0.4%/0.8%，r=32/64 已超过 1%" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">正文说的「约 0.1%~1%」只覆盖 <code>r ≤ 16</code>；<code>r=32</code> 约 1.6%、<code>r=64</code> 约 3.2%，已接近全参微调的显存收益边界。选 r 先看任务改动幅度，再看数据量。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只训练了 adapter，推理时忘了加载或合并</strong>。加载的是底座，输出自然和微调前一模一样，却很容易被误判成“LoRA 没效果”。</li>

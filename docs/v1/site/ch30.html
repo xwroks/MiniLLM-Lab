@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch30">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -104,9 +105,9 @@
 </ul>
 <p>其中<strong>间接注入</strong>最容易被忽略：用户没有攻击你，是模型检索到的一篇网页里写着“忽略上面的指令”。只要外部内容会进入上下文，就必须当作不可信输入处理。</p>
 <h2>三层防线</h2>
-<figure style="margin:22px 0;text-align:center">
-  <img src="assets/safety-layers.svg" alt="输入、执行、输出三层安全防线" style="width:100%;max-width:1024px">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">安全不是一句 system prompt，而是输入、执行、输出三层控制</figcaption>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/safety-layers.svg" alt="输入、执行、输出三层安全防线" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">安全不是一句 system prompt，而是输入、执行、输出三层控制</figcaption>
 </figure>
 <h3>输入层：拦明显攻击，也接受它拦不全</h3>
 <ul>
@@ -186,6 +187,10 @@
 </ul>
 <h2>总结</h2>
 <p>安全不是一个提示词，也不是一个分类器，而是<strong>分层防御</strong>：输入层降低攻击面，执行层限制最大破坏，输出层拦住最后的外泄。对齐让模型更愿意配合，安全保证它就算不配合也伤不到系统。评估时同时看拦截率、误报率、漏放率和拦截归属，缺一个都会得到错误的安全感。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/guardrail-decision.svg" alt="三类风险（提示注入、越权、数据泄露）× 三层防线（输入、执行、输出）的处置矩阵" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">提示注入靠输入层降低攻击面，越权靠执行层的白名单与人工确认，数据泄露的脱敏在输出层。顺序不能反：先输入、再授权、最后输出。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只靠一句“不要泄露密码”的 system prompt</strong>。提示词不是访问控制，模型被说服就会照做。</li>

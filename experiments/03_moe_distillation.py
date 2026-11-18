@@ -529,3 +529,35 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def chart_data() -> dict:
+    """给教程图表用的数据：MoE 路由与专家负载分布。
+
+    与正文 [2][3] 同口径：同一个 MoEFFN、同一份输入、同一份 top-1 计数。
+    这里自己固定随机种子，保证图上的数每次都一样。
+    """
+    torch.manual_seed(42)
+    d_model, d_ff = 256, 1024
+    moe = MoEFFN(d_model, d_ff, n_experts=8, top_k=2)
+    x = torch.randn(1, 10, d_model)
+    with torch.no_grad():
+        moe(x)
+        flat = x.reshape(-1, d_model)
+        logits = moe.gate(flat)
+        weights, indices = torch.topk(logits, moe.top_k, dim=-1)
+        weights = F.softmax(weights, dim=-1)
+    counts = [int(value) for value in moe.last_top1_counts.tolist()]
+    total = sum(counts)
+    return {
+        "id": "moe-routing",
+        "n_experts": 8,
+        "top_k": 2,
+        "tokens": 10,
+        "counts": counts,
+        "shares": [round(value / total, 6) for value in counts] if total else [],
+        "first_token_experts": [int(value) for value in indices[0].tolist()],
+        "first_token_weights": [round(float(value), 6) for value in weights[0].tolist()],
+        "expert_params": count_params(moe.experts[0]),
+        "total_params": count_params(moe),
+    }

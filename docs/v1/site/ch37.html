@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch37">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -180,8 +181,8 @@ checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code
 </code></pre>
 </div><p>Lab 在临时目录里跑完整条管线，并验证五个判据：去重条数、同 seed 一致、
 文件大小、分桶比例、指纹变化。为了让原理一眼看清，Lab 用最朴素的
-<code>tokens.bin</code> + <code>[offset, length]</code> 索引；生产实现用的是上一节的定宽 memmap，
-按行直接取、不需要索引，代价是文件按槽位而不是有效 token 占空间。</p>
+<code>tokens.bin</code> + <code>[offset, length]</code> 索引；生产实现用的是上一节的变长 memmap（ragged：token 平铺 + <code>*_offsets.bin</code>），
+第 i 条取 <code>[offsets[i], offsets[i+1])</code>，不需要定宽槽位，文件只按有效 token 占空间。</p>
 <h3>本项目的实现（指路）</h3>
 <table>
 <thead>
@@ -222,6 +223,10 @@ checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code
 规范化与去重保证内容一致，带 seed 打散保证顺序一致，memmap 与分桶保证吞吐，
 manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一环都有可验证的判据，
 而不是“看起来对”。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/design-ragged-layout.svg" alt="变长 memmap 与 offsets：token 首尾相接平铺，offsets 记录每条区间，文件只按有效 token 占空间" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">第 i 条样本 = <code>[offsets[i], offsets[i+1])</code>；短样本不再被 padding 占槽位，文件大小 = 4 × 有效 token 总数。下方红线是被否掉的定宽布局。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>不打散就去重</strong>。先去重再打散更稳定；反过来会让“保留哪一条”随 seed 变化。</li>

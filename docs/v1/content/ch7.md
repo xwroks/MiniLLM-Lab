@@ -22,7 +22,7 @@ format: markdown
 ---
 
 <div class="figure">
-<svg viewBox="0 0 650 300" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:826px" viewBox="4 0 612 300" xmlns="http://www.w3.org/2000/svg">
             <line x1="50" y1="80" x2="590" y2="80" stroke="#5A6172" stroke-width="0.75"/>
             <line x1="50" y1="270" x2="590" y2="270" stroke="#5A6172" stroke-width="0.75"/>
             <line x1="305" y1="30" x2="305" y2="270" stroke="#cbd5e1" stroke-width="0.75" stroke-dasharray="3,3"/>
@@ -137,7 +137,7 @@ ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。
 
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/activation-gradients.svg" alt="激活函数的导数曲线与多层连乘导致的梯度消失" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">左：三种激活函数的导数曲线；右：每层导数只有 0.25 时，多层连乘后修正信号几乎消失</figcaption>
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">上：三种激活函数的导数（Sigmoid' 峰值 0.25 / Tanh' 峰值 1 / ReLU' 在 x&gt;0 恒为 1）；下：每层导数只有 0.25 时，8 层连乘后修正信号只剩 1.5×10⁻⁵</figcaption>
         </figure>
         
 
@@ -150,6 +150,11 @@ uv run python labs/06_activation.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 Sigmoid / Tanh / ReLU / GELU 的 ASCII 迷你曲线与网格梯度。</p>
         </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：一路做门控、一路做候选，逐元素相乘后降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">SwiGLU 的「门」是逐元素阀门：`SiLU(W₁x)` 乘 `W₃x` 再降维。门控只看当前位置，不是注意力；同样参数量下效果优于 ReLU 版 FFN。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **整网都用 Sigmoid**。深层里两端饱和、梯度接近 0，训练几乎不动。

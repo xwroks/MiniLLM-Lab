@@ -87,10 +87,12 @@ labs:
       把 a 放大为 [2,4]，余弦仍是 0.8，距离变成 3。</p>
     <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
     <p><strong>关键理解：</strong>余弦管方向，欧氏距离管位置；词向量的「国王 − 男人 + 女人 ≈ 女王」就是方向运算。</p>
-    <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/vector-similarity.svg" alt="向量夹角与相似度的关系" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">夹角越小，方向越一致，相似度越高</figcaption>
-        </figure>
+    <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
+      <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
+      <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+    </figure>
+    <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="site/demos/vector-3d.html" target="_blank">打开三维向量演示（可拖拽旋转）→</a></p>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>两个向量点积为 0 说明什么？</li></ol>
       <details><summary>参考答案</summary><p>夹角 90°，几何上没有共同方向，余弦相似度为 0。</p></details>
@@ -122,10 +124,11 @@ labs:
     <p><strong>算一遍：</strong>L(w) = (w−3)²，起点 w=0，lr=0.1：
       0 → 0.6 → 1.08 → 1.464 → … → 2.678（第 10 步），逐渐逼近 3。</p>
     <p>学习率太大跨过谷底，太小走不动；狭长山谷里 SGD 会震荡，Momentum 和 Adam 更稳。</p>
-    <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/optimizer-comparison.svg" alt="SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一个起点，三种走法：SGD 走得稳但慢，Momentum 沿陡峭方向来回摆动，Adam 自适应步长最快</figcaption>
-        </figure>
+    <figure class="chart-figure" data-chart="optimizer-comparison" data-fallback="../diagrams/optimizer-comparison.svg">
+      <div class="chart-stage" role="img" aria-label="狭长山谷上 SGD、Momentum、Adam 三条优化轨迹的三维对比"></div>
+      <noscript><img src="../diagrams/optimizer-comparison.svg" alt="SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比"></noscript>
+      <figcaption>图 4-1　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。SGD 在陡峭方向来回震荡，Adam 落进谷底。</figcaption>
+    </figure>
     <div class="code-block"><pre><code>uv run python labs/03_gradient.py
 uv run python labs/22_optimizers.py</code></pre></div>
     <p><strong>你应该看到：</strong>SGD 震荡、Momentum 加速、Adam 通常最快；学习率过大时 loss 发散。</p>
@@ -190,7 +193,7 @@ uv run python labs/06_activation.py</code></pre></div>
 uv run python labs/08_backprop.py</code></pre></div>
     <p><strong>关键理解：</strong>深层网络里梯度要连乘很多次，容易消失/爆炸——残差、LayerNorm、梯度裁剪就是为此而生。</p>
     <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/backprop-flow.svg" alt="反向传播：梯度从输出层一路回传到输入层" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/backprop-flow.svg" alt="前向传播与反向传播：信号向前、梯度反向" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">反向传播：损失从后往前，梯度沿着计算图逐层回传</figcaption>
         </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
@@ -228,7 +231,7 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
     <p><strong>关键理解：</strong>RNN/LSTM 仍难并行、长距离会衰减——注意力与 Transformer 正是下一站。</p>
     <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/model-evolution.svg" alt="语言模型的三级跳：N-gram、词向量加前馈网络、RNN 与 LSTM" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">语言模型的三级跳：计数稀疏 → 连续表示 → 带记忆的循环网络</figcaption>
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">语言模型的七阶段：N-gram → 词向量 → FFNN LM → RNN → LSTM → 注意力 → Transformer</figcaption>
         </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li>N-gram 的稀疏灾难具体指什么？</li></ol>
@@ -239,6 +242,11 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
 ## 总结
 
 这 10 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型”的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
+
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">显存不够时的正确做法：4 个 micro-batch 各 8 条，梯度累加后一次 `step()`，等效 batch = 32。分母必须是本组累计样本数，否则等效学习率被放大 4 倍。</figcaption>
+</figure>
 
 ## 常见错误
 

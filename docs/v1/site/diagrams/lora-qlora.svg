@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 400" width="100%" role="img" aria-label="QLoRA 的链路｜4bit 基座 + bf16 适配器 + 逐块反量化" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>QLoRA 的链路｜4bit 基座 + bf16 适配器 + 逐块反量化</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5" />
+  <text x="500" y="36" text-anchor="middle" class="title">QLoRA 的链路</text>
+  <text x="500" y="60" text-anchor="middle" class="label">4bit 基座 + bf16 适配器 + 逐块反量化</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="38.0" y="92" width="210.0" height="84" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="158.0" y="130.0" text-anchor="middle" class="box-title">基座权重 4bit</text>
+  <text x="158.0" y="150.0" text-anchor="middle" class="note">NF4 量化，冻结</text>
+
+  <rect x="308.1" y="92" width="210.0" height="84" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="428.1" y="130.0" text-anchor="middle" class="box-title">反量化到 bf16</text>
+  <text x="428.1" y="150.0" text-anchor="middle" class="note">仅在计算时</text>
+
+  <rect x="578.2" y="92" width="175.0" height="84" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="678.2" y="130.0" text-anchor="middle" class="box-title">前向 + 反向</text>
+  <text x="678.2" y="150.0" text-anchor="middle" class="note">梯度算到 LoRA</text>
+
+  <rect x="813.3" y="92" width="148.8" height="84" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.54s" />
+  <text x="898.3" y="130.0" text-anchor="middle" class="box-title">只更新 LoRA</text>
+  <text x="898.3" y="150.0" text-anchor="middle" class="note">A/B 是 bf16</text>
+
+  <line x1="248.0" y1="134" x2="308.1" y2="134" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="518.1" y1="134" x2="578.2" y2="134" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="753.2" y1="134" x2="813.3" y2="134" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <g class="deq" data-anim="1"><text x="30" y="216" class="note">反量化逐块发生：不做量化的话显存按 bf16 算，QLoRA 的意义就没了</text></g>
+  <text x="30" y="242" class="note">LoRA 适配器保持 bf16 且可训练：量化只针对冻结的基座</text>
+  <text x="30" y="266" class="note">代价：反量化带来额外计算，通常比 QLoRA 慢 10%~30%，换来显存减半</text>
+  <rect x="30.0" y="288" width="940" height="48" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" />
+  <text x="500.0" y="308.0" text-anchor="middle" class="box-title">QLoRA = 4bit 基座 + bf16 适配器</text>
+  <text x="500.0" y="328.0" text-anchor="middle" class="note">显存省一半，速度慢一些，质量接近全参微调</text>
+
+  <text x="30" y="372" class="note">不是所有层都适合量化：embedding 与输出头通常保持高精度，量化误差在这里最敏感。</text></svg>

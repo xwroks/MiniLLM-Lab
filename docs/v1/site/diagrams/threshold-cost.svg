@@ -1,0 +1,55 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="阈值是成本换算｜两类错误谁更贵，阈值就往哪边挪" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>阈值是成本换算｜两类错误谁更贵，阈值就往哪边挪</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="410" fill="#FAF8F5"/>
+  <g transform="translate(5,0)" data-center-fix="1">
+  <g transform="translate(20,0)" data-center-fix="1">
+  <g transform="translate(15,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">阈值是成本换算</text>
+  <text x="500" y="60" text-anchor="middle" class="label">两类错误谁更贵，阈值就往哪边挪</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <line x1="70" y1="280" x2="940" y2="280" stroke="#cbd5e1" stroke-width="1.25"/>
+  <line x1="70" y1="280" x2="70" y2="110" stroke="#cbd5e1" stroke-width="1.25"/>
+  <text x="930" y="302" text-anchor="end" class="note">阈值 →</text>
+  <text x="76" y="106" class="note">指标值</text>
+  <path d="M 70 250 C 300 240, 600 130, 930 118" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
+  <text x="836" y="112" class="note" style="fill:#1D4ED8">precision↑</text>
+  <path d="M 70 130 C 300 140, 600 250, 930 262" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+  <text x="836" y="256" class="note" style="fill:#B91C1C">recall↓</text>
+  <g class="move" data-anim="1"><line x1="300" y1="100" x2="300" y2="290" stroke="#B45309" stroke-width="2.5" stroke-dasharray="6 4"/><text x="306" y="94" class="note" style="fill:#B45309">阈值</text></g>
+  <text x="30" y="332" class="label">成本不对称时，阈值就是「两类错误谁更贵」的换算</text>
+  <text x="30" y="356" class="note">漏放（FN）代价高 → 阈值调低，宁可多拦截；误拦（FP）代价高 → 阈值调高</text>
+  <text x="30" y="380" class="note">所以「0.5 最好」是错的：0.5 只是概率中位点，不是成本最优点。</text>
+  </g>
+
+  </g>
+
+  </g>
+</svg>

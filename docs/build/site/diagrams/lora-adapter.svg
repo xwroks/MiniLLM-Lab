@@ -1,0 +1,117 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 640" width="100%" role="img" aria-label="LoRA：冻结原权重只训练两个小矩阵，左侧是 7B 模型全量 SFT 的 84GB 显存账，右侧是冻结的 W 与可训练的 A、B、scale=alpha/r，底部是不同 rank 的可训练参数占比" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<style>
+  .label{font-size:13px;fill:#5A6172}
+  .note{font-size:12px;fill:#4B5563}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}}
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
+<rect width="1000" height="640" fill="#FAF8F5" />
+  <g transform="translate(18,0)" data-center-fix="1">
+
+<defs>
+  <marker id="laIndigo" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4F46E5" /></marker>
+  <marker id="laGreen" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#15803d" /></marker>
+</defs>
+
+<text x="500" y="44" text-anchor="middle" class="title">LoRA：冻结原权重，只训练两个小矩阵</text>
+<text x="500" y="70" text-anchor="middle" class="note">W' = W + (alpha / r) · B @ A —— 底座冻结，改动量交给两个小矩阵</text>
+
+<!-- 左：全量 SFT 的显存账 -->
+<text x="40" y="106" class="label">全量 SFT：7B 模型的显存账（正文）</text>
+
+<rect x="60.0" y="130" width="118.1" height="110" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+<text x="115.0" y="172" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">Adam 二阶动量 v</text>
+<text x="115.0" y="192" text-anchor="middle" font-size="12" fill="#4B5563">28GB</text>
+
+<rect x="60.0" y="228" width="118.1" height="110" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5" />
+<text x="115.0" y="270" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">Adam 一阶动量 m</text>
+<text x="115.0" y="290" text-anchor="middle" font-size="12" fill="#4B5563">28GB</text>
+
+<rect x="60.0" y="326" width="110" height="61" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" />
+<text x="115.0" y="355" text-anchor="middle" font-size="12" fill="#1A1F2E">梯度 14GB</text>
+
+<rect x="60.0" y="375" width="110" height="49" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+<text x="115.0" y="405" text-anchor="middle" font-size="12" fill="#1A1F2E">权重 14GB</text>
+
+<text x="186" y="300" class="note">真的需要改动全部 70 亿个参数吗？</text>
+<text x="186" y="322" class="note">优化器状态 56GB，占了大头</text>
+<text x="186" y="344" class="note">单张 80GB 卡都很紧张</text>
+<text x="186" y="380" class="strong">合计 84GB</text>
+<text x="186" y="400" class="note">还没算中间激活（正文口径）</text>
+
+<!-- 右：冻结的底座 + 可训练的低秩增量 -->
+<text x="500" y="106" class="label">LoRA：冻结的底座 + 可训练的低秩增量</text>
+
+<text x="505" y="236" font-size="14" font-weight="600" fill="#1A1F2E">x</text>
+<path d="M 520 232 L 566 232" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#laIndigo)" />
+<path d="M 515 244 L 515 347 L 566 347" fill="none" stroke="#15803d" stroke-width="1.5" class="flow" marker-end="url(#laGreen)" />
+
+<rect x="570.0" y="195" width="220" height="76" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+<text x="680.0" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">W（冻结，不训练）</text>
+<text x="680.0" y="246" text-anchor="middle" font-size="12" fill="#4B5563">4096 × 4096</text>
+<text x="680.0" y="264" text-anchor="middle" font-size="12" fill="#4B5563">不存梯度与优化器状态</text>
+
+<text x="570" y="308" class="note">旁路：低秩增量（可训练）</text>
+
+<rect x="570.0" y="320" width="90" height="54" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+<text x="615.0" y="344" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">A（训练）</text>
+<text x="615.0" y="362" text-anchor="middle" font-size="12" fill="#4B5563">r × 4096</text>
+
+<path d="M 660 347 L 681 347" fill="none" stroke="#15803d" stroke-width="1.5" class="flow" marker-end="url(#laGreen)" />
+
+<rect x="685.0" y="320" width="90" height="54" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+<text x="730.0" y="344" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">B（训练）</text>
+<text x="730.0" y="362" text-anchor="middle" font-size="12" fill="#4B5563">4096 × r</text>
+
+<path d="M 775 347 L 796 347" fill="none" stroke="#15803d" stroke-width="1.5" class="flow" marker-end="url(#laGreen)" />
+
+<rect x="800.0" y="320" width="90" height="54" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" />
+<text x="845.0" y="344" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">× scale</text>
+<text x="845.0" y="362" text-anchor="middle" font-size="12" fill="#4B5563">α / r</text>
+
+<path d="M 845 318 L 856 257" fill="none" stroke="#f59e0b" stroke-width="1.5" class="flow" marker-end="url(#laIndigo)" />
+
+<path d="M 790 233 L 836 233" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#laIndigo)" />
+<circle cx="860" cy="233" r="20" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+<text x="860" y="241" text-anchor="middle" font-size="20" fill="#4F46E5">⊕</text>
+<path d="M 880 233 L 910 233" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#laIndigo)" />
+<text x="918" y="239" font-size="14" font-weight="600" fill="#1A1F2E">W′</text>
+
+<text x="570" y="396" font-size="12" fill="#15803d">只有 A、B 需要训练</text>
+<text x="845" y="396" text-anchor="middle" class="note">α=16,r=8 → 2.0；r=64 → 0.25</text>
+<text x="500" y="430" class="note">推理时：W + scale·B@A 算回一个矩阵，没有额外延迟</text>
+<text x="500" y="452" class="note">但一个底座只能带一个 adapter；不合并则按请求切换（多一点计算）</text>
+
+<!-- 底部：可训练参数占比 -->
+<text x="30" y="496" class="label">可训练参数量占比（一层 4096×4096）</text>
+<text x="500" y="496" class="note">正文：LoRA 只训练约 0.1%-1% 的参数</text>
+
+<text x="30" y="525" font-size="12" fill="#1A1F2E">r=8</text>
+<rect x="80" y="512" width="37" height="16" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+<text x="400" y="525" class="note">65,536 参数 · 0.39%</text>
+
+<text x="30" y="547" font-size="12" fill="#1A1F2E">r=16</text>
+<rect x="80" y="534" width="75" height="16" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+<text x="400" y="547" class="note">131,072 参数 · 0.78%</text>
+
+<text x="30" y="569" font-size="12" fill="#1A1F2E">r=32</text>
+<rect x="80" y="556" width="149" height="16" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+<text x="400" y="569" class="note">262,144 参数 · 1.56%</text>
+
+<text x="30" y="591" font-size="12" fill="#1A1F2E">r=64</text>
+<rect x="80" y="578" width="299" height="16" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+<text x="400" y="591" class="note">524,288 参数 · 3.13%</text>
+
+<text x="30" y="612" class="note">按正文公式 2·r·d（d=4096）：r=8 → 65,536（0.39%）、r=16 → 131,072（0.78%）为正文原值；r=32 / r=64 按同一公式推算。</text>
+<text x="30" y="630" class="note">lab/24_lora.py：底座 64×64，rank=4 → LoRA 512 / 底座 4160 ≈ 12.3%；占比取决于 r/d，底座越小占比越大。</text>
+
+  </g>
+</svg>

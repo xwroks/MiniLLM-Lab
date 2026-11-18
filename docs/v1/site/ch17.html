@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch17">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,15 +91,17 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出仅编码器、仅解码器、编码器-解码器三种架构各自的注意力方向和典型任务（BERT / GPT / T5）</li><li>能解释因果掩码在训练时防止了什么，以及仅解码器为什么成为生成式主流</li><li>能说清编码器-解码器的交叉注意力如何把两侧连起来</li></ul></div><div class="figure">
-<svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
-            <rect x="20" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+<svg style="max-width:799px" viewBox="4 0 592 200" xmlns="http://www.w3.org/2000/svg"><style>
+@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+</style>
+            <rect x="20" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="105" y="55" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">仅Encoder</text>
-            <rect x="50" y="70" width="110" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1"/>
+            <rect x="50" y="70" width="110" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1" class="stageIn" style="animation-delay:0.18s"/>
             <text x="105" y="95" text-anchor="middle" fill="#4338CA" font-size="11">双向注意力</text>
             <text x="105" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：BERT</text>
             <text x="105" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：理解/分类</text>
             <text x="105" y="170" text-anchor="middle" fill="#B91C1C" font-size="10">不能生成文本</text>
-            <rect x="215" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+            <rect x="215" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5" class="stageIn" style="animation-delay:0.36s"/>
             <text x="300" y="55" text-anchor="middle" fill="#4338CA" font-size="13" font-weight="bold">Encoder-Decoder</text>
             <rect x="240" y="68" width="55" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1"/>
             <text x="267" y="90" text-anchor="middle" fill="#1D4ED8" font-size="10">Encoder</text>
@@ -107,9 +110,9 @@
             <text x="300" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：T5、原始Transformer</text>
             <text x="300" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：翻译/摘要</text>
             <text x="300" y="170" text-anchor="middle" fill="#5A6172" font-size="10">理解+生成</text>
-            <rect x="410" y="30" width="170" height="150" rx="8" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <rect x="410" y="30" width="170" height="150" rx="8" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2" class="stageIn" style="animation-delay:0.54s"/>
             <text x="495" y="55" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">仅Decoder</text>
-            <rect x="440" y="70" width="110" height="40" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="1"/>
+            <rect x="440" y="70" width="110" height="40" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="1" class="stageIn" style="animation-delay:0.72s"/>
             <text x="495" y="95" text-anchor="middle" fill="#15803D" font-size="11">因果注意力</text>
             <text x="495" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：GPT、LLaMA、本项目</text>
             <text x="495" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：生成/对话</text>
@@ -126,17 +129,18 @@
 <li><strong>Decoder</strong>：逐词生成目标语言句子（如中文）。自注意力用因果掩码（只能看到之前的词），还有一个「交叉注意力」层，关注Encoder的输出。</li>
 </ul>
 <p>这种架构很适合翻译、摘要等「理解输入→生成输出」的任务。</p>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/attention-mask.svg" alt="因果掩码与交叉注意力的掩码形状" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">左：Encoder 双向自注意力（6×6 全亮）；右：Decoder 交叉注意力（看得到全部 encoder token）</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="attention-mask" data-fallback="diagrams/attention-mask.svg">
+  <div class="chart-stage" role="img" aria-label="三层平面上的三种注意力掩码形状：编码器自注意力全亮、解码器因果掩码挡住上三角、交叉注意力全亮"></div>
+  <noscript><img src="diagrams/attention-mask.svg" alt="因果掩码与交叉注意力的掩码形状"></noscript>
+  <figcaption>图 17-1　三种注意力结构的掩码形状。自下而上三层：编码器自注意力（6×6 全亮，双向都能看）；解码器因果自注意力（只保留下三角，token i 只能看 0..i，红点是被挡住的位置）；交叉注意力（query 来自 decoder，key 是全部 encoder token）。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">seq_len</th><td>6</td></tr></tbody></table><table><caption>full</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>4</td><td>5</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table><table><caption>masked</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>5</td></tr></tbody></table><table><caption>visible</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table></details></figure>
 <h3>发现不足：不是所有任务都需要Encoder-Decoder</h3>
 <p>有些任务只需要「理解」，不需要「生成」——比如文本分类、情感分析、命名实体识别。有些任务只需要「生成」，输入就是前文。完整的Encoder-Decoder对这些任务来说太重了。</p>
 <h3>迭代一：仅Encoder（BERT）</h3>
 <p><strong>BERT</strong>只用Encoder，去掉了Decoder。它用双向注意力——每个词能看到左右所有词。这让BERT非常擅长「理解」任务：分类、问答、命名实体识别等。在GLUE等理解基准上，BERT大幅超越了之前的模型。</p>
 <p>但BERT不能直接生成文本——因为双向注意力意味着每个词能看到未来的词，而生成时未来的词还不存在。BERT的预训练任务是「掩码语言模型」（遮住一些词让模型猜），不是「下一个词预测」，所以它天生不是为生成设计的。</p>
 <h3>迭代二：仅Decoder（GPT）</h3>
-<p><strong>GPT</strong>只用Decoder，去掉了Encoder和交叉注意力。它用因果注意力——每个词只能看到之前的词，不能看到未来的词。这正好符合「逐词生成」的需求：生成第t个词时，只能用前t-1个词。</p>
+<p><strong>GPT</strong>只用Decoder，去掉了Encoder和交叉注意力。它用因果注意力——每个词只能看到自己和之前的词，不能看到未来的词。这正好符合「逐词生成」的需求：生成第t个词时，只能用前t-1个词。</p>
 <p>GPT的预训练任务就是「下一个词预测」——给定前文，预测下一个词。这和生成文本的过程完全一致，所以GPT天生擅长生成。</p>
 <h3>为什么GPT成为主流</h3>
 <ol>
@@ -361,5 +365,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

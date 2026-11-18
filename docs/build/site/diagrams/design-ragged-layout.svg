@@ -1,0 +1,67 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 430" width="100%" role="img" aria-label="变长 memmap 与 offsets｜第 i 条 = [offsets[i], offsets[i+1])；文件只按有效 token 占空间" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  
+  <title>变长 memmap 与 offsets｜第 i 条 = [offsets[i], offsets[i+1])；文件只按有效 token 占空间</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    .win{fill:#1D4ED8}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      [data-anim]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="430" fill="#FAF8F5" />
+  <g transform="translate(29,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">变长 memmap 与 offsets</text>
+  <text x="500" y="60" text-anchor="middle" class="label">第 i 条 = [offsets[i], offsets[i+1])；文件只按有效 token 占空间</text>
+  <rect x="30.0" y="84" width="250" height="64" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" data-anim="1" />
+  <text x="155.0" y="110.0" text-anchor="middle" class="box-title">样本 0（7 个 token）</text>
+  <text x="155.0" y="130.0" text-anchor="middle" class="note">第 0 条：offsets[0] = 0</text>
+
+  <rect x="300.0" y="84" width="250" height="64" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
+  <text x="425.0" y="110.0" text-anchor="middle" class="box-title">样本 1（3 个 token）</text>
+  <text x="425.0" y="130.0" text-anchor="middle" class="note">第 1 条：offsets[1] = 7</text>
+
+  <rect x="570.0" y="84" width="250" height="64" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" />
+  <text x="695.0" y="110.0" text-anchor="middle" class="box-title">样本 2（12 个 token）</text>
+  <text x="695.0" y="130.0" text-anchor="middle" class="note">第 2 条：offsets[2] = 10</text>
+
+<text x="30" y="182" class="label">落盘：train_input_ids.bin（int32，token 首尾相接平铺，没有定宽槽位）</text>
+  <rect x="30" y="196" width="840" height="34" rx="6" fill="#E2DED7" />
+  <rect x="30" y="196" width="267" height="34" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <rect x="297" y="196" width="115" height="34" fill="#dcfce7" stroke="#22c55e" stroke-width="1" />
+  <rect x="412" y="196" width="458" height="34" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1" />
+  <rect class="win" data-anim="1" x="30" y="190" width="267" height="46" rx="6" style="fill:none" stroke="#1D4ED8" stroke-width="2.5" opacity="0.9" />
+<text x="105.0" y="213.0" text-anchor="middle" class="note" style="fill:#1D4ED8">第 i 条窗口</text>
+<text x="30" y="262" class="label">索引：train_offsets.bin（uint32，长度 count + 1）</text>
+  <line x1="30" y1="276" x2="870" y2="276" stroke="#cbd5e1" stroke-width="1.25" />
+  <text x="30" y="296" text-anchor="middle" class="note">0</text>
+  <text x="297" y="296" text-anchor="middle" class="note">7</text>
+  <text x="412" y="296" text-anchor="middle" class="note">10</text>
+  <text x="870" y="296" text-anchor="middle" class="note">22</text>
+  <text x="905" y="296" text-anchor="middle" class="note">表尾</text>
+<text x="30" y="330" class="note">第 i 条 = [offsets[i], offsets[i+1])；文件大小 = 4 × 有效 token 总数（padding 不占空间）</text>
+  <rect x="300.0" y="348" width="400" height="62" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
+  <text x="500.0" y="373.0" text-anchor="middle" class="box-title">被否掉的定宽布局</text>
+  <text x="500.0" y="393.0" text-anchor="middle" class="note">4 × count × seq_len —— 短样本的槽位被 padding 白占</text>
+
+  <g class="pad" data-anim="1"><rect x="720" y="360" width="150" height="26" rx="4" fill="#E2DED7" /><text x="795" y="378" text-anchor="middle" class="note">padding 浪费</text></g>
+  </g>
+</svg>

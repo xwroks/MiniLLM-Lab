@@ -1,0 +1,52 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 450" width="100%" role="img" aria-label="SFT 的模板与掩码｜整句前向，只在 assistant 段计 loss" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>SFT 的模板与掩码｜整句前向，只在 assistant 段计 loss</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="450" fill="#FAF8F5" />
+  <g transform="translate(6,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">SFT 的模板与掩码</text>
+  <text x="500" y="60" text-anchor="middle" class="label">整句前向，只在 assistant 段计 loss</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <text x="30" y="100" class="label">完整模板（含 system / user / assistant 标记）</text>
+  <rect x="30.0" y="112" width="940" height="88" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" />
+  <text x="44.0" y="140" class="mono">&lt;|system|&gt; 你是助手 &lt;/|system|&gt;</text>
+  <text x="44.0" y="164" class="mono">&lt;|user|&gt; 1+1=? &lt;/|user|&gt;</text>
+  <text x="44.0" y="188" class="mono">&lt;|assistant|&gt; 2 &lt;/|assistant|&gt;</text>
+  <text x="30" y="240" class="label">训练时：对整句做一次前向，只在 assistant 段计 loss</text>
+  <rect x="30.0" y="247.5" width="620" height="43.0" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
+  <text x="120.0" y="269.5" text-anchor="middle" class="note">system 段：label = −100（不算 loss）</text>
+  <rect x="30.0" y="291.5" width="420" height="43.0" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
+  <text x="240.0" y="313.5" text-anchor="middle" class="note">user 段：label = −100</text>
+  <rect x="30.0" y="335.5" width="300" height="43.0" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
+  <text x="180.0" y="357.5" text-anchor="middle" class="note">assistant 段：正常计 loss</text>
+  <g class="diff" data-anim="1"><text x="680" y="274" class="note">模板里的标记本身也是 token，</text><text x="680" y="294" class="note">同样会被模型「看见」</text></g>
+  <text x="30" y="404" class="note">常见错误：把 user 段也计了 loss，模型学成「复述问题」；或者模板标记与推理时不一致，训练/上线分布错位。</text>
+  <text x="30" y="428" class="note">验收判据：训练用的渲染函数和推理用的必须是同一个，并有测试锁住。</text>
+  </g>
+</svg>

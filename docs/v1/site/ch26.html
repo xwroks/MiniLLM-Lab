@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch26">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -147,9 +148,9 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 <p>所以看到类别不均衡，先别报 accuracy。至少同时给 precision、recall 和正例数量；三分类以上再加 <strong>macro-F1</strong>——它把每个类别当同等重要，少数类全错会立刻把分数拉下来，而 accuracy 会被多数类撑住。</p>
 <h2>阈值不是 0.5</h2>
 <p>模型输出的不是 0/1，是一个分数。阈值放在哪里，是一个<strong>业务决策</strong>，不是模型决策。</p>
-<figure style="margin:22px 0;text-align:center">
-  <img src="assets/eval-threshold.svg" alt="阈值放宽时 precision 下降、recall 上升" style="width:100%;max-width:1024px">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">同一批预测，阈值从 0.9 挪到 0.3：precision 从 1.0 掉到 0.5，recall 从 0.2 升到 1.0</figcaption>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/eval-threshold.svg" alt="阈值放宽时 precision 下降、recall 上升" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一批预测，阈值从 0.9 挪到 0.3：precision 从 1.0 掉到 0.5，recall 从 0.2 升到 1.0</figcaption>
 </figure>
 <p>怎么选？算成本：</p>
 <div class="code-block">
@@ -215,6 +216,14 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 </ul>
 <h2>总结</h2>
 <p>评估的起点不是指标，是<strong>一套冻结的、覆盖真实分布的样本</strong>。分类任务先看混淆矩阵，再由误报/漏报成本决定阈值；类别不均衡时用 precision、recall 或 macro-F1，而不是 accuracy。生成任务没有唯一答案，自动指标负责回归，人工评审负责验收，任务成功率负责守门。benchmark 只能筛模型，产品好不好用，最终要靠自己的评估集和线上指标说话。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/confusion-matrix.svg" alt="混淆矩阵 TP/FN/FP/TN 与 precision、recall 的分母差异" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">precision = TP/(TP+FP) 看预测侧，recall = TP/(TP+FN) 看真实侧：分母不同，所以它们会此消彼长。</figcaption>
+</figure>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/threshold-cost.svg" alt="阈值移动对 precision 与 recall 的影响，以及按错误成本选择阈值的理由" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">阈值不是「0.5 最好」：漏放代价高就调低阈值、误拦代价高就调高。0.5 只是概率中位点，不是成本最优点。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>在评估集上调完阈值，又在同一套上报指标</strong>。这等于用考题调参，分数不再代表泛化能力；调阈值要用验证集，最终只在大评估集上跑一次。</li>

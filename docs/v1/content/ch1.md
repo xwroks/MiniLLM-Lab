@@ -30,20 +30,22 @@ uv run python quickstart.py
 
         
 <div class="figure">
-<svg viewBox="0 0 750 120" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:927px" viewBox="-16 0 687 120" xmlns="http://www.w3.org/2000/svg"><style>
+@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+</style>
             <defs>
               <marker id="arrow1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/></marker>
             </defs>
-            <rect x="15" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <rect x="15" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="80" y="58" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">1. 检测硬件</text>
             <text x="80" y="76" text-anchor="middle" fill="#5A6172" font-size="10">GPU/CPU/显存</text>
-            <rect x="185" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <rect x="185" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style="animation-delay:0.18s"/>
             <text x="250" y="58" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">2. 创建模型</text>
             <text x="250" y="76" text-anchor="middle" fill="#5A6172" font-size="10">Transformer小模型</text>
-            <rect x="355" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#06b6d4" stroke-width="2"/>
+            <rect x="355" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#06b6d4" stroke-width="2" class="stageIn" style="animation-delay:0.36s"/>
             <text x="420" y="58" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">3. 训练200步</text>
             <text x="420" y="76" text-anchor="middle" fill="#5A6172" font-size="10">loss从大变小</text>
-            <rect x="525" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#06b6d4" stroke-width="2"/>
+            <rect x="525" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#06b6d4" stroke-width="2" class="stageIn" style="animation-delay:0.54s"/>
             <text x="590" y="58" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">4. 生成文本</text>
             <text x="590" y="76" text-anchor="middle" fill="#5A6172" font-size="10">输入开头续写</text>
             <line x1="145" y1="60" x2="185" y2="60" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow1)"/>

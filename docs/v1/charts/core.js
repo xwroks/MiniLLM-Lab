@@ -1,0 +1,172 @@
+/* 图表运行时的纯逻辑部分。
+   不碰 DOM、不碰 three.js，所以能在 Node 里直接测；
+   浏览器里挂在 window.LLMLabChartCore 上，Node 里走 module.exports。 */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  } else {
+    root.LLMLabChartCore = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  /* 线性比例尺：把 [d0, d1] 映射到 [r0, r1]。 */
+  function scaleLinear(domain, range) {
+    var d0 = domain[0];
+    var d1 = domain[1];
+    var r0 = range[0];
+    var r1 = range[1];
+    var span = d1 - d0;
+    if (span === 0) {
+      span = 1;
+    }
+    return function (value) {
+      return r0 + ((value - d0) * (r1 - r0)) / span;
+    };
+  }
+
+  /* 取"好看"的刻度：步长落在 1/2/5 × 10^k 上。 */
+  function niceTicks(min, max, count) {
+    if (typeof min !== "number" || typeof max !== "number") {
+      return [];
+    }
+    if (!isFinite(min) || !isFinite(max)) {
+      return [];
+    }
+    if (min === max) {
+      return [min];
+    }
+    var target = count > 1 ? count : 2;
+    var raw = Math.abs(max - min) / (target - 1);
+    var magnitude = Math.pow(10, Math.floor(Math.log10(raw)));
+    var normalized = raw / magnitude;
+    var step = (normalized < 1.5 ? 1 : normalized < 3 ? 2 : normalized < 7 ? 5 : 10) * magnitude;
+    var start = Math.ceil(min / step) * step;
+    /* 步长决定小数位数：0.2 的刻度应该是 0.6 而不是 0.6000000000000001。 */
+    var decimals = Math.max(0, -Math.floor(Math.log10(step)) + 1);
+    var ticks = [];
+    for (var value = start; value <= max + step * 1e-9; value += step) {
+      ticks.push(Number((Math.round(value / step) * step).toFixed(decimals)));
+    }
+    return ticks;
+  }
+
+  /* 递归收集数据里的全部数值。 */
+  function collectNumbers(value, out) {
+    var list = out || [];
+    if (typeof value === "number" && isFinite(value)) {
+      list.push(value);
+    } else if (Array.isArray(value)) {
+      for (var i = 0; i < value.length; i += 1) {
+        collectNumbers(value[i], list);
+      }
+    } else if (value && typeof value === "object") {
+      for (var key in value) {
+        if (Object.prototype.hasOwnProperty.call(value, key)) {
+          collectNumbers(value[key], list);
+        }
+      }
+    }
+    return list;
+  }
+
+  /* 保留固定小数位，并去掉多余的 0。 */
+  function formatNumber(value, digits) {
+    if (typeof value !== "number" || !isFinite(value)) {
+      return String(value);
+    }
+    var text = value.toFixed(digits == null ? 3 : digits);
+    if (text.indexOf(".") >= 0) {
+      text = text.replace(/0+$/, "").replace(/\.$/, "");
+    }
+    return text;
+  }
+
+  /* 校验图表 spec，返回问题列表（空数组 = 合法）。 */
+  function validateSpec(spec) {
+    var problems = [];
+    if (!spec || typeof spec !== "object") {
+      return ["spec 必须是对象"];
+    }
+    if (spec.dim !== "2d" && spec.dim !== "3d") {
+      problems.push('dim 必须是 "2d" 或 "3d"');
+    }
+    if (typeof spec.data !== "string" || !spec.data) {
+      problems.push("data 必须是非空字符串");
+    }
+    var axes = spec.axes;
+    if (!axes || typeof axes !== "object") {
+      problems.push("axes 必须是对象");
+    } else {
+      var needed = spec.dim === "3d" ? ["x", "y", "z"] : ["x", "y"];
+      for (var i = 0; i < needed.length; i += 1) {
+        var name = needed[i];
+        var axis = axes[name];
+        if (!axis || typeof axis.label !== "string" || !axis.label) {
+          problems.push("axes." + name + ".label 必须是非空字符串");
+        } else if (typeof axis.min !== "number" || typeof axis.max !== "number") {
+          problems.push("axes." + name + " 必须有数值 min/max");
+        }
+      }
+    }
+    if (typeof spec.teaching !== "string" || !spec.teaching.trim()) {
+      problems.push("teaching 必须是非空字符串");
+    }
+    if (!Array.isArray(spec.annotations) || spec.annotations.length === 0) {
+      problems.push("annotations 至少要有一条");
+    } else {
+      for (var j = 0; j < spec.annotations.length; j += 1) {
+        var item = spec.annotations[j];
+        if (!item || typeof item.id !== "string" || !item.id) {
+          problems.push("annotations[" + j + "].id 必须是非空字符串");
+        }
+        if (!item || typeof item.label !== "string" || !item.label) {
+          problems.push("annotations[" + j + "].label 必须是非空字符串");
+        }
+      }
+    }
+    var linkedItems = spec.linked && Array.isArray(spec.linked.items) ? spec.linked.items : null;
+    var hasLinked = !!spec.linked && (!linkedItems || linkedItems.length > 0);
+    var hasTimeline = Array.isArray(spec.timeline) && spec.timeline.length > 0;
+    if (!hasLinked && !hasTimeline) {
+      problems.push("linked 与 timeline 至少要有一个非空");
+    }
+    return problems;
+  }
+
+  /* 时间轴状态：此刻该执行哪一步、进度多少。 */
+  function timelineState(steps, elapsed, reduced) {
+    if (!Array.isArray(steps) || steps.length === 0) {
+      return { done: true, index: -1, progress: 1, final: true };
+    }
+    if (reduced) {
+      return { done: true, index: steps.length - 1, progress: 1, final: true };
+    }
+    for (var i = 0; i < steps.length; i += 1) {
+      var step = steps[i];
+      var at = step.at || 0;
+      var duration = step.duration == null ? 600 : step.duration;
+      if (elapsed < at + duration) {
+        var progress = duration > 0 ? (elapsed - at) / duration : 1;
+        if (progress < 0) {
+          progress = 0;
+        }
+        if (progress > 1) {
+          progress = 1;
+        }
+        return { done: false, index: i, progress: progress, final: false };
+      }
+    }
+    return { done: true, index: steps.length - 1, progress: 1, final: false };
+  }
+
+  return {
+    scaleLinear: scaleLinear,
+    niceTicks: niceTicks,
+    collectNumbers: collectNumbers,
+    formatNumber: formatNumber,
+    validateSpec: validateSpec,
+    timelineState: timelineState,
+  };
+});

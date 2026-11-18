@@ -76,6 +76,12 @@ uv run python docs/build/examples/step06_resume.py
 - [ ] checkpoint 写入是"临时文件 + 替换"，中途失败不会破坏旧文件；
 - [ ] 加载时能发现指纹不一致并拒绝。
 
+
+<figure class="figure">
+  <img src="../../diagrams/checkpoint-resume.svg" alt="检查点与恢复：五件套、原子写、语义指纹与运行时指纹">
+  <figcaption>检查点五件套 + 原子写 + 双指纹：换机器允许续训，换实验拒绝加载；验收判据是 loss 逐步一致（差值 < 1e-6）。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **只存 `model.state_dict()`**。权重一样，但动量和学习率不对，曲线仍然分叉。

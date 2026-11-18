@@ -28,7 +28,9 @@ format: markdown
 
         
 <div class="figure">
-<svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:817px" viewBox="-16 0 605 220" xmlns="http://www.w3.org/2000/svg"><style>
+@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+</style>
             <defs>
               <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -50,7 +52,7 @@ format: markdown
             <text x="300" y="135" text-anchor="middle" fill="#5A6172" font-size="9">z=Σwx+b</text>
             <line x1="335" y1="110" x2="395" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
             <text x="365" y="100" text-anchor="middle" fill="#5A6172" font-size="10">激活</text>
-            <rect x="395" y="85" width="70" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
+            <rect x="395" y="85" width="70" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="430" y="105" text-anchor="middle" fill="#0E7490" font-size="11">f(z)</text>
             <text x="430" y="122" text-anchor="middle" fill="#5A6172" font-size="9">激活函数</text>
             <line x1="465" y1="110" x2="530" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
@@ -160,6 +162,16 @@ uv run python labs/05_neuron.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算一个神经元的加权和与激活值。</p>
         </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/neuron-layer.svg" alt="一个线性层的参数量：m 个神经元 × (d 维输入 + 1 个偏置)" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">参数量 = `m × (d + 1)`：偏置是每个神经元自带的可学习常数，不是额外神经元，它让分界线能平移。</figcaption>
+</figure>
+
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/xor-hidden-layer.svg" alt="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">异或是最小的「必须有隐藏层」例子：任何一条直线都无法让两个绿点同侧、两个红点异侧；两个隐藏单元各画一条线，组合后才可分。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **把偏置当成可选装饰**。没有 `b`，分类边界被迫过原点，很多数据根本分不开。

@@ -1,0 +1,50 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="100%" role="img" aria-label="warmup 与累积放大｜step=0 时 lr=0；不除以累积步数等于放大 N 倍" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>warmup 与累积放大｜step=0 时 lr=0；不除以累积步数等于放大 N 倍</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    .lr{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 2.2s ease-out forwards}
+    @keyframes draw {to{stroke-dashoffset:0;}}
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      [data-anim]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="420" fill="#FAF8F5"/>
+  <g transform="translate(3,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">warmup 与累积放大</text>
+  <text x="500" y="60" text-anchor="middle" class="label">step=0 时 lr=0；不除以累积步数等于放大 N 倍</text>
+  <line x1="70" y1="230" x2="930" y2="230" stroke="#cbd5e1" stroke-width="1.25"/>
+  <line x1="70" y1="230" x2="70" y2="100" stroke="#cbd5e1" stroke-width="1.25"/>
+  <text x="930" y="252" text-anchor="end" class="note">step →</text>
+  <text x="76" y="96" class="note">lr</text>
+  <path class="lr" data-anim="1" d="M 70 230 L 190 150 C 330 130, 560 180, 930 214" fill="none" stroke="#4F46E5" stroke-width="2.5"/>
+  <text x="196" y="142" class="note" style="fill:#4338CA">warmup：线性升到峰值</text>
+  <text x="560" y="196" class="note" style="fill:#4338CA">cosine 衰减</text>
+  <g class="mk" data-anim="1"><circle cx="70" cy="230" r="5" fill="#ef4444"/><text x="84" y="226" class="note" style="fill:#B91C1C">step=0 → lr=0：第一次更新白跑（传 step+1）</text></g>
+  <text x="70" y="300" class="label">第二个坑：把累积梯度当成平均梯度</text>
+  <rect x="70" y="316" width="420" height="16" rx="8" fill="#E2DED7"/>
+  <rect class="acc" data-anim="1" x="70" y="316" width="140" height="16" rx="8" fill="#22c55e"/>
+  <text x="500" y="330" class="note">正确：loss ÷ N 再 backward → 等效 lr 不变</text>
+  <rect x="70" y="342" width="420" height="16" rx="8" fill="#E2DED7"/>
+  <rect class="acc" data-anim="1" style="animation-delay:1.8s" x="70" y="342" width="420" height="16" rx="8" fill="#ef4444"/>
+  <text x="500" y="356" class="note" style="fill:#B91C1C">错误：不除以 N → 等效 lr 被放大 N 倍 → 后期发散</text>
+  <text x="70" y="400" class="note">最后不足一组的 micro-batch 也要更新（否则尾巴上的样本永远学不到）；顺序固定：unscale → clip → step → zero_grad</text>
+  </g>
+</svg>

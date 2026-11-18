@@ -13,14 +13,15 @@
   <p class="lead">固定 logits = [2.0, 1.0, 0.1, -1.0]，拖动温度滑块观察概率分布如何变化。
     温度越低越「确定」，越高越「平」。</p>
   <div class="card">
-    <div class="row"><span class="label">温度 T</span>
-      <input id="temp" type="range" min="0.1" max="3" step="0.05" value="1">
+    <div class="row">
+      <label class="label" for="temp">温度 T</label>
+      <input id="temp" type="range" min="0.1" max="3" step="0.05" value="1" aria-label="温度 T（越小分布越尖，越大越平）">
       <span class="value" id="tempValue">1.00</span>
     </div>
     <div id="bars"></div>
     <div class="meta">
       <div>概率总和：<span id="sum">1.000</span></div>
-      <div>第 1 类交叉熵：<code id="ce">0.449</code>（真实答案是第 1 类时）</div>
+      <div>第 1 类交叉熵：<code id="ce">—</code>（真实答案是第 1 类时）</div>
       <div>温度趋近 0 时趋近 one-hot；温度升高时趋近均匀分布。</div>
     </div>
   </div>

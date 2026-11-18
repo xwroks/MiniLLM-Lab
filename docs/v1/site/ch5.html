@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch5">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -159,7 +160,11 @@ uv run python labs/18_softmax.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看温度表里的熵与交叉熵怎么随温度变化，再对比贪心与采样两种解码结果。</p>
         </div>
-## 常见错误
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/softmax-temperature.svg" alt="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一组 logits（<code>[2.0, 1.0, 0.5]</code>）在 T=0.5 / 1.0 / 2.0 下的概率分布：温度只改分母，不改排序；T→0 接近 one-hot，T 变大则被拉平。</figcaption>
+</figure>
+<h2>常见错误</h2>
 <ul>
 <li><strong>手写 softmax 时忘了先减去最大值</strong>。自己写 <code>exp(x)/sum(exp(x))</code>，分数一大就溢出成 inf；PyTorch 的 <code>F.softmax</code> 内部已经做了这个平移，不需要你手动减。</li>
 <li><strong>把 softmax 输出当绝对信心</strong>。温度不同，同一组 logits 会给出完全不同的概率，跨设置不可比。</li>

@@ -38,6 +38,10 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 # 章节里引用的教学插图（`docs/diagrams/*.svg`）。构建时整目录复制进 site/，
 # 让 `docs/v1/site/` 成为可以单独拷走/部署的完整站点。
 DIAGRAMS = ROOT / "docs" / "diagrams"
+# 共享的 three.js（交互演示页与图表运行时都用它），构建时复制到 site/vendor/。
+VENDOR = Path(__file__).resolve().parent / "vendor"
+# 图表运行时、图表模块与数据快照；构建时整目录复制进 site/charts/。
+CHARTS = Path(__file__).resolve().parent / "charts"
 # 站点版本保存在同目录 VERSION 文件；每次修改先计算并递增（见 bump_version.py）。
 VERSION_FILE = Path(__file__).resolve().parent / "VERSION"
 SITE_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()
@@ -186,6 +190,8 @@ def rewrite_for_site(body: str) -> str:
     body = body.replace('href="site/demos/', 'href="demos/')
     body = body.replace('src="../diagrams/', 'src="diagrams/')
     body = body.replace('href="../diagrams/', 'href="diagrams/')
+    # 图表挂载点的静态回退路径：运行时按站点根拼，这里同样去掉 ../ 前缀。
+    body = body.replace('data-fallback="../diagrams/', 'data-fallback="diagrams/')
     return body
 
 
@@ -222,8 +228,22 @@ def sidebar(chapters: list[dict], current: str | None = None) -> str:
     return "\n".join(parts)
 
 
-def page_shell(title: str, chapters: list[dict], current: str | None, content: str) -> str:
+def page_shell(
+    title: str,
+    chapters: list[dict],
+    current: str | None,
+    content: str,
+    has_charts: bool = False,
+) -> str:
     current_attr = html.escape(current or "")
+    # 只有含图的页面才加载图表运行时：three.js 约 600KB，不该拖慢没有图的章节。
+    chart_head = '<link rel="stylesheet" href="charts/runtime.css">' if has_charts else ""
+    chart_scripts = ""
+    if has_charts:
+        chart_scripts = (
+            '\n<script src="vendor/three.min.js"></script>\n'
+            '<script src="charts/runtime.js"></script>'
+        )
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -234,6 +254,7 @@ def page_shell(title: str, chapters: list[dict], current: str | None, content: s
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+{chart_head}
 </head>
 <body data-chapter="{current_attr}">
 <div class="v1-layout">
@@ -370,7 +391,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {{
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
   }});
 }})();
-</script>
+</script>{chart_scripts}
 </body>
 </html>
 """
@@ -415,7 +436,7 @@ def chapter_body(chapter: dict) -> str:
 def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
     lookup = {item["id"]: item for item in chapters}
     if chapter["id"] == "basics":
-        body = rewrite_for_site(chapter_body(chapter))
+        body = inline_chart_tables(rewrite_for_site(chapter_body(chapter)))
         content = (
             '<div class="v1-back"><a href="index.html">← 教程首页</a></div>'
             + chapter_meta(chapter, lookup)
@@ -423,7 +444,7 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             + body
         )
     else:
-        body = rewrite_for_site(chapter_body(chapter))
+        body = inline_chart_tables(rewrite_for_site(chapter_body(chapter)))
         content = (
             '<div class="v1-back"><a href="index.html">← 教程首页</a></div>'
             f'<section class="chapter" id="{html.escape(chapter["id"])}">'
@@ -454,7 +475,13 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
         pager.append('<span><a href="exercises.html">去练习索引 →</a></span>')
     pager.append("</nav>")
     content += "\n" + "\n".join(pager)
-    return page_shell(str(chapter["title"]), chapters, chapter["id"], content)
+    return page_shell(
+        str(chapter["title"]),
+        chapters,
+        chapter["id"],
+        content,
+        has_charts="data-chart=" in body,
+    )
 
 
 def index_page(chapters: list[dict]) -> str:
@@ -631,6 +658,111 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; d
 """
 
 
+def write_chart_data_bundle(target: Path) -> None:
+    """把 data/*.json 转成浏览器可用的 .js。
+
+    为什么转成 .js 而不是直接读 .json：`file://` 下 fetch 会被 CORS 拦掉，
+    站点必须能双击打开，所以数据以 classic script 分发。
+    """
+    source = CHARTS / "data"
+    if not source.is_dir():
+        return
+    target.mkdir(parents=True, exist_ok=True)
+    for path in sorted(source.glob("*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        text = (
+            "window.LLMLabChartData = window.LLMLabChartData || {};\n"
+            f"window.LLMLabChartData[{json.dumps(path.stem)}] = "
+            f"{json.dumps(payload, ensure_ascii=False, sort_keys=True)};\n"
+        )
+        (target / f"{path.stem}.js").write_text(text, encoding="utf-8")
+
+
+CHART_FIGURE_RE = re.compile(r'<figure class="chart-figure".*?</figure>', re.S)
+
+
+def inline_chart_tables(body: str) -> str:
+    """给每个图表挂载点内联数据表（无 JS 也能读到数）。
+
+    数据快照的形状随图表而变，所以标量键渲染成一张两列表，
+    「坐标点数组」渲染成带表头的小表（最多 200 行，避免页面过长）。
+    """
+
+    def fmt(value) -> str:
+        if isinstance(value, float):
+            return html.escape(f"{value:.6g}")
+        if isinstance(value, bool) or value is None:
+            return ""
+        return html.escape(str(value))
+
+    def table_for(payload: dict) -> str:
+        blocks = []
+        scalars = []
+        for key, value in sorted(payload.items()):
+            if isinstance(value, bool) or value is None:
+                continue
+            if isinstance(value, (int, float)):
+                scalars.append(
+                    f'<tr><th scope="row">{html.escape(str(key))}</th><td>{fmt(value)}</td></tr>'
+                )
+            elif isinstance(value, list) and value and isinstance(value[0], list):
+                width = len(value[0])
+                names = ("x", "y", "z")[:width]
+                head = "".join(f'<th scope="col">{name}</th>' for name in names)
+                rows = "".join(
+                    "<tr>" + "".join(f"<td>{fmt(item)}</td>" for item in row) + "</tr>"
+                    for row in value[:200]
+                )
+                blocks.append(
+                    f"<table><caption>{html.escape(str(key))}</caption>"
+                    f"<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>"
+                )
+        if scalars:
+            blocks.insert(0, "<table><tbody>" + "".join(scalars) + "</tbody></table>")
+        if not blocks:
+            return ""
+        return (
+            '<details class="chart-data"><summary>查看数据表</summary>'
+            + "".join(blocks)
+            + "</details>"
+        )
+
+    def replace(match: re.Match[str]) -> str:
+        block = match.group(0)
+        chart_id = re.search(r'data-chart="([^"]+)"', block)
+        if not chart_id:
+            return block
+        path = CHARTS / "data" / f"{chart_id.group(1)}.json"
+        if not path.is_file():
+            return block
+        table = table_for(json.loads(path.read_text(encoding="utf-8")))
+        if not table:
+            return block
+        return block.replace("</figure>", table + "</figure>")
+
+    return CHART_FIGURE_RE.sub(replace, body)
+
+
+def check_chart_sources(chapters: list[dict]) -> None:
+    """章节引用的每一张图都必须有数据快照，否则构建会静默退回旧 SVG。
+
+    旧 SVG 回退是给「读者没有 WebGL」用的；「数据快照没生成」是构建期的错，
+    必须在构建时当场报出来，否则站点看起来构建成功，图却全是旧的。
+    """
+    missing = []
+    for chapter in chapters:
+        body = chapter["_body"]
+        for chart_id in sorted(set(re.findall(r'data-chart="([^"]+)"', body))):
+            if not (CHARTS / "data" / f"{chart_id}.json").is_file():
+                missing.append(f"{chapter['id']} → {chart_id}")
+    if missing:
+        raise ValueError(
+            "章节引用的图表缺少数据快照："
+            + "、".join(missing)
+            + "\n先跑 uv run python scripts/export_chart_data.py 生成快照，再构建站点。"
+        )
+
+
 def build_site(
     content_dir: Path = DEFAULT_CONTENT,
     out_dir: Path = DEFAULT_OUT,
@@ -639,12 +771,18 @@ def build_site(
     chapters = load_sources(content_dir)
     if not chapters:
         raise ValueError("没有找到 v1 内容源")
+    check_chart_sources(chapters)
     out_dir.mkdir(parents=True, exist_ok=True)
     # 清理上一版遗留的产物，避免旧文件混进站点（例如已废弃的 search.json、
     # 已移除的整书 book.md）。
     for stale in (out_dir / "search.json", out_dir.parent / "book.md"):
         if stale.is_file():
             stale.unlink()
+    # 素材目录整体重建：copytree 会合并，源里删掉的图会永远留在站点里。
+    for name in ("diagrams", "demos", "assets", "vendor", "charts"):
+        stale_dir = out_dir / name
+        if stale_dir.is_dir():
+            shutil.rmtree(stale_dir)
     shutil.copy2(THEME, out_dir / "theme.css")
     shutil.copy2(LAYOUT, out_dir / "v1.css")
     if DIAGRAM_ANIM.exists():
@@ -655,6 +793,13 @@ def build_site(
         shutil.copytree(DIAGRAMS, out_dir / "diagrams", dirs_exist_ok=True)
     if ASSETS.exists():
         shutil.copytree(ASSETS, out_dir / "assets", dirs_exist_ok=True)
+    if VENDOR.exists():
+        shutil.copytree(VENDOR, out_dir / "vendor", dirs_exist_ok=True)
+    if CHARTS.exists():
+        shutil.copytree(CHARTS, out_dir / "charts", dirs_exist_ok=True)
+        # Node 单测不进站点：站点只跑浏览器里的东西。
+        shutil.rmtree(out_dir / "charts" / "tests", ignore_errors=True)
+    write_chart_data_bundle(out_dir / "charts" / "data")
 
     written = []
     for index, chapter in enumerate(chapters):

@@ -27,10 +27,13 @@ from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
 CONTENT = HERE / "content"
 OUT = HERE / "site"
 STYLE = HERE / "style.css"
 FAVICON = HERE / "favicon.svg"
+# 教学插图与 v1 教程共用同一份图集（docs/diagrams/），构建时复制进站点。
+DIAGRAMS = ROOT / "docs" / "diagrams"
 VERSION_FILE = HERE.parent / "v1" / "VERSION"
 
 COURSE_TITLE = "从零构建 MiniLLM-Lab"
@@ -95,6 +98,11 @@ def version() -> str:
 
 def page_name(chapter: dict) -> str:
     return f"{chapter['id']}.html"
+
+
+def rewrite_for_site(body: str) -> str:
+    """内容源用仓库视角的 ../../diagrams/（docs/diagrams 是共享图集），产物用站点视角的 diagrams/。"""
+    return body.replace('src="../../diagrams/', 'src="diagrams/')
 
 
 def shell(title: str, chapters: list[dict], current: str | None, content: str) -> str:
@@ -238,7 +246,7 @@ document.querySelectorAll('.content pre').forEach(function (block) {{
 
 
 def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
-    body = highlight_fences(MD.render(chapter["_body"]))
+    body = rewrite_for_site(highlight_fences(MD.render(chapter["_body"])))
     objectives = "".join(
         f"<li>{html.escape(str(item))}</li>" for item in chapter.get("objectives") or []
     )
@@ -307,6 +315,11 @@ def build(out_dir: Path) -> list[Path]:
 
     shutil.copy2(STYLE, out_dir / "style.css")
     shutil.copy2(FAVICON, out_dir / "favicon.svg")
+    if DIAGRAMS.is_dir():
+        stale = out_dir / "diagrams"
+        if stale.is_dir():
+            shutil.rmtree(stale)
+        shutil.copytree(DIAGRAMS, out_dir / "diagrams")
     written: list[Path] = []
     for index, chapter in enumerate(chapters):
         path = out_dir / page_name(chapter)

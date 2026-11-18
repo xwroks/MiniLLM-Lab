@@ -28,23 +28,25 @@ format: markdown
 
         
 <div class="figure">
-<svg viewBox="0 0 650 200" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:798px" viewBox="74 0 591 200" xmlns="http://www.w3.org/2000/svg"><style>
+@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+</style>
             <text x="130" y="30" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">输入向量</text>
-            <rect x="90" y="45" width="80" height="120" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <rect x="90" y="45" width="80" height="120" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="130" y="75" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace">[0.2,</text>
             <text x="130" y="100" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.5,</text>
             <text x="130" y="125" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.8]</text>
             <text x="130" y="155" text-anchor="middle" fill="#5A6172" font-size="10">3维</text>
             <text x="200" y="110" text-anchor="middle" fill="#5A6172" font-size="20">×</text>
             <text x="285" y="30" text-anchor="middle" fill="#B45309" font-size="13" font-weight="bold">权重矩阵 W</text>
-            <rect x="230" y="45" width="110" height="120" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+            <rect x="230" y="45" width="110" height="120" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5" class="stageIn" style="animation-delay:0.18s"/>
             <text x="285" y="75" text-anchor="middle" fill="#4338CA" font-size="12" font-family="Consolas, 'Courier New', monospace">w11 w12 w13</text>
             <text x="285" y="100" text-anchor="middle" fill="#4338CA" font-size="12" font-family="Consolas, 'Courier New', monospace">w21 w22 w23</text>
             <text x="285" y="125" text-anchor="middle" fill="#4338CA" font-size="12" font-family="Consolas, 'Courier New', monospace">w31 w32 w33</text>
             <text x="285" y="155" text-anchor="middle" fill="#5A6172" font-size="10">3×3 参数</text>
             <text x="370" y="110" text-anchor="middle" fill="#5A6172" font-size="20">=</text>
             <text x="440" y="30" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">输出向量</text>
-            <rect x="400" y="45" width="80" height="120" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5"/>
+            <rect x="400" y="45" width="80" height="120" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5" class="stageIn" style="animation-delay:0.36s"/>
             <text x="440" y="75" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace">[0.4,</text>
             <text x="440" y="100" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.1,</text>
             <text x="440" y="125" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.6]</text>
@@ -162,6 +164,16 @@ uv run python labs/02_matrix.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察缩放矩阵和旋转矩阵如何作用于同一个点，以及 1×4 输入怎样经过 4×3 权重变成 1×3 输出。</p>
         </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">线性层能做的全部几何：缩放改变面积、剪切保持面积、旋转保持长度——三者都保直线与原点，所以单靠它无法弯曲。</figcaption>
+</figure>
+
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">`W₂(W₁x + b₁) + b₂` 化简后仍是「一个矩阵 + 一个向量」：不加激活时，深度换来的是参数量而不是表达能力。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **把 `W @ x` 和 `x @ W` 混着用**。前者把 `x` 从 `in_features` 映射到 `out_features`，后者要求 `x` 的维度等于行数，形状经常对不上。

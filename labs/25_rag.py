@@ -147,6 +147,40 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data() -> dict:
+    """给教程图表用的数据：召回与重排对同一批候选的两种排序。
+
+    口径与正文一致：同一套 retrieve / rerank / 同一份语料，
+    图上的名次与分数就是脚本跑出来的名次与分数。
+    """
+    query = "LoRA 微调为什么省显存？"
+    corpus = [document["title"] + " " + document["text"] for document in DOCUMENTS]
+    vocabulary = sorted({token for text in corpus for token in tokenize(text)})
+    query_vector = vectorize(query, vocabulary)
+    scored = [
+        (cosine(query_vector, vectorize(text, vocabulary)), document)
+        for text, document in zip(corpus, DOCUMENTS)
+    ]
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    recall_order = [
+        {"id": document["id"], "title": document["title"], "score": round(score, 6)}
+        for score, document in scored
+    ]
+    reranked = rerank(query, [(score, document) for score, document in scored[:3]])
+    rerank_order = [
+        {"id": document["id"], "title": document["title"], "score": round(score, 6)}
+        for score, document, _ in reranked
+    ]
+    return {
+        "id": "rag-flow",
+        "query": query,
+        "recall_order": recall_order,
+        "rerank_order": rerank_order,
+        "recall_top3": [row["id"] for row in recall_order[:3]],
+        "rerank_top1": rerank_order[0]["id"] if rerank_order else "",
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `top_k` 从 `3` 改成 `1` / `5`"""
 EXPECT = """召回更少/更多，噪声也增加"""

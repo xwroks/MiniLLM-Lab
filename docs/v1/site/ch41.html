@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch41">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -226,6 +227,10 @@ uv run MiniLLM-Lab serve --max-concurrency 2 --queue-timeout 3
 <p>服务化不是“把模型包一层”，而是定四件事：契约让人知道怎么调，校验让错误在入口被拦住，
 并发闸门保护后端，健康检查让运维知道它还活着。生成实现可以后换，但契约、错误码、
 并发策略最好一次定对——它们决定了客户端怎么写重试与降级。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/design-serving-admission.svg" alt="推理服务的准入分叉（排队 / 快速失败）与上下文预算构成" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">槽位占满时二选一：<code>--queue-timeout</code> 排队等（到期仍 429），或 <code>--reject-on-full</code> 立即 429。上下文预算由 prompt+历史、生成预留、KV Cache 三段构成，挤不下就截断或拒绝。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>参数错误返回 500</strong>。客户端无法区分“自己写错了”和“服务坏了”。</li>

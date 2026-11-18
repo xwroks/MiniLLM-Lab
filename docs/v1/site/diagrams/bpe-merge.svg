@@ -1,0 +1,79 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 400" width="100%" role="img" aria-label="BPE 合并过程：按高频组合逐次把字符片段合并成更大的 token" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>BPE 合并过程：按高频组合逐次合并字符片段</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:13px}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+    }
+      
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5"/>
+  <g transform="translate(25,0)" data-center-fix="1">
+
+  <text x="500" y="36" text-anchor="middle" class="title">BPE 合并过程</text>
+  <text x="500" y="60" text-anchor="middle" class="label">高频组合合并、生僻词碎成多段</text>
+
+    <text x="30" y="119" class="label">初始：按字符</text>
+  <rect x="132" y="96" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="162" y="119" text-anchor="middle" class="mono" fill="#1e40af">u</text>
+  <rect x="202" y="96" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="232" y="119" text-anchor="middle" class="mono" fill="#1e40af">n</text>
+  <rect x="272" y="96" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="302" y="119" text-anchor="middle" class="mono" fill="#1e40af">h</text>
+  <rect x="342" y="96" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="372" y="119" text-anchor="middle" class="mono" fill="#1e40af">a</text>
+  <rect x="412" y="96" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="442" y="119" text-anchor="middle" class="mono" fill="#1e40af">p</text>
+  <rect x="482" y="96" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="512" y="119" text-anchor="middle" class="mono" fill="#1e40af">p</text>
+  <rect x="552" y="96" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="582" y="119" text-anchor="middle" class="mono" fill="#1e40af">y</text>
+  <text x="30" y="183" class="label">合并 (u, n) → un</text>
+  <rect x="132" y="160" width="60" height="36" rx="7" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>
+  <text x="162" y="183" text-anchor="middle" class="mono" fill="#15803D">un</text>
+  <rect x="202" y="160" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="232" y="183" text-anchor="middle" class="mono" fill="#1e40af">h</text>
+  <rect x="272" y="160" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="302" y="183" text-anchor="middle" class="mono" fill="#1e40af">a</text>
+  <rect x="342" y="160" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="372" y="183" text-anchor="middle" class="mono" fill="#1e40af">p</text>
+  <rect x="412" y="160" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="442" y="183" text-anchor="middle" class="mono" fill="#1e40af">p</text>
+  <rect x="482" y="160" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="512" y="183" text-anchor="middle" class="mono" fill="#1e40af">y</text>
+  <text x="30" y="247" class="label">合并 (p, y) → py</text>
+  <rect x="132" y="224" width="60" height="36" rx="7" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>
+  <text x="162" y="247" text-anchor="middle" class="mono" fill="#15803D">un</text>
+  <rect x="202" y="224" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="232" y="247" text-anchor="middle" class="mono" fill="#1e40af">h</text>
+  <rect x="272" y="224" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="302" y="247" text-anchor="middle" class="mono" fill="#1e40af">a</text>
+  <rect x="342" y="224" width="60" height="36" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25"/>
+  <text x="372" y="247" text-anchor="middle" class="mono" fill="#1e40af">p</text>
+  <rect x="412" y="224" width="60" height="36" rx="7" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>
+  <text x="442" y="247" text-anchor="middle" class="mono" fill="#15803D">py</text>
+  <text x="30" y="311" class="label">happy 在词表里</text>
+  <rect x="132" y="288" width="60" height="36" rx="7" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>
+  <text x="162" y="311" text-anchor="middle" class="mono" fill="#15803D">un</text>
+  <rect x="202" y="288" width="60" height="36" rx="7" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>
+  <text x="232" y="311" text-anchor="middle" class="mono" fill="#15803D">happy</text>
+
+  <text x="700" y="120" class="note" fill="#15803D">绿色 = 本轮新合并出来的 token</text>
+  <text x="700" y="146" class="label">词表大小是唯一旋钮</text>
+  <text x="700" y="170" class="note">越大：常见词越完整、生僻词越碎</text>
+  <text x="700" y="196" class="label">合并规则按频次贪心生成，与语言无关</text>
+  <text x="700" y="220" class="note">中文同样被切成常见字组</text>
+  <text x="700" y="246" class="label">代价：词表外的形态永远要多段拼</text>
+  <text x="700" y="270" class="note">长度与信息密度要权衡</text>
+
+  <text x="30" y="366" class="note">BPE 不解决「词义」问题：它只决定切分粒度。语义仍由后面的 embedding 与注意力学出来。</text>
+
+  </g>
+</svg>

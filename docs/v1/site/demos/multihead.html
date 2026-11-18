@@ -87,6 +87,9 @@
     const el = document.createElement("span");
     el.className = "token";
     el.textContent = token;
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", `把「${token}」设为 Query`);
     el.onclick = () => { query = i; render(); };
     sentence.appendChild(el);
   });
@@ -109,6 +112,9 @@
           mini.appendChild(cell);
         }
       }
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("aria-label", `切换到「${meta.title}」`);
       card.onclick = () => { head = meta.id; render(); };
       headsRoot.appendChild(card);
     });
@@ -148,13 +154,24 @@
 
     const desc = {
       1: "头 1 的权重集中在「前一个词」：它负责局部搭配和语法结构，不关心远处指代。",
-      2: "头 2 在「它」处明显分给小猫（0.46）和马路（0.34）：这正是指代消解需要的信息。",
+      2: "头 2 在「它」处明显分给小猫（45.1%）和马路（33.3%）：这正是指代消解需要的信息。",
       3: "头 3 更关注名词和谓词之间的语义联系：小猫/马路/累彼此可见，用于抓关键内容。",
     };
     document.getElementById("explain").textContent = desc[head];
   }
 
   render();
+
+  // 键盘可达性：把 role="button" 的动态元素也支持 Enter / 空格
+  document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!target || typeof target.getAttribute !== "function") return;
+    if (target.getAttribute("role") !== "button") return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      target.click();
+    }
+  });
 </script>
 </body>
 </html>

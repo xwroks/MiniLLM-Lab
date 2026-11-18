@@ -78,6 +78,12 @@ uv run python docs/build/examples/step10_release.py
 - [ ] 端到端测试真的启动了子进程，而不是直接调用函数；
 - [ ] 发布模拟产出版本号、条目、标签三样。
 
+
+<figure class="figure">
+  <img src="../../diagrams/release-gates.svg" alt="发布门禁：三层测试 → 门禁 → 退出码 → 六处版本位">
+  <figcaption>三层测试到退出码：任一步非零就停；六个版本位置必须同一个数字，发布里不应有手工步骤。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **只写单元测试**。接口一改，调用方全挂，测试还是绿的。

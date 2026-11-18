@@ -146,6 +146,31 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data() -> dict:
+    """给教程图表用的数据：解码器的因果掩码矩阵。
+
+    口径与正文 [2] 一致：同一个 ``torch.triu(..., diagonal=1)``，
+    图上浮起来的那一层就是正文里打印的 ○（被掩码的位置）。
+    """
+    seq_len = 6
+    mask = torch.triu(torch.ones(seq_len, seq_len), diagonal=1).bool()
+    visible = []
+    masked = []
+    for i in range(seq_len):
+        for j in range(seq_len):
+            target = masked if bool(mask[i][j]) else visible
+            target.append([i, j])
+    # 编码器自注意力与交叉注意力没有遮蔽：每个位置都看得见全部 6 个位置。
+    full = [[i, j] for i in range(seq_len) for j in range(seq_len)]
+    return {
+        "id": "attention-mask",
+        "seq_len": seq_len,
+        "visible": visible,
+        "masked": masked,
+        "full": full,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `seq_len` 从 `6` 改成 `10`"""
 EXPECT = """双向/因果两种掩码都变宽，因果掩码的三角形更明显"""

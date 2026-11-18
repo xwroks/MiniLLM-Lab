@@ -1,0 +1,68 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="100%" role="img" aria-label="一个神经元的参数｜m 个神经元、d 维输入：m×(d+1)" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>一个神经元的参数｜m 个神经元、d 维输入：m×(d+1)</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5"/>
+  <g transform="translate(90,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">一个神经元的参数</text>
+  <text x="500" y="60" text-anchor="middle" class="label">m 个神经元、d 维输入：m×(d+1)</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <circle cx="330" cy="130" r="16" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" class="stageIn" data-anim="1" style="animation-delay:0.00s"/>
+  <circle cx="414" cy="130" r="16" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" class="stageIn" data-anim="1" style="animation-delay:0.10s"/>
+  <circle cx="498" cy="130" r="16" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" class="stageIn" data-anim="1" style="animation-delay:0.20s"/>
+  <circle cx="582" cy="130" r="16" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" class="stageIn" data-anim="1" style="animation-delay:0.30s"/>
+  <text x="330" y="135" text-anchor="middle" class="mono">x1</text>
+  <text x="414" y="135" text-anchor="middle" class="mono">x2</text>
+  <text x="498" y="135" text-anchor="middle" class="mono">x3</text>
+  <text x="582" y="135" text-anchor="middle" class="mono">x4</text>
+  <rect x="370" y="190" width="150" height="60" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" class="stageIn" style="animation-delay:0.5s"/>
+  <text x="445.0" y="216.0" text-anchor="middle" class="box-title">Σ wᵢxᵢ + b</text>
+  <text x="445.0" y="236.0" text-anchor="middle" class="note">d 个权重 + 1 个偏置</text>
+
+  <line x1="330" y1="146" x2="380" y2="188" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)"/>
+
+  <line x1="414" y1="146" x2="430" y2="188" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)"/>
+
+  <line x1="498" y1="146" x2="470" y2="188" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)"/>
+
+  <line x1="582" y1="146" x2="500" y2="188" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)"/>
+
+  <rect x="370" y="282" width="150" height="54" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.68s"/>
+  <text x="445.0" y="305.0" text-anchor="middle" class="box-title">激活</text>
+  <text x="445.0" y="325.0" text-anchor="middle" class="note">如 ReLU</text>
+
+  <line x1="445" y1="250" x2="445" y2="280" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)"/>
+
+  <text x="30" y="200" class="label">一层 m 个神经元、输入 d 维：参数 = m × (d + 1)</text>
+  <text x="640" y="212" class="note">d = 4 时每个神经元 5 个参数</text>
+  <text x="640" y="232" class="note">m = 3 时共 15 个</text>
+  <g class="count" data-anim="1"><text x="30" y="272" class="mono" style="fill:#4338CA">3 × (4 + 1) = 15</text></g>
+  <text x="30" y="368" class="note">偏置不是一个「额外神经元」，它是每个神经元自带的一个可学习常数——加它才让分界线能平移。</text>
+  </g>
+</svg>

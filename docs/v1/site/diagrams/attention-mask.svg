@@ -1,12 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" role="img" aria-label="注意力掩码：编码器自注意力、解码器因果注意力与编码器-解码器交叉注意力" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" role="img" aria-label="注意力掩码：编码器自注意力、解码器因果注意力与编码器-解码器交叉注意力" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
 <style>
-  .label{font-size:13px;fill:#5A6172;}
-  .note{font-size:12px;fill:#4B5563;}
-  .strong{font-size:14px;font-weight:600;fill:#1A1F2E;}
-  .title{font-size:22px;font-weight:700;fill:#1A1F2E;}
-  .flow{stroke-dasharray:6 5;animation:flow 1.6s linear infinite;}
-  @keyframes flow{to{stroke-dashoffset:-22;}}
-  @media (prefers-reduced-motion: reduce){.flow{animation:none;}}
+  .label{font-size:13px;fill:#5A6172}
+  .note{font-size:12px;fill:#4B5563}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}}
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
 </style>
 <defs>
   <marker id="mGray" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#4B5563"/></marker>
@@ -140,41 +145,41 @@
 <text x="509" y="452" text-anchor="middle" class="note">6 × 6 只保留下三角</text>
 
 <text x="698" y="122" class="strong">Encoder–Decoder 交叉注意力</text>
-<rect x="698" y="150" width="44" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="720" y="169" text-anchor="middle" class="note">E1</text>
-<rect x="698" y="186" width="44" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="720" y="205" text-anchor="middle" class="note">E2</text>
-<rect x="698" y="222" width="44" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="720" y="241" text-anchor="middle" class="note">E3</text>
-<rect x="698" y="258" width="44" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="720" y="277" text-anchor="middle" class="note">E4</text>
-<rect x="698" y="294" width="44" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="720" y="313" text-anchor="middle" class="note">E5</text>
-<rect x="698" y="330" width="44" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="720" y="349" text-anchor="middle" class="note">E6</text>
+<rect x="698" y="150" width="34" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="715" y="169" text-anchor="middle" class="note">E1</text>
+<rect x="698" y="186" width="34" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="715" y="205" text-anchor="middle" class="note">E2</text>
+<rect x="698" y="222" width="34" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="715" y="241" text-anchor="middle" class="note">E3</text>
+<rect x="698" y="258" width="34" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="715" y="277" text-anchor="middle" class="note">E4</text>
+<rect x="698" y="294" width="34" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="715" y="313" text-anchor="middle" class="note">E5</text>
+<rect x="698" y="330" width="34" height="28" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="715" y="349" text-anchor="middle" class="note">E6</text>
 
-<line x1="742" y1="255" x2="792" y2="255" stroke="#4B5563" stroke-width="1.5" class="flow" marker-end="url(#mGray)"/>
-<text x="768" y="245" text-anchor="middle" class="label">K、V</text>
+<line x1="732" y1="255" x2="774" y2="255" stroke="#4B5563" stroke-width="1.5" class="flow" marker-end="url(#mGray)"/>
+<text x="753" y="241" text-anchor="middle" class="label">K、V</text>
 
-<rect x="795" y="215" width="90" height="80" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="2"/>
-<text x="840" y="248" text-anchor="middle" class="strong">交叉注意力</text>
-<text x="840" y="272" text-anchor="middle" class="note">cross-attn</text>
+<rect x="776" y="215" width="88" height="80" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="2"/>
+<text x="820" y="248" text-anchor="middle" class="strong">交叉注意力</text>
+<text x="820" y="272" text-anchor="middle" class="note">cross-attn</text>
 
-<line x1="908" y1="255" x2="888" y2="255" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#mIndigo)"/>
-<text x="897" y="245" text-anchor="middle" class="label">Q</text>
+<line x1="866" y1="255" x2="906" y2="255" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#mIndigo)"/>
+<text x="886" y="241" text-anchor="middle" class="label">Q</text>
 
 <rect x="908" y="150" width="36" height="28" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-<text x="926" y="169" text-anchor="middle" class="note">D1</text>
+<text x="930" y="169" text-anchor="middle" class="note">D1</text>
 <rect x="908" y="186" width="36" height="28" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-<text x="926" y="205" text-anchor="middle" class="note">D2</text>
+<text x="930" y="205" text-anchor="middle" class="note">D2</text>
 <rect x="908" y="222" width="36" height="28" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-<text x="926" y="241" text-anchor="middle" class="note">D3</text>
+<text x="930" y="241" text-anchor="middle" class="note">D3</text>
 <rect x="908" y="258" width="36" height="28" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-<text x="926" y="277" text-anchor="middle" class="note">D4</text>
+<text x="930" y="277" text-anchor="middle" class="note">D4</text>
 <rect x="908" y="294" width="36" height="28" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-<text x="926" y="313" text-anchor="middle" class="note">D5</text>
+<text x="930" y="313" text-anchor="middle" class="note">D5</text>
 <rect x="908" y="330" width="36" height="28" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-<text x="926" y="349" text-anchor="middle" class="note">D6</text>
+<text x="930" y="349" text-anchor="middle" class="note">D6</text>
 
 <text x="820" y="396" text-anchor="middle" class="label">Q 来自 decoder，K/V 来自 encoder</text>
 <text x="820" y="430" text-anchor="middle" class="label">交叉注意力把两侧连起来</text>

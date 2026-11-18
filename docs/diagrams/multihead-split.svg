@@ -1,15 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 900 500" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 900 500" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="多头注意力：同一份输入，多路并行「各看各的」">
+  <title>多头注意力：同一份输入，多路并行「各看各的」</title>
   <style>
-    .label { font-size: 13px; fill: #5A6172; }
-    .small { font-size: 12px; fill: #4B5563; }
-    .flow { stroke-dasharray: 7 5; animation: flow 1.4s linear infinite; }
-    .head { animation: headPulse 3s ease-in-out infinite; }
-    @keyframes flow { to { stroke-dashoffset: -24; } }
-    @keyframes headPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .flow, .head { animation: none; } }
-  </style>
+    .label{font-size: 13px; fill: #5A6172}
+    .small{font-size: 12px; fill: #4B5563}
+    .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce) { .flow, .head{animation: none} }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
 
   <rect width="900" height="500" fill="#FAF8F5"/>
+  <g transform="translate(-12,0)" data-center-fix="1">
   <text x="430" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">多头注意力：同一份输入，多路并行「各看各的」</text>
   <text x="430" y="54" text-anchor="middle" class="label">拆头 → 每个头独立算注意力 → 拼接 → 输出投影</text>
 
@@ -61,4 +68,6 @@
 
   <text x="860" y="253" class="label">输出</text>
   <text x="60" y="470" class="small">每个头有独立的 Q/K/V 参数；总维度不变时，多头与单头参数量接近，只是「分工」不同。</text>
+
+  </g>
 </svg>

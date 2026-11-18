@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch19">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -175,7 +176,11 @@ assistant
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">在预训练权重上做对话微调，只对 assistant 回复算 loss。</p>
         </div>
-## 常见错误
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/sft-template-diff.svg" alt="SFT 模板差值法：整句一次前向，system 与 user 段 label 置 −100，只在 assistant 段计 loss" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练时整句一次前向，但只在 assistant 段计 loss（其余 label 置 −100）。模板标记本身也是 token，会被模型看见；训练与推理必须共用同一个渲染函数。</figcaption>
+</figure>
+<h2>常见错误</h2>
 <ul>
 <li><strong>训练和推理用了两套 chat template</strong>。角色标记、空格、特殊 token 任一不一致，模型都会“突然变笨”，但 loss 看起来完全正常。</li>
 <li><strong>把 system / user 段也算进 loss</strong>。模型会花容量去复述问题，回答质量下降，还容易出现自问自答。</li>

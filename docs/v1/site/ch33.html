@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch33">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -104,9 +105,9 @@
   → 输出护栏（脱敏、泄露检查）
   → trace + 分层评估
 </code></pre>
-</div><figure style="margin:22px 0;text-align:center">
-  <img src="assets/capstone-loop.svg" alt="Capstone 领域助手闭环" style="width:100%;max-width:1024px">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">Capstone：检索、工具、安全、生成和评估形成闭环</figcaption>
+</div><figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/capstone-loop.svg" alt="Capstone 领域助手闭环" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Capstone：检索、工具、安全、生成和评估形成闭环</figcaption>
 </figure>
 <p>边界要写清楚：不接外部模型、不连真实数据库、不做真实删除。这不是偷懒，而是<strong>先把控制流和评估跑通，再替换其中任意一个模块</strong>。真实项目里，模型和向量库是最容易换的部分，难的是链路和验收标准。</p>
 <h2>验收标准：分层，而不是一个总分</h2>

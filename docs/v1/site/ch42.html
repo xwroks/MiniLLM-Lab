@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch42">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -258,11 +259,15 @@
 <p>控制面解决的不是&quot;训练怎么跑&quot;，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能
 说出真相&quot;。状态机让非法操作在入口被拒绝，幂等键与租约挡住重复与超额，对账在重启后
 逐个判断接管还是标记，事件游标让前端可以续读。这四件事合起来，系统才具备可运维的最低条件。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/design-control-reconcile.svg" alt="重启对账：三条证据（pid、进程身份、存活）决定接管还是标记 interrupted" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">三条证据全中才接管；任一条不成立就标记 <code>interrupted</code> 并释放名额。宁可误杀一个活任务，也不让两个进程同时写同一个 checkpoint。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>直接改状态字段</strong>。绕过状态机，completed 之后还能被改成 running。</li>
 <li><strong>没有幂等键</strong>。重试会创建重复任务，两个进程抢同一张卡。</li>
-<li><strong>对账时&quot;猜&quot;任务还活着</strong>。猜错会有两个进程写同一份 checkpoint。</li>
+<li><strong>对账时「猜」任务还活着</strong>。猜错会有两个进程写同一份 checkpoint。</li>
 <li><strong>暂停只发信号不等确认</strong>。worker 还在写盘就被杀，会留下半个文件。</li>
 </ul>
 <h2>自检</h2>

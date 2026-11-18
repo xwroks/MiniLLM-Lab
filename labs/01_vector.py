@@ -13,6 +13,18 @@ Lab 01: 向量——把世界变成数字
 import torch
 from _common import banner, check, configure_console_output, expect, key_points, next_step
 
+# 7 种动物的词向量：4 个语义维度（大小、凶猛、会飞、水生）。
+# 放在模块级，实验脚本与图表导出共用同一份数据，避免两处各写一遍。
+ANIMALS = {
+    "猫": [0.25, 0.20, 0.0, 0.0],
+    "狗": [0.45, 0.50, 0.0, 0.0],
+    "老虎": [0.90, 0.85, 0.0, 0.0],
+    "鲨鱼": [0.80, 0.75, 0.0, 1.0],
+    "兔子": [0.10, 0.05, 0.0, 0.0],
+    "鸟": [0.15, 0.10, 1.0, 0.0],
+    "金鱼": [0.05, 0.02, 0.0, 1.0],
+}
+
 
 def cosine_similarity(a: torch.Tensor, b: torch.Tensor) -> float:
     """余弦相似度：两个向量方向越接近，值越接近 1。范围 [-1, 1]。"""
@@ -38,13 +50,13 @@ def main():
     print("  4 个维度：[大小, 凶猛, 会飞, 水生]，取值 0~1")
     print()
 
-    cat = torch.tensor([0.25, 0.20, 0.0, 0.0])  # 小，有点凶，不会飞，不水生
-    dog = torch.tensor([0.45, 0.50, 0.0, 0.0])  # 中等，比较凶，不会飞，不水生
-    tiger = torch.tensor([0.90, 0.85, 0.0, 0.0])  # 大，很凶，不会飞，不水生
-    shark = torch.tensor([0.80, 0.75, 0.0, 1.0])  # 大，很凶，不会飞，水生
-    rabbit = torch.tensor([0.10, 0.05, 0.0, 0.0])  # 小，温顺，不会飞，不水生
-    bird = torch.tensor([0.15, 0.10, 1.0, 0.0])  # 小，温顺，会飞，不水生
-    fish = torch.tensor([0.05, 0.02, 0.0, 1.0])  # 很小，温顺，不会飞，水生
+    cat = torch.tensor(ANIMALS["猫"])  # 小，有点凶，不会飞，不水生
+    dog = torch.tensor(ANIMALS["狗"])  # 中等，比较凶，不会飞，不水生
+    tiger = torch.tensor(ANIMALS["老虎"])  # 大，很凶，不会飞，不水生
+    shark = torch.tensor(ANIMALS["鲨鱼"])  # 大，很凶，不会飞，水生
+    rabbit = torch.tensor(ANIMALS["兔子"])  # 小，温顺，不会飞，不水生
+    bird = torch.tensor(ANIMALS["鸟"])  # 小，温顺，会飞，不水生
+    fish = torch.tensor(ANIMALS["金鱼"])  # 很小，温顺，不会飞，水生
 
     animals = [
         ("猫", cat),
@@ -164,6 +176,27 @@ def main():
     )
     print()
     next_step("跑 labs/02_matrix.py，看看矩阵怎么把一组数字变成另一组")
+
+
+def chart_data() -> dict:
+    """给教程图表用的数据：7 种动物的词向量与两两余弦相似度。
+
+    口径与正文一致：同一份 ANIMALS、同一个 cosine_similarity，
+    图上的数就是实验脚本跑出来的数。
+    """
+    names = list(ANIMALS)
+    pairs = []
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a = torch.tensor(ANIMALS[names[i]])
+            b = torch.tensor(ANIMALS[names[j]])
+            pairs.append([names[i], names[j], round(float(cosine_similarity(a, b)), 6)])
+    return {
+        "id": "vector-similarity",
+        "dimensions": ["大小", "凶猛", "会飞", "水生"],
+        "vectors": ANIMALS,
+        "pairs": pairs,
+    }
 
 
 if __name__ == "__main__":

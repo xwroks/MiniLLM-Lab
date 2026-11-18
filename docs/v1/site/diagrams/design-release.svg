@@ -1,16 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 980 320" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 980 320" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="测试与发布：三层测试 → 门禁 → 版本/标签">
+  <title>测试与发布：三层测试 → 门禁 → 版本/标签</title>
   <style>
-    .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
-    .t { font-size: 13px; fill: #5A6172; }
-    .s { font-size: 12px; fill: #4B5563; }
-    .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
-    .pulse { animation: pulse 3s ease-in-out infinite; }
-    @keyframes flow { to { stroke-dashoffset: -24; } }
-    @keyframes pulse { 0%,100% { opacity: .62; } 50% { opacity: 1; } }
+    .h{font-size: 20px; font-weight: 700; fill: #1A1F2E}
+    .t{font-size: 13px; fill: #5A6172}
+    .s{font-size: 12px; fill: #4B5563}
+    .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
     @media (prefers-reduced-motion: reduce) {
-      .flow, .pulse { animation: none; }
+      .flow, .pulse{animation: none}
     }
-  </style>
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
   <rect width="980" height="320" fill="#FAF8F5"/>
   <text x="490" y="32" text-anchor="middle" class="h">测试与发布：三层测试 → 门禁 → 版本/标签</text>
   <text x="490" y="54" text-anchor="middle" class="s">日志给人看，退出码给机器看；发布三件事必须同时发生</text>

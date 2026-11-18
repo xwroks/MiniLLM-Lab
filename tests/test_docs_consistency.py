@@ -102,7 +102,9 @@ def test_animated_svgs_are_well_formed_and_animated():
     for path in diagrams:
         ET.parse(path)  # 必须能作为 XML 解析
         text = read(path)
-        assert "<animate" in text or "@keyframes" in text, f"{path.name} 缺少动画定义"
+        assert "<animate" in text or "@keyframes" in text or 'data-static="true"' in text, (
+            f'{path.name} 缺少动画定义（纯静态图请标 data-static="true"）'
+        )
         assert "prefers-reduced-motion" in text, f"{path.name} 缺少减少动态效果适配"
 
 
@@ -213,9 +215,24 @@ def test_html_pages_include_diagram_animation_layer():
     for page in pages:
         assert 'href="diagram-anim.css"' in read(page), f"{page.name} 未引入图表动画层"
     css = read(TUTORIAL / "diagram-anim.css")
-    assert "@keyframes diagramFlow" in css
-    assert "@keyframes diagramPulse" in css
-    assert "@keyframes diagramIn" in css
+    # 动画只能辅助阅读：只允许连接线虚线流动，不得动画几何、透明度或颜色
+    assert "@keyframes diagramFlow" in css, "共享层应保留连接线虚线流动"
+    for keyframe in re.findall(r"@keyframes\s+[\w-]+\s*\{[^@]*", css):
+        assert "transform" not in keyframe, "共享动画层不得动画 transform"
+        assert "opacity" not in keyframe, "共享动画层不得动画 opacity"
+        assert "fill" not in keyframe, "共享动画层不得动画 fill"
+    # 虚线位移必须是虚线周期的整数倍，否则循环时图案会跳动
+    dash = re.search(r"stroke-dasharray:\s*([0-9.]+)\s+([0-9.]+)", css)
+    offset = re.search(r"stroke-dashoffset:\s*(-?[0-9.]+)", css)
+    if dash and offset:
+        period = float(dash.group(1)) + float(dash.group(2))
+        assert abs(float(offset.group(1))) % period == 0, "虚线位移必须是周期的整数倍"
+    # 共享动画层不得再引入位移 / 缩放 / 透明度渐变（会干扰阅读）
+    for keyframe in re.findall(r"@keyframes\s+[\w-]+\s*\{[^@]*", css):
+        assert "transform" not in keyframe, "共享动画层不得动画 transform"
+        assert "opacity" not in keyframe, "共享动画层不得动画 opacity"
+    # 入场动画已移除（方框滑动会干扰阅读）：只保留连接线的虚线流动
+    assert "@keyframes diagramIn" not in css
     assert "prefers-reduced-motion" in css
     assert '[stroke-width="1"]' in css
     assert "stroke-linecap: round" in css

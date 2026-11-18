@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch29">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -99,7 +100,7 @@
 <p>但接上工具只是开始。真正难的是：工具报错怎么办？超时怎么办？模型想删库怎么办？它反复调用同一个工具怎么办？</p>
 <h2>最小方案：一个受控的循环</h2>
 <figure style="margin:24px 0;text-align:center">
-<img src="assets/agent-loop.svg" alt="Agent 的观察—决策—工具循环" style="width:100%;max-width:1024px">
+<img src="diagrams/agent-loop.svg" alt="Agent 的观察—决策—工具循环" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">观察 → 决策 → 工具 → 再观察：Agent 的核心是一个受控的循环</figcaption>
 </figure>
 <div class="code-block">
@@ -238,6 +239,10 @@
 </ul>
 <h2>总结</h2>
 <p>Agent 的工程难点不在“让模型会调用工具”，而在“让它在受限空间里可靠地调用”。工具要有 schema，权限要在执行层，失败要变成可读的观察，循环要有步数上限和重复检测，全过程要留 trace。做到这些，agent 才是一个可运维的系统，而不是一个会花钱的演示。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/agent-stop-conditions.svg" alt="Agent 循环的四个步骤与三个终止出口（max_steps、重复、超时）" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">循环是「观察 → 决策 → 执行 → 放回上下文」，未完成时回到观察而不是回到决策。三个终止出口：达到 max_steps、相同工具相同参数第二次、超时——任一成立就停。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>把工具结果直接当最终答案</strong>。工具返回 JSON，用户要的是自然语言总结；中间少了一层，回答会很难读。</li>

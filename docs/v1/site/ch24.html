@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch24">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,7 +91,7 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">24 · 全景与前沿</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 N-gram → FFNN → RNN/LSTM → Transformer 说出每代技术解决了什么死结、又留下什么</li><li>能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制，以及键值缓存（KV Cache）属于哪一层优化</li><li>能区分总参数与激活参数，并举出一个旧技术仍在用的例子</li></ul></div><div class="figure">
-<svg viewBox="0 0 750 130" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:969px" viewBox="-16 0 718 130" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow24" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -115,7 +116,7 @@
             <text x="650" y="90" text-anchor="middle" fill="#5A6172" font-size="9">多模态+Agent</text>
             <text x="350" y="115" text-anchor="middle" fill="#5A6172" font-size="11">NLP技术演进：从统计到深度学习，从循环到注意力，从单任务到通用大模型</text>
           </svg>
-          <p class="figure-caption"><strong>图 24-1</strong> NLP技术演进时间线：每一代技术都解决了上一代的核心局限，最终汇聚到Transformer大模型</p>
+          <p class="figure-caption"><strong>图 24-1</strong> NLP技术演进时间线：每一代技术都解决了上一代的核心局限，最终汇聚到 Transformer（注意力与并行化是这一路的终点）</p>
         </div>
 <h3>一条主线：语言模型的演化史</h3>
 <p>把所有技术串成一条线，你会发现每一代技术的出现，都是为了解决上一代技术的致命缺陷：</p>

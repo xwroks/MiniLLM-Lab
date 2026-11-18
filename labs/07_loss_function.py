@@ -11,6 +11,8 @@ Lab 07: 损失函数——模型用什么标准衡量对错
     uv run python labs/07_loss_function.py
 """
 
+import math
+
 import torch
 import torch.nn.functional as F
 from _common import banner, check, configure_console_output, expect, key_points, next_step
@@ -100,7 +102,6 @@ def main():
     print()
     probs = F.softmax(logits[0], dim=0)
     correct_prob = probs[targets[0]].item()
-    import math
 
     manual_ce = -math.log(correct_prob)
     print("  样本1正确类别是第0类")
@@ -178,6 +179,35 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def chart_data() -> dict:
+    """给教程图表用的数据：三种损失随正确类概率 p 的变化。
+
+    口径与正文一致：交叉熵 = -log(p)（正文 [5] 的手算方式）、
+    MAE = |1 - p|、MSE = (1 - p)²；另外给出正文 [4] 那组 logits 的 softmax 分布，
+    用来解释「p 是从哪来的」。
+    """
+    ce = []
+    mae = []
+    mse = []
+    for index in range(1, 101):
+        p = index / 100
+        ce.append([round(p, 4), round(-math.log(p), 6) + 0.0])
+        mae.append([round(p, 4), round(abs(1 - p), 6)])
+        mse.append([round(p, 4), round((1 - p) ** 2, 6)])
+    logits = torch.tensor([2.0, 1.0, 0.5, 0.3, 0.1])
+    distribution = F.softmax(logits, dim=0)
+    return {
+        "id": "loss-curves",
+        "ce": ce,
+        "mae": mae,
+        "mse": mse,
+        "softmax_example": {
+            "probs": [round(value, 6) for value in distribution.tolist()],
+            "target": 0,
+        },
+    }
 
 
 # 「改一改」任务：docs/exercises.md 的表格由这里生成

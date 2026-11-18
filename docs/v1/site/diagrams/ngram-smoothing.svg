@@ -1,0 +1,57 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="零概率与平滑｜该组合没出现 → 整句概率被 0 抹平" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>零概率与平滑｜该组合没出现 → 整句概率被 0 抹平</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="410" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" class="title">零概率与平滑</text>
+  <text x="500" y="60" text-anchor="middle" class="label">该组合没出现 → 整句概率被 0 抹平</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <text x="30" y="100" class="label">语料：小猫 / 喜欢 / 吃 / 鱼 / 和 / 睡觉（「鱼 和」出现 0 次）</text>
+  <rect x="30" y="118" width="300" height="84" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s"/>
+  <text x="180.0" y="156.0" text-anchor="middle" class="box-title">原始 MLE</text>
+  <text x="180.0" y="176.0" text-anchor="middle" class="note">P(和 | 鱼) = 0 / 4 = 0</text>
+
+  <rect x="360" y="118" width="300" height="84" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s"/>
+  <text x="510.0" y="156.0" text-anchor="middle" class="box-title">加一平滑</text>
+  <text x="510.0" y="176.0" text-anchor="middle" class="note">(0 + 1) / (4 + 6) ≈ 0.14</text>
+
+  <rect x="690" y="118" width="280" height="84" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s"/>
+  <text x="830.0" y="156.0" text-anchor="middle" class="box-title">回退（interpolation）</text>
+  <text x="830.0" y="176.0" text-anchor="middle" class="note">0.7 × 二元 + 0.3 × 一元</text>
+
+  <g class="smooth" data-anim="1"><text x="30" y="248" class="note">原始 MLE 的问题：只要没出现过一次，概率就是 0——整句概率被一个 0 抹成 0</text></g>
+  <text x="30" y="272" class="note">加一的代价：给从未出现的组合分配了概率，分母要加词表大小（这里 6）</text>
+  <text x="30" y="296" class="note">回退比加一更平滑：高频组合信二元，低频组合退到一元，长尾不会被硬抹平</text>
+  <rect x="30" y="318" width="940" height="18" rx="9" fill="#E2DED7"/>
+  <rect x="30" y="318" width="560" height="18" rx="9" fill="#ef4444" opacity="0.8"/>
+  <text x="606" y="332" class="note">零概率带来的「整句归零」</text>
+  <rect x="30" y="344" width="940" height="18" rx="9" fill="#E2DED7"/>
+  <rect x="30" y="344" width="900" height="18" rx="9" fill="#22c55e" opacity="0.8"/>
+  <text x="600" y="358" class="note" style="fill:#15803D">平滑后仍然稀疏，但不再是 0</text>
+  <text x="30" y="392" class="note">这也是今天「词表外 token」与「退避」的源头：神经网络用 softmax 取代了计数，但零概率问题换了形式继续存在。</text></svg>

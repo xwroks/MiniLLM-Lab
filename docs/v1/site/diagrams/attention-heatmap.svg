@@ -1,0 +1,79 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="注意力矩阵本体｜5×5 权重矩阵，上三角被因果掩码挡住" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>注意力矩阵本体｜5×5 权重矩阵，上三角被因果掩码挡住</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="410" fill="#FAF8F5"/>
+  <g transform="translate(83,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">注意力矩阵本体</text>
+  <text x="500" y="60" text-anchor="middle" class="label">5×5 权重矩阵，上三角被因果掩码挡住</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <text x="200" y="128" text-anchor="end" class="note">小猫</text>
+  <text x="200" y="168" text-anchor="end" class="note">很</text>
+  <text x="200" y="208" text-anchor="end" class="note">喜欢</text>
+  <text x="200" y="248" text-anchor="end" class="note">吃</text>
+  <text x="200" y="288" text-anchor="end" class="note">鱼</text>
+  <text x="244" y="100" text-anchor="middle" class="note">小猫</text>
+  <text x="298" y="100" text-anchor="middle" class="note">很</text>
+  <text x="352" y="100" text-anchor="middle" class="note">喜欢</text>
+  <text x="406" y="100" text-anchor="middle" class="note">吃</text>
+  <text x="460" y="100" text-anchor="middle" class="note">鱼</text>
+  <rect x="220" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
+  <rect x="274" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="328" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="382" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="436" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="220" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
+  <rect x="274" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
+  <rect x="328" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="382" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="436" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="220" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.64"/>
+  <rect x="274" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
+  <rect x="328" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
+  <rect x="382" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="436" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="220" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.82"/>
+  <rect x="274" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.64"/>
+  <rect x="328" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
+  <rect x="382" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
+  <rect x="436" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
+  <rect x="220" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.95"/>
+  <rect x="274" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.82"/>
+  <rect x="328" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.64"/>
+  <rect x="382" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
+  <rect x="436" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
+  <rect class="row" data-anim="1" x="216" y="106" width="280" height="42" rx="5" fill="none" stroke="#B45309" stroke-width="2"/>
+  <text x="520" y="120" class="label">上三角为灰 = 被因果掩码挡住（权重 0）</text>
+  <text x="520" y="146" class="label">每行和为 1：这是 softmax 的结果，不是原始打分</text>
+  <text x="520" y="172" class="label">扫描框演示「逐行算 query」</text>
+  <text x="30" y="330" class="note">矩阵形状是「序列长度 × 序列长度」：这也是长上下文显存涨得快的直接原因之一。</text>
+  <text x="30" y="356" class="note">图里颜色的深浅只表示权重大小，不代表语义「更重要」——重要性要靠下游任务验证。</text>
+  <text x="30" y="382" class="note">同一句话在不同头里会得到不同矩阵，见下一张图。</text>
+  </g>
+</svg>

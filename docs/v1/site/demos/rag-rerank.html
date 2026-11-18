@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>召回与重排演示 · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>召回 50 条，最后只留 5 条</h1>
+  <p class="lead">向量检索负责「别漏」，rerank 负责「别乱」。点一下看两段打分的差别：
+    召回按向量相似度粗排，重排按「问题 + 文档一起看」精排。</p>
+  <div class="card">
+    <div class="row">
+      <button id="run" type="button">重新检索并重排</button>
+      <span class="value" id="state">未运行</span>
+    </div>
+    <div id="list"></div>
+    <div class="meta">
+      <div>召回 Top-<code id="recallN">—</code>：只看向量相似度，快但会把「字面像、意思不对」的也捞上来。</div>
+      <div>重排后留 <code id="keepN">—</code> 条进上下文：交叉编码器把问题和文档拼起来打分，慢但准。</div>
+      <div id="verdict">—</div>
+    </div>
+  </div>
+</div>
+<script>
+  const run = document.getElementById("run");
+  const list = document.getElementById("list");
+  const state = document.getElementById("state");
+  const recallN = document.getElementById("recallN");
+  const keepN = document.getElementById("keepN");
+  const verdict = document.getElementById("verdict");
+
+  const TOP_K = 50;
+  const KEEP = 5;
+
+  const docs = [
+    { id: "D01", text: "训练中断后如何从 checkpoint 续训", recall: 0.91, rerank: 0.94 },
+    { id: "D02", text: "checkpoint 文件格式与五件套", recall: 0.88, rerank: 0.90 },
+    { id: "D03", text: "断点续训的随机数状态怎么存", recall: 0.83, rerank: 0.86 },
+    { id: "D04", text: "模型保存太慢的排查顺序", recall: 0.79, rerank: 0.71 },
+    { id: "D05", text: "checkpoint 与 LoRA 适配器的关系", recall: 0.74, rerank: 0.68 },
+    { id: "D06", text: "推理服务的排队与限流", recall: 0.68, rerank: 0.42 },
+    { id: "D07", text: "GPU 显存不足的常见原因", recall: 0.64, rerank: 0.39 },
+    { id: "D08", text: "分布式训练的通信开销", recall: 0.58, rerank: 0.22 },
+  ];
+
+  function bar(pct) {
+    return `<span class="bar"><span class="fill" style="width:${(pct * 100).toFixed(0)}%"></span></span>`;
+  }
+
+  function draw() {
+    const byRecall = [...docs].sort((a, b) => b.recall - a.recall);
+    const byRerank = [...docs].sort((a, b) => b.rerank - a.rerank);
+    const keptIds = byRerank.slice(0, KEEP).map(d => d.id);
+
+    recallN.textContent = String(TOP_K);
+    keepN.textContent = String(KEEP);
+    state.textContent = `召回 ${byRecall.length} 条 → 保留 ${keptIds.length} 条`;
+
+    list.innerHTML = byRecall.map((d, i) => {
+      const kept = keptIds.includes(d.id);
+      const rank = byRerank.findIndex(x => x.id === d.id) + 1;
+      return `<div class="row" style="${kept ? "" : "color:var(--text-muted);"}">
+        <span class="label">${kept ? "✓ 入上下文" : "✗ 丢弃"} · 召回第 ${i + 1} 名 → 重排第 ${rank} 名</span>
+        ${bar(d.recall)}
+        <span class="value">${d.recall.toFixed(2)} → ${d.rerank.toFixed(2)}</span>
+        <div class="meta" style="margin:4px 0 0"><div>${d.text}</div></div>
+      </div>`;
+    }).join("");
+
+    const dropped = byRecall.filter(d => !keptIds.includes(d.id) && d.recall >= 0.7);
+    verdict.textContent = dropped.length
+      ? `注意：${dropped.map(d => d.id).join(" / ")} 的召回分很高但仍被重排丢掉——这就是「字面像、意思不对」，只看召回会带错上下文。`
+      : "本次召回与重排结论一致：高分文档都被保留。";
+  }
+
+  run.addEventListener("click", draw);
+</script>
+</body>
+</html>

@@ -1,17 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 366" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 366" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="评估与指标：同样的 loss，平均方式不同差 0.8">
+  <title>评估与指标：同样的 loss，平均方式不同差 0.8</title>
   <style>
-    .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
-    .t { font-size: 14px; fill: #5A6172; }
-    .s { font-size: 12px; fill: #4B5563; }
-    .flow { stroke-dasharray: 7 5; animation: flow 1.8s linear infinite; }
-    .pulse { animation: pulse 3s ease-in-out infinite; }
-    @keyframes flow { to { stroke-dashoffset: -24; } }
-    @keyframes pulse { 0%,100% { opacity: .62; } 50% { opacity: 1; } }
+    .h{font-size: 20px; font-weight: 700; fill: #1A1F2E}
+    .t{font-size: 14px; fill: #5A6172}
+    .s{font-size: 12px; fill: #4B5563}
+    .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
     @media (prefers-reduced-motion: reduce) {
-      .flow, .pulse { animation: none; }
+      .flow, .pulse{animation: none}
     }
-  </style>
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
   <rect width="1000" height="366" fill="#FAF8F5"/>
+  <g transform="translate(-5,0)" data-center-fix="1">
   <text x="500" y="32" text-anchor="middle" class="h">评估与指标：同样的 loss，平均方式不同差 0.8</text>
   <text x="500" y="54" text-anchor="middle" class="s">按 batch 平均 2.00 vs 按有效 token 加权 1.18</text>
   
@@ -32,11 +39,13 @@
     <path d="M294,258 C380,258 400,205 476,199" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="722" y1="185" x2="786" y2="185" marker-end="url(#a)" stroke="#94a3b8"/>
   </g>
-  <text x="350" y="108" class="s" fill="#3b82f6">×100</text>
-  <text x="350" y="284" class="s" fill="#f59e0b">×10</text>
+  <text x="350" y="108" class="s" style="fill:#3b82f6">×100</text>
+  <text x="350" y="284" class="s" style="fill:#f59e0b">×10</text>
   <defs>
     <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker>
     <marker id="r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#ef4444"/></marker>
   </defs>
   <text x="500" y="348" text-anchor="middle" class="s">perplexity = exp(loss)，上限 20；非有限 loss 直接失败</text>
+
+  </g>
 </svg>

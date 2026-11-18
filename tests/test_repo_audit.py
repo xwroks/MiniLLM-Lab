@@ -38,6 +38,14 @@ def test_repo_commands_reference_real_targets():
     assert problems == [], "命令指向不存在的目标:\n" + "\n".join(problems)
 
 
+def test_figures_and_demos_meet_quality_rules():
+    """图表必须有图注、有动画、有降级，站点副本必须与源一致。"""
+    module = load_audit("check_figures")
+    problems, files = module.find_problems()
+    assert files > 0
+    assert problems == [], "图表与演示未达标:\n" + "\n".join(problems)
+
+
 def test_dev_docs_are_marked_historical():
     """docs/dev 下的历史文档必须带「历史文档」横幅，避免被当成现行说明。"""
     dev = ROOT / "docs" / "dev"

@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch2">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -94,7 +95,7 @@
           <p style="margin:0">先看 <a href="basics.html#basic1">基础卷 B1：向量</a> 和 <a href="basics.html#basic2">B2：向量运算</a>，5 分钟手算一遍再回来。</p>
         </div>
 <div class="figure">
-<svg viewBox="0 0 750 180" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:988px" viewBox="-16 0 732 180" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow2a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#5A6172"/></marker>
             </defs>
@@ -152,7 +153,7 @@
 <p>比如图 2-1 里，狗和鳄鱼体型分接近（0.45 vs 0.50），但它们一个是哺乳动物一个是爬行动物，完全不同；鲨鱼和老虎体型分也接近（0.80 vs 0.90），但一个水生一个陆生。<strong>只用一个维度，会把完全不同的东西混在一起。</strong></p>
 <p>而且编号之间的「距离」没有意义——2 和 3 的差，跟「猫和老虎的相似度」没有任何关系。我们需要一种能同时表达多个特征的表示方法。</p>
 <div class="figure">
-<svg viewBox="0 0 450 320" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:630px" viewBox="-16 0 467 320" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow2b" markerWidth="6" markerHeight="4" refX="5.5" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#5A6172"/></marker>
             </defs>
@@ -310,10 +311,16 @@
 <span class="n">dist</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">cat</span> <span class="o">-</span> <span class="n">tiger</span><span class="p">)</span>  <span class="c1"># 欧氏距离 ≈ 0.919</span></code></pre>
 </div><p><code>torch.tensor()</code> 创建向量，<code>torch.dot()</code> 算点积，<code>.norm()</code> 算向量长度，<code>torch.norm(a-b)</code> 算欧氏距离。余弦相似度 = 点积 ÷ 长度乘积，只看方向不看长度。</p>
 <div class="code-ref">对应代码：labs/01_vector.py</div>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：夹角越小，余弦相似度越高；长度不影响余弦</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="vector-similarity" data-fallback="diagrams/vector-similarity.svg">
+  <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
+  <noscript><img src="diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+  <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><caption>pairs</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>猫</td><td>狗</td><td>0.986706</td></tr><tr><td>猫</td><td>老虎</td><td>0.996632</td></tr><tr><td>猫</td><td>鲨鱼</td><td>0.736628</td></tr><tr><td>猫</td><td>兔子</td><td>0.977802</td></tr><tr><td>猫</td><td>鸟</td><td>0.176751</td></tr><tr><td>猫</td><td>金鱼</td><td>0.051463</td></tr><tr><td>狗</td><td>老虎</td><td>0.996709</td></tr><tr><td>狗</td><td>鲨鱼</td><td>0.736241</td></tr><tr><td>狗</td><td>兔子</td><td>0.930751</td></tr><tr><td>狗</td><td>鸟</td><td>0.171903</td></tr><tr><td>狗</td><td>金鱼</td><td>0.048244</td></tr><tr><td>老虎</td><td>鲨鱼</td><td>0.738893</td></tr><tr><td>老虎</td><td>兔子</td><td>0.957327</td></tr><tr><td>老虎</td><td>鸟</td><td>0.174895</td></tr><tr><td>老虎</td><td>金鱼</td><td>0.050011</td></tr><tr><td>鲨鱼</td><td>兔子</td><td>0.708149</td></tr><tr><td>鲨鱼</td><td>鸟</td><td>0.12931</td></tr><tr><td>鲨鱼</td><td>金鱼</td><td>0.709848</td></tr><tr><td>兔子</td><td>鸟</td><td>0.176048</td></tr><tr><td>兔子</td><td>金鱼</td><td>0.053588</td></tr><tr><td>鸟</td><td>金鱼</td><td>0.009336</td></tr></tbody></table></details></figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">转起来看（可交互）</div>
+<p style="margin:0 0 6px">上图是静态投影。下面这个演示用三维坐标系呈现同样的三个向量，可以拖拽旋转、滚轮缩放——转到不同角度就能看清「猫与老虎几乎同向、猫与金鱼近乎垂直」在三维里是什么样子。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="demos/vector-3d.html" target="_blank">打开三维向量演示 →</a></p>
+        </div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
@@ -322,7 +329,11 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
         </div>
-## 常见错误
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/vector-evolution.svg" alt="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">为什么必须有稠密向量：编号没有距离概念，one-hot 的内积恒为 0、余弦无定义；学出来的向量才有「近/远」。</figcaption>
+</figure>
+<h2>常见错误</h2>
 <ul>
 <li><strong>直接比较不同长度向量的点积</strong>。长向量天然占优，点积大不代表语义更像；比较前先归一化，或改用余弦。</li>
 <li><strong>把余弦当成「一定是正数」</strong>。范围是 <code>[-1, 1]</code>，方向相反时为负；阈值要按实际分布校准，不能默认从 0 开始。</li>
@@ -489,5 +500,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

@@ -91,6 +91,12 @@ uv run python docs/build/examples/step04_data.py
 - [ ] `tokens.bin` 大小 = 4 × token 数；
 - [ ] 分桶后的 padding 比例低于随机取样的一半。
 
+
+<figure class="figure">
+  <img src="../../diagrams/train-dataflow.svg" alt="训练数据流：JSONL → tokenize 打包 → memmap + offsets → 分桶 batch">
+  <figcaption>训练数据流：三个工具各管一段，训练循环只读 manifest；文件大小 = 4 × 有效 token 总数。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **不打散就去重**。先去重再打散，顺序更稳定；反过来会让"保留哪一条"随 seed 变化。

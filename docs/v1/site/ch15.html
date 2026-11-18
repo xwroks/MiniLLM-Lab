@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch15">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,34 +91,36 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch15"><div class="chapter-header"><span class="chapter-num">15 · Transformer 与分词</span><h1>Transformer 架构</h1><p class="chapter-subtitle">注意力、残差与 FFN 的组合</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch14.html">注意力机制</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出解码器一层：注意力 → 残差 → 归一化 → FFN → 残差</li><li>能说清前置归一化（Pre-LN）与后置归一化（Post-LN）的差异和取舍</li><li>能解释 FFN 为什么先升维再降维，以及位置编码补了什么</li></ul></div><div class="figure">
-<svg viewBox="0 0 450 380" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:535px" viewBox="-16 0 396 400" xmlns="http://www.w3.org/2000/svg"><style>
+@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+</style>
             <defs>
               <marker id="arrow15" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
             <text x="200" y="25" text-anchor="middle" fill="#1A1F2E" font-size="13" font-weight="bold">输入 x（词向量+位置编码）</text>
             <line x1="200" y1="35" x2="200" y2="50" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <rect x="80" y="50" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
+            <rect x="80" y="50" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="200" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">LayerNorm</text>
-            <line x1="200" y1="90" x2="200" y2="105" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <rect x="80" y="105" width="240" height="50" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
-            <text x="200" y="128" text-anchor="middle" fill="#4338CA" font-size="12" font-weight="bold">多头自注意力</text>
-            <text x="200" y="145" text-anchor="middle" fill="#5A6172" font-size="10">Multi-Head Attention</text>
-            <line x1="200" y1="155" x2="200" y2="170" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <path d="M 60 130 L 80 130" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
-            <text x="30" y="135" fill="#15803D" font-size="10">残差+</text>
-            <rect x="80" y="170" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="200" y="195" text-anchor="middle" fill="#1D4ED8" font-size="12">LayerNorm</text>
-            <line x1="200" y1="210" x2="200" y2="225" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <rect x="80" y="225" width="240" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5"/>
-            <text x="200" y="248" text-anchor="middle" fill="#0E7490" font-size="12" font-weight="bold">前馈网络 FFN</text>
-            <text x="200" y="265" text-anchor="middle" fill="#5A6172" font-size="10">Feed-Forward Network</text>
-            <line x1="200" y1="275" x2="200" y2="290" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
-            <path d="M 60 250 L 80 250" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
-            <text x="30" y="255" fill="#15803D" font-size="10">残差+</text>
-            <rect x="80" y="290" width="240" height="40" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="1.5"/>
-            <text x="200" y="315" text-anchor="middle" fill="#15803D" font-size="12" font-weight="bold">输出（下一层的输入）</text>
-            <text x="200" y="360" text-anchor="middle" fill="#5A6172" font-size="11">一个Transformer层 = 注意力 + FFN，各带残差连接和LayerNorm</text>
-            <text x="200" y="375" text-anchor="middle" fill="#5A6172" font-size="11">这样的层叠N层（本项目默认8层）</text>
+            <line x1="200" y1="90" x2="200" y2="112" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="112" width="240" height="50" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5" class="stageIn" style="animation-delay:0.18s"/>
+            <text x="200" y="135" text-anchor="middle" fill="#4338CA" font-size="12" font-weight="bold">多头自注意力</text>
+            <text x="200" y="152" text-anchor="middle" fill="#5A6172" font-size="10">Multi-Head Attention</text>
+            <line x1="200" y1="162" x2="200" y2="180" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <path d="M 80 90 L 62 90 L 62 169 L 80 169" fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="4" y="132" fill="#15803D" font-size="12">残差+</text>
+            <rect x="80" y="184" width="240" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style="animation-delay:0.36s"/>
+            <text x="200" y="209" text-anchor="middle" fill="#1D4ED8" font-size="12">LayerNorm</text>
+            <line x1="200" y1="224" x2="200" y2="242" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <rect x="80" y="246" width="240" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5" class="stageIn" style="animation-delay:0.54s"/>
+            <text x="200" y="269" text-anchor="middle" fill="#0E7490" font-size="12" font-weight="bold">前馈网络 FFN</text>
+            <text x="200" y="286" text-anchor="middle" fill="#5A6172" font-size="10">Feed-Forward Network</text>
+            <line x1="200" y1="296" x2="200" y2="314" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow15)"/>
+            <path d="M 80 224 L 62 224 L 62 289 L 80 289" fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="4" y="259" fill="#15803D" font-size="12">残差+</text>
+            <rect x="80" y="318" width="240" height="40" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="1.5" class="stageIn" style="animation-delay:0.72s"/>
+            <text x="200" y="343" text-anchor="middle" fill="#15803D" font-size="12" font-weight="bold">输出（下一层的输入）</text>
+            <text x="200" y="376" text-anchor="middle" fill="#5A6172" font-size="11">一个Transformer层 = 注意力 + FFN，各带残差连接和LayerNorm</text>
+            <text x="200" y="391" text-anchor="middle" fill="#5A6172" font-size="11">这样的层叠N层（本项目默认8层）</text>
           </svg>
           <p class="figure-caption"><strong>图 15-1</strong> Transformer层结构（Pre-LN）：LayerNorm→多头注意力→残差→LayerNorm→FFN→残差，重复N层</p>
         </div>

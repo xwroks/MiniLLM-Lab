@@ -1,12 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="100%" role="img" aria-label="前沿方向地图：信息更多、步骤更多、更便宜三列共六个方向，每格写清解决什么与账单在哪，底部是效果、成本、延迟三个筛子" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="100%" role="img" aria-label="前沿方向地图：信息更多、步骤更多、更便宜三列共六个方向，每格写清解决什么与账单在哪，底部是效果、成本、延迟三个筛子" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
 <style>
-  .label{font-size:13px;fill:#5A6172;}
-  .note{font-size:12px;fill:#4B5563;}
-  .strong{font-size:14px;font-weight:600;fill:#1A1F2E;}
-  .title{font-size:22px;font-weight:700;fill:#1A1F2E;}
-  .flow{stroke-dasharray:6 5;animation:flow 1.6s linear infinite;}
-  @keyframes flow{to{stroke-dashoffset:-22;}}
-  @media (prefers-reduced-motion: reduce){.flow{animation:none;}}
+  .label{font-size:13px;fill:#5A6172}
+  .note{font-size:12px;fill:#4B5563}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}}
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
 </style>
 <rect width="1000" height="680" fill="#FAF8F5"/>
 

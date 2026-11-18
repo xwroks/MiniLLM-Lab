@@ -30,6 +30,7 @@ uv run python scripts/audit/check_links.py
 echo "[6/12] docs command audit"
 uv run python scripts/audit/check_commands.py
 uv run python scripts/audit/check_names.py
+uv run python scripts/audit/check_figures.py
 
 echo "[7/12] sync HISTORY anchors from git tags"
 uv run python docs/v1/sync_history.py
@@ -38,7 +39,8 @@ echo "[8/12] regenerate exercise table and module map"
 uv run python scripts/generate_exercises.py
 uv run python scripts/generate_module_map.py
 
-echo "[9/12] rebuild tutorial site"
+echo "[9/12] rebuild tutorial site (chart data first)"
+uv run python scripts/export_chart_data.py
 uv run python docs/v1/build.py
 
 echo "[10/12] rebuild build tutorial site"

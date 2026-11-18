@@ -1,0 +1,54 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="100%" role="img" aria-label="β 三档的取舍｜学得快 / 常用起点 / 稳但欠拟合" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>β 三档的取舍｜学得快 / 常用起点 / 稳但欠拟合</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    .curve{stroke-dasharray:2000;stroke-dashoffset:2000;animation:draw 2.4s ease-out forwards}
+    @keyframes draw {to{stroke-dashoffset:0;}}
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5"/>
+  <g transform="translate(5,0)" data-center-fix="1">
+  <g transform="translate(20,0)" data-center-fix="1">
+  <g transform="translate(15,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">β 三档的取舍</text>
+  <text x="500" y="60" text-anchor="middle" class="label">学得快 / 常用起点 / 稳但欠拟合</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <line x1="80" y1="300" x2="940" y2="300" stroke="#cbd5e1" stroke-width="1.25"/>
+  <line x1="80" y1="300" x2="80" y2="110" stroke="#cbd5e1" stroke-width="1.25"/>
+  <text x="930" y="322" text-anchor="end" class="note">训练步 →</text>
+  <text x="86" y="106" class="note">偏好准确率</text>
+  <path class="curve" data-anim="1" d="M 80 280 C 260 190, 520 150, 930 140" fill="none" stroke="#94a3b8" stroke-width="2"/>
+  <text x="930" y="132" text-anchor="end" class="note">β = 0.1：学得快，易偏离参考模型</text>
+  <path class="curve" data-anim="1" style="animation-delay:.2s" d="M 80 284 C 300 220, 560 186, 930 178" fill="none" stroke="#4F46E5" stroke-width="2.5"/>
+  <text x="930" y="172" text-anchor="end" class="note" style="fill:#4338CA">β = 0.3（常用起点）</text>
+  <path class="curve" data-anim="1" style="animation-delay:.4s" d="M 80 288 C 320 258, 600 236, 930 228" fill="none" stroke="#22c55e" stroke-width="2"/>
+  <text x="930" y="222" text-anchor="end" class="note" style="fill:#15803D">β = 0.7：稳，但可能欠拟合</text>
+  <text x="30" y="352" class="note">β 不是「越大越好」：它买的是稳定性，付的是收敛速度与最终拟合度。</text>
+  <text x="30" y="376" class="note">调 β 前先确认偏好数据质量：垃圾偏好对上调 β 只会把模型锁死在「平均答案」。</text>
+  </g>
+
+  </g>
+
+  </g>
+</svg>

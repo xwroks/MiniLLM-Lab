@@ -134,6 +134,11 @@ uv run python labs/18_softmax.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看温度表里的熵与交叉熵怎么随温度变化，再对比贪心与采样两种解码结果。</p>
         </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/softmax-temperature.svg" alt="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一组 logits（`[2.0, 1.0, 0.5]`）在 T=0.5 / 1.0 / 2.0 下的概率分布：温度只改分母，不改排序；T→0 接近 one-hot，T 变大则被拉平。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **手写 softmax 时忘了先减去最大值**。自己写 `exp(x)/sum(exp(x))`，分数一大就溢出成 inf；PyTorch 的 `F.softmax` 内部已经做了这个平移，不需要你手动减。

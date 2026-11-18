@@ -1,0 +1,59 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 430" width="100%" role="img" aria-label="运行时三档｜档位给默认值与上限，auto_tune 在上限内自适应" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>运行时三档｜档位给默认值与上限，auto_tune 在上限内自适应</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="430" fill="#FAF8F5" />
+  <g transform="translate(2,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">运行时三档</text>
+  <text x="500" y="60" text-anchor="middle" class="label">档位给默认值与上限，auto_tune 在上限内自适应</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="44.1" y="92" width="271.7" height="96" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="194.1" y="136.0" text-anchor="middle" class="box-title">minimal</text>
+  <text x="194.1" y="156.0" text-anchor="middle" class="note">seq 256 · batch 4</text>
+
+  <rect x="350.0" y="92" width="300" height="96" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="500.0" y="136.0" text-anchor="middle" class="box-title">balanced</text>
+  <text x="500.0" y="156.0" text-anchor="middle" class="note">seq 512 · batch 32</text>
+
+  <rect x="670.0" y="92" width="300" height="96" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="820.0" y="136.0" text-anchor="middle" class="box-title">throughput</text>
+  <text x="820.0" y="156.0" text-anchor="middle" class="note">seq 1024 · batch 128</text>
+
+  <rect class="tier pulse" x="26" y="88" width="308" height="104" rx="10" fill="none" stroke="#3b82f6" stroke-width="2" />
+  <text x="30" y="230" class="label">档位是「默认值 + 上限」，不是硬编码常量</text>
+  <text x="30" y="256" class="note">auto_tune 在档位上限内自动尝试更大的 batch：显存够就往上探，不够就回退</text>
+  <text x="30" y="280" class="note">所以同一个档位在不同卡上跑出的 batch 可以不同——这不叫不一致，这叫自适应</text>
+  <text x="30" y="304" class="note">三档的差别只在「默认值」与「允许的上限」，代码路径是同一套</text>
+  <rect x="30.0" y="326" width="940" height="48" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" />
+  <text x="500.0" y="346.0" text-anchor="middle" class="box-title">档位选择影响 OOM 概率，不影响结果正确性</text>
+  <text x="500.0" y="366.0" text-anchor="middle" class="note">换档位不该改变 loss 曲线形状</text>
+
+  <text x="30" y="410" class="note">判据：同一 seed、同一数据，换档位后 loss 逐步一致（允许因 batch 不同带来的微小差异，但要在容差内）。</text>
+  </g>
+</svg>

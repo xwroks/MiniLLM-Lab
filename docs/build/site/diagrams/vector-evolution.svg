@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 400" width="100%" role="img" aria-label="从编号到向量｜编号 → one-hot → 稠密向量 → 相似度" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>从编号到向量｜编号 → one-hot → 稠密向量 → 相似度</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    /* 一次性描边：向量从起点画到终点（只改描边图案，不移动元素） */
+    .draw{animation:drawLine 1.4s ease-out forwards}
+    @keyframes drawLine{from{stroke-dashoffset:420}to{stroke-dashoffset:0}}
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .draw{animation:none;stroke-dashoffset:0}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5" />
+  <text x="500" y="36" text-anchor="middle" class="title">从编号到向量</text>
+  <text x="500" y="60" text-anchor="middle" class="label">编号 → one-hot → 稠密向量 → 相似度</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="33.2" y="92" width="180.4" height="64" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" />
+  <text x="133.2" y="120.0" text-anchor="middle" class="box-title">① 词表编号</text>
+  <text x="133.2" y="140.0" text-anchor="middle" class="note">小猫 = 317</text>
+
+  <rect x="273.7" y="92" width="180.4" height="64" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" />
+  <text x="373.7" y="120.0" text-anchor="middle" class="box-title">② one-hot</text>
+  <text x="373.7" y="140.0" text-anchor="middle" class="note">维度 = 词表大小，稀疏</text>
+
+  <rect x="514.3" y="92" width="180.4" height="64" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
+  <text x="614.3" y="120.0" text-anchor="middle" class="box-title">③ 稠密向量</text>
+  <text x="614.3" y="140.0" text-anchor="middle" class="note">d=64，学出来的</text>
+
+  <rect x="754.8" y="92" width="212.0" height="64" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" />
+  <text x="872.3" y="120.0" text-anchor="middle" class="box-title">④ 相似度</text>
+  <text x="872.3" y="140.0" text-anchor="middle" class="note">点积 / 余弦</text>
+
+  <line x1="213.6" y1="124" x2="273.7" y2="124" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="454.2" y1="124" x2="514.3" y2="124" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="694.7" y1="124" x2="754.8" y2="124" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <text x="30" y="200" class="label">编号没有距离概念：317 与 318 不比 317 与 12 更近</text>
+  <text x="30" y="226" class="label">one-hot 的内积恒为 0，余弦无定义——所以必须换成学出来的稠密向量</text>
+  <g class="grow" data-anim="1"><line x1="120" y1="336" x2="740" y2="336" stroke="#cbd5e1" stroke-width="0.75"/>
+  <line x1="120" y1="336" x2="120" y2="196" stroke="#cbd5e1" stroke-width="0.75"/>
+  <circle cx="120" cy="336" r="3.5" fill="#94a3b8"/>
+  <text x="120" y="356" text-anchor="middle" class="note">原点</text>
+  <line x1="120" y1="336" x2="390" y2="286" stroke="#22c55e" stroke-width="1.25" opacity="0.45"/>
+  <line x1="120" y1="336" x2="520" y2="300" stroke="#22c55e" stroke-width="1.25" opacity="0.45"/>
+  <line x1="120" y1="336" x2="700" y2="250" stroke="#3b82f6" stroke-width="1.25" opacity="0.45"/>
+  <circle cx="390" cy="286" r="6" fill="#22c55e" /><text x="402" y="276" class="note">小猫</text></g>
+  <g class="grow" data-anim="1" style="animation-delay:.3s"><circle cx="520" cy="300" r="7" fill="#22c55e" /><text x="534" y="305" class="note">橘猫</text></g>
+  <g class="grow" data-anim="1" style="animation-delay:.6s"><circle cx="700" cy="250" r="7" fill="#3b82f6" /><text x="714" y="255" class="note">汽车</text></g>
+  <line x1="390" y1="286" x2="520" y2="300" stroke="#22c55e" stroke-width="1.5"
+        stroke-dasharray="5 4" class="draw"/>
+  <line x1="390" y1="286" x2="700" y2="250" stroke="#94a3b8" stroke-width="1.5"
+        stroke-dasharray="5 4" class="draw" style="animation-delay:.35s"/>
+  <text x="452" y="326" class="note" style="fill:#15803D">近：cos ≈ 0.9</text>
+  <text x="612" y="232" class="note">远：cos ≈ 0.1</text>
+  <text x="30" y="372" class="note">点积 = 长度 × 长度 × cosθ；余弦只留方向。用哪个取决于你是否在意向量长度。</text>
+  <text x="742" y="318" text-anchor="end" class="note">从原点出发：夹角小 = 语义近</text></svg>

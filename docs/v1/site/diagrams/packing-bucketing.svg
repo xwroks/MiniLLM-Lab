@@ -1,0 +1,54 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="打包与分桶｜不打包 40% padding → 打包+分桶 5%" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>打包与分桶｜不打包 40% padding → 打包+分桶 5%</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="410" fill="#FAF8F5"/>
+  <g transform="translate(15,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">打包与分桶</text>
+  <text x="500" y="60" text-anchor="middle" class="label">不打包 40% padding → 打包+分桶 5%</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <text x="30" y="100" class="label">不打包：每条单独 padding 到 max_len → 40% 是无效槽位</text>
+  <rect x="30" y="112" width="900" height="34" rx="6" fill="#E2DED7"/>
+  <rect x="30" y="112" width="360" height="34" rx="6" fill="#93c5fd"/>
+  <text x="210" y="134" text-anchor="middle" class="note">样本 A（120 token）</text>
+  <text x="600" y="134" text-anchor="middle" class="note">padding：算力与显存白烧</text>
+  <text x="30" y="182" class="label">打包：多条首尾相接，只在批次内对齐</text>
+  <rect x="30" y="194" width="900" height="34" rx="6" fill="#dcfce7"/>
+  <rect x="30" y="194" width="250" height="34" fill="#86efac"/>
+  <rect x="280" y="194" width="200" height="34" fill="#4ade80"/>
+  <rect x="480" y="194" width="180" height="34" fill="#22c55e"/>
+  <rect x="660" y="194" width="270" height="34" fill="#16a34a"/>
+  <text x="30" y="256" class="label">分桶：按长度排序后成组，桶内长度接近 → padding 只剩 5%</text>
+  <g class="bucket" data-anim="1"><rect x="30" y="270" width="290" height="46" rx="6" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25"/><text x="175" y="298" text-anchor="middle" class="note">短样本桶（≤64）</text></g>
+  <g class="bucket" data-anim="1" style="animation-delay:.2s"><rect x="350" y="270" width="290" height="46" rx="6" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25"/><text x="495" y="298" text-anchor="middle" class="note">中样本桶（≤256）</text></g>
+  <g class="bucket" data-anim="1" style="animation-delay:.4s"><rect x="670" y="270" width="270" height="46" rx="6" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25"/><text x="805" y="298" text-anchor="middle" class="note">长样本桶（≤1024）</text></g>
+  <text x="30" y="352" class="note">打包要注意「跨样本注意力」：需要块对角掩码或重置位置编码，否则第二条样本会「看到」第一条。</text>
+  <text x="30" y="376" class="note">这也是同一份数据在不同实现里速度差几倍、结果还略有差异的常见来源。</text>
+  </g>
+</svg>

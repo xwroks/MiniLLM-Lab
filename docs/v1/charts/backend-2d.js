@@ -1,0 +1,400 @@
+/* 2D 坐标图后端：正交相机 + 像素坐标系（x 向右、y 向下，与 SVG 一致）。
+   文字一律用 HTML overlay，不用 3D 精灵，保证清晰、可选中、可访问。 */
+(function () {
+  "use strict";
+
+  var Core = window.LLMLabChartCore;
+  var BG = "#FAF8F5";
+  var GRID = "#E2DED7";
+  var AXIS = "#5A6172";
+  var PAD = { left: 70, right: 28, top: 30, bottom: 86 };
+  var LEGEND_HEIGHT = 30;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text != null) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function create(stage, spec, prepared, options) {
+    var core = options.core || Core;
+    var canvas = el("canvas", "chart-canvas");
+    var overlay = el("div", "chart-overlay");
+    stage.appendChild(canvas);
+    stage.appendChild(overlay);
+
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(BG);
+    var camera = new THREE.OrthographicCamera(0, 1, 1, 0, -100, 100);
+
+    var width = 1;
+    var height = 1;
+    var marks = prepared.marks || [];
+    var progress = {};
+    var annotationOn = {};
+    var calloutOn = {};
+    var focusId = null;
+    var insetNode = null;
+    var marksById = {};
+    var hidden = options.initialHidden || [];
+
+    marks.forEach(function (mark) {
+      marksById[mark.id] = mark;
+      progress[mark.id] = hidden.indexOf(mark.id) >= 0 ? 0 : 1;
+    });
+
+    function plotArea() {
+      return {
+        x0: PAD.left,
+        x1: width - PAD.right,
+        y0: spec.title ? PAD.top + 28 : PAD.top,
+        y1: height - PAD.bottom - LEGEND_HEIGHT,
+      };
+    }
+
+    function scales() {
+      var area = plotArea();
+      var xAxis = spec.axes.x;
+      var yAxis = spec.axes.y;
+      return {
+        area: area,
+        x: core.scaleLinear([xAxis.min, xAxis.max], [area.x0, area.x1]),
+        y: core.scaleLinear([yAxis.min, yAxis.max], [area.y1, area.y0]),
+      };
+    }
+
+    function clearScene() {
+      while (scene.children.length) {
+        var child = scene.children.pop();
+        if (child.geometry) {
+          child.geometry.dispose();
+        }
+      }
+    }
+
+    function addPolyline(points, color, fraction) {
+      if (points.length < 2) {
+        return;
+      }
+      var geometry = new THREE.BufferGeometry().setFromPoints(
+        points.map(function (point) { return new THREE.Vector3(point[0], point[1], 0); })
+      );
+      geometry.setDrawRange(0, Math.max(2, Math.round(points.length * fraction)));
+      var line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: color }));
+      scene.add(line);
+    }
+
+    function addBar(points, color, fraction, scale) {
+      points.forEach(function (point) {
+        var width = (point[2] || 0.6) * (scale.x(1) - scale.x(0)) / 10;
+        var top = scale.y(point[1]);
+        var bottom = scale.y(0);
+        var height = Math.abs(bottom - top) * fraction;
+        var geometry = new THREE.PlaneGeometry(width, Math.max(height, 0.5));
+        var material = new THREE.MeshBasicMaterial({ color: color });
+        var bar = new THREE.Mesh(geometry, material);
+        bar.position.set(scale.x(point[0]), bottom - height / 2, 0);
+        scene.add(bar);
+      });
+    }
+
+    function addPoints(points, color, fraction, scale, size) {
+      var count = Math.round(points.length * fraction);
+      for (var i = 0; i < count; i += 1) {
+        var point = points[i];
+        var geometry = new THREE.CircleGeometry(size || 5, 20);
+        var material = new THREE.MeshBasicMaterial({ color: color });
+        var dot = new THREE.Mesh(geometry, material);
+        dot.position.set(scale.x(point[0]), scale.y(point[1]), 0);
+        scene.add(dot);
+        /* 点的第三个元素是标签文字（和 3D 后端的 point[3] 一个意思） */
+        if (point[2]) {
+          var label = el("span", "chart-point-label", point[2]);
+          label.style.left = scale.x(point[0]) + "px";
+          label.style.top = scale.y(point[1]) - 14 + "px";
+          overlay.appendChild(label);
+        }
+      }
+    }
+
+    function addBand(band, color, scale) {
+      var geometry = new THREE.PlaneGeometry(
+        Math.abs(scale.x(band.x1) - scale.x(band.x0)),
+        Math.abs(scale.y(band.y1) - scale.y(band.y0))
+      );
+      var material = new THREE.MeshBasicMaterial({
+        color: color, transparent: true, opacity: 0.16,
+      });
+      var plane = new THREE.Mesh(geometry, material);
+      plane.position.set(
+        (scale.x(band.x0) + scale.x(band.x1)) / 2,
+        (scale.y(band.y0) + scale.y(band.y1)) / 2,
+        0
+      );
+      scene.add(plane);
+    }
+
+    function addCells(cells, color, fraction, scale) {
+      var rows = cells.rows.length;
+      var cols = cells.cols.length;
+      var cellWidth = (scale.x(1) - scale.x(0)) / Math.max(cols, 1);
+      var cellHeight = (scale.y(0) - scale.y(1)) / Math.max(rows, 1);
+      var flat = [];
+      cells.values.forEach(function (row) { flat = flat.concat(row); });
+      var max = Math.max.apply(null, flat.concat([0]));
+      var min = Math.min.apply(null, flat.concat([0]));
+      var total = flat.length;
+      var shown = Math.round(total * fraction);
+      var index = 0;
+      cells.values.forEach(function (row, r) {
+        row.forEach(function (value, c) {
+          if (index >= shown) {
+            index += 1;
+            return;
+          }
+          index += 1;
+          var t = max === min ? 0 : (value - min) / (max - min);
+          var geometry = new THREE.PlaneGeometry(cellWidth * 0.94, cellHeight * 0.94);
+          var material = new THREE.MeshBasicMaterial({ color: color });
+          material.color.setHSL(0.58 - 0.58 * t, 0.62, 0.88 - 0.32 * t);
+          var cell = new THREE.Mesh(geometry, material);
+          cell.position.set(scale.x(c + 0.5), scale.y(rows - r - 0.5), 0);
+          scene.add(cell);
+        });
+      });
+    }
+
+    function drawAxes(scale) {
+      var area = scale.area;
+      var xAxis = spec.axes.x;
+      var yAxis = spec.axes.y;
+      var xTicks = core.niceTicks(xAxis.min, xAxis.max, xAxis.ticks || 6);
+      var yTicks = core.niceTicks(yAxis.min, yAxis.max, yAxis.ticks || 6);
+
+      var gridGeometry = new THREE.BufferGeometry();
+      var gridPoints = [];
+      xTicks.forEach(function (tick) {
+        var px = scale.x(tick);
+        gridPoints.push(new THREE.Vector3(px, area.y0, 0), new THREE.Vector3(px, area.y1, 0));
+      });
+      yTicks.forEach(function (tick) {
+        var py = scale.y(tick);
+        gridPoints.push(new THREE.Vector3(area.x0, py, 0), new THREE.Vector3(area.x1, py, 0));
+      });
+      gridGeometry.setFromPoints(gridPoints);
+      scene.add(new THREE.LineSegments(
+        gridGeometry, new THREE.LineBasicMaterial({ color: GRID })
+      ));
+
+      var axisGeometry = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(area.x0, area.y1, 0), new THREE.Vector3(area.x1, area.y1, 0),
+        new THREE.Vector3(area.x0, area.y0, 0), new THREE.Vector3(area.x0, area.y1, 0),
+      ]);
+      scene.add(new THREE.LineSegments(
+        axisGeometry, new THREE.LineBasicMaterial({ color: AXIS })
+      ));
+
+      overlay.innerHTML = "";
+      if (spec.title) {
+        overlay.appendChild(el("div", "chart-title", spec.title));
+      }
+      xTicks.forEach(function (tick) {
+        var label = el("span", "chart-tick", core.formatNumber(tick, 3));
+        label.style.left = scale.x(tick) + "px";
+        label.style.top = area.y1 + 8 + "px";
+        overlay.appendChild(label);
+      });
+      yTicks.forEach(function (tick) {
+        var label = el("span", "chart-tick", core.formatNumber(tick, 3));
+        label.style.left = area.x0 - 10 + "px";
+        label.style.top = scale.y(tick) + "px";
+        overlay.appendChild(label);
+      });
+
+      var xLabel = el("span", "chart-axis-label", xAxis.label);
+      xLabel.style.left = (area.x0 + area.x1) / 2 + "px";
+      xLabel.style.top = area.y1 + 30 + "px";
+      overlay.appendChild(xLabel);
+
+      var yLabel = el("span", "chart-axis-label", yAxis.label);
+      yLabel.style.left = 16 + "px";
+      yLabel.style.top = (area.y0 + area.y1) / 2 + "px";
+      overlay.appendChild(yLabel);
+
+      var legendTop = area.y1 + 52;
+      marks.forEach(function (mark, index) {
+        var entry = el("span", "chart-legend-item");
+        var dot = el("span", "chart-legend-dot");
+        dot.style.background = mark.color;
+        entry.appendChild(dot);
+        entry.appendChild(document.createTextNode(mark.label || mark.id));
+        entry.style.left = (area.x0 + index * 170) + "px";
+        entry.style.top = legendTop + "px";
+        overlay.appendChild(entry);
+      });
+    }
+
+    function drawAnnotations(scale) {
+      (spec.annotations || []).forEach(function (annotation) {
+        if (!annotationOn[annotation.id]) {
+          return;
+        }
+        var at = annotation.at || {};
+        var mark = marksById[at.series];
+        if (!mark || !mark.points) {
+          return;
+        }
+        var point = null;
+        if (typeof at.index === "number") {
+          point = mark.points[at.index];
+        } else if (typeof at.x === "number") {
+          mark.points.forEach(function (candidate) {
+            if (candidate[0] === at.x) {
+              point = candidate;
+            }
+          });
+        }
+        if (!point) {
+          return;
+        }
+        var geometry = new THREE.CircleGeometry(6, 24);
+        var material = new THREE.MeshBasicMaterial({
+          color: annotation.tone === "warn" ? "#DC2626" : "#4F46E5",
+        });
+        var marker = new THREE.Mesh(geometry, material);
+        marker.position.set(scale.x(point[0]), scale.y(point[1]), 1);
+        scene.add(marker);
+
+        if (calloutOn[annotation.id]) {
+          var bubble = el("span", "chart-callout", annotation.label);
+          if (annotation.tone === "warn") {
+            bubble.classList.add("is-warn");
+          }
+          overlay.appendChild(bubble);
+          /* 贴边收拢：气泡别被容器的 overflow 裁掉。 */
+          var left = scale.x(point[0]) + 12;
+          var top = scale.y(point[1]) - 12;
+          bubble.style.left = Math.max(6, Math.min(left, width - bubble.offsetWidth - 6)) + "px";
+          bubble.style.top = Math.max(6, Math.min(top, height - bubble.offsetHeight - 6)) + "px";
+        }
+      });
+    }
+
+    function drawInset() {
+      var linked = spec.linked;
+      if (!linked || linked.type !== "inset") {
+        return;
+      }
+      if (!insetNode) {
+        insetNode = el("div", "chart-inset");
+        /* 关联示意面板挂在图外面（figure），不是画布容器里——
+           容器有 overflow:hidden，挂里面会被裁掉。 */
+        (stage.parentElement || stage).appendChild(insetNode);
+      }
+      insetNode.innerHTML = "";
+      insetNode.appendChild(el("strong", "chart-inset-title", linked.title || "关联示意"));
+      var items = typeof linked.items === "function"
+        ? linked.items(options.data)
+        : (linked.items || []);
+      items.forEach(function (item) {
+        var row = el("div", "chart-inset-row");
+        row.appendChild(el("span", "chart-inset-label", item.label));
+        var track = el("span", "chart-inset-track");
+        var fill = el("span", "chart-inset-fill");
+        fill.style.width = Math.max(2, Math.min(100, item.value * 100)) + "%";
+        if (item.tone === "ok") {
+          fill.classList.add("is-ok");
+        }
+        track.appendChild(fill);
+        row.appendChild(track);
+        row.appendChild(el("span", "chart-inset-value",
+          item.display != null ? item.display : core.formatNumber(item.value, 3)));
+        insetNode.appendChild(row);
+      });
+      insetNode.hidden = false;
+    }
+
+    function hideInset() {
+      if (insetNode) {
+        insetNode.hidden = true;
+      }
+    }
+
+    function render() {
+      var scale = scales();
+      clearScene();
+      drawAxes(scale);
+      marks.forEach(function (mark) {
+        var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
+        var color = focusId && focusId !== mark.id ? "#B9BFC9" : mark.color;
+        if (mark.type === "line") {
+          addPolyline(mark.points.map(function (point) {
+            return [scale.x(point[0]), scale.y(point[1])];
+          }), color, fraction);
+        } else if (mark.type === "bar") {
+          addBar(mark.points, color, fraction, scale);
+        } else if (mark.type === "point") {
+          addPoints(mark.points, color, fraction, scale, mark.size);
+        } else if (mark.type === "band") {
+          addBand(mark, color, scale);
+        } else if (mark.type === "cells") {
+          addCells(mark, color, fraction, scale);
+        }
+      });
+      drawAnnotations(scale);
+      renderer.render(scene, camera);
+    }
+
+    function resize() {
+      width = Math.max(320, stage.clientWidth);
+      height = Math.max(240, stage.clientHeight);
+      renderer.setSize(width, height, false);
+      camera.left = 0;
+      camera.right = width;
+      camera.top = 0;
+      camera.bottom = height;
+      camera.updateProjectionMatrix();
+    }
+
+    function requestRender() {
+      /* 2D 后端没有常驻循环：外部改动后由调用方直接 render。 */
+    }
+
+    function applyCommand(step, value) {
+      if (step.do === "draw") {
+        (step.series || []).forEach(function (id) {
+          progress[id] = value;
+        });
+      } else if (step.do === "mark") {
+        annotationOn[step.id] = value > 0;
+      } else if (step.do === "callout") {
+        calloutOn[step.id] = value > 0;
+      } else if (step.do === "focus") {
+        focusId = (step.series || [])[0] || null;
+      } else if (step.do === "inset") {
+        if (value > 0) {
+          drawInset();
+        } else {
+          hideInset();
+        }
+      }
+    }
+
+    resize();
+    return {
+      applyCommand: applyCommand,
+      render: render,
+      resize: resize,
+      requestRender: requestRender,
+    };
+  }
+
+  window.LLMLabChart2D = { create: create };
+})();

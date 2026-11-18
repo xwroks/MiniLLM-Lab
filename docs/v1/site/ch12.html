@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch12">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -150,7 +151,11 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看同一个 id 的向量如何保持固定、不同 id 的向量如何不同。</p>
         </div>
-## 常见错误
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/embedding-training.svg" alt="词向量训练的三条路线：Skip-gram、CBOW 与负采样" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">两种方向算的是同一个矩阵的两侧：Skip-gram 用中心词当输入，CBOW 用邻居平均当输入；负采样把 O(V) 的 softmax 换成 1 正 k 负。</figcaption>
+</figure>
+<h2>常见错误</h2>
 <ul>
 <li><strong>直接把 one-hot 喂给大模型</strong>。维度等于词表大小、极度稀疏，且任意两词相似度都是 0。</li>
 <li><strong>以为词向量维度越高越好</strong>。维度高能装更多信息，但参数、过拟合和存储成本也一起涨。</li>

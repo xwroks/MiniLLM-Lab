@@ -22,7 +22,7 @@ format: markdown
 ---
 
 <div class="figure">
-<svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:779px" viewBox="-16 0 577 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
               <marker id="arrow9r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker>

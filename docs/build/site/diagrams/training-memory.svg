@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 720" width="100%" role="img" aria-label="训练显存由四部分构成：权重、梯度、优化器状态与激活值，以及混合精度、梯度累积、梯度检查点与量化各自砍掉哪一块" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<style>
+  .label{font-size:13px;fill:#5A6172}
+  .note{font-size:12px;fill:#4B5563}
+  .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}}
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
+<rect width="1000" height="720" fill="#FAF8F5" />
+
+<defs>
+  <marker id="tmIndigo" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4F46E5" /></marker>
+  <marker id="tmAmber" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#f59e0b" /></marker>
+</defs>
+
+<!-- 标题 -->
+<text x="500" y="44" text-anchor="middle" class="title">训练显存由四部分构成</text>
+<text x="500" y="70" text-anchor="middle" class="note">混合精度砍哪一块、梯度累积砍哪一块、梯度检查点砍哪一块，都得先看清这根条</text>
+
+<!-- 左：一根垂直堆叠条 -->
+<text x="30" y="110" class="label">训练显存构成（每参数字节数）</text>
+
+<rect x="30.0" y="126" width="150" height="92" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+<text x="105.0" y="160" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">激活值</text>
+<text x="105.0" y="180" text-anchor="middle" font-size="12" fill="#4B5563">随 batch×seq×层 增长</text>
+
+<rect x="30.0" y="206" width="150" height="108" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+<text x="105.0" y="248" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">优化器状态</text>
+<text x="105.0" y="268" text-anchor="middle" font-size="12" fill="#4B5563">AdamW m+v · 8 B/参数</text>
+
+<rect x="30.0" y="302" width="150" height="76" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" />
+<text x="105.0" y="326" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">梯度</text>
+<text x="105.0" y="346" text-anchor="middle" font-size="12" fill="#4B5563">fp32 · 4 B/参数</text>
+
+<rect x="30.0" y="366" width="150" height="64" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5" />
+<text x="105.0" y="390" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">权重</text>
+<text x="105.0" y="410" text-anchor="middle" font-size="12" fill="#4B5563">fp16 · 2 B/参数</text>
+
+<text x="196" y="162" class="note">谁在用：反向传播要用（前向存、反向取）</text>
+<text x="196" y="250" class="note">谁在用：AdamW 的一阶/二阶动量，反向更新要用</text>
+<text x="196" y="330" class="note">谁在用：反向传播产生，梯度累积靠它</text>
+<text x="196" y="394" class="note">谁在用：前向/反向都要读，推理也读</text>
+
+<!-- 右上：同一根条的三档对照 -->
+<text x="640" y="110" class="label">同一根条的三档对照</text>
+<rect x="640" y="120" width="12" height="12" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+<text x="658" y="132" class="note">固定部分</text>
+<rect x="720" y="120" width="12" height="12" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1" />
+<text x="738" y="132" class="note">激活值</text>
+
+<rect x="640" y="150" width="70" height="72" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+<rect x="640" y="210" width="70" height="120" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+<text x="675" y="350" text-anchor="middle" class="note">fp32 基线</text>
+
+<rect x="765" y="210" width="70" height="48" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+<rect x="765" y="246" width="70" height="84" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+<text x="800" y="350" text-anchor="middle" class="note">混合精度</text>
+
+<rect x="890" y="258" width="70" height="34" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+<rect x="890" y="280" width="70" height="50" rx="10" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+<text x="925" y="350" text-anchor="middle" class="note">混合精度 + 检查点</text>
+
+<path d="M 716 280 L 756 280" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#tmIndigo)" />
+<path d="M 841 280 L 881 280" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#tmIndigo)" />
+
+<text x="640" y="392" font-size="12" fill="#B45309">⚠ 示意值，以实验脚本实测为准</text>
+<text x="640" y="412" class="note">条高只示意相对变化，不对应具体字节数</text>
+
+<!-- 左下：四把刀 -->
+<text x="30" y="462" class="label">四把刀，分别砍哪一块</text>
+
+<text x="30" y="488" class="strong">混合精度：计算与激活减半</text>
+<text x="30" y="506" class="note">砍计算：大部分计算用 fp16，敏感操作用 fp32</text>
+<text x="30" y="524" class="note">训练显存降低约 40%（正文）</text>
+
+<text x="320" y="488" class="strong">梯度累积：峰值激活随 micro 变小</text>
+<text x="320" y="506" class="note">砍激活峰值：micro=2 × 累积 16 步</text>
+<text x="320" y="524" class="note">→ 逻辑 batch 32，显存与梯度质量解耦</text>
+
+<text x="30" y="558" class="strong">梯度检查点：只留边界激活，其余重算</text>
+<text x="30" y="576" class="note">砍激活：只存 Block 边界激活，反向重算</text>
+<text x="30" y="594" class="note">训练显存降低 30-50%，多一次前向</text>
+
+<text x="320" y="558" class="strong">量化：权重 2 B → 1 B → 0.5 B</text>
+<text x="320" y="576" class="note">砍权重：fp16 2 B → int8 1 B → int4 0.5 B</text>
+<text x="320" y="594" class="note">7B：14GB → 7GB → 3.5GB（正文量化表）</text>
+
+<!-- 右下：存 vs 重算 -->
+<text x="640" y="462" class="label">存 vs 重算（梯度检查点）</text>
+<rect x="640.0" y="476" width="320" height="50" rx="10" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
+<text x="800.0" y="506" text-anchor="middle" class="note">不检查点：每个 Block 的激活都留在显存</text>
+<text x="800" y="548" text-anchor="middle" class="note">多一次前向，换激活显存</text>
+<path d="M 662 530 L 662 566" fill="none" stroke="#f59e0b" stroke-width="1.5" class="flow" marker-end="url(#tmAmber)" />
+<rect x="640.0" y="571" width="320" height="50" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.25" />
+<text x="800.0" y="601" text-anchor="middle" class="note">检查点：只存 Block 边界激活，反向时逐段重算</text>
+
+<!-- 底部：推理侧 KV Cache（与训练条隔开） -->
+<line x1="30" y1="634" x2="970" y2="634" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6 5" />
+<text x="30" y="658" class="strong">推理侧 KV Cache</text>
+<rect x="150.0" y="633.5" width="420" height="43.0" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" />
+<text x="360.0" y="649.5" text-anchor="middle" class="note">序列越长越大：7B 模型 / 4096 上下文 ≈ 4-8GB（正文）</text>
+<text x="600" y="660" font-size="12" fill="#B45309">⚠ 训练没有 KV Cache，别和这里混</text>
+</svg>

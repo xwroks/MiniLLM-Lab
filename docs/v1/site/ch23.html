@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch23">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,30 +91,32 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">23 · 训练与推理</span><h1>混合专家 MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 Top-k 路由（只选前 k 个专家）为什么能在大总参数下保持低计算量</li><li>能说清路由不均衡的两种后果和常见缓解手段</li><li>能解释软标签比硬标签多带了什么信息</li></ul></div><div class="figure">
-<svg viewBox="0 0 650 220" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:799px" viewBox="-16 0 592 220" xmlns="http://www.w3.org/2000/svg"><style>
+@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+</style>
             <defs>
               <marker id="arrow23" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
-            <rect x="20" y="80" width="80" height="60" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
+            <rect x="20" y="80" width="80" height="60" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="60" y="105" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="bold">输入Token</text>
             <text x="60" y="125" text-anchor="middle" fill="#5A6172" font-size="10">数学问题</text>
-            <rect x="150" y="80" width="80" height="60" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
+            <rect x="150" y="80" width="80" height="60" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="2" class="stageIn" style="animation-delay:0.18s"/>
             <text x="190" y="105" text-anchor="middle" fill="#4338CA" font-size="12" font-weight="bold">路由器</text>
             <text x="190" y="125" text-anchor="middle" fill="#5A6172" font-size="10">Router</text>
             <line x1="100" y1="110" x2="150" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow23)"/>
-            <rect x="290" y="20" width="100" height="35" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5"/>
+            <rect x="290" y="20" width="100" height="35" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5" class="stageIn" style="animation-delay:0.36s"/>
             <text x="340" y="42" text-anchor="middle" fill="#0E7490" font-size="11">专家1 (语言)</text>
-            <rect x="290" y="65" width="100" height="35" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="2"/>
+            <rect x="290" y="65" width="100" height="35" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="2" class="stageIn" style="animation-delay:0.54s"/>
             <text x="340" y="87" text-anchor="middle" fill="#15803D" font-size="11">专家2 (计算) ✓</text>
-            <rect x="290" y="110" width="100" height="35" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5"/>
+            <rect x="290" y="110" width="100" height="35" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5" class="stageIn" style="animation-delay:0.72s"/>
             <text x="340" y="132" text-anchor="middle" fill="#0E7490" font-size="11">专家3 (代码)</text>
-            <rect x="290" y="155" width="100" height="35" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="2"/>
+            <rect x="290" y="155" width="100" height="35" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="2" class="stageIn" style="animation-delay:0.90s"/>
             <text x="340" y="177" text-anchor="middle" fill="#15803D" font-size="11">专家4 (推理) ✓</text>
             <line x1="230" y1="100" x2="290" y2="82" stroke="#22c55e" stroke-width="2" marker-end="url(#arrow23)"/>
             <line x1="230" y1="110" x2="290" y2="127" stroke="#22c55e" stroke-width="2" marker-end="url(#arrow23)"/>
             <line x1="230" y1="120" x2="290" y2="172" stroke="#5A6172" stroke-width="1" stroke-dasharray="3,3"/>
             <line x1="230" y1="90" x2="290" y2="37" stroke="#5A6172" stroke-width="1" stroke-dasharray="3,3"/>
-            <rect x="440" y="80" width="120" height="60" rx="6" fill="#FEF2F2" stroke="#ef4444" stroke-width="2"/>
+            <rect x="440" y="80" width="120" height="60" rx="6" fill="#FEF2F2" stroke="#ef4444" stroke-width="2" class="stageIn" style="animation-delay:1.08s"/>
             <text x="500" y="105" text-anchor="middle" fill="#B91C1C" font-size="12" font-weight="bold">加权输出</text>
             <text x="500" y="125" text-anchor="middle" fill="#5A6172" font-size="10">只激活2/8专家</text>
             <line x1="390" y1="82" x2="440" y2="100" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow23)"/>
@@ -177,10 +180,11 @@
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比稠密模型、MoE模型、蒸馏模型的参数量、推理速度和效果。</p>
         </div>
 <div class="code-ref">对应代码：experiments/03_moe_distillation.py</div>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/moe-routing.svg" alt="MoE 路由动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：Router 只激活 top-2 专家，其余跳过计算</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="moe-routing" data-fallback="diagrams/moe-routing.svg">
+  <div class="chart-stage" role="img" aria-label="MoE 路由的三维场景：路由器在一片空间上方，只把 token 交给 8 个专家中的 2 个"></div>
+  <noscript><img src="diagrams/moe-routing.svg" alt="MoE 路由动画"></noscript>
+  <figcaption>图 23-1　Router 只激活 top-2 专家，其余跳过计算。下方是 8 个专家的 top-1 负载分布（10 个 token 的分配），随机初始化时接近均匀。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">tokens</th><td>10</td></tr><tr><th scope="row">top_k</th><td>2</td></tr><tr><th scope="row">total_params</th><td>4206600</td></tr></tbody></table></details></figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
@@ -189,7 +193,15 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
         </div>
-## 常见错误
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/distillation-soft-labels.svg" alt="知识蒸馏：教师软标签 + 学生 logits，损失由软分布 KL 与硬标签交叉熵加权" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">软标签（0.8/0.15/0.05）比 one-hot 多说两类之间的关系，这是「暗知识」；<code>T²</code> 让拉平后的梯度回到与硬标签相当的尺度。蒸馏不提高上限，只压缩成本。</figcaption>
+</figure>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/moe-activation-ratio.svg" alt="MoE 的总参数与激活参数是两个预算：显存按总参数、算力按激活专家" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">MoE 里显存按总参数（47B）算、速度按激活参数（13B）算：它省算力不省显存。代价是负载均衡损失、专家并行通信与路由塌缩。</figcaption>
+</figure>
+<h2>常见错误</h2>
 <ul>
 <li><strong>把总参数当成推理成本</strong>。MoE 每 token 只激活少数专家，比较时要看激活参数。</li>
 <li><strong>不做负载均衡</strong>。少数专家吃掉大部分 token，其余专家收不到梯度，等于白占显存。</li>
@@ -353,5 +365,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 380" width="100%" role="img" aria-label="训练数据流：从 JSONL 到 batch｜转换、预处理、批采样分属三个工具" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>训练数据流：从 JSONL 到 batch｜转换、预处理、批采样分属三个工具</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#111827}
+    .label{font-size:13px;fill:#4b5563}
+    .note{font-size:12px;fill:#374151}
+    .box-title{font-size:14px;font-weight:600;fill:#111827}
+    
+    
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .stageIn,.fail{animation:none !important;opacity:1 !important;transform:none !important}
+    }
+      
+    
+    
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="380" fill="#fbfbfd" />
+  <text x="500" y="36" text-anchor="middle" class="title">训练数据流：从 JSONL 到 batch</text>
+  <text x="500" y="60" text-anchor="middle" class="label">转换、预处理、批采样分属三个工具</text>
+  <defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#6b7280" /></marker></defs>
+
+  <rect x="50.9" y="92" width="176.2" height="64" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="150.9" y="120.0" text-anchor="middle" class="box-title">JSONL</text>
+  <text x="150.9" y="140.0" text-anchor="middle" class="note">原始样本</text>
+
+  <rect x="287.2" y="92" width="176.2" height="64" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="387.2" y="120.0" text-anchor="middle" class="box-title">tokenize + 打包</text>
+  <text x="387.2" y="140.0" text-anchor="middle" class="note">变长 → 定长序列</text>
+
+  <rect x="523.5" y="92" width="176.2" height="64" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="623.5" y="120.0" text-anchor="middle" class="box-title">memmap + offsets</text>
+  <text x="623.5" y="140.0" text-anchor="middle" class="note">ragged 落盘</text>
+
+  <rect x="759.8" y="92" width="193.8" height="64" rx="8" fill="#f1f5f9" stroke="#4B5563" stroke-width="1.25" class="stageIn" style="animation-delay:0.54s" />
+  <text x="869.8" y="120.0" text-anchor="middle" class="box-title">分桶 + batch</text>
+  <text x="869.8" y="140.0" text-anchor="middle" class="note">padding 40% → 5%</text>
+
+  <line x1="227.1" y1="124" x2="287.2" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <line x1="463.4" y1="124" x2="523.5" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <line x1="699.7" y1="124" x2="759.8" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <text x="30" y="200" class="label">训练循环只读 manifest，不解析原始文件</text>
+  <rect x="32.3" y="214" width="457.9" height="64" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.25" class="stageIn" style="animation-delay:0.72s" />
+  <text x="267.3" y="242.0" text-anchor="middle" class="box-title">DataLoader</text>
+  <text x="267.3" y="262.0" text-anchor="middle" class="note">按长度分桶取样，seed 可复现</text>
+
+  <rect x="550.3" y="214" width="419.0" height="64" rx="8" fill="#f1f5f9" stroke="#4B5563" stroke-width="1.25" class="stageIn" style="animation-delay:0.90s" />
+  <text x="765.3" y="242.0" text-anchor="middle" class="box-title">训练内核</text>
+  <text x="765.3" y="262.0" text-anchor="middle" class="note">micro-batch × 累积 = 逻辑 batch</text>
+
+  <line x1="490.2" y1="246" x2="550.3" y2="246" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <text x="30" y="316" class="note">文件大小 = 4 × 有效 token 总数（padding 不占空间）；content 指纹变了就说明数据变了。</text>
+  <text x="30" y="342" class="note">三个工具各管一段：转换 / 预处理 / 批采样——训练脚本不猜数据长什么样。</text>
+</svg>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 450" width="100%" role="img" aria-label="梯度累积：小显存换大 batch｜4 个 micro-batch × 8 条 = 逻辑 batch 32" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>梯度累积：小显存换大 batch｜4 个 micro-batch × 8 条 = 逻辑 batch 32</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="450" fill="#FAF8F5" />
+  <text x="500" y="36" text-anchor="middle" class="title">梯度累积：小显存换大 batch</text>
+  <text x="500" y="60" text-anchor="middle" class="label">4 个 micro-batch × 8 条 = 逻辑 batch 32</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="46.4" y="92" width="176.7" height="70" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="151.4" y="123.0" text-anchor="middle" class="box-title">micro-batch 1</text>
+  <text x="151.4" y="143.0" text-anchor="middle" class="note">8 条样本 · 前向 + 反向</text>
+
+  <rect x="283.2" y="92" width="176.7" height="70" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="388.2" y="123.0" text-anchor="middle" class="box-title">micro-batch 2</text>
+  <text x="388.2" y="143.0" text-anchor="middle" class="note">梯度累加，不动参数</text>
+
+  <rect x="519.9" y="92" width="176.7" height="70" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="624.9" y="123.0" text-anchor="middle" class="box-title">micro-batch 3</text>
+  <text x="624.9" y="143.0" text-anchor="middle" class="note">梯度累加</text>
+
+  <rect x="756.7" y="92" width="201.9" height="70" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.54s" />
+  <text x="876.7" y="123.0" text-anchor="middle" class="box-title">micro-batch 4</text>
+  <text x="876.7" y="143.0" text-anchor="middle" class="note">累加后统一 step</text>
+
+  <line x1="223.1" y1="127" x2="283.2" y2="127" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="459.8" y1="127" x2="519.9" y2="127" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="696.6" y1="127" x2="756.7" y2="127" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <text x="30" y="206" class="label">一次 optimizer.step() 覆盖 4 × 8 = 32 条样本 → 逻辑 batch = 32</text>
+  <rect x="30" y="222" width="940" height="18" rx="9" fill="#E2DED7" />
+  <rect class="acc" data-anim="1" x="30" y="222" width="940" height="18" rx="9" fill="#22c55e" />
+  <text x="30" y="272" class="label">分母必须是「本组累计的样本数」</text>
+  <rect x="30" y="286" width="460" height="16" rx="8" fill="#E2DED7" />
+  <rect class="acc" data-anim="1" style="animation-delay:1.8s" x="30" y="286" width="460" height="16" rx="8" fill="#22c55e" />
+  <text x="504" y="299" class="note">正确：sum(loss) ÷ 32 → 与 batch=32 等价</text>
+  <rect x="30" y="312" width="460" height="16" rx="8" fill="#E2DED7" />
+  <rect class="acc" data-anim="1" style="animation-delay:2.0s" x="30" y="312" width="920" height="16" rx="8" fill="#ef4444" />
+  <text x="504" y="325" class="note" style="fill:#FFFFFF">错误：不除 → 等效 lr × 4，后期震荡/发散</text>
+  <text x="30" y="368" class="note">显存不够时先加累积、再考虑降精度：它把「大 batch」换成「多次前向」，代价是时间不是显存。</text>
+  <rect x="30.0" y="384" width="940" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" />
+  <text x="500.0" y="402.0" text-anchor="middle" class="box-title">尾部不足一组也要 step</text>
+  <text x="500.0" y="422.0" text-anchor="middle" class="note">否则最后几条样本永远学不到</text>
+</svg>

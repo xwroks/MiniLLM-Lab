@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch31">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -98,7 +99,7 @@
 <p>能，这就是量化：<strong>用更少的 bit 表示同一个数</strong>。但压小不是免费的——误差会进来，而且误差在离群值面前会被放大得很难看。</p>
 <h2>最小方案：把浮点数映射到整数</h2>
 <figure style="margin:24px 0;text-align:center">
-<img src="assets/quantization-flow.svg" alt="量化与低比特推理：权重映射流程" style="width:100%;max-width:1024px">
+<img src="diagrams/quantization-flow.svg" alt="量化与低比特推理：权重映射流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">fp16 权重 → scale + round → int8 / 4bit：用更小的权重换更低的显存</figcaption>
 </figure>
 <p>以 int8 对称量化为例：</p>
@@ -230,6 +231,13 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </ul>
 <h2>总结</h2>
 <p>量化是把连续的权重压到离散格子里，误差来自舍入和截断，而截断的元凶是离群值。对抗离群值的办法是细化粒度：per-channel、group-wise，但 scale 本身有开销，粒度不是越细越好。激活量化还需要校准集。最后，显存账要同时算权重、KV Cache 和并发，量化只是其中一项。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/quantize-grid.svg" alt="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">8bit 有 256 个格子、4bit 只有 16 个，同样的曲线误差差一个量级。离群值把 <code>scale</code> 撑大后，正常值被挤到格子边缘——解法是 per-channel / group-wise。超出 ±max 必须 clamp。</figcaption>
+</figure>
+<h3>交互演示：量化格点与离群值</h3>
+<p><a href="demos/quantize.html">打开量化格点演示 →</a></p>
+<p>拖动位数与离群值滑块，直接看 scale、最大误差与「正常值还能用几个格子」怎么变。</p>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只算权重，不算 KV Cache</strong>。4bit 权重 3.3GB，长上下文下 KV Cache 可能比权重还大。</li>

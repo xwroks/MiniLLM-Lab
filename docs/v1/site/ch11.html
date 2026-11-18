@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch11">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -154,7 +155,11 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">统计 Unigram / Bigram / Trigram 概率表，查询条件概率，看数据稀疏与固定窗口的局限。</p>
         </div>
-## 常见错误
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/ngram-smoothing.svg" alt="n-gram 计数模型的零概率问题，以及加一平滑与回退插值两种解法" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">原始 MLE 只要没出现过一次概率就是 0，整句概率被一个 0 抹成 0；加一平滑与回退插值都是让长尾不再是 0 的手段。</figcaption>
+</figure>
+<h2>常见错误</h2>
 <ul>
 <li><strong>不做平滑</strong>。没见过的组合概率为 0，整句概率乘起来也是 0，困惑度直接爆炸。</li>
 <li><strong>用 accuracy 评价语言模型</strong>。下一个词有成千上万种合理选择，命中率说明不了分布好坏。</li>

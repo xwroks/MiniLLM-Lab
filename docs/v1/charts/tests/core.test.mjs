@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const Core = require("../core.js");
+
+test("scaleLinear 把定义域映射到值域", () => {
+  const scale = Core.scaleLinear([0, 10], [100, 200]);
+  assert.equal(scale(0), 100);
+  assert.equal(scale(5), 150);
+  assert.equal(scale(10), 200);
+});
+
+test("scaleLinear 在零跨度时不除以 0", () => {
+  const scale = Core.scaleLinear([3, 3], [0, 50]);
+  assert.equal(scale(3), 0);
+});
+
+test("niceTicks 落在 1/2/5 × 10^k 上", () => {
+  assert.deepEqual(Core.niceTicks(0, 10, 6), [0, 2, 4, 6, 8, 10]);
+  assert.deepEqual(Core.niceTicks(0, 1, 6), [0, 0.2, 0.4, 0.6, 0.8, 1]);
+});
+
+test("niceTicks 处理 min == max 与非法输入", () => {
+  assert.deepEqual(Core.niceTicks(2, 2, 5), [2]);
+  assert.deepEqual(Core.niceTicks(NaN, 1, 5), []);
+});
+
+test("collectNumbers 递归收集数据里的全部数值", () => {
+  const values = Core.collectNumbers({ a: 1, b: [2, { c: 3.5 }], d: "x" });
+  assert.deepEqual(values, [1, 2, 3.5]);
+});
+
+test("formatNumber 去掉多余的 0", () => {
+  assert.equal(Core.formatNumber(2.3, 3), "2.3");
+  assert.equal(Core.formatNumber(2, 2), "2");
+  assert.equal(Core.formatNumber(0.12345, 3), "0.123");
+});
+
+const VALID_SPEC = {
+  dim: "2d",
+  data: "loss-curves",
+  axes: { x: { label: "p", min: 0, max: 1 }, y: { label: "loss", min: 0, max: 7 } },
+  teaching: "自信且错误会被重罚",
+  annotations: [{ id: "a1", label: "p=0.9 猜错" }],
+  linked: { type: "inset", title: "p 从哪来", items: [{ label: "猫", value: 0.9 }] },
+  timeline: [{ at: 0, do: "draw" }],
+};
+
+test("validateSpec 接受合法 spec", () => {
+  assert.deepEqual(Core.validateSpec(VALID_SPEC), []);
+});
+
+test("validateSpec 挑出缺 teaching / 缺注解 / 缺关联图示", () => {
+  const problems = Core.validateSpec({
+    dim: "2d",
+    data: "x",
+    axes: { x: { label: "a", min: 0, max: 1 }, y: { label: "b", min: 0, max: 1 } },
+    teaching: "",
+    annotations: [],
+    linked: null,
+    timeline: [],
+  });
+  assert.ok(problems.some((p) => p.includes("teaching")));
+  assert.ok(problems.some((p) => p.includes("annotations")));
+  assert.ok(problems.some((p) => p.includes("linked")));
+});
+
+test("validateSpec 要求 3d 图有 z 轴", () => {
+  const problems = Core.validateSpec({ ...VALID_SPEC, dim: "3d" });
+  assert.ok(problems.some((p) => p.includes("axes.z")));
+});
+
+test("timelineState 在 reduced 模式下直接给终态", () => {
+  const steps = [{ at: 0, duration: 600 }, { at: 700, duration: 600 }];
+  const state = Core.timelineState(steps, 0, true);
+  assert.equal(state.final, true);
+  assert.equal(state.progress, 1);
+});
+
+test("timelineState 算出当前步骤与进度", () => {
+  const steps = [{ at: 0, duration: 600 }, { at: 700, duration: 600 }];
+  assert.equal(Core.timelineState(steps, 0, false).index, 0);
+  assert.equal(Core.timelineState(steps, 300, false).progress, 0.5);
+  assert.equal(Core.timelineState(steps, 700, false).index, 1);
+  assert.equal(Core.timelineState(steps, 2000, false).done, true);
+});

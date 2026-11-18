@@ -1,0 +1,61 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 450" width="100%" role="img" aria-label="梯度消失：连乘是根因｜w=0.9 与 w=0.99 的 20/100 步对比" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>梯度消失：连乘是根因｜w=0.9 与 w=0.99 的 20/100 步对比</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="450" fill="#FAF8F5" />
+  <g transform="translate(40,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">梯度消失：连乘是根因</text>
+  <text x="500" y="60" text-anchor="middle" class="label">w=0.9 与 w=0.99 的 20/100 步对比</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="90.0" y="170.0" width="87.9" height="80" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="fade" data-anim="1" style="animation-delay:0.00s"/>
+  <rect x="200.0" y="176.0" width="87.9" height="74" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="fade" data-anim="1" style="animation-delay:0.15s"/>
+  <rect x="310.0" y="182.0" width="87.9" height="68" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="fade" data-anim="1" style="animation-delay:0.30s"/>
+  <rect x="420.0" y="188.0" width="87.9" height="62" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="fade" data-anim="1" style="animation-delay:0.45s"/>
+  <rect x="530.0" y="194.0" width="87.9" height="56" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="fade" data-anim="1" style="animation-delay:0.60s"/>
+  <rect x="640.0" y="200.0" width="87.9" height="50" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" class="fade" data-anim="1" style="animation-delay:0.75s"/>
+  <text x="133.9" y="215.0" text-anchor="middle" class="note">h1</text>
+  <text x="243.9" y="218.0" text-anchor="middle" class="note">h2</text>
+  <text x="353.9" y="221.0" text-anchor="middle" class="note">h3</text>
+  <text x="463.9" y="224.0" text-anchor="middle" class="note">h4</text>
+  <text x="574.0" y="227.0" text-anchor="middle" class="note">h5</text>
+  <text x="684.0" y="230.0" text-anchor="middle" class="note">h6</text>
+  <line x1="90" y1="250" x2="758" y2="250" stroke="#cbd5e1" stroke-width="1.25"/><text x="762" y="254" class="note">层</text>
+  <text x="30" y="278" class="label">梯度 = 每步的 Wᵀ · 激活导数连乘 —— 越往回传，连乘次数越多</text><text x="90" y="154" class="note" style="fill:#1d4ed8">← 反向传播方向：越靠左（越早）梯度越大，越靠右衰减越狠</text>
+  <rect x="30.0" y="286" width="420" height="70" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.9s" />
+  <text x="240.0" y="317.0" text-anchor="middle" class="box-title">w = 0.9</text>
+  <text x="240.0" y="337.0" text-anchor="middle" class="note">0.9^20 ≈ 0.12：还能学</text>
+
+  <rect x="470.0" y="286" width="420" height="70" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" class="stageIn" style="animation-delay:1.1s" />
+  <text x="680.0" y="317.0" text-anchor="middle" class="box-title">w = 0.99</text>
+  <text x="680.0" y="337.0" text-anchor="middle" class="note">0.99^20 ≈ 0.82；0.99^100 ≈ 0.37 才开始疼</text>
+
+  <text x="30" y="392" class="note">连乘是根因：小于 1 的权重连乘会衰减，大于 1 会爆炸。截断梯度能防爆，但不能凭空恢复消失的信息。</text>
+  <text x="30" y="416" class="note">这就是 LSTM/GRU 用「加法」更新单元状态、以及残差连接存在的理由：给梯度一条不衰减的路径。</text>
+  </g>
+</svg>

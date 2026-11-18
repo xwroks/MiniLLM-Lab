@@ -28,7 +28,7 @@ format: markdown
 
         
 <div class="figure">
-<svg viewBox="0 0 750 180" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:988px" viewBox="-16 0 732 180" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow2a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#5A6172"/></marker>
             </defs>
@@ -161,7 +161,7 @@ format: markdown
 
         
 <div class="figure">
-<svg viewBox="0 0 450 320" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:630px" viewBox="-16 0 467 320" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow2b" markerWidth="6" markerHeight="4" refX="5.5" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#5A6172"/></marker>
             </defs>
@@ -377,10 +377,17 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
 
 <div class="code-ref">对应代码：labs/01_vector.py</div>
       
-<figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/vector-similarity.svg" alt="向量相似度动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：夹角越小，余弦相似度越高；长度不影响余弦</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
+  <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
+  <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+  <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+</figure>
+
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">转起来看（可交互）</div>
+<p style="margin:0 0 6px">上图是静态投影。下面这个演示用三维坐标系呈现同样的三个向量，可以拖拽旋转、滚轮缩放——转到不同角度就能看清「猫与老虎几乎同向、猫与金鱼近乎垂直」在三维里是什么样子。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="site/demos/vector-3d.html" target="_blank">打开三维向量演示 →</a></p>
+        </div>
 
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -389,6 +396,11 @@ uv run python labs/01_vector.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
         </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="../diagrams/vector-evolution.svg" alt="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">为什么必须有稠密向量：编号没有距离概念，one-hot 的内积恒为 0、余弦无定义；学出来的向量才有「近/远」。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **直接比较不同长度向量的点积**。长向量天然占优，点积大不代表语义更像；比较前先归一化，或改用余弦。

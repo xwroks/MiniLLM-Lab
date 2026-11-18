@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>量化格点演示 · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>量化：连续值落到格点上</h1>
+  <p class="lead">权重是连续实数，量化就是把它们吸附到有限个格点。位数越少格点越稀，
+    误差越大；离群值会把 scale 撑大，正常值被挤到格子边缘。</p>
+  <div class="card">
+    <div class="row">
+      <label class="label" for="bits">位数</label>
+      <select id="bits" aria-label="量化位数">
+        <option value="8">8 bit（256 格）</option>
+        <option value="4">4 bit（16 格）</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="label" for="outlier">离群值 |w|</label>
+      <input id="outlier" type="range" min="1" max="20" step="1" value="1" aria-label="最大绝对值，用来观察离群值如何撑大 scale">
+      <span class="value" id="outlierValue">1</span>
+    </div>
+    <div id="grid"></div>
+    <div class="meta">
+      <div>scale = max(|w|) / 格子数一半 = <code id="scale">—</code></div>
+      <div>最大绝对误差 = <code id="err">—</code></div>
+      <div>正常值（|w|≈1）能用的格子数：<code id="usable">—</code></div>
+    </div>
+  </div>
+</div>
+<script>
+  const bits = document.getElementById("bits");
+  const outlier = document.getElementById("outlier");
+  const grid = document.getElementById("grid");
+  const scaleOut = document.getElementById("scale");
+  const errOut = document.getElementById("err");
+  const usableOut = document.getElementById("usable");
+  const outlierValue = document.getElementById("outlierValue");
+
+  const weights = [0.2, -0.4, 0.8, -1.0, 0.5, -0.7, 0.3, -0.2, 0.9, -0.6];
+
+  function levels(b) {
+    return b === 8 ? 127 : 7;
+  }
+
+  function quantize(w, scale) {
+    const q = Math.max(-1, Math.min(1, w / scale));
+    return Math.round(q * 127) / 127 * scale;
+  }
+
+  function draw() {
+    const b = bits.value === "8" ? 8 : 4;
+    const maxAbs = Number(outlier.value);
+    const scale = maxAbs / levels(b);
+    outlierValue.textContent = String(maxAbs);
+    scaleOut.textContent = scale.toFixed(4);
+
+    const items = weights.map(w => Math.abs(w) <= maxAbs ? w : Math.sign(w) * maxAbs);
+    let worst = 0;
+    let html = "";
+    for (const w of items) {
+      const q = quantize(w, scale);
+      worst = Math.max(worst, Math.abs(w - q));
+      const pct = Math.min(100, Math.abs(w) / maxAbs * 100);
+      html += `<div class="row">
+        <span class="label">${w.toFixed(2)} → ${q.toFixed(3)}</span>
+        <span class="bar"><span class="fill" style="width:${pct}%"></span></span>
+      </div>`;
+    }
+    grid.innerHTML = html;
+    errOut.textContent = worst.toFixed(4);
+    usableOut.textContent = String(Math.max(1, Math.round(levels(b) * (1 / maxAbs))));
+  }
+
+  bits.addEventListener("change", draw);
+  outlier.addEventListener("input", draw);
+  draw();
+</script>
+</body>
+</html>

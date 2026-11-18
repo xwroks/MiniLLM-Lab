@@ -81,6 +81,9 @@
     const el = document.createElement("span");
     el.className = "token";
     el.textContent = token;
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", `查看「${token}」的注意力分布`);
     el.onclick = () => { selected = i; render(); };
     sentence.appendChild(el);
   });
@@ -113,6 +116,9 @@
         cell.className = "cell";
         cell.style.background = color(m[i][j]);
         cell.title = `${tokens[i]} → ${tokens[j]}：${(m[i][j] * 100).toFixed(1)}%`;
+        cell.setAttribute("role", "button");
+        cell.setAttribute("tabindex", "0");
+        cell.setAttribute("aria-label", `${tokens[i]} 关注 ${tokens[j]} 的权重 ${(m[i][j] * 100).toFixed(1)}%`);
         cell.onclick = () => { selected = i; render(); };
         heatmap.appendChild(cell);
       }
@@ -146,6 +152,17 @@
 
   document.getElementById("causal").addEventListener("change", render);
   render();
+
+  // 键盘可达性：把 role="button" 的动态元素也支持 Enter / 空格
+  document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!target || typeof target.getAttribute !== "function") return;
+    if (target.getAttribute("role") !== "button") return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      target.click();
+    }
+  });
 </script>
 </body>
 </html>

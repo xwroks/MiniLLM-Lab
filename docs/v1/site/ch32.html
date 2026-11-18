@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
+
 </head>
 <body data-chapter="ch32">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.54</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -101,9 +102,9 @@
 <img src="diagrams/sliding-window.svg" alt="滑动窗口注意力" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">只看最近 w 个位置：窗口外的分数不计算、不存储，显存从 O(n²) 降到 O(n·w)</figcaption>
 </figure>
-<figure style="margin:22px 0;text-align:center">
-  <img src="assets/long-context.svg" alt="长上下文的三道关：位置外推、成本、信息密度" style="width:100%;max-width:1024px">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:6px">窗口变长不是单一开关：位置、成本、信息组织要同时设计</figcaption>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/long-context.svg" alt="长上下文的三道关：位置外推、成本、信息密度" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">窗口变长不是单一开关：位置、成本、信息组织要同时设计</figcaption>
 </figure>
 <p>一个能用的长上下文方案，至少要回答：</p>
 <ol>
@@ -252,6 +253,13 @@ q_m · k_n  ∝  cos((m - n)·θ)
 </ul>
 <h2>总结</h2>
 <p>长上下文不是把窗口调大，而是三道关一起过：位置方案决定模型能不能解释远处 token，成本预算决定跑不跑得动，信息组织决定那几段关键内容会不会被淹没。工程上先用免训练的缩放方案探底，再用长文微调补能力，最后用多位置、多针的评测确认“真的用得上”，而不是只看“塞得进去”。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/kv-cache-scaling.svg" alt="KV Cache 显存随上下文长度线性增长，128K 时超过权重数倍" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">权重是常数（约 15 GiB），KV Cache 随长度线性增长：4K≈2 GiB、16K≈8、64K≈32、128K≈64。《128K 时 KV 已经是权重的 4–5 倍》。</figcaption>
+</figure>
+<h3>交互演示：上下文长度与 KV 显存</h3>
+<p><a href="demos/long-context.html">打开上下文显存演示 →</a></p>
+<p>拖动长度与权重滑块，看 KV 相对权重涨到几倍，再决定要不要滑窗 / 分页 / KV 量化。</p>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只改 <code>max_seq_len</code>，不重新校准</strong>。配置能加载，位置编码却仍在训练分布外，效果会断崖式下降。</li>

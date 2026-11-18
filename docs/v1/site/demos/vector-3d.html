@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三维向量相似度演示 · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo.css">
+<style>
+  #stage { position: relative; width: 100%; height: 520px; }
+  #stage canvas { display: block; width: 100%; height: 100%; border-radius: 10px; }
+  .overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    font-family: var(--font-sans);
+  }
+  .tag {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 14px; font-weight: 700; white-space: nowrap;
+    padding: 1px 7px; border-radius: 6px; background: rgba(255,255,255,.86);
+  }
+  .axis-tag { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+  .cos-tag { font-size: 13px; font-weight: 700; }
+  .ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  button {
+    font: inherit; font-size: 14px; padding: 5px 13px; cursor: pointer;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+  }
+  button:hover { background: var(--bg-soft); }
+  button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .hint { font-size: 13px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>三维向量相似度</h1>
+  <p class="lead">
+    猫 <code>[0.9, 0.1, 0.8]</code>、老虎 <code>[0.8, 0.0, 0.9]</code>、金鱼 <code>[0.0, 1.0, 0.1]</code>
+    是三个三维词向量。猫与老虎方向几乎相同（余弦 ≈ 0.99），猫与金鱼近乎垂直（余弦 ≈ 0.15）。
+    余弦相似度只看方向，与长度无关。
+  </p>
+
+  <div class="card">
+    <div id="stage">
+      <div class="overlay" id="tags" aria-hidden="true"></div>
+    </div>
+    <div class="ctl">
+      <button id="spin" type="button" aria-pressed="true">暂停自转</button>
+      <button id="reset" type="button">回到初始视角</button>
+      <span class="hint">可拖拽旋转 · 滚轮缩放</span>
+    </div>
+    <div class="meta">
+      <div>猫 · 老虎 = 0.72 + 0 + 0.72 = 1.44，余弦 ≈ <strong>0.99</strong>（方向几乎相同）</div>
+      <div>猫 · 金鱼 = 0 + 0.1 + 0.08 = 0.18，余弦 ≈ <strong>0.15</strong>（方向几乎垂直）</div>
+      <div>把任一向量整体乘 10，余弦不变——它只看方向。</div>
+    </div>
+  </div>
+</div>
+
+<!-- three.js r128（UMD 版）：用经典 script 加载，file:// 直接打开也能跑 -->
+<script src="../vendor/three.min.js"></script>
+<script>
+
+// ---------------------------------------------------------------- 数据
+const VECS = [
+  { key: "cat",   name: "猫",   v: [0.9, 0.1, 0.8], color: 0x3b82f6 },
+  { key: "tiger", name: "老虎", v: [0.8, 0.0, 0.9], color: 0x4F46E5 },
+  { key: "gold",  name: "金鱼", v: [0.0, 1.0, 0.1], color: 0x94a3b8, dashed: true },
+];
+
+const SCALE = 2.15;               // 一个单位 = 2.15 世界单位
+const AXIS_LEN = 1.75;
+
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const len = (a) => Math.sqrt(dot(a, a));
+const cosOf = (a, b) => dot(a, b) / (len(a) * len(b));
+
+// ---------------------------------------------------------------- 场景
+const stage = document.getElementById("stage");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xfaf8f5);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+camera.position.set(3.2, 2.0, 4.4);
+camera.lookAt(0.45, 0.85, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.insertBefore(renderer.domElement, stage.firstChild);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.55);
+key.position.set(3, 4, 2);
+scene.add(key);
+
+// ---------------------------------------------------------------- 坐标轴
+const AXIS_COLORS = { x: 0xef4444, y: 0x22c55e, z: 0x3b82f6 };
+const AXIS_NAMES = { x: "维度 1 (X)", y: "维度 2 (Y)", z: "维度 3 (Z)" };
+const AXIS_VEC = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+
+for (const ax of ["x", "y", "z"]) {
+  const geo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(...AXIS_VEC[ax]).multiplyScalar(AXIS_LEN),
+  ]);
+  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: AXIS_COLORS[ax] })));
+}
+
+// 单位立方体的棱，暗示三维
+for (const [a, b] of [["x", "y"], ["y", "z"], ["z", "x"]]) {
+  const pa = new THREE.Vector3(...AXIS_VEC[a]).multiplyScalar(AXIS_LEN);
+  const pb = new THREE.Vector3(...AXIS_VEC[b]).multiplyScalar(AXIS_LEN);
+  const geo = new THREE.BufferGeometry().setFromPoints([pa, pb]);
+  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xd8d3ca })));
+}
+
+// ---------------------------------------------------------------- 向量与标签
+const tagsEl = document.getElementById("tags");
+const labels = [];
+
+for (const item of VECS) {
+  const end = new THREE.Vector3(...item.v).multiplyScalar(SCALE);
+  // 用细圆柱画向量：LineBasicMaterial 的 linewidth 在多数平台被忽略
+  const dir = end.clone().normalize();
+  if (item.dashed) {
+    // 金鱼向量与 Y 轴几乎重合，改成虚线段以便与实心坐标轴区分
+    const n = 7;
+    const seg = end.length() / n;
+    for (let i = 0; i < n; i++) {
+      const mid = (i + 0.5) / n;
+      const piece = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.017, 0.017, seg * 0.55, 12),
+        new THREE.MeshBasicMaterial({ color: item.color })
+      );
+      piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      piece.position.copy(dir).multiplyScalar(mid * end.length());
+      scene.add(piece);
+    }
+  } else {
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.017, 0.017, end.length(), 12),
+      new THREE.MeshBasicMaterial({ color: item.color })
+    );
+    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    shaft.position.copy(end).multiplyScalar(0.5);
+    scene.add(shaft);
+  }
+
+  // 箭头锥
+  const head = new THREE.Mesh(
+    new THREE.ConeGeometry(0.055, 0.17, 16),
+    new THREE.MeshBasicMaterial({ color: item.color })
+  );
+  head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  head.position.copy(end).addScaledVector(dir, 0.02);
+  scene.add(head);
+
+  const dot3 = new THREE.Mesh(
+    new THREE.SphereGeometry(0.062, 28, 20),
+    new THREE.MeshBasicMaterial({ color: item.color })
+  );
+  dot3.position.copy(end);
+  scene.add(dot3);
+
+  const el = document.createElement("span");
+  el.className = "tag";
+  el.textContent = item.name;
+  el.style.color = "#" + item.color.toString(16).padStart(6, "0");
+  tagsEl.appendChild(el);
+  const voff = item.key === "gold" ? new THREE.Vector3(0.34, 0.1, 0) : new THREE.Vector3(0, 0, 0);
+  labels.push({ el, pos: end.clone().add(voff), kind: "vec" });
+}
+
+// 夹角弧（真实三维圆弧）
+const ARC_R = 0.88;
+function arcPoints(from, to, radius, steps = 48) {
+  const a = new THREE.Vector3(...from).normalize();
+  const b = new THREE.Vector3(...to).normalize();
+  const axis = new THREE.Vector3().crossVectors(a, b);
+  if (axis.lengthSq() < 1e-12) return [];
+  axis.normalize();
+  const angle = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const q = new THREE.Quaternion().setFromAxisAngle(axis, (angle * i) / steps);
+    pts.push(a.clone().applyQuaternion(q).multiplyScalar(radius));
+  }
+  return pts;
+}
+
+const arcs = [];
+for (const [p, q, color, label] of [
+  [VECS[0].v, VECS[1].v, 0x22c55e, "cos ≈ 0.99"],
+  [VECS[0].v, VECS[2].v, 0xef4444, "cos ≈ 0.15"],
+]) {
+  const pts = arcPoints(p, q, ARC_R);
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color })));
+  const mid = pts[Math.floor(pts.length / 2)];
+  const el = document.createElement("span");
+  el.className = "tag cos-tag";
+  el.textContent = label;
+  el.style.color = color === 0x22c55e ? "#16a34a" : "#dc2626";
+  tagsEl.appendChild(el);
+  labels.push({ el, pos: mid.clone(), kind: "cos" });
+}
+
+// 轴标签
+for (const ax of ["x", "y", "z"]) {
+  const p = new THREE.Vector3(...AXIS_VEC[ax]).multiplyScalar(AXIS_LEN * 1.22);
+  const el = document.createElement("span");
+  el.className = "tag axis-tag";
+  el.textContent = AXIS_NAMES[ax];
+  tagsEl.appendChild(el);
+  const off = ax === "y" ? new THREE.Vector3(-0.42, 0.06, 0) : new THREE.Vector3(0, 0, 0);
+  labels.push({ el, pos: p.clone().add(off), kind: "axis" });
+}
+
+// ---------------------------------------------------------------- 相机与交互
+let spinning = true;
+const spinBtn = document.getElementById("spin");
+const resetBtn = document.getElementById("reset");
+const HOME = { x: 3.2, y: 2.0, z: 4.4 };
+
+spinBtn.addEventListener("click", () => {
+  spinning = !spinning;
+  spinBtn.setAttribute("aria-pressed", String(spinning));
+  spinBtn.textContent = spinning ? "暂停自转" : "开始自转";
+});
+resetBtn.addEventListener("click", () => {
+  camera.position.set(HOME.x, HOME.y, HOME.z);
+  camera.lookAt(0.25, 0.35, 0);
+  controls.target.set(0.45, 0.85, 0);
+  controls.update();
+});
+
+// 轻量轨道控制（自写，避免再引一个依赖）
+const controls = {
+  target: new THREE.Vector3(0.25, 0.35, 0),
+  dragging: false,
+  lastX: 0,
+  lastY: 0,
+};
+const canvas = renderer.domElement;
+canvas.style.cursor = "grab";
+canvas.addEventListener("pointerdown", (e) => {
+  controls.dragging = true;
+  controls.lastX = e.clientX;
+  controls.lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+  canvas.style.cursor = "grabbing";
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!controls.dragging) return;
+  const dx = e.clientX - controls.lastX;
+  const dy = e.clientY - controls.lastY;
+  controls.lastX = e.clientX;
+  controls.lastY = e.clientY;
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  sph.theta -= dx * 0.008;
+  sph.phi = THREE.MathUtils.clamp(sph.phi - dy * 0.008, 0.15, Math.PI - 0.15);
+  camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+  camera.lookAt(controls.target);
+});
+const endDrag = () => {
+  controls.dragging = false;
+  canvas.style.cursor = "grab";
+};
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  sph.radius = THREE.MathUtils.clamp(sph.radius * (1 + Math.sign(e.deltaY) * 0.1), 1.6, 12);
+  camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+  camera.lookAt(controls.target);
+}, { passive: false });
+
+// ---------------------------------------------------------------- 尺寸与渲染
+function resize() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+const v3 = new THREE.Vector3();
+function placeLabels() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  for (const lb of labels) {
+    v3.copy(lb.pos).project(camera);
+    const x = (v3.x * 0.5 + 0.5) * w;
+    const y = (-v3.y * 0.5 + 0.5) * h;
+    if (v3.z > 1) {
+      lb.el.style.display = "none";
+      continue;
+    }
+    lb.el.style.display = "";
+    // 贴边收拢：标签不越出画布
+    const halfW = lb.el.offsetWidth / 2;
+    const halfH = lb.el.offsetHeight / 2;
+    const cx = Math.min(Math.max(x, halfW + 4), w - halfW - 4);
+    const cy = Math.min(Math.max(y, halfH + 4), h - halfH - 4);
+    lb.el.style.left = cx + "px";
+    lb.el.style.top = cy + "px";
+  }
+}
+
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+let last = performance.now();
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (spinning && !reduce.matches && !controls.dragging) {
+    const off = camera.position.clone().sub(controls.target);
+    const sph = new THREE.Spherical().setFromVector3(off);
+    sph.theta += dt * 0.18;             // 缓慢绕竖直轴自转
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+    camera.lookAt(controls.target);
+  }
+  placeLabels();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

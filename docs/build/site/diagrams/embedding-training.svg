@@ -1,0 +1,51 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="词向量是怎么训出来的｜Skip-gram / CBOW / 负采样三条路线" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>词向量是怎么训出来的｜Skip-gram / CBOW / 负采样三条路线</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="410" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" class="title">词向量是怎么训出来的</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Skip-gram / CBOW / 负采样三条路线</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <rect x="30" y="92" width="300" height="96" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s"/>
+  <text x="180.0" y="136.0" text-anchor="middle" class="box-title">Skip-gram</text>
+  <text x="180.0" y="156.0" text-anchor="middle" class="note">中心词 → 猜上下文：一个样本只更新 2w 个输出</text>
+
+  <rect x="360" y="92" width="300" height="96" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s"/>
+  <text x="510.0" y="136.0" text-anchor="middle" class="box-title">CBOW</text>
+  <text x="510.0" y="156.0" text-anchor="middle" class="note">上下文 → 猜中心词：把 2w 个向量先平均</text>
+
+  <rect x="690" y="92" width="280" height="96" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s"/>
+  <text x="830.0" y="136.0" text-anchor="middle" class="box-title">负采样</text>
+  <text x="830.0" y="156.0" text-anchor="middle" class="note">不 softmax 全词表，只做 1 正 + k 负</text>
+
+  <g class="slide" data-anim="1"><rect x="60" y="220" width="60" height="34" rx="6" fill="#3b82f6" opacity="0.85"/><text x="90" y="242" text-anchor="middle" class="note" style="fill:#ffffff">小猫</text></g>
+  <text x="30" y="276" class="label">滑动窗口：中心词固定，上下文在窗口内取值</text>
+  <text x="150" y="242" class="note">← 2w 个邻居</text>
+  <text x="30" y="330" class="note">两种方向算的是同一个矩阵的两侧：Skip-gram 用「中心」当输入，CBOW 用「邻居平均」当输入。</text>
+  <text x="30" y="356" class="note">不训练负采样时，每个样本都要对全词表做 softmax——那是 O(V) 的代价，也是 word2vec 能规模化训练的关键改动。</text></svg>

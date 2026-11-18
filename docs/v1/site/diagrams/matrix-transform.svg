@@ -1,13 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 780 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg data-center-fix="1" data-static="true" role="img" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 780 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="矩阵就是一次线性变换">
+  <title>矩阵就是一次线性变换</title>
   <style>
-    .label { font-size: 13px; fill: #5A6172; }
-    .small { font-size: 11px; fill: #4B5563; }
-    .ghost { fill: none; stroke-dasharray: 6 5; opacity: .6; }
-    .flow { stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
-    @keyframes flow { to { stroke-dashoffset: -22; } }
-    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
-  </style>
+    .label{font-size: 13px; fill: #5A6172}
+    .small{font-size:12px; fill: #4B5563}
+    .ghost{fill: none; stroke-dasharray: 6 5; opacity: .6}
+    .flow{stroke-dasharray: 6 5;animation:flow 2.4s linear infinite;}
+    
+    @media (prefers-reduced-motion: reduce) { .flow{animation: none} }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
   <rect width="780" height="380" fill="#FAF8F5"/>
+  <g transform="translate(-9,0)" data-center-fix="1">
+  <g transform="translate(-14,0)" data-center-fix="1">
+  <g transform="translate(-5,0)" data-center-fix="1">
   <text x="390" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">矩阵就是一次线性变换</text>
   <text x="390" y="54" text-anchor="middle" class="label">[[2, 0], [0, 0.5]]：横向拉长 2 倍，纵向压扁一半</text>
 
@@ -26,10 +35,9 @@
   <!-- right target ghost and morphing polygon -->
   <line x1="340" y1="260" x2="740" y2="260" stroke="#cbd5e1"/>
   <line x1="360" y1="280" x2="360" y2="90" stroke="#cbd5e1"/>
-  <rect x="360" y="180" width="240" height="60" fill="rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1.75" class="ghost"/>
+  <rect x="360" y="180" width="240" height="60" style="fill:rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1.75" class="ghost"/>
   <polygon fill="rgba(99,102,241,.18)" stroke="#4F46E5" stroke-width="2.5">
-    <animate attributeName="points" dur="5s" repeatCount="indefinite"
-      values="70,240 190,240 190,120 70,120; 360,240 600,240 600,180 360,180; 70,240 190,240 190,120 70,120"/>
+    
   </polygon>
   <text x="480" y="300" text-anchor="middle" class="small">变换后的图形</text>
   <text x="480" y="318" text-anchor="middle" class="small">宽度 ×2，高度 ×0.5</text>
@@ -41,4 +49,10 @@
   <text x="665" y="154.4" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 0  0.5]</text>
 
   <text x="390" y="352" text-anchor="middle" class="small">神经网络的一层就是 y = Wx + b；W 的元素是可学习参数</text>
+
+  </g>
+
+  </g>
+
+  </g>
 </svg>

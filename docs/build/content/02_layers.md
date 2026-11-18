@@ -83,6 +83,12 @@ uv run python docs/build/examples/step02_layers.py
 - [ ] 能指出一条"反向 import"会导致的具体问题（循环依赖 / 单测无法独立 / 打包变重）；
 - [ ] 跑通 `step02_layers.py`，并解释它如何识别违规。
 
+
+<figure class="figure">
+  <img src="../../diagrams/platform-layers.svg" alt="平台分层与单向依赖：入口层、应用层、底层，箭头只能往下">
+  <figcaption>平台分层：入口层只解析参数，应用层按能力分，底层谁都不 import 上层；反向 import 会被测试拦住。</figcaption>
+</figure>
+
 ## 常见错误
 
 - **按文件类型分目录**。`utils/` 会长成垃圾场，任何东西都往里塞。

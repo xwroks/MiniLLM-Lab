@@ -24,6 +24,8 @@ def reference_corpus() -> str:
         "docs/v1/content/*.md",
         "docs/v1/*.md",
         "docs/*.md",
+        # 工程课（docs/build）与 v1 共用 docs/diagrams/，它的章节也是合法的引用方。
+        "docs/build/content/*.md",
         "docs/v1/site/*.html",
     ):
         for path in sorted(ROOT.glob(pattern)):

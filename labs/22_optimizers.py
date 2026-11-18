@@ -27,16 +27,18 @@ def gradient(point: torch.Tensor) -> torch.Tensor:
     return torch.tensor([float(x), float(20.0 * y)], dtype=torch.float64)
 
 
-def run_sgd(lr: float, steps: int):
+def run_sgd(lr: float, steps: int, path: list | None = None):
     point = torch.tensor([9.0, 1.0], dtype=torch.float64)
     losses = []
     for _ in range(steps):
         point = point - lr * gradient(point)
         losses.append(loss_fn(point))
+        if path is not None:
+            path.append([float(point[0]), float(point[1])])
     return point, losses
 
 
-def run_momentum(lr: float, beta: float, steps: int):
+def run_momentum(lr: float, beta: float, steps: int, path: list | None = None):
     point = torch.tensor([9.0, 1.0], dtype=torch.float64)
     velocity = torch.zeros_like(point)
     losses = []
@@ -44,10 +46,12 @@ def run_momentum(lr: float, beta: float, steps: int):
         velocity = beta * velocity + gradient(point)
         point = point - lr * velocity
         losses.append(loss_fn(point))
+        if path is not None:
+            path.append([float(point[0]), float(point[1])])
     return point, losses
 
 
-def run_adam(lr: float, steps: int):
+def run_adam(lr: float, steps: int, path: list | None = None):
     point = torch.tensor([9.0, 1.0], dtype=torch.float64)
     first = torch.zeros_like(point)
     second = torch.zeros_like(point)
@@ -61,6 +65,8 @@ def run_adam(lr: float, steps: int):
         second_hat = second / (1 - beta2**step)
         point = point - lr * first_hat / (second_hat.sqrt() + eps)
         losses.append(loss_fn(point))
+        if path is not None:
+            path.append([float(point[0]), float(point[1])])
     return point, losses
 
 
@@ -130,6 +136,34 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def chart_data() -> dict:
+    """给教程图表用的数据：三种优化器在狭长山谷上的路径与损失轨迹。
+
+    起点、目标函数与超参与正文 [1] 完全一致，图上的轨迹就是实验跑出来的轨迹。
+    """
+    steps = 120
+    runners = (
+        ("sgd", run_sgd, {"lr": 0.04}),
+        ("momentum", run_momentum, {"lr": 0.02, "beta": 0.9}),
+        ("adam", run_adam, {"lr": 0.15}),
+    )
+    paths: dict[str, list] = {}
+    losses: dict[str, list] = {}
+    for name, runner, kwargs in runners:
+        trail: list = []
+        _, trajectory = runner(steps=steps, path=trail, **kwargs)
+        paths[name] = trail
+        losses[name] = [round(value, 8) for value in trajectory]
+    return {
+        "id": "optimizer-comparison",
+        "objective": "0.5 * (x^2 + 20 * y^2)",
+        "start": [9.0, 1.0],
+        "paths": paths,
+        "losses": losses,
+        "final_loss": {name: values[-1] for name, values in losses.items()},
+    }
 
 
 # 「改一改」任务：docs/exercises.md 的表格由这里生成

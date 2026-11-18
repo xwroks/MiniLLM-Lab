@@ -48,6 +48,8 @@ uv run python scripts\audit\check_commands.py
 if errorlevel 1 exit /b 1
 uv run python scripts\audit\check_names.py
 if errorlevel 1 exit /b 1
+uv run python scripts\audit\check_figures.py
+if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] sync HISTORY anchors from git tags
@@ -62,7 +64,9 @@ uv run python scripts\generate_module_map.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/%TOTAL%] rebuild tutorial site
+echo [STEP %STEP%/%TOTAL%] rebuild tutorial site (chart data first)
+uv run python scripts\export_chart_data.py
+if errorlevel 1 exit /b 1
 uv run python docs\v1\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1

@@ -1,0 +1,76 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 460" width="100%" role="img" aria-label="Agent 循环的三个终止出口｜max_steps / 重复检测 / 超时——任一成立就停" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>Agent 循环的三个终止出口｜max_steps / 重复检测 / 超时——任一成立就停</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      [data-anim]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="460" fill="#FAF8F5" />
+  <g transform="translate(-3,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">Agent 循环的三个终止出口</text>
+  <text x="500" y="60" text-anchor="middle" class="label">max_steps / 重复检测 / 超时——任一成立就停</text>
+  <rect x="23.7" y="96" width="200" height="70" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.25" />
+  <text x="123.7" y="125.0" text-anchor="middle" class="box-title">① 观察</text>
+  <text x="123.7" y="145.0" text-anchor="middle" class="note">问题 + 历史结果 + 错误</text>
+
+  <rect x="283.8" y="96" width="200" height="70" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" />
+  <text x="383.8" y="125.0" text-anchor="middle" class="box-title">② 决策 / 选工具</text>
+  <text x="383.8" y="145.0" text-anchor="middle" class="note">选工具和参数</text>
+
+  <rect x="543.9" y="96" width="200" height="70" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
+  <text x="643.9" y="125.0" text-anchor="middle" class="box-title">③ 执行工具</text>
+  <text x="643.9" y="145.0" text-anchor="middle" class="note">schema + 权限校验</text>
+
+  <line x1="223.7" y1="131" x2="283.8" y2="131" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a1)" />
+
+  <line x1="483.8" y1="131" x2="543.9" y2="131" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a1)" />
+
+  <rect x="804.0" y="96" width="180" height="70" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" />
+  <text x="894.0" y="125.0" text-anchor="middle" class="box-title">④ 放回上下文</text>
+  <text x="894.0" y="145.0" text-anchor="middle" class="note">结果或错误写回</text>
+
+  <line x1="743.9" y1="131" x2="804.0" y2="131" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a1)" />
+
+  <path class="flow" d="M 880 166 C 880 220, 130 220, 130 168" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a5)" />
+  <defs><marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker><marker id="a5" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <text x="505" y="214" text-anchor="middle" class="note">未完成 → 带着观察结果回到「观察」（不是回到决策）</text>
+  <g class="cycle" data-anim="1"><rect x="672.0" y="44.0" width="116.1" height="43.0" rx="6" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" /><text x="720.0" y="62.0" text-anchor="middle" class="note" style="fill:#4338CA">step n / max m</text></g>
+  <text x="30" y="272" class="label">三个终止出口（任何一个成立就停，绝不无限循环）</text>
+  <rect x="30.0" y="288" width="290" height="64" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
+  <text x="175.0" y="314.0" text-anchor="middle" class="box-title">达到 max_steps</text>
+  <text x="175.0" y="334.0" text-anchor="middle" class="note">计数到上限 → 强制停止</text>
+
+  <rect x="345.0" y="288" width="290" height="64" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
+  <text x="490.0" y="314.0" text-anchor="middle" class="box-title">重复检测</text>
+  <text x="490.0" y="334.0" text-anchor="middle" class="note">相同工具 + 相同参数第 2 次</text>
+
+  <rect x="660.0" y="288" width="290" height="64" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
+  <text x="805.0" y="314.0" text-anchor="middle" class="box-title">超时</text>
+  <text x="805.0" y="334.0" text-anchor="middle" class="note">单次调用 / 整轮时长上限</text>
+
+  <g class="stopx" data-anim="1"><path d="M 30 384 L 62 416 M 62 384 L 30 416" stroke="#ef4444" stroke-width="2.5" /></g>
+  <text x="84" y="410" class="note" style="fill:#B91C1C">触发即停：返回已完成的步骤与错误，而不是继续猜</text>
+  <text x="30" y="452" class="note">「可停止」不是兜底，而是设计前提：没有上限的 Agent 循环 = 没有 SLA 的服务</text>
+  </g>
+</svg>

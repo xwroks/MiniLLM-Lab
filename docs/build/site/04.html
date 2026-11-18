@@ -13,7 +13,7 @@
   <a class="brand" href="index.html">
     <strong>从零构建 MiniLLM-Lab</strong>
     <span>需求 · 设计 · 开发 · 测试 · 运行</span>
-    <em>v1.26.54</em>
+    <em>v1.26.72</em>
   </a>
   <ol class="nav">
   <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li class="active"><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
@@ -111,6 +111,10 @@ manifest.json  版本、条数、seq_len、tokenizer 指纹、文件清单
 <li>[ ] <code>tokens.bin</code> 大小 = 4 × token 数；</li>
 <li>[ ] 分桶后的 padding 比例低于随机取样的一半。</li>
 </ul>
+<figure class="figure">
+  <img src="diagrams/train-dataflow.svg" alt="训练数据流：JSONL → tokenize 打包 → memmap + offsets → 分桶 batch">
+  <figcaption>训练数据流：三个工具各管一段，训练循环只读 manifest；文件大小 = 4 × 有效 token 总数。</figcaption>
+</figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>不打散就去重</strong>。先去重再打散，顺序更稳定；反过来会让&quot;保留哪一条&quot;随 seed 变化。</li>

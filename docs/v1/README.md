@@ -103,6 +103,13 @@ scripts\check.bat
 4. `uv run pytest -q` —— 全量测试；
 5. `uv run python scripts\audit\check_links.py` —— 链接与锚点审计；
 6. `uv run python scripts\audit\check_commands.py` —— 文档命令审计；
+   同一步还跑 `scripts\audit\check_names.py`（品牌口径）与
+   `scripts\audit\check_figures.py`（图表与演示审计：图是否存在、`alt` 是否非空、
+   `figure` 是否有图注、SVG 是否有动画与 `prefers-reduced-motion` 降级、
+   是否有无障碍名、站点副本是否与源一致、demo 是否可键盘操作、
+   关键帧是否误用了 `opacity` / `transform` 这类会干扰阅读的动画、
+   是否存在除「连接线虚线流动」以外的无限循环动画、内部引用是否断链、
+   是否用了旧配色，以及版面规则（字号 / 箭头长度 / 框尺寸 / 间距 / 压盖 / 越界））；
 7. `uv run python docs\v1\sync_history.py` —— 从 `git tag` 同步 HISTORY 锚点；
 8. `uv run python scripts\generate_exercises.py` —— 从 lab 的 `TASK`/`EXPECT`
    重新生成练习表；同一步还跑 `scripts\generate_module_map.py` 刷新模块地图；
@@ -112,9 +119,9 @@ scripts\check.bat
 12. `uv run python scripts\worktree_snapshot.py verify` —— 确认整轮检查没有把
     仓库改脏（测试若异常中断留下半截文件，这里会立刻报出来）。
 
-两个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
-因此 `uv run pytest` 本身就能守住链接与命令口径。`.github/workflows/ci.yml`
-在 Windows 与 Linux 上跑同一套检查。
+三个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
+因此 `uv run pytest` 本身就能守住链接、命令口径与图表呈现质量。
+`.github/workflows/ci.yml` 在 Windows 与 Linux 上跑同一套检查。
 
 ### 只跑受影响的检查
 

@@ -1,0 +1,618 @@
+"""图表与演示门禁：把「图存在、有图注、有动画、有降级、副本一致」变成自动检查。
+
+规则编号稳定，便于豁免与在文档里引用：
+
+- F1 章节引用的图必须存在
+- F2 每个 <img> 必须有非空 alt
+- F3 每个 <figure> 必须有 <figcaption>
+- F4 每个 SVG 必须能解析、含 @keyframes 或 <animate>、含 prefers-reduced-motion
+- F5 SVG 必须有 role/aria-label 或 <title>（至少一种无障碍名）
+- F6 站点素材副本必须与源逐字节一致（未构建时跳过）
+- F7 演示必须引用 demo.css、含 <script>、含挂载点
+- F8 演示的表单控件必须有可访问名（label for / aria-label）
+- F9 演示里挂在非交互元素上的点击必须有 role="button" + tabindex
+- F10 demo.css 必须处理 prefers-reduced-motion
+- F11 任何关键帧都不得动画 opacity（透明度渐变会干扰阅读）
+- F12 任何关键帧都不得动画 transform（方框滑动 / 柱状生长会干扰阅读）；只允许
+  stroke-dashoffset（虚线流动、曲线描边）与 fill/stroke（颜色强调）
+- F14 SVG 内部引用（`url(#id)`）必须都有对应定义，避免连线静默断链
+- F15 图集不得使用旧配色（统一到当前设计系统）
+- F13 除「连接线虚线流动」外，不允许无限循环动画：闪烁、形变等循环动效没有终点，
+  会反复争夺注意力；虚线流动只改描边图案、不移动元素，是阅读辅助，可以保留
+
+用法::
+
+    uv run python scripts\\audit\\check_figures.py
+    uv run python scripts\\audit\\check_figures.py --json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTENT = ROOT / "docs" / "v1" / "content"
+DIAGRAMS = ROOT / "docs" / "diagrams"
+ASSETS = ROOT / "docs" / "v1" / "assets"
+DEMOS = ROOT / "docs" / "v1" / "demos"
+SITE = ROOT / "docs" / "v1" / "site"
+# 教程图表：模块、数据快照与构建产物
+CHARTS = ROOT / "docs" / "v1" / "charts"
+CHART_MODULES = CHARTS / "charts"
+CHART_DATA = CHARTS / "data"
+CHART_FIGURE_RE = re.compile(r'<figure class="chart-figure".*?</figure>', re.S)
+FIGURE_NO_RE = re.compile(r"图\s*\d+(?:[-–]\d+)*[A-Za-z]?")
+# 只校验带小数点或带单位的数字；纯整数当普通计数，不强制出现在数据里
+CHART_NUMBER_RE = re.compile(r"(\d+(?:\.\d+)?)(\s*(?:%|ms|MB|GB|KB|B|倍|万))?")
+
+IMG_RE = re.compile(r"<img\b[^>]*>", re.I)
+ALT_RE = re.compile(r'alt\s*=\s*"([^"]*)"', re.I)
+SRC_RE = re.compile(r'src\s*=\s*"([^"]+)"', re.I)
+FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.S | re.I)
+FIGCAPTION_RE = re.compile(r"<figcaption", re.I)
+INPUT_RE = re.compile(r"<input\b[^>]*>", re.I)
+ID_RE = re.compile(r'id\s*=\s*"([^"]+)"', re.I)
+
+KEYFRAMES_RE = re.compile(r"@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}", re.S)
+
+DEMO_MOUNTS = {
+    "attention.html": "heatmap",
+    "multihead.html": "heads",
+    "residual.html": "chart",
+    "softmax.html": "bars",
+    "tokenizer.html": "tokens",
+    "gradient.html": "chart",
+    "quantize.html": "grid",
+    "long-context.html": "chart",
+    "rag-rerank.html": "list",
+}
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def rel(path: Path) -> str:
+    return str(path.relative_to(ROOT)).replace("\\", "/")
+
+
+def check_content(problems: list[str]) -> None:
+    corpus = "".join(read(p) for p in sorted(CONTENT.glob("*.md")))
+
+    # F1：引用的图必须存在
+    for name in sorted(set(re.findall(r"diagrams/([\w.-]+\.svg)", corpus))):
+        if not (DIAGRAMS / name).is_file():
+            problems.append(f"[F1] 章节引用的图不存在：docs/diagrams/{name}")
+
+    # F2：alt 非空
+    for match in IMG_RE.finditer(corpus):
+        tag = match.group(0)
+        if not SRC_RE.search(tag):
+            continue
+        alt = ALT_RE.search(tag)
+        if alt is None or not alt.group(1).strip():
+            problems.append(f"[F2] <img> 缺少非空 alt：{tag[:90]}")
+
+    # F3：figure 必须有 figcaption
+    for match in FIGURE_RE.finditer(corpus):
+        block = match.group(0)
+        if not FIGCAPTION_RE.search(block):
+            problems.append(f"[F3] <figure> 缺少 <figcaption>：{block[:90]}")
+
+
+def check_svgs(problems: list[str]) -> None:
+    files = sorted(DIAGRAMS.glob("*.svg")) + sorted(ASSETS.glob("*.svg"))
+    for path in files:
+        if path.name == "favicon.svg":
+            continue
+        text = read(path)
+        try:
+            ET.parse(path)
+        except Exception as exc:  # noqa: BLE001 - 报出具体解析错误
+            problems.append(f"[F4] SVG 无法解析 {rel(path)}：{exc}")
+            continue
+        if "@keyframes" not in text and "<animate" not in text:
+            if 'data-static="true"' not in text:
+                problems.append(
+                    f'[F4] {rel(path)} 没有任何动画定义（纯静态图请标 data-static="true"）'
+                )
+        if "prefers-reduced-motion" not in text:
+            problems.append(f"[F4] {rel(path)} 缺少 prefers-reduced-motion 降级")
+        # F5：无障碍名
+        has_aria = 'role="img"' in text and 'aria-label="' in text
+        if not has_aria and "<title" not in text:
+            problems.append(f"[F5] {rel(path)} 缺少 role/aria-label 或 <title>")
+
+    # F6：站点副本与源一致
+    if SITE.is_dir():
+        for src_dir, dst_dir in ((DIAGRAMS, SITE / "diagrams"), (ASSETS, SITE / "assets")):
+            for src in sorted(src_dir.glob("*.svg")):
+                dst = dst_dir / src.name
+                if not dst.is_file():
+                    problems.append(f"[F6] 站点缺少素材副本：{rel(dst)}（请重建站点）")
+                elif src.read_bytes() != dst.read_bytes():
+                    problems.append(f"[F6] 站点副本与源不一致：{rel(dst)}（请重建站点）")
+
+
+# 允许的动画通道：只保留不移动、不改变透明度的表达
+ALLOWED_CHANNELS = {"stroke-dashoffset", "fill", "stroke", "stroke-width"}
+# 禁止的通道：位移、缩放、透明度、以及用宽高做的生长
+FORBIDDEN_CHANNELS = (
+    "transform",
+    "opacity",
+    "width",
+    "height",
+    "x",
+    "y",
+    "cx",
+    "cy",
+    "r",
+)
+
+
+# 唯一允许的循环动画通道：虚线流动（只改变描边图案，不移动任何元素）
+LOOP_ALLOWED_CHANNEL = "stroke-dashoffset"
+
+
+def _loop_problems(text: str, label: str) -> list[str]:
+    """返回不合规的循环动画描述。
+
+    允许：连接线虚线流动（关键帧只用 stroke-dashoffset）——它是阅读辅助，
+    让视线顺着连接线走一遍看清流向。
+    禁止：闪烁、形变、位移、缩放等一切会反复争夺注意力的循环动效。
+    """
+    found: list[str] = []
+    keyframes = dict(KEYFRAMES_RE.findall(text))
+    for match in re.finditer(r"animation\s*:\s*([^;}]*)", text):
+        decl = match.group(1).strip()
+        if "infinite" not in decl:
+            continue
+        name = re.match(r"([\w-]+)", decl)
+        name = name.group(1) if name else ""
+        body = keyframes.get(name, "")
+        channels = {
+            c for c in ("fill", "stroke", "stroke-width", "opacity", "transform") if f"{c}:" in body
+        }
+        if LOOP_ALLOWED_CHANNEL not in body or channels:
+            found.append(f"[F13] {label} 使用了不受允许的循环动画：{decl[:50]}")
+    if re.search(r"repeatCount\s*=\s*[\"']indefinite", text):
+        found.append(f"[F13] {label} 使用了无限循环的 SMIL 动画")
+    return found
+
+
+LEGACY_COLORS = ("#f8fafc", "#e2e8f0", "#6366f1", "#1e293b", "#475569", "#64748b")
+
+
+def check_legacy_colors(problems: list[str]) -> None:
+    """F15：图集不得使用旧配色，统一到当前设计系统。"""
+    targets: list[Path] = [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+    ]
+    for path in targets:
+        text = read(path).lower()
+        for color in LEGACY_COLORS:
+            if color in text:
+                problems.append(f"[F15] {rel(path)} 仍使用旧配色 {color}")
+
+
+def check_internal_references(problems: list[str]) -> None:
+    """F14：SVG 内部引用（url(#id) / href="#id"）必须都有对应定义。
+
+    指向不存在 marker 的连线不会报错，只会静默地「没有箭头」——
+    这类断链肉眼很难发现，由门禁守住。
+    """
+    targets: list[Path] = [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+    ]
+    for path in targets:
+        text = read(path)
+        defined = set(re.findall(r'id="([^"]+)"', text))
+        refs: set[str] = set()
+        for match in re.finditer(r"url\(#([^)]+)\)", text):
+            refs.add(match.group(1))
+        for match in re.finditer(r'href="#([^"]+)"', text):
+            refs.add(match.group(1))
+        for ref in sorted(refs - defined):
+            problems.append(f"[F14] {rel(path)} 引用了不存在的内部 id：#{ref}")
+
+
+def check_text_overflow(problems: list[str]) -> None:
+    """G11：框内文字不得溢出方框（用浏览器实测文字宽度，不靠估算）。
+
+    SVG 文字宽度取决于字体、字重与字体回退，用「字号 × 字符数」估算误差可达 30%，
+    之前就因此把「Transformer」误判成 129px。这里交给浏览器量真实宽度。
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "_txt", ROOT / "scripts" / "audit" / "measure_text_overflow.py"
+    )
+    if not spec or not spec.loader:
+        problems.append("[G11] 文字溢出检查器无法加载")
+        return
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["_txt"] = module
+    spec.loader.exec_module(module)
+
+    for path in [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+    ]:
+        for issue in module.overflows(path):
+            problems.append(f"[G11] {path.name}: {issue}")
+
+
+def check_connectors(problems: list[str]) -> None:
+    """G10：连接线长度必须与两端方框的间距相称（外部图 + 章节内联图）。"""
+    import importlib.util
+
+    for mod_name, fn_name in (
+        ("check_connector_spacing", "audit"),
+        ("check_inline_connectors", "audit_svg"),
+        ("check_path_connectors", "audit_file"),
+    ):
+        spec = importlib.util.spec_from_file_location(
+            f"_{mod_name}", ROOT / "scripts" / "audit" / f"{mod_name}.py"
+        )
+        if not spec or not spec.loader:
+            problems.append(f"[G10] {mod_name} 无法加载")
+            continue
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[f"_{mod_name}"] = module
+        spec.loader.exec_module(module)
+
+        if fn_name == "audit_file":
+            for path in [
+                *sorted(DIAGRAMS.glob("*.svg")),
+                *sorted(ASSETS.glob("*.svg")),
+                *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+            ]:
+                for i in module.audit_file(path):
+                    problems.append(f"[G10] {path.name}: {i}")
+        elif fn_name == "audit":
+            for path in [
+                *sorted(DIAGRAMS.glob("*.svg")),
+                *sorted(ASSETS.glob("*.svg")),
+                *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+            ]:
+                issues, _ = module.audit(path)
+                for i in issues:
+                    problems.append(f"[G10] {path.name}: {i}")
+        else:
+            import re as _re
+
+            for page in sorted((ROOT / "docs" / "v1" / "content").glob("*.md")):
+                text = page.read_text(encoding="utf-8")
+                for i, m in enumerate(_re.finditer(r"<svg\b[^>]*>.*?</svg>", text, _re.S), 1):
+                    for issue in module.audit_svg(m.group(0)):
+                        problems.append(f"[G10] {page.name} 第{i}个内联图: {issue}")
+
+
+def check_geometry(problems: list[str]) -> None:
+    """G1–G7：版面与美术规则（字号、框尺寸、间距、箭头长度、方向、画布、重叠）。
+
+    规则实现在 scripts/audit/check_geometry.py，这里把结果并入总问题表。
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "_geom", ROOT / "scripts" / "audit" / "check_geometry.py"
+    )
+    if not spec or not spec.loader:
+        problems.append("[G] 几何审查器无法加载")
+        return
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["_geom"] = module
+    spec.loader.exec_module(module)
+
+    for path in [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+    ]:
+        for finding in module.audit_file(path):
+            problems.append(f"[{finding.rule}] {finding.detail}")
+
+
+def check_no_looping_animation(problems: list[str]) -> None:
+    """F13：除「连接线虚线流动」外，不允许任何无限循环动画。"""
+    targets: list[Path] = [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+        ROOT / "docs" / "v1" / "diagram-anim.css",
+        DEMOS / "demo.css",
+    ]
+    for path in targets:
+        if not path.is_file():
+            continue
+        problems.extend(_loop_problems(read(path), rel(path)))
+
+    for page in sorted(CONTENT.glob("*.md")):
+        text = read(page)
+        for svg in re.findall(r"<svg[^>]*>.*?</svg>", text, re.S):
+            problems.extend(_loop_problems(svg, f"{rel(page)} 的内联图"))
+
+
+def check_no_motion_animation(problems: list[str]) -> None:
+    """F12：关键帧不得动画几何或透明度——方框滑动、柱状生长、透明度渐变都会干扰阅读。
+
+    允许的通道只有：stroke-dashoffset（虚线流动、曲线描边）、fill/stroke（颜色强调）。
+    """
+    targets: list[Path] = [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+        ROOT / "docs" / "v1" / "diagram-anim.css",
+        DEMOS / "demo.css",
+    ]
+    for path in targets:
+        if not path.is_file():
+            continue
+        text = read(path)
+        for match in KEYFRAMES_RE.finditer(text):
+            body = match.group(2)
+            for channel in FORBIDDEN_CHANNELS:
+                if re.search(rf"\b{channel}\s*:", body):
+                    problems.append(
+                        f"[F12] {rel(path)} 的 @keyframes {match.group(1)} 动画了 {channel}"
+                        "（方框滑动 / 柱状生长 / 透明度渐变都会干扰阅读）"
+                    )
+
+    # 章节内联 SVG 同样受管
+    for page in sorted(CONTENT.glob("*.md")):
+        text = read(page)
+        for svg in re.findall(r"<svg[^>]*>.*?</svg>", text, re.S):
+            for match in KEYFRAMES_RE.finditer(svg):
+                body = match.group(2)
+                for channel in FORBIDDEN_CHANNELS:
+                    if re.search(rf"\b{channel}\s*:", body):
+                        problems.append(
+                            f"[F12] {rel(page)} 的内联 @keyframes {match.group(1)} 动画了 {channel}"
+                        )
+
+
+def check_no_opacity_animation(problems: list[str]) -> None:
+    """F11：关键帧里不能动画 opacity——透明度渐变会让正文与图内文字忽明忽暗。"""
+    targets: list[Path] = [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+        ROOT / "docs" / "v1" / "diagram-anim.css",
+        DEMOS / "demo.css",
+    ]
+    for path in targets:
+        if not path.is_file():
+            continue
+        text = read(path)
+        for match in KEYFRAMES_RE.finditer(text):
+            if "opacity" in match.group(2):
+                problems.append(f"[F11] {rel(path)} 的 @keyframes {match.group(1)} 动画了 opacity")
+
+
+def check_demos(problems: list[str]) -> None:
+    css = DEMOS / "demo.css"
+    if not css.is_file():
+        problems.append("[F10] 缺少 docs/v1/demos/demo.css")
+    elif "prefers-reduced-motion" not in read(css):
+        problems.append("[F10] demo.css 缺少 prefers-reduced-motion 降级")
+
+    for name, mount in DEMO_MOUNTS.items():
+        path = DEMOS / name
+        if not path.is_file():
+            problems.append(f"[F7] 缺少演示文件 docs/v1/demos/{name}")
+            continue
+        text = read(path)
+        if '<link rel="stylesheet" href="demo.css"' not in text:
+            problems.append(f"[F7] {name} 未引用 demo.css")
+        if "<script" not in text:
+            problems.append(f"[F7] {name} 缺少脚本")
+        if mount not in text:
+            problems.append(f"[F7] {name} 缺少挂载点 {mount}")
+
+        # F8：控件必须有可访问名
+        labels = {m.group(1) for m in ID_RE.finditer(text)}
+        label_blocks = "\n".join(
+            m.group(0) for m in re.finditer(r"<label\b[^>]*>.*?</label>", text, re.S | re.I)
+        )
+        for tag in INPUT_RE.finditer(text):
+            raw = tag.group(0)
+            if 'type="hidden"' in raw:
+                continue
+            ident = ID_RE.search(raw)
+            has_aria = "aria-label" in raw
+            has_label = bool(ident and ident.group(1) in labels and "for=" in text)
+            inside_label = raw in label_blocks
+            if not (has_aria or has_label or inside_label):
+                problems.append(f"[F8] {name} 控件缺少可访问名：{raw[:80]}")
+
+        # F9：非交互元素上的点击必须有 role="button" + tabindex
+        for match in re.finditer(r"\.onclick\s*=", text):
+            window = text[max(0, match.start() - 700) : match.start()]
+            if (
+                'document.createElement("span")' in window
+                or 'document.createElement("div")' in window
+            ):
+                if 'role", "button"' not in window or "tabindex" not in window:
+                    problems.append(
+                        f'[F9] {name} 在非交互元素上绑定了点击，但没有 role="button" + tabindex'
+                    )
+
+
+def sig3(value: float) -> float:
+    """3 位有效数字：图注写 4.61，数据是 4.60517，两者应当判为同一个数。"""
+    return float(f"{value:.3g}")
+
+
+def collect_numbers(value) -> list[float]:
+    """递归收集数据里的全部数值（bool 不算数值）。"""
+    numbers: list[float] = []
+    if isinstance(value, bool):
+        return numbers
+    if isinstance(value, (int, float)):
+        numbers.append(float(value))
+    elif isinstance(value, list):
+        for item in value:
+            numbers.extend(collect_numbers(item))
+    elif isinstance(value, dict):
+        for item in value.values():
+            numbers.extend(collect_numbers(item))
+    return numbers
+
+
+def check_chart_data_fresh(problems: list[str]) -> None:
+    """F19：数据快照必须与 lab 当前的输出逐字节一致。"""
+    import importlib.util
+
+    path = ROOT / "scripts" / "export_chart_data.py"
+    spec = importlib.util.spec_from_file_location("_export_chart_data", path)
+    if spec is None or spec.loader is None:
+        problems.append("[F19] 无法加载 scripts/export_chart_data.py")
+        return
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        payload = module.collect()
+    except SystemExit as error:
+        problems.append(f"[F19] 导出数据失败：{error}")
+        return
+    for item in module.check_all(payload):
+        problems.append(f"[F19] {item}")
+
+
+def check_charts(problems: list[str]) -> None:
+    """F16–F21：图表模块、数据快照、图注数值与站点副本。"""
+    corpus = "".join(read(p) for p in sorted(CONTENT.glob("*.md")))
+    used = sorted(set(re.findall(r'data-chart="([^"]+)"', corpus)))
+
+    for chart_id in used:
+        module = CHART_MODULES / f"{chart_id}.js"
+        data = CHART_DATA / f"{chart_id}.json"
+        if not module.is_file():
+            problems.append(f"[F16] 章节引用的图表没有模块：{rel(module)}")
+            continue
+        if not data.is_file():
+            problems.append(f"[F16] 章节引用的图表没有数据：{rel(data)}")
+        text = read(module)
+        if f'registerChart("{chart_id}"' not in text:
+            problems.append(f'[F16] {rel(module)} 没有 registerChart("{chart_id}", …)')
+        if "teaching:" not in text:
+            problems.append(f"[F18] {rel(module)} 没有声明 teaching")
+        if "annotations:" not in text:
+            problems.append(f"[F18] {rel(module)} 没有声明 annotations")
+        if "linked:" not in text and "timeline:" not in text:
+            problems.append(f"[F18] {rel(module)} 既没有 linked 也没有 timeline")
+        if "requestAnimationFrame" in text or "setAnimationLoop" in text:
+            problems.append(f"[F17] {rel(module)} 自带渲染循环，必须走运行时的按需渲染")
+
+    for page in sorted(CONTENT.glob("*.md")):
+        text = read(page)
+        # F2 的图表版：挂载点没有 <img>，无障碍名由 .chart-stage 的 aria-label 承担
+        for block in CHART_FIGURE_RE.findall(text):
+            stage = re.search(r'<div class="chart-stage"[^>]*aria-label="([^"]+)"', block)
+            if stage is None or not stage.group(1).strip():
+                problems.append(f"[F2] {page.name} 的图表挂载点缺少非空 aria-label")
+
+        # F20：图注里的数值必须能在数据快照里找到
+        for block in CHART_FIGURE_RE.findall(text):
+            chart_id = re.search(r'data-chart="([^"]+)"', block)
+            caption = re.search(r"<figcaption>(.*?)</figcaption>", block, re.S)
+            if not chart_id or not caption:
+                continue
+            data_path = CHART_DATA / f"{chart_id.group(1)}.json"
+            if not data_path.is_file():
+                continue
+            values = collect_numbers(json.loads(data_path.read_text(encoding="utf-8")))
+            plain = re.sub(r"<[^>]+>", "", caption.group(1))
+            plain = FIGURE_NO_RE.sub("", plain)
+            for match in CHART_NUMBER_RE.finditer(plain):
+                raw = match.group(1)
+                unit = match.group(2) or ""
+                if "." not in raw and not unit:
+                    continue
+                number = float(raw)
+                candidates = [number]
+                if "%" in unit:
+                    candidates.append(number / 100)
+                matched = False
+                for value in values:
+                    for candidate in candidates:
+                        if sig3(candidate) == sig3(value):
+                            matched = True
+                            break
+                    if matched:
+                        break
+                if not matched:
+                    problems.append(
+                        f"[F20] {page.name} 的 {chart_id.group(1)} 图注里的 {raw}"
+                        " 在数据快照里找不到"
+                    )
+
+    # F21：站点副本与源逐字节一致
+    if SITE.is_dir():
+        for src in sorted(CHART_MODULES.glob("*.js")):
+            dst = SITE / "charts" / "charts" / src.name
+            if not dst.is_file():
+                problems.append(f"[F21] 站点缺少图表模块副本：{rel(dst)}")
+            elif src.read_bytes() != dst.read_bytes():
+                problems.append(f"[F21] 站点副本与源不一致：{rel(dst)}")
+        for src in sorted(CHART_DATA.glob("*.json")):
+            dst = SITE / "charts" / "data" / src.name
+            if not dst.is_file():
+                problems.append(f"[F21] 站点缺少数据副本：{rel(dst)}")
+
+
+def find_problems() -> tuple[list[str], int]:
+    problems: list[str] = []
+    check_content(problems)
+    check_svgs(problems)
+    check_no_opacity_animation(problems)
+    check_no_motion_animation(problems)
+    check_no_looping_animation(problems)
+    check_internal_references(problems)
+    check_legacy_colors(problems)
+    check_geometry(problems)
+    check_connectors(problems)
+    check_text_overflow(problems)
+    check_demos(problems)
+    check_charts(problems)
+    check_chart_data_fresh(problems)
+    files = (
+        len(list(CONTENT.glob("*.md")))
+        + len(list(DIAGRAMS.glob("*.svg")))
+        + len(list(ASSETS.glob("*.svg")))
+        + len(list(DEMOS.glob("*.html")))
+    )
+    return problems, files
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="图表与演示门禁")
+    parser.add_argument("--json", action="store_true", help="以 JSON 输出问题清单")
+    args = parser.parse_args()
+
+    problems, files = find_problems()
+    if args.json:
+        print(json.dumps({"problems": problems, "files": files}, ensure_ascii=False, indent=2))
+    else:
+        for item in problems:
+            print(item)
+        if problems:
+            print(f"\nFAILED: {len(problems)} 个问题（扫描 {files} 个文件）")
+        else:
+            print(f"OK: 图表与演示检查全部通过（扫描 {files} 个文件）")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

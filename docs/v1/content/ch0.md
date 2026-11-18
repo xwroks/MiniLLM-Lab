@@ -137,7 +137,7 @@ uv run MiniLLM-Lab doctor
         </div>
 <div class="code-ref">对应代码：setup.bat（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/learning-map.svg" alt="十章主线与基础补强路线图" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/learning-map.svg" alt="46 章学习路线：10 组主线与基础补强路线图" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">10 组主线 + 基础补强：入门（00–01）→ 数学基础（02–05）→ 神经网络（06–10）→ 语言模型演进（11–13）→ Transformer 与分词（14–17）→ 训练与推理（18–23）→ 全景与前沿（24–25）→ 评估与扩展（26–30）→ 工程与项目（31–33）→ MiniLLM-Lab设计与实现（34–43）。基础补强 B 可随时插读，不计入主线顺序。</figcaption>
 </figure>
 
