@@ -7,10 +7,11 @@
   var BG = "#FAF8F5";
   var GRID = "#E2DED7";
   var AXIS = "#5A6172";
-  var PAD = { left: 70, right: 28, top: 30, bottom: 86 };
-  var LEGEND_HEIGHT = 30;
-  /* 右侧注解栏宽度：提示框放这里，用引线连回绘图区里的圆点。 */
-  var RAIL_WIDTH = 216;
+  /* 左右留白相同，坐标区才能水平居中；底部留给刻度、轴名、图例和提示框条带。 */
+  var PAD = { left: 70, right: 70, top: 30, bottom: 60 };
+  var LEGEND_HEIGHT = 18;
+  /* 提示框条带的高度：提示框排在画布下方，坐标区才能在整幅画布里居中。 */
+  var RAIL_HEIGHT = 92;
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -31,7 +32,7 @@
     leaders.setAttribute("class", "chart-leaders");
     leaders.setAttribute("width", "100%");
     leaders.setAttribute("height", "100%");
-    /* 提示框放在右侧的「注解栏」，不压着坐标；用细引线连回它指的圆点。 */
+    /* 提示框放在底部的「注解栏」，不压着坐标；用细引线连回它指的圆点。 */
     var rail = el("div", "chart-rail");
     stage.appendChild(canvas);
     stage.appendChild(leaders);
@@ -62,11 +63,13 @@
     });
 
     function plotArea() {
+      /* 左右留白取一样宽，坐标区才在画布里居中。 */
+      var margin = PAD.left;
       var area = {
-        x0: PAD.left,
-        x1: width - PAD.right - railWidth(),
+        x0: margin,
+        x1: width - margin,
         y0: spec.title ? PAD.top + 28 : PAD.top,
-        y1: height - PAD.bottom - LEGEND_HEIGHT,
+        y1: height - PAD.bottom - LEGEND_HEIGHT - railHeight(),
       };
       /* 等比例：缩窄（而不是拉宽）绘图区，让 1 个单位的 x 与 y 等长。
          把定义域拉宽会让坐标系里出现大片空白、图形缩成一小块。 */
@@ -85,16 +88,15 @@
       return area;
     }
 
-    /* 右侧注解栏：只有图上真的有注解时才留位置。 */
-    function railWidth() {
+    /* 底部提示框条带：只有图上真的有注解时才留位置。 */
+    function railHeight() {
       var list = spec.annotations || [];
-      return list.length ? RAIL_WIDTH : 0;
+      return list.length ? RAIL_HEIGHT : 0;
     }
 
-    /* 提示框放进右侧注解栏，用细引线连回它指的圆点。
-       先收集所有可见提示框想要的纵向位置，再统一排布（彼此不压住）。 */
+    /* 提示框放进底部注解栏，用细引线连回它指的圆点。
+       先收集所有可见提示框想要的横向位置，再统一排布（彼此不压住）。 */
     function placeCallouts(items) {
-      var railLeft = width - railWidth() + 14;
       var entries = items.map(function (item) {
         var bubble = callouts[item.annotation.id];
         if (!bubble) {
@@ -106,26 +108,30 @@
           callouts[item.annotation.id] = bubble;
         }
         bubble.style.display = "";
-        var bubbleHeight = bubble.offsetHeight || 36;
         return {
           key: item.annotation.id,
           annotation: item.annotation,
           bubble: bubble,
           px: item.px,
           py: item.py,
-          height: bubbleHeight,
-          desired: item.py - bubbleHeight / 2,
+          width: bubble.offsetWidth || 180,
+          height: bubble.offsetHeight || 36,
+          /* 气泡尽量排在自己所指点的正下方，引线自然接近竖直 */
+          desired: item.px,
         };
       });
-      var placed = core.layoutCallouts(entries, { top: 8, bottom: height - 8 }, 8);
+      var placed = core.layoutCallouts(
+        entries, { min: 10, max: width - 10 }, 12, "x"
+      );
       placed.forEach(function (entry) {
-        /* 气泡在 rail 里定位，坐标相对 rail 自身；引线在整幅画布里定位。 */
-        entry.bubble.style.left = "14px";
-        entry.bubble.style.top = entry.top + "px";
+        /* 气泡在底部条带里定位，坐标相对条带自身；引线在整幅画布里定位。 */
+        entry.bubble.style.left = entry.left + "px";
+        entry.bubble.style.top = "12px";
         var line = leaderOf(entry.annotation);
+        /* 引线从气泡上沿出发，穿出条带指向圆点 */
         line.setAttribute("points", [
-          railLeft - 6 + "," + (entry.top + entry.height / 2),
-          railLeft - 14 + "," + (entry.top + entry.height / 2),
+          entry.left + entry.width / 2 + "," + (height - railHeight() + 12),
+          entry.left + entry.width / 2 + "," + (height - railHeight() - 6),
           entry.px + "," + entry.py,
         ].join(" "));
         line.style.display = "";

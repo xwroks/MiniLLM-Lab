@@ -67,9 +67,12 @@
     ],
     prepare: function (data) {
       /* 只给本章要讲的三只动物加文字标签：7 个标签挤在一起反而看不清。
-         其余的用球点表示，靠 inset 里的余弦数值说明。 */
+         其余的用球点表示，靠 inset 里的余弦数值说明。
+         数据快照按 key 排序（兔子、狗、猫、老虎……），字典顺序不能依赖；
+         这里按固定顺序取点，注解里的 index 才有稳定含义。 */
       var named = { "猫": true, "老虎": true, "金鱼": true };
-      var points = Object.keys(data.vectors).map(function (name) {
+      var order = ["猫", "狗", "老虎", "鲨鱼", "兔子", "鸟", "金鱼"];
+      var points = order.map(function (name) {
         var vector = data.vectors[name];
         return [
           vector[DIMENSIONS[0]],

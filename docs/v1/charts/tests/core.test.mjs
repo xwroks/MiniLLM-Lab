@@ -81,22 +81,32 @@ test("timelineState 在 reduced 模式下直接给终态", () => {
 
 test("layoutCallouts 把互相压住的提示框推开", () => {
   const items = [
-    { key: "a", desired: 100, height: 40 },
-    { key: "b", desired: 105, height: 40 },
+    { key: "a", desired: 100, width: 40 },
+    { key: "b", desired: 105, width: 40 },
   ];
-  const placed = Core.layoutCallouts(items, { top: 0, bottom: 400 }, 8);
+  const placed = Core.layoutCallouts(items, { min: 0, max: 400 }, 8, "x");
   assert.equal(placed.length, 2);
-  assert.ok(placed[1].top - placed[0].top >= 48, "两个提示框之间要留出间距");
+  assert.ok(placed[1].left - placed[0].left >= 48, "两个提示框之间要留出间距");
 });
 
-test("layoutCallouts 超出下边界时整体上移", () => {
+test("layoutCallouts 超出右边界时整体左移", () => {
   const items = [
-    { key: "a", desired: 360, height: 40 },
-    { key: "b", desired: 380, height: 40 },
+    { key: "a", desired: 360, width: 40 },
+    { key: "b", desired: 380, width: 40 },
   ];
-  const placed = Core.layoutCallouts(items, { top: 0, bottom: 400 }, 8);
+  const placed = Core.layoutCallouts(items, { min: 0, max: 400 }, 8, "x");
   const last = placed[placed.length - 1];
-  assert.ok(last.top + last.height <= 400, "不能超出下边界");
+  assert.ok(last.left + last.width <= 400, "不能超出右边界");
+  assert.ok(placed[0].left >= 0);
+});
+
+test("layoutCallouts 纵向排时用 top/height", () => {
+  const items = [
+    { key: "a", desired: 10, height: 40 },
+    { key: "b", desired: 20, height: 40 },
+  ];
+  const placed = Core.layoutCallouts(items, { min: 0, max: 300 }, 8, "y");
+  assert.ok(placed[1].top - placed[0].top >= 48);
   assert.ok(placed[0].top >= 0);
 });
 

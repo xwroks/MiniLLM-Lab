@@ -9,7 +9,9 @@
 .chart-stage {
   position: relative;
   width: 100%;
-  height: 420px;
+  /* 画布放高一些：下方要留刻度、轴名、图例和提示框条带，
+     抬高后坐标区本身才有接近横版图表的比例。 */
+  height: 560px;
   background: #FAF8F5;
   border: 1px solid #E2DED7;
   border-radius: 10px;
@@ -106,13 +108,14 @@
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
-/* 右侧注解栏：提示框待在这里，不压着坐标；细引线连回它指的点。 */
+/* 底部注解栏：提示框待在这里，不压着坐标；细引线连回它指的点。
+   高度必须与两个后端的 RAIL_HEIGHT 保持一致（92px）。 */
 .chart-rail {
   position: absolute;
-  top: 0;
+  left: 0;
   right: 0;
   bottom: 0;
-  width: 216px;
+  height: 92px;
   pointer-events: none;
 }
 

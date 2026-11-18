@@ -624,3 +624,8 @@
   date: null
   sha: null
   note: 图表提示框移出绘图区，改用细引线指向对应点；三维旋转时引线跟随球点
+
+- version: "1.26.77"
+  date: null
+  sha: null
+  note: 图表坐标区居中、画布增高；3D 场景让出标题区，提示框条带移到底部

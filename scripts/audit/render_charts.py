@@ -63,7 +63,7 @@ PREVIEW_TEMPLATE = """<!DOCTYPE html>
 <link rel="stylesheet" href="charts/runtime.css">
 <style>
   body {{ margin: 0; padding: 16px; background: #FAF8F5; }}
-  .chart-stage {{ height: 460px; }}
+  .chart-stage {{ height: 560px; }}
 </style>
 </head>
 <body>
