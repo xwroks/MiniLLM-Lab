@@ -111,6 +111,31 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：随机初始化下几个 token 的 embedding 前三维。
+
+    与正文 [1][2] 同口径：同一个 vocab_size/hidden_size、同一个 seed；
+    随机初始化的向量还没有语义，这正是正文要讲的「训练前只是查找表」。
+    """
+    torch.manual_seed(42)
+    vocab_size = 1000
+    hidden_size = 64
+    embedding = torch.nn.Embedding(vocab_size, hidden_size)
+    token_ids = [1, 100, 500]
+    with torch.no_grad():
+        vectors = embedding(torch.tensor(token_ids))
+    return {
+        "id": chart_id or "embedding-space",
+        "vocab_size": vocab_size,
+        "hidden_size": hidden_size,
+        "tokens": [
+            {"id": token_id, "first3": [round(float(v), 6) for v in vector[:3]]}
+            for token_id, vector in zip(token_ids, vectors)
+        ],
+        "params": vocab_size * hidden_size,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `hidden_size` 从 `64` 改成 `8`"""
 EXPECT = """参数量从 64,000 降到 8,000，每个 token 能表达的信息变少"""

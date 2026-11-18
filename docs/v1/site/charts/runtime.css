@@ -56,6 +56,11 @@
   color: #1A1F2E;
 }
 
+.chart-tick-category {
+  font-size: 12px;
+  color: #1A1F2E;
+}
+
 .chart-axis-label-y {
   transform: translate(-50%, -50%) rotate(-90deg);
   transform-origin: center;
@@ -149,7 +154,7 @@
 }
 
 .chart-inset-value {
-  width: 62px;
+  width: 104px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

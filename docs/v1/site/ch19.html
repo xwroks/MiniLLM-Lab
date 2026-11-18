@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch19">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -142,10 +142,11 @@ assistant
 <li><strong>推理必须复用同一模板</strong>。训练时 assistant 段长这样：<code>assistant\n&lt;think&gt;\n\n&lt;/think&gt;\n\n&lt;回答正文&gt;</code>；推理时手拼成 <code>User: … Assistant:</code>，模型看到的分布已经变了，表现会明显下降。</li>
 </ul>
 <p>模板不是格式偏好，而是<strong>模型输入分布的一部分</strong>。换模板等于换了一套输入编码，必须重新训练或至少重新评估。</p>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/sft-loss-mask.svg" alt="SFT 数据里哪些 token 参与 loss 计算" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">上排是模板切出的 token，下排是 labels：被 mask 成 -100 的位置不参与 loss</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="sft-loss-mask" data-fallback="diagrams/sft-loss-mask.svg">
+  <div class="chart-stage" role="img" aria-label="SFT 数据里哪些 token 参与 loss 计算"></div>
+  <noscript><img src="diagrams/sft-loss-mask.svg" alt="SFT 数据里哪些 token 参与 loss 计算"></noscript>
+  <figcaption>图 19-1　SFT 只对助手段算 loss：53 个 token 里前 43 个 prompt 的 label 都是 −100，只有 10 个回复 token 计入。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">ignore_index</th><td>-100</td></tr><tr><th scope="row">prompt_len</th><td>43</td></tr><tr><th scope="row">reply_len</th><td>10</td></tr></tbody></table></details></figure>
 <h3>SFT后的模型能做什么</h3>
 <p>SFT后的模型能理解指令并给出有用的回答——你问它问题，它会回答而不是续写。但SFT有一个局限：它只能模仿训练数据中的回答风格。如果训练数据里的回答都很简短，模型就不会给出详细回答；如果训练数据里有错误，模型也会学到错误。要让模型的回答更符合人类偏好，还需要偏好对齐（DPO/RLHF）。</p>
 <h3>本项目的SFT</h3>
@@ -176,10 +177,11 @@ assistant
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">在预训练权重上做对话微调，只对 assistant 回复算 loss。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/sft-template-diff.svg" alt="SFT 模板差值法：整句一次前向，system 与 user 段 label 置 −100，只在 assistant 段计 loss" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练时整句一次前向，但只在 assistant 段计 loss（其余 label 置 −100）。模板标记本身也是 token，会被模型看见；训练与推理必须共用同一个渲染函数。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="sft-template-diff" data-fallback="diagrams/sft-template-diff.svg">
+  <div class="chart-stage" role="img" aria-label="SFT 模板差值法：整句一次前向，system 与 user 段 label 置 −100，只在 assistant 段计 loss"></div>
+  <noscript><img src="diagrams/sft-template-diff.svg" alt="SFT 模板差值法：整句一次前向，system 与 user 段 label 置 −100，只在 assistant 段计 loss"></noscript>
+  <figcaption>图 19-2　模板差值法：一次前向跑完整句，prompt 段 label 置 −100、助手段正常计数——不必前向两次。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">counted</th><td>10</td></tr><tr><th scope="row">full_len</th><td>53</td></tr><tr><th scope="row">ignored</th><td>43</td></tr><tr><th scope="row">prompt_len</th><td>43</td></tr><tr><th scope="row">reply_len</th><td>10</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>训练和推理用了两套 chat template</strong>。角色标记、空格、特殊 token 任一不一致，模型都会“突然变笨”，但 loss 看起来完全正常。</li>
@@ -346,5 +348,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

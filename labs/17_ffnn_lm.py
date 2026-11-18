@@ -218,6 +218,29 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：定长窗口模型的参数量随窗口长度增长。
+
+    与正文 [3] 同口径：同一个 FeedForwardLM 结构；
+    窗口越长，拼接后的输入越宽，fc1 的参数越多。
+    """
+    vocab_size = 100
+    embed_dim = 16
+    hidden_dim = 32
+    counts = {}
+    for context_len in (1, 2, 3, 4, 5):
+        model = FeedForwardLM(vocab_size, embed_dim, hidden_dim, context_len)
+        counts[str(context_len)] = sum(p.numel() for p in model.parameters())
+    return {
+        "id": chart_id or "window-vs-rnn",
+        "vocab_size": vocab_size,
+        "embed_dim": embed_dim,
+        "hidden_dim": hidden_dim,
+        "params_by_context": counts,
+        "default_context": 3,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `context_len` 从 `3` 改成 `2` / `1`"""
 EXPECT = """输入维度变小、参数量下降；`[2,3]` 的冲突让 loss 降不下去"""

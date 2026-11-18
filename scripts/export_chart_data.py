@@ -42,6 +42,17 @@ CHART_SOURCES = {
     "xor-hidden-layer": "labs/05_neuron.py",
     "activation-gradients": "labs/06_activation.py",
     "loss-logits-vs-prob": "labs/07_loss_function.py",
+    # B 组（ch11–ch32）
+    "ngram-window": "labs/10_ngram.py",
+    "ngram-smoothing": "labs/10_ngram.py",
+    "embedding-space": "labs/11_word_embedding.py",
+    "window-vs-rnn": "labs/17_ffnn_lm.py",
+    "grad-vanish-rnn": "labs/12_rnn_lstm.py",
+    "attention-weights": "labs/13_attention.py",
+    "attention-heatmap": "labs/13_attention.py",
+    "multihead-weights": "labs/19_multihead_attention.py",
+    "packing-bucketing": "labs/34_data_pipeline.py",
+    "sliding-window": "labs/21_sparse_attention.py",
 }
 
 
@@ -63,6 +74,122 @@ def load_lab(relative: str):
     return module
 
 
+# ---- 没有 lab 的图表：直接从生产代码推导 ----------------------------------
+# pretrain-shift / sft-loss-mask / sft-template-diff 的数据来自
+# llm_lab/data/prepare.py 的标签规则与 llm_lab/model/tokenizer.json 的真实分词；
+# kv-cache-growth 来自 llm_lab/model/architecture.py 的 LLMConfig。
+
+SFT_SAMPLE = [
+    {"role": "system", "content": "你是 MiniLLM-Lab 的助教。"},
+    {"role": "user", "content": "什么是梯度下降？"},
+    {"role": "assistant", "content": "沿梯度反方向走一步。"},
+]
+
+
+def _tokenizer():
+    """加载仓库自带的 tokenizer（与 labs/15 使用同一份）。"""
+    from transformers import AutoTokenizer
+
+    return AutoTokenizer.from_pretrained(str(ROOT / "llm_lab" / "model"))
+
+
+def _chat_ids(tokenizer, messages, add_generation_prompt=False) -> list[int]:
+    """apply_chat_template(tokenize=True) 返回 BatchEncoding，这里只取 input_ids。"""
+    encoded = tokenizer.apply_chat_template(
+        messages, tokenize=True, add_generation_prompt=add_generation_prompt
+    )
+    if hasattr(encoded, "keys") and "input_ids" in encoded:
+        return list(encoded["input_ids"])
+    return list(encoded)
+
+
+def build_pretrain_shift() -> dict:
+    """预训练的自监督信号：同一个序列左移一位，输入 x[:-1]、标签 x[1:]。"""
+    tokenizer = _tokenizer()
+    text = "人工智能将改变世界。"
+    ids = tokenizer(text, add_special_tokens=False).input_ids
+    # 逐 id 解码成可读片段：convert_ids_to_tokens 给的是字节级占位符，会显示成乱码。
+    pieces = [tokenizer.decode([token_id]) for token_id in ids]
+    return {
+        "id": "pretrain-shift",
+        "text": text,
+        "tokens": pieces,
+        "input_ids": ids,
+        "x": ids[:-1],
+        "y": ids[1:],
+        "shift": 1,
+    }
+
+
+def build_sft_loss_mask() -> dict:
+    """SFT：只对 assistant 回复计算 loss，system 与 user 段 label 置 -100。
+
+    规则与 prepare.py 一致：prompt 的 token 记 -100，新增的回复 token 记原 id。
+    """
+    tokenizer = _tokenizer()
+    prompt_ids = _chat_ids(tokenizer, SFT_SAMPLE[:-1], add_generation_prompt=True)
+    full_ids = _chat_ids(tokenizer, SFT_SAMPLE)
+    labels = [-100] * len(prompt_ids) + full_ids[len(prompt_ids) :]
+    return {
+        "id": "sft-loss-mask",
+        "tokens": [tokenizer.decode([token_id]) for token_id in full_ids],
+        "ids": full_ids,
+        "labels": labels,
+        "prompt_len": len(prompt_ids),
+        "reply_len": len(full_ids) - len(prompt_ids),
+        "ignore_index": -100,
+    }
+
+
+def build_sft_template_diff() -> dict:
+    """模板差值法：整句一次前向，prompt 段 label=-100，只在助手段计 loss。"""
+    tokenizer = _tokenizer()
+    full_ids = _chat_ids(tokenizer, SFT_SAMPLE)
+    prompt_ids = _chat_ids(tokenizer, SFT_SAMPLE[:-1], add_generation_prompt=True)
+    labels = [-100] * len(prompt_ids) + full_ids[len(prompt_ids) :]
+    counted = sum(1 for value in labels if value != -100)
+    return {
+        "id": "sft-template-diff",
+        "full_len": len(full_ids),
+        "prompt_len": len(prompt_ids),
+        "reply_len": len(full_ids) - len(prompt_ids),
+        "counted": counted,
+        "ignored": len(labels) - counted,
+        "labels": labels,
+    }
+
+
+def build_kv_cache_growth() -> dict:
+    """KV Cache 随生成步数增长：每 token 的字节数来自 LLMConfig 真实配置。"""
+    from llm_lab.model.architecture import LLMConfig
+
+    config = LLMConfig()
+    # 每 token 的 KV：K 与 V 各 num_layers × num_kv_heads × head_dim 个元素。
+    elements = 2 * config.num_layers * config.num_kv_heads * config.head_dim
+    bytes_fp16 = elements * 2
+    seq_points = list(range(0, config.max_seq_len + 1, 32))
+    curve = [[n, round(n * bytes_fp16 / 1024**2, 6)] for n in seq_points]
+    return {
+        "id": "kv-cache-growth",
+        "hidden_size": config.hidden_size,
+        "num_layers": config.num_layers,
+        "num_kv_heads": config.num_kv_heads,
+        "head_dim": config.head_dim,
+        "bytes_per_token": bytes_fp16,
+        "max_seq_len": config.max_seq_len,
+        "curve": curve,
+        "at_full": round(config.max_seq_len * bytes_fp16 / 1024**2, 6),
+    }
+
+
+BUILT_CHARTS = {
+    "pretrain-shift": build_pretrain_shift,
+    "sft-loss-mask": build_sft_loss_mask,
+    "sft-template-diff": build_sft_template_diff,
+    "kv-cache-growth": build_kv_cache_growth,
+}
+
+
 def collect() -> dict[str, dict]:
     """跑一遍所有 lab 的 chart_data()，收集图表数据。
 
@@ -79,6 +206,8 @@ def collect() -> dict[str, dict]:
         # 真实 TypeError 也吞掉，变成"看起来能跑"的错误数据。
         takes_id = bool(inspect.signature(hook).parameters)
         payload[chart_id] = hook(chart_id) if takes_id else hook()
+    for chart_id, builder in sorted(BUILT_CHARTS.items()):
+        payload[chart_id] = builder()
     return payload
 
 
@@ -111,7 +240,7 @@ def check_all(payload: dict) -> list[str]:
                 "（跑 uv run python scripts/export_chart_data.py 重新生成）"
             )
     for path in sorted(DATA_DIR.glob("*.json")):
-        if path.stem not in CHART_SOURCES:
+        if path.stem not in CHART_SOURCES and path.stem not in BUILT_CHARTS:
             problems.append(f"数据快照没有登记对应的 lab：{path.relative_to(ROOT).as_posix()}")
     return problems
 

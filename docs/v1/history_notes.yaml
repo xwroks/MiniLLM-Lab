@@ -609,3 +609,8 @@
   date: null
   sha: null
   note: A 组 10 张坐标图接入 Three.js：变换/梯度/softmax/激活函数/异或
+
+- version: "1.26.74"
+  date: null
+  sha: null
+  note: B 组 15 张图表接入 Three.js：n-gram / 注意力 / 掩码 / KV Cache 等

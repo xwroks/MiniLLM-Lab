@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch13">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -211,9 +211,10 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/grad-vanish-rnn.svg" alt="RNN 梯度消失：权重连乘导致远距离梯度衰减，w=0.9 与 w=0.99 的对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">梯度 = 每步 <code>Wᵀ · 激活导数</code> 连乘：w=0.9 时 0.9^20≈0.12，w=0.99 要 100 步才开始疼。这就是 LSTM/GRU 用加法更新、残差给梯度开路的理由。</figcaption>
+<figure class="chart-figure" data-chart="grad-vanish-rnn" data-fallback="diagrams/grad-vanish-rnn.svg">
+  <div class="chart-stage" role="img" aria-label="RNN 梯度消失：权重连乘导致远距离梯度衰减，w=0.9 与 w=0.99 的对比"></div>
+  <noscript><img src="diagrams/grad-vanish-rnn.svg" alt="RNN 梯度消失：权重连乘导致远距离梯度衰减，w=0.9 与 w=0.99 的对比"></noscript>
+  <figcaption>图 13-2　RNN 的梯度消失：每步都乘一次权重，w=0.9 时 50 步后只剩 0.00515、100 步后只剩 0.0000266。</figcaption>
 </figure>
 <figure style="margin:24px 0;text-align:center">
   <img src="diagrams/gru-vs-lstm.svg" alt="GRU 与 LSTM 的门结构对比：参数少约 25% vs 多一条长期记忆通道" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
@@ -383,5 +384,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

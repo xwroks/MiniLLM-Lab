@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch12">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,10 +90,11 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>词向量（Embedding）</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及词向量（Embedding）怎么解决</li><li>知道为什么要给词向量做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><figure style="margin:24px 0;text-align:center">
-<img src="diagrams/embedding-space.svg" alt="one-hot 与词向量在语义空间里的对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">one-hot 只知道「是不是这个词」，词向量让意思相近的词在空间里靠近：「国王 − 男人」与「女王 − 女人」指向同一个方向</figcaption>
-</figure>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>词向量（Embedding）</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及词向量（Embedding）怎么解决</li><li>知道为什么要给词向量做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><figure class="chart-figure" data-chart="embedding-space" data-fallback="diagrams/embedding-space.svg">
+  <div class="chart-stage" role="img" aria-label="one-hot 与词向量在语义空间里的对比"></div>
+  <noscript><img src="diagrams/embedding-space.svg" alt="one-hot 与词向量在语义空间里的对比"></noscript>
+  <figcaption>图 12-1　训练前的 embedding 只是一张 1000×64 的随机查找表：每个 token 落在一个随机方向，还没有语义。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">hidden_size</th><td>64</td></tr><tr><th scope="row">params</th><td>64000</td></tr><tr><th scope="row">vocab_size</th><td>1000</td></tr></tbody></table></details></figure>
 <h3>开场问题</h3>
 <p>N-gram用one-hot编码表示词——每个词是一个很长的向量，只有一个位置是1，其余是0。但「猫」和「狗」的one-hot向量完全不同，点积为0——模型完全不知道它们都是动物。怎么让模型知道词和词之间的语义关系？为什么「国王 − 男人 + 女人」会得到「女王」？</p>
 <h3>最小方案：One-hot编码</h3>
@@ -319,5 +320,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

@@ -1,0 +1,2 @@
+window.LLMLabChartData = window.LLMLabChartData || {};
+window.LLMLabChartData["ngram-smoothing"] = {"bigram_next": {"吃": 2, "苹果": 1}, "corpus": ["我", "喜欢", "吃", "苹果", "我", "喜欢", "吃", "香蕉", "他", "喜欢", "苹果"], "id": "ngram-smoothing", "smoothing": {"add_one": [0.333333, 0.222222, 0.111111, 0.111111], "candidates": ["吃", "苹果", "香蕉", "梨"], "counts": [2, 1, 0, 0], "raw": [0.666667, 0.333333, 0.0, 0.0]}, "trigram_next": {"苹果": 1, "香蕉": 1}, "unigram": {"他": 1, "吃": 2, "喜欢": 3, "我": 2, "苹果": 2, "香蕉": 1}, "vocab_size": 6};

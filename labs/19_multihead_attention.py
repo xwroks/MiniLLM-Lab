@@ -120,6 +120,54 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：两个头的注意力权重，以及每行的熵。
+
+    与正文 [2][3] 同口径：同一套 seed 与「头 0 看前一个词、头 1 看第一个词」的注入；
+    熵越大说明这个位置把注意力摊得越开。
+    """
+    tokens = ["它", "太", "累", "了"]
+    hidden = 8
+    num_heads = 2
+    head_dim = hidden // num_heads
+    torch.manual_seed(0)
+    x = torch.randn(len(tokens), hidden)
+    torch.manual_seed(1)
+    wq = torch.randn(num_heads, hidden, head_dim)
+    wk = torch.randn(num_heads, hidden, head_dim)
+    wv = torch.randn(num_heads, hidden, head_dim)
+    q = torch.einsum("th,nhd->ntd", x, wq)
+    k = torch.einsum("th,nhd->ntd", x, wk)
+    _v = torch.einsum("th,nhd->ntd", x, wv)
+    with torch.no_grad():
+        q[0] = k[0].roll(1, dims=0)
+        q[0, 0] = k[0, 0]
+        q[1] = k[1][0].expand_as(q[1])
+    weights = attention_weights(q, k)
+
+    def entropy(row: torch.Tensor) -> float:
+        safe = row.clamp_min(1e-12)
+        return float(-(row * safe.log()).sum().item())
+
+    heads = []
+    for head in range(num_heads):
+        matrix = weights[head]
+        heads.append(
+            {
+                "name": f"头 {head}",
+                "matrix": [[round(float(v), 6) for v in row] for row in matrix.tolist()],
+                "entropy": [round(entropy(row), 6) for row in matrix],
+            }
+        )
+    return {
+        "id": chart_id or "multihead-weights",
+        "tokens": tokens,
+        "heads": heads,
+        "num_heads": num_heads,
+        "head_dim": head_dim,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `num_heads` 从 `2` 改成 `4`"""
 EXPECT = """每个头维度变小，模式更分散"""

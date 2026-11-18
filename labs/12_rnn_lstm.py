@@ -150,6 +150,23 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：RNN 梯度随步数指数衰减。
+
+    与正文 [3] 同口径：每步乘以 w，梯度 = w^steps。
+    """
+    steps = list(range(1, 201))
+    decays = {}
+    for w in (0.5, 0.9, 0.99):
+        decays[f"w{w}"] = [[n, float(w**n)] for n in steps]
+    return {
+        "id": chart_id or "grad-vanish-rnn",
+        "steps": steps,
+        "decays": decays,
+        "milestones": {str(n): {f"w{w}": float(w**n) for w in (0.9, 0.99)} for n in (10, 50, 100)},
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把衰减系数 `w` 从 `0.9` 改成 `0.99`"""
 EXPECT = """200 步后剩余梯度从约 1e-9 变成约 0.13，梯度消失被显著缓解"""

@@ -118,9 +118,10 @@ uv run python labs/17_ffnn_lm.py
 
 FFNN 语言模型第一次把「数组合」变成「学表示」：连续词向量让没见过的组合也能分到概率，共享参数让模型规模不再随 n 指数膨胀。但它只是把窗口从 n 个词挪到了 n−1 个词，看多远的问题原封不动。正是这个缺口，把语言模型推向了 RNN，再推向注意力。
 
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/window-vs-rnn.svg" alt="定长窗口、RNN 隐藏状态与注意力三种用历史方式的代价对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">三条路都在解决「如何把变长历史用进当前预测」：窗口是参数、RNN 是串行、注意力是显存；窗口越大越可能看到先行词，但参数随 k 增长。</figcaption>
+<figure class="chart-figure" data-chart="window-vs-rnn" data-fallback="../diagrams/window-vs-rnn.svg">
+  <div class="chart-stage" role="img" aria-label="定长窗口、RNN 隐藏状态与注意力三种用历史方式的代价对比"></div>
+  <noscript><img src="../diagrams/window-vs-rnn.svg" alt="定长窗口、RNN 隐藏状态与注意力三种用历史方式的代价对比"></noscript>
+  <figcaption>图 12B-1　定长窗口的代价：窗口从 1 加到 5，参数量从 5444 涨到 7492——但再长也看不到窗口外的词。</figcaption>
 </figure>
 
 ## 常见错误

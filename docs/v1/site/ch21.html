@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch21">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -242,10 +242,11 @@ uv run python labs/21_sparse_attention.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/kv-cache-growth.svg" alt="KV Cache 随生成步数逐步追加，权重不变、显存线性增长" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">每生成一个 token，KV 追加一格；不增长的是权重。KV Cache 用显存换时间：不做的话每步都要重算整段前缀。并发 × 长度共同决定显存。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="kv-cache-growth" data-fallback="diagrams/kv-cache-growth.svg">
+  <div class="chart-stage" role="img" aria-label="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></div>
+  <noscript><img src="diagrams/kv-cache-growth.svg" alt="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></noscript>
+  <figcaption>图 21-2　KV Cache 随生成步数线性增长：每 token 8192 字节，512 个 token 时 4 MB，权重不变。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">at_full</th><td>4</td></tr><tr><th scope="row">bytes_per_token</th><td>8192</td></tr><tr><th scope="row">head_dim</th><td>64</td></tr><tr><th scope="row">hidden_size</th><td>512</td></tr><tr><th scope="row">max_seq_len</th><td>512</td></tr><tr><th scope="row">num_kv_heads</th><td>4</td></tr><tr><th scope="row">num_layers</th><td>8</td></tr></tbody></table><table><caption>curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>32</td><td>0.25</td></tr><tr><td>64</td><td>0.5</td></tr><tr><td>96</td><td>0.75</td></tr><tr><td>128</td><td>1</td></tr><tr><td>160</td><td>1.25</td></tr><tr><td>192</td><td>1.5</td></tr><tr><td>224</td><td>1.75</td></tr><tr><td>256</td><td>2</td></tr><tr><td>288</td><td>2.25</td></tr><tr><td>320</td><td>2.5</td></tr><tr><td>352</td><td>2.75</td></tr><tr><td>384</td><td>3</td></tr><tr><td>416</td><td>3.25</td></tr><tr><td>448</td><td>3.5</td></tr><tr><td>480</td><td>3.75</td></tr><tr><td>512</td><td>4</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>把 <code>finish_reason=length</code> 当成正常结束</strong>。回答其实被截断了，前端却当完整答案展示，用户会以为模型说完了。</li>
@@ -412,5 +413,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

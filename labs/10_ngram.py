@@ -153,6 +153,46 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：Unigram / Bigram / Trigram 的统计与平滑对照。
+
+    口径与正文 [2][3][4] 一致：同一份语料、同一套计数；
+    平滑用正文说的「加 1 平滑」：(count + 1) / (总数 + 词表大小)。
+    """
+    corpus = ["我", "喜欢", "吃", "苹果", "我", "喜欢", "吃", "香蕉", "他", "喜欢", "苹果"]
+    unigram = defaultdict(int)
+    for word in corpus:
+        unigram[word] += 1
+    bigram = defaultdict(lambda: defaultdict(int))
+    for i in range(len(corpus) - 1):
+        bigram[corpus[i]][corpus[i + 1]] += 1
+    trigram = defaultdict(lambda: defaultdict(int))
+    for i in range(len(corpus) - 2):
+        trigram[(corpus[i], corpus[i + 1])][corpus[i + 2]] += 1
+
+    vocab = len(unigram)
+    after = ["吃", "苹果", "香蕉", "梨"]  # 「梨」是语料里没出现过的候选
+    counts = [bigram["喜欢"].get(word, 0) for word in after]
+    total = sum(bigram["喜欢"].values())
+    raw = [count / total for count in counts]
+    add_one = [(count + 1) / (total + vocab) for count in counts]
+
+    return {
+        "id": chart_id or "ngram-window",
+        "corpus": corpus,
+        "unigram": dict(unigram),
+        "bigram_next": dict(bigram["喜欢"]),
+        "trigram_next": dict(trigram[("喜欢", "吃")]),
+        "vocab_size": vocab,
+        "smoothing": {
+            "candidates": after,
+            "counts": counts,
+            "raw": [round(value, 6) for value in raw],
+            "add_one": [round(value, 6) for value in add_one],
+        },
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """在 `corpus` 末尾追加 `"我", "喜欢", "吃", "梨"` 四个词"""
 EXPECT = """Bigram/Trigram 概率表变化，稀疏性仍在"""

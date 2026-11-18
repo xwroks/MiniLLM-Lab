@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch14">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -211,10 +211,11 @@
 <span class="n">output</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">V</span>  <span class="c1"># 加权求和</span></code></pre>
 </div><p>自注意力三步：算分数（Q·K）、归一化（softmax）、加权求和（×V）。每个词都能直接看到所有其他词，不需要逐个传递——这就是 Transformer 能并行处理的原因。</p>
 <div class="code-ref">对应代码：labs/13_attention.py、experiments/01_with_vs_without_attention.py</div>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/attention-weights.svg" alt="注意力权重动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：「它」把 67% 的注意力给小猫、33% 给马路</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="attention-weights" data-fallback="diagrams/attention-weights.svg">
+  <div class="chart-stage" role="img" aria-label="注意力权重动画"></div>
+  <noscript><img src="diagrams/attention-weights.svg" alt="注意力权重动画"></noscript>
+  <figcaption>图 14-1　「它」这一行把注意力分给所有词，权重和为 1；随机初始化时还没有明显偏向「猫」。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">its_index</th><td>4</td></tr></tbody></table><table><caption>matrix</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0.948707</td><td>0.04336</td><td>0.005594</td><td>0</td><td>0.001628</td><td>0.000192</td><td>0.000519</td></tr><tr><td>0.999084</td><td>1.4e-05</td><td>0.000888</td><td>0</td><td>1e-06</td><td>2e-06</td><td>1.1e-05</td></tr><tr><td>0.066465</td><td>0.026769</td><td>0.101598</td><td>0.643974</td><td>0.008361</td><td>0.068823</td><td>0.08401</td></tr><tr><td>0.000402</td><td>2e-06</td><td>0.006921</td><td>0.983051</td><td>2.7e-05</td><td>0.003197</td><td>0.006401</td></tr><tr><td>7e-06</td><td>0.000761</td><td>0.000451</td><td>0.973225</td><td>0.006976</td><td>0.013979</td><td>0.004601</td></tr><tr><td>0.003176</td><td>0.002172</td><td>0.024902</td><td>0.865825</td><td>0.009563</td><td>0.048374</td><td>0.045987</td></tr><tr><td>0.000344</td><td>0.000255</td><td>0.003872</td><td>0.979916</td><td>0.000316</td><td>0.008052</td><td>0.007245</td></tr></tbody></table></details></figure>
 <p><a href="demos/attention.html">打开注意力热力图 →</a></p>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/multihead-split.svg" alt="多头注意力动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
@@ -231,14 +232,16 @@ uv run python experiments/01_with_vs_without_attention.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看单头/多头权重，以及有无注意力的复制成功率对比。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/attention-heatmap.svg" alt="5×5 注意力权重矩阵：行是 query、列是 key，上三角被因果掩码挡住" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">矩阵每行和为 1（softmax 的结果），上三角为灰表示被因果掩码挡住。形状是「长度×长度」，也是长上下文显存涨得快的直接原因。</figcaption>
-</figure>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/multihead-weights.svg" alt="多头注意力：三个头关注不同关系，最后拼接并经 W_O 投影回 d 维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">每个头的 Q/K/V 各有一组自己的投影，同一个 token 在不同头里被问不同问题；总计算量与单头 d² 相当，头数是超参数。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="attention-heatmap" data-fallback="diagrams/attention-heatmap.svg">
+  <div class="chart-stage" role="img" aria-label="5×5 注意力权重矩阵：行是 query、列是 key，上三角被因果掩码挡住"></div>
+  <noscript><img src="diagrams/attention-heatmap.svg" alt="5×5 注意力权重矩阵：行是 query、列是 key，上三角被因果掩码挡住"></noscript>
+  <figcaption>图 14-2　注意力权重矩阵：行是 query、列是 key，每行权重之和都是 1。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">its_index</th><td>4</td></tr></tbody></table><table><caption>matrix</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0.948707</td><td>0.04336</td><td>0.005594</td><td>0</td><td>0.001628</td><td>0.000192</td><td>0.000519</td></tr><tr><td>0.999084</td><td>1.4e-05</td><td>0.000888</td><td>0</td><td>1e-06</td><td>2e-06</td><td>1.1e-05</td></tr><tr><td>0.066465</td><td>0.026769</td><td>0.101598</td><td>0.643974</td><td>0.008361</td><td>0.068823</td><td>0.08401</td></tr><tr><td>0.000402</td><td>2e-06</td><td>0.006921</td><td>0.983051</td><td>2.7e-05</td><td>0.003197</td><td>0.006401</td></tr><tr><td>7e-06</td><td>0.000761</td><td>0.000451</td><td>0.973225</td><td>0.006976</td><td>0.013979</td><td>0.004601</td></tr><tr><td>0.003176</td><td>0.002172</td><td>0.024902</td><td>0.865825</td><td>0.009563</td><td>0.048374</td><td>0.045987</td></tr><tr><td>0.000344</td><td>0.000255</td><td>0.003872</td><td>0.979916</td><td>0.000316</td><td>0.008052</td><td>0.007245</td></tr></tbody></table></details></figure>
+<figure class="chart-figure" data-chart="multihead-weights" data-fallback="diagrams/multihead-weights.svg">
+  <div class="chart-stage" role="img" aria-label="多头注意力：三个头关注不同关系，最后拼接并经 W_O 投影回 d 维"></div>
+  <noscript><img src="diagrams/multihead-weights.svg" alt="多头注意力：三个头关注不同关系，最后拼接并经 W_O 投影回 d 维"></noscript>
+  <figcaption>图 14-3　两个头各看各的：头 0 盯前一个词、头 1 盯第一个词，同样的位置熵完全不同。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">head_dim</th><td>4</td></tr><tr><th scope="row">num_heads</th><td>2</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>忘记除以 <code>√d_k</code></strong>。维度一大，点积方差急剧增大，softmax 接近 one-hot，梯度几乎消失。</li>
@@ -406,5 +409,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

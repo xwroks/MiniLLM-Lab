@@ -148,6 +148,39 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：滑动窗口的注意力掩码与 O(n²) 显存账单。
+
+    与正文 [1] 同口径：同一组序列长度、同一个 window=64 的显存公式；
+    掩码矩阵用同一个 sliding_window_weights（窗口在序列上滑动）。
+    """
+    seq_len = 8
+    window = 3
+    torch.manual_seed(0)
+    query = torch.randn(seq_len, 4)
+    key = torch.randn(seq_len, 4)
+    weights = sliding_window_weights(query, key, window)
+    costs = []
+    for n in (128, 512, 2048, 8192):
+        full_mb = n * n * 2 / 1024**2
+        window_mb = n * 64 * 2 / 1024**2
+        costs.append(
+            {
+                "n": n,
+                "full_mb": round(full_mb, 6),
+                "window_mb": round(window_mb, 6),
+                "saved": round(1 - window_mb / full_mb, 6),
+            }
+        )
+    return {
+        "id": chart_id or "sliding-window",
+        "seq_len": seq_len,
+        "window": window,
+        "matrix": [[round(float(v), 6) for v in row] for row in weights.tolist()],
+        "costs": costs,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把窗口从 `3` 改成 `6`"""
 EXPECT = """带状区域变宽，显存/计算增加"""

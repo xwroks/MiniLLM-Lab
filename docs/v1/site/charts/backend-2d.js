@@ -113,8 +113,9 @@
     function addBar(points, color, fraction, scale) {
       points.forEach(function (point) {
         /* 第 4 个元素才是宽度：第 3 个留给标签文字（与 point 的约定一致）。 */
+        /* 宽度按"1 个数据单位"打折：0.6 表示占 60% 的格位。 */
         var width = (typeof point[3] === "number" ? point[3] : 0.6)
-          * (scale.x(1) - scale.x(0)) / 10;
+          * (scale.x(1) - scale.x(0));
         var top = scale.y(point[1]);
         var bottom = scale.y(0);
         var height = Math.abs(bottom - top) * fraction;
@@ -204,8 +205,9 @@
     function addCells(cells, color, fraction, scale) {
       var rows = cells.rows.length;
       var cols = cells.cols.length;
-      var cellWidth = (scale.x(1) - scale.x(0)) / Math.max(cols, 1);
-      var cellHeight = (scale.y(0) - scale.y(1)) / Math.max(rows, 1);
+      /* 一个格子就是 1 个数据单位——别再按行列数除一次，否则会变成细条。 */
+      var cellWidth = scale.x(1) - scale.x(0);
+      var cellHeight = scale.y(0) - scale.y(1);
       var flat = [];
       cells.values.forEach(function (row) { flat = flat.concat(row); });
       var max = Math.max.apply(null, flat.concat([0]));
@@ -223,7 +225,12 @@
           var t = max === min ? 0 : (value - min) / (max - min);
           var geometry = new THREE.PlaneGeometry(cellWidth * 0.94, cellHeight * 0.94);
           var material = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
-          material.color.setHSL(0.58 - 0.58 * t, 0.62, 0.88 - 0.32 * t);
+          if (t <= 1e-9) {
+            /* 零值（例如被掩码挡住的位置）画成近白底：让"带"之外的空白一眼可辨。 */
+            material.color.setHex(0xEDF0F5);
+          } else {
+            material.color.setHSL(0.58 - 0.58 * t, 0.62, 0.88 - 0.32 * t);
+          }
           var cell = new THREE.Mesh(geometry, material);
           cell.position.set(scale.x(c + 0.5), scale.y(rows - r - 0.5), 0);
           scene.add(cell);
@@ -265,9 +272,19 @@
       if (spec.title) {
         overlay.appendChild(el("div", "chart-title", spec.title));
       }
-      xTicks.forEach(function (tick) {
-        var label = el("span", "chart-tick", core.formatNumber(tick, 3));
-        label.style.left = scale.x(tick) + "px";
+      /* 有分类标签时不再画数字刻度：两套标在同一根轴上会互相压盖。 */
+      if (!(xAxis.marks && xAxis.marks.length)) {
+        xTicks.forEach(function (tick) {
+          var label = el("span", "chart-tick", core.formatNumber(tick, 3));
+          label.style.left = scale.x(tick) + "px";
+          label.style.top = area.y1 + 8 + "px";
+          overlay.appendChild(label);
+        });
+      }
+      /* 分类轴：用文字标签替代数字刻度（例如「吃 / 苹果 / 香蕉」）。 */
+      (xAxis.marks || []).forEach(function (item) {
+        var label = el("span", "chart-tick chart-tick-category", item.text);
+        label.style.left = scale.x(item.at) + "px";
         label.style.top = area.y1 + 8 + "px";
         overlay.appendChild(label);
       });
@@ -343,8 +360,11 @@
           /* 贴边收拢：气泡别被容器的 overflow 裁掉。 */
           var left = scale.x(point[0]) + 12;
           var top = scale.y(point[1]) - 12;
+          /* 上边界要让开标题，否则气泡会压在标题上。 */
+          var minTop = spec.title ? 44 : 6;
           bubble.style.left = Math.max(6, Math.min(left, width - bubble.offsetWidth - 6)) + "px";
-          bubble.style.top = Math.max(6, Math.min(top, height - bubble.offsetHeight - 6)) + "px";
+          bubble.style.top =
+            Math.max(minTop, Math.min(top, height - bubble.offsetHeight - 6)) + "px";
         }
       });
     }

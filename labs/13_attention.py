@@ -130,6 +130,35 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：attention 权重矩阵与「它」那一行。
+
+    与正文 [2][3] 同口径：同一个 seed、同一个 simple_attention；
+    矩阵是随机初始化后的真实权重（正文也说明「没有经过训练」）。
+    """
+    torch.manual_seed(42)
+    seq_len = 7
+    d_model = 4
+    x = torch.randn(seq_len, d_model)
+    W_q = torch.randn(d_model, d_model)
+    W_k = torch.randn(d_model, d_model)
+    W_v = torch.randn(d_model, d_model)
+    Q = x @ W_q
+    K = x @ W_k
+    V = x @ W_v
+    _, weights = simple_attention(Q, K, V)
+    words = ["猫", "坐", "在", "垫", "它", "很", "软"]
+    its_index = 4
+    return {
+        "id": chart_id or "attention-heatmap",
+        "words": words,
+        "matrix": [[round(float(v), 6) for v in row] for row in weights.tolist()],
+        "its_index": its_index,
+        "its_weights": [round(float(v), 6) for v in weights[its_index].tolist()],
+        "sums": [round(float(v), 6) for v in weights.sum(dim=-1).tolist()],
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """去掉 `√d` 缩放"""
 EXPECT = """权重更尖，softmax 更饱和"""

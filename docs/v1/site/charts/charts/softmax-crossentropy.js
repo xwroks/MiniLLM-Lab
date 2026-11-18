@@ -9,7 +9,8 @@
     data: "softmax-crossentropy",
     title: "分数 → 概率 → 交叉熵",
     axes: {
-      x: { label: "词表序号（0=苹果）", min: -0.5, max: 3.5, ticks: 5 },
+      x: { label: "词表序号（0=苹果）", min: -0.5, max: 3.5, ticks: 5,
+        marks: [{ at: 0, text: "苹果" }, { at: 1, text: "香蕉" }, { at: 2, text: "西瓜" }, { at: 3, text: "石头" }] },
       y: { label: "softmax 概率", min: 0, max: 0.7, ticks: 5 },
     },
     teaching:

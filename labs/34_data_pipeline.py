@@ -189,6 +189,34 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：随机取样与长度分桶的 padding 比例。
+
+    与正文 [4] 同口径：同一份数据、同一个 SEQ_BATCH、同一个 padding_ratio。
+    """
+    raw = build_raw()
+    unique = dedupe(raw)
+    first = shuffled(unique, SEED)
+    lengths = []
+    for record in first:
+        lengths.append(len(tokenize(normalize(record))))
+    random_order = list(range(len(lengths)))
+    random.Random(SEED).shuffle(random_order)
+    random_ratio = padding_ratio(lengths, random_order)
+    bucket_ratio = padding_ratio(lengths, sorted(range(len(lengths)), key=lambda i: lengths[i]))
+    bucket_sizes = sorted(lengths)
+    return {
+        "id": chart_id or "packing-bucketing",
+        "records": len(lengths),
+        "seq_batch": SEQ_BATCH,
+        "random_ratio": round(random_ratio, 6),
+        "bucket_ratio": round(bucket_ratio, 6),
+        "min_len": min(lengths),
+        "max_len": max(lengths),
+        "bucket_samples": bucket_sizes[:40],
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 `SEQ_BATCH` 从 `8` 改成 `2`"""
 EXPECT = """随机取样与分桶的 padding 差距发生变化"""

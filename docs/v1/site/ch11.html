@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch11">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.74</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -94,10 +94,11 @@
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic10">基础卷 B10：语言模型三级跳</a>，建立 N-gram → 词向量 → RNN 的整体印象再回来。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/ngram-window.svg" alt="N-gram 固定窗口滑动，并统计下一个词的概率" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">N-gram 滑动窗口：窗口滑到哪，就用窗口里的词预测紧跟其后的那个词；窗口越大参数按词表幂次爆炸，而且大量组合在语料里根本没出现过</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="ngram-window" data-fallback="diagrams/ngram-window.svg">
+  <div class="chart-stage" role="img" aria-label="N-gram 固定窗口滑动，并统计下一个词的概率"></div>
+  <noscript><img src="diagrams/ngram-window.svg" alt="N-gram 固定窗口滑动，并统计下一个词的概率"></noscript>
+  <figcaption>图 11-1　N-gram 的固定窗口：同一段语料里，「喜欢」之后 2/3 是「吃」、1/3 是「苹果」；「梨」从未出现，窗口给不出任何信息。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">vocab_size</th><td>6</td></tr></tbody></table></details></figure>
 <h3>开场问题</h3>
 <p>语言模型的任务是：给定前面的词，预测下一个词。最朴素的想法是统计——在大量文本里数一下，「我吃」后面跟着「苹果」出现了多少次，跟着「汽车」出现了多少次，然后选出现最多的。这种完全靠统计的方法，能行吗？</p>
 <h3>最小方案：Unigram（只看当前词）</h3>
@@ -155,10 +156,11 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">统计 Unigram / Bigram / Trigram 概率表，查询条件概率，看数据稀疏与固定窗口的局限。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/ngram-smoothing.svg" alt="n-gram 计数模型的零概率问题，以及加一平滑与回退插值两种解法" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">原始 MLE 只要没出现过一次概率就是 0，整句概率被一个 0 抹成 0；加一平滑与回退插值都是让长尾不再是 0 的手段。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="ngram-smoothing" data-fallback="diagrams/ngram-smoothing.svg">
+  <div class="chart-stage" role="img" aria-label="n-gram 计数模型的零概率问题，以及加一平滑与回退插值两种解法"></div>
+  <noscript><img src="diagrams/ngram-smoothing.svg" alt="n-gram 计数模型的零概率问题，以及加一平滑与回退插值两种解法"></noscript>
+  <figcaption>图 11-2　加一平滑：给没见过的组合一个非零概率（「梨」从 0 涨到 0.1111），代价是压低见过的组合（「吃」从 0.6667 降到 0.3333）。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">vocab_size</th><td>6</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>不做平滑</strong>。没见过的组合概率为 0，整句概率乘起来也是 0，困惑度直接爆炸。</li>
@@ -323,5 +325,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

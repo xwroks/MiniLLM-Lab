@@ -13,6 +13,7 @@
 
 ### 变更
 
+- B 组 15 张图表接入 Three.js：n-gram / 注意力 / 掩码 / KV Cache 等
 - A 组 10 张坐标图接入 Three.js：变换/梯度/softmax/激活函数/异或
 - 教程坐标图改为 Three.js 图表：运行时 + 数据快照 + 5 张样板图 + 图表门禁 F16–F21
 - 新增 `docs/v1/charts/`：`core.js`（纯逻辑，Node 可测）、`runtime.js`（按需渲染、
