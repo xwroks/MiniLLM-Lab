@@ -137,6 +137,29 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：y=x² 上三种学习率的下降轨迹。
+
+    与正文 [2][3][4] 同口径：同样的起点 x=3、同样用 ``x -= lr * 2x`` 更新。
+    """
+    curve = [[round(x / 20, 6), round((x / 20) ** 2, 6)] for x in range(-60, 61)]
+    runs = {}
+    for lr in (0.05, 0.2, 0.9):
+        x = 3.0
+        trail = [[round(x, 6), round(x * x, 6)]]
+        for _ in range(10):
+            x -= lr * 2 * x
+            trail.append([round(x, 6), round(x * x, 6)])
+        runs[f"lr{lr}"] = trail
+    return {
+        "id": chart_id or "gradient-descent",
+        "curve": curve,
+        "runs": runs,
+        "start": [3.0, 9.0],
+        "steps": 10,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把第 [4] 段的 `lr = 0.9` 改成 `1.1`"""
 EXPECT = """步长因子 `1-2·lr` 变成 -1.2，x 震荡且幅度越来越大（发散）"""

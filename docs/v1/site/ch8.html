@@ -13,7 +13,7 @@
 <body data-chapter="ch8">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -168,10 +168,11 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE、MAE 与交叉熵在同一批预测上的数值，看谁罚得更重。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/loss-logits-vs-prob.svg" alt="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">分类用交叉熵的原因在梯度：<code>softmax + CE</code> 的梯度是线性的 <code>p − y</code>，错得越离谱修正越大；<code>sigmoid + MSE</code> 的梯度含 <code>p(1−p)</code>，最该学的时候学不动。</figcaption>
-</figure>
+<figure class="chart-figure" data-chart="loss-logits-vs-prob" data-fallback="diagrams/loss-logits-vs-prob.svg">
+  <div class="chart-stage" role="img" aria-label="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></div>
+  <noscript><img src="diagrams/loss-logits-vs-prob.svg" alt="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></noscript>
+  <figcaption>图 8-2　同样的错误，谁的梯度更大：交叉熵梯度是 |p−y|，MSE 的被 sigmoid 导数压到约 0.296 峰值。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">target</th><td>1</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>
 <li><strong>回归用交叉熵、分类用 MSE</strong>。损失和输出层不匹配，梯度会很小甚至方向错误。</li>

@@ -56,6 +56,11 @@
   color: #1A1F2E;
 }
 
+.chart-axis-label-y {
+  transform: translate(-50%, -50%) rotate(-90deg);
+  transform-origin: center;
+}
+
 .chart-legend-item {
   display: flex;
   align-items: center;

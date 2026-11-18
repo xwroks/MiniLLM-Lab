@@ -117,11 +117,11 @@
         gridGeometry, new THREE.LineBasicMaterial({ color: GRID })
       ));
 
-      /* 轴标题放在轴的末端外侧。 */
+      /* 轴标题放在轴的中段外侧：末端会和数据点、点标签撞在一起。 */
       var tips = {
-        x: toWorld(1.18, 0, 0),
-        y: toWorld(0, 1.18, 0),
-        z: toWorld(0, 0, 1.18),
+        x: toWorld(0, -1.2, -1),
+        y: toWorld(-1.2, 0, -1),
+        z: toWorld(0, 0, 1.2),
       };
       ["x", "y", "z"].forEach(function (name) {
         var label = el("span", "chart-axis-label", spec.axes[name].label);

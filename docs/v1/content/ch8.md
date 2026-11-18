@@ -142,9 +142,10 @@ uv run python labs/07_loss_function.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE、MAE 与交叉熵在同一批预测上的数值，看谁罚得更重。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/loss-logits-vs-prob.svg" alt="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">分类用交叉熵的原因在梯度：`softmax + CE` 的梯度是线性的 `p − y`，错得越离谱修正越大；`sigmoid + MSE` 的梯度含 `p(1−p)`，最该学的时候学不动。</figcaption>
+<figure class="chart-figure" data-chart="loss-logits-vs-prob" data-fallback="../diagrams/loss-logits-vs-prob.svg">
+  <div class="chart-stage" role="img" aria-label="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></div>
+  <noscript><img src="../diagrams/loss-logits-vs-prob.svg" alt="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></noscript>
+  <figcaption>图 8-2　同样的错误，谁的梯度更大：交叉熵梯度是 |p−y|，MSE 的被 sigmoid 导数压到约 0.296 峰值。</figcaption>
 </figure>
 
 ## 常见错误

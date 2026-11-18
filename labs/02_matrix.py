@@ -148,6 +148,58 @@ if __name__ == "__main__":
     main()
 
 
+# 单位方格（首尾闭合）：矩阵变换画图时，用它看"空间被怎么拉伸"。
+UNIT_SQUARE = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]]
+
+
+def _transform(matrix: list[list[float]], points: list[list[float]]) -> list[list[float]]:
+    """用同一套矩阵乘法把一组点变换过去（与正文的 ``scale @ point`` 同源）。"""
+    mat = torch.tensor(matrix, dtype=torch.float64)
+    out = []
+    for point in points:
+        vec = mat @ torch.tensor(point, dtype=torch.float64)
+        out.append([round(float(vec[0]), 6), round(float(vec[1]), 6)])
+    return out
+
+
+def _det(matrix: list[list[float]]) -> float:
+    return round(matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0], 6)
+
+
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：单位方格在缩放 / 剪切 / 旋转 / 复合变换下的像。
+
+    口径与正文 [3][4] 一致：同一套矩阵、同一次乘法；行列式用同一公式算。
+    """
+    import math
+
+    angle = math.pi / 4
+    rotate = [
+        [math.cos(angle), -math.sin(angle)],
+        [math.sin(angle), math.cos(angle)],
+    ]
+    scale = [[2.0, 0.0], [0.0, 3.0]]
+    shear = [[1.0, 1.0], [0.0, 1.0]]
+    composite = [[2.0, 2.0], [0.0, 3.0]]  # 先剪切后缩放：scale @ shear
+
+    transforms = {
+        "scale": {"name": "缩放", "matrix": scale},
+        "shear": {"name": "剪切", "matrix": shear},
+        "rotate": {"name": "旋转", "matrix": rotate},
+        "composite": {"name": "先剪切再缩放", "matrix": composite},
+    }
+    for item in transforms.values():
+        item["image"] = _transform(item["matrix"], UNIT_SQUARE)
+        item["det"] = _det(item["matrix"])
+
+    return {
+        "id": chart_id or "matrix-transform",
+        "original": UNIT_SQUARE,
+        "transforms": transforms,
+        "rotate_deg": 45,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把缩放矩阵改成 `[[1,0],[0,1]]`"""
 EXPECT = """图形不再变化（单位矩阵）"""

@@ -108,10 +108,11 @@ labs:
       3 维输入、4 维输出时，W 有 12 个权重，b 有 4 个偏置。</p>
     <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
     <p><strong>关键理解：</strong>两层线性层叠起来仍是线性变换，必须加激活函数才能拟合非线性。</p>
-    <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/matrix-transform.svg" alt="矩阵乘法的几何含义：线性变换把空间拉伸或旋转" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">矩阵乘法就是一次线性变换：把向量拉伸、旋转、投影</figcaption>
-        </figure>
+    <figure class="chart-figure" data-chart="matrix-transform" data-fallback="../diagrams/matrix-transform.svg">
+  <div class="chart-stage" role="img" aria-label="矩阵乘法的几何含义：线性变换把空间拉伸或旋转"></div>
+  <noscript><img src="../diagrams/matrix-transform.svg" alt="矩阵乘法的几何含义：线性变换把空间拉伸或旋转"></noscript>
+  <figcaption>图 3-1　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
+</figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li><span class="inline-code">nn.Linear(768, 3072)</span> 有多少参数？</li></ol>
       <details><summary>参考答案</summary><p>768×3072 + 3072 = 2,362,368。</p></details>

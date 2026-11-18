@@ -178,10 +178,11 @@ x.grad.zero_()  # 清空梯度，避免下一步累加
 
 <div class="code-ref">对应代码：labs/03_gradient.py</div>
       
-<figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/gradient-descent.svg" alt="梯度下降动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：球沿损失曲线下山，接近谷底时梯度自动变小</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="gradient-descent" data-fallback="../diagrams/gradient-descent.svg">
+  <div class="chart-stage" role="img" aria-label="梯度下降动画"></div>
+  <noscript><img src="../diagrams/gradient-descent.svg" alt="梯度下降动画"></noscript>
+  <figcaption>图 4-2　同一个起点 x=3：lr=0.05 十步仍离谷底很远，lr=0.2 稳定收敛，lr=0.9 在谷底两侧来回跳。</figcaption>
+</figure>
         
 [打开梯度下降演示 →](../site/demos/gradient.html)
 

@@ -13,7 +13,7 @@
 <body data-chapter="basics">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -159,10 +159,11 @@
       3 维输入、4 维输出时，W 有 12 个权重，b 有 4 个偏置。</p>
     <div class="code-block"><pre><code>uv run python labs/02_matrix.py</code></pre></div>
     <p><strong>关键理解：</strong>两层线性层叠起来仍是线性变换，必须加激活函数才能拟合非线性。</p>
-    <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/matrix-transform.svg" alt="矩阵乘法的几何含义：线性变换把空间拉伸或旋转" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">矩阵乘法就是一次线性变换：把向量拉伸、旋转、投影</figcaption>
-        </figure>
+    <figure class="chart-figure" data-chart="matrix-transform" data-fallback="diagrams/matrix-transform.svg">
+  <div class="chart-stage" role="img" aria-label="矩阵乘法的几何含义：线性变换把空间拉伸或旋转"></div>
+  <noscript><img src="diagrams/matrix-transform.svg" alt="矩阵乘法的几何含义：线性变换把空间拉伸或旋转"></noscript>
+  <figcaption>图 3-1　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li><span class="inline-code">nn.Linear(768, 3072)</span> 有多少参数？</li></ol>
       <details><summary>参考答案</summary><p>768×3072 + 3072 = 2,362,368。</p></details>

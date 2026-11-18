@@ -151,9 +151,10 @@ y = x @ W + b  # → 1×3
 `@` 是矩阵乘法的简写。缩放矩阵 `[[2,0],[0,3]]` 把点 `[1,1]` 变成 `[2,3]`；神经网络每一层就是 `输出 = 激活(输入 @ 权重 + 偏置)`，矩阵乘法是核心计算。
 
 <div class="code-ref">对应代码：labs/02_matrix.py</div>
-<figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">[[2,0],[0,0.5]] 把正方形横向拉长 2 倍、纵向压扁一半</figcaption>
+<figure class="chart-figure" data-chart="matrix-transform" data-fallback="../diagrams/matrix-transform.svg">
+  <div class="chart-stage" role="img" aria-label="矩阵作为线性变换"></div>
+  <noscript><img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换"></noscript>
+  <figcaption>图 3-1　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
 </figure>
 
       
@@ -164,14 +165,16 @@ uv run python labs/02_matrix.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察缩放矩阵和旋转矩阵如何作用于同一个点，以及 1×4 输入怎样经过 4×3 权重变成 1×3 输出。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">线性层能做的全部几何：缩放改变面积、剪切保持面积、旋转保持长度——三者都保直线与原点，所以单靠它无法弯曲。</figcaption>
+<figure class="chart-figure" data-chart="linear-transform-zoo" data-fallback="../diagrams/linear-transform-zoo.svg">
+  <div class="chart-stage" role="img" aria-label="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></div>
+  <noscript><img src="../diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></noscript>
+  <figcaption>图 3-2　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
 </figure>
 
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">`W₂(W₁x + b₁) + b₂` 化简后仍是「一个矩阵 + 一个向量」：不加激活时，深度换来的是参数量而不是表达能力。</figcaption>
+<figure class="chart-figure" data-chart="two-linear-layers" data-fallback="../diagrams/two-linear-layers.svg">
+  <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
+  <noscript><img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
+  <figcaption>图 3-3　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
 </figure>
 
 ## 常见错误

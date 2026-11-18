@@ -226,6 +226,42 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：四种激活函数的取值与导数。
+
+    导数用 PyTorch 自动微分算（与正文 [4] 的 ``y.backward()`` 同一套），
+    不是手写公式，所以图上的曲线和脚本算出来的梯度一致。
+    """
+    xs = [round(-6 + i * 0.25, 6) for i in range(49)]
+    values = {}
+    grads = {}
+    for name, fn in (
+        ("sigmoid", torch.sigmoid),
+        ("tanh", torch.tanh),
+        ("relu", torch.relu),
+        ("gelu", torch.nn.functional.gelu),
+    ):
+        value_points = []
+        grad_points = []
+        for x in xs:
+            xv = torch.tensor(x, requires_grad=True)
+            out = fn(xv)
+            out.backward()
+            value_points.append([x, round(float(out.item()), 6)])
+            grad_points.append([x, round(float(xv.grad.item()), 6)])
+        values[name] = value_points
+        grads[name] = grad_points
+    return {
+        "id": chart_id or "activation-gradients",
+        "xs": xs,
+        "values": values,
+        "grads": grads,
+        "saturated_grad": round(
+            float(torch.sigmoid(torch.tensor(10.0)) * (1 - torch.sigmoid(torch.tensor(10.0)))), 6
+        ),
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把 ReLU 换成 tanh"""
 EXPECT = """负半轴不再为 0，曲线更平滑"""

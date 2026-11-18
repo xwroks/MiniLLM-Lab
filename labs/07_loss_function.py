@@ -181,13 +181,32 @@ if __name__ == "__main__":
     main()
 
 
-def chart_data() -> dict:
+def chart_data(chart_id: str = "") -> dict:
     """给教程图表用的数据：三种损失随正确类概率 p 的变化。
 
     口径与正文一致：交叉熵 = -log(p)（正文 [5] 的手算方式）、
     MAE = |1 - p|、MSE = (1 - p)²；另外给出正文 [4] 那组 logits 的 softmax 分布，
     用来解释「p 是从哪来的」。
     """
+    if chart_id == "loss-logits-vs-prob":
+        # 正文 [6]：用 MSE 做分类时梯度被 sigmoid 压扁。
+        # 交叉熵对 logit 的梯度 = p − y；MSE 对 logit 的梯度 = 2(p−y)·p·(1−p)。
+        ce_grad = []
+        mse_grad = []
+        for index in range(1, 100):
+            p = index / 100
+            ce_grad.append([p, round(abs(p - 1.0), 6)])
+            mse_grad.append([p, round(abs(2 * (p - 1.0) * p * (1 - p)), 6)])
+        return {
+            "id": "loss-logits-vs-prob",
+            "target": 1.0,
+            "curves": {"ce": ce_grad, "mse": mse_grad},
+            "peaks": {
+                "ce": max(point[1] for point in ce_grad),
+                "mse": max(point[1] for point in mse_grad),
+            },
+        }
+
     ce = []
     mae = []
     mse = []

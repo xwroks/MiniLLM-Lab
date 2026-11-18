@@ -135,6 +135,43 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：同一组 logits 的 softmax 概率、熵与温度曲线。
+
+    与正文 [1][2] 同口径：同一组 logits、同一个 ``softmax_with_temperature``、同一个熵函数。
+    """
+    words = ["苹果", "香蕉", "西瓜", "石头"]
+    logits = torch.tensor([2.0, 1.0, 0.1, -1.0])
+    probs = F.softmax(logits, dim=-1)
+    temperatures = [0.1, 0.5, 1.0, 2.0]
+    by_temperature = []
+    for temperature in temperatures:
+        p = softmax_with_temperature(logits, temperature)
+        by_temperature.append(
+            {
+                "t": temperature,
+                "probs": [round(value, 6) for value in p.tolist()],
+                "entropy": round(shannon_entropy(p), 6),
+            }
+        )
+    # 每个词的概率随温度变化的曲线（横轴取 log 温度，避免 0.1 处过挤）
+    curves = {}
+    for index, word in enumerate(words):
+        curves[word] = [[row["t"], row["probs"][index]] for row in by_temperature]
+    return {
+        "id": chart_id or "softmax-temperature",
+        "words": words,
+        "logits": [round(value, 6) for value in logits.tolist()],
+        "probs": [round(value, 6) for value in probs.tolist()],
+        "by_temperature": by_temperature,
+        "curves": curves,
+        "max_entropy": round(math.log(len(words)), 6),
+        "target": 0,
+        "top_prob": round(probs.max().item(), 6),
+        "cross_entropy": round(float(-torch.log(probs[0]).item()), 6),
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把温度列表改成 `(0.05, 1.0, 5.0)`"""
 EXPECT = """低温度接近 one-hot，高温度接近均匀"""

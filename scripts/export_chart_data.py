@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import inspect
 import json
 import sys
 from pathlib import Path
@@ -30,6 +31,17 @@ CHART_SOURCES = {
     "moe-routing": "experiments/03_moe_distillation.py",
     "optimizer-comparison": "labs/22_optimizers.py",
     "vector-similarity": "labs/01_vector.py",
+    # A 组（ch2–ch9）
+    "vector-evolution": "labs/01_vector.py",
+    "matrix-transform": "labs/02_matrix.py",
+    "linear-transform-zoo": "labs/02_matrix.py",
+    "two-linear-layers": "labs/02_matrix.py",
+    "gradient-descent": "labs/03_gradient.py",
+    "softmax-crossentropy": "labs/18_softmax.py",
+    "softmax-temperature": "labs/18_softmax.py",
+    "xor-hidden-layer": "labs/05_neuron.py",
+    "activation-gradients": "labs/06_activation.py",
+    "loss-logits-vs-prob": "labs/07_loss_function.py",
 }
 
 
@@ -52,14 +64,21 @@ def load_lab(relative: str):
 
 
 def collect() -> dict[str, dict]:
-    """跑一遍所有 lab 的 chart_data()，收集图表数据。"""
+    """跑一遍所有 lab 的 chart_data()，收集图表数据。
+
+    一个 lab 可以提供多张图的数据：``chart_data()`` 接受图表 id，
+    按 id 返回对应的 payload；只有一张图的 lab 可以忽略这个参数。
+    """
     payload: dict[str, dict] = {}
     for chart_id, relative in sorted(CHART_SOURCES.items()):
         module = load_lab(relative)
         hook = getattr(module, "chart_data", None)
         if hook is None:
             raise SystemExit(f"{relative} 缺少 chart_data() 钩子")
-        payload[chart_id] = hook()
+        # 用签名判断，而不是 try/except TypeError——后者会把钩子内部的
+        # 真实 TypeError 也吞掉，变成"看起来能跑"的错误数据。
+        takes_id = bool(inspect.signature(hook).parameters)
+        payload[chart_id] = hook(chart_id) if takes_id else hook()
     return payload
 
 

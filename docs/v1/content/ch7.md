@@ -135,10 +135,11 @@ ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。
 
 脚本会把 21 个采样点的取值打成表格，再用方块字符画出迷你曲线（终端编码不支持方块字符时自动退回普通 ASCII 字符），最后在整张网格上批量算一遍梯度：曲线的斜率就是梯度的分布。
 
-<figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/activation-gradients.svg" alt="激活函数的导数曲线与多层连乘导致的梯度消失" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">上：三种激活函数的导数（Sigmoid' 峰值 0.25 / Tanh' 峰值 1 / ReLU' 在 x&gt;0 恒为 1）；下：每层导数只有 0.25 时，8 层连乘后修正信号只剩 1.5×10⁻⁵</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="activation-gradients" data-fallback="../diagrams/activation-gradients.svg">
+  <div class="chart-stage" role="img" aria-label="激活函数的导数曲线与多层连乘导致的梯度消失"></div>
+  <noscript><img src="../diagrams/activation-gradients.svg" alt="激活函数的导数曲线与多层连乘导致的梯度消失"></noscript>
+  <figcaption>图 7-1　四种激活函数的导数：sigmoid 在 x=±6 处已接近 0，ReLU 正区间恒为 1。</figcaption>
+</figure>
         
 
 <div class="code-ref">对应代码：labs/06_activation.py</div>

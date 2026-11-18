@@ -604,3 +604,8 @@
   date: null
   sha: null
   note: 教程坐标图改为 Three.js 图表：运行时 + 数据快照 + 5 张样板图 + 图表门禁 F16–F21
+
+- version: "1.26.73"
+  date: null
+  sha: null
+  note: A 组 10 张坐标图接入 Three.js：变换/梯度/softmax/激活函数/异或

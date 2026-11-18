@@ -1,0 +1,2 @@
+window.LLMLabChartData = window.LLMLabChartData || {};
+window.LLMLabChartData["vector-evolution"] = {"dense": [{"vector": [0.25, 0.2, 0.0], "word": "猫"}, {"vector": [0.9, 0.85, 0.0], "word": "老虎"}, {"vector": [0.05, 0.02, 0.0], "word": "金鱼"}], "id": "vector-evolution", "one_hot": [{"vector": [1.0, 0.0, 0.0], "word": "猫"}, {"vector": [0.0, 1.0, 0.0], "word": "老虎"}, {"vector": [0.0, 0.0, 1.0], "word": "金鱼"}], "token_ids": [0, 1, 2], "vocab": 3, "words": ["猫", "老虎", "金鱼"]};

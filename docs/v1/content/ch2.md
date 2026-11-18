@@ -396,9 +396,10 @@ uv run python labs/01_vector.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/vector-evolution.svg" alt="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">为什么必须有稠密向量：编号没有距离概念，one-hot 的内积恒为 0、余弦无定义；学出来的向量才有「近/远」。</figcaption>
+<figure class="chart-figure" data-chart="vector-evolution" data-fallback="../diagrams/vector-evolution.svg">
+  <div class="chart-stage" role="img" aria-label="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></div>
+  <noscript><img src="../diagrams/vector-evolution.svg" alt="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></noscript>
+  <figcaption>图 2-2　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎靠近。</figcaption>
 </figure>
 
 ## 常见错误

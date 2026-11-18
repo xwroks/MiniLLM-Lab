@@ -28,9 +28,10 @@ format: markdown
         </div>
 
         
-<figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/softmax-crossentropy.svg" alt="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">分数 → Softmax 概率 → 只取正确答案那一格 → 交叉熵损失：同一组 logits，目标词换个位置，loss 就从 0.61 变成 4.61</figcaption>
+<figure class="chart-figure" data-chart="softmax-crossentropy" data-fallback="../diagrams/softmax-crossentropy.svg">
+  <div class="chart-stage" role="img" aria-label="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></div>
+  <noscript><img src="../diagrams/softmax-crossentropy.svg" alt="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></noscript>
+  <figcaption>图 5-1　logits 经 softmax 变成和为 1 的概率，再取正确类的概率算交叉熵 −log p：0.6381 对应 0.4493 的损失。</figcaption>
 </figure>
         
 ### 开场问题
@@ -134,9 +135,10 @@ uv run python labs/18_softmax.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看温度表里的熵与交叉熵怎么随温度变化，再对比贪心与采样两种解码结果。</p>
         </div>
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/softmax-temperature.svg" alt="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一组 logits（`[2.0, 1.0, 0.5]`）在 T=0.5 / 1.0 / 2.0 下的概率分布：温度只改分母，不改排序；T→0 接近 one-hot，T 变大则被拉平。</figcaption>
+<figure class="chart-figure" data-chart="softmax-temperature" data-fallback="../diagrams/softmax-temperature.svg">
+  <div class="chart-stage" role="img" aria-label="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></div>
+  <noscript><img src="../diagrams/softmax-temperature.svg" alt="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></noscript>
+  <figcaption>图 5-2　温度对分布的影响：T=0.1 几乎全押最高分（熵 0.0005），T=2.0 被拉平（熵 1.2495，上限 1.3863）。</figcaption>
 </figure>
 
 ## 常见错误

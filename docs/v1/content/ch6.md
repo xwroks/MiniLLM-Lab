@@ -167,9 +167,10 @@ uv run python labs/05_neuron.py
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">参数量 = `m × (d + 1)`：偏置是每个神经元自带的可学习常数，不是额外神经元，它让分界线能平移。</figcaption>
 </figure>
 
-<figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/xor-hidden-layer.svg" alt="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">异或是最小的「必须有隐藏层」例子：任何一条直线都无法让两个绿点同侧、两个红点异侧；两个隐藏单元各画一条线，组合后才可分。</figcaption>
+<figure class="chart-figure" data-chart="xor-hidden-layer" data-fallback="../diagrams/xor-hidden-layer.svg">
+  <div class="chart-stage" role="img" aria-label="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></div>
+  <noscript><img src="../diagrams/xor-hidden-layer.svg" alt="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></noscript>
+  <figcaption>图 6-1　异或的真值表在对角上同值：一个平面无法同时对上四个角点，隐藏层折出来的曲面可以。</figcaption>
 </figure>
 
 ## 常见错误

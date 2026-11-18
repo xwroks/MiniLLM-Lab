@@ -178,12 +178,30 @@ def main():
     next_step("跑 labs/02_matrix.py，看看矩阵怎么把一组数字变成另一组")
 
 
-def chart_data() -> dict:
-    """给教程图表用的数据：7 种动物的词向量与两两余弦相似度。
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：词向量、余弦相似度，以及 one-hot 与稠密向量的对照。
 
     口径与正文一致：同一份 ANIMALS、同一个 cosine_similarity，
     图上的数就是实验脚本跑出来的数。
     """
+    if chart_id == "vector-evolution":
+        # 词表编号 → one-hot → 稠密向量：用猫、老虎、金鱼三只演示这条演化线。
+        words = ["猫", "老虎", "金鱼"]
+        vocab = len(words)
+        one_hot = [
+            {"word": word, "vector": [1.0 if i == k else 0.0 for i in range(vocab)]}
+            for k, word in enumerate(words)
+        ]
+        dense = [{"word": word, "vector": ANIMALS[word][:3]} for word in words]
+        return {
+            "id": "vector-evolution",
+            "vocab": vocab,
+            "words": words,
+            "token_ids": list(range(vocab)),
+            "one_hot": one_hot,
+            "dense": dense,
+        }
+
     names = list(ANIMALS)
     pairs = []
     for i in range(len(names)):

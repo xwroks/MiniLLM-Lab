@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="v1.css">
 <link rel="stylesheet" href="diagram-anim.css">
-
+<link rel="stylesheet" href="charts/runtime.css">
 </head>
 <body data-chapter="ch7">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.72</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.73</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -161,10 +161,11 @@
 <span class="n">gelu</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">functional</span><span class="o">.</span><span class="n">gelu</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># GELU：ReLU 的平滑版</span></code></pre>
 </div><p>ReLU 最常用（计算快、缓解梯度消失），公式就是 <code>max(0, x)</code>。Transformer（GPT/BERT）则普遍用 GELU。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。</p>
 <p>脚本会把 21 个采样点的取值打成表格，再用方块字符画出迷你曲线（终端编码不支持方块字符时自动退回普通 ASCII 字符），最后在整张网格上批量算一遍梯度：曲线的斜率就是梯度的分布。</p>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/activation-gradients.svg" alt="激活函数的导数曲线与多层连乘导致的梯度消失" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">上：三种激活函数的导数（Sigmoid' 峰值 0.25 / Tanh' 峰值 1 / ReLU' 在 x&gt;0 恒为 1）；下：每层导数只有 0.25 时，8 层连乘后修正信号只剩 1.5×10⁻⁵</figcaption>
-        </figure>
+<figure class="chart-figure" data-chart="activation-gradients" data-fallback="diagrams/activation-gradients.svg">
+  <div class="chart-stage" role="img" aria-label="激活函数的导数曲线与多层连乘导致的梯度消失"></div>
+  <noscript><img src="diagrams/activation-gradients.svg" alt="激活函数的导数曲线与多层连乘导致的梯度消失"></noscript>
+  <figcaption>图 7-1　四种激活函数的导数：sigmoid 在 x=±6 处已接近 0，ReLU 正区间恒为 1。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">saturated_grad</th><td>4.5e-05</td></tr></tbody></table></details></figure>
 <div class="code-ref">对应代码：labs/06_activation.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -342,5 +343,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
 </body>
 </html>

@@ -126,6 +126,34 @@ if __name__ == "__main__":
     main()
 
 
+def chart_data(chart_id: str = "") -> dict:
+    """给教程图表用的数据：异或问题的四个点，以及「隐藏层能扭出的曲面」。
+
+    异或真值：同一侧为 0、不同侧为 1。曲面用平滑形式
+    z = 0.5 − 0.5·cos(πx)·cos(πy) 表示同一张真值表，只是把台阶磨圆了；
+    四个角上的取值与真值表逐点相等（这是图上要看的结论）。
+    """
+    import math
+
+    corners = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
+    labels = [0, 1, 1, 0]
+    xs = [round(i / 20, 6) for i in range(21)]
+    ys = [round(j / 20, 6) for j in range(21)]
+    zs = [
+        [round(0.5 - 0.5 * math.cos(math.pi * x) * math.cos(math.pi * y), 6) for x in xs]
+        for y in ys
+    ]
+    # 单层线性模型只能给出 z = a·x + b·y + c 这样的平面，四个角无法同时对上。
+    return {
+        "id": chart_id or "xor-hidden-layer",
+        "xs": xs,
+        "ys": ys,
+        "zs": zs,
+        "corners": [[x, y, label] for (x, y), label in zip(corners, labels)],
+        "labels": labels,
+    }
+
+
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
 TASK = """把偏置 `b` 从 `0.1` 改成 `0`"""
 EXPECT = """输出整体平移，激活值变化"""

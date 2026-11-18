@@ -13,6 +13,7 @@
 
 ### 变更
 
+- A 组 10 张坐标图接入 Three.js：变换/梯度/softmax/激活函数/异或
 - 教程坐标图改为 Three.js 图表：运行时 + 数据快照 + 5 张样板图 + 图表门禁 F16–F21
 - 新增 `docs/v1/charts/`：`core.js`（纯逻辑，Node 可测）、`runtime.js`（按需渲染、
   无 WebGL 降级、一次性时间轴 + 重播）、`backend-2d.js` / `backend-3d.js`、`runtime.css`

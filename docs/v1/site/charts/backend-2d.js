@@ -51,22 +51,41 @@
     });
 
     function plotArea() {
-      return {
+      var area = {
         x0: PAD.left,
         x1: width - PAD.right,
         y0: spec.title ? PAD.top + 28 : PAD.top,
         y1: height - PAD.bottom - LEGEND_HEIGHT,
       };
+      /* 等比例：缩窄（而不是拉宽）绘图区，让 1 个单位的 x 与 y 等长。
+         把定义域拉宽会让坐标系里出现大片空白、图形缩成一小块。 */
+      if (spec.equalAspect) {
+        var xSpan = spec.axes.x.max - spec.axes.x.min;
+        var ySpan = spec.axes.y.max - spec.axes.y.min;
+        var availableW = area.x1 - area.x0;
+        var availableH = area.y1 - area.y0;
+        var neededW = availableH * (xSpan / ySpan);
+        if (neededW > 0 && neededW < availableW) {
+          var shift = (availableW - neededW) / 2;
+          area.x0 += shift;
+          area.x1 = area.x0 + neededW;
+        }
+      }
+      return area;
     }
 
     function scales() {
       var area = plotArea();
       var xAxis = spec.axes.x;
       var yAxis = spec.axes.y;
+      var xDomain = [xAxis.min, xAxis.max];
+      var yDomain = [yAxis.min, yAxis.max];
       return {
         area: area,
-        x: core.scaleLinear([xAxis.min, xAxis.max], [area.x0, area.x1]),
-        y: core.scaleLinear([yAxis.min, yAxis.max], [area.y1, area.y0]),
+        xDomain: xDomain,
+        yDomain: yDomain,
+        x: core.scaleLinear(xDomain, [area.x0, area.x1]),
+        y: core.scaleLinear(yDomain, [area.y1, area.y0]),
       };
     }
 
@@ -93,16 +112,57 @@
 
     function addBar(points, color, fraction, scale) {
       points.forEach(function (point) {
-        var width = (point[2] || 0.6) * (scale.x(1) - scale.x(0)) / 10;
+        /* 第 4 个元素才是宽度：第 3 个留给标签文字（与 point 的约定一致）。 */
+        var width = (typeof point[3] === "number" ? point[3] : 0.6)
+          * (scale.x(1) - scale.x(0)) / 10;
         var top = scale.y(point[1]);
         var bottom = scale.y(0);
         var height = Math.abs(bottom - top) * fraction;
         var geometry = new THREE.PlaneGeometry(width, Math.max(height, 0.5));
-        var material = new THREE.MeshBasicMaterial({ color: color });
+        /* 2D 相机把 y 轴翻转（top=0 / bottom=h），三角形环绕方向随之反转，
+           单面材质会被背面剔除——这里必须双面，否则条形整片消失。 */
+        var material = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
         var bar = new THREE.Mesh(geometry, material);
         bar.position.set(scale.x(point[0]), bottom - height / 2, 0);
         scene.add(bar);
       });
+    }
+
+    /* 闭合多边形（矩阵变换里的方格）：描边 + 很淡的填充，fraction 控制"长出来"多少。 */
+    function addPolygon(points, color, fraction, scale, dashed) {
+      var projected = points.map(function (point) {
+        return [scale.x(point[0]), scale.y(point[1])];
+      });
+      var count = Math.max(2, Math.round(projected.length * fraction));
+      var geometry = new THREE.BufferGeometry();
+      var vertices = [];
+      var segments = Math.min(count - 1, projected.length - 1);
+      for (var i = 0; i < segments; i += 1) {
+        var a = projected[i];
+        var b = projected[i + 1];
+        vertices.push(a[0], a[1], 0, b[0], b[1], 0);
+      }
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      var lineMaterial = new THREE.LineBasicMaterial({ color: color });
+      if (dashed) {
+        lineMaterial.dashed = true;
+      }
+      var lines = new THREE.LineSegments(geometry, lineMaterial);
+      if (dashed) {
+        lines.computeLineDistances();
+      }
+      scene.add(lines);
+      if (fraction >= 1 && projected.length > 2) {
+        var shape = new THREE.Shape();
+        shape.moveTo(projected[0][0], projected[0][1]);
+        for (var j = 1; j < projected.length; j += 1) {
+          shape.lineTo(projected[j][0], projected[j][1]);
+        }
+        var fillMaterial = new THREE.MeshBasicMaterial({
+          color: color, transparent: true, opacity: 0.14, side: THREE.DoubleSide,
+        });
+        scene.add(new THREE.Mesh(new THREE.ShapeGeometry(shape), fillMaterial));
+      }
     }
 
     function addPoints(points, color, fraction, scale, size) {
@@ -110,7 +170,7 @@
       for (var i = 0; i < count; i += 1) {
         var point = points[i];
         var geometry = new THREE.CircleGeometry(size || 5, 20);
-        var material = new THREE.MeshBasicMaterial({ color: color });
+        var material = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
         var dot = new THREE.Mesh(geometry, material);
         dot.position.set(scale.x(point[0]), scale.y(point[1]), 0);
         scene.add(dot);
@@ -130,7 +190,7 @@
         Math.abs(scale.y(band.y1) - scale.y(band.y0))
       );
       var material = new THREE.MeshBasicMaterial({
-        color: color, transparent: true, opacity: 0.16,
+        color: color, transparent: true, opacity: 0.16, side: THREE.DoubleSide,
       });
       var plane = new THREE.Mesh(geometry, material);
       plane.position.set(
@@ -162,7 +222,7 @@
           index += 1;
           var t = max === min ? 0 : (value - min) / (max - min);
           var geometry = new THREE.PlaneGeometry(cellWidth * 0.94, cellHeight * 0.94);
-          var material = new THREE.MeshBasicMaterial({ color: color });
+          var material = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
           material.color.setHSL(0.58 - 0.58 * t, 0.62, 0.88 - 0.32 * t);
           var cell = new THREE.Mesh(geometry, material);
           cell.position.set(scale.x(c + 0.5), scale.y(rows - r - 0.5), 0);
@@ -175,8 +235,8 @@
       var area = scale.area;
       var xAxis = spec.axes.x;
       var yAxis = spec.axes.y;
-      var xTicks = core.niceTicks(xAxis.min, xAxis.max, xAxis.ticks || 6);
-      var yTicks = core.niceTicks(yAxis.min, yAxis.max, yAxis.ticks || 6);
+      var xTicks = core.niceTicks(scale.xDomain[0], scale.xDomain[1], xAxis.ticks || 6);
+      var yTicks = core.niceTicks(scale.yDomain[0], scale.yDomain[1], yAxis.ticks || 6);
 
       var gridGeometry = new THREE.BufferGeometry();
       var gridPoints = [];
@@ -223,13 +283,15 @@
       xLabel.style.top = area.y1 + 30 + "px";
       overlay.appendChild(xLabel);
 
-      var yLabel = el("span", "chart-axis-label", yAxis.label);
-      yLabel.style.left = 16 + "px";
+      /* 纵轴标题竖排：放左侧留白中间并旋转 90°，否则宽标题会被容器裁掉。 */
+      var yLabel = el("span", "chart-axis-label chart-axis-label-y", yAxis.label);
+      yLabel.style.left = Math.round(PAD.left / 2) + "px";
       yLabel.style.top = (area.y0 + area.y1) / 2 + "px";
       overlay.appendChild(yLabel);
 
       var legendTop = area.y1 + 52;
-      marks.forEach(function (mark, index) {
+      marks.filter(function (mark) { return !mark.hideLegend; })
+        .forEach(function (mark, index) {
         var entry = el("span", "chart-legend-item");
         var dot = el("span", "chart-legend-dot");
         dot.style.background = mark.color;
@@ -344,6 +406,8 @@
           addPoints(mark.points, color, fraction, scale, mark.size);
         } else if (mark.type === "band") {
           addBand(mark, color, scale);
+        } else if (mark.type === "polygon") {
+          addPolygon(mark.points, color, fraction, scale, mark.dashed);
         } else if (mark.type === "cells") {
           addCells(mark, color, fraction, scale);
         }
