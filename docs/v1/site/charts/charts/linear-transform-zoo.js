@@ -19,6 +19,14 @@
       "缩放把面积放大 6 倍（det=6）；剪切保持面积（det=1）；旋转同时保持长度",
     annotations: [
       {
+        id: "scale",
+        /* 缩放矩形也要有一个可点击的注解圆点，锚在右上角 (2,3)：
+           另外三个角都落在坐标轴或原点，只有这个角是矩形独有的。 */
+        at: { series: "scale", index: 2 },
+        label: "缩放：x 放大 2 倍、y 放大 3 倍，面积放大 6 倍",
+        tone: "ok",
+      },
+      {
         id: "shear",
         at: { series: "shear", index: 2 },
         /* [[1,1],[0,1]] 只固定底边：上边水平右移 1 格，右边被拉斜。
@@ -52,6 +60,7 @@
     timeline: [
       { at: 0, do: "draw", series: ["original"] },
       { at: 500, do: "draw", series: ["scale"] },
+      { at: 900, do: "mark", id: "scale" },
       { at: 1200, do: "draw", series: ["shear"] },
       { at: 1900, do: "draw", series: ["rotate"] },
       { at: 2600, do: "mark", id: "shear" },
