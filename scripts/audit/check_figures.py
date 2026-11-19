@@ -71,6 +71,7 @@ DEMO_MOUNTS = {
     "quantize.html": "grid",
     "long-context.html": "chart",
     "rag-rerank.html": "list",
+    "xor-boundary.html": "plot",
 }
 
 

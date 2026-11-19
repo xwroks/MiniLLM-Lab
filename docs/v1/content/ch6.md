@@ -165,7 +165,7 @@ uv run python labs/05_neuron.py
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 6-3</strong>　参数量 = m × (d + 1)：偏置是每个神经元自带的可学习常数，不是额外神经元，它让分界线能平移。</figcaption>
 </figure>
 
-单层感知机只能给出一条直线。下面用两张图看同一组异或角点：2D 图里换哪条直线都至少错一个点，3D 图里隐藏层把平面折起来，四个角点才同时对上。
+单层感知机只能给出一条直线。下面用两张图看同一组异或角点：2D 图里换哪条直线都至少错一个点；3D 图里隐藏层用两个 ReLU 分别算 x−y 和 y−x，输出相加得到 |x−y|，沿对角线 x=y 折一下，四个角点就同时对上。
 
 <figure class="chart-figure" data-chart="xor-boundary" data-fallback="../diagrams/xor-boundary.svg">
   <div class="chart-stage" role="img" aria-label="异或的四个角点：一条直线最多分对 3 个"></div>
@@ -173,10 +173,18 @@ uv run python labs/05_neuron.py
   <figcaption>图 6-4　异或的四个角点按对角分布：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
 </figure>
 
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">拖一拖（可交互）</div>
+<p style="margin:0 0 6px">拖动直线的两个端点或中点，观察四个角点有几个被分对。无论怎么拖，最多只能分对 3 个。</p>
+<p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="site/demos/xor-boundary.html" target="_blank">打开异或直线演示 →</a></p>
+</div>
+
+
+
 <figure class="chart-figure" data-chart="xor-hidden-layer" data-fallback="../diagrams/xor-hidden-layer.svg">
   <div class="chart-stage" role="img" aria-label="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></div>
   <noscript><img src="../diagrams/xor-hidden-layer.svg" alt="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></noscript>
-  <figcaption>图 6-5　异或的真值表在对角上同值：一个平面无法同时对上四个角点，隐藏层折出来的曲面可以。</figcaption>
+  <figcaption>图 6-5　异或的真值表在对角上同值：一个平面无法同时对上四个角点；隐藏层用两个 ReLU 折出沿对角线的折痕，四个角点同时对上。</figcaption>
 </figure>
 
 ## 常见错误

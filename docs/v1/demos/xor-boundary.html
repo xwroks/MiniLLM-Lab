@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>异或直线演示 · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo.css">
+<style>
+  #plot { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; }
+  #plot .handle { cursor: grab; }
+  #plot .handle:active { cursor: grabbing; }
+  #plot text { font-family: var(--font-sans); }
+  .ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  button {
+    font: inherit; font-size: 14px; padding: 5px 13px; cursor: pointer;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+  }
+  button:hover { background: var(--bg-soft); }
+  .hint { font-size: 13px; color: var(--text-muted); }
+  .meta { font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+  .meta strong { color: var(--text); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>异或直线演示</h1>
+  <p class="lead">
+    四个角点按真值分成两类：绿点 = 0，红点 = 1。拖动直线的两个端点（白色圆点）或中点（灰色圆点），
+    观察四个角点有几个被分对。无论怎么拖，一条直线最多只能分对 3 个。
+  </p>
+
+  <div class="card">
+    <svg id="plot" viewBox="0 0 600 540" role="img" aria-label="异或的四个角点与一条可拖动的候选直线">
+      <!-- 坐标区 -->
+      <rect x="80" y="60" width="420" height="420" fill="#FFFFFF" stroke="#E2DED7" stroke-width="1.5"/>
+      <line x1="80" y1="480" x2="520" y2="480" stroke="#5A6172" stroke-width="1.5"/>
+      <line x1="80" y1="480" x2="80" y2="40" stroke="#5A6172" stroke-width="1.5"/>
+      <text x="500" y="505" font-size="12" fill="#5A6172">x₁</text>
+      <text x="55" y="55" font-size="12" fill="#5A6172">x₂</text>
+      <text x="260" y="505" font-size="12" fill="#5A6172">0.5</text>
+      <text x="505" y="475" font-size="12" fill="#5A6172">1</text>
+      <text x="55" y="485" font-size="12" fill="#5A6172">0</text>
+      <text x="55" y="275" font-size="12" fill="#5A6172">0.5</text>
+      <text x="55" y="70" font-size="12" fill="#5A6172">1</text>
+      <text x="285" y="530" font-size="12" fill="#5A6172" text-anchor="middle">输入 x₁</text>
+      <text x="35" y="270" font-size="12" fill="#5A6172" transform="rotate(-90 35 270)">输入 x₂</text>
+
+      <!-- 正类半平面（上方判为 1 类） -->
+      <polygon id="shade" fill="rgba(220,38,38,0.06)" stroke="none"/>
+
+      <!-- 候选直线与拖拽手柄 -->
+      <line id="boundary" x1="80" y1="396" x2="416" y2="60" stroke="#5A6172" stroke-width="2"/>
+      <circle id="handle-a" class="handle" cx="80" cy="396" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="a"/>
+      <circle id="handle-b" class="handle" cx="416" cy="60" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="b"/>
+      <circle id="handle-m" class="handle" cx="248" cy="228" r="6" fill="#E2DED7" stroke="#5A6172" stroke-width="1.5" data-handle="m"/>
+      <text x="248" y="215" font-size="12" fill="#5A6172" text-anchor="middle">拖我平移</text>
+
+      <!-- 四个角点：先画点，再画分错时的环和“错”标记 -->
+      <g id="points"></g>
+    </svg>
+    <div class="ctl">
+      <button id="reset" type="button">回到初始直线</button>
+      <button id="random" type="button">换一条随机直线</button>
+      <span class="hint">拖动白色端点改变斜率/截距，拖灰色中点整体平移</span>
+    </div>
+    <div class="meta">
+      <div>当前直线：<strong id="eq">y = x + 0.20</strong> · 分对 <strong id="score">3 / 4</strong></div>
+      <div id="note">两个红点在对角：直线圈住一个，另一个必然落到 0 这一侧。</div>
+    </div>
+    <div class="legend" style="margin-top:8px">
+      <span><i style="background:#16A34A"></i>真值 0</span>
+      <span><i style="background:#DC2626"></i>真值 1</span>
+      <span><i style="background:rgba(220,38,38,0.35)"></i>阴影 = 当前判为 1 类</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var POINTS = [
+    { x: 0, y: 0, label: 0 },
+    { x: 0, y: 1, label: 1 },
+    { x: 1, y: 0, label: 1 },
+    { x: 1, y: 1, label: 0 },
+  ];
+  var GREEN = "#16A34A";
+  var RED = "#DC2626";
+  var INK = "#1A1F2E";
+
+  var svg = document.getElementById("plot");
+  var shade = document.getElementById("shade");
+  var line = document.getElementById("boundary");
+  var eq = document.getElementById("eq");
+  var score = document.getElementById("score");
+  var note = document.getElementById("note");
+  var pointsGroup = document.getElementById("points");
+  var handles = {
+    a: document.getElementById("handle-a"),
+    b: document.getElementById("handle-b"),
+    m: document.getElementById("handle-m"),
+  };
+
+  var X0 = 80, Y0 = 480, SPAN = 420;
+  function sx(x) { return X0 + x * SPAN; }
+  function sy(y) { return Y0 - y * SPAN; }
+
+  var state = { a: [0, 0.2], b: [0.8, 1.0] };
+
+  var node = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  pointsGroup.appendChild(node);
+
+  var pointNodes = POINTS.map(function (p) {
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    var dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", sx(p.x));
+    dot.setAttribute("cy", sy(p.y));
+    dot.setAttribute("r", 8);
+    dot.setAttribute("fill", p.label === 0 ? GREEN : RED);
+    g.appendChild(dot);
+    var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("x", sx(p.x) + (p.x === 0 ? 14 : -14));
+    text.setAttribute("y", sy(p.y) + (p.y === 1 ? 20 : -10));
+    text.setAttribute("text-anchor", p.x === 0 ? "start" : "end");
+    text.setAttribute("font-size", "13");
+    text.setAttribute("fill", p.label === 0 ? "#15803D" : "#B91C1C");
+    text.textContent = "(" + p.x + "," + p.y + ") 真值 " + p.label;
+    g.appendChild(text);
+    var ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("cx", sx(p.x));
+    ring.setAttribute("cy", sy(p.y));
+    ring.setAttribute("r", 15);
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", INK);
+    ring.setAttribute("stroke-width", "2");
+    ring.setAttribute("stroke-dasharray", "4 3");
+    ring.setAttribute("visibility", "hidden");
+    g.appendChild(ring);
+    var wrong = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    wrong.setAttribute("x", sx(p.x) + (p.x === 0 ? 20 : -20));
+    wrong.setAttribute("y", sy(p.y) + (p.y === 1 ? -6 : 26));
+    wrong.setAttribute("text-anchor", p.x === 0 ? "start" : "end");
+    wrong.setAttribute("font-size", "12");
+    wrong.setAttribute("font-weight", "700");
+    wrong.setAttribute("fill", INK);
+    wrong.setAttribute("visibility", "hidden");
+    wrong.textContent = "分错";
+    g.appendChild(wrong);
+    node.appendChild(g);
+    return { ring: ring, wrong: wrong };
+  });
+
+  function clamp(v) { return Math.min(1, Math.max(0, v)); }
+
+  function lineFrame() {
+    var a = state.a, b = state.b;
+    var left = a[0] <= b[0] ? a : b;
+    var right = a[0] <= b[0] ? b : a;
+    return { left: left, right: right, dx: right[0] - left[0], dy: right[1] - left[1] };
+  }
+
+  function side(point) {
+    var f = lineFrame();
+    return f.dx * (point[1] - f.left[1]) - f.dy * (point[0] - f.left[0]);
+  }
+
+  /* 把正方形 [0,1]² 裁到 side>=0 的半平面，得到浅红阴影多边形。 */
+  function clipPositive() {
+    var poly = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    var out = [];
+    for (var i = 0; i < poly.length; i += 1) {
+      var p = poly[i];
+      var q = poly[(i + 1) % poly.length];
+      var sp = side(p);
+      var sq = side(q);
+      if (sp >= 0) { out.push(p); }
+      if ((sp >= 0) !== (sq >= 0)) {
+        var t = sp / (sp - sq);
+        out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    }
+    return out;
+  }
+
+  function lineEnds() {
+    var f = lineFrame();
+    var pts = [];
+    if (Math.abs(f.dx) > 1e-9) {
+      [0, 1].forEach(function (x) {
+        var y = f.left[1] + (x - f.left[0]) * f.dy / f.dx;
+        if (y >= 0 && y <= 1) { pts.push([x, y]); }
+      });
+    }
+    if (Math.abs(f.dy) > 1e-9) {
+      [0, 1].forEach(function (y) {
+        var x = f.left[0] + (y - f.left[1]) * f.dx / f.dy;
+        if (x >= 0 && x <= 1) { pts.push([x, y]); }
+      });
+    }
+    var unique = [];
+    pts.forEach(function (p) {
+      var seen = unique.some(function (u) {
+        return Math.abs(u[0] - p[0]) < 1e-6 && Math.abs(u[1] - p[1]) < 1e-6;
+      });
+      if (!seen) { unique.push(p); }
+    });
+    if (unique.length < 2) { return null; }
+    var best = 0;
+    var pair = [unique[0], unique[1]];
+    for (var i = 0; i < unique.length; i += 1) {
+      for (var j = i + 1; j < unique.length; j += 1) {
+        var d = Math.pow(unique[i][0] - unique[j][0], 2) + Math.pow(unique[i][1] - unique[j][1], 2);
+        if (d > best) { best = d; pair = [unique[i], unique[j]]; }
+      }
+    }
+    return pair;
+  }
+
+  function equation() {
+    var f = lineFrame();
+    if (Math.abs(f.dx) < 1e-9) {
+      return "x = " + f.left[0].toFixed(2);
+    }
+    var m = f.dy / f.dx;
+    var b = f.left[1] - m * f.left[0];
+    var bText = (b >= 0 ? "+ " : "− ") + Math.abs(b).toFixed(2);
+    return "y = " + m.toFixed(2) + "x " + bText;
+  }
+
+  function update() {
+    var f = lineFrame();
+    var ends = lineEnds();
+    if (ends) {
+      line.setAttribute("x1", sx(ends[0][0]));
+      line.setAttribute("y1", sy(ends[0][1]));
+      line.setAttribute("x2", sx(ends[1][0]));
+      line.setAttribute("y2", sy(ends[1][1]));
+      line.setAttribute("visibility", "visible");
+    } else {
+      line.setAttribute("visibility", "hidden");
+    }
+
+    var poly = clipPositive();
+    if (poly.length >= 3) {
+      shade.setAttribute("points", poly.map(function (p) {
+        return sx(p[0]) + "," + sy(p[1]);
+      }).join(" "));
+      shade.setAttribute("visibility", "visible");
+    } else {
+      shade.setAttribute("visibility", "hidden");
+    }
+
+    ["a", "b"].forEach(function (key) {
+      handles[key].setAttribute("cx", sx(state[key][0]));
+      handles[key].setAttribute("cy", sy(state[key][1]));
+    });
+    var mid = [(state.a[0] + state.b[0]) / 2, (state.a[1] + state.b[1]) / 2];
+    handles.m.setAttribute("cx", sx(mid[0]));
+    handles.m.setAttribute("cy", sy(mid[1]));
+
+    var correct = 0;
+    POINTS.forEach(function (p, index) {
+      var predicted = side([p.x, p.y]) >= 0 ? 1 : 0;
+      var ok = predicted === p.label;
+      if (ok) { correct += 1; }
+      pointNodes[index].ring.setAttribute("visibility", ok ? "hidden" : "visible");
+      pointNodes[index].wrong.setAttribute("visibility", ok ? "hidden" : "visible");
+    });
+
+    eq.textContent = equation();
+    score.textContent = correct + " / 4";
+    note.textContent = correct === 4
+      ? "4 / 4 —— 但异或的四个角点不可能被一条直线同时分开。"
+      : "任何一条直线都至少分错一个点：XOR 需要隐藏层的非线性边界。";
+    void f;
+  }
+
+  function toData(evt) {
+    var rect = svg.getBoundingClientRect();
+    var vx = (evt.clientX - rect.left) * 600 / rect.width;
+    var vy = (evt.clientY - rect.top) * 540 / rect.height;
+    return [clamp((vx - X0) / SPAN), clamp((Y0 - vy) / SPAN)];
+  }
+
+  var drag = null;
+  function onDown(evt) {
+    var target = evt.target;
+    var key = target && target.getAttribute ? target.getAttribute("data-handle") : null;
+    if (!key) { return; }
+    evt.preventDefault();
+    var p = toData(evt);
+    drag = {
+      key: key,
+      start: p,
+      a: state.a.slice(),
+      b: state.b.slice(),
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  function onMove(evt) {
+    if (!drag) { return; }
+    var p = toData(evt);
+    if (drag.key === "a") {
+      state.a = [p[0], p[1]];
+    } else if (drag.key === "b") {
+      state.b = [p[0], p[1]];
+    } else {
+      var dx = p[0] - drag.start[0];
+      var dy = p[1] - drag.start[1];
+      var na = [clamp(drag.a[0] + dx), clamp(drag.a[1] + dy)];
+      var nb = [clamp(drag.b[0] + dx), clamp(drag.b[1] + dy)];
+      state.a = na;
+      state.b = nb;
+    }
+    update();
+  }
+
+  function onUp() {
+    drag = null;
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+  }
+
+  document.getElementById("reset").addEventListener("click", function () {
+    state.a = [0, 0.2];
+    state.b = [0.8, 1.0];
+    update();
+  });
+
+  document.getElementById("random").addEventListener("click", function () {
+    var ax = Math.random() * 0.35;
+    var ay = Math.random();
+    var bx = 0.6 + Math.random() * 0.35;
+    var by = Math.random();
+    state.a = [ax, ay];
+    state.b = [bx, by];
+    update();
+  });
+
+  svg.addEventListener("pointerdown", onDown);
+  update();
+})();
+</script>
+</body>
+</html>
