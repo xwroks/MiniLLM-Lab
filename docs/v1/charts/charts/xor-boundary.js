@@ -45,6 +45,17 @@
       return {
         marks: [
           {
+            /* 淡红色半平面：直线上方判为 1 类；边界由下面的 line mark 描边。 */
+            type: "halfplane",
+            id: "positive",
+            label: "判为 1 类（直线上方）",
+            color: "#DC2626",
+            opacity: 0.07,
+            line: data.boundary,
+            positive: [0, 1],
+            hideLegend: true,
+          },
+          {
             type: "line",
             id: "boundary",
             label: "候选直线 y=x+0.2",

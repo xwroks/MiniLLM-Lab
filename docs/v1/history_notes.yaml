@@ -714,3 +714,8 @@
   date: null
   sha: null
   note: 异或 2D 图：候选直线延伸到绘图区边界并明确“直线上方判为 1 类”
+
+- version: "1.26.95"
+  date: null
+  sha: null
+  note: 2D 图表新增半平面底色：异或图按“直线上方判为 1 类”铺淡红区域，静态降级图同步

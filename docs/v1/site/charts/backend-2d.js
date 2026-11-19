@@ -302,6 +302,64 @@
       }
     }
 
+    /* 半平面底色：按一条直线和已知的正侧点，把绘图区裁成多边形并铺一层淡色。
+       用来显示「直线上方判为 1 类」；不描边，边界交给单独的直线 mark 画。 */
+    function addHalfPlane(mark, color, scale) {
+      var line = mark.line;
+      if (!line || line.length < 2 || !mark.positive) {
+        return;
+      }
+      var a = line[0];
+      var b = line[1];
+      var xMin = spec.axes.x.min;
+      var xMax = spec.axes.x.max;
+      var yMin = spec.axes.y.min;
+      var yMax = spec.axes.y.max;
+      var pos = (b[0] - a[0]) * (mark.positive[1] - a[1])
+        - (b[1] - a[1]) * (mark.positive[0] - a[0]);
+      var sign = pos >= 0 ? 1 : -1;
+      function side(p) {
+        return sign * ((b[0] - a[0]) * (p[1] - a[1])
+          - (b[1] - a[1]) * (p[0] - a[0]));
+      }
+      var poly = [[xMin, yMin], [xMax, yMin], [xMax, yMax], [xMin, yMax]];
+      var out = [];
+      for (var i = 0; i < poly.length; i += 1) {
+        var p = poly[i];
+        var q = poly[(i + 1) % poly.length];
+        var sp = side(p);
+        var sq = side(q);
+        if (sp >= 0) {
+          out.push(p);
+        }
+        if ((sp >= 0) !== (sq >= 0)) {
+          var t = sp / (sp - sq);
+          out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+        }
+      }
+      if (out.length < 3) {
+        return;
+      }
+      var shape = new THREE.Shape();
+      shape.moveTo(scale.x(out[0][0]), scale.y(out[0][1]));
+      for (var k = 1; k < out.length; k += 1) {
+        shape.lineTo(scale.x(out[k][0]), scale.y(out[k][1]));
+      }
+      var mesh = new THREE.Mesh(
+        new THREE.ShapeGeometry(shape),
+        new THREE.MeshBasicMaterial({
+          color: color,
+          transparent: true,
+          opacity: mark.opacity == null ? 0.08 : mark.opacity,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      /* 放到网格和轴线后面，避免半透明色把线和点染红。 */
+      mesh.position.z = -1;
+      scene.add(mesh);
+    }
+
     /* 一次渲染内所有多边形的顶点，按屏幕位置合并：
        同一个位置可能有多个形状的顶点（例如变换前后都经过原点）。 */
     var vertexSpots = {};
@@ -905,6 +963,8 @@
           addBand(mark, color, scale);
         } else if (mark.type === "polygon") {
           addPolygon(mark.points, color, fraction, scale, mark.dashed);
+        } else if (mark.type === "halfplane") {
+          addHalfPlane(mark, color, scale);
         } else if (mark.type === "cells") {
           addCells(mark, color, fraction, scale);
         }
