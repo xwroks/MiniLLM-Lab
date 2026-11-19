@@ -285,7 +285,9 @@
       }
       /* 顶点画成小圆点：线性变换图里「角点被推到哪去了」是重点，
          顶点必须一目了然。注解圆点落在哪个顶点，就看这里。
-         重复的收尾点只画一次。 */
+         重复的收尾点只画一次；跨形状的共用顶点先登记，等所有形状画完
+         再统一出点（见 drawVertexDots）——否则后画的形状会把先画的点盖掉，
+         例如四个形状共用原点时，缩放矩形的原点顶点就看不见了。 */
       var drawn = [];
       for (var k = 0; k < count; k += 1) {
         var v = projected[k];
@@ -296,14 +298,56 @@
           continue;
         }
         drawn.push(v);
-        var vertexGeometry = new THREE.CircleGeometry(3, 16);
-        var vertexMaterial = new THREE.MeshBasicMaterial({
-          color: color, side: THREE.DoubleSide,
-        });
-        var vertex = new THREE.Mesh(vertexGeometry, vertexMaterial);
-        vertex.position.set(v[0], v[1], 1);
-        scene.add(vertex);
+        registerVertex(v, color);
       }
+    }
+
+    /* 一次渲染内所有多边形的顶点，按屏幕位置合并：
+       同一个位置可能有多个形状的顶点（例如变换前后都经过原点）。 */
+    var vertexSpots = {};
+
+    function vertexKey(x, y) {
+      return Math.round(x) + "|" + Math.round(y);
+    }
+
+    function registerVertex(point, color) {
+      var key = vertexKey(point[0], point[1]);
+      if (!vertexSpots[key]) {
+        vertexSpots[key] = { x: point[0], y: point[1], colors: [] };
+      }
+      var spot = vertexSpots[key];
+      if (spot.colors.indexOf(color) < 0) {
+        spot.colors.push(color);
+      }
+    }
+
+    /* 只有一个形状经过的顶点画实心圆点；多个形状共用的顶点画成
+       按形状颜色均分的饼点。这样每个形状都在该点有一份颜色，
+       不会被最后绘制的形状整块遮住。 */
+    function drawVertexDots() {
+      Object.keys(vertexSpots).forEach(function (key) {
+        var spot = vertexSpots[key];
+        if (spot.colors.length === 1) {
+          var dot = new THREE.Mesh(
+            new THREE.CircleGeometry(3, 16),
+            new THREE.MeshBasicMaterial({ color: spot.colors[0], side: THREE.DoubleSide })
+          );
+          dot.position.set(spot.x, spot.y, 1);
+          scene.add(dot);
+          return;
+        }
+        var radius = 3.4;
+        var share = (2 * Math.PI) / spot.colors.length;
+        spot.colors.forEach(function (color, index) {
+          /* 扇形边界稍微多画一点点，避免抗锯齿在两块之间留下发丝缝。 */
+          var wedge = new THREE.Mesh(
+            new THREE.CircleGeometry(radius, 12, -Math.PI / 2 + index * share, share + 0.02),
+            new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide })
+          );
+          wedge.position.set(spot.x, spot.y, 1.2);
+          scene.add(wedge);
+        });
+      });
     }
 
     /* 点标签放在圆点边上：默认右侧，贴右边界时翻到左侧，避免压住圆点或出界。 */
@@ -844,6 +888,7 @@
     function render() {
       var scale = scales();
       clearScene();
+      vertexSpots = {};
       drawAxes(scale);
       marks.forEach(function (mark) {
         var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
@@ -864,6 +909,7 @@
           addCells(mark, color, fraction, scale);
         }
       });
+      drawVertexDots();
       drawAnnotations(scale);
       renderer.render(scene, camera);
     }

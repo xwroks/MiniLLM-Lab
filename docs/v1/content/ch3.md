@@ -157,6 +157,8 @@ y = x @ W + b  # → 1×3
   <figcaption>图 3-2　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
 </figure>
 
+图中的小圆点标出每个形状的顶点；当几个形状共用同一个顶点（例如原点）时，圆点按形状颜色分成几瓣，表示它们都经过该点，不会被最后画的形状盖住。
+
       
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
