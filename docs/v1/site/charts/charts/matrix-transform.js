@@ -19,7 +19,9 @@
     annotations: [
       {
         id: "unit",
-        at: { series: "unit", index: 1 },
+        /* 锚在单位方格右上角：另外三个角要么在原点、要么压在蓝矩形的边上，
+           只有这个角是单位方格独有的。 */
+        at: { series: "unit", index: 2 },
         label: "原来 1×1 的单位方格，面积 1",
         tone: "default",
       },

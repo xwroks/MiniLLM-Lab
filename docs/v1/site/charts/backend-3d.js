@@ -707,7 +707,7 @@
     function resize() {
       var w = Math.max(320, stage.clientWidth);
       var h = Math.max(240, stage.clientHeight);
-      renderer.setSize(w, h, false);
+      renderer.setSize(w, h);
       /* 三维场景画在「轴名之下、提示框条带之上」这条带子里。
          WebGL 的 y 轴朝上，视口从底部 rail 高度处开始，高度再去掉顶部标题区。 */
       var rail = railHeight();

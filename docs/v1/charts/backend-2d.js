@@ -7,11 +7,27 @@
   var BG = "#FAF8F5";
   var GRID = "#E2DED7";
   var AXIS = "#5A6172";
-  /* 左右留白相同，坐标区才能水平居中；底部留给刻度、轴名、图例和提示框条带。 */
+  /* 左右留白相同，坐标区才能水平居中；底部留给刻度、轴名、图例和提示框条带。
+     左边距要放得下纵轴刻度（可能是 500000 这样的六位数）和纵轴标题，
+     所以实际用的时候按刻度宽度再加宽（见 leftMargin）。 */
   var PAD = { left: 70, right: 70, top: 30, bottom: 60 };
   var LEGEND_HEIGHT = 18;
   /* 提示框条带的高度：提示框排在画布下方，坐标区才能在整幅画布里居中。 */
   var RAIL_HEIGHT = 92;
+
+  /* 纵轴刻度有多宽（如 500000 约 44px），决定左边距要多宽，
+     纵轴标题才有地方放、也不会和刻度叠在一起。 */
+  var measureCanvas = null;
+
+  function textWidth(text, fontSize) {
+    if (!measureCanvas) {
+      measureCanvas = document.createElement("canvas");
+    }
+    var ctx = measureCanvas.getContext("2d");
+    ctx.font = fontSize + 'px "Noto Sans SC", "Source Han Sans SC", '
+      + '"PingFang SC", "Microsoft YaHei", sans-serif';
+    return ctx.measureText(text).width;
+  }
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -66,8 +82,18 @@
     });
 
     function plotArea() {
-      /* 左右留白取一样宽，坐标区才在画布里居中。 */
-      var margin = PAD.left;
+      /* 左右留白取一样宽，坐标区才在画布里居中。
+         左边距按纵轴刻度宽度加宽：六位数刻度（如 500000）比默认 70px 宽，
+         不加宽的话刻度数字会顶出画布、纵轴标题也会被挤掉。 */
+      var yTicks = core.niceTicks(
+        spec.axes.y.min, spec.axes.y.max, spec.axes.y.ticks || 6
+      );
+      var widest = 0;
+      yTicks.forEach(function (tick) {
+        widest = Math.max(widest, textWidth(core.formatNumber(tick, 3), 13));
+      });
+      /* 刻度宽 + 8px 间隙 + 纵轴标题宽（约 19px）+ 10px 间隙 */
+      var margin = Math.max(PAD.left, Math.ceil(widest + 8 + 19 + 10));
       var area = {
         x0: margin,
         x1: width - margin,
@@ -257,6 +283,27 @@
         });
         scene.add(new THREE.Mesh(new THREE.ShapeGeometry(shape), fillMaterial));
       }
+      /* 顶点画成小圆点：线性变换图里「角点被推到哪去了」是重点，
+         顶点必须一目了然。注解圆点落在哪个顶点，就看这里。
+         重复的收尾点只画一次。 */
+      var drawn = [];
+      for (var k = 0; k < count; k += 1) {
+        var v = projected[k];
+        var isRepeat = drawn.some(function (other) {
+          return Math.abs(other[0] - v[0]) < 0.5 && Math.abs(other[1] - v[1]) < 0.5;
+        });
+        if (isRepeat) {
+          continue;
+        }
+        drawn.push(v);
+        var vertexGeometry = new THREE.CircleGeometry(3, 16);
+        var vertexMaterial = new THREE.MeshBasicMaterial({
+          color: color, side: THREE.DoubleSide,
+        });
+        var vertex = new THREE.Mesh(vertexGeometry, vertexMaterial);
+        vertex.position.set(v[0], v[1], 1);
+        scene.add(vertex);
+      }
     }
 
     /* 点标签放在圆点边上：默认右侧，贴右边界时翻到左侧，避免压住圆点或出界。 */
@@ -382,14 +429,32 @@
           avoid.push({ x0: px - 9, y0: py - 9, x1: px + 9, y1: py + 9 });
         }
       });
+      /* 多边形的顶点也是实打实画在图上的点，轴名要避开。 */
+      marks.forEach(function (mark) {
+        if (mark.type !== "polygon") {
+          return;
+        }
+        var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
+        var count = Math.round((mark.points || []).length * fraction);
+        for (var i = 0; i < count; i += 1) {
+          var point = mark.points[i];
+          avoid.push({
+            x0: scale.x(point[0]) - 5,
+            y0: scale.y(point[1]) - 5,
+            x1: scale.x(point[0]) + 5,
+            y1: scale.y(point[1]) + 5,
+          });
+        }
+      });
 
-      /* x 轴名：优先贴在 x 轴线下方；轴线在图内时退到绘图区底边下方。 */
+      /* x 轴名：优先贴在 x 轴线下方（刻度数字再往下 21px）；
+         轴线在图内时退到绘图区底边下方。 */
       var xW = xLabel.offsetWidth;
       var xH = xLabel.offsetHeight;
       var xCandidates = [
-        { x: (area.x0 + area.x1) / 2, y: axisY + 30 },
-        { x: (area.x0 + area.x1) / 2, y: area.y1 + 30 },
-        { x: axisX, y: axisY + 30 },
+        { x: (area.x0 + area.x1) / 2, y: axisY + 34 },
+        { x: (area.x0 + area.x1) / 2, y: area.y1 + 34 },
+        { x: axisX, y: axisY + 34 },
       ];
       var xSpots = xCandidates.map(function (candidate) {
         return {
@@ -405,14 +470,16 @@
       xLabel.style.left = (xSpots[xPick].x + xW / 2) + "px";
       xLabel.style.top = (xSpots[xPick].y + xH / 2) + "px";
 
-      /* y 轴名：竖排在纵轴左侧，避开最宽的刻度。 */
+      /* y 轴名：竖排在纵轴左侧，避开最宽的刻度
+         （纵轴刻度现在右对齐，最宽刻度的左边界就是 axisX - 8 - widestTick）。
+         左边距已按刻度宽度加宽，所以这里正常放得下。 */
       var yH = yLabel.offsetWidth;
       var yW = yTitleHalfWidth * 2;
-      var yX = axisX - 10 - widestTick / 2 - 8 - yTitleHalfWidth;
+      var yX = axisX - 8 - widestTick - 10 - yTitleHalfWidth;
       var yCandidates = [
         { x: yX, y: (area.y0 + area.y1) / 2 },
         { x: yX, y: area.y0 + yH / 2 },
-        { x: area.x0 - 10 - widestTick / 2 - 8 - yTitleHalfWidth, y: (area.y0 + area.y1) / 2 },
+        { x: area.x0 - 8 - widestTick - 10 - yTitleHalfWidth, y: (area.y0 + area.y1) / 2 },
       ];
       var ySpots = yCandidates.map(function (candidate) {
         return {
@@ -425,7 +492,13 @@
       var yPick = core.pickLabelSpot(
         ySpots, avoid, { min: 4, max: width - 4 }
       );
-      yLabel.style.left = (ySpots[yPick].x + yW / 2) + "px";
+      /* 兜底：刻度太宽时（500000）所有候选都在画布外，
+         这时把标题贴到画布左边缘内侧，宁可挨着刻度也不能被裁掉。 */
+      var yLeft = ySpots[yPick].x;
+      if (yLeft < 4) {
+        yLeft = 4;
+      }
+      yLabel.style.left = (yLeft + yW / 2) + "px";
       yLabel.style.top = (ySpots[yPick].y + yH / 2) + "px";
     }
 
@@ -480,6 +553,56 @@
         axisGeometry, new THREE.LineBasicMaterial({ color: AXIS })
       ));
 
+      /* 轴端箭头：标明每个轴的正方向，这是标准坐标图的必备元素。
+         箭头画在绘图区之外（轴线末端再往外一点），
+         免得和末端的刻度数字挤在一起。 */
+      var arrowSize = 6;
+      var arrowGeometry = new THREE.BufferGeometry().setFromPoints([
+        /* x 轴正方向箭头 */
+        new THREE.Vector3(area.x1 + arrowSize, axisY, 0),
+        new THREE.Vector3(area.x1, axisY - arrowSize * 0.6, 0),
+        new THREE.Vector3(area.x1 + arrowSize, axisY, 0),
+        new THREE.Vector3(area.x1, axisY + arrowSize * 0.6, 0),
+        /* y 轴正方向箭头 */
+        new THREE.Vector3(axisX, area.y0 - arrowSize, 0),
+        new THREE.Vector3(axisX - arrowSize * 0.6, area.y0, 0),
+        new THREE.Vector3(axisX, area.y0 - arrowSize, 0),
+        new THREE.Vector3(axisX + arrowSize * 0.6, area.y0, 0),
+      ]);
+      scene.add(new THREE.LineSegments(
+        arrowGeometry, new THREE.LineBasicMaterial({ color: AXIS })
+      ));
+
+      /* 轴上刻度短线：在轴线与网格线的交点画一小段，
+         让人一眼看出这个刻度属于哪根轴。 */
+      var tickGeometry = new THREE.BufferGeometry();
+      var tickPoints = [];
+      var tickHalf = 4;
+      xTicks.forEach(function (tick) {
+        if (xAxis.hideNegative && tick < 0) {
+          return;
+        }
+        var px = scale.x(tick);
+        tickPoints.push(
+          new THREE.Vector3(px, axisY - tickHalf, 0), new THREE.Vector3(px, axisY + tickHalf, 0)
+        );
+      });
+      yTicks.forEach(function (tick) {
+        if (yAxis.hideNegative && tick < 0) {
+          return;
+        }
+        var py = scale.y(tick);
+        tickPoints.push(
+          new THREE.Vector3(axisX - tickHalf, py, 0), new THREE.Vector3(axisX + tickHalf, py, 0)
+        );
+      });
+      if (tickPoints.length) {
+        tickGeometry.setFromPoints(tickPoints);
+        scene.add(new THREE.LineSegments(
+          tickGeometry, new THREE.LineBasicMaterial({ color: AXIS })
+        ));
+      }
+
       overlay.innerHTML = "";
       if (spec.title) {
         overlay.appendChild(el("div", "chart-title", spec.title));
@@ -493,7 +616,7 @@
           }
           var label = el("span", "chart-tick", core.formatNumber(tick, 3));
           label.style.left = scale.x(tick) + "px";
-          label.style.top = axisY + 8 + "px";
+          label.style.top = axisY + 13 + "px";
           overlay.appendChild(label);
         });
       }
@@ -501,7 +624,7 @@
       (xAxis.marks || []).forEach(function (item) {
         var label = el("span", "chart-tick chart-tick-category", item.text);
         label.style.left = scale.x(item.at) + "px";
-        label.style.top = axisY + 8 + "px";
+        label.style.top = axisY + 13 + "px";
         overlay.appendChild(label);
       });
       var yTickLabels = [];
@@ -510,8 +633,9 @@
         if (yAxis.hideNegative && tick < 0) {
           return;
         }
-        var label = el("span", "chart-tick", core.formatNumber(tick, 3));
-        label.style.left = axisX - 10 + "px";
+        /* 纵轴刻度右对齐、贴着轴线：宽刻度（如 800）居中放会压到轴线。 */
+        var label = el("span", "chart-tick chart-tick-y", core.formatNumber(tick, 3));
+        label.style.left = axisX - 8 + "px";
         label.style.top = scale.y(tick) + "px";
         overlay.appendChild(label);
         yTickLabels.push(label);
@@ -625,12 +749,7 @@
           return;
         }
         var point = null;
-        /* 形状（多边形）的注解锚在形状重心，而不是某个顶点：
-           顶点常常同时落在别的形状的边上，读者会以为标的是那个交点。
-           例如「单位方格」标在右下角，看上去就像蓝色矩形的顶点。 */
-        if (mark.type === "polygon") {
-          point = core.polygonCentroid(mark.points);
-        } else if (typeof at.index === "number") {
+        if (typeof at.index === "number") {
           point = mark.points[at.index];
         } else if (typeof at.x === "number") {
           mark.points.forEach(function (candidate) {
@@ -642,9 +761,17 @@
         if (!point) {
           return;
         }
-        var geometry = new THREE.CircleGeometry(6, 24);
+        /* 注解标记画成空心环，套在数据点上：
+           实心圆点会把顶点圆点盖住，读者看不出这个角属于哪个形状；
+           空心环既能指出位置，又保留了底下顶点的颜色（= 形状归属）。
+           环用中性深灰：数据系列有蓝/红/橙/绿/灰/浅蓝六种颜色，
+           注解环若也用其中一种，就会被误认成那个系列的点。
+           warn 用红色——红色是「这里有问题」的语义，不是某个系列的专属色。 */
+        var outer = 7;
+        var inner = 3.6;
+        var geometry = new THREE.RingGeometry(inner, outer, 28);
         var material = new THREE.MeshBasicMaterial({
-          color: annotation.tone === "warn" ? "#DC2626" : "#4F46E5",
+          color: annotation.tone === "warn" ? "#DC2626" : "#1A1F2E",
           /* 同上：单面圆片会被背面剔除，注解圆点就整个消失了。 */
           side: THREE.DoubleSide,
         });
@@ -744,7 +871,7 @@
     function resize() {
       width = Math.max(320, stage.clientWidth);
       height = Math.max(240, stage.clientHeight);
-      renderer.setSize(width, height, false);
+      renderer.setSize(width, height);
       camera.left = 0;
       camera.right = width;
       camera.top = 0;

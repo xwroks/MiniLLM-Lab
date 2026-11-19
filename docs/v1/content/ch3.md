@@ -102,7 +102,7 @@ format: markdown
 从几何角度看，矩阵乘法是一种**线性变换**——它把整个空间一起旋转、拉伸、剪切。比如一个 2×2 的矩阵可以把平面上的所有点同时变换：
 
         
-- **缩放矩阵**：[[2,0],[0,0.5]] 把 x 方向放大2倍，y 方向缩小一半
+- **缩放矩阵**：[[2,0],[0,3]] 把 x 方向放大 2 倍，y 方向放大 3 倍（面积放大 6 倍）
 - **旋转矩阵**：[[cosθ,-sinθ],[sinθ,cosθ]] 把所有点绕原点旋转 θ 度
 - **剪切矩阵**：[[1,k],[0,1]] 把图形沿 x 方向「推斜」
 
@@ -154,7 +154,7 @@ y = x @ W + b  # → 1×3
 <figure class="chart-figure" data-chart="matrix-transform" data-fallback="../diagrams/matrix-transform.svg">
   <div class="chart-stage" role="img" aria-label="矩阵作为线性变换"></div>
   <noscript><img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换"></noscript>
-  <figcaption>图 3-1　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
+  <figcaption>图 3-2　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
 </figure>
 
       
@@ -168,13 +168,13 @@ uv run python labs/02_matrix.py
 <figure class="chart-figure" data-chart="linear-transform-zoo" data-fallback="../diagrams/linear-transform-zoo.svg">
   <div class="chart-stage" role="img" aria-label="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></div>
   <noscript><img src="../diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></noscript>
-  <figcaption>图 3-2　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
+  <figcaption>图 3-3　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
 </figure>
 
 <figure class="chart-figure" data-chart="two-linear-layers" data-fallback="../diagrams/two-linear-layers.svg">
   <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
   <noscript><img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
-  <figcaption>图 3-3　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
+  <figcaption>图 3-4　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
 </figure>
 
 ## 常见错误
@@ -196,7 +196,7 @@ uv run python labs/02_matrix.py
 <div class="think-box exercise-box" id="exercises-ch3">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>矩阵 [[2,0],[0,0.5]] 对单位正方形做了什么？它的行列式是多少？</li>
+            <li>矩阵 [[2,0],[0,0.5]] 对单位正方形做了什么？它的行列式是多少？（提示：与正文的缩放矩阵 [[2,0],[0,3]] 对比，面积倍数怎么变）</li>
             <li>nn.Linear(768, 3072) 有多少参数？</li>
           <li>运行 `labs/02_matrix.py`，把缩放矩阵从「x 放大 2 倍、y 放大 3 倍」改成两个方向都放大 3 倍，记录变换结果和面积倍数，并解释行列式为什么能表示面积缩放。</li></ol>
           <details>

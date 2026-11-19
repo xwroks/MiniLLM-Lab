@@ -87,6 +87,12 @@
   color: #1A1F2E;
 }
 
+/* 纵轴刻度：右对齐、贴着轴线。居中放的话，宽度大的刻度（如 800）
+   有一半会压到轴线上。 */
+.chart-tick-y {
+  transform: translate(-100%, -50%);
+}
+
 .chart-axis-label-y {
   transform: translate(-50%, -50%) rotate(-90deg);
   transform-origin: center;
