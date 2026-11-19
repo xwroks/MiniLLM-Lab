@@ -90,7 +90,7 @@ labs:
     <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
       <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
       <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
     </figure>
     <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="site/demos/vector-3d.html" target="_blank">打开三维向量演示（可拖拽旋转）→</a></p>
     <div class="think-box"><div class="think-box-title">小测</div>
