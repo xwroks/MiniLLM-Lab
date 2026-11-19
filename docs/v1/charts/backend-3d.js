@@ -53,15 +53,22 @@
 
     var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
     var target = new THREE.Vector3(0, 0, 0);
+    /* 初始机位只决定「从哪个角度看」，距离由取景算法按内容算出来（见 fitCamera）。 */
     var home = { x: 2.3, y: 1.8, z: 2.7 };
     camera.position.set(home.x, home.y, home.z);
     camera.lookAt(target);
-    /* 透视相机会让近处的球点看起来更大、远处的更小。
+    /* 取景算出来的相机距离。圆点大小按它归一化：
+       透视相机会让近处的球点看起来更大、远处的更小，
        数据图里圆点大小不应该暗示数值大小，所以按「到相机的距离」等比缩放，
        让所有球点在屏幕上保持大致相同的大小。 */
     var HOME_DISTANCE = Math.sqrt(
       home.x * home.x + home.y * home.y + home.z * home.z
     );
+    /* 取景基准距离：把整个坐标立方体收进视口所需的最短距离。
+       用户滚轮缩放时按倍率叠加，不直接改这个值。 */
+    var baseDistance = HOME_DISTANCE;
+    /* 用户缩放倍率（滚轮）：1 表示刚好装下整个坐标系。 */
+    var userZoom = 1;
 
     var marks = prepared.marks || [];
     var marksById = {};
@@ -169,7 +176,8 @@
         new THREE.MeshBasicMaterial({ color: "#5A6172" })
       );
       scene.add(zeroDot);
-      var zeroLabel = el("span", "chart-zero-label", "原点 (0,0)");
+      /* 三维坐标系的原点有三个分量，写「(0,0)」会让人以为是二维的。 */
+      var zeroLabel = el("span", "chart-zero-label", "原点 (0,0,0)");
       overlay.appendChild(zeroLabel);
       var zeroHalfW = zeroLabel.offsetWidth / 2;
       var zeroHalfH = zeroLabel.offsetHeight / 2;
@@ -316,6 +324,200 @@
         }
         /* 每个注解圆点都可点击；只有当前点开的那个画提示框与引线。 */
       });
+    }
+
+    /* 取景：把「坐标轴 + 数据点」整体收进视口。
+
+       之前相机距离写死为 3.98，立方体的近侧下角会落到视口外面
+       （ndc.y 到 -1.25）：球点被 WebGL 视口切掉一半，
+       而 HTML 层的注解环不受视口裁剪，于是环和球错位、球是残缺的。
+
+       现在按实际内容算距离：相机沿视线方向后退到「刚好装下」为止。
+       透视投影下，一个点出框的条件是
+           depth >= |横向分量| / tan(半视场角)
+       而 depth 随距离线性增长，所以直接取所有点要求的最大值即可，
+       不需要二分试错。任何数据、任何画布宽高比都不会出框，
+       画面也不会因为固定距离而留下大片空白。 */
+    function fitCamera() {
+      var halfV = THREE.MathUtils.degToRad(camera.fov) / 2;
+      /* 水平视场角由宽高比决定：窄画布时水平方向才是限制。 */
+      var halfH = Math.atan(Math.tan(halfV) * (camera.aspect || 1));
+      var dir = camera.position.clone().sub(target).normalize();
+      var basis = cameraBasis(dir);
+      var points = framingPoints();
+      /* 视点保持原点：读者心里的「原点」就是屏幕中心，
+         拖动旋转也绕原点转，手感才对。 */
+      var distance = requiredDistance(points, basis, target, halfV, halfH);
+      /* 留 4% 余量：轴名标签、原点标注、点标签也要有地方放。 */
+      baseDistance = distance * 1.04;
+      camera.position.copy(target).add(dir.multiplyScalar(baseDistance));
+      camera.lookAt(target);
+    }
+
+    /* 相机的三个基向量：视线方向、右向量、上向量。
+       只依赖朝向，不随距离变化，所以取景计算里可以复用。 */
+    function cameraBasis(dir) {
+      var z = dir.clone().normalize();
+      var up = new THREE.Vector3(0, 1, 0);
+      var x = new THREE.Vector3().crossVectors(up, z);
+      if (x.lengthSq() < 1e-8) {
+        x = new THREE.Vector3(1, 0, 0);
+      }
+      x.normalize();
+      var y = new THREE.Vector3().crossVectors(z, x);
+      return { x: x, y: y, z: z };
+    }
+
+    /* 要保证在画面里的点：所有数据点与轨迹点。
+       不按动画进度筛：动画会把点逐步画出来，取景要按最终状态算，
+       否则画面会在动画过程中忽大忽小。
+       坐标轴与底面网格延伸到立方体边界，只作为背景，不参与取景——
+       否则画面会被大片的空白网格挤小。
+       没有点数据时（纯曲面图）退回立方体的 8 个角，至少保证坐标系完整。 */
+    function framingPoints() {
+      var points = [];
+      var scale = scales();
+      marks.forEach(function (mark) {
+        if (mark.type === "surface") {
+          /* 曲面图没有点序列，用网格的包围盒角点参与取景。 */
+          var xs = mark.xs || [];
+          var ys = mark.ys || [];
+          if (!xs.length || !ys.length) {
+            return;
+          }
+          var zMin = Infinity;
+          var zMax = -Infinity;
+          mark.zs.forEach(function (row) {
+            row.forEach(function (value) {
+              zMin = Math.min(zMin, value);
+              zMax = Math.max(zMax, value);
+            });
+          });
+          [xs[0], xs[xs.length - 1]].forEach(function (x) {
+            [ys[0], ys[ys.length - 1]].forEach(function (y) {
+              [zMin, zMax].forEach(function (z) {
+                points.push(
+                  toWorld(scale.x(x), scale.y(y), scale.z(z))
+                );
+              });
+            });
+          });
+          return;
+        }
+        if ((mark.type !== "point3" && mark.type !== "path3" && mark.type !== "line3")
+          || !mark.points) {
+          return;
+        }
+        for (var i = 0; i < mark.points.length; i += 1) {
+          var point = mark.points[i];
+          points.push(
+            toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2]))
+          );
+        }
+      });
+      if (!points.length) {
+        [-1, 1].forEach(function (a) {
+          [-1, 1].forEach(function (b) {
+            [-1, 1].forEach(function (c) {
+              points.push(toWorld(a, b, c));
+            });
+          });
+        });
+      }
+      return points;
+    }
+
+    /* 装下所有点所需的最短距离。 */
+    function requiredDistance(points, basis, look, halfV, halfH) {
+      var tanV = Math.tan(halfV);
+      var tanH = Math.tan(halfH);
+      var need = 0.5;
+      points.forEach(function (point) {
+        var v = point.clone().sub(look);
+        var along = v.dot(basis.z);
+        var lateral = Math.abs(v.dot(basis.x));
+        var vertical = Math.abs(v.dot(basis.y));
+        /* depth = 距离 − along；要 depth ≥ 横向分量 / tan(半视场角)。 */
+        need = Math.max(need, along + lateral / tanH, along + vertical / tanV);
+      });
+      return need;
+    }
+
+    /* 内容在画面里偏了多少：把它摆正需要平移视点多少。
+       透视下平移相机，内容在屏幕上的位置近似反向平移同样的量。 */
+    function centerFraming(points, basis, look, distance, halfV, halfH) {
+      var tanV = Math.tan(halfV);
+      var tanH = Math.tan(halfH);
+      var minX = Infinity;
+      var maxX = -Infinity;
+      var minY = Infinity;
+      var maxY = -Infinity;
+      points.forEach(function (point) {
+        var v = point.clone().sub(look);
+        var depth = distance - v.dot(basis.z);
+        if (depth <= 0.01) {
+          return;
+        }
+        var nx = v.dot(basis.x) / (depth * tanH);
+        var ny = v.dot(basis.y) / (depth * tanV);
+        minX = Math.min(minX, nx);
+        maxX = Math.max(maxX, nx);
+        minY = Math.min(minY, ny);
+        maxY = Math.max(maxY, ny);
+      });
+      if (!isFinite(minX)) {
+        return new THREE.Vector3();
+      }
+      var cx = (minX + maxX) / 2;
+      var cy = (minY + maxY) / 2;
+      return basis.x.multiplyScalar(cx * distance * tanH)
+        .add(basis.y.multiplyScalar(cy * distance * tanV));
+    }
+
+    /* 立方体 8 个角在屏幕上的投影中心（NDC）。 */
+    function projectedCenter() {
+      var corners = [];
+      [-1, 1].forEach(function (sx) {
+        [-1, 1].forEach(function (sy) {
+          [-1, 1].forEach(function (sz) {
+            corners.push(toWorld(sx, sy, sz));
+          });
+        });
+      });
+      var minX = Infinity;
+      var maxX = -Infinity;
+      var minY = Infinity;
+      var maxY = -Infinity;
+      corners.forEach(function (corner) {
+        var projected = corner.clone().project(camera);
+        minX = Math.min(minX, projected.x);
+        maxX = Math.max(maxX, projected.x);
+        minY = Math.min(minY, projected.y);
+        maxY = Math.max(maxY, projected.y);
+      });
+      return new THREE.Vector2((minX + maxX) / 2, (minY + maxY) / 2);
+    }
+
+    /* 需要的视线平移量：把投影中心移回 NDC 原点。
+       近似做法：把偏移量除以投影缩放，再换算回世界单位。 */
+    function worldShiftFor(center) {
+      var scale = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      var worldPerNdcY = baseDistance * scale;
+      var worldPerNdcX = worldPerNdcY * (camera.aspect || 1);
+      var right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      var up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      return right.multiplyScalar(-center.x * worldPerNdcX)
+        .add(up.multiplyScalar(-center.y * worldPerNdcY));
+    }
+
+    /* 相机距离 = 取景基准距离 × 用户缩放倍率。
+       基准距离随视口宽高比变化，用户的缩放意图要保留下来。 */
+    function applyCamera() {
+      var dir = camera.position.clone().sub(target).normalize();
+      camera.position.copy(target).add(dir.multiplyScalar(baseDistance * userZoom));
+      camera.lookAt(target);
+      /* 球点大小按基准距离归一化：远近不同但屏幕大小一致。 */
+      HOME_DISTANCE = baseDistance;
     }
 
     /* 场景渲染在画布的上半部分，投影换算按它的宽（整幅宽度）。 */
@@ -806,6 +1008,8 @@
       renderer.setViewport(0, rail, w, plotH);
       camera.aspect = w / plotH;
       camera.updateProjectionMatrix();
+      /* 视口宽高比变了，取景距离要跟着重算，否则窄画布上又会出框。 */
+      fitCamera();
     }
 
     function requestRender() {
@@ -898,6 +1102,8 @@
         spherical.phi = THREE.MathUtils.clamp(
           spherical.phi - dy * 0.008, 0.15, Math.PI - 0.15
         );
+        /* 只改朝向，距离仍由取景算法决定——转视角不该把图转出框。 */
+        spherical.radius = baseDistance * userZoom;
         camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
         camera.lookAt(target);
         render();
@@ -929,13 +1135,11 @@
     canvas.addEventListener("pointercancel", endDrag);
     canvas.addEventListener("wheel", function (event) {
       event.preventDefault();
-      var offset = camera.position.clone().sub(target);
-      var spherical = new THREE.Spherical().setFromVector3(offset);
-      spherical.radius = THREE.MathUtils.clamp(
-        spherical.radius * (1 + Math.sign(event.deltaY) * 0.1), 1.6, 20
+      /* 缩放用倍率表达：基准距离由取景算法决定，倍率只表达用户想看多近。 */
+      userZoom = THREE.MathUtils.clamp(
+        userZoom * (1 + Math.sign(event.deltaY) * 0.1), 0.45, 4
       );
-      camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
-      camera.lookAt(target);
+      applyCamera();
       render();
       /* 缩放后圆点可能已经不在鼠标下：同样收起提示框。 */
       if (activeCallout && hitAnnotation(event) !== activeCallout) {
