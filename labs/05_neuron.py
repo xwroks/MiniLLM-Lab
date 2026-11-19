@@ -135,6 +135,22 @@ def chart_data(chart_id: str = "") -> dict:
     """
     import math
 
+    if chart_id == "xor-boundary":
+        # 2D 视角：四个角点按对角分成两类；候选直线 y = x + 0.2。
+        # 直线上方算 1 类：(0,1) 正确，(1,0) 落到下方，因此至少错一个点。
+        corners = [
+            [0.0, 0.0, 0],
+            [0.0, 1.0, 1],
+            [1.0, 0.0, 1],
+            [1.0, 1.0, 0],
+        ]
+        return {
+            "id": "xor-boundary",
+            "corners": corners,
+            "boundary": [[0.0, 0.2], [0.9, 1.1]],
+            "misclassified": 2,
+        }
+
     corners = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
     labels = [0, 1, 1, 0]
     xs = [round(i / 20, 6) for i in range(21)]

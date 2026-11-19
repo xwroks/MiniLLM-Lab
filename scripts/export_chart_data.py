@@ -54,6 +54,7 @@ CHART_SOURCES = {
     "softmax-crossentropy": "labs/18_softmax.py",
     "softmax-temperature": "labs/18_softmax.py",
     "xor-hidden-layer": "labs/05_neuron.py",
+    "xor-boundary": "labs/05_neuron.py",
     "activation-gradients": "labs/06_activation.py",
     "loss-logits-vs-prob": "labs/07_loss_function.py",
     # B 组（ch11–ch32）

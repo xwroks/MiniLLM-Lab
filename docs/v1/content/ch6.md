@@ -28,9 +28,7 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:817px" viewBox="-16 0 605 220" xmlns="http://www.w3.org/2000/svg"><style>
-@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
-</style>
+<svg style="max-width:817px" viewBox="-16 0 605 220" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
             </defs>
@@ -52,7 +50,7 @@ format: markdown
             <text x="300" y="135" text-anchor="middle" fill="#5A6172" font-size="9">z=Σwx+b</text>
             <line x1="335" y1="110" x2="395" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
             <text x="365" y="100" text-anchor="middle" fill="#5A6172" font-size="10">激活</text>
-            <rect x="395" y="85" width="70" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
+            <rect x="395" y="85" width="70" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
             <text x="430" y="105" text-anchor="middle" fill="#0E7490" font-size="11">f(z)</text>
             <text x="430" y="122" text-anchor="middle" fill="#5A6172" font-size="9">激活函数</text>
             <line x1="465" y1="110" x2="530" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
@@ -151,7 +149,7 @@ output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:900px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 6-2</strong>　加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
 </figure>
 
       
@@ -164,13 +162,21 @@ uv run python labs/05_neuron.py
         </div>
 <figure style="margin:24px 0;text-align:center">
   <img src="../diagrams/neuron-layer.svg" alt="一个线性层的参数量：m 个神经元 × (d 维输入 + 1 个偏置)" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">参数量 = `m × (d + 1)`：偏置是每个神经元自带的可学习常数，不是额外神经元，它让分界线能平移。</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 6-3</strong>　参数量 = m × (d + 1)：偏置是每个神经元自带的可学习常数，不是额外神经元，它让分界线能平移。</figcaption>
+</figure>
+
+单层感知机只能给出一条直线。下面用两张图看同一组异或角点：2D 图里换哪条直线都至少错一个点，3D 图里隐藏层把平面折起来，四个角点才同时对上。
+
+<figure class="chart-figure" data-chart="xor-boundary" data-fallback="../diagrams/xor-boundary.svg">
+  <div class="chart-stage" role="img" aria-label="异或的四个角点：一条直线最多分对 3 个"></div>
+  <noscript><img src="../diagrams/xor-boundary.svg" alt="异或的四个角点：一条直线最多分对 3 个"></noscript>
+  <figcaption>图 6-4　异或的四个角点按对角分布：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
 </figure>
 
 <figure class="chart-figure" data-chart="xor-hidden-layer" data-fallback="../diagrams/xor-hidden-layer.svg">
   <div class="chart-stage" role="img" aria-label="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></div>
   <noscript><img src="../diagrams/xor-hidden-layer.svg" alt="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></noscript>
-  <figcaption>图 6-1　异或的真值表在对角上同值：一个平面无法同时对上四个角点，隐藏层折出来的曲面可以。</figcaption>
+  <figcaption>图 6-5　异或的真值表在对角上同值：一个平面无法同时对上四个角点，隐藏层折出来的曲面可以。</figcaption>
 </figure>
 
 ## 常见错误
