@@ -170,7 +170,7 @@ uv run python labs/05_neuron.py
 <figure class="chart-figure" data-chart="xor-boundary" data-fallback="../diagrams/xor-boundary.svg">
   <div class="chart-stage" role="img" aria-label="异或的四个角点：一条直线最多分对 3 个"></div>
   <noscript><img src="../diagrams/xor-boundary.svg" alt="异或的四个角点：一条直线最多分对 3 个"></noscript>
-  <figcaption>图 6-4　异或的四个角点按对角分布：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
+  <figcaption>图 6-4　异或的四个角点按对角分布（直线上方判为 1 类）：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
 </figure>
 
 <div class="callout callout-tip" style="margin-top:18px">

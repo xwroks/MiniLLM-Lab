@@ -709,3 +709,8 @@
   date: null
   sha: null
   note: 扩展异或图表：2D 直线演示可拖动并实时标出分错点；3D 曲面改为真实隐藏层 |x−y|=ReLU(x−y)+ReLU(y−x) 的折痕
+
+- version: "1.26.94"
+  date: null
+  sha: null
+  note: 异或 2D 图：候选直线延伸到绘图区边界并明确“直线上方判为 1 类”

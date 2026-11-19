@@ -12,7 +12,7 @@
     title: "异或：一条直线最多分对 3 个点",
     axes: {
       x: { label: "输入 x₁", min: -0.08, max: 1.08, ticks: 4, hideNegative: true },
-      y: { label: "输入 x₂", min: -0.08, max: 1.08, ticks: 4, hideNegative: true },
+      y: { label: "输入 x₂", min: -0.08, max: 1.2, ticks: 5, hideNegative: true },
     },
     teaching:
       "异或：两个输入相同为 0、不同为 1；一条直线最多分对 3 个，必须靠隐藏层折出非线性边界",

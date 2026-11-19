@@ -13,7 +13,7 @@
 <body data-chapter="ch6">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.93</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.94</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -197,8 +197,8 @@
 <figure class="chart-figure" data-chart="xor-boundary" data-fallback="diagrams/xor-boundary.svg">
   <div class="chart-stage" role="img" aria-label="异或的四个角点：一条直线最多分对 3 个"></div>
   <noscript><img src="diagrams/xor-boundary.svg" alt="异或的四个角点：一条直线最多分对 3 个"></noscript>
-  <figcaption>图 6-4　异或的四个角点按对角分布：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
-<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">misclassified</th><td>2</td></tr></tbody></table><table><caption>boundary</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0.2</td></tr><tr><td>0.9</td><td>1.1</td></tr></tbody></table><table><caption>corners</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody></table></details></figure>
+  <figcaption>图 6-4　异或的四个角点按对角分布（直线上方判为 1 类）：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">misclassified</th><td>2</td></tr></tbody></table><table><caption>boundary</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>-0.08</td><td>0.12</td></tr><tr><td>1</td><td>1.2</td></tr></tbody></table><table><caption>corners</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody></table></details></figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">拖一拖（可交互）</div>
 <p style="margin:0 0 6px">拖动直线的两个端点或中点，观察四个角点有几个被分对。无论怎么拖，最多只能分对 3 个。</p>

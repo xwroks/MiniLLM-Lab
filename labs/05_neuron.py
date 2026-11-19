@@ -145,7 +145,7 @@ def chart_data(chart_id: str = "") -> dict:
         return {
             "id": "xor-boundary",
             "corners": corners,
-            "boundary": [[0.0, 0.2], [0.9, 1.1]],
+            "boundary": [[-0.08, 0.12], [1.0, 1.2]],
             "misclassified": 2,
         }
 
