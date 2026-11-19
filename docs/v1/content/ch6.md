@@ -150,7 +150,7 @@ output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:900px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
 </figure>
 

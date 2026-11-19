@@ -1,7 +1,7 @@
 {
   "name": "MiniLLM-Lab-console",
   "private": true,
-  "version": "1.26.90",
+  "version": "1.26.91",
   "type": "module",
   "scripts": {
     "dev": "vite",

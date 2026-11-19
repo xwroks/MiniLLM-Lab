@@ -174,7 +174,7 @@ uv run python labs/22_optimizers.py</code></pre></div>
       ReLU=1.2，Sigmoid≈0.769，Tanh≈0.834。</p>
     <p>没有激活函数，深层网络仍等价于一层线性变换；ReLU/GELU/SiLU 提供非线性。</p>
     <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/neuron-flow.svg" alt="一个神经元内部的数据流：加权求和、偏置与激活函数" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/neuron-flow.svg" alt="一个神经元内部的数据流：加权求和、偏置与激活函数" style="width:100%;max-width:900px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">神经元内部：加权求和 → 加偏置 → 过激活函数</figcaption>
         </figure>
     <div class="code-block"><pre><code>uv run python labs/05_neuron.py
