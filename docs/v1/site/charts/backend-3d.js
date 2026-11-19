@@ -56,6 +56,12 @@
     var home = { x: 2.3, y: 1.8, z: 2.7 };
     camera.position.set(home.x, home.y, home.z);
     camera.lookAt(target);
+    /* 透视相机会让近处的球点看起来更大、远处的更小。
+       数据图里圆点大小不应该暗示数值大小，所以按「到相机的距离」等比缩放，
+       让所有球点在屏幕上保持大致相同的大小。 */
+    var HOME_DISTANCE = Math.sqrt(
+      home.x * home.x + home.y * home.y + home.z * home.z
+    );
 
     var marks = prepared.marks || [];
     var marksById = {};
@@ -197,9 +203,11 @@
         var material = new THREE.MeshBasicMaterial({ color: color });
         var mesh = new THREE.Mesh(geometry, material);
         mesh.position.copy(toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2])));
+        /* 距离越远放大越多，抵消透视缩小，屏幕上的圆点大小才一致。 */
+        mesh.scale.setScalar(camera.position.distanceTo(mesh.position) / HOME_DISTANCE);
         scene.add(mesh);
         if (point[3]) {
-          var label = el("span", "chart-point-label", point[3]);
+          var label = el("span", "chart-point-label is-3d", point[3]);
           overlay.appendChild(label);
           anchors.push({ el: label, pos: mesh.position.clone() });
         }
@@ -291,15 +299,22 @@
         if (!point) {
           return;
         }
-        var geometry = new THREE.SphereGeometry(0.075, 20, 14);
-        var material = new THREE.MeshBasicMaterial({
-          color: annotation.tone === "warn" ? "#DC2626" : "#4F46E5",
-        });
-        var marker = new THREE.Mesh(geometry, material);
-        marker.position.copy(toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2])));
-        scene.add(marker);
+        var world = toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2]));
+        /* 注解标记改用屏幕空间的空心环，而不是再放一个实心球：
+           实心球会把数据点的颜色整块盖住（金鱼明明是蓝点，却看成红点）；
+           空心环只圈住圆点，既保留系列颜色，也和 2D 的注解样式一致。 */
+        anchorPoints[annotation.id] = world.clone();
+        var screen = projectPoint(world);
+        if (screen.z <= 1) {
+          var ring = el(
+            "span",
+            "chart-annotation-ring" + (annotation.tone === "warn" ? " is-warn" : "")
+          );
+          ring.style.left = screen.x + "px";
+          ring.style.top = screen.y + "px";
+          overlay.appendChild(ring);
+        }
         /* 每个注解圆点都可点击；只有当前点开的那个画提示框与引线。 */
-        anchorPoints[annotation.id] = marker.position.clone();
       });
     }
 
@@ -474,38 +489,114 @@
       insetNode.hidden = false;
     }
 
+    /* 点标签：先把所有投影位置收齐，再逐个挑一个不压圆点、不压已放标签的位置。
+       三维里不同点可能几乎重合（例如向量相似度图里的兔子和鸟），
+       标签难免要放远，所以再从圆点画一条细引线连回标签框，
+       让读者一眼看出文字对应哪个点。 */
     function placeLabels(scale) {
       var w = plotWidth();
       var h = plotHeight();
       var top = plotTop();
+
+      var items = [];
       anchors.forEach(function (anchor) {
-        var projected = anchor.pos.clone().project(camera);
-        if (projected.z > 1) {
+        var screen = projectPoint(anchor.pos);
+        if (screen.z > 1) {
           anchor.el.style.display = "none";
           return;
         }
         anchor.el.style.display = "";
-        var x = (projected.x * 0.5 + 0.5) * w;
-        var y = top + (-projected.y * 0.5 + 0.5) * h;
-        /* 点标签放在圆点边上：默认右侧，贴右边界时翻到左侧，避免压住圆点。 */
-        var labelWidth = anchor.el.offsetWidth || 60;
-        var labelHeight = anchor.el.offsetHeight || 14;
-        var left = x + 9;
-        if (left + labelWidth > w - 4) {
-          left = x - 9 - labelWidth;
-        }
-        left = Math.min(Math.max(left, 4), w - labelWidth - 4);
-        anchor.el.style.left = left + "px";
-        anchor.el.style.top =
-          Math.min(
-            Math.max(y, top + labelHeight / 2 + 2),
-            top + h - labelHeight / 2 - 4
-          ) + "px";
+        items.push({
+          anchor: anchor,
+          x: screen.x,
+          y: screen.y,
+          w: anchor.el.offsetWidth || 60,
+          h: anchor.el.offsetHeight || 14,
+        });
       });
+
+      /* 数据圆点的屏幕包围盒：任何标签都不能压住任何圆点。 */
+      var avoid = items.map(function (item) {
+        return { x0: item.x - 9, y0: item.y - 9, x1: item.x + 9, y1: item.y + 9 };
+      });
+
+      items.forEach(function (item) {
+        var candidates = [];
+        /* 点挨得很近时（例如兔子与鸟），标签贴太近会互相混淆；
+           这种情况从更远的一档开始试，靠引线把文字拉回圆点。 */
+        var crowded = items.some(function (other) {
+          if (other === item) {
+            return false;
+          }
+          var dx = other.x - item.x;
+          var dy = other.y - item.y;
+          return Math.sqrt(dx * dx + dy * dy) < 14;
+        });
+        (crowded ? [24, 38, 54] : [10, 24, 38]).forEach(function (gap) {
+          var right = item.x + gap;
+          var left = item.x - gap - item.w;
+          var up = item.y - gap - item.h;
+          var down = item.y + gap;
+          [
+            { x: right, y: item.y - item.h / 2 },
+            { x: left, y: item.y - item.h / 2 },
+            { x: item.x - item.w / 2, y: up },
+            { x: item.x - item.w / 2, y: down },
+            { x: right, y: up },
+            { x: right, y: down },
+            { x: left, y: up },
+            { x: left, y: down },
+          ].forEach(function (spot) {
+            candidates.push({
+              x: Math.min(Math.max(spot.x, 4), w - item.w - 4),
+              y: Math.min(Math.max(spot.y, top + 2), top + h - item.h - 4),
+              width: item.w,
+              height: item.h,
+            });
+          });
+        });
+        var pick = core.pickLabelSpot(candidates, avoid, { min: 4, max: w - 4 });
+        var box = candidates[pick];
+        item.box = box;
+        item.anchor.el.style.left = box.x + "px";
+        item.anchor.el.style.top = (box.y + item.h / 2) + "px";
+        avoid.push({
+          x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height,
+        });
+      });
+
+      refreshPointLeaders(items);
       /* 轴名标签放在点标签之后定位：可以避开已经排好的点标签和数据圆点。 */
       placeAxisLabels(scale);
       /* 注解的引线同样每帧重画：旋转时始终指着球点。 */
       refreshCallouts();
+    }
+
+    /* 点标签引线：只画点标签自己的线，不动注解提示框的引线。
+       标签贴着圆点时距离小于 6px，不画，免得圆点旁边多出一团短线。 */
+    function refreshPointLeaders(items) {
+      Array.prototype.slice.call(
+        leaders.querySelectorAll(".chart-point-leader")
+      ).forEach(function (line) {
+        line.parentNode.removeChild(line);
+      });
+      items.forEach(function (item) {
+        var box = item.box;
+        var lx = Math.min(Math.max(item.x, box.x), box.x + box.width);
+        var ly = Math.min(Math.max(item.y, box.y), box.y + box.height);
+        var dx = lx - item.x;
+        var dy = ly - item.y;
+        if (Math.sqrt(dx * dx + dy * dy) < 6) {
+          return;
+        }
+        var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("class", "chart-point-leader");
+        line.setAttribute("x1", item.x);
+        line.setAttribute("y1", item.y);
+        line.setAttribute("x2", lx);
+        line.setAttribute("y2", ly);
+        leaders.appendChild(line);
+      });
     }
 
     function labelBoxAt(el, cx, cy) {

@@ -13,7 +13,7 @@
 <body data-chapter="ch2">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.88</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.89</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -314,7 +314,7 @@
 <figure class="chart-figure" data-chart="vector-similarity" data-fallback="diagrams/vector-similarity.svg">
   <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
   <noscript><img src="diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-  <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+  <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出，所以鸟和兔子看起来很近）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><caption>pairs</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>猫</td><td>狗</td><td>0.986706</td></tr><tr><td>猫</td><td>老虎</td><td>0.996632</td></tr><tr><td>猫</td><td>鲨鱼</td><td>0.736628</td></tr><tr><td>猫</td><td>兔子</td><td>0.977802</td></tr><tr><td>猫</td><td>鸟</td><td>0.176751</td></tr><tr><td>猫</td><td>金鱼</td><td>0.051463</td></tr><tr><td>狗</td><td>老虎</td><td>0.996709</td></tr><tr><td>狗</td><td>鲨鱼</td><td>0.736241</td></tr><tr><td>狗</td><td>兔子</td><td>0.930751</td></tr><tr><td>狗</td><td>鸟</td><td>0.171903</td></tr><tr><td>狗</td><td>金鱼</td><td>0.048244</td></tr><tr><td>老虎</td><td>鲨鱼</td><td>0.738893</td></tr><tr><td>老虎</td><td>兔子</td><td>0.957327</td></tr><tr><td>老虎</td><td>鸟</td><td>0.174895</td></tr><tr><td>老虎</td><td>金鱼</td><td>0.050011</td></tr><tr><td>鲨鱼</td><td>兔子</td><td>0.708149</td></tr><tr><td>鲨鱼</td><td>鸟</td><td>0.12931</td></tr><tr><td>鲨鱼</td><td>金鱼</td><td>0.709848</td></tr><tr><td>兔子</td><td>鸟</td><td>0.176048</td></tr><tr><td>兔子</td><td>金鱼</td><td>0.053588</td></tr><tr><td>鸟</td><td>金鱼</td><td>0.009336</td></tr></tbody></table></details></figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">转起来看（可交互）</div>
@@ -332,7 +332,7 @@
 <figure class="chart-figure" data-chart="vector-evolution" data-fallback="diagrams/vector-evolution.svg">
   <div class="chart-stage" role="img" aria-label="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></div>
   <noscript><img src="diagrams/vector-evolution.svg" alt="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></noscript>
-  <figcaption>图 2-2　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎靠近。</figcaption>
+  <figcaption>图 2-2　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎方向接近（图中取前 3 维，会飞维全为 0）。两套坐标轴含义不同：one-hot 的轴是三个词表位置，稠密向量的轴是前三个语义维度，这里放进同一个示意盒子对比。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">vocab</th><td>3</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>

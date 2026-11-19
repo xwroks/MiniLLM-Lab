@@ -380,7 +380,7 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
 <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
   <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
   <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-  <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+  <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出，所以鸟和兔子看起来很近）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
 </figure>
 
 <div class="callout callout-tip" style="margin-top:18px">
@@ -399,7 +399,7 @@ uv run python labs/01_vector.py
 <figure class="chart-figure" data-chart="vector-evolution" data-fallback="../diagrams/vector-evolution.svg">
   <div class="chart-stage" role="img" aria-label="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></div>
   <noscript><img src="../diagrams/vector-evolution.svg" alt="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></noscript>
-  <figcaption>图 2-2　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎靠近。</figcaption>
+  <figcaption>图 2-2　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎方向接近（图中取前 3 维，会飞维全为 0）。两套坐标轴含义不同：one-hot 的轴是三个词表位置，稠密向量的轴是前三个语义维度，这里放进同一个示意盒子对比。</figcaption>
 </figure>
 
 ## 常见错误

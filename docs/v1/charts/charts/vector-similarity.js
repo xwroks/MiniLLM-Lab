@@ -66,11 +66,10 @@
       { at: 3900, do: "inset" },
     ],
     prepare: function (data) {
-      /* 只给本章要讲的三只动物加文字标签：7 个标签挤在一起反而看不清。
-         其余的用球点表示，靠 inset 里的余弦数值说明。
+      /* 7 个动物全部标名字：每个球点都要能读出是谁。
+         点几乎重合时（兔子与鸟只差 0.05），标签由布局算法错开并画引线。
          数据快照按 key 排序（兔子、狗、猫、老虎……），字典顺序不能依赖；
          这里按固定顺序取点，注解里的 index 才有稳定含义。 */
-      var named = { "猫": true, "老虎": true, "金鱼": true };
       var order = ["猫", "狗", "老虎", "鲨鱼", "兔子", "鸟", "金鱼"];
       var points = order.map(function (name) {
         var vector = data.vectors[name];
@@ -78,7 +77,7 @@
           vector[DIMENSIONS[0]],
           vector[DIMENSIONS[1]],
           vector[DIMENSIONS[2]],
-          named[name] ? name : null,
+          name,
         ];
       });
       return {
@@ -88,7 +87,9 @@
             id: "animals",
             label: "7 种动物的词向量",
             color: "#4F46E5",
-            size: 0.07,
+            /* 兔子与鸟在投影里只差约 0.07 个世界单位，圆点太大就会糊成一团；
+               缩小一档，让两个点仍能分开，名称由引线指过去。 */
+            size: 0.045,
             points: points,
           },
         ],

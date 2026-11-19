@@ -14,7 +14,7 @@
       z: { label: "维度 3", min: -0.1, max: 1.05 },
     },
     teaching:
-      "one-hot 的三个向量两两正交、距离相等——它只表示「是谁」；稠密向量才让猫和老虎靠近",
+      "one-hot 的三个向量两两正交、距离相等——它只表示「是谁」；稠密向量才带语义方向，猫和老虎的方向变得接近",
     annotations: [
       {
         id: "onehot",
@@ -23,9 +23,12 @@
         tone: "warn",
       },
       {
+        /* 锚在老虎：稠密向量里它离原点最远、位置最醒目。
+           注意这里只画前 3 维（大小/凶猛/会飞），「水生」是没画出来的第 4 维，
+           不能写成「金鱼在水生方向」。 */
         id: "dense",
-        at: { series: "dense", index: 2 },
-        label: "稠密向量：金鱼在「水生」方向，和猫拉开距离",
+        at: { series: "dense", index: 1 },
+        label: "稠密向量：老虎的位置由语义特征决定，不再钉在坐标轴上",
         tone: "ok",
       },
     ],
@@ -67,12 +70,13 @@
             label: "one-hot 向量",
             color: "#8A93A6",
             size: 0.07,
-            /* one-hot 点的标签会和轴标题撞在一起，只留坐标、不留文字。 */
+            /* 每个点都要能读出是谁、属于哪种表示；重复词靠「· one-hot」区分。 */
             points: data.one_hot.map(function (item) {
               return [
                 item.vector[0],
                 item.vector[1],
                 item.vector[2],
+                item.word + " · one-hot",
               ];
             }),
           },
@@ -82,12 +86,12 @@
             label: "稠密向量（前 3 维）",
             color: "#4F46E5",
             size: 0.07,
-            points: data.dense.map(function (item, index) {
+            points: data.dense.map(function (item) {
               return [
                 item.vector[0],
                 item.vector[1],
                 item.vector[2],
-                item.word,
+                item.word + " · 稠密",
               ];
             }),
           },

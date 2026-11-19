@@ -121,6 +121,30 @@
   text-shadow: 0 0 2px #FAF8F5, 0 0 3px #FAF8F5;
 }
 
+/* 三维点标签：压在透视网格或球点上时加一层浅底，保证可读；
+   二维图背景干净，维持原来的无底色样式。 */
+.chart-point-label.is-3d {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(250, 248, 245, 0.88);
+  box-shadow: 0 0 0 1px rgba(226, 222, 215, 0.55);
+}
+
+/* 三维注解环：屏幕空间空心圆，套在数据球点上，不盖住数据颜色。 */
+.chart-annotation-ring {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #1A1F2E;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.chart-annotation-ring.is-warn {
+  border-color: #DC2626;
+}
+
 .chart-callout {
   position: absolute;
   max-width: 196px;
@@ -161,6 +185,13 @@
 
 .chart-leader.is-warn {
   stroke: #DC2626;
+}
+
+/* 三维点标签的引线：只用来把文字拉回圆点，比注解提示框的引线更淡。 */
+.chart-point-leader {
+  stroke: #8A93A6;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
 }
 
 .chart-callout.is-warn {
