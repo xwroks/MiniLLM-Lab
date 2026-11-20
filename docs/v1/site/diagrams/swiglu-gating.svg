@@ -41,32 +41,32 @@
   <text x="560" y="111" text-anchor="middle" class="box-title">SiLU(·)</text>
   <text x="560" y="130" text-anchor="middle" class="note">门控信号</text>
 
-  <!-- 逐元素乘 -->
-  <rect x="480" y="152" width="90" height="58" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" class="stageIn" style="animation-delay:0.72s" />
-  <text x="525" y="178" text-anchor="middle" class="box-title">⊙</text>
-  <text x="525" y="196" text-anchor="middle" class="note">逐元素乘</text>
+  <!-- 逐元素乘：与 W₃·x 同一条水平线（y 208~266） -->
+  <rect x="480" y="208" width="90" height="58" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" class="stageIn" style="animation-delay:0.72s" />
+  <text x="525" y="234" text-anchor="middle" class="box-title">⊙</text>
+  <text x="525" y="252" text-anchor="middle" class="note">逐元素乘</text>
 
-  <!-- 降维回 d -->
-  <rect x="660" y="152" width="140" height="58" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.90s" />
-  <text x="730" y="178" text-anchor="middle" class="box-title">W₂ · ·</text>
-  <text x="730" y="196" text-anchor="middle" class="note">降回 d</text>
+  <!-- 降维回 d：同样与 W₃·x、⊙ 对齐 -->
+  <rect x="660" y="208" width="140" height="58" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.90s" />
+  <text x="730" y="234" text-anchor="middle" class="box-title">W₂ · ·</text>
+  <text x="730" y="252" text-anchor="middle" class="note">降回 d</text>
 
   <!-- 输入分叉：x 的右边缘 → W₁·x / W₃·x 的左边缘 -->
   <line x1="190" y1="170" x2="246" y2="112" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
-  <line x1="190" y1="186" x2="246" y2="240" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+  <line x1="190" y1="186" x2="246" y2="237" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
 
-  <!-- 门控支路：W₁·x → SiLU → ⊙ -->
+  <!-- 门控支路：W₁·x → SiLU，再由 SiLU 竖直向下进 ⊙ -->
   <line x1="420" y1="115" x2="476" y2="115" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
-  <line x1="560" y1="144" x2="536" y2="150" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+  <line x1="525" y1="144" x2="525" y2="204" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
 
-  <!-- 候选支路：W₃·x → ⊙（这一路原先完全没有连线） -->
-  <line x1="420" y1="238" x2="476" y2="196" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+  <!-- 候选支路：W₃·x → ⊙（同一行，水平连接） -->
+  <line x1="420" y1="237" x2="476" y2="237" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
 
-  <!-- 降维：⊙ → W₂ -->
-  <line x1="570" y1="181" x2="656" y2="181" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+  <!-- 降维：⊙ → W₂（同一行，水平连接） -->
+  <line x1="570" y1="237" x2="656" y2="237" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
 
-  <g class="gate" data-anim="1"><text x="560" y="288" text-anchor="middle" class="note">门控像阀门：负数≈0，正数≈原值</text></g>
-  <g class="mul" data-anim="1"><text x="730" y="288" text-anchor="middle" class="note">参数量约 3 × d × 4d</text></g>
+  <g class="gate" data-anim="1"><text x="525" y="292" text-anchor="middle" class="note">门控像阀门：负数≈0，正数≈原值</text></g>
+  <g class="mul" data-anim="1"><text x="730" y="292" text-anchor="middle" class="note">参数量约 3 × d × 4d</text></g>
   <text x="30" y="326" class="note">对比 ReLU 版 FFN（两个矩阵 2 × d × 4d）：SwiGLU 多一个矩阵，参数量约多 50%；把中间维改成 8d/3 就能持平。</text>
   <text x="30" y="350" class="note">「门控」不是注意力：它只看当前位置，不看别的 token。</text>
 </svg>

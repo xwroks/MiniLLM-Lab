@@ -729,3 +729,8 @@
   date: null
   sha: null
   note: SwiGLU 图重画：x 输入框移到分支左侧并补齐全部流程箭头；修正「门控信号 0~1」与参数量对比；新增 F16 箭头来源门禁；删除 LSTM 图重复元素
+
+- version: "1.26.98"
+  date: null
+  sha: null
+  note: SwiGLU 图：「逐元素乘」与「降回 d」下移到与「另一路，不激活」同一条水平线，SiLU 改为竖直向下接入乘法
