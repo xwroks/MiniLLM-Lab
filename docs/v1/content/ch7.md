@@ -92,7 +92,7 @@ format: markdown
 #### GELU / SwiGLU（大模型常用）
 
         
-GPT等大模型用的是更平滑的激活函数。GELU是ReLU的「平滑版」，SwiGLU把输入分成两路，一路过SiLU激活，一路直接通过，然后相乘——相当于给每个神经元加了一个「门控」，自己决定哪些信息该通过。表达能力比ReLU强。
+GPT等大模型用的是更平滑的激活函数。GELU是ReLU的「平滑版」，SwiGLU把输入分成两路，一路过SiLU激活当「门」，一路直接通过，两路**逐元素相乘**再降维——相当于给每个神经元加了一个「阀门」，自己决定哪些信息该通过。表达能力比ReLU强。
 
         
 ### 怎么选激活函数
@@ -152,8 +152,8 @@ uv run python labs/06_activation.py
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 Sigmoid / Tanh / ReLU / GELU 的 ASCII 迷你曲线与网格梯度。</p>
         </div>
 <figure style="margin:24px 0;text-align:center">
-  <img src="../diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：一路做门控、一路做候选，逐元素相乘后降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">SwiGLU 的「门」是逐元素阀门：`SiLU(W₁x)` 乘 `W₃x` 再降维。门控只看当前位置，不是注意力；同样参数量下效果优于 ReLU 版 FFN。</figcaption>
+  <img src="../diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：x 分两路，W₁·x 过 SiLU 当门，与 W₃·x 逐元素相乘，再由 W₂ 降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">SwiGLU 的「门」是逐元素阀门：`SiLU(W₁x)` 乘 `W₃x` 再降维。门控只看当前位置，不是注意力；把中间维从 4d 缩到 8d/3，参数量就和 ReLU 版持平而效果更好。</figcaption>
 </figure>
 
 ## 常见错误

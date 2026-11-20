@@ -1,6 +1,6 @@
 [project]
 name = "MiniLLM-Lab"
-version = "1.26.96"
+version = "1.26.97"
 description = "从零开始学习大语言模型的教学项目（需要 NVIDIA GPU，CUDA 12.8+）"
 readme = "README.md"
 license = "MIT"

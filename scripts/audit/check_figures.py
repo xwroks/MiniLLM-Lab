@@ -36,6 +36,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+SVG_NS = "{http://www.w3.org/2000/svg}"
+
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = ROOT / "docs" / "v1" / "content"
 DIAGRAMS = ROOT / "docs" / "diagrams"
@@ -252,6 +254,135 @@ def check_text_overflow(problems: list[str]) -> None:
     ]:
         for issue in module.overflows(path):
             problems.append(f"[G11] {path.name}: {issue}")
+
+
+def check_flow_origins(problems: list[str]) -> None:
+    """F16：流程连线的起点必须落在某个方框上。
+
+    为什么要有这条：箭头从空白处出发时，读者看不出这条线从哪来——
+    图上会出现「凭空冒出的箭头」。这类问题不会被 G10（线长）发现：
+    线长正常，只是起点悬空。
+    """
+    for path in [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+    ]:
+        problems.extend(f"[F16] {rel(path)}: {issue}" for issue in _flow_origin_issues(read(path)))
+
+
+def _flow_origin_issues(text: str) -> list[str]:
+    """返回「流程连线起点悬空」的问题列表。"""
+    issues: list[str] = []
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        return [f"SVG 解析失败：{exc}"]
+
+    boxes: list[tuple[float, float, float, float]] = []
+    # SVG_NS 本身就是 "{http://...}" 形式，直接拼标签名；
+    # 用 f"{{{SVG_NS}}}rect" 会得到双层花括号，匹配不到任何元素。
+    for rect in root.iter(SVG_NS + "rect"):
+        # 背景矩形没有 x/y（靠默认定位），不能算作「方框」：
+        # 否则整张画布都是一个框，判定就永远通过了。
+        if rect.get("x") is None or rect.get("y") is None:
+            continue
+        width = float(rect.get("width", 0))
+        height = float(rect.get("height", 0))
+        if width <= 2 or height <= 2:
+            continue
+        x = float(rect.get("x", 0))
+        y = float(rect.get("y", 0))
+        boxes.append((x, y, x + width, y + height))
+    # 圆形节点（例如神经元图的输入圆）也是合法的连线来源，按外接方框处理。
+    for circle in root.iter(SVG_NS + "circle"):
+        cx = float(circle.get("cx", 0))
+        cy = float(circle.get("cy", 0))
+        r = float(circle.get("r", 0))
+        if r <= 2:
+            continue
+        boxes.append((cx - r, cy - r, cx + r, cy + r))
+    for ellipse in root.iter(SVG_NS + "ellipse"):
+        cx = float(ellipse.get("cx", 0))
+        cy = float(ellipse.get("cy", 0))
+        rx = float(ellipse.get("rx", 0))
+        ry = float(ellipse.get("ry", 0))
+        if rx <= 2 or ry <= 2:
+            continue
+        boxes.append((cx - rx, cy - ry, cx + rx, cy + ry))
+    if not boxes:
+        return issues
+
+    def distance_to_shapes(x: float, y: float) -> float:
+        """点到最近图形（方框/圆）边界的距离；点在图形内为 0。"""
+        best = float("inf")
+        for x0, y0, x1, y1 in boxes:
+            dx = max(x0 - x, 0, x - x1)
+            dy = max(y0 - y, 0, y - y1)
+            best = min(best, math.hypot(dx, dy))
+        return best
+
+    # 其它连线（如 LSTM 的细胞状态传送带）：从线上「引出」分支是常见画法，
+    # 起点落在别的连线上也算有来源。只收非流程线，避免箭头互为来源。
+    segments: list[tuple[float, float, float, float]] = []
+    for other in root.iter(SVG_NS + "line"):
+        if "flow" in (other.get("class") or ""):
+            continue
+        segments.append(
+            (
+                float(other.get("x1", 0)),
+                float(other.get("y1", 0)),
+                float(other.get("x2", 0)),
+                float(other.get("y2", 0)),
+            )
+        )
+
+    def on_segment(x: float, y: float) -> bool:
+        """点到线段的距离是否小于 4px。"""
+        for ax, ay, bx, by in segments:
+            vx = bx - ax
+            vy = by - ay
+            length_sq = vx * vx + vy * vy
+            if length_sq < 1e-9:
+                continue
+            t = ((x - ax) * vx + (y - ay) * vy) / length_sq
+            t = min(1.0, max(0.0, t))
+            px = ax + t * vx
+            py = ay + t * vy
+            if math.hypot(x - px, y - py) <= 4:
+                return True
+        return False
+
+    for line in root.iter(SVG_NS + "line"):
+        # 只管流程虚线（class 含 flow）：坐标轴、曲线上的指示箭头起点在数据上。
+        if "flow" not in (line.get("class") or ""):
+            continue
+        if not line.get("marker-end"):
+            continue
+        x1 = float(line.get("x1", 0))
+        y1 = float(line.get("y1", 0))
+        x2 = float(line.get("x2", 0))
+        y2 = float(line.get("y2", 0))
+        length = math.hypot(x2 - x1, y2 - y1)
+        # 只判「框与框之间的流程箭头」：
+        #   太短的是方向指示条（如 rerank 前的 16px 短箭头）；
+        #   太长的是纵向主轴（如 learning-map 的左侧导轨）；
+        #   终点也不落在图形上的，是漂浮的变换/标注箭头（如「× 矩阵 →」）。
+        if length < 40 or length > 300:
+            continue
+        if distance_to_shapes(x2, y2) > 12:
+            continue
+        # 起点落在别的连线上：这是「从传送带引出」的画法，有明确来源。
+        if on_segment(x1, y1):
+            continue
+        # 起点离所有图形都超过 36px：读者看不出这条线从哪来。
+        gap = distance_to_shapes(x1, y1)
+        if gap >= 36:
+            issues.append(
+                f"流程箭头 ({x1:.0f},{y1:.0f})→({x2:.0f},{y2:.0f}) 指向图形，"
+                f"但起点离最近的图形还有 {gap:.0f}px——箭头没有来源"
+            )
+    return issues
 
 
 def check_connectors(problems: list[str]) -> None:
@@ -589,6 +720,7 @@ def find_problems() -> tuple[list[str], int]:
     problems: list[str] = []
     check_content(problems)
     check_svgs(problems)
+    check_flow_origins(problems)
     check_no_opacity_animation(problems)
     check_no_motion_animation(problems)
     check_no_looping_animation(problems)

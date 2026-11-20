@@ -13,7 +13,7 @@
 <body data-chapter="ch7">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.96</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.97</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -130,7 +130,7 @@
 <h4>ReLU（最常用）</h4>
 <p>公式：f(x) = max(0, x)。负数变0，正数不变。简单、计算快、缓解了梯度消失（正区间梯度恒为1）。是目前最常用的激活函数。但有「神经元死亡」问题——如果输入一直是负的，梯度永远是0，这个神经元就废了。常见缓解办法有三种：① 降低学习率、使用合适初始化，避免一次大更新把大量神经元推进负区；② 换成负区仍有小梯度的 Leaky ReLU、GELU、SiLU；③ 用 LayerNorm/BatchNorm 稳住每层输入分布。</p>
 <h4>GELU / SwiGLU（大模型常用）</h4>
-<p>GPT等大模型用的是更平滑的激活函数。GELU是ReLU的「平滑版」，SwiGLU把输入分成两路，一路过SiLU激活，一路直接通过，然后相乘——相当于给每个神经元加了一个「门控」，自己决定哪些信息该通过。表达能力比ReLU强。</p>
+<p>GPT等大模型用的是更平滑的激活函数。GELU是ReLU的「平滑版」，SwiGLU把输入分成两路，一路过SiLU激活当「门」，一路直接通过，两路<strong>逐元素相乘</strong>再降维——相当于给每个神经元加了一个「阀门」，自己决定哪些信息该通过。表达能力比ReLU强。</p>
 <h3>怎么选激活函数</h3>
 <ul>
 <li>隐藏层：优先 ReLU（简单有效），大模型用 GELU/SwiGLU</li>
@@ -176,8 +176,8 @@
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 Sigmoid / Tanh / ReLU / GELU 的 ASCII 迷你曲线与网格梯度。</p>
         </div>
 <figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：一路做门控、一路做候选，逐元素相乘后降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">SwiGLU 的「门」是逐元素阀门：<code>SiLU(W₁x)</code> 乘 <code>W₃x</code> 再降维。门控只看当前位置，不是注意力；同样参数量下效果优于 ReLU 版 FFN。</figcaption>
+  <img src="diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：x 分两路，W₁·x 过 SiLU 当门，与 W₃·x 逐元素相乘，再由 W₂ 降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">SwiGLU 的「门」是逐元素阀门：<code>SiLU(W₁x)</code> 乘 <code>W₃x</code> 再降维。门控只看当前位置，不是注意力；把中间维从 4d 缩到 8d/3，参数量就和 ReLU 版持平而效果更好。</figcaption>
 </figure>
 <h2>常见错误</h2>
 <ul>
