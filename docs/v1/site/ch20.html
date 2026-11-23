@@ -13,7 +13,7 @@
 <body data-chapter="ch20">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,8 +91,9 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">20 · 训练与推理</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><div class="figure">
-<svg style="max-width:718px" viewBox="34 0 532 200" xmlns="http://www.w3.org/2000/svg"><style>
-@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+<svg style="max-width:718px" viewBox="34 0 532 200" role="img" aria-label="分词与词表：文本切成 token 再映射为整数编号" xmlns="http://www.w3.org/2000/svg"><style>
+  <title>分词与词表</title>
+@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
 </style>
             <rect x="200" y="20" width="200" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="300" y="45" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">问题：1+1等于几？</text>
@@ -187,7 +188,7 @@
 <p>每个阶段解决一个问题，层层递进，最终得到一个有用、安全、符合人类偏好的AI助手。</p>
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：DPO 偏好对齐
           </div>
 <div class="code-block">
@@ -216,14 +217,14 @@
 <h2>总结</h2>
 <p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
 <figure class="chart-figure" data-chart="dpo-margin" data-fallback="diagrams/dpo-margin.svg">
-  <div class="chart-stage" role="img" aria-label="DPO 的 margin：chosen 与 rejected 的对数概率差，margin 接近 0 时样本最难"></div>
-  <noscript><img src="diagrams/dpo-margin.svg" alt="DPO 的 margin：chosen 与 rejected 的对数概率差，margin 接近 0 时样本最难"></noscript>
-  <figcaption>图 20-1　DPO 的 margin：margin=0 时损失 0.693（模型还没分出高下），margin=2 时降到 0.127——越接近 0 的样本越难。</figcaption>
+  <div class="chart-stage" role="img" aria-label="DPO 的 margin：chosen 与 rejected 的对数概率差；margin 越负损失越大，margin=0 只是不分高下"></div>
+  <noscript><img src="diagrams/dpo-margin.svg" alt="DPO 的 margin：chosen 与 rejected 的对数概率差；margin 越负损失越大，margin=0 只是不分高下"></noscript>
+  <figcaption>图 20-2　DPO 的 margin：margin=-2 时损失 2.127（最难，模型把 rejected 排得更高），margin=0 时 0.693（不分高下），margin=2 时 0.127（容易）——margin 越负，损失越大。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">beta</th><td>1</td></tr><tr><th scope="row">hardest</th><td>0</td></tr></tbody></table></details></figure>
 <figure class="chart-figure" data-chart="dpo-beta" data-fallback="diagrams/dpo-beta.svg">
   <div class="chart-stage" role="img" aria-label="DPO 的 β 三个档位：0.1 学得快易跑偏、0.3 常用起点、0.7 稳但可能欠拟合"></div>
   <noscript><img src="diagrams/dpo-beta.svg" alt="DPO 的 β 三个档位：0.1 学得快易跑偏、0.3 常用起点、0.7 稳但可能欠拟合"></noscript>
-  <figcaption>图 20-2　DPO 的 β 三档：同一个 margin=0.5，β=0.1 时损失 0.6685、β=0.3 时 0.6210、β=0.7 时 0.5334——β 越大越保守。</figcaption>
+  <figcaption>图 20-3　DPO 的 β 三档：同一个 margin=0.5，β=0.1 时损失 0.6685、β=0.3 时 0.6210、β=0.7 时 0.5334——β 越大越保守。</figcaption>
 </figure>
 <h2>常见错误</h2>
 <ul>

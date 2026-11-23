@@ -1,7 +1,7 @@
 ---
 id: ch9
 order: 9
-number: 09
+number: '09'
 section: 神经网络
 title: 反向传播
 subtitle: 输出层的错怎样追到第一层
@@ -22,7 +22,8 @@ format: markdown
 ---
 
 <div class="figure">
-<svg style="max-width:779px" viewBox="-16 0 577 220" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:779px" viewBox="-16 0 577 220" role="img" aria-label="计算图与反向传播：前向计算输出与损失，反向用链式法则把梯度逐层传回" xmlns="http://www.w3.org/2000/svg">
+  <title>计算图与反向传播</title>
             <defs>
               <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
               <marker id="arrow9r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker>
@@ -44,9 +45,9 @@ format: markdown
             <line x1="100" y1="155" x2="195" y2="120" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
             <line x1="245" y1="110" x2="355" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
             <line x1="405" y1="110" x2="495" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <path d="M 500 135 Q 450 180 400 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
-            <path d="M 360 135 Q 300 180 240 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
-            <path d="M 200 135 Q 140 180 100 175" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <path d="M 500 135 L 500 170 L 400 170 L 400 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <path d="M 360 135 L 360 170 L 240 170 L 240 135" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
+            <path d="M 200 135 L 200 175 L 100 175" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
             <text x="300" y="200" text-anchor="middle" fill="#5A6172" font-size="11">前向传播（蓝）：x→z→y→L &#160;&#160; 反向传播（红虚线）：∂L/∂w 逐层传回</text>
           </svg>
           <p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向算输出和损失，反向用链式法则把梯度逐层传回，更新每个参数</p>
@@ -118,7 +119,7 @@ format: markdown
 
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手实现反向传播
           </div>
 ```text

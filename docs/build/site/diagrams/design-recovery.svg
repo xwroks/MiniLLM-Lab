@@ -38,7 +38,7 @@
     <line x1="212" y1="122" x2="276" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="452" y1="122" x2="516" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
     <line x1="692" y1="122" x2="756" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
-    <path d="M845,166 C845,250 125,250 125,166" marker-end="url(#a)" stroke="#22c55e"/>
+    <path d="M845,166 L845,240 L125,240 L125,166" marker-end="url(#a)" stroke="#22c55e"/>
   </g>
   <text x="485" y="270" text-anchor="middle" class="s" style="fill:#16a34a">恢复：校验指纹后继续，逐位一致</text>
   <defs>

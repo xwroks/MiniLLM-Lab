@@ -358,7 +358,7 @@ admit_body = "\n".join(
         '  <text x="30" y="278" class="label">拿不到槽位时，两种策略二选一</text>',
         box(30, 292, 300, 74, "① 排队等待", "默认行为：--queue-timeout N 秒", "#fef3c7", "#f59e0b"),
         box(360, 292, 300, 74, "② 快速失败", "--reject-on-full：立刻 429", "#fee2e2", "#ef4444"),
-        '  <path class="queue" data-anim="1" d="M 30 384 C 160 420, 840 420, 700 384" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#a4)"/>',
+        '  <path class="queue" data-anim="1" d="M 180 366 L 180 400 L 835 400 L 835 366" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#a4)"/>',
         '  <text x="500" y="428" text-anchor="middle" class="note" fill="#B45309">排队：槽位释放后继续，调用方要能等（超时同样返回 429）</text>',
         marker("a4", "#f59e0b"),
         box(

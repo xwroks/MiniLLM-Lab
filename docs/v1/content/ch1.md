@@ -30,8 +30,9 @@ uv run python quickstart.py
 
         
 <div class="figure">
-<svg style="max-width:927px" viewBox="-16 0 687 120" xmlns="http://www.w3.org/2000/svg"><style>
-@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+<svg style="max-width:927px" viewBox="-16 0 687 120" role="img" aria-label="从普通程序到机器学习的概念层级：程序按写死规则执行，机器学习从数据总结规律" xmlns="http://www.w3.org/2000/svg"><style>
+  <title>AI 的家族树</title>
+@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
 </style>
             <defs>
               <marker id="arrow1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/></marker>
@@ -76,7 +77,7 @@ uv run python quickstart.py
 
 <div class="callout callout-tip">
 <div class="callout-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             整条流水线
           </div>
           文字 → 切成 Token → 变成向量(Embedding) → Transformer 处理 → 预测下一个字 → 对比正确答案算误差 → 反向调整参数 → 重复

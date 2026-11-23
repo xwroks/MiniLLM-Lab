@@ -128,7 +128,7 @@ labs:
     <figure class="chart-figure" data-chart="optimizer-comparison" data-fallback="../diagrams/optimizer-comparison.svg">
       <div class="chart-stage" role="img" aria-label="狭长山谷上 SGD、Momentum、Adam 三条优化轨迹的三维对比"></div>
       <noscript><img src="../diagrams/optimizer-comparison.svg" alt="SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比"></noscript>
-      <figcaption>图 4-1　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。SGD 在陡峭方向来回震荡，Adam 落进谷底。</figcaption>
+      <figcaption>图 4-1　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。Momentum 在陡峭方向来回过冲，SGD 稳定下降，Adam 自适应步长收敛最快。</figcaption>
     </figure>
     <div class="code-block"><pre><code>uv run python labs/03_gradient.py
 uv run python labs/22_optimizers.py</code></pre></div>
@@ -245,8 +245,8 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
 这 10 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型”的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
 
 <figure class="chart-figure" data-chart="gradient-accumulation" data-fallback="../diagrams/gradient-accumulation.svg">
-  <div class="chart-stage" role="img" aria-label="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32"></div>
-  <noscript><img src="../diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step，等效 batch = 32"></noscript>
+  <div class="chart-stage" role="img" aria-label="梯度累积：4 个 micro-batch 累加后统一 step；lab 里 micro=1、等效 batch=4"></div>
+  <noscript><img src="../diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step；lab 里 micro=1、等效 batch=4"></noscript>
   <figcaption>图 10-1　梯度累积：4 个 micro-batch 的梯度加总，与一次性大 batch 完全一致（最大差 0）。</figcaption>
 </figure>
 

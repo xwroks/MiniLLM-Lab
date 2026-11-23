@@ -795,6 +795,7 @@
   },
   "id": "activation-gradients",
   "saturated_grad": 4.5e-05,
+  "saturated_grad_10": 3.733821038859935e-44,
   "values": {
     "gelu": [
       [

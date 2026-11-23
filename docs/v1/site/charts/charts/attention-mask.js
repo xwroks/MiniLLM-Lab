@@ -1,4 +1,4 @@
-/* 图 17-1　三种注意力结构的掩码形状（3D，三层平面）。
+/* 图 17-2　三种注意力结构的掩码形状（3D，三层平面）。
    数据来自 labs/16_encoder_decoder.py 的 chart_data()：因果掩码是同一个 torch.triu，
    编码器自注意力与交叉注意力没有遮蔽，每个位置都看得见全部位置。
    教学点：只有解码器自注意力带因果掩码——每个位置只能看到自己和前面的词，
@@ -91,51 +91,70 @@
         }
         return point;
       }
-      return {
-        marks: [
-          {
-            type: "point3",
-            id: "encoder",
-            label: "编码器自注意力",
-            color: "#16A34A",
-            size: 0.07,
-            points: data.full.map(function (cell, index) {
-              return place(cell, -0.6, index === 0 ? "编码器自注意力" : null);
-            }),
-          },
-          {
-            type: "point3",
-            id: "causal-visible",
-            label: "解码器看得见",
-            color: "#3B82F6",
-            size: 0.07,
-            points: data.visible.map(function (cell) {
-              /* 蓝/红两层由下方 callout 说明；两层首点的标签几乎重合，不再重复标注。 */
-              return place(cell, 0, null);
-            }),
-          },
-          {
-            type: "point3",
-            id: "causal-masked",
-            label: "解码器被挡住",
-            color: "#DC2626",
-            size: 0.07,
-            points: data.masked.map(function (cell) {
-              return place(cell, 0, null);
-            }),
-          },
-          {
-            type: "point3",
-            id: "cross",
-            label: "交叉注意力",
-            color: "#D97706",
-            size: 0.07,
-            points: data.full.map(function (cell, index) {
-              return place(cell, 0.6, index === 0 ? "交叉注意力" : null);
-            }),
-          },
-        ],
-      };
+      var marks = [];
+      /* 每一层先画 6×6 的格子边界。只有彩色点、没有网格时，
+         三层投影叠在一起，读者看不出哪些点属于同一层。 */
+      [-0.6, 0, 0.6].forEach(function (level) {
+        for (var k = 0; k <= size; k += 1) {
+          var coordinate = k - half - 0.5;
+          marks.push({
+            type: "line3",
+            id: "grid-x-" + level + "-" + k,
+            hideLegend: true,
+            color: "#CBD5E1",
+            points: [[coordinate, -3, level], [coordinate, 3, level]],
+          });
+          marks.push({
+            type: "line3",
+            id: "grid-y-" + level + "-" + k,
+            hideLegend: true,
+            color: "#CBD5E1",
+            points: [[-3, coordinate, level], [3, coordinate, level]],
+          });
+        }
+      });
+      marks.push(
+        {
+          type: "point3",
+          id: "encoder",
+          label: "编码器自注意力",
+          color: "#16A34A",
+          size: 0.055,
+          points: data.full.map(function (cell) {
+            return place(cell, -0.6);
+          }),
+        },
+        {
+          type: "point3",
+          id: "causal-visible",
+          label: "解码器看得见",
+          color: "#3B82F6",
+          size: 0.055,
+          points: data.visible.map(function (cell) {
+            return place(cell, 0);
+          }),
+        },
+        {
+          type: "point3",
+          id: "causal-masked",
+          label: "解码器被挡住",
+          color: "#DC2626",
+          size: 0.055,
+          points: data.masked.map(function (cell) {
+            return place(cell, 0);
+          }),
+        },
+        {
+          type: "point3",
+          id: "cross",
+          label: "交叉注意力",
+          color: "#D97706",
+          size: 0.055,
+          points: data.full.map(function (cell) {
+            return place(cell, 0.6);
+          }),
+        }      );
+      return { marks: marks };
     },
   });
 })();

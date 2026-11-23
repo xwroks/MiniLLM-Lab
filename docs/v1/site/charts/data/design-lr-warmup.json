@@ -5,10 +5,6 @@
   "id": "design-lr-warmup",
   "lr_curve": [
     [
-      0,
-      0.0
-    ],
-    [
       1,
       0.001
     ],

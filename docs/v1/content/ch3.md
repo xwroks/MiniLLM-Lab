@@ -28,8 +28,9 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:798px" viewBox="74 0 591 200" xmlns="http://www.w3.org/2000/svg"><style>
-@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+<svg style="max-width:798px" viewBox="74 0 591 200" role="img" aria-label="概率分布：各词被预测的概率之和为 1，温度参数改变分布形状" xmlns="http://www.w3.org/2000/svg"><style>
+  <title>概率分布示意</title>
+@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
 </style>
             <text x="130" y="30" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">输入向量</text>
             <rect x="90" y="45" width="80" height="120" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style=";animation-delay:0.00s"/>
@@ -123,7 +124,7 @@ format: markdown
 
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：手算矩阵乘法
           </div>
 ```text

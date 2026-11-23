@@ -13,7 +13,7 @@
 <body data-chapter="ch18">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,8 +91,9 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18"><div class="chapter-header"><span class="chapter-num">18 · 训练与推理</span><h1>预训练 Pretrain</h1><p class="chapter-subtitle">先让模型学会「接话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释预训练为什么输入 tokens[:-1]、标签 tokens[1:]，以及 -100 的作用</li><li>能区分训练 loss 与验证 loss，并知道检查点（checkpoint）和 *_best.pth 有什么不同</li><li>能按「数据 → 错位 → 学习率 → 容量 → 数值 → 过拟合」的顺序排查 loss 不降</li></ul></div><div class="figure">
-<svg style="max-width:826px" viewBox="-16 0 612 160" xmlns="http://www.w3.org/2000/svg"><style>
-@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+<svg style="max-width:826px" viewBox="-16 0 612 160" role="img" aria-label="预训练流程：海量文本经分词、掩码语言模型目标训练出基础模型" xmlns="http://www.w3.org/2000/svg"><style>
+  <title>预训练流程</title>
+@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
 </style>
             <defs>
               <marker id="arrow18" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
@@ -123,7 +124,7 @@
 <p>一个随机初始化的Transformer，什么都不懂。怎么让它学会语言？最直接的想法是教它语法、词汇、常识——但这太多了，教不完。有没有一种更简单的方法，让模型自己从数据中学会所有语言知识？</p>
 <h3>最小方案：下一个词预测</h3>
 <p>最朴素的想法：给模型看大量文本，让它做「下一个词预测」——给定前面的词，预测下一个词。比如给它看「今天天气真」，让它预测「好」。预测错了就用交叉熵算损失，反向传播更新参数。</p>
-<h3>发现不足：这能学会什么？</h3>
+<h3>这个任务能学到什么？</h3>
 <p>看起来「下一个词预测」很简单，但要做好这个任务，模型必须学会很多东西：</p>
 <ul>
 <li><strong>语法</strong>：「我吃」后面接名词，不接动词。</li>
@@ -160,7 +161,7 @@
 <p>从「怎么让模型学会语言」出发，我们发现「下一个词预测」这个简单任务能逼出通用语言能力。预训练用海量数据训练模型，是大模型能力的基础。但预训练后的模型只是「会接话」，还需要SFT和DPO才能成为「会帮忙」的助手。</p>
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：开始预训练
           </div>
 <div class="code-block">
@@ -192,7 +193,7 @@ uv run MiniLLM-Lab train pretrain</code></pre>
 <figure class="chart-figure" data-chart="packing-bucketing" data-fallback="diagrams/packing-bucketing.svg">
   <div class="chart-stage" role="img" aria-label="打包与分桶：不打包浪费约 40% 槽位，打包+分桶后降到约 5%"></div>
   <noscript><img src="diagrams/packing-bucketing.svg" alt="打包与分桶：不打包浪费约 40% 槽位，打包+分桶后降到约 5%"></noscript>
-  <figcaption>图 18-1　随机取样 vs 长度分桶：同一批数据，随机取样 padding 约 40.6%，按长度分桶后降到 5.15%。</figcaption>
+  <figcaption>图 18-3　随机取样 vs 长度分桶：同一批数据，随机取样 padding 约 40.6%，按长度分桶后降到 5.15%。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">bucket_ratio</th><td>0.0515</td></tr><tr><th scope="row">flat_tokens</th><td>7717</td></tr><tr><th scope="row">max_len</th><td>125</td></tr><tr><th scope="row">min_len</th><td>6</td></tr><tr><th scope="row">random_ratio</th><td>0.405653</td></tr><tr><th scope="row">records</th><td>120</td></tr><tr><th scope="row">seq_batch</th><td>8</td></tr></tbody></table><table><caption>offsets</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>8</td></tr><tr><td>8</td><td>54</td></tr><tr><td>54</td><td>118</td></tr><tr><td>118</td><td>159</td></tr><tr><td>159</td><td>235</td></tr><tr><td>235</td><td>328</td></tr><tr><td>328</td><td>439</td></tr><tr><td>439</td><td>517</td></tr><tr><td>517</td><td>634</td></tr><tr><td>634</td><td>679</td></tr><tr><td>679</td><td>688</td></tr><tr><td>688</td><td>806</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>

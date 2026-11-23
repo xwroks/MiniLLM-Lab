@@ -28,7 +28,8 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:988px" viewBox="-16 0 732 180" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:988px" viewBox="-16 0 732 180" role="img" aria-label="词向量的语义空间：意思相近的词在向量空间中距离更近" xmlns="http://www.w3.org/2000/svg">
+  <title>词向量语义空间</title>
             <defs>
               <marker id="arrow2a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#5A6172"/></marker>
             </defs>
@@ -61,9 +62,9 @@ format: markdown
             <text x="649" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.95</text>
             <!-- 距离标注 -->
             <line x1="208" y1="140" x2="617" y2="140" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
-            <text x="412" y="158" text-anchor="middle" fill="#B91C1C" font-size="11">距离(猫,老虎) = |0.25 - 0.90| = 0.65</text>
+            <text x="412" y="158" text-anchor="middle" fill="#B91C1C" font-size="11">一维体型分差(猫,老虎) = |0.25 - 0.90| = 0.65</text>
             <line x1="82" y1="140" x2="214" y2="140" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3"/>
-            <text x="148" y="172" text-anchor="middle" fill="#15803D" font-size="10">距离(金鱼,兔子) = |0.05 - 0.26| = 0.21</text>
+            <text x="148" y="172" text-anchor="middle" fill="#15803D" font-size="10">一维体型分差(金鱼,兔子) = |0.05 - 0.26| = 0.21</text>
           </svg>
           <p class="figure-caption"><strong>图 2-1</strong> 把 7 种动物压成一个「体型分」。金鱼、鸟在左端（小）；猫和兔子体型几乎一样（0.25 / 0.26）；鲨鱼、老虎在右端（大）。但只用一个维度有问题：猫和兔子体型接近却完全不同，鲨鱼和老虎体型也接近，但一个水生一个陆生</p>
         </div>
@@ -158,7 +159,8 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:630px" viewBox="-16 0 467 320" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:630px" viewBox="-16 0 467 320" role="img" aria-label="从词的编号到 one-hot 向量：离散编号转成稀疏的独热表示" xmlns="http://www.w3.org/2000/svg">
+  <title>从编号到 one-hot</title>
             <defs>
               <marker id="arrow2b" markerWidth="6" markerHeight="4" refX="5.5" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#5A6172"/></marker>
             </defs>
@@ -346,7 +348,7 @@ format: markdown
 
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手算向量相似度
           </div>
 ```text
@@ -376,8 +378,8 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
       
 <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
   <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
-  <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-  <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+  <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中 7 种动物的词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+  <figcaption>图 2-3　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
 </figure>
 
 <div class="callout callout-tip" style="margin-top:18px">
@@ -395,8 +397,8 @@ uv run python labs/01_vector.py
         </div>
 <figure class="chart-figure" data-chart="vector-evolution" data-fallback="../diagrams/vector-evolution.svg">
   <div class="chart-stage" role="img" aria-label="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></div>
-  <noscript><img src="../diagrams/vector-evolution.svg" alt="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></noscript>
-  <figcaption>图 2-2　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎方向接近（图中取前 3 维，会飞维全为 0）。两套坐标轴含义不同：one-hot 的轴是三个词表位置，稠密向量的轴是前三个语义维度，这里放进同一个示意盒子对比。</figcaption>
+  <noscript><img src="../diagrams/vector-evolution.svg" alt="从编号到 one-hot 再到稠密向量：one-hot 两两正交，稠密向量让猫与老虎方向接近"></noscript>
+  <figcaption>图 2-4　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎方向接近（图中取前 3 维，会飞维全为 0）。两套坐标轴含义不同：one-hot 的轴是三个词表位置，稠密向量的轴是前三个语义维度，这里放进同一个示意盒子对比。</figcaption>
 </figure>
 
 ## 常见错误

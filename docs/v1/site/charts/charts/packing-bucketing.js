@@ -1,4 +1,4 @@
-/* 图 18-1　长度分桶把 padding 浪费压下来（2D）。
+/* 图 18-3　长度分桶把 padding 浪费压下来（2D）。
    数据来自 labs/34_data_pipeline.py 的 chart_data()：同一份数据、同一个 padding_ratio。
    教学点：随机取样每组都要补到最长，按长度分桶后浪费大幅下降。 */
 (function () {

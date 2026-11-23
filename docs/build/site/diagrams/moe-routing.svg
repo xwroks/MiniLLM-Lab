@@ -38,12 +38,12 @@
     <text x="455" y="117.3" text-anchor="middle" class="small">未被选中</text>
 
     <rect x="380" y="172" width="150" height="58" rx="9" fill="#dcfce7" stroke="#22c55e" stroke-width="2.5" class="active" />
-    <text x="455" y="190.5" text-anchor="middle" class="label" font-weight="700">专家 2 ✓</text>
-    <text x="455" y="219.3" text-anchor="middle" class="small">权重 0.6</text>
+    <text x="455" y="190.5" text-anchor="middle" class="label" font-weight="700">专家 3 ✓</text>
+    <text x="455" y="219.3" text-anchor="middle" class="small">权重 0.502</text>
 
     <rect x="380" y="274" width="150" height="58" rx="9" fill="#dbeafe" stroke="#3b82f6" stroke-width="2.5" class="active" style="animation-delay:.5s" />
-    <text x="455" y="292.5" text-anchor="middle" class="label" font-weight="700">专家 3 ✓</text>
-    <text x="455" y="321.3" text-anchor="middle" class="small">权重 0.4</text>
+    <text x="455" y="292.5" text-anchor="middle" class="label" font-weight="700">专家 7 ✓</text>
+    <text x="455" y="321.3" text-anchor="middle" class="small">权重 0.498</text>
 
     <rect x="380" y="376" width="150" height="58" rx="9" fill="#f1f5f9" stroke="#cbd5e1" class="idle" />
     <text x="455" y="394.5" text-anchor="middle" class="label">专家 4</text>
@@ -52,16 +52,16 @@
 
   <!-- router -> experts -->
   <g fill="none" stroke-width="2">
-    <path d="M 325 247 C 350 222, 355 107, 378 99" stroke="#cbd5e1" stroke-dasharray="4 5" />
-    <path d="M 325 252 C 350 242, 355 207, 378 201" stroke="#22c55e" class="flow" marker-end="url(#ag)" />
-    <path d="M 325 260 C 350 270, 355 294, 378 303" stroke="#3b82f6" class="flow" marker-end="url(#ab)" />
-    <path d="M 325 266 C 350 292, 355 382, 378 405" stroke="#cbd5e1" stroke-dasharray="4 5" />
+    <path d="M 325 247 L 350 247 L 350 99 L 378 99" stroke="#cbd5e1" stroke-dasharray="4 5" />
+    <path d="M 325 252 L 358 252 L 358 201 L 378 201" stroke="#22c55e" class="flow" marker-end="url(#ag)" />
+    <path d="M 325 260 L 358 260 L 358 303 L 378 303" stroke="#3b82f6" class="flow" marker-end="url(#ab)" />
+    <path d="M 325 266 L 350 266 L 350 405 L 378 405" stroke="#cbd5e1" stroke-dasharray="4 5" />
   </g>
 
   <!-- experts -> sum -->
   <g fill="none" stroke-width="2.5">
-    <path d="M 570 201 C 560 201, 530 240, 596 246" stroke="#22c55e" class="flow" marker-end="url(#ag)" />
-    <path d="M 570 303 C 560 303, 530 264, 596 258" stroke="#3b82f6" class="flow" marker-end="url(#ab)" />
+    <path d="M 534 201 L 566 201 L 566 246 L 596 246" stroke="#22c55e" class="flow" marker-end="url(#ag)" />
+    <path d="M 534 303 L 578 303 L 578 258 L 596 258" stroke="#3b82f6" class="flow" marker-end="url(#ab)" />
   </g>
 
   <defs>
@@ -73,7 +73,7 @@
   <!-- sum -->
   <rect x="600.0" y="220" width="123.3" height="64" rx="9" fill="#fce7f3" stroke="#ec4899" stroke-width="2" />
   <text x="660.0" y="241.5" text-anchor="middle" class="label" font-weight="700">加权求和</text>
-  <text x="660.0" y="270.3" text-anchor="middle" class="small">0.6·E2 + 0.4·E3</text>
+  <text x="660.0" y="270.3" text-anchor="middle" class="small">0.502E3+0.498E7</text>
 
   <path d="M 720 252 L 756 252" fill="none" stroke="#6B7280" stroke-width="2.5" marker-end="url(#am)" />
   <text x="764" y="256" class="label">输出</text>
@@ -81,6 +81,7 @@
   <!-- notes -->
   <text x="380" y="470" class="small">总参数 = 所有专家之和；计算量 ≈ 2 个专家（top-2 / n_experts）</text>
   <text x="380" y="492" class="small">负载不均时，需要辅助损失把 token 推给冷门专家</text>
+  <text x="30" y="510" class="small">图中只画 4 个专家示意；真实配置是 8 个（见图 23-2）</text>
 
   </g>
 </svg>

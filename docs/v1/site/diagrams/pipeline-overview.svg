@@ -10,7 +10,7 @@
     @media (prefers-reduced-motion: reduce) { .flow, .pulse{animation: none} }
       @keyframes flow{to{stroke-dashoffset:-22;}}
 </style>
-  <rect width="1280" height="320" fill="#FAF8F5"/>
+  <rect width="1380" height="330" fill="#FAF8F5"/>
   <text x="640" y="32" text-anchor="middle" font-size="25" font-weight="700" fill="#1A1F2E">一次完整的前向 + 反向</text>
   <text x="690.0" y="54" text-anchor="middle" class="label">文字 → Token → Embedding → Transformer → 预测 → 损失 → 更新 → 重复</text>
 
@@ -51,7 +51,7 @@
     <line x1="761.7" y1="147" x2="817.2" y2="147" marker-end="url(#a)"/>
     <line x1="961.0" y1="147" x2="1016.5" y2="147" marker-end="url(#a)"/>
     <line x1="1160.3" y1="147" x2="1215.8" y2="147" marker-end="url(#a)"/>
-    <path d="M 1287.7 188 C 1287.7 254, 91.9 254, 91.9 188" marker-end="url(#a)"/>
+    <path d="M 1287.7 186 L 1287.7 254 L 91.9 254 L 91.9 186" marker-end="url(#a)"/>
   </g>
   <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker></defs>
 

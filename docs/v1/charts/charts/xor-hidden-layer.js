@@ -100,6 +100,14 @@
             points: class0,
           },
           {
+            /* 沿 x=y 的折痕：曲面在这里降到 0，两侧抬起。 */
+            type: "line3",
+            id: "fold",
+            label: "折痕 x=y",
+            color: "#D97706",
+            points: [[0, 0, 0], [1, 1, 0]],
+          },
+          {
             type: "point3",
             id: "class1",
             label: "真值 1",

@@ -196,6 +196,28 @@
     }
 
     /* 标题：HTML 覆盖层，不是 canvas 文字。 */
+    /* 三维图没有坐标轴刻度图例，多条序列仅靠颜色无法辨认；
+       在底部注解栏里放一行图例，和二维图共用同一套样式。 */
+    function drawLegend() {
+      var entries = marks.filter(function (mark) {
+        return !mark.hideLegend && mark.label;
+      });
+      if (!entries.length) {
+        return;
+      }
+      var top = Math.max(plotTop() + plotHeight() - 18, stage.clientHeight - 22);
+      entries.forEach(function (mark, index) {
+        var entry = el("span", "chart-legend-item");
+        var dot = el("span", "chart-legend-dot");
+        dot.style.background = mark.color;
+        entry.appendChild(dot);
+        entry.appendChild(document.createTextNode(mark.label));
+        entry.style.left = (14 + index * 180) + "px";
+        entry.style.top = top + "px";
+        overlay.appendChild(entry);
+      });
+    }
+
     function drawTitle() {
       if (!spec.title) {
         return;
@@ -994,6 +1016,7 @@
       });
       drawAnnotations(scale);
       placeLabels(scale);
+      drawLegend();
       renderer.render(scene, camera);
     }
 

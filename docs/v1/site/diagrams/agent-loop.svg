@@ -27,7 +27,7 @@
   <rect x="680" y="90" width="100" height="70" rx="10" fill="#FEF3C7" stroke="#f59e0b" stroke-width="2"/>
   <text x="730" y="114.5" text-anchor="middle" class="label">观察</text>
   <text x="730" y="143.3" text-anchor="middle" class="sub">结果 / 错误</text>
-  <path d="M 680 165 C 620 225, 320 225, 340 165" fill="none" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)"/>
+  <path d="M 680 165 L 680 205 L 340 205 L 340 165" fill="none" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)"/>
   <text x="470" y="225" text-anchor="middle" class="sub">未完成：带着观察结果再规划（限制最大步数）</text>
   <line x1="205" y1="125" x2="255" y2="125" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)"/>
   <line x1="420" y1="125" x2="470" y2="125" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)"/>

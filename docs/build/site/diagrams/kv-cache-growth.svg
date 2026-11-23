@@ -32,11 +32,11 @@
   <text x="500" y="60" text-anchor="middle" class="label">换时间不换权重，代价是显存线性增长</text>
   <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
 
-  <rect x="30" y="110" width="180" height="40" rx="5" fill="#4F46E5" opacity="0.35"/><text x="40" y="136" class="note" style="fill:#ffffff">第 1 步：KV 追加 1 个位置</text>
-  <rect x="30" y="164" width="240" height="40" rx="5" fill="#4F46E5" opacity="0.47"/><text x="40" y="190" class="note" style="fill:#ffffff">第 2 步：KV 追加 2 个位置</text>
-  <rect x="30" y="218" width="300" height="40" rx="5" fill="#4F46E5" opacity="0.59"/><text x="40" y="244" class="note" style="fill:#ffffff">第 3 步：KV 追加 3 个位置</text>
-  <rect x="30" y="272" width="360" height="40" rx="5" fill="#4F46E5" opacity="0.71"/><text x="40" y="298" class="note" style="fill:#ffffff">第 4 步：KV 追加 4 个位置</text>
-  <rect x="30" y="326" width="420" height="40" rx="5" fill="#4F46E5" opacity="0.83"/><text x="40" y="352" class="note" style="fill:#ffffff">第 5 步：KV 追加 5 个位置</text>
+  <rect x="30" y="110" width="180" height="40" rx="5" fill="#4F46E5" opacity="0.35"/><text x="40" y="136" class="note" style="fill:#ffffff">第 1 步：缓存长度 1</text>
+  <rect x="30" y="164" width="240" height="40" rx="5" fill="#4F46E5" opacity="0.47"/><text x="40" y="190" class="note" style="fill:#ffffff">第 2 步：缓存长度 2</text>
+  <rect x="30" y="218" width="300" height="40" rx="5" fill="#4F46E5" opacity="0.59"/><text x="40" y="244" class="note" style="fill:#ffffff">第 3 步：缓存长度 3</text>
+  <rect x="30" y="272" width="360" height="40" rx="5" fill="#4F46E5" opacity="0.71"/><text x="40" y="298" class="note" style="fill:#ffffff">第 4 步：缓存长度 4</text>
+  <rect x="30" y="326" width="420" height="40" rx="5" fill="#4F46E5" opacity="0.83"/><text x="40" y="352" class="note" style="fill:#ffffff">第 5 步：缓存长度 5</text>
   <text x="30" y="404" class="label">每生成一个 token，KV 增长一格；不增长的是权重</text>
   <g class="grow" data-anim="1"><rect x="450" y="326" width="60" height="46" rx="5" fill="#22c55e"/><text x="480" y="355" text-anchor="middle" class="note" style="fill:#ffffff">新增</text><text x="524" y="355" class="note" style="fill:#15803D">← 这一步新追加的 1 格</text></g>
   <text x="500" y="200" class="note">KV Cache 换时间：不做的话每步都要重算整段前缀</text>

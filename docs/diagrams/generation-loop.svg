@@ -51,7 +51,7 @@
     <line x1="372" y1="152" x2="426" y2="152" marker-end="url(#a)"/>
     <line x1="562" y1="152" x2="616" y2="152" marker-end="url(#a)"/>
     <line x1="752" y1="152" x2="806" y2="152" marker-end="url(#a)"/>
-    <path d="M 885 186 C 885 232, 300 240, 300 188" marker-end="url(#a)"/>
+    <path d="M 885 186 L 885 240 L 300 240 L 300 188" marker-end="url(#a)"/>
     <line x1="505" y1="187" x2="505" y2="266" marker-end="url(#a)"/>
     <line x1="582" y1="299" x2="696" y2="299" marker-end="url(#a)"/>
   </g>

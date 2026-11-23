@@ -64,7 +64,7 @@
 <rect x="250" y="306" width="210" height="54" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.25"/>
 <text x="355" y="328" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">候选 g = tanh(...)</text>
 <text x="355" y="347" text-anchor="middle" font-size="12" fill="#4B5563">由 x_t 与 h_{t-1} 算出</text>
-<path d="M 460 333 C 486 333, 500 306, 500 269" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#mGray)"/>
+<path d="M 460 333 L 500 333 L 500 267" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#mGray)"/>
 <text x="470" y="303" text-anchor="middle" font-size="12" fill="#4B5563">c̃_t</text>
 <line x1="565" y1="250" x2="565" y2="328" stroke="#4B5563" stroke-width="1.25" class="flow" marker-end="url(#mGray)"/>
 <rect x="505" y="330" width="120" height="50" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>

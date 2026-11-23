@@ -59,7 +59,10 @@
         row = Array(n).fill(0.02);
         row[7] = 0.6; row[5] = 0.16; row[8] = 0.1;
       }
-      if (!causal) {
+      if (causal) {
+        // 因果掩码：指代填充的 0.02 不能泄漏到未来 token
+        for (let j = i + 1; j < n; j++) row[j] = 0;
+      } else {
         // 允许看右边：给未来 token 一点权重
         for (let j = i + 1; j < n; j++) row[j] = 0.35 / Math.max(n - i - 1, 1);
       }
@@ -136,14 +139,16 @@
       bars.appendChild(barRow);
     });
 
+    // 文案里的百分比直接取归一化后的 row，避免与柱状图数值不一致
+    const pct = (j) => (row[j] * 100).toFixed(0) + "%";
     if (selected === 5) {
-      explain.textContent = "「它」主要看向「小猫」（0.50）和「马路」（0.32）：指代消解需要同时比较两个候选名词，而不是只看前一个词。";
+      explain.textContent = `「它」主要看向「小猫」（${pct(0)}）和「马路」（${pct(3)}）：指代消解需要同时比较两个候选名词，而不是只看前一个词。`;
     } else if (selected === 7) {
-      explain.textContent = "「累」主要看向「它」（0.48）——先确认“谁累”，再结合前面的“小猫”理解语义。";
+      explain.textContent = `「累」主要看向「它」（${pct(5)}）——先确认“谁累”，再结合前面的“小猫”理解语义。`;
     } else if (selected === 8) {
-      explain.textContent = "「了」几乎只看「累」（0.60）：虚词更依赖紧邻的谓词，而不是远处的名词。";
+      explain.textContent = `「了」几乎只看「累」（${pct(7)}）：虚词更依赖紧邻的谓词，而不是远处的名词。`;
     } else {
-      explain.textContent = "这一行主要关注前一个词（0.60），同时保留少量自我注意力（0.20）：局部语法关系通常是注意力最先学到的模式。";
+      explain.textContent = `这一行主要关注前一个词（${pct(selected - 1)}），同时保留少量自我注意力（${pct(selected)}）：局部语法关系通常是注意力最先学到的模式。`;
     }
     document.getElementById("maskHint").textContent = causal
       ? "已开启：每个词只能看自己和左边（自回归生成的要求）"

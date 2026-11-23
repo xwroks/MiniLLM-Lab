@@ -60,7 +60,7 @@
   <text x="825.0" y="240.0" text-anchor="middle" class="box-title">两者都匹配</text>
   <text x="825.0" y="260.0" text-anchor="middle" class="note">继续训练，loss 逐步一致</text>
 
-  <path class="fail" d="M 175 214 C 175 176, 175 168, 175 156" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 4" />
+  <line x1="175" y1="214" x2="175" y2="156" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 4" />
   <text x="30" y="316" class="note">只存权重会丢动量、调度器、RNG 与数据位置：续训曲线会立刻分叉，而不是「慢慢变好」。</text>
   <text x="30" y="342" class="note">验收判据：中断恢复后与连续训练的 loss 逐步一致（差值 &lt; 1e-6）。</text>
 </svg>

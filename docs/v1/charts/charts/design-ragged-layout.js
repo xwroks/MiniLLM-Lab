@@ -9,7 +9,7 @@
     data: "design-ragged-layout",
     title: "变长布局：token 平铺，offsets 记区间",
     axes: {
-      x: { label: "平铺位置（token 序号）", min: 0, max: 520, ticks: 5 },
+      x: { label: "平铺位置（token 序号）", min: 0, max: 820, ticks: 5 },
       y: { label: "样本序号", min: 0, max: 12, ticks: 6 },
     },
     teaching:

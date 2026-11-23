@@ -1,6 +1,6 @@
 /* 图 32-2　KV Cache 随上下文长度增长（2D）。
    数据来自 labs/29_long_context.py 的 chart_data()：同一个 kv_cache_bytes。
-   教学点：32 层 / 32 头 / head_dim 128 的模型，权重 13 GB；上下文到 128K 时 KV Cache 约 64 GiB——是权重的 4.92 倍。 */
+   教学点：32 层 / 32 头 / head_dim 128 的模型，权重 13 GiB；上下文到 128K 时 KV Cache 约 64 GiB——是权重的 4.92 倍。 */
 (function () {
   "use strict";
 
@@ -13,7 +13,7 @@
       y: { label: "显存（GiB）", min: 0, max: 70, ticks: 5 },
     },
     teaching:
-      "128K 上下文时 KV Cache 约 64 GiB，是 13 GB 权重的 4.92 倍",
+      "128K 上下文时 KV Cache 约 64 GiB，是 13 GiB 权重的 4.92 倍",
     annotations: [
       {
         id: "cross",
@@ -30,7 +30,7 @@
           return {
             label: row.seq_len + " token",
             value: row.ratio,
-            display: row.kv_gib + " GiB · 权重 " + row.weight_gb + " GB",
+            display: row.kv_gib + " GiB · 权重 " + row.weight_gb + " GiB",
             tone: row.ratio > 1 ? "warn" : "default",
           };
         });
@@ -48,7 +48,7 @@
           {
             type: "line",
             id: "kv",
-            label: "KV Cache（GB）",
+            label: "KV Cache（GiB）",
             color: "#4F46E5",
             points: data.rows.map(function (row) {
               return [row.seq_len, row.kv_gib];
@@ -57,7 +57,7 @@
           {
             type: "line",
             id: "weights",
-            label: "权重（13 GB）",
+            label: "权重（13 GiB）",
             color: "#DC2626",
             points: data.rows.map(function (row) {
               return [row.seq_len, row.weight_gb];

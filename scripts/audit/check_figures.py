@@ -19,6 +19,8 @@
 - F15 图集不得使用旧配色（统一到当前设计系统）
 - F13 除「连接线虚线流动」外，不允许无限循环动画：闪烁、形变等循环动效没有终点，
   会反复争夺注意力；虚线流动只改描边图案、不移动元素，是阅读辅助，可以保留
+- F23 带箭头的连接线不得用贝塞尔曲线（Q/C/S/T/A）：能用直线用直线，不能则用直角折线；
+  无箭头的装饰函数曲线（如损失函数曲线）不受此限
 
 用法::
 
@@ -51,7 +53,7 @@ CHART_DATA = CHARTS / "data"
 CHART_FIGURE_RE = re.compile(r'<figure class="chart-figure".*?</figure>', re.S)
 FIGURE_NO_RE = re.compile(r"图\s*\d+(?:[-–]\d+)*[A-Za-z]?")
 # 只校验带小数点或带单位的数字；纯整数当普通计数，不强制出现在数据里
-CHART_NUMBER_RE = re.compile(r"(\d+(?:\.\d+)?)(\s*(?:%|ms|MB|GB|KB|B|倍|万))?")
+CHART_NUMBER_RE = re.compile(r"([−+-]?\d+(?:\.\d+)?)(\s*(?:%|ms|MB|GB|KB|B|倍|万))?")
 
 IMG_RE = re.compile(r"<img\b[^>]*>", re.I)
 ALT_RE = re.compile(r'alt\s*=\s*"([^"]*)"', re.I)
@@ -74,6 +76,7 @@ DEMO_MOUNTS = {
     "long-context.html": "chart",
     "rag-rerank.html": "list",
     "xor-boundary.html": "plot",
+    "vector-3d.html": "stage",
 }
 
 
@@ -107,6 +110,20 @@ def check_content(problems: list[str]) -> None:
         block = match.group(0)
         if not FIGCAPTION_RE.search(block):
             problems.append(f"[F3] <figure> 缺少 <figcaption>：{block[:90]}")
+
+    # F22：同一章内的图号不得重复。只认每个 figcaption 开头定义的图号（该图自己的编号）；
+    # caption 正文里的交叉引用（如「图 14-6 的实验」）不算，否则会把同一图号误计两次。
+    # 正文里的复述（如 <strong>图 23-1</strong>）也不算；基础卷与主线各自编号，跨章同名合法。
+    for page in sorted(CONTENT.glob("*.md")):
+        numbers: dict[str, int] = {}
+        for caption in re.findall(r"<figcaption[^>]*>(.*?)</figcaption>", read(page), re.S):
+            m = FIGURE_NO_RE.search(caption)
+            if m:
+                no = m.group(0)
+                numbers[no] = numbers.get(no, 0) + 1
+        for no, count in numbers.items():
+            if count > 1:
+                problems.append(f"[F22] {page.name} 的图号 {no} 出现 {count} 次，应唯一")
 
 
 def check_svgs(problems: list[str]) -> None:
@@ -684,7 +701,7 @@ def check_charts(problems: list[str]) -> None:
                 unit = match.group(2) or ""
                 if "." not in raw and not unit:
                     continue
-                number = float(raw)
+                number = float(raw.replace("−", "-"))
                 candidates = [number]
                 if "%" in unit:
                     candidates.append(number / 100)
@@ -702,6 +719,32 @@ def check_charts(problems: list[str]) -> None:
                         " 在数据快照里找不到"
                     )
 
+        # F23：「精确 N 倍」必须等于快照标量字段的比值。不能复用 F20 的
+        # close_numbers——其 3 位有效数字容差会把图注的 8.0000 与快照里
+        # 语义无关的专家数 8 误判为匹配（8.0039 的旧漏检根因）。
+        for block in CHART_FIGURE_RE.findall(text):
+            chart_id = re.search(r'data-chart="([^"]+)"', block)
+            caption = re.search(r"<figcaption>(.*?)</figcaption>", block, re.S)
+            if not chart_id or not caption:
+                continue
+            data_path = CHART_DATA / f"{chart_id.group(1)}.json"
+            if not data_path.is_file():
+                continue
+            payload = json.loads(data_path.read_text(encoding="utf-8"))
+            scalars = [
+                float(v)
+                for v in payload.values()
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+            ]
+            ratios = [a / b for a in scalars for b in scalars if a != b]
+            for match in re.finditer(r"精确\s*(\d+(?:\.\d+)?)\s*倍", caption.group(1)):
+                value = float(match.group(1))
+                if not any(abs(ratio - value) <= value * 1e-4 for ratio in ratios):
+                    problems.append(
+                        f"[F23] {page.name} 的 {chart_id.group(1)} 图注"
+                        f"「精确 {match.group(1)} 倍」与快照字段比值不符"
+                    )
+
     # F21：站点副本与源逐字节一致
     if SITE.is_dir():
         for src in sorted(CHART_MODULES.glob("*.js")):
@@ -716,6 +759,45 @@ def check_charts(problems: list[str]) -> None:
                 problems.append(f"[F21] 站点缺少数据副本：{rel(dst)}")
 
 
+_BEZIER_RE = re.compile(r"[CcSsQqTtAa]")
+
+
+def check_no_bezier_arrows(problems: list[str]) -> None:
+    """F23：带箭头的连接线不得用贝塞尔曲线。
+
+    收敛规范（用户要求）：能用直线用直线，不能则用直角拐弯折线。
+    只约束带 marker-end / marker-start 的 <path>；无箭头的装饰函数曲线
+    （如损失函数曲线）不受限。同时检查外部 SVG 与章节内联 SVG。
+    """
+    targets: list[Path] = [
+        *sorted(DIAGRAMS.glob("*.svg")),
+        *sorted(ASSETS.glob("*.svg")),
+        *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
+    ]
+    for path in targets:
+        text = read(path)
+        for tag in re.findall(r"<path\b[^>]*>", text):
+            if "marker-end" not in tag and "marker-start" not in tag:
+                continue
+            dm = re.search(r'\bd="([^"]*)"', tag)
+            if dm and _BEZIER_RE.search(dm.group(1)):
+                problems.append(
+                    f"[F23] {rel(path)} 的带箭头连接线用了贝塞尔曲线：{dm.group(1)[:50]}"
+                )
+
+    for page in sorted(CONTENT.glob("*.md")):
+        text = read(page)
+        for svg in re.findall(r"<svg\b[^>]*>.*?</svg>", text, re.S):
+            for tag in re.findall(r"<path\b[^>]*>", svg):
+                if "marker-end" not in tag and "marker-start" not in tag:
+                    continue
+                dm = re.search(r'\bd="([^"]*)"', tag)
+                if dm and _BEZIER_RE.search(dm.group(1)):
+                    problems.append(
+                        f"[F23] {page.name} 内联图的带箭头连接线用了贝塞尔曲线：{dm.group(1)[:50]}"
+                    )
+
+
 def find_problems() -> tuple[list[str], int]:
     problems: list[str] = []
     check_content(problems)
@@ -728,6 +810,7 @@ def find_problems() -> tuple[list[str], int]:
     check_legacy_colors(problems)
     check_geometry(problems)
     check_connectors(problems)
+    check_no_bezier_arrows(problems)
     check_text_overflow(problems)
     check_demos(problems)
     check_charts(problems)

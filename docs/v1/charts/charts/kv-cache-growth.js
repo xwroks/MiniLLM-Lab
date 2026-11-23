@@ -10,10 +10,10 @@
     title: "KV Cache：生成越长，缓存越大",
     axes: {
       x: { label: "已生成 token 数", min: 0, max: 512, ticks: 6 },
-      y: { label: "KV Cache 显存（MB，fp16）", min: 0, max: 4.4, ticks: 5 },
+      y: { label: "KV Cache 显存（MiB，fp16）", min: 0, max: 4.4, ticks: 5 },
     },
     teaching:
-      "每生成一个 token，缓存涨 8192 字节；生成到 512 个 token 时共 4 MB——权重不变，缓存线性涨",
+      "每生成一个 token，缓存涨 8192 字节；生成到 512 个 token 时共 4 MiB——权重不变，缓存线性涨",
     annotations: [
       {
         id: "per-token",
@@ -24,7 +24,7 @@
       {
         id: "full",
         at: { series: "cache", index: 16 },
-        label: "512 个 token 时 4 MB：完全是线性的",
+        label: "512 个 token 时 4 MiB：完全是线性的",
         tone: "ok",
       },
     ],
@@ -46,7 +46,7 @@
           },
           {
             label: "max_seq_len 时的缓存",
-            display: data.at_full + " MB",
+            display: data.at_full + " MiB",
             value: 1.0,
             tone: "warn",
           },
@@ -67,7 +67,7 @@
           {
             type: "line",
             id: "cache",
-            label: "KV Cache（MB）",
+            label: "KV Cache（MiB）",
             color: "#4F46E5",
             points: data.curve,
           },

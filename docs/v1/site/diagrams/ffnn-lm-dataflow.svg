@@ -76,7 +76,7 @@
   <text x="60" y="424" class="label">④ 一层前馈网络</text>
   <rect x="60.0" y="436" width="570" height="56" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.25" />
   <text x="345.0" y="460" text-anchor="middle" class="box-title">Linear(48 → 32) + tanh</text>
-  <text x="345.0" y="482" text-anchor="middle" class="label">h = tanh(W₁·flat + b)，输出 [32]，参数量 48×32 = 1,536</text>
+  <text x="345.0" y="482" text-anchor="middle" class="label">h = tanh(W₁·flat + b)，输出 [32]，参数量 48×32 + 32 = 1,568</text>
   <line x1="345" y1="376" x2="345" y2="432" stroke="#f59e0b" stroke-width="1" fill="none" class="flow" marker-end="url(#ffArrowAmber)" />
 
   <!-- 5. 输出层 -->
@@ -101,7 +101,7 @@
   <text x="265.0" y="650" text-anchor="middle" class="box-title" style="fill:#B45309">N-gram：10,000³ = 1 万亿种组合</text>
   <text x="265.0" y="672" text-anchor="middle" class="note">绝大多数组合概率 = 0</text>
   <rect x="530.1" y="628" width="410" height="56" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1" />
-  <text x="735.1" y="650" text-anchor="middle" class="box-title" style="fill:#15803d">FFNN：参数量 ≈ 词表 × embed_dim</text>
+  <text x="735.1" y="650" text-anchor="middle" class="box-title" style="fill:#15803d">FFNN 总参数 = 6,468</text>
   <text x="735.1" y="672" text-anchor="middle" class="note">未见过的组合也能给非零概率（向量连续）</text>
   <line x1="470.0" y1="656" x2="530.1" y2="656" stroke="#9ca3af" stroke-width="1" fill="none" marker-end="url(#ffArrowGray)" />
 </svg>

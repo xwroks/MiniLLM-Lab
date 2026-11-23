@@ -13,7 +13,7 @@
 <body data-chapter="ch21">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,8 +91,9 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch21"><div class="chapter-header"><span class="chapter-num">21 · 训练与推理</span><h1>推理与部署</h1><p class="chapter-subtitle">训练好的模型怎样服务用户</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环，并说清键值缓存（KV Cache）加速了哪一步</li><li>能说清温度（temperature）和核采样（top-p）分别在改什么</li><li>能区分结束原因（finish_reason）的 stop 与 length，并说明前端该怎么处理</li></ul></div><div class="figure">
-<svg style="max-width:799px" viewBox="-16 0 592 140" xmlns="http://www.w3.org/2000/svg"><style>
-@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+<svg style="max-width:799px" viewBox="-16 0 592 140" role="img" aria-label="自回归生成循环：输入开头预测下一个词，采样后拼回输入循环直到结束" xmlns="http://www.w3.org/2000/svg"><style>
+  <title>自回归生成循环</title>
+@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
 </style>
             <defs>
               <marker id="arrow21" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
@@ -112,7 +113,7 @@
             <line x1="120" y1="70" x2="160" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow21)"/>
             <line x1="260" y1="70" x2="300" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow21)"/>
             <line x1="400" y1="70" x2="440" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow21)"/>
-            <path d="M 500 95 Q 500 125 70 125 Q 50 125 50 95" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow21)"/>
+            <path d="M 500 95 L 500 125 L 50 125 L 50 95" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow21)"/>
             <text x="300" y="120" text-anchor="middle" fill="#B45309" font-size="11">循环，直到生成结束符或最大长度</text>
           </svg>
           <p class="figure-caption"><strong>图 21-1</strong> 自回归生成：输入开头→预测下一个词→采样→拼回输入→循环，一个词一个词地生成完整文本</p>
@@ -212,7 +213,7 @@
         </div>
 <div class="callout callout-tip">
 <div class="callout-title">BLEU 分数</div>
-          <p style="margin:0">翻译和生成任务常用。比较模型输出和参考答案的 n-gram 重合度，0-100 分，越高越好。BLEU=40 已经接近人类水平。</p>
+          <p style="margin:0">翻译和生成任务常用。比较模型输出和参考答案的 n-gram 重合度，0-100 分，越高越好。BLEU 高度依赖语言与任务：在 WMT 英德翻译上 40 分左右可接近人类水平，但在开放域生成或与领域不匹配的参考译文上，这个数字没有可比性。</p>
         </div>
 <div class="callout callout-tip">
 <div class="callout-title">本项目的 evaluator</div>

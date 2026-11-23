@@ -12,21 +12,22 @@
       x: { label: "预测", min: 0, max: 2, ticks: 2,
         marks: [{ at: 0.5, text: "正" }, { at: 1.5, text: "负" }] },
       y: { label: "真实", min: 0, max: 2, ticks: 2,
-        marks: [{ at: 0.5, text: "正" }, { at: 1.5, text: "负" }] },
+        /* 第 0 行「真实正」在 y=1.5，第 1 行「真实负」在 y=0.5。 */
+        marks: [{ at: 1.5, text: "正" }, { at: 0.5, text: "负" }] },
     },
     teaching:
-      "阈值 0.5 时 TP=3、FP=2、FN=2、TN=93：precision 的分母 5（TP+FP），recall 的分母 5（TP+FN）",
+      "阈值 0.5 时 TP=4、FP=2、FN=1、TN=93：precision 的分母 6（TP+FP），recall 的分母 5（TP+FN）",
     annotations: [
       {
         id: "tp",
         at: { series: "marks", index: 0 },
-        label: "TP=3：真的正、也判正",
+        label: "TP=4：真的正、也判正",
         tone: "ok",
       },
       {
         id: "fn",
         at: { series: "marks", index: 1 },
-        label: "FN=2：真的正却判负——这些是 recall 丢掉的",
+        label: "FN=1：真的正却判负——这些是 recall 丢掉的",
         tone: "warn",
       },
     ],
@@ -78,6 +79,10 @@
             rows: ["真实正", "真实负"],
             cols: ["预测正", "预测负"],
             values: [[c.tp, c.fn], [c.fp, c.tn]],
+            /* 语义色：TP 绿、FN 红、FP 橙、TN 蓝；不能用「数值越大越红」
+               的通用色阶，否则 93 个 TN 会被误读成错误。 */
+            cellColors: [["#DCFCE7", "#FEE2E2"], ["#FEF3C7", "#E0F2FE"]],
+            labels: [["TP=" + c.tp, "FN=" + c.fn], ["FP=" + c.fp, "TN=" + c.tn]],
           },
           {
             type: "point",
@@ -85,7 +90,8 @@
             hideLegend: true,
             color: "#DC2626",
             size: 3,
-            points: [[0.5, 1.5], [0.5, 0.5]],
+            /* 环放在格子左上角，避免压住格子中央的计数文字。 */
+            points: [[0.15, 1.85], [1.15, 1.85]],
           },
         ],
       };

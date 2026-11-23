@@ -73,6 +73,8 @@
     var markerPoints = {};
     var focusId = null;
     var insetNode = null;
+    /* 没有点开注解时，注解栏留白；这里放一句提示，读者才知道空心圆点可点。 */
+    var hintNode = null;
     var marksById = {};
     var hidden = options.initialHidden || [];
 
@@ -91,6 +93,11 @@
       var widest = 0;
       yTicks.forEach(function (tick) {
         widest = Math.max(widest, textWidth(core.formatNumber(tick, 3), 13));
+      });
+      /* 分类纵轴没有数字刻度，真正占宽度的是「头0·它」这类行标签。
+         不把它们算进左边距，纵轴标题会被挤到刻度上，甚至压成一团。 */
+      (spec.axes.y.marks || []).forEach(function (item) {
+        widest = Math.max(widest, textWidth(item.text, 13));
       });
       /* 刻度宽 + 8px 间隙 + 纵轴标题宽（约 19px）+ 10px 间隙 */
       var margin = Math.max(PAD.left, Math.ceil(widest + 8 + 19 + 10));
@@ -479,15 +486,30 @@
           var t = max === min ? 0 : (value - min) / (max - min);
           var geometry = new THREE.PlaneGeometry(cellWidth * 0.94, cellHeight * 0.94);
           var material = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
-          if (t <= 1e-9) {
+          /* 有时颜色表达的是语义而不是数值大小（例如混淆矩阵的 TP/FN/FP/TN）。
+             允许逐格指定颜色，避免把「TN 很大」画成和「FN 错误」一样的红色。 */
+          var custom = cells.cellColors && cells.cellColors[r] && cells.cellColors[r][c];
+          if (custom) {
+            material.color.set(custom);
+          } else if (t <= 1e-9) {
             /* 零值（例如被掩码挡住的位置）画成近白底：让"带"之外的空白一眼可辨。 */
             material.color.setHex(0xEDF0F5);
           } else {
-            material.color.setHSL(0.58 - 0.58 * t, 0.62, 0.88 - 0.32 * t);
+            /* 热力图用单色相由浅到深：色相不随数值变化，读者不会把
+               「小/大」误读成两种类别；零值仍用近白底。 */
+            material.color.setHSL(0.68, 0.65, 0.92 - 0.42 * t);
           }
           var cell = new THREE.Mesh(geometry, material);
           cell.position.set(scale.x(c + 0.5), scale.y(rows - r - 0.5), 0);
           scene.add(cell);
+          /* 格子里直接写数值：热力图光靠颜色深浅读不出具体计数。 */
+          var textValue = cells.labels && cells.labels[r] && cells.labels[r][c];
+          if (textValue != null) {
+            var label = el("span", "chart-cell-label", String(textValue));
+            label.style.left = scale.x(c + 0.5) + "px";
+            label.style.top = scale.y(rows - r - 0.5) + "px";
+            overlay.appendChild(label);
+          }
         });
       });
     }
@@ -578,11 +600,20 @@
       var yH = yLabel.offsetWidth;
       var yW = yTitleHalfWidth * 2;
       var yX = axisX - 8 - widestTick - 10 - yTitleHalfWidth;
-      var yCandidates = [
-        { x: yX, y: (area.y0 + area.y1) / 2 },
-        { x: yX, y: area.y0 + yH / 2 },
-        { x: area.x0 - 8 - widestTick - 10 - yTitleHalfWidth, y: (area.y0 + area.y1) / 2 },
-      ];
+      /* 纵轴落在绘图区内部（x 定义域跨 0）时，贴着纵轴放标题会压住数据曲线。
+         这时优先把标题放到左侧留白，刻度仍留在纵轴上。 */
+      var outsideX = area.x0 - 8 - widestTick - 10 - yTitleHalfWidth;
+      var yCandidates = axisX > area.x0 + 1
+        ? [
+            { x: outsideX, y: (area.y0 + area.y1) / 2 },
+            { x: outsideX, y: area.y0 + yH / 2 },
+            { x: yX, y: (area.y0 + area.y1) / 2 },
+          ]
+        : [
+            { x: yX, y: (area.y0 + area.y1) / 2 },
+            { x: yX, y: area.y0 + yH / 2 },
+            { x: outsideX, y: (area.y0 + area.y1) / 2 },
+          ];
       var ySpots = yCandidates.map(function (candidate) {
         return {
           x: candidate.x - yW / 2,
@@ -617,6 +648,7 @@
          分类轴（吃 / 苹果 / 香蕉…）的 0 是「第一个类目」而不是数值零点，
          把竖轴画到那里会从第一个柱子中间穿过去，所以分类轴仍画在左边框。 */
       var isCategorical = !!(xAxis.marks && xAxis.marks.length);
+      var isCategoricalY = !!(yAxis.marks && yAxis.marks.length);
       var hasZeroX = !isCategorical && xAxis.min <= 0 && xAxis.max >= 0;
       var hasZeroY = yAxis.min <= 0 && yAxis.max >= 0;
       var axisX = hasZeroX ? scale.x(0) : area.x0;
@@ -730,15 +762,27 @@
         overlay.appendChild(label);
       });
       var yTickLabels = [];
-      yTicks.forEach(function (tick) {
-        /* 有些图只要正向刻度：负半轴没有数据，标出来反而像有负值。 */
-        if (yAxis.hideNegative && tick < 0) {
-          return;
-        }
-        /* 纵轴刻度右对齐、贴着轴线：宽刻度（如 800）居中放会压到轴线。 */
-        var label = el("span", "chart-tick chart-tick-y", core.formatNumber(tick, 3));
+      if (!isCategoricalY) {
+        yTicks.forEach(function (tick) {
+          /* 有些图只要正向刻度：负半轴没有数据，标出来反而像有负值。 */
+          if (yAxis.hideNegative && tick < 0) {
+            return;
+          }
+          /* 纵轴刻度右对齐、贴着轴线：宽刻度（如 800）居中放会压到轴线。 */
+          var label = el("span", "chart-tick chart-tick-y", core.formatNumber(tick, 3));
+          label.style.left = axisX - 8 + "px";
+          label.style.top = scale.y(tick) + "px";
+          overlay.appendChild(label);
+          yTickLabels.push(label);
+        });
+      }
+      /* 纵轴分类标签（例如注意力矩阵的行 = query 词）。 */
+      (yAxis.marks || []).forEach(function (item) {
+        var label = el(
+          "span", "chart-tick chart-tick-category chart-tick-y", item.text
+        );
         label.style.left = axisX - 8 + "px";
-        label.style.top = scale.y(tick) + "px";
+        label.style.top = scale.y(item.at) + "px";
         overlay.appendChild(label);
         yTickLabels.push(label);
       });
@@ -765,7 +809,8 @@
       /* 坐标零点：两个定义域都含 0 时，轴线就交叉在原点，
          这里只需补一句文字说明，免得读者把交叉处当成普通网格交点。
          分类轴的 0 是「第一个类目」而不是数值零点，不标原点。 */
-      if (!isCategorical && xAxis.min <= 0 && xAxis.max >= 0 && yAxis.min <= 0 && yAxis.max >= 0) {
+      if (!isCategorical && !isCategoricalY
+        && xAxis.min <= 0 && xAxis.max >= 0 && yAxis.min <= 0 && yAxis.max >= 0) {
         var zeroX = scale.x(0);
         var zeroY = scale.y(0);
         /* 文字写「原点 (0,0)」：光一个「0」和刻度上的 0 长得一样，分不清。 */
@@ -901,6 +946,19 @@
         }
       });
       placeCallouts(calloutItems);
+      if (calloutItems.length) {
+        if (hintNode) {
+          hintNode.hidden = true;
+        }
+      } else if ((spec.annotations || []).length) {
+        if (!hintNode) {
+          hintNode = el("div", "chart-hint", "点击空心圆点查看注解");
+          rail.appendChild(hintNode);
+        }
+        hintNode.hidden = false;
+      } else if (hintNode) {
+        hintNode.hidden = true;
+      }
     }
 
     function drawInset() {

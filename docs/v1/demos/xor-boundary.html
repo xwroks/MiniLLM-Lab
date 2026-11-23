@@ -54,9 +54,9 @@
 
       <!-- 候选直线与拖拽手柄 -->
       <line id="boundary" x1="80" y1="396" x2="416" y2="60" stroke="#5A6172" stroke-width="2"/>
-      <circle id="handle-a" class="handle" cx="80" cy="396" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="a"/>
-      <circle id="handle-b" class="handle" cx="416" cy="60" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="b"/>
-      <circle id="handle-m" class="handle" cx="248" cy="228" r="6" fill="#E2DED7" stroke="#5A6172" stroke-width="1.5" data-handle="m"/>
+      <circle id="handle-a" class="handle" cx="80" cy="396" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="a" role="slider" tabindex="0" aria-label="直线端点 A，方向键可移动"/>
+      <circle id="handle-b" class="handle" cx="416" cy="60" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="b" role="slider" tabindex="0" aria-label="直线端点 B，方向键可移动"/>
+      <circle id="handle-m" class="handle" cx="248" cy="228" r="6" fill="#E2DED7" stroke="#5A6172" stroke-width="1.5" data-handle="m" role="slider" tabindex="0" aria-label="直线中点，方向键可平移"/>
       <text x="248" y="215" font-size="12" fill="#5A6172" text-anchor="middle">拖我平移</text>
 
       <!-- 四个角点：先画点，再画分错时的环和“错”标记 -->
@@ -344,6 +344,26 @@
     update();
   });
 
+  // 键盘可达：方向键移动/平移手柄（步长 0.02），Shift 加速到 0.1
+  function onKey(evt) {
+    var key = evt.target && evt.target.getAttribute ? evt.target.getAttribute("data-handle") : null;
+    if (!key) { return; }
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[evt.key];
+    if (!d) { return; }
+    evt.preventDefault();
+    var s = evt.shiftKey ? 0.1 : 0.02;
+    var dx = d[0] * s, dy = d[1] * s;
+    if (key === "a") {
+      state.a = [clamp(state.a[0] + dx), clamp(state.a[1] + dy)];
+    } else if (key === "b") {
+      state.b = [clamp(state.b[0] + dx), clamp(state.b[1] + dy)];
+    } else {
+      state.a = [clamp(state.a[0] + dx), clamp(state.a[1] + dy)];
+      state.b = [clamp(state.b[0] + dx), clamp(state.b[1] + dy)];
+    }
+    update();
+  }
+  svg.addEventListener("keydown", onKey);
   svg.addEventListener("pointerdown", onDown);
   update();
 })();

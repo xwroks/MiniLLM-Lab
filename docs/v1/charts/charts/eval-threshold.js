@@ -18,7 +18,7 @@
       {
         id: "cross",
         at: { series: "precision", index: 4 },
-        label: "阈值 0.5：precision 与 recall 相遇",
+        label: "阈值约 0.55：precision 与 recall 相交（0.5 时 P=0.667、R=0.8）",
         tone: "default",
       },
       {

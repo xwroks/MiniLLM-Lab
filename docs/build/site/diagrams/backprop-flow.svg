@@ -43,9 +43,9 @@
 
   <!-- backward：三条弧都从上一个方框的底边出发，落到下一个方框的底边，不再悬空 -->
   <g stroke="#ef4444" stroke-width="2.5" fill="none">
-    <path class="flow" d="M 710 170 C 710 250, 560 250, 510 170" marker-end="url(#ab)"/>
-    <path class="flow" d="M 510 170 C 470 250, 380 250, 310 170" marker-end="url(#ab)"/>
-    <path class="flow" d="M 310 170 C 270 250, 180 250, 110 170" marker-end="url(#ab)"/>
+    <path class="flow" d="M 710 170 L 710 222 L 510 222 L 510 170" marker-end="url(#ab)"/>
+    <path class="flow" d="M 510 170 L 510 248 L 310 248 L 310 170" marker-end="url(#ab)"/>
+    <path class="flow" d="M 310 170 L 310 274 L 110 274 L 110 170" marker-end="url(#ab)"/>
   </g>
 
   <text x="612" y="264" class="small" style="fill:#dc2626">∂L/∂ŷ</text>

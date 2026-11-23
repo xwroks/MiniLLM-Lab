@@ -200,6 +200,32 @@
   background: rgba(254, 242, 242, 0.96);
 }
 
+/* 注解栏空闲时的操作提示：不点开圆点也能知道注解是可点的。 */
+.chart-hint {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: #8A93A6;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+/* 热力图/矩阵格子里的数值：颜色表达类别，数字表达具体计数。 */
+.chart-cell-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(250, 248, 245, 0.88);
+  color: #1A1F2E;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .chart-inset {
   margin-top: 10px;
   padding: 12px 14px;

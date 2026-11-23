@@ -37,16 +37,22 @@
   <rect x="889.4" y="80" width="150" height="76" rx="12" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2" class="pulse" style="animation-delay:1.2s" />
     <text x="964.4" y="105.9" text-anchor="middle" class="t" font-weight="700">paused</text>
     <text x="964.4" y="138.2" text-anchor="middle" class="s">进度已落盘</text>
-  <rect x="360.0" y="250" width="340" height="64" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" class="pulse" style="animation-delay:0.5s" />
-    <text x="530.0" y="269.9" text-anchor="middle" class="t" font-weight="700">重启对账：心跳 + 身份 + 存活</text>
-    <text x="530.0" y="302.2" text-anchor="middle" class="s">对不上就标记 interrupted</text>
+  <rect x="367.2" y="250" width="340" height="64" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" class="pulse" style="animation-delay:0.5s" />
+    <text x="537.2" y="269.9" text-anchor="middle" class="t" font-weight="700">重启对账：心跳 + 身份 + 存活</text>
+    <text x="537.2" y="302.2" text-anchor="middle" class="s">对不上就标记 interrupted</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
-    <line x1="185" y1="118" x2="226" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
-    <line x1="380" y1="118" x2="421" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
-    <line x1="575" y1="118" x2="616" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
-    <line x1="770" y1="118" x2="811" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
-    <line x1="500" y1="158" x2="500" y2="246" marker-end="url(#a)" stroke="#94a3b8" />
-    <path d="M110,158 C110,214 890,214 890,158" marker-end="url(#r)" stroke="#ef4444" fill="none"/><text x="170" y="232" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#B91C1C">✕ 非法：不能跳过中间状态</text>
+    <line x1="185" y1="118" x2="242.6" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="398.6" y1="118" x2="456.2" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="612.2" y1="118" x2="669.8" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="825.8" y1="118" x2="883.4" y2="118" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="537.2" y1="156" x2="537.2" y2="250" marker-end="url(#a)" stroke="#94a3b8" />
+  </g>
+  <!-- 非法转移：queued 直跳 paused，无法直线，改用直角拐弯箭头 -->
+  <path d="M110,156 L110,215 L964.4,215 L964.4,156" marker-end="url(#r)" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="7 5" fill="none" />
+  <g stroke="none">
+    <circle cx="537.2" cy="215" r="14" fill="#fff" stroke="#ef4444" stroke-width="2.5" />
+    <line x1="527" y1="205" x2="547" y2="225" stroke="#ef4444" stroke-width="2.5" />
+    <text x="170" y="240" text-anchor="start" style="font-size:13px;font-weight:700;fill:#B91C1C">× 非法：不能跳过中间状态</text>
   </g>
   
   <defs>

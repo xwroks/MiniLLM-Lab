@@ -51,7 +51,7 @@
 
   <line x1="743.9" y1="131" x2="804.0" y2="131" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a1)" />
 
-  <path class="flow" d="M 880 166 C 880 220, 130 220, 130 168" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a5)" />
+  <path class="flow" d="M 880 166 L 880 230 L 130 230 L 130 168" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a5)" />
   <defs><marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker><marker id="a5" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
 
   <text x="505" y="214" text-anchor="middle" class="note">未完成 → 带着观察结果回到「观察」（不是回到决策）</text>

@@ -35,8 +35,8 @@
 <div class="wrap">
   <h1>三维向量相似度</h1>
   <p class="lead">
-    猫 <code>[0.9, 0.1, 0.8]</code>、老虎 <code>[0.8, 0.0, 0.9]</code>、金鱼 <code>[0.0, 1.0, 0.1]</code>
-    是三个三维词向量。猫与老虎方向几乎相同（余弦 ≈ 0.99），猫与金鱼近乎垂直（余弦 ≈ 0.15）。
+    猫 <code>[0.25, 0.20, 0]</code>、老虎 <code>[0.90, 0.85, 0]</code>、金鱼 <code>[0.05, 0.02, 1]</code>
+    是正文第 2 章四维向量的三维投影（体型、凶猛、水生；「会飞」维全为 0 故省略）。猫与老虎方向几乎相同（余弦 ≈ 0.997），猫与金鱼接近垂直（余弦 ≈ 0.0515，约 87°）。
     余弦相似度只看方向，与长度无关。
   </p>
 
@@ -50,8 +50,8 @@
       <span class="hint">可拖拽旋转 · 滚轮缩放</span>
     </div>
     <div class="meta">
-      <div>猫 · 老虎 = 0.72 + 0 + 0.72 = 1.44，余弦 ≈ <strong>0.99</strong>（方向几乎相同）</div>
-      <div>猫 · 金鱼 = 0 + 0.1 + 0.08 = 0.18，余弦 ≈ <strong>0.15</strong>（方向几乎垂直）</div>
+      <div>猫 · 老虎 = 0.225 + 0.170 + 0 = 0.395，余弦 ≈ <strong>0.997</strong>（方向几乎相同）</div>
+      <div>猫 · 金鱼 = 0.0125 + 0.004 + 0 = 0.0165，余弦 ≈ <strong>0.0515</strong>（接近垂直，约 87°）</div>
       <div>把任一向量整体乘 10，余弦不变——它只看方向。</div>
     </div>
   </div>
@@ -63,9 +63,9 @@
 
 // ---------------------------------------------------------------- 数据
 const VECS = [
-  { key: "cat",   name: "猫",   v: [0.9, 0.1, 0.8], color: 0x3b82f6 },
-  { key: "tiger", name: "老虎", v: [0.8, 0.0, 0.9], color: 0x4F46E5 },
-  { key: "gold",  name: "金鱼", v: [0.0, 1.0, 0.1], color: 0x94a3b8, dashed: true },
+  { key: "cat",   name: "猫",   v: [0.25, 0.20, 0],    color: 0x3b82f6 },
+  { key: "tiger", name: "老虎", v: [0.90, 0.85, 0],    color: 0x4F46E5 },
+  { key: "gold",  name: "金鱼", v: [0.05, 0.02, 1.0],  color: 0x94a3b8, dashed: true },
 ];
 
 const SCALE = 2.15;               // 一个单位 = 2.15 世界单位
@@ -80,9 +80,11 @@ const stage = document.getElementById("stage");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xfaf8f5);
 
+const HOME = { x: 3.2, y: 2.0, z: 4.4 };
+const HOME_TARGET = new THREE.Vector3(0.45, 0.85, 0);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-camera.position.set(3.2, 2.0, 4.4);
-camera.lookAt(0.45, 0.85, 0);
+camera.position.set(HOME.x, HOME.y, HOME.z);
+camera.lookAt(HOME_TARGET);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -123,7 +125,7 @@ for (const item of VECS) {
   // 用细圆柱画向量：LineBasicMaterial 的 linewidth 在多数平台被忽略
   const dir = end.clone().normalize();
   if (item.dashed) {
-    // 金鱼向量与 Y 轴几乎重合，改成虚线段以便与实心坐标轴区分
+    // 金鱼向量沿 Z 轴（水生维），改成虚线段以便与实心坐标轴区分
     const n = 7;
     const seg = end.length() / n;
     for (let i = 0; i < n; i++) {
@@ -190,8 +192,8 @@ function arcPoints(from, to, radius, steps = 48) {
 
 const arcs = [];
 for (const [p, q, color, label] of [
-  [VECS[0].v, VECS[1].v, 0x22c55e, "cos ≈ 0.99"],
-  [VECS[0].v, VECS[2].v, 0xef4444, "cos ≈ 0.15"],
+  [VECS[0].v, VECS[1].v, 0x22c55e, "cos ≈ 0.997"],
+  [VECS[0].v, VECS[2].v, 0xef4444, "cos ≈ 0.0515"],
 ]) {
   const pts = arcPoints(p, q, ARC_R);
   const geo = new THREE.BufferGeometry().setFromPoints(pts);
@@ -220,7 +222,6 @@ for (const ax of ["x", "y", "z"]) {
 let spinning = true;
 const spinBtn = document.getElementById("spin");
 const resetBtn = document.getElementById("reset");
-const HOME = { x: 3.2, y: 2.0, z: 4.4 };
 
 spinBtn.addEventListener("click", () => {
   spinning = !spinning;
@@ -229,14 +230,13 @@ spinBtn.addEventListener("click", () => {
 });
 resetBtn.addEventListener("click", () => {
   camera.position.set(HOME.x, HOME.y, HOME.z);
-  camera.lookAt(0.25, 0.35, 0);
-  controls.target.set(0.45, 0.85, 0);
-  controls.update();
+  controls.target.copy(HOME_TARGET);
+  camera.lookAt(HOME_TARGET);
 });
 
 // 轻量轨道控制（自写，避免再引一个依赖）
 const controls = {
-  target: new THREE.Vector3(0.25, 0.35, 0),
+  target: HOME_TARGET.clone(),
   dragging: false,
   lastX: 0,
   lastY: 0,

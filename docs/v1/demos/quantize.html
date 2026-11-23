@@ -16,8 +16,8 @@
     <div class="row">
       <label class="label" for="bits">位数</label>
       <select id="bits" aria-label="量化位数">
-        <option value="8">8 bit（256 格）</option>
-        <option value="4">4 bit（16 格）</option>
+        <option value="8">8 bit（256 值，对称量化用 ±127）</option>
+        <option value="4">4 bit（16 值，对称量化用 ±7）</option>
       </select>
     </div>
     <div class="row">
@@ -27,7 +27,7 @@
     </div>
     <div id="grid"></div>
     <div class="meta">
-      <div>scale = max(|w|) / 格子数一半 = <code id="scale">—</code></div>
+      <div>scale（步长）= max(|w|) / 正半轴格点数 = <code id="scale">—</code></div>
       <div>最大绝对误差 = <code id="err">—</code></div>
       <div>正常值（|w|≈1）能用的格子数：<code id="usable">—</code></div>
     </div>
@@ -49,8 +49,10 @@
   }
 
   function quantize(w, scale) {
-    const q = Math.max(-1, Math.min(1, w / scale));
-    return Math.round(q * 127) / 127 * scale;
+    // scale 已是步长；w/scale 是格点序号，需按位数对应的正负格点数截断后再还原
+    const levelCount = levels(bits.value === "8" ? 8 : 4);
+    const qi = Math.max(-levelCount, Math.min(levelCount, Math.round(w / scale)));
+    return qi * scale;
   }
 
   function draw() {

@@ -25,7 +25,7 @@
       {
         id: "random",
         at: { series: "tokens", index: 2 },
-        label: "随机方向：此刻它还分不清猫和鱼",
+        label: "随机方向：token 100 与 token 500 之间没有语义上的远近——训练前只是随机初始化",
         tone: "warn",
       },
     ],
@@ -67,7 +67,7 @@
             size: 0.09,
             /* 点标签在三维投影里容易贴边被裁，这里只用坐标与 inset 说明。 */
             points: data.tokens.map(function (item) {
-              return [item.first3[0], item.first3[1], item.first3[2]];
+              return [item.first3[0], item.first3[1], item.first3[2], "token " + item.id];
             }),
           },
         ],

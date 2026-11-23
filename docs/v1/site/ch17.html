@@ -13,7 +13,7 @@
 <body data-chapter="ch17">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,8 +91,9 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出仅编码器、仅解码器、编码器-解码器三种架构各自的注意力方向和典型任务（BERT / GPT / T5）</li><li>能解释因果掩码在训练时防止了什么，以及仅解码器为什么成为生成式主流</li><li>能说清编码器-解码器的交叉注意力如何把两侧连起来</li></ul></div><div class="figure">
-<svg style="max-width:799px" viewBox="4 0 592 200" xmlns="http://www.w3.org/2000/svg"><style>
-@media (prefers-reduced-motion: reduce){.{animation:none !important;opacity:1 !important;transform:none !important;}}
+<svg style="max-width:799px" viewBox="4 0 592 200" role="img" aria-label="Transformer 整体结构：编码器与解码器堆叠，自注意力与前馈层交替" xmlns="http://www.w3.org/2000/svg"><style>
+  <title>Transformer 结构</title>
+@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
 </style>
             <rect x="20" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style=";animation-delay:0.00s"/>
             <text x="105" y="55" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">仅Encoder</text>
@@ -132,7 +133,7 @@
 <figure class="chart-figure" data-chart="attention-mask" data-fallback="diagrams/attention-mask.svg">
   <div class="chart-stage" role="img" aria-label="三层平面上的三种注意力掩码形状：编码器自注意力全亮、解码器因果掩码挡住上三角、交叉注意力全亮"></div>
   <noscript><img src="diagrams/attention-mask.svg" alt="因果掩码与交叉注意力的掩码形状"></noscript>
-  <figcaption>图 17-1　三种注意力结构的掩码形状。自下而上三层：编码器自注意力（6×6 全亮，双向都能看）；解码器因果自注意力（只保留下三角，token i 只能看 0..i，红点是被挡住的位置）；交叉注意力（query 来自 decoder，key 是全部 encoder token）。</figcaption>
+  <figcaption>图 17-2　三种注意力结构的掩码形状。自下而上三层：编码器自注意力（6×6 全亮，双向都能看）；解码器因果自注意力（只保留下三角，token i 只能看 0..i，红点是被挡住的位置）；交叉注意力（query 来自 decoder，key 是全部 encoder token）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">seq_len</th><td>6</td></tr></tbody></table><table><caption>full</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>4</td><td>5</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table><table><caption>masked</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>5</td></tr></tbody></table><table><caption>visible</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table></details></figure>
 <h3>发现不足：不是所有任务都需要Encoder-Decoder</h3>
 <p>有些任务只需要「理解」，不需要「生成」——比如文本分类、情感分析、命名实体识别。有些任务只需要「生成」，输入就是前文。完整的Encoder-Decoder对这些任务来说太重了。</p>
@@ -167,7 +168,7 @@
 <p>从「三种Transformer架构有什么区别」出发，我们理解了Encoder负责理解、Decoder负责生成。BERT用仅Encoder做理解，GPT用仅Decoder做生成。GPT因为通用性、规模化、指令遵循和生态优势成为主流。理解了架构选择，就能理解为什么今天的大模型都是GPT风格的Decoder-only架构。</p>
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：理解编码器和解码器的区别
           </div>
 <div class="code-block">

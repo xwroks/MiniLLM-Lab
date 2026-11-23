@@ -19,6 +19,7 @@ labs:
 - labs/22_optimizers.py
 commands:
 - uv run python labs/03_gradient.py
+- uv run python labs/22_optimizers.py
 format: markdown
 ---
 
@@ -29,7 +30,8 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:907px" viewBox="-16 0 672 275" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:907px" viewBox="-16 0 672 275" role="img" aria-label="梯度下降在损失函数曲面上沿负梯度方向逐步走向最低点" xmlns="http://www.w3.org/2000/svg">
+  <title>梯度下降示意</title>
             <defs>
               <marker id="arrow4" markerWidth="6" markerHeight="4" refX="5.25" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#f59e0b"/></marker>
             </defs>
@@ -151,7 +153,7 @@ format: markdown
 
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：亲手演示梯度下降
           </div>
 ```text
@@ -181,7 +183,7 @@ x.grad.zero_()  # 清空梯度，避免下一步累加
 <figure class="chart-figure" data-chart="gradient-descent" data-fallback="../diagrams/gradient-descent.svg">
   <div class="chart-stage" role="img" aria-label="梯度下降动画"></div>
   <noscript><img src="../diagrams/gradient-descent.svg" alt="梯度下降动画"></noscript>
-  <figcaption>图 4-2　同一个起点 x=3：lr=0.05 十步仍离谷底很远，lr=0.2 稳定收敛，lr=0.9 在谷底两侧来回跳。</figcaption>
+  <figcaption>图 4-2　同一个起点 x=3：lr=0.05 十步后 x≈1.05、下降缓慢，lr=0.2 稳定收敛，lr=0.9 在谷底两侧来回跳。</figcaption>
 </figure>
         
 [打开梯度下降演示 →](../site/demos/gradient.html)
@@ -198,7 +200,7 @@ uv run python labs/22_optimizers.py
 <figure class="chart-figure" data-chart="optimizer-comparison" data-fallback="../diagrams/optimizer-comparison.svg">
   <div class="chart-stage" role="img" aria-label="狭长山谷上 SGD、Momentum、Adam 三条优化轨迹的三维对比"></div>
   <noscript><img src="../diagrams/optimizer-comparison.svg" alt="同一个起点，三种走法：SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比"></noscript>
-  <figcaption>图 4-1　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。SGD 在陡峭方向来回震荡，Adam 落进谷底。</figcaption>
+  <figcaption>图 4-3　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。Momentum 在陡峭方向来回过冲，SGD 稳定下降，Adam 自适应步长收敛最快。</figcaption>
 </figure>
         
 ## 常见错误

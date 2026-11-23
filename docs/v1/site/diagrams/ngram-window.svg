@@ -1,79 +1,36 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 400" width="100%" role="img" aria-label="N-gram 用固定窗口数出下一个词，窗口越大参数越多" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
-  <style>
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .strong{font-size:14px;font-weight:600;fill:#1A1F2E}
-    .title{font-size:24px;font-weight:700;fill:#1A1F2E}
-    .word{font-size:15px;font-weight:600;fill:#1D4ED8}
-    .flow{stroke:#6B7280;stroke-width:2;fill:none;stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
-    
-    
-    
-    
-    
-    @media (prefers-reduced-motion: reduce){.flow{animation:none;stroke-dasharray:none}.win{animation:none}.hot{animation:none;opacity:1}
-    }
-      
-    
-    
-    
-    @keyframes flow{to{stroke-dashoffset:-24;}}
-</style>
-  <defs>
-    <marker id="ng-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280" /></marker>
-  </defs>
-  <rect width="1000" height="400" fill="#FAF8F5" />
-
-  <text x="500" y="32" text-anchor="middle" class="title">N-gram：用前几个词，数出下一个词</text>
-  <text x="500" y="56" text-anchor="middle" class="label">窗口固定 = 上下文固定；窗口越大越「准」，但参数按词表规模的幂次爆炸</text>
-
-  <text x="386" y="72" text-anchor="middle" class="note" style="fill:#B45309">Trigram 窗口（前 2 个词）</text>
-  <rect x="165.0" y="84" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" />
-  <text x="215.0" y="114" text-anchor="middle" class="word">我</text>
-  <rect x="289.5" y="84" width="87.9" height="48" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" />
-  <text x="339.5" y="114" text-anchor="middle" class="word">喜欢</text>
-  <rect x="394.6" y="84" width="87.9" height="48" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" />
-  <text x="444.6" y="114" text-anchor="middle" class="word">吃</text>
-  <rect x="507.0" y="84" width="100" height="48" rx="8" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2.5" />
-  <text x="557.0" y="114" text-anchor="middle" class="word" style="fill:#0E7490">苹果</text>
-  <rect x="624.1" y="84" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" />
-  <text x="674.1" y="114" text-anchor="middle" class="word">和</text>
-  <rect x="741.2" y="84" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" />
-  <text x="791.2" y="114" text-anchor="middle" class="word">香蕉</text>
-
-  <rect class="win" x="273" y="78" width="226" height="60" rx="10" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4" />
-  <text x="386" y="154" text-anchor="middle" class="note" style="fill:#B45309">窗口滑到哪，就用窗口里的词预测紧跟其后的那个词</text>
-
-  <line x1="592" y1="140" x2="592" y2="166" class="flow" marker-end="url(#ng-arrow)" />
-
-  <rect x="60.0" y="180" width="460" height="152" rx="10" fill="#FFFFFF" stroke="#E2DED7" />
-  <text x="76.0" y="204" class="strong">数语料里出现过多少次，再换算成概率</text>
-
-  <text x="76.0" y="238" class="note">苹果</text>
-  <rect x="128" y="226" width="300" height="14" rx="7" fill="#EEF2FF" />
-  <rect x="128" y="226" width="200" height="14" rx="7" fill="#3b82f6" />
-  <text x="436.0" y="238" class="note">2 次 → 67%</text>
-
-  <text x="76.0" y="270" class="note">香蕉</text>
-  <rect x="128" y="258" width="300" height="14" rx="7" fill="#EEF2FF" />
-  <rect x="128" y="258" width="100" height="14" rx="7" fill="#3b82f6" />
-  <text x="436.0" y="270" class="note">1 次 → 33%</text>
-
-  <text x="76.0" y="302" class="note">米饭</text>
-  <rect x="128" y="290" width="300" height="14" rx="7" fill="#EEF2FF" />
-  
-  <text x="436.0" y="302" class="note">0 次 → 0%</text>
-
-  <text x="76.0" y="322" class="note">0 次就意味着概率 0 —— 但正确答案可能就藏在里面</text>
-
-  <rect x="560.0" y="180" width="380" height="152" rx="10" fill="#FFFFFF" stroke="#E2DED7" />
-  <text x="576.0" y="204" class="strong">窗口变大 → 参数按幂次爆炸（词表 1 万）</text>
-  <text x="576.0" y="234" class="note">Bigram（前 1 词）：10⁴ × 10⁴ = 1 亿</text>
-  <text x="576.0" y="262" class="note">Trigram（前 2 词）：10¹² = 1 万亿</text>
-  <text x="576.0" y="290" class="note hot" style="fill:#B91C1C">4-gram（前 3 词）：10¹⁶ = 1000 万亿</text>
-  <text x="576.0" y="318" class="note">5-gram：10²⁰ —— 比整个语料的词数还多几个量级</text>
-
-  <text x="60" y="364" class="label">N-gram 的天花板：窗口再大，也只是「数前面的词」，它不知道「吃」和「苹果」是什么关系</text>
-  <text x="60" y="386" class="note">而且绝大多数组合在真实语料里根本没出现过（数据稀疏），概率只能填 0 —— 这正是词向量要解决的两件事</text>
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" role="img" aria-label="「喜欢」之后：吃 2 次、苹果 1 次、香蕉与梨 0 次；固定窗口只看前面的词" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>N-gram 固定窗口：只数前 N-1 个词</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="600" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">N-gram 固定窗口：只数前 N-1 个词</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">「喜欢」之后：吃 2 次、苹果 1 次、香蕉与梨 0 次；固定窗口只看前面的词</text>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="356.7" x2="900.0" y2="356.7" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="233.3" x2="900.0" y2="233.3" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="900.0" y2="110.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="94.0" y1="480.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="484.0" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <line x1="94.0" y1="356.7" x2="100.0" y2="356.7" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="360.7" text-anchor="end" font-size="12" fill="#5A6172">1</text>
+  <line x1="94.0" y1="233.3" x2="100.0" y2="233.3" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="237.3" text-anchor="end" font-size="12" fill="#5A6172">2</text>
+  <line x1="94.0" y1="110.0" x2="100.0" y2="110.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="114.0" text-anchor="end" font-size="12" fill="#5A6172">3</text>
+  <text x="500.0" y="528.0" text-anchor="middle" font-size="12" fill="#5A6172" font-weight="600">候选词</text>
+  <text transform="rotate(-90 55 295)" x="55" y="295" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1F2E">概率</text>
+  <rect x="132.8" y="233.3" width="134.4" height="246.7" rx="0" fill="#4F46E5"/>
+  <text x="200.0" y="225.3" text-anchor="middle" font-size="12" fill="#1A1F2E">2.000</text>
+  <rect x="332.8" y="356.7" width="134.4" height="123.3" rx="0" fill="#4F46E5"/>
+  <text x="400.0" y="348.7" text-anchor="middle" font-size="12" fill="#1A1F2E">1.000</text>
+  <rect x="532.8" y="480.0" width="134.4" height="0.0" rx="0" fill="#4F46E5"/>
+  <rect x="732.8" y="480.0" width="134.4" height="0.0" rx="0" fill="#4F46E5"/>
+  <text x="200.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">吃</text>
+  <text x="400.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">苹果</text>
+  <text x="600.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">香蕉</text>
+  <text x="800.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">梨</text>
+  <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">出现次数</text>
+  <text x="100.0" y="560.0" text-anchor="start" font-size="12" fill="#5A6172">固定窗口没有语义：香蕉和梨只是没在「喜欢」后面出现过，不代表永远不会出现。</text>
 </svg>

@@ -1,79 +1,78 @@
-<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="注意力矩阵本体｜5×5 权重矩阵，上三角被因果掩码挡住" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
-  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
-  <title>注意力矩阵本体｜5×5 权重矩阵，上三角被因果掩码挡住</title>
-  <style>
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
-    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
-    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
-    
-    
-    
-    
-    
-    
-    
-    @media (prefers-reduced-motion: reduce){
-      .flow{animation:none;stroke-dasharray:none}
-      .pulse{animation:none;opacity:1}
-      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
-      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
-    }
-      
-    
-    
-    
-    @keyframes flow{to{stroke-dashoffset:-24;}}
-</style>
-  <rect width="1000" height="410" fill="#FAF8F5"/>
-  <g transform="translate(83,0)" data-center-fix="1">
-  <text x="500" y="36" text-anchor="middle" class="title">注意力矩阵本体</text>
-  <text x="500" y="60" text-anchor="middle" class="label">5×5 权重矩阵，上三角被因果掩码挡住</text>
-  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
-
-  <text x="200" y="128" text-anchor="end" class="note">小猫</text>
-  <text x="200" y="168" text-anchor="end" class="note">很</text>
-  <text x="200" y="208" text-anchor="end" class="note">喜欢</text>
-  <text x="200" y="248" text-anchor="end" class="note">吃</text>
-  <text x="200" y="288" text-anchor="end" class="note">鱼</text>
-  <text x="244" y="100" text-anchor="middle" class="note">小猫</text>
-  <text x="298" y="100" text-anchor="middle" class="note">很</text>
-  <text x="352" y="100" text-anchor="middle" class="note">喜欢</text>
-  <text x="406" y="100" text-anchor="middle" class="note">吃</text>
-  <text x="460" y="100" text-anchor="middle" class="note">鱼</text>
-  <rect x="220" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
-  <rect x="274" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="328" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="382" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="436" y="110" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="220" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
-  <rect x="274" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
-  <rect x="328" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="382" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="436" y="150" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="220" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.64"/>
-  <rect x="274" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
-  <rect x="328" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
-  <rect x="382" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="436" y="190" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="220" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.82"/>
-  <rect x="274" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.64"/>
-  <rect x="328" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
-  <rect x="382" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
-  <rect x="436" y="230" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.06"/>
-  <rect x="220" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.95"/>
-  <rect x="274" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.82"/>
-  <rect x="328" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.64"/>
-  <rect x="382" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.46"/>
-  <rect x="436" y="270" width="48" height="34" rx="4" fill="#4F46E5" opacity="0.28"/>
-  <rect class="row" data-anim="1" x="216" y="106" width="280" height="42" rx="5" fill="none" stroke="#B45309" stroke-width="2"/>
-  <text x="520" y="120" class="label">上三角为灰 = 被因果掩码挡住（权重 0）</text>
-  <text x="520" y="146" class="label">每行和为 1：这是 softmax 的结果，不是原始打分</text>
-  <text x="520" y="172" class="label">扫描框演示「逐行算 query」</text>
-  <text x="30" y="330" class="note">矩阵形状是「序列长度 × 序列长度」：这也是长上下文显存涨得快的直接原因之一。</text>
-  <text x="30" y="356" class="note">图里颜色的深浅只表示权重大小，不代表语义「更重要」——重要性要靠下游任务验证。</text>
-  <text x="30" y="382" class="note">同一句话在不同头里会得到不同矩阵，见下一张图。</text>
-  </g>
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="100%" role="img" aria-label="7×7 随机初始化注意力矩阵：每行权重和为 1；颜色深浅表示权重大小" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>注意力权重矩阵：行 query，列 key</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="560" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">注意力权重矩阵：行 query，列 key</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">7×7 随机初始化权重；每行和为 1；颜色深浅只表示权重大小，不代表语义</text>
+  <rect x="141.0" y="121.0" width="100.9" height="52.3" rx="0" fill="rgb(66,71,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="243.9" y="121.0" width="100.9" height="52.3" rx="0" fill="rgb(238,243,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="346.7" y="121.0" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="449.6" y="121.0" width="100.9" height="52.3" rx="0" fill="rgb(247,252,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="552.4" y="121.0" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="655.3" y="121.0" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="758.1" y="121.0" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="141.0" y="175.3" width="100.9" height="52.3" rx="0" fill="rgb(57,62,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="243.9" y="175.3" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="346.7" y="175.3" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="449.6" y="175.3" width="100.9" height="52.3" rx="0" fill="rgb(247,252,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="552.4" y="175.3" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="655.3" y="175.3" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="758.1" y="175.3" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="141.0" y="229.6" width="100.9" height="52.3" rx="0" fill="rgb(234,239,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="243.9" y="229.6" width="100.9" height="52.3" rx="0" fill="rgb(241,246,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="346.7" y="229.6" width="100.9" height="52.3" rx="0" fill="rgb(227,232,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="449.6" y="229.6" width="100.9" height="52.3" rx="0" fill="rgb(124,129,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="552.4" y="229.6" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="655.3" y="229.6" width="100.9" height="52.3" rx="0" fill="rgb(233,238,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="758.1" y="229.6" width="100.9" height="52.3" rx="0" fill="rgb(231,236,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="141.0" y="283.9" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="243.9" y="283.9" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="346.7" y="283.9" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="449.6" y="283.9" width="100.9" height="52.3" rx="0" fill="rgb(60,65,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="552.4" y="283.9" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="655.3" y="283.9" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="758.1" y="283.9" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="141.0" y="338.1" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="243.9" y="338.1" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="346.7" y="338.1" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="449.6" y="338.1" width="100.9" height="52.3" rx="0" fill="rgb(61,66,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="552.4" y="338.1" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="655.3" y="338.1" width="100.9" height="52.3" rx="0" fill="rgb(244,249,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="758.1" y="338.1" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="141.0" y="392.4" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="243.9" y="392.4" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="346.7" y="392.4" width="100.9" height="52.3" rx="0" fill="rgb(242,247,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="449.6" y="392.4" width="100.9" height="52.3" rx="0" fill="rgb(82,87,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="552.4" y="392.4" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="655.3" y="392.4" width="100.9" height="52.3" rx="0" fill="rgb(237,242,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="758.1" y="392.4" width="100.9" height="52.3" rx="0" fill="rgb(238,243,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="141.0" y="446.7" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="243.9" y="446.7" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="346.7" y="446.7" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="449.6" y="446.7" width="100.9" height="52.3" rx="0" fill="rgb(60,65,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="552.4" y="446.7" width="100.9" height="52.3" rx="0" fill="rgb(246,251,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="655.3" y="446.7" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="758.1" y="446.7" width="100.9" height="52.3" rx="0" fill="rgb(245,250,250)" stroke="#E2DED7" stroke-width="0.75"/>
+  <rect x="140.0" y="120.0" width="720.0" height="380.0" rx="0" fill="none" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="191.4" y="520.0" text-anchor="middle" font-size="12" fill="#5A6172">猫</text>
+  <text x="130.0" y="151.1" text-anchor="end" font-size="12" fill="#5A6172">猫</text>
+  <text x="294.3" y="520.0" text-anchor="middle" font-size="12" fill="#5A6172">坐</text>
+  <text x="130.0" y="205.4" text-anchor="end" font-size="12" fill="#5A6172">坐</text>
+  <text x="397.1" y="520.0" text-anchor="middle" font-size="12" fill="#5A6172">在</text>
+  <text x="130.0" y="259.7" text-anchor="end" font-size="12" fill="#5A6172">在</text>
+  <text x="500.0" y="520.0" text-anchor="middle" font-size="12" fill="#5A6172">垫</text>
+  <text x="130.0" y="314.0" text-anchor="end" font-size="12" fill="#5A6172">垫</text>
+  <text x="602.9" y="520.0" text-anchor="middle" font-size="12" fill="#5A6172">它</text>
+  <text x="130.0" y="368.3" text-anchor="end" font-size="12" fill="#5A6172">它</text>
+  <text x="705.7" y="520.0" text-anchor="middle" font-size="12" fill="#5A6172">很</text>
+  <text x="130.0" y="422.6" text-anchor="end" font-size="12" fill="#5A6172">很</text>
+  <text x="808.6" y="520.0" text-anchor="middle" font-size="12" fill="#5A6172">软</text>
+  <text x="130.0" y="476.9" text-anchor="end" font-size="12" fill="#5A6172">软</text>
+  <text x="500.0" y="534.0" text-anchor="middle" font-size="12" fill="#5A6172" font-weight="600">key（被关注的词）</text>
+  <text transform="rotate(-90 100 310)" x="100" y="310" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1F2E">query</text>
+  <circle cx="191.4" cy="147.1" r="12" fill="none" stroke="#1A1F2E" stroke-width="2"/>
+  <text x="191.4" y="151.1" text-anchor="middle" font-size="12" fill="#1A1F2E" font-weight="700">1</text>
+  <circle cx="500.0" cy="364.3" r="12" fill="none" stroke="#1A1F2E" stroke-width="2"/>
+  <text x="500.0" y="368.3" text-anchor="middle" font-size="12" fill="#1A1F2E" font-weight="700">2</text>
+  <text x="100.0" y="556.0" text-anchor="start" font-size="12" fill="#5A6172">① 猫看猫：0.949　② 它看垫：0.973。矩阵由 labs/13_attention.py 的真实随机权重逐行算出。</text>
 </svg>

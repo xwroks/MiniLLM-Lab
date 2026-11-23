@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>召回 50 条，最后只留 5 条</h1>
+  <h1>召回 8 条，最后只留 5 条</h1>
   <p class="lead">向量检索负责「别漏」，rerank 负责「别乱」。点一下看两段打分的差别：
     召回按向量相似度粗排，重排按「问题 + 文档一起看」精排。</p>
   <div class="card">
@@ -33,7 +33,7 @@
   const keepN = document.getElementById("keepN");
   const verdict = document.getElementById("verdict");
 
-  const TOP_K = 50;
+  const TOP_K = 8;
   const KEEP = 5;
 
   const docs = [

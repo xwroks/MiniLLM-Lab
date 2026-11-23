@@ -10,8 +10,7 @@
     title: "SFT：只对助手的回复算 loss",
     axes: {
       x: { label: "token 位置（从左到右）", min: 0, max: 53, ticks: 6 },
-      y: { label: "是否计入 loss", min: 0, max: 1, ticks: 2,
-        marks: [{ at: 0.5, text: "不计（−100）" }, { at: 1, text: "" }] },
+      y: { label: "是否计入 loss", min: 0, max: 1, ticks: 2 },
     },
     teaching:
       "53 个 token 里只有 10 个参与 loss（最右那段回复），前 43 个 prompt 全部置 −100",

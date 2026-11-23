@@ -1,6 +1,6 @@
 /* 图 31-1　量化格点与离群值（2D）。
    数据来自 labs/28_quantization.py 的 chart_data()：真实权重量化后的还原值与误差。
-   教学点：4bit 只有 256 个格点，离群值把 scale 撑大，普通权重全被压到同一个格点。 */
+   教学点：4bit 只有 16 个可表示值（15 段间隔），离群值把 scale 撑大，普通权重全被压到同一个格点。 */
 (function () {
   "use strict";
 
@@ -10,15 +10,15 @@
     title: "离群值把 scale 撑大",
     axes: {
       x: { label: "权重值（离群通道的前 8 个）", min: 0, max: 8, ticks: 8 },
-      y: { label: "数值", min: -12, max: 12, ticks: 5 },
+      y: { label: "数值", min: -15, max: 15, ticks: 7 },
     },
     teaching:
-      "8bit 有 255 个格点、4bit 只有 15 个：离群值撑大 scale 后，普通权重被挤进同一格点",
+      "8bit 有 255 段间隔、4bit 只有 15 段间隔：离群值撑大 scale 后，普通权重被挤进同一格点",
     annotations: [
       {
         id: "outlier",
-        at: { series: "weight", index: 0 },
-        label: "离群值：把整行的 scale 撑到最大",
+        at: { series: "weight", index: 7 },
+        label: "离群值 −12.69：把整行的 scale 撑到最大",
         tone: "warn",
       },
       {

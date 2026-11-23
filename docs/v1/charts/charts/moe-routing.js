@@ -1,6 +1,6 @@
-/* 图 23-1　MoE 路由：路由器把每个 token 交给 8 个专家里的 2 个（3D）。
+/* 图 23-2　MoE 路由：路由器把每个 token 交给 8 个专家里的 2 个（3D）。
    数据来自 experiments/03_moe_distillation.py 的 chart_data()。
-   教学点：总参数 ×8，但每个 token 只算 2 个专家；随机初始化时负载接近均匀，
+   教学点：总参数 ×8，但每个 token 只算 2 个专家；小样本下负载有明显倾斜（示意中专家 4 占 30%），
    真实训练要加负载均衡损失防止一家独大。 */
 (function () {
   "use strict";
@@ -23,7 +23,7 @@
       z: { label: "路由层级", min: -0.1, max: 1 },
     },
     teaching:
-      "总参数 ×8，但每个 token 只算 2 个专家；随机初始化时负载接近均匀，"
+      "总参数 ×8，但每个 token 只算 2 个专家；小样本下负载有明显倾斜（示意中专家 4 占 30%），"
       + "真实训练要加负载均衡损失防止一家独大",
     annotations: [
       {
@@ -107,6 +107,7 @@
           type: "path3",
           id: id,
           label: "路由",
+          hideLegend: true,
           color: "#DC2626",
           points: [[0, 0, TOP], target],
         });
@@ -114,6 +115,7 @@
           type: "point3",
           id: id + "-expert",
           label: "被选中的专家",
+          hideLegend: true,
           color: "#DC2626",
           size: 0.075,
           /* 专家点本身已有「专家 N」标签，这里不要再加一个：
