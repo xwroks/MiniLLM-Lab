@@ -26,7 +26,8 @@
 
 传 ``--note "一句话说明"`` 时会额外登记两处：
 
-- ``CHANGELOG.md`` 当前小节的第一条（最省事、也最难漏的条目位置）
+- ``CHANGELOG.md``：版本小节已存在时插到该小节的「### 变更」第一条；
+  新版本则新建 ``## [X.Y.Z] - YYYY-MM-DD`` 小节，不再挤进旧版本标题下
 - ``docs/v1/history_notes.yaml``，随后自动重算 ``docs/v1/HISTORY.md``
   的版本锚点表与当前状态
 
@@ -39,6 +40,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 TUTORIAL_DIR = Path(__file__).resolve().parent
@@ -151,17 +153,35 @@ def record_history_note(version: str, note: str) -> bool:
 
 
 def insert_changelog_entry(version: str, note: str) -> bool:
-    """在 CHANGELOG 当前小节的「### 变更」下插入一条（最新的在最上面）。"""
+    """在 CHANGELOG 中登记本版说明，返回是否实际写入。
+
+    新版本会新建 ``## [X.Y.Z] - YYYY-MM-DD`` 小节，不再挤进旧版本标题下；
+    已存在的版本则把说明插到该版本「### 变更」的第一条（重复说明会跳过）。
+    """
     text = CHANGELOG.read_text(encoding="utf-8")
-    if f"[{version}]" in text:
-        return False
-    anchor = "### 变更\n\n"
-    index = text.find(anchor)
-    if index == -1:
-        raise ValueError("CHANGELOG.md 缺少「### 变更」小节")
-    insert_at = index + len(anchor)
-    bullet = f"- {note}\n"
-    CHANGELOG.write_text(text[:insert_at] + bullet + text[insert_at:], encoding="utf-8", newline="")
+    heading = f"## [{version}]"
+    if heading in text:
+        start = text.index(heading)
+        end = text.find("\n## [", start + len(heading))
+        if end == -1:
+            end = len(text)
+        section = text[start:end]
+        if f"- {note}" in section:
+            return False
+        anchor = "### 变更\n\n"
+        idx = section.find(anchor)
+        if idx == -1:
+            raise ValueError(f"CHANGELOG.md 的 {heading} 小节缺少「### 变更」")
+        insert_at = start + idx + len(anchor)
+        updated = text[:insert_at] + f"- {note}\n" + text[insert_at:]
+    else:
+        first = re.search(r"(?m)^## \[\d+\.\d+\.\d+\]", text)
+        if first is None:
+            raise ValueError("CHANGELOG.md 缺少版本小节")
+        section = f"## [{version}] - {date.today().isoformat()}\n\n### 变更\n\n- {note}\n\n"
+        insert_at = first.start()
+        updated = text[:insert_at] + section + text[insert_at:]
+    CHANGELOG.write_text(updated, encoding="utf-8", newline="")
     return True
 
 

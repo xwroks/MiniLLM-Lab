@@ -13,7 +13,7 @@
 <body data-chapter="ch18">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,33 +91,50 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18"><div class="chapter-header"><span class="chapter-num">18 · 训练与推理</span><h1>预训练 Pretrain</h1><p class="chapter-subtitle">先让模型学会「接话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释预训练为什么输入 tokens[:-1]、标签 tokens[1:]，以及 -100 的作用</li><li>能区分训练 loss 与验证 loss，并知道检查点（checkpoint）和 *_best.pth 有什么不同</li><li>能按「数据 → 错位 → 学习率 → 容量 → 数值 → 过拟合」的顺序排查 loss 不降</li></ul></div><div class="figure">
-<svg style="max-width:826px" viewBox="-16 0 612 160" role="img" aria-label="预训练流程：海量文本经分词、掩码语言模型目标训练出基础模型" xmlns="http://www.w3.org/2000/svg"><style>
-  <title>预训练流程</title>
-@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
-</style>
-            <defs>
-              <marker id="arrow18" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
-            </defs>
-            <rect x="20" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="45" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">今</text>
-            <rect x="80" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="105" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">天</text>
-            <rect x="140" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="165" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">天</text>
-            <rect x="200" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="225" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">气</text>
-            <rect x="260" y="50" width="50" height="40" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5"/>
-            <text x="285" y="75" text-anchor="middle" fill="#1D4ED8" font-size="12">真</text>
-            <rect x="320" y="50" width="60" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
-            <text x="350" y="75" text-anchor="middle" fill="#4338CA" font-size="12">?</text>
-            <line x1="380" y1="70" x2="420" y2="70" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow18)"/>
-            <text x="400" y="60" text-anchor="middle" fill="#B45309" font-size="10">预测</text>
-            <rect x="430" y="40" width="150" height="60" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
-            <text x="505" y="62" text-anchor="middle" fill="#0E7490" font-size="11" font-family="Consolas, 'Courier New', monospace">好 60%</text>
-            <text x="505" y="80" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">热 20% · 冷 5%</text>
-            <text x="505" y="95" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">...其他 15%</text>
-            <text x="300" y="130" text-anchor="middle" fill="#5A6172" font-size="11">给定前文「今天天气真」，模型预测下一个词的概率分布，选概率最高的「好」</text>
-          </svg>
+<svg style="max-width:1040px" viewBox="0 0 1040 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="下一个词预测：输入 今天、天气、真、？ 四个 token，经 Transformer 模型输出下一个 token 的概率分布：好 0.45、的 0.25、晴 0.20、其他 0.10，合计 1.00，均为示意值">
+  <title>下一个词预测：prompt 经模型得到下一个 token 的概率分布（示意值）</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow18" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="40" font-size="12" fill="#5A6172">输入 prompt（4 个 token）</text>
+  <rect x="40" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="79" y="98" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">今天</text>
+  <rect x="130" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="169" y="98" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">天气</text>
+  <rect x="220" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="259" y="98" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">真</text>
+  <rect x="310" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="349" y="98" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">？</text>
+  <line x1="388" y1="92" x2="470" y2="92" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow18)"/>
+  <text x="429" y="82" text-anchor="middle" font-size="12" fill="#5A6172">前向</text>
+  <rect x="470" y="60" width="190" height="64" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="565" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">Transformer 模型</text>
+  <text x="565" y="108" text-anchor="middle" font-size="12" fill="#5A6172">预测下一个 token</text>
+  <line x1="660" y1="92" x2="740" y2="92" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow18)"/>
+  <text x="700" y="82" text-anchor="middle" font-size="12" fill="#5A6172">softmax</text>
+  <rect x="740" y="44" width="270" height="192" rx="9" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="875" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">下一个 token 概率（示意）</text>
+  <text x="875" y="87" text-anchor="middle" font-size="12" fill="#5A6172">4 个代表项，合计 1.00</text>
+  <text x="762" y="111" font-size="14" font-weight="700" fill="#15803D">好</text>
+  <rect x="800" y="99" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="99" width="63" height="16" rx="4" fill="#22C55E"/>
+  <text x="960" y="112" text-anchor="middle" font-size="12" fill="#5A6172">45%</text>
+  <text x="762" y="139" font-size="13" font-weight="700" fill="#1A1F2E">的</text>
+  <rect x="800" y="127" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="127" width="35" height="16" rx="4" fill="#3B82F6"/>
+  <text x="960" y="140" text-anchor="middle" font-size="12" fill="#5A6172">25%</text>
+  <text x="762" y="167" font-size="13" font-weight="700" fill="#1A1F2E">晴</text>
+  <rect x="800" y="155" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="155" width="28" height="16" rx="4" fill="#3B82F6"/>
+  <text x="960" y="168" text-anchor="middle" font-size="12" fill="#5A6172">20%</text>
+  <text x="762" y="195" font-size="13" font-weight="700" fill="#1A1F2E">其他</text>
+  <rect x="800" y="183" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="183" width="14" height="16" rx="4" fill="#3B82F6"/>
+  <text x="960" y="196" text-anchor="middle" font-size="12" fill="#5A6172">10%</text>
+  <text x="40" y="278" font-size="12" fill="#5A6172">概率为示意值，不是实测：P(好)=0.45，P(的)=0.25，P(晴)=0.20，P(其他)=0.10，合计 1.00。</text>
+  <text x="40" y="304" font-size="12" fill="#5A6172">训练时用交叉熵提高正确答案「好」的概率；推理时从分布中采样一个 token。</text>
+</svg>
           <p class="figure-caption"><strong>图 18-1</strong> 下一个词预测：给定前文，模型输出所有词的概率分布，训练时让正确答案的概率越来越高</p>
         </div>
 <h3>开场问题</h3>

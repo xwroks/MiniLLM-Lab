@@ -13,7 +13,7 @@
 <body data-chapter="ch28">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -94,11 +94,11 @@
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线，**没有** RAG / 向量检索 模块。本章用 <code>labs/25_rag.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 39 章的流程补规格、实现与测试。</p>
 </div>
-<h2>开场问题</h2>
+<h3>开场问题</h3>
 <p>模型不知道你公司的内部文档，也不能凭记忆回答昨天刚更新的政策。把整份知识库塞进上下文既贵又容易超长，怎么办？</p>
 <p>RAG（Retrieval-Augmented Generation）的答案是：<strong>先查资料，再回答问题</strong>。模型不再“凭记忆答”，而是“带着证据答”。</p>
 <p>但它不是“接个向量库”就完事。检索错一个环节，后面全错——而且模型会非常自信地把错误证据复述出来。</p>
-<h2>最小方案：索引、召回、重排、生成</h2>
+<h3>最小方案：索引、召回、重排、生成</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">离线：文档 → 切块 → 向量化 → 索引
@@ -108,7 +108,7 @@
   <img src="diagrams/rag-flow.svg" alt="RAG 检索增强流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">RAG：问题先检索文档，再把证据交给模型生成答案</figcaption>
 </figure>
-<h3>索引：切块决定上限</h3>
+<h4>索引：切块决定上限</h4>
 <p>切块（chunking）是 RAG 里最容易被低估的一步：</p>
 <ul>
 <li><strong>太小</strong>（&lt;128 token）：条件、主语、例外被切散，检索到了也读不懂；</li>
@@ -116,14 +116,14 @@
 <li><strong>常见起点</strong>：256–512 token 一块，相邻块重叠 10%–15%，避免边界信息丢失。</li>
 </ul>
 <p>更好的做法是<strong>按结构切</strong>：先按标题、段落、表格切，再对超长段落做定长切分。合同、FAQ、代码文档的结构差异很大，一套固定长度切所有内容，效果通常不好。</p>
-<h3>召回：embedding 决定“找得到吗”</h3>
+<h4>召回：embedding 决定“找得到吗”</h4>
 <p>把每个块编码成向量，问题也编码成向量，用余弦相似度找最近的 K 个。</p>
 <ul>
 <li><code>top-k</code> 通常取 3–10。太小容易漏，太大把噪声塞进上下文；</li>
-<li>向量要<strong>归一化</strong>，否则长文档会因为模长大而占便宜；</li>
+<li>向量要<strong>归一化</strong>：余弦相似度本身已约掉模长，但很多向量库默认用内积检索，入库前归一化能让两种口径一致，避免长文档因模长大而排在前面；</li>
 <li>中文要注意分词：按空格切会把整句当成一个词，召回直接失效。</li>
 </ul>
-<h3>重排：在候选里再挑一次</h3>
+<h4>重排：在候选里再挑一次</h4>
 <p>召回用的是“双塔”：问题和文档分别编码，速度快但精度有限。重排（rerank）用“交叉编码器”把问题和每个候选一起看，精度高但慢，所以只对 Top-20～50 做。</p>
 <p>两阶段是成本与精度的折中：</p>
 <div class="code-block">
@@ -131,7 +131,7 @@
 <pre><code class="language-text">召回 50 条（快、可能不准） → rerank 留 5 条（慢、准）
 </code></pre>
 </div><p>重排不改变候选集。<strong>候选里没有正确文档时，rerank 也救不回来</strong>——这是排查 RAG 时最重要的分界线。</p>
-<h3>生成：带证据，也要会拒答</h3>
+<h4>生成：带证据，也要会拒答</h4>
 <p>把选中的块按相关度排序拼进上下文，要求模型：</p>
 <ol>
 <li>只根据给定资料回答；</li>
@@ -139,7 +139,7 @@
 <li>资料不足时明确说“没有找到依据”，不要补常识。</li>
 </ol>
 <p>第 3 条最容易被忽略，也最重要。一个不会拒答的 RAG，比没有 RAG 更危险：它会把“没检索到”包装成“我知道”。</p>
-<h2>失败时先查哪一段</h2>
+<h3>失败时先查哪一段</h3>
 <table>
 <thead>
 <tr>
@@ -172,7 +172,7 @@
 </tbody>
 </table>
 <p>排查顺序永远是<strong>先看检索命中，再看生成质量</strong>。跳过第一步，你会花大量时间调提示词，而问题其实在切块。</p>
-<h2>跑起来</h2>
+<h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/25_rag.py
@@ -185,7 +185,7 @@
 <li>最后一条 query 为什么会拒答？它的分数是多少？</li>
 <li>如果把 <code>threshold</code> 调低到 0.1，拒答会变成什么？</li>
 </ol>
-<h2>代码精读：25_rag.py 核心</h2>
+<h3>代码精读：25_rag.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">tokenize</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
@@ -218,7 +218,7 @@
   <noscript><img src="diagrams/rag-chunk-recall.svg" alt="切块尺寸与重叠、以及召回 Top-50 经 rerank 只留 5 条"></noscript>
   <figcaption>图 28-1　召回 → 重排：召回只按相似度取前 3 块，重排只能在这 3 块里挑；候选之外的正确文档在召回阶段就丢了。</figcaption>
 </figure>
-<h3>交互演示：召回 50 条，重排留 5 条</h3>
+<h4>交互演示：召回 50 条，重排留 5 条</h4>
 <p><a href="demos/rag-rerank.html">打开召回与重排演示 →</a></p>
 <p>点一下就能看到「召回分很高却被重排丢掉」的文档——这正是只看召回的典型错误。</p>
 <h2>常见错误</h2>

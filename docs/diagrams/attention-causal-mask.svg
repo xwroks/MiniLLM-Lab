@@ -1,0 +1,107 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="100%" role="img" aria-label="因果掩码：4×4 矩阵的上三角在 softmax 前为负无穷，softmax 后为 0；下三角每行归一化" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>因果掩码：挡住未来位置，softmax 后上三角权重为 0</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="920" height="460" fill="#FAF8F5"/>
+  <text x="460" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">因果掩码：第 t 个 query 只能看 0..t 的 key</text>
+  <text x="460" y="58" text-anchor="middle" font-size="12" fill="#5A6172">用 4×4 的示意分数：训练时整句并行计算，所以在 softmax 之前把上三角设为 −∞；softmax 后这些位置的权重正好是 0</text>
+
+  <text x="254" y="94" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">softmax 之前：分数 + 掩码</text>
+  <text x="714" y="94" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">softmax 之后：权重</text>
+
+  <text x="202" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k1</text>
+  <text x="254" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k2</text>
+  <text x="306" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k3</text>
+  <text x="358" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k4</text>
+  <text x="662" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k1</text>
+  <text x="714" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k2</text>
+  <text x="766" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k3</text>
+  <text x="818" y="114" text-anchor="middle" font-size="12" fill="#5A6172">k4</text>
+
+  <text x="134" y="154" text-anchor="end" font-size="12" fill="#5A6172">q1</text>
+  <text x="134" y="206" text-anchor="end" font-size="12" fill="#5A6172">q2</text>
+  <text x="134" y="258" text-anchor="end" font-size="12" fill="#5A6172">q3</text>
+  <text x="134" y="310" text-anchor="end" font-size="12" fill="#5A6172">q4</text>
+  <text x="594" y="154" text-anchor="end" font-size="12" fill="#5A6172">q1</text>
+  <text x="594" y="206" text-anchor="end" font-size="12" fill="#5A6172">q2</text>
+  <text x="594" y="258" text-anchor="end" font-size="12" fill="#5A6172">q3</text>
+  <text x="594" y="310" text-anchor="end" font-size="12" fill="#5A6172">q4</text>
+
+  <rect x="176" y="128" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="280" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="332" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="176" y="180" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="180" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="280" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="332" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="176" y="232" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="232" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="280" y="232" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="332" y="232" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="176" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="280" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="332" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+
+  <text x="202" y="160" text-anchor="middle" font-size="12" fill="#1A1F2E">1.0</text>
+  <text x="254" y="160" text-anchor="middle" font-size="12" fill="#5A6172">−∞</text>
+  <text x="306" y="160" text-anchor="middle" font-size="12" fill="#5A6172">−∞</text>
+  <text x="358" y="160" text-anchor="middle" font-size="12" fill="#5A6172">−∞</text>
+  <text x="202" y="212" text-anchor="middle" font-size="12" fill="#1A1F2E">0.5</text>
+  <text x="254" y="212" text-anchor="middle" font-size="12" fill="#1A1F2E">1.2</text>
+  <text x="306" y="212" text-anchor="middle" font-size="12" fill="#5A6172">−∞</text>
+  <text x="358" y="212" text-anchor="middle" font-size="12" fill="#5A6172">−∞</text>
+  <text x="202" y="264" text-anchor="middle" font-size="12" fill="#1A1F2E">0.2</text>
+  <text x="254" y="264" text-anchor="middle" font-size="12" fill="#1A1F2E">0.7</text>
+  <text x="306" y="264" text-anchor="middle" font-size="12" fill="#1A1F2E">0.9</text>
+  <text x="358" y="264" text-anchor="middle" font-size="12" fill="#5A6172">−∞</text>
+  <text x="202" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">0.1</text>
+  <text x="254" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">0.3</text>
+  <text x="306" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">0.6</text>
+  <text x="358" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">1.1</text>
+
+  <rect x="636" y="128" width="52" height="52" rx="4" fill="#4338CA"/>
+  <rect x="688" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="740" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="792" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="636" y="180" width="52" height="52" rx="4" fill="#C7D2FE"/>
+  <rect x="688" y="180" width="52" height="52" rx="4" fill="#4F46E5"/>
+  <rect x="740" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="792" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="636" y="232" width="52" height="52" rx="4" fill="#E0E7FF"/>
+  <rect x="688" y="232" width="52" height="52" rx="4" fill="#C7D2FE"/>
+  <rect x="740" y="232" width="52" height="52" rx="4" fill="#A5B4FC"/>
+  <rect x="792" y="232" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="636" y="284" width="52" height="52" rx="4" fill="#E0E7FF"/>
+  <rect x="688" y="284" width="52" height="52" rx="4" fill="#E0E7FF"/>
+  <rect x="740" y="284" width="52" height="52" rx="4" fill="#C7D2FE"/>
+  <rect x="792" y="284" width="52" height="52" rx="4" fill="#A5B4FC"/>
+
+  <text x="662" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">1.00</text>
+  <text x="714" y="160" text-anchor="middle" font-size="12" fill="#5A6172">0.00</text>
+  <text x="766" y="160" text-anchor="middle" font-size="12" fill="#5A6172">0.00</text>
+  <text x="818" y="160" text-anchor="middle" font-size="12" fill="#5A6172">0.00</text>
+  <text x="662" y="212" text-anchor="middle" font-size="12" fill="#1A1F2E">0.33</text>
+  <text x="714" y="212" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">0.67</text>
+  <text x="766" y="212" text-anchor="middle" font-size="12" fill="#5A6172">0.00</text>
+  <text x="818" y="212" text-anchor="middle" font-size="12" fill="#5A6172">0.00</text>
+  <text x="662" y="264" text-anchor="middle" font-size="12" fill="#1A1F2E">0.21</text>
+  <text x="714" y="264" text-anchor="middle" font-size="12" fill="#1A1F2E">0.35</text>
+  <text x="766" y="264" text-anchor="middle" font-size="12" fill="#1A1F2E">0.43</text>
+  <text x="818" y="264" text-anchor="middle" font-size="12" fill="#5A6172">0.00</text>
+  <text x="662" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">0.15</text>
+  <text x="714" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">0.19</text>
+  <text x="766" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">0.25</text>
+  <text x="818" y="316" text-anchor="middle" font-size="12" fill="#1A1F2E">0.41</text>
+
+  <text x="460" y="246" text-anchor="middle" font-size="13" font-weight="700" fill="#4F46E5">softmax</text>
+  <text x="460" y="266" text-anchor="middle" font-size="12" fill="#5A6172">逐行归一化</text>
+
+  <text x="176" y="354" font-size="12" fill="#5A6172">上三角 = −∞：未来 key 被挡住</text>
+  <text x="636" y="354" font-size="12" fill="#5A6172">上三角 = 0：这些位置没有权重</text>
+  <text x="176" y="374" font-size="12" fill="#15803D">下三角每行仍然和为 1</text>
+  <text x="636" y="374" font-size="12" fill="#15803D">下三角每行仍然和为 1</text>
+
+  <text x="460" y="408" text-anchor="middle" font-size="12" fill="#5A6172">训练：整句已知，所有行并行算；掩码在 softmax 前生效。</text>
+  <text x="460" y="430" text-anchor="middle" font-size="12" fill="#5A6172">推理：逐词生成，第 t 步只有前 t 个 K/V；变长 batch 还要 padding mask。</text>
+</svg>

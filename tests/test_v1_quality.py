@@ -174,10 +174,21 @@ def test_v1_archetype_specific_sections_present():
     for chapter_id, chapter in chapters().items():
         archetype = chapter["archetype"]
         body = chapter["_body"]
-        names = [name.strip() for _, name in re.findall(r"(?m)^(#{2,3}) (.+)$", body)]
+        # 骨架小节统一为三级标题（见 QUALITY.md § 末尾小节顺序）
+        names = [name.strip() for name in re.findall(r"(?m)^### (.+)$", body)]
         for required in ARCHETYPE_SECTIONS[archetype]:
             assert any(required in name for name in names), (
                 f"{chapter_id}（{archetype}）缺少「{required}」小节"
+            )
+
+
+def test_v1_loop_sections_are_paired():
+    """含「发现不足」小节的章必须给出对应的「迭代」小节（概念章闭环）。"""
+    for chapter_id, chapter in chapters().items():
+        headings = re.findall(r"(?m)^### (.+)$", chapter["_body"])
+        if any("发现不足" in h for h in headings):
+            assert any("迭代" in h for h in headings), (
+                f"{chapter_id} 有「发现不足」但缺「迭代」小节，闭环未合上"
             )
 
 
@@ -248,3 +259,28 @@ def test_prose_uses_chinese_quotes():
             line = body.count("\n", 0, match.start()) + 1
             offenders.append(f"{chapter_id}:{line} {match.group(0)[:40]}")
     assert offenders == [], f"中文正文里混用了半角双引号: {offenders[:5]}"
+
+
+# 关键章的前置知识下限：防止编辑 frontmatter 时悄悄删掉必要依赖
+PREREQ_FLOOR = {
+    "ch16": {"ch14", "ch15"},  # 分词器需先有 Transformer 与序列建模基础
+    "ch34": {"ch18"},  # 需求与边界承接评测口径
+}
+
+
+def test_v1_prereq_semantics():
+    by_id = chapters()
+    for chapter_id, required in PREREQ_FLOOR.items():
+        actual = set(by_id[chapter_id].get("prereq") or [])
+        missing = required - actual
+        assert not missing, f"{chapter_id} 的 prereq 缺少必要前置：{sorted(missing)}"
+
+
+def test_v1_capstone_levels_are_consistent():
+    """同为 capstone 的章必须用同一个 level，避免难度语义漂移（ch33/ch43）。"""
+    levels = {
+        chapter["level"]
+        for chapter in chapters().values()
+        if chapter.get("archetype") == "capstone"
+    }
+    assert len(levels) <= 1, f"capstone 章的 level 不一致：{sorted(levels)}"

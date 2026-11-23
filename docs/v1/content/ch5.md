@@ -19,6 +19,7 @@ labs:
 - labs/18_softmax.py
 commands:
 - uv run python labs/04_probability.py
+- uv run python labs/18_softmax.py
 format: markdown
 ---
 
@@ -31,7 +32,7 @@ format: markdown
 <figure class="chart-figure" data-chart="softmax-crossentropy" data-fallback="../diagrams/softmax-crossentropy.svg">
   <div class="chart-stage" role="img" aria-label="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></div>
   <noscript><img src="../diagrams/softmax-crossentropy.svg" alt="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></noscript>
-  <figcaption>图 5-1　logits 经 softmax 变成和为 1 的概率，再取正确类的概率算交叉熵 −log p：0.6381 对应 0.4493 的损失。</figcaption>
+  <figcaption>图 5-1　logits 经 softmax 变成和为 1 的概率，再取正确类的概率算交叉熵 −log p：0.6381 对应 0.4493 的损失。本图用 labs/18_softmax.py 的四词 logits=[2.0, 1.0, 0.1, −1.0] 演示；下方代码精读用 labs/04_probability.py 的另一组五词 logits，数字不同但计算方式相同。</figcaption>
 </figure>
         
 ### 开场问题
@@ -103,7 +104,7 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：手算 Softmax 和交叉熵
           </div>
 ```text

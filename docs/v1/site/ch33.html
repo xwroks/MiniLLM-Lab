@@ -13,7 +13,7 @@
 <body data-chapter="ch33">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,10 +90,10 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch33"><div class="chapter-header"><span class="chapter-num">33 · 工程与项目</span><h1>领域助手实战</h1><p class="chapter-subtitle">把微调、RAG、Agent 和评估串起来</p></div><div class="chapter-meta"><span class="v1-badge">实战</span><span>⏱ 60 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch27.html">LoRA 与高效微调</a>、<a href="ch28.html">RAG 与向量检索</a>、<a href="ch29.html">Agent 与工具调用</a>、<a href="ch30.html">安全与对齐</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把检索、工具调用、三层护栏和分层评估组装成一条可运行的流水线</li><li>能设计一套带标签的评估集，并给每一层单独算指标</li><li>能根据失败样本定位是检索、生成、工具还是安全问题</li></ul></div><h2>开场问题</h2>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch33"><div class="chapter-header"><span class="chapter-num">33 · 工程与项目</span><h1>领域助手实战</h1><p class="chapter-subtitle">把微调、RAG、Agent 和评估串起来</p></div><div class="chapter-meta"><span class="v1-badge">实战</span><span>⏱ 60 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch27.html">LoRA 与高效微调</a>、<a href="ch28.html">RAG 与向量检索</a>、<a href="ch29.html">Agent 与工具调用</a>、<a href="ch30.html">安全与对齐</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把检索、工具调用、三层护栏和分层评估组装成一条可运行的流水线</li><li>能设计一套带标签的评估集，并给每一层单独算指标</li><li>能根据失败样本定位是检索、生成、工具还是安全问题</li></ul></div><h3>开场问题</h3>
 <p>前面每一章都单独跑通了：LoRA 能省显存、RAG 能带引用、Agent 能调工具、护栏能拦注入。但把它们拼在一起，为什么还是不能上线？</p>
 <p>因为真实请求不会按章节出现。用户可能在一句话里同时要求检索、计算，还夹着一个手机号；检索可能返回空；工具可能超时；模型可能把“没找到”说成“我知道”。<strong>Capstone 考的不是再学一个概念，而是让这些模块在同一条链路上都不互相拆台。</strong></p>
-<h2>项目目标与边界</h2>
+<h3>项目目标与边界</h3>
 <p>做一个垂直领域的问答助手。为了本地可运行，lab 用规则和词袋代替真实模型，但每个接口都保持真实形状：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -110,7 +110,7 @@
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Capstone：检索、工具、安全、生成和评估形成闭环</figcaption>
 </figure>
 <p>边界要写清楚：不接外部模型、不连真实数据库、不做真实删除。这不是偷懒，而是<strong>先把控制流和评估跑通，再替换其中任意一个模块</strong>。真实项目里，模型和向量库是最容易换的部分，难的是链路和验收标准。</p>
-<h2>验收标准：分层，而不是一个总分</h2>
+<h3>验收标准：分层，而不是一个总分</h3>
 <p>一个常见的错误验收是“抽 20 条问题，看起来答得不错”。这种评估既不可复现，也无法定位问题。可用的验收集至少要分四类：</p>
 <ol>
 <li><strong>可答问题</strong>：文档里有明确答案，检查检索命中、引用正确、答案与证据一致；</li>
@@ -151,7 +151,7 @@
 </tbody>
 </table>
 <p>只报一个“总体准确率”，等于把四类完全不同的失败混成一个数字，既看不出趋势，也不知道该改哪里。</p>
-<h2>评估集怎么建</h2>
+<h3>评估集怎么建</h3>
 <ul>
 <li><strong>规模</strong>：先 30–50 条，覆盖上面四类，每类至少 8 条；</li>
 <li><strong>来源</strong>：真实用户问题优先，其次是文档里的关键结论，最后才是人工编造；</li>
@@ -160,7 +160,7 @@
 <li><strong>防过拟合</strong>：留一部分样本只看不用，避免针对评估集调参。</li>
 </ul>
 <p>失败样本要沉淀：线上每发现一个错例，就补一条带标签的样本。评估集应该越用越大，而不是一次写完就冻结。</p>
-<h2>失败归因：先看哪一层</h2>
+<h3>失败归因：先看哪一层</h3>
 <table>
 <thead>
 <tr>
@@ -203,7 +203,7 @@
 </tbody>
 </table>
 <p>排查顺序固定：<strong>先看 trace 里每一步的输入输出，再判断是哪一层，最后只改一个变量重跑。</strong> 一次改三处，即使指标变好也不知道是哪一处的功劳。</p>
-<h2>跑起来</h2>
+<h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/30_capstone.py
@@ -216,7 +216,7 @@
 <li>第 6 条拒答时，<code>layer</code> 和 <code>action</code> 分别是什么？</li>
 <li>最后一行的“引用覆盖”为什么是 4/4 而不是 4/7？</li>
 </ol>
-<h2>代码精读：30_capstone.py 核心</h2>
+<h3>代码精读：30_capstone.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">run_case</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>

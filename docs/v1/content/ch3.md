@@ -28,34 +28,36 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:798px" viewBox="74 0 591 200" role="img" aria-label="概率分布：各词被预测的概率之和为 1，温度参数改变分布形状" xmlns="http://www.w3.org/2000/svg"><style>
-  <title>概率分布示意</title>
-@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
-</style>
-            <text x="130" y="30" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">输入向量</text>
-            <rect x="90" y="45" width="80" height="120" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style=";animation-delay:0.00s"/>
-            <text x="130" y="75" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace">[0.2,</text>
-            <text x="130" y="100" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.5,</text>
-            <text x="130" y="125" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.8]</text>
-            <text x="130" y="155" text-anchor="middle" fill="#5A6172" font-size="10">3维</text>
-            <text x="200" y="110" text-anchor="middle" fill="#5A6172" font-size="20">×</text>
-            <text x="285" y="30" text-anchor="middle" fill="#B45309" font-size="13" font-weight="bold">权重矩阵 W</text>
-            <rect x="230" y="45" width="110" height="120" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5" class="stageIn" style="animation-delay:0.18s"/>
-            <text x="285" y="75" text-anchor="middle" fill="#4338CA" font-size="12" font-family="Consolas, 'Courier New', monospace">w11 w12 w13</text>
-            <text x="285" y="100" text-anchor="middle" fill="#4338CA" font-size="12" font-family="Consolas, 'Courier New', monospace">w21 w22 w23</text>
-            <text x="285" y="125" text-anchor="middle" fill="#4338CA" font-size="12" font-family="Consolas, 'Courier New', monospace">w31 w32 w33</text>
-            <text x="285" y="155" text-anchor="middle" fill="#5A6172" font-size="10">3×3 参数</text>
-            <text x="370" y="110" text-anchor="middle" fill="#5A6172" font-size="20">=</text>
-            <text x="440" y="30" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">输出向量</text>
-            <rect x="400" y="45" width="80" height="120" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1.5" class="stageIn" style="animation-delay:0.36s"/>
-            <text x="440" y="75" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace">[0.4,</text>
-            <text x="440" y="100" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.1,</text>
-            <text x="440" y="125" text-anchor="middle" fill="#1A1F2E" font-size="14" font-family="Consolas, 'Courier New', monospace"> 0.6]</text>
-            <text x="440" y="155" text-anchor="middle" fill="#5A6172" font-size="10">3维</text>
-            <text x="510" y="114" text-anchor="start" fill="#5A6172" font-size="12">每个输出 = 输入的加权和</text>
-          </svg>
-          <p class="figure-caption"><strong>图 3-1</strong> 矩阵乘法：输入向量 × 权重矩阵 = 输出向量，每个输出都是输入的加权和</p>
-        </div>
+<svg style="max-width:1000px" viewBox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="矩阵乘法：2×3 权重矩阵 W 乘 3 维列向量 x，得到 2 维输出 y">
+  <title>矩阵乘法：W(2×3) × x(3) = y(2)</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <text x="240" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">权重矩阵 W（2×3）</text>
+  <rect x="80" y="70" width="320" height="150" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="175" y="110" text-anchor="middle" font-size="14" fill="#1A1F2E">1</text>
+  <text x="245" y="110" text-anchor="middle" font-size="14" fill="#1A1F2E">0</text>
+  <text x="315" y="110" text-anchor="middle" font-size="14" fill="#1A1F2E">1</text>
+  <text x="175" y="175" text-anchor="middle" font-size="14" fill="#1A1F2E">0</text>
+  <text x="245" y="175" text-anchor="middle" font-size="14" fill="#1A1F2E">1</text>
+  <text x="315" y="175" text-anchor="middle" font-size="14" fill="#1A1F2E">1</text>
+  <text x="145" y="245" text-anchor="middle" font-size="12" fill="#5A6172">行对应输出，列对应输入</text>
+  <text x="515" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">输入 x（3）</text>
+  <rect x="470" y="85" width="90" height="120" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="515" y="125" text-anchor="middle" font-size="14" fill="#1A1F2E">1</text>
+  <text x="515" y="160" text-anchor="middle" font-size="14" fill="#1A1F2E">2</text>
+  <text x="515" y="195" text-anchor="middle" font-size="14" fill="#1A1F2E">3</text>
+  <text x="515" y="245" text-anchor="middle" font-size="12" fill="#5A6172">列向量</text>
+  <text x="435" y="160" text-anchor="middle" font-size="22" fill="#5A6172">×</text>
+  <text x="600" y="160" text-anchor="middle" font-size="22" fill="#5A6172">=</text>
+  <text x="720" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">输出 y（2）</text>
+  <rect x="660" y="105" width="120" height="80" rx="8" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2"/>
+  <text x="720" y="140" text-anchor="middle" font-size="15" fill="#1A1F2E">4</text>
+  <text x="720" y="175" text-anchor="middle" font-size="15" fill="#1A1F2E">5</text>
+  <text x="720" y="245" text-anchor="middle" font-size="12" fill="#5A6172">2 维输出</text>
+  <text x="500" y="292" text-anchor="middle" font-size="14" fill="#1A1F2E">y₁ = 1·1 + 0·2 + 1·3 = 4　　y₂ = 0·1 + 1·2 + 1·3 = 5</text>
+  <text x="500" y="318" text-anchor="middle" font-size="12" fill="#5A6172">每个输出 = 权重矩阵的一行 × 输入列向量（加权和）</text>
+</svg>
+<p class="figure-caption"><strong>图 3-1</strong> 矩阵乘法：权重矩阵 W（2×3）乘输入列向量 x（3 维），得到 2 维输出 y；每个输出都是输入分量的加权和。</p>
+</div>
         
 ### 开场问题
 
@@ -94,7 +96,7 @@ format: markdown
           <p style="margin:0">第一个矩阵的列数必须等于第二个矩阵的行数，否则不能相乘。</p>
         </div>
         
-神经网络里，一层的计算就是 `输出 = 输入 × 权重矩阵 + 偏置`。输入是一个行向量，权重矩阵把它变成另一个向量。这就是矩阵在神经网络中的核心作用。
+神经网络里，一层的计算就是 `输出 = 权重矩阵 × 输入 + 偏置`。输入是一个列向量，权重矩阵把它变成另一个向量。这就是矩阵在神经网络中的核心作用。
 
         
 ### 矩阵乘法到底在做什么：线性变换

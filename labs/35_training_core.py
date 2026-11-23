@@ -130,7 +130,8 @@ def chart_data(chart_id: str = "") -> dict:
 
     与正文同口径：同一个 get_lr、同一份 ACCUM / WARMUP / TOTAL。
     """
-    lr_curve = [[step, get_lr(step, TOTAL, BASE_LR, WARMUP)] for step in range(0, TOTAL + 1)]
+    # 图表画的是实际训练更新步：step 1..TOTAL，第一次更新的 lr 不为 0。
+    lr_curve = [[step, get_lr(step, TOTAL, BASE_LR, WARMUP)] for step in range(1, TOTAL + 1)]
     x, y = build_data()
     model = build_model()
     full = grads_full(model, x, y)

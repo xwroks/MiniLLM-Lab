@@ -14,6 +14,7 @@ objectives:
 - 能用一行公式说明两层线性不加激活为什么仍等价于一层
 - 能说出 Sigmoid、Tanh、ReLU 各自在什么区间饱和、梯度如何
 - 能解释 ReLU 死亡怎么发生，以及三种缓解办法
+- 能说明 GELU / SiLU 与 ReLU 在零附近的差别，以及 SwiGLU 的门控结构
 labs:
 - labs/06_activation.py
 commands:
@@ -22,8 +23,8 @@ format: markdown
 ---
 
 <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/activation-curves.svg" alt="四种激活函数对比：上为有界的 Sigmoid 与 Tanh，下为无界的 ReLU 与 SiLU" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-1</strong>　四种激活函数对比：上排 Sigmoid / Tanh 的输出被限制在有限区间；下排 ReLU / SiLU 随输入一直增长。SiLU 在 x&lt;0 时轻微为负，这是它和 ReLU 的关键差别。</figcaption>
+<img src="../diagrams/activation-curves.svg" alt="四种激活函数对比：上排左图 Sigmoid 与 Tanh 输出有界，右图 ReLU 与 GELU 输出无界；下方面板放大零附近，GELU 轻微下探到约 −0.17，ReLU 在负区严格为 0" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-1</strong>　四种激活函数对比：Sigmoid / Tanh 的输出被限制在有限区间；ReLU / GELU 随输入一直增长。GELU 在 x&lt;0 时轻微下探到约 −0.17 再回升——这是它和 ReLU 的关键差别（下方面板为零附近的放大图）。</figcaption>
 </figure>
         
 ### 开场问题
@@ -68,10 +69,10 @@ format: markdown
 公式：f(x) = max(0, x)。负数变0，正数不变。简单、计算快、缓解了梯度消失（正区间梯度恒为1）。是目前最常用的激活函数。但有「神经元死亡」问题——如果输入一直是负的，梯度永远是0，这个神经元就废了。常见缓解办法有三种：① 降低学习率、使用合适初始化，避免一次大更新把大量神经元推进负区；② 换成负区仍有小梯度的 Leaky ReLU、GELU、SiLU；③ 用 LayerNorm/BatchNorm 稳住每层输入分布。
 
         
-#### GELU / SwiGLU（大模型常用）
+#### GELU / SiLU / SwiGLU（大模型常用）
 
         
-GPT等大模型用的是更平滑的激活函数。GELU 是 ReLU 的「平滑版」，它的激活值是连续的、处处可导。更常见的是 SiLU（= x·σ(x)，也写作 Swish）：它在 x<0 时不是直接归零，而是轻微为负、再平滑回升，因此不会像 ReLU 那样「死掉」。**SwiGLU 不是单个激活函数**，而是把 SiLU 当作门控用的一层前馈结构：一路算 `SiLU(W₁x)` 当门，一路算 `W₃x` 当候选，两路**逐元素相乘**再由 W₂ 降维。
+GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续、处处可导；在 x<0 时不会直接归零，而是轻微下探到约 −0.17 再回升（图 7-1 的下方放大图）。SiLU（= x·σ(x)，也写作 Swish）同样平滑，负区最低约 −0.28。LLaMA 等模型把 SiLU 当作门控，组成 SwiGLU 前馈层。**SwiGLU 不是单个激活函数**，而是把 SiLU 当门的一层前馈结构：一路算 `SiLU(W₁x)` 当门，一路算 `W₃x` 当候选，两路**逐元素相乘**再由 W₂ 降维。
 
         
 ### 怎么选激活函数
@@ -86,11 +87,11 @@ GPT等大模型用的是更平滑的激活函数。GELU 是 ReLU 的「平滑版
 ## 总结
 
         
-从「为什么叠层没用」出发，我们发现线性函数的组合还是线性的，于是引入激活函数——在层之间加入非线性「弯折」。从 Sigmoid 到 ReLU 再到 SiLU，激活函数的演化就是为了让梯度更好传、表达能力更强——SwiGLU 则是把 SiLU 当门控用的一层结构。
+从「为什么叠层没用」出发，我们发现线性函数的组合还是线性的，于是引入激活函数——在层之间加入非线性「弯折」。从 Sigmoid 到 ReLU，再到 GELU / SiLU，激活函数的演化就是为了让梯度更好传、表达能力更强——SwiGLU 则是把 SiLU 当门控用的一层结构。
 
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：对比各种激活函数
           </div>
 ```text
@@ -115,9 +116,9 @@ ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。
 脚本会把 21 个采样点的取值打成表格，再用方块字符画出迷你曲线（终端编码不支持方块字符时自动退回普通 ASCII 字符），最后在整张网格上批量算一遍梯度：曲线的斜率就是梯度的分布。
 
 <figure class="chart-figure" data-chart="activation-gradients" data-fallback="../diagrams/activation-gradients.svg">
-  <div class="chart-stage" role="img" aria-label="激活函数的导数曲线与多层连乘导致的梯度消失"></div>
-  <noscript><img src="../diagrams/activation-gradients.svg" alt="激活函数的导数曲线与多层连乘导致的梯度消失"></noscript>
-  <figcaption>图 7-2　四种激活函数的导数：sigmoid 在 x=±6 处已接近 0，ReLU 正区间恒为 1。</figcaption>
+  <div class="chart-stage" role="img" aria-label="四种激活函数的导数曲线：Sigmoid/Tanh 两端趋零，ReLU 正区间为 1，GELU 负区短暂为负"></div>
+  <noscript><img src="../diagrams/activation-gradients.svg" alt="四种激活函数的导数曲线：Sigmoid/Tanh 两端趋零，ReLU 正区间为 1，GELU 负区短暂为负"></noscript>
+  <figcaption>图 7-2　四种激活函数的导数：sigmoid 在 x=±6 处已接近 0，ReLU 正区间恒为 1；GELU 的导数在负区会短暂变负（x≈−1.5 时约 −0.127）。</figcaption>
 </figure>
         
 
@@ -132,7 +133,7 @@ uv run python labs/06_activation.py
         </div>
 <figure style="margin:24px 0;text-align:center">
   <img src="../diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：x 分两路，W₁·x 过 SiLU 当门，与 W₃·x 逐元素相乘，再由 W₂ 降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">SwiGLU 的「门」是逐元素阀门：`SiLU(W₁x)` 乘 `W₃x` 再降维。门控只看当前位置，不是注意力；把中间维从 4d 缩到 8d/3，参数量就和 ReLU 版持平而效果更好。</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-3</strong>　SwiGLU 的「门」是逐元素阀门：`SiLU(W₁x)` 乘 `W₃x` 再降维。SiLU 门控可正可负，不是 0/1 开关；门控只看当前位置，不是注意力。把中间维从 4d 缩到 8d/3，参数量就和 ReLU 版持平而效果更好。</figcaption>
 </figure>
 
 ## 常见错误
@@ -140,13 +141,14 @@ uv run python labs/06_activation.py
 - **整网都用 Sigmoid**。深层里两端饱和、梯度接近 0，训练几乎不动。
 - **ReLU 配过大的学习率**。大量神经元输入长期为负，直接死亡且不再恢复。
 - **输出层乱用激活**。多分类要 softmax，二分类用 sigmoid，回归通常不加激活。
-- **以为激活函数越新越好**。GELU、SiLU 更好但更贵，小模型上差异常常被其他因素淹没。
+- **以为激活函数越新越好**。GELU、SiLU 通常更平滑，但逐元素计算比 ReLU 更贵；小模型上差异常常被数据规模、学习率等其他因素淹没。
 
 ## 自检
 
 - [ ] 能用一行公式说明「两层线性不加激活仍等价于一层」；
 - [ ] 能说出 Sigmoid、Tanh、ReLU 各自的饱和区间和梯度表现；
 - [ ] 能解释 ReLU 死亡是怎么发生的，以及三种缓解办法；
+- [ ] 能说明 GELU / SiLU 在零附近与 ReLU 的差别，以及 SwiGLU 为什么不是单个激活函数；
 - [ ] 能根据任务选择输出层激活；
 - [ ] 能跑通 `labs/06_activation.py`，并对比不同激活的梯度大小。
 

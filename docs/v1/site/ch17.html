@@ -13,7 +13,7 @@
 <body data-chapter="ch17">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,34 +91,69 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出仅编码器、仅解码器、编码器-解码器三种架构各自的注意力方向和典型任务（BERT / GPT / T5）</li><li>能解释因果掩码在训练时防止了什么，以及仅解码器为什么成为生成式主流</li><li>能说清编码器-解码器的交叉注意力如何把两侧连起来</li></ul></div><div class="figure">
-<svg style="max-width:799px" viewBox="4 0 592 200" role="img" aria-label="Transformer 整体结构：编码器与解码器堆叠，自注意力与前馈层交替" xmlns="http://www.w3.org/2000/svg"><style>
-  <title>Transformer 结构</title>
-@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
-</style>
-            <rect x="20" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1.5" class="stageIn" style=";animation-delay:0.00s"/>
-            <text x="105" y="55" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">仅Encoder</text>
-            <rect x="50" y="70" width="110" height="40" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1" class="stageIn" style="animation-delay:0.18s"/>
-            <text x="105" y="95" text-anchor="middle" fill="#4338CA" font-size="11">双向注意力</text>
-            <text x="105" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：BERT</text>
-            <text x="105" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：理解/分类</text>
-            <text x="105" y="170" text-anchor="middle" fill="#B91C1C" font-size="10">不能生成文本</text>
-            <rect x="215" y="30" width="170" height="150" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5" class="stageIn" style="animation-delay:0.36s"/>
-            <text x="300" y="55" text-anchor="middle" fill="#4338CA" font-size="13" font-weight="bold">Encoder-Decoder</text>
-            <rect x="240" y="68" width="55" height="35" rx="4" fill="#EEF2FF" stroke="#3b82f6" stroke-width="1"/>
-            <text x="267" y="90" text-anchor="middle" fill="#1D4ED8" font-size="10">Encoder</text>
-            <rect x="305" y="68" width="55" height="35" rx="4" fill="#ECFEFF" stroke="#06b6d4" stroke-width="1"/>
-            <text x="332" y="90" text-anchor="middle" fill="#0E7490" font-size="10">Decoder</text>
-            <text x="300" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：T5、原始Transformer</text>
-            <text x="300" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：翻译/摘要</text>
-            <text x="300" y="170" text-anchor="middle" fill="#5A6172" font-size="10">理解+生成</text>
-            <rect x="410" y="30" width="170" height="150" rx="8" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2" class="stageIn" style="animation-delay:0.54s"/>
-            <text x="495" y="55" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">仅Decoder</text>
-            <rect x="440" y="70" width="110" height="40" rx="4" fill="#F0FDF4" stroke="#22c55e" stroke-width="1" class="stageIn" style="animation-delay:0.72s"/>
-            <text x="495" y="95" text-anchor="middle" fill="#15803D" font-size="11">因果注意力</text>
-            <text x="495" y="135" text-anchor="middle" fill="#5A6172" font-size="10">代表：GPT、LLaMA、本项目</text>
-            <text x="495" y="155" text-anchor="middle" fill="#5A6172" font-size="10">擅长：生成/对话</text>
-            <text x="495" y="170" text-anchor="middle" fill="#15803D" font-size="10">当前主流架构</text>
-          </svg>
+<svg style="max-width:1080px" viewBox="0 0 1080 500" role="img" aria-label="三种 Transformer 架构对比：仅 Encoder 的 BERT 用双向注意力做理解与分类；Encoder-Decoder 的 T5 通过编码器、交叉注意力和解码器做翻译与摘要；仅 Decoder 的 GPT 用因果注意力自回归生成" xmlns="http://www.w3.org/2000/svg">
+  <title>三种 Transformer 架构：仅 Encoder、Encoder-Decoder、仅 Decoder</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow17" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+    <marker id="arrow17i" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#4F46E5"/></marker>
+  </defs>
+  <rect x="20" y="24" width="320" height="440" rx="12" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="2"/>
+  <rect x="380" y="24" width="320" height="440" rx="12" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="2"/>
+  <rect x="740" y="24" width="320" height="440" rx="12" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="2"/>
+  <text x="180" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">仅 Encoder</text>
+  <text x="180" y="74" text-anchor="middle" font-size="12" fill="#5A6172">代表模型：BERT</text>
+  <text x="540" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">Encoder-Decoder</text>
+  <text x="540" y="74" text-anchor="middle" font-size="12" fill="#5A6172">代表模型：T5、原始 Transformer</text>
+  <text x="900" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">仅 Decoder</text>
+  <text x="900" y="74" text-anchor="middle" font-size="12" fill="#5A6172">代表模型：GPT、LLaMA</text>
+  <rect x="50" y="98" width="260" height="46" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="180" y="117" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">输入：一句话</text>
+  <text x="180" y="136" text-anchor="middle" font-size="12" fill="#5A6172">或一段文本</text>
+  <line x1="180" y1="144" x2="180" y2="168" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="50" y="168" width="260" height="64" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="180" y="194" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">双向注意力</text>
+  <text x="180" y="216" text-anchor="middle" font-size="12" fill="#5A6172">每个 token 同时看左右</text>
+  <line x1="180" y1="232" x2="180" y2="256" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="50" y="256" width="260" height="64" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="180" y="282" text-anchor="middle" font-size="13" font-weight="700" fill="#15803D">上下文表示</text>
+  <text x="180" y="304" text-anchor="middle" font-size="12" fill="#5A6172">分类头 → 标签</text>
+  <text x="180" y="356" text-anchor="middle" font-size="12" fill="#5A6172">擅长：理解 / 分类 / 抽取</text>
+  <text x="180" y="380" text-anchor="middle" font-size="12" font-weight="700" fill="#B91C1C">不做逐 token 生成</text>
+  <rect x="410" y="98" width="260" height="42" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="540" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">输入：源文本</text>
+  <line x1="540" y1="140" x2="540" y2="164" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="164" width="260" height="52" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="540" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">Encoder 编码器</text>
+  <text x="540" y="206" text-anchor="middle" font-size="12" fill="#5A6172">双向自注意力</text>
+  <line x1="540" y1="216" x2="540" y2="240" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="240" width="260" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="540" y="261" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">交叉注意力</text>
+  <text x="540" y="280" text-anchor="middle" font-size="12" fill="#5A6172">Encoder 输出作 K/V</text>
+  <line x1="540" y1="288" x2="540" y2="312" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="312" width="260" height="52" rx="8" fill="#DBEAFE" stroke="#4F46E5" stroke-width="2"/>
+  <text x="540" y="334" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">Decoder 解码器</text>
+  <text x="540" y="354" text-anchor="middle" font-size="12" fill="#5A6172">因果自注意力</text>
+  <line x1="540" y1="364" x2="540" y2="388" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="388" width="260" height="36" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="540" y="411" text-anchor="middle" font-size="13" font-weight="700" fill="#15803D">输出：译文 / 摘要</text>
+  <text x="540" y="450" text-anchor="middle" font-size="12" fill="#5A6172">编码器读源文本，解码器借交叉注意力输出</text>
+  <rect x="770" y="98" width="260" height="46" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="900" y="117" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">输入：提示词</text>
+  <text x="900" y="136" text-anchor="middle" font-size="12" fill="#5A6172">已生成的部分</text>
+  <line x1="900" y1="144" x2="900" y2="168" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="770" y="168" width="260" height="64" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="900" y="194" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">因果注意力</text>
+  <text x="900" y="216" text-anchor="middle" font-size="12" fill="#5A6172">每个 token 只看左侧</text>
+  <line x1="900" y1="232" x2="900" y2="256" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="770" y="256" width="260" height="64" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="900" y="282" text-anchor="middle" font-size="13" font-weight="700" fill="#15803D">下一个 token</text>
+  <text x="900" y="304" text-anchor="middle" font-size="12" fill="#5A6172">概率 → 采样</text>
+  <text x="900" y="356" text-anchor="middle" font-size="12" fill="#5A6172">擅长：生成 / 对话</text>
+  <text x="900" y="380" text-anchor="middle" font-size="12" fill="#5A6172">自回归：输出喂回输入</text>
+  <path d="M 1030 284 L 1046 284 L 1046 121" fill="none" stroke="#4F46E5" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="1046" y1="121" x2="1030" y2="121" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrow17i)"/>
+</svg>
           <p class="figure-caption"><strong>图 17-1</strong> 三种Transformer架构对比：仅Encoder（BERT）做理解，Encoder-Decoder（T5）做翻译，仅Decoder（GPT）做生成——当前大模型主流</p>
         </div>
 <h3>开场问题</h3>

@@ -739,3 +739,103 @@
   date: null
   sha: null
   note: 激活函数对比图重画为双面板标准图：统一纵轴刻度、补纵轴刻度值、补 SiLU 负半轴；修正 SwiGLU 被当作激活函数的说法；图号去重
+
+- version: "1.26.100"
+  date: null
+  sha: null
+  note: 重画激活函数章三张图：图 7-1 恢复 GELU 并加零附近放大，图 7-2 纳入 GELU 负导数并修正 ReLU 注解，图 7-3 补图号、修正 W₂(·) 与 SiLU 门控说明；2D 图表纵轴标题避让曲线、注解栏加点击提示
+
+- version: "1.26.101"
+  date: null
+  sha: null
+  note: 全量重审 45 张 2D/3D 图表：修正 DPO、阈值成本、量化、显存、MoE、warmup、混淆矩阵等数据与语义错误；新增 3D 图例、矩阵格值、注意力行列词标签；统一全部图号
+
+- version: "1.26.102"
+  date: null
+  sha: null
+  note: 全量重审 99 张示意图与 44 张内联图：统一图号与数据；修正 softmax、ngram、DPO β、梯度累积、FFNN 参数、KV Cache、MoE、向量相似度等图表；数据驱动的静态降级图同步重画
+
+- version: "1.26.103"
+  date: null
+  sha: null
+  note: 修正 pipeline-overview 回路虚线：改为圆角矩形返回路径，箭头落在「文字」框下沿并与虚线末段对齐
+
+- version: "1.26.104"
+  date: null
+  sha: null
+  note: 修正 ch13 RNN 展开图：五个 h→x 竖直箭头从隐藏状态圆底延伸到输入框顶，消除过短与悬空
+
+- version: "1.26.105"
+  date: null
+  sha: null
+  note: 重画 ch14 自注意力 Q/K/V 图的全部箭头：统一虚线样式，能直连的用直线，绕开方框的用直角拐弯；消除曲线、斜穿方框和交叉
+
+- version: "1.26.106"
+  date: null
+  sha: null
+  note: 修正多头注意力 fan-out 图：七条箭头改直线、端点落在框边，并加实线尾段连接虚线最后一段与箭头，消除箭头悬空/方向错位
+
+- version: "1.26.107"
+  date: null
+  sha: null
+  note: 重构 ch14 图 14-1 自注意力结构：扩大为 Q/K/V 形状图，明确 Q 当前词、K/V 所有词与 1×d/n×d/1×n 维度；Q+K 进入权重、权重+V 进入加权求和，全部直角/直线虚线箭头
+
+- version: "1.26.108"
+  date: null
+  sha: null
+  note: 重建 ch14 注意力机制教程：补齐 Q/K/V 形状、完整手算、因果掩码图、多头形状与代价，并重画 14-2/14-3/14-6 图表
+
+- version: "1.26.109"
+  date: null
+  sha: null
+  note: 补齐 ch14 演示入口与 README SVG 计数，修正 d_v 形状与因果掩码示意图标注
+
+- version: "1.26.110"
+  date: null
+  sha: null
+  note: ch14 注意力机制定稿：明确单 query 数据流、训练/推理掩码区别，并同步正文长度门槛
+
+- version: "1.26.111"
+  date: null
+  sha: null
+  note: ch14 图 14-2 改为横向点图：为 0.973 主导的权重分布补上逐点数值，避免竖柱把其余 6 个权重压成不可见贴地线
+
+- version: "1.26.112"
+  date: null
+  sha: null
+  note: 重画 ch15 Transformer 前向、残差/LayerNorm 和 Pre-LN 层图：接通断开的输入输出，补全两条残差直通，改用直角/直线连线与实线箭头尾段，位置编码区分 PE 与 RoPE
+
+- version: "1.26.113"
+  date: null
+  sha: null
+  note: 图 15-1 方框间距加倍、箭头缩小一半，重排残差旁路和画布高度，改善纵向图表的呼吸感
+
+- version: "1.26.114"
+  date: null
+  sha: null
+  note: 重建 ch16 分词器与词表：补 ByteLevel BPE、真实 token/id、特殊 token 与 token 预算；重画 BPE/tokenizer 图并新增字符数 vs token 数图表
+
+- version: "1.26.115"
+  date: null
+  sha: null
+  note: 全站图表收敛检查：修正 KV Cache 单位、补齐 ch15 图号、增强 tokenizer 图表的自适应刻度
+
+- version: "1.26.116"
+  date: null
+  sha: null
+  note: 重画 ch9 计算图：前向蓝实线、反向红虚线，补 ∂L/∂x 分支和实线箭头尾段，修正图例颜色不一致
+
+- version: "1.26.117"
+  date: null
+  sha: null
+  note: 从头重画 ch9 计算图：矩形节点、蓝实线前向、红虚线反向，补全 ∂L/∂x、∂L/∂w 与完整链式公式
+
+- version: "1.26.118"
+  date: null
+  sha: null
+  note: 重画 ch23 图 23-1：画全 8 个专家，数学 token 选 top-2（专家 3/5），补权重输出、跳过路径与图例，修正原提示文字溢出
+
+- version: "1.26.119"
+  date: null
+  sha: null
+  note: 统一重建全站章节内联图：ch1/2/3/4/6/9/10/13/17/18/20/21/23/24 按新规范重画，修正 ch2 丢段、矩阵形状、箭头与标签重叠

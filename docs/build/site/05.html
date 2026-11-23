@@ -13,7 +13,7 @@
   <a class="brand" href="index.html">
     <strong>从零构建 MiniLLM-Lab</strong>
     <span>需求 · 设计 · 开发 · 测试 · 运行</span>
-    <em>v1.26.99</em>
+    <em>v1.26.119</em>
   </a>
   <ol class="nav">
   <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li class="active"><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
@@ -59,6 +59,10 @@
 </tr>
 </tbody>
 </table>
+<figure class="figure">
+  <img src="diagrams/gradient-descent.svg" alt="梯度下降沿损失曲面走向最低点，步长不同收敛轨迹也不同">
+  <figcaption>梯度下降：沿损失曲面走向最低点。步长过大会在底部来回震荡，过小则收敛缓慢——正好对应上表最后一行。</figcaption>
+</figure>
 <h2>梯度累积：等价性是可以证明的</h2>
 <p>显存不够时，把一个大 batch 拆成几个 micro batch，梯度累加后一次更新。关键在于
 <strong>loss 必须除以累积步数</strong>，否则梯度会被放大 N 倍。</p>
@@ -76,6 +80,10 @@ Lab 里会用 <code>torch.allclose</code> 直接比较两组梯度，差值小�
 <pre><code class="language-text">前 W 步：lr 从 0 线性升到 base_lr     —— 避免初期梯度方向不稳时迈大步
 之后    ：lr 从 base_lr 余弦降到 0.1×  —— 后期小步收敛
 </code></pre>
+<figure class="figure">
+  <img src="diagrams/design-lr-warmup.svg" alt="学习率曲线：先线性升到峰值，再按余弦缓慢衰减，第一步学习率为 0">
+  <figcaption>学习率曲线：前若干步线性升到 base_lr，随后按 cosine 衰减。图中标出了 step=0 时 lr=0 的坑——调用方要传 step+1，第一次更新才有步长。</figcaption>
+</figure>
 <p>注意一个实现细节：<code>step</code> 从 0 开始时 <code>lr</code> 也是 0，<strong>第一次更新会白跑</strong>。
 调用方要传 1 起步号（<code>step + 1</code>），或者把公式改成 <code>(step + 1) / warmup</code>。
 这个坑在本仓库里真实出现过，修完后第一次更新才有实际步长。</p>

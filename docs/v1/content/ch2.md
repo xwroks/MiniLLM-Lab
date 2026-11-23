@@ -28,114 +28,46 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:988px" viewBox="-16 0 732 180" role="img" aria-label="词向量的语义空间：意思相近的词在向量空间中距离更近" xmlns="http://www.w3.org/2000/svg">
-  <title>词向量语义空间</title>
-            <defs>
-              <marker id="arrow2a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#5A6172"/></marker>
-            </defs>
-            <line x1="50" y1="90" x2="680" y2="90" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow2a)"/>
-            <text x="700" y="80" text-anchor="end" fill="#5A6172" font-size="12">体型 →</text>
-            <!-- 金鱼 0.05 -->
-            <circle cx="82" cy="90" r="7" fill="#eab308"/>
-            <text x="82" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">金鱼</text>
-            <text x="82" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.05</text>
-            <!-- 鸟 0.15 -->
-            <circle cx="145" cy="90" r="7" fill="#22c55e"/>
-            <text x="145" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">鸟</text>
-            <text x="145" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.15</text>
-            <!-- 猫 0.25 / 兔子 0.26：两个点几乎重合，合并标注 -->
-            <circle cx="208" cy="90" r="7" fill="#3b82f6"/>
-            <circle cx="214" cy="90" r="7" fill="#a78bfa"/>
-            <text x="211" y="58" text-anchor="middle" fill="#1A1F2E" font-size="12">猫 / 兔子</text>
-            <text x="211" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.25 / 0.26</text>
-            <!-- 狗 0.45 -->
-            <circle cx="334" cy="90" r="7" fill="#f59e0b"/>
-            <text x="334" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">狗</text>
-            <text x="334" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.45</text>
-            <!-- 老虎 0.90 -->
-            <circle cx="617" cy="90" r="7" fill="#06b6d4"/>
-            <text x="617" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">老虎</text>
-            <text x="617" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.90</text>
-            <!-- 鲨鱼 0.95 -->
-            <circle cx="649" cy="90" r="7" fill="#ef4444"/>
-            <text x="649" y="65" text-anchor="middle" fill="#1A1F2E" font-size="12">鲨鱼</text>
-            <text x="649" y="115" text-anchor="middle" fill="#5A6172" font-size="10" font-family="Consolas, 'Courier New', monospace">0.95</text>
-            <!-- 距离标注 -->
-            <line x1="208" y1="140" x2="617" y2="140" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
-            <text x="412" y="158" text-anchor="middle" fill="#B91C1C" font-size="11">一维体型分差(猫,老虎) = |0.25 - 0.90| = 0.65</text>
-            <line x1="82" y1="140" x2="214" y2="140" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3"/>
-            <text x="148" y="172" text-anchor="middle" fill="#15803D" font-size="10">一维体型分差(金鱼,兔子) = |0.05 - 0.26| = 0.21</text>
-          </svg>
-          <p class="figure-caption"><strong>图 2-1</strong> 把 7 种动物压成一个「体型分」。金鱼、鸟在左端（小）；猫和兔子体型几乎一样（0.25 / 0.26）；鲨鱼、老虎在右端（大）。但只用一个维度有问题：猫和兔子体型接近却完全不同，鲨鱼和老虎体型也接近，但一个水生一个陆生</p>
-        </div>
+<svg style="max-width:900px" viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一维体型分：金鱼 0.05、鸟 0.15、猫 0.25、兔 0.26、狗 0.45、老虎 0.90、鲨鱼 0.95；猫和兔几乎重合">
+  <title>一维体型分：一个数字装不下丰富含义</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow-ch21-axis" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+  </defs>
+  <text x="40" y="30" font-size="14" font-weight="700" fill="#1A1F2E">一维体型分：一个数字装不下丰富含义</text>
+  <text x="40" y="52" font-size="12" fill="#5A6172">把 7 种动物压成一个「体型分」：0 = 很小，1 = 很大</text>
+  <line x1="90" y1="130" x2="840" y2="130" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow-ch21-axis)"/>
+  <text x="855" y="134" font-size="12" fill="#5A6172">体型分</text>
+  <circle cx="126" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="200" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="273" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="281" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="419" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="747" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="784" cy="130" r="7" fill="#3B82F6"/>
+  <text x="126" y="112" text-anchor="middle" font-size="12" fill="#1A1F2E">金鱼</text>
+  <text x="126" y="162" text-anchor="middle" font-size="12" fill="#5A6172">0.05</text>
+  <text x="200" y="112" text-anchor="middle" font-size="12" fill="#1A1F2E">鸟</text>
+  <text x="200" y="162" text-anchor="middle" font-size="12" fill="#5A6172">0.15</text>
+  <text x="277" y="112" text-anchor="middle" font-size="12" fill="#1A1F2E">猫 / 兔</text>
+  <text x="277" y="162" text-anchor="middle" font-size="12" fill="#5A6172">0.25 / 0.26</text>
+  <text x="419" y="112" text-anchor="middle" font-size="12" fill="#1A1F2E">狗</text>
+  <text x="419" y="162" text-anchor="middle" font-size="12" fill="#5A6172">0.45</text>
+  <text x="765" y="112" text-anchor="middle" font-size="12" fill="#1A1F2E">老虎 / 鲨鱼</text>
+  <text x="765" y="162" text-anchor="middle" font-size="12" fill="#5A6172">0.90 / 0.95</text>
+  <text x="450" y="220" text-anchor="middle" font-size="12" fill="#5A6172">猫 0.25 / 兔 0.26 几乎重合；猫和鲨鱼只差 0.70，但一个陆生一个水生——一个维度区分不了语义。</text>
+</svg>
+<p class="figure-caption"><strong>图 2-1</strong> 把 7 种动物压成一个「体型分」。金鱼、鸟在左端（小）；猫和兔子体型几乎一样（0.25 / 0.26）；鲨鱼、老虎在右端（大）——但一个维度装不下丰富含义。</p>
+</div>
 
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
-        
-
-        
 ### 开场问题
 
-        
 计算机只认识数字。你告诉它「猫」「老虎」「金鱼」「兔子」「鲨鱼」，它完全不知道这些词是什么意思，更不知道谁和谁更像。但大模型却能准确判断：「猫和老虎」的相似度远高于「猫和金鱼」，「兔子和猫」比「兔子和鲨鱼」更像——它是怎么做到的？
 
-        
 这个问题的答案，是整个大模型技术的基石。理解了它，你就理解了 AI 处理语言的最基本原理。
 
-        
 ### 最小方案：给每个词一个编号
 
-        
 最朴素的想法：给每个词编一个号。猫=1，老虎=2，狗=3，金鱼=4，兔子=5，鸟=6，鲨鱼=7。然后用编号差来表示相似度——差越小越像。
 
 <div class="callout callout-tip">
@@ -145,58 +77,69 @@ format: markdown
           <p style="margin:0">编号是人为指定的，换个顺序结论就变了。<strong>编号本身没有任何语义信息。</strong></p>
         </div>
 
-        
 ### 发现不足：一个数字装不下一个词的含义
 
-        
 一个词有很多属性：大小、凶猛程度、会不会飞、生活在水里还是陆地上、有没有毛、是不是哺乳动物……只用一个数字，根本表达不了这么多信息。
 
-        
 比如图 2-1 里，猫和兔子体型分几乎一样（0.25 vs 0.26），但一个猫科一个兔科，完全不同；鲨鱼和老虎体型分也接近（0.95 vs 0.90），但一个水生一个陆生。**只用一个维度，会把完全不同的东西混在一起。**
 
-        
 而且编号之间的「距离」没有意义——2 和 3 的差，跟「猫和老虎的相似度」没有任何关系。我们需要一种能同时表达多个特征的表示方法。
 
-        
 <div class="figure">
-<svg style="max-width:630px" viewBox="-16 0 467 320" role="img" aria-label="从词的编号到 one-hot 向量：离散编号转成稀疏的独热表示" xmlns="http://www.w3.org/2000/svg">
-  <title>从编号到 one-hot</title>
-            <defs>
-              <marker id="arrow2b" markerWidth="6" markerHeight="4" refX="5.5" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#5A6172"/></marker>
-            </defs>
-            <line x1="50" y1="270" x2="400" y2="270" stroke="#5A6172" stroke-width="0.75" marker-end="url(#arrow2b)"/>
-            <line x1="50" y1="270" x2="50" y2="25" stroke="#5A6172" stroke-width="0.75" marker-end="url(#arrow2b)"/>
-            <text x="435" y="275" text-anchor="end" fill="#5A6172" font-size="11">体型</text>
-            <text x="35" y="20" fill="#5A6172" font-size="11">凶猛度</text>
-            <!-- 猫 -->
-            <line x1="50" y1="270" x2="125" y2="222" stroke="#3b82f6" stroke-width="0.75"/>
-            <circle cx="125" cy="222" r="2.5" fill="#3b82f6"/>
-            <text x="135" y="217" fill="#1D4ED8" font-size="11">猫 (0.25, 0.20)</text>
-            <!-- 兔子 -->
-            <line x1="50" y1="270" x2="128" y2="258" stroke="#7C3AED" stroke-width="0.75"/>
-            <circle cx="128" cy="258" r="2.5" fill="#a78bfa"/>
-            <text x="138" y="282" fill="#6D28D9" font-size="11">兔 (0.26, 0.05)</text>
-            <!-- 狗 -->
-            <line x1="50" y1="270" x2="185" y2="150" stroke="#f59e0b" stroke-width="0.75"/>
-            <circle cx="185" cy="150" r="2.5" fill="#f59e0b"/>
-            <text x="195" y="145" fill="#B45309" font-size="11">狗 (0.45, 0.50)</text>
-            <!-- 老虎 -->
-            <line x1="50" y1="270" x2="320" y2="66" stroke="#06b6d4" stroke-width="0.75"/>
-            <circle cx="320" cy="66" r="2.5" fill="#06b6d4"/>
-            <text x="330" y="61" fill="#0E7490" font-size="11">老虎 (0.90, 0.85)</text>
-            <!-- 鲨鱼 -->
-            <line x1="50" y1="270" x2="335" y2="90" stroke="#ef4444" stroke-width="0.75"/>
-            <circle cx="335" cy="90" r="2.5" fill="#ef4444"/>
-            <text x="345" y="95" fill="#B91C1C" font-size="11">鲨鱼 (0.95, 0.75)</text>
-            <!-- 鸟 -->
-            <line x1="50" y1="270" x2="95" y2="246" stroke="#22c55e" stroke-width="0.75"/>
-            <circle cx="95" cy="246" r="2.5" fill="#22c55e"/>
-            <text x="105" y="240" fill="#15803D" font-size="11">鸟 (0.15, 0.10)</text>
-            <!-- 金鱼 -->
-            <line x1="50" y1="270" x2="65" y2="265" stroke="#eab308" stroke-width="0.75"/>
-            <circle cx="65" cy="265" r="2.5" fill="#eab308"/>
-            <text x="55" y="285" fill="#A16207" font-size="11">金鱼 (0.05, 0.02)</text>
-          </svg>
+<svg style="max-width:900px" viewBox="0 0 900 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="二维散点图：7 种动物在体型（横轴）与凶猛度（纵轴）上的位置；猫与兔体型几乎相同但凶猛度不同，老虎与鲨鱼位于右上角">
+  <title>二维向量：体型 × 凶猛度</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow-ch22-x" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+    <marker id="arrow-ch22-y" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+  </defs>
+  <text x="40" y="30" font-size="14" font-weight="700" fill="#1A1F2E">二维向量：体型 × 凶猛度</text>
+  <text x="40" y="52" font-size="12" fill="#5A6172">只画 4 维向量「大小, 凶猛, 会飞, 水生」的前两维；会飞、水生两维未展开。</text>
+  <line x1="272.5" y1="80" x2="272.5" y2="410" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="435" y1="80" x2="435" y2="410" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="597.5" y1="80" x2="597.5" y2="410" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="110" y1="325" x2="760" y2="325" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="110" y1="240" x2="760" y2="240" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="110" y1="155" x2="760" y2="155" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="96" y1="410" x2="780" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-x)"/>
+  <line x1="110" y1="410" x2="110" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-y)"/>
+  <line x1="110" y1="410" x2="110" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="272.5" y1="410" x2="272.5" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="435" y1="410" x2="435" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="597.5" y1="410" x2="597.5" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="760" y1="410" x2="760" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="410" x2="110" y2="410" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="325" x2="110" y2="325" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="240" x2="110" y2="240" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="155" x2="110" y2="155" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="80" x2="110" y2="80" stroke="#5A6172" stroke-width="1"/>
+  <text x="110" y="452" text-anchor="middle" font-size="12" fill="#5A6172">0</text>
+  <text x="272.5" y="452" text-anchor="middle" font-size="12" fill="#5A6172">0.25</text>
+  <text x="435" y="452" text-anchor="middle" font-size="12" fill="#5A6172">0.50</text>
+  <text x="597.5" y="452" text-anchor="middle" font-size="12" fill="#5A6172">0.75</text>
+  <text x="760" y="452" text-anchor="middle" font-size="12" fill="#5A6172">1.00</text>
+  <text x="98" y="414" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <text x="98" y="329" text-anchor="end" font-size="12" fill="#5A6172">0.25</text>
+  <text x="98" y="244" text-anchor="end" font-size="12" fill="#5A6172">0.50</text>
+  <text x="98" y="159" text-anchor="end" font-size="12" fill="#5A6172">0.75</text>
+  <text x="98" y="84" text-anchor="end" font-size="12" fill="#5A6172">1.00</text>
+  <text x="435" y="474" text-anchor="middle" font-size="12" fill="#5A6172">体型（0 = 小，1 = 大）</text>
+  <text x="54" y="240" text-anchor="middle" font-size="12" fill="#5A6172" transform="rotate(-90 54 240)">凶猛度</text>
+  <circle cx="142.5" cy="403.4" r="6" fill="#3B82F6"/>
+  <circle cx="207.5" cy="377.0" r="6" fill="#3B82F6"/>
+  <circle cx="272.5" cy="344.0" r="6" fill="#3B82F6"/>
+  <circle cx="279.0" cy="393.5" r="6" fill="#3B82F6"/>
+  <circle cx="402.5" cy="245.0" r="6" fill="#3B82F6"/>
+  <circle cx="695.0" cy="129.5" r="6" fill="#3B82F6"/>
+  <circle cx="727.5" cy="162.5" r="6" fill="#3B82F6"/>
+  <text x="154" y="401" text-anchor="start" font-size="12" fill="#1A1F2E">金鱼 (0.05, 0.02)</text>
+  <text x="150" y="356" text-anchor="start" font-size="12" fill="#1A1F2E">鸟 (0.15, 0.10)</text>
+  <text x="285" y="340" text-anchor="start" font-size="12" fill="#1A1F2E">猫 (0.25, 0.20)</text>
+  <text x="291" y="386" text-anchor="start" font-size="12" fill="#1A1F2E">兔 (0.26, 0.05)</text>
+  <text x="415" y="241" text-anchor="start" font-size="12" fill="#1A1F2E">狗 (0.45, 0.50)</text>
+  <text x="683" y="116" text-anchor="end" font-size="12" fill="#1A1F2E">老虎 (0.90, 0.85)</text>
+  <text x="740" y="167" text-anchor="start" font-size="12" fill="#1A1F2E">鲨鱼 (0.95, 0.75)</text>
+</svg>
           <p class="figure-caption"><strong>图 2-2</strong> 二维向量：7 种动物在「体型+凶猛度」坐标系中的位置。猫和兔子体型几乎一样，鸟、金鱼更小；狗在中间；老虎和鲨鱼在右上角，鲨鱼体型最大，老虎凶猛度最高</p>
         </div>
 

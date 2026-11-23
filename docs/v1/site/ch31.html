@@ -13,7 +13,7 @@
 <body data-chapter="ch31">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -94,10 +94,10 @@
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线，**没有** 量化推理 模块。本章用 <code>labs/28_quantization.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 39 章的流程补规格、实现与测试。</p>
 </div>
-<h2>开场问题</h2>
+<h3>开场问题</h3>
 <p>一个 7B 模型用 fp16 存权重就要约 14GB，还没算 KV Cache 和中间激活。如果只有 8GB 显存，能不能把权重压小？</p>
 <p>能，这就是量化：<strong>用更少的 bit 表示同一个数</strong>。但压小不是免费的——误差会进来，而且误差在离群值面前会被放大得很难看。</p>
-<h2>最小方案：把浮点数映射到整数</h2>
+<h3>最小方案：把浮点数映射到整数</h3>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/quantization-flow.svg" alt="量化与低比特推理：权重映射流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">fp16 权重 → scale + round → int8 / 4bit：用更小的权重换更低的显存</figcaption>
@@ -113,13 +113,16 @@ W_restored = W_int8 * scale      # 反量化
 <p>如果数值分布不对称（比如激活值全是正的），可以用<strong>非对称量化</strong>，多存一个零点：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
-<pre><code class="language-text">W_int8 = round(W / scale) + zero_point
+<pre><code class="language-text">scale = (max - min) / (2^b - 1)
+zero_point = round(-min / scale)                 # 取整到 [0, 2^b - 1]
+W_int8 = clip(round(W / scale) + zero_point, 0, 2^b - 1)
+W_restored = (W_int8 - zero_point) * scale
 </code></pre>
-</div><p>零点让映射区间可以平移，代价是多存一个参数、多一点计算。权重通常近似对称，所以常见做法仍是对称量化。</p>
-<h2>误差从哪来</h2>
+</div><p>零点把 <code>[min, max]</code> 平移到 <code>[0, 2^b-1]</code>：scale 由区间宽度决定，zero_point 让 0 落在格子里，量化后必须 <code>clip</code> 到合法范围，反量化时先减零点。代价是多存一个参数、多一点计算。权重通常近似对称，所以常见做法仍是对称量化（zero_point = 0）。</p>
+<h3>误差从哪来</h3>
 <p>量化误差有两个来源：</p>
 <ol>
-<li><strong>舍入误差</strong>：<code>round</code> 把连续值压到 256 个格子里，格子越粗误差越大——4bit 只有 16 个格子；</li>
+<li><strong>舍入误差</strong>：<code>round</code> 把连续值压到有限个格子里——int8 有 256 个可表示值、4bit 只有 16 个，格子越粗误差越大；</li>
 <li><strong>截断误差</strong>：超出 <code>±max</code> 的值被 <code>clamp</code> 掉，直接丢失。</li>
 </ol>
 <p>第二类更危险。假设一层权重里有一个 <code>+50</code> 的离群值，其余都在 <code>±0.5</code>：</p>
@@ -129,7 +132,7 @@ W_restored = W_int8 * scale      # 反量化
 正常权重 0.3 / 0.39 ≈ 0.77 → round 成 1 → 反量化 0.39
 </code></pre>
 </div><p>正常值几乎全被压成 0 或 ±0.39，这一层基本废了。<strong>离群值撑大 scale，把所有正常值挤到格子边缘</strong>——这就是量化最核心的矛盾。</p>
-<h2>粒度：把离群值关进小房间</h2>
+<h3>粒度：把离群值关进小房间</h3>
 <ul>
 <li><strong>per-tensor</strong>：整个张量一个 scale，最简单，最怕离群值；</li>
 <li><strong>per-channel</strong>：每个输出通道一个 scale，离群通道不再影响别人；</li>
@@ -143,7 +146,7 @@ per-channel int8: 1 byte/参数 + 4 bytes × 行数
 group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </code></pre>
 </div><p>组太小，scale 开销会吃掉收益。lab 里 8,192 个参数、group=32 时，存储从 8.0 KiB 涨到 9.0 KiB——精度换来的空间还没省下来。4bit 时这个权衡更明显：group=32 通常是甜点，再细就得不偿失。</p>
-<h2>校准：scale 不能拍脑袋</h2>
+<h3>校准：scale 不能拍脑袋</h3>
 <p>权重的 <code>max(|W|)</code> 可以直接算，激活值的范围却依赖输入。所以激活量化需要<strong>校准集</strong>：</p>
 <ol>
 <li>取 100–500 条有代表性的真实输入；</li>
@@ -152,7 +155,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li>用校准集之外的样本验证误差。</li>
 </ol>
 <p>用 min-max 容易被极端值带偏；用百分位会截断少量尾部值，反而更稳。校准集分布和线上不一致，是量化后效果骤降的常见原因。</p>
-<h2>显存账：权重只是第一项</h2>
+<h3>显存账：权重只是第一项</h3>
 <p>7B 模型按参数量估算：</p>
 <table>
 <thead>
@@ -166,25 +169,26 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <tr>
 <td>fp32</td>
 <td style="text-align:right">4</td>
-<td style="text-align:right">26 GB</td>
+<td style="text-align:right">28 GB</td>
 </tr>
 <tr>
 <td>fp16</td>
 <td style="text-align:right">2</td>
-<td style="text-align:right">13 GB</td>
+<td style="text-align:right">14 GB</td>
 </tr>
 <tr>
 <td>int8</td>
 <td style="text-align:right">1</td>
-<td style="text-align:right">6.5 GB</td>
+<td style="text-align:right">7 GB</td>
 </tr>
 <tr>
 <td>4bit</td>
 <td style="text-align:right">0.5</td>
-<td style="text-align:right">3.3 GB</td>
+<td style="text-align:right">3.5 GB</td>
 </tr>
 </tbody>
 </table>
+<p>注：表中按十进制 GB 计，与第 22 章同一口径；若按 GiB，fp16 约为 13 GiB。</p>
 <p>但推理时还有 KV Cache：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -192,14 +196,14 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </code></pre>
 </div><p>以 32 层、32 头、head_dim=128、序列 4096、batch=1、fp16 为例，约 <strong>2.1GB</strong>。上下文翻倍，它就翻倍；并发翻倍，它也翻倍。</p>
 <p>所以“4bit 权重 3.3GB，8GB 卡能不能跑”取决于上下文和并发，而不是只看权重。KV Cache 量化（把缓存压到 int8）省的就是这一块。</p>
-<h2>权重、激活、缓存是三件事</h2>
+<h3>权重、激活、缓存是三件事</h3>
 <ul>
 <li><strong>W4A16</strong>：权重 4bit，激活 fp16。最常见的推理方案，实现简单，精度损失小；</li>
 <li><strong>W8A8</strong>：权重和激活都 8bit，需要校准，速度和显存都更好，但精度风险更高；</li>
 <li><strong>KV Cache 量化</strong>：只压缓存，长上下文收益最大。</li>
 </ul>
 <p>它们可以叠加，但误差也会叠加。上线前必须用同一套评估集比较量化前后的任务指标，而不是只看困惑度。</p>
-<h2>跑起来</h2>
+<h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/28_quantization.py
@@ -212,7 +216,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li>4bit 的 <code>max_error</code> 为什么比 8bit 大一个量级？</li>
 <li>group_size 从 16 加到 128，误差怎么变？存储怎么变？</li>
 </ol>
-<h2>代码精读：28_quantization.py 核心</h2>
+<h3>代码精读：28_quantization.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">qmax</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="n">bits</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
@@ -234,9 +238,9 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <figure class="chart-figure" data-chart="quantize-grid" data-fallback="diagrams/quantize-grid.svg">
   <div class="chart-stage" role="img" aria-label="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></div>
   <noscript><img src="diagrams/quantize-grid.svg" alt="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></noscript>
-  <figcaption>图 31-1　量化格点：8bit 有 255 个格点、4bit 只有 15 个；离群值撑大 scale 后，普通权重被压进同一个格点。</figcaption>
+  <figcaption>图 31-1　量化格点：8bit 有 256 个可表示值（255 段间隔）、4bit 只有 16 个（15 段间隔）；离群值撑大 scale 后，普通权重被压进同一个格点。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">fp32_kib</th><td>32</td></tr></tbody></table></details></figure>
-<h3>交互演示：量化格点与离群值</h3>
+<h4>交互演示：量化格点与离群值</h4>
 <p><a href="demos/quantize.html">打开量化格点演示 →</a></p>
 <p>拖动位数与离群值滑块，直接看 scale、最大误差与「正常值还能用几个格子」怎么变。</p>
 <h2>常见错误</h2>

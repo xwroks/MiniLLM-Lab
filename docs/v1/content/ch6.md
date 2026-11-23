@@ -28,37 +28,45 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:817px" viewBox="-16 0 605 220" role="img" aria-label="神经元：输入加权求和后经过激活函数产生输出" xmlns="http://www.w3.org/2000/svg">
-  <title>单个神经元</title>
-            <defs>
-              <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
-            </defs>
-            <circle cx="80" cy="50" r="18" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="55" text-anchor="middle" fill="#1D4ED8" font-size="12">x1</text>
-            <circle cx="80" cy="110" r="18" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="115" text-anchor="middle" fill="#1D4ED8" font-size="12">x2</text>
-            <circle cx="80" cy="170" r="18" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="175" text-anchor="middle" fill="#1D4ED8" font-size="12">x3</text>
-            <text x="140" y="45" fill="#B45309" font-size="11">w1</text>
-            <text x="140" y="105" fill="#B45309" font-size="11">w2</text>
-            <text x="140" y="165" fill="#B45309" font-size="11">w3</text>
-            <line x1="98" y1="50" x2="260" y2="100" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <line x1="98" y1="110" x2="260" y2="105" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <line x1="98" y1="170" x2="260" y2="115" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <circle cx="300" cy="110" r="35" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
-            <text x="300" y="100" text-anchor="middle" fill="#4338CA" font-size="11">Σ加权</text>
-            <text x="300" y="118" text-anchor="middle" fill="#4338CA" font-size="11">+b</text>
-            <text x="300" y="135" text-anchor="middle" fill="#5A6172" font-size="9">z=Σwx+b</text>
-            <line x1="335" y1="110" x2="395" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <text x="365" y="100" text-anchor="middle" fill="#5A6172" font-size="10">激活</text>
-            <rect x="395" y="85" width="70" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
-            <text x="430" y="105" text-anchor="middle" fill="#0E7490" font-size="11">f(z)</text>
-            <text x="430" y="122" text-anchor="middle" fill="#5A6172" font-size="9">激活函数</text>
-            <line x1="465" y1="110" x2="530" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow6)"/>
-            <circle cx="555" cy="110" r="18" fill="#F0FDF4" stroke="#22c55e" stroke-width="2"/>
-            <text x="555" y="115" text-anchor="middle" fill="#15803D" font-size="12">y</text>
-            <text x="300" y="195" text-anchor="middle" fill="#5A6172" font-size="11">输出 y = f(w1·x1 + w2·x2 + w3·x3 + b)</text>
-          </svg>
+<svg style="max-width:1000px" viewBox="0 0 1000 400" role="img" aria-label="一个神经元：输入 x1、x2、x3 分别乘权重 w1、w2、w3 后求和并加偏置 b 得到 z，再经过激活函数 f 得到输出 y" xmlns="http://www.w3.org/2000/svg">
+  <title>一个神经元：加权求和 + 偏置 → 激活 → 输出</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="500" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">一个神经元：加权求和 → 加偏置 → 激活 → 输出</text>
+  <rect x="50" y="90" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="110" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">x₁</text>
+  <text x="110" y="133" text-anchor="middle" font-size="12" fill="#5A6172">输入特征</text>
+  <rect x="50" y="170" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="110" y="193" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">x₂</text>
+  <text x="110" y="213" text-anchor="middle" font-size="12" fill="#5A6172">输入特征</text>
+  <rect x="50" y="250" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="110" y="273" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">x₃</text>
+  <text x="110" y="293" text-anchor="middle" font-size="12" fill="#5A6172">输入特征</text>
+  <line x1="170" y1="116" x2="300" y2="170" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <line x1="170" y1="196" x2="300" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <line x1="170" y1="276" x2="300" y2="230" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <text x="235" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">w₁</text>
+  <text x="235" y="184" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">w₂</text>
+  <text x="235" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">w₃</text>
+  <rect x="300" y="145" width="220" height="110" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="410" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">z = Σ wᵢxᵢ + b</text>
+  <text x="410" y="207" text-anchor="middle" font-size="12" fill="#5A6172">加权求和 + 偏置</text>
+  <text x="410" y="231" text-anchor="middle" font-size="12" fill="#5A6172">（线性部分）</text>
+  <line x1="520" y1="200" x2="600" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <text x="560" y="187" text-anchor="middle" font-size="12" fill="#5A6172">z</text>
+  <rect x="600" y="155" width="150" height="90" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="675" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">f(·)</text>
+  <text x="675" y="215" text-anchor="middle" font-size="12" fill="#5A6172">激活函数</text>
+  <line x1="750" y1="200" x2="830" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <text x="790" y="187" text-anchor="middle" font-size="12" fill="#5A6172">y = f(z)</text>
+  <rect x="830" y="170" width="110" height="60" rx="10" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="885" y="197" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y</text>
+  <text x="885" y="217" text-anchor="middle" font-size="12" fill="#5A6172">输出</text>
+  <text x="500" y="348" text-anchor="middle" font-size="13" fill="#1A1F2E">z = Σᵢ wᵢxᵢ + b，y = f(z)</text>
+  <text x="500" y="374" text-anchor="middle" font-size="12" fill="#5A6172">w 与 b 是这一神经元中可学习的参数</text>
+</svg>
           <p class="figure-caption"><strong>图 6-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
         </div>
         

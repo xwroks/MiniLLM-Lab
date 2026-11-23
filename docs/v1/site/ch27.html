@@ -13,7 +13,7 @@
 <body data-chapter="ch27">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -94,10 +94,10 @@
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线，**没有** LoRA 模块。本章用 <code>labs/24_lora.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 39 章的流程补规格、实现与测试。</p>
 </div>
-<h2>开场问题</h2>
+<h3>开场问题</h3>
 <p>全量 SFT 到底贵在哪？拿一个 7B 模型算一笔账：fp16 权重 14GB，梯度 14GB，Adam 的一阶、二阶动量各 28GB，合计 <strong>84GB</strong>，还没算中间激活。单张 80GB 卡都很紧张。</p>
 <p>但如果你只是想教模型一种回答风格、一套领域术语，真的需要改动全部 70 亿个参数吗？LoRA 的答案是：<strong>不需要，改动量本身是低秩的。</strong></p>
-<h2>最小方案：冻结底座，只学一个低秩修正</h2>
+<h3>最小方案：冻结底座，只学一个低秩修正</h3>
 <p>LoRA（Low-Rank Adaptation）把微调带来的权重变化写成两个小矩阵的乘积：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -109,10 +109,10 @@
 <li><code>r</code> 是秩，通常取 4–64，远小于 <code>in_features</code>。</li>
 </ul>
 <p>训练时只更新 <code>A</code>、<code>B</code>。<code>B</code> 初始化为全 0，所以训练第一步 <code>B @ A = 0</code>，模型输出和原模型完全一致——这叫<strong>零初始化</strong>，保证微调不会一上来就破坏底座能力。</p>
-<h3>为什么可以假设“改动是低秩的”</h3>
+<h4>为什么可以假设“改动是低秩的”</h4>
 <p>微调通常只改变模型行为的一小部分：语气、格式、领域词汇。这些变化不需要动用整个高维空间，用几十维的子空间就能表达。秩 <code>r</code> 就是给这个子空间留的宽度。</p>
 <p>这个假设不成立时（例如要教模型一门全新语言，或做大规模能力注入），LoRA 会欠拟合——loss 降不下去，评估集也上不去。这时要么加 rank、加 target_modules，要么回到全量微调。</p>
-<h2>参数量怎么算</h2>
+<h3>参数量怎么算</h3>
 <p>一层 <code>4096 × 4096</code> 的线性层：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -126,15 +126,15 @@ LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
 <img src="diagrams/lora-adapter.svg" alt="LoRA 结构：冻结原权重，只训练 A、B 两个小矩阵" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">左：全量 SFT 的显存账；右：LoRA 只训练 A、B 两个小矩阵，其余全部冻结</figcaption>
         </figure>
-<h2>rank、alpha、target_modules 怎么选</h2>
-<h3>rank</h3>
+<h3>rank、alpha、target_modules 怎么选</h3>
+<h4>rank</h4>
 <ul>
 <li><code>r=4–8</code>：风格、格式、简单术语，够用且最省；</li>
 <li><code>r=16–32</code>：领域知识、复杂指令遵循；</li>
 <li><code>r=64+</code>：接近全量微调的能力，但参数量优势开始变小。</li>
 </ul>
 <p>rank 不是越大越好。判断标准是<strong>评估集</strong>，不是训练 loss——rank 太大时训练 loss 会继续降，评估分数却可能因为过拟合而下降。</p>
-<h3>alpha</h3>
+<h4>alpha</h4>
 <p>真正起作用的是缩放系数 <code>alpha / r</code>：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -142,14 +142,14 @@ LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
 alpha = 16, r = 64  → scale = 0.25
 </code></pre>
 </div><p>所以常见做法是 <code>alpha = 2r</code>（8/16、16/32、32/64），让 rank 变化时更新幅度大致不变。如果你固定 <code>alpha=16</code> 却把 <code>r</code> 从 8 调到 64，等效学习率会掉到原来的 1/8，看起来就像“大 rank 没用”——这其实是缩放 bug，不是 LoRA 的结论。</p>
-<h3>target_modules</h3>
+<h4>target_modules</h4>
 <ul>
 <li>只挂 <code>q</code>、<code>v</code>（原论文做法）：参数最少，适合风格微调；</li>
 <li>挂 <code>q/k/v/o</code> + FFN 的 <code>gate/up/down</code>：表达能力强，参数约多 3–5 倍；</li>
 <li>全挂所有线性层：接近全量微调的效果，也接近它的显存开销。</li>
 </ul>
 <p>经验顺序是：先 <code>q/v</code>，不够再加 <code>o</code> 和 FFN，最后才考虑加 rank。<strong>加模块通常比加 rank 更划算</strong>，因为 FFN 承载了大量事实知识。</p>
-<h2>训练与部署</h2>
+<h3>训练与部署</h3>
 <ul>
 <li><strong>学习率</strong>：LoRA 常用 <code>1e-4</code>–<code>2e-4</code>，比全量微调大一个量级，因为可训练参数少；</li>
 <li><strong>epoch</strong>：1–3 轮，和 SFT 一样容易过拟合；</li>
@@ -157,10 +157,10 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong>合并</strong>：推理前把 <code>W + scale·B@A</code> 算回一个矩阵，<strong>没有额外延迟</strong>，但一个底座只能带一个 adapter；</li>
 <li><strong>不合并</strong>：多租户场景下按请求切换 adapter，灵活但多一点计算。</li>
 </ul>
-<h3>QLoRA 又是什么</h3>
+<h4>QLoRA 又是什么</h4>
 <p>QLoRA 在 LoRA 基础上把<strong>冻结的底座</strong>量化到 4bit（NF4），再加双重量化和分页优化器。它省的是底座存储，不改变“只训练低秩增量”的核心。7B 模型 4bit 底座约 3.5GB，配合 LoRA，一张 8–12GB 的消费卡就能跑小 batch 微调。</p>
 <p>注意：QLoRA 的训练速度通常比 fp16 LoRA 慢，因为每次前向都要反量化。它换的是<strong>显存</strong>，不是速度。</p>
-<h2>跑起来</h2>
+<h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/24_lora.py
@@ -171,7 +171,7 @@ alpha = 16, r = 64  → scale = 0.25
 <li><code>step=0</code> 时的 loss 是多少？为什么它等于“底座原样输出”的误差？</li>
 <li>只更新 A/B，loss 能降多少？降不下去说明什么？</li>
 </ol>
-<h2>代码精读：24_lora.py 核心</h2>
+<h3>代码精读：24_lora.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">class</span><span class="w"> </span><span class="nc">LoRALinear</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
@@ -201,7 +201,7 @@ alpha = 16, r = 64  → scale = 0.25
 <figure class="chart-figure" data-chart="rank-ladder" data-fallback="diagrams/rank-ladder.svg">
   <div class="chart-stage" role="img" aria-label="LoRA 的 rank 阶梯：r=4/8/16 对应 0.2%/0.4%/0.8%，r=32/64 已超过 1%"></div>
   <noscript><img src="diagrams/rank-ladder.svg" alt="LoRA 的 rank 阶梯：r=4/8/16 对应 0.2%/0.4%/0.8%，r=32/64 已超过 1%"></noscript>
-  <figcaption>图 27-1　LoRA 的 rank 阶梯：底座 4096×4096 共 16781312 个参数一动不动，rank=4 只要 32768 个（0.1953%），rank=64 是 524288 个（3.1242%）。</figcaption>
+  <figcaption>图 27-1　LoRA 的 rank 阶梯：底座 4096×4096 + 4096 bias 共 16781312 个参数一动不动，rank=4 只要 32768 个（0.1953%），rank=64 是 524288 个（3.1242%）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">base_params</th><td>16781312</td></tr><tr><th scope="row">in_features</th><td>4096</td></tr><tr><th scope="row">out_features</th><td>4096</td></tr><tr><th scope="row">toy_base_params</th><td>4160</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>

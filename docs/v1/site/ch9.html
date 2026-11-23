@@ -13,7 +13,7 @@
 <body data-chapter="ch9">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,36 +91,49 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用链式法则手推一个两层网络的梯度</li><li>能解释为什么前向要保存中间激活，代价是什么</li><li>能说清反向传播（backward）、参数更新（step）和梯度清零（zero_grad）各自做什么，以及不清零会怎样</li></ul></div><div class="figure">
-<svg style="max-width:779px" viewBox="-16 0 577 220" role="img" aria-label="计算图与反向传播：前向计算输出与损失，反向用链式法则把梯度逐层传回" xmlns="http://www.w3.org/2000/svg">
-  <title>计算图与反向传播</title>
-            <defs>
-              <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
-              <marker id="arrow9r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker>
-            </defs>
-            <circle cx="80" cy="60" r="20" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="65" text-anchor="middle" fill="#1D4ED8" font-size="12">x</text>
-            <circle cx="80" cy="160" r="20" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2"/>
-            <text x="80" y="165" text-anchor="middle" fill="#1D4ED8" font-size="12">w</text>
-            <circle cx="220" cy="110" r="25" fill="#EEF2FF" stroke="#6366F1" stroke-width="2"/>
-            <text x="220" y="108" text-anchor="middle" fill="#4338CA" font-size="11">乘法</text>
-            <text x="220" y="125" text-anchor="middle" fill="#5A6172" font-size="9">z=x·w</text>
-            <circle cx="380" cy="110" r="25" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2"/>
-            <text x="380" y="108" text-anchor="middle" fill="#0E7490" font-size="11">激活</text>
-            <text x="380" y="125" text-anchor="middle" fill="#5A6172" font-size="9">y=f(z)</text>
-            <circle cx="520" cy="110" r="25" fill="#FEF2F2" stroke="#ef4444" stroke-width="2"/>
-            <text x="520" y="108" text-anchor="middle" fill="#B91C1C" font-size="11">损失</text>
-            <text x="520" y="125" text-anchor="middle" fill="#5A6172" font-size="9">L=(y-t)²</text>
-            <line x1="100" y1="65" x2="195" y2="100" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <line x1="100" y1="155" x2="195" y2="120" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <line x1="245" y1="110" x2="355" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <line x1="405" y1="110" x2="495" y2="110" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow9)"/>
-            <path d="M 505.7 130.5 L 505.7 170 L 394.3 170 L 394.3 130.5" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
-            <path d="M 365.7 130.5 L 365.7 170 L 234.3 170 L 234.3 130.5" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
-            <path d="M 205.7 130.5 L 205.7 175 L 93.2 175" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow9r)"/>
-            <text x="300" y="200" text-anchor="middle" fill="#5A6172" font-size="11">前向传播（蓝）：x→z→y→L &#160;&#160; 反向传播（红虚线）：∂L/∂w 逐层传回</text>
-          </svg>
-          <p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向算输出和损失，反向用链式法则把梯度逐层传回，更新每个参数</p>
-        </div>
+<svg style="max-width:900px" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="计算图与反向传播：蓝色实线是前向 x、w 到 z、y、L；红色虚线是反向梯度 ∂L/∂y、∂L/∂z、∂L/∂x、∂L/∂w">
+  <title>计算图与反向传播：前向蓝色实线，反向红色虚线</title>
+  <defs>
+    <marker id="arrow9" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+    <marker id="arrow9r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#EF4444"/></marker>
+  </defs>
+  <rect x="60" y="70" width="110" height="50" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="115" y="91" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">输入 x</text>
+  <text x="115" y="108" text-anchor="middle" font-size="12" fill="#5A6172">标量</text>
+  <rect x="60" y="190" width="110" height="50" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="115" y="211" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">参数 w</text>
+  <text x="115" y="228" text-anchor="middle" font-size="12" fill="#5A6172">可训练</text>
+  <rect x="270" y="115" width="140" height="70" rx="9" fill="#E0E7FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="340" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">乘法</text>
+  <text x="340" y="162" text-anchor="middle" font-size="12" fill="#5A6172">z = x · w</text>
+  <rect x="470" y="115" width="130" height="70" rx="9" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2"/>
+  <text x="535" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">激活</text>
+  <text x="535" y="162" text-anchor="middle" font-size="12" fill="#5A6172">y = f(z)</text>
+  <rect x="660" y="115" width="150" height="70" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+  <text x="735" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">损失</text>
+  <text x="735" y="162" text-anchor="middle" font-size="12" fill="#5A6172">L = (y − t)²</text>
+  <line x1="170" y1="95" x2="270" y2="135" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
+  <line x1="170" y1="215" x2="270" y2="165" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
+  <line x1="410" y1="150" x2="470" y2="150" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
+  <line x1="600" y1="150" x2="660" y2="150" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
+  <path d="M 735 185 L 735 250 L 535 250 L 535 192" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <line x1="535" y1="192" x2="535" y2="185" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)"/>
+  <text x="650" y="240" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂y = 2(y−t)</text>
+  <path d="M 535 185 L 535 290 L 340 290 L 340 192" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <line x1="340" y1="192" x2="340" y2="185" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)"/>
+  <text x="445" y="280" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂z = ∂L/∂y · f′(z)</text>
+  <path d="M 340 185 L 340 330 L 115 330 L 115 247" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <line x1="115" y1="247" x2="115" y2="240" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)"/>
+  <text x="225" y="320" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂w = ∂L/∂z · x</text>
+  <path d="M 320 115 L 320 40 L 115 40 L 115 62" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <line x1="115" y1="62" x2="115" y2="70" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)"/>
+  <text x="225" y="30" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂x = ∂L/∂z · w</text>
+  <text x="220" y="382" text-anchor="middle" font-size="13" fill="#3B82F6">蓝色实线：前向数据流</text>
+  <text x="500" y="382" text-anchor="middle" font-size="13" fill="#DC2626">红色虚线：反向梯度流</text>
+  <text x="450" y="402" text-anchor="middle" font-size="12" fill="#5A6172">x 不是可训练参数，但 ∂L/∂x 仍会继续往前传</text>
+</svg>
+<p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向用蓝色实线算出 z、y、L；反向用红色虚线把 ∂L/∂y、∂L/∂z、∂L/∂x、∂L/∂w 逐层传回。x 不是可训练参数，但它的梯度仍会被继续往前传。</p>
+</div>
 <h3>开场问题</h3>
 <p>梯度下降需要知道每个参数的梯度——损失对这个参数的偏导数。但神经网络有几百万个参数，层层嵌套，怎么高效地算出所有梯度？一个输出层的错误，怎么「反推」到第一层的某个权重，告诉它该负多大责任？</p>
 <h3>最小方案：每个参数都手动算偏导</h3>

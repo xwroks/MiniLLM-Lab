@@ -13,7 +13,7 @@
 <body data-chapter="ch20">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,24 +91,32 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">20 · 训练与推理</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><div class="figure">
-<svg style="max-width:718px" viewBox="34 0 532 200" role="img" aria-label="分词与词表：文本切成 token 再映射为整数编号" xmlns="http://www.w3.org/2000/svg"><style>
-  <title>分词与词表</title>
-@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
-</style>
-            <rect x="200" y="20" width="200" height="40" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
-            <text x="300" y="45" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">问题：1+1等于几？</text>
-            <line x1="250" y1="60" x2="150" y2="90" stroke="#5A6172" stroke-width="1.5"/>
-            <line x1="350" y1="60" x2="450" y2="90" stroke="#5A6172" stroke-width="1.5"/>
-            <rect x="50" y="90" width="200" height="70" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="2" class="stageIn" style="animation-delay:0.18s"/>
-            <text x="150" y="115" text-anchor="middle" fill="#15803D" font-size="12" font-weight="bold">Chosen（人类更喜欢）</text>
-            <text x="150" y="138" text-anchor="middle" fill="#1A1F2E" font-size="11">1+1等于2。</text>
-            <text x="150" y="153" text-anchor="middle" fill="#5A6172" font-size="10">简洁、直接、正确</text>
-            <rect x="350" y="90" width="200" height="70" rx="6" fill="#FEF2F2" stroke="#ef4444" stroke-width="2" class="stageIn" style="animation-delay:0.36s"/>
-            <text x="450" y="115" text-anchor="middle" fill="#B91C1C" font-size="12" font-weight="bold">Rejected（人类不喜欢）</text>
-            <text x="450" y="138" text-anchor="middle" fill="#1A1F2E" font-size="11">1+1是一个基础的数学问题...</text>
-            <text x="450" y="153" text-anchor="middle" fill="#5A6172" font-size="10">啰嗦、不直接</text>
-            <text x="300" y="185" text-anchor="middle" fill="#5A6172" font-size="11">DPO：让模型增加Chosen的概率，减少Rejected的概率，一个损失函数搞定</text>
-          </svg>
+<svg style="max-width:1040px" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DPO 偏好对：问题 1+1=？ 分出 Chosen（简洁正确，1+1=2。）和 Rejected（啰嗦）；DPO 提高 Chosen 的概率、降低 Rejected 的概率">
+  <title>DPO 偏好对：同一个问题的 Chosen 与 Rejected 回答</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow20" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="40" font-size="12" fill="#5A6172">同一个 prompt 的两条回答，由人类标出更喜欢哪条</text>
+  <rect x="390" y="56" width="260" height="68" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="520" y="87" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">问题：1 + 1 = ？</text>
+  <text x="520" y="108" text-anchor="middle" font-size="12" fill="#5A6172">同一个 prompt</text>
+  <line x1="520" y1="124" x2="520" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
+  <line x1="330" y1="148" x2="710" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
+  <line x1="330" y1="148" x2="330" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
+  <line x1="710" y1="148" x2="710" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
+  <rect x="180" y="208" width="300" height="132" rx="9" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="330" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="#15803D">Chosen（更受偏好）</text>
+  <text x="330" y="272" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">1+1=2。</text>
+  <text x="330" y="302" text-anchor="middle" font-size="12" fill="#5A6172">简洁、直接、正确</text>
+  <rect x="560" y="208" width="300" height="132" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+  <text x="710" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">Rejected（不被偏好）</text>
+  <text x="710" y="266" text-anchor="middle" font-size="12" fill="#1A1F2E">1+1=2。这是一个基础的数学问题，</text>
+  <text x="710" y="284" text-anchor="middle" font-size="12" fill="#1A1F2E">在十进制下……</text>
+  <text x="710" y="308" text-anchor="middle" font-size="12" fill="#5A6172">啰嗦、绕弯子</text>
+  <rect x="190" y="366" width="660" height="56" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="520" y="400" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">DPO：提高 Chosen 概率 ↑，降低 Rejected 概率 ↓</text>
+</svg>
           <p class="figure-caption"><strong>图 20-1</strong> DPO偏好对：同一个问题，人类更喜欢的回答（Chosen）和不喜欢的回答（Rejected），让模型学会偏好</p>
         </div>
 <h3>开场问题</h3>

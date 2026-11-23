@@ -363,6 +363,35 @@ def test_bump_version_syncs_every_version_location(tmp_path, monkeypatch):
         raise AssertionError("非法版本号应当被拒绝")
 
 
+def test_bump_version_creates_missing_changelog_section(tmp_path, monkeypatch):
+    """insert_changelog_entry 必须给不存在的版本新建小节，而不是挤进旧版本标题下。"""
+    import importlib.util
+
+    module_path = TUTORIAL / "bump_version.py"
+    spec = importlib.util.spec_from_file_location("v1_bump_new_section", module_path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(
+        "# 更新日志\n\n## [1.2.3] - 2020-01-01\n\n### 变更\n\n- 旧条目\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "CHANGELOG", changelog)
+
+    assert module.insert_changelog_entry("1.2.4", "新功能") is True
+    text = changelog.read_text(encoding="utf-8")
+    assert "## [1.2.4] - " in text
+    assert "### 变更" in text
+    assert "- 新功能" in text
+    assert text.index("## [1.2.4]") < text.index("## [1.2.3]"), "新版本须排在旧版本之前"
+
+    # 重复登记同一条说明应跳过，不产生两条
+    assert module.insert_changelog_entry("1.2.4", "新功能") is False
+    assert changelog.read_text(encoding="utf-8").count("- 新功能") == 1
+
+
 def test_git_tag_matches_tutorial_version_when_present():
     version = read(TUTORIAL / "VERSION").strip()
     result = subprocess.run(

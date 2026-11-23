@@ -36,6 +36,11 @@ zero_grad → forward → loss → backward → clip → step → zero_grad
 | 梯度裁剪 | 偶发的大梯度把参数打飞，恢复不了 |
 | `scheduler.step()` | 学习率不衰减，后期一直在最优点附近震荡 |
 
+<figure class="figure">
+  <img src="../../diagrams/gradient-descent.svg" alt="梯度下降沿损失曲面走向最低点，步长不同收敛轨迹也不同">
+  <figcaption>梯度下降：沿损失曲面走向最低点。步长过大会在底部来回震荡，过小则收敛缓慢——正好对应上表最后一行。</figcaption>
+</figure>
+
 ## 梯度累积：等价性是可以证明的
 
 显存不够时，把一个大 batch 拆成几个 micro batch，梯度累加后一次更新。关键在于
@@ -61,6 +66,11 @@ Lab 里会用 `torch.allclose` 直接比较两组梯度，差值小于 1e-6。
 前 W 步：lr 从 0 线性升到 base_lr     —— 避免初期梯度方向不稳时迈大步
 之后    ：lr 从 base_lr 余弦降到 0.1×  —— 后期小步收敛
 ```
+
+<figure class="figure">
+  <img src="../../diagrams/design-lr-warmup.svg" alt="学习率曲线：先线性升到峰值，再按余弦缓慢衰减，第一步学习率为 0">
+  <figcaption>学习率曲线：前若干步线性升到 base_lr，随后按 cosine 衰减。图中标出了 step=0 时 lr=0 的坑——调用方要传 step+1，第一次更新才有步长。</figcaption>
+</figure>
 
 注意一个实现细节：`step` 从 0 开始时 `lr` 也是 0，**第一次更新会白跑**。
 调用方要传 1 起步号（`step + 1`），或者把公式改成 `(step + 1) / warmup`。

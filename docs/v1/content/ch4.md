@@ -30,43 +30,70 @@ format: markdown
 
         
 <div class="figure">
-<svg style="max-width:907px" viewBox="-16 0 672 275" role="img" aria-label="梯度下降在损失函数曲面上沿负梯度方向逐步走向最低点" xmlns="http://www.w3.org/2000/svg">
-  <title>梯度下降示意</title>
-            <defs>
-              <marker id="arrow4" markerWidth="6" markerHeight="4" refX="5.25" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#f59e0b"/></marker>
-            </defs>
-            <style>
-              .path{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 2.2s ease-out forwards}
-              @keyframes draw {to{stroke-dashoffset:0;}}
-              @media (prefers-reduced-motion: reduce){
-                .path,.step{animation:none;stroke-dashoffset:0;opacity:1;}
-              }
-</style>
-            <!-- 单峰凸抛物线：谷底在 (300,200)，y 越大 = loss 越小 -->
-            <path class="path" d="M 60 40 Q 300 360 540 40" fill="none" stroke="#5A6172" stroke-width="1.5"/>
-            <text x="640" y="40" text-anchor="end" fill="#5A6172" font-size="12">Loss（误差）</text>
-            <text x="640" y="235" text-anchor="end" fill="#5A6172" font-size="12">参数值 →</text>
-            <line x1="50" y1="220" x2="560" y2="220" stroke="#5A6172" stroke-width="0.75"/>
-            <g class="step" style=";animation-delay:0s">
-              <circle cx="120" cy="105" r="3.5" fill="#3b82f6"/>
-              <text x="120" y="90" text-anchor="middle" fill="#1D4ED8" font-size="11">起点</text>
-            </g>
-            <g class="step" style="animation-delay:.45s">
-              <circle cx="180" cy="150" r="3" fill="#3b82f6" opacity="0.75"/>
-              <line x1="120" y1="105" x2="170" y2="143" stroke="#f59e0b" stroke-width="1.25" marker-end="url(#arrow4)"/>
-            </g>
-            <g class="step" style="animation-delay:.9s">
-              <circle cx="240" cy="182" r="3" fill="#3b82f6" opacity="0.6"/>
-              <line x1="180" y1="150" x2="230" y2="181" stroke="#f59e0b" stroke-width="1.25" marker-end="url(#arrow4)"/>
-            </g>
-            <g class="step" style="animation-delay:1.35s">
-              <circle cx="300" cy="200" r="4" fill="#22c55e"/>
-              <text x="312" y="204" fill="#15803D" font-size="11">最低点（Loss 最小）</text>
-              <line x1="240" y1="182" x2="288" y2="197" stroke="#f59e0b" stroke-width="1.25" marker-end="url(#arrow4)"/>
-            </g>
-            <text x="200" y="262" text-anchor="middle" fill="#B45309" font-size="11">每一步都沿「最陡下坡方向」走，步子随梯度变小而变短</text>
-          </svg>
-          <p class="figure-caption"><strong>图 4-1</strong> 梯度下降：蒙眼下山，每步沿最陡方向走，最终到达最低点（Loss最小）</p>
+<svg style="max-width:900px" viewBox="0 0 900 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="梯度下降在 y=x² 上的实际轨迹：起点 x=3，学习率 0.2，沿负梯度方向走 10 步后 x 约为 0.018，接近最低点 0">
+  <title>梯度下降轨迹：y=x²，lr=0.2，共 10 步</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow-ch4-axis" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+    <marker id="arrow-ch4-step" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="30" font-size="14" font-weight="700" fill="#1A1F2E">梯度下降轨迹：y = x²，lr = 0.2，共 10 步</text>
+  <text x="40" y="52" font-size="12" fill="#5A6172">起点 x = 3；更新式 x ← x − 0.2 × 2x = 0.6x；10 步后 x ≈ 0.018（接近 0）</text>
+  <polyline points="90.0,94.0 103.8,119.8 117.5,144.5 131.2,168.1 145.0,190.6 158.8,212.0 172.5,232.2 186.2,251.5 200.0,269.6 213.8,286.6 227.5,302.5 241.2,317.3 255.0,331.0 268.8,343.6 282.5,355.1 296.2,365.6 310.0,374.9 323.8,383.1 337.5,390.2 351.2,396.3 365.0,401.2 378.8,405.1 392.5,407.8 406.2,409.5 420.0,410.0 433.8,409.5 447.5,407.8 461.2,405.1 475.0,401.2 488.8,396.3 502.5,390.2 516.2,383.1 530.0,374.9 543.8,365.6 557.5,355.1 571.2,343.6 585.0,331.0 598.8,317.3 612.5,302.5 626.2,286.6 640.0,269.6 653.8,251.5 667.5,232.2 681.2,212.0 695.0,190.6 708.8,168.1 722.5,144.5 736.2,119.8 750.0,94.0" fill="none" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="78" y1="410" x2="790" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch4-axis)"/>
+  <line x1="90" y1="410" x2="90" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch4-axis)"/>
+  <line x1="90" y1="410" x2="90" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="200" y1="410" x2="200" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="310" y1="410" x2="310" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="420" y1="410" x2="420" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="530" y1="410" x2="530" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="640" y1="410" x2="640" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="750" y1="410" x2="750" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="410" x2="90" y2="410" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="304.7" x2="90" y2="304.7" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="199.4" x2="90" y2="199.4" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="94" x2="90" y2="94" stroke="#5A6172" stroke-width="1"/>
+  <text x="90" y="452" text-anchor="middle" font-size="12" fill="#5A6172">−3</text>
+  <text x="200" y="452" text-anchor="middle" font-size="12" fill="#5A6172">−2</text>
+  <text x="310" y="452" text-anchor="middle" font-size="12" fill="#5A6172">−1</text>
+  <text x="420" y="452" text-anchor="middle" font-size="12" fill="#5A6172">0</text>
+  <text x="530" y="452" text-anchor="middle" font-size="12" fill="#5A6172">1</text>
+  <text x="640" y="452" text-anchor="middle" font-size="12" fill="#5A6172">2</text>
+  <text x="750" y="452" text-anchor="middle" font-size="12" fill="#5A6172">3</text>
+  <text x="78" y="414" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <text x="78" y="308.7" text-anchor="end" font-size="12" fill="#5A6172">3</text>
+  <text x="78" y="203.4" text-anchor="end" font-size="12" fill="#5A6172">6</text>
+  <text x="78" y="98" text-anchor="end" font-size="12" fill="#5A6172">9</text>
+  <text x="790" y="474" text-anchor="end" font-size="12" fill="#5A6172">参数 x →</text>
+  <text x="58" y="240" text-anchor="middle" font-size="12" fill="#5A6172" transform="rotate(-90 58 240)">Loss = x²</text>
+  <line x1="750.0" y1="94.0" x2="618.0" y2="296.2" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow-ch4-step)"/>
+  <line x1="618.0" y1="296.2" x2="538.8" y2="369.0" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow-ch4-step)"/>
+  <line x1="538.8" y1="369.0" x2="491.3" y2="395.3" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow-ch4-step)"/>
+  <line x1="491.3" y1="395.3" x2="462.8" y2="404.7" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="462.8" y1="404.7" x2="445.7" y2="408.1" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="445.7" y1="408.1" x2="435.4" y2="409.3" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="435.4" y1="409.3" x2="429.2" y2="409.8" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="429.2" y1="409.8" x2="425.5" y2="409.9" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="425.5" y1="409.9" x2="423.3" y2="410.0" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="423.3" y1="410.0" x2="422.0" y2="410.0" stroke="#3B82F6" stroke-width="2"/>
+  <circle cx="750.0" cy="94.0" r="6" fill="#3B82F6"/>
+  <circle cx="618.0" cy="296.2" r="3.5" fill="#3B82F6"/>
+  <circle cx="538.8" cy="369.0" r="3.5" fill="#3B82F6"/>
+  <circle cx="491.3" cy="395.3" r="3.5" fill="#3B82F6"/>
+  <circle cx="462.8" cy="404.7" r="3.5" fill="#3B82F6"/>
+  <circle cx="445.7" cy="408.1" r="3.5" fill="#3B82F6"/>
+  <circle cx="435.4" cy="409.3" r="3.5" fill="#3B82F6"/>
+  <circle cx="429.2" cy="409.8" r="3.5" fill="#3B82F6"/>
+  <circle cx="425.5" cy="409.9" r="3.5" fill="#3B82F6"/>
+  <circle cx="423.3" cy="410.0" r="3.5" fill="#3B82F6"/>
+  <circle cx="422.0" cy="410.0" r="6" fill="#22C55E"/>
+  <text x="738" y="82" text-anchor="end" font-size="12" fill="#1D4ED8">起点：x = 3，Loss = 9</text>
+  <text x="600" y="286" text-anchor="end" font-size="12" fill="#1D4ED8">第 1 步 x = 1.8</text>
+  <text x="515" y="352" text-anchor="end" font-size="12" fill="#1D4ED8">第 2 步 x = 1.08</text>
+  <text x="479" y="390" text-anchor="end" font-size="12" fill="#1D4ED8">第 3 步 x = 0.648</text>
+  <text x="408" y="432" text-anchor="end" font-size="12" fill="#15803D">第 10 步：x ≈ 0.018，接近 0</text>
+</svg>
+          <p class="figure-caption"><strong>图 4-1</strong> 梯度下降在 y=x² 上的实际轨迹：图中取 lr=0.2、10 步；正文手算例取 lr=0.1，更新式相同，只是步长不同。</p>
         </div>
         
 ### 开场问题

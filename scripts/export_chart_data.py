@@ -306,7 +306,43 @@ def build_training_memory() -> dict:
     }
 
 
+TOKENIZER_COUNT_SAMPLES = [
+    ("中文常用", "我喜欢人工智能"),
+    ("英文短语", "hello world"),
+    ("年份", "2026"),
+    ("小数", "3.14159"),
+    ("emoji", "😊"),
+    ("含生僻字", "猫坐在垫子上，它很软。"),
+]
+
+
+def build_tokenizer_counts() -> dict:
+    """字符数 vs token 数：用项目自带 tokenizer 的真实编码结果。
+
+    选样覆盖中文常见词、英文、数字、emoji 和含生僻字中文；
+    这样读者能看到「token 数和字符数没有固定比例」，而不是凭直觉估算。
+    """
+    tokenizer = _tokenizer()
+    samples = []
+    for label, text in TOKENIZER_COUNT_SAMPLES:
+        ids = tokenizer(text, add_special_tokens=False).input_ids
+        samples.append(
+            {
+                "label": label,
+                "text": text,
+                "chars": len(text),
+                "tokens": len(ids),
+            }
+        )
+    return {
+        "id": "tokenizer-counts",
+        "vocab_size": len(tokenizer),
+        "samples": samples,
+    }
+
+
 BUILT_CHARTS = {
+    "tokenizer-counts": build_tokenizer_counts,
     "pretrain-shift": build_pretrain_shift,
     "dpo-margin": build_dpo_margin,
     "dpo-beta": build_dpo_beta,

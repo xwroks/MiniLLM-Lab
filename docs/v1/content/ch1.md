@@ -30,29 +30,35 @@ uv run python quickstart.py
 
         
 <div class="figure">
-<svg style="max-width:927px" viewBox="-16 0 687 120" role="img" aria-label="从普通程序到机器学习的概念层级：程序按写死规则执行，机器学习从数据总结规律" xmlns="http://www.w3.org/2000/svg"><style>
-  <title>AI 的家族树</title>
-@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
-</style>
-            <defs>
-              <marker id="arrow1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/></marker>
-            </defs>
-            <rect x="15" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
-            <text x="80" y="58" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">1. 检测硬件</text>
-            <text x="80" y="76" text-anchor="middle" fill="#5A6172" font-size="10">GPU/CPU/显存</text>
-            <rect x="185" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style="animation-delay:0.18s"/>
-            <text x="250" y="58" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="bold">2. 创建模型</text>
-            <text x="250" y="76" text-anchor="middle" fill="#5A6172" font-size="10">Transformer小模型</text>
-            <rect x="355" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#06b6d4" stroke-width="2" class="stageIn" style="animation-delay:0.36s"/>
-            <text x="420" y="58" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">3. 训练200步</text>
-            <text x="420" y="76" text-anchor="middle" fill="#5A6172" font-size="10">loss从大变小</text>
-            <rect x="525" y="35" width="130" height="50" rx="8" fill="#EEF2FF" stroke="#06b6d4" stroke-width="2" class="stageIn" style="animation-delay:0.54s"/>
-            <text x="590" y="58" text-anchor="middle" fill="#0E7490" font-size="13" font-weight="bold">4. 生成文本</text>
-            <text x="590" y="76" text-anchor="middle" fill="#5A6172" font-size="10">输入开头续写</text>
-            <line x1="145" y1="60" x2="185" y2="60" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow1)"/>
-            <line x1="315" y1="60" x2="355" y2="60" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow1)"/>
-            <line x1="485" y1="60" x2="525" y2="60" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow1)"/>
-          </svg>
+<svg style="max-width:900px" viewBox="0 0 900 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="quickstart.py 四步流程：检测硬件、创建模型、训练 200 步、生成文本，四步之间用蓝色箭头连接">
+  <title>quickstart.py 四步流程：检测硬件 → 创建模型 → 训练 200 步 → 生成文本</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow-ch1-qa" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="30" font-size="14" font-weight="700" fill="#1A1F2E">quickstart.py：四步跑通全流程</text>
+  <text x="40" y="50" font-size="12" fill="#5A6172">一条命令依次完成检测、建模、训练与生成</text>
+  <rect x="30" y="68" width="180" height="92" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="120" y="90" text-anchor="middle" font-size="12" fill="#5A6172">第 1 步</text>
+  <text x="120" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">检测硬件</text>
+  <text x="120" y="136" text-anchor="middle" font-size="12" fill="#5A6172">GPU、显存、加速支持</text>
+  <rect x="250" y="68" width="180" height="92" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="340" y="90" text-anchor="middle" font-size="12" fill="#5A6172">第 2 步</text>
+  <text x="340" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">创建模型</text>
+  <text x="340" y="136" text-anchor="middle" font-size="12" fill="#5A6172">迷你 Transformer</text>
+  <rect x="470" y="68" width="180" height="92" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="560" y="90" text-anchor="middle" font-size="12" fill="#5A6172">第 3 步</text>
+  <text x="560" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">训练 200 步</text>
+  <text x="560" y="136" text-anchor="middle" font-size="12" fill="#5A6172">loss 从 ~8.7 降到 1 以下</text>
+  <rect x="690" y="68" width="180" height="92" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="780" y="90" text-anchor="middle" font-size="12" fill="#5A6172">第 4 步</text>
+  <text x="780" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">生成文本</text>
+  <text x="780" y="136" text-anchor="middle" font-size="12" fill="#5A6172">输入开头，模型续写</text>
+  <line x1="210" y1="114" x2="250" y2="114" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow-ch1-qa)"/>
+  <line x1="430" y1="114" x2="470" y2="114" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow-ch1-qa)"/>
+  <line x1="650" y1="114" x2="690" y2="114" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow-ch1-qa)"/>
+  <text x="450" y="188" text-anchor="middle" font-size="12" fill="#5A6172">运行：uv run python quickstart.py</text>
+</svg>
           <p class="figure-caption"><strong>图 1-1</strong> quickstart.py 四步流程：检测→创建→训练→生成</p>
         </div>
 

@@ -177,7 +177,7 @@ def main():
     print("[7] 大模型用什么激活函数？")
     print()
     print("  GPT 系列: GELU")
-    print("  LLaMA 系列: SwiGLU（GELU的变体，效果更好）")
+    print("  LLaMA 系列: SwiGLU（用 SiLU 当门控的 FFN 结构，不是单个激活函数）")
     print("  早期BERT: GELU")
     print("  CNN（图像）: ReLU")
     print()
@@ -206,7 +206,7 @@ def main():
             "没有激活函数，多层网络等价于一层",
             "Sigmoid/Tanh 有梯度消失问题",
             "ReLU 简单高效，正区间梯度恒为1",
-            "GELU 是 Transformer 的标准选择",
+            "GELU 是 GPT/BERT 等 Transformer 的常用选择",
             "ASCII 迷你曲线能一眼看出形状，网格梯度能看出梯度在哪",
         ]
     )
@@ -215,7 +215,7 @@ def main():
             "激活函数 = 非线性的来源",
             "选择激活函数会影响训练稳定性和效果",
             "迷你曲线看形状，网格梯度看训练信号往哪传",
-            "大模型普遍使用 GELU 或其变体",
+            "大模型常用 GELU，或把 SiLU 当门控的 SwiGLU 前馈层",
         ]
     )
     print()
@@ -251,14 +251,17 @@ def chart_data(chart_id: str = "") -> dict:
             grad_points.append([x, round(float(xv.grad.item()), 6)])
         values[name] = value_points
         grads[name] = grad_points
+    # 图里要显示 10 层连乘的量级，必须用未四舍五入的导数；
+    # 只保留 6 位会给 10 次幂带来约 9% 的误差（3.41e-44 vs 3.73e-44）。
+    sigmoid_10 = float(torch.sigmoid(torch.tensor(10.0)))
+    saturated_grad = sigmoid_10 * (1 - sigmoid_10)
     return {
         "id": chart_id or "activation-gradients",
         "xs": xs,
         "values": values,
         "grads": grads,
-        "saturated_grad": round(
-            float(torch.sigmoid(torch.tensor(10.0)) * (1 - torch.sigmoid(torch.tensor(10.0)))), 6
-        ),
+        "saturated_grad": round(saturated_grad, 6),
+        "saturated_grad_10": saturated_grad**10,
     }
 
 

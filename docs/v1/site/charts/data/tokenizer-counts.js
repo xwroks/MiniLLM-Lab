@@ -1,0 +1,2 @@
+window.LLMLabChartData = window.LLMLabChartData || {};
+window.LLMLabChartData["tokenizer-counts"] = {"id": "tokenizer-counts", "samples": [{"chars": 7, "label": "中文常用", "text": "我喜欢人工智能", "tokens": 3}, {"chars": 11, "label": "英文短语", "text": "hello world", "tokens": 2}, {"chars": 4, "label": "年份", "text": "2026", "tokens": 3}, {"chars": 7, "label": "小数", "text": "3.14159", "tokens": 5}, {"chars": 1, "label": "emoji", "text": "😊", "tokens": 3}, {"chars": 11, "label": "含生僻字", "text": "猫坐在垫子上，它很软。", "tokens": 12}], "vocab_size": 6400};

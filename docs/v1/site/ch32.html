@@ -13,7 +13,7 @@
 <body data-chapter="ch32">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -94,10 +94,10 @@
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线，**没有** 长上下文外推 模块。本章用 <code>labs/29_long_context.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 39 章的流程补规格、实现与测试。</p>
 </div>
-<h2>开场问题</h2>
+<h3>开场问题</h3>
 <p>把上下文窗口从 4K 扩到 128K，模型就能记住整本书吗？</p>
 <p>通常不能。长度翻 32 倍，带来的是三个独立的问题：位置编码没见过那么远的位置，注意力和 KV Cache 的成本按平方或线性爆炸，以及关键信息落在中间时被忽略。<strong>把 <code>max_seq_len</code> 调大只是第一步，而且是最便宜的一步。</strong></p>
-<h2>最小方案：三道关一起过</h2>
+<h3>最小方案：三道关一起过</h3>
 <figure class="chart-figure" data-chart="sliding-window" data-fallback="diagrams/sliding-window.svg">
   <div class="chart-stage" role="img" aria-label="滑动窗口注意力"></div>
   <noscript><img src="diagrams/sliding-window.svg" alt="滑动窗口注意力"></noscript>
@@ -114,7 +114,7 @@
 <li><strong>信息</strong>：128K 里真正相关的那几段，模型能不能稳定找到并引用？</li>
 </ol>
 <p>只解决第 1 条，会得到“能跑但答不准”；只解决第 2 条，会得到“省显存但看不远”。</p>
-<h2>位置编码为什么会外推失败</h2>
+<h3>位置编码为什么会外推失败</h3>
 <p>绝对位置编码给每个位置一个固定向量。位置 5000 在训练时从没出现过，模型就没学过“第 5000 个位置该怎么注意”，输出自然失准。</p>
 <p>RoPE 换了个思路：不存位置向量，而是按位置旋转 Query 和 Key。两个 token 的内积只取决于它们的<strong>相对距离</strong>，形式上更利于外推：</p>
 <div class="code-block">
@@ -123,7 +123,7 @@
 q_m · k_n  ∝  cos((m - n)·θ)
 </code></pre>
 </div><p>但“形式上是相对的”不等于“训练分布外仍然可靠”。每个频率的 <code>θ</code> 在训练长度内只转过了有限的角度，超出之后相位开始重复、混叠，模型没见过这种模式，注意力就会退化。这就是为什么 RoPE 模型直接拉到 128K，困惑度常常会突然变差。</p>
-<h2>四种常见的外推手段</h2>
+<h3>四种常见的外推手段</h3>
 <table>
 <thead>
 <tr>
@@ -161,7 +161,7 @@ q_m · k_n  ∝  cos((m - n)·θ)
 </tbody>
 </table>
 <p>实践顺序通常是：先试 YaRN/NTK 这类免训练或轻量方案，用长文评测集看衰减曲线；不够再拿几百条长文档做继续预训练。<strong>不要只看“能不能生成”，要看“第几个位置开始答错”。</strong></p>
-<h2>成本：注意力是平方，KV 是线性</h2>
+<h3>成本：注意力是平方，KV 是线性</h3>
 <p>全注意力要让每个位置和之前所有位置算相似度：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -207,7 +207,7 @@ q_m · k_n  ∝  cos((m - n)·θ)
 </tbody>
 </table>
 <p>到 128K，KV Cache 已经是权重的 5 倍。这就是为什么长上下文推理一定要配 PagedAttention、KV 量化或分块预填充，而不是“换张大卡就行”。</p>
-<h2>有效上下文：塞得进不等于用得上</h2>
+<h3>有效上下文：塞得进不等于用得上</h3>
 <p>即使位置和显存都解决了，模型也未必会用。一个稳定的现象是 <strong>lost in the middle</strong>：关键信息放在开头或结尾时容易被找到，放在中间时准确率明显下降。</p>
 <p>评测不能只测“长度”，要设计针尖测试（needle-in-a-haystack）：</p>
 <ul>
@@ -217,7 +217,7 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <li>再换成多针、需要跨段推理的问题，单针测试会高估能力。</li>
 </ul>
 <p>lab 用一个简化的位置偏置模拟这个现象：针的语义相关度是 1.0，干扰段落是 0.9，但位置权重在中间只有 0.6，结果中间位置的针会被干扰段落挤掉。真实模型的原因更复杂，但结论一样：<strong>窗口大小是容量，有效召回才是能力。</strong></p>
-<h2>跑起来</h2>
+<h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/29_long_context.py
@@ -230,7 +230,7 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <li>位置 0.5 的针为什么会被挤掉？把干扰段落的相关度降到 0.5 会怎样？</li>
 <li>如果只把窗口从 64 调到 512，对数比例会怎么变？</li>
 </ol>
-<h2>代码精读：29_long_context.py 核心</h2>
+<h3>代码精读：29_long_context.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">attention_pairs</span><span class="p">(</span><span class="n">seq_len</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
@@ -254,12 +254,13 @@ q_m · k_n  ∝  cos((m - n)·θ)
 </ul>
 <h2>总结</h2>
 <p>长上下文不是把窗口调大，而是三道关一起过：位置方案决定模型能不能解释远处 token，成本预算决定跑不跑得动，信息组织决定那几段关键内容会不会被淹没。工程上先用免训练的缩放方案探底，再用长文微调补能力，最后用多位置、多针的评测确认“真的用得上”，而不是只看“塞得进去”。</p>
+<p>图 32-2 按 GiB 同单位比较；权重 13 GiB 按十进制约 14 GB，与第 31 章权重表的口径一致。</p>
 <figure class="chart-figure" data-chart="kv-cache-scaling" data-fallback="diagrams/kv-cache-scaling.svg">
   <div class="chart-stage" role="img" aria-label="KV Cache 显存随上下文长度线性增长，128K 时超过权重数倍"></div>
   <noscript><img src="diagrams/kv-cache-scaling.svg" alt="KV Cache 显存随上下文长度线性增长，128K 时超过权重数倍"></noscript>
-  <figcaption>图 32-2　KV Cache 随上下文线性增长：128K 时约 64 GiB，是 13 GB 权重的 4.92 倍。</figcaption>
+  <figcaption>图 32-2　KV Cache 随上下文线性增长：128K 时约 64 GiB，是 13 GiB 权重的 4.92 倍（同一单位下比较）。</figcaption>
 </figure>
-<h3>交互演示：上下文长度与 KV 显存</h3>
+<h4>交互演示：上下文长度与 KV 显存</h4>
 <p><a href="demos/long-context.html">打开上下文显存演示 →</a></p>
 <p>拖动长度与权重滑块，看 KV 相对权重涨到几倍，再决定要不要滑窗 / 分页 / KV 量化。</p>
 <h2>常见错误</h2>

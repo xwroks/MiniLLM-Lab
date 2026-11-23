@@ -79,9 +79,9 @@ uv run MiniLLM-Lab console
 | Lab 19 | 多头注意力 | `uv run python labs/19_multihead_attention.py` |
 | Lab 14 | Transformer 拆解 | `uv run python labs/14_transformer.py` |
 | Lab 20 | 残差连接与 LayerNorm | `uv run python labs/20_residual_layernorm.py` |
-| Lab 21 | 稀疏注意力与 KV Cache | `uv run python labs/21_sparse_attention.py` |
 | Lab 15 | 分词器与词表 | `uv run python labs/15_tokenizer.py` |
 | Lab 16 | 编码器与解码器 | `uv run python labs/16_encoder_decoder.py` |
+| Lab 21 | 稀疏注意力与 KV Cache | `uv run python labs/21_sparse_attention.py` |
 | Lab 23 | 评估与指标 | `uv run python labs/23_evaluation.py` |
 | Lab 24 | LoRA 低秩微调 | `uv run python labs/24_lora.py` |
 | Lab 25 | RAG 与检索 | `uv run python labs/25_rag.py` |
@@ -90,16 +90,6 @@ uv run MiniLLM-Lab console
 | Lab 28 | 量化与低比特推理 | `uv run python labs/28_quantization.py` |
 | Lab 29 | 长上下文与位置编码 | `uv run python labs/29_long_context.py` |
 | Lab 30 | Capstone 领域助手 | `uv run python labs/30_capstone.py` |
-| Lab 31 | 需求与边界 | `uv run python labs/31_requirements.py` |
-| Lab 32 | 架构与分层 | `uv run python labs/32_architecture.py` |
-| Lab 33 | 最小可运行 | `uv run python labs/33_minimal_runnable.py` |
-| Lab 34 | 数据管线 | `uv run python labs/34_data_pipeline.py` |
-| Lab 35 | 训练内核 | `uv run python labs/35_training_core.py` |
-| Lab 36 | 可恢复训练 | `uv run python labs/36_recovery.py` |
-| Lab 37 | 评估 | `uv run python labs/37_evaluation.py` |
-| Lab 38 | 服务层 | `uv run python labs/38_serving.py` |
-| Lab 39 | 控制面 | `uv run python labs/39_control_plane.py` |
-| Lab 40 | 测试、门禁与发布 | `uv run python labs/40_release.py` |
 | 对比实验 01 | 有 Attention vs 没 Attention | `uv run python experiments/01_with_vs_without_attention.py` |
 | 对比实验 02 | 性能优化开关 | `uv run python experiments/02_performance_optimization.py` |
 | 对比实验 03 | MoE 与模型蒸馏 | `uv run python experiments/03_moe_distillation.py` |
@@ -189,6 +179,31 @@ uv run MiniLLM-Lab console
 - `precision / gradient_checkpointing / device` 都可设 `auto` 让程序决定
 - `target_effective_batch_size` 是想要的等效大 batch，程序用"micro_batch × 累积步数"自动凑（向上取整，实际值可能略超目标，运行计划里会打印真实等效 batch）
 - 每个阶段还能单独写 `micro_batch_size` 和 `gradient_accumulation_steps`（留空即自动）
+
+---
+
+### 第四阶段：理解工程实现（1-2 天）
+
+第 34–43 章是与概念主线**并行**的第二轨：从需求与边界出发，把前面学过的注意力、训练、评估落成可运行的训练平台。它是工程实现课，起始前置只有第 1、18 章，后半段难度上升到第 43 章的交付实战；中途按实现需要引用第 16、21 章。想先补工程背景，可先读这几章。
+
+| 实验 | 你将学到什么 | 运行命令 |
+|---|---|---|
+| Lab 31 | 需求与边界 | `uv run python labs/31_requirements.py` |
+| Lab 32 | 架构与分层 | `uv run python labs/32_architecture.py` |
+| Lab 33 | 最小可运行 | `uv run python labs/33_minimal_runnable.py` |
+| Lab 34 | 数据管线 | `uv run python labs/34_data_pipeline.py` |
+| Lab 35 | 训练内核 | `uv run python labs/35_training_core.py` |
+| Lab 36 | 可恢复训练 | `uv run python labs/36_recovery.py` |
+| Lab 37 | 评估 | `uv run python labs/37_evaluation.py` |
+| Lab 38 | 服务层 | `uv run python labs/38_serving.py` |
+| Lab 39 | 控制面 | `uv run python labs/39_control_plane.py` |
+| Lab 40 | 测试、门禁与发布 | `uv run python labs/40_release.py` |
+
+**你应该达到的状态：**
+- 能把「稳定、快、易用」改写成别人能复现的验收判据
+- 能读懂分层架构，并说清每层为什么存在
+- 能解释训练内核、检查点恢复、服务层与控制面各自解决什么问题
+- 能设计三层测试，并用退出码把结果变成门禁
 
 ---
 

@@ -1,0 +1,77 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="100%" role="img" aria-label="同一段文本的字符数与 token 数没有固定比例：英文 11 字符 2 token，emoji 1 字符 3 token，含生僻字中文 11 字符 12 token" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>字符数 ≠ token 数：同一段文本，切法不同</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="580" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">字符数 ≠ token 数：同一段文本，切法不同</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">项目 tokenizer 的真实编码：字符数和 token 数没有固定比例</text>
+  <line x1="100.0" y1="470.0" x2="900.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="418.6" x2="900.0" y2="418.6" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="367.1" x2="900.0" y2="367.1" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="315.7" x2="900.0" y2="315.7" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="264.3" x2="900.0" y2="264.3" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="212.9" x2="900.0" y2="212.9" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="161.4" x2="900.0" y2="161.4" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="900.0" y2="110.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="233.3" y1="110.0" x2="233.3" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="366.7" y1="110.0" x2="366.7" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="500.0" y1="110.0" x2="500.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="633.3" y1="110.0" x2="633.3" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="766.7" y1="110.0" x2="766.7" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="900.0" y1="110.0" x2="900.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="470.0" x2="900.0" y2="470.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="470.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="94.0" y1="470.0" x2="100.0" y2="470.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="474.0" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <line x1="94.0" y1="418.6" x2="100.0" y2="418.6" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="422.6" text-anchor="end" font-size="12" fill="#5A6172">2</text>
+  <line x1="94.0" y1="367.1" x2="100.0" y2="367.1" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="371.1" text-anchor="end" font-size="12" fill="#5A6172">4</text>
+  <line x1="94.0" y1="315.7" x2="100.0" y2="315.7" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="319.7" text-anchor="end" font-size="12" fill="#5A6172">6</text>
+  <line x1="94.0" y1="264.3" x2="100.0" y2="264.3" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="268.3" text-anchor="end" font-size="12" fill="#5A6172">8</text>
+  <line x1="94.0" y1="212.9" x2="100.0" y2="212.9" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="216.9" text-anchor="end" font-size="12" fill="#5A6172">10</text>
+  <line x1="94.0" y1="161.4" x2="100.0" y2="161.4" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="165.4" text-anchor="end" font-size="12" fill="#5A6172">12</text>
+  <line x1="94.0" y1="110.0" x2="100.0" y2="110.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="114.0" text-anchor="end" font-size="12" fill="#5A6172">14</text>
+  <text x="150.0" y="490.0" text-anchor="middle" font-size="12" fill="#5A6172">中文常用</text>
+  <text x="283.3" y="490.0" text-anchor="middle" font-size="12" fill="#5A6172">英文短语</text>
+  <text x="416.7" y="490.0" text-anchor="middle" font-size="12" fill="#5A6172">年份</text>
+  <text x="550.0" y="490.0" text-anchor="middle" font-size="12" fill="#5A6172">小数</text>
+  <text x="683.3" y="490.0" text-anchor="middle" font-size="12" fill="#5A6172">emoji</text>
+  <text x="816.7" y="490.0" text-anchor="middle" font-size="12" fill="#5A6172">含生僻字</text>
+  <text x="500.0" y="518.0" text-anchor="middle" font-size="12" fill="#5A6172" font-weight="600">示例文本</text>
+  <text transform="rotate(-90 45 290)" x="45" y="290" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1F2E">数量</text>
+  <rect x="113.0" y="290.0" width="34.0" height="180.0" rx="0" fill="#94A3B8"/>
+  <text x="130.0" y="282.0" text-anchor="middle" font-size="12" fill="#1A1F2E">7</text>
+  <rect x="153.0" y="392.9" width="34.0" height="77.1" rx="0" fill="#4F46E5"/>
+  <text x="170.0" y="384.9" text-anchor="middle" font-size="12" fill="#1A1F2E">3</text>
+  <rect x="246.3" y="187.1" width="34.0" height="282.9" rx="0" fill="#94A3B8"/>
+  <text x="263.3" y="179.1" text-anchor="middle" font-size="12" fill="#1A1F2E">11</text>
+  <rect x="286.3" y="418.6" width="34.0" height="51.4" rx="0" fill="#4F46E5"/>
+  <text x="303.3" y="410.6" text-anchor="middle" font-size="12" fill="#1A1F2E">2</text>
+  <rect x="379.7" y="367.1" width="34.0" height="102.9" rx="0" fill="#94A3B8"/>
+  <text x="396.7" y="359.1" text-anchor="middle" font-size="12" fill="#1A1F2E">4</text>
+  <rect x="419.7" y="392.9" width="34.0" height="77.1" rx="0" fill="#4F46E5"/>
+  <text x="436.7" y="384.9" text-anchor="middle" font-size="12" fill="#1A1F2E">3</text>
+  <rect x="513.0" y="290.0" width="34.0" height="180.0" rx="0" fill="#94A3B8"/>
+  <text x="530.0" y="282.0" text-anchor="middle" font-size="12" fill="#1A1F2E">7</text>
+  <rect x="553.0" y="341.4" width="34.0" height="128.6" rx="0" fill="#4F46E5"/>
+  <text x="570.0" y="333.4" text-anchor="middle" font-size="12" fill="#1A1F2E">5</text>
+  <rect x="646.3" y="444.3" width="34.0" height="25.7" rx="0" fill="#94A3B8"/>
+  <text x="663.3" y="436.3" text-anchor="middle" font-size="12" fill="#1A1F2E">1</text>
+  <rect x="686.3" y="392.9" width="34.0" height="77.1" rx="0" fill="#4F46E5"/>
+  <text x="703.3" y="384.9" text-anchor="middle" font-size="12" fill="#1A1F2E">3</text>
+  <rect x="779.7" y="187.1" width="34.0" height="282.9" rx="0" fill="#94A3B8"/>
+  <text x="796.7" y="179.1" text-anchor="middle" font-size="12" fill="#1A1F2E">11</text>
+  <rect x="819.7" y="161.4" width="34.0" height="308.6" rx="0" fill="#4F46E5"/>
+  <text x="836.7" y="153.4" text-anchor="middle" font-size="12" fill="#1A1F2E">12</text>
+  <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#94A3B8" stroke-width="2"/>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">字符数</text>
+  <line x1="280.0" y1="516.0" x2="302.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="310.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">token 数</text>
+  <text x="100.0" y="548.0" text-anchor="start" font-size="12" fill="#5A6172">数据来自 scripts/export_chart_data.py：项目自带 tokenizer（词表 6400）的真实编码。</text>
+</svg>

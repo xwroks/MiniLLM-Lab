@@ -13,7 +13,7 @@
 <body data-chapter="ch12">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -92,7 +92,7 @@
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>词向量（Embedding）</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="v1-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及词向量（Embedding）怎么解决</li><li>知道为什么要给词向量做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><figure class="chart-figure" data-chart="embedding-space" data-fallback="diagrams/embedding-space.svg">
   <div class="chart-stage" role="img" aria-label="one-hot 与词向量在语义空间里的对比"></div>
-  <noscript><img src="diagrams/embedding-space.svg" alt="one-hot 与词向量在语义空间里的对比"></noscript>
+  <noscript><img src="diagrams/embedding-space.svg" alt="训练前 3 个 token 的随机三维向量：方向互不相关，还没有语义"></noscript>
   <figcaption>图 12-1　训练前的 embedding 只是一张 1000×64 的随机查找表：每个 token 落在一个随机方向，还没有语义。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">hidden_size</th><td>64</td></tr><tr><th scope="row">params</th><td>64000</td></tr><tr><th scope="row">vocab_size</th><td>1000</td></tr></tbody></table></details></figure>
 <h3>开场问题</h3>
@@ -126,7 +126,7 @@
 <p>从「one-hot没有语义」出发，我们发明了词向量——用低维稠密向量表示词，从数据中学习，让语义相近的词向量也相近。词向量不仅解决了稀疏问题，还展现出神奇的语义运算性质。它是神经网络语言模型和大模型的基础——大模型的第一层就是Embedding。</p>
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：训练词向量并观察数值变化
           </div>
 <div class="code-block">

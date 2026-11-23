@@ -13,7 +13,7 @@
 <body data-chapter="ch21">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.114</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -91,31 +91,33 @@
 <main class="v1-main">
 <div class="v1-content">
 <div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch21"><div class="chapter-header"><span class="chapter-num">21 · 训练与推理</span><h1>推理与部署</h1><p class="chapter-subtitle">训练好的模型怎样服务用户</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环，并说清键值缓存（KV Cache）加速了哪一步</li><li>能说清温度（temperature）和核采样（top-p）分别在改什么</li><li>能区分结束原因（finish_reason）的 stop 与 length，并说明前端该怎么处理</li></ul></div><div class="figure">
-<svg style="max-width:799px" viewBox="-16 0 592 140" role="img" aria-label="自回归生成循环：输入开头预测下一个词，采样后拼回输入循环直到结束" xmlns="http://www.w3.org/2000/svg"><style>
+<svg style="max-width:1040px" viewBox="0 0 1040 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自回归生成循环：输入前缀进入模型，模型预测下一个 token，采样后追加到输入；虚线把输出反馈回输入，循环直到生成 EOS 或达到最大长度">
   <title>自回归生成循环</title>
-@media (prefers-reduced-motion: reduce){svg *{animation:none !important;opacity:1 !important;transform:none !important;}}
-</style>
-            <defs>
-              <marker id="arrow21" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280"/></marker>
-            </defs>
-            <rect x="20" y="45" width="100" height="50" rx="6" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" class="stageIn" style=";animation-delay:0.00s"/>
-            <text x="70" y="68" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="bold">输入开头</text>
-            <text x="70" y="85" text-anchor="middle" fill="#5A6172" font-size="10">今天天气</text>
-            <rect x="160" y="45" width="100" height="50" rx="6" fill="#EEF2FF" stroke="#6366F1" stroke-width="2" class="stageIn" style="animation-delay:0.18s"/>
-            <text x="210" y="68" text-anchor="middle" fill="#4338CA" font-size="12" font-weight="bold">模型预测</text>
-            <text x="210" y="85" text-anchor="middle" fill="#5A6172" font-size="10">下一个词</text>
-            <rect x="300" y="45" width="100" height="50" rx="6" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2" class="stageIn" style="animation-delay:0.36s"/>
-            <text x="350" y="68" text-anchor="middle" fill="#0E7490" font-size="12" font-weight="bold">采样选择</text>
-            <text x="350" y="85" text-anchor="middle" fill="#5A6172" font-size="10">贪心 / Temperature / Top-p</text>
-            <rect x="440" y="45" width="120" height="50" rx="6" fill="#F0FDF4" stroke="#22c55e" stroke-width="2" class="stageIn" style="animation-delay:0.54s"/>
-            <text x="500" y="68" text-anchor="middle" fill="#15803D" font-size="12" font-weight="bold">拼到输入后</text>
-            <text x="500" y="85" text-anchor="middle" fill="#5A6172" font-size="10">今天天气真</text>
-            <line x1="120" y1="70" x2="160" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow21)"/>
-            <line x1="260" y1="70" x2="300" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow21)"/>
-            <line x1="400" y1="70" x2="440" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow21)"/>
-            <path d="M 500 95 L 500 125 L 50 125 L 50 95" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow21)"/>
-            <text x="300" y="120" text-anchor="middle" fill="#B45309" font-size="11">循环，直到生成结束符或最大长度</text>
-          </svg>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow21" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+    <marker id="arrow21l" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4F46E5"/></marker>
+  </defs>
+  <text x="40" y="40" font-size="12" fill="#5A6172">每一步只预测并追加 1 个 token</text>
+  <rect x="30" y="80" width="200" height="76" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">输入前缀</text>
+  <text x="130" y="130" text-anchor="middle" font-size="12" fill="#5A6172">今天天气</text>
+  <rect x="290" y="80" width="200" height="76" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="390" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">模型前向</text>
+  <text x="390" y="130" text-anchor="middle" font-size="12" fill="#5A6172">下一个 token 分布</text>
+  <rect x="550" y="80" width="200" height="76" rx="9" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="650" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="#15803D">采样</text>
+  <text x="650" y="130" text-anchor="middle" font-size="12" fill="#5A6172">贪心 / 温度 / top-p</text>
+  <rect x="810" y="80" width="200" height="76" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="910" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">追加到输入</text>
+  <text x="910" y="130" text-anchor="middle" font-size="12" fill="#5A6172">今天天气真</text>
+  <line x1="230" y1="118" x2="290" y2="118" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow21)"/>
+  <line x1="490" y1="118" x2="550" y2="118" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow21)"/>
+  <line x1="750" y1="118" x2="810" y2="118" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow21)"/>
+  <path d="M 910 156 L 910 300 L 130 300 L 130 186" fill="none" stroke="#4F46E5" stroke-width="2" stroke-dasharray="7 5"/>
+  <line x1="130" y1="186" x2="130" y2="156" stroke="#4F46E5" stroke-width="2.5" marker-end="url(#arrow21l)"/>
+  <text x="520" y="330" text-anchor="middle" font-size="12" fill="#4338CA">循环：把生成的 token 追加为输入，直到生成 EOS 或达到最大长度</text>
+</svg>
           <p class="figure-caption"><strong>图 21-1</strong> 自回归生成：输入开头→预测下一个词→采样→拼回输入→循环，一个词一个词地生成完整文本</p>
         </div>
 <h3>开场问题</h3>
@@ -231,8 +233,8 @@
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">每一步：前向 → 采样 → 追加 → 缓存 K/V → 再前向</figcaption>
 </figure>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/kv-cache.svg" alt="KV Cache 动画" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">动画：历史 K/V 复用，新 token 只追加一格</figcaption>
+<img src="diagrams/kv-cache.svg" alt="KV Cache：历史 K/V 复用，新 token 只追加一格" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">KV Cache：历史 K/V 复用，新 token 只追加一格</figcaption>
         </figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -246,7 +248,7 @@ uv run python labs/21_sparse_attention.py</code></pre>
 <figure class="chart-figure" data-chart="kv-cache-growth" data-fallback="diagrams/kv-cache-growth.svg">
   <div class="chart-stage" role="img" aria-label="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></div>
   <noscript><img src="diagrams/kv-cache-growth.svg" alt="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></noscript>
-  <figcaption>图 21-2　KV Cache 随生成步数线性增长：每 token 8192 字节，512 个 token 时 4 MB，权重不变。</figcaption>
+  <figcaption>图 21-2　KV Cache 随生成步数线性增长：每 token 8192 字节，512 个 token 时 4 MiB，权重不变。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">at_full</th><td>4</td></tr><tr><th scope="row">bytes_per_token</th><td>8192</td></tr><tr><th scope="row">head_dim</th><td>64</td></tr><tr><th scope="row">hidden_size</th><td>512</td></tr><tr><th scope="row">max_seq_len</th><td>512</td></tr><tr><th scope="row">num_kv_heads</th><td>4</td></tr><tr><th scope="row">num_layers</th><td>8</td></tr></tbody></table><table><caption>curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>32</td><td>0.25</td></tr><tr><td>64</td><td>0.5</td></tr><tr><td>96</td><td>0.75</td></tr><tr><td>128</td><td>1</td></tr><tr><td>160</td><td>1.25</td></tr><tr><td>192</td><td>1.5</td></tr><tr><td>224</td><td>1.75</td></tr><tr><td>256</td><td>2</td></tr><tr><td>288</td><td>2.25</td></tr><tr><td>320</td><td>2.5</td></tr><tr><td>352</td><td>2.75</td></tr><tr><td>384</td><td>3</td></tr><tr><td>416</td><td>3.25</td></tr><tr><td>448</td><td>3.5</td></tr><tr><td>480</td><td>3.75</td></tr><tr><td>512</td><td>4</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>

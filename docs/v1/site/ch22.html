@@ -13,7 +13,7 @@
 <body data-chapter="ch22">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -155,10 +155,10 @@ micro=2、累积 16 步 → 等效 batch=32
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 38 章：训练内核</a>、<a href="ch39.html">第 39 章：检查点与恢复</a>。</p>
 </div>
 <h2>总结</h2>
-<p>从「模型太大跑不动」出发，我们发现了显存和速度双重瓶颈，于是迭代出七大优化技术：KV缓存省重复计算、量化压权重、梯度累积用小显存凑大 batch、梯度检查点省训练显存、混合精度加速计算、FlashAttention优化注意力IO、推测解码加速生成。这些技术组合使用，可以让70亿参数模型在8GB显存上流畅运行。</p>
+<p>从「模型太大跑不动」出发，我们发现了显存和速度双重瓶颈，于是迭代出七大优化技术：KV缓存省重复计算、量化压权重、梯度累积用小显存凑大 batch、梯度检查点省训练显存、混合精度加速计算、FlashAttention优化注意力IO、推测解码加速生成。这些技术组合使用，可以让70亿参数模型在8GB显存上以 int4 权重（约 3.5GB）配合 KV Cache 量化运行；但并发数和上下文长度会显著挤占剩余空间，长上下文或多路并发仍需更大显存，上面的「8GB 流畅运行」是有前提的。</p>
 <div class="hands-on">
 <div class="hands-on-title">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             跑起来：性能优化对比
           </div>
 <div class="code-block">

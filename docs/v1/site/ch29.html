@@ -13,7 +13,7 @@
 <body data-chapter="ch29">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -94,11 +94,11 @@
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线，**没有** Agent 与工具调用 模块。本章用 <code>labs/26_tool_agent.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 39 章的流程补规格、实现与测试。</p>
 </div>
-<h2>开场问题</h2>
+<h3>开场问题</h3>
 <p>用户问：“帮我查一下北京天气，再算一下 18 到 26 度差多少。”</p>
 <p>模型自己不会查天气，算术也可能算错。它需要的不是更多参数，而是<strong>工具</strong>：一个查天气的接口，一个计算器。</p>
 <p>但接上工具只是开始。真正难的是：工具报错怎么办？超时怎么办？模型想删库怎么办？它反复调用同一个工具怎么办？</p>
-<h2>最小方案：一个受控的循环</h2>
+<h3>最小方案：一个受控的循环</h3>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/agent-loop.svg" alt="Agent 的观察—决策—工具循环" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">观察 → 决策 → 工具 → 再观察：Agent 的核心是一个受控的循环</figcaption>
@@ -117,7 +117,7 @@
 <li><strong>可验证</strong>：每一步都有明确的输入输出，能判断成功还是失败；</li>
 <li><strong>可停止</strong>：有最大步数、超时和重复检测，不能无限循环。</li>
 </ul>
-<h2>工具设计：schema 是先决条件</h2>
+<h3>工具设计：schema 是先决条件</h3>
 <p>让模型“自由写一个 URL 或 SQL”是最危险的设计。正确做法是给每个工具定义 schema：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">JSON</span><button class="copy-btn">复制</button></div>
@@ -140,7 +140,7 @@
 <li><strong>返回结构化结果</strong>：<code>{&quot;ok&quot;: true, &quot;data&quot;: ...}</code> 或 <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>，不要返回一段模糊文本。</li>
 </ol>
 <p>自由字符串的问题不只是格式：它把“参数”变成了“指令”，提示注入可以直接从参数钻进你的系统。</p>
-<h2>权限：能力控制，不是提示词</h2>
+<h3>权限：能力控制，不是提示词</h3>
 <p>“请不要删除文件”写在 system prompt 里，不是安全措施。真正的权限控制在执行层：</p>
 <ul>
 <li><strong>白名单</strong>：只有注册过的工具能被调用；</li>
@@ -150,7 +150,7 @@
 <li><strong>密钥不进上下文</strong>：工具内部持有凭证，模型永远看不到。</li>
 </ul>
 <p>一个实用的判断标准：<strong>假设模型被完全操纵，它最多能造成多大破坏？</strong> 这个上限由权限决定，不由提示词决定。</p>
-<h2>失败处理：把错误变成观察</h2>
+<h3>失败处理：把错误变成观察</h3>
 <p>工具失败时，最糟的处理是“假装成功”——模型会顺着编下去。正确做法是把错误结构化地放回上下文：</p>
 <table>
 <thead>
@@ -189,7 +189,7 @@
 </tbody>
 </table>
 <p>重试要有预算：最多 1–2 次，配合退避；连续失败就停，而不是让模型“再试一次”试到天荒地老。</p>
-<h2>可观测性：每一步都要能回放</h2>
+<h3>可观测性：每一步都要能回放</h3>
 <p>生产环境的 agent 必须记录 trace：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -198,7 +198,7 @@
 2     calculate             {&quot;expr&quot;:&quot;26-18&quot;}       8                  3ms
 </code></pre>
 </div><p>trace 有三个用途：出问题时定位是哪一层错；把失败样本沉淀成评估集；给用户展示“我为什么这么答”。</p>
-<h2>跑起来</h2>
+<h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/26_tool_agent.py
@@ -212,7 +212,7 @@
 <li>“讲个笑话”没有可用工具时，agent 的回答是什么？</li>
 <li>如果把 <code>max_steps</code> 改成 1，哪些任务会失败？</li>
 </ol>
-<h2>代码精读：26_tool_agent.py 核心</h2>
+<h3>代码精读：26_tool_agent.py 核心</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>

@@ -13,7 +13,7 @@
 <body data-chapter="ch34">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.99</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -90,7 +90,11 @@
 </aside>
 <main class="v1-main">
 <div class="v1-content">
-<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">34 · MiniLLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><h3>开场问题</h3>
+<div class="v1-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">34 · MiniLLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="v1-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a>、<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><div class="callout callout-tip">
+<div class="callout-title">关于这一卷：MiniLLM-Lab 是并行的第二轨</div>
+          第 34–43 章从「需求与边界」开始，带你从零搭出本项目本身的训练平台。它是与前面概念主线**并行**的工程实现轨：概念主线到第 33 章已经走完，这里换一个视角，把前面学过的注意力、训练、评估等概念落成代码。因此本卷起始前置只有第 1 章与第 18 章，难度会先从需求梳理重新开始，再逐步上升到第 43 章的交付实战；中途按实现需要引用第 16、21 章的概念。想先补工程背景，可先读这几章。
+         </div>
+<h3>开场问题</h3>
 <p>如果你想给 MiniLLM-Lab 加一个功能，第一件事是什么？多数人会直接打开编辑器。</p>
 <p>但真正决定这个功能能不能活下来的，是更早的一步：<strong>它服务于谁、解决什么问题、不做什么</strong>。
 没有这一步，后面每个技术选择都会变成争论——要不要支持多机？要不要做 Web UI？
