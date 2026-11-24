@@ -510,8 +510,7 @@ def index_page(chapters: list[dict]) -> str:
   <div class="v1-kicker">MiniLLM-Lab 系统 · 零基础 AI 大模型开发学习教程<span class="v1-kicker-sub">作者：彭涛</span>{version_line()}</div>
   <h1>从向量到语言模型</h1>
   <p>全 {len(chapters)} 章共享单一内容源：正文用 Markdown，图表与折叠答案保留受控 HTML；
-  代码块由生成器补语言标签和复制按钮。改动内容源后运行
-  <code>uv run python docs/v1/build.py</code> 重新生成站点。</p>
+  代码块由生成器补语言标签和复制按钮。</p>
 </div>
 <div class="v1-grid" style="margin-bottom:22px">
   <a class="v1-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
