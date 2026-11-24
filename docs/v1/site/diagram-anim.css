@@ -58,7 +58,7 @@
 
 /* 内联 SVG 的连接线：虚线缓慢流动，视线顺着线走一遍即可看清方向。
    只动描边图案，不移动任何元素、不改变文字。 */
-.figure > svg [marker-end] {
+.figure > svg [marker-end]:not([data-fixed="true"]) {
   stroke-dasharray: 7 5;
   animation: diagramFlow 2.4s linear infinite;
 }
@@ -72,7 +72,7 @@
 
 /* ---------- 3. 减少动态效果：全局唯一降级入口 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .figure > svg [marker-end] {
+  .figure > svg [marker-end]:not([data-fixed="true"]) {
     animation: none !important;
     stroke-dasharray: none !important;
   }

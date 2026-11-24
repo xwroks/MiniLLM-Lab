@@ -38,5 +38,8 @@ console/tsconfig.tsbuildinfo
 .DS_Store
 Thumbs.db
 
+# ===== 图表目视核查产物（scripts/audit/render_sheet.py） =====
+.tmp-sheets/
+
 # ===== uv 日志 =====
 uv.log

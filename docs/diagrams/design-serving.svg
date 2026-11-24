@@ -44,7 +44,7 @@
     <line x1="398.6" y1="122" x2="462.2" y2="122" marker-end="url(#a)" stroke="#94a3b8" />
     <line x1="612.2" y1="122" x2="675.8" y2="122" marker-end="url(#a)" stroke="#94a3b8" />
     <line x1="825.8" y1="122" x2="889.4" y2="122" marker-end="url(#a)" stroke="#94a3b8" />
-    <line x1="530" y1="164" x2="530" y2="226" marker-end="url(#r)" stroke="#ef4444" />
+    <line x1="530" y1="164" x2="530" y2="230" marker-end="url(#r)" stroke="#ef4444" />
   </g>
   <defs>
     <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8" /></marker>

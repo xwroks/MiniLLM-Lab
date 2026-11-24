@@ -1,160 +1,143 @@
-/* 图 17-2　三种注意力结构的掩码形状（3D，三层平面）。
+/* 图 17-2　三种注意力结构的掩码形状（2D 三联 6×6 矩阵）。
    数据来自 labs/16_encoder_decoder.py 的 chart_data()：因果掩码是同一个 torch.triu，
    编码器自注意力与交叉注意力没有遮蔽，每个位置都看得见全部位置。
    教学点：只有解码器自注意力带因果掩码——每个位置只能看到自己和前面的词，
-   生成时绝不能偷看未来。 */
+   生成时绝不能偷看未来。用 2D 矩阵而不是 3D 点云，避免多层投影互相遮挡。 */
 (function () {
   "use strict";
 
   window.LLMLabChart.registerChart("attention-mask", {
-    dim: "3d",
+    dim: "2d",
+    hideOrigin: true,
     data: "attention-mask",
     title: "三种注意力结构的掩码形状",
     axes: {
-      x: { label: "key 位置 j", min: -3, max: 3 },
-      y: { label: "query 位置 i", min: -3, max: 3 },
-      z: { label: "结构层", min: -1, max: 1 },
+      x: { label: "key（被关注的词）", min: 0, max: 18, ticks: 6,
+        marks: [
+          { at: 2.5, text: "编码器（绿=可见）" },
+          { at: 8.5, text: "解码器（绿可见 / 红掩码）" },
+          { at: 14.5, text: "交叉（橙=可见）" },
+        ] },
+      y: { label: "query（当前处理的词）", min: 0, max: 6, ticks: 6,
+        marks: [
+          { at: 5.5, text: "q0" }, { at: 4.5, text: "q1" },
+          { at: 3.5, text: "q2" }, { at: 2.5, text: "q3" },
+          { at: 1.5, text: "q4" }, { at: 0.5, text: "q5" },
+        ] },
     },
     teaching:
-      "只有解码器自注意力带因果掩码：每个位置只能看到自己和前面的词，"
-      + "生成时绝不能偷看未来",
+      "三块 6×6 矩阵，行是 query、列是 key：绿色 = 可见，红色 = 被掩码，橙色 = 交叉注意力可见。编码器与交叉注意力 36 格全可见；只有解码器自注意力是下三角因果掩码，q_i 只能看 key 0..i。",
     annotations: [
       {
         id: "encoder",
-        at: { series: "encoder", index: 0 },
-        label: "编码器自注意力：双向都能看，没有遮蔽",
+        at: { series: "anchors", index: 0 },
+        label: "编码器自注意力：双向都能看，36 格全可见",
         tone: "ok",
       },
       {
-        id: "causal-visible",
-        at: { series: "causal-visible", index: 0 },
-        label: "解码器看得见的位置：对角线与下三角",
-        tone: "ok",
-      },
-      {
-        id: "causal-masked",
-        at: { series: "causal-masked", index: 4 },
-        label: "被挡住的位置：这一行不能看右边的词",
+        id: "decoder",
+        at: { series: "anchors", index: 1 },
+        label: "解码器掩码：q1 只能看 key0–1，key2–5 被挡住",
         tone: "warn",
       },
       {
         id: "cross",
-        at: { series: "cross", index: 0 },
-        label: "交叉注意力：query 来自解码器，看全部 encoder token",
+        at: { series: "anchors", index: 2 },
+        label: "交叉注意力：query 来自解码器，key 是全部 encoder token",
         tone: "default",
       },
     ],
     linked: {
       type: "inset",
-      title: "因果掩码下，每个 query 位置能看见几个 key",
+      title: "三块矩阵的可见格数（共 36 格）",
       items: function (data) {
-        var items = [];
-        for (var i = 0; i < data.seq_len; i += 1) {
-          var visible = 0;
-          for (var j = 0; j < data.seq_len; j += 1) {
-            if (j <= i) {
-              visible += 1;
-            }
-          }
-          items.push({
-            label: "query 位置 " + i,
-            value: visible / data.seq_len,
-            display: visible + "/" + data.seq_len,
-            tone: "default",
-          });
-        }
-        return items;
+        var visible = data.visible.length;
+        var masked = data.masked.length;
+        var full = data.full.length;
+        return [
+          { label: "编码器可见", value: 1, display: full + "/36", tone: "ok" },
+          { label: "解码器可见", value: visible / full,
+            display: visible + "/36", tone: "ok" },
+          { label: "解码器被掩码", value: masked / full,
+            display: masked + "/36", tone: "warn" },
+          { label: "交叉注意力可见", value: 1, display: full + "/36" },
+        ];
       },
     },
     timeline: [
-      { at: 0, do: "draw", series: ["encoder"] },
-      { at: 800, do: "mark", id: "encoder" },
-      { at: 1200, do: "callout", id: "encoder" },
-      { at: 1800, do: "draw", series: ["causal-visible"] },
-      { at: 2200, do: "mark", id: "causal-visible" },
-      { at: 2600, do: "callout", id: "causal-visible" },
-      { at: 3200, do: "draw", series: ["causal-masked"] },
-      { at: 3600, do: "mark", id: "causal-masked" },
-      { at: 4000, do: "callout", id: "causal-masked" },
-      { at: 4600, do: "draw", series: ["cross"] },
-      { at: 5000, do: "mark", id: "cross" },
-      { at: 5400, do: "callout", id: "cross" },
-      { at: 6000, do: "inset" },
+      { at: 0, do: "draw", series: ["masks"] },
+      { at: 900, do: "mark", id: "encoder" },
+      { at: 1300, do: "callout", id: "encoder" },
+      { at: 1900, do: "mark", id: "decoder" },
+      { at: 2300, do: "callout", id: "decoder" },
+      { at: 2900, do: "mark", id: "cross" },
+      { at: 3300, do: "callout", id: "cross" },
+      { at: 4000, do: "inset" },
     ],
     prepare: function (data) {
       var size = data.seq_len;
-      var half = (size - 1) / 2;
-      function place(cell, level, label) {
-        var point = [cell[1] - half, half - cell[0], level];
-        if (label) {
-          point.push(label);
-        }
-        return point;
+      var cols = [];
+      var rows = [];
+      var values = [];
+      var colors = [];
+      var i;
+      var j;
+      var visibleSet = {};
+      var maskedSet = {};
+      data.visible.forEach(function (cell) { visibleSet[cell[0] + "," + cell[1]] = true; });
+      data.masked.forEach(function (cell) { maskedSet[cell[0] + "," + cell[1]] = true; });
+      for (i = 0; i < size * 3; i += 1) {
+        cols.push(String(i));
       }
-      var marks = [];
-      /* 每一层先画 6×6 的格子边界。只有彩色点、没有网格时，
-         三层投影叠在一起，读者看不出哪些点属于同一层。 */
-      [-0.6, 0, 0.6].forEach(function (level) {
-        for (var k = 0; k <= size; k += 1) {
-          var coordinate = k - half - 0.5;
-          marks.push({
-            type: "line3",
-            id: "grid-x-" + level + "-" + k,
-            hideLegend: true,
-            color: "#CBD5E1",
-            points: [[coordinate, -3, level], [coordinate, 3, level]],
-          });
-          marks.push({
-            type: "line3",
-            id: "grid-y-" + level + "-" + k,
-            hideLegend: true,
-            color: "#CBD5E1",
-            points: [[-3, coordinate, level], [3, coordinate, level]],
-          });
+      for (i = 0; i < size; i += 1) {
+        rows.push("q" + i);
+      }
+      for (i = 0; i < size; i += 1) {
+        var valueRow = [];
+        var colorRow = [];
+        for (j = 0; j < size; j += 1) {
+          /* 第一块：编码器自注意力，全可见（绿）。 */
+          valueRow.push(1);
+          colorRow.push("#86EFAC");
         }
-      });
-      marks.push(
-        {
-          type: "point3",
-          id: "encoder",
-          label: "编码器自注意力",
-          color: "#16A34A",
-          size: 0.055,
-          points: data.full.map(function (cell) {
-            return place(cell, -0.6);
-          }),
-        },
-        {
-          type: "point3",
-          id: "causal-visible",
-          label: "解码器看得见",
-          color: "#3B82F6",
-          size: 0.055,
-          points: data.visible.map(function (cell) {
-            return place(cell, 0);
-          }),
-        },
-        {
-          type: "point3",
-          id: "causal-masked",
-          label: "解码器被挡住",
-          color: "#DC2626",
-          size: 0.055,
-          points: data.masked.map(function (cell) {
-            return place(cell, 0);
-          }),
-        },
-        {
-          type: "point3",
-          id: "cross",
-          label: "交叉注意力",
-          color: "#D97706",
-          size: 0.055,
-          points: data.full.map(function (cell) {
-            return place(cell, 0.6);
-          }),
-        }      );
-      return { marks: marks };
+        for (j = 0; j < size; j += 1) {
+          /* 第二块：解码器掩码自注意力，下三角可见（绿），上三角被掩码（红）。 */
+          var allowed = visibleSet[i + "," + j] ? 1 : 0;
+          valueRow.push(allowed);
+          colorRow.push(maskedSet[i + "," + j] ? "#FCA5A5" : "#86EFAC");
+        }
+        for (j = 0; j < size; j += 1) {
+          /* 第三块：交叉注意力，query 来自解码器、key 来自编码器，全可见（橙）。 */
+          valueRow.push(1);
+          colorRow.push("#FDBA74");
+        }
+        values.push(valueRow);
+        colors.push(colorRow);
+      }
+      return {
+        marks: [
+          {
+            /* 一行 18 格 = 三块 6×6 矩阵横向拼接；行是 query，列是 key。 */
+            type: "cells",
+            id: "masks",
+            label: "掩码矩阵（颜色见横轴）",
+            color: "#4F46E5",
+            rows: rows,
+            cols: cols,
+            values: values,
+            cellColors: colors,
+          },
+          {
+            type: "point",
+            id: "anchors",
+            hideLegend: true,
+            color: "#DC2626",
+            size: 3,
+            /* 编码器 (q0,key0) / 解码器被掩码 (q1,key3) / 交叉 (q0,key0)。 */
+            points: [[2.5, 5.5], [9.5, 4.5], [14.5, 5.5]],
+          },
+        ],
+      };
     },
   });
 })();

@@ -312,14 +312,14 @@ TOKENIZER_COUNT_SAMPLES = [
     ("年份", "2026"),
     ("小数", "3.14159"),
     ("emoji", "😊"),
-    ("含生僻字", "猫坐在垫子上，它很软。"),
+    ("含生僻字", "猫坐在垫子上，龘软。"),
 ]
 
 
 def build_tokenizer_counts() -> dict:
     """字符数 vs token 数：用项目自带 tokenizer 的真实编码结果。
 
-    选样覆盖中文常见词、英文、数字、emoji 和含生僻字中文；
+    选样覆盖中文常见词、英文、数字、emoji 和含生僻字中文（龘）；
     这样读者能看到「token 数和字符数没有固定比例」，而不是凭直觉估算。
     """
     tokenizer = _tokenizer()

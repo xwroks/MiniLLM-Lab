@@ -39,7 +39,7 @@
   <text x="295.0" y="288.6" text-anchor="middle" class="label">log π_ref(chosen)</text>
   <text x="295.0" y="316.4" text-anchor="middle" class="small">参考对好回答的分数</text>
 
-  <rect x="220.0" y="353" width="151.9" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8" />
+  <rect x="220.0" y="353" width="150" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8" />
   <text x="295.0" y="368.6" text-anchor="middle" class="label">log π_ref(rejected)</text>
   <text x="295.0" y="396.4" text-anchor="middle" class="small">参考对坏回答的分数</text>
 
@@ -53,18 +53,36 @@
   <text x="755.0" y="235.1" text-anchor="middle" class="small">−log σ(margin)</text>
   <text x="755.0" y="261.7" text-anchor="middle" class="small">margin 越大 loss 越小</text>
 
-  <g stroke="#94a3b8" stroke-width="2" fill="none" class="flow">
-    <path d="M 172 118 L 216 85" marker-end="url(#a)" />
-    <path d="M 172 128 L 216 165" marker-end="url(#a)" />
-    <path d="M 172 334 L 216 301" marker-end="url(#a)" />
-    <path d="M 172 344 L 216 381" marker-end="url(#a)" />
-    <path d="M 372 83 L 446 200" marker-end="url(#a)" />
-    <path d="M 372 163 L 446 220" marker-end="url(#a)" />
-    <path d="M 372 299 L 446 240" marker-end="url(#a)" />
-    <path d="M 372 379 L 446 260" marker-end="url(#a)" />
-    <path d="M 642 231 L 676 231" marker-end="url(#a)" />
+  <g stroke="#94a3b8" stroke-width="2" fill="none">
+    <path d="M 170 123 L 190 123" />
+    <path d="M 190 123 L 220 83" marker-end="url(#a)" />
+    <path d="M 190 123 L 220 163" marker-end="url(#a)" />
+    <path d="M 170 339 L 190 339" />
+    <path d="M 190 339 L 220 299" marker-end="url(#a)" />
+    <path d="M 190 339 L 220 379" marker-end="url(#a)" />
+    <path d="M 370 83 L 400 83" />
+    <path d="M 370 163 L 400 163" />
+    <path d="M 370 299 L 400 299" />
+    <path d="M 370 379 L 400 379" />
+    <path d="M 400 83 L 400 379" />
+    <path d="M 410 231.5 L 430 231.5" marker-end="url(#a)" />
+    <path d="M 642 231.5 L 676 231.5" marker-end="url(#a)" />
   </g>
-  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8" /></marker></defs>
+  <circle cx="190" cy="123" r="3.5" fill="#94a3b8" />
+  <circle cx="190" cy="339" r="3.5" fill="#94a3b8" />
+  <circle cx="400" cy="83" r="3.5" fill="#94a3b8" />
+  <circle cx="400" cy="163" r="3.5" fill="#94a3b8" />
+  <circle cx="400" cy="299" r="3.5" fill="#94a3b8" />
+  <circle cx="400" cy="379" r="3.5" fill="#94a3b8" />
+  <circle cx="400" cy="231.5" r="10" fill="#fff7ed" stroke="#94a3b8" stroke-width="2" />
+  <text x="400" y="236" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">Σ</text>
+  <g font-size="13" font-weight="700" fill="#334155" text-anchor="middle">
+    <text x="385" y="76">+</text>
+    <text x="385" y="156">−</text>
+    <text x="385" y="292">−</text>
+    <text x="385" y="372">+</text>
+  </g>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
 
   <text x="440" y="440" text-anchor="middle" class="small">训练只更新策略模型；参考模型提供「初始水平」基准，防止模型为了偏好数据无限偏移</text>
 </svg>

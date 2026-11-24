@@ -27,6 +27,12 @@
       + "真实训练要加负载均衡损失防止一家独大",
     annotations: [
       {
+        id: "token",
+        at: { series: "token", index: 0 },
+        label: "待路由 token：先过路由器，再只进 2 个专家",
+        tone: "default",
+      },
+      {
         id: "router",
         at: { series: "router", index: 0 },
         label: "路由器 gate：给 8 个专家打分，只取前 2 个",
@@ -53,22 +59,25 @@
           return {
             label: "专家 " + index,
             value: data.shares[index],
-            display: count + " tokens",
+            display: count + (count === 1 ? " token" : " tokens"),
             tone: "default",
           };
         });
       },
     },
     timeline: [
-      { at: 0, do: "draw", series: ["experts"] },
-      { at: 700, do: "mark", id: "router" },
-      { at: 1100, do: "callout", id: "router" },
-      { at: 1600, do: "draw", series: ["route-a", "route-b"] },
-      { at: 2000, do: "mark", id: "picked-a" },
-      { at: 2400, do: "callout", id: "picked-a" },
-      { at: 2800, do: "mark", id: "picked-b" },
-      { at: 3200, do: "callout", id: "picked-b" },
-      { at: 3800, do: "inset" },
+      { at: 0, do: "draw", series: ["experts", "token"] },
+      { at: 500, do: "draw", series: ["token-router"] },
+      { at: 700, do: "mark", id: "token" },
+      { at: 1000, do: "callout", id: "token" },
+      { at: 1400, do: "mark", id: "router" },
+      { at: 1800, do: "callout", id: "router" },
+      { at: 2300, do: "draw", series: ["route-a", "route-b"] },
+      { at: 2700, do: "mark", id: "picked-a" },
+      { at: 3100, do: "callout", id: "picked-a" },
+      { at: 3500, do: "mark", id: "picked-b" },
+      { at: 3900, do: "callout", id: "picked-b" },
+      { at: 4500, do: "inset" },
     ],
     prepare: function (data) {
       var count = data.n_experts;
@@ -87,6 +96,22 @@
           color: "#4F46E5",
           size: 0.07,
           points: experts,
+        },
+        {
+          type: "point3",
+          id: "token",
+          label: "输入 token",
+          color: "#0EA5E9",
+          size: 0.075,
+          points: [[0, 0, 0.03, "输入 token"]],
+        },
+        {
+          type: "path3",
+          id: "token-router",
+          label: "token 进入路由器",
+          hideLegend: true,
+          color: "#0EA5E9",
+          points: [[0, 0, 0.03], [0, 0, TOP]],
         },
         {
           type: "point3",

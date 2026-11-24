@@ -36,6 +36,7 @@
   <rect x="283.8" y="96" width="200" height="70" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" />
   <text x="383.8" y="125.0" text-anchor="middle" class="box-title">② 决策 / 选工具</text>
   <text x="383.8" y="145.0" text-anchor="middle" class="note">选工具和参数</text>
+  <text x="383.8" y="160.0" text-anchor="middle" class="note" style="fill:#4338CA">step n / max m</text>
 
   <rect x="543.9" y="96" width="200" height="70" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
   <text x="643.9" y="125.0" text-anchor="middle" class="box-title">③ 执行工具</text>
@@ -51,12 +52,11 @@
 
   <line x1="743.9" y1="131" x2="804.0" y2="131" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a1)" />
 
-  <path class="flow" d="M 880 166 L 880 230 L 130 230 L 130 168" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a5)" />
+  <path class="flow" d="M 880 166 L 880 230 L 130 230 L 130 166" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a5)" />
   <defs><marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker><marker id="a5" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
 
   <text x="505" y="214" text-anchor="middle" class="note">未完成 → 带着观察结果回到「观察」（不是回到决策）</text>
-  <g class="cycle" data-anim="1"><rect x="672.0" y="44.0" width="116.1" height="43.0" rx="6" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" /><text x="720.0" y="62.0" text-anchor="middle" class="note" style="fill:#4338CA">step n / max m</text></g>
-  <text x="30" y="272" class="label">三个终止出口（任何一个成立就停，绝不无限循环）</text>
+  <text x="30" y="272" class="label">② 决策每轮检查三个终止条件（任一成立 → 停，绝不无限循环）</text>
   <rect x="30.0" y="288" width="290" height="64" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" />
   <text x="175.0" y="314.0" text-anchor="middle" class="box-title">达到 max_steps</text>
   <text x="175.0" y="334.0" text-anchor="middle" class="note">计数到上限 → 强制停止</text>

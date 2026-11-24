@@ -20,8 +20,11 @@ v1 是当前唯一维护的教程版本：**单一内容源生成 HTML、Markdow
 ## 生成
 
 ```bat
+uv run python scripts\export_chart_data.py
 uv run python docs\v1\build.py
 ```
+
+`export_chart_data.py` 先从 lab 的真实输出复算图表数据快照，`build.py` 再生成全部页面。
 
 生成：
 
@@ -82,7 +85,8 @@ commands:
 ## 内容质量
 
 质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)。全 45 个非基础卷章节已通过自动化门槛：
-Markdown 正文、净字符 ≥ 1,200（实际均 ≥ 1,820）、3 条目标、可运行命令、
+Markdown 正文、净字符 ≥ 1,200（实际最低 1,507；主线 27 章与实战 8 章 ≥ 1,800）、
+3 条目标、可运行命令、
 3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的
 常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复
 题目检测和练习类型校验。
@@ -113,7 +117,8 @@ scripts\check.bat
 7. `uv run python docs\v1\sync_history.py` —— 从 `git tag` 同步 HISTORY 锚点；
 8. `uv run python scripts\generate_exercises.py` —— 从 lab 的 `TASK`/`EXPECT`
    重新生成练习表；同一步还跑 `scripts\generate_module_map.py` 刷新模块地图；
-9. `uv run python docs\v1\build.py` —— 重建 v1 站点；
+9. `uv run python scripts\export_chart_data.py` —— 从 lab 复算图表数据快照；
+   随后 `uv run python docs\v1\build.py` —— 重建 v1 站点；
 10. `uv run python docs\build\build.py` —— 重建工程课站点；
 11. `uv run pytest -q tests\test_v1_tutorial.py` —— 校验已提交站点与内容源一致；
 12. `uv run python scripts\worktree_snapshot.py verify` —— 确认整轮检查没有把

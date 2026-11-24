@@ -7,27 +7,29 @@
   window.LLMLabChart.registerChart("design-runtime-tiers", {
     dim: "2d",
     data: "design-runtime-tiers",
-    title: "三档运行时：上限与预算一起放大",
+    title: "三档运行时：两个上限一起放大",
     axes: {
       x: { label: "档位", min: 0, max: 3, ticks: 3,
         marks: [{ at: 0.5, text: "minimal" }, { at: 1.5, text: "balanced" }, { at: 2.5, text: "throughput" }] },
-      /* 纵轴要盖住序列长度上限（256/512/1024）；若按 batch 的 128 取上限，
-         序列柱会冲出画布，提示框引线也会指到画布外。 */
-      y: { label: "数值", min: 0, max: 1100, ticks: 5 },
+      /* 序列上限 256–1024 与 batch 上限 4–128 差两个数量级，
+         同轴绝对数值会把 batch 柱压成看不见的一条缝。
+         这里各自除以 minimal 档的值，只比较「相对放大倍数」；
+         绝对数值放在 inset 里。 */
+      y: { label: "相对 minimal 的倍数", min: 0, max: 36, ticks: 6 },
     },
     teaching:
-      "minimal：序列上限 256、自动调 batch 上限 4；balanced：512 / 32；throughput：1024 / 128",
+      "以 minimal 为 1×：balanced 的序列上限是 2×、batch 上限是 8×；throughput 是 4× / 32×。绝对数值：256/4、512/32、1024/128（token / batch）",
     annotations: [
       {
         id: "minimal",
         at: { series: "seq", index: 0 },
-        label: "minimal：小机器也能跑，代价是上下文短",
+        label: "minimal：序列 256 / batch 4，作为 1× 基线",
         tone: "default",
       },
       {
         id: "throughput",
         at: { series: "seq", index: 2 },
-        label: "throughput：序列 1024、batch 上限 128",
+        label: "throughput：序列 1024（4×）、batch 128（32×）",
         tone: "ok",
       },
     ],
@@ -63,7 +65,9 @@
     ],
     prepare: function (data) {
       /* 两柱并排而不是叠在一起：叠在同一位置会看成「堆叠柱」，
-         读不出 batch 上限与序列上限是两个独立旋钮。 */
+         读不出 batch 上限与序列上限是两个独立旋钮。
+         纵轴是相对 minimal 的倍数，两个旋钮才能在同一个尺度上比较。 */
+      var base = data.tiers[0];
       return {
         marks: [
           {
@@ -72,7 +76,8 @@
             label: "序列长度上限",
             color: "#4F46E5",
             points: data.tiers.map(function (tier, index) {
-              return [index + 0.5 - 0.17, tier.sequence_length_limit, "", 0.28];
+              return [index + 0.5 - 0.17,
+                tier.sequence_length_limit / base.sequence_length_limit, "", 0.28];
             }),
           },
           {
@@ -81,7 +86,8 @@
             label: "自动调 batch 上限",
             color: "#D97706",
             points: data.tiers.map(function (tier, index) {
-              return [index + 0.5 + 0.17, tier.auto_tune_max_batch, "", 0.28];
+              return [index + 0.5 + 0.17,
+                tier.auto_tune_max_batch / base.auto_tune_max_batch, "", 0.28];
             }),
           },
         ],

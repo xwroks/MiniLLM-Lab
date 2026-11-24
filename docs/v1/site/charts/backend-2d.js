@@ -809,7 +809,10 @@
       /* 坐标零点：两个定义域都含 0 时，轴线就交叉在原点，
          这里只需补一句文字说明，免得读者把交叉处当成普通网格交点。
          分类轴的 0 是「第一个类目」而不是数值零点，不标原点。 */
-      if (!isCategorical && !isCategoricalY
+      /* 热力图/掩码条这类「矩阵图」的坐标轴只是行列编号，
+         原点 (0,0) 不是数据含义，标出来反而压住格子；由图表用 hideOrigin 关掉。 */
+      if (!spec.hideOrigin
+        && !isCategorical && !isCategoricalY
         && xAxis.min <= 0 && xAxis.max >= 0 && yAxis.min <= 0 && yAxis.max >= 0) {
         var zeroX = scale.x(0);
         var zeroY = scale.y(0);

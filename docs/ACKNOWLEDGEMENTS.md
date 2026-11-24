@@ -57,10 +57,10 @@ MiniLLM-Lab 的实现离不开众多开源项目。本文按“代码中直接�
 | **Ruff** | 0.17.3 | Python 静态检查与格式化工具。 | MIT | https://github.com/astral-sh/ruff |
 | **uv** | 0.12.10 | Python 包与环境管理器；安装、锁定、运行与构建。 | MIT / Apache-2.0 | https://github.com/astral-sh/uv |
 | **setuptools** | 81.0.0 | Python 打包后端；构建 wheel。 | MIT | https://github.com/pypa/setuptools |
-| **Vite** | 8.3.0 | 前端构建工具与开发服务器。 | MIT | https://github.com/vitejs/vite |
+| **Vite** | 8.3.6 | 前端构建工具与开发服务器。 | MIT | https://github.com/vitejs/vite |
 | **@vitejs/plugin-react** | 6.1.1 | Vite 的 React 插件。 | MIT | https://github.com/vitejs/vite-plugin-react |
 | **TypeScript** | 7.0.2 | JavaScript 类型系统与编译器。 | Apache-2.0 | https://github.com/microsoft/TypeScript |
-| **Vitest** | 5.0.1 | 前端单元测试框架。 | MIT | https://github.com/vitest-dev/vitest |
+| **Vitest** | 5.1.0 | 前端单元测试框架。 | MIT | https://github.com/vitest-dev/vitest |
 | **React Testing Library** | 16.3.3 | React 组件测试工具。 | MIT | https://github.com/testing-library/react-testing-library |
 | **jest-dom** | 7.0.1 | Testing Library 的 DOM 断言扩展。 | MIT | https://github.com/testing-library/jest-dom |
 | **user-event** | 14.6.7 | Testing Library 的用户交互模拟。 | MIT | https://github.com/testing-library/user-event |

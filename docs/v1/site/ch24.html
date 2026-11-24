@@ -13,7 +13,7 @@
 <body data-chapter="ch24">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.121</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
     <marker id="arrow24" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
   </defs>
   <text x="40" y="42" font-size="13" font-weight="700" fill="#1A1F2E">NLP 技术演进（约年份）</text>
-  <line x1="40" y1="190" x2="1010" y2="190" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow24)"/>
+  <line x1="40" y1="190" x2="1010" y2="190" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow24)" data-fixed="true"/>
   <line x1="110" y1="162" x2="110" y2="181" stroke="#5A6172" stroke-width="1.5"/>
   <line x1="280" y1="199" x2="280" y2="218" stroke="#5A6172" stroke-width="1.5"/>
   <line x1="450" y1="162" x2="450" y2="181" stroke="#5A6172" stroke-width="1.5"/>
@@ -137,7 +137,7 @@
   <circle cx="960" cy="190" r="9" fill="#22C55E"/>
   <text x="520" y="330" text-anchor="middle" font-size="12" fill="#5A6172">统计方法 → 神经网络 → 注意力与预训练：每一代都在补上一代的核心局限。</text>
 </svg>
-          <p class="figure-caption"><strong>图 24-1</strong> NLP技术演进时间线：每一代技术都解决了上一代的核心局限，最终汇聚到 Transformer（注意力与并行化是这一路的终点）</p>
+          <p class="figure-caption"><strong>图 24-1</strong> NLP 技术演进时间线：从统计方法到神经网络、注意力与预训练，再到通用大模型；Transformer 是这条线的架构转折点，后续 GPT/BERT 与通用模型都建立在它之上。</p>
         </div>
 <h3>一条主线：语言模型的演化史</h3>
 <p>把所有技术串成一条线，你会发现每一代技术的出现，都是为了解决上一代技术的致命缺陷：</p>
@@ -168,11 +168,7 @@
 <p>把这三项放在一起看，所谓「代际」其实是三条曲线在不同硬件约束下的交点：GPU 并行算力便宜时，用 O(n²) 换并行是划算的；显存紧张、序列很长时，又要用稀疏注意力、线性注意力把 n² 压回去。同一个架构在不同约束下会有不同的最优实现，这也是为什么「哪种模型最好」没有脱离场景的答案。</p>
 <h3>旧技术为什么没有消失</h3>
 <p>演化不是替换。N-gram 仍在输入法、拼写纠错和缓存里，因为它查表即可、延迟极低；RNN 仍在流式语音和低延迟场景里，因为它的状态可以边来边算，不需要等整个序列。判断该用哪一代，先问三个问题：序列有多长、延迟预算是多少、并发和显存哪个更紧张，再决定要不要为全局注意力付 n² 的代价。</p>
-<figure style="margin:24px 0;text-align:center">
-<img src="diagrams/model-evolution.svg" alt="语言模型演进" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">N-gram → 词向量 → FFNN → RNN → LSTM → 注意力 → Transformer</figcaption>
-</figure>
-## 总结
+<h2>总结</h2>
 <p>四代模型不是简单的替换关系，而是每一步都在「表达能力、并行性、成本」之间重新取舍：N-gram 用统计换简单，FFNN 用连续表示换泛化，RNN 用隐状态换长依赖却输掉并行，Transformer 用注意力同时拿到全局依赖和并行，代价是 O(n²) 的计算与随长度增长的 KV Cache。理解这条主线，才能判断一个新架构到底在解决哪一维的问题，而不是只记住它的名字。</p>
 <h2>常见错误</h2>
 <ul>

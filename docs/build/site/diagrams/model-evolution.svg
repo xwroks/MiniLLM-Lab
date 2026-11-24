@@ -1,5 +1,5 @@
-<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1280 320" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="语言模型演进：每一代都在解上一代的死结">
-  <title>语言模型演进：每一代都在解上一代的死结</title>
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1280 320" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="语言模型演进的七个里程碑：N-gram、词向量、FFNN、RNN、LSTM、注意力与 Transformer">
+  <title>语言模型演进的七个里程碑</title>
   <style>
     .label{font-size: 17px; fill: #5A6172}
     .small{font-size: 15px; fill: #4B5563}
@@ -11,7 +11,7 @@
   </style>
   <rect width="1280" height="320" fill="#FAF8F5" />
   <g transform="translate(-5,0)" data-center-fix="1">
-  <text x="640" y="32" text-anchor="middle" font-size="25" font-weight="700" fill="#1A1F2E">语言模型演进：每一代都在解上一代的死结</text>
+  <text x="640" y="32" text-anchor="middle" font-size="25" font-weight="700" fill="#1A1F2E">语言模型演进的七个里程碑</text>
   <text x="640" y="54" text-anchor="middle" class="label">N-gram → 词向量 → FFNN → RNN → LSTM → 注意力 → Transformer</text>
 
   <g>

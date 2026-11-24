@@ -35,10 +35,10 @@
     <text x="845" y="110.6" text-anchor="middle" class="t" font-weight="700">checkpoint</text>
     <text x="845" y="141.7" text-anchor="middle" class="s">五件套 + 指纹</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
-    <line x1="212" y1="122" x2="276" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="452" y1="122" x2="516" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="692" y1="122" x2="756" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
-    <path d="M845,166 L845,240 L125,240 L125,166" marker-end="url(#a)" stroke="#22c55e"/>
+    <line x1="210" y1="122" x2="280" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="450" y1="122" x2="520" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="690" y1="122" x2="760" y2="122" marker-end="url(#a)" stroke="#94a3b8"/>
+    <path d="M845,164 L845,240 L125,240 L125,164" marker-end="url(#a)" stroke="#22c55e"/>
   </g>
   <text x="485" y="270" text-anchor="middle" class="s" style="fill:#16a34a">恢复：校验指纹后继续，逐位一致</text>
   <defs>

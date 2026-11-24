@@ -1,5 +1,5 @@
-<svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 360" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="训练内核：一圈四步，边界都在圈上">
-  <title>训练内核：一圈四步，边界都在圈上</title>
+<svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 360" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="训练内核：四个阶段、六个操作，边界都在圈上">
+  <title>训练内核：四个阶段、六个操作，边界都在圈上</title>
   <style>
     .h{font-size: 20px; font-weight: 700; fill: #1A1F2E}
     .t{font-size: 14px; fill: #5A6172}
@@ -19,7 +19,7 @@
 </style>
   <rect width="1000" height="360" fill="#FAF8F5"/>
   <g transform="translate(20,0)" data-center-fix="1">
-  <text x="500" y="32" text-anchor="middle" class="h">训练内核：一圈四步，边界都在圈上</text>
+  <text x="500" y="32" text-anchor="middle" class="h">训练内核：四个阶段、六个操作，边界都在圈上</text>
   <text x="500" y="54" text-anchor="middle" class="s">zero_grad → forward → loss → backward → clip → step</text>
   
   <rect x="140" y="90" width="210" height="76" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
@@ -35,12 +35,14 @@
     <text x="245" y="246.6" text-anchor="middle" class="t" font-weight="700">更新</text>
     <text x="245" y="277.7" text-anchor="middle" class="s">optimizer.step()</text>
   <text x="500" y="175" text-anchor="middle" class="t">loss ÷ 累积步数</text>
-  <text x="500" y="197" text-anchor="middle" class="s">先 unscale，再 clip</text>
+  <text x="500" y="197" text-anchor="middle" class="s">backward 后先 unscale，再 clip</text>
+  <text x="270" y="196" text-anchor="start" class="s" fill="#B45309">zero_grad()</text>
+  <text x="470" y="250" text-anchor="middle" class="s" fill="#B91C1C">clip</text>
   <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
-    <line x1="352" y1="128" x2="606" y2="128" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="715" y1="168" x2="715" y2="216" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="608" y1="258" x2="354" y2="258" marker-end="url(#a)" stroke="#94a3b8"/>
-    <line x1="245" y1="218" x2="245" y2="170" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="350" y1="128" x2="610" y2="128" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="715" y1="166" x2="715" y2="220" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="610" y1="258" x2="350" y2="258" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="245" y1="220" x2="245" y2="166" marker-end="url(#a)" stroke="#94a3b8"/>
   </g>
   <defs>
     <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker>

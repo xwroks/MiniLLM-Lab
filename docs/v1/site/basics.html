@@ -13,7 +13,7 @@
 <body data-chapter="basics">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.121</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -141,8 +141,8 @@
     <p><strong>关键理解：</strong>余弦管方向，欧氏距离管位置；词向量的「国王 − 男人 + 女人 ≈ 女王」就是方向运算。</p>
     <figure class="chart-figure" data-chart="vector-similarity" data-fallback="diagrams/vector-similarity.svg">
       <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
-      <noscript><img src="diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+      <noscript><img src="diagrams/vector-similarity.svg" alt="静态回退图只画三个代表：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
     <details class="chart-data"><summary>查看数据表</summary><table><caption>pairs</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>猫</td><td>狗</td><td>0.986706</td></tr><tr><td>猫</td><td>老虎</td><td>0.996632</td></tr><tr><td>猫</td><td>鲨鱼</td><td>0.770906</td></tr><tr><td>猫</td><td>兔子</td><td>0.88479</td></tr><tr><td>猫</td><td>鸟</td><td>0.176751</td></tr><tr><td>猫</td><td>金鱼</td><td>0.051463</td></tr><tr><td>狗</td><td>老虎</td><td>0.996709</td></tr><tr><td>狗</td><td>鲨鱼</td><td>0.759849</td></tr><tr><td>狗</td><td>兔子</td><td>0.797297</td></tr><tr><td>狗</td><td>鸟</td><td>0.171903</td></tr><tr><td>狗</td><td>金鱼</td><td>0.048244</td></tr><tr><td>老虎</td><td>鲨鱼</td><td>0.767902</td></tr><tr><td>老虎</td><td>兔子</td><td>0.843599</td></tr><tr><td>老虎</td><td>鸟</td><td>0.174895</td></tr><tr><td>老虎</td><td>金鱼</td><td>0.050011</td></tr><tr><td>鲨鱼</td><td>兔子</td><td>0.684408</td></tr><tr><td>鲨鱼</td><td>鸟</td><td>0.136335</td></tr><tr><td>鲨鱼</td><td>金鱼</td><td>0.675759</td></tr><tr><td>兔子</td><td>鸟</td><td>0.163549</td></tr><tr><td>兔子</td><td>金鱼</td><td>0.052801</td></tr><tr><td>鸟</td><td>金鱼</td><td>0.009336</td></tr></tbody></table></details></figure>
     <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="demos/vector-3d.html" target="_blank">打开三维向量演示（可拖拽旋转）→</a></p>
     <div class="think-box"><div class="think-box-title">小测</div>
@@ -275,7 +275,7 @@ uv run python labs/17_ffnn_lm.py
 uv run python labs/12_rnn_lstm.py</code></pre></div>
     <p><strong>关键理解：</strong>RNN/LSTM 仍难并行、长距离会衰减——注意力与 Transformer 正是下一站。</p>
     <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/model-evolution.svg" alt="语言模型的三级跳：N-gram、词向量加前馈网络、RNN 与 LSTM" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/model-evolution.svg" alt="语言模型演进的七个里程碑：N-gram、词向量、FFNN、RNN、LSTM、注意力与 Transformer" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">语言模型的七阶段：N-gram → 词向量 → FFNN LM → RNN → LSTM → 注意力 → Transformer</figcaption>
         </figure>
     <div class="think-box"><div class="think-box-title">小测</div>

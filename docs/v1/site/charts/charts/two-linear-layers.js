@@ -64,14 +64,6 @@
         marks: [
           {
             type: "polygon",
-            id: "original",
-            label: "单位方格",
-            color: "#8A93A6",
-            dashed: true,
-            points: data.original,
-          },
-          {
-            type: "polygon",
             id: "after-shear",
             label: "过第一层（剪切）",
             color: "#D97706",
@@ -83,6 +75,16 @@
             label: "过两层（＝复合矩阵）",
             color: "#4F46E5",
             points: data.transforms.composite.image,
+          },
+          {
+            /* 单位方格最后画：先画会被两层形状的填充盖住，
+               读者就看不到「原来多大」的参照。 */
+            type: "polygon",
+            id: "original",
+            label: "单位方格",
+            color: "#8A93A6",
+            dashed: true,
+            points: data.original,
           },
         ],
       };

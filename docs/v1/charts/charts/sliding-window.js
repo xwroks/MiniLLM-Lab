@@ -6,6 +6,7 @@
 
   window.LLMLabChart.registerChart("sliding-window", {
     dim: "2d",
+    hideOrigin: true,
     data: "sliding-window",
     title: "滑动窗口：只看最近 w 个位置",
     axes: {

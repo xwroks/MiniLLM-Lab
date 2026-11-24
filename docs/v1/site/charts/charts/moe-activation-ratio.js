@@ -46,11 +46,6 @@
             display: (data.active_ratio * 100).toFixed(1) + "%",
             tone: "ok",
           },
-          {
-            label: "专家数 × top_k",
-            display: data.n_experts + " × " + data.top_k,
-            value: 1.0,
-          },
         ];
       },
     },

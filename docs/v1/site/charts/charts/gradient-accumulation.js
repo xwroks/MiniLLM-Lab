@@ -30,15 +30,18 @@
       type: "inset",
       title: "两种做法的差别",
       items: function (data) {
+        /* 三行用同一个分母（等效 batch），才能直接看出
+           micro_size × 累积步数 = 等效 batch。 */
+        var effective = data.effective_batch;
         return [
           {
             label: "micro-batch 大小",
-            value: data.micro_size / 8,
+            value: data.micro_size / effective,
             display: String(data.micro_size),
           },
           {
             label: "累积步数",
-            value: data.micro_batches / 8,
+            value: data.micro_batches / effective,
             display: String(data.micro_batches),
             tone: "ok",
           },

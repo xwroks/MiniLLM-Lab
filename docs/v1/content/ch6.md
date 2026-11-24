@@ -177,9 +177,9 @@ uv run python labs/05_neuron.py
 单层感知机只能给出一条直线。下面用两张图看同一组异或角点：2D 图里换哪条直线都至少错一个点；3D 图里隐藏层用两个 ReLU 分别算 x−y 和 y−x，输出相加得到 |x−y|，沿对角线 x=y 折一下，四个角点就同时对上。
 
 <figure class="chart-figure" data-chart="xor-boundary" data-fallback="../diagrams/xor-boundary.svg">
-  <div class="chart-stage" role="img" aria-label="异或的四个角点：一条直线最多分对 3 个"></div>
-  <noscript><img src="../diagrams/xor-boundary.svg" alt="异或的四个角点：一条直线最多分对 3 个"></noscript>
-  <figcaption>图 6-4　异或的四个角点按对角分布（直线上方判为 1 类）：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
+  <div class="chart-stage" role="img" aria-label="异或的四个角点：直线 x+y=0.5 把 (0,0) 划到 0 侧、其余三个划到 1 侧，最多分对 3 个"></div>
+  <noscript><img src="../diagrams/xor-boundary.svg" alt="异或的四个角点：直线 x+y=0.5 分对 3 个，(1,1) 被分错"></noscript>
+  <figcaption>图 6-4　异或的四个角点按对角分布（直线上方判为 1 类）：这条直线把 (0,0) 划到 0 侧、其余三个划到 1 侧，(1,1) 真值为 0 仍被分错——一条直线最多只能分对 3 个。</figcaption>
 </figure>
 
 <div class="callout callout-tip" style="margin-top:18px">

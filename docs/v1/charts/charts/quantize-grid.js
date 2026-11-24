@@ -9,11 +9,11 @@
     data: "quantize-grid",
     title: "离群值把 scale 撑大",
     axes: {
-      x: { label: "权重值（离群通道的前 8 个）", min: 0, max: 8, ticks: 8 },
+      x: { label: "权重序号（离群通道的前 8 个）", min: 0, max: 8, ticks: 8 },
       y: { label: "数值", min: -15, max: 15, ticks: 7 },
     },
     teaching:
-      "8bit 有 255 段间隔、4bit 只有 15 段间隔：离群值撑大 scale 后，普通权重被挤进同一格点",
+      "8bit 有 255 段间隔、4bit 只有 15 段：−12.69 的离群值把 scale 撑到 ±12.7，普通权重被量化到少数几个粗格点上，细节丢失",
     annotations: [
       {
         id: "outlier",
@@ -24,7 +24,7 @@
       {
         id: "flat",
         at: { series: "restored", index: 3 },
-        label: "4bit 下普通权重全被压到同一个值——精度就这么丢了",
+        label: "4bit 下相邻的普通权重被压到同一格点（如 −5.85 / −2.92），细节就这么丢了",
         tone: "default",
       },
     ],

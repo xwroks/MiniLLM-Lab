@@ -1,5 +1,5 @@
 {
-  "id": "rag-flow",
+  "id": "rag-chunk-recall",
   "query": "LoRA 微调为什么省显存？",
   "recall_order": [
     {

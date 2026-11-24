@@ -13,7 +13,7 @@
 <body data-chapter="ch17">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.121</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -166,9 +166,9 @@
 </ul>
 <p>这种架构很适合翻译、摘要等「理解输入→生成输出」的任务。</p>
 <figure class="chart-figure" data-chart="attention-mask" data-fallback="diagrams/attention-mask.svg">
-  <div class="chart-stage" role="img" aria-label="三层平面上的三种注意力掩码形状：编码器自注意力全亮、解码器因果掩码挡住上三角、交叉注意力全亮"></div>
-  <noscript><img src="diagrams/attention-mask.svg" alt="因果掩码与交叉注意力的掩码形状"></noscript>
-  <figcaption>图 17-2　三种注意力结构的掩码形状。自下而上三层：编码器自注意力（6×6 全亮，双向都能看）；解码器因果自注意力（只保留下三角，token i 只能看 0..i，红点是被挡住的位置）；交叉注意力（query 来自 decoder，key 是全部 encoder token）。</figcaption>
+  <div class="chart-stage" role="img" aria-label="三块 6×6 掩码矩阵：编码器自注意力全可见、解码器因果掩码挡住上三角、交叉注意力全可见"></div>
+  <noscript><img src="diagrams/attention-mask.svg" alt="三块 6×6 掩码矩阵：编码器自注意力、解码器因果掩码与交叉注意力的可见位置"></noscript>
+  <figcaption>图 17-2　三种注意力结构的掩码形状。三块 6×6 矩阵，行是 query、列是 key：编码器自注意力全可见（双向都能看）；解码器因果自注意力只保留下三角，token i 只能看 0..i，红色是被挡住的位置；交叉注意力全可见（query 来自 decoder，key 是全部 encoder token）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">seq_len</th><td>6</td></tr></tbody></table><table><caption>full</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>4</td><td>5</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table><table><caption>masked</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>5</td></tr></tbody></table><table><caption>visible</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table></details></figure>
 <h3>发现不足：不是所有任务都需要Encoder-Decoder</h3>
 <p>有些任务只需要「理解」，不需要「生成」——比如文本分类、情感分析、命名实体识别。有些任务只需要「生成」，输入就是前文。完整的Encoder-Decoder对这些任务来说太重了。</p>

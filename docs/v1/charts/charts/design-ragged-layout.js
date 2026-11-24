@@ -33,10 +33,15 @@
       title: "前几条样本的区间",
       items: function (data) {
         var items = [];
+        var maxSpan = Math.max.apply(null, data.offsets.map(function (span) {
+          return span[1] - span[0];
+        }));
         data.offsets.slice(0, 8).forEach(function (span, index) {
           items.push({
             label: "样本 " + index,
-            value: (span[1] - span[0]) / 60,
+            /* 按最长的一条归一化，条形长度才代表相对长度；
+               除以固定 60 会让多条爆表、全画成满格。 */
+            value: (span[1] - span[0]) / maxSpan,
             display: "[" + span[0] + ", " + span[1] + ")",
           });
         });

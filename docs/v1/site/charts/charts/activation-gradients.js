@@ -38,19 +38,20 @@
     ],
     linked: {
       type: "inset",
-      title: "x = ±10 处的 sigmoid 导数（正文 [4] 的实测值）",
+      title: "sigmoid 导数连乘：层数越多越接近 0",
       items: function (data) {
+        /* 三条都必须用同一个分母（单层导数），才能看出逐层衰减；
+           不能把 10 层后的极小值单独归一成满格。 */
+        var g = data.saturated_grad;
         return [
-          { label: "x=10 的导数", value: data.saturated_grad * 100, display: String(data.saturated_grad) },
-          {
-            label: "多层连乘 10 次的量级",
-            value: 1,
-            /* 用 lab 里的未四舍五入值算 10 次幂；用 6 位近似会差约 9%。 */
-            display: "≈ " + (data.saturated_grad_10 != null
+          { label: "1 层（x=±10）", value: 1,
+            display: g.toExponential(2) },
+          { label: "连乘 5 层", value: Math.pow(g, 4),
+            display: Math.pow(g, 5).toExponential(2), tone: "warn" },
+          { label: "连乘 10 层", value: Math.pow(g, 9),
+            display: (data.saturated_grad_10 != null
               ? data.saturated_grad_10
-              : Math.pow(data.saturated_grad, 10)).toExponential(2),
-            tone: "warn",
-          },
+              : Math.pow(g, 10)).toExponential(2), tone: "warn" },
         ];
       },
     },

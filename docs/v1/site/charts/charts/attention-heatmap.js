@@ -6,6 +6,7 @@
 
   window.LLMLabChart.registerChart("attention-heatmap", {
     dim: "2d",
+    hideOrigin: true,
     data: "attention-heatmap",
     title: "注意力权重矩阵：行是 query，列是 key",
     axes: {

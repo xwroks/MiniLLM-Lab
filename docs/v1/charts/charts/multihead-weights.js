@@ -6,6 +6,7 @@
 
   window.LLMLabChart.registerChart("multihead-weights", {
     dim: "2d",
+    hideOrigin: true,
     data: "multihead-weights",
     title: "两个头：同一句话，不同的注意力分布",
     axes: {

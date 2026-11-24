@@ -31,7 +31,7 @@
     ],
     linked: {
       type: "inset",
-      title: "同一段语料的三个阶数",
+      title: "同一段语料：上下文越长，匹配越少",
       items: function (data) {
         var unigram = 0;
         Object.keys(data.unigram).forEach(function (key) {
@@ -46,9 +46,12 @@
           trigram += data.trigram_next[key];
         });
         return [
-          { label: "Unigram 词数", value: unigram / unigram, display: String(unigram) },
-          { label: "Bigram 后继样本", value: bigram / unigram, display: String(bigram) },
-          { label: "Trigram 后继样本", value: trigram / unigram, display: String(trigram), tone: "warn" },
+          /* 这三个是「整段语料 / 「喜欢」之后 / 「喜欢 吃」之后」的计数，
+             不是全部 unigram、bigram、trigram 的唯一组合数，标签必须写清上下文。 */
+          { label: "Unigram 总 token", value: 1, display: String(unigram) },
+          { label: "Bigram「喜欢 →」", value: bigram / unigram, display: String(bigram) },
+          { label: "Trigram「喜欢 吃 →」", value: trigram / unigram,
+            display: String(trigram), tone: "warn" },
         ];
       },
     },

@@ -362,28 +362,32 @@ pack_body = "\n".join(
 )
 
 # ------------------------- ch19 模板差值法 ---------------------------
-tmpl_style = """    .diff{animation:diffHi 5s ease-in-out infinite;}
-    @keyframes diffHi{0%,100%{opacity:.35;}50%{opacity:1;}}
+tmpl_style = """    .chip{font-size:12px;font-weight:700;fill:#4338CA}
+    .bar{font-size:12px;font-weight:600;fill:#1A1F2E}
+    .bar-inv{font-size:12px;font-weight:700;fill:#FFFFFF}
 """
 tmpl_body = "\n".join(
     [
         marker(),
-        '  <text x="30" y="100" class="label">完整模板（含 system / user / assistant 标记）</text>',
-        '  <rect x="30" y="112" width="940" height="88" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25"/>',
-        '  <text x="44" y="140" class="mono">&lt;|system|&gt; 你是助手 &lt;/|system|&gt;</text>',
-        '  <text x="44" y="164" class="mono">&lt;|user|&gt; 1+1=? &lt;/|user|&gt;</text>',
-        '  <text x="44" y="188" class="mono">&lt;|assistant|&gt; 2 &lt;/|assistant|&gt;</text>',
-        '  <text x="30" y="240" class="label">训练时：对整句做一次前向，只在 assistant 段计 loss</text>',
-        '  <rect x="30" y="252" width="620" height="34" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25"/>',
-        '  <text x="120" y="274" text-anchor="middle" class="note">system 段：label = −100（不算 loss）</text>',
-        '  <rect x="30" y="296" width="420" height="34" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25"/>',
-        '  <text x="240" y="318" text-anchor="middle" class="note">user 段：label = −100</text>',
-        '  <rect x="30" y="340" width="300" height="34" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>',
-        '  <text x="180" y="362" text-anchor="middle" class="note">assistant 段：正常计 loss</text>',
-        '  <g class="diff" data-anim="1"><text x="680" y="274" class="note">模板里的标记本身也是 token，</text>'
-        '<text x="680" y="294" class="note">同样会被模型「看见」</text></g>',
-        '  <text x="30" y="404" class="note">常见错误：把 user 段也计了 loss，模型学成「复述问题」；或者模板标记与推理时不一致，训练/上线分布错位。</text>',
-        '  <text x="30" y="428" class="note">验收判据：训练用的渲染函数和推理用的必须是同一个，并有测试锁住。</text>',
+        '  <text x="30" y="96" class="label">同一套 ChatML 模板：角色名是普通文本，&lt;|im_start|&gt; / &lt;|im_end|&gt; 是特殊 token</text>',
+        '  <rect x="30" y="106" width="940" height="120" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25"/>',
+        '  <text x="44" y="126" class="mono">&lt;|im_start|&gt;system  你是 MiniLLM-Lab 的助教。&lt;|im_end|&gt;</text>',
+        '  <text x="44" y="148" class="mono">&lt;|im_start|&gt;user  什么是梯度下降？&lt;|im_end|&gt;</text>',
+        '  <text x="44" y="170" class="mono">&lt;|im_start|&gt;assistant  &lt;think&gt;  &lt;/think&gt;  沿梯度反方向走一步。&lt;|im_end|&gt;</text>',
+        '  <text x="44" y="196" class="note">system / user / assistant 会被切成普通子词；&lt;|im_end|&gt; 同时是本项目的 eos_token（id 2）。</text>',
+        '  <text x="30" y="258" class="label">同一套模板渲染两次，逐 token 对齐</text>',
+        '  <text x="30" y="284" class="note">prompt 渲染（到上一条为止）</text>',
+        '  <rect x="30" y="292" width="762" height="28" rx="4" fill="#C7D2FE"/>',
+        '  <text x="411" y="311" text-anchor="middle" class="bar">43 token</text>',
+        '  <text x="808" y="311" class="note">作为公共前缀</text>',
+        '  <text x="30" y="345" class="note">full 渲染（到这条 assistant 回复为止）</text>',
+        '  <rect x="30" y="353" width="762" height="28" rx="4" fill="#C7D2FE"/>',
+        '  <text x="411" y="372" text-anchor="middle" class="bar">43 token 公共前缀</text>',
+        '  <rect x="792" y="353" width="178" height="28" fill="#4F46E5"/>',
+        '  <text x="881" y="372" text-anchor="middle" class="bar-inv">10 token 差集</text>',
+        '  <line x1="792" y1="286" x2="792" y2="353" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>',
+        '  <text x="30" y="406" class="note">full 严格以 prompt 为前缀：逐 token 对齐后，多出的 10 个 token 就是本次 assistant 回复；前缀对不齐的样本直接跳过。</text>',
+        '  <text x="30" y="428" class="note">训练时只做一次前向：整句 53 个 token，prompt 段 label = −100，只有差集 10 个 token 计入 loss。</text>',
     ]
 )
 
@@ -565,13 +569,13 @@ DIAGRAMS = [
     ),
     (
         "sft-template-diff.svg",
-        "SFT 的模板与掩码",
-        "整句前向，只在 assistant 段计 loss",
+        "SFT 模板差值法",
+        "用两次渲染的差集切出 assistant 段",
         450,
         tmpl_style,
         "ch19",
-        "SFT 模板差值法：整句一次前向，system 与 user 段 label 置 −100，只在 assistant 段计 loss",
-        "训练时整句一次前向，但只在 assistant 段计 loss（其余 label 置 −100）。模板标记本身也是 token，会被模型看见；训练与推理必须共用同一个渲染函数。",
+        "SFT 模板差值法：full 与 prompt 两次渲染的差集切出 assistant 段；训练一次前向，prompt 段 label 置 −100",
+        "同一个样本用同一套模板渲染两次：prompt 渲染到上一条为止，full 渲染到这条回复为止；full 严格以 prompt 为前缀，多出的 token 就是 assistant 段。训练仍只做一次前向，其余 label 置 −100。",
     ),
     (
         "dpo-margin.svg",

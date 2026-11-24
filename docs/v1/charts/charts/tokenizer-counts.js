@@ -18,7 +18,7 @@
       y: { label: "数量", min: 0, max: 14, ticks: 7 },
     },
     teaching:
-      "同一段文本的字符数和 token 数没有固定比例：hello world 有 11 个字符但只有 2 个 token；😊 只有 1 个字符却占 3 个 token；含生僻字的中文 11 个字符占 12 个 token。",
+      "同一段文本的字符数和 token 数没有固定比例：hello world 有 11 个字符但只有 2 个 token；😊 只有 1 个字符却占 3 个 token；含生僻字的中文 10 个字符占 12 个 token。",
     annotations: [
       {
         id: "emoji",
@@ -29,7 +29,7 @@
       {
         id: "rare",
         at: { series: "tokens", index: 5 },
-        label: "含生僻字的中文：11 个字符 → 12 个 token，不能按字数估窗口",
+        label: "含生僻字的中文：10 个字符 → 12 个 token，不能按字数估窗口",
         tone: "warn",
       },
     ],

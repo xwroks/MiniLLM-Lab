@@ -13,7 +13,7 @@
 <body data-chapter="ch6">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.121</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -204,10 +204,10 @@
 </figure>
 <p>单层感知机只能给出一条直线。下面用两张图看同一组异或角点：2D 图里换哪条直线都至少错一个点；3D 图里隐藏层用两个 ReLU 分别算 x−y 和 y−x，输出相加得到 |x−y|，沿对角线 x=y 折一下，四个角点就同时对上。</p>
 <figure class="chart-figure" data-chart="xor-boundary" data-fallback="diagrams/xor-boundary.svg">
-  <div class="chart-stage" role="img" aria-label="异或的四个角点：一条直线最多分对 3 个"></div>
-  <noscript><img src="diagrams/xor-boundary.svg" alt="异或的四个角点：一条直线最多分对 3 个"></noscript>
-  <figcaption>图 6-4　异或的四个角点按对角分布（直线上方判为 1 类）：一条直线最多分对 3 个，两个红点总有一个会落到错误一侧。</figcaption>
-<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">misclassified</th><td>2</td></tr></tbody></table><table><caption>boundary</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>-0.08</td><td>0.12</td></tr><tr><td>1</td><td>1.2</td></tr></tbody></table><table><caption>corners</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody></table></details></figure>
+  <div class="chart-stage" role="img" aria-label="异或的四个角点：直线 x+y=0.5 把 (0,0) 划到 0 侧、其余三个划到 1 侧，最多分对 3 个"></div>
+  <noscript><img src="diagrams/xor-boundary.svg" alt="异或的四个角点：直线 x+y=0.5 分对 3 个，(1,1) 被分错"></noscript>
+  <figcaption>图 6-4　异或的四个角点按对角分布（直线上方判为 1 类）：这条直线把 (0,0) 划到 0 侧、其余三个划到 1 侧，(1,1) 真值为 0 仍被分错——一条直线最多只能分对 3 个。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">misclassified</th><td>1</td></tr></tbody></table><table><caption>boundary</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>-0.08</td><td>0.58</td></tr><tr><td>0.58</td><td>-0.08</td></tr></tbody></table><table><caption>corners</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody></table></details></figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">拖一拖（可交互）</div>
 <p style="margin:0 0 6px">拖动直线的两个端点或中点，观察四个角点有几个被分对。无论怎么拖，最多只能分对 3 个。</p>

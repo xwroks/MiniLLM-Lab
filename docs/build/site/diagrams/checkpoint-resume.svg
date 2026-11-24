@@ -47,7 +47,7 @@
 
   <line x1="666.1" y1="124" x2="726.3" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
 
-  <text x="30" y="200" class="label">恢复：先校验指纹，再加载状态</text>
+  <text x="30" y="174" class="label">恢复：先校验指纹，再按结果分流</text>
   <rect x="30.0" y="214" width="290.0" height="60" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.25" class="stageIn" style="animation-delay:0.54s" />
   <text x="175.0" y="240.0" text-anchor="middle" class="box-title">语义指纹不符</text>
   <text x="175.0" y="260.0" text-anchor="middle" class="note">换实验 → 拒绝加载</text>
@@ -60,7 +60,13 @@
   <text x="825.0" y="240.0" text-anchor="middle" class="box-title">两者都匹配</text>
   <text x="825.0" y="260.0" text-anchor="middle" class="note">继续训练，loss 逐步一致</text>
 
-  <line x1="175" y1="214" x2="175" y2="156" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 4" />
+  <!-- 指纹校验后分成三个明确结局；总线从指纹框底部出发，箭头落在每个卡片的顶边 -->
+  <path d="M 871.3 156 L 871.3 180 L 175 180" fill="none" stroke="#6b7280" stroke-width="1.5" />
+  <line x1="175" y1="180" x2="175" y2="214" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ar)" />
+  <line x1="505" y1="180" x2="505" y2="214" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ar)" />
+  <line x1="825" y1="180" x2="825" y2="214" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ar)" />
+  <circle cx="505" cy="180" r="3" fill="#6b7280" />
+  <circle cx="825" cy="180" r="3" fill="#6b7280" />
   <text x="30" y="316" class="note">只存权重会丢动量、调度器、RNG 与数据位置：续训曲线会立刻分叉，而不是「慢慢变好」。</text>
   <text x="30" y="342" class="note">验收判据：中断恢复后与连续训练的 loss 逐步一致（差值 &lt; 1e-6）。</text>
 </svg>

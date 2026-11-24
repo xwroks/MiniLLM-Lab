@@ -31,7 +31,7 @@
     ],
     linked: {
       type: "inset",
-      title: "平滑前后对比（词表 6 个词）",
+      title: "候选 4 个词：平滑前后（分母 3 + 6 = 9）",
       items: function (data) {
         var items = [];
         data.smoothing.candidates.forEach(function (word, index) {

@@ -276,12 +276,15 @@ MiniLLM-Lab/
     ├── deployment.md       # 跨平台部署与离线模式
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
+    ├── data-guide.md       # 数据获取、转换与预处理
+    ├── evaluation-report.md # 复评报告（2026-09-23 快照，数字以当前版本为准）
     ├── ACKNOWLEDGEMENTS.md # 代码中直接使用的开源项目与鸣谢
     ├── THIRD_PARTY_NOTICES.md # 随 wheel 分发的前端组件许可证全文
-    ├── diagrams/           # 共享动画 SVG
-    ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
+    ├── diagrams/           # 共享动画 SVG 图集
+    ├── v1/                 # v1 主线教程（内容源 + 生成站点 + Three.js 图表运行时）
     ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
-    └── dev/                # 开发过程文档（规划与设计记录）
+    ├── dev/                # 开发过程文档（历史规划与进度记录）
+    └── superpowers/        # 图表系统设计稿与实施计划（现行设计参考）
 ```
 
 ---

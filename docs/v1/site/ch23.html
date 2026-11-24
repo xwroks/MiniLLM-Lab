@@ -13,7 +13,7 @@
 <body data-chapter="ch23">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.121</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -160,7 +160,7 @@
 <div class="callout callout-tip">
 <div class="callout-title">MoE的工作方式</div>
           <p style="margin:0 0 8px">假设有8个专家，每个token选择top-2个专家。</p>
-          <p style="margin:0 0 8px">数学问题 → 调用专家3和专家5（擅长计算）</p>
+          <p style="margin:0 0 8px">数学问题 → 调用专家3和专家7（擅长计算）</p>
           <p style="margin:0">文学问题 → 调用专家1和专家7（擅长语言）</p>
         </div>
 <p>这样，模型总参数量可以很大（比如1.8万亿），但每个token只激活2个专家（约几百亿参数），推理速度和小模型差不多。训练时所有专家都被不同token激活，都能学到东西。</p>
@@ -202,7 +202,7 @@
 <div class="code-ref">对应代码：experiments/03_moe_distillation.py</div>
 <figure class="chart-figure" data-chart="moe-routing" data-fallback="diagrams/moe-routing.svg">
   <div class="chart-stage" role="img" aria-label="MoE 路由的三维场景：路由器在一片空间上方，只把 token 交给 8 个专家中的 2 个"></div>
-  <noscript><img src="diagrams/moe-routing.svg" alt="MoE 路由动画"></noscript>
+  <noscript><img src="diagrams/moe-routing.svg" alt="MoE 路由示意（静态图只画 4 个专家）：路由器把 token 交给专家 3 和专家 7"></noscript>
   <figcaption>图 23-2　Router 只激活 top-2 专家，其余跳过计算。下方是 8 个专家的 top-1 负载分布（10 个 token 的分配），小样本下负载有明显倾斜（示意中专家 4 占 30%）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">tokens</th><td>10</td></tr><tr><th scope="row">top_k</th><td>2</td></tr><tr><th scope="row">total_params</th><td>4206600</td></tr></tbody></table></details></figure>
 <div class="callout callout-tip" style="margin-top:18px">

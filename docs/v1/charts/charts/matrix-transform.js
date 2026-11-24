@@ -34,17 +34,16 @@
     ],
     linked: {
       type: "inset",
-      title: "三种线性变换的行列式（面积倍数）",
+      title: "这个缩放矩阵的账：det = 面积倍数",
       items: function (data) {
-        var names = { scale: "缩放 [[2,0],[0,3]]", shear: "剪切 [[1,1],[0,1]]", rotate: "旋转 45°" };
-        return Object.keys(names).map(function (key) {
-          return {
-            label: names[key],
-            value: Math.abs(data.transforms[key].det) / 6,
-            display: String(data.transforms[key].det),
-            tone: key === "scale" ? "ok" : "default",
-          };
-        });
+        /* inset 只讲这张图里的缩放变换，不把下一张图的剪切/旋转混进来。 */
+        var det = data.transforms.scale.det;
+        return [
+          { label: "矩阵 [[2,0],[0,3]] 的 det", value: 1,
+            display: String(det), tone: "ok" },
+          { label: "单位方格面积", value: 1 / det, display: "1" },
+          { label: "变换后面积", value: 1, display: String(det), tone: "ok" },
+        ];
       },
     },
     timeline: [
@@ -59,6 +58,15 @@
     prepare: function (data) {
       return {
         marks: [
+          /* 先画变换后的像，再把单位方格最后画在最上层：
+             否则 1×1 参照方格会被 2×3 的填充像盖住，读者看不到「原来多大」。 */
+          {
+            type: "polygon",
+            id: "image",
+            label: "缩放后的像",
+            color: "#4F46E5",
+            points: data.transforms.scale.image,
+          },
           {
             type: "polygon",
             id: "unit",
@@ -66,13 +74,6 @@
             color: "#8A93A6",
             dashed: true,
             points: data.original,
-          },
-          {
-            type: "polygon",
-            id: "image",
-            label: "缩放后的像",
-            color: "#4F46E5",
-            points: data.transforms.scale.image,
           },
         ],
       };

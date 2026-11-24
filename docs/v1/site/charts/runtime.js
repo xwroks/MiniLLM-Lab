@@ -126,6 +126,44 @@
     var rafId = null;
     var startTime = null;
     var elapsed = 0;
+    var replayButton = null;
+    var finishTimer = null;
+    var totalDuration = 0;
+    (spec.timeline || []).forEach(function (step) {
+      var at = step.at || 0;
+      var duration = step.duration == null ? 600 : step.duration;
+      totalDuration = Math.max(totalDuration, at + duration);
+    });
+
+    function setReplayState(playing) {
+      if (!replayButton) {
+        return;
+      }
+      /* 播放期间按钮不可点，文字也改成「播放中」；
+         动画结束后才恢复「重播」。 */
+      replayButton.disabled = playing;
+      replayButton.textContent = playing ? "播放中" : "重播";
+      replayButton.setAttribute(
+        "aria-label", playing ? "动画正在播放" : "重播这张图的动画"
+      );
+      replayButton.setAttribute("aria-busy", playing ? "true" : "false");
+    }
+
+    function finishPlayback() {
+      /* rAF 在后台标签页可能被暂停；用总时长兜底，保证按钮一定能恢复。 */
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (finishTimer !== null) {
+        clearTimeout(finishTimer);
+        finishTimer = null;
+      }
+      elapsed = totalDuration;
+      applyTimeline();
+      chart.render();
+      setReplayState(false);
+    }
 
     function applyTimeline() {
       var steps = spec.timeline || [];
@@ -155,7 +193,7 @@
       chart.render();
       var state = core().timelineState(spec.timeline, elapsed, reduceMotion.matches);
       if (state.done) {
-        rafId = null;
+        finishPlayback();
         return;
       }
       rafId = requestAnimationFrame(frame);
@@ -165,8 +203,13 @@
       if (rafId !== null) {
         return;
       }
+      setReplayState(true);
       startTime = null;
       elapsed = 0;
+      if (finishTimer !== null) {
+        clearTimeout(finishTimer);
+      }
+      finishTimer = setTimeout(finishPlayback, totalDuration + 50);
       rafId = requestAnimationFrame(frame);
     }
 
@@ -177,10 +220,12 @@
       replay.textContent = "重播";
       replay.setAttribute("aria-label", "重播这张图的动画");
       replay.addEventListener("click", play);
+      replayButton = replay;
       figure.appendChild(replay);
       if (reduceMotion.matches) {
         applyTimeline();
         chart.render();
+        setReplayState(false);
       } else {
         play();
       }

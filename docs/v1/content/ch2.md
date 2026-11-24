@@ -36,7 +36,7 @@ format: markdown
   </defs>
   <text x="40" y="30" font-size="14" font-weight="700" fill="#1A1F2E">一维体型分：一个数字装不下丰富含义</text>
   <text x="40" y="52" font-size="12" fill="#5A6172">把 7 种动物压成一个「体型分」：0 = 很小，1 = 很大</text>
-  <line x1="90" y1="130" x2="840" y2="130" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow-ch21-axis)"/>
+  <line x1="90" y1="130" x2="840" y2="130" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow-ch21-axis)" data-fixed="true"/>
   <text x="855" y="134" font-size="12" fill="#5A6172">体型分</text>
   <circle cx="126" cy="130" r="7" fill="#3B82F6"/>
   <circle cx="200" cy="130" r="7" fill="#3B82F6"/>
@@ -101,8 +101,8 @@ format: markdown
   <line x1="110" y1="325" x2="760" y2="325" stroke="#E5E7EB" stroke-width="1"/>
   <line x1="110" y1="240" x2="760" y2="240" stroke="#E5E7EB" stroke-width="1"/>
   <line x1="110" y1="155" x2="760" y2="155" stroke="#E5E7EB" stroke-width="1"/>
-  <line x1="96" y1="410" x2="780" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-x)"/>
-  <line x1="110" y1="410" x2="110" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-y)"/>
+  <line x1="96" y1="410" x2="780" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-x)" data-fixed="true"/>
+  <line x1="110" y1="410" x2="110" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-y)" data-fixed="true"/>
   <line x1="110" y1="410" x2="110" y2="416" stroke="#5A6172" stroke-width="1"/>
   <line x1="272.5" y1="410" x2="272.5" y2="416" stroke="#5A6172" stroke-width="1"/>
   <line x1="435" y1="410" x2="435" y2="416" stroke="#5A6172" stroke-width="1"/>
@@ -321,8 +321,8 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
       
 <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
   <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
-  <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中 7 种动物的词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-  <figcaption>图 2-3　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+  <noscript><img src="../diagrams/vector-similarity.svg" alt="静态回退图只画三个代表：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+  <figcaption>图 2-3　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
 </figure>
 
 <div class="callout callout-tip" style="margin-top:18px">

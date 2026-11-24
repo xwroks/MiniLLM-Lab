@@ -283,17 +283,31 @@
 .chart-replay {
   margin-top: 10px;
   padding: 5px 14px;
+  min-width: 72px;
   border: 1px solid #E2DED7;
   border-radius: 7px;
   background: #FFFFFF;
   color: #5A6172;
   font-size: 13px;
+  text-align: center;
   cursor: pointer;
 }
 
 .chart-replay:hover {
   border-color: #4F46E5;
   color: #4F46E5;
+}
+
+.chart-replay:disabled {
+  cursor: default;
+  border-color: #E2DED7;
+  background: #F1F5F9;
+  color: #94A3B8;
+}
+
+.chart-replay:disabled:hover {
+  border-color: #E2DED7;
+  color: #94A3B8;
 }
 
 .chart-fallback-note {

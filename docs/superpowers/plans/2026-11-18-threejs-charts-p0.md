@@ -1,5 +1,9 @@
 # 教程图表 Three.js 化 · P0 基础设施实施计划
 
+> **状态：已完成。** P0–P3 于 2026-11-18 全部落地；本文件保留实施过程与偏差记录，
+> 供后续图表扩展参考。当前图表数量与章节接入情况以 `docs/v1/charts/` 和
+> `docs/v1/content/` 为准。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 建成一套可复用的 Three.js 图表运行时，把 44 张坐标/数据图的数据来源、渲染、降级、门禁全部打通，并用 3 张样板图（1 张 2D + 2 张 3D）验证全链路。

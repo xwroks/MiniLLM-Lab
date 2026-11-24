@@ -26,10 +26,15 @@
       type: "inset",
       title: "各长度下的 KV / 权重之比",
       items: function (data) {
+        /* inset 条形必须按最大 ratio 归一：直接传 2.46 / 4.92 会被钳到 100%，
+           两个长度看起来一样长，读不出「128K 是 64K 的两倍」。 */
+        var maxRatio = Math.max.apply(null, data.rows.map(function (row) {
+          return row.ratio;
+        }));
         return data.rows.map(function (row) {
           return {
             label: row.seq_len + " token",
-            value: row.ratio,
+            value: row.ratio / maxRatio,
             display: row.kv_gib + " GiB · 权重 " + row.weight_gb + " GiB",
             tone: row.ratio > 1 ? "warn" : "default",
           };

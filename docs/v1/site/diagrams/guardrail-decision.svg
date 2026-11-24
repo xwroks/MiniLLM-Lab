@@ -29,22 +29,21 @@
   <g transform="translate(38,0)" data-center-fix="1">
   <text x="500" y="36" text-anchor="middle" class="title">三类风险 × 三层防线</text>
   <text x="500" y="60" text-anchor="middle" class="label">执行层才是真正的边界；脱敏在输出层</text>
-  <text x="250" y="104" text-anchor="middle" class="label">输入层</text>
-  <text x="510" y="104" text-anchor="middle" class="label">执行层（真正的边界）</text>
-  <text x="790" y="104" text-anchor="middle" class="label">输出层</text>
+  <text x="260" y="104" text-anchor="middle" class="label">输入层</text>
+  <text x="517.1" y="104" text-anchor="middle" class="label">执行层（真正的边界）</text>
+  <text x="774.2" y="104" text-anchor="middle" class="label">输出层</text>
   <text x="30" y="146" class="note">提示注入</text>
   <text x="30" y="240" class="note">越权调用</text>
   <text x="30" y="334" class="note">数据泄露</text>
   <g class="cell" data-anim="1" style="animation-delay:0.00s"><rect x="140.0" y="120" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="260.0" y="146" text-anchor="middle" class="note">降低攻击面</text><text x="260.0" y="166" text-anchor="middle" class="note">不承诺挡住全部</text></g>
   <g class="cell" data-anim="1" style="animation-delay:0.18s"><rect x="397.1" y="120" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="517.1" y="146" text-anchor="middle" class="note">工具白名单 + 参数校验</text><text x="517.1" y="166" text-anchor="middle" class="note">危险操作转人工确认</text></g>
   <g class="cell" data-anim="1" style="animation-delay:0.36s"><rect x="654.2" y="120" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="774.2" y="146" text-anchor="middle" class="note">不把原始注入当事实</text><text x="774.2" y="166" text-anchor="middle" class="note">引用要可回溯</text></g>
-  <g class="cell" data-anim="1" style="animation-delay:0.54s"><rect x="140.0" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="260.0" y="240" text-anchor="middle" class="note">最小能力：不暴露多余工具</text><text x="260.0" y="260" text-anchor="middle" class="note">按租户 / 会话隔离</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:0.54s"><rect x="140.0" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="260.0" y="240" text-anchor="middle" class="note">身份从会话取，不信模型自述</text><text x="260.0" y="260" text-anchor="middle" class="note">按租户 / 会话隔离</text></g>
   <g class="cell" data-anim="1" style="animation-delay:0.72s"><rect x="397.1" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="517.1" y="240" text-anchor="middle" class="note">沙箱 + 配额 + 密钥不进上下文</text><text x="517.1" y="260" text-anchor="middle" class="note">越权在结构上不可能</text></g>
-  <g class="cell" data-anim="1" style="animation-delay:0.90s"><rect x="654.2" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="774.2" y="240" text-anchor="middle" class="note">拒绝执行并记录审计</text><text x="774.2" y="260" text-anchor="middle" class="note">不静默跳过</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:0.90s"><rect x="654.2" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="774.2" y="240" text-anchor="middle" class="note">拒绝返回并记录审计</text><text x="774.2" y="260" text-anchor="middle" class="note">不静默跳过</text></g>
   <g class="cell" data-anim="1" style="animation-delay:1.08s"><rect x="140" y="308" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="260" y="334" text-anchor="middle" class="note">不把全量数据进上下文</text><text x="260" y="354" text-anchor="middle" class="note">PII 尽量不进 prompt</text></g>
-  <g class="cell" data-anim="1" style="animation-delay:1.26s"><rect x="380" y="308" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="500" y="334" text-anchor="middle" class="note">按需取数 + 行级权限</text><text x="500" y="354" text-anchor="middle" class="note">最小必要原则</text></g>
-  <g class="cell" data-anim="1" style="animation-delay:1.44s"><rect x="620" y="308" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="740" y="334" text-anchor="middle" class="note">[PHONE] / 引用校验 / 拒答</text><text x="740" y="354" text-anchor="middle" class="note">上线前最后一次否决权</text></g>
-  <g class="hit" data-anim="1"><rect x="620" y="308" width="240" height="70" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.75" opacity="0.85" /><text x="740" y="334" text-anchor="middle" class="note" style="fill:#B91C1C">[PHONE] / 引用校验 / 拒答</text><text x="740" y="354" text-anchor="middle" class="note" style="fill:#B91C1C">脱敏在这里，不在入口</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:1.26s"><rect x="397.1" y="308" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="517.1" y="334" text-anchor="middle" class="note">按需取数 + 行级权限</text><text x="517.1" y="354" text-anchor="middle" class="note">最小必要原则</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:1.44s"><rect x="654.2" y="308" width="240" height="70" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.75" /><text x="774.2" y="334" text-anchor="middle" class="note" style="fill:#B91C1C">[PHONE] / 引用校验 / 拒答</text><text x="774.2" y="354" text-anchor="middle" class="note" style="fill:#B91C1C">脱敏在这里，不在入口</text></g>
   <text x="30" y="412" class="note">顺序不能反：先输入、再授权、最后输出。执行层的权限隔离与审计不可省——规则只能挡常见模式。</text>
   <text x="30" y="440" class="note">度量要分层归属：拦截率、误报率、漏放率，并回答「这条是被哪一层拦下的」。</text>
   </g>

@@ -172,7 +172,7 @@ def chart_data(chart_id: str = "") -> dict:
         for score, document, _ in reranked
     ]
     return {
-        "id": "rag-flow",
+        "id": "rag-chunk-recall",
         "query": query,
         "recall_order": recall_order,
         "rerank_order": rerank_order,

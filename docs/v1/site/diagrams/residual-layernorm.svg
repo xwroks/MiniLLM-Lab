@@ -30,11 +30,11 @@
   <line x1="580" y1="211" x2="620" y2="211" stroke="#6B7280" stroke-width="2.5" marker-end="url(#arrow)"/>
   <line x1="720" y1="211" x2="760" y2="211" stroke="#6B7280" stroke-width="2.5" marker-end="url(#arrow)"/>
   <line x1="880" y1="211" x2="920" y2="211" stroke="#6B7280" stroke-width="2.5" marker-end="url(#arrow)"/>
-  <circle cx="160" cy="211" r="3" fill="#16A34A"/>
+  <circle cx="160" cy="211" r="3.5" fill="#16A34A"/>
   <path d="M 160 211 L 160 140 L 530 140 L 530 174" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-dasharray="7 5"/>
   <line x1="530" y1="174" x2="530" y2="180" stroke="#16A34A" stroke-width="2.5" marker-end="url(#resarrow)"/>
   <text x="345" y="126" text-anchor="middle" font-size="13" fill="#16A34A" font-weight="700">残差直通：x 原样加到输出</text>
-  <circle cx="600" cy="211" r="3" fill="#16A34A"/>
+  <circle cx="600" cy="211" r="3.5" fill="#16A34A"/>
   <path d="M 600 211 L 600 285 L 970 285 L 970 248" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-dasharray="7 5"/>
   <line x1="970" y1="248" x2="970" y2="242" stroke="#16A34A" stroke-width="2.5" marker-end="url(#resarrow)"/>
   <text x="785" y="330" text-anchor="middle" font-size="13" fill="#16A34A" font-weight="700">再次直通：梯度不必穿过所有层</text>

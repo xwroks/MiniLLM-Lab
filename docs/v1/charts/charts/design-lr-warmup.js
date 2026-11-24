@@ -38,7 +38,7 @@
           { label: "总步数", value: 1, display: String(data.total), tone: "ok" },
           {
             label: "梯度累积步数",
-            value: data.accum / 8,
+            value: data.accum / data.total,
             display: String(data.accum),
           },
         ];

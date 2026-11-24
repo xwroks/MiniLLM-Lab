@@ -13,7 +13,7 @@
 <body data-chapter="ch2">
 <div class="v1-layout">
 <aside class="v1-sidebar">
-<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.119</span></a></div>
+<div class="v1-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>作者：彭涛</span><span class="v1-version-line">版本：1.26.121</span></a></div>
 <nav class="v1-nav">
 <div class="v1-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="v1-num">00</span>AI 是什么</a>
@@ -103,7 +103,7 @@
   </defs>
   <text x="40" y="30" font-size="14" font-weight="700" fill="#1A1F2E">一维体型分：一个数字装不下丰富含义</text>
   <text x="40" y="52" font-size="12" fill="#5A6172">把 7 种动物压成一个「体型分」：0 = 很小，1 = 很大</text>
-  <line x1="90" y1="130" x2="840" y2="130" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow-ch21-axis)"/>
+  <line x1="90" y1="130" x2="840" y2="130" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow-ch21-axis)" data-fixed="true"/>
   <text x="855" y="134" font-size="12" fill="#5A6172">体型分</text>
   <circle cx="126" cy="130" r="7" fill="#3B82F6"/>
   <circle cx="200" cy="130" r="7" fill="#3B82F6"/>
@@ -157,8 +157,8 @@
   <line x1="110" y1="325" x2="760" y2="325" stroke="#E5E7EB" stroke-width="1"/>
   <line x1="110" y1="240" x2="760" y2="240" stroke="#E5E7EB" stroke-width="1"/>
   <line x1="110" y1="155" x2="760" y2="155" stroke="#E5E7EB" stroke-width="1"/>
-  <line x1="96" y1="410" x2="780" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-x)"/>
-  <line x1="110" y1="410" x2="110" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-y)"/>
+  <line x1="96" y1="410" x2="780" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-x)" data-fixed="true"/>
+  <line x1="110" y1="410" x2="110" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-y)" data-fixed="true"/>
   <line x1="110" y1="410" x2="110" y2="416" stroke="#5A6172" stroke-width="1"/>
   <line x1="272.5" y1="410" x2="272.5" y2="416" stroke="#5A6172" stroke-width="1"/>
   <line x1="435" y1="410" x2="435" y2="416" stroke="#5A6172" stroke-width="1"/>
@@ -319,8 +319,8 @@
 <div class="code-ref">对应代码：labs/01_vector.py</div>
 <figure class="chart-figure" data-chart="vector-similarity" data-fallback="diagrams/vector-similarity.svg">
   <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
-  <noscript><img src="diagrams/vector-similarity.svg" alt="三维坐标系中 7 种动物的词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-  <figcaption>图 2-3　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+  <noscript><img src="diagrams/vector-similarity.svg" alt="静态回退图只画三个代表：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+  <figcaption>图 2-3　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><caption>pairs</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>猫</td><td>狗</td><td>0.986706</td></tr><tr><td>猫</td><td>老虎</td><td>0.996632</td></tr><tr><td>猫</td><td>鲨鱼</td><td>0.770906</td></tr><tr><td>猫</td><td>兔子</td><td>0.88479</td></tr><tr><td>猫</td><td>鸟</td><td>0.176751</td></tr><tr><td>猫</td><td>金鱼</td><td>0.051463</td></tr><tr><td>狗</td><td>老虎</td><td>0.996709</td></tr><tr><td>狗</td><td>鲨鱼</td><td>0.759849</td></tr><tr><td>狗</td><td>兔子</td><td>0.797297</td></tr><tr><td>狗</td><td>鸟</td><td>0.171903</td></tr><tr><td>狗</td><td>金鱼</td><td>0.048244</td></tr><tr><td>老虎</td><td>鲨鱼</td><td>0.767902</td></tr><tr><td>老虎</td><td>兔子</td><td>0.843599</td></tr><tr><td>老虎</td><td>鸟</td><td>0.174895</td></tr><tr><td>老虎</td><td>金鱼</td><td>0.050011</td></tr><tr><td>鲨鱼</td><td>兔子</td><td>0.684408</td></tr><tr><td>鲨鱼</td><td>鸟</td><td>0.136335</td></tr><tr><td>鲨鱼</td><td>金鱼</td><td>0.675759</td></tr><tr><td>兔子</td><td>鸟</td><td>0.163549</td></tr><tr><td>兔子</td><td>金鱼</td><td>0.052801</td></tr><tr><td>鸟</td><td>金鱼</td><td>0.009336</td></tr></tbody></table></details></figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">转起来看（可交互）</div>

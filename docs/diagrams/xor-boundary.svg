@@ -1,23 +1,23 @@
-<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="异或的四个角点：一条直线最多分对 3 个">
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="异或的四个角点：直线 x+y=0.5 把 (0,0) 划到 0 侧、其余三个划到 1 侧，最多分对 3 个">
   <title>异或的四个角点：一条直线最多分对 3 个</title>
   <style>@media (prefers-reduced-motion: reduce){}</style>
   <rect width="560" height="420" fill="#FAF8F5"/>
   <text x="280" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">异或：一条直线最多分对 3 个点</text>
-  <text x="280" y="48" text-anchor="middle" font-size="12" fill="#5A6172">候选直线 y = x + 0.2：直线上方判为 1 类，(1,0) 落到下方</text>
+  <text x="280" y="48" text-anchor="middle" font-size="12" fill="#5A6172">候选直线 x + y = 0.5：直线上方判为 1 类，(1,1) 真值 0 仍落到 1 侧</text>
 
   <defs>
     <marker id="xa" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5A6172"/></marker>
   </defs>
   <line x1="70" y1="330" x2="500" y2="330" stroke="#5A6172" stroke-width="1.5" marker-end="url(#xa)"/>
   <line x1="99.7" y1="350" x2="99.7" y2="60" stroke="#5A6172" stroke-width="1.5" marker-end="url(#xa)"/>
-  
+
   <text x="35" y="60" font-size="12" fill="#5A6172">x₂</text>
 
   <!-- 判为 1 类的一侧（直线上方）：淡红半平面，与 2D 图表一致 -->
-  <polygon points="99.7,60 425.8,60 99.7,280" fill="#DC2626" fill-opacity="0.07"/>
-  <line x1="99.7" y1="280" x2="425.8" y2="60" stroke="#8A93A6" stroke-width="1.5" stroke-dasharray="5 4"/>
-  
-  <text x="170" y="140" font-size="12" fill="#B91C1C">判为 1 类</text>
+  <polygon points="99.7,60 470.3,60 470.3,330 285,330 99.7,205" fill="#DC2626" fill-opacity="0.07"/>
+  <line x1="99.7" y1="205" x2="285" y2="330" stroke="#8A93A6" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <text x="170" y="130" font-size="12" fill="#B91C1C">判为 1 类</text>
 
   <circle cx="99.7" cy="330" r="7" fill="#16A34A"/>
   <text x="112" y="335" font-size="12" fill="#15803D">(0,0) 真值 0</text>
@@ -28,9 +28,9 @@
   <circle cx="470.3" cy="80" r="7" fill="#16A34A"/>
   <text x="458" y="85" text-anchor="end" font-size="12" fill="#15803D">(1,1) 真值 0</text>
 
-  <circle cx="470.3" cy="330" r="14" fill="none" stroke="#1A1F2E" stroke-width="2" stroke-dasharray="4 3"/>
-  <text x="470.3" y="368" text-anchor="middle" font-size="12" font-weight="700" fill="#1A1F2E">分错</text>
+  <circle cx="470.3" cy="80" r="14" fill="none" stroke="#1A1F2E" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="500" y="84" font-size="12" font-weight="700" fill="#1A1F2E">分错</text>
   <text x="280" y="374" text-anchor="middle" font-size="12" fill="#5A6172">x 轴：输入 x₁</text>
-  <text x="280" y="396" text-anchor="middle" font-size="12" fill="#4B5563">两个红点在对角：直线可以圈住一个，另一个必然落到 0 这一侧。</text>
+  <text x="280" y="396" text-anchor="middle" font-size="12" fill="#4B5563">这条线把 (0,0) 单独划到 0 侧，另外三个划到 1 侧；(1,1) 真值 0 被分错——最多只能分对 3 个。</text>
   <text x="280" y="412" text-anchor="middle" font-size="12" fill="#4B5563">要同时对上四个角点，需要隐藏层折出的非线性边界。</text>
 </svg>

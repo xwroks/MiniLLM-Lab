@@ -6,6 +6,7 @@
 
   window.LLMLabChart.registerChart("sft-loss-mask", {
     dim: "2d",
+    hideOrigin: true,
     data: "sft-loss-mask",
     title: "SFT：只对助手的回复算 loss",
     axes: {
@@ -18,13 +19,13 @@
       {
         id: "prompt",
         at: { series: "marks", index: 0 },
-        label: "system + user 段：label = −100，不计 loss",
+        label: "前 43 个 prompt token（system + user + assistant 生成提示）：label = −100，不计 loss",
         tone: "warn",
       },
       {
         id: "reply",
         at: { series: "marks", index: 1 },
-        label: "助手段：label 是真实 token id，只有这里计入 loss",
+        label: "assistant 的 10 个 token（含 <|im_end|>）：label 是真实 id，只有这里计入 loss",
         tone: "ok",
       },
     ],
@@ -32,10 +33,15 @@
       type: "inset",
       title: "这条样本的账本",
       items: function (data) {
+        /* inset 条形按 0–1 归一化：必须用同一个分母，否则 10 个 token
+           会画得和 53 个一样长。 */
+        var total = data.tokens.length;
         return [
-          { label: "总 token", value: 1, display: String(data.tokens.length) },
-          { label: "prompt（不计）", value: 0.8, display: String(data.prompt_len), tone: "warn" },
-          { label: "回复（计 loss）", value: 1, display: String(data.reply_len), tone: "ok" },
+          { label: "总 token", value: 1, display: String(total) },
+          { label: "prompt（不计）", value: data.prompt_len / total,
+            display: String(data.prompt_len), tone: "warn" },
+          { label: "回复（计 loss）", value: data.reply_len / total,
+            display: String(data.reply_len), tone: "ok" },
         ];
       },
     },

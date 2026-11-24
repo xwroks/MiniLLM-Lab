@@ -9,11 +9,19 @@
     data: "rag-chunk-recall",
     title: "召回 → 重排：只能在候选里挑",
     axes: {
-      x: { label: "候选名次", min: 0, max: 9, ticks: 10 },
-      y: { label: "得分", min: 0, max: 1.05, ticks: 5 },
+      x: { label: "候选文档（左侧是召回第 1 名）", min: 0, max: 8, ticks: 8,
+        marks: [
+          { at: 0.5, text: "LoRA" }, { at: 1.5, text: "量化" },
+          { at: 2.5, text: "SFT" }, { at: 3.5, text: "Agent" },
+          { at: 4.5, text: "KV" }, { at: 5.5, text: "训练" },
+          { at: 6.5, text: "RAG" }, { at: 7.5, text: "DPO" },
+        ] },
+      /* 召回分是余弦相似度，重排分是「覆盖率 + 标题命中」的规则分，
+         两种口径不可直接比较；图只画名次与各自分数。 */
+      y: { label: "得分（两种口径）", min: 0, max: 1.05, ticks: 5 },
     },
     teaching:
-      "召回按相似度排前 3，重排在这 3 块里挑出第 1——候选之外的正确文档，召回阶段就丢了",
+      "召回按余弦相似度排前 3（LoRA / 量化 / SFT），重排在这 3 块里挑出第 1（LoRA）；候选里没有正确文档时，重排也救不回来。",
     annotations: [
       {
         id: "top3",
@@ -23,31 +31,34 @@
       },
       {
         id: "rerank",
-        at: { series: "rerank", index: 2 },
-        label: "重排后的第 1 名：分数更高，才被选中",
+        at: { series: "rerank", index: 0 },
+        label: "重排后的第 1 名（LoRA，0.750）：只能在候选里挑",
         tone: "default",
       },
     ],
     linked: {
       type: "inset",
-      title: "切块统计",
+      title: "这次查询的候选漏斗",
       items: function (data) {
+        var pool = data.recall_order.length;
+        var candidates = data.recall_top3.length;
+        var top = data.rerank_order[0] || {};
         return [
           {
-            label: "切块数",
+            label: "候选池",
             value: 1,
-            display: String(data.chunk_count),
+            display: pool + " 块",
           },
           {
-            label: "每块长度",
-            value: data.avg_chunk / 40,
-            display: String(data.avg_chunk),
+            label: "进入重排",
+            value: candidates / pool,
+            display: candidates + " 块",
+          },
+          {
+            label: "重排保留",
+            value: 1 / pool,
+            display: "1 块（" + (top.title || "") + " / " + (top.id || "") + "）",
             tone: "ok",
-          },
-          {
-            label: "重叠长度",
-            value: data.overlap / 40,
-            display: String(data.overlap),
           },
         ];
       },
@@ -67,7 +78,7 @@
           {
             type: "point",
             id: "recall",
-            label: "召回（相似度）",
+            label: "召回（余弦相似度）",
             color: "#4F46E5",
             size: 7,
             points: data.recall_order.map(function (row, index) {

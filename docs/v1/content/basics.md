@@ -89,8 +89,8 @@ labs:
     <p><strong>关键理解：</strong>余弦管方向，欧氏距离管位置；词向量的「国王 − 男人 + 女人 ≈ 女王」就是方向运算。</p>
     <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
       <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
-      <noscript><img src="../diagrams/vector-similarity.svg" alt="三维坐标系中的三个词向量：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+      <noscript><img src="../diagrams/vector-similarity.svg" alt="静态回退图只画三个代表：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
+      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
     </figure>
     <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="site/demos/vector-3d.html" target="_blank">打开三维向量演示（可拖拽旋转）→</a></p>
     <div class="think-box"><div class="think-box-title">小测</div>
@@ -231,7 +231,7 @@ uv run python labs/17_ffnn_lm.py
 uv run python labs/12_rnn_lstm.py</code></pre></div>
     <p><strong>关键理解：</strong>RNN/LSTM 仍难并行、长距离会衰减——注意力与 Transformer 正是下一站。</p>
     <figure style="margin:24px 0;text-align:center">
-<img src="../diagrams/model-evolution.svg" alt="语言模型的三级跳：N-gram、词向量加前馈网络、RNN 与 LSTM" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<img src="../diagrams/model-evolution.svg" alt="语言模型演进的七个里程碑：N-gram、词向量、FFNN、RNN、LSTM、注意力与 Transformer" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">语言模型的七阶段：N-gram → 词向量 → FFNN LM → RNN → LSTM → 注意力 → Transformer</figcaption>
         </figure>
     <div class="think-box"><div class="think-box-title">小测</div>

@@ -2,11 +2,11 @@
   "boundary": [
     [
       -0.08,
-      0.12
+      0.58
     ],
     [
-      1.0,
-      1.2
+      0.58,
+      -0.08
     ]
   ],
   "corners": [
@@ -32,5 +32,5 @@
     ]
   ],
   "id": "xor-boundary",
-  "misclassified": 2
+  "misclassified": 1
 }

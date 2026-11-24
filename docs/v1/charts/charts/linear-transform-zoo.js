@@ -72,16 +72,7 @@
     prepare: function (data) {
       var colors = { scale: "#4F46E5", shear: "#D97706", rotate: "#16A34A" };
       var names = { scale: "缩放", shear: "剪切", rotate: "旋转" };
-      var marks = [
-        {
-          type: "polygon",
-          id: "original",
-          label: "单位方格（参照）",
-          color: "#8A93A6",
-          dashed: true,
-          points: data.original,
-        },
-      ];
+      var marks = [];
       Object.keys(colors).forEach(function (key) {
         marks.push({
           type: "polygon",
@@ -90,6 +81,15 @@
           color: colors[key],
           points: data.transforms[key].image,
         });
+      });
+      /* 参照方格最后画，避免被缩放/剪切/旋转的填充形状盖住。 */
+      marks.push({
+        type: "polygon",
+        id: "original",
+        label: "单位方格（参照）",
+        color: "#8A93A6",
+        dashed: true,
+        points: data.original,
       });
       return { marks: marks };
     },

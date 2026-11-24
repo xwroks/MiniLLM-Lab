@@ -2,7 +2,7 @@
   <title>因果掩码：挡住未来位置，softmax 后上三角权重为 0</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <rect width="920" height="460" fill="#FAF8F5"/>
-  <text x="460" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">因果掩码：第 t 个 query 只能看 0..t 的 key</text>
+  <text x="460" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">因果掩码：每个 query 只能看当前及之前的 key</text>
   <text x="460" y="58" text-anchor="middle" font-size="12" fill="#5A6172">用 4×4 的示意分数：训练时整句并行计算，所以在 softmax 之前把上三角设为 −∞；softmax 后这些位置的权重正好是 0</text>
 
   <text x="254" y="94" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">softmax 之前：分数 + 掩码</text>
