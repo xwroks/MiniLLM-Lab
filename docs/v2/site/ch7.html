@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>激活函数 · MiniLLM-Lab 教程</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch7">
+<div class="tut-layout">
+<aside class="tut-sidebar">
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.2 · 代码版：1.26.125</span></a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">05</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">06</span>单个神经元</a>
+<a class="active" data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">10</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">11</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">12</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">13</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">14</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">15</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">16</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">17</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">18</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">19</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">20</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">21</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">22</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">23</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">24</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">25</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">26</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">27</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">28</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">29</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">30</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">31</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">32</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">33</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">34</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">35</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">36</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">37</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">38</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">39</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">40</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">41</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">42</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">43</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">44</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">45</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">46</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">47</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">48</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch7"><div class="chapter-header"><span class="chapter-num">07 · 神经网络</span><h1>激活函数</h1><p class="chapter-subtitle">没有非线性，深层仍是直线</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 20 分钟</span><span>前置：<a href="ch6.html">单个神经元</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用一行公式说明两层线性不加激活为什么仍等价于一层</li><li>能说出 Sigmoid、Tanh、ReLU 的饱和区间与梯度表现，并解释 ReLU 死亡和三种缓解办法</li><li>能说明 GELU / SiLU 与 ReLU 在零附近的差别，以及 SwiGLU 的门控结构</li></ul></div><figure style="margin:24px 0;text-align:center">
+<img src="diagrams/activation-curves.svg" alt="四种激活函数对比：上排左图 Sigmoid 与 Tanh 输出有界，右图 ReLU 与 GELU 输出无界；下方面板放大零附近，GELU 轻微下探到约 −0.17，ReLU 在负区严格为 0" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-1</strong>　四种激活函数对比：Sigmoid / Tanh 的输出被限制在有限区间；ReLU / GELU 随输入一直增长。GELU 在 x&lt;0 时轻微下探到约 −0.17 再回升——这是它和 ReLU 的关键差别（下方面板为零附近的放大图）。</figcaption>
+</figure>
+<h3>开场问题</h3>
+<p>上一章说，一个神经元就是「加权求和+激活函数」。但如果没有激活函数，神经元的输出就是输入的线性函数。那把很多层线性函数叠起来，结果还是一个线性函数——一百层和一层没有区别。激活函数到底做了什么，让深度网络有意义？</p>
+<h3>最小方案：不用激活函数</h3>
+<p>假设两层网络，每层都是线性变换：第一层 y = W1·x + b1，第二层 z = W2·y + b2。代入得到 z = W2·(W1·x+b1)+b2 = (W2·W1)·x + (W2·b1+b2)。这还是一个线性函数，等效于一层。</p>
+<h3>发现不足：线性函数的组合还是线性函数</h3>
+<p>没有激活函数，不管叠多少层，整个网络都等价于一个线性变换。而现实世界的问题（图像识别、语言理解）几乎都是非线性的——线性函数根本学不了。我们需要在层与层之间引入「弯折」，让网络能表达复杂的非线性函数。</p>
+<h3>迭代：激活函数引入非线性</h3>
+<p><strong>激活函数</strong>就是一个非线性函数，夹在两层线性变换之间。它把「直线」掰弯，让叠层有意义。常见的激活函数：</p>
+<h4>Sigmoid</h4>
+<p>把任意输入压缩到 (0,1) 之间。公式：σ(x) = 1/(1+e^(-x))。早期神经网络常用，但有两个问题：输入很大或很小时梯度几乎为0（梯度消失），输出不是0均值（训练不稳定）。现在很少在隐藏层用了。</p>
+<h4>Tanh</h4>
+<p>把输入压缩到 (-1,1)，输出是0均值，比Sigmoid好。但仍然有梯度消失问题。</p>
+<h4>ReLU（最常用）</h4>
+<p>公式：f(x) = max(0, x)。负数变0，正数不变。简单、计算快、缓解了梯度消失（正区间梯度恒为1）。是目前最常用的激活函数。但有「神经元死亡」问题——如果输入一直是负的，梯度永远是0，这个神经元就废了。常见缓解办法有三种：① 降低学习率、使用合适初始化，避免一次大更新把大量神经元推进负区；② 换成负区仍有小梯度的 Leaky ReLU、GELU、SiLU；③ 用 LayerNorm/BatchNorm 稳住每层输入分布。</p>
+<h4>GELU / SiLU / SwiGLU（大模型常用）</h4>
+<p>GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续、处处可导；在 x&lt;0 时不会直接归零，而是轻微下探到约 −0.17 再回升（图 7-1 的下方放大图）。SiLU（= x·σ(x)，也写作 Swish）同样平滑，负区最低约 −0.28。LLaMA 等模型把 SiLU 当作门控，组成 SwiGLU 前馈层；本项目的生产架构也采用这一结构。<strong>SwiGLU 不是单个激活函数</strong>，而是把 SiLU 当门的一层前馈结构：一路算 <code>SiLU(W₁x)</code> 当门，一路算 <code>W₃x</code> 当候选，两路<strong>逐元素相乘</strong>再由 W₂ 降维。</p>
+<h3>怎么选激活函数</h3>
+<ul>
+<li>隐藏层：优先 ReLU（简单有效）；大模型常用 GELU，或把 SiLU 当门控的 SwiGLU 前馈层</li>
+<li>二分类输出层：Sigmoid（输出0-1的概率）</li>
+<li>多分类输出层：Softmax（输出每个类别的概率）</li>
+<li>回归输出层：不用激活（直接输出数值）</li>
+</ul>
+<h2>总结</h2>
+<p>从「为什么叠层没用」出发，我们发现线性函数的组合还是线性的，于是引入激活函数——在层之间加入非线性「弯折」。从 Sigmoid 到 ReLU，再到 GELU / SiLU，激活函数的演化就是为了让梯度更好传、表达能力更强——SwiGLU 则是把 SiLU 当门控用的一层结构。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：对比各种激活函数
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/06_activation.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 ASCII 迷你曲线和网格上的批量梯度，对比 Sigmoid、Tanh、ReLU、GELU 的形状与梯度，理解为什么ReLU成为主流。</p>
+        </div>
+<h3>代码精读：06_activation.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">6.0</span><span class="p">,</span> <span class="mf">6.0</span><span class="p">,</span> <span class="mi">21</span><span class="p">)</span>  <span class="c1"># 21 个等间距采样点，覆盖 [-6, 6]</span>
+<span class="n">sigmoid</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># Sigmoid：压缩到 0~1</span>
+<span class="n">tanh</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># Tanh：压缩到 -1~1</span>
+<span class="n">relu</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># ReLU：负数变 0，正数不变</span>
+<span class="n">gelu</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">functional</span><span class="o">.</span><span class="n">gelu</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># GELU：ReLU 的平滑版</span></code></pre>
+</div><p>ReLU 最常用（计算快、缓解梯度消失），公式就是 <code>max(0, x)</code>。Transformer（GPT/BERT）则普遍用 GELU。没有激活函数，多层线性变换等价于一层——激活函数是网络能学复杂模式的关键。</p>
+<p>脚本会把 21 个采样点的取值打成表格，再用方块字符画出迷你曲线（终端编码不支持方块字符时自动退回普通 ASCII 字符），最后在整张网格上批量算一遍梯度：曲线的斜率就是梯度的分布。</p>
+<figure class="chart-figure" data-chart="activation-gradients" data-fallback="diagrams/activation-gradients.svg">
+  <div class="chart-stage" role="img" aria-label="四种激活函数的导数曲线：Sigmoid/Tanh 两端趋零，ReLU 正区间为 1，GELU 负区短暂为负"></div>
+  <noscript><img src="diagrams/activation-gradients.svg" alt="四种激活函数的导数曲线：Sigmoid/Tanh 两端趋零，ReLU 正区间为 1，GELU 负区短暂为负"></noscript>
+  <figcaption>图 7-2　四种激活函数的导数：sigmoid 在 x=±6 处已接近 0，ReLU 正区间恒为 1；GELU 的导数在负区会短暂变负（x≈−1.5 时约 −0.127）。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">saturated_grad</th><td>4.5e-05</td></tr><tr><th scope="row">saturated_grad_10</th><td>3.73382e-44</td></tr></tbody></table></details></figure>
+<div class="code-ref">对应代码：labs/06_activation.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/06_activation.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 Sigmoid / Tanh / ReLU / GELU 的 ASCII 迷你曲线与网格梯度。</p>
+        </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：x 分两路，W₁·x 过 SiLU 当门，与 W₃·x 逐元素相乘，再由 W₂ 降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-3</strong>　SwiGLU 的「门」是逐元素阀门：<code>SiLU(W₁x)</code> 乘 <code>W₃x</code> 再降维。SiLU 门控可正可负，不是 0/1 开关；门控只看当前位置，不是注意力。把中间维从 4d 缩到 8d/3，参数量就和 ReLU 版持平而效果更好。</figcaption>
+</figure>
+<h2>常见错误</h2>
+<ul>
+<li><strong>整网都用 Sigmoid</strong>。深层里两端饱和、梯度接近 0，训练几乎不动。</li>
+<li><strong>ReLU 配过大的学习率</strong>。大量神经元输入长期为负，直接死亡且不再恢复。</li>
+<li><strong>输出层乱用激活</strong>。多分类要 softmax，二分类用 sigmoid，回归通常不加激活。</li>
+<li><strong>以为激活函数越新越好</strong>。GELU、SiLU 通常更平滑，但逐元素计算比 ReLU 更贵；小模型上差异常常被数据规模、学习率等其他因素淹没。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能用一行公式说明「两层线性不加激活仍等价于一层」；</li>
+<li>[ ] 能说出 Sigmoid、Tanh、ReLU 各自的饱和区间和梯度表现；</li>
+<li>[ ] 能解释 ReLU 死亡是怎么发生的，以及三种缓解办法；</li>
+<li>[ ] 能说明 GELU / SiLU 在零附近与 ReLU 的差别，以及 SwiGLU 为什么不是单个激活函数；</li>
+<li>[ ] 能根据任务选择输出层激活；</li>
+<li>[ ] 能跑通 <code>labs/06_activation.py</code>，并对比不同激活的梯度大小。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch7">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么神经网络必须加非线性激活函数？</li>
+            <li>Sigmoid 在很深网络里容易遇到什么问题？ReLU 为什么更常用？</li>
+          <li>GELU、SiLU 与 ReLU 在零点附近有什么差别？SwiGLU 为什么不是单个激活函数，它的门控结构是什么？</li>
+          <li>运行 <code>labs/06_activation.py</code>，把网格从 <code>torch.linspace(-6, 6, 21)</code> 改成 <code>torch.linspace(-10, 10, 41)</code> 再跑一次，记录 Sigmoid 和 Tanh 在两端的变化，并解释为什么深层网络更偏爱 ReLU。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>没有激活函数时，多层线性变换叠加仍然是线性变换，无法拟合曲线、XOR 等非线性关系。</li>
+              <li>Sigmoid 两端饱和、梯度接近 0，深层容易梯度消失；ReLU 正区间梯度为 1，计算简单、收敛更快，但可能出现死亡神经元。</li>
+            <li>ReLU 在 0 点不可导、负区直接归零；GELU 与 SiLU 都是平滑激活，负区会先轻微下探再回升（GELU 最低约 −0.17、SiLU 约 −0.28），梯度更连续。SwiGLU 则是把 <code>SiLU(W₁x)</code> 当门、<code>W₃x</code> 当候选，两路逐元素相乘后再由 <code>W₂</code> 降维的一层前馈结构，不是单个激活函数。</li>
+            <li>网格扩到 ±10（41 个点）后，sigmoid 输出几乎贴 0 或 1、tanh 贴 ±1，导数都接近 0；ReLU 在正半轴导数恒为 1，不饱和。深层反向传播要连乘很多层导数，饱和函数会让梯度指数衰减，这就是 ReLU 更常用的原因，代价是负半轴可能死亡。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="tut-pager">
+<a href="ch6.html">← 06 单个神经元</a>
+<a href="ch8.html">08 损失函数 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

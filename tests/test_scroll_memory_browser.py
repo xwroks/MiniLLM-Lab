@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "docs" / "v1" / "site"
+SITE = ROOT / "docs" / "v2" / "site"
 
 CHROME_CANDIDATES = (
     "google-chrome",
@@ -48,7 +48,7 @@ def test_refresh_restores_scroll_position(tmp_path: Path):
         pytest.skip("未找到 Chrome / Edge，跳过浏览器级滚动测试")
 
     source = SITE / "ch40.html"
-    assert source.is_file(), "请先构建 docs/v1/site"
+    assert source.is_file(), "请先构建 docs/v2/site"
     base = f'<base href="{SITE.as_uri()}/">'
     probe = """<script>
 (function () {

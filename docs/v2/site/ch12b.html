@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>前馈语言模型 · MiniLLM-Lab 教程</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch12b">
+<div class="tut-layout">
+<aside class="tut-sidebar">
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.2 · 代码版：1.26.125</span></a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">05</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">10</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">11</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">12</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">13</span>词向量（Embedding）</a>
+<a class="active" data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">14</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">15</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">16</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">17</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">18</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">19</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">20</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">21</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">22</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">23</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">24</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">25</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">26</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">27</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">28</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">29</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">30</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">31</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">32</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">33</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">34</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">35</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">36</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">37</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">38</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">39</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">40</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">41</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">42</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">43</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">44</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">45</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">46</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">47</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">48</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">14 · 语言模型演进</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量（Embedding）</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状</li><li>能解释连续表示为什么能泛化到没见过的词组合</li><li>能说清固定窗口限制了什么，以及窗口变长的代价</li></ul></div><h3>开场问题</h3>
+<p>N-gram 靠统计表预测下一个词，但词表稍大就会遇到「稀疏灾难」——绝大多数词组组合从没在语料里出现过。有没有办法让模型在没见过某个组合时，也能根据语义相似性做出合理猜测？</p>
+<h3>最小方案：词向量 + 前馈网络</h3>
+<p>2003 年，Bengio 等人提出了有影响力的神经概率语言模型（NPLM），思路很直接：</p>
+<ol>
+<li>把前 n-1 个词各自变成词向量（Embedding）</li>
+<li>把这些词向量拼接成一个长向量</li>
+<li>通过一层前馈神经网络（线性层 + tanh 激活）</li>
+<li>输出层给出词表中每个词的分数，Softmax 变成概率</li>
+</ol>
+<h3>为什么能缓解稀疏问题</h3>
+<p>词向量是连续的实数向量。「我吃苹果」和「我吃香蕉」在向量空间里很接近，因为「苹果」和「香蕉」的词向量相近。模型见过「我吃苹果」，就能泛化到「我吃香蕉」，而不是像计数表那样只能给未见组合 0 概率或平滑值。</p>
+<h3>发现不足：固定窗口</h3>
+<p>FFNN LM 只能看固定数量的前文（比如前 3 个词）。如果重要信息在更早的位置，模型就完全看不到。例如「我昨天在学校遇到了很久没见的小学同学，他现在是一名___」——如果窗口只有 3，模型只能看到「是一名」，根本不知道前文在说什么。</p>
+<h3>迭代：给网络装上「记忆」</h3>
+<p>固定窗口的缺陷直接催生了 RNN（循环神经网络）——用隐藏状态记住任意长度的历史信息。这就是下一章的内容。</p>
+<h3>历史地位</h3>
+<p>FFNN LM 是早期有影响力的神经概率语言模型工作之一，让「用连续向量表示词」成为语言模型的核心组件。它也展示了神经网络可以缓解 N-gram 的稀疏问题，为后来的 Word2Vec、RNN、Transformer 铺平了道路；但它并不是词向量概念的唯一源头，也不是第一个神经网络语言模型。</p>
+<h3>从 FFNN 到 RNN：窗口是怎么被拆掉的</h3>
+<p>FFNN LM 的窗口是写死的：<code>context_len=3</code> 就只能看 3 个词，换任务要重设，而且第 4 个词之前的信息永远进不来。RNN 的思路是把「拼接固定个词向量」换成「一个随时间滚动的隐藏状态」：每读一个词，就用「上一个状态 + 当前词向量」算出新状态。这样窗口不再有硬边界，参数也在所有时间步共享——同一个权重矩阵反复使用，参数量不随序列长度增长。</p>
+<p>代价是顺序依赖：第 t 步必须等第 t−1 步算完，训练无法像 FFNN 那样把整个窗口一次性送进矩阵乘法。后来的 Transformer 用注意力把「顺序」变成「位置编码 + 两两打分」，才同时拿回长依赖和并行。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：前馈神经网络语言模型
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/17_ffnn_lm.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">理解 FFNN LM 的结构：词向量拼接→前馈网络→Softmax，对比 N-gram 的稀疏问题。</p>
+        </div>
+<h3>代码精读：17_ffnn_lm.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="k">class</span><span class="w"> </span><span class="nc">FeedForwardLM</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">,</span> <span class="n">embed_dim</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">,</span> <span class="n">context_len</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">embedding</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Embedding</span><span class="p">(</span><span class="n">vocab_size</span><span class="p">,</span> <span class="n">embed_dim</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fc1</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">context_len</span> <span class="o">*</span> <span class="n">embed_dim</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fc2</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">hidden_dim</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">embeds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">embedding</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># [batch, context_len, embed_dim]</span>
+        <span class="n">flat</span> <span class="o">=</span> <span class="n">embeds</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">embeds</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># 拼接成一个长向量</span>
+        <span class="n">hidden</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fc1</span><span class="p">(</span><span class="n">flat</span><span class="p">))</span>  <span class="c1"># 隐藏层</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fc2</span><span class="p">(</span><span class="n">hidden</span><span class="p">)</span>  <span class="c1"># 每个词一个分数</span>
+        <span class="k">return</span> <span class="n">logits</span>  <span class="c1"># 外部再 softmax 成概率</span></code></pre>
+</div><p>FFNN 语言模型用固定窗口的词向量拼接后喂给前馈网络。比 N-gram 强（能学语义），但窗口固定——看不到更早的词，这就是 RNN 要解决的问题。</p>
+<div class="code-ref">对应代码：labs/17_ffnn_lm.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/ffnn-lm-dataflow.svg" alt="前馈语言模型的数据流：窗口词块 → 词向量 → 拼接 → 隐藏层 → Softmax" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">固定窗口 → 词向量 → 拼接 → 前馈层 → Softmax：把离散计数表换成连续表示</figcaption>
+        </figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/17_ffnn_lm.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
+        </div>
+## 总结
+<p>FFNN 语言模型把「数组合」推进到「学表示」：连续词向量让没见过的组合也能分到概率，共享参数让模型规模不再随 n 指数膨胀。但它只是把窗口从 n 个词挪到了 n−1 个词，看多远的问题原封不动。正是这个缺口，把语言模型推向了 RNN，再推向注意力。</p>
+<figure class="chart-figure" data-chart="window-vs-rnn" data-fallback="diagrams/window-vs-rnn.svg">
+  <div class="chart-stage" role="img" aria-label="定长窗口的参数量随上下文长度增长：窗口 1 到 5 时参数量从 5444 升到 7492"></div>
+  <noscript><img src="diagrams/window-vs-rnn.svg" alt="定长窗口的参数量随上下文长度增长；静态图另示三种用历史方式的代价对比"></noscript>
+  <figcaption>图 14-1　定长窗口的代价：窗口从 1 加到 5，参数量从 5444 涨到 7492——但再长也看不到窗口外的词。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">default_context</th><td>3</td></tr><tr><th scope="row">embed_dim</th><td>16</td></tr><tr><th scope="row">hidden_dim</th><td>32</td></tr><tr><th scope="row">vocab_size</th><td>100</td></tr></tbody></table></details></figure>
+<h2>常见错误</h2>
+<ul>
+<li><strong>沿用 N-gram 的 one-hot 输入</strong>。那等于把稀疏问题原样搬过来，词向量的作用完全没发挥。</li>
+<li><strong>窗口固定却声称能建模长依赖</strong>。超过 n−1 个词的信息真的看不到，不是「学得不够好」。</li>
+<li><strong>训练不收敛就先换模型</strong>。多数问题出在数据、学习率或标签错位上。</li>
+<li><strong>忽略输出层与词表规模</strong>。词表大时输出投影的参数和计算会占大头。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状；</li>
+<li>[ ] 能解释连续表示为什么能泛化到未见过的词组合；</li>
+<li>[ ] 能说清固定窗口限制了什么，以及窗口变长的代价；</li>
+<li>[ ] 能对比 FFNN LM 与 N-gram 的参数增长方式；</li>
+<li>[ ] 能跑通 <code>labs/17_ffnn_lm.py</code>，并解释训练前后 loss 与预测结果的变化。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch12b">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>前馈神经网络语言模型相比 N-gram 的关键改进是什么？</li>
+            <li>FFNN 语言模型仍然固定上下文窗口，这会带来什么限制？</li>
+          <li>运行 <code>labs/17_ffnn_lm.py</code>，把 <code>context_len</code> 从 3 改成 1 和 2，记录 loss 和预测结果的变化，并解释窗口变短为什么会丢信息。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>用连续的词向量和共享参数代替离散计数，能泛化到未见过的词组合，缓解稀疏问题。</li>
+              <li>窗口外的信息完全看不到，无法建模任意长距离依赖；窗口一长参数和计算量又迅速增加。</li>
+            <li>context_len=1 时只看最后一个词，[3] 同时对应苹果和香蕉，loss 降不下去；context_len=2 时 [2,3] 仍有冲突；只有 3 个词都看到，四个样本才可区分。窗口是容量：太短会丢掉关键上下文；但也不是越长越好，超出真实依赖长度的位置只是噪声，还会增加参数。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="tut-pager">
+<a href="ch12.html">← 13 词向量（Embedding）</a>
+<a href="ch13.html">15 RNN 与 LSTM →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

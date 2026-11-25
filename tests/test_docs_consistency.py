@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-TUTORIAL = DOCS / "v1"
+TUTORIAL = DOCS / "v2"
 SITE = TUTORIAL / "site"
 
 
@@ -76,7 +76,7 @@ def test_no_stale_documentation_patterns():
 
 
 def test_no_legacy_tutorial_paths():
-    stale = ("docs/v2", "docs\\v2", "docs/tutorial", "docs\\tutorial", "ai-tutorial")
+    stale = ("docs/tutorial", "ai-tutorial")
     hits: list[str] = []
     targets = [path for path in user_docs() if path.name != "CHANGELOG.md"]
     targets += list(SITE.glob("*.html")) + [DOCS / "index.html"]
@@ -88,10 +88,10 @@ def test_no_legacy_tutorial_paths():
     assert hits == [], "仍有旧教程路径:\n" + "\n".join(hits)
 
 
-def test_docs_entry_redirects_to_v1():
+def test_docs_entry_redirects_to_v2():
     redirect = read(DOCS / "index.html")
-    assert "url=v1/site/index.html" in redirect
-    assert "v1/site/index.html" in redirect
+    assert "url=v2/site/index.html" in redirect
+    assert "v2/site/index.html" in redirect
 
 
 def test_animated_svgs_are_well_formed_and_animated():
@@ -131,7 +131,7 @@ def test_inline_svgs_are_well_formed():
     import xml.etree.ElementTree as ET
 
     pages = sorted(SITE.glob("*.html"))
-    assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
+    assert pages, "v2 站点页面缺失，请先运行 docs/v2/build.py"
     for page in pages:
         text = read(page)
         ids = re.findall(r'id="([^"]+)"', text)
@@ -211,7 +211,7 @@ def test_data_guide_is_linked_and_actionable():
 
 def test_html_pages_include_diagram_animation_layer():
     pages = sorted(SITE.glob("*.html"))
-    assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
+    assert pages, "v2 站点页面缺失，请先运行 docs/v2/build.py"
     for page in pages:
         assert 'href="diagram-anim.css"' in read(page), f"{page.name} 未引入图表动画层"
     css = read(TUTORIAL / "diagram-anim.css")
@@ -291,17 +291,31 @@ def test_basics_page_covers_ten_lessons():
 
 
 def test_site_pages_show_consistent_version():
-    pattern = re.compile(r'class="v1-version-line">版本：(\d+\.\d+\.\d+)<')
+    pattern = re.compile(
+        r'class="tut-version-line">教程版：(\d+\.\d+\.\d+) · 代码版：(\d+\.\d+\.\d+)<'
+    )
     version_file = (TUTORIAL / "VERSION").read_text(encoding="utf-8").strip()
     assert re.fullmatch(r"\d+\.\d+\.\d+", version_file), f"VERSION 不是 X.Y.Z: {version_file}"
+    pyproject = read(ROOT / "pyproject.toml")
+    code_match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
+    assert code_match, "pyproject.toml 缺少 project.version"
+    code_version = code_match.group(1)
     pages = sorted(SITE.glob("*.html"))
-    assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
-    versions: set[str] = set()
+    assert pages, "v2 站点页面缺失，请先运行 docs/v2/build.py"
+    tutorial_versions: set[str] = set()
+    code_versions: set[str] = set()
     for page in pages:
         matches = pattern.findall(read(page))
-        assert matches, f"{page.name} 缺少「版本：X.Y.Z」"
-        versions.update(matches)
-    assert versions == {version_file}, f"页面版本与 VERSION 不一致: {sorted(versions)}"
+        assert matches, f"{page.name} 缺少「教程版 / 代码版」版本行"
+        for tutorial, code in matches:
+            tutorial_versions.add(tutorial)
+            code_versions.add(code)
+    assert tutorial_versions == {version_file}, (
+        f"页面教程版与 VERSION 不一致: {sorted(tutorial_versions)}"
+    )
+    assert code_versions == {code_version}, (
+        f"页面代码版与 pyproject 不一致: {sorted(code_versions)}"
+    )
     # 侧栏版本在每页都有；首页作者行下方再显示一次，两处位置相同。
     assert len(pattern.findall(read(SITE / "index.html"))) >= 2, "首页作者行下方应有版本"
 
@@ -309,8 +323,8 @@ def test_site_pages_show_consistent_version():
 def test_version_bump_script_calculates_next_semver():
     import importlib.util
 
-    module_path = TUTORIAL / "bump_version.py"
-    spec = importlib.util.spec_from_file_location("v1_bump_version", module_path)
+    module_path = ROOT / "scripts" / "bump_code_version.py"
+    spec = importlib.util.spec_from_file_location("code_bump_version", module_path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -327,14 +341,13 @@ def test_bump_version_syncs_every_version_location(tmp_path, monkeypatch):
     """
     import importlib.util
 
-    module_path = TUTORIAL / "bump_version.py"
-    spec = importlib.util.spec_from_file_location("v1_bump_version_sync", module_path)
+    module_path = ROOT / "scripts" / "bump_code_version.py"
+    spec = importlib.util.spec_from_file_location("code_bump_version_sync", module_path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
     attributes = (
-        "VERSION_FILE",
         "PYPROJECT",
         "PACKAGE_INIT",
         "CONSOLE_PACKAGE",
@@ -367,8 +380,8 @@ def test_bump_version_creates_missing_changelog_section(tmp_path, monkeypatch):
     """insert_changelog_entry 必须给不存在的版本新建小节，而不是挤进旧版本标题下。"""
     import importlib.util
 
-    module_path = TUTORIAL / "bump_version.py"
-    spec = importlib.util.spec_from_file_location("v1_bump_new_section", module_path)
+    module_path = ROOT / "scripts" / "bump_code_version.py"
+    spec = importlib.util.spec_from_file_location("code_bump_new_section", module_path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -392,8 +405,11 @@ def test_bump_version_creates_missing_changelog_section(tmp_path, monkeypatch):
     assert changelog.read_text(encoding="utf-8").count("- 新功能") == 1
 
 
-def test_git_tag_matches_tutorial_version_when_present():
-    version = read(TUTORIAL / "VERSION").strip()
+def test_git_tag_matches_code_version_when_present():
+    pyproject = read(ROOT / "pyproject.toml")
+    match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
+    assert match, "pyproject.toml 缺少 project.version"
+    version = match.group(1)
     result = subprocess.run(
         ["git", "describe", "--tags", "--exact-match", "HEAD"],
         cwd=ROOT,
@@ -404,26 +420,25 @@ def test_git_tag_matches_tutorial_version_when_present():
         # 普通开发提交不一定打标签；只有打了标签的发布提交才强制对齐。
         return
     assert result.stdout.strip() == f"v{version}", (
-        f"Git 标签 {result.stdout.strip()} 与教程 VERSION {version} 不一致"
+        f"Git 标签 {result.stdout.strip()} 与代码版号 {version} 不一致"
     )
 
 
-def test_project_versions_match_tutorial_version():
-    version = read(TUTORIAL / "VERSION").strip()
-
+def test_project_versions_match_code_version():
+    """共享代码版号在所有工程位置一致；V2 教程版号独立演进。"""
     pyproject = read(ROOT / "pyproject.toml")
     match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
     assert match, "pyproject.toml 缺少 project.version"
-    assert match.group(1) == version, "pyproject.toml 版本与教程 VERSION 不一致"
+    version = match.group(1)
 
     from llm_lab import __version__
 
-    assert __version__ == version, "llm_lab.__version__ 与教程 VERSION 不一致"
+    assert __version__ == version, "llm_lab.__version__ 与 pyproject.toml 不一致"
 
     uv_lock = read(ROOT / "uv.lock")
     lock_match = re.search(r'(?ms)^name = "minillm-lab"\r?\nversion = "([^"]+)"', uv_lock)
     assert lock_match, "uv.lock 缺少 minillm-lab 版本"
-    assert lock_match.group(1) == version, "uv.lock 版本与教程 VERSION 不一致"
+    assert lock_match.group(1) == version, "uv.lock 版本与 pyproject.toml 不一致"
 
     console = json.loads(read(ROOT / "console" / "package.json"))
     assert console["version"] == version, "console/package.json 版本不一致"
@@ -432,4 +447,9 @@ def test_project_versions_match_tutorial_version():
     assert console_lock["version"] == version, "console/package-lock.json 根版本不一致"
     assert console_lock["packages"][""]["version"] == version, (
         "console/package-lock.json 包版本不一致"
+    )
+
+    tutorial_version = read(TUTORIAL / "VERSION").strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", tutorial_version), (
+        f"V2 教程版号不是 X.Y.Z: {tutorial_version}"
     )

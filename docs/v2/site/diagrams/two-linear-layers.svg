@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 400" width="100%" role="img" aria-label="两层线性仍是一层｜W₂(W₁x+b₁)+b₂ 仍是仿射变换" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>两层线性仍是一层｜W₂(W₁x+b₁)+b₂ 仍是仿射变换</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5" />
+  <text x="500" y="36" text-anchor="middle" class="title">两层线性仍是一层</text>
+  <text x="500" y="60" text-anchor="middle" class="label">W₂(W₁x+b₁)+b₂ 仍是仿射变换</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="30.0" y="92" width="195.5" height="64" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="135.0" y="120.0" text-anchor="middle" class="box-title">x（2 维）</text>
+  <text x="135.0" y="140.0" text-anchor="middle" class="note">输入点</text>
+
+  <rect x="285.6" y="92" width="195.5" height="64" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="390.6" y="120.0" text-anchor="middle" class="box-title">W1 + b1</text>
+  <text x="390.6" y="140.0" text-anchor="middle" class="note">2×2 线性</text>
+
+  <rect x="541.2" y="92" width="195.5" height="64" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="646.2" y="120.0" text-anchor="middle" class="box-title">W2 + b2</text>
+  <text x="646.2" y="140.0" text-anchor="middle" class="note">2×2 线性</text>
+
+  <rect x="796.9" y="92" width="176.9" height="64" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.54s" />
+  <text x="891.9" y="120.0" text-anchor="middle" class="box-title">输出</text>
+  <text x="891.9" y="140.0" text-anchor="middle" class="note">仍是线性</text>
+
+  <line x1="225.5" y1="124" x2="285.6" y2="124" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="481.2" y1="124" x2="541.2" y2="124" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="736.8" y1="124" x2="796.9" y2="124" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <text x="30" y="200" class="label">代数：W₂(W₁x + b₁) + b₂ = (W₂W₁)x + (W₂b₁ + b₂)</text>
+  <text x="30" y="226" class="note">括号里还是一个矩阵 + 一个向量：两层恒等于一层，参数白加了</text>
+  <g class="mix" data-anim="1"><text x="30" y="272" class="label" style="fill:#B91C1C">加激活：W₂ · relu(W₁x + b₁) + b₂ —— 这时才折弯</text></g>
+  <path d="M 120 320 C 220 240, 320 400, 420 320 C 520 240, 620 400, 720 320" fill="none" stroke="#4F46E5" stroke-width="2.5" />
+  <text x="30" y="380" class="note">没有非线性时，网络的表达能力等于单个线性层；深度只是让参数更多，不会让函数更复杂。</text></svg>

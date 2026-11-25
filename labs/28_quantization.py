@@ -81,14 +81,15 @@ def main():
         report(f"{label} ({bits}bit)", weight, restored, storage)
     print()
 
-    print("[2] 显存估算（只看权重）")
+    print("[2] 显存估算（只看权重，十进制 GB）")
     params = 7_000_000_000
     for label, bytes_per_param in (("fp32", 4), ("fp16", 2), ("int8", 1), ("4bit", 0.5)):
-        print(f"  {label:<6} {params * bytes_per_param / 1024**3:5.1f} GB")
+        print(f"  {label:<6} {params * bytes_per_param / 1e9:5.1f} GB")
+    print("  1 GB = 10^9 字节；若按 GiB（1024^3）算，fp16 约为 13.0 GiB。")
     print("  实际还要加 KV Cache、激活和框架开销。")
     print()
 
-    print("[3] 同样的 4bit，粒度不同，误差也不同")
+    print("[3] 同样的 4bit，粒度不同，误差也不同（存储按 KiB，1 KiB = 1024 字节）")
     for group_size in (16, 32, 64, 128):
         restored, storage = quantize(weight, bits=4, granularity="group", group_size=group_size)
         error = (restored - weight).abs()

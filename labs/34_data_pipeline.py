@@ -20,13 +20,17 @@ from pathlib import Path
 import numpy as np
 from _common import banner, check, configure_console_output, expect, key_points, next_step
 
-SEED = 7
+# 语料内容与打散顺序用两个独立种子：
+# 只改 SHUFFLE_SEED 时，文本、去重条数和 token 总数都不变，只有顺序/指纹变；
+# 想换一批合成文本才改 CORPUS_SEED。
+CORPUS_SEED = 7
+SHUFFLE_SEED = 7
 SEQ_BATCH = 8
 VOCAB = 256
 
 
 def build_raw(count: int = 120) -> list[dict]:
-    generator = random.Random(SEED)
+    generator = random.Random(CORPUS_SEED)
     words = ["模型", "数据", "梯度", "注意力", "词表", "推理", "批", "显存"]
     records = []
     for index in range(count):
@@ -129,8 +133,8 @@ def main():
     print(f"[2] 去重后 {len(unique)} 条（去掉 {removed} 条）")
     check(removed == 2, "按内容去重去掉 2 条重复")
 
-    first = shuffled(unique, SEED)
-    second = shuffled(unique, SEED)
+    first = shuffled(unique, SHUFFLE_SEED)
+    second = shuffled(unique, SHUFFLE_SEED)
     check(
         [normalize(item)[:6] for item in first[:5]] == [normalize(item)[:6] for item in second[:5]],
         "同 seed 两次打散结果一致",
@@ -145,7 +149,7 @@ def main():
 
         lengths = [length for _, length in index]
         random_order = list(range(len(lengths)))
-        random.Random(SEED).shuffle(random_order)
+        random.Random(SHUFFLE_SEED).shuffle(random_order)
         random_ratio = padding_ratio(lengths, random_order)
         bucket_ratio = padding_ratio(lengths, sorted(range(len(lengths)), key=lambda i: lengths[i]))
         print(f"[4] padding：随机 {random_ratio:.1%} vs 分桶 {bucket_ratio:.1%}")
@@ -206,12 +210,12 @@ def chart_data(chart_id: str = "") -> dict:
     """
     raw = build_raw()
     unique = dedupe(raw)
-    first = shuffled(unique, SEED)
+    first = shuffled(unique, SHUFFLE_SEED)
     lengths = []
     for record in first:
         lengths.append(len(tokenize(normalize(record))))
     random_order = list(range(len(lengths)))
-    random.Random(SEED).shuffle(random_order)
+    random.Random(SHUFFLE_SEED).shuffle(random_order)
     random_ratio = padding_ratio(lengths, random_order)
     bucket_ratio = padding_ratio(lengths, sorted(range(len(lengths)), key=lambda i: lengths[i]))
     bucket_sizes = sorted(lengths)

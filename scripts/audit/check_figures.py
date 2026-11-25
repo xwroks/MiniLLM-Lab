@@ -41,13 +41,13 @@ from pathlib import Path
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v1" / "content"
-DIAGRAMS = ROOT / "docs" / "diagrams"
-ASSETS = ROOT / "docs" / "v1" / "assets"
-DEMOS = ROOT / "docs" / "v1" / "demos"
-SITE = ROOT / "docs" / "v1" / "site"
+CONTENT = ROOT / "docs" / "v2" / "content"
+DIAGRAMS = ROOT / "docs" / "v2" / "diagrams"
+ASSETS = ROOT / "docs" / "v2" / "assets"
+DEMOS = ROOT / "docs" / "v2" / "demos"
+SITE = ROOT / "docs" / "v2" / "site"
 # 教程图表：模块、数据快照与构建产物
-CHARTS = ROOT / "docs" / "v1" / "charts"
+CHARTS = ROOT / "docs" / "v2" / "charts"
 CHART_MODULES = CHARTS / "charts"
 CHART_DATA = CHARTS / "data"
 CHART_FIGURE_RE = re.compile(r'<figure class="chart-figure".*?</figure>', re.S)
@@ -441,7 +441,7 @@ def check_connectors(problems: list[str]) -> None:
         else:
             import re as _re
 
-            for page in sorted((ROOT / "docs" / "v1" / "content").glob("*.md")):
+            for page in sorted((ROOT / "docs" / "v2" / "content").glob("*.md")):
                 text = page.read_text(encoding="utf-8")
                 for i, m in enumerate(_re.finditer(r"<svg\b[^>]*>.*?</svg>", text, _re.S), 1):
                     for issue in module.audit_svg(m.group(0)):
@@ -480,7 +480,7 @@ def check_no_looping_animation(problems: list[str]) -> None:
         *sorted(DIAGRAMS.glob("*.svg")),
         *sorted(ASSETS.glob("*.svg")),
         *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
-        ROOT / "docs" / "v1" / "diagram-anim.css",
+        ROOT / "docs" / "v2" / "diagram-anim.css",
         DEMOS / "demo.css",
     ]
     for path in targets:
@@ -503,7 +503,7 @@ def check_no_motion_animation(problems: list[str]) -> None:
         *sorted(DIAGRAMS.glob("*.svg")),
         *sorted(ASSETS.glob("*.svg")),
         *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
-        ROOT / "docs" / "v1" / "diagram-anim.css",
+        ROOT / "docs" / "v2" / "diagram-anim.css",
         DEMOS / "demo.css",
     ]
     for path in targets:
@@ -538,7 +538,7 @@ def check_no_opacity_animation(problems: list[str]) -> None:
         *sorted(DIAGRAMS.glob("*.svg")),
         *sorted(ASSETS.glob("*.svg")),
         *sorted((ROOT / "docs" / "build" / "diagrams").glob("*.svg")),
-        ROOT / "docs" / "v1" / "diagram-anim.css",
+        ROOT / "docs" / "v2" / "diagram-anim.css",
         DEMOS / "demo.css",
     ]
     for path in targets:
@@ -553,14 +553,14 @@ def check_no_opacity_animation(problems: list[str]) -> None:
 def check_demos(problems: list[str]) -> None:
     css = DEMOS / "demo.css"
     if not css.is_file():
-        problems.append("[F10] 缺少 docs/v1/demos/demo.css")
+        problems.append("[F10] 缺少 docs/v2/demos/demo.css")
     elif "prefers-reduced-motion" not in read(css):
         problems.append("[F10] demo.css 缺少 prefers-reduced-motion 降级")
 
     for name, mount in DEMO_MOUNTS.items():
         path = DEMOS / name
         if not path.is_file():
-            problems.append(f"[F7] 缺少演示文件 docs/v1/demos/{name}")
+            problems.append(f"[F7] 缺少演示文件 docs/v2/demos/{name}")
             continue
         text = read(path)
         if '<link rel="stylesheet" href="demo.css"' not in text:

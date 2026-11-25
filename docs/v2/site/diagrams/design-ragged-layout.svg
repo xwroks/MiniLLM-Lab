@@ -1,0 +1,64 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="100%" role="img" aria-label="每条样本按自己的长度首尾相接落盘；offsets 记录起止，没有 padding" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>变长布局：token 平铺，offsets 记区间</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="560" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">变长布局：token 平铺，offsets 记区间</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">12 条样本首尾相接平铺；文件只按有效 token 占空间，没有定宽槽位</text>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="295.1" y1="110.0" x2="295.1" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="490.2" y1="110.0" x2="490.2" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="685.4" y1="110.0" x2="685.4" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="880.5" y1="110.0" x2="880.5" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="418.3" x2="900.0" y2="418.3" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="356.7" x2="900.0" y2="356.7" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="295.0" x2="900.0" y2="295.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="233.3" x2="900.0" y2="233.3" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="171.7" x2="900.0" y2="171.7" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="900.0" y2="110.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="480.0" x2="100.0" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="100.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">0</text>
+  <line x1="295.1" y1="480.0" x2="295.1" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="295.1" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">200</text>
+  <line x1="490.2" y1="480.0" x2="490.2" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="490.2" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">400</text>
+  <line x1="685.4" y1="480.0" x2="685.4" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="685.4" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">600</text>
+  <line x1="880.5" y1="480.0" x2="880.5" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="880.5" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">800</text>
+  <line x1="94.0" y1="480.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="484.0" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <line x1="94.0" y1="418.3" x2="100.0" y2="418.3" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="422.3" text-anchor="end" font-size="12" fill="#5A6172">2</text>
+  <line x1="94.0" y1="356.7" x2="100.0" y2="356.7" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="360.7" text-anchor="end" font-size="12" fill="#5A6172">4</text>
+  <line x1="94.0" y1="295.0" x2="100.0" y2="295.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="299.0" text-anchor="end" font-size="12" fill="#5A6172">6</text>
+  <line x1="94.0" y1="233.3" x2="100.0" y2="233.3" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="237.3" text-anchor="end" font-size="12" fill="#5A6172">8</text>
+  <line x1="94.0" y1="171.7" x2="100.0" y2="171.7" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="175.7" text-anchor="end" font-size="12" fill="#5A6172">10</text>
+  <line x1="94.0" y1="110.0" x2="100.0" y2="110.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="114.0" text-anchor="end" font-size="12" fill="#5A6172">12</text>
+  <text x="500.0" y="524.0" text-anchor="middle" font-size="12" fill="#5A6172" font-weight="600">平铺位置（token 序号）</text>
+  <text transform="rotate(-90 55 295)" x="55" y="295" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1F2E">样本序号</text>
+  <line x1="100.0" y1="464.6" x2="107.8" y2="464.6" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="107.8" y1="433.8" x2="152.7" y2="433.8" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="152.7" y1="402.9" x2="215.1" y2="402.9" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="215.1" y1="372.1" x2="255.1" y2="372.1" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="255.1" y1="341.2" x2="329.3" y2="341.2" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="329.3" y1="310.4" x2="420.0" y2="310.4" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="420.0" y1="279.6" x2="528.3" y2="279.6" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="528.3" y1="248.8" x2="604.4" y2="248.8" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="604.4" y1="217.9" x2="718.5" y2="217.9" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="718.5" y1="187.1" x2="762.4" y2="187.1" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="762.4" y1="156.2" x2="771.2" y2="156.2" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="771.2" y1="125.4" x2="886.3" y2="125.4" stroke="#4F46E5" stroke-width="2"/>
+  <text x="103.9" y="454.6" text-anchor="start" font-size="12" fill="#1A1F2E">第 1 条从 0 开始，长度 8</text>
+  <text x="139.0" y="423.8" text-anchor="start" font-size="12" fill="#1A1F2E">第 2 条紧接第 1 条，中间没有补齐</text>
+  <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">样本区间</text>
+  <text x="100.0" y="548.0" text-anchor="start" font-size="12" fill="#5A6172">数据来自 labs/34_data_pipeline.py 的真实 offsets；最后一条到 806。</text>
+</svg>

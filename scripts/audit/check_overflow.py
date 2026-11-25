@@ -60,7 +60,7 @@ def check_inline() -> list[str]:
     显示时会被放大 1.4~2.3 倍 —— 这里按实际比例折算后再判断可读性。
     """
     out: list[str] = []
-    for page in sorted((ROOT / "docs" / "v1" / "content").glob("*.md")):
+    for page in sorted((ROOT / "docs" / "v2" / "content").glob("*.md")):
         text = page.read_text(encoding="utf-8")
         for i, m in enumerate(re.finditer(r"<svg[^>]*>.*?</svg>", text, re.S), 1):
             svg = m.group(0)

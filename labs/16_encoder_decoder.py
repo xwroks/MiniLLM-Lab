@@ -60,9 +60,9 @@ def main():
     print("  生成时必须从左到右，不能看到未来的词。")
     print("  所以只需要解码器的因果注意力。")
     print()
-    print("  研究发现：解码器-only 在大规模预训练下效果最好。")
-    print("  编码器-解码器结构（如T5）在某些翻译任务上有优势，")
-    print("  但通用大模型领域，GPT 式的解码器-only 成为主流。")
+    print("  在通用生成式大模型的规模化预训练里，decoder-only 更常见；")
+    print("  编码器-解码器结构（如 T5）在翻译、摘要等序列到序列任务上仍有优势。")
+    print("  所以 decoder-only 是常见选择，但不是唯一结构。")
     print()
 
     # [4] 交叉注意力
@@ -97,12 +97,13 @@ def main():
     print()
     print("  本项目实现的是 GPT 式的解码器-only Transformer：")
     print("  - 因果掩码（只能看到前面的词）")
-    print("  - 多头自注意力")
-    print("  - GELU 激活的 FFN")
-    print("  - Pre-LayerNorm 结构")
+    print("  - 多头自注意力（GQA，共享 K/V 头）")
+    print("  - SwiGLU 激活的 FFN")
+    print("  - Pre-Norm + RMSNorm")
     print("  - 旋转位置编码（RoPE）")
     print()
-    print("  这和 GPT-2、GPT-3、LLaMA 的结构基本一致。")
+    print("  它和 LLaMA、Qwen 一类现代 decoder-only 模型同属一个家族；")
+    print("  GPT-2 用的是 LayerNorm / GELU / 可学习位置编码，细节并不相同。")
     print()
 
     # [7] 从编码器-解码器到解码器-only
@@ -112,11 +113,11 @@ def main():
     print("  2018: BERT（编码器-only，理解任务）")
     print("  2018: GPT-1（解码器-only，生成任务）")
     print("  2019: GPT-2（更大的解码器-only）")
-    print("  2020: GPT-3（175B参数，证明规模定律）")
+    print("  2020: GPT-3（175B 参数，展示规模扩展带来的能力提升）")
     print("  2022: ChatGPT（GPT-3.5 + RLHF）")
-    print("  2023: GPT-4、LLaMA、Claude（解码器-only 成为主流）")
+    print("  2023: GPT-4、LLaMA、Claude（decoder-only 在通用生成式模型中更常见）")
     print()
-    print("  趋势：解码器-only 在通用大模型领域胜出。")
+    print("  趋势：decoder-only 在通用生成式大模型里更常见，但不是唯一选择。")
     print()
 
     # 自检
@@ -132,8 +133,8 @@ def main():
     key_points(
         [
             "结构选择取决于任务类型",
-            "通用大模型 = 解码器-only + 大规模预训练",
-            "理解了编码器/解码器，就理解了所有大模型的骨架",
+            "通用生成式大模型常用 decoder-only + 大规模预训练",
+            "大多数大模型都能归入编码器/解码器这三种骨架",
         ]
     )
     print()

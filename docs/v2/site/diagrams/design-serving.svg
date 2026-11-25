@@ -1,0 +1,56 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1060 330" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="推理服务：契约、校验、准入、健康">
+  <title>推理服务：契约、校验、准入、健康</title>
+  <style>
+    .h{font-size: 21px; font-weight: 700; fill: #1A1F2E}
+    .t{font-size: 14px; fill: #5A6172}
+    .s{font-size: 13px; fill: #4B5563}
+    .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce) {
+      .flow, .pulse{animation: none}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1060" height="330" fill="#FAF8F5" />
+  <g transform="translate(-7,0)" data-center-fix="1">
+  <text x="530" y="32" text-anchor="middle" class="h">推理服务：契约、校验、准入、健康</text>
+  <text x="530" y="54" text-anchor="middle" class="s">默认排队；--reject-on-full / --queue-timeout 可返回 429</text>
+  
+  <rect x="35.0" y="80" width="150" height="84" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" />
+    <text x="110.0" y="109.9" text-anchor="middle" class="t" font-weight="700">请求</text>
+    <text x="110.0" y="142.2" text-anchor="middle" class="s">JSON / 流式</text>
+  <rect x="248.6" y="80" width="150" height="84" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.3s" />
+    <text x="323.6" y="109.9" text-anchor="middle" class="t" font-weight="700">校验</text>
+    <text x="323.6" y="142.2" text-anchor="middle" class="s">Pydantic 契约</text>
+  <rect x="462.2" y="80" width="150" height="84" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.6s" />
+    <text x="537.2" y="109.9" text-anchor="middle" class="t" font-weight="700">准入</text>
+    <text x="537.2" y="142.2" text-anchor="middle" class="s">semaphore</text>
+  <rect x="675.8" y="80" width="150" height="84" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" class="pulse" style="animation-delay:0.9s" />
+    <text x="750.8" y="109.9" text-anchor="middle" class="t" font-weight="700">生成</text>
+    <text x="750.8" y="142.2" text-anchor="middle" class="s">engine</text>
+  <rect x="889.4" y="80" width="150" height="84" rx="12" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2" class="pulse" style="animation-delay:1.2s" />
+    <text x="964.4" y="109.9" text-anchor="middle" class="t" font-weight="700">响应</text>
+    <text x="964.4" y="142.2" text-anchor="middle" class="s">200 / SSE</text>
+  <rect x="455.0" y="230" width="150" height="60" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:0.4s" />
+    <text x="530.0" y="263.9" text-anchor="middle" class="t" font-weight="700">429 服务繁忙</text>
+  <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
+    <line x1="185.0" y1="122" x2="248.6" y2="122" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="398.6" y1="122" x2="462.2" y2="122" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="612.2" y1="122" x2="675.8" y2="122" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="825.8" y1="122" x2="889.4" y2="122" marker-end="url(#a)" stroke="#94a3b8" />
+    <line x1="530" y1="164" x2="530" y2="230" marker-end="url(#r)" stroke="#ef4444" />
+  </g>
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8" /></marker>
+    <marker id="r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#ef4444" /></marker>
+  </defs>
+  <text x="530" y="312" text-anchor="middle" class="s">422 改参数；400 生成拒绝（如上下文超长）；429 我忙；500 真坏了</text>
+
+  </g>
+</svg>

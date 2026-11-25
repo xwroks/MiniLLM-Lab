@@ -1,6 +1,6 @@
 [project]
 name = "MiniLLM-Lab"
-version = "1.26.122"
+version = "1.26.125"
 description = "从零开始学习大语言模型的教学项目（需要 NVIDIA GPU，CUDA 12.8+）"
 readme = "README.md"
 license = "MIT"
@@ -87,7 +87,7 @@ line-length = 100
 target-version = "py310"
 exclude = [
     ".venv", "build", "dist", "node_modules", "runs",
-    "docs/v1/site", "llm_lab/console/static",
+    "docs/v2/site", "llm_lab/console/static",
 ]
 
 [tool.ruff.lint]
@@ -106,7 +106,8 @@ ignore = [
 "tests/test_core.py" = ["E402"]
 "tests/test_resource_profiles.py" = ["E402"]
 # 生成的站点与构建产物不参与检查
-"docs/v1/build.py" = ["E402"]
+"docs/v2/build.py" = ["E402"]
+"docs/build/build.py" = ["E402"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["llm_lab", "core", "pipeline"]

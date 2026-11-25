@@ -1,0 +1,48 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="100%" role="img" aria-label="自监督输入 x[:-1] 与标签 x[1:] 的真实 token id 表：2225→623→2886→1950→302" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>自监督：把同一句话错开一位</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="540" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">自监督：把同一句话错开一位</text>
+  <text x="500" y="60" text-anchor="middle" font-size="13" fill="#5A6172">输入 x[:-1] 与标签 x[1:]：同一列里，输入 token 对应下一个 token</text>
+  <text x="315.0" y="110" text-anchor="middle" font-size="12" fill="#5A6172">位置 0</text>
+  <rect x="250" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="315.0" y="160.0" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">2225</text>
+  <rect x="250" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="315.0" y="230.0" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">623</text>
+  <text x="445.0" y="110" text-anchor="middle" font-size="12" fill="#5A6172">位置 1</text>
+  <rect x="380" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="445.0" y="160.0" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">623</text>
+  <rect x="380" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="445.0" y="230.0" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">2886</text>
+  <text x="575.0" y="110" text-anchor="middle" font-size="12" fill="#5A6172">位置 2</text>
+  <rect x="510" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="575.0" y="160.0" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">2886</text>
+  <rect x="510" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="575.0" y="230.0" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">1950</text>
+  <text x="705.0" y="110" text-anchor="middle" font-size="12" fill="#5A6172">位置 3</text>
+  <rect x="640" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="705.0" y="160.0" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">1950</text>
+  <rect x="640" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="705.0" y="230.0" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">302</text>
+  <text x="234" y="160.0" text-anchor="end" font-size="13" font-weight="700" fill="#1D4ED8">输入 x[:-1]</text>
+  <text x="234" y="230.0" text-anchor="end" font-size="13" font-weight="700" fill="#15803D">标签 x[1:]</text>
+  <text x="500" y="300" text-anchor="middle" font-size="12" fill="#5A6172">标签整体左移一位：输入 2225 的标签是 623，输入 623 的标签是 2886……</text>
+  <text x="80" y="360" font-size="13" font-weight="700" fill="#1A1F2E">原句「人工智能将改变世界。」的 5 个 token</text>
+  <rect x="80" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="155.0" y="404" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">人工智能</text>
+  <text x="155.0" y="424" text-anchor="middle" font-size="12" fill="#5A6172">id 2225</text>
+  <rect x="242" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="317.0" y="404" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">将</text>
+  <text x="317.0" y="424" text-anchor="middle" font-size="12" fill="#5A6172">id 623</text>
+  <rect x="404" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="479.0" y="404" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">改变</text>
+  <text x="479.0" y="424" text-anchor="middle" font-size="12" fill="#5A6172">id 2886</text>
+  <rect x="566" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="641.0" y="404" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">世界</text>
+  <text x="641.0" y="424" text-anchor="middle" font-size="12" fill="#5A6172">id 1950</text>
+  <rect x="728" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="803.0" y="404" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">。</text>
+  <text x="803.0" y="424" text-anchor="middle" font-size="12" fill="#5A6172">id 302</text>
+  <text x="80" y="472" font-size="12" fill="#5A6172">输入 4 个 token 预测后 4 个 token；最后一个「。」没有下一个 token，所以只算前 4 个位置。</text>
+  <text x="80" y="496" font-size="12" fill="#5A6172">数据来自 llm_lab/data/prepare.py 的标签规则与项目 tokenizer 的真实编码。</text>
+</svg>

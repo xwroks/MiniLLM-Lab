@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SITE = ROOT / "docs" / "v1" / "site"
-CONTENT = ROOT / "docs" / "v1" / "content"
+SITE = ROOT / "docs" / "v2" / "site"
+CONTENT = ROOT / "docs" / "v2" / "content"
 OUT_DIR = ROOT / "build" / "chart-screenshots"
 
 CHROME_CANDIDATES = [
@@ -125,7 +125,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if not SITE.is_dir():
-        print("站点不存在，先跑 uv run python docs/v1/build.py")
+        print("站点不存在，先跑 uv run python docs/v2/build.py")
         return 1
 
     chrome = find_chrome()

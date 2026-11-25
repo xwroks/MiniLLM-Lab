@@ -16,7 +16,7 @@ AUDIT_DIR = ROOT / "scripts" / "audit"
 def load_audit(name: str):
     """按文件路径加载审计脚本（它们不是包内模块）。"""
     path = AUDIT_DIR / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(f"v1_audit_{name}", path)
+    spec = importlib.util.spec_from_file_location(f"repo_audit_{name}", path)
     assert spec and spec.loader, f"无法加载审计脚本: {path}"
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -74,8 +74,8 @@ def test_ci_workflow_is_valid_and_references_existing_scripts():
         "scripts/audit/check_links.py",
         "scripts/audit/check_commands.py",
         "scripts/generate_exercises.py",
-        "docs/v1/build.py",
-        "docs/v1/sync_history.py",
+        "docs/v2/build.py",
+        "docs/v2/sync_history.py",
     ):
         assert script in commands or script.replace("/", "\\") in commands, f"CI 未运行 {script}"
     assert "ruff format --check" in commands, "CI 未校验代码格式"

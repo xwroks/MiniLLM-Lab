@@ -1,6 +1,6 @@
 <!-- HISTORICAL-DOC-BANNER -->
 > **历史文档**：本文记录改名当时的方案与执行清单，可能已与当前代码不一致。
-> 现行用法以 [架构说明](../../architecture.md)、[教程说明](../../v1/README.md) 和 [CHANGELOG](../../../CHANGELOG.md) 为准。
+> 现行用法以 [架构说明](../../architecture.md)、[教程说明](../../v2/README.md) 和 [CHANGELOG](../../../CHANGELOG.md) 为准。
 > **不要照本文执行命令。**
 
 # 项目改名方案：`llm-lab` → `MiniLLM-Lab`
@@ -38,7 +38,7 @@
 | `LLM-Lab` | `MiniLLM-Lab` | 全部可见品牌串 |
 | `llm-lab` | `minillm-lab` | 仅限：`pyproject.toml` keywords、`uv.lock` 的 `name =`、审计脚本允许列表 |
 | `LLM Lab` | `MiniLLM Lab` | 若存在空格式变体 |
-| `LLM-Lab v1` | `MiniLLM-Lab v1` | 教程站版本后缀保留 |
+| `LLM-Lab v2` | `MiniLLM-Lab v2` | 教程站版本后缀保留 |
 | `从零构建 LLM-Lab` | `从零构建 MiniLLM-Lab` | 工程课标题 |
 
 ### 1.2 禁止误伤（不改）
@@ -51,7 +51,7 @@ LLM_LAB_*      # 环境变量
 llm-lab.*      # localStorage / sessionStorage 键
 llm_lab_console# cookie
 __llmLab*      # JS 全局
-llm-lab-scroll: / llm-lab-v1-progress / llm-lab-build-scroll:  # 站点滚动/进度键
+llm-lab-scroll: / llm-lab-v2-progress / llm-lab-build-scroll:  # 站点滚动/进度键
 ```
 
 **危险误伤案例**（必须人工确认）：
@@ -68,7 +68,7 @@ llm-lab-scroll: / llm-lab-v1-progress / llm-lab-build-scroll:  # 站点滚动/�
 
 | # | 文件:行 | 内容 | 漏改后果 |
 |---|---|---|---|
-| **T1** | `docs/v1/bump_version.py:132` | 正则 `r'(?ms)(^name = "llm-lab"\r?\nversion = )"'` | 下次 `bump_version.py` 会把旧名写回 `uv.lock` |
+| **T1** | `docs/v2/bump_version.py:132` | 正则 `r'(?ms)(^name = "llm-lab"\r?\nversion = )"'` | 下次 `bump_version.py` 会把旧名写回 `uv.lock` |
 | **T2** | `scripts/audit/check_commands.py:21` | `re.compile(r"^\s*(?:\$ )?(uv run(?: --no-sync)? (?:python\|LLM-Lab)\b[^\n`]*)")` | CI 审计把全站 `uv run MiniLLM-Lab` 判为「未知命令」 |
 | **T3** | `scripts/audit/check_commands.py:24` | `re.compile(r"uv run(?: --no-sync)? LLM-Lab\s+([a-z][\w-]*)")` | 同上，子命令提取失败 |
 | **T4** | `scripts/windows/_common.bat:22` | `if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe"` | Windows 一键脚本找不到 exe，全线失败 |
@@ -94,12 +94,12 @@ llm-lab-scroll: / llm-lab-v1-progress / llm-lab-build-scroll:  # 站点滚动/�
 
 | 区域 | 文件数 | 命中数 | 备注 |
 |---|---:|---:|---|
-| `docs/v1/content/` | 28 / 46 | 148 | 教程正文 |
+| `docs/v2/content/` | 28 / 46 | 148 | 教程正文 |
 | `docs/build/content/` | 1 | 6 | 工程课正文 |
 | `docs/*.md` 根级指南 | ~9 | ~90 | guide / data-guide / faq / deployment / first-run-guide / architecture / training-console |
-| `docs/v1/build.py` | 1 | 11 | **品牌注入点**（见 §4.1） |
+| `docs/v2/build.py` | 1 | 11 | **品牌注入点**（见 §4.1） |
 | `docs/build/build.py` | 1 | ~4 | `COURSE_TITLE` 等 |
-| `docs/diagrams/*.svg` + `docs/v1/assets/favicon.svg` + `docs/build/favicon.svg` | 4 | 4 | **SVG 文本节点，无位图** |
+| `docs/diagrams/*.svg` + `docs/v2/assets/favicon.svg` + `docs/build/favicon.svg` | 4 | 4 | **SVG 文本节点，无位图** |
 | `llm_lab/**`（含 docstring / FastAPI title / 错误提示） | 44 | 151 | 其中含 `llm_lab/console/static/` 构建产物 |
 | `tests/**` | 86 | 389 | 含 import 语句（不改）与断言字符串（改） |
 | `scripts/**` | 16 | 83 | 含 3 个陷阱点 |
@@ -111,11 +111,11 @@ llm-lab-scroll: / llm-lab-v1-progress / llm-lab-build-scroll:  # 站点滚动/�
 
 | 生成物 | 生成器 | 命中 | CI 校验方式 |
 |---|---|---:|---|
-| `docs/v1/site/`（55 HTML + book.md + search.html） | `docs/v1/build.py` | 622 | `git diff --ignore-cr-at-eol --exit-code` |
+| `docs/v2/site/`（55 HTML + book.md + search.html） | `docs/v2/build.py` | 622 | `git diff --ignore-cr-at-eol --exit-code` |
 | `docs/build/site/` | `docs/build/build.py` | 75 | 同上 |
-| `docs/v1/MODULE_MAP.md` | `scripts/generate_module_map.py` | ~101 | 同上（文件头已标「禁手改」） |
+| `docs/v2/MODULE_MAP.md` | `scripts/generate_module_map.py` | ~101 | 同上（文件头已标「禁手改」） |
 | `docs/exercises.md` | `scripts/generate_exercises.py` | ~5 | 同上 |
-| `docs/v1/HISTORY.md` | `docs/v1/sync_history.py` | — | 同上 |
+| `docs/v2/HISTORY.md` | `docs/v2/sync_history.py` | — | 同上 |
 | `llm_lab/console/static/`（21 文件，**已入库**） | `scripts/sync_console_static.py` | 8 | `git diff --no-index llm_lab/console/static console/dist` |
 | `uv.lock` | `uv lock` | 1 | `bump_version.py --check` |
 
@@ -131,20 +131,20 @@ llm-lab-scroll: / llm-lab-v1-progress / llm-lab-build-scroll:  # 站点滚动/�
 
 ## 4. 变更清单（逐文件）
 
-### 4.1 教程站生成器 `docs/v1/build.py`
+### 4.1 教程站生成器 `docs/v2/build.py`
 
 | 行 | 现状 | 改为 |
 |---|---|---|
-| L1 | `"""LLM-Lab v1 tutorial generator.` | `"""MiniLLM-Lab v1 tutorial generator.` |
+| L1 | `"""LLM-Lab v2 tutorial generator.` | `"""MiniLLM-Lab v2 tutorial generator.` |
 | L207 | `<strong>LLM-Lab 系统</strong>` | `<strong>MiniLLM-Lab 系统</strong>` |
-| L245 | `<title>{...} · LLM-Lab v1</title>` | `<title>{...} · MiniLLM-Lab v1</title>` |
-| L496 | `<div class="v1-kicker">LLM-Lab 系统 · ...` | `MiniLLM-Lab 系统 · ...` |
-| L621 | `"# LLM-Lab v1 教程"` | `"# MiniLLM-Lab v1 教程"` |
+| L245 | `<title>{...} · LLM-Lab v2</title>` | `<title>{...} · MiniLLM-Lab v2</title>` |
+| L496 | `<div class="v2-kicker">LLM-Lab 系统 · ...` | `MiniLLM-Lab 系统 · ...` |
+| L621 | `"# LLM-Lab v2 教程"` | `"# MiniLLM-Lab v2 教程"` |
 | L650 / L662 | `<title>LLM-Lab 教程</title>` / `<h1>LLM-Lab 教程</h1>` | `MiniLLM-Lab 教程` |
 | L664 | `从零构建 LLM-Lab` | `从零构建 MiniLLM-Lab` |
-| L718 | `description="生成 LLM-Lab v1 教程"` | `生成 MiniLLM-Lab v1 教程` |
+| L718 | `description="生成 LLM-Lab v2 教程"` | `生成 MiniLLM-Lab v2 教程` |
 
-> L306 `llm-lab-scroll:`、L374 `llm-lab-v1-progress`、L272/L282 `window.__llmLab*` **不改**（见 §0）。
+> L306 `llm-lab-scroll:`、L374 `llm-lab-v2-progress`、L272/L282 `window.__llmLab*` **不改**（见 §0）。
 
 ### 4.2 工程课生成器 `docs/build/build.py`
 
@@ -183,7 +183,7 @@ def main_deprecated() -> int:
 
 （`sys` 若未导入需补；保持 `main()` 返回 int 以便 `[project.scripts]` 正确传递退出码。）
 
-### 4.5 版本同步器 `docs/v1/bump_version.py`（陷阱 T1）
+### 4.5 版本同步器 `docs/v2/bump_version.py`（陷阱 T1）
 
 ```python
 # L132 前后
@@ -221,7 +221,7 @@ if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe" se
 
 ### 4.9 文档源文件
 
-- `docs/v1/content/*.md`（46 章，其中 28 章含品牌串）
+- `docs/v2/content/*.md`（46 章，其中 28 章含品牌串）
 - `docs/build/content/*.md`
 - `docs/*.md`（根级指南 9 个）
 - `README.md`（24 处，含 **20 处 `uv run LLM-Lab ...` 命令示例**）
@@ -233,7 +233,7 @@ if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe" se
 
 | 文件 | 行 | 内容 |
 |---|---|---|
-| `docs/v1/assets/favicon.svg` | 1 | `aria-label="LLM-Lab"` → `aria-label="MiniLLM-Lab"` |
+| `docs/v2/assets/favicon.svg` | 1 | `aria-label="LLM-Lab"` → `aria-label="MiniLLM-Lab"` |
 | `docs/build/favicon.svg` | 1 | 同上 |
 | `docs/diagrams/learning-map.svg` | 72 | `<text>LLM-Lab设计与实现 · 34–43</text>` |
 | `docs/diagrams/pretrain-pipeline.svg` | 55 | `<text>…\`LLM-Lab prepare\`…</text>` |
@@ -305,12 +305,12 @@ if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe" se
 
 ### PR-1 · 品牌显示名（低风险，不改变任何命令）
 
-**改动**：`docs/v1/content/*.md`、`docs/build/content/*.md`、`docs/*.md` 根级、`README.md`、`LICENSE`、`setup.bat|.sh` 文案、`core/`/`pipeline/`/`labs/`/`experiments/` docstring、`llm_lab/**` 可见串（不含 FastAPI title）、4 个 SVG、`docs/v1/build.py`、`docs/build/build.py`、`console/index.html`、`console/package.json` + lock、`console/src` 品牌串、`tests/test_stage_data_checks.py:64`、`docs/dev` **不动**。
+**改动**：`docs/v2/content/*.md`、`docs/build/content/*.md`、`docs/*.md` 根级、`README.md`、`LICENSE`、`setup.bat|.sh` 文案、`core/`/`pipeline/`/`labs/`/`experiments/` docstring、`llm_lab/**` 可见串（不含 FastAPI title）、4 个 SVG、`docs/v2/build.py`、`docs/build/build.py`、`console/index.html`、`console/package.json` + lock、`console/src` 品牌串、`tests/test_stage_data_checks.py:64`、`docs/dev` **不动**。
 
 **执行**：
 ```powershell
 # 精确字面量替换，区分大小写；排除 docs/dev 与生成物
-$files = git ls-files -z | ForEach-Object { $_ } | Where-Object { $_ -notmatch '^(docs/dev/|docs/v1/site/|docs/build/site/|CHANGELOG\.md$)' }
+$files = git ls-files -z | ForEach-Object { $_ } | Where-Object { $_ -notmatch '^(docs/dev/|docs/v2/site/|docs/build/site/|CHANGELOG\.md$)' }
 foreach ($f in $files) {
   if ($f -match '\.(md|py|svg|html|txt)$') {
     $t = [IO.File]::ReadAllText($f)
@@ -323,11 +323,11 @@ foreach ($f in $files) {
 
 **重建生成物**：
 ```powershell
-.\.venv\Scripts\python.exe docs\v1\build.py
+.\.venv\Scripts\python.exe docs\v2\build.py
 .\.venv\Scripts\python.exe docs\build\build.py
 .\.venv\Scripts\python.exe scripts\generate_exercises.py
 .\.venv\Scripts\python.exe scripts\generate_module_map.py
-.\.venv\Scripts\python.exe docs\v1\sync_history.py
+.\.venv\Scripts\python.exe docs\v2\sync_history.py
 ```
 
 **验证**：
@@ -349,7 +349,7 @@ git diff --ignore-cr-at-eol --exit-code   # 生成物必须已提交
 **改动**：
 1. `pyproject.toml`：`name` → `"MiniLLM-Lab"`；`keywords` 加 `minillm-lab`；`[project.scripts]` 增 `MiniLLM-Lab` + `LLM-Lab`（弃用别名）
 2. `llm_lab/cli.py`：新增 `main_deprecated()`
-3. `docs/v1/bump_version.py:132`：正则 → `"minillm-lab"`（陷阱 T1）
+3. `docs/v2/bump_version.py:132`：正则 → `"minillm-lab"`（陷阱 T1）
 4. `scripts/audit/check_commands.py:21,24,77`：接受两个命令名（陷阱 T2/T3）
 5. `scripts/windows/_common.bat:22`：新名优先 + 旧名兜底（陷阱 T4）
 6. `setup.bat` / `setup.sh` / `scripts/prepare_full_run.bat|.sh`：`uv run --no-sync MiniLLM-Lab ...`
@@ -369,7 +369,7 @@ git diff --ignore-cr-at-eol --exit-code   # 生成物必须已提交
 
 > **第 5 步是本 PR 的核心自检**：如果 `bump_version.py` 的正则没同步，它会把 `uv.lock` 的 name 改回 `minillm-lab`… 不，更糟——会**匹配失败**或**写回旧名**。执行后 `git diff uv.lock` 必须为空。
 
-**版本号决策**：CLI 命令名与发行名均变更 = **breaking change**，建议 `bump_version.py major` → `2.0.0`；若想保守，走 `minor` → `1.27.0` 并在 `docs/v1/history_notes.yaml` 记录「命令改名 + 弃用别名保留至 1.x 末」。
+**版本号决策**：CLI 命令名与发行名均变更 = **breaking change**，建议 `bump_version.py major` → `2.0.0`；若想保守，走 `minor` → `1.27.0` 并在 `docs/v2/history_notes.yaml` 记录「命令改名 + 弃用别名保留至 1.x 末」。
 
 **验证**：
 ```powershell
@@ -422,7 +422,7 @@ dist/                       # 含 llm_lab-1.22.29 / llm_lab-1.26.38 旧 wheel
 
 FORBIDDEN = ("LLM-Lab", "LLM Lab")
 ALLOWLIST = re.compile(r"llm_lab|LLM_LAB_[A-Z_]+|llm-lab\.[a-z-]+|llm_lab_console|__llmLab")
-# 扫描范围：git ls-files，排除 docs/dev/、docs/v1/site/、docs/build/site/、CHANGELOG.md
+# 扫描范围：git ls-files，排除 docs/dev/、docs/v2/site/、docs/build/site/、CHANGELOG.md
 # 命中即 exit(1)，输出 file:line
 ```
 
@@ -481,7 +481,7 @@ git diff --no-index --exit-code llm_lab/console/static console/dist
 .\.venv\Scripts\python.exe scripts\audit\check_names.py   # PR-4 后新增
 
 # 改名残留自检（应只剩允许列表内的形态）
-git grep -n -I -E 'LLM-Lab' -- . ':(exclude)docs/dev' ':(exclude)docs/v1/site' ':(exclude)docs/build/site' ':(exclude)CHANGELOG.md'
+git grep -n -I -E 'LLM-Lab' -- . ':(exclude)docs/dev' ':(exclude)docs/v2/site' ':(exclude)docs/build/site' ':(exclude)CHANGELOG.md'
 git grep -n -I -E 'llm-lab' -- pyproject.toml uv.lock
 ```
 
@@ -515,7 +515,7 @@ git grep -n -I -E 'llm-lab' -- pyproject.toml uv.lock
 - [ ] `pytest` 全绿（基线 686 passed / 23 skipped）
 - [ ] `git diff --ignore-cr-at-eol --exit-code` 干净
 - [ ] `git diff --no-index --exit-code llm_lab/console/static console/dist` 干净
-- [ ] `docs/v1/site/`、`docs/build/site/`、`MODULE_MAP.md`、`exercises.md`、`HISTORY.md` 均已重建并提交
+- [ ] `docs/v2/site/`、`docs/build/site/`、`MODULE_MAP.md`、`exercises.md`、`HISTORY.md` 均已重建并提交
 - [ ] 4 个 SVG 源文件已更新，`site` 下副本随之更新
 - [ ] README 中所有命令示例均为新名
 - [ ] `scripts/audit/check_names.py` 已加入 `check.bat` 与 CI
@@ -527,7 +527,7 @@ git grep -n -I -E 'llm-lab' -- pyproject.toml uv.lock
 ```
 LLM-Lab                →  MiniLLM-Lab      # 品牌（唯一允许改的形态）
 llm-lab（发行名语境）   →  minillm-lab      # pyproject name / uv.lock / keywords
-LLM-Lab v1             →  MiniLLM-Lab v1   # 教程站版本后缀保留
+LLM-Lab v2             →  MiniLLM-Lab v2   # 教程站版本后缀保留
 从零构建 LLM-Lab        →  从零构建 MiniLLM-Lab
 LLM-Lab 系统           →  MiniLLM-Lab 系统
 LLM-Lab 训练控制台      →  MiniLLM-Lab 训练控制台

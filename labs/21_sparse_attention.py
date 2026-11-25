@@ -95,17 +95,25 @@ def main():
     )
     check(outside == 0, "滑动窗口权重是带状的，窗口外严格为 0")
 
-    # [3] 实测一次完整注意力的耗时与显存
+    # [3] 实测完整注意力的耗时：固定 warmup 与重复次数，取中位数
     print("[3] 实测：完整注意力在长序列下的耗时")
+    print("  （warmup=3, repeats=10, 取中位数；单次计时会被调度和缓存噪声带偏）")
     print()
     for n in (256, 1024, 4096):
         q = torch.randn(1, n, 32)
         k = torch.randn(1, n, 32)
         v = torch.randn(1, n, 32)
-        started = time.perf_counter()
-        _ = F.scaled_dot_product_attention(q, k, v, is_causal=True)
-        elapsed = (time.perf_counter() - started) * 1000
-        print(f"  n={n:<6} SDPA 耗时 {elapsed:8.1f} ms")
+        with torch.inference_mode():
+            for _ in range(3):
+                F.scaled_dot_product_attention(q, k, v, is_causal=True)
+            timings = []
+            for _ in range(10):
+                started = time.perf_counter()
+                _ = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+                timings.append((time.perf_counter() - started) * 1000)
+        timings.sort()
+        elapsed = timings[len(timings) // 2]
+        print(f"  n={n:<6} SDPA 中位耗时 {elapsed:8.1f} ms")
     print()
     print("  FlashAttention 就是在「不物化 n×n 矩阵」的前提下，")
     print("  分块把 Q/K/V 搬进高速缓存做注意力，显存从 O(n²) 降到 O(n)。")
@@ -114,12 +122,15 @@ def main():
     # [4] KV Cache 的显存构成
     print("[4] KV Cache：生成时缓存历史 K/V 的显存账单")
     print()
-    layers, kv_heads, head_dim, seq_len = 12, 4, 64, 4096
+    batch, layers, kv_heads, head_dim, seq_len = 1, 12, 4, 64, 4096
     bytes_per_element = 2  # fp16
-    cache_bytes = 2 * layers * kv_heads * head_dim * seq_len * bytes_per_element
-    print(f"  假设：{layers} 层、{kv_heads} 个 KV 头、每头 {head_dim} 维、序列 {seq_len}、fp16")
-    print("  KV Cache ≈ 2 × 层数 × KV头数 × 头维度 × 序列长度 × 2 字节")
-    print(f"           ≈ {cache_bytes / 1024**2:.1f} MiB（单个样本）")
+    cache_bytes = batch * 2 * layers * kv_heads * head_dim * seq_len * bytes_per_element
+    print(
+        f"  假设：batch={batch}、{layers} 层、{kv_heads} 个 KV 头、"
+        f"每头 {head_dim} 维、序列 {seq_len}、fp16"
+    )
+    print("  KV Cache ≈ batch × 2 × 层数 × KV头数 × 头维度 × 序列长度 × 2 字节")
+    print(f"           ≈ {cache_bytes / 1024**2:.1f} MiB（{batch} 个样本）")
     print()
     print("  这就是为什么长上下文很吃显存，也是 GQA（减少 KV 头数）的价值。")
     print()
@@ -129,7 +140,7 @@ def main():
         [
             "完整注意力的显存随序列长度平方增长",
             "滑动窗口的权重矩阵是「带状」的，窗口外为 0",
-            "SDPA 耗时随 n 增长明显（n×4 → 时间约 16 倍）",
+            "固定 warmup/重复后，SDPA 耗时随 n 增长（具体倍数依硬件，不是固定 16 倍）",
             "KV Cache 显存与序列长度、层数、KV 头数成正比",
         ]
     )

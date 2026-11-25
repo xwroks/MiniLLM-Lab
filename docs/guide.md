@@ -271,7 +271,7 @@ MiniLLM-Lab/
 │
 ├── console/                # 前端控制台源码（React + Vite + Vitest）
 │
-├── tests/                  # 全量测试（700+ 用例）
+├── tests/                  # 全量测试（790+ 用例）
 ├── scripts/                # Windows BAT + Linux SH 脚本
 │
 ├── runs/                   # 实验记录（自动生成）
@@ -286,8 +286,8 @@ MiniLLM-Lab/
     ├── deployment.md       # 跨平台部署
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
-    ├── index.html          # 教程入口（跳转到 v1 教程）
-    ├── v1/                 # v1 主线教程（单一内容源 + 生成站点）
+    ├── index.html          # 教程入口（跳转到 v2 教程）
+    ├── v2/                 # V2 主线教程（单一内容源 + 生成站点）
     ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
     └── dev/                # 开发过程文档（贡献者参考）
 ```
@@ -336,9 +336,9 @@ uv run MiniLLM-Lab serve --max-concurrency 2 --queue-timeout 3
 
 ## 🚀 发布与版本
 
-版本号只在 `docs/v1/VERSION` 维护，`bump_version.py` 会把它同步到
-`pyproject.toml`、`llm_lab/__init__.py`、`console/package.json`、
-`console/package-lock.json` 与 `uv.lock`，并登记 CHANGELOG 与 HISTORY。
+共享代码版号在 `pyproject.toml` 维护，`scripts/bump_code_version.py` 会把它同步到
+`llm_lab/__init__.py`、`console/package.json`、`console/package-lock.json` 与 `uv.lock`，
+并登记 CHANGELOG 与 HISTORY。V2 教程版号单独放在 `docs/v2/VERSION`，不随代码发布自动变化。
 
 一次完整发布推荐用脚本（要求工作区干净）：
 

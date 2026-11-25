@@ -127,6 +127,8 @@ def chart_data(chart_id: str = "") -> dict:
     """给教程图表用的数据：阈值扫描下的 precision / recall、混淆矩阵与成本曲线。
 
     与正文 [1][3][4] 同口径：同一份 100 条样本、同一个 metrics / cost 函数。
+    两条成本曲线都保留两种错误的非零成本：``fn_cost`` 用 fp=1/fn=10，
+    ``fp_cost`` 用 fp=10/fn=1，不能把它们算成“只罚一种错误”的单边成本。
     """
     y_true = [1] * 5 + [0] * 95
     scores = [0.95, 0.85, 0.70, 0.55, 0.35] + [0.60, 0.50, 0.45, 0.40, 0.30] + [0.10] * 90
@@ -151,8 +153,8 @@ def chart_data(chart_id: str = "") -> dict:
         cost_curve.append(
             {
                 "threshold": threshold,
-                "fn_cost": cost(y_true, p, 0, 10),
-                "fp_cost": cost(y_true, p, 10, 0),
+                "fn_cost": cost(y_true, p, 1, 10),
+                "fp_cost": cost(y_true, p, 10, 1),
             }
         )
     return {

@@ -51,7 +51,13 @@ def check_module(name: str) -> bool:
 
 def find_problems() -> tuple[list[str], dict[str, int]]:
     """返回所有问题与统计信息。"""
-    files = sorted(ROOT.glob("docs/**/*.md")) + [ROOT / "README.md"]
+    files = sorted(
+        path
+        for path in ROOT.glob("docs/**/*.md")
+        # 历史归档与代理计划记录的是当时的命令，不参与现行命令审计。
+        if "/dev/" not in path.as_posix().replace("\\", "/")
+        and "/superpowers/plans/" not in path.as_posix().replace("\\", "/")
+    ) + [ROOT / "README.md"]
     subcommands = known_cli_subcommands()
     problems: list[str] = []
     commands = 0

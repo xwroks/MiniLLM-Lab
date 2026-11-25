@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 GUIDE = ROOT / "docs" / "guide.md"
-V1_README = ROOT / "docs" / "v1" / "README.md"
-CONTENT = ROOT / "docs" / "v1" / "content"
+V2_README = ROOT / "docs" / "v2" / "README.md"
+CONTENT = ROOT / "docs" / "v2" / "content"
 
 
 def readme_text() -> str:
@@ -42,7 +42,7 @@ def svg_parts() -> tuple[int, int, int]:
     assets = len(
         [
             path
-            for path in (ROOT / "docs" / "v1" / "assets").glob("*.svg")
+            for path in (ROOT / "docs" / "v2" / "assets").glob("*.svg")
             if path.name != "favicon.svg"
         ]
     )
@@ -56,7 +56,7 @@ def svg_count() -> int:
 
 
 def demo_count() -> int:
-    return len(list((ROOT / "docs" / "v1" / "demos").glob("*.html")))
+    return len(list((ROOT / "docs" / "v2" / "demos").glob("*.html")))
 
 
 def chapter_count() -> int:
@@ -126,19 +126,19 @@ def test_documented_test_counts_are_not_stale():
         )
 
 
-def test_v1_readme_chapter_counts_match_repository():
-    """docs/v1/README.md 里的章节口径也要与内容源一致。"""
-    text = V1_README.read_text(encoding="utf-8")
+def test_v2_readme_chapter_counts_match_repository():
+    """docs/v2/README.md 里的章节口径也要与内容源一致。"""
+    text = V2_README.read_text(encoding="utf-8")
     chapters = chapter_count()
     non_basics = chapters - 1  # 除基础卷外的章节
-    assert f"{chapters} 个章节源" in text, f"docs/v1/README.md 的章节源数应为 {chapters}"
+    assert f"{chapters} 个章节源" in text, f"docs/v2/README.md 的章节源数应为 {chapters}"
     assert f"{non_basics} 个非基础卷章节" in text, (
-        f"docs/v1/README.md 的非基础章节数应为 {non_basics}"
+        f"docs/v2/README.md 的非基础章节数应为 {non_basics}"
     )
 
 
 def test_every_chapter_has_exercises():
-    """46 个章节源都必须带练习（含基础卷），避免出现"没有自检的内容"。"""
+    """49 个章节源都必须带练习（含基础卷），避免出现"没有自检的内容"。"""
     missing = [
         path.stem
         for path in sorted(CONTENT.glob("*.md"))

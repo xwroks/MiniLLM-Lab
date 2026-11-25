@@ -1,0 +1,60 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 470" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="词向量是怎么训出来的：Skip-gram / CBOW 两个方向；负采样是训练技巧；共享窗口示例中，中心词小猫向左右各 2 个邻居分发预测">
+  <title>词向量是怎么训出来的｜Skip-gram / CBOW 两个方向；负采样是训练技巧</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    @media (prefers-reduced-motion: reduce){ }
+  </style>
+  <rect width="1000" height="470" fill="#FAF8F5"/>
+
+  <text x="500" y="36" text-anchor="middle" class="title">词向量是怎么训出来的</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Skip-gram / CBOW 两个方向；负采样是训练技巧</text>
+
+  <rect x="30" y="92" width="300" height="96" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" />
+  <text x="180" y="136" text-anchor="middle" class="box-title">Skip-gram</text>
+  <text x="180" y="156" text-anchor="middle" class="note">中心词 → 猜上下文：一个样本只更新 2w 个输出</text>
+
+  <rect x="360" y="92" width="300" height="96" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
+  <text x="510" y="136" text-anchor="middle" class="box-title">CBOW</text>
+  <text x="510" y="156" text-anchor="middle" class="note">上下文 → 猜中心词：把 2w 个向量先平均</text>
+
+  <rect x="690" y="92" width="300" height="96" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" />
+  <text x="840" y="136" text-anchor="middle" class="box-title">负采样</text>
+  <text x="840" y="156" text-anchor="middle" class="note">不 softmax 全词表，只做 1 正 + k 负</text>
+
+  <text x="500" y="232" text-anchor="middle" class="label">Skip-gram 示例：中心词 → 2w 个邻居</text>
+  <g stroke="#3b82f6" stroke-width="2" fill="none">
+    <line x1="252" y1="252" x2="748" y2="252" />
+    <line x1="500" y1="282" x2="500" y2="252" />
+    <line x1="252" y1="252" x2="252" y2="282" marker-end="url(#a)" />
+    <line x1="376" y1="252" x2="376" y2="282" marker-end="url(#a)" />
+    <line x1="624" y1="252" x2="624" y2="282" marker-end="url(#a)" />
+    <line x1="748" y1="252" x2="748" y2="282" marker-end="url(#a)" />
+  </g>
+  <g fill="#3b82f6">
+    <circle cx="500" cy="252" r="3.5" />
+    <circle cx="376" cy="252" r="3.5" />
+    <circle cx="624" cy="252" r="3.5" />
+  </g>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3b82f6"/></marker></defs>
+
+  <rect x="202" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="252" y="306" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">我</text>
+  <rect x="326" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="376" y="306" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">喜欢</text>
+  <rect x="450" y="282" width="100" height="36" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" />
+  <text x="500" y="306" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">小猫</text>
+  <rect x="574" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="624" y="306" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">和</text>
+  <rect x="698" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="748" y="306" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">小狗</text>
+
+  <text x="500" y="342" text-anchor="middle" class="note">滑动窗口 w=2：小猫是中心词，左右各 2 个邻居</text>
+  <text x="500" y="366" text-anchor="middle" class="note" style="fill:#15803d">CBOW 把箭头反向：2w 个邻居 → 中心（向量先平均）</text>
+  <text x="500" y="390" text-anchor="middle" class="note" style="fill:#B45309">负采样不改窗口：输出侧只算 1 正 + k 负</text>
+
+  <text x="30" y="422" class="note">两种方向算的是同一个矩阵的两侧：Skip-gram 用「中心」当输入，CBOW 用「邻居平均」当输入。</text>
+  <text x="30" y="446" class="note">不做负采样时，每个样本都要对全词表做 softmax——那是 O(V) 的代价，也是 word2vec 能规模化训练的关键改动。</text>
+</svg>

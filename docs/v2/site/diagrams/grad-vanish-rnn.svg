@@ -1,0 +1,54 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="100%" role="img" aria-label="梯度消失：剩余梯度约等于 w 的 n 次方；w=0.9 回传 50 步只剩 0.00515，w=0.99 回传 100 步仍有 0.366" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>梯度消失：连乘是根因｜w=0.5 / 0.9 / 0.99 在 10、50、100 步后的剩余梯度</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) { }
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .col{font-size:13px;font-weight:700;fill:#4338CA}
+    .row{font-size:14px;font-weight:700;fill:#1A1F2E}
+    .val{font-size:12px;fill:#1A1F2E}
+    .val-warn{font-size:12px;font-weight:700;fill:#B91C1C}
+    .val-ok{font-size:12px;font-weight:700;fill:#15803D}
+  </style>
+  <rect width="1000" height="470" fill="#FAF8F5"/>
+
+  <text x="500" y="34" text-anchor="middle" class="title">梯度消失：连乘是根因</text>
+  <text x="500" y="58" text-anchor="middle" class="label">同一个初始梯度，权重 w 与回传步数 n 决定还剩多少：剩余梯度 ≈ wⁿ</text>
+
+  <text x="60" y="102" class="row">权重 w</text>
+  <text x="360" y="102" text-anchor="middle" class="col">10 步</text>
+  <text x="580" y="102" text-anchor="middle" class="col">50 步</text>
+  <text x="800" y="102" text-anchor="middle" class="col">100 步</text>
+  <text x="60" y="124" class="note">条长 = 剩余梯度（0–1）；条越短，梯度越接近消失</text>
+
+  <text x="60" y="158" class="row">w = 0.5</text>
+  <rect x="280" y="142" width="1" height="16" rx="1" fill="#8A93A6"/>
+  <text x="450" y="155" class="val">9.8e-4</text>
+  <rect x="500" y="142" width="1" height="16" rx="1" fill="#8A93A6"/>
+  <text x="670" y="155" class="val">8.9e-16</text>
+  <rect x="720" y="142" width="1" height="16" rx="1" fill="#8A93A6"/>
+  <text x="890" y="155" class="val">7.9e-31</text>
+
+  <text x="60" y="238" class="row">w = 0.9</text>
+  <rect x="280" y="222" width="56" height="16" rx="4" fill="#DC2626"/>
+  <text x="450" y="235" class="val">0.349</text>
+  <rect x="500" y="222" width="2" height="16" rx="2" fill="#DC2626"/>
+  <text x="670" y="235" class="val-warn">0.00515</text>
+  <rect x="720" y="222" width="1" height="16" rx="1" fill="#DC2626"/>
+  <text x="890" y="235" class="val-warn">2.66e-5</text>
+
+  <text x="60" y="318" class="row">w = 0.99</text>
+  <rect x="280" y="302" width="145" height="16" rx="4" fill="#16A34A"/>
+  <text x="450" y="315" class="val-ok">0.904</text>
+  <rect x="500" y="302" width="97" height="16" rx="4" fill="#16A34A"/>
+  <text x="670" y="315" class="val-ok">0.605</text>
+  <rect x="720" y="302" width="59" height="16" rx="4" fill="#16A34A"/>
+  <text x="890" y="315" class="val-ok">0.366</text>
+
+  <line x1="60" y1="352" x2="940" y2="352" stroke="#E2DED7" stroke-width="1"/>
+
+  <text x="60" y="382" class="note">w=0.9：回传 50 步只剩 0.00515，前面 50 个词的梯度基本传不回来；100 步是 2.66e-5，等于断线。</text>
+  <text x="60" y="406" class="note">w=0.99：100 步还有 0.366，衰减慢得多；w=0.5 连 10 步就已经接近 0。</text>
+  <text x="60" y="430" class="note">方向别弄反：越早的层离输出越远，连乘次数越多，梯度越小；残差连接和门控是在给梯度一条不衰减的路径。</text>
+</svg>

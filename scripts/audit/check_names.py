@@ -86,7 +86,7 @@ LEGACY_IDENTIFIERS = (
     "llm-lab-scroll-browser-test",
     "llm-lab-scroll:",
     "llm-lab-scroll",
-    "llm-lab-v1-progress",
+    "llm-lab-v2-progress",
     "llm-lab.event-cursor",
     "llm-lab.session-token",
     "llm-lab.theme",

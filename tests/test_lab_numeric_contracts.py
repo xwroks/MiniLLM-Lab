@@ -138,7 +138,7 @@ CONTRACTS: dict[str, list[tuple[str, str]]] = {
     ],
 }
 
-# 已有输出断言的 8 个实战 lab（23–30）由 test_v1_labs.py 覆盖
+# 已有输出断言的 8 个实战 lab（23–30）由 test_lab_outputs.py 覆盖
 COVERED_ELSEWHERE = [
     "23_evaluation.py",
     "24_lora.py",

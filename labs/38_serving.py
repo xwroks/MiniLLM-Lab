@@ -54,9 +54,9 @@ def generate(prompt: str, max_tokens: int) -> str:
     return f"[demo] {prompt}".strip()[: max_tokens * 4]
 
 
-def build_app(limit: int = MAX_INFLIGHT) -> FastAPI:
+def build_app(limit: int = MAX_INFLIGHT, slots: Slots | None = None) -> FastAPI:
     app = FastAPI(title="minilab", version=VERSION)
-    slots = Slots(limit)
+    slots = slots or Slots(limit)
 
     @app.get("/health")
     def health() -> dict:
@@ -116,8 +116,24 @@ def main():
     check(slots.acquire(), "释放后可以重新获得槽位")
     slots.release()
 
+    # 429 必须是真实 HTTP 路径的结果，而不是只看 Slots 的布尔返回值：
+    # 先占住唯一槽位，再通过 TestClient 发请求，观察路由抛出的状态码。
+    shared = Slots(1)
+    limited_client = TestClient(build_app(slots=shared))
+    shared.acquire()
+    try:
+        busy = limited_client.post("/v1/chat/completions", json={"prompt": "你好", "max_tokens": 8})
+    finally:
+        shared.release()
+    print(f"[4] 槽位占满时的真实请求 → {busy.status_code}")
+    check(busy.status_code == 429, "槽位占满时真实 HTTP 请求返回 429")
+    recovered = limited_client.post(
+        "/v1/chat/completions", json={"prompt": "你好", "max_tokens": 8}
+    )
+    check(recovered.status_code == 200, "释放槽位后请求恢复 200")
+
     missing = client.get("/nope")
-    print(f"[4] /nope → {missing.status_code}")
+    print(f"[5] /nope → {missing.status_code}")
     check(missing.status_code == 404, "未知路径返回 404")
 
     expect(
@@ -125,13 +141,14 @@ def main():
             "健康检查 200，且不依赖模型加载",
             "正常请求 200，usage 三项自洽",
             "越界参数 422，而不是 500",
-            "槽位占满返回 429，未知路径 404",
+            "槽位占满时的真实 HTTP 请求返回 429",
+            "释放槽位后恢复 200，未知路径 404",
         ]
     )
     key_points(
         [
             "4xx 是客户端问题（422 参数），429 是资源不足，500 是服务内部错误",
-            "并发控制要快速失败，不要无限排队",
+            "并发必须设上限；排队要有限等待，或显式快速失败",
             "健康检查不能做重活",
             "先定契约，再换生成实现",
         ]

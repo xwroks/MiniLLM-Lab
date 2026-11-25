@@ -17,14 +17,17 @@
 - 💾 **不 OOM**：理论估算 + GPU 真实前向反向实测校准 batch，万一 OOM 自动缩小前向 chunk 并回滚重试
 - 📊 **实验可记录**：每次训练自动保存配置、数据清单、运行计划、指标与摘要（`runs/<run-id>/`）
 - 🛠️ **完整训练工程**：warmup + cosine 学习率、梯度裁剪、阶段终点 checkpoint（`*_best.pth`）
-- ✅ **可检验**：46 章零基础教程 + 40 个可运行实验（22 个基础 lab + 18 个实战 lab）、
+- ✅ **可检验**：V2 49 章零基础教程 + 40 个可运行实验（22 个基础 lab + 18 个实战 lab）、
   每章末尾「练习 + 折叠答案」
-  （[练习索引](docs/v1/site/exercises.html)）、40 个 lab 的「改一改」任务
+  （[练习索引](docs/v2/site/exercises.html)）、40 个 lab 的「改一改」任务
   （[docs/exercises.md](docs/exercises.md)），教程命令与链接有自动化一致性测试
-- 🎬 **可视化**：145 张 SVG（教程内联 44 + 资源 0 + 图集 101，以动画为主、含静态降级图，统一线宽/字号/
+- 🎬 **可视化**：148 张 SVG（教程内联 44 + 资源 0 + 图集 104，以动画为主、含静态降级图，统一线宽/字号/
   箭头/圆角规范）+ 11 个交互演示（浅色主题，与正文视觉一致：Softmax 温度、
   梯度下降、分词、注意力热力图、多头切换、残差开关、量化格点、上下文显存、
-  召回重排、三维词向量、异或直线），纯 SVG/CSS/JS、无外部依赖（[教程首页](docs/v1/site/index.html)）
+  召回重排、三维词向量、异或直线），纯 SVG/CSS/JS、无外部依赖（[教程首页](docs/v2/site/index.html)）
+- 🧭 **速查手册**：术语表、公式速查、命令速查与排错索引，把 V2 49 章的高频结论压成可检索的四张表（[速查手册](docs/v2/site/reference.html)）；另有[目标-练习矩阵](docs/v2/site/matrix.html)
+- 🧪 **六道学习关卡**：每关自测题 + 可运行任务 + 过关标准，把「读过」变成「能复述、能跑通」（[学习关卡](docs/v2/site/checkpoints.html)；[选修专题](docs/v2/site/advanced.html)）
+- 🧪 **选修模拟实验**：3 个 CPU toy（梯度平均、合成多模态对齐、verifier/pass@k），明确标注 synthetic，不属于生产功能（[选修专题](docs/v2/site/advanced.html)）
 - 🎚️ **三阶段真实训练**：预训练 → SFT（只学 assistant 回复）→ DPO（真偏好对齐）
 - 🖥️ **本地训练控制台**：任务、训练、checkpoint、评估、生成、服务、全功能监控和告警统一 Web 管理，空闲时不加载模型
 
@@ -88,7 +91,7 @@ bash scripts/check.sh
 HISTORY 锚点同步、练习表生成、站点重建、一致性校验，以及"测试有没有把
 仓库改脏"的工作区核对。只想跑受影响的检查时用
 `uv run python scripts\check_changed.py`（仅文档改动才走局部测试），
-详见 [docs/v1/README.md](docs/v1/README.md#本地质量门禁)。
+详见 [docs/v2/README.md](docs/v2/README.md#本地质量门禁)。
 
 ### 2. 快速上手（5 分钟）
 
@@ -120,8 +123,10 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程入口**：[docs/v1/site/index.html](docs/v1/site/index.html)。
-> v1 是当前唯一维护的 AI 教程主线，后续版本都从这一版分支扩展。
+> **教程版本**：[V2 49 章（教程版 2.0.2 / 代码版 1.26.125）](docs/v2/site/index.html)。
+>
+> 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
+> 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。
 
 > **工程课（独立）**：[docs/build/site/index.html](docs/build/site/index.html)。
 > 从零构建同一个系统的项目式课程（需求 → 架构 → 开发 → 测试 → 发布），
@@ -260,7 +265,7 @@ MiniLLM-Lab/
 │
 ├── labs/                   # 40 个概念实验（01–40）
 ├── experiments/            # 3 个对比实验（注意力 / 性能优化 / MoE 蒸馏）
-├── tests/                  # 全量测试（700+ 用例，覆盖训练/控制台/数据/推理/评估）
+├── tests/                  # 全量测试（790+ 用例，覆盖训练/控制台/数据/推理/评估）
 ├── scripts/                # Windows BAT + Linux SH 脚本（训练序列 / 构建 / 准备）
 │
 ├── runs/                   # 实验记录（自动生成）
@@ -268,7 +273,7 @@ MiniLLM-Lab/
 ├── checkpoints/            # 模型权重
 │
 └── docs/
-    ├── index.html          # 教程入口（跳转到 v1 教程）
+    ├── index.html          # 教程入口（跳转到 v2 教程）
     ├── exercises.md        # 章节练习集中复习版
     ├── guide.md            # 学习指南
     ├── faq.md              # 常见问题
@@ -281,10 +286,9 @@ MiniLLM-Lab/
     ├── ACKNOWLEDGEMENTS.md # 代码中直接使用的开源项目与鸣谢
     ├── THIRD_PARTY_NOTICES.md # 随 wheel 分发的前端组件许可证全文
     ├── diagrams/           # 共享动画 SVG 图集
-    ├── v1/                 # v1 主线教程（内容源 + 生成站点 + Three.js 图表运行时）
+    ├── v2/                 # V2 主线教程（内容源 + 生成站点 + Three.js 图表运行时）
     ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
-    ├── dev/                # 开发过程文档（历史规划与进度记录）
-    └── superpowers/        # 图表系统设计稿与实施计划（现行设计参考）
+    └── dev/                # 开发过程文档（历史规划与进度记录）
 ```
 
 ---

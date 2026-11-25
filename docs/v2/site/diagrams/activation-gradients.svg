@@ -1,0 +1,83 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" role="img" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" shape-rendering="geometricPrecision" aria-label="四种激活函数的导数曲线：Sigmoid 与 Tanh 两端趋零，ReLU 正区间为 1，GELU 负区导数短暂为负">
+  <title>四种激活函数的导数：哪里会「消失」</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="620" fill="#FAF8F5"/>
+  <text x="500.00" y="36.00" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">四种激活函数的导数：哪里会「消失」</text>
+  <text x="500.00" y="60.00" text-anchor="middle" font-size="12" fill="#5A6172">横轴：输入 x（−6 → 6）；纵轴：导数（−0.2 → 1.2）。数据来自 labs/06_activation.py 的 PyTorch 自动微分。</text>
+  <line x1="110.00" y1="430.00" x2="950.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="382.86" x2="950.00" y2="382.86" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="335.71" x2="950.00" y2="335.71" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="288.57" x2="950.00" y2="288.57" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="241.43" x2="950.00" y2="241.43" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="194.29" x2="950.00" y2="194.29" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="147.14" x2="950.00" y2="147.14" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="100.00" x2="950.00" y2="100.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="100.00" x2="110.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="250.00" y1="100.00" x2="250.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="390.00" y1="100.00" x2="390.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="530.00" y1="100.00" x2="530.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="670.00" y1="100.00" x2="670.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="810.00" y1="100.00" x2="810.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="950.00" y1="100.00" x2="950.00" y2="430.00" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="110.00" y1="382.86" x2="950.00" y2="382.86" stroke="#C7C2B8" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="110.00" y1="100.00" x2="110.00" y2="430.00" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="110.00" y1="430.00" x2="950.00" y2="430.00" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="110.00" y1="430.00" x2="110.00" y2="436.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="110.00" y="450.00" text-anchor="middle" font-size="12" fill="#5A6172">-6</text>
+  <line x1="250.00" y1="430.00" x2="250.00" y2="436.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="250.00" y="450.00" text-anchor="middle" font-size="12" fill="#5A6172">-4</text>
+  <line x1="390.00" y1="430.00" x2="390.00" y2="436.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="390.00" y="450.00" text-anchor="middle" font-size="12" fill="#5A6172">-2</text>
+  <line x1="530.00" y1="430.00" x2="530.00" y2="436.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="530.00" y="450.00" text-anchor="middle" font-size="12" fill="#5A6172">0</text>
+  <line x1="670.00" y1="430.00" x2="670.00" y2="436.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="670.00" y="450.00" text-anchor="middle" font-size="12" fill="#5A6172">2</text>
+  <line x1="810.00" y1="430.00" x2="810.00" y2="436.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="810.00" y="450.00" text-anchor="middle" font-size="12" fill="#5A6172">4</text>
+  <line x1="950.00" y1="430.00" x2="950.00" y2="436.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="950.00" y="450.00" text-anchor="middle" font-size="12" fill="#5A6172">6</text>
+  <line x1="104.00" y1="430.00" x2="110.00" y2="430.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="434.00" text-anchor="end" font-size="12" fill="#5A6172">-0.2</text>
+  <line x1="104.00" y1="382.86" x2="110.00" y2="382.86" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="386.86" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <line x1="104.00" y1="335.71" x2="110.00" y2="335.71" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="339.71" text-anchor="end" font-size="12" fill="#5A6172">0.2</text>
+  <line x1="104.00" y1="288.57" x2="110.00" y2="288.57" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="292.57" text-anchor="end" font-size="12" fill="#5A6172">0.4</text>
+  <line x1="104.00" y1="241.43" x2="110.00" y2="241.43" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="245.43" text-anchor="end" font-size="12" fill="#5A6172">0.6</text>
+  <line x1="104.00" y1="194.29" x2="110.00" y2="194.29" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="198.29" text-anchor="end" font-size="12" fill="#5A6172">0.8</text>
+  <line x1="104.00" y1="147.14" x2="110.00" y2="147.14" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="151.14" text-anchor="end" font-size="12" fill="#5A6172">1</text>
+  <line x1="104.00" y1="100.00" x2="110.00" y2="100.00" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="101.00" y="104.00" text-anchor="end" font-size="12" fill="#5A6172">1.2</text>
+  <text x="530.00" y="478.00" text-anchor="middle" font-size="12" fill="#5A6172" font-weight="600">输入 x</text>
+  <text transform="rotate(-90 55 265)" x="55" y="265" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1F2E">导数</text>
+  <text x="944.00" y="374.86" text-anchor="end" font-size="12" fill="#5A6172">y = 0</text>
+  <path d="M 110.00 382.28 L 127.50 382.11 L 145.00 381.90 L 162.50 381.63 L 180.00 381.29 L 197.50 380.85 L 215.00 380.30 L 232.50 379.59 L 250.00 378.69 L 267.50 377.57 L 285.00 376.15 L 302.50 374.39 L 320.00 372.21 L 337.50 369.54 L 355.00 366.33 L 372.50 362.52 L 390.00 358.11 L 407.50 353.13 L 425.00 347.70 L 442.50 342.05 L 460.00 336.51 L 477.50 331.50 L 495.00 327.46 L 512.50 324.84 L 530.00 323.93 L 547.50 324.84 L 565.00 327.46 L 582.50 331.50 L 600.00 336.51 L 617.50 342.05 L 635.00 347.70 L 652.50 353.13 L 670.00 358.11 L 687.50 362.52 L 705.00 366.33 L 722.50 369.54 L 740.00 372.21 L 757.50 374.39 L 775.00 376.15 L 792.50 377.57 L 810.00 378.69 L 827.50 379.59 L 845.00 380.30 L 862.50 380.85 L 880.00 381.29 L 897.50 381.63 L 915.00 381.90 L 932.50 382.11 L 950.00 382.28" fill="none" stroke="#DC2626" stroke-width="2"/>
+  <path d="M 110.00 382.85 L 127.50 382.85 L 145.00 382.84 L 162.50 382.83 L 180.00 382.81 L 197.50 382.79 L 215.00 382.74 L 232.50 382.67 L 250.00 382.54 L 267.50 382.34 L 285.00 382.00 L 302.50 381.44 L 320.00 380.53 L 337.50 379.04 L 355.00 376.59 L 372.50 372.61 L 390.00 366.20 L 407.50 356.03 L 425.00 340.26 L 442.50 316.76 L 460.00 283.86 L 477.50 242.23 L 495.00 197.48 L 512.50 161.28 L 530.00 147.14 L 547.50 161.28 L 565.00 197.48 L 582.50 242.23 L 600.00 283.86 L 617.50 316.76 L 635.00 340.26 L 652.50 356.03 L 670.00 366.20 L 687.50 372.61 L 705.00 376.59 L 722.50 379.04 L 740.00 380.53 L 757.50 381.44 L 775.00 382.00 L 792.50 382.34 L 810.00 382.54 L 827.50 382.67 L 845.00 382.74 L 862.50 382.79 L 880.00 382.81 L 897.50 382.83 L 915.00 382.84 L 932.50 382.85 L 950.00 382.85" fill="none" stroke="#D97706" stroke-width="2"/>
+  <path d="M 110.00 382.86 L 127.50 382.86 L 145.00 382.86 L 162.50 382.86 L 180.00 382.86 L 197.50 382.86 L 215.00 382.86 L 232.50 382.86 L 250.00 382.86 L 267.50 382.86 L 285.00 382.86 L 302.50 382.86 L 320.00 382.86 L 337.50 382.86 L 355.00 382.86 L 372.50 382.86 L 390.00 382.86 L 407.50 382.86 L 425.00 382.86 L 442.50 382.86 L 460.00 382.86 L 477.50 382.86 L 495.00 382.86 L 512.50 382.86 L 530.00 382.86 L 547.50 147.14 L 565.00 147.14 L 582.50 147.14 L 600.00 147.14 L 617.50 147.14 L 635.00 147.14 L 652.50 147.14 L 670.00 147.14 L 687.50 147.14 L 705.00 147.14 L 722.50 147.14 L 740.00 147.14 L 757.50 147.14 L 775.00 147.14 L 792.50 147.14 L 810.00 147.14 L 827.50 147.14 L 845.00 147.14 L 862.50 147.14 L 880.00 147.14 L 897.50 147.14 L 915.00 147.14 L 932.50 147.14 L 950.00 147.14" fill="none" stroke="#16A34A" stroke-width="2"/>
+  <path d="M 110.00 382.86 L 127.50 382.86 L 145.00 382.86 L 162.50 382.86 L 180.00 382.86 L 197.50 382.86 L 215.00 382.87 L 232.50 382.90 L 250.00 382.98 L 267.50 383.15 L 285.00 383.52 L 302.50 384.28 L 320.00 385.67 L 337.50 388.05 L 355.00 391.72 L 372.50 396.81 L 390.00 402.95 L 407.50 409.00 L 425.00 412.90 L 442.50 411.77 L 460.00 402.50 L 477.50 382.67 L 495.00 351.62 L 512.50 311.05 L 530.00 265.00 L 547.50 218.95 L 565.00 178.38 L 582.50 147.33 L 600.00 127.50 L 617.50 118.23 L 635.00 117.10 L 652.50 121.00 L 670.00 127.05 L 687.50 133.19 L 705.00 138.28 L 722.50 141.95 L 740.00 144.33 L 757.50 145.72 L 775.00 146.48 L 792.50 146.85 L 810.00 147.02 L 827.50 147.10 L 845.00 147.13 L 862.50 147.14 L 880.00 147.14 L 897.50 147.14 L 915.00 147.14 L 932.50 147.14 L 950.00 147.14" fill="none" stroke="#4F46E5" stroke-width="2"/>
+  <line x1="110.00" y1="116.00" x2="136.00" y2="116.00" stroke="#DC2626" stroke-width="2"/>
+  <text x="144.00" y="120.00" text-anchor="start" font-size="12" fill="#1A1F2E">Sigmoid′</text>
+  <line x1="320.00" y1="116.00" x2="346.00" y2="116.00" stroke="#D97706" stroke-width="2"/>
+  <text x="354.00" y="120.00" text-anchor="start" font-size="12" fill="#1A1F2E">Tanh′</text>
+  <line x1="530.00" y1="116.00" x2="556.00" y2="116.00" stroke="#16A34A" stroke-width="2"/>
+  <text x="564.00" y="120.00" text-anchor="start" font-size="12" fill="#1A1F2E">ReLU′</text>
+  <line x1="740.00" y1="116.00" x2="766.00" y2="116.00" stroke="#4F46E5" stroke-width="2"/>
+  <text x="774.00" y="120.00" text-anchor="start" font-size="12" fill="#1A1F2E">GELU′</text>
+  <circle cx="110.00" cy="382.28" r="4.5" fill="#DC2626"/>
+  <line x1="118.00" y1="378.28" x2="121.00" y2="360.00" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="124.00" y="356.00" text-anchor="start" font-size="12" fill="#1A1F2E">x=−6：sigmoid′≈0.0025</text>
+  <circle cx="425.00" cy="412.90" r="4.5" fill="#4F46E5"/>
+  <line x1="433.00" y1="408.90" x2="442.00" y2="424.00" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="445.00" y="420.00" text-anchor="start" font-size="12" fill="#1A1F2E">x=−1.5：GELU′≈−0.127（最低约 −0.129）</text>
+  <circle cx="670.00" cy="147.14" r="4.5" fill="#16A34A"/>
+  <line x1="678.00" y1="143.14" x2="679.00" y2="172.00" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="682.00" y="168.00" text-anchor="start" font-size="12" fill="#1A1F2E">x=2：ReLU′ = 1</text>
+  <text x="110.00" y="500.00" text-anchor="start" font-size="12" fill="#4B5563">x=±10 时 Sigmoid 的导数 ≈ 4.54×10⁻⁵；连乘 10 次 ≈ 3.73×10⁻⁴⁴ —— 这就是梯度消失的来源。</text>
+  <text x="110.00" y="526.00" text-anchor="start" font-size="12" fill="#4B5563">ReLU 在正区间导数为 1，不衰减；代价是负区间导数为 0，神经元可能死亡。GELU 在负区短暂为负，随后平滑回升。</text>
+  <text x="110.00" y="552.00" text-anchor="start" font-size="12" fill="#5A6172">Sigmoid / Tanh 在两端饱和，导数趋近 0；图中 x=±6 已经很小，x=±10 更接近 0。</text>
+  <text x="110.00" y="590.00" text-anchor="start" font-size="12" fill="#5A6172">图上的曲线由 labs/06_activation.py 的 chart_data() 用 PyTorch 自动微分逐点算出（49 个采样点）。</text>
+</svg>

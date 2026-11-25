@@ -56,15 +56,24 @@ def main():
     # 假设每个词用一个 4 维向量表示
     torch.manual_seed(42)
     seq_len = 7
+    base_len = 7
     d_model = 4
 
-    # 随机的输入向量（教学演示）
-    x = torch.randn(seq_len, d_model)
+    # 固定的 7 个词输入（教学演示）。把 seq_len 调大时只追加确定性向量，
+    # 前 7 个 token 的输入与投影保持不变，才能做受控的序列长度比较。
+    x_base = torch.randn(base_len, d_model)
 
     # 投影出 Q, K, V（简化版）
     W_q = torch.randn(d_model, d_model)
     W_k = torch.randn(d_model, d_model)
     W_v = torch.randn(d_model, d_model)
+
+    if seq_len <= base_len:
+        x = x_base[:seq_len]
+    else:
+        extra = torch.tensor([-1.5, -1.5, -1.5, -1.5], dtype=x_base.dtype)
+        extra = extra.unsqueeze(0).repeat(seq_len - base_len, 1)
+        x = torch.cat([x_base, extra], dim=0)
 
     Q = x @ W_q  # (seq_len, d_model)
     K = x @ W_k
@@ -76,18 +85,19 @@ def main():
     output, attn_weights = simple_attention(Q, K, V)
 
     print(f"  注意力权重矩阵 shape: {attn_weights.shape}")
-    print("  (7 个词，每个词对其他 7 个词的关注度)")
+    print(f"  ({seq_len} 个词，每个词对其他 {seq_len} 个词的关注度)")
+    print("  (把 seq_len 改成 8 会在末尾追加固定的「啊」；前 7 个 token 的输入与投影不变)")
     print()
 
     # 打印 "它" 这个词（第 5 个，索引 4）对其他词的关注度
-    words = ["猫", "坐", "在", "垫", "它", "很", "软"]
+    words = ["猫", "坐", "在", "垫", "它", "很", "软", "啊"]
     its_index = 4  # "它" 的索引
 
     print("[3] 看看 '它' 这个词关注了哪些词：")
     print()
 
     its_weights = attn_weights[its_index]
-    for i, word in enumerate(words):
+    for i, word in enumerate(words[:seq_len]):
         bar = "█" * int(its_weights[i].item() * 20)
         print(f"  对 '{word}': {its_weights[i]:.3f} {bar}")
 
@@ -108,7 +118,7 @@ def main():
     )
     expect(
         [
-            "注意力权重矩阵是 7×7 的",
+            f"注意力权重矩阵是 {seq_len}×{seq_len} 的",
             "每个词对其他所有词都有一个关注度分数",
             "所有分数加起来等于 1（softmax 的性质）",
         ]

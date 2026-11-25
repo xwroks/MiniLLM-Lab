@@ -33,7 +33,7 @@ uv run python scripts/audit/check_names.py
 uv run python scripts/audit/check_figures.py
 
 echo "[7/12] sync HISTORY anchors from git tags"
-uv run python docs/v1/sync_history.py
+uv run python docs/v2/sync_history.py
 
 echo "[8/12] regenerate exercise table and module map"
 uv run python scripts/generate_exercises.py
@@ -41,16 +41,16 @@ uv run python scripts/generate_module_map.py
 
 echo "[9/12] rebuild tutorial site (chart data first)"
 uv run python scripts/export_chart_data.py
-uv run python docs/v1/build.py
+uv run python docs/v2/build.py
 
 echo "[10/12] rebuild build tutorial site"
 uv run python docs/build/build.py
 
 echo "[11/12] verify committed site matches sources"
-uv run pytest -q tests/test_v1_tutorial.py
+uv run pytest -q tests/test_v2_tutorial.py
 
 echo "[12/12] verify worktree is unchanged by the checks"
-uv run python scripts/worktree_snapshot.py verify "$SNAPSHOT" --allow docs/v1/HISTORY.md
+uv run python scripts/worktree_snapshot.py verify "$SNAPSHOT" --allow docs/v2/HISTORY.md
 rm -f "$SNAPSHOT"
 
 echo

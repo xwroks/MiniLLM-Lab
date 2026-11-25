@@ -1,0 +1,41 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 450" width="100%" role="img" aria-label="SFT 模板差值法：full 与 prompt 两次渲染的差集切出 assistant 段；训练一次前向，prompt 段 label 置 −100" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：两次渲染的公共前缀与差集用长度和颜色表达；训练只做一次前向 -->
+  <title>SFT 模板差值法：用两次渲染的差集定位助手段</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) { }
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:13px;fill:#1A1F2E}
+    .chip{font-size:12px;font-weight:700;fill:#4338CA}
+    .bar{font-size:12px;font-weight:600;fill:#1A1F2E}
+    .bar-inv{font-size:12px;font-weight:700;fill:#FFFFFF}
+  </style>
+  <rect width="1000" height="450" fill="#FAF8F5"/>
+
+  <text x="500" y="34" text-anchor="middle" class="title">模板差值法：用两次渲染的差集定位助手段</text>
+  <text x="500" y="58" text-anchor="middle" class="label">同一个样本、同一套模板渲染两次；训练仍只做一次前向</text>
+
+  <text x="30" y="96" class="label">同一套 ChatML 模板：角色名是普通文本，&lt;|im_start|&gt; / &lt;|im_end|&gt; 是特殊 token</text>
+  <rect x="30" y="106" width="940" height="120" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25"/>
+  <text x="44" y="126" class="mono">&lt;|im_start|&gt;system  你是 MiniLLM-Lab 的助教。&lt;|im_end|&gt;</text>
+  <text x="44" y="148" class="mono">&lt;|im_start|&gt;user  什么是梯度下降？&lt;|im_end|&gt;</text>
+  <text x="44" y="170" class="mono">&lt;|im_start|&gt;assistant  &lt;think&gt;  &lt;/think&gt;  沿梯度反方向走一步。&lt;|im_end|&gt;</text>
+  <text x="44" y="196" class="note">system / user / assistant 会被切成普通子词；&lt;|im_end|&gt; 同时是本项目的 eos_token（id 2）。</text>
+
+  <text x="30" y="258" class="label">同一套模板渲染两次，逐 token 对齐</text>
+  <text x="30" y="284" class="note">prompt 渲染（到 assistant 生成提示为止，不含回答正文）</text>
+  <rect x="30" y="292" width="762" height="28" rx="4" fill="#C7D2FE"/>
+  <text x="411" y="311" text-anchor="middle" class="bar">43 token</text>
+  <text x="808" y="311" class="note">作为公共前缀</text>
+
+  <text x="30" y="345" class="note">full 渲染（到这条 assistant 回复为止）</text>
+  <rect x="30" y="353" width="762" height="28" rx="4" fill="#C7D2FE"/>
+  <text x="411" y="372" text-anchor="middle" class="bar">43 token 公共前缀</text>
+  <rect x="792" y="353" width="178" height="28" fill="#4F46E5"/>
+  <text x="881" y="372" text-anchor="middle" class="bar-inv">10 token 差集</text>
+  <line x1="792" y1="286" x2="792" y2="353" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <text x="30" y="406" class="note">full 严格以 prompt 为前缀：逐 token 对齐后，多出的 10 个 token 就是本次 assistant 回复；前缀对不齐的样本直接跳过。</text>
+  <text x="30" y="428" class="note">训练时只做一次前向：整句 53 个 token，prompt 段 label = −100，只有差集 10 个 token 计入 loss。</text>
+</svg>

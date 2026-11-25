@@ -6,7 +6,7 @@
 > 此后完成了一轮 P0–P2 修复、教程重构与版本对齐（详见 [CHANGELOG](../CHANGELOG.md)）；
 > Windows 启动脚本已由 PowerShell 切换为原生 `.bat`。
 > **当前版本、测试总数等会随时间变化的数字不再抄在这里**，
-> 请以 [`docs/v1/VERSION`](v1/VERSION)、`CHANGELOG.md` 与本地 `scripts\check.bat`
+> 请以 [`docs/v2/VERSION`](v2/VERSION)（教程版）、`pyproject.toml`（代码版）、`CHANGELOG.md` 与本地 `scripts\check.bat`
 > 的输出为准——写死的数字必然过期。
 
 ## 结论

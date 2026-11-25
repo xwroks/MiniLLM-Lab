@@ -1,0 +1,26 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 900 540" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="数据质量三道门禁：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；PII 命中 2 处">
+  <title>数据质量门禁：原始 7 条 → 去重 5 条 → 去污染 4 条</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="900" height="540" fill="#FAF8F5"/>
+  <text x="450" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">三道数据门禁：7 条原始样本只剩 4 条可用</text>
+  <text x="450" y="60" text-anchor="middle" font-size="13" fill="#5A6172">最小合成实验（7 条样本）；真实项目要换成质量分类器与人工抽检</text>
+
+  <line x1="120" y1="120" x2="120" y2="410" stroke="#CBD5E1" stroke-width="1.25"/>
+  <line x1="120" y1="410" x2="820" y2="410" stroke="#CBD5E1" stroke-width="1.25"/>
+  <text x="132" y="132" font-size="12" fill="#5A6172">条数</text>
+
+  <rect x="190" y="148" width="110" height="262" rx="8" fill="#4F46E5"/>
+  <text x="245" y="136" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">7</text>
+  <text x="245" y="440" text-anchor="middle" font-size="13" fill="#1A1F2E">原始</text>
+
+  <rect x="395" y="223" width="110" height="187" rx="8" fill="#4F46E5"/>
+  <text x="450" y="211" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">5</text>
+  <text x="450" y="440" text-anchor="middle" font-size="13" fill="#1A1F2E">精确去重后</text>
+
+  <rect x="600" y="260" width="110" height="150" rx="8" fill="#4F46E5"/>
+  <text x="655" y="248" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">4</text>
+  <text x="655" y="440" text-anchor="middle" font-size="13" fill="#1A1F2E">去污染后</text>
+
+  <text x="120" y="485" font-size="13" fill="#1A1F2E">去重：7 → 5（28.6%）；PII 命中 2 处（手机号 1、邮箱 1）需脱敏；benchmark 重叠 1 条，5 → 4。</text>
+  <text x="120" y="512" font-size="12" fill="#5A6172">三项统计都要写进数据卡；只看最终条数会漏掉 PII 与 benchmark 污染。</text>
+</svg>

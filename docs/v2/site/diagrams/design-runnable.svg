@@ -1,0 +1,61 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1000 250" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="最小可运行：三个件 + 一条退出码约定">
+  <title>最小可运行：三个件 + 一条退出码约定</title>
+  <style>
+    .h{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .t{font-size:14px;fill:#5A6172}
+    .s{font-size:12px;fill:#4B5563}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite}
+    @media (prefers-reduced-motion: reduce){.flow{animation:none;stroke-dasharray:none}}
+    @keyframes flow{to{stroke-dashoffset:-24}}
+  </style>
+  <rect width="1000" height="250" fill="#FAF8F5" />
+
+  <text x="500" y="32" text-anchor="middle" class="h">最小可运行：三个件 + 一条退出码约定</text>
+  <text x="500" y="54" text-anchor="middle" class="s">入口解析、配置合并、循环执行，每一步都可以先做假的</text>
+
+  <rect x="50" y="89.7" width="124.2" height="84.6" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" />
+  <text x="112.1" y="106.2" text-anchor="middle" class="t" font-weight="700">参数</text>
+  <text x="112.1" y="137.3" text-anchor="middle" class="s">字符串 → 结构化</text>
+  <text x="112.1" y="166.2" text-anchor="middle" class="s">argparse</text>
+
+  <rect x="223.5" y="89.7" width="180.3" height="84.6" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" />
+  <text x="313.65" y="106.2" text-anchor="middle" class="t" font-weight="700">CLI</text>
+  <text x="313.65" y="137.3" text-anchor="middle" class="s">子命令分发</text>
+  <text x="313.65" y="166.2" text-anchor="middle" class="s">doctor / prepare / train</text>
+
+  <rect x="453.1" y="89.7" width="150" height="84.6" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" />
+  <text x="528.1" y="106.2" text-anchor="middle" class="t" font-weight="700">配置</text>
+  <text x="528.1" y="137.3" text-anchor="middle" class="s">默认 + 覆盖 + 校验</text>
+  <text x="528.1" y="166.2" text-anchor="middle" class="s">深合并</text>
+
+  <rect x="652.4" y="89.7" width="124.2" height="84.6" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" />
+  <text x="714.5" y="106.2" text-anchor="middle" class="t" font-weight="700">执行循环</text>
+  <text x="714.5" y="137.3" text-anchor="middle" class="s">for step in ...</text>
+  <text x="714.5" y="166.2" text-anchor="middle" class="s">打印 / 检查</text>
+
+  <rect x="825.9" y="89.7" width="124.2" height="84.6" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.2s" />
+  <text x="888.0" y="106.2" text-anchor="middle" class="t" font-weight="700">退出码</text>
+  <text x="888.0" y="137.3" text-anchor="middle" class="s">0 成功</text>
+  <text x="888.0" y="166.2" text-anchor="middle" class="s">1 门禁 / 2 参数</text>
+
+  <g stroke="#94a3b8" stroke-width="2.5" fill="none">
+    <line x1="174.2" y1="132" x2="211.5" y2="132" class="flow" />
+    <line x1="211.5" y1="132" x2="223.5" y2="132" marker-end="url(#a)" />
+    <line x1="403.8" y1="132" x2="441.1" y2="132" class="flow" />
+    <line x1="441.1" y1="132" x2="453.1" y2="132" marker-end="url(#a)" />
+    <line x1="603.1" y1="132" x2="640.4" y2="132" class="flow" />
+    <line x1="640.4" y1="132" x2="652.4" y2="132" marker-end="url(#a)" />
+    <line x1="776.6" y1="132" x2="813.9" y2="132" class="flow" />
+    <line x1="813.9" y1="132" x2="825.9" y2="132" marker-end="url(#a)" />
+  </g>
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker>
+  </defs>
+
+  <text x="226.9" y="196" text-anchor="middle" class="s">① 命令入口</text>
+  <text x="528.1" y="196" text-anchor="middle" class="s">② 配置对象</text>
+  <text x="714.5" y="196" text-anchor="middle" class="s">③ 执行循环</text>
+  <text x="888.0" y="196" text-anchor="middle" class="s">一条约定</text>
+
+  <text x="500" y="230" text-anchor="middle" class="s">0 成功；1 门禁未过；2 参数/配置/文件错误</text>
+</svg>

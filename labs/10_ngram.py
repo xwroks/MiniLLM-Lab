@@ -5,12 +5,14 @@ Lab 10: N-gram 语言模型——大模型的祖先
 - 理解语言模型：预测下一个词的概率
 - 学会 Unigram / Bigram / Trigram
 - 用统计方法实现一个简单的语言模型
+- 用验证集困惑度体会「n 不是越大越好」
 - 理解 N-gram 的局限（无法处理长距离依赖）
 
 用法：
     uv run python labs/10_ngram.py
 """
 
+import math
 from collections import defaultdict
 
 from _common import banner, check, configure_console_output, expect, key_points, next_step
@@ -19,8 +21,7 @@ from _common import banner, check, configure_console_output, expect, key_points,
 def main():
     configure_console_output()
     banner("Lab 10: N-gram 语言模型")
-    print("在神经网络出现之前，人们用统计方法做语言模型。")
-    print("N-gram 就是最经典的方法，也是理解大模型的起点。")
+    print("统计语言模型时代，N-gram 是代表性方法，也是理解大模型的起点。")
     print()
 
     # [1] 什么是语言模型
@@ -116,8 +117,60 @@ def main():
     print("     但神经网络知道苹果和香蕉都是水果")
     print()
 
-    # [6] 从 N-gram 到大模型
-    print("[6] 从 N-gram 到大模型")
+    # [6] 用验证集困惑度选 n
+    print("[6] 用验证集困惑度选 n")
+    print()
+    print("  上下文越长，条件事件越稀疏；n 是否更好，要看验证集困惑度。")
+    print("  验证句: 我 喜欢 吃 梨（「梨」在训练语料里没出现）")
+    print()
+    val = ["我", "喜欢", "吃", "梨"]
+    vocab_size = len(set(corpus) | set(val))
+    print(f"  统一词表（训练 ∪ 验证）大小: {vocab_size}")
+    print("  平滑口径：add-one，(count + 1) / (上下文计数 + V)；")
+    print("  上下文不足或从未见过时按空上下文处理，概率 1/V。")
+    print()
+
+    def ngram_counts(order):
+        counts = defaultdict(lambda: defaultdict(int))
+        for i in range(len(corpus) - order + 1):
+            context = () if order == 1 else tuple(corpus[i : i + order - 1])
+            counts[context][corpus[i + order - 1]] += 1
+        return counts
+
+    def validation_ppl(order):
+        counts = ngram_counts(order)
+        log_prob = 0.0
+        for i, word in enumerate(val):
+            if order == 1:
+                context = ()
+            elif i >= order - 1:
+                context = tuple(val[i - order + 1 : i])
+            else:
+                context = None
+            if context is None:
+                prob = 1 / vocab_size
+            else:
+                seen = counts.get(context, {})
+                total = sum(seen.values())
+                prob = (seen.get(word, 0) + 1) / (total + vocab_size)
+            log_prob += math.log(prob)
+        return math.exp(-log_prob / len(val))
+
+    ppl_by_order = {order: validation_ppl(order) for order in (1, 2, 3)}
+    names = {1: "Unigram", 2: "Bigram", 3: "Trigram"}
+    for order, ppl in ppl_by_order.items():
+        print(f"  {names[order]:<8} 验证集困惑度: {ppl:.2f}")
+    print()
+    check(
+        ppl_by_order[2] < ppl_by_order[3],
+        "验证集困惑度 Bigram < Trigram：n 更大不一定更好",
+    )
+    print("  结论：n 由验证集困惑度决定，而不是「上下文越长越准」。")
+    print("  训练集计数会随 n 增大而变稀疏，训练困惑度下降不代表验证泛化更好。")
+    print()
+
+    # [7] 从 N-gram 到大模型
+    print("[7] 从 N-gram 到大模型")
     print()
     print("  N-gram 的思路和大模型完全一样：都是预测下一个词。")
     print("  区别在于：")
@@ -134,7 +187,7 @@ def main():
         [
             "语言模型 = 预测下一个词的概率",
             "Unigram 不看上下文，Bigram 看前1个，Trigram 看前2个",
-            "N 越大预测越准，但数据越稀疏",
+            "N 越大上下文越长，但组合越稀疏；要看验证集困惑度选 N",
             "N-gram 无法处理长距离依赖和词义相似性",
         ]
     )

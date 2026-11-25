@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据工程 · MiniLLM-Lab 教程</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch17b">
+<div class="tut-layout">
+<aside class="tut-sidebar">
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.2 · 代码版：1.26.125</span></a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">05</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">10</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">11</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">12</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">13</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">14</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">15</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">16</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">17</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">18</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">19</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a class="active" data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">20</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">21</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">22</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">23</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">24</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">25</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">26</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">27</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">28</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">29</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">30</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">31</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">32</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">33</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">34</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">35</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">36</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">37</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">38</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">39</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">40</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">41</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">42</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">43</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">44</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">45</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">46</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">47</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">48</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17b"><div class="chapter-header"><span class="chapter-num">20 · 训练与推理</span><h1>数据工程</h1><p class="chapter-subtitle">模型上限往往由数据决定</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch16.html">分词器与词表</a>、<a href="ch17.html">编码器与解码器</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出预训练数据的四类质量问题，并给每条一个可执行检查</li><li>能解释去重、质量过滤、去污染、配比各自影响训练中的哪一段</li><li>能写出一个最小数据验收清单，而不是只看文件大小</li></ul></div><h3>开场问题</h3>
+<p>同一份代码、同一个随机种子、同一套超参，两个人跑出来的 loss 曲线却不一样。最常见的原因不是模型，而是数据：一个人用的是 <code>text</code> 字段，另一个人是 <code>instruction</code> / <code>output</code>；一份语料有 3% 重复，另一份去过重；一份把测试题混进了训练集。</p>
+<p>模型只是在拟合你给它的分布。数据里有什么、重复多少、怎么配比，都会直接变成模型的行为。<strong>数据工程不是清洗文件的杂活，它决定模型能力的上限。</strong></p>
+<h3>最小方案：有文本就训</h3>
+<p>最省事的方案是：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="n">records</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"data/raw/pretrain.jsonl"</span><span class="p">)]</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">tokenizer</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="p">]</span></code></pre>
+</div><p>它默认了四个假设：字段刚好对、没有重复、长度接近、数据永远不会换。真实项目里这四个假设通常一个都不成立。更稳的做法是把数据当成一条<strong>可验证的流水线</strong>：规范化 → 去重 → 打散 → 落盘 → 分桶 → 指纹。</p>
+<h3>数据来源：先问能不能用</h3>
+<p>预训练语料通常来自网页、书籍、代码、百科、论文和合成数据。第一件事不是下载，而是记录<strong>来源、许可和用途</strong>：</p>
+<ul>
+<li>网页抓取要遵守站点条款与 robots 约定，保留 URL、抓取时间和许可证；</li>
+<li>书籍、论文、代码要确认授权范围，不要把「能读到」当成「能训练」；</li>
+<li>用户数据要先做 PII 扫描与脱敏，能删除就删除，不能删除要记录风险；</li>
+<li>合成数据要标记生成模型、提示词和过滤规则，避免把模型的错误再喂回模型。</li>
+</ul>
+<p>来源记录不是形式主义。出了问题要能回答：这条样本从哪来、为什么留下、谁批准过。</p>
+<p>字段格式、数据集转换、<code>prepare</code> 命令与数据卡模板见 <a href="../../data-guide.md">docs/data-guide.md（共享操作手册，预训练 / SFT / DPO 通用）</a>；本章只讲数据工程判断，不重复操作手册。</p>
+<h3>质量过滤：把噪声挡在训练前</h3>
+<p>低质量样本不会让训练报错，只会让模型学到坏习惯。常用检查包括：</p>
+<ul>
+<li><strong>长度</strong>：过短缺少上下文，过长可能是一整页模板或日志；</li>
+<li><strong>语言</strong>：用语言识别器过滤目标语言之外的片段，别把乱码当多语言；</li>
+<li><strong>重复</strong>：段落级重复、模板句、导航栏、版权声明；</li>
+<li><strong>符号比例</strong>：大量标点、HTML 标签、控制字符通常是垃圾；</li>
+<li><strong>安全</strong>：成人内容、仇恨、恶意代码、个人隐私。</li>
+</ul>
+<p>规则过滤便宜但覆盖面有限，分类器泛化更好但会误伤。实际做法是「规则先筛掉明显垃圾，分类器再打分，人工抽检校准阈值」，并保留每条规则命中的样本，方便以后回看。</p>
+<h3>去重：重复样本会改变分布</h3>
+<p>重复不是「多训几遍」这么简单。它会让某些段落被反复学习，改变有效数据配比，也可能让 benchmark 题目通过重复进入训练集。至少要分两层：</p>
+<ol>
+<li><strong>精确去重</strong>：对规范化后的内容做哈希，完全相同的只留一份；</li>
+<li><strong>近似去重</strong>：用 MinHash / SimHash 找「只改了几个字」的副本。</li>
+</ol>
+<p>去重要在<strong>划分训练/验证之前</strong>做。先去重再划分，才能避免同一段内容同时出现在两侧；先去划分再去重，验证集会被训练集污染。去重率本身也是验收指标：如果网页语料去重率异常低，通常说明抓取或规范化出了问题。</p>
+<h3>去污染：benchmark 不能进训练集</h3>
+<p>数据污染指测试题、答案或与测试题高度相似的文本出现在训练语料里。它会让榜单分数虚高，而且很难完全排除。最低限度要做：</p>
+<ul>
+<li>对常用 benchmark 做 n-gram 重叠检查；</li>
+<li>命中样本从训练集删除，并记录删除数量；</li>
+<li>报告里写清「用了哪些 benchmark、做了哪种去污染、还剩多少风险」。</li>
+</ul>
+<p>去污染不是一次性的。换数据、换 benchmark、换切分方式，都要重新跑。</p>
+<figure class="chart-figure" data-chart="data-quality-funnel" data-fallback="diagrams/data-quality-funnel.svg">
+  <div class="chart-stage" role="img" aria-label="动画柱状图：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；PII 命中 2 处，去重率 28.6%"></div>
+  <noscript><img src="diagrams/data-quality-funnel.svg" alt="动画柱状图：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；PII 命中 2 处，去重率 28.6%"></noscript>
+  <figcaption>图 20-1　三道门禁的通过量：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；去重率 28.6%，PII 命中 2 处，benchmark 5-gram 覆盖率最高 100%。这是最小合成实验，真实项目还要看数据规模与分布。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">after_decontam</th><td>4</td></tr><tr><th scope="row">after_dedup</th><td>5</td></tr><tr><th scope="row">benchmark_overlap</th><td>1</td></tr><tr><th scope="row">contaminated</th><td>1</td></tr><tr><th scope="row">dedup_rate</th><td>0.286</td></tr><tr><th scope="row">email_hits</th><td>1</td></tr><tr><th scope="row">phone_hits</th><td>1</td></tr><tr><th scope="row">pii_hits</th><td>2</td></tr><tr><th scope="row">raw</th><td>7</td></tr></tbody></table><table><caption>contaminated_samples</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>What is the capital of France? Paris</td><td>7</td></tr></tbody></table></details></figure>
+<h3>配比与课程：不是越多越好</h3>
+<p>数据配比决定模型偏科。网页多，模型更会写网页；代码少，代码能力就弱；数学数据少，推理题就吃亏。配比没有 universal 答案，要靠小规模消融实验：</p>
+<ul>
+<li>先定一个<strong>基础配比</strong>，保证通用语言能力；</li>
+<li>再给目标领域加权，但不要让单一来源超过一半；</li>
+<li>记录每个来源的采样权重、token 数和 epoch 数；</li>
+<li>小模型上验证有效后，再放大到正式训练。</li>
+</ul>
+<p>课程学习（先易后难、先短后长）可以尝试，但它不是万能药。对大多数项目，先把去重、去污染和配比做干净，收益比复杂课程更大。</p>
+<h3>分词、打包与划分</h3>
+<p>数据进入模型前还要过 tokenizer：</p>
+<ul>
+<li><strong>fertility</strong>：同样一段中文，不同 tokenizer 产生的 token 数可能差很多；上下文窗口和成本都按 token 算；</li>
+<li><strong>截断</strong>：超长样本要截断并记录比例，不能静默丢弃；</li>
+<li><strong>打包</strong>：把多条短样本拼进一个序列，用 attention 边界或文档边界防止跨样本注意力；</li>
+<li><strong>划分</strong>：按内容哈希做确定性 train/val 划分，保证同 seed 可复现；</li>
+<li><strong>指纹</strong>：记录 tokenizer、数据文件、划分与 meta 的指纹，换数据后能发现。</li>
+</ul>
+<p>这些细节在第 41 章会落到代码；这里先记住：<strong>数据管线要能回答「这份数据是什么、从哪来、怎么切、怎么划分」</strong>。</p>
+<h3>最小验收清单</h3>
+<p>在开始训练前，至少回答下面六个问题：</p>
+<ol>
+<li>每条记录的结构一致吗？</li>
+<li>去重前后各多少条，去重率是多少？</li>
+<li>PII 扫描命中了多少，处理方式是什么？</li>
+<li>benchmark 去污染删掉了多少样本？</li>
+<li>每个来源的 token 数和采样权重是多少？</li>
+<li>train/val 划分和 tokenizer 指纹是否已记录？</li>
+</ol>
+<p>这六个问题都能给出数字，数据才算「可训练」；只看文件大小，等于没验收。</p>
+<h3>数据卡与模型卡</h3>
+<p>训练和发布时，至少各留一张「卡」，让后来的人不用读代码猜：</p>
+<ul>
+<li><strong>数据卡（dataset card）</strong>：来源、许可、时间范围、语言、条数与 token 数、去重率、PII 处理、benchmark 去污染、已知偏差；</li>
+<li><strong>模型卡（model card）</strong>：底座、训练数据、训练阶段、超参、评估结果、已知失败场景、预期用途与禁止用途、硬件与推理成本。</li>
+</ul>
+<p>卡不是营销页。它要能让别人复现你的评估，并知道「这份数据/这个模型不能用来做什么」。数据或许可变化时，先更新卡，再发布新版本；没有卡的 checkpoint 不应该被当作可交付产物。</p>
+<h2>总结</h2>
+<p>数据工程的核心不是把文件洗干净，而是把「模型看到的分布」变成可解释、可复现、可验收的东西。来源与许可是底线，质量过滤和去重决定信噪比，去污染保护评估，配比决定能力偏向，分词、打包和指纹保证训练可复现。模型上限往往由数据决定，先把数据做对，再谈模型和算力。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>只看文件大小，不看 token 数和去重率</strong>。文件大不代表有效 token 多，重复和垃圾会稀释训练信号。</li>
+<li><strong>先划分再去做重</strong>。同一段内容可能同时进入训练集和验证集，验证 loss 会虚低。</li>
+<li><strong>把 benchmark 混进预训练语料</strong>。分数会虚高，而且无法用后处理补救。</li>
+<li><strong>忽略来源许可与 PII</strong>。能下载不等于能训练，能训练不等于能保留个人信息。</li>
+<li><strong>对不同 tokenizer 的 loss/PPL 直接比较</strong>。分词方式变了，分母和序列长度都变了，数字不可比。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能说出质量过滤、去重、去污染、配比各自解决什么问题；</li>
+<li>[ ] 能解释为什么去重必须在划分之前做；</li>
+<li>[ ] 能给出一个包含 token 数、去重率、PII、污染和指纹的验收清单；</li>
+<li>[ ] 能说明更换 tokenizer 后哪些指标不能直接比较。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch17b">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么说数据质量决定模型上限？请从「分布」和「有效 token」两个角度回答。</li>
+            <li>精确去重和近似去重各解决什么问题？为什么去重必须发生在 train/val 划分之前？</li>
+          <li>运行 <code>uv run python labs/34_data_pipeline.py</code>，只把脚本里的 <code>SHUFFLE_SEED</code> 从 7 改成 8（不要动 <code>CORPUS_SEED</code>），再运行一次；再运行 <code>uv run python experiments/05_data_quality.py</code>，记录去重率、PII 命中和 benchmark 重叠，比较两个脚本各验证数据管线的哪一层。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>模型拟合的是训练数据的分布；重复、垃圾和污染会改变有效配比，让模型把噪声当规律。有效 token 决定每一步梯度来自多少真实内容，文件大小不等于有效 token 数。</li>
+              <li>精确去重删除完全相同的内容，近似去重删除只改少量字符的副本。先划分再去做重会让同一段内容同时落在训练集和验证集，造成验证泄漏；先去重再划分才能保证两侧独立。</li>
+              <li>脚本把「生成合成语料的种子」和「打散顺序的种子」拆成了 <code>CORPUS_SEED</code> 与 <code>SHUFFLE_SEED</code>。只改 <code>SHUFFLE_SEED</code> 时，文本内容、去重条数（122 条原始记录去掉 2 条重复，保留 120 条）和 token 总数都不变；变化的是打散顺序、每个 batch 的组合、随机取样的 padding 比例，以及 <code>tokens.bin</code> 的指纹（token 排列变了）。分桶 padding 只由长度排序决定，不随 shuffle 变；要换一批合成文本才改 <code>CORPUS_SEED</code>。真实项目里同理：数据内容版本和采样顺序版本要分开记录，否则无法判断指标变化来自数据还是来自顺序。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="tut-pager">
+<a href="ch17.html">← 19 编码器与解码器</a>
+<a href="ch18.html">21 预训练 Pretrain →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

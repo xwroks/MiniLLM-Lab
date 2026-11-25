@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LABS = ROOT / "labs"
-DATA_DIR = ROOT / "docs" / "v1" / "charts" / "data"
+DATA_DIR = ROOT / "docs" / "v2" / "charts" / "data"
 
 # 图表 id → 提供数据的实验脚本（相对仓库根）。
 # 新增图表时在这里登记，导出脚本会检查 lab 是否提供了 chart_data() 钩子。
@@ -32,6 +32,8 @@ CHART_SOURCES = {
     "confusion-matrix": "labs/23_evaluation.py",
     "threshold-cost": "labs/23_evaluation.py",
     "moe-activation-ratio": "experiments/03_moe_distillation.py",
+    "data-quality-funnel": "experiments/05_data_quality.py",
+    "scaling-budget": "experiments/04_scaling_laws.py",
     # D 组（ch10、ch27–ch38）
     "gradient-accumulation": "labs/09_neural_network.py",
     "rank-ladder": "labs/24_lora.py",
@@ -341,7 +343,41 @@ def build_tokenizer_counts() -> dict:
     }
 
 
+def build_token_budget() -> dict:
+    """1000 字文档在不同切分粒度下的 token 数与 8K 窗口容量。
+
+    纯估算图：不依赖具体 tokenizer，只展示「同样字数，token 数可以差很多」
+    对窗口预算的影响。假设写在 payload 里，图注与正文引用同一组数字。
+    """
+    chars = 1000
+    window_tokens = 8192
+    ratios = [0.5, 0.7, 1.0, 1.2]
+    rows = []
+    for ratio in ratios:
+        tokens = round(chars * ratio)
+        rows.append(
+            {
+                "ratio": ratio,
+                "tokens": tokens,
+                "docs_fit": window_tokens // tokens,
+            }
+        )
+    return {
+        "id": "token-budget",
+        "chars": chars,
+        "window_tokens": window_tokens,
+        "window_k": 8,
+        "ratio_max_over_min": round(ratios[-1] / ratios[0], 1),
+        # 本章 Lab 三句的实测区间（字符数 ÷ token 数换算成 token/字）；
+        # 1.0–1.2 是代码/罕见符号的保守估计，图上用 label 区分。
+        "measured_tokens_per_char_min": 0.45,
+        "measured_tokens_per_char_max": 0.71,
+        "rows": rows,
+    }
+
+
 BUILT_CHARTS = {
+    "token-budget": build_token_budget,
     "tokenizer-counts": build_tokenizer_counts,
     "pretrain-shift": build_pretrain_shift,
     "dpo-margin": build_dpo_margin,

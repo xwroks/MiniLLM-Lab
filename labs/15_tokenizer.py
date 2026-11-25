@@ -45,8 +45,11 @@ def main():
 
         # 编码：文字 -> token id
         token_ids = tokenizer(sentence, add_special_tokens=False).input_ids
+        pieces = [tokenizer.decode([token_id]) for token_id in token_ids]
+        print(f"  字符数: {len(sentence)}")
         print(f"  Token ID: {token_ids}")
         print(f"  Token 数量: {len(token_ids)}")
+        print(f"  切分: {' / '.join(pieces)}")
 
         # 解码：token id -> 文字（验证可逆）
         decoded = tokenizer.decode(token_ids)

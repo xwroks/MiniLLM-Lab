@@ -53,7 +53,7 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] sync HISTORY anchors from git tags
-uv run python docs\v1\sync_history.py
+uv run python docs\v2\sync_history.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
@@ -67,7 +67,7 @@ set /a STEP+=1
 echo [STEP %STEP%/%TOTAL%] rebuild tutorial site (chart data first)
 uv run python scripts\export_chart_data.py
 if errorlevel 1 exit /b 1
-uv run python docs\v1\build.py
+uv run python docs\v2\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
@@ -77,12 +77,12 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify committed site matches sources
-uv run pytest -q tests\test_v1_tutorial.py
+uv run pytest -q tests\test_v2_tutorial.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify worktree is unchanged by the checks
-uv run python scripts\worktree_snapshot.py verify "%SNAPSHOT%" --allow docs/v1/HISTORY.md
+uv run python scripts\worktree_snapshot.py verify "%SNAPSHOT%" --allow docs/v2/HISTORY.md
 if errorlevel 1 exit /b 1
 del /q "%SNAPSHOT%" >nul 2>&1
 

@@ -1,0 +1,69 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 430" width="100%" role="img" aria-label="重启对账：证据 → 判定｜三条证据全中才接管，否则标记 interrupted" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>重启对账：证据 → 判定｜三条证据全中才接管，否则标记 interrupted</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      [data-anim]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="430" fill="#FAF8F5" />
+  <g transform="translate(-7,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">重启对账：证据 → 判定</text>
+  <text x="500" y="60" text-anchor="middle" class="label">三条证据全中才接管，否则标记 interrupted</text>
+  <rect x="29.8" y="92" width="265.4" height="118" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" />
+  <text x="169.8" y="145.0" text-anchor="middle" class="box-title">重启前：3 个 running</text>
+  <text x="169.8" y="165.0" text-anchor="middle" class="note">心跳表记录 pid / 进程身份 / 存活时间</text>
+
+  <rect x="355.2" y="92" width="284.3" height="118" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" />
+  <text x="505.2" y="145.0" text-anchor="middle" class="box-title">重启后：逐条对账</text>
+  <text x="505.2" y="165.0" text-anchor="middle" class="note">三条证据同时成立才算「还是同一个进程」</text>
+
+  <rect x="699.7" y="92" width="284.3" height="118" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
+  <text x="849.7" y="145.0" text-anchor="middle" class="box-title">判定</text>
+  <text x="849.7" y="165.0" text-anchor="middle" class="note">接管为 running，或标记 interrupted</text>
+
+  <line x1="295.1" y1="151" x2="355.2" y2="151" stroke="#6B7280" stroke-width="1.5" class="flow" marker-end="url(#a2)" />
+
+  <line x1="639.6" y1="151" x2="699.7" y2="151" stroke="#6B7280" stroke-width="1.5" class="flow" marker-end="url(#a2)" />
+
+  <defs><marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#6B7280" /></marker></defs>
+
+  <text x="30" y="248" class="label">三条证据（缺一不可）</text>
+  <g class="task" data-anim="1"><rect x="30.0" y="257.5" width="300" height="43.0" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="44.0" y="279.5" class="note">① 心跳里的 pid 与记录的 pid 一致</text></g>
+  <g class="task" data-anim="1" style="animation-delay:.25s"><rect x="30.0" y="299.5" width="300" height="43.0" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="44.0" y="321.5" class="note">② 进程身份（启动时间 / 命令）一致</text></g>
+  <g class="task" data-anim="1" style="animation-delay:.5s"><rect x="30.0" y="341.5" width="300" height="43.0" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="44.0" y="363.5" class="note">③ 该进程此刻确实还活着</text></g>
+  <g class="verdict" data-anim="1"><rect x="360.0" y="262" width="270" height="52" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.75" /><text x="495.0" y="284" text-anchor="middle" class="box-title">三条全中 → 接管</text><text x="495.0" y="303" text-anchor="middle" class="note">保持 running，继续调度</text></g>
+  <g class="mark" data-anim="1"><rect x="360.0" y="330" width="270" height="52" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.75" /><text x="495.0" y="352" text-anchor="middle" class="box-title">任一条不成立 → 标记</text><text x="495.0" y="371" text-anchor="middle" class="note">interrupted 并释放名额（不猜）</text></g>
+  <line x1="492" y1="214" x2="492" y2="258" stroke="#6B7280" stroke-width="1.25" class="flow" marker-end="url(#a3)" />
+
+  <defs><marker id="a3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#6B7280" /></marker></defs>
+
+  <text x="660" y="292" class="note">为什么「宁可标记，不要猜」：</text>
+  <text x="660" y="312" class="note">猜错的代价是两个进程同时写同一个 checkpoint，</text>
+  <text x="660" y="332" class="note">比误杀一个活任务严重得多。</text>
+  <text x="660" y="362" class="note">误杀：损失一次进度，可重跑。</text>
+  <text x="660" y="382" class="note">误接管：损坏产物，且很难从日志里发现。</text>
+  <text x="30" y="410" class="note">幂等键在入口就把重复提交合并成一个任务；这份对账表只处理「进程重启后身份存疑」的情况</text>
+  </g>
+</svg>

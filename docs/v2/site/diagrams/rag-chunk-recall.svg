@@ -1,0 +1,82 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" width="100%" role="img" aria-label="召回 8 块取前 3，重排在这 3 块里挑出第 1（LoRA）；候选里没有正确文档时重排也救不回来" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>召回 → 重排：只能在候选里挑</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) { }
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .row{font-size:13px;fill:#1A1F2E}
+    .row-top{font-size:13px;font-weight:700;fill:#15803D}
+    .val{font-size:12px;fill:#5A6172}
+    .val-top{font-size:12px;font-weight:700;fill:#15803D}
+    .box-title{font-size:14px;font-weight:700;fill:#1A1F2E}
+  </style>
+  <defs>
+    <marker id="ragArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/></marker>
+  </defs>
+  <rect width="1000" height="480" fill="#FAF8F5"/>
+
+  <text x="500" y="34" text-anchor="middle" class="title">召回 → 重排：只能在候选里挑</text>
+  <text x="500" y="58" text-anchor="middle" class="label">这次查询：召回 8 块，取前 3 进重排，最后保留 1 块</text>
+
+  <text x="60" y="96" class="label">① 召回：8 块按余弦相似度排序（快、可能不准）</text>
+  <text x="60" y="120" class="row-top">1  LoRA</text>
+  <rect x="210" y="110" width="300" height="14" rx="4" fill="#4F46E5"/>
+  <text x="530" y="121" class="val-top">0.238</text>
+  <text x="60" y="148" class="row-top">2  量化</text>
+  <rect x="210" y="138" width="206" height="14" rx="4" fill="#7C3AED"/>
+  <text x="530" y="149" class="val-top">0.164</text>
+  <text x="60" y="176" class="row-top">3  SFT</text>
+  <rect x="210" y="166" width="193" height="14" rx="4" fill="#7C3AED"/>
+  <text x="530" y="177" class="val-top">0.153</text>
+  <text x="60" y="204" class="row">4  Agent</text>
+  <rect x="210" y="194" width="127" height="14" rx="4" fill="#A5B4FC"/>
+  <text x="530" y="205" class="val">0.101</text>
+  <text x="60" y="232" class="row">5  KV Cache</text>
+  <rect x="210" y="222" width="83" height="14" rx="4" fill="#A5B4FC"/>
+  <text x="530" y="233" class="val">0.066</text>
+  <text x="60" y="260" class="row">6  训练流程</text>
+  <rect x="210" y="250" width="1" height="14" rx="1" fill="#CBD5E1"/>
+  <text x="530" y="261" class="val">0.000</text>
+  <text x="60" y="288" class="row">7  RAG</text>
+  <rect x="210" y="278" width="1" height="14" rx="1" fill="#CBD5E1"/>
+  <text x="530" y="289" class="val">0.000</text>
+  <text x="60" y="316" class="row">8  DPO</text>
+  <rect x="210" y="306" width="1" height="14" rx="1" fill="#CBD5E1"/>
+  <text x="530" y="317" class="val">0.000</text>
+
+  <path d="M575 104 L575 190 M575 104 L580 104 M575 190 L580 190" fill="none" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="580" y1="147" x2="596" y2="147" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#ragArrow)"/>
+
+  <rect x="600" y="92" width="360" height="238" rx="10" fill="#FFFFFF" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="620" y="122" class="box-title">② 重排：只在 Top-3 里挑（慢、更准）</text>
+
+  <text x="620" y="160" class="row-top">LoRA / doc-2</text>
+  <rect x="760" y="150" width="120" height="14" rx="4" fill="#16A34A"/>
+  <text x="892" y="161" class="val-top">0.750</text>
+
+  <text x="620" y="204" class="row">量化 / doc-7</text>
+  <rect x="760" y="194" width="20" height="14" rx="4" fill="#86EFAC"/>
+  <text x="892" y="205" class="val">0.125</text>
+
+  <text x="620" y="248" class="row">SFT / doc-6</text>
+  <rect x="760" y="238" width="20" height="14" rx="4" fill="#86EFAC"/>
+  <text x="892" y="249" class="val">0.125</text>
+
+  <line x1="620" y1="272" x2="940" y2="272" stroke="#E2DED7" stroke-width="1"/>
+  <text x="620" y="298" class="note">重排第 1：LoRA（doc-2）→ 只留这 1 块进上下文</text>
+  <text x="620" y="318" class="note">召回分与重排分是两种口径，不可直接比较。</text>
+
+  <text x="60" y="376" class="label">候选漏斗</text>
+  <rect x="160" y="360" width="230" height="26" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1"/>
+  <text x="275" y="378" text-anchor="middle" class="row">召回：8 块</text>
+  <line x1="394" y1="373" x2="446" y2="373" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ragArrow)"/>
+  <rect x="450" y="360" width="230" height="26" rx="6" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+  <text x="565" y="378" text-anchor="middle" class="row">进入重排：3 块</text>
+  <line x1="684" y1="373" x2="736" y2="373" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ragArrow)"/>
+  <rect x="740" y="360" width="220" height="26" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="1"/>
+  <text x="850" y="378" text-anchor="middle" class="row">上下文：1 块（LoRA）</text>
+
+  <text x="60" y="426" class="note">候选里没有正确文档时，rerank 也救不回来——排查顺序永远是「先看检索命中，再看生成质量」。</text>
+  <text x="60" y="450" class="note">这次正确文档 LoRA 在召回第 1、重排第 1；若它在第 4 名之外，前 3 的候选池就把它丢掉了。</text>
+</svg>

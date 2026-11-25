@@ -1,0 +1,55 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="GRU 与 LSTM 该怎么选｜2 门 vs 3 门；h 合并 vs C 独立" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
+  <title>GRU 与 LSTM 该怎么选｜2 门 vs 3 门；h 合并 vs C 独立</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="410" fill="#FAF8F5"/>
+  <g transform="translate(5,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">GRU 与 LSTM 该怎么选</text>
+  <text x="500" y="60" text-anchor="middle" class="label">2 门 vs 3 门；h 合并 vs C 独立</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <rect x="30" y="92" width="420" height="130" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s"/>
+  <text x="240.0" y="130.0" text-anchor="middle" class="box-title">GRU：2 个门</text>
+  <text x="240.0" y="156.0" text-anchor="middle" class="note">h_t = (1−z) ⊙ h_{t−1} + z ⊙ h̃</text>
+  <text x="240.0" y="180.0" text-anchor="middle" class="note">更新门 z / 重置门 r；状态 C 就是 h</text>
+  <text x="240.0" y="204.0" text-anchor="middle" class="note">参数少约 25%，短序列常更快收敛</text>
+
+  <rect x="480" y="92" width="480" height="130" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s"/>
+  <text x="720.0" y="130.0" text-anchor="middle" class="box-title">LSTM：3 个门 + 单元状态</text>
+  <text x="720.0" y="156.0" text-anchor="middle" class="note">C_t = f ⊙ C_{t−1} + i ⊙ g</text>
+  <text x="720.0" y="180.0" text-anchor="middle" class="note">遗忘 f / 输入 i / 输出 o；h 与 C 分开</text>
+  <text x="720.0" y="204.0" text-anchor="middle" class="note">多一条「长期记忆」通道，长依赖更稳</text>
+  <text x="30" y="262" class="label">选型不是「谁更先进」，而是「你要多长的记忆」</text>
+  <text x="30" y="288" class="note">GRU 把 h 与 C 合并，省一个门：任务依赖跨度短、数据少时更划算</text>
+  <text x="30" y="312" class="note">LSTM 把 C 单独留着，遗忘门可以「几乎不清空」：跨度长、信噪比低时更稳</text>
+  <rect x="30" y="332" width="930" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn"/>
+  <text x="495.0" y="354.0" text-anchor="middle" class="box-title">两者都靠「加法 + 门控」绕开连乘</text>
+  <text x="495.0" y="374.0" text-anchor="middle" class="note">这才是它们比朴素 RNN 强的根本原因</text>
+
+  </g>
+</svg>

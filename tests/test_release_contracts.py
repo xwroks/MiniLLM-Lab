@@ -11,12 +11,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _version() -> str:
-    return (ROOT / "docs" / "v1" / "VERSION").read_text(encoding="utf-8").strip()
+    """共享代码版号以 pyproject.toml 为准；V2 教程版号独立。"""
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    match = re.search(r'(?m)^version = "([^"]+)"', text)
+    assert match, "pyproject.toml 缺少 project.version"
+    return match.group(1)
 
 
 def test_version_locations_match_version_file():
     version = _version()
-    assert re.fullmatch(r"\d+\.\d+\.\d+", version), f"VERSION 不是 X.Y.Z: {version}"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version), f"代码版号不是 X.Y.Z: {version}"
 
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(rf'^version = "{re.escape(version)}"$', pyproject, re.MULTILINE)

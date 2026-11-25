@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>规模定律 · MiniLLM-Lab 教程</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch18b">
+<div class="tut-layout">
+<aside class="tut-sidebar">
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.2 · 代码版：1.26.125</span></a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">05</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">10</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">11</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">12</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">13</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">14</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">15</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">16</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">17</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">18</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">19</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">20</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">21</span>预训练 Pretrain</a>
+<a class="active" data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">22</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">23</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">24</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">25</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">26</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">27</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">28</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">29</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">30</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">31</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">32</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">33</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">34</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">35</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">36</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">37</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">38</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">39</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">40</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">41</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">42</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">43</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">44</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">45</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">46</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">47</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">48</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">22 · 训练与推理</span><h1>规模定律</h1><p class="chapter-subtitle">参数、数据与算力怎么配</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释为什么参数量和 token 数要一起增长，而不是只堆参数</li><li>能用给定算力估算大致的参数量与 token 预算，并说明公式的假设</li><li>能说出规模定律不能保证什么，以及它和 MoE、LoRA、量化的关系</li></ul></div><h3>开场问题</h3>
+<p>「模型参数越多越强」听起来很直观，但现实里经常看到相反的例子：一个更大的模型，训练 token 不够，表现反而不如一个更小、训练更充分的模型；或者两个参数量相同的模型，一个只读了 1 个 epoch，另一个读了 10 个 epoch，差距很大。</p>
+<p>如果算力有限，应该把预算花在参数、token 还是数据质量上？这不是拍脑袋的问题，规模定律（Scaling Laws）试图给出可检验的数量关系。</p>
+<h3>最小方案：只把模型做大</h3>
+<p>最朴素的做法是「参数翻倍，能力就翻倍」。它忽略了两个约束：</p>
+<ul>
+<li><strong>训练 token 数</strong>：参数变多，如果数据不够，模型会「欠训练」，大量容量没有被喂饱；</li>
+<li><strong>训练算力</strong>：每一步前向和反向的成本都随参数量上升，固定算力下能走的步数会下降。</li>
+</ul>
+<p>所以「大模型」不是免费的。固定算力时，参数、token 和步数三者互相挤占，必须一起选。</p>
+<h3>经验规律：loss 随规模下降</h3>
+<p>Kaplan 等人的工作发现，在足够大的范围内，交叉熵 loss 随参数量、数据量和算力呈近似幂律下降；Chinchilla 进一步指出，在固定训练算力下，参数量和 token 数要按比例一起增长，常见起点约为 <strong>每个参数 20 个 token</strong>。</p>
+<p>常用近似是：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">训练算力 C ≈ 6 × N × D
+N = 参数量，D = 训练 token 数
+</code></pre>
+</div><p>系数 6 来自前向与反向的粗略合并；不同实现、并行方式和精度会改变它。把 <code>D ≈ 20N</code> 代进去，得到 <code>C ≈ 120N²</code>，于是：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">N ≈ sqrt(C / 120)
+D ≈ 20N
+</code></pre>
+</div><p>这给出的是<strong>数量级</strong>，不是精确答案。真正的配比要在自己的数据、架构和硬件上做小规模消融。</p>
+<h3>算一笔账</h3>
+<p>假设你有 <code>1e20</code> FLOPs 的训练预算，按上面的粗算：</p>
+<ul>
+<li>参数量约 <code>sqrt(1e20 / 120) ≈ 9.1×10^8</code>，也就是约 9 亿参数；</li>
+<li>token 数约 <code>20 × 9.1×10^8 ≈ 1.8×10^10</code>，约 180 亿 token。</li>
+</ul>
+<p>如果把预算提高到 <code>1e22</code>，参数量约 91 亿，token 约 1820 亿。注意：<strong>算力放大 100 倍，参数量只放大 10 倍，token 也放大 10 倍</strong>，不是任意一项独吞。</p>
+<p>另外，<code>20 token/param</code> 是训练算力最优的起点，不是推理最优。后续模型常故意「过训练」（每参数几十到几百 token），用小模型换更低推理成本；这时比较的是总拥有成本，而不是单看训练 loss。</p>
+<p>运行 <code>uv run python experiments/04_scaling_laws.py</code> 可以看到三档预算的估算，并把公式的假设写在输出里。</p>
+<figure class="chart-figure" data-chart="scaling-budget" data-fallback="diagrams/scaling-budget.svg">
+  <div class="chart-stage" role="img" aria-label="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 token 预算各 1、10、100 倍，tokens per param 保持 20"></div>
+  <noscript><img src="diagrams/scaling-budget.svg" alt="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 token 预算各 1、10、100 倍，tokens per param 保持 20"></noscript>
+  <figcaption>图 22-1　三档算力预算的参数量：相邻两档算力相差 100 倍时，参数与 token 各增 10 倍；从 1e18 到 1e22 共一万倍算力，参数与 token 各增 100 倍，tokens/param 保持 20。按 C ≈ 6ND、D ≈ 20N 的数量级估算，不含 MoE 与推理成本；实际配比要在自己的数据与架构上做消融。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">tokens_per_param</th><td>20</td></tr></tbody></table></details></figure>
+<h3>规模定律不保证什么</h3>
+<p>规模定律只描述「在可比数据与架构下，loss 大致怎么随规模变化」。它不保证：</p>
+<ul>
+<li>数据质量差时，放大规模仍然能学到正确行为；</li>
+<li>对齐、安全、引用和工具使用会随参数自动变好；</li>
+<li>长上下文、多模态、推理能力会自然出现；</li>
+<li>榜单分数能代表你的真实任务。</li>
+</ul>
+<p>所以它适合做<strong>预算分配和基线判断</strong>，不适合当「更大一定更好」的营销话术。</p>
+<h3>和 MoE、LoRA、量化的关系</h3>
+<ul>
+<li><strong>MoE</strong>：总参数可以很大，但每个 token 只激活一部分；规模定律描述的是计算路径上的激活参数和 token，不是总参数。</li>
+<li><strong>LoRA</strong>：冻结底座，只训练低秩增量；它改变的是可训练参数和优化器状态，不改变底座的前向计算量。</li>
+<li><strong>量化</strong>：主要降低推理显存和带宽；它不自动减少训练所需的 FLOPs，也不改变 token 预算。</li>
+</ul>
+<p>一句话：规模定律回答「训练要花多少算力」，MoE/LoRA/量化回答「同样的算力或显存怎么花得更聪明」。它们互补，不互相替代。</p>
+<h3>对本项目的意义</h3>
+<p>MiniLLM-Lab 面向单卡和小模型，不可能复现 7B 级预训练。但规模定律仍然有用：</p>
+<ul>
+<li>用 <code>doctor</code> 和显存预算决定模型宽度、层数和 batch；</li>
+<li>用 token 总数和 epoch 数判断「欠训练」还是「过拟合」；</li>
+<li>用固定 tokenizer 和固定验证集比较不同配置，避免把分词差异当成模型差异；</li>
+<li>把每次训练的参数量、token 数、算力和数据指纹写进实验记录。</li>
+</ul>
+<p>在小规模上验证「配比是否合理」，比盲目放大更可靠。</p>
+<h2>总结</h2>
+<p>规模定律把「更大更好」拆成可计算的预算问题：固定算力下，参数量与 token 数要一起增长，常见起点是每参数约 20 个 token；训练算力可用 <code>C ≈ 6ND</code> 粗算。它只保证可比条件下的 loss 趋势，不保证数据质量、对齐、安全或真实任务表现。MoE、LoRA、量化改变的是算力与显存的使用方式，不替代规模定律。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>只堆参数，不看 token 数</strong>。参数翻倍但数据不变，模型会欠训练，容量大量浪费。</li>
+<li><strong>把不同 tokenizer 的 loss 直接比较</strong>。分词方式变了，序列长度和分母都变了。</li>
+<li><strong>把总参数当成 MoE 的计算量</strong>。MoE 每 token 只走部分专家，激活参数才是计算路径。</li>
+<li><strong>认为量化能减少训练算力</strong>。量化主要省推理显存和带宽，不改变训练 FLOPs。</li>
+<li><strong>用规模定律预测具体任务分数</strong>。它描述 loss 趋势，不保证对齐、安全或业务指标。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能写出 <code>C ≈ 6ND</code> 与 <code>D ≈ 20N</code>，并说明它们的假设和局限；</li>
+<li>[ ] 能给定算力粗算参数量与 token 数，并指出这是数量级估算；</li>
+<li>[ ] 能区分总参数、激活参数、可训练参数和量化后的存储参数；</li>
+<li>[ ] 能说出规模定律不能保证的三件事。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch18b">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>为什么固定算力时，参数翻倍不能简单理解为「能力翻倍」？</li>
+            <li>MoE 的总参数很大，但为什么每个 token 的训练成本不一定按总参数增长？</li>
+          <li>运行 <code>uv run python experiments/04_scaling_laws.py</code>，把脚本里的三档预算改成 <code>1e19</code>、<code>1e21</code>、<code>1e23</code> 再运行一次；记录参数量与 token 数的变化倍数，并解释为什么两者不是独立增长。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>固定算力下，参数、token 和步数互相挤占。参数翻倍会让每步更贵，可训练 token 数下降；数据不足时模型欠训练，容量没有被喂饱。</li>
+              <li>MoE 每个 token 只激活 top-k 专家，计算路径只走激活参数；总参数决定容量和存储，不决定每个 token 的 FLOPs。</li>
+              <li>按 <code>N ≈ sqrt(C/120)</code>，算力放大 100 倍时参数量只放大 10 倍，token 数也约放大 10 倍；两者由同一个算力预算共同约束，不能单独任意放大。真实结果还会受数据质量、架构和并行策略影响。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="tut-pager">
+<a href="ch18.html">← 21 预训练 Pretrain</a>
+<a href="ch19.html">23 监督微调 SFT →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 以前每发一版要手改 HISTORY.md 的四处（锚点链、表格行、当前状态、顶部说明），
 漏一处或写错一个提交号都不会有人发现。现在这些机械部分由
-`docs/v1/sync_history.py` 从 `git tag` + `history_notes.yaml` 生成，
+`docs/v2/sync_history.py` 从 `git tag` + `history_notes.yaml` 生成，
 这里负责校验生成结果确实和仓库现状一致。
 """
 
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TUTORIAL = ROOT / "docs" / "v1"
+TUTORIAL = ROOT / "docs" / "v2"
 
 sys.path.insert(0, str(TUTORIAL))
 import sync_history  # noqa: E402
@@ -32,7 +32,7 @@ def test_every_git_tag_is_documented():
 def test_anchor_rows_match_git_tags():
     anchors = sync_history.load_anchors()
     tags = sync_history.git_tags()
-    current = (TUTORIAL / "VERSION").read_text(encoding="utf-8").strip()
+    current = sync_history.code_version()
     text = history_text()
     for anchor in anchors:
         assert f"| `{anchor.version}` |" in text, f"HISTORY 缺少 {anchor.version} 的行"
@@ -58,8 +58,8 @@ def test_history_has_no_leftover_placeholders():
     assert "本次调整" not in history_text()
 
 
-def test_current_status_matches_version_file():
-    version = (TUTORIAL / "VERSION").read_text(encoding="utf-8").strip()
+def test_current_status_matches_code_version():
+    version = sync_history.code_version()
     text = history_text()
     for line in (
         f"- 当前版本：**{version}**",
@@ -72,7 +72,7 @@ def test_current_status_matches_version_file():
 
 def test_render_is_idempotent():
     anchors = sync_history.load_anchors()
-    version = (TUTORIAL / "VERSION").read_text(encoding="utf-8").strip()
+    version = sync_history.code_version()
     once = sync_history.render(history_text(), anchors, version)
     twice = sync_history.render(once, anchors, version)
     assert once == twice

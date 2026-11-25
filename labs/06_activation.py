@@ -6,7 +6,7 @@ Lab 06: 激活函数——给神经网络注入非线性
 - 对比 Sigmoid / Tanh / ReLU / GELU 四种激活函数
 - 用 ASCII 迷你曲线看清形状，用网格梯度看清梯度分布
 - 理解梯度消失问题
-- 知道 Transformer 用的是 GELU
+- 分清 GELU 与 SwiGLU（本项目生产架构用 SwiGLU）
 
 用法：
     uv run python labs/06_activation.py
@@ -181,7 +181,8 @@ def main():
     print("  早期BERT: GELU")
     print("  CNN（图像）: ReLU")
     print()
-    print("  本项目的模型用的是 GELU，和 GPT 一致。")
+    print("  本项目生产架构的 FFN 用的是 SwiGLU（SiLU 门控）；")
+    print("  早期 GPT/BERT 系列用 GELU——两者都是平滑激活，但 SwiGLU 多了一路门控。")
     print()
 
     # 自检

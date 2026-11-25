@@ -1,12 +1,12 @@
 # 从零构建 MiniLLM-Lab
 
 > 项目式课程：从需求开始，一步一步写出一个可运行、可测试、可发布的本地训练平台。
-> 与 [`docs/v1`](../v1/README.md)（AI 教程）**相互独立**：v1 讲"大模型怎么训练出来"，
-> 这门课讲"训练平台怎么造出来"。
+> 与 [`docs/v2`](../v2/README.md)（AI 教程）**配套但不合并**：
+> AI 教程讲“大模型怎么训练出来”，这门课讲“训练平台怎么造出来”。V2 第 34–43 章负责设计判断，本课负责逐行实现。
 
 ## 课程定位
 
-| 维度 | 这门课 | AI 教程（v1） |
+| 维度 | 这门课 | AI 教程（V2 第 34–43 章） |
 |---|---|---|
 | 目标 | 会设计并造出一个训练平台 | 理解 LLM 原理并跑通训练 |
 | 前置 | Python + pytest + git 基础 | 无需深度学习基础 |
@@ -46,10 +46,10 @@ uv run python docs\build\build.py
 ```
 
 输出在 `docs/build/site/`，可直接打开 `site/index.html`。
-这门课的站点由 `docs/build/build.py` 独立生成，不读取 `docs/v1` 的内容或模板。
+这门课的站点由 `docs/build/build.py` 独立生成，不读取 `docs/v2` 的内容或模板。
 
 ## 与仓库其它部分的关系
 
 - 示例代码在 `docs/build/examples/`，**不**进入 `labs/`，因此不会影响 AI 教程的练习表与数值契约；
-- 课程测试在 `tests/test_build_tutorial.py`，与 `docs/v1` 的测试相互独立；
-- 版本号沿用仓库的 `docs/v1/VERSION`，不单独维护。
+- 课程测试在 `tests/test_build_tutorial.py`，与 `docs/v2` 的测试相互独立；
+- 版本号沿用共享代码版号（`pyproject.toml`），不单独维护。

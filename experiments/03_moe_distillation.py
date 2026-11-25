@@ -26,6 +26,7 @@ import math
 import os
 import sys
 from pathlib import Path
+from time import perf_counter
 
 import torch
 import torch.nn as nn
@@ -48,7 +49,7 @@ TEACHER_EPOCHS = 2 if _SMOKE else 30  # 教师充分训练，直到 loss 很低
 STUDENT_EPOCHS = 2 if _SMOKE else 6  # 故意让学生的训练预算很少——教师的价值才看得见
 CORPUS_SIZE = 80 if _SMOKE else 200
 LEARNING_RATE = 3e-3
-TEMPERATURE = 1.0  # 蒸馏温度：主设置 T=1.0（见 [6] 的温度对照——T 过高会拉平确定性判断）
+TEMPERATURE = 1.0  # 蒸馏温度：主设置；最佳值由 [6] 的温度对照实测决定，不预先写死
 ALPHA = 0.5  # 总损失 = α×KL软标签 + (1-α)×硬标签CE
 
 
@@ -166,6 +167,38 @@ class TinyLM(nn.Module):
 
 def count_params(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters())
+
+
+def benchmark_forward(
+    module: nn.Module,
+    x: torch.Tensor,
+    device: torch.device | str,
+    warmup: int = 5,
+    repeats: int = 20,
+) -> float:
+    """固定 warmup / 重复次数，返回单次前向的中位耗时（毫秒）。
+
+    只测这一个模块的 forward，不代表端到端推理；CUDA 上每次计时前后同步。
+    """
+    module.eval()
+    is_cuda = torch.device(device).type == "cuda"
+
+    def synchronize() -> None:
+        if is_cuda:
+            torch.cuda.synchronize()
+
+    with torch.inference_mode():
+        for _ in range(warmup):
+            module(x)
+        synchronize()
+        timings = []
+        for _ in range(repeats):
+            started = perf_counter()
+            module(x)
+            synchronize()
+            timings.append((perf_counter() - started) * 1000)
+    timings.sort()
+    return timings[len(timings) // 2]
 
 
 # ---------------------------------------------------------------
@@ -322,8 +355,8 @@ def main():
     print()
     d_model, d_ff = 256, 1024
 
-    dense = DenseFFN(d_model, d_ff)
-    moe = MoEFFN(d_model, d_ff, n_experts=8, top_k=2)
+    dense = DenseFFN(d_model, d_ff).to(device)
+    moe = MoEFFN(d_model, d_ff, n_experts=8, top_k=2).to(device)
 
     print(f"  配置: d_model={d_model}, d_ff={d_ff}")
     print()
@@ -345,7 +378,7 @@ def main():
     # [2] 真 top-2 路由的样子：形状先对上
     print("[2] 真 top-2 路由的运行")
     print()
-    x = torch.randn(1, 10, d_model)
+    x = torch.randn(1, 10, d_model, device=device)
     with torch.no_grad():
         out_dense = dense(x)
         out_moe = moe(x)
@@ -353,15 +386,40 @@ def main():
     print(f"  稠密输出形状: {out_dense.shape}")
     print(f"  MoE输出形状: {out_moe.shape}（形状相同，可以直接替换）")
     print()
+    bench_x = torch.randn(8, 16, d_model, device=device)
+    dense_ms = benchmark_forward(dense, bench_x, device)
+    moe_ms = benchmark_forward(moe, bench_x, device)
+    print("  微基准（只测这个 FFN 模块；warmup=5, repeats=20, 取中位数）：")
+    print(f"    batch=8, seq=16, device={device}")
+    print(f"    稠密 {dense_ms:.3f} ms/次；MoE {moe_ms:.3f} ms/次")
+    print("    教学版 MoE 用 Python 逐专家循环，GPU 上可能反而更慢；")
+    print("    真实 MoE 要靠融合 kernel、专家并行和更大的 batch 才能兑现稀疏激活的收益。")
+    print("    这个数字不能当成端到端推理速度结论。")
+    print()
 
     # [3] 路由器与专家负载分布
     print("[3] 路由器与专家负载分布")
     print()
     print("  路由器（gate）给每个 token 打分，选 top-2 专家；top-1 分配如下：")
+    torch.manual_seed(42)
+    load_tokens = 32 * 8
     with torch.no_grad():
-        moe(torch.randn(32, 8, d_model))
+        moe(torch.randn(32, 8, d_model, device=device))
+    counts = moe.last_top1_counts.cpu().tolist()
     show_histogram(moe.last_top1_counts.cpu())
-    print("  （随机初始化的 gate 接近均匀；真实训练要加负载均衡辅助损失防止一家独大。）")
+    print("  （随机初始化的 gate 也可能倾斜；小样本尤其明显。真实训练要加负载均衡辅助损失，")
+    print("    并用容量因子限制每个专家最多接收多少 token。）")
+    print()
+    print("  容量因子（capacity factor）按 top-1 负载近似：")
+    for capacity_factor in (1.0, 1.25, 2.0):
+        capacity = max(1, math.ceil(capacity_factor * load_tokens / moe.n_experts))
+        overflow = sum(max(0, count - capacity) for count in counts)
+        print(
+            f"    cf={capacity_factor:<4.2f} → 每专家容量 {capacity:>3} 个 top-1 token，"
+            f"超出 {overflow:>3} 个"
+        )
+    print("    cf 太小会把 token 丢掉（质量下降），太大则浪费显存和算力；")
+    print("    真实实现按 top-k 槽位算容量，公式差一个 k，使用时以框架文档为准。")
     print()
     print("  代表模型：Mixtral 8x7B（Mistral AI, 2023）——8 个专家、每 token 激活 2 个，")
     print("  总参数约 47B，每 token 前向只用约 13B，多数基准上接近 Llama 2 70B。")
@@ -457,6 +515,7 @@ def main():
 
     print("  温度对照（同一学生配方，只改蒸馏温度 T）：")
     print(f"  {'T':<8}{'val loss':<12}{'val 准确率':<12}")
+    variant_results = []
     for temperature_variant in temperature_variants:
         torch.manual_seed(TRAIN_SEED)
         student = TinyLM(VOCAB_SIZE, hidden=32, seq_len=train_data.size(1)).to(device)
@@ -472,9 +531,20 @@ def main():
                 temperature=temperature_variant,
             )
         variant_loss, variant_accuracy = evaluate(student, val_data, device)
+        variant_results.append((temperature_variant, variant_loss, variant_accuracy))
         print(f"  {temperature_variant:<8.1f}{variant_loss:<12.4f}{variant_accuracy * 100:<12.1f}")
         del student
-    print("  （T 太高会把教师对确定性位置的锋利判断也软掉：T=1.0 恰当，T=2.0 准确率反而掉。）")
+    best_temperature, best_loss, best_accuracy = max(
+        variant_results, key=lambda row: (row[2], -row[1])
+    )
+    print(
+        f"  本机实测最佳 T={best_temperature:.1f}"
+        f"（按 val 准确率优先，并列时比 loss；val loss {best_loss:.4f}, "
+        f"准确率 {best_accuracy * 100:.1f}%）。"
+    )
+    print("  结论以这张表为准，不要背固定温度：T 太低时教师分布接近 one-hot，软标签退化；")
+    print("  T 太高会把确定性位置的锋利判断也拉平，暗知识被噪声淹没。")
+    print("  温度要和软标签权重 ALPHA 一起小范围扫，并换种子/数据复测。")
     print()
 
     loss_a = final_scores["学生A(仅硬标签)"][0]
@@ -498,7 +568,7 @@ def main():
     print(f"  {'-' * 54}")
     print(f"  {'思路':<10}{'训练时就用大模型':<22}{'大模型教小模型':<22}")
     print(f"  {'参数量':<10}{'总参数大，激活少':<22}{'学生模型参数少':<22}")
-    print(f"  {'推理速度':<10}{'较快（只算部分专家）':<22}{'快（模型小）':<22}")
+    print(f"  {'推理成本':<10}{'看实现与并行，见 [2] 微基准':<22}{'学生参数少，吞吐需实测':<22}")
     print(f"  {'训练成本':<10}{'高（需要路由器+均衡）':<22}{'中（先训大模型）':<22}")
     print(f"  {'代表':<10}{'Mixtral, GShard':<22}{'DistilBERT, Gemma':<22}")
     print()
@@ -509,7 +579,7 @@ def main():
     print("=" * 60)
     print()
     print("  1. MoE：FFN 总参数是稠密的 ~8 倍，但每个 token 只激活 2 个专家")
-    print("     且专家负载分布大致均匀（top-1 路由直方图）")
+    print("     专家负载有可见倾斜（小样本 + 随机 gate），真实训练要靠均衡损失和容量因子约束）")
     print(
         "  2. 教师：充分训练后 val 准确率贴着「随机槽位的不确定性上限」"
         "（本语料配置约 74%——7 个查询位里 4 个是确定位，3 个随机位"

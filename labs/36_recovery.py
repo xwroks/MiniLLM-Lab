@@ -6,11 +6,13 @@ Lab 36: 可恢复性
 - 用原子写避免半个 checkpoint
 - 用"续训 vs 连续训练"逐位对比证明恢复正确
 - 看到只恢复模型权重会立刻分叉
+- 用受控开关比较"保存了 RNG 但恢复时跳过 restore"与"装回 RNG"
 
 用法：
     uv run python labs/36_recovery.py
 """
 
+import copy
 import hashlib
 import tempfile
 from pathlib import Path
@@ -23,6 +25,9 @@ SEED = 3
 STEPS = 12
 INTERRUPT_AT = 6
 BATCH = 8
+# 「改一改」开关：存档里始终保存 RNG，这里只控制恢复时要不要把它装回去。
+# False = 受控反例；True = 恢复 RNG 后应与连续训练重新一致。
+RNG_RESTORE_IN_EXPERIMENT = False
 
 
 def build_batches():
@@ -86,6 +91,26 @@ def load(path: Path, expected: str):
     return payload
 
 
+def resume(payload, *, restore_rng: bool):
+    """恢复模型/优化器/调度器；RNG 是否装回由受控开关决定。
+
+    不管 restore_rng 是什么，存档里都保留了 ``rng`` 字段，所以实验不会
+    因为 KeyError 终止——我们观察的是“有没有恢复”造成的分叉。
+    """
+    torch.manual_seed(999)  # 故意用错种子，证明恢复靠 checkpoint 里的 RNG
+    model = build_model()
+    model.load_state_dict(copy.deepcopy(payload["model"]))
+    optimizer, scheduler = make_optim(model)
+    # deepcopy 很关键：optimizer.load_state_dict 在 dtype/device 不变时会
+    # 直接复用传入的张量；若复用 payload，下一次训练会把存档里的动量改掉，
+    # 后面的受控实验就再也载不回同一个恢复点。
+    optimizer.load_state_dict(copy.deepcopy(payload["optimizer"]))
+    scheduler.load_state_dict(copy.deepcopy(payload["scheduler"]))
+    if restore_rng:
+        torch.set_rng_state(payload["rng"])
+    return model, optimizer, scheduler
+
+
 def main():
     configure_console_output()
     banner("Lab 36: 可恢复性")
@@ -112,13 +137,7 @@ def main():
         print(f"[2] 存档 {path.stat().st_size / 1024:.0f} KB（五件套 + 指纹）")
 
         payload = load(path, mark)
-        torch.manual_seed(999)  # 故意用错种子，证明恢复靠 checkpoint 里的 RNG
-        resumed_model = build_model()
-        resumed_model.load_state_dict(payload["model"])
-        resumed_opt, resumed_sched = make_optim(resumed_model)
-        resumed_opt.load_state_dict(payload["optimizer"])
-        resumed_sched.load_state_dict(payload["scheduler"])
-        torch.set_rng_state(payload["rng"])
+        resumed_model, resumed_opt, resumed_sched = resume(payload, restore_rng=True)
         resumed = train_steps(
             resumed_model,
             resumed_opt,
@@ -145,6 +164,22 @@ def main():
         print(f"[4] 只恢复权重：第一步偏差 {partial_delta:.2e}")
         check(partial_delta > 1e-3, "少存优化器/调度器/RNG 会分叉")
 
+        skipped_model, skipped_opt, skipped_sched = resume(
+            payload, restore_rng=RNG_RESTORE_IN_EXPERIMENT
+        )
+        skipped = train_steps(
+            skipped_model, skipped_opt, skipped_sched, batches, payload["position"], 3
+        )
+        skipped_delta = max(
+            abs(a - b) for a, b in zip(baseline[INTERRUPT_AT:][:3], skipped, strict=True)
+        )
+        if RNG_RESTORE_IN_EXPERIMENT:
+            print(f"[5] 恢复 RNG：第一步偏差 {skipped_delta:.2e}")
+            check(skipped_delta < 1e-8, "恢复 RNG 后与连续训练重新一致")
+        else:
+            print(f"[5] 保存了 RNG 但跳过 restore：第一步偏差 {skipped_delta:.2e}")
+            check(skipped_delta > 1e-3, "跳过 RNG restore 会立刻分叉")
+
         rejected = False
         try:
             load(path, "deadbeef00")
@@ -159,6 +194,7 @@ def main():
         [
             "续训与连续训练逐步一致（差 < 1e-8）",
             "只恢复模型权重会立刻分叉",
+            "保存了 RNG 但恢复时跳过 restore 会立刻分叉；装回 RNG 后重新一致",
             "指纹不一致被拒绝",
             "原子写不残留 .tmp 文件",
         ]
@@ -180,5 +216,5 @@ if __name__ == "__main__":
 
 
 # 「改一改」任务：docs/exercises.md 的表格由这里生成
-TASK = """把 `INTERRUPT_AT` 从 `6` 改成 `3`"""
-EXPECT = """最大差值仍为 0，说明恢复与训练长度无关"""
+TASK = """把 `RNG_RESTORE_IN_EXPERIMENT` 从 `False` 改成 `True`"""
+EXPECT = """跳过 RNG restore 的分叉消失，[5] 的差值回到 0 附近"""

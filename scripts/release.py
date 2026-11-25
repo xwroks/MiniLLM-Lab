@@ -14,14 +14,24 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION_FILE = ROOT / "docs" / "v1" / "VERSION"
-TAG_TEST = "tests/test_docs_consistency.py::test_git_tag_matches_tutorial_version_when_present"
+PYPROJECT = ROOT / "pyproject.toml"
+TAG_TEST = "tests/test_docs_consistency.py::test_git_tag_matches_code_version_when_present"
+
+
+def current_version() -> str:
+    """共享代码版号来自 pyproject.toml；V2 教程版号独立。"""
+    match = re.search(r'(?m)^version = "([^"]+)"', PYPROJECT.read_text(encoding="utf-8"))
+    if not match:
+        raise SystemExit("pyproject.toml 缺少 version 字段")
+    return match.group(1)
+
 
 # 这两组测试要把 40 个 lab 真跑一遍（两次），是全量套件里最慢的部分。
 SLOW_LAB_TESTS = (
@@ -83,17 +93,17 @@ def ensure_clean_tree(dry_run: bool) -> None:
     if dry_run:
         return
     status = capture(["git", "status", "--porcelain"])
-    # docs/v1/HISTORY.md 的机械部分由 sync_history.py 生成，里面记着"仓库共有
+    # docs/v2/HISTORY.md 的机械部分由 sync_history.py 生成，里面记着"仓库共有
     # 多少提交"——发布后只要有新提交，这个数字就会变。它属于发布时会被重新
     # 生成的文件，不算"工作区不干净"。
     blocking = [
-        line for line in status.splitlines() if line.strip() and "docs/v1/HISTORY.md" not in line
+        line for line in status.splitlines() if line.strip() and "docs/v2/HISTORY.md" not in line
     ]
     if blocking:
         print("工作区不干净，先提交或撤销改动：\n" + "\n".join(blocking), file=sys.stderr)
         raise SystemExit(1)
     if status.strip():
-        print("提示：docs/v1/HISTORY.md 有差异，发布时会按当前提交数重新生成")
+        print("提示：docs/v2/HISTORY.md 有差异，发布时会按当前提交数重新生成")
 
 
 def npm_command() -> str | None:
@@ -132,7 +142,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    current = VERSION_FILE.read_text(encoding="utf-8").strip()
+    current = current_version()
     version = next_version(current, args.level)
     tag = f"v{version}"
 
@@ -151,18 +161,18 @@ def main() -> None:
 
     print(f"发布 {current} -> {version}（{tag}）")
     generate = [
-        ["uv", "run", "python", "docs/v1/bump_version.py", args.level, "--note", args.note],
+        ["uv", "run", "python", "scripts/bump_code_version.py", args.level, "--note", args.note],
         ["uv", "run", "python", "scripts/generate_exercises.py"],
         ["uv", "run", "python", "scripts/generate_module_map.py"],
-        ["uv", "run", "python", "docs/v1/build.py"],
+        ["uv", "run", "python", "docs/v2/build.py"],
         ["uv", "run", "python", "docs/build/build.py"],
     ]
 
-    # 站点重建要先跑一次：改了 docs/v1 内容源后，已提交站点会与源不一致，
+    # 站点重建要先跑一次：改了 docs/v2 内容源后，已提交站点会与源不一致，
     # pytest 的"站点与源一致"守卫会先失败。站点重建不涉及版本号，可以提前做；
     # generate 里还会再重建一次，把新的版本号带进站点。
     pre_generate = [
-        ["uv", "run", "python", "docs/v1/build.py"],
+        ["uv", "run", "python", "docs/v2/build.py"],
         ["uv", "run", "python", "docs/build/build.py"],
     ]
 
@@ -216,7 +226,7 @@ def main() -> None:
     run(commit, dry_run=args.dry_run)
     run(["git", "tag", "-a", tag, "-m", f"MiniLLM-Lab {tag}"], dry_run=args.dry_run)
 
-    run(["uv", "run", "python", "docs/v1/sync_history.py"], dry_run=args.dry_run)
+    run(["uv", "run", "python", "docs/v2/sync_history.py"], dry_run=args.dry_run)
     run(["git", "add", "-A"], dry_run=args.dry_run)
     if args.dry_run or capture(["git", "status", "--porcelain"]):
         run(["git", "commit", "--amend", "--no-edit"], dry_run=args.dry_run)

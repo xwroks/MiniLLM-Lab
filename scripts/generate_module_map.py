@@ -1,4 +1,4 @@
-"""从代码本身生成模块地图：`docs/v1/MODULE_MAP.md`。
+"""从代码本身生成模块地图：`docs/v2/MODULE_MAP.md`。
 
 每个模块一行：路径、层、行数、职责（模块 docstring 首行）、对应的教程章节。
 目的是让「这个文件是干什么的、去哪读」可查，而不是靠人记。
@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC = ROOT / "docs" / "v1" / "MODULE_MAP.md"
-CONTENT = ROOT / "docs" / "v1" / "content"
+DOC = ROOT / "docs" / "v2" / "MODULE_MAP.md"
+CONTENT = ROOT / "docs" / "v2" / "content"
 PACKAGES = ("core", "llm_lab", "pipeline")
 
 LAYERS = [
@@ -47,12 +48,12 @@ class Module:
     chapter: str
 
 
-def chapter_index() -> list[tuple[str, str, str]]:
+def chapter_index(content: Path = CONTENT) -> list[tuple[str, str, str]]:
     """返回 [(id, 编号+标题, 正文)]，按 order 排序。"""
     import yaml
 
     items = []
-    for path in CONTENT.glob("*.md"):
+    for path in content.glob("*.md"):
         text = path.read_text(encoding="utf-8")
         _, front, body = text.split("---", 2)
         meta = yaml.safe_load(front) or {}
@@ -77,8 +78,8 @@ def duty_of(tree: ast.Module) -> str:
     return first.rstrip("。.")
 
 
-def collect() -> list[Module]:
-    chapters = chapter_index()
+def collect(content: Path = CONTENT) -> list[Module]:
+    chapters = chapter_index(content)
     modules: list[Module] = []
     for package in PACKAGES:
         for path in sorted((ROOT / package).rglob("*.py")):
@@ -88,8 +89,11 @@ def collect() -> list[Module]:
             text = path.read_text(encoding="utf-8", errors="replace")
             tree = ast.parse(text)
             hit = "—"
+            # 文件名要按完整词匹配：避免 context.py 命中 29_long_context.py
+            # 这类更长文件名，把模块归到错误的章节。
+            name_pattern = re.compile(rf"(?<![\w.-]){re.escape(path.name)}(?![\w.-])")
             for _, label, body in chapters:
-                if rel in body or path.name in body:
+                if rel in body or name_pattern.search(body):
                     hit = label
                     break
             modules.append(
@@ -142,27 +146,23 @@ def render(modules: list[Module]) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成 docs/v1/MODULE_MAP.md")
+    parser = argparse.ArgumentParser(description="生成 docs/v2 的 MODULE_MAP.md")
     parser.add_argument("--check", action="store_true", help="只检查是否为最新")
     args = parser.parse_args()
 
-    modules = collect()
+    modules = collect(CONTENT)
     rendered = render(modules)
     current = DOC.read_text(encoding="utf-8") if DOC.is_file() else ""
-
-    if args.check:
-        if rendered != current:
-            raise SystemExit(
-                "MODULE_MAP.md 与代码不一致，请运行: uv run python scripts/generate_module_map.py"
-            )
-        print("MODULE_MAP.md 是最新的")
+    if rendered == current:
+        print(f"{DOC.relative_to(ROOT).as_posix()} 是最新的")
         return
-
-    if rendered != current:
-        DOC.write_text(rendered, encoding="utf-8", newline="")
-        print(f"updated {DOC.relative_to(ROOT).as_posix()} ({len(modules)} modules)")
-    else:
-        print("already up to date")
+    if args.check:
+        raise SystemExit(
+            f"{DOC.relative_to(ROOT).as_posix()} 与代码不一致，"
+            "请运行: uv run python scripts/generate_module_map.py"
+        )
+    DOC.write_text(rendered, encoding="utf-8", newline="")
+    print(f"updated {DOC.relative_to(ROOT).as_posix()} ({len(modules)} modules)")
 
 
 if __name__ == "__main__":

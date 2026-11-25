@@ -1,0 +1,110 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 560" width="100%" role="img" aria-label="滑动窗口注意力：每个 query 只关注自己及左侧最近 3 个 key" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>滑动窗口注意力：只看最近 w=3 个位置</title>
+  <style>
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:13px;fill:#4B5563}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+    }
+      
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="560" fill="#FAF8F5"/>
+  <g transform="translate(32,0)" data-center-fix="1">
+
+  <text x="500" y="40" text-anchor="middle" class="title">滑动窗口注意力：只看最近 w 个位置</text>
+  <text x="500" y="64" text-anchor="middle" class="label">w = 3；行 = Query，列 = Key，亮格表示允许关注</text>
+
+    <text x="352" y="96" text-anchor="middle" class="note">0</text>
+  <text x="396" y="96" text-anchor="middle" class="note">1</text>
+  <text x="440" y="96" text-anchor="middle" class="note">2</text>
+  <text x="484" y="96" text-anchor="middle" class="note">3</text>
+  <text x="528" y="96" text-anchor="middle" class="note">4</text>
+  <text x="572" y="96" text-anchor="middle" class="note">5</text>
+  <text x="616" y="96" text-anchor="middle" class="note">6</text>
+  <text x="660" y="96" text-anchor="middle" class="note">7</text>
+  <text x="308" y="137" text-anchor="end" class="note">0</text>
+  <text x="308" y="181" text-anchor="end" class="note">1</text>
+  <text x="308" y="225" text-anchor="end" class="note">2</text>
+  <text x="308" y="269" text-anchor="end" class="note">3</text>
+  <text x="308" y="313" text-anchor="end" class="note">4</text>
+  <text x="308" y="357" text-anchor="end" class="note">5</text>
+  <text x="308" y="401" text-anchor="end" class="note">6</text>
+  <text x="308" y="445" text-anchor="end" class="note">7</text>
+  <rect x="332" y="112" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="376" y="112" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="420" y="112" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="464" y="112" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="508" y="112" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="552" y="112" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="596" y="112" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="640" y="112" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="332" y="156" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="376" y="156" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="420" y="156" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="464" y="156" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="508" y="156" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="552" y="156" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="596" y="156" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="640" y="156" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="332" y="200" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="376" y="200" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="420" y="200" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="464" y="200" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="508" y="200" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="552" y="200" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="596" y="200" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="640" y="200" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="332" y="244" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="376" y="244" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="420" y="244" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="464" y="244" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="508" y="244" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="552" y="244" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="596" y="244" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="640" y="244" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="332" y="288" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="376" y="288" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="420" y="288" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="464" y="288" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="508" y="288" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="552" y="288" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="596" y="288" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="640" y="288" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="332" y="332" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="376" y="332" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="420" y="332" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="464" y="332" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="508" y="332" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="552" y="332" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="596" y="332" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="640" y="332" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="332" y="376" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="376" y="376" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="420" y="376" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="464" y="376" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="508" y="376" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="552" y="376" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="596" y="376" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="640" y="376" width="38" height="38" rx="5" fill="#ffffff" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="332" y="420" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="376" y="420" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="420" y="420" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="464" y="420" width="38" height="38" rx="5" fill="#efedea" stroke="#E2DED7" stroke-width="1.25"/>
+  <rect x="508" y="420" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="552" y="420" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="596" y="420" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="640" y="420" width="38" height="38" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+
+  <text x="268" y="286" text-anchor="middle" class="note" transform="rotate(-90 268 286)">Query</text>
+  <text x="506" y="494" text-anchor="middle" class="note">Key</text>
+
+  <text x="500" y="524" text-anchor="middle" class="note">窗口外的分数根本不计算、不存储：显存从 O(n²) 降到 O(n·w)</text>
+  <text x="500" y="550" text-anchor="middle" class="note">灰色 = 窗口外（永不计算）；白色 = 上三角（因果遮住）</text>
+
+  </g>
+</svg>

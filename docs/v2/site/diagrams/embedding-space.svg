@@ -1,0 +1,25 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="100%" role="img" aria-label="训练前 3 个 token 的随机三维向量：方向互不相关，还没有语义" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>训练前的 embedding：只是随机查找表</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="560" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">训练前的 embedding：只是随机查找表</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">1000 × 64 的查找表随机初始化：3 个 token 落在互不相关的方向，还没有语义</text>
+  <line x1="500.0" y1="320.0" x2="750.0" y2="390.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="500.0" y1="320.0" x2="250.0" y2="390.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="500.0" y1="320.0" x2="500.0" y2="140.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="758.0" y="398.0" text-anchor="start" font-size="12" fill="#5A6172">维度 1（x）</text>
+  <text x="242.0" y="398.0" text-anchor="end" font-size="12" fill="#5A6172">维度 2（y）</text>
+  <text x="508.0" y="130.0" text-anchor="start" font-size="12" fill="#5A6172">维度 3（z）</text>
+  <circle cx="500.0" cy="320.0" r="4" fill="#4B5563"/>
+  <text x="506.0" y="338.0" text-anchor="start" font-size="12" fill="#5A6172">原点 (0,0,0)</text>
+  <circle cx="558.9" cy="207.0" r="7" fill="#4F46E5"/>
+  <text x="570.9" y="211.0" text-anchor="start" font-size="12" fill="#1A1F2E">token 1</text>
+  <circle cx="510.0" cy="437.1" r="7" fill="#4F46E5"/>
+  <text x="522.0" y="441.1" text-anchor="start" font-size="12" fill="#1A1F2E">token 100</text>
+  <circle cx="290.1" cy="330.3" r="7" fill="#4F46E5"/>
+  <text x="302.1" y="334.3" text-anchor="start" font-size="12" fill="#1A1F2E">token 500</text>
+  <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">几个 token 的向量（前 3 维）</text>
+  <text x="100.0" y="548.0" text-anchor="start" font-size="12" fill="#5A6172">数据来自 labs/11_word_embedding.py 的 chart_data()：初始化后每个 token 的真实前 3 维。</text>
+  <text x="100.0" y="532.0" text-anchor="start" font-size="12" fill="#5A6172">训练前方向是随机的；训练才让上下文相似的 token 靠近。</text>
+</svg>

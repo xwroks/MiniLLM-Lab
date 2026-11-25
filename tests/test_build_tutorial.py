@@ -1,4 +1,4 @@
-"""「从零构建 MiniLLM-Lab」课程的质量门禁（与 docs/v1 的测试相互独立）。
+"""「从零构建 MiniLLM-Lab」课程的质量门禁（与 docs/v2 的测试相互独立）。
 
 检查四件事：
 
@@ -138,19 +138,19 @@ def test_committed_site_is_current(tmp_path):
         ), f"{name} 与内容源不一致，请运行: uv run python docs/build/build.py"
 
 
-def test_course_is_independent_from_v1():
-    """这门课的构建器不能 import v1 的构建器或内容源。"""
+def test_course_is_independent_from_v2():
+    """这门课的构建器不能 import v2 的构建器或内容源。"""
     source = (BUILD_DIR / "build.py").read_text(encoding="utf-8")
     imports = [
         line.strip()
         for line in source.splitlines()
         if line.strip().startswith(("import ", "from "))
     ]
-    offenders = [line for line in imports if "v1" in line]
-    assert offenders == [], f"构建器不应 import v1: {offenders}"
+    offenders = [line for line in imports if "docs.v2" in line or "v2/build" in line]
+    assert offenders == [], f"构建器不应 import v2 教程构建器: {offenders}"
     for path in CONTENT.glob("*.md"):
         body = path.read_text(encoding="utf-8")
-        assert "docs/v1/content" not in body, f"{path.name} 不应引用 v1 内容源"
+        assert "docs/v2/content" not in body, f"{path.name} 不应引用 v2 内容源"
 
 
 def test_code_blocks_are_syntax_highlighted():

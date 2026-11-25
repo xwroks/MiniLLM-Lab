@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四代语言模型串讲 · MiniLLM-Lab 教程</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+
+</head>
+<body data-chapter="ch24">
+<div class="tut-layout">
+<aside class="tut-sidebar">
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.2 · 代码版：1.26.125</span></a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">05</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">10</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">11</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">12</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">13</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">14</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">15</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">16</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">17</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">18</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">19</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">20</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">21</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">22</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">23</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">24</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">25</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">26</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">27</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a class="active" data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">28</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">29</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">30</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">31</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">32</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">33</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">34</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">35</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">36</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">37</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">38</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">39</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">40</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">41</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">42</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">43</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">44</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">45</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">46</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">47</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">48</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">28 · 全景与前沿</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 N-gram → FFNN → RNN/LSTM → Transformer 说出每代技术解决了什么死结、又留下什么</li><li>能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制，以及键值缓存（KV Cache）属于哪一层优化</li><li>能区分总参数与激活参数，并举出一个旧技术仍在用的例子</li></ul></div><div class="figure">
+<svg style="max-width:1040px" viewBox="0 0 1040 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NLP 技术演进时间线：N-gram 统计语言模型（约 1950s）、RNN/LSTM 循环神经网络（1990s）、FFNN LM 神经语言模型（约 2003）、Word2Vec 词向量作为相关技术线（2013）、Transformer 自注意力（2017）、GPT/BERT 预训练大模型（2018）、GPT-4/Claude 通用大模型（2023）">
+  <title>NLP 技术演进时间线（约年份；Word2Vec 为相关技术线）</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) {
+      .timeline-axis, .era-box { animation: none; stroke-dashoffset: 0; }
+    }
+    @keyframes timelineDraw { to { stroke-dashoffset: 0; } }
+    @keyframes boxDraw { to { stroke-dashoffset: 0; } }
+    .timeline-axis { stroke-dasharray: 1; stroke-dashoffset: 1; animation: timelineDraw 2.4s ease-out forwards; }
+    .era-box { stroke-dasharray: 1; stroke-dashoffset: 1; animation: boxDraw 0.7s ease-out forwards; }
+  </style>
+  <defs>
+    <marker id="arrow24" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="38" font-size="13" font-weight="700" fill="#1A1F2E">NLP 技术演进（约年份；代际按方法演进，不严格按年份）</text>
+  <line class="timeline-axis" pathLength="1" x1="40" y1="190" x2="1010" y2="190" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow24)" data-fixed="true"/>
+  <line x1="95" y1="162" x2="95" y2="181" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="240" y1="199" x2="240" y2="218" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="385" y1="162" x2="385" y2="181" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="530" y1="199" x2="530" y2="218" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="675" y1="162" x2="675" y2="181" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="820" y1="199" x2="820" y2="218" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="965" y1="162" x2="965" y2="181" stroke="#5A6172" stroke-width="1.5"/>
+  <rect x="25" y="88" width="140" height="74" rx="9" class="era-box" pathLength="1" style="animation-delay:0.2s" fill="#EEF2FF" stroke="#5A6172" stroke-width="2"/>
+  <text x="95" y="110" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">~1950s</text>
+  <text x="95" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">N-gram</text>
+  <text x="95" y="152" text-anchor="middle" font-size="12" fill="#5A6172">统计语言模型</text>
+  <rect x="170" y="218" width="140" height="74" rx="9" class="era-box" pathLength="1" style="animation-delay:0.5s" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="240" y="240" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">1990s</text>
+  <text x="240" y="262" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">RNN/LSTM</text>
+  <text x="240" y="282" text-anchor="middle" font-size="12" fill="#5A6172">循环神经网络</text>
+  <rect x="315" y="88" width="140" height="74" rx="9" class="era-box" pathLength="1" style="animation-delay:0.8s" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="385" y="110" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">~2003</text>
+  <text x="385" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">FFNN LM</text>
+  <text x="385" y="152" text-anchor="middle" font-size="12" fill="#5A6172">神经语言模型</text>
+  <rect x="460" y="218" width="140" height="74" rx="9" class="era-box" pathLength="1" style="animation-delay:1.1s" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="530" y="240" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2013</text>
+  <text x="530" y="262" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">Word2Vec</text>
+  <text x="530" y="282" text-anchor="middle" font-size="11" fill="#5A6172">词向量·相关技术线</text>
+  <rect x="605" y="88" width="140" height="74" rx="9" class="era-box" pathLength="1" style="animation-delay:1.4s" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="675" y="110" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2017</text>
+  <text x="675" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">Transformer</text>
+  <text x="675" y="152" text-anchor="middle" font-size="12" fill="#5A6172">自注意力</text>
+  <rect x="750" y="218" width="140" height="74" rx="9" class="era-box" pathLength="1" style="animation-delay:1.7s" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="820" y="240" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2018</text>
+  <text x="820" y="262" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">GPT/BERT</text>
+  <text x="820" y="282" text-anchor="middle" font-size="12" fill="#5A6172">预训练大模型</text>
+  <rect x="895" y="88" width="140" height="74" rx="9" class="era-box" pathLength="1" style="animation-delay:2.0s" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="965" y="110" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2023</text>
+  <text x="965" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">GPT-4/Claude</text>
+  <text x="965" y="152" text-anchor="middle" font-size="12" fill="#5A6172">通用大模型</text>
+  <circle cx="95" cy="190" r="9" fill="#5A6172"/>
+  <circle cx="240" cy="190" r="9" fill="#3B82F6"/>
+  <circle cx="385" cy="190" r="9" fill="#3B82F6"/>
+  <circle cx="530" cy="190" r="9" fill="#3B82F6"/>
+  <circle cx="675" cy="190" r="9" fill="#4F46E5"/>
+  <circle cx="820" cy="190" r="9" fill="#22C55E"/>
+  <circle cx="965" cy="190" r="9" fill="#22C55E"/>
+  <text x="520" y="326" text-anchor="middle" font-size="12" fill="#5A6172">代际是方法演进，不是严格编年：FFNN LM（约 2003）晚于 LSTM（1997），但属于第 2 代。</text>
+  <text x="520" y="345" text-anchor="middle" font-size="12" fill="#5A6172">Word2Vec（2013）是表示学习的技术线，不是第 2 代语言模型；它影响的是词向量与后续预训练。</text>
+</svg>
+          <p class="figure-caption"><strong>图 28-1</strong> NLP 技术演进时间线（动画沿时间轴从左到右依次绘制）：从统计方法到神经网络（RNN/LSTM 与约 2003 年的 FFNN LM）、注意力与预训练，再到通用大模型；Word2Vec 是并行的表示学习技术线，不是第 2 代语言模型。Transformer 是这条线的架构转折点，后续 GPT/BERT 与通用模型都建立在它之上。</p>
+        </div>
+<h3>一条主线：语言模型的演化史</h3>
+<p>把所有技术串成一条线，你会发现每一代技术的出现，都是为了解决上一代技术的致命缺陷：</p>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:15%"><col style="width:25%"><col style="width:30%"><col style="width:30%"></colgroup>
+            <thead><tr><th>阶段</th><th>技术</th><th>解决了什么问题</th><th>留下了什么死结</th></tr></thead>
+            <tbody>
+              <tr><td>第1代</td><td>N-gram</td><td>用统计方法预测下一个词，简单可解释</td><td>稀疏灾难：组合太多，语料不够；固定窗口</td></tr>
+              <tr><td>第2代</td><td>FFNN LM（约 2003）</td><td>用词向量+神经网络解决稀疏问题</td><td>固定窗口：看不到更早的信息</td></tr>
+              <tr><td>第3代</td><td>RNN / LSTM（1990s）</td><td>用隐藏状态记住历史，LSTM 再用门控缓解梯度消失</td><td>仍然无法并行；长序列慢，长依赖仍会衰减</td></tr>
+              <tr><td>第4代</td><td>Transformer</td><td>用注意力机制直接看任意位置；完全并行</td><td>注意力计算量 O(n²)；长序列显存爆炸</td></tr>
+              <tr><td>工程层</td><td>KV缓存、FlashAttention、稀疏注意力、MoE</td><td>在 Transformer 之上压成本、扩容量，不是新一代架构</td><td>推理成本仍高；模型能力仍有上限</td></tr>
+            </tbody>
+          </table>
+        </div>
+<p>这张表按<strong>方法演进</strong>排序，不是严格编年：FFNN LM（Bengio 等，约 2003）晚于 LSTM（1997），但它用定长窗口的神经网络替代 n-gram 计数，所以放在第 2 代；RNN/LSTM 属于第 3 代循环网络。<strong>Word2Vec（2013）不在“四代语言模型”里</strong>，它是一条并行的表示学习技术线：把词映射成连续向量，影响的是后续模型的输入表示和预训练思路，而不是直接做下一个词预测的架构。</p>
+<h3>核心洞察</h3>
+<p>每一代技术都不是凭空出现的，而是在前一代的「死结」上长出来的。理解了这个演化逻辑，你就理解了为什么大模型是今天这个样子——它不是某个天才的灵光一现，而是几十年技术迭代的必然结果。</p>
+<h3>从参数到能力</h3>
+<p>Transformer 之后，大家发现：只要模型够大、数据够多、训练够久，能力就会持续增长。于是有了 GPT 系列、BERT、T5、LLaMA 等大模型。预训练让模型学会语言，SFT 让模型学会听话，RLHF/DPO 让模型学会对齐人类偏好——三阶段训练把一个「会接话的模型」变成了「会帮忙的助手」。</p>
+<h3>三个坐标：表达能力、并行性、成本</h3>
+<p>判断一个架构，别只看它「新不新」，把它放到三个坐标上看：</p>
+<ol>
+<li><strong>表达能力</strong>：能不能表示长距离、组合性的依赖。N-gram 只能看固定窗口，FFNN 窗口固定且组合数随词表指数膨胀，RNN 理论上能记任意长但梯度会衰减，Transformer 让任意两个位置直接相连。</li>
+<li><strong>并行性</strong>：训练时一个 batch 里能同时算多少。RNN 的第 t 步必须等第 t−1 步，序列越长越串行；Transformer 一次矩阵乘法处理整个序列，把「时间维」换成了「矩阵维」。</li>
+<li><strong>成本</strong>：参数、显存、计算量。注意力的两两打分是 O(n²)，序列翻倍、打分矩阵就变四倍；KV Cache 让推理不必重算历史，但缓存本身随长度线性增长。</li>
+</ol>
+<p>把这三项放在一起看，所谓「代际」其实是三条曲线在不同硬件约束下的交点：GPU 并行算力便宜时，用 O(n²) 换并行是划算的；显存紧张、序列很长时，又要用稀疏注意力、线性注意力把 n² 压回去。同一个架构在不同约束下会有不同的最优实现，这也是为什么「哪种模型最好」没有脱离场景的答案。</p>
+<h3>旧技术为什么没有消失</h3>
+<p>演化不是替换。N-gram 仍在输入法、拼写纠错和缓存里，因为它查表即可、延迟极低；RNN 仍在流式语音和低延迟场景里，因为它的状态可以边来边算，不需要等整个序列。判断该用哪一代，先问三个问题：序列有多长、延迟预算是多少、并发和显存哪个更紧张，再决定要不要为全局注意力付 n² 的代价。</p>
+<h2>总结</h2>
+<p>四代模型不是简单的替换关系，而是每一步都在「表达能力、并行性、成本」之间重新取舍：N-gram 用统计换简单，FFNN 用连续表示换泛化，RNN 用隐状态换长依赖却输掉并行，Transformer 用注意力同时拿到全局依赖和并行，代价是 O(n²) 的计算与随长度增长的 KV Cache。理解这条主线，才能判断一个新架构到底在解决哪一维的问题，而不是只记住它的名字。</p>
+<h2>常见错误</h2>
+<ul>
+<li><strong>把技术演化当成简单替换</strong>。N-gram 仍用在检索、拼写纠错和缓存里，RNN 仍用在流式与低延迟场景；新架构不是把旧技术全部淘汰。</li>
+<li><strong>把 Transformer 的成功只归因于注意力</strong>。数据规模、并行训练、残差与归一化、工程栈同样关键，缺一项都复现不出同样的效果。</li>
+<li><strong>把参数量直接等同于能力</strong>。MoE 的总参数很大但每 token 只激活一部分，比较模型时要看激活参数、数据量和训练 token 数。</li>
+<li><strong>以为 O(n²) 已经被解决</strong>。KV Cache、FlashAttention 优化的是常数和显存占用，标准注意力的两两交互仍是 O(n²)。</li>
+<li><strong>把「代际」理解成线性进步</strong>。每一代都是在特定约束下的取舍，换一个约束（显存、延迟、数据量），最优选择可能反过来。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能说出 N-gram、FFNN、RNN/LSTM、Transformer 各自解决什么死结、又留下什么；</li>
+<li>[ ] 能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制；</li>
+<li>[ ] 能说明 KV Cache 属于哪一层优化，它省的是计算还是显存；</li>
+<li>[ ] 能区分总参数与激活参数，并解释 MoE 为什么能用大总参数换低推理成本；</li>
+<li>[ ] 能举出一个「旧技术仍在用」的例子，并说明它为什么没被替代。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch24">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>从 N-gram → FFNN → RNN/LSTM → Transformer，每一代主要在解决上一代的什么死结？</li>
+            <li>为什么 Transformer 比 RNN 更容易并行训练？</li>
+          <li>MoE 的「总参数」和「激活参数」有什么区别？举一个「存储与计算不必一一对应」的旧技术例子。</li>
+          <li>运行 <code>labs/14_transformer.py</code>，先只把 <code>n_heads</code> 从 4 改成 8，再把 <code>d_model</code> 从 32 改成 64（每改一项先还原上一项），分别记录每个头的维度、投影参数量和单次前向耗时，说明 Transformer 的能力和成本是怎么一起涨的。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>N-gram 解决计数但稀疏且窗口固定；FFNN 用连续表示缓解稀疏；RNN 引入记忆但难并行、长依赖易衰减；Transformer 用注意力实现全局依赖和并行。</li>
+              <li>RNN 必须按时间步串行计算隐藏状态；注意力的每个位置可以同时和所有位置计算，训练时能并行处理整个序列。</li>
+            <li>总参数是模型持有的全部权重，激活参数是每个 token 实际参与计算的那部分；MoE 通过路由只激活少数专家，所以总参数大但单 token 计算低。Word2Vec 的输入/输出矩阵共享或分开也是类似取舍：存储与计算不必一一对应。</li>
+            <li><code>n_heads</code> 4→8 时 head_dim 从 8 降到 4，Q/K/V 投影的总参数不变，只是观察视角变多；<code>d_model</code> 32→64 时投影参数按平方增长（约 4 倍），FFN 和 LM Head 同步变大，单次前向更慢。能力来自容量和视角，成本随 <code>d_model</code> 平方、随序列长度平方增长，选型要同时看三者。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="tut-pager">
+<a href="ch23.html">← 27 混合专家 MoE 与蒸馏</a>
+<a href="ch25.html">29 前沿与未来 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+</body>
+</html>

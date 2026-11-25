@@ -1,11 +1,11 @@
 """「从零构建 MiniLLM-Lab」课程的独立站点生成器。
 
-这门课程与 `docs/v1`（AI 教程）**完全独立**：
+这门课程与 `docs/v2`（AI 教程）**完全独立**：
 
 - 自己的内容目录 `docs/build/content/`
 - 自己的构建脚本与输出 `docs/build/site/`
-- 不 import `docs/v1/build.py`，不读取 v1 的内容或模板
-- 只共用仓库根目录的版本号（`docs/v1/VERSION`），保证版本一致
+- 不 import `docs/v2/build.py`，不读取教程的内容或模板
+- 只共用仓库根目录的共享代码版号（`pyproject.toml`），保证版本一致
 
 用法::
 
@@ -32,9 +32,9 @@ CONTENT = HERE / "content"
 OUT = HERE / "site"
 STYLE = HERE / "style.css"
 FAVICON = HERE / "favicon.svg"
-# 教学插图与 v1 教程共用同一份图集（docs/diagrams/），构建时复制进站点。
+# 教学插图与 V2 教程共用同一份图集（docs/diagrams/），构建时复制进站点。
 DIAGRAMS = ROOT / "docs" / "diagrams"
-VERSION_FILE = HERE.parent / "v1" / "VERSION"
+VERSION_FILE = ROOT / "pyproject.toml"
 
 COURSE_TITLE = "从零构建 MiniLLM-Lab"
 COURSE_SUBTITLE = "需求 · 设计 · 开发 · 测试 · 运行"
@@ -93,7 +93,11 @@ def load_chapters() -> list[dict]:
 
 
 def version() -> str:
-    return VERSION_FILE.read_text(encoding="utf-8").strip()
+    text = VERSION_FILE.read_text(encoding="utf-8")
+    match = re.search(r'(?m)^version = "([^"]+)"', text)
+    if not match:
+        raise SystemExit("pyproject.toml 缺少 version 字段")
+    return match.group(1)
 
 
 def page_name(chapter: dict) -> str:
@@ -146,7 +150,7 @@ def shell(title: str, chapters: list[dict], current: str | None, content: str) -
 <main class="content">
 {content}
 <footer class="foot">
-  <span>{html.escape(COURSE_TITLE)} · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立</span>
+  <span>{html.escape(COURSE_TITLE)} · 与 <a href="../../v2/site/index.html">AI 教程</a> 相互独立</span>
 </footer>
 </main>
 </div>
@@ -297,7 +301,7 @@ def index_page(chapters: list[dict]) -> str:
   <p class="lead">不读一个现成的系统，而是从需求开始，一步一步把它写出来：
   需求 → 架构 → 最小可运行 → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。
   每一步都有可运行的增量与验收标准。</p>
-  <p class="note">这门课与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立：
+  <p class="note">这门课与 <a href="../../v2/site/index.html">AI 教程</a> 相互独立：
   AI 教程讲「大模型怎么训练出来」，这门课讲「训练平台怎么造出来」。</p>
 </div>
 <ol class="toc">

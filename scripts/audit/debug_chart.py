@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SITE = ROOT / "docs" / "v1" / "site"
+SITE = ROOT / "docs" / "v2" / "site"
 
 CHROME_CANDIDATES = [
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
@@ -93,7 +93,7 @@ def main() -> int:
         print("找不到 Chrome")
         return 1
     page = SITE / f"_debug_{chart_id}.html"
-    module = (ROOT / "docs" / "v1" / "charts" / "charts" / f"{chart_id}.js").read_text(
+    module = (ROOT / "docs" / "v2" / "charts" / "charts" / f"{chart_id}.js").read_text(
         encoding="utf-8"
     )
     page.write_text(

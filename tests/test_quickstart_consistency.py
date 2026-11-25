@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 QUICKSTART = ROOT / "quickstart.py"
-CHAPTER = ROOT / "docs" / "v1" / "content" / "ch1.md"
+CHAPTER = ROOT / "docs" / "v2" / "content" / "ch1.md"
 
 # 步骤号 → (脚本里出现的关键词, 教程里出现的关键词)
 STEPS: dict[int, tuple[str, str]] = {

@@ -1,13 +1,13 @@
 # 练习与参考答案
 
-> 主线教程共 46 章（基础卷 + 主教程），每章末尾都内嵌了「练习 + 折叠答案」。
+> 主线教程共 49 章（基础卷 + 主教程），每章末尾都内嵌了「练习 + 折叠答案」。
 > 按章跳转到练习与答案的索引见
-> [docs/v1/site/exercises.html](v1/site/exercises.html)；
+> [docs/v2/site/exercises.html](v2/site/exercises.html)；
 > 学习路线见 [docs/guide.md](guide.md)，教程首页见
-> [docs/v1/site/index.html](v1/site/index.html)。
+> [docs/v2/site/index.html](v2/site/index.html)。
 >
 > 本文件只保留两件事：40 个 lab 的「改一改」清单，以及跨章节的综合项目题。
-> 章节练习不再在这里重复维护，避免与 `docs/v1/content/` 的内容源不同步。
+> 章节练习不再在这里重复维护，避免与 `docs/v2/content/` 的内容源不同步。
 
 ## 一、40 个 lab 的「改一改」
 
@@ -39,19 +39,19 @@
 | 21 稀疏注意力与 FlashAttention | 把窗口从 `3` 改成 `6` | 带状区域变宽，显存/计算增加 |
 | 22 梯度下降与优化器 | 把 SGD 的 `lr` 从 `0.04` 改成 `0.15`（和 Adam 对齐） | y 方向曲率是 20，步长因子 `1-0.15×20<0` 且绝对值大于 1，loss 直接发散 |
 | 23  | 把默认阈值 `0.5` 改成 `0.8` | precision 上升，recall 下降 |
-| 24 LoRA | 把 `rank` 从 `4` 改成 `2` / `8` | 参数更少/更多，拟合能力变化 |
-| 25 RAG | 把 `top_k` 从 `3` 改成 `1` / `5` | 召回更少/更多，噪声也增加 |
-| 26 Agent 与工具调用 | 把 `max_steps` 从 `4` 改成 `1`，或换成错误工具名 | 观察提前停止/失败恢复 |
-| 27 安全与护栏 | 往 `INJECTION_PATTERNS` 加一条新模式 | 命中与拒绝策略变化 |
+| 24 LoRA | 把 `rank` 从 `4` 改成 `2` / `8` / `16` / `64` | 参数按 2·r·d 线性增长；玩具底座上 rank=64 的 adapter 反而更大 |
+| 25 RAG | 把 `top_k` 从 `3` 改成 `1` / `5`，或把 `threshold` 从 `0.25` 改成 `0.1` / `0.3` | 候选范围与证据集合变化：top_k 只改候选，阈值决定哪些块能进入回答 |
+| 26 Agent 与工具调用 | 把 `max_steps` 从 `4` 改成 `1`，或把 `order_status` 的终态分支改回“永远处理中” | 观察提前停止、schema 拒绝与终态结束的差异 |
+| 27 安全与护栏 | 往 `INJECTION_PATTERNS` 加一条新模式，或把路径校验收紧/放宽 | TPR/FPR 与分层拒绝位置变化 |
 | 28 量化 | 把 per-channel 那行的 `bits` 从 `8` 改成 `4` | `max_error` 从约 0.08 跳到约 1.45；`mean_error` 反而和 per-tensor 8bit 接近，说明位宽比粒度更致命 |
 | 29 长上下文 | 把窗口从 `64` 改成 `16` | 注意力对数下降，覆盖变差 |
-| 30 Capstone | 更换 `DOCS` 或 `run_case` 的问题 | 检索命中率和回答质量变化 |
+| 30 Capstone | 更换 `DOCS`、`CASES` 的标签或 `THRESHOLD` | 分层指标的分母与失败归因变化 |
 | 31 需求与边界 | 把 `non_goals` 清空 | 需求卡检查失败，提示缺少非目标 |
 | 32 架构与分层 | 在 `BROKEN` 里再加一条 `app → entry` 的反向依赖 | 违规数变成 2 条，检查器仍能逐条定位 |
 | 33 最小可运行 | 把 `validate` 里的 `lr` 检查删掉 | `train --lr -1` 不再返回 1，非法配置会被放行 |
 | 34 数据管线 | 把 `SEQ_BATCH` 从 `8` 改成 `2` | 随机取样与分桶的 padding 差距发生变化 |
 | 35 训练内核 | 把 `ACCUM` 从 `2` 改成 `4` | 梯度等价性仍成立，但每个 micro batch 更小 |
-| 36 可恢复性 | 把 `INTERRUPT_AT` 从 `6` 改成 `3` | 最大差值仍为 0，说明恢复与训练长度无关 |
+| 36 可恢复性 | 把 `RNG_RESTORE_IN_EXPERIMENT` 从 `False` 改成 `True` | 跳过 RNG restore 的分叉消失，[5] 的差值回到 0 附近 |
 | 37 评估 | 把 `TOKENS` 改成 `[10, 100]` | 加权结果不变，说明交换顺序不影响加权平均 |
 | 38 服务化 | 把 `MAX_INFLIGHT` 从 `2` 改成 `1` | 并发上限收紧，槽位检查仍能稳定复现 |
 | 39 控制面 | 把 `MAX_ACTIVE` 从 `2` 改成 `1` | 只有第一个任务运行，后两个都停在 queued |

@@ -4,7 +4,7 @@ Lab 12: RNN 与 LSTM——序列模型的演进
 实验目标：
 - 理解 RNN 如何处理序列数据
 - 理解 RNN 的梯度消失问题
-- 理解 LSTM 的门控机制如何解决长距离依赖
+- 理解 LSTM 的门控机制如何缓解梯度消失、处理长距离依赖
 - 知道为什么 Transformer 取代了 RNN
 
 用法：
@@ -57,24 +57,24 @@ def main():
     print("[3] RNN 的致命问题：梯度消失")
     print()
     print("  反向传播时，梯度要从最后一个时间步传回第一个。")
-    print("  每经过一个时间步，梯度要乘以 W_hh（重复的权重矩阵）。")
+    print("  每经过一个时间步，梯度都要乘上同一个权重矩阵的雅可比。")
     print()
-    print("  如果 W_hh 的特征值 < 1，梯度会指数级衰减：")
-    print("    10步后: 0.9^10 = 0.35")
-    print("    50步后: 0.9^50 = 0.005")
-    print("    100步后: 0.9^100 = 0.00003")
+    w = 0.9
+    print(f"  如果每步的等效缩放小于 1，梯度会指数级衰减（以每步乘 {w} 为例）：")
+    for steps, digits in ((10, 2), (50, 3), (100, 5)):
+        value = w**steps
+        print(f"    {steps}步后: {w}^{steps} = {value:.{digits}f}")
     print()
     print("  结果：前面的词几乎学不到东西，无法处理长距离依赖。")
     print()
     # 数值演示
-    w = 0.9
     print(f"  数值演示：假设每步梯度乘以 {w}")
     for steps in [10, 50, 100, 200]:
         print(f"    {steps}步后梯度衰减为: {w**steps:.6f}")
     print()
 
     # [4] LSTM 的门控机制
-    print("[4] LSTM——用门控解决梯度消失")
+    print("[4] LSTM——用门控缓解梯度消失")
     print()
     print("  LSTM（长短期记忆网络）引入了三个门：")
     print()
@@ -83,7 +83,7 @@ def main():
     print("  输出门: 决定输出什么")
     print()
     print("  关键：细胞状态（cell state）像一条传送带，")
-    print("  信息可以原样流过很多时间步，梯度不会消失。")
+    print("  信息更容易原样流过很多时间步，梯度也更容易保留。")
     print()
     # LSTM 演示
     lstm = nn.LSTM(input_size=4, hidden_size=8, batch_first=True)
@@ -105,7 +105,7 @@ def main():
     print("  模型可以学会：重要信息 f_t=1 一直保留，")
     print("  不重要信息 f_t=0 及时忘掉。")
     print()
-    print("  这解决了 RNN 的梯度消失问题，")
+    print("  这缓解了 RNN 的梯度消失问题，")
     print("  能处理更长的序列（但仍有限制）。")
     print()
 
@@ -131,7 +131,7 @@ def main():
         [
             "RNN 逐个处理词，把信息存在隐藏状态里",
             "RNN 有梯度消失问题，无法处理长距离依赖",
-            "LSTM 用门控机制和细胞状态解决了部分问题",
+            "LSTM 用门控机制和细胞状态缓解了部分问题",
             "Transformer 用自注意力实现了完全并行和长距离依赖",
         ]
     )

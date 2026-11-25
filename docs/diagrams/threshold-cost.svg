@@ -1,9 +1,9 @@
-<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" role="img" aria-label="两条归一化代价曲线：漏报贵时最优阈值 0.3，误报贵时 0.9；实际代价见备注" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" role="img" aria-label="两条归一化代价曲线：漏报贵时最优阈值 0.3，误报贵时 0.7；实际代价见备注" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
   <title>两种成本假设，最优阈值不同</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <rect width="1000" height="600" fill="#FAF8F5"/>
   <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">两种成本假设，最优阈值不同</text>
-  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">两条曲线各自归一化；漏报贵 10 倍时 0.3 起不再漏报，误报贵 10 倍时 0.9 起不再误报</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">两条曲线各自归一化；漏报贵 10 倍（fp=1, fn=10）时最优阈值 0.3，误报贵 10 倍（fp=10, fn=1）时最优阈值 0.7</text>
   <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
   <line x1="260.0" y1="110.0" x2="260.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
   <line x1="420.0" y1="110.0" x2="420.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
@@ -45,14 +45,14 @@
   <text x="91.0" y="131.6" text-anchor="end" font-size="12" fill="#5A6172">1</text>
   <text x="500.0" y="524.0" text-anchor="middle" font-size="12" fill="#5A6172" font-weight="600">判定阈值</text>
   <text transform="rotate(-90 55 295)" x="55" y="295" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1F2E">相对代价</text>
-  <path d="M 180.0 480.0 L 260.0 480.0 L 340.0 480.0 L 420.0 391.9 L 500.0 391.9 L 580.0 303.8 L 660.0 303.8 L 740.0 215.7 L 820.0 127.6" fill="none" stroke="#DC2626" stroke-width="2"/>
-  <path d="M 180.0 127.6 L 260.0 461.5 L 340.0 461.5 L 420.0 465.2 L 500.0 472.6 L 580.0 476.3 L 660.0 480.0 L 740.0 480.0 L 820.0 480.0" fill="none" stroke="#16A34A" stroke-width="2"/>
-  <circle cx="340.0" cy="480.0" r="5" fill="#B91C1C"/>
-  <circle cx="820.0" cy="480.0" r="5" fill="#15803D"/>
+  <path d="M 180.0 127.6 L 260.0 461.5 L 340.0 461.5 L 420.0 428.1 L 500.0 435.5 L 580.0 402.1 L 660.0 405.8 L 740.0 368.7 L 820.0 331.6" fill="none" stroke="#DC2626" stroke-width="2"/>
+  <path d="M 180.0 127.6 L 260.0 461.5 L 340.0 461.5 L 420.0 464.8 L 500.0 472.2 L 580.0 475.6 L 660.0 479.3 L 740.0 478.9 L 820.0 478.5" fill="none" stroke="#16A34A" stroke-width="2"/>
+  <circle cx="340.0" cy="461.5" r="5" fill="#B91C1C"/>
+  <circle cx="660.0" cy="479.3" r="5" fill="#15803D"/>
   <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#DC2626" stroke-width="2"/>
-  <text x="130.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">漏报代价（×10，归一化）</text>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">漏报贵（fp=1, fn=10，归一化）</text>
   <line x1="280.0" y1="516.0" x2="302.0" y2="516.0" stroke="#16A34A" stroke-width="2"/>
-  <text x="310.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">误报代价（×10，归一化）</text>
-  <text x="100.0" y="548.0" text-anchor="start" font-size="12" fill="#5A6172">漏报贵（fn×10）：0.1~0.3 代价都是 0；取较高阈值 0.3，顺带减少误报。</text>
-  <text x="100.0" y="570.0" text-anchor="start" font-size="12" fill="#5A6172">误报贵（fp×10）：0.7~0.9 代价都是 0；取最高阈值 0.9。两条线最高分别 40 与 950，所以各自归一化。</text>
+  <text x="310.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">误报贵（fp=10, fn=1，归一化）</text>
+  <text x="100.0" y="548.0" text-anchor="start" font-size="12" fill="#5A6172">漏报贵（fp=1, fn=10）：0.2~0.3 总代价都是 5；取较高阈值 0.3，顺带减少误报。</text>
+  <text x="100.0" y="570.0" text-anchor="start" font-size="12" fill="#5A6172">误报贵（fp=10, fn=1）：0.7 总代价最低（2）。两条线最高分别 95 与 950，所以各自归一化。</text>
 </svg>

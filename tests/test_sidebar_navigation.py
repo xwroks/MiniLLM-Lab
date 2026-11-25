@@ -10,12 +10,12 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-V1_SITE = ROOT / "docs" / "v1" / "site"
+SITE = ROOT / "docs" / "v2" / "site"
 BUILD_SITE = ROOT / "docs" / "build" / "site"
 
 
-def test_v1_sidebar_has_anchor_and_scroll_guards():
-    page = (V1_SITE / "ch40.html").read_text(encoding="utf-8")
+def test_sidebar_has_anchor_and_scroll_guards():
+    page = (SITE / "ch40.html").read_text(encoding="utf-8")
     assert 'href="ch40.html#ch40"' in page, "侧栏链接必须带章节锚点"
     assert 'id="ch40"' in page, "章节容器必须提供同名锚点"
     assert "scrollRestoration" in page, "必须关闭浏览器滚动位置恢复"
@@ -26,11 +26,11 @@ def test_v1_sidebar_has_anchor_and_scroll_guards():
     assert "isReload" in page, "只在刷新时恢复位置"
     assert "preventDefault" in page, "同页点击当前章节时必须显式处理"
 
-    css = (ROOT / "docs" / "v1" / "v1.css").read_text(encoding="utf-8")
-    brand_rule = re.search(r"\.v1-brand\s*\{([^}]*)\}", css)
-    assert brand_rule, "缺少 .v1-brand 样式"
+    css = (ROOT / "docs" / "v2" / "tutorial.css").read_text(encoding="utf-8")
+    brand_rule = re.search(r"\.tut-brand\s*\{([^}]*)\}", css)
+    assert brand_rule, "缺少 .tut-brand 样式"
     assert "position: sticky" in brand_rule.group(1), "品牌栏必须吸顶"
-    assert ".v1-group.is-clipped" in css, "缺少截断分组标题的隐藏样式"
+    assert ".tut-group.is-clipped" in css, "缺少截断分组标题的隐藏样式"
 
 
 def test_build_course_sidebar_has_anchor_and_scroll_guards():

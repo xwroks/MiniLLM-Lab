@@ -1,0 +1,95 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="100%" role="img" aria-label="两个头的 4×4 注意力权重矩阵：头 0 多数看前一个词，头 1 多数看句首「它」" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>两个头：同一句话，不同的注意力分布</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="520" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">两个头：同一句话，不同的注意力分布</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">同一句「它 太 累 了」：头 0 多数位置看前一个词，头 1 每个位置都主要看句首「它」</text>
+  <text x="278.0" y="94.0" text-anchor="middle" font-size="14" fill="#1A1F2E" font-weight="700">头 0：大多看前一个词</text>
+  <text x="197.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">它</text>
+  <text x="251.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">太</text>
+  <text x="305.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">累</text>
+  <text x="359.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">了</text>
+  <text x="158.0" y="151.0" text-anchor="end" font-size="12" fill="#5A6172">它</text>
+  <rect x="170.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="151.0" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">1.00</text>
+  <rect x="224.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="151.0" text-anchor="middle" font-size="12" fill="#1A1F2E">≈0</text>
+  <rect x="278.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="151.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="332.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="151.0" text-anchor="middle" font-size="12" fill="#1A1F2E">≈0</text>
+  <text x="158.0" y="205.0" text-anchor="end" font-size="12" fill="#5A6172">太</text>
+  <rect x="170.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="205.0" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">1.00</text>
+  <rect x="224.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="205.0" text-anchor="middle" font-size="12" fill="#1A1F2E">≈0</text>
+  <rect x="278.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="205.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="332.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="205.0" text-anchor="middle" font-size="12" fill="#1A1F2E">≈0</text>
+  <text x="158.0" y="259.0" text-anchor="end" font-size="12" fill="#5A6172">累</text>
+  <rect x="170.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="259.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="224.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#4F46E5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="259.0" text-anchor="middle" font-size="12" fill="#FFFFFF">0.69</text>
+  <rect x="278.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="259.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="332.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#A5B4FC" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="259.0" text-anchor="middle" font-size="12" fill="#1A1F2E">0.31</text>
+  <text x="158.0" y="313.0" text-anchor="end" font-size="12" fill="#5A6172">了</text>
+  <rect x="170.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="313.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="224.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="313.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="278.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="313.0" text-anchor="middle" font-size="12" fill="#FFFFFF" font-weight="700">1.00</text>
+  <rect x="332.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="313.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <text x="718.0" y="94.0" text-anchor="middle" font-size="14" fill="#1A1F2E" font-weight="700">头 1：大多看句首「它」</text>
+  <text x="637.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">它</text>
+  <text x="691.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">太</text>
+  <text x="745.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">累</text>
+  <text x="799.0" y="114.0" text-anchor="middle" font-size="12" fill="#5A6172">了</text>
+  <text x="598.0" y="151.0" text-anchor="end" font-size="12" fill="#5A6172">它</text>
+  <rect x="610.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="151.0" text-anchor="middle" font-size="12" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="151.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="151.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="151.0" text-anchor="middle" font-size="12" fill="#1A1F2E">0.03</text>
+  <text x="598.0" y="205.0" text-anchor="end" font-size="12" fill="#5A6172">太</text>
+  <rect x="610.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="205.0" text-anchor="middle" font-size="12" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="205.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="205.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="205.0" text-anchor="middle" font-size="12" fill="#1A1F2E">0.03</text>
+  <text x="598.0" y="259.0" text-anchor="end" font-size="12" fill="#5A6172">累</text>
+  <rect x="610.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="259.0" text-anchor="middle" font-size="12" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="259.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="259.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="259.0" text-anchor="middle" font-size="12" fill="#1A1F2E">0.03</text>
+  <text x="598.0" y="313.0" text-anchor="end" font-size="12" fill="#5A6172">了</text>
+  <rect x="610.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="313.0" text-anchor="middle" font-size="12" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="313.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="313.0" text-anchor="middle" font-size="12" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="313.0" text-anchor="middle" font-size="12" fill="#1A1F2E">0.03</text>
+  <text x="170.0" y="370.0" text-anchor="start" font-size="12" fill="#B91C1C">「累」这一行：0.686 给「太」，0.314 给「了」</text>
+  <text x="170.0" y="392.0" text-anchor="start" font-size="12" fill="#5A6172">所以头 0 不是严格的「只看前一个词」</text>
+  <text x="610.0" y="370.0" text-anchor="start" font-size="12" fill="#15803D">每一行：约 0.969 给「它」，0.031 给「了」</text>
+  <text x="610.0" y="392.0" text-anchor="start" font-size="12" fill="#5A6172">头 1 的偏好是实验注入的，不是训练必然结果</text>
+  <text x="100.0" y="450.0" text-anchor="start" font-size="12" fill="#5A6172">数据来自 labs/19_multihead_attention.py 的 chart_data()：2 个头、每头 4 维，权重和为 1。</text>
+  <text x="100.0" y="472.0" text-anchor="start" font-size="12" fill="#5A6172">颜色越深表示权重越大；实验人为注入了「头 0 看前一个词、头 1 看句首」的偏好，真实模型需要训练且分工不保证这么整齐。</text>
+</svg>

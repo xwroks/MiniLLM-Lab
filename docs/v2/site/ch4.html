@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯度与梯度下降 · MiniLLM-Lab 教程</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch4">
+<div class="tut-layout">
+<aside class="tut-sidebar">
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.2 · 代码版：1.26.125</span></a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">03</span>矩阵与线性变换</a>
+<a class="active" data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">04</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">05</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">10</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">11</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">12</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">13</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">14</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">15</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">16</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">17</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">18</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">19</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">20</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">21</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">22</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">23</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">24</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">25</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">26</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">27</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">28</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">29</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">30</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">31</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">32</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">33</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">34</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">35</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">36</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">37</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">38</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">39</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">40</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">41</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">42</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">43</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">44</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">45</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">46</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">47</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">48</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch4"><div class="chapter-header"><span class="chapter-num">04 · 数学基础</span><h1>梯度与梯度下降</h1><p class="chapter-subtitle">蒙眼下山，怎样找到最低点</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span>⏱ 30 分钟</span><span>前置：<a href="ch3.html">矩阵与线性变换</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清梯度指向哪个方向，以及更新时为什么减去梯度</li><li>能根据 loss 曲线判断学习率是过大、过小还是合适</li><li>能手算一步 w ← w − lr × dL/dw</li></ul></div><div class="callout callout-tip">
+<div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="basics.html#basic4">基础卷 4：梯度与优化器</a>，理解「沿最陡下坡走一步」再回来。</p>
+        </div>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="梯度下降在 y=x² 上的实际轨迹：起点 x=3，学习率 0.2，沿负梯度方向走 10 步后 x 约为 0.018，接近最低点 0">
+  <title>梯度下降轨迹：y=x²，lr=0.2，共 10 步</title>
+  <style>
+    @keyframes ch4-trace { 0% { stroke-dashoffset: 0; stroke: #F59E0B; } 92% { stroke-dashoffset: -83; stroke: #F59E0B; } 100% { stroke-dashoffset: -90; stroke: transparent; } }
+    @keyframes ch4-final { 0%, 100% { fill: #22C55E; } 45% { fill: #166534; } }
+    .ch4-trace { stroke: transparent; stroke-width: 5; stroke-dasharray: 10 90; animation: ch4-trace 4s linear 1 both; }
+    .ch4-final { animation: ch4-final 0.8s ease-out 3.9s 1 both; }
+    @media (prefers-reduced-motion: reduce) {
+      .ch4-trace { display: none; }
+      .ch4-final { animation: none; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow-ch4-axis" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+  </defs>
+  <text x="40" y="30" font-size="14" font-weight="700" fill="#1A1F2E">梯度下降轨迹：y = x²，lr = 0.2，共 10 步</text>
+  <text x="40" y="52" font-size="12" fill="#5A6172">起点 x = 3；更新式 x ← x − 0.2 × 2x = 0.6x；10 步后 x ≈ 0.018（接近 0）</text>
+  <polyline points="90.0,94.0 103.8,119.8 117.5,144.5 131.2,168.1 145.0,190.6 158.8,212.0 172.5,232.2 186.2,251.5 200.0,269.6 213.8,286.6 227.5,302.5 241.2,317.3 255.0,331.0 268.8,343.6 282.5,355.1 296.2,365.6 310.0,374.9 323.8,383.1 337.5,390.2 351.2,396.3 365.0,401.2 378.8,405.1 392.5,407.8 406.2,409.5 420.0,410.0 433.8,409.5 447.5,407.8 461.2,405.1 475.0,401.2 488.8,396.3 502.5,390.2 516.2,383.1 530.0,374.9 543.8,365.6 557.5,355.1 571.2,343.6 585.0,331.0 598.8,317.3 612.5,302.5 626.2,286.6 640.0,269.6 653.8,251.5 667.5,232.2 681.2,212.0 695.0,190.6 708.8,168.1 722.5,144.5 736.2,119.8 750.0,94.0" fill="none" stroke="#5A6172" stroke-width="1.5"/>
+  <line x1="78" y1="410" x2="790" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch4-axis)" data-fixed="true"/>
+  <line x1="90" y1="410" x2="90" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch4-axis)" data-fixed="true"/>
+  <line x1="90" y1="410" x2="90" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="200" y1="410" x2="200" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="310" y1="410" x2="310" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="420" y1="410" x2="420" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="530" y1="410" x2="530" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="640" y1="410" x2="640" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="750" y1="410" x2="750" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="410" x2="90" y2="410" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="304.7" x2="90" y2="304.7" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="199.4" x2="90" y2="199.4" stroke="#5A6172" stroke-width="1"/>
+  <line x1="84" y1="94" x2="90" y2="94" stroke="#5A6172" stroke-width="1"/>
+  <text x="90" y="452" text-anchor="middle" font-size="12" fill="#5A6172">−3</text>
+  <text x="200" y="452" text-anchor="middle" font-size="12" fill="#5A6172">−2</text>
+  <text x="310" y="452" text-anchor="middle" font-size="12" fill="#5A6172">−1</text>
+  <text x="420" y="452" text-anchor="middle" font-size="12" fill="#5A6172">0</text>
+  <text x="530" y="452" text-anchor="middle" font-size="12" fill="#5A6172">1</text>
+  <text x="640" y="452" text-anchor="middle" font-size="12" fill="#5A6172">2</text>
+  <text x="750" y="452" text-anchor="middle" font-size="12" fill="#5A6172">3</text>
+  <text x="78" y="414" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <text x="78" y="308.7" text-anchor="end" font-size="12" fill="#5A6172">3</text>
+  <text x="78" y="203.4" text-anchor="end" font-size="12" fill="#5A6172">6</text>
+  <text x="78" y="98" text-anchor="end" font-size="12" fill="#5A6172">9</text>
+  <text x="790" y="474" text-anchor="end" font-size="12" fill="#5A6172">参数 x →</text>
+  <text x="58" y="240" text-anchor="middle" font-size="12" fill="#5A6172" transform="rotate(-90 58 240)">Loss = x²</text>
+  <line x1="750.0" y1="94.0" x2="618.0" y2="296.2" stroke="#3B82F6" stroke-width="2.5"/>
+  <polygon points="618.0,296.2 620.4,283.4 628.8,288.9" fill="#3B82F6"/>
+  <line x1="618.0" y1="296.2" x2="538.8" y2="369.0" stroke="#3B82F6" stroke-width="2.5"/>
+  <polygon points="538.8,369.0 544.3,357.2 551.0,364.6" fill="#3B82F6"/>
+  <line x1="538.8" y1="369.0" x2="491.3" y2="395.3" stroke="#3B82F6" stroke-width="2.5"/>
+  <polygon points="491.3,395.3 499.4,385.1 504.2,393.9" fill="#3B82F6"/>
+  <line x1="491.3" y1="395.3" x2="462.8" y2="404.7" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="462.8" y1="404.7" x2="445.7" y2="408.1" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="445.7" y1="408.1" x2="435.4" y2="409.3" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="435.4" y1="409.3" x2="429.2" y2="409.8" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="429.2" y1="409.8" x2="425.5" y2="409.9" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="425.5" y1="409.9" x2="423.3" y2="410.0" stroke="#3B82F6" stroke-width="2"/>
+  <line x1="423.3" y1="410.0" x2="422.0" y2="410.0" stroke="#3B82F6" stroke-width="2"/>
+  <path class="ch4-trace" d="M750 94 L618 296.2 L538.8 369 L491.3 395.3 L462.8 404.7 L445.7 408.1 L435.4 409.3 L429.2 409.8 L425.5 409.9 L423.3 410 L422 410" pathLength="100" fill="none"/>
+  <circle cx="750.0" cy="94.0" r="6" fill="#3B82F6"/>
+  <circle cx="618.0" cy="296.2" r="3.5" fill="#3B82F6"/>
+  <circle cx="538.8" cy="369.0" r="3.5" fill="#3B82F6"/>
+  <circle cx="491.3" cy="395.3" r="3.5" fill="#3B82F6"/>
+  <circle cx="462.8" cy="404.7" r="3.5" fill="#3B82F6"/>
+  <circle cx="445.7" cy="408.1" r="3.5" fill="#3B82F6"/>
+  <circle cx="435.4" cy="409.3" r="3.5" fill="#3B82F6"/>
+  <circle cx="429.2" cy="409.8" r="3.5" fill="#3B82F6"/>
+  <circle cx="425.5" cy="409.9" r="3.5" fill="#3B82F6"/>
+  <circle cx="423.3" cy="410.0" r="3.5" fill="#3B82F6"/>
+  <circle class="ch4-final" cx="422.0" cy="410.0" r="6" fill="#22C55E"/>
+  <text x="738" y="82" text-anchor="end" font-size="12" fill="#1D4ED8">起点：x = 3，Loss = 9</text>
+  <text x="600" y="286" text-anchor="end" font-size="12" fill="#1D4ED8">第 1 步 x = 1.8</text>
+  <text x="515" y="352" text-anchor="end" font-size="12" fill="#1D4ED8">第 2 步 x = 1.08</text>
+  <text x="479" y="390" text-anchor="end" font-size="12" fill="#1D4ED8">第 3 步 x = 0.648</text>
+  <text x="408" y="432" text-anchor="end" font-size="12" fill="#15803D">第 10 步：x ≈ 0.018，接近 0</text>
+</svg>
+          <p class="figure-caption"><strong>图 4-1</strong> 梯度下降在 y=x² 上的实际轨迹：图中取 lr=0.2、10 步；橙黄亮段沿轨迹从起点移向最低点，帮助读者看下降方向；开启“减少动态效果”时动画关闭，轨迹保持静态显示。正文手算例取 lr=0.1，更新式相同，只是步长不同。</p>
+        </div>
+<h3>开场问题</h3>
+<p>神经网络训练的目标，是让「预测错误」（损失函数）尽可能小。假设损失函数是一个山谷，我们站在山坡上的某个位置，蒙着眼睛，怎么才能走到山谷的最低点？</p>
+<h3>最小方案：随机乱走</h3>
+<p>最朴素的想法：随便选一个方向走一步，如果变低了就继续，变高了就退回来换个方向。但这效率太低了——如果山谷有 100 万个参数维度，随机乱走可能要走几亿步才能到谷底。</p>
+<h3>发现不足：随机方向效率太低</h3>
+<p>随机乱走的问题在于：我们没有利用「山坡的形状」信息。其实，我们虽然蒙着眼睛，但能用脚感觉到脚下的坡度——哪个方向是上坡，哪个方向是下坡。如果能知道最陡的下坡方向，直接往那个方向走，效率会高得多。</p>
+<h3>迭代：梯度就是最陡的上坡方向</h3>
+<p><strong>梯度</strong>（Gradient）就是函数在某点的「最陡上坡方向」。它是一个向量，每个分量是函数对对应参数的偏导数。梯度指向函数值增长最快的方向。</p>
+<p>既然梯度指向上坡，那<strong>梯度的反方向</strong>就是最陡的下坡方向。要让损失变小，就往梯度的反方向走一步。这就是<strong>梯度下降（Gradient Descent）</strong>。</p>
+<div class="callout callout-tip">
+<div class="callout-title">用 y=x² 走一遍</div>
+          <p style="margin:0 0 8px">假设损失函数是 y=x²，最低点在 x=0。我们站在 x=3 的位置。</p>
+          <p style="margin:0 0 8px">梯度（导数）= 2x = 6，指向上坡（x增大的方向）。</p>
+          <p style="margin:0 0 8px">往反方向走一步：x_new = x - 学习率 × 梯度 = 3 - 0.1×6 = 2.4</p>
+          <p style="margin:0">再算梯度=4.8，再走一步：x=2.4-0.1×4.8=1.92……一步步接近0。</p>
+        </div>
+<h3>梯度下降三步</h3>
+<p><strong>第一步</strong>：算出当前位置的梯度（每个参数的偏导数）。</p>
+<p><strong>第二步</strong>：沿梯度反方向走一步，步长 = 学习率 × 梯度。</p>
+<p><strong>第三步</strong>：重复，直到走到山谷最低点。</p>
+<h3>学习率：一步该迈多大</h3>
+<p>步长由<strong>学习率</strong>（Learning Rate）控制。这是训练中最重要的超参数之一：</p>
+<ul>
+<li><strong>学习率太小</strong>：走得慢，需要很多步才能收敛，训练时间长。</li>
+<li><strong>学习率太大</strong>：容易跳过最低点，甚至在山谷两边来回跳，最终发散（越走越高）。</li>
+</ul>
+<p>实际训练中常用<strong>学习率调度</strong>：先 Warmup（从0慢慢增大，避免初期梯度不稳定），再 Cosine Decay（按余弦曲线缓慢下降，快到谷底时步长变小）。类比开车：起步慢加速，快到目的地慢刹车。</p>
+<h3>从 SGD 到 Adam：优化器的演化</h3>
+<p>最朴素的梯度下降叫 SGD（随机梯度下降），每次只用一小批数据算梯度。但 SGD 有问题：在「平缓的山谷」里走得慢，在「陡峭的峡谷」里容易震荡。</p>
+<p>于是人们发明了各种优化器：</p>
+<ul>
+<li><strong>Momentum（动量）</strong>：给梯度加一个「惯性」，之前的梯度方向会影响当前步，减少震荡，加速收敛。像球从山坡滚下来，越滚越快。</li>
+<li><strong>Adam</strong>：结合了 Momentum（一阶矩）和梯度平方的移动平均（二阶矩），自动为每个参数调整学习率。是目前最常用的优化器，大模型训练几乎都用 AdamW（Adam + 权重衰减）。</li>
+</ul>
+<h3>真实模型中的梯度下降</h3>
+<p>真实模型有几百万个参数，流程是：前向传播算 loss → 反向传播算每个参数的梯度（见 <a href="ch9.html">第 9 章 反向传播</a>）→ 优化器更新参数。你不需要手算梯度，PyTorch 的 <code>backward()</code> 会自动算好。</p>
+<h2>总结</h2>
+<p>从「蒙眼怎么下山」出发，我们发现随机乱走效率低，于是利用坡度信息——梯度。梯度指向上坡，反方向就是下坡，往那边走就是梯度下降。学习率控制步长，优化器（Adam等）让走法更聪明。这就是神经网络训练的核心算法。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：亲手演示梯度下降
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/03_gradient.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 y=x² 亲手演示梯度下降，对比学习率太大和太小的区别。</p>
+        </div>
+<h3>代码精读：03_gradient.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># 标记需要算梯度</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span>  <span class="c1"># 前向：y = x²</span>
+<span class="n">y</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>  <span class="c1"># 反向：自动算 dy/dx</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">grad</span><span class="p">)</span>  <span class="c1"># 梯度 = 2x = 6.0</span>
+
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+    <span class="n">x</span> <span class="o">-=</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">x</span><span class="o">.</span><span class="n">grad</span>  <span class="c1"># 梯度下降：往梯度反方向走</span>
+<span class="n">x</span><span class="o">.</span><span class="n">grad</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>  <span class="c1"># 清空梯度，避免下一步累加</span></code></pre>
+</div><p><code>requires_grad=True</code> 告诉 PyTorch 跟踪这个变量，<code>.backward()</code> 自动用链式法则算梯度，<code>x.grad</code> 就是算好的梯度值。更新参数时用 <code>torch.no_grad()</code> 暂停梯度记录，更新后必须 <code>x.grad.zero_()</code>，否则下一步的梯度会累加。</p>
+<div class="code-ref">对应代码：labs/03_gradient.py</div>
+<figure class="chart-figure" data-chart="gradient-descent" data-fallback="diagrams/gradient-descent.svg">
+  <div class="chart-stage" role="img" aria-label="梯度下降动画"></div>
+  <noscript><img src="diagrams/gradient-descent.svg" alt="梯度下降动画"></noscript>
+  <figcaption>图 4-2　同一个起点 x=3：lr=0.05 十步后 x≈1.05、下降缓慢，lr=0.2 稳定收敛，lr=0.9 在谷底两侧来回跳。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">steps</th><td>10</td></tr></tbody></table><table><caption>curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>-3</td><td>9</td></tr><tr><td>-2.95</td><td>8.7025</td></tr><tr><td>-2.9</td><td>8.41</td></tr><tr><td>-2.85</td><td>8.1225</td></tr><tr><td>-2.8</td><td>7.84</td></tr><tr><td>-2.75</td><td>7.5625</td></tr><tr><td>-2.7</td><td>7.29</td></tr><tr><td>-2.65</td><td>7.0225</td></tr><tr><td>-2.6</td><td>6.76</td></tr><tr><td>-2.55</td><td>6.5025</td></tr><tr><td>-2.5</td><td>6.25</td></tr><tr><td>-2.45</td><td>6.0025</td></tr><tr><td>-2.4</td><td>5.76</td></tr><tr><td>-2.35</td><td>5.5225</td></tr><tr><td>-2.3</td><td>5.29</td></tr><tr><td>-2.25</td><td>5.0625</td></tr><tr><td>-2.2</td><td>4.84</td></tr><tr><td>-2.15</td><td>4.6225</td></tr><tr><td>-2.1</td><td>4.41</td></tr><tr><td>-2.05</td><td>4.2025</td></tr><tr><td>-2</td><td>4</td></tr><tr><td>-1.95</td><td>3.8025</td></tr><tr><td>-1.9</td><td>3.61</td></tr><tr><td>-1.85</td><td>3.4225</td></tr><tr><td>-1.8</td><td>3.24</td></tr><tr><td>-1.75</td><td>3.0625</td></tr><tr><td>-1.7</td><td>2.89</td></tr><tr><td>-1.65</td><td>2.7225</td></tr><tr><td>-1.6</td><td>2.56</td></tr><tr><td>-1.55</td><td>2.4025</td></tr><tr><td>-1.5</td><td>2.25</td></tr><tr><td>-1.45</td><td>2.1025</td></tr><tr><td>-1.4</td><td>1.96</td></tr><tr><td>-1.35</td><td>1.8225</td></tr><tr><td>-1.3</td><td>1.69</td></tr><tr><td>-1.25</td><td>1.5625</td></tr><tr><td>-1.2</td><td>1.44</td></tr><tr><td>-1.15</td><td>1.3225</td></tr><tr><td>-1.1</td><td>1.21</td></tr><tr><td>-1.05</td><td>1.1025</td></tr><tr><td>-1</td><td>1</td></tr><tr><td>-0.95</td><td>0.9025</td></tr><tr><td>-0.9</td><td>0.81</td></tr><tr><td>-0.85</td><td>0.7225</td></tr><tr><td>-0.8</td><td>0.64</td></tr><tr><td>-0.75</td><td>0.5625</td></tr><tr><td>-0.7</td><td>0.49</td></tr><tr><td>-0.65</td><td>0.4225</td></tr><tr><td>-0.6</td><td>0.36</td></tr><tr><td>-0.55</td><td>0.3025</td></tr><tr><td>-0.5</td><td>0.25</td></tr><tr><td>-0.45</td><td>0.2025</td></tr><tr><td>-0.4</td><td>0.16</td></tr><tr><td>-0.35</td><td>0.1225</td></tr><tr><td>-0.3</td><td>0.09</td></tr><tr><td>-0.25</td><td>0.0625</td></tr><tr><td>-0.2</td><td>0.04</td></tr><tr><td>-0.15</td><td>0.0225</td></tr><tr><td>-0.1</td><td>0.01</td></tr><tr><td>-0.05</td><td>0.0025</td></tr><tr><td>0</td><td>0</td></tr><tr><td>0.05</td><td>0.0025</td></tr><tr><td>0.1</td><td>0.01</td></tr><tr><td>0.15</td><td>0.0225</td></tr><tr><td>0.2</td><td>0.04</td></tr><tr><td>0.25</td><td>0.0625</td></tr><tr><td>0.3</td><td>0.09</td></tr><tr><td>0.35</td><td>0.1225</td></tr><tr><td>0.4</td><td>0.16</td></tr><tr><td>0.45</td><td>0.2025</td></tr><tr><td>0.5</td><td>0.25</td></tr><tr><td>0.55</td><td>0.3025</td></tr><tr><td>0.6</td><td>0.36</td></tr><tr><td>0.65</td><td>0.4225</td></tr><tr><td>0.7</td><td>0.49</td></tr><tr><td>0.75</td><td>0.5625</td></tr><tr><td>0.8</td><td>0.64</td></tr><tr><td>0.85</td><td>0.7225</td></tr><tr><td>0.9</td><td>0.81</td></tr><tr><td>0.95</td><td>0.9025</td></tr><tr><td>1</td><td>1</td></tr><tr><td>1.05</td><td>1.1025</td></tr><tr><td>1.1</td><td>1.21</td></tr><tr><td>1.15</td><td>1.3225</td></tr><tr><td>1.2</td><td>1.44</td></tr><tr><td>1.25</td><td>1.5625</td></tr><tr><td>1.3</td><td>1.69</td></tr><tr><td>1.35</td><td>1.8225</td></tr><tr><td>1.4</td><td>1.96</td></tr><tr><td>1.45</td><td>2.1025</td></tr><tr><td>1.5</td><td>2.25</td></tr><tr><td>1.55</td><td>2.4025</td></tr><tr><td>1.6</td><td>2.56</td></tr><tr><td>1.65</td><td>2.7225</td></tr><tr><td>1.7</td><td>2.89</td></tr><tr><td>1.75</td><td>3.0625</td></tr><tr><td>1.8</td><td>3.24</td></tr><tr><td>1.85</td><td>3.4225</td></tr><tr><td>1.9</td><td>3.61</td></tr><tr><td>1.95</td><td>3.8025</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2.05</td><td>4.2025</td></tr><tr><td>2.1</td><td>4.41</td></tr><tr><td>2.15</td><td>4.6225</td></tr><tr><td>2.2</td><td>4.84</td></tr><tr><td>2.25</td><td>5.0625</td></tr><tr><td>2.3</td><td>5.29</td></tr><tr><td>2.35</td><td>5.5225</td></tr><tr><td>2.4</td><td>5.76</td></tr><tr><td>2.45</td><td>6.0025</td></tr><tr><td>2.5</td><td>6.25</td></tr><tr><td>2.55</td><td>6.5025</td></tr><tr><td>2.6</td><td>6.76</td></tr><tr><td>2.65</td><td>7.0225</td></tr><tr><td>2.7</td><td>7.29</td></tr><tr><td>2.75</td><td>7.5625</td></tr><tr><td>2.8</td><td>7.84</td></tr><tr><td>2.85</td><td>8.1225</td></tr><tr><td>2.9</td><td>8.41</td></tr><tr><td>2.95</td><td>8.7025</td></tr><tr><td>3</td><td>9</td></tr></tbody></table></details></figure>
+<p><a href="demos/gradient.html">打开梯度下降演示 →</a></p>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/03_gradient.py
+uv run python labs/22_optimizers.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比学习率、SGD/Momentum/Adam 的收敛差异。</p>
+        </div>
+<figure class="chart-figure" data-chart="optimizer-comparison" data-fallback="diagrams/optimizer-comparison.svg">
+  <div class="chart-stage" role="img" aria-label="狭长山谷上 SGD、Momentum、Adam 三条优化轨迹的三维对比"></div>
+  <noscript><img src="diagrams/optimizer-comparison.svg" alt="同一个起点，三种走法：SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比"></noscript>
+  <figcaption>图 4-3　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。Momentum 在陡峭方向来回过冲，SGD 稳定下降，Adam 自适应步长收敛最快。</figcaption>
+</figure>
+<h2>常见错误</h2>
+<ul>
+<li><strong>忘记 <code>zero_grad()</code></strong>。PyTorch 默认累加梯度，不清零等于悄悄放大了学习率。</li>
+<li><strong>把学习率当成「越大越快」</strong>。过大会震荡甚至发散，过小则看起来完全没在学。</li>
+<li><strong>梯度方向搞反</strong>。梯度指向上坡，更新必须减去它；写成加法会让 loss 稳定上升。</li>
+<li><strong>只看 loss 不看参数</strong>。loss 看似平缓，参数可能已经在爆；要同时看梯度范数。</li>
+<li><strong>一次在全量数据上算梯度</strong>。显存和时间都难以承受，小批量才是常规做法。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能说清梯度指向哪个方向，以及为什么更新要减去梯度；</li>
+<li>[ ] 能手算一步 <code>w ← w − lr × dL/dw</code>，并预测 loss 变大还是变小；</li>
+<li>[ ] 能说出学习率过大、过小各自的 loss 曲线形状；</li>
+<li>[ ] 能解释 momentum 和 Adam 各自在解决什么问题；</li>
+<li>[ ] 能跑通 <code>labs/03_gradient.py</code>，并解释不同学习率下轨迹的差异。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch4">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>学习率太大和太小分别会发生什么？</li>
+            <li>梯度指向 loss 上升最快的方向，为什么参数更新要减去梯度？</li>
+          <li>运行 <code>labs/03_gradient.py</code>，把目标函数从 y=x² 改成 y=(x-2)²（最小值移到 x=2），重新跑三段实验，记录 x 最终停在哪个值，并解释梯度公式变成了什么。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>太大容易震荡甚至发散；太小收敛很慢，可能很久走不到谷底。</li>
+              <li>因为我们要让 loss 下降，所以沿负梯度方向走：w ← w − lr × dL/dw。</li>
+              <li>梯度变成 dy/dx = 2(x-2)，最小值在 x=2；三段实验的 x 都会向 2 靠近（学习率 0.9 时在 2 两侧震荡）。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="tut-pager">
+<a href="ch3.html">← 03 矩阵与线性变换</a>
+<a href="ch5.html">05 概率与交叉熵 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

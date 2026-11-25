@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>概率与交叉熵 · MiniLLM-Lab 教程</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch5">
+<div class="tut-layout">
+<aside class="tut-sidebar">
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.2 · 代码版：1.26.125</span></a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">03</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">04</span>梯度与梯度下降</a>
+<a class="active" data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">05</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">06</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">07</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">08</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">09</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">10</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">11</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">12</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">13</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">14</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">15</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">16</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">17</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">18</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">19</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">20</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">21</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">22</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">23</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">24</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">25</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">26</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">27</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">28</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">29</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">30</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">31</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">32</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">33</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">34</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">35</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">36</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">37</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">38</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">39</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">40</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">41</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">42</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">43</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">44</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">45</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">46</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">47</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">48</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch5"><div class="chapter-header"><span class="chapter-num">05 · 数学基础</span><h1>概率与交叉熵</h1><p class="chapter-subtitle">模型输出为什么能当概率</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span>⏱ 25 分钟</span><span>前置：<a href="ch4.html">梯度与梯度下降</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 softmax 和交叉熵公式，并说清正确类概率越低 loss 为什么越大</li><li>知道 softmax 为什么要先减去最大值</li><li>能说清温度 T 如何改变概率分布</li></ul></div><div class="callout callout-tip">
+<div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="basics.html#basic5">基础卷 5：概率与熵</a> 和 <a href="basics.html#basic6">基础卷 6：Softmax</a>，补一下概率直觉再回来。</p>
+        </div>
+<figure class="chart-figure" data-chart="softmax-crossentropy" data-fallback="diagrams/softmax-crossentropy.svg">
+  <div class="chart-stage" role="img" aria-label="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></div>
+  <noscript><img src="diagrams/softmax-crossentropy.svg" alt="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></noscript>
+  <figcaption>图 5-1　logits 经 softmax 变成和为 1 的概率，再取正确类的概率算交叉熵 −log p：0.6381 对应 0.4493 的损失。本图用 labs/18_softmax.py 的四词 logits=[2.0, 1.0, 0.1, −1.0] 演示；下方代码精读用 labs/04_probability.py 的另一组五词 logits，数字不同但计算方式相同。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">cross_entropy</th><td>0.449313</td></tr><tr><th scope="row">max_entropy</th><td>1.38629</td></tr><tr><th scope="row">target</th><td>0</td></tr><tr><th scope="row">top_prob</th><td>0.638066</td></tr></tbody></table></details></figure>
+<h3>开场问题</h3>
+<p>大模型预测下一个词时，输出的不是「一个词」，而是词表里每个词的一个分数。这些分数有大有小，可能是负数，加起来也不等于1。但我们常说「模型认为下一个词是『苹果』的概率是30%」——分数是怎么变成概率的？「预测错了」又怎么变成一个可以优化的数字？</p>
+<h3>最小方案：分数最高的就是答案</h3>
+<p>最朴素的想法：哪个词的分数最高，就预测哪个词。训练时，如果最高分的词是正确答案，就算对；否则就算错。</p>
+<h3>发现不足：只有「对/错」，没有「错得多离谱」</h3>
+<p>这种方案有两个问题：第一，只有对和错两种状态，无法区分「差一点就对了」和「完全离谱」——模型不知道该往哪个方向调整。第二，不可导——「选最高分」这个操作无法用梯度下降优化（梯度是0或不存在）。我们需要一个平滑的、可导的指标，来衡量「预测得有多好」。</p>
+<h3>迭代第一步：Softmax 把分数变成概率</h3>
+<p><strong>Softmax</strong>把任意分数变成加起来等于1的概率。公式很简单：每个分数取指数，再除以所有指数之和。</p>
+<div class="callout callout-tip">
+<div class="callout-title">手算 Softmax</div>
+          <p style="margin:0 0 8px">假设三个词的分数是 [2.0, 1.0, 0.0]</p>
+          <p style="margin:0 0 8px">取指数：[e², e¹, e⁰] = [7.39, 2.72, 1.00]</p>
+          <p style="margin:0 0 8px">求和：7.39+2.72+1.00 = 11.11</p>
+          <p style="margin:0">概率：[7.39/11.11, 2.72/11.11, 1.00/11.11] = [66.5%, 24.5%, 9.0%]</p>
+        </div>
+<p>Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都有机会。而且指数函数会放大差距——分数差一点，概率可能差很多。这让模型更「自信」地选择正确答案。</p>
+<p><strong>数值稳定：先减去最大值。</strong> 直接算 <code>exp(z)</code> 时，logit 稍大（比如 1000）就会溢出成 <code>inf</code>。Softmax 有一个性质：给所有 logits 同时减去同一个常数，概率不变，因为分子分母都乘了同一个 <code>exp(-c)</code>。实现里通常减去最大值 <code>m = max(z)</code>，即 <code>softmax(z) = exp(z−m) / Σexp(z−m)</code>：概率完全一样，但最大的指数变成 <code>exp(0)=1</code>，不会溢出。PyTorch 的 <code>F.softmax</code> 内部已经这样处理。</p>
+<p><strong>温度：<code>softmax(z/T)</code>。</strong> 把 logits 先除以温度 T 再 softmax。T &lt; 1 时分布更尖，概率向最高分集中；T &gt; 1 时分布更平，低分项也有机会；T → 0 退化成 argmax（贪心），T → ∞ 趋近均匀分布。生成文本时调 temperature 就是在调这个锐度：低温保守、高温随机。</p>
+<h3>迭代第二步：交叉熵衡量「预测得有多好」</h3>
+<p>有了概率，怎么衡量预测得好不好？<strong>交叉熵损失</strong>（Cross-Entropy Loss）的公式很简单：<code>loss = -log(正确答案的概率)</code>。</p>
+<div class="callout callout-tip">
+<div class="callout-title">数字感受一下</div>
+          <p style="margin:0 0 8px">正确答案概率 1.0 → loss = -log(1.0) = 0（完美预测，没有损失）</p>
+          <p style="margin:0 0 8px">正确答案概率 0.5 → loss = -log(0.5) = 0.69（一般，还有提升空间）</p>
+          <p style="margin:0 0 8px">正确答案概率 0.1 → loss = -log(0.1) = 2.30（比较差）</p>
+          <p style="margin:0">正确答案概率 0.01 → loss = -log(0.01) = 4.61（非常差，需要大幅调整）</p>
+        </div>
+<p>交叉熵的直觉：模型对正确答案越有信心（概率越高），损失越小；越没信心，损失越大。而且 -log 函数在概率接近0时会急剧增大，给模型强烈的信号「你错得很离谱，赶紧改」。</p>
+<h3>为什么用交叉熵而不是其他指标</h3>
+<p>交叉熵不是随便选的，它有深刻的概率论基础。从最大似然估计出发：我们希望模型分配给正确答案的概率最大，等价于最小化 -log(正确答案概率)。这就是交叉熵。它天然适合分类问题，而且梯度形式简单（预测概率 - 真实概率），计算高效。</p>
+<h3>从频率到概率：一个历史脉络</h3>
+<p>最早人们用「频率」来估计概率——抛硬币100次，正面60次，就说正面概率是0.6。但语言模型不可能把所有句子都数一遍（组合太多了），于是用模型来「估计」概率。Softmax把模型输出变成合理的概率分布，交叉熵衡量这个分布和真实分布的差距。训练就是不断缩小这个差距。</p>
+<h2>总结</h2>
+<p>从「分数怎么变成概率」和「怎么衡量预测好坏」出发，我们发明了 Softmax（把分数变成概率）和交叉熵（衡量预测和真实的差距）。大模型的训练目标就是最小化交叉熵——让模型给正确答案分配尽可能高的概率。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：手算 Softmax 和交叉熵
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/04_probability.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算 Softmax 和交叉熵，对比好预测和差预测的损失。</p>
+        </div>
+<h3>代码精读：04_probability.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">2.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">])</span>  <span class="c1"># 模型原始输出</span>
+<span class="n">probs</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># 分数变概率，总和=1</span>
+
+<span class="n">target</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>  <span class="c1"># 正确答案「吃」的索引</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">target</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span></code></pre>
+</div><p><code>F.softmax</code> 把任意分数变成概率（0-1之间，总和=1）；<code>F.cross_entropy</code> 要求输入形状是 <code>(batch, 类别数)</code>，所以单样本要 <code>unsqueeze(0)</code> 补一个 batch 维。它先把 logits 做 softmax，再取正确答案的 <code>-log p</code>——正确答案概率越低，loss 越大。</p>
+<div class="code-ref">对应代码：labs/04_probability.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/04_probability.py
+uv run python labs/18_softmax.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看温度表里的熵与交叉熵怎么随温度变化，再对比贪心与采样两种解码结果。</p>
+        </div>
+<figure class="chart-figure" data-chart="softmax-temperature" data-fallback="diagrams/softmax-temperature.svg">
+  <div class="chart-stage" role="img" aria-label="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></div>
+  <noscript><img src="diagrams/softmax-temperature.svg" alt="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></noscript>
+  <figcaption>图 5-2　温度对分布的影响：T=0.1 几乎全押最高分（熵 0.0005），T=2.0 被拉平（熵 1.2495，上限 1.3863）。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">cross_entropy</th><td>0.449313</td></tr><tr><th scope="row">max_entropy</th><td>1.38629</td></tr><tr><th scope="row">target</th><td>0</td></tr><tr><th scope="row">top_prob</th><td>0.638066</td></tr></tbody></table></details></figure>
+<h2>常见错误</h2>
+<ul>
+<li><strong>手写 softmax 时忘了先减去最大值</strong>。自己写 <code>exp(x)/sum(exp(x))</code>，分数一大就溢出成 inf；PyTorch 的 <code>F.softmax</code> 内部已经做了这个平移，不需要你手动减。</li>
+<li><strong>把 softmax 输出当绝对信心</strong>。温度不同，同一组 logits 会给出完全不同的概率，跨设置不可比。</li>
+<li><strong>标签形式用错</strong>。交叉熵要的是类别索引或 one-hot，把概率当标签会算出一个无意义的数。</li>
+<li><strong>多分类里混用 sigmoid</strong>。sigmoid 让各类概率独立，加起来不等于 1；多分类要用 softmax。</li>
+<li><strong>只看 loss 不看分布</strong>。loss 正常但输出全是同一个类，说明模型塌缩了。</li>
+</ul>
+<h2>自检</h2>
+<ul>
+<li>[ ] 能写出 softmax 公式，并解释为什么要减去最大值；</li>
+<li>[ ] 能手算三个分数的 softmax，并说明温度 T 如何改变分布形状；</li>
+<li>[ ] 能写出交叉熵 <code>−log p(正确类)</code>，并解释 p 越低 loss 越大；</li>
+<li>[ ] 能说清交叉熵、熵、KL 散度三者的关系；</li>
+<li>[ ] 能跑通 <code>labs/04_probability.py</code>，并解释为什么正确类别概率越低 loss 越大。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch5">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>交叉熵、熵和 KL 散度是什么关系？为什么正确类概率越低，loss 越大？</li>
+            <li>Softmax 为什么要先减去最大值？温度 T 变大或变小分别有什么效果？</li>
+          <li>运行 <code>labs/04_probability.py</code>，把正确类别的 logit 从最高改成最低，再跑一次，记录交叉熵的变化，并解释 <code>-log p</code> 在这里起什么作用。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>交叉熵 = 熵 + KL 散度；正确类概率 p 越低，−log p 越大，所以 loss 越大。</li>
+              <li>减去最大值是为了防止 exp 溢出，数值更稳定；T 变小分布更尖（更确定），T 变大分布更平（更随机）。</li>
+            <li>正确类概率从接近 1 掉到接近 0，交叉熵从接近 0 涨到很大的正数；<code>-log p</code> 在 p→0 时趋于无穷，所以「自信且错误」会被重罚。这正是分类任务需要的行为：错得越自信，修正信号越强。</li></ol>
+          </details>
+        </div>
+</section>
+<nav class="tut-pager">
+<a href="ch4.html">← 04 梯度与梯度下降</a>
+<a href="ch6.html">06 单个神经元 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

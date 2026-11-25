@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTENT = ROOT / "docs" / "v1" / "content"
+CONTENT = ROOT / "docs" / "v2" / "content"
 DIAGRAMS = ROOT / "docs" / "diagrams"
 
 FIGURES = {

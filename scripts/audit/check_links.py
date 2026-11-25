@@ -2,9 +2,9 @@
 
 检查范围：
 
-- ``docs/v1/content/*.md``：按站点视角解析（``rewrite_for_site``）；
+- ``docs/v2/content/*.md``：按站点视角解析（``rewrite_for_site``）；
 - 其他 Markdown（``docs/**/*.md``、``README.md``）：按仓库视角解析；
-- ``docs/v1/site/*.html``：生成后的站点页面。
+- ``docs/v2/site/*.html``：生成后的站点页面。
 
 用法::
 
@@ -22,10 +22,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from docs.v1.build import rewrite_for_site  # noqa: E402
+from docs.v2.build import rewrite_for_site  # noqa: E402
 
-SITE = ROOT / "docs" / "v1" / "site"
-CONTENT = ROOT / "docs" / "v1" / "content"
+SITE = ROOT / "docs" / "v2" / "site"
+CONTENT = ROOT / "docs" / "v2" / "content"
 SKIP_SCHEMES = {"http", "https", "mailto", "tel", "javascript", "data", "ftp"}
 
 HTML_LINK_RE = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.I)
@@ -99,7 +99,12 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         problems.extend(check_file(path, SITE, _links_of(text)))
 
     other = sorted(
-        p for p in ROOT.glob("docs/**/*.md") if "v1/content" not in p.as_posix().replace("\\", "/")
+        p
+        for p in ROOT.glob("docs/**/*.md")
+        if "v2/content" not in p.as_posix().replace("\\", "/")
+        # docs/dev 是带「历史文档」横幅的归档，链接指向当时的目录结构；
+        # 不参与现行链接审计，避免历史记录被迫改写。
+        and "/dev/" not in p.as_posix().replace("\\", "/")
     ) + [ROOT / "README.md"]
     stats["other"] = len(other)
     for path in other:
@@ -108,7 +113,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         text = INLINE_CODE_RE.sub("", text)
         problems.extend(check_file(path, path.parent, _links_of(text)))
 
-    html_files = sorted(SITE.glob("*.html"))
+    html_files = sorted(SITE.glob("*.html")) if SITE.is_dir() else []
     stats["html"] = len(html_files)
     for path in html_files:
         text = path.read_text(encoding="utf-8", errors="replace")

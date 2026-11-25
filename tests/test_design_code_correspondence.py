@@ -1,6 +1,7 @@
 """守住「MiniLLM-Lab设计与实现」十章与代码的对应关系。
 
-检查对象：`docs/v1/content/ch34.md`–`ch43.md` 正文里用反引号标出的仓库路径。
+检查对象：`docs/v2/content/ch34.md`–`ch43.md` 正文里用反引号标出的仓库路径。
+
 规则：每个路径都要能在仓库里按「完整路径或路径后缀」找到；示意的反例目录
 （ch35 说明“不要按文件类型分”时的 `models/` / `utils/` / `config/`）、
 `{stage}_xxx` 占位名、以及运行时才生成的临时文件除外。
@@ -12,12 +13,13 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTENT = ROOT / "docs" / "v1" / "content"
+CONTENT = ROOT / "docs" / "v2" / "content"
 CHAPTERS = range(34, 44)
 
 ILLUSTRATIVE = {"models/", "utils/", "config/"}
-# 运行时产物名：lab 在临时目录里现写现用，不入库（labs/34_data_pipeline.py:91）。
-RUNTIME_ARTIFACTS = {"tokens.bin"}
+# 运行时产物名：lab/worker 在临时或运行目录里现写现用，不入库
+# （labs/34_data_pipeline.py:91；console supervisor/workers 的 attempt 目录）。
+RUNTIME_ARTIFACTS = {"tokens.bin", "result.json", "heartbeat.json"}
 PATH_RE = re.compile(
     r"^[\w.\-/]+/[\w.\-/]*$"
     r"|^[\w.\-]+\.(?:py|md|json|yaml|yml|jsonl|sh|bat|bin|html|css)$"
@@ -33,6 +35,10 @@ def _repo_paths() -> list[str]:
     ]
 
 
+def _prose(text: str) -> str:
+    return re.sub(r"```.*?```", "", text, flags=re.S)
+
+
 def test_design_chapters_reference_existing_paths():
     repo_paths = _repo_paths()
 
@@ -43,9 +49,9 @@ def test_design_chapters_reference_existing_paths():
     missing: list[str] = []
     checked = 0
     for number in CHAPTERS:
-        text = (CONTENT / f"ch{number}.md").read_text(encoding="utf-8")
-        prose = re.sub(r"```.*?```", "", text, flags=re.S)
-        for line in prose.splitlines():
+        source = CONTENT / f"ch{number}.md"
+        text = source.read_text(encoding="utf-8")
+        for line in _prose(text).splitlines():
             for ref in re.findall(r"`([^`\n]+)`", line):
                 ref = ref.strip()
                 if not PATH_RE.match(ref) or ref.startswith("http"):
@@ -54,7 +60,7 @@ def test_design_chapters_reference_existing_paths():
                     continue
                 checked += 1
                 if not exists(ref):
-                    missing.append(f"ch{number}: {ref}")
+                    missing.append(f"{source.name}: {ref}")
 
     assert checked >= 40, f"正文里的路径引用太少（{checked}），检查可能失效"
     assert missing == [], "设计与实现章节引用了不存在的路径:\n" + "\n".join(missing)
@@ -74,15 +80,15 @@ def test_design_chapters_reference_existing_symbols():
     missing: list[str] = []
     checked = 0
     for number in CHAPTERS:
-        text = (CONTENT / f"ch{number}.md").read_text(encoding="utf-8")
-        prose = re.sub(r"```.*?```", "", text, flags=re.S)
-        for symbol in SYMBOL_RE.findall(prose):
+        source = CONTENT / f"ch{number}.md"
+        text = source.read_text(encoding="utf-8")
+        for symbol in SYMBOL_RE.findall(_prose(text)):
             if "." in symbol:  # scheduler.step() / model.state_dict() 这类外部对象方法
                 continue
             checked += 1
             pattern = re.compile(rf"(def|class)\s+{re.escape(symbol)}\b|\b{re.escape(symbol)}\s*=")
             if not pattern.search(sources):
-                missing.append(f"ch{number}: {symbol}()")
+                missing.append(f"{source.name}: {symbol}()")
 
     assert checked >= 10, f"正文里的符号引用太少（{checked}），检查可能失效"
     assert missing == [], "设计与实现章节引用了不存在的符号:\n" + "\n".join(missing)

@@ -1,0 +1,83 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" role="img" aria-label="SFT 的 labels 掩码：真实 ChatML 模板共 53 token，前 43 个 prompt 的 label 为 −100，assistant 的 10 个 token（含 &lt;|im_end|&gt;）参与 loss" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>SFT 的 labels：只对 assistant 的回复算 loss</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) { }
+    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:13px;fill:#5A6172}
+    .note{font-size:12px;fill:#4B5563}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .seg{font-size:12px;font-weight:700;fill:#FFFFFF}
+    .chip{font-size:12px;font-weight:600;fill:#1A1F2E}
+    .id{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#5A6172}
+  </style>
+  <rect width="1000" height="620" fill="#FAF8F5"/>
+
+  <text x="500" y="34" text-anchor="middle" class="title">SFT 的 labels：只对 assistant 的回复算 loss</text>
+  <text x="500" y="58" text-anchor="middle" class="label">真实样本：53 个 token，prompt 43 个（label = −100），assistant 10 个（含 &lt;|im_end|&gt;）参与 loss</text>
+
+  <text x="30" y="86" class="label">① 本项目 chat template 的渲染结果（ChatML 特殊 token 已标出）</text>
+  <rect x="30" y="96" width="940" height="164" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25"/>
+  <text x="44" y="120" class="mono">&lt;|im_start|&gt;system</text>
+  <text x="44" y="142" class="mono">你是 MiniLLM-Lab 的助教。&lt;|im_end|&gt;</text>
+  <text x="44" y="164" class="mono">&lt;|im_start|&gt;user</text>
+  <text x="44" y="186" class="mono">什么是梯度下降？&lt;|im_end|&gt;</text>
+  <text x="44" y="208" class="mono">&lt;|im_start|&gt;assistant</text>
+  <text x="44" y="230" class="mono">&lt;think&gt;  &lt;/think&gt;</text>
+  <text x="44" y="252" class="mono">沿梯度反方向走一步。&lt;|im_end|&gt;</text>
+
+  <text x="30" y="292" class="label">② 模板差值法按前缀切分：prompt 43 token，assistant 10 token</text>
+  <text x="30" y="310" class="note">prompt 43：system 20 + user 12 + assistant 生成提示 11 → labels 全部 −100</text>
+  <text x="792" y="310" class="note">reply 10：真实 token id</text>
+  <rect x="30" y="320" width="354" height="34" fill="#55606E"/>
+  <rect x="384" y="320" width="213" height="34" fill="#0EA5E9"/>
+  <rect x="597" y="320" width="195" height="34" fill="#4F46E5"/>
+  <rect x="792" y="320" width="177" height="34" fill="#7C3AED"/>
+  <text x="207" y="342" text-anchor="middle" class="seg">system 20</text>
+  <text x="490" y="342" text-anchor="middle" class="seg">user 12</text>
+  <text x="694" y="342" text-anchor="middle" class="seg">asst 11</text>
+  <text x="880" y="342" text-anchor="middle" class="seg">reply 10</text>
+
+  <rect x="30" y="366" width="762" height="30" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="411" y="386" text-anchor="middle" class="note" font-weight="700">−100 × 43（交叉熵跳过）</text>
+  <rect x="808" y="366" width="162" height="30" rx="4" fill="#DCFCE7" stroke="#22C55E" stroke-width="1"/>
+  <text x="889" y="386" text-anchor="middle" class="note" fill="#15803D" font-weight="700">真实 id × 10</text>
+
+  <text x="30" y="426" class="label">③ assistant 的 10 个 token（逐个参与 loss）</text>
+  <rect x="30" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="75" y="459" text-anchor="middle" class="chip">沿</text>
+  <rect x="124" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="169" y="459" text-anchor="middle" class="chip">梯</text>
+  <rect x="218" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="263" y="459" text-anchor="middle" class="chip">度</text>
+  <rect x="312" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="357" y="459" text-anchor="middle" class="chip">反</text>
+  <rect x="406" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="451" y="459" text-anchor="middle" class="chip">方向</text>
+  <rect x="500" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="545" y="459" text-anchor="middle" class="chip">走</text>
+  <rect x="594" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="639" y="459" text-anchor="middle" class="chip">一步</text>
+  <rect x="688" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="733" y="459" text-anchor="middle" class="chip">。</text>
+  <rect x="782" y="436" width="90" height="36" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="827" y="459" text-anchor="middle" class="chip" fill="#92400E">&lt;|im_end|&gt;</text>
+  <rect x="876" y="436" width="90" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="921" y="459" text-anchor="middle" class="chip">↵</text>
+
+  <text x="75" y="486" text-anchor="middle" class="id">5203</text>
+  <text x="169" y="486" text-anchor="middle" class="id">5711</text>
+  <text x="263" y="486" text-anchor="middle" class="id">577</text>
+  <text x="357" y="486" text-anchor="middle" class="id">1133</text>
+  <text x="451" y="486" text-anchor="middle" class="id">2869</text>
+  <text x="545" y="486" text-anchor="middle" class="id">3491</text>
+  <text x="639" y="486" text-anchor="middle" class="id">2488</text>
+  <text x="733" y="486" text-anchor="middle" class="id">302</text>
+  <text x="827" y="486" text-anchor="middle" class="id" fill="#B91C1C" font-weight="700">2 · eos</text>
+  <text x="921" y="486" text-anchor="middle" class="id">234</text>
+
+  <line x1="30" y1="510" x2="970" y2="510" stroke="#E2DED7" stroke-width="1"/>
+  <text x="30" y="536" class="note">只对 assistant 段算 loss：prompt 43 个 token 的 labels 全是 −100；assistant 的 10 个 token 全部参与交叉熵。</text>
+  <text x="30" y="560" class="note">收尾的 &lt;|im_end|&gt;（倒数第二个，id 2）就是 eos_token；模板已包含它，preprocess_sft 不需要再 append。</text>
+  <text x="30" y="584" class="note">截断样本或把 &lt;|im_end|&gt; 的 label 置成 −100，模型就失去「该停」的监督，生成会收不住尾。</text>
+  <text x="30" y="608" class="note">角色名是普通文本；特殊 token 是 &lt;|im_start|&gt; / &lt;|im_end|&gt; / &lt;think&gt; / &lt;/think&gt;。</text>
+</svg>
