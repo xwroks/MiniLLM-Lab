@@ -1,47 +1,66 @@
-<svg role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 368" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="需求与边界：把口号变成可验收的判据">
-  <title>需求与边界：把口号变成可验收的判据</title>
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 420" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="需求与边界：用户、场景、非目标三个输入，写成右侧四条可复现、可判定的验收判据；判据由明确操作、可观察结果和判定阈值组成">
+  <title>需求与边界：把口号写成可验收的判据</title>
   <style>
-    .h{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .t{font-size:14px;fill:#5A6172}
-    .s{font-size:12px;fill:#4B5563}
-    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite}
-    @media (prefers-reduced-motion: reduce){.flow{animation:none;stroke-dasharray:none}}
-    @keyframes flow{to{stroke-dashoffset:-24}}
+    .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
+    .sub { font-size: 13px; fill: #5A6172; }
+    .card-title { font-size: 14px; font-weight: 700; fill: #1A1F2E; }
+    .body { font-size: 12px; fill: #4B5563; }
+    .note { font-size: 12px; fill: #5A6172; }
+    .flow { stroke-dasharray: 6 4; animation: flow 2.4s linear infinite; }
+    @keyframes pulse { 50% { stroke: #4F46E5; } }
+    .pulse { animation: pulse 2.4s ease-out 1; }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; stroke-dasharray: none; } .pulse { animation: none; } }
+    @keyframes flow { to { stroke-dashoffset: -20; } }
   </style>
-  <rect width="1000" height="368" fill="#FAF8F5"/>
-  <text x="500" y="32" text-anchor="middle" class="h">需求与边界：把口号变成可验收的判据</text>
-  <text x="500" y="54" text-anchor="middle" class="s">用户 / 场景 / 非目标 / 验收——四个格子都要写成可复现的话</text>
+  <rect width="1000" height="420" fill="#FAF8F5"/>
+  <text x="40" y="36" class="h">需求与边界：把口号写成可验收的判据</text>
+  <text x="40" y="60" class="sub">四个格子：用户 / 场景 / 非目标 / 验收；验收项必须可复现、可判定</text>
 
-  <rect x="60" y="86" width="300" height="62" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" />
-  <text x="210" y="121" text-anchor="middle" class="t" font-weight="700">用户：有 Python 基础，没搭过训练平台</text>
-  <rect x="60" y="176" width="300" height="62" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" />
-  <text x="210" y="211" text-anchor="middle" class="t" font-weight="700">场景：单机 8GB，几小时三阶段</text>
-  <rect x="60" y="266" width="300" height="62" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" />
-  <text x="210" y="301" text-anchor="middle" class="t" font-weight="700">非目标：多机 / 多租户 / 自动调参</text>
+  <rect x="40" y="92" width="420" height="70" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25"/>
+  <rect x="40" y="92" width="5" height="70" rx="2" fill="#4F46E5"/>
+  <circle cx="72" cy="127" r="12" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.25"/>
+  <text x="72" y="131" text-anchor="middle" class="note" style="fill:#4338CA">①</text>
+  <text x="94" y="118" class="card-title">用户</text>
+  <text x="94" y="141" class="body">有 Python 基础、懂一点 PyTorch，没搭过训练平台</text>
 
-  <rect x="560" y="124" width="380" height="150" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" class="pulse" />
-  <text x="750" y="144" text-anchor="middle" class="t" font-weight="700">验收判据（别人能复现）</text>
-  <text x="750" y="175" text-anchor="middle" class="s">一条命令准备数据</text>
-  <text x="750" y="204" text-anchor="middle" class="s">中断恢复逐位一致</text>
-  <text x="750" y="233" text-anchor="middle" class="s">OOM 自动降级</text>
-  <text x="750" y="262" text-anchor="middle" class="s">一条命令起服务</text>
+  <rect x="40" y="182" width="420" height="70" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25"/>
+  <rect x="40" y="182" width="5" height="70" rx="2" fill="#4F46E5"/>
+  <circle cx="72" cy="217" r="12" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.25"/>
+  <text x="72" y="221" text-anchor="middle" class="note" style="fill:#4338CA">②</text>
+  <text x="94" y="208" class="card-title">场景</text>
+  <text x="94" y="231" class="body">单机 8GB 级显存；无 GPU 用 CPU 兜底；三阶段数小时</text>
 
-  <g stroke="#94a3b8" stroke-width="2.5" fill="none">
-    <line x1="360" y1="117" x2="480" y2="117" class="flow" />
-    <line x1="360" y1="207" x2="480" y2="207" class="flow" />
-    <line x1="360" y1="297" x2="480" y2="297" class="flow" />
-    <line x1="480" y1="117" x2="480" y2="297" class="flow" />
-    <path d="M480 199 L560 199" marker-end="url(#a)" />
+  <rect x="40" y="272" width="420" height="70" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.25"/>
+  <rect x="40" y="272" width="5" height="70" rx="2" fill="#D97706"/>
+  <circle cx="72" cy="307" r="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.25"/>
+  <text x="72" y="311" text-anchor="middle" class="note" style="fill:#B45309">③</text>
+  <text x="94" y="298" class="card-title">非目标（明确不做）</text>
+  <text x="94" y="321" class="body">多机 / 多租户 / 云原生 / 自动调参（不预留相关接口）</text>
+
+  <g stroke="#94A3B8" stroke-width="1.75" fill="none">
+    <line class="flow" x1="460" y1="127" x2="510" y2="127"/>
+    <line class="flow" x1="460" y1="217" x2="510" y2="217"/>
+    <line class="flow" x1="460" y1="307" x2="510" y2="307"/>
+    <line class="flow" x1="510" y1="127" x2="510" y2="307"/>
+    <path class="flow" d="M510 217 L560 217" marker-end="url(#reqArrow)"/>
   </g>
-  <g fill="#6b7280">
-    <circle cx="480" cy="117" r="3.5" />
-    <circle cx="480" cy="207" r="3.5" />
-    <circle cx="480" cy="297" r="3.5" />
-    <circle cx="480" cy="199" r="3.5" />
-  </g>
-  <text x="520" y="190" text-anchor="middle" class="s">汇总</text>
+  <text x="530" y="205" text-anchor="middle" class="note">写成判据</text>
+
+  <rect class="pulse" x="560" y="92" width="400" height="250" rx="12" fill="#F5F3FF" stroke="#4F46E5" stroke-width="1.25"/>
+  <circle cx="588" cy="120" r="12" fill="#EDE9FE" stroke="#4F46E5" stroke-width="1.25"/>
+  <text x="588" y="124" text-anchor="middle" class="note" style="fill:#4338CA">④</text>
+  <text x="610" y="125" class="card-title">验收判据 · 可复现、可判定</text>
+  <text x="580" y="158" class="body">✓ prepare 一条命令完成，产物与数据卡落盘</text>
+  <text x="580" y="194" class="body">✓ 恢复后与连续训练的 loss 逐步差值 &lt; 1e-6</text>
+  <text x="580" y="230" class="body">✓ OOM 回滚 checkpoint，compute chunk 减半后重试 ≤3 次</text>
+  <text x="580" y="266" class="body">✓ 一条命令起服务，/health 返回 200</text>
+  <text x="580" y="306" class="note">判据必须能被另一台机器复现；无法判定就不算验收。</text>
+
+  <text x="40" y="390" class="note">可复现判据 = 明确操作 + 可观察结果 + 判定阈值/退出码；非目标则是范围边界。</text>
+
   <defs>
-    <marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker>
+    <marker id="reqArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/>
+    </marker>
   </defs>
-  <text x="500" y="350" text-anchor="middle" class="s">写不出判据的需求，等于没写；非目标决定你省掉哪些复杂度</text>
 </svg>

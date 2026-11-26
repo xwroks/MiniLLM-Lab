@@ -253,7 +253,7 @@
 最后那一步（核对工作区）专门防的是“测试把仓库改脏却没人发现”：快照与核对一对照，
 被改写或被删掉的文件会当场报出来。</p>
 <figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/design-release-pipeline.svg" alt="发布门禁十二步流水线与六处版本位扇出" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <img src="diagrams/design-release-pipeline.svg" alt="发布门禁十二步流水线与五处代码版本位扇出；教程版 VERSION 独立" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><code>scripts/check.bat</code> 的十二步：任一步非零就停，退出码就是结论。全部通过后由 <code>release.py</code> 调用 <code>bump_code_version.py</code>，把代码版号扇出到 <code>pyproject.toml</code>、<code>__version__</code>、<code>package.json</code>、<code>package-lock.json</code>、<code>uv.lock</code> 五个位置；<code>docs/v2/VERSION</code> 是独立的教程版号，不在这条扇出链里。</figcaption>
 </figure>
 <h2>常见错误</h2>
