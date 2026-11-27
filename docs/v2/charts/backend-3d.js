@@ -72,12 +72,16 @@
 
     var marks = prepared.marks || [];
     var marksById = {};
+    var annotationsById = {};
     var progress = {};
     var annotationOn = {};
-    /* 提示框改为交互显示：初始化不显示，点中圆点才出现，鼠标离开圆点就收起。 */
-    var activeCallout = null;
+    /* 当前提示目标：注解或普通数据点，同一时刻只有一个。 */
+    var targetState = core.createTargetState(hideAnnotation);
     var focusId = null;
     var insetNode = null;
+    var hintNode = null;
+    /* 当前帧可点击的数据点：世界坐标 + 提示文案。 */
+    var pointTargets = [];
     var anchors = [];
     /* 三根轴的轴名标签；每帧重建，位置在 placeAxisLabels() 里确定。 */
     var axisLabelItems = [];
@@ -88,6 +92,10 @@
     marks.forEach(function (mark) {
       marksById[mark.id] = mark;
       progress[mark.id] = hidden.indexOf(mark.id) >= 0 ? 0 : 1;
+    });
+
+    (spec.annotations || []).forEach(function (annotation) {
+      annotationsById[annotation.id] = annotation;
     });
 
     /* 三条轴各自归一化到 [-1, 1]。
@@ -225,8 +233,9 @@
       overlay.appendChild(el("div", "chart-title", spec.title));
     }
 
-    function addPoint3(points, color, fraction, scale, size) {
+    function addPoint3(mark, points, color, fraction, scale, size) {
       var count = Math.round(points.length * fraction);
+      var interactive = core.pointMarkIsInteractive(mark);
       for (var i = 0; i < count; i += 1) {
         var point = points[i];
         var geometry = new THREE.SphereGeometry(size || 0.06, 24, 16);
@@ -236,6 +245,13 @@
         /* 距离越远放大越多，抵消透视缩小，屏幕上的圆点大小才一致。 */
         mesh.scale.setScalar(camera.position.distanceTo(mesh.position) / HOME_DISTANCE);
         scene.add(mesh);
+        if (interactive) {
+          pointTargets.push({
+            key: "point:" + mark.id + ":" + i,
+            world: mesh.position.clone(),
+            label: core.formatPointTooltip(mark, point, i, spec.axes, "3d"),
+          });
+        }
         if (point[3]) {
           var label = el("span", "chart-point-label is-3d", point[3]);
           overlay.appendChild(label);
@@ -586,44 +602,108 @@
       return list.length ? RAIL_HEIGHT : 0;
     }
 
+    function calloutBubble(annotation) {
+      var bubble = callouts[annotation.id];
+      if (!bubble) {
+        bubble = el("span", "chart-callout", annotation.label);
+        if (annotation.tone === "warn") {
+          bubble.classList.add("is-warn");
+        }
+        rail.appendChild(bubble);
+        callouts[annotation.id] = bubble;
+      }
+      bubble.style.display = "";
+      return bubble;
+    }
+
+    function pushCallout(entries, annotation, px, py) {
+      var bubble = calloutBubble(annotation);
+      entries.push({
+        key: annotation.id,
+        annotation: annotation,
+        bubble: bubble,
+        px: px,
+        py: py,
+        width: bubble.offsetWidth || 180,
+        height: bubble.offsetHeight || 36,
+        /* 气泡横向位置固定：旋转时只有引线跟着球点走，气泡不跟着滑。 */
+        desired: slots[annotation.id] != null ? slots[annotation.id] : px,
+      });
+    }
+
+    function updateHint(hasCallout) {
+      if (hasCallout) {
+        if (hintNode) {
+          hintNode.hidden = true;
+        }
+        return;
+      }
+      if (!(spec.annotations || []).length && !pointTargets.length) {
+        if (hintNode) {
+          hintNode.hidden = true;
+        }
+        return;
+      }
+      var hintText = pointTargets.length
+        ? "点击数据点查看提示"
+        : "点击空心圆点查看注解";
+      if (!hintNode) {
+        hintNode = el("div", "chart-hint", hintText);
+        rail.appendChild(hintNode);
+      }
+      hintNode.textContent = hintText;
+      hintNode.hidden = false;
+    }
+
     /* 提示框排在画布下方的条带里，用细引线连回三维空间里的球点。
        球的投影位置每帧都变，所以引线每帧重画。 */
     function placeCallouts() {
+      var activeTarget = targetState.get();
       var entries = [];
       (spec.annotations || []).forEach(function (annotation) {
-        if (annotation.id !== activeCallout) {
+        var active = activeTarget
+          && activeTarget.kind === "annotation"
+          && activeTarget.id === annotation.id;
+        if (!active) {
           hideAnnotation(annotation.id);
           return;
         }
         var world = anchorPoints[annotation.id];
         if (!world) {
+          hideAnnotation(annotation.id);
           return;
         }
-        var bubble = callouts[annotation.id];
-        if (!bubble) {
-          bubble = el("span", "chart-callout", annotation.label);
-          if (annotation.tone === "warn") {
-            bubble.classList.add("is-warn");
-          }
-          rail.appendChild(bubble);
-          callouts[annotation.id] = bubble;
+        var screen = projectPoint(world);
+        if (screen.z > 1) {
+          hideAnnotation(annotation.id);
+          return;
         }
-        bubble.style.display = "";
-        var projected = world.clone().project(camera);
-        var px = (projected.x * 0.5 + 0.5) * plotWidth();
-        var py = plotTop() + (-projected.y * 0.5 + 0.5) * plotHeight();
-        entries.push({
-          key: annotation.id,
-          annotation: annotation,
-          bubble: bubble,
-          px: px,
-          py: py,
-          width: bubble.offsetWidth || 180,
-          height: bubble.offsetHeight || 36,
-          /* 气泡横向位置固定：旋转时只有引线跟着球点走，气泡不跟着滑。 */
-          desired: slots[annotation.id] != null ? slots[annotation.id] : px,
-        });
+        pushCallout(entries, annotation, screen.x, screen.y);
       });
+      if (activeTarget && activeTarget.kind === "point") {
+        var target = null;
+        for (var i = 0; i < pointTargets.length; i += 1) {
+          if (pointTargets[i].key === activeTarget.key) {
+            target = pointTargets[i];
+            break;
+          }
+        }
+        if (target) {
+          var projected = target.world.clone().project(camera);
+          if (projected.z <= 1) {
+            pushCallout(
+              entries,
+              { id: activeTarget.id, label: activeTarget.label, tone: "default" },
+              (projected.x * 0.5 + 0.5) * plotWidth(),
+              plotTop() + (-projected.y * 0.5 + 0.5) * plotHeight()
+            );
+          } else {
+            hideAnnotation(activeTarget.id);
+          }
+        } else {
+          hideAnnotation(activeTarget.id);
+        }
+      }
       var placed = core.layoutCallouts(
         entries, { min: 10, max: stage.clientWidth - 10 }, 12, "x"
       );
@@ -642,6 +722,7 @@
         ].join(" "));
         line.style.display = "";
       });
+      updateHint(entries.length > 0);
     }
 
     function leaderOf(annotation) {
@@ -1001,13 +1082,14 @@
       /* 覆盖层每帧重建：标签是每次 render 追加的，不清就会越堆越多。 */
       overlay.innerHTML = "";
       anchors = [];
+      pointTargets = [];
       drawAxes(scale);
       drawTitle();
       marks.forEach(function (mark) {
         var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
         var color = focusId && focusId !== mark.id ? "#B9BFC9" : mark.color;
         if (mark.type === "point3") {
-          addPoint3(mark.points, color, fraction, scale, mark.size);
+          addPoint3(mark, mark.points, color, fraction, scale, mark.size);
         } else if (mark.type === "path3" || mark.type === "line3") {
           addPath3(mark.points, color, fraction, scale);
         } else if (mark.type === "surface") {
@@ -1093,27 +1175,57 @@
       return best;
     }
 
+    /* 数据点的命中半径；注解环本身更大，仍用 HIT_RADIUS。 */
+    var POINT_HIT_RADIUS = 16;
+
+    function hitPoint(event) {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        return null;
+      }
+      var px = (event.clientX - rect.left) * (plotWidth() / rect.width);
+      var py = (event.clientY - rect.top) * (stage.clientHeight / rect.height);
+      var screenTargets = [];
+      pointTargets.forEach(function (target) {
+        var projected = target.world.clone().project(camera);
+        if (projected.z > 1) {
+          return;
+        }
+        screenTargets.push({
+          target: target,
+          x: (projected.x * 0.5 + 0.5) * plotWidth(),
+          y: plotTop() + (-projected.y * 0.5 + 0.5) * plotHeight(),
+        });
+      });
+      var hit = core.nearestPoint(screenTargets, px, py, POINT_HIT_RADIUS);
+      return hit ? hit.target : null;
+    }
+
+    function hitTarget(event) {
+      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event));
+    }
+
+    /* 点击与拖拽的判定阈值（CSS 像素）。 */
+    var DRAG_THRESHOLD = 4;
+    var pressStart = null;
+
     canvas.addEventListener("pointerdown", function (event) {
-      /* 点在注解圆点上：显示提示框，不进入拖拽（否则旋转会把点移离鼠标）。 */
-      var id = hitAnnotation(event);
-      if (id) {
-        activeCallout = id;
-        canvas.style.cursor = "pointer";
-        render();
-        return;
-      }
-      /* 点空白处同样收起（触摸设备没有「鼠标移开」这一事件）。 */
-      if (activeCallout) {
-        activeCallout = null;
-        render();
-      }
-      dragging = true;
-      lastX = event.clientX;
-      lastY = event.clientY;
+      pressStart = { x: event.clientX, y: event.clientY, dragging: false };
       canvas.setPointerCapture(event.pointerId);
-      canvas.style.cursor = "grabbing";
     });
+
     canvas.addEventListener("pointermove", function (event) {
+      if (pressStart && !pressStart.dragging) {
+        var moveX = event.clientX - pressStart.x;
+        var moveY = event.clientY - pressStart.y;
+        if (Math.sqrt(moveX * moveX + moveY * moveY) > DRAG_THRESHOLD) {
+          pressStart.dragging = true;
+          dragging = true;
+          lastX = event.clientX;
+          lastY = event.clientY;
+          canvas.style.cursor = "grabbing";
+        }
+      }
       if (dragging) {
         var dx = event.clientX - lastX;
         var dy = event.clientY - lastY;
@@ -1131,31 +1243,43 @@
         camera.lookAt(target);
         render();
       }
-      var id = hitAnnotation(event);
-      /* 鼠标离开当前圆点：立刻收起提示框。 */
-      if (activeCallout && id !== activeCallout) {
-        activeCallout = null;
-        render();
-      }
       if (!dragging) {
-        canvas.style.cursor = id ? "pointer" : "grab";
+        canvas.style.cursor = hitTarget(event) ? "pointer" : "grab";
       }
     });
-    canvas.addEventListener("pointerleave", function () {
-      if (activeCallout) {
-        activeCallout = null;
-        render();
+
+    canvas.addEventListener("pointerup", function (event) {
+      if (!pressStart) {
+        return;
       }
+      var wasDragging = pressStart.dragging;
+      pressStart = null;
+      dragging = false;
+      var targetHit = hitTarget(event);
+      if (!wasDragging) {
+        if (targetHit) {
+          targetState.toggle(targetHit);
+          render();
+        } else if (targetState.get()) {
+          targetState.clear();
+          render();
+        }
+      }
+      canvas.style.cursor = targetHit ? "pointer" : "grab";
+    });
+
+    canvas.addEventListener("pointercancel", function () {
+      pressStart = null;
+      dragging = false;
+      canvas.style.cursor = "grab";
+    });
+
+    canvas.addEventListener("pointerleave", function () {
       if (!dragging) {
         canvas.style.cursor = "grab";
       }
     });
-    function endDrag() {
-      dragging = false;
-      canvas.style.cursor = "grab";
-    }
-    canvas.addEventListener("pointerup", endDrag);
-    canvas.addEventListener("pointercancel", endDrag);
+
     canvas.addEventListener("wheel", function (event) {
       event.preventDefault();
       /* 缩放用倍率表达：基准距离由取景算法决定，倍率只表达用户想看多近。 */
@@ -1164,11 +1288,6 @@
       );
       applyCamera();
       render();
-      /* 缩放后圆点可能已经不在鼠标下：同样收起提示框。 */
-      if (activeCallout && hitAnnotation(event) !== activeCallout) {
-        activeCallout = null;
-        render();
-      }
     }, { passive: false });
 
     resize();
