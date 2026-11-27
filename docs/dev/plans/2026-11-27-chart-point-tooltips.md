@@ -35,6 +35,10 @@
   - `formatPointTooltip(mark, point, index, axes, dim) -> string`，`dim` 为 `"2d"` 或 `"3d"`
   - `pointMarkIsInteractive(mark) -> boolean`
   - `nearestPoint(targets, x, y, radius) -> target | null`，`target` 需有 `x`、`y`
+  - `annotationTarget(annotation) -> { kind: "annotation", id, label, tone }`
+  - `pointTarget(point) -> { kind: "point", id, label, key }`，`point` 需有 `key`、`label`
+  - `resolveTarget(annotationId, annotationsById, point) -> target | null`，注解优先
+  - `createTargetState(hide) -> { get, annotation, toggle, clear }`，`hide(id)` 由后端负责收起 DOM
 
 - [ ] **Step 1: 写失败的测试**
 
@@ -171,6 +175,44 @@ test("nearestPoint 等距时取先登记的点", () => {
   ];
   assert.equal(Core.nearestPoint(targets, 0, 0, 10).key, "a");
 });
+
+test("createTargetState 统一管理注解与数据点提示", () => {
+  const hidden = [];
+  const state = Core.createTargetState((id) => hidden.push(id));
+  const annotation = Core.annotationTarget({ id: "a", label: "注解 A", tone: "warn" });
+  const point = Core.pointTarget({ key: "point:x:0", label: "点 B" });
+  assert.deepEqual(annotation, {
+    kind: "annotation",
+    id: "a",
+    label: "注解 A",
+    tone: "warn",
+  });
+  assert.deepEqual(point, {
+    kind: "point",
+    id: "point:x:0",
+    label: "点 B",
+    key: "point:x:0",
+  });
+  state.annotation({ id: "a", label: "注解 A", tone: "warn" });
+  assert.equal(state.get().id, "a");
+  state.toggle(point);
+  assert.equal(state.get().id, "point:x:0");
+  state.toggle(point);
+  assert.equal(state.get(), null);
+  assert.deepEqual(hidden, ["a", "point:x:0"]);
+  state.annotation({ id: "b", label: "注解 B", tone: "default" });
+  state.clear();
+  assert.equal(state.get(), null);
+  assert.deepEqual(hidden, ["a", "point:x:0", "b"]);
+});
+
+test("resolveTarget 注解优先于数据点", () => {
+  const annotations = { a: { id: "a", label: "注解 A" } };
+  const point = { key: "point:x:0", label: "点 B" };
+  assert.equal(Core.resolveTarget("a", annotations, point).kind, "annotation");
+  assert.equal(Core.resolveTarget(null, annotations, point).kind, "point");
+  assert.equal(Core.resolveTarget(null, annotations, null), null);
+});
 ```
 
 - [ ] **Step 2: 运行测试，确认失败**
@@ -285,15 +327,61 @@ Expected: 新增测试失败，错误包含 `Core.formatTooltipValue is not a fu
     }
     return best;
   }
-```
 
-在文件末尾的 `return { ... }` 中加入四个导出，保持现有顺序并在末尾追加：
+  function annotationTarget(annotation) {
+    return {
+      kind: "annotation",
+      id: annotation.id,
+      label: annotation.label,
+      tone: annotation.tone || "default",
+    };
+  }
 
-```js
-    formatTooltipValue: formatTooltipValue,
-    formatPointTooltip: formatPointTooltip,
-    pointMarkIsInteractive: pointMarkIsInteractive,
-    nearestPoint: nearestPoint,
+  function pointTarget(point) {
+    return {
+      kind: "point",
+      id: point.key,
+      label: point.label,
+      key: point.key,
+    };
+  }
+
+  function resolveTarget(annotationId, annotationsById, point) {
+    if (annotationId && annotationsById[annotationId]) {
+      return annotationTarget(annotationsById[annotationId]);
+    }
+    return point ? pointTarget(point) : null;
+  }
+
+  /* 当前提示目标的状态机：同一时刻只有一个目标。
+     2D / 3D 后端共用，避免两边各写一份切换与收起逻辑。 */
+  function createTargetState(hide) {
+    var active = null;
+    function replace(target) {
+      if (active) {
+        hide(active.id);
+      }
+      active = target;
+    }
+    return {
+      get: function () {
+        return active;
+      },
+      annotation: function (annotation) {
+        replace(annotationTarget(annotation));
+      },
+      toggle: function (target) {
+        if (active && active.id === target.id) {
+          replace(null);
+          return;
+        }
+        replace(target);
+      },
+      clear: function () {
+        replace(null);
+      },
+    };
+  }
 ```
 
 最终导出块应为：
@@ -308,6 +396,10 @@ Expected: 新增测试失败，错误包含 `Core.formatTooltipValue is not a fu
     formatPointTooltip: formatPointTooltip,
     pointMarkIsInteractive: pointMarkIsInteractive,
     nearestPoint: nearestPoint,
+    annotationTarget: annotationTarget,
+    pointTarget: pointTarget,
+    resolveTarget: resolveTarget,
+    createTargetState: createTargetState,
     validateSpec: validateSpec,
     timelineState: timelineState,
     layoutCallouts: layoutCallouts,
@@ -346,7 +438,9 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
   - `core.formatPointTooltip(mark, point, index, axes, "2d")`
   - `core.pointMarkIsInteractive(mark)`
   - `core.nearestPoint(targets, x, y, radius)`
-- Produces: 无对外 API；内部 `activeTarget` 形状为：
+  - `core.resolveTarget(annotationId, annotationsById, point)`
+  - `core.createTargetState(hide)`
+- Produces: 无对外 API；内部用 `targetState.get()` 读取当前目标，形状为：
   - 注解：`{ kind: "annotation", id, label, tone }`
   - 数据点：`{ kind: "point", id, label, key }`
 
@@ -370,7 +464,7 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
 
 ```js
     /* 当前提示目标：注解或普通数据点，同一时刻只有一个。 */
-    var activeTarget = null;
+    var targetState = core.createTargetState(hideAnnotation);
     /* 可点击的注解圆点：id -> 画布坐标（与鼠标事件同一套 CSS 像素坐标）。 */
     var markerPoints = {};
     /* 当前帧可点击的数据点：屏幕坐标 + 提示文案。 */
@@ -383,6 +477,8 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
     var annotationsById = {};
 ```
 
+`hideAnnotation` 是函数声明，会被提升，因此可以在定义前传给 `createTargetState()`。
+
 在 `marks.forEach(...)` 之后追加：
 
 ```js
@@ -391,41 +487,7 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
     });
 ```
 
-- [ ] **Step 2: 增加 activeTarget 助手**
-
-在 `placeCallouts()` 之前插入：
-
-```js
-    function annotationTarget(annotation) {
-      return {
-        kind: "annotation",
-        id: annotation.id,
-        label: annotation.label,
-        tone: annotation.tone || "default",
-      };
-    }
-
-    function replaceActiveTarget(target) {
-      if (activeTarget) {
-        hideAnnotation(activeTarget.id);
-      }
-      activeTarget = target;
-    }
-
-    function clearActiveTarget() {
-      replaceActiveTarget(null);
-    }
-
-    function setActiveTarget(target) {
-      if (activeTarget && activeTarget.id === target.id) {
-        clearActiveTarget();
-        return;
-      }
-      replaceActiveTarget(target);
-    }
-```
-
-- [ ] **Step 3: 登记 2D 数据点并在 render 时清空**
+- [ ] **Step 2: 登记 2D 数据点并在 render 时清空**
 
 把 `addPoints()` 整个替换为：
 
@@ -487,7 +549,7 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
           addPoints(mark, mark.points, color, fraction, scale, mark.size);
 ```
 
-- [ ] **Step 4: 增加数据点命中**
+- [ ] **Step 3: 增加数据点命中**
 
 在 `hitAnnotation()` 之后插入：
 
@@ -503,24 +565,17 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
     }
 
     function hitTarget(event) {
-      var annotationId = hitAnnotation(event);
-      if (annotationId && annotationsById[annotationId]) {
-        return annotationTarget(annotationsById[annotationId]);
-      }
-      var point = hitPoint(event);
-      if (!point) {
-        return null;
-      }
-      return {
-        kind: "point",
-        id: point.key,
-        label: point.label,
-        key: point.key,
-      };
+      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event));
     }
 ```
 
-- [ ] **Step 5: 让 drawAnnotations 渲染数据点提示**
+- [ ] **Step 4: 让 drawAnnotations 渲染数据点提示**
+
+在 `drawAnnotations()` 函数开头加入：
+
+```js
+      var activeTarget = targetState.get();
+```
 
 把 `drawAnnotations()` 中的判断：
 
@@ -601,7 +656,7 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
     }
 ```
 
-- [ ] **Step 6: 改为点击切换，并区分点击与拖拽**
+- [ ] **Step 5: 改为点击切换，并区分点击与拖拽**
 
 把从 `/* 点击圆点显示提示框；鼠标离开圆点立刻收起。 */` 到 `pointerleave` 监听器结束的整段替换为：
 
@@ -627,10 +682,10 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
       }
       var target = hitTarget(event);
       if (target) {
-        setActiveTarget(target);
+        targetState.toggle(target);
         render();
-      } else if (activeTarget) {
-        clearActiveTarget();
+      } else if (targetState.get()) {
+        targetState.clear();
         render();
       }
     });
@@ -667,18 +722,19 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
       } else if (step.do === "callout" && spec.autoCallouts) {
         /* 显式声明 autoCallouts 的图表，时间轴按顺序播报注解：
            同一时刻只显示一个提示框；点击切换语义与普通点一致。 */
+        var active = targetState.get();
         if (value > 0 && annotationsById[step.id]) {
-          replaceActiveTarget(annotationTarget(annotationsById[step.id]));
+          targetState.annotation(annotationsById[step.id]);
         } else if (
-          activeTarget
-          && activeTarget.kind === "annotation"
-          && activeTarget.id === step.id
+          active
+          && active.kind === "annotation"
+          && active.id === step.id
         ) {
-          clearActiveTarget();
+          targetState.clear();
         }
 ```
 
-- [ ] **Step 7: 语法检查与回归测试**
+- [ ] **Step 6: 语法检查与回归测试**
 
 Run:
 
@@ -689,7 +745,7 @@ node --test "docs/v2/charts/tests/*.test.mjs"
 
 Expected: 语法检查无输出；Node 测试全部通过。
 
-- [ ] **Step 8: 提交**
+- [ ] **Step 7: 提交**
 
 ```bash
 git add docs/v2/charts/backend-2d.js
@@ -708,7 +764,9 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
   - `core.formatPointTooltip(mark, point, index, axes, "3d")`
   - `core.pointMarkIsInteractive(mark)`
   - `core.nearestPoint(targets, x, y, radius)`
-- Produces: 无对外 API；内部 `activeTarget` 形状与 Task 2 相同。
+  - `core.resolveTarget(annotationId, annotationsById, point)`
+  - `core.createTargetState(hide)`
+- Produces: 无对外 API；内部用 `targetState.get()` 读取当前目标，形状与 Task 2 相同。
 
 - [ ] **Step 1: 替换交互状态**
 
@@ -735,7 +793,7 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
     var progress = {};
     var annotationOn = {};
     /* 当前提示目标：注解或普通数据点，同一时刻只有一个。 */
-    var activeTarget = null;
+    var targetState = core.createTargetState(hideAnnotation);
     var focusId = null;
     var insetNode = null;
     var hintNode = null;
@@ -752,41 +810,9 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
     });
 ```
 
-- [ ] **Step 2: 增加 activeTarget 助手**
+`hideAnnotation` 是函数声明，会被提升，因此可以在定义前传给 `createTargetState()`。
 
-在 `applyCommand()` 之前插入：
-
-```js
-    function annotationTarget(annotation) {
-      return {
-        kind: "annotation",
-        id: annotation.id,
-        label: annotation.label,
-        tone: annotation.tone || "default",
-      };
-    }
-
-    function replaceActiveTarget(target) {
-      if (activeTarget) {
-        hideAnnotation(activeTarget.id);
-      }
-      activeTarget = target;
-    }
-
-    function clearActiveTarget() {
-      replaceActiveTarget(null);
-    }
-
-    function setActiveTarget(target) {
-      if (activeTarget && activeTarget.id === target.id) {
-        clearActiveTarget();
-        return;
-      }
-      replaceActiveTarget(target);
-    }
-```
-
-- [ ] **Step 3: 登记 3D 数据点并在 render 时清空**
+- [ ] **Step 2: 登记 3D 数据点并在 render 时清空**
 
 把 `addPoint3()` 整个替换为：
 
@@ -846,7 +872,7 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
           addPoint3(mark, mark.points, color, fraction, scale, mark.size);
 ```
 
-- [ ] **Step 4: 重构 placeCallouts，支持数据点提示和提示文字**
+- [ ] **Step 3: 重构 placeCallouts，支持数据点提示和提示文字**
 
 把整个 `placeCallouts()` 替换为：
 
@@ -905,6 +931,7 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
     }
 
     function placeCallouts() {
+      var activeTarget = targetState.get();
       var entries = [];
       (spec.annotations || []).forEach(function (annotation) {
         var active = activeTarget
@@ -972,7 +999,7 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
     }
 ```
 
-- [ ] **Step 5: 增加数据点命中与统一 hitTarget**
+- [ ] **Step 4: 增加数据点命中与统一 hitTarget**
 
 在 `hitAnnotation()` 之后插入：
 
@@ -1004,24 +1031,11 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
     }
 
     function hitTarget(event) {
-      var annotationId = hitAnnotation(event);
-      if (annotationId && annotationsById[annotationId]) {
-        return annotationTarget(annotationsById[annotationId]);
-      }
-      var point = hitPoint(event);
-      if (!point) {
-        return null;
-      }
-      return {
-        kind: "point",
-        id: point.key,
-        label: point.label,
-        key: point.key,
-      };
+      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event));
     }
 ```
 
-- [ ] **Step 6: 改为点击与拖拽分离**
+- [ ] **Step 5: 改为点击与拖拽分离**
 
 把从 `canvas.addEventListener("pointerdown", ...)` 到 `canvas.addEventListener("pointercancel", endDrag);` 的整段替换为：
 
@@ -1079,10 +1093,10 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
       var targetHit = hitTarget(event);
       if (!wasDragging) {
         if (targetHit) {
-          setActiveTarget(targetHit);
+          targetState.toggle(targetHit);
           render();
-        } else if (activeTarget) {
-          clearActiveTarget();
+        } else if (targetState.get()) {
+          targetState.clear();
           render();
         }
       }
@@ -1123,7 +1137,7 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
       render();
 ```
 
-- [ ] **Step 7: 语法检查与回归测试**
+- [ ] **Step 6: 语法检查与回归测试**
 
 Run:
 
@@ -1134,7 +1148,7 @@ node --test "docs/v2/charts/tests/*.test.mjs"
 
 Expected: 语法检查无输出；Node 测试全部通过。
 
-- [ ] **Step 8: 提交**
+- [ ] **Step 7: 提交**
 
 ```bash
 git add docs/v2/charts/backend-3d.js
@@ -1251,4 +1265,4 @@ git commit -m "build(charts): 重建交互式图表站点产物" -m "Co-Authored
 
 - Spec 覆盖：点击/拖拽阈值、点击切换、名称 + 坐标、数值格式、分类轴、注解优先、装饰锚点排除、`tooltips` 覆盖、可见性、动画重播、2D `autoCallouts`、提示文字、Node/Python/手工测试均有对应任务。
 - 无占位符：所有代码块均为可直接粘贴的实现或测试。
-- 类型一致性：`formatPointTooltip(mark, point, index, axes, dim)`、`pointMarkIsInteractive(mark)`、`nearestPoint(targets, x, y, radius)` 在 Task 1–3 中签名一致；`activeTarget` 形状在两个后端一致。
+- 类型一致性：`formatPointTooltip(mark, point, index, axes, dim)`、`pointMarkIsInteractive(mark)`、`nearestPoint(targets, x, y, radius)`、`resolveTarget(annotationId, annotationsById, point)`、`createTargetState(hide)` 在 Task 1–3 中签名一致；两个后端都通过 `targetState.get()` 读取当前目标。
