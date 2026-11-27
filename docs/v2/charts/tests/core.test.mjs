@@ -38,6 +38,175 @@ test("formatNumber 去掉多余的 0", () => {
   assert.equal(Core.formatNumber(0.12345, 3), "0.123");
 });
 
+test("formatTooltipValue 按数量级保留有效数字", () => {
+  assert.equal(Core.formatTooltipValue(64000), "64000");
+  assert.equal(Core.formatTooltipValue(0.25), "0.25");
+  assert.equal(Core.formatTooltipValue(0.000329), "0.000329");
+  assert.equal(Core.formatTooltipValue(1.23e-8), "1.23e-8");
+  assert.equal(Core.formatTooltipValue(4.4e-17), "0");
+  assert.equal(Core.formatTooltipValue(0), "0");
+});
+
+const AXES_3D = {
+  x: { label: "大小", min: 0, max: 1 },
+  y: { label: "凶猛", min: 0, max: 1 },
+  z: { label: "水生", min: 0, max: 1 },
+};
+
+test("formatPointTooltip 用点标签和三个轴生成提示", () => {
+  const mark = {
+    id: "animals",
+    type: "point3",
+    label: "7 种动物的词向量",
+    points: [[0.25, 0.2, 0, "猫"]],
+  };
+  assert.equal(
+    Core.formatPointTooltip(mark, mark.points[0], 0, AXES_3D, "3d"),
+    "猫：大小 0.25 · 凶猛 0.2 · 水生 0"
+  );
+});
+
+test("formatPointTooltip 无点标签时用系列名和序号", () => {
+  const mark = {
+    id: "lr0.1",
+    type: "point",
+    label: "lr=0.1",
+    points: [[0.1, 2], [0.1, 3]],
+  };
+  const axes = { x: { label: "学习率" }, y: { label: "loss" } };
+  assert.equal(
+    Core.formatPointTooltip(mark, mark.points[1], 1, axes, "2d"),
+    "lr=0.1 #2：学习率 0.1 · loss 3"
+  );
+});
+
+test("formatPointTooltip 单点系列不追加序号", () => {
+  const mark = {
+    id: "start",
+    type: "point3",
+    label: "起点",
+    points: [[9, 1, 50.5]],
+  };
+  const axes = {
+    x: { label: "x" },
+    y: { label: "y" },
+    z: { label: "z" },
+  };
+  assert.equal(
+    Core.formatPointTooltip(mark, mark.points[0], 0, axes, "3d"),
+    "起点：x 9 · y 1 · z 50.5"
+  );
+});
+
+test("formatPointTooltip 分类轴映射为类目文字", () => {
+  const mark = {
+    id: "sample",
+    type: "point",
+    label: "样本",
+    points: [[1, 0.9]],
+  };
+  const axes = {
+    x: { label: "水果", marks: [{ at: 1, text: "苹果" }] },
+    y: { label: "分数" },
+  };
+  assert.equal(
+    Core.formatPointTooltip(mark, mark.points[0], 0, axes, "2d"),
+    "样本：水果 苹果 · 分数 0.9"
+  );
+});
+
+test("pointMarkIsInteractive 只让有名字的点图参与", () => {
+  assert.equal(
+    Core.pointMarkIsInteractive({ id: "label", label: "系列", points: [[1, 2]] }),
+    true
+  );
+  assert.equal(
+    Core.pointMarkIsInteractive({ id: "point-label", points: [[1, 2, "点名"]] }),
+    true
+  );
+  assert.equal(
+    Core.pointMarkIsInteractive({
+      id: "3d-label",
+      type: "point3",
+      points: [[1, 2, 3, "点名"]],
+    }),
+    true
+  );
+  assert.equal(
+    Core.pointMarkIsInteractive({ id: "anchor", hideLegend: true, points: [[1, 2]] }),
+    false
+  );
+  assert.equal(
+    Core.pointMarkIsInteractive({
+      id: "off",
+      label: "系列",
+      tooltips: false,
+      points: [[1, 2]],
+    }),
+    false
+  );
+  assert.equal(
+    Core.pointMarkIsInteractive({ id: "on", tooltips: true, points: [[1, 2]] }),
+    true
+  );
+});
+
+test("nearestPoint 返回半径内最近的点", () => {
+  const targets = [
+    { x: 0, y: 0, key: "a" },
+    { x: 10, y: 0, key: "b" },
+  ];
+  assert.equal(Core.nearestPoint(targets, 8, 1, 16).key, "b");
+  assert.equal(Core.nearestPoint(targets, 30, 30, 16), null);
+  assert.equal(Core.nearestPoint([{ x: 0, y: 0, key: "edge" }], 3, 4, 5).key, "edge");
+});
+
+test("nearestPoint 等距时取先登记的点", () => {
+  const targets = [
+    { x: -2, y: 0, key: "a" },
+    { x: 2, y: 0, key: "b" },
+  ];
+  assert.equal(Core.nearestPoint(targets, 0, 0, 10).key, "a");
+});
+
+test("createTargetState 统一管理注解与数据点提示", () => {
+  const hidden = [];
+  const state = Core.createTargetState((id) => hidden.push(id));
+  const annotation = Core.annotationTarget({ id: "a", label: "注解 A", tone: "warn" });
+  const point = Core.pointTarget({ key: "point:x:0", label: "点 B" });
+  assert.deepEqual(annotation, {
+    kind: "annotation",
+    id: "a",
+    label: "注解 A",
+    tone: "warn",
+  });
+  assert.deepEqual(point, {
+    kind: "point",
+    id: "point:x:0",
+    label: "点 B",
+    key: "point:x:0",
+  });
+  state.annotation({ id: "a", label: "注解 A", tone: "warn" });
+  assert.equal(state.get().id, "a");
+  state.toggle(point);
+  assert.equal(state.get().id, "point:x:0");
+  state.toggle(point);
+  assert.equal(state.get(), null);
+  assert.deepEqual(hidden, ["a", "point:x:0"]);
+  state.annotation({ id: "b", label: "注解 B", tone: "default" });
+  state.clear();
+  assert.equal(state.get(), null);
+  assert.deepEqual(hidden, ["a", "point:x:0", "b"]);
+});
+
+test("resolveTarget 注解优先于数据点", () => {
+  const annotations = { a: { id: "a", label: "注解 A" } };
+  const point = { key: "point:x:0", label: "点 B" };
+  assert.equal(Core.resolveTarget("a", annotations, point).kind, "annotation");
+  assert.equal(Core.resolveTarget(null, annotations, point).kind, "point");
+  assert.equal(Core.resolveTarget(null, annotations, null), null);
+});
+
 const VALID_SPEC = {
   dim: "2d",
   data: "loss-curves",

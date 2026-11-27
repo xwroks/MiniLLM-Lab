@@ -83,6 +83,159 @@
     return text;
   }
 
+  /* 提示文本里的单个数值：按数量级选择小数位。
+     浮点噪声归零，极小值用科学计数法，避免 4.4e-17 或 0.000329 被显示成误导性的 0。 */
+  function formatTooltipValue(value) {
+    if (typeof value !== "number" || !isFinite(value)) {
+      return String(value);
+    }
+    var abs = Math.abs(value);
+    if (abs < 1e-9) {
+      return "0";
+    }
+    if (value % 1 === 0) {
+      return String(value);
+    }
+    if (abs >= 0.001) {
+      return formatNumber(value, 3);
+    }
+    if (abs >= 1e-6) {
+      return formatNumber(value, 6);
+    }
+    return value.toExponential(2);
+  }
+
+  function axisTooltipValue(axis, value) {
+    var marks = (axis && axis.marks) || [];
+    for (var i = 0; i < marks.length; i += 1) {
+      if (marks[i].at === value) {
+        return String(marks[i].text);
+      }
+    }
+    return formatTooltipValue(value);
+  }
+
+  function pointLabelOf(mark, point, index, dim) {
+    var labelIndex = dim === "3d" ? 3 : 2;
+    var label = point[labelIndex];
+    if (typeof label === "string" && label.trim()) {
+      return label;
+    }
+    var markLabel = typeof mark.label === "string" ? mark.label.trim() : "";
+    if (markLabel) {
+      var count = (mark.points || []).length;
+      return count > 1 ? markLabel + " #" + (index + 1) : markLabel;
+    }
+    return mark.id + " #" + (index + 1);
+  }
+
+  function formatPointTooltip(mark, point, index, axes, dim) {
+    var names = dim === "3d" ? ["x", "y", "z"] : ["x", "y"];
+    var parts = [];
+    for (var i = 0; i < names.length; i += 1) {
+      var axis = axes[names[i]];
+      parts.push(axis.label + " " + axisTooltipValue(axis, point[i]));
+    }
+    return pointLabelOf(mark, point, index, dim) + "：" + parts.join(" · ");
+  }
+
+  function pointMarkIsInteractive(mark) {
+    if (!mark) {
+      return false;
+    }
+    if (mark.tooltips === false) {
+      return false;
+    }
+    if (mark.tooltips === true) {
+      return true;
+    }
+    if (typeof mark.label === "string" && mark.label.trim()) {
+      return true;
+    }
+    var labelIndex = mark.type === "point3" ? 3 : 2;
+    var points = mark.points || [];
+    for (var i = 0; i < points.length; i += 1) {
+      var label = points[i][labelIndex];
+      if (typeof label === "string" && label.trim()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* 在 {x, y, ...} 目标数组里找半径内最近的一个；等距时保留先登记的。 */
+  function nearestPoint(targets, x, y, radius) {
+    var limit = radius == null ? 16 : radius;
+    var best = null;
+    var bestDistance = Infinity;
+    for (var i = 0; i < targets.length; i += 1) {
+      var target = targets[i];
+      var dx = target.x - x;
+      var dy = target.y - y;
+      var distance = Math.sqrt(dx * dx + dy * dy);
+      if (distance <= limit && distance < bestDistance) {
+        bestDistance = distance;
+        best = target;
+      }
+    }
+    return best;
+  }
+
+  function annotationTarget(annotation) {
+    return {
+      kind: "annotation",
+      id: annotation.id,
+      label: annotation.label,
+      tone: annotation.tone || "default",
+    };
+  }
+
+  function pointTarget(point) {
+    return {
+      kind: "point",
+      id: point.key,
+      label: point.label,
+      key: point.key,
+    };
+  }
+
+  function resolveTarget(annotationId, annotationsById, point) {
+    if (annotationId && annotationsById[annotationId]) {
+      return annotationTarget(annotationsById[annotationId]);
+    }
+    return point ? pointTarget(point) : null;
+  }
+
+  /* 当前提示目标的状态机：同一时刻只有一个目标。
+     2D / 3D 后端共用，避免两边各写一份切换与收起逻辑。 */
+  function createTargetState(hide) {
+    var active = null;
+    function replace(target) {
+      if (active) {
+        hide(active.id);
+      }
+      active = target;
+    }
+    return {
+      get: function () {
+        return active;
+      },
+      annotation: function (annotation) {
+        replace(annotationTarget(annotation));
+      },
+      toggle: function (target) {
+        if (active && active.id === target.id) {
+          replace(null);
+          return;
+        }
+        replace(target);
+      },
+      clear: function () {
+        replace(null);
+      },
+    };
+  }
+
   /* 校验图表 spec，返回问题列表（空数组 = 合法）。 */
   function validateSpec(spec) {
     var problems = [];
@@ -291,6 +444,14 @@
     niceTicks: niceTicks,
     collectNumbers: collectNumbers,
     formatNumber: formatNumber,
+    formatTooltipValue: formatTooltipValue,
+    formatPointTooltip: formatPointTooltip,
+    pointMarkIsInteractive: pointMarkIsInteractive,
+    nearestPoint: nearestPoint,
+    annotationTarget: annotationTarget,
+    pointTarget: pointTarget,
+    resolveTarget: resolveTarget,
+    createTargetState: createTargetState,
     validateSpec: validateSpec,
     timelineState: timelineState,
     layoutCallouts: layoutCallouts,
