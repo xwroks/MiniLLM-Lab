@@ -11,7 +11,7 @@ Lab 11: 词向量——语义的空间表示
 """
 
 import torch
-from _common import banner, configure_console_output, expect, key_points
+from _common import banner, configure_console_output, display_values, expect, key_points
 
 
 def main():
@@ -40,8 +40,9 @@ def main():
     token_ids = torch.tensor([1, 100, 500])
     vectors = embedding(token_ids)
 
-    print(f"  Token 1 的向量前 10 维: {vectors[0][:10].tolist()}")
-    print(f"  Token 100 的向量前 10 维: {vectors[1][:10].tolist()}")
+    # 随机初始化的向量只展示 3 位小数，避免长尾影响阅读；向量本身不截断。
+    print(f"  Token 1 的向量前 10 维: {display_values(vectors[0][:10].tolist(), 3)}")
+    print(f"  Token 100 的向量前 10 维: {display_values(vectors[1][:10].tolist(), 3)}")
     print()
 
     # 向量的性质

@@ -342,6 +342,7 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
 uv run python labs/01_vector.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察猫–老虎与猫–金鱼的余弦相似度差异。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">输出里的动物向量只显示 2 位小数：PyTorch 默认用 float32 存小数，0.2 在二进制里无法精确表示，内部实际是 0.2000000029…；点积、余弦等计算仍使用完整精度。</p>
         </div>
 <figure class="chart-figure" data-chart="vector-evolution" data-fallback="../diagrams/vector-evolution.svg">
   <div class="chart-stage" role="img" aria-label="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></div>

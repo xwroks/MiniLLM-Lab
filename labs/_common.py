@@ -38,6 +38,7 @@ __all__ = [
     "banner",
     "check",
     "configure_console_output",
+    "display_values",
     "expect",
     "key_points",
     "next_step",
@@ -58,6 +59,15 @@ def section(title: str) -> None:
     """打印小节标题，例如 ``[1] 一个例子``。"""
     print(f"{title}")
     print()
+
+
+def display_values(values: list[float], digits: int = 2) -> list[float]:
+    """只用于打印：把 float32 的长尾小数收敛到指定小数位。
+
+    例如 0.2 在 float32 里实际存为 0.2000000029…，直接打印会带一长串尾巴。
+    这里只改显示，不修改张量；点积、余弦、距离等计算仍用原始值。
+    """
+    return [round(float(value), digits) for value in values]
 
 
 def expect(items: list[str]) -> None:

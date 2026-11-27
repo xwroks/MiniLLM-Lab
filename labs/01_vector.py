@@ -11,7 +11,15 @@ Lab 01: 向量——把世界变成数字
 """
 
 import torch
-from _common import banner, check, configure_console_output, expect, key_points, next_step
+from _common import (
+    banner,
+    check,
+    configure_console_output,
+    display_values,
+    expect,
+    key_points,
+    next_step,
+)
 
 # 7 种动物的词向量：4 个语义维度（大小、凶猛、会飞、水生）。
 # 放在模块级，实验脚本与图表导出共用同一份数据，避免两处各写一遍。
@@ -69,8 +77,10 @@ def main():
         ("鸟", bird),
         ("金鱼", fish),
     ]
+    # PyTorch 默认用 float32 存小数：0.2 在二进制里无法精确表示，
+    # 直接打印会带一长串尾巴。display_values 只在显示时保留 2 位，计算仍用原值。
     for name, vec in animals:
-        print(f"  {name:4s} = {vec.tolist()}")
+        print(f"  {name:4s} = {display_values(vec.tolist())}")
     print()
     print("  规律：猫、狗、老虎都是陆地哺乳动物（前两维递增，后两维为0）")
     print("       鲨鱼和金鱼都是水生（第4维为1），但大小和凶猛度不同")
@@ -80,10 +90,10 @@ def main():
     # [2] 向量加法：把特征组合在一起
     print("[2] 向量加法——对应位置相加")
     print()
-    print("  猫 + 老虎 =", (cat + tiger).tolist())
+    print("  猫 + 老虎 =", display_values((cat + tiger).tolist()))
     print("  含义：比老虎还大还凶的「超级猫科动物」")
     print()
-    print("  鸟 + 金鱼 =", (bird + fish).tolist())
+    print("  鸟 + 金鱼 =", display_values((bird + fish).tolist()))
     print("  含义：既会飞又会水的「飞鱼」——向量能组合出自然界不存在的概念")
     print()
     print("  经典类比：国王 - 男人 + 女人 ≈ 女王")
@@ -141,7 +151,7 @@ def main():
     print()
     high_dim = torch.randn(512)
     print("  创建了一个 512 维向量（大模型的典型配置）")
-    print(f"  前 5 维: {[round(x, 3) for x in high_dim[:5].tolist()]}")
+    print(f"  前 5 维: {display_values(high_dim[:5].tolist(), 3)}")
     print(f"  向量长度（模）: {high_dim.norm():.2f}")
     print()
     print("  本项目教学模型: 256 维 | GPT-2: 768 维 | GPT-3: 12288 维")

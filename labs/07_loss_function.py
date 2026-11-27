@@ -15,7 +15,15 @@ import math
 
 import torch
 import torch.nn.functional as F
-from _common import banner, check, configure_console_output, expect, key_points, next_step
+from _common import (
+    banner,
+    check,
+    configure_console_output,
+    display_values,
+    expect,
+    key_points,
+    next_step,
+)
 
 
 def main():
@@ -41,9 +49,10 @@ def main():
     pred = torch.tensor([2.5, 0.5, 1.8])
     target = torch.tensor([3.0, 1.0, 2.0])
     mse = F.mse_loss(pred, target)
-    print(f"  预测值: {pred.tolist()}")
-    print(f"  真实值: {target.tolist()}")
-    print(f"  误差:   {(pred - target).tolist()}")
+    # 打印时保留 2 位小数；MSE/MAE 仍用原始 float32 计算。
+    print(f"  预测值: {display_values(pred.tolist())}")
+    print(f"  真实值: {display_values(target.tolist())}")
+    print(f"  误差:   {display_values((pred - target).tolist())}")
     print(f"  MSE = (0.5² + 0.5² + 0.2²)/3 = {mse.item():.4f}")
     print()
     print("  适用场景：预测房价、温度、年龄等连续数值。")
@@ -56,9 +65,9 @@ def main():
     print()
     abs_error = (pred - target).abs()
     mae = F.l1_loss(pred, target)
-    print(f"  预测值: {pred.tolist()}")
-    print(f"  真实值: {target.tolist()}")
-    print(f"  绝对误差: {abs_error.tolist()}")
+    print(f"  预测值: {display_values(pred.tolist())}")
+    print(f"  真实值: {display_values(target.tolist())}")
+    print(f"  绝对误差: {display_values(abs_error.tolist())}")
     print(f"  MAE = (0.5 + 0.5 + 0.2)/3 = {mae.item():.4f}")
     print()
     print(f"  同一批预测：MSE = {mse.item():.4f}，MAE = {mae.item():.4f}")
@@ -68,7 +77,7 @@ def main():
     big_pred = torch.tensor([10.0, 0.5, 1.8])
     big_mse = F.mse_loss(big_pred, target)
     big_mae = F.l1_loss(big_pred, target)
-    print(f"    预测值: {big_pred.tolist()}")
+    print(f"    预测值: {display_values(big_pred.tolist())}")
     print(f"    MSE = {big_mse.item():.4f}（平方后被放大）")
     print(f"    MAE = {big_mae.item():.4f}（只按差值本身惩罚）")
     print()
