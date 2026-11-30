@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from lab_runner import run_lab
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,6 +21,24 @@ CASES = [
     ("labs/29_long_context.py", ["window64", "distance="]),
     ("labs/30_capstone.py", ["简单命中率", "3/3"]),
 ]
+
+
+LONG_FLOAT_TAIL = re.compile(r"\d+\.\d{8,}")
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "labs/02_matrix.py",
+        "labs/08_backprop.py",
+        "labs/14_transformer.py",
+    ],
+)
+def test_lab_output_does_not_expose_raw_float32_tails(script):
+    """打印层必须收敛 float32 长尾；计算仍用原始精度。"""
+    output = run_lab(ROOT / script)[0]
+    match = LONG_FLOAT_TAIL.search(output)
+    assert match is None, f"{script} 仍打印 float32 长尾: {match.group(0) if match else ''}"
 
 
 @pytest.mark.parametrize("script,expected", CASES)

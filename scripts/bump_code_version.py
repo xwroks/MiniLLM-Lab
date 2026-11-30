@@ -147,7 +147,14 @@ def record_history_note(version: str, note: str) -> bool:
     text = HISTORY_NOTES.read_text(encoding="utf-8")
     if re.search(rf'^- version: "{re.escape(version)}"$', text, re.M):
         return False
-    entry = f'\n- version: "{version}"\n  date: null\n  sha: null\n  note: {note}\n'
+    # 日期在 bump 时就固定下来：无 tag 的版本不能靠同步当天兜底，
+    # 否则每过一天 HISTORY 的历史日期就会整体漂移。
+    entry = (
+        f'\n- version: "{version}"\n'
+        f"  date: {date.today().isoformat()}\n"
+        f"  sha: null\n"
+        f"  note: {note}\n"
+    )
     HISTORY_NOTES.write_text(text.rstrip("\n") + "\n" + entry, encoding="utf-8", newline="")
     return True
 

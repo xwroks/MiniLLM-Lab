@@ -12,7 +12,14 @@ Lab 08: 反向传播——梯度是怎么算出来的
 """
 
 import torch
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import (
+    banner,
+    configure_console_output,
+    display_values,
+    expect,
+    key_points,
+    next_step,
+)
 
 
 def main():
@@ -61,8 +68,9 @@ def main():
     y_pred = h @ W2 + b2  # 第二层
     loss = ((y_pred - y_true) ** 2).mean()  # MSE损失
 
-    print(f"  输入 x: {x[0].tolist()}")
-    print(f"  隐藏层 h: {h[0].tolist()}")
+    # 打印保留 4 位小数；梯度计算始终用完整 float32 精度。
+    print(f"  输入 x: {display_values(x[0].tolist(), 4)}")
+    print(f"  隐藏层 h: {display_values(h[0].tolist(), 4)}")
     print(f"  预测 y_pred: {y_pred.item():.4f}")
     print(f"  真实 y_true: {y_true.item():.1f}")
     print(f"  损失 loss: {loss.item():.4f}")
@@ -87,10 +95,10 @@ def main():
     print("  y_pred = h @ W2 + b2")
     print("  dy_pred/dW2 = h（隐藏层输出）")
     print("  dloss/dW2 = dloss/dy_pred × h")
-    print(f"  = {2 * (y_pred.item() - 1):.4f} × {h[0].tolist()}")
+    print(f"  = {2 * (y_pred.item() - 1):.4f} × {display_values(h[0].tolist(), 4)}")
     manual_grad_W2 = (2 * (y_pred.item() - 1)) * h
-    print(f"  = {manual_grad_W2[0].tolist()}")
-    print(f"  PyTorch算出的W2梯度: {W2.grad.tolist()}")
+    print(f"  = {display_values(manual_grad_W2[0].tolist(), 4)}")
+    print(f"  PyTorch算出的W2梯度: {display_values(W2.grad.squeeze(-1).tolist(), 4)}")
     print("  ✅ 一致！")
     print()
 

@@ -147,9 +147,9 @@
 </code></pre>
 </div><p>CI、发布脚本、<code>check.bat</code> 都只看退出码。日志给人看，退出码给机器看；两者都要有，
 但不能用日志替代——那等于让机器读中文判断。</p>
-<p>本仓库的 <code>scripts\check.bat</code> 把十二步串起来：工作区快照、静态检查、格式、全量测试、
-链接审计、命令审计、HISTORY 同步、练习表与模块地图生成、两个站点重建、产物一致性，
-最后再核对工作区有没有被检查过程改脏。任何一步非零就停。</p>
+<p>本仓库的 <code>scripts\check.bat</code> 把十二步串起来：工作区快照、静态检查、格式、全量测试
+与图表运行时单测、链接审计、命令审计、HISTORY 只读校验、练习表与模块地图生成、
+两个站点重建、产物一致性，最后再核对工作区有没有被检查过程改脏。任何一步非零就停。</p>
 <h3>发布：三件事必须同时发生</h3>
 <table>
 <thead>
@@ -216,7 +216,7 @@
 <ol>
 <li>从 <code>pyproject.toml</code> 读取当前版本并计算下一个版本（patch/minor/major）；</li>
 <li>调用 <code>scripts/bump_code_version.py</code> 改写上面五个位置，并登记变更条目；</li>
-<li>重建站点与生成物，跑 ruff、pytest、链接与命令审计；</li>
+<li>重建站点与生成物，跑 ruff、pytest、图表运行时单测、链接与命令审计；</li>
 <li><code>git add -A</code> → <code>git commit</code> → <code>git tag -a vX.Y.Z</code>；</li>
 <li>同步 HISTORY 后 <code>commit --amend</code>、重新打标签，让 HISTORY 与标签指向同一提交。</li>
 </ol>
@@ -229,8 +229,8 @@
 <li>递增 <code>docs/v2/VERSION</code>（格式 <code>X.Y.Z</code>）；</li>
 <li>写清本版变更（<code>CHANGELOG.md</code> 的教程条目或对应历史说明）；</li>
 <li>重新运行 <code>docs/v2/build.py</code> 生成站点，确认侧栏教程版号与 <code>docs/v2/VERSION</code> 一致；</li>
-<li>运行 <code>docs/v2/sync_history.py</code>（CI 用 <code>--check</code> 只读检查），确认 HISTORY 的机械
-部分仍与 git tag 一致；它记录共享代码版，不因教程版递增而改变。</li>
+<li>运行 <code>docs/v2/sync_history.py --check</code>（本地门禁与 CI 都只读检查），确认 HISTORY
+的机械部分仍与 git tag 一致；它记录共享代码版，不因教程版递增而改变。</li>
 </ol>
 <h3>跑起来</h3>
 <div class="code-block">

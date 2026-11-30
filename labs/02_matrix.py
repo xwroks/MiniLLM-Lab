@@ -12,7 +12,14 @@ Lab 02: 矩阵与线性变换——神经网络每层在做什么
 """
 
 import torch
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import (
+    banner,
+    configure_console_output,
+    display_values,
+    expect,
+    key_points,
+    next_step,
+)
 
 
 def main():
@@ -110,7 +117,8 @@ def main():
     print("  权重 W: 4×3（把 4 维变成 3 维）")
     print("  偏置 b: 3（每个输出维度一个偏置）")
     print("  输出 y = x @ W + b: 1×3")
-    print(f"  y = {y[0].tolist()}")
+    # 随机初始化的 y 是 float32，直接打印会带一长串小数；只收敛显示位数。
+    print(f"  y = {display_values(y[0].tolist(), 4)}")
     print()
     print("  ✅ 这就是神经网络每一层的核心计算！")
     print("  激活函数（如 ReLU）只是在后面加一个「弯折」。")

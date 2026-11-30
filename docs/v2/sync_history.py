@@ -29,7 +29,6 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
-from datetime import date as _date
 from pathlib import Path
 
 import yaml
@@ -92,8 +91,9 @@ def load_anchors() -> list[Anchor]:
     改写。若把当前版本的提交号写进 HISTORY，就会陷入「写文件 → 提交 → 打标签 →
     提交号变了」的循环。所以当前版本固定渲染 `—`，等下一次发版时再回填。
 
-    但日期不同：标签一旦存在，日期就以标签为准。否则当前版本会退回
-    `date.today()`，导致发布后的第二天 HISTORY 与标签日期不一致。
+    日期必须来自 `history_notes.yaml` 或 Git tag，**不能用 `date.today()` 兜底**：
+    否则同一批无 tag 版本会在每次同步时被改写成当天日期，既让历史时间线漂移，
+    也让“今天必须等于上次同步日期”的测试每天变红。
     """
     raw = yaml.safe_load(NOTES.read_text(encoding="utf-8")) or []
     tags = git_tags()
@@ -112,7 +112,10 @@ def load_anchors() -> list[Anchor]:
         if version == current:
             sha = None
         if not date:
-            date = _date.today().isoformat()  # 尚未打标签：先写当天，打了标签再自动校正
+            raise SystemExit(
+                f"版本 {version} 没有 Git 标签，也没有在 {NOTES.name} 里登记日期；"
+                "请补 date 字段，避免历史日期随同步当天漂移"
+            )
         anchors.append(
             Anchor(
                 version=version,
@@ -168,7 +171,8 @@ def render(text: str, anchors: list[Anchor], version: str) -> str:
     first_date, last_date, total = _commit_span()
     text, count = re.subn(
         r"(?m)^> 覆盖范围：.*$",
-        f"> 覆盖范围：{first_date} 至 {last_date}，共 **{total} 次 Git 提交**。",
+        f"> 覆盖范围：{first_date} 至 {last_date}，共 **{total} 次 Git 提交**"
+        "（截至当前版本锚点）。",
         text,
         count=1,
     )
@@ -195,11 +199,16 @@ def render(text: str, anchors: list[Anchor], version: str) -> str:
     text = replace_block(text, "一、版本锚点", table)
 
     # 5) 当前状态
+    tag_line = (
+        f"- Git 标签：**v{version}**"
+        if version in git_tags()
+        else "- Git 标签：**未打标签（当前版本）**"
+    )
     status = f"""
 - 时间线覆盖提交：**{total}**
 - 版本管理：**Git**（本地仓库，无远端）
 - 当前版本：**{version}**
-- Git 标签：**v{version}**
+{tag_line}
 - Python 包版本：**{version}**
 - 前端包版本：**{version}**
 - 作者：彭涛
@@ -218,10 +227,51 @@ uv run python docs\\v2\\build.py
     return text
 
 
-def _commit_span() -> tuple[str, str, int]:
-    """返回 (首次提交日期, 最近提交日期, 提交总数)。"""
+def _current_version_ref() -> str:
+    """返回当前版本的锚点引用：有 tag 用 tag，否则用首次写入该版号的提交。
+
+    版本号的首次写入提交是发布动作的一部分，之后的开发提交不应改变
+    HISTORY 的覆盖范围，否则每次 commit 都会让 HISTORY 过期。
+    """
+    version = code_version()
+    if version in git_tags():
+        return f"v{version}"
     result = subprocess.run(
-        ["git", "log", "--reverse", "--format=%ad|%cd", "--date=short", "HEAD"],
+        [
+            "git",
+            "log",
+            "-S",
+            f'version = "{version}"',
+            "--format=%H",
+            "--reverse",
+            "--",
+            "pyproject.toml",
+        ],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    return lines[0] if lines else "HEAD"
+
+
+def _commit_span() -> tuple[str, str, int]:
+    """返回 (首次提交日期, 当前版本锚点日期, 提交总数)。
+
+    只统计到当前版本的锚点提交，不把版本发布后的开发提交算进 HISTORY；
+    这样同一条历史在不同日期、不同 HEAD 上都能得到相同结果。
+    """
+    result = subprocess.run(
+        [
+            "git",
+            "log",
+            "--reverse",
+            "--format=%ad|%cd",
+            "--date=short",
+            _current_version_ref(),
+        ],
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,

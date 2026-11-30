@@ -9,6 +9,8 @@
 # - note:    一句话说明，写进 HISTORY 表格的「说明」列
 #
 # 新增版本由 `scripts/bump_code_version.py --note "..."` 自动追加，一般不需要手改本文件。
+# 未打 tag 且没有独立发布日期的历史版本，按相邻锚点日期回填；
+# 这些日期是稳定的近似值，不会随同步当天漂移。
 
 - version: "0.1.0"
   date: 2026-09-22
@@ -506,237 +508,237 @@
   note: labs 自校验覆盖到 23 个，修正参数量与 n-gram 口径
 
 - version: "1.26.53"
-  date: null
+  date: 2026-11-16
   sha: null
   note: 项目更名为 MiniLLM-Lab，发行名与 CLI 同步更名，旧命令名保留为弃用别名；教程图示可读性与站点产物结构调整
 
 - version: "1.26.54"
-  date: null
+  date: 2026-11-17
   sha: null
   note: 新增 13 张缺图并为 5 张静止图补动画，外链图统一 figure 写法；lab 06/07/18 增补自检曲线
 
 - version: "1.26.55"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 教程图表与动画全量修正：语义色层叠、图文口径、demo 缺陷与图表门禁
 
 - version: "1.26.56"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 图表动画二期：12 张新图、素材并轨、语义动画与工程课配图
 
 - version: "1.26.57"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 补齐 30 张建议图与 3 个交互演示，图表覆盖审计全清单
 
 - version: "1.26.58"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 图表动画去掉透明度渐变：改用位移与缩放表达，强调不再忽明忽暗
 
 - version: "1.26.59"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 图表动画只保留描边流动与曲线绘制：去掉方框滑动与柱状生长
 
 - version: "1.26.60"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 内联图与柱状动画同步清理：全站只保留描边流动与曲线绘制
 
 - version: "1.26.61"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 按阅读辅助原则清理循环动效：只保留一次性曲线绘制
 
 - version: "1.26.62"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 回补连接线虚线流动：只动描边图案，辅助读者顺线看流向
 
 - version: "1.26.63"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 渲染验收修正三张图：反向传播语义与箭头脱节、LSTM 候选框重叠、激活函数峰值标签
 
 - version: "1.26.64"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 全量图表版面与美术审查：新增 G1-G8 版面门禁，修正 12 张图的排版缺陷
 
 - version: "1.26.65"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 图表版面门禁补齐 G9 文字溢出规则，并修正 5 张图的文字溢出
 
 - version: "1.26.66"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 逐张目视核查全部 97 张图：修复文字叠印、柱子越界、配色被类覆盖等 12 类缺陷
 
 - version: "1.26.67"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 修正 attention-mask 第三栏 K/V 标注压框问题，并把 G8 升级为按文字外接框判定
 
 - version: "1.26.68"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 修正回环箭头指向、多余高亮圈、说明文字压框等 9 处图表缺陷
 
 - version: "1.26.69"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 统一内联图显示比例到 1.35 倍，并用像素测量把 27 张图的内容移到画布中心
 
 - version: "1.26.70"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 新增 G10 规则：连接线长度必须与两端方框间距相称，覆盖外部图/内联图/曲线三类
 
 - version: "1.26.71"
-  date: null
+  date: 2026-11-18
   sha: null
   note: pipeline-overview 箭头缩短 1/3 并把释放的宽度给方框；新增 G11 文字溢出精确检查
 
 - version: "1.26.72"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 教程坐标图改为 Three.js 图表：运行时 + 数据快照 + 5 张样板图 + 图表门禁 F16–F21
 
 - version: "1.26.73"
-  date: null
+  date: 2026-11-18
   sha: null
   note: A 组 10 张坐标图接入 Three.js：变换/梯度/softmax/激活函数/异或
 
 - version: "1.26.74"
-  date: null
+  date: 2026-11-18
   sha: null
   note: B 组 15 张图表接入 Three.js：n-gram / 注意力 / 掩码 / KV Cache 等
 
 - version: "1.26.75"
-  date: null
+  date: 2026-11-18
   sha: null
   note: C、D 组 16 张图表接入 Three.js：评估阈值/混淆矩阵/DPO/训练显存/LoRA/量化/KV Cache/运行时三档等
 
 - version: "1.26.76"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 图表提示框移出绘图区，改用细引线指向对应点；三维旋转时引线跟随球点
 
 - version: "1.26.77"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 图表坐标区居中、画布增高；3D 场景让出标题区，提示框条带移到底部
 
 - version: "1.26.78"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 修复运行时三档图：纵轴上限盖住序列长度，两柱并排不再叠在一起
 
 - version: "1.26.79"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 清理 3D 图重复/重叠的点标签：MoE 专家与注意力掩码层
 
 - version: "1.26.80"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 提示框改为点击圆点显示、鼠标离开圆点收起；初始化隐藏
 
 - version: "1.26.81"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 点标签改为小字号并放在圆点旁；每个轴标注轴向名，标出坐标零点
 
 - version: "1.26.82"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 2D 坐标轴改为以 0 为原点绘制；修复圆点被背面剔除导致不可见
 
 - version: "1.26.83"
-  date: null
+  date: 2026-11-18
   sha: null
   note: 矩阵与线性变换章节：负半轴不标刻度，形状注解锚在重心
 
 - version: "1.26.84"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 矩阵与线性变换章节坐标图按标准 2D 坐标风格重绘：轴过原点、箭头与刻度规范，注解圆点锚定图形顶点；纵轴边距自适应六位刻度
 
 - version: "1.26.85"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 修正 2D 后端注释中的函数名引用
 
 - version: "1.26.86"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 线性变换图表：剪切注解改为与 [[1,1],[0,1]] 数据一致（底边不动，越往上越向右错开）
 
 - version: "1.26.87"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 2D 多边形共用顶点改为按形状颜色分瓣的饼点：缩放矩形位于原点的顶点不再被旋转形状盖住；ch3 补充说明
 
 - version: "1.26.88"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 线性变换图表为缩放矩形补注解圆点：右上角 (2,3) 增加可点击环与提示框
 
 - version: "1.26.89"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 3D 图表：所有圆点标注名称并避让排布、加引线；注解标记改屏幕空间空心环；透视圆点等大；修正向量演化图稠密向量注解
 
 - version: "1.26.90"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 向量与相似度章节：按现实体型修正数据（鲨鱼 0.95 > 老虎 0.90，兔子 0.26 ≈ 猫 0.25），重算点积/余弦/距离并重绘 1D/2D 图与 3D 图表
 
 - version: "1.26.91"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 神经元流程图：缩小输入框、减细虚线箭头，图宽 1024→900，减轻视觉压迫
 
 - version: "1.26.92"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 单个神经元章节：重算公式与数据，新增异或 2D 决策边界图；3D 异或图按真值分色并补全注解；流程图编号与样式清理
 
 - version: "1.26.93"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 扩展异或图表：2D 直线演示可拖动并实时标出分错点；3D 曲面改为真实隐藏层 |x−y|=ReLU(x−y)+ReLU(y−x) 的折痕
 
 - version: "1.26.94"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 异或 2D 图：候选直线延伸到绘图区边界并明确“直线上方判为 1 类”
 
 - version: "1.26.95"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 2D 图表新增半平面底色：异或图按“直线上方判为 1 类”铺淡红区域，静态降级图同步
 
 - version: "1.26.96"
-  date: null
+  date: 2026-11-19
   sha: null
   note: 3D 图表改为按内容自动取景：坐标点与轨迹不再被视口切掉，滚轮缩放改为倍率叠加，转视角不再出框；原点标注改为三维 (0,0,0)
 
 - version: "1.26.97"
-  date: null
+  date: 2026-11-20
   sha: null
   note: SwiGLU 图重画：x 输入框移到分支左侧并补齐全部流程箭头；修正「门控信号 0~1」与参数量对比；新增 F16 箭头来源门禁；删除 LSTM 图重复元素
 
 - version: "1.26.98"
-  date: null
+  date: 2026-11-20
   sha: null
   note: SwiGLU 图：「逐元素乘」与「降回 d」下移到与「另一路，不激活」同一条水平线，SiLU 改为竖直向下接入乘法
 
 - version: "1.26.99"
-  date: null
+  date: 2026-11-20
   sha: null
   note: 激活函数对比图重画为双面板标准图：统一纵轴刻度、补纵轴刻度值、补 SiLU 负半轴；修正 SwiGLU 被当作激活函数的说法；图号去重
 
@@ -746,97 +748,97 @@
   note: 重画激活函数章三张图：图 7-1 恢复 GELU 并加零附近放大，图 7-2 纳入 GELU 负导数并修正 ReLU 注解，图 7-3 补图号、修正 W₂(·) 与 SiLU 门控说明；2D 图表纵轴标题避让曲线、注解栏加点击提示
 
 - version: "1.26.101"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 全量重审 45 张 2D/3D 图表：修正 DPO、阈值成本、量化、显存、MoE、warmup、混淆矩阵等数据与语义错误；新增 3D 图例、矩阵格值、注意力行列词标签；统一全部图号
 
 - version: "1.26.102"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 全量重审 99 张示意图与 44 张内联图：统一图号与数据；修正 softmax、ngram、DPO β、梯度累积、FFNN 参数、KV Cache、MoE、向量相似度等图表；数据驱动的静态降级图同步重画
 
 - version: "1.26.103"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 修正 pipeline-overview 回路虚线：改为圆角矩形返回路径，箭头落在「文字」框下沿并与虚线末段对齐
 
 - version: "1.26.104"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 修正 ch13 RNN 展开图：五个 h→x 竖直箭头从隐藏状态圆底延伸到输入框顶，消除过短与悬空
 
 - version: "1.26.105"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 重画 ch14 自注意力 Q/K/V 图的全部箭头：统一虚线样式，能直连的用直线，绕开方框的用直角拐弯；消除曲线、斜穿方框和交叉
 
 - version: "1.26.106"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 修正多头注意力 fan-out 图：七条箭头改直线、端点落在框边，并加实线尾段连接虚线最后一段与箭头，消除箭头悬空/方向错位
 
 - version: "1.26.107"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 重构 ch14 图 14-1 自注意力结构：扩大为 Q/K/V 形状图，明确 Q 当前词、K/V 所有词与 1×d/n×d/1×n 维度；Q+K 进入权重、权重+V 进入加权求和，全部直角/直线虚线箭头
 
 - version: "1.26.108"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 重建 ch14 注意力机制教程：补齐 Q/K/V 形状、完整手算、因果掩码图、多头形状与代价，并重画 14-2/14-3/14-6 图表
 
 - version: "1.26.109"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 补齐 ch14 演示入口与 README SVG 计数，修正 d_v 形状与因果掩码示意图标注
 
 - version: "1.26.110"
-  date: null
+  date: 2026-11-23
   sha: null
   note: ch14 注意力机制定稿：明确单 query 数据流、训练/推理掩码区别，并同步正文长度门槛
 
 - version: "1.26.111"
-  date: null
+  date: 2026-11-23
   sha: null
   note: ch14 图 14-2 改为横向点图：为 0.973 主导的权重分布补上逐点数值，避免竖柱把其余 6 个权重压成不可见贴地线
 
 - version: "1.26.112"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 重画 ch15 Transformer 前向、残差/LayerNorm 和 Pre-LN 层图：接通断开的输入输出，补全两条残差直通，改用直角/直线连线与实线箭头尾段，位置编码区分 PE 与 RoPE
 
 - version: "1.26.113"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 图 15-1 方框间距加倍、箭头缩小一半，重排残差旁路和画布高度，改善纵向图表的呼吸感
 
 - version: "1.26.114"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 重建 ch16 分词器与词表：补 ByteLevel BPE、真实 token/id、特殊 token 与 token 预算；重画 BPE/tokenizer 图并新增字符数 vs token 数图表
 
 - version: "1.26.115"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 全站图表收敛检查：修正 KV Cache 单位、补齐 ch15 图号、增强 tokenizer 图表的自适应刻度
 
 - version: "1.26.116"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 重画 ch9 计算图：前向蓝实线、反向红虚线，补 ∂L/∂x 分支和实线箭头尾段，修正图例颜色不一致
 
 - version: "1.26.117"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 从头重画 ch9 计算图：矩形节点、蓝实线前向、红虚线反向，补全 ∂L/∂x、∂L/∂w 与完整链式公式
 
 - version: "1.26.118"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 重画 ch23 图 23-1：画全 8 个专家，数学 token 选 top-2（专家 3/5），补权重输出、跳过路径与图例，修正原提示文字溢出
 
 - version: "1.26.119"
-  date: null
+  date: 2026-11-23
   sha: null
   note: 统一重建全站章节内联图：ch1/2/3/4/6/9/10/13/17/18/20/21/23/24 按新规范重画，修正 ch2 丢段、矩阵形状、箭头与标签重叠
 
@@ -846,26 +848,26 @@
   note: 修复全站图表数据与绘制一致性（SFT 模板、XOR、RAG、MoE、向量回退图等）
 
 - version: "1.26.121"
-  date: null
+  date: 2026-11-24
   sha: null
   note: 全站文档复核：同步 HISTORY、练习索引、模块地图与双站点，修正质量文档统计口径，补充图表设计档案说明
 
 - version: "1.26.122"
-  date: null
+  date: 2026-11-24
   sha: null
   note: 教程首页移除「改动内容源后运行 build.py 重新生成站点」说明
 
 - version: "1.26.123"
-  date: null
+  date: 2026-11-24
   sha: null
   note: v2 增量：增加路线选择入口与 token 前置桥接，修正预训练先修章节
 
 - version: "1.26.124"
-  date: null
+  date: 2026-11-24
   sha: null
   note: 新增速查手册：术语、公式、命令与排错索引
 
 - version: "1.26.125"
-  date: null
+  date: 2026-11-25
   sha: null
   note: v2：新增数据工程与规模定律章节、目标-练习矩阵、学习关卡与 capstone 评分表

@@ -76,6 +76,32 @@ def test_check_sh_matches_check_bat_steps():
     assert "docs/build/build.py" in sh
 
 
+def test_local_gate_runs_chart_runtime_tests():
+    """本地门禁必须覆盖图表 JS 单测，不能只靠 CI。"""
+    bat = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
+    sh = (ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
+    assert "node --test" in bat, "check.bat 缺少 chart runtime 单测"
+    assert "charts\\tests" in bat or "charts/tests" in bat
+    assert "node --test" in sh, "check.sh 缺少 chart runtime 单测"
+    assert "charts/tests" in sh
+
+
+def test_local_gate_checks_history_without_rewriting():
+    """本地门禁应校验 HISTORY，而不是一边生成一边放行，避免本地绿而 CI 红。"""
+    bat = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
+    sh = (ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
+    for name, text in (("check.bat", bat), ("check.sh", sh)):
+        assert "sync_history.py --check" in text, f"{name} 必须用 --check 校验 HISTORY"
+        assert "--allow docs/v2/HISTORY.md" not in text, f"{name} 不应再为 HISTORY 的自动改写开绿灯"
+
+
+def test_release_runs_chart_runtime_tests():
+    """发布脚本自己的检查列表也必须覆盖图表 JS 单测，不能只依赖本地门禁。"""
+    text = (ROOT / "scripts" / "release.py").read_text(encoding="utf-8")
+    assert '"--test"' in text, "release.py 缺少 chart runtime 单测"
+    assert "charts/tests" in text
+
+
 def test_pytest_parallel_is_bounded_by_cpu_and_memory():
     """并行 worker 数必须同时受 CPU 与内存约束，不能用 -n auto。
 

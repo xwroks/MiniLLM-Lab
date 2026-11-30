@@ -112,7 +112,9 @@ scripts\check.bat
 1. `uv run python scripts\worktree_snapshot.py snapshot` —— 记录工作区状态；
 2. `uv run ruff check .` —— 静态检查；
 3. `uv run ruff format --check .` —— 格式检查；
-4. `uv run pytest -q` —— 全量测试；
+4. `uv run pytest -q` —— 全量测试；随后跑
+   `node --test "docs/v2/charts/tests/*.test.mjs"` —— 图表运行时单测
+   （本机没有 Node 时会明确提示跳过）；
 5. `uv run python scripts\audit\check_links.py` —— 链接与锚点审计；
 6. `uv run python scripts\audit\check_commands.py` —— 文档命令审计；
    同一步还跑 `scripts\audit\check_names.py`（品牌口径）与
@@ -122,7 +124,8 @@ scripts\check.bat
    关键帧是否误用了 `opacity` / `transform` 这类会干扰阅读的动画、
    是否存在除「连接线虚线流动」以外的无限循环动画、内部引用是否断链、
    是否用了旧配色，以及版面规则（字号 / 箭头长度 / 框尺寸 / 间距 / 压盖 / 越界））；
-7. `uv run python docs\v2\sync_history.py` —— 从 `git tag` 同步 HISTORY 锚点；
+7. `uv run python docs\v2\sync_history.py --check` —— 只读校验 HISTORY 锚点
+   是否与 `git tag`、`history_notes.yaml` 一致（不再在门禁里自动改写）；
 8. `uv run python scripts\generate_exercises.py` —— 从 lab 的 `TASK`/`EXPECT`
    重新生成练习表；同一步还跑 `scripts\generate_module_map.py` 刷新模块地图；
 9. `uv run python scripts\export_chart_data.py` —— 从 lab 复算图表数据快照；
@@ -130,11 +133,12 @@ scripts\check.bat
 10. `uv run python docs\build\build.py` —— 重建工程课站点；
 11. `uv run pytest -q tests\test_v2_tutorial.py` —— 校验已提交站点与内容源一致；
 12. `uv run python scripts\worktree_snapshot.py verify` —— 确认整轮检查没有把
-    仓库改脏（测试若异常中断留下半截文件，这里会立刻报出来）。
+    仓库改脏（测试若异常中断留下半截文件，这里会立刻报出来；HISTORY 也不再例外）。
 
 三个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
 因此 `uv run pytest` 本身就能守住链接、命令口径与图表呈现质量。
-`.github/workflows/ci.yml` 在 Windows 与 Linux 上跑同一套检查。
+`.github/workflows/ci.yml` 在 Windows 与 Linux 上跑同一套 Python/文档/图表检查；
+Console 的 `npm` 测试与构建不在本地门禁内，由 `scripts/release.py` 或 CI 的 console job 覆盖。
 
 ### 只跑受影响的检查
 

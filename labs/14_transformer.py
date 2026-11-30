@@ -18,7 +18,15 @@ import time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from _common import banner, check, configure_console_output, expect, key_points, next_step
+from _common import (
+    banner,
+    check,
+    configure_console_output,
+    display_values,
+    expect,
+    key_points,
+    next_step,
+)
 
 
 class MiniMHA(nn.Module):
@@ -122,8 +130,8 @@ def main():
     pe[:, 1::2] = torch.cos(position * div_term)
     print(f"  序列长度: {seq_len}, 向量维度: {d_model}")
     print(f"  位置编码形状: {pe.shape}")
-    print(f"  第0个位置前5维: {pe[0, :5].tolist()}")
-    print(f"  第3个位置前5维: {pe[3, :5].tolist()}")
+    print(f"  第0个位置前5维: {display_values(pe[0, :5].tolist(), 4)}")
+    print(f"  第3个位置前5维: {display_values(pe[3, :5].tolist(), 4)}")
     print()
     print("  每个位置有独特的编码，模型能区分第1个词和第5个词。")
     print("  （实际大模型用 RoPE 旋转位置编码，效果更好）")

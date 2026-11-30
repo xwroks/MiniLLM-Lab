@@ -93,9 +93,8 @@ def ensure_clean_tree(dry_run: bool) -> None:
     if dry_run:
         return
     status = capture(["git", "status", "--porcelain"])
-    # docs/v2/HISTORY.md 的机械部分由 sync_history.py 生成，里面记着"仓库共有
-    # 多少提交"——发布后只要有新提交，这个数字就会变。它属于发布时会被重新
-    # 生成的文件，不算"工作区不干净"。
+    # docs/v2/HISTORY.md 的机械部分由 sync_history.py 生成；打标签后锚点日期、
+    # 提交号与覆盖范围会变化。它属于发布时会被重新生成的文件，不算“工作区不干净”。
     blocking = [
         line for line in status.splitlines() if line.strip() and "docs/v2/HISTORY.md" not in line
     ]
@@ -103,7 +102,7 @@ def ensure_clean_tree(dry_run: bool) -> None:
         print("工作区不干净，先提交或撤销改动：\n" + "\n".join(blocking), file=sys.stderr)
         raise SystemExit(1)
     if status.strip():
-        print("提示：docs/v2/HISTORY.md 有差异，发布时会按当前提交数重新生成")
+        print("提示：docs/v2/HISTORY.md 有差异，发布时会按当前版本锚点重新生成")
 
 
 def npm_command() -> str | None:
@@ -207,6 +206,11 @@ def main() -> None:
         ["uv", "run", "python", "scripts/audit/check_links.py"],
         ["uv", "run", "python", "scripts/audit/check_commands.py"],
     ]
+    node = shutil.which("node")
+    if node:
+        checks.append([node, "--test", "docs/v2/charts/tests/*.test.mjs"])
+    else:
+        print("跳过 chart runtime tests：找不到 node")
 
     for command in pre_generate:
         run(command, dry_run=args.dry_run)
