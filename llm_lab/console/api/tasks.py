@@ -85,6 +85,14 @@ async def task_action(task_id: str, request: Request):
         # 确认字段缺失/写错是请求体不合法(422),不是任务状态冲突(409);
         # 与 DELETE /checkpoints/{id} 的确认语义保持一致
         raise HTTPException(status_code=422, detail="强制终止需要精确确认")
+    if action not in allowed_actions(task.state, task.type):
+        # transition 只认识「状态 + 动作」，不认识任务类型；这里必须用
+        # allowed_actions 再过滤一次，避免对 doctor/evaluate 等非训练任务
+        # 下发 PAUSE/RESUME 后被看门狗误杀。
+        raise HTTPException(
+            status_code=409,
+            detail=f"{task.state.value} 的 {task.type} 任务不允许执行 {action.value}",
+        )
     try:
         target = transition(task.state, action)
     except (ValueError, IllegalTransition) as exc:

@@ -43,6 +43,8 @@ hardware:
 
   # 目标等效大 batch：micro_batch × 梯度累积步数 会自动凑到这个值附近
   #   小显存卡用小 micro_batch + 多累积几步，也能获得和大 batch 一样稳定的训练
+  #   注意：这是显式值，会覆盖档位默认（minimal 16 / balanced 32 / throughput 64）；
+  #   想跟随档位自动选择，请删除本行。
   target_effective_batch_size: 32
 
   # 显存安全机制

@@ -53,15 +53,24 @@ async def telemetry(
     max_points: int = Query(default=600, ge=1, le=2000),
 ):
     runtime = request.app.state.console_runtime
+    sampling_error = None
     if scope == "gpu":
-        for sample in runtime.gpu_provider.sample():
-            runtime.telemetry_repository.insert(sample)
+        try:
+            for sample in runtime.gpu_provider.sample():
+                runtime.telemetry_repository.insert(sample)
+        except Exception as exc:
+            # 运行期 NVML/驱动异常不能把监控端点打成 500：保留已有历史样本，
+            # 把错误作为字段返回，前端可以显示能力降级。
+            sampling_error = f"{type(exc).__name__}: {exc}"
     samples = runtime.telemetry_repository.query(
         scope, scope_id, start=start, end=end, max_points=max_points
     )
-    return {
+    payload = {
         "scope": scope,
         "scope_id": scope_id,
         "capability": runtime.gpu_provider.detect().state if scope == "gpu" else "available",
         "items": [sample.model_dump(mode="json") for sample in samples],
     }
+    if sampling_error is not None:
+        payload["sampling_error"] = sampling_error
+    return payload

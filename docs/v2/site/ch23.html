@@ -13,7 +13,7 @@
 <body data-chapter="ch23">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.3 · 代码版：1.26.126</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.4 · 代码版：1.26.126</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -257,7 +257,7 @@
             <ol>
               <li>每个 token 只激活少数专家，计算量不随总专家数线性增长；路由不均衡会让少数专家过载、其余闲置，需要负载均衡辅助损失。容量因子给每个专家设上限，cf 太小会丢 token、cf 太大会浪费显存和算力，它和负载均衡一起决定吞吐与质量。</li>
               <li>软标签给出各类别的相对概率，包含「哪些错误答案更像正确答案」的暗知识；硬标签只有一个 0/1 目标。</li>
-            <li>先看脚本打印的实测表：选 val loss 最低（准确率并列时再比 loss）的 T，记录本机的 <code>T_best</code>；换种子、换数据或换 ALPHA 都要重测，不要背固定结论。机制上，T 过低（如 0.5）时教师分布接近 one-hot，软标签退化成硬标签，暗知识消失；T 过高（如 3.0）会把教师对确定性位置的锋利判断也一起拉平，暗知识被噪声淹没。温度要和软标签权重 ALPHA 一起小范围扫，并报告多次运行的波动，而不是只挑一次最好看的结果。</li></ol>
+            <li>先看脚本打印的实测表：选 val 准确率最高（并列时再比 val loss）的 T，记录本机的 <code>T_best</code>；换种子、换数据或换 ALPHA 都要重测，不要背固定结论。机制上，T 过低（如 0.5）时教师分布接近 one-hot，软标签退化成硬标签，暗知识消失；T 过高（如 3.0）会把教师对确定性位置的锋利判断也一起拉平，暗知识被噪声淹没。温度要和软标签权重 ALPHA 一起小范围扫，并报告多次运行的波动，而不是只挑一次最好看的结果。</li></ol>
           </details>
         </div>
 </section>

@@ -13,7 +13,7 @@
 <body data-chapter="">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.3 · 代码版：1.26.126</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.4 · 代码版：1.26.126</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -190,7 +190,7 @@
 <li>DPO 比的是相对参考模型的概率提升；只有参考模型在，才能定义「相对变好」。</li>
 </ol>
 </details>
-<p><strong>任务</strong>：运行 <code>uv run python labs/34_data_pipeline.py</code>，改一次 shuffle 种子，观察训练样本顺序、padding 比例与数据指纹是否变化；验证集划分由内容哈希决定，不随 shuffle 变。<br />
+<p><strong>任务</strong>：运行 <code>uv run python labs/34_data_pipeline.py</code>，改一次 shuffle 种子，观察训练样本顺序、padding 比例与数据指纹是否变化。验证集划分由 <code>MiniLLM-Lab prepare</code> 按内容哈希决定，需查看 manifest，本 lab 不演示该步骤。<br />
 <strong>过关</strong>：能分别解释数据、预训练、SFT、DPO 各自改变了什么分布。</p>
 <h2>关卡 5：推理、评估与应用</h2>
 <p><strong>覆盖</strong>：<a href="ch21.html#ch21">第 25–27、30–36 章</a>。</p>

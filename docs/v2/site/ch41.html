@@ -13,7 +13,7 @@
 <body data-chapter="ch41">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.3 · 代码版：1.26.126</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.4 · 代码版：1.26.126</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -279,7 +279,7 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>400 表示请求本身格式错误（无法解析）；422 表示格式正确但语义不合法（字段越界、缺少业务字段）。区分它们能让客户端知道该修语法还是修取值。</li>
+              <li>422 表示 Pydantic 请求模型校验失败（字段缺失、类型错误或取值越界）；本服务的 400 专门表示请求内容超出上下文容量。区分它们能让客户端知道该改参数还是缩短输入；不要把 400 笼统理解成 JSON 解析失败。</li>
               <li>同时只能处理一个请求，其余全部 429。适合单卡、显存只够一份模型的场景；不适合高并发，因为吞吐被压到 1，客户端需要退避。</li>
               <li>改成 1 后，先占住唯一槽位再请求必然失败，因此 429 稳定复现；释放后恢复。触发条件是“槽位不足”，与请求速度无关，所以可复现。</li></ol>
           </details>

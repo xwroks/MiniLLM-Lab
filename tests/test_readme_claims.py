@@ -33,6 +33,13 @@ def lab_count() -> int:
     )
 
 
+def experiment_counts() -> tuple[int, int]:
+    """(对比实验数, 选修 toy 数)。"""
+    main = len([path for path in (ROOT / "experiments").glob("*.py") if path.name != "__init__.py"])
+    electives = len(list((ROOT / "experiments" / "electives").glob("*.py")))
+    return main, electives
+
+
 def svg_parts() -> tuple[int, int, int]:
     """返回（教程内联、站点资源、共享图集）三部分 SVG 数量。"""
     inline = sum(
@@ -100,6 +107,13 @@ def test_readme_claims_matching_repository_counts():
 
     chapters = chapter_count()
     assert re.search(rf"{chapters} 章", text), f"README 的章节数与实际（{chapters} 个章节源）不一致"
+
+
+def test_readme_experiment_counts_match_repository():
+    text = readme_text()
+    main, electives = experiment_counts()
+    assert f"{main} 个对比实验" in text, f"README 的对比实验数应为 {main}"
+    assert f"{electives} 个 CPU toy" in text, f"README 的选修 toy 数应为 {electives}"
 
 
 def test_readme_svg_split_matches_repository():

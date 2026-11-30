@@ -54,7 +54,7 @@ scripts\windows\02_start_console.bat
 scripts\windows\03_start_pretrain.bat
 ```
 
-首次训练不要使用 `-Resume`。只有 `checkpoints/pretrain_state/index.json` 及其指向的恢复检查点完整存在时，才能执行：
+首次训练不要使用 `-Resume`。脚本默认 `-Profile auto`，会按显卡自动选档；也可以显式传 `-Profile minimal|balanced|throughput`。只有 `checkpoints/pretrain_state/index.json` 及其指向的恢复检查点完整存在时，才能执行：
 
 ```bat
 scripts\windows\03_start_pretrain.bat -Resume

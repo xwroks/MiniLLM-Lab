@@ -3,7 +3,7 @@ Lab 22: 梯度下降与优化器
 
 实验目标：
 - 理解学习率（步长）对收敛的影响
-- 看到 SGD 在「狭长山谷」里为什么来回震荡
+- 看到 Momentum 在陡峭方向为什么会来回过冲
 - 理解 Momentum（动量）如何积累方向、减少震荡
 - 理解 Adam 如何为每个参数自适应调整步长
 
@@ -12,7 +12,7 @@ Lab 22: 梯度下降与优化器
 """
 
 import torch
-from _common import banner, configure_console_output, expect, key_points, next_step
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def loss_fn(point: torch.Tensor) -> float:
@@ -91,12 +91,27 @@ def main():
     steps = 120
     print("[1] 三种优化器各走 120 步")
     print()
-    report("SGD (lr=0.04)", *run_sgd(0.04, steps))
-    report("Momentum (0.9)", *run_momentum(0.02, 0.9, steps))
+    sgd_path: list[list[float]] = []
+    momentum_path: list[list[float]] = []
+    report("SGD (lr=0.04)", *run_sgd(0.04, steps, path=sgd_path))
+    report("Momentum (0.9)", *run_momentum(0.02, 0.9, steps, path=momentum_path))
     report("Adam (lr=0.15)", *run_adam(0.15, steps))
 
-    print("  观察：SGD 在陡峭的 y 方向来回震荡，收敛慢；")
-    print("  Momentum 把「下坡方向」累积起来，抵消左右摇摆；")
+    def y_sign_changes(points: list[list[float]]) -> int:
+        changes = 0
+        previous = 0
+        for _, y in points:
+            sign = 1 if y > 0 else -1 if y < 0 else 0
+            if sign and previous and sign != previous:
+                changes += 1
+            if sign:
+                previous = sign
+        return changes
+
+    check(y_sign_changes(sgd_path) == 0, "SGD 在陡峭的 y 方向单调收敛")
+    check(y_sign_changes(momentum_path) > 0, "Momentum 因惯性在 y 方向来回过冲")
+    print("  观察：SGD 在陡峭的 y 方向单调收敛；")
+    print("  Momentum 因惯性在 y 方向来回过冲，但整体更快接近谷底；")
     print("  Adam 为每个参数维护不同的步长，在平坦/陡峭方向都能走得动。")
     print()
 
@@ -116,8 +131,8 @@ def main():
     # [3] 自检
     expect(
         [
-            "SGD 的 loss 下降慢且伴随震荡",
-            "Momentum 比 SGD 更快接近 (0, 0)",
+            "SGD 在 y 方向单调收敛，但 x 方向较慢",
+            "Momentum 因惯性在 y 方向来回过冲，整体更快接近 (0, 0)",
             "Adam 在狭长山谷里通常最稳、最快",
             "学习率过大时 loss 可能不降反升",
         ]

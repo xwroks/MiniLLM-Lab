@@ -12,6 +12,9 @@ from pathlib import Path
 
 Handler = Callable[[argparse.Namespace], int | None]
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
+
 # 旧命令名：项目更名后作为弃用别名保留，1.x 生命周期内仍可调用
 LEGACY_PROGRAM_NAMES = frozenset({"LLM-Lab"})
 
@@ -95,18 +98,76 @@ def _generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def resolve_eval_checkpoint(
+    stage: str,
+    checkpoint: str | None,
+    *,
+    checkpoint_dir: Path | None = None,
+) -> str:
+    """返回评估用的 checkpoint：显式路径优先，否则只找该阶段自己的权重。
+
+    不能沿用 `load_generation_engine(None)` 的全局优先顺序（dpo → sft →
+    pretrain）：那会把 DPO 权重静默当成 SFT 模型评估。
+    """
+    if checkpoint:
+        return checkpoint
+    directory = Path(checkpoint_dir) if checkpoint_dir is not None else CHECKPOINT_DIR
+    candidates = (
+        directory / f"{stage}_best.pth",
+        directory / f"{stage}_state" / "latest.pth",
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    raise FileNotFoundError(
+        f"找不到 {stage} 阶段的 checkpoint；请先完成该阶段训练，"
+        "或用 --checkpoint 显式指定要评估的权重"
+    )
+
+
+def resolve_eval_reference_checkpoint(
+    checkpoint: str | None,
+    *,
+    checkpoint_dir: Path | None = None,
+) -> str:
+    """返回 DPO 评估的参考模型权重；默认使用 SFT 终点权重。"""
+    if checkpoint:
+        return checkpoint
+    directory = Path(checkpoint_dir) if checkpoint_dir is not None else CHECKPOINT_DIR
+    candidate = directory / "sft_best.pth"
+    if not candidate.is_file():
+        raise FileNotFoundError(
+            "DPO 评估需要 SFT 参考模型 checkpoints/sft_best.pth；"
+            "请先完成 SFT 训练，或用 --reference-checkpoint 显式指定"
+        )
+    return str(candidate)
+
+
+def build_eval_strategy(stage: str, config):
+    """构造评估策略；DPO 使用配置里的 beta，并强制在线参考模型。"""
+    from llm_lab.training.runner import create_stage_strategy
+
+    if stage == "dpo":
+        # 评估时我们显式加载冻结的 SFT 参考模型，因此走 online 分支；
+        # reference_mode=cache 只是训练期的性能优化，不改变 DPO 的数学定义。
+        return create_stage_strategy("dpo", beta=config.dpo.beta, reference_mode="online")
+    return create_stage_strategy(stage)
+
+
 def _evaluate(args: argparse.Namespace) -> int:
     from torch.utils.data import DataLoader
 
+    from core.config import load_config
     from llm_lab.api.server import load_generation_engine
     from llm_lab.data import DPODataset, MemmapDataset, dynamic_collate
     from llm_lab.evaluation import Evaluator
     from llm_lab.evaluation.evaluator import validate_eval_sequence_length
     from llm_lab.training import DPOContext
     from llm_lab.training.engine import PROCESSED_DIR
-    from llm_lab.training.runner import create_stage_strategy
 
-    engine = load_generation_engine(args.checkpoint, args.config)
+    config = load_config(Path(args.config) if args.config else None)
+    checkpoint = resolve_eval_checkpoint(args.stage, args.checkpoint)
+    engine = load_generation_engine(checkpoint, args.config)
     # 泛化能力只能在「模型没见过」的数据上衡量：评估固定使用验证集划分
     dataset = (
         DPODataset(PROCESSED_DIR, split="val")
@@ -118,12 +179,20 @@ def _evaluate(args: argparse.Namespace) -> int:
         int(dataset.meta["seq_len"]),
         int(engine.model.config.max_seq_len),
     )
-    strategy = create_stage_strategy(args.stage)
+    strategy = build_eval_strategy(args.stage, config)
     context = None
     if args.stage == "dpo":
-        reference_model = type(engine.model)(engine.model.config)
-        reference_model.load_state_dict(engine.model.state_dict())
-        reference_model.to(next(engine.model.parameters()).device).eval()
+        reference_checkpoint = resolve_eval_reference_checkpoint(
+            getattr(args, "reference_checkpoint", None)
+        )
+        if Path(reference_checkpoint).resolve() == Path(checkpoint).resolve():
+            raise ValueError(
+                "DPO 评估的 policy 与参考模型不能是同一个 checkpoint；"
+                "参考模型应为 SFT 终点权重，或用 --reference-checkpoint 指定"
+            )
+        reference_engine = load_generation_engine(reference_checkpoint, args.config)
+        reference_model = reference_engine.model
+        reference_model.eval()
         for parameter in reference_model.parameters():
             parameter.requires_grad = False
         context = DPOContext(reference_model)
@@ -308,7 +377,7 @@ def build_parser() -> argparse.ArgumentParser:
     train = commands.add_parser("train", help="训练指定阶段")
     train.add_argument("stage", choices=("pretrain", "sft", "dpo"))
     train.add_argument("--config")
-    train.add_argument("--profile", choices=("minimal", "balanced", "throughput"))
+    train.add_argument("--profile", choices=("auto", "minimal", "balanced", "throughput"))
     train.add_argument("--output-dir")
     train.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
 
@@ -316,6 +385,10 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("stage", choices=("pretrain", "sft", "dpo"))
     evaluate.add_argument("--config")
     evaluate.add_argument("--checkpoint")
+    evaluate.add_argument(
+        "--reference-checkpoint",
+        help="DPO 评估的参考模型权重（默认 checkpoints/sft_best.pth）",
+    )
     evaluate.add_argument("--output-dir", default="runs/evaluation")
 
     generate_parser = commands.add_parser("generate", help="生成文本")

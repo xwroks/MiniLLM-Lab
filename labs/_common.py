@@ -61,13 +61,20 @@ def section(title: str) -> None:
     print()
 
 
-def display_values(values: list[float], digits: int = 2) -> list[float]:
-    """只用于打印：把 float32 的长尾小数收敛到指定小数位。
+def display_values(values: list[float], digits: int = 2) -> str:
+    """只用于打印：把浮点数格式化成固定小数位的文本。
 
-    例如 0.2 在 float32 里实际存为 0.2000000029…，直接打印会带一长串尾巴。
-    这里只改显示，不修改张量；点积、余弦、距离等计算仍用原始值。
+    例如 0.2 在 float32 里实际存为 0.2000000029…，直接打印会带一长串尾巴；
+    而 `round` 后交给 list repr 又会丢掉尾零（0.30 变成 0.3）。这里直接
+    生成固定位数的可打印字符串，计算仍使用原始张量。
     """
-    return [round(float(value), digits) for value in values]
+    rendered = []
+    for value in values:
+        text = f"{float(value):.{digits}f}"
+        if text.startswith("-") and float(text) == 0.0:
+            text = text[1:]
+        rendered.append(text)
+    return "[" + ", ".join(rendered) + "]"
 
 
 def expect(items: list[str]) -> None:

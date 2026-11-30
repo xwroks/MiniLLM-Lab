@@ -42,6 +42,22 @@ def test_version_locations_match_version_file():
     ), "uv.lock 的 minillm-lab 版本未同步"
 
 
+def test_python_classifiers_cover_requires_python_range():
+    """requires-python 支持的每个次版本都要有对应的 PyPI classifier。"""
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    match = re.search(
+        r'requires-python = ">=(\d+)\.(\d+),<(\d+)\.(\d+)"',
+        text,
+    )
+    assert match, "pyproject.toml 的 requires-python 不是预期的 >=X.Y,<X.Y 形式"
+    lower_major, lower_minor, upper_major, upper_minor = (int(part) for part in match.groups())
+    assert lower_major == upper_major, "跨大版本的 requires-python 需要单独处理"
+    expected = {f"{lower_major}.{minor}" for minor in range(lower_minor, upper_minor)}
+    classified = set(re.findall(r"Programming Language :: Python :: (\d+\.\d+)", text))
+    missing = sorted(expected - classified)
+    assert missing == [], f"pyproject.toml 缺少 Python classifier: {missing}"
+
+
 def test_check_bat_has_twelve_steps_and_generators():
     """门禁步数与关键步骤都是约定，变了要一起改（ch43 与文档都写了十二步）。"""
     text = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")

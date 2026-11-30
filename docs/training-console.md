@@ -24,7 +24,7 @@ uv run MiniLLM-Lab console
 
 ## 恢复与删除
 
-控制面重启时按 worker result、进程身份、暂停 checkpoint、进程缺失的证据顺序对账；无法证明完成的任务标记为 `interrupted`。删除 checkpoint 前检查暂停任务引用，成功删除也只移动到 `.MiniLLM-Lab-console/trash/checkpoints`，可人工恢复。
+控制面重启时按 worker result、进程身份与 heartbeat、进程缺失的证据顺序对账；无法证明完成的任务标记为 `interrupted`。删除 checkpoint 前检查暂停任务引用，成功删除也只移动到 `runs/.console/trash/checkpoints`（即 `state_dir/trash/checkpoints`），可人工恢复。
 
 ## 构建与发布
 

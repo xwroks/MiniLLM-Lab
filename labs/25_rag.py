@@ -135,8 +135,9 @@ def answer(query: str, reranked: list[tuple[float, dict]], threshold: float = 0.
     }
 
 
-def generate(query: str, reranked: list[tuple[float, dict]], threshold: float = 0.25) -> str:
-    return answer(query, reranked, threshold)["text"]
+def generate(query: str, reranked: list[tuple[float, dict]], threshold: float = 0.25) -> dict:
+    """按阈值生成回答；练习要求调整的就是这里的默认值。"""
+    return answer(query, reranked, threshold)
 
 
 def main():
@@ -172,7 +173,7 @@ def main():
                 f"{document['title']}"
             )
 
-        result = answer(query, reranked, threshold=0.25)
+        result = generate(query, reranked)
         print(f"  生成（证据块 {len(result['evidence_ids'])} 个）:")
         for line in result["text"].splitlines():
             print(f"    {line}")

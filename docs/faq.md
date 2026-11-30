@@ -16,12 +16,13 @@
 1. 探测你的真实 GPU（显存、是否支持 bf16/TF32/Flash 注意力）；
 2. 理论估算一个 micro batch；
 3. 若 `auto_tune: true`，训练前再用**真实前向+反向逐级试探**，测出不 OOM 的最大 batch；
-4. 训练中万一仍 OOM，会自动把 micro batch 减半、重算梯度累积步数并重试（最多 3 次）。
+4. 训练中万一仍 OOM，会把前向 compute chunk 减半、回滚到最近 checkpoint 并重试；逻辑 micro batch 与梯度累积组保持不变（最多 3 次）。
 
 **如果自动机制仍然 OOM，按顺序手动处理：**
 
 1. **确认自动开关没被关掉**：`user_config.yaml` 里 `auto_tune: true`、
-   `precision: "auto"`、`gradient_checkpointing: "auto"`、`on_oom: "auto_reduce"`。
+   `precision: "auto"`、`gradient_checkpointing: "auto"`、
+   `hardware.memory_safety.on_oom: "auto_reduce"`。
 
 2. **降低模型大小**：把 `size_preset` 从 `small` 改成 `tiny`。
 
@@ -158,7 +159,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 **症状：** 运行时报错说 Python 版本不够
 
 **解决方案：**
-- 安装 Python 3.10 或更高版本
+- 安装 Python 3.10–3.14（默认 3.12）
 - 下载地址：https://www.python.org/downloads/
 
 ---
@@ -233,7 +234,7 @@ pip install uv
 ## ❌ 问题 12：bf16 / fp16 / fp32 是什么？梯度累积又是什么？
 
 - **fp32**：传统 32 位浮点，最稳但最占显存、最慢。
-- **bf16 / fp16**：16 位"混合精度"，前向激活只用 2 字节（显存减半、张量核更快），
+- **bf16 / fp16**：16 位"混合精度"，前向激活只用 2 字节（显存减半；张量核通常更快，以实测为准），
   而权重和优化器状态仍保留 fp32，所以精度几乎不受影响。
   - **bf16**：动态范围大、训练稳，**不需要梯度缩放**，新卡（Ampere 及以后）首选；
   - **fp16**：老卡的回退选项，需要配合 `GradScaler` 防止下溢，代码已自动处理。

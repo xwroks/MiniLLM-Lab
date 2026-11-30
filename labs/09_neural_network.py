@@ -79,6 +79,11 @@ def main():
     criterion = nn.MSELoss()  # 均方误差损失
     optimizer = torch.optim.SGD(model.parameters(), lr=0.1)  # 随机梯度下降
 
+    with torch.no_grad():
+        initial_loss = criterion(model(x_train), y_train).item()
+    print(f"  初始 loss = {initial_loss:.4f}")
+    print()
+
     for step in range(100):
         # 前向传播：输入 → 输出
         y_pred = model(x_train)
@@ -135,7 +140,7 @@ def main():
     )
     expect(
         [
-            "loss 从大变小（从几十降到接近 0）",
+            "loss 从约 10 降到接近 0",
             "weight 从随机值逐渐逼近 2.0",
             "bias 从随机值逐渐逼近 1.0",
             "预测值和真实值的误差越来越小",

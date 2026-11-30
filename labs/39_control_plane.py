@@ -128,7 +128,7 @@ def main():
     print("控制面管的是任务：状态、准入、对账、事件。")
     print()
 
-    plane = ControlPlane(max_active=2)
+    plane = ControlPlane(max_active=MAX_ACTIVE)
     first = plane.submit("k1")
     second = plane.submit("k2")
     third = plane.submit("k3")
@@ -137,6 +137,8 @@ def main():
         f"[1] {first.state.value} / {second.state.value} / {third.state.value}，重复提交 → {duplicate.id}"
     )
     check(len(plane.tasks) == 3, "幂等键去重，重复提交不新建任务")
+    expected_second = State.RUNNING if MAX_ACTIVE >= 2 else State.QUEUED
+    check(second.state is expected_second, "第二个任务按并发上限决定 running/queued")
     check(third.state is State.QUEUED, "超过并发上限的任务排队")
 
     rejected = False

@@ -93,7 +93,7 @@
 </tbody>
 </table>
 <p>少一件，历史就会对不上：只有版本号没标签，你回不到那一版；只有标签没条目，
-你不知道为什么发。本仓库的做法是一条命令同步六个版本位置，并自动登记变更条目。</p>
+你不知道为什么发。本仓库的做法是一条命令同步五个版本位置，并自动登记变更条目。</p>
 <h2>实现</h2>
 <pre><code class="language-text">uv run python docs/build/examples/step10_release.py
 </code></pre>
@@ -112,8 +112,8 @@
 <li>[ ] 发布模拟产出版本号、条目、标签三样。</li>
 </ul>
 <figure class="figure">
-  <img src="diagrams/release-gates.svg" alt="发布门禁：三层测试 → 门禁 → 退出码 → 六处版本位">
-  <figcaption>三层测试到退出码：任一步非零就停；六个版本位置必须同一个数字，发布里不应有手工步骤。</figcaption>
+  <img src="diagrams/release-gates.svg" alt="发布门禁：三层测试 → 门禁 → 退出码 → 五处版本位">
+  <figcaption>三层测试到退出码：任一步非零就停；五个版本位置必须同一个数字，发布里不应有手工步骤。</figcaption>
 </figure>
 <h2>常见错误</h2>
 <ul>

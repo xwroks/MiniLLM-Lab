@@ -100,7 +100,7 @@ def test_training_scripts_gate_stage_and_start_fresh_by_default(tmp_path, script
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert calls == [
         f"ready --stage {stage}",
-        f"train {stage} --profile minimal --no-resume",
+        f"train {stage} --profile auto --no-resume",
     ]
 
 

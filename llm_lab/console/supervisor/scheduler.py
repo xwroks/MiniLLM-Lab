@@ -33,6 +33,37 @@ LOGGER = logging.getLogger(__name__)
 CANCEL_GRACE_SECONDS = 30.0
 
 
+def resolve_resume_checkpoint(
+    project_root: str | Path,
+    stage: str,
+    previous_checkpoint: str | None,
+) -> Path:
+    """选择恢复训练用的 checkpoint。
+
+    优先使用 worker result 里记录的暂停 checkpoint；崩溃对账产生的
+    interrupted 任务没有 result checkpoint，此时回退到 CLI 同款的
+    ``checkpoints/<stage>_state/latest.pth``，而不是让“恢复训练”按钮必然失败。
+    """
+    if previous_checkpoint:
+        return Path(previous_checkpoint)
+
+    state_dir = Path(project_root) / "checkpoints" / f"{stage}_state"
+    index = state_dir / "index.json"
+    if not index.is_file():
+        raise ValueError(f"{stage} 没有可恢复的 checkpoint：缺少 {index}")
+    try:
+        data = json.loads(index.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"{stage} 的 checkpoint 索引无法解析: {index}") from exc
+    latest = data.get("latest") if isinstance(data, dict) else None
+    if not isinstance(latest, str) or not latest or Path(latest).name != latest:
+        raise ValueError(f"{stage} 的 checkpoint 索引包含非法 latest: {latest!r}")
+    checkpoint = state_dir / latest
+    if not checkpoint.is_file():
+        raise ValueError(f"{stage} 的 checkpoint 索引指向不存在的文件: {checkpoint}")
+    return checkpoint
+
+
 @dataclass
 class _ActiveTask:
     task_id: str
@@ -156,10 +187,11 @@ class TaskScheduler:
             spec = TypeAdapter(TaskSpec).validate_python(task.spec)
             if source is TaskState.RESUMING and isinstance(spec, TrainTaskSpec):
                 previous = self.repository.latest_attempt_result(task.id) or {}
-                checkpoint = previous.get("checkpoint")
-                if not checkpoint:
-                    raise ValueError("暂停任务没有可恢复 checkpoint")
-                checkpoint_path = Path(checkpoint).resolve(strict=False)
+                checkpoint_path = resolve_resume_checkpoint(
+                    self.supervisor.project_root,
+                    spec.stage,
+                    previous.get("checkpoint"),
+                ).resolve(strict=False)
                 checkpoint_root = (self.supervisor.project_root / "checkpoints").resolve(
                     strict=False
                 )

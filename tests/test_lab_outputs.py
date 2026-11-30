@@ -60,3 +60,11 @@ def test_practical_lab_has_expected_output(script, expected):
     assert completed.returncode == 0, completed.stdout + completed.stderr
     for token in expected:
         assert token in completed.stdout, f"{script} 缺少输出: {token}"
+
+
+def test_display_values_keeps_fixed_decimal_places():
+    """显示层必须固定小数位，不能用 round 后的 list repr 丢掉尾零。"""
+    sys.path.insert(0, str(ROOT / "labs"))
+    from _common import display_values
+
+    assert display_values([0.2, 0.3, 1.0, 0.0], 4) == "[0.2000, 0.3000, 1.0000, 0.0000]"

@@ -100,7 +100,7 @@
 </ol>
 </details>
 
-**任务**：运行 `uv run python labs/34_data_pipeline.py`，改一次 shuffle 种子，观察训练样本顺序、padding 比例与数据指纹是否变化；验证集划分由内容哈希决定，不随 shuffle 变。  
+**任务**：运行 `uv run python labs/34_data_pipeline.py`，改一次 shuffle 种子，观察训练样本顺序、padding 比例与数据指纹是否变化。验证集划分由 `MiniLLM-Lab prepare` 按内容哈希决定，需查看 manifest，本 lab 不演示该步骤。  
 **过关**：能分别解释数据、预训练、SFT、DPO 各自改变了什么分布。
 
 ## 关卡 5：推理、评估与应用

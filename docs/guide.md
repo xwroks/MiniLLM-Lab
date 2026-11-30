@@ -93,6 +93,11 @@ uv run MiniLLM-Lab console
 | 对比实验 01 | 有 Attention vs 没 Attention | `uv run python experiments/01_with_vs_without_attention.py` |
 | 对比实验 02 | 性能优化开关 | `uv run python experiments/02_performance_optimization.py` |
 | 对比实验 03 | MoE 与模型蒸馏 | `uv run python experiments/03_moe_distillation.py` |
+| 对比实验 04 | 规模定律粗算 | `uv run python experiments/04_scaling_laws.py` |
+| 对比实验 05 | 数据质量最小实验 | `uv run python experiments/05_data_quality.py` |
+
+> 3 个选修 CPU toy（分布式 / 多模态 / 推理）见 V2
+> [选修专题](v2/site/advanced.html)。
 
 > 每章练习、参考答案，以及 40 个 lab 的「改一改」任务：
 > [docs/exercises.md](exercises.md)。
@@ -139,7 +144,7 @@ uv run MiniLLM-Lab console
 | 机制 | 作用 | 在哪里 |
 |---|---|---|
 | **硬件自适应** | 启动探测 GPU，自动定设备/精度/batch/检查点 | `core/hardware.py`、`llm_lab/training/engine.py` 的 `build_stage_plan()` |
-| **混合精度 AMP** | bf16/fp16 前向，激活显存减半、矩阵乘更快 | `core/hardware.py` 的 `autocast_context()` + `llm_lab/training/trainer.py` |
+| **混合精度 AMP** | bf16/fp16 前向，通常显著降低激活显存；是否提速取决于 GPU 与张量形状 | `core/hardware.py` 的 `autocast_context()` + `llm_lab/training/trainer.py` |
 | **SDPA/Flash 注意力** | 不物化 seq×seq 分数矩阵，长序列又快又省显存 | `llm_lab/model/architecture.py` 的 `flash_self_attention()` |
 | **GQA 零拷贝** | KV 头更少且直接交给算子，不物理复制 K/V | `llm_lab/model/architecture.py`（`enable_gqa`/expand 回退） |
 | **梯度累积** | 小 micro_batch 累积多步，逼近等效大 batch（各 micro-batch 有效 token 数相近时与真正的大 batch 一致） | `llm_lab/training/trainer.py`、`compute_accumulation_steps()` |
@@ -184,7 +189,7 @@ uv run MiniLLM-Lab console
 
 ### 第四阶段：理解工程实现（1-2 天）
 
-第 34–43 章是与概念主线**并行**的第二轨：从需求与边界出发，把前面学过的注意力、训练、评估落成可运行的训练平台。它是工程实现课，起始前置只有第 1、18 章，后半段难度上升到第 43 章的交付实战；中途按实现需要引用第 16、21 章。想先补工程背景，可先读这几章。
+第 38–47 章是与概念主线**并行**的第二轨：从需求与边界出发，把前面学过的注意力、训练、评估落成可运行的训练平台。它是工程实现课，起始前置只有第 1、21 章，后半段难度上升到第 47 章的交付实战；中途按实现需要引用第 18、25 章。想先补工程背景，可先读这几章。
 
 | 实验 | 你将学到什么 | 运行命令 |
 |---|---|---|
@@ -261,7 +266,10 @@ MiniLLM-Lab/
 ├── experiments/            # 对比实验
 │   ├── 01_with_vs_without_attention.py
 │   ├── 02_performance_optimization.py
-│   └── 03_moe_distillation.py
+│   ├── 03_moe_distillation.py
+│   ├── 04_scaling_laws.py
+│   ├── 05_data_quality.py
+│   └── electives/          # 3 个选修 CPU toy（06–08）
 │
 ├── pipeline/               # 脚本层：只做“参数解析 + 调用”，不放训练逻辑
 │   └── train/
@@ -309,8 +317,11 @@ MiniLLM-Lab/
 ## 统一评估与推理
 
 `MiniLLM-Lab evaluate` 会按有效 token（DPO 按有效样本）聚合指标，同时写出
-`metrics.json` 与 `metrics.txt`。报告里的 `perplexity_truncated` 表示 perplexity
-是否触发了指数上限；loss 非有限（NaN/Inf）时评估直接失败，不生成报告。
+`metrics.json` 与 `metrics.txt`。默认加载该阶段自己的 `checkpoints/<stage>_best.pth`
+（或 `<stage>_state/latest.pth`），不会拿别的阶段权重凑数；DPO 评估默认用
+`checkpoints/sft_best.pth` 作为冻结参考模型，可用 `--reference-checkpoint` 覆盖。
+报告里的 `perplexity_truncated` 表示 perplexity 是否触发了指数上限；
+loss 非有限（NaN/Inf）时评估直接失败，不生成报告。
 `MiniLLM-Lab generate`、快速上手脚本和 HTTP 服务共享
 同一个 `GenerationEngine`，因此上下文裁剪、采样范围、EOS、停止原因和 token 用量一致。
 

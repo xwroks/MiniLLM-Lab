@@ -116,3 +116,25 @@ def test_cancel_action_on_queued_task_succeeds(tmp_path):
     # QUEUED 的取消先进 CANCELING;真正落盘 CANCELED 是调度器
     # 下一 tick 的对账动作(_advance_and_dispatch)——本测试没有调度线程
     assert response.json()["state"] == "canceling"
+
+
+def test_pause_is_rejected_for_non_training_task(tmp_path):
+    from llm_lab.console.domain.models import TaskState
+
+    client = make_client(tmp_path)
+    task = client.post(
+        "/api/console/v1/tasks",
+        headers={"Idempotency-Key": "k-pause-doctor"},
+        json=doctor_body(),
+    ).json()
+
+    repository = client.app.state.console_runtime.repository
+    assert repository.compare_and_set_state(task["id"], TaskState.QUEUED, TaskState.PREPARING)
+    assert repository.compare_and_set_state(task["id"], TaskState.PREPARING, TaskState.RUNNING)
+
+    response = client.post(
+        f"/api/console/v1/tasks/{task['id']}/actions",
+        json={"action": "pause"},
+    )
+    assert response.status_code == 409
+    assert repository.get(task["id"]).state is TaskState.RUNNING

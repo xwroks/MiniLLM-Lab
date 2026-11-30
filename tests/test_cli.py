@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
@@ -53,6 +56,13 @@ def test_console_cli_refuses_public_host():
     assert main(["console", "--host", "0.0.0.0", "--no-open"]) == 2
 
 
+def test_train_accepts_auto_profile():
+    from llm_lab.cli import build_parser
+
+    args = build_parser().parse_args(["train", "sft", "--profile", "auto"])
+    assert args.profile == "auto"
+
+
 def test_serve_exposes_admission_flags():
     from llm_lab.cli import build_parser
 
@@ -75,6 +85,70 @@ def test_cli_configures_console_output(monkeypatch):
 
     assert main(["doctor"], handlers={"doctor": lambda _args: 0}) == 0
     assert calls == [True]
+
+
+def _touch(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"checkpoint")
+
+
+def test_eval_checkpoint_prefers_stage_specific_best(tmp_path):
+    from llm_lab.cli import resolve_eval_checkpoint
+
+    _touch(tmp_path / "dpo_best.pth")
+    _touch(tmp_path / "sft_best.pth")
+
+    selected = resolve_eval_checkpoint("sft", None, checkpoint_dir=tmp_path)
+    assert Path(selected).name == "sft_best.pth"
+
+
+def test_eval_checkpoint_falls_back_to_state_latest(tmp_path):
+    from llm_lab.cli import resolve_eval_checkpoint
+
+    _touch(tmp_path / "sft_state" / "latest.pth")
+
+    selected = resolve_eval_checkpoint("sft", None, checkpoint_dir=tmp_path)
+    assert Path(selected).as_posix().endswith("sft_state/latest.pth")
+
+
+def test_eval_checkpoint_missing_stage_checkpoint_is_clear(tmp_path):
+    from llm_lab.cli import resolve_eval_checkpoint
+
+    _touch(tmp_path / "dpo_best.pth")
+
+    with pytest.raises(FileNotFoundError, match="sft"):
+        resolve_eval_checkpoint("sft", None, checkpoint_dir=tmp_path)
+
+
+def test_eval_checkpoint_explicit_path_is_respected(tmp_path):
+    from llm_lab.cli import resolve_eval_checkpoint
+
+    explicit = tmp_path / "custom.pth"
+    assert resolve_eval_checkpoint("sft", str(explicit), checkpoint_dir=tmp_path) == str(explicit)
+
+
+def test_dpo_eval_strategy_uses_config_beta_and_online_reference():
+    from llm_lab.cli import build_eval_strategy
+
+    config = SimpleNamespace(dpo=SimpleNamespace(beta=0.37))
+    strategy = build_eval_strategy("dpo", config)
+
+    assert strategy.name == "DPO"
+    assert strategy.beta == 0.37
+    assert strategy.reference_mode == "online"
+
+
+def test_dpo_eval_reference_defaults_to_sft_best(tmp_path):
+    from llm_lab.cli import resolve_eval_reference_checkpoint
+
+    _touch(tmp_path / "sft_best.pth")
+    selected = resolve_eval_reference_checkpoint(None, checkpoint_dir=tmp_path)
+    assert Path(selected).name == "sft_best.pth"
+
+    explicit = tmp_path / "reference.pth"
+    assert resolve_eval_reference_checkpoint(str(explicit), checkpoint_dir=tmp_path) == str(
+        explicit
+    )
 
 
 if __name__ == "__main__":

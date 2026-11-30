@@ -26,7 +26,8 @@ def _field_errors(message: str) -> list[dict[str, str]]:
 def _known_configs(project_root: Path) -> dict[str, Path]:
     candidates = {
         "user": project_root / "user_config.yaml",
-        "default": project_root / "llm_lab" / "config" / "default_config.yaml",
+        # 默认配置的实际定义在 core/；llm_lab.config 只是再导出层，目录里没有 YAML。
+        "default": project_root / "core" / "default_config.yaml",
     }
     return {name: path for name, path in candidates.items() if path.exists()}
 

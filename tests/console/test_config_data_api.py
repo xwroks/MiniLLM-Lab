@@ -83,3 +83,30 @@ def test_data_api_indexes_known_manifests_only(tmp_path):
         assert any(item["name"] == manifest.name for item in response.json()["items"])
     finally:
         manifest.unlink(missing_ok=True)
+
+
+def test_default_config_alias_points_to_core_default(tmp_path):
+    from llm_lab.console.workers.paths import resolve_config_ref
+
+    path = resolve_config_ref("default")
+    assert path is not None and path.is_file()
+    assert path.name == "default_config.yaml"
+    assert path.parent.name == "core"
+
+
+def test_config_api_lists_and_validates_default_config(tmp_path):
+    with make_client(tmp_path) as client:
+        listed = client.get("/api/console/v1/configs", headers=HEADERS)
+        validated = client.post(
+            "/api/console/v1/configs/file/validate", headers=HEADERS, json={"id": "default"}
+        )
+        resolved = client.post(
+            "/api/console/v1/configs/file/resolve", headers=HEADERS, json={"id": "default"}
+        )
+
+    assert listed.status_code == 200
+    assert "default" in {item["id"] for item in listed.json()["items"]}
+    assert validated.status_code == 200
+    assert validated.json()["valid"] is True
+    assert resolved.status_code == 200
+    assert "runtime_plan" in resolved.json()

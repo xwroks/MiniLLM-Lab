@@ -112,7 +112,7 @@ def main():
     ]
     for n1, n2, v1, v2 in pairs:
         dot = torch.dot(v1, v2)
-        print(f"  {n1}·{n2} = {dot.item():.3f}")
+        print(f"  {n1}·{n2} = {dot.item():.4f}")
     print()
     print("  点积越大，两个向量越「同向」。")
     print("  注意：老虎·鲨鱼(1.493) > 猫·老虎(0.395)，因为老虎和鲨鱼的向量更长")
@@ -157,6 +157,23 @@ def main():
     print("  本项目教学模型: 256 维 | GPT-2: 768 维 | GPT-3: 12288 维")
     print("  维度越高，能表达的特征越细腻，但计算量也越大")
     print("  这些特征不是人为指定的，是模型自己从数据中学出来的")
+    print()
+
+    # [7] 缩放向量：方向不变，长度按比例变
+    print("[7] 缩放向量——余弦不变，距离按比例放大")
+    scaled_cat = cat * 10
+    scaled_tiger = tiger * 10
+    base_cos = cosine_similarity(cat, tiger)
+    scaled_cos = cosine_similarity(scaled_cat, scaled_tiger)
+    base_dist = euclidean_distance(cat, tiger)
+    scaled_dist = euclidean_distance(scaled_cat, scaled_tiger)
+    print(f"  cos(猫, 老虎) = {base_cos:.4f}")
+    print(f"  cos(10×猫, 10×老虎) = {scaled_cos:.4f}")
+    print(f"  距离(猫, 老虎) = {base_dist:.3f}")
+    print(f"  距离(10×猫, 10×老虎) = {scaled_dist:.3f}")
+    print("  两个向量一起放大：余弦只看夹角，所以不变；欧氏距离按比例放大 10 倍。")
+    check(abs(base_cos - scaled_cos) < 1e-6, "缩放不改变余弦相似度")
+    check(abs(scaled_dist - 10 * base_dist) < 1e-3, "缩放 10 倍后欧氏距离放大 10 倍")
     print()
 
     # 自检

@@ -405,6 +405,7 @@ def build_stage_plan(
         detect_hardware,
         enable_tf32_if_needed,
         plan_runtime,
+        resolve_device,
         resolve_usable_vram,
     )
 
@@ -419,8 +420,9 @@ def build_stage_plan(
         else defaults.target_effective_batch_size
     )
 
-    # 1. 设备：GPU 优先；GPU 不可用时 CPU 兜底并打印醒目警告（resolve_device 内部处理）
-    device = profile_plan.device
+    # 1. 设备：统一走 resolve_device；GPU 不可用时会打印 CPU 兜底醒目警告。
+    # resolve_runtime_plan 只做档位决策，不负责打印；训练路径必须在这里调用。
+    device = resolve_device(hw, config.hardware.device)
 
     # 2. 可用显存预算
     usable, _ = resolve_usable_vram(hw, config.hardware.vram_limit_gb)

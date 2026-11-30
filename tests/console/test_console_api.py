@@ -156,3 +156,24 @@ def test_reusing_idempotency_key_for_different_spec_is_conflict(tmp_path):
 
     assert first.status_code == 201
     assert second.status_code == 409
+
+
+def test_gpu_telemetry_sampling_failure_degrades_without_500(tmp_path):
+    from types import SimpleNamespace
+
+    class FailingGpu:
+        def sample(self):
+            raise RuntimeError("driver vanished")
+
+        def detect(self):
+            return SimpleNamespace(state="error")
+
+    with make_client(tmp_path) as client:
+        client.app.state.console_runtime.gpu_provider = FailingGpu()
+        response = client.get(
+            "/api/console/v1/system/telemetry?scope=gpu",
+            headers=auth_headers(),
+        )
+
+    assert response.status_code == 200
+    assert "driver vanished" in response.json()["sampling_error"]

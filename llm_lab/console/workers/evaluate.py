@@ -23,6 +23,7 @@ def run_evaluate_worker(spec: EvaluateTaskSpec) -> WorkerResult:
                 stage=spec.stage,
                 config=str(resolve_config_ref(spec.config_ref)) if spec.config_ref else None,
                 checkpoint=str(checkpoint),
+                reference_checkpoint=None,
                 output_dir=str(resolve_output_ref(spec.output_ref)),
             )
         )

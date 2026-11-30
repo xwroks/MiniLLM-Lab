@@ -194,7 +194,8 @@ def render(text: str, anchors: list[Anchor], version: str) -> str:
         "\n"
         + anchor_table(anchors)
         + "\n\n"
-        + "> 「锚点提交」为 `—` 的是尚未归档的当前版本，下一次发版时自动回填。\n\n"
+        + "> 「锚点提交」为 `—` 的是未打标签的历史版本或当前版本；"
+        "当前版本即使已打标签也不写提交号，下一次发版时自动回填。\n\n"
     )
     text = replace_block(text, "一、版本锚点", table)
 

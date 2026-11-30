@@ -473,6 +473,16 @@ def test_doc_version_badges_match_code_version():
     )
 
 
+def test_guide_lists_every_comparison_experiment():
+    """guide 的对比实验表不能漏掉 experiments/ 下的主实验。"""
+    guide = read(ROOT / "docs" / "guide.md")
+    experiments = sorted(
+        path.name for path in (ROOT / "experiments").glob("*.py") if path.name != "__init__.py"
+    )
+    missing = [name for name in experiments if name not in guide]
+    assert missing == [], f"docs/guide.md 缺少对比实验: {missing}"
+
+
 def test_doc_version_badges_match_tutorial_version():
     """教程正文或站点变更后，VERSION 与三处教程版徽标必须一起更新。"""
     version = read(TUTORIAL / "VERSION").strip()

@@ -237,7 +237,16 @@ def bench_precision_checkpoint(device: str, hw):
         speed = f"{base_time / elapsed:.2f}×" if elapsed > 0 else "-"
         print(f"  {name:<22}{fmt_time(elapsed):<13}{fmt_vram(vram):<14}{loss:.4f}  ({speed})")
 
-    print("  解读：AMP 让激活显存减半、矩阵乘更快，而 loss 几乎不变；")
+    if len(results) >= 3:
+        amp_speed = base_time / results[1][1] if results[1][1] > 0 else 0.0
+        amp_vram = results[1][2] / base_vram if base_vram else 0.0
+        print(
+            f"  本机实测：AMP 耗时 {amp_speed:.2f}×（>1 为更快），"
+            f"峰值显存 {amp_vram:.2f}×；loss 几乎不变。"
+        )
+        print("        是否提速取决于 GPU 与张量形状，以上表为准；激活显存通常下降。")
+    else:
+        print("  CPU 环境：AMP 自动跳过，只能对比梯度检查点的时间/空间权衡。")
     print("        再开梯度检查点，显存进一步下降，代价是慢一些（反向时重算部分前向）。")
     if len(results) >= 2:
         before, after = results[-2][1], results[-1][1]
@@ -333,12 +342,13 @@ def main():
     print("""
   1. SDPA/Flash 注意力：与手写数学等价，但不物化 seq×seq 分数矩阵，
      长序列又快又省显存 —— 项目默认开启。
-  2. 混合精度 AMP(bf16/fp16)：激活显存约减半、矩阵乘更快，loss 几乎不变；
+  2. 混合精度 AMP(bf16/fp16)：目标是降低激活显存并利用硬件矩阵乘加速；
+     是否提速取决于 GPU 与张量形状，以上表实测为准，loss 几乎不变。
      硬件支持 bf16 时优先 bf16（无需梯度缩放），老卡自动回退 fp16+GradScaler。
   3. 梯度检查点：用额外重算时间（本机实测见上方 B/C 表）换激活显存大幅下降，
      显存紧张（小卡 / 大模型 / DPO 双模型）时自动开启。
-  4. KV Cache：推理生成从"每步全量重算"变"增量计算"，长文本提速明显，
-     且贪心解码下与朴素路径逐 token 一致（只是省算力，不改变输出）。
+  4. KV Cache：推理生成从"每步全量重算"变"增量计算"，长文本通常提速，
+     幅度随序列长度与实现变化；贪心解码下与朴素路径逐 token 一致（只省算力，不改变输出）。
 
   这些优化在 pretrain/sft/dpo 中都会根据你机器的真实 GPU 自动决策，
   也都能在 user_config.yaml 里手动开关做进一步对比。

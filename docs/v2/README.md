@@ -9,10 +9,10 @@ v2 与共享代码（`labs/`、`experiments/`、`pipeline/`）同仓演进；教
 |---|---|
 | 内容源 | `content/`，49 个章节源（00–48，其中 48 为基础卷） |
 | HTML 生成 | `site/`，含首页、章节页、练习索引、速查手册、目标-练习矩阵、学习关卡与搜索 |
-| 章节正文 | 全部 Markdown；代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
+| 章节正文 | 主线章节为 Markdown；基础卷为 HTML 片段 + Markdown。代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
 | 章节元数据 | 49 章均有 level/duration/archetype/prereq/objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
-| 练习 | 每章源文件内保留「练习 + 折叠答案」；至少 3 题（ch8、ch25 为 4 题） |
+| 练习 | 每章源文件内保留「练习 + 折叠答案」；至少 3 题，ch8/ch25/ch26/ch32 为 4 题 |
 | 搜索 | `site/search.html`，索引内联在页面里（`file://` 打开也能用） |
 | 速查手册 | `site/reference.html`：术语表 / 公式速查 / 命令速查 / 排错索引 |
 | 目标-练习矩阵 | `site/matrix.html`：按每章 `objective_exercises` 人工审定映射展示目标与练习的对应关系 |
@@ -180,7 +180,7 @@ PyTorch（约 1.5GB 常驻）。24 个 worker 会把内存打满，表现为
 
 站点版本保存在 `docs/v2/VERSION`，格式 `X.Y.Z`；V2 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V2 文档/站点版本，当前 `2.0.3`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。教程修订稳定后按 patch 递增（本轮目标 `2.0.3`）。
+- **教程版**：V2 文档/站点版本，当前 `2.0.4`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。教程修订稳定后按 patch 递增（本轮目标 `2.0.4`）。
 - **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.126`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v2/VERSION`；两者独立演进。
 

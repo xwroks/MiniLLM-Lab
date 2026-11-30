@@ -79,8 +79,8 @@ labs:
     <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
     <p><strong>你应该看到：</strong>「猫–老虎」的余弦相似度明显高于「猫–金鱼」；向量整体放大后余弦不变。</p>
     <div class="think-box"><div class="think-box-title">小测</div>
-      <ol><li>把猫的向量乘以 10，余弦会变吗？欧氏距离会变吗？</li></ol>
-      <details><summary>参考答案</summary><p>余弦不变（夹角不变）；欧氏距离放大 10 倍。</p></details>
+      <ol><li>把猫和老虎的向量同时乘以 10，余弦会变吗？欧氏距离会变吗？只放大猫的向量呢？</li></ol>
+      <details><summary>参考答案</summary><p>同时放大两个向量：余弦不变（夹角不变），欧氏距离放大 10 倍。只放大猫的向量：余弦仍不变，但欧氏距离不是简单放大 10 倍，因为只有一端移动了。</p></details>
     </div>
   </section>
 
@@ -129,7 +129,7 @@ labs:
     <p>梯度指向 loss 上升最快的方向，沿反方向走一小步：<span class="inline-code">w ← w − lr × dL/dw</span>。</p>
     <p><strong>算一遍：</strong>L(w) = (w−3)²，起点 w=0，lr=0.1：
       0 → 0.6 → 1.08 → 1.464 → … → 2.678（第 10 步），逐渐逼近 3。</p>
-    <p>学习率太大跨过谷底，太小走不动；狭长山谷里 SGD 会震荡，Momentum 和 Adam 更稳。</p>
+    <p>学习率太大跨过谷底，太小走不动；狭长山谷里 Momentum 会因惯性在陡峭方向过冲，SGD 单调收敛，Adam 自适应步长通常最快。</p>
     <figure class="chart-figure" data-chart="optimizer-comparison" data-fallback="../diagrams/optimizer-comparison.svg">
       <div class="chart-stage" role="img" aria-label="狭长山谷上 SGD、Momentum、Adam 三条优化轨迹的三维对比"></div>
       <noscript><img src="../diagrams/optimizer-comparison.svg" alt="SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比"></noscript>

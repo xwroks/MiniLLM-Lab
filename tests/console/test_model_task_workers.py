@@ -68,3 +68,23 @@ def test_benchmark_rejects_cuda_only_without_cuda():
 
     assert result.status == "failed"
     assert result.error_code == "cuda_unavailable"
+
+
+def test_evaluate_worker_passes_reference_checkpoint_field(tmp_path, monkeypatch):
+    import llm_lab.console.workers.evaluate as worker
+    from llm_lab.console.domain.models import EvaluateTaskSpec
+
+    monkeypatch.setattr(worker, "_checkpoint_path", lambda _id: tmp_path / "cp.pth")
+    seen: dict = {}
+
+    def fake_evaluate(args):
+        seen.update(vars(args))
+        return 0
+
+    monkeypatch.setattr("llm_lab.cli._evaluate", fake_evaluate)
+    result = worker.run_evaluate_worker(
+        EvaluateTaskSpec(type="evaluate", stage="dpo", checkpoint_id="cp.pth")
+    )
+
+    assert result.status == "completed"
+    assert seen["reference_checkpoint"] is None

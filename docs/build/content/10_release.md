@@ -56,7 +56,7 @@ CI、发布脚本、`check.bat` 都只看退出码。日志是给人看的，退
 | 标签 | 把版本号固定到某个提交 |
 
 少一件，历史就会对不上：只有版本号没标签，你回不到那一版；只有标签没条目，
-你不知道为什么发。本仓库的做法是一条命令同步六个版本位置，并自动登记变更条目。
+你不知道为什么发。本仓库的做法是一条命令同步五个版本位置，并自动登记变更条目。
 
 ## 实现
 
@@ -80,8 +80,8 @@ uv run python docs/build/examples/step10_release.py
 
 
 <figure class="figure">
-  <img src="../../diagrams/release-gates.svg" alt="发布门禁：三层测试 → 门禁 → 退出码 → 六处版本位">
-  <figcaption>三层测试到退出码：任一步非零就停；六个版本位置必须同一个数字，发布里不应有手工步骤。</figcaption>
+  <img src="../../diagrams/release-gates.svg" alt="发布门禁：三层测试 → 门禁 → 退出码 → 五处版本位">
+  <figcaption>三层测试到退出码：任一步非零就停；五个版本位置必须同一个数字，发布里不应有手工步骤。</figcaption>
 </figure>
 
 ## 常见错误

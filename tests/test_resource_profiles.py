@@ -78,3 +78,22 @@ if __name__ == "__main__":
         test()
         print(f"[PASS] {test.__name__}")
     print(f"[PASS] {len(tests)} resource profile tests")
+
+
+def test_build_stage_plan_uses_resolve_device_for_cpu_notice(monkeypatch):
+    """正式训练必须先走统一设备决策，CPU 兜底才会打印醒目警告。"""
+    import core.hardware as hardware
+    from llm_lab.training.engine import build_stage_plan
+
+    calls: list[str] = []
+
+    def fake_resolve_device(profile, device_pref="auto"):
+        calls.append(device_pref)
+        return "cpu"
+
+    monkeypatch.setattr(hardware, "resolve_device", fake_resolve_device)
+    cfg = config({"hardware": {"device": "auto", "auto_tune": False}})
+    plan, _ = build_stage_plan(cfg, "pretrain", cfg.pretrain, cfg.model)
+
+    assert calls == ["auto"]
+    assert plan.device == "cpu"

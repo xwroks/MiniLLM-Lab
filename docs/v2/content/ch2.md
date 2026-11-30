@@ -187,7 +187,7 @@ format: markdown
           <p style="margin:0 0 6px"><strong>猫·老虎</strong> = 0.25×0.90 + 0.20×0.85 + 0×0 + 0×0 = 0.225 + 0.170 = <strong>0.395</strong></p>
           <p style="margin:0 0 6px"><strong>猫·狗</strong> = 0.25×0.45 + 0.20×0.50 + 0×0 + 0×0 = 0.1125 + 0.100 = <strong>0.213</strong></p>
           <p style="margin:0 0 6px"><strong>猫·兔子</strong> = 0.25×0.26 + 0.20×0.05 + 0×0 + 0×0 = 0.065 + 0.010 = <strong>0.075</strong></p>
-          <p style="margin:0 0 6px"><strong>猫·金鱼</strong> = 0.25×0.05 + 0.20×0.02 + 0×0 + 0×1.0 = 0.0125 + 0.004 = <strong>0.0165</strong>（lab 用 float32 打印为 0.016）</p>
+          <p style="margin:0 0 6px"><strong>猫·金鱼</strong> = 0.25×0.05 + 0.20×0.02 + 0×0 + 0×1.0 = 0.0125 + 0.004 = <strong>0.0165</strong>（float32 内部有微小误差，lab 显示保留 4 位）</p>
           <p style="margin:0"><strong>老虎·鲨鱼</strong> = 0.90×0.95 + 0.85×0.75 + 0×0 + 0×1.0 = 0.855 + 0.6375 = <strong>1.4925 ≈ 1.493</strong></p>
         </div>
         

@@ -56,7 +56,9 @@ CLI / 旧兼容脚本 / Chat Completions API
 | balanced | 512 | 自动 | 32 | 32 |
 | throughput | 1024 | 关 | 128 | 64 |
 
-档位只提供缺省策略，不修改模型层数、隐藏维度或训练目标。`user_config.yaml` 中的非 `auto` 显式值始终优先。DPO 的 `reference_mode=auto` 首次计算并保存 float32 log-prob，之后训练不再常驻参考模型。
+档位只提供缺省策略，不修改模型层数、隐藏维度或训练目标。`user_config.yaml` 中的非 `auto` 显式值始终优先。
+
+> 说明：`上下文建议上限` 用于 `benchmark` 的上下文裁剪与档位建议；训练实际使用 `training.<stage>.seq_len`，档位不会静默改写它。`默认目标有效 batch` 只在没有显式配置时生效；`user_config.yaml` 写出的值会覆盖档位默认。DPO 的 `reference_mode=auto` 首次计算并保存 float32 log-prob，之后训练不再常驻参考模型。
 
 ## 兼容边界
 

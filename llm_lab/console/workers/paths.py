@@ -11,7 +11,8 @@ def resolve_config_ref(alias: str | None) -> Path | None:
     root = Path.cwd().resolve()
     mapping = {
         "user": root / "user_config.yaml",
-        "default": root / "llm_lab" / "config" / "default_config.yaml",
+        # 默认配置随定义放在 core/，不是 llm_lab/config/ 的再导出目录。
+        "default": root / "core" / "default_config.yaml",
     }
     try:
         return mapping[alias]

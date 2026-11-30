@@ -65,6 +65,6 @@ scripts\windows\06_start_service.bat
 
 ## 通用参数
 
-训练脚本支持 `-Profile minimal|balanced|throughput`、`-Config <path>` 和 `-OutputDir <path>`。首次阶段训练不要使用 `-Resume`；只有从该阶段恢复点继续时才使用。
+训练脚本支持 `-Profile auto|minimal|balanced|throughput`、`-Config <path>` 和 `-OutputDir <path>`；默认 `auto` 按显卡自动选档。首次阶段训练不要使用 `-Resume`；只有从该阶段恢复点继续时才使用。
 
 `_common.bat` 提供三个脚本共用的项目定位、可执行文件解析和阶段门禁逻辑，不需要直接运行。

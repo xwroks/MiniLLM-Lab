@@ -123,7 +123,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.3 / 代码版 1.26.126）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.4 / 代码版 1.26.126）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。
@@ -264,7 +264,8 @@ MiniLLM-Lab/
 ├── console/                # 前端控制台源码（React + Vite + Vitest）
 │
 ├── labs/                   # 40 个概念实验（01–40）
-├── experiments/            # 3 个对比实验（注意力 / 性能优化 / MoE 蒸馏）
+├── experiments/            # 5 个对比实验（注意力 / 性能 / MoE / 规模定律 / 数据质量）
+│   └── electives/          #   3 个选修 CPU toy（分布式 / 多模态 / 推理）
 ├── tests/                  # 全量测试（800+ 用例，覆盖训练/控制台/数据/推理/评估）
 ├── scripts/                # Windows BAT + Linux SH 脚本（训练序列 / 构建 / 准备）
 │
