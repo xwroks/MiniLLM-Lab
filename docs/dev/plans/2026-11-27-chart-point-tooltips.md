@@ -1271,3 +1271,17 @@ git commit -m "build(charts): 重建交互式图表站点产物" -m "Co-Authored
 - Spec 覆盖：点击/拖拽阈值、点击切换、名称 + 坐标、数值格式、分类轴、注解优先、装饰锚点排除、`tooltips` 覆盖、可见性、动画重播、2D `autoCallouts`、提示文字、Node/Python/手工测试均有对应任务。
 - 无占位符：所有代码块均为可直接粘贴的实现或测试。
 - 类型一致性：`formatPointTooltip(mark, point, index, axes, dim)`、`pointMarkIsInteractive(mark)`、`nearestPoint(targets, x, y, radius)`、`resolveTarget(annotationId, annotationsById, point)`、`createTargetState(hide)` 在 Task 1–3 中签名一致；两个后端都通过 `targetState.get()` 读取当前目标。
+
+---
+
+## 2026-11-30 修正：最近目标优先
+
+Task 4 的浏览器冒烟发现，3D 图中猫注解的 18px 命中半径会遮住屏幕距离仅 14.7px 的鸟点，点击鸟点中心会显示猫的注解。命中规则改为：
+
+- 分别计算注解命中与数据点命中的屏幕距离；
+- 取距离更近的目标；
+- 距离相同时注解优先。
+
+为此 `core.nearestPoint()` 改为 `core.nearestTarget()`，返回 `{ target, distance }`；`core.resolveTarget(annotationHit, annotationsById, pointHit)` 接收带距离的命中结果。2D/3D 的 `hitAnnotation()` 返回 `{ id, distance }`，`hitPoint()` 返回 `nearestTarget()` 的结果。
+
+以 `docs/dev/specs/2026-11-27-chart-point-tooltips-design.md` 的 2.3 / 4.3 / 5.1 为准。

@@ -41,9 +41,10 @@
 - 时间轴驱动的自动注解（`autoCallouts`）仍然可以设置当前提示；动画结束后保留最后一个提示，直到用户点击。
 - 3D 时间轴中的 `callout` 步骤维持现状（当前不驱动提示），本次不扩展。
 
-### 2.3 注解优先级
+### 2.3 最近目标优先
 
-- 注解点优先于普通数据点：点击注解锚点时显示 `annotation.label` 原文案。
+- 注解点与普通数据点重叠时，按点击位置到两者的屏幕距离取最近的一个；距离相同时注解优先。
+- 点击注解锚点时显示 `annotation.label` 原文案。
 - 注解尚未被时间轴 `mark` 激活时，该位置按普通数据点处理。
 - 普通数据点显示 `formatPointTooltip()` 生成的坐标文案。
 - 注解点不额外拼接坐标，避免现有注解文案变长、语义变散。
@@ -105,7 +106,7 @@
 - 只登记当前渲染进度下已经出现的点；动画尚未画出的点不可点击。
 - 命中半径为 `16px`，取距离最近的点。
 - 距离相同时取先登记的系列 / 点，保证结果稳定。
-- 注解锚点优先于普通点。
+- 注解锚点与普通数据点重叠时，按屏幕距离取最近；距离相同才由注解优先。
 - 动画重播或数据更新导致当前提示点不可见时，暂时隐藏提示；点重新出现后恢复显示。
 
 ## 5. 架构
@@ -117,7 +118,8 @@
 - `pointMarkIsInteractive(mark)`：按 4.1 / 4.2 判断系列是否参与点选。
 - `formatPointTooltip(mark, point, index, axes, dim)`：生成名称 + 坐标文案。
 - `formatTooltipValue(value)`：按 3.3 格式化单个数值。
-- `nearestPoint(targets, x, y, radius)`：在 `{x, y, ...}` 目标数组中返回半径内最近的一个，没有则返回 `null`。
+- `nearestTarget(targets, x, y, radius)`：在 `{x, y, ...}` 目标数组中返回 `{ target, distance }`，没有则返回 `null`。
+- `resolveTarget(annotationHit, annotationsById, pointHit)`：按屏幕距离选最近目标；`annotationHit` 为 `{ id, distance } | null`，`pointHit` 为 `{ target, distance } | null`，距离相同注解优先。
 
 这些函数不碰 DOM、不碰 three.js，可以直接在 `docs/v2/charts/tests/core.test.mjs` 中测试。
 
@@ -125,7 +127,7 @@
 
 - 新增 `pointTargets`：每次 `render()` 重建，只包含当前可见、且 `pointMarkIsInteractive()` 为真的点。
 - `addPoints()` 登记每个点的屏幕坐标、系列、序号和提示文案。
-- 新增 `hitTarget(event)`：先查注解，再查数据点。
+- 新增 `hitTarget(event)`：分别取得注解与数据点的距离，再用 `resolveTarget()` 取最近的目标。
 - 用统一的 `activeTarget` 表示当前提示：
   - `{ kind: "annotation", id, label, tone }`
   - `{ kind: "point", id, label, target }`
@@ -136,7 +138,7 @@
 ### 5.3 `backend-3d.js`
 
 - 新增 `pointTargets`：每次 `render()` 重建，保存每个可见点的世界坐标、系列、序号和提示文案。
-- `hitPoint()` 在指针事件中把世界坐标投影到屏幕，再用 `nearestPoint()` 判断。
+- `hitPoint()` 在指针事件中把世界坐标投影到屏幕，再用 `nearestTarget()` 取得最近点和距离。
 - 与 2D 共用同一套 `activeTarget` 语义和 `formatPointTooltip()`。
 - `pointerdown` 记录起点与候选目标；移动超过 `4px` 才进入拖拽，避免从点上按下就无法旋转。
 - 底部注解栏同时支持注解提示和数据点提示；引线每帧重新投影。
@@ -151,7 +153,7 @@
 ## 6. 边界与权衡
 
 - **性能**：每次 `pointermove` 做一次 O(n) 命中扫描。当前全部图表中单个图最多 46 个点，开销可以忽略；如果未来单个图超过约 500 个点，再考虑空间索引。
-- **重叠点**：只显示最近的一个；同一位置有多个点时按登记顺序取第一个。注解点始终优先。
+- **重叠点**：只显示最近的一个；同一位置有多个点时按登记顺序取第一个。注解点与数据点重叠时同样按屏幕距离取最近，距离相同才由注解优先。
 - **触摸设备**：使用 Pointer Events，轻点等同点击；拖动旋转仍然可用。
 - **键盘可达性**：本次不增加键盘操作，保持现有图表的交互边界。
 - **自动注解**：2D 的 `autoCallouts` 时间轴仍可设置当前提示；由于不再「移开即收起」，最后一个自动注解会保留到用户点击。这是点击切换语义的自然结果。
@@ -170,7 +172,8 @@
 - 分类轴：数值映射为类目文字。
 - 数值格式：整数、`0.25`、`0.000329`、`1.23e-8`、浮点噪声归零。
 - `pointMarkIsInteractive()`：系列名、点标签、`tooltips: false`、`tooltips: true`、装饰锚点。
-- `nearestPoint()`：半径内最近、超出半径返回 `null`、等距稳定。
+- `nearestTarget()`：半径内最近、超出半径返回 `null`、等距稳定，且返回 `{ target, distance }`。
+- `resolveTarget()`：数据点明显更近时显示数据点，注解更近或等距时显示注解。
 
 ### 7.2 站点与回归
 
@@ -186,6 +189,7 @@
 - 依次点击 7 个动物点，底部都能出现「名称 + 大小 / 凶猛 / 水生」提示。
 - 点击猫、老虎、金鱼时显示原有语义注解；点击狗、鲨鱼、兔子、鸟时显示坐标。
 - 点击另一个点切换提示；再次点击同一点收起；点击空白处收起。
+- 点击彼此接近的数据点时，显示距离点击位置更近的那个点的提示（鸟点不应被猫注解抢走）。
 - 从任意数据点上按下并拖动，视角正常旋转且提示不切换。
 - 检查一张 2D 点图（如 `gradient-descent`）和一张带 `autoCallouts` 的 2D 图，确认原有行为没有退化。
 
