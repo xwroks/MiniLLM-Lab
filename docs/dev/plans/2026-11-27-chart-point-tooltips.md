@@ -3,13 +3,15 @@
 > 现行用法以 [架构说明](../../architecture.md)、[教程说明](../../v2/README.md) 和 [CHANGELOG](../../../CHANGELOG.md) 为准。
 > **不要照本文执行命令。**
 
+> **实现备注（2026-11-30）**：`nearestPoint` 已由 `nearestTarget` 取代，命中规则为最近目标优先、等距注解优先；以文末「2026-11-30 修正」和设计文档为准。
+
 # 图表数据点点击提示 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 让所有 2D / 3D 点图的数据点都可以点击，在底部注解栏显示「名称 + 各轴坐标」提示，同时保留 3D 拖拽旋转。
 
-**Architecture:** 在 `core.js` 增加纯函数负责提示文案、数值格式化和最近点命中；`backend-2d.js` 与 `backend-3d.js` 每帧登记可见数据点，统一处理「注解优先、普通点其次」的点击目标，并复用现有 callout / rail / leader。点击与拖拽用 4px 阈值分离。
+**Architecture:** 在 `core.js` 增加纯函数负责提示文案、数值格式化和最近点命中；`backend-2d.js` 与 `backend-3d.js` 每帧登记可见数据点，统一处理「最近目标优先、距离相同注解优先」的点击目标，并复用现有 callout / rail / leader。点击与拖拽用 4px 阈值分离。
 
 **Tech Stack:** 原生 JavaScript（运行时保持 ES5 风格）、three.js、Node test runner、pytest。
 

@@ -206,14 +206,15 @@ test("createTargetState 统一管理注解与数据点提示", () => {
 test("resolveTarget 取距离更近的目标，等距时注解优先", () => {
   const annotations = { a: { id: "a", label: "注解 A" } };
   const point = { key: "point:x:0", label: "点 B" };
-  assert.equal(
-    Core.resolveTarget(
-      { id: "a", distance: 14.7 },
-      annotations,
-      { target: point, distance: 0 }
-    ).kind,
-    "point"
+  const birdCase = Core.resolveTarget(
+    { id: "a", distance: 14.7 },
+    annotations,
+    { target: point, distance: 0 }
   );
+  assert.equal(birdCase.kind, "point");
+  assert.equal(birdCase.id, "point:x:0");
+  assert.equal(birdCase.key, "point:x:0");
+  assert.equal(birdCase.label, "点 B");
   assert.equal(
     Core.resolveTarget(
       { id: "a", distance: 5 },
@@ -230,8 +231,16 @@ test("resolveTarget 取距离更近的目标，等距时注解优先", () => {
     ).kind,
     "annotation"
   );
+  const pointOnly = Core.resolveTarget(null, annotations, { target: point, distance: 5 });
+  assert.equal(pointOnly.kind, "point");
+  assert.equal(pointOnly.id, "point:x:0");
+  assert.equal(pointOnly.key, "point:x:0");
   assert.equal(
-    Core.resolveTarget(null, annotations, { target: point, distance: 5 }).kind,
+    Core.resolveTarget(
+      { id: "missing", distance: 1 },
+      annotations,
+      { target: point, distance: 5 }
+    ).kind,
     "point"
   );
   assert.equal(

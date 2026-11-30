@@ -6,7 +6,7 @@
 # 图表数据点点击提示设计
 
 日期：2026-11-27
-状态：已确认，待实现
+状态：已实现（2026-11-30）
 范围：`docs/v2/charts/` 下的 2D / 3D 图表运行时
 
 ## 1. 目标
@@ -25,7 +25,7 @@
 
 ### 2.1 点击与拖拽
 
-- 按下鼠标时记录起点和命中的目标，不立即切换提示。
+- 按下鼠标时只记录起点，不立即切换提示；松开时按指针最终位置重新命中目标。
 - 移动距离不超过 `4px` 时视为点击：松开鼠标后切换提示。
 - 移动距离超过 `4px` 时视为拖拽：
   - 3D 图进入轨道旋转，不切换提示；
@@ -59,7 +59,7 @@
 2. 系列名 `mark.label`：
    - 系列只有一个点时直接使用；
    - 系列有多个点时追加 ` #序号`（从 1 开始），例如 `lr=0.1 #3`。
-3. `mark.id + " #序号"`，仅在图表显式设置 `mark.tooltips === true` 时使用。
+3. 当系列没有任何名称时，用 `mark.id + " #序号"` 作为兜底；`mark.tooltips === true` 可以让没有系列名或点标签的系列也参与点选。
 
 ### 3.2 坐标
 
@@ -128,9 +128,9 @@
 - 新增 `pointTargets`：每次 `render()` 重建，只包含当前可见、且 `pointMarkIsInteractive()` 为真的点。
 - `addPoints()` 登记每个点的屏幕坐标、系列、序号和提示文案。
 - 新增 `hitTarget(event)`：分别取得注解与数据点的距离，再用 `resolveTarget()` 取最近的目标。
-- 用统一的 `activeTarget` 表示当前提示：
+- 用统一的 `targetState` 管理当前提示：
   - `{ kind: "annotation", id, label, tone }`
-  - `{ kind: "point", id, label, target }`
+  - `{ kind: "point", id, label, key }`
 - `drawAnnotations()` 继续负责注解提示；当 `activeTarget.kind === "point"` 时，把数据点提示一并交给现有 `placeCallouts()`。
 - 用 `pointerdown` / `pointerup` 实现点击与拖拽阈值；`pointermove` 只更新光标，不再自动收起提示。
 - 底部提示文字在存在可点数据点时显示「点击数据点查看提示」，只有注解时保留「点击空心圆点查看注解」。
@@ -139,8 +139,8 @@
 
 - 新增 `pointTargets`：每次 `render()` 重建，保存每个可见点的世界坐标、系列、序号和提示文案。
 - `hitPoint()` 在指针事件中把世界坐标投影到屏幕，再用 `nearestTarget()` 取得最近点和距离。
-- 与 2D 共用同一套 `activeTarget` 语义和 `formatPointTooltip()`。
-- `pointerdown` 记录起点与候选目标；移动超过 `4px` 才进入拖拽，避免从点上按下就无法旋转。
+- 与 2D 共用同一套 `targetState` 语义和 `formatPointTooltip()`。
+- `pointerdown` 只记录起点；按住移动超过 `4px` 才进入拖拽；松开时按指针最终位置重新命中并切换提示，避免从点上按下就无法旋转。
 - 底部注解栏同时支持注解提示和数据点提示；引线每帧重新投影。
 - 增加与 2D 一致的提示文字（有可点数据点时「点击数据点查看提示」，否则「点击空心圆点查看注解」），有提示时隐藏。
 
