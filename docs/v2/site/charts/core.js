@@ -163,8 +163,9 @@
     return false;
   }
 
-  /* 在 {x, y, ...} 目标数组里找半径内最近的一个；等距时保留先登记的。 */
-  function nearestPoint(targets, x, y, radius) {
+  /* 在 {x, y, ...} 目标数组里找半径内最近的一个；等距时保留先登记的。
+     返回 { target, distance }，供调用方与注解命中距离比较。 */
+  function nearestTarget(targets, x, y, radius) {
     var limit = radius == null ? 16 : radius;
     var best = null;
     var bestDistance = Infinity;
@@ -178,7 +179,7 @@
         best = target;
       }
     }
-    return best;
+    return best ? { target: best, distance: bestDistance } : null;
   }
 
   function annotationTarget(annotation) {
@@ -199,11 +200,13 @@
     };
   }
 
-  function resolveTarget(annotationId, annotationsById, point) {
-    if (annotationId && annotationsById[annotationId]) {
-      return annotationTarget(annotationsById[annotationId]);
+  function resolveTarget(annotationHit, annotationsById, pointHit) {
+    if (annotationHit && annotationsById[annotationHit.id]) {
+      if (!pointHit || annotationHit.distance <= pointHit.distance) {
+        return annotationTarget(annotationsById[annotationHit.id]);
+      }
     }
-    return point ? pointTarget(point) : null;
+    return pointHit ? pointTarget(pointHit.target) : null;
   }
 
   /* 当前提示目标的状态机：同一时刻只有一个目标。
@@ -447,7 +450,7 @@
     formatTooltipValue: formatTooltipValue,
     formatPointTooltip: formatPointTooltip,
     pointMarkIsInteractive: pointMarkIsInteractive,
-    nearestPoint: nearestPoint,
+    nearestTarget: nearestTarget,
     annotationTarget: annotationTarget,
     pointTarget: pointTarget,
     resolveTarget: resolveTarget,

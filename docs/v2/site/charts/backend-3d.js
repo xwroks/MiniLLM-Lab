@@ -1172,7 +1172,7 @@
           best = id;
         }
       });
-      return best;
+      return best ? { id: best, distance: bestDist } : null;
     }
 
     /* 数据点的命中半径；注解环本身更大，仍用 HIT_RADIUS。 */
@@ -1192,13 +1192,13 @@
           return;
         }
         screenTargets.push({
-          target: target,
+          key: target.key,
+          label: target.label,
           x: (projected.x * 0.5 + 0.5) * plotWidth(),
           y: plotTop() + (-projected.y * 0.5 + 0.5) * plotHeight(),
         });
       });
-      var hit = core.nearestPoint(screenTargets, px, py, POINT_HIT_RADIUS);
-      return hit ? hit.target : null;
+      return core.nearestTarget(screenTargets, px, py, POINT_HIT_RADIUS);
     }
 
     function hitTarget(event) {
