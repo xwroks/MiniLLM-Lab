@@ -1121,7 +1121,7 @@
           best = id;
         }
       });
-      return best;
+      return best ? { id: best, distance: bestDist } : null;
     }
 
     function hitPoint(event) {
@@ -1131,7 +1131,7 @@
       }
       var px = (event.clientX - rect.left) * (width / rect.width);
       var py = (event.clientY - rect.top) * (height / rect.height);
-      return core.nearestPoint(pointTargets, px, py, HIT_RADIUS);
+      return core.nearestTarget(pointTargets, px, py, HIT_RADIUS);
     }
 
     function hitTarget(event) {

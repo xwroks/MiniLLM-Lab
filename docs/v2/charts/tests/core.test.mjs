@@ -151,22 +151,26 @@ test("pointMarkIsInteractive 只让有名字的点图参与", () => {
   );
 });
 
-test("nearestPoint 返回半径内最近的点", () => {
+test("nearestTarget 返回半径内最近的目标与距离", () => {
   const targets = [
     { x: 0, y: 0, key: "a" },
     { x: 10, y: 0, key: "b" },
   ];
-  assert.equal(Core.nearestPoint(targets, 8, 1, 16).key, "b");
-  assert.equal(Core.nearestPoint(targets, 30, 30, 16), null);
-  assert.equal(Core.nearestPoint([{ x: 0, y: 0, key: "edge" }], 3, 4, 5).key, "edge");
+  const near = Core.nearestTarget(targets, 8, 1, 16);
+  assert.equal(near.target.key, "b");
+  assert.ok(Math.abs(near.distance - Math.sqrt(5)) < 1e-9);
+  assert.equal(Core.nearestTarget(targets, 30, 30, 16), null);
+  const edge = Core.nearestTarget([{ x: 0, y: 0, key: "edge" }], 3, 4, 5);
+  assert.equal(edge.target.key, "edge");
+  assert.equal(edge.distance, 5);
 });
 
-test("nearestPoint 等距时取先登记的点", () => {
+test("nearestTarget 等距时取先登记的点", () => {
   const targets = [
     { x: -2, y: 0, key: "a" },
     { x: 2, y: 0, key: "b" },
   ];
-  assert.equal(Core.nearestPoint(targets, 0, 0, 10).key, "a");
+  assert.equal(Core.nearestTarget(targets, 0, 0, 10).target.key, "a");
 });
 
 test("createTargetState 统一管理注解与数据点提示", () => {
@@ -199,11 +203,41 @@ test("createTargetState 统一管理注解与数据点提示", () => {
   assert.deepEqual(hidden, ["a", "point:x:0", "b"]);
 });
 
-test("resolveTarget 注解优先于数据点", () => {
+test("resolveTarget 取距离更近的目标，等距时注解优先", () => {
   const annotations = { a: { id: "a", label: "注解 A" } };
   const point = { key: "point:x:0", label: "点 B" };
-  assert.equal(Core.resolveTarget("a", annotations, point).kind, "annotation");
-  assert.equal(Core.resolveTarget(null, annotations, point).kind, "point");
+  assert.equal(
+    Core.resolveTarget(
+      { id: "a", distance: 14.7 },
+      annotations,
+      { target: point, distance: 0 }
+    ).kind,
+    "point"
+  );
+  assert.equal(
+    Core.resolveTarget(
+      { id: "a", distance: 5 },
+      annotations,
+      { target: point, distance: 10 }
+    ).kind,
+    "annotation"
+  );
+  assert.equal(
+    Core.resolveTarget(
+      { id: "a", distance: 5 },
+      annotations,
+      { target: point, distance: 5 }
+    ).kind,
+    "annotation"
+  );
+  assert.equal(
+    Core.resolveTarget(null, annotations, { target: point, distance: 5 }).kind,
+    "point"
+  );
+  assert.equal(
+    Core.resolveTarget({ id: "a", distance: 5 }, annotations, null).kind,
+    "annotation"
+  );
   assert.equal(Core.resolveTarget(null, annotations, null), null);
 });
 
