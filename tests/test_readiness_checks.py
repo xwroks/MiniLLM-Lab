@@ -79,6 +79,19 @@ def test_cpu_requires_explicit_allow_flag(tmp_path):
     assert allowed.by_id("tokenizer").status == "pass"
 
 
+def test_macos_cpu_remediation_points_to_allow_cpu(tmp_path, monkeypatch):
+    import sys
+
+    from llm_lab.readiness import collect_ready_report
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    _write_stage(tmp_path, "pretrain")
+    report = collect_ready_report("pretrain", project_root=tmp_path, hardware=_hardware(False))
+    remediation = report.by_id("hardware.cuda").remediation or ""
+    assert "--allow-cpu" in remediation
+    assert "cu128" not in remediation, "macOS 不应提示安装 CUDA 版 PyTorch"
+
+
 def test_stage_data_rejects_truncated_binary(tmp_path):
     from llm_lab.readiness import validate_stage_data
 

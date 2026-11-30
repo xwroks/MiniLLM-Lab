@@ -96,7 +96,9 @@ chmod +x setup.sh
 ./setup.sh --with-data
 ```
         
-两个平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
+两类平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
+
+> **macOS 注意**：仅支持 Apple Silicon（arm64）+ macOS 11 或更新版本；PyTorch 从 PyPI 安装 CPU 轮子，项目未接入 MPS，实际以 CPU 运行。`setup.sh` 会自动允许 CPU 兜底；Intel Mac 不在支持范围。
 
 <div class="callout callout-warning" style="margin-top:12px">
 <div class="callout-title">不需要额外配置终端策略</div>
@@ -109,11 +111,11 @@ chmod +x setup.sh
 
 | 项目 | 最低（跑通概念 / 教学实验） | 推荐（完整三阶段训练） |
 |---|---|---|
-| 操作系统 | Windows 10/11 或 x86_64 Linux（Bash 4+） | 同左 |
+| 操作系统 | Windows 10/11、x86_64 Linux（Bash 3.2+）或 Apple Silicon macOS 11+（Bash 3.2+） | 同左 |
 | Python | 3.10 – 3.14 | 3.12（脚本默认） |
-| GPU | 可以没有；无 NVIDIA 时回退 CPU + fp32 | NVIDIA 独显，8GB 显存起步；12/16/24GB 更佳 |
+| GPU | 可以没有；Windows/Linux 无 NVIDIA 时回退 CPU + fp32，macOS 固定 CPU | NVIDIA 独显，8GB 显存起步；12/16/24GB 更佳（macOS 不支持 CUDA） |
 | 显存 | 有 GPU 时 4GB，自动进入 `minimal` 档 | 8GB 进入 `balanced`；超过 8GB 自动进入 `throughput` |
-| 驱动 | — | NVIDIA 驱动 ≥ 570（对应 CUDA 12.8 / cu128） |
+| 驱动 | — | NVIDIA 驱动 ≥ 570（对应 CUDA 12.8 / cu128）；macOS 无需驱动 |
 | CUDA Toolkit | 不需要单独安装 | 同左，cu128 wheel 自带运行时 |
 | 磁盘剩余 | 15GB（`miniature` 数据集） | 40GB（`standard` 全量数据） |
 | 系统内存 | 项目未设硬性门槛 | 未量化，按数据规模预留 |

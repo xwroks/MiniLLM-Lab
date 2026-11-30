@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import contextlib
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -38,12 +39,35 @@ import torch
 _CPU_WARNING_SHOWN = False
 
 
-def cpu_fallback_notice(reason: str = "未检测到可用的 NVIDIA GPU / CUDA 版 PyTorch") -> str:
+def is_macos() -> bool:
+    """当前是否为 macOS（macOS 的 PyTorch 轮子不含 CUDA）。"""
+    return sys.platform == "darwin"
+
+
+def cpu_fallback_notice(reason: str | None = None) -> str:
     """生成 CPU 兜底时的醒目多行警告（同时负责打印，进程内只打印一次）。"""
     from core.output import configure_console_output
 
     configure_console_output()
     global _CPU_WARNING_SHOWN
+    if reason is None:
+        reason = (
+            "当前平台 macOS 不提供 CUDA，项目以 CPU 运行"
+            if is_macos()
+            else "未检测到可用的 NVIDIA GPU / CUDA 版 PyTorch"
+        )
+    if is_macos():
+        guidance = (
+            "  · macOS 版 PyTorch 不含 CUDA；本项目在 macOS 上固定使用 CPU（未接入 MPS）\n"
+            "  · setup.sh 已自动安装 CPU 轮子，无需额外操作\n"
+            "  · 需要 GPU 加速时，请在 Linux/Windows + NVIDIA GPU 上运行\n"
+        )
+    else:
+        guidance = (
+            "  · 若你有 NVIDIA 独显，请安装 GPU 版 PyTorch 以获得数十倍加速：\n"
+            "      在项目目录执行  uv sync   （pyproject.toml 已配置 cu128 源）\n"
+            "  · RTX 50 系（Blackwell, sm_120）必须使用 cu128 且 PyTorch >= 2.7\n"
+        )
     bar = "=" * 62
     msg = (
         f"\n{bar}\n"
@@ -51,9 +75,7 @@ def cpu_fallback_notice(reason: str = "未检测到可用的 NVIDIA GPU / CUDA �
         f"{bar}\n"
         f"  原因：{reason}\n"
         f"  · CPU 训练大模型【非常慢】，仅建议用于跑通流程 / 教学验证 / 调试代码\n"
-        f"  · 若你有 NVIDIA 独显，请安装 GPU 版 PyTorch 以获得数十倍加速：\n"
-        f"      在项目目录执行  uv sync   （pyproject.toml 已配置 cu128 源）\n"
-        f"  · RTX 50 系（Blackwell, sm_120）必须使用 cu128 且 PyTorch >= 2.7\n"
+        f"{guidance}"
         f"  · 可运行 `uv run python check_env.py` 做一次完整体检\n"
         f"  · 切到 GPU 后，混合精度 / Flash 注意力 / TF32 / 实测校准会自动生效\n"
         f"{bar}\n"
@@ -133,7 +155,10 @@ class HardwareProfile:
             backends.append("Math")
             lines.append(f"注意力后端: {' / '.join(backends)}")
         else:
-            lines.append("⚠️ 未检测到 NVIDIA GPU，将使用 CPU（fp32，训练很慢，仅用于跑通流程）")
+            if is_macos():
+                lines.append("⚠️ macOS 不提供 CUDA，本项目以 CPU 运行（fp32，仅用于跑通流程）")
+            else:
+                lines.append("⚠️ 未检测到 NVIDIA GPU，将使用 CPU（fp32，训练很慢，仅用于跑通流程）")
             lines.append(f"CPU 线程数: {self.cpu_threads}")
         return lines
 

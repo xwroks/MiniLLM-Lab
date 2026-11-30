@@ -13,7 +13,7 @@
 | `core/config.py` | 393 | 配置加载与显存自动计算模块 | 26 · 显存优化 |
 | `core/config_loader.py` | 24 | 配置文件加载 | 39 · 架构与分层 |
 | `core/config_schema.py` | 308 | MiniLLM-Lab 类型化配置与约束 | 01 · 5 分钟跑通全流程 |
-| `core/hardware.py` | 598 | 硬件探测与运行时自适应模块 | 42 · 训练内核 |
+| `core/hardware.py` | 623 | 硬件探测与运行时自适应模块 | 42 · 训练内核 |
 | `core/output.py` | 35 | 控制台输出兼容工具 | 39 · 架构与分层 |
 
 ## llm_lab（入口与工具）
@@ -56,8 +56,8 @@
 | `llm_lab/console/store/schema.py` | 119 | 控制台数据库迁移 | 46 · 控制面 |
 | `llm_lab/console/store/telemetry.py` | 125 | 十秒对齐遥测汇总和有界查询 | 46 · 控制面 |
 | `llm_lab/console/supervisor/__init__.py` | 1 | 受管进程与本机资源仲裁 | 39 · 架构与分层 |
-| `llm_lab/console/supervisor/processes.py` | 226 | 隔离 worker 进程监督 | 46 · 控制面 |
-| `llm_lab/console/supervisor/reconcile.py` | 131 | 控制平面重启后的证据优先任务对账 | 46 · 控制面 |
+| `llm_lab/console/supervisor/processes.py` | 275 | 隔离 worker 进程监督 | 46 · 控制面 |
+| `llm_lab/console/supervisor/reconcile.py` | 124 | 控制平面重启后的证据优先任务对账 | 46 · 控制面 |
 | `llm_lab/console/supervisor/resources.py` | 138 | 本机任务资源租约 | 46 · 控制面 |
 | `llm_lab/console/supervisor/scheduler.py` | 329 | 本机任务派发与 worker 结果归集 | 46 · 控制面 |
 | `llm_lab/console/telemetry/__init__.py` | 5 | 有界、能力感知的本机遥测 | 39 · 架构与分层 |
@@ -68,7 +68,7 @@
 | `llm_lab/console/workers/__init__.py` | 1 | 隔离任务 worker | 39 · 架构与分层 |
 | `llm_lab/console/workers/benchmark.py` | 49 | 复用 CLI 基准装配流程的任务适配器 | 44 · 评估与指标 |
 | `llm_lab/console/workers/checkpoint_validate.py` | 29 | 在隔离子进程中读取 checkpoint 元数据 | 46 · 控制面 |
-| `llm_lab/console/workers/control.py` | 58 | 控制平面与 worker 之间的原子控制文件 | 43 · 检查点与恢复 |
+| `llm_lab/console/workers/control.py` | 68 | 控制平面与 worker 之间的原子控制文件 | 43 · 检查点与恢复 |
 | `llm_lab/console/workers/evaluate.py` | 34 | 复用 CLI 评估装配流程的任务适配器 | 46 · 控制面 |
 | `llm_lab/console/workers/event_io.py` | 91 | worker 事件的 JSONL 读写 | 46 · 控制面 |
 | `llm_lab/console/workers/generate.py` | 72 | 可取消、可释放资源的流式生成任务适配器 | 46 · 控制面 |
@@ -96,9 +96,9 @@
 | `llm_lab/model/architecture.py` | 713 | 教学版 Transformer 模型架构 | 17 · Transformer 架构 |
 | `llm_lab/readiness/__init__.py` | 21 | 跨平台环境诊断与训练就绪检查 | 39 · 架构与分层 |
 | `llm_lab/readiness/checks.py` | 171 | 无副作用的训练就绪检查 | 40 · 最小可运行 |
-| `llm_lab/readiness/doctor.py` | 137 | 可打包的环境诊断入口 | 40 · 最小可运行 |
+| `llm_lab/readiness/doctor.py` | 143 | 可打包的环境诊断入口 | 40 · 最小可运行 |
 | `llm_lab/readiness/models.py` | 49 | 训练就绪报告的数据模型 | 46 · 控制面 |
-| `llm_lab/readiness/ready.py` | 120 | 按训练阶段聚合正式训练就绪报告 | 40 · 最小可运行 |
+| `llm_lab/readiness/ready.py` | 125 | 按训练阶段聚合正式训练就绪报告 | 40 · 最小可运行 |
 | `llm_lab/readiness/render.py` | 69 | 就绪报告的稳定输出 | 40 · 最小可运行 |
 | `llm_lab/runtime/__init__.py` | 5 | 运行时资源策略 | 39 · 架构与分层 |
 | `llm_lab/runtime/profiles.py` | 104 | 确定性的低资源运行档位 | 40 · 最小可运行 |

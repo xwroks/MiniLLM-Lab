@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -64,14 +65,18 @@ def collect_ready_report(
             )
         )
     else:
+        if allow_cpu:
+            remediation = None
+        elif sys.platform == "darwin":
+            remediation = "macOS 仅提供 CPU 版 PyTorch：加 --allow-cpu 允许 CPU 训练"
+        else:
+            remediation = "安装兼容 NVIDIA 驱动和 cu128 PyTorch，或显式 --allow-cpu"
         checks.append(
             CheckResult(
                 "hardware.cuda",
                 "warn" if allow_cpu else "fail",
                 "CUDA 不可用；已显式允许 CPU" if allow_cpu else "正式训练要求可用 CUDA",
-                remediation=None
-                if allow_cpu
-                else "安装兼容 NVIDIA 驱动和 cu128 PyTorch，或显式 --allow-cpu",
+                remediation=remediation,
             )
         )
     from llm_lab.data import fingerprint_tokenizer_directory

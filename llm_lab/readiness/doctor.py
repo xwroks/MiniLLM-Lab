@@ -103,9 +103,15 @@ def collect_doctor_report() -> ReadinessReport:
                 CheckResult(
                     "hardware.cuda",
                     "warn",
-                    "CUDA 不可用，将回退 CPU",
+                    "macOS 仅提供 CPU 版 PyTorch，将以 CPU 运行"
+                    if sys.platform == "darwin"
+                    else "CUDA 不可用，将回退 CPU",
                     details={"device": "cpu", "cpu_threads": hardware.cpu_threads},
-                    remediation="正式训练请安装兼容 NVIDIA 驱动并同步 cu128 PyTorch",
+                    remediation=(
+                        "macOS 训练需加 --allow-cpu，或改用 Linux/Windows + NVIDIA GPU"
+                        if sys.platform == "darwin"
+                        else "正式训练请安装兼容 NVIDIA 驱动并同步 cu128 PyTorch"
+                    ),
                 )
             )
     except Exception as exc:

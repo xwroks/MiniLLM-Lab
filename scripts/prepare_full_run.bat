@@ -27,9 +27,25 @@ exit /b 2
 
 :parsed
 for %%I in ("%HERE%..") do set "PROJECT_ROOT=%%~fI"
-cd /d "%PROJECT_ROOT%"
+rem cd /d cannot enter a UNC path; pushd maps it to a temporary drive instead.
+if "%PROJECT_ROOT:~0,2%"=="\\" (
+    pushd "%PROJECT_ROOT%" >nul 2>&1
+) else (
+    cd /d "%PROJECT_ROOT%"
+)
+if errorlevel 1 (
+    echo Failed to enter "%PROJECT_ROOT%"; map a UNC share to a drive letter. 1>&2
+    exit /b 1
+)
 set "PYTHONIOENCODING=utf-8"
 if not defined LLM_LAB_SKIP_CHCP chcp 65001 >nul 2>&1
+
+if "%ALLOW_CPU%"=="1" goto :cpu_decided
+where nvidia-smi >nul 2>&1
+if not errorlevel 1 goto :cpu_decided
+set "ALLOW_CPU=1"
+echo No NVIDIA GPU detected; enabling CPU fallback.
+:cpu_decided
 
 call :resolve_uv
 if errorlevel 1 exit /b 1
@@ -83,6 +99,8 @@ set "UV="
 if defined LLM_LAB_UV if exist "%LLM_LAB_UV%" set "UV=%LLM_LAB_UV%"
 if defined UV exit /b 0
 for /f "delims=" %%I in ('where uv 2^>nul') do if not defined UV set "UV=%%I"
+if defined UV exit /b 0
+if exist "%USERPROFILE%\.local\bin\uv.exe" set "UV=%USERPROFILE%\.local\bin\uv.exe"
 if defined UV exit /b 0
 echo uv not found; run setup.bat first. 1>&2
 exit /b 1

@@ -115,7 +115,7 @@ scripts\check.bat
 3. `uv run ruff format --check .` —— 格式检查；
 4. `uv run pytest -q` —— 全量测试；随后跑
    `node --test "docs/v2/charts/tests/*.test.mjs"` —— 图表运行时单测
-   （本机没有 Node 时会明确提示跳过）；
+   （本机没有 Node 或 Node < 22 时会明确提示跳过）；
 5. `uv run python scripts\audit\check_links.py` —— 链接与锚点审计；
 6. `uv run python scripts\audit\check_commands.py` —— 文档命令审计；
    同一步还跑 `scripts\audit\check_names.py`（品牌口径）与
@@ -138,8 +138,8 @@ scripts\check.bat
 
 三个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
 因此 `uv run pytest` 本身就能守住链接、命令口径与图表呈现质量。
-`.github/workflows/ci.yml` 在 Windows 与 Linux 上跑同一套 Python/文档/图表检查；
-Console 的 `npm` 测试与构建不在本地门禁内，由 `scripts/release.py` 或 CI 的 console job 覆盖。
+`.github/workflows/ci.yml` 在 Windows、Linux 与 macOS（Apple Silicon）上跑同一套 Python/文档/图表检查；
+Console 的 `npm` 测试与构建不在本地门禁内，由 `scripts/release.py` 或 CI 的 console job（Linux 与 macOS）覆盖。
 
 ### 只跑受影响的检查
 

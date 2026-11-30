@@ -864,7 +864,7 @@ def write_chart_data_bundle(target: Path) -> None:
             f"window.LLMLabChartData[{json.dumps(path.stem)}] = "
             f"{json.dumps(payload, ensure_ascii=False, sort_keys=True)};\n"
         )
-        (target / f"{path.stem}.js").write_text(text, encoding="utf-8")
+        (target / f"{path.stem}.js").write_text(text, encoding="utf-8", newline="\n")
 
 
 CHART_FIGURE_RE = re.compile(r'<figure class="chart-figure".*?</figure>', re.S)
@@ -1053,20 +1053,28 @@ def build_site(
     written = []
     for index, chapter in enumerate(chapters):
         path = out_dir / page_name(chapter)
-        path.write_text(chapter_page(chapter, chapters, index), encoding="utf-8")
+        path.write_text(chapter_page(chapter, chapters, index), encoding="utf-8", newline="\n")
         written.append(path)
-    (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8")
-    (out_dir / "exercises.html").write_text(exercises_page(chapters), encoding="utf-8")
-    (out_dir / "reference.html").write_text(reference_page(chapters), encoding="utf-8")
-    (out_dir / "matrix.html").write_text(matrix_page(chapters), encoding="utf-8")
-    (out_dir / "checkpoints.html").write_text(checkpoints_page(chapters), encoding="utf-8")
-    (out_dir / "advanced.html").write_text(advanced_page(chapters), encoding="utf-8")
-    (out_dir / "search.html").write_text(search_page(chapters), encoding="utf-8")
-    (out_dir / "search-index.js").write_text(search_index_js(chapters), encoding="utf-8")
+    (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8", newline="\n")
+    (out_dir / "exercises.html").write_text(
+        exercises_page(chapters), encoding="utf-8", newline="\n"
+    )
+    (out_dir / "reference.html").write_text(
+        reference_page(chapters), encoding="utf-8", newline="\n"
+    )
+    (out_dir / "matrix.html").write_text(matrix_page(chapters), encoding="utf-8", newline="\n")
+    (out_dir / "checkpoints.html").write_text(
+        checkpoints_page(chapters), encoding="utf-8", newline="\n"
+    )
+    (out_dir / "advanced.html").write_text(advanced_page(chapters), encoding="utf-8", newline="\n")
+    (out_dir / "search.html").write_text(search_page(chapters), encoding="utf-8", newline="\n")
+    (out_dir / "search-index.js").write_text(
+        search_index_js(chapters), encoding="utf-8", newline="\n"
+    )
     # docs/index.html 只做一次跳转；由构建生成，避免手写副本漂移。
     # 默认写到 out_dir 的上一级（测试用临时目录），正式构建由 main() 指定 docs/index.html。
     redirect = redirect_path if redirect_path is not None else out_dir.parent / "index.html"
-    redirect.write_text(redirect_page(), encoding="utf-8")
+    redirect.write_text(redirect_page(), encoding="utf-8", newline="\n")
     written += [
         out_dir / "index.html",
         out_dir / "exercises.html",

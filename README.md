@@ -35,7 +35,7 @@
 
 ## 🚀 快速开始
 
-### 1. 一键部署（Windows / Linux）
+### 1. 一键部署（Windows / Linux / macOS）
 
 ```bat
 .\setup.bat -WithData        # Windows：环境、依赖、数据与训练就绪检查
@@ -45,14 +45,14 @@
 ```
 
 ```bash
-./setup.sh --with-data        # Linux
+./setup.sh --with-data        # Linux/macOS
 ./setup.sh --with-data --with-monitoring
 ```
 
 脚本会**自动检测缺失项并完成配置**，全程幂等可重复运行（Windows 批处理版要求 uv 已安装，缺失时会提示官方安装地址）：
 - **Python 3.10–3.14**：默认由 uv 安装和管理 Python 3.12
-- **uv 包管理器**：Linux 脚本缺失时自动安装；Windows 批处理脚本提示从 <https://astral.sh/uv> 一次性安装
-- **项目依赖**：`uv sync`，默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120）
+- **uv 包管理器**：Linux/macOS 脚本缺失时自动安装；Windows 批处理脚本提示从 <https://astral.sh/uv> 一次性安装
+- **项目依赖**：`uv sync`；Windows/Linux 默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120），macOS 自动改用 PyPI 的 CPU 轮子
 - **GPU / 驱动校验**：检测 NVIDIA GPU 与驱动版本（>=570），确认 PyTorch 为 CUDA 构建；有 GPU 但装成 CPU 版时自动强制重装 cu128 版
 - **数据**：默认读取 `data/raw/pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl`；文件名与目录可在 `user_config.yaml` 的 `data` 段修改；设置 `LLM_LAB_DATASET_ID` 可从兼容数据集下载；`-WithData` / `--with-data` 会触发 `MiniLLM-Lab prepare`。数据格式、获取和转换见 [docs/data-guide.md](docs/data-guide.md)
 - **完整性 + 体检**：运行可打包的 `MiniLLM-Lab doctor` 与严格的 `MiniLLM-Lab ready`
@@ -60,13 +60,15 @@
 > **硬件建议**：强烈建议一张 NVIDIA 独显（8GB 显存为保底基线，12/16/24GB 更佳）。
 > 没有 GPU 时程序会回退 CPU + fp32 **兜底**并打印醒目警告，但训练三阶段会非常慢，只适合跑通概念；
 > 装回 GPU 版只需在项目目录执行 `uv sync`（详见 [docs/faq.md](docs/faq.md) 问题 2）。
+>
+> **macOS 说明**：仅 Apple Silicon（arm64）+ macOS 11 或更新版本；PyTorch 从 PyPI 安装 CPU 轮子，项目训练内核未接入 MPS，实际以 CPU 运行。Intel Mac 不在当前 PyTorch 轮子支持范围内。
 
 ### 平台脚本说明
 
 | 平台 | 入口 | 说明 |
 |---|---|---|
 | Windows 10/11 | `setup.bat`、`scripts/windows/*.bat`、`scripts/*.bat` | 原生 cmd 批处理；**不需要 PowerShell** |
-| Linux / macOS | `setup.sh`、`scripts/*.sh`（`check.sh`、`release.sh`、`prepare_full_run.sh`、`build_console.sh`） | Bash 4+；BAT 无法在 Linux/macOS 运行 |
+| Linux / macOS | `setup.sh`、`scripts/*.sh`（`check.sh`、`release.sh`、`prepare_full_run.sh`、`build_console.sh`） | Bash 3.2+（macOS 自带即可）；BAT 无法在 Linux/macOS 运行 |
 | 所有平台 | `uv run MiniLLM-Lab ...` | 核心逻辑在 Python CLI，不依赖任何 PowerShell 模块 |
 
 > BAT 是 Windows 专用批处理格式，不能作为 Linux/macOS 的唯一脚本方案；因此项目的脚本分工是
@@ -89,7 +91,8 @@ bash scripts/check.sh
 
 依次执行 ruff 静态检查、格式检查、全量测试、图表运行时单测、链接/锚点审计、
 命令审计、HISTORY 锚点只读校验、练习表生成、站点重建、一致性校验，以及
-"测试有没有把仓库改脏"的工作区核对。只想跑受影响的检查时用
+"测试有没有把仓库改脏"的工作区核对。图表运行时单测与前端构建需要 Node 22+
+（仅开发/门禁需要；运行项目和训练不需要 Node）。只想跑受影响的检查时用
 `uv run python scripts\check_changed.py`（仅文档改动才走局部测试），
 详见 [docs/v2/README.md](docs/v2/README.md#本地质量门禁)。
 
@@ -235,7 +238,7 @@ MiniLLM-Lab/
 ├── quickstart.py          # 5 分钟快速上手
 ├── check_env.py           # 环境体检（兼容入口，内部委托 MiniLLM-Lab doctor）
 ├── user_config.yaml       # 用户配置（硬件自适应 / 模型 / 训练）
-├── setup.bat / setup.sh   # 一键部署（Windows / Linux）
+├── setup.bat / setup.sh   # 一键部署（Windows / Linux / macOS）
 ├── pyproject.toml         # 依赖与 cu128 源配置（uv 管理）
 │
 ├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
@@ -267,7 +270,7 @@ MiniLLM-Lab/
 ├── experiments/            # 5 个对比实验（注意力 / 性能 / MoE / 规模定律 / 数据质量）
 │   └── electives/          #   3 个选修 CPU toy（分布式 / 多模态 / 推理）
 ├── tests/                  # 全量测试（800+ 用例，覆盖训练/控制台/数据/推理/评估）
-├── scripts/                # Windows BAT + Linux SH 脚本（训练序列 / 构建 / 准备）
+├── scripts/                # Windows BAT + Linux/macOS SH 脚本（训练序列 / 构建 / 准备）
 │
 ├── runs/                   # 实验记录（自动生成）
 ├── data/                   # 训练数据

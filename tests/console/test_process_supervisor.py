@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import sys
 import time
 from pathlib import Path
+
+import pytest
 
 from llm_lab.console.domain.models import DoctorTaskSpec
 from llm_lab.console.supervisor.processes import (
@@ -48,6 +51,21 @@ def test_process_with_same_pid_but_wrong_identity_is_not_adopted(tmp_path):
     assert process_api.killed == []
 
 
+def test_describe_does_not_terminate_the_probed_process():
+    import subprocess
+
+    from llm_lab.console.supervisor.processes import _LocalProcessApi
+
+    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        assert _LocalProcessApi().describe(process.pid) is None
+        time.sleep(0.1)
+        assert process.poll() is None, "describe 只能探测存活，不能杀死被探测进程"
+    finally:
+        process.kill()
+        process.wait(timeout=10)
+
+
 def test_doctor_worker_writes_result_and_events(tmp_path):
     supervisor = ProcessSupervisor(PROJECT_ROOT)
     handle = supervisor.start("task-doctor", 1, DoctorTaskSpec(), tmp_path / "attempt")
@@ -69,3 +87,31 @@ def test_doctor_worker_writes_result_and_events(tmp_path):
     # 进程退出后不能把 Popen 对象永久留在 _processes 里，但退出码还要能读到
     assert handle.pid not in supervisor._processes
     assert supervisor.exit_code(handle) == 0
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX session isolation")
+def test_worker_starts_in_its_own_session(tmp_path, monkeypatch):
+    import llm_lab.console.supervisor.processes as processes
+
+    recorded = {}
+
+    class FakePopen:
+        pid = 4242
+
+        def poll(self):
+            return None
+
+    def fake_popen(*args, **kwargs):
+        recorded.update(kwargs)
+        return FakePopen()
+
+    monkeypatch.setattr(processes.subprocess, "Popen", fake_popen)
+    supervisor = ProcessSupervisor(tmp_path, process_api=FakeProcessApi(None))
+    handle = supervisor.start("task-session", 1, DoctorTaskSpec(), tmp_path / "attempt")
+    try:
+        assert recorded.get("start_new_session") is True
+    finally:
+        supervisor._processes.clear()
+        supervisor._streams.clear()
+        handle.attempt_dir.joinpath("stdout.log").unlink(missing_ok=True)
+        handle.attempt_dir.joinpath("stderr.log").unlink(missing_ok=True)

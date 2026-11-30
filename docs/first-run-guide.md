@@ -114,7 +114,7 @@ scripts/windows/03_start_pretrain.bat
 
 依赖、Python 版本、配置或训练数据发生变化后，应重新运行初始化和完整准备步骤。
 
-## 四、Linux 对应顺序
+## 四、Linux / macOS 对应顺序
 
 首次初始化和完整准备：
 
@@ -122,6 +122,8 @@ scripts/windows/03_start_pretrain.bat
 ./setup.sh --with-data --with-monitoring
 ./scripts/prepare_full_run.sh
 ```
+
+macOS（Apple Silicon，macOS 11+）为 CPU 运行，`setup.sh` 会自动加 `--allow-cpu`；其余命令相同。
 
 启动控制台：
 
@@ -140,7 +142,7 @@ uv run --no-sync MiniLLM-Lab train dpo --no-resume
 uv run --no-sync MiniLLM-Lab serve
 ```
 
-Linux 同样必须等待前一训练阶段完成并生成所需最佳检查点后，再进入下一阶段。
+Linux/macOS 同样必须等待前一训练阶段完成并生成所需最佳检查点后，再进入下一阶段。
 
 ## 五、相关文档
 

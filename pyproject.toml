@@ -1,7 +1,7 @@
 [project]
 name = "MiniLLM-Lab"
 version = "1.26.127"
-description = "从零开始学习大语言模型的教学项目（需要 NVIDIA GPU，CUDA 12.8+）"
+description = "从零开始学习大语言模型的教学项目（Windows/Linux 推荐 NVIDIA GPU + CUDA 12.8；Apple Silicon macOS 以 CPU 运行）"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "docs/THIRD_PARTY_NOTICES.md"]
@@ -18,12 +18,17 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS :: MacOS X",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
 dependencies = [
-    # Blackwell(sm_120，如 RTX 50 系)需要 PyTorch >= 2.7 且使用 cu128 构建
-    "torch>=2.7.0",
+    # Blackwell(sm_120，如 RTX 50 系)需要 PyTorch >= 2.7 且使用 cu128 构建。
+    # macOS 固定 PyPI 2.11.0 CPU 轮子，与 Linux/Windows 的 cu128 版本保持一致。
+    "torch>=2.7.0; sys_platform != 'darwin'",
+    "torch==2.11.0; sys_platform == 'darwin'",
     "transformers>=4.35.0",
     "accelerate>=0.24.0",
     "datasets>=2.14.0",
@@ -71,7 +76,11 @@ url = "https://download.pytorch.org/whl/cu128"
 explicit = true
 
 [tool.uv.sources]
-torch = { index = "pytorch-cu128" }
+# CUDA 轮子只在 Linux/Windows 提供；macOS 回退到 PyPI 的 CPU 轮子。
+# 仅 Apple Silicon + macOS 11+ 有 PyTorch 2.11 轮子；Intel Mac 不再受支持。
+torch = [
+  { index = "pytorch-cu128", marker = "sys_platform != 'darwin'" },
+]
 
 [dependency-groups]
 dev = [

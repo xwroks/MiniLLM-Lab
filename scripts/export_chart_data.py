@@ -420,7 +420,7 @@ def write_all(payload: dict) -> list[Path]:
     written = []
     for chart_id, data in sorted(payload.items()):
         path = DATA_DIR / f"{chart_id}.json"
-        path.write_text(dumps(data), encoding="utf-8")
+        path.write_text(dumps(data), encoding="utf-8", newline="\n")
         written.append(path)
     return written
 

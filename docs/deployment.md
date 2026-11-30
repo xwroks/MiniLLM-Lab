@@ -1,6 +1,6 @@
-# Windows 与 Linux 部署及正式训练准备
+# Windows、Linux 与 macOS 部署及正式训练准备
 
-支持 Windows 10/11（原生 cmd 批处理脚本，无需 PowerShell）以及使用 Bash 4+ 的主流 x86_64 Linux。项目支持 Python 3.10–3.14，一键脚本默认由 uv 管理 Python 3.12。正式训练推荐 NVIDIA GPU；cu128 wheel 无需单独安装 CUDA Toolkit，但要求兼容驱动。
+支持 Windows 10/11（原生 cmd 批处理脚本，无需 PowerShell）、使用 Bash 3.2+ 的主流 Linux，以及 Apple Silicon（arm64）macOS 11+。项目支持 Python 3.10–3.14，一键脚本默认由 uv 管理 Python 3.12。正式训练推荐 NVIDIA GPU；cu128 wheel 无需单独安装 CUDA Toolkit，但要求兼容驱动。
 
 > **为什么不是全 BAT：** `.bat` 只能在 Windows 的 `cmd.exe` 中运行，无法作为 Linux/macOS 的启动脚本；因此 Windows 用 `.bat`，Linux/macOS 用 `.sh`，跨平台核心统一为 `uv run MiniLLM-Lab ...`。PowerShell 不是运行依赖。
 
@@ -21,7 +21,22 @@ chmod +x setup.sh scripts/prepare_full_run.sh
 ./scripts/prepare_full_run.sh
 ```
 
-脚本缺少 `curl`/`wget` 时只给出修复建议，不会自动调用 `sudo`。
+- PyTorch 的 Linux 轮子按 manylinux_2_28 构建，要求 glibc ≥ 2.28（Ubuntu 20.04+、Debian 10+、CentOS/RHEL 8+ 等）；更旧的发行版请先升级系统。
+- 没有 NVIDIA GPU 时 `setup.sh` 会自动启用 `--allow-cpu`，训练回退 CPU（cu128 wheel 仍会安装，但不会使用 GPU）。
+- 脚本缺少 `curl`/`wget` 时只给出修复建议，不会自动调用 `sudo`。
+
+## macOS（Apple Silicon，macOS 11+）
+
+```bash
+chmod +x setup.sh scripts/prepare_full_run.sh
+./setup.sh --with-data
+./scripts/prepare_full_run.sh
+```
+
+- 仅支持 Apple Silicon（`arm64`）+ macOS 11 或更新版本；PyTorch 不再提供 Intel macOS 轮子。
+- 没有 NVIDIA CUDA：`setup.sh` 与 `prepare_full_run.sh` 会自动添加 `--allow-cpu`，并跳过 `--cuda-only` 基准。
+- 训练内核未接入 MPS，macOS 实际以 CPU 运行；只适合概念实验/小模型，完整三阶段训练会非常慢。
+- `--with-monitoring` 的 NVML 监控在 macOS 上不可用，安装也不会获得 GPU 遥测。
 
 ## 独立检查
 
@@ -33,11 +48,11 @@ uv run MiniLLM-Lab ready --stage sft
 uv run MiniLLM-Lab ready --stage dpo
 ```
 
-`doctor` 描述环境；`ready` 是严格门禁。CPU 教学验证必须显式添加 `--allow-cpu`。
+`doctor` 描述环境；`ready` 是严格门禁。CPU 教学验证必须显式添加 `--allow-cpu`；macOS 的 `setup.sh` / `prepare_full_run.sh` 会自动添加。
 
 ## 准备脚本参数
 
-Windows 批处理使用单横线，Linux 脚本使用双横线：
+Windows 批处理使用单横线，Linux/macOS 脚本使用双横线：
 
 - `-DryRun` / `--dry-run`：不下载数据、不跑基准。
 - `-Offline` / `--offline`：禁止联网。

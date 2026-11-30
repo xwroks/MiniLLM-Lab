@@ -17,6 +17,51 @@ from llm_lab.console.domain.models import TaskSpec
 from llm_lab.console.workers.control import _write_atomic_json
 
 
+def _windows_process_alive(pid: int) -> bool:
+    """用 OpenProcess/GetExitCodeProcess 探测 PID，绝不向它发送信号。"""
+    import ctypes
+    from ctypes import wintypes
+
+    process_query_limited_information = 0x1000
+    still_active = 259
+    error_access_denied = 5
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
+    if not handle:
+        # 进程存在但不属于当前用户时同样算存活。
+        return ctypes.get_last_error() == error_access_denied
+    try:
+        exit_code = wintypes.DWORD()
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+            return False
+        return exit_code.value == still_active
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def process_alive(pid: int) -> bool:
+    """探测 PID 是否存活。
+
+    Windows 上 ``os.kill(pid, 0)`` 不是探测：CPython 会直接调用
+    TerminateProcess，把 worker 杀掉。因此 Windows 必须走 OpenProcess。
+    """
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        return _windows_process_alive(pid)
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
 @dataclass(frozen=True)
 class ProcessIdentity:
     pid: int
@@ -52,9 +97,7 @@ class _LocalProcessApi:
         self.identities[identity.pid] = identity
 
     def describe(self, pid: int) -> ProcessIdentity | None:
-        try:
-            os.kill(pid, 0)
-        except OSError:
+        if not process_alive(pid):
             # 进程已退出：顺手清掉身份记录，避免长期运行后只增不减。
             self.identities.pop(pid, None)
             return None
@@ -113,7 +156,13 @@ class ProcessSupervisor:
         environment = os.environ.copy()
         environment["LLM_LAB_WORKER_MARKER"] = marker
         environment["PYTHONIOENCODING"] = "utf-8"
-        creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
+        popen_kwargs: dict = {}
+        if sys.platform == "win32":
+            popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        else:
+            # 独立 session：控制台终端 Ctrl-C 不会把同进程组的 worker
+            # 一起打进 KeyboardInterrupt（否则训练会被记成 failed）。
+            popen_kwargs["start_new_session"] = True
         try:
             process = subprocess.Popen(
                 [
@@ -130,7 +179,7 @@ class ProcessSupervisor:
                 stdout=stdout,
                 stderr=stderr,
                 env=environment,
-                creationflags=creation_flags,
+                **popen_kwargs,
             )
         except BaseException:
             # Popen 抛异常时尚未登记进 _streams,句柄只能在这里收

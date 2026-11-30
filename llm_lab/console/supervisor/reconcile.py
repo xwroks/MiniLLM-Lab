@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from llm_lab.console.domain.models import TaskState
+
+from .processes import process_alive as _alive
 
 
 @dataclass(frozen=True)
@@ -24,14 +25,6 @@ class ReconciliationReport:
 
     def for_task(self, task_id: str) -> ReconciliationDecision:
         return next(item for item in self.decisions if item.task_id == task_id)
-
-
-def _alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
 
 
 class Reconciler:

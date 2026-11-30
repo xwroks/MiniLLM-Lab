@@ -43,10 +43,26 @@ goto :parse
 
 :parsed
 for %%I in ("%HERE%.") do set "PROJECT_ROOT=%%~fI"
-cd /d "%PROJECT_ROOT%"
+rem cd /d cannot enter a UNC path; pushd maps it to a temporary drive instead.
+if "%PROJECT_ROOT:~0,2%"=="\\" (
+    pushd "%PROJECT_ROOT%" >nul 2>&1
+) else (
+    cd /d "%PROJECT_ROOT%"
+)
+if errorlevel 1 (
+    echo Failed to enter "%PROJECT_ROOT%"; map a UNC share to a drive letter. 1>&2
+    exit /b 1
+)
 
 if "%HELP%"=="1" goto :help
 if not exist "pyproject.toml" goto :missing_pyproject
+
+if "%ALLOW_CPU%"=="1" goto :cpu_decided
+where nvidia-smi >nul 2>&1
+if not errorlevel 1 goto :cpu_decided
+set "ALLOW_CPU=1"
+echo No NVIDIA GPU detected; enabling CPU fallback.
+:cpu_decided
 
 set "PYTHONIOENCODING=utf-8"
 if not defined LLM_LAB_SKIP_CHCP chcp 65001 >nul 2>&1
@@ -78,12 +94,23 @@ if errorlevel 1 goto :uv_failed
 call "%UV%" run --no-sync MiniLLM-Lab doctor
 if errorlevel 1 goto :uv_failed
 
-if not "%WITH_DATA%"=="1" goto :ready
+if not "%WITH_DATA%"=="1" goto :maybe_ready
 set "PREPARE_ARGS=run --no-sync MiniLLM-Lab prepare"
 if "%OFFLINE%"=="1" set "PREPARE_ARGS=%PREPARE_ARGS% --offline"
 if not "%STAGES%"=="" set PREPARE_ARGS=%PREPARE_ARGS% --stages %STAGES%
 call "%UV%" %PREPARE_ARGS%
 if errorlevel 1 goto :uv_failed
+goto :ready
+
+:maybe_ready
+if exist "data\processed\pretrain_meta.json" goto :ready
+echo Environment checks passed. Data is not prepared yet; skipped strict pretrain readiness.
+if "%ALLOW_CPU%"=="1" (
+    echo Run: uv run MiniLLM-Lab prepare   then: uv run MiniLLM-Lab ready --stage pretrain --allow-cpu
+) else (
+    echo Run: uv run MiniLLM-Lab prepare   then: uv run MiniLLM-Lab ready --stage pretrain
+)
+exit /b 0
 
 :ready
 set "READY_ARGS=run --no-sync MiniLLM-Lab ready --stage pretrain"

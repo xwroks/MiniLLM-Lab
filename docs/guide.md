@@ -15,7 +15,7 @@
 .\setup.bat -WithData
 ```
 
-**Linux：**
+**Linux / macOS：**
 
 ```bash
 ./setup.sh --with-data
@@ -240,7 +240,7 @@ MiniLLM-Lab/
 ├── quickstart.py          # 5 分钟快速上手
 ├── check_env.py           # 环境体检（兼容入口，内部委托 MiniLLM-Lab doctor）
 ├── user_config.yaml       # 用户配置（改这里）
-├── setup.bat / setup.sh   # 一键部署（Windows / Linux）
+├── setup.bat / setup.sh   # 一键部署（Windows / Linux / macOS）
 │
 ├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
 │   ├── cli.py             #   统一命令行：doctor/prepare/ready/train/evaluate/...
@@ -280,7 +280,7 @@ MiniLLM-Lab/
 ├── console/                # 前端控制台源码（React + Vite + Vitest）
 │
 ├── tests/                  # 全量测试（800+ 用例）
-├── scripts/                # Windows BAT + Linux SH 脚本
+├── scripts/                # Windows BAT + Linux/macOS SH 脚本
 │
 ├── runs/                   # 实验记录（自动生成）
 ├── data/                   # 训练数据

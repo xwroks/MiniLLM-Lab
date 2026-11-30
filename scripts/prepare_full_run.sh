@@ -17,7 +17,38 @@ while (($#)); do
 done
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$root"
+
+if [[ $(uname -s 2>/dev/null || echo unknown) == Darwin ]]; then
+  if [[ $(uname -m 2>/dev/null) != arm64 ]]; then
+    if [[ $(sysctl -in sysctl.proc_translated 2>/dev/null || echo 0) == 1 ]]; then
+      echo "错误：当前终端运行在 Rosetta (x86_64) 下，请改用原生 arm64 shell，例如：arch -arm64 /bin/bash scripts/prepare_full_run.sh" >&2
+    else
+      echo "错误：当前 PyTorch 只提供 Apple Silicon (arm64) 的 macOS 轮子；Intel Mac 不在支持范围。" >&2
+    fi
+    exit 1
+  fi
+  macos_major=$(sw_vers -productVersion 2>/dev/null | cut -d. -f1)
+  if [[ ${macos_major:-0} -lt 11 ]]; then
+    echo "错误：当前 PyTorch 的 macOS 轮子要求 macOS 11+。" >&2
+    exit 1
+  fi
+  if [[ $allow_cpu == 0 ]]; then
+    allow_cpu=1
+    echo "macOS detected: CUDA is unavailable; enabling CPU fallback (--allow-cpu)."
+  fi
+elif [[ $allow_cpu == 0 ]] && ! command -v nvidia-smi >/dev/null 2>&1; then
+  allow_cpu=1
+  echo "No NVIDIA GPU detected; enabling CPU fallback (--allow-cpu)."
+fi
 uv_bin=${LLM_LAB_UV:-$(command -v uv || true)}
+if [[ -z $uv_bin ]]; then
+    for candidate in "${UV_INSTALL_DIR:-}" "${XDG_BIN_HOME:-}" "$HOME/.local/bin"; do
+        if [[ -n $candidate && -x $candidate/uv ]]; then
+            uv_bin=$candidate/uv
+            break
+        fi
+    done
+fi
 [[ -n $uv_bin ]] || { echo "uv not found; run setup.sh first" >&2; exit 1; }
 if [[ $with_monitoring == 1 ]]; then
   sync=(sync --frozen --extra monitoring); [[ $offline == 1 ]] && sync+=(--offline)

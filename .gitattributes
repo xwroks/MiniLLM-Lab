@@ -1,6 +1,6 @@
 # 生成物标记：GitHub 会折叠这些文件的 diff，避免真实改动被构建产物淹没。
-docs/v2/site/** linguist-generated=true
-docs/build/site/** linguist-generated=true
+docs/v2/site/** linguist-generated=true text eol=lf
+docs/build/site/** linguist-generated=true text eol=lf
 llm_lab/console/static/** linguist-generated=true
 docs/index.html linguist-generated=true
 
@@ -19,3 +19,6 @@ docs/index.html linguist-generated=true
 *.ico binary
 *.woff binary
 *.woff2 binary
+
+# 生成的图表数据快照统一 LF，保证跨平台逐字节比较
+docs/v2/charts/data/** text eol=lf

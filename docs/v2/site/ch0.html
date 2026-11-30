@@ -144,7 +144,10 @@ cd 你的项目路径
 chmod +x setup.sh
 ./setup.sh --with-data
 </code></pre>
-</div><p>两个平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。</p>
+</div><p>两类平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。</p>
+<blockquote>
+<p><strong>macOS 注意</strong>：仅支持 Apple Silicon（arm64）+ macOS 11 或更新版本；PyTorch 从 PyPI 安装 CPU 轮子，项目未接入 MPS，实际以 CPU 运行。<code>setup.sh</code> 会自动允许 CPU 兜底；Intel Mac 不在支持范围。</p>
+</blockquote>
 <div class="callout callout-warning" style="margin-top:12px">
 <div class="callout-title">不需要额外配置终端策略</div>
           <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run MiniLLM-Lab prepare</span>。Linux/macOS 对应地把 <span class="inline-code">--with-data</span> 去掉即可，首次运行前先 <span class="inline-code">chmod +x setup.sh</span>。</p>
@@ -162,7 +165,7 @@ chmod +x setup.sh
 <tbody>
 <tr>
 <td>操作系统</td>
-<td>Windows 10/11 或 x86_64 Linux（Bash 4+）</td>
+<td>Windows 10/11、x86_64 Linux（Bash 3.2+）或 Apple Silicon macOS 11+（Bash 3.2+）</td>
 <td>同左</td>
 </tr>
 <tr>
@@ -172,8 +175,8 @@ chmod +x setup.sh
 </tr>
 <tr>
 <td>GPU</td>
-<td>可以没有；无 NVIDIA 时回退 CPU + fp32</td>
-<td>NVIDIA 独显，8GB 显存起步；12/16/24GB 更佳</td>
+<td>可以没有；Windows/Linux 无 NVIDIA 时回退 CPU + fp32，macOS 固定 CPU</td>
+<td>NVIDIA 独显，8GB 显存起步；12/16/24GB 更佳（macOS 不支持 CUDA）</td>
 </tr>
 <tr>
 <td>显存</td>
@@ -183,7 +186,7 @@ chmod +x setup.sh
 <tr>
 <td>驱动</td>
 <td>—</td>
-<td>NVIDIA 驱动 ≥ 570（对应 CUDA 12.8 / cu128）</td>
+<td>NVIDIA 驱动 ≥ 570（对应 CUDA 12.8 / cu128）；macOS 无需驱动</td>
 </tr>
 <tr>
 <td>CUDA Toolkit</td>

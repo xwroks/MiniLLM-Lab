@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -54,5 +55,14 @@ def _write_atomic_json(path: Path, payload: dict) -> None:
     temporary.write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
+        newline="\n",
     )
-    os.replace(temporary, path)
+    # Windows：worker 正在读取目标文件时 os.replace 可能短暂 PermissionError。
+    for attempt in range(60):
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError:
+            if attempt == 59:
+                raise
+            time.sleep(0.05)

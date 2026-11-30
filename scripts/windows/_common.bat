@@ -22,7 +22,16 @@ if defined LLM_LAB_EXE if exist "%LLM_LAB_EXE%" for %%I in ("%LLM_LAB_EXE%") do 
 if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\MiniLLM-Lab.exe" set "LLMLAB_EXE=%PROJECT_ROOT%\.venv\Scripts\MiniLLM-Lab.exe"
 if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe" set "LLMLAB_EXE=%PROJECT_ROOT%\.venv\Scripts\LLM-Lab.exe"
 if not defined LLMLAB_EXE goto :no_exe
-cd /d "%PROJECT_ROOT%"
+rem cd /d cannot enter a UNC path; pushd maps it to a temporary drive instead.
+if "%PROJECT_ROOT:~0,2%"=="\\" (
+    pushd "%PROJECT_ROOT%" >nul 2>&1
+) else (
+    cd /d "%PROJECT_ROOT%"
+)
+if errorlevel 1 (
+    echo Failed to enter "%PROJECT_ROOT%"; map a UNC share to a drive letter. 1>&2
+    exit /b 1
+)
 set "PYTHONIOENCODING=utf-8"
 rem Python writes Unicode through the Windows console API, so the code page
 rem only matters for redirected output and third-party tools.

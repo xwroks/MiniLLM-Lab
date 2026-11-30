@@ -327,9 +327,9 @@ def build(out_dir: Path) -> list[Path]:
     written: list[Path] = []
     for index, chapter in enumerate(chapters):
         path = out_dir / page_name(chapter)
-        path.write_text(chapter_page(chapter, chapters, index), encoding="utf-8")
+        path.write_text(chapter_page(chapter, chapters, index), encoding="utf-8", newline="\n")
         written.append(path)
-    (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8")
+    (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8", newline="\n")
     written.append(out_dir / "index.html")
     return written
 

@@ -1,6 +1,6 @@
 # 常见问题 FAQ
 
-正式训练前优先执行 `uv run MiniLLM-Lab ready --stage pretrain`；它会同时检查 CUDA、磁盘、数据和阶段依赖。Windows/Linux 一键部署与离线恢复见 `docs/deployment.md`。
+正式训练前优先执行 `uv run MiniLLM-Lab ready --stage pretrain`；它会同时检查 CUDA、磁盘、数据和阶段依赖。Windows/Linux/macOS 一键部署与离线恢复见 `docs/deployment.md`。
 
 ## 训练控制台无法连接或按钮不可用
 
@@ -51,6 +51,9 @@
 但 CPU 训练大模型非常慢，只建议用于跑通概念 / 调试代码（所以会用醒目横幅提示你）。
 
 **原因：** 通常是没有 NVIDIA 独显 / 驱动太旧，或装成了 CPU 版 PyTorch。
+
+> **macOS（Apple Silicon）用户**：macOS 版 PyTorch 不提供 CUDA，`uv sync` 安装的就是 CPU 轮子，
+> 出现 CPU 警告属预期行为；需要 GPU 训练请改用 Linux/Windows + NVIDIA GPU。
 
 **解决方案（推荐，一键）：**
 
@@ -173,7 +176,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 pip install uv
 ```
 
-也可以从 <https://astral.sh/uv> 安装官方独立版本。Windows 批处理脚本（`setup.bat` 等）不会自动安装 uv，装好一次即可；Linux 的 `setup.sh` 会自动安装。
+也可以从 <https://astral.sh/uv> 安装官方独立版本。Windows 批处理脚本（`setup.bat` 等）不会自动安装 uv，装好一次即可；Linux/macOS 的 `setup.sh` 会自动安装。
 
 ---
 
