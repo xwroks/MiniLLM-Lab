@@ -876,3 +876,8 @@
   date: 2026-11-30
   sha: null
   note: 稳定 HISTORY 日期与门禁覆盖，补跑图表 JS 单测，收口 lab 输出长尾
+
+- version: "1.26.127"
+  date: 2026-11-30
+  sha: null
+  note: 收敛审计：修正评估阶段/DPO 参考模型、控制面与文档示例同步
