@@ -28,11 +28,11 @@
     <text x="42" y="99" class="step-num">01</text><text x="42" y="115" class="step-label">工作区快照</text>
     <text x="203" y="99" class="step-num">02</text><text x="203" y="115" class="step-label">ruff check</text>
     <text x="364" y="99" class="step-num">03</text><text x="364" y="115" class="step-label">ruff format</text>
-    <text x="525" y="99" class="step-num">04</text><text x="525" y="115" class="step-label">pytest</text>
+    <text x="525" y="99" class="step-num">04</text><text x="525" y="115" class="step-label">pytest + JS 单测</text>
     <text x="686" y="99" class="step-num">05</text><text x="686" y="115" class="step-label">链接 / 锚点审计</text>
     <text x="847" y="99" class="step-num">06</text><text x="847" y="115" class="step-label">命令/名称/图表</text>
 
-    <text x="42" y="161" class="step-num">07</text><text x="42" y="177" class="step-label">HISTORY 同步</text>
+    <text x="42" y="161" class="step-num">07</text><text x="42" y="177" class="step-label">HISTORY 校验</text>
     <text x="203" y="161" class="step-num">08</text><text x="203" y="177" class="step-label">练习表/模块地图</text>
     <text x="364" y="161" class="step-num">09</text><text x="364" y="177" class="step-label">重建教程站点</text>
     <text x="525" y="161" class="step-num">10</text><text x="525" y="177" class="step-label">重建工程课站点</text>

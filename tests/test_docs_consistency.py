@@ -471,3 +471,18 @@ def test_doc_version_badges_match_code_version():
     assert f"**共享代码版**：`{version}`" in read(TUTORIAL / "COMPATIBILITY.md"), (
         "docs/v2/COMPATIBILITY.md 的共享代码版号没有同步"
     )
+
+
+def test_doc_version_badges_match_tutorial_version():
+    """教程正文或站点变更后，VERSION 与三处教程版徽标必须一起更新。"""
+    version = read(TUTORIAL / "VERSION").strip()
+
+    assert f"教程版 {version}" in read(ROOT / "README.md"), (
+        "README.md 的教程版本徽标没有同步教程版号"
+    )
+    assert f"当前 `{version}`" in read(TUTORIAL / "README.md"), (
+        "docs/v2/README.md 的教程版号没有同步"
+    )
+    assert f"**教程版**：`{version}`" in read(TUTORIAL / "COMPATIBILITY.md"), (
+        "docs/v2/COMPATIBILITY.md 的教程版号没有同步"
+    )
