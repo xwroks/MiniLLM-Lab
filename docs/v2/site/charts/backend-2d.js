@@ -67,20 +67,27 @@
     var marks = prepared.marks || [];
     var progress = {};
     var annotationOn = {};
-    /* 提示框改为交互显示：初始化不显示，点中圆点才出现，鼠标离开圆点就收起。 */
-    var activeCallout = null;
+    /* 当前提示目标：注解或普通数据点，同一时刻只有一个。 */
+    var targetState = core.createTargetState(hideAnnotation);
     /* 可点击的注解圆点：id -> 画布坐标（与鼠标事件同一套 CSS 像素坐标）。 */
     var markerPoints = {};
+    /* 当前帧可点击的数据点：屏幕坐标 + 提示文案。 */
+    var pointTargets = [];
     var focusId = null;
     var insetNode = null;
-    /* 没有点开注解时，注解栏留白；这里放一句提示，读者才知道空心圆点可点。 */
+    /* 没有点开提示时，注解栏留白；这里放一句提示，读者才知道点可点。 */
     var hintNode = null;
     var marksById = {};
+    var annotationsById = {};
     var hidden = options.initialHidden || [];
 
     marks.forEach(function (mark) {
       marksById[mark.id] = mark;
       progress[mark.id] = hidden.indexOf(mark.id) >= 0 ? 0 : 1;
+    });
+
+    (spec.annotations || []).forEach(function (annotation) {
+      annotationsById[annotation.id] = annotation;
     });
 
     function plotArea() {
@@ -428,20 +435,31 @@
         Math.max(12, Math.min(height - railHeight() - 12, y)) + "px";
     }
 
-    function addPoints(points, color, fraction, scale, size) {
+    function addPoints(mark, points, color, fraction, scale, size) {
       var count = Math.round(points.length * fraction);
+      var interactive = core.pointMarkIsInteractive(mark);
       for (var i = 0; i < count; i += 1) {
         var point = points[i];
+        var px = scale.x(point[0]);
+        var py = scale.y(point[1]);
         var geometry = new THREE.CircleGeometry(size || 5, 20);
         var material = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
         var dot = new THREE.Mesh(geometry, material);
-        dot.position.set(scale.x(point[0]), scale.y(point[1]), 0);
+        dot.position.set(px, py, 0);
         scene.add(dot);
+        if (interactive) {
+          pointTargets.push({
+            key: "point:" + mark.id + ":" + i,
+            x: px,
+            y: py,
+            label: core.formatPointTooltip(mark, point, i, spec.axes, "2d"),
+          });
+        }
         /* 点的第三个元素是标签文字（和 3D 后端的 point[3] 一个意思） */
         if (point[2]) {
           var label = el("span", "chart-point-label", point[2]);
           overlay.appendChild(label);
-          placePointLabel(label, scale.x(point[0]), scale.y(point[1]));
+          placePointLabel(label, px, py);
         }
       }
     }
@@ -886,6 +904,7 @@
     }
 
     function drawAnnotations(scale) {
+      var activeTarget = targetState.get();
       var calloutItems = [];
       markerPoints = {};
       (spec.annotations || []).forEach(function (annotation) {
@@ -934,7 +953,7 @@
           x: scale.x(point[0]),
           y: scale.y(point[1]),
         };
-        if (activeCallout === annotation.id) {
+        if (activeTarget && activeTarget.kind === "annotation" && activeTarget.id === annotation.id) {
           calloutItems.push({
             annotation: annotation,
             px: scale.x(point[0]),
@@ -942,22 +961,51 @@
           });
         }
       });
-      /* 同一时刻只显示一个提示框：其余的全部收起。 */
+      /* 同一时刻只显示一个提示框：其余注解全部收起。 */
       (spec.annotations || []).forEach(function (annotation) {
-        if (annotation.id !== activeCallout) {
+        var active = activeTarget
+          && activeTarget.kind === "annotation"
+          && activeTarget.id === annotation.id;
+        if (!active) {
           hideAnnotation(annotation.id);
         }
       });
+      if (activeTarget && activeTarget.kind === "point") {
+        var pointTarget = null;
+        for (var pointIndex = 0; pointIndex < pointTargets.length; pointIndex += 1) {
+          if (pointTargets[pointIndex].key === activeTarget.key) {
+            pointTarget = pointTargets[pointIndex];
+            break;
+          }
+        }
+        if (pointTarget) {
+          calloutItems.push({
+            annotation: {
+              id: activeTarget.id,
+              label: activeTarget.label,
+              tone: "default",
+            },
+            px: pointTarget.x,
+            py: pointTarget.y,
+          });
+        } else {
+          hideAnnotation(activeTarget.id);
+        }
+      }
       placeCallouts(calloutItems);
       if (calloutItems.length) {
         if (hintNode) {
           hintNode.hidden = true;
         }
-      } else if ((spec.annotations || []).length) {
+      } else if ((spec.annotations || []).length || pointTargets.length) {
+        var hintText = pointTargets.length
+          ? "点击数据点查看提示"
+          : "点击空心圆点查看注解";
         if (!hintNode) {
-          hintNode = el("div", "chart-hint", "点击空心圆点查看注解");
+          hintNode = el("div", "chart-hint", hintText);
           rail.appendChild(hintNode);
         }
+        hintNode.textContent = hintText;
         hintNode.hidden = false;
       } else if (hintNode) {
         hintNode.hidden = true;
@@ -1008,6 +1056,7 @@
       var scale = scales();
       clearScene();
       vertexSpots = {};
+      pointTargets = [];
       drawAxes(scale);
       marks.forEach(function (mark) {
         var fraction = progress[mark.id] == null ? 1 : progress[mark.id];
@@ -1019,7 +1068,7 @@
         } else if (mark.type === "bar") {
           addBar(mark.points, color, fraction, scale);
         } else if (mark.type === "point") {
-          addPoints(mark.points, color, fraction, scale, mark.size);
+          addPoints(mark, mark.points, color, fraction, scale, mark.size);
         } else if (mark.type === "band") {
           addBand(mark, color, scale);
         } else if (mark.type === "polygon") {
@@ -1075,30 +1124,61 @@
       return best;
     }
 
-    /* 点击圆点显示提示框；鼠标离开圆点立刻收起。 */
+    function hitPoint(event) {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        return null;
+      }
+      var px = (event.clientX - rect.left) * (width / rect.width);
+      var py = (event.clientY - rect.top) * (height / rect.height);
+      return core.nearestPoint(pointTargets, px, py, HIT_RADIUS);
+    }
+
+    function hitTarget(event) {
+      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event));
+    }
+
+    /* 点击与拖拽的判定阈值（CSS 像素）。 */
+    var DRAG_THRESHOLD = 4;
+    var pressStart = null;
+
     canvas.addEventListener("pointerdown", function (event) {
-      var id = hitAnnotation(event);
-      if (id) {
-        activeCallout = id;
+      pressStart = { x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener("pointerup", function (event) {
+      if (!pressStart) {
+        return;
+      }
+      var dx = event.clientX - pressStart.x;
+      var dy = event.clientY - pressStart.y;
+      pressStart = null;
+      if (Math.sqrt(dx * dx + dy * dy) > DRAG_THRESHOLD) {
+        return;
+      }
+      var target = hitTarget(event);
+      if (target) {
+        targetState.toggle(target);
         render();
-      } else if (activeCallout) {
-        /* 点空白处同样收起（触摸设备没有「鼠标移开」这一事件）。 */
-        activeCallout = null;
+      } else if (targetState.get()) {
+        targetState.clear();
         render();
       }
     });
+
+    canvas.addEventListener("pointercancel", function () {
+      pressStart = null;
+    });
+
     canvas.addEventListener("pointermove", function (event) {
-      var id = hitAnnotation(event);
-      canvas.style.cursor = id ? "pointer" : "default";
-      if (activeCallout && id !== activeCallout) {
-        activeCallout = null;
-        render();
-      }
+      var target = hitTarget(event);
+      canvas.style.cursor = target ? "pointer" : "default";
     });
+
     canvas.addEventListener("pointerleave", function () {
-      if (activeCallout) {
-        activeCallout = null;
-        render();
+      if (!pressStart) {
+        canvas.style.cursor = "default";
       }
     });
 
@@ -1111,9 +1191,17 @@
         annotationOn[step.id] = value > 0;
       } else if (step.do === "callout" && spec.autoCallouts) {
         /* 显式声明 autoCallouts 的图表，时间轴按顺序播报注解：
-           同一时刻只显示一个提示框，与点击空心圆点的行为一致。
-           其余图表保持原来的「点击查看」，避免旧图动画突然多出气泡。 */
-        activeCallout = value > 0 ? step.id : null;
+           同一时刻只显示一个提示框；点击切换语义与普通点一致。 */
+        var active = targetState.get();
+        if (value > 0 && annotationsById[step.id]) {
+          targetState.annotation(annotationsById[step.id]);
+        } else if (
+          active
+          && active.kind === "annotation"
+          && active.id === step.id
+        ) {
+          targetState.clear();
+        }
       } else if (step.do === "focus") {
         focusId = (step.series || [])[0] || null;
       } else if (step.do === "inset") {
