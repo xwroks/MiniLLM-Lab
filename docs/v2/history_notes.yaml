@@ -871,3 +871,8 @@
   date: 2026-11-25
   sha: null
   note: v2：新增数据工程与规模定律章节、目标-练习矩阵、学习关卡与 capstone 评分表
+
+- version: "1.26.126"
+  date: 2026-11-30
+  sha: null
+  note: 稳定 HISTORY 日期与门禁覆盖，补跑图表 JS 单测，收口 lab 输出长尾

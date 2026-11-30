@@ -453,3 +453,21 @@ def test_project_versions_match_code_version():
     assert re.fullmatch(r"\d+\.\d+\.\d+", tutorial_version), (
         f"V2 教程版号不是 X.Y.Z: {tutorial_version}"
     )
+
+
+def test_doc_version_badges_match_code_version():
+    """README 与 V2 兼容性文档里的代码版徽标不能停在旧版本。"""
+    pyproject = read(ROOT / "pyproject.toml")
+    match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
+    assert match, "pyproject.toml 缺少 project.version"
+    version = match.group(1)
+
+    assert f"代码版 {version}" in read(ROOT / "README.md"), (
+        "README.md 的教程版本徽标没有同步代码版号"
+    )
+    assert f"当前 `{version}`" in read(TUTORIAL / "README.md"), (
+        "docs/v2/README.md 的代码版号没有同步"
+    )
+    assert f"**共享代码版**：`{version}`" in read(TUTORIAL / "COMPATIBILITY.md"), (
+        "docs/v2/COMPATIBILITY.md 的共享代码版号没有同步"
+    )
