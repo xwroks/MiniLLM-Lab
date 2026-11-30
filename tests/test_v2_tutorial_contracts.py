@@ -84,18 +84,22 @@ def test_v2_build_contracts_pages_links_and_exercises(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 57
+    assert len(written) == 58
     assert (site / "index.html").is_file()
     assert (site / "exercises.html").is_file()
     assert (site / "search.html").is_file()
-    assert not (site / "search.json").exists(), "搜索索引已内联进 search.html，不应再单独产出"
+    assert not (site / "search.json").exists(), "搜索索引应写成 search-index.js，不再产出 JSON"
     assert not (tmp_path / "book.md").exists(), "整书 Markdown 章节已移除，不应再产出 book.md"
     # docs/index.html 由构建生成，只做跳转
     assert (tmp_path / "index.html").is_file()
     assert "site/index.html" in (tmp_path / "index.html").read_text(encoding="utf-8")
-    # 搜索索引内联在 search.html 里（file:// 打开时 fetch 会被跨源策略拦截）
+    # 索引拆到独立 .js：file:// 下 fetch 会被跨源策略拦截，<script src> 不受影响
     search_html = (site / "search.html").read_text(encoding="utf-8")
-    assert "const SEARCH_INDEX = " in search_html
+    assert '<script src="search-index.js"></script>' in search_html
+    assert "const SEARCH_INDEX = " not in search_html, "搜索索引不应再内联进 search.html"
+    search_js = (site / "search-index.js").read_text(encoding="utf-8")
+    assert search_js.startswith("const SEARCH_INDEX = ")
+    assert '"title"' in search_js
     for name in ("theme.css", "tutorial.css", "diagram-anim.css"):
         assert (site / name).is_file()
 

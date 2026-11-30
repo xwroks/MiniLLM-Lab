@@ -1,4 +1,4 @@
-/* 图 27-1　LoRA 的 rank 阶梯（2D）。
+/* 图 31-1　LoRA 的 rank 阶梯（2D）。
    数据来自 labs/24_lora.py 的 chart_data()：同一个底座 nn.Linear(64, 64) 的真实参数量。
    教学点：rank 翻倍，LoRA 参数翻倍——但底座一个参数都不用动。 */
 (function () {

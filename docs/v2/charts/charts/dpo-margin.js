@@ -1,4 +1,4 @@
-/* 图 20-2　DPO 的 margin：chosen 与 rejected 的对数概率差（2D）。
+/* 图 24-2　DPO 的 margin：chosen 与 rejected 的对数概率差（2D）。
    数据来自 llm_lab/training/strategies.py 的 dpo_loss 本身。
    教学点：margin 越负损失越大；margin=0 是「不分高下」，但不是最难。 */
 (function () {

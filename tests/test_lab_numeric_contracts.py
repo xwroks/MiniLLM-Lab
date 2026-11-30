@@ -177,7 +177,7 @@ def test_self_check_helper_is_actually_used():
         if re.search(r"(?<![\w.])check\(", text):
             users.append(path.name)
     assert users, "没有 lab 使用 check()，它成了死代码"
-    assert len(users) >= 23, f"只有 {len(users)} 个 lab 做了自校验，不得少于 23 个: {users}"
+    assert len(users) >= 25, f"只有 {len(users)} 个 lab 做了自校验，不得少于 25 个: {users}"
 
 
 @pytest.mark.parametrize("name", sorted(CONTRACTS), ids=lambda name: name)

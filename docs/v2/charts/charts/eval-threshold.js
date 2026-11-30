@@ -1,4 +1,4 @@
-/* 图 26-1　阈值放宽：precision 降、recall 升（2D）。
+/* 图 30-1　阈值放宽：precision 降、recall 升（2D）。
    数据来自 labs/23_evaluation.py 的 chart_data()：同一批 100 条样本扫 9 个阈值。
    教学点：阈值不是"调好就固定"的旋钮——它决定你更怕误报还是漏报。 */
 (function () {

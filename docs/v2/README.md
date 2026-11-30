@@ -13,7 +13,7 @@ v2 与共享代码（`labs/`、`experiments/`、`pipeline/`）同仓演进；教
 | 章节元数据 | 49 章均有 level/duration/archetype/prereq/objectives/commands |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
 | 练习 | 每章源文件内保留「练习 + 折叠答案」；至少 3 题，ch8/ch25/ch26/ch32 为 4 题 |
-| 搜索 | `site/search.html`，索引内联在页面里（`file://` 打开也能用） |
+| 搜索 | `site/search.html` + `site/search-index.js`，索引独立成脚本（`file://` 打开也能用） |
 | 速查手册 | `site/reference.html`：术语表 / 公式速查 / 命令速查 / 排错索引 |
 | 目标-练习矩阵 | `site/matrix.html`：按每章 `objective_exercises` 人工审定映射展示目标与练习的对应关系 |
 | 学习关卡 | `site/checkpoints.html`：六道复习关，含自测题、任务、过关标准与本机得分面板 |
@@ -40,7 +40,8 @@ docs/v2/site/reference.html    速查手册（术语、公式、命令、排错�
 docs/v2/site/matrix.html       目标-练习矩阵
 docs/v2/site/checkpoints.html  学习关卡（六道复习关）
 docs/v2/site/advanced.html     选修专题（六个方向 + 3 个 CPU toy）
-docs/v2/site/search.html       搜索（索引内联在页面里）
+docs/v2/site/search.html       搜索页
+docs/v2/site/search-index.js   搜索索引（独立脚本，file:// 可用）
 docs/v2/site/{assets,demos,diagrams}/   站点自带素材（构建时复制）
 docs/index.html                跳转页（由构建生成）
 ```

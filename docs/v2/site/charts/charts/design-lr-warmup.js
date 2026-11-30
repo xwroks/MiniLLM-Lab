@@ -1,4 +1,4 @@
-/* 图 38-1　warmup 与 cosine 调度（2D）。
+/* 图 42-1　warmup 与 cosine 调度（2D）。
    数据来自 labs/35_training_core.py 的 chart_data()：同一个 get_lr 算出的曲线。
    教学点：第一次更新的 lr 是 0.001，不是 0——warmup 从第 1 个更新步开始，避免初期震荡。 */
 (function () {

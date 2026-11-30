@@ -1,4 +1,4 @@
-/* 图 19-1　SFT 只对助手段计算 loss（2D 掩码条）。
+/* 图 23-1　SFT 只对助手段计算 loss（2D 掩码条）。
    数据来自 llm_lab/data/prepare.py 的标签规则（prompt=-100）与真实 tokenizer。
    教学点：53 个 token 里只有 10 个参与 loss，前 43 个是 prompt。 */
 (function () {

@@ -63,7 +63,7 @@ def test_v2_build_pages_and_site_is_current(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 57
+    assert len(written) == 58
     for name in (
         "index.html",
         "exercises.html",

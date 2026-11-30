@@ -755,15 +755,20 @@ def search_entries(chapters: list[dict]) -> list[dict]:
     return entries
 
 
-def search_page(chapters: list[dict]) -> str:
-    """搜索页。
+def search_index_js(chapters: list[dict]) -> str:
+    """搜索索引脚本。
 
-    索引**内联在页面里**而不是单独一份 JSON：教程站点要能直接用
-    ``file://`` 打开，浏览器的跨源策略会拦截 ``fetch("search.json")``。
-    早先额外生成的 ``search.json`` 没有任何消费者，属于重复数据，已移除。
+    索引单独写成 ``.js`` 而不是 ``.json``：教程站点要能直接用 ``file://``
+    打开，浏览器的跨源策略会拦截 ``fetch("search.json")``，但 ``<script src>``
+    不受影响。拆开后 ``search.html`` 只保留检索逻辑，首屏不用再下载整份索引。
     """
     payload = json.dumps(search_entries(chapters), ensure_ascii=False)
-    content = f"""
+    return f"const SEARCH_INDEX = {payload};\n"
+
+
+def search_page(chapters: list[dict]) -> str:
+    """搜索页：检索逻辑内联，索引由 ``search-index.js`` 提供。"""
+    content = """
 <div class="tut-hero">
   <div class="tut-kicker">SEARCH</div>
   <h1>搜索教程</h1>
@@ -773,40 +778,40 @@ def search_page(chapters: list[dict]) -> str:
   <input id="searchInput" type="search" autocomplete="off" placeholder="例如：注意力、KV Cache、LoRA、SFT…">
   <div id="searchResults" class="tut-search-results"><p class="tut-note">输入关键词开始搜索。</p></div>
 </div>
+<script src="search-index.js"></script>
 <script>
-const SEARCH_INDEX = {payload};
 const input = document.getElementById('searchInput');
 const results = document.getElementById('searchResults');
-function renderSearch() {{
+function renderSearch() {
   const query = input.value.trim().toLowerCase();
-  if (!query) {{
+  if (!query) {
     results.innerHTML = '<p class="tut-note">输入关键词开始搜索。</p>';
     return;
-  }}
+  }
   const tokens = query.split(/\\s+/).filter(Boolean);
-  const hits = SEARCH_INDEX.map(function (item) {{
+  const hits = SEARCH_INDEX.map(function (item) {
     const haystack = [item.number, item.title, item.subtitle, item.section, item.text].join(' ').toLowerCase();
-    const score = tokens.reduce(function (sum, token) {{
+    const score = tokens.reduce(function (sum, token) {
       return sum + (item.title.toLowerCase().includes(token) ? 5 : 0)
         + (item.subtitle.toLowerCase().includes(token) ? 3 : 0)
         + (haystack.includes(token) ? 1 : 0);
-    }}, 0);
-    return {{ item: item, score: score }};
-  }}).filter(function (hit) {{ return hit.score > 0; }})
-    .sort(function (a, b) {{ return b.score - a.score; }})
+    }, 0);
+    return { item: item, score: score };
+  }).filter(function (hit) { return hit.score > 0; })
+    .sort(function (a, b) { return b.score - a.score; })
     .slice(0, 20);
-  if (!hits.length) {{
+  if (!hits.length) {
     results.innerHTML = '<p class="tut-note">没有找到匹配章节。</p>';
     return;
-  }}
-  results.innerHTML = hits.map(function (hit) {{
+  }
+  results.innerHTML = hits.map(function (hit) {
     const item = hit.item;
     return '<a class="tut-card" href="' + item.url + '">'
       + '<strong>' + item.number + ' · ' + item.title + '</strong>'
       + '<span class="tut-card-subtitle">' + item.subtitle + '</span>'
       + '<span class="tut-card-meta">' + item.section + ' · ' + item.level + ' · ' + item.duration + ' 分钟</span></a>';
-  }}).join('');
-}}
+  }).join('');
+}
 input.addEventListener('input', renderSearch);
 input.focus();
 </script>
@@ -1057,6 +1062,7 @@ def build_site(
     (out_dir / "checkpoints.html").write_text(checkpoints_page(chapters), encoding="utf-8")
     (out_dir / "advanced.html").write_text(advanced_page(chapters), encoding="utf-8")
     (out_dir / "search.html").write_text(search_page(chapters), encoding="utf-8")
+    (out_dir / "search-index.js").write_text(search_index_js(chapters), encoding="utf-8")
     # docs/index.html 只做一次跳转；由构建生成，避免手写副本漂移。
     # 默认写到 out_dir 的上一级（测试用临时目录），正式构建由 main() 指定 docs/index.html。
     redirect = redirect_path if redirect_path is not None else out_dir.parent / "index.html"
@@ -1069,6 +1075,7 @@ def build_site(
         out_dir / "checkpoints.html",
         out_dir / "advanced.html",
         out_dir / "search.html",
+        out_dir / "search-index.js",
         redirect,
     ]
     return written
