@@ -79,6 +79,8 @@ endlocal & exit /b 1
 rem The index must only name a file inside its own state directory.
 if not "%LATEST%"=="%LATEST:\=%" goto :bad_name
 if not "%LATEST%"=="%LATEST:/=%" goto :bad_name
+if not "%LATEST%"=="%LATEST::=%" goto :bad_name
+if not "%LATEST%"=="%LATEST:..=%" goto :bad_name
 goto :check_checkpoint
 
 :bad_name
@@ -86,17 +88,28 @@ echo Cannot resume %STAGE%: recovery index contains an invalid checkpoint name 1
 endlocal & exit /b 1
 
 :check_checkpoint
+rem `if exist` 对目录同样为真；latest 必须是状态目录里的普通文件。
+if exist "%STATE_DIR%\%LATEST%\*" goto :bad_name
 if exist "%STATE_DIR%\%LATEST%" goto :stage_ready
 echo Cannot resume %STAGE%: recovery checkpoint not found at "%STATE_DIR%\%LATEST%" 1>&2
 endlocal & exit /b 1
 
 :stage_ready
-set "READY_ARGS="
-if not "%CONFIG%"=="" set "READY_ARGS=--config "%CONFIG%""
+rem 不要在括号块里展开含引号的路径：路径里的 ")" 会提前结束块解析。
+set "CONFIG_ARG="
+if not "%CONFIG%"=="" set CONFIG_ARG=--config "%CONFIG%"
+set "OUTPUT_ARG="
+if not "%OUTPUTDIR%"=="" set OUTPUT_ARG=--output-dir "%OUTPUTDIR%"
+set "READY_ARGS=%CONFIG_ARG%"
+rem setup.bat 在无 NVIDIA 时自动启用 CPU；训练门禁必须保持一致，
+rem 否则同一台机器 setup 通过、03/04/05 却被 ready 拦下。
+where nvidia-smi >nul 2>&1
+if errorlevel 1 if defined READY_ARGS set "READY_ARGS=%READY_ARGS% --allow-cpu"
+if errorlevel 1 if not defined READY_ARGS set "READY_ARGS=--allow-cpu"
 set "TRAIN_ARGS=--no-resume"
 if "%RESUME%"=="1" set "TRAIN_ARGS=--resume"
-if not "%CONFIG%"=="" set "TRAIN_ARGS=%TRAIN_ARGS% --config "%CONFIG%""
-if not "%OUTPUTDIR%"=="" set "TRAIN_ARGS=%TRAIN_ARGS% --output-dir "%OUTPUTDIR%""
+if defined CONFIG_ARG set "TRAIN_ARGS=%TRAIN_ARGS% %CONFIG_ARG%"
+if defined OUTPUT_ARG set "TRAIN_ARGS=%TRAIN_ARGS% %OUTPUT_ARG%"
 
 call "%LLMLAB_EXE%" ready --stage %STAGE% %READY_ARGS%
 if errorlevel 1 goto :ready_failed

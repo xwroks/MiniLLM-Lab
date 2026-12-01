@@ -417,7 +417,8 @@ setup.bat -WithData -Stages pretrain,sft
 ```
 
 ```bash
-./setup.sh --with-data --stages pretrain,sft
+./setup-linux.sh --with-data --stages pretrain,sft   # Linux
+./setup-macos.sh --with-data --stages pretrain,sft   # macOS
 ```
 
 ### 5.1 数据量档位

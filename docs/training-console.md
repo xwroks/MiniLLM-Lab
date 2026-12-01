@@ -32,15 +32,21 @@ uv run MiniLLM-Lab console
 scripts/build_console.bat
 ```
 
-Linux / macOS：
+Linux：
 
 ```bash
-bash scripts/build_console.sh
+bash scripts/linux/build_console.sh
+```
+
+macOS：
+
+```bash
+bash scripts/macos/build_console.sh
 ```
 
 脚本执行前端测试、类型检查和生产构建，只替换 `llm_lab/console/static`，随后生成 wheel 并验证静态入口与空闲控制面不导入 PyTorch。
 
-两个脚本共用同一个同步实现 `scripts/sync_console_static.py`：它只允许写入
+各平台构建脚本共用同一个同步实现 `scripts/sync_console_static.py`：它只允许写入
 `llm_lab/console/static` 这一个目录，并在写完后逐文件比对 SHA256，确保打包进
 wheel 的静态资源与 `console/dist` 完全一致。可单独使用：
 

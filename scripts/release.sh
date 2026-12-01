@@ -1,16 +1,13 @@
 #!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "$0")/.."
+# 兼容入口：按当前系统分发到 scripts/linux|macos/release.sh。
+set -Eeuo pipefail
 
-uv_bin=${LLM_LAB_UV:-$(command -v uv || true)}
-if [[ -z $uv_bin ]]; then
-    for candidate in "${UV_INSTALL_DIR:-}" "${XDG_BIN_HOME:-}" "$HOME/.local/bin"; do
-        if [[ -n $candidate && -x $candidate/uv ]]; then
-            uv_bin=$candidate/uv
-            break
-        fi
-    done
-fi
-[[ -n $uv_bin ]] || { echo "uv not found. Install it from https://astral.sh/uv" >&2; exit 1; }
-
-exec "$uv_bin" run python scripts/release.py "$@"
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+case $(uname -s 2>/dev/null || echo unknown) in
+    Linux) exec bash "$root/scripts/linux/release.sh" "$@" ;;
+    Darwin) exec bash "$root/scripts/macos/release.sh" "$@" ;;
+    *)
+        echo "错误：scripts/release.sh 仅支持 Linux 与 macOS；Windows 请使用 scripts\\release.bat。" >&2
+        exit 1
+        ;;
+esac

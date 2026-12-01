@@ -3,7 +3,8 @@
 Windows 批处理、Linux 脚本与发布流程共用这一个实现，避免三处各写一套
 拷贝逻辑、彼此漂移：
 
-- ``scripts/build_console.bat`` / ``scripts/build_console.sh``：构建后同步；
+- ``scripts/build_console.bat`` / ``scripts/linux/build_console.sh`` /
+  ``scripts/macos/build_console.sh``：构建后同步；
 - ``scripts/release.py``：发布前同步（前端依赖已安装时自动执行）。
 
 安全约束：

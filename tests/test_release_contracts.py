@@ -72,13 +72,13 @@ def test_check_bat_has_twelve_steps_and_generators():
 
 
 def test_check_sh_matches_check_bat_steps():
-    """Linux 脚本必须与 Windows 批处理步数一致，不能各走各的。"""
+    """Linux/macOS 脚本必须与 Windows 批处理步数一致，不能各走各的。"""
     bat = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
-    sh = (ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
+    sh = (ROOT / "scripts" / "_posix_common.sh").read_text(encoding="utf-8")
     bat_steps = re.findall(r"echo \[STEP", bat)
-    sh_steps = re.findall(r'echo "\[\d+/\d+\]', sh)
+    sh_steps = re.findall(r'echo "\[\d+/12\]', sh)
     assert len(bat_steps) == len(sh_steps) == 12, (
-        f"check.bat {len(bat_steps)} 步 / check.sh {len(sh_steps)} 步，必须都是十二步"
+        f"check.bat {len(bat_steps)} 步 / POSIX 门禁 {len(sh_steps)} 步，必须都是十二步"
     )
     for step in (
         "worktree_snapshot.py snapshot",
@@ -86,7 +86,10 @@ def test_check_sh_matches_check_bat_steps():
         "generate_module_map.py",
     ):
         assert step in bat, f"check.bat 缺少步骤: {step}"
-        assert step in sh, f"check.sh 缺少步骤: {step}"
+        assert step in sh, f"POSIX 门禁缺少步骤: {step}"
+    for wrapper in ("scripts/linux/check.sh", "scripts/macos/check.sh"):
+        text = (ROOT / wrapper).read_text(encoding="utf-8")
+        assert "posix_run_gate" in text, f"{wrapper} 必须复用共享门禁"
     # 路径分隔符不同：批处理用反斜杠，Shell 用正斜杠
     assert "docs\\build\\build.py" in bat
     assert "docs/build/build.py" in sh
@@ -95,18 +98,18 @@ def test_check_sh_matches_check_bat_steps():
 def test_local_gate_runs_chart_runtime_tests():
     """本地门禁必须覆盖图表 JS 单测，不能只靠 CI。"""
     bat = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
-    sh = (ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
+    sh = (ROOT / "scripts" / "_posix_common.sh").read_text(encoding="utf-8")
     assert "node --test" in bat, "check.bat 缺少 chart runtime 单测"
     assert "charts\\tests" in bat or "charts/tests" in bat
-    assert "node --test" in sh, "check.sh 缺少 chart runtime 单测"
+    assert "node --test" in sh, "POSIX 门禁缺少 chart runtime 单测"
     assert "charts/tests" in sh
 
 
 def test_local_gate_checks_history_without_rewriting():
     """本地门禁应校验 HISTORY，而不是一边生成一边放行，避免本地绿而 CI 红。"""
     bat = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
-    sh = (ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
-    for name, text in (("check.bat", bat), ("check.sh", sh)):
+    sh = (ROOT / "scripts" / "_posix_common.sh").read_text(encoding="utf-8")
+    for name, text in (("check.bat", bat), ("POSIX 门禁", sh)):
         assert "sync_history.py --check" in text, f"{name} 必须用 --check 校验 HISTORY"
         assert "--allow docs/v2/HISTORY.md" not in text, f"{name} 不应再为 HISTORY 的自动改写开绿灯"
 
@@ -155,7 +158,10 @@ def test_pytest_parallel_is_bounded_by_cpu_and_memory():
     assert "auto" not in args, "不能用 -n auto，worker 数必须由脚本算出来"
 
     # 两个门禁脚本都必须走同一个计算入口，不能各自写死 -n
-    for path in (ROOT / "scripts" / "check.bat", ROOT / "scripts" / "check.sh"):
+    for path in (
+        ROOT / "scripts" / "check.bat",
+        ROOT / "scripts" / "_posix_common.sh",
+    ):
         assert "pytest_workers.py" in path.read_text(encoding="utf-8"), (
             f"{path.name} 必须用 scripts/pytest_workers.py 计算并行度"
         )

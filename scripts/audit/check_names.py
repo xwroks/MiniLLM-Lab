@@ -111,6 +111,14 @@ ALLOWED_BRAND_LINES = (
         'if not defined LLMLAB_EXE if exist "%PROJECT_ROOT%\\.venv\\Scripts\\LLM-Lab.exe" '
         'set "LLMLAB_EXE=%PROJECT_ROOT%\\.venv\\Scripts\\LLM-Lab.exe"',
     ),
+    (
+        "scripts/_posix_common.sh",
+        "if [[ -x $root/.venv/bin/LLM-Lab ]]; then",
+    ),
+    (
+        "scripts/_posix_common.sh",
+        "printf '%s\\n' \"$root/.venv/bin/LLM-Lab\"",
+    ),
     # 门禁自身的测试要故意构造旧名样本，否则无法证明门禁有效。
     (
         "tests/scripts/test_name_audit.py",

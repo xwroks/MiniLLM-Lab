@@ -11,6 +11,20 @@ docs/index.html linguist-generated=true
 # Unix 脚本保持 LF
 *.sh text eol=lf
 
+# 站点构建按字节复制这些源文件；源与产物必须同为 LF，否则 Windows
+# autoCRLF 检出的副本会让重建后的站点与已提交产物逐字节不一致。
+docs/v2/assets/** text eol=lf
+docs/v2/demos/** text eol=lf
+docs/v2/diagrams/** text eol=lf
+docs/v2/vendor/** text eol=lf
+docs/v2/charts/** text eol=lf
+docs/v2/*.css text eol=lf
+docs/v2/index.html text eol=lf
+docs/diagrams/** text eol=lf
+docs/build/*.css text eol=lf
+docs/build/*.svg text eol=lf
+docs/index.html text eol=lf
+
 # 二进制资源
 *.png binary
 *.jpg binary

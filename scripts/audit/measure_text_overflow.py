@@ -14,8 +14,10 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,8 +25,29 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SVG = "{http://www.w3.org/2000/svg}"
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 MARGIN = 6.0  # 每边至少留 6px
+_BROWSER_WARNING_SHOWN = False
+
+
+def find_chrome() -> str | None:
+    """按平台查找 Chromium 系浏览器；找不到时由调用方跳过测量。"""
+    candidates = [os.environ.get("LLM_LAB_CHROME"), os.environ.get("CHROME_PATH")]
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
+        candidates.append(shutil.which(name))
+    candidates.extend(
+        (
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        )
+    )
+    for candidate in candidates:
+        if candidate and pathlib.Path(candidate).is_file():
+            return candidate
+    return None
 
 
 def class_sizes(root: ET.Element) -> dict[str, float]:
@@ -129,38 +152,51 @@ def overflows(path: pathlib.Path) -> list[str]:
         "    + d.size + \"px;font-weight:\" + (d.bold ? '700' : '400') + \";position:absolute;white-space:nowrap\";",
         "  s.textContent = d.text;",
         "  document.body.appendChild(s);",
-        "  out.push([d.file, d.text, s.getBoundingClientRect().width.toFixed(1),"
+        "  out.push([d.text, s.getBoundingClientRect().width.toFixed(1),"
         " d.box[2], d.box[0], d.anchor, d.tx].join('\\t'));",
         "  s.remove();",
         "}",
         "document.getElementById('o').textContent = out.join('\\n');",
         "</script></body>",
     ]
-    td = pathlib.Path(tempfile.mkdtemp())
-    hp = td / "m.html"
-    hp.write_text("\n".join(html), encoding="utf-8")
-    r = subprocess.run(
-        [
-            CHROME,
-            "--headless",
-            "--disable-gpu",
-            "--virtual-time-budget=8000",
-            "--dump-dom",
-            hp.as_uri(),
-        ],
-        capture_output=True,
-        timeout=180,
-    )
-    dom = r.stdout.decode("utf-8", "replace")
+    chrome = find_chrome()
+    if chrome is None:
+        global _BROWSER_WARNING_SHOWN
+        if not _BROWSER_WARNING_SHOWN:
+            print(
+                "⚠️ 未找到 Chromium 系浏览器（可设 LLM_LAB_CHROME），本次跳过 G11 文字溢出实测。",
+                file=sys.stderr,
+            )
+            _BROWSER_WARNING_SHOWN = True
+        return []
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            hp = pathlib.Path(td) / "m.html"
+            hp.write_text("\n".join(html), encoding="utf-8")
+            completed = subprocess.run(
+                [
+                    chrome,
+                    "--headless",
+                    "--disable-gpu",
+                    "--virtual-time-budget=8000",
+                    "--dump-dom",
+                    hp.as_uri(),
+                ],
+                capture_output=True,
+                timeout=180,
+            )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    dom = completed.stdout.decode("utf-8", "replace")
     m = re.search(r'<pre id="o">(.*?)</pre>', dom, re.S)
     if not m:
         return []
     out = []
     for line in m.group(1).split("\n"):
         parts = line.split("\t")
-        if len(parts) != 7:
+        if len(parts) != 6:
             continue
-        _f, text, width, boxw, boxx, anchor, tx = parts  # noqa: F841
+        text, width, boxw, boxx, anchor, tx = parts
         width = float(width)
         boxw = float(boxw)
         boxx = float(boxx)

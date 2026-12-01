@@ -18,29 +18,34 @@ from llm_lab.console.workers.control import _write_atomic_json
 
 
 def _windows_process_alive(pid: int) -> bool:
-    """用 OpenProcess/GetExitCodeProcess 探测 PID，绝不向它发送信号。"""
+    """用 OpenProcess + WaitForSingleObject(0) 探测 PID，绝不向它发送信号。
+
+    不能依赖 GetExitCodeProcess == STILL_ACTIVE：进程以退出码 259 结束时
+    同样会得到 STILL_ACTIVE。等待句柄超时（WAIT_TIMEOUT）才是可靠的存活信号。
+    """
     import ctypes
     from ctypes import wintypes
 
     process_query_limited_information = 0x1000
-    still_active = 259
+    synchronize = 0x00100000
+    wait_timeout = 0x102
     error_access_denied = 5
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     kernel32.OpenProcess.restype = wintypes.HANDLE
-    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
-    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel32.CloseHandle.restype = wintypes.BOOL
-    handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
+    handle = kernel32.OpenProcess(process_query_limited_information | synchronize, False, pid)
     if not handle:
         # 进程存在但不属于当前用户时同样算存活。
         return ctypes.get_last_error() == error_access_denied
     try:
-        exit_code = wintypes.DWORD()
-        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
-            return False
-        return exit_code.value == still_active
+        # 不能只看 GetExitCodeProcess == STILL_ACTIVE(259)：进程真的以
+        # 259 退出时也会返回这个值。WaitForSingleObject(0) 直接判断句柄
+        # 是否仍处于未触发状态，不会与退出码混淆。
+        return kernel32.WaitForSingleObject(handle, 0) == wait_timeout
     finally:
         kernel32.CloseHandle(handle)
 
@@ -57,6 +62,9 @@ def process_alive(pid: int) -> bool:
         return _windows_process_alive(pid)
     try:
         os.kill(pid, 0)
+    except PermissionError:
+        # 进程存在，只是属于其他用户；与 Windows 的 ACCESS_DENIED 保持一致。
+        return True
     except OSError:
         return False
     return True
@@ -229,7 +237,12 @@ class ProcessSupervisor:
             self._exit_codes[handle.pid] = process.returncode
             self._processes.pop(handle.pid, None)
             return True
-        self.process_api.terminate(handle.pid)
+        try:
+            self.process_api.terminate(handle.pid)
+        except PermissionError:
+            # 能证明存活但无权发信号：交给调用方决定是否标记失败，
+            # 不能让异常穿透看门狗/API。
+            return False
         return True
 
     def kill_tree(self, handle: ProcessHandle) -> bool:
@@ -249,7 +262,10 @@ class ProcessSupervisor:
             self._processes.pop(handle.pid, None)
             self._close_streams(handle.pid)
             return True
-        self.process_api.kill(handle.pid)
+        try:
+            self.process_api.kill(handle.pid)
+        except PermissionError:
+            return False
         return True
 
     def exit_code(self, handle: ProcessHandle) -> int | None:

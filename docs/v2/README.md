@@ -102,10 +102,22 @@ Markdown 正文、净字符 ≥ 1,200（实际最低 1,738；主线 30 章与实
 
 ## 本地质量门禁
 
-一条命令跑完全部检查（Windows 批处理，Linux 用等价命令）：
+一条命令跑完全部检查（三平台各自独立）：
 
 ```bat
 scripts\check.bat
+```
+
+Linux：
+
+```bash
+bash scripts/linux/check.sh
+```
+
+macOS：
+
+```bash
+bash scripts/macos/check.sh
 ```
 
 它依次执行：
@@ -139,6 +151,8 @@ scripts\check.bat
 三个审计脚本既可独立运行，也被 `tests/test_repo_audit.py` 接入 pytest，
 因此 `uv run pytest` 本身就能守住链接、命令口径与图表呈现质量。
 `.github/workflows/ci.yml` 在 Windows、Linux 与 macOS（Apple Silicon）上跑同一套 Python/文档/图表检查；
+macOS 例外：图表数据快照的逐字节新鲜度由 Windows/Linux 门禁保证，macOS 只验证构建与结构
+（arm64 与 x86 的 float32 结果可能相差最后几个 ULP）。
 Console 的 `npm` 测试与构建不在本地门禁内，由 `scripts/release.py` 或 CI 的 console job（Linux 与 macOS）覆盖。
 
 ### 只跑受影响的检查

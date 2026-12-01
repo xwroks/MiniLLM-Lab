@@ -80,29 +80,35 @@ format: markdown
 
         
 1. **Windows：命令提示符（cmd）**。按 `Win + X`，选「终端」或「命令提示符」就能打开；项目脚本是原生 `.bat`，直接运行即可。
-2. **Linux / macOS：终端（bash/zsh）**。项目提供 `setup.sh`，首次运行前先给它执行权限。
+2. **Linux：终端（bash/zsh）**。项目提供 `setup-linux.sh`，首次运行前先给它执行权限。
+3. **macOS：终端（bash/zsh）**。项目提供 `setup-macos.sh`，仅支持 Apple Silicon（arm64）+ macOS 11+。
 
         
-先确认电脑上装了 `uv`（本项目用它管理 Python 和依赖）。如果没有，Windows 按 `setup.bat` 的提示、Linux/macOS 按 `setup.sh` 的提示从 `https://astral.sh/uv` 安装一次即可。然后进入项目目录，运行对应平台的脚本：
+先确认电脑上装了 `uv`（本项目用它管理 Python 和依赖）。如果没有，Windows 按 `setup.bat` 的提示、Linux 按 `setup-linux.sh` 的提示、macOS 按 `setup-macos.sh` 的提示从 `https://astral.sh/uv` 安装一次即可。然后进入项目目录，运行对应平台的脚本：
 
 ```text
 :: Windows
 cd 你的项目路径（比如 D:\AIProjects\Projects\MiniLLM-Lab）
 setup.bat -WithData
 
-# Linux / macOS
+# Linux
 cd 你的项目路径
-chmod +x setup.sh
-./setup.sh --with-data
+chmod +x setup-linux.sh
+./setup-linux.sh --with-data
+
+# macOS（Apple Silicon，CPU）
+cd 你的项目路径
+chmod +x setup-macos.sh
+./setup-macos.sh --with-data
 ```
         
-两类平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
+这些平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
 
-> **macOS 注意**：仅支持 Apple Silicon（arm64）+ macOS 11 或更新版本；PyTorch 从 PyPI 安装 CPU 轮子，项目未接入 MPS，实际以 CPU 运行。`setup.sh` 会自动允许 CPU 兜底；Intel Mac 不在支持范围。
+> **macOS 注意**：仅支持 Apple Silicon（arm64）+ macOS 11 或更新版本；PyTorch 从 PyPI 安装 CPU 轮子，项目未接入 MPS，实际以 CPU 运行。`setup-macos.sh` 会自动允许 CPU 兜底；Intel Mac 不在支持范围。
 
 <div class="callout callout-warning" style="margin-top:12px">
 <div class="callout-title">不需要额外配置终端策略</div>
-          <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run MiniLLM-Lab prepare</span>。Linux/macOS 对应地把 <span class="inline-code">--with-data</span> 去掉即可，首次运行前先 <span class="inline-code">chmod +x setup.sh</span>。</p>
+          <p style="margin:0">批处理脚本由 <span class="inline-code">cmd</span> 直接执行，不需要修改脚本执行策略。如果提示找不到 <span class="inline-code">uv</span>，按提示安装后重新运行 <span class="inline-code">setup.bat</span>；只想先跳过数据下载，可以去掉 <span class="inline-code">-WithData</span>，正式训练前再运行 <span class="inline-code">uv run MiniLLM-Lab prepare</span>。Linux/macOS 对应地把 <span class="inline-code">--with-data</span> 去掉即可，首次运行前先 <span class="inline-code">chmod +x setup-linux.sh setup-macos.sh</span>。</p>
         </div>
 
 #### 最低配置与推荐配置
@@ -149,7 +155,7 @@ uv run MiniLLM-Lab doctor
             <li>如果模型每次都选概率最高的下一个字，生成的文字会有什么问题？（提示：想想多样性）</li>
           </ol>
         </div>
-<div class="code-ref">对应代码：setup.bat / setup.sh（一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
+<div class="code-ref">对应代码：setup.bat / setup-linux.sh / setup-macos.sh（三平台一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/learning-map.svg" alt="49 章学习路线：10 组主线与基础补强路线图" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">10 组主线 + 基础补强：入门（00–01）→ 数学基础（02–05）→ 神经网络（06–10）→ 语言模型演进（11–15）→ Transformer 与分词（16–19）→ 训练与推理（20–27，含数据工程与规模定律）→ 全景与前沿（28–29）→ 评估与扩展（30–34）→ 工程与项目（35–37）→ MiniLLM-Lab设计与实现（38–47）。基础补强 48 可随时插读，不计入主线顺序。</figcaption>

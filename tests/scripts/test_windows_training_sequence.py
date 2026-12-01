@@ -20,6 +20,8 @@ def _run_script(
     *arguments: str,
     fail_match: str | None = None,
     recovery_stage: str | None = None,
+    latest_name: str = "latest.pth",
+    gpu: bool = True,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     project_root = tmp_path / "project"
     scripts = project_root / "scripts" / "windows"
@@ -28,10 +30,11 @@ def _run_script(
         state_dir = project_root / "checkpoints" / f"{recovery_stage}_state"
         state_dir.mkdir(parents=True)
         (state_dir / "index.json").write_text(
-            '{\n  "format_version": 1,\n  "latest": "latest.pth",\n  "name": "latest"\n}\n',
+            f'{{\n  "format_version": 1,\n  "latest": "{latest_name}",\n  "name": "latest"\n}}\n',
             encoding="utf-8",
         )
-        (state_dir / "latest.pth").write_bytes(b"checkpoint")
+        if latest_name != "..":
+            (state_dir / latest_name).write_bytes(b"checkpoint")
     fake = tmp_path / "MiniLLM-Lab.cmd"
     log = tmp_path / "calls.log"
     fake.write_text(
@@ -43,12 +46,19 @@ def _run_script(
         "exit /b 0\r\n",
         encoding="ascii",
     )
+    # 默认显式提供 nvidia-smi，让调用序列与“有 GPU”的假设一致；
+    # gpu=False 时不注入，交由真实 PATH 决定（GPU-less 主机会走自动 CPU）。
+    fake_bin = tmp_path / "fakebin"
+    fake_bin.mkdir()
+    if gpu:
+        (fake_bin / "nvidia-smi.cmd").write_text("@exit /b 0\r\n", encoding="ascii")
     environment = dict(os.environ)
     environment.update(
         {
             "LLM_LAB_EXE": str(fake),
             "FAKE_LLM_LAB_LOG": str(log),
             "FAKE_FAIL_MATCH": fail_match or "",
+            "PATH": str(fake_bin) + os.pathsep + environment.get("PATH", ""),
         }
     )
     completed = subprocess.run(
@@ -152,4 +162,38 @@ def test_06_service_requires_and_uses_selected_checkpoint(tmp_path):
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert calls == [
         f"serve --checkpoint {checkpoint} --host 127.0.0.1 --port 9000 --max-concurrency 1"
+    ]
+
+
+def test_resume_rejects_parent_directory_checkpoint_name(tmp_path):
+    completed, calls = _run_script(
+        tmp_path,
+        "03_start_pretrain.bat",
+        "-Resume",
+        recovery_stage="pretrain",
+        latest_name="..",
+    )
+
+    assert completed.returncode == 1
+    assert "invalid checkpoint name" in completed.stderr
+    assert calls == []
+
+
+def test_config_path_with_parentheses(tmp_path):
+    config = r"C:\Program Files (x86)\cfg.yaml"
+    completed, calls = _run_script(tmp_path, "03_start_pretrain.bat", "-Config", config)
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert f"ready --stage pretrain --config {config}" in calls[0]
+    assert f"train pretrain --profile auto --no-resume --config {config}" in calls[1]
+
+
+@pytest.mark.skipif(shutil.which("nvidia-smi") is not None, reason="本机有 NVIDIA GPU")
+def test_no_gpu_training_gets_allow_cpu(tmp_path):
+    completed, calls = _run_script(tmp_path, "03_start_pretrain.bat", gpu=False)
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert calls == [
+        "ready --stage pretrain --allow-cpu",
+        "train pretrain --profile auto --no-resume",
     ]

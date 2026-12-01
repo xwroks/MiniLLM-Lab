@@ -378,10 +378,15 @@ def print_vram_budget(config: FullConfig, show_profile: bool = True) -> None:
             "\nℹ️  当前为 CPU：上表是按一张 8GB 现代 GPU、bf16 混合精度估算的理论参考，仅用于理解显存构成；"
         )
         print("    CPU 实际训练会固定 micro_batch_size=2、使用 fp32（慢，只用于跑通流程）。")
-        print("    安装 CUDA 版 PyTorch 后，这里会按真实显存自动估算，并在训练前实测校准。")
-        # 统一的醒目 CPU 兜底警告（含如何安装 GPU 版 PyTorch）
-        from core.hardware import cpu_fallback_notice
+        from core.hardware import cpu_fallback_notice, is_macos
 
+        if is_macos():
+            print(
+                "    macOS 版 PyTorch 不提供 CUDA；需要 GPU 加速请改用 Linux/Windows + NVIDIA GPU。"
+            )
+        else:
+            print("    安装 CUDA 版 PyTorch 后，这里会按真实显存自动估算，并在训练前实测校准。")
+        # 统一的醒目 CPU 兜底警告（含如何安装 GPU 版 PyTorch）
         cpu_fallback_notice()
 
     print("\n" + "=" * 60)

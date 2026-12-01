@@ -176,6 +176,13 @@ def main() -> None:
     ]
 
     pytest_command = ["uv", "run", "pytest", "-q", "--deselect", TAG_TEST]
+    if sys.platform == "darwin":
+        # arm64/Accelerate 的 float32 快照可能与 x86 相差最后几个 ULP；
+        # 字节一致性由 Linux/Windows 门禁保证（与 check-macos 策略一致）。
+        pytest_command += [
+            "--deselect",
+            "tests/test_charts.py::test_chart_data_snapshots_are_fresh",
+        ]
     # 并行：worker 数由 scripts/pytest_workers.py 按 CPU 与内存算出，
     # 避免 -n auto 在大内存/小内存机器上忽快忽慢或直接打爆内存。
     try:

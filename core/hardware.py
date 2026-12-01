@@ -59,7 +59,7 @@ def cpu_fallback_notice(reason: str | None = None) -> str:
     if is_macos():
         guidance = (
             "  · macOS 版 PyTorch 不含 CUDA；本项目在 macOS 上固定使用 CPU（未接入 MPS）\n"
-            "  · setup.sh 已自动安装 CPU 轮子，无需额外操作\n"
+            "  · macOS 的 setup-macos.sh 已自动安装 CPU 轮子，无需额外操作\n"
             "  · 需要 GPU 加速时，请在 Linux/Windows + NVIDIA GPU 上运行\n"
         )
     else:

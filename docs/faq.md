@@ -176,7 +176,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 pip install uv
 ```
 
-也可以从 <https://astral.sh/uv> 安装官方独立版本。Windows 批处理脚本（`setup.bat` 等）不会自动安装 uv，装好一次即可；Linux/macOS 的 `setup.sh` 会自动安装。
+也可以从 <https://astral.sh/uv> 安装官方独立版本。Windows 批处理脚本（`setup.bat` 等）不会自动安装 uv，装好一次即可；Linux 的 `setup-linux.sh` 与 macOS 的 `setup-macos.sh` 会自动安装。
 
 ---
 

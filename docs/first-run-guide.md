@@ -114,37 +114,61 @@ scripts/windows/03_start_pretrain.bat
 
 依赖、Python 版本、配置或训练数据发生变化后，应重新运行初始化和完整准备步骤。
 
-## 四、Linux / macOS 对应顺序
+## 四、Linux 对应顺序
 
 首次初始化和完整准备：
 
 ```bash
-./setup.sh --with-data --with-monitoring
-./scripts/prepare_full_run.sh
+chmod +x setup-linux.sh scripts/linux/*.sh
+./setup-linux.sh --with-data --with-monitoring
+./scripts/linux/prepare_full_run.sh
 ```
-
-macOS（Apple Silicon，macOS 11+）为 CPU 运行，`setup.sh` 会自动加 `--allow-cpu`；其余命令相同。
 
 启动控制台：
 
 ```bash
-uv run --no-sync MiniLLM-Lab doctor
-uv run --no-sync MiniLLM-Lab ready --stage pretrain
-uv run --no-sync MiniLLM-Lab console
+./scripts/linux/01_preflight.sh
+./scripts/linux/02_start_console.sh
 ```
 
 在另一个终端依次执行训练和服务命令：
 
 ```bash
-uv run --no-sync MiniLLM-Lab train pretrain --no-resume
-uv run --no-sync MiniLLM-Lab train sft --no-resume
-uv run --no-sync MiniLLM-Lab train dpo --no-resume
-uv run --no-sync MiniLLM-Lab serve
+./scripts/linux/03_start_pretrain.sh
+./scripts/linux/04_start_sft.sh
+./scripts/linux/05_start_dpo.sh
+./scripts/linux/06_start_service.sh
 ```
+
+也可以直接使用统一 CLI：`uv run --no-sync MiniLLM-Lab train ...` / `serve`。
+详细参数见 [scripts/linux/README.md](../scripts/linux/README.md)。
+
+## 五、macOS 对应顺序
+
+macOS（Apple Silicon，macOS 11+）为 CPU 运行，脚本会自动加 `--allow-cpu`：
+
+```bash
+chmod +x setup-macos.sh scripts/macos/*.sh
+./setup-macos.sh --with-data
+./scripts/macos/prepare_full_run.sh
+./scripts/macos/01_preflight.sh
+./scripts/macos/02_start_console.sh
+```
+
+在另一个终端依次执行：
+
+```bash
+./scripts/macos/03_start_pretrain.sh
+./scripts/macos/04_start_sft.sh
+./scripts/macos/05_start_dpo.sh
+./scripts/macos/06_start_service.sh
+```
+
+详细参数见 [scripts/macos/README.md](../scripts/macos/README.md)。
 
 Linux/macOS 同样必须等待前一训练阶段完成并生成所需最佳检查点后，再进入下一阶段。
 
-## 五、相关文档
+## 六、相关文档
 
 - [部署说明](deployment.md)
 - [Windows 编号脚本说明](../scripts/windows/README.md)

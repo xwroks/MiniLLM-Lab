@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import asdict
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request, status
@@ -105,7 +106,15 @@ async def task_action(task_id: str, request: Request):
         attempt_dir = (
             runtime.settings.state_dir / "attempts" / task.id / f"attempt-{attempt.attempt_no}"
         )
-        ControlFile(attempt_dir / "control.json").request(action.value, revision)
+        try:
+            await asyncio.to_thread(
+                ControlFile(attempt_dir / "control.json").request, action.value, revision
+            )
+        except ValueError as exc:
+            # 并发动作可能已写入更高 revision；状态已提交，让客户端刷新后重试。
+            raise HTTPException(
+                status_code=409, detail="动作已被更新的操作覆盖，请刷新后重试"
+            ) from exc
     if action is TaskAction.FORCE_TERMINATE:
         runtime.scheduler.force_terminate(task.id)
     return _task_payload(repository.get(task.id))

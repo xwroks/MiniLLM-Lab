@@ -39,6 +39,12 @@ DOC_EXTRA_COMMANDS = (
 )
 
 FULL_COMMAND = ["uv", "run", "pytest", "-q"]
+if sys.platform == "darwin":
+    # 与 check-macos 一致：float32 快照的逐字节一致性由 Linux/Windows 保证。
+    FULL_COMMAND += [
+        "--deselect",
+        "tests/test_charts.py::test_chart_data_snapshots_are_fresh",
+    ]
 
 
 def git(*args: str) -> list[str]:

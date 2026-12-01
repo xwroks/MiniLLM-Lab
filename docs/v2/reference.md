@@ -73,7 +73,7 @@
 | 规模粗算 | `uv run python experiments/04_scaling_laws.py` | 按算力估算参数量与 token 预算 |
 | 控制台 | `uv run MiniLLM-Lab console` | 本地训练管理界面 |
 | 单个 lab | `uv run python labs/14_transformer.py` | 把编号换成对应 lab；全部命令见练习索引 |
-| 全量门禁 | `scripts\check.bat`（Windows）或 `scripts/check.sh`（Linux/macOS） | 链接、命令、图表、测试、构建 |
+| 全量门禁 | `scripts\check.bat`（Windows）、`scripts/linux/check.sh`（Linux）或 `scripts/macos/check.sh`（macOS） | 链接、命令、图表、测试、构建 |
 
 ## 4. 排错索引
 

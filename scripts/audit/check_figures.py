@@ -632,7 +632,13 @@ def collect_numbers(value) -> list[float]:
 
 
 def check_chart_data_fresh(problems: list[str]) -> None:
-    """F19：数据快照必须与 lab 当前的输出逐字节一致。"""
+    """F19：数据快照必须与 lab 当前的输出逐字节一致。
+
+    macOS/arm64 的 float32 结果可能与 x86 相差最后几个 ULP；逐字节快照
+    由 Linux/Windows 门禁负责，macOS 只做构建与结构检查。
+    """
+    if sys.platform == "darwin":
+        return
     import importlib.util
 
     path = ROOT / "scripts" / "export_chart_data.py"

@@ -135,8 +135,9 @@ def test_chapter_navigation_points_to_the_actual_next_topics():
 
 def test_ch0_documents_linux_setup_entry():
     text = source("ch0.md")
-    assert "./setup.sh --with-data" in text
-    assert "chmod +x setup.sh" in text
+    assert "./setup-linux.sh --with-data" in text
+    assert "./setup-macos.sh --with-data" in text
+    assert "chmod +x setup-linux.sh setup-macos.sh" in text
 
 
 def test_ch3_uses_nn_linear_weight_shape_convention():

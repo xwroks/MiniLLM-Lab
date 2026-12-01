@@ -36,6 +36,46 @@ def test_control_revision_must_increase(tmp_path):
         raise AssertionError("相同 revision 应被拒绝")
 
 
+def test_concurrent_requests_never_leave_an_older_revision(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "control.json"
+
+    def write(revision: int) -> None:
+        try:
+            ControlFile(path).request("terminate" if revision == 2 else "pause", revision)
+        except ValueError:
+            # 较新的 revision 先写入时，旧请求会被严格递增检查拒绝。
+            pass
+
+    for _ in range(20):
+        path.unlink(missing_ok=True)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(write, (1, 2)))
+        assert ControlReader(path).read_if_new(0).revision == 2
+
+
+def test_control_reader_retries_windows_permission_error(tmp_path, monkeypatch):
+    import llm_lab.console.workers.control as control
+
+    ControlFile(tmp_path / "control.json").request("pause", 1)
+    original_read = type(tmp_path).read_text
+    calls = []
+
+    def flaky_read(self, *args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise PermissionError("writer is replacing")
+        return original_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(type(tmp_path), "read_text", flaky_read)
+    monkeypatch.setattr(control.time, "sleep", lambda _seconds: None)
+
+    request = ControlReader(tmp_path / "control.json").read_if_new(0)
+    assert request is not None and request.revision == 1
+    assert len(calls) == 2
+
+
 def test_control_replace_retries_windows_permission_error(tmp_path, monkeypatch):
     import llm_lab.console.workers.control as control
 

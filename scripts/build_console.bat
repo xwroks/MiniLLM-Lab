@@ -25,6 +25,9 @@ if not defined LLM_LAB_SKIP_CHCP chcp 65001 >nul 2>&1
 
 call :resolve_uv
 if errorlevel 1 exit /b 1
+rem 发布检查里的子进程会直接调用裸 `uv`。
+for %%I in ("%UV%") do set "UV_DIR=%%~dpI"
+set "PATH=%UV_DIR%;%PATH%"
 
 pushd "%CONSOLE_ROOT%"
 if errorlevel 1 goto :no_console

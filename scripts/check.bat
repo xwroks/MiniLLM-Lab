@@ -21,6 +21,13 @@ if not defined LLM_LAB_SKIP_CHCP chcp 65001 >nul 2>&1
 
 call :resolve_uv
 if errorlevel 1 exit /b 1
+rem .exe 直接调用，避免 call 对 LLM_LAB_PYTEST_ARGS 做第二次百分号展开；
+rem .cmd/.bat 形式的 uv 包装器才需要 call 才能返回。
+set "UV_CALL=call"
+if /i "%UV:~-4%"==".exe" set "UV_CALL="
+rem 子进程（pytest 里的 test_distribution 等）会直接调用裸 `uv`。
+for %%I in ("%UV%") do set "UV_DIR=%%~dpI"
+set "PATH=%UV_DIR%;%PATH%"
 
 if not exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
     echo [FAIL] virtualenv missing. Run: uv sync
@@ -32,24 +39,33 @@ set "TOTAL=12"
 set "SNAPSHOT=%TEMP%\minillm-lab-worktree-%RANDOM%.txt"
 
 echo [STEP %STEP%/%TOTAL%] snapshot worktree state
-"%UV%" run python scripts\worktree_snapshot.py snapshot "%SNAPSHOT%"
+%UV_CALL% "%UV%" run python scripts\worktree_snapshot.py snapshot "%SNAPSHOT%"
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] ruff check
-"%UV%" run ruff check .
+%UV_CALL% "%UV%" run ruff check .
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] ruff format check
-"%UV%" run ruff format --check .
+%UV_CALL% "%UV%" run ruff format --check .
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] pytest and chart runtime tests
 set "PYTEST_PARALLEL="
-for /f "delims=" %%I in ('""%UV%" run python scripts\pytest_workers.py"') do set "PYTEST_PARALLEL=%%I"
-"%UV%" run pytest -q %PYTEST_PARALLEL% %LLM_LAB_PYTEST_ARGS%
+rem 不要把这行塞进 FOR /F：uv 路径可能含 ")"（如 Program Files (x86)），
+rem cmd 会提前结束 in(...) 子句并报语法错误。先落盘再 set /p 读取。
+set "WORKERS_FILE=%TEMP%\minillm-lab-pytest-workers-%RANDOM%.txt"
+%UV_CALL% "%UV%" run python scripts\pytest_workers.py > "%WORKERS_FILE%"
+if errorlevel 1 (
+    del /q "%WORKERS_FILE%" >nul 2>&1
+    exit /b 1
+)
+set /p PYTEST_PARALLEL=<"%WORKERS_FILE%"
+del /q "%WORKERS_FILE%" >nul 2>&1
+%UV_CALL% "%UV%" run pytest -q %PYTEST_PARALLEL% %LLM_LAB_PYTEST_ARGS%
 if errorlevel 1 exit /b 1
 where node >nul 2>&1
 if errorlevel 1 goto :no_node
@@ -72,50 +88,50 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] docs link and anchor audit
-"%UV%" run python scripts\audit\check_links.py
+%UV_CALL% "%UV%" run python scripts\audit\check_links.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] docs command audit
-"%UV%" run python scripts\audit\check_commands.py
+%UV_CALL% "%UV%" run python scripts\audit\check_commands.py
 if errorlevel 1 exit /b 1
-"%UV%" run python scripts\audit\check_names.py
+%UV_CALL% "%UV%" run python scripts\audit\check_names.py
 if errorlevel 1 exit /b 1
-"%UV%" run python scripts\audit\check_figures.py
+%UV_CALL% "%UV%" run python scripts\audit\check_figures.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify HISTORY anchors from git tags
-"%UV%" run python docs\v2\sync_history.py --check
+%UV_CALL% "%UV%" run python docs\v2\sync_history.py --check
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] regenerate exercise table and module map
-"%UV%" run python scripts\generate_exercises.py
+%UV_CALL% "%UV%" run python scripts\generate_exercises.py
 if errorlevel 1 exit /b 1
-"%UV%" run python scripts\generate_module_map.py
+%UV_CALL% "%UV%" run python scripts\generate_module_map.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] rebuild tutorial site (chart data first)
-"%UV%" run python scripts\export_chart_data.py
+%UV_CALL% "%UV%" run python scripts\export_chart_data.py
 if errorlevel 1 exit /b 1
-"%UV%" run python docs\v2\build.py
+%UV_CALL% "%UV%" run python docs\v2\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] rebuild build tutorial site
-"%UV%" run python docs\build\build.py
+%UV_CALL% "%UV%" run python docs\build\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify committed site matches sources
-"%UV%" run pytest -q tests\test_v2_tutorial.py
+%UV_CALL% "%UV%" run pytest -q tests\test_v2_tutorial.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify worktree is unchanged by the checks
-"%UV%" run python scripts\worktree_snapshot.py verify "%SNAPSHOT%"
+%UV_CALL% "%UV%" run python scripts\worktree_snapshot.py verify "%SNAPSHOT%"
 if errorlevel 1 exit /b 1
 del /q "%SNAPSHOT%" >nul 2>&1
 if "%PROJECT_ROOT:~0,2%"=="\\" popd >nul 2>&1

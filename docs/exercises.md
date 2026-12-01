@@ -60,7 +60,7 @@
 
 ## 二、综合项目题
 
-1. **端到端跑通**：`setup.bat -WithData`（Linux/macOS 用 `setup.sh --with-data`）→ `MiniLLM-Lab prepare` →
+1. **端到端跑通**：`setup.bat -WithData`（Linux 用 `setup-linux.sh --with-data`，macOS 用 `setup-macos.sh --with-data`）→ `MiniLLM-Lab prepare` →
    `MiniLLM-Lab train pretrain` → `sft` → `dpo` → `MiniLLM-Lab evaluate dpo`。
    记录每阶段耗时、显存峰值和 loss，比较 `minimal` 与 `balanced` 两档。
 2. **公平对比**：用 `MiniLLM-Lab benchmark --profile minimal --steps 20` 和

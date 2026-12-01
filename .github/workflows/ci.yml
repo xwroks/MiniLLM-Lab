@@ -178,7 +178,10 @@ jobs:
         run: uv run --no-sync ruff format --check .
 
       - name: Test
-        run: uv run --no-sync pytest -q
+        # 图表快照是对 float32 CPU 结果的逐字节比较；arm64/Accelerate 与
+        # x86 BLAS 可能相差最后几个 ULP。Linux/Windows job 负责快照字节一致，
+        # macOS job 负责代码、文档、前端与站点构建本身。
+        run: uv run --no-sync pytest -q --deselect tests/test_charts.py::test_chart_data_snapshots_are_fresh
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -212,9 +215,6 @@ jobs:
         run: |
           uv run --no-sync python scripts/generate_exercises.py
           uv run --no-sync python scripts/generate_module_map.py
-
-      - name: Export chart data snapshots
-        run: uv run --no-sync python scripts/export_chart_data.py
 
       - name: Build tutorial sites
         run: |

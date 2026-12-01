@@ -25,8 +25,18 @@ def _run_windows(tmp_path: Path, *arguments: str):
         "goto :scan\r\n",
         encoding="ascii",
     )
+    # 显式提供 nvidia-smi，避免 GPU-less 主机上自动 CPU 兜底改变调用序列。
+    fake_bin = tmp_path / "fakebin"
+    fake_bin.mkdir()
+    (fake_bin / "nvidia-smi.cmd").write_text("@exit /b 0\r\n", encoding="ascii")
     environment = dict(os.environ)
-    environment.update({"LLM_LAB_UV": str(fake), "FAKE_UV_LOG": str(log)})
+    environment.update(
+        {
+            "LLM_LAB_UV": str(fake),
+            "FAKE_UV_LOG": str(log),
+            "PATH": str(fake_bin) + os.pathsep + environment.get("PATH", ""),
+        }
+    )
     completed = subprocess.run(
         [
             "cmd",
@@ -72,3 +82,12 @@ def test_windows_full_run_orders_prepare_benchmark_and_ready(tmp_path):
     )
     assert "--output" in lines[doctor]
     assert "--output" in lines[ready]
+
+
+def test_windows_allow_cpu_skips_cuda_benchmark(tmp_path):
+    completed, calls = _run_windows(tmp_path, "-Offline", "-AllowCpu")
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "MiniLLM-Lab benchmark" not in calls
+    assert "MiniLLM-Lab prepare --offline" in calls
+    ready_line = next(line for line in calls.splitlines() if "MiniLLM-Lab ready" in line)
+    assert "--allow-cpu" in ready_line

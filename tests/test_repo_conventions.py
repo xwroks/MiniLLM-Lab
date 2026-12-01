@@ -121,11 +121,12 @@ def test_console_build_scripts_stay_in_sync():
     打包进 wheel 的前端产物就会与源码不一致。
     """
     bat = ROOT / "scripts" / "build_console.bat"
-    sh = ROOT / "scripts" / "build_console.sh"
+    linux_sh = ROOT / "scripts" / "linux" / "build_console.sh"
+    macos_sh = ROOT / "scripts" / "macos" / "build_console.sh"
+    posix = ROOT / "scripts" / "_posix_common.sh"
     sync = ROOT / "scripts" / "sync_console_static.py"
-    assert bat.is_file(), "仓库缺少 scripts/build_console.bat"
-    assert sh.is_file(), "仓库缺少 scripts/build_console.sh"
-    assert sync.is_file(), "仓库缺少 scripts/sync_console_static.py"
+    for path in (bat, linux_sh, macos_sh, posix, sync):
+        assert path.is_file(), f"仓库缺少 {path.relative_to(ROOT)}"
 
     required_steps = (
         "test:run",
@@ -136,7 +137,11 @@ def test_console_build_scripts_stay_in_sync():
         "test_idle_resources.py",
     )
     bat_text = bat.read_text(encoding="utf-8")
-    sh_text = sh.read_text(encoding="utf-8")
+    sh_text = posix.read_text(encoding="utf-8")
+    for wrapper in (linux_sh, macos_sh):
+        assert "posix_build_console" in wrapper.read_text(encoding="utf-8"), (
+            f"{wrapper.relative_to(ROOT)} 必须复用共享构建实现"
+        )
     for step in required_steps:
         assert step in bat_text, f"build_console.bat 缺少步骤: {step}"
         assert step in sh_text, f"build_console.sh 缺少步骤: {step}"
@@ -178,6 +183,34 @@ def test_unix_scripts_use_lf():
         if b"\r\n" in data:
             offenders.append(path.relative_to(ROOT).as_posix())
     assert offenders == [], f"以下 .sh 含 CRLF 换行: {offenders}"
+
+
+def test_site_copy_sources_use_lf():
+    """站点构建按字节复制这些源文件；源文件 CRLF 会破坏跨平台产物一致性。"""
+    roots = (
+        "docs/v2/assets",
+        "docs/v2/demos",
+        "docs/v2/diagrams",
+        "docs/v2/vendor",
+        "docs/v2/charts",
+        "docs/diagrams",
+    )
+    suffixes = {".html", ".css", ".js", ".mjs", ".json", ".svg", ".txt"}
+    paths = [
+        ROOT / "docs" / "v2" / name for name in ("theme.css", "tutorial.css", "diagram-anim.css")
+    ]
+    paths += [ROOT / "docs" / "v2" / "index.html", ROOT / "docs" / "index.html"]
+    paths += [ROOT / "docs" / "build" / name for name in ("style.css", "favicon.svg")]
+    for root in roots:
+        paths.extend(
+            path
+            for path in (ROOT / root).rglob("*")
+            if path.is_file() and path.suffix.lower() in suffixes
+        )
+    offenders = [
+        path.relative_to(ROOT).as_posix() for path in paths if b"\r\n" in path.read_bytes()
+    ]
+    assert offenders == [], f"以下站点源文件含 CRLF: {offenders[:10]}"
 
 
 TEXT_SUFFIXES = (

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter, HTTPException, Request
 
 from llm_lab.console.domain.models import TaskState
@@ -50,5 +52,10 @@ async def stop_service(task_id: str, request: Request):
     attempt_dir = (
         runtime.settings.state_dir / "attempts" / task.id / f"attempt-{attempt.attempt_no}"
     )
-    ControlFile(attempt_dir / "control.json").request("terminate", revision)
+    try:
+        await asyncio.to_thread(
+            ControlFile(attempt_dir / "control.json").request, "terminate", revision
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail="动作已被更新的操作覆盖，请刷新后重试") from exc
     return {"id": task.id, "state": "canceling"}

@@ -15,10 +15,16 @@
 .\setup.bat -WithData
 ```
 
-**Linux / macOS：**
+**Linux：**
 
 ```bash
-./setup.sh --with-data
+./setup-linux.sh --with-data
+```
+
+**macOS（Apple Silicon）：**
+
+```bash
+./setup-macos.sh --with-data
 ```
 
 开始训练前运行 `uv run MiniLLM-Lab ready --stage pretrain`。完整平台参数见 `docs/deployment.md`。
@@ -240,7 +246,7 @@ MiniLLM-Lab/
 ├── quickstart.py          # 5 分钟快速上手
 ├── check_env.py           # 环境体检（兼容入口，内部委托 MiniLLM-Lab doctor）
 ├── user_config.yaml       # 用户配置（改这里）
-├── setup.bat / setup.sh   # 一键部署（Windows / Linux / macOS）
+├── setup.bat / setup-linux.sh / setup-macos.sh   # 三平台独立部署入口
 │
 ├── llm_lab/               # 工程实现包（统一 CLI + 训练控制台）
 │   ├── cli.py             #   统一命令行：doctor/prepare/ready/train/evaluate/...
@@ -279,8 +285,8 @@ MiniLLM-Lab/
 │
 ├── console/                # 前端控制台源码（React + Vite + Vitest）
 │
-├── tests/                  # 全量测试（800+ 用例）
-├── scripts/                # Windows BAT + Linux/macOS SH 脚本
+├── tests/                  # 全量测试（850+ 用例）
+├── scripts/                # 三平台独立脚本（windows/、linux/、macos/ + 入口文件）
 │
 ├── runs/                   # 实验记录（自动生成）
 ├── data/                   # 训练数据

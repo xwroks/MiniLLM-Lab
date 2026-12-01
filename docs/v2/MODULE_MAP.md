@@ -10,7 +10,7 @@
 | 模块 | 行数 | 职责 | 教程章节 |
 |---|---:|---|---|
 | `core/__init__.py` | 18 | core：MiniLLM-Lab 的基础层（被所有其它层依赖） | 39 · 架构与分层 |
-| `core/config.py` | 393 | 配置加载与显存自动计算模块 | 26 · 显存优化 |
+| `core/config.py` | 398 | 配置加载与显存自动计算模块 | 26 · 显存优化 |
 | `core/config_loader.py` | 24 | 配置文件加载 | 39 · 架构与分层 |
 | `core/config_schema.py` | 308 | MiniLLM-Lab 类型化配置与约束 | 01 · 5 分钟跑通全流程 |
 | `core/hardware.py` | 623 | 硬件探测与运行时自适应模块 | 42 · 训练内核 |
@@ -37,9 +37,9 @@
 | `llm_lab/console/api/checkpoints.py` | 128 | checkpoint 索引、隔离校验和可恢复删除 API | 43 · 检查点与恢复 |
 | `llm_lab/console/api/configs.py` | 135 | 类型化实验配置的只读、校验与解析 API | 46 · 控制面 |
 | `llm_lab/console/api/data.py` | 40 | 预处理数据 manifest 的安全只读索引 | 46 · 控制面 |
-| `llm_lab/console/api/services.py` | 54 | 受监督本地推理服务视图与停止 API | 46 · 控制面 |
+| `llm_lab/console/api/services.py` | 61 | 受监督本地推理服务视图与停止 API | 46 · 控制面 |
 | `llm_lab/console/api/system.py` | 76 | 控制台系统端点 | 46 · 控制面 |
-| `llm_lab/console/api/tasks.py` | 161 | 任务 REST API | 46 · 控制面 |
+| `llm_lab/console/api/tasks.py` | 170 | 任务 REST API | 46 · 控制面 |
 | `llm_lab/console/api/websocket.py` | 50 | 可按 cursor 重放的控制台事件流 | 46 · 控制面 |
 | `llm_lab/console/app.py` | 143 | MiniLLM-Lab 本地训练控制台 FastAPI 应用 | 25 · 推理与部署 |
 | `llm_lab/console/artifacts/__init__.py` | 5 | 文件系统产物的安全索引 | 39 · 架构与分层 |
@@ -56,7 +56,7 @@
 | `llm_lab/console/store/schema.py` | 119 | 控制台数据库迁移 | 46 · 控制面 |
 | `llm_lab/console/store/telemetry.py` | 125 | 十秒对齐遥测汇总和有界查询 | 46 · 控制面 |
 | `llm_lab/console/supervisor/__init__.py` | 1 | 受管进程与本机资源仲裁 | 39 · 架构与分层 |
-| `llm_lab/console/supervisor/processes.py` | 275 | 隔离 worker 进程监督 | 46 · 控制面 |
+| `llm_lab/console/supervisor/processes.py` | 291 | 隔离 worker 进程监督 | 46 · 控制面 |
 | `llm_lab/console/supervisor/reconcile.py` | 124 | 控制平面重启后的证据优先任务对账 | 46 · 控制面 |
 | `llm_lab/console/supervisor/resources.py` | 138 | 本机任务资源租约 | 46 · 控制面 |
 | `llm_lab/console/supervisor/scheduler.py` | 329 | 本机任务派发与 worker 结果归集 | 46 · 控制面 |
@@ -68,7 +68,7 @@
 | `llm_lab/console/workers/__init__.py` | 1 | 隔离任务 worker | 39 · 架构与分层 |
 | `llm_lab/console/workers/benchmark.py` | 49 | 复用 CLI 基准装配流程的任务适配器 | 44 · 评估与指标 |
 | `llm_lab/console/workers/checkpoint_validate.py` | 29 | 在隔离子进程中读取 checkpoint 元数据 | 46 · 控制面 |
-| `llm_lab/console/workers/control.py` | 68 | 控制平面与 worker 之间的原子控制文件 | 43 · 检查点与恢复 |
+| `llm_lab/console/workers/control.py` | 95 | 控制平面与 worker 之间的原子控制文件 | 43 · 检查点与恢复 |
 | `llm_lab/console/workers/evaluate.py` | 34 | 复用 CLI 评估装配流程的任务适配器 | 46 · 控制面 |
 | `llm_lab/console/workers/event_io.py` | 91 | worker 事件的 JSONL 读写 | 46 · 控制面 |
 | `llm_lab/console/workers/generate.py` | 72 | 可取消、可释放资源的流式生成任务适配器 | 46 · 控制面 |
