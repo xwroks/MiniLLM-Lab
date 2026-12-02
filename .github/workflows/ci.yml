@@ -255,3 +255,32 @@ jobs:
 
       - name: Verify committed static assets match the build
         run: git diff --no-index --exit-code llm_lab/console/static console/dist
+
+  compat:
+    name: compat (ubuntu, py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 只覆盖 requires-python 的上下边界：主入口用 3.12 跑全量，
+        # 这里验证 3.10/3.14 能装、能导入、核心契约不破。
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python ${{ matrix.python }}
+        run: uv venv --python ${{ matrix.python }}
+
+      - name: Install dependencies (CPU torch, no GPU in CI)
+        run: |
+          uv pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.7.0"
+          uv sync --frozen --all-extras --dev --no-install-package torch
+
+      - name: Core contract tests
+        run: uv run --no-sync pytest tests/test_core.py tests/test_package_layers.py tests/test_release_contracts.py -q
+
