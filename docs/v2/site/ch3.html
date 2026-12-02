@@ -13,7 +13,7 @@
 <body data-chapter="ch3">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.6 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.7 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch3"><div class="chapter-header"><span class="chapter-num">03 · 数学基础</span><h1>矩阵与线性变换</h1><p class="chapter-subtitle">一层网络怎样变换一组数字</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span>⏱ 25 分钟</span><span>前置：<a href="ch2.html">向量与相似度</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出矩阵相乘后结果形状怎么变</li><li>会算全连接层（如 768 → 3072）的参数量（含偏置）</li><li>能用一行公式说明两层线性不加激活为什么等价于一层</li></ul></div><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch3"><div class="chapter-header"><span class="chapter-num">03 · 数学基础</span><h1>矩阵与线性变换</h1><p class="chapter-subtitle">一层网络怎样变换一组数字</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span>⏱ 30 分钟</span><span>前置：<a href="ch2.html">向量与相似度</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出矩阵相乘后结果形状怎么变</li><li>会算全连接层（如 768 → 3072）的参数量（含偏置）</li><li>能用一行公式说明两层线性不加激活为什么等价于一层</li><li>能从行列式读出线性变换对面积做了什么（放大、缩小、翻转、压扁）</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic3">基础卷 3：矩阵与线性变换</a>，把矩阵乘向量手算一遍再回来。</p>
         </div>
@@ -169,9 +169,9 @@
     .hl-d { animation: mv-lit-w 2.4s ease-in-out 3.4s 1 both; }
     .hl-e { animation: mv-lit-w 2.4s ease-in-out 3.75s 1 both; }
     .hl-f { animation: mv-lit-w 2.4s ease-in-out 4.1s 1 both; }
-    .xl-a { animation: mv-lit-x 2.4s ease-in-out 0.2s 1 both, mv-lit-x 2.4s ease-in-out 3.4s 1 both; }
-    .xl-b { animation: mv-lit-x 2.4s ease-in-out 0.55s 1 both, mv-lit-x 2.4s ease-in-out 3.75s 1 both; }
-    .xl-c { animation: mv-lit-x 2.4s ease-in-out 0.9s 1 both, mv-lit-x 2.4s ease-in-out 4.1s 1 both; }
+    .xl-a { animation: mv-lit-x 2.4s ease-in-out 0.2s 1 both, mv-lit-x 2.4s ease-in-out 3.4s 1 forwards; }
+    .xl-b { animation: mv-lit-x 2.4s ease-in-out 0.55s 1 both, mv-lit-x 2.4s ease-in-out 3.75s 1 forwards; }
+    .xl-c { animation: mv-lit-x 2.4s ease-in-out 0.9s 1 both, mv-lit-x 2.4s ease-in-out 4.1s 1 forwards; }
     .keep-1 { animation: mv-keep 0.6s ease-out 2.6s 1 both; }
     .keep-2 { animation: mv-keep 0.6s ease-out 5.6s 1 both; }
     @media (prefers-reduced-motion: reduce) {
@@ -311,18 +311,17 @@
 <h3>矩阵乘法到底在做什么：线性变换</h3>
 <p>到这里，矩阵乘法还只是「怎么算」。这一节回答「它到底在做什么」：把矩阵看成一个动作，它同时作用在整个平面上——不是搬走一个点，而是把整张网格连同上面的图形一起搬走。</p>
 <h4>一个数字记住它：行列式 = 面积倍数</h4>
-<p>2×2 矩阵 [[2,0],[0,3]] 的含义很直白：横向拉 2 倍、纵向拉 3 倍。单位方格（边长 1、面积 1）被拉成 2×3 的矩形，面积变成 6。下面的图可以播放，也可以拖动：点在动，网格跟着动，但每一根网格线始终是直线，并且保持平行等距。</p>
+<p>先把输入也设成 2 维，矩阵就是 2×2，平面上的变化才画得出来。[[2,0],[0,3]] 的含义很直白：横向拉 2 倍、纵向拉 3 倍。单位方格（边长 1、面积 1）被拉成 2×3 的矩形，面积变成 6。下面的图会先画出单位方格，再把变换后的矩形叠上去；形状是分步画出来的，点「重播」可以再看一遍，点空心圆点能看注解。</p>
 <figure class="chart-figure" data-chart="matrix-transform" data-fallback="diagrams/matrix-transform.svg">
   <div class="chart-stage" role="img" aria-label="矩阵作为线性变换"></div>
   <noscript><img src="diagrams/matrix-transform.svg" alt="矩阵作为线性变换"></noscript>
   <figcaption>图 3-3　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
-<p>行列式 det = 2×3 = 6，正好等于面积放大倍数。三个推论要记住：det 大于 1 是放大，0 到 1 之间是缩小；det 小于 0 表示翻转（像照镜子，方向反了）；det 等于 0 表示平面被压成一条线——信息丢了，变换不可逆。</p>
-<p>图里的圆点标出每个形状的顶点；几个形状共用同一个顶点（例如原点）时，圆点按形状颜色分成几瓣，表示它们都经过该点，不会被最后画的形状盖住。</p>
+<p>行列式 det = 2×3 = 6，正好等于面积放大倍数。三个推论要记住：面积看 |det|——大于 1 放大，小于 1 缩小；方向看符号——det 小于 0 表示翻转（像照镜子，方向反了）；det 等于 0 表示平面被压成一条线甚至一个点——信息丢了，变换不可逆。</p>
 <h4>三种基本动作，拼出所有线性变换</h4>
 <p>2×2 矩阵看起来花样很多，但基本动作只有三种：</p>
 <ul>
-<li><strong>缩放</strong> [[2,0],[0,3]]：两个方向各按倍数拉。面积变，长宽比也变。</li>
+<li><strong>缩放</strong> [[2,0],[0,3]]：两个方向各按倍数拉；倍数取负就是翻转。面积变，两个方向倍数不同时长宽比也变。</li>
 <li><strong>剪切</strong> [[1,k],[0,1]]：把上面推斜。面积不变，长度和角度变。</li>
 <li><strong>旋转</strong> [[cosθ,−sinθ],[sinθ,cosθ]]：只转方向。长度、面积、夹角都不变。</li>
 </ul>
@@ -331,7 +330,8 @@
   <noscript><img src="diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></noscript>
   <figcaption>图 3-4　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
-<p>三者的共同点是：网格线还是直线，还是等距平行。任何 2×2 矩阵都可以看成这三种动作的某种组合（严格说法是奇异值分解，入门不必展开）。所以「矩阵能干什么」这个问题，答案就是「缩放、剪切、旋转，以及它们的叠加」。</p>
+<p>图里的圆点标出每个形状的顶点；几个形状共用同一个顶点（例如原点）时，圆点按形状颜色分成几瓣，表示它们都经过该点，不会被最后画的形状盖住。</p>
+<p>三者的共同点是：直线变换后还是直线，平行的仍然平行、等距的仍然等距。任何 2×2 矩阵都能拆成「旋转—缩放—旋转」三步（奇异值分解，带翻转时把其中一步换成翻转），剪切本身也能由旋转和缩放拼出来；所以「矩阵能干什么」的答案，就是「缩放、剪切、旋转，以及它们的叠加」。</p>
 <h4>为什么叫「线性」：加法顺序可以换</h4>
 <p>定义只有两条：可加性 f(x+y)=f(x)+f(y)，齐次性 f(ax)=a·f(x)。说白了：先把两个向量加起来再变换，和先分别变换再相加，结果必须一样；把向量拉长 3 倍再变换，和变换后再拉长 3 倍，也必须一样。</p>
 <div class="figure">
@@ -412,10 +412,11 @@
 <p class="figure-caption"><strong>图 3-5</strong> 可加性演示：右侧依次点亮 Ma、Mb 与 M(a+b)，蓝色与绿色的终点相加，正好落在紫色箭头的终点——先加后变换与先变换后相加是同一个点。</p>
 </div>
 <p>用图里的数字验证。取 M = [[1,1],[0,1]]（剪切），a = (1,0)，b = (0,1)：a+b = (1,1)；Ma = (1,0)，Mb = (1,1)，M(a+b) = (2,1)，而 Ma+Mb = (1,0)+(1,1) = (2,1)，两边相等。</p>
-<p>几何上有三个等价说法：原点不动（f(0)=0）；直线变换后还是直线（不会弯）；等距的点变换后仍然等距（中点还是中点）。要注意「画出来是直线」不等于「线性」——线性说的是保持加法与数乘这两条运算。</p>
+<p>图里只演示了可加性；齐次性同理——把 a 拉长 3 倍，Ma 也正好长 3 倍、方向不变，不需要另画一张。</p>
+<p>几何上有三个直观表现：原点不动（f(0)=0）；直线变换后还是直线（不会弯）；等距的点变换后仍然等距（中点还是中点）。后两条对带偏置的仿射变换同样成立，所以它们只是「看起来像线性」；真正的分界是原点动没动，判据仍是可加性与齐次性。</p>
 <p>偏置一加，原点就被挪走了：f(0)=b≠0，可加性立刻失效。所以 <code>W @ x + b</code> 是仿射变换，严格线性只属于 <code>W @ x</code>。</p>
 <h4>叠两层，还是一个矩阵</h4>
-<p>一层是 W₁x，两层就是 W₂(W₁x) = (W₂W₁)x。括号可以挪，因为矩阵乘法满足结合律：两个线性变换的复合，仍然是一个矩阵。下面的图里先剪切再缩放，效果与复合矩阵 [[2,2],[0,3]] 一步到位完全一致。</p>
+<p>一层是 W₁x，两层就是 W₂(W₁x) = (W₂W₁)x（偏置先放一边，它只额外贡献一个平移）。括号可以挪，因为矩阵乘法满足结合律：两个线性变换的复合，仍然是一个矩阵。下面的图里先剪切再缩放，效果与复合矩阵 [[2,2],[0,3]] 一步到位完全一致。</p>
 <figure class="chart-figure" data-chart="two-linear-layers" data-fallback="diagrams/two-linear-layers.svg">
   <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
   <noscript><img src="diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
@@ -423,7 +424,7 @@
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
 <p>这正是深度必须靠非线性撑起来的原因：只堆线性层，参数量涨了、表达能力没涨，整个网络仍然等价于一个矩阵。中间插入激活函数（<a href="ch7.html">第 7 章 激活函数</a>），才能把一条直线折成任意曲线。</p>
 <h2>总结</h2>
-<p>从「怎么把一个向量变成另一个向量」出发，我们发现加权和是最自然的方案，但权重太多写不下，于是发明了矩阵——把权重排成表格，用矩阵乘法一次性完成所有加权和。矩阵乘法是线性变换的核心，加上偏置后成为仿射变换，是神经网络每一层的基本操作。</p>
+<p>从「怎么把一个向量变成另一个向量」出发，我们发现加权和是最自然的方案，但权重太多写不下，于是发明了矩阵——把权重排成表格，用矩阵乘法一次性完成所有加权和。矩阵乘法就是线性变换：行列式告诉你它把面积放大了几倍，可加性与齐次性说明「先加后变换」与「先变换后加」等价。加上偏置后成为仿射变换，这是神经网络每一层的基本操作。</p>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
@@ -472,6 +473,8 @@
 <li>[ ] 能给 <code>(2×3)</code> 和 <code>(3×4)</code> 的矩阵相乘，并说出结果形状；</li>
 <li>[ ] 能算出 <code>nn.Linear(768, 3072)</code> 的参数量（含偏置）；</li>
 <li>[ ] 能写出 <code>nn.Linear(in, out)</code> 的 <code>weight</code> 形状，并说清单样本 <code>W @ x + b</code> 与批量 <code>x @ W.T + b</code> 的对应关系；</li>
+<li>[ ] 能用 |det| 说出面积倍数、用 det 的符号判断是否翻转；</li>
+<li>[ ] 能说出线性变换的两条性质（可加、齐次），并解释 <code>W @ x + b</code> 为什么不是严格线性；</li>
 <li>[ ] 能用一行公式说明「两层线性 + 无激活」为什么等价于一层；</li>
 <li>[ ] 能跑通 <code>labs/02_matrix.py</code>，并把输出和手算的加权和对上。</li>
 </ul>

@@ -1,4 +1,4 @@
-/* 图 3-3　三种线性变换的形状（2D）。
+/* 图 3-4　三种线性变换的形状（2D）。
    数据来自 labs/02_matrix.py 的 chart_data()。
    教学点：缩放改面积、剪切保面积、旋转保长度——三者都能写成矩阵。 */
 (function () {
@@ -87,7 +87,7 @@
         type: "polygon",
         id: "original",
         label: "单位方格（参照）",
-        color: "#8A93A6",
+        color: "#5B6472",
         dashed: true,
         points: data.original,
       });

@@ -1,4 +1,4 @@
-/* 图 3-2（第 3 章；基础卷为图 3-1）　矩阵乘法就是线性变换（2D）。
+/* 图 3-3（第 3 章；基础卷为图 3-1）　矩阵乘法就是线性变换（2D）。
    数据来自 labs/02_matrix.py 的 chart_data()：单位方格与它的像。
    教学点：矩阵不是一张数字表，是把整个空间拉伸/旋转的操作。 */
 (function () {
@@ -71,7 +71,7 @@
             type: "polygon",
             id: "unit",
             label: "单位方格",
-            color: "#8A93A6",
+            color: "#5B6472",
             dashed: true,
             points: data.original,
           },
