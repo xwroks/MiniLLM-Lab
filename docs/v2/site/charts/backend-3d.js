@@ -41,6 +41,11 @@
     var slots = {};
     /* 注解锚点的三维坐标：每帧重新投影，引线才能跟上球点。 */
     var anchorPoints = {};
+    /* 只有「没有数据点可依附」的注解才画空心环；挂在数据点上的注解
+       不画环，避免圆点外面再套一圈、看着像几个点叠在一起。 */
+    var ringVisible = {};
+    /* 挂在数据点上的注解：点标签单击看注解；没有标签的点双击看注解。 */
+    var pointAnnotation = {};
 
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -233,6 +238,24 @@
       overlay.appendChild(el("div", "chart-title", spec.title));
     }
 
+    /* 某个数据点身上是否挂着注解；挂着的点用「标签虚线下划线」作为入口，
+       不再在球点外面套一个环。 */
+    function annotationAtPoint(markId, index, points) {
+      var found = null;
+      (spec.annotations || []).forEach(function (annotation) {
+        var at = annotation.at || {};
+        if (at.series !== markId) {
+          return;
+        }
+        if (typeof at.index === "number" && at.index === index) {
+          found = annotation;
+        } else if (typeof at.x === "number" && points[index] && points[index][0] === at.x) {
+          found = annotation;
+        }
+      });
+      return found;
+    }
+
     function addPoint3(mark, points, color, fraction, scale, size) {
       var count = Math.round(points.length * fraction);
       var interactive = core.pointMarkIsInteractive(mark);
@@ -256,6 +279,22 @@
           var label = el("span", "chart-point-label is-3d", point[3]);
           overlay.appendChild(label);
           anchors.push({ el: label, pos: mesh.position.clone() });
+          var annotation = annotationAtPoint(mark.id, i, points);
+          if (annotation) {
+            label.dataset.annotationId = annotation.id;
+            label.classList.add("has-annotation");
+            label.style.pointerEvents = "auto";
+            label.style.cursor = "pointer";
+            label.addEventListener("click", function (event) {
+              event.stopPropagation();
+              var target = annotationsById[this.dataset.annotationId];
+              if (!target || !annotationOn[target.id]) {
+                return;
+              }
+              targetState.toggle(core.annotationTarget(target));
+              refreshCallouts();
+            });
+          }
         }
       }
     }
@@ -322,6 +361,8 @@
     function drawAnnotations(scale) {
       /* 注解圆点的世界坐标每帧重建：点击判定与引线都用它。 */
       anchorPoints = {};
+      ringVisible = {};
+      pointAnnotation = {};
       (spec.annotations || []).forEach(function (annotation) {
         if (!annotationOn[annotation.id]) {
           hideAnnotation(annotation.id);
@@ -333,12 +374,15 @@
           return;
         }
         var point = null;
+        var pointIndex = -1;
         if (typeof at.index === "number") {
           point = mark.points[at.index];
+          pointIndex = at.index;
         } else if (typeof at.x === "number") {
-          mark.points.forEach(function (candidate) {
+          mark.points.forEach(function (candidate, index) {
             if (candidate[0] === at.x) {
               point = candidate;
+              pointIndex = index;
             }
           });
         }
@@ -346,10 +390,18 @@
           return;
         }
         var world = toWorld(scale.x(point[0]), scale.y(point[1]), scale.z(point[2]));
-        /* 注解标记改用屏幕空间的空心环，而不是再放一个实心球：
-           实心球会把数据点的颜色整块盖住（金鱼明明是蓝点，却看成红点）；
-           空心环只圈住圆点，既保留系列颜色，也和 2D 的注解样式一致。 */
         anchorPoints[annotation.id] = world.clone();
+        /* 注解若正好挂在某个可点击数据点上，就不再画环：环和球同心，
+           看起来像几个圆点堆在一起。注解改由点标签上的虚线下划线触发
+           （见 addPoint3），数据点本身只负责弹坐标面板。 */
+        var pointKey = pointIndex >= 0 ? "point:" + at.series + ":" + pointIndex : null;
+        var hasPoint = pointKey && pointTargets.some(function (target) {
+          return target.key === pointKey;
+        });
+        if (hasPoint) {
+          pointAnnotation[pointKey] = annotation;
+          return;
+        }
         var screen = projectPoint(world);
         if (screen.z <= 1) {
           var ring = el(
@@ -359,8 +411,8 @@
           ring.style.left = screen.x + "px";
           ring.style.top = screen.y + "px";
           overlay.appendChild(ring);
+          ringVisible[annotation.id] = true;
         }
-        /* 每个注解圆点都可点击；只有当前点开的那个画提示框与引线。 */
       });
     }
 
@@ -1161,6 +1213,11 @@
       var best = null;
       var bestDist = HIT_RADIUS;
       Object.keys(anchorPoints).forEach(function (id) {
+        /* 挂在数据点上的注解没有环，不再参与环的点击判定；
+           这类注解从点标签进入。 */
+        if (!ringVisible[id]) {
+          return;
+        }
         var projected = anchorPoints[id].clone().project(camera);
         if (projected.z > 1) {
           return;
@@ -1269,6 +1326,21 @@
         }
       }
       canvas.style.cursor = targetHit ? "pointer" : "grab";
+    });
+
+    canvas.addEventListener("dblclick", function (event) {
+      /* 没有点标签的注解（如专家点、优化轨迹上的点）用双击打开，
+         避免再画一个和球点同心的环。 */
+      var hit = hitPoint(event);
+      if (!hit) {
+        return;
+      }
+      var annotation = pointAnnotation[hit.target.key];
+      if (!annotation || !annotationOn[annotation.id]) {
+        return;
+      }
+      targetState.toggle(core.annotationTarget(annotation));
+      render();
     });
 
     canvas.addEventListener("pointercancel", function () {

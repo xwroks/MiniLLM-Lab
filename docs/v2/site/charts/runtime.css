@@ -130,6 +130,13 @@
   box-shadow: 0 0 0 1px rgba(226, 222, 215, 0.55);
 }
 
+/* 带注解的三维点：标签加虚线下划线，点标签看注解；球点本身只弹坐标。 */
+.chart-point-label.has-annotation {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
 /* 三维注解环：屏幕空间空心圆，套在数据球点上，不盖住数据颜色。 */
 .chart-annotation-ring {
   position: absolute;
