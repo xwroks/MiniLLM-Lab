@@ -21,7 +21,7 @@
   每章末尾「练习 + 折叠答案」
   （[练习索引](docs/v2/site/exercises.html)）、40 个 lab 的「改一改」任务
   （[docs/exercises.md](docs/exercises.md)），教程命令与链接有自动化一致性测试
-- 🎬 **可视化**：150 张 SVG（教程内联 46 + 资源 0 + 图集 104，以动画为主、含静态降级图，统一线宽/字号/
+- 🎬 **可视化**：151 张 SVG（教程内联 47 + 资源 0 + 图集 104，以动画为主、含静态降级图，统一线宽/字号/
   箭头/圆角规范）+ 11 个交互演示（浅色主题，与正文视觉一致：Softmax 温度、
   梯度下降、分词、注意力热力图、多头切换、残差开关、量化格点、上下文显存、
   召回重排、三维词向量、异或直线），纯 SVG/CSS/JS、无外部依赖（[教程首页](docs/v2/site/index.html)）
@@ -137,7 +137,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.7 / 代码版 1.26.128）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.8 / 代码版 1.26.128）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。

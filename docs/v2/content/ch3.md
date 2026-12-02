@@ -268,6 +268,64 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 
 三者的共同点是：直线变换后还是直线，平行的仍然平行、等距的仍然等距。任何 2×2 矩阵都能拆成「旋转—缩放—旋转」三步（奇异值分解，带翻转时把其中一步换成翻转），剪切本身也能由旋转和缩放拼出来；所以「矩阵能干什么」的答案，就是「缩放、剪切、旋转，以及它们的叠加」。
 
+上一张图里三个动作的行列式都是正的。把缩放的一个倍数取负，例如 M = [[−1,0],[0,1]]，方格就会沿 y 轴镜像：面积仍是 1，四个顶点的绕行方向却从逆时针变成顺时针。这就是 det 小于 0 的「翻转」。
+
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="翻转：矩阵 M 等于 [[-1,0],[0,1]] 把单位方格沿 y 轴镜像，面积仍是 1，但绕行方向从逆时针变成顺时针">
+  <title>翻转：面积不变，方向反了（det = −1）</title>
+  <style>
+    @keyframes flip-g { from { fill: #A7F3D0; } to { fill: #059669; } }
+    @keyframes flip-r { from { fill: #FECACA; } to { fill: #DC2626; } }
+    .fg1 { fill: #059669; animation: flip-g 0.45s ease-out 0.2s 1 both; }
+    .fg2 { fill: #059669; animation: flip-g 0.45s ease-out 0.7s 1 both; }
+    .fg3 { fill: #059669; animation: flip-g 0.45s ease-out 1.2s 1 both; }
+    .fg4 { fill: #059669; animation: flip-g 0.45s ease-out 1.7s 1 both; }
+    .fr1 { fill: #DC2626; animation: flip-r 0.45s ease-out 2.6s 1 both; }
+    .fr2 { fill: #DC2626; animation: flip-r 0.45s ease-out 3.1s 1 both; }
+    .fr3 { fill: #DC2626; animation: flip-r 0.45s ease-out 3.6s 1 both; }
+    .fr4 { fill: #DC2626; animation: flip-r 0.45s ease-out 4.1s 1 both; }
+    @media (prefers-reduced-motion: reduce) {
+      .fg1, .fg2, .fg3, .fg4, .fr1, .fr2, .fr3, .fr4 { animation: none; }
+    }
+  </style>
+  <text x="450" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">翻转：面积一样，绕行方向反了</text>
+  <text x="450" y="60" text-anchor="middle" font-size="12" fill="#5A6172">M = [[−1,0],[0,1]]：每个点的 x 变成相反数，图形沿 y 轴镜像</text>
+  <text x="300" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">变换前：逆时针（det = +1）</text>
+  <text x="570" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#DC2626">M 作用后：顺时针（det = −1）</text>
+  <line x1="190" y1="340" x2="392" y2="340" stroke="#94A3B8" stroke-width="1.2"/>
+  <polygon points="392,335 402,340 392,345" fill="#94A3B8"/>
+  <line x1="250" y1="390" x2="250" y2="206" stroke="#94A3B8" stroke-width="1.2"/>
+  <polygon points="245,206 250,196 255,206" fill="#94A3B8"/>
+  <line x1="490" y1="340" x2="700" y2="340" stroke="#94A3B8" stroke-width="1.2"/>
+  <polygon points="700,335 710,340 700,345" fill="#94A3B8"/>
+  <line x1="620" y1="390" x2="620" y2="206" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="5 5"/>
+  <polygon points="615,206 620,196 625,206" fill="#94A3B8"/>
+  <text x="408" y="344" font-size="12" fill="#5A6172">x</text>
+  <text x="258" y="202" font-size="12" fill="#5A6172">y</text>
+  <text x="716" y="344" font-size="12" fill="#5A6172">x</text>
+  <text x="606" y="202" font-size="12" fill="#5A6172">y</text>
+  <text x="630" y="222" font-size="11" fill="#64748B">镜像轴</text>
+  <polygon points="250,340 350,340 350,240 250,240" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <polygon points="620,340 520,340 520,240 620,240" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+  <text x="300" y="298" text-anchor="middle" font-size="13" fill="#065F46">面积 1</text>
+  <text x="570" y="298" text-anchor="middle" font-size="13" fill="#991B1B">面积 1</text>
+  <polygon class="fg1" points="294,334 306,340 294,346"/>
+  <polygon class="fg2" points="344,296 350,284 356,296"/>
+  <polygon class="fg3" points="306,234 294,240 306,246"/>
+  <polygon class="fg4" points="244,284 250,296 256,284"/>
+  <polygon class="fr1" points="576,334 564,340 576,346"/>
+  <polygon class="fr2" points="514,296 520,284 526,296"/>
+  <polygon class="fr3" points="564,234 576,240 564,246"/>
+  <polygon class="fr4" points="614,284 620,296 626,284"/>
+  <text x="300" y="392" text-anchor="middle" font-size="11" fill="#5A6172">按「底 → 右 → 上 → 左」绕一圈</text>
+  <text x="570" y="392" text-anchor="middle" font-size="11" fill="#5A6172">按「底 → 左 → 上 → 右」绕一圈</text>
+  <text x="450" y="424" text-anchor="middle" font-size="13" fill="#1A1F2E">det = (−1)×1 − 0×0 = −1：|det| 决定面积，符号决定方向</text>
+</svg>
+<p class="figure-caption"><strong>图 3-5</strong> 翻转：M = [[−1,0],[0,1]] 把方格沿 y 轴镜像。面积仍是 1（|det| = 1），但绕行方向从逆时针变成顺时针——det 的符号记的就是这个方向。</p>
+</div>
+
+翻转同样是线性变换：原点不动、直线还是直线、等距仍然等距，只是整个平面被翻了个面。所以「缩放（含负倍数）、剪切、旋转」已经覆盖所有 2×2 矩阵。
+
 #### 为什么叫「线性」：加法顺序可以换
 
 定义只有两条：可加性 f(x+y)=f(x)+f(y)，齐次性 f(ax)=a·f(x)。说白了：先把两个向量加起来再变换，和先分别变换再相加，结果必须一样；把向量拉长 3 倍再变换，和变换后再拉长 3 倍，也必须一样。
@@ -347,7 +405,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
   <text x="748" y="292" font-size="12" fill="#7C3AED">M(a+b)</text>
   <text x="450" y="458" text-anchor="middle" font-size="13" fill="#1A1F2E">两条边的和落在同一个点上：Ma + Mb = (1,0) + (1,1) = (2,1) = M(a+b)</text>
 </svg>
-<p class="figure-caption"><strong>图 3-5</strong> 可加性演示：右侧依次点亮 Ma、Mb 与 M(a+b)，蓝色与绿色的终点相加，正好落在紫色箭头的终点——先加后变换与先变换后相加是同一个点。</p>
+<p class="figure-caption"><strong>图 3-6</strong> 可加性演示：右侧依次点亮 Ma、Mb 与 M(a+b)，蓝色与绿色的终点相加，正好落在紫色箭头的终点——先加后变换与先变换后相加是同一个点。</p>
 </div>
 
 用图里的数字验证。取 M = [[1,1],[0,1]]（剪切），a = (1,0)，b = (0,1)：a+b = (1,1)；Ma = (1,0)，Mb = (1,1)，M(a+b) = (2,1)，而 Ma+Mb = (1,0)+(1,1) = (2,1)，两边相等。
@@ -365,7 +423,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 <figure class="chart-figure" data-chart="two-linear-layers" data-fallback="../diagrams/two-linear-layers.svg">
   <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
   <noscript><img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
-  <figcaption>图 3-6　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
+  <figcaption>图 3-7　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
 </figure>
 
 这正是深度必须靠非线性撑起来的原因：只堆线性层，参数量涨了、表达能力没涨，整个网络仍然等价于一个矩阵。中间插入激活函数（<a href="ch7.html">第 7 章 激活函数</a>），才能把一条直线折成任意曲线。
@@ -439,6 +497,7 @@ uv run python labs/02_matrix.py
             <li>矩阵 [[2,0],[0,0.5]] 对单位正方形做了什么？它的行列式是多少？（提示：与正文的缩放矩阵 [[2,0],[0,3]] 对比，面积倍数怎么变）</li>
             <li>nn.Linear(768, 3072) 有多少参数？</li>
             <li>`nn.Linear(4, 3)` 接收形状 `[B, 4]` 的输入，输出什么形状？把不带激活的 `nn.Linear(4, 3)` 与 `nn.Linear(3, 2)` 串起来，为什么等价于一个 `nn.Linear(4, 2)`？复合权重的形状是什么？</li>
+          <li>取 M = [[1,1],[0,1]]，a = (1,0)，b = (0,1)。先算 M(a+b)，再算 Ma + Mb，验证可加性；然后把 M 换成带偏置的 f(x) = Mx + (1,1)，说明可加性为什么失效。</li>
           <li>运行 `labs/02_matrix.py`，把缩放矩阵从「x 放大 2 倍、y 放大 3 倍」改成两个方向都放大 3 倍，记录变换结果和面积倍数，并解释行列式为什么能表示面积缩放。</li></ol>
           <details>
             <summary>参考答案</summary>
@@ -446,6 +505,7 @@ uv run python labs/02_matrix.py
               <li>把横向拉长 2 倍、纵向压扁一半；行列式 = 2×0.5 = 1，所以面积不变。</li>
               <li>参数量 = 768×3072 + 3072 = 2,362,368（权重加偏置）。</li>
               <li>输出形状 `[B, 3]`。第一层 `y = W₁x + b₁`，第二层 `z = W₂y + b₂ = (W₂W₁)x + (W₂b₁ + b₂)`，仍是仿射变换，等价于一个 4→2 的线性层；复合权重 `W₂W₁` 的形状是 `(2, 4)`。</li>
+              <li>a+b = (1,1)，M(a+b) = (2,1)；Ma = (1,0)，Mb = (1,1)，Ma+Mb = (2,1)，两者相等。带偏置时 f(a) = (2,1)、f(b) = (2,2)，相加得 (4,3)；而 f(a+b) = (3,2)，正好差一个 (1,1)——偏置被加了两次，可加性失效。</li>
               <li>行列式从 2×3=6 变成 3×3=9，面积放大倍数同步变化；行列式等于各方向缩放因子的乘积，所以能表示线性变换对面积的整体缩放。行列式为 0 时空间被压扁，变换不可逆。</li></ol>
           </details>
         </div>
