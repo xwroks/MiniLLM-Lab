@@ -234,24 +234,138 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 
 ### 矩阵乘法到底在做什么：线性变换
 
-        
-从几何角度看，矩阵乘法是一种**线性变换**——它把整个空间一起旋转、拉伸、剪切。比如一个 2×2 的矩阵可以把平面上的所有点同时变换：
+到这里，矩阵乘法还只是「怎么算」。这一节回答「它到底在做什么」：把矩阵看成一个动作，它同时作用在整个平面上——不是搬走一个点，而是把整张网格连同上面的图形一起搬走。
 
-        
-- **缩放矩阵**：[[2,0],[0,3]] 把 x 方向放大 2 倍，y 方向放大 3 倍（面积放大 6 倍）
-- **旋转矩阵**：[[cosθ,-sinθ],[sinθ,cosθ]] 把所有点绕原点旋转 θ 度
-- **剪切矩阵**：[[1,k],[0,1]] 把图形沿 x 方向「推斜」
+#### 一个数字记住它：行列式 = 面积倍数
 
-        
-神经网络的每一层，就是对输入向量做一次仿射变换（矩阵乘法加偏置），再经过非线性的「弯折」（激活函数，见 <a href="ch7.html">第 7 章 激活函数</a>）。多层叠加，就能表达极其复杂的函数。
+2×2 矩阵 [[2,0],[0,3]] 的含义很直白：横向拉 2 倍、纵向拉 3 倍。单位方格（边长 1、面积 1）被拉成 2×3 的矩形，面积变成 6。下面的图可以播放，也可以拖动：点在动，网格跟着动，但每一根网格线始终是直线，并且保持平行等距。
 
-        
-### 为什么叫「线性」变换
+<figure class="chart-figure" data-chart="matrix-transform" data-fallback="../diagrams/matrix-transform.svg">
+  <div class="chart-stage" role="img" aria-label="矩阵作为线性变换"></div>
+  <noscript><img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换"></noscript>
+  <figcaption>图 3-3　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
+</figure>
 
-        
-因为它满足两条性质：可加性 f(x+y)=f(x)+f(y)，齐次性 f(ax)=a·f(x)。直观上说：变换前是直线，变换后还是直线；原点变换后还是原点。矩阵乘法天然满足这两条性质，所以叫线性变换。
+行列式 det = 2×3 = 6，正好等于面积放大倍数。三个推论要记住：det 大于 1 是放大，0 到 1 之间是缩小；det 小于 0 表示翻转（像照镜子，方向反了）；det 等于 0 表示平面被压成一条线——信息丢了，变换不可逆。
 
-        
+图里的圆点标出每个形状的顶点；几个形状共用同一个顶点（例如原点）时，圆点按形状颜色分成几瓣，表示它们都经过该点，不会被最后画的形状盖住。
+
+#### 三种基本动作，拼出所有线性变换
+
+2×2 矩阵看起来花样很多，但基本动作只有三种：
+
+- **缩放** [[2,0],[0,3]]：两个方向各按倍数拉。面积变，长宽比也变。
+- **剪切** [[1,k],[0,1]]：把上面推斜。面积不变，长度和角度变。
+- **旋转** [[cosθ,−sinθ],[sinθ,cosθ]]：只转方向。长度、面积、夹角都不变。
+
+<figure class="chart-figure" data-chart="linear-transform-zoo" data-fallback="../diagrams/linear-transform-zoo.svg">
+  <div class="chart-stage" role="img" aria-label="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></div>
+  <noscript><img src="../diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></noscript>
+  <figcaption>图 3-4　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
+</figure>
+
+三者的共同点是：网格线还是直线，还是等距平行。任何 2×2 矩阵都可以看成这三种动作的某种组合（严格说法是奇异值分解，入门不必展开）。所以「矩阵能干什么」这个问题，答案就是「缩放、剪切、旋转，以及它们的叠加」。
+
+#### 为什么叫「线性」：加法顺序可以换
+
+定义只有两条：可加性 f(x+y)=f(x)+f(y)，齐次性 f(ax)=a·f(x)。说白了：先把两个向量加起来再变换，和先分别变换再相加，结果必须一样；把向量拉长 3 倍再变换，和变换后再拉长 3 倍，也必须一样。
+
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="可加性示意：剪切矩阵 M 把 a 与 b 分别变换后再相加，正好落在 a+b 变换后的位置">
+  <title>可加性：M(a+b) = Ma + Mb</title>
+  <style>
+    @keyframes lx-green { from { stroke: #6EE7B7; } to { stroke: #059669; } }
+    @keyframes lx-blue { from { stroke: #93C5FD; } to { stroke: #2563EB; } }
+    @keyframes lx-purple { from { stroke: #C4B5FD; } to { stroke: #7C3AED; } }
+    @keyframes lxf-green { from { fill: #6EE7B7; } to { fill: #059669; } }
+    @keyframes lxf-blue { from { fill: #93C5FD; } to { fill: #2563EB; } }
+    @keyframes lxf-purple { from { fill: #C4B5FD; } to { fill: #7C3AED; } }
+    .lx-a { animation: lx-green 0.5s ease-out 0.3s 1 both; }
+    .lx-ah { animation: lxf-green 0.5s ease-out 0.3s 1 both; }
+    .lx-b { animation: lx-blue 0.5s ease-out 1.1s 1 both; }
+    .lx-bh { animation: lxf-blue 0.5s ease-out 1.1s 1 both; }
+    .lx-c { animation: lx-purple 0.5s ease-out 1.9s 1 both; }
+    .lx-ch { animation: lxf-purple 0.5s ease-out 1.9s 1 both; }
+    @media (prefers-reduced-motion: reduce) {
+      .lx-a, .lx-ah, .lx-b, .lx-bh, .lx-c, .lx-ch { animation: none; }
+    }
+  </style>
+  <defs>
+    <marker id="lx-axis" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#94A3B8"/></marker>
+  </defs>
+  <text x="450" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">为什么叫线性：先加再变换 = 先变换再加</text>
+  <text x="450" y="62" text-anchor="middle" font-size="12" fill="#5A6172">取剪切矩阵 M = [[1,1],[0,1]]，a = (1,0)，b = (0,1)，则 a+b = (1,1)</text>
+  <text x="290" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">变换前</text>
+  <text x="690" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">变换后：M 作用在同一个平面上</text>
+  <g stroke="#E5E7EB" stroke-width="1">
+    <line x1="130" y1="210" x2="130" y2="440"/>
+    <line x1="200" y1="210" x2="200" y2="440"/>
+    <line x1="270" y1="210" x2="270" y2="440"/>
+    <line x1="340" y1="210" x2="340" y2="440"/>
+    <line x1="410" y1="210" x2="410" y2="440"/>
+    <line x1="130" y1="230" x2="410" y2="230"/>
+    <line x1="130" y1="300" x2="410" y2="300"/>
+    <line x1="130" y1="370" x2="410" y2="370"/>
+    <line x1="130" y1="440" x2="410" y2="440"/>
+    <line x1="530" y1="210" x2="530" y2="440"/>
+    <line x1="600" y1="210" x2="600" y2="440"/>
+    <line x1="670" y1="210" x2="670" y2="440"/>
+    <line x1="740" y1="210" x2="740" y2="440"/>
+    <line x1="810" y1="210" x2="810" y2="440"/>
+    <line x1="530" y1="230" x2="810" y2="230"/>
+    <line x1="530" y1="300" x2="810" y2="300"/>
+    <line x1="530" y1="370" x2="810" y2="370"/>
+    <line x1="530" y1="440" x2="810" y2="440"/>
+  </g>
+  <line x1="130" y1="370" x2="430" y2="370" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="200" y1="440" x2="200" y2="200" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="530" y1="370" x2="830" y2="370" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="600" y1="440" x2="600" y2="200" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="270" y1="370" x2="270" y2="300" stroke="#93C5FD" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="200" y1="300" x2="270" y2="300" stroke="#6EE7B7" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="670" y1="370" x2="740" y2="300" stroke="#93C5FD" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="670" y1="300" x2="740" y2="300" stroke="#6EE7B7" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="200" y1="370" x2="268" y2="370" stroke="#059669" stroke-width="2.5"/>
+  <polygon points="270,370 260,365.5 260,374.5" fill="#059669"/>
+  <line x1="200" y1="370" x2="200" y2="302" stroke="#2563EB" stroke-width="2.5"/>
+  <polygon points="200,300 195.5,310 204.5,310" fill="#2563EB"/>
+  <line x1="200" y1="370" x2="268" y2="302" stroke="#7C3AED" stroke-width="3"/>
+  <polygon points="270,300 266.2,310.2 259.8,303.8" fill="#7C3AED"/>
+  <line class="lx-a" x1="600" y1="370" x2="668" y2="370" stroke="#059669" stroke-width="2.5"/>
+  <polygon class="lx-ah" points="670,370 660,365.5 660,374.5" fill="#059669"/>
+  <line class="lx-b" x1="600" y1="370" x2="668" y2="302" stroke="#2563EB" stroke-width="2.5"/>
+  <polygon class="lx-bh" points="670,300 666.2,310.2 659.8,303.8" fill="#2563EB"/>
+  <line class="lx-c" x1="600" y1="370" x2="737" y2="301.5" stroke="#7C3AED" stroke-width="3"/>
+  <polygon class="lx-ch" points="740,300 733.1,308.5 729.1,300.5" fill="#7C3AED"/>
+  <text x="276" y="362" font-size="12" fill="#059669">a</text>
+  <text x="192" y="306" text-anchor="end" font-size="12" fill="#2563EB">b</text>
+  <text x="278" y="292" font-size="12" fill="#7C3AED">a+b</text>
+  <text x="676" y="362" font-size="12" fill="#059669">Ma</text>
+  <text x="676" y="292" font-size="12" fill="#2563EB">Mb</text>
+  <text x="748" y="292" font-size="12" fill="#7C3AED">M(a+b)</text>
+  <text x="450" y="458" text-anchor="middle" font-size="13" fill="#1A1F2E">两条边的和落在同一个点上：Ma + Mb = (1,0) + (1,1) = (2,1) = M(a+b)</text>
+</svg>
+<p class="figure-caption"><strong>图 3-5</strong> 可加性演示：右侧依次点亮 Ma、Mb 与 M(a+b)，蓝色与绿色的终点相加，正好落在紫色箭头的终点——先加后变换与先变换后相加是同一个点。</p>
+</div>
+
+用图里的数字验证。取 M = [[1,1],[0,1]]（剪切），a = (1,0)，b = (0,1)：a+b = (1,1)；Ma = (1,0)，Mb = (1,1)，M(a+b) = (2,1)，而 Ma+Mb = (1,0)+(1,1) = (2,1)，两边相等。
+
+几何上有三个等价说法：原点不动（f(0)=0）；直线变换后还是直线（不会弯）；等距的点变换后仍然等距（中点还是中点）。要注意「画出来是直线」不等于「线性」——线性说的是保持加法与数乘这两条运算。
+
+偏置一加，原点就被挪走了：f(0)=b≠0，可加性立刻失效。所以 `W @ x + b` 是仿射变换，严格线性只属于 `W @ x`。
+
+#### 叠两层，还是一个矩阵
+
+一层是 W₁x，两层就是 W₂(W₁x) = (W₂W₁)x。括号可以挪，因为矩阵乘法满足结合律：两个线性变换的复合，仍然是一个矩阵。下面的图里先剪切再缩放，效果与复合矩阵 [[2,2],[0,3]] 一步到位完全一致。
+
+<figure class="chart-figure" data-chart="two-linear-layers" data-fallback="../diagrams/two-linear-layers.svg">
+  <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
+  <noscript><img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
+  <figcaption>图 3-6　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
+</figure>
+
+这正是深度必须靠非线性撑起来的原因：只堆线性层，参数量涨了、表达能力没涨，整个网络仍然等价于一个矩阵。中间插入激活函数（<a href="ch7.html">第 7 章 激活函数</a>），才能把一条直线折成任意曲线。
+
 ## 总结
 
         
@@ -287,15 +401,7 @@ y_manual = x @ linear.weight.T + linear.bias  # 批量写法，等价于 linear(
 `@` 是矩阵乘法的简写。缩放矩阵 `[[2,0],[0,3]]` 把点 `[1,1]` 变成 `[2,3]`；神经网络每一层是 `激活(x @ W.T + b)`，其中 `W` 按 `(out, in)` 存储。单个样本用列向量写就是 `W @ x + b`，两种写法描述的是同一组加权和。
 
 <div class="code-ref">对应代码：labs/02_matrix.py</div>
-<figure class="chart-figure" data-chart="matrix-transform" data-fallback="../diagrams/matrix-transform.svg">
-  <div class="chart-stage" role="img" aria-label="矩阵作为线性变换"></div>
-  <noscript><img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换"></noscript>
-  <figcaption>图 3-3　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
-</figure>
 
-图中的小圆点标出每个形状的顶点；当几个形状共用同一个顶点（例如原点）时，圆点按形状颜色分成几瓣，表示它们都经过该点，不会被最后画的形状盖住。
-
-      
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 ```text
@@ -303,17 +409,6 @@ uv run python labs/02_matrix.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察缩放矩阵和旋转矩阵如何作用于同一个点，以及 1×4 输入怎样经过 4×3 权重变成 1×3 输出。</p>
         </div>
-<figure class="chart-figure" data-chart="linear-transform-zoo" data-fallback="../diagrams/linear-transform-zoo.svg">
-  <div class="chart-stage" role="img" aria-label="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></div>
-  <noscript><img src="../diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></noscript>
-  <figcaption>图 3-4　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
-</figure>
-
-<figure class="chart-figure" data-chart="two-linear-layers" data-fallback="../diagrams/two-linear-layers.svg">
-  <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
-  <noscript><img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
-  <figcaption>图 3-5　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
-</figure>
 
 ## 常见错误
 
