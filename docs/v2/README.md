@@ -195,7 +195,7 @@ PyTorch（约 1.5GB 常驻）。24 个 worker 会把内存打满，表现为
 
 站点版本保存在 `docs/v2/VERSION`，格式 `X.Y.Z`；V2 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V2 文档/站点版本，当前 `2.0.8`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。教程修订稳定后按 patch 递增（本轮目标 `2.0.8`）。
+- **教程版**：V2 文档/站点版本，当前 `2.0.9`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。教程修订稳定后按 patch 递增（本轮目标 `2.0.9`）。
 - **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.128`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v2/VERSION`；两者独立演进。
 

@@ -609,6 +609,9 @@
         if (annotation.tone === "warn") {
           bubble.classList.add("is-warn");
         }
+        if (annotation.isPoint) {
+          bubble.classList.add("is-point");
+        }
         rail.appendChild(bubble);
         callouts[annotation.id] = bubble;
       }
@@ -693,7 +696,7 @@
           if (projected.z <= 1) {
             pushCallout(
               entries,
-              { id: activeTarget.id, label: activeTarget.label, tone: "default" },
+              { id: activeTarget.id, label: activeTarget.label, tone: "default", isPoint: true },
               (projected.x * 0.5 + 0.5) * plotWidth(),
               plotTop() + (-projected.y * 0.5 + 0.5) * plotHeight()
             );

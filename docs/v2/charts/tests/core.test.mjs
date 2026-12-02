@@ -53,7 +53,7 @@ const AXES_3D = {
   z: { label: "水生", min: 0, max: 1 },
 };
 
-test("formatPointTooltip 用点标签和三个轴生成提示", () => {
+test("formatPointTooltip 三维用「名称 / 轴 = 值」多行面板", () => {
   const mark = {
     id: "animals",
     type: "point3",
@@ -62,7 +62,25 @@ test("formatPointTooltip 用点标签和三个轴生成提示", () => {
   };
   assert.equal(
     Core.formatPointTooltip(mark, mark.points[0], 0, AXES_3D, "3d"),
-    "猫：大小 0.25 · 凶猛 0.2 · 水生 0"
+    "猫\n大小 = 0.25\n凶猛 = 0.2\n水生 = 0"
+  );
+});
+
+test("formatPointTooltip 轴名自带数字时用等号分开", () => {
+  const mark = {
+    id: "one-hot",
+    type: "point3",
+    label: "one-hot",
+    points: [[1, 0, 0, "猫 · one-hot"]],
+  };
+  const axes = {
+    x: { label: "维度 1" },
+    y: { label: "维度 2" },
+    z: { label: "维度 3" },
+  };
+  assert.equal(
+    Core.formatPointTooltip(mark, mark.points[0], 0, axes, "3d"),
+    "猫 · one-hot\n维度 1 = 1\n维度 2 = 0\n维度 3 = 0"
   );
 });
 
@@ -76,7 +94,7 @@ test("formatPointTooltip 无点标签时用系列名和序号", () => {
   const axes = { x: { label: "学习率" }, y: { label: "loss" } };
   assert.equal(
     Core.formatPointTooltip(mark, mark.points[1], 1, axes, "2d"),
-    "lr=0.1 #2：学习率 0.1 · loss 3"
+    "lr=0.1 #2：学习率=0.1，loss=3"
   );
 });
 
@@ -94,7 +112,7 @@ test("formatPointTooltip 单点系列不追加序号", () => {
   };
   assert.equal(
     Core.formatPointTooltip(mark, mark.points[0], 0, axes, "3d"),
-    "起点：x 9 · y 1 · z 50.5"
+    "起点\nx = 9\ny = 1\nz = 50.5"
   );
 });
 
@@ -111,7 +129,7 @@ test("formatPointTooltip 分类轴映射为类目文字", () => {
   };
   assert.equal(
     Core.formatPointTooltip(mark, mark.points[0], 0, axes, "2d"),
-    "样本：水果 苹果 · 分数 0.9"
+    "样本：水果=苹果，分数=0.9"
   );
 });
 

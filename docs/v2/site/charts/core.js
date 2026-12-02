@@ -131,12 +131,20 @@
 
   function formatPointTooltip(mark, point, index, axes, dim) {
     var names = dim === "3d" ? ["x", "y", "z"] : ["x", "y"];
-    var parts = [];
+    var rows = [];
     for (var i = 0; i < names.length; i += 1) {
       var axis = axes[names[i]];
-      parts.push(axis.label + " " + axisTooltipValue(axis, point[i]));
+      /* 轴名与数值之间必须有分隔符：只留空格时，「维度 1 1」这种轴名自带
+         数字的提示会读成两个数字。2D 浮动提示放不下多行，用
+         「轴=值，轴=值」；3D 底部提示条有固定条带，改成一行一个轴，
+         所有 3D 图共用同一套「名称 / 轴 = 值」面板。 */
+      rows.push(axis.label + (dim === "3d" ? " = " : "=") + axisTooltipValue(axis, point[i]));
     }
-    return pointLabelOf(mark, point, index, dim) + "：" + parts.join(" · ");
+    var label = pointLabelOf(mark, point, index, dim);
+    if (dim === "3d") {
+      return label + "\n" + rows.join("\n");
+    }
+    return label + "：" + rows.join("，");
   }
 
   function pointMarkIsInteractive(mark) {
