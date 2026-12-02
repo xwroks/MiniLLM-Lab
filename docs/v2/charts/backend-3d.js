@@ -354,7 +354,7 @@
         if (screen.z <= 1) {
           var ring = el(
             "span",
-            "chart-annotation-ring" + (annotation.tone === "warn" ? " is-warn" : "")
+            "chart-annotation-ring is-3d" + (annotation.tone === "warn" ? " is-warn" : "")
           );
           ring.style.left = screen.x + "px";
           ring.style.top = screen.y + "px";
@@ -1205,7 +1205,7 @@
     }
 
     function hitTarget(event) {
-      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event));
+      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event), 10);
     }
 
     /* 点击与拖拽的判定阈值（CSS 像素）。 */

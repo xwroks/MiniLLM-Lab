@@ -203,8 +203,18 @@
     };
   }
 
-  function resolveTarget(annotationHit, annotationsById, pointHit) {
+  function resolveTarget(annotationHit, annotationsById, pointHit, pointCoreRadius) {
     if (annotationHit && annotationsById[annotationHit.id]) {
+      /* 注解环套在数据点上时，环心与球心重合。给球心留一小块「核心区」：
+         点在核心区内一律算点数据，避免点球心却弹出注解说明；核心区外
+         仍按原来的距离规则，点注解环边缘即可看注解。 */
+      if (
+        pointHit
+        && typeof pointCoreRadius === "number"
+        && pointHit.distance <= pointCoreRadius
+      ) {
+        return pointTarget(pointHit.target);
+      }
       if (!pointHit || annotationHit.distance <= pointHit.distance) {
         return annotationTarget(annotationsById[annotationHit.id]);
       }

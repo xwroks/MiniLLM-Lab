@@ -268,6 +268,29 @@ test("resolveTarget 取距离更近的目标，等距时注解优先", () => {
   assert.equal(Core.resolveTarget(null, annotations, null), null);
 });
 
+test("resolveTarget 在球心核心区内优先数据点", () => {
+  const annotations = { a: { id: "a", label: "注解 A" } };
+  const point = { key: "point:x:0", label: "点 B" };
+  assert.equal(
+    Core.resolveTarget(
+      { id: "a", distance: 3 },
+      annotations,
+      { target: point, distance: 3 },
+      8
+    ).kind,
+    "point"
+  );
+  assert.equal(
+    Core.resolveTarget(
+      { id: "a", distance: 9 },
+      annotations,
+      { target: point, distance: 9 },
+      8
+    ).kind,
+    "annotation"
+  );
+});
+
 const VALID_SPEC = {
   dim: "2d",
   data: "loss-curves",

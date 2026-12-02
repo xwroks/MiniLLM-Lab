@@ -1139,7 +1139,7 @@
     }
 
     function hitTarget(event) {
-      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event));
+      return core.resolveTarget(hitAnnotation(event), annotationsById, hitPoint(event), 8);
     }
 
     /* 点击与拖拽的判定阈值（CSS 像素）。 */
