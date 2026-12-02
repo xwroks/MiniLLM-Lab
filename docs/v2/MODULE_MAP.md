@@ -3,7 +3,7 @@
 > 本文件由 `scripts/generate_module_map.py` 从代码生成，请勿手工编辑。
 > 它回答两个问题：**这个文件是干什么的**、**去哪一章读它**。
 
-共 105 个模块，其中 104 个已在教程正文中被点名（其余模块的说明见本表「职责」列）。
+共 106 个模块，其中 105 个已在教程正文中被点名（其余模块的说明见本表「职责」列）。
 
 ## core（底层：配置 / 硬件 / 输出）
 
@@ -79,7 +79,8 @@
 | `llm_lab/console/workers/train.py` | 124 | 训练任务到统一训练核心的轻量适配器 | 46 · 控制面 |
 | `llm_lab/data/__init__.py` | 32 | 数据清单与 Dataset；重型 Torch Dataset 按需加载 | 39 · 架构与分层 |
 | `llm_lab/data/batching.py` | 130 | 确定性、可恢复的局部长度分桶 | 41 · 数据管线 |
-| `llm_lab/data/convert.py` | 744 | 把常见 JSONL / JSON / Parquet 数据转换成 MiniLLM-Lab 的训练格式 | 41 · 数据管线 |
+| `llm_lab/data/convert.py` | 402 | 把常见 JSONL / JSON / Parquet 数据转换成 MiniLLM-Lab 的训练格式 | 41 · 数据管线 |
+| `llm_lab/data/convert_records.py` | 382 | 转换器的记录规范化层：字段映射、角色归一与阶段格式校验 | 41 · 数据管线 |
 | `llm_lab/data/datasets.py` | 276 | 基于 memmap 的训练数据集 | 41 · 数据管线 |
 | `llm_lab/data/manifest.py` | 93 | 版本化预处理数据清单 | 41 · 数据管线 |
 | `llm_lab/data/prepare.py` | 1050 | 数据预处理模块 | 18 · 分词器与词表 |
