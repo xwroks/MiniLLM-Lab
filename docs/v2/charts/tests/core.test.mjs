@@ -94,7 +94,7 @@ test("formatPointTooltip 无点标签时用系列名和序号", () => {
   const axes = { x: { label: "学习率" }, y: { label: "loss" } };
   assert.equal(
     Core.formatPointTooltip(mark, mark.points[1], 1, axes, "2d"),
-    "lr=0.1 #2：学习率=0.1，loss=3"
+    "lr=0.1 #2\n学习率 = 0.1\nloss = 3"
   );
 });
 
@@ -129,7 +129,7 @@ test("formatPointTooltip 分类轴映射为类目文字", () => {
   };
   assert.equal(
     Core.formatPointTooltip(mark, mark.points[0], 0, axes, "2d"),
-    "样本：水果=苹果，分数=0.9"
+    "样本\n水果 = 苹果\n分数 = 0.9"
   );
 });
 

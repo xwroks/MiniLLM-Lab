@@ -147,6 +147,9 @@
           if (item.annotation.tone === "warn") {
             bubble.classList.add("is-warn");
           }
+          if (item.annotation.isPoint) {
+            bubble.classList.add("is-point");
+          }
           rail.appendChild(bubble);
           callouts[item.annotation.id] = bubble;
         }
@@ -984,6 +987,7 @@
               id: activeTarget.id,
               label: activeTarget.label,
               tone: "default",
+              isPoint: true,
             },
             px: pointTarget.x,
             py: pointTarget.y,
