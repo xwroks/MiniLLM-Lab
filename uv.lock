@@ -1090,7 +1090,7 @@ wheels = [
 
 [[package]]
 name = "minillm-lab"
-version = "1.26.127"
+version = "1.26.128"
 source = { editable = "." }
 dependencies = [
     { name = "accelerate" },

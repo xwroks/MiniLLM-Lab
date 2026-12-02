@@ -29,11 +29,13 @@ def tracked_files(suffix: str) -> list[Path]:
     return files
 
 
-def test_license_file_exists_and_declares_mit():
+def test_license_file_exists_and_declares_busl():
     license_file = ROOT / "LICENSE"
     assert license_file.is_file(), "仓库缺少 LICENSE 文件"
     text = license_file.read_text(encoding="utf-8")
-    assert "MIT License" in text, "LICENSE 未声明 MIT"
+    assert "Business Source License 1.1" in text, "LICENSE 未声明 Business Source License 1.1"
+    assert "Change License:       MIT License" in text, "LICENSE 未声明转换许可证为 MIT"
+    assert "Change Date:          2030-12-02" in text, "LICENSE 未声明转换日期"
 
 
 def test_editorconfig_exists_and_covers_key_types():
@@ -56,7 +58,7 @@ def test_pyproject_declares_packaging_metadata():
     license_value = project.get("license")
     if isinstance(license_value, dict):
         license_value = license_value.get("text")
-    assert license_value == "MIT", f"pyproject 许可证应为 MIT，实际 {license_value!r}"
+    assert license_value == "BUSL-1.1", f"pyproject 许可证应为 BUSL-1.1，实际 {license_value!r}"
 
     assert project.get("authors"), "pyproject 未声明作者"
     assert project.get("classifiers"), "pyproject 未声明 classifiers"

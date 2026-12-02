@@ -4,7 +4,7 @@
 
 - Python 依赖（PyTorch、FastAPI、Pydantic 等）由包管理器在安装时单独获取，其许可证随各自的发行版提供。
 - 完整的开源项目清单与用途说明见 [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md)。
-- 本项目自身代码以 MIT License 发布，见 [`LICENSE`](../LICENSE)。
+- 本项目自身代码采用 Business Source License 1.1（BUSL-1.1）许可，见 [`LICENSE`](../LICENSE)。
 
 ## 一、随包分发的组件
 

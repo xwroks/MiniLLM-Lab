@@ -137,7 +137,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.4 / 代码版 1.26.127）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.4 / 代码版 1.26.128）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。
@@ -328,7 +328,13 @@ MiniLLM-Lab/
 
 ## 📄 License
 
-MIT
+本项目采用 **Business Source License 1.1**（BSL 1.1，SPDX: `BUSL-1.1`），完整条款见根目录 [LICENSE](LICENSE)。
+
+- **非生产用途**：允许复制、修改、创作衍生作品、再分发与非生产使用。
+- **附加使用授权**：允许个人学习、学校教学与非商业研究的生产使用；商业产品或服务中的生产使用需获得单独授权。
+- **自动转换**：**2030-12-02** 起，本许可下的版本自动转为 [MIT License](https://opensource.org/license/mit)。
+
+商业授权与替代授权安排请联系项目作者。
 
 第三方组件与致谢：
 
