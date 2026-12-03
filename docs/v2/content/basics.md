@@ -4,10 +4,10 @@ order: 48
 number: '48'
 section: 基础补强
 title: 基础卷
-subtitle: 从向量到语言模型的 10 节补课
+subtitle: 从向量到语言模型的 12 节补课
 level: 选读
 path: 先修
-duration: 120
+duration: 150
 archetype: basics
 format: markdown
 prereq: []
@@ -45,13 +45,13 @@ labs:
 <section class="chapter" id="basic0">
     <div class="chapter-header">
       <span class="chapter-num">基础卷 · 选读补课</span>
-      <h2>从向量到语言模型：10 节补课（选读）</h2>
+      <h2>从向量到语言模型：12 节补课（选读）</h2>
     </div>
-    <p><strong>这不是习题集</strong>，而是给基础薄弱读者的 10 节补课。主线读得动，可以直接从
+    <p><strong>这不是习题集</strong>，而是给基础薄弱读者的 12 节补课。主线读得动，可以直接从
       <a href="ch0.html#ch0">第 0 章</a>开始；如果读到向量、矩阵、梯度、神经网络时卡住，再回到这里按需补课。
       它和主线第 2–17 章内容对应，不要求按顺序全部学完。</p>
     <div class="callout callout-tip">
-      <div class="callout-title">怎么用这 10 节</div>
+      <div class="callout-title">怎么用这 12 节</div>
       <p style="margin:0 0 8px">每节先读 3–5 分钟，再运行对应 lab；遇到公式就跟着手算一遍。
         小测答案折叠在题目下方，先自己写再展开。</p>
       <ol style="margin:0;padding-left:22px;line-height:1.9">
@@ -65,6 +65,8 @@ labs:
         <li><a href="#basic8">损失函数与反向传播</a></li>
         <li><a href="#basic9">训练循环</a></li>
         <li><a href="#basic10">语言模型三级跳</a></li>
+        <li><a href="#basic11">对数与指数：loss 里的 log 从哪来</a></li>
+        <li><a href="#basic12">命令行与 Python：第一次运行不慌</a></li>
       </ol>
     </div>
   </section>
@@ -246,9 +248,54 @@ uv run python labs/12_rnn_lstm.py</code></pre></div>
     </div>
   </section>
 
+<section class="chapter" id="basic11">
+    <div class="chapter-header"><span class="chapter-num">基础 11</span><h2>对数与指数：loss 里的 log 从哪来</h2></div>
+    <p><strong>开场问题：</strong>模型给正确答案 0.2 的概率，为什么 loss 是 1.61，而不是 0.8？</p>
+    <p><strong>30 秒直觉：</strong>概率越接近 0，惩罚应该涨得越快。log 正好有这种“越靠近 0，跌得越狠”的形状。</p>
+    <p>对数是指数的逆运算：<span class="inline-code">log(1)=0</span>、<span class="inline-code">log(0.5)≈−0.693</span>、
+      <span class="inline-code">log(0.2)≈−1.609</span>。交叉熵取负号，把负值翻成正的损失：
+      <span class="inline-code">loss = −log(p)</span>。</p>
+    <p><strong>算一遍：</strong>p=0.9 → loss≈0.105；p=0.5 → 0.693；p=0.2 → 1.609；p=0.01 → 4.605。
+      概率从 0.9 掉到 0.2，loss 从 0.1 涨到 1.6，涨了约 15 倍。</p>
+    <div class="code-block"><pre><code>uv run python labs/04_probability.py</code></pre></div>
+    <p><strong>你应该看到：</strong>脚本打印不同概率对应的交叉熵；概率越低，loss 越大，且不是直线增长。</p>
+    <p><strong>常见误会：</strong>“loss 是错误率”。不是。loss 是模型给正确答案的概率取负对数；概率 0.2 的 loss 1.61，
+      并不表示“80% 的样本错了”。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>模型给正确答案的概率从 0.5 提到 0.9，loss 降低多少？</li></ol>
+      <details><summary>参考答案</summary><p>−log(0.5)≈0.693，−log(0.9)≈0.105，降低约 0.588。</p></details>
+    </div>
+  </section>
+
+<section class="chapter" id="basic12">
+    <div class="chapter-header"><span class="chapter-num">基础 12</span><h2>命令行与 Python：第一次运行不慌</h2></div>
+    <p><strong>开场问题：</strong>教程里的命令看起来像天书，敲错一个字符就报错，怎么开始？</p>
+    <p><strong>30 秒直觉：</strong>命令行就是“用文字告诉电脑进哪个文件夹、运行哪个文件”。先认三件事：当前目录、命令、参数。</p>
+    <p>在项目根目录打开终端，先确认位置：</p>
+    <div class="code-block"><pre><code>pwd
+ls</code></pre></div>
+    <p><strong>你应该看到：</strong>`pwd` 打印以 `MiniLLM-Lab` 结尾的路径；`ls` 列出 `labs/`、`docs/`、`pyproject.toml`。
+      Windows 命令提示符里等价的是 `cd` 和 `dir`。</p>
+    <p>运行一个最小 Python 文件：</p>
+    <div class="code-block"><pre><code>uv run python labs/01_vector.py</code></pre></div>
+    <p><strong>你应该看到：</strong>终端先打印“猫–老虎”和“猫–金鱼”的相似度，最后以退出码 0 结束。
+      没有看到数字、只看到红色报错，就先读最后一行：`ModuleNotFoundError` 多半是没在项目根目录；
+      `command not found` 多半是 `uv` 没装好。</p>
+    <p>Python 最小语法只看三行：变量、列表、循环。</p>
+    <div class="code-block"><pre><code>scores = [0.9, 0.1, 0.8]
+total = sum(scores)
+for s in scores:
+    print(s, s / total)</code></pre></div>
+    <p><strong>你应该看到：</strong>三行小数，每行是“原分数 + 它占三数之和的比例”。</p>
+    <div class="think-box"><div class="think-box-title">小测</div>
+      <ol><li>命令报 `No such file or directory`，第一步先检查什么？</li></ol>
+      <details><summary>参考答案</summary><p>先检查当前目录是不是项目根目录，再看文件名和相对路径是否拼错。</p></details>
+    </div>
+  </section>
+
 ## 总结
 
-这 10 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型”的顺序，把主线教程默认你已具备的数学与训练直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
+这 12 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型 → 对数 → 命令行”的顺序，把主线教程默认你已具备的数学与操作直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
 
 <figure class="chart-figure" data-chart="gradient-accumulation" data-fallback="../diagrams/gradient-accumulation.svg">
   <div class="chart-stage" role="img" aria-label="梯度累积：4 个 micro-batch 累加后统一 step；lab 里 micro=1、等效 batch=4"></div>

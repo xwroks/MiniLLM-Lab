@@ -13,7 +13,7 @@
 <body data-chapter="ch21">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -263,7 +263,7 @@
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch41.html">第 45 章：推理服务</a>、<a href="ch42.html">第 46 章：控制面</a>。</p>
 </div>
-<h2>总结</h2>
+## 总结
 <p>从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。</p>
 <div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、llm_lab/api/server.py</div>
 <figure style="margin:24px 0;text-align:center">
@@ -288,6 +288,31 @@ uv run python labs/21_sparse_attention.py</code></pre>
   <noscript><img src="diagrams/kv-cache-growth.svg" alt="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></noscript>
   <figcaption>图 25-2　KV Cache 随生成步数线性增长：假设 batch=1、8 层、4 个 KV 头、head_dim=64、fp16（每元素 2 字节），每 token 8192 字节；512 个 token 时 4 MiB。这是单样本缓存，不含权重与激活。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">at_full</th><td>4</td></tr><tr><th scope="row">bytes_per_token</th><td>8192</td></tr><tr><th scope="row">head_dim</th><td>64</td></tr><tr><th scope="row">hidden_size</th><td>512</td></tr><tr><th scope="row">max_seq_len</th><td>512</td></tr><tr><th scope="row">num_kv_heads</th><td>4</td></tr><tr><th scope="row">num_layers</th><td>8</td></tr></tbody></table><table><caption>curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>32</td><td>0.25</td></tr><tr><td>64</td><td>0.5</td></tr><tr><td>96</td><td>0.75</td></tr><tr><td>128</td><td>1</td></tr><tr><td>160</td><td>1.25</td></tr><tr><td>192</td><td>1.5</td></tr><tr><td>224</td><td>1.75</td></tr><tr><td>256</td><td>2</td></tr><tr><td>288</td><td>2.25</td></tr><tr><td>320</td><td>2.5</td></tr><tr><td>352</td><td>2.75</td></tr><tr><td>384</td><td>3</td></tr><tr><td>416</td><td>3.25</td></tr><tr><td>448</td><td>3.5</td></tr><tr><td>480</td><td>3.75</td></tr><tr><td>512</td><td>4</td></tr></tbody></table></details></figure>
+把本章主线压缩成四步（图 25-3）：**请求进入 → 前向计算 → 采样输出 → 返回响应**。
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：请求→前向→采样→返回">
+  <title>本章主线：请求进入 → 前向计算 → 采样输出 → 返回响应</title>
+  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：请求→前向→采样→返回</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">请求进入</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr25)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">前向计算</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr25)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">采样输出</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr25)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">返回响应</text>
+  <defs><marker id="arr25" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+</svg>
+<p class="figure-caption"><strong>图 25-3</strong> 本章主线回顾：请求→前向→采样→返回。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
+</div>
 <h2>常见错误</h2>
 <ul>
 <li><strong>把 <code>finish_reason=length</code> 当成正常结束</strong>。回答其实被截断了，前端却当完整答案展示，用户会以为模型说完了。</li>

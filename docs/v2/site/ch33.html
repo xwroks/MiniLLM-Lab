@@ -13,7 +13,7 @@
 <body data-chapter="ch33">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -418,6 +418,31 @@
 </ul>
 <h2>总结</h2>
 <p>Capstone 把前面几章从“知识点”变成“系统”：检索决定证据，工具扩展能力，护栏限制破坏，评估负责定位。系统的质量不由最强的那一环决定，而由最弱的那一环和它们之间的接口决定。先把链路、trace 和分层验收跑通，再逐段替换成真实模型与向量库，才是可控的工程路径。</p>
+<p>把本章主线压缩成四步（图 37-3）：<strong>需求边界 → 检索工具 → 护栏校验 → 评估上线</strong>。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：需求→工具→护栏→评估">
+  <title>本章主线：需求边界 → 检索工具 → 护栏校验 → 评估上线</title>
+  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：需求→工具→护栏→评估</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">需求边界</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr37)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">检索工具</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr37)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">护栏校验</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr37)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">评估上线</text>
+  <defs><marker id="arr37" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+</svg>
+<p class="figure-caption"><strong>图 37-3</strong> 本章主线回顾：需求→工具→护栏→评估。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
+</div>
 <h2>常见错误</h2>
 <ul>
 <li><strong>只做单点演示，不做端到端</strong>。每个模块单独看都对，拼起来路由冲突、引用错位，问题只在链路里暴露。</li>

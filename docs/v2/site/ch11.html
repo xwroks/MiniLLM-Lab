@@ -13,7 +13,7 @@
 <body data-chapter="ch11">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -174,6 +174,31 @@
   <noscript><img src="diagrams/ngram-smoothing.svg" alt="原始概率与加一平滑后的候选词概率柱状图"></noscript>
   <figcaption>图 12-2　加一平滑：给没见过的组合一个非零概率（「梨」从 0 涨到 0.1111），代价是压低见过的组合（「吃」从 0.6667 降到 0.3333）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">vocab_size</th><td>6</td></tr></tbody></table></details></figure>
+<p>把本章主线压缩成四步（图 12-3）：<strong>统计语料 → 条件概率 → 平滑兜底 → 逐步生成</strong>。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：语料→概率→平滑→生成">
+  <title>本章主线：统计语料 → 条件概率 → 平滑兜底 → 逐步生成</title>
+  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：语料→概率→平滑→生成</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">统计语料</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr12)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">条件概率</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr12)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">平滑兜底</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr12)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">逐步生成</text>
+  <defs><marker id="arr12" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+</svg>
+<p class="figure-caption"><strong>图 12-3</strong> 本章主线回顾：语料→概率→平滑→生成。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
+</div>
 <h2>常见错误</h2>
 <ul>
 <li><strong>不做平滑</strong>。没见过的组合概率为 0，整句概率乘起来也是 0，困惑度直接爆炸。</li>

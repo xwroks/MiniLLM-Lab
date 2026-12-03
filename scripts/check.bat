@@ -35,7 +35,7 @@ if not exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
 )
 
 set "STEP=1"
-set "TOTAL=12"
+set "TOTAL=13"
 set "SNAPSHOT=%TEMP%\minillm-lab-worktree-%RANDOM%.txt"
 
 echo [STEP %STEP%/%TOTAL%] snapshot worktree state
@@ -98,6 +98,15 @@ if errorlevel 1 exit /b 1
 %UV_CALL% "%UV%" run python scripts\audit\check_names.py
 if errorlevel 1 exit /b 1
 %UV_CALL% "%UV%" run python scripts\audit\check_figures.py
+if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/%TOTAL%] readability and visual coverage audits
+%UV_CALL% "%UV%" run python scripts\audit\check_readability.py --check
+if errorlevel 1 exit /b 1
+%UV_CALL% "%UV%" run python scripts\audit\check_visual_coverage.py --check
+if errorlevel 1 exit /b 1
+%UV_CALL% "%UV%" run python scripts\audit\check_formula_scaffolding.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 

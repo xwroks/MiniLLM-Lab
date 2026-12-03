@@ -346,7 +346,7 @@ posix_run_prepare() {
 }
 
 # ------------------------------------------------------------
-# check：12 步本地门禁
+# check：13 步本地门禁
 # ------------------------------------------------------------
 posix_run_gate() {
     local root=$1 platform=$2 uv_bin snapshot
@@ -364,16 +364,16 @@ posix_run_gate() {
     SNAPSHOT=$snapshot
     trap 'rm -f "$SNAPSHOT"' EXIT
 
-    echo "[1/12] snapshot worktree state"
+    echo "[1/13] snapshot worktree state"
     "$uv_bin" run python scripts/worktree_snapshot.py snapshot "$snapshot"
 
-    echo "[2/12] ruff check"
+    echo "[2/13] ruff check"
     "$uv_bin" run ruff check .
 
-    echo "[3/12] ruff format check"
+    echo "[3/13] ruff format check"
     "$uv_bin" run ruff format --check .
 
-    echo "[4/12] pytest and chart runtime tests"
+    echo "[4/13] pytest and chart runtime tests"
     local pytest_parallel
     pytest_parallel=$("$uv_bin" run python scripts/pytest_workers.py)
     local -a pytest_args
@@ -396,34 +396,39 @@ posix_run_gate() {
         echo "[SKIP] node not found - chart runtime unit tests not run"
     fi
 
-    echo "[5/12] docs link and anchor audit"
+    echo "[5/13] docs link and anchor audit"
     "$uv_bin" run python scripts/audit/check_links.py
 
-    echo "[6/12] docs command audit"
+    echo "[6/13] docs command audit"
     "$uv_bin" run python scripts/audit/check_commands.py
     "$uv_bin" run python scripts/audit/check_names.py
     "$uv_bin" run python scripts/audit/check_figures.py
 
-    echo "[7/12] verify HISTORY anchors from git tags"
+    echo "[7/13] readability and visual coverage audits"
+    "$uv_bin" run python scripts/audit/check_readability.py --check
+    "$uv_bin" run python scripts/audit/check_visual_coverage.py --check
+    "$uv_bin" run python scripts/audit/check_formula_scaffolding.py
+
+    echo "[8/13] verify HISTORY anchors from git tags"
     "$uv_bin" run python docs/v2/sync_history.py --check
 
-    echo "[8/12] regenerate exercise table and module map"
+    echo "[9/13] regenerate exercise table and module map"
     "$uv_bin" run python scripts/generate_exercises.py
     "$uv_bin" run python scripts/generate_module_map.py
 
-    echo "[9/12] rebuild tutorial site (chart data first)"
+    echo "[10/13] rebuild tutorial site (chart data first)"
     if [[ $platform != macos ]]; then
         "$uv_bin" run python scripts/export_chart_data.py
     fi
     "$uv_bin" run python docs/v2/build.py
 
-    echo "[10/12] rebuild build tutorial site"
+    echo "[11/13] rebuild build tutorial site"
     "$uv_bin" run python docs/build/build.py
 
-    echo "[11/12] verify committed site matches sources"
+    echo "[12/13] verify committed site matches sources"
     "$uv_bin" run pytest -q tests/test_v2_tutorial.py
 
-    echo "[12/12] verify worktree is unchanged by the checks"
+    echo "[13/13] verify worktree is unchanged by the checks"
     "$uv_bin" run python scripts/worktree_snapshot.py verify "$snapshot"
 
     echo

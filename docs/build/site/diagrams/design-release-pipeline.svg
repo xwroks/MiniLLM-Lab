@@ -1,5 +1,5 @@
-<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 520" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="发布门禁十二步与五处代码版本位：任一步非零即停止；全部通过后由 bump_code_version.py 扇出到 pyproject.toml、llm_lab 版本、两个 console 文件和 uv.lock；docs/v2/VERSION 独立">
-  <title>发布门禁：十二步与五处代码版本位</title>
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 520" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="发布门禁十三步与五处代码版本位：任一步非零即停止；全部通过后由 bump_code_version.py 扇出到 pyproject.toml、llm_lab 版本、两个 console 文件和 uv.lock；docs/v2/VERSION 独立">
+  <title>发布门禁：十三步与五处代码版本位</title>
   <style>
     .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
     .sub { font-size: 13px; fill: #5A6172; }
@@ -15,47 +15,43 @@
     @keyframes flow { to { stroke-dashoffset: -20; } }
   </style>
   <rect width="1000" height="520" fill="#FAF8F5"/>
-  <text x="30" y="34" class="h">发布门禁：十二步与五处代码版本位</text>
+  <text x="30" y="34" class="h">发布门禁：十三步与五处代码版本位</text>
   <text x="30" y="57" class="sub">任一步非零即停；退出码就是结论。教程版 docs/v2/VERSION 独立，不参与代码版扇出。</text>
-
   <g fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25">
-    <rect x="30" y="80" width="145" height="46" rx="8"/><rect x="191" y="80" width="145" height="46" rx="8"/><rect x="352" y="80" width="145" height="46" rx="8"/>
-    <rect x="513" y="80" width="145" height="46" rx="8"/><rect x="674" y="80" width="145" height="46" rx="8"/><rect x="835" y="80" width="135" height="46" rx="8"/>
-    <rect x="30" y="142" width="145" height="46" rx="8"/><rect x="191" y="142" width="145" height="46" rx="8"/><rect x="352" y="142" width="145" height="46" rx="8"/>
-    <rect x="513" y="142" width="145" height="46" rx="8"/><rect x="674" y="142" width="145" height="46" rx="8"/><rect x="835" y="142" width="135" height="46" rx="8"/>
+    <rect x="30" y="80" width="120" height="46" rx="8"/><rect x="162" y="80" width="120" height="46" rx="8"/><rect x="294" y="80" width="120" height="46" rx="8"/>
+    <rect x="426" y="80" width="120" height="46" rx="8"/><rect x="558" y="80" width="120" height="46" rx="8"/><rect x="690" y="80" width="120" height="46" rx="8"/><rect x="822" y="80" width="120" height="46" rx="8"/>
+    <rect x="110" y="142" width="120" height="46" rx="8"/><rect x="242" y="142" width="120" height="46" rx="8"/><rect x="374" y="142" width="120" height="46" rx="8"/>
+    <rect x="506" y="142" width="120" height="46" rx="8"/><rect x="638" y="142" width="120" height="46" rx="8"/><rect x="770" y="142" width="120" height="46" rx="8"/>
   </g>
   <g>
-    <text x="42" y="99" class="step-num">01</text><text x="42" y="115" class="step-label">工作区快照</text>
-    <text x="203" y="99" class="step-num">02</text><text x="203" y="115" class="step-label">ruff check</text>
-    <text x="364" y="99" class="step-num">03</text><text x="364" y="115" class="step-label">ruff format</text>
-    <text x="525" y="99" class="step-num">04</text><text x="525" y="115" class="step-label">pytest + JS 单测</text>
-    <text x="686" y="99" class="step-num">05</text><text x="686" y="115" class="step-label">链接 / 锚点审计</text>
-    <text x="847" y="99" class="step-num">06</text><text x="847" y="115" class="step-label">命令/名称/图表</text>
-
-    <text x="42" y="161" class="step-num">07</text><text x="42" y="177" class="step-label">HISTORY 校验</text>
-    <text x="203" y="161" class="step-num">08</text><text x="203" y="177" class="step-label">练习表/模块地图</text>
-    <text x="364" y="161" class="step-num">09</text><text x="364" y="177" class="step-label">重建教程站点</text>
-    <text x="525" y="161" class="step-num">10</text><text x="525" y="177" class="step-label">重建工程课站点</text>
-    <text x="686" y="161" class="step-num">11</text><text x="686" y="177" class="step-label">站点与源一致</text>
-    <text x="847" y="161" class="step-num">12</text><text x="847" y="177" class="step-label">工作区未改脏</text>
+    <text x="40" y="99" class="step-num">01</text><text x="40" y="115" class="step-label">工作区快照</text>
+    <text x="172" y="99" class="step-num">02</text><text x="172" y="115" class="step-label">ruff check</text>
+    <text x="304" y="99" class="step-num">03</text><text x="304" y="115" class="step-label">ruff format</text>
+    <text x="436" y="99" class="step-num">04</text><text x="436" y="115" class="step-label">pytest + JS 单测</text>
+    <text x="568" y="99" class="step-num">05</text><text x="568" y="115" class="step-label">链接 / 锚点审计</text>
+    <text x="700" y="99" class="step-num">06</text><text x="700" y="115" class="step-label">命令/名称/图表</text>
+    <text x="832" y="99" class="step-num">07</text><text x="832" y="115" class="step-label">可读性/视觉/公式</text>
+    <text x="120" y="161" class="step-num">08</text><text x="120" y="177" class="step-label">HISTORY 校验</text>
+    <text x="252" y="161" class="step-num">09</text><text x="252" y="177" class="step-label">练习表/模块地图</text>
+    <text x="384" y="161" class="step-num">10</text><text x="384" y="177" class="step-label">重建教程站点</text>
+    <text x="516" y="161" class="step-num">11</text><text x="516" y="177" class="step-label">重建工程课站点</text>
+    <text x="648" y="161" class="step-num">12</text><text x="648" y="177" class="step-label">站点与源一致</text>
+    <text x="780" y="161" class="step-num">13</text><text x="780" y="177" class="step-label">工作区未改脏</text>
   </g>
   <g stroke="#CBD5E1" stroke-width="1.25" fill="none">
-    <line x1="175" y1="103" x2="191" y2="103"/><line x1="336" y1="103" x2="352" y2="103"/><line x1="497" y1="103" x2="513" y2="103"/>
-    <line x1="658" y1="103" x2="674" y2="103"/><line x1="819" y1="103" x2="835" y2="103"/>
-    <line x1="175" y1="165" x2="191" y2="165"/><line x1="336" y1="165" x2="352" y2="165"/><line x1="497" y1="165" x2="513" y2="165"/>
-    <line x1="658" y1="165" x2="674" y2="165"/><line x1="819" y1="165" x2="835" y2="165"/>
+    <line x1="150" y1="103" x2="162" y2="103"/><line x1="282" y1="103" x2="294" y2="103"/><line x1="414" y1="103" x2="426" y2="103"/>
+    <line x1="546" y1="103" x2="558" y2="103"/><line x1="678" y1="103" x2="690" y2="103"/><line x1="810" y1="103" x2="822" y2="103"/>
+    <line x1="230" y1="165" x2="242" y2="165"/><line x1="362" y1="165" x2="374" y2="165"/><line x1="494" y1="165" x2="506" y2="165"/>
+    <line x1="626" y1="165" x2="638" y2="165"/><line x1="758" y1="165" x2="770" y2="165"/>
   </g>
-
   <text x="30" y="216" class="note" style="fill:#B91C1C">× 任意一步退出码非零 → 立即 STOP，后续步骤不再执行</text>
   <rect class="pulse" x="380" y="232" width="240" height="40" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.25"/>
-  <text x="500" y="257" text-anchor="middle" class="card-title" style="fill:#166534">✓ 12 步全部通过</text>
+  <text x="500" y="257" text-anchor="middle" class="card-title" style="fill:#166534">✓ 13 步全部通过</text>
   <line x1="500" y1="204" x2="500" y2="232" stroke="#94A3B8" stroke-width="1.75" marker-end="url(#relArrow)"/>
   <text x="620" y="216" class="note">全部通过才进入发布</text>
-
   <rect x="390" y="292" width="220" height="42" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.25"/>
   <text x="500" y="318" text-anchor="middle" class="card-title" style="fill:#4338CA">bump_code_version.py</text>
   <line x1="500" y1="272" x2="500" y2="292" stroke="#94A3B8" stroke-width="1.75" marker-end="url(#relArrow)"/>
-
   <g stroke="#4F46E5" stroke-width="1.5" fill="none">
     <line x1="500" y1="334" x2="500" y2="356"/>
     <line class="flow" x1="140" y1="356" x2="860" y2="356"/>
@@ -65,27 +61,16 @@
     <line x1="680" y1="356" x2="680" y2="374" marker-end="url(#relArrow)"/>
     <line x1="860" y1="356" x2="860" y2="374" marker-end="url(#relArrow)"/>
   </g>
-
   <g fill="#F0FDF4" stroke="#16A34A" stroke-width="1.25">
-    <rect x="60" y="374" width="160" height="46" rx="8"/>
-    <rect x="240" y="374" width="160" height="46" rx="8"/>
-    <rect x="420" y="374" width="160" height="46" rx="8"/>
-    <rect x="600" y="374" width="160" height="46" rx="8"/>
-    <rect x="780" y="374" width="160" height="46" rx="8"/>
+    <rect x="60" y="374" width="160" height="46" rx="8"/><rect x="240" y="374" width="160" height="46" rx="8"/>
+    <rect x="420" y="374" width="160" height="46" rx="8"/><rect x="600" y="374" width="160" height="46" rx="8"/><rect x="780" y="374" width="160" height="46" rx="8"/>
   </g>
   <g text-anchor="middle" class="body">
-    <text x="140" y="401">pyproject.toml</text>
-    <text x="320" y="401">llm_lab/__init__.py</text>
-    <text x="500" y="401">console/package.json</text>
-    <text x="680" y="401">package-lock.json</text>
-    <text x="860" y="401">uv.lock</text>
+    <text x="140" y="401">pyproject.toml</text><text x="320" y="401">llm_lab/__init__.py</text><text x="500" y="401">console/package.json</text>
+    <text x="680" y="401">package-lock.json</text><text x="860" y="401">uv.lock</text>
   </g>
-
   <text x="30" y="446" class="note">代码版号五处扇出；前面读到的当前版本也来自 pyproject.toml。</text>
   <text x="30" y="470" class="note" style="fill:#B45309">docs/v2/VERSION 是教程版号：独立递增，不在这条扇出链里，也不由代码 release 改写。</text>
   <text x="30" y="500" class="note">发布顺序：版本递增 → 生成/构建 → 检查 → 提交 → 打标签 → 同步 HISTORY。</text>
-
-  <defs>
-    <marker id="relArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/></marker>
-  </defs>
+  <defs><marker id="relArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/></marker></defs>
 </svg>
