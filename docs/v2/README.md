@@ -11,6 +11,8 @@ v2 与共享代码（`labs/`、`experiments/`、`pipeline/`）同仓演进；教
 | HTML 生成 | `site/`，含首页、章节页、练习索引、速查手册、目标-练习矩阵、学习关卡与搜索 |
 | 章节正文 | 主线章节为 Markdown；基础卷为 HTML 片段 + Markdown。代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
 | 章节元数据 | 49 章均有 level/duration/archetype/prereq/objectives/commands |
+| 知识卡 | 49 章共 150 张（每章 3 张，基础卷 6 张），每张固定 7 行 |
+| 术语卡 | 49 章共 245 张（每章 5 张），只用术语表/补充表规范词 |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
 | 练习 | 每章源文件内保留「练习 + 折叠答案」；至少 3 题，ch8/ch25/ch26/ch32 为 4 题 |
 | 搜索 | `site/search.html` + `site/search-index.js`，索引独立成脚本（`file://` 打开也能用） |
