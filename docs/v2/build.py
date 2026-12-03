@@ -721,13 +721,24 @@ def math_translator(chapter: dict) -> str:
     rigorous = first["fields"].get("一句话定义", "")
     if not (intuition and enough and rigorous):
         return ""
+    question = first["fields"].get("问题", "") or first["title"]
+    is_math = int(chapter.get("math_level") or 0) >= 1
+    title = "数学翻译器" if is_math else "概念翻译器"
+    subtitle = "不背公式，先看懂它在干什么" if is_math else "先把关键词说成人话"
+    card_link = f"card-{chapter['id']}-{first['number']}"
     return (
-        '<section class="math-translator" aria-label="数学翻译器">'
-        '<div class="math-translator-head"><strong>数学翻译器</strong>'
-        f"<span>卡 {first['number']} · {html.escape(first['title'])}</span></div>"
-        f"<details open><summary>直觉 · 像什么</summary><p>{inline_md(intuition)}</p></details>"
-        f"<details open><summary>够用 · 怎么算</summary><p>{inline_md(enough)}</p></details>"
-        f"<details open><summary>严谨 · 定义</summary><p>{inline_md(rigorous)}</p></details>"
+        f'<section class="math-translator" aria-label="{title}">'
+        f'<div class="math-translator-head"><strong>{title}</strong>'
+        f"<span>{subtitle}</span></div>"
+        f'<p class="math-translator-question"><span>它在问</span>{inline_md(question)}</p>'
+        f'<details open><summary><span class="mt-step">1</span>先说人话</summary>'
+        f"<p>{inline_md(intuition)}</p></details>"
+        f'<details open><summary><span class="mt-step">2</span>举个例子</summary>'
+        f"<p>{inline_md(enough)}</p></details>"
+        f'<details open><summary><span class="mt-step">3</span>严格说</summary>'
+        f"<p>{inline_md(rigorous)}</p></details>"
+        f'<a class="math-translator-card" href="#{card_link}">'
+        f"对应知识卡：卡 {first['number']} · {html.escape(first['title'])}</a>"
         "</section>"
     )
 

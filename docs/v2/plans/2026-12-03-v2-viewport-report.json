@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T12:59:22.767Z",
+  "generatedAt": "2026-12-03T13:14:53.132Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "site": "D:\\AIProjects\\Projects\\MiniLLM-Lab\\docs\\v2\\site",
   "pages": 56,
@@ -2118,10 +2118,16 @@
           "width": 143
         },
         {
-          "tag": "img",
-          "cls": "",
-          "right": 658,
-          "width": 640
+          "tag": "span",
+          "cls": "chart-legend-item",
+          "right": 510,
+          "width": 82
+        },
+        {
+          "tag": "span",
+          "cls": "chart-legend-dot",
+          "right": 439,
+          "width": 10
         }
       ]
     },
