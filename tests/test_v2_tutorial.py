@@ -146,8 +146,9 @@ def test_homepage_exposes_zero_base_paths_and_mobile_menu(tmp_path):
     index = (site / "index.html").read_text(encoding="utf-8")
     assert "零基础先读哪几章" in index
     assert 'href="ch0.html"' in index
-    assert 'href="ch26.html"' in index
+    assert 'href="ch18b.html"' in index
     assert 'href="ch34.html"' in index
+    assert "31 章" in index and "6 章" in index and "10 章" in index
     assert 'class="tut-menu-btn"' in index
     assert 'id="tut-sidebar"' in index
     css = (ROOT / "docs" / "v2" / "tutorial.css").read_text(encoding="utf-8")

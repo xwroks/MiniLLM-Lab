@@ -664,11 +664,11 @@ def index_page(chapters: list[dict]) -> str:
 </div>
 <h2>零基础先读哪几章</h2>
 <div class="tut-grid tut-path-grid" style="margin-bottom:10px">
-  <a class="tut-card" href="ch0.html"><strong>路径 A · 主线：理解大模型</strong><span>完全零基础，先弄懂大模型是什么、怎么训出来。</span><span class="tut-card-meta">00–29 · 30 章 · 约 600–700 分钟</span></a>
-  <a class="tut-card" href="ch26.html"><strong>路径 B · 应用：把模型用起来</strong><span>已懂 token、Embedding、Transformer，想做 RAG、Agent、领域助手。</span><span class="tut-card-meta">30–37 · 8 章 · 约 240–300 分钟</span></a>
-  <a class="tut-card" href="ch34.html"><strong>路径 C · 工程：把系统跑稳</strong><span>要把 demo 变成可部署、可恢复、可测试的服务。</span><span class="tut-card-meta">38–47 · 10 章 · 约 420–480 分钟</span></a>
+  <a class="tut-card" href="ch0.html"><strong>路径 A · 看懂大模型</strong><span>完全零基础，先弄懂大模型是什么、怎么训出来、怎么用、怎么评。</span><span class="tut-card-meta">00–21、23–25、28、30、32–34、37 · 31 章 · 约 945 分钟</span></a>
+  <a class="tut-card" href="ch18b.html"><strong>路径 B · 原理进阶</strong><span>完成 A 或具备同等基础，深入规模定律、显存、MoE、LoRA、量化、长上下文。</span><span class="tut-card-meta">22、26、27、31、35、36 · 6 章 · 约 205 分钟</span></a>
+  <a class="tut-card" href="ch34.html"><strong>路径 C · 工程实现</strong><span>完成基础卷 Python/命令行两节，把 demo 变成可部署、可恢复、可测试的服务。</span><span class="tut-card-meta">38–47 · 10 章 · 约 455 分钟</span></a>
 </div>
-<p class="tut-note">先选目标，再按路径走。路径 B 的前置是 A 的 00–01、11–13、17、21、23；路径 C 的前置是 A 的 20–27。卡住时回 <a href="basics.html">基础卷 48</a> 补当前小节。</p>
+<p class="tut-note">先选目标，再按路径走。A 是主线，B 是 A 的原理加餐，C 需要基础卷的 Python/命令行。29 前沿为选读，不占三条路径主干。卡住时回 <a href="basics.html">基础卷 48</a> 补当前小节。</p>
 <div class="tut-grid" style="margin-bottom:22px">
   <a class="tut-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
   <a class="tut-card" href="exercises.html"><strong>✎ 章节练习索引</strong><span>按章跳转到练习与折叠答案</span></a>
