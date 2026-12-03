@@ -337,7 +337,7 @@
               <li>脚本把「生成合成语料的种子」和「打散顺序的种子」拆成了 <code>CORPUS_SEED</code> 与 <code>SHUFFLE_SEED</code>。只改 <code>SHUFFLE_SEED</code> 时，文本内容、去重条数（122 条原始记录去掉 2 条重复，保留 120 条）和 token 总数都不变；变化的是打散顺序、每个 batch 的组合、随机取样的 padding 比例，以及 <code>tokens.bin</code> 的指纹（token 排列变了）。分桶 padding 只由长度排序决定，不随 shuffle 变；要换一批合成文本才改 <code>CORPUS_SEED</code>。真实项目里同理：数据内容版本和采样顺序版本要分开记录，否则无法判断指标变化来自数据还是来自顺序。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch17b-1">卡 1 · 数据来源和清洗在洗什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch17b-2">卡 2 · 去重和配比为什么影响训练</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch17b-3">卡 3 · 数据污染为什么让评测失真</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map is-open" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="true" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch17b-1">卡 1 · 数据来源和清洗在洗什么</a></li><li><a href="#card-ch17b-2">卡 2 · 去重和配比为什么影响训练</a></li><li><a href="#card-ch17b-3">卡 3 · 数据污染为什么让评测失真</a></li></ol><a class="chapter-map-top" href="#ch17b">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch17b-1">卡 1 · 数据来源和清洗在洗什么</a></li><li><a href="#card-ch17b-2">卡 2 · 去重和配比为什么影响训练</a></li><li><a href="#card-ch17b-3">卡 3 · 数据污染为什么让评测失真</a></li></ol><a class="chapter-map-top" href="#ch17b">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch17.html">← 19 编码器与解码器</a>
 <a href="ch18.html">21 预训练 Pretrain →</a>
@@ -494,26 +494,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
 
 <script>
 (function () {
-  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
-    var button = map.querySelector('.chapter-map-toggle');
-    if (!button) return;
-    function setOpen(open) {
-      map.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    button.addEventListener('click', function () {
-      setOpen(!map.classList.contains('is-open'));
-    });
-    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
-      link.addEventListener('click', function () { setOpen(false); });
-    });
-    document.addEventListener('click', function (event) {
-      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') setOpen(false);
-    });
-  });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
     var summary = box.querySelector('.prereq-summary');
     function update() {

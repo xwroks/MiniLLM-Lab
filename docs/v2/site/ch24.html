@@ -362,7 +362,7 @@
             <li><code>n_heads</code> 4→8 时 head_dim 从 8 降到 4，Q/K/V 投影的总参数不变，只是观察视角变多；<code>d_model</code> 32→64 时投影参数按平方增长（约 4 倍），FFN 和 LM Head 同步变大，单次前向更慢。能力来自容量和视角，成本随 <code>d_model</code> 平方、随序列长度平方增长，选型要同时看三者。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch24-1">卡 1 · 四代语言模型是哪四代</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch24-2">卡 2 · 每一代到底突破了什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch24-3">卡 3 · 时间轴坐标怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch24-3">卡 3 · 时间轴坐标怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map is-open" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="true" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch24-1">卡 1 · 四代语言模型是哪四代</a></li><li><a href="#card-ch24-2">卡 2 · 每一代到底突破了什么</a></li><li><a href="#card-ch24-3">卡 3 · 时间轴坐标怎么读</a></li></ol><a class="chapter-map-top" href="#ch24">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch24-1">卡 1 · 四代语言模型是哪四代</a></li><li><a href="#card-ch24-2">卡 2 · 每一代到底突破了什么</a></li><li><a href="#card-ch24-3">卡 3 · 时间轴坐标怎么读</a></li></ol><a class="chapter-map-top" href="#ch24">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch23.html">← 27 混合专家 MoE 与蒸馏</a>
 <a href="ch25.html">29 前沿与未来 →</a>
@@ -519,26 +519,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
 
 <script>
 (function () {
-  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
-    var button = map.querySelector('.chapter-map-toggle');
-    if (!button) return;
-    function setOpen(open) {
-      map.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    button.addEventListener('click', function () {
-      setOpen(!map.classList.contains('is-open'));
-    });
-    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
-      link.addEventListener('click', function () { setOpen(false); });
-    });
-    document.addEventListener('click', function (event) {
-      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') setOpen(false);
-    });
-  });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
     var summary = box.querySelector('.prereq-summary');
     function update() {

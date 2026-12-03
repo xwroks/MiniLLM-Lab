@@ -445,7 +445,7 @@ for s in scores:
               <li>步数从 100 减到 10，参数还没走完梯度下降的路程，weight 会明显偏离 2.0（例如 1.9 附近）。梯度下降是逐步逼近的过程，步数不足就等于没训练完，不是模型结构有问题。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-basics-1">卡 1 · 向量到底是什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-basics-2">卡 2 · 矩阵乘法怎么手算</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-basics-3">卡 3 · 梯度下降怎么走一步</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map is-open" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="true" aria-label="本章地图，6 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>6 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-basics-1">卡 1 · 向量到底是什么</a></li><li><a href="#card-basics-2">卡 2 · 矩阵乘法怎么手算</a></li><li><a href="#card-basics-3">卡 3 · 梯度下降怎么走一步</a></li><li><a href="#card-basics-4">卡 4 · softmax 怎么手算</a></li><li><a href="#card-basics-5">卡 5 · 一个神经元怎么算</a></li><li><a href="#card-basics-6">卡 6 · 反向传播怎么传责任</a></li></ol><a class="chapter-map-top" href="#basic0">回本章开头</a></div></aside></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>6 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-basics-1">卡 1 · 向量到底是什么</a></li><li><a href="#card-basics-2">卡 2 · 矩阵乘法怎么手算</a></li><li><a href="#card-basics-3">卡 3 · 梯度下降怎么走一步</a></li><li><a href="#card-basics-4">卡 4 · softmax 怎么手算</a></li><li><a href="#card-basics-5">卡 5 · 一个神经元怎么算</a></li><li><a href="#card-basics-6">卡 6 · 反向传播怎么传责任</a></li></ol><a class="chapter-map-top" href="#basic0">回本章开头</a></div></aside></div>
 <nav class="tut-pager">
 <a href="index.html">← 教程首页</a>
 <span>基础卷是可选附录，不占主线进度（侧栏可随时进入）</span>
@@ -602,26 +602,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
 
 <script>
 (function () {
-  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
-    var button = map.querySelector('.chapter-map-toggle');
-    if (!button) return;
-    function setOpen(open) {
-      map.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    button.addEventListener('click', function () {
-      setOpen(!map.classList.contains('is-open'));
-    });
-    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
-      link.addEventListener('click', function () { setOpen(false); });
-    });
-    document.addEventListener('click', function (event) {
-      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') setOpen(false);
-    });
-  });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
     var summary = box.querySelector('.prereq-summary');
     function update() {

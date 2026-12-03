@@ -308,7 +308,7 @@
             <li>doctor 会检查环境、依赖、设备和显存，但不查数据；把 <code>data.raw_dir</code> 改坏后，<code>prepare --offline</code> 应直接指出缺失的文件路径，而不是抛一堆堆栈。可观测意味着失败能被快速定位，这比一次跑通更能决定长期维护成本。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch25-1">卡 1 · 当前 LLM 的能力边界在哪</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch25-2">卡 2 · 多模态模型多了什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch25-3">卡 3 · 推理和安全为什么是前沿重点</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch25-3">卡 3 · 推理和安全为什么是前沿重点</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map is-open" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="true" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch25-1">卡 1 · 当前 LLM 的能力边界在哪</a></li><li><a href="#card-ch25-2">卡 2 · 多模态模型多了什么</a></li><li><a href="#card-ch25-3">卡 3 · 推理和安全为什么是前沿重点</a></li></ol><a class="chapter-map-top" href="#ch25">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch25-1">卡 1 · 当前 LLM 的能力边界在哪</a></li><li><a href="#card-ch25-2">卡 2 · 多模态模型多了什么</a></li><li><a href="#card-ch25-3">卡 3 · 推理和安全为什么是前沿重点</a></li></ol><a class="chapter-map-top" href="#ch25">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch24.html">← 28 四代语言模型串讲</a>
 <a href="ch26.html">30 评估与基准 →</a>
@@ -465,26 +465,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
 
 <script>
 (function () {
-  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
-    var button = map.querySelector('.chapter-map-toggle');
-    if (!button) return;
-    function setOpen(open) {
-      map.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    button.addEventListener('click', function () {
-      setOpen(!map.classList.contains('is-open'));
-    });
-    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
-      link.addEventListener('click', function () { setOpen(false); });
-    });
-    document.addEventListener('click', function (event) {
-      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') setOpen(false);
-    });
-  });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
     var summary = box.querySelector('.prereq-summary');
     function update() {

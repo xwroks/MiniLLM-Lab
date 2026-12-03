@@ -301,7 +301,7 @@ micro=2、累积 16 步 → 等效 batch=32
             <li>序列或 batch 变大后，激活显存随之上升，检查点省下的绝对值更大，但反向重算的步数也更多，耗时差距同步放大。显存够用时关掉检查点更快，显存不够时它是能不能跑起来的分界线，要按瓶颈选择。注意实验 02 的 <code>max_seq_len</code> 和 <code>ids</code> 形状是脚本内写死的，要同时改这两处，否则模型会因序列超长报错。对照的两行也要按设备分支选：CUDA 上没有「fp32 + 梯度检查点」，只能用 <code>AMP</code> 与 <code>AMP+检查点</code> 这一对来隔离检查点的影响（另用 <code>fp32（无优化）</code> 与 <code>AMP</code> 隔离精度的影响）；CPU 上虽然有「fp32 + 梯度检查点」这一行，但显存列是 <code>N/A(CPU)</code>，只能读耗时。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch22-1">卡 1 · 训练显存被哪四块吃掉</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch22-2">卡 2 · 7B 模型的显存怎么估</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch22-3">卡 3 · 梯度检查点和量化怎么省显存</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map is-open" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="true" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch22-1">卡 1 · 训练显存被哪四块吃掉</a></li><li><a href="#card-ch22-2">卡 2 · 7B 模型的显存怎么估</a></li><li><a href="#card-ch22-3">卡 3 · 梯度检查点和量化怎么省显存</a></li></ol><a class="chapter-map-top" href="#ch22">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch22-1">卡 1 · 训练显存被哪四块吃掉</a></li><li><a href="#card-ch22-2">卡 2 · 7B 模型的显存怎么估</a></li><li><a href="#card-ch22-3">卡 3 · 梯度检查点和量化怎么省显存</a></li></ol><a class="chapter-map-top" href="#ch22">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch21.html">← 25 推理与部署</a>
 <a href="ch23.html">27 混合专家 MoE 与蒸馏 →</a>
@@ -458,26 +458,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
 
 <script>
 (function () {
-  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
-    var button = map.querySelector('.chapter-map-toggle');
-    if (!button) return;
-    function setOpen(open) {
-      map.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    button.addEventListener('click', function () {
-      setOpen(!map.classList.contains('is-open'));
-    });
-    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
-      link.addEventListener('click', function () { setOpen(false); });
-    });
-    document.addEventListener('click', function (event) {
-      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') setOpen(false);
-    });
-  });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
     var summary = box.querySelector('.prereq-summary');
     function update() {

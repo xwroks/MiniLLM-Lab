@@ -652,11 +652,9 @@ def chapter_map(chapter: dict) -> str:
         for card in cards
     )
     return (
-        '<aside class="chapter-map is-open" data-chapter-map aria-label="本章地图">'
-        '<button class="chapter-map-toggle" type="button" aria-expanded="true" '
-        f'aria-label="本章地图，{len(cards)} 张知识卡">本章地图</button>'
-        f'<div class="chapter-map-body"><strong>本章地图</strong>'
-        f"<span>{len(cards)} 张知识卡，按顺序读</span>"
+        '<aside class="chapter-map" aria-label="本章地图">'
+        '<div class="chapter-map-title">本章地图</div>'
+        f'<div class="chapter-map-body"><span>{len(cards)} 张知识卡，按顺序读</span>'
         f'<ol class="chapter-map-list">{links}</ol>'
         f'<a class="chapter-map-top" href="#{top}">回本章开头</a></div>'
         "</aside>"
@@ -814,30 +812,10 @@ def add_exercise_diagnosis(rendered: str, chapter: dict) -> str:
 
 
 def interaction_js() -> str:
-    """章节页的学习组件：先修自检与浮动的本章地图。"""
+    """章节页的学习组件：先修自检。"""
     return """
 <script>
 (function () {
-  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
-    var button = map.querySelector('.chapter-map-toggle');
-    if (!button) return;
-    function setOpen(open) {
-      map.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    button.addEventListener('click', function () {
-      setOpen(!map.classList.contains('is-open'));
-    });
-    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
-      link.addEventListener('click', function () { setOpen(false); });
-    });
-    document.addEventListener('click', function (event) {
-      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') setOpen(false);
-    });
-  });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
     var summary = box.querySelector('.prereq-summary');
     function update() {
