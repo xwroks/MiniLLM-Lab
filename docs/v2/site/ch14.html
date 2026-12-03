@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">16 · Transformer 与分词</span><h1>注意力机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 45 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch13.html">15 · RNN 与 LSTM</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch13.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能读懂 10 行左右的 Python，并改一个数字吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=softmax(QKᵀ/√d_k)V，并说清 Q、K、V 的角色与形状</li><li>能说清为什么要除以 √d_k，以及因果掩码在训练和推理时分别做什么</li><li>能说明多头注意力的 d_head、拼接与 W_O，以及注意力的 O(n²) 代价</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · Q、K、V 分别像什么</span></div><details open><summary>直觉 · 像什么</summary><p>Q 是我想找什么，K 是每个位置的标签，V 是标签对应的内容。</p></details><details open><summary>够用 · 怎么算</summary><p>用 3 个 token 的 QK 分数表，圈出最大分数对应的位置。</p></details><details><summary>严谨 · 定义</summary><p>Query 与 Key 打分决定权重，再用权重对 Value 加权求和。</p></details></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">16 · Transformer 与分词</span><h1>注意力机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 45 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch13.html">15 · RNN 与 LSTM</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch13.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=softmax(QKᵀ/√d_k)V，并说清 Q、K、V 的角色与形状</li><li>能说清为什么要除以 √d_k，以及因果掩码在训练和推理时分别做什么</li><li>能说明多头注意力的 d_head、拼接与 W_O，以及注意力的 O(n²) 代价</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · Q、K、V 分别像什么</span></div><details open><summary>直觉 · 像什么</summary><p>Q 是我想找什么，K 是每个位置的标签，V 是标签对应的内容。</p></details><details open><summary>够用 · 怎么算</summary><p>用 3 个 token 的 QK 分数表，圈出最大分数对应的位置。</p></details><details><summary>严谨 · 定义</summary><p>Query 与 Key 打分决定权重，再用权重对 Value 加权求和。</p></details></section><h3>开场问题</h3>
 <p>读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但 RNN/LSTM 处理这句话时，信息要一步步传递；「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？</p>
 <h3>最小方案：每个词都看所有词，取平均</h3>
 <p>最朴素的想法：每个词的表示 = 所有词表示的平均值。这样每个词都「看到」了所有词，而且不用逐步传递。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。此外，平均值把所有位置的信息压成同一个向量，模型连「谁在什么位置」都分不清。</p>
@@ -572,36 +572,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   }
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
-  });
-})();
-</script>
-
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
   });
 })();
 </script>

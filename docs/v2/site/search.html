@@ -298,35 +298,5 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
 })();
 </script>
 
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
-  });
-})();
-</script>
-
 </body>
 </html>

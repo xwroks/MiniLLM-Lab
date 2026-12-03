@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">14 · 语言模型演进</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量（Embedding）</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch12.html">13 · 词向量（Embedding）</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch12.html">上一章</a> 复习，或看 <a href="basics.html#basic10">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic10">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状</li><li>能解释连续表示为什么能泛化到没见过的词组合</li><li>能说清固定窗口限制了什么，以及窗口变长的代价</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 固定窗口语言模型怎么工作</span></div><details open><summary>直觉 · 像什么</summary><p>每次只看前 4 个词，把它们拼起来猜第 5 个。</p></details><details open><summary>够用 · 怎么算</summary><p>给“小猫 正在 追 蝴蝶”，标出窗口和预测目标。</p></details><details><summary>严谨 · 定义</summary><p>固定窗口把前 n 个词向量拼接，送进 MLP 预测下一个词。</p></details></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">14 · 语言模型演进</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量（Embedding）</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch12.html">13 · 词向量（Embedding）</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch12.html">前置章节</a>，或看 <a href="basics.html#basic10">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状</li><li>能解释连续表示为什么能泛化到没见过的词组合</li><li>能说清固定窗口限制了什么，以及窗口变长的代价</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 固定窗口语言模型怎么工作</span></div><details open><summary>直觉 · 像什么</summary><p>每次只看前 4 个词，把它们拼起来猜第 5 个。</p></details><details open><summary>够用 · 怎么算</summary><p>给“小猫 正在 追 蝴蝶”，标出窗口和预测目标。</p></details><details><summary>严谨 · 定义</summary><p>固定窗口把前 n 个词向量拼接，送进 MLP 预测下一个词。</p></details></section><h3>开场问题</h3>
 <p>N-gram 靠统计表预测下一个词，但词表稍大就会遇到「稀疏灾难」——绝大多数词组组合从没在语料里出现过。有没有办法让模型在没见过某个组合时，也能根据语义相似性做出合理猜测？</p>
 <h3>最小方案：词向量 + 前馈网络</h3>
 <p>2003 年，Bengio 等人提出了有影响力的神经概率语言模型（NPLM），思路很直接：</p>
@@ -391,36 +391,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   }
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
-  });
-})();
-</script>
-
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
   });
 })();
 </script>

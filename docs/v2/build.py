@@ -450,7 +450,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {{
   }});
 }})();
 </script>
-{interaction_js()}{chart_scripts}
+{chart_scripts}
 </body>
 </html>
 """
@@ -690,55 +690,23 @@ def basics_anchor(chapter: dict) -> str:
 
 def prereq_check(chapter: dict, lookup: dict[str, dict]) -> str:
     prereq = [lookup[item] for item in (chapter.get("prereq") or []) if item in lookup]
+    if not prereq:
+        return ""
+    first = prereq[0]
     anchor = basics_anchor(chapter)
-    if prereq:
-        first = prereq[0]
-        before = (
-            f'你能完成 <a href="{page_name(first)}">{html.escape(str(first["number"]))} · '
-            f"{html.escape(str(first['title']))}</a> 的章末自检，并答对 2 题吗？"
-        )
-        before_help = (
-            f'先回 <a href="{page_name(first)}">上一章</a> 复习，或看 '
-            f'<a href="basics.html#{anchor}">基础卷对应小节</a>。'
-        )
-    else:
-        before = f"你能用自己的话解释本章标题「{html.escape(str(chapter['title']))}」里的关键词吗？"
-        before_help = f'先看 <a href="basics.html#{anchor}">基础卷对应小节</a>，再回来。'
-
-    math_level = int(chapter.get("math_level", 0))
-    code_level = int(chapter.get("code_level", 0))
-    math_prompt = {
-        0: "本章不要求公式；你能看懂一个生活例子并说出结论吗？",
-        1: "你能做简单的加减乘除和百分比吗？",
-        2: "你能看懂坐标、向量或矩阵的基本写法吗？",
-        3: "你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？",
-    }[math_level]
-    code_prompt = {
-        0: "本章不要求写代码；你能读懂一张流程图吗？",
-        1: "你能复制一条命令，并对照「你应该看到」检查输出吗？",
-        2: "你能读懂 10 行左右的 Python，并改一个数字吗？",
-        3: "你能打开项目文件，按路径找到并读一个函数吗？",
-    }[code_level]
-
-    def item(prompt: str, help_text: str) -> str:
-        return (
-            "<li data-check-item><p>" + prompt + "</p>"
-            '<div class="prereq-actions">'
-            '<button type="button" data-check="yes" aria-pressed="false">可以</button>'
-            '<button type="button" data-check="no" aria-pressed="false">没把握</button>'
-            "</div>"
-            f'<p class="prereq-feedback" hidden>{help_text}</p></li>'
-        )
-
+    before = (
+        f'能完成 <a href="{page_name(first)}">{html.escape(str(first["number"]))} · '
+        f"{html.escape(str(first['title']))}</a> 的章末自检，并答对 2 题吗？"
+    )
+    before_help = (
+        f'没把握 → 先回 <a href="{page_name(first)}">前置章节</a>，'
+        f'或看 <a href="basics.html#{anchor}">基础卷对应小节</a>。'
+    )
     return (
-        '<section class="prereq-check" data-prereq-check aria-label="先修自检">'
-        '<div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div>'
-        "<ol>"
-        + item(before, before_help)
-        + item(math_prompt, f'先补 <a href="basics.html#{anchor}">基础卷对应小节</a>，再回来。')
-        + item(code_prompt, '先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。')
-        + "</ol>"
-        '<p class="prereq-summary" hidden></p>'
+        '<section class="prereq-check" aria-label="开始前">'
+        "<strong>开始前</strong>"
+        f"<span>{before}</span>"
+        f"<span>{before_help}</span>"
         "</section>"
     )
 
@@ -809,41 +777,6 @@ def add_exercise_diagnosis(rendered: str, chapter: dict) -> str:
         f"<ol>{''.join(items)}</ol></div>"
     )
     return rendered[:end] + diagnosis + rendered[end:]
-
-
-def interaction_js() -> str:
-    """章节页的学习组件：先修自检。"""
-    return """
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
-  });
-})();
-</script>
-"""
 
 
 def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:

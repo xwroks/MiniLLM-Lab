@@ -258,7 +258,7 @@ body {
   .tut-hero h1 { font-size: 26px; }
 }
 
-/* 章节学习组件：先修自检、数学翻译器、本章地图、错题诊断 */
+/* 章节学习组件：前置提示、数学翻译器、本章地图、错题诊断 */
 .tut-level {
   display: inline-block;
   padding: 2px 8px;
@@ -300,50 +300,22 @@ body {
 .chapter-map-top { display: inline-block; margin-top: 8px; color: var(--text-muted); font-size: 12px; text-decoration: none; }
 .chapter-map-top:hover { color: var(--accent); }
 .prereq-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
   margin: 0 0 18px;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border: 1px solid var(--border);
   border-left: 3px solid #0EA5E9;
   border-radius: 0 8px 8px 0;
   background: #fff;
-  font-size: 14px;
-}
-.prereq-check-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.prereq-check-head strong { color: var(--text); }
-.prereq-check-head span { color: var(--text-muted); font-size: 12px; }
-.prereq-check ol { margin: 10px 0 0; padding-left: 20px; }
-.prereq-check li { margin: 10px 0; }
-.prereq-check li p { margin: 0 0 6px; color: var(--text-secondary); }
-.prereq-actions { display: flex; gap: 8px; }
-.prereq-actions button {
-  min-height: 34px;
-  padding: 4px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--text-secondary);
-  font: 600 13px var(--font-sans);
-  cursor: pointer;
-}
-.prereq-actions button:hover { border-color: var(--accent); color: var(--accent); }
-.prereq-actions button.is-selected[data-check="yes"] { border-color: #16A34A; background: #F0FDF4; color: #166534; }
-.prereq-actions button.is-selected[data-check="no"] { border-color: #F59E0B; background: #FFFBEB; color: #92400E; }
-.prereq-feedback {
-  margin: 8px 0 0 !important;
-  padding: 8px 10px;
-  border-left: 3px solid #F59E0B;
-  background: #FFFBEB;
-  color: #92400E !important;
-  font-size: 13px !important;
-}
-.prereq-summary {
-  margin: 10px 0 0;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--accent-light);
-  color: var(--accent);
   font-size: 13px;
 }
+.prereq-check strong { color: var(--text); white-space: nowrap; }
+.prereq-check span { color: var(--text-secondary); }
+.prereq-check a { color: var(--accent); text-decoration: none; }
+.prereq-check a:hover { text-decoration: underline; }
 .math-translator {
   margin: 0 0 20px;
   padding: 14px 18px;

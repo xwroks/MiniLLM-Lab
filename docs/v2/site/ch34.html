@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">38 · MiniLLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">第一次跑通全流程</a>、<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch1.html">01 · 第一次跑通全流程</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch1.html">上一章</a> 复习，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</p></li><li data-check-item><p>你能做简单的加减乘除和百分比吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic1">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能复制一条命令，并对照「你应该看到」检查输出吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 用户和场景为什么要先写清</span></div><details open><summary>直觉 · 像什么</summary><p>给所有人做的工具，往往谁都用不上。</p></details><details open><summary>够用 · 怎么算</summary><p>用一句话写“谁在什么情况下用它完成什么”。</p></details><details><summary>严谨 · 定义</summary><p>需求先锁定目标用户、使用场景和成功标准。</p></details></section><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">38 · MiniLLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">第一次跑通全流程</a>、<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch1.html">01 · 第一次跑通全流程</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch1.html">前置章节</a>，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 用户和场景为什么要先写清</span></div><details open><summary>直觉 · 像什么</summary><p>给所有人做的工具，往往谁都用不上。</p></details><details open><summary>够用 · 怎么算</summary><p>用一句话写“谁在什么情况下用它完成什么”。</p></details><details><summary>严谨 · 定义</summary><p>需求先锁定目标用户、使用场景和成功标准。</p></details></section><div class="callout callout-tip">
 <div class="callout-title">关于这一卷：MiniLLM-Lab 是并行的第二轨</div>
           第 38–47 章从「需求与边界」开始，带你从零搭出本项目本身的训练平台。它是与前面概念主线**并行**的工程实现轨：概念主线到第 37 章已经走完，这里换一个视角，把前面学过的注意力、训练、评估等概念落成代码。因此本卷起始前置只有第 1 章与第 21 章（front matter：ch1、ch18），难度会先从需求梳理重新开始，再逐步上升到第 47 章的交付实战；中途按实现需要引用第 25、29 章（ch21、ch25）的概念。想先补工程背景，可先读这几章。
          </div>
@@ -479,36 +479,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   }
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
-  });
-})();
-</script>
-
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
   });
 })();
 </script>

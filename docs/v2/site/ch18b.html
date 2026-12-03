@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">22 · 训练与推理</span><h1>规模定律</h1><p class="chapter-subtitle">参数、数据与算力怎么配</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 35 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch18.html">21 · 预训练 Pretrain</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch18.html">上一章</a> 复习，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</p></li><li data-check-item><p>你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic1">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能复制一条命令，并对照「你应该看到」检查输出吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释为什么参数量和 token 数要一起增长，而不是只堆参数</li><li>能用给定算力估算大致的参数量与 token 预算，并说明公式的假设</li><li>能说出规模定律不能保证什么，以及它和 MoE、LoRA、量化的关系</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 幂律为什么让“更大”有上限</span></div><details open><summary>直觉 · 像什么</summary><p>像往杯子里加糖，前几勺很甜，后面越来越尝不出差别。</p></details><details open><summary>够用 · 怎么算</summary><p>算 10 的 −0.3 次方，感受指数为负时的下降速度。</p></details><details><summary>严谨 · 定义</summary><p>损失随参数、数据、算力按幂律下降，边际收益递减。</p></details></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">22 · 训练与推理</span><h1>规模定律</h1><p class="chapter-subtitle">参数、数据与算力怎么配</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 35 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch18.html">21 · 预训练 Pretrain</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch18.html">前置章节</a>，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释为什么参数量和 token 数要一起增长，而不是只堆参数</li><li>能用给定算力估算大致的参数量与 token 预算，并说明公式的假设</li><li>能说出规模定律不能保证什么，以及它和 MoE、LoRA、量化的关系</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 幂律为什么让“更大”有上限</span></div><details open><summary>直觉 · 像什么</summary><p>像往杯子里加糖，前几勺很甜，后面越来越尝不出差别。</p></details><details open><summary>够用 · 怎么算</summary><p>算 10 的 −0.3 次方，感受指数为负时的下降速度。</p></details><details><summary>严谨 · 定义</summary><p>损失随参数、数据、算力按幂律下降，边际收益递减。</p></details></section><h3>开场问题</h3>
 <p>「模型参数越多越强」听起来很直观，但现实里经常看到相反的例子：一个更大的模型，训练 token 不够，表现反而不如一个更小、训练更充分的模型；或者两个参数量相同的模型，一个只读了 1 个 epoch，另一个读了 10 个 epoch，差距很大。</p>
 <p>如果算力有限，应该把预算花在参数、token 还是数据质量上？这不是拍脑袋的问题，规模定律（Scaling Laws）试图给出可检验的数量关系。</p>
 <h3>最小方案：只把模型做大</h3>
@@ -436,36 +436,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   }
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
-  });
-})();
-</script>
-
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
   });
 })();
 </script>

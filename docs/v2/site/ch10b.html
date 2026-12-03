@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">11 · 语言模型演进</span><h1>Token 与分词</h1><p class="chapter-subtitle">语言模型看到的是什么</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch10.html">10 · 完整神经网络</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch10.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能做简单的加减乘除和百分比吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能复制一条命令，并对照「你应该看到」检查输出吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「文本 → token → id」的链路，以及它为什么不是「一个字 = 一个 token」</li><li>能估算一段文本的 token 数，并说明它为何影响上下文、成本和截断</li><li>能区分 token、字、词，并说出训练与推理为什么要共用同一个 tokenizer</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 字数为什么不一定等于 token 数</span></div><details open><summary>直觉 · 像什么</summary><p>token 像积木，不是按汉字个数切，而是按常见片段切。</p></details><details open><summary>够用 · 怎么算</summary><p>把“我爱大模型”和“I love LLMs”分别数 token，比较差异。</p></details><details><summary>严谨 · 定义</summary><p>token 是模型处理文本的最小单位，可能是一个字、一个词或半个词。</p></details></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">11 · 语言模型演进</span><h1>Token 与分词</h1><p class="chapter-subtitle">语言模型看到的是什么</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch10.html">10 · 完整神经网络</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch10.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「文本 → token → id」的链路，以及它为什么不是「一个字 = 一个 token」</li><li>能估算一段文本的 token 数，并说明它为何影响上下文、成本和截断</li><li>能区分 token、字、词，并说出训练与推理为什么要共用同一个 tokenizer</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 字数为什么不一定等于 token 数</span></div><details open><summary>直觉 · 像什么</summary><p>token 像积木，不是按汉字个数切，而是按常见片段切。</p></details><details open><summary>够用 · 怎么算</summary><p>把“我爱大模型”和“I love LLMs”分别数 token，比较差异。</p></details><details><summary>严谨 · 定义</summary><p>token 是模型处理文本的最小单位，可能是一个字、一个词或半个词。</p></details></section><h3>开场问题</h3>
 <p>语言模型不直接读汉字，也不直接读单词。它只接收整数序列。那么，一段中文是怎么变成一堆整数的？为什么同一个词在不同句子里可能被切成不同数量的 token？这一步没搞清，后面的上下文窗口、计费、截断和词向量都会建立在错误直觉上。</p>
 <div class="callout callout-tip">
 <div class="callout-title">本章定位：只建立直觉，不展开项目实现</div>
@@ -427,36 +427,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   }
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
-  });
-})();
-</script>
-
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
   });
 })();
 </script>

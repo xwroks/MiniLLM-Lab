@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch39"><div class="chapter-header"><span class="chapter-num">43 · MiniLLM-Lab设计与实现</span><h1>检查点与恢复</h1><p class="chapter-subtitle">断电之后还能接着跑</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 45 分钟</span><span>前置：<a href="ch38.html">训练内核</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch38.html">42 · 训练内核</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch38.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能做简单的加减乘除和百分比吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出可恢复训练必须保存的核心状态（fp16 另加 GradScaler），并说出各自缺失后的症状</li><li>能实现原子写与指纹校验，避免半个 checkpoint 与“用错数据续训”</li><li>能设计“续训 vs 连续训练”的逐位对比，而不是靠肉眼看曲线</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 检查点到底保存什么</span></div><details open><summary>直觉 · 像什么</summary><p>不只存答案，还要存草稿、橡皮和考试进度。</p></details><details open><summary>够用 · 怎么算</summary><p>列一个检查点应含的 4 类内容。</p></details><details><summary>严谨 · 定义</summary><p>检查点保存模型权重、优化器状态、步数和随机状态。</p></details></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch39"><div class="chapter-header"><span class="chapter-num">43 · MiniLLM-Lab设计与实现</span><h1>检查点与恢复</h1><p class="chapter-subtitle">断电之后还能接着跑</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 45 分钟</span><span>前置：<a href="ch38.html">训练内核</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch38.html">42 · 训练内核</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch38.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出可恢复训练必须保存的核心状态（fp16 另加 GradScaler），并说出各自缺失后的症状</li><li>能实现原子写与指纹校验，避免半个 checkpoint 与“用错数据续训”</li><li>能设计“续训 vs 连续训练”的逐位对比，而不是靠肉眼看曲线</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 检查点到底保存什么</span></div><details open><summary>直觉 · 像什么</summary><p>不只存答案，还要存草稿、橡皮和考试进度。</p></details><details open><summary>够用 · 怎么算</summary><p>列一个检查点应含的 4 类内容。</p></details><details><summary>严谨 · 定义</summary><p>检查点保存模型权重、优化器状态、步数和随机状态。</p></details></section><h3>开场问题</h3>
 <p>训练可能跑几小时，中间会断电、被 Ctrl+C、被 OOM 打断。</p>
 <p>恢复之后如果 loss 跳一下，或者干脆从头开始，前面就白跑了。更糟的是它不报错：
 曲线看起来还在降，只是比原来的轨迹偏了一点，而你没有任何依据判断“偏得对不对”。</p>
@@ -485,36 +485,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   }
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
-  });
-})();
-</script>
-
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
   });
 })();
 </script>

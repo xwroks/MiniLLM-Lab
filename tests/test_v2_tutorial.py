@@ -169,13 +169,16 @@ def test_v2_chapters_have_four_learning_levels():
 
 
 def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
-    """章节页要有先修自检、数学翻译器、本章地图与错题诊断。"""
+    """章节页要有前置提示、数学翻译器、本章地图与错题诊断。"""
     build = load_build()
     site = tmp_path / "site"
     build.build_site(out_dir=site)
     for chapter in build.load_sources(build.DEFAULT_CONTENT):
         text = (site / build.page_name(chapter)).read_text(encoding="utf-8")
-        assert "data-prereq-check" in text, chapter["id"]
+        if chapter.get("prereq"):
+            assert 'class="prereq-check"' in text, chapter["id"]
+        else:
+            assert 'class="prereq-check"' not in text, chapter["id"]
         assert 'class="math-translator"' in text, chapter["id"]
         assert 'class="chapter-map"' in text, chapter["id"]
         assert 'class="chapter-map-body"' in text, chapter["id"]

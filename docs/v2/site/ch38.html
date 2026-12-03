@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">42 · MiniLLM-Lab设计与实现</span><h1>训练内核</h1><p class="chapter-subtitle">一次参数更新的七步与三个陷阱</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a>、<a href="ch37.html">数据管线</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch18.html">21 · 预训练 Pretrain</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch18.html">上一章</a> 复习，或看 <a href="basics.html#basic9">基础卷对应小节</a>。</p></li><li data-check-item><p>你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic9">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写一次参数更新的七个步骤，并说出每一步漏掉的症状</li><li>能证明梯度累积与整批梯度等价，并解释 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine，并说明首步为 0 的坑</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 一次参数更新有哪七步</span></div><details open><summary>直觉 · 像什么</summary><p>取数、前向、算损、反向、裁梯度、更新、清零，像七道工序。</p></details><details open><summary>够用 · 怎么算</summary><p>按顺序默写七步，漏一步会怎样？</p></details><details><summary>严谨 · 定义</summary><p>标准训练步含 batch、前向、loss、backward、clip、step、zero_grad。</p></details></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">42 · MiniLLM-Lab设计与实现</span><h1>训练内核</h1><p class="chapter-subtitle">一次参数更新的七步与三个陷阱</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a>、<a href="ch37.html">数据管线</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch18.html">21 · 预训练 Pretrain</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch18.html">前置章节</a>，或看 <a href="basics.html#basic9">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写一次参数更新的七个步骤，并说出每一步漏掉的症状</li><li>能证明梯度累积与整批梯度等价，并解释 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine，并说明首步为 0 的坑</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 一次参数更新有哪七步</span></div><details open><summary>直觉 · 像什么</summary><p>取数、前向、算损、反向、裁梯度、更新、清零，像七道工序。</p></details><details open><summary>够用 · 怎么算</summary><p>按顺序默写七步，漏一步会怎样？</p></details><details><summary>严谨 · 定义</summary><p>标准训练步含 batch、前向、loss、backward、clip、step、zero_grad。</p></details></section><h3>开场问题</h3>
 <p>有了数据，训练内核看起来就是一句话：“前向、算损失、反向、更新”。</p>
 <p>但真正写过可训练代码的人都知道，这四步之间还夹着清零、裁剪、调度器推进，
 以及“什么时候该更新”的判断。漏掉任何一件都不会立刻报错，只会让 loss 曲线慢慢变形。</p>
@@ -470,36 +470,6 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   }
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
-  });
-})();
-</script>
-
-<script>
-(function () {
-  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
-    var summary = box.querySelector('.prereq-summary');
-    function update() {
-      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
-      if (!summary) return;
-      summary.hidden = missing === 0;
-      summary.textContent = missing
-        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
-        : '三项都准备好了，开始本章。';
-    }
-    box.querySelectorAll('button[data-check]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('[data-check-item]');
-        item.querySelectorAll('button[data-check]').forEach(function (peer) {
-          peer.classList.remove('is-selected');
-          peer.setAttribute('aria-pressed', 'false');
-        });
-        button.classList.add('is-selected');
-        button.setAttribute('aria-pressed', 'true');
-        var feedback = item.querySelector('.prereq-feedback');
-        if (feedback) feedback.hidden = button.dataset.check !== 'no';
-        update();
-      });
-    });
   });
 })();
 </script>
