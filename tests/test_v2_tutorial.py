@@ -181,7 +181,7 @@ def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
             assert 'class="prereq-check"' not in text, chapter["id"]
         assert 'class="math-translator"' in text, chapter["id"]
         translator = text.split('class="math-translator"', 1)[1].split("</section>", 1)[0]
-        expected_title = "数学翻译器" if chapter.get("math_level", 0) >= 1 else "概念翻译器"
+        expected_title = "数学翻译器" if chapter.get("math_level", 0) >= 1 else "概念解释"
         assert f"<strong>{expected_title}</strong>" in translator, chapter["id"]
         for label in ("它在问", "先说人话", "举个例子", "严格说", "对应知识卡"):
             assert label in translator, (chapter["id"], label)

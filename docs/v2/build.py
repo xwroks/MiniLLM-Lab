@@ -723,7 +723,7 @@ def math_translator(chapter: dict) -> str:
         return ""
     question = first["fields"].get("问题", "") or first["title"]
     is_math = int(chapter.get("math_level") or 0) >= 1
-    title = "数学翻译器" if is_math else "概念翻译器"
+    title = "数学翻译器" if is_math else "概念解释"
     subtitle = "不背公式，先看懂它在干什么" if is_math else "先把关键词说成人话"
     card_link = f"card-{chapter['id']}-{first['number']}"
     return (
