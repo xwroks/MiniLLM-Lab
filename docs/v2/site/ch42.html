@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch42">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,6 +97,7 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch42"><div class="chapter-header"><span class="chapter-num">46 · MiniLLM-Lab设计与实现</span><h1>控制面</h1><p class="chapter-subtitle">状态、准入与对账</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span>⏱ 50 分钟</span><span>前置：<a href="ch39.html">检查点与恢复</a>、<a href="ch41.html">推理服务</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能定义任务状态机，并说清哪些转移必须被拒绝、为什么需要中间态</li><li>能用幂等键与资源准入解决重复提交与超额并发</li><li>能用对账处理进程崩溃：接管还是标记，把账做平</li></ul></div><h3>开场问题</h3>
@@ -370,6 +372,9 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 <li><strong>暂停只发信号不等确认</strong>。worker 还在写盘就被杀，会留下半个文件。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能画出状态机并指出两条非法转移；</li>
 <li>[ ] 能解释幂等键、准入、对账各自解决哪个问题；</li>
@@ -444,6 +449,25 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {

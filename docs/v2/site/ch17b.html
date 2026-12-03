@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch17b">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,6 +97,7 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17b"><div class="chapter-header"><span class="chapter-num">20 · 训练与推理</span><h1>数据工程</h1><p class="chapter-subtitle">模型上限往往由数据决定</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch16.html">分词器与词表</a>、<a href="ch17.html">编码器与解码器</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出预训练数据的四类质量问题，并给每条一个可执行检查</li><li>能解释去重、质量过滤、去污染、配比各自影响训练中的哪一段</li><li>能写出一个最小数据验收清单，而不是只看文件大小</li></ul></div><h3>开场问题</h3>
@@ -312,6 +314,9 @@
 <li><strong>对不同 tokenizer 的 loss/PPL 直接比较</strong>。分词方式变了，分母和序列长度都变了，数字不可比。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能说出质量过滤、去重、去污染、配比各自解决什么问题；</li>
 <li>[ ] 能解释为什么去重必须在划分之前做；</li>
@@ -387,6 +392,25 @@
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {

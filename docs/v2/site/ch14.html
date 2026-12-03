@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch14">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,6 +97,7 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">16 · Transformer 与分词</span><h1>注意力机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 45 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=softmax(QKᵀ/√d_k)V，并说清 Q、K、V 的角色与形状</li><li>能说清为什么要除以 √d_k，以及因果掩码在训练和推理时分别做什么</li><li>能说明多头注意力的 d_head、拼接与 W_O，以及注意力的 O(n²) 代价</li></ul></div><h3>开场问题</h3>
@@ -391,6 +393,9 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
 <li><strong>以为多头一定会学出可命名的人类关系</strong>。真实模型里的头可能冗余、重叠或难以解释；示意图里的「指代头/语法头」是教学示意，不是保证。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能写出 <code>Attention(Q,K,V)=softmax(QKᵀ/√d_k)V</code>，并说出 Q、K、V 各自的形状和角色；</li>
 <li>[ ] 能解释为什么要除以 <code>√d_k</code>，不除会发生什么；</li>
@@ -471,6 +476,25 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {

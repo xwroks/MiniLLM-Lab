@@ -209,7 +209,8 @@ def sidebar(
     chapters: list[dict], current: str | None = None, active_page: str | None = None
 ) -> str:
     parts = [
-        '<aside class="tut-sidebar">',
+        '<aside class="tut-sidebar" id="tut-sidebar">',
+        '<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>',
         f'<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span>{version_line()}</a></div>',
         '<nav class="tut-nav">',
     ]
@@ -278,6 +279,7 @@ def page_shell(
 <body data-chapter="{current_attr}">
 <div class="tut-layout">
 {sidebar(chapters, current, active_page)}
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 {content}
@@ -331,6 +333,25 @@ def page_shell(
     }});
   }}
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {{
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }}
+  if (menuBtn) {{
+    menuBtn.addEventListener('click', function () {{
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    }});
+  }}
+  if (closeBtn) closeBtn.addEventListener('click', function () {{ setMenu(false); }});
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {{
+    link.addEventListener('click', function () {{ setMenu(false); }});
+  }});
+  document.addEventListener('keydown', function (event) {{
+    if (event.key === 'Escape') setMenu(false);
+  }});
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {{
@@ -641,6 +662,13 @@ def index_page(chapters: list[dict]) -> str:
   <p>全 {len(chapters)} 章共享单一内容源：正文用 Markdown，图表与折叠答案保留受控 HTML；
   代码块由生成器补语言标签和复制按钮。</p>
 </div>
+<h2>零基础先读哪几章</h2>
+<div class="tut-grid tut-path-grid" style="margin-bottom:10px">
+  <a class="tut-card" href="ch0.html"><strong>路径 A · 主线：理解大模型</strong><span>完全零基础，先弄懂大模型是什么、怎么训出来。</span><span class="tut-card-meta">00–29 · 30 章 · 约 600–700 分钟</span></a>
+  <a class="tut-card" href="ch26.html"><strong>路径 B · 应用：把模型用起来</strong><span>已懂 token、Embedding、Transformer，想做 RAG、Agent、领域助手。</span><span class="tut-card-meta">30–37 · 8 章 · 约 240–300 分钟</span></a>
+  <a class="tut-card" href="ch34.html"><strong>路径 C · 工程：把系统跑稳</strong><span>要把 demo 变成可部署、可恢复、可测试的服务。</span><span class="tut-card-meta">38–47 · 10 章 · 约 420–480 分钟</span></a>
+</div>
+<p class="tut-note">先选目标，再按路径走。路径 B 的前置是 A 的 00–01、11–13、17、21、23；路径 C 的前置是 A 的 20–27。卡住时回 <a href="basics.html">基础卷 48</a> 补当前小节。</p>
 <div class="tut-grid" style="margin-bottom:22px">
   <a class="tut-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
   <a class="tut-card" href="exercises.html"><strong>✎ 章节练习索引</strong><span>按章跳转到练习与折叠答案</span></a>

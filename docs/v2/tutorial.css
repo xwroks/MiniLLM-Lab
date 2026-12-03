@@ -158,6 +158,7 @@ body {
 .tut-hero h1 { font-family: var(--font-serif); font-size: 38px; line-height: 1.25; margin: 0 0 12px; }
 .tut-hero p { color: var(--text-secondary); margin: 0; max-width: 720px; }
 .tut-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.tut-path-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tut-card {
   display: block;
   padding: 15px 17px;
@@ -181,6 +182,7 @@ body {
 .tut-note { margin-top: 28px; padding: 12px 16px; background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; color: var(--text-secondary); font-size: 13px; }
 .tut-note-banner { font-size: 16px; color: var(--text); font-weight: 600; line-height: 1.7; }
 .tut-note-banner .tut-note-meta { margin-left: 20px; color: var(--text-secondary); font-weight: 500; }
+.tut-menu-btn, .tut-sidebar-close { display: none; }
 @media (max-width: 1600px) {
   .tut-content {
     max-width: 1072px;
@@ -190,16 +192,62 @@ body {
 }
 @media (max-width: 900px) {
   .tut-layout { display: block; }
-  .tut-sidebar { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
-  .tut-brand { position: static; }
-  .tut-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tut-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(86vw, 320px);
+    height: 100vh;
+    transform: translateX(-105%);
+    transition: transform .2s ease;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+  }
+  .tut-sidebar.is-open { transform: translateX(0); }
+  .tut-path-grid { grid-template-columns: 1fr; }
+  .tut-brand { position: sticky; }
+  .tut-nav { display: flex; flex-direction: column; }
+  .tut-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    width: 100%;
+    padding: 10px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, .96);
+    color: var(--accent);
+    font: 600 14px var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tut-sidebar-close {
+    display: block;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 50;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text-secondary);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
   .tut-content { padding: 28px 18px 60px; }
   .tut-hero h1 { font-size: 30px; }
   .tut-content .chapter h1 { font-size: 26px; }
   .chapter-subtitle { font-size: 14px; }
 }
 @media (max-width: 620px) {
-  .tut-nav { grid-template-columns: 1fr; }
   .tut-grid { grid-template-columns: 1fr; }
   .tut-hero h1 { font-size: 26px; }
 }

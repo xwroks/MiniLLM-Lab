@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch43">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,6 +97,7 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch43"><div class="chapter-header"><span class="chapter-num">47 · MiniLLM-Lab设计与实现</span><h1>测试与发布</h1><p class="chapter-subtitle">把“能跑”变成“可以交付”</p></div><div class="chapter-meta"><span class="tut-badge">实战</span><span class="tut-path">工程</span><span>⏱ 50 分钟</span><span>前置：<a href="ch42.html">控制面</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能为一个功能设计三层测试（单元 / 契约 / 端到端），并说明每层抓什么</li><li>能把测试结果变成退出码门禁，并解释为什么日志不能替代退出码</li><li>能走完一次可重复发布：递增版本、写变更条目、打标签</li></ul></div><h3>开场问题</h3>
@@ -328,6 +330,9 @@
 <li><strong>测试不随约定更新</strong>。约定改了测试没改，门禁会一直拦你，最后被人为绕过。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能为“配置合并”设计三层测试各一条；</li>
 <li>[ ] 能解释门禁为什么必须用退出码；</li>
@@ -402,6 +407,25 @@
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {

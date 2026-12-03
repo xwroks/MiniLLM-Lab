@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch31">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,6 +97,7 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">35 · 工程与项目</span><h1>量化与低比特推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出对称量化的缩放系数（scale）公式，并解释最大值 127（qmax）是怎么来的</li><li>能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存，以及键值缓存（KV Cache）大小</li><li>能说清离群值、逐通道（per-channel）粒度和校准集如何影响量化误差，以及零点什么时候用</li></ul></div><div class="callout callout-warning">
@@ -336,6 +338,9 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>只看困惑度，不看任务指标</strong>。困惑度涨一点，分类或抽取任务可能已经崩了。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能写出对称量化的 scale 公式，并解释 <code>qmax</code> 为什么是 127；</li>
 <li>[ ] 能说清离群值如何通过 scale 影响整层，以及 per-channel 为什么能缓解；</li>
@@ -415,6 +420,25 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {

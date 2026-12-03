@@ -136,3 +136,20 @@ def test_exercise_index_links_basics_to_its_exercise_anchor(tmp_path):
     exercises = (site / "exercises.html").read_text(encoding="utf-8")
     assert 'class="tut-card" href="basics.html#exercises-basics"' in exercises
     assert 'class="tut-card" href="basics.html#basic0"' not in exercises
+
+
+def test_homepage_exposes_zero_base_paths_and_mobile_menu(tmp_path):
+    """首页先回答“先读哪几章”，手机端目录不占满首屏。"""
+    build = load_build()
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+    index = (site / "index.html").read_text(encoding="utf-8")
+    assert "零基础先读哪几章" in index
+    assert 'href="ch0.html"' in index
+    assert 'href="ch26.html"' in index
+    assert 'href="ch34.html"' in index
+    assert 'class="tut-menu-btn"' in index
+    assert 'id="tut-sidebar"' in index
+    css = (ROOT / "docs" / "v2" / "tutorial.css").read_text(encoding="utf-8")
+    assert ".tut-sidebar.is-open" in css
+    assert "还没有项目代码" in (site / "ch1.html").read_text(encoding="utf-8")

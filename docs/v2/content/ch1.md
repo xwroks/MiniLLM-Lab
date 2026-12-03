@@ -28,6 +28,11 @@ format: markdown
 别急着抠细节，先把整条流水线跑一遍，心里有个全貌再说。第一次装环境约 15 分钟；已经装好的人，5 分钟就能跑完。
 
 <div class="callout callout-tip">
+<div class="callout-title">还没有项目代码？</div>
+          <p style="margin:0">先从课程仓库克隆，或解压课程提供的 ZIP 包；进入解压后的项目根目录，再打开终端。下面所有命令都在这个目录执行。已经有代码的读者可以从下一步开始。</p>
+        </div>
+
+<div class="callout callout-tip">
 <div class="callout-title">开始前 60 秒：先做环境体检</div>
           <p style="margin:0 0 6px">在仓库根目录打开终端，依次执行下面三条命令。每条都要看到版本号或成功提示，再继续。</p>
           <p style="margin:0 0 4px"><code>uv --version</code> → 应看到 <code>uv 0.?</code> 之类的版本号</p>
@@ -255,6 +260,8 @@ quickstart 的价值是先用最小代价看到全貌：准备数据、建模型
 - **只看 loss 不看生成样本**。loss 在降但输出反复重复同一个字，说明模型退化了，两个信号要一起看。
 
 ## 自检
+
+> 答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。
 
 - [ ] 能说出 quickstart 从数据到生成经过了哪几个阶段；
 - [ ] 能解释 loss 不为 0 是正常的，以及该看哪两个信号判断模型在学；

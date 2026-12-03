@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch1">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,9 +97,14 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch1"><div class="chapter-header"><span class="chapter-num">01 · 入门</span><h1>5 分钟跑通全流程</h1><p class="chapter-subtitle">从环境准备到生成第一句话</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span class="tut-path">主线</span><span>⏱ 15 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能跑通 quickstart.py，并说出它从数据到生成经过哪几步</li><li>会同时看 loss 和生成样本，判断模型有没有在学</li><li>知道 tiny 和 small 两档在层数、参数、时间、显存上的差别</li></ul></div><p>别急着抠细节，先把整条流水线跑一遍，心里有个全貌再说。第一次装环境约 15 分钟；已经装好的人，5 分钟就能跑完。</p>
+<div class="callout callout-tip">
+<div class="callout-title">还没有项目代码？</div>
+          <p style="margin:0">先从课程仓库克隆，或解压课程提供的 ZIP 包；进入解压后的项目根目录，再打开终端。下面所有命令都在这个目录执行。已经有代码的读者可以从下一步开始。</p>
+        </div>
 <div class="callout callout-tip">
 <div class="callout-title">开始前 60 秒：先做环境体检</div>
           <p style="margin:0 0 6px">在仓库根目录打开终端，依次执行下面三条命令。每条都要看到版本号或成功提示，再继续。</p>
@@ -317,6 +323,9 @@
 <li><strong>只看 loss 不看生成样本</strong>。loss 在降但输出反复重复同一个字，说明模型退化了，两个信号要一起看。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能说出 quickstart 从数据到生成经过了哪几个阶段；</li>
 <li>[ ] 能解释 loss 不为 0 是正常的，以及该看哪两个信号判断模型在学；</li>
@@ -395,6 +404,25 @@
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {

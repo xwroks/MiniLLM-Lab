@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch18">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,6 +97,7 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18"><div class="chapter-header"><span class="chapter-num">21 · 训练与推理</span><h1>预训练 Pretrain</h1><p class="chapter-subtitle">先让模型学会「接话」</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a>、<a href="ch17b.html">数据工程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释预训练为什么输入 tokens[:-1]、标签 tokens[1:]，以及 -100 的作用</li><li>能区分训练 loss 与验证 loss，并知道检查点（checkpoint）和 *_best.pth 有什么不同</li><li>能按「数据 → 错位 → 学习率 → 容量 → 数值 → 过拟合」的顺序排查 loss 不降</li></ul></div><div class="figure">
@@ -271,6 +273,9 @@ uv run MiniLLM-Lab train pretrain</code></pre>
 <li><strong>中断后不检查恢复点</strong>。恢复的是优化器、步数和数据顺序，任一项不对都会让 loss 曲线出现断崖。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能解释为什么输入是 <code>tokens[:-1]</code>、标签是 <code>tokens[1:]</code>；</li>
 <li>[ ] 能说出 <code>-100</code> 在 loss 计算里的作用，以及漏设会发生什么；</li>
@@ -349,6 +354,25 @@ uv run MiniLLM-Lab train pretrain</code></pre>
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {

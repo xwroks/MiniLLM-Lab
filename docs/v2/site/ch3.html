@@ -12,8 +12,9 @@
 </head>
 <body data-chapter="ch3">
 <div class="tut-layout">
-<aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -96,6 +97,7 @@
 </div>
 </nav>
 </aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch3"><div class="chapter-header"><span class="chapter-num">03 · 数学基础</span><h1>矩阵与线性变换</h1><p class="chapter-subtitle">一层网络怎样变换一组数字</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span class="tut-path">主线</span><span>⏱ 30 分钟</span><span>前置：<a href="ch2.html">向量与相似度</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出矩阵相乘后结果形状怎么变</li><li>会算全连接层（如 768 → 3072）的参数量（含偏置）</li><li>能用一行公式说明两层线性不加激活为什么等价于一层</li><li>能从行列式读出线性变换对面积做了什么（放大、缩小、翻转、压扁）</li></ul></div><div class="callout callout-tip">
@@ -563,6 +565,9 @@
 <li><strong>用元素个数代替形状检查</strong>。两个矩阵元素总数相同也可能无法相乘，先看 <code>(m×n)×(n×k)</code> 的中间维度是否相等。</li>
 </ul>
 <h2>自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
 <ul>
 <li>[ ] 能给 <code>(2×3)</code> 和 <code>(3×4)</code> 的矩阵相乘，并说出结果形状；</li>
 <li>[ ] 能算出 <code>nn.Linear(768, 3072)</code> 的参数量（含偏置）；</li>
@@ -645,6 +650,25 @@
     });
   }
   var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
   var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
   function readScroll() {
