@@ -319,7 +319,7 @@ warmup 末到 <code>base_lr</code>、末尾到 10%；另一次独立的全批 <c
               <li>累积改成 4 后每个 micro batch 更小，但 <code>grads_accum()</code> 仍按组数取平均，所以与整批梯度的最大差值仍应小于 1e-6。Lab 的 <code>train()</code> 是另一次全批训练，只用来展示 loss 能下降；它的曲线不随 <code>ACCUM</code> 变化，不能拿来验证累积。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch38-1">卡 1 · 一次参数更新有哪七步</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch38-2">卡 2 · 梯度累积怎么用小显存凑大 batch</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch38-3">卡 3 · 混合精度和常见陷阱</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch38-3">卡 3 · 混合精度和常见陷阱</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch38-1">卡 1 · 一次参数更新有哪七步</a></li><li><a href="#card-ch38-2">卡 2 · 梯度累积怎么用小显存凑大 batch</a></li><li><a href="#card-ch38-3">卡 3 · 混合精度和常见陷阱</a></li></ol><a class="chapter-map-top" href="#ch38">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch38-1">卡 1 · 一次参数更新有哪七步</a></li><li><a href="#card-ch38-2">卡 2 · 梯度累积怎么用小显存凑大 batch</a></li><li><a href="#card-ch38-3">卡 3 · 混合精度和常见陷阱</a></li></ol><a class="chapter-map-top" href="#ch38">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch37.html">← 41 数据管线</a>
 <a href="ch39.html">43 检查点与恢复 →</a>
@@ -479,9 +479,21 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
     var button = map.querySelector('.chapter-map-toggle');
     if (!button) return;
-    button.addEventListener('click', function () {
-      var open = map.classList.toggle('is-open');
+    function setOpen(open) {
+      map.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      setOpen(!map.classList.contains('is-open'));
+    });
+    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+    document.addEventListener('click', function (event) {
+      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') setOpen(false);
     });
   });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {

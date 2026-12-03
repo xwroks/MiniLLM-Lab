@@ -334,7 +334,7 @@
               <li><code>RNG_RESTORE_IN_EXPERIMENT=False</code> 时，恢复会装回模型/优化器/调度器但跳过 RNG，[5] 的第一步偏差在 1e-1 量级，并随步数扩大——这就是“存档里有 RNG、恢复却没用它”。改成 <code>True</code> 后 <code>resume()</code> 会执行 <code>torch.set_rng_state(payload["rng"])</code>，第一步偏差回到 0。两个分支都不删字段，因此不会出现 <code>KeyError</code> 提前终止，读者能直接比较同一条时间线的两种恢复方式。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch39-1">卡 1 · 检查点到底保存什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch39-2">卡 2 · 恢复时怎么保证从原处继续</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch39-3">卡 3 · 一致性和保留策略怎么定</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch39-3">卡 3 · 一致性和保留策略怎么定</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch39-1">卡 1 · 检查点到底保存什么</a></li><li><a href="#card-ch39-2">卡 2 · 恢复时怎么保证从原处继续</a></li><li><a href="#card-ch39-3">卡 3 · 一致性和保留策略怎么定</a></li></ol><a class="chapter-map-top" href="#ch39">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch39-1">卡 1 · 检查点到底保存什么</a></li><li><a href="#card-ch39-2">卡 2 · 恢复时怎么保证从原处继续</a></li><li><a href="#card-ch39-3">卡 3 · 一致性和保留策略怎么定</a></li></ol><a class="chapter-map-top" href="#ch39">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch38.html">← 42 训练内核</a>
 <a href="ch40.html">44 评估与指标 →</a>
@@ -494,9 +494,21 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
     var button = map.querySelector('.chapter-map-toggle');
     if (!button) return;
-    button.addEventListener('click', function () {
-      var open = map.classList.toggle('is-open');
+    function setOpen(open) {
+      map.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      setOpen(!map.classList.contains('is-open'));
+    });
+    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+    document.addEventListener('click', function (event) {
+      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') setOpen(false);
     });
   });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {

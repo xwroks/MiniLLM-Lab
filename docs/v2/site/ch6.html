@@ -299,7 +299,7 @@
             <li>偏置变小相当于把激活阈值整体右移，同样的输入更难让神经元激活，输出会翻转（b=0.1 时输出 0.35，b=-3 时 ReLU 输出 0）；在几何上，偏置决定分类边界离原点多远。没有偏置时边界被迫过原点，很多数据根本分不开。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch6-1">卡 1 · 神经元里的加权和与偏置</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch6-2">卡 2 · 阈值和决策边界是什么关系</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch6-3">卡 3 · 多个神经元为什么要连成层</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch6-1">卡 1 · 神经元里的加权和与偏置</a></li><li><a href="#card-ch6-2">卡 2 · 阈值和决策边界是什么关系</a></li><li><a href="#card-ch6-3">卡 3 · 多个神经元为什么要连成层</a></li></ol><a class="chapter-map-top" href="#ch6">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch6-1">卡 1 · 神经元里的加权和与偏置</a></li><li><a href="#card-ch6-2">卡 2 · 阈值和决策边界是什么关系</a></li><li><a href="#card-ch6-3">卡 3 · 多个神经元为什么要连成层</a></li></ol><a class="chapter-map-top" href="#ch6">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch5.html">← 05 概率与交叉熵</a>
 <a href="ch7.html">07 激活函数 →</a>
@@ -459,9 +459,21 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
     var button = map.querySelector('.chapter-map-toggle');
     if (!button) return;
-    button.addEventListener('click', function () {
-      var open = map.classList.toggle('is-open');
+    function setOpen(open) {
+      map.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      setOpen(!map.classList.contains('is-open'));
+    });
+    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+    document.addEventListener('click', function (event) {
+      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') setOpen(false);
     });
   });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {

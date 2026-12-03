@@ -268,18 +268,25 @@ body {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-.chapter-layout { display: flex; flex-direction: column; gap: 18px; }
-.chapter-main { min-width: 0; order: 0; overflow-x: clip; }
+.chapter-layout { display: block; }
+.chapter-main { min-width: 0; max-width: 840px; margin: 0 auto; overflow-x: clip; }
 .chapter-map {
-  order: -1;
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 35;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, .18);
   color: var(--text-secondary);
   font-size: 13px;
 }
+.chapter-map.is-open { width: min(260px, calc(100vw - 32px)); }
 .chapter-map-toggle {
   display: block;
   width: 100%;
@@ -291,7 +298,7 @@ body {
   text-align: left;
   cursor: pointer;
 }
-.chapter-map-body { display: none; padding: 12px 14px; border-top: 1px solid var(--border); }
+.chapter-map-body { display: none; max-height: min(60vh, 420px); overflow: auto; padding: 12px 14px; border-top: 1px solid var(--border); }
 .chapter-map.is-open .chapter-map-body { display: block; }
 .chapter-map-body > strong { display: block; color: var(--text); margin-bottom: 2px; }
 .chapter-map-body > span { display: block; color: var(--text-muted); font-size: 12px; }
@@ -372,13 +379,8 @@ body {
 .exercise-diagnosis li { margin: 4px 0; color: var(--text-secondary); }
 .chapter-main [id^="card-"] { scroll-margin-top: 20px; }
 
-@media (min-width: 1250px) {
-  .chapter-layout { display: grid; grid-template-columns: minmax(0, 1fr) 196px; gap: 24px; align-items: start; }
-  .chapter-map { order: 0; position: sticky; top: 24px; }
-  .chapter-map-toggle { display: none; }
-  .chapter-map-body { display: block; border-top: 0; }
-}
-@media (max-width: 1249px) {
-  .chapter-map { order: -1; }
+@media (max-width: 620px) {
+  .chapter-map { right: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
+  .chapter-map.is-open { width: min(260px, calc(100vw - 24px)); }
 }
 

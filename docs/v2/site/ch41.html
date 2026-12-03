@@ -365,7 +365,7 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
               <li>改成 1 后，先占住唯一槽位再请求必然失败，因此 429 稳定复现；释放后恢复。触发条件是“槽位不足”，与请求速度无关，所以可复现。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch41-1">卡 1 · 接口和队列在服务里做什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch41-2">卡 2 · 超时和限流怎么保护服务</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch41-3">卡 3 · 健康检查看哪三个指标</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch41-1">卡 1 · 接口和队列在服务里做什么</a></li><li><a href="#card-ch41-2">卡 2 · 超时和限流怎么保护服务</a></li><li><a href="#card-ch41-3">卡 3 · 健康检查看哪三个指标</a></li></ol><a class="chapter-map-top" href="#ch41">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch41-1">卡 1 · 接口和队列在服务里做什么</a></li><li><a href="#card-ch41-2">卡 2 · 超时和限流怎么保护服务</a></li><li><a href="#card-ch41-3">卡 3 · 健康检查看哪三个指标</a></li></ol><a class="chapter-map-top" href="#ch41">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch40.html">← 44 评估与指标</a>
 <a href="ch42.html">46 控制面 →</a>
@@ -525,9 +525,21 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
     var button = map.querySelector('.chapter-map-toggle');
     if (!button) return;
-    button.addEventListener('click', function () {
-      var open = map.classList.toggle('is-open');
+    function setOpen(open) {
+      map.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      setOpen(!map.classList.contains('is-open'));
+    });
+    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+    document.addEventListener('click', function (event) {
+      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') setOpen(false);
     });
   });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {

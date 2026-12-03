@@ -309,7 +309,7 @@
             <li>0.001 时每步更新太小，同样轮数下 weight/bias 离目标还很远，loss 下降很慢；学习率决定每步走多远，轮数决定走多少步，两者必须匹配。曲线不降时先调学习率，而不是盲目加轮数。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch10-1">卡 1 · 层和参数到底是什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch10-2">卡 2 · 一轮训练的数据流怎么走</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch10-3">卡 3 · 参数账单为什么重要</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch10-1">卡 1 · 层和参数到底是什么</a></li><li><a href="#card-ch10-2">卡 2 · 一轮训练的数据流怎么走</a></li><li><a href="#card-ch10-3">卡 3 · 参数账单为什么重要</a></li></ol><a class="chapter-map-top" href="#ch10">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch10-1">卡 1 · 层和参数到底是什么</a></li><li><a href="#card-ch10-2">卡 2 · 一轮训练的数据流怎么走</a></li><li><a href="#card-ch10-3">卡 3 · 参数账单为什么重要</a></li></ol><a class="chapter-map-top" href="#ch10">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch9.html">← 09 反向传播</a>
 <a href="ch10b.html">11 Token 与分词 →</a>
@@ -469,9 +469,21 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
     var button = map.querySelector('.chapter-map-toggle');
     if (!button) return;
-    button.addEventListener('click', function () {
-      var open = map.classList.toggle('is-open');
+    function setOpen(open) {
+      map.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      setOpen(!map.classList.contains('is-open'));
+    });
+    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+    document.addEventListener('click', function (event) {
+      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') setOpen(false);
     });
   });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {

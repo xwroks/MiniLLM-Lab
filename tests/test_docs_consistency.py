@@ -406,12 +406,13 @@ def test_bump_version_creates_missing_changelog_section(tmp_path, monkeypatch):
 
 
 def test_git_tag_matches_code_version_when_present():
+    """HEAD 上有代码版 vX.Y.Z 标签时必须与 pyproject 一致；教程版 tutorial-* 不计。"""
     pyproject = read(ROOT / "pyproject.toml")
     match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
     assert match, "pyproject.toml 缺少 project.version"
     version = match.group(1)
     result = subprocess.run(
-        ["git", "describe", "--tags", "--exact-match", "HEAD"],
+        ["git", "tag", "--points-at", "HEAD"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -419,9 +420,11 @@ def test_git_tag_matches_code_version_when_present():
     if result.returncode != 0:
         # 普通开发提交不一定打标签；只有打了标签的发布提交才强制对齐。
         return
-    assert result.stdout.strip() == f"v{version}", (
-        f"Git 标签 {result.stdout.strip()} 与代码版号 {version} 不一致"
-    )
+    code_tags = sorted(tag for tag in result.stdout.split() if re.fullmatch(r"v\d+\.\d+\.\d+", tag))
+    if not code_tags:
+        # 教程版标签（tutorial-v2.0.19）与代码版号是两条线。
+        return
+    assert code_tags == [f"v{version}"], f"Git 代码标签 {code_tags} 与代码版号 {version} 不一致"
 
 
 def test_project_versions_match_code_version():

@@ -240,7 +240,7 @@
             <li>context_len=1 时只看最后一个词，[3] 同时对应苹果和香蕉，loss 降不下去；context_len=2 时 [2,3] 仍有冲突；只有 3 个词都看到，四个样本才可区分。窗口是容量：太短会丢掉关键上下文；但也不是越长越好，超出真实依赖长度的位置只是噪声，还会增加参数。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch12b-1">卡 1 · 固定窗口语言模型怎么工作</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch12b-2">卡 2 · 拼接之后为什么要过 MLP</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch12b-3">卡 3 · 窗口太短会漏掉什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch12b-1">卡 1 · 固定窗口语言模型怎么工作</a></li><li><a href="#card-ch12b-2">卡 2 · 拼接之后为什么要过 MLP</a></li><li><a href="#card-ch12b-3">卡 3 · 窗口太短会漏掉什么</a></li></ol><a class="chapter-map-top" href="#ch12b">回本章开头</a></div></aside></div></section>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false" aria-label="本章地图，3 张知识卡">本章地图</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch12b-1">卡 1 · 固定窗口语言模型怎么工作</a></li><li><a href="#card-ch12b-2">卡 2 · 拼接之后为什么要过 MLP</a></li><li><a href="#card-ch12b-3">卡 3 · 窗口太短会漏掉什么</a></li></ol><a class="chapter-map-top" href="#ch12b">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch12.html">← 13 词向量（Embedding）</a>
 <a href="ch13.html">15 RNN 与 LSTM →</a>
@@ -400,9 +400,21 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
     var button = map.querySelector('.chapter-map-toggle');
     if (!button) return;
-    button.addEventListener('click', function () {
-      var open = map.classList.toggle('is-open');
+    function setOpen(open) {
+      map.classList.toggle('is-open', open);
       button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      setOpen(!map.classList.contains('is-open'));
+    });
+    map.querySelectorAll('.chapter-map-list a, .chapter-map-top').forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+    document.addEventListener('click', function (event) {
+      if (map.classList.contains('is-open') && !map.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') setOpen(false);
     });
   });
   document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
