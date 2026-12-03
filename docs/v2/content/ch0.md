@@ -78,22 +78,22 @@ format: markdown---
   <rect x="815" y="315" width="140" height="80" rx="10" fill="#FAF5FF" stroke="#A78BFA" stroke-width="1.8"/>
   <text x="885" y="345" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6D28D9">CNN / RNN / …</text>
   <text x="885" y="369" text-anchor="middle" font-size="12" fill="#64748B">其他网络结构</text>
-  <rect x="815" y="425" width="140" height="105" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
-  <text x="885" y="455" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">大语言模型 LLM</text>
-  <text x="885" y="478" text-anchor="middle" font-size="12" fill="#475569">GPT / Claude</text>
-  <text x="885" y="499" text-anchor="middle" font-size="12" fill="#475569">豆包 / 通义</text>
-  <text x="885" y="520" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">你正在学的一类</text>
+  <rect x="795" y="425" width="160" height="105" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
+  <text x="875" y="455" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">大语言模型 LLM</text>
+  <text x="875" y="478" text-anchor="middle" font-size="12" fill="#475569">GPT / Claude</text>
+  <text x="875" y="499" text-anchor="middle" font-size="12" fill="#475569">DeepSeek / GLM / Kimi</text>
+  <text x="875" y="520" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">你正在学的一类</text>
   <polyline points="220,270 252,270 252,130 282,130" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
   <polyline points="220,270 252,270 252,350 282,350" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
   <polyline points="495,350 525,350 525,165 552,165" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
   <polyline points="495,350 525,350 525,392 552,392" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
   <polyline points="755,392 785,392 785,355 812,355" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
-  <polyline points="755,392 785,392 785,477 812,477" fill="none" stroke="#EA580C" stroke-width="2.4" data-fixed="true" marker-end="url(#family-arrow-hot)"/>
+  <polyline points="755,392 765,392 765,477 792,477" fill="none" stroke="#EA580C" stroke-width="2.4" data-fixed="true" marker-end="url(#family-arrow-hot)"/>
   <line x1="40" y1="555" x2="940" y2="555" stroke="#E2E8F0" stroke-width="1"/>
   <text x="490" y="580" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">层级：AI 包含机器学习，机器学习包含深度学习，深度学习包含大语言模型</text>
   <text x="490" y="604" text-anchor="middle" font-size="12.5" fill="#64748B">注意：AI 不只有机器学习；机器学习也不只有深度学习。</text>
 </svg>
-<svg class="family-tree-narrow" style="max-width:360px" viewBox="0 0 340 720" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="AI 家族树手机版：人工智能包含规则系统和机器学习；机器学习包含传统机器学习和深度学习；深度学习包含其他网络结构和大语言模型">
+<svg class="family-tree-narrow" style="max-width:360px" viewBox="0 0 340 735" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="AI 家族树手机版：人工智能包含规则系统和机器学习；机器学习包含传统机器学习和深度学习；深度学习包含其他网络结构和大语言模型">
   <title>AI 的家族树：手机版</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <text x="170" y="24" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">AI 的家族树</text>
@@ -116,10 +116,11 @@ format: markdown---
   <rect x="125" y="480" width="195" height="58" rx="8" fill="#FAF5FF" stroke="#A78BFA" stroke-width="1.8"/>
   <text x="140" y="504" font-size="12.5" font-weight="700" fill="#6D28D9">CNN / RNN / …</text>
   <text x="140" y="525" font-size="12" fill="#64748B">其他网络结构</text>
-  <rect x="125" y="560" width="195" height="80" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
+  <rect x="125" y="560" width="195" height="100" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
   <text x="140" y="586" font-size="14" font-weight="700" fill="#C2410C">大语言模型 LLM</text>
-  <text x="140" y="607" font-size="12" fill="#475569">GPT / Claude / 豆包</text>
-  <text x="140" y="628" font-size="12" font-weight="700" fill="#C2410C">你正在学的一类</text>
+  <text x="140" y="607" font-size="12" fill="#475569">GPT / Claude</text>
+  <text x="140" y="628" font-size="12" fill="#475569">DeepSeek / GLM / Kimi</text>
+  <text x="140" y="649" font-size="12" font-weight="700" fill="#C2410C">你正在学的一类</text>
   <line x1="40" y1="130" x2="40" y2="262" stroke="#94A3B8" stroke-width="1.6"/>
   <line x1="40" y1="179" x2="55" y2="179" stroke="#94A3B8" stroke-width="1.6"/>
   <line x1="40" y1="262" x2="55" y2="262" stroke="#94A3B8" stroke-width="1.6"/>
@@ -129,9 +130,9 @@ format: markdown---
   <line x1="105" y1="459" x2="105" y2="600" stroke="#94A3B8" stroke-width="1.6"/>
   <line x1="105" y1="509" x2="125" y2="509" stroke="#94A3B8" stroke-width="1.6"/>
   <line x1="105" y1="600" x2="125" y2="600" stroke="#EA580C" stroke-width="2.2"/>
-  <line x1="20" y1="665" x2="320" y2="665" stroke="#E2E8F0" stroke-width="1"/>
-  <text x="170" y="690" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">AI 不只有机器学习；ML 不只有深度学习。</text>
-  <text x="170" y="710" text-anchor="middle" font-size="12" fill="#64748B">越往下越具体，大模型在最后一层。</text>
+  <line x1="20" y1="675" x2="320" y2="675" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="170" y="700" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">AI 不只有机器学习；ML 不只有深度学习。</text>
+  <text x="170" y="720" text-anchor="middle" font-size="12" fill="#64748B">越往下越具体，大模型在最后一层。</text>
 </svg>
 <p class="figure-caption"><strong>图 1-1</strong> AI 的家族树：AI 包含规则系统和机器学习；机器学习包含传统机器学习和深度学习；大语言模型是深度学习的一个分支。看懂分支关系，就不会再把「AI、机器学习、深度学习、大模型」当成四个并列的词。</p>
 </div>
