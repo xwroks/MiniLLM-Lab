@@ -13,7 +13,7 @@
 <body data-chapter="ch15">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch15"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>Transformer 架构</h1><p class="chapter-subtitle">注意力、残差与 FFN 的组合</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 40 分钟</span><span>前置：<a href="ch14.html">注意力机制</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 Pre-LN 顺序画出解码器一层：LayerNorm → 注意力 → 残差 → LayerNorm → FFN → 残差</li><li>能说清前置归一化（Pre-LN）与后置归一化（Post-LN）的差异和取舍</li><li>能解释 FFN 为什么先升维再降维，以及位置编码补了什么</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch15"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>Transformer 架构</h1><p class="chapter-subtitle">注意力、残差与 FFN 的组合</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 40 分钟</span><span>前置：<a href="ch14.html">注意力机制</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 Pre-LN 顺序画出解码器一层：LayerNorm → 注意力 → 残差 → LayerNorm → FFN → 残差</li><li>能说清前置归一化（Pre-LN）与后置归一化（Post-LN）的差异和取舍</li><li>能解释 FFN 为什么先升维再降维，以及位置编码补了什么</li></ul></div><div class="figure">
 <svg style="max-width:535px" viewBox="0 0 396 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pre-LN Transformer 层：LayerNorm 到多头注意力再到残差，LayerNorm 到 FFN 再到残差；绿色虚线为残差直通">
   <title>Pre-LN Transformer 层：残差从子层输入直通到输出</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>

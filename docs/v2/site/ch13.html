@@ -13,7 +13,7 @@
 <body data-chapter="ch13">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">15 · 语言模型演进</span><h1>RNN 与 LSTM</h1><p class="chapter-subtitle">给网络装上可选择的记忆</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12b.html">前馈语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出循环神经网络（RNN）的隐藏状态更新式，并说明 h 里存了什么</li><li>能解释长序列反向传播为什么会梯度消失</li><li>能说清长短期记忆网络（LSTM）的三个门分别负责写入、保留还是读出</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">15 · 语言模型演进</span><h1>RNN 与 LSTM</h1><p class="chapter-subtitle">给网络装上可选择的记忆</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12b.html">前馈语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出循环神经网络（RNN）的隐藏状态更新式，并说明 h 里存了什么</li><li>能解释长序列反向传播为什么会梯度消失</li><li>能说清长短期记忆网络（LSTM）的三个门分别负责写入、保留还是读出</li></ul></div><div class="figure">
 <svg style="max-width:1100px" viewBox="0 0 1100 510" role="img" aria-label="RNN 按时间步展开的前向传播：x1 到 x5 从下往上进入隐藏状态 h1 到 h5，h 沿时间轴从左向右传递，h1 到 h5 再向上输出 y1 到 y5" xmlns="http://www.w3.org/2000/svg">
   <title>RNN 按时间步展开：输入 x、隐藏状态 h、输出 y 的前向链路</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>

@@ -6,6 +6,7 @@ section: 数学基础
 title: 概率与交叉熵
 subtitle: 模型输出为什么能当概率
 level: 入门
+path: 主线
 archetype: concept
 duration: 25
 prereq:

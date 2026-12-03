@@ -13,7 +13,7 @@
 <body data-chapter="ch17b">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17b"><div class="chapter-header"><span class="chapter-num">20 · 训练与推理</span><h1>数据工程</h1><p class="chapter-subtitle">模型上限往往由数据决定</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch16.html">分词器与词表</a>、<a href="ch17.html">编码器与解码器</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出预训练数据的四类质量问题，并给每条一个可执行检查</li><li>能解释去重、质量过滤、去污染、配比各自影响训练中的哪一段</li><li>能写出一个最小数据验收清单，而不是只看文件大小</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17b"><div class="chapter-header"><span class="chapter-num">20 · 训练与推理</span><h1>数据工程</h1><p class="chapter-subtitle">模型上限往往由数据决定</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch16.html">分词器与词表</a>、<a href="ch17.html">编码器与解码器</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出预训练数据的四类质量问题，并给每条一个可执行检查</li><li>能解释去重、质量过滤、去污染、配比各自影响训练中的哪一段</li><li>能写出一个最小数据验收清单，而不是只看文件大小</li></ul></div><h3>开场问题</h3>
 <p>同一份代码、同一个随机种子、同一套超参，两个人跑出来的 loss 曲线却不一样。最常见的原因不是模型，而是数据：一个人用的是 <code>text</code> 字段，另一个人是 <code>instruction</code> / <code>output</code>；一份语料有 3% 重复，另一份去过重；一份把测试题混进了训练集。</p>
 <p>模型只是在拟合你给它的分布。数据里有什么、重复多少、怎么配比，都会直接变成模型的行为。<strong>数据工程不是清洗文件的杂活，它决定模型能力的上限。</strong></p>
 <h3>最小方案：有文本就训</h3>

@@ -6,6 +6,7 @@ section: 训练与推理
 title: 数据工程
 subtitle: 模型上限往往由数据决定
 level: 进阶
+path: 主线
 archetype: concept
 duration: 35
 prereq:

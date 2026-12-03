@@ -6,6 +6,7 @@ section: 语言模型演进
 title: Token 与分词
 subtitle: 语言模型看到的是什么
 level: 核心
+path: 主线
 archetype: concept
 duration: 25
 prereq:

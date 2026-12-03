@@ -13,7 +13,7 @@
 <body data-chapter="ch18b">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">22 · 训练与推理</span><h1>规模定律</h1><p class="chapter-subtitle">参数、数据与算力怎么配</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释为什么参数量和 token 数要一起增长，而不是只堆参数</li><li>能用给定算力估算大致的参数量与 token 预算，并说明公式的假设</li><li>能说出规模定律不能保证什么，以及它和 MoE、LoRA、量化的关系</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">22 · 训练与推理</span><h1>规模定律</h1><p class="chapter-subtitle">参数、数据与算力怎么配</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释为什么参数量和 token 数要一起增长，而不是只堆参数</li><li>能用给定算力估算大致的参数量与 token 预算，并说明公式的假设</li><li>能说出规模定律不能保证什么，以及它和 MoE、LoRA、量化的关系</li></ul></div><h3>开场问题</h3>
 <p>「模型参数越多越强」听起来很直观，但现实里经常看到相反的例子：一个更大的模型，训练 token 不够，表现反而不如一个更小、训练更充分的模型；或者两个参数量相同的模型，一个只读了 1 个 epoch，另一个读了 10 个 epoch，差距很大。</p>
 <p>如果算力有限，应该把预算花在参数、token 还是数据质量上？这不是拍脑袋的问题，规模定律（Scaling Laws）试图给出可检验的数量关系。</p>
 <h3>最小方案：只把模型做大</h3>

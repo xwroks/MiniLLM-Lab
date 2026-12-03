@@ -13,7 +13,7 @@
 <body data-chapter="ch1">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,13 +98,67 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch1"><div class="chapter-header"><span class="chapter-num">01 · 入门</span><h1>5 分钟跑通全流程</h1><p class="chapter-subtitle">从环境准备到生成第一句话</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span>⏱ 15 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能跑通 quickstart.py，并说出它从数据到生成经过哪几步</li><li>会同时看 loss 和生成样本，判断模型有没有在学</li><li>知道 tiny 和 small 两档在层数、参数、时间、显存上的差别</li></ul></div><p>别急着抠细节，先用 5 分钟把整条流水线跑一遍，心里有个全貌再说。</p>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch1"><div class="chapter-header"><span class="chapter-num">01 · 入门</span><h1>5 分钟跑通全流程</h1><p class="chapter-subtitle">从环境准备到生成第一句话</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span class="tut-path">主线</span><span>⏱ 15 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能跑通 quickstart.py，并说出它从数据到生成经过哪几步</li><li>会同时看 loss 和生成样本，判断模型有没有在学</li><li>知道 tiny 和 small 两档在层数、参数、时间、显存上的差别</li></ul></div><p>别急着抠细节，先把整条流水线跑一遍，心里有个全貌再说。第一次装环境约 15 分钟；已经装好的人，5 分钟就能跑完。</p>
+<div class="callout callout-tip">
+<div class="callout-title">开始前 60 秒：先做环境体检</div>
+          <p style="margin:0 0 6px">在仓库根目录打开终端，依次执行下面三条命令。每条都要看到版本号或成功提示，再继续。</p>
+          <p style="margin:0 0 4px"><code>uv --version</code> → 应看到 <code>uv 0.?</code> 之类的版本号</p>
+          <p style="margin:0 0 4px"><code>uv sync</code> → 应看到依赖安装/校验完成，没有红色报错</p>
+          <p style="margin:0"><code>uv run python -c "import llm_lab; print('ok')"</code> → 应打印 <code>ok</code></p>
+        </div>
+<p>如果第一条就报“命令找不到”，先装 uv；如果 <code>uv sync</code> 卡住，先检查网络或代理；如果 <code>import llm_lab</code> 失败，确认终端当前目录是仓库根目录。下面这张表覆盖最常见的 6 种失败。</p>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>先做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uv: command not found</code></td>
+<td>还没装 uv，或 PATH 没生效</td>
+<td>按项目 README 的安装命令装 uv，重开终端</td>
+</tr>
+<tr>
+<td><code>uv sync</code> 卡住/SSL 报错</td>
+<td>网络、代理或包索引不通</td>
+<td>先确认能打开包索引；公司网络问清代理地址</td>
+</tr>
+<tr>
+<td><code>No module named llm_lab</code></td>
+<td>不在仓库根目录，或依赖没装</td>
+<td><code>cd</code> 到仓库根目录，再 <code>uv sync</code></td>
+</tr>
+<tr>
+<td><code>torch</code> 报 CUDA 不可用</td>
+<td>没有 NVIDIA GPU 或驱动不匹配</td>
+<td>不影响 tiny 跑通；CPU 也能完成第 1 章</td>
+</tr>
+<tr>
+<td><code>WinError 1455</code> / 页面文件太小</td>
+<td>同时开了太多程序，内存不足</td>
+<td>关掉浏览器多余标签，再重跑</td>
+</tr>
+<tr>
+<td>中文输出乱码</td>
+<td>终端编码不是 UTF-8</td>
+<td>换 Windows Terminal，或执行 <code>chcp 65001</code></td>
+</tr>
+</tbody>
+</table>
 <h3>跑起来：5分钟快速上手</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python quickstart.py
 </code></pre>
-</div><div class="figure">
+</div><div class="callout callout-tip">
+<div class="callout-title">你应该看到</div>
+          <p style="margin:0 0 6px">先打印硬件信息，再出现训练 loss（从 8 左右往下走），最后输出一句模型续写的中文。</p>
+          <p style="margin:0">只要这三件事都出现，就说明流水线通了；数字有差异是正常的，脚本固定了 <code>seed=42</code>，不同硬件仍可能有浮点差异。</p>
+        </div>
+<div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="quickstart.py 四步流程：检测硬件、创建模型、训练 200 步、生成文本，四步之间用蓝色箭头连接">
   <title>quickstart.py 四步流程：检测硬件 → 创建模型 → 训练 200 步 → 生成文本</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>

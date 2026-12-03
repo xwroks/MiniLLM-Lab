@@ -13,7 +13,7 @@
 <body data-chapter="ch23">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">27 · 训练与推理</span><h1>混合专家 MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 Top-k 路由（只选前 k 个专家）为什么能在大总参数下保持低计算量</li><li>能说清路由不均衡的两种后果、负载均衡辅助损失与容量因子的取舍</li><li>能解释软标签比硬标签多带了什么信息</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">27 · 训练与推理</span><h1>混合专家 MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 Top-k 路由（只选前 k 个专家）为什么能在大总参数下保持低计算量</li><li>能说清路由不均衡的两种后果、负载均衡辅助损失与容量因子的取舍</li><li>能解释软标签比硬标签多带了什么信息</li></ul></div><div class="figure">
 <svg style="max-width:1000px" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MoE 路由：8 个专家，数学 token 由路由器选中专家 3 和 5，只计算这两个并加权输出">
   <title>MoE 路由：8 个专家，每个 token 只激活 top-2</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>

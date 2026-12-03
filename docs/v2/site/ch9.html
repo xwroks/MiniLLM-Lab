@@ -13,7 +13,7 @@
 <body data-chapter="ch9">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用链式法则手推一个两层网络的梯度</li><li>能解释为什么前向要保存中间激活，代价是什么</li><li>能说清反向传播（backward）、参数更新（step）和梯度清零（zero_grad）各自做什么，以及不清零会怎样</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用链式法则手推一个两层网络的梯度</li><li>能解释为什么前向要保存中间激活，代价是什么</li><li>能说清反向传播（backward）、参数更新（step）和梯度清零（zero_grad）各自做什么，以及不清零会怎样</li></ul></div><div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="计算图与反向传播：蓝色实线是前向数据流；红色虚线是反向梯度流，红色圆点标出每段梯度的来源，红色箭头指向接收节点">
   <title>计算图与反向传播：前向蓝色实线，反向红色虚线</title>
   <style>

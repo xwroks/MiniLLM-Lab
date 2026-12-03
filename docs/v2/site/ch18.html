@@ -13,7 +13,7 @@
 <body data-chapter="ch18">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18"><div class="chapter-header"><span class="chapter-num">21 · 训练与推理</span><h1>预训练 Pretrain</h1><p class="chapter-subtitle">先让模型学会「接话」</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a>、<a href="ch17b.html">数据工程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释预训练为什么输入 tokens[:-1]、标签 tokens[1:]，以及 -100 的作用</li><li>能区分训练 loss 与验证 loss，并知道检查点（checkpoint）和 *_best.pth 有什么不同</li><li>能按「数据 → 错位 → 学习率 → 容量 → 数值 → 过拟合」的顺序排查 loss 不降</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18"><div class="chapter-header"><span class="chapter-num">21 · 训练与推理</span><h1>预训练 Pretrain</h1><p class="chapter-subtitle">先让模型学会「接话」</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a>、<a href="ch17b.html">数据工程</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释预训练为什么输入 tokens[:-1]、标签 tokens[1:]，以及 -100 的作用</li><li>能区分训练 loss 与验证 loss，并知道检查点（checkpoint）和 *_best.pth 有什么不同</li><li>能按「数据 → 错位 → 学习率 → 容量 → 数值 → 过拟合」的顺序排查 loss 不降</li></ul></div><div class="figure">
 <svg style="max-width:1040px" viewBox="0 0 1040 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="下一个词预测：输入 今天、天气、真、？ 四个 token，经 Transformer 模型输出下一个 token 的概率分布：好 0.45、的 0.25、晴 0.20、其他 0.10，合计 1.00，均为示意值">
   <title>下一个词预测：prompt 经模型得到下一个 token 的概率分布（示意值）</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>

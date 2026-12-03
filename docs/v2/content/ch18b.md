@@ -6,6 +6,7 @@ section: 训练与推理
 title: 规模定律
 subtitle: 参数、数据与算力怎么配
 level: 进阶
+path: 进阶
 archetype: concept
 duration: 35
 prereq:

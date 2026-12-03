@@ -6,6 +6,7 @@ section: 入门
 title: 5 分钟跑通全流程
 subtitle: 从环境准备到生成第一句话
 level: 入门
+path: 主线
 archetype: onboarding
 duration: 15
 prereq: []
@@ -24,14 +25,38 @@ commands:
 format: markdown
 ---
 
-别急着抠细节，先用 5 分钟把整条流水线跑一遍，心里有个全貌再说。
+别急着抠细节，先把整条流水线跑一遍，心里有个全貌再说。第一次装环境约 15 分钟；已经装好的人，5 分钟就能跑完。
 
-        
+<div class="callout callout-tip">
+<div class="callout-title">开始前 60 秒：先做环境体检</div>
+          <p style="margin:0 0 6px">在仓库根目录打开终端，依次执行下面三条命令。每条都要看到版本号或成功提示，再继续。</p>
+          <p style="margin:0 0 4px"><code>uv --version</code> → 应看到 <code>uv 0.?</code> 之类的版本号</p>
+          <p style="margin:0 0 4px"><code>uv sync</code> → 应看到依赖安装/校验完成，没有红色报错</p>
+          <p style="margin:0"><code>uv run python -c "import llm_lab; print('ok')"</code> → 应打印 <code>ok</code></p>
+        </div>
+
+如果第一条就报“命令找不到”，先装 uv；如果 `uv sync` 卡住，先检查网络或代理；如果 `import llm_lab` 失败，确认终端当前目录是仓库根目录。下面这张表覆盖最常见的 6 种失败。
+
+| 现象 | 原因 | 先做什么 |
+| --- | --- | --- |
+| `uv: command not found` | 还没装 uv，或 PATH 没生效 | 按项目 README 的安装命令装 uv，重开终端 |
+| `uv sync` 卡住/SSL 报错 | 网络、代理或包索引不通 | 先确认能打开包索引；公司网络问清代理地址 |
+| `No module named llm_lab` | 不在仓库根目录，或依赖没装 | `cd` 到仓库根目录，再 `uv sync` |
+| `torch` 报 CUDA 不可用 | 没有 NVIDIA GPU 或驱动不匹配 | 不影响 tiny 跑通；CPU 也能完成第 1 章 |
+| `WinError 1455` / 页面文件太小 | 同时开了太多程序，内存不足 | 关掉浏览器多余标签，再重跑 |
+| 中文输出乱码 | 终端编码不是 UTF-8 | 换 Windows Terminal，或执行 `chcp 65001` |
+
 ### 跑起来：5分钟快速上手
 
 ```text
 uv run python quickstart.py
 ```
+
+<div class="callout callout-tip">
+<div class="callout-title">你应该看到</div>
+          <p style="margin:0 0 6px">先打印硬件信息，再出现训练 loss（从 8 左右往下走），最后输出一句模型续写的中文。</p>
+          <p style="margin:0">只要这三件事都出现，就说明流水线通了；数字有差异是正常的，脚本固定了 <code>seed=42</code>，不同硬件仍可能有浮点差异。</p>
+        </div>
 
         
 <div class="figure">

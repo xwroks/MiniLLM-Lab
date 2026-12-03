@@ -6,6 +6,7 @@ section: 神经网络
 title: 激活函数
 subtitle: 没有非线性，深层仍是直线
 level: 核心
+path: 主线
 archetype: concept
 duration: 20
 prereq:

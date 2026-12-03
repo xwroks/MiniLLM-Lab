@@ -13,7 +13,7 @@
 <body data-chapter="ch12">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">13 · 语言模型演进</span><h1>词向量（Embedding）</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及词向量（Embedding）怎么解决</li><li>知道为什么要给词向量做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><figure class="chart-figure" data-chart="embedding-space" data-fallback="diagrams/embedding-space.svg">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">13 · 语言模型演进</span><h1>词向量（Embedding）</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及词向量（Embedding）怎么解决</li><li>知道为什么要给词向量做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><figure class="chart-figure" data-chart="embedding-space" data-fallback="diagrams/embedding-space.svg">
   <div class="chart-stage" role="img" aria-label="训练前 3 个 token 的随机三维向量：方向互不相关，还没有语义"></div>
   <noscript><img src="diagrams/embedding-space.svg" alt="训练前 3 个 token 的随机三维向量：方向互不相关，还没有语义"></noscript>
   <figcaption>图 13-1　训练前的 embedding 只是一张 1000×64 的随机查找表：每个 token 落在一个随机方向，还没有语义。</figcaption>

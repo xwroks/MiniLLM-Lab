@@ -13,7 +13,7 @@
 <body data-chapter="ch26">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">30 · 评估与扩展</span><h1>评估与基准</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出混淆矩阵，并算出准确率（accuracy）、精确率（precision）、召回率（recall）和 F1</li><li>能根据误报/漏报成本选分类阈值，而不是默认 0.5</li><li>能设计一套最小离线评估集，并说清基准测试（benchmark）为什么不能当验收标准</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">30 · 评估与扩展</span><h1>评估与基准</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出混淆矩阵，并算出准确率（accuracy）、精确率（precision）、召回率（recall）和 F1</li><li>能根据误报/漏报成本选分类阈值，而不是默认 0.5</li><li>能设计一套最小离线评估集，并说清基准测试（benchmark）为什么不能当验收标准</li></ul></div><h3>开场问题</h3>
 <p>模型训练完了，loss 从 2.1 降到 0.8，验证集也在降，为什么上线后用户还是说不好用？</p>
 <p>因为 <strong>loss 衡量的是“下一个词猜得准不准”，不是“这件事办没办成”</strong>。用户说“帮我退款”，模型回了一段语气很顺、但没有调用退款接口的话——交叉熵很低，任务成功率是 0。反过来，一个只会回答“我不知道”的模型，loss 也不会难看，但用户不会满意。</p>
 <p>评估要回答的其实只有一个问题：<strong>在同一套固定样本上，改完这版之后，模型是变好了还是变差了？</strong> 所有指标都是为这个问题服务的。</p>

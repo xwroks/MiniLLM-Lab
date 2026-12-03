@@ -13,7 +13,7 @@
 <body data-chapter="ch20">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">24 · 训练与推理</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">24 · 训练与推理</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><div class="figure">
 <svg style="max-width:1040px" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DPO 偏好对：问题 1+1=？ 分出 Chosen（简洁正确，1+1=2。）和 Rejected（啰嗦）；DPO 提高 Chosen 的概率、降低 Rejected 的概率">
   <title>DPO 偏好对：同一个问题的 Chosen 与 Rejected 回答</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>

@@ -6,6 +6,7 @@ section: 基础补强
 title: 基础卷
 subtitle: 从向量到语言模型的 10 节补课
 level: 选读
+path: 先修
 duration: 120
 archetype: basics
 format: markdown

@@ -13,7 +13,7 @@
 <body data-chapter="ch36">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">40 · MiniLLM-Lab设计与实现</span><h1>最小可运行</h1><p class="chapter-subtitle">一条命令、一份配置、一次假训练</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">架构与分层</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">40 · MiniLLM-Lab设计与实现</span><h1>最小可运行</h1><p class="chapter-subtitle">一条命令、一份配置、一次假训练</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">架构与分层</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><h3>开场问题</h3>
 <p>需求和分层都定了，怎么证明这套结构真的能跑？很多人这时直接接真实模型，
 结果环境、数据、显存、日志四个问题同时爆发，分不清是哪一层坏了。</p>
 <p>正确顺序是相反的：<strong>先让一条命令从头跑到尾，里面每一步都可以是假的。</strong></p>

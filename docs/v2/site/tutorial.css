@@ -115,6 +115,14 @@ body {
   color: var(--accent);
   font-weight: 600;
 }
+.tut-path {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-muted);
+}
 .chapter-objectives {
   background: #fff;
   border: 1px solid var(--border);

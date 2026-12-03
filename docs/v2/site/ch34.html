@@ -13,7 +13,7 @@
 <body data-chapter="ch34">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">38 · MiniLLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a>、<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">38 · MiniLLM-Lab设计与实现</span><h1>需求与边界</h1><p class="chapter-subtitle">先决定做什么，以及不做什么</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span>⏱ 40 分钟</span><span>前置：<a href="ch1.html">5 分钟跑通全流程</a>、<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出训练平台的四类需求：用户、场景、非目标、验收标准</li><li>能把“稳定、快、易用”这类形容词改写成别人能复现的判据</li><li>能用非目标挡住范围蔓延，并说出它省掉了哪些复杂度</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">关于这一卷：MiniLLM-Lab 是并行的第二轨</div>
           第 38–47 章从「需求与边界」开始，带你从零搭出本项目本身的训练平台。它是与前面概念主线**并行**的工程实现轨：概念主线到第 37 章已经走完，这里换一个视角，把前面学过的注意力、训练、评估等概念落成代码。因此本卷起始前置只有第 1 章与第 21 章（front matter：ch1、ch18），难度会先从需求梳理重新开始，再逐步上升到第 47 章的交付实战；中途按实现需要引用第 25、29 章（ch21、ch25）的概念。想先补工程背景，可先读这几章。
          </div>

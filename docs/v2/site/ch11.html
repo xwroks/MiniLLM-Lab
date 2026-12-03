@@ -13,7 +13,7 @@
 <body data-chapter="ch11">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>N-gram 语言模型</h1><p class="chapter-subtitle">只靠数数，能否接出下一个词</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a>、<a href="ch10b.html">Token 与分词</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出二元语法（bigram）的条件概率，并说明它只看前一个词</li><li>能解释 n 变大后为什么组合数爆炸、大量组合从未出现</li><li>能说出加一平滑的作用和代价，以及困惑度为什么不能跨词表比较</li></ul></div><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>N-gram 语言模型</h1><p class="chapter-subtitle">只靠数数，能否接出下一个词</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a>、<a href="ch10b.html">Token 与分词</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出二元语法（bigram）的条件概率，并说明它只看前一个词</li><li>能解释 n 变大后为什么组合数爆炸、大量组合从未出现</li><li>能说出加一平滑的作用和代价，以及困惑度为什么不能跨词表比较</li></ul></div><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic10">基础卷 10：语言模型三级跳</a>，建立 N-gram → 词向量 → RNN 的整体印象再回来。</p>
         </div>

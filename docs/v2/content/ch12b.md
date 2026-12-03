@@ -6,6 +6,7 @@ section: 语言模型演进
 title: 前馈语言模型
 subtitle: N-gram 之后的第一次跃迁
 level: 核心
+path: 主线
 archetype: concept
 duration: 25
 prereq:

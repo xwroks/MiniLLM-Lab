@@ -6,6 +6,7 @@ section: 入门
 title: AI 是什么
 subtitle: 从程序、机器学习到语言模型
 level: 入门
+path: 主线
 archetype: onboarding
 duration: 10
 prereq: []

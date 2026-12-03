@@ -512,6 +512,9 @@ def matrix_page(chapters: list[dict]) -> str:
 
 def chapter_meta(chapter: dict, lookup: dict[str, dict]) -> str:
     parts = [f'<span class="tut-badge">{html.escape(str(chapter["level"]))}</span>']
+    path_label = chapter.get("path")
+    if path_label:
+        parts.append(f'<span class="tut-path">{html.escape(str(path_label))}</span>')
     parts.append(f"<span>⏱ {int(chapter['duration'])} 分钟</span>")
     prereq = chapter.get("prereq") or []
     if prereq:

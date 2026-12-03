@@ -13,7 +13,7 @@
 <body data-chapter="ch7">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch7"><div class="chapter-header"><span class="chapter-num">07 · 神经网络</span><h1>激活函数</h1><p class="chapter-subtitle">没有非线性，深层仍是直线</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 20 分钟</span><span>前置：<a href="ch6.html">单个神经元</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用一行公式说明两层线性不加激活为什么仍等价于一层</li><li>能说出 Sigmoid、Tanh、ReLU 的饱和区间与梯度表现，并解释 ReLU 死亡和三种缓解办法</li><li>能说明 GELU / SiLU 与 ReLU 在零附近的差别，以及 SwiGLU 的门控结构</li></ul></div><figure style="margin:24px 0;text-align:center">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch7"><div class="chapter-header"><span class="chapter-num">07 · 神经网络</span><h1>激活函数</h1><p class="chapter-subtitle">没有非线性，深层仍是直线</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 20 分钟</span><span>前置：<a href="ch6.html">单个神经元</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用一行公式说明两层线性不加激活为什么仍等价于一层</li><li>能说出 Sigmoid、Tanh、ReLU 的饱和区间与梯度表现，并解释 ReLU 死亡和三种缓解办法</li><li>能说明 GELU / SiLU 与 ReLU 在零附近的差别，以及 SwiGLU 的门控结构</li></ul></div><figure style="margin:24px 0;text-align:center">
 <img src="diagrams/activation-curves.svg" alt="四种激活函数对比：上排左图 Sigmoid 与 Tanh 输出有界，右图 ReLU 与 GELU 输出无界；下方面板放大零附近，GELU 轻微下探到约 −0.17，ReLU 在负区严格为 0" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-1</strong>　四种激活函数对比：Sigmoid / Tanh 的输出被限制在有限区间；ReLU / GELU 随输入一直增长。GELU 在 x&lt;0 时轻微下探到约 −0.17 再回升——这是它和 ReLU 的关键差别（下方面板为零附近的放大图）。</figcaption>
 </figure>

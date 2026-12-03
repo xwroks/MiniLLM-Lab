@@ -13,7 +13,7 @@
 <body data-chapter="ch24">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">28 · 全景与前沿</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 N-gram → FFNN → RNN/LSTM → Transformer 说出每代技术解决了什么死结、又留下什么</li><li>能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制，以及键值缓存（KV Cache）属于哪一层优化</li><li>能区分总参数与激活参数，并举出一个旧技术仍在用的例子</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">28 · 全景与前沿</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 N-gram → FFNN → RNN/LSTM → Transformer 说出每代技术解决了什么死结、又留下什么</li><li>能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制，以及键值缓存（KV Cache）属于哪一层优化</li><li>能区分总参数与激活参数，并举出一个旧技术仍在用的例子</li></ul></div><div class="figure">
 <svg style="max-width:1040px" viewBox="0 0 1040 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NLP 技术演进时间线：N-gram 统计语言模型（约 1950s）、RNN/LSTM 循环神经网络（1990s）、FFNN LM 神经语言模型（约 2003）、Word2Vec 词向量作为相关技术线（2013）、Transformer 自注意力（2017）、GPT/BERT 预训练大模型（2018）、GPT-4/Claude 通用大模型（2023）">
   <title>NLP 技术演进时间线（约年份；Word2Vec 为相关技术线）</title>
   <style>

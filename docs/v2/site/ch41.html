@@ -13,7 +13,7 @@
 <body data-chapter="ch41">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch41"><div class="chapter-header"><span class="chapter-num">45 · MiniLLM-Lab设计与实现</span><h1>推理服务</h1><p class="chapter-subtitle">把模型变成可调用的接口</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span>⏱ 45 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能设计最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制在处理的请求数，并选择排队或快速失败</li><li>能用进程内测试客户端覆盖正常、参数错误、超限三条路径</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch41"><div class="chapter-header"><span class="chapter-num">45 · MiniLLM-Lab设计与实现</span><h1>推理服务</h1><p class="chapter-subtitle">把模型变成可调用的接口</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span>⏱ 45 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能设计最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制在处理的请求数，并选择排队或快速失败</li><li>能用进程内测试客户端覆盖正常、参数错误、超限三条路径</li></ul></div><h3>开场问题</h3>
 <p>模型训练完只是权重文件，别人用不了。要把它变成“可调用”，需要一个服务：</p>
 <ul>
 <li>别人怎么描述请求？</li>

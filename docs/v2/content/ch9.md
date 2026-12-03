@@ -6,6 +6,7 @@ section: 神经网络
 title: 反向传播
 subtitle: 输出层的错怎样追到第一层
 level: 核心
+path: 主线
 archetype: concept
 duration: 30
 prereq:

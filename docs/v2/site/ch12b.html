@@ -13,7 +13,7 @@
 <body data-chapter="ch12b">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">14 · 语言模型演进</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量（Embedding）</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状</li><li>能解释连续表示为什么能泛化到没见过的词组合</li><li>能说清固定窗口限制了什么，以及窗口变长的代价</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12b"><div class="chapter-header"><span class="chapter-num">14 · 语言模型演进</span><h1>前馈语言模型</h1><p class="chapter-subtitle">N-gram 之后的第一次跃迁</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 25 分钟</span><span>前置：<a href="ch12.html">词向量（Embedding）</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状</li><li>能解释连续表示为什么能泛化到没见过的词组合</li><li>能说清固定窗口限制了什么，以及窗口变长的代价</li></ul></div><h3>开场问题</h3>
 <p>N-gram 靠统计表预测下一个词，但词表稍大就会遇到「稀疏灾难」——绝大多数词组组合从没在语料里出现过。有没有办法让模型在没见过某个组合时，也能根据语义相似性做出合理猜测？</p>
 <h3>最小方案：词向量 + 前馈网络</h3>
 <p>2003 年，Bengio 等人提出了有影响力的神经概率语言模型（NPLM），思路很直接：</p>

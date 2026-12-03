@@ -13,7 +13,7 @@
 <body data-chapter="ch10b">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.12 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -98,7 +98,7 @@
 </aside>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">11 · 语言模型演进</span><h1>Token 与分词</h1><p class="chapter-subtitle">语言模型看到的是什么</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「文本 → token → id」的链路，以及它为什么不是「一个字 = 一个 token」</li><li>能估算一段文本的 token 数，并说明它为何影响上下文、成本和截断</li><li>能区分 token、字、词，并说出训练与推理为什么要共用同一个 tokenizer</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">11 · 语言模型演进</span><h1>Token 与分词</h1><p class="chapter-subtitle">语言模型看到的是什么</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「文本 → token → id」的链路，以及它为什么不是「一个字 = 一个 token」</li><li>能估算一段文本的 token 数，并说明它为何影响上下文、成本和截断</li><li>能区分 token、字、词，并说出训练与推理为什么要共用同一个 tokenizer</li></ul></div><h3>开场问题</h3>
 <p>语言模型不直接读汉字，也不直接读单词。它只接收整数序列。那么，一段中文是怎么变成一堆整数的？为什么同一个词在不同句子里可能被切成不同数量的 token？这一步没搞清，后面的上下文窗口、计费、截断和词向量都会建立在错误直觉上。</p>
 <div class="callout callout-tip">
 <div class="callout-title">本章定位：只建立直觉，不展开项目实现</div>

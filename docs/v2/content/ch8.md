@@ -6,6 +6,7 @@ section: 神经网络
 title: 损失函数
 subtitle: 把「错得多离谱」变成一个数
 level: 核心
+path: 主线
 archetype: concept
 duration: 20
 prereq:
