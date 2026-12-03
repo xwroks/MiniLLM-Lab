@@ -13,7 +13,7 @@
 <body data-chapter="ch6">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -171,6 +171,45 @@
 <p>把很多个神经元排成一层，再把很多层叠起来，就得到了神经网络。每层的神经元接收上一层的输出，计算后传给下一层。信息从输入层流向输出层，中间的层叫「隐藏层」。只要网络足够大（单个隐藏层也可），理论上能在紧致区间上以任意精度逼近连续函数——这就是「万能近似定理」。注意它只保证「存在」这样一个网络，既不保证训练能找到它，也不保证能泛化到训练数据之外。</p>
 <h3>一个神经元有多少参数</h3>
 <p>输入维度是 d，一个神经元就有 d 个权重加 1 个偏置，共 d+1 个参数；它的计算是「点积 + 偏置 + 激活」。一层有 m 个这样的神经元，参数就是 m×(d+1)。把层叠起来，参数量按「输入维 × 输出维」增长——这也是为什么后面模型的参数量能到几十亿：不是单个神经元变聪明了，而是数量和维度都变大了。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：神经元里的加权和与偏置</h3>
+<ul>
+<li><strong>问题</strong>：神经元里的加权和与偏置？</li>
+<li><strong>30 秒直觉</strong>：像评委打分：每个输入按权重算分量，再加一个基础分。</li>
+<li><strong>看图</strong>：图 6-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：x=(1,2)，w=(0.5,0.3)，b=−0.2，算 0.5+0.6−0.2=0.9。</li>
+<li><strong>一句话定义</strong>：神经元先算 w·x+b，再经过激活函数得到输出。</li>
+<li><strong>常见误会</strong>：把偏置当成可选装饰。</li>
+<li><strong>检查题</strong>：能写出 <code>y = activation(w·x + b)</code> 并说明每个符号的形状。</li>
+</ul>
+<h3>卡 2：阈值和决策边界是什么关系</h3>
+<ul>
+<li><strong>问题</strong>：阈值和决策边界是什么关系？</li>
+<li><strong>30 秒直觉</strong>：阈值是一条及格线，决策边界就是所有刚好卡在线上点连成的线。</li>
+<li><strong>看图</strong>：图 6-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：令 0.5x+0.3y−0.2=0，画出一条直线，标出正负两侧。</li>
+<li><strong>一句话定义</strong>：阈值决定输出判为正还是负，决策边界是加权和等于阈值的点的集合。</li>
+<li><strong>常见误会</strong>：用阶跃函数直接训练。</li>
+<li><strong>检查题</strong>：能解释偏置如何平移激活阈值。</li>
+</ul>
+<h3>卡 3：多个神经元为什么要连成层</h3>
+<ul>
+<li><strong>问题</strong>：多个神经元为什么要连成层？</li>
+<li><strong>30 秒直觉</strong>：一个评委只能画一条线，多个评委合议才能围出一块区域。</li>
+<li><strong>看图</strong>：图 6-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：画两个不同斜率的边界，再用第三个小网络组合它们。</li>
+<li><strong>一句话定义</strong>：多个神经元并行提取不同方向的证据，再交给下一层组合。</li>
+<li><strong>常见误会</strong>：以为单层能解 XOR。</li>
+<li><strong>检查题</strong>：能画出一条直线说明为什么它分不开 XOR。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>神经元</strong>：加权求和 + 偏置 + 激活的计算单元；解决：拟合非线性关系。</li>
+<li><strong>激活函数</strong>（延伸）：给线性输出加非线性的人工门；解决：让多层网络不只是一个大线性变换。</li>
+<li><strong>ReLU</strong>（延伸）：<code>max(0, x)</code>，负值归零；解决：简单、便宜、缓解梯度消失。</li>
+<li><strong>损失函数</strong>（延伸）：衡量预测与目标差距的标量；解决：给训练一个可优化的方向。</li>
+<li><strong>MSE</strong>（延伸）：均方误差，预测减目标的平方平均；解决：回归任务的常用损失。</li>
+</ul>
 <h2>总结</h2>
 <p>从「人脑神经元怎么工作」出发，我们先做了最简单的感知机（加权求和+硬阈值），发现它不可导、表达能力弱，于是换成平滑的激活函数+可学习的偏置。一个神经元就是「加权求和+激活」，很多神经元叠起来就是神经网络。</p>
 <div class="hands-on">

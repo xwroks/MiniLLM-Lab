@@ -404,10 +404,12 @@ posix_run_gate() {
     "$uv_bin" run python scripts/audit/check_names.py
     "$uv_bin" run python scripts/audit/check_figures.py
 
-    echo "[7/13] readability and visual coverage audits"
+    echo "[7/13] readability, visual, learning-card and terminology audits"
     "$uv_bin" run python scripts/audit/check_readability.py --check
     "$uv_bin" run python scripts/audit/check_visual_coverage.py --check
     "$uv_bin" run python scripts/audit/check_formula_scaffolding.py
+    "$uv_bin" run python scripts/audit/check_learning_cards.py
+    "$uv_bin" run python scripts/audit/check_terminology.py
 
     echo "[8/13] verify HISTORY anchors from git tags"
     "$uv_bin" run python docs/v2/sync_history.py --check

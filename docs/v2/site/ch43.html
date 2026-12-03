@@ -13,7 +13,7 @@
 <body data-chapter="ch43">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -270,6 +270,45 @@
 <li>[ ] 加入一条与约定冲突的测试后，退出码变为 1；</li>
 <li>[ ] 发布产出版本号、变更条目、标签三样，且版本号递增正确；</li>
 <li>[ ] 能说出三层测试各自抓什么问题。</li>
+</ul>
+<h2>本章知识卡</h2>
+<h3>卡 1：测试金字塔为什么底宽顶窄</h3>
+<ul>
+<li><strong>问题</strong>：测试金字塔为什么底宽顶窄？</li>
+<li><strong>30 秒直觉</strong>：大量小砖打地基，少量大梁撑屋顶。</li>
+<li><strong>看图</strong>：图 47-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一个登录功能各写 1 个单元/集成/端到端测试。</li>
+<li><strong>一句话定义</strong>：单元测试多而快，集成测试中，端到端少而慢。</li>
+<li><strong>常见误会</strong>：只写单元测试。</li>
+<li><strong>检查题</strong>：能为“配置合并”设计三层测试各一条。</li>
+</ul>
+<h3>卡 2：CI 和发布门禁在拦什么</h3>
+<ul>
+<li><strong>问题</strong>：CI 和发布门禁在拦什么？</li>
+<li><strong>30 秒直觉</strong>：CI 是每次提交都过安检，门禁是上线前最后一道闸。</li>
+<li><strong>看图</strong>：图 47-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：列 3 个必须进 CI 的检查项。</li>
+<li><strong>一句话定义</strong>：CI 自动跑检查，门禁要求全部通过才允许合并/发布。</li>
+<li><strong>常见误会</strong>：门禁写成打印日志。</li>
+<li><strong>检查题</strong>：能解释门禁为什么必须用退出码。</li>
+</ul>
+<h3>卡 3：回滚和版本号怎么保证可退</h3>
+<ul>
+<li><strong>问题</strong>：回滚和版本号怎么保证可退？</li>
+<li><strong>30 秒直觉</strong>：像存档标好版本，坏了能读回上一档。</li>
+<li><strong>看图</strong>：图 47-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一次发布写“版本、回滚点、验证命令”三行。</li>
+<li><strong>一句话定义</strong>：版本号标识构建，回滚按已知稳定版本恢复代码/配置/数据。</li>
+<li><strong>常见误会</strong>：发布靠手记。</li>
+<li><strong>检查题</strong>：能说出发布三件事，并解释各少了会怎样。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>测试金字塔</strong>：单元多、集成中、端到端少的测试结构；解决：平衡速度与覆盖。</li>
+<li><strong>CI</strong>：每次提交自动跑检查的流水线；解决：尽早发现回归。</li>
+<li><strong>发布门禁</strong>：上线前必须通过的自动检查；解决：防止带病发布。</li>
+<li><strong>回滚点</strong>：可恢复的已知稳定版本；解决：故障时快速退出。</li>
+<li><strong>版本号</strong>：标识一次构建的编号；解决：让发布和回退可追踪。</li>
 </ul>
 <h2>总结</h2>
 <p>一个功能的生命周期里，代码只占中间一段：前面是需求与架构，后面是测试、门禁与发布。

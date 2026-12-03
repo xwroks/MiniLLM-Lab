@@ -13,7 +13,7 @@
 <body data-chapter="ch28">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -295,6 +295,45 @@
 </tbody>
 </table>
 <p>评估集要同时包含可答、不可答、需要多跳和含敏感信息的问题，并给每条标注期望文档 ID。失败归因时先看「正确文档是否在候选里」：不在，修切块/embedding/召回；在但没进上下文，修重排/组装；证据进了上下文但答案仍错，才修生成提示或模型。只报一个端到端准确率，无法知道该改哪一层。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：RAG 的切块和向量检索</h3>
+<ul>
+<li><strong>问题</strong>：RAG 的切块和向量检索？</li>
+<li><strong>30 秒直觉</strong>：先把书拆成卡片，再把问题也变成向量，找最像的卡片。</li>
+<li><strong>看图</strong>：图 32-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一段 300 字文档，切成 3 块并各写一句摘要。</li>
+<li><strong>一句话定义</strong>：切块控制粒度，向量检索用 Embedding 相似度召回候选片段。</li>
+<li><strong>常见误会</strong>：切块切断关键条件。</li>
+<li><strong>检查题</strong>：能画出“索引 → 召回 → 重排 → 生成”四段，并说出每段的输入输出。</li>
+</ul>
+<h3>卡 2：重排和引用为什么重要</h3>
+<ul>
+<li><strong>问题</strong>：重排和引用为什么重要？</li>
+<li><strong>30 秒直觉</strong>：先海选，再面试；最后答题要注明资料出处。</li>
+<li><strong>看图</strong>：图 32-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 3 个候选片段，按相关性手动排一次序。</li>
+<li><strong>一句话定义</strong>：重排用更精细模型排序候选，引用让答案可核查。</li>
+<li><strong>常见误会</strong>：只做关键词匹配。</li>
+<li><strong>检查题</strong>：能解释 chunk 太大和太小分别坏在哪里，并给出一个合理的起点参数。</li>
+</ul>
+<h3>卡 3：RAG 答错要看哪三个环节</h3>
+<ul>
+<li><strong>问题</strong>：RAG 答错要看哪三个环节？</li>
+<li><strong>30 秒直觉</strong>：找错资料、排错顺序、写错答案，三处都可能出问题。</li>
+<li><strong>看图</strong>：图 32-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一个 RAG 错答案，分别写召回/重排/生成的可能原因。</li>
+<li><strong>一句话定义</strong>：失败环节包括召回、重排、生成与引用对齐。</li>
+<li><strong>常见误会</strong>：召回太多无关块。</li>
+<li><strong>检查题</strong>：能说清 rerank 为什么救不了“候选集里没有正确文档”的情况。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>切块</strong>：把长文档拆成可检索的小片段；解决：让检索粒度合适。</li>
+<li><strong>召回</strong>：从库中先找出可能相关的候选；解决：缩小阅读范围。</li>
+<li><strong>重排</strong>：用更精细的模型给候选重新排序；解决：把最相关片段放前面。</li>
+<li><strong>引用</strong>：在答案中标注来源片段；解决：让读者可核查。</li>
+<li><strong>检索增强生成（RAG）</strong>：先检索资料再生成回答；解决：补知识、降幻觉。</li>
+</ul>
 <h2>总结</h2>
 <p>RAG 的工程质量主要由检索决定：切块决定信息是否完整，embedding 决定能不能召回，top-k 决定候选够不够，rerank 决定噪声多不多。生成侧真正要设计的不是“怎么答”，而是“什么时候不答”。排查时先看命中率，再看答案质量；先修索引，再调提示词。</p>
 <figure class="chart-figure" data-chart="rag-chunk-recall" data-fallback="diagrams/rag-chunk-recall.svg">

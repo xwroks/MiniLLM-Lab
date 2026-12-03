@@ -13,7 +13,7 @@
 <body data-chapter="ch3">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -478,6 +478,45 @@
   <figcaption>图 3-7　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
 <p>这正是深度必须靠非线性撑起来的原因：只堆线性层，参数量涨了、表达能力没涨，整个网络仍然等价于一个矩阵。中间插入激活函数（<a href="ch7.html">第 7 章 激活函数</a>），才能把一条直线折成任意曲线。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：矩阵为什么是“变换说明书”</h3>
+<ul>
+<li><strong>问题</strong>：矩阵为什么是“变换说明书”？</li>
+<li><strong>30 秒直觉</strong>：把矩阵当成一台机器：丢进一个点，吐出一个新位置。</li>
+<li><strong>看图</strong>：图 3-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：用 [[2,1],[0,1]] 乘 (1,0)，看 (1,0) 被搬到 (2,0)。</li>
+<li><strong>一句话定义</strong>：矩阵按固定规则把输入向量线性地搬到输出空间。</li>
+<li><strong>常见误会</strong>：批量计算时把 <code>x @ W.T + b</code> 写成 <code>x @ W + b</code>。</li>
+<li><strong>检查题</strong>：能给 <code>(2×3)</code> 和 <code>(3×4)</code> 的矩阵相乘，并说出结果形状。</li>
+</ul>
+<h3>卡 2：行列式为什么等于面积缩放</h3>
+<ul>
+<li><strong>问题</strong>：行列式为什么等于面积缩放？</li>
+<li><strong>30 秒直觉</strong>：单位正方形被拉成平行四边形，面积变几倍，行列式就是几。</li>
+<li><strong>看图</strong>：图 3-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：算 [[2,1],[0,1]] 的行列式 2×1−1×0=2，面积从 1 变 2。</li>
+<li><strong>一句话定义</strong>：二阶行列式是变换对面积的缩放因子，为 0 表示平面被压扁。</li>
+<li><strong>常见误会</strong>：忘记偏置。</li>
+<li><strong>检查题</strong>：能算出 <code>nn.Linear(768, 3072)</code> 的参数量（含偏置）。</li>
+</ul>
+<h3>卡 3：复合变换为什么不能换顺序</h3>
+<ul>
+<li><strong>问题</strong>：复合变换为什么不能换顺序？</li>
+<li><strong>30 秒直觉</strong>：先穿袜子再穿鞋，和先穿鞋再穿袜子，结果完全不同。</li>
+<li><strong>看图</strong>：图 3-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：先旋转 90° 再横向拉伸，和反过来做，各画一个点对比。</li>
+<li><strong>一句话定义</strong>：矩阵乘法对应变换依次作用，一般 AB≠BA，顺序改变结果。</li>
+<li><strong>常见误会</strong>：以为多叠几层线性层会更强。</li>
+<li><strong>检查题</strong>：能写出 <code>nn.Linear(in, out)</code> 的 <code>weight</code> 形状，并说清单样本 <code>W @ x + b</code> 与批量 <code>x @ W.T + b</code> 的对应关系。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>矩阵</strong>：按行列排布的数字表，可看作线性变换；解决：批量做坐标变换与投影。</li>
+<li><strong>线性变换</strong>：保持加法与数乘的坐标变换；解决：旋转、缩放、投影的统一语言。</li>
+<li><strong>特征值/特征向量</strong>：变换后方向不变、只被伸缩的向量；解决：找出变换的“主轴”。</li>
+<li><strong>梯度</strong>（延伸）：函数上升最快的方向，指向最陡上坡；解决：告诉参数往哪边调。</li>
+<li><strong>学习率</strong>（延伸）：每次沿梯度走多远；解决：控制步子大小，防止震荡或太慢。</li>
+</ul>
 <h2>总结</h2>
 <p>从「怎么把一个向量变成另一个向量」出发，我们发现加权和是最自然的方案，但权重太多写不下，于是发明了矩阵——把权重排成表格，用矩阵乘法一次性完成所有加权和。矩阵乘法就是线性变换：行列式告诉你它把面积放大了几倍，可加性与齐次性说明「先加后变换」与「先变换后加」等价。加上偏置后成为仿射变换，这是神经网络每一层的基本操作。</p>
 <div class="hands-on">

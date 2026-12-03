@@ -13,7 +13,7 @@
 <body data-chapter="ch42">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -315,6 +315,45 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 </table>
 <p>读控制台的顺序建议：<code>domain</code> → <code>supervisor</code> → <code>api</code> → <code>store</code> → <code>workers</code>，
 先看&quot;允许什么状态&quot;，再看&quot;谁去执行&quot;，最后看&quot;怎么持久化与暴露&quot;。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：控制面的状态机管什么</h3>
+<ul>
+<li><strong>问题</strong>：控制面的状态机管什么？</li>
+<li><strong>30 秒直觉</strong>：像交通信号灯，状态和切换条件必须明确。</li>
+<li><strong>看图</strong>：图 46-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：画“创建→运行→失败→回滚”四态。</li>
+<li><strong>一句话定义</strong>：控制面管理任务从创建、运行、失败到回滚的状态迁移。</li>
+<li><strong>常见误会</strong>：直接改状态字段。</li>
+<li><strong>检查题</strong>：能画出状态机并指出两条非法转移。</li>
+</ul>
+<h3>卡 2：准入和对账为什么必须做</h3>
+<ul>
+<li><strong>问题</strong>：准入和对账为什么必须做？</li>
+<li><strong>30 秒直觉</strong>：准入是进门查票，对账是事后核对账本。</li>
+<li><strong>看图</strong>：图 46-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“发布新版本”写 3 条准入条件。</li>
+<li><strong>一句话定义</strong>：准入校验配额/权限/版本，对账比较期望状态与实际状态。</li>
+<li><strong>常见误会</strong>：没有幂等键。</li>
+<li><strong>检查题</strong>：能解释幂等键、准入、对账各自解决哪个问题。</li>
+</ul>
+<h3>卡 3：漂移和回滚怎么配合</h3>
+<ul>
+<li><strong>问题</strong>：漂移和回滚怎么配合？</li>
+<li><strong>30 秒直觉</strong>：发现车跑偏就拉回原车道，别继续踩油门。</li>
+<li><strong>看图</strong>：图 46-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“错误率突增”写一个回滚触发条件。</li>
+<li><strong>一句话定义</strong>：漂移是实际状态偏离期望，回滚把版本/配置恢复到上一个稳定点。</li>
+<li><strong>常见误会</strong>：对账时「猜」任务还活着。</li>
+<li><strong>检查题</strong>：知道为什么对账要保守（标记优先于接管）。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>控制面</strong>：管理任务、配额、状态的服务层；解决：让系统可运维。</li>
+<li><strong>准入</strong>：创建任务前校验权限、配额和版本；解决：挡住非法请求。</li>
+<li><strong>对账</strong>：比较期望状态与实际状态；解决：发现漂移。</li>
+<li><strong>漂移</strong>：实际状态偏离期望状态；解决：触发修复或回滚。</li>
+<li><strong>回滚</strong>：恢复到上一个稳定版本；解决：控制故障影响。</li>
+</ul>
 <h2>总结</h2>
 <p>控制面解决的不是&quot;训练怎么跑&quot;，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能
 说出真相&quot;。状态机让非法操作在入口被拒绝，幂等键与租约挡住重复与超额，对账在重启后

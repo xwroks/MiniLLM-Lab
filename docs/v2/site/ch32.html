@@ -13,7 +13,7 @@
 <body data-chapter="ch32">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -264,6 +264,45 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <li><strong>KV 里的 <code>2</code></strong>：Key 和 Value 各存一份，漏掉它会把显存低估一半；</li>
 <li><strong><code>kv_heads</code> 不是 <code>heads</code></strong>：GQA 模型里 KV 头数远小于注意力头数，这是长上下文能落地的关键之一；</li>
 <li><strong>位置偏置是 <code>(2x-1)²</code></strong>：在 0 和 1 处取最大值、在 0.5 处取最小值，用一个二次函数就能复现 U 形曲线。</li>
+</ul>
+<h2>本章知识卡</h2>
+<h3>卡 1：位置编码为什么必须有</h3>
+<ul>
+<li><strong>问题</strong>：位置编码为什么必须有？</li>
+<li><strong>30 秒直觉</strong>：注意力本身不分先后，得像给每个词发座位号。</li>
+<li><strong>看图</strong>：图 36-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：把“猫追狗”和“狗追猫”写成两组带位置的 token。</li>
+<li><strong>一句话定义</strong>：位置编码把 token 的位置信息注入表示，让模型区分顺序。</li>
+<li><strong>常见误会</strong>：只改 <code>max_seq_len</code>，不重新校准。</li>
+<li><strong>检查题</strong>：能解释绝对位置编码和 RoPE 在外推时分别缺什么。</li>
+</ul>
+<h3>卡 2：位置外推难在哪</h3>
+<ul>
+<li><strong>问题</strong>：位置外推难在哪？</li>
+<li><strong>30 秒直觉</strong>：只练过 100 米跑道，突然跑 400 米，节奏全乱。</li>
+<li><strong>看图</strong>：图 36-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：说出两种外推方法：插值缩放、相对位置。</li>
+<li><strong>一句话定义</strong>：外推指超过训练长度后仍保持位置关系，难点是频率与分布偏移。</li>
+<li><strong>常见误会</strong>：用短文本评测长上下文能力。</li>
+<li><strong>检查题</strong>：能写出注意力对数与 KV Cache 的估算公式，并算出 128K、32 层模型的 KV 大小。</li>
+</ul>
+<h3>卡 3：滑窗和注意力成本怎么权衡</h3>
+<ul>
+<li><strong>问题</strong>：滑窗和注意力成本怎么权衡？</li>
+<li><strong>30 秒直觉</strong>：只看附近几排观众，成本低了，但远处信息可能漏掉。</li>
+<li><strong>看图</strong>：图 36-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 n=1000 和窗口 128，算每层最多看多少邻居。</li>
+<li><strong>一句话定义</strong>：滑窗限制注意力范围，降低 O(n²) 成本，但需机制补远距离信息。</li>
+<li><strong>常见误会</strong>：只算权重，不算 KV Cache。</li>
+<li><strong>检查题</strong>：能说清 PI、NTK、YaRN 和继续预训练各自解决哪一层问题。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>位置编码</strong>：把 token 顺序信息加入表示的向量；解决：让注意力知道谁在前谁在后。</li>
+<li><strong>外推</strong>：超过训练长度后仍保持位置关系；解决：支持更长上下文。</li>
+<li><strong>滑窗注意力</strong>：每个位置只看附近窗口；解决：降低长序列成本。</li>
+<li><strong>注意力成本</strong>：注意力计算随序列长度增长的开销；解决：决定长上下文价格。</li>
+<li><strong>上下文窗口</strong>：模型一次能读入的最大 token 数；解决：限制单次输入长度。</li>
 </ul>
 <h2>总结</h2>
 <p>长上下文不是把窗口调大，而是三道关一起过。位置方案决定模型能不能解释远处 token。成本预算决定跑不跑得动。信息组织决定那几段关键内容会不会被淹没。工程上先用免训练的缩放方案探底，再用长文微调补能力。最后用多位置、多针的评测确认“真的用得上”，而不是只看“塞得进去”。</p>

@@ -13,7 +13,7 @@
 <body data-chapter="ch22">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -205,6 +205,45 @@ micro=2、累积 16 步 → 等效 batch=32
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 42 章：训练内核</a>、<a href="ch39.html">第 43 章：检查点与恢复</a>。</p>
 </div>
+<h2>本章知识卡</h2>
+<h3>卡 1：训练显存被哪四块吃掉</h3>
+<ul>
+<li><strong>问题</strong>：训练显存被哪四块吃掉？</li>
+<li><strong>30 秒直觉</strong>：像四个人合租：权重、梯度、优化器状态、激活值各占一间房。</li>
+<li><strong>看图</strong>：图 26-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 7B 模型按 fp16 估算权重占用，写出算式。</li>
+<li><strong>一句话定义</strong>：显存主要花在参数、梯度、优化器状态和中间激活上。</li>
+<li><strong>常见误会</strong>：只算权重，不算激活和优化器状态。</li>
+<li><strong>检查题</strong>：能列出训练显存的四个主要部分（权重、梯度、优化器状态、激活）。</li>
+</ul>
+<h3>卡 2：7B 模型的显存怎么估</h3>
+<ul>
+<li><strong>问题</strong>：7B 模型的显存怎么估？</li>
+<li><strong>30 秒直觉</strong>：先算权重这袋米，再算梯度和优化器要几袋。</li>
+<li><strong>看图</strong>：图 26-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：7B×2 字节≈14GB，再说明训练为什么远大于 14GB。</li>
+<li><strong>一句话定义</strong>：推理约 2 字节/参数，训练还要梯度和优化器状态。</li>
+<li><strong>常见误会</strong>：fp16 不做 loss scaling。</li>
+<li><strong>检查题</strong>：能解释混合精度为什么省显存，以及 bf16 与 fp16 的差异。</li>
+</ul>
+<h3>卡 3：梯度检查点和量化怎么省显存</h3>
+<ul>
+<li><strong>问题</strong>：梯度检查点和量化怎么省显存？</li>
+<li><strong>30 秒直觉</strong>：检查点是用时间换空间，量化是把大盒子换成小盒子。</li>
+<li><strong>看图</strong>：图 26-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“存激活”和“重算激活”各写一个优点和代价。</li>
+<li><strong>一句话定义</strong>：检查点不存全部激活、反向重算；量化用低比特存权重/激活。</li>
+<li><strong>常见误会</strong>：把梯度检查点用在推理。</li>
+<li><strong>检查题</strong>：能区分 loss scaling（fp16 下溢）与梯度裁剪（梯度爆炸）各自解决什么问题。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>显存</strong>：GPU 上可供张量使用的内存；解决：决定模型能不能跑、batch 能多大。</li>
+<li><strong>KV Cache</strong>：缓存已生成 token 的 Key/Value；解决：避免每步重复计算历史。</li>
+<li><strong>梯度累积</strong>：多个 micro-batch 累加梯度再更新；解决：小显存凑大 batch。</li>
+<li><strong>梯度检查点</strong>：不存全部激活，反向时重算；解决：用计算换显存。</li>
+<li><strong>混合精度</strong>：用 fp16/bf16 计算、fp32 保底；解决：提速并省显存。</li>
+</ul>
 <h2>总结</h2>
 <p>从「模型太大跑不动」出发，我们发现了显存和速度双重瓶颈，于是迭代出八项优化技术。省重复计算靠 KV 缓存，压权重靠量化。小显存凑大 batch 靠梯度累积，省训练显存靠梯度检查点。提速靠混合精度和 FlashAttention，降延迟靠推测解码，减 padding 靠长度分桶。这些技术要组合使用。<strong>在 int4 量化后质量仍满足你的评测集</strong>的前提下，70 亿参数模型才可能在 8GB 显存上以约 3.5GB 权重运行。KV Cache、激活和框架开销会继续挤占剩余空间；并发数和上下文长度一上来，仍可能 OOM。int4 不是无条件“几乎无损”，必须用任务指标验证；上面的“8GB 能跑”也有明确前提。</p>
 <div class="hands-on">

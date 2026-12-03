@@ -13,7 +13,7 @@
 <body data-chapter="ch20">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -283,6 +283,45 @@
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 42 章：训练内核</a>、<a href="ch39.html">第 43 章：检查点与恢复</a>。</p>
 </div>
+<h2>本章知识卡</h2>
+<h3>卡 1：偏好对在比较什么</h3>
+<ul>
+<li><strong>问题</strong>：偏好对在比较什么？</li>
+<li><strong>30 秒直觉</strong>：像让模型看两份作业，告诉它哪份更好。</li>
+<li><strong>看图</strong>：图 24-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一个提示，写一对好回答和差回答。</li>
+<li><strong>一句话定义</strong>：偏好对是同一个提示下的 chosen 与 rejected 两条回答。</li>
+<li><strong>常见误会</strong>：参考模型没有冻结。</li>
+<li><strong>检查题</strong>：能写出 DPO 比较的是「相对参考模型的概率提升」，而不是绝对概率。</li>
+</ul>
+<h3>卡 2：margin 和 β 在调什么</h3>
+<ul>
+<li><strong>问题</strong>：margin 和 β 在调什么？</li>
+<li><strong>30 秒直觉</strong>：margin 是拉开差距，β 是拉住模型别跑太远。</li>
+<li><strong>看图</strong>：图 24-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：β 变大时，模型更保守还是更激进？用一句话回答。</li>
+<li><strong>一句话定义</strong>：DPO 增大 chosen 与 rejected 的 log 概率差，β 控制偏离参考模型的程度。</li>
+<li><strong>常见误会</strong>：把同一个模型同时当 <code>π</code> 和 <code>π_ref</code>。</li>
+<li><strong>检查题</strong>：能解释 <code>π_ref</code> 为什么必须冻结，以及不冻结会发生什么。</li>
+</ul>
+<h3>卡 3：DPO 和 RLHF 差在哪</h3>
+<ul>
+<li><strong>问题</strong>：DPO 和 RLHF 差在哪？</li>
+<li><strong>30 秒直觉</strong>：RLHF 先训裁判再比赛，DPO 直接拿偏好对当裁判。</li>
+<li><strong>看图</strong>：图 24-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：画出 RLHF 和 DPO 两条流程，标出 DPO 省掉的模块。</li>
+<li><strong>一句话定义</strong>：DPO 不需要单独奖励模型，直接用偏好对优化策略。</li>
+<li><strong>常见误会</strong>：参考分数缓存与当前配置不一致。</li>
+<li><strong>检查题</strong>：能说出 <code>β</code> 太小和太大各自的症状。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>数据采集</strong>：从网页、书籍、代码等来源收集原始文本；解决：决定模型能见到什么。</li>
+<li><strong>清洗</strong>：去掉乱码、广告、重复和有害内容；解决：提高语料可用性。</li>
+<li><strong>去重</strong>：删除完全相同或高度相似的样本；解决：防止模型背样本。</li>
+<li><strong>配比</strong>：控制不同来源、语言、领域数据的比例；解决：让能力结构符合目标。</li>
+<li><strong>数据污染</strong>：测试题混进训练语料；解决：避免评估分数虚高。</li>
+</ul>
 <h2>总结</h2>
 <p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
 <figure class="chart-figure" data-chart="dpo-margin" data-fallback="diagrams/dpo-margin.svg">

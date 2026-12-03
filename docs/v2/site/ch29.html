@@ -13,7 +13,7 @@
 <body data-chapter="ch29">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -302,6 +302,45 @@
 <li><strong>MCP</strong>：用统一协议暴露工具和数据源，降低「每个工具写一套适配器」的成本。</li>
 </ul>
 <p>记忆和 MCP 都绕不开授权。工具发现不等于允许调用；记忆写入不等于事实入库。错误记忆会被后续步骤反复放大，所以必须能删除、能审计、能区分「用户说的」「工具返回的」和「模型推测的」。MCP 只解决连接方式，白名单、schema、权限和终止条件仍由执行层负责。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：工具 schema 为什么必须写清楚</h3>
+<ul>
+<li><strong>问题</strong>：工具 schema 为什么必须写清楚？</li>
+<li><strong>30 秒直觉</strong>：像给同事一张委托单：函数名、参数、类型、必填项都要写明白。</li>
+<li><strong>看图</strong>：图 33-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“查天气”写一个含 city、unit 的 JSON schema。</li>
+<li><strong>一句话定义</strong>：工具 schema 描述可调用函数及参数约束，供模型生成合法调用。</li>
+<li><strong>常见误会</strong>：把工具结果直接当最终答案。</li>
+<li><strong>检查题</strong>：能写出 agent 循环的四步，并说出每一步的输入输出。</li>
+</ul>
+<h3>卡 2：ReAct 循环怎么转</h3>
+<ul>
+<li><strong>问题</strong>：ReAct 循环怎么转？</li>
+<li><strong>30 秒直觉</strong>：想一步、做一步、看结果，再想下一步。</li>
+<li><strong>看图</strong>：图 33-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：画“思考→调用→观察→再思考”四步循环。</li>
+<li><strong>一句话定义</strong>：ReAct 交替产生推理与动作，观察工具结果后继续。</li>
+<li><strong>常见误会</strong>：让模型自由生成 SQL、shell 或 URL。</li>
+<li><strong>检查题</strong>：能给一个工具写出包含类型、枚举和必填项的 schema。</li>
+</ul>
+<h3>卡 3：状态机和权限为什么不能省</h3>
+<ul>
+<li><strong>问题</strong>：状态机和权限为什么不能省？</li>
+<li><strong>30 秒直觉</strong>：像电梯只能在楼层间停，不能直接开门进别人家。</li>
+<li><strong>看图</strong>：图 33-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“查订单→退款”画状态，标出需要人工确认的节点。</li>
+<li><strong>一句话定义</strong>：状态机限制合法状态迁移，权限校验限制工具能碰的资源。</li>
+<li><strong>常见误会</strong>：没有最大步数。</li>
+<li><strong>检查题</strong>：能解释为什么权限检查必须在工具执行前，且不能只靠 system prompt。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>工具 Schema</strong>：描述工具名称、参数和类型的结构化说明；解决：让模型生成合法调用。</li>
+<li><strong>ReAct</strong>：推理与动作交替进行的 Agent 循环；解决：边想边查边做。</li>
+<li><strong>状态机</strong>：用有限状态和迁移条件描述流程；解决：防止流程乱跳。</li>
+<li><strong>失败恢复</strong>：工具报错后重试、换路或交给人；解决：让任务能继续。</li>
+<li><strong>权限</strong>：规定 Agent 能访问哪些资源和操作；解决：限制破坏半径。</li>
+</ul>
 <h2>总结</h2>
 <p>Agent 的工程难点不在“让模型会调用工具”，而在“让它在受限空间里可靠地调用”。工具要有 schema，权限要在执行层，失败要变成可读的观察，循环要有步数上限和重复检测，全过程要留 trace。做到这些，agent 才是一个可运维的系统，而不是一个会花钱的演示。</p>
 <figure style="margin:24px 0;text-align:center">

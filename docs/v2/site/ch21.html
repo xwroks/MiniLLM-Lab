@@ -13,7 +13,7 @@
 <body data-chapter="ch21">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -263,7 +263,46 @@
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch41.html">第 45 章：推理服务</a>、<a href="ch42.html">第 46 章：控制面</a>。</p>
 </div>
-## 总结
+## 本章知识卡
+<h3>卡 1：自回归生成为什么一次只出一个 token</h3>
+<ul>
+<li><strong>问题</strong>：自回归生成为什么一次只出一个 token？</li>
+<li><strong>30 秒直觉</strong>：像接龙，必须等上一个词出来，才能猜下一个。</li>
+<li><strong>看图</strong>：图 25-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“大模型很”，写出生成 3 个 token 的循环。</li>
+<li><strong>一句话定义</strong>：自回归模型把已生成序列作为输入，逐步预测下一个 token。</li>
+<li><strong>常见误会</strong>：把 <code>finish_reason=length</code> 当成正常结束。</li>
+<li><strong>检查题</strong>：能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环。</li>
+</ul>
+<h3>卡 2：KV cache 缓存了什么</h3>
+<ul>
+<li><strong>问题</strong>：KV cache 缓存了什么？</li>
+<li><strong>30 秒直觉</strong>：像考试时把算过的中间结果留在草稿纸上，下一题直接查。</li>
+<li><strong>看图</strong>：图 25-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：比较有缓存和无缓存生成 5 个 token 的计算次数。</li>
+<li><strong>一句话定义</strong>：KV cache 保存历史 token 的 Key/Value，避免每步重算。</li>
+<li><strong>常见误会</strong>：temperature 和 top_p 一起乱调。</li>
+<li><strong>检查题</strong>：能解释 KV Cache 加速了哪一步，代价是什么。</li>
+</ul>
+<h3>卡 3：延迟和吞吐分别被什么影响</h3>
+<ul>
+<li><strong>问题</strong>：延迟和吞吐分别被什么影响？</li>
+<li><strong>30 秒直觉</strong>：延迟是第一位顾客等多久，吞吐是店里一小时能服务多少人。</li>
+<li><strong>看图</strong>：图 25-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“batch 变大”写一个延迟变化和一个吞吐变化。</li>
+<li><strong>一句话定义</strong>：首 token 延迟受预填和排队影响，吞吐受 batch 和显存影响。</li>
+<li><strong>常见误会</strong>：不设 <code>max_tokens</code>。</li>
+<li><strong>检查题</strong>：能说清 temperature、top-p 分别在改什么。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>显存</strong>（延伸）：GPU 上可供张量使用的内存；解决：决定模型能不能跑、batch 能多大。</li>
+<li><strong>KV Cache</strong>（延伸）：缓存已生成 token 的 Key/Value；解决：避免每步重复计算历史。</li>
+<li><strong>梯度累积</strong>（延伸）：多个 micro-batch 累加梯度再更新；解决：小显存凑大 batch。</li>
+<li><strong>梯度检查点</strong>（延伸）：不存全部激活，反向时重算；解决：用计算换显存。</li>
+<li><strong>混合精度</strong>（延伸）：用 fp16/bf16 计算、fp32 保底；解决：提速并省显存。</li>
+</ul>
+<h2>总结</h2>
 <p>从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。</p>
 <div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、llm_lab/api/server.py</div>
 <figure style="margin:24px 0;text-align:center">

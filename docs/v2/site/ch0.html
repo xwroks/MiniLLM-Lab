@@ -13,7 +13,7 @@
 <body data-chapter="ch0">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a class="active" data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -252,7 +252,46 @@ chmod +x setup-macos.sh
             <li><strong>应用线</strong>：读完第 28–29 章后，转第 30–34 章（评估、LoRA、RAG、Agent、安全），再完成第 37 章实战。</li>
           </ul>
         </div>
-## 总结
+## 本章知识卡
+<h3>卡 1：AI、机器学习、深度学习、大模型是什么关系</h3>
+<ul>
+<li><strong>问题</strong>：AI、机器学习、深度学习、大模型是什么关系？</li>
+<li><strong>30 秒直觉</strong>：像四层套娃：AI 最大，机器学习是其中一层，深度学习再小一层，大模型是最里面那层。</li>
+<li><strong>看图</strong>：图 0-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：在纸上画四个同心圆，把 LLM 写在最内圈，再各写一个例子。</li>
+<li><strong>一句话定义</strong>：AI 是目标，机器学习是方法，深度学习是工具，大模型是当前最大的一类深度学习模型。</li>
+<li><strong>常见误会</strong>：把大模型当成数据库。</li>
+<li><strong>检查题</strong>：能举一个「规则写死」和「从数据中学」的例子，并说明大模型属于哪一类。</li>
+</ul>
+<h3>卡 2：规则写死和从数据里学，差在哪</h3>
+<ul>
+<li><strong>问题</strong>：规则写死和从数据里学，差在哪？</li>
+<li><strong>30 秒直觉</strong>：规则像手写菜谱，步骤固定；学习像看很多遍炒菜视频，自己总结火候。</li>
+<li><strong>看图</strong>：图 0-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：分别用 if 规则和样本，判断“这封邮件是不是垃圾邮件”。</li>
+<li><strong>一句话定义</strong>：规则系统由人写判断条件，学习系统从样本中调参数；大模型属于后者。</li>
+<li><strong>常见误会</strong>：用「它理解了」解释一切。</li>
+<li><strong>检查题</strong>：能用自己的话说清「预测下一个 token」如何变成一段完整回答。</li>
+</ul>
+<h3>卡 3：next-token 预测为什么能生成整段话</h3>
+<ul>
+<li><strong>问题</strong>：next-token 预测为什么能生成整段话？</li>
+<li><strong>30 秒直觉</strong>：像接龙：每次只猜下一个词，猜完把它接到句尾，再猜下一个。</li>
+<li><strong>看图</strong>：图 0-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“今天天气真”接三个候选词，比较概率大小。</li>
+<li><strong>一句话定义</strong>：语言模型输出下一个 token 的概率分布，抽样一个接上去，循环直到结束。</li>
+<li><strong>常见误会</strong>：以为训练和推理是一回事。</li>
+<li><strong>检查题</strong>：能区分 Token、训练、推理三个词，并说出各自发生在哪一步。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>人工智能（AI）</strong>：让机器完成通常需要人类智能的任务；解决：给整个领域划边界。</li>
+<li><strong>机器学习</strong>：从样本中调参数，而不是由人写死规则；解决：让程序从数据里改进。</li>
+<li><strong>深度学习</strong>：用多层神经网络学习表示；解决：自动提取层层特征。</li>
+<li><strong>大语言模型（LLM）</strong>：在海量文本上训练、按 token 生成文本的模型；解决：把语言能力做成通用接口。</li>
+<li><strong>推理</strong>：模型训练完成后用固定参数回答新输入；解决：区分学习阶段和使用阶段。</li>
+</ul>
+<h2>总结</h2>
 <p>AI、机器学习、深度学习、大语言模型是层层包含的关系：大模型用海量文本训练，本质是反复预测下一个 token。它不存储事实，而是把语言规律压进参数，所以既能流畅作答，也会编造细节。理解这一点，后面的 tokenizer、训练、推理和评估才有落点。</p>
 <p>把本章主线压缩成四步（图 0-1）：<strong>规则写死 → 从数据学习 → 多层神经网络 → 预训练大模型</strong>。</p>
 <div class="figure">

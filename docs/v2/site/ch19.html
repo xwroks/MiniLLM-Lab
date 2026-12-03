@@ -13,7 +13,7 @@
 <body data-chapter="ch19">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -173,6 +173,45 @@
 <div class="callout-title">系统怎么做到的</div>
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 42 章：训练内核</a>。</p>
 </div>
+<h2>本章知识卡</h2>
+<h3>卡 1：指令模板在教模型什么</h3>
+<ul>
+<li><strong>问题</strong>：指令模板在教模型什么？</li>
+<li><strong>30 秒直觉</strong>：像给新员工一张工单：先写任务，再写输入，最后写期望回答。</li>
+<li><strong>看图</strong>：图 23-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：把一条问答改写成三行指令模板。</li>
+<li><strong>一句话定义</strong>：SFT 用“指令+输入+回答”模板，让模型学会按格式回应。</li>
+<li><strong>常见误会</strong>：训练和推理用了两套 chat template。</li>
+<li><strong>检查题</strong>：能写出一个完整的 chat template，并指出哪些是特殊 token。</li>
+</ul>
+<h3>卡 2：loss mask 为什么只算回答</h3>
+<ul>
+<li><strong>问题</strong>：loss mask 为什么只算回答？</li>
+<li><strong>30 秒直觉</strong>：考试只批学生写的答案，不批题目本身。</li>
+<li><strong>看图</strong>：图 23-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“问：… 答：…”标出哪些 token 参与 loss。</li>
+<li><strong>一句话定义</strong>：loss mask 把指令部分的标签设为忽略，只对回答 token 算损失。</li>
+<li><strong>常见误会</strong>：把 system / user 段也算进 loss。</li>
+<li><strong>检查题</strong>：能解释「只对 assistant 算 loss」在代码里怎么实现（labels 置 <code>-100</code>）。</li>
+</ul>
+<h3>卡 3：SFT 数据质量和过拟合</h3>
+<ul>
+<li><strong>问题</strong>：SFT 数据质量和过拟合？</li>
+<li><strong>30 秒直觉</strong>：十道好例题胜过一千道错题；背例题则会只会原题。</li>
+<li><strong>看图</strong>：图 23-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 3 条 SFT 样本，各写一个质量问题。</li>
+<li><strong>一句话定义</strong>：SFT 数据要正确、多样、格式一致；重复太多会过拟合。</li>
+<li><strong>常见误会</strong>：把 <code>&lt;|im_end|&gt;</code> 也 mask 掉。</li>
+<li><strong>检查题</strong>：能说出训练/推理模板不一致时会出现什么症状，以及怎么排查。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>SFT</strong>：用指令-回答数据做监督微调；解决：让模型学会听话。</li>
+<li><strong>偏好对齐</strong>（延伸）：用人类偏好数据调整输出；解决：让模型更有用、更安全。</li>
+<li><strong>DPO</strong>（延伸）：直接优化偏好对的损失，不需奖励模型；解决：简化 RLHF 流程。</li>
+<li><strong>显存</strong>（延伸）：GPU 上可供张量使用的内存；解决：决定模型能不能跑、batch 能多大。</li>
+<li><strong>KV Cache</strong>（延伸）：缓存已生成 token 的 Key/Value；解决：避免每步重复计算历史。</li>
+</ul>
 <h2>总结</h2>
 <p>从「预训练模型只会接话不会听话」出发，我们用「指令-回答对」来微调模型，让它学会理解指令并给出有用回答。SFT用更小的学习率、更少的步数、只计算回答部分损失，把「语言模型」变成「指令遵循模型」。但SFT只能模仿训练数据，要让回答更符合人类偏好，还需要DPO。</p>
 <div class="hands-on">

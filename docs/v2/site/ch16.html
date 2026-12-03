@@ -13,7 +13,7 @@
 <body data-chapter="ch16">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -271,6 +271,45 @@
 </div><p>Tokenizer 是文字和数字的桥梁：编码把文字切成 token 再转成 id，解码反过来。BPE 的 merge 规则把常用组合合并成一个 token，平衡词表大小和序列长度。</p>
 <div class="code-ref">对应代码：labs/15_tokenizer.py、llm_lab/data/prepare.py</div>
 <p><a href="demos/tokenizer.html">打开分词演示 →</a></p>
+<h2>本章知识卡</h2>
+<h3>卡 1：BPE 一次合并到底改了什么</h3>
+<ul>
+<li><strong>问题</strong>：BPE 一次合并到底改了什么？</li>
+<li><strong>30 秒直觉</strong>：把出现最多的两块相邻积木粘成一块，词表多一个新积木。</li>
+<li><strong>看图</strong>：图 11-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：按本章合并表，手动完成前 3 次合并并写出新词表。</li>
+<li><strong>一句话定义</strong>：每次统计相邻片段频率，合并最高频对，更新词表与切分。</li>
+<li><strong>常见误会</strong>：假设 1 token = 1 字。</li>
+<li><strong>检查题</strong>：能解释按字切、按词切、子词切各自的代价。</li>
+</ul>
+<h3>卡 2：词表大小为什么会影响效果和成本</h3>
+<ul>
+<li><strong>问题</strong>：词表大小为什么会影响效果和成本？</li>
+<li><strong>30 秒直觉</strong>：词表像字典：太小切得碎，太大查得慢、参数多。</li>
+<li><strong>看图</strong>：图 18-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：比较 1 万词表和 10 万词表，各写一个优点和一个缺点。</li>
+<li><strong>一句话定义</strong>：词表越大，序列越短但 Embedding 和输出层参数越多。</li>
+<li><strong>常见误会</strong>：把 BPE 的编码当成「最长匹配」。</li>
+<li><strong>检查题</strong>：能描述 BPE 的训练合并与编码应用规则的区别。</li>
+</ul>
+<h3>卡 3：特殊 token 和中英文差异</h3>
+<ul>
+<li><strong>问题</strong>：特殊 token 和中英文差异？</li>
+<li><strong>30 秒直觉</strong>：特殊 token 像文章的标点插槽，告诉模型“开始”“结束”“填充”。</li>
+<li><strong>看图</strong>：图 18-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一条中文和一条英文，各标出 BOS、EOS、PAD 应该放哪。</li>
+<li><strong>一句话定义</strong>：BOS/EOS/PAD 等特殊 token 标记边界和批处理位置。</li>
+<li><strong>常见误会</strong>：中文按空格切词。</li>
+<li><strong>检查题</strong>：能说出项目 tokenizer 的词表大小和至少三个特殊 token 的 id。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>分词器</strong>：文本与 token 序列互转的工具；解决：统一训练与推理的切分。</li>
+<li><strong>编码器/解码器</strong>（延伸）：编码器读输入，解码器逐 token 生成；解决：理解与生成的分工。</li>
+<li><strong>预训练</strong>（延伸）：在大规模无标注语料上先学语言；解决：获得通用能力。</li>
+<li><strong>规模定律</strong>（延伸）：损失随参数、数据、算力按幂律下降；解决：指导预算分配。</li>
+<li><strong>SFT</strong>（延伸）：用指令-回答数据做监督微调；解决：让模型学会听话。</li>
+</ul>
 <h2>总结</h2>
 <p>本章聚焦项目 tokenizer 的实现与调试：按字切太长、按词切词表太大，于是用子词分词；BPE 先训练 merges 表，再按学到的顺序编码。项目 tokenizer 使用 ByteLevel BPE，词表 6400，特殊 token 必须从 tokenizer 读取，chat template 决定角色边界。Token 序列也解释了为什么大模型有时拼不对单词、数不对字母。通用的 token 预算与 8K 容量计算在第 11 章，本章不再重复。</p>
 <h2>常见错误</h2>

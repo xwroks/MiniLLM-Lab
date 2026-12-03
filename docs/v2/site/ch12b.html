@@ -13,7 +13,7 @@
 <body data-chapter="ch12b">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -160,7 +160,46 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用词向量 + 前馈网络预测下一个词。</p>
         </div>
-## 总结
+## 本章知识卡
+<h3>卡 1：固定窗口语言模型怎么工作</h3>
+<ul>
+<li><strong>问题</strong>：固定窗口语言模型怎么工作？</li>
+<li><strong>30 秒直觉</strong>：每次只看前 4 个词，把它们拼起来猜第 5 个。</li>
+<li><strong>看图</strong>：图 14-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“小猫 正在 追 蝴蝶”，标出窗口和预测目标。</li>
+<li><strong>一句话定义</strong>：固定窗口把前 n 个词向量拼接，送进 MLP 预测下一个词。</li>
+<li><strong>常见误会</strong>：沿用 N-gram 的 one-hot 输入。</li>
+<li><strong>检查题</strong>：能画出「词向量 → 拼接 → 隐层 → softmax」的数据流和形状。</li>
+</ul>
+<h3>卡 2：拼接之后为什么要过 MLP</h3>
+<ul>
+<li><strong>问题</strong>：拼接之后为什么要过 MLP？</li>
+<li><strong>30 秒直觉</strong>：拼接只是把材料摆在一起，MLP 才负责搅拌和判断。</li>
+<li><strong>看图</strong>：图 14-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：写出拼接后的维度 4×d，再写第一层权重维度。</li>
+<li><strong>一句话定义</strong>：MLP 对拼接向量做非线性变换，输出词表上的概率分布。</li>
+<li><strong>常见误会</strong>：窗口固定却声称能建模长依赖。</li>
+<li><strong>检查题</strong>：能解释连续表示为什么能泛化到未见过的词组合。</li>
+</ul>
+<h3>卡 3：窗口太短会漏掉什么</h3>
+<ul>
+<li><strong>问题</strong>：窗口太短会漏掉什么？</li>
+<li><strong>30 秒直觉</strong>：像只读文章最后一行，前面的人物关系全丢了。</li>
+<li><strong>看图</strong>：图 14-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：造一个“前面否定、后面肯定”的句子，把关键否定词移出窗口。</li>
+<li><strong>一句话定义</strong>：固定窗口看不到窗口外的上下文，长距离依赖会丢失。</li>
+<li><strong>常见误会</strong>：训练不收敛就先换模型。</li>
+<li><strong>检查题</strong>：能说清固定窗口限制了什么，以及窗口变长的代价。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>前馈语言模型</strong>：固定窗口 + 词向量 + 神经网络预测下一个词；解决：用连续表示替代计数。</li>
+<li><strong>RNN</strong>（延伸）：带隐状态、按时间步复用的网络；解决：处理变长序列。</li>
+<li><strong>LSTM</strong>（延伸）：带门控的 RNN，缓解长依赖遗忘；解决：记住更早的信息。</li>
+<li><strong>注意力</strong>（延伸）：按相关性给不同位置分配权重；解决：直接建立远距离依赖。</li>
+<li><strong>自注意力</strong>（延伸）：序列内部每个位置互相看；解决：Transformer 的核心。</li>
+</ul>
+<h2>总结</h2>
 <p>FFNN 语言模型把「数组合」推进到「学表示」：连续词向量让没见过的组合也能分到概率，共享参数让模型规模不再随 n 指数膨胀。但它只是把窗口从 n 个词挪到了 n−1 个词，看多远的问题原封不动。正是这个缺口，把语言模型推向了 RNN，再推向注意力。</p>
 <figure class="chart-figure" data-chart="window-vs-rnn" data-fallback="diagrams/window-vs-rnn.svg">
   <div class="chart-stage" role="img" aria-label="定长窗口的参数量随上下文长度增长：窗口 1 到 5 时参数量从 5444 升到 7492"></div>

@@ -13,7 +13,7 @@
 <body data-chapter="ch25">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -231,6 +231,45 @@
 </svg>
 <p class="figure-caption"><strong>图 29-2</strong> 三个筛子：先判断解决能力还是成本，再看有没有可复现基线，最后找代价落在哪；三道都过才做小规模试。</p>
 </div>
+<h2>本章知识卡</h2>
+<h3>卡 1：当前 LLM 的能力边界在哪</h3>
+<ul>
+<li><strong>问题</strong>：当前 LLM 的能力边界在哪？</li>
+<li><strong>30 秒直觉</strong>：像博览群书的实习生：会写会说，但不会保证每句话都真。</li>
+<li><strong>看图</strong>：图 29-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 3 个任务，各判断模型能否独立可靠完成。</li>
+<li><strong>一句话定义</strong>：边界包括事实可靠性、长链推理、实时性和工具执行权限。</li>
+<li><strong>常见误会</strong>：把 demo 当能力。</li>
+<li><strong>检查题</strong>：能对长上下文、多模态、Agent 等方向各说出至少一条收益、成本和限制。</li>
+</ul>
+<h3>卡 2：多模态模型多了什么</h3>
+<ul>
+<li><strong>问题</strong>：多模态模型多了什么？</li>
+<li><strong>30 秒直觉</strong>：不只读文字，还能看图、听声音，把不同感官对齐到同一空间。</li>
+<li><strong>看图</strong>：图 29-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“看图回答问题”画一条图像→文本的流程。</li>
+<li><strong>一句话定义</strong>：多模态把图像、音频等编码到与文本共享的表示空间。</li>
+<li><strong>常见误会</strong>：只看 benchmark 排名。</li>
+<li><strong>检查题</strong>：能解释 benchmark 分数为什么不能直接代表可用性。</li>
+</ul>
+<h3>卡 3：推理和安全为什么是前沿重点</h3>
+<ul>
+<li><strong>问题</strong>：推理和安全为什么是前沿重点？</li>
+<li><strong>30 秒直觉</strong>：会答题不等于会思考；会说话不等于不会闯祸。</li>
+<li><strong>看图</strong>：图 29-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：各写一个推理失败和一个安全失败的例子。</li>
+<li><strong>一句话定义</strong>：推理关注多步规划与验证，安全关注滥用、越权和泄露。</li>
+<li><strong>常见误会</strong>：忽略成本、延迟与合规。</li>
+<li><strong>检查题</strong>：能列出一套结合真实任务的评估维度（正确性、成本、延迟、安全）。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>多模态</strong>：同时处理文本、图像、音频等多种输入；解决：让模型不止会读字。</li>
+<li><strong>推理模型</strong>：在回答前做多步思考或搜索的模型；解决：处理复杂问题。</li>
+<li><strong>能力边界</strong>：模型稳定能做到和做不到的范围；解决：避免过度承诺。</li>
+<li><strong>幻觉</strong>：模型生成看似合理但不真实的内容；解决：提醒答案需要核查。</li>
+<li><strong>安全对齐</strong>：让模型行为符合人类价值与规则；解决：降低滥用风险。</li>
+</ul>
 <h2>总结</h2>
 <p>前沿方向看起来很多，但大多在回答三个问题：能不能处理更多信息（长上下文、多模态）、能不能做更多步骤（Agent、工具）、能不能更便宜（量化、MoE、蒸馏）。判断时把“收益 / 成本 / 限制”一起写出来：长上下文里，线性注意力、SSM、稀疏注意力改的是复杂度，Ring Attention 只做分布式精确注意力、分摊单设备显存，两者不能混为一谈。对学习者来说，先把注意力、训练流程和评估这三块打通，再挑一个方向深入，比追每一个新名词更有效。</p>
 <h2>常见错误</h2>

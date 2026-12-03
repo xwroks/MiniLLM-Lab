@@ -13,7 +13,7 @@
 <body data-chapter="ch11">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -132,6 +132,45 @@
 <p><strong>n 的选择要看验证集 PPL</strong>：训练集 PPL 会随着 n 增大而下降（条件更多、拟合更细），但验证集 PPL 才反映泛化。实验脚本 <code>labs/10_ngram.py</code> 用一条含未登录词「梨」的验证句做 add-one 平滑，打印 Unigram / Bigram / Trigram 的验证集困惑度；在本实验的语料上约为 7.35 / 5.01 / 6.03，Bigram 最低，Trigram 反而变差。原因不是 Trigram 的上下文没用，而是「喜欢 吃」后面接「梨」这个组合在训练集里从未出现，平滑把它的概率压得接近均匀——上下文再长，数据没覆盖到也估不准。</p>
 <h3>N-gram的历史地位</h3>
 <p>N-gram 是统计语言模型时代的代表性方法：20 世纪后半叶到 2000 年代初，它在语音识别、机器翻译等系统中广泛使用。它简单、可解释、训练快，但稀疏灾难和固定窗口的局限，最终让位于神经网络语言模型。更早的概率语言模型思想可以追溯到 Shannon 等人，但把 n-gram 计数做成大规模工程系统，是统计 NLP 时代的贡献。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：N-gram 怎么用计数预测下一个词</h3>
+<ul>
+<li><strong>问题</strong>：N-gram 怎么用计数预测下一个词？</li>
+<li><strong>30 秒直觉</strong>：像查过去常接在“今天”后面的词，哪个出现多就猜哪个。</li>
+<li><strong>看图</strong>：图 12-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：8 句小语料里数“今天”后面接“天气”的次数，算条件概率。</li>
+<li><strong>一句话定义</strong>：N-gram 用前 n−1 个词的联合计数估计下一个词的条件概率。</li>
+<li><strong>常见误会</strong>：不做平滑。</li>
+<li><strong>检查题</strong>：能写出 bigram 的条件概率，并说明它依赖多少前文。</li>
+</ul>
+<h3>卡 2：稀疏性为什么是大问题</h3>
+<ul>
+<li><strong>问题</strong>：稀疏性为什么是大问题？</li>
+<li><strong>30 秒直觉</strong>：没见过的组合像没走过的路，计数为 0，模型就说不可能。</li>
+<li><strong>看图</strong>：图 12-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：列 5 个训练集没出现、但语法正确的短语。</li>
+<li><strong>一句话定义</strong>：语料覆盖有限，大量合法组合在训练集里一次都没出现。</li>
+<li><strong>常见误会</strong>：用 accuracy 评价语言模型。</li>
+<li><strong>检查题</strong>：能解释 n 增大后组合数为什么指数增长。</li>
+</ul>
+<h3>卡 3：平滑到底在补什么</h3>
+<ul>
+<li><strong>问题</strong>：平滑到底在补什么？</li>
+<li><strong>30 秒直觉</strong>：给没见过的组合留一点最小概率，别把话说死。</li>
+<li><strong>看图</strong>：图 12-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：把 3 次计数加 1 平滑，重算三个候选的概率。</li>
+<li><strong>一句话定义</strong>：平滑把部分概率质量分给未登录组合，避免零概率。</li>
+<li><strong>常见误会</strong>：训练和推理的分词方式不一致。</li>
+<li><strong>检查题</strong>：能说出加一平滑改了什么，代价是什么。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>N-gram</strong>：用前 n-1 个词预测下一个词的统计模型；解决：语言模型的最小原型。</li>
+<li><strong>Embedding</strong>（延伸）：把离散 id 映射成连续向量；解决：让词义可以计算。</li>
+<li><strong>前馈语言模型</strong>（延伸）：固定窗口 + 词向量 + 神经网络预测下一个词；解决：用连续表示替代计数。</li>
+<li><strong>RNN</strong>（延伸）：带隐状态、按时间步复用的网络；解决：处理变长序列。</li>
+<li><strong>LSTM</strong>（延伸）：带门控的 RNN，缓解长依赖遗忘；解决：记住更早的信息。</li>
+</ul>
 <h2>总结</h2>
 <p>从「光靠数数能不能预测下一个词」出发，我们从 Unigram 迭代到 Bigram 再到 Trigram（N-gram）：上下文越长能利用的信息越多，但组合爆炸和数据稀疏让收益递减，n 应由验证集困惑度决定。平滑技术只是补丁，根本解决需要新方法——接下来先看词向量（第 13 章），再看前馈神经网络语言模型（第 14 章）。</p>
 <div class="hands-on">

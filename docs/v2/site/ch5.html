@@ -13,7 +13,7 @@
 <body data-chapter="ch5">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -139,6 +139,45 @@
 <p>交叉熵不是随便选的，它有深刻的概率论基础。从最大似然估计出发：我们希望模型分配给正确答案的概率最大，等价于最小化 -log(正确答案概率)。这就是交叉熵。它天然适合分类问题，而且梯度形式简单（预测概率 - 真实概率），计算高效。</p>
 <h3>从频率到概率：一个历史脉络</h3>
 <p>最早人们用「频率」来估计概率——抛硬币100次，正面60次，就说正面概率是0.6。但语言模型不可能把所有句子都数一遍（组合太多了），于是用模型来「估计」概率。Softmax把模型输出变成合理的概率分布，交叉熵衡量这个分布和真实分布的差距。训练就是不断缩小这个差距。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：softmax 怎么把分数变成概率</h3>
+<ul>
+<li><strong>问题</strong>：softmax 怎么把分数变成概率？</li>
+<li><strong>30 秒直觉</strong>：像把三个选手的原始得分换成支持率，总分固定为 100%。</li>
+<li><strong>看图</strong>：图 5-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：对分数 (2,1,0) 算 e²、e¹、e⁰，再各自除以总和。</li>
+<li><strong>一句话定义</strong>：softmax 先取指数，再除以所有指数之和，输出非负且总和为 1。</li>
+<li><strong>常见误会</strong>：手写 softmax 时忘了先减去最大值。</li>
+<li><strong>检查题</strong>：能写出 softmax 公式，并解释为什么要减去最大值。</li>
+</ul>
+<h3>卡 2：log 为什么像“惊讶刻度”</h3>
+<ul>
+<li><strong>问题</strong>：log 为什么像“惊讶刻度”？</li>
+<li><strong>30 秒直觉</strong>：概率 1 不惊讶，概率 0.01 很惊讶；log 把很小的概率放大成很大的负数。</li>
+<li><strong>看图</strong>：图 5-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：算 −ln(0.5)=0.693 和 −ln(0.1)=2.303，比较惊讶程度。</li>
+<li><strong>一句话定义</strong>：log 把乘法关系变成加法关系，概率越接近 0，负 log 越大。</li>
+<li><strong>常见误会</strong>：把 softmax 输出当绝对信心。</li>
+<li><strong>检查题</strong>：能手算三个分数的 softmax，并说明温度 T 如何改变分布形状。</li>
+</ul>
+<h3>卡 3：交叉熵在惩罚什么</h3>
+<ul>
+<li><strong>问题</strong>：交叉熵在惩罚什么？</li>
+<li><strong>30 秒直觉</strong>：正确答案给的概率越低，罚得越重，而且不是线性加重。</li>
+<li><strong>看图</strong>：图 5-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：正确类概率 0.9 时 loss 0.105，0.1 时 loss 2.303，比较差距。</li>
+<li><strong>一句话定义</strong>：交叉熵等于正确类别负 log 概率，衡量预测分布与真实分布的差距。</li>
+<li><strong>常见误会</strong>：标签形式用错。</li>
+<li><strong>检查题</strong>：能写出交叉熵 <code>−log p(正确类)</code>，并解释 p 越低 loss 越大。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>概率</strong>：某事件发生的可能性，取值 0–1；解决：让模型输出可比较的置信度。</li>
+<li><strong>交叉熵</strong>：预测分布与真实分布的差距；解决：分类与语言模型的标准损失。</li>
+<li><strong>Softmax</strong>：把一组分数变成概率分布；解决：多分类输出的归一化。</li>
+<li><strong>神经元</strong>（延伸）：加权求和 + 偏置 + 激活的计算单元；解决：拟合非线性关系。</li>
+<li><strong>激活函数</strong>（延伸）：给线性输出加非线性的人工门；解决：让多层网络不只是一个大线性变换。</li>
+</ul>
 <h2>总结</h2>
 <p>从「分数怎么变成概率」和「怎么衡量预测好坏」出发，我们发明了 Softmax（把分数变成概率）和交叉熵（衡量预测和真实的差距）。大模型的训练目标就是最小化交叉熵——让模型给正确答案分配尽可能高的概率。</p>
 <div class="hands-on">

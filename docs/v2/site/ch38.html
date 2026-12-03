@@ -13,7 +13,7 @@
 <body data-chapter="ch38">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -236,6 +236,45 @@ warmup 末到 <code>base_lr</code>、末尾到 10%；另一次独立的全批 <c
 </tr>
 </tbody>
 </table>
+<h2>本章知识卡</h2>
+<h3>卡 1：一次参数更新有哪七步</h3>
+<ul>
+<li><strong>问题</strong>：一次参数更新有哪七步？</li>
+<li><strong>30 秒直觉</strong>：取数、前向、算损、反向、裁梯度、更新、清零，像七道工序。</li>
+<li><strong>看图</strong>：图 42-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：按顺序默写七步，漏一步会怎样？</li>
+<li><strong>一句话定义</strong>：标准训练步含 batch、前向、loss、backward、clip、step、zero_grad。</li>
+<li><strong>常见误会</strong>：忘记 <code>zero_grad</code>。</li>
+<li><strong>检查题</strong>：能默写七步并说出每步漏掉的症状。</li>
+</ul>
+<h3>卡 2：梯度累积怎么用小显存凑大 batch</h3>
+<ul>
+<li><strong>问题</strong>：梯度累积怎么用小显存凑大 batch？</li>
+<li><strong>30 秒直觉</strong>：一次搬不完，分几趟搬，最后一起结算。</li>
+<li><strong>看图</strong>：图 42-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：micro-batch=4，累积 8 次，等效 batch 是多少？</li>
+<li><strong>一句话定义</strong>：多个 micro-batch 反传累加梯度，再统一 step。</li>
+<li><strong>常见误会</strong>：累积时忘记除以步数。</li>
+<li><strong>检查题</strong>：能手算“micro 2 × 累积 4”的等效 batch。</li>
+</ul>
+<h3>卡 3：混合精度和常见陷阱</h3>
+<ul>
+<li><strong>问题</strong>：混合精度和常见陷阱？</li>
+<li><strong>30 秒直觉</strong>：关键账本用高精度，草稿用低精度，既快又不乱。</li>
+<li><strong>看图</strong>：图 42-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：说出混合精度两个常见问题：溢出、舍入。</li>
+<li><strong>一句话定义</strong>：fp16/bf16 做计算，fp32 保 master weights 和 loss scaling。</li>
+<li><strong>常见误会</strong>：只更新完整的累积组。</li>
+<li><strong>检查题</strong>：能解释 warmup 与 cosine 各自解决什么问题。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>七步更新</strong>：取数、前向、loss、反向、裁剪、step、清零；解决：构成一次标准训练。</li>
+<li><strong>梯度累积</strong>：多个 micro-batch 累加梯度再更新；解决：小显存凑大 batch。</li>
+<li><strong>混合精度</strong>：低精度计算、高精度保底；解决：提速省显存。</li>
+<li><strong>梯度裁剪</strong>：限制梯度范数上限；解决：防止爆炸。</li>
+<li><strong>优化器</strong>：根据梯度更新参数的算法；解决：决定怎么走。</li>
+</ul>
 <h2>总结</h2>
 <p>训练内核的复杂度不在数学，而在<strong>顺序与边界</strong>：清零、反向、裁剪、调度必须按对顺序执行；
 累积要除、末组要更新、首步不能为 0、fp16 要先 unscale。这些细节单看都很小，

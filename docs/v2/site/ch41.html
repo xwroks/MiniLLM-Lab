@@ -13,7 +13,7 @@
 <body data-chapter="ch41">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -286,6 +286,45 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
 <li><strong>错在哪</strong>：一次请求经过校验、准入、生成、后处理的每一跳都要有 trace id 和耗时。</li>
 </ul>
 <p>日志不要全量永久保留；按错误、慢请求和成本预算采样，既够排障，又不会把存储吃光。没有这些指标，容量规划只能靠猜；有了它们，才能判断该扩副本、改 batch，还是缩上下文。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：接口和队列在服务里做什么</h3>
+<ul>
+<li><strong>问题</strong>：接口和队列在服务里做什么？</li>
+<li><strong>30 秒直觉</strong>：接口是取号台，队列是等候区。</li>
+<li><strong>看图</strong>：图 45-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：画“请求→队列→worker→响应”四步。</li>
+<li><strong>一句话定义</strong>：接口接收请求，队列缓冲突发流量并控制并发。</li>
+<li><strong>常见误会</strong>：参数错误返回 500。</li>
+<li><strong>检查题</strong>：能说清 422 / 429 / 500 各自代表什么、客户端该怎么反应。</li>
+</ul>
+<h3>卡 2：超时和限流怎么保护服务</h3>
+<ul>
+<li><strong>问题</strong>：超时和限流怎么保护服务？</li>
+<li><strong>30 秒直觉</strong>：超时是止损，限流是控制进场人数。</li>
+<li><strong>看图</strong>：图 45-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 100 并发、每请求 2 秒、4 个 worker 估算排队。</li>
+<li><strong>一句话定义</strong>：超时防止单请求拖死，限流防止总量压垮后端。</li>
+<li><strong>常见误会</strong>：无限排队。</li>
+<li><strong>检查题</strong>：知道排队与快速失败的取舍（默认排队，<code>--reject-on-full</code> / <code>--queue-timeout</code> 切到快速失败或有限等待）。</li>
+</ul>
+<h3>卡 3：健康检查看哪三个指标</h3>
+<ul>
+<li><strong>问题</strong>：健康检查看哪三个指标？</li>
+<li><strong>30 秒直觉</strong>：像体检看心跳、血压、体温，别等倒下才发现。</li>
+<li><strong>看图</strong>：图 45-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一个推理服务写 liveness/readiness 两个端点。</li>
+<li><strong>一句话定义</strong>：健康检查覆盖存活、就绪和依赖可用性。</li>
+<li><strong>常见误会</strong>：健康检查里加载模型。</li>
+<li><strong>检查题</strong>：能用测试客户端覆盖正常、参数错误、超限三条路径。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>接口</strong>：服务对外接收请求的入口；解决：让调用方接入。</li>
+<li><strong>队列</strong>：缓存待处理请求的缓冲区；解决：削峰填谷。</li>
+<li><strong>超时</strong>：请求超过时限就失败返回；解决：防止拖死服务。</li>
+<li><strong>限流</strong>：限制单位时间请求量；解决：保护后端。</li>
+<li><strong>健康检查</strong>：探测服务是否存活和就绪；解决：让运维尽早发现问题。</li>
+</ul>
 <h2>总结</h2>
 <p>服务化不是“把模型包一层”，而是定四件事：契约让人知道怎么调，校验让错误在入口被拦住，
 并发闸门保护后端，健康检查让运维知道它还活着。生成实现可以后换，但契约、错误码、

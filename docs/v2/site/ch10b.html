@@ -13,7 +13,7 @@
 <body data-chapter="ch10b">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -202,6 +202,45 @@
 <h3>和后续章节的关系</h3>
 <p>本章只建立接口直觉：token id 怎么来、token 数影响什么。第 13 章的词向量用 token id 查表；第 16 章的注意力按 token 位置计算；第 17 章把这些 token 表示组合成 Transformer。</p>
 <p>第 18 章会深入项目 tokenizer 的实现：字节级 BPE 的 merges 表、词表 6400、特殊 token 的真实 id、chat template 与 strawberry 数错 r 的调试。本章不展开这些算法与项目配置，也不重复第 18 章的练习——本章观察默认三句的字符/token 比例，第 18 章修改 <code>test_sentences</code> 做中英混合与 emoji 实测。先把「文本 → token → id」串起来，后面才不会把 token、字、词混为一谈。</p>
+<h2>本章知识卡</h2>
+<h3>卡 1：字数为什么不一定等于 token 数</h3>
+<ul>
+<li><strong>问题</strong>：字数为什么不一定等于 token 数？</li>
+<li><strong>30 秒直觉</strong>：token 像积木，不是按汉字个数切，而是按常见片段切。</li>
+<li><strong>看图</strong>：图 11-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：把“我爱大模型”和“I love LLMs”分别数 token，比较差异。</li>
+<li><strong>一句话定义</strong>：token 是模型处理文本的最小单位，可能是一个字、一个词或半个词。</li>
+<li><strong>常见误会</strong>：把字数当 token 数。</li>
+<li><strong>检查题</strong>：能画出「文本 → token → id → embedding」的链路。</li>
+</ul>
+<h3>卡 2：BPE 合并的直觉</h3>
+<ul>
+<li><strong>问题</strong>：BPE 合并的直觉？</li>
+<li><strong>30 秒直觉</strong>：像把最常一起出现的两块积木粘成一块，反复粘，词表就长大。</li>
+<li><strong>看图</strong>：图 11-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 6 个字符的语料，手动做 3 次最高频相邻合并。</li>
+<li><strong>一句话定义</strong>：BPE 反复合并高频相邻片段，用有限词表覆盖常见词和生词。</li>
+<li><strong>常见误会</strong>：训练和推理换 tokenizer。</li>
+<li><strong>检查题</strong>：能用自己的话说清子词分词为什么能兼顾常见词和罕见词。</li>
+</ul>
+<h3>卡 3：token 数为什么直接影响成本和上下文</h3>
+<ul>
+<li><strong>问题</strong>：token 数为什么直接影响成本和上下文？</li>
+<li><strong>30 秒直觉</strong>：token 是计费米尺，也是上下文抽屉的容量单位。</li>
+<li><strong>看图</strong>：图 11-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：一段 1000 token 的文本，按每千 token 价格算一次成本。</li>
+<li><strong>一句话定义</strong>：API 按 token 计费，上下文窗口也按 token 计数。</li>
+<li><strong>常见误会</strong>：特殊 token 没登记进词表。</li>
+<li><strong>检查题</strong>：能说出 token 数影响的三件事。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>Token</strong>：模型处理文本的最小单位；解决：把字符串变成整数序列。</li>
+<li><strong>分词器</strong>：文本与 token 序列互转的工具；解决：统一训练与推理的切分。</li>
+<li><strong>BPE</strong>：反复合并高频相邻片段的子词算法；解决：平衡词表大小与未登录词。</li>
+<li><strong>N-gram</strong>（延伸）：用前 n-1 个词预测下一个词的统计模型；解决：语言模型的最小原型。</li>
+<li><strong>Embedding</strong>（延伸）：把离散 id 映射成连续向量；解决：让词义可以计算。</li>
+</ul>
 <h2>总结</h2>
 <p>tokenizer 是文本和模型之间的接口：文本先被切成 token，再映射成整数 id；BPE 用子词平衡词表大小和序列长度；特殊 token 标记角色与停止。token 数决定上下文、成本、截断和注意力开销；训练与推理必须使用同一个 tokenizer。</p>
 <h2>常见错误</h2>

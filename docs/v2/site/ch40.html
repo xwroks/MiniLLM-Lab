@@ -13,7 +13,7 @@
 <body data-chapter="ch40">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -289,6 +289,45 @@ Lab 37 的 JSON 是简化演示；生产 <code>Evaluator</code> 按上表条件�
 </tr>
 </tbody>
 </table>
+<h2>本章知识卡</h2>
+<h3>卡 1：指标树怎么从目标拆到可测项</h3>
+<ul>
+<li><strong>问题</strong>：指标树怎么从目标拆到可测项？</li>
+<li><strong>30 秒直觉</strong>：像拆任务：总目标一层层拆到每天能检查的小项。</li>
+<li><strong>看图</strong>：图 44-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“助手好用”拆 3 个子指标。</li>
+<li><strong>一句话定义</strong>：指标树把业务目标拆成可计算的子指标和阈值。</li>
+<li><strong>常见误会</strong>：用 <code>batch_size × seq_len</code> 当分母。</li>
+<li><strong>检查题</strong>：能解释为什么按 token 加权更接近真实表现。</li>
+</ul>
+<h3>卡 2：混淆矩阵怎么指导取舍</h3>
+<ul>
+<li><strong>问题</strong>：混淆矩阵怎么指导取舍？</li>
+<li><strong>30 秒直觉</strong>：看错抓和错放哪个代价大，再调阈值。</li>
+<li><strong>看图</strong>：图 44-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“宁可错杀不可放过”的场景选更高指标。</li>
+<li><strong>一句话定义</strong>：混淆矩阵展示 TP/FP/FN/TN，决定 precision/recall 取舍。</li>
+<li><strong>常见误会</strong>：perplexity 直接 <code>exp</code>。</li>
+<li><strong>检查题</strong>：知道 SFT 的有效 token 是哪些位置。</li>
+</ul>
+<h3>卡 3：对比和显著性为什么不能只看均值</h3>
+<ul>
+<li><strong>问题</strong>：对比和显著性为什么不能只看均值？</li>
+<li><strong>30 秒直觉</strong>：两个班平均分差 1 分，可能只是运气，不是教学差异。</li>
+<li><strong>看图</strong>：图 44-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 A/B 两组各 5 个分数，算均值并说能否下结论。</li>
+<li><strong>一句话定义</strong>：对比要看样本量、方差和置信区间，避免把噪声当提升。</li>
+<li><strong>常见误会</strong>：偏好准确率用大于等于。</li>
+<li><strong>检查题</strong>：能说出报告里至少四个必备字段。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>指标树</strong>：从业务目标拆到可计算子指标的结构；解决：让评估不跑偏。</li>
+<li><strong>Precision</strong>：预测为正的样本里真正为正的比例；解决：衡量误报。</li>
+<li><strong>Recall</strong>：真正为正的样本里被找回的比例；解决：衡量漏报。</li>
+<li><strong>混淆矩阵</strong>：TP/FP/FN/TN 四格计数表；解决：计算分类指标。</li>
+<li><strong>显著性</strong>：差异不太可能由随机波动造成；解决：避免把噪声当提升。</li>
+</ul>
 <h2>总结</h2>
 <p>评估的第一个坑不是模型，是分母。按有效 token 加权才接近“每个 token 的平均表现”；
 perplexity 是 loss 的指数，必须防溢出；偏好准确率看严格大小，不看分差。

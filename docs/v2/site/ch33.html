@@ -13,7 +13,7 @@
 <body data-chapter="ch33">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -415,6 +415,45 @@
 <li><strong>阈值判断在检索之后</strong>：没有阈值，任何问题都能匹配到一篇文档，拒答逻辑永远不触发；</li>
 <li><strong>所有成功/拒绝路径共用 <code>finish_answer</code></strong>：工具、检索、拒答甚至输入拦截的文案都要过输出护栏，不能只在检索分支脱敏；</li>
 <li><strong>引用必须来自召回集合</strong>：<code>trace[&quot;citations&quot;]</code> 是 <code>recalled</code> 的子集，假引用会在输出层被拦下；每个 stage 的 <code>layer + action + detail</code> 让失败可以自动归类。</li>
+</ul>
+<h2>本章知识卡</h2>
+<h3>卡 1：领域助手先定需求和架构</h3>
+<ul>
+<li><strong>问题</strong>：领域助手先定需求和架构？</li>
+<li><strong>30 秒直觉</strong>：先问“给谁解决什么问题”，再决定用 RAG 还是 Agent。</li>
+<li><strong>看图</strong>：图 37-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“法律文书助手”写一句用户、一个场景、一条不做清单。</li>
+<li><strong>一句话定义</strong>：需求定义用户、场景、边界；架构决定检索、工具、模型的分工。</li>
+<li><strong>常见误会</strong>：只做单点演示，不做端到端。</li>
+<li><strong>检查题</strong>：能画出 Capstone 的五段链路，并说出每段的输入、输出和失败表现。</li>
+</ul>
+<h3>卡 2：RAG 和 Agent 怎么选</h3>
+<ul>
+<li><strong>问题</strong>：RAG 和 Agent 怎么选？</li>
+<li><strong>30 秒直觉</strong>：查资料用 RAG，要动手用 Agent；两者可以串起来。</li>
+<li><strong>看图</strong>：图 37-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“查合同条款”和“改合同文件”各选一个方案。</li>
+<li><strong>一句话定义</strong>：RAG 补知识，Agent 调工具；复杂任务常先检索再执行。</li>
+<li><strong>常见误会</strong>：评估集只有可答问题。</li>
+<li><strong>检查题</strong>：能设计四类评估样本，并给每一层写出至少一个指标。</li>
+</ul>
+<h3>卡 3：评估和验收看什么</h3>
+<ul>
+<li><strong>问题</strong>：评估和验收看什么？</li>
+<li><strong>30 秒直觉</strong>：不只看答得漂不漂亮，还要看引用、权限、失败恢复和成本。</li>
+<li><strong>看图</strong>：图 37-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给领域助手写 5 条可检查的验收标准。</li>
+<li><strong>一句话定义</strong>：验收覆盖正确性、可追溯、安全、延迟和成本五类指标。</li>
+<li><strong>常见误会</strong>：用一个总分汇报。</li>
+<li><strong>检查题</strong>：能解释为什么工具路由要放在检索之前，以及放反了会出什么问题。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>需求</strong>：用户、场景、目标和边界的说明；解决：防止做错方向。</li>
+<li><strong>架构</strong>：系统各模块及依赖关系的设计；解决：让分工和接口清楚。</li>
+<li><strong>验收</strong>：用可检查标准判断是否交付成功；解决：避免“感觉能用”。</li>
+<li><strong>演示</strong>：把核心路径跑给用户看；解决：暴露真实体验问题。</li>
+<li><strong>迭代</strong>：按反馈小步改进；解决：控制项目风险。</li>
 </ul>
 <h2>总结</h2>
 <p>Capstone 把前面几章从“知识点”变成“系统”：检索决定证据，工具扩展能力，护栏限制破坏，评估负责定位。系统的质量不由最强的那一环决定，而由最弱的那一环和它们之间的接口决定。先把链路、trace 和分层验收跑通，再逐段替换成真实模型与向量库，才是可控的工程路径。</p>

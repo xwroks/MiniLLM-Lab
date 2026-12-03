@@ -13,7 +13,7 @@
 <body data-chapter="ch1">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.15 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -267,7 +267,46 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">5 分钟跑通：建模型 → 训练 200 步 → 生成一句话。</p>
         </div>
-## 总结
+## 本章知识卡
+<h3>卡 1：环境三件套各自负责什么</h3>
+<ul>
+<li><strong>问题</strong>：环境三件套各自负责什么？</li>
+<li><strong>30 秒直觉</strong>：终端是方向盘，Python 是发动机，uv 是随车工具箱。</li>
+<li><strong>看图</strong>：图 1-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：依次运行 <code>uv --version</code> 和 <code>python --version</code>，确认两个都有输出。</li>
+<li><strong>一句话定义</strong>：终端负责输入命令，Python 负责执行代码，uv 负责装依赖和跑脚本。</li>
+<li><strong>常见误会</strong>：一上来就把 <code>hidden_size</code>/<code>num_layers</code> 调得很大。</li>
+<li><strong>检查题</strong>：能说出 quickstart 从数据到生成经过了哪几个阶段。</li>
+</ul>
+<h3>卡 2：四步跑通是哪四步</h3>
+<ul>
+<li><strong>问题</strong>：四步跑通是哪四步？</li>
+<li><strong>30 秒直觉</strong>：像做饭：备菜、下锅、看火、尝味道，少一步都吃不上。</li>
+<li><strong>看图</strong>：图 1-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：把本章四条命令按顺序抄一遍，每一步写下“你应该看到”的一行。</li>
+<li><strong>一句话定义</strong>：安装依赖、准备数据、启动训练、生成样本，构成最小闭环。</li>
+<li><strong>常见误会</strong>：把生成的乱码当成 bug。</li>
+<li><strong>检查题</strong>：能解释 loss 不为 0 是正常的，以及该看哪两个信号判断模型在学。</li>
+</ul>
+<h3>卡 3：loss 下降说明什么、不说明什么</h3>
+<ul>
+<li><strong>问题</strong>：loss 下降说明什么、不说明什么？</li>
+<li><strong>30 秒直觉</strong>：loss 像考试扣分：分低说明会做题，不代表每道新题都做对。</li>
+<li><strong>看图</strong>：图 1-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：看本章 loss 从 2.3 降到 1.8，说出它证明了什么、没证明什么。</li>
+<li><strong>一句话定义</strong>：loss 衡量训练样本上的预测误差；下降说明拟合变好，不保证生成质量。</li>
+<li><strong>常见误会</strong>：改了 <code>hidden_size</code> 却忘了同步 <code>num_heads</code>。</li>
+<li><strong>检查题</strong>：知道 tiny / small 在参数、时间、显存上的大致差别。</li>
+</ul>
+<h2>本章术语卡</h2>
+<ul>
+<li><strong>终端</strong>：输入命令并查看输出的文字界面；解决：让人和程序用命令交互。</li>
+<li><strong>Python</strong>：本教程使用的编程语言和解释器；解决：运行实验代码。</li>
+<li><strong>uv</strong>：管理 Python 版本、依赖和脚本的工具；解决：把环境和命令固定下来。</li>
+<li><strong>虚拟环境</strong>：项目专用的 Python 依赖目录；解决：避免不同项目互相污染。</li>
+<li><strong>loss</strong>：模型预测与目标差距的数值；解决：给训练一个可下降的指标。</li>
+</ul>
+<h2>总结</h2>
 <p>quickstart 的价值是先用最小代价看到全貌：准备数据、建模型、训练若干步、直接生成文本。它为了保持「5 分钟」刻意不落盘，也不加载 checkpoint；跑通之后，每一步都能在后续章节里展开。第一次运行不顺，多半是环境、档位或路径问题，而不是模型本身。</p>
 <h2>常见错误</h2>
 <ul>
