@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">28 · 全景与前沿</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 N-gram → FFNN → RNN/LSTM → Transformer 说出每代技术解决了什么死结、又留下什么</li><li>能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制，以及键值缓存（KV Cache）属于哪一层优化</li><li>能区分总参数与激活参数，并举出一个旧技术仍在用的例子</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch24"><div class="chapter-header"><span class="chapter-num">28 · 全景与前沿</span><h1>四代语言模型串讲</h1><p class="chapter-subtitle">从 N-gram 到 Transformer</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：不写代码">代码 L0</span><span>⏱ 25 分钟</span><span>前置：<a href="ch23.html">混合专家 MoE 与蒸馏</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch23.html">27 · 混合专家 MoE 与蒸馏</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch23.html">上一章</a> 复习，或看 <a href="basics.html#basic10">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic10">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>本章不要求写代码；你能读懂一张流程图吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按 N-gram → FFNN → RNN/LSTM → Transformer 说出每代技术解决了什么死结、又留下什么</li><li>能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制，以及键值缓存（KV Cache）属于哪一层优化</li><li>能区分总参数与激活参数，并举出一个旧技术仍在用的例子</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 四代语言模型是哪四代</span></div><details open><summary>直觉 · 像什么</summary><p>从数数，到小网络，到循环记忆，再到注意力并行。</p></details><details open><summary>够用 · 怎么算</summary><p>在时间轴上写出四代名字和各自的一句话突破。</p></details><details><summary>严谨 · 定义</summary><p>N-gram、前馈、RNN/LSTM、Transformer 四代逐步增强上下文建模。</p></details></section><div class="figure">
 <svg style="max-width:1040px" viewBox="0 0 1040 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NLP 技术演进时间线：N-gram 统计语言模型（约 1950s）、RNN/LSTM 循环神经网络（1990s）、FFNN LM 神经语言模型（约 2003）、Word2Vec 词向量作为相关技术线（2013）、Transformer 自注意力（2017）、GPT/BERT 预训练大模型（2018）、GPT-4/Claude 通用大模型（2023）">
   <title>NLP 技术演进时间线（约年份；Word2Vec 为相关技术线）</title>
   <style>
@@ -261,8 +261,8 @@
 </div>
 <h3>旧技术为什么没有消失</h3>
 <p>演化不是替换。N-gram 仍在输入法、拼写纠错和缓存里，因为它查表即可、延迟极低；RNN 仍在流式语音和低延迟场景里，因为它的状态可以边来边算，不需要等整个序列。判断该用哪一代，先问三个问题：序列有多长、延迟预算是多少、并发和显存哪个更紧张，再决定要不要为全局注意力付 n² 的代价。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：四代语言模型是哪四代</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch24-1">卡 1：四代语言模型是哪四代</h3>
 <ul>
 <li><strong>问题</strong>：四代语言模型是哪四代？</li>
 <li><strong>30 秒直觉</strong>：从数数，到小网络，到循环记忆，再到注意力并行。</li>
@@ -272,7 +272,7 @@
 <li><strong>常见误会</strong>：把技术演化当成简单替换。</li>
 <li><strong>检查题</strong>：能说出 N-gram、FFNN、RNN/LSTM、Transformer 各自解决什么死结、又留下什么。</li>
 </ul>
-<h3>卡 2：每一代到底突破了什么</h3>
+<h3 id="card-ch24-2">卡 2：每一代到底突破了什么</h3>
 <ul>
 <li><strong>问题</strong>：每一代到底突破了什么？</li>
 <li><strong>30 秒直觉</strong>：第一代会查表，第二代会给词向量，第三代会有记忆，第四代会全局看。</li>
@@ -282,7 +282,7 @@
 <li><strong>常见误会</strong>：把 Transformer 的成功只归因于注意力。</li>
 <li><strong>检查题</strong>：能解释「并行性」和「长依赖」为什么在 RNN 上互相牵制。</li>
 </ul>
-<h3>卡 3：时间轴坐标怎么读</h3>
+<h3 id="card-ch24-3">卡 3：时间轴坐标怎么读</h3>
 <ul>
 <li><strong>问题</strong>：时间轴坐标怎么读？</li>
 <li><strong>30 秒直觉</strong>：横轴看年份，纵轴看能力或规模，点的大小看参数量。</li>
@@ -292,7 +292,7 @@
 <li><strong>常见误会</strong>：把参数量直接等同于能力。</li>
 <li><strong>检查题</strong>：能说明 KV Cache 属于哪一层优化，它省的是计算还是显存。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>Benchmark</strong>（延伸）：标准化评测集与指标；解决：横向比较模型能力。</li>
 <li><strong>数据污染</strong>（延伸）：测试题混进训练语料；解决：分数虚高、评估失真。</li>
@@ -300,7 +300,7 @@
 <li><strong>RAG</strong>（延伸）：先检索外部文档，再让模型基于文档回答；解决：补知识、降幻觉。</li>
 <li><strong>向量检索</strong>（延伸）：用 Embedding 相似度找相关片段；解决：从海量文档中召回候选。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>四代模型不是简单的替换关系，而是每一步都在「表达能力、并行性、成本」之间重新取舍：N-gram 用统计换简单，FFNN 用连续表示换泛化，RNN 用隐状态换长依赖却输掉并行，Transformer 用注意力同时拿到全局依赖和并行，代价是 O(n²) 的计算与随长度增长的 KV Cache。理解这条主线，才能判断一个新架构到底在解决哪一维的问题，而不是只记住它的名字。
 把本章主线压缩成四步（图 28-4）：<strong>N-gram → FFNN → RNN/LSTM → Transformer</strong>。</p>
 <div class="figure">
@@ -327,7 +327,7 @@
 </svg>
 <p class="figure-caption"><strong>图 28-4</strong> 本章主线回顾：统计→前馈→循环→注意力。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把技术演化当成简单替换</strong>。N-gram 仍用在检索、拼写纠错和缓存里，RNN 仍用在流式与低延迟场景；新架构不是把旧技术全部淘汰。</li>
 <li><strong>把 Transformer 的成功只归因于注意力</strong>。数据规模、并行训练、残差与归一化、工程栈同样关键，缺一项都复现不出同样的效果。</li>
@@ -335,7 +335,7 @@
 <li><strong>以为 O(n²) 已经被解决</strong>。KV Cache、FlashAttention 优化的是常数和显存占用，标准注意力的两两交互仍是 O(n²)。</li>
 <li><strong>把「代际」理解成线性进步</strong>。每一代都是在特定约束下的取舍，换一个约束（显存、延迟、数据量），最优选择可能反过来。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -361,8 +361,8 @@
             <li>总参数是模型持有的全部权重，激活参数是每个 token 实际参与计算的那部分；MoE 通过路由只激活少数专家，所以总参数大但单 token 计算低。Word2Vec 的输入/输出矩阵共享或分开也是类似取舍：存储与计算不必一一对应。</li>
             <li><code>n_heads</code> 4→8 时 head_dim 从 8 降到 4，Q/K/V 投影的总参数不变，只是观察视角变多；<code>d_model</code> 32→64 时投影参数按平方增长（约 4 倍），FFN 和 LM Head 同步变大，单次前向更慢。能力来自容量和视角，成本随 <code>d_model</code> 平方、随序列长度平方增长，选型要同时看三者。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch24-1">卡 1 · 四代语言模型是哪四代</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch24-2">卡 2 · 每一代到底突破了什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch24-3">卡 3 · 时间轴坐标怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch24-3">卡 3 · 时间轴坐标怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch24-1">卡 1 · 四代语言模型是哪四代</a></li><li><a href="#card-ch24-2">卡 2 · 每一代到底突破了什么</a></li><li><a href="#card-ch24-3">卡 3 · 时间轴坐标怎么读</a></li></ol><a class="chapter-map-top" href="#ch24">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch23.html">← 27 混合专家 MoE 与蒸馏</a>
 <a href="ch25.html">29 前沿与未来 →</a>
@@ -516,5 +516,44 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

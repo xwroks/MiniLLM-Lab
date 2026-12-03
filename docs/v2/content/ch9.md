@@ -7,6 +7,10 @@ title: 反向传播
 subtitle: 输出层的错怎样追到第一层
 level: 核心
 path: 主线
+math_level: 3
+code_level: 2
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 30
 prereq:
@@ -24,8 +28,7 @@ labs:
 - labs/08_backprop.py
 commands:
 - uv run python labs/08_backprop.py
-format: markdown
----
+format: markdown---
 
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="计算图与反向传播：蓝色实线是前向数据流；红色虚线是反向梯度流，红色圆点标出每段梯度的来源，红色箭头指向接收节点">

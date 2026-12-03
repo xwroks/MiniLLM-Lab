@@ -7,6 +7,10 @@ title: 基础卷
 subtitle: 从向量到语言模型的 12 节补课
 level: 选读
 path: 先修
+math_level: 2
+code_level: 1
+visual_min: 6
+practice_min: 1
 duration: 150
 archetype: basics
 format: markdown
@@ -39,8 +43,7 @@ labs:
 - labs/12_rnn_lstm.py
 - labs/17_ffnn_lm.py
 - labs/18_softmax.py
-- labs/22_optimizers.py
----
+- labs/22_optimizers.py---
 
 <section class="chapter" id="basic0">
     <div class="chapter-header">

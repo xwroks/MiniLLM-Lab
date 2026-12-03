@@ -167,11 +167,29 @@ def read_source(path: Path) -> tuple[dict, str]:
         "title",
         "subtitle",
         "level",
+        "path",
         "duration",
         "prereq",
+        "math_level",
+        "code_level",
+        "visual_min",
+        "practice_min",
     ):
         if key not in meta:
             raise ValueError(f"{path}: front matter 缺少 {key}")
+    for key, low, high in (
+        ("math_level", 0, 3),
+        ("code_level", 0, 3),
+        ("visual_min", 3, 12),
+        ("practice_min", 1, 12),
+    ):
+        try:
+            value = int(meta[key])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{path}: {key} 必须是整数") from exc
+        if not low <= value <= high:
+            raise ValueError(f"{path}: {key}={value} 超出范围 {low}–{high}")
+        meta[key] = value
     return meta, body.lstrip("\n")
 
 
@@ -431,7 +449,8 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {{
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
   }});
 }})();
-</script>{chart_scripts}
+</script>
+{interaction_js()}{chart_scripts}
 </body>
 </html>
 """
@@ -536,6 +555,16 @@ def chapter_meta(chapter: dict, lookup: dict[str, dict]) -> str:
     path_label = chapter.get("path")
     if path_label:
         parts.append(f'<span class="tut-path">{html.escape(str(path_label))}</span>')
+    if "math_level" in chapter:
+        level = int(chapter["math_level"])
+        parts.append(
+            f'<span class="tut-level" title="数学：{MATH_LABELS[level]}">数学 L{level}</span>'
+        )
+    if "code_level" in chapter:
+        level = int(chapter["code_level"])
+        parts.append(
+            f'<span class="tut-level" title="代码：{CODE_LABELS[level]}">代码 L{level}</span>'
+        )
     parts.append(f"<span>⏱ {int(chapter['duration'])} 分钟</span>")
     prereq = chapter.get("prereq") or []
     if prereq:
@@ -564,18 +593,291 @@ def chapter_body(chapter: dict) -> str:
     return body
 
 
+CARD_BLOCK = re.compile(r"^### 卡 (\d+)：(.+?)\n(.*?)(?=^### 卡 |^## |\Z)", re.S | re.M)
+CARD_FIELD = re.compile(r"^- \*\*(.+?)\*\*：(.+?)$", re.M)
+HEADING_IDS = {
+    "本章知识卡": "knowledge-cards",
+    "本章术语卡": "term-cards",
+    "常见错误": "common-errors",
+    "自检": "self-check",
+    "总结": "summary",
+}
+MATH_LABELS = {0: "生活直觉", 1: "四则与百分比", 2: "坐标、向量、矩阵", 3: "梯度、概率、矩阵运算"}
+CODE_LABELS = {0: "不写代码", 1: "复制命令", 2: "读改 Python", 3: "读多文件工程代码"}
+
+
+def inline_md(value: str) -> str:
+    """把知识卡里的一行说明渲染成行内 HTML，保留代码与强调。"""
+    return MD.renderInline(value.strip()).strip()
+
+
+def chapter_cards(chapter: dict) -> list[dict]:
+    cards = []
+    for match in CARD_BLOCK.finditer(chapter["_body"]):
+        fields = {
+            label.strip(): value.strip() for label, value in CARD_FIELD.findall(match.group(3))
+        }
+        cards.append(
+            {"number": int(match.group(1)), "title": match.group(2).strip(), "fields": fields}
+        )
+    return cards
+
+
+def card_anchor(chapter: dict, number: int) -> str:
+    return f"card-{chapter['id']}-{number}"
+
+
+def add_heading_anchors(rendered: str) -> str:
+    for heading, slug in HEADING_IDS.items():
+        rendered = rendered.replace(f"<h2>{heading}</h2>", f'<h2 id="{slug}">{heading}</h2>')
+    return rendered
+
+
+def add_card_anchors(rendered: str, chapter: dict) -> str:
+    def replace(match: re.Match[str]) -> str:
+        number = int(match.group(1))
+        return f'<h3 id="{card_anchor(chapter, number)}">卡 {number}：{match.group(2)}</h3>'
+
+    return re.sub(r"<h3>卡 (\d+)：(.*?)</h3>", replace, rendered, flags=re.S)
+
+
+def chapter_map(chapter: dict) -> str:
+    cards = chapter_cards(chapter)
+    if not cards:
+        return ""
+    top = "basic0" if chapter["id"] == "basics" else chapter["id"]
+    links = "".join(
+        f'<li><a href="#{card_anchor(chapter, card["number"])}">'
+        f"卡 {card['number']} · {html.escape(card['title'])}</a></li>"
+        for card in cards
+    )
+    return (
+        '<aside class="chapter-map" data-chapter-map aria-label="本章地图">'
+        '<button class="chapter-map-toggle" type="button" aria-expanded="false">'
+        f"本章地图 · {len(cards)} 张卡</button>"
+        f'<div class="chapter-map-body"><strong>本章地图</strong>'
+        f"<span>{len(cards)} 张知识卡，按顺序读</span>"
+        f'<ol class="chapter-map-list">{links}</ol>'
+        f'<a class="chapter-map-top" href="#{top}">回本章开头</a></div>'
+        "</aside>"
+    )
+
+
+def basics_anchor(chapter: dict) -> str:
+    """把章节映射到基础卷最相关的一节；没有精确匹配时回到总览。"""
+    title = str(chapter.get("title", ""))
+    rules = (
+        (("向量",), "basic1"),
+        (("矩阵", "线性"), "basic3"),
+        (("梯度", "优化"), "basic4"),
+        (("概率", "熵"), "basic5"),
+        (("softmax", "采样"), "basic6"),
+        (("神经元", "激活"), "basic7"),
+        (("损失", "反向"), "basic8"),
+        (("训练",), "basic9"),
+        (("语言模型",), "basic10"),
+        (("对数", "指数"), "basic11"),
+        (("Token", "分词", "命令行", "Python"), "basic12"),
+    )
+    lowered = title.lower()
+    for words, anchor in rules:
+        if any(word.lower() in lowered for word in words):
+            return anchor
+    if chapter["id"] == "ch0":
+        return "basic0"
+    if chapter["id"] == "basics":
+        return "basic0"
+    return "basic12" if int(chapter.get("code_level", 0)) >= 2 else "basic1"
+
+
+def prereq_check(chapter: dict, lookup: dict[str, dict]) -> str:
+    prereq = [lookup[item] for item in (chapter.get("prereq") or []) if item in lookup]
+    anchor = basics_anchor(chapter)
+    if prereq:
+        first = prereq[0]
+        before = (
+            f'你能完成 <a href="{page_name(first)}">{html.escape(str(first["number"]))} · '
+            f"{html.escape(str(first['title']))}</a> 的章末自检，并答对 2 题吗？"
+        )
+        before_help = (
+            f'先回 <a href="{page_name(first)}">上一章</a> 复习，或看 '
+            f'<a href="basics.html#{anchor}">基础卷对应小节</a>。'
+        )
+    else:
+        before = f"你能用自己的话解释本章标题「{html.escape(str(chapter['title']))}」里的关键词吗？"
+        before_help = f'先看 <a href="basics.html#{anchor}">基础卷对应小节</a>，再回来。'
+
+    math_level = int(chapter.get("math_level", 0))
+    code_level = int(chapter.get("code_level", 0))
+    math_prompt = {
+        0: "本章不要求公式；你能看懂一个生活例子并说出结论吗？",
+        1: "你能做简单的加减乘除和百分比吗？",
+        2: "你能看懂坐标、向量或矩阵的基本写法吗？",
+        3: "你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？",
+    }[math_level]
+    code_prompt = {
+        0: "本章不要求写代码；你能读懂一张流程图吗？",
+        1: "你能复制一条命令，并对照「你应该看到」检查输出吗？",
+        2: "你能读懂 10 行左右的 Python，并改一个数字吗？",
+        3: "你能打开项目文件，按路径找到并读一个函数吗？",
+    }[code_level]
+
+    def item(prompt: str, help_text: str) -> str:
+        return (
+            "<li data-check-item><p>" + prompt + "</p>"
+            '<div class="prereq-actions">'
+            '<button type="button" data-check="yes" aria-pressed="false">可以</button>'
+            '<button type="button" data-check="no" aria-pressed="false">没把握</button>'
+            "</div>"
+            f'<p class="prereq-feedback" hidden>{help_text}</p></li>'
+        )
+
+    return (
+        '<section class="prereq-check" data-prereq-check aria-label="先修自检">'
+        '<div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div>'
+        "<ol>"
+        + item(before, before_help)
+        + item(math_prompt, f'先补 <a href="basics.html#{anchor}">基础卷对应小节</a>，再回来。')
+        + item(code_prompt, '先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。')
+        + "</ol>"
+        '<p class="prereq-summary" hidden></p>'
+        "</section>"
+    )
+
+
+def math_translator(chapter: dict) -> str:
+    cards = chapter_cards(chapter)
+    if not cards:
+        return ""
+    first = cards[0]
+    intuition = first["fields"].get("30 秒直觉", "")
+    enough = first["fields"].get("手算/演示", "")
+    rigorous = first["fields"].get("一句话定义", "")
+    if not (intuition and enough and rigorous):
+        return ""
+    return (
+        '<section class="math-translator" aria-label="数学翻译器">'
+        '<div class="math-translator-head"><strong>数学翻译器</strong>'
+        f"<span>卡 {first['number']} · {html.escape(first['title'])}</span></div>"
+        f"<details open><summary>直觉 · 像什么</summary><p>{inline_md(intuition)}</p></details>"
+        f"<details open><summary>够用 · 怎么算</summary><p>{inline_md(enough)}</p></details>"
+        f"<details><summary>严谨 · 定义</summary><p>{inline_md(rigorous)}</p></details>"
+        "</section>"
+    )
+
+
+def add_exercise_diagnosis(rendered: str, chapter: dict) -> str:
+    cards = chapter_cards(chapter)
+    questions = exercise_questions(chapter)
+    if not cards or not questions:
+        return rendered
+    marker = f'id="exercises-{chapter["id"]}"'
+    start = rendered.find(marker)
+    if start < 0:
+        return rendered
+    start = rendered.rfind("<div", 0, start)
+    if start < 0:
+        return rendered
+    depth = 0
+    cursor = start
+    end = None
+    while cursor < len(rendered):
+        open_at = rendered.find("<div", cursor)
+        close_at = rendered.find("</div>", cursor)
+        if close_at < 0:
+            break
+        if 0 <= open_at < close_at:
+            depth += 1
+            cursor = open_at + 4
+        else:
+            depth -= 1
+            cursor = close_at + 6
+            if depth == 0:
+                end = close_at
+                break
+    if end is None:
+        return rendered
+    items = []
+    for index in range(1, len(questions) + 1):
+        card = cards[min(index - 1, len(cards) - 1)]
+        items.append(
+            f"<li>第 {index} 题做错：回看 "
+            f'<a href="#{card_anchor(chapter, card["number"])}">卡 {card["number"]} · '
+            f'{html.escape(card["title"])}</a>，再把 <a href="#common-errors">常见错误</a> '
+            f"第 {min(index, 5)} 条读一遍。</li>"
+        )
+    diagnosis = (
+        '<div class="exercise-diagnosis"><strong>做错了？按题回看</strong>'
+        f"<ol>{''.join(items)}</ol></div>"
+    )
+    return rendered[:end] + diagnosis + rendered[end:]
+
+
+def interaction_js() -> str:
+    """章节页的学习组件：先修自检与移动端本章地图。"""
+    return """
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+"""
+
+
 def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
     lookup = {item["id"]: item for item in chapters}
+    body = inline_chart_tables(rewrite_for_site(chapter_body(chapter)))
+    body = add_heading_anchors(body)
+    body = add_card_anchors(body, chapter)
+    body = add_exercise_diagnosis(body, chapter)
+    lesson = (
+        prereq_check(chapter, lookup) + objectives_block(chapter) + math_translator(chapter) + body
+    )
+    layout = (
+        '<div class="chapter-layout">'
+        f'<div class="chapter-main">{lesson}</div>'
+        f"{chapter_map(chapter)}"
+        "</div>"
+    )
     if chapter["id"] == "basics":
-        body = inline_chart_tables(rewrite_for_site(chapter_body(chapter)))
         content = (
             '<div class="tut-back"><a href="index.html">← 教程首页</a></div>'
             + chapter_meta(chapter, lookup)
-            + objectives_block(chapter)
-            + body
+            + layout
         )
     else:
-        body = inline_chart_tables(rewrite_for_site(chapter_body(chapter)))
         content = (
             '<div class="tut-back"><a href="index.html">← 教程首页</a></div>'
             f'<section class="chapter" id="{html.escape(chapter["id"])}">'
@@ -583,8 +885,7 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             f'<span class="chapter-num">{html.escape(str(chapter["number"]))} · {html.escape(str(chapter["section"]))}</span>'
             f"<h1>{html.escape(str(chapter['title']))}</h1>"
             f'<p class="chapter-subtitle">{html.escape(str(chapter["subtitle"]))}</p>'
-            "</div>" + chapter_meta(chapter, lookup) + objectives_block(chapter) + f"{body}"
-            "</section>"
+            "</div>" + chapter_meta(chapter, lookup) + layout + "</section>"
         )
 
     if chapter["id"] == "basics":

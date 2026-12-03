@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">31 · 评估与扩展</span><h1>LoRA 与高效微调</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清低秩适配（LoRA）为什么只训练两个小矩阵 A/B，以及 B 为什么从 0 开始</li><li>给一层 4096×4096、r=16，能算出 LoRA 参数占比</li><li>能说清秩（rank）、缩放系数（alpha）、目标模块（target_modules）各调什么，以及「固定 alpha 调大 rank」为什么看起来没效果</li></ul></div><div class="callout callout-warning">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">31 · 评估与扩展</span><h1>LoRA 与高效微调</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch19.html">23 · 监督微调 SFT</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch19.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能读懂 10 行左右的 Python，并改一个数字吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清低秩适配（LoRA）为什么只训练两个小矩阵 A/B，以及 B 为什么从 0 开始</li><li>给一层 4096×4096、r=16，能算出 LoRA 参数占比</li><li>能说清秩（rank）、缩放系数（alpha）、目标模块（target_modules）各调什么，以及「固定 alpha 调大 rank」为什么看起来没效果</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · LoRA 的低秩分解在省什么</span></div><details open><summary>直觉 · 像什么</summary><p>不改整本大字典，只在旁边加一张小抄。</p></details><details open><summary>够用 · 怎么算</summary><p>给 d=4096、r=8，算 A/B 的参数量。</p></details><details><summary>严谨 · 定义</summary><p>LoRA 冻结原权重，只训练两个低秩矩阵 A 和 B。</p></details></section><div class="callout callout-warning">
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线。**没有** LoRA 模块。本章用 <code>labs/24_lora.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 47 章的流程补规格、实现与测试。</p>
 </div>
@@ -110,7 +110,7 @@
 <h3>最小方案：冻结底座，只学一个低秩修正</h3>
 <p>LoRA（Low-Rank Adaptation）把微调带来的权重变化写成两个小矩阵的乘积：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">W&#x27; = W + (alpha / r) · B @ A
 </code></pre>
 </div><ul>
@@ -125,7 +125,7 @@
 <h3>参数量怎么算</h3>
 <p>一层 <code>4096 × 4096</code> 的线性层：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">全量参数 = 4096 × 4096            = 16,777,216
 LoRA r=16 = 4096×16 + 16×4096     = 131,072   （0.78%）
 LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
@@ -148,7 +148,7 @@ LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
 <h4>alpha</h4>
 <p>真正起作用的是缩放系数 <code>alpha / r</code>：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">alpha = 16, r = 8   → scale = 2.0
 alpha = 16, r = 64  → scale = 0.25
 </code></pre>
@@ -173,7 +173,7 @@ alpha = 16, r = 64  → scale = 0.25
 <p>注意：QLoRA 的训练速度通常比 fp16 LoRA 慢，因为每次前向都要反量化。它换的是<strong>显存</strong>，不是速度。</p>
 <h3>跑起来</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/24_lora.py
 </code></pre>
 </div><p>带着三个问题看输出：</p>
@@ -184,7 +184,7 @@ alpha = 16, r = 64  → scale = 0.25
 </ol>
 <h3>代码精读：24_lora.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">class</span><span class="w"> </span><span class="nc">LoRALinear</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">rank</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
@@ -203,8 +203,8 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong><code>x @ A.T</code></strong> 把 <code>(batch, in)</code> 压到 <code>(batch, r)</code>，再 <code>@ B.T</code> 升回 <code>(batch, out)</code>——这个“窄颈”就是低秩约束本身。</li>
 <li><strong><code>scale</code> 在 forward 里乘</strong>：所以改 <code>alpha</code> 不需要重新初始化，但改 <code>r</code> 会同时改变参数量和缩放，两个变量要分开看。</li>
 </ul>
-<h2>本章知识卡</h2>
-<h3>卡 1：LoRA 的低秩分解在省什么</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch27-1">卡 1：LoRA 的低秩分解在省什么</h3>
 <ul>
 <li><strong>问题</strong>：LoRA 的低秩分解在省什么？</li>
 <li><strong>30 秒直觉</strong>：不改整本大字典，只在旁边加一张小抄。</li>
@@ -214,7 +214,7 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong>常见误会</strong>：只训练了 adapter，推理时忘了加载或合并。</li>
 <li><strong>检查题</strong>：能写出 <code>W' = W + (alpha/r)·B@A</code>，并说清 A、B 各自的形状。</li>
 </ul>
-<h3>卡 2：LoRA 参数量怎么算</h3>
+<h3 id="card-ch27-2">卡 2：LoRA 参数量怎么算</h3>
 <ul>
 <li><strong>问题</strong>：LoRA 参数量怎么算？</li>
 <li><strong>30 秒直觉</strong>：参数量约等于 r×(输入维+输出维)，比全量小几个数量级。</li>
@@ -224,7 +224,7 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong>常见误会</strong>：固定 alpha 调 rank。</li>
 <li><strong>检查题</strong>：能解释为什么 <code>B</code> 要初始化为 0，以及训练第一步发生了什么。</li>
 </ul>
-<h3>卡 3：合并回权重和何时用 LoRA</h3>
+<h3 id="card-ch27-3">卡 3：合并回权重和何时用 LoRA</h3>
 <ul>
 <li><strong>问题</strong>：合并回权重和何时用 LoRA？</li>
 <li><strong>30 秒直觉</strong>：小抄背熟后可以并进大字典，推理就不多带东西。</li>
@@ -234,7 +234,7 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong>常见误会</strong>：只挂 <code>q/v</code> 却期待模型学会大量新事实。</li>
 <li><strong>检查题</strong>：给一层 <code>4096×4096</code>、<code>r=16</code>，能算出 LoRA 参数占比约 0.78%。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>LoRA</strong>：冻结原权重，只训练低秩旁路；解决：低成本微调大模型。</li>
 <li><strong>RAG</strong>（延伸）：先检索外部文档，再让模型基于文档回答；解决：补知识、降幻觉。</li>
@@ -242,7 +242,7 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong>Agent</strong>（延伸）：让模型提议工具调用，由执行层校验并执行；解决：把模型接到真实世界。</li>
 <li><strong>工具调用</strong>（延伸）：模型输出结构化调用请求；解决：查询、计算、操作外部系统。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>LoRA 的核心不是“少训练几个参数”，而是<strong>冻结底座 + 低秩增量</strong>这个结构。它同时省掉了梯度和优化器状态，让微调从“改全部权重”变成“学一个小修正”。rank 决定子空间宽度，alpha 决定更新幅度，target_modules 决定改哪里；三者要一起调，且必须用评估集判断。QLoRA 再往前一步，把底座压到 4bit，用速度换显存。</p>
 <figure style="margin:24px 0;text-align:center">
   <img src="diagrams/lora-qlora.svg" alt="QLoRA：4bit 量化基座冻结，计算时逐块反量化，只训练 bf16 的 LoRA 适配器" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
@@ -278,7 +278,7 @@ alpha = 16, r = 64  → scale = 0.25
 </svg>
 <p class="figure-caption"><strong>图 31-2</strong> 本章主线回顾：冻结→旁路→训练→合并。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>只训练了 adapter，推理时忘了加载或合并</strong>。加载的是底座，输出自然和微调前一模一样，却很容易被误判成“LoRA 没效果”。</li>
 <li><strong>固定 alpha 调 rank</strong>。<code>r</code> 翻倍会让 <code>alpha/r</code> 减半，等效学习率骤降；要么同步放大 alpha，要么改完 rank 重新扫学习率。</li>
@@ -286,7 +286,7 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong>在 adapter 上继续做全量微调</strong>，或者把合并后的底座当成可复用产物——前者失去 LoRA 的意义，后者让 adapter 无法热切换。</li>
 <li><strong>只看训练 loss 选 rank</strong>。训练 loss 单调变好、评估集变差，是 LoRA 过拟合最典型的表现。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -313,8 +313,8 @@ alpha = 16, r = 64  → scale = 0.25
       <li>参数量按 <code>2·r·d</code> 线性增长：本实验 <code>d=64</code>，rank 2/8/16/64 分别是 256/1024/2048/8192；底座是 64×64+64=4160。rank=4 的 512 占 12.3%，rank=8 的 1024 占 24.6%，都远高于 4096×4096 单层的 0.39%。占比取决于 <code>r/d</code>，底座越小占比越大；rank=64 的 8192 甚至超过玩具底座本身。本实验数据充足、目标平滑，最终 loss 随 rank 单调下降（实测约 0.564/0.383/0.224/0.015）；虽然 <code>alpha/r</code> 随 rank 变小，但这里容量收益压过了等效学习率下降。真实微调数据少时，才会出现 rank 变大、训练 loss 降而评估变差的情况。</li>
     </ol>
   </details>
-</div>
-</section>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch27-1">卡 1 · LoRA 的低秩分解在省什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch27-2">卡 2 · LoRA 参数量怎么算</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch27-3">卡 3 · 合并回权重和何时用 LoRA</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch27-1">卡 1 · LoRA 的低秩分解在省什么</a></li><li><a href="#card-ch27-2">卡 2 · LoRA 参数量怎么算</a></li><li><a href="#card-ch27-3">卡 3 · 合并回权重和何时用 LoRA</a></li></ol><a class="chapter-map-top" href="#ch27">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch26.html">← 30 评估与基准</a>
 <a href="ch28.html">32 RAG 与向量检索 →</a>
@@ -468,6 +468,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

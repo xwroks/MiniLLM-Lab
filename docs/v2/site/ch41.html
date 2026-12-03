@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch41"><div class="chapter-header"><span class="chapter-num">45 · MiniLLM-Lab设计与实现</span><h1>推理服务</h1><p class="chapter-subtitle">把模型变成可调用的接口</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span>⏱ 45 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能设计最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制在处理的请求数，并选择排队或快速失败</li><li>能用进程内测试客户端覆盖正常、参数错误、超限三条路径</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch41"><div class="chapter-header"><span class="chapter-num">45 · MiniLLM-Lab设计与实现</span><h1>推理服务</h1><p class="chapter-subtitle">把模型变成可调用的接口</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 45 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch21.html">25 · 推理与部署</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch21.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能设计最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制在处理的请求数，并选择排队或快速失败</li><li>能用进程内测试客户端覆盖正常、参数错误、超限三条路径</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 接口和队列在服务里做什么</span></div><details open><summary>直觉 · 像什么</summary><p>接口是取号台，队列是等候区。</p></details><details open><summary>够用 · 怎么算</summary><p>画“请求→队列→worker→响应”四步。</p></details><details><summary>严谨 · 定义</summary><p>接口接收请求，队列缓冲突发流量并控制并发。</p></details></section><h3>开场问题</h3>
 <p>模型训练完只是权重文件，别人用不了。要把它变成“可调用”，需要一个服务：</p>
 <ul>
 <li>别人怎么描述请求？</li>
@@ -111,7 +111,7 @@
 <p>这一步做的是骨架：生成逻辑可以先不接真实模型，但<strong>契约与错误码必须一次定对</strong>。</p>
 <h3>最小方案：一个函数</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span><span class="n">prompt</span><span class="p">):</span>
     <span class="k">return</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span></code></pre>
 </div><p>在本地脚本里够用。但一旦暴露给外部，就会遇到：参数越界没人拦、并发一多全卡死、
@@ -208,20 +208,20 @@
 <code>--queue-timeout N</code> 最多等 N 秒，超时 429。默认都不开，保持排队。
 两种都要有并发上限，选哪种取决于调用方能不能处理 429，不存在“一定更好”的答案。</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run MiniLLM-Lab serve --reject-on-full
 uv run MiniLLM-Lab serve --max-concurrency 2 --queue-timeout 3
 </code></pre>
 </div><h3>生成逻辑可以是替身</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">max_tokens</span><span class="p">):</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"[demo] </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span><span class="p">[:</span> <span class="n">max_tokens</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span></code></pre>
 </div><p>它让接口层可以独立测试。等接入真实模型时，<strong>接口契约不需要改</strong>——先定契约、
 再换实现，是服务化最常见的顺序。</p>
 <h3>实现</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/38_serving.py
 </code></pre>
 </div><p>Lab 用 FastAPI + TestClient 在进程内验证：<code>/health</code> 200、正常请求 200 且 usage 自洽、
@@ -231,7 +231,7 @@ uv run MiniLLM-Lab serve --max-concurrency 2 --queue-timeout 3
 <p>服务要回答“一次请求最多能带多长历史”。对带 <code>messages</code> 的请求，这个上限由模型的
 位置编码上限 <code>max_seq_len</code> 与本次生成预留 <code>max_tokens</code> 共同决定：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">历史 token 预算 = max(1, max_seq_len - max_tokens)
 </code></pre>
 </div><p><code>GenerationEngine._prompt_ids()</code> 先算出这个预算，再交给 <code>fit_messages_to_context()</code>。
@@ -288,8 +288,8 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
 <li><strong>错在哪</strong>：一次请求经过校验、准入、生成、后处理的每一跳都要有 trace id 和耗时。</li>
 </ul>
 <p>日志不要全量永久保留；按错误、慢请求和成本预算采样，既够排障，又不会把存储吃光。没有这些指标，容量规划只能靠猜；有了它们，才能判断该扩副本、改 batch，还是缩上下文。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：接口和队列在服务里做什么</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch41-1">卡 1：接口和队列在服务里做什么</h3>
 <ul>
 <li><strong>问题</strong>：接口和队列在服务里做什么？</li>
 <li><strong>30 秒直觉</strong>：接口是取号台，队列是等候区。</li>
@@ -299,7 +299,7 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
 <li><strong>常见误会</strong>：参数错误返回 500。</li>
 <li><strong>检查题</strong>：能说清 422 / 429 / 500 各自代表什么、客户端该怎么反应。</li>
 </ul>
-<h3>卡 2：超时和限流怎么保护服务</h3>
+<h3 id="card-ch41-2">卡 2：超时和限流怎么保护服务</h3>
 <ul>
 <li><strong>问题</strong>：超时和限流怎么保护服务？</li>
 <li><strong>30 秒直觉</strong>：超时是止损，限流是控制进场人数。</li>
@@ -309,7 +309,7 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
 <li><strong>常见误会</strong>：无限排队。</li>
 <li><strong>检查题</strong>：知道排队与快速失败的取舍（默认排队，<code>--reject-on-full</code> / <code>--queue-timeout</code> 切到快速失败或有限等待）。</li>
 </ul>
-<h3>卡 3：健康检查看哪三个指标</h3>
+<h3 id="card-ch41-3">卡 3：健康检查看哪三个指标</h3>
 <ul>
 <li><strong>问题</strong>：健康检查看哪三个指标？</li>
 <li><strong>30 秒直觉</strong>：像体检看心跳、血压、体温，别等倒下才发现。</li>
@@ -319,7 +319,7 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
 <li><strong>常见误会</strong>：健康检查里加载模型。</li>
 <li><strong>检查题</strong>：能用测试客户端覆盖正常、参数错误、超限三条路径。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>接口</strong>：服务对外接收请求的入口；解决：让调用方接入。</li>
 <li><strong>队列</strong>：缓存待处理请求的缓冲区；解决：削峰填谷。</li>
@@ -327,7 +327,7 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
 <li><strong>限流</strong>：限制单位时间请求量；解决：保护后端。</li>
 <li><strong>健康检查</strong>：探测服务是否存活和就绪；解决：让运维尽早发现问题。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>服务化不是“把模型包一层”，而是定四件事：契约让人知道怎么调，校验让错误在入口被拦住，
 并发闸门保护后端，健康检查让运维知道它还活着。生成实现可以后换，但契约、错误码、
 并发策略最好一次定对——它们决定了客户端怎么写重试与降级。</p>
@@ -335,14 +335,14 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
   <img src="diagrams/design-serving-admission.svg" alt="推理服务的准入分叉（排队 / 快速失败）与上下文预算构成" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">槽位占满时二选一：<code>--queue-timeout</code> 排队等（到期仍 429），或 <code>--reject-on-full</code> 立即 429。上下文预算是 prompt+历史 + 生成预留 ≤ <code>max_seq_len</code>；挤不下时按完整消息裁剪历史或拒绝，不按 KV Cache 显存反推。</figcaption>
 </figure>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>参数错误返回 500</strong>。客户端无法区分“自己写错了”和“服务坏了”。</li>
 <li><strong>无限排队</strong>。延迟无上限增长，最后所有请求一起超时。</li>
 <li><strong>健康检查里加载模型</strong>。探活频繁调用，会把服务拖垮。</li>
 <li><strong>把生成逻辑写进路由函数</strong>。换模型要改路由，接口层与模型耦合。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -364,8 +364,8 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
               <li>同时只能处理一个请求，其余全部 429。适合单卡、显存只够一份模型的场景；不适合高并发，因为吞吐被压到 1，客户端需要退避。</li>
               <li>改成 1 后，先占住唯一槽位再请求必然失败，因此 429 稳定复现；释放后恢复。触发条件是“槽位不足”，与请求速度无关，所以可复现。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch41-1">卡 1 · 接口和队列在服务里做什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch41-2">卡 2 · 超时和限流怎么保护服务</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch41-3">卡 3 · 健康检查看哪三个指标</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch41-1">卡 1 · 接口和队列在服务里做什么</a></li><li><a href="#card-ch41-2">卡 2 · 超时和限流怎么保护服务</a></li><li><a href="#card-ch41-3">卡 3 · 健康检查看哪三个指标</a></li></ol><a class="chapter-map-top" href="#ch41">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch40.html">← 44 评估与指标</a>
 <a href="ch42.html">46 控制面 →</a>
@@ -519,5 +519,44 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">33 · 评估与扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出智能体（Agent）循环的四步，并说出每一步的输入输出</li><li>能给一个工具写出包含类型、枚举和必填项的参数模式（schema）</li><li>能列出至少三种失败类型，并给出对应的停止或重试策略</li></ul></div><div class="callout callout-warning">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">33 · 评估与扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch28.html">32 · RAG 与向量检索</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch28.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能做简单的加减乘除和百分比吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能读懂 10 行左右的 Python，并改一个数字吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出智能体（Agent）循环的四步，并说出每一步的输入输出</li><li>能给一个工具写出包含类型、枚举和必填项的参数模式（schema）</li><li>能列出至少三种失败类型，并给出对应的停止或重试策略</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 工具 schema 为什么必须写清楚</span></div><details open><summary>直觉 · 像什么</summary><p>像给同事一张委托单：函数名、参数、类型、必填项都要写明白。</p></details><details open><summary>够用 · 怎么算</summary><p>给“查天气”写一个含 city、unit 的 JSON schema。</p></details><details><summary>严谨 · 定义</summary><p>工具 schema 描述可调用函数及参数约束，供模型生成合法调用。</p></details></section><div class="callout callout-warning">
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线，**没有** Agent 与工具调用 模块。本章用 <code>labs/26_tool_agent.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 47 章的流程补规格、实现与测试。</p>
 </div>
@@ -118,7 +118,7 @@
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">观察 → 决策 → 工具 → 再观察：Agent 的核心是一个受控的循环</figcaption>
 </figure>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">while 未完成 and step &lt; max_steps:
     观察当前状态（问题 + 历史结果 + 错误）
     选择工具和参数
@@ -242,7 +242,7 @@
 <h3>可观测性：每一步都要能回放</h3>
 <p>生产环境的 agent 必须记录 trace：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">step  action                args                  observation        latency
 1     get_weather           {&quot;city&quot;:&quot;北京&quot;}        晴 18-26℃          120ms
 2     calculate             {&quot;expr&quot;:&quot;26-18&quot;}       8                  3ms
@@ -250,7 +250,7 @@
 </div><p>trace 有三个用途：出问题时定位是哪一层错；把失败样本沉淀成评估集；给用户展示“我为什么这么答”。</p>
 <h3>跑起来</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/26_tool_agent.py
 </code></pre>
 </div><p>带着七个问题看输出：</p>
@@ -265,7 +265,7 @@
 </ol>
 <h3>代码精读：26_tool_agent.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
     <span class="n">name</span><span class="p">,</span> <span class="n">arguments</span> <span class="o">=</span> <span class="n">plan</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">history</span><span class="p">)</span>  <span class="c1"># 决策</span>
     <span class="n">signature</span> <span class="o">=</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">arguments</span><span class="o">.</span><span class="n">items</span><span class="p">())))</span>
@@ -304,8 +304,8 @@
 <li><strong>MCP</strong>：用统一协议暴露工具和数据源，降低「每个工具写一套适配器」的成本。</li>
 </ul>
 <p>记忆和 MCP 都绕不开授权。工具发现不等于允许调用；记忆写入不等于事实入库。错误记忆会被后续步骤反复放大，所以必须能删除、能审计、能区分「用户说的」「工具返回的」和「模型推测的」。MCP 只解决连接方式，白名单、schema、权限和终止条件仍由执行层负责。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：工具 schema 为什么必须写清楚</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch29-1">卡 1：工具 schema 为什么必须写清楚</h3>
 <ul>
 <li><strong>问题</strong>：工具 schema 为什么必须写清楚？</li>
 <li><strong>30 秒直觉</strong>：像给同事一张委托单：函数名、参数、类型、必填项都要写明白。</li>
@@ -315,7 +315,7 @@
 <li><strong>常见误会</strong>：把工具结果直接当最终答案。</li>
 <li><strong>检查题</strong>：能写出 agent 循环的四步，并说出每一步的输入输出。</li>
 </ul>
-<h3>卡 2：ReAct 循环怎么转</h3>
+<h3 id="card-ch29-2">卡 2：ReAct 循环怎么转</h3>
 <ul>
 <li><strong>问题</strong>：ReAct 循环怎么转？</li>
 <li><strong>30 秒直觉</strong>：想一步、做一步、看结果，再想下一步。</li>
@@ -325,7 +325,7 @@
 <li><strong>常见误会</strong>：让模型自由生成 SQL、shell 或 URL。</li>
 <li><strong>检查题</strong>：能给一个工具写出包含类型、枚举和必填项的 schema。</li>
 </ul>
-<h3>卡 3：状态机和权限为什么不能省</h3>
+<h3 id="card-ch29-3">卡 3：状态机和权限为什么不能省</h3>
 <ul>
 <li><strong>问题</strong>：状态机和权限为什么不能省？</li>
 <li><strong>30 秒直觉</strong>：像电梯只能在楼层间停，不能直接开门进别人家。</li>
@@ -335,7 +335,7 @@
 <li><strong>常见误会</strong>：没有最大步数。</li>
 <li><strong>检查题</strong>：能解释为什么权限检查必须在工具执行前，且不能只靠 system prompt。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>工具 Schema</strong>：描述工具名称、参数和类型的结构化说明；解决：让模型生成合法调用。</li>
 <li><strong>ReAct</strong>：推理与动作交替进行的 Agent 循环；解决：边想边查边做。</li>
@@ -343,13 +343,13 @@
 <li><strong>失败恢复</strong>：工具报错后重试、换路或交给人；解决：让任务能继续。</li>
 <li><strong>权限</strong>：规定 Agent 能访问哪些资源和操作；解决：限制破坏半径。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>Agent 的工程难点不在“让模型会调用工具”，而在“让它在受限空间里可靠地调用”。工具要有 schema，权限要在执行层，失败要变成可读的观察，循环要有步数上限和重复检测，全过程要留 trace。做到这些，agent 才是一个可运维的系统，而不是一个会花钱的演示。</p>
 <figure style="margin:24px 0;text-align:center">
   <img src="diagrams/agent-stop-conditions.svg" alt="Agent 循环的四个步骤与三个终止出口（max_steps、重复、超时）" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">循环是「观察 → 决策 → 执行 → 放回上下文」，未完成时回到观察而不是回到决策。三个终止出口：达到 max_steps、相同工具相同参数第二次、超时——任一成立就停。</figcaption>
 </figure>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把工具结果直接当最终答案</strong>。工具返回 JSON，用户要的是自然语言总结；中间少了一层，回答会很难读。</li>
 <li><strong>让模型自由生成 SQL、shell 或 URL</strong>。这不是“灵活”，是把注入面直接开到数据库和操作系统。</li>
@@ -358,7 +358,7 @@
 <li><strong>吞掉错误、返回空字符串</strong>。模型无法区分“没查到”和“查到了空”，只能编。</li>
 <li><strong>不记录 trace</strong>。出问题时无法定位是决策错、参数错还是工具错。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -385,8 +385,8 @@
       <li><code>max_steps=1</code> 时，搜索超时、订单轮询、schema 被拒和算术错误都没有第二步可用；计算器、天气和订单 A101 只有一次调用就能完成，不受影响。A100 首次返回“处理中”，第二轮相同签名触发 loop-guard；A101 首次就返回“已完成并签收”，agent 直接结束。重复调用的根因是“工具没有给出终态”，不是循环本身——终止条件要同时包含“任务完成”和“防重复”。</li>
     </ol>
   </details>
-</div>
-</section>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch29-1">卡 1 · 工具 schema 为什么必须写清楚</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch29-2">卡 2 · ReAct 循环怎么转</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch29-3">卡 3 · 状态机和权限为什么不能省</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch29-1">卡 1 · 工具 schema 为什么必须写清楚</a></li><li><a href="#card-ch29-2">卡 2 · ReAct 循环怎么转</a></li><li><a href="#card-ch29-3">卡 3 · 状态机和权限为什么不能省</a></li></ol><a class="chapter-map-top" href="#ch29">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch28.html">← 32 RAG 与向量检索</a>
 <a href="ch30.html">34 安全与对齐 →</a>
@@ -540,5 +540,44 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

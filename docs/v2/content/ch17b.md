@@ -7,6 +7,10 @@ title: 数据工程
 subtitle: 模型上限往往由数据决定
 level: 进阶
 path: 主线
+math_level: 2
+code_level: 3
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 35
 prereq:
@@ -29,8 +33,7 @@ commands:
 - uv run python labs/34_data_pipeline.py
 - uv run python experiments/05_data_quality.py
 - uv run MiniLLM-Lab prepare --synthetic
-format: markdown
----
+format: markdown---
 
 ### 开场问题
 

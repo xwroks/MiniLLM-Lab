@@ -7,6 +7,10 @@ title: 概率与交叉熵
 subtitle: 模型输出为什么能当概率
 level: 入门
 path: 主线
+math_level: 3
+code_level: 1
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 25
 prereq:
@@ -26,8 +30,7 @@ labs:
 commands:
 - uv run python labs/04_probability.py
 - uv run python labs/18_softmax.py
-format: markdown
----
+format: markdown---
 
 <div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>

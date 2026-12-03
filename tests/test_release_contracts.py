@@ -58,11 +58,11 @@ def test_python_classifiers_cover_requires_python_range():
     assert missing == [], f"pyproject.toml 缺少 Python classifier: {missing}"
 
 
-def test_check_bat_has_thirteen_steps_and_generators():
-    """门禁步数与关键步骤都是约定，变了要一起改（ch43 与文档都写了十三步）。"""
+def test_check_bat_has_sixteen_steps_and_generators():
+    """门禁步数与关键步骤都是约定，变了要一起改（ch43 与文档都写了十六步）。"""
     text = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
-    assert 'set "TOTAL=13"' in text
-    assert text.count("echo [STEP") == 13, "check.bat 必须保持十三步"
+    assert 'set "TOTAL=16"' in text
+    assert text.count("echo [STEP") == 16, "check.bat 必须保持十六步"
     assert "regenerate exercise table and module map" in text
     assert "generate_exercises.py" in text
     assert "generate_module_map.py" in text
@@ -78,9 +78,9 @@ def test_check_sh_matches_check_bat_steps():
     bat = (ROOT / "scripts" / "check.bat").read_text(encoding="utf-8")
     sh = (ROOT / "scripts" / "_posix_common.sh").read_text(encoding="utf-8")
     bat_steps = re.findall(r"echo \[STEP", bat)
-    sh_steps = re.findall(r'echo "\[\d+/13\]', sh)
-    assert len(bat_steps) == len(sh_steps) == 13, (
-        f"check.bat {len(bat_steps)} 步 / POSIX 门禁 {len(sh_steps)} 步，必须都是十三步"
+    sh_steps = re.findall(r'echo "\[\d+/16\]', sh)
+    assert len(bat_steps) == len(sh_steps) == 16, (
+        f"check.bat {len(bat_steps)} 步 / POSIX 门禁 {len(sh_steps)} 步，必须都是十六步"
     )
     for step in (
         "worktree_snapshot.py snapshot",

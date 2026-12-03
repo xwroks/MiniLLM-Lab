@@ -346,7 +346,7 @@ posix_run_prepare() {
 }
 
 # ------------------------------------------------------------
-# check：13 步本地门禁
+# check：16 步本地门禁
 # ------------------------------------------------------------
 posix_run_gate() {
     local root=$1 platform=$2 uv_bin snapshot
@@ -364,16 +364,16 @@ posix_run_gate() {
     SNAPSHOT=$snapshot
     trap 'rm -f "$SNAPSHOT"' EXIT
 
-    echo "[1/13] snapshot worktree state"
+    echo "[1/16] snapshot worktree state"
     "$uv_bin" run python scripts/worktree_snapshot.py snapshot "$snapshot"
 
-    echo "[2/13] ruff check"
+    echo "[2/16] ruff check"
     "$uv_bin" run ruff check .
 
-    echo "[3/13] ruff format check"
+    echo "[3/16] ruff format check"
     "$uv_bin" run ruff format --check .
 
-    echo "[4/13] pytest and chart runtime tests"
+    echo "[4/16] pytest"
     local pytest_parallel
     pytest_parallel=$("$uv_bin" run python scripts/pytest_workers.py)
     local -a pytest_args
@@ -384,6 +384,8 @@ posix_run_gate() {
         pytest_args+=(--deselect tests/test_charts.py::test_chart_data_snapshots_are_fresh)
     fi
     "$uv_bin" run pytest "${pytest_args[@]}" $pytest_parallel ${LLM_LAB_PYTEST_ARGS:-}
+
+    echo "[5/16] chart runtime JS tests"
     if command -v node >/dev/null 2>&1; then
         local node_major
         node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
@@ -396,41 +398,45 @@ posix_run_gate() {
         echo "[SKIP] node not found - chart runtime unit tests not run"
     fi
 
-    echo "[5/13] docs link and anchor audit"
+    echo "[6/16] docs link and anchor audit"
     "$uv_bin" run python scripts/audit/check_links.py
 
-    echo "[6/13] docs command audit"
+    echo "[7/16] docs command audit"
     "$uv_bin" run python scripts/audit/check_commands.py
+
+    echo "[8/16] docs name and figure audit"
     "$uv_bin" run python scripts/audit/check_names.py
     "$uv_bin" run python scripts/audit/check_figures.py
 
-    echo "[7/13] readability, visual, learning-card and terminology audits"
+    echo "[9/16] readability and visual coverage audits"
     "$uv_bin" run python scripts/audit/check_readability.py --check
     "$uv_bin" run python scripts/audit/check_visual_coverage.py --check
+
+    echo "[10/16] formula, learning-card and terminology audits"
     "$uv_bin" run python scripts/audit/check_formula_scaffolding.py
     "$uv_bin" run python scripts/audit/check_learning_cards.py
     "$uv_bin" run python scripts/audit/check_terminology.py
 
-    echo "[8/13] verify HISTORY anchors from git tags"
+    echo "[11/16] verify HISTORY anchors from git tags"
     "$uv_bin" run python docs/v2/sync_history.py --check
 
-    echo "[9/13] regenerate exercise table and module map"
+    echo "[12/16] regenerate exercise table and module map"
     "$uv_bin" run python scripts/generate_exercises.py
     "$uv_bin" run python scripts/generate_module_map.py
 
-    echo "[10/13] rebuild tutorial site (chart data first)"
+    echo "[13/16] export chart data"
     if [[ $platform != macos ]]; then
         "$uv_bin" run python scripts/export_chart_data.py
     fi
+
+    echo "[14/16] rebuild tutorial site"
     "$uv_bin" run python docs/v2/build.py
 
-    echo "[11/13] rebuild build tutorial site"
+    echo "[15/16] rebuild build tutorial site"
     "$uv_bin" run python docs/build/build.py
 
-    echo "[12/13] verify committed site matches sources"
+    echo "[16/16] verify committed site matches sources and worktree is unchanged"
     "$uv_bin" run pytest -q tests/test_v2_tutorial.py
-
-    echo "[13/13] verify worktree is unchanged by the checks"
     "$uv_bin" run python scripts/worktree_snapshot.py verify "$snapshot"
 
     echo

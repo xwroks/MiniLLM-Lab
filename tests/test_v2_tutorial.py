@@ -154,3 +154,43 @@ def test_homepage_exposes_zero_base_paths_and_mobile_menu(tmp_path):
     css = (ROOT / "docs" / "v2" / "tutorial.css").read_text(encoding="utf-8")
     assert ".tut-sidebar.is-open" in css
     assert "还没有项目代码" in (site / "ch1.html").read_text(encoding="utf-8")
+
+
+def test_v2_chapters_have_four_learning_levels():
+    """每章必须声明数学/代码负担、视觉下限与练习下限。"""
+    build = load_build()
+    chapters = build.load_sources(build.DEFAULT_CONTENT)
+    assert len(chapters) == 49
+    for chapter in chapters:
+        assert 0 <= chapter["math_level"] <= 3, chapter["id"]
+        assert 0 <= chapter["code_level"] <= 3, chapter["id"]
+        assert chapter["visual_min"] >= 3, chapter["id"]
+        assert chapter["practice_min"] >= 1, chapter["id"]
+
+
+def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
+    """章节页要有先修自检、数学翻译器、本章地图与错题诊断。"""
+    build = load_build()
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+    for chapter in build.load_sources(build.DEFAULT_CONTENT):
+        text = (site / build.page_name(chapter)).read_text(encoding="utf-8")
+        assert "data-prereq-check" in text, chapter["id"]
+        assert 'class="math-translator"' in text, chapter["id"]
+        assert 'class="chapter-map"' in text, chapter["id"]
+        assert f'id="card-{chapter["id"]}-1"' in text, chapter["id"]
+        if chapter["_has_exercises"]:
+            assert 'class="exercise-diagnosis"' in text, chapter["id"]
+
+
+def test_ch1_has_25_minutes_and_eight_error_rows(tmp_path):
+    build = load_build()
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+    text = (site / "ch1.html").read_text(encoding="utf-8")
+    assert "第一次跑通全流程" in text
+    assert "⏱ 25 分钟" in text
+    assert "8 种失败" in text
+    assert text.count("<tr>") >= 9  # 1 行表头 + 8 行诊断
+    assert "can't open file 'quickstart.py'" in text
+    assert "Permission denied" in text

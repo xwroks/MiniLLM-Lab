@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">27 · 训练与推理</span><h1>混合专家 MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 Top-k 路由（只选前 k 个专家）为什么能在大总参数下保持低计算量</li><li>能说清路由不均衡的两种后果、负载均衡辅助损失与容量因子的取舍</li><li>能解释软标签比硬标签多带了什么信息</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">27 · 训练与推理</span><h1>混合专家 MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">显存优化</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch22.html">26 · 显存优化</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch22.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能读懂 10 行左右的 Python，并改一个数字吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 Top-k 路由（只选前 k 个专家）为什么能在大总参数下保持低计算量</li><li>能说清路由不均衡的两种后果、负载均衡辅助损失与容量因子的取舍</li><li>能解释软标签比硬标签多带了什么信息</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · MoE 的路由和 top-k 在做什么</span></div><details open><summary>直觉 · 像什么</summary><p>像医院分诊：每个病人只被分到最对口的几个科室。</p></details><details open><summary>够用 · 怎么算</summary><p>给 4 个专家分数 (0.1,0.6,0.2,0.1)，选 top-2。</p></details><details><summary>严谨 · 定义</summary><p>路由器给每个 token 打分，只激活 top-k 个专家。</p></details></section><div class="figure">
 <svg style="max-width:1000px" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MoE 路由：8 个专家，数学 token 由路由器选中专家 3 和 5，只计算这两个并加权输出">
   <title>MoE 路由：8 个专家，每个 token 只激活 top-2</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
@@ -197,8 +197,8 @@
 <p>两者也可以结合：先训练一个MoE大模型，再蒸馏成一个稠密小模型。</p>
 <h3>本项目的MoE和蒸馏实验</h3>
 <p>MiniLLM-Lab 提供了 MoE 和蒸馏的对照实验：用 <code>uv run python experiments/03_moe_distillation.py</code> 可以对比稠密模型与 MoE 的参数量、激活参数、专家负载和容量因子，以及两个同预算学生（仅硬标签 vs 软+硬标签）的蒸馏效果。实验还会用固定 warmup 和重复次数测一次 <strong>FFN 模块的微基准</strong>——它只说明这个教学实现的本机前向耗时，不是端到端推理速度结论；温度的最佳值也由实测表计算，不预先写死。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：MoE 的路由和 top-k 在做什么</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch23-1">卡 1：MoE 的路由和 top-k 在做什么</h3>
 <ul>
 <li><strong>问题</strong>：MoE 的路由和 top-k 在做什么？</li>
 <li><strong>30 秒直觉</strong>：像医院分诊：每个病人只被分到最对口的几个科室。</li>
@@ -208,7 +208,7 @@
 <li><strong>常见误会</strong>：把总参数当成推理成本。</li>
 <li><strong>检查题</strong>：能解释 top-k 路由为什么能在大总参数下保持低计算量。</li>
 </ul>
-<h3>卡 2：负载均衡为什么必须管</h3>
+<h3 id="card-ch23-2">卡 2：负载均衡为什么必须管</h3>
 <ul>
 <li><strong>问题</strong>：负载均衡为什么必须管？</li>
 <li><strong>30 秒直觉</strong>：所有病人都挤一个科室，其他专家闲着，等于白养。</li>
@@ -218,7 +218,7 @@
 <li><strong>常见误会</strong>：不做负载均衡。</li>
 <li><strong>检查题</strong>：能说清路由不均衡的两种后果和常见缓解手段。</li>
 </ul>
-<h3>卡 3：蒸馏在传什么</h3>
+<h3 id="card-ch23-3">卡 3：蒸馏在传什么</h3>
 <ul>
 <li><strong>问题</strong>：蒸馏在传什么？</li>
 <li><strong>30 秒直觉</strong>：老师不只给答案，还给“为什么排除其他选项”的提示。</li>
@@ -228,7 +228,7 @@
 <li><strong>常见误会</strong>：蒸馏只学硬标签。</li>
 <li><strong>检查题</strong>：能解释软标签比硬标签多带了什么信息。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>MoE</strong>：多个专家 + 路由器，每 token 只激活少数专家；解决：总参数大、单 token 计算省。</li>
 <li><strong>蒸馏</strong>：小模型学大模型的输出分布；解决：压缩能力到小模型。</li>
@@ -236,7 +236,7 @@
 <li><strong>数据污染</strong>（延伸）：测试题混进训练语料；解决：分数虚高、评估失真。</li>
 <li><strong>LoRA</strong>（延伸）：冻结原权重，只训练低秩旁路；解决：低成本微调大模型。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>从「大模型推理太贵」出发，我们发现不是所有参数都对每个 token 有用，于是有了 MoE。每个 token 只调用一部分专家，总参数量大但每 token 的计算量小；实际延迟还要看路由、通信和实现，不能仅凭激活比例就断言更快。另一个思路是蒸馏——用大模型的软标签教小模型，让小模型获得大模型的能力。两者都是大模型工程化的重要技术，也都要用端到端指标验收。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -244,7 +244,7 @@
             跑起来：MoE与蒸馏对比
           </div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python experiments/03_moe_distillation.py</code></pre>
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比稠密模型与 MoE 的参数量、激活参数、专家负载和容量因子，以及硬标签学生与软标签学生的蒸馏效果；微基准只测 FFN 模块，不代表端到端推理速度。</p>
@@ -258,7 +258,7 @@
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python experiments/03_moe_distillation.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
@@ -272,14 +272,14 @@
   <noscript><img src="diagrams/moe-activation-ratio.svg" alt="MoE 的总参数与激活参数是两个预算：显存按总参数，算力按每 token 的激活专家"></noscript>
   <figcaption>图 27-3　MoE 的两个预算：总参数 4206600，是稠密 525568 的约 8 倍（精确 8.0039 倍，显存按它算），但每 token 只激活 1051136（占总量 0.2499）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">active_params</th><td>1051136</td></tr><tr><th scope="row">active_ratio</th><td>0.249878</td></tr><tr><th scope="row">dense_params</th><td>525568</td></tr><tr><th scope="row">dense_ratio</th><td>0.124939</td></tr><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">moe_params</th><td>4206600</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">top_k</th><td>2</td></tr></tbody></table></details></figure>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把总参数当成推理成本</strong>。MoE 每 token 只激活少数专家，比较时要看激活参数。</li>
 <li><strong>不做负载均衡</strong>。少数专家吃掉大部分 token，其余专家收不到梯度，等于白占显存。</li>
 <li><strong>蒸馏只学硬标签</strong>。丢掉教师分布里的「次优类别关系」，小模型学不到暗知识。</li>
 <li><strong>忽略容量因子</strong>。专家容量满了会丢 token，输出质量无声下降。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -303,8 +303,8 @@
               <li>软标签给出各类别的相对概率，包含「哪些错误答案更像正确答案」的暗知识；硬标签只有一个 0/1 目标。</li>
             <li>先看脚本打印的实测表：选 val 准确率最高（并列时再比 val loss）的 T，记录本机的 <code>T_best</code>；换种子、换数据或换 ALPHA 都要重测，不要背固定结论。机制上，T 过低（如 0.5）时教师分布接近 one-hot，软标签退化成硬标签，暗知识消失；T 过高（如 3.0）会把教师对确定性位置的锋利判断也一起拉平，暗知识被噪声淹没。温度要和软标签权重 ALPHA 一起小范围扫，并报告多次运行的波动，而不是只挑一次最好看的结果。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch23-1">卡 1 · MoE 的路由和 top-k 在做什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch23-2">卡 2 · 负载均衡为什么必须管</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch23-3">卡 3 · 蒸馏在传什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch23-1">卡 1 · MoE 的路由和 top-k 在做什么</a></li><li><a href="#card-ch23-2">卡 2 · 负载均衡为什么必须管</a></li><li><a href="#card-ch23-3">卡 3 · 蒸馏在传什么</a></li></ol><a class="chapter-map-top" href="#ch23">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch22.html">← 26 显存优化</a>
 <a href="ch24.html">28 四代语言模型串讲 →</a>
@@ -458,6 +458,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

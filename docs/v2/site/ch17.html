@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">19 · Transformer 与分词</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出仅编码器、仅解码器、编码器-解码器三种架构各自的注意力方向和典型任务（BERT / GPT / T5）</li><li>能解释因果掩码在训练时防止了什么，以及仅解码器为什么在通用生成式大模型中更常见</li><li>能说清编码器-解码器的交叉注意力如何把两侧连起来</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">19 · Transformer 与分词</span><h1>编码器与解码器</h1><p class="chapter-subtitle">BERT、T5、GPT 的分工</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 30 分钟</span><span>前置：<a href="ch15.html">Transformer 架构</a>、<a href="ch16.html">分词器与词表</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch15.html">17 · Transformer 架构</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch15.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出仅编码器、仅解码器、编码器-解码器三种架构各自的注意力方向和典型任务（BERT / GPT / T5）</li><li>能解释因果掩码在训练时防止了什么，以及仅解码器为什么在通用生成式大模型中更常见</li><li>能说清编码器-解码器的交叉注意力如何把两侧连起来</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · BERT、GPT、T5 各擅长什么</span></div><details open><summary>直觉 · 像什么</summary><p>BERT 像完形填空，GPT 像接龙，T5 像把一切任务都改写成“输入→输出”。</p></details><details open><summary>够用 · 怎么算</summary><p>给分类、生成、翻译三个任务，各选一个架构并说理由。</p></details><details><summary>严谨 · 定义</summary><p>BERT 用双向编码，GPT 用因果解码，T5 用编码器-解码器统一任务。</p></details></section><div class="figure">
 <svg style="max-width:1080px" viewBox="0 0 1080 500" role="img" aria-label="三种 Transformer 架构对比：仅 Encoder 的 BERT 用双向注意力做理解与分类；Encoder-Decoder 的 T5 通过编码器、交叉注意力和解码器做翻译与摘要；仅 Decoder 的 GPT 用因果注意力自回归生成" xmlns="http://www.w3.org/2000/svg">
   <title>三种 Transformer 架构：仅 Encoder、Encoder-Decoder、仅 Decoder</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
@@ -209,8 +209,8 @@
         </div>
 <h3>本项目的选择</h3>
 <p>MiniLLM-Lab 采用仅 Decoder 架构（GPT 风格），因为它在通用生成式大模型中更常见，也最适合教学——从「下一个词预测」到完整的训练推理流程，逻辑清晰。模型架构在 <code>llm_lab/model/architecture.py</code> 中实现。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：BERT、GPT、T5 各擅长什么</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch17-1">卡 1：BERT、GPT、T5 各擅长什么</h3>
 <ul>
 <li><strong>问题</strong>：BERT、GPT、T5 各擅长什么？</li>
 <li><strong>30 秒直觉</strong>：BERT 像完形填空，GPT 像接龙，T5 像把一切任务都改写成“输入→输出”。</li>
@@ -220,7 +220,7 @@
 <li><strong>常见误会</strong>：用 BERT 做开放式自回归生成。</li>
 <li><strong>检查题</strong>：能说出三种架构各自的注意力方向和典型任务。</li>
 </ul>
-<h3>卡 2：mask 为什么决定模型能看哪</h3>
+<h3 id="card-ch17-2">卡 2：mask 为什么决定模型能看哪</h3>
 <ul>
 <li><strong>问题</strong>：mask 为什么决定模型能看哪？</li>
 <li><strong>30 秒直觉</strong>：因果 mask 像考试时遮住后面的答案，双向 mask 则允许前后互看。</li>
@@ -230,7 +230,7 @@
 <li><strong>常见误会</strong>：用 GPT 做句子分类却不加分类头。</li>
 <li><strong>检查题</strong>：能解释因果掩码在训练时防止了什么。</li>
 </ul>
-<h3>卡 3：cross-attention 和选型</h3>
+<h3 id="card-ch17-3">卡 3：cross-attention 和选型</h3>
 <ul>
 <li><strong>问题</strong>：cross-attention 和选型？</li>
 <li><strong>30 秒直觉</strong>：编码器先把原文读成笔记，解码器每一步回头查笔记。</li>
@@ -240,7 +240,7 @@
 <li><strong>常见误会</strong>：encoder-decoder 的交叉注意力写错。</li>
 <li><strong>检查题</strong>：能说清编码器-解码器的交叉注意力如何连接两侧。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>编码器/解码器</strong>：编码器读输入，解码器逐 token 生成；解决：理解与生成的分工。</li>
 <li><strong>预训练</strong>（延伸）：在大规模无标注语料上先学语言；解决：获得通用能力。</li>
@@ -248,7 +248,7 @@
 <li><strong>SFT</strong>（延伸）：用指令-回答数据做监督微调；解决：让模型学会听话。</li>
 <li><strong>偏好对齐</strong>（延伸）：用人类偏好数据调整输出；解决：让模型更有用、更安全。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>从「三种 Transformer 架构有什么区别」出发，我们理解了 Encoder 负责理解、Decoder 负责生成。BERT 用仅 Encoder 做理解，GPT 用仅 Decoder 做生成。decoder-only 因为通用性、规模化、指令遵循和生态优势，在通用生成式大模型中更常见；但它不是唯一选择——BERT、T5 等结构仍在理解与序列到序列任务中广泛使用。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -256,14 +256,14 @@
             跑起来：理解编码器和解码器的区别
           </div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/16_encoder_decoder.py</code></pre>
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比双向注意力和因果注意力的区别，理解为什么Decoder能生成而Encoder不能。</p>
         </div>
 <h3>代码精读：16_encoder_decoder.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">seq_len</span> <span class="o">=</span> <span class="mi">6</span>
 <span class="c1"># 编码器：双向注意力，每个位置都能看到全部位置</span>
 <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">seq_len</span><span class="p">):</span>
@@ -281,7 +281,7 @@
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/16_encoder_decoder.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比编码器、解码器与编码器-解码器结构。</p>
@@ -311,14 +311,14 @@
 </svg>
 <p class="figure-caption"><strong>图 19-3</strong> 本章主线回顾：输入→编码→交叉注意力→解码。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>用 BERT 做开放式自回归生成</strong>。它没有因果解码结构，通常做填空、分类或检索；填空式生成也要额外的迭代流程。</li>
 <li><strong>用 GPT 做句子分类却不加分类头</strong>。直接取生成结果当标签，既不稳定也不好评估。</li>
 <li><strong>encoder-decoder 的交叉注意力写错</strong>。Query 来自解码器、Key/Value 来自编码器，弄反了信息流就断了。</li>
 <li><strong>忘记位置编码或因果掩码</strong>。前者让模型分不清顺序，后者让解码器偷看答案。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -342,8 +342,8 @@
               <li>GPT 的目标是预测下一个 token，必须防止看到未来；BERT 做掩码语言建模，允许同时看左右上下文来还原被遮住的词。</li>
             <li>编码器是 3×3 全可见，解码器是 3×3 下三角；因果掩码保证位置 i 只能看到 ≤ i 的内容。不加掩码时训练会偷看答案，推理时没有「未来」可用，训练和推理的行为直接错位。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch17-1">卡 1 · BERT、GPT、T5 各擅长什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch17-2">卡 2 · mask 为什么决定模型能看哪</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch17-3">卡 3 · cross-attention 和选型</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch17-1">卡 1 · BERT、GPT、T5 各擅长什么</a></li><li><a href="#card-ch17-2">卡 2 · mask 为什么决定模型能看哪</a></li><li><a href="#card-ch17-3">卡 3 · cross-attention 和选型</a></li></ol><a class="chapter-map-top" href="#ch17">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch16.html">← 18 分词器与词表</a>
 <a href="ch17b.html">20 数据工程 →</a>
@@ -497,6 +497,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

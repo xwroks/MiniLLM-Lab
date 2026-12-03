@@ -7,6 +7,10 @@ title: 单个神经元
 subtitle: 加权投票如何成为智能起点
 level: 核心
 path: 主线
+math_level: 2
+code_level: 2
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 25
 prereq:
@@ -24,8 +28,7 @@ labs:
 - labs/05_neuron.py
 commands:
 - uv run python labs/05_neuron.py
-format: markdown
----
+format: markdown---
 
 <div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>

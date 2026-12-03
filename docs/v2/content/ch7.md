@@ -7,6 +7,10 @@ title: 激活函数
 subtitle: 没有非线性，深层仍是直线
 level: 核心
 path: 主线
+math_level: 2
+code_level: 1
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 20
 prereq:
@@ -24,8 +28,7 @@ labs:
 - labs/06_activation.py
 commands:
 - uv run python labs/06_activation.py
-format: markdown
----
+format: markdown---
 
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/activation-curves.svg" alt="四种激活函数对比：上排左图 Sigmoid 与 Tanh 输出有界，右图 ReLU 与 GELU 输出无界；下方面板放大零附近，GELU 轻微下探到约 −0.17，ReLU 在负区严格为 0" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">

@@ -164,7 +164,7 @@
 
 <div class="checkpoint-dashboard" id="checkpointDashboard">
 <p style="margin:0 0 10px">每关 0–5 分；分数只保存在本机浏览器，不上传。总分建议达到 24/30 再进入第 37 章领域助手 capstone；第 47 章工程交付 capstone 另需走完系统线。</p>
-<div style="display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:10px;margin:12px 0">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
   <label>关卡 1 基础 <input type="number" min="0" max="5" id="gateScore1" data-gate="1" style="width:64px;margin-left:6px"></label>
   <label>关卡 2 语言模型 <input type="number" min="0" max="5" id="gateScore2" data-gate="2" style="width:64px;margin-left:6px"></label>
   <label>关卡 3 Transformer <input type="number" min="0" max="5" id="gateScore3" data-gate="3" style="width:64px;margin-left:6px"></label>

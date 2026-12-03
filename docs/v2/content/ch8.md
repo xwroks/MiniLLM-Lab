@@ -7,6 +7,10 @@ title: 损失函数
 subtitle: 把「错得多离谱」变成一个数
 level: 核心
 path: 主线
+math_level: 3
+code_level: 2
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 20
 prereq:
@@ -24,8 +28,7 @@ labs:
 - labs/07_loss_function.py
 commands:
 - uv run python labs/07_loss_function.py
-format: markdown
----
+format: markdown---
 
 <div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>

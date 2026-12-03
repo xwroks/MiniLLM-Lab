@@ -7,6 +7,10 @@ title: 向量与相似度
 subtitle: 计算机怎么表示「相似」
 level: 入门
 path: 主线
+math_level: 2
+code_level: 1
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 35
 prereq:
@@ -24,8 +28,7 @@ labs:
 - labs/01_vector.py
 commands:
 - uv run python labs/01_vector.py
-format: markdown
----
+format: markdown---
 
 <div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>

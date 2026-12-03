@@ -7,6 +7,10 @@ title: Token 与分词
 subtitle: 语言模型看到的是什么
 level: 核心
 path: 主线
+math_level: 1
+code_level: 1
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 25
 prereq:
@@ -25,8 +29,7 @@ labs:
 - labs/15_tokenizer.py
 commands:
 - uv run python labs/15_tokenizer.py
-format: markdown
----
+format: markdown---
 
 ### 开场问题
 

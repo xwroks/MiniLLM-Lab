@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>N-gram 语言模型</h1><p class="chapter-subtitle">只靠数数，能否接出下一个词</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a>、<a href="ch10b.html">Token 与分词</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出二元语法（bigram）的条件概率，并说明它只看前一个词</li><li>能解释 n 变大后为什么组合数爆炸、大量组合从未出现</li><li>能说出加一平滑的作用和代价，以及困惑度为什么不能跨词表比较</li></ul></div><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>N-gram 语言模型</h1><p class="chapter-subtitle">只靠数数，能否接出下一个词</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a>、<a href="ch10b.html">Token 与分词</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch10.html">10 · 完整神经网络</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch10.html">上一章</a> 复习，或看 <a href="basics.html#basic10">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic10">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能读懂 10 行左右的 Python，并改一个数字吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出二元语法（bigram）的条件概率，并说明它只看前一个词</li><li>能解释 n 变大后为什么组合数爆炸、大量组合从未出现</li><li>能说出加一平滑的作用和代价，以及困惑度为什么不能跨词表比较</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · N-gram 怎么用计数预测下一个词</span></div><details open><summary>直觉 · 像什么</summary><p>像查过去常接在“今天”后面的词，哪个出现多就猜哪个。</p></details><details open><summary>够用 · 怎么算</summary><p>8 句小语料里数“今天”后面接“天气”的次数，算条件概率。</p></details><details><summary>严谨 · 定义</summary><p>N-gram 用前 n−1 个词的联合计数估计下一个词的条件概率。</p></details></section><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic10">基础卷 10：语言模型三级跳</a>，建立 N-gram → 词向量 → RNN 的整体印象再回来。</p>
         </div>
@@ -134,8 +134,8 @@
 <p><strong>n 的选择要看验证集 PPL</strong>：训练集 PPL 会随着 n 增大而下降（条件更多、拟合更细），但验证集 PPL 才反映泛化。实验脚本 <code>labs/10_ngram.py</code> 用一条含未登录词「梨」的验证句做 add-one 平滑，打印 Unigram / Bigram / Trigram 的验证集困惑度；在本实验的语料上约为 7.35 / 5.01 / 6.03，Bigram 最低，Trigram 反而变差。原因不是 Trigram 的上下文没用。真正的问题是「喜欢 吃」后面接「梨」这个组合在训练集里从未出现。平滑把它的概率压得接近均匀；上下文再长，数据没覆盖到也估不准。</p>
 <h3>N-gram的历史地位</h3>
 <p>N-gram 是统计语言模型时代的代表性方法：20 世纪后半叶到 2000 年代初，它在语音识别、机器翻译等系统中广泛使用。它简单、可解释、训练快，但稀疏灾难和固定窗口的局限，最终让位于神经网络语言模型。更早的概率语言模型思想可以追溯到 Shannon 等人，但把 n-gram 计数做成大规模工程系统，是统计 NLP 时代的贡献。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：N-gram 怎么用计数预测下一个词</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch11-1">卡 1：N-gram 怎么用计数预测下一个词</h3>
 <ul>
 <li><strong>问题</strong>：N-gram 怎么用计数预测下一个词？</li>
 <li><strong>30 秒直觉</strong>：像查过去常接在“今天”后面的词，哪个出现多就猜哪个。</li>
@@ -145,7 +145,7 @@
 <li><strong>常见误会</strong>：不做平滑。</li>
 <li><strong>检查题</strong>：能写出 bigram 的条件概率，并说明它依赖多少前文。</li>
 </ul>
-<h3>卡 2：稀疏性为什么是大问题</h3>
+<h3 id="card-ch11-2">卡 2：稀疏性为什么是大问题</h3>
 <ul>
 <li><strong>问题</strong>：稀疏性为什么是大问题？</li>
 <li><strong>30 秒直觉</strong>：没见过的组合像没走过的路，计数为 0，模型就说不可能。</li>
@@ -155,7 +155,7 @@
 <li><strong>常见误会</strong>：用 accuracy 评价语言模型。</li>
 <li><strong>检查题</strong>：能解释 n 增大后组合数为什么指数增长。</li>
 </ul>
-<h3>卡 3：平滑到底在补什么</h3>
+<h3 id="card-ch11-3">卡 3：平滑到底在补什么</h3>
 <ul>
 <li><strong>问题</strong>：平滑到底在补什么？</li>
 <li><strong>30 秒直觉</strong>：给没见过的组合留一点最小概率，别把话说死。</li>
@@ -165,7 +165,7 @@
 <li><strong>常见误会</strong>：训练和推理的分词方式不一致。</li>
 <li><strong>检查题</strong>：能说出加一平滑改了什么，代价是什么。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>N-gram</strong>：用前 n-1 个词预测下一个词的统计模型；解决：语言模型的最小原型。</li>
 <li><strong>Embedding</strong>（延伸）：把离散 id 映射成连续向量；解决：让词义可以计算。</li>
@@ -173,7 +173,7 @@
 <li><strong>RNN</strong>（延伸）：带隐状态、按时间步复用的网络；解决：处理变长序列。</li>
 <li><strong>LSTM</strong>（延伸）：带门控的 RNN，缓解长依赖遗忘；解决：记住更早的信息。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>从「光靠数数能不能预测下一个词」出发，我们从 Unigram 迭代到 Bigram 再到 Trigram（N-gram）。上下文越长能利用的信息越多，但组合爆炸和数据稀疏让收益递减。n 应由验证集困惑度决定。平滑技术只是补丁，根本解决需要新方法——接下来先看词向量（第 13 章），再看前馈神经网络语言模型（第 14 章）。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -181,14 +181,14 @@
             跑起来：亲手统计一个N-gram语言模型
           </div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/10_ngram.py</code></pre>
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">在小语料上统计Unigram、Bigram、Trigram的概率表，查询条件概率，体验数据稀疏。</p>
         </div>
 <h3>代码精读：10_ngram.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
 
 <span class="n">counts</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
@@ -205,7 +205,7 @@
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/10_ngram.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">统计 Unigram / Bigram / Trigram 概率表，查询条件概率，看数据稀疏与固定窗口的局限。</p>
@@ -240,14 +240,14 @@
 </svg>
 <p class="figure-caption"><strong>图 12-3</strong> 本章主线回顾：语料→概率→平滑→生成。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>不做平滑</strong>。没见过的组合概率为 0，整句概率乘起来也是 0，困惑度直接爆炸。</li>
 <li><strong>用 accuracy 评价语言模型</strong>。下一个词有成千上万种合理选择，命中率说明不了分布好坏。</li>
 <li><strong>训练和推理的分词方式不一致</strong>。词表或切分变了，条件概率表就对不上。</li>
 <li><strong>以为 n 越大越好</strong>。组合数指数增长，稀疏和存储成本会先压垮模型。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -274,8 +274,8 @@
             <li><code>P(吃 | 喜欢) = count(喜欢, 吃) / count(喜欢)</code>；bigram 的条件里只包含前一个词，更早的上下文没有进入条件，所以窗口固定为 2。</li>
             <li>脚本打印约 7.35 / 5.01 / 6.03：Unigram 只看词频，Bigram 用上了前一个词，所以 PPL 下降；Trigram 的上下文「喜欢 吃」后面接验证句里的「梨」在训练语料中从未出现，add-one 平滑把它压到接近 1/V，验证 PPL 反而升高。结论是 n 由验证集 PPL 决定，不是越大越好。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch11-1">卡 1 · N-gram 怎么用计数预测下一个词</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch11-2">卡 2 · 稀疏性为什么是大问题</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch11-1">卡 1 · N-gram 怎么用计数预测下一个词</a></li><li><a href="#card-ch11-2">卡 2 · 稀疏性为什么是大问题</a></li><li><a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a></li></ol><a class="chapter-map-top" href="#ch11">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch10b.html">← 11 Token 与分词</a>
 <a href="ch12.html">13 词向量（Embedding） →</a>
@@ -429,6 +429,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

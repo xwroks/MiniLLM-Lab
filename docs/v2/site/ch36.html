@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,13 +100,13 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">40 · MiniLLM-Lab设计与实现</span><h1>最小可运行</h1><p class="chapter-subtitle">一条命令、一份配置、一次假训练</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">架构与分层</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">40 · MiniLLM-Lab设计与实现</span><h1>最小可运行</h1><p class="chapter-subtitle">一条命令、一份配置、一次假训练</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">架构与分层</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch35.html">39 · 架构与分层</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch35.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能做简单的加减乘除和百分比吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 配置和建模型先做什么</span></div><details open><summary>直觉 · 像什么</summary><p>先填好菜单再开火，配置决定模型长什么样。</p></details><details open><summary>够用 · 怎么算</summary><p>写一个含 4 个字段的最小配置。</p></details><details><summary>严谨 · 定义</summary><p>配置含词表、层数、维度、batch；建模型按配置实例化参数。</p></details></section><h3>开场问题</h3>
 <p>需求和分层都定了，怎么证明这套结构真的能跑？很多人这时直接接真实模型，
 结果环境、数据、显存、日志四个问题同时爆发，分不清是哪一层坏了。</p>
 <p>正确顺序是相反的：<strong>先让一条命令从头跑到尾，里面每一步都可以是假的。</strong></p>
 <h3>最小方案：一个 main 函数</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">()</span>
     <span class="n">train</span><span class="p">(</span><span class="n">model</span><span class="p">)</span></code></pre>
@@ -170,7 +170,7 @@
 <h3>为什么先做假训练</h3>
 <p>真实训练会引入 torch、CUDA、显存、数据格式四个变量。假训练把它们全换成常量：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">for step in range(steps):
     loss = 8.0 * 0.82 ** step
 </code></pre>
@@ -179,7 +179,7 @@
 要等第 42 章把真实前向接进来。</p>
 <h3>实现</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/33_minimal_runnable.py
 </code></pre>
 </div><p>Lab 用一个最小 CLI 演示四条路径：<code>train</code> 正常返回 0、配置非法返回 1、
@@ -284,8 +284,8 @@
 </tr>
 </tbody>
 </table>
-<h2>本章知识卡</h2>
-<h3>卡 1：配置和建模型先做什么</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch36-1">卡 1：配置和建模型先做什么</h3>
 <ul>
 <li><strong>问题</strong>：配置和建模型先做什么？</li>
 <li><strong>30 秒直觉</strong>：先填好菜单再开火，配置决定模型长什么样。</li>
@@ -295,7 +295,7 @@
 <li><strong>常见误会</strong>：一上来就接真实模型。</li>
 <li><strong>检查题</strong>：能说出三个最小件各自的一句话职责。</li>
 </ul>
-<h3>卡 2：假训练为什么有价值</h3>
+<h3 id="card-ch36-2">卡 2：假训练为什么有价值</h3>
 <ul>
 <li><strong>问题</strong>：假训练为什么有价值？</li>
 <li><strong>30 秒直觉</strong>：先空车跑一遍路线，确认红绿灯和加油站都没问题。</li>
@@ -305,7 +305,7 @@
 <li><strong>常见误会</strong>：用日志判断成败。</li>
 <li><strong>检查题</strong>：知道参数错误为什么用退出码 2，而不是 1。</li>
 </ul>
-<h3>卡 3：一条命令和输出怎么读</h3>
+<h3 id="card-ch36-3">卡 3：一条命令和输出怎么读</h3>
 <ul>
 <li><strong>问题</strong>：一条命令和输出怎么读？</li>
 <li><strong>30 秒直觉</strong>：一条命令是总开关，输出是仪表盘。</li>
@@ -315,7 +315,7 @@
 <li><strong>常见误会</strong>：配置默认值散落各处。</li>
 <li><strong>检查题</strong>：能在不接真实模型的情况下验证配置、日志、退出码三件事。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>配置</strong>：控制模型和训练参数的键值集合；解决：不改代码就能调整行为。</li>
 <li><strong>假训练</strong>：用随机数据跑通训练主路径；解决：先验证管线。</li>
@@ -323,7 +323,7 @@
 <li><strong>输出字段</strong>：程序打印的 step、loss、lr 等信息；解决：让人读懂运行状态。</li>
 <li><strong>最小可运行</strong>：只保留一条端到端主路径的版本；解决：先跑通再加功能。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>“能跑”是最低标准，但它有明确的结构：命令入口只解析、配置只在一处校验、执行循环
 决定退出码。把这三件事拆开后，每一件都能单独测试；而把它们混在一个 main 里，
 你会在接入真实训练后被“到底是哪一层坏了”困住。假训练不是偷懒，而是把骨架
@@ -333,14 +333,14 @@
   <noscript><img src="diagrams/design-runtime-tiers.svg" alt="运行时三档（minimal / balanced / throughput）的默认值与上限，以及 auto_tune 的自适应"></noscript>
   <figcaption>图 40-2　运行时三档：minimal 的序列上限 256、自动调 batch 上限 4；balanced 是 512 / 32；throughput 是 1024 / 128。</figcaption>
 </figure>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>一上来就接真实模型</strong>。环境/数据/显存同时出问题，定位成本翻倍。</li>
 <li><strong>用日志判断成败</strong>。脚本没法读中文，退出码才是机器能用的结论。</li>
 <li><strong>配置默认值散落各处</strong>。<code>get(&quot;lr&quot;, 5e-4)</code> 写十个地方，就有十个版本。</li>
 <li><strong>入口层做业务</strong>。CLI 里直接训练，HTTP 入口只能复制。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -362,8 +362,8 @@
               <li>使用者要改一处、跑一次、再改一处，反复启动；更糟的是改完第五处才发现第一处还有错。一次报全把启动次数从 N 次降到 1 次，也让错误信息更容易被脚本解析。</li>
               <li>删掉后 <code>--lr -1</code> 不再被拦截，退出码从 1 变成 0，非法配置被放行。这说明退出码是“校验真的执行了”的可观察证据。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch36-1">卡 1 · 配置和建模型先做什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch36-2">卡 2 · 假训练为什么有价值</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch36-3">卡 3 · 一条命令和输出怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch36-1">卡 1 · 配置和建模型先做什么</a></li><li><a href="#card-ch36-2">卡 2 · 假训练为什么有价值</a></li><li><a href="#card-ch36-3">卡 3 · 一条命令和输出怎么读</a></li></ol><a class="chapter-map-top" href="#ch36">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch35.html">← 39 架构与分层</a>
 <a href="ch37.html">41 数据管线 →</a>
@@ -517,6 +517,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

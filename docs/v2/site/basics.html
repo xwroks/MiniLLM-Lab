@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><div class="chapter-meta"><span class="tut-badge">选读</span><span class="tut-path">先修</span><span>⏱ 150 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>知道向量、矩阵、梯度、概率这四个概念各自解决什么问题</li><li>能手算一次点积、一次梯度更新、一次 softmax 与交叉熵</li><li>能说清从训练循环到语言模型的演进主线</li></ul></div><section class="chapter" id="basic0">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><div class="chapter-meta"><span class="tut-badge">选读</span><span class="tut-path">先修</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 150 分钟</span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能用自己的话解释本章标题「基础卷」里的关键词吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先看 <a href="basics.html#basic0">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic0">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能复制一条命令，并对照「你应该看到」检查输出吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>知道向量、矩阵、梯度、概率这四个概念各自解决什么问题</li><li>能手算一次点积、一次梯度更新、一次 softmax 与交叉熵</li><li>能说清从训练循环到语言模型的演进主线</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 向量到底是什么</span></div><details open><summary>直觉 · 像什么</summary><p>像给对象列一张特征清单，每个特征一个数字。</p></details><details open><summary>够用 · 怎么算</summary><p>给猫写 4 个特征数，组成一个 4 维向量。</p></details><details><summary>严谨 · 定义</summary><p>向量是一串有序数字，可表示位置、方向或特征。</p></details></section><section class="chapter" id="basic0">
     <div class="chapter-header">
       <span class="chapter-num">基础卷 · 选读补课</span>
       <h2>从向量到语言模型：12 节补课（选读）</h2>
@@ -338,8 +338,8 @@ for s in scores:
       <details><summary>参考答案</summary><p>先检查当前目录是不是项目根目录，再看文件名和相对路径是否拼错。</p></details>
     </div>
   </section>
-<h2>本章知识卡</h2>
-<h3>卡 1：向量到底是什么</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-basics-1">卡 1：向量到底是什么</h3>
 <ul>
 <li><strong>问题</strong>：向量到底是什么？</li>
 <li><strong>30 秒直觉</strong>：像给对象列一张特征清单，每个特征一个数字。</li>
@@ -349,7 +349,7 @@ for s in scores:
 <li><strong>常见误会</strong>：把向量当成“一列数”而不是“特征点”。</li>
 <li><strong>检查题</strong>：能解释“猫和老虎比猫和金鱼更像”是用哪种计算得到的，以及为什么要先归一化。</li>
 </ul>
-<h3>卡 2：矩阵乘法怎么手算</h3>
+<h3 id="card-basics-2">卡 2：矩阵乘法怎么手算</h3>
 <ul>
 <li><strong>问题</strong>：矩阵乘法怎么手算？</li>
 <li><strong>30 秒直觉</strong>：行和列配对，乘完相加，像点菜逐项结账。</li>
@@ -359,7 +359,7 @@ for s in scores:
 <li><strong>常见误会</strong>：梯度步长凭感觉设。</li>
 <li><strong>检查题</strong>：能手算一次 <code>w ← w − lr × dL/dw</code>，并说出 lr 过大和过小时 loss 曲线分别长什么样。</li>
 </ul>
-<h3>卡 3：梯度下降怎么走一步</h3>
+<h3 id="card-basics-3">卡 3：梯度下降怎么走一步</h3>
 <ul>
 <li><strong>问题</strong>：梯度下降怎么走一步？</li>
 <li><strong>30 秒直觉</strong>：站在山坡上，朝最陡的下坡方向迈一小步。</li>
@@ -369,7 +369,7 @@ for s in scores:
 <li><strong>常见误会</strong>：只看最终 loss，不看每一步的方向。</li>
 <li><strong>检查题</strong>：能说清交叉熵为什么在“自信且错误”时惩罚更重。</li>
 </ul>
-<h3>卡 4：softmax 怎么手算</h3>
+<h3 id="card-basics-4">卡 4：softmax 怎么手算</h3>
 <ul>
 <li><strong>问题</strong>：softmax 怎么手算？</li>
 <li><strong>30 秒直觉</strong>：把三个分数变成三张支持率票，总票数固定为 1。</li>
@@ -379,7 +379,7 @@ for s in scores:
 <li><strong>常见误会</strong>：把 softmax 输出当成置信度直接用。</li>
 <li><strong>检查题</strong>：能画出“前向算 loss → 反向算梯度 → 更新参数 → 下一轮”的完整训练循环。</li>
 </ul>
-<h3>卡 5：一个神经元怎么算</h3>
+<h3 id="card-basics-5">卡 5：一个神经元怎么算</h3>
 <ul>
 <li><strong>问题</strong>：一个神经元怎么算？</li>
 <li><strong>30 秒直觉</strong>：输入乘权重相加，再加偏置，最后过激活。</li>
@@ -389,7 +389,7 @@ for s in scores:
 <li><strong>常见误会</strong>：把向量当成“一列数”而不是“特征点”。</li>
 <li><strong>检查题</strong>：能解释“猫和老虎比猫和金鱼更像”是用哪种计算得到的，以及为什么要先归一化。</li>
 </ul>
-<h3>卡 6：反向传播怎么传责任</h3>
+<h3 id="card-basics-6">卡 6：反向传播怎么传责任</h3>
 <ul>
 <li><strong>问题</strong>：反向传播怎么传责任？</li>
 <li><strong>30 秒直觉</strong>：最后错多少，按每层影响比例往回摊。</li>
@@ -399,7 +399,7 @@ for s in scores:
 <li><strong>常见误会</strong>：梯度步长凭感觉设。</li>
 <li><strong>检查题</strong>：能手算一次 <code>w ← w − lr × dL/dw</code>，并说出 lr 过大和过小时 loss 曲线分别长什么样。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>向量</strong>：一串有序数字，可表示方向、位置或特征；解决：把对象变成可计算的坐标。</li>
 <li><strong>矩阵</strong>：按行列排布的数字表，可看作线性变换；解决：批量做坐标变换。</li>
@@ -407,21 +407,21 @@ for s in scores:
 <li><strong>Softmax</strong>：把一组分数变成概率分布；解决：多分类输出归一化。</li>
 <li><strong>反向传播</strong>：从损失往回算每个参数的梯度；解决：让参数能被更新。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>这 12 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型 → 对数 → 命令行”的顺序，把主线教程默认你已具备的数学与操作直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。</p>
 <figure class="chart-figure" data-chart="gradient-accumulation" data-fallback="diagrams/gradient-accumulation.svg">
   <div class="chart-stage" role="img" aria-label="梯度累积：4 个 micro-batch 累加后统一 step；lab 里 micro=1、等效 batch=4"></div>
   <noscript><img src="diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step；lab 里 micro=1、等效 batch=4"></noscript>
   <figcaption>图 10-1　梯度累积：4 个 micro-batch 的梯度加总，与一次性大 batch 完全一致（最大差 0）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">effective_batch</th><td>4</td></tr><tr><th scope="row">full_norm</th><td>9.15821</td></tr><tr><th scope="row">grad_diff</th><td>0</td></tr><tr><th scope="row">micro_batches</th><td>4</td></tr><tr><th scope="row">micro_size</th><td>1</td></tr></tbody></table><table><caption>steps</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>1</td><td>0.009281</td></tr><tr><td>2</td><td>0.086013</td></tr><tr><td>3</td><td>0.365098</td></tr><tr><td>4</td><td>1</td></tr></tbody></table></details></figure>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把向量当成“一列数”而不是“特征点”</strong>。向量的方向表示语义，长度只表示强度；做相似度比较前要先归一化，否则长向量天然“更相似”。</li>
 <li><strong>梯度步长凭感觉设</strong>。步长过大 loss 会震荡甚至发散，过小则几乎不动；先固定一个能收敛的步长，再往上调或往下调观察曲线。</li>
 <li><strong>只看最终 loss，不看每一步的方向</strong>。loss 变大时通常是梯度方向反了或步长过大，而不是“模型不行”。</li>
 <li><strong>把 softmax 输出当成置信度直接用</strong>。它是相对大小，没有校准；换一批数据同样的 logits 可能对应完全不同的实际概率。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -444,8 +444,8 @@ for s in scores:
               <li>loss = −log(0.2) ≈ 1.61。概率升到 0.9 时 loss = −log(0.9) ≈ 0.105，变小了。交叉熵惩罚的是“给正确答案的概率太低”，概率越高 loss 越低。</li>
               <li>步数从 100 减到 10，参数还没走完梯度下降的路程，weight 会明显偏离 2.0（例如 1.9 附近）。梯度下降是逐步逼近的过程，步数不足就等于没训练完，不是模型结构有问题。</li></ol>
           </details>
-        </div>
-
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-basics-1">卡 1 · 向量到底是什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-basics-2">卡 2 · 矩阵乘法怎么手算</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-basics-3">卡 3 · 梯度下降怎么走一步</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 6 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>6 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-basics-1">卡 1 · 向量到底是什么</a></li><li><a href="#card-basics-2">卡 2 · 矩阵乘法怎么手算</a></li><li><a href="#card-basics-3">卡 3 · 梯度下降怎么走一步</a></li><li><a href="#card-basics-4">卡 4 · softmax 怎么手算</a></li><li><a href="#card-basics-5">卡 5 · 一个神经元怎么算</a></li><li><a href="#card-basics-6">卡 6 · 反向传播怎么传责任</a></li></ol><a class="chapter-map-top" href="#basic0">回本章开头</a></div></aside></div>
 <nav class="tut-pager">
 <a href="index.html">← 教程首页</a>
 <span>基础卷是可选附录，不占主线进度（侧栏可随时进入）</span>
@@ -599,6 +599,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

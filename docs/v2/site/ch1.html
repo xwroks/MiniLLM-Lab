@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>5 分钟跑通全流程 · MiniLLM-Lab 教程</title>
+<title>第一次跑通全流程 · MiniLLM-Lab 教程</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="tutorial.css">
@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a class="active" data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a class="active" data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch1"><div class="chapter-header"><span class="chapter-num">01 · 入门</span><h1>5 分钟跑通全流程</h1><p class="chapter-subtitle">从环境准备到生成第一句话</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span class="tut-path">主线</span><span>⏱ 15 分钟</span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能跑通 quickstart.py，并说出它从数据到生成经过哪几步</li><li>会同时看 loss 和生成样本，判断模型有没有在学</li><li>知道 tiny 和 small 两档在层数、参数、时间、显存上的差别</li></ul></div><p>别急着抠细节，先把整条流水线跑一遍，心里有个全貌再说。第一次装环境约 15 分钟；已经装好的人，5 分钟就能跑完。</p>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch1"><div class="chapter-header"><span class="chapter-num">01 · 入门</span><h1>第一次跑通全流程</h1><p class="chapter-subtitle">从环境准备到生成第一句话</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span class="tut-path">主线</span><span class="tut-level" title="数学：生活直觉">数学 L0</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 25 分钟</span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能用自己的话解释本章标题「第一次跑通全流程」里的关键词吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先看 <a href="basics.html#basic1">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>本章不要求公式；你能看懂一个生活例子并说出结论吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic1">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能复制一条命令，并对照「你应该看到」检查输出吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能跑通 quickstart.py，并说出它从数据到生成经过哪几步</li><li>会同时看 loss 和生成样本，判断模型有没有在学</li><li>知道 tiny 和 small 两档在层数、参数、时间、显存上的差别</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 环境三件套各自负责什么</span></div><details open><summary>直觉 · 像什么</summary><p>终端是方向盘，Python 是发动机，uv 是随车工具箱。</p></details><details open><summary>够用 · 怎么算</summary><p>依次运行 <code>uv --version</code> 和 <code>python --version</code>，确认两个都有输出。</p></details><details><summary>严谨 · 定义</summary><p>终端负责输入命令，Python 负责执行代码，uv 负责装依赖和跑脚本。</p></details></section><p>别急着抠细节，先把整条流水线跑一遍，心里有个全貌再说。第一次装环境约 15 分钟；已经装好的人，几分钟就能跑完。</p>
 <div class="callout callout-tip">
 <div class="callout-title">还没有项目代码？</div>
           <p style="margin:0">先从课程仓库克隆，或解压课程提供的 ZIP 包；进入解压后的项目根目录，再打开终端。下面所有命令都在这个目录执行。已经有代码的读者可以从下一步开始。</p>
@@ -112,7 +112,7 @@
           <p style="margin:0 0 4px"><code>uv sync</code> → 应看到依赖安装/校验完成，没有红色报错</p>
           <p style="margin:0"><code>uv run python -c "import llm_lab; print('ok')"</code> → 应打印 <code>ok</code></p>
         </div>
-<p>如果第一条就报“命令找不到”，先装 uv；如果 <code>uv sync</code> 卡住，先检查网络或代理；如果 <code>import llm_lab</code> 失败，确认终端当前目录是仓库根目录。下面这张表覆盖最常见的 6 种失败。</p>
+<p>如果第一条就报“命令找不到”，先装 uv；如果 <code>uv sync</code> 卡住，先检查网络或代理；如果 <code>import llm_lab</code> 失败，确认终端当前目录是仓库根目录。下面这张表覆盖最常见的 8 种失败。</p>
 <table>
 <thead>
 <tr>
@@ -138,6 +138,16 @@
 <td><code>cd</code> 到仓库根目录，再 <code>uv sync</code></td>
 </tr>
 <tr>
+<td><code>can't open file 'quickstart.py'</code></td>
+<td>终端不在项目根目录，或 ZIP 解压到了子目录</td>
+<td>用 <code>dir</code>（Windows）或 <code>ls</code>（macOS/Linux）确认当前目录能看到 <code>quickstart.py</code>，再执行</td>
+</tr>
+<tr>
+<td><code>Permission denied</code> / <code>拒绝访问</code></td>
+<td>虚拟环境或缓存目录没有写权限，或文件被占用</td>
+<td>换到用户目录重试；关掉正在占用该目录的编辑器或同步盘</td>
+</tr>
+<tr>
 <td><code>torch</code> 报 CUDA 不可用</td>
 <td>没有 NVIDIA GPU 或驱动不匹配</td>
 <td>不影响 tiny 跑通；CPU 也能完成第 1 章</td>
@@ -154,9 +164,9 @@
 </tr>
 </tbody>
 </table>
-<h3>跑起来：5分钟快速上手</h3>
+<h3>跑起来：第一次快速上手</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python quickstart.py
 </code></pre>
 </div><div class="callout callout-tip">
@@ -222,13 +232,13 @@
 <p>这个脚本不长，却包含了大模型训练的完整流水线。逐段拆解：</p>
 <h4>第 1 步：检测硬件（<code>detect_hardware()</code> 与 <code>resolve_device()</code>）</h4>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">profile</span> <span class="o">=</span> <span class="n">detect_hardware</span><span class="p">()</span>  <span class="c1"># 探测 GPU 型号、显存、计算能力</span>
 <span class="n">device</span> <span class="o">=</span> <span class="n">resolve_device</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="s2">"auto"</span><span class="p">)</span>  <span class="c1"># GPU 优先，无 GPU 则 CPU 兜底</span></code></pre>
 </div><p><code>detect_hardware()</code> 会自动检测你的显卡：显存多大、是否支持 BF16、有没有 FlashAttention。<code>resolve_device()</code> 决定用 GPU 还是 CPU——有 GPU 就用 GPU，没有就用 CPU 并打印醒目警告。</p>
 <h4>第 2 步：创建模型（<code>LLMConfig</code> 与 <code>LLMForCausalLM</code>）</h4>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"llm_lab/model"</span><span class="p">)</span>
 <span class="n">config</span> <span class="o">=</span> <span class="n">LLMConfig</span><span class="p">(</span>
     <span class="n">hidden_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>  <span class="c1"># 每个 token 变成 256 维向量</span>
@@ -240,7 +250,7 @@
 </div><p>这是一个<strong>迷你版 GPT</strong>：只有 4 层、256 维、约 450 万参数（真实 GPT-3 是 1750 亿参数）。小是小了点，但结构完全一样——后续章节会把每个零件拆开讲。</p>
 <h4>第 3 步：训练循环（200 步的 <code>for</code> 循环）</h4>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">200</span><span class="p">):</span>
     <span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">input_tensor</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">)</span>  <span class="c1"># 前向：预测下一个字，算误差</span>
     <span class="n">loss</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"loss"</span><span class="p">]</span>
@@ -250,7 +260,7 @@
 </div><p>这 4 行就是训练的核心：<strong>前向算误差 → 反向求梯度 → 更新参数</strong>。重复 200 次，loss 就从 ~8.7 降到 1 以下。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。</p>
 <h4>第 4 步：生成文本（<code>GenerationEngine.generate</code>）</h4>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">GenerationEngine</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">)</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
     <span class="n">GenerationRequest</span><span class="p">(</span><span class="n">input_ids</span><span class="o">=</span><span class="n">prompt_tokens</span><span class="p">,</span> <span class="n">max_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <span class="p">)</span></code></pre>
@@ -268,13 +278,13 @@
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python quickstart.py</code></pre>
 </div>
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">5 分钟跑通：建模型 → 训练 200 步 → 生成一句话。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">一次跑通：建模型 → 训练 200 步 → 生成一句话。</p>
         </div>
 ## 本章知识卡
-<h3>卡 1：环境三件套各自负责什么</h3>
+<h3 id="card-ch1-1">卡 1：环境三件套各自负责什么</h3>
 <ul>
 <li><strong>问题</strong>：环境三件套各自负责什么？</li>
 <li><strong>30 秒直觉</strong>：终端是方向盘，Python 是发动机，uv 是随车工具箱。</li>
@@ -284,7 +294,7 @@
 <li><strong>常见误会</strong>：一上来就把 <code>hidden_size</code>/<code>num_layers</code> 调得很大。</li>
 <li><strong>检查题</strong>：能说出 quickstart 从数据到生成经过了哪几个阶段。</li>
 </ul>
-<h3>卡 2：四步跑通是哪四步</h3>
+<h3 id="card-ch1-2">卡 2：四步跑通是哪四步</h3>
 <ul>
 <li><strong>问题</strong>：四步跑通是哪四步？</li>
 <li><strong>30 秒直觉</strong>：像做饭：备菜、下锅、看火、尝味道，少一步都吃不上。</li>
@@ -294,7 +304,7 @@
 <li><strong>常见误会</strong>：把生成的乱码当成 bug。</li>
 <li><strong>检查题</strong>：能解释 loss 不为 0 是正常的，以及该看哪两个信号判断模型在学。</li>
 </ul>
-<h3>卡 3：loss 下降说明什么、不说明什么</h3>
+<h3 id="card-ch1-3">卡 3：loss 下降说明什么、不说明什么</h3>
 <ul>
 <li><strong>问题</strong>：loss 下降说明什么、不说明什么？</li>
 <li><strong>30 秒直觉</strong>：loss 像考试扣分：分低说明会做题，不代表每道新题都做对。</li>
@@ -304,7 +314,7 @@
 <li><strong>常见误会</strong>：改了 <code>hidden_size</code> 却忘了同步 <code>num_heads</code>。</li>
 <li><strong>检查题</strong>：知道 tiny / small 在参数、时间、显存上的大致差别。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>终端</strong>：输入命令并查看输出的文字界面；解决：让人和程序用命令交互。</li>
 <li><strong>Python</strong>：本教程使用的编程语言和解释器；解决：运行实验代码。</li>
@@ -312,9 +322,9 @@
 <li><strong>虚拟环境</strong>：项目专用的 Python 依赖目录；解决：避免不同项目互相污染。</li>
 <li><strong>loss</strong>：模型预测与目标差距的数值；解决：给训练一个可下降的指标。</li>
 </ul>
-<h2>总结</h2>
-<p>quickstart 的价值是先用最小代价看到全貌：准备数据、建模型、训练若干步、直接生成文本。它为了保持「5 分钟」刻意不落盘，也不加载 checkpoint；跑通之后，每一步都能在后续章节里展开。第一次运行不顺，多半是环境、档位或路径问题，而不是模型本身。</p>
-<h2>常见错误</h2>
+<h2 id="summary">总结</h2>
+<p>quickstart 的价值是先用最小代价看到全貌：准备数据、建模型、训练若干步、直接生成文本。它为了保持「快速上手」刻意不落盘，也不加载 checkpoint；跑通之后，每一步都能在后续章节里展开。第一次运行不顺，多半是环境、档位或路径问题，而不是模型本身。</p>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>一上来就把 <code>hidden_size</code>/<code>num_layers</code> 调得很大</strong>。显存和时间会成倍放大，先用默认配置把流程跑通，再逐项调大。</li>
 <li><strong>把生成的乱码当成 bug</strong>。几百步的小模型只学到字符频率，输出不通顺很正常，先看 loss 趋势。</li>
@@ -322,7 +332,7 @@
 <li><strong>以为 quickstart 会留下 checkpoint</strong>。它只在内存里训练和生成，不写 <code>checkpoints/</code>；要保存权重请走 <code>MiniLLM-Lab train</code>。</li>
 <li><strong>只看 loss 不看生成样本</strong>。loss 在降但输出反复重复同一个字，说明模型退化了，两个信号要一起看。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -348,8 +358,8 @@
             <li>层数翻倍、宽度翻倍，线性层参数约按 2×2²=8 倍增长（嵌入与输出层接近 4 倍），不是简单的 2 倍。参数量只是容量上限，数据量、训练步数和任务难度共同决定最终效果。</li>
             <li>参数量大约降到原来的四分之一（其余结构不变时），单步更快、显存更小；但容量下降后 loss 更高、生成更差。参数量只是容量上限，数据量、训练步数和任务难度共同决定最终效果，小模型在小任务上完全可能反超。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch1-1">卡 1 · 环境三件套各自负责什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch1-2">卡 2 · 四步跑通是哪四步</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch1-3">卡 3 · loss 下降说明什么、不说明什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch1-3">卡 3 · loss 下降说明什么、不说明什么</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch1-1">卡 1 · 环境三件套各自负责什么</a></li><li><a href="#card-ch1-2">卡 2 · 四步跑通是哪四步</a></li><li><a href="#card-ch1-3">卡 3 · loss 下降说明什么、不说明什么</a></li></ol><a class="chapter-map-top" href="#ch1">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch0.html">← 00 AI 是什么</a>
 <a href="ch2.html">02 向量与相似度 →</a>
@@ -503,5 +513,44 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

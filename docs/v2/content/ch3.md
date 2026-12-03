@@ -7,6 +7,10 @@ title: 矩阵与线性变换
 subtitle: 一层网络怎样变换一组数字
 level: 入门
 path: 主线
+math_level: 2
+code_level: 2
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 30
 prereq:
@@ -26,8 +30,7 @@ labs:
 - labs/02_matrix.py
 commands:
 - uv run python labs/02_matrix.py
-format: markdown
----
+format: markdown---
 
 <div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>

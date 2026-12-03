@@ -7,6 +7,10 @@ title: AI 是什么
 subtitle: 从程序、机器学习到语言模型
 level: 入门
 path: 主线
+math_level: 0
+code_level: 0
+visual_min: 3
+practice_min: 3
 archetype: onboarding
 duration: 10
 prereq: []
@@ -22,8 +26,7 @@ objective_exercises:
 labs: []
 commands:
 - uv run python quickstart.py
-format: markdown
----
+format: markdown---
 
 ### 先打个比方
 

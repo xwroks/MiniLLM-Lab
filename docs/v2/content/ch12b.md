@@ -7,6 +7,10 @@ title: 前馈语言模型
 subtitle: N-gram 之后的第一次跃迁
 level: 核心
 path: 主线
+math_level: 2
+code_level: 3
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 25
 prereq:
@@ -25,8 +29,7 @@ labs:
 - labs/17_ffnn_lm.py
 commands:
 - uv run python labs/17_ffnn_lm.py
-format: markdown
----
+format: markdown---
 
 ### 开场问题
 

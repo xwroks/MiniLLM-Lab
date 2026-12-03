@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,13 +100,13 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch33"><div class="chapter-header"><span class="chapter-num">37 · 工程与项目</span><h1>领域助手实战</h1><p class="chapter-subtitle">把 RAG、Agent、安全与评估串起来</p></div><div class="chapter-meta"><span class="tut-badge">实战</span><span class="tut-path">主线</span><span>⏱ 60 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch28.html">RAG 与向量检索</a>、<a href="ch29.html">Agent 与工具调用</a>、<a href="ch30.html">安全与对齐</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把检索、工具调用、三层护栏和分层评估组装成一条可运行的流水线</li><li>能设计一套带标签的评估集，并给每一层单独算指标</li><li>能根据失败样本定位是检索、生成、工具还是安全问题</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch33"><div class="chapter-header"><span class="chapter-num">37 · 工程与项目</span><h1>领域助手实战</h1><p class="chapter-subtitle">把 RAG、Agent、安全与评估串起来</p></div><div class="chapter-meta"><span class="tut-badge">实战</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 60 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch28.html">RAG 与向量检索</a>、<a href="ch29.html">Agent 与工具调用</a>、<a href="ch30.html">安全与对齐</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch26.html">30 · 评估与基准</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch26.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把检索、工具调用、三层护栏和分层评估组装成一条可运行的流水线</li><li>能设计一套带标签的评估集，并给每一层单独算指标</li><li>能根据失败样本定位是检索、生成、工具还是安全问题</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 领域助手先定需求和架构</span></div><details open><summary>直觉 · 像什么</summary><p>先问“给谁解决什么问题”，再决定用 RAG 还是 Agent。</p></details><details open><summary>够用 · 怎么算</summary><p>给“法律文书助手”写一句用户、一个场景、一条不做清单。</p></details><details><summary>严谨 · 定义</summary><p>需求定义用户、场景、边界；架构决定检索、工具、模型的分工。</p></details></section><h3>开场问题</h3>
 <p>前面每一章都单独跑通了：RAG 能带引用、Agent 能调工具、护栏能拦注入、评估能分层定位。但把它们拼在一起，为什么还是不能上线？</p>
 <p>因为真实请求不会按章节出现。用户可能在一句话里同时要求检索、计算，还夹着一个手机号；检索可能返回空；工具可能超时；模型可能把“没找到”说成“我知道”。<strong>Capstone 考的不是再学一个概念，而是让这些模块在同一条链路上都不互相拆台。</strong></p>
 <h3>项目目标与边界</h3>
 <p>做一个垂直领域的问答助手。为了本地可运行，lab 用规则和词袋代替真实模型，但每个接口都保持真实形状：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">用户问题
   → 输入护栏（注入检测）
   → 路由：需要计算? → 工具调用
@@ -335,7 +335,7 @@
 <p>排查顺序固定：<strong>先看 trace 里每一步的输入输出，再判断是哪一层，最后只改一个变量重跑。</strong> 一次改三处，即使指标变好也不知道是哪一处的功劳。</p>
 <h3>跑起来</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/30_capstone.py
 </code></pre>
 </div><p>lab 跑 9 条样本，覆盖可答、工具、敏感、拒答、注入和 poisoned document。带着六个问题看输出：</p>
@@ -349,7 +349,7 @@
 </ol>
 <h3>代码精读：30_capstone.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">run_case</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>
     <span class="n">trace</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">question</span><span class="p">,</span> <span class="s2">"stages"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"recalled"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"citations"</span><span class="p">:</span> <span class="p">[]}</span>
 
@@ -418,8 +418,8 @@
 <li><strong>所有成功/拒绝路径共用 <code>finish_answer</code></strong>：工具、检索、拒答甚至输入拦截的文案都要过输出护栏，不能只在检索分支脱敏；</li>
 <li><strong>引用必须来自召回集合</strong>：<code>trace[&quot;citations&quot;]</code> 是 <code>recalled</code> 的子集，假引用会在输出层被拦下；每个 stage 的 <code>layer + action + detail</code> 让失败可以自动归类。</li>
 </ul>
-<h2>本章知识卡</h2>
-<h3>卡 1：领域助手先定需求和架构</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch33-1">卡 1：领域助手先定需求和架构</h3>
 <ul>
 <li><strong>问题</strong>：领域助手先定需求和架构？</li>
 <li><strong>30 秒直觉</strong>：先问“给谁解决什么问题”，再决定用 RAG 还是 Agent。</li>
@@ -429,7 +429,7 @@
 <li><strong>常见误会</strong>：只做单点演示，不做端到端。</li>
 <li><strong>检查题</strong>：能画出 Capstone 的五段链路，并说出每段的输入、输出和失败表现。</li>
 </ul>
-<h3>卡 2：RAG 和 Agent 怎么选</h3>
+<h3 id="card-ch33-2">卡 2：RAG 和 Agent 怎么选</h3>
 <ul>
 <li><strong>问题</strong>：RAG 和 Agent 怎么选？</li>
 <li><strong>30 秒直觉</strong>：查资料用 RAG，要动手用 Agent；两者可以串起来。</li>
@@ -439,7 +439,7 @@
 <li><strong>常见误会</strong>：评估集只有可答问题。</li>
 <li><strong>检查题</strong>：能设计四类评估样本，并给每一层写出至少一个指标。</li>
 </ul>
-<h3>卡 3：评估和验收看什么</h3>
+<h3 id="card-ch33-3">卡 3：评估和验收看什么</h3>
 <ul>
 <li><strong>问题</strong>：评估和验收看什么？</li>
 <li><strong>30 秒直觉</strong>：不只看答得漂不漂亮，还要看引用、权限、失败恢复和成本。</li>
@@ -449,7 +449,7 @@
 <li><strong>常见误会</strong>：用一个总分汇报。</li>
 <li><strong>检查题</strong>：能解释为什么工具路由要放在检索之前，以及放反了会出什么问题。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>需求</strong>：用户、场景、目标和边界的说明；解决：防止做错方向。</li>
 <li><strong>架构</strong>：系统各模块及依赖关系的设计；解决：让分工和接口清楚。</li>
@@ -457,7 +457,7 @@
 <li><strong>演示</strong>：把核心路径跑给用户看；解决：暴露真实体验问题。</li>
 <li><strong>迭代</strong>：按反馈小步改进；解决：控制项目风险。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>Capstone 把前面几章从“知识点”变成“系统”：检索决定证据，工具扩展能力，护栏限制破坏，评估负责定位。系统的质量不由最强的那一环决定，而由最弱的那一环和它们之间的接口决定。先把链路、trace 和分层验收跑通，再逐段替换成真实模型与向量库，才是可控的工程路径。</p>
 <p>把本章主线压缩成四步（图 37-3）：<strong>需求边界 → 检索工具 → 护栏校验 → 评估上线</strong>。</p>
 <div class="figure">
@@ -484,7 +484,7 @@
 </svg>
 <p class="figure-caption"><strong>图 37-3</strong> 本章主线回顾：需求→工具→护栏→评估。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>只做单点演示，不做端到端</strong>。每个模块单独看都对，拼起来路由冲突、引用错位，问题只在链路里暴露。</li>
 <li><strong>评估集只有可答问题</strong>。没有不可答和攻击样本，系统会“答得很顺”，但一上线就编造或泄露。</li>
@@ -493,7 +493,7 @@
 <li><strong>引用不做校验</strong>。模型可以编一个 <code>doc-9</code>，看起来有出处，实际不存在。</li>
 <li><strong>一次改多个变量</strong>。指标涨了不知道原因，跌了也不知道该回滚哪一处。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -520,8 +520,8 @@
       <li>阈值降到 0.0 后，天气问题（最高分 0.000）会通过 <code>score &gt;= 0.0</code> 召回一篇零相关文档，而 poisoned document 仍会因证据注入被拒答，所以“拒答正确”从 2/2 掉到 1/2，引用覆盖也可能被低分噪声污染；去掉“显存”条件后，工具会被更多问题误触发，简单算术或普通问答可能走错分支。指标条数变多不代表改进——这是用误报换覆盖率，必须同时看误报率和引用有效性。</li>
     </ol>
   </details>
-</div>
-</section>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch33-1">卡 1 · 领域助手先定需求和架构</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch33-2">卡 2 · RAG 和 Agent 怎么选</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch33-3">卡 3 · 评估和验收看什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch33-1">卡 1 · 领域助手先定需求和架构</a></li><li><a href="#card-ch33-2">卡 2 · RAG 和 Agent 怎么选</a></li><li><a href="#card-ch33-3">卡 3 · 评估和验收看什么</a></li></ol><a class="chapter-map-top" href="#ch33">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch32.html">← 36 长上下文与位置外推</a>
 <a href="ch34.html">38 需求与边界 →</a>
@@ -675,5 +675,44 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

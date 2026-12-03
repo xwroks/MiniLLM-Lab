@@ -12,7 +12,7 @@
 | `core/__init__.py` | 18 | core：MiniLLM-Lab 的基础层（被所有其它层依赖） | 39 · 架构与分层 |
 | `core/config.py` | 398 | 配置加载与显存自动计算模块 | 26 · 显存优化 |
 | `core/config_loader.py` | 24 | 配置文件加载 | 39 · 架构与分层 |
-| `core/config_schema.py` | 308 | MiniLLM-Lab 类型化配置与约束 | 01 · 5 分钟跑通全流程 |
+| `core/config_schema.py` | 308 | MiniLLM-Lab 类型化配置与约束 | 01 · 第一次跑通全流程 |
 | `core/hardware.py` | 623 | 硬件探测与运行时自适应模块 | 42 · 训练内核 |
 | `core/output.py` | 35 | 控制台输出兼容工具 | 39 · 架构与分层 |
 

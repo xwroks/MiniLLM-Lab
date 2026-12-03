@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10"><div class="chapter-header"><span class="chapter-num">10 · 神经网络</span><h1>完整神经网络</h1><p class="chapter-subtitle">把零件组装起来，让它自己学</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 30 分钟</span><span>前置：<a href="ch9.html">反向传播</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写训练循环四步，并说清训练点和留出测试点各用来做什么</li><li>能用 MSE 训练单层线性回归，并用留出测试点的误差判断泛化</li><li>能说出至少三种缓解过拟合的方法及其代价</li></ul></div><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10"><div class="chapter-header"><span class="chapter-num">10 · 神经网络</span><h1>完整神经网络</h1><p class="chapter-subtitle">把零件组装起来，让它自己学</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 30 分钟</span><span>前置：<a href="ch9.html">反向传播</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch9.html">09 · 反向传播</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch9.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写训练循环四步，并说清训练点和留出测试点各用来做什么</li><li>能用 MSE 训练单层线性回归，并用留出测试点的误差判断泛化</li><li>能说出至少三种缓解过拟合的方法及其代价</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 层和参数到底是什么</span></div><details open><summary>直觉 · 像什么</summary><p>层像流水线上的工位，参数是每个工位可调的旋钮。</p></details><details open><summary>够用 · 怎么算</summary><p>输入 3 维、输出 2 维，算权重矩阵有几个数、偏置有几个数。</p></details><details><summary>严谨 · 定义</summary><p>线性层保存权重矩阵和偏置，参数就是这些可训练数字。</p></details></section><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic9">基础卷 9：训练循环</a>，把前向/损失/反向/更新四步串起来再回来。</p>
         </div>
@@ -162,8 +162,8 @@
 </ul>
 <h3>从神经网络到大模型</h3>
 <p>一个普通的神经网络和大模型（GPT）本质上是一样的——都是层叠的线性变换+激活函数，用梯度下降训练。区别在于：大模型用了Transformer架构（注意力机制），参数量更大（几十亿到几万亿），训练数据更多（万亿token）。但最基本的训练循环——前向、算损失、反向、更新参数——完全相同。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：层和参数到底是什么</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch10-1">卡 1：层和参数到底是什么</h3>
 <ul>
 <li><strong>问题</strong>：层和参数到底是什么？</li>
 <li><strong>30 秒直觉</strong>：层像流水线上的工位，参数是每个工位可调的旋钮。</li>
@@ -173,7 +173,7 @@
 <li><strong>常见误会</strong>：用测试集调超参。</li>
 <li><strong>检查题</strong>：能默写训练循环四步，并指出留出测试点少了反向和更新哪两步。</li>
 </ul>
-<h3>卡 2：一轮训练的数据流怎么走</h3>
+<h3 id="card-ch10-2">卡 2：一轮训练的数据流怎么走</h3>
 <ul>
 <li><strong>问题</strong>：一轮训练的数据流怎么走？</li>
 <li><strong>30 秒直觉</strong>：前向像送货，loss 像验货，反向像追责，更新像改流程。</li>
@@ -183,7 +183,7 @@
 <li><strong>常见误会</strong>：忘了切换 <code>train()</code> / <code>eval()</code>。</li>
 <li><strong>检查题</strong>：能解释为什么训练集 MSE 很小不代表泛化好。</li>
 </ul>
-<h3>卡 3：参数账单为什么重要</h3>
+<h3 id="card-ch10-3">卡 3：参数账单为什么重要</h3>
 <ul>
 <li><strong>问题</strong>：参数账单为什么重要？</li>
 <li><strong>30 秒直觉</strong>：装修前先算材料，训练前先算参数，免得显存不够。</li>
@@ -193,7 +193,7 @@
 <li><strong>常见误会</strong>：只报最后一个 epoch。</li>
 <li><strong>检查题</strong>：能用留出测试点 x=5、10 的误差判断单层线性回归是否学到规律。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>全连接层</strong>：每个输入都连到每个输出；解决：特征混合与升维/降维。</li>
 <li><strong>过拟合</strong>：训练集很好、新数据很差；解决：提醒你要看验证集。</li>
@@ -201,7 +201,7 @@
 <li><strong>Token</strong>（延伸）：模型处理文本的最小单位；解决：把字符串变成整数序列。</li>
 <li><strong>分词器</strong>（延伸）：文本与 token 序列互转的工具；解决：统一训练与推理的切分。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>把神经元、激活函数、损失函数、梯度下降、反向传播组装起来，就是一个完整的神经网络。训练就是重复「前向→算损失→反向→更新参数」的循环。主要挑战是过拟合，用Dropout、权重衰减、早停等技术应对。理解了这个循环，就理解了所有深度学习模型的训练方式。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -209,14 +209,14 @@
             跑起来：训练单层线性回归
           </div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/09_neural_network.py</code></pre>
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用单层线性回归拟合 y=2x+1，观察 MSE 下降，并用留出的 x=5、10 两个测试点检查泛化。</p>
         </div>
 <h3>代码精读：09_neural_network.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="k">class</span><span class="w"> </span><span class="nc">TinyNet</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
@@ -247,7 +247,7 @@
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/09_neural_network.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 10 行代码如何学会 y=2x+1。</p>
@@ -277,14 +277,14 @@
 </svg>
 <p class="figure-caption"><strong>图 10-2</strong> 本章主线回顾：输入→隐藏层→输出→回传。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>用测试集调超参</strong>。调着调着测试集就变成了训练集，报出来的分数没有意义。</li>
 <li><strong>忘了切换 <code>train()</code> / <code>eval()</code></strong>。Dropout 和 BatchNorm 在评估时行为不同，验证分数会抖动。</li>
 <li><strong>只报最后一个 epoch</strong>。最后一个不一定最好，按验证集选 checkpoint 才是常规做法。</li>
 <li><strong>数据泄漏</strong>。同一样本、同一用户或近重复文本同时出现在训练和验证里，分数虚高。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -308,8 +308,8 @@
               <li>训练点少时，模型可以把 5 个点拟合得很好，但可能只学到局部模式；留出测试点误差大就说明泛化差（过拟合）。可用更多数据、Dropout、权重衰减、早停或数据增强。</li>
             <li>0.001 时每步更新太小，同样轮数下 weight/bias 离目标还很远，loss 下降很慢；学习率决定每步走多远，轮数决定走多少步，两者必须匹配。曲线不降时先调学习率，而不是盲目加轮数。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch10-1">卡 1 · 层和参数到底是什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch10-2">卡 2 · 一轮训练的数据流怎么走</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch10-3">卡 3 · 参数账单为什么重要</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch10-1">卡 1 · 层和参数到底是什么</a></li><li><a href="#card-ch10-2">卡 2 · 一轮训练的数据流怎么走</a></li><li><a href="#card-ch10-3">卡 3 · 参数账单为什么重要</a></li></ol><a class="chapter-map-top" href="#ch10">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch9.html">← 09 反向传播</a>
 <a href="ch10b.html">11 Token 与分词 →</a>
@@ -463,5 +463,44 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

@@ -7,6 +7,10 @@ title: 规模定律
 subtitle: 参数、数据与算力怎么配
 level: 进阶
 path: 进阶
+math_level: 3
+code_level: 1
+visual_min: 3
+practice_min: 3
 archetype: concept
 duration: 35
 prereq:
@@ -25,8 +29,7 @@ experiments:
 - experiments/04_scaling_laws.py
 commands:
 - uv run python experiments/04_scaling_laws.py
-format: markdown
----
+format: markdown---
 
 ### 开场问题
 

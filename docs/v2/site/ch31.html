@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">35 · 工程与项目</span><h1>量化与低比特推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出对称量化的缩放系数（scale）公式，并解释最大值 127（qmax）是怎么来的</li><li>能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存，以及键值缓存（KV Cache）大小</li><li>能说清离群值、逐通道（per-channel）粒度和校准集如何影响量化误差，以及零点什么时候用</li></ul></div><div class="callout callout-warning">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">35 · 工程与项目</span><h1>量化与低比特推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch21.html">25 · 推理与部署</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch21.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能读懂 10 行左右的 Python，并改一个数字吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出对称量化的缩放系数（scale）公式，并解释最大值 127（qmax）是怎么来的</li><li>能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存，以及键值缓存（KV Cache）大小</li><li>能说清离群值、逐通道（per-channel）粒度和校准集如何影响量化误差，以及零点什么时候用</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 数值范围和格点是什么意思</span></div><details open><summary>直觉 · 像什么</summary><p>把连续尺子换成有限刻度的格子尺，只能落在格点上。</p></details><details open><summary>够用 · 怎么算</summary><p>把 0–1 分成 4 个格点，写出 0.3 最接近哪个。</p></details><details><summary>严谨 · 定义</summary><p>量化把浮点数映射到有限个离散格点，用缩放因子和零点表示。</p></details></section><div class="callout callout-warning">
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线。**没有** 量化推理 模块。本章用 <code>labs/28_quantization.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 47 章的流程补规格、实现与测试。</p>
 </div>
@@ -114,7 +114,7 @@
 </figure>
 <p>以 int8 对称量化为例：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">scale = max(|W|) / 127
 W_int8 = round(W / scale)        # 量化
 W_restored = W_int8 * scale      # 反量化
@@ -122,7 +122,7 @@ W_restored = W_int8 * scale      # 反量化
 </div><p>保存时只存 <code>int8</code> 权重和 <code>scale</code>，计算前再反量化。8bit 每个参数 1 字节，权重直接变成 fp32 的 1/4。</p>
 <p>如果数值分布不对称（比如激活值全是正的），可以用<strong>非对称量化</strong>，多存一个零点：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">scale = (max - min) / (2^b - 1)
 zero_point = round(-min / scale)                 # 取整到 [0, 2^b - 1]
 W_int8 = clip(round(W / scale) + zero_point, 0, 2^b - 1)
@@ -137,7 +137,7 @@ W_restored = (W_int8 - zero_point) * scale
 </ol>
 <p>第二类更危险。假设一层权重里有一个 <code>+50</code> 的离群值，其余都在 <code>±0.5</code>：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">per-tensor: scale = 50 / 127 ≈ 0.39
 正常权重 0.3 / 0.39 ≈ 0.77 → round 成 1 → 反量化 0.39
 </code></pre>
@@ -187,7 +187,7 @@ W_restored = (W_int8 - zero_point) * scale
 </ul>
 <p>粒度越细，误差越小，但<strong>scale 本身也要存</strong>：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">per-tensor  int8: 1 byte/参数 + 4 bytes
 per-channel int8: 1 byte/参数 + 4 bytes × 行数
 group-32    int8: 1 byte/参数 + 4 bytes × 组数
@@ -238,7 +238,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <p>注：表中按十进制 GB（1 GB = 10^9 字节）计；若按 GiB（1024^3 字节），fp16 约为 13.0 GiB。同一段文字里不要混用两种单位。</p>
 <p>但推理时还有 KV Cache：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">KV bytes = 2 × layers × kv_heads × head_dim × seq_len × batch × bytes
 </code></pre>
 </div><p>以 32 层、32 头、head_dim=128、序列 4096、batch=1、fp16 为例，约 <strong>2.1GB</strong>。上下文翻倍，它就翻倍；并发翻倍，它也翻倍。</p>
@@ -252,7 +252,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <p>它们可以叠加，但误差也会叠加。上线前必须用同一套评估集比较量化前后的任务指标，而不是只看困惑度。</p>
 <h3>跑起来</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/28_quantization.py
 </code></pre>
 </div><p>带着五个问题看输出：</p>
@@ -265,7 +265,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </ol>
 <h3>代码精读：28_quantization.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">qmax</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="n">bits</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
 <span class="n">scale</span> <span class="o">=</span> <span class="n">tensor</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">qmax</span>
 <span class="n">quantized</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">tensor</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="o">-</span><span class="n">qmax</span><span class="p">,</span> <span class="n">qmax</span><span class="p">)</span>
@@ -280,8 +280,8 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong><code>clamp</code> 必不可少</strong>：<code>round</code> 之后仍可能超出范围，尤其在有离群值时；</li>
 <li><strong>group 的 reshape 顺序</strong>：按最后一维分组，等价于“同一行相邻的 32 个权重共享 scale”，和真实量化库的布局一致。</li>
 </ul>
-<h2>本章知识卡</h2>
-<h3>卡 1：数值范围和格点是什么意思</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch31-1">卡 1：数值范围和格点是什么意思</h3>
 <ul>
 <li><strong>问题</strong>：数值范围和格点是什么意思？</li>
 <li><strong>30 秒直觉</strong>：把连续尺子换成有限刻度的格子尺，只能落在格点上。</li>
@@ -291,7 +291,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>常见误会</strong>：只算权重，不算 KV Cache。</li>
 <li><strong>检查题</strong>：能写出对称量化的 scale 公式，并解释 <code>qmax</code> 为什么是 127。</li>
 </ul>
-<h3>卡 2：4bit 为什么大约省 4 倍</h3>
+<h3 id="card-ch31-2">卡 2：4bit 为什么大约省 4 倍</h3>
 <ul>
 <li><strong>问题</strong>：4bit 为什么大约省 4 倍？</li>
 <li><strong>30 秒直觉</strong>：原来每个数用 16 位，现在只用 4 位，盒子小了四分之三。</li>
@@ -301,7 +301,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>常见误会</strong>：用未校准的激活量化直接上生产。</li>
 <li><strong>检查题</strong>：能说清离群值如何通过 scale 影响整层，以及 per-channel 为什么能缓解。</li>
 </ul>
-<h3>卡 3：量化误差从哪来</h3>
+<h3 id="card-ch31-3">卡 3：量化误差从哪来</h3>
 <ul>
 <li><strong>问题</strong>：量化误差从哪来？</li>
 <li><strong>30 秒直觉</strong>：像用粗格子量身高，落在两格之间的部分只能四舍五入。</li>
@@ -311,7 +311,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>常见误会</strong>：把量化当无损压缩。</li>
 <li><strong>检查题</strong>：能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>数值范围</strong>：一组数最小到最大的区间；解决：决定量化缩放因子。</li>
 <li><strong>4bit 量化</strong>：用 4 位整数近似表示浮点权重；解决：把存储压到约四分之一。</li>
@@ -319,7 +319,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>量化误差</strong>：原值与量化后格点的差；解决：衡量精度损失。</li>
 <li><strong>反量化</strong>：把低比特整数还原成浮点近似值；解决：让计算回到浮点域。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>量化是把连续的权重压到离散格子里，误差来自舍入和截断，而截断的元凶是离群值。对抗离群值的办法是细化粒度：per-channel、group-wise，但 scale 本身有开销，粒度不是越细越好。激活量化还需要校准集。最后，显存账要同时算权重、KV Cache 和并发，量化只是其中一项。</p>
 <figure class="chart-figure" data-chart="quantize-grid" data-fallback="diagrams/quantize-grid.svg">
   <div class="chart-stage" role="img" aria-label="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></div>
@@ -329,7 +329,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <h4>交互演示：量化格点与离群值</h4>
 <p><a href="demos/quantize.html">打开量化格点演示 →</a></p>
 <p>拖动位数与离群值滑块，直接看 scale、最大误差与「正常值还能用几个格子」怎么变。</p>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>只算权重，不算 KV Cache</strong>。4bit 权重 3.5GB（十进制），长上下文下 KV Cache 可能比权重还大。</li>
 <li><strong>用未校准的激活量化直接上生产</strong>。校准集和线上分布不一致，精度会掉得莫名其妙。</li>
@@ -337,7 +337,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>忽略硬件支持</strong>。不是所有 GPU 都有高效的 int8/4bit 算子，纸面省显存不等于实际更快。</li>
 <li><strong>只看困惑度，不看任务指标</strong>。困惑度涨一点，分类或抽取任务可能已经崩了。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -364,8 +364,8 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
       <li>group 越小，scale 越贴近局部数值范围，误差越小，但 scale 数量成倍增加。本 lab 的 4bit 实测：group=16 存储 6.0 KiB、<code>mean_error</code> 0.028；group=32 为 5.0 KiB / 0.032；group=64 为 4.5 KiB / 0.037；group=128 为 4.2 KiB / 0.041。group=8 存储升到 8.0 KiB，仍低于 fp16 的 16 KiB，但 scale 开销已占一半；group=1 才会超过 fp16。把离群倍数从 20 降到 2 后，per-tensor 的 scale 不再被极端值主导，<code>mean_error</code> 会明显下降。说明量化效果取决于数据分布，不只是算法。</li>
     </ol>
   </details>
-</div>
-</section>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch31-1">卡 1 · 数值范围和格点是什么意思</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch31-2">卡 2 · 4bit 为什么大约省 4 倍</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch31-3">卡 3 · 量化误差从哪来</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch31-1">卡 1 · 数值范围和格点是什么意思</a></li><li><a href="#card-ch31-2">卡 2 · 4bit 为什么大约省 4 倍</a></li><li><a href="#card-ch31-3">卡 3 · 量化误差从哪来</a></li></ol><a class="chapter-map-top" href="#ch31">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch30.html">← 34 安全与对齐</a>
 <a href="ch32.html">36 长上下文与位置外推 →</a>
@@ -519,6 +519,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

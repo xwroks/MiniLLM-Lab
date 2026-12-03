@@ -35,7 +35,7 @@ if not exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
 )
 
 set "STEP=1"
-set "TOTAL=13"
+set "TOTAL=16"
 set "SNAPSHOT=%TEMP%\minillm-lab-worktree-%RANDOM%.txt"
 
 echo [STEP %STEP%/%TOTAL%] snapshot worktree state
@@ -53,7 +53,7 @@ echo [STEP %STEP%/%TOTAL%] ruff format check
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/%TOTAL%] pytest and chart runtime tests
+echo [STEP %STEP%/%TOTAL%] pytest
 set "PYTEST_PARALLEL="
 rem 不要把这行塞进 FOR /F：uv 路径可能含 ")"（如 Program Files (x86)），
 rem cmd 会提前结束 in(...) 子句并报语法错误。先落盘再 set /p 读取。
@@ -67,6 +67,9 @@ set /p PYTEST_PARALLEL=<"%WORKERS_FILE%"
 del /q "%WORKERS_FILE%" >nul 2>&1
 %UV_CALL% "%UV%" run pytest -q %PYTEST_PARALLEL% %LLM_LAB_PYTEST_ARGS%
 if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/%TOTAL%] chart runtime JS tests
 where node >nul 2>&1
 if errorlevel 1 goto :no_node
 set "NODE_MAJOR="
@@ -95,17 +98,23 @@ set /a STEP+=1
 echo [STEP %STEP%/%TOTAL%] docs command audit
 %UV_CALL% "%UV%" run python scripts\audit\check_commands.py
 if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/%TOTAL%] docs name and figure audit
 %UV_CALL% "%UV%" run python scripts\audit\check_names.py
 if errorlevel 1 exit /b 1
 %UV_CALL% "%UV%" run python scripts\audit\check_figures.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/%TOTAL%] readability, visual, learning-card and terminology audits
+echo [STEP %STEP%/%TOTAL%] readability and visual coverage audits
 %UV_CALL% "%UV%" run python scripts\audit\check_readability.py --check
 if errorlevel 1 exit /b 1
 %UV_CALL% "%UV%" run python scripts\audit\check_visual_coverage.py --check
 if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/%TOTAL%] formula, learning-card and terminology audits
 %UV_CALL% "%UV%" run python scripts\audit\check_formula_scaffolding.py
 if errorlevel 1 exit /b 1
 %UV_CALL% "%UV%" run python scripts\audit\check_learning_cards.py
@@ -126,9 +135,12 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/%TOTAL%] rebuild tutorial site (chart data first)
+echo [STEP %STEP%/%TOTAL%] export chart data
 %UV_CALL% "%UV%" run python scripts\export_chart_data.py
 if errorlevel 1 exit /b 1
+set /a STEP+=1
+
+echo [STEP %STEP%/%TOTAL%] rebuild tutorial site
 %UV_CALL% "%UV%" run python docs\v2\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
@@ -138,12 +150,9 @@ echo [STEP %STEP%/%TOTAL%] rebuild build tutorial site
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/%TOTAL%] verify committed site matches sources
+echo [STEP %STEP%/%TOTAL%] verify committed site matches sources and worktree is unchanged
 %UV_CALL% "%UV%" run pytest -q tests\test_v2_tutorial.py
 if errorlevel 1 exit /b 1
-set /a STEP+=1
-
-echo [STEP %STEP%/%TOTAL%] verify worktree is unchanged by the checks
 %UV_CALL% "%UV%" run python scripts\worktree_snapshot.py verify "%SNAPSHOT%"
 if errorlevel 1 exit /b 1
 del /q "%SNAPSHOT%" >nul 2>&1

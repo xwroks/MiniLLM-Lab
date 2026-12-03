@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">11 · 语言模型演进</span><h1>Token 与分词</h1><p class="chapter-subtitle">语言模型看到的是什么</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「文本 → token → id」的链路，以及它为什么不是「一个字 = 一个 token」</li><li>能估算一段文本的 token 数，并说明它为何影响上下文、成本和截断</li><li>能区分 token、字、词，并说出训练与推理为什么要共用同一个 tokenizer</li></ul></div><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">11 · 语言模型演进</span><h1>Token 与分词</h1><p class="chapter-subtitle">语言模型看到的是什么</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch10.html">10 · 完整神经网络</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch10.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能做简单的加减乘除和百分比吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能复制一条命令，并对照「你应该看到」检查输出吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「文本 → token → id」的链路，以及它为什么不是「一个字 = 一个 token」</li><li>能估算一段文本的 token 数，并说明它为何影响上下文、成本和截断</li><li>能区分 token、字、词，并说出训练与推理为什么要共用同一个 tokenizer</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 字数为什么不一定等于 token 数</span></div><details open><summary>直觉 · 像什么</summary><p>token 像积木，不是按汉字个数切，而是按常见片段切。</p></details><details open><summary>够用 · 怎么算</summary><p>把“我爱大模型”和“I love LLMs”分别数 token，比较差异。</p></details><details><summary>严谨 · 定义</summary><p>token 是模型处理文本的最小单位，可能是一个字、一个词或半个词。</p></details></section><h3>开场问题</h3>
 <p>语言模型不直接读汉字，也不直接读单词。它只接收整数序列。那么，一段中文是怎么变成一堆整数的？为什么同一个词在不同句子里可能被切成不同数量的 token？这一步没搞清，后面的上下文窗口、计费、截断和词向量都会建立在错误直觉上。</p>
 <div class="callout callout-tip">
 <div class="callout-title">本章定位：只建立直觉，不展开项目实现</div>
@@ -109,7 +109,7 @@
 <h3>最小方案：按字切</h3>
 <p>最直觉的做法是按字符切：</p>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">tokens</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="s2">"今天天气真好"</span><span class="p">)</span>
 <span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">vocab</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">]</span></code></pre>
 </div><p>它有三个问题：词表会随语言和符号爆炸；罕见字仍然很多；字符太碎，模型要花很多层才拼出一个词。按空格切英文更糟：中文没有空格，标点、代码和表情也不遵守空格规则。</p>
@@ -204,8 +204,8 @@
 <h3>和后续章节的关系</h3>
 <p>本章只建立接口直觉：token id 怎么来、token 数影响什么。第 13 章的词向量用 token id 查表；第 16 章的注意力按 token 位置计算；第 17 章把这些 token 表示组合成 Transformer。</p>
 <p>第 18 章会深入项目 tokenizer 的实现。字节级 BPE 的 merges 表、词表 6400、特殊 token 的真实 id、chat template 与 strawberry 数错 r 的调试。本章不展开这些算法与项目配置，也不重复第 18 章的练习——本章观察默认三句的字符/token 比例，第 18 章修改 <code>test_sentences</code> 做中英混合与 emoji 实测。先把「文本 → token → id」串起来，后面才不会把 token、字、词混为一谈。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：字数为什么不一定等于 token 数</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch10b-1">卡 1：字数为什么不一定等于 token 数</h3>
 <ul>
 <li><strong>问题</strong>：字数为什么不一定等于 token 数？</li>
 <li><strong>30 秒直觉</strong>：token 像积木，不是按汉字个数切，而是按常见片段切。</li>
@@ -215,7 +215,7 @@
 <li><strong>常见误会</strong>：把字数当 token 数。</li>
 <li><strong>检查题</strong>：能画出「文本 → token → id → embedding」的链路。</li>
 </ul>
-<h3>卡 2：BPE 合并的直觉</h3>
+<h3 id="card-ch10b-2">卡 2：BPE 合并的直觉</h3>
 <ul>
 <li><strong>问题</strong>：BPE 合并的直觉？</li>
 <li><strong>30 秒直觉</strong>：像把最常一起出现的两块积木粘成一块，反复粘，词表就长大。</li>
@@ -225,7 +225,7 @@
 <li><strong>常见误会</strong>：训练和推理换 tokenizer。</li>
 <li><strong>检查题</strong>：能用自己的话说清子词分词为什么能兼顾常见词和罕见词。</li>
 </ul>
-<h3>卡 3：token 数为什么直接影响成本和上下文</h3>
+<h3 id="card-ch10b-3">卡 3：token 数为什么直接影响成本和上下文</h3>
 <ul>
 <li><strong>问题</strong>：token 数为什么直接影响成本和上下文？</li>
 <li><strong>30 秒直觉</strong>：token 是计费米尺，也是上下文抽屉的容量单位。</li>
@@ -235,7 +235,7 @@
 <li><strong>常见误会</strong>：特殊 token 没登记进词表。</li>
 <li><strong>检查题</strong>：能说出 token 数影响的三件事。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>Token</strong>：模型处理文本的最小单位；解决：把字符串变成整数序列。</li>
 <li><strong>分词器</strong>：文本与 token 序列互转的工具；解决：统一训练与推理的切分。</li>
@@ -243,16 +243,16 @@
 <li><strong>N-gram</strong>（延伸）：用前 n-1 个词预测下一个词的统计模型；解决：语言模型的最小原型。</li>
 <li><strong>Embedding</strong>（延伸）：把离散 id 映射成连续向量；解决：让词义可以计算。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>tokenizer 是文本和模型之间的接口：文本先被切成 token，再映射成整数 id；BPE 用子词平衡词表大小和序列长度；特殊 token 标记角色与停止。token 数决定上下文、成本、截断和注意力开销；训练与推理必须使用同一个 tokenizer。</p>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把字数当 token 数</strong>。中文、代码、符号的 token 密度不同，按字数估会系统性偏差。</li>
 <li><strong>训练和推理换 tokenizer</strong>。id 与切分都变了，模型看到的分布已经不同。</li>
 <li><strong>特殊 token 没登记进词表</strong>。角色标记被切成普通字符，chat template 失效。</li>
 <li><strong>以为 token 越大越好</strong>。词表变短序列，但 embedding/输出层参数和稀疏性也上升。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -275,8 +275,8 @@
               <li>会变。不同 tokenizer 的词表和合并规则不同，同一句话可能切成不同数量、不同边界的 token；id 空间也跟着变，旧 checkpoint 的 embedding 权重会对不上。训练和推理必须共用同一个 tokenizer，否则模型看到的输入分布已经不同。</li>
               <li>默认三句是 10 字符 / 6 token（约 1.67 字符/token）、11 字符 / 5 token（约 2.2）、7 字符 / 5 token（约 1.4）。比例并不固定，代码、数字和表情还会更碎；所以上下文窗口、费用和截断都要按实际 token 数估算，不能按字数推算。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch10b-1">卡 1 · 字数为什么不一定等于 token 数</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch10b-2">卡 2 · BPE 合并的直觉</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch10b-3">卡 3 · token 数为什么直接影响成本和上下文</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch10b-1">卡 1 · 字数为什么不一定等于 token 数</a></li><li><a href="#card-ch10b-2">卡 2 · BPE 合并的直觉</a></li><li><a href="#card-ch10b-3">卡 3 · token 数为什么直接影响成本和上下文</a></li></ol><a class="chapter-map-top" href="#ch10b">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch10.html">← 10 完整神经网络</a>
 <a href="ch11.html">12 N-gram 语言模型 →</a>
@@ -430,6 +430,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

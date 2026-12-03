@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">15 · 语言模型演进</span><h1>RNN 与 LSTM</h1><p class="chapter-subtitle">给网络装上可选择的记忆</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12b.html">前馈语言模型</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出循环神经网络（RNN）的隐藏状态更新式，并说明 h 里存了什么</li><li>能解释长序列反向传播为什么会梯度消失</li><li>能说清长短期记忆网络（LSTM）的三个门分别负责写入、保留还是读出</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">15 · 语言模型演进</span><h1>RNN 与 LSTM</h1><p class="chapter-subtitle">给网络装上可选择的记忆</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12b.html">前馈语言模型</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch12b.html">14 · 前馈语言模型</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch12b.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你愿意跟着正文手算一步梯度、概率或矩阵乘法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能读懂 10 行左右的 Python，并改一个数字吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出循环神经网络（RNN）的隐藏状态更新式，并说明 h 里存了什么</li><li>能解释长序列反向传播为什么会梯度消失</li><li>能说清长短期记忆网络（LSTM）的三个门分别负责写入、保留还是读出</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 隐状态为什么能记住前面</span></div><details open><summary>直觉 · 像什么</summary><p>像传话游戏，每个人把听到的内容压成一张小纸条传给下一个人。</p></details><details open><summary>够用 · 怎么算</summary><p>画 3 个时间步，把 h₀→h₁→h₂ 的箭头写出来。</p></details><details><summary>严谨 · 定义</summary><p>RNN 每步用当前输入和上一步隐状态算出新隐状态。</p></details></section><div class="figure">
 <svg style="max-width:1100px" viewBox="0 0 1100 510" role="img" aria-label="RNN 按时间步展开的前向传播：x1 到 x5 从下往上进入隐藏状态 h1 到 h5，h 沿时间轴从左向右传递，h1 到 h5 再向上输出 y1 到 y5" xmlns="http://www.w3.org/2000/svg">
   <title>RNN 按时间步展开：输入 x、隐藏状态 h、输出 y 的前向链路</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
@@ -220,8 +220,8 @@
 <li><strong>隐藏状态是瓶颈</strong>：所有历史都要压缩进一个固定维度的向量，能装的信息有限。</li>
 </ol>
 <p>Transformer用自注意力机制，一次看到所有词，任意两个位置之间路径长度都是1，而且完全并行。这就是GPT用Transformer而不是RNN的原因。</p>
-<h2>本章知识卡</h2>
-<h3>卡 1：隐状态为什么能记住前面</h3>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch13-1">卡 1：隐状态为什么能记住前面</h3>
 <ul>
 <li><strong>问题</strong>：隐状态为什么能记住前面？</li>
 <li><strong>30 秒直觉</strong>：像传话游戏，每个人把听到的内容压成一张小纸条传给下一个人。</li>
@@ -231,7 +231,7 @@
 <li><strong>常见误会</strong>：把隐藏状态当成无限记忆。</li>
 <li><strong>检查题</strong>：能写出 RNN 的隐藏状态更新式，并说明 <code>h</code> 携带什么。</li>
 </ul>
-<h3>卡 2：LSTM 的门控在开关什么</h3>
+<h3 id="card-ch13-2">卡 2：LSTM 的门控在开关什么</h3>
 <ul>
 <li><strong>问题</strong>：LSTM 的门控在开关什么？</li>
 <li><strong>30 秒直觉</strong>：像水闸：遗忘门放掉旧水，输入门放进新水，输出门决定放多少。</li>
@@ -241,7 +241,7 @@
 <li><strong>常见误会</strong>：长序列训练不做梯度裁剪。</li>
 <li><strong>检查题</strong>：能解释长序列反向传播为什么会梯度消失。</li>
 </ul>
-<h3>卡 3：梯度消失为什么让长句前面被忘掉</h3>
+<h3 id="card-ch13-3">卡 3：梯度消失为什么让长句前面被忘掉</h3>
 <ul>
 <li><strong>问题</strong>：梯度消失为什么让长句前面被忘掉？</li>
 <li><strong>30 秒直觉</strong>：反向传很多步，每步乘一个小于 1 的数，越传越小。</li>
@@ -251,7 +251,7 @@
 <li><strong>常见误会</strong>：门顺序或激活写错。</li>
 <li><strong>检查题</strong>：能说清 LSTM 三个门各自负责写入、保留还是读出。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>RNN</strong>：带隐状态、按时间步复用的网络；解决：处理变长序列。</li>
 <li><strong>LSTM</strong>：带门控的 RNN，缓解长依赖遗忘；解决：记住更早的信息。</li>
@@ -259,7 +259,7 @@
 <li><strong>自注意力</strong>（延伸）：序列内部每个位置互相看；解决：Transformer 的核心。</li>
 <li><strong>多头注意力</strong>（延伸）：多组注意力并行，关注不同子空间；解决：同时捕捉多种关系。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>从「固定窗口看不到更早的词」出发，我们发明了 RNN——用隐藏状态做记忆，参数共享处理变长序列。但 RNN 有梯度消失问题，于是迭代出 LSTM——用门控机制和细胞状态传送带缓解梯度消失。但 RNN 系列无法并行、长距离依赖仍有困难，最终被 Transformer 取代。理解RNN/LSTM，能帮你更好地理解Transformer为什么是「更好的方案」。</p>
 <div class="hands-on">
 <div class="hands-on-title">
@@ -267,14 +267,14 @@
             跑起来：对比RNN和LSTM
           </div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/12_rnn_lstm.py</code></pre>
 </div>
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用数值演示看梯度消失，对比 RNN 与 LSTM 的状态形状，理解门控机制的作用。</p>
         </div>
 <h3>代码精读：12_rnn_lstm.py 核心</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">rnn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">RNN</span><span class="p">(</span><span class="n">input_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">hidden_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">batch_first</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>  <span class="c1"># 1 个样本，5 个时间步，每步 4 维</span>
 <span class="n">output</span><span class="p">,</span> <span class="n">h_n</span> <span class="o">=</span> <span class="n">rnn</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># output: [1,5,8]，h_n: [1,1,8]</span>
@@ -292,7 +292,7 @@
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/12_rnn_lstm.py</code></pre>
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 RNN 与 LSTM 的记忆衰减。</p>
@@ -331,14 +331,14 @@
 </svg>
 <p class="figure-caption"><strong>图 15-3</strong> 本章主线回顾：读入→隐状态→门控→输出。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把隐藏状态当成无限记忆</strong>。它是固定维度向量，信息会被不断覆盖。</li>
 <li><strong>长序列训练不做梯度裁剪</strong>。普通 RNN 的梯度容易爆炸，一步更新就能毁掉参数。</li>
 <li><strong>门顺序或激活写错</strong>。LSTM 的 i/f/o/g 四个门各用不同激活，写反了模型仍能跑但学不好。</li>
 <li><strong>单向 RNN 用于需要后文的任务</strong>。翻译、填空这类任务要双向编码。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -362,8 +362,8 @@
               <li>输入门/遗忘门/输出门让网络选择性写入、保留和读出记忆，缓解长距离依赖；GRU 合并为更新门和重置门，参数更少。</li>
             <li>每步乘 w，n 步后约为 w^n：w=0.9 时 50 步约 0.005、100 步约 0.00003、200 步打印成 0.000000，几乎消失；换成 w=0.99 后 50 步约 0.605、100 步约 0.366、200 步约 0.134，200 步后还剩一成多。梯度消失是连乘造成的指数衰减，不是实现 bug；衰减系数离 1 越近，梯度保留得越久，普通 RNN 于是很难学习长距离依赖。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch13-1">卡 1 · 隐状态为什么能记住前面</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch13-2">卡 2 · LSTM 的门控在开关什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch13-3">卡 3 · 梯度消失为什么让长句前面被忘掉</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch13-1">卡 1 · 隐状态为什么能记住前面</a></li><li><a href="#card-ch13-2">卡 2 · LSTM 的门控在开关什么</a></li><li><a href="#card-ch13-3">卡 3 · 梯度消失为什么让长句前面被忘掉</a></li></ol><a class="chapter-map-top" href="#ch13">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch12b.html">← 14 前馈语言模型</a>
 <a href="ch14.html">16 注意力机制 →</a>
@@ -517,6 +517,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>

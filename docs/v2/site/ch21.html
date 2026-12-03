@@ -14,11 +14,11 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.18 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>5 分钟跑通全流程</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">01</span>第一次跑通全流程</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">02</span>向量与相似度</a>
@@ -100,7 +100,7 @@
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch21"><div class="chapter-header"><span class="chapter-num">25 · 训练与推理</span><h1>推理与部署</h1><p class="chapter-subtitle">训练好的模型怎样服务用户</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span>⏱ 30 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环，并说清键值缓存（KV Cache）加速了哪一步</li><li>能说清温度（temperature）和核采样（top-p）分别在改什么</li><li>能区分结束原因（finish_reason）的 stop 与 length，并说明前端该怎么处理</li></ul></div><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch21"><div class="chapter-header"><span class="chapter-num">25 · 训练与推理</span><h1>推理与部署</h1><p class="chapter-subtitle">训练好的模型怎样服务用户</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 30 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" data-prereq-check aria-label="先修自检"><div class="prereq-check-head"><strong>先修自检</strong><span>3 题 · 30 秒</span></div><ol><li data-check-item><p>你能完成 <a href="ch20.html">24 · 偏好对齐 DPO</a> 的章末自检，并答对 2 题吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先回 <a href="ch20.html">上一章</a> 复习，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</p></li><li data-check-item><p>你能看懂坐标、向量或矩阵的基本写法吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷对应小节</a>，再回来。</p></li><li data-check-item><p>你能打开项目文件，按路径找到并读一个函数吗？</p><div class="prereq-actions"><button type="button" data-check="yes" aria-pressed="false">可以</button><button type="button" data-check="no" aria-pressed="false">没把握</button></div><p class="prereq-feedback" hidden>先补 <a href="basics.html#basic12">基础卷 12：命令行与 Python</a>。</p></li></ol><p class="prereq-summary" hidden></p></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环，并说清键值缓存（KV Cache）加速了哪一步</li><li>能说清温度（temperature）和核采样（top-p）分别在改什么</li><li>能区分结束原因（finish_reason）的 stop 与 length，并说明前端该怎么处理</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>卡 1 · 自回归生成为什么一次只出一个 token</span></div><details open><summary>直觉 · 像什么</summary><p>像接龙，必须等上一个词出来，才能猜下一个。</p></details><details open><summary>够用 · 怎么算</summary><p>给“大模型很”，写出生成 3 个 token 的循环。</p></details><details><summary>严谨 · 定义</summary><p>自回归模型把已生成序列作为输入，逐步预测下一个 token。</p></details></section><div class="figure">
 <svg style="max-width:1040px" viewBox="0 0 1040 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自回归生成循环：输入前缀进入模型，模型预测下一个 token，采样后追加到输入；虚线把输出反馈回输入，循环直到生成 EOS 或达到最大长度">
   <title>自回归生成循环</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
@@ -186,7 +186,7 @@
 <p>另外，<code>temperature=0</code> 只表示「取概率最高的 token」，并不保证两次输出逐字相同：批处理顺序、浮点累加、并行算子都可能带来微小差异。需要严格可复现时，要固定 seed 并接受同一硬件、同一版本的前提。</p>
 <h3>代码精读：推理 API 怎么写</h3>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">llm_lab.inference</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenerationEngine</span><span class="p">,</span> <span class="n">GenerationRequest</span>
 
@@ -235,7 +235,7 @@
 <p>下面是<strong>底层 raw completion 示例</strong>：直接用 <code>input_ids</code> 喂 token，不经过 chat template，<strong>不是项目的 Chat Completions API 示例</strong>。对话请求请用上一节的 <code>messages</code> 流程；只有做纯文本续写、调试 tokenizer 或对比采样参数时才这样调用。</p>
 </blockquote>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">Python</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
     <span class="n">GenerationRequest</span><span class="p">(</span>
         <span class="n">input_ids</span><span class="o">=</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"人工智能"</span><span class="p">),</span>
@@ -266,7 +266,7 @@
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch41.html">第 45 章：推理服务</a>、<a href="ch42.html">第 46 章：控制面</a>。</p>
 </div>
 ## 本章知识卡
-<h3>卡 1：自回归生成为什么一次只出一个 token</h3>
+<h3 id="card-ch21-1">卡 1：自回归生成为什么一次只出一个 token</h3>
 <ul>
 <li><strong>问题</strong>：自回归生成为什么一次只出一个 token？</li>
 <li><strong>30 秒直觉</strong>：像接龙，必须等上一个词出来，才能猜下一个。</li>
@@ -276,7 +276,7 @@
 <li><strong>常见误会</strong>：把 <code>finish_reason=length</code> 当成正常结束。</li>
 <li><strong>检查题</strong>：能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环。</li>
 </ul>
-<h3>卡 2：KV cache 缓存了什么</h3>
+<h3 id="card-ch21-2">卡 2：KV cache 缓存了什么</h3>
 <ul>
 <li><strong>问题</strong>：KV cache 缓存了什么？</li>
 <li><strong>30 秒直觉</strong>：像考试时把算过的中间结果留在草稿纸上，下一题直接查。</li>
@@ -286,7 +286,7 @@
 <li><strong>常见误会</strong>：temperature 和 top_p 一起乱调。</li>
 <li><strong>检查题</strong>：能解释 KV Cache 加速了哪一步，代价是什么。</li>
 </ul>
-<h3>卡 3：延迟和吞吐分别被什么影响</h3>
+<h3 id="card-ch21-3">卡 3：延迟和吞吐分别被什么影响</h3>
 <ul>
 <li><strong>问题</strong>：延迟和吞吐分别被什么影响？</li>
 <li><strong>30 秒直觉</strong>：延迟是第一位顾客等多久，吞吐是店里一小时能服务多少人。</li>
@@ -296,7 +296,7 @@
 <li><strong>常见误会</strong>：不设 <code>max_tokens</code>。</li>
 <li><strong>检查题</strong>：能说清 temperature、top-p 分别在改什么。</li>
 </ul>
-<h2>本章术语卡</h2>
+<h2 id="term-cards">本章术语卡</h2>
 <ul>
 <li><strong>显存</strong>（延伸）：GPU 上可供张量使用的内存；解决：决定模型能不能跑、batch 能多大。</li>
 <li><strong>KV Cache</strong>（延伸）：缓存已生成 token 的 Key/Value；解决：避免每步重复计算历史。</li>
@@ -304,7 +304,7 @@
 <li><strong>梯度检查点</strong>（延伸）：不存全部激活，反向时重算；解决：用计算换显存。</li>
 <li><strong>混合精度</strong>（延伸）：用 fp16/bf16 计算、fp32 保底；解决：提速并省显存。</li>
 </ul>
-<h2>总结</h2>
+<h2 id="summary">总结</h2>
 <p>从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。</p>
 <div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、llm_lab/api/server.py</div>
 <figure style="margin:24px 0;text-align:center">
@@ -318,7 +318,7 @@
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
 <div class="code-block">
-<div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run MiniLLM-Lab serve
 uv run python labs/21_sparse_attention.py</code></pre>
 </div>
@@ -354,7 +354,7 @@ uv run python labs/21_sparse_attention.py</code></pre>
 </svg>
 <p class="figure-caption"><strong>图 25-3</strong> 本章主线回顾：请求→前向→采样→返回。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
-<h2>常见错误</h2>
+<h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把 <code>finish_reason=length</code> 当成正常结束</strong>。回答其实被截断了，前端却当完整答案展示，用户会以为模型说完了。</li>
 <li><strong>temperature 和 top_p 一起乱调</strong>。两个都在改分布形状，同时大幅调整很难判断是谁的功劳；一次只动一个。</li>
@@ -363,7 +363,7 @@ uv run python labs/21_sparse_attention.py</code></pre>
 <li><strong>每个请求都重新加载模型</strong>。应该启动时加载一次 <code>GenerationEngine</code>，请求间复用。</li>
 <li><strong>没有超时和并发上限</strong>。单条慢请求会排队拖死后面所有请求。</li>
 </ul>
-<h2>自检</h2>
+<h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
@@ -387,8 +387,8 @@ uv run python labs/21_sparse_attention.py</code></pre>
               <li>0 是贪心、输出确定；1 按原始概率采样、更多样。length 表示达到长度上限、回答被截断，stop 表示命中 EOS 或停止字符串、自然结束。</li>
               <li>请求会在 5 个 token 处停下，<code>finish_reason</code> 是 <code>length</code>，文本可能停在半句，<code>usage.completion_tokens</code> 为 5。前端若不区分 <code>stop</code> 和 <code>length</code>，会把截断内容当完整答案展示；流式响应还要处理最后一个 chunk 的收尾和未完成的多字节字符。</li></ol>
           </details>
-        </div>
-</section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch21-1">卡 1 · 自回归生成为什么一次只出一个 token</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch21-2">卡 2 · KV cache 缓存了什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch21-3">卡 3 · 延迟和吞吐分别被什么影响</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" data-chapter-map aria-label="本章地图"><button class="chapter-map-toggle" type="button" aria-expanded="false">本章地图 · 3 张卡</button><div class="chapter-map-body"><strong>本章地图</strong><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch21-1">卡 1 · 自回归生成为什么一次只出一个 token</a></li><li><a href="#card-ch21-2">卡 2 · KV cache 缓存了什么</a></li><li><a href="#card-ch21-3">卡 3 · 延迟和吞吐分别被什么影响</a></li></ol><a class="chapter-map-top" href="#ch21">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch20.html">← 24 偏好对齐 DPO</a>
 <a href="ch22.html">26 显存优化 →</a>
@@ -542,6 +542,45 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   });
 })();
 </script>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chapter-map]').forEach(function (map) {
+    var button = map.querySelector('.chapter-map-toggle');
+    if (!button) return;
+    button.addEventListener('click', function () {
+      var open = map.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('[data-prereq-check]').forEach(function (box) {
+    var summary = box.querySelector('.prereq-summary');
+    function update() {
+      var missing = box.querySelectorAll('[data-check="no"].is-selected').length;
+      if (!summary) return;
+      summary.hidden = missing === 0;
+      summary.textContent = missing
+        ? '还有 ' + missing + ' 项没把握：先补基础卷，再回来。'
+        : '三项都准备好了，开始本章。';
+    }
+    box.querySelectorAll('button[data-check]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('[data-check-item]');
+        item.querySelectorAll('button[data-check]').forEach(function (peer) {
+          peer.classList.remove('is-selected');
+          peer.setAttribute('aria-pressed', 'false');
+        });
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        var feedback = item.querySelector('.prereq-feedback');
+        if (feedback) feedback.hidden = button.dataset.check !== 'no';
+        update();
+      });
+    });
+  });
+})();
+</script>
+
 <script src="vendor/three.min.js"></script>
 <script src="charts/runtime.js"></script>
 </body>
