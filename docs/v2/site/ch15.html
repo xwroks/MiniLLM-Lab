@@ -146,7 +146,7 @@
 <h3>最小方案：一层注意力 + 一层前馈网络</h3>
 <p>最朴素的想法：输入Embedding → 自注意力 → 前馈网络 → 输出。一层就够了吗？</p>
 <h3>发现不足：一层不够深，而且梯度传不回去</h3>
-<p>一层网络的表达能力有限，复杂的语言现象需要多层抽象。但叠多层有两个问题：第一，梯度消失——梯度从输出层传回输入层，层层衰减；第二，训练不稳定——每层输入分布不断变化（内部协变量偏移）。</p>
+<p>一层网络的表达能力有限，复杂的语言现象需要多层抽象。但叠多层有两个问题。第一，梯度消失：梯度从输出层传回输入层，层层衰减。第二，训练不稳定：每层输入分布不断变化（内部协变量偏移）。</p>
 <h3>迭代：残差连接 + 层归一化 + 多层堆叠</h3>
 <p>一个Transformer层（Block）包含：</p>
 <div class="callout callout-tip">
@@ -161,7 +161,7 @@
         </div>
 <h4>层归一化（Layer Normalization）</h4>
 <p>把进入子层的激活「标准化」——减去平均值，再除以标准差，让数据分布稳定在均值 0、标准差 1 附近。不管上一层输出多大的数，归一化后都在差不多的范围里，下一层就不会因为输入忽大忽小而训练不稳。Pre-LN 归一化的是子层输入，不是子层输出。</p>
-<p><strong>Pre-LN 与 Post-LN</strong>：Pre-LN 是「先归一化，再进子层」——<code>x = x + Sublayer(LN(x))</code>，梯度主干上有一条不被归一化打断的直通路，深层更稳，GPT 系列多用这种；Post-LN 是「子层之后再归一化」——<code>x = LN(x + Sublayer(x))</code>，原始 Transformer 用这种，某些任务上最终精度略好，但梯度主干被归一化打断，深层训练更依赖 warmup，容易不稳。</p>
+<p><strong>Pre-LN 与 Post-LN</strong>：Pre-LN 是「先归一化，再进子层」，公式是 <code>x = x + Sublayer(LN(x))</code>。梯度主干上有一条不被归一化打断的直通路，深层更稳，GPT 系列多用这种。Post-LN 是「子层之后再归一化」，公式是 <code>x = LN(x + Sublayer(x))</code>，原始 Transformer 用这种。某些任务上最终精度略好，但梯度主干被归一化打断，深层训练更依赖 warmup，容易不稳。</p>
 <div class="callout callout-tip">
 <div class="callout-title">数字例子</div>
           一层输出 [1, 3, 5]，均值 3，标准差 1.63，归一化后变成 [-1.22, 0, 1.22]。
@@ -169,14 +169,14 @@
 <h4>前馈网络（FFN）</h4>
 <p>注意力负责「看上下文」，FFN 负责「思考和变换」。每个 token 独立经过一个先升维、再降维的前馈网络。激活函数随实现不同：早期 Transformer 用 ReLU，教学版常用 GELU，本项目的生产版用 SwiGLU。教学版 FFN 的中间层是隐藏维度的 4 倍；生产版 SwiGLU 用约 8/3 倍，以控制参数量。</p>
 <h3>位置编码：注意力不知道词的顺序</h3>
-<p>自注意力本身<strong>不带位置信息</strong>：它只根据 token 之间的内容相似度分配权重，对「谁在第几个位置」一无所知。如果不加位置编码，把词的顺序打乱后，注意力仍会算出同样的权重，只是每个词的表示跟着自己的位置一起重排——这叫<strong>排列等变</strong>（permutation equivariant），而不是「结果完全不变」。但语言是有顺序的，「狗咬人」和「人咬狗」用的词完全相同，若没有位置信息，二者的表示在重排后无法区分。Transformer 用<strong>位置编码</strong>（Positional Encoding）把位置信息加到词向量上，打破这种等变性。原始论文用正弦/余弦函数生成位置编码，现代模型用可学习的位置嵌入或 RoPE（旋转位置编码）。</p>
+<p>自注意力本身<strong>不带位置信息</strong>：它只根据 token 之间的内容相似度分配权重，对「谁在第几个位置」一无所知。如果不加位置编码，把词的顺序打乱后，注意力仍会算出同样的权重，只是每个词的表示跟着自己的位置一起重排。这叫<strong>排列等变</strong>（permutation equivariant），而不是「结果完全不变」。但语言是有顺序的：「狗咬人」和「人咬狗」用的词完全相同，若没有位置信息，二者的表示在重排后无法区分。Transformer 用<strong>位置编码</strong>（Positional Encoding）把位置信息加到词向量上，打破这种等变性。原始论文用正弦/余弦函数生成位置编码，现代模型用可学习的位置嵌入或 RoPE（旋转位置编码）。</p>
 <h3>把层叠起来</h3>
 <p>把这样的层叠上N层（GPT-3是96层，本项目默认8层），一个完整的Transformer就出来了。最外面再接一个输出层（线性层+Softmax），负责预测「下一个Token该是什么」。</p>
 <p>很多任务上能观察到一种趋势：较浅的层偏局部词形与搭配，中间层偏句法与语义，较深的层更接近任务相关特征。但这不是铁律——不同模型、语料与任务差异很大，别把「底层语法、中层语义、高层推理」当成固定分工。深度的意义更稳妥的说法是：逐层组合出更复杂的表示。</p>
 <h3>三种 Transformer 架构</h3>
-<p>按注意力方向和是否带解码器，Transformer 家族通常分为三类。原始论文采用 Encoder-Decoder；BERT 是仅 Encoder，T5 是 Encoder-Decoder；GPT 系列是仅 Decoder。本章只保留这条与架构图对应的最小结论；三种架构的注意力差异、典型任务、BERT 为什么通常不做自回归生成，以及 decoder-only 为何在通用生成式模型中更常见，统一放在第 19 章展开。</p>
+<p>按注意力方向和是否带解码器，Transformer 家族通常分为三类。原始论文采用 Encoder-Decoder；BERT 是仅 Encoder，T5 是 Encoder-Decoder；GPT 系列是仅 Decoder。本章只保留这条与架构图对应的最小结论。三种架构的注意力差异、典型任务、BERT 为什么通常不做自回归生成，以及 decoder-only 为何在通用生成式模型中更常见，统一放在第 19 章展开。</p>
 <h2>总结</h2>
-<p>从「怎么把零件组装成完整模型」出发，我们发现一层不够、梯度传不回去，于是发明了残差连接（梯度高速公路）和层归一化（稳定训练），加上位置编码（告诉模型词的顺序），多层堆叠得到Transformer。它完全基于注意力，摒弃了循环和卷积，训练快、效果好，是今天所有大模型的骨架。</p>
+<p>从「怎么把零件组装成完整模型」出发，我们发现一层不够，梯度也传不回去。于是发明了残差连接（梯度高速公路）和层归一化（稳定训练），再加上位置编码（告诉模型词的顺序），多层堆叠得到 Transformer。它完全基于注意力，摒弃了循环和卷积，训练快、效果好，是今天所有大模型的骨架。</p>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
@@ -224,7 +224,7 @@
 <div class="code-ref">生产版对应代码：llm_lab/model/architecture.py</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/transformer-overview.svg" alt="Transformer 一次前向" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">图 17-2　教学版 Transformer 一次前向：从 Token IDs 到下一个词的概率——Embedding → 位置编码（正弦 / 可学习）→ N 层 Pre-LN Block → 最终 LayerNorm → LM Head；若换用生产版的 RoPE，它在注意力层内旋转 Q/K</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">图 17-2　教学版 Transformer 一次前向：从 Token IDs 到下一个词的概率。路径是 Embedding → 位置编码（正弦 / 可学习）→ N 层 Pre-LN Block → 最终 LayerNorm → LM Head。若换用生产版的 RoPE，它在注意力层内旋转 Q/K。</figcaption>
 </figure>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/residual-layernorm.svg" alt="残差连接与 LayerNorm：输入 x 直通到两个残差加法" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
