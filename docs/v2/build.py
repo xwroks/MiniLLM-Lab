@@ -727,7 +727,7 @@ def math_translator(chapter: dict) -> str:
         f"<span>卡 {first['number']} · {html.escape(first['title'])}</span></div>"
         f"<details open><summary>直觉 · 像什么</summary><p>{inline_md(intuition)}</p></details>"
         f"<details open><summary>够用 · 怎么算</summary><p>{inline_md(enough)}</p></details>"
-        f"<details><summary>严谨 · 定义</summary><p>{inline_md(rigorous)}</p></details>"
+        f"<details open><summary>严谨 · 定义</summary><p>{inline_md(rigorous)}</p></details>"
         "</section>"
     )
 

@@ -33,7 +33,7 @@
 | 四元数据 | 49 章均有 `math_level`/`code_level`/`visual_min`/`practice_min` | `apply_chapter_levels.py`、`read_source` |
 | 前置提示 | 46 章有明确前置，显示一行提示；3 章无前置不显示 | `build.py` `prereq_check` |
 | 本章地图 | 3–6 张知识卡锚点；右下角浮动面板，始终展开、不占正文宽度 | `build.py` `chapter_map` |
-| 数学翻译器 | 直觉/够用/严谨三层 `<details>` | `build.py` `math_translator` |
+| 数学翻译器 | 直觉/够用/严谨三层 `<details>`，三层默认全部展开 | `build.py` `math_translator` |
 | 错题诊断 | 练习按题回链知识卡与常见错误 | `build.py` `add_exercise_diagnosis` |
 | 三视角验收 | 56 页 × 360/768/1280 = 168 次，横向溢出 0 | `2026-12-03-v2-viewport-report.json` |
 | reduced-motion | `ch2`/`ch3` 媒体查询生效，运行中动画 0 | 同上 |

@@ -180,6 +180,9 @@ def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
         else:
             assert 'class="prereq-check"' not in text, chapter["id"]
         assert 'class="math-translator"' in text, chapter["id"]
+        translator = text.split('class="math-translator"', 1)[1].split("</section>", 1)[0]
+        assert translator.count("<details open>") == 3, chapter["id"]
+        assert "<details>" not in translator, chapter["id"]
         assert 'class="chapter-map"' in text, chapter["id"]
         assert 'class="chapter-map-body"' in text, chapter["id"]
         assert f'id="card-{chapter["id"]}-1"' in text, chapter["id"]
