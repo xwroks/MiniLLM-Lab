@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:29:29.259Z",
+  "generatedAt": "2026-12-03T10:59:57.943Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "site": "D:\\AIProjects\\Projects\\MiniLLM-Lab\\docs\\v2\\site",
   "pages": 56,
@@ -2118,16 +2118,10 @@
           "width": 143
         },
         {
-          "tag": "span",
-          "cls": "chart-legend-item",
-          "right": 510,
-          "width": 82
-        },
-        {
-          "tag": "span",
-          "cls": "chart-legend-dot",
-          "right": 439,
-          "width": 10
+          "tag": "img",
+          "cls": "",
+          "right": 658,
+          "width": 640
         }
       ]
     },
@@ -3354,50 +3348,50 @@
         {
           "tag": "table",
           "cls": "",
-          "right": 1356,
+          "right": 1303,
           "width": 1009
         },
         {
           "tag": "caption",
           "cls": "",
-          "right": 1356,
+          "right": 1303,
           "width": 1009
         },
         {
           "tag": "thead",
           "cls": "",
-          "right": 1356,
+          "right": 1303,
           "width": 1008
         },
         {
           "tag": "tr",
           "cls": "",
-          "right": 1356,
+          "right": 1303,
           "width": 1008
         },
         {
           "tag": "tbody",
           "cls": "",
-          "right": 1356,
+          "right": 1303,
           "width": 1008
         },
         {
           "tag": "tr",
           "cls": "",
-          "right": 1356,
+          "right": 1303,
           "width": 1008
         },
         {
           "tag": "td",
           "cls": "",
-          "right": 1308,
+          "right": 1303,
           "width": 48
         },
         {
-          "tag": "td",
+          "tag": "tr",
           "cls": "",
-          "right": 1356,
-          "width": 48
+          "right": 1303,
+          "width": 1008
         }
       ]
     },

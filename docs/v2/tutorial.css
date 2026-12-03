@@ -269,7 +269,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .chapter-layout { display: block; }
-.chapter-main { min-width: 0; max-width: 840px; margin: 0 auto; overflow-x: clip; }
+.chapter-main { min-width: 0; width: 100%; overflow-x: clip; }
 .chapter-map {
   position: fixed;
   right: 24px;
