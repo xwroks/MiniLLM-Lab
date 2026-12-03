@@ -13,7 +13,7 @@
 <body data-chapter="ch22">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -134,6 +134,37 @@
   <noscript><img src="diagrams/training-memory.svg" alt="训练显存的四部分构成与混合精度、梯度累积、梯度检查点、量化各自的作用"></noscript>
   <figcaption>图 26-1　训练显存的四部分：权重 50.3 MB（bf16）、梯度 100.5 MB（fp32）、优化器状态 201 MB（fp32 AdamW 的 m+v）、激活值 16 MB（粗估，fp32 元素）——优化器状态是权重的 4 倍。假设：hidden=512、8 层、8 头（4 个 KV 头，head_dim=64）、vocab=6400、max_seq_len=512、micro_batch=1；激活按 <code>batch × seq × hidden × 层数 × 2 × 4 B</code> 估算，不含注意力分数矩阵（SDPA 不物化）。这是教学账本；<code>core/config.py</code> 的 <code>estimate_vram_usage</code> 用 <code>12 × hidden</code> 的逐 token 激活因子，并另加一笔固定开销，口径不同，不能逐项直接对比。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">grad_over_weights</th><td>2</td></tr><tr><th scope="row">hidden_size</th><td>512</td></tr><tr><th scope="row">max_seq_len</th><td>512</td></tr><tr><th scope="row">num_layers</th><td>8</td></tr><tr><th scope="row">optimizer_over_weights</th><td>4</td></tr><tr><th scope="row">params</th><td>26350080</td></tr><tr><th scope="row">total_mb</th><td>367.812</td></tr></tbody></table></details></figure>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="显存 OOM 排查顺序：先确认权重、梯度、优化器状态、激活四块哪一块最大，再选择混合精度、梯度累积、梯度检查点、减 batch 或序列长度">
+  <title>OOM 先查哪一块：四本账，四种杠杆</title>
+  <text x="450" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">显存不够时，不要先换卡：先量四块账</text>
+  <rect x="330" y="48" width="240" height="44" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+  <text x="450" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">CUDA out of memory</text>
+  <line x1="450" y1="92" x2="450" y2="112" stroke="#64748B" stroke-width="2"/>
+  <text x="450" y="110" text-anchor="middle" font-size="11" fill="#5A6172">先打印 / 估算四块占用，找出最大项</text>
+  <g font-size="12">
+    <rect x="40" y="128" width="195" height="90" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="137" y="152" text-anchor="middle" font-weight="700" fill="#1D4ED8">权重</text>
+    <text x="137" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">fp32 → bf16/fp16</text>
+    <text x="137" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">再考虑 int8 / int4</text>
+    <rect x="250" y="128" width="195" height="90" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="347" y="152" text-anchor="middle" font-weight="700" fill="#0E7490">梯度</text>
+    <text x="347" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">梯度累积拆 micro batch</text>
+    <text x="347" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">loss 要除以累积步数</text>
+    <rect x="460" y="128" width="195" height="90" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="557" y="152" text-anchor="middle" font-weight="700" fill="#6D28D9">优化器状态</text>
+    <text x="557" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">AdamW m+v 是权重数倍</text>
+    <text x="557" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">换 8-bit 优化器要先实测</text>
+    <rect x="670" y="128" width="195" height="90" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="767" y="152" text-anchor="middle" font-weight="700" fill="#C2410C">激活</text>
+    <text x="767" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">梯度检查点换显存</text>
+    <text x="767" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">减 batch / 序列长度</text>
+  </g>
+  <text x="450" y="250" text-anchor="middle" font-size="11" fill="#B91C1C">不要同时改三项：一次只动一个变量，否则指标变好也不知道是哪一项的功劳。</text>
+  <text x="450" y="274" text-anchor="middle" font-size="11" fill="#5A6172">先量后改：同一配置记录峰值显存，改一项再测，才能判断杠杆是否真的有效。</text>
+</svg>
+<p class="figure-caption"><strong>图 26-2</strong> OOM 排查顺序：先确认权重、梯度、优化器状态、激活四块中哪一块最大，再选对应杠杆；一次只改一个变量，改完复测峰值显存。</p>
+</div>
 <h4>3. 梯度累积（小显存换大 batch）</h4>
 <p>显存放不下目标 batch 时，不要缩小逻辑 batch——把它拆成几个 micro batch：
 每次前向/反向只算一小块，梯度累加，攒够一步再统一更新。</p>

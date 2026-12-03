@@ -19,12 +19,15 @@ def body_of(text: str) -> str:
     return parts[2] if len(parts) == 3 else text
 
 
-def count_visuals(text: str) -> tuple[int, int, int, int]:
+def count_visuals(text: str) -> tuple[int, int, int, int, int]:
     body = body_of(text)
+    # <noscript> 里的 <img> 是同一张图的降级副本，不重复计数。
+    body = re.sub(r"<noscript>.*?</noscript>", "", body, flags=re.S)
     charts = len(re.findall(r'data-chart="', body))
     svgs = body.count("<svg")
-    captions = body.count('class="figure-caption"')
-    return charts + svgs, charts, svgs, captions
+    imgs = len(re.findall(r"<img\s", body))
+    captions = len(re.findall(r'class="figure-caption"|<figcaption', body))
+    return charts + svgs + imgs, charts, svgs, imgs, captions
 
 
 def main() -> int:
@@ -34,10 +37,10 @@ def main() -> int:
 
     rows = []
     for path in sorted(CONTENT.glob("*.md")):
-        total, charts, svgs, captions = count_visuals(path.read_text(encoding="utf-8"))
-        rows.append((path.name, total, charts, svgs, captions))
+        total, charts, svgs, imgs, captions = count_visuals(path.read_text(encoding="utf-8"))
+        rows.append((path.name, total, charts, svgs, imgs, captions))
     rows.sort(key=lambda r: (r[1], r[0]))
-    print("chapter\tvisuals\tcharts\tsvg\tcaptions")
+    print("chapter\tvisuals\tcharts\tsvg\timg\tcaptions")
     for row in rows:
         print("\t".join(str(x) for x in row))
     zero = [r[0] for r in rows if r[1] == 0]

@@ -13,7 +13,7 @@
 <body data-chapter="ch36">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -140,6 +140,31 @@
 <p>约定只有一条：<strong>退出码即结论</strong>。0 成功；1 门禁没通过（<code>ready</code> / <code>doctor</code>）；
 2 参数、配置或文件错误（argparse 与 <code>ValueError</code> / <code>FileNotFoundError</code> 统一处理）。
 脚本与 CI 只看这个；日志给人看，不承担判断职责。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="退出码决策：0 表示成功，1 表示门禁未通过，2 表示参数、配置或文件错误；脚本和 CI 只看退出码">
+  <title>退出码即结论：0 / 1 / 2 三种结局</title>
+  <rect x="310" y="24" width="280" height="48" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="450" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">一次命令执行结束</text>
+  <line x1="450" y1="72" x2="450" y2="96" stroke="#64748B" stroke-width="2"/>
+  <text x="450" y="92" text-anchor="middle" font-size="11" fill="#5A6172">用退出码告诉脚本 / CI 结果</text>
+  <g font-size="12">
+    <rect x="55" y="116" width="230" height="96" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="170" y="146" text-anchor="middle" font-size="22" font-weight="700" fill="#15803D">0</text>
+    <text x="170" y="172" text-anchor="middle" font-weight="700" fill="#15803D">成功</text>
+    <text x="170" y="194" text-anchor="middle" font-size="11" fill="#5A6172">训练 / 校验正常完成</text>
+    <rect x="335" y="116" width="230" height="96" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="450" y="146" text-anchor="middle" font-size="22" font-weight="700" fill="#C2410C">1</text>
+    <text x="450" y="172" text-anchor="middle" font-weight="700" fill="#C2410C">门禁未通过</text>
+    <text x="450" y="194" text-anchor="middle" font-size="11" fill="#5A6172">ready / doctor 的结论</text>
+    <rect x="615" y="116" width="230" height="96" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="730" y="146" text-anchor="middle" font-size="22" font-weight="700" fill="#B91C1C">2</text>
+    <text x="730" y="172" text-anchor="middle" font-weight="700" fill="#B91C1C">参数 / 配置 / 文件错误</text>
+    <text x="730" y="194" text-anchor="middle" font-size="11" fill="#5A6172">argparse / ValueError / FileNotFoundError</text>
+  </g>
+  <text x="450" y="244" text-anchor="middle" font-size="11" fill="#5A6172">日志给人看；脚本和 CI 只认退出码。不要让“日志里看起来成功”代替 0。</text>
+</svg>
+<p class="figure-caption"><strong>图 40-1</strong> 退出码即结论：0 成功、1 门禁未通过、2 参数/配置/文件错误；脚本与 CI 只看退出码，不看日志猜结果。</p>
+</div>
 <h3>为什么先做假训练</h3>
 <p>真实训练会引入 torch、CUDA、显存、数据格式四个变量。假训练把它们全换成常量：</p>
 <div class="code-block">
@@ -265,7 +290,7 @@
 <figure class="chart-figure" data-chart="design-runtime-tiers" data-fallback="diagrams/design-runtime-tiers.svg">
   <div class="chart-stage" role="img" aria-label="运行时三档（minimal / balanced / throughput）的默认值与上限，以及 auto_tune 的自适应"></div>
   <noscript><img src="diagrams/design-runtime-tiers.svg" alt="运行时三档（minimal / balanced / throughput）的默认值与上限，以及 auto_tune 的自适应"></noscript>
-  <figcaption>图 40-1　运行时三档：minimal 的序列上限 256、自动调 batch 上限 4；balanced 是 512 / 32；throughput 是 1024 / 128。</figcaption>
+  <figcaption>图 40-2　运行时三档：minimal 的序列上限 256、自动调 batch 上限 4；balanced 是 512 / 32；throughput 是 1024 / 128。</figcaption>
 </figure>
 <h2>常见错误</h2>
 <ul>

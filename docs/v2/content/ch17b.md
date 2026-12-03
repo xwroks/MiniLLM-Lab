@@ -49,6 +49,52 @@ tokens = [tokenizer(r["text"]) for r in records]
 
 它默认了四个假设：字段刚好对、没有重复、长度接近、数据永远不会换。真实项目里这四个假设通常一个都不成立。更稳的做法是把数据当成一条**可验证的流水线**：规范化 → 去重 → 打散 → 落盘 → 分桶 → 指纹。
 
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="数据流水线六个阶段：规范化统一字段与编码，去重删除重复，打散避免顺序偏差，落盘写入分片，分桶按长度组织，指纹记录版本与来源">
+  <title>数据不是“读进来就训”，而是一条六段流水线</title>
+  <text x="500" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">六段流水线：每一段都要留下可检查的记录</text>
+  <g font-size="12">
+    <rect x="20" y="60" width="145" height="92" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="92" y="86" text-anchor="middle" font-weight="700" fill="#1D4ED8">1 规范化</text>
+    <text x="92" y="110" text-anchor="middle" font-size="11" fill="#1A1F2E">统一字段 / 编码</text>
+    <text x="92" y="130" text-anchor="middle" font-size="11" fill="#5A6172">text、instruction…</text>
+    <rect x="185" y="60" width="145" height="92" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="257" y="86" text-anchor="middle" font-weight="700" fill="#0E7490">2 去重</text>
+    <text x="257" y="110" text-anchor="middle" font-size="11" fill="#1A1F2E">精确 + 近似</text>
+    <text x="257" y="130" text-anchor="middle" font-size="11" fill="#5A6172">哈希 / MinHash</text>
+    <rect x="350" y="60" width="145" height="92" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="422" y="86" text-anchor="middle" font-weight="700" fill="#6D28D9">3 打散</text>
+    <text x="422" y="110" text-anchor="middle" font-size="11" fill="#1A1F2E">固定 seed 混洗</text>
+    <text x="422" y="130" text-anchor="middle" font-size="11" fill="#5A6172">避免顺序偏差</text>
+    <rect x="515" y="60" width="145" height="92" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="587" y="86" text-anchor="middle" font-weight="700" fill="#C2410C">4 落盘</text>
+    <text x="587" y="110" text-anchor="middle" font-size="11" fill="#1A1F2E">分片写文件</text>
+    <text x="587" y="130" text-anchor="middle" font-size="11" fill="#5A6172">可复现的 shard</text>
+    <rect x="680" y="60" width="145" height="92" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="752" y="86" text-anchor="middle" font-weight="700" fill="#15803D">5 分桶</text>
+    <text x="752" y="110" text-anchor="middle" font-size="11" fill="#1A1F2E">按长度组织</text>
+    <text x="752" y="130" text-anchor="middle" font-size="11" fill="#5A6172">减少 padding</text>
+    <rect x="845" y="60" width="135" height="92" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="912" y="86" text-anchor="middle" font-weight="700" fill="#B91C1C">6 指纹</text>
+    <text x="912" y="110" text-anchor="middle" font-size="11" fill="#1A1F2E">版本 / 来源</text>
+    <text x="912" y="130" text-anchor="middle" font-size="11" fill="#5A6172">数据卡</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow20)">
+    <defs><marker id="arrow20" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="165" y1="106" x2="181" y2="106"/>
+    <line x1="330" y1="106" x2="346" y2="106"/>
+    <line x1="495" y1="106" x2="511" y2="106"/>
+    <line x1="660" y1="106" x2="676" y2="106"/>
+    <line x1="825" y1="106" x2="841" y2="106"/>
+  </g>
+  <text x="500" y="190" text-anchor="middle" font-size="12" fill="#1A1F2E">每一段都产出可检查的数字：去重率、PII 命中、benchmark 覆盖率、分片数、指纹。</text>
+  <text x="500" y="218" text-anchor="middle" font-size="11" fill="#B91C1C">没有记录的清洗 = 无法复现；换一台机器或换一次运行，结果就可能不同。</text>
+  <text x="500" y="252" text-anchor="middle" font-size="11" fill="#5A6172">顺序很重要：去重必须在划分训练/验证之前，否则验证集会被训练集污染。</text>
+</svg>
+<p class="figure-caption"><strong>图 20-1</strong> 数据流水线六段：规范化、去重、打散、落盘、分桶、指纹；每一段都要留下可检查的数字，才能复现和追责。</p>
+</div>
+
+
 ### 数据来源：先问能不能用
 
 预训练语料通常来自网页、书籍、代码、百科、论文和合成数据。第一件事不是下载，而是记录**来源、许可和用途**：
@@ -83,6 +129,41 @@ tokens = [tokenizer(r["text"]) for r in records]
 
 去重要在**划分训练/验证之前**做。先去重再划分，才能避免同一段内容同时出现在两侧；先去划分再去重，验证集会被训练集污染。去重率本身也是验收指标：如果网页语料去重率异常低，通常说明抓取或规范化出了问题。
 
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="去重与划分顺序对比：先去重再划分，验证集干净；先划分再去重，同一段内容可能同时出现在训练集和验证集，造成泄漏">
+  <title>顺序错了，验证集就会被污染</title>
+  <text x="230" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">正确：先去重，再划分</text>
+  <text x="670" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#B91C1C">错误：先划分，再去重</text>
+  <g font-size="11">
+    <rect x="40" y="52" width="360" height="50" rx="8" fill="#F0FDF4" stroke="#16A34A"/>
+    <text x="220" y="82" text-anchor="middle" fill="#166534">全量语料 → 精确/近似去重</text>
+    <rect x="40" y="120" width="170" height="50" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
+    <text x="125" y="150" text-anchor="middle" fill="#1D4ED8">训练集</text>
+    <rect x="230" y="120" width="170" height="50" rx="8" fill="#FFF7ED" stroke="#EA580C"/>
+    <text x="315" y="150" text-anchor="middle" fill="#C2410C">验证集</text>
+    <line x1="220" y1="102" x2="125" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="220" y1="102" x2="315" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <text x="220" y="196" text-anchor="middle" fill="#15803D">同一段内容只会在一边</text>
+    <rect x="480" y="52" width="360" height="50" rx="8" fill="#FEF2F2" stroke="#DC2626"/>
+    <text x="660" y="82" text-anchor="middle" fill="#991B1B">全量语料 → 先切训练/验证</text>
+    <rect x="480" y="120" width="170" height="50" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
+    <text x="565" y="150" text-anchor="middle" fill="#1D4ED8">训练集</text>
+    <rect x="670" y="120" width="170" height="50" rx="8" fill="#FFF7ED" stroke="#EA580C"/>
+    <text x="755" y="150" text-anchor="middle" fill="#C2410C">验证集</text>
+    <line x1="660" y1="102" x2="565" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="660" y1="102" x2="755" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <rect x="540" y="128" width="100" height="34" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="4 3"/>
+    <text x="590" y="150" text-anchor="middle" fill="#B91C1C">同一段副本</text>
+    <rect x="700" y="128" width="100" height="34" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="4 3"/>
+    <text x="750" y="150" text-anchor="middle" fill="#B91C1C">同一段副本</text>
+    <text x="660" y="196" text-anchor="middle" fill="#B91C1C">验证集泄漏：分数虚高</text>
+  </g>
+  <text x="450" y="240" text-anchor="middle" font-size="11" fill="#5A6172">先去重再划分，验证集才能代表“没见过的数据”；这个顺序比去重算法本身更容易被忽略。</text>
+</svg>
+<p class="figure-caption"><strong>图 20-2</strong> 去重与划分的顺序对比：先去重再划分，验证集干净；先划分再去重，同一段内容可能同时落在两侧，造成验证集泄漏和分数虚高。</p>
+</div>
+
+
 ### 去污染：benchmark 不能进训练集
 
 数据污染指测试题、答案或与测试题高度相似的文本出现在训练语料里。它会让榜单分数虚高，而且很难完全排除。最低限度要做：
@@ -96,7 +177,7 @@ tokens = [tokenizer(r["text"]) for r in records]
 <figure class="chart-figure" data-chart="data-quality-funnel" data-fallback="../diagrams/data-quality-funnel.svg">
   <div class="chart-stage" role="img" aria-label="动画柱状图：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；PII 命中 2 处，去重率 28.6%"></div>
   <noscript><img src="../diagrams/data-quality-funnel.svg" alt="动画柱状图：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；PII 命中 2 处，去重率 28.6%"></noscript>
-  <figcaption>图 20-1　三道门禁的通过量：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；去重率 28.6%，PII 命中 2 处，benchmark 5-gram 覆盖率最高 100%。这是最小合成实验，真实项目还要看数据规模与分布。</figcaption>
+  <figcaption>图 20-3　三道门禁的通过量：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；去重率 28.6%，PII 命中 2 处，benchmark 5-gram 覆盖率最高 100%。这是最小合成实验，真实项目还要看数据规模与分布。</figcaption>
 </figure>
 
 ### 配比与课程：不是越多越好

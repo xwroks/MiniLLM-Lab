@@ -13,7 +13,7 @@
 <body data-chapter="ch31">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -140,6 +140,43 @@ W_restored = (W_int8 - zero_point) * scale
 正常权重 0.3 / 0.39 ≈ 0.77 → round 成 1 → 反量化 0.39
 </code></pre>
 </div><p>正常值几乎全被压成 0 或 ±0.39，这一层基本废了。<strong>离群值撑大 scale，把所有正常值挤到格子边缘</strong>——这就是量化最核心的矛盾。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="离群值如何撑大 scale：per-tensor 时一个 +50 的离群值把正常权重挤到零点附近；per-channel 时离群值只影响自己的通道">
+  <title>离群值撑大 scale：为什么粒度能救回正常值</title>
+  <text x="225" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#B91C1C">per-tensor：一个离群值毁掉一层</text>
+  <text x="675" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">per-channel：离群值关进小房间</text>
+  <g font-size="11">
+    <text x="40" y="62" fill="#5A6172">权重分布</text>
+    <line x1="40" y1="80" x2="410" y2="80" stroke="#94A3B8" stroke-width="1.5"/>
+    <g fill="#3B82F6">
+      <circle cx="150" cy="80" r="4"/><circle cx="165" cy="80" r="4"/><circle cx="180" cy="80" r="4"/><circle cx="195" cy="80" r="4"/><circle cx="210" cy="80" r="4"/><circle cx="225" cy="80" r="4"/>
+    </g>
+    <circle cx="390" cy="80" r="5" fill="#DC2626"/>
+    <text x="330" y="62" fill="#B91C1C">+50 离群值</text>
+    <text x="190" y="104" text-anchor="middle" fill="#5A6172">正常值多在 ±0.5</text>
+    <text x="40" y="142" fill="#5A6172">量化格子</text>
+    <line x1="40" y1="160" x2="410" y2="160" stroke="#94A3B8" stroke-width="1.5"/>
+    <g stroke="#CBD5E1">
+      <line x1="150" y1="150" x2="150" y2="170"/><line x1="180" y1="150" x2="180" y2="170"/><line x1="210" y1="150" x2="210" y2="170"/><line x1="240" y1="150" x2="240" y2="170"/><line x1="270" y1="150" x2="270" y2="170"/><line x1="300" y1="150" x2="300" y2="170"/>
+    </g>
+    <text x="225" y="194" text-anchor="middle" fill="#B91C1C">正常值全被挤到 0 附近，分辨率丢光</text>
+    <text x="225" y="216" text-anchor="middle" fill="#5A6172">scale = 50 / 127 ≈ 0.39，格子太粗</text>
+    <text x="490" y="62" fill="#5A6172">按通道各算各的 scale</text>
+    <rect x="490" y="76" width="170" height="64" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
+    <text x="575" y="100" text-anchor="middle" fill="#1D4ED8">通道 A：正常值</text>
+    <text x="575" y="122" text-anchor="middle" fill="#15803D">scale 小，格子细</text>
+    <rect x="680" y="76" width="170" height="64" rx="8" fill="#FEF2F2" stroke="#DC2626"/>
+    <text x="765" y="100" text-anchor="middle" fill="#B91C1C">通道 B：含 +50</text>
+    <text x="765" y="122" text-anchor="middle" fill="#B91C1C">只影响自己</text>
+    <text x="670" y="170" text-anchor="middle" fill="#15803D">离群值不再撑大别人的 scale</text>
+    <text x="670" y="194" text-anchor="middle" fill="#5A6172">代价：每组多存一个 scale</text>
+    <text x="670" y="216" text-anchor="middle" fill="#5A6172">粒度越细，误差越小，但元数据越多</text>
+  </g>
+  <text x="450" y="262" text-anchor="middle" font-size="11" fill="#B91C1C">先看离群值，再选粒度：per-tensor 最省，per-channel / group-wise 更稳但要多存 scale。</text>
+  <text x="450" y="286" text-anchor="middle" font-size="11" fill="#5A6172">量化误差 = 舍入误差 + 截断误差；截断更危险，因为超出 ±max 的信息直接丢失。</text>
+</svg>
+<p class="figure-caption"><strong>图 35-1</strong> 离群值撑大 scale 的示意：per-tensor 时一个 +50 会把正常权重挤到 0 附近；per-channel/group-wise 把离群值关进自己的通道或分组，代价是多存 scale。</p>
+</div>
 <h3>粒度：把离群值关进小房间</h3>
 <ul>
 <li><strong>per-tensor</strong>：整个张量一个 scale，最简单，最怕离群值；</li>
@@ -246,7 +283,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <figure class="chart-figure" data-chart="quantize-grid" data-fallback="diagrams/quantize-grid.svg">
   <div class="chart-stage" role="img" aria-label="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></div>
   <noscript><img src="diagrams/quantize-grid.svg" alt="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></noscript>
-  <figcaption>图 35-1　量化格点：8bit 有 256 个可表示值（255 段间隔）、4bit 只有 16 个（15 段间隔）；离群值撑大 scale 后，普通权重被压进同一个格点。</figcaption>
+  <figcaption>图 35-2　量化格点：8bit 有 256 个可表示值（255 段间隔）、4bit 只有 16 个（15 段间隔）；离群值撑大 scale 后，普通权重被压进同一个格点。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">fp32_kib</th><td>32</td></tr></tbody></table></details></figure>
 <h4>交互演示：量化格点与离群值</h4>
 <p><a href="demos/quantize.html">打开量化格点演示 →</a></p>

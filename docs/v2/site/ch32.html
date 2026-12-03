@@ -13,7 +13,7 @@
 <body data-chapter="ch32">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -108,7 +108,7 @@
 </div>
 <h3>开场问题</h3>
 <p>把上下文窗口从 4K 扩到 128K，模型就能记住整本书吗？</p>
-<p>通常不能。长度翻 32 倍，带来的是三个独立的问题：位置编码没见过那么远的位置，注意力和 KV Cache 的成本按平方或线性爆炸，以及关键信息落在中间时被忽略。<strong>把 <code>max_seq_len</code> 调大只是第一步，而且是最便宜的一步。</strong></p>
+<p>通常不能。长度翻 32 倍，会带来三个独立问题。第一，位置编码没见过那么远的位置。第二，注意力和 KV Cache 的成本按平方或线性爆炸。第三，关键信息落在中间时被忽略。<strong>把 <code>max_seq_len</code> 调大只是第一步，而且是最便宜的一步。</strong></p>
 <h3>最小方案：三道关一起过</h3>
 <figure class="chart-figure" data-chart="sliding-window" data-fallback="diagrams/sliding-window.svg">
   <div class="chart-stage" role="img" aria-label="滑动窗口注意力"></div>
@@ -228,7 +228,7 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <li>记录“答对率 × 位置”的曲线，而不是一个总分；</li>
 <li>再换成多针、需要跨段推理的问题，单针测试会高估能力。</li>
 </ul>
-<p>lab 用一个简化的位置偏置模拟这个现象：针的语义相关度是 1.0，干扰段落是 0.9，但位置权重在中间只有 0.6，结果中间位置的针会被干扰段落挤掉。真实模型的原因更复杂，但结论一样：<strong>窗口大小是容量，有效召回才是能力。</strong> lab 不实现 RoPE scaling 或继续预训练，也不加载真实模型；它只把“位置、成本、信息”三类问题拆成可计算的量，方便你观察趋势。</p>
+<p>lab 用一个简化的位置偏置模拟这个现象。针的语义相关度是 1.0，干扰段落是 0.9，但位置权重在中间只有 0.6。结果中间位置的针会被干扰段落挤掉。真实模型的原因更复杂，但结论一样：<strong>窗口大小是容量，有效召回才是能力。</strong> lab 不实现 RoPE scaling 或继续预训练，也不加载真实模型。它只把“位置、成本、信息”三类问题拆成可计算的量，方便你观察趋势。</p>
 <p>如果要把上下文压进已有模型的容量，生产代码走的是消息裁剪（第 45 章），不是位置外推：裁剪会丢历史，但不会让模型突然学会 128K；要真正扩展有效窗口，仍需要位置方案、长文训练和评测一起做。</p>
 <h3>跑起来</h3>
 <div class="code-block">
@@ -266,7 +266,7 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <li><strong>位置偏置是 <code>(2x-1)²</code></strong>：在 0 和 1 处取最大值、在 0.5 处取最小值，用一个二次函数就能复现 U 形曲线。</li>
 </ul>
 <h2>总结</h2>
-<p>长上下文不是把窗口调大，而是三道关一起过：位置方案决定模型能不能解释远处 token，成本预算决定跑不跑得动，信息组织决定那几段关键内容会不会被淹没。工程上先用免训练的缩放方案探底，再用长文微调补能力，最后用多位置、多针的评测确认“真的用得上”，而不是只看“塞得进去”。</p>
+<p>长上下文不是把窗口调大，而是三道关一起过。位置方案决定模型能不能解释远处 token。成本预算决定跑不跑得动。信息组织决定那几段关键内容会不会被淹没。工程上先用免训练的缩放方案探底，再用长文微调补能力。最后用多位置、多针的评测确认“真的用得上”，而不是只看“塞得进去”。</p>
 <p>图 36-2 按 GiB 同单位比较；权重 13 GiB 按十进制约 14 GB，与第 35 章权重表的口径一致。</p>
 <figure class="chart-figure" data-chart="kv-cache-scaling" data-fallback="diagrams/kv-cache-scaling.svg">
   <div class="chart-stage" role="img" aria-label="KV Cache 显存随上下文长度线性增长，128K 时超过权重数倍"></div>

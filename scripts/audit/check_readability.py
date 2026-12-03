@@ -16,6 +16,7 @@ CONTENT = ROOT / "docs" / "v2" / "content"
 FENCED = re.compile(r"```.*?```", re.S)
 SVG = re.compile(r"<svg.*?</svg>", re.S)
 INLINE = re.compile(r"`[^`\n]+`")
+BLOCK = re.compile(r"</(?:p|li|div|h[1-6]|tr|td|th)>|<br\s*/?>", re.I)
 TAG = re.compile(r"<[^>]+>")
 SENT_SPLIT = re.compile(r"[。！？!?；;]")
 CJK = re.compile(r"[\u4e00-\u9fff]")
@@ -30,6 +31,7 @@ def clean(text: str) -> str:
     text = FENCED.sub("\n", text)
     text = SVG.sub("\n", text)
     text = INLINE.sub("", text)
+    text = BLOCK.sub("。", text)
     text = TAG.sub("", text)
     kept = []
     for line in text.splitlines():
@@ -40,12 +42,17 @@ def clean(text: str) -> str:
     return "\n".join(kept)
 
 
-def stats(text: str) -> tuple[int, float, int, float]:
+def sentences_of(text: str) -> list[str]:
     sentences = []
     for chunk in SENT_SPLIT.split(clean(text)):
         chunk = re.sub(r"\s+", "", chunk)
         if len(CJK.findall(chunk)) >= 4:
             sentences.append(chunk)
+    return sentences
+
+
+def stats(text: str) -> tuple[int, float, int, float]:
+    sentences = sentences_of(text)
     lengths = [len(re.sub(r"\s+", "", s)) for s in sentences]
     if not lengths:
         return 0, 0.0, 0, 0.0
@@ -61,6 +68,7 @@ def stats(text: str) -> tuple[int, float, int, float]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--details", action="store_true", help="列出所有超过 60 字的句子")
     args = parser.parse_args()
 
     rows = []
@@ -77,6 +85,12 @@ def main() -> int:
     print(f"\nALL\tsentences={sum(r[1] for r in rows)}\tavg={avg_all}\tlong_pct={long_all}")
     bad = [r[0] for r in rows if r[1] and (r[2] > 40 or r[4] > 20)]
     print("over_threshold:", ", ".join(bad) if bad else "none")
+    if args.details:
+        print("\nLONG SENTENCES (>60 chars)")
+        for path in sorted(CONTENT.glob("*.md")):
+            for sentence in sentences_of(body_of(path.read_text(encoding="utf-8"))):
+                if len(sentence) > 60:
+                    print(f"{path.name}\t{len(sentence)}\t{sentence}")
     if args.check and bad:
         return 1
     return 0

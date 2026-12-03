@@ -13,7 +13,7 @@
 <body data-chapter="ch37">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -172,8 +172,43 @@
 </code></pre>
 </div><p>读第 i 条只需 <code>seek</code> 到 <code>offsets[i]</code>，读 <code>offsets[i+1]-offsets[i]</code> 个 int32。
 磁盘只按<strong>有效 token</strong> 计：<code>int32</code> 每 token 4 字节，所以
-<code>input_ids</code> 文件大小 = 4 × token 总数（padding 不占空间，batch 阶段才按 batch 内最长补齐）。
-<code>{stage}_meta.json</code> 记下最长样本长度（<code>seq_len</code>）、配置上界（<code>configured_seq_len</code>）、
+<code>input_ids</code> 文件大小 = 4 × token 总数（padding 不占空间，batch 阶段才按 batch 内最长补齐）。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="变长 memmap 布局：input_ids.bin 连续存放 token，offsets.bin 记录每条样本的起止位置，读取时按偏移 seek">
+  <title>变长样本怎么存：一个大文件 + 一张偏移表</title>
+  <text x="450" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">memmap + offsets：读一条不用解析整个文件</text>
+  <text x="40" y="66" font-size="12" fill="#5A6172">input_ids.bin</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="40" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="80" y="102" fill="#1D4ED8">101</text>
+    <rect x="120" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="160" y="102" fill="#1D4ED8">102</text>
+    <rect x="200" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="240" y="102" fill="#1D4ED8">103</text>
+    <rect x="280" y="78" width="120" height="38" fill="#DCFCE7" stroke="#16A34A"/><text x="340" y="102" fill="#15803D">201 202</text>
+    <rect x="400" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="440" y="102" fill="#1D4ED8">104</text>
+    <rect x="480" y="78" width="120" height="38" fill="#FEF3C7" stroke="#D97706"/><text x="540" y="102" fill="#B45309">301 302</text>
+    <rect x="600" y="78" width="160" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="680" y="102" fill="#1D4ED8">105 106 107</text>
+  </g>
+  <text x="40" y="146" font-size="12" fill="#5A6172">offsets.bin</text>
+  <g font-size="11" text-anchor="middle">
+    <text x="80" y="170" fill="#334155">0</text>
+    <text x="200" y="170" fill="#334155">3</text>
+    <text x="360" y="170" fill="#334155">5</text>
+    <text x="500" y="170" fill="#334155">6</text>
+    <text x="660" y="170" fill="#334155">9</text>
+  </g>
+  <g stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 3">
+    <line x1="80" y1="158" x2="80" y2="120"/>
+    <line x1="200" y1="158" x2="200" y2="120"/>
+    <line x1="360" y1="158" x2="360" y2="120"/>
+    <line x1="500" y1="158" x2="500" y2="120"/>
+    <line x1="660" y1="158" x2="660" y2="120"/>
+  </g>
+  <text x="450" y="210" text-anchor="middle" font-size="12" fill="#1A1F2E">第 i 条 = input_ids[offsets[i] : offsets[i+1]]</text>
+  <text x="450" y="236" text-anchor="middle" font-size="11" fill="#5A6172">长度 = offsets[i+1] − offsets[i]；不用扫全文件，也不用为 padding 存字节。</text>
+  <text x="450" y="264" text-anchor="middle" font-size="11" fill="#B91C1C">磁盘只按有效 token 计：input_ids 文件约 4 × token 总数；padding 在 batch 阶段才发生。</text>
+</svg>
+<p class="figure-caption"><strong>图 41-1</strong> 变长样本的 memmap 布局：一个连续的 input_ids 文件加一张 offsets 偏移表；读第 i 条只需按 offsets 定位，不用解析整个文件，也不为 padding 占磁盘。</p>
+</div>
+<p><code>{stage}_meta.json</code> 记下最长样本长度（<code>seq_len</code>）、配置上界（<code>configured_seq_len</code>）、
 tokenizer 指纹与文件清单，换数据或换分词器都能被发现。
 checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code> 与 <code>{stage}_val_indices.bin</code>：
 重跑 prepare、换划分都会变；它不校验 <code>{stage}_input_ids.bin</code> 的字节。
@@ -247,7 +282,7 @@ manifest 与指纹保证“换了数据”这件事无法悄悄发生。每一�
 <figure class="chart-figure" data-chart="design-ragged-layout" data-fallback="diagrams/design-ragged-layout.svg">
   <div class="chart-stage" role="img" aria-label="变长 memmap 与 offsets：token 首尾相接平铺，offsets 记录每条区间，文件只按有效 token 占空间"></div>
   <noscript><img src="diagrams/design-ragged-layout.svg" alt="变长 memmap 与 offsets：token 首尾相接平铺，offsets 记录每条区间，文件只按有效 token 占空间"></noscript>
-  <figcaption>图 41-1　变长布局：token 首尾相接平铺，offsets 记录每条的起止——没有 padding，文件大小 = 4 × 有效 token 数。</figcaption>
+  <figcaption>图 41-2　变长布局：token 首尾相接平铺，offsets 记录每条的起止——没有 padding，文件大小 = 4 × 有效 token 数。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">bucket_ratio</th><td>0.0515</td></tr><tr><th scope="row">flat_tokens</th><td>7717</td></tr><tr><th scope="row">max_len</th><td>125</td></tr><tr><th scope="row">min_len</th><td>6</td></tr><tr><th scope="row">random_ratio</th><td>0.405653</td></tr><tr><th scope="row">records</th><td>120</td></tr><tr><th scope="row">seq_batch</th><td>8</td></tr></tbody></table><table><caption>offsets</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>8</td></tr><tr><td>8</td><td>54</td></tr><tr><td>54</td><td>118</td></tr><tr><td>118</td><td>159</td></tr><tr><td>159</td><td>235</td></tr><tr><td>235</td><td>328</td></tr><tr><td>328</td><td>439</td></tr><tr><td>439</td><td>517</td></tr><tr><td>517</td><td>634</td></tr><tr><td>634</td><td>679</td></tr><tr><td>679</td><td>688</td></tr><tr><td>688</td><td>806</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>

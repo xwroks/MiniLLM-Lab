@@ -13,7 +13,7 @@
 <body data-chapter="ch38">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.13 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.14 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -142,6 +142,35 @@
 </tr>
 </tbody>
 </table>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一次参数更新的七步：清零梯度、前向、算损失、反向、裁剪、更新、再清零；下方标出漏掉关键步骤的症状">
+  <title>七步不是仪式：漏一步，曲线就会变形</title>
+  <text x="500" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">一次参数更新：七步闭环</text>
+  <g font-size="11" text-anchor="middle">
+    <circle cx="80" cy="100" r="34" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/><text x="80" y="96" fill="#1D4ED8">1</text><text x="80" y="113" font-size="9" fill="#1D4ED8">zero_grad</text>
+    <circle cx="220" cy="100" r="34" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/><text x="220" y="96" fill="#0E7490">2</text><text x="220" y="113" font-size="9" fill="#0E7490">forward</text>
+    <circle cx="360" cy="100" r="34" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/><text x="360" y="96" fill="#6D28D9">3</text><text x="360" y="113" font-size="9" fill="#6D28D9">loss</text>
+    <circle cx="500" cy="100" r="34" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><text x="500" y="96" fill="#C2410C">4</text><text x="500" y="113" font-size="9" fill="#C2410C">backward</text>
+    <circle cx="640" cy="100" r="34" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/><text x="640" y="96" fill="#B91C1C">5</text><text x="640" y="113" font-size="9" fill="#B91C1C">clip</text>
+    <circle cx="780" cy="100" r="34" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/><text x="780" y="96" fill="#15803D">6</text><text x="780" y="113" font-size="9" fill="#15803D">step</text>
+    <circle cx="920" cy="100" r="34" fill="#F8FAFC" stroke="#64748B" stroke-width="2"/><text x="920" y="96" fill="#334155">7</text><text x="920" y="113" font-size="9" fill="#334155">zero_grad</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow42b)">
+    <defs><marker id="arrow42b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="114" y1="100" x2="182" y2="100"/>
+    <line x1="254" y1="100" x2="322" y2="100"/>
+    <line x1="394" y1="100" x2="462" y2="100"/>
+    <line x1="534" y1="100" x2="602" y2="100"/>
+    <line x1="674" y1="100" x2="742" y2="100"/>
+    <line x1="814" y1="100" x2="882" y2="100"/>
+  </g>
+  <text x="500" y="168" text-anchor="middle" font-size="12" fill="#B91C1C">漏 zero_grad → 梯度累加、学习率越走越大；漏 clip → 偶发大梯度把参数打飞。</text>
+  <text x="500" y="192" text-anchor="middle" font-size="12" fill="#B91C1C">漏 scheduler.step → 后期在最优点附近震荡；漏 backward → loss 一条直线。</text>
+  <text x="500" y="226" text-anchor="middle" font-size="11" fill="#5A6172">累积时 loss 要除以累积步数；warmup 从 step+1 开始；fp16 先 unscale 再裁剪。</text>
+  <text x="500" y="250" text-anchor="middle" font-size="11" fill="#5A6172">这七步是“一次更新”的最小闭环，不是可省略的仪式。</text>
+</svg>
+<p class="figure-caption"><strong>图 42-1</strong> 一次参数更新的七步闭环：zero_grad → forward → loss → backward → clip → step → zero_grad；下方标出漏掉关键步骤的典型症状。</p>
+</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/design-training.svg" alt="训练内核：训练循环" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
 <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">训练内核：前向 → loss → 反向 → 更新，边界都在圈上</figcaption>
@@ -214,7 +243,7 @@ warmup 末到 <code>base_lr</code>、末尾到 10%；另一次独立的全批 <c
 <figure class="chart-figure" data-chart="design-lr-warmup" data-fallback="diagrams/design-lr-warmup.svg">
   <div class="chart-stage" role="img" aria-label="warmup 第一次更新 lr=0.001（不是 0），以及梯度累积与整批梯度等价"></div>
   <noscript><img src="diagrams/design-lr-warmup.svg" alt="warmup 第一次更新 lr=0.001（不是 0），以及梯度累积与整批梯度等价"></noscript>
-  <figcaption>图 42-1　warmup 与 cosine 调度：前 10 个更新步从 0.001 线性升到 0.01，之后按 cosine 缓慢下降——第一次更新是 0.001，不是 0（<code>step=0</code> 才是陷阱二里的 0）。</figcaption>
+  <figcaption>图 42-2　warmup 与 cosine 调度：前 10 个更新步从 0.001 线性升到 0.01，之后按 cosine 缓慢下降——第一次更新是 0.001，不是 0（<code>step=0</code> 才是陷阱二里的 0）。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">accum</th><td>2</td></tr><tr><th scope="row">base_lr</th><td>0.01</td></tr><tr><th scope="row">grad_diff</th><td>4.76837e-07</td></tr><tr><th scope="row">total</th><td>40</td></tr><tr><th scope="row">warmup</th><td>10</td></tr></tbody></table><table><caption>lr_curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>1</td><td>0.001</td></tr><tr><td>2</td><td>0.002</td></tr><tr><td>3</td><td>0.003</td></tr><tr><td>4</td><td>0.004</td></tr><tr><td>5</td><td>0.005</td></tr><tr><td>6</td><td>0.006</td></tr><tr><td>7</td><td>0.007</td></tr><tr><td>8</td><td>0.008</td></tr><tr><td>9</td><td>0.009</td></tr><tr><td>10</td><td>0.01</td></tr><tr><td>11</td><td>0.00997535</td></tr><tr><td>12</td><td>0.00990166</td></tr><tr><td>13</td><td>0.00977975</td></tr><tr><td>14</td><td>0.00961095</td></tr><tr><td>15</td><td>0.00939711</td></tr><tr><td>16</td><td>0.00914058</td></tr><tr><td>17</td><td>0.00884415</td></tr><tr><td>18</td><td>0.00851109</td></tr><tr><td>19</td><td>0.00814503</td></tr><tr><td>20</td><td>0.00775</td></tr><tr><td>21</td><td>0.00733031</td></tr><tr><td>22</td><td>0.00689058</td></tr><tr><td>23</td><td>0.0064356</td></tr><tr><td>24</td><td>0.00597038</td></tr><tr><td>25</td><td>0.0055</td></tr><tr><td>26</td><td>0.00502962</td></tr><tr><td>27</td><td>0.0045644</td></tr><tr><td>28</td><td>0.00410942</td></tr><tr><td>29</td><td>0.00366969</td></tr><tr><td>30</td><td>0.00325</td></tr><tr><td>31</td><td>0.00285497</td></tr><tr><td>32</td><td>0.00248891</td></tr><tr><td>33</td><td>0.00215585</td></tr><tr><td>34</td><td>0.00185942</td></tr><tr><td>35</td><td>0.00160289</td></tr><tr><td>36</td><td>0.00138905</td></tr><tr><td>37</td><td>0.00122025</td></tr><tr><td>38</td><td>0.00109834</td></tr><tr><td>39</td><td>0.00102465</td></tr><tr><td>40</td><td>0.001</td></tr></tbody></table></details></figure>
 <h2>常见错误</h2>
 <ul>

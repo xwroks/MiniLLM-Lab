@@ -52,6 +52,42 @@ ids = [vocab[ch] for ch in tokens]
 
 主流 tokenizer 用子词（subword）算法。以 BPE 为例，它从字符或字节开始，反复把语料中最高频的相邻片段合并成新 token：常见片段（如「的」「ing」「http」）会逐步长成一个 token，罕见词则退回更小的子词，所以词表不必为每个整词预留位置。字节级 BPE 还能保证任何 UTF-8 文本都可由 token 拼回，不会出现未知字符。
 
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BPE 合并过程示意：先按字符切分，再反复把高频相邻片段合并，今天天气真好可以由更少的 token 表示">
+  <title>BPE 不是按字切：高频片段会长成一个 token</title>
+  <text x="450" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">BPE 合并过程（示意）：从字符开始，逐轮合并高频相邻片段</text>
+  <g font-size="12">
+    <text x="30" y="62" fill="#5A6172">第 0 轮</text>
+    <g fill="#1A1F2E">
+      <rect x="120" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="140" y="66" text-anchor="middle">今</text>
+      <rect x="168" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="188" y="66" text-anchor="middle">天</text>
+      <rect x="216" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="236" y="66" text-anchor="middle">天</text>
+      <rect x="264" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="284" y="66" text-anchor="middle">气</text>
+      <rect x="312" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="332" y="66" text-anchor="middle">真</text>
+      <rect x="360" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="380" y="66" text-anchor="middle">好</text>
+    </g>
+    <text x="30" y="124" fill="#5A6172">第 1 轮</text>
+    <g>
+      <rect x="120" y="107" width="88" height="32" rx="5" fill="#DBEAFE" stroke="#3B82F6"/><text x="164" y="128" text-anchor="middle" fill="#1D4ED8">今天</text>
+      <rect x="216" y="107" width="88" height="32" rx="5" fill="#DBEAFE" stroke="#3B82F6"/><text x="260" y="128" text-anchor="middle" fill="#1D4ED8">天气</text>
+      <rect x="312" y="107" width="88" height="32" rx="5" fill="#DBEAFE" stroke="#3B82F6"/><text x="356" y="128" text-anchor="middle" fill="#1D4ED8">真好</text>
+    </g>
+    <text x="30" y="186" fill="#5A6172">第 2 轮</text>
+    <g>
+      <rect x="120" y="169" width="184" height="32" rx="5" fill="#DDD6FE" stroke="#7C3AED"/><text x="212" y="190" text-anchor="middle" fill="#6D28D9">今天天气</text>
+      <rect x="312" y="169" width="88" height="32" rx="5" fill="#DDD6FE" stroke="#7C3AED"/><text x="356" y="190" text-anchor="middle" fill="#6D28D9">真好</text>
+    </g>
+    <text x="430" y="190" font-size="11" fill="#5A6172">常见组合逐步变成更长的 token</text>
+    <text x="30" y="250" fill="#5A6172">结果</text>
+    <rect x="120" y="230" width="280" height="34" rx="5" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="260" y="252" text-anchor="middle" fill="#15803D">今天天气 / 真好：2 个 token</text>
+    <text x="430" y="252" font-size="11" fill="#5A6172">罕见词则保留更小的片段，词表不必为每个整词留位置</text>
+  </g>
+</svg>
+<p class="figure-caption"><strong>图 11-1</strong> BPE 合并示意：从字符开始，反复合并高频相邻片段；常见组合逐步变成一个 token，罕见词退回更小子词。图中切分只用于讲原理，不是某个真实 tokenizer 的词表。</p>
+</div>
+
+
 词表大小是取舍：词表越大，单 token 携带的信息越多、序列越短，但 embedding 和输出层参数更多；词表太小，序列变长，注意力和上下文成本上升。合并规则如何训练、编码时如何按规则应用，以及项目 tokenizer 的真实配置，放到第 18 章展开。
 
 ### 从 token 到 id
@@ -62,6 +98,36 @@ tokenizer 做两件事：
 - **解码**：整数 id → token 序列 → 文本。
 
 同一句话在不同 tokenizer 下 token 数可能差很多，这叫 **fertility**。中文、代码、数学符号的 fertility 差异尤其明显。模型训练和推理必须使用同一个 tokenizer；换 tokenizer 等于换了一套输入编码，旧的 checkpoint 不能直接复用。
+
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="文本到模型输入的链路：文本切成 token，token 查词表变成整数 id，id 再查 embedding 表变成向量">
+  <title>文本 → token → id → 向量：模型只认整数和向量</title>
+  <g font-size="12">
+    <rect x="30" y="70" width="180" height="70" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="120" y="98" text-anchor="middle" font-weight="700" fill="#1D4ED8">文本</text>
+    <text x="120" y="120" text-anchor="middle" font-size="11" fill="#5A6172">“今天天气真好”</text>
+    <rect x="250" y="70" width="180" height="70" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="340" y="98" text-anchor="middle" font-weight="700" fill="#0E7490">token 序列</text>
+    <text x="340" y="120" text-anchor="middle" font-size="11" fill="#5A6172">今 / 天 / 天气 / 真 / 好</text>
+    <rect x="470" y="70" width="180" height="70" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="560" y="98" text-anchor="middle" font-weight="700" fill="#6D28D9">整数 id</text>
+    <text x="560" y="120" text-anchor="middle" font-size="11" fill="#5A6172">[101, 102, 8731, 105, 106]</text>
+    <rect x="690" y="70" width="180" height="70" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="780" y="98" text-anchor="middle" font-weight="700" fill="#15803D">向量</text>
+    <text x="780" y="120" text-anchor="middle" font-size="11" fill="#5A6172">每行查 embedding 表</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow11)">
+    <defs><marker id="arrow11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="210" y1="105" x2="246" y2="105"/>
+    <line x1="430" y1="105" x2="466" y2="105"/>
+    <line x1="650" y1="105" x2="686" y2="105"/>
+  </g>
+  <text x="450" y="180" text-anchor="middle" font-size="12" fill="#1A1F2E">编码：文本 → token → id；解码：id → token → 文本</text>
+  <text x="450" y="204" text-anchor="middle" font-size="11" fill="#B91C1C">换 tokenizer = 换词表和切分，旧 checkpoint 的 id 与向量全部对不上。</text>
+</svg>
+<p class="figure-caption"><strong>图 11-2</strong> 文本→token→id→向量的完整链路：tokenizer 负责前两步，embedding 表负责最后一步；训练与推理必须共用同一套 tokenizer 和 id 空间。</p>
+</div>
+
 
 ### 特殊 token 与角色边界
 
@@ -80,7 +146,7 @@ tokenizer 做两件事：
 <figure class="chart-figure" data-chart="token-budget" data-fallback="../diagrams/token-budget.svg">
   <div class="chart-stage" role="img" aria-label="动画柱状图：1000 字文档在 0.5 到 1.2 token 每字四种切分下 token 数从 500 增到 1200，8K 窗口容量从 16 篇降到 6 篇"></div>
   <noscript><img src="../diagrams/token-budget.svg" alt="动画柱状图：1000 字文档在 0.5 到 1.2 token 每字四种切分下 token 数从 500 增到 1200，8K 窗口容量从 16 篇降到 6 篇"></noscript>
-  <figcaption>图 11-1　动画按切分从粗到细（0.5→1.2 token/字）依次标出：同样 1000 字，token 数从 500 增到 1200，8K 窗口能放的篇数从 16 降到 6。0.5–0.7 来自本章三句实测（0.45–0.71 token/字），1.0–1.2 是代码与罕见符号的保守估计；实际值以手里的 tokenizer 为准。</figcaption>
+  <figcaption>图 11-3　动画按切分从粗到细（0.5→1.2 token/字）依次标出：同样 1000 字，token 数从 500 增到 1200，8K 窗口能放的篇数从 16 降到 6。0.5–0.7 来自本章三句实测（0.45–0.71 token/字），1.0–1.2 是代码与罕见符号的保守估计；实际值以手里的 tokenizer 为准。</figcaption>
 </figure>
 
 ### 和后续章节的关系
