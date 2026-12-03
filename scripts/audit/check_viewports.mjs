@@ -278,7 +278,7 @@ async function main() {
         if (check.overflow) {
           failures.push({ width, page, scrollWidth: check.scrollWidth, offenders: check.offenders });
         }
-        if (wantShots && ["index.html", "ch1.html", "ch2.html", "ch3.html"].includes(page)) {
+        if (wantShots && ["index.html", "ch0.html", "ch1.html", "ch2.html", "ch3.html"].includes(page)) {
           await capture(client, sessionId, path.join(SHOT_DIR, `${width}-${page.replace(/\.html$/, "")}.png`));
         }
       }

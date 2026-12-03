@@ -40,6 +40,13 @@
   height: auto;
 }
 
+/* 家族树：桌面用横向树，手机用纵向树，避免整图缩小后文字不可读 */
+.figure > svg.family-tree-narrow { display: none; }
+@media (max-width: 620px) {
+  .figure > svg.family-tree-wide { display: none; }
+  .figure > svg.family-tree-narrow { display: block; }
+}
+
 .figure > svg line,
 .figure > svg path {
   stroke-linecap: round;
