@@ -41,7 +41,7 @@ def test_module_map_is_up_to_date():
     )
     labels = set(re.findall(r"\| (\d+) · ", committed))
     assert labels, "模块地图没有章节编号"
-    assert all(int(label) <= 48 for label in labels), f"模块地图出现越界章号: {labels}"
+    assert all(int(label) <= 49 for label in labels), f"模块地图出现越界章号: {labels}"
     assert "12B" not in committed and "10B" not in committed and "17B" not in committed
 
 

@@ -1,7 +1,7 @@
 ---
 id: ch4
 order: 4
-number: '04'
+number: '05'
 section: 数学基础
 title: 梯度与梯度下降
 subtitle: 蒙眼下山，怎样找到最低点
@@ -114,7 +114,7 @@ format: markdown---
   <text x="479" y="390" text-anchor="end" font-size="12" fill="#1D4ED8">第 3 步 x = 0.648</text>
   <text x="408" y="432" text-anchor="end" font-size="12" fill="#15803D">第 10 步：x ≈ 0.018，接近 0</text>
 </svg>
-          <p class="figure-caption"><strong>图 4-1</strong> 梯度下降在 y=x² 上的实际轨迹：图中取 lr=0.2、10 步；橙黄亮段沿轨迹从起点移向最低点，帮助读者看下降方向；开启“减少动态效果”时动画关闭，轨迹保持静态显示。正文手算例取 lr=0.1，更新式相同，只是步长不同。</p>
+          <p class="figure-caption"><strong>图 5-1</strong> 梯度下降在 y=x² 上的实际轨迹：图中取 lr=0.2、10 步；橙黄亮段沿轨迹从起点移向最低点，帮助读者看下降方向；开启“减少动态效果”时动画关闭，轨迹保持静态显示。正文手算例取 lr=0.1，更新式相同，只是步长不同。</p>
         </div>
         
 ### 开场问题
@@ -191,7 +191,7 @@ format: markdown---
 ### 真实模型中的梯度下降
 
         
-真实模型有几百万个参数，流程是：前向传播算 loss → 反向传播算每个参数的梯度（见 <a href="ch9.html">第 9 章 反向传播</a>）→ 优化器更新参数。你不需要手算梯度，PyTorch 的 `backward()` 会自动算好。
+真实模型有几百万个参数，流程是：前向传播算 loss → 反向传播算每个参数的梯度（见 <a href="ch9.html">第 10 章 反向传播</a>）→ 优化器更新参数。你不需要手算梯度，PyTorch 的 `backward()` 会自动算好。
 
         
 ## 本章知识卡
@@ -200,7 +200,7 @@ format: markdown---
 
 - **问题**：斜率、差商、梯度怎么连起来？
 - **30 秒直觉**：斜率是山坡陡不陡，梯度是告诉你往哪边爬最陡。
-- **看图**：图 4-1。先找输入、输出和结论，再读图注。
+- **看图**：图 5-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：对 y=x² 在 x=1 附近取 1 和 1.1，算差商 (1.21−1)/0.1。
 - **一句话定义**：差商是两点间平均斜率，梯度是多变量函数上升最快的方向。
 - **常见误会**：忘记 `zero_grad()`。
@@ -210,7 +210,7 @@ format: markdown---
 
 - **问题**：学习率太大或太小会怎样？
 - **30 秒直觉**：下山步子太大容易跨过山谷，太小又走到天黑。
-- **看图**：图 4-2。先找输入、输出和结论，再读图注。
+- **看图**：图 5-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：用 0.001、0.1、1.0 三档各走三步，画轨迹比较。
 - **一句话定义**：学习率控制每次沿梯度走多远，需要在不震荡和不拖慢之间取平衡。
 - **常见误会**：把学习率当成「越大越快」。
@@ -220,7 +220,7 @@ format: markdown---
 
 - **问题**：一次梯度下降有哪三步？
 - **30 秒直觉**：看路、迈步、再看路，循环往复。
-- **看图**：图 4-3。先找输入、输出和结论，再读图注。
+- **看图**：图 5-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：从 w=0.5 开始，梯度 0.4，学习率 0.1，算更新后的 w。
 - **一句话定义**：算梯度、按学习率更新参数、重新算损失，三步一轮。
 - **常见误会**：梯度方向搞反。
@@ -271,7 +271,7 @@ x.grad.zero_()  # 清空梯度，避免下一步累加
 <figure class="chart-figure" data-chart="gradient-descent" data-fallback="../diagrams/gradient-descent.svg">
   <div class="chart-stage" role="img" aria-label="梯度下降动画"></div>
   <noscript><img src="../diagrams/gradient-descent.svg" alt="梯度下降动画"></noscript>
-  <figcaption>图 4-2　同一个起点 x=3：lr=0.05 十步后 x≈1.05、下降缓慢，lr=0.2 稳定收敛，lr=0.9 在谷底两侧来回跳。</figcaption>
+  <figcaption>图 5-2　同一个起点 x=3：lr=0.05 十步后 x≈1.05、下降缓慢，lr=0.2 稳定收敛，lr=0.9 在谷底两侧来回跳。</figcaption>
 </figure>
         
 [打开梯度下降演示 →](../site/demos/gradient.html)
@@ -288,7 +288,7 @@ uv run python labs/22_optimizers.py
 <figure class="chart-figure" data-chart="optimizer-comparison" data-fallback="../diagrams/optimizer-comparison.svg">
   <div class="chart-stage" role="img" aria-label="狭长山谷上 SGD、Momentum、Adam 三条优化轨迹的三维对比"></div>
   <noscript><img src="../diagrams/optimizer-comparison.svg" alt="同一个起点，三种走法：SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比"></noscript>
-  <figcaption>图 4-3　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。Momentum 在陡峭方向来回过冲，SGD 稳定下降，Adam 自适应步长收敛最快。</figcaption>
+  <figcaption>图 5-3　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。Momentum 在陡峭方向来回过冲，SGD 稳定下降，Adam 自适应步长收敛最快。</figcaption>
 </figure>
         
 ## 常见错误

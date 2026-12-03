@@ -1,4 +1,4 @@
-/* 图 5-1　分数 → 概率 → 交叉熵（2D）。
+/* 图 6-1　分数 → 概率 → 交叉熵（2D）。
    数据来自 labs/18_softmax.py 的 chart_data()：同一组 logits 的 softmax 输出。
    教学点：softmax 把 logits 压成和为 1 的概率；交叉熵只看正确那一类的概率。 */
 (function () {

@@ -1,4 +1,4 @@
-/* 图 36-2　KV Cache 随上下文长度增长（2D）。
+/* 图 37-2　KV Cache 随上下文长度增长（2D）。
    数据来自 labs/29_long_context.py 的 chart_data()：同一个 kv_cache_bytes。
    教学点：32 层 / 32 头 / head_dim 128 的模型，权重 13 GiB；上下文到 128K 时 KV Cache 约 64 GiB——是权重的 4.92 倍。 */
 (function () {

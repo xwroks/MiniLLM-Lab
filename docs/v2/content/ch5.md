@@ -1,7 +1,7 @@
 ---
 id: ch5
 order: 5
-number: '05'
+number: '06'
 section: 数学基础
 title: 概率与交叉熵
 subtitle: 模型输出为什么能当概率
@@ -41,7 +41,7 @@ format: markdown---
 <figure class="chart-figure" data-chart="softmax-crossentropy" data-fallback="../diagrams/softmax-crossentropy.svg">
   <div class="chart-stage" role="img" aria-label="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></div>
   <noscript><img src="../diagrams/softmax-crossentropy.svg" alt="分数经 Softmax 变成概率，再取正确答案的概率算交叉熵损失"></noscript>
-  <figcaption>图 5-1　logits 经 softmax 变成和为 1 的概率，再取正确类的概率算交叉熵 −log p：0.6381 对应 0.4493 的损失。本图用 labs/18_softmax.py 的四词 logits=[2.0, 1.0, 0.1, −1.0] 演示；下方代码精读用 labs/04_probability.py 的另一组五词 logits，数字不同但计算方式相同。</figcaption>
+  <figcaption>图 6-1　logits 经 softmax 变成和为 1 的概率，再取正确类的概率算交叉熵 −log p：0.6381 对应 0.4493 的损失。本图用 labs/18_softmax.py 的四词 logits=[2.0, 1.0, 0.1, −1.0] 演示；下方代码精读用 labs/04_probability.py 的另一组五词 logits，数字不同但计算方式相同。</figcaption>
 </figure>
         
 ### 开场问题
@@ -116,7 +116,7 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 
 - **问题**：softmax 怎么把分数变成概率？
 - **30 秒直觉**：像把三个选手的原始得分换成支持率，总分固定为 100%。
-- **看图**：图 5-1。先找输入、输出和结论，再读图注。
+- **看图**：图 6-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：对分数 (2,1,0) 算 e²、e¹、e⁰，再各自除以总和。
 - **一句话定义**：softmax 先取指数，再除以所有指数之和，输出非负且总和为 1。
 - **常见误会**：手写 softmax 时忘了先减去最大值。
@@ -126,7 +126,7 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 
 - **问题**：log 为什么像“惊讶刻度”？
 - **30 秒直觉**：概率 1 不惊讶，概率 0.01 很惊讶；log 把很小的概率放大成很大的负数。
-- **看图**：图 5-2。先找输入、输出和结论，再读图注。
+- **看图**：图 6-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：算 −ln(0.5)=0.693 和 −ln(0.1)=2.303，比较惊讶程度。
 - **一句话定义**：log 把乘法关系变成加法关系，概率越接近 0，负 log 越大。
 - **常见误会**：把 softmax 输出当绝对信心。
@@ -136,7 +136,7 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 
 - **问题**：交叉熵在惩罚什么？
 - **30 秒直觉**：正确答案给的概率越低，罚得越重，而且不是线性加重。
-- **看图**：图 5-1。先找输入、输出和结论，再读图注。
+- **看图**：图 6-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：正确类概率 0.9 时 loss 0.105，0.1 时 loss 2.303，比较差距。
 - **一句话定义**：交叉熵等于正确类别负 log 概率，衡量预测分布与真实分布的差距。
 - **常见误会**：标签形式用错。
@@ -192,7 +192,7 @@ uv run python labs/18_softmax.py
 <figure class="chart-figure" data-chart="softmax-temperature" data-fallback="../diagrams/softmax-temperature.svg">
   <div class="chart-stage" role="img" aria-label="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></div>
   <noscript><img src="../diagrams/softmax-temperature.svg" alt="温度 T 对 softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></noscript>
-  <figcaption>图 5-2　温度对分布的影响：T=0.1 几乎全押最高分（熵 0.0005），T=2.0 被拉平（熵 1.2495，上限 1.3863）。</figcaption>
+  <figcaption>图 6-2　温度对分布的影响：T=0.1 几乎全押最高分（熵 0.0005），T=2.0 被拉平（熵 1.2495，上限 1.3863）。</figcaption>
 </figure>
 
 ## 常见错误

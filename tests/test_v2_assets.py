@@ -27,14 +27,14 @@ def test_v2_diagrams_follow_shared_sources_except_learning_map():
             text = target.read_text(encoding="utf-8")
             assert "49 章学习路线" in text
             for label in (
-                "语言模型演进 · 11–15",
-                "Transformer 与分词 · 16–19",
-                "训练与推理 · 20–27",
-                "全景与前沿 · 28–29",
-                "评估与扩展 · 30–34",
-                "工程与项目 · 35–37",
-                "MiniLLM-Lab设计与实现 · 38–47",
-                "基础补强 48",
+                "语言模型演进 · 12–16",
+                "Transformer 与分词 · 17–20",
+                "训练与推理 · 21–28",
+                "全景与前沿 · 29–30",
+                "评估与扩展 · 31–35",
+                "工程与项目 · 36–38",
+                "MiniLLM-Lab设计与实现 · 39–48",
+                "基础补强 49",
             ):
                 assert label in text, f"V2 学习路线图未同步章节序号: {label}"
             assert "prefers-reduced-motion" in text

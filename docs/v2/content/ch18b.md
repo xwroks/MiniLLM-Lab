@@ -1,7 +1,7 @@
 ---
 id: ch18b
 order: 22
-number: '22'
+number: '23'
 section: 训练与推理
 title: 规模定律
 subtitle: 参数、数据与算力怎么配
@@ -83,7 +83,7 @@ D ≈ 20N
   <text x="486" y="176" font-size="11" fill="#5A6172">不是唯一答案，要在自己的数据上消融</text>
   <text x="465" y="296" text-anchor="middle" font-size="11" fill="#B91C1C">只堆参数、不补 token，会“欠训练”；只堆 token、参数太小，容量又不够。</text>
 </svg>
-<p class="figure-caption"><strong>图 22-1</strong> 固定算力下的参数—token 权衡：C ≈ 6ND 是一条等算力曲线，参数量增加时 token 数必须减少；D ≈ 20N 是训练算力最优的起点，不是推理成本最优。</p>
+<p class="figure-caption"><strong>图 23-1</strong> 固定算力下的参数—token 权衡：C ≈ 6ND 是一条等算力曲线，参数量增加时 token 数必须减少；D ≈ 20N 是训练算力最优的起点，不是推理成本最优。</p>
 </div>
 
 
@@ -123,7 +123,7 @@ D ≈ 20N
   </g>
   <text x="450" y="232" text-anchor="middle" font-size="11" fill="#15803D">实际配比要在自己的数据、架构和硬件上做小规模消融，不要照搬 20 token/param。</text>
 </svg>
-<p class="figure-caption"><strong>图 22-2</strong> 三档算力预算的数量级：C 从 1e18 到 1e22 放大一万倍，N 与 D 各放大一百倍；相邻两档算力差 100 倍时，N 与 D 各增 10 倍。</p>
+<p class="figure-caption"><strong>图 23-2</strong> 三档算力预算的数量级：C 从 1e18 到 1e22 放大一万倍，N 与 D 各放大一百倍；相邻两档算力差 100 倍时，N 与 D 各增 10 倍。</p>
 </div>
 
 
@@ -134,7 +134,7 @@ D ≈ 20N
 <figure class="chart-figure" data-chart="scaling-budget" data-fallback="../diagrams/scaling-budget.svg">
   <div class="chart-stage" role="img" aria-label="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 token 预算各 1、10、100 倍，tokens per param 保持 20"></div>
   <noscript><img src="../diagrams/scaling-budget.svg" alt="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 token 预算各 1、10、100 倍，tokens per param 保持 20"></noscript>
-  <figcaption>图 22-3　三档算力预算的参数量：相邻两档算力相差 100 倍时，参数与 token 各增 10 倍；从 1e18 到 1e22 共一万倍算力，参数与 token 各增 100 倍，tokens/param 保持 20。按 C ≈ 6ND、D ≈ 20N 的数量级估算，不含 MoE 与推理成本；实际配比要在自己的数据与架构上做消融。</figcaption>
+  <figcaption>图 23-3　三档算力预算的参数量：相邻两档算力相差 100 倍时，参数与 token 各增 10 倍；从 1e18 到 1e22 共一万倍算力，参数与 token 各增 100 倍，tokens/param 保持 20。按 C ≈ 6ND、D ≈ 20N 的数量级估算，不含 MoE 与推理成本；实际配比要在自己的数据与架构上做消融。</figcaption>
 </figure>
 
 ### 规模定律不保证什么
@@ -173,7 +173,7 @@ MiniLLM-Lab 面向单卡和小模型，不可能复现 7B 级预训练。但规�
 
 - **问题**：幂律为什么让“更大”有上限？
 - **30 秒直觉**：像往杯子里加糖，前几勺很甜，后面越来越尝不出差别。
-- **看图**：图 22-1。先找输入、输出和结论，再读图注。
+- **看图**：图 23-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：算 10 的 −0.3 次方，感受指数为负时的下降速度。
 - **一句话定义**：损失随参数、数据、算力按幂律下降，边际收益递减。
 - **常见误会**：只堆参数，不看 token 数。
@@ -183,7 +183,7 @@ MiniLLM-Lab 面向单卡和小模型，不可能复现 7B 级预训练。但规�
 
 - **问题**：log-log 图怎么看斜率？
 - **30 秒直觉**：把乘法关系拉直成直线，斜率就是幂律指数。
-- **看图**：图 22-2。先找输入、输出和结论，再读图注。
+- **看图**：图 23-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：给两组 (log x, log y)，估一条直线的斜率。
 - **一句话定义**：对幂律两边取 log，得到直线，斜率是指数、截距是常数。
 - **常见误会**：把不同 tokenizer 的 loss 直接比较。
@@ -193,7 +193,7 @@ MiniLLM-Lab 面向单卡和小模型，不可能复现 7B 级预训练。但规�
 
 - **问题**：参数、数据、算力三角怎么分预算？
 - **30 秒直觉**：像做菜要平衡火、水、时间，任何一项太少都会拖后腿。
-- **看图**：图 22-3。先找输入、输出和结论，再读图注。
+- **看图**：图 23-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：给 100 份预算，按 1:1 和 10:1 两种分法各写一个后果。
 - **一句话定义**：Chinchilla 结论：固定算力下，参数和数据应按比例同步增加。
 - **常见误会**：把总参数当成 MoE 的计算量。

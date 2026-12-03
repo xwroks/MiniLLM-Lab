@@ -1,7 +1,7 @@
 ---
 id: ch10b
 order: 11
-number: '11'
+number: '12'
 section: 语言模型演进
 title: Token 与分词
 subtitle: 语言模型看到的是什么
@@ -37,7 +37,7 @@ format: markdown---
 
 <div class="callout callout-tip">
 <div class="callout-title">本章定位：只建立直觉，不展开项目实现</div>
-<p style="margin:0">本章回答「token 是什么、为什么影响预算」，用默认三句观察字符数与 token 数的比例；第 18 章再打开项目 tokenizer 的实现：BPE merges、ByteLevel、词表 6400、特殊 token id、chat template 与 strawberry 调试。两章共用 <code>labs/15_tokenizer.py</code>，但本章不改 <code>test_sentences</code>，第 18 章才做中英混合与 emoji 实测。</p>
+<p style="margin:0">本章回答「token 是什么、为什么影响预算」，用默认三句观察字符数与 token 数的比例；第 19 章再打开项目 tokenizer 的实现：BPE merges、ByteLevel、词表 6400、特殊 token id、chat template 与 strawberry 调试。两章共用 <code>labs/15_tokenizer.py</code>，但本章不改 <code>test_sentences</code>，第 19 章才做中英混合与 emoji 实测。</p>
 </div>
 
 ### 最小方案：按字切
@@ -87,11 +87,11 @@ ids = [vocab[ch] for ch in tokens]
     <text x="430" y="252" font-size="11" fill="#5A6172">罕见词则保留更小的片段，词表不必为每个整词留位置</text>
   </g>
 </svg>
-<p class="figure-caption"><strong>图 11-1</strong> BPE 合并示意：从字符开始，反复合并高频相邻片段；常见组合逐步变成一个 token，罕见词退回更小子词。图中切分只用于讲原理，不是某个真实 tokenizer 的词表。</p>
+<p class="figure-caption"><strong>图 12-1</strong> BPE 合并示意：从字符开始，反复合并高频相邻片段；常见组合逐步变成一个 token，罕见词退回更小子词。图中切分只用于讲原理，不是某个真实 tokenizer 的词表。</p>
 </div>
 
 
-词表大小是取舍：词表越大，单 token 携带的信息越多、序列越短，但 embedding 和输出层参数更多；词表太小，序列变长，注意力和上下文成本上升。合并规则如何训练、编码时如何按规则应用，以及项目 tokenizer 的真实配置，放到第 18 章展开。
+词表大小是取舍：词表越大，单 token 携带的信息越多、序列越短，但 embedding 和输出层参数更多；词表太小，序列变长，注意力和上下文成本上升。合并规则如何训练、编码时如何按规则应用，以及项目 tokenizer 的真实配置，放到第 19 章展开。
 
 ### 从 token 到 id
 
@@ -128,13 +128,13 @@ tokenizer 做两件事：
   <text x="450" y="180" text-anchor="middle" font-size="12" fill="#1A1F2E">编码：文本 → token → id；解码：id → token → 文本</text>
   <text x="450" y="204" text-anchor="middle" font-size="11" fill="#B91C1C">换 tokenizer = 换词表和切分，旧 checkpoint 的 id 与向量全部对不上。</text>
 </svg>
-<p class="figure-caption"><strong>图 11-2</strong> 文本→token→id→向量的完整链路：tokenizer 负责前两步，embedding 表负责最后一步；训练与推理必须共用同一套 tokenizer 和 id 空间。</p>
+<p class="figure-caption"><strong>图 12-2</strong> 文本→token→id→向量的完整链路：tokenizer 负责前两步，embedding 表负责最后一步；训练与推理必须共用同一套 tokenizer 和 id 空间。</p>
 </div>
 
 
 ### 特殊 token 与角色边界
 
-对话模型还需要特殊 token 标记角色和停止。它们必须登记进词表，才会被当成一个 token；如果照抄一个词表里没有的标记，它会被切成多个普通 token，角色边界就消失了。`<|im_end|>` 通常同时是 `eos_token`，训练时是否算 loss、推理时是否停止，都依赖它。训练和推理还必须使用同一套特殊 token 与同一份 chat template，否则角色和停止位置会错位。项目里的具体 id 与模板在第 18 章核对。
+对话模型还需要特殊 token 标记角色和停止。它们必须登记进词表，才会被当成一个 token；如果照抄一个词表里没有的标记，它会被切成多个普通 token，角色边界就消失了。`<|im_end|>` 通常同时是 `eos_token`，训练时是否算 loss、推理时是否停止，都依赖它。训练和推理还必须使用同一套特殊 token 与同一份 chat template，否则角色和停止位置会错位。项目里的具体 id 与模板在第 19 章核对。
 
 ### 它影响什么
 
@@ -149,14 +149,14 @@ tokenizer 做两件事：
 <figure class="chart-figure" data-chart="token-budget" data-fallback="../diagrams/token-budget.svg">
   <div class="chart-stage" role="img" aria-label="动画柱状图：1000 字文档在 0.5 到 1.2 token 每字四种切分下 token 数从 500 增到 1200，8K 窗口容量从 16 篇降到 6 篇"></div>
   <noscript><img src="../diagrams/token-budget.svg" alt="动画柱状图：1000 字文档在 0.5 到 1.2 token 每字四种切分下 token 数从 500 增到 1200，8K 窗口容量从 16 篇降到 6 篇"></noscript>
-  <figcaption>图 11-3　动画按切分从粗到细（0.5→1.2 token/字）依次标出。同样 1000 字，token 数从 500 增到 1200，8K 窗口能放的篇数从 16 降到 6。0.5–0.7 来自本章三句实测（0.45–0.71 token/字），1.0–1.2 是代码与罕见符号的保守估计；实际值以手里的 tokenizer 为准。</figcaption>
+  <figcaption>图 12-3　动画按切分从粗到细（0.5→1.2 token/字）依次标出。同样 1000 字，token 数从 500 增到 1200，8K 窗口能放的篇数从 16 降到 6。0.5–0.7 来自本章三句实测（0.45–0.71 token/字），1.0–1.2 是代码与罕见符号的保守估计；实际值以手里的 tokenizer 为准。</figcaption>
 </figure>
 
 ### 和后续章节的关系
 
-本章只建立接口直觉：token id 怎么来、token 数影响什么。第 13 章的词向量用 token id 查表；第 16 章的注意力按 token 位置计算；第 17 章把这些 token 表示组合成 Transformer。
+本章只建立接口直觉：token id 怎么来、token 数影响什么。第 14 章的词向量用 token id 查表；第 17 章的注意力按 token 位置计算；第 18 章把这些 token 表示组合成 Transformer。
 
-第 18 章会深入项目 tokenizer 的实现。字节级 BPE 的 merges 表、词表 6400、特殊 token 的真实 id、chat template 与 strawberry 数错 r 的调试。本章不展开这些算法与项目配置，也不重复第 18 章的练习——本章观察默认三句的字符/token 比例，第 18 章修改 `test_sentences` 做中英混合与 emoji 实测。先把「文本 → token → id」串起来，后面才不会把 token、字、词混为一谈。
+第 19 章会深入项目 tokenizer 的实现。字节级 BPE 的 merges 表、词表 6400、特殊 token 的真实 id、chat template 与 strawberry 数错 r 的调试。本章不展开这些算法与项目配置，也不重复第 19 章的练习——本章观察默认三句的字符/token 比例，第 19 章修改 `test_sentences` 做中英混合与 emoji 实测。先把「文本 → token → id」串起来，后面才不会把 token、字、词混为一谈。
 
 ## 本章知识卡
 
@@ -164,7 +164,7 @@ tokenizer 做两件事：
 
 - **问题**：字数为什么不一定等于 token 数？
 - **30 秒直觉**：token 像积木，不是按汉字个数切，而是按常见片段切。
-- **看图**：图 11-1。先找输入、输出和结论，再读图注。
+- **看图**：图 12-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：把“我爱大模型”和“I love LLMs”分别数 token，比较差异。
 - **一句话定义**：token 是模型处理文本的最小单位，可能是一个字、一个词或半个词。
 - **常见误会**：把字数当 token 数。
@@ -174,7 +174,7 @@ tokenizer 做两件事：
 
 - **问题**：BPE 合并的直觉？
 - **30 秒直觉**：像把最常一起出现的两块积木粘成一块，反复粘，词表就长大。
-- **看图**：图 11-2。先找输入、输出和结论，再读图注。
+- **看图**：图 12-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：给 6 个字符的语料，手动做 3 次最高频相邻合并。
 - **一句话定义**：BPE 反复合并高频相邻片段，用有限词表覆盖常见词和生词。
 - **常见误会**：训练和推理换 tokenizer。
@@ -184,7 +184,7 @@ tokenizer 做两件事：
 
 - **问题**：token 数为什么直接影响成本和上下文？
 - **30 秒直觉**：token 是计费米尺，也是上下文抽屉的容量单位。
-- **看图**：图 11-3。先找输入、输出和结论，再读图注。
+- **看图**：图 12-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：一段 1000 token 的文本，按每千 token 价格算一次成本。
 - **一句话定义**：API 按 token 计费，上下文窗口也按 token 计数。
 - **常见误会**：特殊 token 没登记进词表。

@@ -1,4 +1,4 @@
-/* 图 8-2　交叉熵与 MSE 的梯度对比（2D）。
+/* 图 9-2　交叉熵与 MSE 的梯度对比（2D）。
    数据来自 labs/07_loss_function.py 的 chart_data()。
    教学点：交叉熵对 logit 的梯度是 p−y，MSE 的梯度被 sigmoid 导数压扁，
    越接近正确答案梯度越小——训练就慢。 */

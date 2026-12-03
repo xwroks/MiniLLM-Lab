@@ -1,7 +1,7 @@
 ---
 id: ch1
 order: 1
-number: '01'
+number: '02'
 section: 入门
 title: 第一次跑通全流程
 subtitle: 从环境准备到生成第一句话
@@ -52,7 +52,7 @@ format: markdown---
 | `No module named llm_lab` | 不在仓库根目录，或依赖没装 | `cd` 到仓库根目录，再 `uv sync` |
 | `can't open file 'quickstart.py'` | 终端不在项目根目录，或 ZIP 解压到了子目录 | 用 `dir`（Windows）或 `ls`（macOS/Linux）确认当前目录能看到 `quickstart.py`，再执行 |
 | `Permission denied` / `拒绝访问` | 虚拟环境或缓存目录没有写权限，或文件被占用 | 换到用户目录重试；关掉正在占用该目录的编辑器或同步盘 |
-| `torch` 报 CUDA 不可用 | 没有 NVIDIA GPU 或驱动不匹配 | 不影响 tiny 跑通；CPU 也能完成第 1 章 |
+| `torch` 报 CUDA 不可用 | 没有 NVIDIA GPU 或驱动不匹配 | 不影响 tiny 跑通；CPU 也能完成第 2 章 |
 | `WinError 1455` / 页面文件太小 | 同时开了太多程序，内存不足 | 关掉浏览器多余标签，再重跑 |
 | 中文输出乱码 | 终端编码不是 UTF-8 | 换 Windows Terminal，或执行 `chcp 65001` |
 
@@ -99,7 +99,7 @@ uv run python quickstart.py
   <line x1="650" y1="114" x2="690" y2="114" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow-ch1-qa)"/>
   <text x="450" y="188" text-anchor="middle" font-size="12" fill="#5A6172">运行：uv run python quickstart.py</text>
 </svg>
-          <p class="figure-caption"><strong>图 1-1</strong> quickstart.py 四步流程：检测→创建→训练→生成</p>
+          <p class="figure-caption"><strong>图 2-1</strong> quickstart.py 四步流程：检测→创建→训练→生成</p>
         </div>
 
         
@@ -218,7 +218,7 @@ uv run python quickstart.py
 
 - **问题**：环境三件套各自负责什么？
 - **30 秒直觉**：终端是方向盘，Python 是发动机，uv 是随车工具箱。
-- **看图**：图 1-1。先找输入、输出和结论，再读图注。
+- **看图**：图 2-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：依次运行 `uv --version` 和 `python --version`，确认两个都有输出。
 - **一句话定义**：终端负责输入命令，Python 负责执行代码，uv 负责装依赖和跑脚本。
 - **常见误会**：一上来就把 `hidden_size`/`num_layers` 调得很大。
@@ -228,7 +228,7 @@ uv run python quickstart.py
 
 - **问题**：四步跑通是哪四步？
 - **30 秒直觉**：像做饭：备菜、下锅、看火、尝味道，少一步都吃不上。
-- **看图**：图 1-1。先找输入、输出和结论，再读图注。
+- **看图**：图 2-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：把本章四条命令按顺序抄一遍，每一步写下“你应该看到”的一行。
 - **一句话定义**：安装依赖、准备数据、启动训练、生成样本，构成最小闭环。
 - **常见误会**：把生成的乱码当成 bug。
@@ -238,7 +238,7 @@ uv run python quickstart.py
 
 - **问题**：loss 下降说明什么、不说明什么？
 - **30 秒直觉**：loss 像考试扣分：分低说明会做题，不代表每道新题都做对。
-- **看图**：图 1-1。先找输入、输出和结论，再读图注。
+- **看图**：图 2-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：看本章 loss 从 2.3 降到 1.8，说出它证明了什么、没证明什么。
 - **一句话定义**：loss 衡量训练样本上的预测误差；下降说明拟合变好，不保证生成质量。
 - **常见误会**：改了 `hidden_size` 却忘了同步 `num_heads`。

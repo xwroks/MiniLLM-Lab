@@ -1,4 +1,4 @@
-/* 图 25-2　KV Cache 随生成步数线性增长（2D）。
+/* 图 26-2　KV Cache 随生成步数线性增长（2D）。
    数据来自 llm_lab/model/architecture.py 的 LLMConfig：
    batch=1、8 层、4 个 KV 头、head_dim=64、fp16，每 token 8192 字节。
    教学点：生成越长缓存越大，但权重不变——这是「显存换时间」的账。 */

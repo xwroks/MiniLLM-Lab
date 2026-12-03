@@ -40,22 +40,22 @@ def test_v2_sources_have_unique_metadata_and_existing_labs():
         assert len(chapter["title"]) <= 16, f"{chapter['id']} 主标题过长"
         assert len(chapter["subtitle"]) <= 28, f"{chapter['id']} 副标题过长"
         # 编号约定：order 是权威排序键，number 只用于显示。
-        # 整数 order -> 两位数字；插章用小数 order -> 数字 + 字母后缀。
+        # 整数 order -> order + 1 的两位数字；插章用小数 order -> 数字 + 字母后缀。
         order = float(chapter["order"])
         number = str(chapter["number"])
         if chapter["id"] == "basics":
-            assert number == "48", "基础卷在 V2 的显示编号为 48"
+            assert number == "49", "基础卷在 V2 的显示编号为 49"
             continue
         assert order == int(order) or number[-1].isalpha(), (
             f"{chapter['id']} 的 order={order} 与编号 {number} 不匹配："
             "插章请用小数 order 配字母后缀（如 12.5 -> 12B）"
         )
-        assert int(number[:2]) == int(order), (
+        assert int(number[:2]) == int(order) + 1, (
             f"{chapter['id']} 的编号 {number} 与 order={order} 不一致"
         )
         if order == int(order):
-            assert number == f"{int(order):02d}", (
-                f"{chapter['id']} 的编号 {number} 应为 {int(order):02d}"
+            assert number == f"{int(order) + 1:02d}", (
+                f"{chapter['id']} 的编号 {number} 应为 {int(order) + 1:02d}"
             )
 
         for lab in chapter.get("labs") or []:

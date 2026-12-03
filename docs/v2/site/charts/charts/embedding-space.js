@@ -1,4 +1,4 @@
-/* 图 13-1　embedding 是一张查找表（3D）。
+/* 图 14-1　embedding 是一张查找表（3D）。
    数据来自 labs/11_word_embedding.py 的 chart_data()：随机初始化后的真实向量。
    教学点：训练前向量是随机的、没有语义；训练才让方向有意义。 */
 (function () {

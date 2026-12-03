@@ -1,4 +1,4 @@
-/* 图 26-1　训练显存的四部分（2D）。
+/* 图 27-1　训练显存的四部分（2D）。
    数据来自 llm_lab/model/architecture.py 的 LLMConfig 与真实模型参数：
    hidden=512、8 层、8 头（4 个 KV 头，head_dim=64）、vocab=6400、max_seq_len=512、
    micro_batch=1；权重 bf16，梯度与 AdamW 状态 fp32，激活按

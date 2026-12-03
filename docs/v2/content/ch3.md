@@ -1,7 +1,7 @@
 ---
 id: ch3
 order: 3
-number: '03'
+number: '04'
 section: 数学基础
 title: 矩阵与线性变换
 subtitle: 一层网络怎样变换一组数字
@@ -67,7 +67,7 @@ format: markdown---
   <text x="500" y="292" text-anchor="middle" font-size="14" fill="#1A1F2E">y₁ = 1·1 + 0·2 + 1·3 = 4　　y₂ = 0·1 + 1·2 + 1·3 = 5</text>
   <text x="500" y="318" text-anchor="middle" font-size="12" fill="#5A6172">每个输出 = 权重矩阵的一行 × 输入列向量（加权和）</text>
 </svg>
-<p class="figure-caption"><strong>图 3-1</strong> 矩阵乘法：权重矩阵 W（2×3）乘输入列向量 x（3 维），得到 2 维输出 y；W 的 2 行对应 2 个输出、3 列对应 3 个输入，每个输出都是输入分量的加权和。</p>
+<p class="figure-caption"><strong>图 4-1</strong> 矩阵乘法：权重矩阵 W（2×3）乘输入列向量 x（3 维），得到 2 维输出 y；W 的 2 行对应 2 个输出、3 列对应 3 个输入，每个输出都是输入分量的加权和。</p>
 </div>
         
 ### 开场问题
@@ -169,7 +169,7 @@ format: markdown---
   <text x="70" y="302" font-size="14" fill="#1A1F2E">y₂ = 1×2 + 1×1 + (−0.5)×4 = 2 + 1 − 2 = 1</text>
   <text x="70" y="344" font-size="12" fill="#5A6172">高亮依次扫过「W 的一行」与「x 的一列」：配对相乘，再把三个乘积加起来，就得到一个输出分量。</text>
 </svg>
-<p class="figure-caption"><strong>图 3-2</strong> 行乘列的一次完整演示：W 的 2 行分别与 x 逐项相乘再求和，得到 y 的 2 个分量；行数决定输出维度，列数必须等于输入长度，否则乘不了。</p>
+<p class="figure-caption"><strong>图 4-2</strong> 行乘列的一次完整演示：W 的 2 行分别与 x 逐项相乘再求和，得到 y 的 2 个分量；行数决定输出维度，列数必须等于输入长度，否则乘不了。</p>
 </div>
 
 算 y 的第 1 个分量，只做三件事：取 W 的第 1 行、与 x 逐个相乘、把三个乘积加起来。
@@ -249,7 +249,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 <figure class="chart-figure" data-chart="matrix-transform" data-fallback="../diagrams/matrix-transform.svg">
   <div class="chart-stage" role="img" aria-label="矩阵作为线性变换"></div>
   <noscript><img src="../diagrams/matrix-transform.svg" alt="矩阵作为线性变换"></noscript>
-  <figcaption>图 3-3　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
+  <figcaption>图 4-3　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
 </figure>
 
 行列式 det = 2×3 = 6，正好等于面积放大倍数。三个推论要记住：面积看 |det|——大于 1 放大，小于 1 缩小；方向看符号——det 小于 0 表示翻转（像照镜子，方向反了）；det 等于 0 表示平面被压成一条线甚至一个点——信息丢了，变换不可逆。
@@ -265,7 +265,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 <figure class="chart-figure" data-chart="linear-transform-zoo" data-fallback="../diagrams/linear-transform-zoo.svg">
   <div class="chart-stage" role="img" aria-label="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></div>
   <noscript><img src="../diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></noscript>
-  <figcaption>图 3-4　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
+  <figcaption>图 4-4　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
 </figure>
 
 图里的圆点标出每个形状的顶点；几个形状共用同一个顶点（例如原点）时，圆点按形状颜色分成几瓣，表示它们都经过该点，不会被最后画的形状盖住。
@@ -325,7 +325,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
   <text x="570" y="392" text-anchor="middle" font-size="11" fill="#5A6172">按「底 → 左 → 上 → 右」绕一圈</text>
   <text x="450" y="424" text-anchor="middle" font-size="13" fill="#1A1F2E">det = (−1)×1 − 0×0 = −1：|det| 决定面积，符号决定方向</text>
 </svg>
-<p class="figure-caption"><strong>图 3-5</strong> 翻转：M = [[−1,0],[0,1]] 把方格沿 y 轴镜像。面积仍是 1（|det| = 1），但绕行方向从逆时针变成顺时针——det 的符号记的就是这个方向。</p>
+<p class="figure-caption"><strong>图 4-5</strong> 翻转：M = [[−1,0],[0,1]] 把方格沿 y 轴镜像。面积仍是 1（|det| = 1），但绕行方向从逆时针变成顺时针——det 的符号记的就是这个方向。</p>
 </div>
 
 翻转同样是线性变换：原点不动、直线还是直线、等距仍然等距，只是整个平面被翻了个面。所以「缩放（含负倍数）、剪切、旋转」已经覆盖所有 2×2 矩阵。
@@ -409,7 +409,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
   <text x="748" y="292" font-size="12" fill="#7C3AED">M(a+b)</text>
   <text x="450" y="458" text-anchor="middle" font-size="13" fill="#1A1F2E">两条边的和落在同一个点上：Ma + Mb = (1,0) + (1,1) = (2,1) = M(a+b)</text>
 </svg>
-<p class="figure-caption"><strong>图 3-6</strong> 可加性演示：右侧依次点亮 Ma、Mb 与 M(a+b)，蓝色与绿色的终点相加，正好落在紫色箭头的终点——先加后变换与先变换后相加是同一个点。</p>
+<p class="figure-caption"><strong>图 4-6</strong> 可加性演示：右侧依次点亮 Ma、Mb 与 M(a+b)，蓝色与绿色的终点相加，正好落在紫色箭头的终点——先加后变换与先变换后相加是同一个点。</p>
 </div>
 
 用图里的数字验证。取 M = [[1,1],[0,1]]（剪切），a = (1,0)，b = (0,1)：a+b = (1,1)；Ma = (1,0)，Mb = (1,1)，M(a+b) = (2,1)，而 Ma+Mb = (1,0)+(1,1) = (2,1)，两边相等。
@@ -427,10 +427,10 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 <figure class="chart-figure" data-chart="two-linear-layers" data-fallback="../diagrams/two-linear-layers.svg">
   <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
   <noscript><img src="../diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
-  <figcaption>图 3-7　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
+  <figcaption>图 4-7　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
 </figure>
 
-这正是深度必须靠非线性撑起来的原因：只堆线性层，参数量涨了、表达能力没涨，整个网络仍然等价于一个矩阵。中间插入激活函数（<a href="ch7.html">第 7 章 激活函数</a>），才能把一条直线折成任意曲线。
+这正是深度必须靠非线性撑起来的原因：只堆线性层，参数量涨了、表达能力没涨，整个网络仍然等价于一个矩阵。中间插入激活函数（<a href="ch7.html">第 8 章 激活函数</a>），才能把一条直线折成任意曲线。
 
 ## 本章知识卡
 
@@ -438,7 +438,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 
 - **问题**：矩阵为什么是“变换说明书”？
 - **30 秒直觉**：把矩阵当成一台机器：丢进一个点，吐出一个新位置。
-- **看图**：图 3-1。先找输入、输出和结论，再读图注。
+- **看图**：图 4-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：用 [[2,1],[0,1]] 乘 (1,0)，看 (1,0) 被搬到 (2,0)。
 - **一句话定义**：矩阵按固定规则把输入向量线性地搬到输出空间。
 - **常见误会**：批量计算时把 `x @ W.T + b` 写成 `x @ W + b`。
@@ -448,7 +448,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 
 - **问题**：行列式为什么等于面积缩放？
 - **30 秒直觉**：单位正方形被拉成平行四边形，面积变几倍，行列式就是几。
-- **看图**：图 3-2。先找输入、输出和结论，再读图注。
+- **看图**：图 4-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：算 [[2,1],[0,1]] 的行列式 2×1−1×0=2，面积从 1 变 2。
 - **一句话定义**：二阶行列式是变换对面积的缩放因子，为 0 表示平面被压扁。
 - **常见误会**：忘记偏置。
@@ -458,7 +458,7 @@ PyTorch 的 `nn.Linear(in, out)` 把权重存成 `(out, in)`——行对应输�
 
 - **问题**：复合变换为什么不能换顺序？
 - **30 秒直觉**：先穿袜子再穿鞋，和先穿鞋再穿袜子，结果完全不同。
-- **看图**：图 3-3。先找输入、输出和结论，再读图注。
+- **看图**：图 4-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：先旋转 90° 再横向拉伸，和反过来做，各画一个点对比。
 - **一句话定义**：矩阵乘法对应变换依次作用，一般 AB≠BA，顺序改变结果。
 - **常见误会**：以为多叠几层线性层会更强。

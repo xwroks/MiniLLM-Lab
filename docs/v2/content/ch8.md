@@ -1,7 +1,7 @@
 ---
 id: ch8
 order: 8
-number: '08'
+number: '09'
 section: 神经网络
 title: 损失函数
 subtitle: 把「错得多离谱」变成一个数
@@ -63,7 +63,7 @@ MAE 有两个问题：第一，绝对值在 0 点不可导。工程上可以用*
 ### 分类任务：交叉熵损失
 
         
-但大模型是分类任务——从词表里选一个词。<a href="ch5.html">第 5 章</a>讲过，模型输出的是每个词的概率，我们用**交叉熵损失**：loss = -log(正确答案的概率)。
+但大模型是分类任务——从词表里选一个词。<a href="ch5.html">第 6 章</a>讲过，模型输出的是每个词的概率，我们用**交叉熵损失**：loss = -log(正确答案的概率)。
 
 <div class="callout callout-tip">
 <div class="callout-title">为什么分类不用MSE</div>
@@ -73,7 +73,7 @@ MAE 有两个问题：第一，绝对值在 0 点不可导。工程上可以用*
 <figure class="chart-figure" data-chart="loss-curves" data-fallback="../diagrams/loss-curves.svg">
   <div class="chart-stage" role="img" aria-label="交叉熵、MAE、MSE 随正确类概率 p 的变化"></div>
   <noscript><img src="../diagrams/loss-curves.svg" alt="交叉熵、MAE、MSE 随正确类概率变化的对比曲线"></noscript>
-  <figcaption>图 8-1　三种损失随正确类概率 p 的变化。p=0.01 时交叉熵 4.61，MAE 0.99、MSE 0.98——自信且错误会被重罚。</figcaption>
+  <figcaption>图 9-1　三种损失随正确类概率 p 的变化。p=0.01 时交叉熵 4.61，MAE 0.99、MSE 0.98——自信且错误会被重罚。</figcaption>
 </figure>
         
 
@@ -115,7 +115,7 @@ MAE 有两个问题：第一，绝对值在 0 点不可导。工程上可以用*
 
 - **问题**：MSE 在惩罚什么样的错误？
 - **30 秒直觉**：预测差多少就平方多少，差得越远罚得越重。
-- **看图**：图 8-1。先找输入、输出和结论，再读图注。
+- **看图**：图 9-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：预测 3、目标 5，误差平方 4；预测 4.5，误差平方 0.25。
 - **一句话定义**：MSE 是预测减目标的平方再取平均，常用于回归。
 - **常见误会**：回归用交叉熵、分类用 MSE。
@@ -125,7 +125,7 @@ MAE 有两个问题：第一，绝对值在 0 点不可导。工程上可以用*
 
 - **问题**：交叉熵和 MSE 对分类错误有何不同？
 - **30 秒直觉**：分类错得很自信时，交叉熵像抓住“又错又嘴硬”重罚。
-- **看图**：图 8-2。先找输入、输出和结论，再读图注。
+- **看图**：图 9-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：正确类概率 0.1 时，分别算 CE 和 MSE，比较大小。
 - **一句话定义**：交叉熵直接惩罚正确类概率过低，MSE 对概率误差惩罚更平。
 - **常见误会**：忘记对 batch 取平均。
@@ -135,7 +135,7 @@ MAE 有两个问题：第一，绝对值在 0 点不可导。工程上可以用*
 
 - **问题**：loss 地形和“取平均”有什么用？
 - **30 秒直觉**：地形图告诉你哪里有坑；取平均让每个样本的发言权差不多。
-- **看图**：图 8-1。先找输入、输出和结论，再读图注。
+- **看图**：图 9-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：两个样本 loss 为 0.2 和 1.8，算平均 1.0，再说为什么不能只看总和。
 - **一句话定义**：loss 地形是参数变化时损失的形状，平均让批量大小不影响量级。
 - **常见误会**：类别不均衡只看 accuracy。
@@ -194,7 +194,7 @@ uv run python labs/07_loss_function.py
 <figure class="chart-figure" data-chart="loss-logits-vs-prob" data-fallback="../diagrams/loss-logits-vs-prob.svg">
   <div class="chart-stage" role="img" aria-label="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></div>
   <noscript><img src="../diagrams/loss-logits-vs-prob.svg" alt="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></noscript>
-  <figcaption>图 8-2　同样的错误，谁的梯度更大：交叉熵梯度是 |p−y|，MSE 的被 sigmoid 导数压到约 0.296 峰值。</figcaption>
+  <figcaption>图 9-2　同样的错误，谁的梯度更大：交叉熵梯度是 |p−y|，MSE 的被 sigmoid 导数压到约 0.296 峰值。</figcaption>
 </figure>
 
 ## 常见错误

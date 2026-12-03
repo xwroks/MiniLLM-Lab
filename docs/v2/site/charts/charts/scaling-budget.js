@@ -1,4 +1,4 @@
-/* 图 22-1　Scaling law 的算力预算（2D 柱状图）。
+/* 图 23-1　Scaling law 的算力预算（2D 柱状图）。
    数据来自 experiments/04_scaling_laws.py：C ≈ 6ND、D ≈ 20N，
    算力 1e18 / 1e20 / 1e22 对应参数与 token 各 ×1 / ×10 / ×100。
    教学点：算力 ×100 时参数与 token 各 ×10，而不是参数单独 ×100；

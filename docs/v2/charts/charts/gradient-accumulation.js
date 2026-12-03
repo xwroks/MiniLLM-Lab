@@ -1,4 +1,4 @@
-/* 图 10-1　梯度累积：4 个 micro-batch 合成一次大更新（2D）。
+/* 图 11-1　梯度累积：4 个 micro-batch 合成一次大更新（2D）。
    数据来自 labs/09_neural_network.py 的 chart_data()：真实梯度对比。
    教学点：累积后的梯度与一次性大 batch 完全一致，但显存只按 micro-batch 走。 */
 (function () {

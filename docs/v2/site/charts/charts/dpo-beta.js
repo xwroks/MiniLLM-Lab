@@ -1,4 +1,4 @@
-/* 图 24-3　DPO 的 β 三档（2D）。
+/* 图 25-3　DPO 的 β 三档（2D）。
    数据来自 llm_lab/training/strategies.py 的 dpo_loss（只换 beta）。
    教学点：β 越小损失越"平"、推得越狠；β 越大越保守——同一个 margin，三种性格。 */
 (function () {

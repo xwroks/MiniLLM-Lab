@@ -2,14 +2,14 @@
 
 ## 关卡 0：先定位起点
 
-- 点积、梯度、softmax 还说不清：先读 [基础卷](site/basics.html#basic0) 或第 2–10 章。
-- 能解释 attention 和 Q/K/V：可以从第 16 章开始，跳过前面的补课。
-- 能独立写 CLI、配置和测试：可在第 21 章后进入第 38–47 章系统线；动手前先读第 30 章评估口径。
-- 想先做应用：完成第 24–25 章后，先读第 30 章评估，再进入第 31–34 章（LoRA / RAG / Agent / 安全），最后做第 37 章领域助手 capstone。第 47 章工程交付 capstone 属于系统线，需先走完第 38–47 章。
+- 点积、梯度、softmax 还说不清：先读 [基础卷](site/basics.html#basic0) 或第 3–11 章。
+- 能解释 attention 和 Q/K/V：可以从第 17 章开始，跳过前面的补课。
+- 能独立写 CLI、配置和测试：可在第 22 章后进入第 39–48 章系统线；动手前先读第 31 章评估口径。
+- 想先做应用：完成第 25–26 章后，先读第 31 章评估，再进入第 32–35 章（LoRA / RAG / Agent / 安全），最后做第 38 章领域助手 capstone。第 48 章工程交付 capstone 属于系统线，需先走完第 39–48 章。
 
 ## 关卡 1：基础与神经网络
 
-**覆盖**：[第 2–10 章](site/ch2.html#ch2)、[基础卷](site/basics.html#basic0)。
+**覆盖**：[第 3–11 章](site/ch2.html#ch2)、[基础卷](site/basics.html#basic0)。
 
 1. 余弦相似度为什么不受向量整体放大的影响？
 2. `nn.Linear(4, 3)` 有多少个参数？写出形状。
@@ -33,7 +33,7 @@
 
 ## 关卡 2：语言模型
 
-**覆盖**：[第 12–15 章](site/ch11.html#ch11)。
+**覆盖**：[第 13–16 章](site/ch11.html#ch11)。
 
 1. bigram 的 `P(吃 | 喜欢)` 是怎么数出来的？
 2. 加一平滑解决了什么问题，代价是什么？
@@ -57,7 +57,7 @@
 
 ## 关卡 3：Transformer 与分词
 
-**覆盖**：[第 16–19 章](site/ch14.html#ch14)。
+**覆盖**：[第 17–20 章](site/ch14.html#ch14)。
 
 1. Q、K、V 分别回答什么问题？
 2. 因果掩码为什么必须在 softmax 之前应用？
@@ -81,7 +81,7 @@
 
 ## 关卡 4：数据、预训练与对齐
 
-**覆盖**：[第 20–24 章](site/ch17b.html#ch17b)。
+**覆盖**：[第 21–25 章](site/ch17b.html#ch17b)。
 
 1. 为什么去重必须发生在 train/val 划分之前？
 2. 预训练为什么输入 `tokens[:-1]`、标签 `tokens[1:]`？
@@ -105,7 +105,7 @@
 
 ## 关卡 5：推理、评估与应用
 
-**覆盖**：[第 25–27、30–36 章](site/ch21.html#ch21)。
+**覆盖**：[第 26–28、31–37 章](site/ch21.html#ch21)。
 
 1. KV Cache 省的是哪一部分计算？为什么不能把预填充的 O(n²) 变成 O(n)？
 2. 4bit 量化为什么会让普通权重被压到同一格点？
@@ -129,7 +129,7 @@
 
 ## 关卡 6：系统工程与发布
 
-**覆盖**：[第 38–47 章](site/ch34.html#ch34)。
+**覆盖**：[第 39–48 章](site/ch34.html#ch34)。
 
 1. 为什么依赖只能单向？反向 import 会带来什么具体问题？
 2. 「最小可运行」为什么先做假训练？它能验证什么、不能验证什么？
@@ -163,7 +163,7 @@
 ## 我的六关得分
 
 <div class="checkpoint-dashboard" id="checkpointDashboard">
-<p style="margin:0 0 10px">每关 0–5 分；分数只保存在本机浏览器，不上传。总分建议达到 24/30 再进入第 37 章领域助手 capstone；第 47 章工程交付 capstone 另需走完系统线。</p>
+<p style="margin:0 0 10px">每关 0–5 分；分数只保存在本机浏览器，不上传。总分建议达到 24/30 再进入第 38 章领域助手 capstone；第 48 章工程交付 capstone 另需走完系统线。</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
   <label>关卡 1 基础 <input type="number" min="0" max="5" id="gateScore1" data-gate="1" style="width:64px;margin-left:6px"></label>
   <label>关卡 2 语言模型 <input type="number" min="0" max="5" id="gateScore2" data-gate="2" style="width:64px;margin-left:6px"></label>
@@ -192,8 +192,8 @@
     var weak = [];
     vals.forEach(function (v, i) { if (v < 4) weak.push(i + 1); });
     adviceEl.textContent = weak.length
-      ? '建议回看关卡 ' + weak.join('、') + ' 对应章节，再进入第 37 章 capstone。'
-      : '六关都达到 4 分以上，可以进入第 37 章 capstone；第 47 章还需完成系统线。';
+      ? '建议回看关卡 ' + weak.join('、') + ' 对应章节，再进入第 38 章 capstone。'
+      : '六关都达到 4 分以上，可以进入第 38 章 capstone；第 48 章还需完成系统线。';
   }
   try {
     var saved = JSON.parse(localStorage.getItem(key) || '[]');

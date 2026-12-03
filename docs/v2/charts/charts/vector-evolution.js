@@ -1,4 +1,4 @@
-/* 图 2-4　从词表编号到 one-hot 再到稠密向量（3D）。
+/* 图 3-4　从词表编号到 one-hot 再到稠密向量（3D）。
    数据来自 labs/01_vector.py 的 chart_data()。
    教学点：one-hot 把词钉在坐标轴上、彼此等距；稠密向量才带语义方向。 */
 (function () {

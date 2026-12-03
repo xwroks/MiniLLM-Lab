@@ -1,4 +1,4 @@
-/* 图 40-1　运行时三档（2D）。
+/* 图 41-1　运行时三档（2D）。
    数据来自 llm_lab/runtime/profiles.py 的 PROFILE_DEFAULTS：真实档位定义。
    教学点：三档不是拍脑袋的——序列长度上限与自动调 batch 的上限随档位一起放大。 */
 (function () {

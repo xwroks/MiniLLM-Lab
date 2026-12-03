@@ -1,4 +1,4 @@
-/* 图 23-2　模板差值法：用两次渲染的差集定位 assistant 段（2D 双行 token 条）。
+/* 图 24-2　模板差值法：用两次渲染的差集定位 assistant 段（2D 双行 token 条）。
    数据来自 llm_lab/data/prepare.py 的 preprocess_sft 与仓库自带 tokenizer。
    教学点：prompt 渲染 43 个 token，full 渲染 53 个 token；full 严格以
    prompt 为前缀，多出来的 10 个 token 就是本次 assistant 回复。

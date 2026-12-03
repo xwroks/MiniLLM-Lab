@@ -40,15 +40,15 @@ def test_v2_chapter_count_and_order():
 
 
 def test_v2_chapter_numbers_are_sequential_digits():
-    """V2 显示序号必须是 00–48 连续纯数字，不能出现 12B / 17B 这类字母后缀。"""
+    """V2 显示序号必须是 01–49 连续纯数字，不能出现 12B / 17B 这类字母后缀。"""
     build = load_build()
     chapters = build.load_sources(build.DEFAULT_CONTENT)
     assert [int(float(chapter["order"])) for chapter in chapters] == list(range(49))
     assert [str(chapter["number"]) for chapter in chapters] == [
-        f"{index:02d}" for index in range(49)
+        f"{index:02d}" for index in range(1, 50)
     ]
     assert chapters[-1]["id"] == "basics"
-    assert chapters[-1]["number"] == "48"
+    assert chapters[-1]["number"] == "49"
 
     letter_ref = re.compile(r"第\s*\d+B\s*章|(?:图|表)\s*\d+B-")
     v2_docs = [*sorted((ROOT / "docs" / "v2" / "content").glob("*.md"))]
@@ -107,7 +107,7 @@ def _pager(text: str) -> str:
 
 
 def test_basics_is_optional_appendix_outside_main_pager(tmp_path):
-    """基础卷可达但不打断主线：它自己的分页不接第 47 章。"""
+    """基础卷可达但不打断主线：它自己的分页不接第 48 章。"""
     build = load_build()
     site = tmp_path / "site"
     build.build_site(out_dir=site)
@@ -119,7 +119,7 @@ def test_basics_is_optional_appendix_outside_main_pager(tmp_path):
 
 
 def test_last_mainline_chapter_does_not_page_into_basics(tmp_path):
-    """第 47 章「下一章」不能进入基础卷；基础卷只从侧栏进入。"""
+    """第 48 章「下一章」不能进入基础卷；基础卷只从侧栏进入。"""
     build = load_build()
     site = tmp_path / "site"
     build.build_site(out_dir=site)

@@ -1,7 +1,7 @@
 ---
 id: ch7
 order: 7
-number: '07'
+number: '08'
 section: 神经网络
 title: 激活函数
 subtitle: 没有非线性，深层仍是直线
@@ -32,7 +32,7 @@ format: markdown---
 
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/activation-curves.svg" alt="四种激活函数对比：上排左图 Sigmoid 与 Tanh 输出有界，右图 ReLU 与 GELU 输出无界；下方面板放大零附近，GELU 轻微下探到约 −0.17，ReLU 在负区严格为 0" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-1</strong>　四种激活函数对比：Sigmoid / Tanh 的输出被限制在有限区间；ReLU / GELU 随输入一直增长。GELU 在 x&lt;0 时轻微下探到约 −0.17 再回升——这是它和 ReLU 的关键差别（下方面板为零附近的放大图）。</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 8-1</strong>　四种激活函数对比：Sigmoid / Tanh 的输出被限制在有限区间；ReLU / GELU 随输入一直增长。GELU 在 x&lt;0 时轻微下探到约 −0.17 再回升——这是它和 ReLU 的关键差别（下方面板为零附近的放大图）。</figcaption>
 </figure>
         
 ### 开场问题
@@ -80,7 +80,7 @@ format: markdown---
 #### GELU / SiLU / SwiGLU（大模型常用）
 
         
-GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续、处处可导；在 x<0 时不会直接归零，而是轻微下探到约 −0.17 再回升（图 7-1 的下方放大图）。SiLU（= x·σ(x)，也写作 Swish）同样平滑，负区最低约 −0.28。LLaMA 等模型把 SiLU 当作门控，组成 SwiGLU 前馈层；本项目的生产架构也采用这一结构。**SwiGLU 不是单个激活函数**，而是把 SiLU 当门的一层前馈结构：一路算 `SiLU(W₁x)` 当门，一路算 `W₃x` 当候选，两路**逐元素相乘**再由 W₂ 降维。
+GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续、处处可导；在 x<0 时不会直接归零，而是轻微下探到约 −0.17 再回升（图 8-1 的下方放大图）。SiLU（= x·σ(x)，也写作 Swish）同样平滑，负区最低约 −0.28。LLaMA 等模型把 SiLU 当作门控，组成 SwiGLU 前馈层；本项目的生产架构也采用这一结构。**SwiGLU 不是单个激活函数**，而是把 SiLU 当门的一层前馈结构：一路算 `SiLU(W₁x)` 当门，一路算 `W₃x` 当候选，两路**逐元素相乘**再由 W₂ 降维。
 
         
 ### 怎么选激活函数
@@ -98,7 +98,7 @@ GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续�
 
 - **问题**：没有激活函数，多层为什么等于一层？
 - **30 秒直觉**：两个线性变换套在一起，仍然只是一个线性变换。
-- **看图**：图 7-1。先找输入、输出和结论，再读图注。
+- **看图**：图 8-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：把 y=2x+1 再代入 y=3x−2，化简看还是一次函数。
 - **一句话定义**：线性函数复合仍是线性函数，堆层不会增加表达能力。
 - **常见误会**：整网都用 Sigmoid。
@@ -108,7 +108,7 @@ GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续�
 
 - **问题**：ReLU、Sigmoid、Tanh 各适合什么？
 - **30 秒直觉**：ReLU 像开关，Sigmoid 像挤压器，Tanh 像以 0 为中心的双向挤压器。
-- **看图**：图 7-2。先找输入、输出和结论，再读图注。
+- **看图**：图 8-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：对 x=−2,0,2 分别算三种激活的输出，列一张三行表。
 - **一句话定义**：ReLU 保留正值、负值归零；Sigmoid 压到 0–1；Tanh 压到 −1–1。
 - **常见误会**：ReLU 配过大的学习率。
@@ -118,7 +118,7 @@ GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续�
 
 - **问题**：饱和区为什么会让学习变慢？
 - **30 秒直觉**：像弹簧被拉到底，再用力也几乎不变。
-- **看图**：图 7-3。先找输入、输出和结论，再读图注。
+- **看图**：图 8-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：看 x=6 时 Sigmoid 的斜率，和 x=0 时的斜率比一比。
 - **一句话定义**：Sigmoid/Tanh 在两端导数接近 0，梯度传回去会越来越小。
 - **常见误会**：输出层乱用激活。
@@ -166,7 +166,7 @@ ReLU 最常用（计算快、缓解梯度消失），公式就是 `max(0, x)`。
 <figure class="chart-figure" data-chart="activation-gradients" data-fallback="../diagrams/activation-gradients.svg">
   <div class="chart-stage" role="img" aria-label="四种激活函数的导数曲线：Sigmoid/Tanh 两端趋零，ReLU 正区间为 1，GELU 负区短暂为负"></div>
   <noscript><img src="../diagrams/activation-gradients.svg" alt="四种激活函数的导数曲线：Sigmoid/Tanh 两端趋零，ReLU 正区间为 1，GELU 负区短暂为负"></noscript>
-  <figcaption>图 7-2　四种激活函数的导数：sigmoid 在 x=±6 处已接近 0，ReLU 正区间恒为 1；GELU 的导数在负区会短暂变负（x≈−1.5 时约 −0.127）。</figcaption>
+  <figcaption>图 8-2　四种激活函数的导数：sigmoid 在 x=±6 处已接近 0，ReLU 正区间恒为 1；GELU 的导数在负区会短暂变负（x≈−1.5 时约 −0.127）。</figcaption>
 </figure>
         
 
@@ -181,7 +181,7 @@ uv run python labs/06_activation.py
         </div>
 <figure style="margin:24px 0;text-align:center">
   <img src="../diagrams/swiglu-gating.svg" alt="SwiGLU 前馈层的门控结构：x 分两路，W₁·x 过 SiLU 当门，与 W₃·x 逐元素相乘，再由 W₂ 降维" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-3</strong>　SwiGLU 的「门」是逐元素阀门：`SiLU(W₁x)` 乘 `W₃x` 再降维。SiLU 门控可正可负，不是 0/1 开关；门控只看当前位置，不是注意力。把中间维从 4d 缩到 8d/3，参数量就和 ReLU 版持平而效果更好。</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 8-3</strong>　SwiGLU 的「门」是逐元素阀门：`SiLU(W₁x)` 乘 `W₃x` 再降维。SiLU 门控可正可负，不是 0/1 开关；门控只看当前位置，不是注意力。把中间维从 4d 缩到 8d/3，参数量就和 ReLU 版持平而效果更好。</figcaption>
 </figure>
 
 ## 常见错误

@@ -1,7 +1,7 @@
 ---
 id: ch9
 order: 9
-number: '09'
+number: '10'
 section: 神经网络
 title: 反向传播
 subtitle: 输出层的错怎样追到第一层
@@ -86,7 +86,7 @@ format: markdown---
   <text x="610" y="382" text-anchor="middle" font-size="13" fill="#DC2626">红色虚线：反向梯度流（圆点=源，箭头=去向）</text>
   <text x="450" y="402" text-anchor="middle" font-size="12" fill="#5A6172">反向顺序：∂L/∂y → ∂L/∂z → ∂L/∂w / ∂L/∂x；x 不是可训练参数，但梯度仍继续前传。</text>
 </svg>
-<p class="figure-caption"><strong>图 9-1</strong> 计算图与反向传播：前向用蓝色实线算出 z、y、L；反向用红色虚线把 ∂L/∂y、∂L/∂z、∂L/∂x、∂L/∂w 逐层传回。x 不是可训练参数，但它的梯度仍会被继续往前传。</p>
+<p class="figure-caption"><strong>图 10-1</strong> 计算图与反向传播：前向用蓝色实线算出 z、y、L；反向用红色虚线把 ∂L/∂y、∂L/∂z、∂L/∂x、∂L/∂w 逐层传回。x 不是可训练参数，但它的梯度仍会被继续往前传。</p>
 </div>
         
 ### 开场问题
@@ -159,7 +159,7 @@ format: markdown---
 
 - **问题**：前向传播为什么要“记账”？
 - **30 秒直觉**：像快递留下每一站扫描记录，出错时才知道在哪一站丢的。
-- **看图**：图 9-1。先找输入、输出和结论，再读图注。
+- **看图**：图 10-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：画 x→z→a→loss 四步，把每一步的数值写在箭头旁。
 - **一句话定义**：前向计算保存中间值和计算关系，反向传播才有材料算梯度。
 - **常见误会**：忘记 `zero_grad()`。
@@ -169,7 +169,7 @@ format: markdown---
 
 - **问题**：链式法则的直觉是什么？
 - **30 秒直觉**：责任一层层往回摊：最后错多少，乘上每一环的影响比例。
-- **看图**：图 9-2。先找输入、输出和结论，再读图注。
+- **看图**：图 10-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：若 loss 对 a 的梯度 0.5，a 对 z 的梯度 2，算 loss 对 z 的梯度。
 - **一句话定义**：复合函数的导数等于各层局部导数相乘。
 - **常见误会**：冻结了参数却没关 `requires_grad`。
@@ -179,7 +179,7 @@ format: markdown---
 
 - **问题**：一次权重更新要改哪些数？
 - **30 秒直觉**：算清责任、按学习率扣分、把权重往正确方向挪一点。
-- **看图**：图 9-1。先找输入、输出和结论，再读图注。
+- **看图**：图 10-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：w=0.5，梯度 −0.289，学习率 0.1，算新 w=0.529。
 - **一句话定义**：新权重等于旧权重减去学习率乘梯度。
 - **常见误会**：在 `no_grad` 里训练。
@@ -234,7 +234,7 @@ uv run python labs/08_backprop.py
 ```
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
         </div>
-把本章主线压缩成四步（图 9-2）：**前向算输出 → 算损失 → 链式求导 → 更新参数**。
+把本章主线压缩成四步（图 10-2）：**前向算输出 → 算损失 → 链式求导 → 更新参数**。
 
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：前向→损失→求导→更新">
@@ -258,7 +258,7 @@ uv run python labs/08_backprop.py
   <defs><marker id="arr9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
   <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
-<p class="figure-caption"><strong>图 9-2</strong> 本章主线回顾：前向→损失→求导→更新。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
+<p class="figure-caption"><strong>图 10-2</strong> 本章主线回顾：前向→损失→求导→更新。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
 
 

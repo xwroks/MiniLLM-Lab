@@ -1,4 +1,4 @@
-/* 图 27-3　MoE 的两个预算：总参数与激活参数（2D）。
+/* 图 28-3　MoE 的两个预算：总参数与激活参数（2D）。
    数据来自 experiments/03_moe_distillation.py 的 chart_data()：真实参数账本。
    教学点：显存按总参数算，算力按激活参数算——8 个专家每个都存着，但每 token 只用 2 个。 */
 (function () {

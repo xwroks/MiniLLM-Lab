@@ -1,4 +1,4 @@
-/* 图 18-4　字符数 ≠ token 数（2D 分组柱状图）。
+/* 图 19-4　字符数 ≠ token 数（2D 分组柱状图）。
    数据来自 scripts/export_chart_data.py 用项目自带 tokenizer 的真实编码结果。
    教学点：字符和 token 没有固定比例；中文常见词能合并，英文按子词，emoji/部分汉字回退到字节。 */
 (function () {

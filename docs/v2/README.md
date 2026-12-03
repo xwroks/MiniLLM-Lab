@@ -7,7 +7,7 @@ v2 与共享代码（`labs/`、`experiments/`、`pipeline/`）同仓演进；教
 
 | 项目 | 状态 |
 |---|---|
-| 内容源 | `content/`，49 个章节源（00–48，其中 48 为基础卷） |
+| 内容源 | `content/`，49 个章节源（01–49，其中 49 为基础卷） |
 | HTML 生成 | `site/`，含首页、章节页、练习索引、速查手册、目标-练习矩阵、学习关卡与搜索 |
 | 章节正文 | 主线章节为 Markdown；基础卷为 HTML 片段 + Markdown。代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
 | 章节元数据 | 49 章均有 level/duration/archetype/prereq/objectives/commands |
@@ -35,7 +35,7 @@ uv run python docs\v2\build.py
 
 ```text
 docs/v2/site/index.html        教程首页
-docs/v2/site/ch0.html ...      分章 HTML（00–47 主线）
+docs/v2/site/ch0.html ...      分章 HTML（01–48 主线）
 docs/v2/site/basics.html       基础卷
 docs/v2/site/exercises.html    章节练习索引
 docs/v2/site/reference.html    速查手册（术语、公式、命令、排错）
@@ -85,7 +85,7 @@ commands:
 
 `id / order / number / section / title / subtitle / level / duration / archetype / prereq`
 必须存在；`order` 是连续整数，决定侧栏和前后章顺序；
-`number` 只用于显示，V2 统一为两位纯数字（`'00'`–`'48'`），不再使用字母后缀。
+`number` 只用于显示，V2 统一为两位纯数字（`'01'`–`'49'`），不再使用字母后缀。
 主标题控制在 16 个字符以内，采用完整命名，不使用 `——` 或问号；副标题控制在 28 个字符以内。
 `id` 是稳定标识，发布后不要改名——链接、锚点、搜索与练习索引都依赖它；
 显示序号重排时只改 `order` / `number`，不改 `id`。

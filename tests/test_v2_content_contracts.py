@@ -128,9 +128,9 @@ def test_chapter_navigation_points_to_the_actual_next_topics():
     ch3 = source("ch3.md")
     ch4 = source("ch4.md")
     ch8 = source("ch8.md")
-    assert "第 7 章" in ch3
-    assert "第 9 章" in ch4
-    assert "第 5 章" in ch8
+    assert "第 8 章" in ch3
+    assert "第 10 章" in ch4
+    assert "第 6 章" in ch8
 
 
 def test_ch0_documents_linux_setup_entry():

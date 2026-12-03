@@ -1,4 +1,4 @@
-/* 图 41-1　变长 memmap 的布局（2D）。
+/* 图 42-1　变长 memmap 的布局（2D）。
    数据来自 labs/34_data_pipeline.py 的 chart_data()：真实的 token 平铺与 offsets。
    教学点：token 首尾相接平铺，offsets 记录每条的起止——文件只按有效 token 占空间。 */
 (function () {

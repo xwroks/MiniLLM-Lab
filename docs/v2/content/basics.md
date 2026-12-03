@@ -1,7 +1,7 @@
 ---
 id: basics
 order: 48
-number: '48'
+number: '49'
 section: 基础补强
 title: 基础卷
 subtitle: 从向量到语言模型的 12 节补课
@@ -51,8 +51,8 @@ labs:
       <h2>从向量到语言模型：12 节补课（选读）</h2>
     </div>
     <p><strong>这不是习题集</strong>，而是给基础薄弱读者的 12 节补课。主线读得动，可以直接从
-      <a href="ch0.html#ch0">第 0 章</a>开始；如果读到向量、矩阵、梯度、神经网络时卡住，再回到这里按需补课。
-      它和主线第 2–17 章内容对应，不要求按顺序全部学完。</p>
+      <a href="ch0.html#ch0">第 1 章</a>开始；如果读到向量、矩阵、梯度、神经网络时卡住，再回到这里按需补课。
+      它和主线第 3–18 章内容对应，不要求按顺序全部学完。</p>
     <div class="callout callout-tip">
       <div class="callout-title">怎么用这 12 节</div>
       <p style="margin:0 0 8px">每节先读 3–5 分钟，再运行对应 lab；遇到公式就跟着手算一遍。
@@ -101,7 +101,7 @@ labs:
     <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
       <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
       <noscript><img src="../diagrams/vector-similarity.svg" alt="静态回退图只画三个代表：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-      <figcaption>图 2-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+      <figcaption>图 3-1　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
     </figure>
     <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="site/demos/vector-3d.html" target="_blank">打开三维向量演示（可拖拽旋转）→</a></p>
     <div class="think-box"><div class="think-box-title">小测</div>
@@ -122,7 +122,7 @@ labs:
     <figure class="chart-figure" data-chart="matrix-transform" data-fallback="../diagrams/matrix-transform.svg">
   <div class="chart-stage" role="img" aria-label="矩阵乘法的几何含义：线性变换把空间拉伸或旋转"></div>
   <noscript><img src="../diagrams/matrix-transform.svg" alt="矩阵乘法的几何含义：线性变换把空间拉伸或旋转"></noscript>
-  <figcaption>图 3-1　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
+  <figcaption>图 4-1　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
 </figure>
     <div class="think-box"><div class="think-box-title">小测</div>
       <ol><li><span class="inline-code">nn.Linear(768, 3072)</span> 有多少参数？</li></ol>
@@ -139,7 +139,7 @@ labs:
     <figure class="chart-figure" data-chart="optimizer-comparison" data-fallback="../diagrams/optimizer-comparison.svg">
       <div class="chart-stage" role="img" aria-label="狭长山谷上 SGD、Momentum、Adam 三条优化轨迹的三维对比"></div>
       <noscript><img src="../diagrams/optimizer-comparison.svg" alt="SGD、Momentum 与 Adam 在狭长山谷上的收敛路径对比"></noscript>
-      <figcaption>图 4-1　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。Momentum 在陡峭方向来回过冲，SGD 稳定下降，Adam 自适应步长收敛最快。</figcaption>
+      <figcaption>图 5-1　同一个起点 (9, 1)，三种优化器在狭长山谷 L=(x²+20y²)/2 上的轨迹。Momentum 在陡峭方向来回过冲，SGD 稳定下降，Adam 自适应步长收敛最快。</figcaption>
     </figure>
     <div class="code-block"><pre><code>uv run python labs/03_gradient.py
 uv run python labs/22_optimizers.py</code></pre></div>
@@ -302,7 +302,7 @@ for s in scores:
 
 - **问题**：向量到底是什么？
 - **30 秒直觉**：像给对象列一张特征清单，每个特征一个数字。
-- **看图**：图 2-1。先找输入、输出和结论，再读图注。
+- **看图**：图 3-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：给猫写 4 个特征数，组成一个 4 维向量。
 - **一句话定义**：向量是一串有序数字，可表示位置、方向或特征。
 - **常见误会**：把向量当成“一列数”而不是“特征点”。
@@ -312,7 +312,7 @@ for s in scores:
 
 - **问题**：矩阵乘法怎么手算？
 - **30 秒直觉**：行和列配对，乘完相加，像点菜逐项结账。
-- **看图**：图 3-1。先找输入、输出和结论，再读图注。
+- **看图**：图 4-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：手算 [[1,2],[3,4]]×[[1,0],[0,1]]。
 - **一句话定义**：结果第 i 行第 j 列等于左矩阵第 i 行与右矩阵第 j 列的点积。
 - **常见误会**：梯度步长凭感觉设。
@@ -322,7 +322,7 @@ for s in scores:
 
 - **问题**：梯度下降怎么走一步？
 - **30 秒直觉**：站在山坡上，朝最陡的下坡方向迈一小步。
-- **看图**：图 4-1。先找输入、输出和结论，再读图注。
+- **看图**：图 5-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：w=2，梯度 1.5，学习率 0.1，算新 w。
 - **一句话定义**：新参数等于旧参数减去学习率乘梯度。
 - **常见误会**：只看最终 loss，不看每一步的方向。
@@ -368,12 +368,12 @@ for s in scores:
 
 ## 总结
 
-这 12 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型 → 对数 → 命令行”的顺序，把主线教程默认你已具备的数学与操作直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 2 章。
+这 12 节按“向量 → 矩阵 → 梯度 → 概率 → 神经元 → 激活 → 损失 → 反向传播 → 训练循环 → 语言模型 → 对数 → 命令行”的顺序，把主线教程默认你已具备的数学与操作直觉补齐。补课的目的不是记住公式，而是让你在主线遇到“为什么这里要归一化”“为什么这一步要停下来”时，能立刻回到对应的实验室重看一遍数字。补完后请直接进入主线第 3 章。
 
 <figure class="chart-figure" data-chart="gradient-accumulation" data-fallback="../diagrams/gradient-accumulation.svg">
   <div class="chart-stage" role="img" aria-label="梯度累积：4 个 micro-batch 累加后统一 step；lab 里 micro=1、等效 batch=4"></div>
   <noscript><img src="../diagrams/gradient-accumulation.svg" alt="梯度累积：4 个 micro-batch 累加后统一 step；lab 里 micro=1、等效 batch=4"></noscript>
-  <figcaption>图 10-1　梯度累积：4 个 micro-batch 的梯度加总，与一次性大 batch 完全一致（最大差 0）。</figcaption>
+  <figcaption>图 11-1　梯度累积：4 个 micro-batch 的梯度加总，与一次性大 batch 完全一致（最大差 0）。</figcaption>
 </figure>
 
 ## 常见错误

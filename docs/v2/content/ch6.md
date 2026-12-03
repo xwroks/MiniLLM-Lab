@@ -1,7 +1,7 @@
 ---
 id: ch6
 order: 6
-number: '06'
+number: '07'
 section: 神经网络
 title: 单个神经元
 subtitle: 加权投票如何成为智能起点
@@ -76,7 +76,7 @@ format: markdown---
   <text x="500" y="348" text-anchor="middle" font-size="13" fill="#1A1F2E">z = Σᵢ wᵢxᵢ + b，y = f(z)</text>
   <text x="500" y="374" text-anchor="middle" font-size="12" fill="#5A6172">w 与 b 是这一神经元中可学习的参数</text>
 </svg>
-          <p class="figure-caption"><strong>图 6-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
+          <p class="figure-caption"><strong>图 7-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
         </div>
         
 ### 开场问题
@@ -141,7 +141,7 @@ format: markdown---
 
 - **问题**：神经元里的加权和与偏置？
 - **30 秒直觉**：像评委打分：每个输入按权重算分量，再加一个基础分。
-- **看图**：图 6-1。先找输入、输出和结论，再读图注。
+- **看图**：图 7-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：x=(1,2)，w=(0.5,0.3)，b=−0.2，算 0.5+0.6−0.2=0.9。
 - **一句话定义**：神经元先算 w·x+b，再经过激活函数得到输出。
 - **常见误会**：把偏置当成可选装饰。
@@ -151,7 +151,7 @@ format: markdown---
 
 - **问题**：阈值和决策边界是什么关系？
 - **30 秒直觉**：阈值是一条及格线，决策边界就是所有刚好卡在线上点连成的线。
-- **看图**：图 6-2。先找输入、输出和结论，再读图注。
+- **看图**：图 7-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：令 0.5x+0.3y−0.2=0，画出一条直线，标出正负两侧。
 - **一句话定义**：阈值决定输出判为正还是负，决策边界是加权和等于阈值的点的集合。
 - **常见误会**：用阶跃函数直接训练。
@@ -161,7 +161,7 @@ format: markdown---
 
 - **问题**：多个神经元为什么要连成层？
 - **30 秒直觉**：一个评委只能画一条线，多个评委合议才能围出一块区域。
-- **看图**：图 6-3。先找输入、输出和结论，再读图注。
+- **看图**：图 7-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：画两个不同斜率的边界，再用第三个小网络组合它们。
 - **一句话定义**：多个神经元并行提取不同方向的证据，再交给下一层组合。
 - **常见误会**：以为单层能解 XOR。
@@ -207,7 +207,7 @@ output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:900px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 6-2</strong>　加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-2</strong>　加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
 </figure>
 
       
@@ -220,7 +220,7 @@ uv run python labs/05_neuron.py
         </div>
 <figure style="margin:24px 0;text-align:center">
   <img src="../diagrams/neuron-layer.svg" alt="一个线性层的参数量：m 个神经元 × (d 维输入 + 1 个偏置)" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 6-3</strong>　参数量 = m × (d + 1)：偏置是每个神经元自带的可学习常数，不是额外神经元，它让分界线能平移。</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-3</strong>　参数量 = m × (d + 1)：偏置是每个神经元自带的可学习常数，不是额外神经元，它让分界线能平移。</figcaption>
 </figure>
 
 单层感知机只能给出一条直线。下面用两张图看同一组异或角点：2D 图里换哪条直线都至少错一个点；3D 图里隐藏层用两个 ReLU 分别算 x−y 和 y−x，输出相加得到 |x−y|，沿对角线 x=y 折一下，四个角点就同时对上。
@@ -228,7 +228,7 @@ uv run python labs/05_neuron.py
 <figure class="chart-figure" data-chart="xor-boundary" data-fallback="../diagrams/xor-boundary.svg">
   <div class="chart-stage" role="img" aria-label="异或的四个角点：直线 x+y=0.5 把 (0,0) 划到 0 侧、其余三个划到 1 侧，最多分对 3 个"></div>
   <noscript><img src="../diagrams/xor-boundary.svg" alt="异或的四个角点：直线 x+y=0.5 分对 3 个，(1,1) 被分错"></noscript>
-  <figcaption>图 6-4　异或的四个角点按对角分布（直线上方判为 1 类）：这条直线把 (0,0) 划到 0 侧、其余三个划到 1 侧，(1,1) 真值为 0 仍被分错——一条直线最多只能分对 3 个。</figcaption>
+  <figcaption>图 7-4　异或的四个角点按对角分布（直线上方判为 1 类）：这条直线把 (0,0) 划到 0 侧、其余三个划到 1 侧，(1,1) 真值为 0 仍被分错——一条直线最多只能分对 3 个。</figcaption>
 </figure>
 
 <div class="callout callout-tip" style="margin-top:18px">
@@ -242,7 +242,7 @@ uv run python labs/05_neuron.py
 <figure class="chart-figure" data-chart="xor-hidden-layer" data-fallback="../diagrams/xor-hidden-layer.svg">
   <div class="chart-stage" role="img" aria-label="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></div>
   <noscript><img src="../diagrams/xor-hidden-layer.svg" alt="异或问题：单个线性层无法分开，加隐藏层后由若干半平面组合出可分区域"></noscript>
-  <figcaption>图 6-5　异或的真值表在对角上同值：一个平面无法同时对上四个角点；隐藏层用两个 ReLU 折出沿对角线的折痕，四个角点同时对上。</figcaption>
+  <figcaption>图 7-5　异或的真值表在对角上同值：一个平面无法同时对上四个角点；隐藏层用两个 ReLU 折出沿对角线的折痕，四个角点同时对上。</figcaption>
 </figure>
 
 ## 常见错误

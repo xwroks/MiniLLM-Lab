@@ -81,7 +81,7 @@
   <!-- notes -->
   <text x="380" y="470" class="small">总参数 = 所有专家之和；计算量 ≈ 2 个专家（top-2 / n_experts）</text>
   <text x="380" y="492" class="small">负载不均时，需要辅助损失把 token 推给冷门专家</text>
-  <text x="30" y="510" class="small">图中只画 4 个专家示意；真实配置是 8 个（见图 23-2）</text>
+  <text x="30" y="510" class="small">图中只画 4 个专家示意；真实配置是 8 个（见图 24-2）</text>
 
   </g>
 </svg>

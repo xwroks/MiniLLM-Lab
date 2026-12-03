@@ -1,7 +1,7 @@
 ---
 id: ch17b
 order: 20
-number: '20'
+number: '21'
 section: 训练与推理
 title: 数据工程
 subtitle: 模型上限往往由数据决定
@@ -94,7 +94,7 @@ tokens = [tokenizer(r["text"]) for r in records]
   <text x="500" y="218" text-anchor="middle" font-size="11" fill="#B91C1C">没有记录的清洗 = 无法复现；换一台机器或换一次运行，结果就可能不同。</text>
   <text x="500" y="252" text-anchor="middle" font-size="11" fill="#5A6172">顺序很重要：去重必须在划分训练/验证之前，否则验证集会被训练集污染。</text>
 </svg>
-<p class="figure-caption"><strong>图 20-1</strong> 数据流水线六段：规范化、去重、打散、落盘、分桶、指纹；每一段都要留下可检查的数字，才能复现和追责。</p>
+<p class="figure-caption"><strong>图 21-1</strong> 数据流水线六段：规范化、去重、打散、落盘、分桶、指纹；每一段都要留下可检查的数字，才能复现和追责。</p>
 </div>
 
 
@@ -163,7 +163,7 @@ tokens = [tokenizer(r["text"]) for r in records]
   </g>
   <text x="450" y="240" text-anchor="middle" font-size="11" fill="#5A6172">先去重再划分，验证集才能代表“没见过的数据”；这个顺序比去重算法本身更容易被忽略。</text>
 </svg>
-<p class="figure-caption"><strong>图 20-2</strong> 去重与划分的顺序对比：先去重再划分，验证集干净；先划分再去重，同一段内容可能同时落在两侧，造成验证集泄漏和分数虚高。</p>
+<p class="figure-caption"><strong>图 21-2</strong> 去重与划分的顺序对比：先去重再划分，验证集干净；先划分再去重，同一段内容可能同时落在两侧，造成验证集泄漏和分数虚高。</p>
 </div>
 
 
@@ -180,7 +180,7 @@ tokens = [tokenizer(r["text"]) for r in records]
 <figure class="chart-figure" data-chart="data-quality-funnel" data-fallback="../diagrams/data-quality-funnel.svg">
   <div class="chart-stage" role="img" aria-label="动画柱状图：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；PII 命中 2 处，去重率 28.6%"></div>
   <noscript><img src="../diagrams/data-quality-funnel.svg" alt="动画柱状图：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；PII 命中 2 处，去重率 28.6%"></noscript>
-  <figcaption>图 20-3　三道门禁的通过量：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；去重率 28.6%，PII 命中 2 处，benchmark 5-gram 覆盖率最高 100%。这是最小合成实验，真实项目还要看数据规模与分布。</figcaption>
+  <figcaption>图 21-3　三道门禁的通过量：7 条原始样本经精确去重剩 5 条，再经 benchmark 去污染剩 4 条；去重率 28.6%，PII 命中 2 处，benchmark 5-gram 覆盖率最高 100%。这是最小合成实验，真实项目还要看数据规模与分布。</figcaption>
 </figure>
 
 ### 配比与课程：不是越多越好
@@ -204,7 +204,7 @@ tokens = [tokenizer(r["text"]) for r in records]
 - **划分**：按内容哈希做确定性 train/val 划分，保证同 seed 可复现；
 - **指纹**：记录 tokenizer、数据文件、划分与 meta 的指纹，换数据后能发现。
 
-这些细节在第 41 章会落到代码；这里先记住：**数据管线要能回答「这份数据是什么、从哪来、怎么切、怎么划分」**。
+这些细节在第 42 章会落到代码；这里先记住：**数据管线要能回答「这份数据是什么、从哪来、怎么切、怎么划分」**。
 
 ### 最小验收清单
 
@@ -234,7 +234,7 @@ tokens = [tokenizer(r["text"]) for r in records]
 
 - **问题**：数据来源和清洗在洗什么？
 - **30 秒直觉**：像做饭前挑菜、洗泥、去烂叶，原料不干净后面全白搭。
-- **看图**：图 20-1。先找输入、输出和结论，再读图注。
+- **看图**：图 21-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：给 5 条脏数据，各写一个清洗动作。
 - **一句话定义**：数据来源决定覆盖，清洗去掉乱码、广告、重复和有害内容。
 - **常见误会**：只看文件大小，不看 token 数和去重率。
@@ -244,7 +244,7 @@ tokens = [tokenizer(r["text"]) for r in records]
 
 - **问题**：去重和配比为什么影响训练？
 - **30 秒直觉**：同样的菜重复十遍会盖过别的味道；配比就是菜单比例。
-- **看图**：图 20-2。先找输入、输出和结论，再读图注。
+- **看图**：图 21-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：给 100 条数据里 60 条重复，算去重后还剩多少条。
 - **一句话定义**：去重防止模型背样本，配比控制代码、中文、英文等数据份额。
 - **常见误会**：先划分再去做重。
@@ -254,7 +254,7 @@ tokens = [tokenizer(r["text"]) for r in records]
 
 - **问题**：数据污染为什么让评测失真？
 - **30 秒直觉**：考试前把答案混进练习册，分数再高也不代表会做。
-- **看图**：图 20-3。先找输入、输出和结论，再读图注。
+- **看图**：图 21-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：说出两种检查污染的方法：n-gram 重叠、测试集时间切分。
 - **一句话定义**：测试题混进训练语料，模型可能记住答案而不是学会推理。
 - **常见误会**：把 benchmark 混进预训练语料。
