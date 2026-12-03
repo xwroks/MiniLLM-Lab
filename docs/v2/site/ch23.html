@@ -13,7 +13,7 @@
 <body data-chapter="ch23">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -171,7 +171,7 @@
           <p style="margin:0 0 8px">数学问题 → 调用专家3和专家5（擅长计算）</p>
           <p style="margin:0">文学问题 → 调用专家1和专家6（擅长语言）</p>
         </div>
-<p>这样，模型总参数量可以很大（比如 1.8 万亿），但每个 token 只激活 top-2 专家（约几百亿参数），<strong>每 token 的计算量</strong>接近同激活参数的小模型。注意这不等于“推理一定更快”：实际延迟还受路由开销、专家并行通信、batch 大小和内核实现影响；教学版逐专家循环的朴素实现，在小 batch 下甚至可能比稠密模型更慢。真正的收益要看端到端吞吐和延迟实测，而不是只看激活参数比例。训练时所有专家都会被不同 token 激活，都能学到东西——前提是路由没有塌缩到少数专家。</p>
+<p>这样，模型总参数量可以很大（比如 1.8 万亿），但每个 token 只激活 top-2 专家（约几百亿参数）。<strong>每 token 的计算量</strong>接近同激活参数的小模型。注意这不等于“推理一定更快”：实际延迟还受路由开销、专家并行通信、batch 大小和内核实现影响；教学版逐专家循环的朴素实现，在小 batch 下甚至可能比稠密模型更慢。真正的收益要看端到端吞吐和延迟实测，而不是只看激活参数比例。训练时所有专家都会被不同 token 激活，都能学到东西——前提是路由没有塌缩到少数专家。</p>
 <h3>MoE的关键技术</h3>
 <ul>
 <li><strong>负载均衡</strong>：防止所有 token 都涌向同一个专家，导致其他专家收不到梯度、等于白占显存。常用做法是在主损失上加<strong>负载均衡辅助损失</strong>，例如 Switch Transformer 的形式 <code>L_aux = α · N · Σ_i f_i · P_i</code>：<code>f_i</code> 是分给专家 i 的 token 比例，<code>P_i</code> 是路由器给专家 i 的平均概率，N 是专家数。它惩罚“分配集中”，但权重 α 太大会牺牲主任务效果，需要小范围调。训练时要监控每个专家的 top-1 份额、路由熵和丢弃率，而不是只看总 loss。</li>
@@ -180,7 +180,7 @@
 <li><strong>共享专家</strong>：所有token都调用的专家，处理通用知识，减少每个专家都要重复学习的公共表示。</li>
 </ul>
 <h3>模型蒸馏：把大模型的能力「传授」给小模型</h3>
-<p>MoE 试图用稀疏激活缓解「大模型推理贵」的问题，但还有另一个思路：<strong>知识蒸馏（Knowledge Distillation）</strong>——用大模型（教师）来训练小模型（学生），让小模型学到大模型的能力。</p>
+<p>MoE 试图用稀疏激活缓解「大模型推理贵」的问题，但还有另一个思路：<strong>知识蒸馏（Knowledge Distillation）</strong>。用大模型（教师）来训练小模型（学生），让小模型学到大模型的能力。</p>
 <p>关键是<strong>软标签（Soft Labels）</strong>：教师模型输出的不是「正确答案是A」，而是「A概率90%，B概率8%，C概率2%」。这些概率分布里藏着「暗知识」——比如B和C为什么也有一定概率，说明它们和A有某种相似性。学生模型学习这个软标签，比只学硬标签（A是正确答案）能学到更多。</p>
 <div class="callout callout-tip">
 <div class="callout-title">蒸馏损失</div>
@@ -235,7 +235,7 @@
 <li><strong>LoRA</strong>（延伸）：冻结原权重，只训练低秩旁路；解决：低成本微调大模型。</li>
 </ul>
 <h2>总结</h2>
-<p>从「大模型推理太贵」出发，我们发现不是所有参数都对每个 token 有用，于是有了 MoE——每个 token 只调用一部分专家，总参数量大但每 token 的计算量小；实际延迟还要看路由、通信和实现，不能仅凭激活比例就断言更快。另一个思路是蒸馏——用大模型的软标签教小模型，让小模型获得大模型的能力。两者都是大模型工程化的重要技术，也都要用端到端指标验收。</p>
+<p>从「大模型推理太贵」出发，我们发现不是所有参数都对每个 token 有用，于是有了 MoE。每个 token 只调用一部分专家，总参数量大但每 token 的计算量小；实际延迟还要看路由、通信和实现，不能仅凭激活比例就断言更快。另一个思路是蒸馏——用大模型的软标签教小模型，让小模型获得大模型的能力。两者都是大模型工程化的重要技术，也都要用端到端指标验收。</p>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>

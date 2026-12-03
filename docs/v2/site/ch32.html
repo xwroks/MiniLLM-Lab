@@ -13,7 +13,7 @@
 <body data-chapter="ch32">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -104,7 +104,7 @@
 </div>
 <div class="callout callout-tip">
 <div class="callout-title">已实现与未实现：消息裁剪 ≠ 位置外推</div>
-<p style="margin:0">主仓里真正与上下文上限相关的实现是推理服务的上下文预算模块：它按完整消息裁剪历史，保留 system 与最新消息，超出容量时抛 <code>ContextLengthError</code>。这属于**容量控制**，不改变位置编码，也不提升模型对超长位置的解释能力；具体说明见第 45 章「推理服务」的上下文预算小节。本章讲的 PI / NTK / YaRN / 继续预训练都**尚未实现**，lab 只模拟注意力成本与位置偏置。</p>
+<p style="margin:0">主仓里真正与上下文上限相关的实现是推理服务的上下文预算模块。它按完整消息裁剪历史，保留 system 与最新消息，超出容量时抛 <code>ContextLengthError</code>。这属于**容量控制**，不改变位置编码，也不提升模型对超长位置的解释能力；具体说明见第 45 章「推理服务」的上下文预算小节。本章讲的 PI / NTK / YaRN / 继续预训练都**尚未实现**，lab 只模拟注意力成本与位置偏置。</p>
 </div>
 <h3>开场问题</h3>
 <p>把上下文窗口从 4K 扩到 128K，模型就能记住整本书吗？</p>
@@ -229,7 +229,7 @@ q_m · k_n  ∝  cos((m - n)·θ)
 <li>再换成多针、需要跨段推理的问题，单针测试会高估能力。</li>
 </ul>
 <p>lab 用一个简化的位置偏置模拟这个现象。针的语义相关度是 1.0，干扰段落是 0.9，但位置权重在中间只有 0.6。结果中间位置的针会被干扰段落挤掉。真实模型的原因更复杂，但结论一样：<strong>窗口大小是容量，有效召回才是能力。</strong> lab 不实现 RoPE scaling 或继续预训练，也不加载真实模型。它只把“位置、成本、信息”三类问题拆成可计算的量，方便你观察趋势。</p>
-<p>如果要把上下文压进已有模型的容量，生产代码走的是消息裁剪（第 45 章），不是位置外推：裁剪会丢历史，但不会让模型突然学会 128K；要真正扩展有效窗口，仍需要位置方案、长文训练和评测一起做。</p>
+<p>如果要把上下文压进已有模型的容量，生产代码走的是消息裁剪（第 45 章），不是位置外推。裁剪会丢历史，但不会让模型突然学会 128K；要真正扩展有效窗口，仍需要位置方案、长文训练和评测一起做。</p>
 <h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>

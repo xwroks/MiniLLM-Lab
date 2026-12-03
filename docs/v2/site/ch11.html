@@ -13,7 +13,7 @@
 <body data-chapter="ch11">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -112,7 +112,7 @@
   <figcaption>图 12-1　N-gram 的固定窗口：同一段语料里，「喜欢」之后 2/3 是「吃」、1/3 是「苹果」；「梨」从未出现，窗口给不出任何信息。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">vocab_size</th><td>6</td></tr></tbody></table></details></figure>
 <h3>开场问题</h3>
-<p>语言模型的任务是：给定前面的词，预测下一个词。最朴素的想法是统计——在大量文本里数一下，「我吃」后面跟着「苹果」出现了多少次，跟着「汽车」出现了多少次，然后选出现最多的。这种完全靠统计的方法，能行吗？</p>
+<p>语言模型的任务是：给定前面的词，预测下一个词。最朴素的想法是统计。在大量文本里数一下，「我吃」后面跟着「苹果」出现了多少次。跟着「汽车」出现了多少次，然后选出现最多的。这种完全靠统计的方法，能行吗？</p>
 <h3>最小方案：Unigram（只看当前词）</h3>
 <p>最简单的语言模型：不管前文是什么，只看每个词在语料中出现的频率。哪个词出现得多，就预测哪个词。比如「的」出现频率最高，那不管前文是什么，都预测「的」。</p>
 <h3>发现不足：完全忽略上下文</h3>
@@ -127,9 +127,9 @@
 <p>N-gram看起来很好，但有个致命问题：<strong>数据稀疏</strong>。假设词表有1万个词，Trigram的可能组合是1万×1万×1万=1万亿种。但训练语料可能只有几十亿个词——绝大多数组合从没出现过，概率只能给0或做平滑。</p>
 <p>没见过的组合不代表不会出现。比如「紫色的大象」可能在训练语料里没出现过，但这是完全合理的短语。N-gram给它概率0，就完全无法生成这种短语。</p>
 <h3>平滑技术：给没见过的组合一点概率</h3>
-<p>为了解决稀疏问题，人们发明了各种平滑技术：加1平滑（每个组合的计数都加1，保证概率不为0）、回退（没见过Trigram就退到Bigram，再不行退到Unigram）、Kneser-Ney平滑等。下面是一个<strong>手算示例</strong>：实验脚本 <code>labs/10_ngram.py</code> 的计数部分不做平滑，验证集困惑度一节才用 add-one 平滑演示如何选 n。以实验语料为例，<code>P(吃|喜欢)</code> 原本是 2/3≈67%，加1平滑后变成 (2+1)/(3+6)=33.3%——好处是没见过的组合也有非零概率，代价是把见过组合的概率也压低了。平滑只是「补丁」，没有从根本上解决稀疏和固定窗口的问题。</p>
+<p>为了解决稀疏问题，人们发明了各种平滑技术。加1平滑（每个组合的计数都加1，保证概率不为0）。回退（没见过Trigram就退到Bigram，再不行退到Unigram）、Kneser-Ney平滑等。下面是一个<strong>手算示例</strong>：实验脚本 <code>labs/10_ngram.py</code> 的计数部分不做平滑，验证集困惑度一节才用 add-one 平滑演示如何选 n。以实验语料为例，<code>P(吃|喜欢)</code> 原本是 2/3≈67%，加1平滑后变成 (2+1)/(3+6)=33.3%——好处是没见过的组合也有非零概率，代价是把见过组合的概率也压低了。平滑只是「补丁」，没有从根本上解决稀疏和固定窗口的问题。</p>
 <p>衡量语言模型常用<strong>困惑度（Perplexity）</strong>：<code>PPL = exp(交叉熵)</code>，可以理解为「模型平均在多少个词之间犹豫」。PPL 越低越好，但它依赖词表大小和分词方式，跨词表比较没有意义；要在同一词表、同一平滑口径下比较。</p>
-<p><strong>n 的选择要看验证集 PPL</strong>：训练集 PPL 会随着 n 增大而下降（条件更多、拟合更细），但验证集 PPL 才反映泛化。实验脚本 <code>labs/10_ngram.py</code> 用一条含未登录词「梨」的验证句做 add-one 平滑，打印 Unigram / Bigram / Trigram 的验证集困惑度；在本实验的语料上约为 7.35 / 5.01 / 6.03，Bigram 最低，Trigram 反而变差。原因不是 Trigram 的上下文没用，而是「喜欢 吃」后面接「梨」这个组合在训练集里从未出现，平滑把它的概率压得接近均匀——上下文再长，数据没覆盖到也估不准。</p>
+<p><strong>n 的选择要看验证集 PPL</strong>：训练集 PPL 会随着 n 增大而下降（条件更多、拟合更细），但验证集 PPL 才反映泛化。实验脚本 <code>labs/10_ngram.py</code> 用一条含未登录词「梨」的验证句做 add-one 平滑，打印 Unigram / Bigram / Trigram 的验证集困惑度；在本实验的语料上约为 7.35 / 5.01 / 6.03，Bigram 最低，Trigram 反而变差。原因不是 Trigram 的上下文没用。真正的问题是「喜欢 吃」后面接「梨」这个组合在训练集里从未出现。平滑把它的概率压得接近均匀；上下文再长，数据没覆盖到也估不准。</p>
 <h3>N-gram的历史地位</h3>
 <p>N-gram 是统计语言模型时代的代表性方法：20 世纪后半叶到 2000 年代初，它在语音识别、机器翻译等系统中广泛使用。它简单、可解释、训练快，但稀疏灾难和固定窗口的局限，最终让位于神经网络语言模型。更早的概率语言模型思想可以追溯到 Shannon 等人，但把 n-gram 计数做成大规模工程系统，是统计 NLP 时代的贡献。</p>
 <h2>本章知识卡</h2>
@@ -172,7 +172,7 @@
 <li><strong>LSTM</strong>（延伸）：带门控的 RNN，缓解长依赖遗忘；解决：记住更早的信息。</li>
 </ul>
 <h2>总结</h2>
-<p>从「光靠数数能不能预测下一个词」出发，我们从 Unigram 迭代到 Bigram 再到 Trigram（N-gram）：上下文越长能利用的信息越多，但组合爆炸和数据稀疏让收益递减，n 应由验证集困惑度决定。平滑技术只是补丁，根本解决需要新方法——接下来先看词向量（第 13 章），再看前馈神经网络语言模型（第 14 章）。</p>
+<p>从「光靠数数能不能预测下一个词」出发，我们从 Unigram 迭代到 Bigram 再到 Trigram（N-gram）。上下文越长能利用的信息越多，但组合爆炸和数据稀疏让收益递减。n 应由验证集困惑度决定。平滑技术只是补丁，根本解决需要新方法——接下来先看词向量（第 13 章），再看前馈神经网络语言模型（第 14 章）。</p>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>

@@ -13,7 +13,7 @@
 <body data-chapter="ch19">
 <div class="tut-layout">
 <aside class="tut-sidebar">
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.16 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.17 · 代码版：1.26.128</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">00</span>AI 是什么</a>
@@ -110,7 +110,7 @@
 <li><strong>符合人类偏好</strong>：回答的语气、长度、详细程度符合人类期望。</li>
 </ul>
 <p>InstructGPT 公开的 SFT 数据约 1.3 万条人工示范（另有从 API 收集的提示）；ChatGPT 之后的具体 SFT 数据没有完整公开，不能简单概括成“几万条手写数据”。</p>
-<p>开源指令数据要分清来源：<strong>Alpaca</strong> 的 52K 条是 Self-Instruct 方法用 <code>text-davinci-003</code>（GPT-3.5 时代）生成的，种子是 175 条人工写的指令-回答；<strong>Dolly</strong> 15K 是 Databricks 员工人工撰写的，不是模型生成。两者都不是 GPT-4 生成。AI 生成与人工撰写在许可、质量和偏差上完全不同，使用前要读数据卡，不要把“开源指令集”当成同一种东西。</p>
+<p>开源指令数据要分清来源。<strong>Alpaca</strong> 的 52K 条是 Self-Instruct 方法用 <code>text-davinci-003</code>（GPT-3.5 时代）生成的，种子是 175 条人工写的指令-回答；<strong>Dolly</strong> 15K 是 Databricks 员工人工撰写的，不是模型生成。两者都不是 GPT-4 生成。AI 生成与人工撰写在许可、质量和偏差上完全不同，使用前要读数据卡，不要把“开源指令集”当成同一种东西。</p>
 <h3>SFT的训练方式</h3>
 <p>SFT和预训练用的是同一个训练目标——下一个词预测。区别在于：</p>
 <ul>
@@ -134,7 +134,7 @@
 
 沿梯度反方向走一步。&lt;|im_end|&gt;
 </code></pre>
-</div><p>先说清楚哪些算「特殊 token」：真正登记进词表、会被当成一个 token 的是 <code>&lt;|im_start|&gt;</code>（id 1）、<code>&lt;|im_end|&gt;</code>（id 2，同时也是 <code>eos_token</code>）、<code>&lt;think&gt;</code>（id 25）、<code>&lt;/think&gt;</code>（id 26）。<code>system</code> / <code>user</code> / <code>assistant</code> 这几个角色名本身是普通文本：<code>system</code> 会被切成 <code>s</code> + <code>ystem</code>，<code>assistant</code> 会被切成 <code>ass</code> + <code>ist</code> + <code>ant</code>；但它们前面的 <code>&lt;|im_start|&gt;</code> 和后面的 <code>&lt;|im_end|&gt;</code> 是特殊 token，角色边界因此仍然清晰。</p>
+</div><p>先说清楚哪些算「特殊 token」。真正登记进词表、会被当成一个 token 的是 <code>&lt;|im_start|&gt;</code>（id 1）、<code>&lt;|im_end|&gt;</code>（id 2，同时也是 <code>eos_token</code>）、<code>&lt;think&gt;</code>（id 25）、<code>&lt;/think&gt;</code>（id 26）。<code>system</code> / <code>user</code> / <code>assistant</code> 这几个角色名本身是普通文本：<code>system</code> 会被切成 <code>s</code> + <code>ystem</code>，<code>assistant</code> 会被切成 <code>ass</code> + <code>ist</code> + <code>ant</code>；但它们前面的 <code>&lt;|im_start|&gt;</code> 和后面的 <code>&lt;|im_end|&gt;</code> 是特殊 token，角色边界因此仍然清晰。</p>
 <p>推理时追加的生成提示同样由 <code>chat_template</code> 生成：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">终端</span><button class="copy-btn">复制</button></div>
@@ -163,7 +163,7 @@
 <figure class="chart-figure" data-chart="sft-loss-mask" data-fallback="diagrams/sft-loss-mask.svg">
   <div class="chart-stage" role="img" aria-label="SFT 数据里哪些 token 参与 loss 计算"></div>
   <noscript><img src="diagrams/sft-loss-mask.svg" alt="SFT 数据里哪些 token 参与 loss 计算"></noscript>
-  <figcaption>图 23-1　SFT 只对助手段算 loss：53 个 token 里前 43 个 prompt 的 label 都是 −100，只有 10 个回复 token 计入。</figcaption>
+  <figcaption>图 23-1　SFT 只对助手段算 loss。53 个 token 里前 43 个 prompt 的 label 都是 −100，只有 10 个回复 token 计入。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">ignore_index</th><td>-100</td></tr><tr><th scope="row">prompt_len</th><td>43</td></tr><tr><th scope="row">reply_len</th><td>10</td></tr></tbody></table></details></figure>
 <h3>SFT后的模型能做什么</h3>
 <p>SFT后的模型能理解指令并给出有用的回答——你问它问题，它会回答而不是续写。但SFT有一个局限：它只能模仿训练数据中的回答风格。如果训练数据里的回答都很简短，模型就不会给出详细回答；如果训练数据里有错误，模型也会学到错误。要让模型的回答更符合人类偏好，还需要偏好对齐（DPO/RLHF）。</p>

@@ -50,7 +50,7 @@ ids = [vocab[ch] for ch in tokens]
 
 ### BPE：从字符长成片段
 
-主流 tokenizer 用子词（subword）算法。以 BPE 为例，它从字符或字节开始，反复把语料中最高频的相邻片段合并成新 token：常见片段（如「的」「ing」「http」）会逐步长成一个 token，罕见词则退回更小的子词，所以词表不必为每个整词预留位置。字节级 BPE 还能保证任何 UTF-8 文本都可由 token 拼回，不会出现未知字符。
+主流 tokenizer 用子词（subword）算法。以 BPE 为例，它从字符或字节开始，反复把语料中最高频的相邻片段合并成新 token。常见片段（如「的」「ing」「http」）会逐步长成一个 token，罕见词则退回更小的子词，所以词表不必为每个整词预留位置。字节级 BPE 还能保证任何 UTF-8 文本都可由 token 拼回，不会出现未知字符。
 
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BPE 合并过程示意：先按字符切分，再反复把高频相邻片段合并，今天天气真好可以由更少的 token 表示">
@@ -146,14 +146,14 @@ tokenizer 做两件事：
 <figure class="chart-figure" data-chart="token-budget" data-fallback="../diagrams/token-budget.svg">
   <div class="chart-stage" role="img" aria-label="动画柱状图：1000 字文档在 0.5 到 1.2 token 每字四种切分下 token 数从 500 增到 1200，8K 窗口容量从 16 篇降到 6 篇"></div>
   <noscript><img src="../diagrams/token-budget.svg" alt="动画柱状图：1000 字文档在 0.5 到 1.2 token 每字四种切分下 token 数从 500 增到 1200，8K 窗口容量从 16 篇降到 6 篇"></noscript>
-  <figcaption>图 11-3　动画按切分从粗到细（0.5→1.2 token/字）依次标出：同样 1000 字，token 数从 500 增到 1200，8K 窗口能放的篇数从 16 降到 6。0.5–0.7 来自本章三句实测（0.45–0.71 token/字），1.0–1.2 是代码与罕见符号的保守估计；实际值以手里的 tokenizer 为准。</figcaption>
+  <figcaption>图 11-3　动画按切分从粗到细（0.5→1.2 token/字）依次标出。同样 1000 字，token 数从 500 增到 1200，8K 窗口能放的篇数从 16 降到 6。0.5–0.7 来自本章三句实测（0.45–0.71 token/字），1.0–1.2 是代码与罕见符号的保守估计；实际值以手里的 tokenizer 为准。</figcaption>
 </figure>
 
 ### 和后续章节的关系
 
 本章只建立接口直觉：token id 怎么来、token 数影响什么。第 13 章的词向量用 token id 查表；第 16 章的注意力按 token 位置计算；第 17 章把这些 token 表示组合成 Transformer。
 
-第 18 章会深入项目 tokenizer 的实现：字节级 BPE 的 merges 表、词表 6400、特殊 token 的真实 id、chat template 与 strawberry 数错 r 的调试。本章不展开这些算法与项目配置，也不重复第 18 章的练习——本章观察默认三句的字符/token 比例，第 18 章修改 `test_sentences` 做中英混合与 emoji 实测。先把「文本 → token → id」串起来，后面才不会把 token、字、词混为一谈。
+第 18 章会深入项目 tokenizer 的实现。字节级 BPE 的 merges 表、词表 6400、特殊 token 的真实 id、chat template 与 strawberry 数错 r 的调试。本章不展开这些算法与项目配置，也不重复第 18 章的练习——本章观察默认三句的字符/token 比例，第 18 章修改 `test_sentences` 做中英混合与 emoji 实测。先把「文本 → token → id」串起来，后面才不会把 token、字、词混为一谈。
 
 ## 本章知识卡
 
