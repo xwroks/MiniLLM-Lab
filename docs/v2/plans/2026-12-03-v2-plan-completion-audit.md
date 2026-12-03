@@ -32,7 +32,7 @@
 | 第 1 章 | 标题“第一次跑通全流程”、25 分钟、8 条报错诊断 | `docs/v2/content/ch1.md` |
 | 四元数据 | 49 章均有 `math_level`/`code_level`/`visual_min`/`practice_min` | `apply_chapter_levels.py`、`read_source` |
 | 先修自检 | 每章 3 题，答“没把握”回链基础卷 | `build.py` `prereq_check` |
-| 本章地图 | 3–6 张知识卡锚点；右下角浮动抽屉，默认收起，不占正文宽度 | `build.py` `chapter_map` |
+| 本章地图 | 3–6 张知识卡锚点；右下角浮动抽屉，默认展开、不占正文宽度 | `build.py` `chapter_map` |
 | 数学翻译器 | 直觉/够用/严谨三层 `<details>` | `build.py` `math_translator` |
 | 错题诊断 | 练习按题回链知识卡与常见错误 | `build.py` `add_exercise_diagnosis` |
 | 三视角验收 | 56 页 × 360/768/1280 = 168 次，横向溢出 0 | `2026-12-03-v2-viewport-report.json` |

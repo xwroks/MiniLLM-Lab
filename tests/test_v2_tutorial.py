@@ -177,7 +177,7 @@ def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
         text = (site / build.page_name(chapter)).read_text(encoding="utf-8")
         assert "data-prereq-check" in text, chapter["id"]
         assert 'class="math-translator"' in text, chapter["id"]
-        assert 'class="chapter-map"' in text, chapter["id"]
+        assert 'class="chapter-map is-open"' in text, chapter["id"]
         assert f'id="card-{chapter["id"]}-1"' in text, chapter["id"]
         if chapter["_has_exercises"]:
             assert 'class="exercise-diagnosis"' in text, chapter["id"]

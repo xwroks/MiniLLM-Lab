@@ -652,8 +652,8 @@ def chapter_map(chapter: dict) -> str:
         for card in cards
     )
     return (
-        '<aside class="chapter-map" data-chapter-map aria-label="本章地图">'
-        '<button class="chapter-map-toggle" type="button" aria-expanded="false" '
+        '<aside class="chapter-map is-open" data-chapter-map aria-label="本章地图">'
+        '<button class="chapter-map-toggle" type="button" aria-expanded="true" '
         f'aria-label="本章地图，{len(cards)} 张知识卡">本章地图</button>'
         f'<div class="chapter-map-body"><strong>本章地图</strong>'
         f"<span>{len(cards)} 张知识卡，按顺序读</span>"
