@@ -14,7 +14,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.20 · 代码版：1.26.129</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -322,7 +322,7 @@
 <pre><code class="language-text">uv run MiniLLM-Lab serve
 uv run python labs/21_sparse_attention.py</code></pre>
 </div>
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。lab 21 的标题虽含“稀疏注意力与 FlashAttention”，本章只取其中 KV Cache 一节；稀疏窗口与 FlashAttention 的完整推导留到显存优化/长上下文章节。</p>
         </div>
 <figure class="chart-figure" data-chart="kv-cache-growth" data-fallback="diagrams/kv-cache-growth.svg">
   <div class="chart-stage" role="img" aria-label="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></div>

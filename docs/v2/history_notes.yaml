@@ -886,3 +886,8 @@
   date: 2026-12-02
   sha: null
   note: 许可证迁移为 BUSL-1.1（2030-12-02 转 MIT），同步版本号与第三方声明口径
+
+- version: "1.26.129"
+  date: 2026-12-04
+  sha: null
+  note: 修正教程-lab 路由、图表编号与 lab 下一步导航

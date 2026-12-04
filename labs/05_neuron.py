@@ -119,7 +119,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/06_activation.py，看看激活函数为什么必不可少")
+    next_step()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,814 @@
+# 由 scripts/generate_lab_route.py 生成，请勿手工编辑。
+# 源文件 id 稳定；number 只用于页面显示；guide_order 是 docs/guide.md 的教学顺序。
+version: 1
+generated_by: scripts/generate_lab_route.py
+chapters:
+- file: docs/v2/content/ch0.md
+  id: ch0
+  number: '01'
+  order: 0
+  title: AI 是什么
+  section: 入门
+  labs: []
+  commands:
+  - uv run python quickstart.py
+- file: docs/v2/content/ch1.md
+  id: ch1
+  number: '02'
+  order: 1
+  title: 第一次跑通全流程
+  section: 入门
+  labs: []
+  commands:
+  - uv run python quickstart.py
+- file: docs/v2/content/ch2.md
+  id: ch2
+  number: '03'
+  order: 2
+  title: 向量与相似度
+  section: 数学基础
+  labs:
+  - labs/01_vector.py
+  commands:
+  - uv run python labs/01_vector.py
+- file: docs/v2/content/ch3.md
+  id: ch3
+  number: '04'
+  order: 3
+  title: 矩阵与线性变换
+  section: 数学基础
+  labs:
+  - labs/02_matrix.py
+  commands:
+  - uv run python labs/02_matrix.py
+- file: docs/v2/content/ch4.md
+  id: ch4
+  number: '05'
+  order: 4
+  title: 梯度与梯度下降
+  section: 数学基础
+  labs:
+  - labs/03_gradient.py
+  - labs/22_optimizers.py
+  commands:
+  - uv run python labs/03_gradient.py
+  - uv run python labs/22_optimizers.py
+- file: docs/v2/content/ch5.md
+  id: ch5
+  number: '06'
+  order: 5
+  title: 概率与交叉熵
+  section: 数学基础
+  labs:
+  - labs/04_probability.py
+  - labs/18_softmax.py
+  commands:
+  - uv run python labs/04_probability.py
+  - uv run python labs/18_softmax.py
+- file: docs/v2/content/ch6.md
+  id: ch6
+  number: '07'
+  order: 6
+  title: 单个神经元
+  section: 神经网络
+  labs:
+  - labs/05_neuron.py
+  commands:
+  - uv run python labs/05_neuron.py
+- file: docs/v2/content/ch7.md
+  id: ch7
+  number: 08
+  order: 7
+  title: 激活函数
+  section: 神经网络
+  labs:
+  - labs/06_activation.py
+  commands:
+  - uv run python labs/06_activation.py
+- file: docs/v2/content/ch8.md
+  id: ch8
+  number: 09
+  order: 8
+  title: 损失函数
+  section: 神经网络
+  labs:
+  - labs/07_loss_function.py
+  commands:
+  - uv run python labs/07_loss_function.py
+- file: docs/v2/content/ch9.md
+  id: ch9
+  number: '10'
+  order: 9
+  title: 反向传播
+  section: 神经网络
+  labs:
+  - labs/08_backprop.py
+  commands:
+  - uv run python labs/08_backprop.py
+- file: docs/v2/content/ch10.md
+  id: ch10
+  number: '11'
+  order: 10
+  title: 完整神经网络
+  section: 神经网络
+  labs:
+  - labs/09_neural_network.py
+  commands:
+  - uv run python labs/09_neural_network.py
+- file: docs/v2/content/ch10b.md
+  id: ch10b
+  number: '12'
+  order: 11
+  title: Token 与分词
+  section: 语言模型演进
+  labs:
+  - labs/15_tokenizer.py
+  commands:
+  - uv run python labs/15_tokenizer.py
+- file: docs/v2/content/ch11.md
+  id: ch11
+  number: '13'
+  order: 12
+  title: N-gram 语言模型
+  section: 语言模型演进
+  labs:
+  - labs/10_ngram.py
+  commands:
+  - uv run python labs/10_ngram.py
+- file: docs/v2/content/ch12.md
+  id: ch12
+  number: '14'
+  order: 13
+  title: 词向量（Embedding）
+  section: 语言模型演进
+  labs:
+  - labs/11_word_embedding.py
+  commands:
+  - uv run python labs/11_word_embedding.py
+- file: docs/v2/content/ch12b.md
+  id: ch12b
+  number: '15'
+  order: 14
+  title: 前馈语言模型
+  section: 语言模型演进
+  labs:
+  - labs/17_ffnn_lm.py
+  commands:
+  - uv run python labs/17_ffnn_lm.py
+- file: docs/v2/content/ch13.md
+  id: ch13
+  number: '16'
+  order: 15
+  title: RNN 与 LSTM
+  section: 语言模型演进
+  labs:
+  - labs/12_rnn_lstm.py
+  commands:
+  - uv run python labs/12_rnn_lstm.py
+- file: docs/v2/content/ch14.md
+  id: ch14
+  number: '17'
+  order: 16
+  title: 注意力机制
+  section: Transformer 与分词
+  labs:
+  - labs/13_attention.py
+  - labs/19_multihead_attention.py
+  commands:
+  - uv run python labs/13_attention.py
+  - uv run python labs/19_multihead_attention.py
+- file: docs/v2/content/ch15.md
+  id: ch15
+  number: '18'
+  order: 17
+  title: Transformer 架构
+  section: Transformer 与分词
+  labs:
+  - labs/14_transformer.py
+  - labs/20_residual_layernorm.py
+  commands:
+  - uv run python labs/14_transformer.py
+  - uv run python labs/20_residual_layernorm.py
+- file: docs/v2/content/ch16.md
+  id: ch16
+  number: '19'
+  order: 18
+  title: 分词器与词表
+  section: Transformer 与分词
+  labs:
+  - labs/15_tokenizer.py
+  commands:
+  - uv run python labs/15_tokenizer.py
+- file: docs/v2/content/ch17.md
+  id: ch17
+  number: '20'
+  order: 19
+  title: 编码器与解码器
+  section: Transformer 与分词
+  labs:
+  - labs/16_encoder_decoder.py
+  commands:
+  - uv run python labs/16_encoder_decoder.py
+- file: docs/v2/content/ch17b.md
+  id: ch17b
+  number: '21'
+  order: 20
+  title: 数据工程
+  section: 训练与推理
+  labs:
+  - labs/34_data_pipeline.py
+  commands:
+  - uv run python labs/34_data_pipeline.py
+  - uv run python experiments/05_data_quality.py
+  - uv run MiniLLM-Lab prepare --synthetic
+- file: docs/v2/content/ch18.md
+  id: ch18
+  number: '22'
+  order: 21
+  title: 预训练 Pretrain
+  section: 训练与推理
+  labs: []
+  commands:
+  - uv run MiniLLM-Lab prepare
+  - uv run MiniLLM-Lab ready --stage pretrain
+  - uv run MiniLLM-Lab train pretrain
+- file: docs/v2/content/ch18b.md
+  id: ch18b
+  number: '23'
+  order: 22
+  title: 规模定律
+  section: 训练与推理
+  labs: []
+  commands:
+  - uv run python experiments/04_scaling_laws.py
+- file: docs/v2/content/ch19.md
+  id: ch19
+  number: '24'
+  order: 23
+  title: 监督微调 SFT
+  section: 训练与推理
+  labs: []
+  commands:
+  - uv run MiniLLM-Lab train sft
+- file: docs/v2/content/ch20.md
+  id: ch20
+  number: '25'
+  order: 24
+  title: 偏好对齐 DPO
+  section: 训练与推理
+  labs: []
+  commands:
+  - uv run MiniLLM-Lab train dpo
+- file: docs/v2/content/ch21.md
+  id: ch21
+  number: '26'
+  order: 25
+  title: 推理与部署
+  section: 训练与推理
+  labs:
+  - labs/21_sparse_attention.py
+  commands:
+  - uv run python labs/21_sparse_attention.py
+  - uv run MiniLLM-Lab serve
+- file: docs/v2/content/ch22.md
+  id: ch22
+  number: '27'
+  order: 26
+  title: 显存优化
+  section: 训练与推理
+  labs: []
+  commands:
+  - uv run python experiments/02_performance_optimization.py
+- file: docs/v2/content/ch23.md
+  id: ch23
+  number: '28'
+  order: 27
+  title: 混合专家 MoE 与蒸馏
+  section: 训练与推理
+  labs: []
+  commands:
+  - uv run python experiments/03_moe_distillation.py
+- file: docs/v2/content/ch24.md
+  id: ch24
+  number: '29'
+  order: 28
+  title: 四代语言模型串讲
+  section: 全景与前沿
+  labs:
+  - labs/14_transformer.py
+  commands:
+  - uv run python labs/14_transformer.py
+- file: docs/v2/content/ch25.md
+  id: ch25
+  number: '30'
+  order: 29
+  title: 前沿与未来
+  section: 全景与前沿
+  labs: []
+  commands:
+  - uv run MiniLLM-Lab doctor
+- file: docs/v2/content/ch26.md
+  id: ch26
+  number: '31'
+  order: 30
+  title: 评估与基准
+  section: 评估与扩展
+  labs:
+  - labs/23_evaluation.py
+  commands:
+  - uv run python labs/23_evaluation.py
+- file: docs/v2/content/ch27.md
+  id: ch27
+  number: '32'
+  order: 31
+  title: LoRA 与高效微调
+  section: 评估与扩展
+  labs:
+  - labs/24_lora.py
+  commands:
+  - uv run python labs/24_lora.py
+- file: docs/v2/content/ch28.md
+  id: ch28
+  number: '33'
+  order: 32
+  title: RAG 与向量检索
+  section: 评估与扩展
+  labs:
+  - labs/25_rag.py
+  commands:
+  - uv run python labs/25_rag.py
+- file: docs/v2/content/ch29.md
+  id: ch29
+  number: '34'
+  order: 33
+  title: Agent 与工具调用
+  section: 评估与扩展
+  labs:
+  - labs/26_tool_agent.py
+  commands:
+  - uv run python labs/26_tool_agent.py
+- file: docs/v2/content/ch30.md
+  id: ch30
+  number: '35'
+  order: 34
+  title: 安全与对齐
+  section: 评估与扩展
+  labs:
+  - labs/27_guardrails.py
+  commands:
+  - uv run python labs/27_guardrails.py
+- file: docs/v2/content/ch31.md
+  id: ch31
+  number: '36'
+  order: 35
+  title: 量化与低比特推理
+  section: 工程与项目
+  labs:
+  - labs/28_quantization.py
+  commands:
+  - uv run python labs/28_quantization.py
+- file: docs/v2/content/ch32.md
+  id: ch32
+  number: '37'
+  order: 36
+  title: 长上下文与位置外推
+  section: 工程与项目
+  labs:
+  - labs/29_long_context.py
+  commands:
+  - uv run python labs/29_long_context.py
+- file: docs/v2/content/ch33.md
+  id: ch33
+  number: '38'
+  order: 37
+  title: 领域助手实战
+  section: 工程与项目
+  labs:
+  - labs/30_capstone.py
+  commands:
+  - uv run python labs/30_capstone.py
+- file: docs/v2/content/ch34.md
+  id: ch34
+  number: '39'
+  order: 38
+  title: 需求与边界
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/31_requirements.py
+  commands:
+  - uv run python labs/31_requirements.py
+- file: docs/v2/content/ch35.md
+  id: ch35
+  number: '40'
+  order: 39
+  title: 架构与分层
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/32_architecture.py
+  commands:
+  - uv run python labs/32_architecture.py
+- file: docs/v2/content/ch36.md
+  id: ch36
+  number: '41'
+  order: 40
+  title: 最小可运行
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/33_minimal_runnable.py
+  commands:
+  - uv run python labs/33_minimal_runnable.py
+- file: docs/v2/content/ch37.md
+  id: ch37
+  number: '42'
+  order: 41
+  title: 数据管线
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/34_data_pipeline.py
+  commands:
+  - uv run python labs/34_data_pipeline.py
+- file: docs/v2/content/ch38.md
+  id: ch38
+  number: '43'
+  order: 42
+  title: 训练内核
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/35_training_core.py
+  commands:
+  - uv run python labs/35_training_core.py
+- file: docs/v2/content/ch39.md
+  id: ch39
+  number: '44'
+  order: 43
+  title: 检查点与恢复
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/36_recovery.py
+  commands:
+  - uv run python labs/36_recovery.py
+- file: docs/v2/content/ch40.md
+  id: ch40
+  number: '45'
+  order: 44
+  title: 评估与指标
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/37_evaluation.py
+  commands:
+  - uv run python labs/37_evaluation.py
+- file: docs/v2/content/ch41.md
+  id: ch41
+  number: '46'
+  order: 45
+  title: 推理服务
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/38_serving.py
+  commands:
+  - uv run python labs/38_serving.py
+- file: docs/v2/content/ch42.md
+  id: ch42
+  number: '47'
+  order: 46
+  title: 控制面
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/39_control_plane.py
+  commands:
+  - uv run python labs/39_control_plane.py
+- file: docs/v2/content/ch43.md
+  id: ch43
+  number: '48'
+  order: 47
+  title: 测试与发布
+  section: MiniLLM-Lab设计与实现
+  labs:
+  - labs/40_release.py
+  commands:
+  - uv run python labs/40_release.py
+- file: docs/v2/content/basics.md
+  id: basics
+  number: '49'
+  order: 48
+  title: 基础卷
+  section: 基础补强
+  labs:
+  - labs/01_vector.py
+  - labs/02_matrix.py
+  - labs/03_gradient.py
+  - labs/04_probability.py
+  - labs/05_neuron.py
+  - labs/06_activation.py
+  - labs/07_loss_function.py
+  - labs/08_backprop.py
+  - labs/09_neural_network.py
+  - labs/10_ngram.py
+  - labs/11_word_embedding.py
+  - labs/12_rnn_lstm.py
+  - labs/17_ffnn_lm.py
+  - labs/18_softmax.py
+  - labs/22_optimizers.py
+  commands:
+  - uv run python labs/01_vector.py
+  - uv run python labs/04_probability.py
+  - uv run python labs/09_neural_network.py
+labs:
+- file: labs/01_vector.py
+  id: '01'
+  title: 向量——把世界变成数字
+  guide_order: 1
+  first_chapter: ch2
+  chapters:
+  - ch2
+  - basics
+- file: labs/02_matrix.py
+  id: '02'
+  title: 矩阵与线性变换——神经网络每层在做什么
+  guide_order: 2
+  first_chapter: ch3
+  chapters:
+  - ch3
+  - basics
+- file: labs/03_gradient.py
+  id: '03'
+  title: 梯度——蒙着眼睛怎么走到山谷最低点
+  guide_order: 3
+  first_chapter: ch4
+  chapters:
+  - ch4
+  - basics
+- file: labs/04_probability.py
+  id: '04'
+  title: 概率与交叉熵——模型输出为什么叫"概率"
+  guide_order: 5
+  first_chapter: ch5
+  chapters:
+  - ch5
+  - basics
+- file: labs/05_neuron.py
+  id: '05'
+  title: 单个神经元——大模型最基本的计算单元
+  guide_order: 7
+  first_chapter: ch6
+  chapters:
+  - ch6
+  - basics
+- file: labs/06_activation.py
+  id: '06'
+  title: 激活函数——给神经网络注入非线性
+  guide_order: 8
+  first_chapter: ch7
+  chapters:
+  - ch7
+  - basics
+- file: labs/07_loss_function.py
+  id: '07'
+  title: 损失函数——模型用什么标准衡量对错
+  guide_order: 9
+  first_chapter: ch8
+  chapters:
+  - ch8
+  - basics
+- file: labs/08_backprop.py
+  id: 08
+  title: 反向传播——梯度是怎么算出来的
+  guide_order: 10
+  first_chapter: ch9
+  chapters:
+  - ch9
+  - basics
+- file: labs/09_neural_network.py
+  id: 09
+  title: 神经网络基础
+  guide_order: 11
+  first_chapter: ch10
+  chapters:
+  - ch10
+  - basics
+- file: labs/10_ngram.py
+  id: '10'
+  title: N-gram 语言模型——大模型的祖先
+  guide_order: 12
+  first_chapter: ch11
+  chapters:
+  - ch11
+  - basics
+- file: labs/11_word_embedding.py
+  id: '11'
+  title: 词向量——语义的空间表示
+  guide_order: 13
+  first_chapter: ch12
+  chapters:
+  - ch12
+  - basics
+- file: labs/12_rnn_lstm.py
+  id: '12'
+  title: RNN 与 LSTM——序列模型的演进
+  guide_order: 15
+  first_chapter: ch13
+  chapters:
+  - ch13
+  - basics
+- file: labs/13_attention.py
+  id: '13'
+  title: 注意力机制（Self-Attention）
+  guide_order: 16
+  first_chapter: ch14
+  chapters:
+  - ch14
+- file: labs/14_transformer.py
+  id: '14'
+  title: Transformer 拆解——大模型的骨架
+  guide_order: 18
+  first_chapter: ch15
+  chapters:
+  - ch15
+  - ch24
+- file: labs/15_tokenizer.py
+  id: '15'
+  title: Tokenizer——模型眼里的字
+  guide_order: 20
+  first_chapter: ch10b
+  chapters:
+  - ch10b
+  - ch16
+- file: labs/16_encoder_decoder.py
+  id: '16'
+  title: 编码器与解码器——GPT 为什么只用解码器
+  guide_order: 21
+  first_chapter: ch17
+  chapters:
+  - ch17
+- file: labs/17_ffnn_lm.py
+  id: '17'
+  title: 前馈神经网络语言模型——N-gram 之后的重要一步
+  guide_order: 14
+  first_chapter: ch12b
+  chapters:
+  - ch12b
+  - basics
+- file: labs/18_softmax.py
+  id: '18'
+  title: Softmax 与概率
+  guide_order: 6
+  first_chapter: ch5
+  chapters:
+  - ch5
+  - basics
+- file: labs/19_multihead_attention.py
+  id: '19'
+  title: 多头注意力
+  guide_order: 17
+  first_chapter: ch14
+  chapters:
+  - ch14
+- file: labs/20_residual_layernorm.py
+  id: '20'
+  title: 残差连接与 LayerNorm
+  guide_order: 19
+  first_chapter: ch15
+  chapters:
+  - ch15
+- file: labs/21_sparse_attention.py
+  id: '21'
+  title: 稀疏注意力与 FlashAttention
+  guide_order: 22
+  first_chapter: ch21
+  chapters:
+  - ch21
+- file: labs/22_optimizers.py
+  id: '22'
+  title: 梯度下降与优化器
+  guide_order: 4
+  first_chapter: ch4
+  chapters:
+  - ch4
+  - basics
+- file: labs/23_evaluation.py
+  id: '23'
+  title: 评估与基准——准确率之外，还要看什么？
+  guide_order: 23
+  first_chapter: ch26
+  chapters:
+  - ch26
+- file: labs/24_lora.py
+  id: '24'
+  title: LoRA——只训练一小块低秩增量
+  guide_order: 24
+  first_chapter: ch27
+  chapters:
+  - ch27
+- file: labs/25_rag.py
+  id: '25'
+  title: RAG——召回、重排、带引用生成
+  guide_order: 25
+  first_chapter: ch28
+  chapters:
+  - ch28
+- file: labs/26_tool_agent.py
+  id: '26'
+  title: Agent 与工具调用——受控循环、schema、失败与权限
+  guide_order: 26
+  first_chapter: ch29
+  chapters:
+  - ch29
+- file: labs/27_guardrails.py
+  id: '27'
+  title: 安全与护栏——输入、执行、输出三层
+  guide_order: 27
+  first_chapter: ch30
+  chapters:
+  - ch30
+- file: labs/28_quantization.py
+  id: '28'
+  title: 量化——更小的数字，换来什么误差？
+  guide_order: 28
+  first_chapter: ch31
+  chapters:
+  - ch31
+- file: labs/29_long_context.py
+  id: '29'
+  title: 长上下文——位置、窗口与注意力预算
+  guide_order: 29
+  first_chapter: ch32
+  chapters:
+  - ch32
+- file: labs/30_capstone.py
+  id: '30'
+  title: Capstone——检索、工具、护栏、评估的最小闭环
+  guide_order: 30
+  first_chapter: ch33
+  chapters:
+  - ch33
+- file: labs/31_requirements.py
+  id: '31'
+  title: 需求与边界
+  guide_order: 31
+  first_chapter: ch34
+  chapters:
+  - ch34
+- file: labs/32_architecture.py
+  id: '32'
+  title: 架构与分层
+  guide_order: 32
+  first_chapter: ch35
+  chapters:
+  - ch35
+- file: labs/33_minimal_runnable.py
+  id: '33'
+  title: 最小可运行
+  guide_order: 33
+  first_chapter: ch36
+  chapters:
+  - ch36
+- file: labs/34_data_pipeline.py
+  id: '34'
+  title: 数据管线
+  guide_order: 34
+  first_chapter: ch17b
+  chapters:
+  - ch17b
+  - ch37
+- file: labs/35_training_core.py
+  id: '35'
+  title: 训练内核
+  guide_order: 35
+  first_chapter: ch38
+  chapters:
+  - ch38
+- file: labs/36_recovery.py
+  id: '36'
+  title: 可恢复性
+  guide_order: 36
+  first_chapter: ch39
+  chapters:
+  - ch39
+- file: labs/37_evaluation.py
+  id: '37'
+  title: 评估
+  guide_order: 37
+  first_chapter: ch40
+  chapters:
+  - ch40
+- file: labs/38_serving.py
+  id: '38'
+  title: 服务化
+  guide_order: 38
+  first_chapter: ch41
+  chapters:
+  - ch41
+- file: labs/39_control_plane.py
+  id: '39'
+  title: 控制面
+  guide_order: 39
+  first_chapter: ch42
+  chapters:
+  - ch42
+- file: labs/40_release.py
+  id: '40'
+  title: 测试、门禁与发布
+  guide_order: 40
+  first_chapter: ch43
+  chapters:
+  - ch43

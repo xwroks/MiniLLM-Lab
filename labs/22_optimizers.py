@@ -146,7 +146,7 @@ def main():
         ]
     )
     print()
-    next_step("回到 labs/09_neural_network.py，把优化器换掉试试")
+    next_step()
 
 
 if __name__ == "__main__":

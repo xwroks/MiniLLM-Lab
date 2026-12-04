@@ -12,7 +12,7 @@ Lab 13: 注意力机制（Self-Attention）
 
 import torch
 import torch.nn.functional as F
-from _common import banner, check, configure_console_output, expect, key_points
+from _common import banner, check, configure_console_output, expect, key_points, next_step
 
 
 def simple_attention(query, key, value):
@@ -131,7 +131,7 @@ def main():
         ]
     )
     print()
-    print("  👉 下一步：跑 labs/14_transformer.py，看看完整的 Transformer 架构")
+    next_step()
     print("     看看有注意力和没注意力的区别")
     print()
 

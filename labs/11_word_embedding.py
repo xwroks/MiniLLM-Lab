@@ -11,7 +11,7 @@ Lab 11: 词向量——语义的空间表示
 """
 
 import torch
-from _common import banner, configure_console_output, display_values, expect, key_points
+from _common import banner, configure_console_output, display_values, expect, key_points, next_step
 
 
 def main():
@@ -103,7 +103,7 @@ def main():
         ]
     )
     print()
-    print("  👉 下一步：跑 labs/17_ffnn_lm.py——看看 FFNN LM 如何用词向量解决")
+    next_step()
     print("     N-gram 的稀疏问题，并为 RNN 铺路")
     print()
 

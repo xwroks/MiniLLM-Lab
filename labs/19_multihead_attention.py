@@ -113,7 +113,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/14_transformer.py，看多头注意力如何嵌进完整架构")
+    next_step()
 
 
 if __name__ == "__main__":

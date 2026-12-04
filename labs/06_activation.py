@@ -220,7 +220,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/07_loss_function.py，看看模型用什么标准衡量对错")
+    next_step()
 
 
 if __name__ == "__main__":

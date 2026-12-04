@@ -11,8 +11,18 @@ Lab 38: 服务化
 """
 
 import threading
+import warnings
 
 from _common import banner, check, configure_console_output, expect, key_points, next_step
+
+# Starlette 1.7 对 TestClient 的 httpx 后端发出弃用提示；它不影响本实验，
+# 但会把初学者的正常输出误读成错误。升级/固定依赖前先只过滤这一条。
+warnings.filterwarnings(
+    "ignore",
+    message=r"Using `httpx` with `starlette\.testclient` is deprecated.*",
+    category=UserWarning,
+)
+
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
@@ -154,7 +164,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/39_control_plane.py，把任务与状态管起来")
+    next_step()
 
 
 if __name__ == "__main__":

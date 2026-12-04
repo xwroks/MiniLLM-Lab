@@ -99,7 +99,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/16_encoder_decoder.py，理解编码器和解码器的区别")
+    next_step()
 
 
 if __name__ == "__main__":

@@ -186,7 +186,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/35_training_core.py，把数据接进真实前向与反向")
+    next_step()
 
 
 if __name__ == "__main__":

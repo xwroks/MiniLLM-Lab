@@ -155,7 +155,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/09_neural_network.py，看完整的神经网络训练")
+    next_step()
 
 
 if __name__ == "__main__":

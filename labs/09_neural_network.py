@@ -156,7 +156,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/10_ngram.py，理解语言模型的起点")
+    next_step()
 
 
 if __name__ == "__main__":

@@ -118,7 +118,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/36_recovery.py，让训练可以中断与恢复")
+    next_step()
 
 
 if __name__ == "__main__":

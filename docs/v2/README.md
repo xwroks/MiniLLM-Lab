@@ -92,6 +92,10 @@ commands:
 
 正文中的 `id="exercises-*"` 会被自动收进练习索引；`labs` / `experiments`
 列出本章引用的可运行案例，构建测试会检查文件是否存在。
+`commands` 是本章的 canonical 命令集，正文可以展示参数变体；二者不要求逐条相同，
+但每条都必须能由 `scripts/audit/check_commands.py` 解析到真实脚本或子命令。
+源文件、显示章号与 lab 教学顺序的对应关系见
+[`CHAPTER_LAB_MAP.md`](CHAPTER_LAB_MAP.md)（由 `scripts/generate_lab_route.py` 生成）。
 
 ## 内容质量
 
@@ -198,8 +202,8 @@ PyTorch（约 1.5GB 常驻）。24 个 worker 会把内存打满，表现为
 
 站点版本保存在 `docs/v2/VERSION`，格式 `X.Y.Z`；V2 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V2 文档/站点版本，当前 `2.0.19`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。教程修订稳定后按 patch 递增（本轮目标 `2.0.19`）。
-- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.128`；由 `scripts/bump_code_version.py` 统一管理。
+- **教程版**：V2 文档/站点版本，当前 `2.0.20`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。教程修订稳定后按 patch 递增（本轮目标 `2.0.20`）。
+- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.129`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v2/VERSION`；两者独立演进。
 
 `HISTORY.md` 里的机械部分由 `docs/v2/sync_history.py` 从 git tag 与 `history_notes.yaml` 生成，记录的是共享代码版历史。

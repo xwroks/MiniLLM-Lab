@@ -127,7 +127,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/34_data_pipeline.py，给骨架接上真实数据")
+    next_step()
 
 
 if __name__ == "__main__":

@@ -152,7 +152,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/18_softmax.py 或 experiments/02_performance_optimization.py")
+    next_step()
 
 
 if __name__ == "__main__":

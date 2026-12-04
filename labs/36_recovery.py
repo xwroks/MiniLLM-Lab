@@ -208,7 +208,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/37_evaluation.py，看看训练完怎么算对指标")
+    next_step()
 
 
 if __name__ == "__main__":

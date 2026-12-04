@@ -2,7 +2,7 @@
 Lab 17: 前馈神经网络语言模型——N-gram 之后的重要一步
 
 学习顺序提示：文件编号是历史原因。建议在 labs/11(词向量)之后、
-labs/12(RNN)之前学习——「下一步」链已按这个顺序接线(11 → 17 → 12)。
+labs/12(RNN)之前学习；完整顺序由 docs/v2/lab_route.yaml 维护。
 
 实验目标：
 - 理解 N-gram 的稀疏灾难问题
@@ -214,7 +214,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/12_rnn_lstm.py，看看 RNN 怎么解决固定窗口问题")
+    next_step()
 
 
 if __name__ == "__main__":

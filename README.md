@@ -21,7 +21,7 @@
   每章末尾「练习 + 折叠答案」
   （[练习索引](docs/v2/site/exercises.html)）、40 个 lab 的「改一改」任务
   （[docs/exercises.md](docs/exercises.md)），教程命令与链接有自动化一致性测试
-- 🎬 **可视化**：194 张 SVG（教程内联 90 + 资源 0 + 图集 104，以动画为主、含静态降级图，统一线宽/字号/
+- 🎬 **可视化**：196 张 SVG（教程内联 92 + 资源 0 + 图集 104，以动画为主、含静态降级图，统一线宽/字号/
   箭头/圆角规范）+ 11 个交互演示（浅色主题，与正文视觉一致：Softmax 温度、
   梯度下降、分词、注意力热力图、多头切换、残差开关、量化格点、上下文显存、
   召回重排、三维词向量、异或直线），纯 SVG/CSS/JS、无外部依赖（[教程首页](docs/v2/site/index.html)）
@@ -137,7 +137,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.19 / 代码版 1.26.128）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.20 / 代码版 1.26.129）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。
@@ -185,9 +185,9 @@ Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.
 
 ```
 第一阶段：理解概念（1-2 天）
-├── Lab 01: Token 是什么
-├── Lab 02: Embedding 是什么
-├── Lab 03: 注意力机制
+├── Lab 01: 向量与相似度
+├── Lab 02: 矩阵与线性变换
+├── Lab 03: 梯度与梯度下降
 ├── 对比实验 01：有 Attention vs 没 Attention
 └── 对比实验 02：性能优化开关（AMP / Flash注意力 / 检查点 / KV Cache）
 
@@ -203,7 +203,8 @@ Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.
 └── 启动推理服务
 ```
 
-详细路线见 [docs/guide.md](docs/guide.md)。
+详细路线见 [docs/guide.md](docs/guide.md)。源文件编号、显示章号与 lab 教学顺序的对应关系见
+[docs/v2/CHAPTER_LAB_MAP.md](docs/v2/CHAPTER_LAB_MAP.md)。
 
 ---
 
@@ -277,7 +278,7 @@ MiniLLM-Lab/
 │
 ├── console/                # 前端控制台源码（React + Vite + Vitest）
 │
-├── labs/                   # 40 个概念实验（01–40）
+├── labs/                   # 40 个可运行实验（22 概念 + 18 实战，01–40）
 ├── experiments/            # 5 个对比实验（注意力 / 性能 / MoE / 规模定律 / 数据质量）
 │   └── electives/          #   3 个选修 CPU toy（分布式 / 多模态 / 推理）
 ├── tests/                  # 全量测试（850+ 用例，覆盖训练/控制台/数据/推理/评估）

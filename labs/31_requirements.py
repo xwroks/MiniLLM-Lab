@@ -106,7 +106,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/32_architecture.py，把这些需求落到分层结构上")
+    next_step()
 
 
 if __name__ == "__main__":

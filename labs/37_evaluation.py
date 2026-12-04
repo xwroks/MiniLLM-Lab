@@ -96,7 +96,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/38_serving.py，把模型变成可调用的接口")
+    next_step()
 
 
 if __name__ == "__main__":

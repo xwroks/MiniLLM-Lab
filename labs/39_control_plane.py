@@ -184,7 +184,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/40_release.py，把测试、门禁与发布串起来")
+    next_step()
 
 
 if __name__ == "__main__":

@@ -134,7 +134,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/21_sparse_attention.py，看长序列下的注意力开销")
+    next_step()
 
 
 if __name__ == "__main__":

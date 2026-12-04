@@ -149,7 +149,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/03_gradient.py，看看模型怎么「学习」")
+    next_step()
 
 
 if __name__ == "__main__":

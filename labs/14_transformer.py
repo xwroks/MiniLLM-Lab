@@ -319,7 +319,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/15_tokenizer.py，看看文本怎么变成数字")
+    next_step()
 
 
 if __name__ == "__main__":

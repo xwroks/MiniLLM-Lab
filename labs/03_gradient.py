@@ -130,7 +130,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/04_probability.py，看看模型输出为什么叫「概率」")
+    next_step()
 
 
 if __name__ == "__main__":

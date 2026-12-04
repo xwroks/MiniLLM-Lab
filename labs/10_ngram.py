@@ -199,7 +199,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/11_word_embedding.py，看看词怎么变成向量")
+    next_step()
 
 
 if __name__ == "__main__":

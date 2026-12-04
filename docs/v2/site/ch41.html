@@ -14,7 +14,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.19 · 代码版：1.26.128</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.20 · 代码版：1.26.129</span></a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -193,7 +193,7 @@
 </div>
 <figure style="margin:24px 0;text-align:center">
 <img src="diagrams/design-serving.svg" alt="推理服务：请求准入" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">推理服务：请求 → 校验 → 准入 → 生成 → 响应，超限 429</figcaption>
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">图 46-1　推理服务：请求 → 校验 → 准入 → 生成 → 响应，超限 429</figcaption>
 </figure>
 <h3>并发：排队还是快速失败</h3>
 <p>推理是计算密集型，同时跑太多只会互相抢资源，所以两种做法都要用信号量做准入；

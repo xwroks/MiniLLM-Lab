@@ -183,7 +183,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/08_backprop.py，看看梯度是怎么算出来的")
+    next_step()
 
 
 if __name__ == "__main__":

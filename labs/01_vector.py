@@ -204,7 +204,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/02_matrix.py，看看矩阵怎么把一组数字变成另一组")
+    next_step()
 
 
 def chart_data(chart_id: str = "") -> dict:

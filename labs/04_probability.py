@@ -146,7 +146,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/05_neuron.py，看看一个神经元是怎么工作的")
+    next_step()
 
 
 if __name__ == "__main__":

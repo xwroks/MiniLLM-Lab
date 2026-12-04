@@ -88,7 +88,7 @@ def main():
         ]
     )
     print()
-    next_step("跑 labs/33_minimal_runnable.py，让这套结构真正跑起来")
+    next_step()
 
 
 if __name__ == "__main__":
