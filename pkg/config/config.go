@@ -1,0 +1,390 @@
+package config
+
+import (
+	"encoding/json"
+	"os"
+	"sync"
+)
+
+// AIParams AI 决策参数
+type AIParams struct {
+	TopN                  int     `json:"top_n"`
+	BuyScore              float64 `json:"buy_score"`
+	SellScore             float64 `json:"sell_score"`
+	StopLossPct           float64 `json:"stop_loss_pct"`
+	TrailingTakeProfitPct float64 `json:"trailing_take_profit_pct"`
+	TrailingDrawdownPct   float64 `json:"trailing_drawdown_pct"`
+	SentimentWeight       float64 `json:"sentiment_weight"`
+	KlineDays             int     `json:"kline_days"`
+	StopLossCooldownDays  int     `json:"stop_loss_cooldown_days"`
+	Strategy              string  `json:"strategy"` // conservative / balanced / aggressive 预设策略
+}
+
+// StrategyPresets 策略预设参数（保守/均衡/进取）
+func StrategyPresets(name string) AIParams {
+	switch name {
+	case "conservative":
+		return AIParams{TopN: 3, BuyScore: 3.6, SellScore: 1.6, StopLossPct: -0.03, TrailingTakeProfitPct: 0.12, TrailingDrawdownPct: 0.03, SentimentWeight: 0.30, KlineDays: 120, StopLossCooldownDays: 10}
+	case "aggressive":
+		return AIParams{TopN: 8, BuyScore: 2.4, SellScore: 0.8, StopLossPct: -0.08, TrailingTakeProfitPct: 0.25, TrailingDrawdownPct: 0.10, SentimentWeight: 0.15, KlineDays: 200, StopLossCooldownDays: 3}
+	default: // balanced 均衡
+		return AIParams{TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05, TrailingTakeProfitPct: 0.15, TrailingDrawdownPct: 0.05, SentimentWeight: 0.20, KlineDays: 160, StopLossCooldownDays: 5}
+	}
+}
+
+// LLMConfig 商业大模型配置
+type LLMConfig struct {
+	Enabled           bool    `json:"enabled"`
+	Provider          string  `json:"provider"` // openai-compat / anthropic
+	BaseURL           string  `json:"base_url"`
+	APIKey            string  `json:"api_key"`
+	ModelDeep         string  `json:"model_deep"`
+	ModelLight        string  `json:"model_light"`
+	TimeoutSec        int     `json:"timeout_sec"`
+	DailyBudgetUSD    float64 `json:"daily_budget_usd"`
+	DecisionMaxDelta  float64 `json:"decision_max_delta"`
+	Priority          string  `json:"priority"` // llm_first / rule_only
+	EvolveEnabled     bool    `json:"evolve_enabled"`
+	EvolveTime        string  `json:"evolve_time"`
+	EvolveWindowDays  int     `json:"evolve_window_days"`
+	EvolveValDays     int     `json:"evolve_val_days"`
+	MinImprovePct     float64 `json:"min_improve_pct"`
+	AllowUserOverride bool    `json:"allow_user_override"` // 允许会员接入自己的模型
+	FallbackToRules   bool    `json:"fallback_to_rules"`   // LLM 失败时降级规则引擎
+	MaxToolRounds     int     `json:"max_tool_rounds"`     // 单次决策最大工具轮次
+}
+
+// MarketConfig 市场状态自适应
+type MarketConfig struct {
+	Enabled   bool   `json:"enabled"`
+	IndexCode string `json:"index_code"`
+}
+
+// NotifyConfig 简报推送
+type NotifyConfig struct {
+	Enabled  bool   `json:"enabled"`
+	Schedule string `json:"schedule"` // 每日定时推送时间 "15:05"，空则仅手动
+	Wechat   struct {
+		WebhookURL string `json:"webhook_url"`
+	} `json:"wechat"`
+	Feishu struct {
+		WebhookURL string `json:"webhook_url"`
+	} `json:"feishu"`
+	Email struct {
+		SMTPHost string `json:"smtp_host"`
+		SMTPPort int    `json:"smtp_port"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+		From     string `json:"from"`
+		To       string `json:"to"`
+	} `json:"email"`
+}
+
+// AutoExecuteConfig 自动执行配置
+type AutoExecuteConfig struct {
+	Enabled         bool   `json:"enabled"`
+	Time            string `json:"time"`                 // 兼容字段：每日定点执行时间，如 "14:50"（盘中循环开启时忽略）
+	IntervalMinutes int    `json:"interval_minutes"`     // 盘中自动执行间隔（分钟），默认 30
+	TradingDaysOnly bool   `json:"trading_days_only"`    // 仅交易日运行；成交类操作始终强制要求交易日
+	MinInterval     int    `json:"min_interval_minutes"` // 自动执行最小间隔，默认 5，防止误配
+}
+
+// AdviceConfig AI 建议生成与有效期配置
+type AdviceConfig struct {
+	Enabled         bool `json:"enabled"`
+	IntervalMinutes int  `json:"interval_minutes"` // 盘中建议生成间隔
+	TTLMinutes      int  `json:"ttl_minutes"`      // 建议有效期
+	MaxPending      int  `json:"max_pending"`      // 单用户最大待处理数
+	PreopenEnabled  bool `json:"preopen_enabled"`  // 非交易时段是否生成盘前建议
+}
+
+// GameConfig 游戏规则
+type GameConfig struct {
+	MaxCapital          float64 `json:"max_capital"`           // 单账户充值上限（默认 100 万）
+	MinDeposit          float64 `json:"min_deposit"`           // 单次最低充值
+	MinPositions        int     `json:"min_positions"`         // 持仓下限
+	MaxPositions        int     `json:"max_positions"`         // 持仓上限
+	EnforceMinPositions bool    `json:"enforce_min_positions"` // 常规卖出不得跌破下限（止损例外）
+	MaxSingleWeight     float64 `json:"max_single_weight"`     // 单票最大权重（0.25）
+	MaxUsers            int     `json:"max_users"`             // 注册用户上限（0=不限）
+	StartDays           int     `json:"start_days"`            // 新用户首日不参与排行
+}
+
+// WebSearchConfig 互联网实时信息检索
+type WebSearchConfig struct {
+	Provider       string   `json:"provider"`      // builtin / tavily / serper / bocha / bing
+	APIKey         string   `json:"api_key"`       // 非 builtin 需要
+	MaxResults     int      `json:"max_results"`   // 每次返回条数
+	RecencyHours   int      `json:"recency_hours"` // 时间窗口
+	TrustedDomains []string `json:"trusted_domains"`
+	TimeoutSec     int      `json:"timeout_sec"`
+}
+
+// RankConfig 排行榜
+type RankConfig struct {
+	SettleTime       string  `json:"settle_time"`         // 每日结算时刻，默认 15:05
+	TopN             int     `json:"top_n"`               // 榜单展示条数
+	MarkAbnormalPct  float64 `json:"mark_abnormal_pct"`   // 异常收益标记阈值
+	MinEquityForRank float64 `json:"min_equity_for_rank"` // 上榜最低资产（0=不限）
+}
+
+// Account 会员账号
+type Account struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Role     string `json:"role"` // admin / user
+	Enabled  bool   `json:"enabled"`
+}
+
+// AuthConfig 会员登录认证配置
+type AuthConfig struct {
+	Enabled       bool      `json:"enabled"`
+	Username      string    `json:"username"` // 兼容旧配置：单账号
+	Password      string    `json:"password"`
+	TokenTTLHours int       `json:"token_ttl_hours"`
+	Accounts      []Account `json:"accounts"` // 多账号（v1.4.1+），为空时回退单账号
+}
+
+// Config 运行时配置
+type Config struct {
+	MaxCapital   float64             `json:"max_capital"`
+	MinPositions int                 `json:"min_positions"`
+	MaxPositions int                 `json:"max_positions"`
+	Pool         []string            `json:"pool"`
+	Exclude      []string            `json:"exclude"`
+	Watchlist    []string            `json:"watchlist"` // 自选股（独立于候选池）
+	AI           AIParams            `json:"ai"`
+	Market       MarketConfig        `json:"market"`
+	Regimes      map[string]AIParams `json:"regimes"`
+	LLM          LLMConfig           `json:"llm"`
+	Notify       NotifyConfig        `json:"notify"`
+	AutoExecute  AutoExecuteConfig   `json:"auto_execute"`
+	Advice       AdviceConfig        `json:"advice"`
+	Auth         AuthConfig          `json:"auth"`
+	Game         GameConfig          `json:"game"`
+	WebSearch    WebSearchConfig     `json:"web_search"`
+	Rank         RankConfig          `json:"rank"`
+}
+
+// Clone 返回深拷贝，避免配置快照中的 slice/map 被调用方修改。
+func (c Config) Clone() Config {
+	out := c
+	out.Pool = append([]string(nil), c.Pool...)
+	out.Exclude = append([]string(nil), c.Exclude...)
+	out.Watchlist = append([]string(nil), c.Watchlist...)
+	out.Auth.Accounts = append([]Account(nil), c.Auth.Accounts...)
+	out.WebSearch.TrustedDomains = append([]string(nil), c.WebSearch.TrustedDomains...)
+	if c.Regimes != nil {
+		out.Regimes = make(map[string]AIParams, len(c.Regimes))
+		for k, v := range c.Regimes {
+			out.Regimes[k] = v
+		}
+	}
+	return out
+}
+
+var (
+	mu     sync.RWMutex
+	global *Config
+)
+
+// DefaultNames 股票代码到名称的默认映射
+var DefaultNames = map[string]string{
+	"sh600519": "贵州茅台", "sh601318": "中国平安", "sh600036": "招商银行",
+	"sh601398": "工商银行", "sh600276": "恒瑞医药", "sz000858": "五粮液",
+	"sz000333": "美的集团", "sz002594": "比亚迪", "sz300750": "宁德时代",
+	"sz000001": "平安银行", "sh600900": "长江电力", "sh601899": "紫金矿业",
+	"sz002415": "海康威视", "sh600887": "伊利股份", "sz000651": "格力电器",
+	"sh000300": "沪深300",
+}
+
+// DefaultConfig 返回默认配置
+func DefaultConfig() Config {
+	return Config{
+		MaxCapital:   1000000,
+		MinPositions: 5,
+		MaxPositions: 10,
+		Pool: []string{
+			"sh600519", "sh601318", "sh600036", "sh601398", "sh600276",
+			"sz000858", "sz000333", "sz002594", "sz300750", "sz000001",
+			"sh600900", "sh601899", "sz002415", "sh600887", "sz000651",
+		},
+		Exclude:   []string{},
+		Watchlist: []string{},
+		AI: AIParams{
+			TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05,
+			TrailingTakeProfitPct: 0.15, TrailingDrawdownPct: 0.05,
+			SentimentWeight: 0.2, KlineDays: 60, StopLossCooldownDays: 3,
+		},
+		Market: MarketConfig{Enabled: true, IndexCode: "sh000300"},
+		Regimes: map[string]AIParams{
+			"bull":     {TopN: 6, BuyScore: 2.5, SellScore: 1.5, StopLossPct: -0.06, SentimentWeight: 0.3},
+			"bear":     {TopN: 4, BuyScore: 3.5, SellScore: 0.8, StopLossPct: -0.04, SentimentWeight: 0.1},
+			"sideways": {TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05, SentimentWeight: 0.2},
+		},
+		LLM: LLMConfig{
+			Enabled: false, Provider: "openai-compat", TimeoutSec: 60,
+			Priority: "llm_first", EvolveTime: "15:05",
+			EvolveWindowDays: 120, EvolveValDays: 30, MinImprovePct: 0.5,
+			AllowUserOverride: true, FallbackToRules: true, MaxToolRounds: 8,
+		},
+		AutoExecute: AutoExecuteConfig{Enabled: false, Time: "14:50", IntervalMinutes: 30, TradingDaysOnly: true, MinInterval: 5},
+		Advice:      AdviceConfig{Enabled: true, IntervalMinutes: 30, TTLMinutes: 30, MaxPending: 20, PreopenEnabled: true},
+		Auth:        AuthConfig{Enabled: true, Username: "admin", Password: "", TokenTTLHours: 8},
+		Game: GameConfig{
+			MaxCapital: 1000000, MinDeposit: 10000, MinPositions: 5, MaxPositions: 10,
+			EnforceMinPositions: true, MaxSingleWeight: 0.25, MaxUsers: 0, StartDays: 1,
+		},
+		WebSearch: WebSearchConfig{
+			Provider: "builtin", MaxResults: 10, RecencyHours: 72, TimeoutSec: 20,
+			TrustedDomains: []string{"csrc.gov.cn", "sse.com.cn", "szse.cn", "eastmoney.com", "cls.cn", "sina.com.cn"},
+		},
+		Rank: RankConfig{SettleTime: "15:05", TopN: 100, MarkAbnormalPct: 0.20},
+	}
+}
+
+// EffectiveGame 返回生效的游戏规则（兼容旧配置字段）
+func (c Config) EffectiveGame() GameConfig {
+	g := c.Game
+	if g.MaxCapital <= 0 {
+		g.MaxCapital = c.MaxCapital
+	}
+	if g.MaxCapital <= 0 {
+		g.MaxCapital = 1000000
+	}
+	if g.MinPositions <= 0 {
+		g.MinPositions = c.MinPositions
+	}
+	if g.MinPositions <= 0 {
+		g.MinPositions = 5
+	}
+	if g.MaxPositions <= 0 {
+		g.MaxPositions = c.MaxPositions
+	}
+	if g.MaxPositions <= 0 {
+		g.MaxPositions = 10
+	}
+	if g.MinDeposit <= 0 {
+		g.MinDeposit = 10000
+	}
+	if g.MaxSingleWeight <= 0 {
+		g.MaxSingleWeight = 0.25
+	}
+	if g.StartDays < 0 {
+		g.StartDays = 1
+	}
+	return g
+}
+
+// EffectiveAccounts 返回实际生效的账号列表（多账号优先，空则回退单账号）
+func (c Config) EffectiveAccounts() []Account {
+	if len(c.Auth.Accounts) > 0 {
+		return c.Auth.Accounts
+	}
+	if c.Auth.Username != "" {
+		return []Account{{Username: c.Auth.Username, Password: c.Auth.Password, Role: "admin", Enabled: true}}
+	}
+	return nil
+}
+
+// Load 从文件加载配置
+func Load(path string) (Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return DefaultConfig(), err
+	}
+	var c Config
+	if err := json.Unmarshal(data, &c); err != nil {
+		return DefaultConfig(), err
+	}
+	d := DefaultConfig()
+	// 兼容旧配置：缺少 advice 段或最小间隔时补默认值，避免建议功能静默失效。
+	if c.Advice.IntervalMinutes <= 0 && c.Advice.TTLMinutes <= 0 && c.Advice.MaxPending <= 0 {
+		c.Advice = d.Advice
+	}
+	if c.AutoExecute.MinInterval <= 0 {
+		c.AutoExecute.MinInterval = d.AutoExecute.MinInterval
+	}
+	return c, nil
+}
+
+// Save 保存配置到文件（原子写）
+func Save(path string, c Config) error {
+	data, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0600); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp, 0600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// EffectivePool 返回排除后的有效候选池
+func (c Config) EffectivePool() []string {
+	exclude := map[string]bool{}
+	for _, e := range c.Exclude {
+		exclude[e] = true
+	}
+	var result []string
+	for _, s := range c.Pool {
+		if !exclude[s] {
+			result = append(result, s)
+		}
+	}
+	return result
+}
+
+// SetGlobal 设置全局配置
+func SetGlobal(c Config) {
+	mu.Lock()
+	defer mu.Unlock()
+	global = &c
+}
+
+// GetGlobal 获取全局配置
+func GetGlobal() Config {
+	mu.RLock()
+	defer mu.RUnlock()
+	if global == nil {
+		return DefaultConfig()
+	}
+	return *global
+}
+
+// EffectiveRank 返回生效的排行榜参数
+func (c Config) EffectiveRank() RankConfig {
+	r := c.Rank
+	if r.SettleTime == "" {
+		r.SettleTime = "15:05"
+	}
+	if r.TopN <= 0 {
+		r.TopN = 100
+	}
+	if r.MarkAbnormalPct <= 0 {
+		r.MarkAbnormalPct = 0.20
+	}
+	return r
+}
+
+// EffectiveWebSearch 返回生效的检索参数
+func (c Config) EffectiveWebSearch() WebSearchConfig {
+	w := c.WebSearch
+	if w.Provider == "" {
+		w.Provider = "builtin"
+	}
+	if w.MaxResults <= 0 {
+		w.MaxResults = 10
+	}
+	if w.RecencyHours <= 0 {
+		w.RecencyHours = 72
+	}
+	if w.TimeoutSec <= 0 {
+		w.TimeoutSec = 20
+	}
+	return w
+}

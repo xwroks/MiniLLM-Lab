@@ -1,0 +1,241 @@
+// Package risk 风控闸门：LLM/玩家决策进入撮合前的最后一道硬约束。
+// 规则引擎不再产生信号，只在此处与降级路径使用。
+package risk
+
+import (
+	"fmt"
+	"math"
+	"time"
+
+	"aiguling/pkg/config"
+	"aiguling/pkg/model"
+)
+
+// Rejection 被拦截的决策
+type Rejection struct {
+	Code   string `json:"code"`
+	Action string `json:"action"`
+	Reason string `json:"reason"`
+}
+
+// Gate 风控闸门
+type Gate struct {
+	cfg config.GameConfig
+}
+
+// New 创建闸门
+func New(cfg config.GameConfig) *Gate { return &Gate{cfg: cfg} }
+
+// SetConfig 热更新
+func (g *Gate) SetConfig(cfg config.GameConfig) { g.cfg = cfg }
+
+// Normalize 将股数向下取整到 100 股（卖出允许零股清仓）
+func Normalize(shares int, side string) int {
+	if shares <= 0 {
+		return 0
+	}
+	if side == "sell" {
+		return shares
+	}
+	return (shares / 100) * 100
+}
+
+// Check 校验单条决策；返回可执行股数与拒绝原因（原因为空表示通过）
+func (g *Gate) Check(acct *model.Account, quotes map[string]model.Stock, d model.Decision, boughtToday map[string]bool) (int, string) {
+	return g.check(acct, quotes, d, boughtToday, false)
+}
+
+// check 是 Check 的内部实现；ignoreT1 仅用于盘前计划预览，执行时仍走完整校验。
+func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model.Decision, boughtToday map[string]bool, ignoreT1 bool) (int, string) {
+	q, ok := quotes[d.Code]
+	if !ok || q.Price <= 0 {
+		return 0, "无有效行情"
+	}
+	shares := Normalize(d.Shares, d.Action)
+	if shares <= 0 {
+		return 0, "股数无效（买入需为100股整数倍）"
+	}
+	pos, has := findPos(acct, d.Code)
+
+	switch d.Action {
+	case "buy":
+		if !has && acct.PositionCount() >= g.cfg.MaxPositions {
+			return 0, fmt.Sprintf("持仓已达上限%d只", g.cfg.MaxPositions)
+		}
+		if q.LimitUp > 0 && q.Price >= q.LimitUp-0.001 {
+			return 0, "涨停不可买入"
+		}
+		amount := float64(shares) * q.Price
+		commission := math.Max(amount*0.00025, 5)
+		transfer := amount * 0.00001
+		if amount+commission+transfer > acct.Cash+0.001 {
+			// 按可用资金缩减
+			avail := acct.Cash - commission - transfer
+			if avail <= 0 {
+				return 0, "可用资金不足"
+			}
+			shares = int(avail/q.Price/100) * 100
+			if shares <= 0 {
+				return 0, "可用资金不足一手"
+			}
+			amount = float64(shares) * q.Price
+		}
+		// 单票权重上限（按总资产）
+		total := acct.TotalAssets()
+		if total > 0 {
+			newVal := float64(shares)*q.Price + commission
+			if has {
+				newVal += float64(pos.Shares) * q.Price
+			}
+			if newVal/total > g.cfg.MaxSingleWeight+0.0001 {
+				return 0, fmt.Sprintf("单票权重超限（上限%.0f%%）", g.cfg.MaxSingleWeight*100)
+			}
+		}
+		return shares, ""
+
+	case "sell":
+		if !has {
+			return 0, "无持仓"
+		}
+		today := time.Now().Format("2006-01-02")
+		locked := 0
+		if pos.TodayBuyDate == today {
+			locked = pos.TodayBuyShares
+		} else if !ignoreT1 && boughtToday[d.Code] {
+			locked = pos.Shares
+		}
+		if locked > pos.Shares {
+			locked = pos.Shares
+		}
+		if !ignoreT1 && shares > pos.Shares-locked {
+			shares = pos.Shares - locked
+			if shares <= 0 {
+				return 0, "T+1限制：当日买入不可卖出"
+			}
+		}
+		if shares > pos.Shares {
+			shares = pos.Shares
+		}
+		if q.LimitDown > 0 && q.Price <= q.LimitDown+0.001 {
+			return 0, "跌停不可卖出"
+		}
+		// 持仓下限：常规卖出不得跌破下限；清仓/止损放行
+		if g.cfg.EnforceMinPositions && acct.PositionCount() <= g.cfg.MinPositions && shares < pos.Shares {
+			if d.Reason != "" && (contains(d.Reason, "止损") || contains(d.Reason, "清仓")) {
+				return shares, ""
+			}
+			return 0, fmt.Sprintf("持仓不得低于下限%d只（止损/清仓除外）", g.cfg.MinPositions)
+		}
+		return shares, ""
+	}
+	return 0, "未知动作"
+}
+
+// Filter 批量校验，返回通过项与被拒项（执行/当日建议使用，含 T+1）
+func (g *Gate) Filter(acct *model.Account, quotes map[string]model.Stock, in []model.Decision, boughtToday map[string]bool) ([]model.Decision, []Rejection) {
+	return g.filter(acct, quotes, in, boughtToday, false)
+}
+
+// FilterPlan 盘前计划批量校验：计划面向下一交易日，不套用当日 T+1；
+// 其余资金、持仓、权重、涨跌停约束继续保留，真正执行时仍由 Filter 完整复核。
+func (g *Gate) FilterPlan(acct *model.Account, quotes map[string]model.Stock, in []model.Decision) ([]model.Decision, []Rejection) {
+	return g.filter(acct, quotes, in, nil, true)
+}
+
+func (g *Gate) filter(acct *model.Account, quotes map[string]model.Stock, in []model.Decision, boughtToday map[string]bool, ignoreT1 bool) ([]model.Decision, []Rejection) {
+	// 先卖后买，买入时现金为卖出后的现金估算
+	var passed []model.Decision
+	var rejected []Rejection
+	ordered := make([]model.Decision, 0, len(in))
+	for _, d := range in {
+		if d.Action == "sell" {
+			ordered = append(ordered, d)
+		}
+	}
+	for _, d := range in {
+		if d.Action != "sell" {
+			ordered = append(ordered, d)
+		}
+	}
+	simCash := acct.Cash
+	simAcct := *acct
+	simAcct.Positions = append([]model.Position(nil), acct.Positions...)
+	for _, d := range ordered {
+		if d.Action == "hold" || d.Action == "" {
+			continue
+		}
+		simAcct.Cash = simCash
+		shares, reason := g.check(&simAcct, quotes, d, boughtToday, ignoreT1)
+		if reason != "" {
+			rejected = append(rejected, Rejection{Code: d.Code, Action: d.Action, Reason: reason})
+			continue
+		}
+		d.Shares = shares
+		if d.Price <= 0 {
+			d.Price = quotes[d.Code].Price
+		}
+		q := quotes[d.Code]
+		amount := float64(shares) * q.Price
+		commission := math.Max(amount*0.00025, 5)
+		transfer := amount * 0.00001
+		switch d.Action {
+		case "sell":
+			// 卖出净回款：扣除佣金、印花税、过户费；同步扣减模拟持仓。
+			simCash += amount - commission - amount*0.0005 - transfer
+			for i := range simAcct.Positions {
+				if simAcct.Positions[i].Code != d.Code {
+					continue
+				}
+				if shares >= simAcct.Positions[i].Shares {
+					simAcct.Positions = append(simAcct.Positions[:i], simAcct.Positions[i+1:]...)
+				} else {
+					simAcct.Positions[i].Shares -= shares
+					simAcct.Positions[i].MarketValue = float64(simAcct.Positions[i].Shares) * q.Price
+				}
+				break
+			}
+		case "buy":
+			// 买入从模拟现金扣款；同步增加模拟持仓，供后续买入检查权重与持仓数。
+			simCash -= amount + commission + transfer
+			found := false
+			for i := range simAcct.Positions {
+				if simAcct.Positions[i].Code == d.Code {
+					simAcct.Positions[i].Shares += shares
+					simAcct.Positions[i].MarketValue = float64(simAcct.Positions[i].Shares) * q.Price
+					found = true
+					break
+				}
+			}
+			if !found {
+				simAcct.Positions = append(simAcct.Positions, model.Position{
+					Code: d.Code, Name: q.Name, Shares: shares, AvgCost: q.Price,
+					CurrentPrice: q.Price, MarketValue: amount,
+				})
+			}
+		}
+		passed = append(passed, d)
+	}
+	return passed, rejected
+}
+
+func findPos(acct *model.Account, code string) (model.Position, bool) {
+	for _, p := range acct.Positions {
+		if p.Code == code {
+			return p, true
+		}
+	}
+	return model.Position{}, false
+}
+
+func contains(s, sub string) bool {
+	return len(sub) > 0 && len(s) >= len(sub) && (indexOf(s, sub) >= 0)
+}
+
+func indexOf(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}

@@ -1,0 +1,1251 @@
+package store
+
+import (
+	"aiguling/pkg/model"
+	"database/sql"
+	"fmt"
+	"log"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+// DB 全局数据库（多租户）。
+// 账户、持仓、交易、流水等业务表均以 user_id 隔离；
+// User(uid) 返回绑定该用户的 Store，供上层 Loop/服务使用。
+type DB struct {
+	mu           sync.Mutex
+	db           *sql.DB
+	secret       []byte
+	secretLegacy []byte // v4.1.0 旧密钥，仅用于解密历史 API Key
+}
+
+// schemaVersion 当前结构版本
+const schemaVersion = "6"
+
+// schema 建表语句（v3 多租户）
+const schema = `
+CREATE TABLE IF NOT EXISTS meta (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS users (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	username TEXT NOT NULL UNIQUE,
+	password_hash TEXT NOT NULL,
+	salt TEXT NOT NULL,
+	nickname TEXT NOT NULL DEFAULT '',
+	avatar TEXT NOT NULL DEFAULT 'a1',
+	role TEXT NOT NULL DEFAULT 'member',
+	status TEXT NOT NULL DEFAULT 'active',
+	risk_level TEXT NOT NULL DEFAULT 'balanced',
+	token_version INTEGER NOT NULL DEFAULT 0,
+	watchlist_initialized INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL,
+	last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS user_llm (
+	user_id INTEGER PRIMARY KEY,
+	enabled INTEGER NOT NULL DEFAULT 0,
+	provider TEXT NOT NULL DEFAULT 'openai-compat',
+	base_url TEXT NOT NULL DEFAULT '',
+	api_key_enc TEXT NOT NULL DEFAULT '',
+	model_deep TEXT NOT NULL DEFAULT '',
+	model_light TEXT NOT NULL DEFAULT '',
+	daily_budget REAL NOT NULL DEFAULT 0,
+	mode TEXT NOT NULL DEFAULT 'advise',
+	web_search INTEGER NOT NULL DEFAULT 1,
+	updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS accounts (
+	user_id INTEGER PRIMARY KEY,
+	cash REAL NOT NULL DEFAULT 0,
+	total_cost REAL NOT NULL DEFAULT 0,
+	invested_capital REAL NOT NULL DEFAULT 0,
+	initial_capital REAL NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS positions (
+	user_id INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL,
+	shares INTEGER NOT NULL,
+	avg_cost REAL NOT NULL,
+	current_price REAL NOT NULL DEFAULT 0,
+	market_value REAL NOT NULL DEFAULT 0,
+	profit REAL NOT NULL DEFAULT 0,
+	profit_pct REAL NOT NULL DEFAULT 0,
+	buy_date TEXT NOT NULL,
+	today_buy_shares INTEGER NOT NULL DEFAULT 0,
+	today_buy_date TEXT NOT NULL DEFAULT '',
+	high_since_buy REAL NOT NULL DEFAULT 0,
+	stop_loss_triggered INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (user_id, code)
+);
+CREATE TABLE IF NOT EXISTS trades (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL,
+	side TEXT NOT NULL,
+	shares INTEGER NOT NULL,
+	price REAL NOT NULL,
+	amount REAL NOT NULL,
+	commission REAL NOT NULL,
+	stamp_tax REAL NOT NULL,
+	reason TEXT NOT NULL,
+	time TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_trades_user ON trades(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS ledger (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	total_assets REAL NOT NULL,
+	cash REAL NOT NULL,
+	positions INTEGER NOT NULL,
+	day_profit REAL NOT NULL,
+	day_profit_pct REAL NOT NULL,
+	trades_json TEXT NOT NULL DEFAULT '[]',
+	UNIQUE(user_id, date)
+);
+CREATE TABLE IF NOT EXISTS fund_flows (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	type TEXT NOT NULL,
+	amount REAL NOT NULL,
+	balance REAL NOT NULL,
+	reason TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_flows_user ON fund_flows(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS pending_orders (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL,
+	side TEXT NOT NULL,
+	shares INTEGER NOT NULL,
+	limit_price REAL NOT NULL,
+	reason TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'pending',
+	created_at TEXT NOT NULL,
+	filled_at TEXT
+);
+CREATE TABLE IF NOT EXISTS decision_logs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL,
+	action TEXT NOT NULL,
+	shares INTEGER NOT NULL DEFAULT 0,
+	price REAL NOT NULL DEFAULT 0,
+	score REAL NOT NULL DEFAULT 0,
+	signals_json TEXT NOT NULL DEFAULT '[]',
+	reason TEXT NOT NULL DEFAULT '',
+	llm_comment TEXT NOT NULL DEFAULT '',
+	player_override INTEGER NOT NULL DEFAULT 0,
+	executed INTEGER NOT NULL DEFAULT 0,
+	mode TEXT NOT NULL DEFAULT '',
+	advice_id INTEGER NOT NULL DEFAULT 0,
+	run_id INTEGER NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT '',
+	risk_json TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_decisions_user ON decision_logs(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS preopen_plans (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	market_state TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	decisions_json TEXT NOT NULL DEFAULT '[]',
+	executed INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_preopen_user ON preopen_plans(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS notify_logs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL DEFAULT 0,
+	channel TEXT NOT NULL,
+	title TEXT NOT NULL DEFAULT '',
+	content TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT '',
+	detail TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_logs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL DEFAULT 0,
+	user TEXT NOT NULL DEFAULT '',
+	action TEXT NOT NULL,
+	detail TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS evolve_logs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL DEFAULT 1,
+	date TEXT NOT NULL,
+	summary TEXT NOT NULL DEFAULT '',
+	accepted INTEGER NOT NULL DEFAULT 0,
+	applied INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS daily_rankings (
+	date TEXT NOT NULL,
+	user_id INTEGER NOT NULL,
+	equity REAL NOT NULL,
+	prev_equity REAL NOT NULL,
+	net_flow REAL NOT NULL DEFAULT 0,
+	day_pnl REAL NOT NULL,
+	day_return REAL NOT NULL,
+	trades_count INTEGER NOT NULL DEFAULT 0,
+	rank INTEGER NOT NULL,
+	abnormal INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (date, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_rank_date ON daily_rankings(date, rank);
+CREATE TABLE IF NOT EXISTS ai_advice (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	action TEXT NOT NULL,
+	shares INTEGER NOT NULL DEFAULT 0,
+	price REAL NOT NULL DEFAULT 0,
+	confidence REAL NOT NULL DEFAULT 0,
+	thesis TEXT NOT NULL DEFAULT '',
+	risks TEXT NOT NULL DEFAULT '',
+	invalidation TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'pending',
+	batch_id TEXT NOT NULL DEFAULT '',
+	source TEXT NOT NULL DEFAULT 'intraday',
+	priority INTEGER NOT NULL DEFAULT 0,
+	expires_at TEXT,
+	evidence_json TEXT NOT NULL DEFAULT '[]',
+	impact_json TEXT NOT NULL DEFAULT '{}',
+	decided_at TEXT,
+	executed_at TEXT,
+	reject_reason TEXT NOT NULL DEFAULT '',
+	outcome_pct REAL NOT NULL DEFAULT 0,
+	outcome_status TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_advice_user ON ai_advice(user_id, status, id DESC);
+CREATE TABLE IF NOT EXISTS auto_mandates (
+	user_id INTEGER PRIMARY KEY,
+	max_total_weight REAL NOT NULL DEFAULT 0.8,
+	max_single_weight REAL NOT NULL DEFAULT 0.2,
+	max_positions INTEGER NOT NULL DEFAULT 8,
+	max_order_amount REAL NOT NULL DEFAULT 0,
+	max_daily_amount REAL NOT NULL DEFAULT 0,
+	max_daily_trades INTEGER NOT NULL DEFAULT 6,
+	min_cash REAL NOT NULL DEFAULT 0,
+	daily_loss_limit_pct REAL NOT NULL DEFAULT 0.03,
+	stop_loss_pct REAL NOT NULL DEFAULT 0.08,
+	take_profit_pct REAL NOT NULL DEFAULT 0.15,
+	cooldown_minutes INTEGER NOT NULL DEFAULT 60,
+	interval_minutes INTEGER NOT NULL DEFAULT 30,
+	universe_json TEXT NOT NULL DEFAULT '[]',
+	exclude_st INTEGER NOT NULL DEFAULT 1,
+	llm_fallback TEXT NOT NULL DEFAULT 'rules',
+	resume_on_restart INTEGER NOT NULL DEFAULT 0,
+	version INTEGER NOT NULL DEFAULT 1,
+	updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS auto_runtime (
+	user_id INTEGER PRIMARY KEY,
+	status TEXT NOT NULL DEFAULT 'disarmed',
+	paused_reason TEXT NOT NULL DEFAULT '',
+	paused_until TEXT,
+	last_run_at TEXT,
+	next_run_at TEXT,
+	day TEXT NOT NULL DEFAULT '',
+	day_start_equity REAL NOT NULL DEFAULT 0,
+	day_trades INTEGER NOT NULL DEFAULT 0,
+	day_amount REAL NOT NULL DEFAULT 0,
+	day_pnl REAL NOT NULL DEFAULT 0,
+	consecutive_losses INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS auto_runs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	plan_id INTEGER NOT NULL DEFAULT 0,
+	trigger TEXT NOT NULL,
+	status TEXT NOT NULL,
+	market_state TEXT NOT NULL DEFAULT '',
+	decisions_json TEXT NOT NULL DEFAULT '[]',
+	trades_json TEXT NOT NULL DEFAULT '[]',
+	rejects_json TEXT NOT NULL DEFAULT '[]',
+	error TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	started_at TEXT NOT NULL,
+	finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_auto_runs_user ON auto_runs(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS mode_events (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	from_mode TEXT NOT NULL,
+	to_mode TEXT NOT NULL,
+	reason TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mode_events_user ON mode_events(user_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS ai_traces (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	model TEXT NOT NULL DEFAULT '',
+	mode TEXT NOT NULL DEFAULT '',
+	rounds INTEGER NOT NULL DEFAULT 0,
+	tool_calls_json TEXT NOT NULL DEFAULT '[]',
+	prompt_chars INTEGER NOT NULL DEFAULT 0,
+	out_tokens INTEGER NOT NULL DEFAULT 0,
+	cost_usd REAL NOT NULL DEFAULT 0,
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	fallback TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	raw_json TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_traces_user ON ai_traces(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS daily_bars (
+	code TEXT NOT NULL,
+	date TEXT NOT NULL,
+	open REAL NOT NULL DEFAULT 0,
+	high REAL NOT NULL DEFAULT 0,
+	low REAL NOT NULL DEFAULT 0,
+	close REAL NOT NULL DEFAULT 0,
+	volume REAL NOT NULL DEFAULT 0,
+	amount REAL NOT NULL DEFAULT 0,
+	adj_factor REAL NOT NULL DEFAULT 1,
+	source TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY (code, date)
+);
+CREATE TABLE IF NOT EXISTS trading_calendar (
+	date TEXT PRIMARY KEY,
+	is_open INTEGER NOT NULL,
+	note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS stock_meta (
+	code TEXT PRIMARY KEY,
+	name TEXT NOT NULL DEFAULT '',
+	board TEXT NOT NULL DEFAULT 'main',
+	limit_pct REAL NOT NULL DEFAULT 0.10,
+	is_st INTEGER NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'normal'
+);
+CREATE TABLE IF NOT EXISTS corporate_actions (
+	code TEXT NOT NULL,
+	ex_date TEXT NOT NULL,
+	type TEXT NOT NULL,
+	cash_per_share REAL NOT NULL DEFAULT 0,
+	share_ratio REAL NOT NULL DEFAULT 0,
+	PRIMARY KEY (code, ex_date, type)
+);
+CREATE TABLE IF NOT EXISTS corporate_applied (
+	user_id INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	ex_date TEXT NOT NULL,
+	PRIMARY KEY (user_id, code, ex_date)
+);
+CREATE TABLE IF NOT EXISTS system_logs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL DEFAULT 0,
+	category TEXT NOT NULL,
+	level TEXT NOT NULL DEFAULT 'error',
+	source TEXT NOT NULL DEFAULT '',
+	message TEXT NOT NULL,
+	detail TEXT NOT NULL DEFAULT '',
+	dedupe_key TEXT UNIQUE,
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_logs_user ON system_logs(user_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_logs_cat ON system_logs(category, id DESC);
+`
+
+// v2 表名（迁移用）
+var v2Tables = []string{
+	"accounts", "positions", "trades", "ledger", "fund_flows",
+	"pending_orders", "decision_logs", "notify_logs", "audit_logs", "evolve_logs",
+}
+
+// OpenSQLite 打开（不存在则创建）SQLite 数据库并完成 v2→v3 迁移
+func OpenSQLite(path string) (*DB, error) {
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return nil, fmt.Errorf("open sqlite: %w", err)
+	}
+	if _, err := db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;"); err != nil {
+		log.Printf("sqlite pragma: %v", err)
+	}
+	key, legacy := loadSecretKey(filepath.Dir(path))
+	d := &DB{db: db, secret: key, secretLegacy: legacy}
+	if err := d.migrateV2(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v2: %w", err)
+	}
+	if _, err := db.Exec(schema); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("init schema: %w", err)
+	}
+	if err := d.migrateV4(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4: %w", err)
+	}
+	if err := d.migrateV5(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v5: %w", err)
+	}
+	if err := d.migrateV6(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v6: %w", err)
+	}
+	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
+	return d, nil
+}
+
+// migrateV4 给已有 v3 库补 AI 建议/决策流水字段，并初始化自动运行状态。
+// 所有加列操作幂等，重复启动不会报错。
+func (d *DB) migrateV4() error {
+	cols := []struct {
+		table string
+		name  string
+		def   string
+	}{
+		{"ai_advice", "batch_id", "TEXT NOT NULL DEFAULT ''"},
+		{"ai_advice", "source", "TEXT NOT NULL DEFAULT 'intraday'"},
+		{"ai_advice", "priority", "INTEGER NOT NULL DEFAULT 0"},
+		{"ai_advice", "expires_at", "TEXT"},
+		{"ai_advice", "evidence_json", "TEXT NOT NULL DEFAULT '[]'"},
+		{"ai_advice", "impact_json", "TEXT NOT NULL DEFAULT '{}'"},
+		{"ai_advice", "decided_at", "TEXT"},
+		{"ai_advice", "executed_at", "TEXT"},
+		{"ai_advice", "reject_reason", "TEXT NOT NULL DEFAULT ''"},
+		{"ai_advice", "outcome_pct", "REAL NOT NULL DEFAULT 0"},
+		{"ai_advice", "outcome_status", "TEXT NOT NULL DEFAULT ''"},
+		{"decision_logs", "mode", "TEXT NOT NULL DEFAULT ''"},
+		{"decision_logs", "advice_id", "INTEGER NOT NULL DEFAULT 0"},
+		{"decision_logs", "run_id", "INTEGER NOT NULL DEFAULT 0"},
+		{"decision_logs", "status", "TEXT NOT NULL DEFAULT ''"},
+		{"decision_logs", "risk_json", "TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn(c.table, c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(`ALTER TABLE ` + c.table + ` ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
+			return fmt.Errorf("add %s.%s: %w", c.table, c.name, err)
+		}
+	}
+	// 旧建议补默认有效期：创建时间 + 30 分钟，统一为 RFC3339，避免与字符串比较时被误判过期。
+	_, _ = d.db.Exec(`UPDATE ai_advice SET expires_at=strftime('%Y-%m-%dT%H:%M:%S+08:00', created_at, '+30 minutes')
+		WHERE status='pending' AND (expires_at IS NULL OR expires_at='')`)
+	_, _ = d.db.Exec(`UPDATE ai_advice SET expires_at=strftime('%Y-%m-%dT%H:%M:%S+08:00', expires_at)
+		WHERE status='pending' AND expires_at IS NOT NULL AND expires_at<>'' AND instr(expires_at,'T')=0`)
+	// 新列补完后再建索引，避免 v3 旧表在 schema 阶段因缺列失败。
+	if _, err := d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_advice_expire ON ai_advice(user_id, status, expires_at)`); err != nil {
+		return fmt.Errorf("create idx_advice_expire: %w", err)
+	}
+	// 升级后旧自动用户先暂停，必须重新确认授权，避免重启后无感自动交易。
+	_, _ = d.db.Exec(`INSERT INTO auto_runtime(user_id,status,paused_reason,day,updated_at)
+		SELECT u.id,'paused','版本升级后需重新确认授权','',datetime('now')
+		FROM user_llm u WHERE u.mode='auto'
+		AND NOT EXISTS(SELECT 1 FROM auto_runtime r WHERE r.user_id=u.id)`)
+	return nil
+}
+
+// migrateV5 持久化持仓行情字段，修复重启后市值/MarketValue 归零。
+func (d *DB) migrateV5() error {
+	cols := []struct {
+		name string
+		def  string
+	}{
+		{"current_price", "REAL NOT NULL DEFAULT 0"},
+		{"market_value", "REAL NOT NULL DEFAULT 0"},
+		{"profit", "REAL NOT NULL DEFAULT 0"},
+		{"profit_pct", "REAL NOT NULL DEFAULT 0"},
+		{"today_buy_shares", "INTEGER NOT NULL DEFAULT 0"},
+		{"today_buy_date", "TEXT NOT NULL DEFAULT ''"},
+		{"stop_loss_triggered", "INTEGER NOT NULL DEFAULT 0"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("positions", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(`ALTER TABLE positions ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
+			return fmt.Errorf("add positions.%s: %w", c.name, err)
+		}
+	}
+	// 旧数据没有现价时先用成本价兜底，下一次行情刷新会覆盖。
+	_, _ = d.db.Exec(`UPDATE positions SET current_price=avg_cost WHERE current_price<=0 AND avg_cost>0`)
+	_, _ = d.db.Exec(`UPDATE positions SET market_value=shares*current_price WHERE market_value<=0 AND current_price>0`)
+	return nil
+}
+
+// migrateV6 用户级自选股，替代全局 config.Watchlist，避免会员互相覆盖。
+func (d *DB) migrateV6() error {
+	_, err := d.db.Exec(`CREATE TABLE IF NOT EXISTS user_watchlist (
+		user_id INTEGER NOT NULL,
+		code TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY(user_id, code)
+	)`)
+	if err != nil {
+		return fmt.Errorf("create user_watchlist: %w", err)
+	}
+	_, err = d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_user_watchlist_user ON user_watchlist(user_id)`)
+	if err != nil {
+		return err
+	}
+	for _, col := range []struct {
+		name string
+		sql  string
+	}{
+		{"token_version", `ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0`},
+		{"watchlist_initialized", `ALTER TABLE users ADD COLUMN watchlist_initialized INTEGER NOT NULL DEFAULT 0`},
+	} {
+		ok, err := d.hasColumn("users", col.name)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			if _, err := d.db.Exec(col.sql); err != nil {
+				return fmt.Errorf("add users.%s: %w", col.name, err)
+			}
+		}
+	}
+	return nil
+}
+
+func (d *DB) hasColumn(table, col string) (bool, error) {
+	rows, err := d.db.Query(`PRAGMA table_info(` + table + `)`)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, typ string
+		var notnull, pk int
+		var dflt any
+		if err := rows.Scan(&cid, &name, &typ, &notnull, &dflt, &pk); err != nil {
+			return false, err
+		}
+		if name == col {
+			return true, nil
+		}
+	}
+	return false, rows.Err()
+}
+
+// migrateV2 检测旧单账户结构并迁移为多租户结构
+func (d *DB) migrateV2() error {
+	exists, hasUserCol, err := d.tableState("accounts")
+	if err != nil {
+		return err
+	}
+	if !exists || hasUserCol {
+		return nil // 新库或已是 v3
+	}
+	log.Printf("[迁移] 检测到 v2 单账户结构，开始迁移到 v3 多租户…")
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, t := range v2Tables {
+		ok, _, err := d.tableState(t)
+		if err != nil {
+			return err
+		}
+		if ok {
+			if _, err := tx.Exec(`ALTER TABLE ` + t + ` RENAME TO ` + t + `_v2`); err != nil {
+				return fmt.Errorf("rename %s: %w", t, err)
+			}
+		}
+	}
+	if _, err := tx.Exec(schema); err != nil {
+		return err
+	}
+	// 账户
+	if exists, _, _ := d.tableStateTx(tx, "accounts_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO accounts(user_id,cash,total_cost,invested_capital,initial_capital,created_at,updated_at)
+			SELECT 1,cash,total_cost,invested_capital,invested_capital,created_at,updated_at FROM accounts_v2 WHERE id=1`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "positions_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO positions(user_id,code,name,shares,avg_cost,buy_date,high_since_buy)
+			SELECT 1,code,name,shares,avg_cost,buy_date,0 FROM positions_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "trades_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO trades(user_id,code,name,side,shares,price,amount,commission,stamp_tax,reason,time)
+			SELECT 1,code,name,side,shares,price,amount,commission,stamp_tax,reason,time FROM trades_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "ledger_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json)
+			SELECT 1,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json FROM ledger_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "fund_flows_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at)
+			SELECT 1,type,amount,balance,reason,created_at FROM fund_flows_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "pending_orders_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO pending_orders(user_id,code,name,side,shares,limit_price,reason,status,created_at,filled_at)
+			SELECT 1,code,name,side,shares,limit_price,reason,status,created_at,filled_at FROM pending_orders_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "decision_logs_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO decision_logs(user_id,date,code,name,action,shares,price,score,signals_json,reason,llm_comment,player_override,executed,created_at)
+			SELECT 1,date,code,name,action,shares,price,score,signals_json,reason,llm_comment,player_override,executed,created_at FROM decision_logs_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "notify_logs_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO notify_logs(user_id,channel,title,content,status,detail,created_at)
+			SELECT 1,channel,title,content,status,detail,created_at FROM notify_logs_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "audit_logs_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO audit_logs(user_id,user,action,detail,created_at)
+			SELECT 1,user,action,detail,created_at FROM audit_logs_v2`); err != nil {
+			return err
+		}
+	}
+	if exists, _, _ := d.tableStateTx(tx, "evolve_logs_v2"); exists {
+		if _, err := tx.Exec(`INSERT INTO evolve_logs(user_id,date,summary,accepted,applied,created_at)
+			SELECT 1,date,summary,accepted,applied,created_at FROM evolve_logs_v2`); err != nil {
+			return err
+		}
+	}
+	for _, t := range v2Tables {
+		ok, _, _ := d.tableStateTx(tx, t+"_v2")
+		if ok {
+			if _, err := tx.Exec(`DROP TABLE ` + t + `_v2`); err != nil {
+				return err
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	log.Printf("[迁移] v2 → v3 完成，历史数据归属 admin(user_id=1)")
+	return nil
+}
+
+func (d *DB) tableState(name string) (exists bool, hasUserCol bool, err error) {
+	rows, err := d.db.Query(`PRAGMA table_info(` + name + `)`)
+	if err != nil {
+		return false, false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var cname, ctype string
+		var notnull, pk int
+		var dflt any
+		if err := rows.Scan(&cid, &cname, &ctype, &notnull, &dflt, &pk); err != nil {
+			return false, false, err
+		}
+		exists = true
+		if cname == "user_id" {
+			hasUserCol = true
+		}
+	}
+	return exists, hasUserCol, rows.Err()
+}
+
+func (d *DB) tableStateTx(tx *sql.Tx, name string) (exists bool, hasUserCol bool, err error) {
+	rows, err := tx.Query(`PRAGMA table_info(` + name + `)`)
+	if err != nil {
+		return false, false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var cname, ctype string
+		var notnull, pk int
+		var dflt any
+		if err := rows.Scan(&cid, &cname, &ctype, &notnull, &dflt, &pk); err != nil {
+			return false, false, err
+		}
+		exists = true
+		if cname == "user_id" {
+			hasUserCol = true
+		}
+	}
+	return exists, hasUserCol, rows.Err()
+}
+
+// Close 关闭数据库
+func (d *DB) Close() error { return d.db.Close() }
+
+// Path 返回数据库文件路径（备份用）
+func (d *DB) Path() string {
+	var seq int
+	var name, file string
+	_ = d.db.QueryRow(`PRAGMA database_list`).Scan(&seq, &name, &file)
+	return file
+}
+
+// Checkpoint 将 WAL 合并回主库，供备份/停机使用。
+func (d *DB) Checkpoint() error {
+	_, err := d.db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
+	return err
+}
+
+// User 返回绑定用户的数据访问对象
+// DB 暴露底层 *sql.DB（测试与运维脚本使用）
+func (d *DB) DB() *sql.DB { return d.db }
+
+// User 返回绑定用户的数据访问
+func (d *DB) User(uid int64) *UserStore { return &UserStore{db: d, uid: uid} }
+
+// User 返回绑定用户的数据访问
+
+// ---- 用户 ----
+
+// CreateUser 创建会员
+func (d *DB) CreateUser(username, passwordHash, salt, nickname, avatar, role string) (*model.User, error) {
+	now := time.Now()
+	res, err := d.db.Exec(`INSERT INTO users(username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at)
+		VALUES(?,?,?,?,?,?,'active','balanced',?)`,
+		strings.ToLower(strings.TrimSpace(username)), passwordHash, salt, nickname, avatar, role, now.Format(time.RFC3339))
+	if err != nil {
+		return nil, err
+	}
+	id, _ := res.LastInsertId()
+	_, _ = d.db.Exec(`INSERT INTO accounts(user_id,cash,total_cost,invested_capital,initial_capital,created_at,updated_at)
+		VALUES(?,0,0,0,0,?,?) ON CONFLICT(user_id) DO NOTHING`, id, now.Format(time.RFC3339), now.Format(time.RFC3339))
+	_, _ = d.db.Exec(`INSERT INTO user_llm(user_id,updated_at) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING`, id, now.Format(time.RFC3339))
+	return d.GetUserByID(id)
+}
+
+// GetUserByUsername 按用户名查询
+func (d *DB) GetUserByUsername(username string) (*model.User, error) {
+	return d.scanUser(d.db.QueryRow(`SELECT id,username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at,last_login_at
+		FROM users WHERE username=?`, strings.ToLower(strings.TrimSpace(username))))
+}
+
+// GetUserByID 按 ID 查询
+func (d *DB) GetUserByID(id int64) (*model.User, error) {
+	return d.scanUser(d.db.QueryRow(`SELECT id,username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at,last_login_at
+		FROM users WHERE id=?`, id))
+}
+
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func (d *DB) scanUser(row rowScanner) (*model.User, error) {
+	u := &model.User{}
+	var created string
+	var last sql.NullString
+	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Salt, &u.Nickname, &u.Avatar,
+		&u.Role, &u.Status, &u.RiskLevel, &created, &last); err != nil {
+		return nil, err
+	}
+	u.CreatedAt = mustParseTime(created)
+	if last.Valid {
+		t := mustParseTime(last.String)
+		u.LastLoginAt = &t
+	}
+	return u, nil
+}
+
+// ListUsers 全部会员
+func (d *DB) ListUsers() []model.User {
+	rows, err := d.db.Query(`SELECT id,username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at,last_login_at
+		FROM users ORDER BY id`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []model.User
+	for rows.Next() {
+		u := model.User{}
+		var created string
+		var last sql.NullString
+		if err := rows.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Salt, &u.Nickname, &u.Avatar,
+			&u.Role, &u.Status, &u.RiskLevel, &created, &last); err != nil {
+			continue
+		}
+		u.CreatedAt = mustParseTime(created)
+		if last.Valid {
+			t := mustParseTime(last.String)
+			u.LastLoginAt = &t
+		}
+		out = append(out, u)
+	}
+	return out
+}
+
+// LoadAllAudit 返回全站最近 n 条审计日志，仅用于管理端。
+func (d *DB) LoadAllAudit(n int) []model.AuditLog {
+	if n <= 0 || n > 500 {
+		n = 100
+	}
+	rows, err := d.db.Query(`SELECT id,user,action,detail,created_at FROM audit_logs ORDER BY id DESC LIMIT ?`, n)
+	if err != nil {
+		log.Printf("all audit query: %v", err)
+		return []model.AuditLog{}
+	}
+	defer rows.Close()
+	list := []model.AuditLog{}
+	for rows.Next() {
+		var l model.AuditLog
+		var ts string
+		if err := rows.Scan(&l.ID, &l.User, &l.Action, &l.Detail, &ts); err != nil {
+			continue
+		}
+		l.CreatedAt = mustParseTime(ts)
+		list = append(list, l)
+	}
+	return list
+}
+
+// CountUsers 会员数
+func (d *DB) CountUsers() int {
+	var n int
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM users`).Scan(&n)
+	return n
+}
+
+// UpdateUserProfile 更新昵称/头像/风险偏好
+func (d *DB) UpdateUserProfile(uid int64, nickname, avatar, risk string) error {
+	_, err := d.db.Exec(`UPDATE users SET nickname=?,avatar=?,risk_level=? WHERE id=?`, nickname, avatar, risk, uid)
+	return err
+}
+
+// UpdateUserPassword 重置密码
+func (d *DB) UpdateUserPassword(uid int64, hash, salt string) error {
+	_, err := d.db.Exec(`UPDATE users SET password_hash=?,salt=? WHERE id=?`, hash, salt, uid)
+	return err
+}
+
+// SetUserStatus 启用/禁用
+func (d *DB) SetUserStatus(uid int64, status string) error {
+	_, err := d.db.Exec(`UPDATE users SET status=? WHERE id=?`, status, uid)
+	return err
+}
+
+// SetUserRole 设置角色
+func (d *DB) SetUserRole(uid int64, role string) error {
+	_, err := d.db.Exec(`UPDATE users SET role=? WHERE id=?`, role, uid)
+	return err
+}
+
+// TouchLogin 记录登录时间
+func (d *DB) TouchLogin(uid int64) {
+	_, _ = d.db.Exec(`UPDATE users SET last_login_at=? WHERE id=?`, time.Now().Format(time.RFC3339), uid)
+}
+
+// ---- 用户级 LLM ----
+
+// LoadUserLLM 读取用户模型配置（API Key 已解密）
+func (d *DB) LoadUserLLM(uid int64) model.UserLLM {
+	u := model.UserLLM{UserID: uid, Provider: "openai-compat", Mode: "advise", WebSearch: true}
+	var enabled, ws int
+	var enc, updated string
+	err := d.db.QueryRow(`SELECT enabled,provider,base_url,api_key_enc,model_deep,model_light,daily_budget,mode,web_search,updated_at
+		FROM user_llm WHERE user_id=?`, uid).
+		Scan(&enabled, &u.Provider, &u.BaseURL, &enc, &u.ModelDeep, &u.ModelLight, &u.DailyBudget, &u.Mode, &ws, &updated)
+	if err != nil {
+		return u
+	}
+	u.Enabled = enabled == 1
+	u.WebSearch = ws == 1
+	u.APIKey = d.DecryptSecret(enc)
+	u.HasKey = u.APIKey != ""
+	u.UpdatedAt = mustParseTime(updated)
+	if u.Mode == "" {
+		u.Mode = "advise"
+	}
+	return u
+}
+
+// SaveUserLLM 保存用户模型配置
+func (d *DB) SaveUserLLM(u model.UserLLM) error {
+	enc := d.EncryptSecret(u.APIKey)
+	b := func(v bool) int {
+		if v {
+			return 1
+		}
+		return 0
+	}
+	_, err := d.db.Exec(`INSERT INTO user_llm(user_id,enabled,provider,base_url,api_key_enc,model_deep,model_light,daily_budget,mode,web_search,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?)
+		ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,provider=excluded.provider,base_url=excluded.base_url,
+		api_key_enc=excluded.api_key_enc,
+		model_deep=excluded.model_deep,model_light=excluded.model_light,daily_budget=excluded.daily_budget,
+		mode=excluded.mode,web_search=excluded.web_search,updated_at=excluded.updated_at`,
+		u.UserID, b(u.Enabled), u.Provider, u.BaseURL, enc, u.ModelDeep, u.ModelLight, u.DailyBudget, u.Mode, b(u.WebSearch), time.Now().Format(time.RFC3339))
+	return err
+}
+
+// SetUserMode 仅切换决策模式
+func (d *DB) SetUserMode(uid int64, mode string) error {
+	_, err := d.db.Exec(`UPDATE user_llm SET mode=?,updated_at=? WHERE user_id=?`, mode, time.Now().Format(time.RFC3339), uid)
+	return err
+}
+
+// ---- 账户（全局视图，管理端使用） ----
+
+// AccountSnapshot 读取某用户资产快照（用于排行榜）
+func (d *DB) AccountSnapshot(uid int64) (cash float64, equity float64, positions int) {
+	_ = d.db.QueryRow(`SELECT cash FROM accounts WHERE user_id=?`, uid).Scan(&cash)
+	var mv float64
+	_ = d.db.QueryRow(`SELECT COALESCE(SUM(CASE WHEN market_value>0 THEN market_value ELSE shares*avg_cost END),0) FROM positions WHERE user_id=?`, uid).Scan(&mv)
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM positions WHERE user_id=?`, uid).Scan(&positions)
+	return cash, cash + mv, positions
+}
+
+// ---- 排行榜 ----
+
+// ReplaceRankings 覆盖某日榜单
+func (d *DB) ReplaceRankings(date string, rows []model.RankRow) error {
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM daily_rankings WHERE date=?`, date); err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if _, err := tx.Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
+			VALUES(?,?,?,?,?,?,?,?,?,?)`, date, r.UserID, r.Equity, r.PrevEquity, r.NetFlow, r.DayPnL, r.DayReturn, r.Trades, r.Rank, boolInt(r.Abnormal)); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// LoadRankings 读取某日榜单
+func (d *DB) LoadRankings(date string, limit int) []model.RankRow {
+	if limit <= 0 {
+		limit = 100
+	}
+	rows, err := d.db.Query(`SELECT r.date,r.user_id,COALESCE(u.nickname,u.username),COALESCE(u.avatar,''),r.equity,r.prev_equity,r.net_flow,r.day_pnl,r.day_return,r.trades_count,r.rank,r.abnormal
+		FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
+		WHERE r.date=? ORDER BY r.rank LIMIT ?`, date, limit)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []model.RankRow
+	for rows.Next() {
+		var r model.RankRow
+		var ab int
+		if err := rows.Scan(&r.Date, &r.UserID, &r.Nickname, &r.Avatar, &r.Equity, &r.PrevEquity, &r.NetFlow, &r.DayPnL, &r.DayReturn, &r.Trades, &r.Rank, &ab); err != nil {
+			continue
+		}
+		r.Abnormal = ab == 1
+		out = append(out, r)
+	}
+	return out
+}
+
+// LoadUserRank 读取某用户某日排名
+func (d *DB) LoadUserRank(date string, uid int64) *model.RankRow {
+	rows := d.LoadRankings(date, 10000)
+	for _, r := range rows {
+		if r.UserID == uid {
+			rr := r
+			return &rr
+		}
+	}
+	return nil
+}
+
+// LatestRankDate 最近有榜单的日期
+func (d *DB) LatestRankDate() string {
+	var date string
+	_ = d.db.QueryRow(`SELECT date FROM daily_rankings ORDER BY date DESC LIMIT 1`).Scan(&date)
+	return date
+}
+
+// UserRankHistory 用户历史名次
+func (d *DB) UserRankHistory(uid int64, days int) []model.RankRow {
+	if days <= 0 {
+		days = 30
+	}
+	rows, err := d.db.Query(`SELECT date,user_id,'','',equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal
+		FROM daily_rankings WHERE user_id=? ORDER BY date DESC LIMIT ?`, uid, days)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []model.RankRow
+	for rows.Next() {
+		var r model.RankRow
+		var ab int
+		if err := rows.Scan(&r.Date, &r.UserID, &r.Nickname, &r.Avatar, &r.Equity, &r.PrevEquity, &r.NetFlow, &r.DayPnL, &r.DayReturn, &r.Trades, &r.Rank, &ab); err != nil {
+			continue
+		}
+		r.Abnormal = ab == 1
+		out = append(out, r)
+	}
+	return out
+}
+
+// ---- AI 建议（实现见 advice_store.go） ----
+
+// ---- AI 决策流水 ----
+
+// AppendAITrace 记录一次 LLM 决策
+func (d *DB) AppendAITrace(t *model.AITrace) error {
+	tools := "[]"
+	if len(t.ToolCalls) > 0 {
+		tools = mustJSON(t.ToolCalls)
+	}
+	_, err := d.db.Exec(`INSERT INTO ai_traces(user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,created_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		t.UserID, t.Date, t.Model, t.Mode, t.Rounds, tools, t.PromptChars, t.OutTokens, t.CostUSD, t.LatencyMS, t.Fallback, t.Summary, t.RawJSON, time.Now().Format(time.RFC3339))
+	return err
+}
+
+// LoadAITraces 读取决策流水
+func (d *DB) LoadAITraces(uid int64, limit int) []model.AITrace {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := d.db.Query(`SELECT id,user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,created_at
+		FROM ai_traces WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []model.AITrace
+	for rows.Next() {
+		var t model.AITrace
+		var tools, created string
+		if err := rows.Scan(&t.ID, &t.UserID, &t.Date, &t.Model, &t.Mode, &t.Rounds, &tools, &t.PromptChars,
+			&t.OutTokens, &t.CostUSD, &t.LatencyMS, &t.Fallback, &t.Summary, &t.RawJSON, &created); err != nil {
+			continue
+		}
+		_ = jsonUnmarshal(tools, &t.ToolCalls)
+		t.CreatedAt = mustParseTime(created)
+		out = append(out, t)
+	}
+	return out
+}
+
+// ---- 市场数据 ----
+
+// UpsertDailyBars 批量写入日线
+func (d *DB) UpsertDailyBars(bars []model.DailyBar) error {
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, b := range bars {
+		if b.AdjFactor <= 0 {
+			b.AdjFactor = 1
+		}
+		if _, err := tx.Exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,adj_factor,source)
+			VALUES(?,?,?,?,?,?,?,?,?,?)
+			ON CONFLICT(code,date) DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,
+			close=excluded.close,volume=excluded.volume,amount=excluded.amount,adj_factor=excluded.adj_factor,source=excluded.source`,
+			b.Code, b.Date, b.Open, b.High, b.Low, b.Close, b.Volume, b.Amount, b.AdjFactor, b.Source); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// LoadDailyBars 读取日线（升序）
+func (d *DB) LoadDailyBars(code string, limit int) []model.DailyBar {
+	if limit <= 0 {
+		limit = 250
+	}
+	rows, err := d.db.Query(`SELECT code,date,open,high,low,close,volume,amount,adj_factor,source FROM (
+		SELECT code,date,open,high,low,close,volume,amount,adj_factor,source FROM daily_bars WHERE code=? ORDER BY date DESC LIMIT ?
+	) ORDER BY date ASC`, code, limit)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []model.DailyBar
+	for rows.Next() {
+		var b model.DailyBar
+		if err := rows.Scan(&b.Code, &b.Date, &b.Open, &b.High, &b.Low, &b.Close, &b.Volume, &b.Amount, &b.AdjFactor, &b.Source); err != nil {
+			continue
+		}
+		out = append(out, b)
+	}
+	return out
+}
+
+// CountDailyBars 统计覆盖
+func (d *DB) CountDailyBars() (codes int, bars int) {
+	_ = d.db.QueryRow(`SELECT COUNT(DISTINCT code), COUNT(1) FROM daily_bars`).Scan(&codes, &bars)
+	return
+}
+
+// CountCorporateActions 公司行为总条数
+func (d *DB) CountCorporateActions() (n int) {
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM corporate_actions`).Scan(&n)
+	return
+}
+
+// CountCalendar 交易日历天数
+func (d *DB) CountCalendar() (n int) {
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM trading_calendar WHERE is_open=1`).Scan(&n)
+	return
+}
+
+// SetCalendar 写入交易日历
+func (d *DB) SetCalendar(date string, open bool, note string) error {
+	_, err := d.db.Exec(`INSERT INTO trading_calendar(date,is_open,note) VALUES(?,?,?)
+		ON CONFLICT(date) DO UPDATE SET is_open=excluded.is_open,note=excluded.note`, date, boolInt(open), note)
+	return err
+}
+
+// IsTradingDay 查询交易日（无记录时按周一~周五）
+func (d *DB) IsTradingDay(date string) bool {
+	var open int
+	err := d.db.QueryRow(`SELECT is_open FROM trading_calendar WHERE date=?`, date).Scan(&open)
+	if err == nil {
+		return open == 1
+	}
+	t, e := time.Parse("2006-01-02", date)
+	if e != nil {
+		return false
+	}
+	return t.Weekday() != time.Saturday && t.Weekday() != time.Sunday
+}
+
+// UpsertStockMeta 写入主数据
+func (d *DB) UpsertStockMeta(m model.StockMeta) error {
+	_, err := d.db.Exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)
+		ON CONFLICT(code) DO UPDATE SET name=excluded.name,board=excluded.board,limit_pct=excluded.limit_pct,
+		is_st=excluded.is_st,status=excluded.status`,
+		m.Code, m.Name, m.Board, m.LimitPct, boolInt(m.IsST), m.Status)
+	return err
+}
+
+// GetStockMeta 读取主数据
+func (d *DB) GetStockMeta(code string) (model.StockMeta, bool) {
+	var m model.StockMeta
+	var st int
+	err := d.db.QueryRow(`SELECT code,name,board,limit_pct,is_st,status FROM stock_meta WHERE code=?`, code).
+		Scan(&m.Code, &m.Name, &m.Board, &m.LimitPct, &st, &m.Status)
+	if err != nil {
+		return m, false
+	}
+	m.IsST = st == 1
+	return m, true
+}
+
+// ListStockMeta 全部主数据
+func (d *DB) ListStockMeta() []model.StockMeta {
+	rows, err := d.db.Query(`SELECT code,name,board,limit_pct,is_st,status FROM stock_meta ORDER BY code`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []model.StockMeta
+	for rows.Next() {
+		var m model.StockMeta
+		var st int
+		if err := rows.Scan(&m.Code, &m.Name, &m.Board, &m.LimitPct, &st, &m.Status); err != nil {
+			continue
+		}
+		m.IsST = st == 1
+		out = append(out, m)
+	}
+	return out
+}
+
+// AddCorporateAction 写入公司行为
+func (d *DB) AddCorporateAction(a model.CorporateAction) error {
+	_, err := d.db.Exec(`INSERT INTO corporate_actions(code,ex_date,type,cash_per_share,share_ratio) VALUES(?,?,?,?,?)
+		ON CONFLICT(code,ex_date,type) DO UPDATE SET cash_per_share=excluded.cash_per_share,share_ratio=excluded.share_ratio`,
+		a.Code, a.ExDate, a.Type, a.CashPerShare, a.ShareRatio)
+	return err
+}
+
+// MarkCorporateApplied 标记某用户某日公司行为已应用；返回 true 表示首次（应执行）
+func (d *DB) MarkCorporateApplied(uid int64, code, date string) bool {
+	res, err := d.db.Exec(`INSERT OR IGNORE INTO corporate_applied(user_id,code,ex_date) VALUES(?,?,?)`, uid, code, date)
+	if err != nil {
+		return false
+	}
+	n, _ := res.RowsAffected()
+	return n > 0
+}
+
+// DueCorporateActions 某日生效的公司行为
+func (d *DB) DueCorporateActions(date string) []model.CorporateAction {
+	rows, err := d.db.Query(`SELECT code,ex_date,type,cash_per_share,share_ratio FROM corporate_actions WHERE ex_date=?`, date)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []model.CorporateAction
+	for rows.Next() {
+		var a model.CorporateAction
+		if err := rows.Scan(&a.Code, &a.ExDate, &a.Type, &a.CashPerShare, &a.ShareRatio); err != nil {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+// ---- 工具 ----
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func mustParseTime(s string) time.Time {
+	for _, layout := range []string{time.RFC3339, "2006-01-02 15:04:05", "2006-01-02"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
+}
+
+func mustJSON(v any) string {
+	b, err := jsonMarshal(v)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
+}

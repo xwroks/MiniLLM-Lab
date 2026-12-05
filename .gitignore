@@ -1,0 +1,22 @@
+# 运行数据与密钥
+/data/
+/backups/
+/logs/
+/.backup_v3.2.4/
+config.json
+*.log
+*.db
+*.db-wal
+*.db-shm
+secret.key
+token.key
+
+# 构建产物与历史发行包
+/bin/
+/dist/
+*.exe
+
+# 本地环境
+.env
+.idea/
+.vscode/

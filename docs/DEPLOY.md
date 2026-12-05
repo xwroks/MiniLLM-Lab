@@ -1,0 +1,116 @@
+# AI股灵 v4.3.1 部署说明（Windows · 无 Docker）
+
+## 1. 环境要求
+
+- Windows 10/11 x64
+- 无需安装 Go / 数据库；发行包自带 `bin\web2_v4.3.1.exe` 与内嵌 SQLite
+- 可访问外网（腾讯/新浪/搜狐/东方财富行情，东方财富/新浪资讯）
+
+## 2. 目录结构
+
+```
+aiguling/
+├─ bin/web2_v4.3.1.exe          # 主程序（11MB，-s -w 构建）
+├─ config.json           # 运行配置（账号、资金、LLM、榜单）
+├─ data/                 # 自动生成：SQLite、令牌密钥、日志
+├─ scripts/              # start/stop/restart/build 脚本
+├─ docs/                 # 部署、用户、存储、UI 文档
+└─ README.md
+```
+
+## 3. 启动 / 停止
+
+双击 `scripts\start.bat`（后台静默，无命令行窗口），或 PowerShell：
+
+```powershell
+scripts\start.bat
+```
+
+- 玩家端：<http://localhost:8899>
+- 管理端：<http://localhost:8899/admin>（使用已配置的管理员账号；不要把管理员账号用于玩家端登录）
+- 停止：`scripts\stop.bat`
+- 重启：`scripts\restart.bat`
+
+端口可用环境变量覆盖：
+
+```powershell
+$env:AIGULING_PORT="9000"; .\bin\web2_v4.3.1.exe
+```
+
+默认仅监听 `127.0.0.1`，不对外网开放；如需局域网访问，显式设置 `$env:AIGULING_BIND="0.0.0.0"`，并自行配置防火墙与 HTTPS 反向代理。
+
+需要由程序直接提供 HTTPS 时，设置证书与私钥路径后启动：
+
+```powershell
+$env:AIGULING_TLS_CERT="D:\certs\aiguling.crt"
+$env:AIGULING_TLS_KEY="D:\certs\aiguling.key"
+scripts\start.bat
+```
+
+未配置 TLS 且监听非回环地址时，启动日志会打印明文传输警告。玩家与管理员令牌均保存在 HttpOnly + SameSite=Strict Cookie 中，页面脚本不可读取；改密、禁用、重置会立即吊销旧令牌。
+
+首次启动自动生成随机管理员口令并写入 `data\INITIAL_ADMIN_PASSWORD.txt`（0600）；也可用 `$env:AIGULING_ADMIN_PASSWORD` 指定初始口令。登录后请立即在管理端修改密码。
+
+## 4. 构建（开发）
+
+```powershell
+$env:GOPROXY="https://goproxy.cn,direct"
+$env:GOTOOLCHAIN="local"
+go build -ldflags "-s -w" -o bin\web2_v4.3.1.exe .\cmd\web
+```
+
+> 必须带 `-ldflags "-s -w"`：产物约 11MB。不加时约 16.7MB，可能被本机安全策略判为可疑并在构建后删除。本项目不做混淆/加壳，避免杀软误报。
+
+## 5. 配置要点（config.json）
+
+| 段 | 字段 | 说明 |
+|---|---|---|
+| game | max_capital / min_deposit | 单账户累计上限 100 万 / 单次最低 1 万 |
+| game | min_positions / max_positions | 持仓 5–10 只（常规卖出不得跌破下限，止损除外） |
+| game | max_single_weight | 单票最大权重 25% |
+| game | max_users | 注册人数上限，0=不限 |
+| rank | settle_time / top_n | 每日 15:05 结算 / 榜单 100 名 |
+| llm | allow_user_override | 是否允许玩家接入自己的大模型（默认 true） |
+| llm | fallback_to_rules | LLM 失败自动降级规则引擎 |
+| web_search | provider | `builtin` 内置检索，或 `tavily/serper/bocha` |
+| auto_execute | interval_minutes | AI 自主模式的决策间隔（分钟） |
+
+修改 `config.json` 后重启生效；玩家级 LLM 配置在网页「设置 → AI 模型」保存即时生效。
+
+## 6. 数据与备份
+
+- 数据库：`data/aiguling.db`（WAL 模式，另有 `-wal/-shm`）
+- 令牌密钥：`data/token.key`（删除会导致所有登录态失效）
+- 用户 API Key 加密密钥：`data/secret.key`
+- 备份：停止服务后复制整个 `data` 目录；或运行中执行 `sqlite3 aiguling.db ".backup backup.db"`
+
+从 v2 升级：首次启动自动把旧表重命名为 `*_v2` 并迁移到多租户 schema，旧数据归管理员（user_id=1），迁移后原表删除；升级前请先备份 `data`。
+
+## 7. 定时任务（进程内）
+
+| 时间 | 任务 |
+|---|---|
+| 交易时段每分钟检查 | AI 自主用户按 `interval_minutes` 决策下单 |
+| 每日 15:05 | 排行榜结算（Modified Dietz，剔除出入金） |
+| 每日 15:30 | 候选池日线 + 交易日历 + 分红送配落库 |
+
+管理员可在「管理端 → 结算与同步」一键结算/同步，或调用 API：
+
+```powershell
+# 登录后使用 HttpOnly Cookie 会话（推荐）
+$s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+Invoke-RestMethod -Method Post -WebSession $s -Uri http://localhost:8899/api/admin/login `
+  -ContentType 'application/json' -Body (@{username='管理员账号';password='管理员密码'} | ConvertTo-Json)
+Invoke-RestMethod -Method Post -WebSession $s http://localhost:8899/api/admin/settle
+Invoke-RestMethod -Method Post -WebSession $s http://localhost:8899/api/admin/sync
+```
+
+## 8. 常见问题
+
+- **页面能开但数据为空**：检查 `data/web.err.log`；行情源被限流时等待 1–2 分钟或手动触发 `/api/admin/sync`。
+- **登录态重启后失效**：确认 `data/token.key` 存在且未被删除。
+- **端口占用**：`netstat -ano | findstr :8899`，或改 `AIGULING_PORT`。
+- **杀软拦截**：将 `bin\web2_v4.3.1.exe` 加入信任；不要使用加壳版本。
+
+
+

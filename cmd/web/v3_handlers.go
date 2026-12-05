@@ -1,0 +1,1001 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"aiguling/pkg/auth"
+	"aiguling/pkg/autopilot"
+	"aiguling/pkg/config"
+	"aiguling/pkg/datasync"
+	"aiguling/pkg/loop"
+	"aiguling/pkg/mode"
+	"aiguling/pkg/model"
+	"aiguling/pkg/netguard"
+	"aiguling/pkg/risk"
+	"aiguling/pkg/store"
+)
+
+// logFailure 写入专用日志表，按错误类型分类
+func (a *app) logFailure(uid int64, source, msg string) {
+	if strings.TrimSpace(msg) == "" {
+		return
+	}
+	cat := store.ClassifyLog(msg)
+	_ = a.db.AddSystemLog(uid, cat, "error", source, msg, msg, "")
+}
+
+// saveAdvice 把 AI 建议落库（advise 模式），使用新生命周期服务。
+func (a *app) saveAdvice(decisions []model.Decision, source string) {
+	ttl := time.Duration(a.config().Advice.TTLMinutes) * time.Minute
+	if ttl <= 0 {
+		ttl = 30 * time.Minute
+	}
+	maxPending := a.config().Advice.MaxPending
+	if maxPending <= 0 {
+		maxPending = 20
+	}
+	quotes, _ := a.cache.GetQuotes(a.effectivePool())
+	_, err := a.adviceSvc.SaveDecisions(a.uid, decisions, a.acct, quotes, source,
+		ttl, maxPending)
+	if err != nil {
+		a.logFailure(a.uid, "AI建议", err.Error())
+	}
+}
+
+// handleMe 当前玩家档案
+func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
+	if r.Method == "POST" {
+		u, err := a.db.GetUserByID(a.uid)
+		if err != nil {
+			writeJSON(w, map[string]any{"error": "用户不存在"})
+			return
+		}
+		var req struct {
+			Nickname  string `json:"nickname"`
+			Avatar    string `json:"avatar"`
+			RiskLevel string `json:"risk_level"`
+			Password  string `json:"password"`
+		}
+		if err := decodeJSON(r, &req); err != nil {
+			writeJSON(w, map[string]any{"error": "参数错误"})
+			return
+		}
+		if req.Nickname != "" || req.Avatar != "" || req.RiskLevel != "" {
+			nick := u.Nickname
+			if n := strings.TrimSpace(req.Nickname); n != "" {
+				nick = n
+			}
+			avatar := u.Avatar
+			if req.Avatar != "" {
+				ok := false
+				for _, v := range []string{"a0", "a1", "a2", "a3", "a4", "a5", "a6"} {
+					if req.Avatar == v {
+						ok = true
+						break
+					}
+				}
+				if !ok {
+					writeJSON(w, map[string]any{"error": "头像无效"})
+					return
+				}
+				avatar = req.Avatar
+			}
+			risk := u.RiskLevel
+			if req.RiskLevel == "conservative" || req.RiskLevel == "balanced" || req.RiskLevel == "aggressive" {
+				risk = req.RiskLevel
+			}
+			if err := a.db.UpdateUserProfile(u.ID, nick, avatar, risk); err != nil {
+				writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
+				return
+			}
+		}
+		if req.Password != "" {
+			if len(req.Password) < 6 {
+				writeJSON(w, map[string]any{"error": "密码至少6位"})
+				return
+			}
+			hash, salt := auth.HashPassword(req.Password)
+			if err := a.db.UpdateUserPassword(u.ID, hash, salt); err != nil {
+				writeJSON(w, map[string]any{"error": "密码修改失败: " + err.Error()})
+				return
+			}
+			// 改密后版本号 +1 并吊销全部旧令牌，仅给当前会话换发新 Cookie。
+			if err := a.db.BumpTokenVersion(u.ID); err != nil {
+				writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
+				return
+			}
+			a.tokens.RevokeUser(u.ID)
+			setAuthCookie(w, r, playerCookie, a.tokens.Issue(u.ID), a.config().Auth.TokenTTLHours)
+		}
+		writeJSON(w, map[string]any{"ok": true})
+		return
+	}
+	u, err := a.db.GetUserByID(a.uid)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": "用户不存在"})
+		return
+	}
+	ul := a.db.LoadUserLLM(a.uid)
+	g := a.config().EffectiveGame()
+	var mandate any
+	if m, err := a.autopilot.Mandate(a.uid); err == nil && m != nil {
+		mandate = m
+	}
+	var autoStatus any
+	if rt, err := a.autopilot.Runtime(a.uid); err == nil {
+		autoStatus = rt
+	}
+	writeJSON(w, map[string]any{
+		"user":      u,
+		"mode":      ul.Mode,
+		"mandate":   mandate,
+		"autopilot": autoStatus,
+		"advice": map[string]any{
+			"enabled": a.config().Advice.Enabled, "ttl_minutes": a.config().Advice.TTLMinutes,
+			"max_pending": a.config().Advice.MaxPending, "preopen_enabled": a.config().Advice.PreopenEnabled,
+		},
+		"llm": map[string]any{
+			"enabled": ul.Enabled, "provider": ul.Provider, "base_url": ul.BaseURL,
+			"model_deep": ul.ModelDeep, "model_light": ul.ModelLight,
+			"has_key": ul.HasKey, "daily_budget": ul.DailyBudget, "web_search": ul.WebSearch,
+			"allow_override": a.config().LLM.AllowUserOverride,
+		},
+		"game": map[string]any{
+			"max_capital": g.MaxCapital, "min_deposit": g.MinDeposit,
+			"min_positions": g.MinPositions, "max_positions": g.MaxPositions,
+			"max_single_weight": g.MaxSingleWeight, "max_users": g.MaxUsers,
+			"settle_time": a.config().EffectiveRank().SettleTime, "top_n": a.config().EffectiveRank().TopN,
+		},
+		"account": a.acct,
+		"version": appVersion,
+	})
+}
+
+// handleMeLLM 玩家自接大模型配置
+func (a *app) handleMeLLM(w http.ResponseWriter, r *http.Request) {
+	ul := a.db.LoadUserLLM(a.uid)
+	if r.Method == "GET" {
+		writeJSON(w, map[string]any{
+			"enabled": ul.Enabled, "provider": ul.Provider, "base_url": ul.BaseURL,
+			"model_deep": ul.ModelDeep, "model_light": ul.ModelLight, "has_key": ul.HasKey,
+			"daily_budget": ul.DailyBudget, "web_search": ul.WebSearch,
+			"allow_override": a.config().LLM.AllowUserOverride,
+		})
+		return
+	}
+	if !a.config().LLM.AllowUserOverride {
+		writeJSON(w, map[string]any{"error": "管理员未开放自接模型"})
+		return
+	}
+	var req struct {
+		Enabled     bool    `json:"enabled"`
+		Provider    string  `json:"provider"`
+		BaseURL     string  `json:"base_url"`
+		APIKey      string  `json:"api_key"`
+		ModelDeep   string  `json:"model_deep"`
+		ModelLight  string  `json:"model_light"`
+		DailyBudget float64 `json:"daily_budget"`
+		WebSearch   bool    `json:"web_search"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	if req.Provider == "" {
+		req.Provider = "openai-compat"
+	}
+	if req.DailyBudget <= 0 {
+		req.DailyBudget = 1.0
+	}
+	if req.Enabled {
+		if err := netguard.ValidateEndpoint(req.BaseURL); err != nil {
+			writeJSON(w, map[string]any{"error": "模型端点不可用: " + err.Error()})
+			return
+		}
+	}
+	ul.Enabled = req.Enabled
+	ul.Provider = req.Provider
+	ul.BaseURL = strings.TrimRight(req.BaseURL, "/")
+	if req.APIKey != "" && !strings.HasPrefix(req.APIKey, "****") {
+		ul.APIKey = req.APIKey
+	}
+	if req.BaseURL == "" && req.APIKey == "" {
+		ul.APIKey = "" // 清空配置
+	}
+	ul.ModelDeep = req.ModelDeep
+	ul.ModelLight = req.ModelLight
+	ul.DailyBudget = req.DailyBudget
+	ul.WebSearch = req.WebSearch
+	if err := a.db.SaveUserLLM(ul); err != nil {
+		writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
+		return
+	}
+	a.mgr.Reload(a.uid)
+	writeJSON(w, map[string]any{"ok": true, "msg": "模型配置已保存并生效", "has_key": ul.APIKey != ""})
+}
+
+// handleMeMode 切换决策模式；切入 AI 自主必须二次确认且已有授权。
+func (a *app) handleMeMode(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var req struct {
+		Mode    string `json:"mode"`
+		Confirm bool   `json:"confirm"`
+		Reason  string `json:"reason"`
+	}
+	decodeJSON(r, &req)
+	if !mode.Valid(req.Mode) {
+		writeJSON(w, map[string]any{"error": "无效模式", "code": "invalid_mode"})
+		return
+	}
+	if req.Mode == mode.Auto && !req.Confirm {
+		writeJSON(w, map[string]any{"error": "切换 AI 自主需要确认授权范围", "code": "need_confirm"})
+		return
+	}
+	if req.Mode == mode.Auto {
+		m, err := a.autopilot.Mandate(a.uid)
+		if err != nil || m == nil {
+			writeJSON(w, map[string]any{"error": "请先设置 AI 自主授权", "code": "need_mandate"})
+			return
+		}
+		// 允许进入未启用的自动页查看状态；真正的自动下单仍由 Runtime=armed 守卫。
+	}
+	old := a.db.LoadUserLLM(a.uid).Mode
+	if err := a.db.SetUserMode(a.uid, req.Mode); err != nil {
+		writeJSON(w, map[string]any{"error": "切换失败: " + err.Error()})
+		return
+	}
+	a.l.SetMode(req.Mode)
+	if old == mode.Auto && req.Mode != mode.Auto {
+		_ = a.autopilot.Takeover(a.uid)
+	}
+	_ = a.db.AppendModeEvent(&model.ModeEvent{
+		UserID: a.uid, FromMode: old, ToMode: req.Mode,
+		Reason: strings.TrimSpace(req.Reason), CreatedAt: time.Now(),
+	})
+	writeJSON(w, map[string]any{"ok": true, "mode": req.Mode, "mode_name": mode.Name(req.Mode)})
+}
+
+// handleRank 投资达人榜
+func (a *app) handleRank(w http.ResponseWriter, r *http.Request) {
+	date := r.URL.Query().Get("date")
+	d, rows := a.arena.Board(date)
+	var mine *model.RankRow
+	if d != "" {
+		mine = a.db.LoadUserRank(d, a.uid)
+	}
+	history := a.db.UserRankHistory(a.uid, 30)
+	writeJSON(w, map[string]any{
+		"date": d, "rows": rows, "mine": mine, "history": history,
+		"settle_time": a.config().EffectiveRank().SettleTime, "top_n": a.config().EffectiveRank().TopN,
+	})
+}
+
+// handleTrace AI 决策流水
+func (a *app) handleTrace(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, a.db.LoadAITraces(a.uid, 50))
+}
+
+// handleLogs 专用运行日志：分类查询与统计
+func (a *app) handleLogs(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	me, _ := a.db.GetUserByID(a.uid)
+	all := q.Get("scope") == "all" && me != nil && me.Role == "admin"
+	category := strings.TrimSpace(q.Get("category"))
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	if limit <= 0 || limit > 500 {
+		limit = 200
+	}
+	logs := a.db.ListSystemLogs(a.uid, all, category, limit)
+	stats := a.db.SystemLogStats(a.uid, all)
+	total := 0
+	for _, n := range stats {
+		total += n
+	}
+	cats := []map[string]any{}
+	for _, c := range []string{"llm_auth", "llm_session", "llm_rate", "llm_network", "llm_format", "llm_other", "data", "trade", "system"} {
+		cats = append(cats, map[string]any{"key": c, "label": store.LogCategoryLabel(c), "count": stats[c]})
+	}
+	writeJSON(w, map[string]any{"logs": logs, "stats": stats, "total": total, "categories": cats, "scope": map[string]bool{"all": all}})
+}
+
+// handleGameInfo 游戏化常量（前端渲染用）
+func (a *app) handleGameInfo(w http.ResponseWriter, r *http.Request) {
+	g := a.config().EffectiveGame()
+	writeJSON(w, map[string]any{
+		"max_capital": g.MaxCapital, "min_deposit": g.MinDeposit,
+		"min_positions": g.MinPositions, "max_positions": g.MaxPositions,
+		"max_single_weight": g.MaxSingleWeight, "settle_time": a.config().EffectiveRank().SettleTime,
+		"top_n": a.config().EffectiveRank().TopN, "version": appVersion,
+	})
+}
+
+// activeAdminCount 返回当前启用状态的管理员数量，用于最后管理员保护。
+func (a *app) activeAdminCount() int {
+	n := 0
+	for _, u := range a.db.ListUsers() {
+		if u.Role == "admin" && u.Status == "active" {
+			n++
+		}
+	}
+	return n
+}
+
+// handleAdminUsers 管理端：会员列表与状态管理
+func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
+	me, _ := a.db.GetUserByID(a.uid)
+	if me == nil || me.Role != "admin" {
+		w.WriteHeader(http.StatusForbidden)
+		writeJSON(w, map[string]any{"error": "仅管理员可访问", "code": 403})
+		return
+	}
+	if r.Method == "GET" {
+		users := a.db.ListUsers()
+		out := make([]map[string]any, 0, len(users))
+		for _, u := range users {
+			cash, equity, pos := a.db.AccountSnapshot(u.ID)
+			out = append(out, map[string]any{
+				"id": u.ID, "username": u.Username, "nickname": u.Nickname, "role": u.Role,
+				"status": u.Status, "risk_level": u.RiskLevel, "avatar": u.Avatar,
+				"cash": cash, "equity": equity, "positions": pos,
+				"mode": a.db.LoadUserLLM(u.ID).Mode,
+			})
+		}
+		writeJSON(w, map[string]any{"users": out})
+		return
+	}
+	var req struct {
+		Action string `json:"action"` // disable / enable / role / reset / password
+		UserID int64  `json:"user_id"`
+		Role   string `json:"role"`
+		Pass   string `json:"password"`
+	}
+	// 管理变更串行化，避免两个并发降级/禁用绕过最后管理员检查。
+	a.adminMu.Lock()
+	defer a.adminMu.Unlock()
+	decodeJSON(r, &req)
+	target, err := a.db.GetUserByID(req.UserID)
+	if err != nil || target == nil {
+		writeJSON(w, map[string]any{"error": "用户不存在"})
+		return
+	}
+	switch req.Action {
+	case "disable", "enable":
+		if target.ID == a.uid {
+			writeJSON(w, map[string]any{"error": "不能禁用自己"})
+			return
+		}
+		if req.Action == "disable" && target.Role == "admin" && a.activeAdminCount() <= 1 {
+			writeJSON(w, map[string]any{"error": "至少保留一名启用状态的管理员"})
+			return
+		}
+		status := "active"
+		if req.Action == "disable" {
+			status = "disabled"
+		}
+		if err := a.db.SetUserStatus(req.UserID, status); err != nil {
+			writeJSON(w, map[string]any{"error": "更新状态失败: " + err.Error()})
+			return
+		}
+		if status == "disabled" {
+			a.stopUserAutomation(req.UserID, "账号被管理员禁用")
+			if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+				writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
+				return
+			}
+			a.tokens.RevokeUser(req.UserID)
+			a.adminTokens.RevokeUser(req.UserID)
+		}
+	case "role":
+		if req.Role != "admin" && req.Role != "member" {
+			writeJSON(w, map[string]any{"error": "无效角色"})
+			return
+		}
+		if target.Role == "admin" && req.Role == "member" && a.activeAdminCount() <= 1 {
+			writeJSON(w, map[string]any{"error": "至少保留一名启用状态的管理员"})
+			return
+		}
+		if err := a.db.SetUserRole(req.UserID, req.Role); err != nil {
+			writeJSON(w, map[string]any{"error": "更新角色失败: " + err.Error()})
+			return
+		}
+		if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+			writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
+			return
+		}
+		a.tokens.RevokeUser(req.UserID)
+		a.adminTokens.RevokeUser(req.UserID)
+	case "password":
+		if len(req.Pass) < 6 {
+			writeJSON(w, map[string]any{"error": "密码至少6位"})
+			return
+		}
+		hash, salt := auth.HashPassword(req.Pass)
+		if err := a.db.UpdateUserPassword(req.UserID, hash, salt); err != nil {
+			writeJSON(w, map[string]any{"error": "修改密码失败: " + err.Error()})
+			return
+		}
+		if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+			writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
+			return
+		}
+		a.tokens.RevokeUser(req.UserID)
+		a.adminTokens.RevokeUser(req.UserID)
+	case "reset":
+		a.stopUserAutomation(req.UserID, "账户被管理员重置")
+		if err := a.db.User(req.UserID).Reset(); err != nil {
+			writeJSON(w, map[string]any{"error": "重置失败: " + err.Error()})
+			return
+		}
+		if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+			writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
+			return
+		}
+		a.tokens.RevokeUser(req.UserID)
+		a.adminTokens.RevokeUser(req.UserID)
+		a.mgr.Reload(req.UserID)
+	default:
+		writeJSON(w, map[string]any{"error": "未知操作"})
+		return
+	}
+	a.recordAudit(a.username, "会员管理", fmt.Sprintf("%s 用户#%d", req.Action, req.UserID))
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+// rankSettleLoop 每日收盘后结算排行榜
+func (a *app) rankSettleLoop(ctx context.Context) {
+	for {
+		now := time.Now()
+		hh, mm := 15, 5
+		if s := a.config().EffectiveRank().SettleTime; s != "" {
+			parts := strings.Split(s, ":")
+			if len(parts) == 2 {
+				hh, _ = strconv.Atoi(parts[0])
+				mm, _ = strconv.Atoi(parts[1])
+			}
+		}
+		next := time.Date(now.Year(), now.Month(), now.Day(), hh, mm, 0, 0, now.Location())
+		if !next.After(now) {
+			next = next.Add(24 * time.Hour)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Until(next)):
+			date := time.Now().Format("2006-01-02")
+			a.settleMu.Lock()
+			rows, err := a.arena.Settle(date)
+			a.settleMu.Unlock()
+			if err != nil {
+				log.Printf("[排行榜] 结算失败: %v", err)
+			} else {
+				a.refreshArenaAccounts(rows)
+				log.Printf("[排行榜] %s 结算完成，上榜 %d 人", date, len(rows))
+			}
+		}
+	}
+}
+
+// autoExecuteLoop 自动调度：每分钟检查一次，非交易时段做盘前分析，盘中按用户间隔执行。
+func (a *app) autoExecuteLoop(ctx context.Context) {
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		a.autoTick(ctx)
+	}
+}
+
+func (a *app) autoTick(ctx context.Context) {
+	ae := a.autoExecCfg()
+	if !ae.Enabled {
+		return
+	}
+	now := time.Now()
+	iv := ae.IntervalMinutes
+	if iv <= 0 {
+		iv = 30
+	}
+	// 非交易时段只做盘前分析并落库，不产生任何成交。
+	if !a.tradingOpen() {
+		a.preopenTick(ctx, iv)
+		return
+	}
+	for _, l := range a.mgr.RunningLoops() {
+		if l.Mode() != "auto" || !a.userActive(l.UID()) {
+			continue
+		}
+		uid := l.UID()
+		rt, err := a.autopilot.Runtime(uid)
+		if err != nil || rt == nil || rt.Status != "armed" {
+			continue
+		}
+		a.metaMu.Lock()
+		last := a.lastAuto[uid]
+		a.metaMu.Unlock()
+		if now.Sub(last) < time.Duration(iv)*time.Minute {
+			continue
+		}
+		a.metaMu.Lock()
+		a.lastAuto[uid] = now
+		a.metaMu.Unlock()
+		go a.autoExecuteUser(ctx, l)
+	}
+}
+
+// preopenTick 非交易时段的盘前分析调度：按 auto 模式用户的执行间隔运行。
+func (a *app) preopenTick(ctx context.Context, iv int) {
+	now := time.Now()
+	for _, l := range a.mgr.RunningLoops() {
+		if l.Mode() != "auto" || !a.userActive(l.UID()) {
+			continue
+		}
+		uid := l.UID()
+		rt, err := a.autopilot.Runtime(uid)
+		if err != nil || rt == nil || rt.Status != "armed" {
+			continue
+		}
+		a.metaMu.Lock()
+		last := a.lastPreopen[uid]
+		a.metaMu.Unlock()
+		if !last.IsZero() && now.Sub(last) < time.Duration(iv)*time.Minute {
+			continue
+		}
+		a.metaMu.Lock()
+		a.lastPreopen[uid] = now
+		a.metaMu.Unlock()
+		go a.preopenAnalyzeUser(ctx, l)
+	}
+}
+
+// preopenAnalyzeUser 一轮盘前分析：读取上一版计划作为思考条件，生成并存储新计划。
+func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop) {
+	if l.Mode() != "auto" || a.tradingOpen() || !a.userActive(l.UID()) {
+		return
+	}
+	plan, _ := a.db.User(l.UID()).LatestPendingPreopenPlan()
+	var prior []model.Decision
+	if plan != nil && time.Since(plan.CreatedAt) <= 96*time.Hour {
+		prior = plan.Decisions
+	}
+	decisions, state, err := l.PreviewPlan(ctx, prior)
+	if err != nil {
+		log.Printf("[盘前分析] 用户%d 失败: %v", l.UID(), err)
+		a.logFailure(l.UID(), "盘前分析", err.Error())
+		return
+	}
+	if t := l.LastTrace(); t != nil {
+		t.UserID = l.UID()
+		a.db.AppendAITrace(t)
+	}
+	if fb := l.LastFallback(); fb != "" {
+		a.logFailure(l.UID(), "盘前分析", fb)
+	}
+	a.savePreopenPlan(l.UID(), decisions, state, l.LastSummary())
+	log.Printf("[盘前分析] 用户%d 市场=%s 生成%d条 已存储，等待开盘", l.UID(), state, len(decisions))
+}
+
+// savePreopenPlan 保存盘前分析与决策日志（executed=false），供下一轮和开盘决策使用。
+// 返回计划 ID 与创建时间，供前端把“已展示的计划”与后台最新计划对齐。
+func (a *app) savePreopenPlan(uid int64, decisions []model.Decision, state, summary string) (int64, time.Time) {
+	now := time.Now()
+	us := a.db.User(uid)
+	p := &model.PreopenPlan{
+		UserID: uid, Date: now.In(chinaTZ).Format("2006-01-02"),
+		MarketState: state, Summary: summary, Decisions: decisions, CreatedAt: now,
+	}
+	if err := us.AppendPreopenPlan(p); err != nil {
+		log.Printf("[盘前分析] 用户%d 保存计划失败: %v", uid, err)
+		return 0, now
+	}
+	if len(decisions) == 0 {
+		return p.ID, now
+	}
+	logs := make([]model.DecisionLog, 0, len(decisions))
+	for _, d := range decisions {
+		reason := d.Reason
+		if reason != "" {
+			reason = "盘前分析 · " + reason
+		}
+		logs = append(logs, model.DecisionLog{
+			Date: now.In(chinaTZ).Format("2006-01-02"), Code: d.Code, Name: d.Name, Action: d.Action,
+			Shares: d.Shares, Price: d.Price, Score: d.Score, Signals: d.Signals,
+			Reason: reason, LLMComment: summary, Executed: false, CreatedAt: now,
+		})
+	}
+	if err := us.AppendDecisions(logs); err != nil {
+		log.Printf("[盘前分析] 用户%d 保存决策日志失败: %v", uid, err)
+	}
+	return p.ID, now
+}
+
+// priorPlan 返回最近一轮未执行的盘前计划；超过 96 小时视为过期。
+func (a *app) priorPlan(uid int64) []model.Decision {
+	p, err := a.db.User(uid).LatestPendingPreopenPlan()
+	if err != nil || p == nil || time.Since(p.CreatedAt) > 96*time.Hour {
+		return nil
+	}
+	return p.Decisions
+}
+
+// preopenStatus 返回前端展示用的盘前分析状态。
+func (a *app) preopenStatus(uid int64) map[string]any {
+	us := a.db.User(uid)
+	today := time.Now().In(chinaTZ).Format("2006-01-02")
+	out := map[string]any{
+		"active":       a.l != nil && a.l.Mode() == "auto" && a.config().AutoExecute.Enabled,
+		"rounds_today": us.CountPreopenPlans(today),
+	}
+	p, err := us.LatestPreopenPlan()
+	if err != nil || p == nil {
+		return out
+	}
+	// 最近一轮若因模型失败落成空决策，展示上一版有效计划，避免 AI 自主页空白。
+	if len(p.Decisions) == 0 {
+		if prev, perr := us.LatestPreopenPlanWithDecisions(); perr == nil && prev != nil {
+			out["latest_plan_id"] = p.ID
+			out["latest_failed"] = true
+			p = prev
+		}
+	}
+	out["last_at"] = p.CreatedAt.Format(time.RFC3339)
+	out["summary"] = p.Summary
+	out["market_state"] = p.MarketState
+	out["executed"] = p.Executed
+	out["plan_id"] = p.ID
+	// 当前计划自身的轮次（含历史同日计划），与顶部“今日总轮数”分开。
+	out["round"] = us.CountPreopenPlansUntil(p.Date, p.ID)
+	if !p.Executed {
+		out["decisions"] = p.Decisions
+	}
+	return out
+}
+
+// autoExecuteUser 单用户自动决策闭环：授权校验 → 运行锁 → 决策 → 授权过滤 → 统一执行 → 审计。
+func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			log.Printf("[自动执行] 用户%d panic 已恢复: %v", l.UID(), rec)
+		}
+	}()
+	if !a.tradingOpen() {
+		log.Printf("[自动执行] 用户%d 非交易时段，跳过执行", l.UID())
+		return
+	}
+	if l.Mode() != mode.Auto {
+		return
+	}
+	if !a.userActive(l.UID()) {
+		return
+	}
+	acct := l.AccountCopy()
+	if acct.Cash <= 0 && len(acct.Positions) == 0 {
+		return
+	}
+	quotes, _ := a.cache.GetQuotes(a.effectivePool())
+	equity := autopilot.Equity(acct, quotes)
+	today := time.Now().In(chinaTZ).Format("2006-01-02")
+	rt, err := a.autopilot.UpdateRuntime(l.UID(), func(r *model.AutoRuntime) {
+		if r.Day != today {
+			r.Day = today
+			r.DayStartEquity = equity
+			r.DayTrades = 0
+			r.DayAmount = 0
+			r.DayPnl = 0
+			r.ConsecutiveLosses = 0
+		}
+		if r.DayStartEquity <= 0 {
+			r.DayStartEquity = equity
+		}
+		if r.DayStartEquity > 0 {
+			r.DayPnl = equity - r.DayStartEquity
+		}
+	})
+	if err != nil {
+		log.Printf("[自动执行] 用户%d 读取运行状态失败: %v", l.UID(), err)
+		return
+	}
+	m, err := a.autopilot.Mandate(l.UID())
+	if err != nil {
+		log.Printf("[自动执行] 用户%d 读取授权失败: %v", l.UID(), err)
+		return
+	}
+	if err := autopilot.CheckRuntime(m, rt, time.Now(), a.tradingOpen()); err != nil {
+		log.Printf("[自动执行] 用户%d 跳过: %v", l.UID(), err)
+		if m != nil && rt.DayStartEquity > 0 && rt.DayPnl < 0 && -rt.DayPnl/rt.DayStartEquity >= m.DailyLossLimitPct {
+			_ = a.autopilot.Pause(l.UID(), "当日亏损达到授权上限")
+		}
+		return
+	}
+	plan, _ := a.db.User(l.UID()).LatestPendingPreopenPlan()
+	var prior []model.Decision
+	var planID int64
+	if plan != nil && time.Since(plan.CreatedAt) <= 96*time.Hour {
+		prior = plan.Decisions
+		planID = plan.ID
+	}
+	lease, err := a.autopilot.BeginRun(l.UID(), "schedule", planID, a.tradingOpen())
+	if err != nil {
+		log.Printf("[自动执行] 用户%d 获取运行锁失败: %v", l.UID(), err)
+		return
+	}
+	decisions, state, err := l.Preview(ctx, prior)
+	if err != nil {
+		_ = a.autopilot.FinishRun(lease, "failed", "预览失败", err.Error(), nil, nil, nil)
+		log.Printf("[自动执行] 用户%d 预览失败: %v", l.UID(), err)
+		a.logFailure(l.UID(), "AI自动执行", err.Error())
+		return
+	}
+	if t := l.LastTrace(); t != nil {
+		t.UserID = l.UID()
+		a.db.AppendAITrace(t)
+	}
+	if fb := l.LastFallback(); fb != "" {
+		a.logFailure(l.UID(), "AI自动执行", fb)
+		if m.LLMFallback == "pause" {
+			_ = a.autopilot.Pause(l.UID(), "模型失败且授权要求暂停")
+			_ = a.autopilot.FinishRun(lease, "paused", "模型失败，已暂停", fb, decisions, nil, nil)
+			return
+		}
+	}
+	blocked, mandateRejects := autopilot.FilterDecisions(m, rt, acct, quotes, decisions)
+	allRejects := append([]risk.Rejection{}, mandateRejects...)
+	if len(blocked) == 0 {
+		_ = a.autopilot.FinishRun(lease, "skipped", "无通过授权的决策", "", decisions, nil, allRejects)
+		log.Printf("[自动执行] 用户%d 市场=%s 无通过授权的决策", l.UID(), state)
+		return
+	}
+	// 预览可能耗时数十秒，真正下单前再次确认账号仍启用且授权仍处于 armed。
+	if !a.userActive(l.UID()) {
+		_ = a.autopilot.FinishRun(lease, "cancelled", "账号已禁用或删除", "", decisions, nil, allRejects)
+		return
+	}
+	if rt2, err := a.autopilot.Runtime(l.UID()); err != nil || rt2 == nil || rt2.Status != "armed" {
+		_ = a.autopilot.FinishRun(lease, "cancelled", "授权状态已变更", "", decisions, nil, allRejects)
+		return
+	}
+	// 真正下单前再次确认仍在交易时段。
+	if !a.tradingOpen() {
+		_ = a.autopilot.FinishRun(lease, "skipped", "预览结束时已非交易时段", "", decisions, nil, allRejects)
+		return
+	}
+	trades, err := a.executeDecisions(ctx, ExecutionScope{
+		UID: l.UID(), Username: usernameForUID(a.db, l.UID()), L: l, Store: a.db.User(l.UID()), Acct: acct,
+	}, ExecutionSource{Mode: mode.Auto, RunID: lease.RunID, Trigger: "schedule"}, blocked)
+	if err != nil {
+		_ = a.autopilot.FinishRun(lease, "failed", "执行失败", err.Error(), decisions, nil, allRejects)
+		log.Printf("[自动执行] 用户%d 执行失败: %v", l.UID(), err)
+		return
+	}
+	if plan != nil && len(trades) > 0 {
+		if err := a.db.User(l.UID()).MarkPreopenPlanExecuted(plan.ID); err != nil {
+			log.Printf("[自动执行] 用户%d 标记盘前计划失败: %v", l.UID(), err)
+		}
+	}
+	if len(trades) > 0 {
+		afterQuotes, _ := a.cache.GetQuotes(a.effectivePool())
+		afterEquity := autopilot.Equity(acct, afterQuotes)
+		_, _ = a.autopilot.UpdateRuntime(l.UID(), func(r *model.AutoRuntime) {
+			r.DayTrades += len(trades)
+			for _, t := range trades {
+				r.DayAmount += t.Amount
+			}
+			if r.DayStartEquity > 0 {
+				r.DayPnl = afterEquity - r.DayStartEquity
+			}
+			if afterEquity < r.DayStartEquity {
+				r.ConsecutiveLosses++
+			} else if afterEquity > r.DayStartEquity {
+				r.ConsecutiveLosses = 0
+			}
+		})
+	}
+	_ = a.autopilot.FinishRun(lease, "success", fmt.Sprintf("市场=%s 决策=%d 成交=%d", state, len(blocked), len(trades)), "", blocked, trades, allRejects)
+	log.Printf("[自动执行] 用户%d 市场=%s 决策=%d 成交=%d（盘前计划=%v）", l.UID(), state, len(blocked), len(trades), prior != nil)
+}
+
+// autoExecCfg 读取当前自动执行配置（线程安全）
+func (a *app) autoExecCfg() config.AutoExecuteConfig {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.config().AutoExecute
+}
+
+// chinaTZ A股交易时段统一按北京时间判断，避免服务器时区不同导致守卫失效。
+var chinaTZ = time.FixedZone("CST", 8*60*60)
+
+// inContinuousTrading 判断是否处于A股连续竞价时段（9:30-11:30 / 13:00-15:00）
+func inContinuousTrading(t time.Time) bool {
+	t = t.In(chinaTZ)
+	hm := t.Hour()*100 + t.Minute()
+	return (hm >= 930 && hm <= 1130) || (hm >= 1300 && hm <= 1500)
+}
+
+// inTradingSession 判断当前是否处于A股交易时段。
+// 交易日以库内真实交易日历为准（指数日线生成），无记录时回退周一~周五。
+func (a *app) inTradingSession(t time.Time, tradingDaysOnly bool) bool {
+	if tradingDaysOnly && !a.db.IsTradingDay(t.Format("2006-01-02")) {
+		return false
+	}
+	return inContinuousTrading(t)
+}
+
+// tradingOpen 所有真实成交动作的统一守卫：交易日 + 连续竞价时段。
+// 行情、K线、资讯、板块、财务与联网检索等只读能力不走此判断。
+func (a *app) tradingOpen() bool {
+	return a.inTradingSession(time.Now().In(chinaTZ), true)
+}
+
+// ensureTradingOpen 非交易时段拒绝成交类请求，并返回统一错误码供前端识别。
+func (a *app) ensureTradingOpen(w http.ResponseWriter) bool {
+	if a.tradingOpen() {
+		return true
+	}
+	writeJSON(w, map[string]any{
+		"error":        "非交易时段，仅可查看行情、K线、资讯与 AI 分析，不能下单或执行交易",
+		"code":         "market_closed",
+		"trading_open": false,
+	})
+	return false
+}
+
+// handleAuthUsers 兼容旧接口：转交管理端会员管理
+func (a *app) handleAuthUsers(w http.ResponseWriter, r *http.Request) {
+	a.handleAdminUsers(w, r)
+}
+
+// ---------------- 管理员：结算与数据同步 ----------------
+
+func (a *app) handleAdminSettle(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	u, err := a.db.GetUserByID(a.uid)
+	if err != nil || u == nil || u.Role != "admin" {
+		http.Error(w, "仅管理员可触发结算", http.StatusForbidden)
+		return
+	}
+	date := r.URL.Query().Get("date")
+	if date == "" {
+		date = time.Now().Format("2006-01-02")
+	}
+	a.settleMu.Lock()
+	rows, err := a.arena.Settle(date)
+	a.settleMu.Unlock()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	a.refreshArenaAccounts(rows)
+	writeJSON(w, map[string]any{"ok": true, "date": date, "settled": len(rows), "rows": rows})
+}
+
+// refreshArenaAccounts 结算落库后重建对应用户引擎，避免 Loop 继续使用旧账户缓存。
+func (a *app) refreshArenaAccounts(rows []model.RankRow) {
+	for _, row := range rows {
+		if row.UserID > 0 {
+			a.mgr.Reload(row.UserID)
+		}
+	}
+}
+
+func (a *app) startSync() (chan struct{}, bool) {
+	a.syncState.mu.Lock()
+	if a.syncState.running {
+		a.syncState.mu.Unlock()
+		return nil, false
+	}
+	a.syncState.running = true
+	a.syncState.mu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		defer func() {
+			a.syncState.mu.Lock()
+			a.syncState.running = false
+			a.syncState.mu.Unlock()
+			close(done)
+		}()
+		a.syncMarketData()
+	}()
+	return done, true
+}
+
+func (a *app) handleAdminSync(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	u, err := a.db.GetUserByID(a.uid)
+	if err != nil || u == nil || u.Role != "admin" {
+		http.Error(w, "仅管理员可触发同步", http.StatusForbidden)
+		return
+	}
+	done, started := a.startSync()
+	if !started {
+		writeJSON(w, map[string]any{"ok": true, "pending": true, "msg": "已有同步任务在运行"})
+		return
+	}
+	select {
+	case <-done:
+		codes, bars := a.db.CountDailyBars()
+		writeJSON(w, map[string]any{"ok": true, "codes": codes, "bars": bars, "actions": a.db.CountCorporateActions()})
+	case <-time.After(90 * time.Second):
+		writeJSON(w, map[string]any{"ok": true, "pending": true, "msg": "同步仍在后台进行"})
+	}
+}
+
+// handleAdminStats 管理控制台概览
+func (a *app) handleAdminStats(w http.ResponseWriter, r *http.Request) {
+	u, err := a.db.GetUserByID(a.uid)
+	if err != nil || u == nil || u.Role != "admin" {
+		http.Error(w, "仅管理员", http.StatusForbidden)
+		return
+	}
+	writeJSON(w, map[string]any{
+		"ok": true, "users": a.db.CountUsers(), "actions": a.db.CountCorporateActions(),
+		"calendar": a.db.CountCalendar(), "date": time.Now().Format("2006-01-02"),
+	})
+}
+
+// syncMarketData 拉取候选池日线 + 交易日历 + 分红送配落库
+func (a *app) syncMarketData() {
+	t0 := time.Now()
+	gw := a.mgr.Gateway()
+	n, failed := datasync.SyncBars(a.db, gw, a.effectivePool(), 250)
+	cal := datasync.SyncCalendar(a.db, gw)
+	actN, actFail := datasync.SyncActions(a.db, a.effectivePool())
+	codes, bars := a.db.CountDailyBars()
+	log.Printf("[datasync] 完成：新增/更新 %d 根（失败 %d 支），日历 %d 天，公司行为 %d 条（失败 %d 支），库内 %d 支/%d 根，耗时 %s",
+		n, failed, cal, actN, actFail, codes, bars, time.Since(t0).Round(time.Second))
+}
+
+func (a *app) dataSyncLoop(ctx context.Context) {
+	for {
+		now := time.Now()
+		next := time.Date(now.Year(), now.Month(), now.Day(), 15, 30, 0, 0, now.Location())
+		if !next.After(now) {
+			next = next.Add(24 * time.Hour)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Until(next)):
+			a.startSync()
+		}
+	}
+} // handleRunAuto 立即执行一次 AI 自主决策（AI自主 模式手动触发）
+func (a *app) handleRunAuto(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !a.ensureTradingOpen(w) {
+		return
+	}
+	if a.l.Mode() != "auto" {
+		writeJSON(w, map[string]any{"error": "当前不是 AI自主 模式，请先在决策模式中切换"})
+		return
+	}
+	rt, err := a.autopilot.Runtime(a.uid)
+	if err != nil || rt == nil || rt.Status != "armed" {
+		writeJSON(w, map[string]any{"error": "AI 自主尚未启用或已暂停，请先完成授权并启用", "code": "not_armed"})
+		return
+	}
+	beforeTrades, _ := a.db.User(a.uid).LoadTrades()
+	a.autoExecuteUser(r.Context(), a.l)
+	afterTrades, _ := a.db.User(a.uid).LoadTrades()
+	writeJSON(w, map[string]any{"ok": true, "trades": len(afterTrades) - len(beforeTrades), "summary": "已按最新行情执行一轮 AI 自主决策"})
+}

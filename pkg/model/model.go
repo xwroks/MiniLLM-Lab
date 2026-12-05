@@ -1,0 +1,248 @@
+package model
+
+import "time"
+
+// Stock 实时行情
+type Stock struct {
+	Code      string    `json:"code"`
+	Name      string    `json:"name"`
+	Price     float64   `json:"price"`
+	PrevClose float64   `json:"prev_close"`
+	Open      float64   `json:"open"`
+	High      float64   `json:"high"`
+	Low       float64   `json:"low"`
+	Volume    int64     `json:"volume"`
+	Amount    float64   `json:"amount"`
+	ChangePct float64   `json:"change_pct"`
+	LimitUp   float64   `json:"limit_up"`
+	LimitDown float64   `json:"limit_down"`
+	Time      time.Time `json:"time"`
+}
+
+// Bar 日K线
+type Bar struct {
+	Date   string  `json:"date"`
+	Open   float64 `json:"open"`
+	High   float64 `json:"high"`
+	Low    float64 `json:"low"`
+	Close  float64 `json:"close"`
+	Volume int64   `json:"volume"`
+	Avg    float64 `json:"avg,omitempty"` // 分时均价
+}
+
+// Position 持仓
+type Position struct {
+	Code              string  `json:"code"`
+	Name              string  `json:"name"`
+	Shares            int     `json:"shares"`
+	AvgCost           float64 `json:"avg_cost"`
+	CurrentPrice      float64 `json:"current_price"`
+	MarketValue       float64 `json:"market_value"`
+	Profit            float64 `json:"profit"`
+	ProfitPct         float64 `json:"profit_pct"`
+	BuyDate           string  `json:"buy_date"`
+	TodayBuyShares    int     `json:"today_buy_shares"`
+	TodayBuyDate      string  `json:"today_buy_date"`
+	HighSinceBuy      float64 `json:"high_since_buy"`
+	StopLossTriggered bool    `json:"stop_loss_triggered"`
+}
+
+// Account 账户
+type Account struct {
+	Cash            float64    `json:"cash"`
+	TotalCost       float64    `json:"total_cost"`
+	InvestedCapital float64    `json:"invested_capital"`
+	InitialCapital  float64    `json:"initial_capital"`
+	Positions       []Position `json:"positions"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+// TotalAssets 总资产 = 现金 + 持仓市值
+func (a *Account) TotalAssets() float64 {
+	mv := 0.0
+	for _, p := range a.Positions {
+		mv += p.MarketValue
+	}
+	return a.Cash + mv
+}
+
+// PositionCount 持仓数量
+func (a *Account) PositionCount() int {
+	return len(a.Positions)
+}
+
+// Order 订单
+type Order struct {
+	Code   string    `json:"code"`
+	Name   string    `json:"name"`
+	Side   string    `json:"side"` // buy / sell
+	Shares int       `json:"shares"`
+	Price  float64   `json:"price"`
+	Reason string    `json:"reason"`
+	Time   time.Time `json:"time"`
+}
+
+// Trade 成交记录
+type Trade struct {
+	Code       string    `json:"code"`
+	Name       string    `json:"name"`
+	Side       string    `json:"side"`
+	Shares     int       `json:"shares"`
+	Price      float64   `json:"price"`
+	Amount     float64   `json:"amount"`
+	Commission float64   `json:"commission"`
+	StampTax   float64   `json:"stamp_tax"`
+	Reason     string    `json:"reason"`
+	Time       time.Time `json:"time"`
+}
+
+// Decision AI 决策建议
+type Decision struct {
+	Code         string   `json:"code"`
+	Name         string   `json:"name"`
+	Action       string   `json:"action"` // buy / sell / hold
+	Shares       int      `json:"shares"`
+	Price        float64  `json:"price"`
+	Score        float64  `json:"score"`
+	Reason       string   `json:"reason"`
+	Signals      []string `json:"signals"`
+	LLMOverride  bool     `json:"llm_override"`
+	LLMReason    string   `json:"llm_reason"`
+	Confidence   float64  `json:"confidence"`
+	Risk         string   `json:"risks,omitempty"`
+	Invalidation string   `json:"invalidation,omitempty"`
+}
+
+// DaySummary 每日简报
+type DaySummary struct {
+	Date         string     `json:"date"`
+	MarketState  string     `json:"market_state"`
+	TotalAssets  float64    `json:"total_assets"`
+	Cash         float64    `json:"cash"`
+	Positions    int        `json:"positions"`
+	DayProfit    float64    `json:"day_profit"`
+	DayProfitPct float64    `json:"day_profit_pct"`
+	Trades       []Trade    `json:"trades"`
+	Decisions    []Decision `json:"decisions"`
+	AIComment    string     `json:"ai_comment"`
+	LLMComment   string     `json:"llm_comment"`
+}
+
+// LedgerDay 账本日记录
+type LedgerDay struct {
+	Date         string  `json:"date"`
+	TotalAssets  float64 `json:"total_assets"`
+	Cash         float64 `json:"cash"`
+	Positions    int     `json:"positions"`
+	DayProfit    float64 `json:"day_profit"`
+	DayProfitPct float64 `json:"day_profit_pct"`
+	Trades       []Trade `json:"trades"`
+}
+
+// NewsItem 新闻条目
+type NewsItem struct {
+	Title     string  `json:"title"`
+	Source    string  `json:"source"`
+	Time      string  `json:"time"`
+	URL       string  `json:"url"`
+	Sentiment float64 `json:"sentiment"` // -1 ~ 1
+}
+
+// FundFlow 资金流水
+type FundFlow struct {
+	ID      int64     `json:"id"`
+	Type    string    `json:"type"` // deposit / withdraw
+	Amount  float64   `json:"amount"`
+	Balance float64   `json:"balance"` // 操作后现金
+	Reason  string    `json:"reason"`
+	Time    time.Time `json:"time"`
+}
+
+// TradeCost 单笔交易成本拆分
+type TradeCost struct {
+	Commission float64 `json:"commission"`
+	StampTax   float64 `json:"stamp_tax"`
+	Transfer   float64 `json:"transfer"`
+	Total      float64 `json:"total"`
+}
+
+// PendingOrder 挂单（限价单，未成交）
+type PendingOrder struct {
+	ID         int64      `json:"id"`
+	Code       string     `json:"code"`
+	Name       string     `json:"name"`
+	Side       string     `json:"side"` // buy / sell
+	Shares     int        `json:"shares"`
+	LimitPrice float64    `json:"limit_price"`
+	Reason     string     `json:"reason"`
+	Status     string     `json:"status"` // pending / filled / cancelled
+	CreatedAt  time.Time  `json:"created_at"`
+	FilledAt   *time.Time `json:"filled_at,omitempty"`
+}
+
+// DecisionLog AI 决策记录（含依据快照/置信度/分歧标记）
+type DecisionLog struct {
+	ID             int64     `json:"id"`
+	Date           string    `json:"date"`
+	Code           string    `json:"code"`
+	Name           string    `json:"name"`
+	Action         string    `json:"action"` // buy / sell / hold
+	Shares         int       `json:"shares"`
+	Price          float64   `json:"price"`
+	Score          float64   `json:"score"` // 0~5 打分制
+	Signals        []string  `json:"signals"`
+	Reason         string    `json:"reason"`
+	LLMComment     string    `json:"llm_comment"`
+	PlayerOverride bool      `json:"player_override"` // 玩家干预分歧
+	Executed       bool      `json:"executed"`
+	Mode           string    `json:"mode"`
+	AdviceID       int64     `json:"advice_id"`
+	RunID          int64     `json:"run_id"`
+	Status         string    `json:"status"`
+	RiskJSON       string    `json:"risk_json"`
+	CreatedAt      time.Time `json:"created_at"`
+}
+
+// PreopenPlan 盘前分析计划：非交易时段每轮分析的完整决策快照。
+// 它既是下一轮分析的思考条件，也是开盘后 AI 自主执行的上一版计划。
+type PreopenPlan struct {
+	ID          int64      `json:"id"`
+	UserID      int64      `json:"user_id"`
+	Date        string     `json:"date"`
+	MarketState string     `json:"market_state"`
+	Summary     string     `json:"summary"`
+	Decisions   []Decision `json:"decisions"`
+	Executed    bool       `json:"executed"`
+	CreatedAt   time.Time  `json:"created_at"`
+}
+
+// NotifyLog 推送记录
+type NotifyLog struct {
+	ID        int64     `json:"id"`
+	Channel   string    `json:"channel"` // wechat / feishu / email / console
+	Title     string    `json:"title"`
+	Content   string    `json:"content"`
+	Status    string    `json:"status"` // ok / fail / skipped
+	Detail    string    `json:"detail"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// AuditLog 审计日志
+type AuditLog struct {
+	ID        int64     `json:"id"`
+	User      string    `json:"user"`
+	Action    string    `json:"action"`
+	Detail    string    `json:"detail"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// EvolveLog 进化闭环记录
+type EvolveLog struct {
+	ID        int64     `json:"id"`
+	Date      string    `json:"date"`
+	Summary   string    `json:"summary"`
+	Accepted  int       `json:"accepted"`
+	Applied   int       `json:"applied"`
+	CreatedAt time.Time `json:"created_at"`
+}

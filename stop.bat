@@ -1,0 +1,11 @@
+@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+echo [??] ???? AI??...
+taskkill /f /im web.exe >nul 2>&1
+if errorlevel 1 (
+    echo [??] web.exe ????
+) else (
+    echo [??] ???
+)
+timeout /t 2 >nul

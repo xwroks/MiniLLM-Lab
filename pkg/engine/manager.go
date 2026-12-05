@@ -1,0 +1,176 @@
+// Package engine 管理每个会员独立的交易引擎（Loop）实例。
+package engine
+
+import (
+	"fmt"
+	"log"
+	"sync"
+
+	"aiguling/pkg/auth"
+	"aiguling/pkg/config"
+	"aiguling/pkg/gateway"
+	"aiguling/pkg/llm"
+	"aiguling/pkg/loop"
+	"aiguling/pkg/model"
+	"aiguling/pkg/store"
+	"aiguling/pkg/webinfo"
+)
+
+// Manager 引擎管理器
+type Manager struct {
+	mu    sync.Mutex
+	cfg   config.Config
+	gw    *gateway.Gateway
+	db    *store.DB
+	loops map[int64]*loop.Loop
+}
+
+// New 创建管理器
+func New(cfg config.Config, gw *gateway.Gateway, db *store.DB) *Manager {
+	return &Manager{cfg: cfg, gw: gw, db: db, loops: map[int64]*loop.Loop{}}
+}
+
+// DB 数据库
+func (m *Manager) DB() *store.DB { return m.db }
+
+// Gateway 行情网关
+func (m *Manager) Gateway() *gateway.Gateway { return m.gw }
+
+// For 返回（或创建）某用户的引擎
+func (m *Manager) For(uid int64) *loop.Loop {
+	m.mu.Lock()
+	if l, ok := m.loops[uid]; ok {
+		m.mu.Unlock()
+		return l
+	}
+	cfg := m.cfg
+	m.mu.Unlock()
+
+	us := m.db.User(uid)
+	acct, err := us.LoadAccount()
+	if err != nil {
+		log.Printf("[engine] 用户%d 加载账户失败: %v", uid, err)
+		acct = &model.Account{Positions: []model.Position{}}
+	}
+	l := loop.New(cfg, m.gw, acct, us)
+	l.SetUID(uid)
+	ul := m.db.LoadUserLLM(uid)
+	mode := ul.Mode
+	if mode == "" {
+		mode = "advise"
+	}
+	l.SetMode(mode)
+	client, search, fromUser := m.clients(ul)
+	l.ConfigureAI(cfg, client, search, mode, fromUser)
+
+	m.mu.Lock()
+	if existing, ok := m.loops[uid]; ok {
+		m.mu.Unlock()
+		return existing
+	}
+	m.loops[uid] = l
+	m.mu.Unlock()
+	return l
+}
+
+// clients 构造用户可用的 LLM 与检索器
+func (m *Manager) clients(ul model.UserLLM) (*llm.Client, webinfo.Searcher, bool) {
+	m.mu.Lock()
+	cfg := m.cfg
+	m.mu.Unlock()
+	provider := cfg.LLM.Provider
+	baseURL := cfg.LLM.BaseURL
+	apiKey := cfg.LLM.APIKey
+	modelDeep := cfg.LLM.ModelDeep
+	budget := cfg.LLM.DailyBudgetUSD
+	enabled := cfg.LLM.Enabled
+	fromUser := false
+
+	if cfg.LLM.AllowUserOverride && ul.Enabled && ul.APIKey != "" && ul.BaseURL != "" && ul.ModelDeep != "" {
+		provider, baseURL, apiKey, modelDeep, budget, enabled = ul.Provider, ul.BaseURL, ul.APIKey, ul.ModelDeep, ul.DailyBudget, true
+		fromUser = true
+	}
+	if !enabled || apiKey == "" || baseURL == "" || modelDeep == "" {
+		return nil, nil, fromUser
+	}
+	client := llm.NewClient(provider, baseURL, apiKey, modelDeep, cfg.LLM.TimeoutSec, llm.NewBudget(budget))
+	var search webinfo.Searcher
+	if ul.WebSearch {
+		search = webinfo.New(cfg.WebSearch)
+	}
+	return client, search, fromUser
+}
+
+// SetConfig 全量热更新
+func (m *Manager) SetConfig(cfg config.Config) {
+	m.mu.Lock()
+	m.cfg = cfg
+	loops := make([]*loop.Loop, 0, len(m.loops))
+	for _, l := range m.loops {
+		loops = append(loops, l)
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetConfig(cfg)
+	}
+}
+
+// Reload 重建某用户引擎（改模式 / 改 Key / 重置后调用）
+func (m *Manager) Reload(uid int64) {
+	m.mu.Lock()
+	delete(m.loops, uid)
+	m.mu.Unlock()
+	m.For(uid)
+}
+
+// Drop 移除缓存
+func (m *Manager) Drop(uid int64) {
+	m.mu.Lock()
+	delete(m.loops, uid)
+	m.mu.Unlock()
+}
+
+// Config 当前配置
+func (m *Manager) Config() config.Config {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.cfg
+}
+
+// RunningLoops 当前已加载的引擎
+func (m *Manager) RunningLoops() []*loop.Loop {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]*loop.Loop, 0, len(m.loops))
+	for _, l := range m.loops {
+		out = append(out, l)
+	}
+	return out
+}
+
+// AutoUsers 处于 AI 自主模式的用户
+func (m *Manager) AutoUsers() []*loop.Loop {
+	var out []*loop.Loop
+	for _, l := range m.RunningLoops() {
+		if l.Mode() == "auto" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// EnsureAdmin 确保存在管理员账号（首次启动）
+func (m *Manager) EnsureAdmin(username, password string) error {
+	if m.db.CountUsers() > 0 {
+		return nil
+	}
+	if username == "" {
+		username = "admin"
+	}
+	if password == "" {
+		return fmt.Errorf("首次启动必须设置管理员密码（AIGULING_ADMIN_PASSWORD 或生成配置）")
+	}
+	hash, salt := auth.HashPassword(password)
+	_, err := m.db.CreateUser(username, hash, salt, "管理员", "a0", "admin")
+	return err
+}

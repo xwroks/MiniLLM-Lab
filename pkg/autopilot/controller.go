@@ -1,0 +1,274 @@
+package autopilot
+
+import (
+	"encoding/json"
+	"fmt"
+	"sync"
+	"time"
+
+	"aiguling/pkg/model"
+	"aiguling/pkg/store"
+)
+
+// Controller 负责授权与自动运行状态机。
+// 运行锁在进程内，同时 auto_runs.status=running 作为持久化审计线索。
+type Controller struct {
+	db      *store.DB
+	mu      sync.Mutex
+	running map[int64]bool
+}
+
+// RunLease 一轮自动运行的租约。
+type RunLease struct {
+	RunID     int64
+	UserID    int64
+	Trigger   string
+	StartedAt time.Time
+}
+
+func New(db *store.DB) *Controller {
+	return &Controller{db: db, running: map[int64]bool{}}
+}
+
+// Mandate 读取授权；不存在返回 nil。
+func (c *Controller) Mandate(uid int64) (*model.Mandate, error) {
+	return c.db.LoadMandate(uid)
+}
+
+// Runtime 读取运行状态；不存在返回 disarmed。
+func (c *Controller) Runtime(uid int64) (*model.AutoRuntime, error) {
+	r, err := c.db.LoadAutoRuntime(uid)
+	if err != nil {
+		return nil, err
+	}
+	if r.Status == "" {
+		r.Status = "disarmed"
+	}
+	return r, nil
+}
+
+// SaveMandate 保存授权并递增版本；已启用状态下修改授权会自动暂停，要求重新确认。
+func (c *Controller) SaveMandate(uid int64, m *model.Mandate) (*model.Mandate, error) {
+	if m == nil {
+		return nil, fmt.Errorf("授权不能为空")
+	}
+	m.UserID = uid
+	Normalize(m)
+	if err := Validate(m); err != nil {
+		return nil, err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	old, _ := c.db.LoadMandate(uid)
+	if old != nil {
+		m.Version = old.Version + 1
+	}
+	if m.Version <= 0 {
+		m.Version = 1
+	}
+	m.UpdatedAt = time.Now()
+	if err := c.db.SaveMandate(uid, m); err != nil {
+		return nil, err
+	}
+	rt, err := c.Runtime(uid)
+	if err == nil && (rt.Status == "armed" || rt.Status == "running") {
+		rt.Status = "paused"
+		rt.PausedReason = "授权已更新，请重新确认"
+		rt.PausedUntil = nil
+		rt.UpdatedAt = time.Now()
+		_ = c.db.SaveAutoRuntime(uid, rt)
+	}
+	return m, nil
+}
+
+// Arm 启用自动交易，必须显式 confirm。
+func (c *Controller) Arm(uid int64, confirm bool) error {
+	if !confirm {
+		return fmt.Errorf("启用 AI 自主必须二次确认")
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	m, err := c.db.LoadMandate(uid)
+	if err != nil {
+		return err
+	}
+	if err := Validate(m); err != nil {
+		return err
+	}
+	rt, err := c.Runtime(uid)
+	if err != nil {
+		return err
+	}
+	rt.Status = "armed"
+	rt.PausedReason = ""
+	rt.PausedUntil = nil
+	rt.UpdatedAt = time.Now()
+	return c.db.SaveAutoRuntime(uid, rt)
+}
+
+// Pause 暂停自动交易；只停止新单，不清仓。
+func (c *Controller) Pause(uid int64, reason string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	rt, err := c.Runtime(uid)
+	if err != nil {
+		return err
+	}
+	if rt.Status == "stopped" || rt.Status == "disarmed" {
+		return fmt.Errorf("自动交易尚未启用")
+	}
+	rt.Status = "paused"
+	rt.PausedReason = reason
+	rt.UpdatedAt = time.Now()
+	return c.db.SaveAutoRuntime(uid, rt)
+}
+
+// Resume 恢复自动交易。
+func (c *Controller) Resume(uid int64) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	m, err := c.db.LoadMandate(uid)
+	if err != nil {
+		return err
+	}
+	if err := Validate(m); err != nil {
+		return err
+	}
+	rt, err := c.Runtime(uid)
+	if err != nil {
+		return err
+	}
+	if rt.Status != "paused" {
+		return fmt.Errorf("只有暂停状态可以恢复")
+	}
+	rt.Status = "armed"
+	rt.PausedReason = ""
+	rt.PausedUntil = nil
+	rt.UpdatedAt = time.Now()
+	return c.db.SaveAutoRuntime(uid, rt)
+}
+
+// Stop 停止自动交易并清除启用状态。
+func (c *Controller) Stop(uid int64, reason string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	rt, err := c.Runtime(uid)
+	if err != nil {
+		return err
+	}
+	rt.Status = "stopped"
+	rt.PausedReason = reason
+	rt.PausedUntil = nil
+	rt.UpdatedAt = time.Now()
+	return c.db.SaveAutoRuntime(uid, rt)
+}
+
+// Takeover 人工接管：停止自动交易。
+func (c *Controller) Takeover(uid int64) error {
+	return c.Stop(uid, "用户人工接管")
+}
+
+// Recover 服务启动时恢复状态：除非用户显式允许，否则不自动恢复交易。
+func (c *Controller) Recover(uid int64) (*model.AutoRuntime, error) {
+	m, _ := c.db.LoadMandate(uid)
+	rt, err := c.Runtime(uid)
+	if err != nil {
+		return nil, err
+	}
+	if rt.Status == "running" || (rt.Status == "armed" && (m == nil || !m.ResumeOnRestart)) {
+		rt.Status = "paused"
+		rt.PausedReason = "服务重启后需人工恢复"
+		rt.UpdatedAt = time.Now()
+		_ = c.db.SaveAutoRuntime(uid, rt)
+	}
+	return rt, nil
+}
+
+// UpdateRuntime 原子更新运行状态。
+func (c *Controller) UpdateRuntime(uid int64, fn func(*model.AutoRuntime)) (*model.AutoRuntime, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	rt, err := c.Runtime(uid)
+	if err != nil {
+		return nil, err
+	}
+	fn(rt)
+	rt.UpdatedAt = time.Now()
+	if err := c.db.SaveAutoRuntime(uid, rt); err != nil {
+		return nil, err
+	}
+	return rt, nil
+}
+
+// BeginRun 获取一轮运行租约，防止定时器与手动触发并发。
+func (c *Controller) BeginRun(uid int64, trigger string, planID int64, tradingOpen bool) (*RunLease, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.running[uid] {
+		return nil, fmt.Errorf("AI 自动任务正在运行，请稍后再试")
+	}
+	m, err := c.db.LoadMandate(uid)
+	if err != nil {
+		return nil, err
+	}
+	rt, err := c.Runtime(uid)
+	if err != nil {
+		return nil, err
+	}
+	if err := CheckRuntime(m, rt, time.Now(), tradingOpen); err != nil {
+		return nil, err
+	}
+	r := &model.AutoRun{
+		UserID: uid, PlanID: planID, Trigger: trigger, Status: "running",
+		StartedAt: time.Now(), DecisionsJSON: "[]", TradesJSON: "[]", RejectsJSON: "[]",
+	}
+	id, err := c.db.AppendAutoRun(r)
+	if err != nil {
+		return nil, err
+	}
+	c.running[uid] = true
+	return &RunLease{RunID: id, UserID: uid, Trigger: trigger, StartedAt: r.StartedAt}, nil
+}
+
+// FinishRun 结算一轮运行并释放锁。
+func (c *Controller) FinishRun(lease *RunLease, status, summary, errMsg string, decisions, trades, rejects any) error {
+	if lease == nil {
+		return nil
+	}
+	c.mu.Lock()
+	delete(c.running, lease.UserID)
+	c.mu.Unlock()
+	d, _ := json.Marshal(decisions)
+	t, _ := json.Marshal(trades)
+	rj, _ := json.Marshal(rejects)
+	if len(d) == 0 {
+		d = []byte("[]")
+	}
+	if len(t) == 0 {
+		t = []byte("[]")
+	}
+	if len(rj) == 0 {
+		rj = []byte("[]")
+	}
+	if err := c.db.FinishAutoRun(lease.UserID, lease.RunID, status, summary, string(d), string(t), string(rj), errMsg); err != nil {
+		return err
+	}
+	now := time.Now()
+	_, _ = c.UpdateRuntime(lease.UserID, func(rt *model.AutoRuntime) {
+		rt.LastRunAt = &now
+		m, _ := c.db.LoadMandate(lease.UserID)
+		next := now.Add(30 * time.Minute)
+		if m != nil && m.IntervalMinutes >= 5 {
+			next = now.Add(time.Duration(m.IntervalMinutes) * time.Minute)
+		}
+		rt.NextRunAt = &next
+	})
+	return nil
+}
+
+// Running 返回指定用户是否有自动任务在运行。
+func (c *Controller) Running(uid int64) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.running[uid]
+}
