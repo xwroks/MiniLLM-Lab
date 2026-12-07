@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.9.1"
+const appVersion = "4.9.2"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -457,11 +457,16 @@ func mergeConfigSecrets(old, nc config.Config) config.Config {
 	return nc
 }
 
+func renderPageTemplate(tpl string) string {
+	html := strings.ReplaceAll(tpl, "{{VERSION}}", appVersion)
+	return strings.ReplaceAll(html, "{{UIKIT_CSS}}", uiKitCSS)
+}
+
 func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 	setSecurityHeaders(w)
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(strings.ReplaceAll(pageHTML, "{{VERSION}}", appVersion)))
+	w.Write([]byte(renderPageTemplate(pageHTML)))
 }
 
 // loadAutoLoops 启动时预加载所有 AI 自主用户。
@@ -627,7 +632,7 @@ func (a *app) handleAdminIndex(w http.ResponseWriter, r *http.Request) {
 	setSecurityHeaders(w)
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(strings.ReplaceAll(adminPageHTML, "{{VERSION}}", appVersion)))
+	w.Write([]byte(renderPageTemplate(adminPageHTML)))
 }
 
 // handleAdminLogin 管理端登录：只接受 admin 角色，并签发独立 scope 的令牌。

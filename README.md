@@ -1,4 +1,4 @@
-# AI股灵 v4.9.1 · 投资达人
+# AI股灵 v4.9.2 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -32,7 +32,7 @@ scripts\start.bat
 - **可视进化**：`pkg/evolve` 从 SQLite 日线真实加载，0~5 分综合评分网格回测，35% 回撤硬门槛，采纳后写回 `config.json`
 - **双入口隔离**：玩家端 `:8800` 只保留交易/游戏功能，管理端 `:8900/admin` 使用独立前端壳与登录入口；敏感配置只下发给管理员且已脱敏
 - **传输与网络加固**：支持 `AIGULING_TLS_CERT/AIGULING_TLS_KEY` 直接启用 HTTPS；默认仅监听 `127.0.0.1`，非回环明文启动告警；外呼统一拦截内网/元数据地址并限制 8 MiB 响应体
-- **游戏化 UI**：深色科技风、段位、领奖台、K 线十字线、全图表 hover 提示
+- **游戏化 UI**：深色科技风、段位、领奖台、K 线十字线、全图表 hover 提示\n- **全站组件统一**：管理端与玩家端共用 `uiKitCSS`，输入框/下拉/复选框/按钮/页签/标签/卡片/弹窗统一尺寸与状态；新增页面由 `TestUIPages` 与构建脚本强制检查
 
 ## 文档
 
@@ -73,11 +73,17 @@ scripts\start.bat
 - [v4.9.0 来源管理增强设计方案](docs/V4.9.0_SOURCE_MANAGEMENT_DESIGN.md)
 - [v4.9.0 来源管理增强实施报告](docs/V4.9.0_SOURCE_MANAGEMENT.md)
 - [v4.9.1 财经数据来源范围修订](docs/V4.9.1_FINANCE_SOURCE_SCOPE.md)
+- [全站 UI 组件统一规范](docs/UI_STYLE_GUIDE.md)
+- [v4.9.2 全站 UI 一致性修复报告](docs/V4.9.2_UI_CONSISTENCY.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.9.1.exe .\cmd\web
+# 推荐：构建前自动执行 UI 规范测试
+scripts\build.bat
+
+# 或直接构建
+go build -ldflags "-s -w" -o bin\web2_v4.9.2.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -85,6 +91,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.9.1.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.9.2（全站 UI 组件统一：新增共享 `uiKitCSS`；输入框/下拉统一 36px、复选框 16px、标准按钮与分段选择器外框 36px、分段选项 30px、mini 按钮 26px、页签 34px；修复主按钮级联、配置中心、来源表单、用户端设置等页面的控件混用；新增 `TestUIPages` 与构建前检查）
 
 v4.9.1（财经数据来源范围修订：数据来源只保留行情/财经资讯/财经检索，AI 模型与通知改为服务通道不计入；来源管理 10 个数据来源、5 个服务通道；后端 registry 默认数据域、scope=all/service 可查全部/服务；新增来源拒绝 llm/notify 分类）
 

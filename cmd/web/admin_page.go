@@ -205,6 +205,7 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .src-health-ctl{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.src-health-ctl label{display:flex;flex-direction:column;gap:5px;color:#8faec5;font-size:10px}.src-health-ctl .input{width:130px;padding:8px 9px;font-size:11px}.src-health-ctl label.src-check{flex-direction:row;align-items:center;gap:7px;padding-bottom:8px;color:#b8cfe2}
 .src-form input[type=number],.src-health-ctl input[type=number]{appearance:textfield;-moz-appearance:textfield}.src-form input[type=number]::-webkit-outer-spin-button,.src-form input[type=number]::-webkit-inner-spin-button,.src-health-ctl input[type=number]::-webkit-outer-spin-button,.src-health-ctl input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 @media(max-width:900px){.src-hero{display:block}.src-lock{margin-top:12px}.src-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.src-health-row{grid-template-columns:8px minmax(70px,1fr) 48px 54px}.src-form{grid-template-columns:1fr}}
+{{UIKIT_CSS}}
 </style>
 </head>
 <body>
@@ -441,18 +442,18 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
     <div class="sys-modal-body">
       <div class="src-form">
         <label>来源 ID<input class="input" id="srcFId" maxlength="64" placeholder="custom-news-xxx"></label>
-        <label>分类<select id="srcFCategory"><option value="market">行情与基础数据</option><option value="news">财经资讯</option><option value="search">财经检索</option><option value="llm" data-service="1">AI 模型（服务通道）</option><option value="notify" data-service="1">通知渠道（服务通道）</option></select></label>
+        <label>分类<select class="input" id="srcFCategory"><option value="market">行情与基础数据</option><option value="news">财经资讯</option><option value="search">财经检索</option><option value="llm" data-service="1">AI 模型（服务通道）</option><option value="notify" data-service="1">通知渠道（服务通道）</option></select></label>
         <label>名称<input class="input" id="srcFName" maxlength="40" placeholder="例如：财经资讯 API"></label>
         <label>Provider<input class="input" id="srcFProvider" maxlength="40" placeholder="例如：example"></label>
         <label class="src-wide">端点（Endpoint）<input class="input" id="srcFEndpoint" maxlength="300" placeholder="api.example.com 或 https://api.example.com"></label>
         <label>探活路径<input class="input" id="srcFProbePath" maxlength="200" placeholder="/health（可留空）"></label>
-        <label>状态<select id="srcFStatus"><option value="active">启用</option><option value="disabled">停用</option></select></label>
+        <label>状态<select class="input" id="srcFStatus"><option value="active">启用</option><option value="disabled">停用</option></select></label>
         <label>优先级<input class="input" id="srcFPriority" type="number" min="0" max="9999" value="100"></label>
         <label>权重<input class="input" id="srcFWeight" type="number" min="0.1" max="100" step="0.1" value="1"></label>
         <label>每日配额<input class="input" id="srcFQuota" type="number" min="0" value="0"></label>
         <label class="src-wide">配额说明<input class="input" id="srcFQuotaNote" maxlength="200" placeholder="0 表示不限；说明调用约束"></label>
-        <label class="src-check src-wide"><input type="checkbox" id="srcFPublished"> 发布给用户（仅内置已接入来源可勾选）</label>
-        <label class="src-check src-wide"><input type="checkbox" id="srcFSelectable"> 允许用户在已发布范围内选择（仅资讯/检索）</label>
+        <label class="src-check src-wide"><input class="ui-check" type="checkbox" id="srcFPublished"> 发布给用户（仅内置已接入来源可勾选）</label>
+        <label class="src-check src-wide"><input class="ui-check" type="checkbox" id="srcFSelectable"> 允许用户在已发布范围内选择（仅资讯/检索）</label>
       </div>
       <div id="srcFormMsg" class="hint" style="margin-top:10px"></div>
     </div>
@@ -962,7 +963,7 @@ function sysCfgId(p){return 'syscfg_'+p.replace(/\./g,'_')}
 function sysCfgField(f,val){
  var id=sysCfgId(f.p),cls='sys-cfg-field'+(f.w==='full'?' wide':''),dp=' data-path="'+esc(f.p)+'"';
  var hint=f.h?'<div class="hint">'+esc(f.h)+'</div>':'';
- if(f.t==='bool')return '<div class="'+cls+'"'+dp+'><label class="sys-cfg-check"><input type="checkbox" id="'+id+'" '+(val?'checked':'')+'> '+esc(f.l)+'</label>'+hint+'</div>';
+ if(f.t==='bool')return '<div class="'+cls+'"'+dp+'><label class="sys-cfg-check"><input class="ui-check" type="checkbox" id="'+id+'" '+(val?'checked':'')+'> '+esc(f.l)+'</label>'+hint+'</div>';
  if(f.t==='select'){var opts=f.o||[];var known=opts.some(function(x){return String(val)===String(x[0])});var blank=known?'':'<option value="" selected>未设置（保持空）</option>';return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><select class="input" id="'+id+'">'+blank+opts.map(function(x){return '<option value="'+esc(x[0])+'" '+(String(val)===String(x[0])?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select>'+hint+'</div>'}
  if(f.t==='list')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><textarea class="input" id="'+id+'" rows="2">'+esc((val||[]).join(', '))+'</textarea>'+hint+'</div>';
  var type=f.t==='pass'?'password':(f.t==='time'?'time':(f.t==='num'?'number':'text'));
@@ -1132,7 +1133,7 @@ async function srcManagePanel(panel){
 function srcManageRender(panel){
  var h=srcManageState.health||{};var st=h.settings||{};var auto=!!st.auto;
  var toolbar='<div class="src-toolbar"><input class="input" id="srcManageQ" placeholder="搜索名称 / ID / Provider" oninput="srcManageFilter(this.value)"><select class="input" id="srcManageCat" onchange="srcManageCat(this.value)"><option value="all">全部财经分类</option><option value="market">行情与基础数据</option><option value="news">财经资讯</option><option value="search">财经检索</option></select><button class="btn primary" onclick="srcFormOpen(null)">新增来源</button><button class="btn" onclick="srcManageRefresh()">刷新</button><button class="btn" id="srcCheckAllBtn" onclick="srcCheckAll()">全量探活</button><span class="hint">仅财经数据来源可在此登记；AI 模型与通知渠道在「AI 与通知」页维护，不计入来源目录。</span></div>';
- var ctl='<div class="src-health-ctl"><label class="src-check"><input type="checkbox" id="srcHAuto" '+(auto?'checked':'')+'> 自动健康检查</label><label>检查间隔（秒）<input class="input" id="srcHInterval" type="number" min="60" max="86400" value="'+(st.interval_sec||300)+'"></label><button class="btn" onclick="srcHealthSave()">保存自动检查</button><span class="hint" id="srcHealthMeta">上次自动检查：'+esc(st.last_run||'--')+' · 可探测 '+fmt(h.checkable||0,0)+' 个来源 · 通用探活仅验证端点可达</span></div>';
+ var ctl='<div class="src-health-ctl"><label class="src-check"><input class="ui-check" type="checkbox" id="srcHAuto" '+(auto?'checked':'')+'> 自动健康检查</label><label>检查间隔（秒）<input class="input" id="srcHInterval" type="number" min="60" max="86400" value="'+(st.interval_sec||300)+'"></label><button class="btn" onclick="srcHealthSave()">保存自动检查</button><span class="hint" id="srcHealthMeta">上次自动检查：'+esc(st.last_run||'--')+' · 可探测 '+fmt(h.checkable||0,0)+' 个来源 · 通用探活仅验证端点可达</span></div>';
  var table='<div class="table-wrap"><table class="v46table"><thead><tr><th>来源</th><th>分类</th><th>端点</th><th>健康</th><th>优先级</th><th>发布</th><th>用户可选</th><th>操作</th></tr></thead><tbody id="srcManageRows"></tbody></table></div>';
  var stream='<div id="srcHealthStream"></div>';
  panel.innerHTML=v46Section('财经数据来源注册表',toolbar+ctl+table,'仅行情、财经资讯、财经检索；新增 / 编辑 / 删除 / 测试 / 自动检查')+v46Section('健康检查流水',stream,'最近 20 次手动与自动探活');

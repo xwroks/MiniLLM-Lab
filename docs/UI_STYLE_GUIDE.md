@@ -1,0 +1,89 @@
+# AI股灵全站 UI 组件统一规范
+
+> 适用版本：v4.9.2 起。适用于管理端 `:8900/admin` 与玩家端 `:8800` 的所有现有页面、弹窗、抽屉、表格、表单和后续新增页面。  
+> 强制原则：**新增或修改网页时，组件样式只能复用 `cmd/web/ui_kit.go` 的统一组件，不得在页面内另起一套控件尺寸。**
+
+## 1. 唯一组件源
+
+- 统一组件样式：`cmd/web/ui_kit.go` 中的 `uiKitCSS`。
+- 两个页面模板都必须包含 `{{UIKIT_CSS}}`，由 `renderPageTemplate()` 注入。
+- 页面内 CSS 只允许写布局、栅格、业务色和特殊装饰；**不得覆盖控件的高度、内边距、字号、圆角、边框和焦点态**。
+- 新增页面若没有 `{{UIKIT_CSS}}`，或新增了未使用 `.input` / `.ui-check` / `.btn` 的控件，`go test ./cmd/web -run TestUIPages` 会失败。
+
+## 2. 设计令牌
+
+| 令牌 | 值 | 用途 |
+|---|---|---|
+| `--ui-control-h` | 36px | 输入框、下拉、标准按钮 |
+| `--ui-control-h-sm` | 30px | 交易快捷按钮、紧凑操作 |
+| `--ui-control-h-xs` | 26px | mini 按钮、密集页签 |
+| `--ui-radius` | 9px | 标准控件、标准按钮 |
+| `--ui-radius-sm` | 7px | 紧凑控件、分段选择器 |
+| `--ui-radius-xs` | 6px | mini 按钮、密集页签 |
+| `--ui-radius-card` | 14px | 主卡片、弹窗卡片 |
+| `--ui-font-size` | 12px | 标准控件与按钮文字 |
+| `--ui-line` | `#28425f` | 控件描边 |
+| `--ui-accent` | 管理端青绿 / 玩家端青蓝 | 焦点、选中、主操作 |
+
+数字步进器是唯一允许的微控件例外：箭头按钮固定 `20×14`，圆角 `4px`，只用于数字输入框右侧。
+
+## 3. 表单控件
+
+| 组件 | 必须使用的类/结构 | 规范 |
+|---|---|---|
+| 文本框、密码、数字、日期、搜索 | `class="input"` | 高 36px，圆角 9px，字号 12px，内边距 `0 11px` |
+| 下拉框 | `class="input"` + `<select>` | 高 36px，统一自绘箭头，右侧内边距 34px |
+| 多行文本 | `class="input"` + `<textarea>` | 最小高度 78px，内边距 `9px 11px`，行高 1.55 |
+| 复选框 | `class="ui-check"` | 16×16，圆角 4px，选中背景使用 `--ui-accent`，勾为深色 |
+| 表单标签 | 原有 `.field` / `.sys-cfg-field` / `.src-form` 结构 | 字号 11px，颜色 `--ui-muted`，行高 1.4 |
+
+不要再使用浏览器原生复选框、原生数字步进器、原生下拉箭头或页面自定义 6/7/8/10px 圆角的输入框。
+
+## 4. 按钮
+
+| 场景 | 类 | 高度 |
+|---|---|---|
+| 标准操作 | `btn` | 36px |
+| 次要操作 | `btn btn-ghost` | 36px |
+| 主操作 | `btn btn-primary` 或 `btn primary` | 36px |
+| 紧凑操作 | `btn btn-ghost mini` / `btn mini` | 26px |
+| 弹窗底部 | `.modal-actions button` | 36px |
+| 交易快捷操作 | `.quick button` / `.trade-actions button` / `.auto-actions button` | 30px |
+| 顶部/设置页签 | `.tabs button` / `.set-tabs button` / `.v46-tab` | 34px |
+| 分段选择器 | `.seg` / `.seg button` | 外框 36px / 选项 30px |
+
+- 标准按钮不得用内联 `padding`、`font-size`、`height`、`background`、`border` 覆盖。
+- 主按钮只用于一个区域的主操作；同一区域不得出现两个视觉权重相同的主按钮。
+- 危险操作使用 `btn-danger` / `.btn.danger`；警告操作使用 `.btn.warn`。
+- 所有按钮必须有 hover、active、focus、disabled 状态。
+
+## 5. 标签、卡片、表格
+
+- 状态标签统一 `.pill` / `.v46-badge` / `.src-pill` / `.tag`：高 20px，圆角 999px，字号 10px。
+- 主卡片统一 14px 圆角；卡片内边距按页面布局设置，但不得改变圆角。
+- 表格数字列使用等宽数字和右对齐；文本列左对齐；表头字号 10–11px，正文 11–12px。
+- 弹窗、抽屉、Toast 统一使用同一套深色背景、描边、圆角和间距。
+
+## 6. 新增/修改页面检查清单
+
+1. 页面模板有 `{{UIKIT_CSS}}`。
+2. 所有文本/数字/日期/搜索输入框有 `class="input"`。
+3. 所有 `select`、`textarea` 有 `class="input"`。
+4. 所有复选框有 `class="ui-check"`。
+5. 按钮使用 `btn` + 变体；紧凑按钮加 `mini`。
+6. 页面 CSS 不覆盖控件高度、内边距、字号、圆角、边框、焦点态。
+7. 不写按钮内联视觉样式；布局 margin 可以保留。
+8. 用真实浏览器检查管理端和玩家端：输入框 36px、复选框 16px、标准按钮 36px、mini 按钮 26px、页签 34px、分段选择器外框 36px/选项 30px。
+9. 运行 `go test ./cmd/web -run TestUIPages -count=1`。
+10. 构建后重启 8800/8900，检查 console/network 无报错。
+
+## 7. 自动化约束
+
+`cmd/web/ui_style_test.go` 会检查：
+
+- 双端页面都包含并成功渲染 `{{UIKIT_CSS}}`。
+- 非复选框输入框、`select`、`textarea` 必须带 `.input`。
+- 复选框必须带 `.ui-check`。
+- 按钮不得带内联的 padding/font-size/background/border/color/height/width/border-radius。
+
+`scripts/build.bat` 在构建前执行该测试；测试失败时构建直接终止。

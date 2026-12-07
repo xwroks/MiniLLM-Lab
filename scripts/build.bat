@@ -1,12 +1,19 @@
 @echo off
-rem Build v4.9.1 (strip symbols)
+rem Build v4.9.2 (strip symbols)
 setlocal
 cd /d "%~dp0.."
 set GOPROXY=https://goproxy.cn,direct
 set GOTOOLCHAIN=local
-go build -ldflags "-s -w" -o bin\web2_v4.9.1.exe .\cmd\web
+go test ./cmd/web -run TestUIPages -count=1 -timeout 60s
+if errorlevel 1 (
+  echo UI STYLE CHECK FAILED
+  endlocal
+  exit /b 1
+)
+
+go build -p 1 -ldflags "-s -w" -o bin\web2_v4.9.2.exe .\cmd\web
 if %errorlevel%==0 (
-  echo Build OK: bin\web2_v4.9.1.exe
+  echo Build OK: bin\web2_v4.9.2.exe
 ) else (
   echo Build FAILED
 )

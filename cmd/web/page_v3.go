@@ -941,6 +941,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 .ts9{background:linear-gradient(135deg,#05070b,#4f8cff 55%,#6fb6ff)}
 @media(max-width:980px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.theme-grid{grid-template-columns:1fr}}
+{{UIKIT_CSS}}
 </style>
 </head>
 <body class="theme-9">
@@ -1077,7 +1078,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       </div>
       <div class="card mt14">
         <h3><span class="dot"></span>自选行情 <span class="more" id="marketStamp"></span>
-          <button class="btn btn-ghost" style="margin-left:8px;padding:5px 10px;font-size:11px" onclick="openWatchlistModal()">＋ 添加自选</button>
+          <button class="btn btn-ghost mini" style="margin-left:8px" onclick="openWatchlistModal()">＋ 添加自选</button>
         </h3>
         <table><thead><tr><th>标的</th><th>现价</th><th>涨跌幅</th><th>最高</th><th>最低</th><th>成交额</th><th></th></tr></thead>
         <tbody id="marketTable"></tbody></table>
@@ -1347,7 +1348,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         </div>
         <div class="field"><label>API Key</label><input class="input" id="llmKey" type="password" autocomplete="off" placeholder="sk-..."></div>
         <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-          <input type="checkbox" id="llmWeb" checked> 允许联网检索资讯</label>
+          <input class="ui-check" type="checkbox" id="llmWeb" checked> 允许联网检索资讯</label>
         <button class="btn btn-primary" onclick="saveLLM()">保存并生效</button>
         </div>
       </div>
@@ -1959,8 +1960,8 @@ function renderMarketTable(){
       '<td class="num">' + fmt(q.high,2) + '</td><td class="num">' + fmt(q.low,2) + '</td>' +
       '<td class="num">' + fmtShort(q.amount) + '</td>' +
       '<td><div style="display:flex;gap:6px;justify-content:flex-end">' +
-        '<button class="btn btn-ghost" style="padding:5px 10px;font-size:11px" onclick="pickStock(\'' + q.code + '\')">交易</button>' +
-        '<button class="btn btn-ghost" style="padding:5px 8px;font-size:11px" onclick="removeWatchlist(\'' + q.code + '\')">移除</button>' +
+        '<button class="btn btn-ghost mini" onclick="pickStock(\'' + q.code + '\')">交易</button>' +
+        '<button class="btn btn-ghost mini" onclick="removeWatchlist(\'' + q.code + '\')">移除</button>' +
       '</div></td></tr>';
   });
   $('marketTable').innerHTML = h || '<tr><td colspan="7" class="hint">自选股为空，点击右上角「添加自选」开始。</td></tr>';
@@ -1969,7 +1970,7 @@ function renderMarketTable(){
 
 function openWatchlistModal(){
   openModal('<h4><span class="dot"></span>添加自选股<button class="modal-close" onclick="closeModal()">×</button></h4>' +
-    '<div class="modal-body"><label>股票代码<input id="wlCode" placeholder="如 600036 / sz000001" autocomplete="off"></label>' +
+    '<div class="modal-body"><label>股票代码<input class="input" id="wlCode" placeholder="如 600036 / sz000001" autocomplete="off"></label>' +
     '<div class="preview-warn" style="margin-top:10px">支持 sh / sz / bj 前缀或 6 位数字，自动补全交易所。自选股按账号独立保存。</div></div>' +
     '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="addWatchlist()">添加</button></div>');
   setTimeout(function(){ var el=$('wlCode'); if(el) el.focus(); }, 30);
@@ -2619,7 +2620,7 @@ function renderPortfolio(){
       '<td class="num">' + fmt(price,2) + '</td><td class="num">' + fmt(val,0) + '</td>' +
       '<td class="num ' + cls(profit) + '">' + (profit>=0?'+':'') + fmt(profit,0) + '</td>' +
       '<td><span class="chg ' + cls(pp) + '">' + pct(pp) + '</span></td>' +
-      '<td><button class="btn btn-ghost" style="padding:4px 9px;font-size:10px" onclick="pickStock(\'' + p.code + '\')">交易</button></td></tr>';
+      '<td><button class="btn btn-ghost mini" onclick="pickStock(\'' + p.code + '\')">交易</button></td></tr>';
   });
   $('posTable').innerHTML = h || '<tr><td colspan="8" class="hint">暂无持仓</td></tr>';
   var all = (S.trades || []);
@@ -2800,23 +2801,23 @@ function openMandate(){
     openModal('<h4><span class="dot"></span>AI 自主授权 <button class="modal-close" onclick="closeModal()">×</button></h4>' +
       '<div class="modal-body">授权是 AI 自主交易的硬边界，保存后需重新启用。' +
       '<div class="mandate-grid" style="margin-top:8px">' +
-      '<label>最大总仓位 %<input id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
-      '<label>单票上限 %<input id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
-      '<label>最大持仓数<input id="mdPos" type="number" min="1" max="30" value="' + (m.max_positions||8) + '"></label>' +
-      '<label>每日最大笔数<input id="mdTrades" type="number" min="1" max="100" value="' + (m.max_daily_trades||6) + '"></label>' +
-      '<label>单笔最大金额 ¥<input id="mdOrder" type="number" min="0" value="' + (m.max_order_amount||0) + '"></label>' +
-      '<label>每日最大金额 ¥<input id="mdDaily" type="number" min="0" value="' + (m.max_daily_amount||0) + '"></label>' +
-      '<label>最低现金 ¥<input id="mdCash" type="number" min="0" value="' + (m.min_cash||0) + '"></label>' +
-      '<label>当日亏损上限 %<input id="mdLoss" type="number" min="0.5" max="100" step="0.5" value="' + pctv(m.daily_loss_limit_pct) + '"></label>' +
-      '<label>止损 %<input id="mdStop" type="number" min="0.5" max="50" step="0.5" value="' + pctv(m.stop_loss_pct) + '"></label>' +
-      '<label>止盈 %<input id="mdTake" type="number" min="0.5" max="200" step="0.5" value="' + pctv(m.take_profit_pct) + '"></label>' +
-      '<label>冷却分钟<input id="mdCool" type="number" min="0" value="' + (m.cooldown_minutes||0) + '"></label>' +
-      '<label>执行间隔 分钟<input id="mdInterval" type="number" min="5" value="' + (m.interval_minutes||30) + '"></label>' +
-      '<label class="full">股票池（逗号分隔，留空=全市场）<input id="mdUniverse" value="' + logEsc((m.universe||[]).join(',')) + '"></label>' +
-      '<label>模型失败策略<select id="mdFallback"><option value="rules"' + (m.llm_fallback==='rules'?' selected':'') + '>降级规则引擎</option><option value="pause"' + (m.llm_fallback==='pause'?' selected':'') + '>立即暂停</option></select></label>' +
+      '<label>最大总仓位 %<input class="input" id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
+      '<label>单票上限 %<input class="input" id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
+      '<label>最大持仓数<input class="input" id="mdPos" type="number" min="1" max="30" value="' + (m.max_positions||8) + '"></label>' +
+      '<label>每日最大笔数<input class="input" id="mdTrades" type="number" min="1" max="100" value="' + (m.max_daily_trades||6) + '"></label>' +
+      '<label>单笔最大金额 ¥<input class="input" id="mdOrder" type="number" min="0" value="' + (m.max_order_amount||0) + '"></label>' +
+      '<label>每日最大金额 ¥<input class="input" id="mdDaily" type="number" min="0" value="' + (m.max_daily_amount||0) + '"></label>' +
+      '<label>最低现金 ¥<input class="input" id="mdCash" type="number" min="0" value="' + (m.min_cash||0) + '"></label>' +
+      '<label>当日亏损上限 %<input class="input" id="mdLoss" type="number" min="0.5" max="100" step="0.5" value="' + pctv(m.daily_loss_limit_pct) + '"></label>' +
+      '<label>止损 %<input class="input" id="mdStop" type="number" min="0.5" max="50" step="0.5" value="' + pctv(m.stop_loss_pct) + '"></label>' +
+      '<label>止盈 %<input class="input" id="mdTake" type="number" min="0.5" max="200" step="0.5" value="' + pctv(m.take_profit_pct) + '"></label>' +
+      '<label>冷却分钟<input class="input" id="mdCool" type="number" min="0" value="' + (m.cooldown_minutes||0) + '"></label>' +
+      '<label>执行间隔 分钟<input class="input" id="mdInterval" type="number" min="5" value="' + (m.interval_minutes||30) + '"></label>' +
+      '<label class="full">股票池（逗号分隔，留空=全市场）<input class="input" id="mdUniverse" value="' + logEsc((m.universe||[]).join(',')) + '"></label>' +
+      '<label>模型失败策略<select class="input" id="mdFallback"><option value="rules"' + (m.llm_fallback==='rules'?' selected':'') + '>降级规则引擎</option><option value="pause"' + (m.llm_fallback==='pause'?' selected':'') + '>立即暂停</option></select></label>' +
       '</div>' +
-      '<label class="check-line"><input id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
-      '<label class="check-line"><input id="mdResume" type="checkbox"' + (m.resume_on_restart?' checked':'') + '>服务重启后自动恢复（不推荐）</label>' +
+      '<label class="check-line"><input class="ui-check" id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
+      '<label class="check-line"><input class="ui-check" id="mdResume" type="checkbox"' + (m.resume_on_restart?' checked':'') + '>服务重启后自动恢复（不推荐）</label>' +
       '<div class="preview-warn" style="margin-top:10px">卖出止损不受单票仓位限制；所有买入仍受现金、总仓位、单票和每日金额约束。</div></div>' +
       '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>');
   }).catch(modalError);
@@ -3211,7 +3212,7 @@ function srcSourceRows(cat, checkbox){
   var rows = (cat && cat.sources) || [];
   if(!rows.length) return '<div class="hint">暂无已发布来源</div>';
   return rows.map(function(s){
-    var box = checkbox ? '<input type="checkbox" data-src-cat="'+logEsc(cat.id)+'" data-src-id="'+logEsc(s.id)+'"'+(s.selected?' checked':'')+'>' : '';
+    var box = checkbox ? '<input class="ui-check" type="checkbox" data-src-cat="'+logEsc(cat.id)+'" data-src-id="'+logEsc(s.id)+'"'+(s.selected?' checked':'')+'>' : '';
     return '<label class="src-user-item">'+box+'<span class="nm">'+logEsc(s.name)+'</span><span class="st">'+logEsc(srcUserStatus(s))+'</span></label>';
   }).join('');
 }
