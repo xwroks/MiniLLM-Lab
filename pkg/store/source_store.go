@@ -1,0 +1,418 @@
+package store
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+)
+
+// DataSource 是「数据与来源」的统一来源目录。
+// 管理端维护发布状态、选择范围、优先级和配额；用户端只读取已发布来源。
+type DataSource struct {
+	ID             string  `json:"id"`
+	Category       string  `json:"category"`
+	Name           string  `json:"name"`
+	Provider       string  `json:"provider"`
+	Endpoint       string  `json:"endpoint"`
+	Status         string  `json:"status"`
+	Health         string  `json:"health"`
+	Published      int     `json:"published"`
+	UserSelectable int     `json:"user_selectable"`
+	Priority       int     `json:"priority"`
+	Weight         float64 `json:"weight"`
+	QuotaDaily     int     `json:"quota_daily"`
+	QuotaNote      string  `json:"quota_note"`
+	ConfigJSON     string  `json:"-"`
+	LatencyMS      int     `json:"latency_ms"`
+	LastOKAt       string  `json:"last_ok_at"`
+	LastError      string  `json:"last_error"`
+	LastCheckedAt  string  `json:"last_checked_at"`
+	CreatedAt      string  `json:"created_at"`
+	UpdatedAt      string  `json:"updated_at"`
+}
+
+// UserSourcePref 是用户对某一类来源的个人选择。
+type UserSourcePref struct {
+	UserID    int64  `json:"user_id"`
+	Category  string `json:"category"`
+	SourceID  string `json:"source_id"`
+	Priority  int    `json:"priority"`
+	Enabled   int    `json:"enabled"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type sourceSeed struct {
+	ID, Category, Name, Provider, Endpoint string
+	Priority, Selectable                   int
+	QuotaDaily                             int
+	QuotaNote                              string
+}
+
+func sourceSeeds() []sourceSeed {
+	return []sourceSeed{
+		// 行情源：平台统一口径，用户只能查看，不可切换。
+		{"tencent-qfq", "market", "腾讯行情", "tencent", "qt.gtimg.cn", 10, 0, 0, "平台统一行情源，用户不可切换"},
+		{"sina-qfq", "market", "新浪行情", "sina", "hq.sinajs.cn", 20, 0, 0, "备用行情源，平台统一调度"},
+		{"sohu-qfq", "market", "搜狐行情", "sohu", "q.stock.sohu.com", 30, 0, 0, "备用行情源，平台统一调度"},
+		{"eastmoney-qfq", "market", "东方财富行情", "eastmoney", "push2.eastmoney.com", 40, 0, 0, "备用行情源，平台统一调度"},
+
+		// 资讯源：用户可在已发布范围内选择优先顺序。
+		{"eastmoney-news", "news", "东方财富财经要闻", "eastmoney", "np-listapi.eastmoney.com", 10, 1, 500, "默认资讯主源"},
+		{"sina-news", "news", "新浪财经 7x24", "sina", "zhibo.sina.com.cn", 20, 1, 500, "资讯备用源"},
+
+		// 检索源：builtin 默认，商业 provider 需管理端配置密钥后发布。
+		{"search-builtin", "search", "内置联网检索", "builtin", "", 10, 1, 200, "无需额外密钥"},
+		{"search-tavily", "search", "Tavily", "tavily", "api.tavily.com", 20, 1, 100, "需管理端配置 API Key"},
+		{"search-serper", "search", "Serper", "serper", "google.serper.dev", 30, 1, 100, "需管理端配置 API Key"},
+		{"search-bocha", "search", "博查 Bocha", "bocha", "api.bochaai.com", 40, 1, 100, "需管理端配置 API Key"},
+
+		// 平台 LLM 由管理端统一配置；用户个人模型在用户端「AI 模型」单独维护。
+		{"llm-platform", "llm", "平台默认大模型", "platform", "", 10, 0, 0, "平台统一配置，用户可查看"},
+		{"llm-personal", "llm", "我的大模型", "personal", "", 20, 0, 0, "用户个人配置，受平台策略约束"},
+
+		// 通知渠道：首版只读展示，用户个人通知渠道在 P1 开放。
+		{"notify-wechat", "notify", "企业微信机器人", "wechat", "qyapi.weixin.qq.com", 10, 0, 0, "平台通知渠道"},
+		{"notify-feishu", "notify", "飞书机器人", "feishu", "open.feishu.cn", 20, 0, 0, "平台通知渠道"},
+		{"notify-email", "notify", "SMTP 邮件", "email", "", 30, 0, 0, "平台通知渠道"},
+	}
+}
+
+func (d *DB) migrateV48() error {
+	return d.seedDataSources()
+}
+
+// migrateV48SearchGate 首版只有 builtin 检索真正接入调用。
+// 其余 provider 先注册但不发布、不可选；P1 配置密钥并接入后再由管理端发布。
+func (d *DB) migrateV48SearchGate() error {
+	var done string
+	_ = d.db.QueryRow(`SELECT value FROM meta WHERE key='v48_search_gate'`).Scan(&done)
+	if done == "1" {
+		return nil
+	}
+	now := time.Now().Format("2006-01-02 15:04:05")
+	if _, err := d.db.Exec(`UPDATE data_sources SET published=0,user_selectable=0,updated_at=?
+		WHERE id IN ('search-tavily','search-serper','search-bocha')`, now); err != nil {
+		return err
+	}
+	_, err := d.db.Exec(`INSERT INTO meta(key,value) VALUES('v48_search_gate','1')
+		ON CONFLICT(key) DO UPDATE SET value=excluded.value`)
+	return err
+}
+
+// seedDataSources 幂等写入基础来源目录，不覆盖管理员已经调整的发布/优先级。
+func (d *DB) seedDataSources() error {
+	now := time.Now().Format("2006-01-02 15:04:05")
+	for _, s := range sourceSeeds() {
+		_, err := d.db.Exec(`INSERT INTO data_sources
+			(id,category,name,provider,endpoint,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,created_at,updated_at)
+			VALUES(?,?,?,?,?,'active','unknown',1,?,?,1,?,?,'{}',?,?)
+			ON CONFLICT(id) DO NOTHING`,
+			s.ID, s.Category, s.Name, s.Provider, s.Endpoint, s.Selectable, s.Priority, s.QuotaDaily, s.QuotaNote, now, now)
+		if err != nil {
+			return fmt.Errorf("seed data source %s: %w", s.ID, err)
+		}
+	}
+	return nil
+}
+
+func scanDataSource(scanner interface{ Scan(...any) error }) (DataSource, error) {
+	var s DataSource
+	err := scanner.Scan(&s.ID, &s.Category, &s.Name, &s.Provider, &s.Endpoint, &s.Status, &s.Health,
+		&s.Published, &s.UserSelectable, &s.Priority, &s.Weight, &s.QuotaDaily, &s.QuotaNote,
+		&s.ConfigJSON, &s.LatencyMS, &s.LastOKAt, &s.LastError, &s.LastCheckedAt, &s.CreatedAt, &s.UpdatedAt)
+	return s, err
+}
+
+const dataSourceColumns = `id,category,name,provider,endpoint,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,latency_ms,COALESCE(last_ok_at,''),last_error,COALESCE(last_checked_at,''),created_at,updated_at`
+
+// ListDataSources 按分类与关键词查询来源目录。category 为空时返回全部。
+func (d *DB) ListDataSources(category, q string, publishedOnly bool) []DataSource {
+	where := []string{"1=1"}
+	args := []any{}
+	if strings.TrimSpace(category) != "" {
+		where = append(where, "category=?")
+		args = append(args, strings.TrimSpace(category))
+	}
+	if strings.TrimSpace(q) != "" {
+		where = append(where, "(name LIKE ? OR id LIKE ? OR provider LIKE ?)")
+		kw := "%" + strings.TrimSpace(q) + "%"
+		args = append(args, kw, kw, kw)
+	}
+	if publishedOnly {
+		where = append(where, "published=1")
+	}
+	rows, err := d.db.Query(`SELECT `+dataSourceColumns+` FROM data_sources WHERE `+strings.Join(where, " AND ")+` ORDER BY category, priority, id`, args...)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	out := make([]DataSource, 0, 16)
+	for rows.Next() {
+		s, err := scanDataSource(rows)
+		if err == nil {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (d *DB) GetDataSource(id string) (DataSource, bool) {
+	row := d.db.QueryRow(`SELECT `+dataSourceColumns+` FROM data_sources WHERE id=?`, strings.TrimSpace(id))
+	s, err := scanDataSource(row)
+	if err != nil {
+		return DataSource{}, false
+	}
+	return s, true
+}
+
+func (d *DB) SetDataSourcePublished(id string, published bool) error {
+	_, err := d.db.Exec(`UPDATE data_sources SET published=?, updated_at=? WHERE id=?`, boolInt(published), nowText(), strings.TrimSpace(id))
+	return err
+}
+
+func (d *DB) SetDataSourcePriority(id string, priority int) error {
+	if priority < 0 {
+		priority = 0
+	}
+	if priority > 9999 {
+		priority = 9999
+	}
+	_, err := d.db.Exec(`UPDATE data_sources SET priority=?, updated_at=? WHERE id=?`, priority, nowText(), strings.TrimSpace(id))
+	return err
+}
+
+func (d *DB) SetDataSourceQuota(id string, quota int, note string) error {
+	if quota < 0 {
+		quota = 0
+	}
+	_, err := d.db.Exec(`UPDATE data_sources SET quota_daily=?, quota_note=?, updated_at=? WHERE id=?`, quota, strings.TrimSpace(note), nowText(), strings.TrimSpace(id))
+	return err
+}
+
+// UpdateDataSourceHealth 持久化行情源最近一次健康快照。
+func (d *DB) UpdateDataSourceHealth(id, health string, latencyMS int, lastOK, lastErr string) error {
+	if latencyMS < 0 {
+		latencyMS = 0
+	}
+	if health == "" {
+		health = "unknown"
+	}
+	_, err := d.db.Exec(`UPDATE data_sources SET health=?, latency_ms=?, last_ok_at=?, last_error=?, last_checked_at=?, updated_at=? WHERE id=?`,
+		health, latencyMS, nullableText(lastOK), lastErr, nowText(), nowText(), strings.TrimSpace(id))
+	return err
+}
+
+// ListUserSourcePrefs 返回用户在某类来源下的个人选择；category 为空时返回全部。
+func (d *DB) ListUserSourcePrefs(uid int64, category string) []UserSourcePref {
+	query := `SELECT user_id,category,source_id,priority,enabled,updated_at FROM user_source_prefs WHERE user_id=?`
+	args := []any{uid}
+	if strings.TrimSpace(category) != "" {
+		query += ` AND category=?`
+		args = append(args, strings.TrimSpace(category))
+	}
+	query += ` ORDER BY category, priority, source_id`
+	rows, err := d.db.Query(query, args...)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	out := make([]UserSourcePref, 0, 8)
+	for rows.Next() {
+		var p UserSourcePref
+		if err := rows.Scan(&p.UserID, &p.Category, &p.SourceID, &p.Priority, &p.Enabled, &p.UpdatedAt); err == nil {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// SaveUserSourcePrefs 全量替换用户某类来源选择；sourceIDs 为空表示恢复平台默认。
+func (d *DB) SaveUserSourcePrefs(uid int64, category string, sourceIDs []string) error {
+	if uid <= 0 {
+		return fmt.Errorf("invalid user")
+	}
+	category = strings.TrimSpace(category)
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM user_source_prefs WHERE user_id=? AND category=?`, uid, category); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	now := nowText()
+	priority := 0
+	for _, id := range sourceIDs {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		priority++
+		if _, err := tx.Exec(`INSERT INTO user_source_prefs(user_id,category,source_id,priority,enabled,updated_at) VALUES(?,?,?,?,1,?)`,
+			uid, category, id, priority, now); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// AddSourceUsage 累加一次来源调用，供用户「我的用量」与管理端调用统计使用。
+func (d *DB) AddSourceUsage(uid int64, sourceID string, calls, failures int, cost float64, latencyMS int) error {
+	if uid < 0 {
+		uid = 0
+	}
+	if calls < 0 {
+		calls = 0
+	}
+	if failures < 0 {
+		failures = 0
+	}
+	if cost < 0 {
+		cost = 0
+	}
+	if latencyMS < 0 {
+		latencyMS = 0
+	}
+	_, err := d.db.Exec(`INSERT INTO source_usage_daily(date,user_id,source_id,calls,failures,cost,latency_ms,updated_at)
+		VALUES(?,?,?,?,?,?,?,?)
+		ON CONFLICT(date,user_id,source_id) DO UPDATE SET
+		calls=calls+excluded.calls, failures=failures+excluded.failures,
+		cost=cost+excluded.cost,
+		latency_ms=CASE WHEN excluded.latency_ms>0 THEN (latency_ms+excluded.latency_ms)/2 ELSE latency_ms END,
+		updated_at=excluded.updated_at`,
+		time.Now().Format("2006-01-02"), uid, strings.TrimSpace(sourceID), calls, failures, cost, latencyMS, nowText())
+	return err
+}
+
+// SourceUsageSummary 返回某用户当天来源用量与总配额口径。
+func (d *DB) SourceUsageSummary(uid int64) map[string]any {
+	today := time.Now().Format("2006-01-02")
+	rows, err := d.db.Query(`SELECT u.source_id,COALESCE(s.name,u.source_id),COALESCE(s.category,''),COALESCE(s.quota_daily,0),
+		u.calls,u.failures,u.cost,u.latency_ms
+		FROM source_usage_daily u LEFT JOIN data_sources s ON s.id=u.source_id
+		WHERE u.user_id=? AND u.date=? ORDER BY u.calls DESC`, uid, today)
+	items := make([]map[string]any, 0, 8)
+	totalCalls, totalFailures := 0, 0
+	totalCost := 0.0
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var id, name, category string
+			var quota, calls, failures, latency int
+			var cost float64
+			if err := rows.Scan(&id, &name, &category, &quota, &calls, &failures, &cost, &latency); err != nil {
+				continue
+			}
+			totalCalls += calls
+			totalFailures += failures
+			totalCost += cost
+			items = append(items, map[string]any{
+				"source_id": id, "name": name, "category": category, "quota_daily": quota,
+				"calls": calls, "failures": failures, "cost": cost, "latency_ms": latency,
+			})
+		}
+	}
+	// LLM 调用沿用 ai_traces 的真实成本与次数，避免重复记录。
+	var llmCalls, llmFailure int
+	var llmCost float64
+	_ = d.db.QueryRow(`SELECT COUNT(1),COALESCE(SUM(CASE WHEN fallback<>'' THEN 1 ELSE 0 END),0),COALESCE(SUM(cost_usd),0)
+		FROM ai_traces WHERE user_id=? AND date=?`, uid, today).Scan(&llmCalls, &llmFailure, &llmCost)
+	if llmCalls > 0 {
+		totalCalls += llmCalls
+		totalFailures += llmFailure
+		totalCost += llmCost
+		items = append(items, map[string]any{
+			"source_id": "llm-personal", "name": "AI 模型调用", "category": "llm", "quota_daily": 0,
+			"calls": llmCalls, "failures": llmFailure, "cost": llmCost, "latency_ms": 0,
+		})
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		return int(items[i]["calls"].(int)) > int(items[j]["calls"].(int))
+	})
+	return map[string]any{
+		"date": today, "calls": totalCalls, "failures": totalFailures, "cost": totalCost,
+		"quota": 0, "remaining": 0, "items": items,
+	}
+}
+
+// AdminSourceUsage 返回全平台当天来源调用汇总。
+func (d *DB) AdminSourceUsage() []map[string]any {
+	today := time.Now().Format("2006-01-02")
+	return d.adminRows(`SELECT u.source_id,COALESCE(s.name,u.source_id) AS name,COALESCE(s.category,'') AS category,
+		SUM(u.calls) AS calls,SUM(u.failures) AS failures,SUM(u.cost) AS cost,
+		CAST(AVG(NULLIF(u.latency_ms,0)) AS INTEGER) AS latency_ms
+		FROM source_usage_daily u LEFT JOIN data_sources s ON s.id=u.source_id
+		WHERE u.date=? GROUP BY u.source_id ORDER BY calls DESC`, today)
+}
+
+// AdminSourceQuality 返回日线来源覆盖与质量摘要。
+func (d *DB) AdminSourceQuality() map[string]any {
+	rows := d.adminRows(`SELECT COALESCE(NULLIF(source,''),'未标记') AS source,COUNT(1) AS bars,COUNT(DISTINCT code) AS codes,
+		MIN(date) AS first_date,MAX(date) AS last_date FROM daily_bars GROUP BY source ORDER BY bars DESC`)
+	var totalBars int
+	var latest string
+	for _, r := range rows {
+		if n, ok := r["bars"].(int64); ok {
+			totalBars += int(n)
+		} else if n, ok := r["bars"].(int); ok {
+			totalBars += n
+		}
+		if s, ok := r["last_date"].(string); ok && s > latest {
+			latest = s
+		}
+	}
+	counts := d.adminRows(`SELECT category,COUNT(1) AS total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published
+		FROM data_sources GROUP BY category ORDER BY category`)
+	var missing int
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM stock_meta s WHERE NOT EXISTS (SELECT 1 FROM daily_bars b WHERE b.code=s.code)`).Scan(&missing)
+	return map[string]any{
+		"items": rows, "total_bars": totalBars, "latest_date": latest,
+		"categories": counts, "missing_codes": missing,
+		"source_count": d.adminCount(`SELECT COUNT(1) FROM data_sources`),
+	}
+}
+
+// AdminSourceEntitlements 返回用户来源授权、选择与今日用量概览。
+func (d *DB) AdminSourceEntitlements() map[string]any {
+	rows := d.adminRows(`SELECT u.id AS user_id,u.username,u.nickname,u.status,
+		(SELECT COUNT(1) FROM user_source_prefs p WHERE p.user_id=u.id) AS prefs,
+		(SELECT COUNT(1) FROM user_source_prefs p WHERE p.user_id=u.id AND p.category='news') AS news_prefs,
+		(SELECT COUNT(1) FROM user_source_prefs p WHERE p.user_id=u.id AND p.category='search') AS search_prefs,
+		(SELECT COALESCE(SUM(x.calls),0) FROM source_usage_daily x WHERE x.user_id=u.id AND x.date=date('now','localtime')) AS calls_today
+		FROM users u WHERE u.role<>'admin' ORDER BY u.id`)
+	return map[string]any{
+		"items":      rows,
+		"total":      len(rows),
+		"quota_note": "首版按平台配额只读展示；用户个人配额编辑在 v4.8.1 开放。",
+	}
+}
+
+// AdminSourceRuns 返回同步任务流水。
+func (d *DB) AdminSourceRuns(limit int) []map[string]any {
+	if limit <= 0 || limit > 100 {
+		limit = 30
+	}
+	return d.adminRows(`SELECT id,type,status,progress,total,message,result_json,created_by,created_at,started_at,finished_at
+		FROM admin_jobs ORDER BY id DESC LIMIT ?`, limit)
+}
+
+// SourceCounts 返回来源目录分类统计。
+func (d *DB) SourceCounts() map[string]any {
+	rows := d.adminRows(`SELECT category,COUNT(1) AS total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published,
+		SUM(CASE WHEN user_selectable=1 AND published=1 THEN 1 ELSE 0 END) AS selectable
+		FROM data_sources GROUP BY category ORDER BY category`)
+	return map[string]any{"categories": rows, "total": d.adminCount(`SELECT COUNT(1) FROM data_sources`),
+		"published": d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE published=1`)}
+}
+
+func nowText() string { return time.Now().Format("2006-01-02 15:04:05") }
+
+func nullableText(v string) any {
+	if strings.TrimSpace(v) == "" {
+		return nil
+	}
+	return strings.TrimSpace(v)
+}

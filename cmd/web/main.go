@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.7.2"
+const appVersion = "4.8.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -41,9 +41,10 @@ type syncGate struct {
 }
 
 type newsCache struct {
-	mu    sync.Mutex
-	at    time.Time
-	items []model.NewsItem
+	mu     sync.Mutex
+	at     time.Time
+	source string
+	items  []model.NewsItem
 }
 
 type app struct {
@@ -238,6 +239,7 @@ func main() {
 	playerMux.HandleFunc("/api/login", a.handleLogin)
 	playerMux.HandleFunc("/api/register", a.handleRegister)
 	playerMux.HandleFunc("/api/logout", a.handleLogout)
+	playerMux.HandleFunc("/api/sources/", a.authGuard(http.HandlerFunc(a.handleUserSources)))
 
 	// 玩家 API：保留现有路径，使用玩家令牌。
 	for _, p := range []string{
@@ -267,6 +269,7 @@ func main() {
 	adminMux.HandleFunc("/api/admin/session", a.handleAdminSession)
 	adminMux.HandleFunc("/api/admin/logout", a.handleAdminLogout)
 	adminMux.HandleFunc("/api/admin/v46/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminV46)))
+	adminMux.HandleFunc("/api/admin/sources/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminSources)))
 
 	// 管理 API：新路径使用管理令牌；旧路径暂留作兼容，但同样只接受管理令牌。
 	for _, p := range []string{
@@ -1923,15 +1926,28 @@ func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
 	a.newsCache.mu.Lock()
 	defer a.newsCache.mu.Unlock()
 	if len(a.newsCache.items) > 0 && time.Since(a.newsCache.at) < time.Minute {
-		writeJSON(w, map[string]any{"items": a.newsCache.items, "cached": true})
+		if a.newsCache.source != "" && a.uid > 0 {
+			_ = a.db.AddSourceUsage(a.uid, a.newsCache.source, 1, 0, 0, 0)
+		}
+		writeJSON(w, map[string]any{"items": a.newsCache.items, "cached": true, "source": a.newsCache.source})
 		return
 	}
-	items := news.New().Fetch()
+	start := time.Now()
+	items, source := news.New().FetchWithSource()
+	latency := int(time.Since(start).Milliseconds())
 	if len(items) > 0 {
 		a.newsCache.items = items
 		a.newsCache.at = time.Now()
+		a.newsCache.source = source
 	}
-	writeJSON(w, map[string]any{"items": items})
+	if source != "" && a.uid > 0 {
+		failures := 0
+		if len(items) == 0 {
+			failures = 1
+		}
+		_ = a.db.AddSourceUsage(a.uid, source, 1, failures, 0, latency)
+	}
+	writeJSON(w, map[string]any{"items": items, "source": source})
 }
 
 // 简报

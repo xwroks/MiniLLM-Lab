@@ -17,14 +17,16 @@ type Gateway struct {
 	fetchMu sync.Mutex
 	chartMu sync.Mutex
 
-	mu           sync.RWMutex
-	quotes       map[string]model.Stock
-	quoteTime    time.Time
-	bars         map[string][]model.Bar
-	barsTime     map[string]time.Time
-	charts       map[string]chartCache
-	chartProbeAt time.Time
-	ttl          time.Duration
+	mu              sync.RWMutex
+	quotes          map[string]model.Stock
+	quoteTime       time.Time
+	lastQuoteSource string
+	lastQuoteMixed  bool
+	bars            map[string][]model.Bar
+	barsTime        map[string]time.Time
+	charts          map[string]chartCache
+	chartProbeAt    time.Time
+	ttl             time.Duration
 }
 
 type chartCache struct {
@@ -32,6 +34,21 @@ type chartCache struct {
 	at      time.Time
 	source  string
 	latency time.Duration
+}
+
+// SourceInfo 是行情源运行状态的只读快照，供管理端「数据与来源」展示。
+// 不暴露源对象、密钥或内部请求细节。
+type SourceInfo struct {
+	Name          string `json:"name"`
+	EWMAMs        int64  `json:"ewma_ms"`
+	Failures      int    `json:"failures"`
+	CooldownUntil string `json:"cooldown_until,omitempty"`
+	Probe         bool   `json:"probe"`
+	LastError     string `json:"last_error,omitempty"`
+	LastOK        string `json:"last_ok,omitempty"`
+	ChartEWMAMs   int64  `json:"chart_ewma_ms"`
+	ChartFailures int    `json:"chart_failures"`
+	ChartCooldown string `json:"chart_cooldown,omitempty"`
 }
 
 type sourceState struct {
@@ -157,6 +174,7 @@ func (g *Gateway) fetchQuotes(codes []string) (map[string]model.Stock, error) {
 	remaining := append([]string(nil), codes...)
 	result := make(map[string]model.Stock, len(codes))
 	var errs []string
+	used := make([]string, 0, 2)
 
 	for _, st := range g.orderedSources() {
 		if len(remaining) == 0 {
@@ -182,6 +200,7 @@ func (g *Gateway) fetchQuotes(codes []string) (map[string]model.Stock, error) {
 			continue
 		}
 		st.success(elapsed)
+		used = append(used, st.name)
 		remaining = removeCodes(remaining, result)
 	}
 
@@ -191,7 +210,48 @@ func (g *Gateway) fetchQuotes(codes []string) (map[string]model.Stock, error) {
 		}
 		return nil, fmt.Errorf("all quote sources failed: %s", strings.Join(errs, "; "))
 	}
+	g.mu.Lock()
+	g.lastQuoteSource = strings.Join(used, ",")
+	g.lastQuoteMixed = len(used) > 1
+	g.quoteTime = time.Now()
+	g.mu.Unlock()
 	return result, nil
+}
+
+// LastQuoteMeta 返回最近一次实时行情刷新使用的源。
+func (g *Gateway) LastQuoteMeta() (source string, at time.Time, mixed bool) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return g.lastQuoteSource, g.quoteTime, g.lastQuoteMixed
+}
+
+// SourceSnapshot 返回所有行情源的 EWMA、失败次数和冷却状态。
+func (g *Gateway) SourceSnapshot() []SourceInfo {
+	out := make([]SourceInfo, 0, len(g.sources))
+	for _, st := range g.sources {
+		st.mu.Lock()
+		info := SourceInfo{
+			Name:          st.name,
+			EWMAMs:        st.ewma.Milliseconds(),
+			Failures:      st.failures,
+			Probe:         st.probe,
+			LastError:     st.lastErr,
+			ChartEWMAMs:   st.chartEWMA.Milliseconds(),
+			ChartFailures: st.chartFailures,
+		}
+		if !st.lastOK.IsZero() {
+			info.LastOK = st.lastOK.Format("2006-01-02 15:04:05")
+		}
+		if !st.cooldownUntil.IsZero() {
+			info.CooldownUntil = st.cooldownUntil.Format("2006-01-02 15:04:05")
+		}
+		if !st.chartCooldown.IsZero() {
+			info.ChartCooldown = st.chartCooldown.Format("2006-01-02 15:04:05")
+		}
+		st.mu.Unlock()
+		out = append(out, info)
+	}
+	return out
 }
 
 type rankedSource struct {

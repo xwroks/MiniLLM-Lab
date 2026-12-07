@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "7"
+const schemaVersion = "8"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -319,6 +319,51 @@ CREATE TABLE IF NOT EXISTS ai_traces (
 	created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_traces_user ON ai_traces(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS data_sources (
+	id TEXT PRIMARY KEY,
+	category TEXT NOT NULL,
+	name TEXT NOT NULL,
+	provider TEXT NOT NULL DEFAULT '',
+	endpoint TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'active',
+	health TEXT NOT NULL DEFAULT 'unknown',
+	published INTEGER NOT NULL DEFAULT 1,
+	user_selectable INTEGER NOT NULL DEFAULT 0,
+	priority INTEGER NOT NULL DEFAULT 100,
+	weight REAL NOT NULL DEFAULT 1,
+	quota_daily INTEGER NOT NULL DEFAULT 0,
+	quota_note TEXT NOT NULL DEFAULT '',
+	config_json TEXT NOT NULL DEFAULT '{}',
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	last_ok_at TEXT,
+	last_error TEXT NOT NULL DEFAULT '',
+	last_checked_at TEXT,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_data_sources_category ON data_sources(category, priority);
+CREATE TABLE IF NOT EXISTS user_source_prefs (
+	user_id INTEGER NOT NULL,
+	category TEXT NOT NULL,
+	source_id TEXT NOT NULL,
+	priority INTEGER NOT NULL DEFAULT 0,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY (user_id, category, source_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_source_prefs ON user_source_prefs(user_id, category);
+CREATE TABLE IF NOT EXISTS source_usage_daily (
+	date TEXT NOT NULL,
+	user_id INTEGER NOT NULL DEFAULT 0,
+	source_id TEXT NOT NULL,
+	calls INTEGER NOT NULL DEFAULT 0,
+	failures INTEGER NOT NULL DEFAULT 0,
+	cost REAL NOT NULL DEFAULT 0,
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY (date, user_id, source_id)
+);
+CREATE INDEX IF NOT EXISTS idx_source_usage_date ON source_usage_daily(date, source_id);
 CREATE TABLE IF NOT EXISTS daily_bars (
 	code TEXT NOT NULL,
 	date TEXT NOT NULL,
@@ -414,6 +459,14 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV46(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4.6: %w", err)
+	}
+	if err := d.migrateV48(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4.8: %w", err)
+	}
+	if err := d.migrateV48SearchGate(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4.8 search gate: %w", err)
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil

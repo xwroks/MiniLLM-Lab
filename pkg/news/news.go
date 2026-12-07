@@ -20,6 +20,12 @@ func New() *Service {
 
 // Fetch 获取最新财经新闻（东财主源 + 新浪 7x24 备用）
 func (s *Service) Fetch() []model.NewsItem {
+	items, _ := s.FetchWithSource()
+	return items
+}
+
+// FetchWithSource 返回新闻及实际命中的来源 ID，供数据来源用量与透明度展示。
+func (s *Service) FetchWithSource() ([]model.NewsItem, string) {
 	// 主源：东方财富财经要闻（需 req_trace 参数）
 	trace := fmt.Sprintf("web_%d", time.Now().UnixMilli())
 	url := "https://np-listapi.eastmoney.com/comm/web/getNewsByColumns?client=web&biz=web_news_col&column=350&order=1&needInteractData=0&page_index=1&page_size=10&req_trace=" + trace
@@ -47,11 +53,11 @@ func (s *Service) Fetch() []model.NewsItem {
 					Title: n.Title, Source: n.MediaName, Time: n.ShowTime, URL: n.URL,
 				})
 			}
-			return items
+			return items, "eastmoney-news"
 		}
 	}
 	// 备用源：新浪财经 7x24 快讯
-	return s.fetchSina()
+	return s.fetchSina(), "sina-news"
 }
 
 // fetchSina 新浪财经 7x24 全球快讯

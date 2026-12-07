@@ -3,30 +3,40 @@ package datasync
 
 import (
 	"log"
+	"strings"
 	"time"
 
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/model"
+	"aiguling/pkg/source"
 	"aiguling/pkg/store"
 )
 
-// SyncBars 同步候选池日线（前复权）与证券主数据
+// SyncBars 同步候选池日线（前复权）与证券主数据。
+// 落库 source 使用本次实际命中的图表源，而不是固定写死 tencent-qfq。
 func SyncBars(db *store.DB, gw *gateway.Gateway, codes []string, days int) (int, int) {
 	if days <= 0 {
 		days = 250
 	}
 	total, failed := 0, 0
 	for _, code := range codes {
-		bars, err := gw.GetBars(code, days)
+		bars, sourceName, _, err := gw.GetChart(code, source.PeriodDay, days)
 		if err != nil || len(bars) == 0 {
 			failed++
 			continue
+		}
+		sourceName = strings.TrimSpace(sourceName)
+		if sourceName == "" {
+			sourceName = "unknown"
+		}
+		if !strings.HasSuffix(sourceName, "-qfq") {
+			sourceName += "-qfq"
 		}
 		out := make([]model.DailyBar, 0, len(bars))
 		for _, b := range bars {
 			out = append(out, model.DailyBar{
 				Code: code, Date: b.Date, Open: b.Open, High: b.High, Low: b.Low,
-				Close: b.Close, Volume: float64(b.Volume), AdjFactor: 1, Source: "tencent-qfq",
+				Close: b.Close, Volume: float64(b.Volume), AdjFactor: 1, Source: sourceName,
 			})
 		}
 		if err := db.UpsertDailyBars(out); err != nil {

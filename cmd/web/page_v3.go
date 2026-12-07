@@ -478,6 +478,33 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
   box-shadow:0 0 18px rgba(55,226,255,.1) inset}
 .set-pane{display:none}
 .set-pane.on{display:block;animation:fade .24s ease}
+/* 数据与来源 */
+.src-user-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.src-user-card{border:1px solid var(--line);border-radius:12px;padding:13px;background:rgba(255,255,255,.02)}
+.src-user-card h4{margin:0 0 4px;font-size:13px;color:#e4f4ff;display:flex;align-items:center;gap:7px}
+.src-user-card h4 .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);flex:none}
+.src-user-card .sub{font-size:10px;color:var(--muted);line-height:1.6;margin-bottom:9px}
+.src-user-list{display:flex;flex-direction:column;gap:6px}
+.src-user-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.12);font-size:11px;color:#b9cfe3}
+.src-user-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src-user-item .st{font-size:9px;color:#8fa3c0;white-space:nowrap}
+.src-user-item input{appearance:none;-webkit-appearance:none;width:15px;height:15px;border:1px solid #2a5570;border-radius:4px;background:#081421;position:relative;flex:0 0 auto;cursor:pointer}
+.src-user-item input:checked{background:#123b35;border-color:var(--cyan)}
+.src-user-item input:checked:after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #8cf3d9;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.src-lock-note{display:flex;gap:7px;align-items:flex-start;padding:8px 9px;border:1px solid rgba(255,191,105,.28);border-radius:8px;background:rgba(255,191,105,.06);color:#d8bb8a;font-size:10px;line-height:1.6}
+.src-usage-line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:11px;color:#b9cfe3}
+.src-usage-line:last-child{border-bottom:0}
+.src-usage-line b{font-family:var(--mono);color:#e4f4ff}
+.src-usage-total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;color:#8fa3c0;font-size:11px}
+.src-usage-total b{font:600 22px var(--mono);color:var(--cyan)}
+.src-ai-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;margin:0 0 12px;border:1px solid rgba(55,226,255,.16);border-radius:10px;background:linear-gradient(90deg,rgba(55,226,255,.07),rgba(55,226,255,.015));font-size:10px;color:#9fb6cd}
+.src-ai-strip .src-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid rgba(55,226,255,.12);border-radius:7px;background:rgba(5,16,26,.42);white-space:nowrap}
+.src-ai-strip .src-chip i{font-style:normal;color:#6f8ba4;font-size:9px}
+.src-ai-strip .src-chip b{color:#d6ecff;font-weight:500}
+.src-ai-strip .src-chip em{font-style:normal;color:#7f9ab0;font-size:9px}
+.src-ai-strip b{color:#cfeaff;font-weight:500}
+.src-ai-strip .sep{color:#38546d}
+@media(max-width:700px){.src-user-grid{grid-template-columns:1fr}}
 /* 日志 */
 .log-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .log-cats button{padding:6px 10px;font-size:11px;border-radius:8px;border:1px solid var(--line);
@@ -1213,6 +1240,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           </button>
         </div>
       </div>
+      <div class="src-ai-strip" id="aiSourceStrip"><span>数据来源加载中…</span></div>
       <div id="aiTabContent"></div>
     </section>
 
@@ -1253,6 +1281,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <button class="on" data-tab="profile" onclick="setSettingTab('profile')">角色资料</button>
         <button data-tab="fund" onclick="setSettingTab('fund')">资金管理</button>
         <button data-tab="llm" onclick="setSettingTab('llm')">AI 模型</button>
+        <button data-tab="sources" onclick="setSettingTab('sources')">数据与来源</button>
         <button data-tab="system" onclick="setSettingTab('system')">系统设置</button>
       </div>
 
@@ -1323,6 +1352,19 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         </div>
       </div>
 
+      <div class="set-pane" id="set-sources">
+        <div class="card">
+          <h3><span class="dot"></span>数据与来源 <span class="more" id="srcUserUpdated">平台统一口径</span></h3>
+          <div class="hint" style="margin-bottom:12px;line-height:1.8">行情、日 K、交易日历与公司行为由平台统一，用户只能查看；资讯与检索可在管理端已发布范围内选择。你的选择不会影响成交、结算和排名。</div>
+          <div class="src-user-grid" id="srcUserCards"><div class="hint">加载中…</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn btn-primary" onclick="saveSourcePrefs()">保存来源选择</button>
+            <button class="btn btn-ghost" onclick="resetSourcePrefs()">恢复平台默认</button>
+            <button class="btn btn-ghost" onclick="loadUserSources()">刷新</button>
+          </div>
+        </div>
+      </div>
+
       <div class="set-pane" id="set-system">
         <div class="card">
           <h3><span class="dot"></span>系统设置</h3>
@@ -1361,7 +1403,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 var S = {
   me: null, data: null, quotes: {}, kline: null, code: '', mode: 'advise',
   watchlist: [], watchlistLoaded: false,
-  chartPeriod: 'minute', klineSeq: 0,
+  chartPeriod: 'minute', klineSeq: 0, sourceCatalog: null, sourceUsage: null,
   avatarPick: 'a1', risk: 'balanced', autoOn: 0, indexes: {}, tradingOpen: null,
   logCat: '', logAll: false, logData: null, setTab: 'profile',
   tradeDock: 'positions', inspector: 'order', lastDecisions: [], lastSummary: '', preopen: null,
@@ -1686,7 +1728,7 @@ function runScreenLoaders(s){
   if(s === 'rank') loadRank();
   if(s === 'trade'){ setTimeout(redrawKline, 30); setTimeout(redrawKline, 260); }
   if(s === 'logs') loadLogs();
-  if(s === 'ai'){ loadAdvice(); loadTraces(); }
+  if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
   if(s === 'portfolio') renderPortfolio();
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
   if(s === 'market'){ renderMarket(); }
@@ -1752,7 +1794,7 @@ function setTheme(n){
   toast('已切换主题：' + themeInfo(n).name);
 }
 function setSettingTab(tab){
-  var allowed = ['profile','fund','llm','system'];
+  var allowed = ['profile','fund','llm','sources','system'];
   if(allowed.indexOf(tab) < 0) tab = 'profile';
   S.setTab = tab;
   try{ sessionStorage.setItem('agl_setting_tab', tab); }catch(e){}
@@ -1762,6 +1804,7 @@ function setSettingTab(tab){
   document.querySelectorAll('.set-pane').forEach(function(p){ p.classList.remove('on'); });
   var pane = $('set-' + tab);
   if(pane) pane.classList.add('on');
+  if(tab === 'sources') loadUserSources();
 }
 
 /* ==================== 大厅 ==================== */
@@ -3144,6 +3187,103 @@ async function saveLLM(){
     $('llmStatus').innerText = '已保存并即时生效';
     toast('模型配置已生效');
   }catch(e){ toast(e.message, true); }
+}
+
+/* ==================== 数据与来源 ==================== */
+function srcCat(id){
+  var cats = (S.sourceCatalog && S.sourceCatalog.categories) || [];
+  for(var i=0;i<cats.length;i++){ if(cats[i].id===id) return cats[i]; }
+  return null;
+}
+function srcUserStatus(s){
+  if(!s || s.published===false) return '已下架';
+  if(s.health==='ok') return '正常';
+  if(s.health==='degraded') return '延迟';
+  if(s.health==='error') return '异常';
+  return '可用';
+}
+function srcQuoteName(src){
+  var m={tencent:'腾讯行情',sina:'新浪行情',sohu:'搜狐行情',eastmoney:'东方财富行情'};
+  var k=String(src||'').split(',')[0];
+  return m[k]||k||'平台统一';
+}
+function srcSourceRows(cat, checkbox){
+  var rows = (cat && cat.sources) || [];
+  if(!rows.length) return '<div class="hint">暂无已发布来源</div>';
+  return rows.map(function(s){
+    var box = checkbox ? '<input type="checkbox" data-src-cat="'+logEsc(cat.id)+'" data-src-id="'+logEsc(s.id)+'"'+(s.selected?' checked':'')+'>' : '';
+    return '<label class="src-user-item">'+box+'<span class="nm">'+logEsc(s.name)+'</span><span class="st">'+logEsc(srcUserStatus(s))+'</span></label>';
+  }).join('');
+}
+function srcCatBlock(id, title, sub, checkbox){
+  var cat = srcCat(id);
+  if(!cat) return '';
+  return '<div class="src-user-card"><h4><span class="dot"></span>'+logEsc(title)+'</h4><div class="sub">'+logEsc(sub)+'</div><div class="src-user-list">'+srcSourceRows(cat, checkbox)+'</div></div>';
+}
+async function loadUserSources(){
+  try{
+    var r = await Promise.all([api('/api/sources/catalog'), api('/api/sources/usage')]);
+    S.sourceCatalog = r[0]; S.sourceUsage = r[1];
+    var host = $('srcUserCards'); if(!host) return;
+    var market = srcCat('market');
+    var usage = S.sourceUsage || {};
+    var usageRows = (usage.items||[]).map(function(x){return '<div class="src-usage-line"><span>'+logEsc(x.name||x.source_id)+'</span><b>'+fmt(x.calls||0,0)+' 次</b></div>'}).join('');
+    var html = '';
+    html += '<div class="src-user-card"><h4><span class="dot"></span>行情与基础数据</h4><div class="sub">平台统一行情、日 K、交易日历与公司行为，只读展示，不能切换。</div><div class="src-user-list">'+(market&&market.sources||[]).map(function(s){return '<div class="src-user-item"><span class="nm">'+logEsc(s.name)+'</span><span class="st">已启用</span></div>'}).join('')+'</div><div class="src-lock-note" style="margin-top:8px"><span>🔒</span><span>'+logEsc((S.sourceCatalog.fairness||{}).note||'平台统一口径')+'</span></div></div>';
+    html += srcCatBlock('news','资讯来源','选择你希望优先使用的资讯来源；平台会保留备用源。', true);
+    html += srcCatBlock('search','检索来源','选择 AI 联网检索的优先来源；仅显示管理端已发布项。', true);
+    var llm = srcCat('llm'), notify = srcCat('notify');
+    html += '<div class="src-user-card"><h4><span class="dot"></span>AI 与通知</h4><div class="sub">平台模型与通知渠道由管理端统一配置；个人模型在「AI 模型」中维护。</div><div class="src-user-list">'+(llm&&llm.sources||[]).map(function(s){return '<div class="src-user-item"><span class="nm">'+logEsc(s.name)+'</span><span class="st">'+logEsc(srcUserStatus(s))+'</span></div>'}).join('')+(notify&&notify.sources||[]).map(function(s){return '<div class="src-user-item"><span class="nm">'+logEsc(s.name)+'</span><span class="st">平台统一</span></div>'}).join('')+'</div><button class="btn btn-ghost" style="margin-top:8px" onclick="setSettingTab(\'llm\')">前往 AI 模型 →</button></div>';
+    html += '<div class="src-user-card"><h4><span class="dot"></span>我的用量</h4><div class="src-usage-total"><span>今日调用</span><b>'+fmt(usage.calls||0,0)+'</b></div><div class="src-user-list">'+(usageRows||'<div class="hint">今天暂无用量记录</div>')+'</div><div class="sub" style="margin-top:8px">失败 '+fmt(usage.failures||0,0)+' 次 · 成本 $'+fmt(usage.cost||0,4)+'</div></div>';
+    host.innerHTML = html;
+    if($('srcUserUpdated')) $('srcUserUpdated').innerText = '更新于 ' + (S.sourceCatalog.generated_at || '--');
+  }catch(e){ var host2=$('srcUserCards'); if(host2) host2.innerHTML='<div class="hint" style="color:#ff9ba5">'+logEsc(e.message)+'</div>'; }
+}
+async function saveSourcePrefs(){
+  try{
+    var cats = ['news','search'];
+    for(var i=0;i<cats.length;i++){
+      var cat = cats[i];
+      var boxes = document.querySelectorAll('input[data-src-cat="'+cat+'"]');
+      var ids = [];
+      boxes.forEach(function(b){ if(b.checked) ids.push(b.getAttribute('data-src-id')); });
+      if(!ids.length){ toast('「'+cat+'」至少选择一个来源，或点恢复默认', true); return; }
+      await api('/api/sources/preferences', {method:'PUT', body:{category:cat, source_ids:ids}});
+    }
+    await loadUserSources();
+    await loadAISourceStrip();
+    toast('来源选择已保存');
+  }catch(e){ toast(e.message, true); }
+}
+async function resetSourcePrefs(){
+  if(!confirm('恢复平台默认来源？你的个人资讯/检索选择将被清除。')) return;
+  try{
+    await api('/api/sources/preferences', {method:'PUT', body:{category:'news', source_ids:[]}});
+    await api('/api/sources/preferences', {method:'PUT', body:{category:'search', source_ids:[]}});
+    await loadUserSources(); await loadAISourceStrip(); toast('已恢复平台默认来源');
+  }catch(e){ toast(e.message, true); }
+}
+function srcSelectedNames(catId){
+  var cat = srcCat(catId); if(!cat) return '平台默认';
+  var names = (cat.sources||[]).filter(function(s){return s.selected}).map(function(s){return s.name});
+  return names.length ? names.join(' / ') : '平台默认';
+}
+async function loadAISourceStrip(){
+  var host = $('aiSourceStrip'); if(!host) return;
+  try{
+    if(!S.sourceCatalog) S.sourceCatalog = await api('/api/sources/catalog');
+    var q = S.sourceCatalog.last_quote || {};
+    var quote = q.source ? srcQuoteName(q.source) : '平台统一';
+    var qstate = q.source ? (q.mixed ? '多源混合' : '实时') : '待调用';
+    var llm = srcCat('llm'); var model = (llm&&llm.sources&&llm.sources[0])||null;
+    var personal = !!(S.me && S.me.llm && S.me.llm.enabled && S.me.llm.has_key);
+    var modelLabel = personal ? '我的大模型' : (model?model.name:'平台默认大模型');
+    var modelState = personal ? '个人配置' : '平台统一';
+    host.innerHTML = '<span class="src-chip"><i>行情</i><b>'+logEsc(quote)+'</b><em>'+logEsc(qstate)+'</em></span>'+
+      '<span class="src-chip"><i>资讯</i><b>'+logEsc(srcSelectedNames('news'))+'</b></span>'+
+      '<span class="src-chip"><i>检索</i><b>'+logEsc(srcSelectedNames('search'))+'</b></span>'+
+      '<span class="src-chip"><i>模型</i><b>'+logEsc(modelLabel)+'</b><em>'+logEsc(modelState)+'</em></span>';
+  }catch(e){ host.innerHTML='<span>数据来源状态暂不可用</span>'; }
 }
 
 /* ==================== 天梯 ==================== */
