@@ -1,4 +1,4 @@
-# AI股灵 v4.3.4 · 投资达人
+# AI股灵 v4.3.5 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -46,11 +46,12 @@ scripts\start.bat
 - [v4.3.2 双端口隔离报告](docs/V4.3.2_DUAL_PORT_REPORT.md)
 - [v4.3.3 账号登录锁定报告](docs/V4.3.3_LOGIN_LOCKOUT_REPORT.md)
 - [v4.3.4 账号资料与密码审计报告](docs/V4.3.4_ACCOUNT_AUDIT_REPORT.md)
+- [v4.3.5 管理员退出游戏数据报告](docs/V4.3.5_ADMIN_EXCLUSION_REPORT.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.3.4.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.3.5.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -58,6 +59,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.3.4.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.3.5（管理员退出游戏：清除 admin 全部账户/持仓/交易/排行榜/自动交易等游戏数据；排行榜结算与自动调度跳过管理员；管理员账号仅保留登录与管理权限）
 
 v4.3.4（账号资料审计：自助改密校验当前密码、改密与令牌版本事务化、用户名/密码/昵称长度按字符数校验、头像与风险偏好白名单、注册与资料更新输入校验）
 

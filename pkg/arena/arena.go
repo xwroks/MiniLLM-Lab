@@ -39,7 +39,8 @@ func (e *Engine) Settle(date string) ([]model.RankRow, error) {
 	var rows []model.RankRow
 
 	for _, u := range users {
-		if u.Status != "active" {
+		// 管理员只负责管理，不进入排行榜，也不生成账户/账本等游戏数据。
+		if u.Status != "active" || u.Role == "admin" {
 			continue
 		}
 		us := e.db.User(u.ID)

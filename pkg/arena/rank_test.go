@@ -24,6 +24,14 @@ func TestSettleThreeAccountsReconcile(t *testing.T) {
 		}
 		ids[i] = u.ID
 	}
+	// 管理员即使有账户余额，也不应进入榜单或生成账本。
+	admin, err := db.CreateUser("qa_admin", "x", "s", "qa_admin", "a0", "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.DB().Exec(`UPDATE accounts SET cash=200000 WHERE user_id=?`, admin.ID); err != nil {
+		t.Fatal(err)
+	}
 	// 昨日基准均为 10 万
 	for _, id := range ids {
 		if _, err := db.DB().Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json)
@@ -56,6 +64,18 @@ func TestSettleThreeAccountsReconcile(t *testing.T) {
 	}
 	if len(rows) != 3 {
 		t.Fatalf("rows=%d want 3", len(rows))
+	}
+	for _, row := range rows {
+		if row.UserID == admin.ID {
+			t.Fatal("admin must not appear in rankings")
+		}
+	}
+	var adminLedger int
+	if err := db.DB().QueryRow(`SELECT COUNT(1) FROM ledger WHERE user_id=? AND date='2026-12-03'`, admin.ID).Scan(&adminLedger); err != nil {
+		t.Fatal(err)
+	}
+	if adminLedger != 0 {
+		t.Fatalf("admin ledger rows=%d, want 0", adminLedger)
 	}
 	// A 10% 第一
 	if rows[0].UserID != ids[0] || !near(rows[0].DayReturn, 10) {

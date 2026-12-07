@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.3.4"
+const appVersion = "4.3.5"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -451,7 +451,7 @@ func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 // RunningLoops 只包含已加载的引擎，若不预热，无人访问网页时自动循环看不到任何用户。
 func (a *app) loadAutoLoops() {
 	for _, u := range a.db.ListUsers() {
-		if u.Status != "active" {
+		if u.Status != "active" || u.Role == "admin" {
 			continue
 		}
 		if a.db.LoadUserLLM(u.ID).Mode == "auto" {
@@ -717,11 +717,14 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 		c.uid = uid
 		c.username = u.Username
 		c.mu = a.userLock(uid)
-		c.l = a.mgr.For(uid)
-		c.cache = a.mgr.Gateway()
-		c.store = a.db.User(uid)
-		c.acct = c.l.Account()
-		c.trades, _ = c.store.LoadTrades()
+		// 管理端请求只做管理操作；不创建游戏引擎/账户，避免管理员产生游戏数据。
+		if !adminOnly {
+			c.l = a.mgr.For(uid)
+			c.cache = a.mgr.Gateway()
+			c.store = a.db.User(uid)
+			c.acct = c.l.Account()
+			c.trades, _ = c.store.LoadTrades()
+		}
 		ctx := context.WithValue(r.Context(), ctxKeyApp{}, &c)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	}
