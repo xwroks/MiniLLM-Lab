@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "8"
+const schemaVersion = "9"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -325,6 +325,7 @@ CREATE TABLE IF NOT EXISTS data_sources (
 	name TEXT NOT NULL,
 	provider TEXT NOT NULL DEFAULT '',
 	endpoint TEXT NOT NULL DEFAULT '',
+	probe_path TEXT NOT NULL DEFAULT '',
 	status TEXT NOT NULL DEFAULT 'active',
 	health TEXT NOT NULL DEFAULT 'unknown',
 	published INTEGER NOT NULL DEFAULT 1,
@@ -364,6 +365,18 @@ CREATE TABLE IF NOT EXISTS source_usage_daily (
 	PRIMARY KEY (date, user_id, source_id)
 );
 CREATE INDEX IF NOT EXISTS idx_source_usage_date ON source_usage_daily(date, source_id);
+CREATE TABLE IF NOT EXISTS source_health_checks (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	source_id TEXT NOT NULL,
+	trigger_type TEXT NOT NULL DEFAULT 'manual',
+	health TEXT NOT NULL DEFAULT 'unknown',
+	status_code INTEGER NOT NULL DEFAULT 0,
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	error TEXT NOT NULL DEFAULT '',
+	checked_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_source_health_source ON source_health_checks(source_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_source_health_time ON source_health_checks(checked_at);
 CREATE TABLE IF NOT EXISTS daily_bars (
 	code TEXT NOT NULL,
 	date TEXT NOT NULL,
@@ -468,8 +481,27 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4.8 search gate: %w", err)
 	}
+	if err := d.migrateV49(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4.9: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
+}
+
+// migrateV49 给已有来源表补充探活路径列；健康检查流水表由 schema 的
+// CREATE TABLE IF NOT EXISTS 同步创建，无需单独建表。
+func (d *DB) migrateV49() error {
+	ok, err := d.hasColumn("data_sources", "probe_path")
+	if err != nil {
+		return err
+	}
+	if !ok {
+		if _, err := d.db.Exec(`ALTER TABLE data_sources ADD COLUMN probe_path TEXT NOT NULL DEFAULT ''`); err != nil {
+			return fmt.Errorf("add data_sources.probe_path: %w", err)
+		}
+	}
+	return nil
 }
 
 // migrateV4 给已有 v3 库补 AI 建议/决策流水字段，并初始化自动运行状态。

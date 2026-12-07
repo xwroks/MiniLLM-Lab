@@ -201,7 +201,10 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .src-empty{color:#6d89a3;text-align:center;padding:20px;font-size:11px}.src-note{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border:1px solid #19354c;border-radius:8px;background:#0a1826;font-size:11px;color:#9fb6cd;line-height:1.6;margin-bottom:7px}.src-note b{color:#dcecff}.src-note .tag{flex:0 0 auto}.src-mono{font-family:var(--mono);font-size:10px;color:#8ea9c3;word-break:break-all}
 .src-cat-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:15px 0 7px;color:#8cf3d9;font-size:12px}.src-cat-title span{color:#6886a2;font-size:10px;font-weight:400}
 .src-row-actions{display:flex;gap:5px;flex-wrap:wrap}.src-pill{display:inline-block;padding:1px 6px;border-radius:99px;font-size:9px;border:1px solid #315d86;color:#8fc9ff;background:#10263a}.src-pill.ok{color:#72e8c4;border-color:#236354;background:#0f2c27}.src-pill.warn{color:#ffd28a;border-color:#75572a;background:#2e2515}.src-pill.danger{color:#ff9ba5;border-color:#6b2b37;background:#2b141a}
-@media(max-width:900px){.src-hero{display:block}.src-lock{margin-top:12px}.src-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.src-health-row{grid-template-columns:8px minmax(70px,1fr) 48px 54px}}
+.src-form{display:grid;grid-template-columns:1fr 1fr;gap:11px 12px}.src-form label{display:flex;flex-direction:column;gap:5px;color:#8faec5;font-size:10px}.src-form label.src-wide{grid-column:1/-1}.src-form .input,.src-form select{padding:8px 9px;font-size:11px;background:#091725;border:1px solid #24455e;border-radius:7px;color:#dcecff}.src-form .hint{margin:0}.src-form .src-check{flex-direction:row;align-items:center;gap:7px;color:#b8cfe2}.src-form .src-check input{accent-color:#35d7b5;width:14px;height:14px}
+.src-health-ctl{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.src-health-ctl label{display:flex;flex-direction:column;gap:5px;color:#8faec5;font-size:10px}.src-health-ctl .input{width:130px;padding:8px 9px;font-size:11px}.src-health-ctl label.src-check{flex-direction:row;align-items:center;gap:7px;padding-bottom:8px;color:#b8cfe2}
+.src-form input[type=number],.src-health-ctl input[type=number]{appearance:textfield;-moz-appearance:textfield}.src-form input[type=number]::-webkit-outer-spin-button,.src-form input[type=number]::-webkit-inner-spin-button,.src-health-ctl input[type=number]::-webkit-outer-spin-button,.src-health-ctl input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+@media(max-width:900px){.src-hero{display:block}.src-lock{margin-top:12px}.src-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.src-health-row{grid-template-columns:8px minmax(70px,1fr) 48px 54px}.src-form{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -432,6 +435,31 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
   </div>
 </div>
 
+<div id="srcFormModal" class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="srcFormTitle" onclick="if(event.target===this)srcFormClose()">
+  <div class="sys-modal-card" style="width:min(760px,100%)">
+    <div class="sys-modal-head"><div><h3 id="srcFormTitle">登记数据来源</h3><div class="hint" id="srcFormSub">自定义来源先登记、测试，接入适配器后才能发布给用户。</div></div><button class="btn mini" onclick="srcFormClose()">关闭</button></div>
+    <div class="sys-modal-body">
+      <div class="src-form">
+        <label>来源 ID<input class="input" id="srcFId" maxlength="64" placeholder="custom-news-xxx"></label>
+        <label>分类<select id="srcFCategory"><option value="market">行情</option><option value="news">资讯</option><option value="search">检索</option><option value="llm">AI 模型</option><option value="notify">通知</option></select></label>
+        <label>名称<input class="input" id="srcFName" maxlength="40" placeholder="例如：示例资讯 API"></label>
+        <label>Provider<input class="input" id="srcFProvider" maxlength="40" placeholder="例如：example"></label>
+        <label class="src-wide">端点（Endpoint）<input class="input" id="srcFEndpoint" maxlength="300" placeholder="api.example.com 或 https://api.example.com"></label>
+        <label>探活路径<input class="input" id="srcFProbePath" maxlength="200" placeholder="/health（可留空）"></label>
+        <label>状态<select id="srcFStatus"><option value="active">启用</option><option value="disabled">停用</option></select></label>
+        <label>优先级<input class="input" id="srcFPriority" type="number" min="0" max="9999" value="100"></label>
+        <label>权重<input class="input" id="srcFWeight" type="number" min="0.1" max="100" step="0.1" value="1"></label>
+        <label>每日配额<input class="input" id="srcFQuota" type="number" min="0" value="0"></label>
+        <label class="src-wide">配额说明<input class="input" id="srcFQuotaNote" maxlength="200" placeholder="0 表示不限；说明调用约束"></label>
+        <label class="src-check src-wide"><input type="checkbox" id="srcFPublished"> 发布给用户（仅内置已接入来源可勾选）</label>
+        <label class="src-check src-wide"><input type="checkbox" id="srcFSelectable"> 允许用户在已发布范围内选择（仅资讯/检索）</label>
+      </div>
+      <div id="srcFormMsg" class="hint" style="margin-top:10px"></div>
+    </div>
+    <div class="sys-modal-foot"><button class="btn" onclick="srcFormClose()">取消</button><button class="btn primary" id="srcFSave" onclick="srcFormSave()">保存</button></div>
+  </div>
+</div>
+
 <div id="userOverlay" class="overlay" onclick="closeUserDrawer()"></div>
 <aside id="userDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerName">
   <div class="drawer-head">
@@ -573,7 +601,7 @@ var V46_TABS={
  overview:[{id:'legacy',label:'运营总览'},{id:'alerts',label:'告警中心'},{id:'jobs',label:'任务流水'},{id:'quality',label:'数据体检'}],
  users:[{id:'legacy',label:'用户列表'},{id:'serverlist',label:'服务端列表'},{id:'user360',label:'用户 360'},{id:'logins',label:'登录安全'}],
  market:[{id:'legacy',label:'市场总览'},{id:'quality',label:'数据质量'},{id:'stocks',label:'股票池'}],
- sources:[{id:'legacy',label:'来源总览'},{id:'quotes',label:'行情与基础数据'},{id:'entitlements',label:'用户授权与配额'},{id:'runs',label:'同步任务'},{id:'news',label:'资讯与检索'},{id:'ai',label:'AI 与通知'},{id:'quality',label:'质量与配置'}],
+ sources:[{id:'legacy',label:'来源总览'},{id:'manage',label:'来源管理'},{id:'quotes',label:'行情与基础数据'},{id:'entitlements',label:'用户授权与配额'},{id:'runs',label:'同步任务'},{id:'news',label:'资讯与检索'},{id:'ai',label:'AI 与通知'},{id:'quality',label:'质量与配置'}],
  trading:[{id:'legacy',label:'交易总览'},{id:'recon',label:'对账与异常'},{id:'orders',label:'挂单队列'},{id:'link',label:'成交链路'}],
  ai:[{id:'legacy',label:'AI 总览'},{id:'failure',label:'失败与回退'},{id:'runs',label:'运行流水'},{id:'decisions',label:'决策审计'},{id:'effect',label:'决策效果'}],
  rankings:[{id:'legacy',label:'榜单总览'},{id:'review',label:'异常复核'},{id:'settles',label:'结算记录'}],
@@ -605,7 +633,7 @@ function v46Tab(v,id,btn){
  if(!legacy||!panel)return;
  if(id==='legacy'){legacy.style.display='block';panel.classList.remove('on');panel.innerHTML='';if(v==='system')sysLoadOverview();if(v==='sources')srcLoadOverview();return}
  legacy.style.display='none';panel.classList.add('on');panel.innerHTML='<div class="v46-empty">加载中…</div>';
- var fn={overview:{alerts:v46AlertsPanel,jobs:v46JobsPanel,quality:v46QualityPanel},users:{serverlist:v46UserListPanel,user360:v46User360Panel,logins:v46LoginPanel},market:{quality:v46MarketQuality,stocks:v46MarketStocks},sources:{quotes:srcQuotesPanel,entitlements:srcEntitlementsPanel,runs:srcRunsPanel,news:srcNewsPanel,ai:srcAIPanel,quality:srcQualityPanel},trading:{recon:v46ReconPanel,orders:v46OrdersPanel,link:v46LinkPanel},ai:{failure:v46AIFailure,runs:v46AIRuns,decisions:v46AIDecisions,effect:v46AIEffect},rankings:{review:v46RankReview,settles:v46RankSettles},operations:{jobs:v46JobsPanel,backups:v46Backups,notify:v46Notify},audit:{auditv2:v46AuditPanel,logs:v46LogsPanel},system:{config:v46SystemConfig,versions:v46Versions,diagnostics:v46SystemDiagnostics,alerts:v46AlertsPanel,security:v46SystemSecurity}}[v]||{};
+ var fn={overview:{alerts:v46AlertsPanel,jobs:v46JobsPanel,quality:v46QualityPanel},users:{serverlist:v46UserListPanel,user360:v46User360Panel,logins:v46LoginPanel},market:{quality:v46MarketQuality,stocks:v46MarketStocks},sources:{manage:srcManagePanel,quotes:srcQuotesPanel,entitlements:srcEntitlementsPanel,runs:srcRunsPanel,news:srcNewsPanel,ai:srcAIPanel,quality:srcQualityPanel},trading:{recon:v46ReconPanel,orders:v46OrdersPanel,link:v46LinkPanel},ai:{failure:v46AIFailure,runs:v46AIRuns,decisions:v46AIDecisions,effect:v46AIEffect},rankings:{review:v46RankReview,settles:v46RankSettles},operations:{jobs:v46JobsPanel,backups:v46Backups,notify:v46Notify},audit:{auditv2:v46AuditPanel,logs:v46LogsPanel},system:{config:v46SystemConfig,versions:v46Versions,diagnostics:v46SystemDiagnostics,alerts:v46AlertsPanel,security:v46SystemSecurity}}[v]||{};
  if(fn[id])fn[id](panel);else panel.innerHTML='<div class="v46-empty">该模块暂无数据</div>';
 }
 function v46Kpi(k,v,cls){return '<div class="v46-kpi"><span>'+esc(k)+'</span><b class="'+(cls||'')+'">'+esc(v==null?'--':v)+'</b></div>'}
@@ -1079,7 +1107,7 @@ function v46Export(type){var p=new URLSearchParams({type:type});var add=function
 async function v46RunSync(){if(!confirm('触发全量行情/日历/公司行为同步？'))return;try{var r=await api('/api/admin/sync',{method:'POST'});toast(r.pending?'同步仍在后台进行':('同步完成：'+(r.codes||0)+' 支'));}catch(e){toast(e.message,true)}}
 /* ==================== 数据与来源 ==================== */
 function srcHealthCls(h){return h==='ok'?'ok':(h==='degraded'?'warn':(h==='error'?'bad':''))}
-function srcHealthBadge(h){var c=srcHealthCls(h);return '<span class="src-pill '+(c==='ok'?'ok':(c==='warn'?'warn':(c==='bad'?'danger':'')))+'">'+esc(healthText(h))+'</span>'}
+function srcHealthBadge(h,testable){if(testable===false)return '<span class="src-pill">不适用</span>';var c=srcHealthCls(h);return '<span class="src-pill '+(c==='ok'?'ok':(c==='warn'?'warn':(c==='bad'?'danger':'')))+'">'+esc(healthText(h))+'</span>'}
 function healthText(h){return h==='ok'?'正常':(h==='degraded'?'降级':(h==='error'?'异常':'待探测'))}
 function srcName(n){var m={tencent:'腾讯行情',sina:'新浪行情',sohu:'搜狐行情',eastmoney:'东方财富行情'};return m[n]||n||'--'}
 function srcReload(){var b=$('v46tabs-sources')?$('v46tabs-sources').querySelector('.v46-tab.on'):null;if(b)v46Tab('sources',b.getAttribute('data-tab'),b);else srcLoadOverview()}
@@ -1087,6 +1115,107 @@ async function srcAction(body){try{await api('/api/admin/sources/action',{method
 function srcTogglePublish(id,p){srcAction({action:p?'publish':'unpublish',id:id})}
 function srcEditPriority(id,cur){var v=prompt('优先级（数字越小越优先）',String(cur==null?100:cur));if(v===null)return;var n=parseInt(v,10);if(isNaN(n)||n<0){toast('优先级必须是非负整数',true);return}srcAction({action:'priority',id:id,priority:n})}
 function srcEditQuota(id,cur){var v=prompt('每日配额（0 表示不限）',String(cur==null?0:cur));if(v===null)return;var n=parseInt(v,10);if(isNaN(n)||n<0){toast('配额必须是非负整数',true);return}var note=prompt('配额说明（可留空）','')||'';srcAction({action:'quota',id:id,quota:n,note:note})}
+var srcManageState={items:[],health:null,q:'',cat:'all',editing:''};
+var SRC_CATS={market:'行情',news:'资讯',search:'检索',llm:'AI 模型',notify:'通知'};
+function srcCatName(c){return SRC_CATS[c]||c||'--'}
+async function srcManagePanel(panel){
+ panel.innerHTML='<div class="v46-empty">加载来源注册表与健康设置…</div>';
+ try{
+  var r=await Promise.all([api('/api/admin/sources/registry'),api('/api/admin/sources/health')]);
+  srcManageState.items=r[0].items||[];srcManageState.health=r[1]||{};
+  srcManageRender(panel);
+ }catch(e){v46Error(panel,e)}
+}
+function srcManageRender(panel){
+ var h=srcManageState.health||{};var st=h.settings||{};var auto=!!st.auto;
+ var toolbar='<div class="src-toolbar"><input class="input" id="srcManageQ" placeholder="搜索名称 / ID / Provider" oninput="srcManageFilter(this.value)"><select class="input" id="srcManageCat" onchange="srcManageCat(this.value)"><option value="all">全部分类</option><option value="market">行情</option><option value="news">资讯</option><option value="search">检索</option><option value="llm">AI 模型</option><option value="notify">通知</option></select><button class="btn primary" onclick="srcFormOpen(null)">新增来源</button><button class="btn" onclick="srcManageRefresh()">刷新</button><button class="btn" id="srcCheckAllBtn" onclick="srcCheckAll()">全量探活</button><span class="hint">内置 15 个来源可编辑运营字段；自定义来源首版只登记与测试，不发布。</span></div>';
+ var ctl='<div class="src-health-ctl"><label class="src-check"><input type="checkbox" id="srcHAuto" '+(auto?'checked':'')+'> 自动健康检查</label><label>检查间隔（秒）<input class="input" id="srcHInterval" type="number" min="60" max="86400" value="'+(st.interval_sec||300)+'"></label><button class="btn" onclick="srcHealthSave()">保存自动检查</button><span class="hint" id="srcHealthMeta">上次自动检查：'+esc(st.last_run||'--')+' · 可探测 '+fmt(h.checkable||0,0)+' 个来源 · 通用探活仅验证端点可达</span></div>';
+ var table='<div class="table-wrap"><table class="v46table"><thead><tr><th>来源</th><th>分类</th><th>端点</th><th>健康</th><th>优先级</th><th>发布</th><th>用户可选</th><th>操作</th></tr></thead><tbody id="srcManageRows"></tbody></table></div>';
+ var stream='<div id="srcHealthStream"></div>';
+ panel.innerHTML=v46Section('来源注册表',toolbar+ctl+table,'新增 / 编辑 / 删除 / 测试 / 自动检查')+v46Section('健康检查流水',stream,'最近 20 次手动与自动探活');
+ srcManageRenderRows();
+ srcRenderHealthStream();
+}
+function srcManageFilter(v){srcManageState.q=(v||'').toLowerCase();srcManageRenderRows()}
+function srcManageCat(v){srcManageState.cat=v||'all';srcManageRenderRows()}
+function srcManageRefresh(){var p=$('v46panel-sources');if(p)srcManagePanel(p)}
+function srcManageFiltered(){
+ var q=srcManageState.q,cat=srcManageState.cat;
+ return (srcManageState.items||[]).filter(function(s){
+  if(cat!=='all'&&s.category!==cat)return false;
+  if(!q)return true;
+  return (String(s.name||'')+' '+String(s.id||'')+' '+String(s.provider||'')).toLowerCase().indexOf(q)>=0;
+ });
+}
+function srcManageRenderRows(){
+ var tb=$('srcManageRows');if(!tb)return;var rows=srcManageFiltered();
+ if(!rows.length){tb.innerHTML='<tr><td colspan="8" class="v46-empty">没有匹配的来源</td></tr>';return}
+ tb.innerHTML=rows.map(function(s){
+  var publish=s.publishable?'<button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button>':'<span class="src-pill">待接入</span>';
+  var ops=publish+'<button class="btn mini" onclick="srcFormOpenById(\''+esc(s.id)+'\')">编辑</button>';
+  if(s.testable)ops+='<button class="btn mini" onclick="srcTest(\''+esc(s.id)+'\',this)">测试</button>';
+  if(!s.builtin)ops+='<button class="btn mini danger" onclick="srcDelete(\''+esc(s.id)+'\')">删除</button>';
+  return '<tr><td><b>'+esc(s.name)+'</b><div class="code">'+esc(s.id)+(s.builtin?'':' · 自定义')+'</div></td><td>'+srcCatName(s.category)+'</td><td class="src-mono">'+esc(v46Clip(s.endpoint||'--',46))+(s.probe_path?'<div>'+esc(s.probe_path)+'</div>':'')+'</td><td>'+srcHealthBadge(s.health,s.testable)+'<div class="src-mono">'+esc(s.last_checked_at||'--')+'</div></td><td class="mono">'+esc(s.priority)+'</td><td>'+(s.published?'<span class="src-pill ok">已发布</span>':'<span class="src-pill danger">已下架</span>')+'</td><td>'+(s.user_selectable?'<span class="src-pill ok">可选</span>':'<span class="src-pill">锁定</span>')+'</td><td><div class="src-row-actions">'+ops+'</div></td></tr>';
+ }).join('');
+}
+function srcRenderHealthStream(){
+ var box=$('srcHealthStream');if(!box)return;var rows=(srcManageState.health&&srcManageState.health.checks)||[];
+ if(!rows.length){box.innerHTML='<div class="src-empty">暂无健康检查记录；点击「测试」或「全量探活」生成流水。</div>';return}
+ box.innerHTML=v46Table(['时间','来源','触发','健康','HTTP','延迟','错误'],rows,function(x){return '<tr><td class="mono">'+esc(x.checked_at||'--')+'</td><td><b>'+esc(x.source_name||x.source_id)+'</b><div class="code">'+esc(x.source_id)+'</div></td><td>'+esc(x.trigger_type==='auto'?'自动':'手动')+'</td><td>'+srcHealthBadge(x.health)+'</td><td class="mono">'+(x.status_code||'--')+'</td><td class="mono">'+(x.latency_ms||0)+'ms</td><td>'+esc(v46Clip(x.error||'--',80))+'</td></tr>'});
+}
+function srcFormOpenById(id){
+ var s=(srcManageState.items||[]).filter(function(x){return x.id===id})[0];
+ if(!s){api('/api/admin/sources/registry').then(function(d){srcManageState.items=d.items||[];srcFormOpenById(id)}).catch(function(e){toast(e.message,true)});return}
+ srcFormOpen(s);
+}
+function srcFormOpen(s){
+ srcManageState.editing=s?s.id:'';
+ $('srcFormTitle').innerText=s?('编辑来源 · '+s.name):'登记数据来源';
+ $('srcFormSub').innerText=s?'内置来源的 ID、分类、Provider、端点与探活路径不可改；运营字段可改。':'自定义来源先登记、测试，接入适配器后才能发布给用户。';
+ $('srcFId').value=s?s.id:'';$('srcFId').disabled=!!s;
+ $('srcFCategory').value=s?s.category:'news';$('srcFCategory').disabled=!!s;
+ $('srcFName').value=s?s.name:'';$('srcFProvider').value=s?s.provider:'';
+ $('srcFEndpoint').value=s?(s.endpoint||''):'';$('srcFEndpoint').disabled=!!(s&&s.builtin);
+ $('srcFProbePath').value=s?(s.probe_path||''):'';$('srcFProbePath').disabled=!!(s&&s.builtin);
+ $('srcFStatus').value=s?(s.status||'active'):'active';
+ $('srcFPriority').value=s?s.priority:100;$('srcFWeight').value=s?s.weight:1;
+ $('srcFQuota').value=s?(s.quota_daily||0):0;$('srcFQuotaNote').value=s?(s.quota_note||''):'';
+ $('srcFPublished').checked=!!(s&&s.published);$('srcFPublished').disabled=!(s&&s.publishable);
+ $('srcFSelectable').checked=!!(s&&s.user_selectable);$('srcFSelectable').disabled=!s||!(s.category==='news'||s.category==='search')||!s.publishable;
+ $('srcFormMsg').innerText='';$('srcFSave').disabled=false;srcFormTip('');
+ $('srcFormModal').classList.add('on');
+}
+function srcFormClose(){$('srcFormModal').classList.remove('on');srcManageState.editing=''}
+function srcFormTip(t,bad){var el=$('srcFormMsg');if(!el)return;el.innerText=t||'';el.style.color=bad?'#ff9ba5':'#8faec5'}
+async function srcFormSave(){
+ var id=$('srcFId').value.trim(),create=!srcManageState.editing;
+ if(!id){srcFormTip('来源 ID 必填',true);return}
+ var body={id:id,category:$('srcFCategory').value,name:$('srcFName').value.trim(),provider:$('srcFProvider').value.trim(),endpoint:$('srcFEndpoint').value.trim(),probe_path:$('srcFProbePath').value.trim(),status:$('srcFStatus').value,priority:parseInt($('srcFPriority').value,10)||0,weight:parseFloat($('srcFWeight').value)||1,quota_daily:parseInt($('srcFQuota').value,10)||0,quota_note:$('srcFQuotaNote').value.trim(),published:$('srcFPublished').checked,user_selectable:$('srcFSelectable').checked};
+ var btn=$('srcFSave');btn.disabled=true;srcFormTip('保存中…',false);
+ try{await api('/api/admin/sources/'+(create?'create':'update'),{method:'POST',body:body});toast(create?'来源已登记':'来源已更新');srcFormClose();srcReload()}
+ catch(e){srcFormTip(e.message,true);btn.disabled=false}
+}
+async function srcDelete(id){
+ var item=(srcManageState.items||[]).filter(function(x){return x.id===id})[0];var name=item?item.name:id;
+ if(!confirm('删除来源「'+(name||id)+'」？其用户偏好、健康流水和用量记录会一并删除。'))return;
+ try{await api('/api/admin/sources/delete',{method:'POST',body:{id:id}});toast('来源已删除');srcReload()}catch(e){toast(e.message,true)}
+}
+async function srcTest(id,btn){
+ if(btn){btn.disabled=true;btn.innerText='测试中…'}
+ try{var r=await api('/api/admin/sources/test',{method:'POST',body:{id:id}});var msg='测试：'+(r.health_label||r.health||'--')+' · HTTP '+(r.status_code||'--')+' · '+(r.latency_ms||0)+'ms'+(r.error?(' · '+r.error):'');toast(msg,!r.ok);srcReload()}
+ catch(e){toast(e.message,true);if(btn){btn.disabled=false;btn.innerText='测试'}}
+}
+async function srcCheckAll(){
+ if(!confirm('对全部可探测来源执行一次探活？可能需要 10-30 秒。'))return;
+ var b=$('srcCheckAllBtn');if(b){b.disabled=true;b.innerText='检查中…'}
+ try{var r=await api('/api/admin/sources/check-all',{method:'POST'});toast('已检查 '+(r.checked||0)+' 个来源，正常 '+(r.ok_count||0)+' 个');srcReload()}
+ catch(e){toast(e.message,true);if(b){b.disabled=false;b.innerText='全量探活'}}
+}
+async function srcHealthSave(){
+ var interval=parseInt($('srcHInterval').value,10);
+ if(isNaN(interval)||interval<60||interval>86400){toast('检查间隔需在 60-86400 秒之间',true);return}
+ try{await api('/api/admin/sources/health-settings',{method:'POST',body:{enabled:$('srcHAuto').checked,interval_sec:interval}});toast('自动健康检查设置已保存');srcManageRefresh()}catch(e){toast(e.message,true)}
+}
 async function srcLoadOverview(){
  try{var d=await api('/api/admin/sources/overview');var c=d.counts||{};var cats=c.categories||[];var sel=0;cats.forEach(function(x){sel+=Number(x.selectable)||0});
   if($('srcKTotal'))$('srcKTotal').innerText=c.total==null?'--':c.total;
@@ -1124,7 +1253,7 @@ async function srcRunsPanel(panel){
  }catch(e){v46Error(panel,e)}
 }
 async function srcRegistryRows(cat){var d=await api('/api/admin/sources/registry?category='+encodeURIComponent(cat));return d.items||[]}
-function srcRegistryTable(rows,cat){return v46Table(['来源','Provider','健康','优先级','发布','用户可选','操作'],rows,function(s){var supported=!(cat==='search'&&s.provider!=='builtin');return '<tr><td><b>'+esc(s.name)+'</b><div class="code">'+esc(s.id)+'</div></td><td class="mono">'+esc(s.provider||'--')+'</td><td>'+srcHealthBadge(s.health)+'</td><td class="mono">'+esc(s.priority)+'</td><td>'+(s.published?'<span class="src-pill ok">已发布</span>':'<span class="src-pill danger">已下架</span>')+'</td><td>'+(s.user_selectable?'<span class="src-pill ok">可选</span>':'<span class="src-pill">锁定</span>')+'</td><td><div class="src-row-actions">'+(supported?'<button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button>':'<span class="src-pill">待接入</span>')+'<button class="btn mini" onclick="srcEditPriority(\''+esc(s.id)+'\','+s.priority+')">优先级</button>'+(cat==='search'?'<button class="btn mini" onclick="srcEditQuota(\''+esc(s.id)+'\','+(s.quota_daily||0)+')">配额</button>':'')+'</div></td></tr>'})}
+function srcRegistryTable(rows,cat){return v46Table(['来源','Provider','健康','优先级','发布','用户可选','操作'],rows,function(s){return '<tr><td><b>'+esc(s.name)+'</b><div class="code">'+esc(s.id)+(s.builtin?'':' · 自定义')+'</div></td><td class="mono">'+esc(s.provider||'--')+'</td><td>'+srcHealthBadge(s.health,s.testable)+'</td><td class="mono">'+esc(s.priority)+'</td><td>'+(s.published?'<span class="src-pill ok">已发布</span>':'<span class="src-pill danger">已下架</span>')+'</td><td>'+(s.user_selectable?'<span class="src-pill ok">可选</span>':'<span class="src-pill">锁定</span>')+'</td><td><div class="src-row-actions">'+(s.publishable?'<button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button>':'<span class="src-pill">待接入</span>')+'<button class="btn mini" onclick="srcFormOpenById(\''+esc(s.id)+'\')">编辑</button>'+(s.testable?'<button class="btn mini" onclick="srcTest(\''+esc(s.id)+'\',this)">测试</button>':'')+'</div></td></tr>'})}
 async function srcNewsPanel(panel){
  panel.innerHTML='<div class="v46-empty">加载资讯与检索来源…</div>';
  try{var n=await srcRegistryRows('news');var s=await srcRegistryRows('search');
@@ -1141,7 +1270,7 @@ async function srcQualityPanel(panel){
  panel.innerHTML='<div class="v46-empty">加载质量与配置…</div>';
  try{var d=await api('/api/admin/sources/quality');var q=d.quality||{};var rows=q.items||[];var cats=q.categories||[];
   var body='<div class="src-kpis"><div><span>来源总数</span><b>'+fmt(q.source_count||0,0)+'</b></div><div><span>日线总数</span><b>'+fmt(q.total_bars||0,0)+'</b></div><div><span>最新日线</span><b style="font-size:14px">'+esc(q.latest_date||'--')+'</b></div><div><span>缺失股票</span><b class="'+(q.missing_codes?'warn':'ok')+'">'+fmt(q.missing_codes||0,0)+'</b></div></div>';
-  body+=v46Section('分类发布状态',v46Table(['分类','总数','已发布'],cats,function(x){return '<tr><td>'+esc(x.category)+'</td><td class="mono">'+fmt(x.total,0)+'</td><td class="mono">'+fmt(x.published,0)+'</td></tr>'}),'schema 8 · 来源目录与用户偏好已落库');
+  body+=v46Section('分类发布状态',v46Table(['分类','总数','已发布'],cats,function(x){return '<tr><td>'+esc(x.category)+'</td><td class="mono">'+fmt(x.total,0)+'</td><td class="mono">'+fmt(x.published,0)+'</td></tr>'}),'schema 9 · 来源目录、健康流水与用户偏好已落库');
   body+=v46Section('日线来源质量',rows.length?v46Table(['来源','K 线数','覆盖股票','最早','最新'],rows,function(x){return '<tr><td class="mono">'+esc(x.source||'未标记')+'</td><td class="mono">'+fmt(x.bars,0)+'</td><td class="mono">'+fmt(x.codes,0)+'</td><td class="mono">'+esc(x.first_date||'--')+'</td><td class="mono">'+esc(x.last_date||'--')+'</td></tr>'}):'<div class="src-empty">暂无日线数据</div>');
   body+=v46Section('质量配置（只读预览）','<div class="src-note"><span class="src-pill warn">P1</span><div><b>质量规则与自动修复</b><span>多源一致性、交易日缺口、异常 OHLC、自动修复在 v4.8.1 开放；首版只暴露覆盖与缺失，不在本页改数据。</span></div></div>');
   panel.innerHTML=body;

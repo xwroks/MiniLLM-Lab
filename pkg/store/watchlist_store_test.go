@@ -51,7 +51,7 @@ func TestWatchlistIsPerUser(t *testing.T) {
 	}
 }
 
-func TestSchemaVersionSeven(t *testing.T) {
+func TestSchemaVersionNine(t *testing.T) {
 	db, err := OpenSQLite(filepath.Join(t.TempDir(), "schema.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestSchemaVersionSeven(t *testing.T) {
 	if err := db.db.QueryRow(`SELECT value FROM meta WHERE key='schema_version'`).Scan(&v); err != nil {
 		t.Fatal(err)
 	}
-	if v != "8" {
+	if v != "9" {
 		t.Fatalf("schema_version=%s", v)
 	}
 	var name string

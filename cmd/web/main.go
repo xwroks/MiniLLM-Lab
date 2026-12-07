@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.8.0"
+const appVersion = "4.9.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -55,6 +55,7 @@ type app struct {
 	adminMu     *sync.Mutex // 管理员变更操作串行化（最后管理员保护）
 	settleMu    *sync.Mutex // 排行榜结算串行化
 	syncState   *syncGate   // 行情同步 single-flight（跨请求共享）
+	healthMu    *sync.Mutex // 来源探活串行化，避免自动/手动检查重叠
 	newsCache   *newsCache  // 新闻缓存（跨请求共享，避免每请求复制失效）
 	userLocks   *sync.Map
 	mgr         *engine.Manager
@@ -200,6 +201,7 @@ func main() {
 	a := &app{
 		mu: &sync.Mutex{}, cfgMu: &sync.RWMutex{}, cfgSaveMu: &sync.Mutex{},
 		metaMu: &sync.Mutex{}, adminMu: &sync.Mutex{}, settleMu: &sync.Mutex{}, syncState: &syncGate{},
+		healthMu:  &sync.Mutex{},
 		newsCache: &newsCache{},
 		userLocks: &sync.Map{},
 		mgr:       mgr, db: db, cfg: &cfg, tokens: tokens,
@@ -219,6 +221,8 @@ func main() {
 	go a.rankSettleLoop(ctx)
 	// 每日 15:30 日线/交易日历落库
 	go a.dataSyncLoop(ctx)
+	// 数据来源自动健康检查（默认关闭，管理端开启后按间隔执行）
+	go a.sourceHealthLoop(ctx)
 	// 启动时后台补一次（不阻塞启动，复用 single-flight 防止与手动/定时同步重叠）
 	go func() { time.Sleep(20 * time.Second); a.startSync() }()
 	// 每日简报推送

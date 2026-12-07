@@ -4,15 +4,18 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"aiguling/pkg/model"
+	"aiguling/pkg/sourcehealth"
 	"aiguling/pkg/store"
 )
 
 // handleAdminSources 管理端「数据与来源」统一入口。
-// 路径：/api/admin/sources/{overview|registry|quotes|runs|entitlements|quality|action}
+// 路径：/api/admin/sources/{overview|registry|quotes|runs|entitlements|quality|health|create|update|delete|test|check-all|health-settings|action}
 func (a *app) handleAdminSources(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/admin/sources/")
 	switch {
@@ -33,6 +36,20 @@ func (a *app) handleAdminSources(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.db.AdminSourceEntitlements())
 	case path == "quality" && r.Method == http.MethodGet:
 		a.srcAdminQuality(w, r)
+	case path == "health" && r.Method == http.MethodGet:
+		a.srcAdminHealthInfo(w, r)
+	case path == "create" && r.Method == http.MethodPost:
+		a.srcAdminSave(w, r, true)
+	case path == "update" && r.Method == http.MethodPost:
+		a.srcAdminSave(w, r, false)
+	case path == "delete" && r.Method == http.MethodPost:
+		a.srcAdminDelete(w, r)
+	case path == "test" && r.Method == http.MethodPost:
+		a.srcAdminTest(w, r)
+	case path == "check-all" && r.Method == http.MethodPost:
+		a.srcAdminCheckAll(w, r)
+	case path == "health-settings" && r.Method == http.MethodPost:
+		a.srcAdminHealthSettings(w, r)
 	case path == "action" && r.Method == http.MethodPost:
 		a.srcAdminAction(w, r)
 	default:
@@ -91,6 +108,326 @@ func (a *app) srcAdminQuality(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+type sourcePayload struct {
+	ID             string  `json:"id"`
+	Category       string  `json:"category"`
+	Name           string  `json:"name"`
+	Provider       string  `json:"provider"`
+	Endpoint       string  `json:"endpoint"`
+	ProbePath      string  `json:"probe_path"`
+	Status         string  `json:"status"`
+	Priority       int     `json:"priority"`
+	Weight         float64 `json:"weight"`
+	QuotaDaily     int     `json:"quota_daily"`
+	QuotaNote      string  `json:"quota_note"`
+	Published      bool    `json:"published"`
+	UserSelectable bool    `json:"user_selectable"`
+}
+
+var sourceIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{2,63}$`)
+
+func (a *app) srcAdminSave(w http.ResponseWriter, r *http.Request, create bool) {
+	var p sourcePayload
+	if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	var before store.DataSource
+	var exists bool
+	if !create {
+		before, exists = a.db.GetDataSource(p.ID)
+		if !exists {
+			writeJSON(w, map[string]any{"error": "来源不存在"})
+			return
+		}
+		if store.IsBuiltinDataSource(before.ID) {
+			// 内置来源的接入身份不可改，避免改动后与实际调用链路不一致。
+			p.ID, p.Category, p.Provider = before.ID, before.Category, before.Provider
+			p.Endpoint, p.ProbePath = before.Endpoint, before.ProbePath
+		} else {
+			// 自定义来源接入后分类不可改，避免绕过 news/search 的用户可选约束。
+			p.Category = before.Category
+		}
+	}
+	if create && strings.TrimSpace(p.ID) == "" {
+		p.ID = fmt.Sprintf("custom-%s-%d", p.Category, time.Now().UnixNano())
+	}
+	if err := normalizeSourcePayload(&p); err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	if p.Published && !sourceCanPublish(before) {
+		if create {
+			writeJSON(w, map[string]any{"error": "新增来源先登记和测试；接入适配器后才能发布"})
+			return
+		}
+		writeJSON(w, map[string]any{"error": "该来源尚未接入调用，不能发布；可先登记和测试"})
+		return
+	}
+	if p.UserSelectable && !p.Published {
+		writeJSON(w, map[string]any{"error": "用户可选来源必须已发布"})
+		return
+	}
+	if p.UserSelectable && p.Category != "news" && p.Category != "search" {
+		writeJSON(w, map[string]any{"error": "仅资讯与检索来源允许用户选择"})
+		return
+	}
+	if p.Published && p.Status != "active" {
+		writeJSON(w, map[string]any{"error": "停用来源不能发布"})
+		return
+	}
+	s := store.DataSource{
+		ID: p.ID, Category: p.Category, Name: p.Name, Provider: p.Provider,
+		Endpoint: p.Endpoint, ProbePath: p.ProbePath, Status: p.Status,
+		Priority: p.Priority, Weight: p.Weight, QuotaDaily: p.QuotaDaily,
+		QuotaNote: p.QuotaNote,
+		Published: boolToInt(p.Published), UserSelectable: boolToInt(p.UserSelectable),
+	}
+	if create {
+		if _, ok := a.db.GetDataSource(s.ID); ok {
+			writeJSON(w, map[string]any{"error": "来源 ID 已存在"})
+			return
+		}
+		if err := a.db.CreateDataSource(s); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+	} else {
+		// 保留原分类与健康状态；UpdateDataSource 只更新可编辑字段。
+		s.Category = before.Category
+		if err := a.db.UpdateDataSource(s); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+	}
+	after, _ := a.db.GetDataSource(s.ID)
+	beforeJSON, _ := json.Marshal(sourceAdminMap(before))
+	afterJSON, _ := json.Marshal(sourceAdminMap(after))
+	action := "更新数据来源"
+	if create {
+		action = "新增数据来源"
+		beforeJSON = []byte(`{}`)
+	}
+	a.auditV46(r, 0, action, "data_source", "warn", "ok", string(beforeJSON), string(afterJSON), action+" "+s.ID)
+	writeJSON(w, map[string]any{"ok": true, "item": sourceAdminMap(after), "created": create})
+}
+
+func normalizeSourcePayload(p *sourcePayload) error {
+	p.ID = strings.TrimSpace(p.ID)
+	p.Category = strings.TrimSpace(p.Category)
+	p.Name = strings.TrimSpace(p.Name)
+	p.Provider = strings.TrimSpace(p.Provider)
+	p.Endpoint = strings.TrimSpace(p.Endpoint)
+	p.ProbePath = strings.TrimSpace(p.ProbePath)
+	p.Status = strings.TrimSpace(p.Status)
+	p.QuotaNote = strings.TrimSpace(p.QuotaNote)
+	switch p.Category {
+	case "market", "news", "search", "llm", "notify":
+	default:
+		return fmt.Errorf("来源分类无效")
+	}
+	if !sourceIDPattern.MatchString(p.ID) {
+		return fmt.Errorf("来源 ID 只允许 3-64 位小写字母、数字、点、下划线或短横线")
+	}
+	if n := utf8.RuneCountInString(p.Name); n < 1 || n > 40 {
+		return fmt.Errorf("来源名称需为 1-40 个字符")
+	}
+	if n := utf8.RuneCountInString(p.Provider); n < 1 || n > 40 {
+		return fmt.Errorf("Provider 需为 1-40 个字符")
+	}
+	if n := utf8.RuneCountInString(p.QuotaNote); n > 200 {
+		return fmt.Errorf("配额说明不能超过 200 字")
+	}
+	if p.Status == "" {
+		p.Status = "active"
+	}
+	if p.Status != "active" && p.Status != "disabled" {
+		return fmt.Errorf("状态只能是 active 或 disabled")
+	}
+	if p.Priority < 0 || p.Priority > 9999 {
+		return fmt.Errorf("优先级需在 0-9999 之间")
+	}
+	if p.Weight <= 0 {
+		p.Weight = 1
+	}
+	if p.Weight > 100 {
+		p.Weight = 100
+	}
+	if p.QuotaDaily < 0 {
+		p.QuotaDaily = 0
+	}
+	if p.QuotaDaily > 10000000 {
+		p.QuotaDaily = 10000000
+	}
+	if p.ProbePath != "" && !strings.HasPrefix(p.ProbePath, "/") {
+		return fmt.Errorf("探活路径必须以 / 开头")
+	}
+	if n := utf8.RuneCountInString(p.ProbePath); n > 200 {
+		return fmt.Errorf("探活路径不能超过 200 字")
+	}
+	if p.Endpoint != "" {
+		if _, err := sourcehealth.BuildURL(p.Endpoint, p.ProbePath); err != nil {
+			return fmt.Errorf("端点校验失败: %w", err)
+		}
+	} else if p.ProbePath != "" {
+		return fmt.Errorf("未配置端点时不能填写探活路径")
+	}
+	return nil
+}
+
+func (a *app) srcAdminDelete(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	id := strings.TrimSpace(req.ID)
+	before, ok := a.db.GetDataSource(id)
+	if !ok {
+		writeJSON(w, map[string]any{"error": "来源不存在"})
+		return
+	}
+	if store.IsBuiltinDataSource(id) {
+		writeJSON(w, map[string]any{"error": "内置来源不可删除，可停用或下架"})
+		return
+	}
+	if before.Published == 1 {
+		writeJSON(w, map[string]any{"error": "请先下架来源再删除"})
+		return
+	}
+	if err := a.db.DeleteDataSource(id); err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	beforeJSON, _ := json.Marshal(sourceAdminMap(before))
+	a.auditV46(r, 0, "删除数据来源", "data_source", "warn", "ok", string(beforeJSON), `{}`, id)
+	writeJSON(w, map[string]any{"ok": true, "id": id})
+}
+
+func (a *app) srcAdminHealthInfo(w http.ResponseWriter, r *http.Request) {
+	auto, interval, lastRun := a.db.SourceHealthSettings()
+	checks := a.db.ListSourceHealthChecks(20)
+	names := map[string]string{}
+	checkable := 0
+	for _, s := range a.db.ListDataSources("", "", false) {
+		names[s.ID] = s.Name
+		if sourceCanTest(s) {
+			checkable++
+		}
+	}
+	items := make([]map[string]any, 0, len(checks))
+	for _, c := range checks {
+		items = append(items, map[string]any{
+			"id": c.ID, "source_id": c.SourceID, "source_name": names[c.SourceID],
+			"trigger_type": c.TriggerType, "health": c.Health, "health_label": healthLabel(c.Health),
+			"status_code": c.StatusCode, "latency_ms": c.LatencyMS, "error": c.Error, "checked_at": c.CheckedAt,
+		})
+	}
+	writeJSON(w, map[string]any{
+		"settings":  map[string]any{"auto": auto, "interval_sec": interval, "last_run": lastRun},
+		"checkable": checkable, "checks": items,
+	})
+}
+
+func (a *app) srcAdminHealthSettings(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Enabled     bool `json:"enabled"`
+		IntervalSec int  `json:"interval_sec"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	if req.IntervalSec < 60 || req.IntervalSec > 86400 {
+		writeJSON(w, map[string]any{"error": "检查间隔需在 60-86400 秒之间"})
+		return
+	}
+	if err := a.db.SetSourceHealthSettings(req.Enabled, req.IntervalSec); err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	if req.Enabled {
+		_ = a.db.MarkSourceHealthRun("") // 下一次循环立即补一次
+	}
+	a.auditV46(r, 0, "更新来源健康检查设置", "data_source", "warn", "ok", "", fmt.Sprintf(`{"auto":%v,"interval_sec":%d}`, req.Enabled, req.IntervalSec), "source_health")
+	writeJSON(w, map[string]any{"ok": true, "enabled": req.Enabled, "interval_sec": req.IntervalSec})
+}
+
+func (a *app) srcAdminTest(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	s, ok := a.db.GetDataSource(req.ID)
+	if !ok {
+		writeJSON(w, map[string]any{"error": "来源不存在"})
+		return
+	}
+	if !sourceCanTest(s) {
+		writeJSON(w, map[string]any{"error": "该来源类型或端点不支持通用探活"})
+		return
+	}
+	res := a.probeSourceSerialized(s, "manual")
+	a.auditV46(r, 0, "测试数据来源", "data_source", "warn", "ok", "", fmt.Sprintf(`{"source_id":%q,"health":%q,"status_code":%d,"latency_ms":%d}`, s.ID, res.Health, res.StatusCode, res.LatencyMS), s.ID)
+	out := map[string]any{
+		"ok": res.OK, "source_id": s.ID, "name": s.Name, "health": res.Health,
+		"health_label": healthLabel(res.Health), "status_code": res.StatusCode,
+		"latency_ms": res.LatencyMS, "error": res.Error, "probed_url": res.ProbedURL, "checked_at": res.CheckedAt,
+	}
+	if res.Error != "" && !res.OK {
+		out["error"] = res.Error
+	}
+	writeJSON(w, out)
+}
+
+func (a *app) srcAdminCheckAll(w http.ResponseWriter, r *http.Request) {
+	results := a.runSourceHealthChecks("manual")
+	okCount := 0
+	for _, x := range results {
+		if x.OK {
+			okCount++
+		}
+	}
+	a.auditV46(r, 0, "批量检查数据来源", "data_source", "warn", "ok", "", fmt.Sprintf(`{"checked":%d,"ok":%d}`, len(results), okCount), "source_health")
+	writeJSON(w, map[string]any{"ok": true, "checked": len(results), "ok_count": okCount, "results": results})
+}
+
+func sourceCanPublish(s store.DataSource) bool {
+	switch s.ID {
+	case "tencent-qfq", "sina-qfq", "sohu-qfq", "eastmoney-qfq",
+		"eastmoney-news", "sina-news", "search-builtin",
+		"llm-platform", "llm-personal",
+		"notify-wechat", "notify-feishu", "notify-email":
+		return true
+	default:
+		return false
+	}
+}
+
+func sourceCanTest(s store.DataSource) bool {
+	if strings.TrimSpace(s.Endpoint) == "" {
+		return false
+	}
+	switch s.Category {
+	case "market", "news", "search":
+		return true
+	default:
+		return false
+	}
+}
+
+func boolToInt(v bool) int {
+	if v {
+		return 1
+	}
+	return 0
+}
+
 func (a *app) srcAdminAction(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Action    string `json:"action"`
@@ -118,9 +455,15 @@ func (a *app) srcAdminAction(w http.ResponseWriter, r *http.Request) {
 		if req.Published != nil {
 			published = *req.Published
 		}
-		if published && before.Category == "search" && before.Provider != "builtin" {
-			writeJSON(w, map[string]any{"error": "该检索 Provider 尚未接入调用，P1 配置密钥后开放"})
-			return
+		if published {
+			if !sourceCanPublish(before) {
+				writeJSON(w, map[string]any{"error": "该来源尚未接入调用，不能发布；可先登记和测试"})
+				return
+			}
+			if before.Status != "active" {
+				writeJSON(w, map[string]any{"error": "停用来源不能发布"})
+				return
+			}
 		}
 		err = a.db.SetDataSourcePublished(id, published)
 	case "priority":
@@ -152,6 +495,10 @@ func (a *app) srcAdminAction(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) syncMarketSourceHealth() {
 	for _, s := range a.mgr.Gateway().SourceSnapshot() {
+		// 网关尚未产生任何成功或失败记录时不写库，避免覆盖通用探活结果。
+		if s.LastOK == "" && s.Failures == 0 && s.ChartFailures == 0 && s.CooldownUntil == "" {
+			continue
+		}
 		health := "unknown"
 		if s.LastOK != "" {
 			health = "ok"
@@ -173,12 +520,13 @@ func (a *app) syncMarketSourceHealth() {
 func sourceAdminMap(s store.DataSource) map[string]any {
 	return map[string]any{
 		"id": s.ID, "category": s.Category, "name": s.Name, "provider": s.Provider,
-		"endpoint": s.Endpoint, "status": s.Status, "health": s.Health,
+		"endpoint": s.Endpoint, "probe_path": s.ProbePath, "status": s.Status, "health": s.Health,
 		"health_label": healthLabel(s.Health), "published": s.Published, "published_bool": s.Published == 1,
 		"user_selectable": s.UserSelectable, "priority": s.Priority, "weight": s.Weight,
 		"quota_daily": s.QuotaDaily, "quota_note": s.QuotaNote, "latency_ms": s.LatencyMS,
 		"last_ok_at": s.LastOKAt, "last_error": s.LastError, "last_checked_at": s.LastCheckedAt,
-		"updated_at": s.UpdatedAt,
+		"updated_at": s.UpdatedAt, "builtin": store.IsBuiltinDataSource(s.ID),
+		"publishable": sourceCanPublish(s), "testable": sourceCanTest(s),
 	}
 }
 

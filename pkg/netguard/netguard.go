@@ -59,13 +59,15 @@ func ValidateEndpoint(raw string) error {
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
 		return fmt.Errorf("不允许访问本机或内网地址")
 	}
-	if ip := net.ParseIP(host); ip != nil && isPrivate(ip) {
+	if ip := net.ParseIP(host); ip != nil && IsPrivateIP(ip) {
 		return fmt.Errorf("不允许访问内网或保留地址")
 	}
 	return nil
 }
 
-func isPrivate(ip net.IP) bool {
+// IsPrivateIP 报告 IP 是否属于回环、内网、链路本地、未指定或 CGNAT 地址。
+// 供探活客户端在 DNS 解析后再次校验，避免域名解析到内网地址绕过字面量检查。
+func IsPrivateIP(ip net.IP) bool {
 	if ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
 		return true
 	}

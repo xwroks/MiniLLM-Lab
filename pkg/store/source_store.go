@@ -3,6 +3,7 @@ package store
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -15,6 +16,7 @@ type DataSource struct {
 	Name           string  `json:"name"`
 	Provider       string  `json:"provider"`
 	Endpoint       string  `json:"endpoint"`
+	ProbePath      string  `json:"probe_path"`
 	Status         string  `json:"status"`
 	Health         string  `json:"health"`
 	Published      int     `json:"published"`
@@ -30,6 +32,32 @@ type DataSource struct {
 	LastCheckedAt  string  `json:"last_checked_at"`
 	CreatedAt      string  `json:"created_at"`
 	UpdatedAt      string  `json:"updated_at"`
+}
+
+// SourceHealthCheck 是一次来源探活的落库记录。
+type SourceHealthCheck struct {
+	ID          int64  `json:"id"`
+	SourceID    string `json:"source_id"`
+	TriggerType string `json:"trigger_type"`
+	Health      string `json:"health"`
+	StatusCode  int    `json:"status_code"`
+	LatencyMS   int    `json:"latency_ms"`
+	Error       string `json:"error"`
+	CheckedAt   string `json:"checked_at"`
+}
+
+// BuiltinDataSourceIDs 返回随程序发布的来源 ID，内置来源不可硬删除。
+func BuiltinDataSourceIDs() map[string]bool {
+	out := map[string]bool{}
+	for _, s := range sourceSeeds() {
+		out[s.ID] = true
+	}
+	return out
+}
+
+// IsBuiltinDataSource 报告来源是否为内置来源。
+func IsBuiltinDataSource(id string) bool {
+	return BuiltinDataSourceIDs()[strings.TrimSpace(id)]
 }
 
 // UserSourcePref 是用户对某一类来源的个人选择。
@@ -118,13 +146,13 @@ func (d *DB) seedDataSources() error {
 
 func scanDataSource(scanner interface{ Scan(...any) error }) (DataSource, error) {
 	var s DataSource
-	err := scanner.Scan(&s.ID, &s.Category, &s.Name, &s.Provider, &s.Endpoint, &s.Status, &s.Health,
+	err := scanner.Scan(&s.ID, &s.Category, &s.Name, &s.Provider, &s.Endpoint, &s.ProbePath, &s.Status, &s.Health,
 		&s.Published, &s.UserSelectable, &s.Priority, &s.Weight, &s.QuotaDaily, &s.QuotaNote,
 		&s.ConfigJSON, &s.LatencyMS, &s.LastOKAt, &s.LastError, &s.LastCheckedAt, &s.CreatedAt, &s.UpdatedAt)
 	return s, err
 }
 
-const dataSourceColumns = `id,category,name,provider,endpoint,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,latency_ms,COALESCE(last_ok_at,''),last_error,COALESCE(last_checked_at,''),created_at,updated_at`
+const dataSourceColumns = `id,category,name,provider,endpoint,probe_path,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,latency_ms,COALESCE(last_ok_at,''),last_error,COALESCE(last_checked_at,''),created_at,updated_at`
 
 // ListDataSources 按分类与关键词查询来源目录。category 为空时返回全部。
 func (d *DB) ListDataSources(category, q string, publishedOnly bool) []DataSource {
@@ -164,6 +192,184 @@ func (d *DB) GetDataSource(id string) (DataSource, bool) {
 		return DataSource{}, false
 	}
 	return s, true
+}
+
+// CreateDataSource 登记一个来源。ID/分类由调用方校验，存储层只做基础兜底。
+func (d *DB) CreateDataSource(s DataSource) error {
+	s.ID = strings.TrimSpace(s.ID)
+	if s.ID == "" {
+		return fmt.Errorf("来源 ID 不能为空")
+	}
+	if s.Status == "" {
+		s.Status = "active"
+	}
+	if s.Health == "" {
+		s.Health = "unknown"
+	}
+	if s.Weight <= 0 {
+		s.Weight = 1
+	}
+	now := nowText()
+	_, err := d.db.Exec(`INSERT INTO data_sources
+		(id,category,name,provider,endpoint,probe_path,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,created_at,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'{}',?,?)`,
+		s.ID, s.Category, s.Name, s.Provider, s.Endpoint, s.ProbePath, s.Status, s.Health,
+		s.Published, s.UserSelectable, s.Priority, s.Weight, s.QuotaDaily, s.QuotaNote, now, now)
+	if err != nil {
+		return fmt.Errorf("创建来源失败: %w", err)
+	}
+	return nil
+}
+
+// UpdateDataSource 更新来源的非健康字段；健康字段由探活单独维护。
+func (d *DB) UpdateDataSource(s DataSource) error {
+	if s.Status == "" {
+		s.Status = "active"
+	}
+	if s.Weight <= 0 {
+		s.Weight = 1
+	}
+	res, err := d.db.Exec(`UPDATE data_sources SET
+		name=?,provider=?,endpoint=?,probe_path=?,status=?,published=?,user_selectable=?,
+		priority=?,weight=?,quota_daily=?,quota_note=?,updated_at=? WHERE id=?`,
+		s.Name, s.Provider, s.Endpoint, s.ProbePath, s.Status, s.Published, s.UserSelectable,
+		s.Priority, s.Weight, s.QuotaDaily, s.QuotaNote, nowText(), strings.TrimSpace(s.ID))
+	if err != nil {
+		return fmt.Errorf("更新来源失败: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return fmt.Errorf("来源不存在")
+	}
+	return nil
+}
+
+// DeleteDataSource 硬删除自定义来源，并清理依赖的个人偏好、健康流水与用量。
+func (d *DB) DeleteDataSource(id string) error {
+	id = strings.TrimSpace(id)
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM user_source_prefs WHERE source_id=?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM source_health_checks WHERE source_id=?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM source_usage_daily WHERE source_id=?`, id); err != nil {
+		return err
+	}
+	res, err := tx.Exec(`DELETE FROM data_sources WHERE id=?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return fmt.Errorf("来源不存在")
+	}
+	return tx.Commit()
+}
+
+// SourceHealthSettings 返回自动探活开关、间隔秒数和最近一次运行时间。
+func (d *DB) SourceHealthSettings() (bool, int, string) {
+	auto := strings.TrimSpace(d.metaValue("source_health_auto", "0"))
+	interval, _ := strconv.Atoi(strings.TrimSpace(d.metaValue("source_health_interval", "300")))
+	if interval < 60 {
+		interval = 60
+	}
+	if interval > 86400 {
+		interval = 86400
+	}
+	return auto == "1", interval, strings.TrimSpace(d.metaValue("source_health_last_run", ""))
+}
+
+// SetSourceHealthSettings 持久化自动探活设置。
+func (d *DB) SetSourceHealthSettings(enabled bool, intervalSec int) error {
+	if intervalSec < 60 {
+		intervalSec = 60
+	}
+	if intervalSec > 86400 {
+		intervalSec = 86400
+	}
+	auto := "0"
+	if enabled {
+		auto = "1"
+	}
+	if err := d.setMetaValue("source_health_auto", auto); err != nil {
+		return err
+	}
+	return d.setMetaValue("source_health_interval", strconv.Itoa(intervalSec))
+}
+
+// MarkSourceHealthRun 记录自动探活最近一次运行时间。
+func (d *DB) MarkSourceHealthRun(at string) error {
+	return d.setMetaValue("source_health_last_run", at)
+}
+
+// AddSourceHealthCheck 写入一条探活流水。
+func (d *DB) AddSourceHealthCheck(c SourceHealthCheck) error {
+	if c.TriggerType == "" {
+		c.TriggerType = "manual"
+	}
+	if c.Health == "" {
+		c.Health = "unknown"
+	}
+	if c.CheckedAt == "" {
+		c.CheckedAt = nowText()
+	}
+	_, err := d.db.Exec(`INSERT INTO source_health_checks
+		(source_id,trigger_type,health,status_code,latency_ms,error,checked_at)
+		VALUES(?,?,?,?,?,?,?)`,
+		strings.TrimSpace(c.SourceID), c.TriggerType, c.Health, c.StatusCode, c.LatencyMS, c.Error, c.CheckedAt)
+	return err
+}
+
+// PruneSourceHealthChecks 只保留最近 max 条流水，防止自动检查长期运行撑大数据库。
+func (d *DB) PruneSourceHealthChecks(max int) error {
+	if max < 100 {
+		max = 100
+	}
+	_, err := d.db.Exec(`DELETE FROM source_health_checks WHERE id NOT IN (
+		SELECT id FROM source_health_checks ORDER BY id DESC LIMIT ?)`, max)
+	return err
+}
+
+// ListSourceHealthChecks 返回最近的探活流水。
+func (d *DB) ListSourceHealthChecks(limit int) []SourceHealthCheck {
+	if limit <= 0 || limit > 200 {
+		limit = 20
+	}
+	rows, err := d.db.Query(`SELECT id,source_id,trigger_type,health,status_code,latency_ms,error,checked_at
+		FROM source_health_checks ORDER BY id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	out := make([]SourceHealthCheck, 0, limit)
+	for rows.Next() {
+		var c SourceHealthCheck
+		if err := rows.Scan(&c.ID, &c.SourceID, &c.TriggerType, &c.Health, &c.StatusCode, &c.LatencyMS, &c.Error, &c.CheckedAt); err == nil {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func (d *DB) metaValue(key, def string) string {
+	var v string
+	if err := d.db.QueryRow(`SELECT value FROM meta WHERE key=?`, key).Scan(&v); err != nil {
+		return def
+	}
+	if strings.TrimSpace(v) == "" {
+		return def
+	}
+	return v
+}
+
+func (d *DB) setMetaValue(key, value string) error {
+	_, err := d.db.Exec(`INSERT INTO meta(key,value) VALUES(?,?)
+		ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
+	return err
 }
 
 func (d *DB) SetDataSourcePublished(id string, published bool) error {

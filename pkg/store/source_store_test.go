@@ -80,3 +80,72 @@ func TestSourceRegistrySeedAndPreferences(t *testing.T) {
 		t.Fatalf("health update=%+v ok=%v", s, ok)
 	}
 }
+
+func TestDataSourceCRUDAndHealthSettings(t *testing.T) {
+	db, err := OpenSQLite(filepath.Join(t.TempDir(), "source_crud.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	custom := DataSource{
+		ID: "qa-source-1", Category: "search", Name: "验收测试源", Provider: "qa",
+		Endpoint: "https://example.com", ProbePath: "/health", Status: "active",
+		Priority: 99, Weight: 1, QuotaDaily: 10, QuotaNote: "测试用",
+	}
+	if err := db.CreateDataSource(custom); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := db.GetDataSource(custom.ID)
+	if !ok || got.Name != custom.Name || got.ProbePath != "/health" || got.Endpoint != custom.Endpoint {
+		t.Fatalf("created=%+v ok=%v", got, ok)
+	}
+	if IsBuiltinDataSource(custom.ID) {
+		t.Fatal("custom source must not be builtin")
+	}
+	got.Name = "验收测试源-已改"
+	got.Priority = 7
+	got.Published = 1
+	got.UserSelectable = 1
+	if err := db.UpdateDataSource(got); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = db.GetDataSource(custom.ID)
+	if got.Name != "验收测试源-已改" || got.Priority != 7 || got.Published != 1 || got.UserSelectable != 1 {
+		t.Fatalf("updated=%+v", got)
+	}
+
+	if enabled, interval, last := db.SourceHealthSettings(); enabled || interval != 300 || last != "" {
+		t.Fatalf("default health settings enabled=%v interval=%d last=%q", enabled, interval, last)
+	}
+	if err := db.SetSourceHealthSettings(true, 600); err != nil {
+		t.Fatal(err)
+	}
+	if enabled, interval, _ := db.SourceHealthSettings(); !enabled || interval != 600 {
+		t.Fatalf("health settings enabled=%v interval=%d", enabled, interval)
+	}
+	if err := db.MarkSourceHealthRun("2026-12-07 19:00:00"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, last := db.SourceHealthSettings(); last != "2026-12-07 19:00:00" {
+		t.Fatalf("last run=%q", last)
+	}
+	if err := db.AddSourceHealthCheck(SourceHealthCheck{
+		SourceID: custom.ID, TriggerType: "manual", Health: "ok", StatusCode: 200, LatencyMS: 12,
+		CheckedAt: "2026-12-07 19:00:00",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if checks := db.ListSourceHealthChecks(5); len(checks) != 1 || checks[0].SourceID != custom.ID || checks[0].Health != "ok" {
+		t.Fatalf("checks=%+v", checks)
+	}
+	if err := db.DeleteDataSource(custom.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := db.GetDataSource(custom.ID); ok {
+		t.Fatal("custom source should be deleted")
+	}
+	if checks := db.ListSourceHealthChecks(5); len(checks) != 0 {
+		t.Fatalf("health checks should be removed: %+v", checks)
+	}
+}
