@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.3.5"
+const appVersion = "4.3.6"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -318,7 +318,7 @@ func main() {
 	log.Printf("AI股灵 v%s 玩家端 → %s://%s", appVersion, scheme, playerAddr)
 	log.Printf("AI股灵 v%s 管理端 → %s://%s/admin", appVersion, scheme, adminAddr)
 	log.Printf("资金上限：%.0f元 | 持仓约束：%d-%d只 | 候选池：%d只 | 会员：%d人 | LLM：%v",
-		cfg.EffectiveGame().MaxCapital, cfg.EffectiveGame().MinPositions, cfg.EffectiveGame().MaxPositions, len(a.effectivePool()), db.CountUsers(), cfg.LLM.Enabled)
+		cfg.EffectiveGame().MaxCapital, cfg.EffectiveGame().MinPositions, cfg.EffectiveGame().MaxPositions, len(a.effectivePool()), db.CountMembers(), cfg.LLM.Enabled)
 	playerSrv := newHTTPServer(playerAddr)
 	playerSrv.Handler = playerMux
 	adminSrv := newHTTPServer(adminAddr)
@@ -450,7 +450,7 @@ func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 // loadAutoLoops 启动时预加载所有 AI 自主用户。
 // RunningLoops 只包含已加载的引擎，若不预热，无人访问网页时自动循环看不到任何用户。
 func (a *app) loadAutoLoops() {
-	for _, u := range a.db.ListUsers() {
+	for _, u := range a.db.ListMembers() {
 		if u.Status != "active" || u.Role == "admin" {
 			continue
 		}
@@ -539,7 +539,7 @@ func (a *app) handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	if mu := a.config().EffectiveGame().MaxUsers; mu > 0 && a.db.CountUsers() >= mu {
+	if mu := a.config().EffectiveGame().MaxUsers; mu > 0 && a.db.CountMembers() >= mu {
 		writeJSON(w, map[string]any{"error": "注册人数已达上限"})
 		return
 	}

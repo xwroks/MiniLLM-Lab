@@ -782,10 +782,20 @@ func (d *DB) scanUser(row rowScanner) (*model.User, error) {
 	return u, nil
 }
 
-// ListUsers 全部会员
+// ListUsers 全部账号（含管理员），仅用于登录、管理员保护和初始化。
 func (d *DB) ListUsers() []model.User {
-	rows, err := d.db.Query(`SELECT id,username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at,last_login_at
+	return d.listUsers(`SELECT id,username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at,last_login_at
 		FROM users ORDER BY id`)
+}
+
+// ListMembers 游戏会员（不含管理员），用于玩家可见数据与游戏调度。
+func (d *DB) ListMembers() []model.User {
+	return d.listUsers(`SELECT id,username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at,last_login_at
+		FROM users WHERE COALESCE(role,'') <> 'admin' ORDER BY id`)
+}
+
+func (d *DB) listUsers(query string) []model.User {
+	rows, err := d.db.Query(query)
 	if err != nil {
 		return nil
 	}
@@ -833,10 +843,17 @@ func (d *DB) LoadAllAudit(n int) []model.AuditLog {
 	return list
 }
 
-// CountUsers 会员数
+// CountUsers 全部账号数（含管理员），用于初始化和最后管理员保护。
 func (d *DB) CountUsers() int {
 	var n int
 	_ = d.db.QueryRow(`SELECT COUNT(1) FROM users`).Scan(&n)
+	return n
+}
+
+// CountMembers 游戏会员数（不含管理员），用于注册上限和玩家可见统计。
+func (d *DB) CountMembers() int {
+	var n int
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM users WHERE COALESCE(role,'') <> 'admin'`).Scan(&n)
 	return n
 }
 
@@ -979,7 +996,7 @@ func (d *DB) LoadRankings(date string, limit int) []model.RankRow {
 	}
 	rows, err := d.db.Query(`SELECT r.date,r.user_id,COALESCE(u.nickname,u.username),COALESCE(u.avatar,''),r.equity,r.prev_equity,r.net_flow,r.day_pnl,r.day_return,r.trades_count,r.rank,r.abnormal
 		FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
-		WHERE r.date=? ORDER BY r.rank LIMIT ?`, date, limit)
+		WHERE r.date=? AND COALESCE(u.role,'') <> 'admin' ORDER BY r.rank LIMIT ?`, date, limit)
 	if err != nil {
 		return nil
 	}
@@ -1012,7 +1029,7 @@ func (d *DB) LoadUserRank(date string, uid int64) *model.RankRow {
 // LatestRankDate 最近有榜单的日期
 func (d *DB) LatestRankDate() string {
 	var date string
-	_ = d.db.QueryRow(`SELECT date FROM daily_rankings ORDER BY date DESC LIMIT 1`).Scan(&date)
+	_ = d.db.QueryRow(`SELECT r.date FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id WHERE COALESCE(u.role,'') <> 'admin' ORDER BY r.date DESC LIMIT 1`).Scan(&date)
 	return date
 }
 

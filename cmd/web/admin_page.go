@@ -111,7 +111,7 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 
     <section class="view on" id="view-overview">
       <div class="grid">
-        <div class="card kpi a"><div class="k">注册用户</div><div class="v" id="kUsers">--</div><div class="s">全部会员</div></div>
+        <div class="card kpi a"><div class="k">注册会员</div><div class="v" id="kUsers">--</div><div class="s">不含管理员</div></div>
         <div class="card kpi b"><div class="k">交易日历</div><div class="v" id="kCalendar">--</div><div class="s">已落库交易日</div></div>
         <div class="card kpi c"><div class="k">公司行为</div><div class="v" id="kActions">--</div><div class="s">分红 / 送转</div></div>
         <div class="card kpi d"><div class="k">服务版本</div><div class="v" id="kVersion" style="font-size:19px">--</div><div class="s" id="kQuote">行情源检查中</div></div>

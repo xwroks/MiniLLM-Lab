@@ -1,4 +1,4 @@
-# AI股灵 v4.3.5 · 投资达人
+# AI股灵 v4.3.6 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -47,11 +47,12 @@ scripts\start.bat
 - [v4.3.3 账号登录锁定报告](docs/V4.3.3_LOGIN_LOCKOUT_REPORT.md)
 - [v4.3.4 账号资料与密码审计报告](docs/V4.3.4_ACCOUNT_AUDIT_REPORT.md)
 - [v4.3.5 管理员退出游戏数据报告](docs/V4.3.5_ADMIN_EXCLUSION_REPORT.md)
+- [v4.3.6 管理员全站不可见报告](docs/V4.3.6_ADMIN_INVISIBLE_REPORT.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.3.5.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.3.6.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -59,6 +60,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.3.5.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.3.6（管理员全站不可见：玩家可见排行榜、统计、用户列表均排除 admin，注册上限与榜单读取按会员口径；管理员只能管理，不进入任何游戏数据）
 
 v4.3.5（管理员退出游戏：清除 admin 全部账户/持仓/交易/排行榜/自动交易等游戏数据；排行榜结算与自动调度跳过管理员；管理员账号仅保留登录与管理权限）
 
@@ -89,3 +92,4 @@ v3.2.0（AI 决策三模式模块重构：统一执行链路、建议预览确�
 v3.1.0（AI 决策中心模块：三模式 tab、各自 AI 建议/决策流水、两列布局、摘要圆角容器）
 
 v3.0.0（架构与内核升级：多租户 + 决策主体 + 排行榜）
+

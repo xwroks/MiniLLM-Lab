@@ -35,7 +35,7 @@ func (e *Engine) Settle(date string) ([]model.RankRow, error) {
 	if date == "" {
 		date = Today()
 	}
-	users := e.db.ListUsers()
+	users := e.db.ListMembers()
 	var rows []model.RankRow
 
 	for _, u := range users {

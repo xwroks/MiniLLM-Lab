@@ -348,7 +348,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "GET" {
-		users := a.db.ListUsers()
+		users := a.db.ListMembers()
 		out := make([]map[string]any, 0, len(users))
 		for _, u := range users {
 			cash, equity, pos := a.db.AccountSnapshot(u.ID)
@@ -954,7 +954,7 @@ func (a *app) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{
-		"ok": true, "users": a.db.CountUsers(), "actions": a.db.CountCorporateActions(),
+		"ok": true, "users": a.db.CountMembers(), "actions": a.db.CountCorporateActions(),
 		"calendar": a.db.CountCalendar(), "date": time.Now().Format("2006-01-02"),
 	})
 }
