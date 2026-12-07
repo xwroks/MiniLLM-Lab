@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.4.1"
+const appVersion = "4.4.2"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -162,6 +162,9 @@ func main() {
 	mgr := engine.New(cfg, cache, db)
 	if err := mgr.EnsureAdmin(cfg.Auth.Username, cfg.Auth.Password); err != nil {
 		log.Fatalf("初始化管理员失败: %v", err)
+	}
+	if err := db.PurgeAdminGameData(); err != nil {
+		log.Printf("[隔离] 清理管理员游戏业务数据失败: %v", err)
 	}
 	// 账号密码以 SQLite 的加盐哈希为准，配置文件不再保留明文口令。
 	scrubbed := false

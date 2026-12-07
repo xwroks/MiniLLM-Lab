@@ -312,13 +312,27 @@ func (u *UserStore) ClearTrades() error {
 	return err
 }
 
-// Reset 清空该用户全部业务数据（保留账号）
+// Reset 清空该用户全部业务数据（保留账号），并按净投入本金恢复初始资金
 func (u *UserStore) Reset() error {
 	tx, err := u.db.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if err := u.clearBusinessDataTx(tx, true); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// clearBusinessDataTx 删除该用户全部游戏业务数据。restoreCapital 为 true 时，
+// 按 invested_capital（净投入本金）重建账户，避免重置后资金归零。
+func (u *UserStore) clearBusinessDataTx(tx *sql.Tx, restoreCapital bool) error {
+	var capital float64
+	err := tx.QueryRow(`SELECT COALESCE(invested_capital,0) FROM accounts WHERE user_id=?`, u.uid).Scan(&capital)
+	if err != nil && err != sql.ErrNoRows {
+		return err
+	}
 	for _, q := range []string{
 		`DELETE FROM positions WHERE user_id=?`,
 		`DELETE FROM trades WHERE user_id=?`,
@@ -336,10 +350,66 @@ func (u *UserStore) Reset() error {
 		`DELETE FROM daily_rankings WHERE user_id=?`,
 		`DELETE FROM corporate_applied WHERE user_id=?`,
 		`DELETE FROM notify_logs WHERE user_id=?`,
+		`DELETE FROM system_logs WHERE user_id=?`,
+		`DELETE FROM evolve_logs WHERE user_id=?`,
 		`DELETE FROM user_llm WHERE user_id=?`,
 		`DELETE FROM accounts WHERE user_id=?`,
 	} {
 		if _, err := tx.Exec(q, u.uid); err != nil {
+			return err
+		}
+	}
+	if restoreCapital && capital > 0 {
+		now := time.Now().Format(time.RFC3339)
+		if _, err := tx.Exec(
+			`INSERT INTO accounts(user_id,cash,total_cost,invested_capital,initial_capital,created_at,updated_at)
+			 VALUES(?,?,0,?,?,?,?)`,
+			u.uid, capital, capital, capital, now, now,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// PurgeAdminGameData 清除所有管理员账号的游戏业务数据。
+// 管理员只用于管理端，不参与交易、排行榜和统计；审计日志保留。
+func (d *DB) PurgeAdminGameData() error {
+	rows, err := d.db.Query(`SELECT id FROM users WHERE COALESCE(role,'')='admin'`)
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	if len(ids) == 0 {
+		return nil
+	}
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range ids {
+		u := &UserStore{db: d, uid: id}
+		if err := u.clearBusinessDataTx(tx, false); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM user_watchlist WHERE user_id=?`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE users SET watchlist_initialized=0 WHERE id=?`, id); err != nil {
 			return err
 		}
 	}
