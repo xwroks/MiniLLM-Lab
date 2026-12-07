@@ -1,4 +1,4 @@
-# AI股灵 v4.3.7 · 投资达人
+# AI股灵 v4.3.8 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -49,11 +49,12 @@ scripts\start.bat
 - [v4.3.5 管理员退出游戏数据报告](docs/V4.3.5_ADMIN_EXCLUSION_REPORT.md)
 - [v4.3.6 管理员全站不可见报告](docs/V4.3.6_ADMIN_INVISIBLE_REPORT.md)
 - [v4.3.7 管理端状态页修复报告](docs/V4.3.7_ADMIN_STATUS_FIX_REPORT.md)
+- [v4.3.8 管理端导航图标优化报告](docs/V4.3.8_ADMIN_NAV_ICONS_REPORT.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.3.7.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.3.8.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -61,6 +62,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.3.7.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.3.8（管理端导航图标：运营概览/用户管理/结算与同步/系统与配置改用语义化线性 SVG 图标，统一 18px 尺寸与当前色，提升可读性与功能辨识度）
 
 v4.3.7（管理端状态页修复：管理端认证请求提供共享行情网关但继续不创建游戏引擎/账户，修复管理员登录后刷新 `/api/admin/status` 空指针崩溃；新增管理守卫回归测试）
 
@@ -95,5 +98,6 @@ v3.2.0（AI 决策三模式模块重构：统一执行链路、建议预览确�
 v3.1.0（AI 决策中心模块：三模式 tab、各自 AI 建议/决策流水、两列布局、摘要圆角容器）
 
 v3.0.0（架构与内核升级：多租户 + 决策主体 + 排行榜）
+
 
 

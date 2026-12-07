@@ -43,7 +43,7 @@ label{display:block;color:#b9cbe0;font-size:12px;margin:13px 0 7px}
 .side .tag{color:var(--acc);font:9px var(--mono);letter-spacing:.14em;margin:0 9px 18px}
 .nav{display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:9px;color:#9fb6cd;font-size:13px;border:1px solid transparent}
 .nav:hover{background:#10263a;color:#e5f4ff}.nav.on{background:#11352f;border-color:#246157;color:#8cf3d9}
-.nav .ico{width:18px;text-align:center;color:var(--acc)}.side .spacer{flex:1}
+.nav .ico{width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:var(--acc)}.nav .ico svg{width:18px;height:18px;display:block}.side .spacer{flex:1}
 .side .meta{color:#5d7891;font:10px var(--mono);line-height:1.8;padding:9px}
 .main{padding:26px 30px;max-width:1400px;width:100%}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:24px}
@@ -95,10 +95,10 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
   <aside class="side">
     <div class="brand"><div class="mark">灵</div><h1>AI股灵</h1></div>
     <div class="tag">ADMIN / OPERATIONS</div>
-    <div class="nav on" data-view="overview" onclick="showView('overview')"><span class="ico">◈</span>运营概览</div>
-    <div class="nav" data-view="users" onclick="showView('users')"><span class="ico">◉</span>用户管理</div>
-    <div class="nav" data-view="operations" onclick="showView('operations')"><span class="ico">⚙</span>结算与同步</div>
-    <div class="nav" data-view="system" onclick="showView('system')"><span class="ico">⌁</span>系统与配置</div>
+    <div class="nav on" data-view="overview" onclick="showView('overview')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span>运营概览</div>
+    <div class="nav" data-view="users" onclick="showView('users')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.4-3.6 2.6-5.6 5.5-5.6s5.1 2 5.5 5.6"/><path d="M16.5 5.4a2.8 2.8 0 0 1 0 5.2"/><path d="M17.5 14.4c2.1.5 3.4 2.4 3.7 5.1"/></svg></span>用户管理</div>
+    <div class="nav" data-view="operations" onclick="showView('operations')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-5V2"/><path d="M20 7a8 8 0 0 0-14.9 2.5"/><path d="M4 17h5v5"/><path d="M4 17a8 8 0 0 0 14.9-2.5"/></svg></span>结算与同步</div>
+    <div class="nav" data-view="system" onclick="showView('system')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><circle cx="9" cy="6" r="2"/><path d="M4 12h16"/><circle cx="15" cy="12" r="2"/><path d="M4 18h16"/><circle cx="11" cy="18" r="2"/></svg></span>系统与配置</div>
     <div class="spacer"></div>
     <div class="meta">管理端 v{{VERSION}}<br>独立会话 · 独立权限</div>
     <button class="btn danger" onclick="logout()">退出管理端</button>
