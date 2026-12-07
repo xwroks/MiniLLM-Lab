@@ -474,7 +474,7 @@ var V46_TABS={
  ai:[{id:'legacy',label:'AI 总览'},{id:'failure',label:'失败与回退'},{id:'runs',label:'运行流水'},{id:'decisions',label:'决策审计'},{id:'effect',label:'决策效果'}],
  rankings:[{id:'legacy',label:'榜单总览'},{id:'review',label:'异常复核'},{id:'settles',label:'结算记录'}],
  operations:[{id:'legacy',label:'结算与同步'},{id:'jobs',label:'任务中心'},{id:'backups',label:'备份管理'},{id:'notify',label:'通知测试'}],
- audit:[{id:'legacy',label:'审计总览'},{id:'auditv2',label:'审计检索 2.0'},{id:'logs',label:'系统日志'}],
+ audit:[{id:'legacy',label:'审计总览'},{id:'auditv2',label:'审计检索'},{id:'logs',label:'系统日志'}],
  system:[{id:'legacy',label:'系统状态'},{id:'versions',label:'配置版本'},{id:'alerts',label:'告警处置'}]
 };
 var v46State={user:null,auditPage:1,logsPage:1,rankDate:'',auditRows:[]};

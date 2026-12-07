@@ -61,11 +61,12 @@ scripts\start.bat
 - [v4.6.2 管理端滚动条样式修复报告](docs/V4.6.2_SCROLLBAR_FIX.md)
 - [v4.6.3 管理端长文本单元格截断修复报告](docs/V4.6.3_CELL_TRUNCATION_FIX.md)
 - [v4.6.4 省略符调整报告](docs/V4.6.4_ELLIPSIS_TWEAK.md)
+- [v4.6.5 审计检索标签调整报告](docs/V4.6.5_AUDIT_TAB_LABEL.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.6.4.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.6.5.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -73,6 +74,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.6.4.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.6.5（审计检索标签：管理端审计中心二级 Tab 由“审计检索 2.0”改为“审计检索”）
 
 v4.6.4（省略符调整：AI 轨迹长文本截断符由 `......` 改为 `...`，完整原文仍保留在悬停提示中）
 
