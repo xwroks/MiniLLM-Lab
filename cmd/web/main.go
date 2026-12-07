@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.3.6"
+const appVersion = "4.3.7"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -717,10 +717,10 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 		c.uid = uid
 		c.username = u.Username
 		c.mu = a.userLock(uid)
-		// 管理端请求只做管理操作；不创建游戏引擎/账户，避免管理员产生游戏数据。
+		// 行情网关是全局共享对象，管理端状态页也要用；但管理端不创建游戏引擎/账户。
+		c.cache = a.mgr.Gateway()
 		if !adminOnly {
 			c.l = a.mgr.For(uid)
-			c.cache = a.mgr.Gateway()
 			c.store = a.db.User(uid)
 			c.acct = c.l.Account()
 			c.trades, _ = c.store.LoadTrades()

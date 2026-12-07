@@ -1,16 +1,16 @@
-# AI股灵 v4.3.6 部署说明（Windows · 无 Docker）
+# AI股灵 v4.3.7 部署说明（Windows · 无 Docker）
 
 ## 1. 环境要求
 
 - Windows 10/11 x64
-- 无需安装 Go / 数据库；发行包自带 `bin\web2_v4.3.6.exe` 与内嵌 SQLite
+- 无需安装 Go / 数据库；发行包自带 `bin\web2_v4.3.7.exe` 与内嵌 SQLite
 - 可访问外网（腾讯/新浪/搜狐/东方财富行情，东方财富/新浪资讯）
 
 ## 2. 目录结构
 
 ```
 aiguling/
-├─ bin/web2_v4.3.6.exe          # 主程序（11MB，-s -w 构建）
+├─ bin/web2_v4.3.7.exe          # 主程序（11MB，-s -w 构建）
 ├─ config.json           # 运行配置（账号、资金、LLM、榜单）
 ├─ data/                 # 自动生成：SQLite、令牌密钥、日志
 ├─ scripts/              # start/stop/restart/build 脚本
@@ -37,7 +37,7 @@ scripts\start.bat
 ```powershell
 $env:AIGULING_PORT="9000"          # 玩家端
 $env:AIGULING_ADMIN_PORT="9001"    # 管理端
-.\bin\web2_v4.3.6.exe
+.\bin\web2_v4.3.7.exe
 ```
 
 两个端口必须不同。默认仅监听 `127.0.0.1`，不对外网开放；如需局域网访问，显式设置 `$env:AIGULING_BIND="0.0.0.0"`（管理端也可单独设置 `AIGULING_ADMIN_BIND`），并自行配置防火墙与 HTTPS 反向代理。若管理端通过反向代理映射到其他公开地址，可设置 `AIGULING_ADMIN_PUBLIC_URL`，玩家端口跳转时使用该地址。
@@ -59,7 +59,7 @@ scripts\start.bat
 ```powershell
 $env:GOPROXY="https://goproxy.cn,direct"
 $env:GOTOOLCHAIN="local"
-go build -ldflags "-s -w" -o bin\web2_v4.3.6.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.3.7.exe .\cmd\web
 ```
 
 > 必须带 `-ldflags "-s -w"`：产物约 11MB。不加时约 16.7MB，可能被本机安全策略判为可疑并在构建后删除。本项目不做混淆/加壳，避免杀软误报。
@@ -113,5 +113,6 @@ Invoke-RestMethod -Method Post -WebSession $s http://localhost:8900/api/admin/sy
 - **页面能开但数据为空**：检查 `data/web.err.log`；行情源被限流时等待 1–2 分钟或手动触发 `/api/admin/sync`。
 - **登录态重启后失效**：确认 `data/token.key` 存在且未被删除。
 - **端口占用**：`netstat -ano | findstr ":8899 :8900"`，先运行 `scripts\stop.bat`；或改 `AIGULING_PORT` / `AIGULING_ADMIN_PORT`。
-- **杀软拦截**：将 `bin\web2_v4.3.6.exe` 加入信任；不要使用加壳版本。
+- **杀软拦截**：将 `bin\web2_v4.3.7.exe` 加入信任；不要使用加壳版本。
+
 
