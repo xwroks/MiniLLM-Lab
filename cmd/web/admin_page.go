@@ -131,6 +131,9 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .sys-cfg-field.wide{grid-column:1/-1}
 .sys-cfg-field label{display:block;color:#9fb6cd;font-size:10px;margin:0 0 5px;line-height:1.4}
 .sys-cfg-field .input{width:100%;padding:8px 9px;font-size:11px;border-radius:8px}
+.sys-cfg-field .sys-cfg-num{position:relative}
+.sys-cfg-field .sys-cfg-num .input{padding-right:36px;appearance:textfield;-moz-appearance:textfield}
+.sys-cfg-field .sys-cfg-num .input::-webkit-inner-spin-button,.sys-cfg-field .sys-cfg-num .input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sys-cfg-field textarea.input{resize:vertical;min-height:52px;line-height:1.6}
 .sys-cfg-field .hint{margin-top:3px;font-size:9px}
 .sys-cfg-check{display:flex!important;align-items:center;gap:7px;color:#cfe6f8!important;font-size:11px!important;margin:0!important;padding:7px 0;cursor:pointer}
@@ -529,7 +532,7 @@ async function resetUserData(){var u=state.editing;if(!u)return;if(!confirm('确
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeUserDrawer()});
 async function loadAudit(){try{var rows=await api('/api/admin/audit');if(!rows||!rows.length){$('auditList').innerHTML='<div class="empty">暂无记录</div>';return}$('auditList').innerHTML=rows.slice(0,12).map(function(a){var t=(a.created_at||'').replace('T',' ').slice(0,19);return '<div class="audit-item"><time>'+esc(t)+'</time><div><b>'+esc(a.action||'')+'</b> · '+esc(a.detail||'')+' <span class="code">'+esc(a.user||'')+'</span></div></div>'}).join('')}catch(e){$('auditList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 async function loadStatus(){if($('sysChecks'))sysLoadOverview()}
-function stepNumber(id,delta){var el=$(id);if(!el)return;var v=parseInt(el.value,10);if(isNaN(v))v=parseInt(el.min,10)||0;var min=parseInt(el.min,10),max=parseInt(el.max,10);v+=delta;if(!isNaN(min))v=Math.max(min,v);if(!isNaN(max))v=Math.min(max,v);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
+function stepNumber(id,delta){var el=$(id);if(!el)return;var step=parseFloat(el.step)||1,txt=String(step),dec=txt.indexOf('.')>=0?txt.split('.')[1].length:0,v=parseFloat(el.value);if(isNaN(v))v=parseFloat(el.min)||0;var min=parseFloat(el.min),max=parseFloat(el.max);v=v+delta*step;v=Math.round(v*Math.pow(10,dec))/Math.pow(10,dec);if(!isNaN(min))v=Math.max(min,v);if(!isNaN(max))v=Math.min(max,v);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
 async function loadConfig(){if($('sysCfgForm'))sysCfgLoad()}
 async function runSettle(){if(!confirm('确认结算今日榜单？'))return;var b=$('settleBtn');b.disabled=true;b.innerText='结算中…';setMsg('settleMsg','正在结算…',false);try{var r=await api('/api/admin/settle',{method:'POST'});setMsg('settleMsg','结算完成：'+(r.settled==null?'--':r.settled)+' 人',false);toast('结算完成');await loadStats()}catch(e){setMsg('settleMsg',e.message,true)}finally{b.disabled=false;b.innerText='立即结算今日榜单'}}
 async function runSync(){if(!confirm('确认同步行情、交易日历与公司行为？'))return;var b=$('syncBtn');b.disabled=true;b.innerText='同步中…';setMsg('syncMsg','同步进行中，可能需要较长时间…',false);try{var r=await api('/api/admin/sync',{method:'POST'});setMsg('syncMsg',r.pending?'同步仍在后台进行':('完成：'+r.codes+' 支 / '+r.bars+' 根 / 公司行为 '+r.actions),false);toast('同步完成')}catch(e){setMsg('syncMsg',e.message,true)}finally{b.disabled=false;b.innerText='开始同步'}}
@@ -904,6 +907,7 @@ function sysCfgField(f,val){
  if(f.t==='list')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><textarea class="input" id="'+id+'" rows="2">'+esc((val||[]).join(', '))+'</textarea>'+hint+'</div>';
  var type=f.t==='pass'?'password':(f.t==='time'?'time':(f.t==='num'?'number':'text'));
  var attrs=f.t==='num'?(' step="'+(f.step||1)+'"'+(f.min!==undefined?' min="'+f.min+'"':'')+(f.max!==undefined?' max="'+f.max+'"':'')):'';
+ if(f.t==='num')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><div class="sys-cfg-num"><input class="input" id="'+id+'" type="number" value="'+esc(val==null?'':val)+'"'+attrs+'><div class="number-stepper"><button type="button" onclick="stepNumber(\''+id+'\',1)" aria-label="增加">▲</button><button type="button" onclick="stepNumber(\''+id+'\',-1)" aria-label="减少">▼</button></div></div>'+hint+'</div>';
  return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><input class="input" id="'+id+'" type="'+type+'" value="'+esc(val==null?'':val)+'"'+attrs+'>'+hint+'</div>';
 }
 function sysCfgSummary(c){

@@ -1,4 +1,4 @@
-# AI股灵 v4.7.1 · 投资达人
+# AI股灵 v4.7.2 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -66,11 +66,12 @@ scripts\start.bat
 - [v4.6.6 数字步进器样式修复报告](docs/V4.6.6_NUMBER_STEPPER_FIX.md)
 - [v4.7.0 系统与配置模块交付报告](docs/V4.7.0_SYSTEM_CONFIG.md)
 - [v4.7.1 配置中心输入框对齐修复](docs/V4.7.1_CONFIG_ALIGNMENT.md)
+- [v4.7.2 配置中心数字输入框样式统一](docs/V4.7.2_CONFIG_NUMBER_STYLE.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.7.1.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.7.2.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -78,6 +79,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.7.1.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.7.2（配置中心数字输入框样式统一：隐藏原生浅灰步进器，35 个数字输入框统一为深色双按钮步进器，支持整数、小数与步长）
 
 v4.7.1（配置中心输入框对齐修复：隔离与全局 `.full` 的类名冲突，所有文本、数字、下拉、时间、密码控件严格贴合网格左右边界）
 
