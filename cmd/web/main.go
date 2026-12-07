@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.4.2"
+const appVersion = "4.4.3"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -282,7 +282,7 @@ func main() {
 
 	port := os.Getenv("AIGULING_PORT")
 	if port == "" {
-		port = "8899"
+		port = "8800"
 	}
 	adminPort := os.Getenv("AIGULING_ADMIN_PORT")
 	if adminPort == "" {

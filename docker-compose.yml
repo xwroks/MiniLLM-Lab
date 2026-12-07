@@ -6,16 +6,16 @@ services:
     image: aiguling:latest
     container_name: aiguling
     ports:
-      - "8899:8899"
+      - "8800:8800"
     volumes:
       - ./data:/app/data
     environment:
       - TZ=Asia/Shanghai
-      # 可选：覆盖监听端口（默认8899）
-      - AIGULING_PORT=8899
+      # 可选：覆盖监听端口（默认8800）
+      - AIGULING_PORT=8800
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8899/api/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8800/api/health"]
       interval: 60s
       timeout: 5s
       start_period: 15s
