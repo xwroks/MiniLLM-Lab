@@ -59,11 +59,12 @@ scripts\start.bat
 - [v4.6.0 管理端全域观测、审计与受控干预报告](docs/V4.6.0_ADMIN_FULL_REPORT.md)
 - [v4.6.1 回归全面审计与修复报告](docs/V4.6.1_REGRESSION_AUDIT.md)
 - [v4.6.2 管理端滚动条样式修复报告](docs/V4.6.2_SCROLLBAR_FIX.md)
+- [v4.6.3 管理端长文本单元格截断修复报告](docs/V4.6.3_CELL_TRUNCATION_FIX.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.6.2.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.6.3.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -71,6 +72,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.6.2.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.6.3（管理端长文本截断：AI 轨迹的“回退/摘要”超过 60 个显示单位时截断并以 `......` 结束，完整原文保留在悬停提示中，修复表格被长错误信息撑宽）
 
 v4.6.2（管理端滚动条样式：表格与抽屉横向/纵向滚动条统一为深色胶囊样式，修复长文本溢出时出现系统浅色滚动条的问题）
 
