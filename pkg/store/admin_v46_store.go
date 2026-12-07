@@ -1,0 +1,656 @@
+package store
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+// ---- v4.6 管理端只读查询 ----
+
+func normPage(page, size int) (int, int) {
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = 20
+	}
+	if size > 200 {
+		size = 200
+	}
+	return page, size
+}
+
+func likeArg(q string) string { return "%" + strings.TrimSpace(q) + "%" }
+
+// AdminUserListV46 服务端分页的用户列表，替代前端全量加载。
+func (d *DB) AdminUserListV46(q, status, mode, risk, sortBy, order string, page, size int) map[string]any {
+	page, size = normPage(page, size)
+	where := []string{"u.role='member'"}
+	args := []any{}
+	if q = strings.TrimSpace(q); q != "" {
+		where = append(where, "(u.username LIKE ? OR u.nickname LIKE ? OR CAST(u.id AS TEXT)=?)")
+		args = append(args, likeArg(q), likeArg(q), q)
+	}
+	if status != "" && status != "all" {
+		where = append(where, "u.status=?")
+		args = append(args, status)
+	}
+	if mode != "" && mode != "all" {
+		where = append(where, "COALESCE(l.mode,'manual')=?")
+		args = append(args, mode)
+	}
+	if risk != "" && risk != "all" {
+		where = append(where, "u.risk_level=?")
+		args = append(args, risk)
+	}
+	whereSQL := " WHERE " + strings.Join(where, " AND ")
+	orderSQL := "u.id"
+	switch sortBy {
+	case "username":
+		orderSQL = "u.username"
+	case "created_at":
+		orderSQL = "u.created_at"
+	case "last_login_at":
+		orderSQL = "COALESCE(u.last_login_at,'')"
+	case "cash":
+		orderSQL = "COALESCE(a.cash,0)"
+	case "equity":
+		orderSQL = "COALESCE(a.cash,0)+COALESCE((SELECT SUM(p.market_value) FROM positions p WHERE p.user_id=u.id),0)"
+	}
+	if strings.EqualFold(order, "asc") {
+		orderSQL += " ASC"
+	} else {
+		orderSQL += " DESC"
+	}
+	base := ` FROM users u
+		LEFT JOIN accounts a ON a.user_id=u.id
+		LEFT JOIN user_llm l ON l.user_id=u.id` + whereSQL
+	total := d.adminCount(`SELECT COUNT(1)`+base, args...)
+	query := `SELECT u.id,u.username,u.nickname,u.avatar,u.status,u.risk_level,u.created_at,u.last_login_at,
+		COALESCE(a.cash,0) AS cash,
+		COALESCE(a.cash,0)+COALESCE((SELECT SUM(p.market_value) FROM positions p WHERE p.user_id=u.id),0) AS equity,
+		(SELECT COUNT(1) FROM positions p WHERE p.user_id=u.id) AS positions,
+		COALESCE(l.mode,'manual') AS mode, COALESCE(l.enabled,0) AS llm_enabled,
+		(SELECT COUNT(1) FROM pending_orders o WHERE o.user_id=u.id AND o.status='pending') AS pending_orders,
+		(SELECT COUNT(1) FROM decision_logs x WHERE x.user_id=u.id AND x.date=date('now','localtime')) AS today_decisions,
+		(SELECT COUNT(1) FROM trades t WHERE t.user_id=u.id AND substr(t.time,1,10)=date('now','localtime')) AS today_trades
+		` + base + ` ORDER BY ` + orderSQL + ` LIMIT ? OFFSET ?`
+	rows := d.adminRows(query, append(args, size, (page-1)*size)...)
+	summary := map[string]any{
+		"members":  d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member'`),
+		"active":   d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='active'`),
+		"disabled": d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='disabled'`),
+		"equity":   d.adminFloat(`SELECT COALESCE(SUM(cash),0) FROM accounts`) + d.adminFloat(`SELECT COALESCE(SUM(market_value),0) FROM positions`),
+	}
+	return map[string]any{"items": rows, "total": total, "page": page, "size": size, "summary": summary}
+}
+
+// AdminUser360 单用户全量视图：资料、资产、持仓、挂单、流水、账本、交易、决策、轨迹、任务、审计。
+func (d *DB) AdminUser360(uid int64) map[string]any {
+	user := firstMap(d.adminRows(`SELECT u.id,u.username,u.nickname,u.avatar,u.role,u.status,u.risk_level,
+		u.created_at,u.last_login_at,COALESCE(l.mode,'manual') AS mode,COALESCE(l.enabled,0) AS llm_enabled,
+		COALESCE(l.provider,'') AS provider,COALESCE(l.model_deep,'') AS model_deep,
+		COALESCE(l.daily_budget,0) AS daily_budget
+		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id WHERE u.id=?`, uid))
+	account := firstMap(d.adminRows(`SELECT a.user_id,a.cash,a.total_cost,a.invested_capital,a.initial_capital,
+		COALESCE(a.cash,0)+COALESCE((SELECT SUM(p.market_value) FROM positions p WHERE p.user_id=a.user_id),0) AS total_assets,
+		(SELECT COUNT(1) FROM positions p WHERE p.user_id=a.user_id) AS position_count
+		FROM accounts a WHERE a.user_id=?`, uid))
+	return map[string]any{
+		"user": user, "account": account,
+		"positions": d.adminRows(`SELECT code,name,shares,avg_cost,current_price,market_value,profit,profit_pct,buy_date,stop_loss_triggered
+			FROM positions WHERE user_id=? ORDER BY market_value DESC`, uid),
+		"orders": d.adminRows(`SELECT id,code,name,side,shares,limit_price,status,frozen_cash,frozen_shares,source,created_at,filled_at
+			FROM pending_orders WHERE user_id=? ORDER BY id DESC LIMIT 100`, uid),
+		"flows":  d.adminRows(`SELECT id,type,amount,balance,reason,created_at FROM fund_flows WHERE user_id=? ORDER BY id DESC LIMIT 80`, uid),
+		"ledger": d.adminRows(`SELECT date,total_assets,cash,positions,day_profit,day_profit_pct FROM ledger WHERE user_id=? ORDER BY date DESC LIMIT 90`, uid),
+		"trades": d.adminRows(`SELECT id,code,name,side,shares,price,amount,commission,stamp_tax,reason,COALESCE(decision_id,0) AS decision_id,
+			COALESCE(order_id,0) AS order_id,COALESCE(source,'') AS source,time FROM trades WHERE user_id=? ORDER BY id DESC LIMIT 120`, uid),
+		"decisions": d.adminRows(`SELECT id,date,code,name,action,shares,price,score,executed,mode,advice_id,run_id,status,created_at
+			FROM decision_logs WHERE user_id=? ORDER BY id DESC LIMIT 80`, uid),
+		"traces": d.adminRows(`SELECT id,model,mode,rounds,fallback,summary,created_at FROM ai_traces WHERE user_id=? ORDER BY id DESC LIMIT 40`, uid),
+		"runs":   d.adminRows(`SELECT id,status,trigger,started_at,finished_at,COALESCE(summary,'') AS message FROM auto_runs WHERE user_id=? ORDER BY id DESC LIMIT 30`, uid),
+		"notes":  d.adminRows(`SELECT id,kind,content,created_by,created_at FROM admin_user_notes WHERE user_id=? ORDER BY id DESC LIMIT 30`, uid),
+		"logins": d.adminRows(`SELECT id,success,ip,user_agent,reason,created_at FROM user_login_events WHERE user_id=? ORDER BY id DESC LIMIT 40`, uid),
+		"notify": d.adminRows(`SELECT id,channel,title,status,detail,created_at FROM notify_logs WHERE user_id=? ORDER BY id DESC LIMIT 30`, uid),
+		"audit": d.adminRows(`SELECT id,user,action,resource,severity,result,target_user_id,detail,created_at FROM audit_logs
+			WHERE user_id=? OR target_user_id=? ORDER BY id DESC LIMIT 60`, uid, uid),
+		"watchlist": d.adminRows(`SELECT code,created_at FROM user_watchlist WHERE user_id=? ORDER BY code`, uid),
+	}
+}
+
+func firstMap(rows []map[string]any) map[string]any {
+	if len(rows) == 0 {
+		return map[string]any{}
+	}
+	return rows[0]
+}
+
+// AdminMarketQuality 市场数据质量：覆盖率、缺失、陈旧、来源与公司行为。
+func (d *DB) AdminMarketQuality() map[string]any {
+	total := d.adminCount(`SELECT COUNT(1) FROM stock_meta`)
+	withBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
+	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
+	staleBefore := time.Now().AddDate(0, 0, -7).Format("2006-01-02")
+	stale := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)
+		AND NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code AND b.date>=?)`, staleBefore)
+	missing := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
+	badOHLC := d.adminCount(`SELECT COUNT(1) FROM daily_bars WHERE high>0 AND low>0 AND (high<low OR close>high OR close<low OR open>high OR open<low)`)
+	zeroVol := d.adminCount(`SELECT COUNT(1) FROM daily_bars WHERE volume<=0`)
+	return map[string]any{
+		"total": total, "with_bars": withBars, "missing": missing, "stale": stale,
+		"coverage_pct": func() float64 {
+			if total == 0 {
+				return 0
+			}
+			return float64(withBars) / float64(total) * 100
+		}(),
+		"latest_bar": latest, "bad_ohlc": badOHLC, "zero_volume": zeroVol,
+		"calendar_days":     d.adminCount(`SELECT COUNT(1) FROM trading_calendar WHERE is_open=1`),
+		"corporate_actions": d.adminCount(`SELECT COUNT(1) FROM corporate_actions`),
+		"actions_list":      d.adminRows(`SELECT code,ex_date,type,cash_per_share,share_ratio FROM corporate_actions ORDER BY ex_date DESC LIMIT 120`),
+		"calendar_list":     d.adminRows(`SELECT date,is_open,note FROM trading_calendar WHERE date<=date('now','localtime') ORDER BY date DESC LIMIT 120`),
+		"stocks": d.adminRows(`SELECT m.code,COALESCE(NULLIF(m.name,''),(SELECT p.name FROM positions p WHERE p.code=m.code AND p.name<>'' LIMIT 1),'') AS name,m.board,m.limit_pct,m.is_st,m.status,
+			(SELECT MAX(date) FROM daily_bars b WHERE b.code=m.code) AS latest_bar,
+			(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code) AS bar_count
+			FROM stock_meta m ORDER BY m.code LIMIT 300`),
+	}
+}
+
+// AdminStockDetail 个股 360：元数据、K 线、公司行为、持仓与挂单关联。
+func (d *DB) AdminStockDetail(code string) map[string]any {
+	return map[string]any{
+		"meta":    firstMap(d.adminRows(`SELECT code,COALESCE(NULLIF(name,''),(SELECT p.name FROM positions p WHERE p.code=stock_meta.code AND p.name<>'' LIMIT 1),'') AS name,board,limit_pct,is_st,status FROM stock_meta WHERE code=?`, code)),
+		"bars":    d.adminRows(`SELECT date,open,high,low,close,volume,amount,source FROM daily_bars WHERE code=? ORDER BY date DESC LIMIT 120`, code),
+		"actions": d.adminRows(`SELECT ex_date,type,cash_per_share,share_ratio FROM corporate_actions WHERE code=? ORDER BY ex_date DESC LIMIT 40`, code),
+		"positions": d.adminRows(`SELECT u.username,p.shares,p.avg_cost,p.current_price,p.market_value,p.profit_pct
+			FROM positions p LEFT JOIN users u ON u.id=p.user_id WHERE p.code=? ORDER BY p.market_value DESC`, code),
+		"orders": d.adminRows(`SELECT o.id,u.username,o.side,o.shares,o.limit_price,o.status,o.created_at
+			FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id WHERE o.code=? ORDER BY o.id DESC LIMIT 40`, code),
+	}
+}
+
+// AdminStockImpact 元数据变更前影响面。
+func (d *DB) AdminStockImpact(code string) map[string]any {
+	return map[string]any{
+		"positions": d.adminCount(`SELECT COUNT(1) FROM positions WHERE code=? AND shares>0`, code),
+		"orders":    d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE code=? AND status='pending'`, code),
+		"watchlist": d.adminCount(`SELECT COUNT(1) FROM user_watchlist WHERE code=?`, code),
+	}
+}
+
+// AdminUpdateStockMeta 编辑股票主数据；调用方负责影响确认与审计。
+func (d *DB) AdminUpdateStockMeta(code, name, board, status string, limitPct float64, isST bool) error {
+	if strings.TrimSpace(code) == "" {
+		return fmt.Errorf("代码不能为空")
+	}
+	if limitPct <= 0 || limitPct > 1 {
+		return fmt.Errorf("涨跌停比例必须在 (0,1] 之间")
+	}
+	_, err := d.db.Exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)
+		ON CONFLICT(code) DO UPDATE SET name=excluded.name,board=excluded.board,limit_pct=excluded.limit_pct,
+		is_st=excluded.is_st,status=excluded.status`,
+		code, strings.TrimSpace(name), board, limitPct, boolInt(isST), status)
+	return err
+}
+
+// AdminDecisionEffect 决策后 1/3/5 个交易日的价格效果（按决策方向计算）。
+func (d *DB) AdminDecisionEffect(limit int) []map[string]any {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	rows := d.adminRows(`SELECT d.id,d.date,d.code,d.action,d.price,d.status,d.executed,u.username,
+		(SELECT close FROM daily_bars b WHERE b.code=d.code AND b.date>d.date ORDER BY b.date LIMIT 1 OFFSET 0) AS c1,
+		(SELECT close FROM daily_bars b WHERE b.code=d.code AND b.date>d.date ORDER BY b.date LIMIT 1 OFFSET 2) AS c3,
+		(SELECT close FROM daily_bars b WHERE b.code=d.code AND b.date>d.date ORDER BY b.date LIMIT 1 OFFSET 4) AS c5
+		FROM decision_logs d LEFT JOIN users u ON u.id=d.user_id
+		WHERE d.price>0 ORDER BY d.id DESC LIMIT ?`, limit)
+	for _, r := range rows {
+		price, _ := r["price"].(float64)
+		sign := 1.0
+		if strings.EqualFold(fmt.Sprint(r["action"]), "sell") {
+			sign = -1
+		}
+		for _, k := range []string{"c1", "c3", "c5"} {
+			if v, ok := r[k].(float64); ok && price > 0 {
+				r[k+"_ret"] = sign * (v/price - 1) * 100
+			}
+		}
+	}
+	return rows
+}
+
+// AdminTradeDetail 成交详情：订单与决策链路。
+func (d *DB) AdminTradeDetail(id int64) map[string]any {
+	return map[string]any{
+		"trade": firstMap(d.adminRows(`SELECT t.id,t.user_id,u.username,t.code,t.name,t.side,t.shares,t.price,t.amount,
+			t.commission,t.stamp_tax,t.reason,COALESCE(t.decision_id,0) AS decision_id,COALESCE(t.order_id,0) AS order_id,
+			COALESCE(t.source,'') AS source,t.time FROM trades t LEFT JOIN users u ON u.id=t.user_id WHERE t.id=?`, id)),
+		"order": firstMap(d.adminRows(`SELECT o.id,o.status,o.limit_price,o.shares,o.frozen_cash,o.frozen_shares,o.created_at,o.filled_at
+			FROM pending_orders o JOIN trades t ON t.order_id=o.id WHERE t.id=?`, id)),
+		"decision": firstMap(d.adminRows(`SELECT d.id,d.date,d.code,d.action,d.shares,d.price,d.score,d.reason,d.status,d.executed,d.created_at
+			FROM decision_logs d JOIN trades t ON t.decision_id=d.id WHERE t.id=?`, id)),
+	}
+}
+
+// AdminTradeCenter 交易中心：成交、挂单、流水、异常对账。
+func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[string]any {
+	page, size = normPage(page, size)
+	q := strings.TrimSpace(filters["q"])
+	where := []string{"1=1"}
+	args := []any{}
+	if q != "" {
+		where = append(where, "(t.code LIKE ? OR t.name LIKE ? OR u.username LIKE ? OR t.reason LIKE ?)")
+		args = append(args, likeArg(q), likeArg(q), likeArg(q), likeArg(q))
+	}
+	if v := filters["source"]; v != "" && v != "all" {
+		where = append(where, "COALESCE(t.source,'')=?")
+		args = append(args, v)
+	}
+	if v := filters["from"]; v != "" {
+		where = append(where, "substr(t.time,1,10)>=?")
+		args = append(args, v)
+	}
+	if v := filters["to"]; v != "" {
+		where = append(where, "substr(t.time,1,10)<=?")
+		args = append(args, v)
+	}
+	base := ` FROM trades t LEFT JOIN users u ON u.id=t.user_id WHERE ` + strings.Join(where, " AND ")
+	total := d.adminCount(`SELECT COUNT(1)`+base, args...)
+	trades := d.adminRows(`SELECT t.id,t.user_id,u.username,t.code,t.name,t.side,t.shares,t.price,t.amount,
+		t.commission,t.stamp_tax,t.reason,COALESCE(t.decision_id,0) AS decision_id,COALESCE(t.order_id,0) AS order_id,
+		COALESCE(t.source,'') AS source,t.time`+base+` ORDER BY t.id DESC LIMIT ? OFFSET ?`,
+		append(args, size, (page-1)*size)...)
+	orders := d.adminRows(`SELECT o.id,o.user_id,u.username,o.code,o.name,o.side,o.shares,o.limit_price,o.status,
+		COALESCE(o.frozen_cash,0) AS frozen_cash,COALESCE(o.frozen_shares,0) AS frozen_shares,
+		COALESCE(o.source,'') AS source,o.created_at,o.filled_at
+		FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 120`)
+	flows := d.adminRows(`SELECT f.id,f.user_id,u.username,f.type,f.amount,f.balance,f.reason,f.created_at
+		FROM fund_flows f LEFT JOIN users u ON u.id=f.user_id ORDER BY f.id DESC LIMIT 120`)
+	issues := map[string]any{
+		"negative_cash":    d.adminCount(`SELECT COUNT(1) FROM accounts WHERE cash<0`),
+		"failed_orders":    d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='failed'`),
+		"unlinked_trades":  d.adminCount(`SELECT COUNT(1) FROM trades WHERE COALESCE(order_id,0)=0 AND COALESCE(decision_id,0)=0 AND COALESCE(source,'')=''`),
+		"frozen_over_cash": d.adminCount(`SELECT COUNT(1) FROM (SELECT user_id,SUM(frozen_cash) fc FROM pending_orders WHERE status='pending' GROUP BY user_id) x JOIN accounts a ON a.user_id=x.user_id WHERE x.fc>a.cash`),
+		"oversell_pending": d.adminCount(`SELECT COUNT(1) FROM (SELECT user_id,code,SUM(frozen_shares) fs FROM pending_orders WHERE status='pending' AND side='sell' GROUP BY user_id,code) x LEFT JOIN positions p ON p.user_id=x.user_id AND p.code=x.code WHERE x.fs>COALESCE(p.shares,0)`),
+		"amount_mismatch":  d.adminCount(`SELECT COUNT(1) FROM trades WHERE abs(amount-shares*price)>0.05`),
+	}
+	maxWeight := d.adminFloat(`SELECT COALESCE(MAX(p.market_value/NULLIF(t.total,0)),0) FROM positions p
+		JOIN (SELECT user_id,SUM(market_value) total FROM positions GROUP BY user_id) t ON t.user_id=p.user_id`)
+	return map[string]any{
+		"summary": map[string]any{
+			"today_trades":            d.adminCount(`SELECT COUNT(1) FROM trades WHERE substr(time,1,10)=date('now','localtime')`),
+			"today_turnover":          d.adminFloat(`SELECT COALESCE(SUM(amount),0) FROM trades WHERE substr(time,1,10)=date('now','localtime')`),
+			"pending":                 d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending'`),
+			"frozen_cash":             d.adminFloat(`SELECT COALESCE(SUM(frozen_cash),0) FROM pending_orders WHERE status='pending'`),
+			"max_position_weight_pct": maxWeight * 100,
+			"issues":                  issues,
+		},
+		"items": trades, "total": total, "page": page, "size": size,
+		"orders": orders, "flows": flows,
+		"concentration": d.adminRows(`SELECT u.username,p.code,p.name,p.market_value,
+			ROUND(p.market_value/NULLIF(t.total,0)*100,2) AS weight_pct
+			FROM positions p JOIN users u ON u.id=p.user_id
+			JOIN (SELECT user_id,SUM(market_value) total FROM positions GROUP BY user_id) t ON t.user_id=p.user_id
+			ORDER BY weight_pct DESC LIMIT 30`),
+		"issues": d.adminRows(`SELECT 'negative_cash' AS type, u.username AS subject, printf('%.2f',a.cash) AS detail
+			FROM accounts a JOIN users u ON u.id=a.user_id WHERE a.cash<0
+			UNION ALL SELECT 'amount_mismatch', u.username, t.code||' #'||t.id FROM trades t JOIN users u ON u.id=t.user_id WHERE abs(t.amount-t.shares*t.price)>0.05 LIMIT 50`),
+	}
+}
+
+// AdminAIQuality AI 中心：模式、运行、决策、轨迹、失败与成本。
+func (d *DB) AdminAIQuality() map[string]any {
+	return map[string]any{
+		"summary": map[string]any{
+			"auto_users":      d.adminCount(`SELECT COUNT(1) FROM user_llm WHERE mode='auto'`),
+			"total_decisions": d.adminCount(`SELECT COUNT(1) FROM decision_logs`),
+			"executed":        d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE executed=1`),
+			"blocked":         d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE status='blocked'`),
+			"failed_traces":   d.adminCount(`SELECT COUNT(1) FROM ai_traces WHERE fallback<>'' OR summary LIKE '%失败%' OR summary LIKE '%error%'`),
+			"today_cost":      d.adminFloat(`SELECT COALESCE(SUM(cost_usd),0) FROM ai_traces WHERE substr(created_at,1,10)=date('now','localtime')`),
+			"today_decisions": d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE date=date('now','localtime')`),
+			"today_executed":  d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE date=date('now','localtime') AND executed=1`),
+			"success_rate": func() float64 {
+				total := d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE executed=1 OR status='blocked'`)
+				if total == 0 {
+					return 0
+				}
+				return float64(d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE executed=1`)) / float64(total) * 100
+			}(),
+		},
+		"modes": d.adminRows(`SELECT COALESCE(l.mode,'manual') AS mode,COUNT(1) AS n FROM users u LEFT JOIN user_llm l ON l.user_id=u.id WHERE u.role='member' GROUP BY COALESCE(l.mode,'manual')`),
+		"runs": d.adminRows(`SELECT r.id,r.user_id,u.username,r.status,r.trigger,r.started_at,r.finished_at,COALESCE(r.summary,'') AS message
+			FROM auto_runs r LEFT JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 100`),
+		"decisions": d.adminRows(`SELECT d.id,d.user_id,u.username,d.date,d.code,d.name,d.action,d.shares,d.price,d.score,
+			d.mode,d.status,d.executed,d.advice_id,d.run_id,d.created_at
+			FROM decision_logs d LEFT JOIN users u ON u.id=d.user_id ORDER BY d.id DESC LIMIT 120`),
+		"traces": d.adminRows(`SELECT t.id,t.user_id,u.username,t.model,t.mode,t.rounds,t.fallback,t.summary,t.created_at
+			FROM ai_traces t LEFT JOIN users u ON u.id=t.user_id WHERE t.fallback<>'' OR t.summary LIKE '%失败%' OR t.summary LIKE '%error%'
+			ORDER BY t.id DESC LIMIT 80`),
+	}
+}
+
+// AdminRankCenter 榜单与公平：榜单、异常、复核、结算记录。
+func (d *DB) AdminRankCenter(dates ...string) map[string]any {
+	date := ""
+	if len(dates) > 0 {
+		date = strings.TrimSpace(dates[0])
+	}
+	if date == "" {
+		date = d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
+	}
+	return map[string]any{
+		"summary": map[string]any{
+			"latest_date":     d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`),
+			"selected_date":   date,
+			"rows":            d.adminCount(`SELECT COUNT(1) FROM daily_rankings WHERE date=?`, date),
+			"anomalies":       d.adminCount(`SELECT COUNT(1) FROM daily_rankings WHERE abnormal=1 AND date=?`, date),
+			"pending_reviews": d.adminCount(`SELECT COUNT(1) FROM rank_anomaly_reviews WHERE status='pending'`),
+		},
+		"dates": d.adminRows(`SELECT date,COUNT(1) AS participants,SUM(CASE WHEN abnormal=1 THEN 1 ELSE 0 END) AS abnormal
+			FROM daily_rankings GROUP BY date ORDER BY date DESC LIMIT 60`),
+		"latest": d.adminRows(`SELECT r.date,r.user_id,u.username,r.equity,r.day_return,r.rank,r.abnormal
+			FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
+			WHERE r.date=? ORDER BY r.rank LIMIT 100`, date),
+		"anomalies": d.adminRows(`SELECT r.date,r.user_id,u.username,r.equity,r.day_return,r.rank,r.abnormal,
+			COALESCE(v.status,'pending') AS review_status,COALESCE(v.note,'') AS review_note
+			FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
+			LEFT JOIN rank_anomaly_reviews v ON v.date=r.date AND v.user_id=r.user_id AND v.code=''
+			WHERE r.abnormal=1 AND r.date=? ORDER BY r.rank LIMIT 100`, date),
+		"reviews": d.adminRows(`SELECT id,date,user_id,code,status,note,reviewed_by,created_at,updated_at
+			FROM rank_anomaly_reviews ORDER BY id DESC LIMIT 100`),
+		"settles": d.adminRows(`SELECT id,date,status,rows,message,created_by,created_at FROM rank_settle_runs ORDER BY id DESC LIMIT 50`),
+	}
+}
+
+// AdminAuditV2 审计检索：动作、严重度、目标用户、时间范围。
+func (d *DB) AdminAuditV2(filters map[string]string, page, size int) map[string]any {
+	page, size = normPage(page, size)
+	where := []string{"1=1"}
+	args := []any{}
+	if q := strings.TrimSpace(filters["q"]); q != "" {
+		where = append(where, "(a.user LIKE ? OR a.detail LIKE ? OR a.action LIKE ? OR a.resource LIKE ? OR u.username LIKE ?)")
+		args = append(args, likeArg(q), likeArg(q), likeArg(q), likeArg(q), likeArg(q))
+	}
+	if v := filters["action"]; v != "" && v != "all" {
+		where = append(where, "a.action=?")
+		args = append(args, v)
+	}
+	if v := filters["severity"]; v != "" && v != "all" {
+		where = append(where, "COALESCE(a.severity,'info')=?")
+		args = append(args, v)
+	}
+	if v := filters["target_user_id"]; v != "" {
+		where = append(where, "a.target_user_id=?")
+		args = append(args, v)
+	}
+	if v := filters["from"]; v != "" {
+		where = append(where, "substr(a.created_at,1,10)>=?")
+		args = append(args, v)
+	}
+	if v := filters["to"]; v != "" {
+		where = append(where, "substr(a.created_at,1,10)<=?")
+		args = append(args, v)
+	}
+	base := ` FROM audit_logs a LEFT JOIN users u ON u.id=a.target_user_id WHERE ` + strings.Join(where, " AND ")
+	total := d.adminCount(`SELECT COUNT(1)`+base, args...)
+	rows := d.adminRows(`SELECT a.id,a.user,a.actor_id,a.target_user_id,COALESCE(u.username,'') AS target_username,
+		a.action,COALESCE(a.resource,'') AS resource,COALESCE(a.severity,'') AS severity,COALESCE(a.result,'') AS result,
+		a.detail,COALESCE(a.before_json,'') AS before_json,COALESCE(a.after_json,'') AS after_json,
+		COALESCE(a.request_id,'') AS request_id,COALESCE(a.ip,'') AS ip,COALESCE(a.user_agent,'') AS user_agent,a.created_at`+
+		base+` ORDER BY a.id DESC LIMIT ? OFFSET ?`, append(args, size, (page-1)*size)...)
+	actions := d.adminRows(`SELECT action,COUNT(1) AS n FROM audit_logs GROUP BY action ORDER BY n DESC LIMIT 30`)
+	return map[string]any{"items": rows, "total": total, "page": page, "size": size, "actions": actions}
+}
+
+// AdminSystemLogsV46 系统日志检索与处置状态。
+func (d *DB) AdminSystemLogsV46(filters map[string]string, page, size int) map[string]any {
+	page, size = normPage(page, size)
+	where := []string{"1=1"}
+	args := []any{}
+	if q := strings.TrimSpace(filters["q"]); q != "" {
+		where = append(where, "(message LIKE ? OR detail LIKE ? OR source LIKE ?)")
+		args = append(args, likeArg(q), likeArg(q), likeArg(q))
+	}
+	if v := filters["level"]; v != "" && v != "all" {
+		where = append(where, "level=?")
+		args = append(args, v)
+	}
+	if v := filters["category"]; v != "" && v != "all" {
+		where = append(where, "category=?")
+		args = append(args, v)
+	}
+	if filters["status"] == "open" {
+		where = append(where, "(resolved_at IS NULL OR resolved_at='')")
+	} else if filters["status"] == "resolved" {
+		where = append(where, "resolved_at IS NOT NULL AND resolved_at<>''")
+	}
+	base := ` FROM system_logs WHERE ` + strings.Join(where, " AND ")
+	total := d.adminCount(`SELECT COUNT(1)`+base, args...)
+	rows := d.adminRows(`SELECT id,user_id,category,level,source,message,detail,COALESCE(resolved_at,'') AS resolved_at,
+		COALESCE(resolved_by,'') AS resolved_by,COALESCE(resolve_note,'') AS resolve_note,created_at`+
+		base+` ORDER BY id DESC LIMIT ? OFFSET ?`, append(args, size, (page-1)*size)...)
+	return map[string]any{"items": rows, "total": total, "page": page, "size": size}
+}
+
+// AdminJobs 最近任务。
+func (d *DB) AdminJobs() []map[string]any {
+	return d.adminRows(`SELECT id,type,status,progress,total,message,result_json,created_by,created_at,started_at,finished_at
+		FROM admin_jobs ORDER BY id DESC LIMIT 100`)
+}
+
+// AdminAlerts 告警列表。
+func (d *DB) AdminAlerts(includeResolved bool) []map[string]any {
+	where := " WHERE status='open'"
+	if includeResolved {
+		where = ""
+	}
+	return d.adminRows(`SELECT id,level,category,title,detail,status,created_at,resolved_at,resolved_by,resolve_note
+		FROM admin_alerts` + where + ` ORDER BY id DESC LIMIT 200`)
+}
+
+// AdminNotifyLogs 全局通知历史。
+func (d *DB) AdminNotifyLogs(limit int) []map[string]any {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	return d.adminRows(`SELECT n.id,n.user_id,COALESCE(u.username,'') AS username,n.channel,n.title,n.content,n.status,n.detail,n.created_at
+		FROM notify_logs n LEFT JOIN users u ON u.id=n.user_id ORDER BY n.id DESC LIMIT ?`, limit)
+}
+
+// AdminLoginEvents 全局登录记录检索。
+func (d *DB) AdminLoginEvents(q, status string, page, size int) map[string]any {
+	page, size = normPage(page, size)
+	where := []string{"1=1"}
+	args := []any{}
+	if q = strings.TrimSpace(q); q != "" {
+		where = append(where, "(e.username LIKE ? OR e.ip LIKE ? OR e.reason LIKE ?)")
+		args = append(args, likeArg(q), likeArg(q), likeArg(q))
+	}
+	if status == "success" {
+		where = append(where, "e.success=1")
+	} else if status == "failed" {
+		where = append(where, "e.success=0")
+	}
+	base := ` FROM user_login_events e LEFT JOIN users u ON u.id=e.user_id WHERE ` + strings.Join(where, " AND ")
+	total := d.adminCount(`SELECT COUNT(1)`+base, args...)
+	rows := d.adminRows(`SELECT e.id,e.user_id,COALESCE(u.username,e.username) AS username,e.success,e.ip,e.user_agent,e.reason,e.created_at`+
+		base+` ORDER BY e.id DESC LIMIT ? OFFSET ?`, append(args, size, (page-1)*size)...)
+	failed24 := d.adminCount(`SELECT COUNT(1) FROM user_login_events WHERE success=0 AND created_at>=?`, time.Now().Add(-24*time.Hour).Format(time.RFC3339))
+	return map[string]any{"items": rows, "total": total, "page": page, "size": size, "failed_24h": failed24}
+}
+
+// LogLoginEvent 写入登录成功/失败记录。
+func (d *DB) LogLoginEvent(uid int64, username string, success bool, ip, ua, reason string) {
+	_, _ = d.db.Exec(`INSERT INTO user_login_events (user_id,username,success,ip,user_agent,reason,created_at) VALUES (?,?,?,?,?,?,?)`,
+		uid, username, boolInt(success), ip, ua, reason, time.Now().Format(time.RFC3339))
+}
+
+// AddUserNote 新增用户备注。
+func (d *DB) AddUserNote(uid int64, kind, content, by string) error {
+	now := time.Now().Format(time.RFC3339)
+	_, err := d.db.Exec(`INSERT INTO admin_user_notes (user_id,kind,content,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?)`,
+		uid, kind, content, by, now, now)
+	return err
+}
+
+// DeleteUserNote 删除备注。
+func (d *DB) DeleteUserNote(id int64) error {
+	_, err := d.db.Exec(`DELETE FROM admin_user_notes WHERE id=?`, id)
+	return err
+}
+
+// ResolveAlert 关闭告警。
+func (d *DB) ResolveAlert(id int64, by, note string) error {
+	_, err := d.db.Exec(`UPDATE admin_alerts SET status='resolved',resolved_at=?,resolved_by=?,resolve_note=? WHERE id=?`,
+		time.Now().Format(time.RFC3339), by, note, id)
+	return err
+}
+
+// AddAlert 写入告警（按标题+类别去重当天）。
+func (d *DB) AddAlert(level, category, title, detail string) {
+	_, _ = d.db.Exec(`INSERT INTO admin_alerts (level,category,title,detail,status,created_at)
+		SELECT ?,?,?,?, 'open', ? WHERE NOT EXISTS(
+			SELECT 1 FROM admin_alerts WHERE title=? AND status='open' AND substr(created_at,1,10)=?)`,
+		level, category, title, detail, time.Now().Format(time.RFC3339), title, time.Now().Format("2006-01-02"))
+}
+
+// ResolveSystemLog 标记系统日志已处理。
+func (d *DB) ResolveSystemLog(id int64, by, note string) error {
+	_, err := d.db.Exec(`UPDATE system_logs SET resolved_at=?,resolved_by=?,resolve_note=? WHERE id=?`,
+		time.Now().Format(time.RFC3339), by, note, id)
+	return err
+}
+
+// CreateJob 创建管理任务。
+func (d *DB) CreateJob(typ, by string, total int) int64 {
+	res, err := d.db.Exec(`INSERT INTO admin_jobs (type,status,progress,total,message,result_json,created_by,created_at)
+		VALUES (?,'queued',0,?,'','{}',?,?)`, typ, total, by, time.Now().Format(time.RFC3339))
+	if err != nil {
+		return 0
+	}
+	id, _ := res.LastInsertId()
+	return id
+}
+
+// UpdateJob 更新任务进度/状态。
+func (d *DB) UpdateJob(id int64, status string, progress int, message, resultJSON string) {
+	now := time.Now().Format(time.RFC3339)
+	started := ""
+	if status == "running" {
+		started = now
+	}
+	if status == "success" || status == "failed" {
+		_, _ = d.db.Exec(`UPDATE admin_jobs SET status=?,progress=?,message=?,result_json=?,finished_at=? WHERE id=?`,
+			status, progress, message, resultJSON, now, id)
+		return
+	}
+	_, _ = d.db.Exec(`UPDATE admin_jobs SET status=?,progress=?,message=?,result_json=?,started_at=COALESCE(NULLIF(started_at,''),?) WHERE id=?`,
+		status, progress, message, resultJSON, started, id)
+}
+
+// SaveRankReview 保存榜单异常复核。
+func (d *DB) SaveRankReview(date string, uid int64, code, status, note, by string) error {
+	now := time.Now().Format(time.RFC3339)
+	_, err := d.db.Exec(`INSERT INTO rank_anomaly_reviews (date,user_id,code,status,note,reviewed_by,created_at,updated_at)
+		VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(date,user_id,code) DO UPDATE SET
+		status=excluded.status,note=excluded.note,reviewed_by=excluded.reviewed_by,updated_at=excluded.updated_at`,
+		date, uid, code, status, note, by, now, now)
+	return err
+}
+
+// RecordRankSettle 写入结算记录。
+func (d *DB) RecordRankSettle(date, status string, rows int, message, by string) {
+	_, _ = d.db.Exec(`INSERT INTO rank_settle_runs (date,status,rows,message,created_by,created_at) VALUES (?,?,?,?,?,?)`,
+		date, status, rows, message, by, time.Now().Format(time.RFC3339))
+}
+
+// AddConfigVersion 配置变更前留档。
+func (d *DB) AddConfigVersion(configJSON, by, note string) {
+	var version int
+	_ = d.db.QueryRow(`SELECT COALESCE(MAX(version),0)+1 FROM admin_config_versions`).Scan(&version)
+	_, _ = d.db.Exec(`INSERT INTO admin_config_versions (version,config_json,changed_by,note,created_at) VALUES (?,?,?,?,?)`,
+		version, configJSON, by, note, time.Now().Format(time.RFC3339))
+}
+
+// AdminConfigVersions 配置版本列表。
+func (d *DB) AdminConfigVersions() []map[string]any {
+	return d.adminRows(`SELECT id,version,changed_by,note,created_at,length(config_json) AS bytes
+		FROM admin_config_versions ORDER BY id DESC LIMIT 50`)
+}
+
+// AdminConfigVersion 单个配置版本（含快照）。
+func (d *DB) AdminConfigVersion(id int64) map[string]any {
+	return firstMap(d.adminRows(`SELECT id,version,changed_by,note,created_at,config_json
+		FROM admin_config_versions WHERE id=?`, id))
+}
+
+// AdminAlert 单条告警。
+func (d *DB) AdminAlert(id int64) map[string]any {
+	return firstMap(d.adminRows(`SELECT id,level,category,title,detail,status,created_at,resolved_at,resolved_by,resolve_note
+		FROM admin_alerts WHERE id=?`, id))
+}
+
+// AdminAdjustCash 管理端资金调整：同时写账户与资金流水，事务内完成。
+func (d *DB) AdminAdjustCash(uid int64, amount float64, reason, by string) error {
+	if amount == 0 {
+		return fmt.Errorf("调整金额不能为 0")
+	}
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var cash float64
+	if err := tx.QueryRow(`SELECT cash FROM accounts WHERE user_id=?`, uid).Scan(&cash); err != nil {
+		return fmt.Errorf("账户不存在")
+	}
+	next := cash + amount
+	if next < 0 {
+		return fmt.Errorf("调整后现金不能为负")
+	}
+	now := time.Now().Format(time.RFC3339)
+	if _, err := tx.Exec(`UPDATE accounts SET cash=?,updated_at=? WHERE user_id=?`, next, now, uid); err != nil {
+		return err
+	}
+	typ := "deposit"
+	if amount < 0 {
+		typ = "withdraw"
+	}
+	if _, err := tx.Exec(`INSERT INTO fund_flows (user_id,type,amount,balance,reason,created_at) VALUES (?,?,?,?,?,?)`,
+		uid, typ, amount, next, reason+"（"+by+"）", now); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// AdminCancelOrder 管理端撤单并释放冻结。
+func (d *DB) AdminCancelOrder(id int64, by string) error {
+	res, err := d.db.Exec(`UPDATE pending_orders SET status='cancelled',frozen_cash=0,frozen_shares=0,reason=reason||'；管理员撤单:'||?
+		WHERE id=? AND status='pending'`, by, id)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return fmt.Errorf("挂单不存在或已非待成交")
+	}
+	return nil
+}
+
+// AdminCancelStaleOrders 撤销超过 N 分钟的待成交挂单。
+func (d *DB) AdminCancelStaleOrders(minutes int, by string) int64 {
+	if minutes < 1 {
+		minutes = 30
+	}
+	cut := time.Now().Add(-time.Duration(minutes) * time.Minute).Format(time.RFC3339)
+	res, err := d.db.Exec(`UPDATE pending_orders SET status='cancelled',frozen_cash=0,frozen_shares=0,
+		reason=reason||'；超时撤单:'||? WHERE status='pending' AND created_at<?`, by, cut)
+	if err != nil {
+		return 0
+	}
+	n, _ := res.RowsAffected()
+	return n
+}

@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "6"
+const schemaVersion = "7"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -411,6 +411,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v6: %w", err)
 	}
+	if err := d.migrateV46(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4.6: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
 }
@@ -533,6 +537,143 @@ func (d *DB) migrateV6() error {
 			}
 		}
 	}
+	return nil
+}
+
+// migrateV46 管理端观测、审计与受控运营所需的结构。
+// 所有操作幂等；已有库只补列/建表，不重建业务表。
+func (d *DB) migrateV46() error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS admin_user_notes (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL,
+			kind TEXT NOT NULL DEFAULT 'note',
+			content TEXT NOT NULL,
+			created_by TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_admin_notes_user ON admin_user_notes(user_id, id DESC)`,
+		`CREATE TABLE IF NOT EXISTS user_login_events (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL DEFAULT 0,
+			username TEXT NOT NULL DEFAULT '',
+			success INTEGER NOT NULL DEFAULT 0,
+			ip TEXT NOT NULL DEFAULT '',
+			user_agent TEXT NOT NULL DEFAULT '',
+			reason TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_login_events_user ON user_login_events(user_id, id DESC)`,
+		`CREATE INDEX IF NOT EXISTS idx_login_events_time ON user_login_events(created_at)`,
+		`CREATE TABLE IF NOT EXISTS admin_alerts (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			level TEXT NOT NULL DEFAULT 'warn',
+			category TEXT NOT NULL DEFAULT 'system',
+			title TEXT NOT NULL,
+			detail TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'open',
+			created_at TEXT NOT NULL,
+			resolved_at TEXT,
+			resolved_by TEXT NOT NULL DEFAULT '',
+			resolve_note TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_admin_alerts_status ON admin_alerts(status, id DESC)`,
+		`CREATE TABLE IF NOT EXISTS admin_jobs (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			type TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'queued',
+			progress INTEGER NOT NULL DEFAULT 0,
+			total INTEGER NOT NULL DEFAULT 0,
+			message TEXT NOT NULL DEFAULT '',
+			result_json TEXT NOT NULL DEFAULT '{}',
+			created_by TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			started_at TEXT,
+			finished_at TEXT
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_admin_jobs_time ON admin_jobs(id DESC)`,
+		`CREATE TABLE IF NOT EXISTS rank_anomaly_reviews (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			date TEXT NOT NULL,
+			user_id INTEGER NOT NULL,
+			code TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'pending',
+			note TEXT NOT NULL DEFAULT '',
+			reviewed_by TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL,
+			UNIQUE(date, user_id, code)
+		)`,
+		`CREATE TABLE IF NOT EXISTS rank_settle_runs (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			date TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'success',
+			rows INTEGER NOT NULL DEFAULT 0,
+			message TEXT NOT NULL DEFAULT '',
+			created_by TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS admin_config_versions (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			version INTEGER NOT NULL,
+			config_json TEXT NOT NULL,
+			changed_by TEXT NOT NULL DEFAULT '',
+			note TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_config_versions ON admin_config_versions(id DESC)`,
+	}
+	for _, q := range stmts {
+		if _, err := d.db.Exec(q); err != nil {
+			return fmt.Errorf("v4.6 schema: %w", err)
+		}
+	}
+	cols := []struct {
+		table string
+		name  string
+		def   string
+	}{
+		{"audit_logs", "actor_id", "INTEGER NOT NULL DEFAULT 0"},
+		{"audit_logs", "target_user_id", "INTEGER NOT NULL DEFAULT 0"},
+		{"audit_logs", "resource", "TEXT NOT NULL DEFAULT ''"},
+		{"audit_logs", "severity", "TEXT NOT NULL DEFAULT 'info'"},
+		{"audit_logs", "result", "TEXT NOT NULL DEFAULT 'ok'"},
+		{"audit_logs", "before_json", "TEXT NOT NULL DEFAULT ''"},
+		{"audit_logs", "after_json", "TEXT NOT NULL DEFAULT ''"},
+		{"audit_logs", "request_id", "TEXT NOT NULL DEFAULT ''"},
+		{"audit_logs", "ip", "TEXT NOT NULL DEFAULT ''"},
+		{"audit_logs", "user_agent", "TEXT NOT NULL DEFAULT ''"},
+		{"system_logs", "resolved_at", "TEXT"},
+		{"system_logs", "resolved_by", "TEXT NOT NULL DEFAULT ''"},
+		{"system_logs", "resolve_note", "TEXT NOT NULL DEFAULT ''"},
+		{"pending_orders", "frozen_cash", "REAL NOT NULL DEFAULT 0"},
+		{"pending_orders", "frozen_shares", "INTEGER NOT NULL DEFAULT 0"},
+		{"pending_orders", "decision_id", "INTEGER NOT NULL DEFAULT 0"},
+		{"pending_orders", "source", "TEXT NOT NULL DEFAULT ''"},
+		{"trades", "decision_id", "INTEGER NOT NULL DEFAULT 0"},
+		{"trades", "order_id", "INTEGER NOT NULL DEFAULT 0"},
+		{"trades", "source", "TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn(c.table, c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(`ALTER TABLE ` + c.table + ` ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
+			return fmt.Errorf("add %s.%s: %w", c.table, c.name, err)
+		}
+	}
+	_, _ = d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_logs(target_user_id, id DESC)`)
+	_, _ = d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_trades_order ON trades(order_id)`)
+	// v4.6 之前的历史成交没有来源字段，统一标记 legacy，避免被误判为“无链路成交”。
+	_, _ = d.db.Exec(`UPDATE trades SET source='legacy' WHERE COALESCE(source,'')='' AND substr(time,1,10)<'2026-12-07'`)
+	_, _ = d.db.Exec(`UPDATE pending_orders SET source='legacy' WHERE COALESCE(source,'')='' AND substr(created_at,1,10)<'2026-12-07'`)
+	// 旧版异常标记按“百分数点”直接与 0.20 比较，导致 0.42% 被误判为异常；按 20% 阈值重算历史标记。
+	_, _ = d.db.Exec(`UPDATE daily_rankings SET abnormal=CASE WHEN abs(day_return)>20 THEN 1 ELSE 0 END`)
 	return nil
 }
 

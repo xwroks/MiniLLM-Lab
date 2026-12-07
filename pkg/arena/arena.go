@@ -112,7 +112,8 @@ func (e *Engine) Settle(date string) ([]model.RankRow, error) {
 			flowForRet = 0
 		}
 		ret := dietzReturn(equity, base, flowForRet)
-		abnormal := math.Abs(ret*100) > e.cfg.Rank.MarkAbnormalPct
+		// MarkAbnormalPct 是小数收益率阈值（0.20=20%）；DayReturn 另按百分数展示。
+		abnormal := math.Abs(ret) > e.cfg.Rank.MarkAbnormalPct
 		if equity < e.cfg.Rank.MinEquityForRank {
 			continue
 		}

@@ -376,6 +376,7 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		}
 		r := l.matcher.Sell(l.acct, q, d.Shares, d.Reason)
 		if r.Success {
+			r.Trade.Source = "ai_auto"
 			trades = append(trades, r.Trade)
 			// 止损卖出成功后打标，避免同一仓位在后续轮次反复触发；部分成交也生效。
 			if strings.HasPrefix(d.Reason, "止损") {
@@ -397,6 +398,7 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		}
 		r := l.matcher.Buy(l.acct, q, d.Shares, d.Reason)
 		if r.Success {
+			r.Trade.Source = "ai_auto"
 			trades = append(trades, r.Trade)
 		}
 	}
@@ -465,15 +467,24 @@ func (l *Loop) NotifySend(title, content string) []notify.ChannelResult {
 
 // ManualTrade 玩家手动交易
 func (l *Loop) ManualTrade(ctx context.Context, code, side string, shares int) (*model.Trade, error) {
-	return l.trade(ctx, code, side, shares, 0, "玩家手动")
+	return l.tradeMeta(ctx, code, side, shares, 0, "玩家手动", 0, 0, "manual")
 }
 
 // TradeAt 按指定价格成交
 func (l *Loop) TradeAt(ctx context.Context, code, side string, shares int, price float64, reason string) (*model.Trade, error) {
-	return l.trade(ctx, code, side, shares, price, reason)
+	return l.tradeMeta(ctx, code, side, shares, price, reason, 0, 0, "manual")
+}
+
+// TradeAtMeta 带决策/挂单来源的成交，用于管理端交易链路对账。
+func (l *Loop) TradeAtMeta(ctx context.Context, code, side string, shares int, price float64, reason string, decisionID, orderID int64, source string) (*model.Trade, error) {
+	return l.tradeMeta(ctx, code, side, shares, price, reason, decisionID, orderID, source)
 }
 
 func (l *Loop) trade(ctx context.Context, code, side string, shares int, price float64, reason string) (*model.Trade, error) {
+	return l.tradeMeta(ctx, code, side, shares, price, reason, 0, 0, "manual")
+}
+
+func (l *Loop) tradeMeta(ctx context.Context, code, side string, shares int, price float64, reason string, decisionID, orderID int64, source string) (*model.Trade, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	backup := cloneAccount(l.acct)
@@ -499,6 +510,9 @@ func (l *Loop) trade(ctx context.Context, code, side string, shares int, price f
 	if !r.Success {
 		return nil, fmt.Errorf("%s", r.Reason)
 	}
+	r.Trade.DecisionID = decisionID
+	r.Trade.OrderID = orderID
+	r.Trade.Source = source
 	l.matcher.UpdatePrices(l.acct, quotes)
 	if err := l.store.CommitTrade(l.acct, []model.Trade{r.Trade}); err != nil {
 		*l.acct = *backup

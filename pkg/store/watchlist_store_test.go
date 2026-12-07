@@ -51,7 +51,7 @@ func TestWatchlistIsPerUser(t *testing.T) {
 	}
 }
 
-func TestSchemaVersionSix(t *testing.T) {
+func TestSchemaVersionSeven(t *testing.T) {
 	db, err := OpenSQLite(filepath.Join(t.TempDir(), "schema.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -61,11 +61,16 @@ func TestSchemaVersionSix(t *testing.T) {
 	if err := db.db.QueryRow(`SELECT value FROM meta WHERE key='schema_version'`).Scan(&v); err != nil {
 		t.Fatal(err)
 	}
-	if v != "6" {
+	if v != "7" {
 		t.Fatalf("schema_version=%s", v)
 	}
 	var name string
 	if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name='user_watchlist'`).Scan(&name); err != nil {
 		t.Fatalf("user_watchlist missing: %v", err)
+	}
+	for _, table := range []string{"admin_user_notes", "user_login_events", "admin_alerts", "admin_jobs", "rank_anomaly_reviews"} {
+		if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, table).Scan(&name); err != nil {
+			t.Fatalf("%s missing: %v", table, err)
+		}
 	}
 }

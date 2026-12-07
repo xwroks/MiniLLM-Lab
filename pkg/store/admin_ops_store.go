@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"log"
 	"strings"
 	"time"
 )
@@ -11,6 +12,7 @@ import (
 func (d *DB) adminRows(query string, args ...any) []map[string]any {
 	rows, err := d.db.Query(query, args...)
 	if err != nil {
+		log.Printf("adminRows query failed: %v | sql=%s", err, query)
 		return []map[string]any{}
 	}
 	defer rows.Close()

@@ -85,6 +85,7 @@ type Order struct {
 
 // Trade 成交记录
 type Trade struct {
+	ID         int64     `json:"id,omitempty"`
 	Code       string    `json:"code"`
 	Name       string    `json:"name"`
 	Side       string    `json:"side"`
@@ -94,6 +95,9 @@ type Trade struct {
 	Commission float64   `json:"commission"`
 	StampTax   float64   `json:"stamp_tax"`
 	Reason     string    `json:"reason"`
+	DecisionID int64     `json:"decision_id,omitempty"`
+	OrderID    int64     `json:"order_id,omitempty"`
+	Source     string    `json:"source,omitempty"`
 	Time       time.Time `json:"time"`
 }
 
@@ -169,16 +173,21 @@ type TradeCost struct {
 
 // PendingOrder 挂单（限价单，未成交）
 type PendingOrder struct {
-	ID         int64      `json:"id"`
-	Code       string     `json:"code"`
-	Name       string     `json:"name"`
-	Side       string     `json:"side"` // buy / sell
-	Shares     int        `json:"shares"`
-	LimitPrice float64    `json:"limit_price"`
-	Reason     string     `json:"reason"`
-	Status     string     `json:"status"` // pending / filled / cancelled
-	CreatedAt  time.Time  `json:"created_at"`
-	FilledAt   *time.Time `json:"filled_at,omitempty"`
+	ID           int64      `json:"id"`
+	UserID       int64      `json:"user_id,omitempty"`
+	Code         string     `json:"code"`
+	Name         string     `json:"name"`
+	Side         string     `json:"side"` // buy / sell
+	Shares       int        `json:"shares"`
+	LimitPrice   float64    `json:"limit_price"`
+	Reason       string     `json:"reason"`
+	Status       string     `json:"status"` // pending / filled / cancelled / failed
+	FrozenCash   float64    `json:"frozen_cash"`
+	FrozenShares int        `json:"frozen_shares"`
+	DecisionID   int64      `json:"decision_id,omitempty"`
+	Source       string     `json:"source,omitempty"`
+	CreatedAt    time.Time  `json:"created_at"`
+	FilledAt     *time.Time `json:"filled_at,omitempty"`
 }
 
 // DecisionLog AI 决策记录（含依据快照/置信度/分歧标记）
@@ -230,11 +239,21 @@ type NotifyLog struct {
 
 // AuditLog 审计日志
 type AuditLog struct {
-	ID        int64     `json:"id"`
-	User      string    `json:"user"`
-	Action    string    `json:"action"`
-	Detail    string    `json:"detail"`
-	CreatedAt time.Time `json:"created_at"`
+	ID           int64     `json:"id"`
+	User         string    `json:"user"`
+	ActorID      int64     `json:"actor_id,omitempty"`
+	TargetUserID int64     `json:"target_user_id,omitempty"`
+	Action       string    `json:"action"`
+	Resource     string    `json:"resource,omitempty"`
+	Severity     string    `json:"severity,omitempty"`
+	Result       string    `json:"result,omitempty"`
+	Detail       string    `json:"detail"`
+	BeforeJSON   string    `json:"before_json,omitempty"`
+	AfterJSON    string    `json:"after_json,omitempty"`
+	RequestID    string    `json:"request_id,omitempty"`
+	IP           string    `json:"ip,omitempty"`
+	UserAgent    string    `json:"user_agent,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 // EvolveLog 进化闭环记录

@@ -149,14 +149,17 @@ func (u *UserStore) CommitTrade(acct *model.Account, trades []model.Trade) error
 	if err := u.replacePositionsTx(tx, acct); err != nil {
 		return err
 	}
-	for _, t := range trades {
-		if _, err := tx.Exec(
-			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, time)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.uid, t.Code, t.Name, t.Side, t.Shares, t.Price, t.Amount, t.Commission, t.StampTax, t.Reason, t.Time.Format(time.RFC3339),
-		); err != nil {
+	for i := range trades {
+		res, err := tx.Exec(
+			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, source, time)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.uid, trades[i].Code, trades[i].Name, trades[i].Side, trades[i].Shares, trades[i].Price, trades[i].Amount, trades[i].Commission, trades[i].StampTax, trades[i].Reason,
+			trades[i].DecisionID, trades[i].OrderID, trades[i].Source, trades[i].Time.Format(time.RFC3339),
+		)
+		if err != nil {
 			return err
 		}
+		trades[i].ID, _ = res.LastInsertId()
 	}
 	today := now.Format("2006-01-02")
 	var prev float64
@@ -271,14 +274,17 @@ func (u *UserStore) AppendTrades(trades []model.Trade) error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, t := range trades {
-		if _, err := tx.Exec(
-			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, time)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.uid, t.Code, t.Name, t.Side, t.Shares, t.Price, t.Amount, t.Commission, t.StampTax, t.Reason, t.Time.Format(time.RFC3339),
-		); err != nil {
+	for i := range trades {
+		res, err := tx.Exec(
+			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, source, time)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.uid, trades[i].Code, trades[i].Name, trades[i].Side, trades[i].Shares, trades[i].Price, trades[i].Amount, trades[i].Commission, trades[i].StampTax, trades[i].Reason,
+			trades[i].DecisionID, trades[i].OrderID, trades[i].Source, trades[i].Time.Format(time.RFC3339),
+		)
+		if err != nil {
 			return err
 		}
+		trades[i].ID, _ = res.LastInsertId()
 	}
 	return tx.Commit()
 }
@@ -286,7 +292,8 @@ func (u *UserStore) AppendTrades(trades []model.Trade) error {
 // LoadTrades 加载全部交易历史（正序）
 func (u *UserStore) LoadTrades() ([]model.Trade, error) {
 	rows, err := u.db.db.Query(
-		`SELECT code, name, side, shares, price, amount, commission, stamp_tax, reason, time
+		`SELECT id, code, name, side, shares, price, amount, commission, stamp_tax, reason,
+		        COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(source,''), time
 		 FROM trades WHERE user_id=? ORDER BY id ASC LIMIT 5000`, u.uid)
 	if err != nil {
 		return nil, err
@@ -296,8 +303,8 @@ func (u *UserStore) LoadTrades() ([]model.Trade, error) {
 	for rows.Next() {
 		var t model.Trade
 		var ts string
-		if err := rows.Scan(&t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
-			&t.Commission, &t.StampTax, &t.Reason, &ts); err != nil {
+		if err := rows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
+			&t.Commission, &t.StampTax, &t.Reason, &t.DecisionID, &t.OrderID, &t.Source, &ts); err != nil {
 			return nil, err
 		}
 		t.Time = mustParseTime(ts)
@@ -452,9 +459,12 @@ func (u *UserStore) LoadFlows(n int) []model.FundFlow {
 
 // SaveOrder 新增挂单
 func (u *UserStore) SaveOrder(o *model.PendingOrder) error {
+	o.UserID = u.uid
 	res, err := u.db.db.Exec(
-		`INSERT INTO pending_orders (user_id, code, name, side, shares, limit_price, reason, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.uid, o.Code, o.Name, o.Side, o.Shares, o.LimitPrice, o.Reason, o.Status, o.CreatedAt.Format(time.RFC3339))
+		`INSERT INTO pending_orders (user_id, code, name, side, shares, limit_price, reason, status, frozen_cash, frozen_shares, decision_id, source, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, o.Code, o.Name, o.Side, o.Shares, o.LimitPrice, o.Reason, o.Status,
+		o.FrozenCash, o.FrozenShares, o.DecisionID, o.Source, o.CreatedAt.Format(time.RFC3339))
 	if err != nil {
 		return err
 	}
@@ -469,14 +479,17 @@ func (u *UserStore) UpdateOrder(o *model.PendingOrder) error {
 	if o.FilledAt != nil {
 		fa = o.FilledAt.Format(time.RFC3339)
 	}
-	_, err := u.db.db.Exec(`UPDATE pending_orders SET status=?, filled_at=? WHERE id=? AND user_id=?`, o.Status, fa, o.ID, u.uid)
+	_, err := u.db.db.Exec(`UPDATE pending_orders SET status=?, frozen_cash=?, frozen_shares=?, filled_at=? WHERE id=? AND user_id=?`,
+		o.Status, o.FrozenCash, o.FrozenShares, fa, o.ID, u.uid)
 	return err
 }
 
 // LoadOrders 返回全部挂单（倒序）
 func (u *UserStore) LoadOrders() []model.PendingOrder {
 	rows, err := u.db.db.Query(
-		`SELECT id, code, name, side, shares, limit_price, reason, status, created_at, filled_at FROM pending_orders WHERE user_id=? ORDER BY id DESC`, u.uid)
+		`SELECT id, user_id, code, name, side, shares, limit_price, reason, status,
+		        COALESCE(frozen_cash,0), COALESCE(frozen_shares,0), COALESCE(decision_id,0), COALESCE(source,''), created_at, filled_at
+		 FROM pending_orders WHERE user_id=? ORDER BY id DESC`, u.uid)
 	if err != nil {
 		log.Printf("orders query: %v", err)
 		return []model.PendingOrder{}
@@ -486,7 +499,8 @@ func (u *UserStore) LoadOrders() []model.PendingOrder {
 	for rows.Next() {
 		var o model.PendingOrder
 		var ct, fa sql.NullString
-		if err := rows.Scan(&o.ID, &o.Code, &o.Name, &o.Side, &o.Shares, &o.LimitPrice, &o.Reason, &o.Status, &ct, &fa); err != nil {
+		if err := rows.Scan(&o.ID, &o.UserID, &o.Code, &o.Name, &o.Side, &o.Shares, &o.LimitPrice, &o.Reason, &o.Status,
+			&o.FrozenCash, &o.FrozenShares, &o.DecisionID, &o.Source, &ct, &fa); err != nil {
 			continue
 		}
 		o.CreatedAt = mustParseTime(ct.String)
@@ -517,6 +531,25 @@ func (u *UserStore) AppendDecisions(list []model.DecisionLog) error {
 		}
 	}
 	return tx.Commit()
+}
+
+// LinkTradesToDecisions 把成交回填到同轮决策流水，形成可追溯链路。
+func (u *UserStore) LinkTradesToDecisions(logs []model.DecisionLog, trades []model.Trade) error {
+	for i := range trades {
+		var id int64
+		for _, d := range logs {
+			if d.Code == trades[i].Code && d.Action == trades[i].Side {
+				_ = u.db.db.QueryRow(`SELECT id FROM decision_logs WHERE user_id=? AND code=? AND action=? ORDER BY id DESC LIMIT 1`,
+					u.uid, d.Code, d.Action).Scan(&id)
+				break
+			}
+		}
+		if id > 0 {
+			trades[i].DecisionID = id
+			_, _ = u.db.db.Exec(`UPDATE trades SET decision_id=? WHERE id=? AND user_id=?`, id, trades[i].ID, u.uid)
+		}
+	}
+	return nil
 }
 
 // LoadDecisions 返回最近 n 条决策记录（倒序）
@@ -660,16 +693,32 @@ func (u *UserStore) LoadNotifyLogs(n int) []model.NotifyLog {
 
 // AppendAudit 记录一条审计日志
 func (u *UserStore) AppendAudit(l *model.AuditLog) error {
+	if l.ActorID == 0 {
+		l.ActorID = u.uid
+	}
+	if l.Severity == "" {
+		l.Severity = "info"
+	}
+	if l.Result == "" {
+		l.Result = "ok"
+	}
 	_, err := u.db.db.Exec(
-		`INSERT INTO audit_logs (user_id, user, action, detail, created_at) VALUES (?, ?, ?, ?, ?)`,
-		u.uid, l.User, l.Action, l.Detail, l.CreatedAt.Format(time.RFC3339))
+		`INSERT INTO audit_logs (user_id, user, actor_id, target_user_id, action, resource, severity, result, detail,
+		 before_json, after_json, request_id, ip, user_agent, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, l.User, l.ActorID, l.TargetUserID, l.Action, l.Resource, l.Severity, l.Result, l.Detail,
+		l.BeforeJSON, l.AfterJSON, l.RequestID, l.IP, l.UserAgent, l.CreatedAt.Format(time.RFC3339))
 	return err
 }
 
 // LoadAudit 返回最近 n 条审计日志（倒序）
 func (u *UserStore) LoadAudit(n int) []model.AuditLog {
 	rows, err := u.db.db.Query(
-		`SELECT id, user, action, detail, created_at FROM audit_logs WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, user, COALESCE(actor_id,0), COALESCE(target_user_id,0), action,
+		        COALESCE(resource,''), COALESCE(severity,''), COALESCE(result,''), detail,
+		        COALESCE(before_json,''), COALESCE(after_json,''), COALESCE(request_id,''),
+		        COALESCE(ip,''), COALESCE(user_agent,''), created_at
+		 FROM audit_logs WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("audit query: %v", err)
 		return []model.AuditLog{}
@@ -679,7 +728,8 @@ func (u *UserStore) LoadAudit(n int) []model.AuditLog {
 	for rows.Next() {
 		var l model.AuditLog
 		var ts string
-		if err := rows.Scan(&l.ID, &l.User, &l.Action, &l.Detail, &ts); err != nil {
+		if err := rows.Scan(&l.ID, &l.User, &l.ActorID, &l.TargetUserID, &l.Action, &l.Resource, &l.Severity,
+			&l.Result, &l.Detail, &l.BeforeJSON, &l.AfterJSON, &l.RequestID, &l.IP, &l.UserAgent, &ts); err != nil {
 			continue
 		}
 		l.CreatedAt = mustParseTime(ts)

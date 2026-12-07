@@ -545,7 +545,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "未知操作"})
 		return
 	}
-	a.recordAudit(a.username, "会员管理", fmt.Sprintf("%s 用户#%d", req.Action, req.UserID))
+	a.auditV46(r, req.UserID, "会员管理", "user", "warn", "ok", "", "", fmt.Sprintf("%s 用户#%d", req.Action, req.UserID))
 	writeJSON(w, map[string]any{"ok": true})
 }
 
@@ -975,10 +975,14 @@ func (a *app) handleAdminSettle(w http.ResponseWriter, r *http.Request) {
 	rows, err := a.arena.Settle(date)
 	a.settleMu.Unlock()
 	if err != nil {
+		a.db.RecordRankSettle(date, "failed", 0, err.Error(), a.username)
+		a.recordAudit(a.username, "排行榜结算", fmt.Sprintf("日期=%s 失败=%v", date, err))
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	a.refreshArenaAccounts(rows)
+	a.db.RecordRankSettle(date, "success", len(rows), "管理端手工结算", a.username)
+	a.recordAudit(a.username, "排行榜结算", fmt.Sprintf("日期=%s 上榜=%d", date, len(rows)))
 	writeJSON(w, map[string]any{"ok": true, "date": date, "settled": len(rows), "rows": rows})
 }
 
@@ -999,6 +1003,12 @@ func (a *app) startSync() (chan struct{}, bool) {
 	}
 	a.syncState.running = true
 	a.syncState.mu.Unlock()
+	actor := a.username
+	if actor == "" {
+		actor = "system"
+	}
+	jobID := a.db.CreateJob("market_sync", actor, 3)
+	a.db.UpdateJob(jobID, "running", 0, "行情、日历、公司行为同步中", `{}`)
 	done := make(chan struct{})
 	go func() {
 		defer func() {
@@ -1008,6 +1018,9 @@ func (a *app) startSync() (chan struct{}, bool) {
 			close(done)
 		}()
 		a.syncMarketData()
+		codes, bars := a.db.CountDailyBars()
+		a.db.UpdateJob(jobID, "success", 3, fmt.Sprintf("完成：%d 支 / %d 根", codes, bars),
+			fmt.Sprintf(`{"codes":%d,"bars":%d,"actions":%d}`, codes, bars, a.db.CountCorporateActions()))
 	}()
 	return done, true
 }
@@ -1024,9 +1037,11 @@ func (a *app) handleAdminSync(w http.ResponseWriter, r *http.Request) {
 	}
 	done, started := a.startSync()
 	if !started {
+		a.recordAudit(a.username, "行情同步", "已有同步任务在运行")
 		writeJSON(w, map[string]any{"ok": true, "pending": true, "msg": "已有同步任务在运行"})
 		return
 	}
+	a.recordAudit(a.username, "行情同步", "管理端触发全量同步")
 	select {
 	case <-done:
 		codes, bars := a.db.CountDailyBars()

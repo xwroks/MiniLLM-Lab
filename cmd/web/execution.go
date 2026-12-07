@@ -67,6 +67,11 @@ func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src Execu
 	if err := sc.Store.AppendDecisions(logs); err != nil {
 		return trades, fmt.Errorf("成交已发生，但决策流水写入失败: %w", err)
 	}
+	if linker, ok := sc.Store.(interface {
+		LinkTradesToDecisions([]model.DecisionLog, []model.Trade) error
+	}); ok {
+		_ = linker.LinkTradesToDecisions(logs, trades)
+	}
 	_ = sc.Store.AppendAudit(&model.AuditLog{
 		User: sc.Username, Action: "执行决策",
 		Detail:    fmt.Sprintf("来源=%s 数量=%d 成交=%d", src.Trigger, len(decisions), len(trades)),

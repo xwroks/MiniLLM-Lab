@@ -12,6 +12,7 @@ import (
 	"aiguling/pkg/loop"
 	"aiguling/pkg/model"
 	"aiguling/pkg/news"
+	"aiguling/pkg/notify"
 	"aiguling/pkg/store"
 	"archive/zip"
 	"context"
@@ -32,7 +33,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.5.0"
+const appVersion = "4.6.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -261,7 +262,9 @@ func main() {
 	adminMux.HandleFunc("/admin", a.handleAdminIndex)
 	adminMux.HandleFunc("/admin/", a.handleAdminIndex)
 	adminMux.HandleFunc("/api/admin/login", a.handleAdminLogin)
+	adminMux.HandleFunc("/api/admin/session", a.handleAdminSession)
 	adminMux.HandleFunc("/api/admin/logout", a.handleAdminLogout)
+	adminMux.HandleFunc("/api/admin/v46/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminV46)))
 
 	// 管理 API：新路径使用管理令牌；旧路径暂留作兼容，但同样只接受管理令牌。
 	for _, p := range []string{
@@ -486,6 +489,7 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 		if seconds < 1 {
 			seconds = 1
 		}
+		a.db.LogLoginEvent(0, req.Username, false, clientIP(r), r.UserAgent(), "登录限流")
 		w.Header().Set("Retry-After", strconv.Itoa(seconds))
 		w.WriteHeader(http.StatusTooManyRequests)
 		writeJSON(w, map[string]any{"error": fmt.Sprintf("登录失败次数过多，请 %.0f 分钟后再试", wait.Minutes()), "code": 429, "retry_after": seconds})
@@ -494,22 +498,30 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 	u, err := a.db.GetUserByUsername(req.Username)
 	if err != nil || u == nil || !auth.VerifyPassword(req.Password, u.PasswordHash, u.Salt) {
 		a.login.fail(key)
+		uid := int64(0)
+		if u != nil {
+			uid = u.ID
+		}
+		a.db.LogLoginEvent(uid, req.Username, false, clientIP(r), r.UserAgent(), "账号或密码错误")
 		w.WriteHeader(http.StatusUnauthorized)
 		writeJSON(w, map[string]any{"error": "账号或密码错误"})
 		return
 	}
 	a.login.reset(key)
 	if u.Status != "active" {
+		a.db.LogLoginEvent(u.ID, u.Username, false, clientIP(r), r.UserAgent(), "账号已禁用")
 		w.WriteHeader(http.StatusForbidden)
 		writeJSON(w, map[string]any{"error": "账号已被禁用"})
 		return
 	}
 	if u.Role == "admin" {
+		a.db.LogLoginEvent(u.ID, u.Username, false, clientIP(r), r.UserAgent(), "管理员误入玩家端")
 		w.WriteHeader(http.StatusForbidden)
 		writeJSON(w, map[string]any{"error": "管理员请从管理端登录", "code": 403})
 		return
 	}
 	a.db.TouchLogin(u.ID)
+	a.db.LogLoginEvent(u.ID, u.Username, true, clientIP(r), r.UserAgent(), "玩家端登录成功")
 	token := a.tokens.Issue(u.ID)
 	setAuthCookie(w, r, playerCookie, token, a.config().Auth.TokenTTLHours)
 	_ = a.db.User(u.ID).AppendAudit(&model.AuditLog{User: u.Username, Action: "login", Detail: "登录成功", CreatedAt: time.Now()})
@@ -581,6 +593,19 @@ func (a *app) handleLogout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true})
 }
 
+// handleAdminSession 探测管理端登录态：未登录返回 200 false，避免前端加载时产生 401 噪声。
+func (a *app) handleAdminSession(w http.ResponseWriter, r *http.Request) {
+	token := authTokenFromRequest(r, adminCookie)
+	uid, ok := a.adminTokens.Parse(token)
+	authenticated := false
+	if ok && uid > 0 {
+		if u, err := a.db.GetUserByID(uid); err == nil && u != nil && u.Role == "admin" && u.Status == "active" {
+			authenticated = true
+		}
+	}
+	writeJSON(w, map[string]any{"authenticated": authenticated, "version": appVersion})
+}
+
 func (a *app) handleAdminLogout(w http.ResponseWriter, r *http.Request) {
 	token := authTokenFromRequest(r, adminCookie)
 	a.adminTokens.Revoke(token)
@@ -614,6 +639,7 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		if seconds < 1 {
 			seconds = 1
 		}
+		a.db.LogLoginEvent(0, req.Username, false, clientIP(r), r.UserAgent(), "管理端登录限流")
 		w.Header().Set("Retry-After", strconv.Itoa(seconds))
 		w.WriteHeader(http.StatusTooManyRequests)
 		writeJSON(w, map[string]any{"error": "登录失败次数过多，请稍后再试", "code": 429, "retry_after": seconds})
@@ -622,12 +648,18 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 	u, err := a.db.GetUserByUsername(req.Username)
 	if err != nil || u == nil || !auth.VerifyPassword(req.Password, u.PasswordHash, u.Salt) || u.Status != "active" || u.Role != "admin" {
 		a.adminLogin.fail(key)
+		uid := int64(0)
+		if u != nil {
+			uid = u.ID
+		}
+		a.db.LogLoginEvent(uid, req.Username, false, clientIP(r), r.UserAgent(), "管理端账号或密码错误")
 		w.WriteHeader(http.StatusUnauthorized)
 		writeJSON(w, map[string]any{"error": "管理员账号或密码错误", "code": 401})
 		return
 	}
 	a.adminLogin.reset(key)
 	a.db.TouchLogin(u.ID)
+	a.db.LogLoginEvent(u.ID, u.Username, true, clientIP(r), r.UserAgent(), "管理端登录成功")
 	token := a.adminTokens.Issue(u.ID)
 	setAuthCookie(w, r, adminCookie, token, a.config().Auth.TokenTTLHours)
 	_ = a.db.User(u.ID).AppendAudit(&model.AuditLog{User: u.Username, Action: "admin_login", Detail: "管理端登录", CreatedAt: time.Now()})
@@ -1315,6 +1347,28 @@ func (a *app) fetchQuotes(codes []string) (map[string]map[string]any, error) {
 	return out, nil
 }
 
+func validateConfig(c config.Config) error {
+	if c.AutoExecute.IntervalMinutes != 0 && (c.AutoExecute.IntervalMinutes < 5 || c.AutoExecute.IntervalMinutes > 240) {
+		return fmt.Errorf("自动执行间隔必须在 5–240 分钟")
+	}
+	if c.Rank.TopN != 0 && (c.Rank.TopN < 1 || c.Rank.TopN > 1000) {
+		return fmt.Errorf("榜单展示条数必须在 1–1000")
+	}
+	if c.Rank.MarkAbnormalPct <= 0 || c.Rank.MarkAbnormalPct > 1 {
+		return fmt.Errorf("异常收益阈值必须在 (0,1] 之间")
+	}
+	if c.Game.MaxSingleWeight <= 0 || c.Game.MaxSingleWeight > 1 {
+		return fmt.Errorf("单票最大权重必须在 (0,1] 之间")
+	}
+	if c.Game.MaxPositions != 0 && c.Game.MaxPositions < c.Game.MinPositions {
+		return fmt.Errorf("最大持仓数不能小于最小持仓数")
+	}
+	if c.LLM.TimeoutSec != 0 && (c.LLM.TimeoutSec < 5 || c.LLM.TimeoutSec > 600) {
+		return fmt.Errorf("LLM 超时必须在 5–600 秒")
+	}
+	return nil
+}
+
 func (a *app) handleConfig(w http.ResponseWriter, r *http.Request) {
 	if !a.requireAdmin(w) {
 		return
@@ -1332,9 +1386,16 @@ func (a *app) handleConfig(w http.ResponseWriter, r *http.Request) {
 		a.cfgSaveMu.Lock()
 		defer a.cfgSaveMu.Unlock()
 		old := a.config()
+		if err := validateConfig(nc); err != nil {
+			writeJSON(w, map[string]any{"error": "配置校验失败：" + err.Error()})
+			return
+		}
 		nc = mergeConfigSecrets(old, nc)
 		// 账号与口令只走数据库（加盐哈希）和会员管理接口，配置页不得改写登录凭据。
 		nc.Auth = old.Auth
+		if b, err := json.Marshal(redactConfig(old)); err == nil {
+			a.db.AddConfigVersion(string(b), a.username, "保存配置前快照")
+		}
 		// 配置必须在全进程生效，不能只更新当前管理员的请求副本。
 		if err := config.Save("config.json", nc); err != nil {
 			writeJSON(w, map[string]any{"error": err.Error()})
@@ -1359,6 +1420,9 @@ func (a *app) handleConfigDefault(w http.ResponseWriter, r *http.Request) {
 	defer a.cfgSaveMu.Unlock()
 	// 恢复默认不得覆盖管理员账号密码，否则会把线上管理员重置为默认口令。
 	def.Auth = a.config().Auth
+	if b, err := json.Marshal(redactConfig(a.config())); err == nil {
+		a.db.AddConfigVersion(string(b), a.username, "恢复默认配置前快照")
+	}
 	if err := config.Save("config.json", def); err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
@@ -1433,6 +1497,53 @@ func (a *app) appendTrades(trades []model.Trade) {
 	}
 }
 
+// frozenOrderTotals 返回当前用户挂单已冻结的现金与按代码汇总的股份。
+func (a *app) frozenOrderTotals() (float64, map[string]int) {
+	cash := 0.0
+	shares := map[string]int{}
+	for _, o := range a.store.LoadOrders() {
+		if o.Status != "pending" {
+			continue
+		}
+		cash += o.FrozenCash
+		if o.Side == "sell" {
+			shares[o.Code] += o.FrozenShares
+		}
+	}
+	return cash, shares
+}
+
+func estimateBuyFrozen(price float64, shares int) float64 {
+	amount := price * float64(shares)
+	return amount + math.Max(5, amount*0.00025) + amount*0.00001
+}
+
+// reserveOrder 校验可用现金/可卖股份，并写入冻结字段；调用方必须持有 a.mu。
+func (a *app) reserveOrder(o *model.PendingOrder) error {
+	frozenCash, frozenShares := a.frozenOrderTotals()
+	if o.Side == "buy" {
+		need := estimateBuyFrozen(o.LimitPrice, o.Shares)
+		if a.acct.Cash-frozenCash < need {
+			return fmt.Errorf("可用资金不足：需冻结 %.2f，当前可用 %.2f", need, a.acct.Cash-frozenCash)
+		}
+		o.FrozenCash = need
+		return nil
+	}
+	available := 0
+	for _, p := range a.acct.Positions {
+		if p.Code == o.Code {
+			available = p.Shares
+			break
+		}
+	}
+	available -= frozenShares[o.Code]
+	if available < o.Shares {
+		return fmt.Errorf("可卖股份不足：需冻结 %d 股，当前可用 %d 股", o.Shares, available)
+	}
+	o.FrozenShares = o.Shares
+	return nil
+}
+
 // 手动买卖（支持限价：满足条件立即按限价成交，否则挂单）
 func (a *app) handleTrade(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
@@ -1474,7 +1585,7 @@ func (a *app) handleTrade(w http.ResponseWriter, r *http.Request) {
 	q, ok := quotes[req.Code]
 	trigger := ok && ((req.Side == "buy" && q.Price <= req.Price) || (req.Side == "sell" && q.Price >= req.Price))
 	if trigger {
-		trade, err := a.l.TradeAt(r.Context(), req.Code, req.Side, req.Shares, req.Price, "限价单成交")
+		trade, err := a.l.TradeAtMeta(r.Context(), req.Code, req.Side, req.Shares, req.Price, "限价单成交", 0, 0, "manual_limit")
 		if err != nil {
 			writeJSON(w, map[string]any{"error": err.Error()})
 			return
@@ -1488,10 +1599,14 @@ func (a *app) handleTrade(w http.ResponseWriter, r *http.Request) {
 	o := model.PendingOrder{
 		Code: req.Code, Name: stockNames[strings.TrimPrefix(strings.TrimPrefix(req.Code, "sh"), "sz")],
 		Side: req.Side, Shares: req.Shares, LimitPrice: req.Price,
-		Reason: "玩家限价单", Status: "pending", CreatedAt: time.Now(),
+		Reason: "玩家限价单", Status: "pending", Source: "manual_limit", CreatedAt: time.Now(),
 	}
 	if o.Name == "" {
 		o.Name = q.Name
+	}
+	if err := a.reserveOrder(&o); err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
 	}
 	if err := a.store.SaveOrder(&o); err != nil {
 		writeJSON(w, map[string]any{"error": "挂单失败: " + err.Error()})
@@ -1527,9 +1642,11 @@ func (a *app) handleOrders(w http.ResponseWriter, r *http.Request) {
 			for i := range orders {
 				if orders[i].ID == req.ID && orders[i].Status == "pending" {
 					orders[i].Status = "cancelled"
+					orders[i].FrozenCash = 0
+					orders[i].FrozenShares = 0
 					a.store.UpdateOrder(&orders[i])
 					a.recordAudit(currentUser(r), "撤单", fmt.Sprintf("撤销挂单 #%d %s %s", orders[i].ID, orders[i].Side, orders[i].Code))
-					writeJSON(w, map[string]any{"ok": true, "msg": "已撤单"})
+					writeJSON(w, map[string]any{"ok": true, "msg": "已撤单，冻结资金/股份已释放"})
 					return
 				}
 			}
@@ -1546,7 +1663,11 @@ func (a *app) handleOrders(w http.ResponseWriter, r *http.Request) {
 			Code: req.Code,
 			Name: stockNames[strings.TrimPrefix(strings.TrimPrefix(req.Code, "sh"), "sz")],
 			Side: req.Side, Shares: req.Shares, LimitPrice: req.Price,
-			Reason: "手动挂单", Status: "pending", CreatedAt: time.Now(),
+			Reason: "手动挂单", Status: "pending", Source: "manual_limit", CreatedAt: time.Now(),
+		}
+		if err := a.reserveOrder(&o); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
 		}
 		if err := a.store.SaveOrder(&o); err != nil {
 			writeJSON(w, map[string]any{"error": "挂单失败: " + err.Error()})
@@ -1592,11 +1713,18 @@ func (a *app) checkPendingOrders() (int, []model.Trade) {
 		if !hit {
 			continue
 		}
-		trade, err := a.l.TradeAt(context.Background(), o.Code, o.Side, o.Shares, o.LimitPrice, "挂单成交（"+o.Reason+"）")
+		trade, err := a.l.TradeAtMeta(context.Background(), o.Code, o.Side, o.Shares, o.LimitPrice, "挂单成交（"+o.Reason+"）", o.DecisionID, o.ID, "pending_order")
 		if err != nil {
+			o.Status = "failed"
+			o.FrozenCash = 0
+			o.FrozenShares = 0
+			o.Reason = o.Reason + "；成交失败：" + err.Error()
+			a.store.UpdateOrder(o)
 			continue
 		}
 		o.Status = "filled"
+		o.FrozenCash = 0
+		o.FrozenShares = 0
 		t := time.Now()
 		o.FilledAt = &t
 		a.store.UpdateOrder(o)
@@ -1802,13 +1930,18 @@ func (a *app) handleNotifyTest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", 405)
 		return
 	}
-	results := a.l.NotifySend("AI股灵测试消息", "这是一条渠道连通性测试消息。如果收到说明推送配置正常。")
+	results := []notify.ChannelResult{}
+	if a.l != nil {
+		results = a.l.NotifySend("AI股灵测试消息", "这是一条渠道连通性测试消息。如果收到说明推送配置正常。")
+	} else {
+		results = notify.New(a.config().Notify).SendWithDetail("AI股灵测试消息", "这是一条渠道连通性测试消息。如果收到说明推送配置正常。")
+	}
 	for _, res := range results {
 		status, detail := "ok", ""
 		if res.Err != nil {
 			status, detail = "fail", res.Err.Error()
 		}
-		a.store.AppendNotifyLog(&model.NotifyLog{Channel: res.Channel, Title: "渠道测试", Content: "测试消息", Status: status, Detail: detail, CreatedAt: time.Now()})
+		_ = a.db.User(0).AppendNotifyLog(&model.NotifyLog{Channel: res.Channel, Title: "渠道测试", Content: "测试消息", Status: status, Detail: detail, CreatedAt: time.Now()})
 	}
 	writeJSON(w, map[string]any{"ok": true, "results": results})
 }
@@ -1818,7 +1951,7 @@ func (a *app) handleNotifyHistory(w http.ResponseWriter, r *http.Request) {
 	if !a.requireAdmin(w) {
 		return
 	}
-	writeJSON(w, a.store.LoadNotifyLogs(100))
+	writeJSON(w, a.db.AdminNotifyLogs(100))
 }
 
 // recordAudit 记录审计日志（不阻塞业务）。
