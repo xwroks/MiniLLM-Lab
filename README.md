@@ -1,4 +1,4 @@
-# AI股灵 v4.7.0 · 投资达人
+# AI股灵 v4.7.1 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -65,11 +65,12 @@ scripts\start.bat
 - [v4.6.5 审计检索标签调整报告](docs/V4.6.5_AUDIT_TAB_LABEL.md)
 - [v4.6.6 数字步进器样式修复报告](docs/V4.6.6_NUMBER_STEPPER_FIX.md)
 - [v4.7.0 系统与配置模块交付报告](docs/V4.7.0_SYSTEM_CONFIG.md)
+- [v4.7.1 配置中心输入框对齐修复](docs/V4.7.1_CONFIG_ALIGNMENT.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.7.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.7.1.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -77,6 +78,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.7.0.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.7.1（配置中心输入框对齐修复：隔离与全局 `.full` 的类名冲突，所有文本、数字、下拉、时间、密码控件严格贴合网格左右边界）
 
 v4.7.0（系统与配置模块：6 个二级页、68 项结构化配置、配置版本差异对比、只读数据库体检、告警处置、安全会话与强制所有管理会话重新登录）
 

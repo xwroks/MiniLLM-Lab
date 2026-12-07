@@ -128,7 +128,7 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .sys-cfg-group>summary .hint{font-weight:400}
 .sys-cfg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:2px 13px 14px}
 .sys-cfg-field{min-width:0}
-.sys-cfg-field.full{grid-column:1/-1}
+.sys-cfg-field.wide{grid-column:1/-1}
 .sys-cfg-field label{display:block;color:#9fb6cd;font-size:10px;margin:0 0 5px;line-height:1.4}
 .sys-cfg-field .input{width:100%;padding:8px 9px;font-size:11px;border-radius:8px}
 .sys-cfg-field textarea.input{resize:vertical;min-height:52px;line-height:1.6}
@@ -897,7 +897,7 @@ function sysCfgGet(o,p){var ps=p.split('.');for(var i=0;i<ps.length;i++){if(o==n
 function sysCfgSet(o,p,v){var ps=p.split('.');for(var i=0;i<ps.length-1;i++){if(o[ps[i]]==null||typeof o[ps[i]]!=='object')o[ps[i]]={};o=o[ps[i]]}o[ps[ps.length-1]]=v}
 function sysCfgId(p){return 'syscfg_'+p.replace(/\./g,'_')}
 function sysCfgField(f,val){
- var id=sysCfgId(f.p),cls='sys-cfg-field'+(f.w==='full'?' full':''),dp=' data-path="'+esc(f.p)+'"';
+ var id=sysCfgId(f.p),cls='sys-cfg-field'+(f.w==='full'?' wide':''),dp=' data-path="'+esc(f.p)+'"';
  var hint=f.h?'<div class="hint">'+esc(f.h)+'</div>':'';
  if(f.t==='bool')return '<div class="'+cls+'"'+dp+'><label class="sys-cfg-check"><input type="checkbox" id="'+id+'" '+(val?'checked':'')+'> '+esc(f.l)+'</label>'+hint+'</div>';
  if(f.t==='select'){var opts=f.o||[];var known=opts.some(function(x){return String(val)===String(x[0])});var blank=known?'':'<option value="" selected>未设置（保持空）</option>';return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><select class="input" id="'+id+'">'+blank+opts.map(function(x){return '<option value="'+esc(x[0])+'" '+(String(val)===String(x[0])?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select>'+hint+'</div>'}
