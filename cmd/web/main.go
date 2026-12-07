@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.4.3"
+const appVersion = "4.5.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -269,6 +269,8 @@ func main() {
 		"/api/admin/config", "/api/admin/config/default", "/api/admin/audit",
 		"/api/admin/notify/test", "/api/admin/notify/history", "/api/admin/backup",
 		"/api/admin/backup/download", "/api/admin/status", "/api/admin/reset",
+		"/api/admin/ops/dashboard", "/api/admin/ops/market", "/api/admin/ops/trading",
+		"/api/admin/ops/ai", "/api/admin/ops/rankings", "/api/admin/ops/audit",
 		"/api/auth/users", "/api/config", "/api/config/default", "/api/audit",
 		"/api/notify/test", "/api/notify/history", "/api/backup",
 		"/api/backup/download", "/api/status", "/api/reset",
@@ -884,6 +886,18 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleStatus
 	case "/api/admin/reset":
 		return a.handleReset
+	case "/api/admin/ops/dashboard":
+		return a.handleAdminOpsDashboard
+	case "/api/admin/ops/market":
+		return a.handleAdminOpsMarket
+	case "/api/admin/ops/trading":
+		return a.handleAdminOpsTrading
+	case "/api/admin/ops/ai":
+		return a.handleAdminOpsAI
+	case "/api/admin/ops/rankings":
+		return a.handleAdminOpsRankings
+	case "/api/admin/ops/audit":
+		return a.handleAdminOpsAudit
 	case "/api/game":
 		return a.handleGameInfo
 	}
