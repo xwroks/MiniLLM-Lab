@@ -94,8 +94,8 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .trade-side{display:inline-block;padding:1px 5px;border-radius:4px;font-size:9px;margin-right:4px}.trade-side.buy{color:#ff9ba5;background:#2b141a}.trade-side.sell{color:#72e8c4;background:#0f2c27}
 .danger-zone{border:1px solid #542833;border-radius:11px;padding:12px;background:#1c1016;margin-top:10px}.danger-zone b{color:#ffb3bb;font-size:12px}
 .empty{color:#6d89a3;text-align:center;padding:24px;font-size:12px}
-.status-list{display:grid;grid-template-columns:150px 1fr;gap:0;font-size:12px}.status-list div{padding:8px 0;border-bottom:1px solid #14283d}
-.status-list b{color:#7f9bb5;font-weight:400}.mono{font-family:var(--mono);font-size:11px;color:#b8d5ec}
+.status-list{display:flex;flex-direction:column;font-size:12px}.status-list>div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid #14283d}
+.status-list b{color:#7f9bb5;font-weight:400;line-height:1.55}.status-list .mono{min-width:0;text-align:left;word-break:break-all}.mono{font-family:var(--mono);font-size:11px;color:#b8d5ec}
 .audit-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #14283d;font-size:11px;color:#9fb6cd}
 .audit-item time{color:#5f7c96;font-family:var(--mono);white-space:nowrap}.audit-item b{color:#c7e9ff;font-weight:500}
 .grid.two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
@@ -112,6 +112,45 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .number-stepper{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:1px;z-index:1}
 .number-stepper button{width:20px;height:14px;padding:0;border:1px solid #2a5570;border-radius:4px;background:#0c2133;color:#8fb9ff;font:9px var(--mono);line-height:1;display:grid;place-items:center;cursor:pointer}
 .number-stepper button:hover{background:#123b4f;border-color:#3a7c8b;color:#8cf3d9}
+.sys-checks{display:flex;flex-direction:column;gap:6px}
+#sysRuntime .mono,#sysStats .mono,#sysConfigInfo .mono{word-break:break-all;line-height:1.5}
+.sys-check{display:flex;gap:8px;align-items:flex-start;padding:8px 9px;border:1px solid #19354c;border-radius:8px;background:#0a1826;font-size:11px;line-height:1.55}
+.sys-check .v46-badge{flex:0 0 auto;margin-top:1px}
+.sys-check b{color:#dcecff;font-weight:500}
+.sys-check .meta{color:#7895b1;font-size:10px;margin-top:2px}
+.sys-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sys-cfg-group{border:1px solid #1b3a52;border-radius:11px;background:linear-gradient(160deg,#0d1f30,#0a1624);margin-top:10px}
+.sys-cfg-group>summary{cursor:pointer;padding:11px 13px;color:#dcecff;font-size:12px;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.sys-cfg-group>summary .hint{margin-left:auto}
+.sys-cfg-group>summary::-webkit-details-marker{display:none}
+.sys-cfg-group>summary:before{content:"▸";color:#5de0c0;margin-right:7px;transition:transform .15s}
+.sys-cfg-group[open]>summary:before{transform:rotate(90deg)}
+.sys-cfg-group>summary .hint{font-weight:400}
+.sys-cfg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:2px 13px 14px}
+.sys-cfg-field{min-width:0}
+.sys-cfg-field.full{grid-column:1/-1}
+.sys-cfg-field label{display:block;color:#9fb6cd;font-size:10px;margin:0 0 5px;line-height:1.4}
+.sys-cfg-field .input{width:100%;padding:8px 9px;font-size:11px;border-radius:8px}
+.sys-cfg-field textarea.input{resize:vertical;min-height:52px;line-height:1.6}
+.sys-cfg-field .hint{margin-top:3px;font-size:9px}
+.sys-cfg-check{display:flex!important;align-items:center;gap:7px;color:#cfe6f8!important;font-size:11px!important;margin:0!important;padding:7px 0;cursor:pointer}
+.sys-cfg-check input{appearance:none;-webkit-appearance:none;width:15px;height:15px;border:1px solid #2a5570;border-radius:4px;background:#081421;margin:0;position:relative;cursor:pointer;flex:0 0 auto}
+.sys-cfg-check input:checked{background:#123b35;border-color:#35d7b5;box-shadow:0 0 0 2px #35d7b522}
+.sys-cfg-check input:checked:after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #8cf3d9;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sys-cfg-toolbar{position:sticky;top:0;z-index:3;background:#081422ee;border-bottom:1px solid #19354c;padding:9px 0;margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;backdrop-filter:blur(4px)}
+.sys-cfg-toolbar .btn{padding:7px 10px;font-size:11px}
+.sys-cfg-toolbar .input.search{width:auto;min-width:190px;padding:7px 9px;font-size:11px}
+.sys-cfg-summary{display:flex;gap:6px;flex-wrap:wrap}
+.sys-json{max-height:320px;overflow:auto;background:#06101b;border:1px solid #19354c;border-radius:9px;padding:10px;font:10px/1.55 var(--mono);color:#a9c8e2;white-space:pre-wrap;word-break:break-all}
+.sys-modal{position:fixed;inset:0;background:#020912cc;backdrop-filter:blur(3px);z-index:70;display:none;place-items:center;padding:24px}
+.sys-modal.on{display:grid}
+.sys-modal-card{width:min(900px,100%);max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(160deg,#102338,#081422);border:1px solid #2a4c68;border-radius:15px;box-shadow:0 30px 90px #000b}
+.sys-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #1b3248}
+.sys-modal-head h3{margin:0;font-size:15px;color:#e5f4ff}.sys-modal-head .hint{margin-top:4px}
+.sys-modal-body{padding:14px 18px;overflow:auto;flex:1}
+.sys-modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #1b3248}
+.sys-diff-table td,.sys-diff-table th{white-space:normal;word-break:break-all;max-width:320px}
+@media(max-width:1100px){.sys-cfg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .number-stepper button:active{transform:translateY(1px)}
 .toast{position:fixed;right:22px;bottom:22px;background:#102b3d;border:1px solid #2e6a69;color:#bff8e9;padding:11px 14px;border-radius:9px;font-size:12px;z-index:9;box-shadow:0 10px 30px #0008}
 .toast.err{border-color:#73313b;color:#ffb3bb;background:#2b151b}
@@ -148,7 +187,7 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .v46-form textarea{min-height:52px;resize:vertical}
 .v46-empty{color:#6d89a3;text-align:center;padding:18px;font-size:11px}
 @media(max-width:1100px){.v46-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.v46-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-split{grid-template-columns:1fr}}
+@media(max-width:700px){.v46-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-split{grid-template-columns:1fr}.sys-cfg-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -242,15 +281,32 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
     </section>
 
     <section class="view" id="view-system">
-      <div class="grid" style="grid-template-columns:1fr 1fr">
-        <div class="card"><h3><span class="dot"></span>服务状态</h3><div class="status-list" id="statusList"><div><b>状态</b><span>加载中…</span></div></div></div>
-        <div class="card"><h3><span class="dot"></span>全局自动调度</h3><p style="color:#8ca3bd;font-size:12px;line-height:1.8">该配置影响后台调度；玩家端的 AI 自主权限仍在用户设置中单独控制。</p>
-          <div class="field"><label>自动执行</label><select class="input" id="autoEnabled"><option value="false">关闭</option><option value="true">开启</option></select></div>
-          <div class="field-row"><div class="field"><label>执行间隔（分钟）</label><div class="number-field"><input class="input" id="autoInterval" type="number" min="5" max="240" step="1"><div class="number-stepper"><button type="button" onclick="stepNumber('autoInterval',1)" aria-label="增加执行间隔">▲</button><button type="button" onclick="stepNumber('autoInterval',-1)" aria-label="减少执行间隔">▼</button></div></div></div><div class="field"><label>仅交易日</label><select class="input" id="autoDays"><option value="true">是</option><option value="false">否</option></select></div></div>
-          <button class="btn primary" style="margin-top:14px" onclick="saveAutoConfig()">保存调度配置</button><span class="mono" id="configMsg" style="margin-left:10px"></span>
-        </div>
+      <div class="v46-kpis">
+        <div class="v46-kpi"><span>服务版本</span><b id="sysKVersion">--</b></div>
+        <div class="v46-kpi"><span>行情新鲜度</span><b id="sysKFresh">--</b></div>
+        <div class="v46-kpi"><span>配置版本</span><b id="sysKConfig">--</b></div>
+        <div class="v46-kpi"><span>最近备份</span><b id="sysKBackup">--</b></div>
+        <div class="v46-kpi"><span>未关闭告警</span><b id="sysKAlerts">--</b></div>
       </div>
-      <div class="card mt"><h3><span class="dot"></span>安全边界</h3><div class="status-list"><div><b>入口</b><span class="mono">/admin（当前页面）</span></div><div><b>用户入口</b><span class="mono">/（独立玩家端）</span></div><div><b>管理令牌</b><span class="mono">独立签名 · 仅管理 API 可用</span></div><div><b>敏感配置</b><span class="mono">GET 已脱敏；空值/掩码不会覆盖服务端密钥</span></div><div><b>登录限流</b><span class="mono">5 次失败锁定 15 分钟</span></div><div><b>审计范围</b><span class="mono">全站最近 200 条</span></div><div><b>最后管理员</b><span class="mono">禁止禁用或降级最后一名启用管理员</span></div></div></div>
+      <div class="grid two">
+        <div class="card"><h3><span class="dot"></span>运行健康</h3><div class="sys-checks" id="sysChecks"><div class="empty">加载中…</div></div></div>
+        <div class="card"><h3><span class="dot"></span>运行资源</h3><div class="status-list" id="sysRuntime"><div><b>状态</b><span>加载中…</span></div></div></div>
+      </div>
+      <div class="grid two mt">
+        <div class="card"><h3><span class="dot"></span>业务与数据</h3><div class="status-list" id="sysStats"><div><b>状态</b><span>加载中…</span></div></div></div>
+        <div class="card"><h3><span class="dot"></span>配置与备份</h3><div class="status-list" id="sysConfigInfo"><div><b>状态</b><span>加载中…</span></div></div></div>
+      </div>
+      <div class="card mt"><h3><span class="dot"></span>快捷操作</h3>
+        <div class="sys-actions">
+          <button class="btn primary" onclick="sysGoTab('config')">配置中心</button>
+          <button class="btn" onclick="sysGoTab('diagnostics')">数据库体检</button>
+          <button class="btn" onclick="sysQuickSync()">同步行情</button>
+          <button class="btn" onclick="sysQuickSettle()">结算榜单</button>
+          <button class="btn" onclick="sysQuickBackup()">立即备份</button>
+          <button class="btn" onclick="sysGoTab('security')">安全与会话</button>
+        </div>
+        <p class="hint" style="margin:10px 0 0">系统页所有写操作都会落审计；数据库体检只读，不会修改数据。</p>
+      </div>
     </section>
 
     <section class="view" id="view-market">
@@ -332,6 +388,14 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
       </div>
     </section>
   </main>
+</div>
+
+<div id="sysDiffModal" class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="sysDiffTitle" onclick="if(event.target===this)sysDiffClose()">
+  <div class="sys-modal-card">
+    <div class="sys-modal-head"><div><h3 id="sysDiffTitle">配置变更确认</h3><div class="hint" id="sysDiffSub"></div></div><button class="btn mini" onclick="sysDiffClose()">关闭</button></div>
+    <div class="sys-modal-body" id="sysDiffBody"></div>
+    <div class="sys-modal-foot"><button class="btn" onclick="sysDiffClose()">取消</button><button class="btn danger" id="sysDiffRollback" style="display:none" onclick="sysConfirmRollback()">回滚到此版本</button><button class="btn primary" id="sysDiffConfirm" onclick="sysCfgConfirmSave()">确认保存</button></div>
+  </div>
 </div>
 
 <div id="userOverlay" class="overlay" onclick="closeUserDrawer()"></div>
@@ -416,10 +480,10 @@ async function api(path,opts){opts=opts||{};opts.credentials='same-origin';opts.
 function setMsg(id,text,err){var el=$(id);if(!el)return;el.innerText=text||'';el.style.color=err?'#ff9ba5':'#72e8c4'}
 async function doLogin(){var u=$('loginUser').value.trim(),p=$('loginPass').value;if(!u||!p){setMsg('loginMsg','请输入管理员账号和密码',true);return}var b=$('loginBtn');b.disabled=true;b.innerText='验证中…';try{var r=await api('/api/admin/login',{method:'POST',body:{username:u,password:p}});$('loginMsg').innerText='';$('loginPane').classList.add('hidden');$('consolePane').classList.remove('hidden');await bootConsole()}catch(e){setMsg('loginMsg',e.message,true)}finally{b.disabled=false;b.innerText='登录管理端'}}
 function logout(reload){fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'}).catch(function(){});try{sessionStorage.removeItem(UI_STATE_KEY)}catch(e){}$('consolePane').classList.add('hidden');$('loginPane').classList.remove('hidden');if(reload!==false){$('loginMsg').innerText='已退出管理端'}}
-function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');v46SetUrl(v,activeTab?activeTab.getAttribute('data-tab'):'');document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','系统状态、游戏指标、AI 模式与最近管理动作。'],users:['用户管理','筛选、编辑账号资料、重置密码与查看资产/交易明细。'],market:['市场数据','行情源、K线覆盖、交易日历与公司行为的数据裁判台。'],trading:['交易与资金','成交、挂单、资金流水与持仓集中度的交易裁判台。'],ai:['AI 决策','三种模式、自主运行锁、决策日志与模型调用轨迹。'],rankings:['榜单与公平','15:05 榜单结算、异常收益与历史结算日。'],operations:['结算与同步','手动触发榜单结算、行情同步和备份。'],audit:['审计中心','检索管理操作、结算同步与用户变更的完整记录。'],system:['系统与配置','服务状态、全局调度与管理端安全边界。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}}
+function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');v46SetUrl(v,activeTab?activeTab.getAttribute('data-tab'):'');document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','系统状态、游戏指标、AI 模式与最近管理动作。'],users:['用户管理','筛选、编辑账号资料、重置密码与查看资产/交易明细。'],market:['市场数据','行情源、K线覆盖、交易日历与公司行为的数据裁判台。'],trading:['交易与资金','成交、挂单、资金流水与持仓集中度的交易裁判台。'],ai:['AI 决策','三种模式、自主运行锁、决策日志与模型调用轨迹。'],rankings:['榜单与公平','15:05 榜单结算、异常收益与历史结算日。'],operations:['结算与同步','手动触发榜单结算、行情同步和备份。'],audit:['审计中心','检索管理操作、结算同步与用户变更的完整记录。'],system:['系统与配置','运行总览、配置热更新、版本与诊断、告警和会话安全。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}}
 async function bootConsole(){v46SetupTabs();var saved=readUiState();state.scroll=saved.scroll&&typeof saved.scroll==='object'?saved.scroll:{};applySavedUserPrefs(saved);state.auditPage=Math.max(1,parseInt(saved.auditPage,10)||1);var aps=parseInt(saved.auditPageSize,10);if(aps===20||aps===50||aps===100){state.auditPageSize=aps;if($('auditPageSize'))$('auditPageSize').value=String(aps)}if($('auditSearch')){$('auditSearch').value=saved.auditSearch||''}state.auditAction=saved.auditAction||'';try{await loadStats();await loadDashboard();await loadUsers();await loadAudit();await loadStatus();await loadConfig()}catch(e){toast(e.message,true)}var qs=new URLSearchParams(location.search),qv=qs.get('view');var v=VIEWS.indexOf(qv)>=0?qv:(VIEWS.indexOf(saved.view)>=0?saved.view:'overview');showView(v,true,true);restoreScroll(v);var wantTab=qs.get('tab');if(wantTab){var b=document.querySelector('#v46tabs-'+v+' .v46-tab[data-tab="'+wantTab+'"]');if(b)v46Tab(v,wantTab,b);else if(['market','trading','ai','rankings','audit'].indexOf(v)>=0)refreshCurrent()}else if(['market','trading','ai','rankings','audit'].indexOf(v)>=0)refreshCurrent()}
-function refreshCurrent(){if(state.view==='overview'){loadStats();loadDashboard();loadAudit();loadStatus()}else if(state.view==='users'){loadUsers()}else if(state.view==='market'){loadMarket()}else if(state.view==='trading'){loadTrading()}else if(state.view==='ai'){loadAI()}else if(state.view==='rankings'){loadRankings()}else if(state.view==='operations'){loadStatus()}else if(state.view==='audit'){loadAuditPage()}else if(state.view==='system'){loadStatus();loadConfig()}}
-async function loadStats(){try{var s=await api('/api/admin/stats');$('kUsers').innerText=s.users==null?'--':s.users;$('kCalendar').innerText=s.calendar==null?'--':s.calendar;$('kActions').innerText=s.actions==null?'--':s.actions;var st=await api('/api/admin/status');$('kVersion').innerText='v'+(st.version||'--');var src=[];if(st.quote_source_tencent)src.push('腾讯');if(st.quote_source_sina)src.push('新浪');$('kQuote').innerText=src.length?('行情源：'+src.join(' + ')):'行情源未知';renderStatus(st)}catch(e){toast(e.message,true)}}
+function refreshCurrent(){if(state.view==='overview'){loadStats();loadDashboard();loadAudit();loadStatus()}else if(state.view==='users'){loadUsers()}else if(state.view==='market'){loadMarket()}else if(state.view==='trading'){loadTrading()}else if(state.view==='ai'){loadAI()}else if(state.view==='rankings'){loadRankings()}else if(state.view==='operations'){loadStatus()}else if(state.view==='audit'){loadAuditPage()}else if(state.view==='system'){var st=$('v46tabs-system')?$('v46tabs-system').querySelector('.v46-tab.on'):null;var stid=st?st.getAttribute('data-tab'):'legacy';if(stid==='config')sysCfgLoad();else if(stid==='versions')v46Tab('system','versions',st);else if(stid==='diagnostics')sysDiagRun();else if(stid==='security')v46Tab('system','security',st);else sysLoadOverview()}}
+async function loadStats(){try{var s=await api('/api/admin/stats');$('kUsers').innerText=s.users==null?'--':s.users;$('kCalendar').innerText=s.calendar==null?'--':s.calendar;$('kActions').innerText=s.actions==null?'--':s.actions;var st=await api('/api/admin/status');$('kVersion').innerText='v'+(st.version||'--');var src=[];if(st.quote_source_tencent)src.push('腾讯');if(st.quote_source_sina)src.push('新浪');$('kQuote').innerText=src.length?('行情源：'+src.join(' + ')):'行情源未知'}catch(e){toast(e.message,true)}}
 function alertTag(l){return l==='danger'?'严重':(l==='warn'?'注意':(l==='ok'?'正常':'提示'))}
 function renderAlerts(id,alerts){var el=$(id);if(!el)return;var list=alerts||[];if(!list.length){el.innerHTML='<div class="empty">暂无告警</div>';return}el.innerHTML=list.map(function(a){var lv=a.level||'info';return '<div class="alert-item '+esc(lv)+'"><span class="tag">'+alertTag(lv)+'</span><div><b>'+esc(a.title||'')+'</b><span class="detail">'+esc(a.detail||'')+'</span></div></div>'}).join('')}
 function renderBars(id,rows){var el=$(id);if(!el)return;var list=rows||[],total=list.reduce(function(n,r){return n+(Number(r.n)||0)},0);if(!list.length){el.innerHTML='<div class="empty">暂无数据</div>';return}el.innerHTML=list.map(function(r){var n=Number(r.n)||0,p=total?Math.max(2,Math.round(n/total*100)):0;return '<div class="bar-row"><span>'+esc(modeLabel(r.mode))+'</span><div class="bar-track"><div class="bar-fill" style="width:'+p+'%"></div></div><span class="bar-num">'+n+'</span></div>'}).join('')}
@@ -464,11 +528,9 @@ function toggleUserStatus(){if(state.editing)userAction(state.editing.id,state.e
 async function resetUserData(){var u=state.editing;if(!u)return;if(!confirm('确认重置 '+u.username+' 的全部业务数据？持仓、交易和账本将被清空，账号保留。'))return;try{await api('/api/admin/users',{method:'POST',body:{user_id:u.id,action:'reset'}});toast('业务数据已重置');closeUserDrawer();await loadUsers()}catch(e){toast(e.message,true)}}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeUserDrawer()});
 async function loadAudit(){try{var rows=await api('/api/admin/audit');if(!rows||!rows.length){$('auditList').innerHTML='<div class="empty">暂无记录</div>';return}$('auditList').innerHTML=rows.slice(0,12).map(function(a){var t=(a.created_at||'').replace('T',' ').slice(0,19);return '<div class="audit-item"><time>'+esc(t)+'</time><div><b>'+esc(a.action||'')+'</b> · '+esc(a.detail||'')+' <span class="code">'+esc(a.user||'')+'</span></div></div>'}).join('')}catch(e){$('auditList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-async function loadStatus(){try{var s=await api('/api/admin/status');renderStatus(s)}catch(e){$('statusList').innerHTML='<div><b>状态</b><span style="color:#ff9ba5">'+esc(e.message)+'</span></div>'}}
-function renderStatus(s){if(!s)return;var rows=[['服务状态',s.server||'unknown'],['版本',s.version||'--'],['运行时长',s.uptime||'--'],['数据库',s.db||'--'],['腾讯行情',s.quote_source_tencent?'可用':'不可用'],['新浪行情',s.quote_source_sina?'可用':'不可用'],['LLM',s.llm?'已启用':'未启用'],['自动调度',s.auto_execute?'已开启':'已关闭']];$('statusList').innerHTML=rows.map(function(x){return '<div><b>'+esc(x[0])+'</b><span class="mono">'+esc(x[1])+'</span></div>'}).join('')}
+async function loadStatus(){if($('sysChecks'))sysLoadOverview()}
 function stepNumber(id,delta){var el=$(id);if(!el)return;var v=parseInt(el.value,10);if(isNaN(v))v=parseInt(el.min,10)||0;var min=parseInt(el.min,10),max=parseInt(el.max,10);v+=delta;if(!isNaN(min))v=Math.max(min,v);if(!isNaN(max))v=Math.min(max,v);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
-async function loadConfig(){try{var c=await api('/api/admin/config');var ae=c.auto_execute||{};$('autoEnabled').value=ae.enabled?'true':'false';$('autoInterval').value=ae.interval_minutes||30;$('autoDays').value=ae.trading_days_only===false?'false':'true'}catch(e){setMsg('configMsg',e.message,true)}}
-async function saveAutoConfig(){try{var c=await api('/api/admin/config');c.auto_execute=c.auto_execute||{};c.auto_execute.enabled=$('autoEnabled').value==='true';c.auto_execute.interval_minutes=Math.max(5,Math.min(240,parseInt($('autoInterval').value,10)||30));c.auto_execute.trading_days_only=$('autoDays').value==='true';await api('/api/admin/config',{method:'POST',body:c});setMsg('configMsg','已保存并热更新',false);toast('调度配置已保存')}catch(e){setMsg('configMsg',e.message,true);toast(e.message,true)}}
+async function loadConfig(){if($('sysCfgForm'))sysCfgLoad()}
 async function runSettle(){if(!confirm('确认结算今日榜单？'))return;var b=$('settleBtn');b.disabled=true;b.innerText='结算中…';setMsg('settleMsg','正在结算…',false);try{var r=await api('/api/admin/settle',{method:'POST'});setMsg('settleMsg','结算完成：'+(r.settled==null?'--':r.settled)+' 人',false);toast('结算完成');await loadStats()}catch(e){setMsg('settleMsg',e.message,true)}finally{b.disabled=false;b.innerText='立即结算今日榜单'}}
 async function runSync(){if(!confirm('确认同步行情、交易日历与公司行为？'))return;var b=$('syncBtn');b.disabled=true;b.innerText='同步中…';setMsg('syncMsg','同步进行中，可能需要较长时间…',false);try{var r=await api('/api/admin/sync',{method:'POST'});setMsg('syncMsg',r.pending?'同步仍在后台进行':('完成：'+r.codes+' 支 / '+r.bars+' 根 / 公司行为 '+r.actions),false);toast('同步完成')}catch(e){setMsg('syncMsg',e.message,true)}finally{b.disabled=false;b.innerText='开始同步'}}
 async function makeBackup(){var b=$('backupBtn');b.disabled=true;b.innerText='生成中…';setMsg('backupMsg','正在打包…',false);try{var r=await api('/api/admin/backup',{method:'POST'});var resp=await fetch('/api/admin/backup/download?file='+encodeURIComponent(r.file),{credentials:'same-origin'});if(!resp.ok)throw new Error('下载失败 HTTP '+resp.status);var blob=await resp.blob();var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.file;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);setMsg('backupMsg','已生成：'+r.file,false);toast('备份已下载')}catch(e){setMsg('backupMsg',e.message,true);toast(e.message,true)}finally{b.disabled=false;b.innerText='生成并下载备份'}}
@@ -482,7 +544,7 @@ var V46_TABS={
  rankings:[{id:'legacy',label:'榜单总览'},{id:'review',label:'异常复核'},{id:'settles',label:'结算记录'}],
  operations:[{id:'legacy',label:'结算与同步'},{id:'jobs',label:'任务中心'},{id:'backups',label:'备份管理'},{id:'notify',label:'通知测试'}],
  audit:[{id:'legacy',label:'审计总览'},{id:'auditv2',label:'审计检索'},{id:'logs',label:'系统日志'}],
- system:[{id:'legacy',label:'系统状态'},{id:'versions',label:'配置版本'},{id:'alerts',label:'告警处置'}]
+ system:[{id:'legacy',label:'运行总览'},{id:'config',label:'配置中心'},{id:'versions',label:'配置版本'},{id:'diagnostics',label:'诊断与维护'},{id:'alerts',label:'告警处置'},{id:'security',label:'安全与会话'}]
 };
 var v46State={user:null,auditPage:1,logsPage:1,rankDate:'',auditRows:[]};
 function v46SetupTabs(){
@@ -506,9 +568,9 @@ function v46Tab(v,id,btn){
  v46SetUrl(v,id);
  var legacy=view.querySelector('.v46-legacy'),panel=$('v46panel-'+v);
  if(!legacy||!panel)return;
- if(id==='legacy'){legacy.style.display='block';panel.classList.remove('on');panel.innerHTML='';return}
+ if(id==='legacy'){legacy.style.display='block';panel.classList.remove('on');panel.innerHTML='';if(v==='system')sysLoadOverview();return}
  legacy.style.display='none';panel.classList.add('on');panel.innerHTML='<div class="v46-empty">加载中…</div>';
- var fn={overview:{alerts:v46AlertsPanel,jobs:v46JobsPanel,quality:v46QualityPanel},users:{serverlist:v46UserListPanel,user360:v46User360Panel,logins:v46LoginPanel},market:{quality:v46MarketQuality,stocks:v46MarketStocks},trading:{recon:v46ReconPanel,orders:v46OrdersPanel,link:v46LinkPanel},ai:{failure:v46AIFailure,runs:v46AIRuns,decisions:v46AIDecisions,effect:v46AIEffect},rankings:{review:v46RankReview,settles:v46RankSettles},operations:{jobs:v46JobsPanel,backups:v46Backups,notify:v46Notify},audit:{auditv2:v46AuditPanel,logs:v46LogsPanel},system:{versions:v46Versions,alerts:v46AlertsPanel}}[v]||{};
+ var fn={overview:{alerts:v46AlertsPanel,jobs:v46JobsPanel,quality:v46QualityPanel},users:{serverlist:v46UserListPanel,user360:v46User360Panel,logins:v46LoginPanel},market:{quality:v46MarketQuality,stocks:v46MarketStocks},trading:{recon:v46ReconPanel,orders:v46OrdersPanel,link:v46LinkPanel},ai:{failure:v46AIFailure,runs:v46AIRuns,decisions:v46AIDecisions,effect:v46AIEffect},rankings:{review:v46RankReview,settles:v46RankSettles},operations:{jobs:v46JobsPanel,backups:v46Backups,notify:v46Notify},audit:{auditv2:v46AuditPanel,logs:v46LogsPanel},system:{config:v46SystemConfig,versions:v46Versions,diagnostics:v46SystemDiagnostics,alerts:v46AlertsPanel,security:v46SystemSecurity}}[v]||{};
  if(fn[id])fn[id](panel);else panel.innerHTML='<div class="v46-empty">该模块暂无数据</div>';
 }
 function v46Kpi(k,v,cls){return '<div class="v46-kpi"><span>'+esc(k)+'</span><b class="'+(cls||'')+'">'+esc(v==null?'--':v)+'</b></div>'}
@@ -693,10 +755,290 @@ async function v46LoadLogs(page){
  }catch(e){$('v46LogBox').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
 async function v46ResolveLog(id){var note=prompt('处理说明','已处理');if(note===null)return;try{await api('/api/admin/v46/log-resolve',{method:'POST',body:{id:id,note:note}});toast('已标记处理');v46LoadLogs(1)}catch(e){toast(e.message,true)}}
-async function v46Versions(panel){
- try{var d=await api('/api/admin/v46/config-versions');panel.innerHTML='<div class="v46-toolbar"><span class="hint">保存配置时自动留档，回滚会先为当前配置再留一版快照</span></div>'+v46Section('配置版本',v46Table(['ID','版本','变更人','说明','JSON 字节','时间','操作'],d.items||[],function(x){return '<tr><td class="mono">#'+x.id+'</td><td class="mono">v'+x.version+'</td><td>'+esc(x.changed_by||'--')+'</td><td>'+esc(x.note||'--')+'</td><td class="mono">'+(x.bytes||0)+'</td><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td><button class="btn mini" onclick="v46RollbackConfig('+x.id+')">回滚</button></td></tr>'}));}catch(e){v46Error(panel,e)}
+function sysGoTab(id){var b=document.querySelector('#v46tabs-system .v46-tab[data-tab="'+id+'"]');if(b)v46Tab('system',id,b)}
+function sysTime(s){if(!s)return '--';var d=new Date(s);if(isNaN(d.getTime()))return String(s).replace('T',' ').slice(0,19);return d.toLocaleString('zh-CN',{hour12:false})}
+function sysBytes(n){n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
+function sysRows(rows){return rows.map(function(x){return '<div><b>'+esc(x[0])+'</b><span class="mono">'+esc(x[1]==null?'--':x[1])+'</span></div>'}).join('')}
+function sysSetKpi(id,text,cls){var el=$(id);if(!el)return;el.innerText=text;el.className=cls||''}
+function sysCheckStatus(d,id){var c=(d.checks||[]).filter(function(x){return x.id===id})[0];return c?c.status:'info'}
+function sysBadgeCls(s){return s==='ok'?'ok':(s==='warn'?'warn':(s==='danger'?'danger':''))}
+async function sysLoadOverview(){
+ try{var d=await api('/api/admin/v46/system-overview');state.sysOverview=d;
+  sysSetKpi('sysKVersion','v'+d.version,'ok');
+  var fresh=d.stats.latest_bar_date||'--';sysSetKpi('sysKFresh',fresh,sysBadgeCls(sysCheckStatus(d,'freshness')));
+  var cv=d.config.versions?('v'+(d.config.version||0)+' · '+d.config.versions+' 版'):'无快照';sysSetKpi('sysKConfig',cv,d.config.versions?'ok':'warn');
+  var bh=Number(d.backup.age_hours);var bt=d.backup.count?(bh<24?bh.toFixed(1)+' 小时':(bh/24).toFixed(1)+' 天'):'无备份';sysSetKpi('sysKBackup',bt,d.backup.count?(bh>168?'warn':'ok'):'danger');
+  var oa=Number(d.stats.open_alerts)||0;sysSetKpi('sysKAlerts',oa+' 条',oa?'danger':'ok');
+  $('sysChecks').innerHTML=(d.checks||[]).map(function(c){return '<div class="sys-check"><span class="v46-badge '+sysBadgeCls(c.status)+'">'+esc(c.status==='ok'?'正常':(c.status==='warn'?'注意':(c.status==='danger'?'异常':'提示')))+'</span><div><b>'+esc(c.label)+'</b><div class="meta">'+esc(c.detail||'')+'</div></div></div>'}).join('');
+  var sm=d.summary||{};
+  $('sysRuntime').innerHTML=sysRows([
+   ['服务版本','v'+d.runtime.version+' · '+d.runtime.go_version],
+   ['健康汇总',(sm.ok||0)+' 正常 · '+(sm.info||0)+' 提示 · '+(sm.warn||0)+' 注意 · '+(sm.danger||0)+' 异常'],
+   ['运行时长',d.runtime.uptime],
+   ['系统平台',d.runtime.os+'/'+d.runtime.arch+' · PID '+d.runtime.pid],
+   ['协程 / GC',d.runtime.goroutines+' 个 · '+d.runtime.num_gc+' 次'],
+   ['内存占用','堆 '+sysBytes(d.runtime.heap_alloc)+' / 系统 '+sysBytes(d.runtime.heap_sys)],
+   ['启动时间',sysTime(d.runtime.started_at)],
+   ['数据生成',sysTime(d.generated_at)],
+   ['数据库',d.db.path],
+   ['数据库体积',sysBytes(d.db.size)+(d.db.wal_size?' · WAL '+sysBytes(d.db.wal_size):'')+' · schema '+d.db.schema_version]
+  ]);
+  $('sysStats').innerHTML=sysRows([
+   ['用户 / 管理员',d.stats.members+' / '+d.stats.admins+' · 禁用 '+d.stats.disabled_users],
+   ['候选池 / 日线',d.stats.stocks+' 支 / '+fmt(d.stats.bars,0)+' 根'],
+   ['最新 K 线',d.stats.latest_bar_date||'--'],
+   ['最新交易日',d.stats.latest_trade_day||'--'],
+   ['今日成交 / 决策',d.stats.today_trades+' / '+d.stats.today_decisions],
+   ['挂单 / 负现金',d.stats.pending_orders+' 笔 / '+d.stats.negative_cash+' 户'],
+   ['最近行情同步',sysTime(d.stats.last_sync_at)],
+   ['最近后台任务',sysTime(d.stats.last_job_at)],
+   ['审计 / 系统日志',fmt(d.stats.audit_logs,0)+' / '+fmt(d.stats.system_logs,0)]
+  ]);
+  $('sysConfigInfo').innerHTML=sysRows([
+   ['配置文件',d.config.path],
+   ['配置体积',sysBytes(d.config.size)+' · 修改 '+sysTime(d.config.modified)],
+   ['配置版本','v'+(d.config.version||0)+' · 共 '+d.config.versions+' 个快照'],
+   ['最近配置变更',sysTime(d.config.last_at)],
+   ['自动备份目录','backups/'],
+   ['最近备份',d.backup.latest_path?d.backup.latest_path+' · '+sysBytes(d.backup.latest_size):'--'],
+   ['备份时间',sysTime(d.backup.latest_at)],
+   ['备份总量',(d.backup.count||0)+' 份 · '+sysBytes(d.backup.total_size)]
+  ]);
+ }catch(e){$('sysChecks').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
-async function v46RollbackConfig(id){if(!confirm('确认回滚到版本 #'+id+'？当前配置会先自动留档。'))return;try{await api('/api/admin/v46/config-rollback',{method:'POST',body:{id:id}});toast('配置已回滚');v46Tab('system','versions',document.querySelector('#v46tabs-system .v46-tab[data-tab=versions]'));loadConfig()}catch(e){toast(e.message,true)}}
+async function sysQuickSync(){if(!confirm('立即同步行情、交易日历与公司行为？'))return;try{var r=await api('/api/admin/sync',{method:'POST'});toast(r.pending?'同步仍在后台进行':'同步完成：'+(r.codes||0)+' 支');await sysLoadOverview()}catch(e){toast(e.message,true)}}
+async function sysQuickSettle(){if(!confirm('立即结算今日榜单？'))return;try{var r=await api('/api/admin/settle',{method:'POST'});toast('结算完成：'+(r.settled==null?'--':r.settled)+' 人');await sysLoadOverview()}catch(e){toast(e.message,true)}}
+async function sysQuickBackup(){if(!confirm('立即生成完整备份并下载？'))return;try{var r=await api('/api/admin/backup',{method:'POST'});var resp=await fetch('/api/admin/backup/download?file='+encodeURIComponent(r.file),{credentials:'same-origin'});if(!resp.ok)throw new Error('下载失败 HTTP '+resp.status);var blob=await resp.blob();var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.file;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);toast('备份已下载：'+r.file);await sysLoadOverview()}catch(e){toast(e.message,true)}}
+
+var SYS_CFG_GROUPS=[
+ {title:'自动调度与建议',hint:'影响全站后台循环与 AI 建议频次',fields:[
+  {p:'auto_execute.enabled',l:'启用全局自动执行',t:'bool',h:'关闭后只保留手动与 AI 建议模式'},
+  {p:'auto_execute.interval_minutes',l:'执行间隔（分钟）',t:'num',min:5,max:240,step:1,h:'范围 5–240 分钟'},
+  {p:'auto_execute.trading_days_only',l:'仅交易日运行',t:'bool'},
+  {p:'auto_execute.time',l:'兼容定点时间',t:'time',h:'开启盘中循环时忽略此字段'},
+  {p:'auto_execute.min_interval_minutes',l:'最小间隔（分钟）',t:'num',min:1,max:240,step:1},
+  {p:'advice.enabled',l:'启用 AI 建议',t:'bool'},
+  {p:'advice.interval_minutes',l:'建议生成间隔（分钟）',t:'num',min:1,max:240,step:1},
+  {p:'advice.ttl_minutes',l:'建议有效期（分钟）',t:'num',min:1,max:1440,step:1},
+  {p:'advice.max_pending',l:'单用户最大待处理',t:'num',min:1,max:200,step:1},
+  {p:'advice.preopen_enabled',l:'非交易时段生成盘前建议',t:'bool'}
+ ]},
+ {title:'AI 模型与自进化',hint:'Key 只显示掩码；留空或保持 ****** 不会覆盖服务端密钥',fields:[
+  {p:'llm.enabled',l:'启用大模型',t:'bool'},
+  {p:'llm.provider',l:'接口协议',t:'select',o:[['openai-compat','OpenAI 兼容'],['anthropic','Anthropic']]},
+  {p:'llm.base_url',l:'Base URL',t:'text',w:'full'},
+  {p:'llm.api_key',l:'API Key',t:'pass',w:'full'},
+  {p:'llm.model_deep',l:'深度模型',t:'text'},
+  {p:'llm.model_light',l:'轻量模型',t:'text'},
+  {p:'llm.timeout_sec',l:'超时（秒）',t:'num',min:5,max:600,step:1},
+  {p:'llm.daily_budget_usd',l:'日预算（美元）',t:'num',min:0,step:0.1},
+  {p:'llm.decision_max_delta',l:'决策最大偏移',t:'num',min:0,max:1,step:0.01,h:'限制模型改写规则决策的幅度'},
+  {p:'llm.priority',l:'决策优先',t:'select',o:[['llm_first','LLM 优先'],['rule_only','仅规则引擎']]},
+  {p:'llm.fallback_to_rules',l:'LLM 失败回退规则',t:'bool'},
+  {p:'llm.allow_user_override',l:'允许会员接入自己的模型',t:'bool'},
+  {p:'llm.max_tool_rounds',l:'单次最大工具轮次',t:'num',min:1,max:20,step:1},
+  {p:'llm.evolve_enabled',l:'启用参数自进化',t:'bool'},
+  {p:'llm.evolve_time',l:'自进化执行时间',t:'time'},
+  {p:'llm.evolve_window_days',l:'训练窗口（天）',t:'num',min:30,max:720,step:1},
+  {p:'llm.evolve_val_days',l:'验证窗口（天）',t:'num',min:5,max:180,step:1},
+  {p:'llm.min_improve_pct',l:'最小提升阈值（%）',t:'num',min:0,max:50,step:0.1}
+ ]},
+ {title:'游戏规则与风控',hint:'直接决定充值上限、持仓约束和 AI 买卖阈值',fields:[
+  {p:'game.max_capital',l:'单账户充值上限（元）',t:'num',min:0,step:1000},
+  {p:'game.min_deposit',l:'单次最低充值（元）',t:'num',min:0,step:1000},
+  {p:'game.min_positions',l:'持仓下限',t:'num',min:1,max:100,step:1},
+  {p:'game.max_positions',l:'持仓上限',t:'num',min:1,max:200,step:1},
+  {p:'game.enforce_min_positions',l:'常规卖出不得跌破下限',t:'bool'},
+  {p:'game.max_single_weight',l:'单票最大权重',t:'num',min:0.01,max:1,step:0.01,h:'0.25 表示单票最多 25%'},
+  {p:'game.max_users',l:'注册用户上限',t:'num',min:0,step:1,h:'0 表示不限'},
+  {p:'game.start_days',l:'新用户保护天数',t:'num',min:0,max:30,step:1},
+  {p:'ai.top_n',l:'AI 候选数量',t:'num',min:1,max:50,step:1},
+  {p:'ai.buy_score',l:'买入分数阈值',t:'num',min:0,max:10,step:0.1},
+  {p:'ai.sell_score',l:'卖出分数阈值',t:'num',min:0,max:10,step:0.1},
+  {p:'ai.stop_loss_pct',l:'止损比例',t:'num',min:-0.5,max:0,step:0.01,h:'-0.05 表示亏损 5% 止损'},
+  {p:'ai.trailing_take_profit_pct',l:'移动止盈触发',t:'num',min:0,max:1,step:0.01},
+  {p:'ai.trailing_drawdown_pct',l:'移动止盈回撤',t:'num',min:0,max:1,step:0.01},
+  {p:'ai.sentiment_weight',l:'情绪权重',t:'num',min:0,max:1,step:0.01},
+  {p:'ai.kline_days',l:'K 线回看天数',t:'num',min:20,max:500,step:10},
+  {p:'ai.stop_loss_cooldown_days',l:'止损冷却天数',t:'num',min:0,max:60,step:1},
+  {p:'ai.strategy',l:'策略预设',t:'select',o:[['conservative','保守'],['balanced','均衡'],['aggressive','进取']],h:'仅作标记，具体阈值以上方字段为准'}
+ ]},
+ {title:'榜单与公平',hint:'结算时间、展示条数与异常收益复核',fields:[
+  {p:'rank.settle_time',l:'每日结算时间',t:'time'},
+  {p:'rank.top_n',l:'榜单展示条数',t:'num',min:1,max:1000,step:10},
+  {p:'rank.mark_abnormal_pct',l:'异常收益阈值',t:'num',min:0.01,max:1,step:0.01,h:'0.20 表示 20%'},
+  {p:'rank.min_equity_for_rank',l:'上榜最低资产（元）',t:'num',min:0,step:1000,h:'0 表示不限'}
+ ]},
+ {title:'通知与推送',hint:'Webhook 与会话通知；邮件密码始终掩码显示',fields:[
+  {p:'notify.enabled',l:'启用通知推送',t:'bool'},
+  {p:'notify.schedule',l:'每日推送时间',t:'time'},
+  {p:'notify.wechat.webhook_url',l:'企业微信 Webhook',t:'text',w:'full'},
+  {p:'notify.feishu.webhook_url',l:'飞书 Webhook',t:'text',w:'full'},
+  {p:'notify.email.smtp_host',l:'SMTP 主机',t:'text'},
+  {p:'notify.email.smtp_port',l:'SMTP 端口',t:'num',min:1,max:65535,step:1},
+  {p:'notify.email.username',l:'SMTP 用户名',t:'text'},
+  {p:'notify.email.password',l:'SMTP 密码',t:'pass'},
+  {p:'notify.email.from',l:'发件人',t:'text'},
+  {p:'notify.email.to',l:'收件人',t:'text',w:'full',h:'多个收件人用逗号分隔'}
+ ]},
+ {title:'行情与联网检索',hint:'行情开关、指数基准与联网搜索供应商',fields:[
+  {p:'market.enabled',l:'启用市场状态自适应',t:'bool'},
+  {p:'market.index_code',l:'基准指数代码',t:'text'},
+  {p:'web_search.provider',l:'联网搜索供应商',t:'select',o:[['builtin','内置'],['tavily','Tavily'],['serper','Serper'],['bocha','博查'],['bing','Bing']]},
+  {p:'web_search.api_key',l:'搜索 API Key',t:'pass',w:'full'},
+  {p:'web_search.max_results',l:'每次返回条数',t:'num',min:1,max:50,step:1},
+  {p:'web_search.recency_hours',l:'时间窗口（小时）',t:'num',min:1,max:720,step:1},
+  {p:'web_search.timeout_sec',l:'超时（秒）',t:'num',min:1,max:120,step:1},
+  {p:'web_search.trusted_domains',l:'可信域名',t:'list',w:'full',h:'逗号或换行分隔，留空表示不限制'}
+ ]}
+];
+var sysCfgState={raw:null,pending:null,rollbackId:0};
+function sysCfgGet(o,p){var ps=p.split('.');for(var i=0;i<ps.length;i++){if(o==null)return undefined;o=o[ps[i]]}return o}
+function sysCfgSet(o,p,v){var ps=p.split('.');for(var i=0;i<ps.length-1;i++){if(o[ps[i]]==null||typeof o[ps[i]]!=='object')o[ps[i]]={};o=o[ps[i]]}o[ps[ps.length-1]]=v}
+function sysCfgId(p){return 'syscfg_'+p.replace(/\./g,'_')}
+function sysCfgField(f,val){
+ var id=sysCfgId(f.p),cls='sys-cfg-field'+(f.w==='full'?' full':''),dp=' data-path="'+esc(f.p)+'"';
+ var hint=f.h?'<div class="hint">'+esc(f.h)+'</div>':'';
+ if(f.t==='bool')return '<div class="'+cls+'"'+dp+'><label class="sys-cfg-check"><input type="checkbox" id="'+id+'" '+(val?'checked':'')+'> '+esc(f.l)+'</label>'+hint+'</div>';
+ if(f.t==='select'){var opts=f.o||[];var known=opts.some(function(x){return String(val)===String(x[0])});var blank=known?'':'<option value="" selected>未设置（保持空）</option>';return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><select class="input" id="'+id+'">'+blank+opts.map(function(x){return '<option value="'+esc(x[0])+'" '+(String(val)===String(x[0])?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select>'+hint+'</div>'}
+ if(f.t==='list')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><textarea class="input" id="'+id+'" rows="2">'+esc((val||[]).join(', '))+'</textarea>'+hint+'</div>';
+ var type=f.t==='pass'?'password':(f.t==='time'?'time':(f.t==='num'?'number':'text'));
+ var attrs=f.t==='num'?(' step="'+(f.step||1)+'"'+(f.min!==undefined?' min="'+f.min+'"':'')+(f.max!==undefined?' max="'+f.max+'"':'')):'';
+ return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><input class="input" id="'+id+'" type="'+type+'" value="'+esc(val==null?'':val)+'"'+attrs+'>'+hint+'</div>';
+}
+function sysCfgSummary(c){
+ var on=function(v){return v?'<span class="v46-badge ok">开启</span>':'<span class="v46-badge">关闭</span>'};
+ return '<span class="hint">大模型</span>'+on(c.llm&&c.llm.enabled)+'<span class="hint">自动执行</span>'+on(c.auto_execute&&c.auto_execute.enabled)+'<span class="hint">建议</span>'+on(c.advice&&c.advice.enabled)+'<span class="hint">通知</span>'+on(c.notify&&c.notify.enabled);
+}
+function sysCfgRender(){
+ if(!$('sysCfgForm'))return;
+ var c=sysCfgState.raw||{};
+ $('sysCfgForm').innerHTML=SYS_CFG_GROUPS.map(function(g){return '<details class="sys-cfg-group" open><summary><span>'+esc(g.title)+'</span><span class="hint">'+esc(g.hint||'')+'</span></summary><div class="sys-cfg-grid">'+g.fields.map(function(f){return sysCfgField(f,sysCfgGet(c,f.p))}).join('')+'</div></details>'}).join('');
+ $('sysCfgSummary').innerHTML=sysCfgSummary(c);
+ if($('sysCfgJSON'))$('sysCfgJSON').innerText=JSON.stringify(c,null,2);
+}
+function sysCfgFilter(){var q=(($('sysCfgSearch')||{}).value||'').trim().toLowerCase();document.querySelectorAll('#sysCfgForm .sys-cfg-group').forEach(function(g){var gh=(g.querySelector('summary')?g.querySelector('summary').textContent:'').toLowerCase();var groupHit=!!q&&gh.indexOf(q)>=0;var any=false;g.querySelectorAll('.sys-cfg-field').forEach(function(f){var hay=((f.getAttribute('data-path')||'')+' '+(f.textContent||'')).toLowerCase();var hit=!q||groupHit||hay.indexOf(q)>=0;f.style.display=hit?'':'none';if(hit)any=true});g.style.display=any?'':'none';if(q&&any)g.open=true})}
+function sysCfgToggleAll(open){document.querySelectorAll('#sysCfgForm .sys-cfg-group').forEach(function(g){g.open=open})}
+function sysCfgRead(){
+ var d=JSON.parse(JSON.stringify(sysCfgState.raw||{}));
+ SYS_CFG_GROUPS.forEach(function(g){g.fields.forEach(function(f){var el=$(sysCfgId(f.p));if(!el)return;var v;
+  if(f.t==='bool')v=!!el.checked;
+  else if(f.t==='num'){v=parseFloat(el.value);if(isNaN(v))v=0}
+  else if(f.t==='list')v=el.value.split(/[,，\n]+/).map(function(x){return x.trim()}).filter(Boolean);
+  else v=el.value.trim();
+  sysCfgSet(d,f.p,v);
+ })});
+ return d;
+}
+function sysFlatten(o,prefix,out){out=out||{};if(o&&typeof o==='object'&&!Array.isArray(o)){Object.keys(o).forEach(function(k){sysFlatten(o[k],prefix?prefix+'.'+k:k,out)})}else{out[prefix]=o}return out}
+function sysIsSecret(p){return /(^|\.)(api_key|password)$/.test(p)}
+function sysCfgDisplay(p,v){
+ if(sysIsSecret(p)){if(v===undefined||v===null||v==='')return '未配置';if(v==='******')return '已配置（掩码）';return '将更新'}
+ if(v===undefined||v===null||v==='')return '--';
+ if(typeof v==='boolean')return v?'开启':'关闭';
+ if(Array.isArray(v))return v.length?v.join(', '):'--';
+ return v46Clip(String(v),90);
+}
+function sysCfgDiff(a,b){
+ var fa=sysFlatten(a||{},'',{}),fb=sysFlatten(b||{},'',{}),keys={},rows=[];
+ Object.keys(fa).forEach(function(k){keys[k]=1});Object.keys(fb).forEach(function(k){keys[k]=1});
+ Object.keys(keys).filter(function(k){return k.indexOf('auth.')!==0}).sort().forEach(function(k){
+  var av=fa[k],bv=fb[k];if(JSON.stringify(av)===JSON.stringify(bv))return;
+  rows.push({path:k,old:av,new:bv});
+ });
+ return rows;
+}
+function sysShowDiff(title,subtitle,rows,rollbackId,oldLabel,newLabel){
+ $('sysDiffTitle').innerText=title;$('sysDiffSub').innerText=subtitle;
+ $('sysDiffBody').innerHTML=rows.length?('<div class="table-wrap"><table class="v46table sys-diff-table"><thead><tr><th>配置项</th><th>'+esc(oldLabel||'当前值')+'</th><th>'+esc(newLabel||'目标值')+'</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td class="mono">'+esc(sysCfgLabel(r.path))+'</td><td class="mono">'+esc(sysCfgDisplay(r.path,r.old))+'</td><td class="mono">'+esc(sysCfgDisplay(r.path,r.new))+'</td></tr>'}).join('')+'</tbody></table></div>'):'<div class="v46-empty">没有差异</div>';
+ sysCfgState.rollbackId=rollbackId||0;
+ $('sysDiffRollback').style.display=rollbackId?'inline-block':'none';
+ $('sysDiffConfirm').style.display=rollbackId?'none':'inline-block';
+ $('sysDiffModal').classList.add('on');
+}
+function sysCfgLabel(p){for(var i=0;i<SYS_CFG_GROUPS.length;i++){for(var j=0;j<SYS_CFG_GROUPS[i].fields.length;j++){if(SYS_CFG_GROUPS[i].fields[j].p===p)return SYS_CFG_GROUPS[i].fields[j].l+'（'+p+'）'}}return p}
+function sysCfgPreview(){var d=sysCfgRead();var rows=sysCfgDiff(sysCfgState.raw,d);if(!rows.length){toast('没有检测到配置变更');return}sysCfgState.pending=d;sysShowDiff('配置变更确认','共 '+rows.length+' 项变更，保存后立即对全站热更新',rows,0)}
+function sysDiffClose(){$('sysDiffModal').classList.remove('on');sysCfgState.rollbackId=0}
+async function sysCfgConfirmSave(){var d=sysCfgState.pending;if(!d)return;var b=$('sysDiffConfirm');b.disabled=true;b.innerText='保存中…';try{await api('/api/admin/config',{method:'POST',body:d});toast('配置已保存并热更新');sysDiffClose();sysCfgState.pending=null;await sysCfgLoad();await sysLoadOverview()}catch(e){toast(e.message,true)}finally{b.disabled=false;b.innerText='确认保存'}}
+async function sysCfgLoad(){try{var c=await api('/api/admin/config');sysCfgState.raw=c;sysCfgState.pending=null;sysCfgRender()}catch(e){$('sysCfgForm').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}}
+function sysCfgDownload(){if(!sysCfgState.raw)return;sysDownloadJSON('aiguling-config-'+new Date().toISOString().slice(0,10)+'.json',sysCfgState.raw)}
+function sysDownloadJSON(name,obj){var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}
+async function sysCfgResetDefault(){if(!confirm('恢复默认会重置自动调度、AI、风控、通知、搜索和榜单配置。'))return;if(!confirm('再次确认：API Key、Webhook、SMTP 密码等也会被清空，管理员凭据保留。'))return;try{await api('/api/admin/config/default',{method:'POST'});toast('已恢复默认配置');await sysCfgLoad();await sysLoadOverview()}catch(e){toast(e.message,true)}}
+function v46SystemConfig(panel){
+ panel.innerHTML='<div class="sys-cfg-toolbar"><button class="btn primary" onclick="sysCfgPreview()">保存更改</button><button class="btn" onclick="sysCfgLoad()">重新加载</button><button class="btn" onclick="sysCfgDownload()">下载 JSON</button><input class="input search" id="sysCfgSearch" placeholder="搜索配置项 / 路径" oninput="sysCfgFilter()"><button class="btn" onclick="sysCfgToggleAll(true)">展开全部</button><button class="btn" onclick="sysCfgToggleAll(false)">收起全部</button><span class="sys-cfg-summary" id="sysCfgSummary"></span></div><div id="sysCfgForm"><div class="v46-empty">加载中…</div></div><div class="v46-section"><h3><span>完整配置 JSON</span><span class="hint">只读 · 密钥已脱敏</span></h3><details><summary class="hint" style="cursor:pointer">展开查看当前配置</summary><pre class="sys-json" id="sysCfgJSON"></pre></details></div><div class="danger-zone"><b>恢复默认配置</b><p class="hint" style="margin:6px 0 9px">会清空所有密钥与自定义策略，仅保留管理员凭据。建议先下载 JSON 或创建配置版本。</p><button class="btn danger" onclick="sysCfgResetDefault()">恢复默认</button></div>';
+ sysCfgLoad();
+}
+
+async function v46Versions(panel){
+ try{var d=await api('/api/admin/v46/config-versions');var items=d.items||[];var latest=items[0];
+  var toolbar='<div class="v46-toolbar"><button class="btn mini" onclick="v46DownloadCurrentConfig()">下载当前配置</button><span class="hint">保存配置时自动留档 · 回滚前再留一版当前快照 · 仅保留最近 50 版</span></div>';
+  if(latest)toolbar+='<div class="v46-kpis">'+v46Kpi('最新版本','v'+latest.version)+v46Kpi('变更人',latest.changed_by||'--')+v46Kpi('快照体积',(latest.bytes||0)+' B')+v46Kpi('最近变更',fmtTime(latest.created_at))+'</div>';
+  panel.innerHTML=toolbar+v46Section('配置版本',v46Table(['ID','版本','变更人','说明','JSON 字节','时间','操作'],items,function(x){return '<tr><td class="mono">#'+x.id+'</td><td class="mono">v'+x.version+'</td><td>'+esc(x.changed_by||'--')+'</td><td>'+esc(x.note||'--')+'</td><td class="mono">'+(x.bytes||0)+'</td><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td><div class="row-actions"><button class="btn mini" onclick="v46DiffVersion('+x.id+')">对比</button><button class="btn mini warn" onclick="v46RollbackConfig('+x.id+')">回滚</button></div></td></tr>'}),'最多展示最近 50 版');
+ }catch(e){v46Error(panel,e)}
+}
+async function v46DiffVersion(id){
+ try{var v=await api('/api/admin/v46/config-version?id='+id);var cur=await api('/api/admin/config');var old={};try{old=JSON.parse(v.config_json||'{}')}catch(e){throw new Error('版本快照解析失败')}
+  var rows=sysCfgDiff(cur,old);sysShowDiff('配置版本 #'+id+' 差异','当前配置 → 历史 v'+v.version+'（'+(v.note||'无说明')+'）',rows,id,'当前值','历史值');
+ }catch(e){toast(e.message,true)}
+}
+async function v46DownloadCurrentConfig(){try{var c=await api('/api/admin/config');sysDownloadJSON('aiguling-config-'+new Date().toISOString().slice(0,10)+'.json',c)}catch(e){toast(e.message,true)}}
+async function sysConfirmRollback(){var id=sysCfgState.rollbackId;if(!id)return;if(!confirm('确认回滚到版本 #'+id+'？当前配置会先自动留档。'))return;var b=$('sysDiffRollback');b.disabled=true;try{await api('/api/admin/v46/config-rollback',{method:'POST',body:{id:id}});toast('配置已回滚');sysDiffClose();v46Tab('system','versions',document.querySelector('#v46tabs-system .v46-tab[data-tab=versions]'));await sysLoadOverview()}catch(e){toast(e.message,true)}finally{b.disabled=false}}
+async function v46RollbackConfig(id){if(!confirm('确认回滚到版本 #'+id+'？当前配置会先自动留档。'))return;try{await api('/api/admin/v46/config-rollback',{method:'POST',body:{id:id}});toast('配置已回滚');v46Tab('system','versions',document.querySelector('#v46tabs-system .v46-tab[data-tab=versions]'));await sysLoadOverview()}catch(e){toast(e.message,true)}}
+async function v46SystemDiagnostics(panel){
+ panel.innerHTML='<div class="v46-toolbar"><button class="btn primary" onclick="sysDiagRun()">重新体检</button><button class="btn" onclick="sysDiagExport()">导出诊断 JSON</button><span class="hint" id="sysDiagNote">只读检查，不会修改数据库</span></div><div class="v46-kpis" id="sysDiagKpis"></div><div id="sysDiagBody"><div class="v46-empty">正在体检…</div></div>';
+ await sysDiagRun();
+}
+async function sysDiagRun(){
+ var box=$('sysDiagBody');if(box)box.innerHTML='<div class="v46-empty">正在体检…</div>';
+ try{var d=await api('/api/admin/v46/system-diagnostics');state.sysDiag=d;
+  $('sysDiagKpis').innerHTML=v46Kpi('完整性',d.integrity_ok?'正常':'异常',d.integrity_ok?'ok':'danger')+v46Kpi('外键冲突',d.foreign_key_violations,d.foreign_key_violations?'danger':'ok')+v46Kpi('孤儿记录',d.orphan_total,d.orphan_total?'warn':'ok')+v46Kpi('空闲页',fmt(d.fragmentation_pct,1)+'%',d.fragmentation_pct>20?'warn':'ok')+v46Kpi('备份份数',(d.backup&&d.backup.count)||0,((d.backup&&d.backup.count)||0)?'ok':'danger');
+  var hints=d.hints||[];
+  var body=v46Section('体检结论',hints.length?hints.map(function(h){return '<div class="v46-note"><span class="v46-badge warn">建议</span><div>'+esc(h)+'</div></div>'}).join(''):'<div class="v46-note"><span class="v46-badge ok">正常</span><div>完整性、外键、孤儿记录、备份与配置校验均未发现阻断项。</div></div>');
+  var checks=[
+   ['quick_check',d.quick_check],
+   ['外键冲突',d.foreign_key_violations],
+   ['孤儿记录合计',d.orphan_total],
+   ['页数 / 页大小',(d.page_count||0)+' / '+(d.page_size||0)+' B'],
+   ['空闲页 / 碎片率',(d.freelist_count||0)+' / '+fmt(d.fragmentation_pct,2)+'%'],
+   ['schema 版本',d.schema_version||'--'],
+   ['配置校验',d.config_valid?'通过':('失败：'+(d.config_error||''))],
+   ['最近备份',d.backup&&d.backup.latest_at?sysTime(d.backup.latest_at)+' · '+(d.backup.latest_path||''):'无'],
+   ['最新 K 线',d.stats&&d.stats.latest_bar_date||'--']
+  ];
+  body+=v46Section('数据库检查',v46Table(['检查项','结果'],checks,function(x){return '<tr><td>'+esc(x[0])+'</td><td class="mono">'+esc(String(x[1]==null?'--':x[1]))+'</td></tr>'}));
+  var counts=d.table_counts||{},keys=Object.keys(counts).sort();var rows=keys.map(function(k){return {k:k,n:counts[k]}});
+  body+=v46Section('核心表行数',v46Table(['表','行数'],rows,function(x){return '<tr><td class="mono">'+esc(x.k)+'</td><td class="mono">'+fmt(x.n,0)+'</td></tr>'}),'共 '+keys.length+' 张核心表');
+  var orph=d.orphans||{},ok=Object.keys(orph).filter(function(k){return Number(orph[k])>0});
+  if(ok.length)body+=v46Section('孤儿记录分布',v46Table(['关联检查','条数'],ok.map(function(k){return {k:k,n:orph[k]}}),function(x){return '<tr><td class="mono">'+esc(x.k)+'</td><td class="mono" style="color:#ffd28a">'+fmt(x.n,0)+'</td></tr>'}));
+  var oa=d.orphan_accounts||[];if(oa.length)body+=v46Section('孤儿账户样例',v46Table(['用户 ID','现金余额'],oa,function(x){return '<tr><td class="mono">#'+esc(x.user_id)+'</td><td class="mono">¥'+fmt(x.cash,2)+'</td></tr>'}),'最多 20 条 · 仅供核对，系统不会自动删除');
+  if($('sysDiagBody'))$('sysDiagBody').innerHTML=body;
+ }catch(e){if($('sysDiagBody'))$('sysDiagBody').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
+}
+function sysDiagExport(){if(!state.sysDiag){toast('请先执行体检',true);return}sysDownloadJSON('aiguling-diagnostics-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json',state.sysDiag)}
+async function v46SystemSecurity(panel){
+ panel.innerHTML='<div class="v46-empty">正在加载安全信息…</div>';
+ try{var c=await api('/api/admin/config');var d=await api('/api/admin/v46/logins?page=1&page_size=10');var ttl=(c.auth&&c.auth.token_ttl_hours)||'--';var accounts=(c.auth&&c.auth.accounts)||[];
+  var configured=function(v){return v==='******'||(v&&v!=='')?'<span class="v46-badge ok">已配置</span>':'<span class="v46-badge danger">未配置</span>'};
+  var safe='<div class="grid two"><div class="card"><h3><span class="dot"></span>安全基线</h3><div class="status-list">'+sysRows([
+   ['管理入口','/admin（独立页面）'],['玩家入口','/（玩家端）'],['管理令牌','独立 HMAC 签名 · 仅管理 API 可用'],
+   ['登录限流','5 次失败锁定 15 分钟'],['会话 TTL',ttl+' 小时'],['账号数量',accounts.length+' 个管理员账号'],
+   ['敏感配置','GET 脱敏 · 掩码不覆盖密钥'],['登录审计','成功/失败均写入登录事件'],['最后管理员','禁止禁用或降级最后一名启用管理员']
+  ])+'</div></div><div class="card"><h3><span class="dot"></span>敏感项检查</h3><div class="status-list">'+sysRows([
+   ['大模型 API Key',configured(c.llm&&c.llm.api_key).replace(/<[^>]+>/g,'')],
+   ['联网搜索 API Key',configured(c.web_search&&c.web_search.api_key).replace(/<[^>]+>/g,'')],
+   ['SMTP 密码',configured(c.notify&&c.notify.email&&c.notify.email.password).replace(/<[^>]+>/g,'')],
+   ['企业微信 Webhook',c.notify&&c.notify.wechat&&c.notify.wechat.webhook_url?'已配置':'未配置'],
+   ['飞书 Webhook',c.notify&&c.notify.feishu&&c.notify.feishu.webhook_url?'已配置':'未配置'],
+   ['通知总开关',c.notify&&c.notify.enabled?'开启':'关闭']
+  ])+'</div></div></div>';
+  var rows=d.items||[];
+  safe+=v46Section('管理会话','<p class="hint" style="margin:0 0 9px">强制所有管理员账号的旧令牌失效，并为当前会话重新签发令牌；其他浏览器/设备上的管理端会立即退出。</p><button class="btn danger" onclick="sysAdminLogoutAll()">强制所有管理会话重新登录</button>');
+  safe+='<p class="hint" style="margin-top:2px">完整登录检索请到「用户管理 → 登录安全」。敏感项只显示配置状态，不回显明文。</p>';
+  safe+=v46Section('最近登录事件',v46Table(['时间','用户','结果','IP','原因','UA'],rows,function(l){return '<tr><td class="mono">'+esc(fmtTime(l.created_at))+'</td><td>'+esc(l.username||('#'+(l.user_id||0)))+'</td><td>'+v46Badge(l.success?'成功':'失败',l.success?'ok':'danger')+'</td><td class="mono">'+esc(l.ip||'--')+'</td><td>'+esc(l.reason||'--')+'</td><td>'+esc(v46Clip(l.user_agent||'--',70))+'</td></tr>'}),'共 '+(d.total||0)+' 条 · 24h 失败 '+(d.failed_24h||0));
+  panel.innerHTML=safe;
+ }catch(e){v46Error(panel,e)}
+}
+async function sysAdminLogoutAll(){if(!confirm('强制所有管理端会话失效？当前会话会重新签发并保留。'))return;if(!confirm('再次确认：其他浏览器/设备上的管理端将立即退出。'))return;try{var r=await api('/api/admin/v46/admin-logout-all',{method:'POST'});toast('已续签当前会话，并强制 '+r.admins+' 个管理员重新登录')}catch(e){toast(e.message,true)}}
 function v46Export(type){var p=new URLSearchParams({type:type});var add=function(id,key){var el=$(id);if(el&&el.value)p.set(key||id,el.value)};if(type==='users'){add('v46UserQ','q');add('v46UserStatus','status');add('v46UserMode','mode')}else if(type==='audit'){add('v46AuditQ','q');add('v46AuditSev','severity');add('v46AuditFrom','from');add('v46AuditTo','to')}else if(type==='logs'){add('v46LogQ','q');add('v46LogLevel','level');add('v46LogStatus','status')}else if(type==='trades'||type==='orders'){add('v46TradeQ','q')}window.open('/api/admin/v46/export?'+p.toString(),'_blank')}
 async function v46RunSync(){if(!confirm('触发全量行情/日历/公司行为同步？'))return;try{var r=await api('/api/admin/sync',{method:'POST'});toast(r.pending?'同步仍在后台进行':('同步完成：'+(r.codes||0)+' 支'));}catch(e){toast(e.message,true)}}
 (async function(){try{var s=await api('/api/admin/session');if(!s.authenticated)return;$('loginPane').classList.add('hidden');$('consolePane').classList.remove('hidden');await bootConsole()}catch(e){$('loginPane').classList.remove('hidden')}})();

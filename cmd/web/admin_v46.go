@@ -10,12 +10,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
 	"aiguling/pkg/config"
 	"aiguling/pkg/datasync"
+	"aiguling/pkg/gateway"
 	"aiguling/pkg/model"
 	"aiguling/pkg/notify"
 )
@@ -72,8 +74,16 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"items": a.db.AdminAlerts(r.URL.Query().Get("all") == "1")})
 	case path == "config-versions" && r.Method == "GET":
 		writeJSON(w, map[string]any{"items": a.db.AdminConfigVersions()})
+	case path == "config-version" && r.Method == "GET":
+		a.v46ConfigVersion(w, r)
 	case path == "config-rollback" && r.Method == "POST":
 		a.v46ConfigRollback(w, r)
+	case path == "system-overview" && r.Method == "GET":
+		a.v46SystemOverview(w, r)
+	case path == "system-diagnostics" && r.Method == "GET":
+		a.v46SystemDiagnostics(w, r)
+	case path == "admin-logout-all" && r.Method == "POST":
+		a.v46AdminLogoutAll(w, r)
 	case path == "backups" && r.Method == "GET":
 		a.v46Backups(w, r)
 	case path == "daily-report" && r.Method == "GET":
@@ -408,6 +418,20 @@ func (a *app) v46CancelStale(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true, "cancelled": n})
 }
 
+func (a *app) v46ConfigVersion(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(strings.TrimSpace(r.URL.Query().Get("id")), 10, 64)
+	if id <= 0 {
+		writeJSON(w, map[string]any{"error": "版本 ID 无效"})
+		return
+	}
+	v := a.db.AdminConfigVersion(id)
+	if len(v) == 0 {
+		writeJSON(w, map[string]any{"error": "配置版本不存在"})
+		return
+	}
+	writeJSON(w, v)
+}
+
 func (a *app) v46ConfigRollback(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ID int64 `json:"id"`
@@ -663,13 +687,22 @@ func (a *app) v46Job(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) auditV46(r *http.Request, target int64, action, resource, severity, result, before, after, detail string) {
+	actor := a.username
+	uid := a.uid
+	if c, ok := r.Context().Value(ctxKeyApp{}).(*app); ok && c != nil {
+		if c.uid > 0 {
+			uid = c.uid
+		}
+		if c.username != "" {
+			actor = c.username
+		}
+	}
 	l := &model.AuditLog{
-		User: a.username, ActorID: a.uid, TargetUserID: target, Action: action, Resource: resource,
+		User: actor, ActorID: uid, TargetUserID: target, Action: action, Resource: resource,
 		Severity: severity, Result: result, Detail: detail, BeforeJSON: before, AfterJSON: after,
 		RequestID: fmt.Sprintf("v46-%d", time.Now().UnixNano()), IP: clientIP(r), UserAgent: r.UserAgent(),
 		CreatedAt: time.Now(),
 	}
-	uid := a.uid
 	if uid == 0 {
 		uid = 1
 	}
@@ -749,6 +782,398 @@ func toFloat(v any) float64 {
 		return float64(n)
 	}
 	return 0
+}
+
+// v46SystemOverview 汇总运行状态、健康检查、资源占用、业务规模与备份信息。
+func (a *app) v46SystemOverview(w http.ResponseWriter, r *http.Request) {
+	cfg := a.config()
+	stats := a.db.AdminSystemStats()
+	now := time.Now()
+
+	checks := make([]map[string]any, 0, 12)
+	addCheck := func(id, label, status, detail string) {
+		checks = append(checks, map[string]any{"id": id, "label": label, "status": status, "detail": detail})
+	}
+
+	addCheck("service", "服务进程", "ok", fmt.Sprintf("v%s · 已运行 %s", appVersion, time.Since(a.startedAt).Round(time.Second)))
+	if err := a.db.AdminPing(); err != nil {
+		addCheck("database", "SQLite 数据库", "danger", "连接失败："+err.Error())
+	} else {
+		addCheck("database", "SQLite 数据库", "ok", fmt.Sprintf("schema %v · %s", stats["schema_version"], v46HumanBytes(v46FileSize(a.dbPath))))
+	}
+
+	latestBar, _ := stats["latest_bar_date"].(string)
+	latestDay, _ := stats["latest_trade_day"].(string)
+	missingBars, _ := stats["missing_bars"].(int)
+	switch {
+	case latestBar == "":
+		addCheck("freshness", "行情数据新鲜度", "danger", "daily_bars 为空，请先执行行情同步")
+	case latestDay != "" && latestBar < latestDay:
+		addCheck("freshness", "行情数据新鲜度", "danger", fmt.Sprintf("最新交易日 %s，K 线仅到 %s", latestDay, latestBar))
+	default:
+		age, ok := v46DayAge(latestBar, now)
+		if ok && age > 5 {
+			addCheck("freshness", "行情数据新鲜度", "warn", fmt.Sprintf("K 线最新 %s，距今 %d 天", latestBar, age))
+		} else {
+			detail := "K 线最新 " + latestBar
+			if missingBars > 0 {
+				detail += fmt.Sprintf(" · %d 支标的无日线", missingBars)
+			}
+			addCheck("freshness", "行情数据新鲜度", "ok", detail)
+		}
+	}
+
+	latestCalendar, _ := stats["latest_calendar_date"].(string)
+	if latestCalendar == "" {
+		addCheck("calendar", "交易日历", "danger", "trading_calendar 为空，自动执行与结算无法判断交易日")
+	} else if latestCalendar < now.AddDate(0, 0, -10).Format("2006-01-02") {
+		addCheck("calendar", "交易日历", "warn", "最近日历日期 "+latestCalendar+"，建议同步")
+	} else {
+		addCheck("calendar", "交易日历", "ok", "已覆盖至 "+latestCalendar)
+	}
+
+	quoteOK := false
+	quoteGateway := a.cache
+	if quoteGateway == nil {
+		quoteGateway = gateway.New()
+	}
+	quoteCh := make(chan bool, 1)
+	go func() {
+		ok := false
+		defer func() {
+			_ = recover()
+			quoteCh <- ok
+		}()
+		quotes, err := quoteGateway.GetQuotes([]string{"sh600036"})
+		ok = err == nil && len(quotes) > 0
+	}()
+	select {
+	case quoteOK = <-quoteCh:
+	case <-time.After(3 * time.Second):
+	}
+	if quoteOK {
+		addCheck("quote", "行情接口", "ok", "腾讯行情可用（3 秒内返回）")
+	} else {
+		addCheck("quote", "行情接口", "warn", "行情接口 3 秒内未返回，盘中可能影响报价")
+	}
+
+	if cfg.LLM.Enabled {
+		if strings.TrimSpace(cfg.LLM.APIKey) == "" {
+			addCheck("llm", "AI 大模型", "danger", "已启用但未配置 API Key，决策会全部回退规则引擎")
+		} else {
+			addCheck("llm", "AI 大模型", "ok", fmt.Sprintf("%s · %s · 预算 $%.2f/日", cfg.LLM.Provider, cfg.LLM.ModelDeep, cfg.LLM.DailyBudgetUSD))
+		}
+	} else {
+		addCheck("llm", "AI 大模型", "info", "未启用，当前使用规则引擎")
+	}
+
+	if cfg.Advice.Enabled {
+		if cfg.Advice.TTLMinutes > 0 && cfg.Advice.IntervalMinutes > cfg.Advice.TTLMinutes {
+			addCheck("advice", "AI 建议", "warn", fmt.Sprintf("生成间隔 %d 分钟大于有效期 %d 分钟，建议可能短暂断档", cfg.Advice.IntervalMinutes, cfg.Advice.TTLMinutes))
+		} else {
+			addCheck("advice", "AI 建议", "ok", fmt.Sprintf("每 %d 分钟生成 · 有效期 %d 分钟 · 最多 %d 条", cfg.Advice.IntervalMinutes, cfg.Advice.TTLMinutes, cfg.Advice.MaxPending))
+		}
+	} else {
+		addCheck("advice", "AI 建议", "info", "已关闭")
+	}
+
+	if cfg.Notify.Enabled {
+		channels := make([]string, 0, 3)
+		if strings.TrimSpace(cfg.Notify.Wechat.WebhookURL) != "" {
+			channels = append(channels, "微信")
+		}
+		if strings.TrimSpace(cfg.Notify.Feishu.WebhookURL) != "" {
+			channels = append(channels, "飞书")
+		}
+		if strings.TrimSpace(cfg.Notify.Email.SMTPHost) != "" && strings.TrimSpace(cfg.Notify.Email.To) != "" {
+			channels = append(channels, "邮件")
+		}
+		if len(channels) == 0 {
+			addCheck("notify", "通知推送", "warn", "已启用但未配置任何有效通道")
+		} else {
+			addCheck("notify", "通知推送", "ok", "已配置："+strings.Join(channels, " / ")+" · "+cfg.Notify.Schedule)
+		}
+	} else {
+		addCheck("notify", "通知推送", "info", "已关闭")
+	}
+
+	minInterval := cfg.AutoExecute.MinInterval
+	if minInterval < 5 {
+		minInterval = 5
+	}
+	if cfg.AutoExecute.Enabled {
+		if cfg.AutoExecute.IntervalMinutes < minInterval {
+			addCheck("auto", "全局自动调度", "danger", fmt.Sprintf("执行间隔 %d 分钟低于最小值 %d 分钟", cfg.AutoExecute.IntervalMinutes, minInterval))
+		} else {
+			addCheck("auto", "全局自动调度", "ok", fmt.Sprintf("开启 · 每 %d 分钟 · %s", cfg.AutoExecute.IntervalMinutes, map[bool]string{true: "仅交易日", false: "每天运行"}[cfg.AutoExecute.TradingDaysOnly]))
+		}
+	} else {
+		addCheck("auto", "全局自动调度", "info", "已关闭，仅执行手动与建议任务")
+	}
+
+	backup := v46BackupSnapshot()
+	backupCount, _ := backup["count"].(int)
+	if backupCount == 0 {
+		addCheck("backup", "数据备份", "warn", "尚未发现自动备份或手工备份")
+	} else {
+		ageHours, _ := backup["age_hours"].(float64)
+		switch {
+		case ageHours > 24*30:
+			addCheck("backup", "数据备份", "danger", fmt.Sprintf("最近备份 %.0f 天前，建议立即备份", ageHours/24))
+		case ageHours > 24*7:
+			addCheck("backup", "数据备份", "warn", fmt.Sprintf("最近备份 %.0f 天前", ageHours/24))
+		default:
+			addCheck("backup", "数据备份", "ok", fmt.Sprintf("最近备份 %.1f 小时前 · 共 %d 份", ageHours, backupCount))
+		}
+	}
+
+	if err := validateConfig(cfg); err != nil {
+		addCheck("config", "配置校验", "danger", err.Error())
+	} else {
+		addCheck("config", "配置校验", "ok", "当前 config.json 通过全部校验")
+	}
+
+	configVersions, _ := stats["config_versions"].(int)
+	configVersion, _ := stats["config_version"].(int)
+	if configVersions == 0 {
+		addCheck("versions", "配置版本", "warn", "尚无版本快照，首次保存配置后自动留档")
+	} else {
+		addCheck("versions", "配置版本", "ok", fmt.Sprintf("v%d · 共 %d 个快照", configVersion, configVersions))
+	}
+
+	openAlerts, _ := stats["open_alerts"].(int)
+	if openAlerts > 0 {
+		addCheck("alerts", "未关闭告警", "warn", fmt.Sprintf("%d 条未关闭，请到告警处置处理", openAlerts))
+	} else {
+		addCheck("alerts", "未关闭告警", "ok", "无未关闭告警")
+	}
+
+	summary := map[string]int{"ok": 0, "warn": 0, "danger": 0, "info": 0}
+	for _, c := range checks {
+		if s, ok := c["status"].(string); ok {
+			summary[s]++
+		}
+	}
+
+	var mem runtime.MemStats
+	runtime.ReadMemStats(&mem)
+	configAbs, _ := filepath.Abs("config.json")
+	dbAbs, _ := filepath.Abs(a.dbPath)
+	writeJSON(w, map[string]any{
+		"generated_at": now.Format(time.RFC3339),
+		"version":      appVersion,
+		"checks":       checks,
+		"summary":      summary,
+		"stats":        stats,
+		"backup":       backup,
+		"config": map[string]any{
+			"path":     configAbs,
+			"size":     v46FileSize("config.json"),
+			"modified": v46FileModified("config.json"),
+			"versions": configVersions,
+			"version":  configVersion,
+			"last_at":  stats["config_version_at"],
+		},
+		"runtime": map[string]any{
+			"version":    appVersion,
+			"go_version": runtime.Version(),
+			"os":         runtime.GOOS,
+			"arch":       runtime.GOARCH,
+			"pid":        os.Getpid(),
+			"started_at": a.startedAt.Format(time.RFC3339),
+			"uptime":     time.Since(a.startedAt).Round(time.Second).String(),
+			"goroutines": runtime.NumGoroutine(),
+			"heap_alloc": mem.HeapAlloc,
+			"heap_sys":   mem.HeapSys,
+			"num_gc":     mem.NumGC,
+		},
+		"db": map[string]any{
+			"path":           dbAbs,
+			"size":           v46FileSize(a.dbPath),
+			"wal_size":       v46FileSize(a.dbPath + "-wal"),
+			"schema_version": stats["schema_version"],
+		},
+	})
+}
+
+// v46SystemDiagnostics 执行只读数据库体检并给出处置建议，不做 VACUUM/删除。
+func (a *app) v46SystemDiagnostics(w http.ResponseWriter, r *http.Request) {
+	diag := a.db.AdminDBDiagnostics()
+	stats := a.db.AdminSystemStats()
+	cfg := a.config()
+
+	configErr := ""
+	if err := validateConfig(cfg); err != nil {
+		configErr = err.Error()
+	}
+	backup := v46BackupSnapshot()
+	diag["checked_at"] = time.Now().Format(time.RFC3339)
+	diag["app_version"] = appVersion
+	diag["config_valid"] = configErr == ""
+	diag["config_error"] = configErr
+	diag["backup"] = backup
+	diag["stats"] = stats
+
+	hints := make([]string, 0, 8)
+	if ok, _ := diag["integrity_ok"].(bool); !ok {
+		hints = append(hints, "SQLite quick_check 未通过：先停止写入并复制数据库文件，再排查磁盘或索引损坏。")
+	}
+	if n, _ := diag["foreign_key_violations"].(int); n > 0 {
+		hints = append(hints, fmt.Sprintf("存在 %d 条外键约束冲突，需要人工核对关联记录。", n))
+	}
+	if n, _ := diag["orphan_total"].(int); n > 0 {
+		hints = append(hints, fmt.Sprintf("存在 %d 条孤儿记录（用户/股票元数据缺失），建议先备份再逐表核对。", n))
+	}
+	if f, _ := diag["fragmentation_pct"].(float64); f > 20 {
+		hints = append(hints, fmt.Sprintf("空闲页占比 %.1f%%，可在停盘后择机执行 VACUUM 压缩数据库。", f))
+	}
+	if configErr != "" {
+		hints = append(hints, "当前配置未通过校验："+configErr+"；保存新配置前必须修正。")
+	}
+	if n, _ := backup["count"].(int); n == 0 {
+		hints = append(hints, "尚未发现任何备份，建议立即在结算与同步页生成备份。")
+	} else if h, _ := backup["age_hours"].(float64); h > 24*7 {
+		hints = append(hints, fmt.Sprintf("最近备份已 %.1f 天前，建议立即生成新备份。", h/24))
+	}
+	if latestBar, _ := stats["latest_bar_date"].(string); latestBar == "" {
+		hints = append(hints, "行情库为空，需先执行全量行情同步。")
+	}
+	if negativeCash, _ := stats["negative_cash"].(int); negativeCash > 0 {
+		hints = append(hints, fmt.Sprintf("存在 %d 个负现金账户，需对账后再允许自动交易。", negativeCash))
+	}
+	diag["hints"] = hints
+	writeJSON(w, diag)
+}
+
+func v46HumanBytes(n int64) string {
+	if n <= 0 {
+		return "0 B"
+	}
+	const unit = 1024
+	if n < unit {
+		return fmt.Sprintf("%d B", n)
+	}
+	div, exp := int64(unit), 0
+	for v := n / unit; v >= unit; v /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %cB", float64(n)/float64(div), "KMGTPE"[exp])
+}
+
+func v46FileSize(path string) int64 {
+	info, err := os.Stat(path)
+	if err != nil {
+		return 0
+	}
+	return info.Size()
+}
+
+func v46FileModified(path string) string {
+	info, err := os.Stat(path)
+	if err != nil {
+		return ""
+	}
+	return info.ModTime().Format(time.RFC3339)
+}
+
+func v46DayAge(day string, now time.Time) (int, bool) {
+	t, err := time.ParseInLocation("2006-01-02", day, now.Location())
+	if err != nil {
+		return 0, false
+	}
+	days := int(now.Sub(t).Hours() / 24)
+	if days < 0 {
+		days = 0
+	}
+	return days, true
+}
+
+// v46BackupSnapshot 同时识别自动备份 zip 与升级前手工 db 备份，返回最新一份及总量。
+func v46BackupSnapshot() map[string]any {
+	type source struct {
+		path string
+		kind string
+		ext  string
+	}
+	sources := []source{
+		{path: "backups", kind: "自动备份", ext: ".zip"},
+		{path: filepath.Join("data", "backups_manual"), kind: "升级备份", ext: ".db"},
+	}
+	var latestPath, latestKind string
+	var latestTime time.Time
+	var latestSize int64
+	count := 0
+	var totalSize int64
+	dirs := make([]map[string]any, 0, len(sources))
+	for _, s := range sources {
+		entries, err := os.ReadDir(s.path)
+		if err != nil {
+			continue
+		}
+		n := 0
+		for _, e := range entries {
+			if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), s.ext) {
+				continue
+			}
+			info, err := e.Info()
+			if err != nil {
+				continue
+			}
+			n++
+			count++
+			totalSize += info.Size()
+			if info.ModTime().After(latestTime) {
+				latestTime = info.ModTime()
+				latestSize = info.Size()
+				latestKind = s.kind
+				latestPath = filepath.Join(s.path, e.Name())
+			}
+		}
+		dirs = append(dirs, map[string]any{"path": s.path, "kind": s.kind, "count": n})
+	}
+	out := map[string]any{
+		"count":      count,
+		"total_size": totalSize,
+		"dirs":       dirs,
+	}
+	if !latestTime.IsZero() {
+		out["latest_path"] = latestPath
+		out["latest_kind"] = latestKind
+		out["latest_size"] = latestSize
+		out["latest_at"] = latestTime.Format(time.RFC3339)
+		out["age_hours"] = time.Since(latestTime).Hours()
+	}
+	return out
+}
+
+func (a *app) v46AdminLogoutAll(w http.ResponseWriter, r *http.Request) {
+	uid := a.uid
+	if c, ok := r.Context().Value(ctxKeyApp{}).(*app); ok && c != nil && c.uid > 0 {
+		uid = c.uid
+	}
+	if uid <= 0 {
+		writeJSON(w, map[string]any{"error": "无法识别当前管理员"})
+		return
+	}
+	ids := a.db.AdminUserIDs()
+	if len(ids) == 0 {
+		writeJSON(w, map[string]any{"error": "没有可处理的管理员账号"})
+		return
+	}
+	for _, id := range ids {
+		// 递增令牌版本可让重启前签发、但未记录在内存里的旧令牌也失效。
+		if err := a.db.BumpTokenVersion(id); err != nil {
+			writeJSON(w, map[string]any{"error": fmt.Sprintf("管理员 #%d 令牌版本更新失败：%v", id, err)})
+			return
+		}
+		a.adminTokens.RevokeUser(id)
+	}
+	// 当前管理员重新签发，避免把自己也踢出。
+	token := a.adminTokens.Issue(uid)
+	setAuthCookie(w, r, adminCookie, token, a.config().Auth.TokenTTLHours)
+	a.auditV46(r, 0, "强制管理端重新登录", "session", "warn", "ok", "", "", fmt.Sprintf("admins=%d，当前会话已续签", len(ids)))
+	writeJSON(w, map[string]any{"ok": true, "admins": len(ids)})
 }
 
 func (a *app) v46Backups(w http.ResponseWriter, r *http.Request) {
