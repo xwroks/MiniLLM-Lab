@@ -1493,12 +1493,14 @@ async function doLogin(){
 async function doRegister(){
   try{
     var pass = $('rgPass').value, pass2 = $('rgPass2').value;
+    var user = $('rgUser').value.trim();
+    if(user.length < 3){ $('rgMsg').innerText = '用户名至少3位'; return; }
     if(pass.length < 6){ $('rgMsg').innerText = '密码至少6位'; return; }
     if(pass2 !== pass){ $('rgMsg').innerText = '两次输入的密码不一致'; return; }
     var r = await fetch('/api/register', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
-        username: $('rgUser').value.trim(), password: pass,
-        nickname: $('rgNick').value.trim() || $('rgUser').value.trim()
+        username: user, password: pass,
+        nickname: $('rgNick').value.trim() || user
       })}).then(function(x){return x.json();});
     if(r.error){ $('rgMsg').innerText = r.error; return; }
     await enter();
@@ -3222,9 +3224,18 @@ async function saveProfile(){
   }catch(e){ toast(e.message, true); }
 }
 async function changePwd(){
-  var p = prompt('输入新密码（至少6位）');
-  if(!p) return;
-  try{ await api('/api/me', {method:'POST', body:{password:p}}); toast('密码已修改'); }catch(e){ toast(e.message,true); }
+  var cur = prompt('输入当前密码');
+  if(cur === null || cur === '') return;
+  var p = prompt('输入新密码（6-128位）');
+  if(p === null || p === '') return;
+  if(p.length < 6){ toast('密码至少6位', true); return; }
+  var p2 = prompt('再次输入新密码');
+  if(p2 === null) return;
+  if(p2 !== p){ toast('两次输入的密码不一致', true); return; }
+  try{
+    await api('/api/me', {method:'POST', body:{current_password:cur, password:p}});
+    toast('密码已修改，其他设备已退出登录');
+  }catch(e){ toast(e.message,true); }
 }
 async function doFund(){
   var amt = +$('fundAmt').value || 0;

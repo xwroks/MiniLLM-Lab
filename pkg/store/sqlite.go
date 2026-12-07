@@ -852,6 +852,28 @@ func (d *DB) UpdateUserPassword(uid int64, hash, salt string) error {
 	return err
 }
 
+// UpdateUserPasswordAndBumpTokenVersion 在同一事务内更新密码并递增令牌版本，
+// 避免出现“密码已改但旧令牌仍有效”的中间状态。
+func (d *DB) UpdateUserPasswordAndBumpTokenVersion(uid int64, hash, salt string) error {
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`UPDATE users SET password_hash=?,salt=?,token_version=token_version+1 WHERE id=?`, hash, salt, uid)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return fmt.Errorf("用户不存在")
+	}
+	return tx.Commit()
+}
+
 // SetUserStatus 启用/禁用
 func (d *DB) SetUserStatus(uid int64, status string) error {
 	_, err := d.db.Exec(`UPDATE users SET status=? WHERE id=?`, status, uid)

@@ -52,62 +52,72 @@ func (a *app) saveAdvice(decisions []model.Decision, source string) {
 func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		u, err := a.db.GetUserByID(a.uid)
-		if err != nil {
+		if err != nil || u == nil {
 			writeJSON(w, map[string]any{"error": "用户不存在"})
 			return
 		}
 		var req struct {
-			Nickname  string `json:"nickname"`
-			Avatar    string `json:"avatar"`
-			RiskLevel string `json:"risk_level"`
-			Password  string `json:"password"`
+			Nickname        *string `json:"nickname"`
+			Avatar          *string `json:"avatar"`
+			RiskLevel       *string `json:"risk_level"`
+			CurrentPassword string  `json:"current_password"`
+			Password        string  `json:"password"`
 		}
 		if err := decodeJSON(r, &req); err != nil {
 			writeJSON(w, map[string]any{"error": "参数错误"})
 			return
 		}
-		if req.Nickname != "" || req.Avatar != "" || req.RiskLevel != "" {
-			nick := u.Nickname
-			if n := strings.TrimSpace(req.Nickname); n != "" {
-				nick = n
+
+		// 先完成全部校验，避免“资料已保存但密码校验失败”的部分更新。
+		hasProfile := req.Nickname != nil || req.Avatar != nil || req.RiskLevel != nil
+		nick, avatar, risk := u.Nickname, u.Avatar, u.RiskLevel
+		if req.Nickname != nil {
+			nick, err = normalizeNickname(*req.Nickname, u.Username)
+			if err != nil {
+				writeJSON(w, map[string]any{"error": err.Error()})
+				return
 			}
-			avatar := u.Avatar
-			if req.Avatar != "" {
-				ok := false
-				for _, v := range []string{"a0", "a1", "a2", "a3", "a4", "a5", "a6"} {
-					if req.Avatar == v {
-						ok = true
-						break
-					}
-				}
-				if !ok {
-					writeJSON(w, map[string]any{"error": "头像无效"})
-					return
-				}
-				avatar = req.Avatar
+		}
+		if req.Avatar != nil {
+			if !validAvatar(*req.Avatar, u.Role == "admin") {
+				writeJSON(w, map[string]any{"error": "头像无效"})
+				return
 			}
-			risk := u.RiskLevel
-			if req.RiskLevel == "conservative" || req.RiskLevel == "balanced" || req.RiskLevel == "aggressive" {
-				risk = req.RiskLevel
+			avatar = *req.Avatar
+		}
+		if req.RiskLevel != nil {
+			if !validRiskLevel(*req.RiskLevel) {
+				writeJSON(w, map[string]any{"error": "风险偏好无效"})
+				return
 			}
+			risk = *req.RiskLevel
+		}
+		if req.Password != "" {
+			if err := validatePassword(req.Password); err != nil {
+				writeJSON(w, map[string]any{"error": err.Error()})
+				return
+			}
+			if req.CurrentPassword == "" {
+				writeJSON(w, map[string]any{"error": "请输入当前密码"})
+				return
+			}
+			if !auth.VerifyPassword(req.CurrentPassword, u.PasswordHash, u.Salt) {
+				writeJSON(w, map[string]any{"error": "当前密码错误"})
+				return
+			}
+		}
+
+		if hasProfile {
 			if err := a.db.UpdateUserProfile(u.ID, nick, avatar, risk); err != nil {
 				writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
 				return
 			}
 		}
 		if req.Password != "" {
-			if len(req.Password) < 6 {
-				writeJSON(w, map[string]any{"error": "密码至少6位"})
-				return
-			}
 			hash, salt := auth.HashPassword(req.Password)
-			if err := a.db.UpdateUserPassword(u.ID, hash, salt); err != nil {
+			// 改密与令牌版本递增放在同一事务中，防止旧令牌在异常时继续可用。
+			if err := a.db.UpdateUserPasswordAndBumpTokenVersion(u.ID, hash, salt); err != nil {
 				writeJSON(w, map[string]any{"error": "密码修改失败: " + err.Error()})
-				return
-			}
-			// 改密后版本号 +1 并吊销全部旧令牌，仅给当前会话换发新 Cookie。
-			if err := a.db.BumpTokenVersion(u.ID); err != nil {
-				writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
 				return
 			}
 			a.tokens.RevokeUser(u.ID)
@@ -361,7 +371,10 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	// 管理变更串行化，避免两个并发降级/禁用绕过最后管理员检查。
 	a.adminMu.Lock()
 	defer a.adminMu.Unlock()
-	decodeJSON(r, &req)
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
 	target, err := a.db.GetUserByID(req.UserID)
 	if err != nil || target == nil {
 		writeJSON(w, map[string]any{"error": "用户不存在"})
@@ -414,17 +427,13 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		a.tokens.RevokeUser(req.UserID)
 		a.adminTokens.RevokeUser(req.UserID)
 	case "password":
-		if len(req.Pass) < 6 {
-			writeJSON(w, map[string]any{"error": "密码至少6位"})
+		if err := validatePassword(req.Pass); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
 			return
 		}
 		hash, salt := auth.HashPassword(req.Pass)
-		if err := a.db.UpdateUserPassword(req.UserID, hash, salt); err != nil {
+		if err := a.db.UpdateUserPasswordAndBumpTokenVersion(req.UserID, hash, salt); err != nil {
 			writeJSON(w, map[string]any{"error": "修改密码失败: " + err.Error()})
-			return
-		}
-		if err := a.db.BumpTokenVersion(req.UserID); err != nil {
-			writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
 			return
 		}
 		a.tokens.RevokeUser(req.UserID)

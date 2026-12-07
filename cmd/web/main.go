@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.3.3"
+const appVersion = "4.3.4"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -526,31 +526,38 @@ func (a *app) handleRegister(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 		Nickname string `json:"nickname"`
 	}
-	json.NewDecoder(r.Body).Decode(&req)
-	req.Username = strings.TrimSpace(req.Username)
-	if len(req.Username) < 3 || len(req.Password) < 6 {
-		writeJSON(w, map[string]any{"error": "用户名至少3位，密码至少6位"})
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	username, err := validateUsername(req.Username)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	if err := validatePassword(req.Password); err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
 	if mu := a.config().EffectiveGame().MaxUsers; mu > 0 && a.db.CountUsers() >= mu {
 		writeJSON(w, map[string]any{"error": "注册人数已达上限"})
 		return
 	}
-	if _, err := a.db.GetUserByUsername(req.Username); err == nil {
+	if _, err := a.db.GetUserByUsername(username); err == nil {
 		writeJSON(w, map[string]any{"error": "用户名已存在"})
 		return
 	}
-	hash, salt := auth.HashPassword(req.Password)
-	nick := req.Nickname
-	if nick == "" {
-		nick = req.Username
+	nick, err := normalizeNickname(req.Nickname, username)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
 	}
-	u, err := a.db.CreateUser(req.Username, hash, salt, nick, "a1", "member")
+	hash, salt := auth.HashPassword(req.Password)
+	u, err := a.db.CreateUser(username, hash, salt, nick, "a1", "member")
 	if err != nil {
 		writeJSON(w, map[string]any{"error": "创建账号失败: " + err.Error()})
 		return
 	}
-	_ = a.db.UpdateUserProfile(u.ID, nick, "a1", "balanced")
 	// 注册不注资；初始资金登录后在「设置 → 资金管理」设置。
 	ul := a.db.LoadUserLLM(u.ID)
 	ul.Mode = "advise"
