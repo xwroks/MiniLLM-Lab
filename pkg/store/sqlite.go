@@ -863,6 +863,52 @@ func (d *DB) UpdateUserProfile(uid int64, nickname, avatar, risk string) error {
 	return err
 }
 
+// UpdateUserAccount 管理端更新账号资料（用户名/昵称/头像/风险偏好）。
+// 用户名冲突时返回可直接展示给管理员的错误。
+func (d *DB) UpdateUserAccount(uid int64, username, nickname, avatar, risk string) error {
+	res, err := d.db.Exec(`UPDATE users SET username=?,nickname=?,avatar=?,risk_level=? WHERE id=?`,
+		username, nickname, avatar, risk, uid)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "unique") {
+			return fmt.Errorf("用户名已存在")
+		}
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return fmt.Errorf("用户不存在")
+	}
+	return nil
+}
+
+// RecentTrades 返回指定用户最近 n 条交易（倒序，管理端详情用）。
+func (d *DB) RecentTrades(uid int64, limit int) []model.Trade {
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	rows, err := d.db.Query(`SELECT code,name,side,shares,price,amount,commission,stamp_tax,reason,time
+		FROM trades WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
+	if err != nil {
+		return []model.Trade{}
+	}
+	defer rows.Close()
+	out := make([]model.Trade, 0, limit)
+	for rows.Next() {
+		var t model.Trade
+		var ts string
+		if err := rows.Scan(&t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
+			&t.Commission, &t.StampTax, &t.Reason, &ts); err != nil {
+			continue
+		}
+		t.Time = mustParseTime(ts)
+		out = append(out, t)
+	}
+	return out
+}
+
 // UpdateUserPassword 重置密码
 func (d *DB) UpdateUserPassword(uid int64, hash, salt string) error {
 	_, err := d.db.Exec(`UPDATE users SET password_hash=?,salt=? WHERE id=?`, hash, salt, uid)

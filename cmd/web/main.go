@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.3.8"
+const appVersion = "4.4.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -1804,9 +1804,15 @@ func (a *app) handleNotifyHistory(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, a.store.LoadNotifyLogs(100))
 }
 
-// recordAudit 记录审计日志（不阻塞业务）
+// recordAudit 记录审计日志（不阻塞业务）。
+// 玩家请求写入自己的账本；管理端请求没有用户业务引擎，写入全局审计（user_id=0）。
 func (a *app) recordAudit(user, action, detail string) {
-	a.store.AppendAudit(&model.AuditLog{User: user, Action: action, Detail: detail, CreatedAt: time.Now()})
+	l := &model.AuditLog{User: user, Action: action, Detail: detail, CreatedAt: time.Now()}
+	if a.store != nil {
+		_ = a.store.AppendAudit(l)
+		return
+	}
+	_ = a.db.User(0).AppendAudit(l)
 }
 
 // handleAudit 管理端全站审计日志（最近 200 条）。

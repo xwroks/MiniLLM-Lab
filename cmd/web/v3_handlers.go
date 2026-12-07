@@ -339,6 +339,53 @@ func (a *app) activeAdminCount() int {
 	return n
 }
 
+// adminUserView 管理端会员列表字段。
+func (a *app) adminUserView(u model.User) map[string]any {
+	cash, equity, pos := a.db.AccountSnapshot(u.ID)
+	llm := a.db.LoadUserLLM(u.ID)
+	return map[string]any{
+		"id": u.ID, "username": u.Username, "nickname": u.Nickname, "avatar": u.Avatar,
+		"role": u.Role, "status": u.Status, "risk_level": u.RiskLevel,
+		"created_at": u.CreatedAt, "last_login_at": u.LastLoginAt,
+		"cash": cash, "equity": equity, "positions": pos,
+		"mode": llm.Mode, "llm_enabled": llm.Enabled, "llm_has_key": llm.HasKey,
+		"llm_budget": llm.DailyBudget,
+	}
+}
+
+// handleAdminUserDetail 管理端会员详情：资料、资产、持仓和最近交易。
+func (a *app) handleAdminUserDetail(w http.ResponseWriter, r *http.Request, id int64) {
+	target, err := a.db.GetUserByID(id)
+	if err != nil || target == nil {
+		writeJSON(w, map[string]any{"error": "用户不存在"})
+		return
+	}
+	if target.Role == "admin" {
+		writeJSON(w, map[string]any{"error": "管理员账号不在会员管理中维护"})
+		return
+	}
+	acct, err := a.db.User(id).LoadAccount()
+	if err != nil {
+		writeJSON(w, map[string]any{"error": "读取账户失败: " + err.Error()})
+		return
+	}
+	llm := a.db.LoadUserLLM(id)
+	writeJSON(w, map[string]any{
+		"user": a.adminUserView(*target),
+		"account": map[string]any{
+			"cash": acct.Cash, "total_assets": acct.TotalAssets(), "total_cost": acct.TotalCost,
+			"invested_capital": acct.InvestedCapital, "initial_capital": acct.InitialCapital,
+			"positions": len(acct.Positions),
+		},
+		"positions":     acct.Positions,
+		"recent_trades": a.db.RecentTrades(id, 12),
+		"llm": map[string]any{
+			"mode": llm.Mode, "enabled": llm.Enabled, "has_key": llm.HasKey,
+			"daily_budget": llm.DailyBudget, "provider": llm.Provider,
+		},
+	})
+}
+
 // handleAdminUsers 管理端：会员列表与状态管理
 func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	me, _ := a.db.GetUserByID(a.uid)
@@ -348,25 +395,32 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "GET" {
+		if raw := strings.TrimSpace(r.URL.Query().Get("id")); raw != "" {
+			id, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil || id <= 0 {
+				writeJSON(w, map[string]any{"error": "用户 ID 无效"})
+				return
+			}
+			a.handleAdminUserDetail(w, r, id)
+			return
+		}
 		users := a.db.ListMembers()
 		out := make([]map[string]any, 0, len(users))
 		for _, u := range users {
-			cash, equity, pos := a.db.AccountSnapshot(u.ID)
-			out = append(out, map[string]any{
-				"id": u.ID, "username": u.Username, "nickname": u.Nickname, "role": u.Role,
-				"status": u.Status, "risk_level": u.RiskLevel, "avatar": u.Avatar,
-				"cash": cash, "equity": equity, "positions": pos,
-				"mode": a.db.LoadUserLLM(u.ID).Mode,
-			})
+			out = append(out, a.adminUserView(u))
 		}
 		writeJSON(w, map[string]any{"users": out})
 		return
 	}
 	var req struct {
-		Action string `json:"action"` // disable / enable / role / reset / password
-		UserID int64  `json:"user_id"`
-		Role   string `json:"role"`
-		Pass   string `json:"password"`
+		Action    string `json:"action"` // update / disable / enable / role / reset / password
+		UserID    int64  `json:"user_id"`
+		Username  string `json:"username"`
+		Nickname  string `json:"nickname"`
+		Avatar    string `json:"avatar"`
+		RiskLevel string `json:"risk_level"`
+		Role      string `json:"role"`
+		Pass      string `json:"password"`
 	}
 	// 管理变更串行化，避免两个并发降级/禁用绕过最后管理员检查。
 	a.adminMu.Lock()
@@ -381,6 +435,42 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch req.Action {
+	case "update":
+		if target.Role == "admin" {
+			writeJSON(w, map[string]any{"error": "管理员账号不在会员管理中编辑"})
+			return
+		}
+		username, err := validateUsername(req.Username)
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		nickname, err := normalizeNickname(req.Nickname, username)
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		if !validAvatar(req.Avatar, false) {
+			writeJSON(w, map[string]any{"error": "头像无效"})
+			return
+		}
+		if !validRiskLevel(req.RiskLevel) {
+			writeJSON(w, map[string]any{"error": "风险偏好无效"})
+			return
+		}
+		usernameChanged := username != target.Username
+		if err := a.db.UpdateUserAccount(req.UserID, username, nickname, req.Avatar, req.RiskLevel); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		if usernameChanged {
+			if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+				writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
+				return
+			}
+			a.tokens.RevokeUser(req.UserID)
+			a.adminTokens.RevokeUser(req.UserID)
+		}
 	case "disable", "enable":
 		if target.ID == a.uid {
 			writeJSON(w, map[string]any{"error": "不能禁用自己"})
