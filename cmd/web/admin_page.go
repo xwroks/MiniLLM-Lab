@@ -57,6 +57,13 @@ label{display:block;color:#b9cbe0;font-size:12px;margin:13px 0 7px}
 .mt{margin-top:15px}.card h3{font-size:14px;margin:0 0 14px;color:#dcecff}.card h3 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-right:8px;box-shadow:0 0 12px var(--acc)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 13px}
 .table-wrap{overflow:auto;border:1px solid #172b41;border-radius:10px}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#2b526f #071321}}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:#071321}
+*::-webkit-scrollbar-thumb{background:#2b526f;border:2px solid #071321;border-radius:999px}
+*::-webkit-scrollbar-thumb:hover{background:#3a6e8e}
+*::-webkit-scrollbar-corner{background:#071321}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
 table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #162a40;white-space:nowrap}
 th{color:#7895b1;font-weight:500;background:#0a1725;font-size:11px}tr:last-child td{border-bottom:0}
 td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px}

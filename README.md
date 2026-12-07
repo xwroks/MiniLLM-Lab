@@ -58,11 +58,12 @@ scripts\start.bat
 - [v4.5.0 管理端运营分析中心验收报告](docs/V4.5.0_ADMIN_OPS_REPORT.md)
 - [v4.6.0 管理端全域观测、审计与受控干预报告](docs/V4.6.0_ADMIN_FULL_REPORT.md)
 - [v4.6.1 回归全面审计与修复报告](docs/V4.6.1_REGRESSION_AUDIT.md)
+- [v4.6.2 管理端滚动条样式修复报告](docs/V4.6.2_SCROLLBAR_FIX.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.6.1.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.6.2.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -70,6 +71,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.6.1.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.6.2（管理端滚动条样式：表格与抽屉横向/纵向滚动条统一为深色胶囊样式，修复长文本溢出时出现系统浅色滚动条的问题）
 
 v4.6.1（回归全面审计：修复资金冻结重复使用、AI 自动成交占用冻结、决策/成交误链、同步清空股票名称、管理端统计口径、导出注入与多项前端交互问题；新增 v4.6.1 回归测试）
 
