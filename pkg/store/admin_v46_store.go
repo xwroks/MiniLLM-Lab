@@ -23,6 +23,53 @@ func normPage(page, size int) (int, int) {
 
 func likeArg(q string) string { return "%" + strings.TrimSpace(q) + "%" }
 
+// numFloat 兼容 SQLite 驱动可能返回的 int64/float64/字符串数值。
+func numFloat(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, true
+	case float32:
+		return float64(n), true
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case []byte:
+		var f float64
+		if _, err := fmt.Sscan(string(n), &f); err == nil {
+			return f, true
+		}
+	case string:
+		var f float64
+		if _, err := fmt.Sscan(n, &f); err == nil {
+			return f, true
+		}
+	}
+	return 0, false
+}
+
+// BackfillStockNames 仅补齐空名称，不覆盖管理员手工维护的名称。
+func (d *DB) BackfillStockNames(names map[string]string) {
+	if len(names) == 0 {
+		return
+	}
+	for code, name := range names {
+		code = strings.ToLower(strings.TrimSpace(code))
+		name = strings.TrimSpace(name)
+		if code == "" || name == "" {
+			continue
+		}
+		if !strings.HasPrefix(code, "sh") && !strings.HasPrefix(code, "sz") && !strings.HasPrefix(code, "bj") {
+			if strings.HasPrefix(code, "6") || strings.HasPrefix(code, "9") {
+				code = "sh" + code
+			} else {
+				code = "sz" + code
+			}
+		}
+		_, _ = d.db.Exec(`UPDATE stock_meta SET name=? WHERE code=? AND COALESCE(name,'')=''`, name, code)
+	}
+}
+
 // AdminUserListV46 服务端分页的用户列表，替代前端全量加载。
 func (d *DB) AdminUserListV46(q, status, mode, risk, sortBy, order string, page, size int) map[string]any {
 	page, size = normPage(page, size)
@@ -81,7 +128,8 @@ func (d *DB) AdminUserListV46(q, status, mode, risk, sortBy, order string, page,
 		"members":  d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member'`),
 		"active":   d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='active'`),
 		"disabled": d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='disabled'`),
-		"equity":   d.adminFloat(`SELECT COALESCE(SUM(cash),0) FROM accounts`) + d.adminFloat(`SELECT COALESCE(SUM(market_value),0) FROM positions`),
+		"equity": d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member'`) +
+			d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member'`),
 	}
 	return map[string]any{"items": rows, "total": total, "page": page, "size": size, "summary": summary}
 }
@@ -165,9 +213,9 @@ func (d *DB) AdminStockDetail(code string) map[string]any {
 		"bars":    d.adminRows(`SELECT date,open,high,low,close,volume,amount,source FROM daily_bars WHERE code=? ORDER BY date DESC LIMIT 120`, code),
 		"actions": d.adminRows(`SELECT ex_date,type,cash_per_share,share_ratio FROM corporate_actions WHERE code=? ORDER BY ex_date DESC LIMIT 40`, code),
 		"positions": d.adminRows(`SELECT u.username,p.shares,p.avg_cost,p.current_price,p.market_value,p.profit_pct
-			FROM positions p LEFT JOIN users u ON u.id=p.user_id WHERE p.code=? ORDER BY p.market_value DESC`, code),
+			FROM positions p JOIN users u ON u.id=p.user_id WHERE p.code=? AND u.role='member' ORDER BY p.market_value DESC`, code),
 		"orders": d.adminRows(`SELECT o.id,u.username,o.side,o.shares,o.limit_price,o.status,o.created_at
-			FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id WHERE o.code=? ORDER BY o.id DESC LIMIT 40`, code),
+			FROM pending_orders o JOIN users u ON u.id=o.user_id WHERE o.code=? AND u.role='member' ORDER BY o.id DESC LIMIT 40`, code),
 	}
 }
 
@@ -182,8 +230,25 @@ func (d *DB) AdminStockImpact(code string) map[string]any {
 
 // AdminUpdateStockMeta 编辑股票主数据；调用方负责影响确认与审计。
 func (d *DB) AdminUpdateStockMeta(code, name, board, status string, limitPct float64, isST bool) error {
-	if strings.TrimSpace(code) == "" {
+	code = strings.ToLower(strings.TrimSpace(code))
+	name = strings.TrimSpace(name)
+	board = strings.ToLower(strings.TrimSpace(board))
+	status = strings.ToLower(strings.TrimSpace(status))
+	if code == "" {
 		return fmt.Errorf("代码不能为空")
+	}
+	if len([]rune(name)) > 40 {
+		return fmt.Errorf("股票名称不能超过 40 字")
+	}
+	switch board {
+	case "main", "gem", "star", "bse":
+	default:
+		return fmt.Errorf("板块必须是 main/gem/star/bse")
+	}
+	switch status {
+	case "normal", "suspended", "delisted":
+	default:
+		return fmt.Errorf("状态必须是 normal/suspended/delisted")
 	}
 	if limitPct <= 0 || limitPct > 1 {
 		return fmt.Errorf("涨跌停比例必须在 (0,1] 之间")
@@ -191,7 +256,7 @@ func (d *DB) AdminUpdateStockMeta(code, name, board, status string, limitPct flo
 	_, err := d.db.Exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)
 		ON CONFLICT(code) DO UPDATE SET name=excluded.name,board=excluded.board,limit_pct=excluded.limit_pct,
 		is_st=excluded.is_st,status=excluded.status`,
-		code, strings.TrimSpace(name), board, limitPct, boolInt(isST), status)
+		code, name, board, limitPct, boolInt(isST), status)
 	return err
 }
 
@@ -207,13 +272,13 @@ func (d *DB) AdminDecisionEffect(limit int) []map[string]any {
 		FROM decision_logs d LEFT JOIN users u ON u.id=d.user_id
 		WHERE d.price>0 ORDER BY d.id DESC LIMIT ?`, limit)
 	for _, r := range rows {
-		price, _ := r["price"].(float64)
+		price, _ := numFloat(r["price"])
 		sign := 1.0
 		if strings.EqualFold(fmt.Sprint(r["action"]), "sell") {
 			sign = -1
 		}
 		for _, k := range []string{"c1", "c3", "c5"} {
-			if v, ok := r[k].(float64); ok && price > 0 {
+			if v, ok := numFloat(r[k]); ok && price > 0 {
 				r[k+"_ret"] = sign * (v/price - 1) * 100
 			}
 		}
@@ -228,9 +293,9 @@ func (d *DB) AdminTradeDetail(id int64) map[string]any {
 			t.commission,t.stamp_tax,t.reason,COALESCE(t.decision_id,0) AS decision_id,COALESCE(t.order_id,0) AS order_id,
 			COALESCE(t.source,'') AS source,t.time FROM trades t LEFT JOIN users u ON u.id=t.user_id WHERE t.id=?`, id)),
 		"order": firstMap(d.adminRows(`SELECT o.id,o.status,o.limit_price,o.shares,o.frozen_cash,o.frozen_shares,o.created_at,o.filled_at
-			FROM pending_orders o JOIN trades t ON t.order_id=o.id WHERE t.id=?`, id)),
+			FROM pending_orders o JOIN trades t ON t.order_id=o.id WHERE t.id=? ORDER BY t.id DESC LIMIT 1`, id)),
 		"decision": firstMap(d.adminRows(`SELECT d.id,d.date,d.code,d.action,d.shares,d.price,d.score,d.reason,d.status,d.executed,d.created_at
-			FROM decision_logs d JOIN trades t ON t.decision_id=d.id WHERE t.id=?`, id)),
+			FROM decision_logs d JOIN trades t ON t.decision_id=d.id WHERE t.id=? ORDER BY t.id DESC LIMIT 1`, id)),
 	}
 }
 
@@ -276,8 +341,10 @@ func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[str
 		"oversell_pending": d.adminCount(`SELECT COUNT(1) FROM (SELECT user_id,code,SUM(frozen_shares) fs FROM pending_orders WHERE status='pending' AND side='sell' GROUP BY user_id,code) x LEFT JOIN positions p ON p.user_id=x.user_id AND p.code=x.code WHERE x.fs>COALESCE(p.shares,0)`),
 		"amount_mismatch":  d.adminCount(`SELECT COUNT(1) FROM trades WHERE abs(amount-shares*price)>0.05`),
 	}
-	maxWeight := d.adminFloat(`SELECT COALESCE(MAX(p.market_value/NULLIF(t.total,0)),0) FROM positions p
-		JOIN (SELECT user_id,SUM(market_value) total FROM positions GROUP BY user_id) t ON t.user_id=p.user_id`)
+	maxWeight := d.adminFloat(`SELECT COALESCE(MAX(p.market_value/NULLIF(COALESCE(a.cash,0)+
+		(SELECT COALESCE(SUM(p2.market_value),0) FROM positions p2 WHERE p2.user_id=p.user_id),0)),0)
+		FROM positions p JOIN accounts a ON a.user_id=p.user_id JOIN users u ON u.id=p.user_id
+		WHERE u.role='member'`)
 	return map[string]any{
 		"summary": map[string]any{
 			"today_trades":            d.adminCount(`SELECT COUNT(1) FROM trades WHERE substr(time,1,10)=date('now','localtime')`),
@@ -290,13 +357,25 @@ func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[str
 		"items": trades, "total": total, "page": page, "size": size,
 		"orders": orders, "flows": flows,
 		"concentration": d.adminRows(`SELECT u.username,p.code,p.name,p.market_value,
-			ROUND(p.market_value/NULLIF(t.total,0)*100,2) AS weight_pct
-			FROM positions p JOIN users u ON u.id=p.user_id
-			JOIN (SELECT user_id,SUM(market_value) total FROM positions GROUP BY user_id) t ON t.user_id=p.user_id
+			ROUND(p.market_value/NULLIF(COALESCE(a.cash,0)+
+			(SELECT COALESCE(SUM(p2.market_value),0) FROM positions p2 WHERE p2.user_id=p.user_id),0)*100,2) AS weight_pct
+			FROM positions p JOIN users u ON u.id=p.user_id JOIN accounts a ON a.user_id=p.user_id
+			WHERE u.role='member'
 			ORDER BY weight_pct DESC LIMIT 30`),
 		"issues": d.adminRows(`SELECT 'negative_cash' AS type, u.username AS subject, printf('%.2f',a.cash) AS detail
 			FROM accounts a JOIN users u ON u.id=a.user_id WHERE a.cash<0
-			UNION ALL SELECT 'amount_mismatch', u.username, t.code||' #'||t.id FROM trades t JOIN users u ON u.id=t.user_id WHERE abs(t.amount-t.shares*t.price)>0.05 LIMIT 50`),
+			UNION ALL SELECT 'amount_mismatch', u.username, t.code||' #'||t.id FROM trades t JOIN users u ON u.id=t.user_id WHERE abs(t.amount-t.shares*t.price)>0.05
+			UNION ALL SELECT 'failed_orders', u.username, o.code||' #'||o.id FROM pending_orders o JOIN users u ON u.id=o.user_id WHERE o.status='failed'
+			UNION ALL SELECT 'frozen_over_cash', u.username, printf('冻结 %.2f > 现金 %.2f',x.fc,a.cash)
+				FROM (SELECT user_id,SUM(frozen_cash) fc FROM pending_orders WHERE status='pending' GROUP BY user_id) x
+				JOIN accounts a ON a.user_id=x.user_id JOIN users u ON u.id=x.user_id WHERE x.fc>a.cash
+			UNION ALL SELECT 'oversell_pending', u.username, x.code||' 冻结 '||x.fs||' > 持仓 '||COALESCE(p.shares,0)
+				FROM (SELECT user_id,code,SUM(frozen_shares) fs FROM pending_orders WHERE status='pending' AND side='sell' GROUP BY user_id,code) x
+				LEFT JOIN positions p ON p.user_id=x.user_id AND p.code=x.code JOIN users u ON u.id=x.user_id
+				WHERE x.fs>COALESCE(p.shares,0)
+			UNION ALL SELECT 'unlinked_trades', u.username, t.code||' #'||t.id
+				FROM trades t JOIN users u ON u.id=t.user_id
+				WHERE COALESCE(t.order_id,0)=0 AND COALESCE(t.decision_id,0)=0 AND COALESCE(t.source,'')='' LIMIT 50`),
 	}
 }
 
@@ -339,6 +418,8 @@ func (d *DB) AdminRankCenter(dates ...string) map[string]any {
 		date = strings.TrimSpace(dates[0])
 	}
 	if date == "" {
+		date = d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
+	} else if _, err := time.Parse("2006-01-02", date); err != nil {
 		date = d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
 	}
 	return map[string]any{
@@ -496,17 +577,29 @@ func (d *DB) AddUserNote(uid int64, kind, content, by string) error {
 	return err
 }
 
-// DeleteUserNote 删除备注。
-func (d *DB) DeleteUserNote(id int64) error {
-	_, err := d.db.Exec(`DELETE FROM admin_user_notes WHERE id=?`, id)
-	return err
+// DeleteUserNote 删除备注，必须同时匹配用户，避免跨用户误删。
+func (d *DB) DeleteUserNote(uid, id int64) error {
+	res, err := d.db.Exec(`DELETE FROM admin_user_notes WHERE id=? AND user_id=?`, id, uid)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return fmt.Errorf("备注不存在或不属于该用户")
+	}
+	return nil
 }
 
-// ResolveAlert 关闭告警。
+// ResolveAlert 关闭告警，仅允许关闭仍处于打开状态的告警。
 func (d *DB) ResolveAlert(id int64, by, note string) error {
-	_, err := d.db.Exec(`UPDATE admin_alerts SET status='resolved',resolved_at=?,resolved_by=?,resolve_note=? WHERE id=?`,
-		time.Now().Format(time.RFC3339), by, note, id)
-	return err
+	res, err := d.db.Exec(`UPDATE admin_alerts SET status='resolved',resolved_at=?,resolved_by=?,resolve_note=?
+		WHERE id=? AND status='open'`, time.Now().Format(time.RFC3339), by, note, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return fmt.Errorf("告警不存在或已关闭")
+	}
+	return nil
 }
 
 // AddAlert 写入告警（按标题+类别去重当天）。
@@ -519,9 +612,15 @@ func (d *DB) AddAlert(level, category, title, detail string) {
 
 // ResolveSystemLog 标记系统日志已处理。
 func (d *DB) ResolveSystemLog(id int64, by, note string) error {
-	_, err := d.db.Exec(`UPDATE system_logs SET resolved_at=?,resolved_by=?,resolve_note=? WHERE id=?`,
+	res, err := d.db.Exec(`UPDATE system_logs SET resolved_at=?,resolved_by=?,resolve_note=? WHERE id=?`,
 		time.Now().Format(time.RFC3339), by, note, id)
-	return err
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return fmt.Errorf("系统日志不存在")
+	}
+	return nil
 }
 
 // CreateJob 创建管理任务。
@@ -603,16 +702,27 @@ func (d *DB) AdminAdjustCash(uid int64, amount float64, reason, by string) error
 		return err
 	}
 	defer tx.Rollback()
-	var cash float64
-	if err := tx.QueryRow(`SELECT cash FROM accounts WHERE user_id=?`, uid).Scan(&cash); err != nil {
+	var cash, invested, initial float64
+	if err := tx.QueryRow(`SELECT cash,COALESCE(invested_capital,0),COALESCE(initial_capital,0) FROM accounts WHERE user_id=?`, uid).
+		Scan(&cash, &invested, &initial); err != nil {
 		return fmt.Errorf("账户不存在")
 	}
 	next := cash + amount
 	if next < 0 {
 		return fmt.Errorf("调整后现金不能为负")
 	}
+	// 管理端调账视同注资/提现：同步累计投入本金，避免收益口径被调账污染。
+	nextInvested := invested + amount
+	if nextInvested < 0 {
+		nextInvested = 0
+	}
+	nextInitial := initial
+	if amount > 0 {
+		nextInitial += amount
+	}
 	now := time.Now().Format(time.RFC3339)
-	if _, err := tx.Exec(`UPDATE accounts SET cash=?,updated_at=? WHERE user_id=?`, next, now, uid); err != nil {
+	if _, err := tx.Exec(`UPDATE accounts SET cash=?,invested_capital=?,initial_capital=?,updated_at=? WHERE user_id=?`,
+		next, nextInvested, nextInitial, now, uid); err != nil {
 		return err
 	}
 	typ := "deposit"

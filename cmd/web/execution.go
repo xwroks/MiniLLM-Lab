@@ -147,7 +147,8 @@ func (a *app) handleTradePreview(w http.ResponseWriter, r *http.Request) {
 		stamp = amount * 0.0005
 	}
 	fee := commission + transfer + stamp
-	cashAfter := a.acct.Cash
+	frozenCash, _ := a.frozenOrderTotals()
+	cashAfter := a.acct.Cash - frozenCash
 	if req.Side == "buy" {
 		cashAfter -= amount + fee
 	} else {
@@ -180,6 +181,24 @@ func (a *app) handleTradePreview(w http.ResponseWriter, r *http.Request) {
 	allowed := err == nil && reason == "" && allowedShares > 0
 	if err != nil && reason == "" {
 		reason = err.Error()
+	}
+	if allowed && req.Side == "buy" && amount+fee > a.acct.Cash-frozenCash {
+		allowed = false
+		reason = fmt.Sprintf("可用资金不足（含挂单冻结 %.2f 元）", frozenCash)
+	}
+	if allowed && req.Side == "sell" {
+		_, frozenShares := a.frozenOrderTotals()
+		held := 0
+		for _, p := range a.acct.Positions {
+			if p.Code == req.Code {
+				held = p.Shares
+				break
+			}
+		}
+		if held-frozenShares[req.Code] < req.Shares {
+			allowed = false
+			reason = fmt.Sprintf("可用股份不足（含挂单冻结 %d 股）", frozenShares[req.Code])
+		}
 	}
 	writeJSON(w, map[string]any{
 		"ok": true, "allowed": allowed, "reason": reason, "adjusted_shares": allowedShares,

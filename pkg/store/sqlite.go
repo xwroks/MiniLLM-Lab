@@ -672,8 +672,9 @@ func (d *DB) migrateV46() error {
 	// v4.6 之前的历史成交没有来源字段，统一标记 legacy，避免被误判为“无链路成交”。
 	_, _ = d.db.Exec(`UPDATE trades SET source='legacy' WHERE COALESCE(source,'')='' AND substr(time,1,10)<'2026-12-07'`)
 	_, _ = d.db.Exec(`UPDATE pending_orders SET source='legacy' WHERE COALESCE(source,'')='' AND substr(created_at,1,10)<'2026-12-07'`)
-	// 旧版异常标记按“百分数点”直接与 0.20 比较，导致 0.42% 被误判为异常；按 20% 阈值重算历史标记。
-	_, _ = d.db.Exec(`UPDATE daily_rankings SET abnormal=CASE WHEN abs(day_return)>20 THEN 1 ELSE 0 END`)
+	// 旧版异常标记按“百分数点”直接与 0.20 比较，导致 0.42% 被误判为异常。
+	// 迁移只清理历史误标，不再每次启动重算全部榜单，避免覆盖按当前配置生成的新结果。
+	_, _ = d.db.Exec(`UPDATE daily_rankings SET abnormal=0 WHERE abnormal=1 AND abs(COALESCE(day_return,0))<=20`)
 	return nil
 }
 
@@ -1375,8 +1376,10 @@ func (d *DB) IsTradingDay(date string) bool {
 // UpsertStockMeta 写入主数据
 func (d *DB) UpsertStockMeta(m model.StockMeta) error {
 	_, err := d.db.Exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)
-		ON CONFLICT(code) DO UPDATE SET name=excluded.name,board=excluded.board,limit_pct=excluded.limit_pct,
-		is_st=excluded.is_st,status=excluded.status`,
+		ON CONFLICT(code) DO UPDATE SET name=CASE WHEN excluded.name<>'' THEN excluded.name ELSE stock_meta.name END,
+		board=excluded.board,limit_pct=excluded.limit_pct,
+		is_st=CASE WHEN excluded.name<>'' THEN excluded.is_st ELSE stock_meta.is_st END,
+		status=CASE WHEN excluded.name<>'' THEN excluded.status ELSE stock_meta.status END`,
 		m.Code, m.Name, m.Board, m.LimitPct, boolInt(m.IsST), m.Status)
 	return err
 }

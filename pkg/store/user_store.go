@@ -522,31 +522,39 @@ func (u *UserStore) AppendDecisions(list []model.DecisionLog) error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, d := range list {
-		sig, _ := json.Marshal(d.Signals)
-		if _, err := tx.Exec(
+	for i := range list {
+		sig, _ := json.Marshal(list[i].Signals)
+		res, err := tx.Exec(
 			`INSERT INTO decision_logs (user_id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.uid, d.Date, d.Code, d.Name, d.Action, d.Shares, d.Price, d.Score, string(sig), d.Reason, d.LLMComment, boolInt(d.PlayerOverride), boolInt(d.Executed), d.Mode, d.AdviceID, d.RunID, d.Status, d.RiskJSON, d.CreatedAt.Format(time.RFC3339)); err != nil {
+			u.uid, list[i].Date, list[i].Code, list[i].Name, list[i].Action, list[i].Shares, list[i].Price, list[i].Score, string(sig), list[i].Reason, list[i].LLMComment, boolInt(list[i].PlayerOverride), boolInt(list[i].Executed), list[i].Mode, list[i].AdviceID, list[i].RunID, list[i].Status, list[i].RiskJSON, list[i].CreatedAt.Format(time.RFC3339))
+		if err != nil {
 			return err
+		}
+		if id, idErr := res.LastInsertId(); idErr == nil {
+			list[i].ID = id
 		}
 	}
 	return tx.Commit()
 }
 
 // LinkTradesToDecisions 把成交回填到同轮决策流水，形成可追溯链路。
+// 只使用本批决策的真实主键，避免按“同代码同方向最新一条”误链到历史轮次。
 func (u *UserStore) LinkTradesToDecisions(logs []model.DecisionLog, trades []model.Trade) error {
+	used := map[int64]bool{}
 	for i := range trades {
-		var id int64
-		for _, d := range logs {
-			if d.Code == trades[i].Code && d.Action == trades[i].Side {
-				_ = u.db.db.QueryRow(`SELECT id FROM decision_logs WHERE user_id=? AND code=? AND action=? ORDER BY id DESC LIMIT 1`,
-					u.uid, d.Code, d.Action).Scan(&id)
-				break
+		var matched int64
+		for j := range logs {
+			d := &logs[j]
+			if d.ID <= 0 || used[d.ID] || d.Code != trades[i].Code || d.Action != trades[i].Side {
+				continue
 			}
+			matched = d.ID
+			break
 		}
-		if id > 0 {
-			trades[i].DecisionID = id
-			_, _ = u.db.db.Exec(`UPDATE trades SET decision_id=? WHERE id=? AND user_id=?`, id, trades[i].ID, u.uid)
+		if matched > 0 {
+			used[matched] = true
+			trades[i].DecisionID = matched
+			_, _ = u.db.db.Exec(`UPDATE trades SET decision_id=? WHERE id=? AND user_id=?`, matched, trades[i].ID, u.uid)
 		}
 	}
 	return nil

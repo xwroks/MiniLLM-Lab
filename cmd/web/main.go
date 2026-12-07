@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.6.0"
+const appVersion = "4.6.1"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -108,6 +108,8 @@ func main() {
 	store.MigrateJSONToSQLite(db, "data")
 	// 历史 AI 失败补写进专用日志表（幂等）
 	db.BackfillTraceLogs()
+	// 仅补齐空股票名称，不覆盖后台手工维护值
+	db.BackfillStockNames(stockNames)
 
 	// 新安装不再使用 admin/admin123：首次启动生成随机管理员密码，
 	// 同时落盘到 data/INITIAL_ADMIN_PASSWORD.txt（0600），登录后应立即修改。
@@ -1120,8 +1122,9 @@ func (a *app) handleWithdraw(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "金额必须大于0"})
 		return
 	}
-	if req.Amount > a.acct.Cash {
-		writeJSON(w, map[string]any{"error": fmt.Sprintf("现金不足，可提现%.2f元", a.acct.Cash)})
+	frozenCash, _ := a.frozenOrderTotals()
+	if req.Amount > a.acct.Cash-frozenCash {
+		writeJSON(w, map[string]any{"error": fmt.Sprintf("现金不足（含挂单冻结 %.2f 元），可提现 %.2f 元", frozenCash, a.acct.Cash-frozenCash)})
 		return
 	}
 	a.acct.Cash -= req.Amount
@@ -1544,6 +1547,34 @@ func (a *app) reserveOrder(o *model.PendingOrder) error {
 	return nil
 }
 
+// checkFrozenAvailability 在立即成交前扣除挂单冻结，避免同一笔现金/股份被重复使用。
+// 调用方必须持有 a.mu。
+func (a *app) checkFrozenAvailability(code, side string, shares int, price float64) error {
+	frozenCash, frozenShares := a.frozenOrderTotals()
+	if side == "buy" {
+		if price <= 0 {
+			return nil
+		}
+		need := estimateBuyFrozen(price, shares)
+		if a.acct.Cash-frozenCash < need {
+			return fmt.Errorf("可用资金不足（含挂单冻结 %.2f 元）：需 %.2f 元", frozenCash, need)
+		}
+		return nil
+	}
+	held := 0
+	for _, p := range a.acct.Positions {
+		if p.Code == code {
+			held = p.Shares
+			break
+		}
+	}
+	available := held - frozenShares[code]
+	if available < shares {
+		return fmt.Errorf("可用股份不足（含挂单冻结 %d 股）：需 %d 股，可用 %d 股", frozenShares[code], shares, available)
+	}
+	return nil
+}
+
 // 手动买卖（支持限价：满足条件立即按限价成交，否则挂单）
 func (a *app) handleTrade(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
@@ -1567,6 +1598,16 @@ func (a *app) handleTrade(w http.ResponseWriter, r *http.Request) {
 	req.Code = normalizeCode(req.Code)
 	if req.Price <= 0 {
 		a.mu.Lock()
+		quotes, _ := a.cache.GetQuotes([]string{req.Code})
+		px := 0.0
+		if q, ok := quotes[req.Code]; ok {
+			px = q.Price
+		}
+		if err := a.checkFrozenAvailability(req.Code, req.Side, req.Shares, px); err != nil {
+			a.mu.Unlock()
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
 		trade, err := a.l.ManualTrade(r.Context(), req.Code, req.Side, req.Shares)
 		a.mu.Unlock()
 		if err != nil {
@@ -1585,6 +1626,10 @@ func (a *app) handleTrade(w http.ResponseWriter, r *http.Request) {
 	q, ok := quotes[req.Code]
 	trigger := ok && ((req.Side == "buy" && q.Price <= req.Price) || (req.Side == "sell" && q.Price >= req.Price))
 	if trigger {
+		if err := a.checkFrozenAvailability(req.Code, req.Side, req.Shares, req.Price); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
 		trade, err := a.l.TradeAtMeta(r.Context(), req.Code, req.Side, req.Shares, req.Price, "限价单成交", 0, 0, "manual_limit")
 		if err != nil {
 			writeJSON(w, map[string]any{"error": err.Error()})
@@ -1775,7 +1820,7 @@ var stockNames = map[string]string{
 	"000333": "美的集团", "300750": "宁德时代", "002594": "比亚迪",
 	"600809": "山西汾酒", "000001": "平安银行", "601166": "兴业银行",
 	"601888": "中国中免", "600690": "海尔智家", "000651": "格力电器",
-	"601012": "隆基绿能", "002415": "海康威视",
+	"601012": "隆基绿能", "002415": "海康威视", "601899": "紫金矿业",
 }
 
 // normalizeCode 纯代码自动补全交易所前缀

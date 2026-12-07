@@ -56,11 +56,13 @@ scripts\start.bat
 - [v4.4.3 用户端端口迁移报告](docs/V4.4.3_PLAYER_PORT_8800_REPORT.md)
 - [v4.5.0 管理端运营分析中心实施方案](docs/V4.5.0_ADMIN_OPS_PLAN.md)
 - [v4.5.0 管理端运营分析中心验收报告](docs/V4.5.0_ADMIN_OPS_REPORT.md)
+- [v4.6.0 管理端全域观测、审计与受控干预报告](docs/V4.6.0_ADMIN_FULL_REPORT.md)
+- [v4.6.1 回归全面审计与修复报告](docs/V4.6.1_REGRESSION_AUDIT.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.5.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.6.1.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -68,6 +70,10 @@ go build -ldflags "-s -w" -o bin\web2_v4.5.0.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.6.1（回归全面审计：修复资金冻结重复使用、AI 自动成交占用冻结、决策/成交误链、同步清空股票名称、管理端统计口径、导出注入与多项前端交互问题；新增 v4.6.1 回归测试）
+
+v4.6.0（管理端全域观测、审计与受控干预：9 个一级模块、33 个二级 Tab，新增用户 360、市场质量、交易对账、AI 效果、榜单复核、任务中心、备份管理、配置版本与告警处置）
 
 v4.5.0（管理端运营分析中心：新增市场数据、交易与资金、AI 决策、榜单与公平、审计中心五个页面；运营概览增加游戏指标、健康告警和 AI 模式分布）
 

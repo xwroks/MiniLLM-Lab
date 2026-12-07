@@ -117,12 +117,17 @@ func (a *app) ensureV46Alerts() {
 		}
 	}
 	if t := a.db.AdminTradeCenter(map[string]string{}, 1, 1); t != nil {
-		if issues, ok := t["issues"].(map[string]any); ok {
-			if n, _ := issues["negative_cash"].(int); n > 0 {
-				a.db.AddAlert("danger", "fund", "账户现金为负", fmt.Sprintf("%d 个账户现金小于 0", n))
-			}
-			if n, _ := issues["oversell_pending"].(int); n > 0 {
-				a.db.AddAlert("danger", "order", "卖空冻结超持仓", fmt.Sprintf("%d 个用户/代码的卖单冻结超过持仓", n))
+		if summary, ok := t["summary"].(map[string]any); ok {
+			if issues, ok := summary["issues"].(map[string]any); ok {
+				if n, _ := issues["negative_cash"].(int); n > 0 {
+					a.db.AddAlert("danger", "fund", "账户现金为负", fmt.Sprintf("%d 个账户现金小于 0", n))
+				}
+				if n, _ := issues["oversell_pending"].(int); n > 0 {
+					a.db.AddAlert("danger", "order", "卖空冻结超持仓", fmt.Sprintf("%d 个用户/代码的卖单冻结超过持仓", n))
+				}
+				if n, _ := issues["frozen_over_cash"].(int); n > 0 {
+					a.db.AddAlert("danger", "order", "挂单冻结超现金", fmt.Sprintf("%d 个账户的挂单冻结现金超过账户现金", n))
+				}
 			}
 		}
 	}
@@ -206,8 +211,21 @@ func (a *app) v46Note(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "参数错误"})
 		return
 	}
+	if req.UserID <= 0 {
+		writeJSON(w, map[string]any{"error": "用户 ID 无效"})
+		return
+	}
+	u, err := a.db.GetUserByID(req.UserID)
+	if err != nil || u == nil || u.Role == "admin" {
+		writeJSON(w, map[string]any{"error": "会员不存在"})
+		return
+	}
 	if req.Action == "delete" {
-		if err := a.db.DeleteUserNote(req.NoteID); err != nil {
+		if req.NoteID <= 0 {
+			writeJSON(w, map[string]any{"error": "备注 ID 无效"})
+			return
+		}
+		if err := a.db.DeleteUserNote(req.UserID, req.NoteID); err != nil {
 			writeJSON(w, map[string]any{"error": err.Error()})
 			return
 		}
@@ -216,7 +234,7 @@ func (a *app) v46Note(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Content = strings.TrimSpace(req.Content)
-	if req.UserID <= 0 || req.Content == "" || len([]rune(req.Content)) > 2000 {
+	if req.Content == "" || len([]rune(req.Content)) > 2000 {
 		writeJSON(w, map[string]any{"error": "备注内容为空或超过 2000 字"})
 		return
 	}
@@ -249,20 +267,32 @@ func (a *app) v46Alert(w http.ResponseWriter, r *http.Request) {
 		al := a.db.AdminAlert(req.ID)
 		title, _ := al["title"].(string)
 		detail, _ := al["detail"].(string)
+		status, _ := al["status"].(string)
 		if title == "" {
 			writeJSON(w, map[string]any{"error": "告警不存在"})
 			return
 		}
+		if status != "open" {
+			writeJSON(w, map[string]any{"error": "告警已关闭，不能重发"})
+			return
+		}
 		results := notify.New(a.config().Notify).SendWithDetail("[AI股灵告警] "+title, detail)
+		if len(results) == 0 {
+			writeJSON(w, map[string]any{"error": "未配置可用的通知通道"})
+			return
+		}
+		delivered := 0
 		for _, res := range results {
-			status, d := "ok", ""
+			st, d := "ok", ""
 			if res.Err != nil {
-				status, d = "fail", res.Err.Error()
+				st, d = "fail", res.Err.Error()
+			} else {
+				delivered++
 			}
-			_ = a.db.User(0).AppendNotifyLog(&model.NotifyLog{Channel: res.Channel, Title: "告警重发", Content: title, Status: status, Detail: d, CreatedAt: time.Now()})
+			_ = a.db.User(0).AppendNotifyLog(&model.NotifyLog{Channel: res.Channel, Title: "告警重发", Content: title, Status: st, Detail: d, CreatedAt: time.Now()})
 		}
 		a.auditV46(r, 0, "告警通知重发", "admin_alert", "warn", "ok", "", "", fmt.Sprintf("alert_id=%d channels=%d", req.ID, len(results)))
-		writeJSON(w, map[string]any{"ok": true, "results": results})
+		writeJSON(w, map[string]any{"ok": true, "results": results, "delivered": delivered})
 		return
 	}
 	if req.Action == "resolve" {
@@ -277,6 +307,20 @@ func (a *app) v46Alert(w http.ResponseWriter, r *http.Request) {
 	if req.Title == "" {
 		writeJSON(w, map[string]any{"error": "标题不能为空"})
 		return
+	}
+	if len([]rune(req.Title)) > 120 {
+		writeJSON(w, map[string]any{"error": "标题不能超过 120 字"})
+		return
+	}
+	if req.Level == "" {
+		req.Level = "warn"
+	}
+	if req.Level != "info" && req.Level != "warn" && req.Level != "danger" {
+		writeJSON(w, map[string]any{"error": "告警等级必须是 info/warn/danger"})
+		return
+	}
+	if req.Category == "" {
+		req.Category = "manual"
 	}
 	a.db.AddAlert(req.Level, req.Category, req.Title, req.Detail)
 	a.auditV46(r, 0, "手工告警", "admin_alert", "warn", "ok", "", "", req.Title)
@@ -316,8 +360,16 @@ func (a *app) v46RankReview(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "日期与用户不能为空"})
 		return
 	}
+	if _, err := time.Parse("2006-01-02", req.Date); err != nil {
+		writeJSON(w, map[string]any{"error": "日期格式必须为 YYYY-MM-DD"})
+		return
+	}
 	if req.Status == "" {
 		req.Status = "reviewed"
+	}
+	if req.Status != "reviewed" && req.Status != "dismissed" && req.Status != "pending" {
+		writeJSON(w, map[string]any{"error": "复核状态必须是 reviewed/dismissed/pending"})
+		return
 	}
 	if err := a.db.SaveRankReview(req.Date, req.UserID, req.Code, req.Status, req.Note, a.username); err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
@@ -380,6 +432,10 @@ func (a *app) v46ConfigRollback(w http.ResponseWriter, r *http.Request) {
 	old := a.config()
 	nc = mergeConfigSecrets(old, nc)
 	nc.Auth = old.Auth
+	if err := validateConfig(nc); err != nil {
+		writeJSON(w, map[string]any{"error": "配置校验失败：" + err.Error()})
+		return
+	}
 	if b, err := json.Marshal(redactConfig(old)); err == nil {
 		a.db.AddConfigVersion(string(b), a.username, "回滚前快照")
 	}
@@ -402,12 +458,29 @@ func (a *app) v46SyncStock(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "代码不能为空"})
 		return
 	}
-	code := strings.TrimSpace(req.Code)
+	code := normalizeCode(req.Code)
+	if len(code) != 8 {
+		writeJSON(w, map[string]any{"error": "股票代码格式无效"})
+		return
+	}
 	gw := a.mgr.Gateway()
 	if gw == nil {
 		writeJSON(w, map[string]any{"error": "行情网关未初始化"})
 		return
 	}
+	a.syncState.mu.Lock()
+	if a.syncState.running {
+		a.syncState.mu.Unlock()
+		writeJSON(w, map[string]any{"error": "已有同步任务进行中，请稍后再试"})
+		return
+	}
+	a.syncState.running = true
+	a.syncState.mu.Unlock()
+	defer func() {
+		a.syncState.mu.Lock()
+		a.syncState.running = false
+		a.syncState.mu.Unlock()
+	}()
 	bars, failed := datasync.SyncBars(a.db, gw, []string{code}, 250)
 	actions, actFailed := datasync.SyncActions(a.db, []string{code})
 	a.auditV46(r, 0, "定向同步", "market", "info", "ok", "", "", fmt.Sprintf("%s bars=%d failed=%d actions=%d act_failed=%d", code, bars, failed, actions, actFailed))
@@ -421,32 +494,79 @@ func (a *app) v46StockMeta(w http.ResponseWriter, r *http.Request) {
 		Board    string  `json:"board"`
 		Status   string  `json:"status"`
 		LimitPct float64 `json:"limit_pct"`
-		IsST     bool    `json:"is_st"`
+		IsST     *bool   `json:"is_st"`
 		Confirm  bool    `json:"confirm"`
 	}
-	if err := decodeJSON(r, &req); err != nil || req.Code == "" {
+	if err := decodeJSON(r, &req); err != nil || strings.TrimSpace(req.Code) == "" {
 		writeJSON(w, map[string]any{"error": "参数错误"})
 		return
 	}
-	impact := a.db.AdminStockImpact(req.Code)
+	code := normalizeCode(req.Code)
+	if len(code) != 8 {
+		writeJSON(w, map[string]any{"error": "股票代码格式无效"})
+		return
+	}
+	impact := a.db.AdminStockImpact(code)
 	if !req.Confirm {
 		writeJSON(w, map[string]any{"need_confirm": true, "impact": impact})
 		return
 	}
-	if req.Board == "" {
-		req.Board = "main"
+	before := a.db.AdminStockDetail(code)["meta"]
+	beforeMap, _ := before.(map[string]any)
+	if strings.TrimSpace(req.Name) == "" {
+		req.Name, _ = beforeMap["name"].(string)
 	}
-	if req.Status == "" {
-		req.Status = "normal"
+	if strings.TrimSpace(req.Board) == "" {
+		req.Board, _ = beforeMap["board"].(string)
+		if req.Board == "" {
+			req.Board = "main"
+		}
 	}
-	before := a.db.AdminStockDetail(req.Code)["meta"]
-	if err := a.db.AdminUpdateStockMeta(req.Code, req.Name, req.Board, req.Status, req.LimitPct, req.IsST); err != nil {
+	if strings.TrimSpace(req.Status) == "" {
+		req.Status, _ = beforeMap["status"].(string)
+		if req.Status == "" {
+			req.Status = "normal"
+		}
+	}
+	if req.LimitPct <= 0 {
+		if v, ok := numFloatAny(beforeMap["limit_pct"]); ok {
+			req.LimitPct = v
+		}
+	}
+	isST := false
+	if req.IsST != nil {
+		isST = *req.IsST
+	} else if v, ok := numFloatAny(beforeMap["is_st"]); ok && v != 0 {
+		isST = true
+	}
+	if err := a.db.AdminUpdateStockMeta(code, req.Name, req.Board, req.Status, req.LimitPct, isST); err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	after := a.db.AdminStockDetail(req.Code)["meta"]
-	a.auditV46(r, 0, "编辑股票主数据", "stock_meta", "warn", "ok", toJSON(before), toJSON(after), req.Code)
+	after := a.db.AdminStockDetail(code)["meta"]
+	a.auditV46(r, 0, "编辑股票主数据", "stock_meta", "warn", "ok", toJSON(before), toJSON(after), code)
 	writeJSON(w, map[string]any{"ok": true, "impact": impact})
+}
+
+// numFloatAny 兼容 JSON/SQLite 的数值类型。
+func numFloatAny(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, true
+	case float32:
+		return float64(n), true
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case []byte:
+		f, err := strconv.ParseFloat(string(n), 64)
+		return f, err == nil
+	case string:
+		f, err := strconv.ParseFloat(n, 64)
+		return f, err == nil
+	}
+	return 0, false
 }
 
 func toJSON(v any) string {
@@ -463,6 +583,11 @@ func (a *app) v46CashAdjust(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := decodeJSON(r, &req); err != nil || req.UserID <= 0 || req.Amount == 0 {
 		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	u, err := a.db.GetUserByID(req.UserID)
+	if err != nil || u == nil || u.Role == "admin" {
+		writeJSON(w, map[string]any{"error": "会员不存在"})
 		return
 	}
 	req.Reason = strings.TrimSpace(req.Reason)
@@ -528,6 +653,10 @@ func (a *app) v46Job(w http.ResponseWriter, r *http.Request) {
 		req.Type = "manual_check"
 	}
 	id := a.db.CreateJob(req.Type, a.username, 1)
+	if id <= 0 {
+		writeJSON(w, map[string]any{"error": "任务创建失败"})
+		return
+	}
 	a.db.UpdateJob(id, "success", 1, "管理端手工任务已登记", `{}`)
 	a.auditV46(r, 0, "创建任务", "admin_job", "info", "ok", "", "", fmt.Sprintf("%s #%d", req.Type, id))
 	writeJSON(w, map[string]any{"ok": true, "id": id})
@@ -588,14 +717,26 @@ func (a *app) v46DailyReport(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "- 未关闭告警：%d\n\n", openAlerts)
 	fmt.Fprintf(w, "## 市场\n\n- 股票元数据：%v\n- 有日线：%v\n- 覆盖率：%.1f%%\n- 缺失：%v\n- OHLC 非法：%v\n\n",
 		market["total"], market["with_bars"], toFloat(market["coverage_pct"]), market["missing"], market["bad_ohlc"])
+	tradeSummary, _ := trade["summary"].(map[string]any)
+	aiSummary, _ := ai["summary"].(map[string]any)
+	rankSummary, _ := rank["summary"].(map[string]any)
+	if tradeSummary == nil {
+		tradeSummary = map[string]any{}
+	}
+	if aiSummary == nil {
+		aiSummary = map[string]any{}
+	}
+	if rankSummary == nil {
+		rankSummary = map[string]any{}
+	}
 	fmt.Fprintf(w, "## 交易\n\n- 今日成交：%v 笔\n- 今日成交额：¥%.2f\n- 待成交：%v\n- 冻结现金：¥%.2f\n\n",
-		trade["summary"].(map[string]any)["today_trades"], toFloat(trade["summary"].(map[string]any)["today_turnover"]),
-		trade["summary"].(map[string]any)["pending"], toFloat(trade["summary"].(map[string]any)["frozen_cash"]))
+		tradeSummary["today_trades"], toFloat(tradeSummary["today_turnover"]),
+		tradeSummary["pending"], toFloat(tradeSummary["frozen_cash"]))
 	fmt.Fprintf(w, "## AI\n\n- 今日决策：%v\n- 今日执行：%v\n- 失败/回退：%v\n- 今日成本：$%.4f\n\n",
-		ai["summary"].(map[string]any)["today_decisions"], ai["summary"].(map[string]any)["today_executed"],
-		ai["summary"].(map[string]any)["failed_traces"], toFloat(ai["summary"].(map[string]any)["today_cost"]))
-	fmt.Fprintf(w, "## 榜单\n\n- 日期：%v\n- 上榜：%v\n- 异常：%v\n", rank["summary"].(map[string]any)["selected_date"],
-		rank["summary"].(map[string]any)["rows"], rank["summary"].(map[string]any)["anomalies"])
+		aiSummary["today_decisions"], aiSummary["today_executed"],
+		aiSummary["failed_traces"], toFloat(aiSummary["today_cost"]))
+	fmt.Fprintf(w, "## 榜单\n\n- 日期：%v\n- 上榜：%v\n- 异常：%v\n", rankSummary["selected_date"],
+		rankSummary["rows"], rankSummary["anomalies"])
 }
 
 func toFloat(v any) float64 {
@@ -648,7 +789,17 @@ func (a *app) v46BackupDelete(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "非法文件名"})
 		return
 	}
-	if err := os.Remove(filepath.Join("backups", req.File)); err != nil {
+	full := filepath.Join("backups", req.File)
+	info, err := os.Lstat(full)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": "备份不存在"})
+		return
+	}
+	if !info.Mode().IsRegular() {
+		writeJSON(w, map[string]any{"error": "备份文件类型非法"})
+		return
+	}
+	if err := os.Remove(full); err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
@@ -656,9 +807,16 @@ func (a *app) v46BackupDelete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true})
 }
 
-// v46Export 导出 CSV；只导出当前筛选结果，最多 5000 行。
+// v46Export 导出 CSV；导出当前筛选结果，最多 200 行/类。
 func (a *app) v46Export(w http.ResponseWriter, r *http.Request) {
-	typ := r.URL.Query().Get("type")
+	typ := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("type")))
+	switch typ {
+	case "users", "trades", "audit", "orders", "logs", "ranks", "stocks":
+	default:
+		w.WriteHeader(http.StatusBadRequest)
+		writeJSON(w, map[string]any{"error": "不支持的导出类型"})
+		return
+	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", "attachment; filename=agl_"+typ+"_"+time.Now().Format("20060102_150405")+".csv")
 	cw := csv.NewWriter(w)
@@ -669,41 +827,71 @@ func (a *app) v46Export(w http.ResponseWriter, r *http.Request) {
 			r.URL.Query().Get("risk"), "id", "asc", 1, 200)
 		_ = cw.Write([]string{"id", "username", "nickname", "status", "mode", "cash", "equity", "positions", "last_login_at"})
 		for _, m := range data["items"].([]map[string]any) {
-			_ = cw.Write([]string{fmt.Sprint(m["id"]), fmt.Sprint(m["username"]), fmt.Sprint(m["nickname"]), fmt.Sprint(m["status"]), fmt.Sprint(m["mode"]), fmt.Sprint(m["cash"]), fmt.Sprint(m["equity"]), fmt.Sprint(m["positions"]), fmt.Sprint(m["last_login_at"])})
+			_ = cw.Write([]string{csvText(m["id"]), csvText(m["username"]), csvText(m["nickname"]), csvText(m["status"]), csvText(m["mode"]), csvText(m["cash"]), csvText(m["equity"]), csvText(m["positions"]), csvText(m["last_login_at"])})
 		}
 	case "trades":
-		data := a.db.AdminTradeCenter(map[string]string{"q": r.URL.Query().Get("q")}, 1, 200)
+		data := a.db.AdminTradeCenter(map[string]string{
+			"q": r.URL.Query().Get("q"), "from": r.URL.Query().Get("from"),
+			"to": r.URL.Query().Get("to"), "source": r.URL.Query().Get("source"),
+		}, 1, 200)
 		_ = cw.Write([]string{"id", "user_id", "username", "code", "name", "side", "shares", "price", "amount", "source", "time"})
 		for _, m := range data["items"].([]map[string]any) {
-			_ = cw.Write([]string{fmt.Sprint(m["id"]), fmt.Sprint(m["user_id"]), fmt.Sprint(m["username"]), fmt.Sprint(m["code"]), fmt.Sprint(m["name"]), fmt.Sprint(m["side"]), fmt.Sprint(m["shares"]), fmt.Sprint(m["price"]), fmt.Sprint(m["amount"]), fmt.Sprint(m["source"]), fmt.Sprint(m["time"])})
+			_ = cw.Write([]string{csvText(m["id"]), csvText(m["user_id"]), csvText(m["username"]), csvText(m["code"]), csvText(m["name"]), csvText(m["side"]), csvText(m["shares"]), csvText(m["price"]), csvText(m["amount"]), csvText(m["source"]), csvText(m["time"])})
 		}
 	case "audit":
-		data := a.db.AdminAuditV2(map[string]string{"q": r.URL.Query().Get("q")}, 1, 200)
+		data := a.db.AdminAuditV2(map[string]string{
+			"q": r.URL.Query().Get("q"), "severity": r.URL.Query().Get("severity"),
+			"from": r.URL.Query().Get("from"), "to": r.URL.Query().Get("to"),
+			"target_user_id": r.URL.Query().Get("target_user_id"),
+		}, 1, 200)
 		_ = cw.Write([]string{"id", "user", "action", "severity", "result", "target_user_id", "detail", "created_at"})
 		for _, m := range data["items"].([]map[string]any) {
-			_ = cw.Write([]string{fmt.Sprint(m["id"]), fmt.Sprint(m["user"]), fmt.Sprint(m["action"]), fmt.Sprint(m["severity"]), fmt.Sprint(m["result"]), fmt.Sprint(m["target_user_id"]), fmt.Sprint(m["detail"]), fmt.Sprint(m["created_at"])})
+			_ = cw.Write([]string{csvText(m["id"]), csvText(m["user"]), csvText(m["action"]), csvText(m["severity"]), csvText(m["result"]), csvText(m["target_user_id"]), csvText(m["detail"]), csvText(m["created_at"])})
 		}
 	case "orders":
 		data := a.db.AdminTradeCenter(map[string]string{"q": r.URL.Query().Get("q")}, 1, 200)
 		_ = cw.Write([]string{"id", "user_id", "username", "code", "side", "shares", "limit_price", "status", "frozen_cash", "frozen_shares", "created_at"})
 		for _, m := range data["orders"].([]map[string]any) {
-			_ = cw.Write([]string{fmt.Sprint(m["id"]), fmt.Sprint(m["user_id"]), fmt.Sprint(m["username"]), fmt.Sprint(m["code"]), fmt.Sprint(m["side"]), fmt.Sprint(m["shares"]), fmt.Sprint(m["limit_price"]), fmt.Sprint(m["status"]), fmt.Sprint(m["frozen_cash"]), fmt.Sprint(m["frozen_shares"]), fmt.Sprint(m["created_at"])})
+			_ = cw.Write([]string{csvText(m["id"]), csvText(m["user_id"]), csvText(m["username"]), csvText(m["code"]), csvText(m["side"]), csvText(m["shares"]), csvText(m["limit_price"]), csvText(m["status"]), csvText(m["frozen_cash"]), csvText(m["frozen_shares"]), csvText(m["created_at"])})
 		}
 	case "logs":
-		data := a.db.AdminSystemLogsV46(map[string]string{"q": r.URL.Query().Get("q")}, 1, 200)
+		data := a.db.AdminSystemLogsV46(map[string]string{
+			"q": r.URL.Query().Get("q"), "level": r.URL.Query().Get("level"),
+			"status": r.URL.Query().Get("status"), "category": r.URL.Query().Get("category"),
+		}, 1, 200)
 		_ = cw.Write([]string{"id", "level", "category", "source", "message", "detail", "resolved_at", "resolved_by", "created_at"})
 		for _, m := range data["items"].([]map[string]any) {
-			_ = cw.Write([]string{fmt.Sprint(m["id"]), fmt.Sprint(m["level"]), fmt.Sprint(m["category"]), fmt.Sprint(m["source"]), fmt.Sprint(m["message"]), fmt.Sprint(m["detail"]), fmt.Sprint(m["resolved_at"]), fmt.Sprint(m["resolved_by"]), fmt.Sprint(m["created_at"])})
+			_ = cw.Write([]string{csvText(m["id"]), csvText(m["level"]), csvText(m["category"]), csvText(m["source"]), csvText(m["message"]), csvText(m["detail"]), csvText(m["resolved_at"]), csvText(m["resolved_by"]), csvText(m["created_at"])})
+		}
+	case "stocks":
+		data := a.db.AdminMarketQuality()
+		_ = cw.Write([]string{"code", "name", "board", "limit_pct", "is_st", "status", "latest_bar", "bar_count"})
+		for _, m := range data["stocks"].([]map[string]any) {
+			_ = cw.Write([]string{csvText(m["code"]), csvText(m["name"]), csvText(m["board"]), csvText(m["limit_pct"]), csvText(m["is_st"]), csvText(m["status"]), csvText(m["latest_bar"]), csvText(m["bar_count"])})
 		}
 	case "ranks":
 		data := a.db.AdminRankCenter(r.URL.Query().Get("date"))
 		_ = cw.Write([]string{"date", "rank", "user_id", "username", "equity", "day_return", "abnormal"})
 		for _, m := range data["latest"].([]map[string]any) {
-			_ = cw.Write([]string{fmt.Sprint(m["date"]), fmt.Sprint(m["rank"]), fmt.Sprint(m["user_id"]), fmt.Sprint(m["username"]), fmt.Sprint(m["equity"]), fmt.Sprint(m["day_return"]), fmt.Sprint(m["abnormal"])})
+			_ = cw.Write([]string{csvText(m["date"]), csvText(m["rank"]), csvText(m["user_id"]), csvText(m["username"]), csvText(m["equity"]), csvText(m["day_return"]), csvText(m["abnormal"])})
 		}
-	default:
-		writeJSON(w, map[string]any{"error": "不支持的导出类型"})
 	}
+}
+
+// csvText 阻止 CSV 公式注入，同时保持数值列原样。
+func csvText(v any) string {
+	switch v.(type) {
+	case int, int64, float64, float32:
+		return fmt.Sprint(v)
+	}
+	s := fmt.Sprint(v)
+	if s == "<nil>" {
+		return ""
+	}
+	if s != "" && strings.ContainsRune("=+-@", rune(s[0])) {
+		return "'" + s
+	}
+	return s
 }
 
 // ensure json import used for future action payloads

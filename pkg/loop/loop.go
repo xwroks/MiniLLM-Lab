@@ -355,6 +355,15 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	backup := cloneAccount(l.acct)
+	frozenCash, frozenShares := pendingFrozen(l.store.LoadOrders())
+	if l.acct.Cash < frozenCash {
+		return nil, fmt.Errorf("挂单冻结现金 %.2f 超过账户现金 %.2f，已阻止自动交易", frozenCash, l.acct.Cash)
+	}
+	for code, fs := range frozenShares {
+		if positionShares(l.acct, code) < fs {
+			return nil, fmt.Errorf("%s 挂单冻结 %d 股超过持仓，已阻止自动交易", code, fs)
+		}
+	}
 	pool := append([]string(nil), l.cfg.EffectivePool()...)
 	for _, p := range l.acct.Positions {
 		pool = append(pool, p.Code)
@@ -402,6 +411,16 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 			trades = append(trades, r.Trade)
 		}
 	}
+	if l.acct.Cash < frozenCash {
+		*l.acct = *backup
+		return nil, fmt.Errorf("自动成交将占用挂单冻结资金（冻结 %.2f，成交后现金 %.2f），本轮已回滚", frozenCash, l.acct.Cash)
+	}
+	for code, fs := range frozenShares {
+		if positionShares(l.acct, code) < fs {
+			*l.acct = *backup
+			return nil, fmt.Errorf("自动成交将占用 %s 挂单冻结股份（冻结 %d 股），本轮已回滚", code, fs)
+		}
+	}
 	l.lastTrades = trades
 	l.matcher.UpdatePrices(l.acct, quotes)
 	if len(trades) > 0 {
@@ -414,6 +433,32 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		return trades, fmt.Errorf("保存账户失败: %w", err)
 	}
 	return trades, nil
+}
+
+// pendingFrozen 汇总待成交挂单占用的现金与按代码冻结的股份。
+func pendingFrozen(orders []model.PendingOrder) (float64, map[string]int) {
+	cash := 0.0
+	shares := map[string]int{}
+	for _, o := range orders {
+		if o.Status != "pending" {
+			continue
+		}
+		if o.Side == "buy" {
+			cash += o.FrozenCash
+		} else if o.Side == "sell" {
+			shares[o.Code] += o.FrozenShares
+		}
+	}
+	return cash, shares
+}
+
+func positionShares(a *model.Account, code string) int {
+	for _, p := range a.Positions {
+		if p.Code == code {
+			return p.Shares
+		}
+	}
+	return 0
 }
 
 func cloneAccount(a *model.Account) *model.Account {
