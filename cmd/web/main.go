@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.3.2"
+const appVersion = "4.3.3"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -475,19 +475,27 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	json.NewDecoder(r.Body).Decode(&req)
-	key := adminLoginKey(r, req.Username)
+	key := loginKey(req.Username)
 	if locked, wait := a.login.check(key); locked {
-		writeJSON(w, map[string]any{"error": fmt.Sprintf("登录失败次数过多，请 %.0f 分钟后再试", wait.Minutes())})
+		seconds := int(wait.Seconds())
+		if seconds < 1 {
+			seconds = 1
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(seconds))
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": fmt.Sprintf("登录失败次数过多，请 %.0f 分钟后再试", wait.Minutes()), "code": 429, "retry_after": seconds})
 		return
 	}
 	u, err := a.db.GetUserByUsername(req.Username)
 	if err != nil || u == nil || !auth.VerifyPassword(req.Password, u.PasswordHash, u.Salt) {
 		a.login.fail(key)
+		w.WriteHeader(http.StatusUnauthorized)
 		writeJSON(w, map[string]any{"error": "账号或密码错误"})
 		return
 	}
 	a.login.reset(key)
 	if u.Status != "active" {
+		w.WriteHeader(http.StatusForbidden)
 		writeJSON(w, map[string]any{"error": "账号已被禁用"})
 		return
 	}
@@ -588,7 +596,7 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	json.NewDecoder(r.Body).Decode(&req)
 	req.Username = strings.TrimSpace(req.Username)
-	key := adminLoginKey(r, req.Username)
+	key := loginKey(req.Username)
 	if locked, retry := a.adminLogin.check(key); locked {
 		seconds := int(retry.Seconds())
 		if seconds < 1 {

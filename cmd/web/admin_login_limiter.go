@@ -1,8 +1,6 @@
 package main
 
 import (
-	"net"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -20,8 +18,8 @@ type adminLoginAttempt struct {
 	lockedUntil time.Time
 }
 
-// adminLoginLimiter 是单进程内的管理端登录失败限流器。
-// 生产环境若前置可信反向代理，应改为读取该代理写入的客户端地址。
+// adminLoginLimiter 是单进程内的账号级登录失败限流器。
+// 计数键只用用户名（忽略大小写），不区分来源 IP，实现同一账号在任一客户端失败都累计。
 type adminLoginLimiter struct {
 	mu       sync.Mutex
 	attempts map[string]*adminLoginAttempt
@@ -31,15 +29,8 @@ func newAdminLoginLimiter() *adminLoginLimiter {
 	return &adminLoginLimiter{attempts: map[string]*adminLoginAttempt{}}
 }
 
-func adminLoginKey(r *http.Request, username string) string {
-	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
-	if err != nil {
-		host = strings.TrimSpace(r.RemoteAddr)
-	}
-	if host == "" {
-		host = "unknown"
-	}
-	return host + "|" + strings.ToLower(strings.TrimSpace(username))
+func loginKey(username string) string {
+	return strings.ToLower(strings.TrimSpace(username))
 }
 
 func (l *adminLoginLimiter) check(key string) (bool, time.Duration) {
