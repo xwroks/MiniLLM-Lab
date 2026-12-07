@@ -1355,7 +1355,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <div class="set-pane" id="set-sources">
         <div class="card">
           <h3><span class="dot"></span>数据与来源 <span class="more" id="srcUserUpdated">平台统一口径</span></h3>
-          <div class="hint" style="margin-bottom:12px;line-height:1.8">行情、日 K、交易日历与公司行为由平台统一，用户只能查看；资讯与检索可在管理端已发布范围内选择。你的选择不会影响成交、结算和排名。</div>
+          <div class="hint" style="margin-bottom:12px;line-height:1.8">行情、日 K、交易日历与公司行为由平台统一，用户只能查看；财经资讯与财经检索可在管理端已发布范围内选择。数据来源仅限股市、金融、财经及影响这些数据变化的信息，你的选择不会影响成交、结算和排名。</div>
           <div class="src-user-grid" id="srcUserCards"><div class="hint">加载中…</div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             <button class="btn btn-primary" onclick="saveSourcePrefs()">保存来源选择</button>
@@ -3233,7 +3233,7 @@ async function loadUserSources(){
     html += srcCatBlock('news','资讯来源','选择你希望优先使用的资讯来源；平台会保留备用源。', true);
     html += srcCatBlock('search','检索来源','选择 AI 联网检索的优先来源；仅显示管理端已发布项。', true);
     var llm = srcCat('llm'), notify = srcCat('notify');
-    html += '<div class="src-user-card"><h4><span class="dot"></span>AI 与通知</h4><div class="sub">平台模型与通知渠道由管理端统一配置；个人模型在「AI 模型」中维护。</div><div class="src-user-list">'+(llm&&llm.sources||[]).map(function(s){return '<div class="src-user-item"><span class="nm">'+logEsc(s.name)+'</span><span class="st">'+logEsc(srcUserStatus(s))+'</span></div>'}).join('')+(notify&&notify.sources||[]).map(function(s){return '<div class="src-user-item"><span class="nm">'+logEsc(s.name)+'</span><span class="st">平台统一</span></div>'}).join('')+'</div><button class="btn btn-ghost" style="margin-top:8px" onclick="setSettingTab(\'llm\')">前往 AI 模型 →</button></div>';
+    html += '<div class="src-user-card"><h4><span class="dot"></span>服务通道</h4><div class="sub">AI 模型与通知渠道不属于财经数据来源，由平台统一配置；个人模型在「AI 模型」中维护。</div><div class="src-user-list">'+(llm&&llm.sources||[]).map(function(s){return '<div class="src-user-item"><span class="nm">'+logEsc(s.name)+'</span><span class="st">'+logEsc(srcUserStatus(s))+'</span></div>'}).join('')+(notify&&notify.sources||[]).map(function(s){return '<div class="src-user-item"><span class="nm">'+logEsc(s.name)+'</span><span class="st">平台统一</span></div>'}).join('')+'</div><button class="btn btn-ghost" style="margin-top:8px" onclick="setSettingTab(\'llm\')">前往 AI 模型 →</button></div>';
     html += '<div class="src-user-card"><h4><span class="dot"></span>我的用量</h4><div class="src-usage-total"><span>今日调用</span><b>'+fmt(usage.calls||0,0)+'</b></div><div class="src-user-list">'+(usageRows||'<div class="hint">今天暂无用量记录</div>')+'</div><div class="sub" style="margin-top:8px">失败 '+fmt(usage.failures||0,0)+' 次 · 成本 $'+fmt(usage.cost||0,4)+'</div></div>';
     host.innerHTML = html;
     if($('srcUserUpdated')) $('srcUserUpdated').innerText = '更新于 ' + (S.sourceCatalog.generated_at || '--');

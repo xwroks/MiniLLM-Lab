@@ -7,6 +7,33 @@ import (
 	"aiguling/pkg/store"
 )
 
+func TestSourceCategoryScope(t *testing.T) {
+	for _, c := range []string{"market", "news", "search"} {
+		if !sourceIsDataCategory(c) || sourceIsServiceCategory(c) {
+			t.Fatalf("%s 应为财经数据来源", c)
+		}
+	}
+	for _, c := range []string{"llm", "notify"} {
+		if sourceIsDataCategory(c) || !sourceIsServiceCategory(c) {
+			t.Fatalf("%s 应为服务通道", c)
+		}
+	}
+	if sourceIsDataCategory("weather") || sourceIsServiceCategory("weather") {
+		t.Fatal("非财经分类不应被接受")
+	}
+}
+
+func TestSourceAdminMapScope(t *testing.T) {
+	data := sourceAdminMap(store.DataSource{ID: "eastmoney-news", Category: "news", Name: "财经资讯"})
+	if data["data_source"] != true || data["service"] != false || data["scope_label"] != "财经数据" {
+		t.Fatalf("财经数据来源 scope 标记错误: %+v", data)
+	}
+	svc := sourceAdminMap(store.DataSource{ID: "notify-feishu", Category: "notify", Name: "飞书"})
+	if svc["data_source"] != false || svc["service"] != true || svc["scope_label"] != "服务通道" {
+		t.Fatalf("服务通道 scope 标记错误: %+v", svc)
+	}
+}
+
 func TestSourceCanPublishProtectsUnintegrated(t *testing.T) {
 	if !sourceCanPublish(store.DataSource{ID: "tencent-qfq"}) {
 		t.Fatal("内置行情源应允许发布")

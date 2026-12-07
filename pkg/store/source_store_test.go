@@ -14,8 +14,16 @@ func TestSourceRegistrySeedAndPreferences(t *testing.T) {
 	defer db.Close()
 
 	all := db.ListDataSources("", "", false)
-	if len(all) < 14 {
-		t.Fatalf("seeded sources=%d, want >=14", len(all))
+	if len(all) != 15 {
+		t.Fatalf("seeded sources=%d, want 15", len(all))
+	}
+	counts := db.SourceCounts()
+	if counts["total"].(int) != 10 {
+		t.Fatalf("finance data sources=%v, want 10", counts["total"])
+	}
+	services := db.ServiceSourceCounts()
+	if services["total"].(int) != 5 {
+		t.Fatalf("service channels=%v, want 5", services["total"])
 	}
 	news := db.ListDataSources("news", "", true)
 	if len(news) != 2 {

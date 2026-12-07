@@ -22,12 +22,24 @@ func (a *app) handleAdminSources(w http.ResponseWriter, r *http.Request) {
 	case path == "overview" && r.Method == http.MethodGet:
 		a.srcAdminOverview(w, r)
 	case path == "registry" && r.Method == http.MethodGet:
-		items := a.db.ListDataSources(r.URL.Query().Get("category"), r.URL.Query().Get("q"), false)
+		category := strings.TrimSpace(r.URL.Query().Get("category"))
+		scope := strings.TrimSpace(r.URL.Query().Get("scope"))
+		items := a.db.ListDataSources(category, r.URL.Query().Get("q"), false)
 		out := make([]map[string]any, 0, len(items))
 		for _, s := range items {
+			// 未指定分类时，默认只返回财经数据来源；AI/通知属于服务通道。
+			// 显式 category 查询保留，供「资讯与检索」「AI 与通知」二级页使用。
+			if category == "" {
+				if scope == "service" && !sourceIsServiceCategory(s.Category) {
+					continue
+				}
+				if scope != "all" && scope != "service" && !sourceIsDataCategory(s.Category) {
+					continue
+				}
+			}
 			out = append(out, sourceAdminMap(s))
 		}
-		writeJSON(w, map[string]any{"items": out, "total": len(out)})
+		writeJSON(w, map[string]any{"items": out, "total": len(out), "scope": scope, "category": category})
 	case path == "quotes" && r.Method == http.MethodGet:
 		a.srcAdminQuotes(w, r)
 	case path == "runs" && r.Method == http.MethodGet:
@@ -61,6 +73,7 @@ func (a *app) handleAdminSources(w http.ResponseWriter, r *http.Request) {
 func (a *app) srcAdminOverview(w http.ResponseWriter, r *http.Request) {
 	a.syncMarketSourceHealth()
 	counts := a.db.SourceCounts()
+	serviceCounts := a.db.ServiceSourceCounts()
 	usage := a.db.AdminSourceUsage()
 	snapshot := a.mgr.Gateway().SourceSnapshot()
 	lastSource, lastAt, mixed := a.mgr.Gateway().LastQuoteMeta()
@@ -79,7 +92,7 @@ func (a *app) srcAdminOverview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, map[string]any{
-		"version": appVersion, "counts": counts, "gateway": snapshot,
+		"version": appVersion, "counts": counts, "service_counts": serviceCounts, "gateway": snapshot,
 		"last_quote":  map[string]any{"source": lastSource, "at": fmtTimeValue(lastAt), "mixed": mixed},
 		"usage_today": usage, "recent_runs": runs, "last_sync": lastSync,
 		"unhealthy": unhealthy, "generated_at": time.Now().Format("2006-01-02 15:04:05"),
@@ -104,7 +117,8 @@ func (a *app) srcAdminQuality(w http.ResponseWriter, r *http.Request) {
 	q := a.db.AdminSourceQuality()
 	writeJSON(w, map[string]any{
 		"quality": q, "market": a.db.AdminMarketQuality(),
-		"counts": a.db.SourceCounts(), "generated_at": time.Now().Format("2006-01-02 15:04:05"),
+		"counts": a.db.SourceCounts(), "service_counts": a.db.ServiceSourceCounts(),
+		"generated_at": time.Now().Format("2006-01-02 15:04:05"),
 	})
 }
 
@@ -154,6 +168,10 @@ func (a *app) srcAdminSave(w http.ResponseWriter, r *http.Request, create bool) 
 	}
 	if err := normalizeSourcePayload(&p); err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	if create && !sourceIsDataCategory(p.Category) {
+		writeJSON(w, map[string]any{"error": "数据来源仅允许行情/财经资讯/财经检索分类；AI 模型与通知属于服务通道"})
 		return
 	}
 	if p.Published && !sourceCanPublish(before) {
@@ -413,12 +431,7 @@ func sourceCanTest(s store.DataSource) bool {
 	if strings.TrimSpace(s.Endpoint) == "" {
 		return false
 	}
-	switch s.Category {
-	case "market", "news", "search":
-		return true
-	default:
-		return false
-	}
+	return sourceIsDataCategory(s.Category)
 }
 
 func boolToInt(v bool) int {
@@ -527,7 +540,33 @@ func sourceAdminMap(s store.DataSource) map[string]any {
 		"last_ok_at": s.LastOKAt, "last_error": s.LastError, "last_checked_at": s.LastCheckedAt,
 		"updated_at": s.UpdatedAt, "builtin": store.IsBuiltinDataSource(s.ID),
 		"publishable": sourceCanPublish(s), "testable": sourceCanTest(s),
+		"data_source": sourceIsDataCategory(s.Category), "service": sourceIsServiceCategory(s.Category),
+		"scope_label": sourceScopeLabel(s.Category),
 	}
+}
+
+// 财经数据来源分类：行情与基础数据、财经资讯、财经检索。
+var sourceDataCategories = map[string]bool{"market": true, "news": true, "search": true}
+
+// 服务通道分类：AI 模型与通知，不计入数据来源目录。
+var sourceServiceCategories = map[string]bool{"llm": true, "notify": true}
+
+func sourceIsDataCategory(category string) bool {
+	return sourceDataCategories[strings.TrimSpace(category)]
+}
+
+func sourceIsServiceCategory(category string) bool {
+	return sourceServiceCategories[strings.TrimSpace(category)]
+}
+
+func sourceScopeLabel(category string) string {
+	if sourceIsDataCategory(category) {
+		return "财经数据"
+	}
+	if sourceIsServiceCategory(category) {
+		return "服务通道"
+	}
+	return "未知"
 }
 
 func healthLabel(h string) string {

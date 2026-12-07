@@ -292,11 +292,11 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 
     <section class="view" id="view-sources">
       <div class="src-hero">
-        <div><div class="eyebrow">SOURCE GOVERNANCE</div><h3>一套来源目录，双端权限分层</h3><p>管理端负责注册、发布、授权、配额、健康与同步；用户端只能查看统一行情口径，并在已发布范围内选择资讯与检索来源。</p></div>
-        <div class="src-lock"><b>公平性锁定</b><span>行情 / 日 K / 日历 / 公司行为不可由用户切换</span></div>
+        <div><div class="eyebrow">FINANCE DATA GOVERNANCE</div><h3>一套财经数据来源，双端权限分层</h3><p>数据来源仅限股市、金融、财经，以及会影响这些数据变化的宏观、政策、产业、资金与公司行为数据；管理端负责注册、发布、授权、配额、健康与同步，用户端只能查看统一行情口径，并在已发布范围内选择财经资讯与财经检索来源。</p></div>
+        <div class="src-lock"><b>范围与公平性锁定</b><span>行情 / 日 K / 日历 / 公司行为不可由用户切换；AI 模型与通知渠道属于服务通道，不计入数据来源。</span></div>
       </div>
       <div class="v46-kpis">
-        <div class="v46-kpi"><span>来源总数</span><b id="srcKTotal">--</b></div>
+        <div class="v46-kpi"><span>数据来源</span><b id="srcKTotal">--</b></div>
         <div class="v46-kpi"><span>已发布</span><b id="srcKPublished" class="ok">--</b></div>
         <div class="v46-kpi"><span>用户可选</span><b id="srcKSelectable" class="ok">--</b></div>
         <div class="v46-kpi"><span>降级 / 异常</span><b id="srcKUnhealthy" class="warn">--</b></div>
@@ -441,8 +441,8 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
     <div class="sys-modal-body">
       <div class="src-form">
         <label>来源 ID<input class="input" id="srcFId" maxlength="64" placeholder="custom-news-xxx"></label>
-        <label>分类<select id="srcFCategory"><option value="market">行情</option><option value="news">资讯</option><option value="search">检索</option><option value="llm">AI 模型</option><option value="notify">通知</option></select></label>
-        <label>名称<input class="input" id="srcFName" maxlength="40" placeholder="例如：示例资讯 API"></label>
+        <label>分类<select id="srcFCategory"><option value="market">行情与基础数据</option><option value="news">财经资讯</option><option value="search">财经检索</option><option value="llm" data-service="1">AI 模型（服务通道）</option><option value="notify" data-service="1">通知渠道（服务通道）</option></select></label>
+        <label>名称<input class="input" id="srcFName" maxlength="40" placeholder="例如：财经资讯 API"></label>
         <label>Provider<input class="input" id="srcFProvider" maxlength="40" placeholder="例如：example"></label>
         <label class="src-wide">端点（Endpoint）<input class="input" id="srcFEndpoint" maxlength="300" placeholder="api.example.com 或 https://api.example.com"></label>
         <label>探活路径<input class="input" id="srcFProbePath" maxlength="200" placeholder="/health（可留空）"></label>
@@ -542,7 +542,7 @@ async function api(path,opts){opts=opts||{};opts.credentials='same-origin';opts.
 function setMsg(id,text,err){var el=$(id);if(!el)return;el.innerText=text||'';el.style.color=err?'#ff9ba5':'#72e8c4'}
 async function doLogin(){var u=$('loginUser').value.trim(),p=$('loginPass').value;if(!u||!p){setMsg('loginMsg','请输入管理员账号和密码',true);return}var b=$('loginBtn');b.disabled=true;b.innerText='验证中…';try{var r=await api('/api/admin/login',{method:'POST',body:{username:u,password:p}});$('loginMsg').innerText='';$('loginPane').classList.add('hidden');$('consolePane').classList.remove('hidden');await bootConsole()}catch(e){setMsg('loginMsg',e.message,true)}finally{b.disabled=false;b.innerText='登录管理端'}}
 function logout(reload){fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'}).catch(function(){});try{sessionStorage.removeItem(UI_STATE_KEY)}catch(e){}$('consolePane').classList.add('hidden');$('loginPane').classList.remove('hidden');if(reload!==false){$('loginMsg').innerText='已退出管理端'}}
-function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');v46SetUrl(v,activeTab?activeTab.getAttribute('data-tab'):'');document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','系统状态、游戏指标、AI 模式与最近管理动作。'],users:['用户管理','筛选、编辑账号资料、重置密码与查看资产/交易明细。'],market:['市场数据','行情源、K线覆盖、交易日历与公司行为的数据裁判台。'],sources:['数据与来源','来源注册、发布、授权、配额、健康与同步；行情口径平台统一，用户不可切换。'],trading:['交易与资金','成交、挂单、资金流水与持仓集中度的交易裁判台。'],ai:['AI 决策','三种模式、自主运行锁、决策日志与模型调用轨迹。'],rankings:['榜单与公平','15:05 榜单结算、异常收益与历史结算日。'],operations:['结算与同步','手动触发榜单结算、行情同步和备份。'],audit:['审计中心','检索管理操作、结算同步与用户变更的完整记录。'],system:['系统与配置','运行总览、配置热更新、版本与诊断、告警和会话安全。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}}
+function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');v46SetUrl(v,activeTab?activeTab.getAttribute('data-tab'):'');document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','系统状态、游戏指标、AI 模式与最近管理动作。'],users:['用户管理','筛选、编辑账号资料、重置密码与查看资产/交易明细。'],market:['市场数据','行情源、K线覆盖、交易日历与公司行为的数据裁判台。'],sources:['数据与来源','财经数据来源注册、发布、授权、配额、健康与同步；行情口径平台统一，用户不可切换。'],trading:['交易与资金','成交、挂单、资金流水与持仓集中度的交易裁判台。'],ai:['AI 决策','三种模式、自主运行锁、决策日志与模型调用轨迹。'],rankings:['榜单与公平','15:05 榜单结算、异常收益与历史结算日。'],operations:['结算与同步','手动触发榜单结算、行情同步和备份。'],audit:['审计中心','检索管理操作、结算同步与用户变更的完整记录。'],system:['系统与配置','运行总览、配置热更新、版本与诊断、告警和会话安全。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}}
 async function bootConsole(){v46SetupTabs();var saved=readUiState();state.scroll=saved.scroll&&typeof saved.scroll==='object'?saved.scroll:{};applySavedUserPrefs(saved);state.auditPage=Math.max(1,parseInt(saved.auditPage,10)||1);var aps=parseInt(saved.auditPageSize,10);if(aps===20||aps===50||aps===100){state.auditPageSize=aps;if($('auditPageSize'))$('auditPageSize').value=String(aps)}if($('auditSearch')){$('auditSearch').value=saved.auditSearch||''}state.auditAction=saved.auditAction||'';try{await loadStats();await loadDashboard();await loadUsers();await loadAudit();await loadStatus();await loadConfig()}catch(e){toast(e.message,true)}var qs=new URLSearchParams(location.search),qv=qs.get('view');var v=VIEWS.indexOf(qv)>=0?qv:(VIEWS.indexOf(saved.view)>=0?saved.view:'overview');showView(v,true,true);restoreScroll(v);var wantTab=qs.get('tab');if(wantTab){var b=document.querySelector('#v46tabs-'+v+' .v46-tab[data-tab="'+wantTab+'"]');if(b)v46Tab(v,wantTab,b);else if(['market','sources','trading','ai','rankings','audit'].indexOf(v)>=0)refreshCurrent()}else if(['market','sources','trading','ai','rankings','audit'].indexOf(v)>=0)refreshCurrent()}
 function refreshCurrent(){if(state.view==='overview'){loadStats();loadDashboard();loadAudit();loadStatus()}else if(state.view==='users'){loadUsers()}else if(state.view==='market'){loadMarket()}else if(state.view==='sources'){var sbtn=$('v46tabs-sources')?$('v46tabs-sources').querySelector('.v46-tab.on'):null;var sid=sbtn?sbtn.getAttribute('data-tab'):'legacy';if(sid==='legacy'||!sid)srcLoadOverview();else v46Tab('sources',sid,sbtn)}else if(state.view==='trading'){loadTrading()}else if(state.view==='ai'){loadAI()}else if(state.view==='rankings'){loadRankings()}else if(state.view==='operations'){loadStatus()}else if(state.view==='audit'){loadAuditPage()}else if(state.view==='system'){var st=$('v46tabs-system')?$('v46tabs-system').querySelector('.v46-tab.on'):null;var stid=st?st.getAttribute('data-tab'):'legacy';if(stid==='config')sysCfgLoad();else if(stid==='versions')v46Tab('system','versions',st);else if(stid==='diagnostics')sysDiagRun();else if(stid==='security')v46Tab('system','security',st);else sysLoadOverview()}}
 async function loadStats(){try{var s=await api('/api/admin/stats');$('kUsers').innerText=s.users==null?'--':s.users;$('kCalendar').innerText=s.calendar==null?'--':s.calendar;$('kActions').innerText=s.actions==null?'--':s.actions;var st=await api('/api/admin/status');$('kVersion').innerText='v'+(st.version||'--');var src=[];if(st.quote_source_tencent)src.push('腾讯');if(st.quote_source_sina)src.push('新浪');$('kQuote').innerText=src.length?('行情源：'+src.join(' + ')):'行情源未知'}catch(e){toast(e.message,true)}}
@@ -1116,23 +1116,26 @@ function srcTogglePublish(id,p){srcAction({action:p?'publish':'unpublish',id:id}
 function srcEditPriority(id,cur){var v=prompt('优先级（数字越小越优先）',String(cur==null?100:cur));if(v===null)return;var n=parseInt(v,10);if(isNaN(n)||n<0){toast('优先级必须是非负整数',true);return}srcAction({action:'priority',id:id,priority:n})}
 function srcEditQuota(id,cur){var v=prompt('每日配额（0 表示不限）',String(cur==null?0:cur));if(v===null)return;var n=parseInt(v,10);if(isNaN(n)||n<0){toast('配额必须是非负整数',true);return}var note=prompt('配额说明（可留空）','')||'';srcAction({action:'quota',id:id,quota:n,note:note})}
 var srcManageState={items:[],health:null,q:'',cat:'all',editing:''};
-var SRC_CATS={market:'行情',news:'资讯',search:'检索',llm:'AI 模型',notify:'通知'};
+var SRC_CATS={market:'行情与基础数据',news:'财经资讯',search:'财经检索',llm:'AI 模型',notify:'通知'};
+var SRC_DATA_CATS={market:1,news:1,search:1};
 function srcCatName(c){return SRC_CATS[c]||c||'--'}
+function srcIsDataCat(c){return !!SRC_DATA_CATS[c]}
+function srcIsServiceCat(c){return c==='llm'||c==='notify'}
 async function srcManagePanel(panel){
- panel.innerHTML='<div class="v46-empty">加载来源注册表与健康设置…</div>';
+ panel.innerHTML='<div class="v46-empty">加载财经数据来源注册表与健康设置…</div>';
  try{
-  var r=await Promise.all([api('/api/admin/sources/registry'),api('/api/admin/sources/health')]);
+  var r=await Promise.all([api('/api/admin/sources/registry?scope=data'),api('/api/admin/sources/health')]);
   srcManageState.items=r[0].items||[];srcManageState.health=r[1]||{};
   srcManageRender(panel);
  }catch(e){v46Error(panel,e)}
 }
 function srcManageRender(panel){
  var h=srcManageState.health||{};var st=h.settings||{};var auto=!!st.auto;
- var toolbar='<div class="src-toolbar"><input class="input" id="srcManageQ" placeholder="搜索名称 / ID / Provider" oninput="srcManageFilter(this.value)"><select class="input" id="srcManageCat" onchange="srcManageCat(this.value)"><option value="all">全部分类</option><option value="market">行情</option><option value="news">资讯</option><option value="search">检索</option><option value="llm">AI 模型</option><option value="notify">通知</option></select><button class="btn primary" onclick="srcFormOpen(null)">新增来源</button><button class="btn" onclick="srcManageRefresh()">刷新</button><button class="btn" id="srcCheckAllBtn" onclick="srcCheckAll()">全量探活</button><span class="hint">内置 15 个来源可编辑运营字段；自定义来源首版只登记与测试，不发布。</span></div>';
+ var toolbar='<div class="src-toolbar"><input class="input" id="srcManageQ" placeholder="搜索名称 / ID / Provider" oninput="srcManageFilter(this.value)"><select class="input" id="srcManageCat" onchange="srcManageCat(this.value)"><option value="all">全部财经分类</option><option value="market">行情与基础数据</option><option value="news">财经资讯</option><option value="search">财经检索</option></select><button class="btn primary" onclick="srcFormOpen(null)">新增来源</button><button class="btn" onclick="srcManageRefresh()">刷新</button><button class="btn" id="srcCheckAllBtn" onclick="srcCheckAll()">全量探活</button><span class="hint">仅财经数据来源可在此登记；AI 模型与通知渠道在「AI 与通知」页维护，不计入来源目录。</span></div>';
  var ctl='<div class="src-health-ctl"><label class="src-check"><input type="checkbox" id="srcHAuto" '+(auto?'checked':'')+'> 自动健康检查</label><label>检查间隔（秒）<input class="input" id="srcHInterval" type="number" min="60" max="86400" value="'+(st.interval_sec||300)+'"></label><button class="btn" onclick="srcHealthSave()">保存自动检查</button><span class="hint" id="srcHealthMeta">上次自动检查：'+esc(st.last_run||'--')+' · 可探测 '+fmt(h.checkable||0,0)+' 个来源 · 通用探活仅验证端点可达</span></div>';
  var table='<div class="table-wrap"><table class="v46table"><thead><tr><th>来源</th><th>分类</th><th>端点</th><th>健康</th><th>优先级</th><th>发布</th><th>用户可选</th><th>操作</th></tr></thead><tbody id="srcManageRows"></tbody></table></div>';
  var stream='<div id="srcHealthStream"></div>';
- panel.innerHTML=v46Section('来源注册表',toolbar+ctl+table,'新增 / 编辑 / 删除 / 测试 / 自动检查')+v46Section('健康检查流水',stream,'最近 20 次手动与自动探活');
+ panel.innerHTML=v46Section('财经数据来源注册表',toolbar+ctl+table,'仅行情、财经资讯、财经检索；新增 / 编辑 / 删除 / 测试 / 自动检查')+v46Section('健康检查流水',stream,'最近 20 次手动与自动探活');
  srcManageRenderRows();
  srcRenderHealthStream();
 }
@@ -1142,6 +1145,7 @@ function srcManageRefresh(){var p=$('v46panel-sources');if(p)srcManagePanel(p)}
 function srcManageFiltered(){
  var q=srcManageState.q,cat=srcManageState.cat;
  return (srcManageState.items||[]).filter(function(s){
+  if(!srcIsDataCat(s.category))return false;
   if(cat!=='all'&&s.category!==cat)return false;
   if(!q)return true;
   return (String(s.name||'')+' '+String(s.id||'')+' '+String(s.provider||'')).toLowerCase().indexOf(q)>=0;
@@ -1165,13 +1169,19 @@ function srcRenderHealthStream(){
 }
 function srcFormOpenById(id){
  var s=(srcManageState.items||[]).filter(function(x){return x.id===id})[0];
- if(!s){api('/api/admin/sources/registry').then(function(d){srcManageState.items=d.items||[];srcFormOpenById(id)}).catch(function(e){toast(e.message,true)});return}
+ if(!s){api('/api/admin/sources/registry?scope=all').then(function(d){srcManageState.items=d.items||[];srcFormOpenById(id)}).catch(function(e){toast(e.message,true)});return}
  srcFormOpen(s);
+}
+function srcFormCategoryScope(showService){
+ var sel=$('srcFCategory');if(!sel)return;
+ Array.prototype.forEach.call(sel.options,function(o){if(o.getAttribute('data-service'))o.hidden=!showService});
 }
 function srcFormOpen(s){
  srcManageState.editing=s?s.id:'';
- $('srcFormTitle').innerText=s?('编辑来源 · '+s.name):'登记数据来源';
- $('srcFormSub').innerText=s?'内置来源的 ID、分类、Provider、端点与探活路径不可改；运营字段可改。':'自定义来源先登记、测试，接入适配器后才能发布给用户。';
+ var service=!!s&&srcIsServiceCat(s.category);
+ $('srcFormTitle').innerText=s?('编辑来源 · '+s.name):'登记财经数据来源';
+ $('srcFormSub').innerText=s?(service?'服务通道仅可调整运营字段；AI 模型与通知不属于财经数据来源。':'内置来源的 ID、分类、Provider、端点与探活路径不可改；运营字段可改。'):'仅登记股市、金融、财经及影响这些数据变化的数据来源；AI 模型与通知属于服务通道，请在「AI 与通知」页维护。';
+ srcFormCategoryScope(service);
  $('srcFId').value=s?s.id:'';$('srcFId').disabled=!!s;
  $('srcFCategory').value=s?s.category:'news';$('srcFCategory').disabled=!!s;
  $('srcFName').value=s?s.name:'';$('srcFProvider').value=s?s.provider:'';
@@ -1190,7 +1200,9 @@ function srcFormTip(t,bad){var el=$('srcFormMsg');if(!el)return;el.innerText=t||
 async function srcFormSave(){
  var id=$('srcFId').value.trim(),create=!srcManageState.editing;
  if(!id){srcFormTip('来源 ID 必填',true);return}
- var body={id:id,category:$('srcFCategory').value,name:$('srcFName').value.trim(),provider:$('srcFProvider').value.trim(),endpoint:$('srcFEndpoint').value.trim(),probe_path:$('srcFProbePath').value.trim(),status:$('srcFStatus').value,priority:parseInt($('srcFPriority').value,10)||0,weight:parseFloat($('srcFWeight').value)||1,quota_daily:parseInt($('srcFQuota').value,10)||0,quota_note:$('srcFQuotaNote').value.trim(),published:$('srcFPublished').checked,user_selectable:$('srcFSelectable').checked};
+ var category=$('srcFCategory').value;
+ if(create&&!srcIsDataCat(category)){srcFormTip('数据来源仅允许行情/财经资讯/财经检索分类',true);return}
+ var body={id:id,category:category,name:$('srcFName').value.trim(),provider:$('srcFProvider').value.trim(),endpoint:$('srcFEndpoint').value.trim(),probe_path:$('srcFProbePath').value.trim(),status:$('srcFStatus').value,priority:parseInt($('srcFPriority').value,10)||0,weight:parseFloat($('srcFWeight').value)||1,quota_daily:parseInt($('srcFQuota').value,10)||0,quota_note:$('srcFQuotaNote').value.trim(),published:$('srcFPublished').checked,user_selectable:$('srcFSelectable').checked};
  var btn=$('srcFSave');btn.disabled=true;srcFormTip('保存中…',false);
  try{await api('/api/admin/sources/'+(create?'create':'update'),{method:'POST',body:body});toast(create?'来源已登记':'来源已更新');srcFormClose();srcReload()}
  catch(e){srcFormTip(e.message,true);btn.disabled=false}
@@ -1225,7 +1237,7 @@ async function srcLoadOverview(){
   var usage=d.usage_today||[];var calls=usage.reduce(function(n,x){return n+(Number(x.calls)||0)},0);if($('srcKCalls'))$('srcKCalls').innerText=fmt(calls,0);
   var health=d.gateway||[];if($('srcHealthList'))$('srcHealthList').innerHTML=health.length?health.map(function(s){var bad=s.failures>0||s.cooldown_until||s.chart_failures>0;var cls=bad?'warn':(s.last_ok?'ok':'');return '<div class="src-health-row '+cls+'"><span class="dot"></span><b>'+esc(srcName(s.name))+'</b><span class="lat">'+(s.ewma_ms||0)+'ms</span><span class="st">'+esc(bad?(s.last_error?'有失败':'冷却中'):(s.last_ok?'正常':'待探测'))+'</span></div>'}).join(''):'<div class="src-empty">暂无行情源状态</div>';
   if($('srcUsageBars'))$('srcUsageBars').innerHTML=usage.length?usage.slice(0,8).map(function(x){var n=Number(x.calls)||0,total=calls||1,p=Math.max(2,Math.round(n/total*100));return '<div class="bar-row"><span>'+esc(x.name||x.source_id)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+p+'%"></div></div><span class="bar-num">'+fmt(n,0)+'</span></div>'}).join(''):'<div class="src-empty">今天暂无来源调用记录</div>';
-  if($('srcUsageNote'))$('srcUsageNote').innerText='今日合计 '+fmt(calls,0)+' 次 · 行情源为平台统一调用'+(d.last_quote&&d.last_quote.source?(' · 最近行情 '+srcName(String(d.last_quote.source).split(',')[0])):'');
+  if($('srcUsageNote'))$('srcUsageNote').innerText='今日合计 '+fmt(calls,0)+' 次 · 行情源为平台统一调用 · 服务通道 '+fmt((d.service_counts||{}).total||0,0)+' 个（AI/通知，不计入数据来源）'+(d.last_quote&&d.last_quote.source?(' · 最近行情 '+srcName(String(d.last_quote.source).split(',')[0])):'');
   var runs=d.recent_runs||[];if($('srcRecentRuns'))$('srcRecentRuns').innerHTML=runs.length?v46Table(['ID','类型','状态','进度','消息','开始','结束'],runs,function(x){return '<tr><td class="mono">#'+x.id+'</td><td>'+esc(x.type)+'</td><td>'+v46StatusBadge(x.status)+'</td><td class="mono">'+(x.progress||0)+'/'+(x.total||0)+'</td><td>'+esc(v46Clip(x.message||'--',80))+'</td><td class="mono">'+esc(fmtTime(x.started_at))+'</td><td class="mono">'+esc(fmtTime(x.finished_at))+'</td></tr>'}):'<div class="src-empty">暂无同步任务</div>';
  }catch(e){if($('srcHealthList'))$('srcHealthList').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
@@ -1255,22 +1267,22 @@ async function srcRunsPanel(panel){
 async function srcRegistryRows(cat){var d=await api('/api/admin/sources/registry?category='+encodeURIComponent(cat));return d.items||[]}
 function srcRegistryTable(rows,cat){return v46Table(['来源','Provider','健康','优先级','发布','用户可选','操作'],rows,function(s){return '<tr><td><b>'+esc(s.name)+'</b><div class="code">'+esc(s.id)+(s.builtin?'':' · 自定义')+'</div></td><td class="mono">'+esc(s.provider||'--')+'</td><td>'+srcHealthBadge(s.health,s.testable)+'</td><td class="mono">'+esc(s.priority)+'</td><td>'+(s.published?'<span class="src-pill ok">已发布</span>':'<span class="src-pill danger">已下架</span>')+'</td><td>'+(s.user_selectable?'<span class="src-pill ok">可选</span>':'<span class="src-pill">锁定</span>')+'</td><td><div class="src-row-actions">'+(s.publishable?'<button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button>':'<span class="src-pill">待接入</span>')+'<button class="btn mini" onclick="srcFormOpenById(\''+esc(s.id)+'\')">编辑</button>'+(s.testable?'<button class="btn mini" onclick="srcTest(\''+esc(s.id)+'\',this)">测试</button>':'')+'</div></td></tr>'})}
 async function srcNewsPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载资讯与检索来源…</div>';
+ panel.innerHTML='<div class="v46-empty">加载财经资讯与检索来源…</div>';
  try{var n=await srcRegistryRows('news');var s=await srcRegistryRows('search');
-  panel.innerHTML=v46Section('资讯来源',srcRegistryTable(n,'news'),'用户可在已发布范围内选择优先/备用')+v46Section('检索来源',srcRegistryTable(s,'search'),'商业 provider 首版仅注册，未接入调用；P1 配置密钥后开放选择');
+  panel.innerHTML=v46Section('财经资讯来源',srcRegistryTable(n,'news'),'用户可在已发布范围内选择优先/备用；内容限定股市、金融、财经及影响这些数据变化的信息')+v46Section('财经检索来源',srcRegistryTable(s,'search'),'商业 provider 首版仅注册，未接入调用；P1 配置密钥后开放选择，检索范围限定财经');
  }catch(e){v46Error(panel,e)}
 }
 async function srcAIPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载 AI 与通知来源…</div>';
+ panel.innerHTML='<div class="v46-empty">加载 AI 与通知服务通道…</div>';
  try{var l=await srcRegistryRows('llm');var n=await srcRegistryRows('notify');
-  panel.innerHTML=v46Section('AI 模型来源',srcRegistryTable(l,'llm'),'平台模型统一配置；用户个人模型在用户端「AI 模型」维护')+v46Section('通知渠道',srcRegistryTable(n,'notify'),'首版渠道由平台统一管理，用户个人渠道在 v4.8.1 开放')+'<p class="hint">本页只展示来源注册与发布状态；模型密钥、SMTP 密码等敏感配置不在这里回显。</p>';
+  panel.innerHTML='<div class="src-note"><span class="src-pill warn">服务通道</span><div><b>非数据来源</b><span>AI 模型与通知渠道不参与财经数据来源计数；数据来源目录仅保留行情、财经资讯与财经检索。</span></div></div>'+v46Section('AI 模型服务',srcRegistryTable(l,'llm'),'平台模型统一配置；用户个人模型在用户端「AI 模型」维护')+v46Section('通知服务',srcRegistryTable(n,'notify'),'首版渠道由平台统一管理，用户个人渠道在 v4.8.1 开放')+'<p class="hint">本页只展示服务注册与发布状态；模型密钥、SMTP 密码等敏感配置不在这里回显。</p>';
  }catch(e){v46Error(panel,e)}
 }
 async function srcQualityPanel(panel){
  panel.innerHTML='<div class="v46-empty">加载质量与配置…</div>';
  try{var d=await api('/api/admin/sources/quality');var q=d.quality||{};var rows=q.items||[];var cats=q.categories||[];
-  var body='<div class="src-kpis"><div><span>来源总数</span><b>'+fmt(q.source_count||0,0)+'</b></div><div><span>日线总数</span><b>'+fmt(q.total_bars||0,0)+'</b></div><div><span>最新日线</span><b style="font-size:14px">'+esc(q.latest_date||'--')+'</b></div><div><span>缺失股票</span><b class="'+(q.missing_codes?'warn':'ok')+'">'+fmt(q.missing_codes||0,0)+'</b></div></div>';
-  body+=v46Section('分类发布状态',v46Table(['分类','总数','已发布'],cats,function(x){return '<tr><td>'+esc(x.category)+'</td><td class="mono">'+fmt(x.total,0)+'</td><td class="mono">'+fmt(x.published,0)+'</td></tr>'}),'schema 9 · 来源目录、健康流水与用户偏好已落库');
+  var body='<div class="src-kpis"><div><span>数据来源</span><b>'+fmt(q.source_count||0,0)+'</b></div><div><span>日线总数</span><b>'+fmt(q.total_bars||0,0)+'</b></div><div><span>最新日线</span><b style="font-size:14px">'+esc(q.latest_date||'--')+'</b></div><div><span>缺失股票</span><b class="'+(q.missing_codes?'warn':'ok')+'">'+fmt(q.missing_codes||0,0)+'</b></div></div>';
+  body+=v46Section('分类发布状态',v46Table(['分类','总数','已发布'],cats,function(x){return '<tr><td>'+esc(srcCatName(x.category))+'</td><td class="mono">'+fmt(x.total,0)+'</td><td class="mono">'+fmt(x.published,0)+'</td></tr>'}),'schema 9 · 仅财经数据来源；服务通道 '+fmt(q.service_count||0,0)+' 个（AI/通知，不计入）');
   body+=v46Section('日线来源质量',rows.length?v46Table(['来源','K 线数','覆盖股票','最早','最新'],rows,function(x){return '<tr><td class="mono">'+esc(x.source||'未标记')+'</td><td class="mono">'+fmt(x.bars,0)+'</td><td class="mono">'+fmt(x.codes,0)+'</td><td class="mono">'+esc(x.first_date||'--')+'</td><td class="mono">'+esc(x.last_date||'--')+'</td></tr>'}):'<div class="src-empty">暂无日线数据</div>');
   body+=v46Section('质量配置（只读预览）','<div class="src-note"><span class="src-pill warn">P1</span><div><b>质量规则与自动修复</b><span>多源一致性、交易日缺口、异常 OHLC、自动修复在 v4.8.1 开放；首版只暴露覆盖与缺失，不在本页改数据。</span></div></div>');
   panel.innerHTML=body;

@@ -571,13 +571,14 @@ func (d *DB) AdminSourceQuality() map[string]any {
 		}
 	}
 	counts := d.adminRows(`SELECT category,COUNT(1) AS total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published
-		FROM data_sources GROUP BY category ORDER BY category`)
+		FROM data_sources WHERE category IN ('market','news','search') GROUP BY category ORDER BY category`)
 	var missing int
 	_ = d.db.QueryRow(`SELECT COUNT(1) FROM stock_meta s WHERE NOT EXISTS (SELECT 1 FROM daily_bars b WHERE b.code=s.code)`).Scan(&missing)
 	return map[string]any{
 		"items": rows, "total_bars": totalBars, "latest_date": latest,
 		"categories": counts, "missing_codes": missing,
-		"source_count": d.adminCount(`SELECT COUNT(1) FROM data_sources`),
+		"source_count":  d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE category IN ('market','news','search')`),
+		"service_count": d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE category IN ('llm','notify')`),
 	}
 }
 
@@ -605,13 +606,23 @@ func (d *DB) AdminSourceRuns(limit int) []map[string]any {
 		FROM admin_jobs ORDER BY id DESC LIMIT ?`, limit)
 }
 
-// SourceCounts 返回来源目录分类统计。
+// SourceCounts 返回财经数据来源分类统计；AI/通知属于服务通道，不计入。
 func (d *DB) SourceCounts() map[string]any {
 	rows := d.adminRows(`SELECT category,COUNT(1) AS total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published,
 		SUM(CASE WHEN user_selectable=1 AND published=1 THEN 1 ELSE 0 END) AS selectable
-		FROM data_sources GROUP BY category ORDER BY category`)
-	return map[string]any{"categories": rows, "total": d.adminCount(`SELECT COUNT(1) FROM data_sources`),
-		"published": d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE published=1`)}
+		FROM data_sources WHERE category IN ('market','news','search') GROUP BY category ORDER BY category`)
+	return map[string]any{"categories": rows,
+		"total":     d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE category IN ('market','news','search')`),
+		"published": d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE published=1 AND category IN ('market','news','search')`)}
+}
+
+// ServiceSourceCounts 返回 AI 模型与通知渠道服务统计，不作为财经数据来源计数。
+func (d *DB) ServiceSourceCounts() map[string]any {
+	rows := d.adminRows(`SELECT category,COUNT(1) AS total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published
+		FROM data_sources WHERE category IN ('llm','notify') GROUP BY category ORDER BY category`)
+	return map[string]any{"categories": rows,
+		"total":     d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE category IN ('llm','notify')`),
+		"published": d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE published=1 AND category IN ('llm','notify')`)}
 }
 
 func nowText() string { return time.Now().Format("2006-01-02 15:04:05") }
