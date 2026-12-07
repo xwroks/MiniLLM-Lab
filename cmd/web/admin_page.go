@@ -506,7 +506,7 @@ function v46Tab(v,id,btn){
 }
 function v46Kpi(k,v,cls){return '<div class="v46-kpi"><span>'+esc(k)+'</span><b class="'+(cls||'')+'">'+esc(v==null?'--':v)+'</b></div>'}
 function v46Section(title,body,extra){return '<div class="v46-section"><h3><span>'+esc(title)+'</span><span class="hint">'+(extra||'')+'</span></h3>'+body+'</div>'}
-function v46Clip(s,n){s=String(s==null?'':s);if(!n||n<8)n=60;var units=0,out='';for(var i=0;i<s.length;i++){var w=s.charCodeAt(i)>255?2:1;if(units+w>n)return out+'......';out+=s[i];units+=w}return s}
+function v46Clip(s,n){s=String(s==null?'':s);if(!n||n<8)n=60;var units=0,out='';for(var i=0;i<s.length;i++){var w=s.charCodeAt(i)>255?2:1;if(units+w>n)return out+'...';out+=s[i];units+=w}return s}
 function v46Table(headers,rows,rowFn){
  var h='<div class="table-wrap"><table class="v46table"><thead><tr>'+headers.map(function(x){return '<th>'+esc(x)+'</th>'}).join('')+'</tr></thead><tbody>';
  if(!rows||!rows.length)h+='<tr><td colspan="'+headers.length+'" class="v46-empty">暂无数据</td></tr>';

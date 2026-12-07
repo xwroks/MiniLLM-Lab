@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.6.3"
+const appVersion = "4.6.4"
 
 type syncGate struct {
 	mu      sync.Mutex
