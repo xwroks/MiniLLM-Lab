@@ -1,4 +1,4 @@
-# AI股灵 v4.3.1 · 投资达人
+# AI股灵 v4.3.2 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -9,7 +9,7 @@
 scripts\start.bat
 ```
 
-打开 <http://localhost:8899> 进入玩家端；管理员从 <http://localhost:8899/admin> 登录。两端使用独立入口、独立令牌和独立界面，管理员账号不能从玩家端登录。
+打开 <http://localhost:8899> 进入玩家端；管理员从 <http://localhost:8900/admin> 登录。两端使用独立端口、独立入口、独立令牌和独立界面，管理员账号不能从玩家端登录。玩家端口的 `/admin` 会自动跳转到管理端口。
 
 首次启动不再使用 `admin123`：管理员随机口令写入 `data\INITIAL_ADMIN_PASSWORD.txt`（仅首次/轮换时生成，权限 0600），登录后请立即修改并妥善保管。
 
@@ -24,18 +24,18 @@ scripts\start.bat
 - **失败日志**：独立「日志」页，按模型鉴权/会话路由/限流/网络/格式等分类归档，支持分类筛选、原始报文展开；日志按当前用户隔离
 - **排行榜**：每日 15:05 结算，Modified Dietz 剔除出入金，异常收益标记；管理端可手动结算/同步
 - **公司行为**：自动抓取东方财富分红送配，除权日现金分红、送转股摊薄成本，幂等防重复
-- **管理控制台**：独立 `/admin` 入口，用户管理、结算、同步、备份、状态、审计和全局调度；管理令牌不能访问玩家 API
+- **管理控制台**：独立 `8900` 端口与 `/admin` 入口，用户管理、结算、同步、备份、状态、审计和全局调度；管理令牌不能访问玩家 API，玩家端口也不暴露管理 API
 - **会话安全**：玩家/管理员令牌均存 HttpOnly + SameSite=Strict Cookie；改密、禁用、重置后令牌立即吊销并在重启后继续失效
 - **用户级自选股**：每账号独立保存，首次访问默认取候选池前 8 只；行情页支持添加/移除，互不影响
 - **可视进化**：`pkg/evolve` 从 SQLite 日线真实加载，0~5 分综合评分网格回测，35% 回撤硬门槛，采纳后写回 `config.json`
-- **双入口隔离**：玩家端 `/` 只保留交易/游戏功能，管理端 `/admin` 使用独立前端壳与登录入口；敏感配置只下发给管理员且已脱敏
+- **双入口隔离**：玩家端 `:8899` 只保留交易/游戏功能，管理端 `:8900/admin` 使用独立前端壳与登录入口；敏感配置只下发给管理员且已脱敏
 - **传输与网络加固**：支持 `AIGULING_TLS_CERT/AIGULING_TLS_KEY` 直接启用 HTTPS；默认仅监听 `127.0.0.1`，非回环明文启动告警；外呼统一拦截内网/元数据地址并限制 8 MiB 响应体
 - **游戏化 UI**：深色科技风、段位、领奖台、K 线十字线、全图表 hover 提示
 
 ## 文档
 
 - [部署说明](docs/DEPLOY.md)
-- [玩家手册](docs/USER_GUIDE.md)
+- [玩家手册](USER_GUIDE.md)
 - [存储设计](docs/STORAGE.md)
 - [UI 设计](docs/UI_DESIGN.md)
 - [v3.2.1 UI 确认面板改造报告](docs/V3.2.1_UI_CONFIRM_REPORT.md)
@@ -43,11 +43,12 @@ scripts\start.bat
 - [v4.1.0 安全加固报告](docs/V4.1.0_SECURITY_HARDENING_REPORT.md)
 - [v4.2.0 审计修复报告](docs/V4.2.0_AUDIT_FIX_REPORT.md)
 - [v4.3.1 全量收口报告](docs/V4.3.1_FULL_REMEDIATION_REPORT.md)
+- [v4.3.2 双端口隔离报告](docs/V4.3.2_DUAL_PORT_REPORT.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.3.1.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.3.2.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -55,6 +56,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.3.1.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.3.2（双端口隔离：玩家端 8899、管理端 8900，管理页面/管理 API 仅在管理端口暴露，跨端口会话互不越权）
 
 v4.3.1（全量收口：HttpOnly Cookie/令牌吊销、用户级自选股+行情页管理、按用户锁、同步 single-flight 与新闻缓存跨请求共享、TLS、结算后 Loop 刷新、SSRF/响应上限、evolve 真实回测、文档与 Git 基线）
 

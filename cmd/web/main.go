@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.3.1"
+const appVersion = "4.3.2"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -220,21 +220,18 @@ func main() {
 		log.Printf("每日简报定时推送已启动（每日 %s 触发）", cfg.Notify.Schedule)
 	}
 
-	// 健康检查（免鉴权）
-	http.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
+	health := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"status":"ok","version":"` + appVersion + `","time":"` + time.Now().Format("2006-01-02 15:04:05") + `"}`))
-	})
+	}
 
-	// 双入口：玩家端 /，管理端 /admin，两端前端壳与登录入口完全独立。
-	http.HandleFunc("/admin", a.handleAdminIndex)
-	http.HandleFunc("/admin/", a.handleAdminIndex)
-	http.HandleFunc("/", a.handleIndex)
-	http.HandleFunc("/api/login", a.handleLogin)
-	http.HandleFunc("/api/register", a.handleRegister)
-	http.HandleFunc("/api/logout", a.handleLogout)
-	http.HandleFunc("/api/admin/login", a.handleAdminLogin)
-	http.HandleFunc("/api/admin/logout", a.handleAdminLogout)
+	// 玩家端口只注册玩家页面、玩家登录和玩家 API；管理端接口不在此暴露。
+	playerMux := http.NewServeMux()
+	playerMux.HandleFunc("/api/health", health)
+	playerMux.HandleFunc("/", a.handleIndex)
+	playerMux.HandleFunc("/api/login", a.handleLogin)
+	playerMux.HandleFunc("/api/register", a.handleRegister)
+	playerMux.HandleFunc("/api/logout", a.handleLogout)
 
 	// 玩家 API：保留现有路径，使用玩家令牌。
 	for _, p := range []string{
@@ -248,8 +245,20 @@ func main() {
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
 		"/api/trade/preview",
 	} {
-		http.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
+		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
+	playerMux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		writeJSON(w, map[string]any{"error": "接口不存在", "code": 404})
+	})
+
+	// 管理端口只注册管理页面、管理登录和管理 API；玩家交易接口不在此暴露。
+	adminMux := http.NewServeMux()
+	adminMux.HandleFunc("/api/health", health)
+	adminMux.HandleFunc("/admin", a.handleAdminIndex)
+	adminMux.HandleFunc("/admin/", a.handleAdminIndex)
+	adminMux.HandleFunc("/api/admin/login", a.handleAdminLogin)
+	adminMux.HandleFunc("/api/admin/logout", a.handleAdminLogout)
 
 	// 管理 API：新路径使用管理令牌；旧路径暂留作兼容，但同样只接受管理令牌。
 	for _, p := range []string{
@@ -261,11 +270,9 @@ func main() {
 		"/api/notify/test", "/api/notify/history", "/api/backup",
 		"/api/backup/download", "/api/status", "/api/reset",
 	} {
-		http.HandleFunc(p, a.adminAuthGuard(http.HandlerFunc(a.routeAPI(p))))
+		adminMux.HandleFunc(p, a.adminAuthGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
-
-	// API 未匹配路径必须返回 JSON 404，不能被"/"的 SPA 页面吞掉。
-	http.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+	adminMux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		writeJSON(w, map[string]any{"error": "接口不存在", "code": 404})
 	})
@@ -274,12 +281,22 @@ func main() {
 	if port == "" {
 		port = "8899"
 	}
+	adminPort := os.Getenv("AIGULING_ADMIN_PORT")
+	if adminPort == "" {
+		adminPort = "8900"
+	}
+	if port == adminPort {
+		log.Fatalf("玩家端端口与管理端端口不能相同：%s", port)
+	}
 	// 默认只监听回环地址；远程部署必须显式设置 AIGULING_BIND，并自行配置 TLS/反代。
 	bind := os.Getenv("AIGULING_BIND")
 	if bind == "" {
 		bind = "127.0.0.1"
 	}
-	addr := net.JoinHostPort(bind, port)
+	adminBind := os.Getenv("AIGULING_ADMIN_BIND")
+	if adminBind == "" {
+		adminBind = bind
+	}
 	certFile, keyFile := os.Getenv("AIGULING_TLS_CERT"), os.Getenv("AIGULING_TLS_KEY")
 	scheme := "http"
 	if certFile != "" && keyFile != "" {
@@ -287,17 +304,61 @@ func main() {
 	} else if bind != "127.0.0.1" && bind != "::1" && bind != "localhost" {
 		log.Printf("⚠ 正在非回环地址上以明文 HTTP 监听；远程部署请设置 AIGULING_TLS_CERT/AIGULING_TLS_KEY 或使用 TLS 反向代理")
 	}
-	log.Printf("AI股灵 v%s 已启动 → %s://%s", appVersion, scheme, addr)
+	playerAddr := net.JoinHostPort(bind, port)
+	adminAddr := net.JoinHostPort(adminBind, adminPort)
+
+	// 玩家端口上的 /admin 只做跳转，不渲染管理页面。
+	playerMux.HandleFunc("/admin", a.handleAdminRedirect(adminPort))
+	playerMux.HandleFunc("/admin/", a.handleAdminRedirect(adminPort))
+	// 管理端口根路径跳转到管理登录页。
+	adminMux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/admin", http.StatusFound)
+	})
+
+	log.Printf("AI股灵 v%s 玩家端 → %s://%s", appVersion, scheme, playerAddr)
+	log.Printf("AI股灵 v%s 管理端 → %s://%s/admin", appVersion, scheme, adminAddr)
 	log.Printf("资金上限：%.0f元 | 持仓约束：%d-%d只 | 候选池：%d只 | 会员：%d人 | LLM：%v",
 		cfg.EffectiveGame().MaxCapital, cfg.EffectiveGame().MinPositions, cfg.EffectiveGame().MaxPositions, len(a.effectivePool()), db.CountUsers(), cfg.LLM.Enabled)
-	srv := &http.Server{
+	playerSrv := newHTTPServer(playerAddr)
+	playerSrv.Handler = playerMux
+	adminSrv := newHTTPServer(adminAddr)
+	adminSrv.Handler = adminMux
+	errCh := make(chan error, 2)
+	go func() { errCh <- a.listenAndServe(playerSrv, certFile, keyFile) }()
+	go func() { errCh <- a.listenAndServe(adminSrv, certFile, keyFile) }()
+	log.Fatal(<-errCh)
+}
+
+func newHTTPServer(addr string) *http.Server {
+	return &http.Server{
 		Addr:              addr,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       90 * time.Second,
 	}
-	log.Fatal(a.listenAndServe(srv, certFile, keyFile))
+}
+
+// handleAdminRedirect 把误访问玩家端口的 /admin 请求引导到管理端独立端口。
+func (a *app) handleAdminRedirect(adminPort string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if public := strings.TrimSpace(os.Getenv("AIGULING_ADMIN_PUBLIC_URL")); public != "" {
+			http.Redirect(w, r, strings.TrimRight(public, "/")+"/admin", http.StatusFound)
+			return
+		}
+		host := r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		if host == "" {
+			host = "127.0.0.1"
+		}
+		scheme := "http"
+		if requestSecure(r) {
+			scheme = "https"
+		}
+		http.Redirect(w, r, scheme+"://"+net.JoinHostPort(host, adminPort)+"/admin", http.StatusFound)
+	}
 }
 
 func (a *app) listenAndServe(srv *http.Server, certFile, keyFile string) error {

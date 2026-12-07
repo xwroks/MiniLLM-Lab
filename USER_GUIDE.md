@@ -1,4 +1,4 @@
-# AI股灵 v4.3.1 - 使用文档
+# AI股灵 v4.3.2 - 使用文档
 
 ## 什么是 AI股灵
 基于 AI 自主决策的 A 股模拟投资游戏。AI 每天自主分析、决策、买入、持有、卖出，以简报形式通知玩家。所有行情数据为 A 股真实实时数据，交易为虚拟撮合。
@@ -9,7 +9,7 @@
 ```powershell
 scripts\start.bat
 ```
-浏览器打开 http://localhost:8899；管理端为 http://localhost:8899/admin。
+浏览器打开 http://localhost:8899 进入玩家端；管理端为 http://localhost:8900/admin。玩家端口的 `/admin` 会自动跳转到管理端。
 
 ### 2. 注资
 首次进入账户为空，在页面输入注资金额（上限100万元），点击「注资」。
@@ -115,7 +115,8 @@ scripts\start.bat
 
 ### 健康检查
 - `GET /api/health` 返回 `{"status":"ok",...}`，供运维监控
-- 端口可通过环境变量 `AIGULING_PORT` 覆盖（默认 8899）
+- 玩家端口可用 `AIGULING_PORT` 覆盖（默认 8899）
+- 管理端口可用 `AIGULING_ADMIN_PORT` 覆盖（默认 8900），必须与玩家端口不同
 - Docker 部署暂不启用（保留 Dockerfile/compose 于项目根）
 
 ## 配置说明（config.json）
