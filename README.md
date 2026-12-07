@@ -1,4 +1,4 @@
-# AI股灵 v4.4.0 · 投资达人
+# AI股灵 v4.4.1 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -51,11 +51,12 @@ scripts\start.bat
 - [v4.3.7 管理端状态页修复报告](docs/V4.3.7_ADMIN_STATUS_FIX_REPORT.md)
 - [v4.3.8 管理端导航图标优化报告](docs/V4.3.8_ADMIN_NAV_ICONS_REPORT.md)
 - [v4.4.0 管理端用户管理增强报告](docs/V4.4.0_ADMIN_USER_MANAGEMENT_REPORT.md)
+- [v4.4.1 管理端刷新状态恢复报告](docs/V4.4.1_ADMIN_REFRESH_STATE_REPORT.md)
 
 ## 构建
 
 ```powershell
-go build -ldflags "-s -w" -o bin\web2_v4.4.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.4.1.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -63,6 +64,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.4.0.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.4.1（管理端刷新状态恢复：记住当前导航页、各页滚动位置、用户筛选与分页，刷新后回到原位置）
 
 v4.4.0（管理端用户管理增强：新增会员筛选/排序/分页、资产汇总、账号资料编辑、密码重置、状态管理、持仓与最近交易详情及重置业务数据）
 
