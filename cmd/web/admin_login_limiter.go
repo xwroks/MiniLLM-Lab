@@ -8,13 +8,11 @@ import (
 
 const (
 	adminLoginMaxFails = 5
-	adminLoginWindow   = 10 * time.Minute
 	adminLoginLock     = 15 * time.Minute
 )
 
 type adminLoginAttempt struct {
 	fails       int
-	lastFail    time.Time
 	lockedUntil time.Time
 }
 
@@ -44,7 +42,8 @@ func (l *adminLoginLimiter) check(key string) (bool, time.Duration) {
 	if a.lockedUntil.After(now) {
 		return true, time.Until(a.lockedUntil)
 	}
-	if !a.lastFail.IsZero() && now.Sub(a.lastFail) > adminLoginWindow {
+	// 锁定期已结束则从头计数；失败次数在成功登录前持续累计。
+	if !a.lockedUntil.IsZero() {
 		delete(l.attempts, key)
 	}
 	return false, 0
@@ -59,19 +58,14 @@ func (l *adminLoginLimiter) fail(key string) {
 		a = &adminLoginAttempt{}
 		l.attempts[key] = a
 	}
-	// 超过观察窗口后重新计数，避免旧失败永久累积。
-	if !a.lastFail.IsZero() && now.Sub(a.lastFail) > adminLoginWindow {
-		a.fails = 0
-	}
 	a.fails++
-	a.lastFail = now
 	if a.fails >= adminLoginMaxFails {
 		a.lockedUntil = now.Add(adminLoginLock)
 	}
-	// 防止异常请求把内存打满；清理过期记录。
+	// 防止异常请求把内存打满；清理已结束锁定的记录。
 	if len(l.attempts) > 10000 {
 		for k, v := range l.attempts {
-			if v.lockedUntil.Before(now) && now.Sub(v.lastFail) > adminLoginWindow {
+			if !v.lockedUntil.IsZero() && !v.lockedUntil.After(now) {
 				delete(l.attempts, k)
 			}
 		}
