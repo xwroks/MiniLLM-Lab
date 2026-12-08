@@ -8,6 +8,12 @@ const marketCSS = `
 .mkt-top h2{font-size:24px;letter-spacing:.6px;line-height:1.15}
 .mkt-top .hint{margin-top:5px}
 .mkt-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mkt-cd{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:10px;color:var(--muted);background:rgba(255,255,255,.03);overflow:hidden;white-space:nowrap}
+.mkt-cd b{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--cyan);min-width:18px;text-align:right;line-height:1}
+.mkt-cd .u{font-size:10px;color:var(--dim)}
+.mkt-cd .bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));transition:width .3s linear}
+.mkt-cd.soon b{color:var(--gold)}
+.mkt-cd.soon .bar{background:var(--gold)}
 .mkt-live{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid var(--line);border-radius:999px;font-size:10px;color:var(--muted);background:rgba(255,255,255,.03)}
 .mkt-live i{width:6px;height:6px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:mktPulse 1.6s infinite}
 @keyframes mktPulse{0%,100%{opacity:.45}50%{opacity:1}}
@@ -169,6 +175,10 @@ const marketHTML = `
         <div class="hint" id="mktMeta">正在连接全市场行情…</div>
       </div>
       <div class="mkt-top-actions">
+        <span class="mkt-cd" id="mktCd" title="行情数据每 15 秒自动刷新；手动刷新会重新计时">
+          <span>下次更新</span><b id="mktCdNum">15</b><span class="u">s</span>
+          <i class="bar" id="mktCdBar"></i>
+        </span>
         <span class="mkt-live"><i></i>LIVE</span>
         <span class="tag" id="mktSource">数据源 --</span>
         <button class="btn btn-ghost mini" onclick="marketRefreshAll()">刷新全部</button>
@@ -279,7 +289,8 @@ const marketJS = `
 /* ==================== v4.12.1 行情面板 ==================== */
 var mktState = { tab:'daily', page:1, size:100, q:'', board:'', sector:'', sectorCode:'', sectorType:'industry', exST:true, exNew:true, exHalt:true, hot:[], rows:[], total:0, overview:null, sectors:{industry:[],concept:[]}, radar:{risk:[],confidence:[],speculation:[],long:[]}, selected:'' };
 var mktIns = null;
-var mktTimer = null, mktTick = 0, mktSearchTimer = null, mktBusy = false;
+var mktTimer = null, mktTick = 0, mktSearchTimer = null, mktBusy = false, mktRefreshAt = 0;
+var MKT_REFRESH_SEC = 15;
 
 function mktEsc(s){ return logEsc(s == null ? '' : String(s)); }
 function mktNum(v, d){ return (v === null || v === undefined || isNaN(v)) ? '--' : fmt(v, d == null ? 2 : d); }
@@ -311,21 +322,48 @@ function mktBuildRankQuery(){
   return '/api/market/rank?' + p.join('&');
 }
 
+function marketCountdown(){
+  var box = $('mktCd'), num = $('mktCdNum'), bar = $('mktCdBar');
+  if(!num) return;
+  var left = Math.max(0, Math.ceil((mktRefreshAt - Date.now()) / 1000));
+  if(S.screen !== 'market' || document.hidden){
+    num.innerText = '--';
+    if(bar) bar.style.width = '100%';
+    if(box) box.classList.remove('soon');
+    return;
+  }
+  num.innerText = left;
+  if(bar) bar.style.width = Math.min(100, Math.max(0, left * 100 / MKT_REFRESH_SEC)) + '%';
+  if(box) box.classList.toggle('soon', left <= 3);
+}
+function marketResetCountdown(){
+  mktRefreshAt = Date.now() + MKT_REFRESH_SEC * 1000;
+  marketCountdown();
+}
+function marketAutoRefresh(){
+  if(S.screen !== 'market' || document.hidden) return;
+  mktRefreshAt = Date.now() + MKT_REFRESH_SEC * 1000;
+  marketLoadOverview();
+  marketLoadRank(true);
+  mktTick++;
+  if(mktTick % 2 === 0) marketLoadSectors();
+  if(mktTick % 4 === 0) marketLoadRadar();
+  marketCountdown();
+}
+
 function marketEnter(){
   var stagger = mktTick++ % 2;
+  marketResetCountdown();
   setTimeout(function(){ marketLoadOverview(); }, stagger * 120);
   setTimeout(function(){ marketLoadRank(); }, 100 + stagger * 120);
   setTimeout(function(){ marketLoadSectors(); }, 220 + stagger * 120);
   setTimeout(function(){ marketLoadRadar(); }, 340 + stagger * 120);
   if(!mktTimer){
     mktTimer = setInterval(function(){
+      marketCountdown();
       if(S.screen !== 'market' || document.hidden) return;
-      marketLoadOverview();
-      marketLoadRank(true);
-      mktTick++;
-      if(mktTick % 2 === 0) marketLoadSectors();
-      if(mktTick % 4 === 0) marketLoadRadar();
-    }, 15000);
+      if(Date.now() >= mktRefreshAt) marketAutoRefresh();
+    }, 1000);
   }
 }
 
@@ -336,6 +374,7 @@ async function marketLoadAll(){
 function marketRefreshAll(){
   if(mktBusy){ return; }
   mktBusy = true;
+  marketResetCountdown();
   Promise.all([marketLoadOverview(), marketLoadRank(), marketLoadSectors(), marketLoadRadar(), mktIns ? marketInspect(mktIns.code, true) : Promise.resolve()])
     .then(function(){ toast('行情已刷新'); })
     .catch(function(e){ toast(e.message || '刷新失败', true); })
