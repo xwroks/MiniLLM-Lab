@@ -122,9 +122,9 @@ main{grid-row:2;grid-column:2;overflow-y:auto;min-height:0;padding:20px 24px 40p
 .card h3 .more{margin-left:auto;font-size:11px;color:var(--muted);cursor:pointer;font-weight:400}
 .card h3 .more + .more{margin-left:0}
 .grid{display:grid;gap:14px}
-.g4{grid-template-columns:repeat(4,1fr)}
-.g3{grid-template-columns:repeat(3,1fr)}
-.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .g-2-1{grid-template-columns:2fr 1fr}
 .g-1-2{grid-template-columns:1fr 2fr}
 .g-3-1{grid-template-columns:3fr 1fr}
@@ -284,7 +284,7 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .pos-mini .pv{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:7px}
 .pos-mini .pv b{color:var(--text);font-weight:500}
 .pos-mini .pp{font-size:10px;margin-top:5px}
-.news-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.news-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
 .news-mini{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
 .news-mini .nn{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .news-mini .nv{font-size:14px;font-weight:700;margin-top:3px}
@@ -309,7 +309,7 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .news-item .meta{display:flex;gap:12px;margin-top:6px;font-size:10px;color:var(--dim)}
 .news-item .meta b{color:var(--muted);font-weight:500}
 .news-empty{padding:26px 8px;text-align:center;color:var(--dim);font-size:12px}
-.sector-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.sector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .sector-card{padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025)}
 .sector-card .sc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sector-card .sc-name{font-size:12px;font-weight:600}
@@ -568,7 +568,6 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 @keyframes slide{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
 
 @media(max-width:1280px){
-  .g4{grid-template-columns:repeat(2,1fr)}
   .hud-stats{gap:16px}
   main{padding:16px 18px 32px}
 }
@@ -577,11 +576,9 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
   .brand{width:auto}
   .brand b{display:none}
   .countdown{display:none}
-  .g3,.g-2-1,.g-1-2,.g-3-1{grid-template-columns:1fr}
-  .g2{grid-template-columns:1fr}
+  .g-2-1,.g-1-2,.g-3-1{grid-template-columns:1fr}
 }
 @media(max-width:980px){
-  .g4{grid-template-columns:repeat(2,1fr)}
   .trade-wrap{grid-template-columns:1fr}
   .watchlist{display:flex;overflow-x:auto;max-height:none;gap:6px}
   .wl-item{min-width:140px}
@@ -606,7 +603,6 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
   .chart-card .chart-host{min-height:300px}
   .trade-dock{height:210px}
   .inspector{min-height:460px}
-  .news-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
@@ -1403,7 +1399,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <div class="hint" style="line-height:1.8;margin-bottom:10px">按当前账号的交易经验与 20 日日均资产计算。未具备资格的板块不会出现在行情、榜单、搜索、AI 候选池与交易入口；已持仓但资格失效的标的仅可卖出。</div>
           <div class="grid g3" id="eligSummary"></div>
         </div>
-        <div class="grid g2" id="eligCards" style="margin-top:14px"></div>
+        <div class="grid g2 auto-grid" id="eligCards" style="--auto-grid-min:300px;--auto-grid-gap:14px;margin-top:14px"></div>
         <div class="card mt14">
           <h3><span class="dot"></span>资格流水</h3>
           <div class="hint" style="margin-bottom:8px">仅展示最近 20 条申请、授予、撤销与风险确认记录。</div>

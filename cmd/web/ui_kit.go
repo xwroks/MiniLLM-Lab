@@ -330,6 +330,11 @@ input[type="checkbox"]:checked::after{
   border-radius:var(--ui-radius-card)!important;
 }
 
+/* 数据卡片自适应栅格：按容器宽度自动填满，数量变化时不留空轨道。
+   用法：class="auto-grid"，并设置 --auto-grid-min / --auto-grid-gap。 */
+.auto-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--auto-grid-min,220px),1fr));gap:var(--auto-grid-gap,12px);grid-auto-flow:row dense;align-items:stretch;min-width:0}
+.auto-grid>.hint,.auto-grid>.empty{grid-column:1/-1}
+
 /* 长文本单行截断：超出部分显示省略号，完整内容见 title 提示 */
 .ellipsis{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ellipsis.cell{max-width:320px}
@@ -604,6 +609,46 @@ const uiKitJS = `
     markTitles(t);
   }
 
+  /* 数据卡片栅格：先按最小卡宽求最大列数，再优先选能整除卡数量的列数，
+     避免最后一行只剩 1 张“孤卡”；没有整除方案时退回最大列数或减 1 列。 */
+  function chooseGridCols(n, max){
+    if(n <= max) return n;
+    var floor = Math.max(2, Math.ceil(max * 0.6));
+    for(var c=max;c>=floor;c--){
+      if(n % c === 0) return c;
+    }
+    if(max > 2 && n % max === 1) return max - 1;
+    return max;
+  }
+  function fitGrids(){
+    var grids = document.querySelectorAll('.auto-grid');
+    for(var i=0;i<grids.length;i++){
+      var el = grids[i];
+      if(window.ResizeObserver && !el.__uiGridObs){
+        el.__uiGridObs = new ResizeObserver(schedule);
+        el.__uiGridObs.observe(el);
+      }
+      var w = el.clientWidth || 0;
+      if(w <= 0) continue;
+      var min = parseFloat(getComputedStyle(el).getPropertyValue('--auto-grid-min')) || 0;
+      var gap = parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap) || 0;
+      if(min <= 0) continue;
+      var items = [];
+      for(var j=0;j<el.children.length;j++){
+        var c = el.children[j];
+        if(c.classList.contains('hint') || c.classList.contains('empty')) continue;
+        if(c.getClientRects().length === 0) continue;
+        items.push(c);
+      }
+      var n = items.length;
+      if(n === 0) continue;
+      var max = Math.max(1, Math.floor((w + gap) / (min + gap)));
+      var cols = chooseGridCols(n, max);
+      el.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
+      el.setAttribute('data-fit-cols', String(cols));
+    }
+  }
+
   function fitAll(){
     var tables = document.querySelectorAll('table');
     for(var i=0;i<tables.length;i++){
@@ -613,7 +658,7 @@ const uiKitJS = `
   function schedule(){
     if(scheduled) return;
     scheduled = true;
-    requestAnimationFrame(function(){ scheduled = false; fitAll(); });
+    requestAnimationFrame(function(){ scheduled = false; fitGrids(); fitAll(); });
   }
 
   if(document.body){

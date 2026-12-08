@@ -19,13 +19,13 @@ const marketCSS = `
 .mkt-live.snapshot i{background:#ffbf69;box-shadow:0 0 10px #ffbf69;animation:none}
 .mkt-live.stale i{background:#ff6b7a;box-shadow:0 0 10px #ff6b7a;animation:none}
 @keyframes mktPulse{0%,100%{opacity:.45}50%{opacity:1}}
-.mkt-index-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.mkt-index-grid{--auto-grid-min:190px;--auto-grid-gap:8px}
 .mkt-index{padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(150deg,rgba(19,34,53,.86),rgba(9,17,29,.86));position:relative;overflow:hidden}
 .mkt-index:after{content:"";position:absolute;right:-28px;top:-28px;width:72px;height:72px;border-radius:50%;background:rgba(55,226,255,.09);filter:blur(18px)}
 .mkt-index .nm{display:flex;align-items:center;justify-content:space-between;font-family:"Microsoft YaHei","Noto Sans SC","PingFang SC",sans-serif;font-size:12px;color:var(--muted)}
 .mkt-index .px{font-size:21px;font-weight:800;margin-top:6px;letter-spacing:.3px}
 .mkt-index .sub{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:10px;color:var(--dim)}
-.mkt-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mkt-kpi-grid{--auto-grid-min:170px;--auto-grid-gap:8px}
 .mkt-kpi{padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(160deg,rgba(17,29,47,.92),rgba(8,15,27,.9))}
 .mkt-kpi .k{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:1px;color:var(--muted)}
 .mkt-kpi .v{font-size:25px;font-weight:800;margin-top:7px;line-height:1}
@@ -63,7 +63,7 @@ const marketCSS = `
 .mkt-sector-tabs{margin:0 0 0 auto;padding:0;background:transparent;gap:4px}
 .mkt-sector-tabs button{height:26px!important;min-height:26px!important;padding:0 9px!important;border:1px solid var(--line)!important;border-radius:6px!important;font-size:10px!important}
 .mkt-sector-tabs button.on{border-color:rgba(55,226,255,.4)!important;background:rgba(55,226,255,.12)!important;color:var(--cyan)!important}
-.mkt-sector-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.mkt-sector-grid{--auto-grid-min:158px;--auto-grid-gap:7px}
 .mkt-sector{text-align:left;border:1px solid var(--line-soft);border-radius:9px;padding:9px 10px;background:rgba(255,255,255,.025);cursor:pointer;transition:.15s;min-width:0}
 .mkt-sector:hover{border-color:rgba(55,226,255,.38);background:rgba(55,226,255,.06)}
 .mkt-sector.on{border-color:rgba(55,226,255,.55);box-shadow:inset 0 0 0 1px rgba(55,226,255,.15)}
@@ -106,7 +106,7 @@ const marketCSS = `
 .mkt-pager .meta{font-size:10px;color:var(--dim)}
 .mkt-pager .pages{display:flex;gap:5px;align-items:center}
 .mkt-pager button{height:26px!important;min-height:26px!important;padding:0 8px!important;font-size:10px!important}
-.mkt-radar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mkt-radar-grid{--auto-grid-min:210px;--auto-grid-gap:8px}
 .mkt-radar{border:1px solid var(--line-soft);border-radius:10px;padding:10px 11px;background:rgba(255,255,255,.02);min-width:0}
 .mkt-radar .rh{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
 .mkt-radar .rt{font-size:12px;font-weight:700}
@@ -146,9 +146,7 @@ const marketCSS = `
 .mkt-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--dim);padding:2px 2px 0;line-height:1.6}
 .mkt-foot b{color:var(--muted);font-weight:400}
 @media(max-width:1580px){
-  .mkt-index-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mkt-layout{grid-template-columns:minmax(0,1fr) 330px}
-  .mkt-sector-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:1320px){
   .mkt-layout{grid-template-columns:1fr}
@@ -157,13 +155,19 @@ const marketCSS = `
   .mkt-pulse-box:last-child{grid-column:1/-1}
 }
 @media(max-width:980px){
-  .mkt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mkt-sector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mkt-radar-grid{grid-template-columns:1fr}
+  .mkt-kpi-grid{--auto-grid-min:150px}
+  .mkt-sector-grid{--auto-grid-min:146px}
+  .mkt-radar-grid{--auto-grid-min:190px}
   .mkt-side{grid-template-columns:1fr}
   .mkt-top{align-items:flex-start;flex-direction:column}
   .mkt-top-actions{justify-content:flex-start}
   .mkt-filter .input{flex:1 0 100%;width:100%}
+}
+@media(max-width:620px){
+  .mkt-index-grid{--auto-grid-min:158px}
+  .mkt-kpi-grid{--auto-grid-min:132px}
+  .mkt-sector-grid{--auto-grid-min:132px}
+  .mkt-radar-grid{--auto-grid-min:300px}
 }
 `
 
@@ -187,8 +191,8 @@ const marketHTML = `
       </div>
     </div>
 
-    <div class="mkt-index-grid" id="mktIndexes"><div class="hint">指数加载中…</div></div>
-    <div class="mkt-kpi-grid" id="mktKpis"></div>
+    <div class="mkt-index-grid auto-grid" id="mktIndexes"><div class="hint">指数加载中…</div></div>
+    <div class="mkt-kpi-grid auto-grid" id="mktKpis"></div>
 
     <div class="mkt-layout">
       <div class="mkt-main">
@@ -205,7 +209,7 @@ const marketHTML = `
               <button data-kind="concept" onclick="marketSetSectorKind('concept')">概念</button>
             </div>
           </div>
-          <div class="mkt-sector-grid" id="mktSectorGrid"><div class="hint">板块加载中…</div></div>
+          <div class="mkt-sector-grid auto-grid" id="mktSectorGrid"><div class="hint">板块加载中…</div></div>
         </div>
 
         <div class="card mkt-panel">
@@ -260,7 +264,7 @@ const marketHTML = `
 
         <div class="card mkt-panel">
           <div class="mkt-panel-head"><h3><span class="dot"></span>四类策略雷达</h3><span class="sub">规则评分 · 非投资建议</span></div>
-          <div class="mkt-radar-grid" id="mktRadar"><div class="hint">雷达计算中…</div></div>
+          <div class="mkt-radar-grid auto-grid" id="mktRadar"><div class="hint">雷达计算中…</div></div>
         </div>
       </div>
 
@@ -271,7 +275,7 @@ const marketHTML = `
         </div>
         <div class="card mkt-panel mkt-guide">
           <div class="mkt-panel-head"><h3><span class="dot"></span>操作提示</h3></div>
-          <div class="gi"><b>总纲</b><span>6 大宽基指数决定市场方向，先看指数与温度，再看榜单。</span></div>
+          <div class="gi"><b>总纲</b><span>当前可见宽基指数决定市场方向，先看指数与温度，再看榜单。</span></div>
           <div class="gi"><b>主次</b><span>热度榜是综合热度，涨幅/跌幅榜看情绪，成交额/换手/量比看资金活跃度。</span></div>
           <div class="gi"><b>风险</b><span>危险雷达只做风险提示；ST、新股、停牌默认排除，可在筛选栏临时放开。</span></div>
           <div class="gi"><b>数据</b><span>全市场快照约 3 分钟刷新，指数/榜单约 15 秒轮询；主源不可用时自动切换备用源。</span></div>

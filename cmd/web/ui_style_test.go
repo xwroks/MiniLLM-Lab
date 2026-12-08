@@ -46,6 +46,9 @@ func TestUIPagesUseSharedUIKit(t *testing.T) {
 		"maxCol",
 		"data-autofit",
 		"text-overflow",
+		"fitGrids",
+		"chooseGridCols",
+		"data-fit-cols",
 	} {
 		if !strings.Contains(uiKitJS, required) {
 			t.Fatalf("uiKitJS missing %q", required)
@@ -86,6 +89,35 @@ func TestUIPagesUseUnifiedControlClasses(t *testing.T) {
 				t.Errorf("%s textarea missing .input: %s", name, tag)
 			}
 		}
+	}
+}
+
+func TestDataGridsUseAdaptiveTracks(t *testing.T) {
+	if !strings.Contains(uiKitCSS, ".auto-grid") || !strings.Contains(uiKitCSS, "repeat(auto-fit,minmax(var(--auto-grid-min") {
+		t.Fatal("uiKitCSS must provide the shared auto-grid primitive")
+	}
+	adaptive := regexp.MustCompile(`(?m)^\.(g4|g3|g2|news-grid|sector-grid)\{[^}]*repeat\(auto-fit`)
+	for _, name := range []string{"g4", "g3", "g2", "news-grid", "sector-grid"} {
+		if !adaptive.MatchString(pageHTML) {
+			t.Errorf("%s must use auto-fit data tracks", name)
+		}
+	}
+	for _, class := range []string{
+		"mkt-index-grid auto-grid",
+		"mkt-kpi-grid auto-grid",
+		"mkt-sector-grid auto-grid",
+		"mkt-radar-grid auto-grid",
+	} {
+		if !strings.Contains(marketHTML, class) {
+			t.Errorf("marketHTML missing adaptive grid class %q", class)
+		}
+	}
+	if !strings.Contains(pageHTML, "eligCards\" style=\"--auto-grid-min:300px") || !strings.Contains(pageHTML, "grid g2 auto-grid") {
+		t.Fatal("eligibility cards must use the adaptive grid")
+	}
+	fixed := regexp.MustCompile(`(?m)^\.(mkt-index-grid|mkt-kpi-grid|mkt-sector-grid|mkt-radar-grid)\{[^}]*grid-template-columns`)
+	if fixed.MatchString(marketCSS) {
+		t.Fatal("market data grids must not declare fixed grid-template-columns")
 	}
 }
 
