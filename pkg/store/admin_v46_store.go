@@ -2,9 +2,18 @@ package store
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
+)
+
+// 股票池数量口径：目标 15 只，低于 10 只触发补池，超过 18 只提示精简，20 只为硬上限。
+const (
+	MarketPoolTarget  = 15
+	MarketPoolMin     = 10
+	MarketPoolMax     = 20
+	MarketPoolSoftMax = 18
 )
 
 // ---- v4.6 管理端只读查询 ----
@@ -255,7 +264,7 @@ func (d *DB) AdminStockImpact(code string) map[string]any {
 	}
 }
 
-// AdminMarketPool 核心股票池健康列表：覆盖、时效、异常与健康分。
+// AdminMarketPool 核心股票池：健康分、入选评分、角色分层、结构画像与数量口径。
 func (d *DB) AdminMarketPool(q, health string) map[string]any {
 	rows := d.adminRows(`SELECT m.code,
 		COALESCE(NULLIF(m.name,''),(SELECT p.name FROM positions p WHERE p.code=m.code AND p.name<>'' LIMIT 1),'') AS name,
@@ -265,24 +274,83 @@ func (d *DB) AdminMarketPool(q, health string) map[string]any {
 		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code AND b.high>0 AND b.low>0
 			AND (b.high<b.low OR b.close>b.high OR b.close<b.low OR b.open>b.high OR b.open<b.low)) AS bad_ohlc,
 		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code AND b.volume<=0) AS zero_volume,
+		(SELECT AVG(CASE WHEN bb.amount>0 THEN bb.amount ELSE bb.volume*bb.close*100 END)
+			FROM (SELECT amount,volume,close FROM daily_bars b2 WHERE b2.code=m.code ORDER BY b2.date DESC LIMIT 20) bb) AS avg_amount_20,
+		(SELECT close FROM daily_bars b WHERE b.code=m.code ORDER BY b.date DESC LIMIT 1) AS last_close,
+		(SELECT close FROM daily_bars b WHERE b.code=m.code ORDER BY b.date DESC LIMIT 1 OFFSET 19) AS close_20,
 		(SELECT COUNT(1) FROM positions p WHERE p.code=m.code AND p.shares>0) AS positions,
 		(SELECT COUNT(1) FROM pending_orders o WHERE o.code=m.code AND o.status='pending') AS orders,
 		(SELECT COUNT(1) FROM user_watchlist w WHERE w.code=m.code) AS watchlist
 		FROM stock_meta m ORDER BY m.code`)
 	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
 	expected := d.latestCompletedTradeDay(latest)
-	items := make([]map[string]any, 0, len(rows))
-	q = strings.ToLower(strings.TrimSpace(q))
+
+	all := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
-		score, grade, issues := d.adminStockHealth(row, expected)
-		row["health_score"] = score
-		row["health_grade"] = grade
+		hs, hg, issues := d.adminStockHealth(row, expected)
+		missing := fmt.Sprint(row["bar_count"]) == "0" || row["bar_count"] == nil
+		stale := expected != "" && fmt.Sprint(row["latest_bar"]) != "" && fmt.Sprint(row["latest_bar"]) < expected
+		row["health_score"] = hs
+		row["health_grade"] = hg
 		row["health_issues"] = strings.Join(issues, "；")
-		row["stale"] = expected != "" && fmt.Sprint(row["latest_bar"]) != "" && fmt.Sprint(row["latest_bar"]) < expected
-		row["missing"] = fmt.Sprint(row["bar_count"]) == "0" || row["bar_count"] == nil
+		row["stale"] = stale
+		row["missing"] = missing
+		ss, sg, role, reasons := d.adminPoolSelection(row, expected)
+		row["selection_score"] = ss
+		row["selection_grade"] = sg
+		row["role"] = role
+		row["selection_reason"] = strings.Join(reasons, " · ")
+		if last, _ := numFloat(row["last_close"]); last > 0 {
+			if base, _ := numFloat(row["close_20"]); base > 0 {
+				row["ret20"] = math.Round((last/base-1)*1000) / 10
+			}
+		}
+		all = append(all, row)
+	}
+
+	// 排名按入选评分，仅用于池内横向比较；不改变 AI 可交易范围。
+	ranked := make([]map[string]any, len(all))
+	copy(ranked, all)
+	sort.SliceStable(ranked, func(i, j int) bool {
+		si, _ := numFloat(ranked[i]["selection_score"])
+		sj, _ := numFloat(ranked[j]["selection_score"])
+		if si != sj {
+			return si > sj
+		}
+		hi, _ := numFloat(ranked[i]["health_score"])
+		hj, _ := numFloat(ranked[j]["health_score"])
+		if hi != hj {
+			return hi > hj
+		}
+		return fmt.Sprint(ranked[i]["code"]) < fmt.Sprint(ranked[j]["code"])
+	})
+	for i, row := range ranked {
+		row["pool_rank"] = i + 1
+		// 角色按池内相对分层：前 1/3 核心、中 1/3 观察、后 1/3 候补；风险优先覆盖。
+		coreCut := int(math.Ceil(float64(len(ranked)) / 3))
+		watchCut := int(math.Ceil(float64(len(ranked)) * 2 / 3))
+		if row["missing"].(bool) {
+			row["role"] = "risk"
+			continue
+		}
+		score, _ := numFloat(row["selection_score"])
+		switch {
+		case i < coreCut && score >= 80:
+			row["role"] = "core"
+		case i < watchCut && score >= 65:
+			row["role"] = "watch"
+		default:
+			row["role"] = "reserve"
+		}
+	}
+
+	q = strings.ToLower(strings.TrimSpace(q))
+	items := make([]map[string]any, 0, len(all))
+	for _, row := range ranked {
 		if q != "" && !strings.Contains(strings.ToLower(fmt.Sprint(row["code"])+" "+fmt.Sprint(row["name"])), q) {
 			continue
 		}
+		score, _ := numFloat(row["health_score"])
 		switch strings.ToLower(strings.TrimSpace(health)) {
 		case "ok", "excellent":
 			if score < 90 {
@@ -303,16 +371,26 @@ func (d *DB) AdminMarketPool(q, health string) map[string]any {
 		}
 		items = append(items, row)
 	}
+	// 列表默认按管理优先级：缺失/低健康分在前，便于先处理风险；pool_rank 仍保留评分序。
 	sort.SliceStable(items, func(i, j int) bool {
-		si, _ := numFloat(items[i]["health_score"])
-		sj, _ := numFloat(items[j]["health_score"])
-		if si == sj {
-			return fmt.Sprint(items[i]["code"]) < fmt.Sprint(items[j]["code"])
+		hi, _ := numFloat(items[i]["health_score"])
+		hj, _ := numFloat(items[j]["health_score"])
+		if hi != hj {
+			return hi < hj
 		}
-		return si < sj
+		si, _ := numFloat(items[i]["selection_score"])
+		sj, _ := numFloat(items[j]["selection_score"])
+		if si != sj {
+			return si > sj
+		}
+		return fmt.Sprint(items[i]["code"]) < fmt.Sprint(items[j]["code"])
 	})
-	summary := map[string]any{"total": len(items), "ok": 0, "warn": 0, "risk": 0, "missing": 0}
-	for _, row := range items {
+
+	summary := map[string]any{"total": len(all), "visible": len(items), "ok": 0, "warn": 0, "risk": 0, "missing": 0}
+	boardCounts := map[string]int{"main": 0, "gem": 0, "star": 0, "bse": 0, "other": 0}
+	roleCounts := map[string]int{"core": 0, "watch": 0, "reserve": 0, "risk": 0}
+	scoreSum := 0.0
+	for _, row := range all {
 		score, _ := numFloat(row["health_score"])
 		switch {
 		case row["missing"].(bool):
@@ -324,8 +402,157 @@ func (d *DB) AdminMarketPool(q, health string) map[string]any {
 		default:
 			summary["risk"] = summary["risk"].(int) + 1
 		}
+		board := fmt.Sprint(row["board"])
+		if _, ok := boardCounts[board]; ok {
+			boardCounts[board]++
+		} else {
+			boardCounts["other"]++
+		}
+		role := fmt.Sprint(row["role"])
+		if _, ok := roleCounts[role]; ok {
+			roleCounts[role]++
+		}
+		ss, _ := numFloat(row["selection_score"])
+		scoreSum += ss
 	}
-	return map[string]any{"items": items, "summary": summary, "expected_day": expected, "latest_bar": latest, "scope": "核心股票池"}
+	if len(all) > 0 {
+		summary["avg_selection"] = math.Round(scoreSum/float64(len(all))*10) / 10
+	} else {
+		summary["avg_selection"] = 0
+	}
+	summary["board_counts"] = boardCounts
+	summary["role_counts"] = roleCounts
+
+	total := len(all)
+	state := "target"
+	if total < MarketPoolMin {
+		state = "under_min"
+	} else if total < MarketPoolTarget {
+		state = "under"
+	} else if total > MarketPoolSoftMax {
+		state = "over_soft"
+	}
+	if total > MarketPoolMax {
+		state = "over_max"
+	}
+
+	rules := map[string]any{
+		"version": "pool-rules-2026.12",
+		"target":  MarketPoolTarget, "min": MarketPoolMin, "max": MarketPoolMax, "soft_max": MarketPoolSoftMax,
+		"admission": []map[string]any{
+			{"key": "snapshot", "label": "当前全市场快照真实存在", "hard": true},
+			{"key": "tradeable", "label": "非 ST、非停牌、价格 > 0", "hard": true},
+			{"key": "bars", "label": "日线 ≥ 60 根，最新日线与最近交易日一致", "hard": false},
+			{"key": "liquidity", "label": "20 日日均成交额 ≥ 5000 万元", "hard": false},
+			{"key": "quality", "label": "无 OHLC 非法、无零成交量", "hard": false},
+			{"key": "trend", "label": "20 日涨幅在 -15% ~ +30% 之间", "hard": false},
+		},
+		"quantity_note": "目标 15 只；低于 10 只必须补池，超过 18 只提示精简，20 只拒绝新增。",
+		"display_note":  "入页即加载；日线健康按最近交易日判定，行情价按快照缓存，不自动轮询；20 日均额在日线 amount 缺失时按成交量×收盘价×100 估算。",
+	}
+
+	return map[string]any{
+		"items": items, "summary": summary, "expected_day": expected, "latest_bar": latest,
+		"scope": "核心股票池", "rules": rules,
+		"quantity": map[string]any{
+			"state": state, "total": total, "gap": MarketPoolTarget - total,
+			"target": MarketPoolTarget, "min": MarketPoolMin, "max": MarketPoolMax, "soft_max": MarketPoolSoftMax,
+		},
+	}
+}
+
+// adminPoolSelection 计算池内入选评分/等级/运营角色；角色仅用于优先级，不改变 AI 可交易范围。
+func (d *DB) adminPoolSelection(row map[string]any, expected string) (int, string, string, []string) {
+	health, _ := numFloat(row["health_score"])
+	if row["missing"].(bool) {
+		return 0, "D", "risk", []string{"无日线，无法评估"}
+	}
+	liq := 0
+	avgAmount, _ := numFloat(row["avg_amount_20"])
+	switch {
+	case avgAmount >= 1e9:
+		liq = 25
+	case avgAmount >= 5e8:
+		liq = 22
+	case avgAmount >= 2e8:
+		liq = 18
+	case avgAmount >= 1e8:
+		liq = 14
+	case avgAmount >= 5e7:
+		liq = 9
+	case avgAmount > 0:
+		liq = 4
+	}
+	ret20 := 0.0
+	lastClose, _ := numFloat(row["last_close"])
+	close20, _ := numFloat(row["close_20"])
+	if close20 > 0 && lastClose > 0 {
+		ret20 = (lastClose/close20 - 1) * 100
+	}
+	trend := 0
+	switch {
+	case ret20 >= 30:
+		trend = 6
+	case ret20 >= 10:
+		trend = 15
+	case ret20 >= 0:
+		trend = 12
+	case ret20 >= -8:
+		trend = 8
+	case ret20 >= -15:
+		trend = 4
+	}
+	fresh := 10
+	if row["stale"].(bool) {
+		fresh = 0
+	}
+	stability := 5
+	bad, _ := numFloat(row["bad_ohlc"])
+	zero, _ := numFloat(row["zero_volume"])
+	if bad > 0 || zero > 0 {
+		stability = 0
+	}
+	score := int(math.Round(health*0.45)) + liq + trend + fresh + stability
+	if score > 100 {
+		score = 100
+	}
+	grade := "D"
+	switch {
+	case score >= 85:
+		grade = "A"
+	case score >= 70:
+		grade = "B"
+	case score >= 55:
+		grade = "C"
+	}
+	role := "reserve"
+	if score >= 80 && health >= 90 {
+		role = "core"
+	} else if score >= 65 {
+		role = "watch"
+	}
+	reasons := []string{}
+	if liq >= 18 {
+		reasons = append(reasons, "流动性充足")
+	} else if liq >= 9 {
+		reasons = append(reasons, "流动性一般")
+	} else {
+		reasons = append(reasons, "流动性不足")
+	}
+	if close20 > 0 {
+		reasons = append(reasons, fmt.Sprintf("20日 %+.1f%%", ret20))
+	} else {
+		reasons = append(reasons, "20日样本不足")
+	}
+	if row["stale"].(bool) {
+		reasons = append(reasons, "日线滞后")
+	} else {
+		reasons = append(reasons, "日线及时")
+	}
+	if bad > 0 || zero > 0 {
+		reasons = append(reasons, "存在异常成交")
+	}
+	return score, grade, role, reasons
 }
 
 func (d *DB) adminStockHealth(row map[string]any, expected string) (int, string, []string) {

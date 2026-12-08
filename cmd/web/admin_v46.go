@@ -45,6 +45,8 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		a.v46MarketRules(w, r)
 	case path == "market/pool" && r.Method == "GET":
 		a.v46MarketPool(w, r)
+	case path == "market/pool/candidates" && r.Method == "GET":
+		a.v46MarketPoolCandidates(w, r)
 	case path == "market/pool/validate" && r.Method == "POST":
 		a.v46MarketPoolValidate(w, r)
 	case path == "market/pool/add" && r.Method == "POST":

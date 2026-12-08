@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
 	"aiguling/pkg/config"
 	"aiguling/pkg/marketboard"
+	"aiguling/pkg/store"
 )
 
 // v46MarketCockpit 汇总驾驶舱数据；所有派生指标来自同一份快照。
@@ -127,12 +129,237 @@ func (a *app) v46MarketRules(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// v46MarketPool 核心股票池健康列表。
+// v46MarketPool 核心股票池健康列表：评分、角色、结构、数量口径与当前快照价格。
 func (a *app) v46MarketPool(w http.ResponseWriter, r *http.Request) {
 	out := a.db.AdminMarketPool(r.URL.Query().Get("q"), r.URL.Query().Get("health"))
-	out["meta"] = statusMeta(a.market.Status())
+	st := a.market.Status()
+	out["meta"] = statusMeta(st)
 	out["rules_version"] = marketboard.RulesVersion
+	out["session"] = st.Session
+	out["freshness_sec"] = st.FreshnessSec
+	out["stale"] = st.Stale
+	out["quote_as_of"] = st.AsOf
+	out["quote_source"] = st.Source
+	if snap, err := a.market.Snapshot(r.Context()); err == nil && snap != nil {
+		out["quote_as_of"] = snap.AsOf.Format("2006-01-02 15:04:05")
+		out["quote_source"] = snap.Source
+		if items, ok := out["items"].([]map[string]any); ok {
+			for _, item := range items {
+				code := strings.ToLower(fmt.Sprint(item["code"]))
+				if s, ok := snap.ByCode[code]; ok && s != nil {
+					item["price"] = s.Price
+					item["pct"] = s.Pct
+					item["change"] = s.Change
+					item["amount"] = s.Amount
+					item["turnover"] = s.Turnover
+					item["pe"] = s.PE
+					item["industry"] = s.Industry
+					item["quote_ok"] = true
+				}
+			}
+		}
+	}
 	writeJSON(w, out)
+}
+
+// poolQuantity 返回当前池数量口径；数量只作为运营约束，不改变交易资格。
+func (a *app) poolQuantity() map[string]any {
+	out := a.db.AdminMarketPool("", "")
+	s := out["summary"].(map[string]any)
+	total, _ := numFloatAny(s["total"])
+	state := "target"
+	switch {
+	case int(total) < store.MarketPoolMin:
+		state = "under_min"
+	case int(total) < store.MarketPoolTarget:
+		state = "under"
+	case int(total) > store.MarketPoolMax:
+		state = "over_max"
+	case int(total) > store.MarketPoolSoftMax:
+		state = "over_soft"
+	}
+	return map[string]any{
+		"total": int(total), "target": store.MarketPoolTarget, "min": store.MarketPoolMin,
+		"max": store.MarketPoolMax, "soft_max": store.MarketPoolSoftMax,
+		"gap": store.MarketPoolTarget - int(total), "state": state,
+	}
+}
+
+func poolAdmissionChecks(cand map[string]any) []map[string]any {
+	blocked := func(v any) bool { return fmt.Sprint(v) == "true" }
+	return []map[string]any{
+		{"key": "snapshot", "label": "全市场快照命中", "status": "pass", "detail": "代码、名称、板块来自当前快照"},
+		{"key": "tradeable", "label": "可交易状态", "status": map[bool]string{true: "block", false: "pass"}[blocked(cand["is_st"]) || blocked(cand["is_halt"]) || fmt.Sprint(cand["status"]) == "suspended"], "detail": "非 ST、非停牌、现价 > 0"},
+		{"key": "new", "label": "上市时间", "status": map[bool]string{true: "warn", false: "pass"}[blocked(cand["is_new"])], "detail": "新股历史短，入池后需观察日线积累"},
+		{"key": "bars", "label": "日线同步", "status": "pending", "detail": "新增后由定时任务补齐；缺失时健康分记 0"},
+	}
+}
+
+// v46MarketPoolCandidates 基于当前全市场快照做轻量初筛；不替代入池校验。
+func (a *app) v46MarketPoolCandidates(w http.ResponseWriter, r *http.Request) {
+	snap, err := a.market.Snapshot(r.Context())
+	if err != nil || snap == nil {
+		writeJSON(w, map[string]any{"error": "全市场快照暂不可用，无法生成候选"})
+		return
+	}
+	pool := a.db.AdminMarketPool("", "")
+	inPool := map[string]bool{}
+	if items, ok := pool["items"].([]map[string]any); ok {
+		for _, item := range items {
+			inPool[strings.ToLower(fmt.Sprint(item["code"]))] = true
+		}
+	}
+	limit := qInt(r, "limit", 10)
+	if limit < 4 {
+		limit = 4
+	}
+	if limit > 20 {
+		limit = 20
+	}
+	type rec struct {
+		score   int
+		grade   string
+		reasons []string
+		risk    string
+		stock   *marketboard.Stock
+	}
+	list := make([]rec, 0, 32)
+	for _, s := range snap.Stocks {
+		code := strings.ToLower(s.Code)
+		if inPool[code] || s.IsST || s.IsHalt || s.IsNew || s.Price <= 0 || s.Amount < 5e7 || s.LimitUp {
+			continue
+		}
+		score := 0
+		liq := 0
+		switch {
+		case s.Amount >= 1e9:
+			liq = 40
+		case s.Amount >= 5e8:
+			liq = 36
+		case s.Amount >= 2e8:
+			liq = 30
+		case s.Amount >= 1e8:
+			liq = 24
+		default:
+			liq = 16
+		}
+		score += liq
+		mom := 4
+		switch {
+		case s.Pct >= 1 && s.Pct < 4:
+			mom = 20
+		case s.Pct >= 0 && s.Pct < 1:
+			mom = 16
+		case s.Pct >= 4 && s.Pct < 7:
+			mom = 14
+		case s.Pct >= 7 && s.Pct < 9.5:
+			mom = 8
+		case s.Pct > -2 && s.Pct < 0:
+			mom = 10
+		}
+		score += mom
+		turn := 5
+		switch {
+		case s.Turnover >= 3 && s.Turnover <= 12:
+			turn = 15
+		case s.Turnover >= 1 && s.Turnover < 3:
+			turn = 11
+		case s.Turnover > 12 && s.Turnover <= 20:
+			turn = 9
+		case s.Turnover >= 0.5 && s.Turnover < 1:
+			turn = 7
+		case s.Turnover > 20:
+			turn = 4
+		}
+		score += turn
+		val := 0
+		switch {
+		case s.PE > 0 && s.PE <= 15:
+			val = 10
+		case s.PE > 15 && s.PE <= 30:
+			val = 9
+		case s.PE > 30 && s.PE <= 50:
+			val = 6
+		case s.PE > 50 && s.PE <= 100:
+			val = 3
+		}
+		score += val
+		stable := 6
+		switch {
+		case s.Amplitude >= 2 && s.Amplitude <= 7:
+			stable = 10
+		case s.Amplitude >= 1 && s.Amplitude < 2:
+			stable = 8
+		case s.Amplitude > 7 && s.Amplitude <= 10:
+			stable = 5
+		case s.Amplitude > 10:
+			stable = 2
+		}
+		score += stable
+		flow := 0
+		if s.MainInflowRatio > 3 {
+			flow = 5
+		} else if s.MainInflowRatio > 0 {
+			flow = 3
+		}
+		score += flow
+		grade := "D"
+		switch {
+		case score >= 85:
+			grade = "A"
+		case score >= 70:
+			grade = "B"
+		case score >= 55:
+			grade = "C"
+		}
+		reasons := []string{
+			fmt.Sprintf("成交额 %.1f 亿", s.Amount/1e8),
+			fmt.Sprintf("涨幅 %+.1f%%", s.Pct),
+			fmt.Sprintf("换手 %.1f%%", s.Turnover),
+		}
+		if s.MainInflowRatio > 0 {
+			reasons = append(reasons, fmt.Sprintf("主力净流入 %+.1f%%", s.MainInflowRatio))
+		}
+		if s.PE > 0 {
+			reasons = append(reasons, fmt.Sprintf("PE %.1f", s.PE))
+		}
+		risk := ""
+		switch {
+		case s.Pct >= 7:
+			risk = "日内偏热"
+		case s.Amplitude > 10:
+			risk = "波动偏大"
+		case s.Turnover > 20:
+			risk = "换手过热"
+		}
+		list = append(list, rec{score: score, grade: grade, reasons: reasons, risk: risk, stock: &s})
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		if list[i].score != list[j].score {
+			return list[i].score > list[j].score
+		}
+		return list[i].stock.Amount > list[j].stock.Amount
+	})
+	if len(list) > limit {
+		list = list[:limit]
+	}
+	items := make([]map[string]any, 0, len(list))
+	for i, x := range list {
+		items = append(items, map[string]any{
+			"rank": i + 1, "code": x.stock.Code, "name": x.stock.Name, "board": x.stock.Board,
+			"price": x.stock.Price, "pct": x.stock.Pct, "change": x.stock.Change,
+			"amount": x.stock.Amount, "turnover": x.stock.Turnover, "pe": x.stock.PE,
+			"industry": x.stock.Industry, "amplitude": x.stock.Amplitude,
+			"score": x.score, "grade": x.grade, "reasons": strings.Join(x.reasons, " · "),
+			"risk": x.risk,
+		})
+	}
+	writeJSON(w, map[string]any{
+		"items": items, "limit": limit, "universe": snap.Universe,
+		"as_of": snap.AsOf.Format("2006-01-02 15:04:05"), "source": snap.Source,
+		"session": a.market.Status().Session, "rules_version": marketboard.RulesVersion,
+		"note": "快照初筛，仅用于发现候选；入池前仍需通过校验与日线同步。",
+	})
 }
 
 // v46MarketPoolValidate 校验待加入标的；必须在当前全市场快照中真实存在。
@@ -154,9 +381,24 @@ func (a *app) v46MarketPoolValidate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	cand["already_exists"] = a.db.AdminStockImpact(code)["exists"]
+	exists := a.db.AdminStockImpact(code)["exists"]
+	cand["already_exists"] = exists
 	cand["in_config_pool"] = containsCode(a.config().Pool, code)
-	writeJSON(w, map[string]any{"valid": true, "candidate": cand, "warnings": warnings})
+	qty := a.poolQuantity()
+	checks := poolAdmissionChecks(cand)
+	if v, _ := numFloatAny(exists); v != 0 {
+		checks = append(checks, map[string]any{"key": "duplicate", "label": "重复代码", "status": "block", "detail": "已在核心股票池"})
+	}
+	if total, _ := numFloatAny(qty["total"]); int(total) >= store.MarketPoolMax {
+		checks = append(checks, map[string]any{"key": "quota", "label": "数量上限", "status": "block", "detail": fmt.Sprintf("当前 %d / 上限 %d", int(total), store.MarketPoolMax)})
+	} else if int(total) >= store.MarketPoolSoftMax {
+		checks = append(checks, map[string]any{"key": "quota", "label": "精简提示", "status": "warn", "detail": fmt.Sprintf("当前 %d / 软上限 %d，建议先精简", int(total), store.MarketPoolSoftMax)})
+	} else if int(total) >= store.MarketPoolTarget {
+		checks = append(checks, map[string]any{"key": "quota", "label": "目标已达", "status": "warn", "detail": fmt.Sprintf("当前 %d / 目标 %d，新增将超过目标", int(total), store.MarketPoolTarget)})
+	} else {
+		checks = append(checks, map[string]any{"key": "quota", "label": "数量余量", "status": "pass", "detail": fmt.Sprintf("当前 %d / 目标 %d", int(total), store.MarketPoolTarget)})
+	}
+	writeJSON(w, map[string]any{"valid": true, "candidate": cand, "warnings": warnings, "checks": checks, "quantity": qty})
 }
 
 // v46MarketPoolAdd 新增核心池标的，并同步配置池，保证 AI/同步/行情范围一致。
@@ -183,9 +425,22 @@ func (a *app) v46MarketPoolAdd(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "已在股票池"})
 		return
 	}
+	qty := a.poolQuantity()
+	if total, _ := numFloatAny(qty["total"]); int(total) >= store.MarketPoolMax {
+		writeJSON(w, map[string]any{"error": fmt.Sprintf("股票池已达硬上限 %d 只，请先移出标的后再新增", store.MarketPoolMax), "quantity": qty})
+		return
+	}
 	cand, warnings, err := a.marketPoolCandidate(r.Context(), code)
 	if err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	if req.IsST != nil && *req.IsST {
+		writeJSON(w, map[string]any{"error": "ST 标的不进入核心股票池"})
+		return
+	}
+	if strings.TrimSpace(req.Status) == "suspended" {
+		writeJSON(w, map[string]any{"error": "停牌标的暂不进入核心股票池"})
 		return
 	}
 	if !req.Confirm {
@@ -227,7 +482,7 @@ func (a *app) v46MarketPoolAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	after := a.db.AdminStockDetail(code)["meta"]
 	a.auditV46(r, 0, "新增股票池标的", "stock_meta", "warn", "ok", "", toJSON(after), code)
-	writeJSON(w, map[string]any{"ok": true, "code": code, "meta": after})
+	writeJSON(w, map[string]any{"ok": true, "code": code, "meta": after, "quantity": a.poolQuantity()})
 }
 
 // v46MarketPoolDelete 移出核心池；有持仓/挂单时直接拒绝。
@@ -250,6 +505,11 @@ func (a *app) v46MarketPoolDelete(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "标的不在股票池"})
 		return
 	}
+	qty := a.poolQuantity()
+	if total, _ := numFloatAny(qty["total"]); int(total) <= store.MarketPoolMin {
+		writeJSON(w, map[string]any{"error": fmt.Sprintf("股票池已到下限 %d 只，请先补池后再移出", store.MarketPoolMin), "quantity": qty})
+		return
+	}
 	blocked := false
 	if v, _ := numFloatAny(impact["positions"]); v > 0 {
 		blocked = true
@@ -258,7 +518,7 @@ func (a *app) v46MarketPoolDelete(w http.ResponseWriter, r *http.Request) {
 		blocked = true
 	}
 	if !req.Confirm {
-		writeJSON(w, map[string]any{"need_confirm": true, "blocked": blocked, "impact": impact})
+		writeJSON(w, map[string]any{"need_confirm": true, "blocked": blocked, "impact": impact, "quantity": qty})
 		return
 	}
 	if blocked {
@@ -277,7 +537,7 @@ func (a *app) v46MarketPoolDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.auditV46(r, 0, "移出股票池标的", "stock_meta", "warn", "ok", toJSON(before), "", code)
-	writeJSON(w, map[string]any{"ok": true, "code": code, "watchlist_removed": watchRemoved})
+	writeJSON(w, map[string]any{"ok": true, "code": code, "watchlist_removed": watchRemoved, "quantity": a.poolQuantity()})
 }
 
 // v46MarketSourceHits 源命中率 7 日趋势与最近抓取事件。
@@ -323,6 +583,15 @@ func (a *app) marketPoolCandidate(ctx context.Context, code string) (map[string]
 		return nil, nil, fmt.Errorf("当前全市场快照未找到 %s，禁止加入股票池", code)
 	}
 	st := detail.Stock
+	if st.IsST {
+		return nil, nil, fmt.Errorf("ST 标的不进入核心股票池")
+	}
+	if st.IsHalt {
+		return nil, nil, fmt.Errorf("停牌标的暂不进入核心股票池")
+	}
+	if st.Price <= 0 {
+		return nil, nil, fmt.Errorf("当前快照无有效价格，禁止加入股票池")
+	}
 	board := boardCodeFromLabel(st.Board)
 	if board == "" {
 		board = inferBoard(code)
@@ -337,18 +606,12 @@ func (a *app) marketPoolCandidate(ctx context.Context, code string) (map[string]
 		status = "suspended"
 	}
 	warnings := []string{}
-	if st.IsST {
-		warnings = append(warnings, "风险警示 ST")
-	}
-	if st.IsHalt {
-		warnings = append(warnings, "当前停牌")
-	}
 	if st.IsNew {
-		warnings = append(warnings, "新股/次新")
+		warnings = append(warnings, "新股/次新，历史日线不足，入池后需观察")
 	}
 	return map[string]any{
 		"code": code, "name": st.Name, "board": board, "status": status,
-		"limit_pct": limit, "is_st": st.IsST, "price": st.Price, "pct": st.Pct,
+		"limit_pct": limit, "is_st": st.IsST, "is_new": st.IsNew, "price": st.Price, "pct": st.Pct,
 		"market": st.Market, "industry": st.Industry, "is_halt": st.IsHalt,
 	}, warnings, nil
 }
@@ -469,7 +732,8 @@ func snapshotLimitFraction(v float64) float64 {
 	return v
 }
 
-func defaultLimitPct(board string, isST bool) float64 {	switch board {
+func defaultLimitPct(board string, isST bool) float64 {
+	switch board {
 	case "bse":
 		return 0.30
 	case "star", "gem":

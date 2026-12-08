@@ -184,7 +184,7 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .v46-toolbar .input.search{min-width:220px}
 .v46-json{background:#07111d;border:1px solid #19354c;border-radius:8px;padding:10px;color:#b9d7ef;font:11px/1.6 var(--mono);white-space:pre-wrap;max-height:360px;overflow:auto}
 .v46-toolbar .btn{padding:7px 9px;font-size:11px}
-.v46table{font-size:11px}.v46table th,.v46table td{padding:7px 8px}.v46table td{white-space:nowrap}
+.v46table{width:100%;font-size:11px;table-layout:auto}.v46table th,.v46table td{padding:7px 8px}.v46table td{white-space:nowrap}
 .v46-link{color:#7aa7ff;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .v46-badge{display:inline-block;padding:1px 6px;border-radius:99px;font-size:9px;border:1px solid #315d86;color:#8fc9ff;background:#10263a}
 .v46-badge.ok{color:#72e8c4;border-color:#236354;background:#0f2c27}.v46-badge.warn{color:#ffd28a;border-color:#75572a;background:#2e2515}
@@ -220,6 +220,44 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .mkt-admin-sect{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border:1px solid #246157;border-radius:99px;background:#11352f;color:#8cf3d9;font-size:9px}
 .v46-kpis.mkt-admin-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 .mkt-admin-toolbar .input.search{flex:1 1 300px;max-width:420px}
+/* 股票池 v4.15：池况、规则、候选与结构画像 */
+.v46-pool-toolbar .input.search{flex:1 1 220px;max-width:420px}
+.v46-pool-head{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:2px 0 12px}
+.v46-pool-title{display:flex;gap:9px;align-items:center;color:#e5f4ff;font:600 15px var(--mono)}
+.v46-pool-sub{color:#7895b1;font-size:10px;margin-top:4px}
+.v46-pool-progress{flex:1 1 320px;min-width:220px}
+.v46-pool-track{height:8px;border:1px solid #19354c;background:#071421;border-radius:99px;overflow:visible;position:relative}
+.v46-pool-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#277d72,#5de0c0)}
+.v46-pool-target{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ffd28a;border-radius:2px;opacity:.85}
+.v46-pool-progress>span{position:relative;display:block;height:16px;color:#6886a2;font:9px var(--mono);margin-top:6px}
+.v46-pool-progress>span i{position:absolute;top:0;font-style:normal;white-space:nowrap}
+.v46-pool-progress>span .cur{left:0}
+.v46-pool-progress>span .goal{transform:translateX(-50%)}
+.v46-pool-progress>span .max{right:0}
+.v46-pool-kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:10px}
+.v46-pool-chips{display:flex;gap:6px;flex-wrap:wrap}
+.v46-pool-chip{display:inline-flex;gap:5px;align-items:center;border:1px solid #19354c;background:#0a1826;border-radius:8px;padding:4px 8px;color:#8ea9c3;font-size:10px}
+.v46-pool-chip b{color:#dcecff;font:600 11px var(--mono)}
+.v46-pool-rule-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.v46-pool-rule{border:1px solid #19354c;border-radius:9px;padding:10px 11px;background:#0a1826;min-width:0;align-self:start}
+.v46-pool-rule h4{margin:0 0 7px;color:#dcecff;font-size:11px;display:flex;gap:6px;align-items:center;justify-content:space-between}
+.v46-pool-rule li{list-style:none;padding:3px 0;color:#9fb6cd;font-size:10px;line-height:1.55;display:flex;gap:6px;align-items:flex-start}
+.v46-pool-rule li:before{content:"";flex:0 0 4px;height:4px;border-radius:50%;background:#35d7b5;margin-top:6px}
+.v46-pool-rule li.warn:before{background:#ffbf69}.v46-pool-rule li.hard:before{background:#ff9ba5}
+.v46-pool-rule .meta{color:#6886a2;font-size:9px;line-height:1.6;margin-top:5px}
+.v46-pool-checks{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.v46-pool-check{display:inline-flex;gap:5px;align-items:center;border:1px solid #19354c;border-radius:7px;padding:5px 7px;background:#0a1826;color:#9fb6cd;font-size:10px}
+.v46-pool-check.pass{border-color:#236354;color:#8cf3d9;background:#0f2c27}
+.v46-pool-check.warn{border-color:#75572a;color:#ffd28a;background:#2e2515}
+.v46-pool-check.block{border-color:#6b2b37;color:#ff9ba5;background:#2b141a}
+.v46-pool-check.pending{border-color:#315d86;color:#8fc9ff}
+.v46-pool-subcell{color:#6886a2;font-size:9px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.v46-pool-subcell.warn{color:#ffd28a}
+.v46-pool-actions{display:flex;gap:4px;flex-wrap:nowrap}
+#v46PoolAdd{scroll-margin-top:110px}
+.v46-pool-reason{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9fb6cd}
+@media(max-width:1100px){.v46-pool-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.v46-pool-rule-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.v46-pool-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-pool-head{display:block}.v46-pool-progress{margin-top:10px}}
 @media(max-width:1100px){.v46-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.v46-kpis.mkt-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.v46-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-split{grid-template-columns:1fr}.sys-cfg-grid{grid-template-columns:1fr}.mkt-admin-status{grid-template-columns:repeat(2,minmax(0,1fr))}.mkt-admin-index-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mkt-admin-split{grid-template-columns:1fr}.mkt-admin-trend-row{grid-template-columns:44px minmax(70px,1fr) 46px 116px}}
 /* 数据与来源 */
@@ -653,7 +691,7 @@ var V46_TABS={
  audit:[{id:'legacy',label:'审计总览'},{id:'auditv2',label:'审计检索'},{id:'logs',label:'系统日志'}],
  system:[{id:'legacy',label:'运行总览'},{id:'config',label:'配置中心'},{id:'versions',label:'配置版本'},{id:'diagnostics',label:'诊断与维护'},{id:'alerts',label:'告警处置'},{id:'security',label:'安全与会话'}]
 };
-var v46State={user:null,auditPage:1,logsPage:1,rankDate:'',auditRows:[],marketToken:0};
+var v46State={user:null,auditPage:1,logsPage:1,rankDate:'',auditRows:[],marketToken:0,poolLoadToken:0,poolCandToken:0,poolItems:[],poolData:null,poolCandidate:null};
 function v46SetupTabs(){
  VIEWS.forEach(function(v){
   var view=$('view-'+v);if(!view||view.getAttribute('data-v46'))return;
@@ -874,53 +912,112 @@ async function v46MarketRules(panel){
  }catch(e){v46Error(panel,e)}
 }
 async function v46MarketStocks(panel){
- var token=++v46State.marketToken;
- panel.innerHTML='<div class="v46-toolbar mkt-admin-toolbar"><input class="input search" id="v46PoolQ" placeholder="代码 / 名称" onkeydown="if(event.key===\'Enter\')v46PoolLoad()"><select class="input" id="v46PoolHealth"><option value="">全部健康度</option><option value="ok">健康（≥90）</option><option value="warn">待改善（60–89）</option><option value="risk">风险（&lt;60）</option><option value="missing">日线缺失</option></select><button class="btn mini" onclick="v46PoolLoad()">刷新</button><button class="btn primary" onclick="v46PoolToggleAdd()">新增标的</button><span class="hint">加入前必须通过全市场快照校验；有持仓/挂单的标的禁止移出。</span></div><div id="v46PoolAdd" hidden>'+v46Section('新增核心池标的','<div class="v46-form"><div class="field"><label>代码</label><input class="input" id="v46PoolCode" placeholder="600519 / sh600519" oninput="v46PoolInvalidate()"></div><div class="field grow"><label>名称（快照自动填充）</label><input class="input" id="v46PoolName" readonly></div><div class="field"><label>板块</label><select class="input" id="v46PoolBoard"><option value="main">主板</option><option value="gem">创业板</option><option value="star">科创板</option><option value="bse">北交所</option></select></div><div class="field"><label>涨跌停 %</label><input class="input" id="v46PoolLimit" type="number" step="1" min="1" max="100" value="10"></div><div class="field"><label>状态</label><select class="input" id="v46PoolStatus"><option value="normal">正常</option><option value="suspended">停牌</option></select></div><label class="mkt-admin-check"><input class="ui-check" type="checkbox" id="v46PoolST">ST</label><button class="btn" onclick="v46PoolValidate()">校验</button><button class="btn primary" id="v46PoolAddBtn" disabled onclick="v46PoolAdd()">确认添加</button></div><div id="v46PoolCandidate" class="hint">输入代码后校验，确认标的真实存在再添加。</div>')+'</div><div id="v46PoolMeta" class="hint"></div><div id="v46PoolBox"><div class="v46-empty">正在加载股票池…</div></div>';
- v46PoolLoad();
+ panel.innerHTML='<div class="v46-toolbar mkt-admin-toolbar v46-pool-toolbar"><input class="input search" id="v46PoolQ" placeholder="代码 / 名称" onkeydown="if(event.key===\'Enter\')v46PoolLoad()"><select class="input" id="v46PoolHealth" onchange="v46PoolLoad()"><option value="">全部健康度</option><option value="ok">健康（≥90）</option><option value="warn">待改善（60–89）</option><option value="risk">风险（&lt;60）</option><option value="missing">日线缺失</option></select><select class="input" id="v46PoolRole" onchange="v46PoolFilter()"><option value="">全部角色</option><option value="core">核心</option><option value="watch">观察</option><option value="reserve">候补</option><option value="risk">风险</option></select><select class="input" id="v46PoolBoard" onchange="v46PoolFilter()"><option value="">全部板块</option><option value="main">主板</option><option value="gem">创业板</option><option value="star">科创板</option><option value="bse">北交所</option></select><button class="btn mini" onclick="v46PoolLoad()">刷新</button><button class="btn primary" onclick="v46PoolToggleAdd()">新增标的</button><span class="hint">入池前需通过快照校验；角色只影响运营优先级，不改变交易资格。</span></div>'+
+ '<div id="v46PoolAdd" hidden>'+v46Section('新增核心池标的','<div class="v46-form"><div class="field"><label>代码</label><input class="input" id="v46PoolCode" placeholder="600519 / sh600519" oninput="v46PoolInvalidate()"></div><div class="field grow"><label>名称（快照自动填充）</label><input class="input" id="v46PoolName" readonly></div><div class="field"><label>板块</label><select class="input" id="v46PoolBoard2"><option value="main">主板</option><option value="gem">创业板</option><option value="star">科创板</option><option value="bse">北交所</option></select></div><div class="field"><label>涨跌停 %</label><input class="input" id="v46PoolLimit" type="number" step="1" min="1" max="100" value="10"></div><div class="field"><label>当前池数量</label><div id="v46PoolFormQty" class="v46-pool-chip">--</div></div><button class="btn" onclick="v46PoolValidate()">校验</button><button class="btn primary" id="v46PoolAddBtn" disabled onclick="v46PoolAdd()">确认添加</button></div><div id="v46PoolCandidate" class="hint">输入代码后校验，确认标的真实存在再添加。</div><div id="v46PoolChecks" class="v46-pool-checks"></div>','仅允许当前快照存在、非 ST、非停牌的有效标的')+'</div>'+
+ '<div id="v46PoolBrief">'+v46Section('池况与结构','<div class="v46-empty">正在加载池况…</div>')+'</div>'+
+ '<div id="v46PoolRules">'+v46Section('选股与数量规则','<div class="v46-empty">正在加载规则…</div>')+'</div>'+
+ '<div id="v46PoolCandSection">'+v46Section('智能初筛候选','<div class="v46-toolbar"><button class="btn mini" onclick="v46PoolCandidates()">刷新候选</button><span class="hint" id="v46PoolCandMeta">基于当前快照初筛，不替代入池校验。</span></div><div id="v46PoolCandidates"><div class="v46-empty">正在生成候选…</div></div>')+'</div>'+
+ v46Section('池内标的','<div class="v46-toolbar"><span class="hint" id="v46PoolCount"></span><span class="hint">默认按健康风险优先，评分列用于横向比较</span></div><div id="v46PoolMeta" class="hint"></div><div id="v46PoolBox"><div class="v46-empty">正在加载股票池…</div></div>');
+ v46PoolLoad();v46PoolCandidates();
 }
-function v46PoolToggleAdd(){var b=$('v46PoolAdd');if(b)b.hidden=!b.hidden}
-function v46PoolInvalidate(){v46State.poolCandidate=null;var b=$('v46PoolAddBtn');if(b)b.disabled=true;var hint=$('v46PoolCandidate');if(hint)hint.innerText='代码已变更，请重新校验。'}
+function v46PoolToggleAdd(){var b=$('v46PoolAdd');if(b){b.hidden=!b.hidden;if(!b.hidden)b.scrollIntoView({behavior:'smooth',block:'start'})}}
+function v46PoolInvalidate(){v46State.poolCandidate=null;var b=$('v46PoolAddBtn');if(b)b.disabled=true;var hint=$('v46PoolCandidate');if(hint)hint.innerText='代码已变更，请重新校验。';var checks=$('v46PoolChecks');if(checks)checks.innerHTML=''}
+function v46PoolRoleText(r){return {core:'核心',watch:'观察',reserve:'候补',risk:'风险'}[r]||'--'}
+function v46PoolRoleBadge(r){var cls={core:'ok',watch:'warn',reserve:'',risk:'danger'}[r]||'';return v46Badge(v46PoolRoleText(r),cls)}
+function v46PoolGradeBadge(score,grade){var s=Number(score)||0,cls=s>=85?'ok':(s>=70?'warn':(s>=55?'':'danger'));return v46Badge(s+' '+(grade||'--'),cls)}
+function v46PoolMoney(v){if(v==null||isNaN(v))return '--';var n=Number(v);return n>=1e8?fmt(n/1e8,1)+' 亿':fmt(n/1e4,0)+' 万'}
+function v46PoolQtyText(q){q=q||{};var state={under_min:'低于下限',under:'低于目标',target:'达标',over_soft:'高于软上限',over_max:'超过硬上限'}[q.state]||'--';return '<b>'+fmt(q.total||0,0)+'</b> / '+fmt(q.target||15,0)+' · '+esc(state)}
+function v46PoolStateClass(q){var state=(q||{}).state;return state==='target'?'ok':(state==='under'||state==='under_min'||state==='over_soft'?'warn':'danger')}
+function v46PoolBrief(d){
+ var s=d.summary||{},q=d.quantity||{},m=d.meta||{},b=s.board_counts||{},r=s.role_counts||{};
+ var total=Number(s.total)||0,ok=Number(s.ok)||0,rate=total?Math.round(ok/total*100):0;
+ var stateTxt={under_min:'低于下限，必须补池',under:'低于目标，可补池',target:'数量达标',over_soft:'高于软上限，建议精简',over_max:'超过硬上限'}[q.state]||'--';
+ var stateCls=v46PoolStateClass(q);
+ var pct=Math.min(100,total/(Number(q.max)||20)*100),targetPct=(Number(q.target)||15)/(Number(q.max)||20)*100;
+ var boardTxt='主板 '+ (b.main||0) +' · 创业板 '+ (b.gem||0) +' · 科创板 '+ (b.star||0) +' · 北交所 '+ (b.bse||0);
+ var h='<div class="v46-pool-head"><div><div class="v46-pool-title">核心股票池 '+v46Badge(total+' / '+(q.target||15),stateCls)+'</div><div class="v46-pool-sub">'+esc(stateTxt)+' · 下限 '+ (q.min||10) +' · 软上限 '+ (q.soft_max||18) +' · 硬上限 '+ (q.max||20) +'</div></div><div class="v46-pool-progress"><div class="v46-pool-track"><i style="width:'+pct.toFixed(1)+'%"></i><em class="v46-pool-target" style="left:'+targetPct.toFixed(1)+'%"></em></div><span><i class="cur">当前 '+total+'</i><i class="goal" style="left:'+targetPct.toFixed(1)+'%">目标 '+ (q.target||15) +'</i><i class="max">硬上限 '+ (q.max||20) +'</i></span></div></div>';
+ h+='<div class="v46-kpis v46-pool-kpis">'+v46Kpi('池内标的',total)+v46Kpi('健康率',rate+'%',rate>=90?'ok':(rate>=70?'warn':'danger'))+v46Kpi('平均入选分',s.avg_selection==null?'--':s.avg_selection,s.avg_selection>=75?'ok':'warn')+v46Kpi('结构覆盖',[b.main,b.gem,b.star,b.bse].filter(function(x){return Number(x)>0}).length+'/4')+v46Kpi('最近交易日',d.expected_day||'--')+v46Kpi('快照时段',mktAdminSession(d.session))+'</div>';
+ h+='<div class="v46-pool-chips"><span class="v46-pool-chip">'+esc(boardTxt)+'</span><span class="v46-pool-chip">核心 <b>'+ (r.core||0) +'</b></span><span class="v46-pool-chip">观察 <b>'+ (r.watch||0) +'</b></span><span class="v46-pool-chip">候补 <b>'+ (r.reserve||0) +'</b></span><span class="v46-pool-chip">风险 <b>'+ (r.risk||0) +'</b></span></div>';
+ $('v46PoolBrief').innerHTML=v46Section('池况与结构',h,'数量约束仅用于运营，不改变交易资格');
+ $('v46PoolMeta').innerHTML='共 <b>'+fmt(s.total||0,0)+'</b> 只 · 期望交易日 '+esc(d.expected_day||'--')+' · 快照 '+esc(d.quote_as_of||m.as_of||'--')+' · 新鲜度 '+esc(mktAdminFresh(m.freshness_sec))+' · 数据源 '+esc(d.quote_source||m.source||'--');
+ var formQty=$('v46PoolFormQty');if(formQty)formQty.innerHTML=v46PoolQtyText(q);
+}
+function v46PoolRules(d){
+ var rules=d.rules||{},q=d.quantity||{},adm=rules.admission||[];
+ var hard='',soft='';
+ adm.forEach(function(x){var li='<li class="'+(x.hard?'hard':'warn')+'">'+esc(x.label)+'</li>';if(x.hard)hard+=li;else soft+=li});
+ var roleText='<li>核心：池内评分前 1/3 且 ≥80，优先配置</li><li>观察：中间 1/3 且 ≥65，重点跟踪</li><li>候补：后 1/3 或低于阈值，保留覆盖</li><li>风险：缺失或健康 &lt;60，先修复数据</li>';
+ var h='<div class="v46-pool-rule-grid">';
+ h+='<div class="v46-pool-rule"><h4>入选硬门槛 '+v46Badge('HARD','danger')+'</h4><ul>'+hard+'</ul><div class="meta">硬门槛不满足时禁止入池；快照、ST、停牌、价格由服务端二次校验。</div></div>';
+ h+='<div class="v46-pool-rule"><h4>质量与趋势 '+v46Badge('SOFT','warn')+'</h4><ul>'+soft+'</ul><div class="meta">软门槛不直接拒绝，但会扣减健康分与入选分；需在池内持续修复。</div></div>';
+ h+='<div class="v46-pool-rule"><h4>数量与展示 '+v46Badge('RULE','')+'</h4><ul><li>目标 '+ (q.target||15) +' 只；低于 '+ (q.min||10) +' 只必须补池</li><li>高于 '+ (q.soft_max||18) +' 只提示精简，达到 '+ (q.max||20) +' 只拒绝新增</li><li>评分 = 健康 45 + 流动性 25 + 趋势 15 + 时效 10 + 稳定 5</li></ul><div class="meta">'+esc(rules.quantity_note||'')+'<br>'+esc(rules.display_note||'')+' · 规则版本 '+esc(rules.version||'--')+'</div></div>';
+ h+='<div class="v46-pool-rule"><h4>角色分层 '+v46Badge('ROLE','')+'</h4><ul>'+roleText+'</ul><div class="meta">角色只影响运营优先级与展示排序，不改变 AI 可交易范围；风险角色优先修复数据。</div></div>';
+ h+='</div>';
+ $('v46PoolRules').innerHTML=v46Section('选股与数量规则',h,'评分与角色只影响运营优先级，不改变 AI 可交易范围');
+}
+function v46PoolRenderTable(){
+ var items=v46State.poolItems||[],role=($('v46PoolRole')||{}).value||'',board=($('v46PoolBoard')||{}).value||'';
+ items=items.filter(function(x){return (!role||x.role===role)&&(!board||x.board===board)});
+ var count=$('v46PoolCount');if(count)count.innerText='显示 '+items.length+' / 池内 '+((v46State.poolData||{}).summary||{}).total+' 只';
+ var table=v46Table(['代码 / 名称','角色 / 板块','现价 / 涨跌','20日均额','20日趋势','健康 / 日线','入选评分','操作'],items,function(x){
+  var price=x.price==null?'--':fmt(x.price,2),pct=x.pct==null?null:Number(x.pct),pctTxt=pct==null?'--':(pct>0?'+':'')+fmt(pct,2)+'%',pctCls=pct==null?'mkt-flat':(pct>0?'mkt-up':(pct<0?'mkt-down':'mkt-flat'));
+  var ret=x.ret20==null?null:Number(x.ret20),retTxt=ret==null?'--':(ret>0?'+':'')+fmt(ret,1)+'%',retCls=ret==null?'mkt-flat':(ret>0?'mkt-up':(ret<0?'mkt-down':'mkt-flat'));
+  var score=Number(x.health_score)||0,hcls=score>=90?'ok':(score>=60?'warn':'danger');
+  return '<tr><td><span class="mono">'+esc(x.code)+'</span><div class="v46-pool-subcell" title="'+esc(x.name||'')+'">'+esc(x.name||'--')+'</div></td><td>'+v46PoolRoleBadge(x.role)+'<div class="v46-pool-subcell">'+esc(boardLabel(x.board))+'</div></td><td><span class="mono">'+esc(price)+'</span><div class="v46-pool-subcell '+pctCls+'">'+esc(pctTxt)+'</div></td><td class="mono">'+esc(v46PoolMoney(x.avg_amount_20))+'</td><td class="mono '+retCls+'">'+esc(retTxt)+'</td><td title="'+esc(x.health_issues||'')+'">'+v46Badge(score+' '+(x.health_grade||'--'),hcls)+'<div class="v46-pool-subcell'+(x.stale?' warn':'')+'">'+esc(x.bar_count||0)+' 根 · '+esc(x.latest_bar||'--')+'</div></td><td title="'+esc(x.selection_reason||'')+'">'+v46PoolGradeBadge(x.selection_score,x.selection_grade)+'<div class="v46-pool-subcell">#'+esc(x.pool_rank||'--')+'</div></td><td><div class="v46-pool-actions"><button class="btn mini" onclick="v46StockDetail(\''+esc(x.code)+'\')">详情</button><button class="btn mini danger" onclick="v46PoolDelete(\''+esc(x.code)+'\',false)">移出</button></div></td></tr>'});
+ $('v46PoolBox').innerHTML=table;
+}
 async function v46PoolLoad(){
- var token=++v46State.marketToken;
+ var token=++v46State.poolLoadToken;
  var q=($('v46PoolQ')||{}).value||'',health=($('v46PoolHealth')||{}).value||'';
- try{var d=await api('/api/admin/v46/market/pool?'+new URLSearchParams({q:q,health:health}).toString());if(token!==v46State.marketToken)return;
-  var s=d.summary||{},items=d.items||[],m=d.meta||{};
-  $('v46PoolMeta').innerHTML='共 <b>'+fmt(s.total||0,0)+'</b> 只 · 期望交易日 '+esc(d.expected_day||'--')+' · 数据时间 '+esc(m.as_of||'--')+' · 新鲜度 '+esc(mktAdminFresh(m.freshness_sec));
-  var kpis='<div class="v46-kpis">'+v46Kpi('池内标的',s.total)+v46Kpi('健康',s.ok,s.ok?'ok':'')+v46Kpi('待改善',s.warn,s.warn?'warn':'ok')+v46Kpi('风险',s.risk,s.risk?'danger':'ok')+v46Kpi('日线缺失',s.missing,s.missing?'danger':'ok')+'</div>';
-  var table=v46Table(['代码','名称','板块','涨跌停','ST','状态','日线根数','最新日期','健康分','问题','操作'],items,function(x){var score=Number(x.health_score)||0,cls=score>=90?'ok':(score>=60?'warn':'danger'),stale=x.stale?' style="color:#ffd28a"':'';
-   return '<tr><td class="mono">'+esc(x.code)+'</td><td>'+esc(x.name||'--')+'</td><td>'+esc(boardLabel(x.board))+'</td><td class="mono">'+esc(fmt(Number(x.limit_pct||0)*100,0)+'%')+'</td><td>'+esc(x.is_st?'ST':'--')+'</td><td>'+esc(stockStatusLabel(x.status))+'</td><td class="mono">'+esc(x.bar_count||0)+'</td><td class="mono"'+stale+'>'+esc(x.latest_bar||'--')+'</td><td>'+v46Badge(String(score)+' '+(x.health_grade||'--'),cls)+'</td><td title="'+esc(x.health_issues||'')+'">'+esc(x.health_issues||'--')+'</td><td><button class="btn mini" onclick="v46StockDetail(\''+esc(x.code)+'\')">详情</button><button class="btn mini danger" onclick="v46PoolDelete(\''+esc(x.code)+'\',false)">移出</button></td></tr>'});
-  $('v46PoolBox').innerHTML=kpis+table;
+ try{var d=await api('/api/admin/v46/market/pool?'+new URLSearchParams({q:q,health:health}).toString());if(token!==v46State.poolLoadToken)return;
+  v46State.poolData=d;v46State.poolItems=d.items||[];
+  v46PoolBrief(d);v46PoolRules(d);v46PoolRenderTable();
  }catch(e){var box=$('v46PoolBox');if(box)box.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
+async function v46PoolCandidates(){
+ var token=++v46State.poolCandToken,box=$('v46PoolCandidates');if(!box)return;
+ try{var d=await api('/api/admin/v46/market/pool/candidates?limit=10');if(token!==v46State.poolCandToken)return;var items=d.items||[],meta=$('v46PoolCandMeta');
+  if(meta)meta.innerText='快照 '+(d.as_of||'--')+' · 初筛 '+items.length+' 只 · 不替代入池校验';
+  if(!items.length){box.innerHTML='<div class="v46-empty">当前快照没有满足初筛条件的候选</div>';return}
+  var table=v46Table(['#','代码 / 名称','现价 / 涨跌','成交额','换手 / PE','初筛分','理由 / 风险','操作'],items,function(x){var pct=Number(x.pct)||0,cls=pct>0?'mkt-up':(pct<0?'mkt-down':'mkt-flat');
+   return '<tr><td class="mono">'+esc(x.rank)+'</td><td><span class="mono">'+esc(x.code)+'</span><div class="v46-pool-subcell" title="'+esc((x.name||'--')+' · '+boardLabel(x.board))+'">'+esc(x.name||'--')+' · '+esc(boardLabel(x.board))+'</div></td><td><span class="mono">'+esc(fmt(x.price,2))+'</span><div class="v46-pool-subcell '+cls+'">'+esc((pct>0?'+':'')+fmt(pct,2))+'%</div></td><td class="mono">'+esc(v46PoolMoney(x.amount))+'</td><td class="mono">'+esc(fmt(x.turnover,1))+'%<div class="v46-pool-subcell">PE '+esc(fmt(x.pe,1))+'</div></td><td>'+v46PoolGradeBadge(x.score,x.grade)+'</td><td><div class="v46-pool-reason" title="'+esc((x.reasons||'')+(x.risk?' · '+x.risk:''))+'">'+esc(x.reasons||'--')+'</div>'+(x.risk?'<div class="v46-pool-subcell" style="color:#ffd28a">'+esc(x.risk)+'</div>':'')+'</td><td><button class="btn mini" onclick="v46PoolUseCandidate(\''+esc(x.code)+'\')">带入校验</button></td></tr>'});
+  box.innerHTML=table+'<div class="hint" style="margin-top:7px">'+esc(d.note||'')+'</div>';
+ }catch(e){if(box)box.innerHTML='<div class="v46-empty">'+esc(e.message)+'</div>'}
+}
+function v46PoolFilter(){v46PoolRenderTable()}
+function v46PoolUseCandidate(code){var b=$('v46PoolAdd');if(b){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'start'})}var c=$('v46PoolCode');if(c)c.value=code;v46PoolValidate()}
+
 async function v46PoolValidate(){
  var code=(($('v46PoolCode')||{}).value||'').trim();if(!code)return toast('请输入股票代码',true);
  var btn=$('v46PoolAddBtn');if(btn)btn.disabled=true;
- try{var d=await api('/api/admin/v46/market/pool/validate',{method:'POST',body:{code:code}});var c=d.candidate||{};
+ try{var d=await api('/api/admin/v46/market/pool/validate',{method:'POST',body:{code:code}});var c=d.candidate||{},checks=d.checks||[];
   $('v46PoolName').value=c.name||'';
-  $('v46PoolBoard').value=c.board||'main';
-  $('v46PoolStatus').value=c.status||'normal';
+  var boardEl=$('v46PoolBoard2');if(boardEl)boardEl.value=c.board||'main';
   $('v46PoolLimit').value=(Number(c.limit_pct||0)*100).toFixed(0);
-  $('v46PoolST').checked=!!c.is_st;
-  var warnings=(d.warnings||[]).join('、');
-  var exists=Number(c.already_exists||0)>0;
-  $('v46PoolCandidate').innerHTML=exists?'该代码已在股票池，无需重复添加。':'已校验：'+esc(c.name||'--')+' · '+esc(boardLabel(c.board))+' · 现价 '+esc(fmt(c.price,2))+' · 涨跌 '+esc((Number(c.pct)>0?'+':'')+fmt(c.pct,2))+'%'+(warnings?' · 提示：'+esc(warnings):'');
-  if(btn)btn.disabled=exists;
-  v46State.poolCandidate=exists?null:c;
- }catch(e){v46State.poolCandidate=null;var hint=$('v46PoolCandidate');if(hint)hint.innerText=e.message;toast(e.message,true)}
+  var blocked=checks.some(function(x){return x.status==='block'}),exists=Number(c.already_exists||0)>0;
+  var labels={pass:'通过',warn:'提示',block:'拒绝',pending:'待同步'};
+  $('v46PoolChecks').innerHTML=checks.map(function(x){return '<span class="v46-pool-check '+esc(x.status||'hidden')+'" title="'+esc(x.detail||'')+'">'+esc(labels[x.status]||'检查')+' · '+esc(x.label||'')+'</span>'}).join('');
+  var warnings=(d.warnings||[]).join('、'),q=d.quantity||{};
+  $('v46PoolCandidate').innerHTML=(exists?'该代码已在股票池，无需重复添加。':'已校验：'+esc(c.name||'--')+' · '+esc(boardLabel(c.board))+' · 现价 '+esc(fmt(c.price,2))+' · 涨跌 '+esc((Number(c.pct)>0?'+':'')+fmt(c.pct,2))+'%'+(warnings?' · 提示：'+esc(warnings):''))+'<div class="v46-pool-subcell">'+esc(checks.map(function(x){return x.label+'：'+(x.detail||labels[x.status]||'')}).join('；'))+'</div>';
+  var formQty=$('v46PoolFormQty');if(formQty)formQty.innerHTML=v46PoolQtyText(q);
+  if(btn)btn.disabled=blocked||exists;
+  v46State.poolCandidate=(blocked||exists)?null:c;
+ }catch(e){v46State.poolCandidate=null;var hint=$('v46PoolCandidate');if(hint)hint.innerText=e.message;var checksBox=$('v46PoolChecks');if(checksBox)checksBox.innerHTML='';toast(e.message,true)}
 }
 async function v46PoolAdd(){
  var c=v46State.poolCandidate;if(!c||!c.code)return toast('请先校验代码',true);
- var body={code:c.code,name:(($('v46PoolName')||{}).value||'').trim(),board:($('v46PoolBoard')||{}).value||'main',status:($('v46PoolStatus')||{}).value||'normal',limit_pct:(parseFloat(($('v46PoolLimit')||{}).value)||10)/100,is_st:!!(($('v46PoolST')||{}).checked),confirm:true};
- try{var r=await api('/api/admin/v46/market/pool/add',{method:'POST',body:body});toast('已加入股票池：'+r.code);v46State.poolCandidate=null;var f=$('v46PoolAdd');if(f)f.hidden=true;v46PoolLoad()}catch(e){toast(e.message,true)}
+ var boardEl=$('v46PoolBoard2');
+ var body={code:c.code,name:(($('v46PoolName')||{}).value||'').trim(),board:(boardEl&&boardEl.value)||'main',status:c.status||'normal',limit_pct:(parseFloat(($('v46PoolLimit')||{}).value)||10)/100,is_st:!!c.is_st,confirm:true};
+ try{var r=await api('/api/admin/v46/market/pool/add',{method:'POST',body:body});toast('已加入股票池：'+r.code+'，当前 '+((r.quantity||{}).total||'--')+' 只');v46State.poolCandidate=null;var f=$('v46PoolAdd');if(f)f.hidden=true;v46PoolLoad();v46PoolCandidates()}catch(e){toast(e.message,true)}
 }
 async function v46PoolDelete(code,back){
  try{var d=await api('/api/admin/v46/market/pool/delete',{method:'POST',body:{code:code,confirm:false}});
   if(d.blocked)return toast('存在持仓或待成交挂单，禁止移出股票池',true);
-  var imp=d.impact||{};
-  if(!confirm('移出 '+code+'？\n影响面：持仓 '+ (imp.positions||0) +' / 挂单 '+ (imp.orders||0) +' / 自选 '+ (imp.watchlist||0) +'\n自选关联将一并清理，日线历史保留。'))return;
+  var imp=d.impact||{},q=d.quantity||{};
+  if(!confirm('移出 '+code+'？\n当前 '+ (q.total||'--') +' 只 / 下限 '+ (q.min||10) +' 只\n影响面：持仓 '+ (imp.positions||0) +' / 挂单 '+ (imp.orders||0) +' / 自选 '+ (imp.watchlist||0) +'\n自选关联将一并清理，日线历史保留。'))return;
   var r=await api('/api/admin/v46/market/pool/delete',{method:'POST',body:{code:code,confirm:true}});
-  toast('已移出股票池，清理自选 '+ (r.watchlist_removed||0) +' 条');
-  if(back)v46Tab('market','stocks',document.querySelector('#v46tabs-market .v46-tab[data-tab=stocks]'));else v46PoolLoad();
+  toast('已移出股票池，清理自选 '+ (r.watchlist_removed||0) +' 条，当前 '+((r.quantity||{}).total||'--')+' 只');
+  if(back)v46Tab('market','stocks',document.querySelector('#v46tabs-market .v46-tab[data-tab=stocks]'));else{v46PoolLoad();v46PoolCandidates()}
  }catch(e){toast(e.message,true)}
 }
 function v46Spark(values){if(!values||values.length<2)return '<span class="hint">K线不足</span>';var w=560,h=100,min=Math.min.apply(null,values),max=Math.max.apply(null,values),span=max-min||1;var pts=values.map(function(v,i){return (i/(values.length-1)*w).toFixed(1)+','+(h-(v-min)/span*h).toFixed(1)}).join(' ');return '<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:110px;background:#0b1524;border:1px solid #1d3550;border-radius:8px"><polyline fill="none" stroke="#5de0c0" stroke-width="2" points="'+pts+'"/></svg>'}

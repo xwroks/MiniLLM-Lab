@@ -270,8 +270,17 @@ func TestAdminMarketPoolHealthAndDelete(t *testing.T) {
 	if len(items) != 2 || items[0]["code"] != "sz000001" || items[0]["health_score"].(int) != 0 {
 		t.Fatalf("items=%#v", items)
 	}
+	if items[0]["role"] != "risk" || items[0]["selection_grade"] != "D" {
+		t.Fatalf("missing role=%#v", items[0])
+	}
 	if items[1]["health_score"].(int) != 85 || items[1]["health_grade"] != "良" {
 		t.Fatalf("coverage score=%#v", items[1])
+	}
+	if items[1]["selection_score"].(int) <= 0 || items[1]["selection_grade"] == "" || items[1]["ret20"] != nil {
+		t.Fatalf("selection fields missing=%#v", items[1])
+	}
+	if summary["avg_selection"] == nil || summary["board_counts"] == nil || summary["role_counts"] == nil {
+		t.Fatalf("summary shape=%#v", summary)
 	}
 
 	if err := db.AdminAddStockMeta("sh600000", "浦发银行", "main", "normal", 0.10, false); err == nil {
