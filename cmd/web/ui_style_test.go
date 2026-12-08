@@ -25,6 +25,7 @@ func TestUIPagesUseSharedUIKit(t *testing.T) {
 		".btn.mini",
 		".modal-actions button",
 		".seg",
+		"cursor:pointer",
 		".field label",
 	} {
 		if !strings.Contains(uiKitCSS, required) {

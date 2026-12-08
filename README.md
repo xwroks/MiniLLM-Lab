@@ -1,4 +1,4 @@
-# AI股灵 v4.9.2 · 投资达人
+# AI股灵 v4.9.3 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -75,6 +75,7 @@ scripts\start.bat
 - [v4.9.1 财经数据来源范围修订](docs/V4.9.1_FINANCE_SOURCE_SCOPE.md)
 - [全站 UI 组件统一规范](docs/UI_STYLE_GUIDE.md)
 - [v4.9.2 全站 UI 一致性修复报告](docs/V4.9.2_UI_CONSISTENCY.md)
+- [v4.9.3 导航与可点击控件手形光标修复](docs/V4.9.3_CURSOR_POINTER.md)
 
 ## 构建
 
@@ -83,7 +84,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\web2_v4.9.2.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.9.3.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -91,6 +92,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.9.2.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.9.3（导航与可点击控件手形光标：共享 UI Kit 统一为导航、页签、按钮、链接类控件设置 pointer 光标，修复管理端左侧导航悬停仍为箭头的问题；新增测试断言）
 
 v4.9.2（全站 UI 组件统一：新增共享 `uiKitCSS`；输入框/下拉统一 36px、复选框 16px、标准按钮与分段选择器外框 36px、分段选项 30px、mini 按钮 26px、页签 34px；修复主按钮级联、配置中心、来源表单、用户端设置等页面的控件混用；新增 `TestUIPages` 与构建前检查）
 

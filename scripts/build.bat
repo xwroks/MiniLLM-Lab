@@ -1,5 +1,5 @@
 @echo off
-rem Build v4.9.2 (strip symbols)
+rem Build v4.9.3 (strip symbols)
 setlocal
 cd /d "%~dp0.."
 set GOPROXY=https://goproxy.cn,direct
@@ -11,9 +11,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
-go build -p 1 -ldflags "-s -w" -o bin\web2_v4.9.2.exe .\cmd\web
+go build -p 1 -ldflags "-s -w" -o bin\web2_v4.9.3.exe .\cmd\web
 if %errorlevel%==0 (
-  echo Build OK: bin\web2_v4.9.2.exe
+  echo Build OK: bin\web2_v4.9.3.exe
 ) else (
   echo Build FAILED
 )

@@ -40,6 +40,8 @@ const uiKitCSS = `
 }
 button,input,select,textarea{font-family:var(--ui-font)}
 button{font-size:var(--ui-font-size)}
+/* 可点击元素统一手形光标：导航、页签、按钮、链接类控件 */
+a,button,.btn,.nav,.nav-item,.v46-tab,.set-tabs button,.tabs button,.tf-tabs button,.dock-tabs button,.inspector-tabs button,.log-cats button,.seg button,.avatar-opt,.theme-tile{cursor:pointer}
 
 /* 文本、数字、日期、搜索、下拉、多行文本：统一 36px 高、9px 圆角、12px 字 */
 .input,
