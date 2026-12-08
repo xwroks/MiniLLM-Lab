@@ -13,6 +13,7 @@ import (
 	"aiguling/pkg/autopilot"
 	"aiguling/pkg/config"
 	"aiguling/pkg/datasync"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/loop"
 	"aiguling/pkg/mode"
 	"aiguling/pkg/model"
@@ -665,6 +666,7 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop) {
 	if l.Mode() != "auto" || a.tradingOpen() || !a.userActive(l.UID()) {
 		return
 	}
+	a.resolveEligibilityFor(l)
 	plan, _ := a.db.User(l.UID()).LatestPendingPreopenPlan()
 	var prior []model.Decision
 	if plan != nil && time.Since(plan.CreatedAt) <= 96*time.Hour {
@@ -763,6 +765,25 @@ func (a *app) preopenStatus(uid int64) map[string]any {
 	return out
 }
 
+// resolveEligibilityFor 为后台/无请求上下文的循环刷新资格快照。
+// 解析失败时按 fail-closed 处理：禁止买入，只保留已持仓卖出。
+func (a *app) resolveEligibilityFor(l *loop.Loop) *eligibility.Scope {
+	uid := l.UID()
+	u, _ := a.db.GetUserByID(uid)
+	acct := l.AccountCopy()
+	trades, _ := a.db.User(uid).LoadTrades()
+	scope, err := a.elig.Resolve(uid, u, acct, trades)
+	if err != nil {
+		log.Printf("[资格] 用户%d 后台解析失败: %v", uid, err)
+		scope = eligibility.DenyAll(uid, "deny_all")
+		for _, p := range acct.Positions {
+			scope.SellOnly[p.Code] = true
+		}
+	}
+	l.SetEligibilityScope(scope)
+	return scope
+}
+
 // autoExecuteUser 单用户自动决策闭环：授权校验 → 运行锁 → 决策 → 授权过滤 → 统一执行 → 审计。
 func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop) {
 	defer func() {
@@ -780,6 +801,7 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop) {
 	if !a.userActive(l.UID()) {
 		return
 	}
+	a.resolveEligibilityFor(l)
 	acct := l.AccountCopy()
 	if acct.Cash <= 0 && len(acct.Positions) == 0 {
 		return

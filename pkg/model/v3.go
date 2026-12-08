@@ -73,6 +73,7 @@ type Advice struct {
 	DecidedAt    *time.Time     `json:"decided_at,omitempty"`
 	ExecutedAt   *time.Time     `json:"executed_at,omitempty"`
 	RejectReason string         `json:"reject_reason,omitempty"`
+	Eligibility  string         `json:"eligibility,omitempty"` // historical_only：历史记录，当前不可交易
 	OutcomePct   float64        `json:"outcome_pct,omitempty"`
 	OutcomeState string         `json:"outcome_status,omitempty"`
 	CreatedAt    time.Time      `json:"created_at"`

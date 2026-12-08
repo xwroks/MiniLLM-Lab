@@ -2,7 +2,11 @@
 // 数据只用于游戏内研究，不构成投资建议。
 package marketboard
 
-import "time"
+import (
+	"time"
+
+	"aiguling/pkg/eligibility"
+)
 
 const (
 	SourceID   = "eastmoney-market"
@@ -174,6 +178,7 @@ type RankFilter struct {
 	ExST       bool
 	ExNew      bool
 	ExHalt     bool
+	Scope      *eligibility.Scope
 }
 
 // RankRow 在 Stock 上增加当前榜单排名。

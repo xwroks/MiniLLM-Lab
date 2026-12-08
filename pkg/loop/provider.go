@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	"aiguling/pkg/config"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/market"
 	"aiguling/pkg/model"
@@ -22,9 +24,45 @@ type provider struct {
 	search webinfo.Searcher
 	state  string
 	index  float64
+
+	mu    sync.RWMutex
+	scope *eligibility.Scope
 }
 
-func (p *provider) Universe() []string { return p.cfg.EffectivePool() }
+func (p *provider) SetEligibilityScope(s *eligibility.Scope) {
+	p.mu.Lock()
+	p.scope = s
+	p.mu.Unlock()
+}
+
+func (p *provider) eligibility() *eligibility.Scope {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.scope
+}
+
+func (p *provider) Universe() []string {
+	pool := p.cfg.EffectivePool()
+	s := p.eligibility()
+	if s == nil {
+		return pool
+	}
+	out := make([]string, 0, len(pool))
+	quotes := map[string]model.Stock{}
+	if qs, err := p.gw.GetQuotes(pool); err == nil {
+		quotes = qs
+	}
+	for _, code := range pool {
+		name := config.DefaultNames[code]
+		if q := quotes[code]; q.Name != "" {
+			name = q.Name
+		}
+		if s.AllowsStock(code, name) {
+			out = append(out, code)
+		}
+	}
+	return out
+}
 
 func (p *provider) Quotes(codes []string) map[string]model.Stock {
 	out := map[string]model.Stock{}

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"aiguling/pkg/config"
 	"aiguling/pkg/marketboard"
 )
 
@@ -27,7 +28,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	switch path {
 	case "overview":
-		o, err := a.market.Overview(r.Context())
+		o, err := a.market.Overview(r.Context(), a.scope)
 		if err != nil {
 			w.WriteHeader(http.StatusBadGateway)
 			writeJSON(w, map[string]any{"error": "全市场行情暂不可用: " + err.Error(), "code": 502})
@@ -49,6 +50,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			Sort:       q.Get("sort"), Order: q.Get("order"),
 			Page: qInt(r, "page", 1), Size: size,
 			ExST: q.Get("ex_st") != "0", ExNew: q.Get("ex_new") != "0", ExHalt: q.Get("ex_halt") != "0",
+			Scope: a.scope,
 		}
 		if sector := strings.TrimSpace(q.Get("sector")); sector != "" {
 			if q.Get("sector_type") == "concept" {
@@ -73,7 +75,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 		if kind != "concept" {
 			kind = "industry"
 		}
-		items, stale, at, err := a.market.Sectors(r.Context(), kind)
+		items, stale, at, err := a.market.Sectors(r.Context(), kind, a.scope)
 		if err != nil {
 			w.WriteHeader(http.StatusBadGateway)
 			writeJSON(w, map[string]any{"error": "板块数据暂不可用: " + err.Error(), "code": 502})
@@ -96,7 +98,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		limit := qInt(r, "limit", 20)
-		items, stale, err := a.market.Radar(r.Context(), kind, limit)
+		items, stale, err := a.market.Radar(r.Context(), kind, limit, a.scope)
 		if err != nil {
 			w.WriteHeader(http.StatusBadGateway)
 			writeJSON(w, map[string]any{"error": "策略雷达暂不可用: " + err.Error(), "code": 502})
@@ -110,13 +112,20 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "缺少 code"})
 			return
 		}
-		detail, ok, err := a.market.Stock(r.Context(), code)
+		detail, ok, err := a.market.Stock(r.Context(), code, a.scope)
 		if err != nil {
 			w.WriteHeader(http.StatusBadGateway)
 			writeJSON(w, map[string]any{"error": "个股快照暂不可用: " + err.Error(), "code": 502})
 			return
 		}
 		if !ok {
+			norm := normalizeCode(code)
+			name := config.DefaultNames[norm]
+			if a.scope != nil && !a.scope.AllowsStock(norm, name) {
+				w.WriteHeader(http.StatusNotFound)
+				writeJSON(w, map[string]any{"error": "该标的当前不可见：未开通对应板块交易资格", "code": "stock_not_visible"})
+				return
+			}
 			w.WriteHeader(http.StatusNotFound)
 			writeJSON(w, map[string]any{"error": "未找到该股票", "code": 404})
 			return

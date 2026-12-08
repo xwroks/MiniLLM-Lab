@@ -5,22 +5,28 @@ package risk
 import (
 	"fmt"
 	"math"
+	"sync"
 	"time"
 
 	"aiguling/pkg/config"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/model"
 )
 
 // Rejection 被拦截的决策
 type Rejection struct {
-	Code   string `json:"code"`
-	Action string `json:"action"`
-	Reason string `json:"reason"`
+	Code       string `json:"code"`
+	Action     string `json:"action"`
+	Reason     string `json:"reason"`
+	Capability string `json:"capability,omitempty"`
 }
 
 // Gate 风控闸门
 type Gate struct {
 	cfg config.GameConfig
+
+	mu    sync.RWMutex
+	scope *eligibility.Scope
 }
 
 // New 创建闸门
@@ -28,6 +34,19 @@ func New(cfg config.GameConfig) *Gate { return &Gate{cfg: cfg} }
 
 // SetConfig 热更新
 func (g *Gate) SetConfig(cfg config.GameConfig) { g.cfg = cfg }
+
+// SetEligibilityScope 设置当前用户的交易资格快照；nil 表示不启用资格过滤（仅限未认证的内部调用）。
+func (g *Gate) SetEligibilityScope(s *eligibility.Scope) {
+	g.mu.Lock()
+	g.scope = s
+	g.mu.Unlock()
+}
+
+func (g *Gate) eligibility() *eligibility.Scope {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return g.scope
+}
 
 // Normalize 将股数向下取整到 100 股（卖出允许零股清仓）
 func Normalize(shares int, side string) int {
@@ -56,6 +75,15 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 		return 0, "股数无效（买入需为100股整数倍）"
 	}
 	pos, has := findPos(acct, d.Code)
+	name := q.Name
+	if name == "" && has {
+		name = pos.Name
+	}
+	if s := g.eligibility(); s != nil {
+		if r := s.Check(d.Code, name, d.Action, has); r != nil {
+			return 0, r.Message
+		}
+	}
 
 	switch d.Action {
 	case "buy":

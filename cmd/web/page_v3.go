@@ -1205,6 +1205,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             <div class="order-info">
               <div>可用现金 <b class="num" id="ordCash">--</b></div>
               <div>持有 <b class="num" id="ordHold">--</b></div>
+              <div id="ordEligHint" class="hint" style="display:none;color:#ffb4c2"></div>
               <div>费用：佣金万2.5（最低5元）+ 印花税万5（卖出）+ 过户费0.001%</div>
               <div>规则：T+1，涨跌停不可成交</div>
             </div>
@@ -1312,6 +1313,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <button data-tab="fund" onclick="setSettingTab('fund')">资金管理</button>
         <button data-tab="llm" onclick="setSettingTab('llm')">AI 模型</button>
         <button data-tab="sources" onclick="setSettingTab('sources')">数据与来源</button>
+        <button data-tab="eligibility" onclick="setSettingTab('eligibility')">交易资格</button>
         <button data-tab="system" onclick="setSettingTab('system')">系统设置</button>
       </div>
 
@@ -1395,6 +1397,21 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         </div>
       </div>
 
+      <div class="set-pane" id="set-eligibility">
+        <div class="card">
+          <h3><span class="dot"></span>交易资格 <span class="more" onclick="loadEligibility()">刷新</span></h3>
+          <div class="hint" style="line-height:1.8;margin-bottom:10px">按当前账号的交易经验与 20 日日均资产计算。未具备资格的板块不会出现在行情、榜单、搜索、AI 候选池与交易入口；已持仓但资格失效的标的仅可卖出。</div>
+          <div class="grid g3" id="eligSummary"></div>
+        </div>
+        <div class="grid g2" id="eligCards" style="margin-top:14px"></div>
+        <div class="card mt14">
+          <h3><span class="dot"></span>资格流水</h3>
+          <div class="hint" style="margin-bottom:8px">仅展示最近 20 条申请、授予、撤销与风险确认记录。</div>
+          <table><thead><tr><th>时间</th><th>能力</th><th>动作</th><th>变更</th><th>原因</th></tr></thead>
+          <tbody id="eligEvents"><tr><td colspan="5" class="hint">加载中…</td></tr></tbody></table>
+        </div>
+      </div>
+
       <div class="set-pane" id="set-system">
         <div class="card">
           <h3><span class="dot"></span>系统设置</h3>
@@ -1440,6 +1457,7 @@ var S = {
   preopenShownPlan: null, lastDecisionsSource: '', screen: 'home', scrollPos: {},
   aiTab: 'auto', advices: [], traces: [],
   mandate: null, autopilot: null, adviceStats: null, autoTickTimer: null, pendingOrder: null,
+  elig: null, tradeSellOnly: false,
   aiData: {
     manual: {summary:'', decisions:[], meta:''},
     advise: {summary:'', decisions:[], meta:''},
@@ -1592,6 +1610,7 @@ async function enter(){
   $('gate').style.display = 'none';
   $('shell').className = 'on';
   await loadMe();
+  await loadEligibility();
   await loadData();
   await refreshAll();
   restoreNavState();
@@ -1827,7 +1846,7 @@ function setTheme(n){
   toast('已切换主题：' + themeInfo(n).name);
 }
 function setSettingTab(tab){
-  var allowed = ['profile','fund','llm','sources','system'];
+  var allowed = ['profile','fund','llm','sources','eligibility','system'];
   if(allowed.indexOf(tab) < 0) tab = 'profile';
   S.setTab = tab;
   try{ sessionStorage.setItem('agl_setting_tab', tab); }catch(e){}
@@ -1838,6 +1857,97 @@ function setSettingTab(tab){
   var pane = $('set-' + tab);
   if(pane) pane.classList.add('on');
   if(tab === 'sources') loadUserSources();
+  if(tab === 'eligibility') loadEligibility();
+}
+
+/* ==================== 交易资格 ==================== */
+var ELIG_LABELS = {granted:'已开通', eligible:'可申请', quiz_required:'待风险确认', denied:'未达标', pending:'审核中', revoked:'已撤销', expired:'已过期'};
+var ELIG_CLASS = {granted:'up', eligible:'', quiz_required:'', denied:'down', pending:'', revoked:'down', expired:'down'};
+function eligMoney(v){ return '¥' + fmt(v || 0, 0); }
+function eligStatusTag(s){
+  var label = ELIG_LABELS[s] || s;
+  return '<span class="tag ' + (ELIG_CLASS[s] || '') + '">' + logEsc(label) + '</span>';
+}
+function renderEligibility(){
+  var e = S.elig; if(!e) return;
+  var cur = e.current || {};
+  var sum = $('eligSummary');
+  if(sum){
+    sum.innerHTML =
+      '<div class="card" style="padding:14px"><div class="hint">交易经验</div><b style="font-size:22px">' + (cur.experience_days || 0) + ' 天</b></div>' +
+      '<div class="card" style="padding:14px"><div class="hint">20 日日均资产</div><b style="font-size:22px">' + eligMoney(cur.assets_20d) + '</b><div class="hint">' + (cur.assets_provisional ? '样本不足，按当前资产估算' : '用于板块门槛') + '</div></div>' +
+      '<div class="card" style="padding:14px"><div class="hint">当前总资产</div><b style="font-size:22px">' + eligMoney(cur.equity) + '</b><div class="hint">风险确认版本：' + logEsc(cur.risk_quiz_version || '未确认') + '</div></div>';
+  }
+  var box = $('eligCards');
+  if(box){
+    var caps = e.capabilities || [];
+    box.innerHTML = caps.map(function(c){
+      var req = c.requirement || {};
+      var btn = '';
+      if(c.status === 'eligible' || c.status === 'quiz_required'){
+        btn = '<button class="btn btn-primary" onclick="applyEligibility(\'' + logEsc(c.key) + '\')">' + (c.status === 'quiz_required' ? '确认风险并申请' : '申请开通') + '</button>';
+      } else if(c.status === 'granted'){
+        btn = '<span class="hint">' + (c.valid_until ? '有效期至 ' + logEsc(c.valid_until.slice(0,10)) : '长期有效') + '</span>';
+      } else {
+        btn = '<button class="btn btn-ghost" disabled>暂不可申请</button>';
+      }
+      var reqText = [];
+      if(req.experience_days > 0) reqText.push('经验 ' + req.experience_days + ' 天');
+      if(req.min_assets_20d > 0) reqText.push('20 日日均 ' + eligMoney(req.min_assets_20d));
+      if(req.require_quiz) reqText.push('需风险确认');
+      if(!reqText.length) reqText.push('无门槛');
+      var shortfalls = (c.shortfalls || []).map(function(x){ return '<div class="hint">· ' + logEsc(x) + '</div>'; }).join('');
+      return '<div class="card" style="padding:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>' + logEsc(c.label) + '</b>' + eligStatusTag(c.status) + '</div>' +
+        '<div class="hint" style="margin:8px 0 4px;line-height:1.7">门槛：' + reqText.join(' · ') + '</div>' +
+        (c.reason ? '<div class="hint">' + logEsc(c.reason) + '</div>' : '') + shortfalls +
+        '<div style="margin-top:10px">' + btn + '</div></div>';
+    }).join('');
+  }
+  var ev = $('eligEvents');
+  if(ev){
+    var rows = (e.events || []).map(function(x){
+      return '<tr><td>' + logEsc((x.created_at || '').replace('T',' ').slice(0,19)) + '</td><td>' + logEsc(x.capability || '-') +
+        '</td><td>' + logEsc(x.action || '-') + '</td><td>' + logEsc((x.before_status || '-') + ' → ' + (x.after_status || '-')) +
+        '</td><td>' + logEsc(x.reason || '-') + '</td></tr>';
+    }).join('');
+    ev.innerHTML = rows || '<tr><td colspan="5" class="hint">暂无记录</td></tr>';
+  }
+}
+async function loadEligibility(){
+  try{
+    S.elig = await api('/api/me/eligibility');
+    renderEligibility();
+    applyEligibilityToUI();
+  }catch(e){
+    var box = $('eligCards');
+    if(box) box.innerHTML = '<div class="card hint">资格加载失败：' + logEsc(e.message) + '</div>';
+  }
+}
+async function applyEligibility(key){
+  if(!confirm('确认已完成风险揭示，并申请开通该板块交易资格？')) return;
+  try{
+    var r = await api('/api/me/eligibility/apply', {method:'POST', body:{capability:key, confirm_risk:true, reason:'用户主动申请'}});
+    S.elig = {capabilities:r.capabilities, current:r.current, scope:r.scope, boards:(r.scope||{}).boards};
+    var ev = await api('/api/me/eligibility').catch(function(){ return null; });
+    if(ev){ S.elig = ev; }
+    renderEligibility(); applyEligibilityToUI();
+    toast('资格已更新：' + key);
+  }catch(e){ toast(e.message, true); }
+}
+function applyEligibilityToUI(){
+  var scope = S.elig && S.elig.scope;
+  var b = scope && scope.boards ? scope.boards : {};
+  document.querySelectorAll('[data-board-scope]').forEach(function(el){
+    var key = el.getAttribute('data-board-scope');
+    var allowed = b[key] === true;
+    var hidden = !!(key && key !== 'all' && !allowed);
+    el.style.display = hidden ? 'none' : '';
+    if(hidden && el.tagName === 'OPTION' && el.parentNode && el.parentNode.value === key){
+      el.parentNode.value = '';
+    }
+  });
+  var board = $('mktBoard');
+  if(board && board.value && board.value !== 'all' && b[board.value] !== true){ board.value = ''; }
 }
 
 /* ==================== 大厅 ==================== */
@@ -2093,6 +2203,8 @@ function renderWatchlist(){
 
 function pickStock(code){
   S.code = code;
+  var so = !!(S.elig && S.elig.scope && S.elig.scope.sell_only && S.elig.scope.sell_only[code]);
+  S.tradeSellOnly = so;
   go('trade');
   renderWatchlist();
   loadKline(code);
@@ -2577,8 +2689,13 @@ function renderTradingGate(){
       : '<b>非交易时段</b><span>' + closedText + '</span>';
   }
   var buy = $('tradeBuy'), sell = $('tradeSell');
-  if(buy) buy.disabled = !open;
+  if(buy){ buy.disabled = !open || S.tradeSellOnly; buy.title = S.tradeSellOnly ? '该标的当前资格已失效，仅可卖出' : ''; }
   if(sell) sell.disabled = !open;
+  var eh = $('ordEligHint');
+  if(eh){
+    eh.style.display = S.tradeSellOnly ? '' : 'none';
+    eh.innerText = S.tradeSellOnly ? '当前资格已失效：仅可卖出，禁止买入或加仓。' : '';
+  }
   var aiGate = $('aiGate');
   if(aiGate){
     aiGate.style.display = open ? 'none' : '';
@@ -2686,12 +2803,14 @@ function renderPortfolio(){
     var val = price*p.shares;
     var profit = (price - p.avg_cost)*p.shares;
     var pp = p.avg_cost ? (price-p.avg_cost)/p.avg_cost*100 : 0;
-    h += '<tr><td><div>' + logEsc(p.name||q.name) + '</div><div class="code">' + logEsc(p.code) + '</div></td>' +
+    var soMap = (S.elig && S.elig.scope && S.elig.scope.sell_only) || {};
+    var sellOnly = !!soMap[p.code];
+    h += '<tr><td><div>' + logEsc(p.name||q.name) + (sellOnly ? ' <span class="tag down">仅可卖出</span>' : '') + '</div><div class="code">' + logEsc(p.code) + '</div></td>' +
       '<td class="num">' + p.shares + '</td><td class="num">' + fmt(p.avg_cost,2) + '</td>' +
       '<td class="num">' + fmt(price,2) + '</td><td class="num">' + fmt(val,0) + '</td>' +
       '<td class="num ' + cls(profit) + '">' + (profit>=0?'+':'') + fmt(profit,0) + '</td>' +
       '<td><span class="chg ' + cls(pp) + '">' + pct(pp) + '</span></td>' +
-      '<td><button class="btn btn-ghost mini" onclick="pickStock(\'' + p.code + '\')">交易</button></td></tr>';
+      '<td><button class="btn btn-ghost mini" onclick="pickStock(\'' + p.code + '\')">' + (sellOnly ? '卖出' : '交易') + '</button></td></tr>';
   });
   $('posTable').innerHTML = h || '<tr><td colspan="8" class="hint">暂无持仓</td></tr>';
   var all = (S.trades || []);
@@ -3039,10 +3158,11 @@ function adviceListHtml(list){
       if(ms > 0) left = Math.max(1, Math.ceil(ms/60000)) + ' 分钟';
       else left = '已过期';
     }
-    h += '<div class="advice-line" onclick="openAdvicePreview(' + a.id + ')">' +
+    var hist = a.eligibility === 'historical_only';
+    h += '<div class="advice-line" ' + (hist ? '' : 'onclick="openAdvicePreview(' + a.id + ')"') + '>' +
       '<span class="tag ' + (a.action==='buy'?'up':'down') + '">' + (a.action==='buy'?'买':'卖') + '</span>' +
       '<span class="main"><b>' + logEsc(a.name||a.code) + '</b><span class="muted">' + logEsc(a.code) + '</span> · ' + logEsc(a.thesis||'') + '</span>' +
-      '<span class="meta"><span class="conf">' + Math.round((a.confidence||0.6)*100) + '%</span> · ' + (a.shares||0) + '股 · ' + left + '</span></div>';
+      '<span class="meta">' + (hist ? '<span class="tag down">历史·不可交易</span> ' : '') + '<span class="conf">' + Math.round((a.confidence||0.6)*100) + '%</span> · ' + (a.shares||0) + '股 · ' + left + '</span></div>';
   });
   return h;
 }

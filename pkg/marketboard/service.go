@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/store"
 )
 
@@ -450,23 +452,51 @@ func computeBreadth(stocks []Stock) Breadth {
 	return b
 }
 
-// Indexes 返回 6 个指数，失败时返回上一份缓存并标记 stale。
-func (s *Service) Indexes(ctx context.Context) ([]IndexQuote, bool, error) {
+func sumAmount(stocks []Stock) float64 {
+	total := 0.0
+	for _, st := range stocks {
+		total += st.Amount
+	}
+	return total
+}
+
+func filterIndexes(in []IndexQuote, scope *eligibility.Scope) []IndexQuote {
+	out := make([]IndexQuote, 0, len(in))
+	for _, idx := range in {
+		board := eligibility.IndexBoard(idx.Name, idx.Code)
+		if board == eligibility.BoardUnknown || scope.AllowsBoard(board) {
+			out = append(out, idx)
+		}
+	}
+	return out
+}
+func (s *Service) Indexes(ctx context.Context, scopes ...*eligibility.Scope) ([]IndexQuote, bool, error) {
 	s.indexMu.Lock()
 	defer s.indexMu.Unlock()
 	if len(s.index.rows) > 0 && time.Since(s.index.at) < indexTTL {
-		return s.index.rows, s.index.stale, nil
+		rows := s.index.rows
+		if len(scopes) > 0 && scopes[0] != nil {
+			rows = filterIndexes(rows, scopes[0])
+		}
+		return rows, s.index.stale, nil
 	}
 	rows, err := s.src.Indexes(ctx)
 	if err != nil {
 		if len(s.index.rows) > 0 && time.Since(s.index.at) < snapshotMaxStale {
 			s.index.stale = true
 			s.index.err = err.Error()
-			return s.index.rows, true, nil
+			rows = s.index.rows
+			if len(scopes) > 0 && scopes[0] != nil {
+				rows = filterIndexes(rows, scopes[0])
+			}
+			return rows, true, nil
 		}
 		return nil, true, err
 	}
 	s.index = indexCache{at: time.Now(), rows: rows, stale: false}
+	if len(scopes) > 0 && scopes[0] != nil {
+		rows = filterIndexes(rows, scopes[0])
+	}
 	return rows, false, nil
 }
 
@@ -508,34 +538,56 @@ func (s *Service) Status() MarketStatus {
 }
 
 // Overview 汇总总纲数据，并落一条当日市场统计。
-func (s *Service) Overview(ctx context.Context) (Overview, error) {
+// scope 为可选用户资格；传入时只统计该用户可见/可交易范围，全局 market_daily 仍用全量口径。
+func (s *Service) Overview(ctx context.Context, scopes ...*eligibility.Scope) (Overview, error) {
 	snap, err := s.Snapshot(ctx)
 	if err != nil {
 		return Overview{}, err
+	}
+	var scope *eligibility.Scope
+	if len(scopes) > 0 {
+		scope = scopes[0]
 	}
 	indexes, indexStale, indexErr := s.Indexes(ctx)
 	if indexErr != nil {
 		indexStale = true
 	}
+	if scope != nil {
+		indexes = filterIndexes(indexes, scope)
+	}
 	prev := 0.0
-	if s.db != nil {
+	if scope == nil && s.db != nil {
 		if d, ok := s.db.PreviousMarketDaily(); ok {
 			prev = d.Amount
 		}
 	}
 	liq := snap.Liquidity
+	breadth := snap.Breadth
+	universe := snap.Universe
+	if scope != nil {
+		filtered := scopeStocks(snap.Stocks, scope)
+		breadth = computeBreadth(filtered)
+		liq = Liquidity{Amount: sumAmount(filtered)}
+		universe = len(filtered)
+	}
 	liq.PrevAmount = prev
 	if prev > 0 {
 		liq.Ratio = (liq.Amount/prev - 1) * 100
 	}
-	temp := computeTemperature(snap.Breadth, indexes, liq)
+	temp := computeTemperature(breadth, indexes, liq)
 	expected := snap.Expected
+	if scope != nil {
+		expected = universe
+		if expected <= 0 {
+			expected = 1
+		}
+	}
 	if expected <= 0 {
 		expected = expectedUniverse
 	}
 	completeness := 0.0
 	if expected > 0 {
-		completeness = float64(snap.Universe) / float64(expected) * 100
+		completeness = float64(universe) / float64(expected) * 100
 	}
 	if completeness > 100 {
 		completeness = 100
@@ -545,16 +597,16 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 		AsOf: snap.AsOf.Format("2006-01-02 15:04:05"), SnapshotID: snapshotID(snap), Source: snap.Source,
 		SourceHealth: "ok", LatencyMS: snap.LatencyMS,
 		Session: s.sessionAt(now), FreshnessSec: freshnessSeconds(snap.AsOf, now), RulesVersion: RulesVersion,
-		Universe: snap.Universe, Expected: expected,
+		Universe: universe, Expected: expected,
 		Completeness: math.Round(completeness*10) / 10,
 		Cached:       time.Since(snap.AsOf) < snapshotTTL,
 		Stale:        snap.Stale || indexStale,
-		Indexes:      indexes, Breadth: snap.Breadth, Liquidity: liq, Temperature: temp,
+		Indexes:      indexes, Breadth: breadth, Liquidity: liq, Temperature: temp,
 	}
 	if o.Stale || snap.Source != SourceID || o.Completeness < 98 {
 		o.SourceHealth = "degraded"
 	}
-	if s.db != nil && snap.Universe > 0 && snap.Liquidity.Amount > 0 && marketDay(time.Now()) {
+	if scope == nil && s.db != nil && snap.Universe > 0 && snap.Liquidity.Amount > 0 && marketDay(time.Now()) {
 		_ = s.db.SaveMarketDaily(store.MarketDailyStat{
 			Date: time.Now().Format("2006-01-02"), Up: snap.Breadth.Up, Down: snap.Breadth.Down,
 			Flat: snap.Breadth.Flat, LimitUp: snap.Breadth.LimitUp, LimitDown: snap.Breadth.LimitDown,
@@ -613,10 +665,14 @@ func (s *Service) sessionAt(t time.Time) string {
 }
 
 // Leaders 从同一快照派生领涨、领跌与成交额榜，避免驾驶舱多次抓取外部榜单。
-func (s *Service) Leaders(ctx context.Context, n int) (map[string][]Stock, error) {
+func (s *Service) Leaders(ctx context.Context, n int, scopes ...*eligibility.Scope) (map[string][]Stock, error) {
 	snap, err := s.Snapshot(ctx)
 	if err != nil {
 		return nil, err
+	}
+	var scope *eligibility.Scope
+	if len(scopes) > 0 {
+		scope = scopes[0]
 	}
 	if n <= 0 {
 		n = 5
@@ -624,6 +680,9 @@ func (s *Service) Leaders(ctx context.Context, n int) (map[string][]Stock, error
 	base := make([]Stock, 0, len(snap.Stocks))
 	for _, st := range snap.Stocks {
 		if st.IsHalt || st.Price <= 0 || st.IsNew {
+			continue
+		}
+		if scope != nil && !scope.AllowsStock(st.Code, st.Name) {
 			continue
 		}
 		base = append(base, st)
@@ -720,27 +779,61 @@ func computeTemperature(b Breadth, indexes []IndexQuote, liq Liquidity) Temperat
 	return Temperature{Score: scoreInt, Label: label}
 }
 
-func (s *Service) rankRows(ctx context.Context, tab string) ([]Stock, time.Time, bool, error) {
+func (s *Service) rankRows(ctx context.Context, tab string, scope *eligibility.Scope, need int) ([]Stock, time.Time, bool, error) {
 	tab = normalizeTab(tab)
 	ttl := rankTTL
 	if tab == "hot" {
 		ttl = hotTTL
 	}
+	if need <= 0 {
+		need = 100
+	}
+	cacheKey := tab
+	if scope != nil {
+		cacheKey = tab + "|" + scope.Version + "|" + strconv.Itoa(need)
+	}
 	s.rankMu.Lock()
 	defer s.rankMu.Unlock()
-	if c, ok := s.ranks[tab]; ok && time.Since(c.at) < ttl {
+	if c, ok := s.ranks[cacheKey]; ok && time.Since(c.at) < ttl {
 		return c.rows, c.at, c.stale, nil
 	}
 	var rows []Stock
 	var err error
 	if tab == "hot" {
-		rows, err = s.fetchHot(ctx)
+		if scope != nil {
+			// 热点榜先取全市场快照再按资格过滤，避免“先取 TOP100 再删行”导致不足。
+			var snap *Snapshot
+			snap, err = s.Snapshot(ctx)
+			if err == nil {
+				rows = scopeStocks(snap.Stocks, scope)
+				sort.Slice(rows, func(i, j int) bool { return rows[i].HeatScore > rows[j].HeatScore })
+				if len(rows) > 100 {
+					rows = rows[:100]
+				}
+			}
+		} else {
+			rows, err = s.fetchHot(ctx)
+		}
 	} else {
 		fid, po := rankQuery(tab)
-		var p Page
-		p, err = s.src.List(ctx, universeFS, fid, po, 1, 100)
-		if err == nil {
-			rows = PrepareStocks(p.Rows)
+		maxPages := 1
+		if scope != nil {
+			maxPages = 6
+		}
+		for page := 1; page <= maxPages; page++ {
+			var p Page
+			p, err = s.src.List(ctx, universeFS, fid, po, page, 100)
+			if err != nil {
+				break
+			}
+			pageRows := PrepareStocks(p.Rows)
+			if scope != nil {
+				pageRows = scopeStocks(pageRows, scope)
+			}
+			rows = append(rows, pageRows...)
+			if scope == nil || len(rows) >= need || len(p.Rows) < 100 {
+				break
+			}
 		}
 	}
 	if err != nil {
@@ -748,13 +841,33 @@ func (s *Service) rankRows(ctx context.Context, tab string) ([]Stock, time.Time,
 		snap, serr := s.Snapshot(ctx)
 		if serr == nil {
 			rows = fallbackRank(snap.Stocks, tab)
-			s.ranks[tab] = rankCache{at: time.Now(), rows: rows, stale: true, err: err.Error()}
+			if scope != nil {
+				rows = scopeStocks(rows, scope)
+			}
+			s.ranks[cacheKey] = rankCache{at: time.Now(), rows: rows, stale: true, err: err.Error()}
 			return rows, time.Now(), true, nil
 		}
 		return nil, time.Time{}, true, err
 	}
-	s.ranks[tab] = rankCache{at: time.Now(), rows: rows, total: len(rows)}
+	if len(rows) > need {
+		rows = rows[:need]
+	}
+	s.ranks[cacheKey] = rankCache{at: time.Now(), rows: rows, total: len(rows)}
 	return rows, time.Now(), false, nil
+}
+
+// scopeStocks 是行情侧的资格过滤：不可交易板块和未签署风险确认的 ST 不进入榜单与搜索。
+func scopeStocks(in []Stock, scope *eligibility.Scope) []Stock {
+	if scope == nil {
+		return in
+	}
+	out := make([]Stock, 0, len(in))
+	for _, st := range in {
+		if scope.AllowsStock(st.Code, st.Name) {
+			out = append(out, st)
+		}
+	}
+	return out
 }
 
 func normalizeTab(tab string) string {
@@ -882,7 +995,7 @@ func (s *Service) Rank(ctx context.Context, f RankFilter) (RankResult, error) {
 		res.Rows = pageRows(rows, f.Page, f.Size)
 		return res, nil
 	}
-	rows, at, stale, err := s.rankRows(ctx, f.Tab)
+	rows, at, stale, err := s.rankRows(ctx, f.Tab, f.Scope, f.Page*f.Size)
 	if err != nil {
 		return res, err
 	}
@@ -924,6 +1037,9 @@ func filterStocks(in []Stock, f RankFilter) []Stock {
 		codeSet[strings.ToLower(strings.TrimSpace(c))] = true
 	}
 	for _, st := range in {
+		if f.Scope != nil && !f.Scope.AllowsStock(st.Code, st.Name) {
+			continue
+		}
 		if f.SectorCode != "" {
 			if len(codeSet) == 0 || !codeSet[strings.ToLower(st.Code)] {
 				continue
@@ -1032,14 +1148,18 @@ func sortStocks(rows []Stock, field, order string) {
 }
 
 // Sectors 返回行业/概念板块，失败时用全市场快照聚合兜底。
-func (s *Service) Sectors(ctx context.Context, kind string) ([]Sector, bool, time.Time, error) {
+func (s *Service) Sectors(ctx context.Context, kind string, scopes ...*eligibility.Scope) ([]Sector, bool, time.Time, error) {
 	if kind != "concept" {
 		kind = "industry"
+	}
+	var scope *eligibility.Scope
+	if len(scopes) > 0 {
+		scope = scopes[0]
 	}
 	s.sectorMu.Lock()
 	defer s.sectorMu.Unlock()
 	if c, ok := s.sectors[kind]; ok && time.Since(c.at) < sectorTTL {
-		return c.rows, c.stale, c.at, nil
+		return sanitizeSectorLeaders(c.rows, scope), c.stale, c.at, nil
 	}
 	rows, err := s.src.Sectors(ctx, kind)
 	var at = time.Now()
@@ -1054,7 +1174,25 @@ func (s *Service) Sectors(ctx context.Context, kind string) ([]Sector, bool, tim
 		stale = true
 	}
 	s.sectors[kind] = sectorCache{at: at, rows: rows, stale: stale, err: errString(err)}
-	return rows, stale, at, nil
+	return sanitizeSectorLeaders(rows, scope), stale, at, nil
+}
+
+// sanitizeSectorLeaders 不泄露不可交易龙头：板块整体保留为市场背景，但龙头姓名与代码清空。
+func sanitizeSectorLeaders(rows []Sector, scope *eligibility.Scope) []Sector {
+	if scope == nil {
+		return rows
+	}
+	out := make([]Sector, len(rows))
+	copy(out, rows)
+	for i := range out {
+		if out[i].LeaderCode != "" && !scope.AllowsStock(out[i].LeaderCode, out[i].Leader) {
+			out[i].Leader, out[i].LeaderCode, out[i].LeaderPct = "", "", 0
+		}
+		if out[i].SecondCode != "" && !scope.AllowsStock(out[i].SecondCode, out[i].SecondLeader) {
+			out[i].SecondLeader, out[i].SecondCode = "", ""
+		}
+	}
+	return out
 }
 
 func errString(err error) string {
@@ -1120,10 +1258,14 @@ func addSectorStock(m map[string]*Sector, name string, st Stock, kind string) {
 }
 
 // Radar 返回四类规则评分榜。
-func (s *Service) Radar(ctx context.Context, kind string, limit int) ([]RadarItem, bool, error) {
+func (s *Service) Radar(ctx context.Context, kind string, limit int, scopes ...*eligibility.Scope) ([]RadarItem, bool, error) {
 	snap, err := s.Snapshot(ctx)
 	if err != nil {
 		return nil, true, err
+	}
+	var scope *eligibility.Scope
+	if len(scopes) > 0 {
+		scope = scopes[0]
 	}
 	if limit <= 0 {
 		limit = 20
@@ -1137,6 +1279,9 @@ func (s *Service) Radar(ctx context.Context, kind string, limit int) ([]RadarIte
 			continue
 		}
 		if kind != "risk" && st.IsST {
+			continue
+		}
+		if scope != nil && !scope.AllowsStock(st.Code, st.Name) {
 			continue
 		}
 		rows = append(rows, st)
@@ -1174,7 +1319,7 @@ func (s *Service) Radar(ctx context.Context, kind string, limit int) ([]RadarIte
 	return out, snap.Stale, nil
 }
 
-func (s *Service) Stock(ctx context.Context, code string) (StockDetail, bool, error) {
+func (s *Service) Stock(ctx context.Context, code string, scopes ...*eligibility.Scope) (StockDetail, bool, error) {
 	code = strings.ToLower(strings.TrimSpace(code))
 	if !strings.Contains(code, ".") && len(code) == 6 {
 		// 前端一般传带市场前缀；纯 6 位时按前缀推断。
@@ -1188,9 +1333,21 @@ func (s *Service) Stock(ctx context.Context, code string) (StockDetail, bool, er
 	if !ok {
 		return StockDetail{}, false, nil
 	}
+	var scope *eligibility.Scope
+	if len(scopes) > 0 {
+		scope = scopes[0]
+	}
+	tradeable := !st.IsHalt && st.Price > 0
+	if scope != nil && !scope.AllowsStock(st.Code, st.Name) {
+		// 已持仓但资格失效的标的仍允许查询详情，用于持仓页“仅可卖出”，但不允许交易。
+		if !scope.SellOnly[st.Code] {
+			return StockDetail{}, false, nil
+		}
+		tradeable = false
+	}
 	return StockDetail{
 		Stock: *st, ScoreDetails: ScoreDetails(*st),
-		Tradeable: !st.IsHalt && st.Price > 0,
+		Tradeable: tradeable,
 	}, true, nil
 }
 

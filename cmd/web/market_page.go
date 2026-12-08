@@ -230,10 +230,10 @@ const marketHTML = `
               <option value="">全部市场</option>
               <option value="sh">沪市</option>
               <option value="sz">深市</option>
-              <option value="main">主板</option>
-              <option value="gem">创业板</option>
-              <option value="star">科创板</option>
-              <option value="bse">北交所</option>
+              <option value="main" data-board-scope="main">主板</option>
+              <option value="gem" data-board-scope="gem">创业板</option>
+              <option value="star" data-board-scope="star">科创板</option>
+              <option value="bse" data-board-scope="bse">北交所</option>
             </select>
             <label><input type="checkbox" id="mktExST" checked onchange="marketFilterChange()">排除 ST</label>
             <label><input type="checkbox" id="mktExNew" checked onchange="marketFilterChange()">排除新股</label>
@@ -379,6 +379,7 @@ function mktSaveFilters(){
 }
 function marketEnter(){
   mktLoadFilters();
+  if(typeof applyEligibilityToUI === 'function') applyEligibilityToUI();
   var stagger = mktTick++ % 2;
   marketResetCountdown();
   setTimeout(function(){ marketLoadOverview(); }, stagger * 120);

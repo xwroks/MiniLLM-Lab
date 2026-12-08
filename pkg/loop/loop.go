@@ -10,6 +10,7 @@ import (
 
 	"aiguling/pkg/ai"
 	"aiguling/pkg/config"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/llm"
 	"aiguling/pkg/llmagent"
@@ -47,6 +48,8 @@ type Loop struct {
 
 	mode           string // manual / advise / auto
 	uid            int64
+	scopeMu        sync.RWMutex
+	scope          *eligibility.Scope
 	marketState    string
 	lastDecisions  []model.Decision
 	lastTrades     []model.Trade
@@ -67,6 +70,23 @@ func New(cfg config.Config, gw *gateway.Gateway, acct *model.Account, st store.S
 		notify:  notify.New(cfg.Notify), news: p.news, prov: p,
 		gate: risk.New(cfg.EffectiveGame()), mode: "manual",
 	}
+}
+
+// SetEligibilityScope 把用户资格快照下发到 LLM 候选池与风控闸门。
+// 所有交易入口（手动、挂单、AI 建议采纳、自动执行）都依赖此唯一闸门。
+func (l *Loop) SetEligibilityScope(s *eligibility.Scope) {
+	l.scopeMu.Lock()
+	l.scope = s
+	l.scopeMu.Unlock()
+	l.gate.SetEligibilityScope(s)
+	l.prov.SetEligibilityScope(s)
+}
+
+// EligibilityScope 返回当前用户资格快照。
+func (l *Loop) EligibilityScope() *eligibility.Scope {
+	l.scopeMu.RLock()
+	defer l.scopeMu.RUnlock()
+	return l.scope
 }
 
 // RefreshPrices 用最新行情刷新持仓现价/市值/盈亏，并返回账户快照。
@@ -295,7 +315,7 @@ func (l *Loop) llmDecisions(ctx context.Context, quotes map[string]model.Stock, 
 	}
 	out, err := l.agent.Run(ctx, llmagent.Input{
 		UserID: l.uid, Acct: l.acct, Cfg: l.cfg, Mode: l.mode, PlanMode: planMode, History: history,
-		PriorPlan: priorPlan,
+		PriorPlan: priorPlan, Scope: l.EligibilityScope(),
 	})
 	latency := time.Since(start).Milliseconds()
 	if err != nil {

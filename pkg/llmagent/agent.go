@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"aiguling/pkg/config"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/llm"
 	"aiguling/pkg/model"
 	"aiguling/pkg/webinfo"
@@ -37,6 +38,7 @@ type Input struct {
 	PlanMode  bool   // true=盘前计划，面向下一交易日
 	History   []model.DecisionLog
 	PriorPlan []model.Decision // 上一轮盘前分析计划，作为开盘决策的思考条件
+	Scope     *eligibility.Scope
 }
 
 // Output 决策输出
@@ -162,7 +164,7 @@ func (a *Agent) systemPrompt() string {
 你的任务：基于给定的真实行情、技术指标、持仓、以及通过工具检索到的互联网实时信息，自主做出买卖决策。
 
 硬性规则（必须遵守）：
-1. 只能交易候选池内的股票，代码必须是 sh/sz 开头的6位标准代码。
+1. 只能交易候选池内的股票，代码必须是 sh/sz 开头的6位标准代码；候选池已按当前账号交易资格过滤。持仓中标记“[仅可卖出]”的标的只能卖出，禁止买入或加仓。
 2. 买入股数必须是100的整数倍；不得超出可用现金（含佣金与过户费）。
 3. 持仓数量必须在 ` + itoa(a.cfg.EffectiveGame().MinPositions) + `~` + itoa(a.cfg.EffectiveGame().MaxPositions) + ` 支之间；常规卖出不得使持仓低于下限（止损/清仓例外）。
 4. 单只股票市值不得超过总资产的 ` + pct(a.cfg.EffectiveGame().MaxSingleWeight) + `。
@@ -220,8 +222,12 @@ func (a *Agent) contextText(in Input) string {
 	if len(in.Acct.Positions) > 0 {
 		b.WriteString("【持仓】\n")
 		for _, p := range in.Acct.Positions {
-			fmt.Fprintf(&b, "- %s %s：%d股 成本%.2f 现价%.2f 浮盈%.2f%% 买入日%s\n",
-				p.Code, p.Name, p.Shares, p.AvgCost, p.CurrentPrice, p.ProfitPct*100, p.BuyDate)
+			tag := ""
+			if in.Scope != nil && !in.Scope.AllowsStock(p.Code, p.Name) {
+				tag = " [仅可卖出：当前资格不可买入]"
+			}
+			fmt.Fprintf(&b, "- %s %s：%d股 成本%.2f 现价%.2f 浮盈%.2f%% 买入日%s%s\n",
+				p.Code, p.Name, p.Shares, p.AvgCost, p.CurrentPrice, p.ProfitPct*100, p.BuyDate, tag)
 		}
 	}
 	// 市场

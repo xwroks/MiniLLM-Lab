@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"aiguling/pkg/config"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/model"
 )
 
@@ -120,5 +121,32 @@ func TestFilterUsesSellProceedsForBuy(t *testing.T) {
 		if buy == nil || buy.Shares != 400 {
 			t.Fatalf("%s: buy should use sell proceeds and keep 400 shares, got %+v", name, buy)
 		}
+	}
+}
+
+func TestEligibilityGateBlocksBuyAndAllowsSellOnly(t *testing.T) {
+	g := New(config.GameConfig{MinPositions: 1, MaxPositions: 10, MaxSingleWeight: 1})
+	g.SetEligibilityScope(&eligibility.Scope{
+		Boards:   map[eligibility.Board]bool{eligibility.BoardMain: true},
+		SellOnly: map[string]bool{"sz300750": true},
+	})
+	acct := &model.Account{
+		Cash: 100000,
+		Positions: []model.Position{
+			{Code: "sz300750", Name: "宁德时代", Shares: 100, AvgCost: 10, CurrentPrice: 10},
+		},
+	}
+	q := map[string]model.Stock{
+		"sz300750": {Code: "sz300750", Name: "宁德时代", Price: 10},
+		"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 10},
+	}
+	if _, msg := g.Check(acct, q, model.Decision{Code: "sz300750", Action: "buy", Shares: 100}, nil); msg == "" {
+		t.Fatal("GEM buy should be blocked by eligibility")
+	}
+	if _, msg := g.Check(acct, q, model.Decision{Code: "sz300750", Action: "sell", Shares: 100}, nil); msg != "" {
+		t.Fatal("sell-only holding should be allowed to sell")
+	}
+	if n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "buy", Shares: 100}, nil); msg != "" || n != 100 {
+		t.Fatalf("main buy should pass: n=%d msg=%s", n, msg)
 	}
 }

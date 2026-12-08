@@ -7,6 +7,7 @@ import (
 	"aiguling/pkg/autopilot"
 	"aiguling/pkg/backtest"
 	"aiguling/pkg/config"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/engine"
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/loop"
@@ -34,7 +35,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.13.1"
+const appVersion = "4.14.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -76,6 +77,7 @@ type app struct {
 	adviceSvc   *advice.Service
 	lastAdvice  map[int64]time.Time // 每用户上次建议生成时间
 	market      *marketboard.Service
+	elig        *eligibility.Service
 
 	// 以下为「每请求」视图，由 authGuard 按当前登录用户填充
 	uid      int64
@@ -85,6 +87,8 @@ type app struct {
 	acct     *model.Account
 	cache    *gateway.Gateway
 	trades   []model.Trade
+	user     *model.User
+	scope    *eligibility.Scope
 }
 
 func main() {
@@ -215,6 +219,7 @@ func main() {
 		autopilot:   autopilot.New(db), adviceSvc: advice.New(db),
 		lastAdvice: map[int64]time.Time{},
 		market:     marketboard.NewService(db),
+		elig:       eligibility.NewService(db),
 	}
 	a.market.Start(ctx)
 
@@ -263,6 +268,7 @@ func main() {
 		"/api/me/mandate", "/api/me/autopilot", "/api/me/autopilot/runs", "/api/rank",
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
 		"/api/trade/preview", "/api/me/tasks",
+		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -281,6 +287,7 @@ func main() {
 	adminMux.HandleFunc("/api/admin/logout", a.handleAdminLogout)
 	adminMux.HandleFunc("/api/admin/v46/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminV46)))
 	adminMux.HandleFunc("/api/admin/sources/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminSources)))
+	adminMux.HandleFunc("/api/admin/eligibility/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminEligibility)))
 
 	// 管理 API：新路径使用管理令牌；旧路径暂留作兼容，但同样只接受管理令牌。
 	for _, p := range []string{
@@ -795,6 +802,7 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 		c := *a
 		c.uid = uid
 		c.username = u.Username
+		c.user = u
 		c.mu = a.userLock(uid)
 		// 行情网关是全局共享对象，管理端状态页也要用；但管理端不创建游戏引擎/账户。
 		c.cache = a.mgr.Gateway()
@@ -803,8 +811,19 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 			c.store = a.db.User(uid)
 			c.acct = c.l.Account()
 			c.trades, _ = c.store.LoadTrades()
+			c.scope, err = a.elig.Resolve(uid, u, c.acct, c.trades)
+			if err != nil {
+				log.Printf("[资格] 用户%d 解析失败: %v", uid, err)
+				w.WriteHeader(http.StatusServiceUnavailable)
+				writeJSON(w, map[string]any{"error": "交易资格服务暂不可用，请稍后重试", "code": "eligibility_unavailable"})
+				return
+			}
+			c.l.SetEligibilityScope(c.scope)
 		}
 		ctx := context.WithValue(r.Context(), ctxKeyApp{}, &c)
+		if !adminOnly && c.scope != nil {
+			ctx = eligibility.WithScope(ctx, c.scope)
+		}
 		next.ServeHTTP(w, r.WithContext(ctx))
 	}
 }
@@ -912,6 +931,12 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleMe
 	case "/api/me/tasks":
 		return a.handleMeTasks
+	case "/api/me/eligibility":
+		return a.handleMeEligibility
+	case "/api/me/eligibility/apply":
+		return a.handleMeEligibilityApply
+	case "/api/me/eligibility/quiz":
+		return a.handleMeEligibilityQuiz
 	case "/api/me/llm":
 		return a.handleMeLLM
 	case "/api/me/mode":
@@ -1244,6 +1269,14 @@ func (a *app) handleIndexes(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "指数获取失败: " + err.Error()})
 		return
 	}
+	if a.scope != nil {
+		for code, q := range quotes {
+			name, _ := q["name"].(string)
+			if board := eligibility.IndexBoard(name, code); board != eligibility.BoardUnknown && !a.scope.AllowsBoard(board) {
+				delete(quotes, code)
+			}
+		}
+	}
 	writeJSON(w, quotes)
 }
 
@@ -1267,6 +1300,19 @@ func (a *app) handleWatchlist(w http.ResponseWriter, r *http.Request) {
 		if req.Action != "add" && req.Action != "remove" {
 			writeJSON(w, map[string]any{"error": "action 必须为 add 或 remove"})
 			return
+		}
+		if req.Action == "add" && a.scope != nil {
+			name := config.DefaultNames[code]
+			if qs, err := a.cache.GetQuotes([]string{code}); err == nil {
+				if q, ok := qs[code]; ok && q.Name != "" {
+					name = q.Name
+				}
+			}
+			if !a.scope.AllowsStock(code, name) {
+				w.WriteHeader(http.StatusForbidden)
+				writeJSON(w, map[string]any{"error": "该标的当前不可见：未开通对应板块资格", "code": "eligibility_denied"})
+				return
+			}
 		}
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -1354,6 +1400,12 @@ func (a *app) watchlistDetail(uid int64) []map[string]any {
 		q, ok := quotes[c]
 		if !ok {
 			q = map[string]any{"name": config.DefaultNames[c], "code": c}
+		}
+		if a.scope != nil {
+			name, _ := q["name"].(string)
+			if !a.scope.AllowsStock(c, name) {
+				continue
+			}
 		}
 		out = append(out, q)
 	}
@@ -1577,6 +1629,27 @@ func estimateBuyFrozen(price float64, shares int) float64 {
 
 // reserveOrder 校验可用现金/可卖股份，并写入冻结字段；调用方必须持有 a.mu。
 func (a *app) reserveOrder(o *model.PendingOrder) error {
+	// 挂单是交易入口：下单前必须通过资格闸门，不能等成交时才校验。
+	if a.scope != nil {
+		name := ""
+		held := false
+		for _, p := range a.acct.Positions {
+			if p.Code == o.Code {
+				name, held = p.Name, true
+				break
+			}
+		}
+		if name == "" {
+			if qs, err := a.cache.GetQuotes([]string{o.Code}); err == nil {
+				if q, ok := qs[o.Code]; ok {
+					name = q.Name
+				}
+			}
+		}
+		if r := a.scope.Check(o.Code, name, o.Side, held); r != nil {
+			return fmt.Errorf("%s", r.Message)
+		}
+	}
 	frozenCash, frozenShares := a.frozenOrderTotals()
 	if o.Side == "buy" {
 		need := estimateBuyFrozen(o.LimitPrice, o.Shares)
@@ -1883,8 +1956,11 @@ func normalizeCode(code string) string {
 	if strings.HasPrefix(code, "sh") || strings.HasPrefix(code, "sz") || strings.HasPrefix(code, "bj") {
 		return code
 	}
-	if strings.HasPrefix(code, "6") || strings.HasPrefix(code, "9") {
+	if strings.HasPrefix(code, "6") {
 		return "sh" + code
+	}
+	if strings.HasPrefix(code, "9") {
+		return "bj" + code
 	}
 	return "sz" + code
 }
@@ -2265,6 +2341,9 @@ func (a *app) handleSectors(w http.ResponseWriter, r *http.Request) {
 	for _, c := range codes {
 		q, ok := quotes[c]
 		if !ok {
+			continue
+		}
+		if a.scope != nil && !a.scope.AllowsStock(c, q.Name) {
 			continue
 		}
 		sec := sectorOf(c)

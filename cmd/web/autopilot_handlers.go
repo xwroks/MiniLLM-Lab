@@ -130,8 +130,23 @@ func (a *app) handleAdvice(w http.ResponseWriter, r *http.Request) {
 		if limit <= 0 || limit > 200 {
 			limit = 50
 		}
+		advices := a.db.LoadAdvice(a.uid, status, limit)
+		if a.scope != nil {
+			for i := range advices {
+				held := false
+				for _, p := range a.acct.Positions {
+					if p.Code == advices[i].Code {
+						held = true
+						break
+					}
+				}
+				if a.scope.Check(advices[i].Code, advices[i].Name, advices[i].Action, held) != nil {
+					advices[i].Eligibility = "historical_only"
+				}
+			}
+		}
 		writeJSON(w, map[string]any{
-			"advices": a.db.LoadAdvice(a.uid, status, limit),
+			"advices": advices,
 			"stats":   a.adviceSvc.Stats(a.uid),
 		})
 		return
@@ -157,6 +172,20 @@ func (a *app) handleAdvice(w http.ResponseWriter, r *http.Request) {
 	if adv.Status != "pending" {
 		writeJSON(w, map[string]any{"error": "该建议已处理", "code": "not_pending"})
 		return
+	}
+	if a.scope != nil {
+		held := false
+		for _, p := range a.acct.Positions {
+			if p.Code == adv.Code {
+				held = true
+				break
+			}
+		}
+		if r := a.scope.Check(adv.Code, adv.Name, adv.Action, held); r != nil {
+			w.WriteHeader(http.StatusForbidden)
+			writeJSON(w, map[string]any{"error": r.Message, "code": r.Code, "capability": r.Capability, "stock": r.Stock})
+			return
+		}
 	}
 	switch req.Action {
 	case "reject":

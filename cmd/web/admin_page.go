@@ -264,6 +264,7 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
     <div class="nav" data-view="users" onclick="showView('users')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.4-3.6 2.6-5.6 5.5-5.6s5.1 2 5.5 5.6"/><path d="M16.5 5.4a2.8 2.8 0 0 1 0 5.2"/><path d="M17.5 14.4c2.1.5 3.4 2.4 3.7 5.1"/></svg></span>用户管理</div>
     <div class="nav" data-view="market" onclick="showView('market')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/></svg></span>市场数据</div>
     <div class="nav" data-view="sources" onclick="showView('sources')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="3.5"/><path d="M4.5 5.5v6c0 1.9 3.4 3.5 7.5 3.5s7.5-1.6 7.5-3.5v-6"/><path d="M4.5 11.5v6c0 1.9 3.4 3.5 7.5 3.5s7.5-1.6 7.5-3.5v-6"/></svg></span>数据与来源</div>
+    <div class="nav" data-view="eligibility" onclick="showView('eligibility')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>交易资格</div>
     <div class="nav" data-view="trading" onclick="showView('trading')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h7"/><path d="M17 12l3 3-3 3"/></svg></span>交易与资金</div>
     <div class="nav" data-view="ai" onclick="showView('ai')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6"/><path d="M12 3v4"/></svg></span>AI 决策</div>
     <div class="nav" data-view="rankings" onclick="showView('rankings')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21V10M16 21V4M4 21h16"/><path d="M8 14h4"/></svg></span>榜单与公平</div>
@@ -322,6 +323,15 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
         <div class="table-wrap"><table><thead><tr><th>用户</th><th>状态</th><th>风险</th><th>AI 模式</th><th>总资产</th><th>现金 / 持仓</th><th>最近登录</th><th>操作</th></tr></thead><tbody id="userRows"><tr><td colspan="8" class="empty">加载中…</td></tr></tbody></table></div>
         <div class="user-pager" id="userPager"></div>
       </div>
+    </section>
+
+    <section class="view" id="view-eligibility">
+      <div class="v46-tabs" id="eligTabs">
+        <button class="v46-tab on" data-tab="policy" onclick="eligTab('policy',this)">策略门槛</button>
+        <button class="v46-tab" data-tab="users" onclick="eligTab('users',this)">用户授权</button>
+        <button class="v46-tab" data-tab="events" onclick="eligTab('events',this)">资格审计</button>
+      </div>
+      <div id="eligPanel"><div class="empty">加载中…</div></div>
     </section>
 
     <section class="view" id="view-sources">
@@ -546,7 +556,7 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 
 <script>
 var state={users:[], view:'overview', userPage:1, userPageSize:10, editing:null, detail:null, editAvatar:'a1', scroll:{}, auditPage:1, auditPageSize:50, auditTotal:0, auditActions:[], auditAction:''};
-var VIEWS=['overview','users','market','sources','trading','ai','rankings','operations','audit','system'];
+var VIEWS=['overview','users','market','sources','eligibility','trading','ai','rankings','operations','audit','system'];
 var UI_STATE_KEY='agl_admin_ui_v1';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 function readUiState(){try{var s=JSON.parse(sessionStorage.getItem(UI_STATE_KEY)||'{}');return s&&typeof s==='object'?s:{}}catch(e){return{}}}
@@ -576,9 +586,9 @@ async function api(path,opts){opts=opts||{};opts.credentials='same-origin';opts.
 function setMsg(id,text,err){var el=$(id);if(!el)return;el.innerText=text||'';el.style.color=err?'#ff9ba5':'#72e8c4'}
 async function doLogin(){var u=$('loginUser').value.trim(),p=$('loginPass').value;if(!u||!p){setMsg('loginMsg','请输入管理员账号和密码',true);return}var b=$('loginBtn');b.disabled=true;b.innerText='验证中…';try{var r=await api('/api/admin/login',{method:'POST',body:{username:u,password:p}});$('loginMsg').innerText='';$('loginPane').classList.add('hidden');$('consolePane').classList.remove('hidden');await bootConsole()}catch(e){setMsg('loginMsg',e.message,true)}finally{b.disabled=false;b.innerText='登录管理端'}}
 function logout(reload){fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'}).catch(function(){});try{sessionStorage.removeItem(UI_STATE_KEY)}catch(e){}$('consolePane').classList.add('hidden');$('loginPane').classList.remove('hidden');if(reload!==false){$('loginMsg').innerText='已退出管理端'}}
-function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');v46SetUrl(v,activeTab?activeTab.getAttribute('data-tab'):'');document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','系统状态、游戏指标、AI 模式与最近管理动作。'],users:['用户管理','筛选、编辑账号资料、重置密码与查看资产/交易明细。'],market:['市场数据','全市场驾驶舱、核心池与数据质量、口径和同步任务的数据裁判台。'],sources:['数据与来源','财经数据来源注册、发布、授权、配额、健康与同步；行情口径平台统一，用户不可切换。'],trading:['交易与资金','成交、挂单、资金流水与持仓集中度的交易裁判台。'],ai:['AI 决策','三种模式、自主运行锁、决策日志与模型调用轨迹。'],rankings:['榜单与公平','15:05 榜单结算、异常收益与历史结算日。'],operations:['结算与同步','手动触发榜单结算、行情同步和备份。'],audit:['审计中心','检索管理操作、结算同步与用户变更的完整记录。'],system:['系统与配置','运行总览、配置热更新、版本与诊断、告警和会话安全。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}}
+function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');v46SetUrl(v,activeTab?activeTab.getAttribute('data-tab'):'');document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','系统状态、游戏指标、AI 模式与最近管理动作。'],users:['用户管理','筛选、编辑账号资料、重置密码与查看资产/交易明细。'],market:['市场数据','全市场驾驶舱、核心池与数据质量、口径和同步任务的数据裁判台。'],sources:['数据与来源','财经数据来源注册、发布、授权、配额、健康与同步；行情口径平台统一，用户不可切换。'],eligibility:['交易资格','板块准入策略、用户授予/撤销、有效期与审计流水；未具备资格的标的不会进入行情、AI 与交易入口。'],trading:['交易与资金','成交、挂单、资金流水与持仓集中度的交易裁判台。'],ai:['AI 决策','三种模式、自主运行锁、决策日志与模型调用轨迹。'],rankings:['榜单与公平','15:05 榜单结算、异常收益与历史结算日。'],operations:['结算与同步','手动触发榜单结算、行情同步和备份。'],audit:['审计中心','检索管理操作、结算同步与用户变更的完整记录。'],system:['系统与配置','运行总览、配置热更新、版本与诊断、告警和会话安全。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}}
 async function bootConsole(){v46SetupTabs();var saved=readUiState();state.scroll=saved.scroll&&typeof saved.scroll==='object'?saved.scroll:{};applySavedUserPrefs(saved);state.auditPage=Math.max(1,parseInt(saved.auditPage,10)||1);var aps=parseInt(saved.auditPageSize,10);if(aps===20||aps===50||aps===100){state.auditPageSize=aps;if($('auditPageSize'))$('auditPageSize').value=String(aps)}if($('auditSearch')){$('auditSearch').value=saved.auditSearch||''}state.auditAction=saved.auditAction||'';try{await loadStats();await loadDashboard();await loadUsers();await loadAudit();await loadStatus();await loadConfig()}catch(e){toast(e.message,true)}var qs=new URLSearchParams(location.search),qv=qs.get('view');var v=VIEWS.indexOf(qv)>=0?qv:(VIEWS.indexOf(saved.view)>=0?saved.view:'overview');showView(v,true,true);restoreScroll(v);var wantTab=qs.get('tab');if(wantTab){var b=document.querySelector('#v46tabs-'+v+' .v46-tab[data-tab="'+wantTab+'"]');if(b)v46Tab(v,wantTab,b);else if(['market','sources','trading','ai','rankings','audit'].indexOf(v)>=0)refreshCurrent()}else if(['market','sources','trading','ai','rankings','audit'].indexOf(v)>=0)refreshCurrent()}
-function refreshCurrent(){if(state.view==='overview'){loadStats();loadDashboard();loadAudit();loadStatus()}else if(state.view==='users'){loadUsers()}else if(state.view==='market'){var mbtn=$('v46tabs-market')?$('v46tabs-market').querySelector('.v46-tab.on'):null;var mid=mbtn?mbtn.getAttribute('data-tab'):'cockpit';v46Tab('market',mid,mbtn)}else if(state.view==='sources'){var sbtn=$('v46tabs-sources')?$('v46tabs-sources').querySelector('.v46-tab.on'):null;var sid=sbtn?sbtn.getAttribute('data-tab'):'legacy';if(sid==='legacy'||!sid)srcLoadOverview();else v46Tab('sources',sid,sbtn)}else if(state.view==='trading'){loadTrading()}else if(state.view==='ai'){loadAI()}else if(state.view==='rankings'){loadRankings()}else if(state.view==='operations'){loadStatus()}else if(state.view==='audit'){loadAuditPage()}else if(state.view==='system'){var st=$('v46tabs-system')?$('v46tabs-system').querySelector('.v46-tab.on'):null;var stid=st?st.getAttribute('data-tab'):'legacy';if(stid==='config')sysCfgLoad();else if(stid==='versions')v46Tab('system','versions',st);else if(stid==='diagnostics')sysDiagRun();else if(stid==='security')v46Tab('system','security',st);else sysLoadOverview()}}
+function refreshCurrent(){if(state.view==='overview'){loadStats();loadDashboard();loadAudit();loadStatus()}else if(state.view==='users'){loadUsers()}else if(state.view==='market'){var mbtn=$('v46tabs-market')?$('v46tabs-market').querySelector('.v46-tab.on'):null;var mid=mbtn?mbtn.getAttribute('data-tab'):'cockpit';v46Tab('market',mid,mbtn)}else if(state.view==='sources'){var sbtn=$('v46tabs-sources')?$('v46tabs-sources').querySelector('.v46-tab.on'):null;var sid=sbtn?sbtn.getAttribute('data-tab'):'legacy';if(sid==='legacy'||!sid)srcLoadOverview();else v46Tab('sources',sid,sbtn)}else if(state.view==='eligibility'){eligTab(state.eligTab||'policy')}else if(state.view==='trading'){loadTrading()}else if(state.view==='ai'){loadAI()}else if(state.view==='rankings'){loadRankings()}else if(state.view==='operations'){loadStatus()}else if(state.view==='audit'){loadAuditPage()}else if(state.view==='system'){var st=$('v46tabs-system')?$('v46tabs-system').querySelector('.v46-tab.on'):null;var stid=st?st.getAttribute('data-tab'):'legacy';if(stid==='config')sysCfgLoad();else if(stid==='versions')v46Tab('system','versions',st);else if(stid==='diagnostics')sysDiagRun();else if(stid==='security')v46Tab('system','security',st);else sysLoadOverview()}}
 async function loadStats(){try{var s=await api('/api/admin/stats');$('kUsers').innerText=s.users==null?'--':s.users;$('kCalendar').innerText=s.calendar==null?'--':s.calendar;$('kActions').innerText=s.actions==null?'--':s.actions;var st=await api('/api/admin/status');$('kVersion').innerText='v'+(st.version||'--');var src=[];if(st.quote_source_tencent)src.push('腾讯');if(st.quote_source_sina)src.push('新浪');$('kQuote').innerText=src.length?('行情源：'+src.join(' + ')):'行情源未知'}catch(e){toast(e.message,true)}}
 function alertTag(l){return l==='danger'?'严重':(l==='warn'?'注意':(l==='ok'?'正常':'提示'))}
 function renderAlerts(id,alerts){var el=$(id);if(!el)return;var list=alerts||[];if(!list.length){el.innerHTML='<div class="empty">暂无告警</div>';return}el.innerHTML=list.map(function(a){var lv=a.level||'info';return '<div class="alert-item '+esc(lv)+'"><span class="tag">'+alertTag(lv)+'</span><div><b>'+esc(a.title||'')+'</b><span class="detail">'+esc(a.detail||'')+'</span></div></div>'}).join('')}
@@ -1478,6 +1488,76 @@ async function srcQualityPanel(panel){
   panel.innerHTML=body;
  }catch(e){v46Error(panel,e)}
 }
+async function eligTab(tab,btn){
+ state.eligTab=tab||'policy';
+ document.querySelectorAll('#eligTabs .v46-tab').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===state.eligTab)});
+ if(btn){btn.classList.add('on')}
+ var panel=$('eligPanel'); if(!panel)return;
+ if(state.eligTab==='policy')return eligPolicyPanel(panel);
+ if(state.eligTab==='users')return eligUsersPanel(panel);
+ return eligEventsPanel(panel);
+}
+async function eligPolicyPanel(panel){
+ panel.innerHTML='<div class="v46-empty">加载资格策略…</div>';
+ try{
+  var d=await api('/api/admin/eligibility/policy');var p=d.policy||{};var caps=p.experience_days||{};var assets=p.min_assets_20d||{};var quiz=p.require_quiz||{};
+  var rows=[{k:'board_gem',n:'创业板'},{k:'board_star',n:'科创板'},{k:'board_bse',n:'北交所'},{k:'st',n:'ST / *ST'}];
+  var form='<div class="src-form-grid">'+
+   '<label>策略版本<input class="input" id="eligVersion" value="'+esc(p.version||'')+'"></label>'+
+   '<label>默认有效期（天）<input class="input" id="eligValidDays" type="number" value="'+(p.default_valid_days||365)+'"></label>'+
+   '<label>口径<select class="input" id="eligPreset"><option value="game" '+(p.preset==='game'?'selected':'')+'>游戏默认</option><option value="strict" '+(p.preset==='strict'?'selected':'')+'>实盘参考</option></select></label></div>'+
+   '<div class="table-wrap"><table><thead><tr><th>板块</th><th>交易经验（天）</th><th>20 日日均资产（元）</th><th>需风险确认</th></tr></thead><tbody>'+
+   rows.map(function(x){return '<tr><td><b>'+x.n+'</b></td><td><input class="input" type="number" id="eligExp_'+x.k+'" value="'+(caps[x.k]||0)+'"></td><td><input class="input" type="number" id="eligAsset_'+x.k+'" value="'+(assets[x.k]||0)+'"></td><td><input class="ui-check" type="checkbox" id="eligQuiz_'+x.k+'" '+(quiz[x.k]?'checked':'')+'></td></tr>'}).join('')+
+   '</tbody></table></div><div class="src-row-actions" style="margin-top:12px"><button class="btn primary" onclick="eligSavePolicy()">保存策略</button><button class="btn" onclick="eligTab(\'policy\')">刷新</button></div>'+
+   '<p class="hint">主板默认开通、不可撤销；策略变更会记录审计流水，已授予资格不因当日资产波动自动撤销。</p>';
+  var impacts=d.items||[];
+  panel.innerHTML=v46Section('板块准入策略',form,'管理端可切换游戏默认/实盘参考口径；未知板块默认拒绝')+
+   v46Section('当前门槛摘要',v46Table(['板块','经验','20日日均','风险确认'],impacts,function(x){return '<tr><td>'+esc(x.label)+'</td><td class="mono">'+fmt(x.experience_days,0)+' 天</td><td class="mono">¥'+fmt(x.min_assets_20d,0)+'</td><td>'+(x.require_quiz?'<span class="src-pill warn">需要</span>':'<span class="src-pill">不需要</span>')+'</td></tr>'}),'');
+ }catch(e){v46Error(panel,e)}
+}
+async function eligSavePolicy(){
+ try{
+  var caps=['board_gem','board_star','board_bse','st'];var exp={},assets={},quiz={};
+  caps.forEach(function(k){exp[k]=parseInt($('eligExp_'+k).value,10)||0;assets[k]=parseFloat($('eligAsset_'+k).value)||0;quiz[k]=!!$('eligQuiz_'+k).checked});
+  var p={version:$('eligVersion').value.trim(),preset:$('eligPreset').value,experience_days:exp,min_assets_20d:assets,require_quiz:quiz,default_valid_days:parseInt($('eligValidDays').value,10)||365};
+  await api('/api/admin/eligibility/policy',{method:'POST',body:{policy:p,reason:'管理端调整资格策略'}});
+  toast('资格策略已保存');eligPolicyPanel($('eligPanel'));
+ }catch(e){toast(e.message,true)}
+}
+async function eligUsersPanel(panel){
+ panel.innerHTML='<div class="v46-empty">加载用户资格…</div>';
+ try{
+  var d=await api('/api/admin/eligibility/users?limit=200');var items=d.items||[];var c=d.counts||{};
+  var kpis='<div class="v46-kpis"><div class="v46-kpi"><span>已开通</span><b class="ok">'+(c.granted||0)+'</b></div><div class="v46-kpi"><span>可申请</span><b>'+(c.eligible||0)+'</b></div><div class="v46-kpi"><span>待风险确认</span><b>'+(c.quiz_required||0)+'</b></div><div class="v46-kpi"><span>未达标</span><b class="warn">'+(c.denied||0)+'</b></div><div class="v46-kpi"><span>受限用户</span><b class="warn">'+(c.restricted||0)+'</b></div></div>';
+  var rows=items.map(function(x){
+   var caps=x.capabilities||{};var labels=['board_gem','board_star','board_bse','st'];
+   var pills=labels.map(function(k){var v=caps[k]||{};var ok=v.allowed;return '<span class="src-pill '+(ok?'ok':'danger')+'">'+esc(v.label||k)+'</span>'}).join(' ');
+   return '<tr><td><b>'+esc(x.username)+'</b><div class="code">'+esc(x.nickname||'')+' · #'+x.user_id+'</div></td><td class="mono">¥'+fmt((x.current||{}).assets_20d,0)+'</td><td class="mono">'+fmt((x.current||{}).experience_days,0)+' 天</td><td>'+pills+'</td><td>'+(x.restricted?'<span class="src-pill warn">受限</span>':'<span class="src-pill ok">正常</span>')+'</td><td><button class="btn mini" onclick="eligGrant('+x.user_id+')">授予</button><button class="btn mini" onclick="eligRevoke('+x.user_id+')">撤销</button><button class="btn mini" onclick="eligEventsFor('+x.user_id+')">流水</button></td></tr>';
+  }).join('');
+  panel.innerHTML=kpis+v46Section('用户授权',rows?'<div class="table-wrap"><table><thead><tr><th>用户</th><th>20 日日均</th><th>交易经验</th><th>板块资格</th><th>状态</th><th>操作</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="src-empty">暂无用户</div>','授予/撤销均记录原因、有效期、操作人和审计流水；已持仓资格失效自动转为仅可卖出');
+ }catch(e){v46Error(panel,e)}
+}
+function eligAskCap(){var v=prompt('资格类型：board_gem / board_star / board_bse / st','board_gem');return v?String(v).trim():''}
+async function eligGrant(uid){
+ var cap=eligAskCap();if(!cap)return;
+ var reason=prompt('授予原因（必填）','管理端授予');if(reason===null)return;
+ var days=prompt('有效期天数','365');if(days===null)return;
+ try{await api('/api/admin/eligibility/grant',{method:'POST',body:{user_id:uid,capability:cap,reason:reason,valid_days:parseInt(days,10)||365}});toast('已授予 '+cap);eligUsersPanel($('eligPanel'))}catch(e){toast(e.message,true)}
+}
+async function eligRevoke(uid){
+ var cap=eligAskCap();if(!cap)return;
+ var reason=prompt('撤销原因（必填）','管理端撤销');if(reason===null)return;
+ try{await api('/api/admin/eligibility/revoke',{method:'POST',body:{user_id:uid,capability:cap,reason:reason}});toast('已撤销 '+cap);eligUsersPanel($('eligPanel'))}catch(e){toast(e.message,true)}
+}
+async function eligEventsFor(uid){state.eligUser=uid;state.eligTab='events';var b=document.querySelector('#eligTabs .v46-tab[data-tab=events]');eligTab('events',b)}
+async function eligEventsPanel(panel){
+ panel.innerHTML='<div class="v46-empty">加载资格流水…</div>';
+ try{
+  var q=state.eligUser?('?user_id='+state.eligUser+'&limit=100'):'?limit=100';var d=await api('/api/admin/eligibility/events'+q);var rows=d.items||[];
+  panel.innerHTML=v46Section('资格审计流水',v46Table(['时间','用户','能力','动作','变更','原因','操作人'],rows,function(x){return '<tr><td class="mono">'+esc((x.created_at||'').replace('T',' ').slice(0,19))+'</td><td class="mono">#'+x.user_id+'</td><td>'+esc(x.capability||'-')+'</td><td>'+esc(x.action||'-')+'</td><td class="mono">'+esc((x.before_status||'-')+' → '+(x.after_status||'-'))+'</td><td>'+esc(x.reason||'-')+'</td><td>'+esc(x.operator||'-')+'</td></tr>'}),state.eligUser?('仅显示用户 #'+state.eligUser):'最近 100 条');
+ }catch(e){v46Error(panel,e)}
+}
+
 (async function(){try{var s=await api('/api/admin/session');if(!s.authenticated)return;$('loginPane').classList.add('hidden');$('consolePane').classList.remove('hidden');await bootConsole()}catch(e){$('loginPane').classList.remove('hidden')}})();
 
 </script>

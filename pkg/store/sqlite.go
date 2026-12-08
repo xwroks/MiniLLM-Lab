@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS users (
 	risk_level TEXT NOT NULL DEFAULT 'balanced',
 	token_version INTEGER NOT NULL DEFAULT 0,
 	watchlist_initialized INTEGER NOT NULL DEFAULT 0,
+	trade_started_at TEXT NOT NULL DEFAULT '',
+	risk_quiz_version TEXT NOT NULL DEFAULT '',
+	risk_quiz_at TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
 	last_login_at TEXT
 );
@@ -422,6 +425,33 @@ CREATE TABLE IF NOT EXISTS stock_meta (
 	is_st INTEGER NOT NULL DEFAULT 0,
 	status TEXT NOT NULL DEFAULT 'normal'
 );
+CREATE TABLE IF NOT EXISTS user_entitlements (
+	user_id INTEGER NOT NULL,
+	capability TEXT NOT NULL,
+	status TEXT NOT NULL DEFAULT 'pending',
+	source TEXT NOT NULL DEFAULT 'auto',
+	valid_from TEXT NOT NULL DEFAULT '',
+	valid_until TEXT NOT NULL DEFAULT '',
+	reason TEXT NOT NULL DEFAULT '',
+	evidence TEXT NOT NULL DEFAULT '',
+	granted_by INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY (user_id, capability)
+);
+CREATE TABLE IF NOT EXISTS eligibility_events (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	capability TEXT NOT NULL,
+	action TEXT NOT NULL,
+	before_status TEXT NOT NULL DEFAULT '',
+	after_status TEXT NOT NULL DEFAULT '',
+	reason TEXT NOT NULL DEFAULT '',
+	operator TEXT NOT NULL DEFAULT '',
+	snapshot_json TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_eligibility_events_user ON eligibility_events(user_id, id DESC);
 CREATE TABLE IF NOT EXISTS corporate_actions (
 	code TEXT NOT NULL,
 	ex_date TEXT NOT NULL,
@@ -531,8 +561,38 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4.9: %w", err)
 	}
+	if err := d.migrateV412(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4.12 eligibility: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
+}
+
+// migrateV412 补齐用户交易资格字段；资格表由 schema 的 CREATE TABLE IF NOT EXISTS 同步创建。
+func (d *DB) migrateV412() error {
+	cols := []struct{ name, ddl string }{
+		{"trade_started_at", "ALTER TABLE users ADD COLUMN trade_started_at TEXT NOT NULL DEFAULT ''"},
+		{"risk_quiz_version", "ALTER TABLE users ADD COLUMN risk_quiz_version TEXT NOT NULL DEFAULT ''"},
+		{"risk_quiz_at", "ALTER TABLE users ADD COLUMN risk_quiz_at TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("users", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add users.%s: %w", c.name, err)
+		}
+	}
+	// 已有成交用户补交易起始时间，避免经验门槛从升级当天重新计算。
+	_, _ = d.db.Exec(`UPDATE users SET trade_started_at = COALESCE((
+		SELECT MIN(t.time) FROM trades t WHERE t.user_id = users.id
+	), '') WHERE trade_started_at = ''`)
+	return nil
 }
 
 // migrateV49 给已有来源表补充探活路径列；健康检查流水表由 schema 的
