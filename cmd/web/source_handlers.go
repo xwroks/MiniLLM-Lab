@@ -417,7 +417,7 @@ func (a *app) srcAdminCheckAll(w http.ResponseWriter, r *http.Request) {
 
 func sourceCanPublish(s store.DataSource) bool {
 	switch s.ID {
-	case "tencent-qfq", "sina-qfq", "sohu-qfq", "eastmoney-qfq",
+	case "tencent-qfq", "sina-qfq", "sohu-qfq", "eastmoney-qfq", "eastmoney-market",
 		"eastmoney-news", "sina-news", "search-builtin",
 		"llm-platform", "llm-personal",
 		"notify-wechat", "notify-feishu", "notify-email":

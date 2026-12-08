@@ -10,6 +10,7 @@ import (
 	"aiguling/pkg/engine"
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/loop"
+	"aiguling/pkg/marketboard"
 	"aiguling/pkg/model"
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
@@ -33,7 +34,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.10.0"
+const appVersion = "4.11.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -74,6 +75,7 @@ type app struct {
 	autopilot   *autopilot.Controller
 	adviceSvc   *advice.Service
 	lastAdvice  map[int64]time.Time // 每用户上次建议生成时间
+	market      *marketboard.Service
 
 	// 以下为「每请求」视图，由 authGuard 按当前登录用户填充
 	uid      int64
@@ -212,7 +214,9 @@ func main() {
 		lastPreopen: map[int64]time.Time{},
 		autopilot:   autopilot.New(db), adviceSvc: advice.New(db),
 		lastAdvice: map[int64]time.Time{},
+		market:     marketboard.NewService(db),
 	}
+	a.market.Start(ctx)
 
 	// 预加载 AI 自主模式用户，保证无人打开网页时也能持续盘前分析与开盘执行。
 	a.loadAutoLoops()
@@ -246,6 +250,7 @@ func main() {
 	playerMux.HandleFunc("/api/session", a.handleSession)
 	playerMux.HandleFunc("/api/logout", a.handleLogout)
 	playerMux.HandleFunc("/api/sources/", a.authGuard(http.HandlerFunc(a.handleUserSources)))
+	playerMux.HandleFunc("/api/market/", a.authGuard(http.HandlerFunc(a.handleMarket)))
 
 	// 玩家 API：保留现有路径，使用玩家令牌。
 	for _, p := range []string{
@@ -461,7 +466,11 @@ func mergeConfigSecrets(old, nc config.Config) config.Config {
 
 func renderPageTemplate(tpl string) string {
 	html := strings.ReplaceAll(tpl, "{{VERSION}}", appVersion)
-	return strings.ReplaceAll(html, "{{UIKIT_CSS}}", uiKitCSS)
+	html = strings.ReplaceAll(html, "{{UIKIT_CSS}}", uiKitCSS)
+	html = strings.ReplaceAll(html, "{{MARKET_CSS}}", marketCSS)
+	html = strings.ReplaceAll(html, "{{MARKET_HTML}}", marketHTML)
+	html = strings.ReplaceAll(html, "{{MARKET_JS}}", marketJS)
+	return html
 }
 
 func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {

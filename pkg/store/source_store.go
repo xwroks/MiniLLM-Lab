@@ -75,34 +75,38 @@ type sourceSeed struct {
 	Priority, Selectable                   int
 	QuotaDaily                             int
 	QuotaNote                              string
+	ProbePath                              string
 }
 
 func sourceSeeds() []sourceSeed {
 	return []sourceSeed{
 		// 行情源：平台统一口径，用户只能查看，不可切换。
-		{"tencent-qfq", "market", "腾讯行情", "tencent", "qt.gtimg.cn", 10, 0, 0, "平台统一行情源，用户不可切换"},
-		{"sina-qfq", "market", "新浪行情", "sina", "hq.sinajs.cn", 20, 0, 0, "备用行情源，平台统一调度"},
-		{"sohu-qfq", "market", "搜狐行情", "sohu", "q.stock.sohu.com", 30, 0, 0, "备用行情源，平台统一调度"},
-		{"eastmoney-qfq", "market", "东方财富行情", "eastmoney", "push2.eastmoney.com", 40, 0, 0, "备用行情源，平台统一调度"},
+		{ID: "tencent-qfq", Category: "market", Name: "腾讯行情", Provider: "tencent", Endpoint: "qt.gtimg.cn", Priority: 10, Selectable: 0, QuotaDaily: 0, QuotaNote: "平台统一行情源，用户不可切换"},
+		{ID: "sina-qfq", Category: "market", Name: "新浪行情", Provider: "sina", Endpoint: "hq.sinajs.cn", Priority: 20, Selectable: 0, QuotaDaily: 0, QuotaNote: "备用行情源，平台统一调度"},
+		{ID: "sohu-qfq", Category: "market", Name: "搜狐行情", Provider: "sohu", Endpoint: "q.stock.sohu.com", Priority: 30, Selectable: 0, QuotaDaily: 0, QuotaNote: "备用行情源，平台统一调度"},
+		{ID: "eastmoney-qfq", Category: "market", Name: "东方财富行情", Provider: "eastmoney", Endpoint: "push2.eastmoney.com", Priority: 40, Selectable: 0, QuotaDaily: 0, QuotaNote: "备用行情源，平台统一调度"},
+		{ID: "eastmoney-market", Category: "market", Name: "东方财富全市场", Provider: "eastmoney-market",
+			Endpoint: "push2.eastmoney.com", ProbePath: "/api/qt/clist/get?pn=1&pz=1&po=1&np=1&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048&fields=f12",
+			Priority: 5, Selectable: 0, QuotaDaily: 0, QuotaNote: "全市场快照与榜单主源，用户不可切换"},
 
 		// 资讯源：用户可在已发布范围内选择优先顺序。
-		{"eastmoney-news", "news", "东方财富财经要闻", "eastmoney", "np-listapi.eastmoney.com", 10, 1, 500, "默认资讯主源"},
-		{"sina-news", "news", "新浪财经 7x24", "sina", "zhibo.sina.com.cn", 20, 1, 500, "资讯备用源"},
+		{ID: "eastmoney-news", Category: "news", Name: "东方财富财经要闻", Provider: "eastmoney", Endpoint: "np-listapi.eastmoney.com", Priority: 10, Selectable: 1, QuotaDaily: 500, QuotaNote: "默认资讯主源"},
+		{ID: "sina-news", Category: "news", Name: "新浪财经 7x24", Provider: "sina", Endpoint: "zhibo.sina.com.cn", Priority: 20, Selectable: 1, QuotaDaily: 500, QuotaNote: "资讯备用源"},
 
 		// 检索源：builtin 默认，商业 provider 需管理端配置密钥后发布。
-		{"search-builtin", "search", "内置联网检索", "builtin", "", 10, 1, 200, "无需额外密钥"},
-		{"search-tavily", "search", "Tavily", "tavily", "api.tavily.com", 20, 1, 100, "需管理端配置 API Key"},
-		{"search-serper", "search", "Serper", "serper", "google.serper.dev", 30, 1, 100, "需管理端配置 API Key"},
-		{"search-bocha", "search", "博查 Bocha", "bocha", "api.bochaai.com", 40, 1, 100, "需管理端配置 API Key"},
+		{ID: "search-builtin", Category: "search", Name: "内置联网检索", Provider: "builtin", Endpoint: "", Priority: 10, Selectable: 1, QuotaDaily: 200, QuotaNote: "无需额外密钥"},
+		{ID: "search-tavily", Category: "search", Name: "Tavily", Provider: "tavily", Endpoint: "api.tavily.com", Priority: 20, Selectable: 1, QuotaDaily: 100, QuotaNote: "需管理端配置 API Key"},
+		{ID: "search-serper", Category: "search", Name: "Serper", Provider: "serper", Endpoint: "google.serper.dev", Priority: 30, Selectable: 1, QuotaDaily: 100, QuotaNote: "需管理端配置 API Key"},
+		{ID: "search-bocha", Category: "search", Name: "博查 Bocha", Provider: "bocha", Endpoint: "api.bochaai.com", Priority: 40, Selectable: 1, QuotaDaily: 100, QuotaNote: "需管理端配置 API Key"},
 
 		// 平台 LLM 由管理端统一配置；用户个人模型在用户端「AI 模型」单独维护。
-		{"llm-platform", "llm", "平台默认大模型", "platform", "", 10, 0, 0, "平台统一配置，用户可查看"},
-		{"llm-personal", "llm", "我的大模型", "personal", "", 20, 0, 0, "用户个人配置，受平台策略约束"},
+		{ID: "llm-platform", Category: "llm", Name: "平台默认大模型", Provider: "platform", Endpoint: "", Priority: 10, Selectable: 0, QuotaDaily: 0, QuotaNote: "平台统一配置，用户可查看"},
+		{ID: "llm-personal", Category: "llm", Name: "我的大模型", Provider: "personal", Endpoint: "", Priority: 20, Selectable: 0, QuotaDaily: 0, QuotaNote: "用户个人配置，受平台策略约束"},
 
 		// 通知渠道：首版只读展示，用户个人通知渠道在 P1 开放。
-		{"notify-wechat", "notify", "企业微信机器人", "wechat", "qyapi.weixin.qq.com", 10, 0, 0, "平台通知渠道"},
-		{"notify-feishu", "notify", "飞书机器人", "feishu", "open.feishu.cn", 20, 0, 0, "平台通知渠道"},
-		{"notify-email", "notify", "SMTP 邮件", "email", "", 30, 0, 0, "平台通知渠道"},
+		{ID: "notify-wechat", Category: "notify", Name: "企业微信机器人", Provider: "wechat", Endpoint: "qyapi.weixin.qq.com", Priority: 10, Selectable: 0, QuotaDaily: 0, QuotaNote: "平台通知渠道"},
+		{ID: "notify-feishu", Category: "notify", Name: "飞书机器人", Provider: "feishu", Endpoint: "open.feishu.cn", Priority: 20, Selectable: 0, QuotaDaily: 0, QuotaNote: "平台通知渠道"},
+		{ID: "notify-email", Category: "notify", Name: "SMTP 邮件", Provider: "email", Endpoint: "", Priority: 30, Selectable: 0, QuotaDaily: 0, QuotaNote: "平台通知渠道"},
 	}
 }
 
@@ -133,10 +137,10 @@ func (d *DB) seedDataSources() error {
 	now := time.Now().Format("2006-01-02 15:04:05")
 	for _, s := range sourceSeeds() {
 		_, err := d.db.Exec(`INSERT INTO data_sources
-			(id,category,name,provider,endpoint,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,created_at,updated_at)
-			VALUES(?,?,?,?,?,'active','unknown',1,?,?,1,?,?,'{}',?,?)
+			(id,category,name,provider,endpoint,probe_path,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,created_at,updated_at)
+			VALUES(?,?,?,?,?,?,'active','unknown',1,?,?,1,?,?,'{}',?,?)
 			ON CONFLICT(id) DO NOTHING`,
-			s.ID, s.Category, s.Name, s.Provider, s.Endpoint, s.Selectable, s.Priority, s.QuotaDaily, s.QuotaNote, now, now)
+			s.ID, s.Category, s.Name, s.Provider, s.Endpoint, s.ProbePath, s.Selectable, s.Priority, s.QuotaDaily, s.QuotaNote, now, now)
 		if err != nil {
 			return fmt.Errorf("seed data source %s: %w", s.ID, err)
 		}

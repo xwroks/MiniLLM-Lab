@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "10"
+const schemaVersion = "11"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -445,6 +445,18 @@ CREATE TABLE IF NOT EXISTS user_task_daily(
 	PRIMARY KEY(user_id, day, task_key)
 );
 CREATE INDEX IF NOT EXISTS idx_task_daily_user ON user_task_daily(user_id, day);
+CREATE TABLE IF NOT EXISTS market_daily_stats(
+	date TEXT PRIMARY KEY,
+	up INTEGER NOT NULL DEFAULT 0,
+	down INTEGER NOT NULL DEFAULT 0,
+	flat INTEGER NOT NULL DEFAULT 0,
+	limit_up INTEGER NOT NULL DEFAULT 0,
+	limit_down INTEGER NOT NULL DEFAULT 0,
+	broken INTEGER NOT NULL DEFAULT 0,
+	amount REAL NOT NULL DEFAULT 0,
+	temperature INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL
+);
 `
 
 // v2 表名（迁移用）

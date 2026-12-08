@@ -61,7 +61,7 @@ func TestSchemaVersionTen(t *testing.T) {
 	if err := db.db.QueryRow(`SELECT value FROM meta WHERE key='schema_version'`).Scan(&v); err != nil {
 		t.Fatal(err)
 	}
-	if v != "10" {
+	if v != "11" {
 		t.Fatalf("schema_version=%s", v)
 	}
 	var name string

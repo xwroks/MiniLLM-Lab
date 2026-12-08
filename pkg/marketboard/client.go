@@ -1,0 +1,863 @@
+package marketboard
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"aiguling/pkg/netguard"
+
+	"golang.org/x/text/encoding/simplifiedchinese"
+)
+
+// Source 是 marketboard 依赖的行情源抽象，便于单元测试替换。
+type Source interface {
+	List(ctx context.Context, fs, fid string, po, page, size int) (Page, error)
+	Indexes(ctx context.Context) ([]IndexQuote, error)
+	Sectors(ctx context.Context, kind string) ([]Sector, error)
+}
+
+// Page 是一页全市场列表结果。
+type Page struct {
+	Total int
+	Rows  []Stock
+}
+
+const (
+	eastmoneyBase = "https://push2.eastmoney.com"
+	eastmoneyUT   = "fa5fd1943c7b386f172d6893dbfba10b"
+	sinaListBase  = "https://vip.stock.finance.sina.com.cn"
+	sinaQuoteBase = "https://hq.sinajs.cn"
+	sinaTotal     = 6000
+	universeFS    = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048"
+	stockFields   = "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f100,f102,f103,f184"
+	sectorFields  = "f2,f3,f4,f6,f12,f14,f62,f104,f105,f128,f136,f140,f207,f208"
+	indexFields   = "f2,f3,f4,f6,f12,f13,f14"
+)
+
+// Client 是东方财富公开行情列表的只读客户端。
+type Client struct {
+	base       string
+	sinaList   string
+	sinaQuote  string
+	http       *http.Client
+	lastSource atomic.Value
+}
+
+func NewClient() *Client {
+	return NewClientWithBase(eastmoneyBase)
+}
+
+func NewClientWithBase(base string) *Client {
+	c := &Client{
+		base:      strings.TrimRight(base, "/"),
+		sinaList:  sinaListBase,
+		sinaQuote: sinaQuoteBase,
+		http:      &http.Client{Timeout: 8 * time.Second},
+	}
+	c.lastSource.Store("eastmoney-market")
+	return c
+}
+
+// SourceName 返回最近一次成功请求的数据源，供页面显示。
+func (c *Client) SourceName() string {
+	if v, ok := c.lastSource.Load().(string); ok && v != "" {
+		return v
+	}
+	return "eastmoney-market"
+}
+
+// List 拉取一页全市场或板块列表；东方财富不可用时自动回退新浪全市场。
+func (c *Client) List(ctx context.Context, fs, fid string, po, page, size int) (Page, error) {
+	p, err := c.listEastmoney(ctx, fs, fid, po, page, size)
+	if err == nil {
+		c.lastSource.Store("eastmoney-market")
+		return p, nil
+	}
+	if fs == universeFS {
+		if p2, err2 := c.listSina(ctx, fid, po, page, size); err2 == nil {
+			c.lastSource.Store("sina-market")
+			return p2, nil
+		} else {
+			return Page{}, fmt.Errorf("eastmoney: %v; sina: %w", err, err2)
+		}
+	}
+	return Page{}, err
+}
+
+func (c *Client) listEastmoney(ctx context.Context, fs, fid string, po, page, size int) (Page, error) {
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = 100
+	}
+	if size > 100 {
+		size = 100
+	}
+	raw := fmt.Sprintf("%s/api/qt/clist/get?pn=%d&pz=%d&po=%d&np=1&fltt=2&invt=2&fid=%s&fs=%s&fields=%s&ut=%s",
+		c.base, page, size, po, url.QueryEscape(fid), fs, stockFields, eastmoneyUT)
+	body, status, _, err := c.get(ctx, raw)
+	if err != nil {
+		return Page{}, err
+	}
+	if status != http.StatusOK {
+		return Page{}, fmt.Errorf("eastmoney list http %d", status)
+	}
+	rows, total, err := decodeList(body)
+	if err != nil {
+		return Page{}, err
+	}
+	out := make([]Stock, 0, len(rows))
+	for _, item := range rows {
+		st := stockFromMap(item, time.Now())
+		if st.Code == "" || st.Name == "" {
+			continue
+		}
+		out = append(out, st)
+	}
+	return Page{Total: total, Rows: out}, nil
+}
+
+// Indexes 拉取 6 个宽基指数；东方财富不可用时自动回退新浪指数。
+func (c *Client) Indexes(ctx context.Context) ([]IndexQuote, error) {
+	out, err := c.indexesEastmoney(ctx)
+	if err == nil {
+		c.lastSource.Store("eastmoney-market")
+		return out, nil
+	}
+	if out2, err2 := c.indexesSina(ctx); err2 == nil {
+		c.lastSource.Store("sina-market")
+		return out2, nil
+	} else {
+		return nil, fmt.Errorf("eastmoney: %v; sina: %w", err, err2)
+	}
+}
+
+func (c *Client) indexesEastmoney(ctx context.Context) ([]IndexQuote, error) {
+	secids := "1.000001,0.399001,0.399006,1.000688,0.899050,1.000300"
+	raw := fmt.Sprintf("%s/api/qt/ulist.np/get?fltt=2&invt=2&secids=%s&fields=%s&ut=%s",
+		c.base, secids, indexFields, eastmoneyUT)
+	body, status, _, err := c.get(ctx, raw)
+	if err != nil {
+		return nil, err
+	}
+	if status != http.StatusOK {
+		return nil, fmt.Errorf("eastmoney indexes http %d", status)
+	}
+	var payload struct {
+		Data struct {
+			Diff json.RawMessage `json:"diff"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return nil, fmt.Errorf("decode indexes: %w", err)
+	}
+	rows, err := decodeDiff(payload.Data.Diff)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]IndexQuote, 0, len(rows))
+	for _, item := range rows {
+		code6 := textValue(item["f12"])
+		if code6 == "" {
+			continue
+		}
+		code := indexCode(code6, int(numValue(item["f13"])))
+		out = append(out, IndexQuote{
+			Code: code, Name: textValue(item["f14"]),
+			Price: numValue(item["f2"]), Pct: numValue(item["f3"]),
+			Change: numValue(item["f4"]), Amount: numValue(item["f6"]),
+		})
+	}
+	return out, nil
+}
+
+// Sectors 拉取行业或概念板块；东方财富不可用时回退新浪板块列表。
+func (c *Client) Sectors(ctx context.Context, kind string) ([]Sector, error) {
+	out, err := c.sectorsEastmoney(ctx, kind)
+	if err == nil {
+		c.lastSource.Store("eastmoney-market")
+		return out, nil
+	}
+	if out2, err2 := c.sectorsSina(ctx, kind); err2 == nil {
+		c.lastSource.Store("sina-market")
+		return out2, nil
+	} else {
+		return nil, fmt.Errorf("eastmoney: %v; sina: %w", err, err2)
+	}
+}
+
+func (c *Client) sectorsEastmoney(ctx context.Context, kind string) ([]Sector, error) {
+	fs := "m:90+t:2"
+	if kind == "concept" {
+		fs = "m:90+t:3"
+	}
+	seen := map[string]bool{}
+	out := make([]Sector, 0, 200)
+	for _, po := range []int{1, 0} {
+		raw := fmt.Sprintf("%s/api/qt/clist/get?pn=1&pz=100&po=%d&np=1&fltt=2&invt=2&fid=f3&fs=%s&fields=%s&ut=%s",
+			c.base, po, fs, sectorFields, eastmoneyUT)
+		body, status, _, err := c.get(ctx, raw)
+		if err != nil {
+			return nil, err
+		}
+		if status != http.StatusOK {
+			return nil, fmt.Errorf("eastmoney sectors http %d", status)
+		}
+		rows, _, err := decodeListRaw(body)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range rows {
+			code := textValue(item["f12"])
+			if code == "" || seen[code] {
+				continue
+			}
+			seen[code] = true
+			out = append(out, Sector{
+				Kind: kind, Code: code, Name: textValue(item["f14"]),
+				Pct: numValue(item["f3"]), Amount: numValue(item["f6"]),
+				MainInflow: numValue(item["f62"]),
+				Up:         int(numValue(item["f104"])), Down: int(numValue(item["f105"])),
+				Leader: textValue(item["f128"]), LeaderCode: textValue(item["f140"]),
+				LeaderPct:    numValue(item["f136"]),
+				SecondLeader: textValue(item["f207"]), SecondCode: textValue(item["f208"]),
+			})
+		}
+	}
+	return out, nil
+}
+
+// listSina 使用新浪全市场节点分页，作为东方财富 push2 不可用时的兜底。
+func (c *Client) listSina(ctx context.Context, fid string, po, page, size int) (Page, error) {
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 || size > 100 {
+		size = 100
+	}
+	sortKey, asc := "symbol", 1
+	switch fid {
+	case "f3":
+		sortKey = "changepercent"
+		if po == 1 {
+			asc = 0
+		}
+	case "f6":
+		sortKey, asc = "amount", 0
+	case "f8":
+		sortKey, asc = "turnoverratio", 0
+	case "f10":
+		sortKey, asc = "volume", 0
+	case "f62":
+		sortKey, asc = "amount", 0
+	}
+	raw := fmt.Sprintf("%s/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=%d&num=%d&sort=%s&asc=%d&node=hs_a&symbol=&_s_r_a=page",
+		c.sinaList, page, size, sortKey, asc)
+	body, status, _, err := c.get(ctx, raw)
+	if err != nil {
+		return Page{}, err
+	}
+	if status != http.StatusOK {
+		return Page{}, fmt.Errorf("sina list http %d", status)
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal(body, &rows); err != nil {
+		return Page{}, fmt.Errorf("decode sina list: %w", err)
+	}
+	out := make([]Stock, 0, len(rows))
+	for _, item := range rows {
+		st := stockFromSina(item, time.Now())
+		if st.Code == "" || st.Name == "" {
+			continue
+		}
+		out = append(out, st)
+	}
+	return Page{Total: sinaTotal, Rows: out}, nil
+}
+
+func stockFromSina(item map[string]any, now time.Time) Stock {
+	symbol := strings.ToLower(textValue(item["symbol"]))
+	code6 := textValue(item["code"])
+	if code6 == "" {
+		code6 = strings.TrimLeft(symbol, "shzbj")
+	}
+	code6 = strings.TrimSpace(code6)
+	market := "sh"
+	if strings.HasPrefix(symbol, "sz") {
+		market = "sz"
+	} else if strings.HasPrefix(symbol, "bj") {
+		market = "bj"
+	}
+	price := numValue(item["trade"])
+	prev := numValue(item["settlement"])
+	high := numValue(item["high"])
+	low := numValue(item["low"])
+	amplitude := 0.0
+	if prev > 0 {
+		amplitude = (high - low) / prev * 100
+	}
+	f13 := 0
+	if market == "sh" {
+		f13 = 1
+	}
+	return stockFromMap(map[string]any{
+		"f2": price, "f3": numValue(item["changepercent"]), "f4": numValue(item["pricechange"]),
+		"f5": numValue(item["volume"]) / 100, "f6": numValue(item["amount"]), "f7": amplitude,
+		"f8": numValue(item["turnoverratio"]), "f9": numValue(item["per"]), "f10": 0,
+		"f12": code6, "f13": f13, "f14": textValue(item["name"]),
+		"f15": high, "f16": low, "f17": numValue(item["open"]), "f18": prev,
+		"f20": numValue(item["mktcap"]) * 10000, "f21": numValue(item["nmc"]) * 10000,
+		"f22": 0, "f23": numValue(item["pb"]), "f24": 0, "f25": 0, "f26": 0,
+		"f62": 0, "f100": "", "f102": "", "f103": "", "f184": 0,
+	}, now)
+}
+
+func (c *Client) indexesSina(ctx context.Context) ([]IndexQuote, error) {
+	type idx struct{ secid, code, name string }
+	list := []idx{
+		{"s_sh000001", "sh000001", "上证指数"},
+		{"s_sz399001", "sz399001", "深证成指"},
+		{"s_sz399006", "sz399006", "创业板指"},
+		{"s_sh000688", "sh000688", "科创50"},
+		{"s_bj899050", "bj899050", "北证50"},
+		{"s_sh000300", "sh000300", "沪深300"},
+	}
+	ids := make([]string, 0, len(list))
+	for _, it := range list {
+		ids = append(ids, it.secid)
+	}
+	raw := fmt.Sprintf("%s/list=%s", c.sinaQuote, strings.Join(ids, ","))
+	body, status, _, err := c.getSina(ctx, raw)
+	if err != nil {
+		return nil, err
+	}
+	if status != http.StatusOK {
+		return nil, fmt.Errorf("sina indexes http %d", status)
+	}
+	out := make([]IndexQuote, 0, len(list))
+	for _, it := range list {
+		line := findSinaLine(body, it.secid)
+		if line == "" {
+			continue
+		}
+		p := strings.Split(line, ",")
+		if len(p) < 4 {
+			continue
+		}
+		q := IndexQuote{Code: it.code, Name: it.name,
+			Price: atof(p[1]), Change: atof(p[2]), Pct: atof(p[3])}
+		if len(p) > 5 {
+			// 新浪沪/深/科创/沪深300 的成交额单位是万元；北证50 返回元。
+			if strings.HasPrefix(it.code, "bj") {
+				q.Amount = atof(p[5])
+			} else {
+				q.Amount = atof(p[5]) * 10000
+			}
+		}
+		out = append(out, q)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("sina indexes empty")
+	}
+	return out, nil
+}
+
+func (c *Client) getSina(ctx context.Context, raw string) ([]byte, int, time.Duration, error) {
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	req.Header.Set("Referer", "https://finance.sina.com.cn/")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+	start := time.Now()
+	resp, err := c.http.Do(req)
+	elapsed := time.Since(start)
+	if err != nil {
+		return nil, 0, elapsed, err
+	}
+	defer resp.Body.Close()
+	body, err := netguard.ReadBody(resp.Body, 4<<20)
+	if err != nil {
+		return nil, resp.StatusCode, elapsed, err
+	}
+	return body, resp.StatusCode, elapsed, nil
+}
+
+func findSinaLine(body []byte, secid string) string {
+	text := string(body)
+	key := `var hq_str_` + secid + `="`
+	start := strings.Index(text, key)
+	if start < 0 {
+		return ""
+	}
+	start += len(key)
+	end := strings.Index(text[start:], `"`)
+	if end < 0 {
+		return ""
+	}
+	return text[start : start+end]
+}
+
+func (c *Client) sectorsSina(ctx context.Context, kind string) ([]Sector, error) {
+	raw := c.sinaList + "/q/view/newSinaHy.php"
+	if kind == "concept" {
+		raw = c.sinaList + "/q/view/newFLJK.php?param=class"
+	}
+	body, status, _, err := c.get(ctx, raw)
+	if err != nil {
+		return nil, err
+	}
+	if status != http.StatusOK {
+		return nil, fmt.Errorf("sina sectors http %d", status)
+	}
+	if decoded, derr := simplifiedchinese.GBK.NewDecoder().Bytes(body); derr == nil {
+		body = decoded
+	}
+	text := string(body)
+	start := strings.Index(text, "{")
+	end := strings.LastIndex(text, "}")
+	if start < 0 || end <= start {
+		return nil, fmt.Errorf("sina sectors payload shape")
+	}
+	pairs := strings.Split(text[start+1:end], `","`)
+	out := make([]Sector, 0, len(pairs))
+	for _, pair := range pairs {
+		pair = strings.Trim(pair, `"`)
+		key, value, ok := strings.Cut(pair, `":"`)
+		if !ok {
+			continue
+		}
+		fields := strings.Split(value, ",")
+		if len(fields) < 13 {
+			continue
+		}
+		count := atoi(fields[2])
+		if count <= 0 {
+			continue
+		}
+		out = append(out, Sector{
+			Kind: kind, Code: key, Name: fields[1], Count: count,
+			Pct: atof(fields[5]), Amount: atof(fields[7]),
+			Leader: fields[12], LeaderCode: fields[8], LeaderPct: atof(fields[11]),
+		})
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("sina sectors empty")
+	}
+	sortSectorsByPct(out)
+	return out, nil
+}
+
+func sortSectorsByPct(items []Sector) {
+	for i := 1; i < len(items); i++ {
+		for j := i; j > 0 && items[j].Pct > items[j-1].Pct; j-- {
+			items[j], items[j-1] = items[j-1], items[j]
+		}
+	}
+}
+
+func atof(s string) float64 {
+	v, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	return v
+}
+
+func atoi(s string) int {
+	v, _ := strconv.Atoi(strings.TrimSpace(s))
+	return v
+}
+
+func firstNonEmpty(a, b string) string {
+	if strings.TrimSpace(a) != "" {
+		return a
+	}
+	return b
+}
+
+// SectorMembers 返回板块成分代码；东方财富用 b:BK 代码，新浪用 hangye/new/gn 节点。
+func (c *Client) SectorMembers(ctx context.Context, code string) ([]string, error) {
+	code = strings.TrimSpace(code)
+	if code == "" {
+		return nil, fmt.Errorf("sector code empty")
+	}
+	if strings.HasPrefix(strings.ToUpper(code), "BK") {
+		first, err := c.listEastmoney(ctx, "b:"+code, "f12", 1, 1, 100)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]string, 0, first.Total)
+		for _, st := range first.Rows {
+			out = append(out, st.Code)
+		}
+		pages := (first.Total + 99) / 100
+		for p := 2; p <= pages; p++ {
+			page, err := c.listEastmoney(ctx, "b:"+code, "f12", 1, p, 100)
+			if err != nil {
+				return nil, err
+			}
+			for _, st := range page.Rows {
+				out = append(out, st.Code)
+			}
+		}
+		c.lastSource.Store("eastmoney-market")
+		return out, nil
+	}
+	out := make([]string, 0, 200)
+	for p := 1; p <= 10; p++ {
+		raw := fmt.Sprintf("%s/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=%d&num=100&sort=symbol&asc=1&node=%s&symbol=&_s_r_a=page",
+			c.sinaList, p, url.QueryEscape(code))
+		body, status, _, err := c.get(ctx, raw)
+		if err != nil {
+			return nil, err
+		}
+		if status != http.StatusOK {
+			return nil, fmt.Errorf("sina sector members http %d", status)
+		}
+		var rows []map[string]any
+		if err := json.Unmarshal(body, &rows); err != nil {
+			return nil, fmt.Errorf("decode sina sector members: %w", err)
+		}
+		if len(rows) == 0 {
+			break
+		}
+		for _, item := range rows {
+			symbol := strings.ToLower(textValue(item["symbol"]))
+			if symbol != "" {
+				out = append(out, symbol)
+			}
+		}
+		if len(rows) < 100 {
+			break
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("sina sector members empty")
+	}
+	c.lastSource.Store("sina-market")
+	return out, nil
+}
+
+// Probe 验证全市场接口可用且 universe 足够大；主源不可用但备用源可用时标记 degraded。
+func (c *Client) Probe(ctx context.Context) ProbeResult {
+	res := ProbeResult{Health: "unknown", CheckedAt: time.Now().Format("2006-01-02 15:04:05")}
+	start := time.Now()
+	page, err := c.List(ctx, universeFS, "f3", 1, 1, 1)
+	res.LatencyMS = int(time.Since(start).Milliseconds())
+	res.ProbedURL = c.base + "/api/qt/clist/get?fs=" + universeFS
+	if err != nil {
+		res.Health = "error"
+		res.Error = err.Error()
+		return res
+	}
+	if page.Total < 4000 {
+		res.Health = "degraded"
+		res.Error = fmt.Sprintf("全市场数量异常：%d", page.Total)
+		return res
+	}
+	res.OK = true
+	res.Health = "ok"
+	if c.SourceName() == "sina-market" {
+		res.Health = "degraded"
+		res.Error = "东方财富主源不可用，已切换新浪全市场备用源"
+	}
+	return res
+}
+
+func (c *Client) get(ctx context.Context, raw string) ([]byte, int, time.Duration, error) {
+	var lastErr error
+	var lastStatus int
+	var lastElapsed time.Duration
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return nil, 0, lastElapsed, ctx.Err()
+			case <-time.After(time.Duration(attempt) * 180 * time.Millisecond):
+			}
+		}
+		body, status, elapsed, err := c.getOnce(ctx, raw)
+		lastStatus, lastElapsed = status, elapsed
+		if err == nil && status == http.StatusOK {
+			return body, status, elapsed, nil
+		}
+		if err != nil {
+			lastErr = err
+			if ctx.Err() != nil {
+				return nil, status, elapsed, ctx.Err()
+			}
+			continue
+		}
+		lastErr = fmt.Errorf("eastmoney http %d", status)
+		if status != http.StatusTooManyRequests && status < 500 {
+			return body, status, elapsed, lastErr
+		}
+	}
+	if lastErr == nil {
+		lastErr = fmt.Errorf("eastmoney empty response")
+	}
+	return nil, lastStatus, lastElapsed, lastErr
+}
+
+func (c *Client) getOnce(ctx context.Context, raw string) ([]byte, int, time.Duration, error) {
+	ctx, cancel := context.WithTimeout(ctx, 7*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	req.Header.Set("Referer", "https://quote.eastmoney.com/")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+	req.Header.Set("Accept", "application/json,text/plain,*/*")
+	start := time.Now()
+	resp, err := c.http.Do(req)
+	elapsed := time.Since(start)
+	if err != nil {
+		return nil, 0, elapsed, err
+	}
+	defer resp.Body.Close()
+	body, err := netguard.ReadBody(resp.Body, 4<<20)
+	if err != nil {
+		return nil, resp.StatusCode, elapsed, err
+	}
+	return body, resp.StatusCode, elapsed, nil
+}
+
+func decodeList(body []byte) ([]map[string]any, int, error) {
+	var payload struct {
+		Data struct {
+			Total int             `json:"total"`
+			Diff  json.RawMessage `json:"diff"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return nil, 0, fmt.Errorf("decode list: %w", err)
+	}
+	if payload.Data.Total <= 0 {
+		return nil, 0, fmt.Errorf("eastmoney empty data")
+	}
+	rows, err := decodeDiff(payload.Data.Diff)
+	if err != nil {
+		return nil, 0, err
+	}
+	return rows, payload.Data.Total, nil
+}
+
+func decodeListRaw(body []byte) ([]map[string]any, int, error) {
+	return decodeList(body)
+}
+
+func decodeDiff(raw json.RawMessage) ([]map[string]any, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, fmt.Errorf("empty diff")
+	}
+	var arr []map[string]any
+	if err := json.Unmarshal(raw, &arr); err == nil {
+		return arr, nil
+	}
+	var obj map[string]map[string]any
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		return nil, fmt.Errorf("decode diff: %w", err)
+	}
+	// 老接口有时把 diff 包成 {"0": {...}}，按数字键排序保证稳定。
+	keys := make([]int, 0, len(obj))
+	for k := range obj {
+		n, _ := strconv.Atoi(k)
+		keys = append(keys, n)
+	}
+	sortInts(keys)
+	out := make([]map[string]any, 0, len(keys))
+	for _, k := range keys {
+		if v, ok := obj[strconv.Itoa(k)]; ok {
+			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+func stockFromMap(item map[string]any, now time.Time) Stock {
+	code6 := textValue(item["f12"])
+	name := textValue(item["f14"])
+	price := numValue(item["f2"])
+	market := marketOf(code6, int(numValue(item["f13"])))
+	board := boardOf(code6, market)
+	isST := isSTName(name)
+	isNew := isNewName(name) || recentListing(int(numValue(item["f26"])), now)
+	limitPct := limitPctOf(board, isST)
+	s := Stock{
+		Code: market + code6, Code6: code6, Name: name, Market: market, Board: board,
+		Price: price, Pct: numValue(item["f3"]), Change: numValue(item["f4"]),
+		Volume: int64(numValue(item["f5"])), Amount: numValue(item["f6"]),
+		Amplitude: numValue(item["f7"]), Turnover: numValue(item["f8"]),
+		PE: numValue(item["f9"]), PB: numValue(item["f23"]),
+		VolumeRatio: numValue(item["f10"]), Speed: numValue(item["f22"]),
+		High: numValue(item["f15"]), Low: numValue(item["f16"]),
+		Open: numValue(item["f17"]), PrevClose: numValue(item["f18"]),
+		TotalCap: numValue(item["f20"]), FloatCap: numValue(item["f21"]),
+		Pct60: numValue(item["f24"]), YTD: numValue(item["f25"]),
+		ListDate:   int(numValue(item["f26"])),
+		MainInflow: numValue(item["f62"]), MainInflowRatio: numValue(item["f184"]),
+		Industry: textValue(item["f100"]), Region: textValue(item["f102"]),
+		Concepts: splitConcepts(textValue(item["f103"])),
+		IsST:     isST, IsNew: isNew, IsHalt: price <= 0,
+		LimitPct: limitPct,
+	}
+	if !s.IsNew && !s.IsHalt {
+		s.LimitUp = s.Pct >= limitPct-0.05
+		s.LimitDown = s.Pct <= -limitPct+0.05
+		if s.PrevClose > 0 {
+			highPct := (s.High - s.PrevClose) / s.PrevClose * 100
+			s.Broken = highPct >= limitPct-0.05 && s.Pct < limitPct-0.3
+		}
+	}
+	prepareScores(&s)
+	return s
+}
+
+func indexCode(code6 string, market int) string {
+	switch {
+	case strings.HasPrefix(code6, "899"):
+		return "bj" + code6
+	case strings.HasPrefix(code6, "399"):
+		return "sz" + code6
+	case market == 1:
+		return "sh" + code6
+	default:
+		return "sz" + code6
+	}
+}
+
+func marketOf(code6 string, f13 int) string {
+	switch {
+	case strings.HasPrefix(code6, "4"), strings.HasPrefix(code6, "8"), strings.HasPrefix(code6, "9"):
+		return "bj"
+	case strings.HasPrefix(code6, "6"):
+		return "sh"
+	case strings.HasPrefix(code6, "0"), strings.HasPrefix(code6, "3"):
+		return "sz"
+	}
+	if f13 == 1 {
+		return "sh"
+	}
+	return "sz"
+}
+
+func boardOf(code6, market string) string {
+	switch {
+	case market == "bj":
+		return "北交所"
+	case strings.HasPrefix(code6, "68"):
+		return "科创板"
+	case strings.HasPrefix(code6, "30"):
+		return "创业板"
+	case strings.HasPrefix(code6, "60"), strings.HasPrefix(code6, "00"):
+		return "主板"
+	}
+	return "主板"
+}
+
+func limitPctOf(board string, st bool) float64 {
+	if board == "创业板" || board == "科创板" {
+		return 20
+	}
+	if board == "北交所" {
+		return 30
+	}
+	if st {
+		return 5
+	}
+	return 10
+}
+
+func isSTName(name string) bool {
+	u := strings.ToUpper(strings.TrimSpace(name))
+	return strings.Contains(u, "ST") || strings.Contains(name, "退")
+}
+
+func isNewName(name string) bool {
+	n := strings.TrimSpace(name)
+	return strings.HasPrefix(n, "N") || strings.HasPrefix(n, "C")
+}
+
+func recentListing(listDate int, now time.Time) bool {
+	if listDate <= 0 {
+		return false
+	}
+	t, err := time.ParseInLocation("20060102", strconv.Itoa(listDate), time.Local)
+	if err != nil {
+		return false
+	}
+	return now.Sub(t) < 60*24*time.Hour
+}
+
+func splitConcepts(s string) []string {
+	s = strings.TrimSpace(s)
+	if s == "" || s == "-" {
+		return nil
+	}
+	parts := strings.Split(s, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func numValue(v any) float64 {
+	switch x := v.(type) {
+	case float64:
+		return x
+	case float32:
+		return float64(x)
+	case int:
+		return float64(x)
+	case int64:
+		return float64(x)
+	case json.Number:
+		f, _ := x.Float64()
+		return f
+	case string:
+		x = strings.TrimSpace(x)
+		if x == "" || x == "-" || x == "--" {
+			return 0
+		}
+		x = strings.ReplaceAll(x, ",", "")
+		f, _ := strconv.ParseFloat(x, 64)
+		return f
+	default:
+		return 0
+	}
+}
+
+func textValue(v any) string {
+	if v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		s = strings.TrimSpace(s)
+		if s == "-" || s == "--" {
+			return ""
+		}
+		return s
+	}
+	return fmt.Sprint(v)
+}
+
+func sortInts(a []int) {
+	for i := 1; i < len(a); i++ {
+		for j := i; j > 0 && a[j] < a[j-1]; j-- {
+			a[j], a[j-1] = a[j-1], a[j]
+		}
+	}
+}

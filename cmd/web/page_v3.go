@@ -969,6 +969,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 @media(max-width:980px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.theme-grid{grid-template-columns:1fr}}
 {{UIKIT_CSS}}
+{{MARKET_CSS}}
 </style>
 </head>
 <body class="theme-9">
@@ -1098,26 +1099,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       </div>
     </section>
 
-    <!-- ========== 行情 ========== -->
-    <section class="screen" id="s-market">
-      <div class="quote-row" id="marketIndexes"></div>
-      <div class="card mt14">
-        <h3><span class="dot"></span>板块热度 <span class="more" id="sectorStamp"></span></h3>
-        <div class="sector-grid" id="sectorGrid"><div class="hint">板块数据加载中…</div></div>
-        <div class="hint" style="margin-top:10px">按候选池个股所属行业聚合，平均涨跌幅与涨跌家数每分钟随行情更新。</div>
-      </div>
-      <div class="card mt14">
-        <h3><span class="dot"></span>股票池热力</h3>
-        <div class="heat" id="heatGrid"></div>
-      </div>
-      <div class="card mt14">
-        <h3><span class="dot"></span>自选行情 <span class="more" id="marketStamp"></span>
-          <button class="btn btn-ghost mini" style="margin-left:8px" onclick="openWatchlistModal()">＋ 添加自选</button>
-        </h3>
-        <table><thead><tr><th>标的</th><th>现价</th><th>涨跌幅</th><th>最高</th><th>最低</th><th>成交额</th><th></th></tr></thead>
-        <tbody id="marketTable"></tbody></table>
-      </div>
-    </section>
+    <!-- ========== 行情驾驶舱 ========== -->
+    {{MARKET_HTML}}
 
     <!-- ========== 资讯 ========== -->
     <section class="screen" id="s-news">
@@ -1661,7 +1644,7 @@ async function loadData(quiet){
     $('hudCash').innerText = '¥' + fmt(acct.cash || 0, 0);
     $('hudPos').innerHTML = (acct.positions || []).length + '<small class="muted">/10</small>';
     $('hudMode').innerText = modeName(S.mode);
-    renderHome(); renderMarket(); renderTradePanel(); renderPortfolio();
+    renderHome(); renderTradePanel(); renderPortfolio();
     applyPreopenStatus(S.preopen);
   }catch(e){ if(!quiet) toast(e.message, true); }
 }
@@ -1724,7 +1707,7 @@ async function refreshAll(){
   try{ await loadAutopilot(); }catch(e){}
   try{ await loadTraces(); }catch(e){}
   try{ await loadKline(S.code || (S.data && S.data.quotes ? Object.keys(S.data.quotes)[0] : 'sh600036')); }catch(e){}
-  try{ renderWatchlist(); renderMarketTable(); }catch(e){}
+  try{ renderWatchlist(); }catch(e){}
   try{ S.trades = await api('/api/trades'); }catch(e){ S.trades = S.trades || []; }
   try{ $('kRank').innerText = S.myRank ? ('#' + S.myRank.rank) : '--'; }catch(e){}
   renderHome();
@@ -1780,7 +1763,7 @@ function runScreenLoaders(s){
   if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
   if(s === 'portfolio') renderPortfolio();
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
-  if(s === 'market'){ renderMarket(); loadSectors(); }
+  if(s === 'market'){ marketEnter(); }
   if(s === 'news') loadNews();
 }
 function activateScreen(s, load){
@@ -2075,7 +2058,7 @@ async function addWatchlist(){
     S.watchlist = r.watchlist || [];
     S.watchlistLoaded = true;
     (S.watchlist || []).forEach(function(q){ if(q && q.code) S.quotes[q.code] = q; });
-    closeModal(); renderMarketTable(); renderWatchlist(); toast('已添加 ' + code.toUpperCase());
+    closeModal(); renderWatchlist(); toast('已添加 ' + code.toUpperCase());
   }catch(e){ modalError(e); }
 }
 
@@ -2086,7 +2069,7 @@ async function removeWatchlist(code){
     var r = await api('/api/watchlist',{method:'POST',body:{code:code,action:'remove'}});
     S.watchlist = r.watchlist || [];
     S.watchlistLoaded = true;
-    renderMarketTable(); renderWatchlist(); toast('已移除 ' + code.toUpperCase());
+    renderWatchlist(); toast('已移除 ' + code.toUpperCase());
   }catch(e){ toast(e.message, true); }
 }
 
@@ -2443,7 +2426,6 @@ function renderCodeTrades(trades){
 
 function renderTradePanel(){
   renderWatchlist();
-  renderMarketTable();
   renderTradingGate();
   renderTradeHeader();
   renderTradePositions();
@@ -3682,6 +3664,7 @@ setMotion(localStorage.getItem('agl_motion') === '0' ? 0 : 1);
     if(s && s.logged_in) await enter();
   }catch(e){}
 })();
+{{MARKET_JS}}
 </script>
 </body>
 </html>`

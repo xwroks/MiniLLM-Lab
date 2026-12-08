@@ -1,0 +1,155 @@
+package main
+
+import (
+	"net/http"
+	"strings"
+
+	"aiguling/pkg/marketboard"
+)
+
+// handleMarket 是行情驾驶舱的只读接口入口。
+// 路径：/api/market/{overview|rank|sectors|radar|stock}
+func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
+	if v, ok := r.Context().Value(ctxKeyApp{}).(*app); ok && v != nil {
+		a = v
+	}
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, map[string]any{"error": "只支持 GET", "code": 405})
+		return
+	}
+	if a.market == nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		writeJSON(w, map[string]any{"error": "行情驾驶舱服务未初始化", "code": 503})
+		return
+	}
+	path := strings.TrimPrefix(r.URL.Path, "/api/market/")
+	q := r.URL.Query()
+	switch path {
+	case "overview":
+		o, err := a.market.Overview(r.Context())
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			writeJSON(w, map[string]any{"error": "全市场行情暂不可用: " + err.Error(), "code": 502})
+			return
+		}
+		o.LatencyMS = 0
+		writeJSON(w, map[string]any{"overview": o, "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
+	case "rank":
+		tab := q.Get("tab")
+		if tab == "" {
+			tab = "daily"
+		}
+		size := qInt(r, "size", 100)
+		if tab == "all" && q.Get("size") == "" {
+			size = 50
+		}
+		f := marketboard.RankFilter{
+			Tab: tab, Board: q.Get("board"), Query: q.Get("q"),
+			SectorCode: q.Get("sector_code"),
+			Sort:       q.Get("sort"), Order: q.Get("order"),
+			Page: qInt(r, "page", 1), Size: size,
+			ExST: q.Get("ex_st") != "0", ExNew: q.Get("ex_new") != "0", ExHalt: q.Get("ex_halt") != "0",
+		}
+		if sector := strings.TrimSpace(q.Get("sector")); sector != "" {
+			if q.Get("sector_type") == "concept" {
+				f.Concept = sector
+			} else {
+				f.Industry = sector
+			}
+		}
+		if f.Sort == "" && f.Tab == "all" {
+			f.Sort = "amount"
+			f.Order = "desc"
+		}
+		res, err := a.market.Rank(r.Context(), f)
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			writeJSON(w, map[string]any{"error": "榜单暂不可用: " + err.Error(), "code": 502})
+			return
+		}
+		writeJSON(w, map[string]any{"result": res, "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
+	case "sectors":
+		kind := q.Get("type")
+		if kind != "concept" {
+			kind = "industry"
+		}
+		items, stale, at, err := a.market.Sectors(r.Context(), kind)
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			writeJSON(w, map[string]any{"error": "板块数据暂不可用: " + err.Error(), "code": 502})
+			return
+		}
+		writeJSON(w, map[string]any{
+			"type": kind, "items": items, "stale": stale,
+			"as_of": at.Format("2006-01-02 15:04:05"), "source": a.market.SourceName(),
+		})
+	case "radar":
+		kind := strings.TrimSpace(q.Get("type"))
+		if kind == "" {
+			kind = "risk"
+		}
+		switch kind {
+		case "risk", "confidence", "speculation", "long":
+		default:
+			writeJSON(w, map[string]any{"error": "type 必须为 risk/confidence/speculation/long"})
+			return
+		}
+		limit := qInt(r, "limit", 20)
+		items, stale, err := a.market.Radar(r.Context(), kind, limit)
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			writeJSON(w, map[string]any{"error": "策略雷达暂不可用: " + err.Error(), "code": 502})
+			return
+		}
+		writeJSON(w, map[string]any{"type": kind, "items": items, "stale": stale,
+			"disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
+	case "stock":
+		code := strings.TrimSpace(q.Get("code"))
+		if code == "" {
+			writeJSON(w, map[string]any{"error": "缺少 code"})
+			return
+		}
+		detail, ok, err := a.market.Stock(r.Context(), code)
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			writeJSON(w, map[string]any{"error": "个股快照暂不可用: " + err.Error(), "code": 502})
+			return
+		}
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			writeJSON(w, map[string]any{"error": "未找到该股票", "code": 404})
+			return
+		}
+		for _, c := range a.effectiveWatchlist(a.uid) {
+			if sameMarketCode(c, detail.Code) {
+				detail.Watchlisted = true
+				break
+			}
+		}
+		writeJSON(w, map[string]any{"stock": detail, "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		writeJSON(w, map[string]any{"error": "行情接口不存在", "code": 404})
+	}
+}
+
+// sameMarketCode 兼容自选表里的 6 位代码与行情里的 sh/sz 前缀代码。
+func sameMarketCode(a, b string) bool {
+	a = strings.ToLower(strings.TrimSpace(a))
+	b = strings.ToLower(strings.TrimSpace(b))
+	if a == "" || b == "" {
+		return false
+	}
+	if a == b {
+		return true
+	}
+	a6, b6 := a, b
+	if len(a6) > 6 {
+		a6 = a6[len(a6)-6:]
+	}
+	if len(b6) > 6 {
+		b6 = b6[len(b6)-6:]
+	}
+	return len(a6) == 6 && a6 == b6
+}

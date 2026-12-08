@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"aiguling/pkg/marketboard"
 	"aiguling/pkg/sourcehealth"
 	"aiguling/pkg/store"
 )
@@ -105,7 +106,16 @@ func (a *app) probeSourceSerialized(s store.DataSource, trigger string) sourcehe
 func (a *app) probeSource(s store.DataSource, trigger string) sourcehealth.Result {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
-	res := sourcehealth.Probe(ctx, s.Endpoint, s.ProbePath)
+	var res sourcehealth.Result
+	if s.ID == marketboard.SourceID && a.market != nil {
+		p := a.market.Probe(ctx)
+		res = sourcehealth.Result{
+			OK: p.OK, Health: p.Health, StatusCode: p.StatusCode,
+			LatencyMS: p.LatencyMS, Error: p.Error, ProbedURL: p.ProbedURL, CheckedAt: p.CheckedAt,
+		}
+	} else {
+		res = sourcehealth.Probe(ctx, s.Endpoint, s.ProbePath)
+	}
 	lastOK := s.LastOKAt
 	if res.OK {
 		lastOK = res.CheckedAt
