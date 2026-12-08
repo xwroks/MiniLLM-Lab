@@ -64,13 +64,13 @@
 - 表格数字列使用等宽数字和右对齐；文本列左对齐；表头字号 10–11px，正文 11–12px。
 - 弹窗、抽屉、Toast 统一使用同一套深色背景、描边、圆角和间距。
 - **右侧内容区自适应宽度**：管理端 `.main` 及所有一级页面容器必须 `width:100%`，禁止设置 `max-width` 固定上限（如 1400px）；宽屏必须铺满可用宽度。需要限制阅读宽度时只对正文段落单独设 `max-width`（如 `.src-hero p`）。
-- **长文本必须单行截断**：表格/列表里的 URL、端点、路径、ID、名称等可能超长的字段，用 `<div class="ellipsis cell" title="完整内容">`（或 `.ellipsis`，宽度由容器决定）；超出部分显示 `…`，完整值放 `title`。禁止用字符截断函数（如 `clip(x,46)`）手写省略，禁止让长串把表格撑破。
-- **表格列宽：一列自适应 + 其余固定**：需要让某一列吃掉剩余宽度时，表格必须 `table-layout:fixed` + `<colgroup>`，固定列给像素宽，自适应列留 `auto`；自适应列的文本用 `.ellipsis`（不带 `.cell` 的宽度上限）占满列宽，超出再省略。禁止用自动布局让所有列随内容乱变。
-- **表格列宽：按文案自适应**：时间、状态、短标签等只需容纳最长文案的列，用 `width:1%;white-space:nowrap`（如 `.src-h-time`），让列收到内容宽度，多余空间让给长文本列（如「错误」）。
+- **表格列宽全站自动计算**：页面模板必须加载 `{{UIKIT_JS}}`；不得手写固定列宽、`colgroup` 像素宽或单列 `.fit-flex`。`uiKitJS` 在每次渲染/刷新后按“每列最长文案”重算：短列优先保持文案宽度，长列自适应；单列上限随表宽取 34%（120–480px），超出上限时单行省略并自动写入 `title`。
+- **表格禁止撑破容器**：`table-layout:fixed`，单元格统一 `overflow:hidden;text-overflow:ellipsis;white-space:nowrap`；列总宽不足时允许表格横向滚动，不得让超长 URL、原因、端点把页面撑宽。
+- **手动声明列宽仅限例外**：确实需要人工控制的表格加 `data-autofit="off"`，并在对应设计说明中注明理由；默认不得关闭。
 
 ## 6. 新增/修改页面检查清单
 
-1. 页面模板有 `{{UIKIT_CSS}}`。
+1. 页面模板有 `{{UIKIT_CSS}}` 与 `{{UIKIT_JS}}`。
 2. 所有文本/数字/日期/搜索输入框有 `class="input"`。
 3. 所有 `select`、`textarea` 有 `class="input"`。
 4. 所有复选框有 `class="ui-check"`。
@@ -85,7 +85,7 @@
 
 `cmd/web/ui_style_test.go` 会检查：
 
-- 双端页面都包含并成功渲染 `{{UIKIT_CSS}}`。
+- 双端页面都包含并成功渲染 `{{UIKIT_CSS}}` 与 `{{UIKIT_JS}}`。
 - 非复选框输入框、`select`、`textarea` 必须带 `.input`。
 - 复选框必须带 `.ui-check`。
 - 按钮不得带内联的 padding/font-size/background/border/color/height/width/border-radius。

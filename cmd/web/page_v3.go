@@ -3666,5 +3666,6 @@ setMotion(localStorage.getItem('agl_motion') === '0' ? 0 : 1);
 })();
 {{MARKET_JS}}
 </script>
+<script>{{UIKIT_JS}}</script>
 </body>
 </html>`

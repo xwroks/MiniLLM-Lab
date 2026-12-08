@@ -334,6 +334,226 @@ input[type="checkbox"]:checked::after{
 .ellipsis{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ellipsis.cell{max-width:320px}
 
+/* 数据表格列宽：由 uiKitJS 统一按“每列最长内容”计算（短列固定、长列自适应、超长省略） */
+table{table-layout:fixed;width:100%}
+table th,table td{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;vertical-align:middle}
+table td .ellipsis,table th .ellipsis{max-width:100%}
+
 /* 弹出层底部统一分隔线与间距 */
 .modal-actions{padding-top:12px!important;margin-top:14px!important;border-top:1px solid var(--ui-line-soft)!important;gap:8px!important}
+`
+
+// uiKitJS 是管理端与玩家端共用的表格列宽脚本。
+// 每次渲染/刷新后按最长文案重算：短列固定，长列自适应并封顶，超出用省略号，完整值写入 title。
+const uiKitJS = `
+(function(){
+  if(window.__uiTableFitInit) return;
+  window.__uiTableFitInit = true;
+  var state = new WeakMap();
+  var scheduled = false;
+  var MAX_COL = 320;
+  var FIXED_MAX = 132;
+  var MIN_COL = 54;
+
+  function textOf(cell){
+    return (cell.innerText || cell.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  function wrapOf(t){
+    return t.closest('.table-wrap, .mkt-table-wrap') || t.parentElement;
+  }
+  function visible(t){
+    return t && t.rows && t.rows.length > 0 && t.getClientRects().length > 0;
+  }
+  function signature(t){
+    var sum = 0, cells = 0, rows = t.rows.length;
+    for(var i=0;i<rows;i++){
+      var rowCells = t.rows[i].cells;
+      for(var j=0;j<rowCells.length;j++){
+        var s = textOf(rowCells[j]);
+        sum = (sum * 33 + s.length * 7 + (s.charCodeAt(0) || 0) + (s.charCodeAt(s.length - 1) || 0)) % 2147483647;
+        cells++;
+      }
+    }
+    var wrap = wrapOf(t);
+    return rows + '|' + cells + '|' + (wrap ? wrap.clientWidth : 0) + '|' + sum;
+  }
+
+  /* 离屏克隆成 max-content 表格，量出每列最长文案所需宽度 */
+  function naturalWidths(t){
+    var clone = t.cloneNode(true);
+    clone.querySelectorAll('[id]').forEach(function(n){ n.removeAttribute('id'); });
+    clone.querySelectorAll('col').forEach(function(c){
+      c.style.setProperty('width','auto','important');
+      c.style.setProperty('min-width','0','important');
+      c.style.setProperty('max-width','none','important');
+    });
+    clone.querySelectorAll('th,td').forEach(function(c){
+      c.style.setProperty('width','auto','important');
+      c.style.setProperty('min-width','0','important');
+      c.style.setProperty('max-width','none','important');
+      c.style.setProperty('white-space','nowrap','important');
+      c.style.setProperty('overflow','visible','important');
+      c.style.setProperty('text-overflow','clip','important');
+    });
+    clone.style.setProperty('position','absolute','important');
+    clone.style.setProperty('left','-100000px','important');
+    clone.style.setProperty('top','0','important');
+    clone.style.setProperty('visibility','hidden','important');
+    clone.style.setProperty('width','max-content','important');
+    clone.style.setProperty('min-width','0','important');
+    clone.style.setProperty('max-width','none','important');
+    clone.style.setProperty('table-layout','auto','important');
+    clone.style.setProperty('border-collapse','collapse','important');
+    clone.style.setProperty('border-spacing','0','important');
+    document.body.appendChild(clone);
+
+    var cols = 0;
+    for(var r=0;r<clone.rows.length;r++){
+      var total = 0, cs = clone.rows[r].cells;
+      for(var c=0;c<cs.length;c++) total += (cs[c].colSpan || 1);
+      if(total > cols) cols = total;
+    }
+    var natural = [];
+    for(var i=0;i<cols;i++) natural.push(MIN_COL);
+    for(var r2=0;r2<clone.rows.length;r2++){
+      var ci = 0, cells = clone.rows[r2].cells;
+      for(var j=0;j<cells.length;j++){
+        var span = cells[j].colSpan || 1;
+        if(span === 1 && ci < cols){
+          var w = cells[j].getBoundingClientRect().width;
+          if(w > natural[ci]) natural[ci] = w;
+        }
+        ci += span;
+      }
+    }
+    document.body.removeChild(clone);
+    return natural;
+  }
+
+  function markTitles(t){
+    var cells = t.querySelectorAll('th,td');
+    for(var i=0;i<cells.length;i++){
+      var cell = cells[i];
+      var full = textOf(cell);
+      if(!full) continue;
+      if(cell.scrollWidth - cell.clientWidth > 1){
+        if(!cell.hasAttribute('title')){
+          cell.title = full;
+          cell.dataset.uiFitTitle = '1';
+        }
+      }else if(cell.dataset.uiFitTitle === '1'){
+        cell.removeAttribute('title');
+        delete cell.dataset.uiFitTitle;
+      }
+    }
+  }
+
+  function fit(t){
+    if(!visible(t)) return;
+    if(t.closest('[data-autofit="off"]')) return;
+    var st = state.get(t);
+    if(!st){
+      st = {sig:'', min:parseFloat(getComputedStyle(t).minWidth) || 0};
+      state.set(t, st);
+    }
+    var sig = signature(t);
+    if(st.sig === sig) return;
+    st.sig = sig;
+
+    var natural = naturalWidths(t);
+    var n = natural.length;
+    if(!n) return;
+    var wrap = wrapOf(t);
+    var avail = wrap ? wrap.clientWidth : 0;
+    var target = Math.max(avail - 2, st.min || 0, n * MIN_COL);
+    if(target < 120) target = 120;
+
+    /* 单列封顶随表格宽度走，避免宽表格里一列吃掉全部空白 */
+    var maxCol = Math.max(120, Math.min(480, Math.round(target * 0.34)));
+    var widths = [], fixed = [], i, fixedTotal = 0, flexIdx = [];
+    for(i=0;i<n;i++){
+      widths[i] = Math.min(Math.max(Math.round(natural[i]), MIN_COL), maxCol);
+      if(natural[i] <= FIXED_MAX){ fixed[i] = true; fixedTotal += widths[i]; }
+      else { fixed[i] = false; flexIdx.push(i); }
+    }
+
+    var sum0 = 0;
+    for(i=0;i<n;i++) sum0 += widths[i];
+    if(sum0 > target){
+      /* 空间不足：短列固定，长列按比例收缩，最小 MIN_COL，超出省略 */
+      var remain = target - fixedTotal;
+      if(flexIdx.length && remain > 0){
+        var flexNeed = 0;
+        for(i=0;i<flexIdx.length;i++) flexNeed += widths[flexIdx[i]];
+        var usable = remain - MIN_COL * flexIdx.length;
+        if(usable <= 0){
+          for(i=0;i<flexIdx.length;i++) widths[flexIdx[i]] = MIN_COL;
+        }else{
+          for(i=0;i<flexIdx.length;i++){
+            var id2 = flexIdx[i];
+            widths[id2] = MIN_COL + Math.floor(usable * widths[id2] / (flexNeed || 1));
+          }
+        }
+      }
+    }else if(sum0 < target){
+      /* 空间足够：全列按剩余空间比例补宽，长列优先但不会独占；仍超出单列上限则留给表格宽度 */
+      var extra = target - sum0;
+      var guard = 0;
+      while(extra > 1 && guard++ < 12){
+        var head = 0;
+        for(i=0;i<n;i++) if(widths[i] < maxCol) head += (maxCol - widths[i]);
+        if(head <= 0) break;
+        var added = 0;
+        for(i=0;i<n && extra - added > 0;i++){
+          if(widths[i] >= maxCol) continue;
+          var inc = Math.floor(extra * (maxCol - widths[i]) / head);
+          if(inc < 1) inc = 1;
+          if(inc > maxCol - widths[i]) inc = maxCol - widths[i];
+          if(inc > extra - added) inc = extra - added;
+          widths[i] += inc;
+          added += inc;
+        }
+        extra -= added;
+      }
+    }
+
+    var finalSum = 0;
+    for(var s=0;s<n;s++) finalSum += widths[s];
+    var tableW = Math.max(finalSum, Math.round(st.min || 0));
+    t.style.setProperty('table-layout','fixed','important');
+    t.style.setProperty('width', tableW + 'px','important');
+    t.style.setProperty('min-width', Math.round(st.min || 0) + 'px','important');
+
+    var cg = t.querySelector('colgroup');
+    if(!cg){
+      cg = document.createElement('colgroup');
+      t.insertBefore(cg, t.firstChild);
+    }
+    while(cg.children.length < n) cg.appendChild(document.createElement('col'));
+    for(var q=0;q<n;q++) cg.children[q].style.setProperty('width', widths[q] + 'px','important');
+
+    markTitles(t);
+  }
+
+  function fitAll(){
+    var tables = document.querySelectorAll('table');
+    for(var i=0;i<tables.length;i++){
+      try{ fit(tables[i]); }catch(e){}
+    }
+  }
+  function schedule(){
+    if(scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function(){ scheduled = false; fitAll(); });
+  }
+
+  if(document.body){
+    new MutationObserver(schedule).observe(document.body, {childList:true, subtree:true, characterData:true});
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('load', schedule);
+  document.addEventListener('DOMContentLoaded', schedule);
+  setTimeout(schedule, 0);
+  setInterval(schedule, 5000);
+})();
 `

@@ -11,8 +11,14 @@ func TestUIPagesUseSharedUIKit(t *testing.T) {
 		if !strings.Contains(html, "{{UIKIT_CSS}}") {
 			t.Fatalf("%s page does not include {{UIKIT_CSS}}", name)
 		}
+		if !strings.Contains(html, "{{UIKIT_JS}}") {
+			t.Fatalf("%s page does not include {{UIKIT_JS}}", name)
+		}
+		if !strings.Contains(html, "<script>{{UIKIT_JS}}</script>") {
+			t.Fatalf("%s page must wrap {{UIKIT_JS}} in a script tag", name)
+		}
 		rendered := renderPageTemplate(html)
-		if strings.Contains(rendered, "{{UIKIT_CSS}}") || strings.Contains(rendered, "{{VERSION}}") {
+		if strings.Contains(rendered, "{{UIKIT_CSS}}") || strings.Contains(rendered, "{{UIKIT_JS}}") || strings.Contains(rendered, "{{VERSION}}") {
 			t.Fatalf("%s page template placeholders were not rendered", name)
 		}
 		if !strings.Contains(rendered, "AI股灵 UI Kit v1") {
@@ -32,6 +38,17 @@ func TestUIPagesUseSharedUIKit(t *testing.T) {
 	} {
 		if !strings.Contains(uiKitCSS, required) {
 			t.Fatalf("uiKitCSS missing %q", required)
+		}
+	}
+	for _, required := range []string{
+		"naturalWidths",
+		"MutationObserver",
+		"maxCol",
+		"data-autofit",
+		"text-overflow",
+	} {
+		if !strings.Contains(uiKitJS, required) {
+			t.Fatalf("uiKitJS missing %q", required)
 		}
 	}
 }

@@ -34,7 +34,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.12.3"
+const appVersion = "4.12.5"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -467,6 +467,7 @@ func mergeConfigSecrets(old, nc config.Config) config.Config {
 func renderPageTemplate(tpl string) string {
 	html := strings.ReplaceAll(tpl, "{{VERSION}}", appVersion)
 	html = strings.ReplaceAll(html, "{{UIKIT_CSS}}", uiKitCSS)
+	html = strings.ReplaceAll(html, "{{UIKIT_JS}}", uiKitJS)
 	html = strings.ReplaceAll(html, "{{MARKET_CSS}}", marketCSS)
 	html = strings.ReplaceAll(html, "{{MARKET_HTML}}", marketHTML)
 	html = strings.ReplaceAll(html, "{{MARKET_JS}}", marketJS)
