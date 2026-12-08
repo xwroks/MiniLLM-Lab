@@ -1,4 +1,4 @@
-# AI股灵 v4.12.1 · 投资达人
+# AI股灵 v4.12.2 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -86,6 +86,7 @@ scripts\start.bat
 - [v4.11.0 行情驾驶舱发布报告](docs/V4.11.0_RELEASE.md)
 - [v4.11.1 长文本省略号截断](docs/V4.11.1_TEXT_ELLIPSIS.md)
 - [管理端右侧内容区自适应宽度](docs/V4.12.0_ADMIN_FLUID_WIDTH.md)
+- [v4.12.2 来源注册表列宽：端点自适应](docs/V4.12.2_SOURCE_TABLE_COLUMNS.md)
 - [v4.12.0 全市场覆盖、首屏榜单与管理端市场健康](docs/V4.12.0_RELEASE.md)
 
 ## 构建
@@ -95,7 +96,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\web2_v4.12.1.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.12.2.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
