@@ -286,6 +286,7 @@ func (a *app) handleRank(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"date": d, "rows": rows, "mine": mine, "history": history,
 		"settle_time": a.config().EffectiveRank().SettleTime, "top_n": a.config().EffectiveRank().TopN,
+		"min_equity": a.config().EffectiveRank().MinEquityForRank,
 	})
 }
 

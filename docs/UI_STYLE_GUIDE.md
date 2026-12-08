@@ -87,3 +87,23 @@
 - 按钮不得带内联的 padding/font-size/background/border/color/height/width/border-radius。
 
 `scripts/build.bat` 在构建前执行该测试；测试失败时构建直接终止。
+
+## 8. v4.10.0 新增组件（强制复用）
+
+| 组件 | 必须使用的类/结构 | 规范 |
+|---|---|---|
+| 资讯列表项 | `.news-list` > `.news-item` | 卡片圆角 10px，外链必须 `color:inherit;text-decoration:none`，`cursor:pointer` |
+| 板块热度卡 | `.sector-grid` > `.sector-card` | 最小宽 190px，自适应栅格；涨跌色只用 `.up` / `.down` / `cls()` |
+| 每日任务行 | `.task-row` + `.task-row.done` | 左侧状态位 22px，标题 12px，说明 10px，XP 等宽数字右对齐 |
+| 资讯/曲线空态 | `.news-empty` / `.curve-empty` | 统一弱化文字、居中；不得用裸 `<div class="hint">` 拼临时样式 |
+| 环图图例 | `.donut-legend` | 8×8 色块 + 10px 文字，图例必须位于 SVG 之外，禁止压在环图上 |
+| 来源徽标条 | `.src-ai-strip` > `.src-chip` | 只读状态使用 `i/b/em` 三段，禁止另起全宽列表样式 |
+
+**统一约束**：任何新增页面或模块，链接文字不得使用浏览器默认蓝色/下划线；列表项、卡片、空态、图例必须复用上表类名。新增类若与既有组件视觉冲突，先扩展 `uiKitCSS` 或本规范，不得在业务页面里写一次性样式。
+
+## 9. 后续新增页面验收口径
+
+1. 先在本规范登记组件类名，再写页面。
+2. 页面内联样式只允许布局（宽高、间距、栅格），颜色、字号、圆角、描边必须走令牌或既有类。
+3. 真实浏览器逐页检查：默认链接色、悬停手形、图例遮挡、空态高度、2 人/3 人榜单布局。
+4. 检查 console 与 network 无 4xx/5xx（登录态探测必须走 `/api/session`，不得用受保护接口试错）。

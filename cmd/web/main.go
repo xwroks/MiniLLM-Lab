@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.9.4"
+const appVersion = "4.10.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -43,7 +43,8 @@ type syncGate struct {
 type newsCache struct {
 	mu     sync.Mutex
 	at     time.Time
-	source string
+	key    string // 请求的偏好来源；不同偏好分开缓存，避免互相顶掉
+	source string // 实际命中的来源
 	items  []model.NewsItem
 }
 
@@ -242,6 +243,7 @@ func main() {
 	playerMux.HandleFunc("/", a.handleIndex)
 	playerMux.HandleFunc("/api/login", a.handleLogin)
 	playerMux.HandleFunc("/api/register", a.handleRegister)
+	playerMux.HandleFunc("/api/session", a.handleSession)
 	playerMux.HandleFunc("/api/logout", a.handleLogout)
 	playerMux.HandleFunc("/api/sources/", a.authGuard(http.HandlerFunc(a.handleUserSources)))
 
@@ -255,7 +257,7 @@ func main() {
 		"/api/momentum", "/api/me", "/api/me/llm", "/api/me/mode", "/api/me/run-auto",
 		"/api/me/mandate", "/api/me/autopilot", "/api/me/autopilot/runs", "/api/rank",
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
-		"/api/trade/preview",
+		"/api/trade/preview", "/api/me/tasks",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -544,6 +546,22 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 		"role": u.Role, "avatar": u.Avatar, "user_id": u.ID,
 		"ttl_hours": a.config().Auth.TokenTTLHours, "version": appVersion,
 	})
+}
+
+// handleSession 仅探测登录态，未登录也返回 200，避免前端启动时出现无意义的 401。
+func (a *app) handleSession(w http.ResponseWriter, r *http.Request) {
+	token := authTokenFromRequest(r, playerCookie)
+	uid, ok := a.tokens.Parse(token)
+	if !ok {
+		writeJSON(w, map[string]any{"ok": true, "logged_in": false, "version": appVersion})
+		return
+	}
+	u, err := a.db.GetUserByID(uid)
+	if err != nil || u == nil || u.Status != "active" || u.Role == "admin" {
+		writeJSON(w, map[string]any{"ok": true, "logged_in": false, "version": appVersion})
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "logged_in": true, "username": u.Username, "nickname": u.Nickname, "version": appVersion})
 }
 
 // handleRegister 注册新玩家（只创建身份；头像、资金、决策模式登录后设置）
@@ -882,6 +900,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleMomentum
 	case "/api/me":
 		return a.handleMe
+	case "/api/me/tasks":
+		return a.handleMeTasks
 	case "/api/me/llm":
 		return a.handleMeLLM
 	case "/api/me/mode":
@@ -1025,6 +1045,18 @@ func (a *app) handlePreview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	trace := a.l.LastTrace()
+	if trace == nil && mode != "manual" {
+		// 未配置/未启用大模型时走规则引擎，同样留一条审计流水，避免“有建议无记录”。
+		label := "规则引擎"
+		if !a.l.LLMEnabled() {
+			label = "规则引擎（未配置大模型）"
+		}
+		trace = &model.AITrace{
+			UserID: a.uid, Date: time.Now().In(chinaTZ).Format("2006-01-02"), Model: "rules",
+			Mode: mode, Summary: fmt.Sprintf("%s：生成 %d 条决策", label, len(decisions)),
+			CreatedAt: time.Now(),
+		}
+	}
 	if trace != nil {
 		trace.UserID = a.uid
 		a.db.AppendAITrace(trace)
@@ -1932,22 +1964,31 @@ func (a *app) handlePool(w http.ResponseWriter, r *http.Request) {
 
 // 新闻舆情（60 秒进程内缓存，避免每个会员请求都打外部接口）
 func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
+	// 用户可在「数据与来源」选择资讯优先来源；未选择时按平台默认顺序。
+	pref := ""
+	for _, p := range a.db.ListUserSourcePrefs(a.uid, "news") {
+		if p.Enabled == 1 {
+			pref = p.SourceID
+			break
+		}
+	}
 	a.newsCache.mu.Lock()
 	defer a.newsCache.mu.Unlock()
-	if len(a.newsCache.items) > 0 && time.Since(a.newsCache.at) < time.Minute {
+	if len(a.newsCache.items) > 0 && a.newsCache.key == pref && time.Since(a.newsCache.at) < time.Minute {
 		if a.newsCache.source != "" && a.uid > 0 {
 			_ = a.db.AddSourceUsage(a.uid, a.newsCache.source, 1, 0, 0, 0)
 		}
-		writeJSON(w, map[string]any{"items": a.newsCache.items, "cached": true, "source": a.newsCache.source})
+		writeJSON(w, map[string]any{"items": a.newsCache.items, "cached": true, "source": a.newsCache.source, "preferred": pref})
 		return
 	}
 	start := time.Now()
-	items, source := news.New().FetchWithSource()
+	items, source := news.New().FetchPreferred(pref)
 	latency := int(time.Since(start).Milliseconds())
 	if len(items) > 0 {
 		a.newsCache.items = items
 		a.newsCache.at = time.Now()
 		a.newsCache.source = source
+		a.newsCache.key = pref
 	}
 	if source != "" && a.uid > 0 {
 		failures := 0
@@ -1956,7 +1997,7 @@ func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = a.db.AddSourceUsage(a.uid, source, 1, failures, 0, latency)
 	}
-	writeJSON(w, map[string]any{"items": items, "source": source})
+	writeJSON(w, map[string]any{"items": items, "source": source, "preferred": pref})
 }
 
 // 简报

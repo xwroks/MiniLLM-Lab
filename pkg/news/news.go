@@ -102,6 +102,18 @@ func (s *Service) fetchSina() []model.NewsItem {
 	return items
 }
 
+// FetchPreferred 按用户选择的资讯来源优先抓取；选中源不可用时自动回退另一源。
+// sourceID 为空表示使用平台默认顺序（东财优先）。
+func (s *Service) FetchPreferred(sourceID string) ([]model.NewsItem, string) {
+	if sourceID == "sina-news" {
+		if items := s.fetchSina(); len(items) > 0 {
+			return items, "sina-news"
+		}
+		return s.FetchWithSource()
+	}
+	return s.FetchWithSource()
+}
+
 // Sentiment 简单情绪分析（基于关键词）
 func Sentiment(title string) float64 {
 	positive := []string{"涨", "利好", "增长", "突破", "创新高", "增持", "回购", "盈利"}

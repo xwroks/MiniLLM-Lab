@@ -577,6 +577,8 @@ func healthLabel(h string) string {
 		return "降级"
 	case "error":
 		return "异常"
+	case "unconfigured":
+		return "未配置"
 	default:
 		return "待探测"
 	}
@@ -636,6 +638,9 @@ func (a *app) handleUserSources(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) userSourceCatalog() map[string]any {
 	a.syncMarketSourceHealth()
+	cfgLLM := a.config().LLM
+	llmConfigured := cfgLLM.Enabled && strings.TrimSpace(cfgLLM.BaseURL) != "" && strings.TrimSpace(cfgLLM.APIKey) != ""
+	llmModel := strings.TrimSpace(cfgLLM.ModelDeep)
 	sources := a.db.ListDataSources("", "", true)
 	prefs := a.db.ListUserSourcePrefs(a.uid, "")
 	prefMap := map[string][]string{}
@@ -665,9 +670,14 @@ func (a *app) userSourceCatalog() map[string]any {
 				selected = defaults[s.Category] == s.ID
 			}
 		}
+		status, health := s.Status, s.Health
+		// 平台默认模型未配置时如实标注，避免用户端显示“平台统一可用”却实际走规则引擎。
+		if s.ID == "llm-platform" && !llmConfigured {
+			status, health = "unconfigured", "unconfigured"
+		}
 		byCat[s.Category] = append(byCat[s.Category], map[string]any{
-			"id": s.ID, "name": s.Name, "provider": s.Provider, "status": s.Status,
-			"health": s.Health, "health_label": healthLabel(s.Health),
+			"id": s.ID, "name": s.Name, "provider": s.Provider, "status": status,
+			"health": health, "health_label": healthLabel(health),
 			"latency_ms": s.LatencyMS, "selectable": s.UserSelectable == 1,
 			"published": s.Published == 1, "selected": selected,
 			"quota_daily": s.QuotaDaily, "quota_note": s.QuotaNote,
@@ -686,6 +696,10 @@ func (a *app) userSourceCatalog() map[string]any {
 			{"id": "notify", "name": "通知渠道", "editable": false, "locked": false, "sources": byCat["notify"]},
 		},
 		"selected": prefMap, "defaults": defaults, "generated_at": time.Now().Format("2006-01-02 15:04:05"),
+		"llm_platform": map[string]any{
+			"configured": llmConfigured, "enabled": cfgLLM.Enabled,
+			"model": llmModel, "label": map[bool]string{true: "平台已配置", false: "未配置·规则引擎"}[llmConfigured],
+		},
 		"last_quote": lastQuoteMap(a.mgr.Gateway().LastQuoteMeta()),
 	}
 }

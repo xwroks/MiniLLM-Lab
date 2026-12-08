@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "9"
+const schemaVersion = "10"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -430,6 +430,21 @@ CREATE TABLE IF NOT EXISTS system_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_logs_user ON system_logs(user_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_logs_cat ON system_logs(category, id DESC);
+CREATE TABLE IF NOT EXISTS user_progress(
+	user_id INTEGER PRIMARY KEY,
+	xp INTEGER NOT NULL DEFAULT 0,
+	tier TEXT NOT NULL DEFAULT 'bronze',
+	updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS user_task_daily(
+	user_id INTEGER NOT NULL,
+	day TEXT NOT NULL,
+	task_key TEXT NOT NULL,
+	xp INTEGER NOT NULL DEFAULT 0,
+	done_at TEXT NOT NULL,
+	PRIMARY KEY(user_id, day, task_key)
+);
+CREATE INDEX IF NOT EXISTS idx_task_daily_user ON user_task_daily(user_id, day);
 `
 
 // v2 表名（迁移用）
