@@ -175,8 +175,8 @@ const marketHTML = `
         <div class="hint" id="mktMeta">正在连接全市场行情…</div>
       </div>
       <div class="mkt-top-actions">
-        <span class="mkt-cd" id="mktCd" title="行情数据每 15 秒自动刷新；手动刷新会重新计时">
-          <span>下次更新</span><b id="mktCdNum">15</b><span class="u">s</span>
+        <span class="mkt-cd" id="mktCd" title="指数/榜单每 15 秒刷新；板块 30 秒、雷达 60 秒；手动刷新重新计时">
+          <span>下次刷新</span><b id="mktCdNum">15</b><span class="u">s</span>
           <i class="bar" id="mktCdBar"></i>
         </span>
         <span class="mkt-live"><i></i>LIVE</span>
