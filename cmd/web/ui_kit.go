@@ -465,56 +465,125 @@ const uiKitJS = `
     if(!n) return;
     var wrap = wrapOf(t);
     var avail = wrap ? wrap.clientWidth : 0;
-    var target = Math.max(avail - 2, st.min || 0, n * MIN_COL);
+    /* 预留 36px：抵消 table 自身边框/内边距与容器右侧留白，避免最后一列贴边或被裁切。 */
+    var target = Math.max(avail - 36, st.min || 0, n * MIN_COL);
     if(target < 120) target = 120;
 
-    /* 单列封顶随表格宽度走，避免宽表格里一列吃掉全部空白 */
-    var maxCol = Math.max(120, Math.min(480, Math.round(target * 0.34)));
-    var widths = [], fixed = [], i, fixedTotal = 0, flexIdx = [];
+    /* 科学列宽：内容定基线、舒适下限防挤压、剩余宽度等量呼吸铺满。
+       - 每列先取“最长文案 + 16px 呼吸位”，并设置内容类型下限；
+       - 空间不足只压缩高于下限的列，优先保住短列和操作列；
+       - 空间富余等量分配，普通列封顶 380、弹性列封顶 480；
+       - 超出单列上限的内容单行省略并写入 title。 */
+    var PAD = 16, FLOOR_RANK = 64, FLOOR_SHORT = 76, FLOOR_TEXT = 112, FLOOR_ACTION = 120;
+    var maxCol = Math.max(180, Math.min(480, Math.round(target * 0.38)));
+    var heads = t.tHead && t.tHead.rows[0] ? t.tHead.rows[0].cells : [];
+    var widths = [], floors = [], i;
     for(i=0;i<n;i++){
-      widths[i] = Math.min(Math.max(Math.round(natural[i]), MIN_COL), maxCol);
-      if(natural[i] <= FIXED_MAX){ fixed[i] = true; fixedTotal += widths[i]; }
-      else { fixed[i] = false; flexIdx.push(i); }
+      var label = heads[i] ? textOf(heads[i]) : '';
+      var floor = FLOOR_SHORT;
+      if(label === '#' || /排名|序号|名次/.test(label)) floor = FLOOR_RANK;
+      else if(/操作|动作/.test(label)) floor = FLOOR_ACTION;
+      else if(natural[i] >= 112 || /名称|标的|会员|用户|来源|代码|板块|端点|原因|消息|详情|摘要|错误|备注|标题|内容/.test(label)) floor = FLOOR_TEXT;
+      floors[i] = floor;
+      widths[i] = Math.min(Math.max(Math.round(natural[i]) + PAD, floor), maxCol);
+    }
+
+    var FLEX_HEAD = /详情|原因|错误|端点|备注|说明|内容|地址|URL|消息|摘要|路径|请求|响应|日志/;
+    var isFlex = [];
+    for(i=0;i<n;i++){
+      var headTxt = heads[i] ? textOf(heads[i]) : '';
+      isFlex[i] = natural[i] >= 220 || FLEX_HEAD.test(headTxt);
+      if(isFlex[i]) widths[i] = Math.min(Math.max(Math.round(natural[i]) + PAD, floors[i]), maxCol);
     }
 
     var sum0 = 0;
     for(i=0;i<n;i++) sum0 += widths[i];
     if(sum0 > target){
-      /* 空间不足：短列固定，长列按比例收缩，最小 MIN_COL，超出省略 */
-      var remain = target - fixedTotal;
-      if(flexIdx.length && remain > 0){
-        var flexNeed = 0;
-        for(i=0;i<flexIdx.length;i++) flexNeed += widths[flexIdx[i]];
-        var usable = remain - MIN_COL * flexIdx.length;
-        if(usable <= 0){
-          for(i=0;i<flexIdx.length;i++) widths[flexIdx[i]] = MIN_COL;
-        }else{
-          for(i=0;i<flexIdx.length;i++){
-            var id2 = flexIdx[i];
-            widths[id2] = MIN_COL + Math.floor(usable * widths[id2] / (flexNeed || 1));
+      /* 空间不足：有弹性列（详情/端点/错误等）时，优先保它 55% 表宽，短列先压到舒适下限；
+         没有弹性列时，只压缩高于下限的部分，绝不把短列压到 76px 以下。 */
+      var excess = sum0 - target, j;
+      var shortNeed = 0, flexNeed = 0;
+      for(j=0;j<n;j++){ if(isFlex[j]) flexNeed += widths[j]; else shortNeed += widths[j]; }
+      if(flexNeed > 0){
+        var flexProtect = Math.min(flexNeed, Math.round(target * 0.55));
+        var shortBudget = target - flexProtect;
+        var shortNow = 0;
+        for(j=0;j<n;j++) if(!isFlex[j]) shortNow += widths[j];
+        if(shortNow > shortBudget){
+          var scaleS = shortBudget / (shortNow || 1);
+          for(j=0;j<n;j++) if(!isFlex[j]) widths[j] = Math.max(floors[j], Math.round(widths[j] * scaleS));
+        }
+        var flexNow = 0, shortAfter = 0;
+        for(j=0;j<n;j++){ if(isFlex[j]) flexNow += widths[j]; else shortAfter += widths[j]; }
+        var flexBudget = Math.max(96, target - shortAfter);
+        if(flexNow > flexBudget){
+          var scaleF = flexBudget / (flexNow || 1);
+          for(j=0;j<n;j++) if(isFlex[j]) widths[j] = Math.max(96, Math.round(widths[j] * scaleF));
+        }
+      }else{
+        var roomSum = 0;
+        for(j=0;j<n;j++) roomSum += Math.max(0, widths[j] - floors[j]);
+        if(roomSum > 0){
+          var cut = Math.min(excess, roomSum);
+          for(j=0;j<n;j++){
+            var colRoom = Math.max(0, widths[j] - floors[j]);
+            if(colRoom > 0) widths[j] -= Math.floor(cut * colRoom / roomSum);
           }
         }
       }
     }else if(sum0 < target){
-      /* 空间足够：全列按剩余空间比例补宽，长列优先但不会独占；仍超出单列上限则留给表格宽度 */
+      /* 空间富余：先加统一呼吸位，再把剩余宽度等量分配给未封顶列；普通列最高 380px、长文列最高 480px。
+         五列表等稀疏表格也能铺满大半，不右侧留大片空白，也不把单列拉成巨柱。 */
       var extra = target - sum0;
-      var guard = 0;
-      while(extra > 1 && guard++ < 12){
-        var head = 0;
-        for(i=0;i<n;i++) if(widths[i] < maxCol) head += (maxCol - widths[i]);
-        if(head <= 0) break;
-        var added = 0;
-        for(i=0;i<n && extra - added > 0;i++){
-          if(widths[i] >= maxCol) continue;
-          var inc = Math.floor(extra * (maxCol - widths[i]) / head);
-          if(inc < 1) inc = 1;
-          if(inc > maxCol - widths[i]) inc = maxCol - widths[i];
-          if(inc > extra - added) inc = extra - added;
-          widths[i] += inc;
-          added += inc;
-        }
-        extra -= added;
+      var breath = Math.min(12, Math.floor(extra / Math.max(n, 1)));
+      if(breath > 0){
+        for(j=0;j<n;j++){ widths[j] += breath; extra -= breath; }
       }
+      var caps = [];
+      for(j=0;j<n;j++){
+        caps[j] = isFlex[j] ? maxCol : Math.max(widths[j], 380);
+      }
+      /* 富余宽度按“等量呼吸”分配给所有未封顶列：保留各列内容差异，
+         不让长文列或第一列独占，也不会把短列拉成巨柱。 */
+      var rounds = 0;
+      while(extra > 0 && rounds++ < 12){
+        var eligible = 0;
+        for(j=0;j<n;j++) if(widths[j] < caps[j]) eligible++;
+        if(eligible <= 0) break;
+        var share = Math.floor(extra / eligible);
+        if(share < 1) share = 1;
+        var used = 0;
+        for(j=0;j<n && extra > 0;j++){
+          if(widths[j] >= caps[j]) continue;
+          var add = Math.min(share, caps[j] - widths[j], extra);
+          widths[j] += add; used += add; extra -= add;
+        }
+        if(used <= 0) break;
+      }
+    }
+
+    /* 最终封顶校验：任何分支都不得让普通列超过 380、弹性列超过 480；
+       若封顶后仍有富余，再等量补到未封顶列，保证表格既不过宽也不留大片空白。 */
+    for(i=0;i<n;i++){
+      var hard = isFlex[i] ? maxCol : 380;
+      if(widths[i] > hard) widths[i] = hard;
+      if(widths[i] < floors[i]) widths[i] = floors[i];
+    }
+    var sumW = 0;
+    for(i=0;i<n;i++) sumW += widths[i];
+    var spare = target - sumW, guardRounds = 0;
+    while(spare > 0 && guardRounds++ < 8){
+      var open = 0;
+      for(i=0;i<n;i++) if(widths[i] < (isFlex[i] ? maxCol : 380)) open++;
+      if(open <= 0) break;
+      var step = Math.max(1, Math.floor(spare / open)), added = 0;
+      for(i=0;i<n && spare > 0;i++){
+        var cap2 = isFlex[i] ? maxCol : 380;
+        if(widths[i] >= cap2) continue;
+        var inc = Math.min(step, cap2 - widths[i], spare);
+        widths[i] += inc; spare -= inc; added += inc;
+      }
+      if(added <= 0) break;
     }
 
     var finalSum = 0;
