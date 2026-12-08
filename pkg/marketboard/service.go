@@ -192,7 +192,7 @@ func (s *Service) Snapshot(ctx context.Context) (*Snapshot, error) {
 func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, snapshotFetchLimit)
 	defer cancel()
-	first, err := s.src.List(ctx, universeFS, "f3", 1, 1, 100)
+	first, err := s.src.List(ctx, universeFS, "f12", 0, 1, 100)
 	if err != nil {
 		return nil, fmt.Errorf("全市场首页失败: %w", err)
 	}
@@ -222,7 +222,7 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 				var err error
 				for try := 0; try < 2; try++ {
 					var got Page
-					got, err = s.src.List(ctx, universeFS, "f3", 1, page+1, 100)
+					got, err = s.src.List(ctx, universeFS, "f12", 0, page+1, 100)
 					if err == nil {
 						pageRows = got.Rows
 						break
@@ -258,7 +258,30 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 			stocks = append(stocks, st)
 		}
 	}
-	if len(stocks) < first.Total*9/10 {
+	bseOK := false
+	if len(stocks) < 5900 {
+		if bseSrc, ok := s.src.(interface {
+			BSE(context.Context) ([]Stock, error)
+		}); ok {
+			if extra, berr := bseSrc.BSE(ctx); berr == nil {
+				for _, st := range extra {
+					if st.Code == "" || seen[st.Code] {
+						continue
+					}
+					seen[st.Code] = true
+					stocks = append(stocks, st)
+				}
+				bseOK = true
+			}
+		}
+	}
+	minRatio := 98
+	// 新浪沪深节点天然缺少北交所；北交所补源失败时允许按 degraded 快照交付，
+	// 但东方财富主源仍要求接近官方总量，避免把漏页当成完整快照。
+	if !bseOK && s.sourceName() == "sina-market" {
+		minRatio = 92
+	}
+	if len(stocks) < first.Total*minRatio/100 {
 		return nil, fmt.Errorf("全市场快照不完整：%d/%d", len(stocks), first.Total)
 	}
 	stocks = PrepareStocks(stocks)

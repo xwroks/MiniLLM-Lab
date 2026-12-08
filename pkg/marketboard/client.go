@@ -235,6 +235,43 @@ func (c *Client) sectorsEastmoney(ctx context.Context, kind string) ([]Sector, e
 	return out, nil
 }
 
+// BSE 拉取新浪北交所节点；沪深全市场节点不含 920 开头的北交所股票。
+func (c *Client) BSE(ctx context.Context) ([]Stock, error) {
+	out := make([]Stock, 0, 400)
+	for page := 1; page <= 6; page++ {
+		raw := fmt.Sprintf("%s/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=%d&num=100&sort=symbol&asc=1&node=hs_bjs&symbol=&_s_r_a=page",
+			c.sinaList, page)
+		body, status, _, err := c.get(ctx, raw)
+		if err != nil {
+			return nil, err
+		}
+		if status != http.StatusOK {
+			return nil, fmt.Errorf("sina bse http %d", status)
+		}
+		var rows []map[string]any
+		if err := json.Unmarshal(body, &rows); err != nil {
+			return nil, fmt.Errorf("decode sina bse: %w", err)
+		}
+		if len(rows) == 0 {
+			break
+		}
+		for _, item := range rows {
+			st := stockFromSina(item, time.Now())
+			if st.Code != "" && st.Name != "" {
+				out = append(out, st)
+			}
+		}
+		if len(rows) < 100 {
+			break
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("sina bse empty")
+	}
+	// BSE 不是独立数据源，仍由当前全市场源统一报告。
+	return out, nil
+}
+
 // listSina 使用新浪全市场节点分页，作为东方财富 push2 不可用时的兜底。
 func (c *Client) listSina(ctx context.Context, fid string, po, page, size int) (Page, error) {
 	if page < 1 {

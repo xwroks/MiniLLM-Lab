@@ -27,6 +27,8 @@ func TestUIPagesUseSharedUIKit(t *testing.T) {
 		".seg",
 		"cursor:pointer",
 		".field label",
+		".ellipsis",
+		"text-overflow:ellipsis",
 	} {
 		if !strings.Contains(uiKitCSS, required) {
 			t.Fatalf("uiKitCSS missing %q", required)

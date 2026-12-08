@@ -330,6 +330,10 @@ input[type="checkbox"]:checked::after{
   border-radius:var(--ui-radius-card)!important;
 }
 
+/* 长文本单行截断：超出部分显示省略号，完整内容见 title 提示 */
+.ellipsis{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ellipsis.cell{max-width:320px}
+
 /* 弹出层底部统一分隔线与间距 */
 .modal-actions{padding-top:12px!important;margin-top:14px!important;border-top:1px solid var(--ui-line-soft)!important;gap:8px!important}
 `
