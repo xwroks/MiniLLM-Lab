@@ -7,7 +7,7 @@ import (
 	"aiguling/pkg/marketboard"
 )
 
-// handleMarket 是行情驾驶舱的只读接口入口。
+// handleMarket 是行情面板的只读接口入口。
 // 路径：/api/market/{overview|rank|sectors|radar|stock}
 func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 	if v, ok := r.Context().Value(ctxKeyApp{}).(*app); ok && v != nil {
@@ -20,7 +20,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.market == nil {
 		w.WriteHeader(http.StatusServiceUnavailable)
-		writeJSON(w, map[string]any{"error": "行情驾驶舱服务未初始化", "code": 503})
+		writeJSON(w, map[string]any{"error": "行情面板服务未初始化", "code": 503})
 		return
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/api/market/")

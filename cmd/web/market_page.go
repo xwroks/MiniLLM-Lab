@@ -1,7 +1,7 @@
 package main
 
 const marketCSS = `
-/* ===== v4.11.0 A股实时操作员驾驶舱 ===== */
+/* ===== v4.12.1 A股实时行情面板 ===== */
 .mkt-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mkt-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 .mkt-kicker{font-size:10px;letter-spacing:2px;color:var(--dim);margin-bottom:5px}
@@ -165,7 +165,7 @@ const marketHTML = `
     <div class="mkt-top">
       <div>
         <div class="mkt-kicker">A-SHARE LIVE OPERATIONS · MARKET COCKPIT</div>
-        <h2>A股实时操作员驾驶舱</h2>
+        <h2>A股实时行情面板</h2>
         <div class="hint" id="mktMeta">正在连接全市场行情…</div>
       </div>
       <div class="mkt-top-actions">
@@ -276,7 +276,7 @@ const marketHTML = `
 `
 
 const marketJS = `
-/* ==================== v4.11.0 行情驾驶舱 ==================== */
+/* ==================== v4.12.1 行情面板 ==================== */
 var mktState = { tab:'daily', page:1, size:100, q:'', board:'', sector:'', sectorCode:'', sectorType:'industry', exST:true, exNew:true, exHalt:true, hot:[], rows:[], total:0, overview:null, sectors:{industry:[],concept:[]}, radar:{risk:[],confidence:[],speculation:[],long:[]}, selected:'' };
 var mktIns = null;
 var mktTimer = null, mktTick = 0, mktSearchTimer = null, mktBusy = false;
