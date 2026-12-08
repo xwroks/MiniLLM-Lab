@@ -98,7 +98,7 @@ const marketCSS = `
 .mkt-pager .meta{font-size:10px;color:var(--dim)}
 .mkt-pager .pages{display:flex;gap:5px;align-items:center}
 .mkt-pager button{height:26px!important;min-height:26px!important;padding:0 8px!important;font-size:10px!important}
-.mkt-radar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mkt-radar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .mkt-radar{border:1px solid var(--line-soft);border-radius:10px;padding:10px 11px;background:rgba(255,255,255,.02);min-width:0}
 .mkt-radar .rh{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
 .mkt-radar .rt{font-size:12px;font-weight:700}
@@ -141,6 +141,7 @@ const marketCSS = `
   .mkt-index-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mkt-layout{grid-template-columns:minmax(0,1fr) 330px}
   .mkt-sector-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mkt-radar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:1320px){
   .mkt-layout{grid-template-columns:1fr}
