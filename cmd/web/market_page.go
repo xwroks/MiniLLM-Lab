@@ -141,7 +141,6 @@ const marketCSS = `
   .mkt-index-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mkt-layout{grid-template-columns:minmax(0,1fr) 330px}
   .mkt-sector-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .mkt-radar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:1320px){
   .mkt-layout{grid-template-columns:1fr}
