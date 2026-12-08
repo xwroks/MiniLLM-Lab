@@ -75,7 +75,17 @@ def test_v2_build_pages_and_site_is_current(tmp_path):
     ):
         assert (site / name).is_file(), f"缺少 {name}"
     index = (site / "index.html").read_text(encoding="utf-8")
-    assert "全 49 章" in index
+    assert "从向量到语言模型" in index
+    assert "授权协议" in index
+    assert "BUSL-1.1" in index
+    assert "授权协议：BUSL-1.1" in index
+    assert "2030-12-02 起转 MIT" not in index
+    footer_version = f"版本：{build.SITE_VERSION}"
+    assert footer_version in index
+    assert index.index("授权协议：BUSL-1.1") > index.index(footer_version)
+    assert 'data-theme' in index
+    assert 'class="tut-theme-toggle"' in index
+    assert "minillm-theme" in index
 
     committed = ROOT / "docs" / "v2" / "site"
     generated = {
@@ -89,6 +99,13 @@ def test_v2_build_pages_and_site_is_current(tmp_path):
     assert generated.keys() == existing.keys(), "v2 site 文件集合与构建结果不一致"
     for name, path in generated.items():
         assert path.read_bytes() == existing[name].read_bytes(), f"v2 site 过期: {name}"
+    for page in site.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        assert "minillm-theme" in text, f"{page.name} 缺少主题初始化"
+        assert 'class="tut-theme-toggle"' in text, f"{page.name} 缺少主题切换按钮"
+        assert 'class="tut-theme-toggle tut-theme-toggle-mobile"' in text, (
+            f"{page.name} 缺少移动端主题切换按钮"
+        )
 
 
 def test_v2_has_reference_matrix_and_checkpoints(tmp_path):
@@ -156,6 +173,33 @@ def test_homepage_exposes_zero_base_paths_and_mobile_menu(tmp_path):
     assert "还没有项目代码" in (site / "ch1.html").read_text(encoding="utf-8")
 
 
+def test_v2_theme_switch_covers_site_demos_and_charts():
+    """白天/夜晚主题：站点、交互演示、图表运行时都必须共用同一套切换入口。"""
+    theme_css = (ROOT / "docs" / "v2" / "theme.css").read_text(encoding="utf-8")
+    tutorial_css = (ROOT / "docs" / "v2" / "tutorial.css").read_text(encoding="utf-8")
+    chart_css = (ROOT / "docs" / "v2" / "charts" / "runtime.css").read_text(encoding="utf-8")
+    build_py = BUILD_PATH.read_text(encoding="utf-8")
+    for token in (
+        'html[data-theme="dark"]',
+        "--surface:",
+        "--chart-bg:",
+        "--diagram-filter:",
+        "color-scheme: dark",
+    ):
+        assert token in theme_css, f"theme.css 缺少主题契约: {token}"
+    assert ".tut-theme-toggle" in tutorial_css
+    assert "var(--chart-bg)" in chart_css
+    assert "llmlab:themechange" in build_py
+
+    demo_css = (ROOT / "docs" / "v2" / "demos" / "demo.css").read_text(encoding="utf-8")
+    assert 'html[data-theme="dark"]' in demo_css
+    assert "color-scheme: dark" in demo_css
+    assert (ROOT / "docs" / "v2" / "demos" / "theme.js").is_file()
+    for path in sorted((ROOT / "docs" / "v2" / "demos").glob("*.html")):
+        text = path.read_text(encoding="utf-8")
+        assert 'src="theme.js"' in text, f"{path.name} 未引入演示主题切换"
+
+
 def test_v2_chapters_have_four_learning_levels():
     """每章必须声明数学/代码负担、视觉下限与练习下限。"""
     build = load_build()
@@ -169,7 +213,7 @@ def test_v2_chapters_have_four_learning_levels():
 
 
 def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
-    """章节页要有前置提示、数学翻译器、本章地图与错题诊断。"""
+    """章节页要有前置提示、概念解释、本章地图与错题诊断。"""
     build = load_build()
     site = tmp_path / "site"
     build.build_site(out_dir=site)
@@ -181,8 +225,7 @@ def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
             assert 'class="prereq-check"' not in text, chapter["id"]
         assert 'class="math-translator"' in text, chapter["id"]
         translator = text.split('class="math-translator"', 1)[1].split("</section>", 1)[0]
-        expected_title = "数学翻译器" if chapter.get("math_level", 0) >= 1 else "概念解释"
-        assert f"<strong>{expected_title}</strong>" in translator, chapter["id"]
+        assert "<strong>概念解释</strong>" in translator, chapter["id"]
         for label in ("它在问", "先说人话", "举个例子", "严格说", "对应知识卡"):
             assert label in translator, (chapter["id"], label)
         assert translator.count("<details open>") == 3, chapter["id"]
@@ -192,6 +235,12 @@ def test_v2_chapter_pages_have_learning_scaffolds(tmp_path):
         assert f'id="card-{chapter["id"]}-1"' in text, chapter["id"]
         if chapter["_has_exercises"]:
             assert 'class="exercise-diagnosis"' in text, chapter["id"]
+
+    for page in site.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        assert "数学翻译器" not in text, f"{page.name} 仍含旧标签"
+        if 'class="math-translator"' in text:
+            assert "<strong>概念解释</strong>" in text, f"{page.name} 未使用概念解释标题"
 
 
 def test_ch1_has_25_minutes_and_eight_error_rows(tmp_path):

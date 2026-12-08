@@ -29,6 +29,9 @@
 .chapter figure img:hover {
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
 }
+html[data-theme="dark"] .chapter figure img:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
 
 /* ---------- 2. 内联 SVG：只做静态排版，不做位移/缩放动画 ----------
    读取体验优先：图内元素不滑动、不缩放，文字始终实心且不抖动。 */

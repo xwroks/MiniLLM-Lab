@@ -254,7 +254,7 @@ def test_interactive_demos_exist_with_mount_points():
         assert (SITE / "demos" / filename).is_file(), f"站点缺少演示 {filename}"
 
 
-def test_demos_use_shared_light_theme():
+def test_demos_use_shared_theme():
     demo_dir = TUTORIAL / "demos"
     css = read(demo_dir / "demo.css")
     for token in (
@@ -263,12 +263,16 @@ def test_demos_use_shared_light_theme():
         "--border: #E2DED7",
         "--font-serif:",
         "color-scheme: light",
+        'html[data-theme="dark"]',
+        "--accent: #A5B4FC",
+        "color-scheme: dark",
     ):
         assert token in css, f"demo.css 缺少统一主题 token: {token}"
     for name in ("softmax", "attention", "multihead", "residual", "tokenizer", "gradient"):
         text = read(demo_dir / f"{name}.html")
-        assert 'href="demo.css"' in text, f"{name}.html 未引入共享浅色主题"
-        assert "<style>" not in text, f"{name}.html 仍有独立深色样式"
+        assert 'href="demo.css"' in text, f"{name}.html 未引入共享主题"
+        assert 'src="theme.js"' in text, f"{name}.html 未引入主题切换"
+        assert "<style>" not in text, f"{name}.html 仍有独立样式"
         assert "#0f172a" not in text, f"{name}.html 仍有深色背景"
         assert "#111c33" not in text, f"{name}.html 仍有深色面板"
 

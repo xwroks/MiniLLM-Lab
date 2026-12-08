@@ -5,6 +5,7 @@
   "use strict";
 
   var registry = {};
+  var mountedCharts = [];
   var SELF = document.currentScript ? document.currentScript.src : "";
   var CHART_BASE = SELF.substring(0, SELF.lastIndexOf("/") + 1);
   /* 站点根 = charts/ 的上一级。运行时在 site/charts/ 下，vendor 与图集在 site/ 下。 */
@@ -122,6 +123,7 @@
       data: data,
       initialHidden: drawn,
     });
+    mountedCharts.push({ figure: figure, chart: chart });
 
     var rafId = null;
     var startTime = null;
@@ -287,6 +289,20 @@
   }
 
   window.LLMLabChart = { registerChart: registerChart, mountAll: bootstrap };
+
+  /* 主题切换只重绘，不重启时间轴：动画停在当前进度。 */
+  window.addEventListener("llmlab:themechange", function () {
+    mountedCharts.forEach(function (item) {
+      if (!item.figure.isConnected) {
+        return;
+      }
+      if (item.chart.setTheme) {
+        item.chart.setTheme();
+      } else {
+        item.chart.render();
+      }
+    });
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bootstrap);

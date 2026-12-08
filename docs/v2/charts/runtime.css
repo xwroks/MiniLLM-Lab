@@ -12,8 +12,8 @@
   /* 画布放高一些：下方要留刻度、轴名、图例和提示框条带，
      抬高后坐标区本身才有接近横版图表的比例。 */
   height: 560px;
-  background: #FAF8F5;
-  border: 1px solid #E2DED7;
+  background: var(--chart-bg);
+  border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -38,7 +38,7 @@
   transform: translateX(-50%);
   font-size: 17px;
   font-weight: 700;
-  color: #1A1F2E;
+  color: var(--chart-label);
   white-space: nowrap;
 }
 
@@ -49,13 +49,13 @@
   position: absolute;
   transform: translate(-50%, -50%);
   font-size: 13px;
-  color: #5A6172;
+  color: var(--chart-muted);
   white-space: nowrap;
 }
 
 .chart-axis-label {
   font-weight: 600;
-  color: #1A1F2E;
+  color: var(--chart-label);
 }
 
 /* 三维坐标轴名：贴在各自的轴端点旁边，随旋转重新投影。 */
@@ -64,8 +64,8 @@
   transform: translate(-50%, -50%);
   font-size: 12px;
   font-weight: 700;
-  color: #222222;
-  text-shadow: 0 0 2px #FAF8F5, 0 0 3px #FAF8F5;
+  color: var(--chart-label);
+  text-shadow: 0 0 2px var(--chart-bg), 0 0 3px var(--chart-bg);
   white-space: nowrap;
 }
 
@@ -75,16 +75,16 @@
   transform: translate(-50%, -50%);
   padding: 0 3px;
   border-radius: 4px;
-  background: rgba(250, 248, 245, 0.85);
+  background: var(--chart-zero-bg);
   font-size: 11px;
   font-weight: 600;
-  color: #4B5563;
+  color: var(--chart-muted);
   white-space: nowrap;
 }
 
 .chart-tick-category {
   font-size: 12px;
-  color: #1A1F2E;
+  color: var(--chart-label);
 }
 
 /* 纵轴刻度：右对齐、贴着轴线。居中放的话，宽度大的刻度（如 800）
@@ -117,8 +117,8 @@
   transform: translate(0, -50%);
   font-size: 11px;
   font-weight: 600;
-  color: #222222;
-  text-shadow: 0 0 2px #FAF8F5, 0 0 3px #FAF8F5;
+  color: var(--chart-label);
+  text-shadow: 0 0 2px var(--chart-bg), 0 0 3px var(--chart-bg);
 }
 
 /* 三维点标签：压在透视网格或球点上时加一层浅底，保证可读；
@@ -126,8 +126,8 @@
 .chart-point-label.is-3d {
   padding: 1px 4px;
   border-radius: 4px;
-  background: rgba(250, 248, 245, 0.88);
-  box-shadow: 0 0 0 1px rgba(226, 222, 215, 0.55);
+  background: var(--chart-point-label-bg);
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 /* 带注解的三维点：标签加虚线下划线，点标签看注解；球点本身只弹坐标。 */
@@ -142,7 +142,7 @@
   position: absolute;
   width: 14px;
   height: 14px;
-  border: 2px solid #1A1F2E;
+  border: 2px solid var(--chart-label);
   border-radius: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -156,7 +156,7 @@
 }
 
 .chart-annotation-ring.is-warn {
-  border-color: #DC2626;
+  border-color: var(--chart-warn-text);
 }
 
 .chart-callout {
@@ -164,12 +164,12 @@
   max-width: 196px;
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid #E2DED7;
-  background: rgba(255, 255, 255, 0.96);
-  color: #1A1F2E;
+  border: 1px solid var(--chart-callout-border);
+  background: var(--chart-callout-bg);
+  color: var(--chart-label);
   font-size: 13px;
   line-height: 1.5;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--chart-callout-shadow);
 }
 
 /* 三维数据点的提示是「名称 / 轴 = 值」多行面板：一行一个轴，避免
@@ -203,26 +203,26 @@
 
 .chart-leader {
   fill: none;
-  stroke: #8A93A6;
+  stroke: var(--chart-leader);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
 
 .chart-leader.is-warn {
-  stroke: #DC2626;
+  stroke: var(--chart-warn-text);
 }
 
 /* 三维点标签的引线：只用来把文字拉回圆点，比注解提示框的引线更淡。 */
 .chart-point-leader {
-  stroke: #8A93A6;
+  stroke: var(--chart-leader);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
 
 .chart-callout.is-warn {
-  border-color: #FECACA;
-  color: #991B1B;
-  background: rgba(254, 242, 242, 0.96);
+  border-color: var(--chart-warn-border);
+  color: var(--chart-warn-text);
+  background: var(--chart-warn-bg);
 }
 
 /* 注解栏空闲时的操作提示：不点开圆点也能知道注解是可点的。 */
@@ -230,7 +230,7 @@
   position: absolute;
   left: 12px;
   top: 12px;
-  color: #8A93A6;
+  color: var(--chart-muted);
   font-size: 12px;
   line-height: 1.4;
   pointer-events: none;
@@ -242,8 +242,8 @@
   transform: translate(-50%, -50%);
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(250, 248, 245, 0.88);
-  color: #1A1F2E;
+  background: var(--chart-point-label-bg);
+  color: var(--chart-label);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
@@ -254,9 +254,9 @@
 .chart-inset {
   margin-top: 10px;
   padding: 12px 14px;
-  border: 1px solid #E2DED7;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #FFFFFF;
+  background: var(--surface);
   text-align: left;
 }
 
@@ -264,7 +264,7 @@
   display: block;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #5A6172;
+  color: var(--chart-muted);
 }
 
 .chart-inset-row {
@@ -273,7 +273,7 @@
   gap: 10px;
   margin: 5px 0;
   font-size: 13px;
-  color: #5A6172;
+  color: var(--chart-muted);
 }
 
 .chart-inset-label {
@@ -285,18 +285,18 @@
   flex: 1;
   height: 12px;
   border-radius: 6px;
-  background: #F1F5F9;
+  background: var(--surface-soft);
   overflow: hidden;
 }
 
 .chart-inset-fill {
   display: block;
   height: 100%;
-  background: #4F46E5;
+  background: var(--accent);
 }
 
 .chart-inset-fill.is-ok {
-  background: #16A34A;
+  background: var(--success-border);
 }
 
 .chart-inset-value {
@@ -309,30 +309,30 @@
   margin-top: 10px;
   padding: 5px 14px;
   min-width: 72px;
-  border: 1px solid #E2DED7;
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: #FFFFFF;
-  color: #5A6172;
+  background: var(--surface);
+  color: var(--chart-muted);
   font-size: 13px;
   text-align: center;
   cursor: pointer;
 }
 
 .chart-replay:hover {
-  border-color: #4F46E5;
-  color: #4F46E5;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .chart-replay:disabled {
   cursor: default;
-  border-color: #E2DED7;
-  background: #F1F5F9;
-  color: #94A3B8;
+  border-color: var(--border);
+  background: var(--chart-disabled-bg);
+  color: var(--chart-disabled-text);
 }
 
 .chart-replay:disabled:hover {
-  border-color: #E2DED7;
-  color: #94A3B8;
+  border-color: var(--border);
+  color: var(--chart-disabled-text);
 }
 
 .chart-fallback-note {
@@ -341,9 +341,9 @@
   bottom: 10px;
   padding: 3px 9px;
   border-radius: 7px;
-  border: 1px solid #FDE68A;
-  background: rgba(255, 251, 235, 0.96);
-  color: #92400E;
+  border: 1px solid var(--warning-border);
+  background: var(--chart-callout-bg);
+  color: var(--warning-text);
   font-size: 12px;
 }
 
@@ -351,7 +351,7 @@
   margin-top: 10px;
   text-align: left;
   font-size: 13px;
-  color: #5A6172;
+  color: var(--chart-muted);
 }
 
 .chart-data table {
@@ -363,13 +363,13 @@
   padding: 4px 10px;
   font-weight: 600;
   text-align: left;
-  color: #1A1F2E;
+  color: var(--chart-label);
 }
 
 .chart-data th,
 .chart-data td {
   padding: 4px 10px;
-  border: 1px solid #E2DED7;
+  border: 1px solid var(--border);
   text-align: left;
 }
 

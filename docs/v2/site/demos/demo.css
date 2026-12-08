@@ -1,5 +1,6 @@
-/* MiniLLM-Lab 交互演示统一浅色主题（与教程正文一致） */
+/* MiniLLM-Lab 交互演示主题：浅色 / 深色共用一套语义 token。 */
 :root {
+  color-scheme: light;
   --bg: #FAF8F5;
   --bg-card: #FFFFFF;
   --bg-soft: #F1F5F9;
@@ -10,17 +11,58 @@
   --accent: #4F46E5;
   --accent-hover: #4338CA;
   --accent-soft: #EEF0FF;
+  --on-accent: #FFFFFF;
   --border: #E2DED7;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   --green: #16A34A;
   --green-soft: #F0FDF4;
+  --green-text: #166534;
+  --green-border: #BBF7D0;
   --amber: #D97706;
   --amber-soft: #FFFBEB;
+  --amber-text: #92400E;
+  --amber-border: #FDE68A;
   --red: #DC2626;
   --red-soft: #FEF2F2;
+  --red-text: #991B1B;
+  --red-border: #FECACA;
+  --red-shade: rgba(220, 38, 38, 0.06);
   --indigo-soft: #EEF2FF;
+  --diagram-filter: none;
   --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
   --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
-  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101318;
+  --bg-card: #1A202A;
+  --bg-soft: #242C38;
+  --bg-code: #262E3B;
+  --text: #E8ECF3;
+  --text-secondary: #B7C0CD;
+  --text-muted: #8E9AAA;
+  --accent: #A5B4FC;
+  --accent-hover: #C7D2FE;
+  --accent-soft: rgba(129, 140, 248, 0.16);
+  --on-accent: #101318;
+  --border: #2D3645;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --green: #22C55E;
+  --green-soft: #10231A;
+  --green-text: #86EFAC;
+  --green-border: #166534;
+  --amber: #F59E0B;
+  --amber-soft: #2A2112;
+  --amber-text: #FCD34D;
+  --amber-border: #78350F;
+  --red: #F87171;
+  --red-soft: #3B1717;
+  --red-text: #FCA5A5;
+  --red-border: #7F1D1D;
+  --red-shade: rgba(248, 113, 113, 0.16);
+  --indigo-soft: #1E2342;
+  --diagram-filter: invert(0.9) hue-rotate(180deg) saturate(0.9) brightness(1.04);
 }
 
 * { box-sizing: border-box; }
@@ -57,7 +99,7 @@ p.lead {
   border-radius: 12px;
   padding: 18px;
   margin-bottom: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow);
 }
 
 code {
@@ -81,9 +123,32 @@ button:hover { border-color: var(--accent); color: var(--accent); }
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
-button.primary:hover { background: var(--accent-hover); color: #ffffff; }
+button.primary:hover { background: var(--accent-hover); color: var(--on-accent); }
+
+/* 每个演示右上角共用的主题开关，由 theme.js 注入。 */
+.demo-theme-toggle {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 90;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+}
+/* 个别演示用 button[aria-pressed] 表示播放状态，别把主题按钮也染成主色。 */
+button.demo-theme-toggle,
+button.demo-theme-toggle[aria-pressed="true"],
+button.demo-theme-toggle[aria-pressed="false"] {
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
 
 input[type=text] {
   width: 100%;
@@ -117,8 +182,8 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
 }
 .token.zh {
   background: var(--amber-soft);
-  border-color: #FDE68A;
-  color: #92400E;
+  border-color: var(--amber-border);
+  color: var(--amber-text);
 }
 
 /* 热力图 */
@@ -240,9 +305,9 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
   background: var(--bg-soft);
   color: var(--text-secondary);
 }
-.tag.ok { color: #166534; border-color: #BBF7D0; background: var(--green-soft); }
-.tag.mid { color: #92400E; border-color: #FDE68A; background: var(--amber-soft); }
-.tag.bad { color: #991B1B; border-color: #FECACA; background: var(--red-soft); }
+.tag.ok { color: var(--green-text); border-color: var(--green-border); background: var(--green-soft); }
+.tag.mid { color: var(--amber-text); border-color: var(--amber-border); background: var(--amber-soft); }
+.tag.bad { color: var(--red-text); border-color: var(--red-border); background: var(--red-soft); }
 
 .explain {
   margin: 10px 0 0;
@@ -268,6 +333,11 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
 .preset:hover { border-color: var(--accent); color: var(--accent); }
 
 @media (max-width: 640px) {
+  .demo-theme-toggle {
+    position: static;
+    display: block;
+    margin: 0 0 10px auto;
+  }
   .heads { grid-template-columns: 1fr; }
   body { padding: 20px 14px; }
 }

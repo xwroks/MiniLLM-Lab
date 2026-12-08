@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>异或直线演示 · MiniLLM-Lab</title>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="demo.css">
 <style>
   #plot { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; }
@@ -36,28 +37,28 @@
   <div class="card">
     <svg id="plot" viewBox="0 0 600 540" role="img" aria-label="异或的四个角点与一条可拖动的候选直线">
       <!-- 坐标区 -->
-      <rect x="80" y="60" width="420" height="420" fill="#FFFFFF" stroke="#E2DED7" stroke-width="1.5"/>
-      <line x1="80" y1="480" x2="520" y2="480" stroke="#5A6172" stroke-width="1.5"/>
-      <line x1="80" y1="480" x2="80" y2="40" stroke="#5A6172" stroke-width="1.5"/>
-      <text x="500" y="505" font-size="12" fill="#5A6172">x₁</text>
-      <text x="55" y="55" font-size="12" fill="#5A6172">x₂</text>
-      <text x="260" y="505" font-size="12" fill="#5A6172">0.5</text>
-      <text x="505" y="475" font-size="12" fill="#5A6172">1</text>
-      <text x="55" y="485" font-size="12" fill="#5A6172">0</text>
-      <text x="55" y="275" font-size="12" fill="#5A6172">0.5</text>
-      <text x="55" y="70" font-size="12" fill="#5A6172">1</text>
-      <text x="285" y="530" font-size="12" fill="#5A6172" text-anchor="middle">输入 x₁</text>
-      <text x="35" y="270" font-size="12" fill="#5A6172" transform="rotate(-90 35 270)">输入 x₂</text>
+      <rect x="80" y="60" width="420" height="420" fill="var(--bg)" stroke="var(--border)" stroke-width="1.5"/>
+      <line x1="80" y1="480" x2="520" y2="480" stroke="var(--text-muted)" stroke-width="1.5"/>
+      <line x1="80" y1="480" x2="80" y2="40" stroke="var(--text-muted)" stroke-width="1.5"/>
+      <text x="500" y="505" font-size="12" fill="var(--text-muted)">x₁</text>
+      <text x="55" y="55" font-size="12" fill="var(--text-muted)">x₂</text>
+      <text x="260" y="505" font-size="12" fill="var(--text-muted)">0.5</text>
+      <text x="505" y="475" font-size="12" fill="var(--text-muted)">1</text>
+      <text x="55" y="485" font-size="12" fill="var(--text-muted)">0</text>
+      <text x="55" y="275" font-size="12" fill="var(--text-muted)">0.5</text>
+      <text x="55" y="70" font-size="12" fill="var(--text-muted)">1</text>
+      <text x="285" y="530" font-size="12" fill="var(--text-muted)" text-anchor="middle">输入 x₁</text>
+      <text x="35" y="270" font-size="12" fill="var(--text-muted)" transform="rotate(-90 35 270)">输入 x₂</text>
 
       <!-- 正类半平面（上方判为 1 类） -->
-      <polygon id="shade" fill="rgba(220,38,38,0.06)" stroke="none"/>
+      <polygon id="shade" fill="var(--red-shade)" stroke="none"/>
 
       <!-- 候选直线与拖拽手柄 -->
-      <line id="boundary" x1="80" y1="396" x2="416" y2="60" stroke="#5A6172" stroke-width="2"/>
-      <circle id="handle-a" class="handle" cx="80" cy="396" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="a" role="slider" tabindex="0" aria-label="直线端点 A，方向键可移动"/>
-      <circle id="handle-b" class="handle" cx="416" cy="60" r="7" fill="#FFFFFF" stroke="#5A6172" stroke-width="1.5" data-handle="b" role="slider" tabindex="0" aria-label="直线端点 B，方向键可移动"/>
-      <circle id="handle-m" class="handle" cx="248" cy="228" r="6" fill="#E2DED7" stroke="#5A6172" stroke-width="1.5" data-handle="m" role="slider" tabindex="0" aria-label="直线中点，方向键可平移"/>
-      <text x="248" y="215" font-size="12" fill="#5A6172" text-anchor="middle">拖我平移</text>
+      <line id="boundary" x1="80" y1="396" x2="416" y2="60" stroke="var(--text-muted)" stroke-width="2"/>
+      <circle id="handle-a" class="handle" cx="80" cy="396" r="7" fill="var(--bg-card)" stroke="var(--text-muted)" stroke-width="1.5" data-handle="a" role="slider" tabindex="0" aria-label="直线端点 A，方向键可移动"/>
+      <circle id="handle-b" class="handle" cx="416" cy="60" r="7" fill="var(--bg-card)" stroke="var(--text-muted)" stroke-width="1.5" data-handle="b" role="slider" tabindex="0" aria-label="直线端点 B，方向键可移动"/>
+      <circle id="handle-m" class="handle" cx="248" cy="228" r="6" fill="var(--border)" stroke="var(--text-muted)" stroke-width="1.5" data-handle="m" role="slider" tabindex="0" aria-label="直线中点，方向键可平移"/>
+      <text x="248" y="215" font-size="12" fill="var(--text-muted)" text-anchor="middle">拖我平移</text>
 
       <!-- 四个角点：先画点，再画分错时的环和“错”标记 -->
       <g id="points"></g>
@@ -72,9 +73,9 @@
       <div id="note">两个红点在对角：直线圈住一个，另一个必然落到 0 这一侧。</div>
     </div>
     <div class="legend" style="margin-top:8px">
-      <span><i style="background:#16A34A"></i>真值 0</span>
-      <span><i style="background:#DC2626"></i>真值 1</span>
-      <span><i style="background:rgba(220,38,38,0.35)"></i>阴影 = 当前判为 1 类</span>
+      <span><i style="background:var(--green)"></i>真值 0</span>
+      <span><i style="background:var(--red)"></i>真值 1</span>
+      <span><i style="background:var(--red-soft)"></i>阴影 = 当前判为 1 类</span>
     </div>
   </div>
 </div>
@@ -89,9 +90,9 @@
     { x: 1, y: 0, label: 1 },
     { x: 1, y: 1, label: 0 },
   ];
-  var GREEN = "#16A34A";
-  var RED = "#DC2626";
-  var INK = "#1A1F2E";
+  var GREEN = "var(--green)";
+  var RED = "var(--red)";
+  var INK = "var(--text)";
 
   var svg = document.getElementById("plot");
   var shade = document.getElementById("shade");
@@ -128,7 +129,7 @@
     text.setAttribute("y", sy(p.y) + (p.y === 1 ? 20 : -10));
     text.setAttribute("text-anchor", p.x === 0 ? "start" : "end");
     text.setAttribute("font-size", "13");
-    text.setAttribute("fill", p.label === 0 ? "#15803D" : "#B91C1C");
+    text.setAttribute("fill", p.label === 0 ? "var(--green-text)" : "var(--red-text)");
     text.textContent = "(" + p.x + "," + p.y + ") 真值 " + p.label;
     g.appendChild(text);
     var ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");

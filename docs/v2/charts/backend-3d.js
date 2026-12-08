@@ -8,6 +8,21 @@
   var GRID = "#E2DED7";
   /* 轴线用灰蓝：数据系列常用红/绿/蓝，轴线若也用这三色就会和轨迹撞色。 */
   var AXIS_COLORS = { x: "#8A93A6", y: "#A8B0BF", z: "#C3CAD6" };
+
+  /* 三维底色、网格和轴线也跟随主题 token。 */
+  function themeColors() {
+    var styles = getComputedStyle(document.documentElement);
+    var axis = styles.getPropertyValue("--chart-axis").trim() || AXIS_COLORS.x;
+    return {
+      bg: styles.getPropertyValue("--chart-bg").trim() || BG,
+      grid: styles.getPropertyValue("--chart-grid").trim() || GRID,
+      axis: {
+        x: axis,
+        y: axis,
+        z: axis,
+      },
+    };
+  }
   /* 底部注解栏高度：提示框放这里，用引线连回三维空间里的球点。 */
   var RAIL_HEIGHT = 92;
 
@@ -50,7 +65,7 @@
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     var scene = new THREE.Scene();
-    scene.background = new THREE.Color(BG);
+    scene.background = new THREE.Color(themeColors().bg);
     scene.add(new THREE.AmbientLight(0xffffff, 0.75));
     var key = new THREE.DirectionalLight(0xffffff, 0.55);
     key.position.set(3, 4, 2);
@@ -136,6 +151,7 @@
 
     /* 三轴过原点（经典三维坐标轴），底面网格铺在图的 z=-1 那一层。 */
     function drawAxes(scale) {
+      var theme = themeColors();
       var ends = {
         x: toWorld(1, 0, 0),
         y: toWorld(0, 1, 0),
@@ -147,7 +163,7 @@
           ends[name],
         ]);
         scene.add(new THREE.Line(
-          geometry, new THREE.LineBasicMaterial({ color: AXIS_COLORS[name] })
+          geometry, new THREE.LineBasicMaterial({ color: theme.axis[name] })
         ));
       });
 
@@ -160,7 +176,7 @@
       }
       var gridGeometry = new THREE.BufferGeometry().setFromPoints(gridPoints);
       scene.add(new THREE.LineSegments(
-        gridGeometry, new THREE.LineBasicMaterial({ color: GRID })
+        gridGeometry, new THREE.LineBasicMaterial({ color: theme.grid })
       ));
 
       /* 轴名标签先创建，具体放在哪一端由 placeAxisLabels() 按点标签避让结果定。
@@ -1128,6 +1144,7 @@
     }
 
     function render() {
+      scene.background.set(themeColors().bg);
       var scale = scales();
       /* placeLabels / placeCallouts 用 project() 求屏幕坐标；
          project() 依赖 camera.matrixWorldInverse，而它只在 renderer.render() 里
@@ -1371,6 +1388,7 @@
       render: render,
       resize: resize,
       requestRender: requestRender,
+      setTheme: render,
     };
   }
 

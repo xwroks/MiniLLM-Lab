@@ -1,5 +1,6 @@
 /* ===== 设计 Token ===== */
 :root {
+  color-scheme: light;
   --bg: #FAF8F5;
   --bg-sidebar: #F0EDE8;
   --bg-code: #1E1E2E;
@@ -38,6 +39,41 @@
   --text-on-dark: #E4E4E7;
   --text-secondary-on-dark: #A0A8B8;
   --accent-on-dark: #818CF8;
+  /* 组件表面与信息色：页面、卡片、图表、SVG 共用同一套语义 token。 */
+  --surface: #FFFFFF;
+  --surface-soft: #F8F5F0;
+  --surface-raised: #FFFFFF;
+  --surface-translucent: rgba(255, 255, 255, 0.96);
+  --accent-contrast: #FFFFFF;
+  --info-bg: #F8FBFF;
+  --info-border: #0EA5E9;
+  --info-badge-bg: #E0F2FE;
+  --info-badge-text: #0369A1;
+  --success-text: #166534;
+  --warning-text: #92400E;
+  --tip-text: #1E40AF;
+  --chart-bg: #FAF8F5;
+  --chart-grid: #E2DED7;
+  --chart-axis: #5A6172;
+  --chart-label: #1A1F2E;
+  --chart-muted: #5A6172;
+  --chart-callout-bg: rgba(255, 255, 255, 0.96);
+  --chart-callout-border: #E2DED7;
+  --chart-callout-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  --chart-zero-bg: rgba(250, 248, 245, 0.85);
+  --chart-point-label-bg: rgba(250, 248, 245, 0.88);
+  --chart-leader: #8A93A6;
+  --chart-disabled-bg: #F1F5F9;
+  --chart-disabled-text: #94A3B8;
+  --chart-warn-bg: rgba(254, 242, 242, 0.96);
+  --chart-warn-border: #FECACA;
+  --chart-warn-text: #991B1B;
+  --figure-bg: #FFFFFF;
+  --figure-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --think-bg: linear-gradient(135deg, #F5F3FF 0%, #F0EDE8 100%);
+  --think-border: #DDD6FE;
+  --menu-bg: rgba(255, 255, 255, 0.96);
+  --diagram-filter: none;
 }
 
 /* ===== 基础重置 ===== */
@@ -106,7 +142,7 @@ body {
   line-height: 1.5;
 }
 .nav-link:hover { background: var(--accent-light); color: var(--accent); }
-.nav-link.active { background: var(--accent); color: white; font-weight: 500; }
+.nav-link.active { background: var(--accent); color: var(--accent-contrast); font-weight: 500; }
 .nav-link .num {
   display: inline-block;
   width: 22px;
@@ -114,7 +150,7 @@ body {
   font-size: 11px;
   color: var(--text-muted);
 }
-.nav-link.active .num { color: rgba(255,255,255,0.7); }
+.nav-link.active .num { color: inherit; opacity: 0.72; }
 
 /* 主内容 */
 .main {
@@ -177,7 +213,7 @@ body {
 
 /* 学习路径图 */
 .path-overview {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 28px;
@@ -296,9 +332,9 @@ body {
   line-height: 1.7;
   border: 1px solid;
 }
-.callout-tip { background: var(--tip-bg); border-color: var(--tip-border); color: #1E40AF; }
-.callout-warning { background: var(--warning-bg); border-color: var(--warning-border); color: #92400E; }
-.callout-success { background: var(--success-bg); border-color: var(--success-border); color: #166534; }
+.callout-tip { background: var(--tip-bg); border-color: var(--tip-border); color: var(--tip-text); }
+.callout-warning { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning-text); }
+.callout-success { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
 .callout-title {
   font-weight: 700;
   margin-bottom: 6px;
@@ -420,7 +456,7 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
-  background: white;
+  background: var(--surface);
 }
 thead { background: var(--bg-sidebar); }
 th {
@@ -442,7 +478,7 @@ tr:hover td { background: var(--accent-light); }
 
 /* 动手实验卡片 */
 .hands-on {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 24px;
@@ -462,8 +498,8 @@ tr:hover td { background: var(--accent-light); }
 
 /* 自己想想看 */
 .think-box {
-  background: linear-gradient(135deg, #F5F3FF 0%, #F0EDE8 100%);
-  border: 1px solid #DDD6FE;
+  background: var(--think-bg);
+  border: 1px solid var(--think-border);
   border-radius: var(--radius);
   padding: 20px 24px;
   margin: 24px 0;
@@ -487,9 +523,9 @@ tr:hover td { background: var(--accent-light); }
 .figure {
   margin: 24px 0;
   padding: 24px 20px 16px;
-  background: #FFFFFF;
+  background: var(--figure-bg);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--figure-shadow);
   border-radius: 12px;
   text-align: center;
   overflow-x: auto;
@@ -544,7 +580,7 @@ tr:hover td { background: var(--accent-light); }
   width: 44px; height: 44px;
   border-radius: 50%;
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   border: none;
   cursor: pointer;
   display: flex;
@@ -569,7 +605,7 @@ tr:hover td { background: var(--accent-light); }
   width: 40px; height: 40px;
   border-radius: var(--radius-sm);
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   border: none;
   cursor: pointer;
   align-items: center;
@@ -608,9 +644,109 @@ tr:hover td { background: var(--accent-light); }
 
 /* 打印 */
 @media print {
-  .sidebar, .menu-toggle, .back-top, .overlay { display: none !important; }
+  .sidebar, .menu-toggle, .back-top, .overlay, .tut-theme-toggle { display: none !important; }
   .main { margin-left: 0; }
   .content { padding: 0; max-width: 100%; }
   .code-block { break-inside: avoid; }
   .chapter { break-inside: avoid-page; }
 }
+
+/* ===== 深色主题 =====
+   页面组件使用语义 token；外部 SVG 图表用滤镜整体映射到深色纸面，
+   图表 canvas 由图表运行时读取 --chart-* token 重绘。 */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101318;
+  --bg-sidebar: #151A22;
+  --surface: #1A202A;
+  --surface-soft: #202733;
+  --surface-raised: #222A36;
+  --surface-translucent: rgba(26, 32, 42, 0.96);
+  --text: #E8ECF3;
+  --text-secondary: #B7C0CD;
+  --text-muted: #8E9AAA;
+  --accent: #A5B4FC;
+  --accent-light: rgba(129, 140, 248, 0.16);
+  --accent-hover: #C7D2FE;
+  --accent-contrast: #101318;
+  --border: #2D3645;
+  --border-light: #252D39;
+  --bg-code: #0B0E13;
+  --bg-code-inline: #262E3B;
+  --warning-bg: #2A2112;
+  --warning-border: #F59E0B;
+  --tip-bg: #122033;
+  --tip-border: #60A5FA;
+  --success-bg: #10231A;
+  --success-border: #22C55E;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --bg-card: #1A202A;
+  --text-on-dark: #E8ECF3;
+  --text-secondary-on-dark: #B7C0CD;
+  --accent-on-dark: #A5B4FC;
+  --info-bg: #101D2B;
+  --info-border: #38BDF8;
+  --info-badge-bg: #0C2A3D;
+  --info-badge-text: #7DD3FC;
+  --success-text: #86EFAC;
+  --warning-text: #FCD34D;
+  --tip-text: #93C5FD;
+  --chart-bg: #151B24;
+  --chart-grid: #2D3645;
+  --chart-axis: #9BA7B8;
+  --chart-label: #E8ECF3;
+  --chart-muted: #A8B3C2;
+  --chart-callout-bg: rgba(26, 32, 42, 0.97);
+  --chart-callout-border: #3A4556;
+  --chart-callout-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --chart-zero-bg: rgba(21, 27, 36, 0.9);
+  --chart-point-label-bg: rgba(21, 27, 36, 0.9);
+  --chart-leader: #64748B;
+  --chart-disabled-bg: #222A36;
+  --chart-disabled-text: #6B7280;
+  --chart-warn-bg: rgba(60, 20, 20, 0.96);
+  --chart-warn-border: #7F1D1D;
+  --chart-warn-text: #FCA5A5;
+  --figure-bg: #171D26;
+  --figure-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --think-bg: linear-gradient(135deg, #211F35 0%, #1B2230 100%);
+  --think-border: #3B335C;
+  --menu-bg: rgba(21, 26, 34, 0.96);
+  --diagram-filter: invert(0.9) hue-rotate(180deg) saturate(0.9) brightness(1.04);
+}
+
+html[data-theme="dark"] body { background: var(--bg); color: var(--text); }
+html[data-theme="dark"] .tut-content img[src$=".svg"],
+html[data-theme="dark"] .figure > svg,
+html[data-theme="dark"] .chart-stage img {
+  filter: var(--diagram-filter);
+}
+html[data-theme="dark"] .chapter figure img { border-color: var(--border); }
+html[data-theme="dark"] .figure { background: var(--figure-bg); border-color: var(--border); box-shadow: var(--figure-shadow); }
+html[data-theme="dark"] .path-overview,
+html[data-theme="dark"] .hands-on,
+html[data-theme="dark"] table,
+html[data-theme="dark"] .tut-card,
+html[data-theme="dark"] .chapter-objectives,
+html[data-theme="dark"] .prereq-check,
+html[data-theme="dark"] .chapter-map,
+html[data-theme="dark"] .chapter-map-title,
+html[data-theme="dark"] .tut-search input,
+html[data-theme="dark"] .tut-sidebar-close,
+html[data-theme="dark"] .tut-level,
+html[data-theme="dark"] .tut-path {
+  background: var(--surface);
+}
+html[data-theme="dark"] .think-box {
+  background: var(--think-bg);
+  border-color: var(--think-border);
+}
+html[data-theme="dark"] .callout-tip { color: var(--tip-text); }
+html[data-theme="dark"] .callout-warning { color: var(--warning-text); }
+html[data-theme="dark"] .callout-success { color: var(--success-text); }
+html[data-theme="dark"] .nav-link.active,
+html[data-theme="dark"] .back-top,
+html[data-theme="dark"] .menu-toggle { color: var(--accent-contrast); }
+html[data-theme="dark"] .nav-link.active .num { color: inherit; opacity: 0.72; }
+html[data-theme="dark"] .footer { color: var(--text-muted); }

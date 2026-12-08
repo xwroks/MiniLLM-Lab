@@ -7,6 +7,17 @@
   var BG = "#FAF8F5";
   var GRID = "#E2DED7";
   var AXIS = "#5A6172";
+
+  /* 画布底色、网格和轴线都从主题 token 取值；
+     切换白天/夜晚时只重绘，不重建图表实例。 */
+  function themeColors() {
+    var styles = getComputedStyle(document.documentElement);
+    return {
+      bg: styles.getPropertyValue("--chart-bg").trim() || BG,
+      grid: styles.getPropertyValue("--chart-grid").trim() || GRID,
+      axis: styles.getPropertyValue("--chart-axis").trim() || AXIS,
+    };
+  }
   /* 左右留白相同，坐标区才能水平居中；底部留给刻度、轴名、图例和提示框条带。
      左边距要放得下纵轴刻度（可能是 500000 这样的六位数）和纵轴标题，
      所以实际用的时候按刻度宽度再加宽（见 plotArea）。 */
@@ -59,7 +70,7 @@
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     var scene = new THREE.Scene();
-    scene.background = new THREE.Color(BG);
+    scene.background = new THREE.Color(themeColors().bg);
     var camera = new THREE.OrthographicCamera(0, 1, 1, 0, -100, 100);
 
     var width = 1;
@@ -658,6 +669,7 @@
 
     function drawAxes(scale) {
       var area = scale.area;
+      var theme = themeColors();
       var xAxis = spec.axes.x;
       var yAxis = spec.axes.y;
       var xTicks = core.niceTicks(scale.xDomain[0], scale.xDomain[1], xAxis.ticks || 6);
@@ -695,7 +707,7 @@
       });
       gridGeometry.setFromPoints(gridPoints);
       scene.add(new THREE.LineSegments(
-        gridGeometry, new THREE.LineBasicMaterial({ color: GRID })
+        gridGeometry, new THREE.LineBasicMaterial({ color: theme.grid })
       ));
 
       /* 轴线：x 轴画在 y=0，y 轴画在 x=0，两者在原点交叉。
@@ -705,7 +717,7 @@
         new THREE.Vector3(axisX, area.y0, 0), new THREE.Vector3(axisX, area.y1, 0),
       ]);
       scene.add(new THREE.LineSegments(
-        axisGeometry, new THREE.LineBasicMaterial({ color: AXIS })
+        axisGeometry, new THREE.LineBasicMaterial({ color: theme.axis })
       ));
 
       /* 轴端箭头：标明每个轴的正方向，这是标准坐标图的必备元素。
@@ -725,7 +737,7 @@
         new THREE.Vector3(axisX + arrowSize * 0.6, area.y0, 0),
       ]);
       scene.add(new THREE.LineSegments(
-        arrowGeometry, new THREE.LineBasicMaterial({ color: AXIS })
+        arrowGeometry, new THREE.LineBasicMaterial({ color: theme.axis })
       ));
 
       /* 轴上刻度短线：在轴线与网格线的交点画一小段，
@@ -754,7 +766,7 @@
       if (tickPoints.length) {
         tickGeometry.setFromPoints(tickPoints);
         scene.add(new THREE.LineSegments(
-          tickGeometry, new THREE.LineBasicMaterial({ color: AXIS })
+          tickGeometry, new THREE.LineBasicMaterial({ color: theme.axis })
         ));
       }
 
@@ -1057,6 +1069,7 @@
     }
 
     function render() {
+      scene.background.set(themeColors().bg);
       var scale = scales();
       clearScene();
       vertexSpots = {};
@@ -1223,6 +1236,7 @@
       render: render,
       resize: resize,
       requestRender: requestRender,
+      setTheme: render,
     };
   }
 

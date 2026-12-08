@@ -229,7 +229,7 @@ def sidebar(
     parts = [
         '<aside class="tut-sidebar" id="tut-sidebar">',
         '<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>',
-        f'<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span>{version_line()}</a></div>',
+        f'<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span>{version_line()}</a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>',
         '<nav class="tut-nav">',
     ]
     last_section = None
@@ -288,6 +288,19 @@ def page_shell(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{html.escape(title)} · MiniLLM-Lab 教程</title>
+<script>
+(function () {{
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {{
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  }} catch (e) {{}}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+}})();
+</script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="tutorial.css">
@@ -298,6 +311,7 @@ def page_shell(
 <div class="tut-layout">
 {sidebar(chapters, current, active_page)}
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
 <main class="tut-main">
 <div class="tut-content">
 {content}
@@ -448,6 +462,33 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {{
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {{
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
   }});
+}})();
+(function () {{
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {{
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {{
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    }});
+  }}
+  buttons.forEach(function (button) {{
+    button.addEventListener('click', function () {{
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try {{ localStorage.setItem('minillm-theme', next); }} catch (e) {{}}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', {{ detail: {{ theme: next }} }}));
+    }});
+  }});
+  syncThemeButtons();
 }})();
 </script>
 {chart_scripts}
@@ -723,7 +764,7 @@ def math_translator(chapter: dict) -> str:
         return ""
     question = first["fields"].get("问题", "") or first["title"]
     is_math = int(chapter.get("math_level") or 0) >= 1
-    title = "数学翻译器" if is_math else "概念解释"
+    title = "概念解释"
     subtitle = "不背公式，先看懂它在干什么" if is_math else "先把关键词说成人话"
     card_link = f"card-{chapter['id']}-{first['number']}"
     return (
@@ -892,10 +933,8 @@ def index_page(chapters: list[dict]) -> str:
         cards.append("</div>")
     content = f"""
 <div class="tut-hero">
-  <div class="tut-kicker">MiniLLM-Lab 系统 · V2 教程版 · 零基础 AI 大模型开发学习教程<span class="tut-kicker-sub">作者：彭涛</span>{version_line()}</div>
+  <div class="tut-kicker">MiniLLM-Lab 系统 · V2 教程版 · 全 {len(chapters)} 章 · 零基础 AI 大模型开发学习教程<span class="tut-kicker-sub">作者：彭涛</span>{version_line()}</div>
   <h1>从向量到语言模型</h1>
-  <p>全 {len(chapters)} 章共享单一内容源：正文用 Markdown，图表与折叠答案保留受控 HTML；
-  代码块由生成器补语言标签和复制按钮。</p>
 </div>
 <h2>零基础先读哪几章</h2>
 <div class="tut-grid tut-path-grid" style="margin-bottom:10px">
@@ -913,7 +952,7 @@ def index_page(chapters: list[dict]) -> str:
   <a class="tut-card" href="advanced.html"><strong>◇ 选修专题</strong><span>分布式、多模态、推理模型、结构化输出、Agent 记忆与 SLO</span></a>
 </div>
 {"".join(cards)}
-<p class="tut-note tut-note-banner">MiniLLM-Lab 系统 · V2 教程版 · 零基础 AI 大模型开发学习教程<span class="tut-note-meta">作者：彭涛</span><span class="tut-note-meta">版本：{SITE_VERSION}</span></p>
+<p class="tut-note tut-note-banner">MiniLLM-Lab 系统 · V2 教程版 · 零基础 AI 大模型开发学习教程<span class="tut-note-meta">作者：彭涛</span><span class="tut-note-meta">版本：{SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="Business Source License 1.1；非 OSI 开源许可，2030-12-02 起自动转为 MIT">授权协议：BUSL-1.1</span></p>
 """
     return page_shell("教程首页", chapters, None, content)
 
@@ -1094,11 +1133,25 @@ def redirect_page() -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MiniLLM-Lab 教程</title>
 <meta http-equiv="refresh" content="0; url=site/index.html">
+<script>
+(function () {
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
 <style>
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #FAF8F5; color: #1A1F2E; }
+:root { color-scheme: light; --bg: #FAF8F5; --text: #1A1F2E; --accent: #4F46E5; }
+html[data-theme="dark"] { color-scheme: dark; --bg: #101318; --text: #E8ECF3; --accent: #A5B4FC; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
 .redirect-box { text-align: center; }
 .redirect-box h1 { font-size: 24px; margin-bottom: 12px; }
-.redirect-box a { color: #4F46E5; text-decoration: none; font-weight: 600; }
+.redirect-box a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .redirect-box .alt { margin-top: 10px; font-size: 14px; }
 </style>
 </head>

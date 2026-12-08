@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>注意力热力图 · MiniLLM-Lab</title>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="demo.css">
 </head>
 <body>
@@ -19,7 +20,7 @@
     <div class="axis" id="axis"></div>
     <div class="row">
       <label><input type="checkbox" id="causal" checked> 因果掩码（只能看左边）</label>
-      <span id="maskHint" style="color:#6B7280">关闭后模型会“偷看”未来 token</span>
+      <span id="maskHint" style="color:var(--text-muted)">关闭后模型会“偷看”未来 token</span>
     </div>
     <div class="note">颜色 = 该 Query 分配给每个 Key 的权重；每行权重之和为 1。</div>
   </div>

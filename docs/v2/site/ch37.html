@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>数据管线 · MiniLLM-Lab 教程</title>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="tutorial.css">
@@ -14,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.20 · 代码版：1.26.129</span></a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.23 · 代码版：1.26.129</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -98,9 +111,10 @@
 </nav>
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch37"><div class="chapter-header"><span class="chapter-num">42 · MiniLLM-Lab设计与实现</span><h1>数据管线</h1><p class="chapter-subtitle">从原始文本到可复现的 batch</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch16.html">分词器与词表</a>、<a href="ch36.html">最小可运行</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch16.html">19 · 分词器与词表</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch16.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能走完“规范化 → 去重 → 打散 → 落盘 → 分桶 → 指纹”这条管线，并说出每步失败的后果</li><li>能设计 memmap + 索引的落盘方案，并用文件大小验证</li><li>能解释长度分桶为什么能显著降低 padding 浪费</li></ul></div><section class="math-translator" aria-label="数学翻译器"><div class="math-translator-head"><strong>数学翻译器</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>采集和清洗在管线里做什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>采集是进货，清洗是挑掉烂菜。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 5 条原始数据各写一个清洗规则。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>采集获取原始数据，清洗去掉乱码、重复、隐私和有害内容。</p></details><a class="math-translator-card" href="#card-ch37-1">对应知识卡：卡 1 · 采集和清洗在管线里做什么</a></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch37"><div class="chapter-header"><span class="chapter-num">42 · MiniLLM-Lab设计与实现</span><h1>数据管线</h1><p class="chapter-subtitle">从原始文本到可复现的 batch</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch16.html">分词器与词表</a>、<a href="ch36.html">最小可运行</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch16.html">19 · 分词器与词表</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch16.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能走完“规范化 → 去重 → 打散 → 落盘 → 分桶 → 指纹”这条管线，并说出每步失败的后果</li><li>能设计 memmap + 索引的落盘方案，并用文件大小验证</li><li>能解释长度分桶为什么能显著降低 padding 浪费</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>采集和清洗在管线里做什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>采集是进货，清洗是挑掉烂菜。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 5 条原始数据各写一个清洗规则。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>采集获取原始数据，清洗去掉乱码、重复、隐私和有害内容。</p></details><a class="math-translator-card" href="#card-ch37-1">对应知识卡：卡 1 · 采集和清洗在管线里做什么</a></section><h3>开场问题</h3>
 <p>同一份代码、同一个种子、同一套超参，两个人跑出来的 loss 曲线却不一样。</p>
 <p>差在哪？通常差在数据：一个人用的是 <code>{&quot;text&quot;: ...}</code>，另一个是 <code>{&quot;instruction&quot;: ..., &quot;output&quot;: ...}</code>；
 一份语料有 3% 重复样本，另一份去过重；一个把变长序列直接拼 batch，padding 占了一半。</p>
@@ -533,6 +547,33 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
     if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
   });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
 })();
 </script>
 
