@@ -82,6 +82,7 @@ scripts\start.bat
 - [v4.9.3 导航与可点击控件手形光标修复](docs/V4.9.3_CURSOR_POINTER.md)
 - [v4.9.4 左侧导航固定与右侧独立滚动](docs/V4.9.4_SCROLL_LAYOUT.md)
 - [v4.10.0 资讯中心、任务段位与口径修复](docs/V4.10.0_RELEASE.md)
+- [v4.11.0 行情驾驶舱设计与实施计划](docs/V4.11.0_MARKET_DASHBOARD_DESIGN.md)
 
 ## 构建
 
