@@ -214,6 +214,8 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .src-manage-table col.c-health{width:145px}.src-manage-table col.c-pri{width:75px}.src-manage-table col.c-pub{width:92px}
 .src-manage-table col.c-sel{width:90px}.src-manage-table col.c-ops{width:205px}
 .src-manage-table td{overflow:hidden}
+/* 健康流水：时间列按最长文案自适配最小宽度 */
+.src-h-time{width:1%;white-space:nowrap}
 .src-cat-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:15px 0 7px;color:#8cf3d9;font-size:12px}.src-cat-title span{color:#6886a2;font-size:10px;font-weight:400}
 .src-row-actions{display:flex;gap:5px;flex-wrap:wrap}.src-pill{display:inline-block;padding:1px 6px;border-radius:99px;font-size:9px;border:1px solid #315d86;color:#8fc9ff;background:#10263a}.src-pill.ok{color:#72e8c4;border-color:#236354;background:#0f2c27}.src-pill.warn{color:#ffd28a;border-color:#75572a;background:#2e2515}.src-pill.danger{color:#ff9ba5;border-color:#6b2b37;background:#2b141a}
 .src-form{display:grid;grid-template-columns:1fr 1fr;gap:11px 12px}.src-form label{display:flex;flex-direction:column;gap:5px;color:#8faec5;font-size:10px}.src-form label.src-wide{grid-column:1/-1}.src-form .input,.src-form select{padding:8px 9px;font-size:11px;background:#091725;border:1px solid #24455e;border-radius:7px;color:#dcecff}.src-form .hint{margin:0}.src-form .src-check{flex-direction:row;align-items:center;gap:7px;color:#b8cfe2}.src-form .src-check input{accent-color:#35d7b5;width:14px;height:14px}
@@ -1181,7 +1183,7 @@ function srcManageRenderRows(){
 function srcRenderHealthStream(){
  var box=$('srcHealthStream');if(!box)return;var rows=(srcManageState.health&&srcManageState.health.checks)||[];
  if(!rows.length){box.innerHTML='<div class="src-empty">暂无健康检查记录；点击「测试」或「全量探活」生成流水。</div>';return}
- box.innerHTML=v46Table(['时间','来源','触发','健康','HTTP','延迟','错误'],rows,function(x){return '<tr><td class="mono">'+esc(x.checked_at||'--')+'</td><td><b>'+esc(x.source_name||x.source_id)+'</b><div class="code">'+esc(x.source_id)+'</div></td><td>'+esc(x.trigger_type==='auto'?'自动':'手动')+'</td><td>'+srcHealthBadge(x.health)+'</td><td class="mono">'+(x.status_code||'--')+'</td><td class="mono">'+(x.latency_ms||0)+'ms</td><td>'+esc(v46Clip(x.error||'--',80))+'</td></tr>'});
+ box.innerHTML=v46Table(['时间','来源','触发','健康','HTTP','延迟','错误'],rows,function(x){return '<tr><td class="mono src-h-time">'+esc(x.checked_at||'--')+'</td><td><b>'+esc(x.source_name||x.source_id)+'</b><div class="code">'+esc(x.source_id)+'</div></td><td>'+esc(x.trigger_type==='auto'?'自动':'手动')+'</td><td>'+srcHealthBadge(x.health)+'</td><td class="mono">'+(x.status_code||'--')+'</td><td class="mono">'+(x.latency_ms||0)+'ms</td><td>'+esc(v46Clip(x.error||'--',80))+'</td></tr>'});
 }
 function srcFormOpenById(id){
  var s=(srcManageState.items||[]).filter(function(x){return x.id===id})[0];
