@@ -97,7 +97,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\web2_v4.13.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.13.1.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -105,6 +105,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.13.0.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.13.1（市场数据治理补全：股票池新增/移出校验、影响面、持仓/挂单删除保护、健康分与分级；全市场快照每次抓取落 `market_source_events`，数据质量页新增 7 日主源命中率/备源/失败/延迟趋势与最近抓取事件；新增源降级/失败自动告警与手动快照重试；股票池与配置池同步，继续要求所有表格列宽自适应与超长省略）
 
 v4.13.0（市场数据域重构：一套快照契约 `as_of/snapshot_id/source/source_health/session/freshness/completeness/rules_version`；管理端“市场数据”升级为驾驶舱/全市场/板块透视/股票池/数据质量/口径与任务 6 页签；全市场快照与核心池两域质量分算；驾驶舱 6 指数、宽度、量能、温度、板块与领涨领跌；玩家端取消假 LIVE、改名热度榜、增加快照/延迟标签与筛选记忆；新增 5 个 `/api/admin/v46/market/*` 接口与 `market-rules-2026.12` 口径字典）
 

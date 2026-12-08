@@ -191,8 +191,76 @@ func (s *Service) Snapshot(ctx context.Context) (*Snapshot, error) {
 	return next, nil
 }
 
-func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
+// Refresh 强制刷新全市场快照，忽略 TTL，供管理端“立即重试”使用。
+func (s *Service) Refresh(ctx context.Context) (*Snapshot, error) {
+	s.snapMu.Lock()
+	defer s.snapMu.Unlock()
+	next, err := s.fetchSnapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	next.Stale = false
+	s.mu.Lock()
+	s.snap = next
+	s.mu.Unlock()
+	return next, nil
+}
+
+func (s *Service) fetchSnapshot(ctx context.Context) (snap *Snapshot, err error) {
 	started := time.Now()
+	source := SourceID
+	primary := SourceID
+	universe, expected := 0, 0
+	usedFallback := false
+	defer func() {
+		if s.db == nil {
+			return
+		}
+		latency := int(time.Since(started).Milliseconds())
+		completeness := 0.0
+		if expected > 0 && universe > 0 {
+			completeness = float64(universe) / float64(expected) * 100
+			if completeness > 100 {
+				completeness = 100
+			}
+		}
+		actual := source
+		fallback := usedFallback
+		if snap != nil {
+			actual = snap.Source
+			// 客户端内部分页回退到新浪时，Source 会直接报告 sina-market。
+			fallback = fallback || actual != SourceID
+			source = actual
+		}
+		health := "ok"
+		errMsg := ""
+		if err != nil {
+			health = "error"
+			errMsg = err.Error()
+			source = SourceID
+			fallback = false
+		} else if fallback || completeness < 98 {
+			health = "degraded"
+		}
+		sid := ""
+		if snap != nil {
+			sid = snapshotID(snap)
+		}
+		s.db.RecordMarketSourceEvent(store.MarketSourceEvent{
+			ObservedAt: started.Format("2006-01-02 15:04:05"), SnapshotID: sid,
+			Session: s.sessionAt(time.Now()), Source: source, PrimarySource: primary,
+			Fallback: fallback, OK: err == nil, Universe: universe, Expected: expected,
+			Completeness: completeness, LatencyMS: latency, Error: errMsg, Health: health,
+		})
+		if err != nil {
+			s.db.AddAlert("danger", "market", "全市场快照抓取失败",
+				fmt.Sprintf("source=%s latency=%dms error=%s", source, latency, errMsg))
+		} else if fallback {
+			s.db.AddAlert("warn", "market", "全市场快照切备源",
+				fmt.Sprintf("source=%s universe=%d/%d completeness=%.1f%% latency=%dms",
+					source, universe, expected, completeness, latency))
+		}
+	}()
 	ctx, cancel := context.WithTimeout(ctx, snapshotFetchLimit)
 	defer cancel()
 	first, err := s.src.List(ctx, universeFS, "f12", 0, 1, 100)
@@ -202,6 +270,8 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 	if first.Total <= 0 {
 		return nil, fmt.Errorf("全市场总量为空")
 	}
+	expected = first.Total
+	universe = len(first.Rows)
 	pages := (first.Total + 99) / 100
 	if pages < 1 {
 		pages = 1
@@ -261,7 +331,7 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 			stocks = append(stocks, st)
 		}
 	}
-	usedFallback := false
+	usedFallback = false
 	bseOK := false
 	if len(stocks) < first.Total*98/100 {
 		if full, ok := s.src.(interface {
@@ -313,6 +383,7 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 	for i := range stocks {
 		byCode[stocks[i].Code] = &stocks[i]
 	}
+	universe = len(stocks)
 	return &Snapshot{
 		Stocks: stocks, ByCode: byCode, AsOf: time.Now(), Source: snapshotSource(s.sourceName(), usedFallback),
 		Universe:  len(stocks),

@@ -43,6 +43,18 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		a.v46MarketQuality(w, r)
 	case path == "market/rules" && r.Method == "GET":
 		a.v46MarketRules(w, r)
+	case path == "market/pool" && r.Method == "GET":
+		a.v46MarketPool(w, r)
+	case path == "market/pool/validate" && r.Method == "POST":
+		a.v46MarketPoolValidate(w, r)
+	case path == "market/pool/add" && r.Method == "POST":
+		a.v46MarketPoolAdd(w, r)
+	case path == "market/pool/delete" && r.Method == "POST":
+		a.v46MarketPoolDelete(w, r)
+	case path == "market/source-hits" && r.Method == "GET":
+		a.v46MarketSourceHits(w, r)
+	case path == "market/snapshot-refresh" && r.Method == "POST":
+		a.v46MarketSnapshotRefresh(w, r)
 	case path == "stock" && r.Method == "GET":
 		code := strings.TrimSpace(r.URL.Query().Get("code"))
 		if code == "" {

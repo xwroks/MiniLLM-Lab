@@ -245,3 +245,79 @@ func TestAppendDecisionsAndLinkTrades(t *testing.T) {
 		t.Fatalf("persisted links duplicated: %#v", loaded)
 	}
 }
+
+func TestAdminMarketPoolHealthAndDelete(t *testing.T) {
+	db, _ := openV46TestDB(t)
+	today := time.Now().Format("2006-01-02")
+	if _, err := db.db.Exec(`INSERT INTO trading_calendar(date,is_open,note) VALUES(?,1,'')`, today); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.db.Exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES
+		('sh600000','浦发银行','main',0.10,0,'normal'),
+		('sz000001','平安银行','main',0.10,0,'normal')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.db.Exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,source)
+		VALUES('sh600000',?,10,10,10,10,100,1000,'test')`, today); err != nil {
+		t.Fatal(err)
+	}
+	out := db.AdminMarketPool("", "")
+	summary := out["summary"].(map[string]any)
+	if summary["total"].(int) != 2 || summary["missing"].(int) != 1 {
+		t.Fatalf("summary=%#v", summary)
+	}
+	items := out["items"].([]map[string]any)
+	if len(items) != 2 || items[0]["code"] != "sz000001" || items[0]["health_score"].(int) != 0 {
+		t.Fatalf("items=%#v", items)
+	}
+	if items[1]["health_score"].(int) != 85 || items[1]["health_grade"] != "良" {
+		t.Fatalf("coverage score=%#v", items[1])
+	}
+
+	if err := db.AdminAddStockMeta("sh600000", "浦发银行", "main", "normal", 0.10, false); err == nil {
+		t.Fatal("duplicate add accepted")
+	}
+	if err := db.AdminAddStockMeta("sh600519", "贵州茅台", "main", "normal", 0.10, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.db.Exec(`INSERT INTO user_watchlist(user_id,code,created_at) VALUES(?,?,?)`, 1, "sh600519", time.Now().Format(time.RFC3339)); err != nil {
+		t.Fatal(err)
+	}
+	removed, err := db.AdminDeleteStockMeta("sh600519")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if removed != 1 {
+		t.Fatalf("watchlist removed=%d want 1", removed)
+	}
+	if db.adminCount(`SELECT COUNT(1) FROM user_watchlist WHERE code='sh600519'`) != 0 {
+		t.Fatal("watchlist not cleaned")
+	}
+}
+
+func TestAdminMarketSourceHitsTrend(t *testing.T) {
+	db, _ := openV46TestDB(t)
+	now := time.Now()
+	day := now.Format("2006-01-02")
+	db.RecordMarketSourceEvent(MarketSourceEvent{ObservedAt: day + " 10:00:00", Source: "eastmoney-market",
+		PrimarySource: "eastmoney-market", OK: true, Universe: 5935, Expected: 5935, Completeness: 100, LatencyMS: 1800, Health: "ok"})
+	db.RecordMarketSourceEvent(MarketSourceEvent{ObservedAt: day + " 10:03:00", Source: "sina-market", PrimarySource: "eastmoney-market",
+		Fallback: true, OK: true, Universe: 5900, Expected: 5935, Completeness: 99.4, LatencyMS: 6200, Health: "degraded"})
+	db.RecordMarketSourceEvent(MarketSourceEvent{ObservedAt: day + " 10:06:00", Source: "eastmoney-market", PrimarySource: "eastmoney-market",
+		OK: false, Error: "boom", Health: "error"})
+	out := db.AdminMarketSourceHits(7)
+	summary := out["summary"].(map[string]any)
+	if summary["attempts"].(int) != 3 || summary["primary_hits"].(int) != 1 || summary["fallback"].(int) != 1 || summary["failed"].(int) != 1 {
+		t.Fatalf("summary=%#v", summary)
+	}
+	if rate := summary["primary_hit_rate"].(float64); rate < 33 || rate > 34 {
+		t.Fatalf("primary hit rate=%v", rate)
+	}
+	trend := out["trend"].([]map[string]any)
+	if len(trend) != 7 || trend[6]["date"] != day || trend[6]["total"].(int) != 3 {
+		t.Fatalf("trend=%#v", trend)
+	}
+	if len(out["recent"].([]map[string]any)) != 3 {
+		t.Fatalf("recent=%#v", out["recent"])
+	}
+}

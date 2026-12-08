@@ -2,6 +2,17 @@ package main
 
 import "testing"
 
+func TestSnapshotLimitFraction(t *testing.T) {
+	cases := []struct{ in, want float64 }{
+		{10, 0.10}, {20, 0.20}, {30, 0.30}, {5, 0.05}, {0.10, 0.10}, {0, 0},
+	}
+	for _, c := range cases {
+		if got := snapshotLimitFraction(c.in); got != c.want {
+			t.Fatalf("snapshotLimitFraction(%v)=%v want %v", c.in, got, c.want)
+		}
+	}
+}
+
 func TestSameMarketCodeAcceptsPrefixedAndBareCodes(t *testing.T) {
 	cases := []struct {
 		a, b string

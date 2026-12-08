@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 )
@@ -238,16 +239,342 @@ func (d *DB) AdminStockDetail(code string) map[string]any {
 			FROM positions p JOIN users u ON u.id=p.user_id WHERE p.code=? AND u.role='member' ORDER BY p.market_value DESC`, code),
 		"orders": d.adminRows(`SELECT o.id,u.username,o.side,o.shares,o.limit_price,o.status,o.created_at
 			FROM pending_orders o JOIN users u ON u.id=o.user_id WHERE o.code=? AND u.role='member' ORDER BY o.id DESC LIMIT 40`, code),
+		"health": d.AdminStockHealth(code),
 	}
 }
 
 // AdminStockImpact 元数据变更前影响面。
 func (d *DB) AdminStockImpact(code string) map[string]any {
 	return map[string]any{
-		"positions": d.adminCount(`SELECT COUNT(1) FROM positions WHERE code=? AND shares>0`, code),
-		"orders":    d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE code=? AND status='pending'`, code),
-		"watchlist": d.adminCount(`SELECT COUNT(1) FROM user_watchlist WHERE code=?`, code),
+		"exists":     d.adminCount(`SELECT COUNT(1) FROM stock_meta WHERE code=?`, code),
+		"positions":  d.adminCount(`SELECT COUNT(1) FROM positions WHERE code=? AND shares>0`, code),
+		"orders":     d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE code=? AND status='pending'`, code),
+		"watchlist":  d.adminCount(`SELECT COUNT(1) FROM user_watchlist WHERE code=?`, code),
+		"bar_count":  d.adminCount(`SELECT COUNT(1) FROM daily_bars WHERE code=?`, code),
+		"latest_bar": d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars WHERE code=?`, code),
 	}
+}
+
+// AdminMarketPool 核心股票池健康列表：覆盖、时效、异常与健康分。
+func (d *DB) AdminMarketPool(q, health string) map[string]any {
+	rows := d.adminRows(`SELECT m.code,
+		COALESCE(NULLIF(m.name,''),(SELECT p.name FROM positions p WHERE p.code=m.code AND p.name<>'' LIMIT 1),'') AS name,
+		m.board,m.limit_pct,m.is_st,m.status,
+		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code) AS bar_count,
+		(SELECT MAX(b.date) FROM daily_bars b WHERE b.code=m.code) AS latest_bar,
+		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code AND b.high>0 AND b.low>0
+			AND (b.high<b.low OR b.close>b.high OR b.close<b.low OR b.open>b.high OR b.open<b.low)) AS bad_ohlc,
+		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code AND b.volume<=0) AS zero_volume,
+		(SELECT COUNT(1) FROM positions p WHERE p.code=m.code AND p.shares>0) AS positions,
+		(SELECT COUNT(1) FROM pending_orders o WHERE o.code=m.code AND o.status='pending') AS orders,
+		(SELECT COUNT(1) FROM user_watchlist w WHERE w.code=m.code) AS watchlist
+		FROM stock_meta m ORDER BY m.code`)
+	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
+	expected := d.latestCompletedTradeDay(latest)
+	items := make([]map[string]any, 0, len(rows))
+	q = strings.ToLower(strings.TrimSpace(q))
+	for _, row := range rows {
+		score, grade, issues := d.adminStockHealth(row, expected)
+		row["health_score"] = score
+		row["health_grade"] = grade
+		row["health_issues"] = strings.Join(issues, "；")
+		row["stale"] = expected != "" && fmt.Sprint(row["latest_bar"]) != "" && fmt.Sprint(row["latest_bar"]) < expected
+		row["missing"] = fmt.Sprint(row["bar_count"]) == "0" || row["bar_count"] == nil
+		if q != "" && !strings.Contains(strings.ToLower(fmt.Sprint(row["code"])+" "+fmt.Sprint(row["name"])), q) {
+			continue
+		}
+		switch strings.ToLower(strings.TrimSpace(health)) {
+		case "ok", "excellent":
+			if score < 90 {
+				continue
+			}
+		case "warn":
+			if score < 60 || score >= 90 {
+				continue
+			}
+		case "risk":
+			if score >= 60 {
+				continue
+			}
+		case "missing":
+			if !row["missing"].(bool) {
+				continue
+			}
+		}
+		items = append(items, row)
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		si, _ := numFloat(items[i]["health_score"])
+		sj, _ := numFloat(items[j]["health_score"])
+		if si == sj {
+			return fmt.Sprint(items[i]["code"]) < fmt.Sprint(items[j]["code"])
+		}
+		return si < sj
+	})
+	summary := map[string]any{"total": len(items), "ok": 0, "warn": 0, "risk": 0, "missing": 0}
+	for _, row := range items {
+		score, _ := numFloat(row["health_score"])
+		switch {
+		case row["missing"].(bool):
+			summary["missing"] = summary["missing"].(int) + 1
+		case score >= 90:
+			summary["ok"] = summary["ok"].(int) + 1
+		case score >= 60:
+			summary["warn"] = summary["warn"].(int) + 1
+		default:
+			summary["risk"] = summary["risk"].(int) + 1
+		}
+	}
+	return map[string]any{"items": items, "summary": summary, "expected_day": expected, "latest_bar": latest, "scope": "核心股票池"}
+}
+
+func (d *DB) adminStockHealth(row map[string]any, expected string) (int, string, []string) {
+	bars, _ := numFloat(row["bar_count"])
+	bad, _ := numFloat(row["bad_ohlc"])
+	zero, _ := numFloat(row["zero_volume"])
+	latest := fmt.Sprint(row["latest_bar"])
+	if latest == "<nil>" {
+		latest = ""
+	}
+	if bars == 0 {
+		return 0, "缺失", []string{"无日线数据"}
+	}
+	score := 100
+	issues := []string{}
+	if expected != "" && (latest == "" || latest < expected) {
+		score -= 35
+		issues = append(issues, "日线未到最新交易日")
+	}
+	if bars < 60 {
+		score -= 15
+		issues = append(issues, "日线不足 60 根")
+	}
+	if bad > 0 {
+		score -= 10
+		issues = append(issues, fmt.Sprintf("OHLC 异常 %d 条", int(bad)))
+	}
+	if zero > 0 {
+		score -= 5
+		issues = append(issues, fmt.Sprintf("零成交量 %d 条", int(zero)))
+	}
+	if score < 0 {
+		score = 0
+	}
+	grade := "差"
+	switch {
+	case score >= 90:
+		grade = "优"
+	case score >= 75:
+		grade = "良"
+	case score >= 60:
+		grade = "中"
+	}
+	if len(issues) == 0 {
+		issues = append(issues, "覆盖、时效与量价正常")
+	}
+	return score, grade, issues
+}
+
+// AdminStockHealth 单只标的健康分，个股 360 复用。
+func (d *DB) AdminStockHealth(code string) map[string]any {
+	rows := d.adminRows(`SELECT m.code,m.name,
+		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code) AS bar_count,
+		(SELECT MAX(b.date) FROM daily_bars b WHERE b.code=m.code) AS latest_bar,
+		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code AND b.high>0 AND b.low>0
+			AND (b.high<b.low OR b.close>b.high OR b.close<b.low OR b.open>b.high OR b.open<b.low)) AS bad_ohlc,
+		(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code AND b.volume<=0) AS zero_volume
+		FROM stock_meta m WHERE m.code=?`, code)
+	if len(rows) == 0 {
+		return map[string]any{"health_score": 0, "health_grade": "缺失", "health_issues": "不在股票池"}
+	}
+	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
+	expected := d.latestCompletedTradeDay(latest)
+	score, grade, issues := d.adminStockHealth(rows[0], expected)
+	return map[string]any{"health_score": score, "health_grade": grade, "health_issues": strings.Join(issues, "；")}
+}
+
+// AdminAddStockMeta 只新增，不覆盖已存在标的，避免管理端误改主数据。
+func (d *DB) AdminAddStockMeta(code, name, board, status string, limitPct float64, isST bool) error {
+	code = strings.ToLower(strings.TrimSpace(code))
+	if code == "" {
+		return fmt.Errorf("代码不能为空")
+	}
+	if d.adminCount(`SELECT COUNT(1) FROM stock_meta WHERE code=?`, code) > 0 {
+		return fmt.Errorf("已在股票池")
+	}
+	if strings.TrimSpace(name) == "" {
+		return fmt.Errorf("股票名称不能为空")
+	}
+	return d.AdminUpdateStockMeta(code, name, board, status, limitPct, isST)
+}
+
+// AdminDeleteStockMeta 移出核心池；有持仓或待成交挂单时拒绝，避免交易链路断档。
+// 自选股关联会随池移除，日线历史保留用于审计与回溯。
+func (d *DB) AdminDeleteStockMeta(code string) (int, error) {
+	code = strings.ToLower(strings.TrimSpace(code))
+	var exists int
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM stock_meta WHERE code=?`, code).Scan(&exists)
+	if exists == 0 {
+		return 0, fmt.Errorf("标的不在股票池")
+	}
+	impact := d.AdminStockImpact(code)
+	positions, _ := numFloat(impact["positions"])
+	orders, _ := numFloat(impact["orders"])
+	if positions > 0 || orders > 0 {
+		return 0, fmt.Errorf("存在持仓 %d 个、待成交挂单 %d 个，禁止移出股票池", int(positions), int(orders))
+	}
+	tx, err := d.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`DELETE FROM user_watchlist WHERE code=?`, code)
+	if err != nil {
+		return 0, err
+	}
+	watch, _ := res.RowsAffected()
+	if _, err := tx.Exec(`DELETE FROM stock_meta WHERE code=?`, code); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return int(watch), nil
+}
+
+// MarketSourceEvent 是全市场快照每次抓取的健康事件，用于 7 日命中率与告警复盘。
+type MarketSourceEvent struct {
+	ObservedAt    string
+	SnapshotID    string
+	Session       string
+	Source        string
+	PrimarySource string
+	Fallback      bool
+	OK            bool
+	Universe      int
+	Expected      int
+	Completeness  float64
+	LatencyMS     int
+	Error         string
+	Health        string
+}
+
+// RecordMarketSourceEvent 落一条快照抓取事件；写入失败不阻断行情主链路。
+func (d *DB) RecordMarketSourceEvent(e MarketSourceEvent) {
+	observed := strings.TrimSpace(e.ObservedAt)
+	if observed == "" {
+		observed = time.Now().Format("2006-01-02 15:04:05")
+	}
+	day := observed
+	if len(day) >= 10 {
+		day = day[:10]
+	}
+	source := strings.TrimSpace(e.Source)
+	if source == "" {
+		source = "unknown"
+	}
+	_, _ = d.db.Exec(`INSERT INTO market_source_events
+		(observed_at,observed_date,snapshot_id,session,source,primary_source,fallback,ok,universe,expected,completeness,latency_ms,error,health)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		observed, day, e.SnapshotID, e.Session, source, e.PrimarySource, boolInt(e.Fallback), boolInt(e.OK),
+		e.Universe, e.Expected, e.Completeness, e.LatencyMS, e.Error, e.Health)
+}
+
+// AdminMarketSourceHits 返回近 N 日全市场快照抓取趋势、来源拆分与最近事件。
+func (d *DB) AdminMarketSourceHits(days int) map[string]any {
+	if days < 1 {
+		days = 7
+	}
+	if days > 30 {
+		days = 30
+	}
+	now := time.Now()
+	start := now.AddDate(0, 0, -(days - 1))
+	startDay := start.Format("2006-01-02")
+	rows := d.adminRows(`SELECT observed_date,COUNT(1) AS total,
+		SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END) AS success,
+		SUM(CASE WHEN ok=1 AND fallback=0 THEN 1 ELSE 0 END) AS primary_hits,
+		SUM(CASE WHEN fallback=1 THEN 1 ELSE 0 END) AS fallback,
+		SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END) AS failed,
+		AVG(latency_ms) AS avg_latency, MAX(latency_ms) AS max_latency
+		FROM market_source_events WHERE observed_date>=? GROUP BY observed_date`, startDay)
+	type agg struct{ total, success, primary, fallback, failed, avg, max float64 }
+	byDay := map[string]*agg{}
+	for _, row := range rows {
+		a := &agg{}
+		a.total, _ = numFloat(row["total"])
+		a.success, _ = numFloat(row["success"])
+		a.primary, _ = numFloat(row["primary_hits"])
+		a.fallback, _ = numFloat(row["fallback"])
+		a.failed, _ = numFloat(row["failed"])
+		a.avg, _ = numFloat(row["avg_latency"])
+		a.max, _ = numFloat(row["max_latency"])
+		byDay[fmt.Sprint(row["observed_date"])] = a
+	}
+	var total, success, primary, fallback, failed, latencySum, latencyN float64
+	trend := make([]map[string]any, 0, days)
+	for i := 0; i < days; i++ {
+		day := start.AddDate(0, 0, i).Format("2006-01-02")
+		a := byDay[day]
+		item := map[string]any{"date": day, "total": 0, "success": 0, "primary_hits": 0, "fallback": 0, "failed": 0,
+			"primary_hit_rate": 0.0, "success_rate": 0.0, "fallback_rate": 0.0, "avg_latency": 0.0, "max_latency": 0.0}
+		if a != nil {
+			item["total"] = int(a.total)
+			item["success"] = int(a.success)
+			item["primary_hits"] = int(a.primary)
+			item["fallback"] = int(a.fallback)
+			item["failed"] = int(a.failed)
+			item["avg_latency"] = a.avg
+			item["max_latency"] = a.max
+			if a.total > 0 {
+				item["primary_hit_rate"] = a.primary / a.total * 100
+				item["success_rate"] = a.success / a.total * 100
+				item["fallback_rate"] = a.fallback / a.total * 100
+			}
+			total += a.total
+			success += a.success
+			primary += a.primary
+			fallback += a.fallback
+			failed += a.failed
+			latencySum += a.avg * a.total
+			latencyN += a.total
+		}
+		trend = append(trend, item)
+	}
+	avgLatency := 0.0
+	if latencyN > 0 {
+		avgLatency = latencySum / latencyN
+	}
+	summary := map[string]any{"attempts": int(total), "success": int(success), "primary_hits": int(primary),
+		"fallback": int(fallback), "failed": int(failed), "avg_latency": avgLatency}
+	if total > 0 {
+		summary["primary_hit_rate"] = primary / total * 100
+		summary["success_rate"] = success / total * 100
+		summary["fallback_rate"] = fallback / total * 100
+	} else {
+		summary["primary_hit_rate"] = 0.0
+		summary["success_rate"] = 0.0
+		summary["fallback_rate"] = 0.0
+	}
+	sourceRows := d.adminRows(`SELECT source,COUNT(1) AS attempts,
+		SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END) AS success,
+		SUM(CASE WHEN fallback=1 THEN 1 ELSE 0 END) AS fallback,
+		SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END) AS failed,
+		AVG(latency_ms) AS avg_latency
+		FROM market_source_events WHERE observed_date>=? GROUP BY source ORDER BY attempts DESC`, startDay)
+	for _, r := range sourceRows {
+		attempts, _ := numFloat(r["attempts"])
+		ok, _ := numFloat(r["success"])
+		if attempts > 0 {
+			r["success_rate"] = ok / attempts * 100
+		} else {
+			r["success_rate"] = 0.0
+		}
+	}
+	recent := d.adminRows(`SELECT id,observed_at,snapshot_id,session,source,primary_source,fallback,ok,universe,expected,
+		completeness,latency_ms,error,health FROM market_source_events ORDER BY id DESC LIMIT 30`)
+	return map[string]any{"days": days, "generated_at": now.Format("2006-01-02 15:04:05"),
+		"start_date": startDay, "summary": summary, "trend": trend, "sources": sourceRows, "recent": recent}
 }
 
 // AdminUpdateStockMeta 编辑股票主数据；调用方负责影响确认与审计。

@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "11"
+const schemaVersion = "12"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -377,6 +377,25 @@ CREATE TABLE IF NOT EXISTS source_health_checks (
 );
 CREATE INDEX IF NOT EXISTS idx_source_health_source ON source_health_checks(source_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_source_health_time ON source_health_checks(checked_at);
+CREATE TABLE IF NOT EXISTS market_source_events (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	observed_at TEXT NOT NULL,
+	observed_date TEXT NOT NULL,
+	snapshot_id TEXT NOT NULL DEFAULT '',
+	session TEXT NOT NULL DEFAULT '',
+	source TEXT NOT NULL DEFAULT '',
+	primary_source TEXT NOT NULL DEFAULT '',
+	fallback INTEGER NOT NULL DEFAULT 0,
+	ok INTEGER NOT NULL DEFAULT 1,
+	universe INTEGER NOT NULL DEFAULT 0,
+	expected INTEGER NOT NULL DEFAULT 0,
+	completeness REAL NOT NULL DEFAULT 0,
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	error TEXT NOT NULL DEFAULT '',
+	health TEXT NOT NULL DEFAULT 'ok'
+);
+CREATE INDEX IF NOT EXISTS idx_market_source_events_date ON market_source_events(observed_date, id DESC);
+CREATE INDEX IF NOT EXISTS idx_market_source_events_source ON market_source_events(source, id DESC);
 CREATE TABLE IF NOT EXISTS daily_bars (
 	code TEXT NOT NULL,
 	date TEXT NOT NULL,
