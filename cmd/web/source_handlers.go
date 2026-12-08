@@ -91,8 +91,13 @@ func (a *app) srcAdminOverview(w http.ResponseWriter, r *http.Request) {
 			unhealthy++
 		}
 	}
+	market := a.market.Status()
+	if market.Health != "ok" && market.Health != "unknown" {
+		unhealthy++
+	}
 	writeJSON(w, map[string]any{
 		"version": appVersion, "counts": counts, "service_counts": serviceCounts, "gateway": snapshot,
+		"market":      market,
 		"last_quote":  map[string]any{"source": lastSource, "at": fmtTimeValue(lastAt), "mixed": mixed},
 		"usage_today": usage, "recent_runs": runs, "last_sync": lastSync,
 		"unhealthy": unhealthy, "generated_at": time.Now().Format("2006-01-02 15:04:05"),

@@ -128,12 +128,25 @@ type Overview struct {
 	SourceHealth string       `json:"source_health"`
 	LatencyMS    int          `json:"latency_ms"`
 	Universe     int          `json:"universe"`
+	Expected     int          `json:"expected_universe"`
+	Completeness float64      `json:"completeness"`
 	Cached       bool         `json:"cached"`
 	Stale        bool         `json:"stale"`
 	Indexes      []IndexQuote `json:"indexes"`
 	Breadth      Breadth      `json:"breadth"`
 	Liquidity    Liquidity    `json:"liquidity"`
 	Temperature  Temperature  `json:"temperature"`
+}
+
+// MarketStatus 是管理端使用的全市场快照状态，读取缓存，不触发抓取。
+type MarketStatus struct {
+	Source       string  `json:"source"`
+	Universe     int     `json:"universe"`
+	Expected     int     `json:"expected_universe"`
+	Completeness float64 `json:"completeness"`
+	AsOf         string  `json:"as_of"`
+	Stale        bool    `json:"stale"`
+	Health       string  `json:"health"`
 }
 
 // RankFilter 是榜单/全市场查询条件。

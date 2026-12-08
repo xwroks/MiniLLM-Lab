@@ -3,6 +3,7 @@ package marketboard
 import (
 	"context"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"sync"
@@ -18,7 +19,8 @@ const (
 	hotTTL             = 30 * time.Second
 	sectorTTL          = 30 * time.Second
 	indexTTL           = 14 * time.Second
-	snapshotFetchLimit = 20 * time.Second
+	snapshotFetchLimit = 45 * time.Second
+	expectedUniverse   = 5935
 )
 
 type rankCache struct {
@@ -205,7 +207,7 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 	}
 	results := make([][]Stock, pages)
 	results[0] = first.Rows
-	workers := 4
+	workers := 2
 	if pages < workers {
 		workers = pages
 	}
@@ -258,8 +260,24 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 			stocks = append(stocks, st)
 		}
 	}
+	usedFallback := false
 	bseOK := false
-	if len(stocks) < 5900 {
+	if len(stocks) < first.Total*98/100 {
+		if full, ok := s.src.(interface {
+			FullSinaUniverse(context.Context) ([]Stock, error)
+		}); ok {
+			if alt, aerr := full.FullSinaUniverse(ctx); aerr == nil && len(alt) > len(stocks) {
+				stocks = alt
+				usedFallback = true
+				bseOK = len(alt) >= 5900
+				seen = map[string]bool{}
+				for _, st := range stocks {
+					seen[st.Code] = true
+				}
+			}
+		}
+	}
+	if !bseOK && len(stocks) < 5900 {
 		if bseSrc, ok := s.src.(interface {
 			BSE(context.Context) ([]Stock, error)
 		}); ok {
@@ -276,9 +294,8 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 		}
 	}
 	minRatio := 98
-	// 新浪沪深节点天然缺少北交所；北交所补源失败时允许按 degraded 快照交付，
-	// 但东方财富主源仍要求接近官方总量，避免把漏页当成完整快照。
-	if !bseOK && s.sourceName() == "sina-market" {
+	// 东财分页混源时用干净的新浪全量重建；北交所仍缺失时按 degraded 快照交付。
+	if usedFallback {
 		minRatio = 92
 	}
 	if len(stocks) < first.Total*minRatio/100 {
@@ -368,6 +385,33 @@ func (s *Service) Indexes(ctx context.Context) ([]IndexQuote, bool, error) {
 	return rows, false, nil
 }
 
+// Status 返回当前缓存快照的源、覆盖与健康状态，管理端总览使用。
+func (s *Service) Status() MarketStatus {
+	s.mu.RLock()
+	snap := s.snap
+	s.mu.RUnlock()
+	if snap == nil {
+		return MarketStatus{Expected: expectedUniverse, Health: "unknown"}
+	}
+	health := "ok"
+	if snap.Stale || snap.Source != "eastmoney-market" {
+		health = "degraded"
+	}
+	completeness := 0.0
+	if expectedUniverse > 0 {
+		completeness = float64(snap.Universe) / float64(expectedUniverse) * 100
+	}
+	if completeness > 100 {
+		completeness = 100
+	}
+	return MarketStatus{
+		Source: snap.Source, Universe: snap.Universe, Expected: expectedUniverse,
+		Completeness: math.Round(completeness*10) / 10,
+		AsOf:         snap.AsOf.Format("2006-01-02 15:04:05"),
+		Stale:        snap.Stale, Health: health,
+	}
+}
+
 // Overview 汇总总纲数据，并落一条当日市场统计。
 func (s *Service) Overview(ctx context.Context) (Overview, error) {
 	snap, err := s.Snapshot(ctx)
@@ -390,14 +434,22 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 		liq.Ratio = (liq.Amount/prev - 1) * 100
 	}
 	temp := computeTemperature(snap.Breadth, indexes, liq)
+	completeness := 0.0
+	if expectedUniverse > 0 {
+		completeness = float64(snap.Universe) / float64(expectedUniverse) * 100
+	}
+	if completeness > 100 {
+		completeness = 100
+	}
 	o := Overview{
 		AsOf: snap.AsOf.Format("2006-01-02 15:04:05"), Source: snap.Source,
-		SourceHealth: "ok", Universe: snap.Universe,
-		Cached:  time.Since(snap.AsOf) < snapshotTTL,
-		Stale:   snap.Stale || indexStale,
-		Indexes: indexes, Breadth: snap.Breadth, Liquidity: liq, Temperature: temp,
+		SourceHealth: "ok", Universe: snap.Universe, Expected: expectedUniverse,
+		Completeness: math.Round(completeness*10) / 10,
+		Cached:       time.Since(snap.AsOf) < snapshotTTL,
+		Stale:        snap.Stale || indexStale,
+		Indexes:      indexes, Breadth: snap.Breadth, Liquidity: liq, Temperature: temp,
 	}
-	if o.Stale {
+	if o.Stale || snap.Source != "eastmoney-market" {
 		o.SourceHealth = "degraded"
 	}
 	if s.db != nil && snap.Universe > 0 && snap.Liquidity.Amount > 0 && marketDay(time.Now()) {

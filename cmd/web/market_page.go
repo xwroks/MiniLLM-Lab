@@ -26,6 +26,10 @@ const marketCSS = `
 .mkt-kpi .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--blue))}
 .mkt-layout{display:grid;grid-template-columns:minmax(0,1fr) 368px;gap:12px;align-items:start}
 .mkt-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mkt-main>.mkt-panel:nth-child(1){order:1}
+.mkt-main>.mkt-panel:nth-child(3){order:2}
+.mkt-main>.mkt-panel:nth-child(2){order:3}
+.mkt-main>.mkt-panel:nth-child(4){order:4}
 .mkt-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
 .mkt-panel{padding:14px 16px}
 .mkt-panel-head{display:flex;align-items:center;gap:10px;margin-bottom:11px;flex-wrap:wrap}
@@ -283,7 +287,7 @@ function mktShort(v){ return (v === null || v === undefined || !v) ? '--' : fmtS
 function mktPct(v){ if(v === null || v === undefined || isNaN(v)) return '--'; return (v > 0 ? '+' : '') + fmt(v, 2) + '%'; }
 function mktCls(v){ return cls(v); }
 function mktSourceName(s){
-  if(s === 'sina-market') return '新浪备用源';
+  if(s === 'sina-market') return '新浪备用';
   if(s === 'eastmoney-market') return '东方财富';
   return s || '多源行情';
 }
@@ -351,10 +355,12 @@ async function marketLoadOverview(){
 
 function marketRenderOverview(o){
   if(!o) return;
-  var health = o.stale ? '<span class="down">延迟</span>' : '<span class="up">实时</span>';
+  var degraded = o.stale || o.source_health === 'degraded';
+  var health = degraded ? '<span class="gold">降级 / 备用</span>' : '<span class="up">实时</span>';
   var src = $('mktSource'); if(src) src.innerHTML = '数据源 ' + mktEsc(mktSourceName(o.source)) + ' · ' + health;
   var meta = $('mktMeta');
-  if(meta) meta.innerHTML = '覆盖 <b>' + fmt(o.universe, 0) + '</b> 只 · 快照 ' + mktEsc(o.as_of || '--') + ' · 来源 <b>' + mktEsc(mktSourceName(o.source)) + '</b>' + (o.stale ? ' · <span class="down">使用延迟快照</span>' : '');
+  var cov = o.expected_universe ? ' / ' + fmt(o.expected_universe, 0) + ' 只 · 完整度 ' + fmt(o.completeness || 0, 1) + '%' : ' 只';
+  if(meta) meta.innerHTML = '覆盖 <b>' + fmt(o.universe, 0) + '</b>' + cov + ' · 快照 ' + mktEsc(o.as_of || '--') + ' · 来源 <b>' + mktEsc(mktSourceName(o.source)) + '</b>' + (degraded ? ' · <span class="down">使用备用/延迟快照</span>' : '');
   var foot = $('mktFootMeta'); if(foot) foot.innerText = '刷新 ' + (o.as_of || '--') + ' · 全市场 ' + fmt(o.universe, 0) + ' 只';
   marketRenderIndexes(o.indexes || []);
   marketRenderKpis(o);
@@ -445,9 +451,12 @@ function marketSelectSector(code, name){
   }
   mktState.tab = 'all';
   mktState.page = 1;
+  mktState.q = '';
+  var search = $('mktSearch'); if(search) search.value = '';
   document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === 'all' ? 'on' : ''; });
   marketRenderSectors();
   marketLoadRank();
+  setTimeout(function(){var tabs = $('mktTabs'); var panel = tabs && tabs.closest ? tabs.closest('.mkt-panel') : null; if(panel && panel.scrollIntoView) panel.scrollIntoView({block:'start', behavior:'smooth'});}, 60);
 }
 
 async function marketLoadRank(silent){
@@ -463,8 +472,13 @@ async function marketLoadRank(silent){
       marketRenderHot();
     }
   }catch(e){
+    mktState.rows = [];
+    mktState.total = 0;
+    mktState.rankMeta = null;
     if(!silent) toast(e.message || '榜单加载失败', true);
     var tb = $('mktTable'); if(tb) tb.innerHTML = '<tr><td colspan="12" class="hint">榜单暂不可用：' + mktEsc(e.message) + '</td></tr>';
+    var meta = $('mktRankMeta'); if(meta) meta.innerHTML = '<span class="down">加载失败</span>';
+    marketRenderPager({page:mktState.page,size:mktState.size,total:0});
   }
 }
 
@@ -528,6 +542,12 @@ function marketGoPage(p){
 function marketSetTab(tab){
   mktState.tab = tab;
   mktState.page = 1;
+  // 页签视为一次新的榜单视图：搜索词与板块筛选同时清空，避免组合出空结果。
+  mktState.q = '';
+  mktState.sector = '';
+  mktState.sectorCode = '';
+  var search = $('mktSearch'); if(search) search.value = '';
+  marketRenderSectors();
   document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === tab ? 'on' : ''; });
   marketLoadRank();
 }
@@ -537,7 +557,13 @@ function marketSearchInput(){
   mktSearchTimer = setTimeout(function(){
     mktState.q = ($('mktSearch') && $('mktSearch').value || '').trim();
     mktState.page = 1;
-    if(mktState.q){ mktState.tab = 'all'; document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === 'all' ? 'on' : ''; }); }
+    if(mktState.q){
+      mktState.tab = 'all';
+      mktState.sector = '';
+      mktState.sectorCode = '';
+      marketRenderSectors();
+      document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === 'all' ? 'on' : ''; });
+    }
     marketLoadRank();
   }, 380);
 }

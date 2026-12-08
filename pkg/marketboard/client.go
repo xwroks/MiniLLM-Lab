@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -34,7 +35,7 @@ const (
 	eastmoneyUT   = "fa5fd1943c7b386f172d6893dbfba10b"
 	sinaListBase  = "https://vip.stock.finance.sina.com.cn"
 	sinaQuoteBase = "https://hq.sinajs.cn"
-	sinaTotal     = 6000
+	sinaTotal     = 5600
 	universeFS    = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048"
 	stockFields   = "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f100,f102,f103,f184"
 	sectorFields  = "f2,f3,f4,f6,f12,f14,f62,f104,f105,f128,f136,f140,f207,f208"
@@ -48,6 +49,8 @@ type Client struct {
 	sinaQuote  string
 	http       *http.Client
 	lastSource atomic.Value
+	// 东财全市场失败后短时熔断，避免半页东财、半页新浪混出不可用快照。
+	sinaUntil atomic.Int64
 }
 
 func NewClient() *Client {
@@ -75,12 +78,21 @@ func (c *Client) SourceName() string {
 
 // List 拉取一页全市场或板块列表；东方财富不可用时自动回退新浪全市场。
 func (c *Client) List(ctx context.Context, fs, fid string, po, page, size int) (Page, error) {
+	if fs == universeFS && time.Now().Unix() < c.sinaUntil.Load() {
+		p, err := c.listSina(ctx, fid, po, page, size)
+		if err == nil {
+			c.lastSource.Store("sina-market")
+			return p, nil
+		}
+		return Page{}, err
+	}
 	p, err := c.listEastmoney(ctx, fs, fid, po, page, size)
 	if err == nil {
 		c.lastSource.Store("eastmoney-market")
 		return p, nil
 	}
 	if fs == universeFS {
+		c.sinaUntil.Store(time.Now().Add(90 * time.Second).Unix())
 		if p2, err2 := c.listSina(ctx, fid, po, page, size); err2 == nil {
 			c.lastSource.Store("sina-market")
 			return p2, nil
@@ -235,22 +247,139 @@ func (c *Client) sectorsEastmoney(ctx context.Context, kind string) ([]Sector, e
 	return out, nil
 }
 
-// BSE 拉取新浪北交所节点；沪深全市场节点不含 920 开头的北交所股票。
+const bseFS = "m:0+t:81+s:2048"
+
+func (c *Client) bseEastmoney(ctx context.Context) ([]Stock, error) {
+	first, err := c.listEastmoney(ctx, bseFS, "f12", 0, 1, 100)
+	if err != nil {
+		return nil, err
+	}
+	if first.Total <= 0 {
+		return nil, fmt.Errorf("eastmoney bse total empty")
+	}
+	out := append([]Stock(nil), first.Rows...)
+	pages := (first.Total + 99) / 100
+	for page := 2; page <= pages; page++ {
+		p, err := c.listEastmoney(ctx, bseFS, "f12", 0, page, 100)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, p.Rows...)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("eastmoney bse empty")
+	}
+	return out, nil
+}
+
+// FullSinaUniverse 一次性拉取新浪沪深 56 页并补北交所，用于东财分页混源时重建干净快照。
+func (c *Client) FullSinaUniverse(ctx context.Context) ([]Stock, error) {
+	const pages = 57
+	type result struct {
+		page int
+		rows []Stock
+		err  error
+	}
+	jobs := make(chan int)
+	results := make(chan result, pages)
+	var wg sync.WaitGroup
+	for w := 0; w < 3; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for page := range jobs {
+				p, err := c.listSina(ctx, "f12", 0, page, 100)
+				results <- result{page: page, rows: p.Rows, err: err}
+			}
+		}()
+	}
+	go func() {
+		for page := 1; page <= pages; page++ {
+			jobs <- page
+		}
+		close(jobs)
+		wg.Wait()
+		close(results)
+	}()
+	byPage := make([][]Stock, pages+1)
+	for r := range results {
+		if r.err != nil {
+			continue
+		}
+		byPage[r.page] = r.rows
+	}
+	// 并发抓取偶发限流会漏页，空页顺序补抓一轮。
+	for page := 1; page <= 56; page++ {
+		if len(byPage[page]) > 0 {
+			continue
+		}
+		if p, err := c.listSina(ctx, "f12", 0, page, 100); err == nil {
+			byPage[page] = p.Rows
+		}
+	}
+	seen := map[string]bool{}
+	out := make([]Stock, 0, 5600)
+	for page := 1; page <= pages; page++ {
+		for _, st := range byPage[page] {
+			if st.Code == "" || seen[st.Code] {
+				continue
+			}
+			seen[st.Code] = true
+			out = append(out, st)
+		}
+	}
+	if bse, err := c.BSE(ctx); err == nil {
+		for _, st := range bse {
+			if st.Code == "" || seen[st.Code] {
+				continue
+			}
+			seen[st.Code] = true
+			out = append(out, st)
+		}
+	}
+	if len(out) < 5400 {
+		return nil, fmt.Errorf("sina universe incomplete: %d", len(out))
+	}
+	c.lastSource.Store("sina-market")
+	return out, nil
+}
+
+// BSE 拉取北交所节点；沪深全市场节点不含 920 开头的北交所股票。
+// 优先使用东财仅北交所过滤，失败再走新浪 hs_bjs。
 func (c *Client) BSE(ctx context.Context) ([]Stock, error) {
+	if out, err := c.bseEastmoney(ctx); err == nil && len(out) > 0 {
+		return out, nil
+	}
 	out := make([]Stock, 0, 400)
 	for page := 1; page <= 6; page++ {
 		raw := fmt.Sprintf("%s/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=%d&num=100&sort=symbol&asc=1&node=hs_bjs&symbol=&_s_r_a=page",
 			c.sinaList, page)
-		body, status, _, err := c.get(ctx, raw)
+		var rows []map[string]any
+		var err error
+		for try := 0; try < 3; try++ {
+			var body []byte
+			var status int
+			body, status, _, err = c.get(ctx, raw)
+			if err != nil {
+				time.Sleep(250 * time.Millisecond)
+				continue
+			}
+			if status != http.StatusOK {
+				err = fmt.Errorf("sina bse http %d", status)
+				time.Sleep(250 * time.Millisecond)
+				continue
+			}
+			rows = nil
+			if err = json.Unmarshal(body, &rows); err != nil {
+				return nil, fmt.Errorf("decode sina bse: %w", err)
+			}
+			if len(rows) >= 100 || page > 4 {
+				break
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
 		if err != nil {
 			return nil, err
-		}
-		if status != http.StatusOK {
-			return nil, fmt.Errorf("sina bse http %d", status)
-		}
-		var rows []map[string]any
-		if err := json.Unmarshal(body, &rows); err != nil {
-			return nil, fmt.Errorf("decode sina bse: %w", err)
 		}
 		if len(rows) == 0 {
 			break
@@ -298,16 +427,31 @@ func (c *Client) listSina(ctx context.Context, fid string, po, page, size int) (
 	}
 	raw := fmt.Sprintf("%s/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=%d&num=%d&sort=%s&asc=%d&node=hs_a&symbol=&_s_r_a=page",
 		c.sinaList, page, size, sortKey, asc)
-	body, status, _, err := c.get(ctx, raw)
-	if err != nil {
-		return Page{}, err
-	}
-	if status != http.StatusOK {
-		return Page{}, fmt.Errorf("sina list http %d", status)
-	}
 	var rows []map[string]any
-	if err := json.Unmarshal(body, &rows); err != nil {
-		return Page{}, fmt.Errorf("decode sina list: %w", err)
+	var err error
+	for try := 0; try < 3; try++ {
+		var body []byte
+		var status int
+		body, status, _, err = c.get(ctx, raw)
+		if err != nil {
+			if try < 2 {
+				time.Sleep(250 * time.Millisecond)
+				continue
+			}
+			return Page{}, err
+		}
+		if status != http.StatusOK {
+			return Page{}, fmt.Errorf("sina list http %d", status)
+		}
+		rows = nil
+		if err = json.Unmarshal(body, &rows); err != nil {
+			return Page{}, fmt.Errorf("decode sina list: %w", err)
+		}
+		// 新浪限流时会对有效页返回 null/[] 或不足 100 条；沪深节点实际约 56 页。
+		if len(rows) >= size || page > 56 {
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
 	}
 	out := make([]Stock, 0, len(rows))
 	for _, item := range rows {
