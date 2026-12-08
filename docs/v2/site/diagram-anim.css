@@ -50,6 +50,16 @@ html[data-theme="dark"] .chapter figure img:hover {
   .figure > svg.family-tree-narrow { display: block; }
 }
 
+/* 流水线图：桌面蛇形两行，窄屏纵向八步。
+   980 宽的图缩到 820 以下时正文字号会掉到 10px 以下，所以提前切窄版。
+   编号与阶段配色保持静态，方向只靠连接线虚线流动表达，各段用
+   animation-delay 错开，视线按 1→8 顺序走一遍。 */
+.figure > svg.pipeline-narrow { display: none; }
+@media (max-width: 820px) {
+  .figure > svg.pipeline-wide { display: none; }
+  .figure > svg.pipeline-narrow { display: block; }
+}
+
 .figure > svg line,
 .figure > svg path {
   stroke-linecap: round;
