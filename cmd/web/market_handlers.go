@@ -33,8 +33,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "全市场行情暂不可用: " + err.Error(), "code": 502})
 			return
 		}
-		o.LatencyMS = 0
-		writeJSON(w, map[string]any{"overview": o, "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
+		writeJSON(w, map[string]any{"overview": o, "meta": overviewMeta(o), "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
 	case "rank":
 		tab := q.Get("tab")
 		if tab == "" {
@@ -68,7 +67,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "榜单暂不可用: " + err.Error(), "code": 502})
 			return
 		}
-		writeJSON(w, map[string]any{"result": res, "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
+		writeJSON(w, map[string]any{"result": res, "meta": statusMeta(a.market.Status()), "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
 	case "sectors":
 		kind := q.Get("type")
 		if kind != "concept" {
@@ -83,6 +82,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{
 			"type": kind, "items": items, "stale": stale,
 			"as_of": at.Format("2006-01-02 15:04:05"), "source": a.market.SourceName(),
+			"meta": statusMeta(a.market.Status()),
 		})
 	case "radar":
 		kind := strings.TrimSpace(q.Get("type"))
@@ -152,4 +152,22 @@ func sameMarketCode(a, b string) bool {
 		b6 = b6[len(b6)-6:]
 	}
 	return len(a6) == 6 && a6 == b6
+}
+
+func overviewMeta(o marketboard.Overview) map[string]any {
+	return map[string]any{
+		"as_of": o.AsOf, "snapshot_id": o.SnapshotID, "source": o.Source,
+		"source_health": o.SourceHealth, "session": o.Session, "freshness_sec": o.FreshnessSec,
+		"latency_ms": o.LatencyMS, "universe": o.Universe, "expected_universe": o.Expected,
+		"completeness": o.Completeness, "stale": o.Stale, "rules_version": o.RulesVersion,
+	}
+}
+
+func statusMeta(st marketboard.MarketStatus) map[string]any {
+	return map[string]any{
+		"as_of": st.AsOf, "snapshot_id": st.SnapshotID, "source": st.Source,
+		"source_health": st.Health, "session": st.Session, "freshness_sec": st.FreshnessSec,
+		"latency_ms": st.LatencyMS, "universe": st.Universe, "expected_universe": st.Expected,
+		"completeness": st.Completeness, "stale": st.Stale, "rules_version": st.RulesVersion,
+	}
 }

@@ -11,9 +11,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
-go build -p 1 -ldflags "-s -w" -o bin\web2_v4.12.8.exe .\cmd\web
+go build -p 1 -ldflags "-s -w" -o bin\web2_v4.13.0.exe .\cmd\web
 if %errorlevel%==0 (
-  echo Build OK: bin\web2_v4.12.8.exe
+  echo Build OK: bin\web2_v4.13.0.exe
 ) else (
   echo Build FAILED
 )

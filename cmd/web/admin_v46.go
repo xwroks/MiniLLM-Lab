@@ -32,7 +32,17 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 	case path == "user360" && r.Method == "GET":
 		a.v46User360(w, r)
 	case path == "market" && r.Method == "GET":
-		writeJSON(w, a.db.AdminMarketQuality())
+		a.v46MarketQuality(w, r)
+	case path == "market/cockpit" && r.Method == "GET":
+		a.v46MarketCockpit(w, r)
+	case path == "market/rank" && r.Method == "GET":
+		a.v46MarketRank(w, r)
+	case path == "market/sectors" && r.Method == "GET":
+		a.v46MarketSectors(w, r)
+	case path == "market/quality" && r.Method == "GET":
+		a.v46MarketQuality(w, r)
+	case path == "market/rules" && r.Method == "GET":
+		a.v46MarketRules(w, r)
 	case path == "stock" && r.Method == "GET":
 		code := strings.TrimSpace(r.URL.Query().Get("code"))
 		if code == "" {

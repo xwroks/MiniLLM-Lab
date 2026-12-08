@@ -192,6 +192,7 @@ func (s *Service) Snapshot(ctx context.Context) (*Snapshot, error) {
 }
 
 func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
+	started := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, snapshotFetchLimit)
 	defer cancel()
 	first, err := s.src.List(ctx, universeFS, "f12", 0, 1, 100)
@@ -313,11 +314,24 @@ func (s *Service) fetchSnapshot(ctx context.Context) (*Snapshot, error) {
 		byCode[stocks[i].Code] = &stocks[i]
 	}
 	return &Snapshot{
-		Stocks: stocks, ByCode: byCode, AsOf: time.Now(), Source: s.sourceName(),
+		Stocks: stocks, ByCode: byCode, AsOf: time.Now(), Source: snapshotSource(s.sourceName(), usedFallback),
 		Universe:  len(stocks),
+		Expected:  first.Total,
+		LatencyMS: int(time.Since(started).Milliseconds()),
 		Breadth:   breadth,
 		Liquidity: Liquidity{Amount: amount},
 	}, nil
+}
+
+// snapshotSource 区分主源与整包备源，避免页面把新浪兜底标成东方财富。
+func snapshotSource(primary string, usedFallback bool) string {
+	if usedFallback {
+		return "sina-market"
+	}
+	if primary == "" {
+		return SourceID
+	}
+	return primary
 }
 
 func computeBreadth(stocks []Stock) Breadth {
@@ -391,24 +405,34 @@ func (s *Service) Status() MarketStatus {
 	snap := s.snap
 	s.mu.RUnlock()
 	if snap == nil {
-		return MarketStatus{Expected: expectedUniverse, Health: "unknown"}
+		return MarketStatus{Expected: expectedUniverse, Health: "unknown", Session: s.sessionAt(time.Now()), RulesVersion: RulesVersion}
 	}
 	health := "ok"
-	if snap.Stale || snap.Source != "eastmoney-market" {
+	if snap.Stale || snap.Source != SourceID {
 		health = "degraded"
 	}
+	expected := snap.Expected
+	if expected <= 0 {
+		expected = expectedUniverse
+	}
 	completeness := 0.0
-	if expectedUniverse > 0 {
-		completeness = float64(snap.Universe) / float64(expectedUniverse) * 100
+	if expected > 0 {
+		completeness = float64(snap.Universe) / float64(expected) * 100
 	}
 	if completeness > 100 {
 		completeness = 100
 	}
+	if completeness < 98 {
+		health = "degraded"
+	}
+	now := time.Now()
 	return MarketStatus{
-		Source: snap.Source, Universe: snap.Universe, Expected: expectedUniverse,
+		Source: snap.Source, SnapshotID: snapshotID(snap), Universe: snap.Universe, Expected: expected,
 		Completeness: math.Round(completeness*10) / 10,
 		AsOf:         snap.AsOf.Format("2006-01-02 15:04:05"),
-		Stale:        snap.Stale, Health: health,
+		Session:      s.sessionAt(now), FreshnessSec: freshnessSeconds(snap.AsOf, now),
+		LatencyMS: snap.LatencyMS, RulesVersion: RulesVersion,
+		Stale: snap.Stale, Health: health,
 	}
 }
 
@@ -434,22 +458,29 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 		liq.Ratio = (liq.Amount/prev - 1) * 100
 	}
 	temp := computeTemperature(snap.Breadth, indexes, liq)
+	expected := snap.Expected
+	if expected <= 0 {
+		expected = expectedUniverse
+	}
 	completeness := 0.0
-	if expectedUniverse > 0 {
-		completeness = float64(snap.Universe) / float64(expectedUniverse) * 100
+	if expected > 0 {
+		completeness = float64(snap.Universe) / float64(expected) * 100
 	}
 	if completeness > 100 {
 		completeness = 100
 	}
+	now := time.Now()
 	o := Overview{
-		AsOf: snap.AsOf.Format("2006-01-02 15:04:05"), Source: snap.Source,
-		SourceHealth: "ok", Universe: snap.Universe, Expected: expectedUniverse,
+		AsOf: snap.AsOf.Format("2006-01-02 15:04:05"), SnapshotID: snapshotID(snap), Source: snap.Source,
+		SourceHealth: "ok", LatencyMS: snap.LatencyMS,
+		Session: s.sessionAt(now), FreshnessSec: freshnessSeconds(snap.AsOf, now), RulesVersion: RulesVersion,
+		Universe: snap.Universe, Expected: expected,
 		Completeness: math.Round(completeness*10) / 10,
 		Cached:       time.Since(snap.AsOf) < snapshotTTL,
 		Stale:        snap.Stale || indexStale,
 		Indexes:      indexes, Breadth: snap.Breadth, Liquidity: liq, Temperature: temp,
 	}
-	if o.Stale || snap.Source != "eastmoney-market" {
+	if o.Stale || snap.Source != SourceID || o.Completeness < 98 {
 		o.SourceHealth = "degraded"
 	}
 	if s.db != nil && snap.Universe > 0 && snap.Liquidity.Amount > 0 && marketDay(time.Now()) {
@@ -460,6 +491,91 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 		})
 	}
 	return o, nil
+}
+
+func freshnessSeconds(asOf, now time.Time) int {
+	if asOf.IsZero() {
+		return -1
+	}
+	d := int(now.Sub(asOf).Seconds())
+	if d < 0 {
+		return 0
+	}
+	return d
+}
+
+func snapshotID(snap *Snapshot) string {
+	if snap == nil {
+		return ""
+	}
+	src := strings.ReplaceAll(snap.Source, "-market", "")
+	return fmt.Sprintf("%s-%s-%d", src, snap.AsOf.Format("20060102-150405"), snap.Universe)
+}
+
+// sessionAt 返回 A 股交易时段状态；有交易日历时优先用它判断节假日。
+func (s *Service) sessionAt(t time.Time) string {
+	loc := time.FixedZone("CST", 8*3600)
+	t = t.In(loc)
+	if s.db != nil && !s.db.IsTradingDay(t.Format("2006-01-02")) {
+		return "non_trading_day"
+	}
+	if t.Weekday() == time.Saturday || t.Weekday() == time.Sunday {
+		return "non_trading_day"
+	}
+	minutes := t.Hour()*60 + t.Minute()
+	switch {
+	case minutes < 9*60+15:
+		return "preopen"
+	case minutes < 9*60+25:
+		return "call_auction"
+	case minutes < 9*60+30:
+		return "preopen"
+	case minutes < 11*60+30:
+		return "morning"
+	case minutes < 13*60:
+		return "lunch"
+	case minutes < 15*60:
+		return "afternoon"
+	default:
+		return "closed"
+	}
+}
+
+// Leaders 从同一快照派生领涨、领跌与成交额榜，避免驾驶舱多次抓取外部榜单。
+func (s *Service) Leaders(ctx context.Context, n int) (map[string][]Stock, error) {
+	snap, err := s.Snapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if n <= 0 {
+		n = 5
+	}
+	base := make([]Stock, 0, len(snap.Stocks))
+	for _, st := range snap.Stocks {
+		if st.IsHalt || st.Price <= 0 || st.IsNew {
+			continue
+		}
+		base = append(base, st)
+	}
+	gainers := make([]Stock, len(base))
+	copy(gainers, base)
+	sort.Slice(gainers, func(i, j int) bool { return gainers[i].Pct > gainers[j].Pct })
+	losers := make([]Stock, len(base))
+	copy(losers, base)
+	sort.Slice(losers, func(i, j int) bool { return losers[i].Pct < losers[j].Pct })
+	amount := make([]Stock, len(base))
+	copy(amount, base)
+	sort.Slice(amount, func(i, j int) bool { return amount[i].Amount > amount[j].Amount })
+	if len(gainers) > n {
+		gainers = gainers[:n]
+	}
+	if len(losers) > n {
+		losers = losers[:n]
+	}
+	if len(amount) > n {
+		amount = amount[:n]
+	}
+	return map[string][]Stock{"gainers": gainers, "losers": losers, "amount": amount}, nil
 }
 
 func marketDay(t time.Time) bool {

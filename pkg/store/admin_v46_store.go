@@ -175,19 +175,23 @@ func firstMap(rows []map[string]any) map[string]any {
 	return rows[0]
 }
 
-// AdminMarketQuality 市场数据质量：覆盖率、缺失、陈旧、来源与公司行为。
+// AdminMarketQuality 市场数据质量：核心池覆盖率、最新交易日缺失、异常与公司行为。
 func (d *DB) AdminMarketQuality() map[string]any {
 	total := d.adminCount(`SELECT COUNT(1) FROM stock_meta`)
 	withBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
 	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	staleBefore := time.Now().AddDate(0, 0, -7).Format("2006-01-02")
-	stale := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)
-		AND NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code AND b.date>=?)`, staleBefore)
+	expectedDay := d.latestCompletedTradeDay(latest)
+	stale := 0
+	if expectedDay != "" {
+		stale = d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)
+			AND NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code AND b.date>=?)`, expectedDay)
+	}
 	missing := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
 	badOHLC := d.adminCount(`SELECT COUNT(1) FROM daily_bars WHERE high>0 AND low>0 AND (high<low OR close>high OR close<low OR open>high OR open<low)`)
 	zeroVol := d.adminCount(`SELECT COUNT(1) FROM daily_bars WHERE volume<=0`)
 	return map[string]any{
-		"total": total, "with_bars": withBars, "missing": missing, "stale": stale,
+		"scope": "核心股票池", "total": total, "with_bars": withBars, "missing": missing, "stale": stale,
+		"latest_trade_day": expectedDay,
 		"coverage_pct": func() float64 {
 			if total == 0 {
 				return 0
@@ -204,6 +208,24 @@ func (d *DB) AdminMarketQuality() map[string]any {
 			(SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code) AS bar_count
 			FROM stock_meta m ORDER BY m.code LIMIT 300`),
 	}
+}
+
+// latestCompletedTradeDay 返回最近一个应已完成日线同步的交易日：
+// 交易日 15:30 前仍以上一交易日为基准，避免盘中把正常数据判成陈旧。
+func (d *DB) latestCompletedTradeDay(latestBar string) string {
+	now := time.Now()
+	today := now.Format("2006-01-02")
+	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<=?`, today)
+	if latest == "" {
+		return latestBar
+	}
+	if latest == today && (now.Hour() < 15 || (now.Hour() == 15 && now.Minute() < 30)) {
+		prev := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<?`, latest)
+		if prev != "" {
+			return prev
+		}
+	}
+	return latest
 }
 
 // AdminStockDetail 个股 360：元数据、K 线、公司行为、持仓与挂单关联。

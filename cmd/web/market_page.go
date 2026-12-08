@@ -16,6 +16,8 @@ const marketCSS = `
 .mkt-cd.soon .bar{background:var(--gold)}
 .mkt-live{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid var(--line);border-radius:999px;font-size:10px;color:var(--muted);background:rgba(255,255,255,.03)}
 .mkt-live i{width:6px;height:6px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:mktPulse 1.6s infinite}
+.mkt-live.snapshot i{background:#ffbf69;box-shadow:0 0 10px #ffbf69;animation:none}
+.mkt-live.stale i{background:#ff6b7a;box-shadow:0 0 10px #ff6b7a;animation:none}
 @keyframes mktPulse{0%,100%{opacity:.45}50%{opacity:1}}
 .mkt-index-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .mkt-index{padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(150deg,rgba(19,34,53,.86),rgba(9,17,29,.86));position:relative;overflow:hidden}
@@ -179,7 +181,7 @@ const marketHTML = `
           <span>下次刷新</span><b id="mktCdNum">15</b><span class="u">s</span>
           <i class="bar" id="mktCdBar"></i>
         </span>
-        <span class="mkt-live"><i></i>LIVE</span>
+        <span class="mkt-live" id="mktLive"><i></i>连接中</span>
         <span class="tag" id="mktSource">数据源 --</span>
         <button class="btn btn-ghost mini" onclick="marketRefreshAll()">刷新全部</button>
       </div>
@@ -208,12 +210,12 @@ const marketHTML = `
 
         <div class="card mkt-panel">
           <div class="mkt-panel-head">
-            <h3><span class="dot"></span>实时榜单</h3>
+            <h3><span class="dot"></span>行情榜单</h3>
             <span class="sub" id="mktRankMeta">--</span>
             <button class="btn btn-ghost mini" onclick="marketLoadRank()">刷新榜单</button>
           </div>
           <div class="tabs mkt-tabs" id="mktTabs">
-            <button class="on" data-tab="daily" onclick="marketSetTab('daily')">每日 TOP100</button>
+            <button class="on" data-tab="hot" onclick="marketSetTab('hot')">热度榜</button>
             <button data-tab="gainers" onclick="marketSetTab('gainers')">涨幅榜</button>
             <button data-tab="losers" onclick="marketSetTab('losers')">跌幅榜</button>
             <button data-tab="amount" onclick="marketSetTab('amount')">成交额</button>
@@ -270,7 +272,7 @@ const marketHTML = `
         <div class="card mkt-panel mkt-guide">
           <div class="mkt-panel-head"><h3><span class="dot"></span>操作提示</h3></div>
           <div class="gi"><b>总纲</b><span>6 大宽基指数决定市场方向，先看指数与温度，再看榜单。</span></div>
-          <div class="gi"><b>主次</b><span>每日 TOP100 是综合热度，涨幅/跌幅榜看情绪，成交额/换手/量比看资金活跃度。</span></div>
+          <div class="gi"><b>主次</b><span>热度榜是综合热度，涨幅/跌幅榜看情绪，成交额/换手/量比看资金活跃度。</span></div>
           <div class="gi"><b>风险</b><span>危险雷达只做风险提示；ST、新股、停牌默认排除，可在筛选栏临时放开。</span></div>
           <div class="gi"><b>数据</b><span>全市场快照约 3 分钟刷新，指数/榜单约 15 秒轮询；主源不可用时自动切换备用源。</span></div>
         </div>
@@ -287,7 +289,7 @@ const marketHTML = `
 
 const marketJS = `
 /* ==================== v4.12.1 行情面板 ==================== */
-var mktState = { tab:'daily', page:1, size:100, q:'', board:'', sector:'', sectorCode:'', sectorType:'industry', exST:true, exNew:true, exHalt:true, hot:[], rows:[], total:0, overview:null, sectors:{industry:[],concept:[]}, radar:{risk:[],confidence:[],speculation:[],long:[]}, selected:'' };
+var mktState = { tab:'hot', page:1, size:100, q:'', board:'', sector:'', sectorCode:'', sectorType:'industry', exST:true, exNew:true, exHalt:true, hot:[], rows:[], total:0, overview:null, live:false, sectors:{industry:[],concept:[]}, radar:{risk:[],confidence:[],speculation:[],long:[]}, selected:'' };
 var mktIns = null;
 var mktTimer = null, mktTick = 0, mktSearchTimer = null, mktBusy = false, mktRefreshAt = 0;
 var MKT_REFRESH_SEC = 15;
@@ -303,7 +305,7 @@ function mktSourceName(s){
   return s || '多源行情';
 }
 function mktTabName(t){
-  var m = {daily:'每日 TOP100', gainers:'涨幅榜', losers:'跌幅榜', amount:'成交额榜', turnover:'换手率榜', volratio:'量比榜', all:'全市场'};
+  var m = {hot:'热度榜', daily:'热度榜', gainers:'涨幅榜', losers:'跌幅榜', amount:'成交额榜', turnover:'换手率榜', volratio:'量比榜', all:'全市场'};
   return m[t] || t;
 }
 function mktSectorLabel(){
@@ -351,7 +353,32 @@ function marketAutoRefresh(){
   marketCountdown();
 }
 
+var MKT_PREF_KEY = 'aiguling.market.filters.v1';
+function mktLoadFilters(){
+  try{
+    var raw = localStorage.getItem(MKT_PREF_KEY); if(!raw) return;
+    var f = JSON.parse(raw) || {};
+    if(f.tab && f.tab !== 'daily') mktState.tab = f.tab;
+    mktState.board = f.board || '';
+    mktState.exST = f.exST !== false;
+    mktState.exNew = f.exNew !== false;
+    mktState.exHalt = f.exHalt !== false;
+    mktState.size = parseInt(f.size, 10) || 100;
+    if($('mktBoard')) $('mktBoard').value = mktState.board;
+    if($('mktExST')) $('mktExST').checked = mktState.exST;
+    if($('mktExNew')) $('mktExNew').checked = mktState.exNew;
+    if($('mktExHalt')) $('mktExHalt').checked = mktState.exHalt;
+    if($('mktSize')) $('mktSize').value = String(mktState.size);
+    document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === mktState.tab ? 'on' : ''; });
+  }catch(e){}
+}
+function mktSaveFilters(){
+  try{
+    localStorage.setItem(MKT_PREF_KEY, JSON.stringify({tab:mktState.tab,board:mktState.board,exST:mktState.exST,exNew:mktState.exNew,exHalt:mktState.exHalt,size:mktState.size}));
+  }catch(e){}
+}
 function marketEnter(){
+  mktLoadFilters();
   var stagger = mktTick++ % 2;
   marketResetCountdown();
   setTimeout(function(){ marketLoadOverview(); }, stagger * 120);
@@ -392,15 +419,35 @@ async function marketLoadOverview(){
   }
 }
 
+function mktSessionName(s){
+  var m = {preopen:'盘前', call_auction:'集合竞价', morning:'上午盘', lunch:'午休', afternoon:'下午盘', closed:'已收盘', non_trading_day:'非交易日'};
+  return m[s] || (s || '--');
+}
+function mktFreshText(sec){
+  var n = Number(sec);
+  if(!isFinite(n) || n < 0) return '--';
+  if(n < 60) return n + ' 秒';
+  if(n < 3600) return Math.floor(n / 60) + ' 分 ' + (n % 60) + ' 秒';
+  return Math.floor(n / 3600) + ' 时 ' + Math.floor((n % 3600) / 60) + ' 分';
+}
 function marketRenderOverview(o){
   if(!o) return;
-  var degraded = o.stale || o.source_health === 'degraded';
-  var health = degraded ? '<span class="gold">降级 / 备用</span>' : '<span class="up">实时</span>';
+  var fresh = Number(o.freshness_sec || 0);
+  var session = o.session || '';
+  var inTrading = session === 'morning' || session === 'afternoon' || session === 'call_auction';
+  var live = !o.stale && o.source_health !== 'degraded' && inTrading && fresh <= 180;
+  mktState.live = live;
+  var liveEl = $('mktLive');
+  if(liveEl){
+    liveEl.className = 'mkt-live' + (live ? '' : (fresh > 600 || o.stale ? ' stale' : ' snapshot'));
+    liveEl.innerHTML = '<i></i>' + (live ? 'LIVE' : (inTrading ? '快照' : '收盘'));
+  }
+  var health = live ? '<span class="up">实时</span>' : (o.stale ? '<span class="down">陈旧</span>' : '<span class="gold">快照 / 延迟</span>');
   var src = $('mktSource'); if(src) src.innerHTML = '数据源 ' + mktEsc(mktSourceName(o.source)) + ' · ' + health;
   var meta = $('mktMeta');
   var cov = o.expected_universe ? ' / ' + fmt(o.expected_universe, 0) + ' 只 · 完整度 ' + fmt(o.completeness || 0, 1) + '%' : ' 只';
-  if(meta) meta.innerHTML = '覆盖 <b>' + fmt(o.universe, 0) + '</b>' + cov + ' · 快照 ' + mktEsc(o.as_of || '--') + ' · 来源 <b>' + mktEsc(mktSourceName(o.source)) + '</b>' + (degraded ? ' · <span class="down">使用备用/延迟快照</span>' : '');
-  var foot = $('mktFootMeta'); if(foot) foot.innerText = '刷新 ' + (o.as_of || '--') + ' · 全市场 ' + fmt(o.universe, 0) + ' 只';
+  if(meta) meta.innerHTML = '覆盖 <b>' + fmt(o.universe, 0) + '</b>' + cov + ' · 数据时间 <b>' + mktEsc(o.as_of || '--') + '</b>' + ' · 新鲜度 <b>' + mktEsc(mktFreshText(o.freshness_sec)) + '</b>' + ' · ' + mktEsc(mktSessionName(o.session)) + (o.stale ? ' · <span class="down">使用延迟快照</span>' : '');
+  var foot = $('mktFootMeta'); if(foot) foot.innerText = '数据时间 ' + (o.as_of || '--') + ' · 全市场 ' + fmt(o.universe, 0) + ' 只 · ' + mktSessionName(o.session);
   marketRenderIndexes(o.indexes || []);
   marketRenderKpis(o);
   marketRenderPulse(o);
@@ -421,11 +468,13 @@ function marketRenderIndexes(list){
 function marketRenderKpis(o){
   var host = $('mktKpis'); if(!host) return;
   var b = o.breadth || {}, t = o.temperature || {}, l = o.liquidity || {};
+  var noPrev = !(Number(l.prev_amount) > 0);
+  var liqSub = noPrev ? '较昨日 -- · 上一交易日缺失' : '较昨日 ' + (l.ratio >= 0 ? '+' : '') + fmt(l.ratio || 0,1) + '% · 昨日 ' + mktShort(l.prev_amount);
   var ratio = b.ratio ? b.ratio : (b.up + b.down > 0 ? b.up / (b.up + b.down) * 100 : 0);
   var h = '';
-  h += '<div class="mkt-kpi"><div class="k"><span>上涨 / 下跌</span><span class="muted">宽度</span></div><div class="v"><span class="up">' + fmt(b.up,0) + '</span><small class="muted"> / </small><span class="down">' + fmt(b.down,0) + '</span></div><div class="s">平盘 ' + fmt(b.flat,0) + ' · 涨跌比 ' + fmt(ratio,1) + '%</div><div class="bar"><i style="width:' + Math.max(2,Math.min(100,ratio)) + '%"></i></div></div>';
+  h += '<div class="mkt-kpi"><div class="k"><span>上涨 / 下跌</span><span class="muted">宽度</span></div><div class="v"><span class="up">' + fmt(b.up,0) + '</span><small class="muted"> / </small><span class="down">' + fmt(b.down,0) + '</span></div><div class="s">平盘 ' + fmt(b.flat,0) + ' · 涨跌比 ' + fmt(ratio,2) + ' 倍</div><div class="bar"><i style="width:' + Math.max(2,Math.min(100,ratio)) + '%"></i></div></div>';
   h += '<div class="mkt-kpi"><div class="k"><span>涨停 / 跌停</span><span class="muted">情绪</span></div><div class="v"><span class="up">' + fmt(b.limit_up,0) + '</span><small class="muted"> / </small><span class="down">' + fmt(b.limit_down,0) + '</span></div><div class="s">炸板 ' + fmt(b.broken,0) + ' · 封板率 ' + fmt(b.seal_rate,1) + '%</div><div class="bar"><i style="width:' + Math.max(2,Math.min(100,b.seal_rate || 0)) + '%"></i></div></div>';
-  h += '<div class="mkt-kpi"><div class="k"><span>两市成交额</span><span class="muted">量能</span></div><div class="v num">' + mktShort(l.amount) + '</div><div class="s">较昨日 ' + (l.ratio >= 0 ? '+' : '') + fmt(l.ratio || 0,1) + '% · 昨日 ' + mktShort(l.prev_amount) + '</div><div class="bar"><i style="width:' + Math.max(2,Math.min(100,50 + (l.ratio || 0) * 2)) + '%"></i></div></div>';
+  h += '<div class="mkt-kpi"><div class="k"><span>两市成交额</span><span class="muted">量能</span></div><div class="v num">' + mktShort(l.amount) + '</div><div class="s">' + liqSub + '</div><div class="bar"><i style="width:' + Math.max(2,Math.min(100,noPrev?50:50 + (l.ratio || 0) * 2)) + '%"></i></div></div>';
   h += '<div class="mkt-kpi"><div class="k"><span>情绪温度</span><span class="muted">0–100</span></div><div class="v"><span class="' + (t.score >= 60 ? 'up' : (t.score <= 40 ? 'down' : 'gold')) + '">' + fmt(t.score,0) + '</span><small class="muted"> / 100</small></div><div class="s">' + mktEsc(t.label || '--') + ' · 中位涨幅 ' + mktPct(b.median_pct) + '</div><div class="bar"><i style="width:' + Math.max(2,Math.min(100,t.score || 0)) + '%"></i></div></div>';
   host.innerHTML = h;
 }
@@ -439,13 +488,13 @@ function marketRenderPulse(o){
   h += '<div class="mkt-pulse-box"><div class="cap"><span>涨跌分布</span><span>' + fmt(total,0) + ' 只</span></div>' +
     '<div class="mkt-breadth"><i class="u" style="width:' + upW.toFixed(2) + '%"></i><i class="f" style="width:' + flatW.toFixed(2) + '%"></i><i class="d" style="width:' + downW.toFixed(2) + '%"></i></div>' +
     '<div class="mkt-pulse-stats"><div class="mkt-pulse-stat"><span>上涨</span><b class="up">' + fmt(b.up,0) + '</b></div><div class="mkt-pulse-stat"><span>下跌</span><b class="down">' + fmt(b.down,0) + '</b></div><div class="mkt-pulse-stat"><span>涨停</span><b class="up">' + fmt(b.limit_up,0) + '</b></div><div class="mkt-pulse-stat"><span>跌停</span><b class="down">' + fmt(b.limit_down,0) + '</b></div></div></div>';
-  h += '<div class="mkt-pulse-box"><div class="cap"><span>量能与封板</span><span>' + (l.ratio >= 0 ? '放量' : '缩量') + '</span></div>' +
-    '<div class="mkt-pulse-stats"><div class="mkt-pulse-stat"><span>成交额</span><b>' + mktShort(l.amount) + '</b></div><div class="mkt-pulse-stat"><span>量能比</span><b class="' + mktCls(l.ratio) + '">' + (l.ratio >= 0 ? '+' : '') + fmt(l.ratio || 0,1) + '%</b></div>' +
+  h += '<div class="mkt-pulse-box"><div class="cap"><span>量能与封板</span><span>' + (Number(l.prev_amount) > 0 ? (l.ratio >= 0 ? '放量' : '缩量') : '量能 --') + '</span></div>' +
+    '<div class="mkt-pulse-stats"><div class="mkt-pulse-stat"><span>成交额</span><b>' + mktShort(l.amount) + '</b></div><div class="mkt-pulse-stat"><span>量能比</span><b class="' + (Number(l.prev_amount) > 0 ? mktCls(l.ratio) : '') + '">' + (Number(l.prev_amount) > 0 ? ((l.ratio >= 0 ? '+' : '') + fmt(l.ratio || 0,1) + '%') : '--') + '</b></div>' +
     '<div class="mkt-pulse-stat"><span>炸板</span><b class="gold">' + fmt(b.broken,0) + '</b></div><div class="mkt-pulse-stat"><span>封板率</span><b>' + fmt(b.seal_rate,1) + '%</b></div>' +
-    '<div class="mkt-pulse-stat"><span>涨跌比</span><b>' + fmt(b.ratio || 0,1) + '%</b></div><div class="mkt-pulse-stat"><span>中位涨幅</span><b class="' + mktCls(b.median_pct) + '">' + mktPct(b.median_pct) + '</b></div></div></div>';
+    '<div class="mkt-pulse-stat"><span>涨跌比</span><b>' + fmt(b.ratio || 0,2) + ' 倍</b></div><div class="mkt-pulse-stat"><span>中位涨幅</span><b class="' + mktCls(b.median_pct) + '">' + mktPct(b.median_pct) + '</b></div></div></div>';
   h += '<div class="mkt-pulse-box"><div class="cap"><span>市场温度</span><span>规则合成</span></div><div class="mkt-temp"><div class="mkt-temp-ring"><div style="text-align:center"><b>' + fmt(t.score,0) + '</b><small>/100</small></div></div><div><div class="lbl ' + (t.score >= 60 ? 'up' : (t.score <= 40 ? 'down' : 'gold')) + '">' + mktEsc(t.label || '--') + '</div><div class="hint">指数均值、涨跌比、涨停强度、量能四项加权</div></div></div></div>';
   host.innerHTML = h;
-  var pm = $('mktPulseMeta'); if(pm) pm.innerText = '快照 ' + (o.as_of || '--') + ' · ' + (o.stale ? '延迟' : '实时');
+  var pm = $('mktPulseMeta'); if(pm) pm.innerText = '数据时间 ' + (o.as_of || '--') + ' · ' + mktSessionName(o.session) + ' · 新鲜度 ' + mktFreshText(o.freshness_sec);
 }
 
 async function marketLoadSectors(){
@@ -556,7 +605,7 @@ function marketRenderRows(res){
   host.innerHTML = h;
   marketRenderPager(res);
   var meta = $('mktRankMeta');
-  if(meta) meta.innerHTML = mktTabName(res.tab || mktState.tab) + ' · ' + fmt(res.total || 0,0) + ' 只 · ' + (res.stale ? '<span class="down">延迟</span>' : '实时') + (mktState.sector ? ' · ' + mktEsc(mktSectorLabel()) : '');
+  if(meta) meta.innerHTML = mktTabName(res.tab || mktState.tab) + ' · ' + fmt(res.total || 0,0) + ' 只 · ' + (res.stale ? '<span class="down">延迟</span>' : (mktState.live ? '<span class="up">实时</span>' : '<span class="gold">快照</span>')) + (mktState.sector ? ' · ' + mktEsc(mktSectorLabel()) : '');
 }
 
 function marketRenderPager(res){
@@ -586,6 +635,7 @@ function marketSetTab(tab){
   mktState.sector = '';
   mktState.sectorCode = '';
   var search = $('mktSearch'); if(search) search.value = '';
+  mktSaveFilters();
   marketRenderSectors();
   document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === tab ? 'on' : ''; });
   marketLoadRank();
@@ -603,6 +653,7 @@ function marketSearchInput(){
       marketRenderSectors();
       document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === 'all' ? 'on' : ''; });
     }
+    mktSaveFilters();
     marketLoadRank();
   }, 380);
 }
@@ -615,11 +666,12 @@ function marketFilterChange(){
   mktState.exHalt = $('mktExHalt') ? $('mktExHalt').checked : true;
   mktState.size = $('mktSize') ? parseInt($('mktSize').value, 10) || 100 : 100;
   mktState.page = 1;
+  mktSaveFilters();
   marketLoadRank();
 }
 
 function marketResetFilters(){
-  mktState.q = ''; mktState.board = ''; mktState.sector = ''; mktState.sectorCode = ''; mktState.tab = 'daily'; mktState.page = 1; mktState.size = 100;
+  mktState.q = ''; mktState.board = ''; mktState.sector = ''; mktState.sectorCode = ''; mktState.tab = 'hot'; mktState.page = 1; mktState.size = 100;
   mktState.exST = true; mktState.exNew = true; mktState.exHalt = true;
   if($('mktSearch')) $('mktSearch').value = '';
   if($('mktBoard')) $('mktBoard').value = '';
@@ -627,7 +679,8 @@ function marketResetFilters(){
   if($('mktExNew')) $('mktExNew').checked = true;
   if($('mktExHalt')) $('mktExHalt').checked = true;
   if($('mktSize')) $('mktSize').value = '100';
-  document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === 'daily' ? 'on' : ''; });
+  document.querySelectorAll('#mktTabs button').forEach(function(b){ b.className = b.getAttribute('data-tab') === 'hot' ? 'on' : ''; });
+  mktSaveFilters();
   marketRenderSectors();
   marketLoadRank();
 }

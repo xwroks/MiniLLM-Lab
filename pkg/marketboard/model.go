@@ -124,9 +124,13 @@ type IndexQuote struct {
 // Overview 是行情驾驶舱总纲。
 type Overview struct {
 	AsOf         string       `json:"as_of"`
+	SnapshotID   string       `json:"snapshot_id"`
 	Source       string       `json:"source"`
 	SourceHealth string       `json:"source_health"`
 	LatencyMS    int          `json:"latency_ms"`
+	Session      string       `json:"session"`
+	FreshnessSec int          `json:"freshness_sec"`
+	RulesVersion string       `json:"rules_version"`
 	Universe     int          `json:"universe"`
 	Expected     int          `json:"expected_universe"`
 	Completeness float64      `json:"completeness"`
@@ -141,10 +145,15 @@ type Overview struct {
 // MarketStatus 是管理端使用的全市场快照状态，读取缓存，不触发抓取。
 type MarketStatus struct {
 	Source       string  `json:"source"`
+	SnapshotID   string  `json:"snapshot_id"`
 	Universe     int     `json:"universe"`
 	Expected     int     `json:"expected_universe"`
 	Completeness float64 `json:"completeness"`
 	AsOf         string  `json:"as_of"`
+	Session      string  `json:"session"`
+	FreshnessSec int     `json:"freshness_sec"`
+	LatencyMS    int     `json:"latency_ms"`
+	RulesVersion string  `json:"rules_version"`
 	Stale        bool    `json:"stale"`
 	Health       string  `json:"health"`
 }
@@ -226,6 +235,8 @@ type Snapshot struct {
 	AsOf      time.Time
 	Source    string
 	Universe  int
+	Expected  int
+	LatencyMS int
 	Breadth   Breadth
 	Liquidity Liquidity
 	Stale     bool
