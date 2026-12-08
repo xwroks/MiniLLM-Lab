@@ -1,4 +1,4 @@
-# AI股灵 v4.9.3 · 投资达人
+# AI股灵 v4.9.4 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、手动/AI 建议/AI 自主三种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -76,6 +76,7 @@ scripts\start.bat
 - [全站 UI 组件统一规范](docs/UI_STYLE_GUIDE.md)
 - [v4.9.2 全站 UI 一致性修复报告](docs/V4.9.2_UI_CONSISTENCY.md)
 - [v4.9.3 导航与可点击控件手形光标修复](docs/V4.9.3_CURSOR_POINTER.md)
+- [v4.9.4 左侧导航固定与右侧独立滚动](docs/V4.9.4_SCROLL_LAYOUT.md)
 
 ## 构建
 
@@ -84,7 +85,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\web2_v4.9.3.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\web2_v4.9.4.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -92,6 +93,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.9.3.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v4.9.4（管理端滚动布局：左侧功能标题列表固定 100vh 独立滚动，右侧 `.main` 成为唯一滚动容器，页面标题栏 sticky 吸顶；仅桌面 `min-width:901px` 生效，<=900px 横向导航保持原样）
 
 v4.9.3（导航与可点击控件手形光标：共享 UI Kit 统一为导航、页签、按钮、链接类控件设置 pointer 光标，修复管理端左侧导航悬停仍为箭头的问题；新增测试断言）
 
@@ -168,3 +171,4 @@ v3.2.0（AI 决策三模式模块重构：统一执行链路、建议预览确�
 v3.1.0（AI 决策中心模块：三模式 tab、各自 AI 建议/决策流水、两列布局、摘要圆角容器）
 
 v3.0.0（架构与内核升级：多租户 + 决策主体 + 排行榜）
+

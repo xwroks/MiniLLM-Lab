@@ -38,6 +38,7 @@ label{display:block;color:#b9cbe0;font-size:12px;margin:13px 0 7px}
 .full{width:100%;margin-top:18px;padding:12px}.msg{min-height:20px;color:#ff9ba5;font-size:12px;margin-top:12px}
 .foot{color:#607992;font:10px var(--mono);margin-top:22px;line-height:1.8}
 #consolePane{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
+/* 桌面端滚动布局规则在文件后部（@media min-width:901px），需晚于 .side/.main 基础规则 */
 .side{background:#091524e6;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:7px;min-width:0}
 .side .brand{margin:0 8px 22px}.side .mark{width:34px;height:34px;font-size:16px;border-radius:9px}.side h1{font-size:16px}
 .side .tag{color:var(--acc);font:9px var(--mono);letter-spacing:.14em;margin:0 9px 18px}
@@ -157,6 +158,14 @@ td .who{font-weight:600}.code{font:10px var(--mono);color:#6886a2;margin-top:3px
 .number-stepper button:active{transform:translateY(1px)}
 .toast{position:fixed;right:22px;bottom:22px;background:#102b3d;border:1px solid #2e6a69;color:#bff8e9;padding:11px 14px;border-radius:9px;font-size:12px;z-index:9;box-shadow:0 10px 30px #0008}
 .toast.err{border-color:#73313b;color:#ffb3bb;background:#2b151b}
+/* 桌面端：左侧功能标题列表固定，右侧功能页面独立滚动，互不连带（必须晚于 .side/.main/.top 基础规则） */
+@media(min-width:901px){
+  #consolePane{height:100vh;min-height:0;overflow:hidden}
+  .side{position:sticky;top:0;height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  .main{height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-top:0}
+  .top{position:sticky;top:0;z-index:6;margin:0 -30px 24px;padding:20px 30px 14px;
+    background:linear-gradient(180deg,#0a1728 0,#08111f 100%);border-bottom:1px solid rgba(29,53,80,.7)}
+}
 @media(max-width:900px){#consolePane{grid-template-columns:1fr}.side{display:flex;flex-direction:row;overflow:auto;padding:10px;align-items:center;width:100%;min-width:0}.side .brand,.side .tag,.side .meta,.side .spacer{display:none}.nav{white-space:nowrap;flex:0 0 auto}.main{padding:18px}.grid{grid-template-columns:repeat(2,1fr)}.user-summary{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.field-row{grid-template-columns:1fr}.top{display:block}.top-actions{margin-top:12px;justify-content:flex-start}.user-toolbar .input,.user-toolbar .input.search{min-width:0;width:100%}.drawer-body{padding:16px}.drawer-head{padding:16px}.drawer-stats{grid-template-columns:1fr 1fr}}
 .v46-tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:6px;background:#091725;border:1px solid #17314a;border-radius:12px}
