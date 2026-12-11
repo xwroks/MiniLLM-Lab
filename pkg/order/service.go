@@ -391,6 +391,7 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 		fill.QuoteJSON = string(b)
 	}
 	trade := r.Trade
+	trade.TransferFee = fill.TransferFee
 	trade.Actor = order.Actor
 	trade.StrategyID = order.StrategyID
 	trade.Source = order.Actor
@@ -401,6 +402,7 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 			UserID: order.UserID, Code: order.Code, BuyDate: today.Format("2006-01-02"),
 			AvailableDate: nextTradingDay(today).Format("2006-01-02"),
 			Shares:        r.Trade.Shares, Remaining: r.Trade.Shares, CostPrice: r.Trade.Price,
+			Fees:  r.Trade.Commission + fill.TransferFee + r.Trade.StampTax,
 			Actor: order.Actor, StrategyID: order.StrategyID, OrderID: order.ID,
 		}
 	}

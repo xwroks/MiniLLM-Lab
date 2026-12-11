@@ -145,24 +145,27 @@ type PositionLot struct {
 
 // Trade 成交记录
 type Trade struct {
-	ID         int64     `json:"id,omitempty"`
-	Code       string    `json:"code"`
-	Name       string    `json:"name"`
-	Side       string    `json:"side"`
-	Shares     int       `json:"shares"`
-	Price      float64   `json:"price"`
-	Amount     float64   `json:"amount"`
-	Commission float64   `json:"commission"`
-	StampTax   float64   `json:"stamp_tax"`
-	Reason     string    `json:"reason"`
-	DecisionID int64     `json:"decision_id,omitempty"`
-	OrderID    int64     `json:"order_id,omitempty"`
-	Source     string    `json:"source,omitempty"`
-	Actor      string    `json:"actor,omitempty"`
-	StrategyID string    `json:"strategy_id,omitempty"`
-	FeesJSON   string    `json:"fees_json,omitempty"`
-	Slippage   float64   `json:"slippage,omitempty"`
-	Time       time.Time `json:"time"`
+	ID          int64     `json:"id,omitempty"`
+	Code        string    `json:"code"`
+	Name        string    `json:"name"`
+	Side        string    `json:"side"`
+	Shares      int       `json:"shares"`
+	Price       float64   `json:"price"`
+	Amount      float64   `json:"amount"`
+	Commission  float64   `json:"commission"`
+	StampTax    float64   `json:"stamp_tax"`
+	TransferFee float64   `json:"transfer_fee,omitempty"`
+	CostBasis   float64   `json:"cost_basis,omitempty"`
+	RealizedPnL float64   `json:"realized_pnl,omitempty"`
+	Reason      string    `json:"reason"`
+	DecisionID  int64     `json:"decision_id,omitempty"`
+	OrderID     int64     `json:"order_id,omitempty"`
+	Source      string    `json:"source,omitempty"`
+	Actor       string    `json:"actor,omitempty"`
+	StrategyID  string    `json:"strategy_id,omitempty"`
+	FeesJSON    string    `json:"fees_json,omitempty"`
+	Slippage    float64   `json:"slippage,omitempty"`
+	Time        time.Time `json:"time"`
 }
 
 // Decision AI 决策建议

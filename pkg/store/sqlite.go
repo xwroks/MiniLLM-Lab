@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "18"
+const schemaVersion = "19"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -117,6 +117,9 @@ CREATE TABLE IF NOT EXISTS trades (
 	amount REAL NOT NULL,
 	commission REAL NOT NULL,
 	stamp_tax REAL NOT NULL,
+	transfer_fee REAL NOT NULL DEFAULT 0,
+	cost_basis REAL NOT NULL DEFAULT 0,
+	realized_pnl REAL NOT NULL DEFAULT 0,
 	reason TEXT NOT NULL,
 	actor TEXT NOT NULL DEFAULT '',
 	strategy_id TEXT NOT NULL DEFAULT '',
@@ -735,6 +738,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v6.0 conditional orders: %w", err)
 	}
+	if err := d.migrateV62Attribution(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v6.2 attribution: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
 }
@@ -918,6 +925,28 @@ func (d *DB) migrateV60Conditional() error {
 		}
 		if _, err := d.db.Exec(c.ddl); err != nil {
 			return fmt.Errorf("add orders.%s: %w", c.name, err)
+		}
+	}
+	return nil
+}
+
+// migrateV62Attribution 给成交流水补成本、过户费与已实现盈亏字段。
+func (d *DB) migrateV62Attribution() error {
+	cols := []struct{ name, ddl string }{
+		{"transfer_fee", "ALTER TABLE trades ADD COLUMN transfer_fee REAL NOT NULL DEFAULT 0"},
+		{"cost_basis", "ALTER TABLE trades ADD COLUMN cost_basis REAL NOT NULL DEFAULT 0"},
+		{"realized_pnl", "ALTER TABLE trades ADD COLUMN realized_pnl REAL NOT NULL DEFAULT 0"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("trades", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add trades.%s: %w", c.name, err)
 		}
 	}
 	return nil
@@ -1539,7 +1568,8 @@ func (d *DB) RecentTrades(uid int64, limit int) []model.Trade {
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
-	rows, err := d.db.Query(`SELECT code,name,side,shares,price,amount,commission,stamp_tax,reason,time
+	rows, err := d.db.Query(`SELECT code,name,side,shares,price,amount,commission,stamp_tax,COALESCE(transfer_fee,0),
+		COALESCE(cost_basis,0),COALESCE(realized_pnl,0),reason,time
 		FROM trades WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
 	if err != nil {
 		return []model.Trade{}
@@ -1550,7 +1580,7 @@ func (d *DB) RecentTrades(uid int64, limit int) []model.Trade {
 		var t model.Trade
 		var ts string
 		if err := rows.Scan(&t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
-			&t.Commission, &t.StampTax, &t.Reason, &ts); err != nil {
+			&t.Commission, &t.StampTax, &t.TransferFee, &t.CostBasis, &t.RealizedPnL, &t.Reason, &ts); err != nil {
 			continue
 		}
 		t.Time = mustParseTime(ts)

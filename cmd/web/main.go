@@ -38,7 +38,7 @@ import (
 	"time"
 )
 
-const appVersion = "6.1.0"
+const appVersion = "6.2.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -325,6 +325,7 @@ func main() {
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 		"/api/orders", "/api/orders/preview", "/api/orders/cancel",
+		"/api/attribution",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -352,6 +353,7 @@ func main() {
 		"/api/admin/notify/test", "/api/admin/notify/history", "/api/admin/backup",
 		"/api/admin/backup/download", "/api/admin/status", "/api/admin/reset",
 		"/api/admin/ops/dashboard", "/api/admin/ops/market", "/api/admin/ops/trading",
+		"/api/admin/ops/attribution",
 		"/api/admin/ops/ai", "/api/admin/ops/rankings", "/api/admin/ops/audit",
 		"/api/admin/ops/overview",
 		"/api/auth/users", "/api/config", "/api/config/default", "/api/audit",
@@ -937,6 +939,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleLedger
 	case "/api/trades":
 		return a.handleTrades
+	case "/api/attribution":
+		return a.handleAttribution
 	case "/api/orders":
 		return a.handleOrders
 	case "/api/orders/preview":
@@ -1055,6 +1059,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleAdminOpsMarket
 	case "/api/admin/ops/trading":
 		return a.handleAdminOpsTrading
+	case "/api/admin/ops/attribution":
+		return a.handleAdminAttribution
 	case "/api/admin/ops/ai":
 		return a.handleAdminOpsAI
 	case "/api/admin/ops/rankings":

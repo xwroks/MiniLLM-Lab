@@ -197,6 +197,47 @@ func TestConditionalCancelReleasesFreeze(t *testing.T) {
 	}
 }
 
+func TestSellRecordsCostBasisAndRealizedPnL(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	if _, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 100, Reason: "建仓",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	acct, err := db.User(uid).LoadAccount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range acct.Positions {
+		if acct.Positions[i].Code == "sh600000" {
+			acct.Positions[i].TodayBuyShares = 0
+		}
+	}
+	if err := db.User(uid).SaveAccount(acct); err != nil {
+		t.Fatal(err)
+	}
+	q.q.Price = 11.00
+	sell, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "sell", Action: "close",
+		OrderType: "market", Shares: 100, Reason: "止盈",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	trades, err := db.User(uid).TradesByOrderID(sell.ID)
+	if err != nil || len(trades) != 1 {
+		t.Fatalf("trades=%+v err=%v", trades, err)
+	}
+	tr := trades[0]
+	if tr.CostBasis <= 1000 || tr.CostBasis > 1010 {
+		t.Fatalf("cost basis=%.4f", tr.CostBasis)
+	}
+	if tr.RealizedPnL <= 80 {
+		t.Fatalf("realized pnl=%.4f", tr.RealizedPnL)
+	}
+}
+
 func TestAddNormalizedOnExistingPosition(t *testing.T) {
 	svc, db, _, uid := testService(t)
 	if _, err := svc.Place(context.Background(), PlaceRequest{

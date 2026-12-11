@@ -2028,6 +2028,12 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <div style="max-height:220px;overflow-y:auto"><table><thead><tr><th>时间</th><th>标的</th><th>方向</th><th>数量</th><th>价格</th></tr></thead><tbody id="pfTrades"></tbody></table></div>
         </div>
       </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>交易归因 <span class="more" id="attrMeta">近30日 · 已实现盈亏</span></h3>
+        <div class="grid g4" id="attrSummary"></div>
+        <div class="table-wrap mt14"><table><thead><tr><th>来源 / 策略</th><th>成交</th><th>买入额</th><th>卖出额</th><th>费用</th><th>已实现盈亏</th><th>胜率</th></tr></thead><tbody id="attrRows"><tr><td colspan="7" class="hint">加载中…</td></tr></tbody></table></div>
+        <div class="hint" id="attrNote" style="margin-top:10px"></div>
+      </div>
     </section>
 
     <!-- ========== AI ========== -->
@@ -2586,7 +2592,7 @@ function runScreenLoaders(s){
   if(s === 'trade'){ setTimeout(redrawKline, 30); setTimeout(redrawKline, 260); }
   if(s === 'logs') loadLogs();
   if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
-  if(s === 'portfolio') renderPortfolio();
+  if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); }
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
   if(s === 'market'){ marketEnter(); }
   if(s === 'news') loadNews();
@@ -4390,6 +4396,39 @@ function renderPortfolio(){
   });
   $('pfTrades').innerHTML = th || '<tr><td colspan="5" class="hint">暂无</td></tr>';
   drawDonut(acct.cash||0, mv);
+}
+
+function attrActorLabel(a){
+  return ({ai_auto:'AI 自主', ai_advice:'AI 建议', human:'手工', risk_exit:'风控退出'})[a] || a || '--';
+}
+
+async function loadAttribution(){
+  var rows = $('attrRows'), sum = $('attrSummary'); if(!rows) return;
+  try{
+    var res = await api('/api/attribution?days=30');
+    var r = res.report || {};
+    var t = r.totals || {};
+    var pnl = Number(t.realized_pnl || 0);
+    if(sum){
+      sum.innerHTML =
+        '<div class="card kpi ' + (pnl>=0?'up':'down') + '"><div class="k">已实现盈亏</div><div class="v num">' + (pnl>=0?'+':'') + fmt(pnl,2) + '</div></div>' +
+        '<div class="card kpi gold"><div class="k">成交笔数</div><div class="v num">' + (t.trades||0) + '</div></div>' +
+        '<div class="card kpi cyan"><div class="k">累计费用</div><div class="v num">¥' + fmt(t.fees||0,2) + '</div></div>' +
+        '<div class="card kpi purple"><div class="k">卖出胜率</div><div class="v num">' + fmt(t.win_rate||0,1) + '%</div></div>';
+    }
+    var list = r.summary || [];
+    rows.innerHTML = list.length ? list.map(function(x){
+      var v = Number(x.realized_pnl || 0);
+      return '<tr><td><div>' + logEsc(attrActorLabel(x.actor)) + '</div><div class="code">' + logEsc(x.strategy_id || '-') + '</div></td>' +
+        '<td class="num">' + (x.trades||0) + '</td><td class="num">¥' + fmt(x.buy_amount||0,0) + '</td><td class="num">¥' + fmt(x.sell_amount||0,0) + '</td>' +
+        '<td class="num">¥' + fmt(x.fees||0,2) + '</td><td class="num ' + cls(v) + '">' + (v>=0?'+':'') + fmt(v,2) + '</td>' +
+        '<td class="num">' + fmt(x.win_rate||0,1) + '%</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="hint">暂无成交归因</td></tr>';
+    $('attrMeta').innerText = '近 ' + (r.days||30) + ' 日 · 已实现盈亏';
+    $('attrNote').innerText = r.note || '';
+  }catch(e){
+    rows.innerHTML = '<tr><td colspan="7" class="hint">读取归因失败：' + logEsc(e.message) + '</td></tr>';
+  }
 }
 
 function drawDonut(cash, mv){

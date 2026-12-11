@@ -63,6 +63,7 @@ func (u *UserStore) LoadOrder(id int64) (*model.Order, error) {
 // TradesByOrderID 返回某笔订单产生的全部成交，供 AI 决策与成交链路对账。
 func (u *UserStore) TradesByOrderID(orderID int64) ([]model.Trade, error) {
 	rows, err := u.db.db.Query(`SELECT id, code, name, side, shares, price, amount, commission, stamp_tax,
+		COALESCE(transfer_fee,0), COALESCE(cost_basis,0), COALESCE(realized_pnl,0),
 		reason, COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(source,''),
 		COALESCE(actor,''), COALESCE(strategy_id,''), time
 		FROM trades WHERE user_id=? AND order_id=? ORDER BY id ASC`, u.uid, orderID)
@@ -75,7 +76,8 @@ func (u *UserStore) TradesByOrderID(orderID int64) ([]model.Trade, error) {
 		var t model.Trade
 		var ts string
 		if err := rows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
-			&t.Commission, &t.StampTax, &t.Reason, &t.DecisionID, &t.OrderID, &t.Source,
+			&t.Commission, &t.StampTax, &t.TransferFee, &t.CostBasis, &t.RealizedPnL,
+			&t.Reason, &t.DecisionID, &t.OrderID, &t.Source,
 			&t.Actor, &t.StrategyID, &ts); err != nil {
 			return nil, err
 		}
@@ -212,10 +214,19 @@ func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fil
 		return err
 	}
 	trade.OrderID = order.ID
+	if trade.Side == "sell" {
+		cost, err := consumeLotsTx(tx, u.uid, trade.Code, trade.Shares)
+		if err != nil {
+			return err
+		}
+		trade.CostBasis = cost
+		trade.RealizedPnL = trade.Amount - trade.Commission - trade.StampTax - trade.TransferFee - cost
+	}
 	res, err := tx.Exec(`INSERT INTO trades
-		(user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, source, actor, strategy_id, fees_json, slippage, time)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		(user_id, code, name, side, shares, price, amount, commission, stamp_tax, transfer_fee, cost_basis, realized_pnl, reason, decision_id, order_id, source, actor, strategy_id, fees_json, slippage, time)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		u.uid, trade.Code, trade.Name, trade.Side, trade.Shares, trade.Price, trade.Amount, trade.Commission, trade.StampTax,
+		trade.TransferFee, trade.CostBasis, trade.RealizedPnL,
 		trade.Reason, trade.DecisionID, trade.OrderID, trade.Source, trade.Actor, trade.StrategyID, trade.FeesJSON, trade.Slippage,
 		trade.Time.Format(time.RFC3339))
 	if err != nil {
@@ -245,11 +256,6 @@ func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fil
 			return err
 		}
 	}
-	if trade.Side == "sell" {
-		if err := consumeLotsTx(tx, u.uid, trade.Code, trade.Shares); err != nil {
-			return err
-		}
-	}
 	if _, err := tx.Exec(`INSERT INTO cash_ledger(user_id, type, amount, balance_after, ref_type, ref_id, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		u.uid, "trade_"+trade.Side, signedAmount(*trade), acct.Cash, "order", order.ID, nowStr); err != nil {
@@ -269,29 +275,33 @@ func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fil
 	return tx.Commit()
 }
 
-func consumeLotsTx(tx *sql.Tx, uid int64, code string, shares int) error {
-	rows, err := tx.Query(`SELECT id, remaining FROM position_lots WHERE user_id=? AND code=? AND remaining>0 ORDER BY available_date, id`, uid, code)
+func consumeLotsTx(tx *sql.Tx, uid int64, code string, shares int) (float64, error) {
+	rows, err := tx.Query(`SELECT id, remaining, cost_price, fees, shares FROM position_lots WHERE user_id=? AND code=? AND remaining>0 ORDER BY available_date, id`, uid, code)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	type lotRow struct {
-		id int64
-		n  int
+		id    int64
+		n     int
+		cost  float64
+		fees  float64
+		total int
 	}
 	var lots []lotRow
 	for rows.Next() {
 		var l lotRow
-		if err := rows.Scan(&l.id, &l.n); err != nil {
+		if err := rows.Scan(&l.id, &l.n, &l.cost, &l.fees, &l.total); err != nil {
 			rows.Close()
-			return err
+			return 0, err
 		}
 		lots = append(lots, l)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return err
+		return 0, err
 	}
 	left := shares
+	cost := 0.0
 	for _, l := range lots {
 		if left <= 0 {
 			break
@@ -300,12 +310,27 @@ func consumeLotsTx(tx *sql.Tx, uid int64, code string, shares int) error {
 		if take > left {
 			take = left
 		}
+		cost += float64(take) * l.cost
+		if l.total > 0 && l.fees > 0 {
+			cost += l.fees * float64(take) / float64(l.total)
+		}
 		if _, err := tx.Exec(`UPDATE position_lots SET remaining=remaining-? WHERE id=?`, take, l.id); err != nil {
-			return err
+			return 0, err
 		}
 		left -= take
 	}
-	return nil
+	if left > 0 {
+		// 历史数据或人工调仓可能没有批次；用持仓均价兜底，避免阻断卖出。
+		var avg float64
+		if err := tx.QueryRow(`SELECT COALESCE(avg_cost,0) FROM positions WHERE user_id=? AND code=?`, uid, code).Scan(&avg); err == nil {
+			cost += float64(left) * avg
+			left = 0
+		}
+	}
+	if left > 0 {
+		return 0, fmt.Errorf("持仓批次不足：%s 缺少 %d 股可用批次", code, left)
+	}
+	return cost, nil
 }
 
 func (u *UserStore) appendOrderEvent(id int64, from, to, detail string) error {
