@@ -109,6 +109,49 @@ func TestAgentToolCallThenDecision(t *testing.T) {
 	}
 }
 
+func TestAgentStrategyReviewBranch(t *testing.T) {
+	var sawBrief, sawReviewPrompt bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		for _, m := range req.Messages {
+			if strings.Contains(m.Content, "【量化策略草案｜系统主方案】") {
+				sawBrief = true
+			}
+			if strings.Contains(m.Content, "量化策略复核官") {
+				sawReviewPrompt = true
+			}
+		}
+		content := `{"market_view":"按草案执行","decisions":[{"code":"sh600036","action":"hold","shares":0,"confidence":0.8,"thesis":"趋势未破","risks":"大盘回落","invalidation":"跌破40"}],"portfolio_note":"复核通过"}`
+		b, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": content}}}})
+		_, _ = w.Write(b)
+	}))
+	defer srv.Close()
+
+	client := llm.NewClient("openai", srv.URL, "test-key", "mock-model", 5, nil)
+	cfg := config.DefaultConfig()
+	ag := New(client, fakeProvider{}, cfg, webinfo.New(cfg.WebSearch))
+	out, err := ag.Run(context.Background(), Input{
+		UserID: 1, Acct: &model.Account{Cash: 500000, InvestedCapital: 500000},
+		Cfg: cfg, Mode: "auto",
+		StrategyBrief: "买入 sh600036 100股；止损 40.00；目标 45.00",
+	})
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if !sawBrief || !sawReviewPrompt {
+		t.Fatalf("prompt missing brief=%v review=%v", sawBrief, sawReviewPrompt)
+	}
+	if len(out.Decisions) != 1 || out.Decisions[0].Action != "hold" {
+		t.Fatalf("unexpected decisions: %+v", out.Decisions)
+	}
+}
+
 func TestContextTextIncludesPriorPreopenPlan(t *testing.T) {
 	cfg := config.DefaultConfig()
 	ag := &Agent{cfg: cfg, dp: fakeProvider{}}

@@ -147,12 +147,15 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 		if q.LimitDown > 0 && q.Price <= q.LimitDown+0.001 {
 			return 0, "跌停不可卖出"
 		}
-		// 持仓下限：常规卖出不得跌破下限；清仓/止损放行
-		if g.cfg.EnforceMinPositions && acct.PositionCount() <= g.cfg.MinPositions && shares < pos.Shares {
-			if d.Reason != "" && (contains(d.Reason, "止损") || contains(d.Reason, "清仓")) {
-				return shares, ""
+		// 持仓下限：只拦“整仓清空”，部分减仓（分批止盈/风险收缩）始终允许；
+		// 止损、止盈、时间止损、趋势破位等策略退出不受下限约束。
+		if g.cfg.EnforceMinPositions && acct.PositionCount() <= g.cfg.MinPositions && shares >= pos.Shares {
+			exitReason := contains(d.Reason, "止损") || contains(d.Reason, "清仓") ||
+				contains(d.Reason, "止盈") || contains(d.Reason, "时间") || contains(d.Reason, "破位") ||
+				contains(d.Reason, "退出")
+			if !exitReason {
+				return 0, fmt.Sprintf("持仓不得低于下限%d只（止损/止盈/清仓除外）", g.cfg.MinPositions)
 			}
-			return 0, fmt.Sprintf("持仓不得低于下限%d只（止损/清仓除外）", g.cfg.MinPositions)
 		}
 		return shares, ""
 	}

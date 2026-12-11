@@ -16,7 +16,7 @@ func TestAdminSystemAuditReadonly(t *testing.T) {
 		t.Fatalf("ping: %v", err)
 	}
 	stats := db.AdminSystemStats()
-	if stats["schema_version"] != "12" {
+	if stats["schema_version"] != schemaVersion {
 		t.Fatalf("schema=%v", stats["schema_version"])
 	}
 	if _, ok := stats["members"].(int); !ok {

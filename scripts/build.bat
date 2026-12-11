@@ -1,21 +1,34 @@
 @echo off
-rem Build v4.15.0 (strip symbols)
+rem Build v5.2.0 (strip symbols; min font 11px gate)
 setlocal
 cd /d "%~dp0.."
 set GOPROXY=https://goproxy.cn,direct
 set GOTOOLCHAIN=local
-go test ./cmd/web -run TestUIPages -count=1 -timeout 60s
+go test ./cmd/web -p 1 -run "TestUIPages|TestAllPagesUseReadableFontSize" -count=1 -timeout 60s
 if errorlevel 1 (
   echo UI STYLE CHECK FAILED
   endlocal
   exit /b 1
 )
 
-go build -p 1 -ldflags "-s -w" -o bin\web2_v4.15.0.exe .\cmd\web
+go build -p 1 -ldflags "-s -w" -o bin\web2_v5.2.0.exe .\cmd\web
 if %errorlevel%==0 (
-  echo Build OK: bin\web2_v4.15.0.exe
+  echo Build OK: bin\web2_v5.2.0.exe
 ) else (
   echo Build FAILED
 )
 endlocal
+
+
+
+
+
+
+
+
+
+
+
+
+
 

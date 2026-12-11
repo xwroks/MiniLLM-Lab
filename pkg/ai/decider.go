@@ -15,9 +15,16 @@ type Decider struct {
 
 func NewDecider() *Decider { return &Decider{scorer: NewScorer()} }
 
-// Generate 生成今日决策建议
+// Generate 生成今日决策建议（默认使用管理员核心池）。
 func (d *Decider) Generate(acct *model.Account, gw *gateway.Gateway, cfg config.Config, marketState string) []model.Decision {
-	pool := cfg.EffectivePool()
+	return d.GenerateWithPool(acct, gw, cfg, marketState, cfg.EffectivePool())
+}
+
+// GenerateWithPool 使用指定候选池生成决策；空池时回退核心池。
+func (d *Decider) GenerateWithPool(acct *model.Account, gw *gateway.Gateway, cfg config.Config, marketState string, pool []string) []model.Decision {
+	if len(pool) == 0 {
+		pool = cfg.EffectivePool()
+	}
 	params := cfg.AI
 	if cfg.Market.Enabled {
 		if p, ok := cfg.Regimes[marketState]; ok {
@@ -67,6 +74,7 @@ func (d *Decider) Generate(acct *model.Account, gw *gateway.Gateway, cfg config.
 	if acct.PositionCount() < cfg.MinPositions {
 		buyThreshold = params.BuyScore * 0.6
 	}
+	quotes, _ := gw.GetQuotes(pool)
 	for _, code := range pool {
 		if held[code] {
 			continue
@@ -76,6 +84,9 @@ func (d *Decider) Generate(acct *model.Account, gw *gateway.Gateway, cfg config.
 			continue
 		}
 		name := config.DefaultNames[code]
+		if q := quotes[code]; q.Name != "" {
+			name = q.Name
+		}
 		if name == "" {
 			name = code
 		}
@@ -113,7 +124,6 @@ func (d *Decider) Generate(acct *model.Account, gw *gateway.Gateway, cfg config.
 		slots = params.TopN
 	}
 	buyBudget := acct.Cash / float64(slots)
-	quotes, _ := gw.GetQuotes(pool)
 	count := 0
 	for _, cd := range cands {
 		if count >= params.TopN {

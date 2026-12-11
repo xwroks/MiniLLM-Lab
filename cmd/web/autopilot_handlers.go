@@ -80,9 +80,9 @@ func (a *app) handleAutopilot(w http.ResponseWriter, r *http.Request) {
 		err = a.autopilot.Takeover(a.uid)
 		if err == nil {
 			old := a.db.LoadUserLLM(a.uid).Mode
-			_ = a.db.SetUserMode(a.uid, mode.Manual)
-			a.l.SetMode(mode.Manual)
-			_ = a.db.AppendModeEvent(&model.ModeEvent{UserID: a.uid, FromMode: old, ToMode: mode.Manual, Reason: "人工接管"})
+			_ = a.db.SetUserMode(a.uid, mode.Advise)
+			a.l.SetMode(mode.Advise)
+			_ = a.db.AppendModeEvent(&model.ModeEvent{UserID: a.uid, FromMode: old, ToMode: mode.Advise, Reason: "人工接管"})
 		}
 	default:
 		writeJSON(w, map[string]any{"error": "未知操作"})

@@ -37,6 +37,10 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		a.v46MarketCockpit(w, r)
 	case path == "market/rank" && r.Method == "GET":
 		a.v46MarketRank(w, r)
+	case path == "market/stock" && r.Method == "GET":
+		a.v46MarketStockDetail(w, r)
+	case path == "market/suggest" && r.Method == "GET":
+		a.writeMarketSuggest(w, r, nil)
 	case path == "market/sectors" && r.Method == "GET":
 		a.v46MarketSectors(w, r)
 	case path == "market/quality" && r.Method == "GET":
@@ -124,10 +128,6 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		a.v46LogResolve(w, r)
 	case path == "rank-review" && r.Method == "POST":
 		a.v46RankReview(w, r)
-	case path == "order-cancel" && r.Method == "POST":
-		a.v46CancelOrder(w, r)
-	case path == "orders-cancel-stale" && r.Method == "POST":
-		a.v46CancelStale(w, r)
 	case path == "cash-adjust" && r.Method == "POST":
 		a.v46CashAdjust(w, r)
 	case path == "user-action" && r.Method == "POST":
@@ -155,12 +155,6 @@ func (a *app) ensureV46Alerts() {
 			if issues, ok := summary["issues"].(map[string]any); ok {
 				if n, _ := issues["negative_cash"].(int); n > 0 {
 					a.db.AddAlert("danger", "fund", "账户现金为负", fmt.Sprintf("%d 个账户现金小于 0", n))
-				}
-				if n, _ := issues["oversell_pending"].(int); n > 0 {
-					a.db.AddAlert("danger", "order", "卖空冻结超持仓", fmt.Sprintf("%d 个用户/代码的卖单冻结超过持仓", n))
-				}
-				if n, _ := issues["frozen_over_cash"].(int); n > 0 {
-					a.db.AddAlert("danger", "order", "挂单冻结超现金", fmt.Sprintf("%d 个账户的挂单冻结现金超过账户现金", n))
 				}
 			}
 		}
@@ -203,6 +197,10 @@ func (a *app) v46User360(w http.ResponseWriter, r *http.Request) {
 	}
 	if u.Role == "admin" {
 		writeJSON(w, map[string]any{"error": "管理员账号不在会员中心维护"})
+		return
+	}
+	if r.URL.Query().Get("compact") == "1" {
+		writeJSON(w, a.db.AdminUser360Compact(uid))
 		return
 	}
 	writeJSON(w, a.db.AdminUser360(uid))
@@ -411,35 +409,6 @@ func (a *app) v46RankReview(w http.ResponseWriter, r *http.Request) {
 	}
 	a.auditV46(r, req.UserID, "榜单异常复核", "rank_review", "warn", "ok", "", "", fmt.Sprintf("%s %s %s", req.Date, req.Code, req.Note))
 	writeJSON(w, map[string]any{"ok": true})
-}
-
-func (a *app) v46CancelOrder(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		ID int64 `json:"id"`
-	}
-	if err := decodeJSON(r, &req); err != nil || req.ID <= 0 {
-		writeJSON(w, map[string]any{"error": "挂单 ID 无效"})
-		return
-	}
-	if err := a.db.AdminCancelOrder(req.ID, a.username); err != nil {
-		writeJSON(w, map[string]any{"error": err.Error()})
-		return
-	}
-	a.auditV46(r, 0, "管理端撤单", "pending_order", "warn", "ok", "", "", fmt.Sprintf("order_id=%d", req.ID))
-	writeJSON(w, map[string]any{"ok": true})
-}
-
-func (a *app) v46CancelStale(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Minutes int `json:"minutes"`
-	}
-	_ = decodeJSON(r, &req)
-	if req.Minutes < 1 {
-		req.Minutes = 30
-	}
-	n := a.db.AdminCancelStaleOrders(req.Minutes, a.username)
-	a.auditV46(r, 0, "批量撤超时挂单", "pending_order", "warn", "ok", "", "", fmt.Sprintf("minutes=%d count=%d", req.Minutes, n))
-	writeJSON(w, map[string]any{"ok": true, "cancelled": n})
 }
 
 func (a *app) v46ConfigVersion(w http.ResponseWriter, r *http.Request) {
@@ -786,9 +755,8 @@ func (a *app) v46DailyReport(w http.ResponseWriter, r *http.Request) {
 	if rankSummary == nil {
 		rankSummary = map[string]any{}
 	}
-	fmt.Fprintf(w, "## 交易\n\n- 今日成交：%v 笔\n- 今日成交额：¥%.2f\n- 待成交：%v\n- 冻结现金：¥%.2f\n\n",
-		tradeSummary["today_trades"], toFloat(tradeSummary["today_turnover"]),
-		tradeSummary["pending"], toFloat(tradeSummary["frozen_cash"]))
+	fmt.Fprintf(w, "## 交易\n\n- 今日成交：%v 笔\n- 今日成交额：¥%.2f\n\n",
+		tradeSummary["today_trades"], toFloat(tradeSummary["today_turnover"]))
 	fmt.Fprintf(w, "## AI\n\n- 今日决策：%v\n- 今日执行：%v\n- 失败/回退：%v\n- 今日成本：$%.4f\n\n",
 		aiSummary["today_decisions"], aiSummary["today_executed"],
 		aiSummary["failed_traces"], toFloat(aiSummary["today_cost"]))
@@ -932,7 +900,7 @@ func (a *app) v46SystemOverview(w http.ResponseWriter, r *http.Request) {
 			addCheck("auto", "全局自动调度", "ok", fmt.Sprintf("开启 · 每 %d 分钟 · %s", cfg.AutoExecute.IntervalMinutes, map[bool]string{true: "仅交易日", false: "每天运行"}[cfg.AutoExecute.TradingDaysOnly]))
 		}
 	} else {
-		addCheck("auto", "全局自动调度", "info", "已关闭，仅执行手动与建议任务")
+		addCheck("auto", "全局自动调度", "info", "已关闭，仅保留 AI 建议任务")
 	}
 
 	backup := v46BackupSnapshot()
@@ -1122,7 +1090,7 @@ func v46BackupSnapshot() map[string]any {
 	}
 	sources := []source{
 		{path: "backups", kind: "自动备份", ext: ".zip"},
-		{path: filepath.Join("data", "backups_manual"), kind: "升级备份", ext: ".db"},
+		{path: filepath.Join("backups", "manual"), kind: "升级备份", ext: ".db"},
 	}
 	var latestPath, latestKind string
 	var latestTime time.Time
@@ -1274,9 +1242,9 @@ func (a *app) v46Export(w http.ResponseWriter, r *http.Request) {
 	case "users":
 		data := a.db.AdminUserListV46(r.URL.Query().Get("q"), r.URL.Query().Get("status"), r.URL.Query().Get("mode"),
 			r.URL.Query().Get("risk"), "id", "asc", 1, 200)
-		_ = cw.Write([]string{"id", "username", "nickname", "status", "mode", "cash", "equity", "positions", "last_login_at"})
+		_ = cw.Write([]string{"id", "username", "nickname", "status", "risk", "mode", "cash", "equity", "week_profit", "positions", "today_trades", "today_decisions", "last_login_at"})
 		for _, m := range data["items"].([]map[string]any) {
-			_ = cw.Write([]string{csvText(m["id"]), csvText(m["username"]), csvText(m["nickname"]), csvText(m["status"]), csvText(m["mode"]), csvText(m["cash"]), csvText(m["equity"]), csvText(m["positions"]), csvText(m["last_login_at"])})
+			_ = cw.Write([]string{csvText(m["id"]), csvText(m["username"]), csvText(m["nickname"]), csvText(m["status"]), csvText(m["risk_level"]), csvText(m["mode"]), csvText(m["cash"]), csvText(m["equity"]), csvText(m["week_profit"]), csvText(m["positions"]), csvText(m["today_trades"]), csvText(m["today_decisions"]), csvText(m["last_login_at"])})
 		}
 	case "trades":
 		data := a.db.AdminTradeCenter(map[string]string{

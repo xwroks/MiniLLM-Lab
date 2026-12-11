@@ -27,6 +27,9 @@ type Gateway struct {
 	charts          map[string]chartCache
 	chartProbeAt    time.Time
 	ttl             time.Duration
+
+	policy  *gatewayPolicy
+	staleAt time.Time
 }
 
 type chartCache struct {
@@ -49,6 +52,7 @@ type SourceInfo struct {
 	ChartEWMAMs   int64  `json:"chart_ewma_ms"`
 	ChartFailures int    `json:"chart_failures"`
 	ChartCooldown string `json:"chart_cooldown,omitempty"`
+	BudgetDrops   int    `json:"budget_drops"`
 }
 
 type sourceState struct {
@@ -66,6 +70,8 @@ type sourceState struct {
 	chartEWMA     time.Duration
 	chartFailures int
 	chartCooldown time.Time
+
+	budgetDrops int
 }
 
 const (
@@ -105,6 +111,7 @@ func newGateway(sources []source.Source, initial []time.Duration) *Gateway {
 		barsTime: map[string]time.Time{},
 		charts:   map[string]chartCache{},
 		ttl:      defaultQuoteTTL,
+		policy:   newPolicy(),
 	}
 	for i, src := range sources {
 		init := 50 * time.Millisecond
@@ -141,6 +148,13 @@ func (g *Gateway) GetQuotes(codes []string) (map[string]model.Stock, error) {
 
 	quotes, err := g.fetchQuotes(codes)
 	if len(quotes) == 0 {
+		// 全源失败时回退到最近一次成功快照：宁可给出带时间标记的旧价，也不让页面空白。
+		if stale, at, ok := g.policy.stale(codes); ok {
+			g.mu.Lock()
+			g.staleAt = at
+			g.mu.Unlock()
+			return stale, nil
+		}
 		return nil, err
 	}
 
@@ -149,8 +163,17 @@ func (g *Gateway) GetQuotes(codes []string) (map[string]model.Stock, error) {
 		g.quotes[k] = v
 	}
 	g.quoteTime = time.Now()
+	g.staleAt = time.Time{}
 	g.mu.Unlock()
+	g.policy.remember(quotes)
 	return quotes, nil
+}
+
+// StaleMeta 报告最近一次返回是否为历史兜底快照，以及该快照的时间。
+func (g *Gateway) StaleMeta() (bool, time.Time) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return !g.staleAt.IsZero(), g.staleAt
 }
 
 func (g *Gateway) cachedQuotes(codes []string) (map[string]model.Stock, bool) {
@@ -176,10 +199,20 @@ func (g *Gateway) fetchQuotes(codes []string) (map[string]model.Stock, error) {
 	var errs []string
 	used := make([]string, 0, 2)
 
-	for _, st := range g.orderedSources() {
+	ordered := g.orderedSources()
+	attempts := 0
+	for _, st := range ordered {
+		attempts++
 		if len(remaining) == 0 {
 			break
 		}
+		// 预算守卫：非最后可用源时，令牌不足直接让位，避免把免费源打满。
+		if !g.policy.take(st.name, attempts == len(ordered)) {
+			st.dropBudget()
+			errs = append(errs, st.name+": budget skip")
+			continue
+		}
+
 		quotes, elapsed, err := st.fetchQuotes(remaining)
 		if err != nil {
 			st.failure(err)
@@ -187,9 +220,14 @@ func (g *Gateway) fetchQuotes(codes []string) (map[string]model.Stock, error) {
 			continue
 		}
 
+		clean, rejected := keepSane(quotes)
+		if rejected > 0 {
+			errs = append(errs, fmt.Sprintf("%s: %d 条脏数据已剔除", st.name, rejected))
+		}
+
 		found := 0
 		for _, req := range remaining {
-			if q, ok := quoteForCode(quotes, req); ok && q.Price > 0 {
+			if q, ok := quoteForCode(clean, req); ok && q.Price > 0 {
 				result[req] = q
 				found++
 			}
@@ -200,6 +238,7 @@ func (g *Gateway) fetchQuotes(codes []string) (map[string]model.Stock, error) {
 			continue
 		}
 		st.success(elapsed)
+		g.policy.markSticky(st.name)
 		used = append(used, st.name)
 		remaining = removeCodes(remaining, result)
 	}
@@ -238,6 +277,7 @@ func (g *Gateway) SourceSnapshot() []SourceInfo {
 			LastError:     st.lastErr,
 			ChartEWMAMs:   st.chartEWMA.Milliseconds(),
 			ChartFailures: st.chartFailures,
+			BudgetDrops:   st.budgetDrops,
 		}
 		if !st.lastOK.IsZero() {
 			info.LastOK = st.lastOK.Format("2006-01-02 15:04:05")
@@ -283,10 +323,77 @@ func (g *Gateway) orderedSources() []*sourceState {
 		return items[i].score < items[j].score
 	})
 	out := make([]*sourceState, 0, len(items))
-	for _, item := range items {
+	for _, item := range g.preferSticky(items) {
 		out = append(out, item.st)
 	}
 	return out
+}
+
+// preferSticky 在排序后维持选源粘性：只有当最快源比当前在用的源快 30% 以上时才夺位，
+// 避免网络抖动导致每次刷新都在两个源之间来回切换。冷却恢复的探测源不受粘性影响。
+func (g *Gateway) preferSticky(items []rankedSource) []rankedSource {
+	if len(items) < 2 {
+		return items
+	}
+	cur := g.policy.currentSticky()
+	if cur == "" {
+		return items
+	}
+	idx := -1
+	for i := range items {
+		if items[i].st.name == cur && items[i].available && !items[i].probe {
+			idx = i
+			break
+		}
+	}
+	if idx <= 0 {
+		return items
+	}
+	head := items[0]
+	if head.probe || !head.available || head.score <= 0 {
+		return items
+	}
+	if items[idx].score > time.Duration(float64(head.score)*stickyFactor) {
+		return items
+	}
+	out := make([]rankedSource, 0, len(items))
+	out = append(out, items[idx])
+	for i, it := range items {
+		if i != idx {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// Penalize 由外部质检（如盘中抽样）判定某源输出异常时，强制冷却一段时间。
+// 冷却期内该源不会被选中，到期后自动恢复参与排序；返回是否命中该源。
+func (g *Gateway) Penalize(name string, d time.Duration) bool {
+	if d <= 0 {
+		return false
+	}
+	until := time.Now().Add(d)
+	found := false
+	for _, st := range g.sources {
+		if st.name != name {
+			continue
+		}
+		st.mu.Lock()
+		if until.After(st.cooldownUntil) {
+			st.cooldownUntil = until
+		}
+		st.probe = false
+		st.lastErr = "外部质检：连续偏差"
+		st.mu.Unlock()
+		found = true
+	}
+	return found
+}
+
+func (s *sourceState) dropBudget() {
+	s.mu.Lock()
+	s.budgetDrops++
+	s.mu.Unlock()
 }
 
 func (s *sourceState) snapshot(now time.Time) (time.Duration, bool, bool, time.Time) {

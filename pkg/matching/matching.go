@@ -1,9 +1,11 @@
 package matching
 
 import (
-	"aiguling/pkg/model"
 	"fmt"
+	"math"
 	"time"
+
+	"aiguling/pkg/model"
 )
 
 const (
@@ -14,55 +16,120 @@ const (
 	BoardLot        = 100     // 整手100股
 )
 
+// Config 撮合参数。默认值偏保守：5bp 滑点、单笔不超过当日成交量的 1%。
+type Config struct {
+	SlippageBps         float64 `json:"slippage_bps"`
+	MaxParticipationPct float64 `json:"max_participation_pct"`
+}
+
+// DefaultConfig 返回实盘模拟用的默认撮合参数。
+func DefaultConfig() Config {
+	return Config{SlippageBps: 5, MaxParticipationPct: 0.01}
+}
+
 // Result 撮合结果
 type Result struct {
-	Trade   model.Trade
-	Success bool
-	Reason  string
+	Trade     model.Trade
+	Success   bool
+	Reason    string
+	Requested int
+	Partial   bool
 }
 
 // Engine 虚拟撮合引擎
-type Engine struct{}
+type Engine struct {
+	cfg Config
+	now func() time.Time
+}
 
-func New() *Engine { return &Engine{} }
+// New 创建零滑点撮合引擎，保持旧调用方与历史单测的成交价语义。
+func New() *Engine { return NewWithConfig(Config{}) }
+
+// NewWithConfig 创建带滑点与成交量约束的撮合引擎。
+func NewWithConfig(cfg Config) *Engine {
+	return &Engine{cfg: cfg.normalized(), now: time.Now}
+}
+
+func (c Config) normalized() Config {
+	if c.SlippageBps < 0 {
+		c.SlippageBps = 0
+	}
+	if c.SlippageBps > 100 {
+		c.SlippageBps = 100
+	}
+	if c.MaxParticipationPct < 0 {
+		c.MaxParticipationPct = 0
+	}
+	if c.MaxParticipationPct > 0.2 {
+		c.MaxParticipationPct = 0.2
+	}
+	return c
+}
+
+// SetClock 注入交易日时钟，供历史回测复现 T+1；传 nil 恢复系统时间。
+func (e *Engine) SetClock(fn func() time.Time) {
+	if fn == nil {
+		e.now = time.Now
+		return
+	}
+	e.now = fn
+}
+
+func (e *Engine) today() string { return e.now().Format("2006-01-02") }
 
 // Buy 买入撮合
 func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason string) Result {
-	// 整手校验
 	if shares <= 0 || shares%BoardLot != 0 {
-		return Result{Success: false, Reason: fmt.Sprintf("买入数量必须为%d的整数倍", BoardLot)}
+		return Result{Success: false, Reason: fmt.Sprintf("买入数量必须为%d的整数倍", BoardLot), Requested: shares}
 	}
-	// 涨停拒单
-	if stock.Price >= stock.LimitUp && stock.LimitUp > 0 {
-		return Result{Success: false, Reason: "涨停板无法买入"}
-	}
-	// 价格为0（非交易时段/停牌）
+	// 涨停/无报价拒单
 	if stock.Price <= 0 {
-		return Result{Success: false, Reason: "当前无有效报价"}
+		return Result{Success: false, Reason: "当前无有效报价", Requested: shares}
 	}
-	amount := float64(shares) * stock.Price
+	if stock.LimitUp > 0 && stock.Price >= stock.LimitUp-0.001 {
+		return Result{Success: false, Reason: "涨停板无法买入", Requested: shares}
+	}
+	fill := e.buyFillPrice(stock)
+	if fill <= 0 {
+		return Result{Success: false, Reason: "买入价格无效", Requested: shares}
+	}
+	requested := shares
+	shares = e.fillable(stock, shares)
+	if shares <= 0 {
+		return Result{Success: false, Reason: "当日成交量不足，无法成交", Requested: shares}
+	}
+	// 现金不足时按实际费用逐手缩减，而不是直接拒单。
+	for shares > 0 && e.buyCost(shares, fill) > acct.Cash+0.001 {
+		shares -= BoardLot
+	}
+	if shares <= 0 {
+		return Result{Success: false, Reason: "现金不足", Requested: shares}
+	}
+	amount := float64(shares) * fill
 	commission := calcCommission(amount)
 	transferFee := amount * TransferFeeRate
 	totalCost := amount + commission + transferFee
-
-	if acct.Cash < totalCost {
-		return Result{Success: false, Reason: fmt.Sprintf("现金不足：需%.2f，可用%.2f", totalCost, acct.Cash)}
-	}
 
 	// 扣现金
 	acct.Cash -= totalCost
 
 	// 更新持仓
-	today := time.Now().Format("2006-01-02")
+	today := e.today()
 	found := false
 	for i := range acct.Positions {
 		if acct.Positions[i].Code == stock.Code {
 			p := &acct.Positions[i]
 			totalShares := p.Shares + shares
-			p.AvgCost = (float64(p.Shares)*p.AvgCost + float64(shares)*stock.Price) / float64(totalShares)
+			p.AvgCost = (float64(p.Shares)*p.AvgCost + float64(shares)*fill) / float64(totalShares)
 			p.Shares = totalShares
-			p.CurrentPrice = stock.Price
-			p.MarketValue = float64(p.Shares) * stock.Price
+			p.CurrentPrice = fill
+			p.MarketValue = float64(p.Shares) * fill
+			// 加仓视为新风险周期：允许再次分批止盈/止损。
+			p.PartialTPDone = false
+			p.StopLossTriggered = false
+			if p.HighSinceBuy < fill {
+				p.HighSinceBuy = fill
+			}
 			if p.BuyDate == "" {
 				p.BuyDate = today
 			}
@@ -79,21 +146,22 @@ func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason 
 	if !found {
 		acct.Positions = append(acct.Positions, model.Position{
 			Code: stock.Code, Name: stock.Name, Shares: shares,
-			AvgCost: stock.Price, CurrentPrice: stock.Price,
-			MarketValue: float64(shares) * stock.Price,
+			AvgCost: fill, CurrentPrice: fill,
+			MarketValue: float64(shares) * fill,
 			BuyDate:     today, TodayBuyDate: today, TodayBuyShares: shares,
-			HighSinceBuy: stock.Price,
+			HighSinceBuy: fill,
 		})
 	}
 	acct.TotalCost += amount + transferFee
-	acct.UpdatedAt = time.Now()
+	acct.UpdatedAt = e.now()
 
 	return Result{
-		Success: true,
+		Success: true, Requested: requested, Partial: requested > shares,
+		Reason: partialReason(reason, shares, requested),
 		Trade: model.Trade{
 			Code: stock.Code, Name: stock.Name, Side: "buy",
-			Shares: shares, Price: stock.Price, Amount: amount,
-			Commission: commission + transferFee, Reason: reason, Time: time.Now(),
+			Shares: shares, Price: fill, Amount: amount,
+			Commission: commission + transferFee, Reason: partialReason(reason, shares, requested), Time: e.now(),
 		},
 	}
 }
@@ -101,14 +169,14 @@ func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason 
 // Sell 卖出撮合
 func (e *Engine) Sell(acct *model.Account, stock model.Stock, shares int, reason string) Result {
 	if shares <= 0 {
-		return Result{Success: false, Reason: "卖出数量必须大于0"}
-	}
-	// 跌停拒单
-	if stock.Price <= stock.LimitDown && stock.LimitDown > 0 {
-		return Result{Success: false, Reason: "跌停板无法卖出"}
+		return Result{Success: false, Reason: "卖出数量必须大于0", Requested: shares}
 	}
 	if stock.Price <= 0 {
-		return Result{Success: false, Reason: "当前无有效报价"}
+		return Result{Success: false, Reason: "当前无有效报价", Requested: shares}
+	}
+	// 跌停拒单：跌停价没有买盘，不能假设一定能卖出。
+	if stock.LimitDown > 0 && stock.Price <= stock.LimitDown+0.001 {
+		return Result{Success: false, Reason: "跌停板无法卖出", Requested: shares}
 	}
 
 	// 查找持仓
@@ -122,28 +190,40 @@ func (e *Engine) Sell(acct *model.Account, stock model.Stock, shares int, reason
 		}
 	}
 	if pos == nil {
-		return Result{Success: false, Reason: "无持仓"}
+		return Result{Success: false, Reason: "无持仓", Requested: shares}
 	}
-	// T+1 校验：仅当日新增股数被锁定，历史持仓可卖。
-	today := time.Now().Format("2006-01-02")
+	// T+1 校验：仅当日新增股数被锁定。回测通过 SetClock 注入交易日。
+	today := e.today()
 	locked := 0
 	if pos.TodayBuyDate == today {
 		locked = pos.TodayBuyShares
 	} else if pos.BuyDate == today && pos.TodayBuyShares == 0 {
-		// 旧数据兜底：没有当日新增字段时，建仓日为今天视为全部锁定。
 		locked = pos.Shares
 	}
 	if locked > pos.Shares {
 		locked = pos.Shares
 	}
-	if shares > pos.Shares-locked {
-		return Result{Success: false, Reason: fmt.Sprintf("T+1限制：可卖%d股，当日买入%d股", pos.Shares-locked, locked)}
+	sellable := pos.Shares - locked
+	if sellable <= 0 {
+		return Result{Success: false, Reason: fmt.Sprintf("T+1限制：当日买入%d股不可卖出", locked), Requested: shares}
 	}
-	if pos.Shares < shares {
-		return Result{Success: false, Reason: fmt.Sprintf("持仓不足：持有%d股，卖出%d股", pos.Shares, shares)}
+	if shares > sellable {
+		shares = sellable
+	}
+	fill := e.sellFillPrice(stock)
+	if fill <= 0 {
+		return Result{Success: false, Reason: "卖出价格无效", Requested: shares}
+	}
+	requested := shares
+	shares = e.fillable(stock, shares)
+	if shares <= 0 {
+		return Result{Success: false, Reason: "当日成交量不足，无法成交", Requested: requested}
+	}
+	if shares > sellable {
+		shares = sellable
 	}
 
-	amount := float64(shares) * stock.Price
+	amount := float64(shares) * fill
 	commission := calcCommission(amount)
 	stampTax := amount * StampTaxRate
 	transferFee := amount * TransferFeeRate
@@ -155,19 +235,70 @@ func (e *Engine) Sell(acct *model.Account, stock model.Stock, shares int, reason
 		// 移除持仓
 		acct.Positions = append(acct.Positions[:posIdx], acct.Positions[posIdx+1:]...)
 	} else {
-		pos.MarketValue = float64(pos.Shares) * stock.Price
-		pos.CurrentPrice = stock.Price
+		pos.MarketValue = float64(pos.Shares) * fill
+		pos.CurrentPrice = fill
 	}
-	acct.UpdatedAt = time.Now()
+	acct.UpdatedAt = e.now()
 
 	return Result{
-		Success: true,
+		Success: true, Requested: requested, Partial: requested > shares,
+		Reason: partialReason(reason, shares, requested),
 		Trade: model.Trade{
 			Code: stock.Code, Name: stock.Name, Side: "sell",
-			Shares: shares, Price: stock.Price, Amount: amount,
-			Commission: commission + transferFee, StampTax: stampTax, Reason: reason, Time: time.Now(),
+			Shares: shares, Price: fill, Amount: amount,
+			Commission: commission + transferFee, StampTax: stampTax,
+			Reason: partialReason(reason, shares, requested), Time: e.now(),
 		},
 	}
+}
+
+// fillable 按当日成交量的参与率上限截断，返回整手股数。
+func (e *Engine) fillable(stock model.Stock, requested int) int {
+	if requested <= 0 {
+		return 0
+	}
+	if e.cfg.MaxParticipationPct <= 0 || stock.Volume <= 0 {
+		return requested
+	}
+	maxShares := int(float64(stock.Volume) * e.cfg.MaxParticipationPct)
+	maxShares = maxShares / BoardLot * BoardLot
+	if maxShares < BoardLot {
+		return 0
+	}
+	if maxShares < requested {
+		return maxShares
+	}
+	return requested
+}
+
+func (e *Engine) buyFillPrice(stock model.Stock) float64 {
+	p := stock.Price * (1 + e.cfg.SlippageBps/10000)
+	if stock.LimitUp > 0 && p > stock.LimitUp {
+		p = stock.LimitUp
+	}
+	return roundPrice(p)
+}
+
+func (e *Engine) sellFillPrice(stock model.Stock) float64 {
+	p := stock.Price * (1 - e.cfg.SlippageBps/10000)
+	if stock.LimitDown > 0 && p < stock.LimitDown {
+		p = stock.LimitDown
+	}
+	return roundPrice(p)
+}
+
+func (e *Engine) buyCost(shares int, price float64) float64 {
+	amount := float64(shares) * price
+	return amount + calcCommission(amount) + amount*TransferFeeRate
+}
+
+func roundPrice(v float64) float64 { return math.Round(v*100) / 100 }
+
+func partialReason(reason string, filled, requested int) string {
+	if requested > 0 && filled < requested {
+		return fmt.Sprintf("%s（部分成交 %d/%d 股）", reason, filled, requested)
+	}
+	return reason
 }
 
 // UpdatePrices 更新持仓最新价和盈亏

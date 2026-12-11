@@ -139,6 +139,9 @@ type sourcePayload struct {
 	Weight         float64 `json:"weight"`
 	QuotaDaily     int     `json:"quota_daily"`
 	QuotaNote      string  `json:"quota_note"`
+	AccessTier     string  `json:"access_tier"`
+	UnitCost       float64 `json:"unit_cost"`
+	BillingNote    string  `json:"billing_note"`
 	Published      bool    `json:"published"`
 	UserSelectable bool    `json:"user_selectable"`
 }
@@ -203,7 +206,7 @@ func (a *app) srcAdminSave(w http.ResponseWriter, r *http.Request, create bool) 
 		ID: p.ID, Category: p.Category, Name: p.Name, Provider: p.Provider,
 		Endpoint: p.Endpoint, ProbePath: p.ProbePath, Status: p.Status,
 		Priority: p.Priority, Weight: p.Weight, QuotaDaily: p.QuotaDaily,
-		QuotaNote: p.QuotaNote,
+		QuotaNote: p.QuotaNote, AccessTier: p.AccessTier, UnitCost: p.UnitCost, BillingNote: p.BillingNote,
 		Published: boolToInt(p.Published), UserSelectable: boolToInt(p.UserSelectable),
 	}
 	if create {
@@ -244,6 +247,25 @@ func normalizeSourcePayload(p *sourcePayload) error {
 	p.ProbePath = strings.TrimSpace(p.ProbePath)
 	p.Status = strings.TrimSpace(p.Status)
 	p.QuotaNote = strings.TrimSpace(p.QuotaNote)
+	p.AccessTier = strings.TrimSpace(strings.ToLower(p.AccessTier))
+	p.BillingNote = strings.TrimSpace(p.BillingNote)
+	if p.AccessTier == "" {
+		p.AccessTier = "free"
+	}
+	switch p.AccessTier {
+	case "free", "metered", "paid":
+	default:
+		return fmt.Errorf("访问层级只能是 free / metered / paid")
+	}
+	if p.UnitCost < 0 {
+		p.UnitCost = 0
+	}
+	if p.UnitCost > 10000 {
+		return fmt.Errorf("单次成本不能超过 10000")
+	}
+	if n := utf8.RuneCountInString(p.BillingNote); n > 200 {
+		return fmt.Errorf("计费说明不能超过 200 字")
+	}
 	switch p.Category {
 	case "market", "news", "search", "llm", "notify":
 	default:
@@ -423,7 +445,8 @@ func (a *app) srcAdminCheckAll(w http.ResponseWriter, r *http.Request) {
 func sourceCanPublish(s store.DataSource) bool {
 	switch s.ID {
 	case "tencent-qfq", "sina-qfq", "sohu-qfq", "eastmoney-qfq", "eastmoney-market",
-		"eastmoney-news", "sina-news", "search-builtin",
+		"eastmoney-news", "sina-news", "ths-news", "yicai-news", "wscn-news",
+		"search-builtin",
 		"llm-platform", "llm-personal",
 		"notify-wechat", "notify-feishu", "notify-email":
 		return true
@@ -542,6 +565,8 @@ func sourceAdminMap(s store.DataSource) map[string]any {
 		"health_label": healthLabel(s.Health), "published": s.Published, "published_bool": s.Published == 1,
 		"user_selectable": s.UserSelectable, "priority": s.Priority, "weight": s.Weight,
 		"quota_daily": s.QuotaDaily, "quota_note": s.QuotaNote, "latency_ms": s.LatencyMS,
+		"access_tier": s.AccessTier, "access_label": accessLabel(s.AccessTier),
+		"unit_cost": s.UnitCost, "billing_note": s.BillingNote,
 		"last_ok_at": s.LastOKAt, "last_error": s.LastError, "last_checked_at": s.LastCheckedAt,
 		"updated_at": s.UpdatedAt, "builtin": store.IsBuiltinDataSource(s.ID),
 		"publishable": sourceCanPublish(s), "testable": sourceCanTest(s),
@@ -572,6 +597,17 @@ func sourceScopeLabel(category string) string {
 		return "服务通道"
 	}
 	return "未知"
+}
+
+func accessLabel(tier string) string {
+	switch tier {
+	case "paid":
+		return "付费"
+	case "metered":
+		return "按量计费"
+	default:
+		return "免费"
+	}
 }
 
 func healthLabel(h string) string {
@@ -686,6 +722,9 @@ func (a *app) userSourceCatalog() map[string]any {
 			"latency_ms": s.LatencyMS, "selectable": s.UserSelectable == 1,
 			"published": s.Published == 1, "selected": selected,
 			"quota_daily": s.QuotaDaily, "quota_note": s.QuotaNote,
+			"quota_used":  a.db.SourceUsageToday(s.ID),
+			"access_tier": s.AccessTier, "access_label": accessLabel(s.AccessTier),
+			"unit_cost": s.UnitCost, "billing_note": s.BillingNote,
 		})
 	}
 	return map[string]any{

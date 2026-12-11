@@ -5,8 +5,31 @@ import (
 	"strings"
 
 	"aiguling/pkg/config"
+	"aiguling/pkg/eligibility"
 	"aiguling/pkg/marketboard"
 )
+
+// writeMarketSuggest 为玩家端与管理端提供同一套股票查询预估结果。
+// scope 为 nil 时返回全市场（管理端）；玩家端传入当前账号资格范围。
+func (a *app) writeMarketSuggest(w http.ResponseWriter, r *http.Request, scope *eligibility.Scope) {
+	if a.market == nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		writeJSON(w, map[string]any{"error": "行情面板服务未初始化", "code": 503})
+		return
+	}
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	limit := qInt(r, "limit", 8)
+	res, err := a.market.Suggest(r.Context(), q, limit, scope)
+	if err != nil {
+		w.WriteHeader(http.StatusBadGateway)
+		writeJSON(w, map[string]any{"error": "股票预估暂不可用: " + err.Error(), "code": 502})
+		return
+	}
+	writeJSON(w, map[string]any{
+		"result": res, "meta": statusMeta(a.market.Status()),
+		"disclaimer": "匹配预估仅表示查询与标的的相似度，不构成投资建议",
+	})
+}
 
 // handleMarket 是行情面板的只读接口入口。
 // 路径：/api/market/{overview|rank|sectors|radar|stock}
@@ -44,13 +67,19 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 		if tab == "all" && q.Get("size") == "" {
 			size = 50
 		}
+		// 全市场查询专用：只读查询覆盖全部 A 股，不受交易资格过滤；其他榜单继续按资格范围。
+		allUniverse := q.Get("universe") == "all" && tab == "all"
+		scope := a.scope
+		if allUniverse {
+			scope = nil
+		}
 		f := marketboard.RankFilter{
 			Tab: tab, Board: q.Get("board"), Query: q.Get("q"),
 			SectorCode: q.Get("sector_code"),
 			Sort:       q.Get("sort"), Order: q.Get("order"),
 			Page: qInt(r, "page", 1), Size: size,
 			ExST: q.Get("ex_st") != "0", ExNew: q.Get("ex_new") != "0", ExHalt: q.Get("ex_halt") != "0",
-			Scope: a.scope,
+			Scope: scope,
 		}
 		if sector := strings.TrimSpace(q.Get("sector")); sector != "" {
 			if q.Get("sector_type") == "concept" {
@@ -68,6 +97,10 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadGateway)
 			writeJSON(w, map[string]any{"error": "榜单暂不可用: " + err.Error(), "code": 502})
 			return
+		}
+		res.Unrestricted = allUniverse
+		for i := range res.Rows {
+			res.Rows[i].Eligible = a.scope == nil || a.scope.AllowsStock(res.Rows[i].Code, res.Rows[i].Name)
 		}
 		writeJSON(w, map[string]any{"result": res, "meta": statusMeta(a.market.Status()), "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
 	case "sectors":
@@ -112,7 +145,15 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "缺少 code"})
 			return
 		}
-		detail, ok, err := a.market.Stock(r.Context(), code, a.scope)
+		var detail marketboard.StockDetail
+		var ok bool
+		var err error
+		if q.Get("universe") == "all" {
+			// 全市场查询结果可查看全部 A 股详情；Tradeable 仍按当前账号资格判定。
+			detail, ok, err = a.market.StockAny(r.Context(), code, a.scope)
+		} else {
+			detail, ok, err = a.market.Stock(r.Context(), code, a.scope)
+		}
 		if err != nil {
 			w.WriteHeader(http.StatusBadGateway)
 			writeJSON(w, map[string]any{"error": "个股快照暂不可用: " + err.Error(), "code": 502})
@@ -121,7 +162,7 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			norm := normalizeCode(code)
 			name := config.DefaultNames[norm]
-			if a.scope != nil && !a.scope.AllowsStock(norm, name) {
+			if q.Get("universe") != "all" && a.scope != nil && !a.scope.AllowsStock(norm, name) {
 				w.WriteHeader(http.StatusNotFound)
 				writeJSON(w, map[string]any{"error": "该标的当前不可见：未开通对应板块交易资格", "code": "stock_not_visible"})
 				return
@@ -137,6 +178,14 @@ func (a *app) handleMarket(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		writeJSON(w, map[string]any{"stock": detail, "disclaimer": "规则评分仅用于游戏研究，不构成投资建议"})
+	case "f10":
+		a.handleMarketF10(w, r)
+	case "suggest":
+		scope := a.scope
+		if q.Get("universe") == "all" {
+			scope = nil
+		}
+		a.writeMarketSuggest(w, r, scope)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		writeJSON(w, map[string]any{"error": "行情接口不存在", "code": 404})

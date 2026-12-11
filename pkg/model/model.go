@@ -44,6 +44,7 @@ type Position struct {
 	TodayBuyShares    int     `json:"today_buy_shares"`
 	TodayBuyDate      string  `json:"today_buy_date"`
 	HighSinceBuy      float64 `json:"high_since_buy"`
+	PartialTPDone     bool    `json:"partial_tp_done,omitempty"`
 	StopLossTriggered bool    `json:"stop_loss_triggered"`
 }
 
@@ -144,13 +145,43 @@ type LedgerDay struct {
 	Trades       []Trade `json:"trades"`
 }
 
-// NewsItem 新闻条目
+// NewsStock 是资讯关联的 A 股标的；Code 统一带 sh/sz/bj 前缀。
+type NewsStock struct {
+	Code  string `json:"code"`
+	Name  string `json:"name"`
+	Board string `json:"board,omitempty"`
+}
+
+// NewsItem 新闻条目。
+// Source 是原始媒体名，Provider 是数据通道名，两者分开便于来源核验与展示。
 type NewsItem struct {
-	Title     string  `json:"title"`
-	Source    string  `json:"source"`
-	Time      string  `json:"time"`
-	URL       string  `json:"url"`
-	Sentiment float64 `json:"sentiment"` // -1 ~ 1
+	Title         string      `json:"title"`
+	Summary       string      `json:"summary,omitempty"`
+	Source        string      `json:"source"`
+	Provider      string      `json:"provider,omitempty"`
+	SourceID      string      `json:"source_id,omitempty"`
+	Time          string      `json:"time"`
+	PublishedAt   string      `json:"published_at,omitempty"`
+	URL           string      `json:"url"`
+	Sentiment     float64     `json:"sentiment"` // -1 ~ 1
+	Category      string      `json:"category,omitempty"`
+	CategoryLabel string      `json:"category_label,omitempty"`
+	Reliability   float64     `json:"reliability"`
+	Tier          string      `json:"tier,omitempty"`
+	TierLabel     string      `json:"tier_label,omitempty"`
+	Corroborated  int         `json:"corroborated"`
+	RelatedStocks []NewsStock `json:"related_stocks,omitempty"`
+	Concepts      []string    `json:"concepts,omitempty"`
+	Tags          []string    `json:"tags,omitempty"`
+	Key           string      `json:"key,omitempty"`
+	Fingerprint   string      `json:"fingerprint,omitempty"`
+	Pinned        bool        `json:"pinned,omitempty"`
+	RiskLevel     string      `json:"risk_level,omitempty"`
+	RiskLabel     string      `json:"risk_label,omitempty"`
+	Read          bool        `json:"read,omitempty"`
+	Personalized  bool        `json:"personalized,omitempty"`
+	Relevance     float64     `json:"relevance,omitempty"`
+	Lang          string      `json:"lang,omitempty"`
 }
 
 // FundFlow 资金流水
@@ -169,25 +200,6 @@ type TradeCost struct {
 	StampTax   float64 `json:"stamp_tax"`
 	Transfer   float64 `json:"transfer"`
 	Total      float64 `json:"total"`
-}
-
-// PendingOrder 挂单（限价单，未成交）
-type PendingOrder struct {
-	ID           int64      `json:"id"`
-	UserID       int64      `json:"user_id,omitempty"`
-	Code         string     `json:"code"`
-	Name         string     `json:"name"`
-	Side         string     `json:"side"` // buy / sell
-	Shares       int        `json:"shares"`
-	LimitPrice   float64    `json:"limit_price"`
-	Reason       string     `json:"reason"`
-	Status       string     `json:"status"` // pending / filled / cancelled / failed
-	FrozenCash   float64    `json:"frozen_cash"`
-	FrozenShares int        `json:"frozen_shares"`
-	DecisionID   int64      `json:"decision_id,omitempty"`
-	Source       string     `json:"source,omitempty"`
-	CreatedAt    time.Time  `json:"created_at"`
-	FilledAt     *time.Time `json:"filled_at,omitempty"`
 }
 
 // DecisionLog AI 决策记录（含依据快照/置信度/分歧标记）

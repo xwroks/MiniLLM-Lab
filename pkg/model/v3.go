@@ -28,7 +28,7 @@ type UserLLM struct {
 	ModelDeep   string    `json:"model_deep"`
 	ModelLight  string    `json:"model_light"`
 	DailyBudget float64   `json:"daily_budget"`
-	Mode        string    `json:"mode"` // manual / advise / auto
+	Mode        string    `json:"mode"` // advise / auto
 	WebSearch   bool      `json:"web_search"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
@@ -65,7 +65,7 @@ type Advice struct {
 	Invalidation string         `json:"invalidation"`
 	Status       string         `json:"status"` // pending / accepted / rejected / expired
 	BatchID      string         `json:"batch_id"`
-	Source       string         `json:"source"` // preopen / intraday / manual
+	Source       string         `json:"source"` // preopen / intraday
 	Priority     int            `json:"priority"`
 	ExpiresAt    time.Time      `json:"expires_at"`
 	Evidence     []string       `json:"evidence,omitempty"`

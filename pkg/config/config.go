@@ -18,6 +18,18 @@ type AIParams struct {
 	KlineDays             int     `json:"kline_days"`
 	StopLossCooldownDays  int     `json:"stop_loss_cooldown_days"`
 	Strategy              string  `json:"strategy"` // conservative / balanced / aggressive 预设策略
+
+	// 量化策略内核参数：候选评分、风险预算仓位与退出阶梯。
+	RiskPerTradePct   float64 `json:"risk_per_trade_pct"`  // 单笔风险占权益比例
+	ATRStopMult       float64 `json:"atr_stop_mult"`       // 初始止损 ATR 倍数
+	ATRTrailMult      float64 `json:"atr_trail_mult"`      // 移动止损 ATR 倍数
+	TakeProfitR       float64 `json:"take_profit_r"`       // 分批止盈 R 倍数
+	PartialTakePct    float64 `json:"partial_take_pct"`    // 分批止盈卖出比例
+	TimeStopDays      int     `json:"time_stop_days"`      // 时间止损天数
+	MaxSectorWeight   float64 `json:"max_sector_weight"`   // 单行业权重上限
+	MaxSectorCount    int     `json:"max_sector_count"`    // 单行业最多持仓只数
+	MinCandidateScore float64 `json:"min_candidate_score"` // 最低入选评分
+	FastExitSeconds   int     `json:"fast_exit_seconds"`   // 盘中快速退出检查间隔
 }
 
 // StrategyPresets 策略预设参数（保守/均衡/进取）
@@ -98,6 +110,12 @@ type AdviceConfig struct {
 	PreopenEnabled  bool `json:"preopen_enabled"`  // 非交易时段是否生成盘前建议
 }
 
+// ExecutionConfig 模拟撮合参数：滑点与成交量参与率。
+type ExecutionConfig struct {
+	SlippageBps         float64 `json:"slippage_bps"`          // 单边滑点，5 = 万5
+	MaxParticipationPct float64 `json:"max_participation_pct"` // 单笔不超过当日成交量的比例
+}
+
 // GameConfig 游戏规则
 type GameConfig struct {
 	MaxCapital          float64 `json:"max_capital"`           // 单账户充值上限（默认 100 万）
@@ -162,6 +180,7 @@ type Config struct {
 	Advice       AdviceConfig        `json:"advice"`
 	Auth         AuthConfig          `json:"auth"`
 	Game         GameConfig          `json:"game"`
+	Execution    ExecutionConfig     `json:"execution"`
 	WebSearch    WebSearchConfig     `json:"web_search"`
 	Rank         RankConfig          `json:"rank"`
 }
@@ -215,6 +234,10 @@ func DefaultConfig() Config {
 			TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05,
 			TrailingTakeProfitPct: 0.15, TrailingDrawdownPct: 0.05,
 			SentimentWeight: 0.2, KlineDays: 60, StopLossCooldownDays: 3,
+			RiskPerTradePct: 0.010, ATRStopMult: 2.2, ATRTrailMult: 3.0,
+			TakeProfitR: 2.5, PartialTakePct: 0.5, TimeStopDays: 60,
+			MaxSectorWeight: 0.30, MaxSectorCount: 2, MinCandidateScore: 58,
+			FastExitSeconds: 45,
 		},
 		Market: MarketConfig{Enabled: true, IndexCode: "sh000300"},
 		Regimes: map[string]AIParams{
@@ -223,24 +246,40 @@ func DefaultConfig() Config {
 			"sideways": {TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05, SentimentWeight: 0.2},
 		},
 		LLM: LLMConfig{
-			Enabled: false, Provider: "openai-compat", TimeoutSec: 60,
+			Enabled: false, Provider: "openai-compat", TimeoutSec: 60, DailyBudgetUSD: 5,
 			Priority: "llm_first", EvolveTime: "15:05",
 			EvolveWindowDays: 120, EvolveValDays: 30, MinImprovePct: 0.5,
-			AllowUserOverride: true, FallbackToRules: true, MaxToolRounds: 8,
+			AllowUserOverride: true, FallbackToRules: true, MaxToolRounds: 6,
 		},
-		AutoExecute: AutoExecuteConfig{Enabled: false, Time: "14:50", IntervalMinutes: 30, TradingDaysOnly: true, MinInterval: 5},
+		AutoExecute: AutoExecuteConfig{Enabled: true, Time: "14:50", IntervalMinutes: 15, TradingDaysOnly: true, MinInterval: 5},
 		Advice:      AdviceConfig{Enabled: true, IntervalMinutes: 30, TTLMinutes: 30, MaxPending: 20, PreopenEnabled: true},
 		Auth:        AuthConfig{Enabled: true, Username: "admin", Password: "", TokenTTLHours: 8},
 		Game: GameConfig{
 			MaxCapital: 1000000, MinDeposit: 10000, MinPositions: 5, MaxPositions: 10,
-			EnforceMinPositions: true, MaxSingleWeight: 0.25, MaxUsers: 0, StartDays: 1,
+			EnforceMinPositions: true, MaxSingleWeight: 0.25, MaxUsers: 100, StartDays: 1,
 		},
+		Execution: ExecutionConfig{SlippageBps: 5, MaxParticipationPct: 0.01},
 		WebSearch: WebSearchConfig{
 			Provider: "builtin", MaxResults: 10, RecencyHours: 72, TimeoutSec: 20,
-			TrustedDomains: []string{"csrc.gov.cn", "sse.com.cn", "szse.cn", "eastmoney.com", "cls.cn", "sina.com.cn"},
+			TrustedDomains: []string{"csrc.gov.cn", "sse.com.cn", "szse.cn", "eastmoney.com", "cnstock.com", "cs.com.cn", "stcn.com", "sina.com.cn"},
 		},
-		Rank: RankConfig{SettleTime: "15:05", TopN: 100, MarkAbnormalPct: 0.20},
+		Rank: RankConfig{SettleTime: "15:05", TopN: 100, MarkAbnormalPct: 0.20, MinEquityForRank: 10000},
 	}
+}
+
+// EffectiveExecution 返回生效的撮合参数，兼容旧配置缺省值。
+func (c Config) EffectiveExecution() ExecutionConfig {
+	e := c.Execution
+	if e.SlippageBps <= 0 {
+		e.SlippageBps = 5
+	}
+	if e.SlippageBps > 100 {
+		e.SlippageBps = 100
+	}
+	if e.MaxParticipationPct <= 0 || e.MaxParticipationPct > 0.2 {
+		e.MaxParticipationPct = 0.01
+	}
+	return e
 }
 
 // EffectiveGame 返回生效的游戏规则（兼容旧配置字段）

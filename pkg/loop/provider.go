@@ -25,8 +25,15 @@ type provider struct {
 	state  string
 	index  float64
 
-	mu    sync.RWMutex
-	scope *eligibility.Scope
+	mu       sync.RWMutex
+	scope    *eligibility.Scope
+	universe func() []string
+}
+
+func (p *provider) SetUniverseProvider(fn func() []string) {
+	p.mu.Lock()
+	p.universe = fn
+	p.mu.Unlock()
 }
 
 func (p *provider) SetEligibilityScope(s *eligibility.Scope) {
@@ -42,7 +49,16 @@ func (p *provider) eligibility() *eligibility.Scope {
 }
 
 func (p *provider) Universe() []string {
+	p.mu.RLock()
+	dynamic := p.universe
+	p.mu.RUnlock()
 	pool := p.cfg.EffectivePool()
+	if dynamic != nil {
+		// 动态机会池来自全市场扫描；扫描失败时回退到管理员核心池。
+		if codes := dynamic(); len(codes) > 0 {
+			pool = codes
+		}
+	}
 	s := p.eligibility()
 	if s == nil {
 		return pool
@@ -91,6 +107,7 @@ func (p *provider) Bars(code string, limit int) []model.Bar {
 
 func (p *provider) News(keyword string, limit int) []model.NewsItem {
 	items := p.news.Fetch()
+	items = p.filterNews(items)
 	if keyword == "" {
 		if len(items) > limit {
 			return items[:limit]
@@ -112,6 +129,33 @@ func (p *provider) News(keyword string, limit int) []model.NewsItem {
 			return items[:limit]
 		}
 		return items
+	}
+	return out
+}
+
+// filterNews 把关联股票全部超出当前账号交易资格的资讯从 AI 上下文中移除。
+func (p *provider) filterNews(items []model.NewsItem) []model.NewsItem {
+	scope := p.eligibility()
+	if scope == nil {
+		return items
+	}
+	out := make([]model.NewsItem, 0, len(items))
+	for _, it := range items {
+		if len(it.RelatedStocks) == 0 {
+			out = append(out, it)
+			continue
+		}
+		kept := make([]model.NewsStock, 0, len(it.RelatedStocks))
+		for _, s := range it.RelatedStocks {
+			if scope.AllowsStock(s.Code, s.Name) {
+				kept = append(kept, s)
+			}
+		}
+		if len(kept) == 0 {
+			continue
+		}
+		it.RelatedStocks = kept
+		out = append(out, it)
 	}
 	return out
 }

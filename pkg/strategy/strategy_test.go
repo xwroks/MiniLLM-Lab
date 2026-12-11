@@ -1,0 +1,157 @@
+package strategy
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"aiguling/pkg/model"
+)
+
+func uptrend(n int, start, step float64) []model.Bar {
+	bars := make([]model.Bar, 0, n)
+	for i := 0; i < n; i++ {
+		c := start + float64(i)*step
+		if i%6 == 5 {
+			c *= 0.994 // 制造回踩，避免 RSI 恒为 100
+		}
+		bars = append(bars, model.Bar{
+			Date: time.Now().AddDate(0, 0, i-n).Format("2006-01-02"),
+			Open: c * 0.998, High: c * 1.012, Low: c * 0.988, Close: c, Volume: 1_000_000,
+		})
+	}
+	return bars
+}
+
+func downtrend(n int, start, step float64) []model.Bar {
+	bars := make([]model.Bar, 0, n)
+	for i := 0; i < n; i++ {
+		c := start - float64(i)*step
+		bars = append(bars, model.Bar{
+			Date: time.Now().AddDate(0, 0, i-n).Format("2006-01-02"),
+			Open: c * 1.002, High: c * 1.012, Low: c * 0.988, Close: c, Volume: 1_000_000,
+		})
+	}
+	return bars
+}
+
+func TestAnalyzeBuysTrendCandidateWithRiskSizing(t *testing.T) {
+	bars := uptrend(120, 10, 0.03)
+	bars[len(bars)-1].Close = 10 + float64(len(bars)-1)*0.03
+	bars[len(bars)-1].High = bars[len(bars)-1].Close * 1.012
+	bars[len(bars)-1].Low = bars[len(bars)-1].Close * 0.988
+	bars[len(bars)-1].Volume = 3_000_000
+	idx := uptrend(120, 3000, 3)
+	idx[len(idx)-1].Close = 3000 + float64(len(idx)-1)*3
+	last := bars[len(bars)-1]
+	quotes := map[string]model.Stock{
+		"sh600000": {Code: "sh600000", Name: "测试股", Price: last.Close, PrevClose: bars[len(bars)-2].Close, High: last.High, Low: last.Low, Amount: 2e9, LimitUp: last.Close * 1.1},
+	}
+	acct := &model.Account{Cash: 1_000_000}
+	plan := Analyze(acct, quotes, map[string][]model.Bar{"sh600000": bars}, idx, map[string]string{"sh600000": "银行"}, DefaultConfig())
+	if plan.Regime != RegimeBull {
+		t.Fatalf("regime = %s, want bull", plan.Regime)
+	}
+	if len(plan.Candidates) == 0 {
+		t.Fatal("expected at least one candidate")
+	}
+	var buy *Action
+	for i := range plan.Actions {
+		if plan.Actions[i].Side == "buy" {
+			buy = &plan.Actions[i]
+		}
+	}
+	if buy == nil {
+		t.Fatal("expected a buy action")
+	}
+	if buy.Shares <= 0 || buy.Shares%100 != 0 {
+		t.Fatalf("bad shares %d", buy.Shares)
+	}
+	if buy.Stop <= 0 || buy.Stop >= buy.Price {
+		t.Fatalf("bad stop %.2f price %.2f", buy.Stop, buy.Price)
+	}
+	riskAmount := float64(buy.Shares) * (buy.Price - buy.Stop)
+	if riskAmount > 1_000_000*DefaultConfig().RiskPerTradePct*1.25 {
+		t.Fatalf("risk %.0f exceeds budget", riskAmount)
+	}
+}
+
+func TestAnalyzeStopLossOnBrokenPosition(t *testing.T) {
+	bars := downtrend(80, 12, 0.08)
+	idx := downtrend(120, 3000, 3)
+	quotes := map[string]model.Stock{
+		"sh600000": {Code: "sh600000", Name: "测试股", Price: 8.0, PrevClose: 8.2, High: 8.3, Low: 7.9, Amount: 8e8},
+	}
+	acct := &model.Account{Cash: 100_000, Positions: []model.Position{{
+		Code: "sh600000", Name: "测试股", Shares: 1000, AvgCost: 10, CurrentPrice: 8,
+		BuyDate: time.Now().AddDate(0, 0, -20).Format("2006-01-02"), HighSinceBuy: 12,
+	}}}
+	plan := Analyze(acct, quotes, map[string][]model.Bar{"sh600000": bars}, idx, nil, DefaultConfig())
+	found := false
+	for _, a := range plan.Actions {
+		if a.Side == "sell" && a.Shares == 1000 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected full stop sell, got %+v", plan.Actions)
+	}
+}
+
+func TestAnalyzePartialTakeProfit(t *testing.T) {
+	bars := uptrend(80, 8, 0.03)
+	idx := uptrend(120, 3000, 3)
+	quotes := map[string]model.Stock{
+		"sh600000": {Code: "sh600000", Name: "测试股", Price: 14, PrevClose: 13.8, High: 14.1, Low: 13.7, Amount: 1e9},
+	}
+	acct := &model.Account{Cash: 100_000, Positions: []model.Position{{
+		Code: "sh600000", Name: "测试股", Shares: 1000, AvgCost: 10, CurrentPrice: 14,
+		BuyDate: time.Now().AddDate(0, 0, -5).Format("2006-01-02"), HighSinceBuy: 14.2,
+	}}}
+	plan := Analyze(acct, quotes, map[string][]model.Bar{"sh600000": bars}, idx, nil, DefaultConfig())
+	for _, a := range plan.Actions {
+		if a.Side == "sell" && a.Kind == "take" {
+			if a.Shares != 500 {
+				t.Fatalf("partial shares = %d, want 500", a.Shares)
+			}
+			return
+		}
+	}
+	t.Fatalf("expected partial take action, got %+v", plan.Actions)
+}
+
+func TestAnalyzeBearRegimeBlocksNewBuys(t *testing.T) {
+	bars := downtrend(120, 20, 0.05)
+	idx := downtrend(120, 4000, 5)
+	quotes := map[string]model.Stock{
+		"sh600000": {Code: "sh600000", Name: "测试股", Price: 14, PrevClose: 14.2, Amount: 1e9},
+	}
+	plan := Analyze(&model.Account{Cash: 1_000_000}, quotes, map[string][]model.Bar{"sh600000": bars}, idx, nil, DefaultConfig())
+	if plan.Regime != RegimeBear {
+		t.Fatalf("regime = %s, want bear", plan.Regime)
+	}
+	for _, a := range plan.Actions {
+		if a.Side == "buy" {
+			t.Fatalf("bear regime must not buy: %+v", a)
+		}
+	}
+}
+
+func TestSizingRespectsCashAndLot(t *testing.T) {
+	cfg := DefaultConfig()
+	shares := sizePosition(model.Stock{Code: "sh600000", Price: 50, Amount: 1e9}, 1.0, 100_000, 100_000, cfg, cfg.RiskPerTradePct)
+	if shares%100 != 0 || shares <= 0 {
+		t.Fatalf("shares=%d", shares)
+	}
+	if float64(shares)*50 > 100_000*cfg.MaxSingleWeight {
+		t.Fatalf("weight cap breached: %d", shares)
+	}
+}
+
+func TestPlanSummaryHasAtLeastTenPoints(t *testing.T) {
+	p := &Plan{Regime: RegimeNeutral, Exposure: 0.65, Equity: 100000, Params: DefaultConfig()}
+	got := p.Summary()
+	if n := len(strings.Split(got, "；")); n < 10 {
+		t.Fatalf("summary points = %d, want >= 10: %s", n, got)
+	}
+}

@@ -125,7 +125,7 @@ func (c *Client) openAITools(ctx context.Context, system string, msgs []Message,
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	c.applyProviderHeaders(req)
-	resp, err := c.client.Do(req)
+	resp, err := c.doRetry(req, data)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Messa
 	req.Header.Set("x-api-key", c.APIKey)
 	req.Header.Set("anthropic-version", "2023-06-01")
 	c.applyProviderHeaders(req)
-	resp, err := c.client.Do(req)
+	resp, err := c.doRetry(req, data)
 	if err != nil {
 		return nil, err
 	}

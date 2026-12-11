@@ -27,11 +27,6 @@ type Store interface {
 	AppendFlow(ftype string, amount, balance float64, reason string) error
 	LoadFlows(n int) []model.FundFlow
 
-	// ---- 挂单 ----
-	SaveOrder(o *model.PendingOrder) error
-	UpdateOrder(o *model.PendingOrder) error
-	LoadOrders() []model.PendingOrder
-
 	// ---- AI 决策记录 ----
 	AppendDecisions(list []model.DecisionLog) error
 	LoadDecisions(n int) []model.DecisionLog

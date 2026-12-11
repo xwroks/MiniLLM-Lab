@@ -10,6 +10,7 @@ import (
 
 	"aiguling/pkg/config"
 	"aiguling/pkg/marketboard"
+	"aiguling/pkg/model"
 	"aiguling/pkg/store"
 )
 
@@ -54,6 +55,57 @@ func (a *app) v46MarketCockpit(w http.ResponseWriter, r *http.Request) {
 		"sectors": map[string]any{"industry": industry, "concept": concept},
 		"leaders": leaders, "pool": pool, "rules_version": marketboard.RulesVersion,
 		"now": nowString(),
+	})
+}
+
+// v46MarketStockDetail 返回全市场单只股票的只读详情：快照、评分拆解、
+// 近 250 日复权日线（用于技术面分析）与平台影响面。不会进入交易链路。
+func (a *app) v46MarketStockDetail(w http.ResponseWriter, r *http.Request) {
+	code := normalizeCode(r.URL.Query().Get("code"))
+	if !validStockCode(code) {
+		w.WriteHeader(http.StatusBadRequest)
+		writeJSON(w, map[string]any{"error": "股票代码格式无效", "code": 400})
+		return
+	}
+	detail, ok, err := a.market.StockAny(r.Context(), code)
+	if err != nil {
+		w.WriteHeader(http.StatusBadGateway)
+		writeJSON(w, map[string]any{"error": "个股快照暂不可用: " + err.Error(), "code": 502})
+		return
+	}
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		writeJSON(w, map[string]any{"error": "未找到该股票", "code": 404})
+		return
+	}
+	bars := []model.Bar{}
+	chartSource, chartErr := "", ""
+	chartLatency := int64(0)
+	chartCache := a.cache
+	if chartCache == nil && a.mgr != nil {
+		chartCache = a.mgr.Gateway()
+	}
+	if chartCache == nil {
+		chartErr = "行情网关未初始化"
+	} else if b, src, latency, cErr := chartCache.GetChart(code, "day", 250); cErr == nil {
+		bars, chartSource, chartLatency = b, src, latency.Milliseconds()
+		if len(bars) == 0 {
+			chartErr = "行情源未返回日线"
+		}
+	} else {
+		chartErr = cErr.Error()
+	}
+	writeJSON(w, map[string]any{
+		"stock":         detail.Stock,
+		"score_details": detail.ScoreDetails,
+		"tradeable":     detail.Tradeable,
+		"chart": map[string]any{
+			"bars": bars, "source": chartSource, "latency_ms": chartLatency, "error": chartErr,
+		},
+		"impact":       a.db.AdminStockImpact(code),
+		"pool_health":  a.db.AdminStockHealth(code),
+		"meta":         statusMeta(a.market.Status()),
+		"generated_at": nowString(),
 	})
 }
 
@@ -522,7 +574,7 @@ func (a *app) v46MarketPoolDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if blocked {
-		writeJSON(w, map[string]any{"error": "存在持仓或待成交挂单，禁止移出股票池"})
+		writeJSON(w, map[string]any{"error": "存在持仓，禁止移出股票池"})
 		return
 	}
 	before := a.db.AdminStockDetail(code)["meta"]

@@ -23,7 +23,7 @@ func TestRejectOddLot(t *testing.T) {
 	}
 }
 
-func TestRejectSellBelowMinPositions(t *testing.T) {
+func TestSellBelowMinPositionsAllowsPartialRejectFull(t *testing.T) {
 	g := gate()
 	pos := []model.Position{}
 	for i := 0; i < 5; i++ {
@@ -31,9 +31,14 @@ func TestRejectSellBelowMinPositions(t *testing.T) {
 	}
 	acct := &model.Account{Cash: 0, Positions: pos}
 	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Price: 10}}
-	_, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 100}, nil)
-	if msg == "" {
-		t.Fatal("selling below min positions should be rejected")
+	if n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 100}, nil); msg != "" || n != 100 {
+		t.Fatalf("partial reduce should pass, got n=%d msg=%s", n, msg)
+	}
+	if _, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 200}, nil); msg == "" {
+		t.Fatal("full liquidation below min positions should be rejected")
+	}
+	if n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 200, Reason: "策略止损"}, nil); msg != "" || n != 200 {
+		t.Fatalf("stop-loss full exit should pass, got n=%d msg=%s", n, msg)
 	}
 }
 

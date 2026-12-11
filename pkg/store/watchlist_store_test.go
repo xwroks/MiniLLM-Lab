@@ -61,14 +61,14 @@ func TestSchemaVersionTen(t *testing.T) {
 	if err := db.db.QueryRow(`SELECT value FROM meta WHERE key='schema_version'`).Scan(&v); err != nil {
 		t.Fatal(err)
 	}
-	if v != "12" {
+	if v != schemaVersion {
 		t.Fatalf("schema_version=%s", v)
 	}
 	var name string
 	if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name='user_watchlist'`).Scan(&name); err != nil {
 		t.Fatalf("user_watchlist missing: %v", err)
 	}
-	for _, table := range []string{"admin_user_notes", "user_login_events", "admin_alerts", "admin_jobs", "rank_anomaly_reviews", "market_source_events"} {
+	for _, table := range []string{"admin_user_notes", "user_login_events", "admin_alerts", "admin_jobs", "rank_anomaly_reviews", "market_source_events", "user_deletions"} {
 		if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, table).Scan(&name); err != nil {
 			t.Fatalf("%s missing: %v", table, err)
 		}

@@ -9,6 +9,7 @@ import (
 	"aiguling/pkg/config"
 	"aiguling/pkg/eligibility"
 	"aiguling/pkg/engine"
+	"aiguling/pkg/f10"
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/loop"
 	"aiguling/pkg/marketboard"
@@ -16,6 +17,7 @@ import (
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
 	"aiguling/pkg/store"
+	"aiguling/pkg/verify"
 	"archive/zip"
 	"context"
 	"crypto/rand"
@@ -35,7 +37,7 @@ import (
 	"time"
 )
 
-const appVersion = "4.15.0"
+const appVersion = "5.2.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -43,11 +45,11 @@ type syncGate struct {
 }
 
 type newsCache struct {
-	mu     sync.Mutex
-	at     time.Time
-	key    string // 请求的偏好来源；不同偏好分开缓存，避免互相顶掉
-	source string // 实际命中的来源
-	items  []model.NewsItem
+	mu         sync.Mutex
+	at         time.Time
+	feed       news.Feed
+	refreshing bool
+	done       chan struct{}
 }
 
 type app struct {
@@ -59,7 +61,8 @@ type app struct {
 	settleMu    *sync.Mutex // 排行榜结算串行化
 	syncState   *syncGate   // 行情同步 single-flight（跨请求共享）
 	healthMu    *sync.Mutex // 来源探活串行化，避免自动/手动检查重叠
-	newsCache   *newsCache  // 新闻缓存（跨请求共享，避免每请求复制失效）
+	newsCache   *newsCache  // 新闻聚合缓存（跨请求共享，避免每请求复制失效）
+	newsBuilder *news.Service
 	userLocks   *sync.Map
 	mgr         *engine.Manager
 	db          *store.DB
@@ -72,12 +75,18 @@ type app struct {
 	dbPath      string
 	arena       *arena.Engine
 	lastAuto    map[int64]time.Time // 每用户上次自动执行时间
+	fastExit    map[int64]bool      // 每用户快速退出任务占位，避免重叠
 	lastPreopen map[int64]time.Time // 每用户上次盘前分析时间
 	autopilot   *autopilot.Controller
 	adviceSvc   *advice.Service
 	lastAdvice  map[int64]time.Time // 每用户上次建议生成时间
 	market      *marketboard.Service
 	elig        *eligibility.Service
+	oppCache    *opportunityCache
+	f10         *f10.Client
+	f10Mu       *sync.Map
+	tushare     *verify.Client
+	sampler     *quoteSampler
 
 	// 以下为「每请求」视图，由 authGuard 按当前登录用户填充
 	uid      int64
@@ -108,6 +117,8 @@ func main() {
 	config.SetGlobal(cfg)
 
 	cache := gateway.New()
+	// 密钥与初始口令统一放 secrets/，data/ 只保留数据库文件。
+	store.SetSecretDir("secrets")
 	db, err := store.OpenSQLite("data/aiguling.db")
 	if err != nil {
 		log.Fatalf("SQLite 存储初始化失败: %v", err)
@@ -121,7 +132,7 @@ func main() {
 	db.BackfillStockNames(stockNames)
 
 	// 新安装不再使用 admin/admin123：首次启动生成随机管理员密码，
-	// 同时落盘到 data/INITIAL_ADMIN_PASSWORD.txt（0600），登录后应立即修改。
+	// 同时落盘到 secrets/INITIAL_ADMIN_PASSWORD.txt（0600），登录后应立即修改。
 	if db.CountUsers() == 0 {
 		pass := strings.TrimSpace(os.Getenv("AIGULING_ADMIN_PASSWORD"))
 		if pass == "" {
@@ -139,12 +150,12 @@ func main() {
 		if err := config.Save("config.json", cfg); err != nil {
 			log.Fatalf("保存初始管理员配置失败: %v", err)
 		}
-		_ = os.MkdirAll("data", 0700)
-		_ = os.WriteFile("data/INITIAL_ADMIN_PASSWORD.txt", []byte("admin\n"+pass+"\n"), 0600)
-		log.Printf("首次启动已生成管理员密码，见 data/INITIAL_ADMIN_PASSWORD.txt（登录后请立即修改）")
+		_ = os.MkdirAll("secrets", 0700)
+		_ = os.WriteFile("secrets/INITIAL_ADMIN_PASSWORD.txt", []byte("admin\n"+pass+"\n"), 0600)
+		log.Printf("首次启动已生成管理员密码，见 secrets/INITIAL_ADMIN_PASSWORD.txt（登录后请立即修改）")
 	}
 
-	// 已有实例若仍使用默认口令，启动时自动轮换并写入 data/INITIAL_ADMIN_PASSWORD.txt。
+	// 已有实例若仍使用默认口令，启动时自动轮换并写入 secrets/INITIAL_ADMIN_PASSWORD.txt。
 	// 这是从 v4.1.0 默认 admin123 迁移到安全基线的必要动作。
 	if db.CountUsers() > 0 {
 		u, _ := db.GetUserByUsername(cfg.Auth.Username)
@@ -164,9 +175,9 @@ func main() {
 					}
 				}
 				_ = config.Save("config.json", cfg)
-				_ = os.MkdirAll("data", 0700)
-				_ = os.WriteFile("data/INITIAL_ADMIN_PASSWORD.txt", []byte("admin\n"+pass+"\n"), 0600)
-				log.Printf("检测到默认管理员口令 admin123，已自动轮换；新密码见 data/INITIAL_ADMIN_PASSWORD.txt")
+				_ = os.MkdirAll("secrets", 0700)
+				_ = os.WriteFile("secrets/INITIAL_ADMIN_PASSWORD.txt", []byte("admin\n"+pass+"\n"), 0600)
+				log.Printf("检测到默认管理员口令 admin123，已自动轮换；新密码见 secrets/INITIAL_ADMIN_PASSWORD.txt")
 			}
 		}
 	}
@@ -197,7 +208,7 @@ func main() {
 
 	secret := os.Getenv("AIGULING_SECRET")
 	if secret == "" {
-		secret = loadOrCreateSecret("data/token.key")
+		secret = loadOrCreateSecret("secrets/token.key")
 	}
 	tokens := auth.NewTokenManager(secret, cfg.Auth.TokenTTLHours)
 	adminTokens := auth.NewTokenManager(secret+"-admin-scope", cfg.Auth.TokenTTLHours)
@@ -208,33 +219,69 @@ func main() {
 	a := &app{
 		mu: &sync.Mutex{}, cfgMu: &sync.RWMutex{}, cfgSaveMu: &sync.Mutex{},
 		metaMu: &sync.Mutex{}, adminMu: &sync.Mutex{}, settleMu: &sync.Mutex{}, syncState: &syncGate{},
-		healthMu:  &sync.Mutex{},
-		newsCache: &newsCache{},
-		userLocks: &sync.Map{},
-		mgr:       mgr, db: db, cfg: &cfg, tokens: tokens,
+		healthMu:    &sync.Mutex{},
+		newsCache:   &newsCache{},
+		newsBuilder: news.NewBuilder(),
+		userLocks:   &sync.Map{},
+		mgr:         mgr, db: db, cfg: &cfg, tokens: tokens,
 		adminTokens: adminTokens, adminLogin: newAdminLoginLimiter(), login: newAdminLoginLimiter(),
 		startedAt: time.Now(), dbPath: "data/aiguling.db",
 		arena: arena.New(db, cache, cfg), lastAuto: map[int64]time.Time{},
-		lastPreopen: map[int64]time.Time{},
-		autopilot:   autopilot.New(db), adviceSvc: advice.New(db),
+		lastPreopen: map[int64]time.Time{}, fastExit: map[int64]bool{},
+		autopilot: autopilot.New(db), adviceSvc: advice.New(db),
 		lastAdvice: map[int64]time.Time{},
 		market:     marketboard.NewService(db),
 		elig:       eligibility.NewService(db),
+		oppCache:   newOpportunityCache(),
+		f10:        f10.New(),
+		f10Mu:      &sync.Map{},
+		tushare:    verify.New(os.Getenv("AIGULING_TUSHARE_TOKEN")),
+		sampler:    newQuoteSampler(),
 	}
 	a.market.Start(ctx)
+	// 让 AI 决策候选池跟随全市场机会扫描，而不是固定自选池；失败时自动回退核心池。
+	mgr.SetUniverseProvider(a.dynamicOpportunityUniverse)
+	mgr.SetIndustryProvider(func(code string) string {
+		snap := a.market.CachedSnapshot()
+		if snap == nil {
+			return ""
+		}
+		if st, ok := snap.ByCode[code]; ok && st != nil {
+			return st.Industry
+		}
+		return ""
+	})
 
 	// 预加载 AI 自主模式用户，保证无人打开网页时也能持续盘前分析与开盘执行。
 	a.loadAutoLoops()
 	// 盘中自动执行调度（多用户，循环内检查各自模式与开关）
 	go a.autoExecuteLoop(ctx)
+	go a.autoFastExitLoop(ctx)
 	// 每日 15:05 排行榜结算
 	go a.rankSettleLoop(ctx)
 	// 每日 15:30 日线/交易日历落库
 	go a.dataSyncLoop(ctx)
+	// 盘中每 5 分钟抽样复核行情主链（连续偏差则冷却该源）
+	go a.quoteSampleLoop(ctx)
 	// 数据来源自动健康检查（默认关闭，管理端开启后按间隔执行）
 	go a.sourceHealthLoop(ctx)
+	// 资讯聚合后台刷新与来源可靠性巡检（60 秒）
+	go a.newsRefreshLoop(ctx)
 	// 启动时后台补一次（不阻塞启动，复用 single-flight 防止与手动/定时同步重叠）
 	go func() { time.Sleep(20 * time.Second); a.startSync() }()
+	// 收盘快照 + 跨源对账：默认随 15:30 定时执行，设置 AIGULING_SNAPSHOT_ON_START=1 可在启动时立即跑一遍
+	if os.Getenv("AIGULING_SNAPSHOT_ON_START") == "1" {
+		go func() { time.Sleep(90 * time.Second); a.snapshotOnStart() }()
+	}
+	// 行情抽样自检：AIGULING_QUOTE_SAMPLE_ON_START=1 时启动 30 秒后立刻抽一次（忽略交易时段，仅用于验证）
+	if os.Getenv("AIGULING_QUOTE_SAMPLE_ON_START") == "1" {
+		go func() {
+			time.Sleep(30 * time.Second)
+			c, cancel := context.WithTimeout(context.Background(), quoteSampleAttempt)
+			defer cancel()
+			a.sampleQuotes(c)
+		}()
+	}
 	// 每日简报推送
 	if cfg.Notify.Enabled && cfg.Notify.Schedule != "" {
 		go a.notifyScheduleLoop(ctx)
@@ -256,27 +303,28 @@ func main() {
 	playerMux.HandleFunc("/api/logout", a.handleLogout)
 	playerMux.HandleFunc("/api/sources/", a.authGuard(http.HandlerFunc(a.handleUserSources)))
 	playerMux.HandleFunc("/api/market/", a.authGuard(http.HandlerFunc(a.handleMarket)))
+	playerMux.HandleFunc("/api/ai/opportunities", a.authGuard(http.HandlerFunc(a.handleAIOpportunities)))
 
 	// 玩家 API：保留现有路径，使用玩家令牌。
 	for _, p := range []string{
 		"/api/data", "/api/preview", "/api/execute", "/api/fund", "/api/ledger",
-		"/api/trade", "/api/trades", "/api/pool", "/api/news", "/api/brief",
+		"/api/trades", "/api/pool", "/api/news", "/api/brief",
 		"/api/stats", "/api/withdraw", "/api/flows", "/api/kline", "/api/indexes",
-		"/api/watchlist", "/api/orders", "/api/decisions", "/api/pnl", "/api/monthly",
+		"/api/watchlist", "/api/decisions", "/api/pnl", "/api/monthly",
 		"/api/behavior", "/api/backtest", "/api/evolve", "/api/sectors",
 		"/api/momentum", "/api/me", "/api/me/llm", "/api/me/mode", "/api/me/run-auto",
 		"/api/me/mandate", "/api/me/autopilot", "/api/me/autopilot/runs", "/api/rank",
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
-		"/api/trade/preview", "/api/me/tasks",
+		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
+	playerMux.HandleFunc("/api/news/", a.authGuard(http.HandlerFunc(a.handleNewsExtra)))
 	playerMux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		writeJSON(w, map[string]any{"error": "接口不存在", "code": 404})
 	})
-
 	// 管理端口只注册管理页面、管理登录和管理 API；玩家交易接口不在此暴露。
 	adminMux := http.NewServeMux()
 	adminMux.HandleFunc("/api/health", health)
@@ -297,6 +345,7 @@ func main() {
 		"/api/admin/backup/download", "/api/admin/status", "/api/admin/reset",
 		"/api/admin/ops/dashboard", "/api/admin/ops/market", "/api/admin/ops/trading",
 		"/api/admin/ops/ai", "/api/admin/ops/rankings", "/api/admin/ops/audit",
+		"/api/admin/ops/overview",
 		"/api/auth/users", "/api/config", "/api/config/default", "/api/audit",
 		"/api/notify/test", "/api/notify/history", "/api/backup",
 		"/api/backup/download", "/api/status", "/api/reset",
@@ -473,8 +522,9 @@ func mergeConfigSecrets(old, nc config.Config) config.Config {
 
 func renderPageTemplate(tpl string) string {
 	html := strings.ReplaceAll(tpl, "{{VERSION}}", appVersion)
-	html = strings.ReplaceAll(html, "{{UIKIT_CSS}}", uiKitCSS)
+	html = strings.ReplaceAll(html, "{{UIKIT_CSS}}", uiKitCSS+pageLoaderCSS)
 	html = strings.ReplaceAll(html, "{{UIKIT_JS}}", uiKitJS)
+	html = strings.ReplaceAll(html, "{{PAGELOADER_JS}}", pageLoaderJS)
 	html = strings.ReplaceAll(html, "{{MARKET_CSS}}", marketCSS)
 	html = strings.ReplaceAll(html, "{{MARKET_HTML}}", marketHTML)
 	html = strings.ReplaceAll(html, "{{MARKET_JS}}", marketJS)
@@ -875,8 +925,6 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleConfigDefault
 	case "/api/ledger":
 		return a.handleLedger
-	case "/api/trade":
-		return a.handleTrade
 	case "/api/trades":
 		return a.handleTrades
 	case "/api/pool":
@@ -897,8 +945,6 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleIndexes
 	case "/api/watchlist":
 		return a.handleWatchlist
-	case "/api/orders":
-		return a.handleOrders
 	case "/api/decisions":
 		return a.handleDecisions
 	case "/api/notify/test":
@@ -955,8 +1001,6 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleAdvice
 	case "/api/advice/stats":
 		return a.handleAdviceStats
-	case "/api/trade/preview":
-		return a.handleTradePreview
 	case "/api/trace":
 		return a.handleTrace
 	case "/api/logs":
@@ -989,6 +1033,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleReset
 	case "/api/admin/ops/dashboard":
 		return a.handleAdminOpsDashboard
+	case "/api/admin/ops/overview":
+		return a.handleAdminOpsOverview
 	case "/api/admin/ops/market":
 		return a.handleAdminOpsMarket
 	case "/api/admin/ops/trading":
@@ -1013,8 +1059,7 @@ func (a *app) handleDecisions(w http.ResponseWriter, r *http.Request) {
 func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	// 先撮合挂单（行情触发限价单）
-	filled, _ := a.checkPendingOrders()
+	// 先刷新行情
 	quotes, _ := a.cache.GetQuotes(a.effectivePool())
 	posQuotes := []string{}
 	for _, p := range a.acct.Positions {
@@ -1026,14 +1071,13 @@ func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 		a.acct = a.l.RefreshPrices(qs)
 	}
 	writeJSON(w, map[string]any{
-		"account":       a.acct,
-		"total_assets":  a.acct.TotalAssets(),
-		"filled_orders": filled,
-		"market_state":  a.l.MarketState(),
-		"trading_open":  a.tradingOpen(),
-		"llm_enabled":   a.l.LLMEnabled(),
-		"auto_execute":  a.config().AutoExecute,
-		"preopen":       a.preopenStatus(a.uid),
+		"account":      a.acct,
+		"total_assets": a.acct.TotalAssets(),
+		"market_state": a.l.MarketState(),
+		"trading_open": a.tradingOpen(),
+		"llm_enabled":  a.l.LLMEnabled(),
+		"auto_execute": a.config().AutoExecute,
+		"preopen":      a.preopenStatus(a.uid),
 		"config": map[string]any{
 			"max_capital":   a.config().MaxCapital,
 			"min_positions": a.config().MinPositions,
@@ -1046,8 +1090,8 @@ func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 func (a *app) handlePreview(w http.ResponseWriter, r *http.Request) {
 	// 不再持有全局 a.mu；Loop.Preview 内部按用户加锁，LLM 调用不会阻塞其他用户。
 	mode := a.l.Mode()
-	// 非交易时段：建议与自主模式都走盘前计划生成，建议来源标记 preopen；手动模式只做只读分析。
-	planMode := mode != "manual" && !a.tradingOpen()
+	// 非交易时段：建议与自主模式都走盘前计划生成，建议来源标记 preopen。
+	planMode := !a.tradingOpen()
 	var decisions []model.Decision
 	var state string
 	var err error
@@ -1080,7 +1124,7 @@ func (a *app) handlePreview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	trace := a.l.LastTrace()
-	if trace == nil && mode != "manual" {
+	if trace == nil {
 		// 未配置/未启用大模型时走规则引擎，同样留一条审计流水，避免“有建议无记录”。
 		label := "规则引擎"
 		if !a.l.LLMEnabled() {
@@ -1135,7 +1179,7 @@ func (a *app) handleExecute(w http.ResponseWriter, r *http.Request) {
 			Action: d.Action, Shares: d.Shares, Price: d.Price, Score: d.Score,
 			Signals: d.Signals, Reason: d.Reason, LLMComment: d.LLMReason,
 			PlayerOverride: req.Override[d.Code], Executed: len(trades) > 0,
-			Mode: "manual", Status: "submitted", CreatedAt: time.Now(),
+			Mode: a.l.Mode(), Status: "submitted", CreatedAt: time.Now(),
 		})
 	}
 	if len(logs) > 0 {
@@ -1201,9 +1245,8 @@ func (a *app) handleWithdraw(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "金额必须大于0"})
 		return
 	}
-	frozenCash, _ := a.frozenOrderTotals()
-	if req.Amount > a.acct.Cash-frozenCash {
-		writeJSON(w, map[string]any{"error": fmt.Sprintf("现金不足（含挂单冻结 %.2f 元），可提现 %.2f 元", frozenCash, a.acct.Cash-frozenCash)})
+	if req.Amount > a.acct.Cash {
+		writeJSON(w, map[string]any{"error": fmt.Sprintf("现金不足，可提现 %.2f 元", a.acct.Cash)})
 		return
 	}
 	a.acct.Cash -= req.Amount
@@ -1606,309 +1649,6 @@ func (a *app) appendTrades(trades []model.Trade) {
 	}
 }
 
-// frozenOrderTotals 返回当前用户挂单已冻结的现金与按代码汇总的股份。
-func (a *app) frozenOrderTotals() (float64, map[string]int) {
-	cash := 0.0
-	shares := map[string]int{}
-	for _, o := range a.store.LoadOrders() {
-		if o.Status != "pending" {
-			continue
-		}
-		cash += o.FrozenCash
-		if o.Side == "sell" {
-			shares[o.Code] += o.FrozenShares
-		}
-	}
-	return cash, shares
-}
-
-func estimateBuyFrozen(price float64, shares int) float64 {
-	amount := price * float64(shares)
-	return amount + math.Max(5, amount*0.00025) + amount*0.00001
-}
-
-// reserveOrder 校验可用现金/可卖股份，并写入冻结字段；调用方必须持有 a.mu。
-func (a *app) reserveOrder(o *model.PendingOrder) error {
-	// 挂单是交易入口：下单前必须通过资格闸门，不能等成交时才校验。
-	if a.scope != nil {
-		name := ""
-		held := false
-		for _, p := range a.acct.Positions {
-			if p.Code == o.Code {
-				name, held = p.Name, true
-				break
-			}
-		}
-		if name == "" {
-			if qs, err := a.cache.GetQuotes([]string{o.Code}); err == nil {
-				if q, ok := qs[o.Code]; ok {
-					name = q.Name
-				}
-			}
-		}
-		if r := a.scope.Check(o.Code, name, o.Side, held); r != nil {
-			return fmt.Errorf("%s", r.Message)
-		}
-	}
-	frozenCash, frozenShares := a.frozenOrderTotals()
-	if o.Side == "buy" {
-		need := estimateBuyFrozen(o.LimitPrice, o.Shares)
-		if a.acct.Cash-frozenCash < need {
-			return fmt.Errorf("可用资金不足：需冻结 %.2f，当前可用 %.2f", need, a.acct.Cash-frozenCash)
-		}
-		o.FrozenCash = need
-		return nil
-	}
-	available := 0
-	for _, p := range a.acct.Positions {
-		if p.Code == o.Code {
-			available = p.Shares
-			break
-		}
-	}
-	available -= frozenShares[o.Code]
-	if available < o.Shares {
-		return fmt.Errorf("可卖股份不足：需冻结 %d 股，当前可用 %d 股", o.Shares, available)
-	}
-	o.FrozenShares = o.Shares
-	return nil
-}
-
-// checkFrozenAvailability 在立即成交前扣除挂单冻结，避免同一笔现金/股份被重复使用。
-// 调用方必须持有 a.mu。
-func (a *app) checkFrozenAvailability(code, side string, shares int, price float64) error {
-	frozenCash, frozenShares := a.frozenOrderTotals()
-	if side == "buy" {
-		if price <= 0 {
-			return nil
-		}
-		need := estimateBuyFrozen(price, shares)
-		if a.acct.Cash-frozenCash < need {
-			return fmt.Errorf("可用资金不足（含挂单冻结 %.2f 元）：需 %.2f 元", frozenCash, need)
-		}
-		return nil
-	}
-	held := 0
-	for _, p := range a.acct.Positions {
-		if p.Code == code {
-			held = p.Shares
-			break
-		}
-	}
-	available := held - frozenShares[code]
-	if available < shares {
-		return fmt.Errorf("可用股份不足（含挂单冻结 %d 股）：需 %d 股，可用 %d 股", frozenShares[code], shares, available)
-	}
-	return nil
-}
-
-// 手动买卖（支持限价：满足条件立即按限价成交，否则挂单）
-func (a *app) handleTrade(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
-		http.Error(w, "method not allowed", 405)
-		return
-	}
-	if !a.ensureTradingOpen(w) {
-		return
-	}
-	var req struct {
-		Code   string  `json:"code"`
-		Side   string  `json:"side"`
-		Shares int     `json:"shares"`
-		Price  float64 `json:"price"` // >0 表示限价
-	}
-	json.NewDecoder(r.Body).Decode(&req)
-	if req.Code == "" || (req.Side != "buy" && req.Side != "sell") || req.Shares <= 0 {
-		writeJSON(w, map[string]any{"error": "参数错误"})
-		return
-	}
-	req.Code = normalizeCode(req.Code)
-	if req.Price <= 0 {
-		a.mu.Lock()
-		quotes, _ := a.cache.GetQuotes([]string{req.Code})
-		px := 0.0
-		if q, ok := quotes[req.Code]; ok {
-			px = q.Price
-		}
-		if err := a.checkFrozenAvailability(req.Code, req.Side, req.Shares, px); err != nil {
-			a.mu.Unlock()
-			writeJSON(w, map[string]any{"error": err.Error()})
-			return
-		}
-		trade, err := a.l.ManualTrade(r.Context(), req.Code, req.Side, req.Shares)
-		a.mu.Unlock()
-		if err != nil {
-			writeJSON(w, map[string]any{"error": err.Error()})
-			return
-		}
-		a.appendTrades([]model.Trade{*trade})
-		a.recordAudit(currentUser(r), "手动交易", fmt.Sprintf("%s %s %d股 @%.2f", req.Side, req.Code, req.Shares, trade.Price))
-		writeJSON(w, map[string]any{"ok": true, "trade": trade})
-		return
-	}
-	// 限价单：行情满足则立即按限价成交
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	quotes, _ := a.cache.GetQuotes([]string{req.Code})
-	q, ok := quotes[req.Code]
-	trigger := ok && ((req.Side == "buy" && q.Price <= req.Price) || (req.Side == "sell" && q.Price >= req.Price))
-	if trigger {
-		if err := a.checkFrozenAvailability(req.Code, req.Side, req.Shares, req.Price); err != nil {
-			writeJSON(w, map[string]any{"error": err.Error()})
-			return
-		}
-		trade, err := a.l.TradeAtMeta(r.Context(), req.Code, req.Side, req.Shares, req.Price, "限价单成交", 0, 0, "manual_limit")
-		if err != nil {
-			writeJSON(w, map[string]any{"error": err.Error()})
-			return
-		}
-		a.appendTrades([]model.Trade{*trade})
-		a.recordAudit(currentUser(r), "手动交易", fmt.Sprintf("%s %s %d股 @%.2f", req.Side, req.Code, req.Shares, trade.Price))
-		writeJSON(w, map[string]any{"ok": true, "trade": trade})
-		return
-	}
-	// 未触发 → 挂单
-	o := model.PendingOrder{
-		Code: req.Code, Name: stockNames[strings.TrimPrefix(strings.TrimPrefix(req.Code, "sh"), "sz")],
-		Side: req.Side, Shares: req.Shares, LimitPrice: req.Price,
-		Reason: "玩家限价单", Status: "pending", Source: "manual_limit", CreatedAt: time.Now(),
-	}
-	if o.Name == "" {
-		o.Name = q.Name
-	}
-	if err := a.reserveOrder(&o); err != nil {
-		writeJSON(w, map[string]any{"error": err.Error()})
-		return
-	}
-	if err := a.store.SaveOrder(&o); err != nil {
-		writeJSON(w, map[string]any{"error": "挂单失败: " + err.Error()})
-		return
-	}
-	a.recordAudit(currentUser(r), "挂单", fmt.Sprintf("%s %s %d股 限价%.2f", req.Side, req.Code, req.Shares, req.Price))
-	writeJSON(w, map[string]any{"ok": true, "order": o, "msg": "未触发，已挂单等待成交"})
-}
-
-// 挂单管理 GET 列表 / POST place|cancel
-func (a *app) handleOrders(w http.ResponseWriter, r *http.Request) {
-	if r.Method == "GET" {
-		writeJSON(w, a.store.LoadOrders())
-		return
-	}
-	if r.Method == "POST" {
-		var req struct {
-			Action string  `json:"action"` // place / cancel
-			Code   string  `json:"code"`
-			Side   string  `json:"side"`
-			Shares int     `json:"shares"`
-			Price  float64 `json:"price"`
-			ID     int64   `json:"id"`
-		}
-		json.NewDecoder(r.Body).Decode(&req)
-		if req.Action == "place" && !a.ensureTradingOpen(w) {
-			return
-		}
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		if req.Action == "cancel" {
-			orders := a.store.LoadOrders()
-			for i := range orders {
-				if orders[i].ID == req.ID && orders[i].Status == "pending" {
-					orders[i].Status = "cancelled"
-					orders[i].FrozenCash = 0
-					orders[i].FrozenShares = 0
-					a.store.UpdateOrder(&orders[i])
-					a.recordAudit(currentUser(r), "撤单", fmt.Sprintf("撤销挂单 #%d %s %s", orders[i].ID, orders[i].Side, orders[i].Code))
-					writeJSON(w, map[string]any{"ok": true, "msg": "已撤单，冻结资金/股份已释放"})
-					return
-				}
-			}
-			writeJSON(w, map[string]any{"error": "未找到可撤的挂单"})
-			return
-		}
-		// place 显式挂单
-		if req.Code == "" || (req.Side != "buy" && req.Side != "sell") || req.Shares <= 0 || req.Price <= 0 {
-			writeJSON(w, map[string]any{"error": "参数错误"})
-			return
-		}
-		req.Code = normalizeCode(req.Code)
-		o := model.PendingOrder{
-			Code: req.Code,
-			Name: stockNames[strings.TrimPrefix(strings.TrimPrefix(req.Code, "sh"), "sz")],
-			Side: req.Side, Shares: req.Shares, LimitPrice: req.Price,
-			Reason: "手动挂单", Status: "pending", Source: "manual_limit", CreatedAt: time.Now(),
-		}
-		if err := a.reserveOrder(&o); err != nil {
-			writeJSON(w, map[string]any{"error": err.Error()})
-			return
-		}
-		if err := a.store.SaveOrder(&o); err != nil {
-			writeJSON(w, map[string]any{"error": "挂单失败: " + err.Error()})
-			return
-		}
-		writeJSON(w, map[string]any{"ok": true, "order": o})
-		return
-	}
-	http.Error(w, "method not allowed", 405)
-}
-
-// checkPendingOrders 行情触发挂单撮合（buy: 现价≤限价 / sell: 现价≥限价，按限价成交）
-func (a *app) checkPendingOrders() (int, []model.Trade) {
-	if !a.tradingOpen() {
-		return 0, nil
-	}
-	orders := a.store.LoadOrders()
-	var codes []string
-	for _, o := range orders {
-		if o.Status == "pending" {
-			codes = append(codes, o.Code)
-		}
-	}
-	if len(codes) == 0 {
-		return 0, nil
-	}
-	quotes, err := a.cache.GetQuotes(codes)
-	if err != nil {
-		return 0, nil
-	}
-	filled := 0
-	var trades []model.Trade
-	for i := range orders {
-		o := &orders[i]
-		if o.Status != "pending" {
-			continue
-		}
-		q, ok := quotes[o.Code]
-		if !ok {
-			continue
-		}
-		hit := (o.Side == "buy" && q.Price <= o.LimitPrice) || (o.Side == "sell" && q.Price >= o.LimitPrice)
-		if !hit {
-			continue
-		}
-		trade, err := a.l.TradeAtMeta(context.Background(), o.Code, o.Side, o.Shares, o.LimitPrice, "挂单成交（"+o.Reason+"）", o.DecisionID, o.ID, "pending_order")
-		if err != nil {
-			o.Status = "failed"
-			o.FrozenCash = 0
-			o.FrozenShares = 0
-			o.Reason = o.Reason + "；成交失败：" + err.Error()
-			a.store.UpdateOrder(o)
-			continue
-		}
-		o.Status = "filled"
-		o.FrozenCash = 0
-		o.FrozenShares = 0
-		t := time.Now()
-		o.FilledAt = &t
-		a.store.UpdateOrder(o)
-		trades = append(trades, *trade)
-		filled++
-	}
-	if filled > 0 {
-		a.appendTrades(trades)
-	}
-	return filled, trades
-}
-
 // 全部交易历史
 func (a *app) handleTrades(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
@@ -2046,44 +1786,6 @@ func (a *app) handlePool(w http.ResponseWriter, r *http.Request) {
 	a.mgr.SetConfig(c)
 	a.cfgSaveMu.Unlock()
 	writeJSON(w, map[string]any{"ok": true, "pool": a.poolWithNames()})
-}
-
-// 新闻舆情（60 秒进程内缓存，避免每个会员请求都打外部接口）
-func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
-	// 用户可在「数据与来源」选择资讯优先来源；未选择时按平台默认顺序。
-	pref := ""
-	for _, p := range a.db.ListUserSourcePrefs(a.uid, "news") {
-		if p.Enabled == 1 {
-			pref = p.SourceID
-			break
-		}
-	}
-	a.newsCache.mu.Lock()
-	defer a.newsCache.mu.Unlock()
-	if len(a.newsCache.items) > 0 && a.newsCache.key == pref && time.Since(a.newsCache.at) < time.Minute {
-		if a.newsCache.source != "" && a.uid > 0 {
-			_ = a.db.AddSourceUsage(a.uid, a.newsCache.source, 1, 0, 0, 0)
-		}
-		writeJSON(w, map[string]any{"items": a.newsCache.items, "cached": true, "source": a.newsCache.source, "preferred": pref})
-		return
-	}
-	start := time.Now()
-	items, source := news.New().FetchPreferred(pref)
-	latency := int(time.Since(start).Milliseconds())
-	if len(items) > 0 {
-		a.newsCache.items = items
-		a.newsCache.at = time.Now()
-		a.newsCache.source = source
-		a.newsCache.key = pref
-	}
-	if source != "" && a.uid > 0 {
-		failures := 0
-		if len(items) == 0 {
-			failures = 1
-		}
-		_ = a.db.AddSourceUsage(a.uid, source, 1, failures, 0, latency)
-	}
-	writeJSON(w, map[string]any{"items": items, "source": source, "preferred": pref})
 }
 
 // 简报
@@ -2239,7 +1941,7 @@ func (a *app) handleBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	a.recordAudit(currentUser(r), "backup", "生成备份 "+name+"（仅含数据库与配置，不含密钥/口令/日志）")
 	writeJSON(w, map[string]any{"ok": true, "file": name, "path": dest,
-		"notice": "备份仅包含 aiguling.db 与脱敏 config.json（不含 API Key、口令、密钥、日志）；恢复加密 API Key 需单独保留 data/secret.key 与 data/token.key"})
+		"notice": "备份仅包含 aiguling.db 与脱敏 config.json（不含 API Key、口令、密钥、日志）；恢复加密 API Key 需单独保留 secrets/secret.key 与 secrets/token.key"})
 }
 
 // handleBackupDownload 下载备份文件
@@ -2471,7 +2173,8 @@ func (a *app) handleReset(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mgr.Drop(uid)
 	l := a.mgr.For(uid)
-	l.SetMode("manual")
+	l.SetMode("advise")
+	_ = a.db.SetUserMode(uid, "advise")
 	a.l = l
 	a.store = st
 	a.acct = l.Account()

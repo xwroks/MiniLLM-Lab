@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -81,14 +83,76 @@ func (c *Client) applyProviderHeaders(req *http.Request) {
 }
 
 func NewClient(provider, baseURL, apiKey, model string, timeoutSec int, budget *Budget) *Client {
+	if timeoutSec <= 0 {
+		timeoutSec = 60
+	}
+	dialer := &net.Dialer{Timeout: 12 * time.Second, KeepAlive: 30 * time.Second}
+	transport := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           dialer.DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          20,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   12 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	}
 	return &Client{
 		Provider: provider, BaseURL: baseURL, APIKey: apiKey, Model: model,
 		Timeout:   time.Duration(timeoutSec) * time.Second,
 		MaxTokens: 8192,
-		client:    &http.Client{Timeout: time.Duration(timeoutSec) * time.Second},
+		client:    &http.Client{Timeout: time.Duration(timeoutSec) * time.Second, Transport: transport},
 		budget:    budget,
 		SessionID: newSessionID(),
 	}
+}
+
+// doRetry 对幂等的 LLM HTTP 调用做一次瞬时网络错误重试。
+// TLS 握手超时、连接重置和短时超时常见于跨境线路，不应直接触发规则引擎降级。
+func (c *Client) doRetry(req *http.Request, body []byte) (*http.Response, error) {
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		r := req.Clone(req.Context())
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		r.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(body)), nil
+		}
+		resp, err := c.client.Do(r)
+		if err == nil {
+			return resp, nil
+		}
+		lastErr = err
+		if attempt == 1 || req.Context().Err() != nil || !retryableNetworkError(err) {
+			return nil, err
+		}
+		select {
+		case <-req.Context().Done():
+			return nil, req.Context().Err()
+		case <-time.After(600 * time.Millisecond):
+		}
+	}
+	return nil, lastErr
+}
+
+func retryableNetworkError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, fatal := range []string{"context canceled", "context deadline exceeded", "x509:", "certificate", "unknown authority"} {
+		if strings.Contains(msg, fatal) {
+			return false
+		}
+	}
+	for _, transient := range []string{
+		"tls handshake timeout", "i/o timeout", "timeout",
+		"connection reset by peer", "broken pipe", "unexpected eof", "eof",
+		"server closed", "goaway", "connection refused",
+	} {
+		if strings.Contains(msg, transient) {
+			return true
+		}
+	}
+	return false
 }
 
 // ChatCompletion 发送聊天补全请求
@@ -114,7 +178,7 @@ func (c *Client) openAIChat(system, user string) (string, error) {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	c.applyProviderHeaders(req)
-	resp, err := c.client.Do(req)
+	resp, err := c.doRetry(req, data)
 	if err != nil {
 		return "", err
 	}
@@ -158,7 +222,7 @@ func (c *Client) anthropicChat(system, user string) (string, error) {
 	req.Header.Set("x-api-key", c.APIKey)
 	c.applyProviderHeaders(req)
 	req.Header.Set("anthropic-version", "2023-06-01")
-	resp, err := c.client.Do(req)
+	resp, err := c.doRetry(req, data)
 	if err != nil {
 		return "", err
 	}

@@ -16,11 +16,11 @@ import (
 	"aiguling/pkg/llmagent"
 	"aiguling/pkg/matching"
 	"aiguling/pkg/model"
-	"aiguling/pkg/monitor"
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/store"
+	"aiguling/pkg/strategy"
 	"aiguling/pkg/webinfo"
 )
 
@@ -33,7 +33,6 @@ type Loop struct {
 	store   store.Store
 	matcher *matching.Engine
 	decider *ai.Decider
-	monitor *monitor.Monitor
 	notify  *notify.Service
 	news    *news.Service
 
@@ -46,8 +45,10 @@ type Loop struct {
 	prov      *provider
 	search    webinfo.Searcher
 
-	mode           string // manual / advise / auto
+	mode           string // advise / auto
 	uid            int64
+	decideMu       sync.Mutex // 串行化“拉数据+LLM复核”，不阻塞盘中快速退出
+	industry       func(string) string
 	scopeMu        sync.RWMutex
 	scope          *eligibility.Scope
 	marketState    string
@@ -65,15 +66,14 @@ func New(cfg config.Config, gw *gateway.Gateway, acct *model.Account, st store.S
 	p := &provider{cfg: cfg, gw: gw, news: news.New()}
 	return &Loop{
 		cfg: cfg, gw: gw, acct: acct, store: st,
-		matcher: matching.New(), decider: ai.NewDecider(),
-		monitor: monitor.New(cfg.AI.StopLossPct, cfg.AI.TrailingTakeProfitPct, cfg.AI.TrailingDrawdownPct),
-		notify:  notify.New(cfg.Notify), news: p.news, prov: p,
-		gate: risk.New(cfg.EffectiveGame()), mode: "manual",
+		matcher: matching.NewWithConfig(matchingParams(cfg)), decider: ai.NewDecider(),
+		notify: notify.New(cfg.Notify), news: p.news, prov: p,
+		gate: risk.New(cfg.EffectiveGame()), mode: "advise",
 	}
 }
 
 // SetEligibilityScope 把用户资格快照下发到 LLM 候选池与风控闸门。
-// 所有交易入口（手动、挂单、AI 建议采纳、自动执行）都依赖此唯一闸门。
+// 所有交易入口（AI 建议采纳、自动执行）都依赖此唯一闸门。
 func (l *Loop) SetEligibilityScope(s *eligibility.Scope) {
 	l.scopeMu.Lock()
 	l.scope = s
@@ -87,6 +87,32 @@ func (l *Loop) EligibilityScope() *eligibility.Scope {
 	l.scopeMu.RLock()
 	defer l.scopeMu.RUnlock()
 	return l.scope
+}
+
+// SetUniverseProvider 设置动态候选池；返回为空时 provider 自动回退核心池。
+func (l *Loop) SetUniverseProvider(fn func() []string) {
+	l.prov.SetUniverseProvider(fn)
+}
+
+// SetIndustryProvider 注入行业映射（来自全市场快照）；缺失时回退内置分类。
+func (l *Loop) SetIndustryProvider(fn func(string) string) {
+	l.mu.Lock()
+	l.industry = fn
+	l.mu.Unlock()
+}
+
+// LLMClient 返回当前用户可用的 LLM 客户端（可能来自全局配置或用户自接模型）。
+func (l *Loop) LLMClient() *llm.Client {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.llm
+}
+
+// UserLLM 返回当前客户端是否来自用户自接模型。
+func (l *Loop) UserLLM() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.userLLM
 }
 
 // RefreshPrices 用最新行情刷新持仓现价/市值/盈亏，并返回账户快照。
@@ -133,7 +159,7 @@ func (l *Loop) SetUID(uid int64) { l.uid = uid }
 func (l *Loop) SetMode(mode string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if mode == "manual" || mode == "advise" || mode == "auto" {
+	if mode == "advise" || mode == "auto" {
 		l.mode = mode
 	}
 }
@@ -150,7 +176,7 @@ func (l *Loop) SetConfig(cfg config.Config) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.cfg = cfg
-	l.monitor = monitor.New(cfg.AI.StopLossPct, cfg.AI.TrailingTakeProfitPct, cfg.AI.TrailingDrawdownPct)
+	l.matcher = matching.NewWithConfig(matchingParams(cfg))
 	l.notify = notify.New(cfg.Notify)
 	l.gate = risk.New(cfg.EffectiveGame())
 	l.prov.cfg = cfg
@@ -255,40 +281,58 @@ func (l *Loop) PreviewPlan(ctx context.Context, prior ...[]model.Decision) ([]mo
 }
 
 func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Decision) ([]model.Decision, string, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	// 只串行化决策构建与 LLM 复核；不持有账户锁，避免阻塞盘中快速退出。
+	l.decideMu.Lock()
+	defer l.decideMu.Unlock()
 	var priorPlan []model.Decision
 	if len(prior) > 0 {
 		priorPlan = prior[0]
 	}
-	pool := l.cfg.EffectivePool()
+	l.mu.Lock()
+	pool := append([]string(nil), l.cfg.EffectivePool()...)
+	for _, p := range l.acct.Positions {
+		pool = append(pool, p.Code)
+	}
+	l.mu.Unlock()
 	quotes, err := l.gw.GetQuotes(pool)
 	if err != nil && len(quotes) == 0 {
 		return nil, "", err
 	}
+
+	l.mu.Lock()
 	l.matcher.UpdatePrices(l.acct, quotes)
+	acct := cloneAccount(l.acct)
 	l.prov.detectMarket()
 	stateVal := l.prov.state
 	if stateVal == "" {
 		stateVal = "sideways"
 	}
 	l.marketState = stateVal
-
 	l.lastFallback = ""
 	l.lastSummary = ""
+	l.lastLLMComment = ""
 	l.lastTrace = nil
 	l.lastDecisions = nil
-	decisions := l.llmDecisions(ctx, quotes, priorPlan, planMode)
-	llmActive := l.agent != nil && l.llmCfg.Enabled && l.llmCfg.Priority != "rule_only" && l.mode != "manual"
-	if l.lastFallback != "" || !llmActive {
-		// 降级/未配置 LLM：规则引擎
-		if l.mode != "manual" {
-			decisions = l.decider.Generate(l.acct, l.gw, l.cfg, stateVal)
-		}
-	}
-	// 止损/止盈始终由监控器补充（风控性质，不受决策模式影响）
-	decisions = append(decisions, l.monitor.Check(l.acct)...)
+	l.mu.Unlock()
 
+	// 1) 确定性策略内核：市场状态、候选评分、风险预算仓位、退出阶梯。
+	plan := l.buildPlan(acct, quotes)
+	decisions := plan.Decisions()
+	strategySummary := planSummary(plan)
+
+	// 2) LLM 只做复核：批准/否决候选买入、提出提前退出；股数与止损由系统重算。
+	review := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, plan.Brief())
+	decisions = mergeStrategyReview(acct, decisions, review)
+	l.mu.Lock()
+	if l.lastSummary == "" {
+		l.lastSummary = strategySummary
+	}
+	l.lastDecisions = decisions // 供 UI 在闸门前展示本轮草案
+	l.mu.Unlock()
+
+	// 3) 统一风控闸门（真正执行时 Execute 会再次校验）。
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	var passed []model.Decision
 	var rejected []risk.Rejection
 	if planMode {
@@ -301,42 +345,215 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	return passed, stateVal, nil
 }
 
+// buildPlan 拉取候选池与持仓日线，运行确定性策略内核。调用方不得持有 l.mu。
+func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *strategy.Plan {
+	l.mu.Lock()
+	cfg := l.cfg
+	industry := l.industry
+	l.mu.Unlock()
+
+	codes := append([]string(nil), l.prov.Universe()...)
+	for _, p := range acct.Positions {
+		codes = append(codes, p.Code)
+	}
+	seen := map[string]bool{}
+	bars := map[string][]model.Bar{}
+	for _, c := range codes {
+		if c == "" || seen[c] {
+			continue
+		}
+		seen[c] = true
+		if b := l.prov.Bars(c, 120); len(b) > 0 {
+			bars[c] = b
+		}
+	}
+	sectors := map[string]string{}
+	for _, c := range codes {
+		if industry != nil {
+			if s := strings.TrimSpace(industry(c)); s != "" {
+				sectors[c] = s
+				continue
+			}
+		}
+		s := l.prov.SectorOf(c)
+		if s == "" || s == "综合" || s == "其他" {
+			// 行业快照缺失时不要把大量标的强行归入同一行业，否则行业集中度会误杀买入。
+			s = "未分类:" + c
+		}
+		sectors[c] = s
+	}
+	indexBars := l.prov.Bars(cfg.Market.IndexCode, 120)
+	return strategy.Analyze(acct, quotes, bars, indexBars, sectors, strategyParams(cfg))
+}
+
+func matchingParams(cfg config.Config) matching.Config {
+	e := cfg.EffectiveExecution()
+	return matching.Config{SlippageBps: e.SlippageBps, MaxParticipationPct: e.MaxParticipationPct}
+}
+
+func strategyParams(cfg config.Config) strategy.Config {
+	sc := strategy.DefaultConfig()
+	ai := cfg.AI
+	if ai.RiskPerTradePct > 0 {
+		sc.RiskPerTradePct = ai.RiskPerTradePct
+	}
+	if ai.ATRStopMult > 0 {
+		sc.ATRStopMult = ai.ATRStopMult
+	}
+	if ai.ATRTrailMult > 0 {
+		sc.ATRTrailMult = ai.ATRTrailMult
+	}
+	if ai.TakeProfitR > 0 {
+		sc.TakeProfitR = ai.TakeProfitR
+	}
+	if ai.PartialTakePct > 0 && ai.PartialTakePct < 1 {
+		sc.PartialTakePct = ai.PartialTakePct
+	}
+	if ai.TimeStopDays > 0 {
+		sc.TimeStopDays = ai.TimeStopDays
+	}
+	if ai.FastExitSeconds > 0 {
+		sc.FastExitSeconds = ai.FastExitSeconds
+	}
+	if ai.MaxSectorWeight > 0 && ai.MaxSectorWeight <= 1 {
+		sc.MaxSectorWeight = ai.MaxSectorWeight
+	}
+	if ai.MaxSectorCount > 0 {
+		sc.MaxSectorCount = ai.MaxSectorCount
+	}
+	if ai.MinCandidateScore > 0 {
+		sc.MinScore = ai.MinCandidateScore
+	}
+	if g := cfg.EffectiveGame(); g.MaxPositions > 0 && g.MaxPositions < sc.MaxPositions {
+		sc.MaxPositions = g.MaxPositions
+	}
+	if g := cfg.EffectiveGame(); g.MaxSingleWeight > 0 && g.MaxSingleWeight < sc.MaxSingleWeight {
+		sc.MaxSingleWeight = g.MaxSingleWeight
+	}
+	return sc
+}
+
+func planSummary(p *strategy.Plan) string {
+	if p == nil {
+		return ""
+	}
+	return p.Summary()
+}
+
+func planBrief(p *strategy.Plan) string {
+	if p == nil {
+		return ""
+	}
+	b := p.Brief()
+	if len(b) > 2000 {
+		return b[:2000]
+	}
+	return b
+}
+
+// mergeStrategyReview 把 LLM 复核结果叠加到量化草案：
+// buy=批准（股数仍用策略值）、hold=否决该笔买入、sell=对持仓提出提前退出；
+// 草案内的止损/止盈/时间止损不可被否决，LLM 也不能新增草案外买入。
+func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []model.Decision {
+	if len(review) == 0 {
+		return base
+	}
+	hold := map[string]bool{}
+	sell := map[string]model.Decision{}
+	for _, d := range review {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		switch d.Action {
+		case "hold":
+			hold[code] = true
+		case "sell":
+			sell[code] = d
+		}
+	}
+	held := map[string]bool{}
+	for _, p := range acct.Positions {
+		held[p.Code] = true
+	}
+	sold := map[string]bool{}
+	out := make([]model.Decision, 0, len(base)+len(sell))
+	for _, d := range base {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		if d.Action == "buy" && hold[code] {
+			continue
+		}
+		out = append(out, d)
+		if d.Action == "sell" {
+			sold[code] = true
+		}
+	}
+	for code, d := range sell {
+		if !held[code] || sold[code] {
+			continue
+		}
+		for _, p := range acct.Positions {
+			if p.Code == code {
+				d.Action = "sell"
+				d.Shares = p.Shares
+				d.Price = p.CurrentPrice
+				if d.Reason == "" {
+					d.Reason = "AI复核提前退出"
+				} else {
+					d.Reason = "AI复核退出：" + d.Reason
+				}
+				d.Signals = []string{"AI复核", "exit"}
+				out = append(out, d)
+				break
+			}
+		}
+	}
+	return out
+}
+
 // llmDecisions 调用 LLM Agent；失败时返回 nil 并设置降级原因。
 // priorPlan 是上一轮盘前分析，作为本轮决策的显式思考条件传给模型。
-func (l *Loop) llmDecisions(ctx context.Context, quotes map[string]model.Stock, priorPlan []model.Decision, planMode bool) []model.Decision {
-	enabled := l.agent != nil && l.llmCfg.Enabled && l.llmCfg.Priority != "rule_only" && l.mode != "manual"
+func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map[string]model.Stock, priorPlan []model.Decision, planMode bool, brief string) []model.Decision {
+	l.mu.Lock()
+	agent := l.agent
+	enabled := agent != nil && l.llmCfg.Enabled && l.llmCfg.Priority != "rule_only"
+	cfg := l.cfg
+	uid := l.uid
+	mode := l.mode
+	modelName := l.llmCfg.ModelDeep
+	l.mu.Unlock()
 	if !enabled {
 		return nil
 	}
 	start := time.Now()
 	history := l.store.LoadDecisions(10)
 	if len(priorPlan) > 0 {
-		log.Printf("[LLM] 用户%d 使用盘前计划 %d 条作为本轮决策条件", l.uid, len(priorPlan))
+		log.Printf("[LLM] 用户%d 使用盘前计划 %d 条作为本轮复核条件", uid, len(priorPlan))
 	}
-	out, err := l.agent.Run(ctx, llmagent.Input{
-		UserID: l.uid, Acct: l.acct, Cfg: l.cfg, Mode: l.mode, PlanMode: planMode, History: history,
-		PriorPlan: priorPlan, Scope: l.EligibilityScope(),
+	out, err := agent.Run(ctx, llmagent.Input{
+		UserID: uid, Acct: acct, Cfg: cfg, Mode: mode, PlanMode: planMode, History: history,
+		PriorPlan: priorPlan, Scope: l.EligibilityScope(), StrategyBrief: brief,
 	})
 	latency := time.Since(start).Milliseconds()
 	if err != nil {
-		log.Printf("[LLM] 决策失败，降级规则引擎: %v", err)
-		l.lastFallback = err.Error()
+		log.Printf("[LLM] 复核失败，直接执行量化策略草案: %v", err)
+		l.mu.Lock()
+		l.lastFallback = "LLM复核失败，执行量化策略草案: " + err.Error()
 		l.lastTrace = &model.AITrace{
-			UserID: l.uid, Date: time.Now().Format("2006-01-02"), Model: l.llmCfg.ModelDeep,
-			Mode: l.mode, LatencyMS: latency, Fallback: err.Error(), Summary: "LLM 失败，已降级规则引擎",
+			UserID: uid, Date: time.Now().Format("2006-01-02"), Model: modelName,
+			Mode: mode, LatencyMS: latency, Fallback: err.Error(), Summary: "LLM复核失败，已执行量化策略草案",
 			CreatedAt: time.Now(),
 		}
+		l.mu.Unlock()
 		return nil
 	}
+	l.mu.Lock()
 	l.lastSummary = out.Summary
 	l.lastLLMComment = out.Summary
 	l.lastTrace = &model.AITrace{
-		UserID: l.uid, Date: time.Now().Format("2006-01-02"), Model: l.llmCfg.ModelDeep,
-		Mode: l.mode, Rounds: out.Rounds, ToolCalls: out.ToolCalls,
+		UserID: uid, Date: time.Now().Format("2006-01-02"), Model: modelName,
+		Mode: mode, Rounds: out.Rounds, ToolCalls: out.ToolCalls,
 		OutTokens: out.Usage.CompletionTokens, CostUSD: float64(out.Usage.PromptTokens+out.Usage.CompletionTokens) / 1000 * 0.001,
 		LatencyMS: latency, Summary: out.Summary, RawJSON: truncate(out.Raw, 4000), CreatedAt: time.Now(),
 	}
-	// 持仓股补全名称
+	l.mu.Unlock()
 	for i := range out.Decisions {
 		if out.Decisions[i].Name == "" {
 			if q, ok := quotes[out.Decisions[i].Code]; ok {
@@ -358,16 +575,49 @@ func (l *Loop) boughtToday() map[string]bool {
 	return out
 }
 
-// CheckDecision 只做风控校验，不执行；供手动下单预览与建议采纳前复核使用。
-func (l *Loop) CheckDecision(d model.Decision) (int, string, error) {
+// FastExit 盘中快速退出：不调用 LLM，只执行策略内核的紧急退出（止损/趋势破位/时间止损）。
+// 与 Preview 的 decideMu 无关，因此不会被长时间 LLM 调用阻塞。
+func (l *Loop) FastExit(ctx context.Context) ([]model.Trade, error) {
 	l.mu.Lock()
-	defer l.mu.Unlock()
-	quotes, err := l.gw.GetQuotes([]string{d.Code})
-	if err != nil && len(quotes) == 0 {
-		return 0, "无法获取行情", err
+	quotes := map[string]model.Stock{}
+	pool := append([]string(nil), l.cfg.EffectivePool()...)
+	for _, p := range l.acct.Positions {
+		pool = append(pool, p.Code)
 	}
-	shares, reason := l.gate.Check(l.acct, quotes, d, l.boughtToday())
-	return shares, reason, nil
+	qs, _ := l.gw.GetQuotes(pool)
+	if len(qs) > 0 {
+		quotes = qs
+	}
+	l.matcher.UpdatePrices(l.acct, quotes)
+	acct := cloneAccount(l.acct)
+	l.mu.Unlock()
+
+	plan := l.buildPlan(acct, quotes)
+	sells := urgentExitDecisions(plan.Decisions())
+	if len(sells) == 0 {
+		return nil, nil
+	}
+	return l.Execute(ctx, sells)
+}
+
+// urgentExitDecisions 只挑出盘中必须立即处理的退出：止损、趋势破位、时间止损。
+// 分批止盈仍由主决策轮处理，避免快速退出把计划内的半仓止盈打成全仓。
+func urgentExitDecisions(in []model.Decision) []model.Decision {
+	var out []model.Decision
+	for _, d := range in {
+		if d.Action != "sell" {
+			continue
+		}
+		kind := ""
+		if len(d.Signals) > 1 {
+			kind = d.Signals[1]
+		}
+		switch kind {
+		case "stop", "trend", "time":
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 // Execute 执行决策（先卖出后买入，确保现金充足）
@@ -375,15 +625,6 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	backup := cloneAccount(l.acct)
-	frozenCash, frozenShares := pendingFrozen(l.store.LoadOrders())
-	if l.acct.Cash < frozenCash {
-		return nil, fmt.Errorf("挂单冻结现金 %.2f 超过账户现金 %.2f，已阻止自动交易", frozenCash, l.acct.Cash)
-	}
-	for code, fs := range frozenShares {
-		if positionShares(l.acct, code) < fs {
-			return nil, fmt.Errorf("%s 挂单冻结 %d 股超过持仓，已阻止自动交易", code, fs)
-		}
-	}
 	pool := append([]string(nil), l.cfg.EffectivePool()...)
 	for _, p := range l.acct.Positions {
 		pool = append(pool, p.Code)
@@ -407,11 +648,23 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		if r.Success {
 			r.Trade.Source = "ai_auto"
 			trades = append(trades, r.Trade)
-			// 止损卖出成功后打标，避免同一仓位在后续轮次反复触发；部分成交也生效。
-			if strings.HasPrefix(d.Reason, "止损") {
-				for i := range l.acct.Positions {
-					if l.acct.Positions[i].Code == d.Code {
-						l.acct.Positions[i].StopLossTriggered = true
+			// 止损卖出成功后打标，避免同一仓位在后续轮次反复触发；仅全部成交才打标，部分成交留待下次快速退出继续卖。
+			if strings.HasPrefix(d.Reason, "止损") || strings.Contains(d.Reason, "策略止损") {
+				if r.Trade.Shares >= d.Shares {
+					for i := range l.acct.Positions {
+						if l.acct.Positions[i].Code == d.Code {
+							l.acct.Positions[i].StopLossTriggered = true
+						}
+					}
+				}
+			}
+			// 分批止盈只执行一次；只有计划股数全部成交才打标，部分成交继续在后续轮次补卖。
+			if strings.HasPrefix(d.Reason, "分批止盈") {
+				if r.Trade.Shares >= d.Shares {
+					for i := range l.acct.Positions {
+						if l.acct.Positions[i].Code == d.Code {
+							l.acct.Positions[i].PartialTPDone = true
+						}
 					}
 				}
 			}
@@ -431,15 +684,9 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 			trades = append(trades, r.Trade)
 		}
 	}
-	if l.acct.Cash < frozenCash {
+	if l.acct.Cash < 0 {
 		*l.acct = *backup
-		return nil, fmt.Errorf("自动成交将占用挂单冻结资金（冻结 %.2f，成交后现金 %.2f），本轮已回滚", frozenCash, l.acct.Cash)
-	}
-	for code, fs := range frozenShares {
-		if positionShares(l.acct, code) < fs {
-			*l.acct = *backup
-			return nil, fmt.Errorf("自动成交将占用 %s 挂单冻结股份（冻结 %d 股），本轮已回滚", code, fs)
-		}
+		return nil, fmt.Errorf("自动成交后现金为负（%.2f），本轮已回滚", l.acct.Cash)
 	}
 	l.lastTrades = trades
 	l.matcher.UpdatePrices(l.acct, quotes)
@@ -453,32 +700,6 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		return trades, fmt.Errorf("保存账户失败: %w", err)
 	}
 	return trades, nil
-}
-
-// pendingFrozen 汇总待成交挂单占用的现金与按代码冻结的股份。
-func pendingFrozen(orders []model.PendingOrder) (float64, map[string]int) {
-	cash := 0.0
-	shares := map[string]int{}
-	for _, o := range orders {
-		if o.Status != "pending" {
-			continue
-		}
-		if o.Side == "buy" {
-			cash += o.FrozenCash
-		} else if o.Side == "sell" {
-			shares[o.Code] += o.FrozenShares
-		}
-	}
-	return cash, shares
-}
-
-func positionShares(a *model.Account, code string) int {
-	for _, p := range a.Positions {
-		if p.Code == code {
-			return p.Shares
-		}
-	}
-	return 0
 }
 
 func cloneAccount(a *model.Account) *model.Account {
@@ -528,62 +749,6 @@ func (l *Loop) NotifyBrief(brief model.DaySummary) {
 // NotifySend 推送并返回各渠道结果
 func (l *Loop) NotifySend(title, content string) []notify.ChannelResult {
 	return l.notify.SendWithDetail(title, content)
-}
-
-// ManualTrade 玩家手动交易
-func (l *Loop) ManualTrade(ctx context.Context, code, side string, shares int) (*model.Trade, error) {
-	return l.tradeMeta(ctx, code, side, shares, 0, "玩家手动", 0, 0, "manual")
-}
-
-// TradeAt 按指定价格成交
-func (l *Loop) TradeAt(ctx context.Context, code, side string, shares int, price float64, reason string) (*model.Trade, error) {
-	return l.tradeMeta(ctx, code, side, shares, price, reason, 0, 0, "manual")
-}
-
-// TradeAtMeta 带决策/挂单来源的成交，用于管理端交易链路对账。
-func (l *Loop) TradeAtMeta(ctx context.Context, code, side string, shares int, price float64, reason string, decisionID, orderID int64, source string) (*model.Trade, error) {
-	return l.tradeMeta(ctx, code, side, shares, price, reason, decisionID, orderID, source)
-}
-
-func (l *Loop) trade(ctx context.Context, code, side string, shares int, price float64, reason string) (*model.Trade, error) {
-	return l.tradeMeta(ctx, code, side, shares, price, reason, 0, 0, "manual")
-}
-
-func (l *Loop) tradeMeta(ctx context.Context, code, side string, shares int, price float64, reason string, decisionID, orderID int64, source string) (*model.Trade, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	backup := cloneAccount(l.acct)
-	quotes, _ := l.gw.GetQuotes([]string{code})
-	q, ok := quotes[code]
-	if !ok {
-		return nil, fmt.Errorf("无法获取 %s 行情", code)
-	}
-	if price > 0 {
-		q.Price = price
-	}
-	// 风控闸门
-	shares, reasonText := l.gate.Check(l.acct, quotes, model.Decision{Code: code, Action: side, Shares: shares, Reason: reason}, l.boughtToday())
-	if reasonText != "" {
-		return nil, fmt.Errorf("%s", reasonText)
-	}
-	var r matching.Result
-	if side == "buy" {
-		r = l.matcher.Buy(l.acct, q, shares, reason)
-	} else {
-		r = l.matcher.Sell(l.acct, q, shares, reason)
-	}
-	if !r.Success {
-		return nil, fmt.Errorf("%s", r.Reason)
-	}
-	r.Trade.DecisionID = decisionID
-	r.Trade.OrderID = orderID
-	r.Trade.Source = source
-	l.matcher.UpdatePrices(l.acct, quotes)
-	if err := l.store.CommitTrade(l.acct, []model.Trade{r.Trade}); err != nil {
-		*l.acct = *backup
-		return nil, fmt.Errorf("保存成交失败: %w", err)
-	}
-	return &r.Trade, nil
 }
 
 // GetLastBrief 获取最新简报

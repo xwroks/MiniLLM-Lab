@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"math"
-	"net/http"
 	"time"
 
 	"aiguling/pkg/loop"
@@ -106,105 +104,4 @@ func (a *app) stopUserAutomation(uid int64, reason string) {
 	delete(a.lastAdvice, uid)
 	a.metaMu.Unlock()
 	a.mgr.Drop(uid)
-}
-
-// handleTradePreview 手动下单预览：金额、费用、现金、权重与硬风控结论。
-func (a *app) handleTradePreview(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
-		http.Error(w, "method not allowed", 405)
-		return
-	}
-	var req struct {
-		Code   string  `json:"code"`
-		Side   string  `json:"side"`
-		Shares int     `json:"shares"`
-		Price  float64 `json:"price"`
-	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeJSON(w, map[string]any{"error": "参数错误"})
-		return
-	}
-	req.Code = normalizeCode(req.Code)
-	if req.Code == "" || (req.Side != "buy" && req.Side != "sell") || req.Shares <= 0 {
-		writeJSON(w, map[string]any{"error": "参数错误"})
-		return
-	}
-	quotes, _ := a.cache.GetQuotes([]string{req.Code})
-	q, ok := quotes[req.Code]
-	if !ok || q.Price <= 0 {
-		writeJSON(w, map[string]any{"error": "当前无有效行情"})
-		return
-	}
-	price := req.Price
-	if price <= 0 {
-		price = q.Price
-	}
-	amount := price * float64(req.Shares)
-	commission := math.Max(5, amount*0.00025)
-	transfer := amount * 0.00001
-	stamp := 0.0
-	if req.Side == "sell" {
-		stamp = amount * 0.0005
-	}
-	fee := commission + transfer + stamp
-	frozenCash, _ := a.frozenOrderTotals()
-	cashAfter := a.acct.Cash - frozenCash
-	if req.Side == "buy" {
-		cashAfter -= amount + fee
-	} else {
-		cashAfter += amount - fee
-	}
-	weightBefore, weightAfter := 0.0, 0.0
-	equity := a.acct.Cash
-	for _, p := range a.acct.Positions {
-		v := float64(p.Shares) * p.AvgCost
-		if pq, exists := quotes[p.Code]; exists && pq.Price > 0 {
-			v = float64(p.Shares) * pq.Price
-		}
-		equity += v
-		if p.Code == req.Code {
-			weightBefore = v
-		}
-	}
-	if equity > 0 {
-		weightBefore /= equity
-		weightAfter = weightBefore
-		if req.Side == "buy" {
-			weightAfter = (weightBefore*equity + amount) / equity
-		} else {
-			weightAfter = math.Max(0, weightBefore*equity-amount) / equity
-		}
-	}
-	allowedShares, reason, err := a.l.CheckDecision(model.Decision{
-		Code: req.Code, Name: q.Name, Action: req.Side, Shares: req.Shares, Price: price,
-	})
-	allowed := err == nil && reason == "" && allowedShares > 0
-	if err != nil && reason == "" {
-		reason = err.Error()
-	}
-	if allowed && req.Side == "buy" && amount+fee > a.acct.Cash-frozenCash {
-		allowed = false
-		reason = fmt.Sprintf("可用资金不足（含挂单冻结 %.2f 元）", frozenCash)
-	}
-	if allowed && req.Side == "sell" {
-		_, frozenShares := a.frozenOrderTotals()
-		held := 0
-		for _, p := range a.acct.Positions {
-			if p.Code == req.Code {
-				held = p.Shares
-				break
-			}
-		}
-		if held-frozenShares[req.Code] < req.Shares {
-			allowed = false
-			reason = fmt.Sprintf("可用股份不足（含挂单冻结 %d 股）", frozenShares[req.Code])
-		}
-	}
-	writeJSON(w, map[string]any{
-		"ok": true, "allowed": allowed, "reason": reason, "adjusted_shares": allowedShares,
-		"code": req.Code, "name": q.Name, "side": req.Side, "shares": req.Shares,
-		"price": price, "amount": amount, "fee": fee, "cash_after": cashAfter,
-		"weight_before": weightBefore, "weight_after": weightAfter, "equity": equity,
-		"trading_open": a.tradingOpen(),
-	})
 }

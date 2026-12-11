@@ -2,6 +2,9 @@
 /data/
 /backups/
 /logs/
+/secrets/
+/artifacts/
+/cache/
 /.backup_v3.2.4/
 config.json
 *.log

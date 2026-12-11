@@ -70,26 +70,34 @@ func (d *DB) adminString(query string, args ...any) string {
 
 // AdminOpsDashboard 返回运营概览所需的游戏指标与健康告警。
 func (d *DB) AdminOpsDashboard(today string, now time.Time) map[string]any {
-	members := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member'`)
-	active := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='active'`)
+	members := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted'`)
+	active := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted' AND status='active'`)
 	disabled := members - active
-	cash := d.adminFloat(`SELECT COALESCE(SUM(cash),0) FROM accounts`)
-	posValue := d.adminFloat(`SELECT COALESCE(SUM(market_value),0) FROM positions`)
+	cash := d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id
+		WHERE u.role='member' AND u.status<>'deleted'`)
+	posValue := d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id
+		WHERE u.role='member' AND u.status<>'deleted'`)
 	equity := cash + posValue
-	todayTrades := d.adminCount(`SELECT COUNT(1) FROM trades WHERE substr(time,1,10)=?`, today)
-	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE date=?`, today)
-	pending := d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending'`)
-	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_runtime WHERE status IN ('armed','running')`)
-	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime WHERE status='paused'`)
+	todayTrades := d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today)
+	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
+	pending := d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending'`)
+	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`)
+	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
 	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_logs WHERE level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
 	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
 	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
 	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<=?`, today)
 	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
-	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts WHERE cash < 0`)
-	modeRows := d.adminRows(`SELECT COALESCE(l.mode,'manual') AS mode, COUNT(1) AS n
+	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND a.cash < 0`)
+	modeRows := d.adminRows(`SELECT COALESCE(l.mode,'advise') AS mode, COUNT(1) AS n
 		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id
-		WHERE u.role='member' GROUP BY COALESCE(l.mode,'manual') ORDER BY n DESC`)
+		WHERE u.role='member' AND u.status<>'deleted' GROUP BY COALESCE(l.mode,'advise') ORDER BY n DESC`)
 
 	alerts := make([]map[string]any, 0, 8)
 	if latestBar == "" {
@@ -148,6 +156,363 @@ func adminAlert(level, title, detail string) map[string]any {
 	return map[string]any{"level": level, "title": title, "detail": detail}
 }
 
+// AdminOpsOverview 返回运营驾驶舱的聚合数据。所有查询只读，按调用方传入的
+// 时间范围生成趋势；不在这里展开单用户明细，单用户由 user360 接口按需加载。
+func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.Time) map[string]any {
+	if rangeKey != "today" && rangeKey != "7d" && rangeKey != "30d" {
+		rangeKey = "7d"
+	}
+	if days != 1 && days != 7 && days != 30 {
+		days = 7
+	}
+	base, err := time.ParseInLocation("2006-01-02", today, now.Location())
+	if err != nil {
+		base = now
+		today = now.Format("2006-01-02")
+	}
+	startTime := base.AddDate(0, 0, -(days - 1))
+	start := startTime.Format("2006-01-02")
+	activeStart := base.AddDate(0, 0, -6).Format("2006-01-02")
+	active30Start := base.AddDate(0, 0, -29).Format("2006-01-02")
+
+	asInt := func(v any) int {
+		switch x := v.(type) {
+		case int:
+			return x
+		case int64:
+			return int(x)
+		case float64:
+			return int(x)
+		}
+		return 0
+	}
+	asFloat := func(v any) float64 {
+		switch x := v.(type) {
+		case float64:
+			return x
+		case int64:
+			return float64(x)
+		case int:
+			return float64(x)
+		}
+		return 0
+	}
+
+	// 会员与账户覆盖。账号状态不等于活跃，活跃单独按登录/成交/决策去重。
+	members := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted'`)
+	activeAccounts := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted' AND status='active'`)
+	disabled := members - activeAccounts
+	membersWithAccount := d.adminCount(`SELECT COUNT(DISTINCT a.user_id) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member' AND u.status<>'deleted'`)
+	zeroAssetMembers := d.adminCount(`SELECT COUNT(1) FROM users u LEFT JOIN accounts a ON a.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' AND (a.user_id IS NULL OR (COALESCE(a.cash,0)<=0 AND NOT EXISTS(
+			SELECT 1 FROM positions p WHERE p.user_id=u.id AND p.market_value>0)))`)
+	cash := d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member' AND u.status<>'deleted'`)
+	posValue := d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member' AND u.status<>'deleted'`)
+	equity := cash + posValue
+	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member' AND u.status<>'deleted' AND a.cash < 0`)
+
+	// 今日核心指标。
+	todayTrades := d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today)
+	todayAmount := d.adminFloat(`SELECT COALESCE(SUM(t.amount),0) FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today)
+	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
+	todayExecuted := d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted' AND x.date=? AND x.executed=1`, today)
+	loginToday := d.adminCount(`SELECT COUNT(DISTINCT e.user_id) FROM user_login_events e JOIN users u ON u.id=e.user_id WHERE u.role='member' AND u.status<>'deleted' AND e.success=1 AND substr(e.created_at,1,10)=?`, today)
+	pending := d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending'`)
+	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`)
+	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
+	openAlerts := d.adminCount(`SELECT COUNT(1) FROM admin_alerts WHERE status='open'`)
+	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_logs WHERE level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	jobFailed := d.adminCount(`SELECT COUNT(1) FROM admin_jobs WHERE status='failed' AND COALESCE(finished_at,created_at)>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	pendingOld := d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending' AND created_at<?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+
+	// 范围活跃：登录、成交、决策任一发生即算活跃；同一用户去重。
+	activeSQL := `SELECT COUNT(DISTINCT user_id) FROM (
+		SELECT substr(time,1,10) AS d,user_id FROM trades WHERE substr(time,1,10)>=? AND substr(time,1,10)<=?
+		UNION ALL
+		SELECT date AS d,user_id FROM decision_logs WHERE date>=? AND date<=?
+		UNION ALL
+		SELECT substr(created_at,1,10) AS d,user_id FROM user_login_events WHERE success=1 AND substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?
+	) WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted')`
+	activeToday := d.adminCount(activeSQL, today, today, today, today, today, today)
+	rangeActive := d.adminCount(activeSQL, start, today, start, today, start, today)
+
+	// 日趋势。资产类指标只对已有快照的日期返回值；无快照返回 null，由前端按已知点连线。
+	// 成交/决策/登录等计数类指标缺失日期为真实 0，仍返回 0。
+	equityRows := d.adminRows(`SELECT l.date AS date, COALESCE(SUM(l.total_assets),0) AS equity,
+		COALESCE(SUM(l.cash),0) AS cash, COALESCE(SUM(l.total_assets-l.cash),0) AS positions_value,
+		COUNT(DISTINCT l.user_id) AS snapshot_users
+		FROM ledger l JOIN users u ON u.id=l.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND l.date>=? AND l.date<=? GROUP BY l.date`, start, today)
+	tradeRows := d.adminRows(`SELECT substr(time,1,10) AS date, COUNT(1) AS trades, COALESCE(SUM(amount),0) AS amount
+		FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted'
+		AND substr(t.time,1,10)>=? AND substr(t.time,1,10)<=? GROUP BY substr(t.time,1,10)`, start, today)
+	decisionRows := d.adminRows(`SELECT date, COUNT(1) AS decisions,
+		SUM(CASE WHEN executed=1 THEN 1 ELSE 0 END) AS executed
+		FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted'
+		AND date>=? AND date<=? GROUP BY date`, start, today)
+	loginRows := d.adminRows(`SELECT substr(e.created_at,1,10) AS date, COUNT(DISTINCT e.user_id) AS login_users
+		FROM user_login_events e JOIN users u ON u.id=e.user_id WHERE u.role='member' AND u.status<>'deleted'
+		AND e.success=1 AND substr(e.created_at,1,10)>=? AND substr(e.created_at,1,10)<=?
+		GROUP BY substr(e.created_at,1,10)`, start, today)
+	activeRows := d.adminRows(`SELECT d AS date, COUNT(DISTINCT user_id) AS daily_active FROM (
+		SELECT substr(time,1,10) AS d,user_id FROM trades WHERE substr(time,1,10)>=? AND substr(time,1,10)<=?
+		UNION ALL
+		SELECT date AS d,user_id FROM decision_logs WHERE date>=? AND date<=?
+		UNION ALL
+		SELECT substr(created_at,1,10) AS d,user_id FROM user_login_events WHERE success=1
+			AND substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?
+	) WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted') GROUP BY d`, start, today, start, today, start, today)
+
+	equityMap := make(map[string]map[string]any, len(equityRows))
+	for _, r := range equityRows {
+		equityMap[fmt.Sprint(r["date"])] = r
+	}
+	tradeMap := make(map[string]map[string]any, len(tradeRows))
+	for _, r := range tradeRows {
+		tradeMap[fmt.Sprint(r["date"])] = r
+	}
+	decisionMap := make(map[string]map[string]any, len(decisionRows))
+	for _, r := range decisionRows {
+		decisionMap[fmt.Sprint(r["date"])] = r
+	}
+	loginMap := make(map[string]map[string]any, len(loginRows))
+	for _, r := range loginRows {
+		loginMap[fmt.Sprint(r["date"])] = r
+	}
+	activeMap := make(map[string]map[string]any, len(activeRows))
+	for _, r := range activeRows {
+		activeMap[fmt.Sprint(r["date"])] = r
+	}
+	trends := make([]map[string]any, 0, days)
+	for i := 0; i < days; i++ {
+		date := startTime.AddDate(0, 0, i).Format("2006-01-02")
+		e := equityMap[date]
+		t := tradeMap[date]
+		x := decisionMap[date]
+		l := loginMap[date]
+		a := activeMap[date]
+		var equity, cash, positionsValue any
+		if e != nil {
+			equity = asFloat(e["equity"])
+			cash = asFloat(e["cash"])
+			positionsValue = asFloat(e["positions_value"])
+		}
+		trends = append(trends, map[string]any{
+			"date":            date,
+			"equity":          equity,
+			"cash":            cash,
+			"positions_value": positionsValue,
+			"snapshot_users":  asInt(e["snapshot_users"]),
+			"trades":          asInt(t["trades"]),
+			"trade_amount":    asFloat(t["amount"]),
+			"decisions":       asInt(x["decisions"]),
+			"executed":        asInt(x["executed"]),
+			"login_users":     asInt(l["login_users"]),
+			"daily_active":    asInt(a["daily_active"]),
+		})
+	}
+
+	// 数据新鲜度。
+	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
+	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<=?`, today)
+	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
+	snapshotToday := d.adminCount(`SELECT COUNT(DISTINCT l.user_id) FROM ledger l JOIN users u ON u.id=l.user_id WHERE u.role='member' AND u.status<>'deleted' AND l.date=?`, today)
+	snapshotPct := 0.0
+	if members > 0 {
+		snapshotPct = float64(snapshotToday) / float64(members) * 100
+	}
+	sourceTotal := d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE category IN ('market','news','search') AND status='active'`)
+	sourceHealthy := d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE category IN ('market','news','search') AND status='active' AND health='ok'`)
+	sourceFailed := d.adminCount(`SELECT COUNT(1) FROM data_sources WHERE category IN ('market','news','search') AND status='active' AND health IN ('fail','failed','error')`)
+
+	// 分布与用户结构。
+	modeRows := d.adminRows(`SELECT COALESCE(l.mode,'advise') AS key, COUNT(1) AS n
+		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' GROUP BY COALESCE(l.mode,'advise') ORDER BY n DESC`)
+	riskRows := d.adminRows(`SELECT COALESCE(NULLIF(risk_level,''),'balanced') AS key, COUNT(1) AS n
+		FROM users WHERE role='member' AND status<>'deleted' GROUP BY COALESCE(NULLIF(risk_level,''),'balanced') ORDER BY n DESC`)
+	activityRows := d.adminRows(`SELECT CASE
+		WHEN last_login_at IS NULL OR last_login_at='' THEN 'never'
+		WHEN substr(last_login_at,1,10)>=? THEN 'active_7d'
+		WHEN substr(last_login_at,1,10)>=? THEN 'active_30d'
+		ELSE 'dormant_30d' END AS key, COUNT(1) AS n
+		FROM users WHERE role='member' AND status<>'deleted' GROUP BY key ORDER BY n DESC`, activeStart, active30Start)
+
+	// 7×24 活跃热力：登录、成交、决策三类事件合并，按周一为第一行。
+	heatRows := d.adminRows(`SELECT w,h,COUNT(1) AS n FROM (
+		SELECT CAST(strftime('%w',substr(e.created_at,1,19)) AS INTEGER) AS w,
+			CAST(strftime('%H',substr(e.created_at,1,19)) AS INTEGER) AS h
+		FROM user_login_events e JOIN users u ON u.id=e.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND e.success=1 AND substr(e.created_at,1,10)>=?
+		UNION ALL
+		SELECT CAST(strftime('%w',substr(t.time,1,19)) AS INTEGER) AS w,
+			CAST(strftime('%H',substr(t.time,1,19)) AS INTEGER) AS h
+		FROM trades t JOIN users u ON u.id=t.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)>=?
+		UNION ALL
+		SELECT CAST(strftime('%w',substr(x.created_at,1,19)) AS INTEGER) AS w,
+			CAST(strftime('%H',substr(x.created_at,1,19)) AS INTEGER) AS h
+		FROM decision_logs x JOIN users u ON u.id=x.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND substr(x.created_at,1,10)>=?
+	) GROUP BY w,h`, active30Start, active30Start, active30Start)
+	heatMap := make(map[string]int, len(heatRows))
+	for _, r := range heatRows {
+		heatMap[fmt.Sprintf("%d-%d", asInt(r["w"]), asInt(r["h"]))] = asInt(r["n"])
+	}
+	heatCells := make([]map[string]any, 0, 168)
+	heatMax, heatTotal := 0, 0
+	for day := 0; day < 7; day++ {
+		for hour := 0; hour < 24; hour++ {
+			w := (day + 1) % 7
+			n := heatMap[fmt.Sprintf("%d-%d", w, hour)]
+			if n > heatMax {
+				heatMax = n
+			}
+			heatTotal += n
+			heatCells = append(heatCells, map[string]any{"day": day, "hour": hour, "n": n})
+		}
+	}
+
+	// 排行：资产 Top 5，以及有 7 日账本数据的用户按盈亏升序取 Bottom 5。
+	topEquity := d.adminRows(`SELECT u.id,u.username,u.nickname,
+		COALESCE(a.cash,0)+COALESCE(pv.market_value,0) AS equity,
+		COALESCE(lp.week_profit,0) AS week_profit
+		FROM users u LEFT JOIN accounts a ON a.user_id=u.id
+		LEFT JOIN (SELECT user_id,SUM(market_value) AS market_value FROM positions GROUP BY user_id) pv ON pv.user_id=u.id
+		LEFT JOIN (SELECT user_id,SUM(day_profit) AS week_profit FROM ledger
+			WHERE date>=date('now','localtime','-6 days') GROUP BY user_id) lp ON lp.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' ORDER BY equity DESC,u.id LIMIT 5`)
+	bottomProfit := d.adminRows(`SELECT u.id,u.username,u.nickname,
+		COALESCE(a.cash,0)+COALESCE(pv.market_value,0) AS equity,
+		lp.week_profit AS week_profit
+		FROM users u LEFT JOIN accounts a ON a.user_id=u.id
+		LEFT JOIN (SELECT user_id,SUM(market_value) AS market_value FROM positions GROUP BY user_id) pv ON pv.user_id=u.id
+		LEFT JOIN (SELECT user_id,SUM(day_profit) AS week_profit FROM ledger
+			WHERE date>=date('now','localtime','-6 days') GROUP BY user_id) lp ON lp.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' AND lp.week_profit IS NOT NULL ORDER BY lp.week_profit ASC,u.id LIMIT 5`)
+	equityBands := d.adminRows(`SELECT CASE
+		WHEN COALESCE(a.cash,0)+COALESCE(p.market_value,0)<=0 THEN 'zero'
+		WHEN COALESCE(a.cash,0)+COALESCE(p.market_value,0)<100000 THEN 'under_10w'
+		WHEN COALESCE(a.cash,0)+COALESCE(p.market_value,0)<300000 THEN '10w_30w'
+		WHEN COALESCE(a.cash,0)+COALESCE(p.market_value,0)<600000 THEN '30w_60w'
+		ELSE 'over_60w' END AS key, COUNT(1) AS n
+		FROM users u LEFT JOIN accounts a ON a.user_id=u.id
+		LEFT JOIN (SELECT user_id,SUM(market_value) AS market_value FROM positions GROUP BY user_id) p ON p.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' GROUP BY key ORDER BY n DESC`)
+
+	// 异常队列。相同类别只产生一条，前端按 category 去重。
+	exceptions := make([]map[string]any, 0, 10)
+	addException := func(level, category, title, detail, target string) {
+		exceptions = append(exceptions, map[string]any{
+			"level": level, "category": category, "title": title,
+			"detail": detail, "target": target,
+		})
+	}
+	if latestBar == "" {
+		addException("danger", "market", "行情库为空", "daily_bars 尚无日线数据，请先执行行情同步", "market")
+	} else if latestDay != "" && latestBar < latestDay {
+		addException("danger", "market", "日线未覆盖最新交易日", fmt.Sprintf("最新交易日 %s，K线最新 %s", latestDay, latestBar), "market")
+	}
+	if missingBars > 0 {
+		addException("warn", "market_coverage", "行情覆盖不完整", fmt.Sprintf("%d 只股票缺少日线", missingBars), "market")
+	}
+	if negativeCash > 0 {
+		addException("danger", "fund", "存在负现金账户", fmt.Sprintf("%d 个会员账户 cash < 0，请核对结算", negativeCash), "trading")
+	}
+	if zeroAssetMembers > 0 {
+		addException("warn", "account_coverage", "存在未初始化账户", fmt.Sprintf("%d 个会员无账户或资产为 0", zeroAssetMembers), "users")
+	}
+	if sourceFailed > 0 {
+		addException("warn", "source", "数据来源异常", fmt.Sprintf("%d 个数据来源处于失败状态", sourceFailed), "sources")
+	} else if sourceTotal > 0 && sourceHealthy < sourceTotal {
+		addException("warn", "source_health", "数据来源健康覆盖不足", fmt.Sprintf("%d / %d 个启用来源健康", sourceHealthy, sourceTotal), "sources")
+	}
+	if pendingOld > 0 {
+		addException("warn", "orders", "存在超时挂单", fmt.Sprintf("%d 笔挂单超过 24 小时未成交", pendingOld), "trading")
+	}
+	if autoPaused > 0 {
+		addException("warn", "ai_runtime", "AI 自主任务暂停", fmt.Sprintf("%d 个账户处于 paused", autoPaused), "ai")
+	}
+	if errorLogs > 0 {
+		addException("warn", "runtime", "近 24 小时运行错误", fmt.Sprintf("%d 条 error 级系统日志", errorLogs), "audit")
+	}
+	if jobFailed > 0 {
+		addException("warn", "jobs", "近 24 小时任务失败", fmt.Sprintf("%d 个后台任务执行失败", jobFailed), "operations")
+	}
+	if now.Hour() > 15 || (now.Hour() == 15 && now.Minute() >= 5) {
+		if latestRank != today {
+			addException("warn", "rank_settlement", "今日榜单尚未结算", "已过 15:05，daily_rankings 没有今日记录", "rankings")
+		}
+		if members > 0 && snapshotToday < members {
+			addException("warn", "snapshot_coverage", "当日资产快照覆盖不足", fmt.Sprintf("%d / %d 个会员有当日快照", snapshotToday, members), "users")
+		}
+	}
+	if openAlerts > 0 {
+		addException("warn", "alerts", "存在未关闭告警", fmt.Sprintf("%d 条告警待处置", openAlerts), "alerts")
+	}
+	if len(exceptions) == 0 {
+		addException("ok", "system", "运行正常", "未发现数据、资金、AI 或告警异常", "system")
+	}
+
+	recentAudit := d.adminRows(`SELECT id,user_id,user,action,detail,created_at
+		FROM audit_logs ORDER BY id DESC LIMIT 8`)
+
+	rate := any(nil)
+	if todayDecisions > 0 {
+		rate = float64(todayExecuted) / float64(todayDecisions) * 100
+	}
+
+	return map[string]any{
+		"ok":   true,
+		"date": today, "range": rangeKey, "range_days": days,
+		"as_of": now.Format(time.RFC3339),
+		"kpis": map[string]any{
+			"members": members, "active_accounts": activeAccounts, "disabled": disabled,
+			"daily_active": activeToday, "range_active": rangeActive, "login_users_today": loginToday,
+			"equity": equity, "cash": cash, "positions_value": posValue,
+			"today_trades": todayTrades, "today_trade_amount": todayAmount,
+			"today_decisions": todayDecisions, "today_executed": todayExecuted, "execution_rate": rate,
+			"pending_orders": pending, "auto_running": autoRunning, "auto_paused": autoPaused,
+			"open_alerts": openAlerts, "error_logs_24h": errorLogs,
+		},
+		"trends": trends,
+		"funnel": map[string]any{
+			"decisions": todayDecisions, "executed": todayExecuted, "execution_rate": rate, "trades": todayTrades, "trade_amount": todayAmount,
+		},
+		"distributions": map[string]any{
+			"mode": modeRows, "risk": riskRows, "activity": activityRows, "equity_bands": equityBands,
+		},
+		"heatmap": map[string]any{
+			"days": []string{"周一", "周二", "周三", "周四", "周五", "周六", "周日"},
+			"hours": func() []int {
+				hs := make([]int, 0, 24)
+				for h := 0; h < 24; h++ {
+					hs = append(hs, h)
+				}
+				return hs
+			}(),
+			"cells": heatCells, "max": heatMax, "total": heatTotal, "range_days": 30,
+		},
+		"rankings": map[string]any{
+			"top_equity": topEquity, "bottom_profit": bottomProfit,
+		},
+		"freshness": map[string]any{
+			"latest_bar_date": latestBar, "latest_trade_day": latestDay, "latest_rank_date": latestRank,
+			"missing_bars": missingBars, "source_total": sourceTotal, "source_healthy": sourceHealthy,
+			"source_failed": sourceFailed, "snapshot_users_today": snapshotToday,
+			"job_failed_24h":        jobFailed,
+			"snapshot_coverage_pct": snapshotPct, "members_with_account": membersWithAccount,
+			"zero_asset_members": zeroAssetMembers, "pending_orders": pending,
+		},
+		"exceptions":   exceptions,
+		"recent_audit": recentAudit,
+	}
+}
+
 // AdminOpsMarket 返回行情数据裁判页所需的数据新鲜度、候选池与公司行为。
 func (d *DB) AdminOpsMarket() map[string]any {
 	codes, bars := d.CountDailyBars()
@@ -177,6 +542,25 @@ func (d *DB) AdminOpsMarket() map[string]any {
 	if len(issues) > 0 {
 		alerts = append(alerts, adminAlert("warn", "候选池K线覆盖不完整", fmt.Sprintf("%d 只标的缺少最新日线", len(issues))))
 	}
+	snapLatest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM market_snapshots`)
+	snapDays := d.adminCount(`SELECT COUNT(DISTINCT date) FROM market_snapshots`)
+	auditCodes := 0
+	auditRows := 0
+	if snapLatest != "" {
+		snapRows := d.adminCount(`SELECT COUNT(1) FROM market_snapshots WHERE date=?`, snapLatest)
+		auditCodes = d.adminCount(`SELECT COUNT(DISTINCT code) FROM source_audit WHERE date=?`, snapLatest)
+		auditRows = d.adminCount(`SELECT COUNT(1) FROM source_audit WHERE date=?`, snapLatest)
+		if snapLatest < latestDay {
+			alerts = append(alerts, adminAlert("warn", "收盘快照落后", "快照最新 "+snapLatest+"，交易日历 "+latestDay))
+		} else if snapRows < 4000 {
+			alerts = append(alerts, adminAlert("warn", "收盘快照不完整", fmt.Sprintf("%s 仅 %d 只", snapLatest, snapRows)))
+		}
+		if auditCodes > 0 {
+			alerts = append(alerts, adminAlert("warn", "跨源对账存在偏差", fmt.Sprintf("%s 有 %d 只收盘价偏离 Tushare 超 0.5%%", snapLatest, auditCodes)))
+		}
+	} else {
+		alerts = append(alerts, adminAlert("warn", "收盘快照为空", "尚未生成 market_snapshots，等待 15:30 定时任务或手动触发"))
+	}
 	if len(alerts) == 0 {
 		alerts = append(alerts, adminAlert("ok", "行情数据完整", "候选池与最新交易日覆盖正常"))
 	}
@@ -185,26 +569,33 @@ func (d *DB) AdminOpsMarket() map[string]any {
 		"calendar_days": d.CountCalendar(), "actions": d.CountCorporateActions(),
 		"sources": sources, "stocks": stocks, "issues": issues, "calendar": calendar,
 		"corporate_actions": actions, "alerts": alerts,
+		"snapshot_days": snapDays, "snapshot_latest": snapLatest,
+		"audit_codes": auditCodes, "audit_rows": auditRows,
 	}
 }
 
 // AdminOpsTrading 返回交易裁判页所需的成交、挂单、资金流水与持仓。
 func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
-	cash := d.adminFloat(`SELECT COALESCE(SUM(cash),0) FROM accounts`)
-	posValue := d.adminFloat(`SELECT COALESCE(SUM(market_value),0) FROM positions`)
+	cash := d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id
+		WHERE u.role='member' AND u.status<>'deleted'`)
+	posValue := d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id
+		WHERE u.role='member' AND u.status<>'deleted'`)
 	trades := d.adminRows(`SELECT t.id,t.user_id,COALESCE(u.username,'') AS username,COALESCE(u.nickname,'') AS nickname,
 		t.code,t.name,t.side,t.shares,t.price,t.amount,t.commission,t.stamp_tax,t.reason,t.time
-		FROM trades t LEFT JOIN users u ON u.id=t.user_id ORDER BY t.id DESC LIMIT 60`)
+		FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY t.id DESC LIMIT 60`)
 	orders := d.adminRows(`SELECT o.id,o.user_id,COALESCE(u.username,'') AS username,COALESCE(u.nickname,'') AS nickname,
 		o.code,o.name,o.side,o.shares,o.limit_price,o.reason,o.status,o.created_at,o.filled_at
-		FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 40`)
+		FROM pending_orders o JOIN users u ON u.id=o.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY o.id DESC LIMIT 40`)
 	flows := d.adminRows(`SELECT f.id,f.user_id,COALESCE(u.username,'') AS username,f.type,f.amount,f.balance,f.reason,f.created_at
-		FROM fund_flows f LEFT JOIN users u ON u.id=f.user_id ORDER BY f.id DESC LIMIT 40`)
+		FROM fund_flows f JOIN users u ON u.id=f.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY f.id DESC LIMIT 40`)
 	positions := d.adminRows(`SELECT p.user_id,COALESCE(u.username,'') AS username,p.code,p.name,p.shares,p.avg_cost,
 		p.current_price,p.market_value,p.profit,p.profit_pct
-		FROM positions p LEFT JOIN users u ON u.id=p.user_id ORDER BY p.market_value DESC LIMIT 40`)
-	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts WHERE cash < 0`)
-	oldPending := d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending' AND created_at<?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+		FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member' AND u.status<>'deleted'
+		ORDER BY p.market_value DESC LIMIT 40`)
+	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND a.cash < 0`)
+	oldPending := d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending' AND o.created_at<?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
 	alerts := make([]map[string]any, 0, 4)
 	if negativeCash > 0 {
 		alerts = append(alerts, adminAlert("danger", "负现金账户", fmt.Sprintf("%d 个账户需要核对", negativeCash)))
@@ -217,38 +608,42 @@ func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
 	}
 	return map[string]any{
 		"date": today, "cash": cash, "positions_value": posValue, "equity": cash + posValue,
-		"today_trades":   d.adminCount(`SELECT COUNT(1) FROM trades WHERE substr(time,1,10)=?`, today),
-		"pending_orders": d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending'`),
-		"trades":         trades, "orders": orders, "flows": flows, "positions": positions, "alerts": alerts,
+		"today_trades": d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id
+			WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today),
+		"pending_orders": d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
+			WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending'`),
+		"trades": trades, "orders": orders, "flows": flows, "positions": positions, "alerts": alerts,
 	}
 }
 
 // AdminOpsAI 返回 AI 决策裁判页所需的模式、运行锁、决策与调用轨迹。
 func (d *DB) AdminOpsAI(today string) map[string]any {
-	modeRows := d.adminRows(`SELECT COALESCE(l.mode,'manual') AS mode, COUNT(1) AS n
+	modeRows := d.adminRows(`SELECT COALESCE(l.mode,'advise') AS mode, COUNT(1) AS n
 		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id
-		WHERE u.role='member' GROUP BY COALESCE(l.mode,'manual') ORDER BY n DESC`)
-	runtime := d.adminRows(`SELECT u.id,u.username,u.nickname,COALESCE(l.mode,'manual') AS mode,
+		WHERE u.role='member' AND u.status<>'deleted' GROUP BY COALESCE(l.mode,'advise') ORDER BY n DESC`)
+	runtime := d.adminRows(`SELECT u.id,u.username,u.nickname,COALESCE(l.mode,'advise') AS mode,
 		COALESCE(l.enabled,0) AS enabled,CASE WHEN COALESCE(l.api_key_enc,'')<>'' THEN 1 ELSE 0 END AS has_key,
 		COALESCE(l.provider,'') AS provider,COALESCE(l.model_deep,'') AS model_deep,
 		COALESCE(r.status,'disarmed') AS status,COALESCE(r.paused_reason,'') AS paused_reason,
 		r.last_run_at,r.next_run_at
 		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id LEFT JOIN auto_runtime r ON r.user_id=u.id
-		WHERE u.role='member' ORDER BY u.id`)
+		WHERE u.role='member' AND u.status<>'deleted' ORDER BY u.id`)
 	runs := d.adminRows(`SELECT r.id,r.user_id,COALESCE(u.username,'') AS username,r.trigger,r.status,r.market_state,
 		r.summary,r.error,r.started_at,r.finished_at
-		FROM auto_runs r LEFT JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 40`)
+		FROM auto_runs r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY r.id DESC LIMIT 40`)
 	decisions := d.adminRows(`SELECT d.id,d.user_id,COALESCE(u.username,'') AS username,d.date,d.code,d.name,d.action,
 		d.shares,d.price,d.score,d.mode,d.executed,d.player_override,d.status,d.reason,d.created_at
-		FROM decision_logs d LEFT JOIN users u ON u.id=d.user_id ORDER BY d.id DESC LIMIT 60`)
+		FROM decision_logs d JOIN users u ON u.id=d.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY d.id DESC LIMIT 60`)
 	traces := d.adminRows(`SELECT t.id,t.user_id,COALESCE(u.username,'') AS username,t.date,t.model,t.mode,t.rounds,
 		t.prompt_chars,t.out_tokens,t.cost_usd,t.latency_ms,t.fallback,t.summary,t.created_at
-		FROM ai_traces t LEFT JOIN users u ON u.id=t.user_id ORDER BY t.id DESC LIMIT 40`)
+		FROM ai_traces t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY t.id DESC LIMIT 40`)
 	alerts := make([]map[string]any, 0, 4)
-	if paused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime WHERE status='paused'`); paused > 0 {
+	if paused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`); paused > 0 {
 		alerts = append(alerts, adminAlert("warn", "AI 自主任务暂停", fmt.Sprintf("%d 个账户处于 paused", paused)))
 	}
-	if fallback := d.adminCount(`SELECT COUNT(1) FROM ai_traces WHERE date=? AND fallback<>''`, today); fallback > 0 {
+	if fallback := d.adminCount(`SELECT COUNT(1) FROM ai_traces t JOIN users u ON u.id=t.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND t.date=? AND t.fallback<>''`, today); fallback > 0 {
 		alerts = append(alerts, adminAlert("warn", "LLM 降级", fmt.Sprintf("今日 %d 次调用发生降级", fallback)))
 	}
 	if len(alerts) == 0 {
@@ -256,11 +651,11 @@ func (d *DB) AdminOpsAI(today string) map[string]any {
 	}
 	return map[string]any{
 		"date": today, "mode_distribution": modeRows,
-		"ai_enabled":      d.adminCount(`SELECT COUNT(1) FROM user_llm WHERE enabled=1 AND api_key_enc<>''`),
-		"auto_running":    d.adminCount(`SELECT COUNT(1) FROM auto_runtime WHERE status IN ('armed','running')`),
-		"auto_paused":     d.adminCount(`SELECT COUNT(1) FROM auto_runtime WHERE status='paused'`),
-		"today_decisions": d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE date=?`, today),
-		"today_fallbacks": d.adminCount(`SELECT COUNT(1) FROM ai_traces WHERE date=? AND fallback<>''`, today),
+		"ai_enabled":      d.adminCount(`SELECT COUNT(1) FROM user_llm l JOIN users u ON u.id=l.user_id WHERE u.role='member' AND u.status<>'deleted' AND l.enabled=1 AND l.api_key_enc<>''`),
+		"auto_running":    d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`),
+		"auto_paused":     d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`),
+		"today_decisions": d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted' AND x.date=?`, today),
+		"today_fallbacks": d.adminCount(`SELECT COUNT(1) FROM ai_traces t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND t.date=? AND t.fallback<>''`, today),
 		"runtime":         runtime, "runs": runs, "decisions": decisions, "traces": traces, "alerts": alerts,
 	}
 }
@@ -269,10 +664,10 @@ func (d *DB) AdminOpsAI(today string) map[string]any {
 func (d *DB) AdminOpsRankings() map[string]any {
 	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
 	rows := d.adminRows(`SELECT r.date,r.user_id,COALESCE(u.username,'') AS username,COALESCE(u.nickname,'') AS nickname,
-		r.equity,r.prev_equity,r.net_flow,r.day_pnl,r.day_return,r.trades_count,r.rank,r.abnormal
+		COALESCE(u.status,'') AS status,r.equity,r.prev_equity,r.net_flow,r.day_pnl,r.day_return,r.trades_count,r.rank,r.abnormal
 		FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
 		WHERE r.date=? ORDER BY r.rank LIMIT 100`, latest)
-	abnormal := d.adminRows(`SELECT r.date,r.user_id,COALESCE(u.username,'') AS username,u.nickname,r.rank,r.day_return,r.net_flow,r.abnormal
+	abnormal := d.adminRows(`SELECT r.date,r.user_id,COALESCE(u.username,'') AS username,u.nickname,COALESCE(u.status,'') AS status,r.rank,r.day_return,r.net_flow,r.abnormal
 		FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
 		WHERE r.date=? AND r.abnormal=1 ORDER BY r.rank`, latest)
 	dates := d.adminRows(`SELECT date,COUNT(1) AS participants,COALESCE(SUM(abnormal),0) AS abnormal

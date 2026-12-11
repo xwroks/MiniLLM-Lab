@@ -85,16 +85,21 @@ func (d *DB) AdminUserListV46(q, status, mode, risk, sortBy, order string, page,
 	page, size = normPage(page, size)
 	where := []string{"u.role='member'"}
 	args := []any{}
+	if status == "deleted" {
+		where = append(where, "u.status='deleted'")
+	} else {
+		where = append(where, "u.status<>'deleted'")
+		if status != "" && status != "all" {
+			where = append(where, "u.status=?")
+			args = append(args, status)
+		}
+	}
 	if q = strings.TrimSpace(q); q != "" {
 		where = append(where, "(u.username LIKE ? OR u.nickname LIKE ? OR CAST(u.id AS TEXT)=?)")
 		args = append(args, likeArg(q), likeArg(q), q)
 	}
-	if status != "" && status != "all" {
-		where = append(where, "u.status=?")
-		args = append(args, status)
-	}
 	if mode != "" && mode != "all" {
-		where = append(where, "COALESCE(l.mode,'manual')=?")
+		where = append(where, "COALESCE(l.mode,'advise')=?")
 		args = append(args, mode)
 	}
 	if risk != "" && risk != "all" {
@@ -122,24 +127,28 @@ func (d *DB) AdminUserListV46(q, status, mode, risk, sortBy, order string, page,
 	}
 	base := ` FROM users u
 		LEFT JOIN accounts a ON a.user_id=u.id
-		LEFT JOIN user_llm l ON l.user_id=u.id` + whereSQL
+		LEFT JOIN user_llm l ON l.user_id=u.id
+		LEFT JOIN (SELECT user_id,SUM(day_profit) AS week_profit FROM ledger
+			WHERE date>=date('now','localtime','-6 days') GROUP BY user_id) lp ON lp.user_id=u.id` + whereSQL
 	total := d.adminCount(`SELECT COUNT(1)`+base, args...)
 	query := `SELECT u.id,u.username,u.nickname,u.avatar,u.status,u.risk_level,u.created_at,u.last_login_at,
 		COALESCE(a.cash,0) AS cash,
 		COALESCE(a.cash,0)+COALESCE((SELECT SUM(p.market_value) FROM positions p WHERE p.user_id=u.id),0) AS equity,
 		(SELECT COUNT(1) FROM positions p WHERE p.user_id=u.id) AS positions,
-		COALESCE(l.mode,'manual') AS mode, COALESCE(l.enabled,0) AS llm_enabled,
+		COALESCE(l.mode,'advise') AS mode, COALESCE(l.enabled,0) AS llm_enabled,
 		(SELECT COUNT(1) FROM pending_orders o WHERE o.user_id=u.id AND o.status='pending') AS pending_orders,
 		(SELECT COUNT(1) FROM decision_logs x WHERE x.user_id=u.id AND x.date=date('now','localtime')) AS today_decisions,
-		(SELECT COUNT(1) FROM trades t WHERE t.user_id=u.id AND substr(t.time,1,10)=date('now','localtime')) AS today_trades
+		(SELECT COUNT(1) FROM trades t WHERE t.user_id=u.id AND substr(t.time,1,10)=date('now','localtime')) AS today_trades,
+		lp.week_profit
 		` + base + ` ORDER BY ` + orderSQL + ` LIMIT ? OFFSET ?`
 	rows := d.adminRows(query, append(args, size, (page-1)*size)...)
 	summary := map[string]any{
-		"members":  d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member'`),
+		"members":  d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted'`),
 		"active":   d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='active'`),
 		"disabled": d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='disabled'`),
-		"equity": d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member'`) +
-			d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member'`),
+		"deleted":  d.CountDeletedMembers(),
+		"equity": d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member' AND u.status<>'deleted'`) +
+			d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member' AND u.status<>'deleted'`),
 	}
 	return map[string]any{"items": rows, "total": total, "page": page, "size": size, "summary": summary}
 }
@@ -147,13 +156,14 @@ func (d *DB) AdminUserListV46(q, status, mode, risk, sortBy, order string, page,
 // AdminUser360 单用户全量视图：资料、资产、持仓、挂单、流水、账本、交易、决策、轨迹、任务、审计。
 func (d *DB) AdminUser360(uid int64) map[string]any {
 	user := firstMap(d.adminRows(`SELECT u.id,u.username,u.nickname,u.avatar,u.role,u.status,u.risk_level,
-		u.created_at,u.last_login_at,COALESCE(l.mode,'manual') AS mode,COALESCE(l.enabled,0) AS llm_enabled,
+		u.created_at,u.last_login_at,COALESCE(l.mode,'advise') AS mode,COALESCE(l.enabled,0) AS llm_enabled,
 		COALESCE(l.provider,'') AS provider,COALESCE(l.model_deep,'') AS model_deep,
 		COALESCE(l.daily_budget,0) AS daily_budget
 		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id WHERE u.id=?`, uid))
 	account := firstMap(d.adminRows(`SELECT a.user_id,a.cash,a.total_cost,a.invested_capital,a.initial_capital,
 		COALESCE(a.cash,0)+COALESCE((SELECT SUM(p.market_value) FROM positions p WHERE p.user_id=a.user_id),0) AS total_assets,
-		(SELECT COUNT(1) FROM positions p WHERE p.user_id=a.user_id) AS position_count
+		(SELECT COUNT(1) FROM positions p WHERE p.user_id=a.user_id) AS position_count,
+		(SELECT SUM(l.day_profit) FROM ledger l WHERE l.user_id=a.user_id AND l.date>=date('now','localtime','-6 days')) AS week_profit
 		FROM accounts a WHERE a.user_id=?`, uid))
 	return map[string]any{
 		"user": user, "account": account,
@@ -175,6 +185,7 @@ func (d *DB) AdminUser360(uid int64) map[string]any {
 		"audit": d.adminRows(`SELECT id,user,action,resource,severity,result,target_user_id,detail,created_at FROM audit_logs
 			WHERE user_id=? OR target_user_id=? ORDER BY id DESC LIMIT 60`, uid, uid),
 		"watchlist": d.adminRows(`SELECT code,created_at FROM user_watchlist WHERE user_id=? ORDER BY code`, uid),
+		"deletion":  d.UserDeletionInfo(uid),
 	}
 }
 
@@ -183,6 +194,35 @@ func firstMap(rows []map[string]any) map[string]any {
 		return map[string]any{}
 	}
 	return rows[0]
+}
+
+// AdminUser360Compact 是概览抽屉使用的轻量单用户视图：只返回账户摘要、
+// 最近持仓/成交/决策/登录/备注，不加载完整流水与轨迹，完整明细仍走 AdminUser360。
+func (d *DB) AdminUser360Compact(uid int64) map[string]any {
+	user := firstMap(d.adminRows(`SELECT u.id,u.username,u.nickname,u.avatar,u.role,u.status,u.risk_level,
+		u.created_at,u.last_login_at,COALESCE(l.mode,'advise') AS mode,COALESCE(l.enabled,0) AS llm_enabled,
+		COALESCE(r.status,'disarmed') AS auto_status,COALESCE(r.paused_reason,'') AS paused_reason,
+		COALESCE(r.last_run_at,'') AS last_run_at
+		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id
+		LEFT JOIN auto_runtime r ON r.user_id=u.id WHERE u.id=?`, uid))
+	account := firstMap(d.adminRows(`SELECT a.user_id,a.cash,a.total_cost,a.invested_capital,a.initial_capital,
+		COALESCE(a.cash,0)+COALESCE((SELECT SUM(p.market_value) FROM positions p WHERE p.user_id=a.user_id),0) AS total_assets,
+		(SELECT COUNT(1) FROM positions p WHERE p.user_id=a.user_id) AS position_count,
+		(SELECT SUM(l.day_profit) FROM ledger l WHERE l.user_id=a.user_id AND l.date>=date('now','localtime','-6 days')) AS week_profit
+		FROM accounts a WHERE a.user_id=?`, uid))
+	return map[string]any{
+		"user": user, "account": account,
+		"positions": d.adminRows(`SELECT code,name,shares,avg_cost,current_price,market_value,profit,profit_pct,stop_loss_triggered
+			FROM positions WHERE user_id=? ORDER BY market_value DESC LIMIT 8`, uid),
+		"equity_series": d.adminRows(`SELECT date,total_assets FROM ledger WHERE user_id=?
+			AND date>=date('now','localtime','-6 days') ORDER BY date`, uid),
+		"trades": d.adminRows(`SELECT id,code,name,side,shares,price,amount,source,time
+			FROM trades WHERE user_id=? ORDER BY id DESC LIMIT 6`, uid),
+		"decisions": d.adminRows(`SELECT id,date,code,name,action,shares,price,mode,status,executed,created_at
+			FROM decision_logs WHERE user_id=? ORDER BY id DESC LIMIT 6`, uid),
+		"logins": d.adminRows(`SELECT success,ip,reason,created_at FROM user_login_events WHERE user_id=? ORDER BY id DESC LIMIT 5`, uid),
+		"notes":  d.adminRows(`SELECT id,kind,content,created_by,created_at FROM admin_user_notes WHERE user_id=? ORDER BY id DESC LIMIT 5`, uid),
+	}
 }
 
 // AdminMarketQuality 市场数据质量：核心池覆盖率、最新交易日缺失、异常与公司行为。
@@ -879,7 +919,7 @@ func (d *DB) AdminTradeDetail(id int64) map[string]any {
 func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[string]any {
 	page, size = normPage(page, size)
 	q := strings.TrimSpace(filters["q"])
-	where := []string{"1=1"}
+	where := []string{"u.status<>'deleted'"}
 	args := []any{}
 	if q != "" {
 		where = append(where, "(t.code LIKE ? OR t.name LIKE ? OR u.username LIKE ? OR t.reason LIKE ?)")
@@ -906,27 +946,24 @@ func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[str
 	orders := d.adminRows(`SELECT o.id,o.user_id,u.username,o.code,o.name,o.side,o.shares,o.limit_price,o.status,
 		COALESCE(o.frozen_cash,0) AS frozen_cash,COALESCE(o.frozen_shares,0) AS frozen_shares,
 		COALESCE(o.source,'') AS source,o.created_at,o.filled_at
-		FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 120`)
+		FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id
+		WHERE u.status<>'deleted' ORDER BY o.id DESC LIMIT 120`)
 	flows := d.adminRows(`SELECT f.id,f.user_id,u.username,f.type,f.amount,f.balance,f.reason,f.created_at
-		FROM fund_flows f LEFT JOIN users u ON u.id=f.user_id ORDER BY f.id DESC LIMIT 120`)
+		FROM fund_flows f LEFT JOIN users u ON u.id=f.user_id
+		WHERE u.status<>'deleted' ORDER BY f.id DESC LIMIT 120`)
 	issues := map[string]any{
-		"negative_cash":    d.adminCount(`SELECT COUNT(1) FROM accounts WHERE cash<0`),
-		"failed_orders":    d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='failed'`),
-		"unlinked_trades":  d.adminCount(`SELECT COUNT(1) FROM trades WHERE COALESCE(order_id,0)=0 AND COALESCE(decision_id,0)=0 AND COALESCE(source,'')=''`),
-		"frozen_over_cash": d.adminCount(`SELECT COUNT(1) FROM (SELECT user_id,SUM(frozen_cash) fc FROM pending_orders WHERE status='pending' GROUP BY user_id) x JOIN accounts a ON a.user_id=x.user_id WHERE x.fc>a.cash`),
-		"oversell_pending": d.adminCount(`SELECT COUNT(1) FROM (SELECT user_id,code,SUM(frozen_shares) fs FROM pending_orders WHERE status='pending' AND side='sell' GROUP BY user_id,code) x LEFT JOIN positions p ON p.user_id=x.user_id AND p.code=x.code WHERE x.fs>COALESCE(p.shares,0)`),
-		"amount_mismatch":  d.adminCount(`SELECT COUNT(1) FROM trades WHERE abs(amount-shares*price)>0.05`),
+		"negative_cash":   d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id WHERE a.cash<0 AND u.status<>'deleted'`),
+		"unlinked_trades": d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE COALESCE(t.order_id,0)=0 AND COALESCE(t.decision_id,0)=0 AND COALESCE(t.source,'')='' AND u.status<>'deleted'`),
+		"amount_mismatch": d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE abs(t.amount-t.shares*t.price)>0.05 AND u.status<>'deleted'`),
 	}
 	maxWeight := d.adminFloat(`SELECT COALESCE(MAX(p.market_value/NULLIF(COALESCE(a.cash,0)+
 		(SELECT COALESCE(SUM(p2.market_value),0) FROM positions p2 WHERE p2.user_id=p.user_id),0)),0)
 		FROM positions p JOIN accounts a ON a.user_id=p.user_id JOIN users u ON u.id=p.user_id
-		WHERE u.role='member'`)
+		WHERE u.role='member' AND u.status<>'deleted'`)
 	return map[string]any{
 		"summary": map[string]any{
-			"today_trades":            d.adminCount(`SELECT COUNT(1) FROM trades WHERE substr(time,1,10)=date('now','localtime')`),
-			"today_turnover":          d.adminFloat(`SELECT COALESCE(SUM(amount),0) FROM trades WHERE substr(time,1,10)=date('now','localtime')`),
-			"pending":                 d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending'`),
-			"frozen_cash":             d.adminFloat(`SELECT COALESCE(SUM(frozen_cash),0) FROM pending_orders WHERE status='pending'`),
+			"today_trades":            d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE substr(t.time,1,10)=date('now','localtime') AND u.status<>'deleted'`),
+			"today_turnover":          d.adminFloat(`SELECT COALESCE(SUM(t.amount),0) FROM trades t JOIN users u ON u.id=t.user_id WHERE substr(t.time,1,10)=date('now','localtime') AND u.status<>'deleted'`),
 			"max_position_weight_pct": maxWeight * 100,
 			"issues":                  issues,
 		},
@@ -936,22 +973,14 @@ func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[str
 			ROUND(p.market_value/NULLIF(COALESCE(a.cash,0)+
 			(SELECT COALESCE(SUM(p2.market_value),0) FROM positions p2 WHERE p2.user_id=p.user_id),0)*100,2) AS weight_pct
 			FROM positions p JOIN users u ON u.id=p.user_id JOIN accounts a ON a.user_id=p.user_id
-			WHERE u.role='member'
+			WHERE u.role='member' AND u.status<>'deleted'
 			ORDER BY weight_pct DESC LIMIT 30`),
 		"issues": d.adminRows(`SELECT 'negative_cash' AS type, u.username AS subject, printf('%.2f',a.cash) AS detail
-			FROM accounts a JOIN users u ON u.id=a.user_id WHERE a.cash<0
-			UNION ALL SELECT 'amount_mismatch', u.username, t.code||' #'||t.id FROM trades t JOIN users u ON u.id=t.user_id WHERE abs(t.amount-t.shares*t.price)>0.05
-			UNION ALL SELECT 'failed_orders', u.username, o.code||' #'||o.id FROM pending_orders o JOIN users u ON u.id=o.user_id WHERE o.status='failed'
-			UNION ALL SELECT 'frozen_over_cash', u.username, printf('冻结 %.2f > 现金 %.2f',x.fc,a.cash)
-				FROM (SELECT user_id,SUM(frozen_cash) fc FROM pending_orders WHERE status='pending' GROUP BY user_id) x
-				JOIN accounts a ON a.user_id=x.user_id JOIN users u ON u.id=x.user_id WHERE x.fc>a.cash
-			UNION ALL SELECT 'oversell_pending', u.username, x.code||' 冻结 '||x.fs||' > 持仓 '||COALESCE(p.shares,0)
-				FROM (SELECT user_id,code,SUM(frozen_shares) fs FROM pending_orders WHERE status='pending' AND side='sell' GROUP BY user_id,code) x
-				LEFT JOIN positions p ON p.user_id=x.user_id AND p.code=x.code JOIN users u ON u.id=x.user_id
-				WHERE x.fs>COALESCE(p.shares,0)
+			FROM accounts a JOIN users u ON u.id=a.user_id WHERE a.cash<0 AND u.status<>'deleted'
+			UNION ALL SELECT 'amount_mismatch', u.username, t.code||' #'||t.id FROM trades t JOIN users u ON u.id=t.user_id WHERE abs(t.amount-t.shares*t.price)>0.05 AND u.status<>'deleted'
 			UNION ALL SELECT 'unlinked_trades', u.username, t.code||' #'||t.id
 				FROM trades t JOIN users u ON u.id=t.user_id
-				WHERE COALESCE(t.order_id,0)=0 AND COALESCE(t.decision_id,0)=0 AND COALESCE(t.source,'')='' LIMIT 50`),
+				WHERE COALESCE(t.order_id,0)=0 AND COALESCE(t.decision_id,0)=0 AND COALESCE(t.source,'')='' AND u.status<>'deleted' LIMIT 50`),
 	}
 }
 
@@ -975,7 +1004,7 @@ func (d *DB) AdminAIQuality() map[string]any {
 				return float64(d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE executed=1`)) / float64(total) * 100
 			}(),
 		},
-		"modes": d.adminRows(`SELECT COALESCE(l.mode,'manual') AS mode,COUNT(1) AS n FROM users u LEFT JOIN user_llm l ON l.user_id=u.id WHERE u.role='member' GROUP BY COALESCE(l.mode,'manual')`),
+		"modes": d.adminRows(`SELECT COALESCE(l.mode,'advise') AS mode,COUNT(1) AS n FROM users u LEFT JOIN user_llm l ON l.user_id=u.id WHERE u.role='member' GROUP BY COALESCE(l.mode,'advise')`),
 		"runs": d.adminRows(`SELECT r.id,r.user_id,u.username,r.status,r.trigger,r.started_at,r.finished_at,COALESCE(r.summary,'') AS message
 			FROM auto_runs r LEFT JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 100`),
 		"decisions": d.adminRows(`SELECT d.id,d.user_id,u.username,d.date,d.code,d.name,d.action,d.shares,d.price,d.score,
@@ -1310,33 +1339,4 @@ func (d *DB) AdminAdjustCash(uid int64, amount float64, reason, by string) error
 		return err
 	}
 	return tx.Commit()
-}
-
-// AdminCancelOrder 管理端撤单并释放冻结。
-func (d *DB) AdminCancelOrder(id int64, by string) error {
-	res, err := d.db.Exec(`UPDATE pending_orders SET status='cancelled',frozen_cash=0,frozen_shares=0,reason=reason||'；管理员撤单:'||?
-		WHERE id=? AND status='pending'`, by, id)
-	if err != nil {
-		return err
-	}
-	n, _ := res.RowsAffected()
-	if n == 0 {
-		return fmt.Errorf("挂单不存在或已非待成交")
-	}
-	return nil
-}
-
-// AdminCancelStaleOrders 撤销超过 N 分钟的待成交挂单。
-func (d *DB) AdminCancelStaleOrders(minutes int, by string) int64 {
-	if minutes < 1 {
-		minutes = 30
-	}
-	cut := time.Now().Add(-time.Duration(minutes) * time.Minute).Format(time.RFC3339)
-	res, err := d.db.Exec(`UPDATE pending_orders SET status='cancelled',frozen_cash=0,frozen_shares=0,
-		reason=reason||'；超时撤单:'||? WHERE status='pending' AND created_at<?`, by, cut)
-	if err != nil {
-		return 0
-	}
-	n, _ := res.RowsAffected()
-	return n
 }

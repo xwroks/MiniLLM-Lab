@@ -82,10 +82,12 @@ go build -ldflags "-s -w" -o bin\web2_v4.5.0.exe .\cmd\web
 
 ## 6. 数据与备份
 
-- 数据库：`data/aiguling.db`（WAL 模式，另有 `-wal/-shm`）
-- 令牌密钥：`data/token.key`（删除会导致所有登录态失效）
-- 用户 API Key 加密密钥：`data/secret.key`
-- 备份：停止服务后复制整个 `data` 目录；或运行中执行 `sqlite3 aiguling.db ".backup backup.db"`
+- 数据库：`data/aiguling.db`（WAL 模式，另有 `-wal/-shm`）；`data/` 只存数据库文件
+- 令牌密钥：`secrets/token.key`（删除会导致所有登录态失效）
+- 用户 API Key 加密密钥：`secrets/secret.key`
+- 管理员初始口令：`secrets/INITIAL_ADMIN_PASSWORD.txt`
+- 运行日志：`logs/web_<版本>.err.log`
+- 备份：`backups/`（管理端生成的 zip）、`backups/manual/`（升级前手工备份）、`backups/legacy/`（历史库）
 
 从 v2 升级：首次启动自动把旧表重命名为 `*_v2` 并迁移到多租户 schema，旧数据归管理员（user_id=1），迁移后原表删除；升级前请先备份 `data`。
 
@@ -110,7 +112,7 @@ Invoke-RestMethod -Method Post -WebSession $s http://localhost:8900/api/admin/sy
 
 ## 8. 常见问题
 
-- **页面能开但数据为空**：检查 `data/web.err.log`；行情源被限流时等待 1–2 分钟或手动触发 `/api/admin/sync`。
-- **登录态重启后失效**：确认 `data/token.key` 存在且未被删除。
+- **页面能开但数据为空**：检查 `logs/web_<版本>.err.log`；行情源被限流时等待 1–2 分钟或手动触发 `/api/admin/sync`。
+- **登录态重启后失效**：确认 `secrets/token.key` 存在且未被删除。
 - **端口占用**：`netstat -ano | findstr ":8800 :8900"`，先运行 `scripts\stop.bat`；或改 `AIGULING_PORT` / `AIGULING_ADMIN_PORT`。
-- **杀软拦截**：将 `bin\web2_v4.5.0.exe` 加入信任；不要使用加壳版本。
+- **杀软拦截**：将 `bin\web2_v5.2.0.exe` 加入信任；不要使用加壳版本。

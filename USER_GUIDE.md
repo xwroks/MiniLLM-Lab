@@ -28,9 +28,9 @@ scripts\start.bat
 
 管理端左侧导航固定为 9 个模块：运营概览、用户管理、市场数据、交易与资金、AI 决策、榜单与公平、结算与同步、审计中心、系统与配置。
 
-- **运营概览**：会员与总资产、交易日历、公司行为、今日成交/AI 决策、运行告警、AI 三模式分布。
+- **运营概览**：会员与总资产、交易日历、公司行为、今日成交/AI 决策、运行告警、AI 模式分布。
 - **市场数据**：候选池覆盖、K 线总数与最新日期、行情源、交易日历、公司行为、数据质量标记。
-- **交易与资金**：会员现金/持仓市值、最近成交、挂单队列、资金流水、持仓集中度、交易资金告警。
+- **交易与资金**：会员现金/持仓市值、最近成交、历史挂单（只读）、资金流水、持仓集中度、交易资金告警。
 - **AI 决策**：已启用 AI、自主运行锁、今日决策/降级、模式分布、运行锁状态、自主运行记录、决策日志、模型调用轨迹。
 - **榜单与公平**：最新结算日、参与人数、最高日收益、异常收益标记、历史结算日。
 - **审计中心**：按操作人/详情搜索，按动作筛选，分页查看全部管理操作。
@@ -158,9 +158,11 @@ scripts\start.bat
 | ai.buy_score | 3.0 | 买入评分线 |
 | ai.sell_score | 1.0 | 卖出评分线 |
 | ai.stop_loss_pct | -0.05 | 止损比例 |
-| auto_execute.enabled | false | 盘中自动执行开关 |
-| auto_execute.interval_minutes | 30 | 盘中执行间隔（分钟） |
+| auto_execute.enabled | true | 盘中自动执行开关 |
+| auto_execute.interval_minutes | 15 | 盘中执行间隔（分钟） |
 | auto_execute.trading_days_only | true | 仅交易日运行 |
+| game.max_users | 100 | 注册用户上限（0=不限） |
+| rank.min_equity_for_rank | 10000 | 上榜最低资产（元，0=不限） |
 | notify.enabled | false | 简报推送开关 |
 
 ### LLM 配置
@@ -172,6 +174,7 @@ scripts\start.bat
 | llm.api_key | API密钥 |
 | llm.model_deep | 决策模型（强模型） |
 | llm.model_light | 简报模型（轻模型，留空复用deep） |
+| llm.daily_budget_usd | 每日模型预算 5 美元（0=不限额） |
 | llm.evolve_enabled | 启用每日自动进化 |
 | llm.evolve_time | 进化触发时刻（默认15:05） |
 

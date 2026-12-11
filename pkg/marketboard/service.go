@@ -23,6 +23,7 @@ const (
 	indexTTL           = 14 * time.Second
 	snapshotFetchLimit = 45 * time.Second
 	expectedUniverse   = 5935
+	hotRankMax         = 400
 )
 
 type rankCache struct {
@@ -73,7 +74,24 @@ type Service struct {
 
 	memberMu sync.Mutex
 	members  map[string]sectorMemberCache
+
+	flowMu     sync.Mutex
+	stockFlows map[string]fundFlowCache
+	marketFlow fundFlowCache
 }
+
+// fundFlowCache 是资金流的短时缓存；f 为 nil 且 err 为真表示最近一次抓取失败。
+type fundFlowCache struct {
+	at  time.Time
+	f   *FundFlow
+	err bool
+}
+
+const (
+	stockFlowTTL     = 60 * time.Second
+	stockFlowMissTTL = 30 * time.Second
+	marketFlowTTL    = 60 * time.Second
+)
 
 func NewService(db *store.DB) *Service {
 	return NewServiceWithSource(db, NewClient())
@@ -84,7 +102,8 @@ func NewServiceWithSource(db *store.DB, src Source) *Service {
 		src: src, db: db,
 		ranks:   map[string]rankCache{},
 		sectors: map[string]sectorCache{},
-		members: map[string]sectorMemberCache{},
+		members:    map[string]sectorMemberCache{},
+		stockFlows: map[string]fundFlowCache{},
 	}
 }
 
@@ -191,6 +210,110 @@ func (s *Service) Snapshot(ctx context.Context) (*Snapshot, error) {
 	s.snap = next
 	s.mu.Unlock()
 	return next, nil
+}
+
+// CachedSnapshot 返回内存中的现有快照，不触发抓取；供运营总览等旁路展示复用。
+func (s *Service) CachedSnapshot() *Snapshot {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.snap
+}
+
+// StockFlow 返回个股分档资金流：快照自带优先，缺失时按代码单独抓取并短时缓存。
+// amount 用于把净额换算成占成交额比；失败返回 nil，调用方按“无数据”展示。
+func (s *Service) StockFlow(ctx context.Context, code string, amount float64, cached *FundFlow) *FundFlow {
+	if cached != nil {
+		return cached
+	}
+	src, ok := s.src.(interface {
+		StockFlow(context.Context, string) (*FundFlow, error)
+	})
+	if !ok {
+		return nil
+	}
+	now := time.Now()
+	s.flowMu.Lock()
+	if c, hit := s.stockFlows[code]; hit {
+		if c.f != nil && now.Sub(c.at) < stockFlowTTL {
+			s.flowMu.Unlock()
+			return withFlowAmount(c.f, amount, "")
+		}
+		if c.f == nil && c.err && now.Sub(c.at) < stockFlowMissTTL {
+			s.flowMu.Unlock()
+			return nil
+		}
+	}
+	s.flowMu.Unlock()
+
+	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	f, err := src.StockFlow(reqCtx, code)
+	entry := fundFlowCache{at: now}
+	if err == nil && f != nil {
+		entry.f = f
+	} else {
+		entry.err = true
+	}
+	s.flowMu.Lock()
+	if len(s.stockFlows) > 4000 {
+		s.stockFlows = map[string]fundFlowCache{}
+	}
+	s.stockFlows[code] = entry
+	s.flowMu.Unlock()
+	if entry.f == nil {
+		return nil
+	}
+	return withFlowAmount(entry.f, amount, "")
+}
+
+// MarketFlow 返回沪深大盘分档资金流（指数口径），用于列表接口不可用时的全市场概览兜底。
+func (s *Service) MarketFlow(ctx context.Context, amount float64) *FundFlow {
+	src, ok := s.src.(interface {
+		MarketFlow(context.Context) (*FundFlow, error)
+	})
+	if !ok {
+		return nil
+	}
+	now := time.Now()
+	s.flowMu.Lock()
+	if now.Sub(s.marketFlow.at) < marketFlowTTL {
+		cached := s.marketFlow
+		s.flowMu.Unlock()
+		if cached.f == nil {
+			return nil
+		}
+		return withFlowAmount(cached.f, amount, cached.f.Scope)
+	}
+	s.flowMu.Unlock()
+
+	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	f, err := src.MarketFlow(reqCtx)
+	entry := fundFlowCache{at: now}
+	if err == nil && f != nil {
+		entry.f = f
+	} else {
+		entry.err = true
+	}
+	s.flowMu.Lock()
+	s.marketFlow = entry
+	s.flowMu.Unlock()
+	if entry.f == nil {
+		return nil
+	}
+	return withFlowAmount(entry.f, amount, entry.f.Scope)
+}
+
+// withFlowAmount 复制一份资金流并写入展示用成交额与口径，避免污染缓存。
+func withFlowAmount(f *FundFlow, amount float64, scope string) *FundFlow {
+	if f == nil {
+		return nil
+	}
+	cp := *f
+	cp.Scope = scope
+	cp.Amount = amount
+	cp.SetRatios()
+	return &cp
 }
 
 // Refresh 强制刷新全市场快照，忽略 TTL，供管理端“立即重试”使用。
@@ -381,6 +504,7 @@ func (s *Service) fetchSnapshot(ctx context.Context) (snap *Snapshot, err error)
 	for _, st := range stocks {
 		amount += st.Amount
 	}
+	flow, flowCoverage := sumFlow(stocks)
 	byCode := make(map[string]*Stock, len(stocks))
 	for i := range stocks {
 		byCode[stocks[i].Code] = &stocks[i]
@@ -393,7 +517,32 @@ func (s *Service) fetchSnapshot(ctx context.Context) (snap *Snapshot, err error)
 		LatencyMS: int(time.Since(started).Milliseconds()),
 		Breadth:   breadth,
 		Liquidity: Liquidity{Amount: amount},
+		Flow:      flow, FlowCoverage: flowCoverage,
 	}, nil
+}
+
+// sumFlow 汇总分档资金流：只统计真正带分档数据的个股，占比按这些个股的成交额重算。
+// 返回覆盖率（参与汇总的个股数），0 表示本次快照整体不支持资金流。
+func sumFlow(stocks []Stock) (FundFlow, int) {
+	f := FundFlow{}
+	for i := range stocks {
+		st := &stocks[i]
+		if st.Flow == nil {
+			continue
+		}
+		f.Main += st.Flow.Main
+		f.Super += st.Flow.Super
+		f.Big += st.Flow.Big
+		f.Mid += st.Flow.Mid
+		f.Small += st.Flow.Small
+		f.Amount += st.Amount
+		f.Coverage++
+	}
+	if f.Coverage == 0 {
+		return FundFlow{}, 0
+	}
+	f.SetRatios()
+	return f, f.Coverage
 }
 
 // snapshotSource 区分主源与整包备源，避免页面把新浪兜底标成东方财富。
@@ -564,11 +713,14 @@ func (s *Service) Overview(ctx context.Context, scopes ...*eligibility.Scope) (O
 	liq := snap.Liquidity
 	breadth := snap.Breadth
 	universe := snap.Universe
+	flow := snap.Flow
+	flowCoverage := snap.FlowCoverage
 	if scope != nil {
 		filtered := scopeStocks(snap.Stocks, scope)
 		breadth = computeBreadth(filtered)
 		liq = Liquidity{Amount: sumAmount(filtered)}
 		universe = len(filtered)
+		// 资金流始终按全市场口径展示，不跟随板块资格收窄，避免“全市场”标题与数据不符。
 	}
 	liq.PrevAmount = prev
 	if prev > 0 {
@@ -602,6 +754,14 @@ func (s *Service) Overview(ctx context.Context, scopes ...*eligibility.Scope) (O
 		Cached:       time.Since(snap.AsOf) < snapshotTTL,
 		Stale:        snap.Stale || indexStale,
 		Indexes:      indexes, Breadth: breadth, Liquidity: liq, Temperature: temp,
+	}
+	if flowCoverage > 0 {
+		cp := flow
+		cp.Coverage = flowCoverage
+		o.Flow = &cp
+	} else if mf := s.MarketFlow(ctx, snap.Liquidity.Amount); mf != nil {
+		// 逐票口径不可用时退回沪深大盘指数口径，仍标注来源避免被误解为全市场逐票汇总。
+		o.Flow = mf
 	}
 	if o.Stale || snap.Source != SourceID || o.Completeness < 98 {
 		o.SourceHealth = "degraded"
@@ -807,8 +967,8 @@ func (s *Service) rankRows(ctx context.Context, tab string, scope *eligibility.S
 			if err == nil {
 				rows = scopeStocks(snap.Stocks, scope)
 				sort.Slice(rows, func(i, j int) bool { return rows[i].HeatScore > rows[j].HeatScore })
-				if len(rows) > 100 {
-					rows = rows[:100]
+				if len(rows) > need {
+					rows = rows[:need]
 				}
 			}
 		} else {
@@ -929,8 +1089,8 @@ func (s *Service) fetchHot(ctx context.Context) ([]Stock, error) {
 	}
 	rows = PrepareStocks(rows)
 	sort.Slice(rows, func(i, j int) bool { return rows[i].HeatScore > rows[j].HeatScore })
-	if len(rows) > 100 {
-		rows = rows[:100]
+	if len(rows) > hotRankMax {
+		rows = rows[:hotRankMax]
 	}
 	return rows, nil
 }
@@ -1000,6 +1160,9 @@ func (s *Service) Rank(ctx context.Context, f RankFilter) (RankResult, error) {
 		return res, err
 	}
 	rows = filterStocks(rows, f)
+	if f.Tab == "hot" && len(rows) > f.Size {
+		rows = rows[:f.Size]
+	}
 	if f.Sort != "" {
 		sortStocks(rows, f.Sort, f.Order)
 	}
@@ -1320,6 +1483,16 @@ func (s *Service) Radar(ctx context.Context, kind string, limit int, scopes ...*
 }
 
 func (s *Service) Stock(ctx context.Context, code string, scopes ...*eligibility.Scope) (StockDetail, bool, error) {
+	return s.stock(ctx, code, false, scopes...)
+}
+
+// StockAny 返回全市场个股详情，不因板块资格而拒绝；Tradeable 仍按当前账号资格判定。
+// 仅用于“全市场股票查询”的只读查看，不得用于交易入口。
+func (s *Service) StockAny(ctx context.Context, code string, scopes ...*eligibility.Scope) (StockDetail, bool, error) {
+	return s.stock(ctx, code, true, scopes...)
+}
+
+func (s *Service) stock(ctx context.Context, code string, includeIneligible bool, scopes ...*eligibility.Scope) (StockDetail, bool, error) {
 	code = strings.ToLower(strings.TrimSpace(code))
 	if !strings.Contains(code, ".") && len(code) == 6 {
 		// 前端一般传带市场前缀；纯 6 位时按前缀推断。
@@ -1340,16 +1513,18 @@ func (s *Service) Stock(ctx context.Context, code string, scopes ...*eligibility
 	tradeable := !st.IsHalt && st.Price > 0
 	if scope != nil && !scope.AllowsStock(st.Code, st.Name) {
 		// 已持仓但资格失效的标的仍允许查询详情，用于持仓页“仅可卖出”，但不允许交易。
-		if !scope.SellOnly[st.Code] {
+		if !includeIneligible && !scope.SellOnly[st.Code] {
 			return StockDetail{}, false, nil
 		}
 		tradeable = false
 	}
-	return StockDetail{
+	detail := StockDetail{
 		Stock: *st, ScoreDetails: ScoreDetails(*st),
 		Tradeable: tradeable,
-	}, true, nil
-}
+	}
+	// 快照没有分档资金（新浪兜底 / 北交所）时按单票补抓，允许失败留空。
+	detail.Flow = s.StockFlow(ctx, st.Code, st.Amount, st.Flow)
+	return detail, true, nil}
 
 func (s *Service) Probe(ctx context.Context) ProbeResult {
 	if p, ok := s.src.(interface {

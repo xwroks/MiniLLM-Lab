@@ -1,0 +1,298 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"sync"
+	"time"
+
+	"aiguling/pkg/eligibility"
+	"aiguling/pkg/llm"
+	"aiguling/pkg/marketboard"
+	"aiguling/pkg/opportunity"
+)
+
+const (
+	opportunityQuantTTL  = 30 * time.Second
+	opportunityLLMTTL    = 10 * time.Minute
+	opportunityGlobalTTL = 60 * time.Second
+)
+
+type opportunityUserCache struct {
+	At          time.Time
+	Fingerprint string
+	Result      opportunity.Result
+
+	LLMReady       bool
+	LLMModel       string
+	LLMProvider    string
+	LLMSource      string
+	LLMError       string
+	LLMRaw         string
+	LLMAt          time.Time
+	LLMFingerprint string
+}
+
+type opportunityCache struct {
+	mu sync.Mutex
+
+	global     *opportunity.Result
+	globalAt   time.Time
+	globalAsOf string
+	globalErr  string
+
+	users map[int64]*opportunityUserCache
+}
+
+func newOpportunityCache() *opportunityCache {
+	return &opportunityCache{users: map[int64]*opportunityUserCache{}}
+}
+
+type aiOpportunityMeta struct {
+	Cached          bool   `json:"cached"`
+	CacheAgeSec     int    `json:"cache_age_sec"`
+	RefreshAfterSec int    `json:"refresh_after_sec"`
+	LLMConfigured   bool   `json:"llm_configured"`
+	LLMReady        bool   `json:"llm_ready"`
+	LLMModel        string `json:"llm_model,omitempty"`
+	LLMProvider     string `json:"llm_provider,omitempty"`
+	LLMSource       string `json:"llm_source"` // user / global / none
+	LLMError        string `json:"llm_error,omitempty"`
+	CandidateLimit  int    `json:"candidate_limit"`
+	ScopeVersion    string `json:"scope_version,omitempty"`
+}
+
+type aiOpportunityResponse struct {
+	opportunity.Result
+	Meta aiOpportunityMeta `json:"meta"`
+}
+
+// handleAIOpportunities 玩家端动态 AI 机会榜。候选来自全市场快照，按当前账号资格过滤。
+func (a *app) handleAIOpportunities(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, map[string]any{"error": "只支持 GET"})
+		return
+	}
+	refresh := r.URL.Query().Get("refresh") == "1"
+	res, meta, err := a.aiOpportunities(r.Context(), a.uid, a.scope, refresh)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	writeJSON(w, aiOpportunityResponse{Result: res, Meta: meta})
+}
+
+func (a *app) aiOpportunities(ctx context.Context, uid int64, scope *eligibility.Scope, refresh bool) (opportunity.Result, aiOpportunityMeta, error) {
+	meta := aiOpportunityMeta{CandidateLimit: opportunity.DefaultCandidates}
+	if scope != nil {
+		meta.ScopeVersion = scope.Version
+	}
+	snap, err := a.market.Snapshot(ctx)
+	if err != nil {
+		return opportunity.Result{}, meta, fmt.Errorf("全市场快照不可用: %w", err)
+	}
+	fp := scopeFingerprint(scope)
+
+	now := time.Now()
+	a.oppCache.mu.Lock()
+	entry := a.oppCache.users[uid]
+	if entry != nil && !refresh && entry.Fingerprint == fp && now.Sub(entry.At) < opportunityQuantTTL {
+		res := cloneOpportunityResult(entry.Result)
+		meta.Cached = true
+		meta.CacheAgeSec = int(now.Sub(entry.At).Seconds())
+		meta.RefreshAfterSec = int(opportunityQuantTTL.Seconds())
+		meta.LLMConfigured = entry.LLMSource != ""
+		meta.LLMReady = entry.LLMReady
+		meta.LLMModel = entry.LLMModel
+		meta.LLMProvider = entry.LLMProvider
+		meta.LLMSource = entry.LLMSource
+		meta.LLMError = entry.LLMError
+		a.oppCache.mu.Unlock()
+		return res, meta, nil
+	}
+	a.oppCache.mu.Unlock()
+
+	res := opportunity.Scan(snap, scope, opportunity.DefaultCandidates)
+	if res.Universe == 0 {
+		return res, meta, fmt.Errorf("全市场快照为空")
+	}
+
+	var llmRaw string
+	var llmAt time.Time
+	var llmFP string
+	var llmErr string
+
+	client := a.currentLLMClient()
+	if client == nil {
+		res.Analysis = "quant"
+		res.LLMError = ""
+		meta.LLMSource = "none"
+		meta.LLMConfigured = false
+	} else {
+		meta.LLMConfigured = true
+		meta.LLMReady = true
+		meta.LLMModel = client.Model
+		meta.LLMProvider = client.Provider
+		meta.LLMSource = "global"
+		if a.l != nil && a.l.UserLLM() {
+			meta.LLMSource = "user"
+		}
+		candFP := opportunityFingerprint(res.Candidates)
+
+		a.oppCache.mu.Lock()
+		if old := a.oppCache.users[uid]; old != nil {
+			llmRaw, llmAt, llmFP, llmErr = old.LLMRaw, old.LLMAt, old.LLMFingerprint, old.LLMError
+		}
+		a.oppCache.mu.Unlock()
+
+		if llmRaw != "" && llmFP == candFP && !refresh && now.Sub(llmAt) < opportunityLLMTTL {
+			if n, aerr := opportunity.ApplyLLM(&res, llmRaw); aerr == nil && n > 0 {
+				meta.LLMReady = true
+			} else {
+				res.LLMError = "LLM 缓存解析失败，已回退量化：" + oppErrText(aerr)
+				meta.LLMReady = false
+			}
+		} else if llmErr != "" && llmFP == candFP && !refresh && now.Sub(llmAt) < 2*time.Minute {
+			res.LLMError = llmErr
+			meta.LLMReady = false
+		} else {
+			overview, oerr := a.market.Overview(ctx, scope)
+			if oerr != nil {
+				overview = marketOverviewFromSnapshot(snap)
+			}
+			system, user := opportunity.BuildPrompt(overview, res.Candidates)
+			out, cerr := client.ChatCompletion(system, user)
+			llmAt = time.Now()
+			llmFP = candFP
+			if cerr != nil {
+				res.LLMError = "LLM 深析失败，已回退量化：" + cerr.Error()
+				meta.LLMReady = false
+				llmRaw, llmErr = "", res.LLMError
+			} else if n, aerr := opportunity.ApplyLLM(&res, out); aerr != nil || n == 0 {
+				res.LLMError = "LLM 结果无效，已回退量化：" + oppErrText(aerr)
+				meta.LLMReady = false
+				llmRaw, llmErr = "", res.LLMError
+			} else {
+				llmRaw, llmErr = out, ""
+				meta.LLMReady = true
+			}
+		}
+		meta.LLMError = res.LLMError
+	}
+
+	now = time.Now()
+	a.oppCache.mu.Lock()
+	n := &opportunityUserCache{
+		At: now, Fingerprint: fp, Result: cloneOpportunityResult(res),
+		LLMReady: meta.LLMReady, LLMModel: meta.LLMModel, LLMProvider: meta.LLMProvider,
+		LLMSource: meta.LLMSource, LLMError: res.LLMError,
+		LLMRaw: llmRaw, LLMAt: llmAt, LLMFingerprint: llmFP,
+	}
+	a.oppCache.users[uid] = n
+	a.oppCache.mu.Unlock()
+
+	meta.Cached = false
+	meta.CacheAgeSec = 0
+	meta.RefreshAfterSec = int(opportunityQuantTTL.Seconds())
+	return res, meta, nil
+}
+
+func oppErrText(err error) string {
+	if err == nil {
+		return "未知错误"
+	}
+	return err.Error()
+}
+
+func (a *app) currentLLMClient() *llm.Client {
+	if a.l == nil {
+		return nil
+	}
+	return a.l.LLMClient()
+}
+
+func scopeFingerprint(s *eligibility.Scope) string {
+	if s == nil {
+		return "all"
+	}
+	return "v:" + s.Version + "|" + s.JSON()
+}
+
+func opportunityFingerprint(candidates []opportunity.Item) string {
+	var b []byte
+	for i := range candidates {
+		b = append(b, candidates[i].Code...)
+		b = append(b, '|')
+	}
+	if len(b) > 4096 {
+		b = b[:4096]
+	}
+	return string(b)
+}
+
+func cloneOpportunityResult(in opportunity.Result) opportunity.Result {
+	out := in
+	out.Candidates = append([]opportunity.Item(nil), in.Candidates...)
+	out.Picks = append([]opportunity.Item(nil), in.Picks...)
+	return out
+}
+
+func marketOverviewFromSnapshot(snap *marketboard.Snapshot) marketboard.Overview {
+	if snap == nil {
+		return marketboard.Overview{}
+	}
+	out := marketboard.Overview{
+		AsOf: snap.AsOf.Format(time.RFC3339), Source: snap.Source,
+		Universe: snap.Universe, Expected: snap.Expected,
+		Breadth: snap.Breadth, Liquidity: snap.Liquidity,
+	}
+	if snap.FlowCoverage > 0 {
+		f := snap.Flow
+		out.Flow = &f
+	}
+	return out
+}
+
+// dynamicOpportunityUniverse 供 AI 决策使用：全市场扫描前 40 只，不绑定任何自选池。
+// 扫描失败返回空，provider 会自动回退管理员核心池。
+func (a *app) dynamicOpportunityUniverse() []string {
+	now := time.Now()
+	a.oppCache.mu.Lock()
+	if a.oppCache.global != nil && now.Sub(a.oppCache.globalAt) < opportunityGlobalTTL {
+		codes := codesFromResult(a.oppCache.global.Candidates)
+		a.oppCache.mu.Unlock()
+		return codes
+	}
+	a.oppCache.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	snap, err := a.market.Snapshot(ctx)
+	if err != nil {
+		a.oppCache.mu.Lock()
+		a.oppCache.globalErr = err.Error()
+		a.oppCache.mu.Unlock()
+		return nil
+	}
+	res := opportunity.Scan(snap, nil, opportunity.DefaultCandidates)
+	codes := codesFromResult(res.Candidates)
+
+	a.oppCache.mu.Lock()
+	a.oppCache.global = &res
+	a.oppCache.globalAt = time.Now()
+	a.oppCache.globalAsOf = snap.AsOf.Format(time.RFC3339)
+	a.oppCache.globalErr = ""
+	a.oppCache.mu.Unlock()
+	return codes
+}
+
+func codesFromResult(items []opportunity.Item) []string {
+	out := make([]string, 0, len(items))
+	for i := range items {
+		if items[i].Code != "" {
+			out = append(out, items[i].Code)
+		}
+	}
+	return out
+}

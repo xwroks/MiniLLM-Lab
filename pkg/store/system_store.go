@@ -41,9 +41,10 @@ func (d *DB) AdminSystemStats() map[string]any {
 
 	return map[string]any{
 		"schema_version":       d.adminString(`SELECT value FROM meta WHERE key='schema_version'`),
-		"members":              d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member'`),
+		"members":              d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted'`),
 		"admins":               d.adminCount(`SELECT COUNT(1) FROM users WHERE role='admin'`),
-		"disabled_users":       d.adminCount(`SELECT COUNT(1) FROM users WHERE status<>'active'`),
+		"disabled_users":       d.adminCount(`SELECT COUNT(1) FROM users WHERE status='disabled'`),
+		"deleted_users":        d.CountDeletedMembers(),
 		"stocks":               codes,
 		"bars":                 bars,
 		"latest_bar_date":      latestBar,

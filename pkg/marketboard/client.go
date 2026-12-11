@@ -37,7 +37,7 @@ const (
 	sinaQuoteBase = "https://hq.sinajs.cn"
 	sinaTotal     = 5600
 	universeFS    = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048"
-	stockFields   = "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f100,f102,f103,f184"
+	stockFields   = "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f66,f69,f72,f75,f78,f81,f84,f87,f100,f102,f103,f184"
 	sectorFields  = "f2,f3,f4,f6,f12,f14,f62,f104,f105,f128,f136,f140,f207,f208"
 	indexFields   = "f2,f3,f4,f6,f12,f13,f14"
 )
@@ -497,7 +497,8 @@ func stockFromSina(item map[string]any, now time.Time) Stock {
 		"f15": high, "f16": low, "f17": numValue(item["open"]), "f18": prev,
 		"f20": numValue(item["mktcap"]) * 10000, "f21": numValue(item["nmc"]) * 10000,
 		"f22": 0, "f23": numValue(item["pb"]), "f24": 0, "f25": 0, "f26": 0,
-		"f62": 0, "f100": "", "f102": "", "f103": "", "f184": 0,
+		// 新浪不提供分档资金流：这里不能塞 f62=0，否则会被当成“真实的 0 净流入”。
+		"f100": "", "f102": "", "f103": "", "f184": 0,
 	}, now)
 }
 
@@ -899,8 +900,144 @@ func stockFromMap(item map[string]any, now time.Time) Stock {
 			s.Broken = highPct >= limitPct-0.05 && s.Pct < limitPct-0.3
 		}
 	}
+	s.Flow = flowFromMap(item, s.Amount)
 	prepareScores(&s)
 	return s
+}
+
+// flowFieldKeys 是分档资金流字段，任一字段有值即认为该数据源支持资金流。
+var flowFieldKeys = []string{"f62", "f66", "f72", "f78", "f84"}
+
+func hasNumber(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case string:
+		s := strings.TrimSpace(x)
+		return s != "" && s != "-" && s != "--"
+	default:
+		return true
+	}
+}
+
+// flowFromMap 解析东财 f62/f66/f72/f78/f84 与占比字段；数据源不支持时返回 nil。
+func flowFromMap(item map[string]any, amount float64) *FundFlow {
+	supported := false
+	for _, k := range flowFieldKeys {
+		if v, ok := item[k]; ok && hasNumber(v) {
+			supported = true
+			break
+		}
+	}
+	if !supported {
+		return nil
+	}
+	return &FundFlow{
+		Main:       numValue(item["f62"]),
+		Super:      numValue(item["f66"]),
+		Big:        numValue(item["f72"]),
+		Mid:        numValue(item["f78"]),
+		Small:      numValue(item["f84"]),
+		MainRatio:  numValue(item["f184"]),
+		SuperRatio: numValue(item["f69"]),
+		BigRatio:   numValue(item["f75"]),
+		MidRatio:   numValue(item["f81"]),
+		SmallRatio: numValue(item["f87"]),
+	}
+}
+
+// flowSecid 把 sh600000 / sz000001 映射到东财 secid（沪=1，深=0）。
+func flowSecid(code string) (string, bool) {
+	code = strings.ToLower(strings.TrimSpace(code))
+	if len(code) != 8 {
+		return "", false
+	}
+	switch code[:2] {
+	case "sh":
+		return "1." + code[2:], true
+	case "sz":
+		return "0." + code[2:], true
+	}
+	return "", false
+}
+
+// flowKline 读取资金流接口最后一条记录。
+// 东财字段顺序：f52 主力、f53 小单、f54 中单、f55 大单、f56 超大单（单位元）。
+func (c *Client) flowKline(ctx context.Context, secid string) (*FundFlow, error) {
+	u := c.base + "/api/qt/stock/fflow/kline/get?lmt=1&klt=1&secid=" + secid +
+		"&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56&ut=" + eastmoneyUT
+	body, status, _, err := c.get(ctx, u)
+	if err != nil {
+		return nil, err
+	}
+	if status != http.StatusOK {
+		return nil, fmt.Errorf("eastmoney fflow http %d", status)
+	}
+	var payload struct {
+		Data struct {
+			Klines []string `json:"klines"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return nil, fmt.Errorf("decode eastmoney fflow: %w", err)
+	}
+	if len(payload.Data.Klines) == 0 {
+		return nil, fmt.Errorf("eastmoney fflow empty")
+	}
+	last := payload.Data.Klines[len(payload.Data.Klines)-1]
+	parts := strings.Split(last, ",")
+	if len(parts) < 6 {
+		return nil, fmt.Errorf("eastmoney fflow bad line: %s", last)
+	}
+	return &FundFlow{
+		Main:  mustFloat(parts[1]),
+		Small: mustFloat(parts[2]),
+		Mid:   mustFloat(parts[3]),
+		Big:   mustFloat(parts[4]),
+		Super: mustFloat(parts[5]),
+		Scope: "fflow",
+	}, nil
+}
+
+func mustFloat(s string) float64 {
+	f, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	return f
+}
+
+// StockFlow 按个股读取当日分档资金流；全市场列表接口不可用时的单票兜底。
+func (c *Client) StockFlow(ctx context.Context, code string) (*FundFlow, error) {
+	secid, ok := flowSecid(code)
+	if !ok {
+		return nil, fmt.Errorf("股票代码不支持资金流查询: %s", code)
+	}
+	return c.flowKline(ctx, secid)
+}
+
+// MarketFlow 汇总沪深两市大盘资金流（东财指数口径），用于列表接口不可用时的全市场概览。
+func (c *Client) MarketFlow(ctx context.Context) (*FundFlow, error) {
+	sum := &FundFlow{}
+	got := 0
+	var firstErr error
+	for _, secid := range []string{"1.000001", "0.399001"} {
+		f, err := c.flowKline(ctx, secid)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		sum.Main += f.Main
+		sum.Super += f.Super
+		sum.Big += f.Big
+		sum.Mid += f.Mid
+		sum.Small += f.Small
+		got++
+	}
+	if got == 0 {
+		return nil, firstErr
+	}
+	sum.Scope = "沪深大盘（指数口径）"
+	return sum, nil
 }
 
 func indexCode(code6 string, market int) string {

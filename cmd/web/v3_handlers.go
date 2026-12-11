@@ -385,6 +385,7 @@ func (a *app) handleAdminUserDetail(w http.ResponseWriter, r *http.Request, id i
 			"mode": llm.Mode, "enabled": llm.Enabled, "has_key": llm.HasKey,
 			"daily_budget": llm.DailyBudget, "provider": llm.Provider,
 		},
+		"deletion": a.db.UserDeletionInfo(id),
 	})
 }
 
@@ -406,7 +407,15 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			a.handleAdminUserDetail(w, r, id)
 			return
 		}
-		users := a.db.ListMembers()
+		var users []model.User
+		switch r.URL.Query().Get("scope") {
+		case "all":
+			users = a.db.ListMembersAll()
+		case "deleted":
+			users = a.db.ListDeletedMembers()
+		default:
+			users = a.db.ListMembers()
+		}
 		out := make([]map[string]any, 0, len(users))
 		for _, u := range users {
 			out = append(out, a.adminUserView(u))
@@ -415,14 +424,17 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Action    string `json:"action"` // update / disable / enable / role / reset / password
-		UserID    int64  `json:"user_id"`
-		Username  string `json:"username"`
-		Nickname  string `json:"nickname"`
-		Avatar    string `json:"avatar"`
-		RiskLevel string `json:"risk_level"`
-		Role      string `json:"role"`
-		Pass      string `json:"password"`
+		Action          string `json:"action"` // update / disable / enable / role / reset / password / delete / restore
+		UserID          int64  `json:"user_id"`
+		Username        string `json:"username"`
+		Nickname        string `json:"nickname"`
+		Avatar          string `json:"avatar"`
+		RiskLevel       string `json:"risk_level"`
+		Role            string `json:"role"`
+		Pass            string `json:"password"`
+		Mode            string `json:"mode"`
+		ConfirmUsername string `json:"confirm_username"`
+		Reason          string `json:"reason"`
 	}
 	// 管理变更串行化，避免两个并发降级/禁用绕过最后管理员检查。
 	a.adminMu.Lock()
@@ -436,6 +448,8 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "用户不存在"})
 		return
 	}
+	var opResult any
+	auditDetail := fmt.Sprintf("%s 用户#%d", req.Action, req.UserID)
 	switch req.Action {
 	case "update":
 		if target.Role == "admin" {
@@ -543,12 +557,87 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		a.tokens.RevokeUser(req.UserID)
 		a.adminTokens.RevokeUser(req.UserID)
 		a.mgr.Reload(req.UserID)
+	case "delete", "purge":
+		mode := strings.TrimSpace(req.Mode)
+		if req.Action == "purge" {
+			mode = "purge"
+		}
+		if mode == "" {
+			mode = "soft"
+		}
+		if mode != "soft" && mode != "purge" {
+			writeJSON(w, map[string]any{"error": "删除模式无效"})
+			return
+		}
+		if target.ID == a.uid {
+			writeJSON(w, map[string]any{"error": "不能删除当前登录账号"})
+			return
+		}
+		if target.Role == "admin" {
+			writeJSON(w, map[string]any{"error": "管理员账号不能在此删除"})
+			return
+		}
+		if strings.TrimSpace(req.ConfirmUsername) != target.Username {
+			writeJSON(w, map[string]any{"error": "请输入完整用户名以确认"})
+			return
+		}
+		if strings.TrimSpace(req.Reason) == "" {
+			writeJSON(w, map[string]any{"error": "请填写删除原因"})
+			return
+		}
+		if mode == "purge" {
+			if target.Status != "deleted" {
+				writeJSON(w, map[string]any{"error": "彻底清除前请先注销该会员"})
+				return
+			}
+			if !auth.VerifyPassword(req.Pass, me.PasswordHash, me.Salt) {
+				writeJSON(w, map[string]any{"error": "管理员密码错误"})
+				return
+			}
+		} else if target.Status == "deleted" {
+			writeJSON(w, map[string]any{"error": "用户已注销"})
+			return
+		}
+		a.stopUserAutomation(req.UserID, "账号被管理员删除")
+		var result *store.UserDeleteResult
+		if mode == "purge" {
+			result, err = a.db.PurgeUser(req.UserID, a.uid, me.Username, req.Reason)
+		} else {
+			result, err = a.db.SoftDeleteUser(req.UserID, a.uid, me.Username, req.Reason)
+		}
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		a.tokens.RevokeUser(req.UserID)
+		a.adminTokens.RevokeUser(req.UserID)
+		opResult = result
+		auditDetail = fmt.Sprintf("删除会员 用户#%d mode=%s reason=%s", req.UserID, mode, strings.TrimSpace(req.Reason))
+	case "restore":
+		if target.Role == "admin" {
+			writeJSON(w, map[string]any{"error": "管理员账号不能恢复为会员"})
+			return
+		}
+		result, err := a.db.RestoreUser(req.UserID, a.uid, me.Username)
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		a.tokens.RevokeUser(req.UserID)
+		a.adminTokens.RevokeUser(req.UserID)
+		a.mgr.Reload(req.UserID)
+		opResult = result
+		auditDetail = fmt.Sprintf("恢复会员 用户#%d", req.UserID)
 	default:
 		writeJSON(w, map[string]any{"error": "未知操作"})
 		return
 	}
-	a.auditV46(r, req.UserID, "会员管理", "user", "warn", "ok", "", "", fmt.Sprintf("%s 用户#%d", req.Action, req.UserID))
-	writeJSON(w, map[string]any{"ok": true})
+	a.auditV46(r, req.UserID, "会员管理", "user", "warn", "ok", "", "", auditDetail)
+	resp := map[string]any{"ok": true}
+	if opResult != nil {
+		resp["result"] = opResult
+	}
+	writeJSON(w, resp)
 }
 
 // rankSettleLoop 每日收盘后结算排行榜
@@ -599,6 +688,77 @@ func (a *app) autoExecuteLoop(ctx context.Context) {
 	}
 }
 
+// autoFastExitLoop 盘中快速退出调度：默认每 45 秒检查一次止损/趋势破位/时间止损，
+// 不调用 LLM，也不会被 Preview 的长时间模型调用阻塞。
+func (a *app) autoFastExitLoop(ctx context.Context) {
+	iv := a.config().AI.FastExitSeconds
+	if iv <= 0 {
+		iv = 45
+	}
+	if iv < 20 {
+		iv = 20
+	}
+	if iv > 300 {
+		iv = 300
+	}
+	ticker := time.NewTicker(time.Duration(iv) * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		a.fastExitTick(ctx)
+	}
+}
+
+func (a *app) fastExitTick(ctx context.Context) {
+	if !a.tradingOpen() {
+		return
+	}
+	ae := a.autoExecCfg()
+	if !ae.Enabled {
+		return
+	}
+	for _, l := range a.mgr.RunningLoops() {
+		if l.Mode() != "auto" || !a.userActive(l.UID()) {
+			continue
+		}
+		uid := l.UID()
+		rt, err := a.autopilot.Runtime(uid)
+		if err != nil || rt == nil || rt.Status != "armed" {
+			continue
+		}
+		a.metaMu.Lock()
+		if a.fastExit[uid] {
+			a.metaMu.Unlock()
+			continue
+		}
+		a.fastExit[uid] = true
+		a.metaMu.Unlock()
+		go func(l *loop.Loop) {
+			defer func() {
+				a.metaMu.Lock()
+				delete(a.fastExit, l.UID())
+				a.metaMu.Unlock()
+				if rec := recover(); rec != nil {
+					log.Printf("[快速退出] 用户%d panic 已恢复: %v", l.UID(), rec)
+				}
+			}()
+			a.resolveEligibilityFor(l)
+			trades, err := l.FastExit(ctx)
+			if err != nil {
+				log.Printf("[快速退出] 用户%d 失败: %v", l.UID(), err)
+				return
+			}
+			if len(trades) > 0 {
+				log.Printf("[快速退出] 用户%d 成交%d笔", l.UID(), len(trades))
+			}
+		}(l)
+	}
+}
+
 func (a *app) autoTick(ctx context.Context) {
 	ae := a.autoExecCfg()
 	if !ae.Enabled {
@@ -621,6 +781,10 @@ func (a *app) autoTick(ctx context.Context) {
 		uid := l.UID()
 		rt, err := a.autopilot.Runtime(uid)
 		if err != nil || rt == nil || rt.Status != "armed" {
+			continue
+		}
+		// 尊重用户授权里的运行间隔：NextRunAt 未到不启动新一轮。
+		if rt.NextRunAt != nil && now.Before(*rt.NextRunAt) {
 			continue
 		}
 		a.metaMu.Lock()
@@ -923,6 +1087,17 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop) {
 				r.ConsecutiveLosses = 0
 			}
 		})
+		// 连续 3 轮净值下降后进入授权冷却，避免震荡市连续追单。
+		if m != nil && m.CooldownMinutes > 0 {
+			_, _ = a.autopilot.UpdateRuntime(l.UID(), func(r *model.AutoRuntime) {
+				if r.ConsecutiveLosses >= 3 && (r.PausedUntil == nil || time.Now().After(*r.PausedUntil)) {
+					until := time.Now().Add(time.Duration(m.CooldownMinutes) * time.Minute)
+					r.PausedUntil = &until
+					r.PausedReason = fmt.Sprintf("连续%d轮净值下降，冷却%d分钟", r.ConsecutiveLosses, m.CooldownMinutes)
+					r.ConsecutiveLosses = 0
+				}
+			})
+		}
 	}
 	_ = a.autopilot.FinishRun(lease, "success", fmt.Sprintf("市场=%s 决策=%d 成交=%d", state, len(blocked), len(trades)), "", blocked, trades, allRejects)
 	log.Printf("[自动执行] 用户%d 市场=%s 决策=%d 成交=%d（盘前计划=%v）", l.UID(), state, len(blocked), len(trades), prior != nil)
@@ -1110,7 +1285,18 @@ func (a *app) dataSyncLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-time.After(time.Until(next)):
-			a.startSync()
+			done, started := a.startSync()
+			if started && done != nil {
+				select {
+				case <-done:
+				case <-time.After(3 * time.Minute):
+				}
+			}
+			// 收盘快照与跨源对账：与行情主链解耦，失败只记日志。
+			jobCtx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			a.captureMarketSnapshot(jobCtx)
+			a.reconcileSnapshot(jobCtx)
+			cancel()
 		}
 	}
 } // handleRunAuto 立即执行一次 AI 自主决策（AI自主 模式手动触发）

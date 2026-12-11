@@ -6,6 +6,7 @@ title AI股灵 - 启动
 cd /d "%~dp0"
 
 if not exist "data" mkdir "data"
+if not exist "logs" mkdir "logs"
 if not exist "bin" (
   echo [错误] 未找到 bin 目录，请在项目根目录运行本脚本
   goto :fail
@@ -44,7 +45,7 @@ for %%P in (8800 8900) do (
 popd
 
 echo [信息] 启动 %NAME%
-start "AI股灵 %VER%" /min cmd /c ""%EXE%" 1>>"data\web_%VER%.log" 2>>"data\web_%VER%.err.log""
+start "AI股灵 %VER%" /min cmd /c ""%EXE%" 1>>"logs\web_%VER%.log" 2>>"logs\web_%VER%.err.log""
 
 set /a TRY=0
 :wait
@@ -53,7 +54,7 @@ set /a TRY=0
 if not errorlevel 1 goto :report
 set /a TRY+=1
 if %TRY% lss 25 goto :wait
-echo [错误] 启动超时（约 50 秒），请查看 data\web_%VER%.err.log
+echo [错误] 启动超时（约 50 秒），请查看 logs\web_%VER%.err.log
 goto :fail
 
 :report
@@ -61,7 +62,7 @@ echo.
 echo   玩家端  http://127.0.0.1:8800/
 echo   管理端  http://127.0.0.1:8900/admin
 echo   版本    v%VER%（同一进程同时提供两端）
-echo   日志    data\web_%VER%.err.log
+echo   日志    logs\web_%VER%.err.log
 echo.
 endlocal & exit /b 0
 

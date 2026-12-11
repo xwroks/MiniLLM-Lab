@@ -8,6 +8,121 @@ import (
 	"aiguling/pkg/model"
 )
 
+func TestAdminOpsOverviewAggregatesRangeAndCoverage(t *testing.T) {
+	db, err := OpenSQLite(filepath.Join(t.TempDir(), "overview.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	u, err := db.CreateUser("overview_member", "h", "s", "概览会员", "a1", "member")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	today := now.Format("2006-01-02")
+	st := db.User(u.ID)
+	if err := st.SaveAccount(&model.Account{
+		Cash: 90000, TotalCost: 10000, InvestedCapital: 100000, InitialCapital: 100000,
+		CreatedAt: now, UpdatedAt: now,
+		Positions: []model.Position{{Code: "sh600000", Name: "浦发银行", Shares: 1000, AvgCost: 10, CurrentPrice: 12, MarketValue: 12000, Profit: 2000, ProfitPct: 20, BuyDate: today}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AppendTrades([]model.Trade{{Code: "sh600000", Name: "浦发银行", Side: "buy", Shares: 1000, Price: 10, Amount: 10000, Commission: 5, StampTax: 0, Reason: "测试", Time: now}}); err != nil {
+		t.Fatal(err)
+	}
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := db.DB().Exec(q, args...); err != nil {
+			t.Fatalf("exec %s: %v", q, err)
+		}
+	}
+	exec(`INSERT INTO decision_logs(user_id,date,code,name,action,shares,price,score,mode,executed,status,reason,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		u.ID, today, "sh600000", "浦发银行", "buy", 1000, 10, 0.8, "advise", 1, "ok", "测试决策", now.Format("2006-01-02 15:04:05"))
+	exec(`INSERT INTO user_login_events(user_id,username,success,ip,user_agent,reason,created_at) VALUES(?,?,?,?,?,?,?)`,
+		u.ID, u.Username, 1, "127.0.0.1", "test", "", now.Format("2006-01-02 15:04:05"))
+	exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json) VALUES(?,?,?,?,?,?,?,?)`,
+		u.ID, today, 102000, 90000, 1, 2000, 2, "[]")
+	exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)`, "sh600000", "浦发银行", "main", 0.1, 0, "normal")
+	exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,adj_factor,source) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+		"sh600000", today, 10, 12, 9.8, 12, 1000, 12000, 1, "test")
+	exec(`INSERT INTO trading_calendar(date,is_open,note) VALUES(?,?,?)`, today, 1, "测试交易日")
+
+	overview := db.AdminOpsOverview("7d", 7, today, now)
+	kpis, ok := overview["kpis"].(map[string]any)
+	if !ok {
+		t.Fatalf("missing kpis: %#v", overview)
+	}
+	if kpis["members"].(int) != 1 || kpis["active_accounts"].(int) != 1 || kpis["daily_active"].(int) != 1 {
+		t.Fatalf("unexpected member/active kpis: %#v", kpis)
+	}
+	if kpis["equity"].(float64) != 102000 || kpis["today_trades"].(int) != 1 || kpis["today_decisions"].(int) != 1 {
+		t.Fatalf("unexpected value kpis: %#v", kpis)
+	}
+	trends, ok := overview["trends"].([]map[string]any)
+	if !ok || len(trends) != 7 {
+		t.Fatalf("unexpected trends: %#v", overview["trends"])
+	}
+	if trends[len(trends)-1]["date"].(string) != today || trends[len(trends)-1]["daily_active"].(int) != 1 {
+		t.Fatalf("unexpected last trend: %#v", trends[len(trends)-1])
+	}
+	freshness, ok := overview["freshness"].(map[string]any)
+	if !ok || freshness["snapshot_users_today"].(int) != 1 || freshness["snapshot_coverage_pct"].(float64) != 100 {
+		t.Fatalf("unexpected freshness: %#v", freshness)
+	}
+}
+
+func TestAdminOpsOverviewLeavesMissingEquityNull(t *testing.T) {
+	db, err := OpenSQLite(filepath.Join(t.TempDir(), "overview_null.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	u, err := db.CreateUser("overview_null_member", "h", "s", "快照缺失会员", "a1", "member")
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := "2026-12-09"
+	now := time.Date(2026, 12, 9, 9, 0, 0, 0, time.Local)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := db.DB().Exec(q, args...); err != nil {
+			t.Fatalf("exec %s: %v", q, err)
+		}
+	}
+	exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json) VALUES(?,?,?,?,?,?,?,?)`,
+		u.ID, "2026-12-08", 102000, 90000, 1, 2000, 2, "[]")
+
+	overview := db.AdminOpsOverview("7d", 7, today, now)
+	trends := overview["trends"].([]map[string]any)
+	last := trends[len(trends)-1]
+	if last["date"].(string) != today {
+		t.Fatalf("unexpected last date: %#v", last)
+	}
+	if last["equity"] != nil || last["cash"] != nil || last["positions_value"] != nil {
+		t.Fatalf("missing snapshot must be null, got %#v", last)
+	}
+	if last["snapshot_users"].(int) != 0 {
+		t.Fatalf("missing snapshot users must be 0, got %#v", last)
+	}
+	var prior map[string]any
+	for _, row := range trends {
+		if row["date"].(string) == "2026-12-08" {
+			prior = row
+			break
+		}
+	}
+	if prior == nil || prior["equity"].(float64) != 102000 || prior["snapshot_users"].(int) != 1 {
+		t.Fatalf("unexpected prior snapshot: %#v", prior)
+	}
+	freshness := overview["freshness"].(map[string]any)
+	if freshness["snapshot_users_today"].(int) != 0 || freshness["snapshot_coverage_pct"].(float64) != 0 {
+		t.Fatalf("unexpected freshness: %#v", freshness)
+	}
+}
+
 func TestAdminOpsQueriesReturnGameData(t *testing.T) {
 	db, err := OpenSQLite(filepath.Join(t.TempDir(), "admin_ops.db"))
 	if err != nil {
@@ -67,6 +182,20 @@ func TestAdminOpsQueriesReturnGameData(t *testing.T) {
 	market := db.AdminOpsMarket()
 	if market["codes"].(int) != 1 || market["bars"].(int) != 1 || len(market["stocks"].([]map[string]any)) != 1 {
 		t.Fatalf("unexpected market: %#v", market)
+	}
+	if market["snapshot_latest"].(string) != "" || market["snapshot_days"].(int) != 0 {
+		t.Fatalf("snapshot should be empty: %#v", market)
+	}
+	if _, err := db.SaveMarketSnapshot(today, []MarketSnapshotRow{{Code: "sh600000", Name: "浦发银行", Close: 10.1, PrevClose: 10.0, Pct: 1.0}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.SaveSourceAudit([]SourceAuditRow{{Date: today, Code: "sh600000", Field: "close", Ours: 10.1, Theirs: 10.0, Diff: 0.01}}); err != nil {
+		t.Fatal(err)
+	}
+	market = db.AdminOpsMarket()
+	if market["snapshot_latest"].(string) != today || market["snapshot_days"].(int) != 1 ||
+		market["audit_codes"].(int) != 1 || market["audit_rows"].(int) != 1 {
+		t.Fatalf("snapshot summary missing: %#v", market)
 	}
 	trading := db.AdminOpsTrading(today, now)
 	if len(trading["trades"].([]map[string]any)) != 1 || len(trading["orders"].([]map[string]any)) != 1 {

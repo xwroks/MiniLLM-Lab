@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"aiguling/pkg/marketboard"
+	"aiguling/pkg/news"
 	"aiguling/pkg/sourcehealth"
 	"aiguling/pkg/store"
 )
@@ -112,6 +113,15 @@ func (a *app) probeSource(s store.DataSource, trigger string) sourcehealth.Resul
 		res = sourcehealth.Result{
 			OK: p.OK, Health: p.Health, StatusCode: p.StatusCode,
 			LatencyMS: p.LatencyMS, Error: p.Error, ProbedURL: p.ProbedURL, CheckedAt: p.CheckedAt,
+		}
+	} else if news.IsSourceID(s.ID) && a.newsBuilder != nil {
+		p, err := a.newsBuilder.FetchSource(ctx, s.ID)
+		res = sourcehealth.Result{
+			OK: p.OK, Health: p.Health, StatusCode: p.StatusCode, LatencyMS: p.LatencyMS,
+			Error: p.Error, ProbedURL: "https://" + s.Endpoint, CheckedAt: p.CheckedAt,
+		}
+		if err != nil && res.Error == "" {
+			res.Error = err.Error()
 		}
 	} else {
 		res = sourcehealth.Probe(ctx, s.Endpoint, s.ProbePath)

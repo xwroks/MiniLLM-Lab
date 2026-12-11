@@ -14,20 +14,20 @@ func TestSourceRegistrySeedAndPreferences(t *testing.T) {
 	defer db.Close()
 
 	all := db.ListDataSources("", "", false)
-	if len(all) != 16 {
-		t.Fatalf("seeded sources=%d, want 16", len(all))
+	if len(all) != 19 {
+		t.Fatalf("seeded sources=%d, want 19", len(all))
 	}
 	counts := db.SourceCounts()
-	if counts["total"].(int) != 11 {
-		t.Fatalf("finance data sources=%v, want 11", counts["total"])
+	if counts["total"].(int) != 14 {
+		t.Fatalf("finance data sources=%v, want 14", counts["total"])
 	}
 	services := db.ServiceSourceCounts()
 	if services["total"].(int) != 5 {
 		t.Fatalf("service channels=%v, want 5", services["total"])
 	}
 	news := db.ListDataSources("news", "", true)
-	if len(news) != 2 {
-		t.Fatalf("news sources=%d, want 2", len(news))
+	if len(news) != 5 {
+		t.Fatalf("news sources=%d, want 5", len(news))
 	}
 	market := db.ListDataSources("market", "", true)
 	for _, s := range market {
@@ -78,8 +78,8 @@ func TestSourceRegistrySeedAndPreferences(t *testing.T) {
 	if err := db.SetDataSourcePublished("sina-news", false); err != nil {
 		t.Fatal(err)
 	}
-	if got := db.ListDataSources("news", "", true); len(got) != 1 {
-		t.Fatalf("published news=%d, want 1", len(got))
+	if got := db.ListDataSources("news", "", true); len(got) != 4 {
+		t.Fatalf("published news=%d, want 4", len(got))
 	}
 	if err := db.UpdateDataSourceHealth("tencent-qfq", "degraded", 88, time.Now().Format("2006-01-02 15:04:05"), "timeout"); err != nil {
 		t.Fatal(err)

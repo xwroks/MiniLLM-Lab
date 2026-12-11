@@ -13,6 +13,53 @@ const (
 	SourceName = "东方财富全市场"
 )
 
+// FundFlow 是东方财富口径的分档资金净流向。
+// 金额单位为元；*Ratio 为对应档位净额占成交额的百分比；主力 = 超大单 + 大单，散户通常看小单。
+type FundFlow struct {
+	Main       float64 `json:"main"`
+	Super      float64 `json:"super"`
+	Big        float64 `json:"big"`
+	Mid        float64 `json:"mid"`
+	Small      float64 `json:"small"`
+	MainRatio  float64 `json:"main_ratio"`
+	SuperRatio float64 `json:"super_ratio"`
+	BigRatio   float64 `json:"big_ratio"`
+	MidRatio   float64 `json:"mid_ratio"`
+	SmallRatio float64 `json:"small_ratio"`
+	// Amount 是全市场口径的成交额参考基数，个股为空。
+	Amount float64 `json:"amount,omitempty"`
+	// Coverage 是参与汇总的个股数量，个股为空。
+	Coverage int `json:"coverage,omitempty"`
+	// Scope 标注口径：空为个股/全市场逐票汇总，非空表示降级口径（如沪深大盘指数）。
+	Scope string `json:"scope,omitempty"`
+}
+
+// SetRatios 按成交额重算各档占比，成交额缺失时保留零值。
+func (f *FundFlow) SetRatios() {
+	if f == nil || f.Amount <= 0 {
+		return
+	}
+	unit := f.Amount / 100
+	f.MainRatio = f.Main / unit
+	f.SuperRatio = f.Super / unit
+	f.BigRatio = f.Big / unit
+	f.MidRatio = f.Mid / unit
+	f.SmallRatio = f.Small / unit
+}
+
+// Add 累加另一只个股的资金流，用于全市场汇总。
+func (f *FundFlow) Add(o *FundFlow) {
+	if f == nil || o == nil {
+		return
+	}
+	f.Main += o.Main
+	f.Super += o.Super
+	f.Big += o.Big
+	f.Mid += o.Mid
+	f.Small += o.Small
+	f.Coverage++
+}
+
 // Stock 是全市场一只股票的标准化快照。
 type Stock struct {
 	Code   string `json:"code"`
@@ -46,6 +93,9 @@ type Stock struct {
 
 	MainInflow      float64 `json:"main_inflow"`
 	MainInflowRatio float64 `json:"main_inflow_ratio"`
+
+	// Flow 是分档资金流向；数据源不提供（如新浪兜底、北交所缺失）时为 nil，前端应显示 -- 而不是 0。
+	Flow *FundFlow `json:"fund_flow,omitempty"`
 
 	Industry string   `json:"industry"`
 	Region   string   `json:"region"`
@@ -144,6 +194,8 @@ type Overview struct {
 	Breadth      Breadth      `json:"breadth"`
 	Liquidity    Liquidity    `json:"liquidity"`
 	Temperature  Temperature  `json:"temperature"`
+	// Flow 是全市场分档资金净流向汇总；数据源不支持时为 nil。
+	Flow *FundFlow `json:"fund_flow,omitempty"`
 }
 
 // MarketStatus 是管理端使用的全市场快照状态，读取缓存，不触发抓取。
@@ -181,23 +233,25 @@ type RankFilter struct {
 	Scope      *eligibility.Scope
 }
 
-// RankRow 在 Stock 上增加当前榜单排名。
+// RankRow 在 Stock 上增加当前榜单排名；Eligible 表示当前账号是否具备该标的交易资格。
 type RankRow struct {
-	Rank int `json:"rank"`
+	Rank     int  `json:"rank"`
+	Eligible bool `json:"eligible"`
 	Stock
 }
 
 // RankResult 是榜单接口响应。
 type RankResult struct {
-	Tab    string    `json:"tab"`
-	AsOf   string    `json:"as_of"`
-	Source string    `json:"source"`
-	Total  int       `json:"total"`
-	Page   int       `json:"page"`
-	Size   int       `json:"size"`
-	Cached bool      `json:"cached"`
-	Stale  bool      `json:"stale"`
-	Rows   []RankRow `json:"rows"`
+	Tab          string    `json:"tab"`
+	AsOf         string    `json:"as_of"`
+	Source       string    `json:"source"`
+	Total        int       `json:"total"`
+	Page         int       `json:"page"`
+	Size         int       `json:"size"`
+	Cached       bool      `json:"cached"`
+	Stale        bool      `json:"stale"`
+	Unrestricted bool      `json:"unrestricted,omitempty"`
+	Rows         []RankRow `json:"rows"`
 }
 
 // ScoreDetail 是单只股票某一类评分的拆解。
@@ -244,8 +298,11 @@ type Snapshot struct {
 	LatencyMS int
 	Breadth   Breadth
 	Liquidity Liquidity
-	Stale     bool
-	Error     string
+	Flow      FundFlow
+	// FlowCoverage 是有分档资金数据的个股数量；为 0 表示本次快照整体不支持资金流。
+	FlowCoverage int
+	Stale        bool
+	Error        string
 }
 
 // MarketDaily 是每天落库的市场统计，用于昨日对比与情绪曲线。

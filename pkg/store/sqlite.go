@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "12"
+const schemaVersion = "16"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -48,7 +48,24 @@ CREATE TABLE IF NOT EXISTS users (
 	risk_quiz_version TEXT NOT NULL DEFAULT '',
 	risk_quiz_at TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
-	last_login_at TEXT
+	last_login_at TEXT,
+	deleted_at TEXT NOT NULL DEFAULT '',
+	deleted_by INTEGER NOT NULL DEFAULT 0,
+	delete_reason TEXT NOT NULL DEFAULT '',
+	delete_mode TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS user_deletions (
+	user_id INTEGER PRIMARY KEY,
+	username TEXT NOT NULL DEFAULT '',
+	mode TEXT NOT NULL DEFAULT 'soft',
+	previous_status TEXT NOT NULL DEFAULT 'active',
+	reason TEXT NOT NULL DEFAULT '',
+	deleted_by INTEGER NOT NULL DEFAULT 0,
+	deleted_by_name TEXT NOT NULL DEFAULT '',
+	deleted_at TEXT NOT NULL,
+	restored_at TEXT,
+	purged_at TEXT,
+	counts_json TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS user_llm (
 	user_id INTEGER PRIMARY KEY,
@@ -337,6 +354,9 @@ CREATE TABLE IF NOT EXISTS data_sources (
 	weight REAL NOT NULL DEFAULT 1,
 	quota_daily INTEGER NOT NULL DEFAULT 0,
 	quota_note TEXT NOT NULL DEFAULT '',
+	access_tier TEXT NOT NULL DEFAULT 'free',
+	unit_cost REAL NOT NULL DEFAULT 0,
+	billing_note TEXT NOT NULL DEFAULT '',
 	config_json TEXT NOT NULL DEFAULT '{}',
 	latency_ms INTEGER NOT NULL DEFAULT 0,
 	last_ok_at TEXT,
@@ -380,6 +400,23 @@ CREATE TABLE IF NOT EXISTS source_health_checks (
 );
 CREATE INDEX IF NOT EXISTS idx_source_health_source ON source_health_checks(source_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_source_health_time ON source_health_checks(checked_at);
+CREATE TABLE IF NOT EXISTS news_reads (
+	user_id INTEGER NOT NULL,
+	item_key TEXT NOT NULL,
+	read_at TEXT NOT NULL,
+	PRIMARY KEY (user_id, item_key)
+);
+CREATE INDEX IF NOT EXISTS idx_news_reads_user ON news_reads(user_id, read_at DESC);
+CREATE TABLE IF NOT EXISTS news_articles (
+	item_key TEXT PRIMARY KEY,
+	url TEXT NOT NULL DEFAULT '',
+	title TEXT NOT NULL DEFAULT '',
+	body TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	lang TEXT NOT NULL DEFAULT 'zh',
+	source TEXT NOT NULL DEFAULT '',
+	fetched_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS market_source_events (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	observed_at TEXT NOT NULL,
@@ -506,6 +543,40 @@ CREATE TABLE IF NOT EXISTS market_daily_stats(
 	temperature INTEGER NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS f10_cache(
+	code TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	payload TEXT NOT NULL,
+	fetched_at TEXT NOT NULL,
+	PRIMARY KEY(code, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_f10_fetched ON f10_cache(fetched_at);
+CREATE TABLE IF NOT EXISTS market_snapshots(
+	date TEXT NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	close REAL NOT NULL DEFAULT 0,
+	prev_close REAL NOT NULL DEFAULT 0,
+	pct REAL NOT NULL DEFAULT 0,
+	amount REAL NOT NULL DEFAULT 0,
+	total_cap REAL NOT NULL DEFAULT 0,
+	float_cap REAL NOT NULL DEFAULT 0,
+	turnover REAL NOT NULL DEFAULT 0,
+	pe REAL NOT NULL DEFAULT 0,
+	industry TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(date, code)
+);
+CREATE INDEX IF NOT EXISTS idx_snapshot_code ON market_snapshots(code, date);
+CREATE TABLE IF NOT EXISTS source_audit(
+	date TEXT NOT NULL,
+	code TEXT NOT NULL,
+	field TEXT NOT NULL,
+	ours REAL NOT NULL DEFAULT 0,
+	theirs REAL NOT NULL DEFAULT 0,
+	diff REAL NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL,
+	PRIMARY KEY(date, code, field)
+);
 `
 
 // v2 表名（迁移用）
@@ -565,6 +636,14 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4.12 eligibility: %w", err)
 	}
+	if err := d.migrateV416News(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4.16 news: %w", err)
+	}
+	if err := d.migrateV419(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v4.19 user deletion: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
 }
@@ -606,6 +685,68 @@ func (d *DB) migrateV49() error {
 		if _, err := d.db.Exec(`ALTER TABLE data_sources ADD COLUMN probe_path TEXT NOT NULL DEFAULT ''`); err != nil {
 			return fmt.Errorf("add data_sources.probe_path: %w", err)
 		}
+	}
+	return nil
+}
+
+// migrateV416News 给已有来源表补充访问层级与计费字段；已读与正文缓存表由 schema 创建。
+func (d *DB) migrateV416News() error {
+	cols := []struct{ name, ddl string }{
+		{"access_tier", "ALTER TABLE data_sources ADD COLUMN access_tier TEXT NOT NULL DEFAULT 'free'"},
+		{"unit_cost", "ALTER TABLE data_sources ADD COLUMN unit_cost REAL NOT NULL DEFAULT 0"},
+		{"billing_note", "ALTER TABLE data_sources ADD COLUMN billing_note TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("data_sources", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add data_sources.%s: %w", c.name, err)
+		}
+	}
+	return nil
+}
+
+// migrateV419 增加会员注销字段和删除墓碑表。
+// 软删除保留历史账本、榜单与审计；彻底清除时再按 user_id 逐表清理。
+func (d *DB) migrateV419() error {
+	cols := []struct{ name, ddl string }{
+		{"deleted_at", "ALTER TABLE users ADD COLUMN deleted_at TEXT NOT NULL DEFAULT ''"},
+		{"deleted_by", "ALTER TABLE users ADD COLUMN deleted_by INTEGER NOT NULL DEFAULT 0"},
+		{"delete_reason", "ALTER TABLE users ADD COLUMN delete_reason TEXT NOT NULL DEFAULT ''"},
+		{"delete_mode", "ALTER TABLE users ADD COLUMN delete_mode TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("users", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add users.%s: %w", c.name, err)
+		}
+	}
+	_, err := d.db.Exec(`CREATE TABLE IF NOT EXISTS user_deletions (
+		user_id INTEGER PRIMARY KEY,
+		username TEXT NOT NULL DEFAULT '',
+		mode TEXT NOT NULL DEFAULT 'soft',
+		previous_status TEXT NOT NULL DEFAULT 'active',
+		reason TEXT NOT NULL DEFAULT '',
+		deleted_by INTEGER NOT NULL DEFAULT 0,
+		deleted_by_name TEXT NOT NULL DEFAULT '',
+		deleted_at TEXT NOT NULL,
+		restored_at TEXT,
+		purged_at TEXT,
+		counts_json TEXT NOT NULL DEFAULT '{}'
+	)`)
+	if err != nil {
+		return fmt.Errorf("create user_deletions: %w", err)
 	}
 	return nil
 }
@@ -863,6 +1004,10 @@ func (d *DB) migrateV46() error {
 	// v4.6 之前的历史成交没有来源字段，统一标记 legacy，避免被误判为“无链路成交”。
 	_, _ = d.db.Exec(`UPDATE trades SET source='legacy' WHERE COALESCE(source,'')='' AND substr(time,1,10)<'2026-12-07'`)
 	_, _ = d.db.Exec(`UPDATE pending_orders SET source='legacy' WHERE COALESCE(source,'')='' AND substr(created_at,1,10)<'2026-12-07'`)
+	// 手动交易已下线：终止遗留未成交挂单（保留历史行做审计），并把历史 manual 模式迁移为 advise。
+	_, _ = d.db.Exec(`UPDATE pending_orders SET status='cancelled', frozen_cash=0, frozen_shares=0,
+		reason=COALESCE(reason,'')||'；手动交易下线自动撤销' WHERE status='pending'`)
+	_, _ = d.db.Exec(`UPDATE user_llm SET mode='advise' WHERE mode='manual'`)
 	// 旧版异常标记按“百分数点”直接与 0.20 比较，导致 0.42% 被误判为异常。
 	// 迁移只清理历史误标，不再每次启动重算全部榜单，避免覆盖按当前配置生成的新结果。
 	_, _ = d.db.Exec(`UPDATE daily_rankings SET abnormal=0 WHERE abnormal=1 AND abs(COALESCE(day_return,0))<=20`)
@@ -1121,10 +1266,10 @@ func (d *DB) ListUsers() []model.User {
 		FROM users ORDER BY id`)
 }
 
-// ListMembers 游戏会员（不含管理员），用于玩家可见数据与游戏调度。
+// ListMembers 游戏会员（不含管理员和已注销账号），用于玩家可见数据与游戏调度。
 func (d *DB) ListMembers() []model.User {
 	return d.listUsers(`SELECT id,username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at,last_login_at
-		FROM users WHERE COALESCE(role,'') <> 'admin' ORDER BY id`)
+		FROM users WHERE COALESCE(role,'') <> 'admin' AND status<>'deleted' ORDER BY id`)
 }
 
 func (d *DB) listUsers(query string) []model.User {
@@ -1183,10 +1328,10 @@ func (d *DB) CountUsers() int {
 	return n
 }
 
-// CountMembers 游戏会员数（不含管理员），用于注册上限和玩家可见统计。
+// CountMembers 游戏会员数（不含管理员和已注销账号），用于注册上限和玩家可见统计。
 func (d *DB) CountMembers() int {
 	var n int
-	_ = d.db.QueryRow(`SELECT COUNT(1) FROM users WHERE COALESCE(role,'') <> 'admin'`).Scan(&n)
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM users WHERE COALESCE(role,'') <> 'admin' AND status<>'deleted'`).Scan(&n)
 	return n
 }
 

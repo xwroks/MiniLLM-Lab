@@ -25,6 +25,9 @@ type DataSource struct {
 	Weight         float64 `json:"weight"`
 	QuotaDaily     int     `json:"quota_daily"`
 	QuotaNote      string  `json:"quota_note"`
+	AccessTier     string  `json:"access_tier"`
+	UnitCost       float64 `json:"unit_cost"`
+	BillingNote    string  `json:"billing_note"`
 	ConfigJSON     string  `json:"-"`
 	LatencyMS      int     `json:"latency_ms"`
 	LastOKAt       string  `json:"last_ok_at"`
@@ -90,8 +93,11 @@ func sourceSeeds() []sourceSeed {
 			Priority: 5, Selectable: 0, QuotaDaily: 0, QuotaNote: "全市场快照与榜单主源，用户不可切换"},
 
 		// 资讯源：用户可在已发布范围内选择优先顺序。
-		{ID: "eastmoney-news", Category: "news", Name: "东方财富财经要闻", Provider: "eastmoney", Endpoint: "np-listapi.eastmoney.com", Priority: 10, Selectable: 1, QuotaDaily: 500, QuotaNote: "默认资讯主源"},
-		{ID: "sina-news", Category: "news", Name: "新浪财经 7x24", Provider: "sina", Endpoint: "zhibo.sina.com.cn", Priority: 20, Selectable: 1, QuotaDaily: 500, QuotaNote: "资讯备用源"},
+		{ID: "eastmoney-news", Category: "news", Name: "东方财富财经要闻", Provider: "eastmoney", Endpoint: "np-listapi.eastmoney.com", Priority: 10, Selectable: 1, QuotaDaily: 500, QuotaNote: "默认资讯主源，覆盖财经要闻与多媒体系转载"},
+		{ID: "sina-news", Category: "news", Name: "新浪财经 7x24", Provider: "sina", Endpoint: "zhibo.sina.com.cn", Priority: 20, Selectable: 1, QuotaDaily: 500, QuotaNote: "7x24 快讯，覆盖宏观、公司与全球市场"},
+		{ID: "ths-news", Category: "news", Name: "同花顺财经", Provider: "ths", Endpoint: "news.10jqka.com.cn", Priority: 30, Selectable: 1, QuotaDaily: 500, QuotaNote: "A 股公告与个股关联资讯，含结构化股票标签"},
+		{ID: "yicai-news", Category: "news", Name: "第一财经", Provider: "yicai", Endpoint: "www.yicai.com", Priority: 40, Selectable: 1, QuotaDaily: 500, QuotaNote: "宏观、产经、科技与海外市场频道聚合"},
+		{ID: "wscn-news", Category: "news", Name: "华尔街见闻", Provider: "wscn", Endpoint: "api-one-wscn.awtmt.com", Priority: 50, Selectable: 1, QuotaDaily: 500, QuotaNote: "全球、A 股与商品快讯"},
 
 		// 检索源：builtin 默认，商业 provider 需管理端配置密钥后发布。
 		{ID: "search-builtin", Category: "search", Name: "内置联网检索", Provider: "builtin", Endpoint: "", Priority: 10, Selectable: 1, QuotaDaily: 200, QuotaNote: "无需额外密钥"},
@@ -152,11 +158,12 @@ func scanDataSource(scanner interface{ Scan(...any) error }) (DataSource, error)
 	var s DataSource
 	err := scanner.Scan(&s.ID, &s.Category, &s.Name, &s.Provider, &s.Endpoint, &s.ProbePath, &s.Status, &s.Health,
 		&s.Published, &s.UserSelectable, &s.Priority, &s.Weight, &s.QuotaDaily, &s.QuotaNote,
+		&s.AccessTier, &s.UnitCost, &s.BillingNote,
 		&s.ConfigJSON, &s.LatencyMS, &s.LastOKAt, &s.LastError, &s.LastCheckedAt, &s.CreatedAt, &s.UpdatedAt)
 	return s, err
 }
 
-const dataSourceColumns = `id,category,name,provider,endpoint,probe_path,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,latency_ms,COALESCE(last_ok_at,''),last_error,COALESCE(last_checked_at,''),created_at,updated_at`
+const dataSourceColumns = `id,category,name,provider,endpoint,probe_path,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,access_tier,unit_cost,billing_note,config_json,latency_ms,COALESCE(last_ok_at,''),last_error,COALESCE(last_checked_at,''),created_at,updated_at`
 
 // ListDataSources 按分类与关键词查询来源目录。category 为空时返回全部。
 func (d *DB) ListDataSources(category, q string, publishedOnly bool) []DataSource {
@@ -213,12 +220,16 @@ func (d *DB) CreateDataSource(s DataSource) error {
 	if s.Weight <= 0 {
 		s.Weight = 1
 	}
+	if s.AccessTier == "" {
+		s.AccessTier = "free"
+	}
 	now := nowText()
 	_, err := d.db.Exec(`INSERT INTO data_sources
-		(id,category,name,provider,endpoint,probe_path,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,config_json,created_at,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'{}',?,?)`,
+		(id,category,name,provider,endpoint,probe_path,status,health,published,user_selectable,priority,weight,quota_daily,quota_note,access_tier,unit_cost,billing_note,config_json,created_at,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'{}',?,?)`,
 		s.ID, s.Category, s.Name, s.Provider, s.Endpoint, s.ProbePath, s.Status, s.Health,
-		s.Published, s.UserSelectable, s.Priority, s.Weight, s.QuotaDaily, s.QuotaNote, now, now)
+		s.Published, s.UserSelectable, s.Priority, s.Weight, s.QuotaDaily, s.QuotaNote,
+		s.AccessTier, s.UnitCost, s.BillingNote, now, now)
 	if err != nil {
 		return fmt.Errorf("创建来源失败: %w", err)
 	}
@@ -233,11 +244,14 @@ func (d *DB) UpdateDataSource(s DataSource) error {
 	if s.Weight <= 0 {
 		s.Weight = 1
 	}
+	if s.AccessTier == "" {
+		s.AccessTier = "free"
+	}
 	res, err := d.db.Exec(`UPDATE data_sources SET
 		name=?,provider=?,endpoint=?,probe_path=?,status=?,published=?,user_selectable=?,
-		priority=?,weight=?,quota_daily=?,quota_note=?,updated_at=? WHERE id=?`,
+		priority=?,weight=?,quota_daily=?,quota_note=?,access_tier=?,unit_cost=?,billing_note=?,updated_at=? WHERE id=?`,
 		s.Name, s.Provider, s.Endpoint, s.ProbePath, s.Status, s.Published, s.UserSelectable,
-		s.Priority, s.Weight, s.QuotaDaily, s.QuotaNote, nowText(), strings.TrimSpace(s.ID))
+		s.Priority, s.Weight, s.QuotaDaily, s.QuotaNote, s.AccessTier, s.UnitCost, s.BillingNote, nowText(), strings.TrimSpace(s.ID))
 	if err != nil {
 		return fmt.Errorf("更新来源失败: %w", err)
 	}
@@ -498,6 +512,15 @@ func (d *DB) AddSourceUsage(uid int64, sourceID string, calls, failures int, cos
 }
 
 // SourceUsageSummary 返回某用户当天来源用量与总配额口径。
+// SourceUsageToday 返回平台今日某来源调用次数（用于配额展示）。
+func (d *DB) SourceUsageToday(sourceID string) int {
+	var n int
+	_ = d.db.QueryRow(`SELECT COALESCE(SUM(calls),0) FROM source_usage_daily
+		WHERE date=? AND user_id=0 AND source_id=?`, time.Now().Format("2006-01-02"), strings.TrimSpace(sourceID)).Scan(&n)
+	return n
+}
+
+// SourceUsageSummary 返回用户今日各来源用量。
 func (d *DB) SourceUsageSummary(uid int64) map[string]any {
 	today := time.Now().Format("2006-01-02")
 	rows, err := d.db.Query(`SELECT u.source_id,COALESCE(s.name,u.source_id),COALESCE(s.category,''),COALESCE(s.quota_daily,0),

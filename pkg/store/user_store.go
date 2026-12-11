@@ -455,64 +455,6 @@ func (u *UserStore) LoadFlows(n int) []model.FundFlow {
 	return flows
 }
 
-// ---- 挂单 ----
-
-// SaveOrder 新增挂单
-func (u *UserStore) SaveOrder(o *model.PendingOrder) error {
-	o.UserID = u.uid
-	res, err := u.db.db.Exec(
-		`INSERT INTO pending_orders (user_id, code, name, side, shares, limit_price, reason, status, frozen_cash, frozen_shares, decision_id, source, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.uid, o.Code, o.Name, o.Side, o.Shares, o.LimitPrice, o.Reason, o.Status,
-		o.FrozenCash, o.FrozenShares, o.DecisionID, o.Source, o.CreatedAt.Format(time.RFC3339))
-	if err != nil {
-		return err
-	}
-	id, _ := res.LastInsertId()
-	o.ID = id
-	return nil
-}
-
-// UpdateOrder 更新挂单状态
-func (u *UserStore) UpdateOrder(o *model.PendingOrder) error {
-	fa := ""
-	if o.FilledAt != nil {
-		fa = o.FilledAt.Format(time.RFC3339)
-	}
-	_, err := u.db.db.Exec(`UPDATE pending_orders SET status=?, frozen_cash=?, frozen_shares=?, filled_at=? WHERE id=? AND user_id=?`,
-		o.Status, o.FrozenCash, o.FrozenShares, fa, o.ID, u.uid)
-	return err
-}
-
-// LoadOrders 返回全部挂单（倒序）
-func (u *UserStore) LoadOrders() []model.PendingOrder {
-	rows, err := u.db.db.Query(
-		`SELECT id, user_id, code, name, side, shares, limit_price, reason, status,
-		        COALESCE(frozen_cash,0), COALESCE(frozen_shares,0), COALESCE(decision_id,0), COALESCE(source,''), created_at, filled_at
-		 FROM pending_orders WHERE user_id=? ORDER BY id DESC`, u.uid)
-	if err != nil {
-		log.Printf("orders query: %v", err)
-		return []model.PendingOrder{}
-	}
-	defer rows.Close()
-	list := []model.PendingOrder{}
-	for rows.Next() {
-		var o model.PendingOrder
-		var ct, fa sql.NullString
-		if err := rows.Scan(&o.ID, &o.UserID, &o.Code, &o.Name, &o.Side, &o.Shares, &o.LimitPrice, &o.Reason, &o.Status,
-			&o.FrozenCash, &o.FrozenShares, &o.DecisionID, &o.Source, &ct, &fa); err != nil {
-			continue
-		}
-		o.CreatedAt = mustParseTime(ct.String)
-		if fa.Valid {
-			t := mustParseTime(fa.String)
-			o.FilledAt = &t
-		}
-		list = append(list, o)
-	}
-	return list
-}
-
 // ---- AI 决策记录 ----
 
 // AppendDecisions 批量写入决策日志

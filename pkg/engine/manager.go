@@ -18,11 +18,13 @@ import (
 
 // Manager 引擎管理器
 type Manager struct {
-	mu    sync.Mutex
-	cfg   config.Config
-	gw    *gateway.Gateway
-	db    *store.DB
-	loops map[int64]*loop.Loop
+	mu       sync.Mutex
+	cfg      config.Config
+	gw       *gateway.Gateway
+	db       *store.DB
+	loops    map[int64]*loop.Loop
+	universe func() []string
+	industry func(string) string
 }
 
 // New 创建管理器
@@ -32,6 +34,34 @@ func New(cfg config.Config, gw *gateway.Gateway, db *store.DB) *Manager {
 
 // DB 数据库
 func (m *Manager) DB() *store.DB { return m.db }
+
+// SetUniverseProvider 设置全市场动态候选池。所有已创建和后续创建的引擎都会生效。
+func (m *Manager) SetUniverseProvider(fn func() []string) {
+	m.mu.Lock()
+	m.universe = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetUniverseProvider(fn)
+	}
+}
+
+// SetIndustryProvider 注入行业映射；所有已创建和后续创建的引擎都会生效。
+func (m *Manager) SetIndustryProvider(fn func(string) string) {
+	m.mu.Lock()
+	m.industry = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetIndustryProvider(fn)
+	}
+}
 
 // Gateway 行情网关
 func (m *Manager) Gateway() *gateway.Gateway { return m.gw }
@@ -44,6 +74,8 @@ func (m *Manager) For(uid int64) *loop.Loop {
 		return l
 	}
 	cfg := m.cfg
+	universe := m.universe
+	industry := m.industry
 	m.mu.Unlock()
 
 	us := m.db.User(uid)
@@ -54,6 +86,12 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	}
 	l := loop.New(cfg, m.gw, acct, us)
 	l.SetUID(uid)
+	if universe != nil {
+		l.SetUniverseProvider(universe)
+	}
+	if industry != nil {
+		l.SetIndustryProvider(industry)
+	}
 	ul := m.db.LoadUserLLM(uid)
 	mode := ul.Mode
 	if mode == "" {

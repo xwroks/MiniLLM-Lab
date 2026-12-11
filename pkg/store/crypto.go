@@ -13,9 +13,19 @@ import (
 	"strings"
 )
 
-// loadSecretKey 读取或生成本地密钥（data/secret.key），用于加密用户 API Key。
+// secretDirOverride 允许调用方把密钥目录从数据库目录（历史行为）迁到独立目录。
+// 为空时保持旧逻辑：与 SQLite 文件同目录。
+var secretDirOverride string
+
+// SetSecretDir 指定 secret.key 的存放目录，须在 OpenSQLite 之前调用。
+func SetSecretDir(dir string) { secretDirOverride = dir }
+
+// loadSecretKey 读取或生成本地密钥（默认 data/secret.key，可用 SetSecretDir 改到 secrets/），用于加密用户 API Key。
 // 历史版本写入的是 64 字节 hex；当前同时兼容 hex 与 32 字节 raw，并始终写回 hex。
 func loadSecretKey(dir string) ([]byte, []byte) {
+	if secretDirOverride != "" {
+		dir = secretDirOverride
+	}
 	path := filepath.Join(dir, "secret.key")
 	if b, err := os.ReadFile(path); err == nil {
 		// v4.1.0 及更早版本把 32 字节密钥编码成 64 字节 hex 写入，
