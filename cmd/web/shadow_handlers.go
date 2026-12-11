@@ -79,10 +79,7 @@ func (a *app) handleStrategies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", 405)
 		return
 	}
-	current := ""
-	if a.cfg != nil {
-		current = a.cfg.AI.Strategy
-	}
+	current := a.config().AI.Strategy
 	writeJSON(w, map[string]any{"ok": true, "current": strategy.ResolvePlugin(current).ID(),
 		"plugins": strategy.ListPlugins()})
 }
