@@ -1,0 +1,482 @@
+package shadow
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"aiguling/pkg/config"
+	"aiguling/pkg/matching"
+	"aiguling/pkg/model"
+	"aiguling/pkg/store"
+	"aiguling/pkg/strategy"
+)
+
+// Portfolio 是影子组合的账户视图。
+type Portfolio struct {
+	ID              int64   `json:"id"`
+	UserID          int64   `json:"user_id"`
+	Username        string  `json:"username,omitempty"`
+	Name            string  `json:"name"`
+	StrategyID      string  `json:"strategy_id"`
+	BenchmarkCode   string  `json:"benchmark_code"`
+	InitialCash     float64 `json:"initial_cash"`
+	Cash            float64 `json:"cash"`
+	MarketValue     float64 `json:"market_value"`
+	TotalAssets     float64 `json:"total_assets"`
+	ReturnPct       float64 `json:"return_pct"`
+	BenchmarkReturn float64 `json:"benchmark_return"`
+	CreatedAt       string  `json:"created_at"`
+	UpdatedAt       string  `json:"updated_at"`
+}
+
+// Position 是影子持仓。
+type Position struct {
+	Code            string  `json:"code"`
+	Name            string  `json:"name"`
+	Shares          int     `json:"shares"`
+	AvailableShares int     `json:"available_shares"`
+	AvgCost         float64 `json:"avg_cost"`
+	CurrentPrice    float64 `json:"current_price"`
+	MarketValue     float64 `json:"market_value"`
+	Profit          float64 `json:"profit"`
+	ProfitPct       float64 `json:"profit_pct"`
+}
+
+// Trade 是影子成交。
+type Trade struct {
+	ID          int64   `json:"id"`
+	Code        string  `json:"code"`
+	Name        string  `json:"name"`
+	Side        string  `json:"side"`
+	Shares      int     `json:"shares"`
+	Price       float64 `json:"price"`
+	Amount      float64 `json:"amount"`
+	Commission  float64 `json:"commission"`
+	StampTax    float64 `json:"stamp_tax"`
+	TransferFee float64 `json:"transfer_fee"`
+	RealizedPnL float64 `json:"realized_pnl"`
+	Reason      string  `json:"reason"`
+	CreatedAt   string  `json:"created_at"`
+}
+
+// EquityPoint 是影子组合每日净值。
+type EquityPoint struct {
+	Date        string  `json:"date"`
+	Cash        float64 `json:"cash"`
+	MarketValue float64 `json:"market_value"`
+	TotalAssets float64 `json:"total_assets"`
+	ReturnPct   float64 `json:"return_pct"`
+}
+
+// View 是带持仓/成交/净值的影子组合。
+type View struct {
+	Portfolio
+	Positions []Position    `json:"positions"`
+	Trades    []Trade       `json:"trades"`
+	Equity    []EquityPoint `json:"equity"`
+}
+
+// Service 负责影子组合的创建、模拟成交与估值。
+type Service struct {
+	db      *store.DB
+	matcher *matching.Engine
+}
+
+// New 创建影子组合服务。
+func New(db *store.DB, exec config.ExecutionConfig) *Service {
+	return &Service{db: db, matcher: matching.NewWithConfig(matching.Config{
+		SlippageBps: exec.SlippageBps, MaxParticipationPct: exec.MaxParticipationPct,
+	})}
+}
+
+// Create 创建影子组合。
+func (s *Service) Create(uid int64, name, strategyID, benchmark string, initialCash float64) (*Portfolio, error) {
+	if initialCash < 10000 {
+		return nil, fmt.Errorf("影子组合初始资金不能低于 10000 元")
+	}
+	if name == "" {
+		name = "影子组合"
+	}
+	if benchmark == "" {
+		benchmark = "sh000300"
+	}
+	p := strategy.ResolvePlugin(strategyID)
+	now := time.Now().Format(time.RFC3339)
+	res, err := s.db.DB().Exec(`INSERT INTO shadow_portfolios
+		(user_id,name,strategy_id,benchmark_code,initial_cash,cash,created_at,updated_at)
+		VALUES(?,?,?,?,?,?,?,?)`, uid, name, p.ID(), benchmark, initialCash, initialCash, now, now)
+	if err != nil {
+		return nil, err
+	}
+	id, _ := res.LastInsertId()
+	return &Portfolio{ID: id, UserID: uid, Name: name, StrategyID: p.ID(), BenchmarkCode: benchmark,
+		InitialCash: initialCash, Cash: initialCash, TotalAssets: initialCash, CreatedAt: now, UpdatedAt: now}, nil
+}
+
+// List 返回用户影子组合。
+func (s *Service) List(uid int64) ([]View, error) {
+	rows, err := s.db.DB().Query(`SELECT id,user_id,name,strategy_id,benchmark_code,initial_cash,cash,created_at,updated_at
+		FROM shadow_portfolios WHERE user_id=? ORDER BY id DESC`, uid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []View
+	for rows.Next() {
+		var p Portfolio
+		if err := rows.Scan(&p.ID, &p.UserID, &p.Name, &p.StrategyID, &p.BenchmarkCode,
+			&p.InitialCash, &p.Cash, &p.CreatedAt, &p.UpdatedAt); err != nil {
+			return nil, err
+		}
+		v, err := s.detail(p)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *v)
+	}
+	return out, rows.Err()
+}
+
+// AdminList 返回全平台影子组合。
+func (s *Service) AdminList() ([]View, error) {
+	rows, err := s.db.DB().Query(`SELECT p.id,p.user_id,COALESCE(u.nickname,u.username,''),p.name,p.strategy_id,p.benchmark_code,
+		p.initial_cash,p.cash,p.created_at,p.updated_at
+		FROM shadow_portfolios p LEFT JOIN users u ON u.id=p.user_id ORDER BY p.id DESC LIMIT 200`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []View
+	for rows.Next() {
+		var p Portfolio
+		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Name, &p.StrategyID, &p.BenchmarkCode,
+			&p.InitialCash, &p.Cash, &p.CreatedAt, &p.UpdatedAt); err != nil {
+			return nil, err
+		}
+		v, err := s.detail(p)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *v)
+	}
+	return out, rows.Err()
+}
+
+func (s *Service) detail(p Portfolio) (*View, error) {
+	v := &View{Portfolio: p}
+	rows, err := s.db.DB().Query(`SELECT code,name,shares,today_buy_shares,avg_cost,current_price
+		FROM shadow_positions WHERE portfolio_id=? ORDER BY code`, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var x Position
+		var today int
+		if err := rows.Scan(&x.Code, &x.Name, &x.Shares, &today, &x.AvgCost, &x.CurrentPrice); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		x.AvailableShares = x.Shares - today
+		if x.AvailableShares < 0 {
+			x.AvailableShares = 0
+		}
+		x.MarketValue = float64(x.Shares) * x.CurrentPrice
+		x.Profit = (x.CurrentPrice - x.AvgCost) * float64(x.Shares)
+		if x.AvgCost > 0 {
+			x.ProfitPct = (x.CurrentPrice - x.AvgCost) / x.AvgCost * 100
+		}
+		v.Positions = append(v.Positions, x)
+		v.MarketValue += x.MarketValue
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	v.TotalAssets = p.Cash + v.MarketValue
+	if p.InitialCash > 0 {
+		v.ReturnPct = (v.TotalAssets - p.InitialCash) / p.InitialCash * 100
+	}
+	trows, err := s.db.DB().Query(`SELECT id,code,name,side,shares,price,amount,commission,stamp_tax,transfer_fee,realized_pnl,reason,created_at
+		FROM shadow_trades WHERE portfolio_id=? ORDER BY id DESC LIMIT 50`, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	for trows.Next() {
+		var t Trade
+		if err := trows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
+			&t.Commission, &t.StampTax, &t.TransferFee, &t.RealizedPnL, &t.Reason, &t.CreatedAt); err != nil {
+			trows.Close()
+			return nil, err
+		}
+		v.Trades = append(v.Trades, t)
+	}
+	trows.Close()
+	erows, err := s.db.DB().Query(`SELECT date,cash,market_value,total_assets,return_pct FROM shadow_equity
+		WHERE portfolio_id=? ORDER BY date DESC LIMIT 30`, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	for erows.Next() {
+		var e EquityPoint
+		if err := erows.Scan(&e.Date, &e.Cash, &e.MarketValue, &e.TotalAssets, &e.ReturnPct); err != nil {
+			erows.Close()
+			return nil, err
+		}
+		v.Equity = append(v.Equity, e)
+	}
+	erows.Close()
+	if len(v.Equity) > 0 {
+		v.TotalAssets = v.Equity[0].TotalAssets
+		v.ReturnPct = v.Equity[0].ReturnPct
+		v.MarketValue = v.Equity[0].MarketValue
+	}
+	v.BenchmarkReturn = s.benchmarkReturn(p.BenchmarkCode, p.CreatedAt)
+	return v, nil
+}
+
+func (s *Service) benchmarkReturn(code, since string) float64 {
+	if code == "" || len(since) < 10 {
+		return 0
+	}
+	day := time.Now().Format("2006-01-02")
+	var start, end float64
+	_ = s.db.DB().QueryRow(`SELECT close FROM daily_bars WHERE code=? AND date>=? ORDER BY date ASC LIMIT 1`, code, since[:10]).Scan(&start)
+	_ = s.db.DB().QueryRow(`SELECT close FROM daily_bars WHERE code=? AND date<=? ORDER BY date DESC LIMIT 1`, code, day).Scan(&end)
+	if start <= 0 || end <= 0 {
+		return 0
+	}
+	return (end - start) / start * 100
+}
+
+// Run 把同一策略的决策写入该用户的影子组合；每个组合每天只记录一次计划。
+func (s *Service) Run(uid int64, strategyID string, decisions []model.Decision, quotes map[string]model.Stock) error {
+	pluginID := strategy.ResolvePlugin(strategyID).ID()
+	rows, err := s.db.DB().Query(`SELECT id,user_id,name,strategy_id,benchmark_code,initial_cash,cash,updated_at
+		FROM shadow_portfolios WHERE user_id=? AND strategy_id=?`, uid, pluginID)
+	if err != nil {
+		return err
+	}
+	var list []Portfolio
+	for rows.Next() {
+		var p Portfolio
+		if err := rows.Scan(&p.ID, &p.UserID, &p.Name, &p.StrategyID, &p.BenchmarkCode, &p.InitialCash, &p.Cash, &p.UpdatedAt); err != nil {
+			rows.Close()
+			return err
+		}
+		list = append(list, p)
+	}
+	rows.Close()
+	for _, p := range list {
+		if err := s.runOne(p, decisions, quotes); err != nil {
+			return fmt.Errorf("影子组合 #%d: %w", p.ID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[string]model.Stock) error {
+	tx, err := s.db.DB().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	day := time.Now().Format("2006-01-02")
+	var exists int
+	if err := tx.QueryRow(`SELECT COUNT(1) FROM shadow_runs WHERE portfolio_id=? AND date=? AND strategy_id=?`,
+		p.ID, day, p.StrategyID).Scan(&exists); err != nil {
+		return err
+	}
+	if exists > 0 {
+		return nil
+	}
+
+	var cash float64
+	if err := tx.QueryRow(`SELECT cash FROM shadow_portfolios WHERE id=?`, p.ID).Scan(&cash); err != nil {
+		return err
+	}
+	acct := &model.Account{Cash: cash, Positions: []model.Position{}}
+	rows, err := tx.Query(`SELECT code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price
+		FROM shadow_positions WHERE portfolio_id=?`, p.ID)
+	if err != nil {
+		return err
+	}
+	nowDay := time.Now().Format("2006-01-02")
+	for rows.Next() {
+		var x model.Position
+		var today, buyDate string
+		if err := rows.Scan(&x.Code, &x.Name, &x.Shares, &x.TodayBuyShares, &today, &buyDate, &x.AvgCost, &x.CurrentPrice); err != nil {
+			rows.Close()
+			return err
+		}
+		x.TodayBuyDate = today
+		x.BuyDate = buyDate
+		if today != nowDay {
+			x.TodayBuyShares = 0
+			x.TodayBuyDate = nowDay
+		}
+		x.MarketValue = float64(x.Shares) * x.CurrentPrice
+		acct.Positions = append(acct.Positions, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	sorted := append([]model.Decision(nil), decisions...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		return isSell(sorted[i].Action) && !isSell(sorted[j].Action)
+	})
+	for _, d := range sorted {
+		q, ok := quotes[d.Code]
+		if !ok || q.Price <= 0 || d.Shares <= 0 {
+			continue
+		}
+		q.Code = d.Code
+		shares := d.Shares / matching.BoardLot * matching.BoardLot
+		if shares <= 0 {
+			continue
+		}
+		if isSell(d.Action) {
+			held := positionShares(acct, d.Code)
+			avail := held - todayBuyShares(acct, d.Code)
+			if avail <= 0 {
+				continue
+			}
+			if shares > avail {
+				shares = avail / matching.BoardLot * matching.BoardLot
+			}
+			if shares <= 0 {
+				continue
+			}
+			cost := float64(shares) * avgCost(acct, d.Code)
+			r := s.matcher.Sell(acct, q, shares, d.Reason)
+			if !r.Success {
+				continue
+			}
+			amount := r.Trade.Amount
+			transfer := amount * matching.TransferFeeRate
+			commission := r.Trade.Commission - transfer
+			if commission < 0 {
+				commission = 0
+			}
+			realized := amount - r.Trade.Commission - r.Trade.StampTax - cost
+			if _, err := tx.Exec(`INSERT INTO shadow_trades
+				(portfolio_id,code,name,side,shares,price,amount,commission,stamp_tax,transfer_fee,realized_pnl,reason,strategy_id,created_at)
+				VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+				p.ID, r.Trade.Code, r.Trade.Name, "sell", r.Trade.Shares, r.Trade.Price, amount,
+				commission, r.Trade.StampTax, transfer, realized, d.Reason, p.StrategyID, time.Now().Format(time.RFC3339)); err != nil {
+				return err
+			}
+			continue
+		}
+		if d.Action == "buy" {
+			r := s.matcher.Buy(acct, q, shares, d.Reason)
+			if !r.Success {
+				continue
+			}
+			amount := r.Trade.Amount
+			transfer := amount * matching.TransferFeeRate
+			commission := r.Trade.Commission - transfer
+			if commission < 0 {
+				commission = 0
+			}
+			if _, err := tx.Exec(`INSERT INTO shadow_trades
+				(portfolio_id,code,name,side,shares,price,amount,commission,stamp_tax,transfer_fee,realized_pnl,reason,strategy_id,created_at)
+				VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+				p.ID, r.Trade.Code, r.Trade.Name, "buy", r.Trade.Shares, r.Trade.Price, amount,
+				commission, r.Trade.StampTax, transfer, 0, d.Reason, p.StrategyID, time.Now().Format(time.RFC3339)); err != nil {
+				return err
+			}
+		}
+	}
+
+	// 覆盖写回持仓。
+	if _, err := tx.Exec(`DELETE FROM shadow_positions WHERE portfolio_id=?`, p.ID); err != nil {
+		return err
+	}
+	mv := 0.0
+	for _, x := range acct.Positions {
+		if x.Shares <= 0 {
+			continue
+		}
+		price := x.CurrentPrice
+		if q, ok := quotes[x.Code]; ok && q.Price > 0 {
+			price = q.Price
+		}
+		val := float64(x.Shares) * price
+		mv += val
+		if _, err := tx.Exec(`INSERT INTO shadow_positions
+			(portfolio_id,code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price,updated_at)
+			VALUES(?,?,?,?,?,?,?,?,?,?)`, p.ID, x.Code, x.Name, x.Shares, x.TodayBuyShares, x.TodayBuyDate, x.BuyDate, x.AvgCost, price, time.Now().Format(time.RFC3339)); err != nil {
+			return err
+		}
+	}
+	total := acct.Cash + mv
+	ret := 0.0
+	if p.InitialCash > 0 {
+		ret = (total - p.InitialCash) / p.InitialCash * 100
+	}
+	if _, err := tx.Exec(`UPDATE shadow_portfolios SET cash=?, updated_at=? WHERE id=?`,
+		acct.Cash, time.Now().Format(time.RFC3339), p.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO shadow_equity(portfolio_id,date,cash,market_value,total_assets,return_pct,created_at)
+		VALUES(?,?,?,?,?,?,?) ON CONFLICT(portfolio_id,date) DO UPDATE SET cash=excluded.cash,
+		market_value=excluded.market_value,total_assets=excluded.total_assets,return_pct=excluded.return_pct,created_at=excluded.created_at`,
+		p.ID, day, acct.Cash, mv, total, ret, time.Now().Format(time.RFC3339)); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT OR IGNORE INTO shadow_runs(portfolio_id,date,strategy_id,plan_hash,created_at)
+		VALUES(?,?,?,?,?)`, p.ID, day, p.StrategyID, planHash(decisions), time.Now().Format(time.RFC3339)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func isSell(action string) bool { return action == "sell" || action == "reduce" || action == "close" }
+
+func positionShares(a *model.Account, code string) int {
+	for _, p := range a.Positions {
+		if p.Code == code {
+			return p.Shares
+		}
+	}
+	return 0
+}
+
+func todayBuyShares(a *model.Account, code string) int {
+	for _, p := range a.Positions {
+		if p.Code == code {
+			return p.TodayBuyShares
+		}
+	}
+	return 0
+}
+
+func avgCost(a *model.Account, code string) float64 {
+	for _, p := range a.Positions {
+		if p.Code == code {
+			return p.AvgCost
+		}
+	}
+	return 0
+}
+
+func planHash(decisions []model.Decision) string {
+	var b strings.Builder
+	for _, d := range decisions {
+		fmt.Fprintf(&b, "%s:%s:%d;", d.Code, d.Action, d.Shares)
+	}
+	if b.Len() == 0 {
+		return "empty"
+	}
+	return b.String()
+}
+
+// Ping 检查表是否存在，供启动时快速诊断。
+func (s *Service) Ping() error {
+	var n int
+	return s.db.DB().QueryRow(`SELECT COUNT(1) FROM shadow_portfolios`).Scan(&n)
+}

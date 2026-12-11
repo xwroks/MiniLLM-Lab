@@ -17,7 +17,7 @@ type AIParams struct {
 	SentimentWeight       float64 `json:"sentiment_weight"`
 	KlineDays             int     `json:"kline_days"`
 	StopLossCooldownDays  int     `json:"stop_loss_cooldown_days"`
-	Strategy              string  `json:"strategy"` // conservative / balanced / aggressive 预设策略
+	Strategy              string  `json:"strategy"` // 策略插件 ID：trend_v1 / defensive_v1；空或 custom 回退 trend_v1
 
 	// 量化策略内核参数：候选评分、风险预算仓位与退出阶梯。
 	RiskPerTradePct   float64 `json:"risk_per_trade_pct"`  // 单笔风险占权益比例

@@ -20,6 +20,7 @@ import (
 	"aiguling/pkg/notify"
 	"aiguling/pkg/order"
 	"aiguling/pkg/risk"
+	"aiguling/pkg/shadow"
 	"aiguling/pkg/store"
 	"aiguling/pkg/strategy"
 	"aiguling/pkg/webinfo"
@@ -48,6 +49,7 @@ type Loop struct {
 
 	mode           string // advise / auto
 	uid            int64
+	strategyID     string
 	decideMu       sync.Mutex // 串行化“拉数据+LLM复核”，不阻塞盘中快速退出
 	industry       func(string) string
 	scopeMu        sync.RWMutex
@@ -62,6 +64,7 @@ type Loop struct {
 	lastTrace      *model.AITrace
 
 	orders OrderGateway
+	shadow *shadow.Service
 }
 
 // OrderGateway 是 AI/风控退出共用的订单网关（由 pkg/order 实现）。
@@ -76,6 +79,13 @@ func (l *Loop) SetOrderGateway(gw OrderGateway) {
 	l.mu.Unlock()
 }
 
+// SetShadow 注入影子组合服务；后续 AI 决策会同步写入默认策略的影子组合。
+func (l *Loop) SetShadow(s *shadow.Service) {
+	l.mu.Lock()
+	l.shadow = s
+	l.mu.Unlock()
+}
+
 // New 创建主循环
 func New(cfg config.Config, gw *gateway.Gateway, acct *model.Account, st store.Store) *Loop {
 	p := &provider{cfg: cfg, gw: gw, news: news.New()}
@@ -84,6 +94,7 @@ func New(cfg config.Config, gw *gateway.Gateway, acct *model.Account, st store.S
 		matcher: matching.NewWithConfig(matchingParams(cfg)), decider: ai.NewDecider(),
 		notify: notify.New(cfg.Notify), news: p.news, prov: p,
 		gate: risk.New(cfg.EffectiveGame()), mode: "advise",
+		strategyID: strategy.ResolvePlugin(cfg.AI.Strategy).ID(),
 	}
 }
 
@@ -191,6 +202,7 @@ func (l *Loop) SetConfig(cfg config.Config) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.cfg = cfg
+	l.strategyID = strategy.ResolvePlugin(cfg.AI.Strategy).ID()
 	l.matcher = matching.NewWithConfig(matchingParams(cfg))
 	l.notify = notify.New(cfg.Notify)
 	l.gate = risk.New(cfg.EffectiveGame())
@@ -247,10 +259,18 @@ func (l *Loop) ConfigureAI(cfg config.Config, client *llm.Client, search webinfo
 func (l *Loop) StrategyName() string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.cfg.AI.Strategy != "" {
-		return l.cfg.AI.Strategy
+	if l.strategyID != "" {
+		return l.strategyID
 	}
-	return "custom"
+	return strategy.ResolvePlugin(l.cfg.AI.Strategy).ID()
+}
+
+// activeStrategyID 读取当前策略 ID；调用方通常已持有 l.mu。
+func (l *Loop) activeStrategyID() string {
+	if l.strategyID != "" {
+		return l.strategyID
+	}
+	return strategy.DefaultPluginID
 }
 
 // LLMEnabled LLM是否启用
@@ -357,6 +377,8 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	}
 	l.lastRejects = rejected
 	l.lastDecisions = passed
+	// 影子组合跟随 AI 本轮“通过风控的草案”更新；即使玩家选择仅建议、不真实下单，也能观察策略表现。
+	l.runShadow(passed, quotes)
 	return passed, stateVal, nil
 }
 
@@ -398,7 +420,11 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *st
 		sectors[c] = s
 	}
 	indexBars := l.prov.Bars(cfg.Market.IndexCode, 120)
-	return strategy.Analyze(acct, quotes, bars, indexBars, sectors, strategyParams(cfg))
+	plan, pluginID := strategy.RunPlugin(cfg.AI.Strategy, acct, quotes, bars, indexBars, sectors, strategyParams(cfg))
+	l.mu.Lock()
+	l.strategyID = pluginID
+	l.mu.Unlock()
+	return plan
 }
 
 func matchingParams(cfg config.Config) matching.Config {
@@ -717,6 +743,7 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		*l.acct = *backup
 		return trades, fmt.Errorf("保存账户失败: %w", err)
 	}
+	l.runShadow(passed, quotes)
 	return trades, nil
 }
 
@@ -757,7 +784,7 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			reason = "AI " + map[string]string{"open": "建仓", "add": "加仓", "reduce": "减仓", "close": "清仓"}[action]
 		}
 		req := order.PlaceRequest{
-			UserID: l.uid, Actor: "ai_auto", StrategyID: "ai_loop",
+			UserID: l.uid, Actor: "ai_auto", StrategyID: l.activeStrategyID(),
 			Code: d.Code, Name: q.Name, Side: d.Action, Action: action,
 			OrderType: orderType, Shares: shares, LimitPrice: d.LimitPrice, Reason: reason,
 			IdempotencyKey: fmt.Sprintf("ai-%d-%d-%s-%d", l.uid, time.Now().UnixNano(), d.Code, i),
@@ -803,7 +830,7 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			tr := model.Trade{
 				Code: d.Code, Name: q.Name, Side: d.Action, Shares: o.FilledShares, Price: fillPrice,
 				Amount: amount, Commission: commission, StampTax: stamp, Reason: reason,
-				Source: "ai_auto", Actor: "ai_auto", StrategyID: "ai_loop", Slippage: slippage,
+				Source: "ai_auto", Actor: "ai_auto", StrategyID: l.activeStrategyID(), Slippage: slippage,
 				Time: o.UpdatedAt,
 			}
 			if tr.Time.IsZero() {
@@ -835,7 +862,18 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 	}
 	l.lastTrades = trades
 	l.matcher.UpdatePrices(l.acct, quotes)
+	l.runShadow(passed, quotes)
 	return trades, nil
+}
+
+func (l *Loop) runShadow(decisions []model.Decision, quotes map[string]model.Stock) {
+	s := l.shadow
+	if s == nil {
+		return
+	}
+	if err := s.Run(l.uid, l.activeStrategyID(), decisions, quotes); err != nil {
+		log.Printf("[shadow] 用户%d 影子组合更新失败: %v", l.uid, err)
+	}
 }
 
 func positionShares(a *model.Account, code string) int {

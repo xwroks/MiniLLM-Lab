@@ -17,6 +17,7 @@ import (
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
 	"aiguling/pkg/order"
+	"aiguling/pkg/shadow"
 	"aiguling/pkg/store"
 	"aiguling/pkg/verify"
 	"archive/zip"
@@ -38,7 +39,7 @@ import (
 	"time"
 )
 
-const appVersion = "6.2.0"
+const appVersion = "6.3.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -84,6 +85,7 @@ type app struct {
 	market      *marketboard.Service
 	elig        *eligibility.Service
 	orders      *order.Service
+	shadow      *shadow.Service
 	oppCache    *opportunityCache
 	f10         *f10.Client
 	f10Mu       *sync.Map
@@ -244,6 +246,8 @@ func main() {
 	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
 	a.orders.SetTradingOpen(a.tradingOpen)
 	mgr.SetOrderGateway(a.orders)
+	a.shadow = shadow.New(db, cfg.EffectiveExecution())
+	mgr.SetShadow(a.shadow)
 	go a.orders.RunWorker(ctx)
 	a.market.Start(ctx)
 	// 让 AI 决策候选池跟随全市场机会扫描，而不是固定自选池；失败时自动回退核心池。
@@ -325,7 +329,7 @@ func main() {
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 		"/api/orders", "/api/orders/preview", "/api/orders/cancel",
-		"/api/attribution",
+		"/api/attribution", "/api/shadow", "/api/strategies",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -353,7 +357,7 @@ func main() {
 		"/api/admin/notify/test", "/api/admin/notify/history", "/api/admin/backup",
 		"/api/admin/backup/download", "/api/admin/status", "/api/admin/reset",
 		"/api/admin/ops/dashboard", "/api/admin/ops/market", "/api/admin/ops/trading",
-		"/api/admin/ops/attribution",
+		"/api/admin/ops/attribution", "/api/admin/ops/shadow",
 		"/api/admin/ops/ai", "/api/admin/ops/rankings", "/api/admin/ops/audit",
 		"/api/admin/ops/overview",
 		"/api/auth/users", "/api/config", "/api/config/default", "/api/audit",
@@ -941,6 +945,10 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleTrades
 	case "/api/attribution":
 		return a.handleAttribution
+	case "/api/shadow":
+		return a.handleShadow
+	case "/api/strategies":
+		return a.handleStrategies
 	case "/api/orders":
 		return a.handleOrders
 	case "/api/orders/preview":
@@ -1061,6 +1069,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleAdminOpsTrading
 	case "/api/admin/ops/attribution":
 		return a.handleAdminAttribution
+	case "/api/admin/ops/shadow":
+		return a.handleAdminShadow
 	case "/api/admin/ops/ai":
 		return a.handleAdminOpsAI
 	case "/api/admin/ops/rankings":

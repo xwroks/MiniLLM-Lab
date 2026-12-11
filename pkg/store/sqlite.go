@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "19"
+const schemaVersion = "20"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -663,6 +663,67 @@ CREATE TABLE IF NOT EXISTS cash_ledger(
 	created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_cash_ledger_user ON cash_ledger(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS shadow_portfolios(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	strategy_id TEXT NOT NULL DEFAULT 'trend_v1',
+	benchmark_code TEXT NOT NULL DEFAULT 'sh000300',
+	initial_cash REAL NOT NULL,
+	cash REAL NOT NULL,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_shadow_portfolios_user ON shadow_portfolios(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS shadow_positions(
+	portfolio_id INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	shares INTEGER NOT NULL DEFAULT 0,
+	today_buy_shares INTEGER NOT NULL DEFAULT 0,
+	today_buy_date TEXT NOT NULL DEFAULT '',
+	buy_date TEXT NOT NULL DEFAULT '',
+	avg_cost REAL NOT NULL DEFAULT 0,
+	current_price REAL NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY(portfolio_id, code)
+);
+CREATE TABLE IF NOT EXISTS shadow_trades(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	portfolio_id INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	side TEXT NOT NULL,
+	shares INTEGER NOT NULL,
+	price REAL NOT NULL,
+	amount REAL NOT NULL,
+	commission REAL NOT NULL DEFAULT 0,
+	stamp_tax REAL NOT NULL DEFAULT 0,
+	transfer_fee REAL NOT NULL DEFAULT 0,
+	realized_pnl REAL NOT NULL DEFAULT 0,
+	reason TEXT NOT NULL DEFAULT '',
+	strategy_id TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_shadow_trades_portfolio ON shadow_trades(portfolio_id, id DESC);
+CREATE TABLE IF NOT EXISTS shadow_equity(
+	portfolio_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	cash REAL NOT NULL,
+	market_value REAL NOT NULL,
+	total_assets REAL NOT NULL,
+	return_pct REAL NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL,
+	PRIMARY KEY(portfolio_id, date)
+);
+CREATE TABLE IF NOT EXISTS shadow_runs(
+	portfolio_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	strategy_id TEXT NOT NULL DEFAULT '',
+	plan_hash TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	PRIMARY KEY(portfolio_id, date, strategy_id)
+);
 `
 
 // v2 表名（迁移用）

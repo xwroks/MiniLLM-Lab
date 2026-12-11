@@ -21,6 +21,7 @@ var userDeleteTables = []string{
 	"orders",
 	"position_lots",
 	"cash_ledger",
+	"shadow_portfolios",
 	"decision_logs",
 	"preopen_plans",
 	"notify_logs",
@@ -220,6 +221,10 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 	for _, q := range []string{
 		`DELETE FROM order_events WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
 		`DELETE FROM fills WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
+		`DELETE FROM shadow_positions WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		`DELETE FROM shadow_trades WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		`DELETE FROM shadow_equity WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		`DELETE FROM shadow_runs WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
 	} {
 		if _, err := tx.Exec(q, uid); err != nil {
 			return nil, fmt.Errorf("清理订单关联表: %w", err)

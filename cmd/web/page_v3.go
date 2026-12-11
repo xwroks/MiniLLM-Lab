@@ -2034,6 +2034,18 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="table-wrap mt14"><table><thead><tr><th>来源 / 策略</th><th>成交</th><th>买入额</th><th>卖出额</th><th>费用</th><th>已实现盈亏</th><th>胜率</th></tr></thead><tbody id="attrRows"><tr><td colspan="7" class="hint">加载中…</td></tr></tbody></table></div>
         <div class="hint" id="attrNote" style="margin-top:10px"></div>
       </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>影子组合 <span class="more">0 元真实资金 · 独立模拟盘</span></h3>
+        <div class="hint" style="margin-bottom:10px">影子组合复用 AI 策略与实时行情，只记录模拟成交和净值，不占用真仓、不影响风控。每个策略每天更新一次。</div>
+        <div id="shadowList"><div class="hint">加载中…</div></div>
+        <div class="mt14" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+          <input class="input" id="shadowName" placeholder="组合名称" maxlength="20">
+          <select class="input" id="shadowStrategy"></select>
+          <input class="input" id="shadowBenchmark" value="sh000300" placeholder="基准代码">
+          <input class="input" id="shadowCash" type="number" min="10000" step="10000" value="100000" placeholder="初始资金">
+        </div>
+        <div class="mt14"><button class="btn btn-primary" onclick="createShadow()">新建影子组合</button><span class="hint" id="shadowTip" style="margin-left:10px"></span></div>
+      </div>
     </section>
 
     <!-- ========== AI ========== -->
@@ -2592,7 +2604,7 @@ function runScreenLoaders(s){
   if(s === 'trade'){ setTimeout(redrawKline, 30); setTimeout(redrawKline, 260); }
   if(s === 'logs') loadLogs();
   if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
-  if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); }
+  if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); loadShadow(); loadShadowStrategies(); }
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
   if(s === 'market'){ marketEnter(); }
   if(s === 'news') loadNews();
@@ -4428,6 +4440,68 @@ async function loadAttribution(){
     $('attrNote').innerText = r.note || '';
   }catch(e){
     rows.innerHTML = '<tr><td colspan="7" class="hint">读取归因失败：' + logEsc(e.message) + '</td></tr>';
+  }
+}
+
+function shadowPct(v){
+  var n = Number(v || 0);
+  return (n >= 0 ? '+' : '') + fmt(n, 2) + '%';
+}
+
+async function loadShadow(){
+  var host = $('shadowList'); if(!host) return;
+  try{
+    var res = await api('/api/shadow');
+    var list = res.portfolios || [];
+    if(!list.length){
+      host.innerHTML = '<div class="hint">暂无影子组合。新建一个，AI 会在每次执行时把同样的决策写进模拟盘。</div>';
+      return;
+    }
+    host.innerHTML = list.map(function(p){
+      var pos = (p.positions || []).map(function(x){
+        return '<span style="display:inline-block;margin:0 10px 4px 0">' + logEsc(x.code) + ' ' + logEsc(x.name || '') +
+          ' ' + (x.shares||0) + '股 <b class="' + cls(x.profit) + '">' + fmt(x.profit, 0) + '</b></span>';
+      }).join('');
+      return '<div style="padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:rgba(255,255,255,.02)">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>' + logEsc(p.name) + '</b>' +
+        '<span class="' + cls(p.return_pct) + '">' + shadowPct(p.return_pct) + '</span></div>' +
+        '<div class="hint" style="margin-top:6px">策略 ' + logEsc(p.strategy_id) + ' · 总资产 ¥' + fmt(p.total_assets, 0) +
+        ' · 现金 ¥' + fmt(p.cash, 0) + ' · 基准 ' + logEsc(p.benchmark_code) + ' ' + shadowPct(p.benchmark_return) + '</div>' +
+        (pos ? '<div class="hint" style="margin-top:6px">' + pos + '</div>' : '<div class="hint" style="margin-top:6px">尚无持仓，等待 AI 产生买入决策。</div>') +
+        '</div>';
+    }).join('');
+  }catch(e){
+    host.innerHTML = '<div class="hint">读取影子组合失败：' + logEsc(e.message) + '</div>';
+  }
+}
+
+async function loadShadowStrategies(){
+  var sel = $('shadowStrategy'); if(!sel) return;
+  try{
+    var res = await api('/api/strategies');
+    sel.innerHTML = (res.plugins || []).map(function(p){
+      return '<option value="' + logEsc(p.id) + '">' + logEsc(p.name) + '</option>';
+    }).join('');
+    if(res.current) sel.value = res.current;
+  }catch(e){}
+}
+
+async function createShadow(){
+  var name = ($('shadowName').value || '').trim();
+  var strategy = $('shadowStrategy').value || 'trend_v1';
+  var benchmark = ($('shadowBenchmark').value || 'sh000300').trim();
+  var cash = Number($('shadowCash').value || 100000);
+  var tip = $('shadowTip');
+  if(tip) tip.innerText = '创建中…';
+  try{
+    await api('/api/shadow', {method:'POST', body:{name:name, strategy_id:strategy, benchmark_code:benchmark, initial_cash:cash}});
+    if(tip) tip.innerText = '已创建';
+    if($('shadowName')) $('shadowName').value = '';
+    toast('影子组合已创建');
+    loadShadow();
+  }catch(e){
+    if(tip) tip.innerText = e.message;
+    toast(e.message, true);
   }
 }
 

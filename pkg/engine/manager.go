@@ -12,6 +12,7 @@ import (
 	"aiguling/pkg/llm"
 	"aiguling/pkg/loop"
 	"aiguling/pkg/model"
+	"aiguling/pkg/shadow"
 	"aiguling/pkg/store"
 	"aiguling/pkg/webinfo"
 )
@@ -26,6 +27,7 @@ type Manager struct {
 	universe func() []string
 	industry func(string) string
 	orders   loop.OrderGateway
+	shadow   *shadow.Service
 }
 
 // New 创建管理器
@@ -78,6 +80,20 @@ func (m *Manager) SetOrderGateway(gw loop.OrderGateway) {
 	}
 }
 
+// SetShadow 注入影子组合服务，所有已创建和后续创建的引擎都会生效。
+func (m *Manager) SetShadow(s *shadow.Service) {
+	m.mu.Lock()
+	m.shadow = s
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetShadow(s)
+	}
+}
+
 // Gateway 行情网关
 func (m *Manager) Gateway() *gateway.Gateway { return m.gw }
 
@@ -92,6 +108,7 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	universe := m.universe
 	industry := m.industry
 	orders := m.orders
+	shadowSvc := m.shadow
 	m.mu.Unlock()
 
 	us := m.db.User(uid)
@@ -110,6 +127,9 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	}
 	if orders != nil {
 		l.SetOrderGateway(orders)
+	}
+	if shadowSvc != nil {
+		l.SetShadow(shadowSvc)
 	}
 	ul := m.db.LoadUserLLM(uid)
 	mode := ul.Mode
