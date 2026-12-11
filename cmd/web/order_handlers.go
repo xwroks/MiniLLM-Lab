@@ -29,6 +29,7 @@ func (a *app) handleOrders(w http.ResponseWriter, r *http.Request) {
 		}
 		req.UserID = a.uid
 		req.Actor = "human"
+		req.StrategyID = ""
 		req.Scope = a.scope
 		if req.IdempotencyKey == "" {
 			req.IdempotencyKey = fmt.Sprintf("manual-%d-%d", a.uid, time.Now().UnixNano())
@@ -58,6 +59,7 @@ func (a *app) handleOrderPreview(w http.ResponseWriter, r *http.Request) {
 	}
 	req.UserID = a.uid
 	req.Actor = "human"
+	req.StrategyID = ""
 	req.Scope = a.scope
 	p, err := a.orders.Preview(r.Context(), req)
 	if err != nil {
