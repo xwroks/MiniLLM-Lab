@@ -67,6 +67,15 @@ func (u *UserStore) LoadAccount() (*model.Account, error) {
 	return acct, rows.Err()
 }
 
+// PeakEquity 返回该用户历史权益峰值（取自每日账本），用于回撤熔断。
+func (u *UserStore) PeakEquity() (float64, error) {
+	var peak sql.NullFloat64
+	if err := u.db.db.QueryRow(`SELECT MAX(total_assets) FROM ledger WHERE user_id=?`, u.uid).Scan(&peak); err != nil {
+		return 0, err
+	}
+	return peak.Float64, nil
+}
+
 // SaveAccount 全量保存账户（持仓先清空再重插）
 func (u *UserStore) SaveAccount(acct *model.Account) error {
 	if acct.Positions == nil {

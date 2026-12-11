@@ -88,6 +88,36 @@ type Service struct {
 
 	accountFor  func(uid int64) *model.Account
 	tradingOpen func() bool
+
+	portfolio risk.PortfolioLimits
+	sectorOf  func(code string) string
+	peakOf    func(uid int64) float64
+}
+
+// SetPortfolioLimits 设置组合层风控阈值（6R、行业集中度、流动性、回撤熔断）。
+func (s *Service) SetPortfolioLimits(l risk.PortfolioLimits) { s.portfolio = l }
+
+// SetSectorProvider 注入行业归类函数。
+func (s *Service) SetSectorProvider(fn func(code string) string) { s.sectorOf = fn }
+
+// SetEquityPeakProvider 注入权益峰值函数（按用户），用于回撤熔断。
+func (s *Service) SetEquityPeakProvider(fn func(uid int64) float64) { s.peakOf = fn }
+
+// newGate 创建带组合风控的闸门。
+func (s *Service) newGate(uid int64) *risk.Gate {
+	gate := risk.New(s.game)
+	gate.SetEligibilityScope(nil)
+	if s.portfolio != (risk.PortfolioLimits{}) {
+		gate.SetPortfolioLimits(s.portfolio)
+	}
+	if s.sectorOf != nil {
+		gate.SetSectorProvider(s.sectorOf)
+	}
+	if s.peakOf != nil {
+		peak := s.peakOf(uid)
+		gate.SetEquityPeakProvider(func() float64 { return peak })
+	}
+	return gate
 }
 
 // New 创建订单服务。accountFor 用于后台 Worker 取得内存账户；
@@ -132,7 +162,7 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 	}
 	pending, _ := s.db.User(req.UserID).PendingOrders()
 	eff := effectiveAccountGroup(acct, pending, 0, req.OCOGroup)
-	gate := risk.New(s.game)
+	gate := s.newGate(req.UserID)
 	gate.SetEligibilityScope(req.Scope)
 	gateQuote := quote
 	if req.Side == "buy" && isConditional(req.OrderType) {
@@ -233,7 +263,7 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 	}
 	pending, _ := us.PendingOrders()
 	eff := effectiveAccountGroup(acct, pending, 0, req.OCOGroup)
-	gate := risk.New(s.game)
+	gate := s.newGate(req.UserID)
 	gate.SetEligibilityScope(req.Scope)
 	gateQuote := quote
 	if req.Side == "buy" && isConditional(req.OrderType) {

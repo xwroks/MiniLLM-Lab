@@ -25,8 +25,11 @@ type Rejection struct {
 type Gate struct {
 	cfg config.GameConfig
 
-	mu    sync.RWMutex
-	scope *eligibility.Scope
+	mu         sync.RWMutex
+	scope      *eligibility.Scope
+	portfolio  PortfolioLimits
+	sectorOf   func(code string) string
+	peakEquity func() float64
 }
 
 // New 创建闸门
@@ -118,6 +121,12 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 			if newVal/total > g.cfg.MaxSingleWeight+0.0001 {
 				return 0, fmt.Sprintf("单票权重超限（上限%.0f%%）", g.cfg.MaxSingleWeight*100)
 			}
+		}
+		// 组合层风控：回撤熔断、6R 在险、行业集中度、流动性。
+		if n, reason := g.checkPortfolio(acct, q, d, shares); reason != "" {
+			return 0, reason
+		} else if n > 0 {
+			shares = n
 		}
 		return shares, ""
 

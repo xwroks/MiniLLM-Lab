@@ -1,4 +1,4 @@
-# AI股灵 v6.5.0 · 投资达人
+# AI股灵 v6.6.0 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、AI 建议/AI 自主两种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -47,6 +47,7 @@ scripts\start.bat
 
 ## 文档
 
+- [v6.6.0 L5 组合风控报告](docs/V6.6_L5_PORTFOLIO_RISK_REPORT.md)
 - [v6.5.0 L1 条件单增强报告](docs/V6.5_L1_CONDITIONAL_ORDER_REPORT.md)
 - [v6.4.0 P4 收口报告](docs/V6.4_P4_FINAL_REPORT.md)
 - [v6.3.0 策略插件与影子组合报告](docs/V6.3_P4BC_STRATEGY_SHADOW_REPORT.md)
@@ -110,7 +111,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\\web2_v6.5.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\\web2_v6.6.0.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -119,6 +120,7 @@ go build -ldflags "-s -w" -o bin\\web2_v6.5.0.exe .\cmd\web
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
 
+v6.6.0（L5 组合风控：新增 `pkg/risk/portfolio.go` 与 `pkg/sector`，买入前依次校验回撤熔断（15% 预警减半、20% 禁止新开仓）、6R 组合在险、同行业 40% 集中度、单笔不超过当日成交额 1% 的流动性约束；订单网关、AI 决策闸门与组合回测统一口径；新增 `GET /api/risk/portfolio` 组合风控快照；详见 `docs/V6.6_L5_PORTFOLIO_RISK_REPORT.md`）
 v6.5.0（L1 条件单增强：新增移动止损订单类型，触发价随极值价单向移动；新增 OCO 组合单接口 `POST /api/orders/bracket`，一腿成交另一腿自动撤销且同组不重复冻结；订单新增 `time_in_force` 与 `expire_date`，支持 GTC 一直有效；条件单支持触发限价保护，触发后转限价挂单；schema 21→22，详见 `docs/V6.5_L1_CONDITIONAL_ORDER_REPORT.md`）
 
 v6.4.0（P4 收口：组合回测接入策略插件 `trend_v1`/`defensive_v1`，新增 `GET /api/backtest/portfolio` 与玩家端“策略回测”卡片；`ai.strategy=auto` 按影子组合超额收益自动切换策略；影子组合新增超额收益、最大回撤、信息比率与真实账户同期收益偏差；schema 20→21，详见 `docs/V6.4_P4_FINAL_REPORT.md`）

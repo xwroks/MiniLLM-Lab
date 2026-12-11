@@ -20,6 +20,7 @@ import (
 	"aiguling/pkg/notify"
 	"aiguling/pkg/order"
 	"aiguling/pkg/risk"
+	"aiguling/pkg/sector"
 	"aiguling/pkg/shadow"
 	"aiguling/pkg/store"
 	"aiguling/pkg/strategy"
@@ -93,7 +94,7 @@ func New(cfg config.Config, gw *gateway.Gateway, acct *model.Account, st store.S
 		cfg: cfg, gw: gw, acct: acct, store: st,
 		matcher: matching.NewWithConfig(matchingParams(cfg)), decider: ai.NewDecider(),
 		notify: notify.New(cfg.Notify), news: p.news, prov: p,
-		gate: risk.New(cfg.EffectiveGame()), mode: "advise",
+		gate: newGate(cfg), mode: "advise",
 		strategyID: strategy.ResolvePlugin(cfg.AI.Strategy).ID(),
 	}
 }
@@ -205,7 +206,7 @@ func (l *Loop) SetConfig(cfg config.Config) {
 	l.strategyID = strategy.ResolvePlugin(cfg.AI.Strategy).ID()
 	l.matcher = matching.NewWithConfig(matchingParams(cfg))
 	l.notify = notify.New(cfg.Notify)
-	l.gate = risk.New(cfg.EffectiveGame())
+	l.gate = newGate(cfg)
 	l.prov.cfg = cfg
 	l.prov.news = l.news
 	// 全局 LLM 开关必须能作为 kill switch 生效；用户自接模型仅在允许覆盖时保留。
@@ -240,7 +241,7 @@ func (l *Loop) ConfigureAI(cfg config.Config, client *llm.Client, search webinfo
 	l.userLLM = userLLM
 	l.llmCfg = cfg.LLM
 	l.search = search
-	l.gate = risk.New(cfg.EffectiveGame())
+	l.gate = newGate(cfg)
 	l.prov.cfg = cfg
 	l.prov.search = search
 	if client != nil {
@@ -999,3 +1000,11 @@ func truncate(s string, n int) string {
 }
 
 var _ = strings.TrimSpace
+
+// newGate 创建与订单网关同口径的风控闸门（组合 6R、行业集中度、流动性）。
+func newGate(cfg config.Config) *risk.Gate {
+	g := risk.New(cfg.EffectiveGame())
+	g.SetPortfolioLimits(risk.DefaultPortfolioLimits())
+	g.SetSectorProvider(sector.Name)
+	return g
+}

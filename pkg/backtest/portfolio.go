@@ -13,6 +13,7 @@ import (
 	"aiguling/pkg/matching"
 	"aiguling/pkg/model"
 	"aiguling/pkg/risk"
+	"aiguling/pkg/sector"
 	"aiguling/pkg/strategy"
 )
 
@@ -133,6 +134,8 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 	acct := &model.Account{Cash: cfg.StartCash, InitialCapital: cfg.StartCash, InvestedCapital: cfg.StartCash}
 	matcher := matching.NewWithConfig(matching.Config{SlippageBps: cfg.SlippageBps, MaxParticipationPct: cfg.MaxParticipationPct})
 	gate := risk.New(cfg.Game)
+	gate.SetPortfolioLimits(risk.DefaultPortfolioLimits())
+	gate.SetSectorProvider(sector.Name)
 	var pending []model.Decision
 	var trades []model.Trade
 	var roundTrips []RoundTrip

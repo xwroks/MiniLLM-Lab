@@ -13,6 +13,7 @@ import (
 	"aiguling/pkg/market"
 	"aiguling/pkg/model"
 	"aiguling/pkg/news"
+	"aiguling/pkg/sector"
 	"aiguling/pkg/webinfo"
 )
 
@@ -186,25 +187,9 @@ func (p *provider) MarketSnapshot() map[string]any {
 	return out
 }
 
-// sectorName 简化行业归类（按代码前缀与白名单）
+// sectorName 简化行业归类，委托 pkg/sector 统一实现。
 func sectorName(code string) string {
-	m := map[string]string{
-		"sh600519": "白酒", "sz000858": "白酒", "sh601318": "保险", "sh600036": "银行",
-		"sz000001": "银行", "sh601398": "银行", "sh600276": "医药", "sz000333": "家电",
-		"sz000651": "家电", "sz002594": "新能源车", "sz300750": "锂电", "sh600900": "电力",
-		"sh601899": "有色", "sz002415": "安防", "sh600887": "食品饮料",
-	}
-	if s, ok := m[code]; ok {
-		return s
-	}
-	switch {
-	case strings.HasPrefix(code, "sz30"):
-		return "创业板"
-	case strings.HasPrefix(code, "sh688"):
-		return "科创板"
-	default:
-		return "综合"
-	}
+	return sector.Name(code)
 }
 
 // detectMarket 更新市场状态与指数

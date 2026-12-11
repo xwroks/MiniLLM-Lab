@@ -17,6 +17,8 @@ import (
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
 	"aiguling/pkg/order"
+	"aiguling/pkg/risk"
+	"aiguling/pkg/sector"
 	"aiguling/pkg/shadow"
 	"aiguling/pkg/store"
 	"aiguling/pkg/verify"
@@ -39,7 +41,7 @@ import (
 	"time"
 )
 
-const appVersion = "6.5.0"
+const appVersion = "6.6.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -245,6 +247,19 @@ func main() {
 	a.orders = order.New(db, cache, cfg.EffectiveGame(), cfg.Execution)
 	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
 	a.orders.SetTradingOpen(a.tradingOpen)
+	a.orders.SetPortfolioLimits(risk.DefaultPortfolioLimits())
+	a.orders.SetSectorProvider(sector.Name)
+	a.orders.SetEquityPeakProvider(func(uid int64) float64 {
+		peak, err := db.User(uid).PeakEquity()
+		if err != nil {
+			peak = 0
+		}
+		// 账本尚未落库时，以初始资金作为回撤基准。
+		if acct := mgr.For(uid).Account(); acct != nil && acct.InitialCapital > peak {
+			peak = acct.InitialCapital
+		}
+		return peak
+	})
 	mgr.SetOrderGateway(a.orders)
 	a.shadow = shadow.New(db, cfg.EffectiveExecution())
 	mgr.SetShadow(a.shadow)
@@ -261,6 +276,15 @@ func main() {
 			return st.Industry
 		}
 		return ""
+	})
+	// 组合风控行业归类：优先行情快照行业，缺失时回退到板块/白名单归类。
+	a.orders.SetSectorProvider(func(code string) string {
+		if snap := a.market.CachedSnapshot(); snap != nil {
+			if st, ok := snap.ByCode[code]; ok && st != nil && st.Industry != "" {
+				return st.Industry
+			}
+		}
+		return sector.Name(code)
 	})
 
 	// 预加载 AI 自主模式用户，保证无人打开网页时也能持续盘前分析与开盘执行。
@@ -329,6 +353,7 @@ func main() {
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 		"/api/orders", "/api/orders/preview", "/api/orders/cancel", "/api/orders/bracket",
+		"/api/risk/portfolio",
 		"/api/attribution", "/api/shadow", "/api/strategies",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
@@ -957,6 +982,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleOrderCancel
 	case "/api/orders/bracket":
 		return a.handleOrderBracket
+	case "/api/risk/portfolio":
+		return a.handlePortfolioRisk
 	case "/api/pool":
 		return a.handlePool
 	case "/api/news":
