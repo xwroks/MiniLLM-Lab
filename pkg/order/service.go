@@ -77,6 +77,19 @@ type QuoteProvider interface {
 	GetQuote(code string) (model.Stock, error)
 }
 
+// staleChecker 是可选接口：行情网关在全源失败时返回带时间标记的历史快照。
+type staleChecker interface {
+	StaleMeta() (bool, time.Time)
+}
+
+// staleQuote 报告当前行情是否为过期兜底快照。
+func (s *Service) staleQuote() (bool, time.Time) {
+	if sc, ok := s.gw.(staleChecker); ok {
+		return sc.StaleMeta()
+	}
+	return false, time.Time{}
+}
+
 // Service 是订单网关。
 type Service struct {
 	db      *store.DB
@@ -446,6 +459,11 @@ func (s *Service) tick() {
 			s.mu.Unlock()
 			continue
 		}
+		if stale, _ := s.staleQuote(); stale {
+			// 行情已过期（全部数据源失败，仅有历史兜底快照）：本轮不撮合，避免按旧价成交。
+			s.mu.Unlock()
+			continue
+		}
 		us := s.db.User(o.UserID)
 		if o.TrailPct > 0 && o.Status == "trigger_wait" {
 			if updateTrail(&o, quote.Price) {
@@ -636,6 +654,10 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 	quote, err := s.gw.GetQuote(req.Code)
 	if err != nil || quote.Price <= 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("无法获取有效行情")
+	}
+	if stale, at := s.staleQuote(); stale {
+		// 全部数据源失败、仅有历史兜底快照时拒绝下单，避免按过期价格成交。
+		return req, model.Stock{}, nil, fmt.Errorf("行情已过期（最近快照 %s），暂停下单，请稍后重试", at.Format("15:04:05"))
 	}
 	if req.OrderType == "trailing_stop" {
 		// 移动止损：触发价由当前价与回撤比例推出，后续随极值价单向移动。

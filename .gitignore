@@ -2,6 +2,7 @@
 /data/
 /backups/
 /logs/
+/reports/
 /secrets/
 /artifacts/
 /cache/

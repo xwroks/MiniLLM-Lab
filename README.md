@@ -1,4 +1,4 @@
-# AI股灵 v6.6.0 · 投资达人
+# AI股灵 v6.6.1 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、AI 建议/AI 自主两种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -26,7 +26,7 @@ scripts\start.bat
 ## 功能
 
 - **真实数据**：腾讯行情（主）/ 新浪（备）/ 搜狐（第三备，实时+日K）/ 东方财富（第四备）实时报价，按实测延迟动态排序、失败自动切换；腾讯前复权日线，新浪与搜狐日线备源；涨跌停/停牌、T+1、佣金/印花税/过户费
-- **两种模式**：AI 建议（队列 → 预览 → 确认后才成交）、AI 自主（授权硬边界、运行锁、暂停/恢复/停止/人工接管、重启默认暂停）；手动交易与限价挂单已下线
+- **两种模式**：AI 建议（队列 → 预览 → 确认后才成交）、AI 自主（授权硬边界、运行锁、暂停/恢复/停止/人工接管、重启默认暂停）；手工交易与条件单通过订单网关开放（市价/限价/止损/止盈/移动止损/OCO/GTC），全部受组合风控约束
 - **交易时段守卫**：交易日 9:30–11:30 / 13:00–15:00 才允许成交类操作；行情、K 线、资讯、板块、财务与联网检索全天可用
 - **玩家自接 LLM**：在「设置 → AI 模型」配置 OpenAI 兼容或 Anthropic；7 个工具多轮分析行情、指标、新闻与全网检索；模型失败时执行量化策略草案
 - **失败日志**：独立「日志」页，按模型鉴权/会话路由/限流/网络/格式等分类归档，支持分类筛选、原始报文展开；日志按当前用户隔离
@@ -49,6 +49,8 @@ scripts\start.bat
 
 ## 文档
 
+- [v6.6.1 P0/P5 治理与压测报告](docs/V6.6.1_P0_P5_REPORT.md)
+- [能力矩阵](docs/CAPABILITY_MATRIX.md) · [风控政策](docs/RISK_POLICY.md) · [P5 工具说明](docs/P5_SOAK_BENCH_CHAOS.md)
 - [v6.6.0 L5 组合风控报告](docs/V6.6_L5_PORTFOLIO_RISK_REPORT.md)
 - [v6.5.0 L1 条件单增强报告](docs/V6.5_L1_CONDITIONAL_ORDER_REPORT.md)
 - [v6.4.0 P4 收口报告](docs/V6.4_P4_FINAL_REPORT.md)
@@ -113,7 +115,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\\web2_v6.6.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\\web2_v6.6.1.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -122,6 +124,7 @@ go build -ldflags "-s -w" -o bin\\web2_v6.6.0.exe .\cmd\web
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
 
+v6.6.1（P0 治理文档 + P5 工具：新增 `docs/CAPABILITY_MATRIX.md`、`docs/RISK_POLICY.md`、`docs/P5_SOAK_BENCH_CHAOS.md`；新增 `scripts/soak.py`、`scripts/bench_orders.py`、`scripts/chaos.py`、`scripts/p5_common.py`；订单网关新增行情过期硬拦截（全源失败仅历史快照时拒绝下单并暂停撮合），详见 `docs/V6.6.1_P0_P5_REPORT.md`）
 v6.6.0（L5 组合风控：新增 `pkg/risk/portfolio.go` 与 `pkg/sector`，买入前依次校验回撤熔断（15% 预警减半、20% 禁止新开仓）、6R 组合在险、同行业 40% 集中度、单笔不超过当日成交额 1% 的流动性约束；订单网关、AI 决策闸门与组合回测统一口径；新增 `GET /api/risk/portfolio` 组合风控快照；详见 `docs/V6.6_L5_PORTFOLIO_RISK_REPORT.md`）
 v6.5.0（L1 条件单增强：新增移动止损订单类型，触发价随极值价单向移动；新增 OCO 组合单接口 `POST /api/orders/bracket`，一腿成交另一腿自动撤销且同组不重复冻结；订单新增 `time_in_force` 与 `expire_date`，支持 GTC 一直有效；条件单支持触发限价保护，触发后转限价挂单；schema 21→22，详见 `docs/V6.5_L1_CONDITIONAL_ORDER_REPORT.md`）
 
