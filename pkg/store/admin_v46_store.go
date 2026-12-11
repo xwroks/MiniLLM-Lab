@@ -943,10 +943,11 @@ func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[str
 		t.commission,t.stamp_tax,t.reason,COALESCE(t.decision_id,0) AS decision_id,COALESCE(t.order_id,0) AS order_id,
 		COALESCE(t.source,'') AS source,t.time`+base+` ORDER BY t.id DESC LIMIT ? OFFSET ?`,
 		append(args, size, (page-1)*size)...)
-	orders := d.adminRows(`SELECT o.id,o.user_id,u.username,o.code,o.name,o.side,o.shares,o.limit_price,o.status,
+	orders := d.adminRows(`SELECT o.id,o.user_id,u.username,o.code,o.name,o.side,o.order_type,o.action,o.shares,o.limit_price,o.status,
+		COALESCE(o.filled_shares,0) AS filled_shares,COALESCE(o.avg_fill_price,0) AS avg_fill_price,
 		COALESCE(o.frozen_cash,0) AS frozen_cash,COALESCE(o.frozen_shares,0) AS frozen_shares,
-		COALESCE(o.source,'') AS source,o.created_at,o.filled_at
-		FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id
+		COALESCE(o.actor,'') AS source,o.created_at,o.updated_at AS filled_at
+		FROM orders o LEFT JOIN users u ON u.id=o.user_id
 		WHERE u.status<>'deleted' ORDER BY o.id DESC LIMIT 120`)
 	flows := d.adminRows(`SELECT f.id,f.user_id,u.username,f.type,f.amount,f.balance,f.reason,f.created_at
 		FROM fund_flows f LEFT JOIN users u ON u.id=f.user_id

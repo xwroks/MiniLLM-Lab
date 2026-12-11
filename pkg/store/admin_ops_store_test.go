@@ -154,8 +154,8 @@ func TestAdminOpsQueriesReturnGameData(t *testing.T) {
 			t.Fatalf("exec %s: %v", q, err)
 		}
 	}
-	exec(`INSERT INTO pending_orders(user_id,code,name,side,shares,limit_price,reason,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)`,
-		u.ID, "sh600000", "浦发银行", "buy", 100, 11.5, "挂单测试", "pending", now.Format("2006-01-02 15:04:05"))
+	exec(`INSERT INTO orders(user_id,actor,code,name,side,action,order_type,shares,limit_price,status,reason,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		u.ID, "human", "sh600000", "浦发银行", "buy", "open", "limit", 100, 11.5, "submitted", "挂单测试", now.Format(time.RFC3339), now.Format(time.RFC3339))
 	exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at) VALUES(?,?,?,?,?,?)`,
 		u.ID, "deposit", 100000, 100000, "初始入金", now.Format("2006-01-02 15:04:05"))
 	exec(`INSERT INTO decision_logs(user_id,date,code,name,action,shares,price,score,mode,executed,status,reason,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,

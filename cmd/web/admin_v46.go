@@ -1267,9 +1267,9 @@ func (a *app) v46Export(w http.ResponseWriter, r *http.Request) {
 		}
 	case "orders":
 		data := a.db.AdminTradeCenter(map[string]string{"q": r.URL.Query().Get("q")}, 1, 200)
-		_ = cw.Write([]string{"id", "user_id", "username", "code", "side", "shares", "limit_price", "status", "frozen_cash", "frozen_shares", "created_at"})
+		_ = cw.Write([]string{"id", "user_id", "username", "code", "side", "order_type", "action", "shares", "filled_shares", "avg_fill_price", "limit_price", "status", "frozen_cash", "frozen_shares", "actor", "created_at"})
 		for _, m := range data["orders"].([]map[string]any) {
-			_ = cw.Write([]string{csvText(m["id"]), csvText(m["user_id"]), csvText(m["username"]), csvText(m["code"]), csvText(m["side"]), csvText(m["shares"]), csvText(m["limit_price"]), csvText(m["status"]), csvText(m["frozen_cash"]), csvText(m["frozen_shares"]), csvText(m["created_at"])})
+			_ = cw.Write([]string{csvText(m["id"]), csvText(m["user_id"]), csvText(m["username"]), csvText(m["code"]), csvText(m["side"]), csvText(m["order_type"]), csvText(m["action"]), csvText(m["shares"]), csvText(m["filled_shares"]), csvText(m["avg_fill_price"]), csvText(m["limit_price"]), csvText(m["status"]), csvText(m["frozen_cash"]), csvText(m["frozen_shares"]), csvText(m["source"]), csvText(m["created_at"])})
 		}
 	case "logs":
 		data := a.db.AdminSystemLogsV46(map[string]string{

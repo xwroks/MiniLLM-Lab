@@ -73,15 +73,71 @@ func (a *Account) PositionCount() int {
 	return len(a.Positions)
 }
 
-// Order 订单
+// Order 订单（v6 订单网关）
 type Order struct {
-	Code   string    `json:"code"`
-	Name   string    `json:"name"`
-	Side   string    `json:"side"` // buy / sell
-	Shares int       `json:"shares"`
-	Price  float64   `json:"price"`
-	Reason string    `json:"reason"`
-	Time   time.Time `json:"time"`
+	ID             int64     `json:"id"`
+	UserID         int64     `json:"user_id,omitempty"`
+	Actor          string    `json:"actor"`       // ai_auto / ai_advice / human / risk_exit
+	StrategyID     string    `json:"strategy_id"` // 策略标识
+	Code           string    `json:"code"`
+	Name           string    `json:"name"`
+	Side           string    `json:"side"`   // buy / sell
+	Action         string    `json:"action"` // open / add / reduce / close
+	OrderType      string    `json:"order_type"`
+	Shares         int       `json:"shares"`
+	LimitPrice     float64   `json:"limit_price,omitempty"`
+	Status         string    `json:"status"`
+	FilledShares   int       `json:"filled_shares"`
+	AvgFillPrice   float64   `json:"avg_fill_price"`
+	FrozenCash     float64   `json:"frozen_cash,omitempty"`
+	FrozenShares   int       `json:"frozen_shares,omitempty"`
+	IdempotencyKey string    `json:"idempotency_key,omitempty"`
+	Reason         string    `json:"reason,omitempty"`
+	RiskJSON       string    `json:"risk_json,omitempty"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+// OrderEvent 订单状态事件，只追加不修改。
+type OrderEvent struct {
+	ID         int64     `json:"id"`
+	OrderID    int64     `json:"order_id"`
+	FromStatus string    `json:"from_status"`
+	ToStatus   string    `json:"to_status"`
+	Detail     string    `json:"detail,omitempty"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+// Fill 成交回报。
+type Fill struct {
+	ID          int64     `json:"id"`
+	OrderID     int64     `json:"order_id"`
+	TradeID     int64     `json:"trade_id"`
+	Shares      int       `json:"shares"`
+	Price       float64   `json:"price"`
+	Commission  float64   `json:"commission"`
+	StampTax    float64   `json:"stamp_tax"`
+	TransferFee float64   `json:"transfer_fee"`
+	Slippage    float64   `json:"slippage"`
+	QuoteJSON   string    `json:"quote_json,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// PositionLot 持仓批次，用于 T+1 可卖数量与成本归因。
+type PositionLot struct {
+	ID            int64     `json:"id"`
+	UserID        int64     `json:"user_id"`
+	Code          string    `json:"code"`
+	BuyDate       string    `json:"buy_date"`
+	AvailableDate string    `json:"available_date"`
+	Shares        int       `json:"shares"`
+	Remaining     int       `json:"remaining"`
+	CostPrice     float64   `json:"cost_price"`
+	Fees          float64   `json:"fees"`
+	Actor         string    `json:"actor"`
+	StrategyID    string    `json:"strategy_id"`
+	OrderID       int64     `json:"order_id"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 // Trade 成交记录
@@ -99,6 +155,10 @@ type Trade struct {
 	DecisionID int64     `json:"decision_id,omitempty"`
 	OrderID    int64     `json:"order_id,omitempty"`
 	Source     string    `json:"source,omitempty"`
+	Actor      string    `json:"actor,omitempty"`
+	StrategyID string    `json:"strategy_id,omitempty"`
+	FeesJSON   string    `json:"fees_json,omitempty"`
+	Slippage   float64   `json:"slippage,omitempty"`
 	Time       time.Time `json:"time"`
 }
 
@@ -106,7 +166,9 @@ type Trade struct {
 type Decision struct {
 	Code         string   `json:"code"`
 	Name         string   `json:"name"`
-	Action       string   `json:"action"` // buy / sell / hold
+	Action       string   `json:"action"` // buy / add / sell / reduce / hold
+	OrderType    string   `json:"order_type,omitempty"`
+	LimitPrice   float64  `json:"limit_price,omitempty"`
 	Shares       int      `json:"shares"`
 	Price        float64  `json:"price"`
 	Score        float64  `json:"score"`

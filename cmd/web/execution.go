@@ -44,8 +44,14 @@ func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src Execu
 	logs := make([]model.DecisionLog, 0, len(decisions))
 	for _, d := range decisions {
 		executed := false
+		wantSide := d.Action
+		if d.Action == "add" {
+			wantSide = "buy"
+		} else if d.Action == "reduce" || d.Action == "close" {
+			wantSide = "sell"
+		}
 		for _, t := range trades {
-			if t.Code == d.Code && t.Side == d.Action {
+			if t.Code == d.Code && t.Side == wantSide {
 				executed = true
 				break
 			}

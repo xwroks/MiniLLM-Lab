@@ -16,6 +16,7 @@ import (
 	"aiguling/pkg/model"
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
+	"aiguling/pkg/order"
 	"aiguling/pkg/store"
 	"aiguling/pkg/verify"
 	"archive/zip"
@@ -37,7 +38,7 @@ import (
 	"time"
 )
 
-const appVersion = "5.3.0"
+const appVersion = "6.0.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -82,6 +83,7 @@ type app struct {
 	lastAdvice  map[int64]time.Time // 每用户上次建议生成时间
 	market      *marketboard.Service
 	elig        *eligibility.Service
+	orders      *order.Service
 	oppCache    *opportunityCache
 	f10         *f10.Client
 	f10Mu       *sync.Map
@@ -238,6 +240,11 @@ func main() {
 		tushare:    verify.New(os.Getenv("AIGULING_TUSHARE_TOKEN")),
 		sampler:    newQuoteSampler(),
 	}
+	a.orders = order.New(db, cache, cfg.EffectiveGame(), cfg.Execution)
+	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
+	a.orders.SetTradingOpen(a.tradingOpen)
+	mgr.SetOrderGateway(a.orders)
+	go a.orders.RunWorker(ctx)
 	a.market.Start(ctx)
 	// 让 AI 决策候选池跟随全市场机会扫描，而不是固定自选池；失败时自动回退核心池。
 	mgr.SetUniverseProvider(a.dynamicOpportunityUniverse)
@@ -317,6 +324,7 @@ func main() {
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
+		"/api/orders", "/api/orders/preview", "/api/orders/cancel",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -909,6 +917,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 	switch p {
 	case "/api/data":
 		return a.handleData
+	case "/api/moneyflow":
+		return a.handleMoneyFlow
 	case "/api/preview":
 		return a.handlePreview
 	case "/api/execute":
@@ -927,6 +937,12 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleLedger
 	case "/api/trades":
 		return a.handleTrades
+	case "/api/orders":
+		return a.handleOrders
+	case "/api/orders/preview":
+		return a.handleOrderPreview
+	case "/api/orders/cancel":
+		return a.handleOrderCancel
 	case "/api/pool":
 		return a.handlePool
 	case "/api/news":
@@ -1078,6 +1094,7 @@ func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 		"llm_enabled":  a.l.LLMEnabled(),
 		"auto_execute": a.config().AutoExecute,
 		"preopen":      a.preopenStatus(a.uid),
+		"fund_flow":    a.cachedMarketFlow(),
 		"config": map[string]any{
 			"max_capital":   a.config().MaxCapital,
 			"min_positions": a.config().MinPositions,
@@ -1085,6 +1102,21 @@ func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 		},
 		"quotes": quotes,
 	})
+}
+
+// cachedMarketFlow 返回缓存快照里的全市场分档资金流；不触发网络请求。
+func (a *app) cachedMarketFlow() any {
+	if a.market == nil {
+		return nil
+	}
+	snap := a.market.CachedSnapshot()
+	if snap == nil || snap.FlowCoverage <= 0 {
+		return nil
+	}
+	f := snap.Flow
+	f.Coverage = snap.FlowCoverage
+	f.Scope = ""
+	return f
 }
 
 func (a *app) handlePreview(w http.ResponseWriter, r *http.Request) {

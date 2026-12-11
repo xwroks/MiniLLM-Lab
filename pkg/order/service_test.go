@@ -1,0 +1,199 @@
+package order
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"aiguling/pkg/config"
+	"aiguling/pkg/model"
+	"aiguling/pkg/store"
+)
+
+type fakeQuotes struct {
+	q model.Stock
+}
+
+func (f *fakeQuotes) GetQuote(code string) (model.Stock, error) {
+	q := f.q
+	q.Code = code
+	if q.Name == "" {
+		q.Name = "测试股"
+	}
+	return q, nil
+}
+
+func testService(t *testing.T) (*Service, *store.DB, *fakeQuotes, int64) {
+	t.Helper()
+	db, err := store.OpenSQLite(filepath.Join(t.TempDir(), "order.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	u, err := db.CreateUser("order_user", "h", "s", "order_user", "", "member")
+	if err != nil {
+		t.Fatal(err)
+	}
+	acct := &model.Account{Cash: 100000, CreatedAt: time.Now(), UpdatedAt: time.Now(), Positions: []model.Position{}}
+	if err := db.User(u.ID).SaveAccount(acct); err != nil {
+		t.Fatal(err)
+	}
+	q := &fakeQuotes{q: model.Stock{Code: "sh600000", Name: "浦发银行", Price: 10, PrevClose: 10, LimitUp: 11, LimitDown: 9, Volume: 10_000_000}}
+	svc := New(db, q, config.GameConfig{
+		MinPositions: 1, MaxPositions: 10, MaxSingleWeight: 0.25,
+	}, config.ExecutionConfig{SlippageBps: 5, MaxParticipationPct: 0.01})
+	return svc, db, q, u.ID
+}
+
+func TestMarketBuyCreatesPositionAndLot(t *testing.T) {
+	svc, db, _, uid := testService(t)
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Actor: "human", Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 100, Reason: "测试买入",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Status != "filled" || o.FilledShares != 100 {
+		t.Fatalf("order=%+v", o)
+	}
+	acct, err := db.User(uid).LoadAccount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(acct.Positions) != 1 || acct.Positions[0].Shares != 100 {
+		t.Fatalf("positions=%+v", acct.Positions)
+	}
+	if acct.Cash >= 100000 {
+		t.Fatalf("cash not deducted: %.2f", acct.Cash)
+	}
+	var lots int
+	if err := db.DB().QueryRow(`SELECT COUNT(1) FROM position_lots WHERE user_id=? AND code=?`, uid, "sh600000").Scan(&lots); err != nil {
+		t.Fatal(err)
+	}
+	if lots != 1 {
+		t.Fatalf("lots=%d", lots)
+	}
+}
+
+func TestLimitBuyPendingAndCancel(t *testing.T) {
+	svc, db, _, uid := testService(t)
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "limit", LimitPrice: 9.50, Shares: 100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Status != "submitted" {
+		t.Fatalf("order=%+v", o)
+	}
+	acct, _ := db.User(uid).LoadAccount()
+	if acct.Cash != 100000 {
+		t.Fatalf("pending order must not deduct cash: %.2f", acct.Cash)
+	}
+	if err := svc.Cancel(uid, o.ID, "测试撤单"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.Status != "canceled" || got.FrozenCash != 0 {
+		t.Fatalf("canceled order=%+v", got)
+	}
+}
+
+func TestLimitBuyFillsWhenPriceCrosses(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "limit", LimitPrice: 9.50, Shares: 100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q.q.Price = 9.40
+	svc.tick()
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.Status != "filled" || got.FilledShares != 100 {
+		t.Fatalf("order after tick=%+v", got)
+	}
+	if got.AvgFillPrice != 9.40 {
+		t.Fatalf("限价单应按不高于限价的最新价成交，实际 %.4f", got.AvgFillPrice)
+	}
+}
+
+func TestAddNormalizedOnExistingPosition(t *testing.T) {
+	svc, db, _, uid := testService(t)
+	if _, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 100, Reason: "建仓",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Action != "add" {
+		t.Fatalf("已持仓再买应归一化为 add，实际 %s", o.Action)
+	}
+	acct, _ := db.User(uid).LoadAccount()
+	if len(acct.Positions) != 1 || acct.Positions[0].Shares != 200 {
+		t.Fatalf("positions=%+v", acct.Positions)
+	}
+}
+
+func TestSellWithoutPositionRejected(t *testing.T) {
+	svc, _, _, uid := testService(t)
+	_, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "sell", Action: "reduce",
+		OrderType: "market", Shares: 100,
+	})
+	if err == nil {
+		t.Fatal("sell without position must fail")
+	}
+}
+
+func TestIdempotencyReturnsSameOrder(t *testing.T) {
+	svc, db, _, uid := testService(t)
+	req := PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 100, IdempotencyKey: "same-key",
+	}
+	a, err := svc.Place(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := svc.Place(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.ID != b.ID {
+		t.Fatalf("idempotency broken: %d vs %d", a.ID, b.ID)
+	}
+	var n int
+	_ = db.DB().QueryRow(`SELECT COUNT(1) FROM orders WHERE user_id=?`, uid).Scan(&n)
+	if n != 1 {
+		t.Fatalf("orders=%d", n)
+	}
+}
+
+func TestT1BlocksSameDaySell(t *testing.T) {
+	svc, _, _, uid := testService(t)
+	if _, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 100,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "sell", Action: "reduce",
+		OrderType: "market", Shares: 100, Reason: "测试卖出",
+	})
+	if err == nil {
+		t.Fatal("same-day sell must be blocked by T+1")
+	}
+}

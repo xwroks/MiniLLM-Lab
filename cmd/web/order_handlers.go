@@ -1,0 +1,93 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"aiguling/pkg/order"
+)
+
+// handleOrders 玩家端订单查询与创建。
+func (a *app) handleOrders(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		list, err := a.orders.List(a.uid, qInt(r, "limit", 100))
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "orders": list, "trading_open": a.tradingOpen()})
+	case http.MethodPost:
+		if !a.ensureTradingOpen(w) {
+			return
+		}
+		var req order.PlaceRequest
+		if err := decodeJSON(r, &req); err != nil {
+			writeJSON(w, map[string]any{"error": "参数错误"})
+			return
+		}
+		req.UserID = a.uid
+		req.Actor = "human"
+		req.Scope = a.scope
+		if req.IdempotencyKey == "" {
+			req.IdempotencyKey = fmt.Sprintf("manual-%d-%d", a.uid, time.Now().UnixNano())
+		}
+		o, err := a.orders.Place(r.Context(), req)
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		a.recordAudit(a.username, "手工下单", fmt.Sprintf("%s %s %d股 %s", o.Side, o.Code, o.Shares, o.OrderType))
+		writeJSON(w, map[string]any{"ok": true, "order": o})
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
+}
+
+// handleOrderPreview 下单前预览：费用、可用资金/持仓、风控拒绝原因。
+func (a *app) handleOrderPreview(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var req order.PlaceRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	req.UserID = a.uid
+	req.Actor = "human"
+	req.Scope = a.scope
+	p, err := a.orders.Preview(r.Context(), req)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "preview": p, "trading_open": a.tradingOpen()})
+}
+
+// handleOrderCancel 撤销未完成订单。
+func (a *app) handleOrderCancel(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var req struct {
+		ID     int64  `json:"id"`
+		Reason string `json:"reason"`
+	}
+	if err := decodeJSON(r, &req); err != nil || req.ID <= 0 {
+		writeJSON(w, map[string]any{"error": "订单号无效"})
+		return
+	}
+	if req.Reason == "" {
+		req.Reason = "用户撤单"
+	}
+	if err := a.orders.Cancel(a.uid, req.ID, req.Reason); err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	a.recordAudit(a.username, "撤单", fmt.Sprintf("订单#%d %s", req.ID, req.Reason))
+	writeJSON(w, map[string]any{"ok": true})
+}

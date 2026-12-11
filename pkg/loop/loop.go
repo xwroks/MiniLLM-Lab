@@ -18,6 +18,7 @@ import (
 	"aiguling/pkg/model"
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
+	"aiguling/pkg/order"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/store"
 	"aiguling/pkg/strategy"
@@ -59,6 +60,20 @@ type Loop struct {
 	lastFallback   string
 	lastRejects    []risk.Rejection
 	lastTrace      *model.AITrace
+
+	orders OrderGateway
+}
+
+// OrderGateway 是 AI/风控退出共用的订单网关（由 pkg/order 实现）。
+type OrderGateway interface {
+	Place(ctx context.Context, req order.PlaceRequest) (*model.Order, error)
+}
+
+// SetOrderGateway 注入统一订单网关；为空时回退旧撮合路径。
+func (l *Loop) SetOrderGateway(gw OrderGateway) {
+	l.mu.Lock()
+	l.orders = gw
+	l.mu.Unlock()
 }
 
 // New 创建主循环
@@ -636,6 +651,9 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		l.lastRejects = rejected
 	}
 	var trades []model.Trade
+	if l.orders != nil {
+		return l.executeViaOrders(ctx, passed, quotes)
+	}
 	for _, d := range passed {
 		if d.Action != "sell" {
 			continue
@@ -700,6 +718,136 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 		return trades, fmt.Errorf("保存账户失败: %w", err)
 	}
 	return trades, nil
+}
+
+func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, quotes map[string]model.Stock) ([]model.Trade, error) {
+	var trades []model.Trade
+	flagsChanged := false
+	for i, d := range passed {
+		if d.Action != "buy" && d.Action != "sell" {
+			continue
+		}
+		q, ok := quotes[d.Code]
+		if !ok || d.Shares <= 0 {
+			continue
+		}
+		shares := d.Shares / matching.BoardLot * matching.BoardLot
+		if shares <= 0 {
+			continue
+		}
+		held := positionShares(l.acct, d.Code)
+		action := d.Action
+		if action == "buy" {
+			if held > 0 {
+				action = "add"
+			} else {
+				action = "open"
+			}
+		} else if shares >= held {
+			action = "close"
+		} else {
+			action = "reduce"
+		}
+		orderType := strings.ToLower(strings.TrimSpace(d.OrderType))
+		if orderType != "limit" || d.LimitPrice <= 0 {
+			orderType = "market"
+		}
+		reason := d.Reason
+		if reason == "" {
+			reason = "AI " + map[string]string{"open": "建仓", "add": "加仓", "reduce": "减仓", "close": "清仓"}[action]
+		}
+		req := order.PlaceRequest{
+			UserID: l.uid, Actor: "ai_auto", StrategyID: "ai_loop",
+			Code: d.Code, Name: q.Name, Side: d.Action, Action: action,
+			OrderType: orderType, Shares: shares, LimitPrice: d.LimitPrice, Reason: reason,
+			IdempotencyKey: fmt.Sprintf("ai-%d-%d-%s-%d", l.uid, time.Now().UnixNano(), d.Code, i),
+			Scope:          l.EligibilityScope(),
+		}
+		o, err := l.orders.Place(ctx, req)
+		if err != nil {
+			l.lastRejects = append(l.lastRejects, risk.Rejection{Code: d.Code, Action: d.Action, Reason: err.Error()})
+			continue
+		}
+		if o.FilledShares <= 0 {
+			continue
+		}
+		var stored []model.Trade
+		if getter, ok := l.store.(interface {
+			TradesByOrderID(int64) ([]model.Trade, error)
+		}); ok {
+			stored, _ = getter.TradesByOrderID(o.ID)
+		}
+		if len(stored) > 0 {
+			trades = append(trades, stored...)
+		} else {
+			fillPrice := o.AvgFillPrice
+			if fillPrice <= 0 {
+				fillPrice = q.Price
+			}
+			amount := float64(o.FilledShares) * fillPrice
+			commission := matching.MinCommission
+			if amount*matching.CommissionRate > commission {
+				commission = amount * matching.CommissionRate
+			}
+			stamp := 0.0
+			if d.Action == "sell" {
+				stamp = amount * matching.StampTaxRate
+			}
+			slippage := 0.0
+			if orderType == "market" && q.Price > 0 {
+				slippage = (fillPrice - q.Price) / q.Price
+				if slippage < 0 {
+					slippage = -slippage
+				}
+			}
+			tr := model.Trade{
+				Code: d.Code, Name: q.Name, Side: d.Action, Shares: o.FilledShares, Price: fillPrice,
+				Amount: amount, Commission: commission, StampTax: stamp, Reason: reason,
+				Source: "ai_auto", Actor: "ai_auto", StrategyID: "ai_loop", Slippage: slippage,
+				Time: o.UpdatedAt,
+			}
+			if tr.Time.IsZero() {
+				tr.Time = time.Now()
+			}
+			trades = append(trades, tr)
+		}
+		if o.FilledShares >= d.Shares {
+			if strings.HasPrefix(d.Reason, "止损") || strings.Contains(d.Reason, "策略止损") {
+				for j := range l.acct.Positions {
+					if l.acct.Positions[j].Code == d.Code {
+						l.acct.Positions[j].StopLossTriggered = true
+						flagsChanged = true
+					}
+				}
+			}
+			if strings.HasPrefix(d.Reason, "分批止盈") {
+				for j := range l.acct.Positions {
+					if l.acct.Positions[j].Code == d.Code {
+						l.acct.Positions[j].PartialTPDone = true
+						flagsChanged = true
+					}
+				}
+			}
+		}
+	}
+	if flagsChanged {
+		_ = l.store.SaveAccount(l.acct)
+	}
+	l.lastTrades = trades
+	l.matcher.UpdatePrices(l.acct, quotes)
+	return trades, nil
+}
+
+func positionShares(a *model.Account, code string) int {
+	if a == nil {
+		return 0
+	}
+	for _, p := range a.Positions {
+		if p.Code == code {
+			return p.Shares
+		}
+	}
+	return 0
 }
 
 func cloneAccount(a *model.Account) *model.Account {

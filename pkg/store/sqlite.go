@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "16"
+const schemaVersion = "17"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -118,6 +118,10 @@ CREATE TABLE IF NOT EXISTS trades (
 	commission REAL NOT NULL,
 	stamp_tax REAL NOT NULL,
 	reason TEXT NOT NULL,
+	actor TEXT NOT NULL DEFAULT '',
+	strategy_id TEXT NOT NULL DEFAULT '',
+	fees_json TEXT NOT NULL DEFAULT '',
+	slippage REAL NOT NULL DEFAULT 0,
 	time TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_trades_user ON trades(user_id, id DESC);
@@ -577,6 +581,82 @@ CREATE TABLE IF NOT EXISTS source_audit(
 	created_at TEXT NOT NULL,
 	PRIMARY KEY(date, code, field)
 );
+CREATE TABLE IF NOT EXISTS orders(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	actor TEXT NOT NULL DEFAULT 'human',
+	strategy_id TEXT NOT NULL DEFAULT '',
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	side TEXT NOT NULL,
+	action TEXT NOT NULL DEFAULT 'open',
+	order_type TEXT NOT NULL DEFAULT 'market',
+	shares INTEGER NOT NULL,
+	limit_price REAL NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'new',
+	filled_shares INTEGER NOT NULL DEFAULT 0,
+	avg_fill_price REAL NOT NULL DEFAULT 0,
+	frozen_cash REAL NOT NULL DEFAULT 0,
+	frozen_shares INTEGER NOT NULL DEFAULT 0,
+	idempotency_key TEXT NOT NULL DEFAULT '',
+	reason TEXT NOT NULL DEFAULT '',
+	risk_json TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status, id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(user_id, idempotency_key) WHERE idempotency_key <> '';
+CREATE TABLE IF NOT EXISTS order_events(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	order_id INTEGER NOT NULL,
+	from_status TEXT NOT NULL DEFAULT '',
+	to_status TEXT NOT NULL DEFAULT '',
+	detail TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id, id);
+CREATE TABLE IF NOT EXISTS fills(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	order_id INTEGER NOT NULL,
+	trade_id INTEGER NOT NULL DEFAULT 0,
+	shares INTEGER NOT NULL,
+	price REAL NOT NULL,
+	commission REAL NOT NULL DEFAULT 0,
+	stamp_tax REAL NOT NULL DEFAULT 0,
+	transfer_fee REAL NOT NULL DEFAULT 0,
+	slippage REAL NOT NULL DEFAULT 0,
+	quote_json TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_fills_order ON fills(order_id, id);
+CREATE TABLE IF NOT EXISTS position_lots(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	buy_date TEXT NOT NULL,
+	available_date TEXT NOT NULL,
+	shares INTEGER NOT NULL,
+	remaining INTEGER NOT NULL,
+	cost_price REAL NOT NULL,
+	fees REAL NOT NULL DEFAULT 0,
+	actor TEXT NOT NULL DEFAULT '',
+	strategy_id TEXT NOT NULL DEFAULT '',
+	order_id INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_lots_user_code ON position_lots(user_id, code, id);
+CREATE TABLE IF NOT EXISTS cash_ledger(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	type TEXT NOT NULL,
+	amount REAL NOT NULL,
+	balance_after REAL NOT NULL,
+	ref_type TEXT NOT NULL DEFAULT '',
+	ref_id INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cash_ledger_user ON cash_ledger(user_id, id DESC);
 `
 
 // v2 表名（迁移用）
@@ -643,6 +723,10 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV419(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4.19 user deletion: %w", err)
+	}
+	if err := d.migrateV53Orders(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v5.3 orders: %w", err)
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
@@ -747,6 +831,65 @@ func (d *DB) migrateV419() error {
 	)`)
 	if err != nil {
 		return fmt.Errorf("create user_deletions: %w", err)
+	}
+	return nil
+}
+
+// migrateV53Orders 建立 v6 订单内核的附加列与初始持仓批次。
+// 只做增量迁移：旧库可直接升级，旧代码可忽略新表/新列。
+func (d *DB) migrateV53Orders() error {
+	cols := []struct{ name, ddl string }{
+		{"actor", "ALTER TABLE trades ADD COLUMN actor TEXT NOT NULL DEFAULT ''"},
+		{"strategy_id", "ALTER TABLE trades ADD COLUMN strategy_id TEXT NOT NULL DEFAULT ''"},
+		{"fees_json", "ALTER TABLE trades ADD COLUMN fees_json TEXT NOT NULL DEFAULT ''"},
+		{"slippage", "ALTER TABLE trades ADD COLUMN slippage REAL NOT NULL DEFAULT 0"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("trades", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add trades.%s: %w", c.name, err)
+		}
+	}
+
+	// 已有持仓回填为单个批次：历史买入日缺失时按今天处理，避免一升级就被 T+1 锁死。
+	now := time.Now()
+	today := now.Format("2006-01-02")
+	_, err := d.db.Exec(`
+		INSERT INTO position_lots
+			(user_id, code, buy_date, available_date, shares, remaining, cost_price, fees, actor, strategy_id, order_id, created_at)
+		SELECT p.user_id, p.code,
+		       CASE WHEN p.buy_date <> '' THEN p.buy_date ELSE ? END,
+		       ?, p.shares, p.shares, p.avg_cost, 0, 'legacy', '', 0, ?
+		FROM positions p
+		WHERE p.shares > 0
+		  AND NOT EXISTS (SELECT 1 FROM position_lots l WHERE l.user_id=p.user_id AND l.code=p.code)
+	`, today, today, now.Format(time.RFC3339))
+	if err != nil {
+		return fmt.Errorf("backfill position_lots: %w", err)
+	}
+
+	// v5 及更早版本的挂单没有冻结与撮合 Worker，不能直接当成活动委托；
+	// 迁移为 expired 历史记录，保留审计线索，避免升级后凭空增加可成交卖单/买单。
+	_, err = d.db.Exec(`
+		INSERT INTO orders
+			(user_id, actor, code, name, side, action, order_type, shares, limit_price, status,
+			 frozen_cash, frozen_shares, idempotency_key, reason, created_at, updated_at)
+		SELECT o.user_id, 'legacy', o.code, o.name, o.side,
+		       CASE WHEN o.side='sell' THEN 'reduce' ELSE 'open' END, 'limit', o.shares, o.limit_price,
+		       'expired', 0, 0, 'legacy-pending-'||o.id,
+		       COALESCE(o.reason,'')||'（v5 遗留挂单，升级后不激活）', o.created_at, ?
+		FROM pending_orders o
+		WHERE o.status='pending'
+		  AND NOT EXISTS (SELECT 1 FROM orders x WHERE x.idempotency_key='legacy-pending-'||o.id)
+	`, now.Format(time.RFC3339))
+	if err != nil {
+		return fmt.Errorf("migrate legacy pending_orders: %w", err)
 	}
 	return nil
 }

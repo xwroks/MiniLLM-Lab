@@ -25,6 +25,7 @@ type Manager struct {
 	loops    map[int64]*loop.Loop
 	universe func() []string
 	industry func(string) string
+	orders   loop.OrderGateway
 }
 
 // New 创建管理器
@@ -63,6 +64,20 @@ func (m *Manager) SetIndustryProvider(fn func(string) string) {
 	}
 }
 
+// SetOrderGateway 注入统一订单网关，所有已创建和后续创建的引擎都会生效。
+func (m *Manager) SetOrderGateway(gw loop.OrderGateway) {
+	m.mu.Lock()
+	m.orders = gw
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetOrderGateway(gw)
+	}
+}
+
 // Gateway 行情网关
 func (m *Manager) Gateway() *gateway.Gateway { return m.gw }
 
@@ -76,6 +91,7 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	cfg := m.cfg
 	universe := m.universe
 	industry := m.industry
+	orders := m.orders
 	m.mu.Unlock()
 
 	us := m.db.User(uid)
@@ -91,6 +107,9 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	}
 	if industry != nil {
 		l.SetIndustryProvider(industry)
+	}
+	if orders != nil {
+		l.SetOrderGateway(orders)
 	}
 	ul := m.db.LoadUserLLM(uid)
 	mode := ul.Mode

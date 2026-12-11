@@ -584,8 +584,10 @@ func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
 		t.code,t.name,t.side,t.shares,t.price,t.amount,t.commission,t.stamp_tax,t.reason,t.time
 		FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY t.id DESC LIMIT 60`)
 	orders := d.adminRows(`SELECT o.id,o.user_id,COALESCE(u.username,'') AS username,COALESCE(u.nickname,'') AS nickname,
-		o.code,o.name,o.side,o.shares,o.limit_price,o.reason,o.status,o.created_at,o.filled_at
-		FROM pending_orders o JOIN users u ON u.id=o.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY o.id DESC LIMIT 40`)
+		o.code,o.name,o.side,o.order_type,o.action,o.shares,COALESCE(o.filled_shares,0) AS filled_shares,
+		COALESCE(o.avg_fill_price,0) AS avg_fill_price,o.limit_price,o.reason,o.status,o.actor AS source,
+		o.created_at,o.updated_at AS filled_at
+		FROM orders o JOIN users u ON u.id=o.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY o.id DESC LIMIT 40`)
 	flows := d.adminRows(`SELECT f.id,f.user_id,COALESCE(u.username,'') AS username,f.type,f.amount,f.balance,f.reason,f.created_at
 		FROM fund_flows f JOIN users u ON u.id=f.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY f.id DESC LIMIT 40`)
 	positions := d.adminRows(`SELECT p.user_id,COALESCE(u.username,'') AS username,p.code,p.name,p.shares,p.avg_cost,
@@ -594,8 +596,8 @@ func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
 		ORDER BY p.market_value DESC LIMIT 40`)
 	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND a.cash < 0`)
-	oldPending := d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending' AND o.created_at<?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	oldPending := d.adminCount(`SELECT COUNT(1) FROM orders o JOIN users u ON u.id=o.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND o.status IN ('new','submitted','partial') AND o.created_at<?`, now.Add(-24*time.Hour).Format(time.RFC3339))
 	alerts := make([]map[string]any, 0, 4)
 	if negativeCash > 0 {
 		alerts = append(alerts, adminAlert("danger", "负现金账户", fmt.Sprintf("%d 个账户需要核对", negativeCash)))
@@ -610,8 +612,8 @@ func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
 		"date": today, "cash": cash, "positions_value": posValue, "equity": cash + posValue,
 		"today_trades": d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id
 			WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today),
-		"pending_orders": d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
-			WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending'`),
+		"pending_orders": d.adminCount(`SELECT COUNT(1) FROM orders o JOIN users u ON u.id=o.user_id
+			WHERE u.role='member' AND u.status<>'deleted' AND o.status IN ('new','submitted','partial')`),
 		"trades": trades, "orders": orders, "flows": flows, "positions": positions, "alerts": alerts,
 	}
 }

@@ -18,6 +18,9 @@ var userDeleteTables = []string{
 	"ledger",
 	"fund_flows",
 	"pending_orders",
+	"orders",
+	"position_lots",
+	"cash_ledger",
 	"decision_logs",
 	"preopen_plans",
 	"notify_logs",
@@ -213,6 +216,15 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 		return nil, err
 	}
 	counts := map[string]int64{}
+	// 订单事件与成交回报没有 user_id，先按订单归属清理，避免留下孤儿行。
+	for _, q := range []string{
+		`DELETE FROM order_events WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
+		`DELETE FROM fills WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
+	} {
+		if _, err := tx.Exec(q, uid); err != nil {
+			return nil, fmt.Errorf("清理订单关联表: %w", err)
+		}
+	}
 	for _, table := range userDeleteTables {
 		res, err := tx.Exec(`DELETE FROM `+table+` WHERE user_id=?`, uid)
 		if err != nil {
@@ -257,13 +269,22 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 
 func cancelUserOrdersTx(tx *sql.Tx, uid int64, now time.Time) (int64, error) {
 	reason := "账号已注销，撤单"
+	var total int64
 	res, err := tx.Exec(`UPDATE pending_orders SET status='cancelled',frozen_cash=0,frozen_shares=0,
 		filled_at=?,reason=CASE WHEN COALESCE(reason,'')='' THEN ? ELSE reason||' · '||? END
 		WHERE user_id=? AND status='pending'`, now.Format(time.RFC3339), reason, reason, uid)
 	if err != nil {
 		return 0, err
 	}
-	return res.RowsAffected()
+	n, _ := res.RowsAffected()
+	total += n
+	res, err = tx.Exec(`UPDATE orders SET status='canceled',frozen_cash=0,frozen_shares=0,updated_at=?
+		WHERE user_id=? AND status IN ('new','submitted','partial')`, now.Format(time.RFC3339), uid)
+	if err != nil {
+		return total, err
+	}
+	n, _ = res.RowsAffected()
+	return total + n, nil
 }
 
 // writeFinalSnapshotTx 在当天尚无快照时写入注销前的最后资产，保留审计轨迹。

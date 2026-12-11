@@ -1,0 +1,339 @@
+package store
+
+import (
+	"database/sql"
+	"fmt"
+	"time"
+
+	"aiguling/pkg/model"
+)
+
+// CreateOrder 创建订单并写入首条事件；幂等键已存在时返回已有订单。
+func (u *UserStore) CreateOrder(o *model.Order) (*model.Order, error) {
+	if o == nil {
+		return nil, fmt.Errorf("订单为空")
+	}
+	if o.IdempotencyKey != "" {
+		if old, err := u.FindOrderByIdempotency(o.IdempotencyKey); err == nil && old != nil {
+			return old, nil
+		}
+	}
+	now := time.Now()
+	if o.CreatedAt.IsZero() {
+		o.CreatedAt = now
+	}
+	o.UpdatedAt = now
+	if o.Status == "" {
+		o.Status = "new"
+	}
+	res, err := u.db.db.Exec(`
+		INSERT INTO orders
+			(user_id, actor, strategy_id, code, name, side, action, order_type, shares, limit_price,
+			 status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, o.Actor, o.StrategyID, o.Code, o.Name, o.Side, o.Action, o.OrderType, o.Shares, o.LimitPrice,
+		o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.Reason, o.RiskJSON,
+		o.CreatedAt.Format(time.RFC3339), o.UpdatedAt.Format(time.RFC3339))
+	if err != nil {
+		return nil, err
+	}
+	o.ID, _ = res.LastInsertId()
+	o.UserID = u.uid
+	if err := u.appendOrderEvent(o.ID, "", o.Status, "订单创建"); err != nil {
+		return nil, err
+	}
+	return o, nil
+}
+
+// FindOrderByIdempotency 按用户与幂等键查找订单。
+func (u *UserStore) FindOrderByIdempotency(key string) (*model.Order, error) {
+	if key == "" {
+		return nil, nil
+	}
+	row := u.db.db.QueryRow(orderSelect+` WHERE user_id=? AND idempotency_key=? LIMIT 1`, u.uid, key)
+	return scanOrder(row)
+}
+
+// LoadOrder 加载单笔订单。
+func (u *UserStore) LoadOrder(id int64) (*model.Order, error) {
+	row := u.db.db.QueryRow(orderSelect+` WHERE user_id=? AND id=?`, u.uid, id)
+	return scanOrder(row)
+}
+
+// TradesByOrderID 返回某笔订单产生的全部成交，供 AI 决策与成交链路对账。
+func (u *UserStore) TradesByOrderID(orderID int64) ([]model.Trade, error) {
+	rows, err := u.db.db.Query(`SELECT id, code, name, side, shares, price, amount, commission, stamp_tax,
+		reason, COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(source,''),
+		COALESCE(actor,''), COALESCE(strategy_id,''), time
+		FROM trades WHERE user_id=? AND order_id=? ORDER BY id ASC`, u.uid, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.Trade
+	for rows.Next() {
+		var t model.Trade
+		var ts string
+		if err := rows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
+			&t.Commission, &t.StampTax, &t.Reason, &t.DecisionID, &t.OrderID, &t.Source,
+			&t.Actor, &t.StrategyID, &ts); err != nil {
+			return nil, err
+		}
+		t.Time = mustParseTime(ts)
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// ListOrders 返回当前用户最近订单。
+func (u *UserStore) ListOrders(limit int) ([]model.Order, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	rows, err := u.db.db.Query(orderSelect+` WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]model.Order, 0, limit)
+	for rows.Next() {
+		o, err := scanOrder(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *o)
+	}
+	return out, rows.Err()
+}
+
+// PendingOrders 返回当前用户未完成订单。
+func (u *UserStore) PendingOrders() ([]model.Order, error) {
+	return u.pendingOrders(`user_id=?`, u.uid)
+}
+
+func (u *UserStore) pendingOrders(where string, args ...any) ([]model.Order, error) {
+	q := orderSelect + ` WHERE status IN ('submitted','partial')`
+	if where != "" {
+		q += " AND " + where
+	}
+	q += ` ORDER BY id ASC`
+	rows, err := u.db.db.Query(q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []model.Order{}
+	for rows.Next() {
+		o, err := scanOrder(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *o)
+	}
+	return out, rows.Err()
+}
+
+// PendingOrdersAll 供后台 Worker 跨用户扫描未完成订单。
+func (d *DB) PendingOrdersAll() ([]model.Order, error) {
+	rows, err := d.db.Query(orderSelect + ` WHERE status IN ('submitted','partial') ORDER BY id ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []model.Order{}
+	for rows.Next() {
+		o, err := scanOrder(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *o)
+	}
+	return out, rows.Err()
+}
+
+// UpdateOrderStatus 只允许合法状态迁移，并追加事件。
+func (u *UserStore) UpdateOrderStatus(id int64, from, to, detail string) error {
+	now := time.Now().Format(time.RFC3339)
+	res, err := u.db.db.Exec(`UPDATE orders SET status=?, updated_at=? WHERE user_id=? AND id=? AND status=?`,
+		to, now, u.uid, id, from)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return fmt.Errorf("订单状态已变化，无法从 %s 迁移到 %s", from, to)
+	}
+	return u.appendOrderEvent(id, from, to, detail)
+}
+
+// CancelOrder 撤销未完成订单；冻结金额/股数在订单行清零。
+func (u *UserStore) CancelOrder(id int64, reason string) error {
+	tx, err := u.db.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var status string
+	if err := tx.QueryRow(`SELECT status FROM orders WHERE user_id=? AND id=?`, u.uid, id).Scan(&status); err != nil {
+		return err
+	}
+	if status == "filled" || status == "canceled" || status == "rejected" || status == "expired" {
+		return fmt.Errorf("订单当前状态不可撤：%s", status)
+	}
+	now := time.Now().Format(time.RFC3339)
+	if _, err := tx.Exec(`UPDATE orders SET status='canceled', frozen_cash=0, frozen_shares=0, updated_at=? WHERE user_id=? AND id=?`,
+		now, u.uid, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
+		id, status, "canceled", reason, now); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// CommitOrderFill 原子提交成交：账户、持仓、成交、订单、回报、批次、资金流水。
+// acct 必须是已由撮合引擎更新过的账户；order 必须是已更新 filled/status 的订单。
+func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fill *model.Fill, trade *model.Trade, lot *model.PositionLot) error {
+	if acct.Positions == nil {
+		acct.Positions = []model.Position{}
+	}
+	now := time.Now()
+	nowStr := now.Format(time.RFC3339)
+	tx, err := u.db.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := u.saveAccountTx(tx, acct, nowStr); err != nil {
+		return err
+	}
+	if err := u.replacePositionsTx(tx, acct); err != nil {
+		return err
+	}
+	trade.OrderID = order.ID
+	res, err := tx.Exec(`INSERT INTO trades
+		(user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, source, actor, strategy_id, fees_json, slippage, time)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, trade.Code, trade.Name, trade.Side, trade.Shares, trade.Price, trade.Amount, trade.Commission, trade.StampTax,
+		trade.Reason, trade.DecisionID, trade.OrderID, trade.Source, trade.Actor, trade.StrategyID, trade.FeesJSON, trade.Slippage,
+		trade.Time.Format(time.RFC3339))
+	if err != nil {
+		return err
+	}
+	trade.ID, _ = res.LastInsertId()
+	fill.TradeID = trade.ID
+	if _, err := tx.Exec(`INSERT INTO fills(order_id, trade_id, shares, price, commission, stamp_tax, transfer_fee, slippage, quote_json, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		order.ID, fill.TradeID, fill.Shares, fill.Price, fill.Commission, fill.StampTax, fill.TransferFee, fill.Slippage, fill.QuoteJSON, nowStr); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE orders SET status=?, filled_shares=?, avg_fill_price=?, frozen_cash=?, frozen_shares=?, updated_at=? WHERE user_id=? AND id=?`,
+		order.Status, order.FilledShares, order.AvgFillPrice, order.FrozenCash, order.FrozenShares, nowStr, u.uid, order.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
+		order.ID, "submitted", order.Status, fmt.Sprintf("成交 %d 股 @ %.2f", fill.Shares, fill.Price), nowStr); err != nil {
+		return err
+	}
+	if lot != nil && lot.Shares > 0 {
+		if _, err := tx.Exec(`INSERT INTO position_lots
+			(user_id, code, buy_date, available_date, shares, remaining, cost_price, fees, actor, strategy_id, order_id, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.uid, lot.Code, lot.BuyDate, lot.AvailableDate, lot.Shares, lot.Remaining, lot.CostPrice, lot.Fees,
+			lot.Actor, lot.StrategyID, order.ID, nowStr); err != nil {
+			return err
+		}
+	}
+	if trade.Side == "sell" {
+		if err := consumeLotsTx(tx, u.uid, trade.Code, trade.Shares); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO cash_ledger(user_id, type, amount, balance_after, ref_type, ref_id, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, "trade_"+trade.Side, signedAmount(*trade), acct.Cash, "order", order.ID, nowStr); err != nil {
+		return err
+	}
+	today := now.Format("2006-01-02")
+	var prev float64
+	_ = tx.QueryRow(`SELECT total_assets FROM ledger WHERE user_id=? AND date<? ORDER BY date DESC LIMIT 1`, u.uid, today).Scan(&prev)
+	dayProfit, dayPct := 0.0, 0.0
+	if prev > 0 {
+		dayProfit = acct.TotalAssets() - prev
+		dayPct = dayProfit / prev
+	}
+	if err := u.upsertDayTx(tx, today, acct, []model.Trade{*trade}, dayProfit, dayPct, true); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func consumeLotsTx(tx *sql.Tx, uid int64, code string, shares int) error {
+	rows, err := tx.Query(`SELECT id, remaining FROM position_lots WHERE user_id=? AND code=? AND remaining>0 ORDER BY available_date, id`, uid, code)
+	if err != nil {
+		return err
+	}
+	type lotRow struct {
+		id int64
+		n  int
+	}
+	var lots []lotRow
+	for rows.Next() {
+		var l lotRow
+		if err := rows.Scan(&l.id, &l.n); err != nil {
+			rows.Close()
+			return err
+		}
+		lots = append(lots, l)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	left := shares
+	for _, l := range lots {
+		if left <= 0 {
+			break
+		}
+		take := l.n
+		if take > left {
+			take = left
+		}
+		if _, err := tx.Exec(`UPDATE position_lots SET remaining=remaining-? WHERE id=?`, take, l.id); err != nil {
+			return err
+		}
+		left -= take
+	}
+	return nil
+}
+
+func (u *UserStore) appendOrderEvent(id int64, from, to, detail string) error {
+	_, err := u.db.db.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
+		id, from, to, detail, time.Now().Format(time.RFC3339))
+	return err
+}
+
+const orderSelect = `SELECT id, user_id, actor, strategy_id, code, name, side, action, order_type, shares, limit_price,
+	status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json, created_at, updated_at
+	FROM orders`
+
+func scanOrder(row rowScanner) (*model.Order, error) {
+	var o model.Order
+	var created, updated string
+	if err := row.Scan(&o.ID, &o.UserID, &o.Actor, &o.StrategyID, &o.Code, &o.Name, &o.Side, &o.Action, &o.OrderType,
+		&o.Shares, &o.LimitPrice, &o.Status, &o.FilledShares, &o.AvgFillPrice, &o.FrozenCash, &o.FrozenShares,
+		&o.IdempotencyKey, &o.Reason, &o.RiskJSON, &created, &updated); err != nil {
+		return nil, err
+	}
+	o.CreatedAt = mustParseTime(created)
+	o.UpdatedAt = mustParseTime(updated)
+	return &o, nil
+}
+
+func signedAmount(t model.Trade) float64 {
+	if t.Side == "sell" {
+		return t.Amount - t.Commission - t.StampTax
+	}
+	return -(t.Amount + t.Commission)
+}

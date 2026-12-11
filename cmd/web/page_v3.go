@@ -222,6 +222,23 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .market-gate.closed{border-color:rgba(255,200,87,.32);background:rgba(255,200,87,.06)}
 .market-gate.closed b{color:var(--gold)}
 .order-info{font-size:12px;color:var(--muted);line-height:1.9;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.mo-box{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.mo-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+.mo-tabs button{padding:7px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);font-size:12px;cursor:pointer}
+.mo-tabs button.on[data-side="buy"]{background:rgba(255,92,122,.14);border-color:rgba(255,92,122,.55);color:#ff8a9d}
+.mo-tabs button.on[data-side="sell"]{background:rgba(45,212,160,.12);border-color:rgba(45,212,160,.5);color:#63e6bd}
+.mo-row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:6px;margin-bottom:7px;font-size:12px;color:var(--dim)}
+.mo-row select,.mo-row input{width:100%;padding:6px 7px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--text);font-size:12px}
+.mo-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.mo-actions button{padding:7px;border-radius:7px;font-size:12px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text)}
+.mo-actions button.primary{border:0;background:linear-gradient(135deg,#37e2ff,#4d8dff);color:#04121c;font-weight:700}
+.mo-result{margin-top:8px;font-size:12px;line-height:1.7;color:var(--muted);word-break:break-all}
+.mo-result.bad{color:#ff8a9d}.mo-result.good{color:#63e6bd}
+.order-tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;line-height:1.6;margin-left:4px}
+.order-tag.new,.order-tag.submitted{background:rgba(55,226,255,.12);color:#68e8ff}
+.order-tag.partial{background:rgba(255,193,92,.12);color:#ffd27a}
+.order-tag.filled{background:rgba(45,212,160,.12);color:#63e6bd}
+.order-tag.canceled,.order-tag.expired,.order-tag.rejected{background:rgba(255,255,255,.06);color:var(--dim)}
 
 /* ---------- 交易页：一主两辅 + 底部 Dock ---------- */
 .task-chip{display:flex;align-items:center;gap:8px;min-width:138px;padding:5px 9px;border-radius:10px;
@@ -558,6 +575,14 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .book-item span{display:block;font-size:12px;color:var(--dim)}
 .book-item b{display:block;font-size:12px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
 .book-note{font-size:12px;color:var(--dim);line-height:1.7;margin-top:10px;padding:8px;border:1px dashed var(--line);border-radius:7px}
+.book-flow{margin-top:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(55,226,255,.03)}
+.book-flow-head{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.book-flow-head b{font-size:12px;color:var(--text)}
+.book-flow-head span{margin-left:auto;font-size:11px;color:var(--dim)}
+.book-flow-row{display:grid;grid-template-columns:52px 1fr 48px;align-items:center;gap:6px;font-size:11px;line-height:1.9}
+.book-flow-row i{font-style:normal;color:var(--dim)}
+.book-flow-row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.book-flow-row small{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
 .trade-ai-summary{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(55,226,255,.04);
   font-size:12px;line-height:1.7;color:#cfe2ff;margin-bottom:9px}
 .advice-rendered{font-size:12px;line-height:1.65}
@@ -1905,6 +1930,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             <div class="dock-tabs">
               <button class="on" data-dock="positions" onclick="setTradeDock('positions')">持仓 <span id="dockPosCount">0</span></button>
               <button data-dock="trades" onclick="setTradeDock('trades')">成交</button>
+              <button data-dock="orders" onclick="setTradeDock('orders')">委托</button>
               <button data-dock="news" onclick="setTradeDock('news')">资讯</button>
               <button data-dock="achievements" onclick="setTradeDock('achievements')">成就</button>
             </div>
@@ -1912,6 +1938,10 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             <div class="dock-pane" id="dock-trades">
               <table><thead><tr><th>时间</th><th>标的</th><th>方向</th><th>数量</th><th>价格</th><th>金额</th><th>原因</th></tr></thead>
               <tbody id="tradeHistory"></tbody></table>
+            </div>
+            <div class="dock-pane" id="dock-orders">
+              <table><thead><tr><th>时间</th><th>标的</th><th>方向</th><th>类型</th><th>委托</th><th>成交</th><th>状态</th><th></th></tr></thead>
+              <tbody id="tradeOrders"></tbody></table>
             </div>
             <div class="dock-pane" id="dock-news"><div class="news-grid" id="tradeNews"></div></div>
             <div class="dock-pane" id="dock-achievements"><div class="ach-grid" id="tradeAchievements"></div></div>
@@ -1934,12 +1964,36 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
               <div class="book-item"><span>成交额</span><b id="bookAmount">--</b></div>
             </div>
             <div class="book-note">五档盘口未接入 Level-2 行情；当前仅展示 Level-1 快照。接入持牌行情后，可在此扩展买卖五档、逐笔成交与委托队列。</div>
+            <div class="book-flow" id="tradeFlow"><div class="hint">正在读取分档资金流…</div></div>
             <div class="order-info" style="margin-top:12px">
               <div>可用现金 <b class="num" id="ordCash">--</b></div>
               <div>持有 <b class="num" id="ordHold">--</b></div>
               <div>交易由 AI 决策执行：AI 建议模式需确认，AI 自主模式按策略自动执行</div>
               <div>费用：佣金万2.5（最低5元）+ 印花税万5（卖出）+ 过户费0.001%</div>
               <div>规则：T+1，涨跌停不可成交</div>
+            </div>
+            <div class="mo-box" id="manualOrderBox">
+              <div class="mo-tabs">
+                <button type="button" data-side="buy" class="on" onclick="moSetSide('buy')">买入</button>
+                <button type="button" data-side="sell" onclick="moSetSide('sell')">卖出</button>
+              </div>
+              <div class="mo-row"><label>类型</label>
+                <select class="input" id="moType" onchange="moSetType()"><option value="market">市价</option><option value="limit">限价</option></select>
+                <span></span>
+              </div>
+              <div class="mo-row" id="moPriceRow" style="display:none"><label>价格</label>
+                <input class="input" id="moPrice" type="number" step="0.01" min="0.01" placeholder="限价">
+                <span></span>
+              </div>
+              <div class="mo-row"><label>数量</label>
+                <input class="input" id="moShares" type="number" step="100" min="100" value="100">
+                <span id="moMax" style="font-size:11px;white-space:nowrap">--</span>
+              </div>
+              <div class="mo-actions">
+                <button type="button" onclick="moPreview()">预览</button>
+                <button type="button" class="primary" onclick="moPlace()">下单</button>
+              </div>
+              <div class="mo-result" id="moResult">手工交易走同一订单网关：风控预检 → 冻结 → 成交/挂单。</div>
             </div>
           </div>
           <div class="inspector-pane" id="pane-ai">
@@ -4135,6 +4189,49 @@ function renderOrderBook(){
   $('bookLow').innerText = q.low ? fmt(q.low, 2) : '--';
   $('bookVol').innerText = q.volume ? fmtShort(q.volume) : '--';
   $('bookAmount').innerText = q.amount ? ('¥' + fmtShort(q.amount)) : '--';
+  try{ moRefreshMax(); }catch(e){}
+  try{ loadTradeFlow(false); }catch(e){}
+}
+
+async function loadTradeFlow(force){
+  var code = S.code || '';
+  var host = $('tradeFlow');
+  if(!host) return;
+  if(!code){ host.innerHTML = '<div class="hint">选择股票后显示分档资金流</div>'; return; }
+  var now = Date.now();
+  if(!force && S.flowCode === code && S.flowData && now - (S.flowAt || 0) < 30000){
+    renderTradeFlow();
+    return;
+  }
+  if(!force && S.flowLoading && S.flowCode === code) return;
+  S.flowLoading = true;
+  S.flowCode = code;
+  try{
+    var r = await api('/api/moneyflow?code=' + encodeURIComponent(code));
+    if(S.code !== code) return;
+    S.flowData = r; S.flowAt = now;
+    renderTradeFlow();
+  }catch(e){
+    if(S.code === code) host.innerHTML = '<div class="hint">资金流读取失败：' + logEsc(e.message) + '</div>';
+  }finally{
+    S.flowLoading = false;
+  }
+}
+
+function renderTradeFlow(){
+  var host = $('tradeFlow'); if(!host) return;
+  var r = S.flowData || {}, f = r.flow;
+  if(!r.available || !f){
+    host.innerHTML = '<div class="book-flow-head"><b>资金流向</b><span>分档净额</span></div><div class="hint">' + logEsc(r.error || '当前数据源暂未返回该股票分档资金流') + '</div>';
+    return;
+  }
+  var cells = [['main','主力','超大+大'],['super','超大单',''],['big','大单',''],['mid','中单',''],['small','小单','散户']];
+  var h = '<div class="book-flow-head"><b>资金流向</b><span>' + (r.source === 'snapshot' ? '快照逐票' : '单票接口') + ' · 占成交额</span></div>';
+  cells.forEach(function(c){
+    var v = Number(f[c[0]]) || 0, ratio = Number(f[c[0] + '_ratio']) || 0;
+    h += '<div class="book-flow-row"><i>' + c[1] + '</i><b class="' + cls(v) + '">' + flowMoney(v) + '</b><small class="' + cls(ratio) + '">' + (Number(f.amount) > 0 ? pct(ratio) : '--') + '</small></div>';
+  });
+  host.innerHTML = h;
 }
 
 function renderTradePositions(){
@@ -4204,12 +4301,13 @@ function renderTradeAI(){
 }
 
 function setTradeDock(name){
-  var allowed = ['positions', 'trades', 'news', 'achievements'];
+  var allowed = ['positions', 'trades', 'orders', 'news', 'achievements'];
   if(allowed.indexOf(name) < 0) name = 'positions';
   S.tradeDock = name;
   document.querySelectorAll('.dock-tabs button').forEach(function(b){ b.className = b.dataset.dock === name ? 'on' : ''; });
   document.querySelectorAll('.dock-pane').forEach(function(p){ p.className = 'dock-pane' + (p.id === 'dock-' + name ? ' on' : ''); });
   if(name === 'positions') renderTradePositions();
+  if(name === 'orders') loadTradeOrders();
   if(name === 'news') renderTradeNews();
   if(name === 'achievements') renderTradeAchievements();
 }
@@ -5655,6 +5753,167 @@ setMotion(localStorage.getItem('agl_motion') === '0' ? 0 : 1);
     }
   }
 })();
+/* ==================== 手工交易（统一订单网关） ==================== */
+var MO = {side:'buy', preview:null, busy:false};
+
+function moSetSide(side){
+  MO.side = side === 'sell' ? 'sell' : 'buy';
+  MO.preview = null;
+  document.querySelectorAll('.mo-tabs button').forEach(function(b){
+    b.className = b.dataset.side === MO.side ? 'on' : '';
+  });
+  moRefreshMax();
+  var r = $('moResult'); if(r){ r.className = 'mo-result'; r.innerText = MO.side === 'buy' ? '买入：市价或限价，100 股整数倍。' : '卖出：受 T+1 与可用持仓限制。'; }
+}
+
+function moSetType(){
+  var t = $('moType').value;
+  $('moPriceRow').style.display = t === 'limit' ? 'grid' : 'none';
+  if(t === 'limit' && !parseFloat($('moPrice').value)){
+    var q = currentQuote(); if(q && q.price) $('moPrice').value = Number(q.price).toFixed(2);
+  }
+  MO.preview = null;
+}
+
+function moRefreshMax(){
+  var q = currentQuote(), box = $('moMax');
+  if(!box) return;
+  var price = parseFloat(($('moPrice') && $('moPrice').value) || 0) || (q && q.price) || 0;
+  var acct = (S.data && S.data.account) || {};
+  if(MO.side === 'buy'){
+    var cash = Number(acct.cash || 0);
+    var max = price > 0 ? Math.floor(cash / price / 100) * 100 : 0;
+    box.innerText = '最多 ' + max + ' 股';
+  }else{
+    var held = 0, ps = acct.positions || [];
+    for(var i=0;i<ps.length;i++){ if(ps[i].code === S.code){ held = ps[i].shares || 0; break; } }
+    box.innerText = '可卖 ' + held + ' 股';
+  }
+}
+
+function moBody(){
+  var code = S.code || '';
+  if(!code) throw new Error('请先选择股票');
+  var shares = parseInt($('moShares').value || '0', 10);
+  if(!shares || shares <= 0 || shares % 100 !== 0) throw new Error('数量必须为 100 股的整数倍');
+  var body = {
+    code: code,
+    side: MO.side,
+    action: MO.side === 'buy' ? 'open' : 'reduce',
+    order_type: $('moType').value,
+    shares: shares
+  };
+  if(body.order_type === 'limit'){
+    var lp = parseFloat($('moPrice').value || '0');
+    if(!lp || lp <= 0) throw new Error('限价单必须填写有效价格');
+    body.limit_price = lp;
+  }
+  return body;
+}
+
+function moRenderPreview(p){
+  var r = $('moResult');
+  if(!r) return;
+  if(p.reject_reason){
+    r.className = 'mo-result bad';
+    r.innerText = '风控拒绝：' + p.reject_reason;
+    return;
+  }
+  r.className = 'mo-result good';
+  var lines = [];
+  lines.push((p.side === 'buy' ? '买入 ' : '卖出 ') + (p.name || p.code) + ' · ' + p.shares + ' 股');
+  lines.push('参考价 ' + fmt(p.price, 2) + ' · 预计金额 ' + fmt(p.est_amount, 2));
+  lines.push('佣金 ' + fmt(p.est_commission, 2) + ' · 印花税 ' + fmt(p.est_stamp_tax, 2) + ' · 过户费 ' + fmt(p.est_transfer_fee, 2));
+  lines.push('预计总额 ' + fmt(p.est_total, 2) + ' · 可用现金 ' + fmt(p.available_cash, 2));
+  if(p.max_buy_shares) lines.push('最大可买 ' + p.max_buy_shares + ' 股');
+  if(p.max_sell_shares) lines.push('最大可卖 ' + p.max_sell_shares + ' 股');
+  if(p.warnings && p.warnings.length) lines.push('提示：' + p.warnings.join('；'));
+  r.innerText = lines.join('\n');
+}
+
+async function moPreview(){
+  try{
+    var body = moBody();
+    var res = await api('/api/orders/preview', {method:'POST', body:body});
+    MO.preview = res.preview || null;
+    moRenderPreview(MO.preview || {});
+    return MO.preview;
+  }catch(e){
+    var r = $('moResult'); if(r){ r.className = 'mo-result bad'; r.innerText = '预览失败：' + e.message; }
+    return null;
+  }
+}
+
+async function moPlace(){
+  if(MO.busy) return;
+  try{
+    var body = moBody();
+    var p = MO.preview;
+    if(!p || p.code !== body.code || p.side !== body.side || p.shares !== body.shares || (p.order_type !== body.order_type)){
+      p = await moPreview();
+    }
+    if(!p || p.reject_reason) return;
+    var ok = await uiConfirm({
+      title: (body.side === 'buy' ? '确认买入' : '确认卖出'),
+      body: (p.name || p.code) + ' · ' + p.shares + ' 股 · 预计总额 ' + fmt(p.est_total, 2),
+      confirmText: '提交委托', danger: body.side === 'sell'
+    });
+    if(!ok) return;
+    MO.busy = true;
+    var res = await api('/api/orders', {method:'POST', body:body});
+    MO.preview = null;
+    var o = res.order || {};
+    toast('委托已提交：' + (o.status || '') + ' #' + (o.id || ''));
+    await loadData(true);
+    await loadTradeOrders();
+    try{ await refreshAll(); }catch(e){}
+  }catch(e){
+    toast('下单失败：' + e.message, true);
+  }finally{
+    MO.busy = false;
+  }
+}
+
+function moStatusText(s){
+  return ({new:'待提交', submitted:'已报', partial:'部分成交', filled:'已成交', canceled:'已撤', rejected:'已拒', expired:'已过期'})[s] || s || '--';
+}
+
+async function loadTradeOrders(){
+  var tb = $('tradeOrders'); if(!tb) return;
+  try{
+    var res = await api('/api/orders?limit=50');
+    var list = res.orders || [];
+    if(!list.length){ tb.innerHTML = '<tr><td colspan="8" class="hint">暂无委托。买入/卖出提交后在这里查看状态。</td></tr>'; return; }
+    var h = '';
+    list.forEach(function(o){
+      var t = o.created_at ? new Date(o.created_at) : null;
+      var ts = t ? (isNaN(t.getTime()) ? '' : t.toLocaleString('zh-CN', {hour12:false})) : '';
+      var canCancel = o.status === 'new' || o.status === 'submitted' || o.status === 'partial';
+      h += '<tr><td>' + logEsc(ts) + '</td>' +
+        '<td>' + logEsc(o.name || o.code) + '<div class="hint">' + logEsc(o.code) + '</div></td>' +
+        '<td class="' + (o.side === 'buy' ? 'up' : 'down') + '">' + (o.side === 'buy' ? '买入' : '卖出') + '</td>' +
+        '<td>' + (o.order_type === 'limit' ? '限价' : '市价') + '</td>' +
+        '<td>' + o.shares + '</td>' +
+        '<td>' + (o.filled_shares || 0) + (o.avg_fill_price ? ' @ ' + fmt(o.avg_fill_price, 2) : '') + '</td>' +
+        '<td><span class="order-tag ' + logEsc(o.status) + '">' + moStatusText(o.status) + '</span></td>' +
+        '<td>' + (canCancel ? '<button class="btn" onclick="moCancel(' + o.id + ')">撤单</button>' : '') + '</td></tr>';
+    });
+    tb.innerHTML = h;
+  }catch(e){
+    tb.innerHTML = '<tr><td colspan="8" class="hint">读取委托失败：' + logEsc(e.message) + '</td></tr>';
+  }
+}
+
+async function moCancel(id){
+  var ok = await uiConfirm({title:'撤销委托', body:'确认撤销订单 #' + id + '？', confirmText:'撤单', danger:true});
+  if(!ok) return;
+  try{
+    await api('/api/orders/cancel', {method:'POST', body:{id:id, reason:'用户撤单'}});
+    toast('已撤单 #' + id);
+    await loadData(true);
+    await loadTradeOrders();
+  }catch(e){ toast('撤单失败：' + e.message, true); }
+}
 {{MARKET_JS}}
 </script>
 <script>{{UIKIT_JS}}</script>
