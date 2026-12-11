@@ -1979,12 +1979,28 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
                 <button type="button" data-side="sell" onclick="moSetSide('sell')">卖出</button>
               </div>
               <div class="mo-row"><label>类型</label>
-                <select class="input" id="moType" onchange="moSetType()"><option value="market">市价</option><option value="limit">限价</option><option value="stop">止损</option><option value="take_profit">止盈</option></select>
+                <select class="input" id="moType" onchange="moSetType()"><option value="market">市价</option><option value="limit">限价</option><option value="stop">止损</option><option value="take_profit">止盈</option><option value="trailing_stop">移动止损</option></select>
                 <span></span>
               </div>
               <div class="mo-row" id="moPriceRow" style="display:none"><label id="moPriceLabel">价格</label>
                 <input class="input" id="moPrice" type="number" step="0.01" min="0.01" placeholder="限价">
                 <span></span>
+              </div>
+              <div class="mo-row" id="moTrailRow" style="display:none"><label>回撤%</label>
+                <input class="input" id="moTrail" type="number" step="0.1" min="0.1" max="50" value="5" placeholder="回撤百分比">
+                <span class="hint" style="font-size:11px">触发价随最高价上移</span>
+              </div>
+              <div class="mo-row" id="moProtectRow" style="display:none"><label>保护价</label>
+                <input class="input" id="moProtect" type="number" step="0.01" min="0.01" placeholder="触发后限价（可空）">
+                <span class="hint" style="font-size:11px">留空按市价成交</span>
+              </div>
+              <div class="mo-row" id="moTifRow" style="display:none"><label>有效期</label>
+                <select class="input" id="moTif" onchange="moSetTif()"><option value="day">当日有效</option><option value="gtc">GTC 一直有效</option></select>
+                <input class="input" id="moGtcDays" type="number" min="1" max="30" value="30" style="display:none" placeholder="有效天数">
+              </div>
+              <div class="mo-row" id="moOcoRow" style="display:none"><label>组合单</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" class="ui-check" id="moOco" onchange="moSetOco()">同时挂止盈（OCO）</label>
+                <input class="input" id="moOcoTp" type="number" step="0.01" min="0.01" placeholder="止盈价" style="display:none">
               </div>
               <div class="mo-row"><label>数量</label>
                 <input class="input" id="moShares" type="number" step="100" min="100" value="100">
@@ -5931,6 +5947,7 @@ function moSetSide(side){
 function moSetType(){
   var t = $('moType').value;
   var needPrice = t === 'limit' || t === 'stop' || t === 'take_profit';
+  var isCond = t === 'stop' || t === 'take_profit' || t === 'trailing_stop';
   $('moPriceRow').style.display = needPrice ? 'grid' : 'none';
   if($('moPriceLabel')) $('moPriceLabel').innerText = t === 'limit' ? '限价' : '触发价';
   if($('moPrice')) $('moPrice').placeholder = t === 'limit' ? '限价' : '请输入触发价';
@@ -5938,6 +5955,25 @@ function moSetType(){
     var q = currentQuote(); if(q && q.price) $('moPrice').value = Number(q.price).toFixed(2);
   }
   if((t === 'stop' || t === 'take_profit')) $('moPrice').value = '';
+  if($('moTrailRow')) $('moTrailRow').style.display = t === 'trailing_stop' ? 'grid' : 'none';
+  if($('moProtectRow')) $('moProtectRow').style.display = isCond ? 'grid' : 'none';
+  if($('moTifRow')) $('moTifRow').style.display = (t !== 'market') ? 'grid' : 'none';
+  if($('moOcoRow')) $('moOcoRow').style.display = (t === 'stop') ? 'grid' : 'none';
+  if(t !== 'stop' && $('moOco')) $('moOco').checked = false;
+  moSetOco();
+  moSetTif();
+  MO.preview = null;
+}
+
+function moSetTif(){
+  var tif = $('moTif') ? $('moTif').value : 'day';
+  if($('moGtcDays')) $('moGtcDays').style.display = tif === 'gtc' ? '' : 'none';
+  MO.preview = null;
+}
+
+function moSetOco(){
+  var on = $('moOco') && $('moOco').checked;
+  if($('moOcoTp')) $('moOcoTp').style.display = on ? '' : 'none';
   MO.preview = null;
 }
 
@@ -5962,23 +5998,50 @@ function moBody(){
   if(!code) throw new Error('请先选择股票');
   var shares = parseInt($('moShares').value || '0', 10);
   if(!shares || shares <= 0 || shares % 100 !== 0) throw new Error('数量必须为 100 股的整数倍');
+  var type = $('moType').value;
   var body = {
     code: code,
     side: MO.side,
     action: MO.side === 'buy' ? 'open' : 'reduce',
-    order_type: $('moType').value,
+    order_type: type,
     shares: shares
   };
-  if(body.order_type === 'limit'){
+  if(type === 'limit'){
     var lp = parseFloat($('moPrice').value || '0');
     if(!lp || lp <= 0) throw new Error('限价单必须填写有效价格');
     body.limit_price = lp;
   }
-  if(body.order_type === 'stop' || body.order_type === 'take_profit'){
+  if(type === 'stop' || type === 'take_profit'){
     var tp = parseFloat($('moPrice').value || '0');
     if(!tp || tp <= 0) throw new Error('条件单必须填写有效触发价');
-    body.trigger_type = body.order_type;
+    body.trigger_type = type;
     body.trigger_price = tp;
+  }
+  if(type === 'trailing_stop'){
+    var trail = parseFloat(($('moTrail') && $('moTrail').value) || '0');
+    if(!trail || trail <= 0 || trail > 50) throw new Error('移动止损回撤比例需在 0 到 50 之间');
+    body.trail_pct = trail;
+    body.trigger_type = 'stop';
+  }
+  var isCond = type === 'stop' || type === 'take_profit' || type === 'trailing_stop';
+  if(isCond){
+    var protect = parseFloat(($('moProtect') && $('moProtect').value) || '0');
+    if(protect > 0) body.limit_price = protect;
+  }
+  if(type !== 'market'){
+    var tif = ($('moTif') && $('moTif').value) || 'day';
+    body.time_in_force = tif;
+    if(tif === 'gtc'){
+      var days = parseInt(($('moGtcDays') && $('moGtcDays').value) || '30', 10);
+      body.gtc_days = (days > 0 && days <= 30) ? days : 30;
+    }
+  }
+  if(type === 'stop' && $('moOco') && $('moOco').checked){
+    var ocoTp = parseFloat(($('moOcoTp') && $('moOcoTp').value) || '0');
+    if(!ocoTp || ocoTp <= 0) throw new Error('组合单必须填写止盈价');
+    body.oco = true;
+    body.stop_price = body.trigger_price;
+    body.take_profit_price = ocoTp;
   }
   return body;
 }
@@ -5995,7 +6058,9 @@ function moRenderPreview(p){
   var lines = [];
   lines.push((p.side === 'buy' ? '买入 ' : '卖出 ') + (p.name || p.code) + ' · ' + p.shares + ' 股');
   lines.push('参考价 ' + fmt(p.price, 2) + ' · 预计金额 ' + fmt(p.est_amount, 2));
-  if(p.trigger_price) lines.push((p.trigger_type === 'stop' ? '止损' : '止盈') + '触发价 ' + fmt(p.trigger_price, 2) + ' · 触发后按市价成交');
+  if(p.trigger_price) lines.push((p.trigger_type === 'stop' ? '止损' : '止盈') + '触发价 ' + fmt(p.trigger_price, 2) + (p.protection_price ? ' · 触发后限价 ' + fmt(p.protection_price, 2) : ' · 触发后按市价成交'));
+  if(p.trail_pct) lines.push('移动止损回撤 ' + fmt(p.trail_pct, 1) + '% · 触发价随最高价上移');
+  if(p.time_in_force === 'gtc') lines.push('有效期 GTC · 到期日 ' + (p.expire_date || '--'));
   lines.push('佣金 ' + fmt(p.est_commission, 2) + ' · 印花税 ' + fmt(p.est_stamp_tax, 2) + ' · 过户费 ' + fmt(p.est_transfer_fee, 2));
   lines.push('预计总额 ' + fmt(p.est_total, 2) + ' · 可用现金 ' + fmt(p.available_cash, 2));
   if(p.max_buy_shares) lines.push('最大可买 ' + p.max_buy_shares + ' 股');
@@ -6033,10 +6098,10 @@ async function moPlace(){
     });
     if(!ok) return;
     MO.busy = true;
-    var res = await api('/api/orders', {method:'POST', body:body});
+    var res = body.oco ? await api('/api/orders/bracket', {method:'POST', body:body}) : await api('/api/orders', {method:'POST', body:body});
     MO.preview = null;
-    var o = res.order || {};
-    toast('委托已提交：' + (o.status || '') + ' #' + (o.id || ''));
+    var o = res.order || res.stop || {};
+    toast((body.oco ? '组合单已提交：' : '委托已提交：') + (o.status || '') + ' #' + (o.id || ''));
     await loadData(true);
     await loadTradeOrders();
     try{ await refreshAll(); }catch(e){}
@@ -6052,7 +6117,7 @@ function moStatusText(s){
 }
 
 function moTypeText(t){
-  return ({market:'市价', limit:'限价', stop:'止损', take_profit:'止盈'})[t] || t || '市价';
+  return ({market:'市价', limit:'限价', stop:'止损', take_profit:'止盈', trailing_stop:'移动止损'})[t] || t || '市价';
 }
 
 async function loadTradeOrders(){
@@ -6066,10 +6131,15 @@ async function loadTradeOrders(){
       var t = o.created_at ? new Date(o.created_at) : null;
       var ts = t ? (isNaN(t.getTime()) ? '' : t.toLocaleString('zh-CN', {hour12:false})) : '';
       var canCancel = o.status === 'new' || o.status === 'trigger_wait' || o.status === 'submitted' || o.status === 'partial';
+      var tags = '';
+      if(o.trail_pct) tags += '<div class="hint">回撤 ' + fmt(o.trail_pct, 1) + '%</div>';
+      if(o.limit_price && (o.order_type === 'stop' || o.order_type === 'take_profit' || o.order_type === 'trailing_stop')) tags += '<div class="hint">保护价 ' + fmt(o.limit_price, 2) + '</div>';
+      if(o.time_in_force === 'gtc') tags += '<div class="hint">GTC 至 ' + logEsc(o.expire_date || '--') + '</div>';
+      if(o.oco_group) tags += '<div class="hint">OCO 组合单</div>';
       h += '<tr><td>' + logEsc(ts) + '</td>' +
         '<td>' + logEsc(o.name || o.code) + '<div class="hint">' + logEsc(o.code) + '</div></td>' +
         '<td class="' + (o.side === 'buy' ? 'up' : 'down') + '">' + (o.side === 'buy' ? '买入' : '卖出') + '</td>' +
-        '<td>' + moTypeText(o.order_type) + (o.trigger_price ? '<div class="hint">触发 ' + fmt(o.trigger_price, 2) + '</div>' : '') + '</td>' +
+        '<td>' + moTypeText(o.order_type) + (o.trigger_price ? '<div class="hint">触发 ' + fmt(o.trigger_price, 2) + '</div>' : '') + tags + '</td>' +
         '<td>' + o.shares + '</td>' +
         '<td>' + (o.filled_shares || 0) + (o.avg_fill_price ? ' @ ' + fmt(o.avg_fill_price, 2) : '') + '</td>' +
         '<td><span class="order-tag ' + logEsc(o.status) + '">' + moStatusText(o.status) + '</span></td>' +

@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "21"
+const schemaVersion = "22"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -607,6 +607,11 @@ CREATE TABLE IF NOT EXISTS orders(
 	idempotency_key TEXT NOT NULL DEFAULT '',
 	reason TEXT NOT NULL DEFAULT '',
 	risk_json TEXT NOT NULL DEFAULT '',
+	time_in_force TEXT NOT NULL DEFAULT 'day',
+	expire_date TEXT NOT NULL DEFAULT '',
+	oco_group TEXT NOT NULL DEFAULT '',
+	trail_pct REAL NOT NULL DEFAULT 0,
+	extreme_price REAL NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
@@ -807,6 +812,10 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV64Shadow(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v6.4 shadow: %w", err)
+	}
+	if err := d.migrateV65OrderEnhance(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v6.5 order enhance: %w", err)
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
@@ -1035,6 +1044,31 @@ func (d *DB) migrateV64Shadow() error {
 			return fmt.Errorf("add shadow_portfolios.%s: %w", c.name, err)
 		}
 	}
+	return nil
+}
+
+// migrateV65OrderEnhance 给订单表补 L1 条件单增强字段：有效期、OCO 组、移动止损。
+func (d *DB) migrateV65OrderEnhance() error {
+	cols := []struct{ name, ddl string }{
+		{"time_in_force", "ALTER TABLE orders ADD COLUMN time_in_force TEXT NOT NULL DEFAULT 'day'"},
+		{"expire_date", "ALTER TABLE orders ADD COLUMN expire_date TEXT NOT NULL DEFAULT ''"},
+		{"oco_group", "ALTER TABLE orders ADD COLUMN oco_group TEXT NOT NULL DEFAULT ''"},
+		{"trail_pct", "ALTER TABLE orders ADD COLUMN trail_pct REAL NOT NULL DEFAULT 0"},
+		{"extreme_price", "ALTER TABLE orders ADD COLUMN extreme_price REAL NOT NULL DEFAULT 0"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("orders", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add orders.%s: %w", c.name, err)
+		}
+	}
+	_, _ = d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_orders_oco ON orders(user_id, oco_group) WHERE oco_group <> ''`)
 	return nil
 }
 

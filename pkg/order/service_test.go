@@ -313,3 +313,168 @@ func TestT1BlocksSameDaySell(t *testing.T) {
 		t.Fatal("same-day sell must be blocked by T+1")
 	}
 }
+
+// seedPosition 建仓 100 股并解除 T+1 锁定，供条件单测试使用。
+func seedPosition(t *testing.T, svc *Service, db *store.DB, uid int64) {
+	t.Helper()
+	if _, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 100, Reason: "建仓",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	acct, err := db.User(uid).LoadAccount()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range acct.Positions {
+		if acct.Positions[i].Code == "sh600000" {
+			acct.Positions[i].TodayBuyShares = 0
+		}
+	}
+	if err := db.User(uid).SaveAccount(acct); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTrailingStopRatchetsUpAndTriggers(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	seedPosition(t, svc, db, uid)
+	q.q.Price = 10
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "sell", Action: "close",
+		OrderType: "trailing_stop", TrailPct: 5, Shares: 100, Reason: "移动止损",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Status != "trigger_wait" || o.TriggerPrice != 9.5 {
+		t.Fatalf("初始移动止损=%+v", o)
+	}
+	q.q.Price = 12
+	svc.tick()
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.Status != "trigger_wait" || got.TriggerPrice != 11.4 || got.ExtremePrice != 12 {
+		t.Fatalf("上移后=%+v", got)
+	}
+	q.q.Price = 11.3
+	svc.tick()
+	got, _ = db.User(uid).LoadOrder(o.ID)
+	if got.Status != "filled" || got.FilledShares != 100 {
+		t.Fatalf("触发后=%+v", got)
+	}
+}
+
+func TestTrailingStopNeverMovesDown(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	seedPosition(t, svc, db, uid)
+	q.q.Price = 10
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "sell", Action: "close",
+		OrderType: "trailing_stop", TrailPct: 5, Shares: 100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q.q.Price = 11
+	svc.tick()
+	q.q.Price = 10.8
+	svc.tick()
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.ExtremePrice != 11 || got.TriggerPrice != 10.45 {
+		t.Fatalf("极值价不应回落=%+v", got)
+	}
+}
+
+func TestTriggerProtectionWaitsForLimitPrice(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	seedPosition(t, svc, db, uid)
+	q.q.Price = 10
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "sell", Action: "close",
+		OrderType: "stop", TriggerPrice: 9.5, LimitPrice: 9.4, Shares: 100, Reason: "止损带保护",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Status != "trigger_wait" {
+		t.Fatalf("条件单=%+v", o)
+	}
+	q.q.Price = 9.3
+	svc.tick()
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.Status != "submitted" || got.FilledShares != 0 {
+		t.Fatalf("保护价未满足应转限价挂单=%+v", got)
+	}
+	q.q.Price = 9.45
+	svc.tick()
+	got, _ = db.User(uid).LoadOrder(o.ID)
+	if got.Status != "filled" {
+		t.Fatalf("保护价满足后应成交=%+v", got)
+	}
+}
+
+func TestBracketCancelsSiblingAfterFill(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	seedPosition(t, svc, db, uid)
+	q.q.Price = 10
+	stop, tp, err := svc.PlaceBracket(context.Background(), BracketRequest{
+		PlaceRequest: PlaceRequest{
+			UserID: uid, Code: "sh600000", Side: "sell", Action: "close", Shares: 100,
+		},
+		StopPrice: 9.5, TakeProfitPrice: 11,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stop == nil || tp == nil || stop.OCOGroup == "" || stop.OCOGroup != tp.OCOGroup {
+		t.Fatalf("组合单未绑定同一 OCO 组: stop=%+v tp=%+v", stop, tp)
+	}
+	q.q.Price = 11.2
+	svc.tick()
+	gotTP, _ := db.User(uid).LoadOrder(tp.ID)
+	gotStop, _ := db.User(uid).LoadOrder(stop.ID)
+	if gotTP.Status != "filled" {
+		t.Fatalf("止盈腿应成交=%+v", gotTP)
+	}
+	if gotStop.Status != "canceled" {
+		t.Fatalf("止损腿应自动撤销=%+v", gotStop)
+	}
+}
+
+func TestGTCKeepsOrderUntilExpireDate(t *testing.T) {
+	now := time.Date(2026, 12, 11, 15, 30, 0, 0, time.Local)
+	day := model.Order{TimeInForce: "day"}
+	if expireReason(day, now, true) == "" {
+		t.Fatal("当日单收盘后应过期")
+	}
+	if expireReason(day, now, false) != "" {
+		t.Fatal("交易时段内当日单不应过期")
+	}
+	gtc := model.Order{TimeInForce: "gtc", ExpireDate: "2026-12-20"}
+	if expireReason(gtc, now, true) != "" {
+		t.Fatal("未到期 GTC 单不应过期")
+	}
+	expired := model.Order{TimeInForce: "gtc", ExpireDate: "2026-12-01"}
+	if expireReason(expired, now, false) == "" {
+		t.Fatal("已到期 GTC 单应过期")
+	}
+}
+
+func TestPlaceGTCSetsExpireDate(t *testing.T) {
+	svc, db, _, uid := testService(t)
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "limit", LimitPrice: 9.0, Shares: 100, TimeInForce: "gtc", GTCDays: 10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.TimeInForce != "gtc" || o.ExpireDate == "" {
+		t.Fatalf("GTC 订单=%+v", o)
+	}
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.ExpireDate != o.ExpireDate {
+		t.Fatalf("到期日未落库=%+v", got)
+	}
+}

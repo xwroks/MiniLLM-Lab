@@ -29,10 +29,12 @@ func (u *UserStore) CreateOrder(o *model.Order) (*model.Order, error) {
 	res, err := u.db.db.Exec(`
 		INSERT INTO orders
 			(user_id, actor, strategy_id, code, name, side, action, order_type, trigger_type, trigger_price, parent_order_id,
-			 shares, limit_price, status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			 shares, limit_price, status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json,
+			 time_in_force, expire_date, oco_group, trail_pct, extreme_price, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		u.uid, o.Actor, o.StrategyID, o.Code, o.Name, o.Side, o.Action, o.OrderType, o.TriggerType, o.TriggerPrice, o.ParentOrderID,
 		o.Shares, o.LimitPrice, o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.Reason, o.RiskJSON,
+		o.TimeInForce, o.ExpireDate, o.OCOGroup, o.TrailPct, o.ExtremePrice,
 		o.CreatedAt.Format(time.RFC3339), o.UpdatedAt.Format(time.RFC3339))
 	if err != nil {
 		return nil, err
@@ -166,6 +168,50 @@ func (u *UserStore) UpdateOrderStatus(id int64, from, to, detail string) error {
 		return fmt.Errorf("订单状态已变化，无法从 %s 迁移到 %s", from, to)
 	}
 	return u.appendOrderEvent(id, from, to, detail)
+}
+
+// UpdateOrderTrail 更新移动止损的极值价与触发价；只允许未完成订单。
+func (u *UserStore) UpdateOrderTrail(id int64, triggerPrice, extremePrice float64) error {
+	_, err := u.db.db.Exec(`UPDATE orders SET trigger_price=?, extreme_price=?, updated_at=?
+		WHERE user_id=? AND id=? AND status IN ('trigger_wait','submitted','partial')`,
+		triggerPrice, extremePrice, time.Now().Format(time.RFC3339), u.uid, id)
+	return err
+}
+
+// CancelOCOGroup 撤销同 OCO 组内除 exceptID 外的全部未完成订单（一单成交其余自动撤）。
+func (u *UserStore) CancelOCOGroup(group string, exceptID int64, reason string) (int, error) {
+	if group == "" {
+		return 0, nil
+	}
+	rows, err := u.db.db.Query(`SELECT id, status FROM orders WHERE user_id=? AND oco_group=? AND id<>?
+		AND status IN ('new','trigger_wait','submitted','partial')`, u.uid, group, exceptID)
+	if err != nil {
+		return 0, err
+	}
+	type item struct {
+		id     int64
+		status string
+	}
+	var list []item
+	for rows.Next() {
+		var it item
+		if err := rows.Scan(&it.id, &it.status); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		list = append(list, it)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, it := range list {
+		if err := u.CancelOrder(it.id, reason); err == nil {
+			n++
+		}
+	}
+	return n, nil
 }
 
 // CancelOrder 撤销未完成订单；冻结金额/股数在订单行清零。
@@ -341,7 +387,8 @@ func (u *UserStore) appendOrderEvent(id int64, from, to, detail string) error {
 
 const orderSelect = `SELECT id, user_id, actor, strategy_id, code, name, side, action, order_type,
 	trigger_type, trigger_price, parent_order_id, shares, limit_price,
-	status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json, created_at, updated_at
+	status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json,
+	time_in_force, expire_date, oco_group, trail_pct, extreme_price, created_at, updated_at
 	FROM orders`
 
 func scanOrder(row rowScanner) (*model.Order, error) {
@@ -350,7 +397,8 @@ func scanOrder(row rowScanner) (*model.Order, error) {
 	if err := row.Scan(&o.ID, &o.UserID, &o.Actor, &o.StrategyID, &o.Code, &o.Name, &o.Side, &o.Action, &o.OrderType,
 		&o.TriggerType, &o.TriggerPrice, &o.ParentOrderID, &o.Shares, &o.LimitPrice,
 		&o.Status, &o.FilledShares, &o.AvgFillPrice, &o.FrozenCash, &o.FrozenShares,
-		&o.IdempotencyKey, &o.Reason, &o.RiskJSON, &created, &updated); err != nil {
+		&o.IdempotencyKey, &o.Reason, &o.RiskJSON,
+		&o.TimeInForce, &o.ExpireDate, &o.OCOGroup, &o.TrailPct, &o.ExtremePrice, &created, &updated); err != nil {
 		return nil, err
 	}
 	o.CreatedAt = mustParseTime(created)

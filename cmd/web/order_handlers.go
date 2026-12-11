@@ -69,6 +69,33 @@ func (a *app) handleOrderPreview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true, "preview": p, "trading_open": a.tradingOpen()})
 }
 
+// handleOrderBracket 玩家端 OCO 组合单：同时挂止损与止盈，一腿成交另一腿自动撤销。
+func (a *app) handleOrderBracket(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	if !a.ensureTradingOpen(w) {
+		return
+	}
+	var req order.BracketRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	req.UserID = a.uid
+	req.Actor = "human"
+	req.StrategyID = ""
+	req.Scope = a.scope
+	stop, tp, err := a.orders.PlaceBracket(r.Context(), req)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	a.recordAudit(a.username, "组合单", fmt.Sprintf("%s %s %d股 止损%.3f 止盈%.3f", req.Side, req.Code, req.Shares, req.StopPrice, req.TakeProfitPrice))
+	writeJSON(w, map[string]any{"ok": true, "stop": stop, "take_profit": tp})
+}
+
 // handleOrderCancel 撤销未完成订单。
 func (a *app) handleOrderCancel(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {

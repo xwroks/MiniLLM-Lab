@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -27,14 +28,19 @@ type PlaceRequest struct {
 	Name           string             `json:"name,omitempty"`
 	Side           string             `json:"side"`       // buy / sell
 	Action         string             `json:"action"`     // open / add / reduce / close
-	OrderType      string             `json:"order_type"` // market / limit / stop / take_profit
+	OrderType      string             `json:"order_type"` // market / limit / stop / take_profit / trailing_stop
 	TriggerType    string             `json:"trigger_type,omitempty"`
 	TriggerPrice   float64            `json:"trigger_price,omitempty"`
 	Shares         int                `json:"shares"`
-	LimitPrice     float64            `json:"limit_price,omitempty"`
+	LimitPrice     float64            `json:"limit_price,omitempty"` // 限价单委托价；条件单为触发后的限价保护
 	Reason         string             `json:"reason,omitempty"`
 	IdempotencyKey string             `json:"idempotency_key,omitempty"`
 	Scope          *eligibility.Scope `json:"-"`
+	// L1 增强
+	TimeInForce string  `json:"time_in_force,omitempty"` // day / gtc
+	GTCDays     int     `json:"gtc_days,omitempty"`      // GTC 有效天数，1-30，默认 30
+	TrailPct    float64 `json:"trail_pct,omitempty"`     // 移动止损回撤百分比
+	OCOGroup    string  `json:"oco_group,omitempty"`     // OCO 组标识
 }
 
 // Preview 是下单前预览。
@@ -60,6 +66,10 @@ type Preview struct {
 	EstTotal        float64  `json:"est_total"`
 	Warnings        []string `json:"warnings,omitempty"`
 	RejectReason    string   `json:"reject_reason,omitempty"`
+	TimeInForce     string   `json:"time_in_force,omitempty"`
+	ExpireDate      string   `json:"expire_date,omitempty"`
+	TrailPct        float64  `json:"trail_pct,omitempty"`
+	ProtectionPrice float64  `json:"protection_price,omitempty"`
 }
 
 // QuoteProvider 只暴露下单所需的最小行情能力，便于测试与替换数据源。
@@ -121,7 +131,7 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 		return nil, err
 	}
 	pending, _ := s.db.User(req.UserID).PendingOrders()
-	eff := effectiveAccount(acct, pending, 0)
+	eff := effectiveAccountGroup(acct, pending, 0, req.OCOGroup)
 	gate := risk.New(s.game)
 	gate.SetEligibilityScope(req.Scope)
 	gateQuote := quote
@@ -182,7 +192,29 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 		AvailableCash: eff.Cash, AvailableShares: availableShares(eff, req.Code),
 		MaxBuyShares: maxBuy, MaxSellShares: maxSell,
 		EstAmount: amount, EstCommission: commission, EstStampTax: stamp, EstTransferFee: transfer, EstTotal: total,
+		TimeInForce: req.TimeInForce, TrailPct: req.TrailPct,
+		ExpireDate: expireDateOf(req), ProtectionPrice: protectionOf(req),
 	}, nil
+}
+
+// expireDateOf 返回 GTC 订单的到期日；当日单返回空。
+func expireDateOf(req PlaceRequest) string {
+	if req.TimeInForce != "gtc" {
+		return ""
+	}
+	days := req.GTCDays
+	if days <= 0 || days > 30 {
+		days = 30
+	}
+	return time.Now().AddDate(0, 0, days).Format("2006-01-02")
+}
+
+// protectionOf 返回条件单的触发限价保护价。
+func protectionOf(req PlaceRequest) float64 {
+	if isConditional(req.OrderType) && req.LimitPrice > 0 {
+		return req.LimitPrice
+	}
+	return 0
 }
 
 // Place 创建订单并尝试立即成交；限价单未触及时保留为挂单。
@@ -200,7 +232,7 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 		}
 	}
 	pending, _ := us.PendingOrders()
-	eff := effectiveAccount(acct, pending, 0)
+	eff := effectiveAccountGroup(acct, pending, 0, req.OCOGroup)
 	gate := risk.New(s.game)
 	gate.SetEligibilityScope(req.Scope)
 	gateQuote := quote
@@ -232,6 +264,13 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 		TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
 		Shares: req.Shares, LimitPrice: req.LimitPrice, Status: status,
 		Reason: req.Reason, IdempotencyKey: req.IdempotencyKey,
+		TimeInForce: req.TimeInForce, OCOGroup: req.OCOGroup, TrailPct: req.TrailPct,
+	}
+	if req.TimeInForce == "gtc" {
+		order.ExpireDate = time.Now().AddDate(0, 0, req.GTCDays).Format("2006-01-02")
+	}
+	if req.TrailPct > 0 {
+		order.ExtremePrice = quote.Price
 	}
 	if req.Side == "buy" {
 		order.FrozenCash = float64(req.Shares)*price + estimateBuyFees(float64(req.Shares)*price)
@@ -247,6 +286,10 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 	if isConditional(req.OrderType) {
 		shouldFill = triggered(order, quote.Price)
 	}
+	if shouldFill && isConditional(req.OrderType) && order.LimitPrice > 0 && !marketable(order.Side, quote.Price, order.LimitPrice) {
+		// 触发但保护价未满足：转为限价挂单等待成交。
+		shouldFill = false
+	}
 	if shouldFill {
 		if isConditional(req.OrderType) {
 			if err := us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足", req.TriggerPrice)); err != nil {
@@ -260,7 +303,56 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 		}
 		return us.LoadOrder(order.ID)
 	}
+	if isConditional(req.OrderType) && triggered(order, quote.Price) && order.LimitPrice > 0 {
+		if err := us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足，转限价 %.3f 挂单", req.TriggerPrice, order.LimitPrice)); err != nil {
+			return nil, err
+		}
+		order.Status = "submitted"
+		return us.LoadOrder(order.ID)
+	}
 	return order, nil
+}
+
+// PlaceBracket 创建 OCO 组合单：同一标的、同一数量、同一方向的止损与止盈，任一成交另一自动撤销。
+type BracketRequest struct {
+	PlaceRequest
+	StopPrice       float64 `json:"stop_price"`
+	TakeProfitPrice float64 `json:"take_profit_price"`
+}
+
+// PlaceBracket 依次创建止损与止盈两条条件单，并绑定同一 OCO 组。
+func (s *Service) PlaceBracket(ctx context.Context, req BracketRequest) (*model.Order, *model.Order, error) {
+	if req.StopPrice <= 0 || req.TakeProfitPrice <= 0 {
+		return nil, nil, fmt.Errorf("组合单必须同时填写止损价与止盈价")
+	}
+	group := fmt.Sprintf("oco-%d-%d", req.UserID, time.Now().UnixNano())
+	base := req.PlaceRequest
+	base.OCOGroup = group
+	base.TriggerType = "stop"
+	base.OrderType = "stop"
+	base.TriggerPrice = req.StopPrice
+	base.LimitPrice = 0
+	base.IdempotencyKey = ""
+	stop, err := s.Place(ctx, base)
+	if err != nil {
+		return nil, nil, err
+	}
+	take := base
+	take.OrderType = "take_profit"
+	take.TriggerType = "take_profit"
+	take.TriggerPrice = req.TakeProfitPrice
+	take.OCOGroup = group
+	// 止盈单与止损单共享同一组标识；止损单若已成交则不再创建止盈单。
+	if stop.Status == "filled" || stop.Status == "partial" {
+		return stop, nil, nil
+	}
+	tp, err := s.Place(ctx, take)
+	if err != nil {
+		// 止盈单创建失败时撤销止损单，避免留下单边敞口。
+		_ = s.Cancel(req.UserID, stop.ID, "组合单止盈腿创建失败，自动撤销止损腿")
+		return nil, nil, err
+	}
+	return stop, tp, nil
 }
 
 // List 返回当前用户订单。
@@ -291,11 +383,14 @@ func (s *Service) RunWorker(ctx context.Context) {
 
 func (s *Service) tick() {
 	if !s.isOpen() {
-		// 收盘后把当日未成交挂单过期，避免第二天按旧价成交。
+		// 收盘后把当日未成交挂单过期，避免第二天按旧价成交；GTC 订单保留到到期日。
 		if time.Now().Hour() >= 15 {
+			now := time.Now()
 			all, _ := s.db.PendingOrdersAll()
 			for _, o := range all {
-				_ = s.db.User(o.UserID).UpdateOrderStatus(o.ID, o.Status, "expired", "收盘未成交")
+				if reason := expireReason(o, now, true); reason != "" {
+					_ = s.db.User(o.UserID).UpdateOrderStatus(o.ID, o.Status, "expired", reason)
+				}
 			}
 		}
 		return
@@ -306,6 +401,11 @@ func (s *Service) tick() {
 	}
 	for _, o := range all {
 		s.mu.Lock()
+		if reason := expireReason(o, time.Now(), false); reason != "" {
+			_ = s.db.User(o.UserID).UpdateOrderStatus(o.ID, o.Status, "expired", reason)
+			s.mu.Unlock()
+			continue
+		}
 		acct, err := s.account(o.UserID)
 		if err != nil {
 			s.mu.Unlock()
@@ -316,17 +416,32 @@ func (s *Service) tick() {
 			s.mu.Unlock()
 			continue
 		}
-		if isConditional(o.OrderType) {
+		us := s.db.User(o.UserID)
+		if o.TrailPct > 0 && o.Status == "trigger_wait" {
+			if updateTrail(&o, quote.Price) {
+				_ = us.UpdateOrderTrail(o.ID, o.TriggerPrice, o.ExtremePrice)
+			}
+		}
+		if isConditional(o.OrderType) && o.Status == "trigger_wait" {
 			if !triggered(&o, quote.Price) {
 				s.mu.Unlock()
 				continue
 			}
-			if err := s.db.User(o.UserID).UpdateOrderStatus(o.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足", o.TriggerPrice)); err != nil {
+			detail := fmt.Sprintf("触发价 %.3f 已满足", o.TriggerPrice)
+			if o.LimitPrice > 0 {
+				detail = fmt.Sprintf("触发价 %.3f 已满足，转限价 %.3f 挂单", o.TriggerPrice, o.LimitPrice)
+			}
+			if err := us.UpdateOrderStatus(o.ID, "trigger_wait", "submitted", detail); err != nil {
 				s.mu.Unlock()
 				continue
 			}
 			o.Status = "submitted"
-			_ = s.fill(s.db.User(o.UserID), acct, &o, quote)
+			if o.LimitPrice > 0 && !marketable(o.Side, quote.Price, o.LimitPrice) {
+				// 触发但保护价未满足：保留为限价挂单等待成交。
+				s.mu.Unlock()
+				continue
+			}
+			_ = s.fill(us, acct, &o, quote)
 			s.mu.Unlock()
 			continue
 		}
@@ -334,15 +449,31 @@ func (s *Service) tick() {
 			s.mu.Unlock()
 			continue
 		}
-		_ = s.fill(s.db.User(o.UserID), acct, &o, quote)
+		_ = s.fill(us, acct, &o, quote)
 		s.mu.Unlock()
 	}
+}
+
+// expireReason 返回订单应过期的原因；空串表示保留。
+// 当日单只在收盘后过期；GTC 单只在到期日之后过期。
+func expireReason(o model.Order, now time.Time, marketClosed bool) string {
+	today := now.Format("2006-01-02")
+	if o.TimeInForce == "gtc" {
+		if o.ExpireDate != "" && o.ExpireDate < today {
+			return "GTC 到期未成交"
+		}
+		return ""
+	}
+	if marketClosed {
+		return "收盘未成交"
+	}
+	return ""
 }
 
 func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Order, quote model.Stock) error {
 	var r matching.Result
 	price := quote.Price
-	if order.OrderType == "limit" && order.LimitPrice > 0 {
+	if order.LimitPrice > 0 {
 		if order.Side == "buy" && order.LimitPrice < price {
 			price = order.LimitPrice
 		}
@@ -353,7 +484,8 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 	q := quote
 	q.Price = price
 	matcher := s.matcher
-	if order.OrderType == "limit" {
+	// 限价单与带触发限价保护的条件单都走无滑点的限价撮合。
+	if order.LimitPrice > 0 {
 		matcher = s.limit
 	}
 	if order.Side == "buy" {
@@ -406,7 +538,14 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 			Actor: order.Actor, StrategyID: order.StrategyID, OrderID: order.ID,
 		}
 	}
-	return us.CommitOrderFill(acct, order, fill, &trade, lot)
+	if err := us.CommitOrderFill(acct, order, fill, &trade, lot); err != nil {
+		return err
+	}
+	// OCO：一腿成交后自动撤销同组另一腿。
+	if order.OCOGroup != "" {
+		_, _ = us.CancelOCOGroup(order.OCOGroup, order.ID, fmt.Sprintf("OCO 组 %s 另一腿已成交，自动撤销", order.OCOGroup))
+	}
+	return nil
 }
 
 func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest, model.Stock, *model.Account, error) {
@@ -425,9 +564,9 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 		req.OrderType = "market"
 	}
 	switch req.OrderType {
-	case "market", "limit", "stop", "take_profit":
+	case "market", "limit", "stop", "take_profit", "trailing_stop":
 	default:
-		return req, model.Stock{}, nil, fmt.Errorf("订单类型必须是 market、limit、stop 或 take_profit")
+		return req, model.Stock{}, nil, fmt.Errorf("订单类型必须是 market、limit、stop、take_profit 或 trailing_stop")
 	}
 	if req.OrderType == "stop" || req.OrderType == "take_profit" {
 		req.TriggerType = req.OrderType
@@ -435,11 +574,28 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 			return req, model.Stock{}, nil, fmt.Errorf("条件单必须填写有效触发价")
 		}
 	}
+	if req.OrderType == "trailing_stop" {
+		req.TriggerType = "stop"
+		if req.TrailPct <= 0 || req.TrailPct > 50 {
+			return req, model.Stock{}, nil, fmt.Errorf("移动止损回撤比例需在 0 到 50 之间（单位：%%）")
+		}
+	}
 	if req.Shares <= 0 || req.Shares%matching.BoardLot != 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("数量必须为 %d 股的整数倍", matching.BoardLot)
 	}
 	if req.OrderType == "limit" && req.LimitPrice <= 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("限价单必须填写有效价格")
+	}
+	switch strings.ToLower(strings.TrimSpace(req.TimeInForce)) {
+	case "", "day":
+		req.TimeInForce = "day"
+	case "gtc":
+		req.TimeInForce = "gtc"
+		if req.GTCDays <= 0 || req.GTCDays > 30 {
+			req.GTCDays = 30
+		}
+	default:
+		return req, model.Stock{}, nil, fmt.Errorf("有效期必须是 day 或 gtc")
 	}
 	if eligibility.BoardOfCode(req.Code) == eligibility.BoardUnknown {
 		return req, model.Stock{}, nil, fmt.Errorf("暂不支持该代码或品种")
@@ -450,6 +606,16 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 	quote, err := s.gw.GetQuote(req.Code)
 	if err != nil || quote.Price <= 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("无法获取有效行情")
+	}
+	if req.OrderType == "trailing_stop" {
+		// 移动止损：触发价由当前价与回撤比例推出，后续随极值价单向移动。
+		req.TriggerPrice = trailingTrigger(req.Side, quote.Price, quote.Price, req.TrailPct)
+		if quote.LimitDown > 0 && req.TriggerPrice < quote.LimitDown-0.0001 {
+			return req, model.Stock{}, nil, fmt.Errorf("移动止损触发价低于跌停价 %.3f", quote.LimitDown)
+		}
+		if quote.LimitUp > 0 && req.TriggerPrice > quote.LimitUp+0.0001 {
+			return req, model.Stock{}, nil, fmt.Errorf("移动止损触发价高于涨停价 %.3f", quote.LimitUp)
+		}
 	}
 	if isConditional(req.OrderType) {
 		if quote.LimitUp > 0 && req.TriggerPrice > quote.LimitUp+0.0001 {
@@ -483,6 +649,21 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 		}
 		if quote.LimitDown > 0 && req.Side == "sell" && req.LimitPrice < quote.LimitDown-0.001 {
 			return req, model.Stock{}, nil, fmt.Errorf("卖出限价不能低于跌停价 %.2f", quote.LimitDown)
+		}
+	}
+	if isConditional(req.OrderType) && req.LimitPrice > 0 {
+		// 触发限价保护：触发后按保护价挂限价，保护价必须比触发价更不利（成交才有可能）。
+		if req.Side == "sell" && req.LimitPrice > req.TriggerPrice+0.0001 {
+			return req, model.Stock{}, nil, fmt.Errorf("卖出保护价 %.3f 不得高于触发价 %.3f", req.LimitPrice, req.TriggerPrice)
+		}
+		if req.Side == "buy" && req.LimitPrice < req.TriggerPrice-0.0001 {
+			return req, model.Stock{}, nil, fmt.Errorf("买入保护价 %.3f 不得低于触发价 %.3f", req.LimitPrice, req.TriggerPrice)
+		}
+		if quote.LimitUp > 0 && req.LimitPrice > quote.LimitUp+0.001 {
+			return req, model.Stock{}, nil, fmt.Errorf("保护价高于涨停价 %.2f", quote.LimitUp)
+		}
+		if quote.LimitDown > 0 && req.LimitPrice < quote.LimitDown-0.001 {
+			return req, model.Stock{}, nil, fmt.Errorf("保护价低于跌停价 %.2f", quote.LimitDown)
 		}
 	}
 	acct, err := s.account(req.UserID)
@@ -534,6 +715,11 @@ func gateAction(side string) string {
 }
 
 func effectiveAccount(acct *model.Account, pending []model.Order, skipOrderID int64) *model.Account {
+	return effectiveAccountGroup(acct, pending, skipOrderID, "")
+}
+
+// effectiveAccountGroup 计算扣减挂单冻结后的可用账户；同一 OCO 组的挂单互斥，不重复冻结。
+func effectiveAccountGroup(acct *model.Account, pending []model.Order, skipOrderID int64, skipGroup string) *model.Account {
 	if acct == nil {
 		return &model.Account{Positions: []model.Position{}}
 	}
@@ -541,6 +727,9 @@ func effectiveAccount(acct *model.Account, pending []model.Order, skipOrderID in
 	cp.Positions = append([]model.Position(nil), acct.Positions...)
 	for _, o := range pending {
 		if o.ID == skipOrderID || o.Status == "filled" || o.Status == "canceled" || o.Status == "rejected" || o.Status == "expired" {
+			continue
+		}
+		if skipGroup != "" && o.OCOGroup == skipGroup {
 			continue
 		}
 		if o.Side == "buy" {
@@ -581,7 +770,50 @@ func availableShares(acct *model.Account, code string) int {
 }
 
 func isConditional(orderType string) bool {
-	return orderType == "stop" || orderType == "take_profit"
+	return orderType == "stop" || orderType == "take_profit" || orderType == "trailing_stop"
+}
+
+// trailingTrigger 计算移动止损触发价：卖出按极值价回撤，买入按极值价上浮。
+func trailingTrigger(side string, extreme, price, pct float64) float64 {
+	if extreme <= 0 || pct <= 0 {
+		return 0
+	}
+	if side == "sell" {
+		return round2(extreme * (1 - pct/100))
+	}
+	return round2(extreme * (1 + pct/100))
+}
+
+func round2(v float64) float64 {
+	return math.Round(v*100) / 100
+}
+
+// updateTrail 推进移动止损的极值价与触发价；只向有利方向移动。
+func updateTrail(o *model.Order, price float64) bool {
+	if o == nil || o.TrailPct <= 0 || price <= 0 {
+		return false
+	}
+	extreme := o.ExtremePrice
+	if extreme <= 0 {
+		extreme = price
+	}
+	if o.Side == "sell" {
+		if price > extreme {
+			extreme = price
+		}
+	} else if price < extreme {
+		extreme = price
+	}
+	trigger := trailingTrigger(o.Side, extreme, price, o.TrailPct)
+	if trigger <= 0 {
+		return false
+	}
+	if extreme == o.ExtremePrice && trigger == o.TriggerPrice {
+		return false
+	}
+	o.ExtremePrice = extreme
+	o.TriggerPrice = trigger
+	return true
 }
 
 // triggered 判断条件单是否达到触发价。

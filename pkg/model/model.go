@@ -75,30 +75,36 @@ func (a *Account) PositionCount() int {
 
 // Order 订单（v6 订单网关）
 type Order struct {
-	ID             int64     `json:"id"`
-	UserID         int64     `json:"user_id,omitempty"`
-	Actor          string    `json:"actor"`       // ai_auto / ai_advice / human / risk_exit
-	StrategyID     string    `json:"strategy_id"` // 策略标识
-	Code           string    `json:"code"`
-	Name           string    `json:"name"`
-	Side           string    `json:"side"`       // buy / sell
-	Action         string    `json:"action"`     // open / add / reduce / close
-	OrderType      string    `json:"order_type"` // market / limit / stop / take_profit
-	TriggerType    string    `json:"trigger_type,omitempty"`
-	TriggerPrice   float64   `json:"trigger_price,omitempty"`
-	ParentOrderID  int64     `json:"parent_order_id,omitempty"`
-	Shares         int       `json:"shares"`
-	LimitPrice     float64   `json:"limit_price,omitempty"`
-	Status         string    `json:"status"`
-	FilledShares   int       `json:"filled_shares"`
-	AvgFillPrice   float64   `json:"avg_fill_price"`
-	FrozenCash     float64   `json:"frozen_cash,omitempty"`
-	FrozenShares   int       `json:"frozen_shares,omitempty"`
-	IdempotencyKey string    `json:"idempotency_key,omitempty"`
-	Reason         string    `json:"reason,omitempty"`
-	RiskJSON       string    `json:"risk_json,omitempty"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID             int64   `json:"id"`
+	UserID         int64   `json:"user_id,omitempty"`
+	Actor          string  `json:"actor"`       // ai_auto / ai_advice / human / risk_exit
+	StrategyID     string  `json:"strategy_id"` // 策略标识
+	Code           string  `json:"code"`
+	Name           string  `json:"name"`
+	Side           string  `json:"side"`       // buy / sell
+	Action         string  `json:"action"`     // open / add / reduce / close
+	OrderType      string  `json:"order_type"` // market / limit / stop / take_profit / trailing_stop
+	TriggerType    string  `json:"trigger_type,omitempty"`
+	TriggerPrice   float64 `json:"trigger_price,omitempty"`
+	ParentOrderID  int64   `json:"parent_order_id,omitempty"`
+	Shares         int     `json:"shares"`
+	LimitPrice     float64 `json:"limit_price,omitempty"`
+	Status         string  `json:"status"`
+	FilledShares   int     `json:"filled_shares"`
+	AvgFillPrice   float64 `json:"avg_fill_price"`
+	FrozenCash     float64 `json:"frozen_cash,omitempty"`
+	FrozenShares   int     `json:"frozen_shares,omitempty"`
+	IdempotencyKey string  `json:"idempotency_key,omitempty"`
+	Reason         string  `json:"reason,omitempty"`
+	RiskJSON       string  `json:"risk_json,omitempty"`
+	// L1 条件单增强：有效期、OCO 组、移动止损与触发限价保护。
+	TimeInForce  string    `json:"time_in_force,omitempty"` // day / gtc
+	ExpireDate   string    `json:"expire_date,omitempty"`   // GTC 到期日 YYYY-MM-DD
+	OCOGroup     string    `json:"oco_group,omitempty"`     // 同组互斥，一单成交其余自动撤
+	TrailPct     float64   `json:"trail_pct,omitempty"`     // 移动止损回撤百分比
+	ExtremePrice float64   `json:"extreme_price,omitempty"` // 移动止损跟踪的极值价
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 // OrderEvent 订单状态事件，只追加不修改。
