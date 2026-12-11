@@ -46,10 +46,13 @@ func TestRunPortfolioProducesTrades(t *testing.T) {
 	cfg.MinAmount = 1
 	res, err := RunPortfolio(ds, PortfolioConfig{
 		StartCash: 1_000_000, Warmup: 120, SlippageBps: 5, MaxParticipationPct: 0.01,
-		Strategy: cfg, Game: config.DefaultConfig().EffectiveGame(),
+		Strategy: cfg, StrategyID: "defensive_v1", Game: config.DefaultConfig().EffectiveGame(),
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if res.StrategyID != "defensive_v1" {
+		t.Fatalf("strategy id=%q", res.StrategyID)
 	}
 	if res.TradingDays != 80 {
 		t.Fatalf("trading days=%d want 80", res.TradingDays)

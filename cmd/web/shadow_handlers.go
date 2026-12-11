@@ -81,5 +81,5 @@ func (a *app) handleStrategies(w http.ResponseWriter, r *http.Request) {
 	}
 	current := a.config().AI.Strategy
 	writeJSON(w, map[string]any{"ok": true, "current": strategy.ResolvePlugin(current).ID(),
-		"plugins": strategy.ListPlugins()})
+		"configured": current, "plugins": strategy.ListPlugins()})
 }

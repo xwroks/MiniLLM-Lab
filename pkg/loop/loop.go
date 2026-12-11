@@ -387,6 +387,7 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *st
 	l.mu.Lock()
 	cfg := l.cfg
 	industry := l.industry
+	shadowSvc := l.shadow
 	l.mu.Unlock()
 
 	codes := append([]string(nil), l.prov.Universe()...)
@@ -420,7 +421,11 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *st
 		sectors[c] = s
 	}
 	indexBars := l.prov.Bars(cfg.Market.IndexCode, 120)
-	plan, pluginID := strategy.RunPlugin(cfg.AI.Strategy, acct, quotes, bars, indexBars, sectors, strategyParams(cfg))
+	strategyID := cfg.AI.Strategy
+	if strings.EqualFold(strings.TrimSpace(strategyID), "auto") && shadowSvc != nil {
+		strategyID = shadowSvc.RecommendStrategy(l.uid, strategyID)
+	}
+	plan, pluginID := strategy.RunPlugin(strategyID, acct, quotes, bars, indexBars, sectors, strategyParams(cfg))
 	l.mu.Lock()
 	l.strategyID = pluginID
 	l.mu.Unlock()

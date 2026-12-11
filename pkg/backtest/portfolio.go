@@ -32,6 +32,7 @@ type PortfolioConfig struct {
 	SlippageBps         float64
 	MaxParticipationPct float64
 	Strategy            strategy.Config
+	StrategyID          string // P4 策略插件 ID；空值按 trend_v1
 	Game                config.GameConfig
 }
 
@@ -66,6 +67,7 @@ type RoundTrip struct {
 
 // PortfolioResult 组合回测结果
 type PortfolioResult struct {
+	StrategyID      string          `json:"strategy_id"`
 	StartDate       string          `json:"start_date"`
 	EndDate         string          `json:"end_date"`
 	TradingDays     int             `json:"trading_days"`
@@ -105,6 +107,7 @@ func (c PortfolioConfig) normalized() PortfolioConfig {
 	if c.Strategy.MaxPositions <= 0 {
 		c.Strategy = strategy.DefaultConfig()
 	}
+	c.StrategyID = strategy.ResolvePlugin(c.StrategyID).ID()
 	return c
 }
 
@@ -250,7 +253,7 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 			if sectors == nil {
 				sectors = map[string]string{}
 			}
-			plan := strategy.AnalyzeAt(acct, closeQuotes, barsUpTo, tailBars(ds.Index[:day+1], 260), sectors, cfg.Strategy, clock)
+			plan, _ := strategy.RunPlugin(cfg.StrategyID, acct, closeQuotes, barsUpTo, tailBars(ds.Index[:day+1], 260), sectors, cfg.Strategy)
 			point.Regime = string(plan.Regime)
 			point.Candidates = len(plan.Candidates)
 			boughtToday := map[string]bool{}
@@ -267,6 +270,7 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 	}
 
 	res := summarizePortfolio(equityCurve, roundTrips, trades, cfg.StartCash, totalTurnover)
+	res.StrategyID = cfg.StrategyID
 	res.RejectCount = rejectCount
 	res.StartDate = equityCurve[0].Date
 	res.EndDate = equityCurve[len(equityCurve)-1].Date

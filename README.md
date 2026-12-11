@@ -1,4 +1,4 @@
-# AI股灵 v5.3.0 · 投资达人
+# AI股灵 v6.4.0 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、AI 建议/AI 自主两种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -47,6 +47,11 @@ scripts\start.bat
 
 ## 文档
 
+- [v6.4.0 P4 收口报告](docs/V6.4_P4_FINAL_REPORT.md)
+- [v6.3.0 策略插件与影子组合报告](docs/V6.3_P4BC_STRATEGY_SHADOW_REPORT.md)
+- [v6.2.0 归因报告](docs/V6.2_P4A_ATTRIBUTION_REPORT.md)
+- [v6.1 执行与路线图](docs/V6.1_EXECUTION_AND_ROADMAP.md)
+- [v6.0 全能力方案](docs/V6.0_FULL_CAPABILITY_PLAN.md)
 - [部署说明](docs/DEPLOY.md)
 - [玩家手册](USER_GUIDE.md)
 - [存储设计](docs/STORAGE.md)
@@ -104,7 +109,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\\web2_v5.1.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\\web2_v6.4.0.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -112,6 +117,8 @@ go build -ldflags "-s -w" -o bin\\web2_v5.1.0.exe .\cmd\web
 ## 版本
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
+
+v6.4.0（P4 收口：组合回测接入策略插件 `trend_v1`/`defensive_v1`，新增 `GET /api/backtest/portfolio` 与玩家端“策略回测”卡片；`ai.strategy=auto` 按影子组合超额收益自动切换策略；影子组合新增超额收益、最大回撤、信息比率与真实账户同期收益偏差；schema 20→21，详见 `docs/V6.4_P4_FINAL_REPORT.md`）
 
 v5.1.0（真实撮合与回测验收：新增滑点、成交量参与率、部分成交、涨跌停/无报价拒单，回测按“收盘信号、次日开盘成交”避免偷价；单笔风险 1.0%、ATR 2.2 初始止损、2.5R 分批止盈、60 日时间止损、最低评分 58；真实日线回测 480 个交易日收益 15.33%、最大回撤 11.12%、夏普 0.73，等权基准 14.52%/14.93%；新增 `pkg/backtest` 组合回测与 `cmd/backtest`；完整方案见 `docs/V5.1.0_AI_DECISION_AND_TRADING.md`，执行与回测细节见 `docs/V5.1.0_EXECUTION_BACKTEST.md`）
 

@@ -39,7 +39,7 @@ import (
 	"time"
 )
 
-const appVersion = "6.3.0"
+const appVersion = "6.4.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -322,7 +322,7 @@ func main() {
 		"/api/trades", "/api/pool", "/api/news", "/api/brief",
 		"/api/stats", "/api/withdraw", "/api/flows", "/api/kline", "/api/indexes",
 		"/api/watchlist", "/api/decisions", "/api/pnl", "/api/monthly",
-		"/api/behavior", "/api/backtest", "/api/evolve", "/api/sectors",
+		"/api/behavior", "/api/backtest", "/api/backtest/portfolio", "/api/evolve", "/api/sectors",
 		"/api/momentum", "/api/me", "/api/me/llm", "/api/me/mode", "/api/me/run-auto",
 		"/api/me/mandate", "/api/me/autopilot", "/api/me/autopilot/runs", "/api/rank",
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
@@ -995,6 +995,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleBehavior
 	case "/api/backtest":
 		return a.handleBacktest
+	case "/api/backtest/portfolio":
+		return a.handleStrategyBacktest
 	case "/api/evolve":
 		return a.handleEvolve
 	case "/api/sectors":

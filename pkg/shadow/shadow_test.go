@@ -85,3 +85,15 @@ func TestShadowCreateRejectsTooSmallCash(t *testing.T) {
 		t.Fatal("expected error for cash below 10000")
 	}
 }
+
+func TestMaxDrawdown(t *testing.T) {
+	got := maxDrawdown([]EquityPoint{
+		{TotalAssets: 110}, // 最新
+		{TotalAssets: 120},
+		{TotalAssets: 90},
+		{TotalAssets: 100}, // 最早
+	})
+	if got < 9.9 || got > 10.1 {
+		t.Fatalf("drawdown=%f", got)
+	}
+}

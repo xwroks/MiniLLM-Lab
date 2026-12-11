@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "20"
+const schemaVersion = "21"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -671,6 +671,7 @@ CREATE TABLE IF NOT EXISTS shadow_portfolios(
 	benchmark_code TEXT NOT NULL DEFAULT 'sh000300',
 	initial_cash REAL NOT NULL,
 	cash REAL NOT NULL,
+	real_equity_start REAL NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
@@ -802,6 +803,10 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV62Attribution(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v6.2 attribution: %w", err)
+	}
+	if err := d.migrateV64Shadow(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v6.4 shadow: %w", err)
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
@@ -1008,6 +1013,26 @@ func (d *DB) migrateV62Attribution() error {
 		}
 		if _, err := d.db.Exec(c.ddl); err != nil {
 			return fmt.Errorf("add trades.%s: %w", c.name, err)
+		}
+	}
+	return nil
+}
+
+// migrateV64Shadow 给影子组合补真实账户起始权益，用于同口径偏差对比。
+func (d *DB) migrateV64Shadow() error {
+	cols := []struct{ name, ddl string }{
+		{"real_equity_start", "ALTER TABLE shadow_portfolios ADD COLUMN real_equity_start REAL NOT NULL DEFAULT 0"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("shadow_portfolios", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add shadow_portfolios.%s: %w", c.name, err)
 		}
 	}
 	return nil

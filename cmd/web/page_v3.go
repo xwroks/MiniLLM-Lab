@@ -2046,6 +2046,18 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         </div>
         <div class="mt14"><button class="btn btn-primary" onclick="createShadow()">新建影子组合</button><span class="hint" id="shadowTip" style="margin-left:10px"></span></div>
       </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>策略回测 <span class="more">单标的 · 组合规则 · 含基准</span></h3>
+        <div class="hint" style="margin-bottom:10px">选择策略插件，在历史 K 线上按同一套风控、手数、费用和 T+1 规则回测。</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+          <input class="input" id="btCode" value="sh600036" placeholder="股票代码">
+          <select class="input" id="btStrategy"></select>
+          <input class="input" id="btDays" type="number" min="30" max="500" value="120" placeholder="回测天数">
+          <input class="input" id="btCash" type="number" min="10000" step="10000" value="100000" placeholder="初始资金">
+        </div>
+        <div class="mt14"><button class="btn btn-ghost" onclick="runStrategyBacktest()">开始回测</button><span class="hint" id="btTip" style="margin-left:10px"></span></div>
+        <div class="grid g4 mt14" id="btResult"></div>
+      </div>
     </section>
 
     <!-- ========== AI ========== -->
@@ -4467,6 +4479,9 @@ async function loadShadow(){
         '<span class="' + cls(p.return_pct) + '">' + shadowPct(p.return_pct) + '</span></div>' +
         '<div class="hint" style="margin-top:6px">策略 ' + logEsc(p.strategy_id) + ' · 总资产 ¥' + fmt(p.total_assets, 0) +
         ' · 现金 ¥' + fmt(p.cash, 0) + ' · 基准 ' + logEsc(p.benchmark_code) + ' ' + shadowPct(p.benchmark_return) + '</div>' +
+        '<div class="hint" style="margin-top:4px">超额 ' + shadowPct(p.excess_return) + ' · 最大回撤 ' + fmt(-Math.abs(p.max_drawdown || 0), 2) +
+        '% · 信息比率 ' + fmt(p.information_ratio || 0, 2) + ' · 真实账户同期 ' + shadowPct(p.real_return_pct) +
+        ' · 偏差 ' + shadowPct(p.deviation_pct) + '</div>' +
         (pos ? '<div class="hint" style="margin-top:6px">' + pos + '</div>' : '<div class="hint" style="margin-top:6px">尚无持仓，等待 AI 产生买入决策。</div>') +
         '</div>';
     }).join('');
@@ -4476,14 +4491,47 @@ async function loadShadow(){
 }
 
 async function loadShadowStrategies(){
-  var sel = $('shadowStrategy'); if(!sel) return;
+  var sels = [$('shadowStrategy'), $('btStrategy')].filter(function(x){ return !!x; });
+  if(!sels.length) return;
   try{
     var res = await api('/api/strategies');
-    sel.innerHTML = (res.plugins || []).map(function(p){
+    var html = (res.plugins || []).map(function(p){
       return '<option value="' + logEsc(p.id) + '">' + logEsc(p.name) + '</option>';
     }).join('');
-    if(res.current) sel.value = res.current;
+    sels.forEach(function(sel){
+      sel.innerHTML = html;
+      if(res.current) sel.value = res.current;
+    });
   }catch(e){}
+}
+
+async function runStrategyBacktest(){
+  var code = ($('btCode').value || '').trim();
+  var strategy = $('btStrategy').value || 'trend_v1';
+  var days = Number($('btDays').value || 120);
+  var cash = Number($('btCash').value || 100000);
+  var tip = $('btTip'), host = $('btResult');
+  if(tip) tip.innerText = '回测中…';
+  if(host) host.innerHTML = '<div class="hint">正在拉取历史数据并回测…</div>';
+  try{
+    var res = await api('/api/backtest/portfolio?code=' + encodeURIComponent(code) +
+      '&strategy_id=' + encodeURIComponent(strategy) + '&days=' + days + '&cash=' + cash);
+    var r = res.result || {};
+    var pct = function(v){ return fmt(Number(v || 0) * 100, 2) + '%'; };
+    var clsOf = function(v){ return Number(v) >= 0 ? 'up' : 'down'; };
+    if(host) host.innerHTML =
+      '<div class="card kpi ' + clsOf(r.total_return) + '"><div class="k">总收益</div><div class="v num">' + pct(r.total_return) + '</div></div>' +
+      '<div class="card kpi gold"><div class="k">年化</div><div class="v num">' + pct(r.annualized) + '</div></div>' +
+      '<div class="card kpi cyan"><div class="k">最大回撤</div><div class="v num">' + pct(-Math.abs(r.max_drawdown || 0)) + '</div></div>' +
+      '<div class="card kpi purple"><div class="k">超额收益</div><div class="v num ' + clsOf(r.excess_return) + '">' + pct(r.excess_return) + '</div></div>' +
+      '<div class="hint" style="grid-column:1/-1">策略 ' + logEsc(r.strategy_id || strategy) + ' · 交易 ' + (r.trade_count || 0) +
+      ' 笔 · 胜率 ' + fmt(Number(r.win_rate || 0) * 100, 1) + '% · 基准 ' + pct(r.benchmark_return) +
+      ' · 夏普 ' + fmt(r.sharpe || 0, 2) + '</div>';
+    if(tip) tip.innerText = '完成';
+  }catch(e){
+    if(tip) tip.innerText = e.message;
+    if(host) host.innerHTML = '<div class="hint">回测失败：' + logEsc(e.message) + '</div>';
+  }
 }
 
 async function createShadow(){

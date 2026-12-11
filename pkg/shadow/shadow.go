@@ -2,6 +2,7 @@ package shadow
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -15,20 +16,27 @@ import (
 
 // Portfolio 是影子组合的账户视图。
 type Portfolio struct {
-	ID              int64   `json:"id"`
-	UserID          int64   `json:"user_id"`
-	Username        string  `json:"username,omitempty"`
-	Name            string  `json:"name"`
-	StrategyID      string  `json:"strategy_id"`
-	BenchmarkCode   string  `json:"benchmark_code"`
-	InitialCash     float64 `json:"initial_cash"`
-	Cash            float64 `json:"cash"`
-	MarketValue     float64 `json:"market_value"`
-	TotalAssets     float64 `json:"total_assets"`
-	ReturnPct       float64 `json:"return_pct"`
-	BenchmarkReturn float64 `json:"benchmark_return"`
-	CreatedAt       string  `json:"created_at"`
-	UpdatedAt       string  `json:"updated_at"`
+	ID               int64   `json:"id"`
+	UserID           int64   `json:"user_id"`
+	Username         string  `json:"username,omitempty"`
+	Name             string  `json:"name"`
+	StrategyID       string  `json:"strategy_id"`
+	BenchmarkCode    string  `json:"benchmark_code"`
+	InitialCash      float64 `json:"initial_cash"`
+	Cash             float64 `json:"cash"`
+	MarketValue      float64 `json:"market_value"`
+	TotalAssets      float64 `json:"total_assets"`
+	ReturnPct        float64 `json:"return_pct"`
+	BenchmarkReturn  float64 `json:"benchmark_return"`
+	ExcessReturn     float64 `json:"excess_return"`
+	MaxDrawdown      float64 `json:"max_drawdown"`
+	InformationRatio float64 `json:"information_ratio"`
+	RealEquityStart  float64 `json:"real_equity_start"`
+	RealTotalAssets  float64 `json:"real_total_assets"`
+	RealReturnPct    float64 `json:"real_return_pct"`
+	DeviationPct     float64 `json:"deviation_pct"`
+	CreatedAt        string  `json:"created_at"`
+	UpdatedAt        string  `json:"updated_at"`
 }
 
 // Position 是影子持仓。
@@ -104,20 +112,22 @@ func (s *Service) Create(uid int64, name, strategyID, benchmark string, initialC
 	}
 	p := strategy.ResolvePlugin(strategyID)
 	now := time.Now().Format(time.RFC3339)
+	realStart := s.realEquity(uid)
 	res, err := s.db.DB().Exec(`INSERT INTO shadow_portfolios
-		(user_id,name,strategy_id,benchmark_code,initial_cash,cash,created_at,updated_at)
-		VALUES(?,?,?,?,?,?,?,?)`, uid, name, p.ID(), benchmark, initialCash, initialCash, now, now)
+		(user_id,name,strategy_id,benchmark_code,initial_cash,cash,real_equity_start,created_at,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?)`, uid, name, p.ID(), benchmark, initialCash, initialCash, realStart, now, now)
 	if err != nil {
 		return nil, err
 	}
 	id, _ := res.LastInsertId()
 	return &Portfolio{ID: id, UserID: uid, Name: name, StrategyID: p.ID(), BenchmarkCode: benchmark,
-		InitialCash: initialCash, Cash: initialCash, TotalAssets: initialCash, CreatedAt: now, UpdatedAt: now}, nil
+		InitialCash: initialCash, Cash: initialCash, TotalAssets: initialCash,
+		RealEquityStart: realStart, RealTotalAssets: realStart, CreatedAt: now, UpdatedAt: now}, nil
 }
 
 // List 返回用户影子组合。
 func (s *Service) List(uid int64) ([]View, error) {
-	rows, err := s.db.DB().Query(`SELECT id,user_id,name,strategy_id,benchmark_code,initial_cash,cash,created_at,updated_at
+	rows, err := s.db.DB().Query(`SELECT id,user_id,name,strategy_id,benchmark_code,initial_cash,cash,real_equity_start,created_at,updated_at
 		FROM shadow_portfolios WHERE user_id=? ORDER BY id DESC`, uid)
 	if err != nil {
 		return nil, err
@@ -127,7 +137,7 @@ func (s *Service) List(uid int64) ([]View, error) {
 	for rows.Next() {
 		var p Portfolio
 		if err := rows.Scan(&p.ID, &p.UserID, &p.Name, &p.StrategyID, &p.BenchmarkCode,
-			&p.InitialCash, &p.Cash, &p.CreatedAt, &p.UpdatedAt); err != nil {
+			&p.InitialCash, &p.Cash, &p.RealEquityStart, &p.CreatedAt, &p.UpdatedAt); err != nil {
 			return nil, err
 		}
 		v, err := s.detail(p)
@@ -142,7 +152,7 @@ func (s *Service) List(uid int64) ([]View, error) {
 // AdminList 返回全平台影子组合。
 func (s *Service) AdminList() ([]View, error) {
 	rows, err := s.db.DB().Query(`SELECT p.id,p.user_id,COALESCE(u.nickname,u.username,''),p.name,p.strategy_id,p.benchmark_code,
-		p.initial_cash,p.cash,p.created_at,p.updated_at
+		p.initial_cash,p.cash,p.real_equity_start,p.created_at,p.updated_at
 		FROM shadow_portfolios p LEFT JOIN users u ON u.id=p.user_id ORDER BY p.id DESC LIMIT 200`)
 	if err != nil {
 		return nil, err
@@ -152,7 +162,7 @@ func (s *Service) AdminList() ([]View, error) {
 	for rows.Next() {
 		var p Portfolio
 		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Name, &p.StrategyID, &p.BenchmarkCode,
-			&p.InitialCash, &p.Cash, &p.CreatedAt, &p.UpdatedAt); err != nil {
+			&p.InitialCash, &p.Cash, &p.RealEquityStart, &p.CreatedAt, &p.UpdatedAt); err != nil {
 			return nil, err
 		}
 		v, err := s.detail(p)
@@ -233,7 +243,92 @@ func (s *Service) detail(p Portfolio) (*View, error) {
 		v.MarketValue = v.Equity[0].MarketValue
 	}
 	v.BenchmarkReturn = s.benchmarkReturn(p.BenchmarkCode, p.CreatedAt)
+	v.ExcessReturn = v.ReturnPct - v.BenchmarkReturn
+	v.MaxDrawdown = maxDrawdown(v.Equity)
+	v.InformationRatio = s.informationRatio(p.BenchmarkCode, p.CreatedAt, v.Equity)
+	v.RealTotalAssets = s.realEquity(p.UserID)
+	if p.RealEquityStart > 0 {
+		v.RealReturnPct = (v.RealTotalAssets - p.RealEquityStart) / p.RealEquityStart * 100
+		v.DeviationPct = v.ReturnPct - v.RealReturnPct
+	}
 	return v, nil
+}
+
+func maxDrawdown(points []EquityPoint) float64 {
+	if len(points) < 2 {
+		return 0
+	}
+	// points 按日期倒序；从旧到新计算峰值回撤。
+	peak, worst := 0.0, 0.0
+	for i := len(points) - 1; i >= 0; i-- {
+		v := points[i].TotalAssets
+		if v > peak {
+			peak = v
+		}
+		if peak > 0 {
+			dd := (peak - v) / peak * 100
+			if dd > worst {
+				worst = dd
+			}
+		}
+	}
+	return worst
+}
+
+func (s *Service) informationRatio(code, since string, points []EquityPoint) float64 {
+	if len(points) < 4 || code == "" || len(since) < 10 {
+		return 0
+	}
+	bars := map[string]float64{}
+	rows, err := s.db.DB().Query(`SELECT date,close FROM daily_bars WHERE code=? AND date>=? ORDER BY date`, code, since[:10])
+	if err != nil {
+		return 0
+	}
+	for rows.Next() {
+		var d string
+		var c float64
+		if rows.Scan(&d, &c) == nil {
+			bars[d] = c
+		}
+	}
+	rows.Close()
+	var diffs []float64
+	for i := len(points) - 1; i > 0; i-- {
+		prev, cur := points[i], points[i-1]
+		if prev.TotalAssets <= 0 {
+			continue
+		}
+		b0, ok0 := bars[prev.Date]
+		b1, ok1 := bars[cur.Date]
+		if !ok0 || !ok1 || b0 <= 0 {
+			continue
+		}
+		diffs = append(diffs, (cur.TotalAssets/prev.TotalAssets-1)-(b1/b0-1))
+	}
+	if len(diffs) < 3 {
+		return 0
+	}
+	mean := 0.0
+	for _, d := range diffs {
+		mean += d
+	}
+	mean /= float64(len(diffs))
+	variance := 0.0
+	for _, d := range diffs {
+		variance += (d - mean) * (d - mean)
+	}
+	variance /= float64(len(diffs) - 1)
+	if variance <= 0 {
+		return 0
+	}
+	return mean / math.Sqrt(variance) * math.Sqrt(252)
+}
+
+func (s *Service) realEquity(uid int64) float64 {
+	var cash, mv float64
+	_ = s.db.DB().QueryRow(`SELECT cash FROM accounts WHERE user_id=?`, uid).Scan(&cash)
+	_ = s.db.DB().QueryRow(`SELECT COALESCE(SUM(market_value),0) FROM positions WHERE user_id=?`, uid).Scan(&mv)
+	return cash + mv
 }
 
 func (s *Service) benchmarkReturn(code, since string) float64 {
@@ -248,6 +343,37 @@ func (s *Service) benchmarkReturn(code, since string) float64 {
 		return 0
 	}
 	return (end - start) / start * 100
+}
+
+// RecommendStrategy 在 auto 模式下按用户影子组合的近期表现选择策略。
+func (s *Service) RecommendStrategy(uid int64, configured string) string {
+	if strings.ToLower(strings.TrimSpace(configured)) != "auto" {
+		return strategy.ResolvePlugin(configured).ID()
+	}
+	list, err := s.List(uid)
+	if err != nil || len(list) == 0 {
+		return strategy.DefaultPluginID
+	}
+	agg := map[string]strategy.StrategyStat{}
+	for _, v := range list {
+		st := agg[v.StrategyID]
+		st.ID = v.StrategyID
+		st.ReturnPct += v.ReturnPct
+		st.BenchmarkReturn += v.BenchmarkReturn
+		if len(v.Equity) > 0 {
+			st.Samples++
+		}
+		agg[v.StrategyID] = st
+	}
+	stats := make([]strategy.StrategyStat, 0, len(agg))
+	for _, st := range agg {
+		if st.Samples > 0 {
+			st.ReturnPct /= float64(st.Samples)
+			st.BenchmarkReturn /= float64(st.Samples)
+		}
+		stats = append(stats, st)
+	}
+	return strategy.SelectStrategy(stats)
 }
 
 // Run 把同一策略的决策写入该用户的影子组合；每个组合每天只记录一次计划。
