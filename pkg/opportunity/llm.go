@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"aiguling/pkg/charter"
 	"aiguling/pkg/marketboard"
 )
 
@@ -24,7 +25,7 @@ type LLMPick struct {
 
 // BuildPrompt 生成全市场候选的 LLM 深析提示词。
 func BuildPrompt(overview marketboard.Overview, candidates []Item) (string, string) {
-	system := `你是 A 股交易研究助手，负责在量化初筛结果上做二次研判。
+	system := charter.Prompt() + "\n\n" + `你是 A 股交易研究助手，负责在量化初筛结果上做二次研判。
 必须遵守：
 1. 只能从给出的候选列表里选择，禁止编造、替换或推荐候选外的股票。
 2. 结合估值、趋势、资金、流动性、风险做多因子判断，不做单指标追涨。

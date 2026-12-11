@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"aiguling/pkg/charter"
 	"aiguling/pkg/config"
 	"aiguling/pkg/loop"
 	"aiguling/pkg/model"
@@ -73,7 +74,7 @@ func (r *Runner) Review(ctx context.Context) (*ReviewResult, error) {
 	if r.Loop.LLM() == nil {
 		return nil, fmt.Errorf("LLM 未启用")
 	}
-	system := "你是A股量化策略进化助手。基于近期交易表现，提出参数优化建议。只输出JSON格式的参数建议。"
+	system := charter.Prompt() + "\n\n" + "你是A股量化策略进化助手。基于近期交易表现，提出参数优化建议。只输出JSON格式的参数建议。"
 	user := fmt.Sprintf("当前参数: top_n=%d, buy_score=%.2f, sell_score=%.2f, stop_loss=%.2f",
 		r.Current.TopN, r.Current.BuyScore, r.Current.SellScore, r.Current.StopLossPct)
 	result, err := r.Loop.LLM().ChatCompletion(system, user)

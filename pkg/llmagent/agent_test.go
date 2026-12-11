@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"aiguling/pkg/charter"
 	"aiguling/pkg/config"
 	"aiguling/pkg/llm"
 	"aiguling/pkg/model"
@@ -207,5 +208,18 @@ func TestParseDecisionsSalvagesTruncatedJSON(t *testing.T) {
 func TestParseDecisionsEmpty(t *testing.T) {
 	if _, _, err := parseDecisions(""); err == nil {
 		t.Fatal("expected error for empty output")
+	}
+}
+
+func TestSystemPromptContainsCharter(t *testing.T) {
+	ag := &Agent{}
+	for _, plan := range []bool{false, true} {
+		ag.cur.PlanMode = plan
+		if !strings.Contains(ag.systemPrompt(), charter.Objective) {
+			t.Fatalf("PlanMode=%v 的系统提示词缺少核心目标", plan)
+		}
+	}
+	if !strings.Contains(ag.retrySystemPrompt(), charter.Objective) {
+		t.Fatal("重试提示词缺少核心目标")
 	}
 }

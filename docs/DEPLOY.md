@@ -115,4 +115,4 @@ Invoke-RestMethod -Method Post -WebSession $s http://localhost:8900/api/admin/sy
 - **页面能开但数据为空**：检查 `logs/web_<版本>.err.log`；行情源被限流时等待 1–2 分钟或手动触发 `/api/admin/sync`。
 - **登录态重启后失效**：确认 `secrets/token.key` 存在且未被删除。
 - **端口占用**：`netstat -ano | findstr ":8800 :8900"`，先运行 `scripts\stop.bat`；或改 `AIGULING_PORT` / `AIGULING_ADMIN_PORT`。
-- **杀软拦截**：将 `bin\web2_v5.2.0.exe` 加入信任；不要使用加壳版本。
+- **杀软拦截**：将 `bin\web2_v5.3.0.exe` 加入信任；不要使用加壳版本。

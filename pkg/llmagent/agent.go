@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"aiguling/pkg/charter"
 	"aiguling/pkg/config"
 	"aiguling/pkg/eligibility"
 	"aiguling/pkg/llm"
@@ -163,7 +164,7 @@ func (a *Agent) systemPrompt() string {
 		t1Rule = "5. 当前为盘前计划模式：计划面向下一交易日，T+1 以下一交易日开盘时为准；今日买入的持仓在下一交易日可卖出，不要因“当日买入”而放弃卖出计划。涨停不可买、跌停不可卖按下一交易日执行时判断。"
 	}
 	if strings.TrimSpace(a.cur.StrategyBrief) != "" {
-		return `你是 AI 股灵游戏的“量化策略复核官”，管理一个 A 股模拟账户。
+		return charter.Prompt() + "\n\n" + `你是 AI 股灵游戏的“量化策略复核官”，管理一个 A 股模拟账户。
 系统已经用确定性量化内核完成：市场状态判定、候选评分、风险预算仓位、ATR 止损与分批止盈。你不再负责选股或计算股数，只负责复核与排雷。
 
 复核规则（必须遵守）：
@@ -184,7 +185,7 @@ func (a *Agent) systemPrompt() string {
 }
 decisions 只列需要批准/否决的草案买入、以及需要提前退出的持仓，最多 8 条。`
 	}
-	return `你是 AI 股灵游戏中的自主投资决策引擎，管理一个 A 股模拟账户。
+	return charter.Prompt() + "\n\n" + `你是 AI 股灵游戏中的自主投资决策引擎，管理一个 A 股模拟账户。
 你的任务：基于给定的真实行情、技术指标、持仓、以及通过工具检索到的互联网实时信息，自主做出买卖决策。
 
 硬性规则（必须遵守）：
@@ -222,7 +223,7 @@ func (a *Agent) retrySystemPrompt() string {
 	if a.cur.PlanMode {
 		planHint = "当前为盘前计划模式，计划面向下一交易日，今日买入的持仓下一交易日可卖。"
 	}
-	return `你是 AI 股灵的投资决策引擎。只输出一个合法、紧凑的 JSON 对象，禁止输出 thinking、解释、Markdown 或代码围栏。` + planHint + `
+	return charter.Prompt() + "\n\n" + `你是 AI 股灵的投资决策引擎。只输出一个合法、紧凑的 JSON 对象，禁止输出 thinking、解释、Markdown 或代码围栏。` + planHint + `
 结构必须是：{"market_view":"10-12 条要点，用中文分号；分隔，每条不超过 30 字","decisions":[{"code":"sh600519","action":"buy|sell|hold","shares":100,"confidence":0.7,"thesis":"不超过60字","risks":"不超过60字","invalidation":"不超过60字"}],"portfolio_note":"不超过80字"}。
 decisions 最多 5 条；不要编造数据；不能交易的股票不要输出。`
 }
