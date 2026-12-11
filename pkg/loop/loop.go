@@ -66,6 +66,10 @@ type Loop struct {
 
 	orders OrderGateway
 	shadow *shadow.Service
+
+	peakOf func() float64        // 权益峰值（回撤熔断）
+	stopOf func(string) float64  // 按代码的止损距离（ATR 口径）
+	haltOf func() string         // 人工熔断原因（非空即禁止新开仓）
 }
 
 // OrderGateway 是 AI/风控退出共用的订单网关（由 pkg/order 实现）。
@@ -96,6 +100,55 @@ func New(cfg config.Config, gw *gateway.Gateway, acct *model.Account, st store.S
 		notify: notify.New(cfg.Notify), news: p.news, prov: p,
 		gate: newGate(cfg), mode: "advise",
 		strategyID: strategy.ResolvePlugin(cfg.AI.Strategy).ID(),
+	}
+}
+
+// SetEquityPeakProvider 注入权益峰值函数，使回撤熔断覆盖 AI 自主决策（与订单网关同口径）。
+func (l *Loop) SetEquityPeakProvider(fn func() float64) {
+	l.mu.Lock()
+	l.peakOf = fn
+	gate := l.gate
+	l.mu.Unlock()
+	if gate != nil {
+		gate.SetEquityPeakProvider(fn)
+	}
+}
+
+// SetStopDistanceProvider 注入按代码的止损距离，使 6R 在险与 ATR 止损同口径。
+func (l *Loop) SetStopDistanceProvider(fn func(string) float64) {
+	l.mu.Lock()
+	l.stopOf = fn
+	gate := l.gate
+	l.mu.Unlock()
+	if gate != nil {
+		gate.SetStopDistanceProvider(fn)
+	}
+}
+
+// SetHaltProvider 注入人工熔断开关，AI 与手工路径共用同一闸门。
+func (l *Loop) SetHaltProvider(fn func() string) {
+	l.mu.Lock()
+	l.haltOf = fn
+	gate := l.gate
+	l.mu.Unlock()
+	if gate != nil {
+		gate.SetHaltProvider(fn)
+	}
+}
+
+// applyGateProviders 在闸门重建后重新挂上外部注入的提供者（调用方须持有 l.mu）。
+func (l *Loop) applyGateProviders(g *risk.Gate) {
+	if g == nil {
+		return
+	}
+	if l.peakOf != nil {
+		g.SetEquityPeakProvider(l.peakOf)
+	}
+	if l.stopOf != nil {
+		g.SetStopDistanceProvider(l.stopOf)
+	}
+	if l.haltOf != nil {
+		g.SetHaltProvider(l.haltOf)
 	}
 }
 
@@ -207,6 +260,7 @@ func (l *Loop) SetConfig(cfg config.Config) {
 	l.matcher = matching.NewWithConfig(matchingParams(cfg))
 	l.notify = notify.New(cfg.Notify)
 	l.gate = newGate(cfg)
+	l.applyGateProviders(l.gate)
 	l.prov.cfg = cfg
 	l.prov.news = l.news
 	// 全局 LLM 开关必须能作为 kill switch 生效；用户自接模型仅在允许覆盖时保留。
@@ -242,6 +296,7 @@ func (l *Loop) ConfigureAI(cfg config.Config, client *llm.Client, search webinfo
 	l.llmCfg = cfg.LLM
 	l.search = search
 	l.gate = newGate(cfg)
+	l.applyGateProviders(l.gate)
 	l.prov.cfg = cfg
 	l.prov.search = search
 	if client != nil {

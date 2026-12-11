@@ -655,6 +655,11 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
           </div>
         </div>
 
+        <div class="ov-row"><div class="v46-section">
+          <h3><span>组合风控</span><span class="hint" id="ovRiskNote">6R 在险 / 回撤熔断 · ATR 风险单位</span></h3>
+          <div id="ovRisk"><div class="v46-empty">加载中…</div></div>
+        </div></div>
+
         <div class="ov-row ov-row-users">
           <div class="v46-section">
             <h3><span>用户活跃</span><span class="hint">近 30 天 · 登录 / 成交 / 决策</span></h3>
@@ -1082,7 +1087,72 @@ function ovRenderFunnel(d){var el=$('ovFunnel');if(!el)return;var f=d.funnel||{}
 function ovRenderAudit(d){var el=$('ovAudit');if(!el)return;var rows=(d.recent_audit||[]).slice(0,6);if(!rows.length){el.innerHTML='<div class="v46-empty">暂无记录</div>';return}el.innerHTML='<div class="ov-audit-cols">'+rows.map(function(a){var detail=a.detail||'--';return '<div class="ov-mini-item" title="'+esc((a.action||'')+'：'+detail)+'"><span class="ov-audit-time">'+esc(fmtTime(a.created_at))+'</span><b>'+esc(a.action||'--')+'</b><span class="meta">'+esc(a.user||'system')+'</span><span class="ov-audit-detail">'+esc(detail)+'</span></div>'}).join('')+'</div>'}
 function ovRenderHeatmap(d){var el=$('ovHeatmap');if(!el)return;var h=d.heatmap||{},cells=h.cells||[],days=h.days||[],hours=h.hours||[],max=Number(h.max)||0;if(!cells.length||Number(h.total||0)<=0){el.innerHTML='<div class="v46-empty">近 30 天暂无活跃事件</div>';return}var head='<div></div>';for(var i=0;i<24;i++)head+='<div class="ov-heat-hour">'+(i%6===0?('0'+i).slice(-2):'')+'</div>';var body=head;days.forEach(function(dn,day){body+='<div class="ov-heat-day">'+esc(dn)+'</div>';for(var hour=0;hour<24;hour++){var c=cells[day*24+hour]||{},n=Number(c.n)||0;var alpha=n>0?(0.14+0.72*(n/max)):0;var title=esc(dn+' '+('0'+hour).slice(-2)+':00 · '+n+' 次');body+='<div class="ov-heat-cell" title="'+title+'" style="background:'+(n>0?'rgba(93,224,192,'+alpha.toFixed(2)+')':'#0a1826')+';border-color:'+(n>0?'rgba(93,224,192,'+Math.min(0.9,alpha+0.12).toFixed(2)+')':'#152b3f')+'"></div>'}});el.innerHTML='<div class="ov-heat">'+body+'</div><div class="ov-heat-legend"><span>低</span><span class="sw" style="background:rgba(93,224,192,.18)"></span><span class="sw" style="background:rgba(93,224,192,.45)"></span><span class="sw" style="background:rgba(93,224,192,.82)"></span><span>高</span><span style="margin-left:auto">近 30 天共 '+fmt(h.total,0)+' 次事件</span></div>'}
 function ovRenderRankings(d){var el=$('ovRankings');if(!el)return;var r=d.rankings||{},top=r.top_equity||[],bottom=r.bottom_profit||[];var list=function(rows,mode){if(!rows.length)return '<div class="ov-rank-empty">暂无数据</div>';return '<div class="ov-rank-list">'+rows.map(function(x,i){var wp=x.week_profit==null?null:Number(x.week_profit);var val=mode==='profit'?(wp==null?'--':(wp>=0?'+':'')+'¥'+fmt(Math.abs(wp),2)):('¥'+fmt(x.equity,0));var color=mode==='profit'?(wp!=null&&wp<0?'#72e8c4':'#ff9ba5'):'#dcecff';return '<div class="ov-rank-item" onclick="ovOpenUser('+Number(x.id||0)+')"><span class="no">'+(i+1)+'</span><div class="who"><b>'+esc(x.nickname||x.username||('#'+x.id))+'</b><span>@'+esc(x.username||'--')+' · '+(mode==='profit'?'7 日盈亏':'资产')+'</span></div><span class="val" style="color:'+color+'">'+esc(val)+'</span></div>'}).join('')+'</div>'};el.innerHTML='<div class="ov-rank-cols"><div><div class="ov-section-sub">资产 Top 5</div>'+list(top,'equity')+'</div><div><div class="ov-section-sub">7 日盈亏靠后 5</div>'+list(bottom,'profit')+'</div></div>'}
-function ovRenderAll(){var d=ovState.data;if(!d)return;ovRenderKpis(d);ovRenderExceptions(d);ovRenderFreshness(d);ovRenderFlow(d);ovRenderTrend();ovRenderUserStructure(d);ovRenderHeatmap(d);ovRenderRankings(d);ovRenderFunnel(d);ovRenderAudit(d)}
+function ovRiskStatusLabel(s){var m={normal:'正常',warn:'回撤预警',stop:'已熔断',heat:'在险超限'};return m[s]||s||'--'}
+async function ovRenderRisk(){
+ var box=$('ovRisk');if(!box)return;
+ try{
+  var d=await api('/api/admin/ops/risk');
+  var lim=d.limits||{},rows=d.rows||[];
+  var chips='<div class="ov-metric-chips" style="margin-bottom:10px">'+
+   '<span class="ov-chip">账户 '+fmt(d.accounts,0)+'</span>'+
+   '<span class="ov-chip">平均在险 '+fmt(d.avg_heat_r,2)+'R / 上限 '+fmt(lim.max_risk_r,1)+'R</span>'+
+   '<span class="ov-chip">最高在险 '+fmt(d.max_heat_r,2)+'R</span>'+
+   '<span class="ov-chip">回撤预警 '+fmt(d.warn_users,0)+'</span>'+
+   '<span class="ov-chip">熔断 '+fmt(d.stop_users,0)+'</span>'+
+   '<span class="ov-chip">风险单位缓存 '+fmt(d.risk_units,0)+'</span></div>';
+  var head='<div class="table-wrap"><table><thead><tr><th>用户</th><th>总资产</th><th>在险 R</th><th>回撤</th><th>持仓</th><th>最大行业</th><th>状态</th></tr></thead><tbody>';
+  var body=rows.length?rows.map(function(x){
+   var hc=Number(x.heat_r)>Number(lim.max_risk_r)?'#ff9ba5':'#e8eef7';
+   var dc=Number(x.drawdown_pct)>=Number(lim.drawdown_stop_pct)?'#ff9ba5':(Number(x.drawdown_pct)>=Number(lim.drawdown_warn_pct)?'#ffd28a':'#72e8c4');
+   var pill=x.status==='stop'?'danger':(x.status==='warn'||x.status==='heat'?'warn':'ok');
+   return '<tr><td><b>'+esc(x.nickname||x.username||'--')+'</b><div class="code">@'+esc(x.username||'')+' · #'+x.user_id+'</div></td>'+
+    '<td class="mono">¥'+fmt(x.equity,0)+'</td>'+
+    '<td class="mono" style="color:'+hc+'">'+fmt(x.heat_r,2)+'R</td>'+
+    '<td class="mono" style="color:'+dc+'">'+fmt(x.drawdown_pct,2)+'%</td>'+
+    '<td class="mono">'+(x.positions||0)+'</td>'+
+    '<td>'+esc(x.top_sector||'--')+' <span class="hint">'+fmt(Number(x.top_sector_weight||0)*100,1)+'%</span></td>'+
+    '<td><span class="src-pill '+pill+'">'+esc(ovRiskStatusLabel(x.status))+'</span></td></tr>';
+  }).join(''):'<tr><td colspan="7" class="empty">暂无持仓账户</td></tr>';
+  box.innerHTML=chips+head+body+'</tbody></table></div>'+
+   '<div class="ov-metric-chips" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap">'+
+   '<span class="hint">故障注入</span><input class="input" id="ovFaultRate" type="number" min="0" max="100" value="30" style="width:76px">'+
+   '<span class="hint">% · </span><input class="input" id="ovFaultSec" type="number" min="0" max="3600" value="60" style="width:86px"><span class="hint">秒</span>'+
+   '<button class="btn mini" onclick="ovOpsFault()">注入</button>'+
+   '<span class="hint">人工熔断</span><button class="btn mini" onclick="ovOpsCircuit(\'lock\')">锁定 30 分钟</button>'+
+   '<button class="btn mini" onclick="ovOpsCircuit(\'unlock\')">解除</button>'+
+   '<button class="btn mini" onclick="ovOpsCircuit(\'ack\')">确认回撤</button>'+
+   '<span class="hint" id="ovOpsState">--</span></div>';
+  api('/api/admin/ops/circuit').then(function(x){ovOpsState(x.state)}).catch(function(){});
+ if($('ovRiskNote'))$('ovRiskNote').innerText='阈值：回撤 '+fmt(lim.drawdown_warn_pct,0)+'% 减半 / '+fmt(lim.drawdown_stop_pct,0)+'% 熔断 · 单笔风险 '+fmt(lim.risk_per_trade_pct*100,1)+'% · 行业上限 '+fmt(lim.max_sector_weight*100,0)+'%';
+ }catch(e){box.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
+}
+async function ovOpsCircuit(action){
+ try{
+  if(action==='unlock' && !confirm('解除人工熔断前请确认回撤已处理，继续？'))return;
+  var body={action:action,minutes:30};
+  if(action==='unlock') body.confirm='解除熔断';
+  var d=await api('/api/admin/ops/circuit',{method:'POST',body:body});
+  toast(action==='lock'?'已锁定熔断':(action==='unlock'?'已解除熔断':'已记录人工确认'));
+  ovOpsState(d.state);
+ }catch(e){toast(e.message,true)}
+}
+async function ovOpsFault(){
+ try{
+  var rate=parseInt(($('ovFaultRate')||{}).value||'0',10)||0;
+  var sec=parseInt(($('ovFaultSec')||{}).value||'0',10)||0;
+  var d=await api('/api/admin/ops/fault',{method:'POST',body:{rate:rate,seconds:sec,delay_ms:0}});
+  toast(d.active?('已注入 '+d.rate+'% 故障 '+sec+' 秒'):'故障注入已关闭');
+  ovOpsState(d.state);
+ }catch(e){toast(e.message,true)}
+}
+function ovOpsState(st){
+ var box=$('ovOpsState');if(!box||!st)return;
+ var txt=st.locked?('已锁定至 '+String(st.until||'').replace('T',' ').slice(0,16)):'未锁定';
+ if(st.ack_count)txt+=' · 人工确认 '+st.ack_count+' 次';
+ if(st.fault_until)txt+=' · 故障注入至 '+String(st.fault_until).replace('T',' ').slice(11,16);
+ box.innerText=txt;
+}
+function ovRenderAll(){var d=ovState.data;if(!d)return;ovRenderKpis(d);ovRenderExceptions(d);ovRenderFreshness(d);ovRenderFlow(d);ovRenderTrend();ovRenderUserStructure(d);ovRenderHeatmap(d);ovRenderRankings(d);ovRenderFunnel(d);ovRenderAudit(d);ovRenderRisk()}
 function ovFlowMoney(v){var n=Number(v)||0,a=Math.abs(n),s=n>0?'+':(n<0?'-':'');if(a>=1e8)return s+fmt(a/1e8,2)+'亿';if(a>=1e4)return s+fmt(a/1e4,1)+'万';return s+fmt(a,0)}
 function ovOpenStock(code){if(!code)return;showView('market');setTimeout(function(){if(typeof v46MarketDetailSelect==='function')v46MarketDetailSelect(code)},80)}
 function ovRenderFlow(d){

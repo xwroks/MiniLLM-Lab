@@ -37,6 +37,9 @@ const (
 	sinaQuoteBase = "https://hq.sinajs.cn"
 	sinaTotal     = 5600
 	universeFS    = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048"
+	// 基金（ETF/LOF）与可转债独立列表，用于把品种纳入榜单与资金流。
+	fundFS = "b:MK0021,b:MK0022,b:MK0023,b:MK0024"
+	bondFS = "b:MK0354"
 	stockFields   = "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f66,f69,f72,f75,f78,f81,f84,f87,f100,f102,f103,f184"
 	sectorFields  = "f2,f3,f4,f6,f12,f14,f62,f104,f105,f128,f136,f140,f207,f208"
 	indexFields   = "f2,f3,f4,f6,f12,f13,f14"
@@ -51,6 +54,10 @@ type Client struct {
 	lastSource atomic.Value
 	// 东财全市场失败后短时熔断，避免半页东财、半页新浪混出不可用快照。
 	sinaUntil atomic.Int64
+	// 基金/可转债补充池，短时缓存避免榜单每次重拉。
+	extraMu   sync.Mutex
+	extraRows []Stock
+	extraAt   time.Time
 }
 
 func NewClient() *Client {
@@ -66,6 +73,54 @@ func NewClientWithBase(base string) *Client {
 	}
 	c.lastSource.Store("eastmoney-market")
 	return c
+}
+
+// ExtraUniverse 拉取 ETF/LOF 与可转债列表，best-effort：失败返回已拿到的部分。
+// 数据进入快照与榜单后，资金流按代码自动可用（flowSecid 支持 sh51/sz159/sh11x/sz12x）。
+func (c *Client) ExtraUniverse(ctx context.Context) ([]Stock, error) {
+	c.extraMu.Lock()
+	defer c.extraMu.Unlock()
+	if len(c.extraRows) > 0 && time.Since(c.extraAt) < 2*time.Minute {
+		return c.extraRows, nil
+	}
+	var out []Stock
+	var firstErr error
+	for _, fs := range []string{fundFS, bondFS} {
+		rows, err := c.listAllPages(ctx, fs, 12)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		out = append(out, rows...)
+	}
+	if len(out) == 0 {
+		return nil, firstErr
+	}
+	c.extraRows, c.extraAt = out, time.Now()
+	return out, nil
+}
+
+// listAllPages 顺序翻页拉取一个 fs 分组，最多 maxPages 页，单页失败即停。
+func (c *Client) listAllPages(ctx context.Context, fs string, maxPages int) ([]Stock, error) {
+	first, err := c.List(ctx, fs, "f12", 0, 1, 100)
+	if err != nil {
+		return nil, err
+	}
+	rows := PrepareStocks(first.Rows)
+	pages := (first.Total + 99) / 100
+	if pages > maxPages {
+		pages = maxPages
+	}
+	for page := 2; page <= pages; page++ {
+		p, err := c.List(ctx, fs, "f12", 0, page, 100)
+		if err != nil {
+			break
+		}
+		rows = append(rows, PrepareStocks(p.Rows)...)
+	}
+	return rows, nil
 }
 
 // SourceName 返回最近一次成功请求的数据源，供页面显示。
@@ -1078,6 +1133,15 @@ func boardOf(code6, market string) string {
 		return "创业板"
 	case strings.HasPrefix(code6, "60"), strings.HasPrefix(code6, "00"):
 		return "主板"
+	// ETF/LOF：沪市 51x/56x/58x/50x，深市 159/16x
+	case strings.HasPrefix(code6, "51"), strings.HasPrefix(code6, "56"), strings.HasPrefix(code6, "58"),
+		strings.HasPrefix(code6, "50"), strings.HasPrefix(code6, "159"), strings.HasPrefix(code6, "16"):
+		return "ETF/LOF"
+	// 可转债：沪市 110/111/113/118，深市 123/125/126/127/128
+	case strings.HasPrefix(code6, "110"), strings.HasPrefix(code6, "111"), strings.HasPrefix(code6, "113"),
+		strings.HasPrefix(code6, "118"), strings.HasPrefix(code6, "123"), strings.HasPrefix(code6, "125"),
+		strings.HasPrefix(code6, "126"), strings.HasPrefix(code6, "127"), strings.HasPrefix(code6, "128"):
+		return "可转债"
 	}
 	return "主板"
 }
@@ -1088,6 +1152,9 @@ func limitPctOf(board string, st bool) float64 {
 	}
 	if board == "北交所" {
 		return 30
+	}
+	if board == "可转债" {
+		return 20
 	}
 	if st {
 		return 5

@@ -48,6 +48,8 @@ type Gate struct {
 	portfolio  PortfolioLimits
 	sectorOf   func(code string) string
 	peakEquity func() float64
+	stopDist   func(code string) float64
+	halt       func() string
 }
 
 // New 创建闸门
@@ -90,7 +92,27 @@ func (g *Gate) Check(acct *model.Account, quotes map[string]model.Stock, d model
 }
 
 // check 是 Check 的内部实现；ignoreT1 仅用于盘前计划预览，执行时仍走完整校验。
+// SetHaltProvider 注入人工熔断开关：返回非空原因时，所有新开仓/加仓一律拦截。
+func (g *Gate) SetHaltProvider(fn func() string) {
+	g.mu.Lock()
+	g.halt = fn
+	g.mu.Unlock()
+}
+
+func (g *Gate) haltReason() string {
+	g.mu.RLock()
+	fn := g.halt
+	g.mu.RUnlock()
+	if fn == nil {
+		return ""
+	}
+	return fn()
+}
+
 func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model.Decision, boughtToday map[string]bool, ignoreT1 bool) (int, string) {
+	if r := g.haltReason(); r != "" && d.Action == "buy" {
+		return 0, "人工熔断：" + r
+	}
 	q, ok := quotes[d.Code]
 	if !ok || q.Price <= 0 {
 		return 0, "无有效行情"

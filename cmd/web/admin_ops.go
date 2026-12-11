@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"aiguling/pkg/marketboard"
+	"aiguling/pkg/risk"
+	"aiguling/pkg/sector"
 )
 
 func (a *app) handleAdminOpsDashboard(w http.ResponseWriter, r *http.Request) {
@@ -144,6 +146,115 @@ func flowLeaders(rows []*marketboard.Stock) ([]flowLeader, []flowLeader) {
 		}
 	}
 	return in, out
+}
+
+// handleAdminOpsRisk 汇总全站组合风控状态：在险 R、回撤、熔断/预警用户与行业集中度。
+func (a *app) handleAdminOpsRisk(w http.ResponseWriter, r *http.Request) {
+	if !a.requireAdmin(w) {
+		return
+	}
+	l := risk.DefaultPortfolioLimits()
+	stopOf := func(code string) float64 {
+		if a.riskUnit == nil {
+			return 0
+		}
+		return a.riskUnit.Get(code)
+	}
+	type row struct {
+		UserID     int64   `json:"user_id"`
+		Username   string  `json:"username"`
+		Nickname   string  `json:"nickname"`
+		Equity     float64 `json:"equity"`
+		Peak       float64 `json:"peak_equity"`
+		Drawdown   float64 `json:"drawdown_pct"`
+		HeatR      float64 `json:"heat_r"`
+		Positions  int     `json:"positions"`
+		TopSector  string  `json:"top_sector"`
+		TopWeight  float64 `json:"top_sector_weight"`
+		Status     string  `json:"status"`
+	}
+	users := a.db.ListUsers()
+	rows := make([]row, 0, len(users))
+	sumHeat, maxHeat, ddWarn, ddStop := 0.0, 0.0, 0, 0
+	for _, u := range users {
+		if u.Role == "admin" || u.Status == "deleted" {
+			continue
+		}
+		acct, err := a.db.User(u.ID).LoadAccount()
+		if err != nil || acct == nil {
+			continue
+		}
+		if len(acct.Positions) == 0 && acct.Cash <= 0 {
+			continue
+		}
+		peak, _ := a.db.User(u.ID).PeakEquity()
+		if acct.InitialCapital > peak {
+			peak = acct.InitialCapital
+		}
+		equity := acct.TotalAssets()
+		dd := risk.DrawdownPct(peak, equity)
+		heat := risk.PortfolioHeatRAt(acct, l, stopOf)
+		sectorSum := map[string]float64{}
+		for _, p := range acct.Positions {
+			mv := p.MarketValue
+			if mv <= 0 && p.Shares > 0 {
+				mv = float64(p.Shares) * p.CurrentPrice
+			}
+			sectorSum[sector.Name(p.Code)] += mv
+		}
+		topSec, topVal := "", 0.0
+		for s, v := range sectorSum {
+			if v > topVal {
+				topSec, topVal = s, v
+			}
+		}
+		topWeight := 0.0
+		if equity > 0 {
+			topWeight = topVal / equity
+		}
+		status := "normal"
+		if dd >= l.DrawdownStopPct {
+			status = "stop"
+			ddStop++
+		} else if dd >= l.DrawdownWarnPct {
+			status = "warn"
+			ddWarn++
+		}
+		if heat > l.MaxRiskR {
+			if status == "normal" {
+				status = "heat"
+			}
+		}
+		sumHeat += heat
+		if heat > maxHeat {
+			maxHeat = heat
+		}
+		rows = append(rows, row{
+			UserID: u.ID, Username: u.Username, Nickname: u.Nickname, Equity: equity,
+			Peak: peak, Drawdown: dd, HeatR: heat, Positions: len(acct.Positions),
+			TopSector: topSec, TopWeight: topWeight, Status: status,
+		})
+	}
+	avgHeat := 0.0
+	if len(rows) > 0 {
+		avgHeat = sumHeat / float64(len(rows))
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].HeatR > rows[j].HeatR })
+	if len(rows) > 50 {
+		rows = rows[:50]
+	}
+	writeJSON(w, map[string]any{
+		"ok": true, "accounts": len(rows), "avg_heat_r": avgHeat, "max_heat_r": maxHeat,
+		"warn_users": ddWarn, "stop_users": ddStop, "limits": l,
+		"risk_units": a.riskUnitSize(), "rows": rows,
+	})
+}
+
+func (a *app) riskUnitSize() int {
+	if a.riskUnit == nil {
+		return 0
+	}
+	return a.riskUnit.Size()
 }
 
 func (a *app) handleAdminOpsMarket(w http.ResponseWriter, r *http.Request) {

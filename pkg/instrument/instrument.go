@@ -110,7 +110,7 @@ func Of(code string) Spec {
 	switch KindOf(c) {
 	case KindETF:
 		return Spec{Code: c, Kind: KindETF, Label: "ETF", Unit: "份", Lot: StockLot, Tick: 0.001,
-			LimitPct: 0.10, StampTax: false, TransferFee: false, T0: false}
+			LimitPct: 0.10, StampTax: false, TransferFee: false, T0: etfT0(c)}
 	case KindLOF:
 		return Spec{Code: c, Kind: KindLOF, Label: "LOF", Unit: "份", Lot: StockLot, Tick: 0.001,
 			LimitPct: 0.10, StampTax: false, TransferFee: false, T0: false}

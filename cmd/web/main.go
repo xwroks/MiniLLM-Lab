@@ -41,7 +41,7 @@ import (
 	"time"
 )
 
-const appVersion = "6.7.0"
+const appVersion = "6.8.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -93,6 +93,9 @@ type app struct {
 	f10Mu       *sync.Map
 	tushare     *verify.Client
 	sampler     *quoteSampler
+	riskUnit    *riskUnitCache
+	scopeCache  *sync.Map
+	ops         *opsControl
 
 	// 以下为「每请求」视图，由 authGuard 按当前登录用户填充
 	uid      int64
@@ -243,12 +246,17 @@ func main() {
 		f10Mu:      &sync.Map{},
 		tushare:    verify.New(os.Getenv("AIGULING_TUSHARE_TOKEN")),
 		sampler:    newQuoteSampler(),
+		scopeCache: &sync.Map{},
+		ops:        newOpsControl(),
 	}
 	a.orders = order.New(db, cache, cfg.EffectiveGame(), cfg.Execution)
 	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
 	a.orders.SetTradingOpen(a.tradingOpen)
 	a.orders.SetPortfolioLimits(risk.DefaultPortfolioLimits())
 	a.orders.SetSectorProvider(sector.Name)
+	a.riskUnit = newRiskUnitCache(cache, strategyParamsFor(cfg))
+	a.orders.SetStopDistanceProvider(a.riskUnit.Get)
+	a.orders.SetHaltProvider(a.ops.HaltReason)
 	a.orders.SetEquityPeakProvider(func(uid int64) float64 {
 		peak, err := db.User(uid).PeakEquity()
 		if err != nil {
@@ -260,6 +268,19 @@ func main() {
 		}
 		return peak
 	})
+	// 同一峰值口径下发到每个 AI 决策闸门，保证回撤熔断覆盖 AI 自主模式。
+	mgr.SetEquityPeakProvider(func(uid int64) float64 {
+		peak, err := db.User(uid).PeakEquity()
+		if err != nil {
+			peak = 0
+		}
+		if acct := mgr.For(uid).Account(); acct != nil && acct.InitialCapital > peak {
+			peak = acct.InitialCapital
+		}
+		return peak
+	})
+	mgr.SetStopDistanceProvider(a.riskUnit.Get)
+	mgr.SetHaltProvider(a.ops.HaltReason)
 	mgr.SetOrderGateway(a.orders)
 	a.shadow = shadow.New(db, cfg.EffectiveExecution())
 	mgr.SetShadow(a.shadow)
@@ -353,7 +374,7 @@ func main() {
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 		"/api/orders", "/api/orders/preview", "/api/orders/cancel", "/api/orders/bracket",
-		"/api/risk/portfolio",
+		"/api/risk/portfolio", "/api/instrument/spec",
 		"/api/attribution", "/api/shadow", "/api/strategies",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
@@ -381,7 +402,8 @@ func main() {
 		"/api/admin/config", "/api/admin/config/default", "/api/admin/audit",
 		"/api/admin/notify/test", "/api/admin/notify/history", "/api/admin/backup",
 		"/api/admin/backup/download", "/api/admin/status", "/api/admin/reset",
-		"/api/admin/ops/dashboard", "/api/admin/ops/market", "/api/admin/ops/trading",
+		"/api/admin/ops/dashboard", "/api/admin/ops/market", "/api/admin/ops/trading", "/api/admin/ops/risk",
+		"/api/admin/ops/fault", "/api/admin/ops/circuit",
 		"/api/admin/ops/attribution", "/api/admin/ops/shadow",
 		"/api/admin/ops/ai", "/api/admin/ops/rankings", "/api/admin/ops/audit",
 		"/api/admin/ops/overview",
@@ -900,9 +922,8 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 			c.store = a.db.User(uid)
 			c.acct = c.l.Account()
 			c.trades, _ = c.store.LoadTrades()
-			c.scope, err = a.elig.Resolve(uid, u, c.acct, c.trades)
-			if err != nil {
-				log.Printf("[资格] 用户%d 解析失败: %v", uid, err)
+			c.scope = a.resolveScopeWithRetry(uid, u, c.acct, c.trades)
+			if c.scope == nil {
 				w.WriteHeader(http.StatusServiceUnavailable)
 				writeJSON(w, map[string]any{"error": "交易资格服务暂不可用，请稍后重试", "code": "eligibility_unavailable"})
 				return
@@ -920,6 +941,37 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 // ctxKeyUser context 键（存当前登录用户名）
 type ctxKeyUser struct{}
 
+// resolveScopeWithRetry 解析交易资格：SQLITE_BUSY 等瞬时错误退避重试，
+// 仍失败时回落到最近一次成功快照（10 分钟内），避免全站 503。
+func (a *app) resolveScopeWithRetry(uid int64, u *model.User, acct *model.Account, trades []model.Trade) *eligibility.Scope {
+	delays := []time.Duration{0, 60 * time.Millisecond, 150 * time.Millisecond}
+	var lastErr error
+	for _, d := range delays {
+		if d > 0 {
+			time.Sleep(d)
+		}
+		scope, err := a.elig.Resolve(uid, u, acct, trades)
+		if err == nil && scope != nil {
+			a.scopeCache.Store(uid, scopeSnapshot{scope: scope, at: time.Now()})
+			return scope
+		}
+		lastErr = err
+	}
+	if v, ok := a.scopeCache.Load(uid); ok {
+		if snap, ok := v.(scopeSnapshot); ok && time.Since(snap.at) < 10*time.Minute {
+			log.Printf("[资格] 用户%d 解析失败(%v)，回落到 %.0fs 前的快照", uid, lastErr, time.Since(snap.at).Seconds())
+			return snap.scope
+		}
+	}
+	log.Printf("[资格] 用户%d 解析失败: %v", uid, lastErr)
+	return nil
+}
+
+type scopeSnapshot struct {
+	scope *eligibility.Scope
+	at    time.Time
+}
+
 // routeAPI 分派到各处理器
 // ctxKeyApp context 键（存当前请求的用户视图）
 type ctxKeyApp struct{}
@@ -936,6 +988,9 @@ func (a *app) routeAPI(p string) http.HandlerFunc {
 }
 
 func (a *app) dispatch(p string, w http.ResponseWriter, r *http.Request) {
+	if a.maybeInject(w, p) {
+		return
+	}
 	h := a.handlerFor(p)
 	if h == nil {
 		http.NotFound(w, r)
@@ -984,6 +1039,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleOrderBracket
 	case "/api/risk/portfolio":
 		return a.handlePortfolioRisk
+	case "/api/instrument/spec":
+		return a.handleInstrumentSpec
 	case "/api/pool":
 		return a.handlePool
 	case "/api/news":
@@ -1096,6 +1153,12 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleAdminOpsOverview
 	case "/api/admin/ops/market":
 		return a.handleAdminOpsMarket
+	case "/api/admin/ops/risk":
+		return a.handleAdminOpsRisk
+	case "/api/admin/ops/fault":
+		return a.handleAdminOpsFault
+	case "/api/admin/ops/circuit":
+		return a.handleAdminOpsCircuit
 	case "/api/admin/ops/trading":
 		return a.handleAdminOpsTrading
 	case "/api/admin/ops/attribution":

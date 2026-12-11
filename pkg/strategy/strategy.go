@@ -203,8 +203,41 @@ type Metrics struct {
 }
 
 // Compute 计算指标；bars 按时间升序，最后一根为最新。
-func Compute(bars []model.Bar) Metrics {
-	m := Metrics{Bars: len(bars)}
+// ATRPercent 返回最近收盘价口径的 ATR 百分比（14 日），用于风险单位/止损距离。
+// bars 不足或无有效价格时返回 0。
+func ATRPercent(bars []model.Bar, n int) float64 {
+	if n <= 0 {
+		n = 14
+	}
+	if len(bars) < n+1 {
+		return 0
+	}
+	last := bars[len(bars)-1].Close
+	if last <= 0 {
+		return 0
+	}
+	a := atr(bars, n)
+	if a <= 0 {
+		return 0
+	}
+	return a / last
+}
+
+// StopDistancePercent 返回策略口径的止损距离：ATRStopMult × ATR%，并以 MaxATRPct 封顶。
+// 返回 0 表示无法估算，调用方应回落到固定阈值。
+func StopDistancePercent(bars []model.Bar, cfg Config) float64 {
+	cfg = cfg.normalized()
+	pct := ATRPercent(bars, 14) * cfg.ATRStopMult
+	if pct <= 0 {
+		return 0
+	}
+	if cfg.MaxATRPct > 0 && pct > cfg.MaxATRPct {
+		pct = cfg.MaxATRPct
+	}
+	return pct
+}
+
+func Compute(bars []model.Bar) Metrics {	m := Metrics{Bars: len(bars)}
 	if len(bars) == 0 {
 		return m
 	}

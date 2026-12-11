@@ -2034,6 +2034,16 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="card kpi purple"><div class="k">仓位</div><div class="v num" id="pfPos">--</div></div>
       </div>
       <div class="card mt14">
+        <h3><span class="dot"></span>组合风控 <span class="more" id="prNote">6R 在险 · 回撤熔断 · ATR 风险单位</span></h3>
+        <div class="grid g4" id="prKpis">
+          <div class="card kpi cyan"><div class="k">组合在险</div><div class="v num" id="prHeat">--</div></div>
+          <div class="card kpi gold"><div class="k">当前回撤</div><div class="v num" id="prDD">--</div></div>
+          <div class="card kpi purple"><div class="k">权益峰值</div><div class="v num" id="prPeak">--</div></div>
+          <div class="card kpi up"><div class="k">最大行业</div><div class="v num" id="prSector">--</div></div>
+        </div>
+        <div class="hint" id="prHint" style="margin-top:10px">组合风控对所有下单入口生效：超过熔断线禁止新开仓，预警线新开仓减半，6R 在险按标的 ATR 止损距离计量。</div>
+      </div>
+      <div class="card mt14">
         <h3><span class="dot"></span>持仓明细 <span class="more">红涨绿跌</span></h3>
         <table><thead><tr><th>标的</th><th>持股</th><th>成本</th><th>现价</th><th>市值</th><th>盈亏</th><th>盈亏率</th><th></th></tr></thead>
         <tbody id="posTable"></tbody></table>
@@ -2632,7 +2642,7 @@ function runScreenLoaders(s){
   if(s === 'trade'){ setTimeout(redrawKline, 30); setTimeout(redrawKline, 260); }
   if(s === 'logs') loadLogs();
   if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
-  if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); loadShadow(); loadShadowStrategies(); }
+  if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); loadShadow(); loadShadowStrategies(); loadPortfolioRisk(); }
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
   if(s === 'market'){ marketEnter(); }
   if(s === 'news') loadNews();
@@ -2786,6 +2796,27 @@ async function applyEligibility(key){
     renderEligibility(); applyEligibilityToUI();
     toast('资格已更新：' + key);
   }catch(e){ toast(e.message, true); }
+}
+async function loadPortfolioRisk(){
+  try{
+    var d = await api('/api/risk/portfolio');
+    var lim = d.limits || {};
+    var heat = Number(d.heat_r || 0), maxR = Number(d.max_risk_r || 6);
+    var dd = Number(d.drawdown_pct || 0);
+    var warn = Number(lim.drawdown_warn_pct || 15), stop = Number(lim.drawdown_stop_pct || 20);
+    if($('prHeat')){ $('prHeat').innerText = heat.toFixed(2) + 'R / ' + maxR.toFixed(0) + 'R';
+      $('prHeat').style.color = heat > maxR ? '#ff9ba5' : ''; }
+    if($('prDD')){ $('prDD').innerText = dd.toFixed(2) + '%';
+      $('prDD').style.color = dd >= stop ? '#ff9ba5' : (dd >= warn ? '#ffd28a' : ''); }
+    if($('prPeak')) $('prPeak').innerText = '¥' + fmt(Number(d.peak_equity || 0), 0);
+    var w = d.sector_weights || {}, topK = '', topV = 0;
+    for(var k in w){ if(Number(w[k]) > topV){ topK = k; topV = Number(w[k]); } }
+    if($('prSector')) $('prSector').innerText = topK ? (topK + ' ' + (topV*100).toFixed(1) + '%') : '--';
+    if($('prNote')) $('prNote').innerText = '回撤 ' + warn.toFixed(0) + '% 减半 / ' + stop.toFixed(0) + '% 熔断';
+    if($('prHint')) $('prHint').innerText = dd >= stop ? '当前已触发回撤熔断：仅允许减仓，禁止新开仓。'
+      : (dd >= warn ? '当前处于回撤预警：新开仓规模自动减半。'
+      : '组合风控对所有下单入口生效；6R 在险按标的 ATR 止损距离计量（缺失时回落到 8%）。');
+  }catch(e){ if($('prHint')) $('prHint').innerText = '组合风控加载失败：' + e.message; }
 }
 function applyEligibilityToUI(){
   var scope = S.elig && S.elig.scope;
@@ -3723,7 +3754,10 @@ function instrumentOf(code){
     code = (c0 === '6' || c0 === '9' || c0 === '5' ? 'sh' : (c0 === '4' || c0 === '8' ? 'bj' : 'sz')) + b;
   }
   if(/^(sh11(0|1|3|8)|sz12(3|5|6|7|8))/.test(code)) return {kind:'cb',label:'可转债',lot:10,unit:'张',tick:0.001,t0:true};
-  if(/^sh(51|56|58)/.test(code) || /^sz159/.test(code)) return {kind:'etf',label:'ETF',lot:100,unit:'份',tick:0.001,t0:false};
+  if(/^sh(51|56|58)/.test(code) || /^sz159/.test(code)){
+    var et0 = /^sh51(1|3|8)/.test(code) || /^(sz159001|sz159003|sz159005|sz159926|sz159934|sz159937|sz159920|sz159941|sz159866|sz159742)$/.test(code);
+    return {kind:'etf',label:'ETF',lot:100,unit:'份',tick:0.001,t0:et0};
+  }
   if(/^sh50/.test(code) || /^sz16/.test(code)) return {kind:'lof',label:'LOF',lot:100,unit:'份',tick:0.001,t0:false};
   return {kind:'stock',label:'股票',lot:100,unit:'股',tick:0.01,t0:false};
 }
@@ -5959,8 +5993,10 @@ function moSetSide(side){
   });
   moRefreshMax();
   var ins = instrumentOf(S.code || '');
+  var cbFirst = ins.kind === 'cb' && /^N/i.test(String(S.name || ''));
+  var band = ins.kind === 'cb' ? (cbFirst ? '首日 +57.3% / -43.3%' : '±20%') : (ins.kind === 'stock' ? '' : '±10%');
   var r = $('moResult'); if(r){ r.className = 'mo-result'; r.innerText = MO.side === 'buy'
-    ? '买入：市价、限价、止损或止盈，' + ins.lot + ' ' + ins.unit + '整数倍（' + ins.label + '，价位 ' + ins.tick + '）。'
+    ? '买入：市价、限价、止损或止盈，' + ins.lot + ' ' + ins.unit + '整数倍（' + ins.label + '，价位 ' + ins.tick + (band ? '，涨跌停 ' + band : '') + '）。'
     : '卖出：' + (ins.t0 ? '支持 T+0 当日回转，' : '受 T+1 限制，') + '可挂止损/止盈。'; }
 }
 

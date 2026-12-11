@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"aiguling/pkg/instrument"
 	"aiguling/pkg/model"
 )
 
@@ -48,22 +49,53 @@ func (g *Gate) SetEquityPeakProvider(fn func() float64) {
 	g.mu.Unlock()
 }
 
+// SetStopDistanceProvider 注入按代码的止损距离（小数）；nil 或返回 0 时回落到阈值默认值。
+// 用于让 6R 在险与策略 ATR 止损同口径。
+func (g *Gate) SetStopDistanceProvider(fn func(code string) float64) {
+	g.mu.Lock()
+	g.stopDist = fn
+	g.mu.Unlock()
+}
+
 func (g *Gate) portfolioState() (PortfolioLimits, func(string) string, func() float64) {
 	g.mu.RLock()
 	defer g.mu.RUnlock()
 	return g.portfolio, g.sectorOf, g.peakEquity
 }
 
+// stopDistanceOf 返回该标的的风险单位（止损距离）；缺失时用阈值默认值。
+func (g *Gate) stopDistanceOf(code string, l PortfolioLimits) float64 {
+	g.mu.RLock()
+	fn := g.stopDist
+	g.mu.RUnlock()
+	if fn != nil {
+		if v := fn(code); v > 0 {
+			return v
+		}
+	}
+	return l.StopDistancePct
+}
+
 // PositionRisk 返回单笔持仓的风险金额（按止损距离估算）。
 func PositionRisk(marketValue float64, l PortfolioLimits) float64 {
-	if marketValue <= 0 || l.StopDistancePct <= 0 {
+	return PositionRiskAt(marketValue, l.StopDistancePct)
+}
+
+// PositionRiskAt 按指定止损距离估算风险金额。
+func PositionRiskAt(marketValue, stopDistance float64) float64 {
+	if marketValue <= 0 || stopDistance <= 0 {
 		return 0
 	}
-	return marketValue * l.StopDistancePct
+	return marketValue * stopDistance
 }
 
 // PortfolioHeatR 返回组合当前在险 R 倍数（不含新单）。
 func PortfolioHeatR(acct *model.Account, l PortfolioLimits) float64 {
+	return PortfolioHeatRAt(acct, l, nil)
+}
+
+// PortfolioHeatRAt 按可选的按代码止损距离计算组合在险；dist 为空或返回 0 时用 l.StopDistancePct。
+func PortfolioHeatRAt(acct *model.Account, l PortfolioLimits, dist func(code string) float64) float64 {
 	if acct == nil || l.RiskPerTradePct <= 0 {
 		return 0
 	}
@@ -77,7 +109,13 @@ func PortfolioHeatR(acct *model.Account, l PortfolioLimits) float64 {
 		if mv <= 0 && p.Shares > 0 {
 			mv = float64(p.Shares) * p.CurrentPrice
 		}
-		riskAmt += PositionRisk(mv, l)
+		d := l.StopDistancePct
+		if dist != nil {
+			if v := dist(p.Code); v > 0 {
+				d = v
+			}
+		}
+		riskAmt += PositionRiskAt(mv, d)
 	}
 	unit := equity * l.RiskPerTradePct
 	if unit <= 0 {
@@ -103,6 +141,10 @@ func (g *Gate) checkPortfolio(acct *model.Account, q model.Stock, d model.Decisi
 	}
 	amount := float64(shares) * q.Price
 	equity := acct.TotalAssets()
+	lot := instrument.Lot(q.Code)
+	if lot <= 0 {
+		lot = 100
+	}
 
 	// 1) 回撤熔断：≥熔断线禁止新开仓；≥预警线新开仓规模减半。
 	if peakOf != nil && l.DrawdownStopPct > 0 {
@@ -111,7 +153,7 @@ func (g *Gate) checkPortfolio(acct *model.Account, q model.Stock, d model.Decisi
 			return 0, fmt.Sprintf("回撤熔断：当前回撤 %.2f%% ≥ %.0f%%，暂停新开仓（仅允许减仓）", dd, l.DrawdownStopPct)
 		}
 		if l.DrawdownWarnPct > 0 && dd >= l.DrawdownWarnPct {
-			half := (shares / 100 / 2) * 100
+			half := shares / lot / 2 * lot
 			if half <= 0 {
 				return 0, fmt.Sprintf("回撤预警：当前回撤 %.2f%% ≥ %.0f%%，新开仓规模不足一手", dd, l.DrawdownWarnPct)
 			}
@@ -120,10 +162,11 @@ func (g *Gate) checkPortfolio(acct *model.Account, q model.Stock, d model.Decisi
 		}
 	}
 
-	// 2) 6R 组合在险。
-	if l.MaxRiskR > 0 && l.RiskPerTradePct > 0 && l.StopDistancePct > 0 && equity > 0 {
+	// 2) 6R 组合在险（风险单位优先取标的 ATR 止损距离）。
+	if l.MaxRiskR > 0 && l.RiskPerTradePct > 0 && equity > 0 {
 		unit := equity * l.RiskPerTradePct
-		heat := PortfolioHeatR(acct, l) + PositionRisk(amount, l)/unit
+		dist := g.stopDistanceOf(q.Code, l)
+		heat := PortfolioHeatRAt(acct, l, func(c string) float64 { return g.stopDistanceOf(c, l) }) + PositionRiskAt(amount, dist)/unit
 		if heat > l.MaxRiskR+0.0001 {
 			return 0, fmt.Sprintf("组合在险 %.2fR 超过上限 %.1fR", heat, l.MaxRiskR)
 		}
@@ -159,7 +202,7 @@ func (g *Gate) checkPortfolio(acct *model.Account, q model.Stock, d model.Decisi
 		if turnover > 0 {
 			cap := turnover * l.MaxLiquidityPct
 			if amount > cap+0.01 {
-				allowed := int(math.Floor(cap/q.Price/100)) * 100
+				allowed := int(math.Floor(cap/q.Price/float64(lot))) * lot
 				if allowed <= 0 {
 					return 0, fmt.Sprintf("流动性不足：单笔金额超过当日成交额的 %.2f%%", l.MaxLiquidityPct*100)
 				}

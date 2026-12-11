@@ -103,9 +103,11 @@ type Service struct {
 	accountFor  func(uid int64) *model.Account
 	tradingOpen func() bool
 
-	portfolio risk.PortfolioLimits
-	sectorOf  func(code string) string
-	peakOf    func(uid int64) float64
+	portfolio  risk.PortfolioLimits
+	sectorOf   func(code string) string
+	peakOf     func(uid int64) float64
+	stopDistOf func(code string) float64
+	haltOf     func() string
 }
 
 // SetPortfolioLimits 设置组合层风控阈值（6R、行业集中度、流动性、回撤熔断）。
@@ -131,7 +133,25 @@ func (s *Service) newGate(uid int64) *risk.Gate {
 		peak := s.peakOf(uid)
 		gate.SetEquityPeakProvider(func() float64 { return peak })
 	}
+	if s.stopDistOf != nil {
+		gate.SetStopDistanceProvider(s.stopDistOf)
+	}
+	if s.haltOf != nil {
+		gate.SetHaltProvider(s.haltOf)
+	}
 	return gate
+}
+
+// SetStopDistanceProvider 注入按代码的止损距离（ATR 口径），使 6R 在险与策略止损统一。
+func (s *Service) SetStopDistanceProvider(fn func(code string) float64) {
+	s.stopDistOf = fn
+}
+
+// SetHaltProvider 注入人工熔断开关，禁止一切新开仓。
+func (s *Service) SetHaltProvider(fn func() string) {
+	s.mu.Lock()
+	s.haltOf = fn
+	s.mu.Unlock()
 }
 
 // New 创建订单服务。accountFor 用于后台 Worker 取得内存账户；

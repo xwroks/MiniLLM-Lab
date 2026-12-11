@@ -456,6 +456,20 @@ func (s *Service) fetchSnapshot(ctx context.Context) (snap *Snapshot, err error)
 			stocks = append(stocks, st)
 		}
 	}
+	// ETF/LOF 与可转债补充池：best-effort 合并，失败不影响股票主池。
+	if extra, ok := s.src.(interface {
+		ExtraUniverse(context.Context) ([]Stock, error)
+	}); ok {
+		if rows, eerr := extra.ExtraUniverse(ctx); eerr == nil {
+			for _, st := range rows {
+				if st.Code == "" || seen[st.Code] {
+					continue
+				}
+				seen[st.Code] = true
+				stocks = append(stocks, st)
+			}
+		}
+	}
 	usedFallback = false
 	bseOK := false
 	if len(stocks) < first.Total*98/100 {
@@ -995,6 +1009,19 @@ func (s *Service) rankRows(ctx context.Context, tab string, scope *eligibility.S
 				break
 			}
 		}
+		// 榜单覆盖 ETF/LOF 与可转债；与快照共用 2 分钟缓存。
+		if len(rows) < need {
+			if extra, ok := s.src.(interface {
+				ExtraUniverse(context.Context) ([]Stock, error)
+			}); ok {
+				if ex, eerr := extra.ExtraUniverse(ctx); eerr == nil {
+					if scope != nil {
+						ex = scopeStocks(ex, scope)
+					}
+					rows = append(rows, ex...)
+				}
+			}
+		}
 	}
 	if err != nil {
 		// 榜单失败时回退到全市场快照的同类排序，页面显示“延迟”而不是空白。
@@ -1251,6 +1278,10 @@ func matchBoard(st Stock, board string) bool {
 		return st.Board == "科创板"
 	case "bse", "北交所":
 		return st.Board == "北交所"
+	case "etf", "ETF", "ETF/LOF", "基金":
+		return st.Board == "ETF/LOF"
+	case "cb", "可转债":
+		return st.Board == "可转债"
 	default:
 		return true
 	}

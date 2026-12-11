@@ -36,15 +36,22 @@ func (a *app) handlePortfolioRisk(w http.ResponseWriter, r *http.Request) {
 			weights[k] = v / equity
 		}
 	}
+	stopOf := func(code string) float64 {
+		if a.riskUnit == nil {
+			return 0
+		}
+		return a.riskUnit.Get(code)
+	}
 	writeJSON(w, map[string]any{
 		"ok":             true,
 		"equity":         equity,
 		"peak_equity":    peak,
 		"drawdown_pct":   risk.DrawdownPct(peak, equity),
-		"heat_r":         risk.PortfolioHeatR(acct, l),
+		"heat_r":         risk.PortfolioHeatRAt(acct, l, stopOf),
 		"max_risk_r":     l.MaxRiskR,
 		"sector_weights": weights,
 		"limits":         l,
+		"risk_units":     a.riskUnitSize(),
 	})
 }
 

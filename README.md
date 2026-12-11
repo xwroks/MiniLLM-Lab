@@ -1,4 +1,4 @@
-# AI股灵 v6.7.0 · 投资达人
+# AI股灵 v6.8.0 · 投资达人
 
 一款贴近真实 A 股的网页投资游戏：真实行情同步、AI 建议/AI 自主两种决策模式、玩家自接大模型、每日 15:05 投资达人榜。
 
@@ -49,7 +49,7 @@ scripts\start.bat
 
 ## 文档
 
-- [v6.7.0 L2/L3 品种扩展报告](docs/V6.7.0_L2_L3_INSTRUMENT_REPORT.md)
+- [v6.8.0 L2/L3 品种扩展报告](docs/V6.8.0_L2_L3_INSTRUMENT_REPORT.md)
 - [v6.6.1 P0/P5 治理与压测报告](docs/V6.6.1_P0_P5_REPORT.md)
 - [能力矩阵](docs/CAPABILITY_MATRIX.md) · [风控政策](docs/RISK_POLICY.md) · [P5 工具说明](docs/P5_SOAK_BENCH_CHAOS.md)
 - [v6.6.0 L5 组合风控报告](docs/V6.6_L5_PORTFOLIO_RISK_REPORT.md)
@@ -116,7 +116,7 @@ scripts\start.bat
 scripts\build.bat
 
 # 或直接构建
-go build -ldflags "-s -w" -o bin\\web2_v6.7.0.exe .\cmd\web
+go build -ldflags "-s -w" -o bin\\web2_v6.8.0.exe .\cmd\web
 ```
 
 必须带 `-s -w`，不做混淆/加壳，避免杀软误报。
@@ -125,7 +125,9 @@ go build -ldflags "-s -w" -o bin\\web2_v6.7.0.exe .\cmd\web
 
 版本规则：X=架构与内核，Y=模块级代码，Z=功能/BUG 修复。
 
-v6.7.0（L2/L3 品种扩展：新增 `pkg/instrument` 品种抽象，支持 ETF（sh51/56/58、sz159）、LOF（sh50、sz16）与可转债（sh110/111/113/118、sz123/125/126/127/128）；撮合与风控按品种取手数（股票/ETF 100 股份、可转债 10 张）、价位（0.01 / 0.001）、费用（可转债佣金万1最低1元、无印花税无过户费）与 T+0 制度；资格新增 `board_etf`（默认开通）与 `board_cb`（风险确认后开通）；订单网关、AI 闸门、影子组合、回测、预览费用与管理/玩家端 UI 统一口径，详见 `docs/V6.7.0_L2_L3_INSTRUMENT_REPORT.md`）
+v6.8.0（风控闭环与流程体验：组合风控接入 ATR 止损距离口径（6R 不再固定 8%），AI 闸门注入权益峰值实现回撤熔断，玩家端持仓页与管理端运营总览新增组合风控面板；资格解析遇 SQLITE_BUSY 退避重试并回落 10 分钟快照；ETF 的 T+0 子类（债券/货币/黄金/跨境）与可转债上市首日 ±57.3%/-43.3% 规则落地，新增可转债强赎/下修/回售/转股条款测算接口；ETF/LOF 与可转债进入全市场榜单与资金流；新增服务内故障注入开关与人工熔断确认锁；页面统一“先取数后渲染”，数据未齐只显示加载动画。详见 `docs/V6.8.0_RISK_CLOSURE_REPORT.md`）
+
+v6.8.0（L2/L3 品种扩展：新增 `pkg/instrument` 品种抽象，支持 ETF（sh51/56/58、sz159）、LOF（sh50、sz16）与可转债（sh110/111/113/118、sz123/125/126/127/128）；撮合与风控按品种取手数（股票/ETF 100 股份、可转债 10 张）、价位（0.01 / 0.001）、费用（可转债佣金万1最低1元、无印花税无过户费）与 T+0 制度；资格新增 `board_etf`（默认开通）与 `board_cb`（风险确认后开通）；订单网关、AI 闸门、影子组合、回测、预览费用与管理/玩家端 UI 统一口径，详见 `docs/V6.8.0_L2_L3_INSTRUMENT_REPORT.md`）
 v6.6.1（P0 治理文档 + P5 工具：新增 `docs/CAPABILITY_MATRIX.md`、`docs/RISK_POLICY.md`、`docs/P5_SOAK_BENCH_CHAOS.md`；新增 `scripts/soak.py`、`scripts/bench_orders.py`、`scripts/chaos.py`、`scripts/p5_common.py`；订单网关新增行情过期硬拦截（全源失败仅历史快照时拒绝下单并暂停撮合），详见 `docs/V6.6.1_P0_P5_REPORT.md`）
 v6.6.0（L5 组合风控：新增 `pkg/risk/portfolio.go` 与 `pkg/sector`，买入前依次校验回撤熔断（15% 预警减半、20% 禁止新开仓）、6R 组合在险、同行业 40% 集中度、单笔不超过当日成交额 1% 的流动性约束；订单网关、AI 决策闸门与组合回测统一口径；新增 `GET /api/risk/portfolio` 组合风控快照；详见 `docs/V6.6_L5_PORTFOLIO_RISK_REPORT.md`）
 v6.5.0（L1 条件单增强：新增移动止损订单类型，触发价随极值价单向移动；新增 OCO 组合单接口 `POST /api/orders/bracket`，一腿成交另一腿自动撤销且同组不重复冻结；订单新增 `time_in_force` 与 `expire_date`，支持 GTC 一直有效；条件单支持触发限价保护，触发后转限价挂单；schema 21→22，详见 `docs/V6.5_L1_CONDITIONAL_ORDER_REPORT.md`）

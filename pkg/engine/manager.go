@@ -28,6 +28,9 @@ type Manager struct {
 	industry func(string) string
 	orders   loop.OrderGateway
 	shadow   *shadow.Service
+	peakOf   func(uid int64) float64
+	stopOf   func(code string) float64
+	haltOf   func() string
 }
 
 // New 创建管理器
@@ -97,6 +100,51 @@ func (m *Manager) SetShadow(s *shadow.Service) {
 // Gateway 行情网关
 func (m *Manager) Gateway() *gateway.Gateway { return m.gw }
 
+// SetEquityPeakProvider 注入权益峰值（按用户），使 AI 闸门的回撤熔断与订单网关同口径。
+func (m *Manager) SetEquityPeakProvider(fn func(uid int64) float64) {
+	m.mu.Lock()
+	m.peakOf = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for uid, l := range loops {
+		id := uid
+		l.SetEquityPeakProvider(func() float64 { return fn(id) })
+	}
+}
+
+// SetStopDistanceProvider 注入按代码的止损距离（ATR 口径），供 6R 在险使用。
+func (m *Manager) SetStopDistanceProvider(fn func(code string) float64) {
+	m.mu.Lock()
+	m.stopOf = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetStopDistanceProvider(fn)
+	}
+}
+
+// SetHaltProvider 把人工熔断开关下发到所有用户循环。
+func (m *Manager) SetHaltProvider(fn func() string) {
+	m.mu.Lock()
+	m.haltOf = fn
+	m.mu.Unlock()
+	m.mu.Lock()
+	loops := make([]*loop.Loop, 0, len(m.loops))
+	for _, l := range m.loops {
+		loops = append(loops, l)
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetHaltProvider(fn)
+	}
+}
+
 // For 返回（或创建）某用户的引擎
 func (m *Manager) For(uid int64) *loop.Loop {
 	m.mu.Lock()
@@ -109,6 +157,9 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	industry := m.industry
 	orders := m.orders
 	shadowSvc := m.shadow
+	peakOf := m.peakOf
+	stopOf := m.stopOf
+	haltOf := m.haltOf
 	m.mu.Unlock()
 
 	us := m.db.User(uid)
@@ -130,6 +181,15 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	}
 	if shadowSvc != nil {
 		l.SetShadow(shadowSvc)
+	}
+	if peakOf != nil {
+		l.SetEquityPeakProvider(func() float64 { return peakOf(uid) })
+	}
+	if stopOf != nil {
+		l.SetStopDistanceProvider(stopOf)
+	if haltOf != nil {
+		l.SetHaltProvider(haltOf)
+	}
 	}
 	ul := m.db.LoadUserLLM(uid)
 	mode := ul.Mode
