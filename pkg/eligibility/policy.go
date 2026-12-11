@@ -25,18 +25,19 @@ type Policy struct {
 	Note                string                 `json:"note,omitempty"`
 }
 
-// DefaultPolicy 游戏默认口径：主板无门槛，创业板 30 天 + 20 日日均 10 万，
-// 科创板/北交所 60 天 + 50 万；所有门槛能力均需完成风险确认。
+// DefaultPolicy 游戏默认口径：主板、ETF/LOF 无门槛（0 天 0 资产），
+// 创业板 30 天 + 20 日日均 10 万，科创板/北交所 60 天 + 50 万，
+// 可转债无资产门槛但必须完成风险确认（对应真实环境的债券适当性/风险揭示书）。
 func DefaultPolicy() Policy {
 	return Policy{
-		Version:          "eligibility-2026.12",
+		Version:          "eligibility-2026.12.2",
 		Preset:           "game",
-		ExperienceDays:   map[Capability]int{CapMain: 0, CapGEM: 30, CapSTAR: 60, CapBSE: 60, CapST: 0},
-		MinAssets20d:     map[Capability]float64{CapMain: 0, CapGEM: 100000, CapSTAR: 500000, CapBSE: 500000, CapST: 0},
-		RequireQuiz:      map[Capability]bool{CapMain: false, CapGEM: true, CapSTAR: true, CapBSE: true, CapST: true},
+		ExperienceDays:   map[Capability]int{CapMain: 0, CapGEM: 30, CapSTAR: 60, CapBSE: 60, CapETF: 0, CapCB: 0, CapST: 0},
+		MinAssets20d:     map[Capability]float64{CapMain: 0, CapGEM: 100000, CapSTAR: 500000, CapBSE: 500000, CapETF: 0, CapCB: 0, CapST: 0},
+		RequireQuiz:      map[Capability]bool{CapMain: false, CapGEM: true, CapSTAR: true, CapBSE: true, CapETF: false, CapCB: true, CapST: true},
 		DefaultValidDays: 365,
 		Strict:           false,
-		Note:             "游戏默认口径：主板默认开通，其余板块按游戏门槛授权。",
+		Note:             "游戏默认口径：主板与 ETF/LOF 默认开通，可转债需风险确认，其余板块按游戏门槛授权。",
 	}
 }
 
@@ -70,7 +71,7 @@ func (p Policy) Normalize() Policy {
 	if p.RequireQuiz == nil {
 		p.RequireQuiz = map[Capability]bool{}
 	}
-	for _, c := range []Capability{CapMain, CapGEM, CapSTAR, CapBSE, CapST} {
+	for _, c := range []Capability{CapMain, CapGEM, CapSTAR, CapBSE, CapETF, CapCB, CapST} {
 		if _, ok := p.ExperienceDays[c]; !ok {
 			p.ExperienceDays[c] = d.ExperienceDays[c]
 		}

@@ -10,8 +10,26 @@ import (
 
 	"aiguling/pkg/config"
 	"aiguling/pkg/eligibility"
+	"aiguling/pkg/instrument"
 	"aiguling/pkg/model"
 )
+
+// instrumentFees 返回该品种买入的佣金与过户费。
+func instrumentFees(code string, amount float64) (commission, transfer float64) {
+	sp := instrument.Of(code)
+	if sp.Kind == instrument.KindCB {
+		c := amount * 0.0001
+		if c < 1 {
+			c = 1
+		}
+		return c, 0
+	}
+	c := math.Max(amount*0.00025, 5)
+	if sp.TransferFee {
+		return c, amount * 0.00001
+	}
+	return c, 0
+}
 
 // Rejection 被拦截的决策
 type Rejection struct {
@@ -51,15 +69,19 @@ func (g *Gate) eligibility() *eligibility.Scope {
 	return g.scope
 }
 
-// Normalize 将股数向下取整到 100 股（卖出允许零股清仓）
-func Normalize(shares int, side string) int {
+// Normalize 将数量向下取整到该品种最小交易单位（卖出允许零股清仓）。
+func Normalize(code string, shares int, side string) int {
 	if shares <= 0 {
 		return 0
 	}
 	if side == "sell" {
 		return shares
 	}
-	return (shares / 100) * 100
+	lot := instrument.Lot(code)
+	if lot <= 0 {
+		lot = 100
+	}
+	return (shares / lot) * lot
 }
 
 // Check 校验单条决策；返回可执行股数与拒绝原因（原因为空表示通过）
@@ -73,9 +95,9 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 	if !ok || q.Price <= 0 {
 		return 0, "无有效行情"
 	}
-	shares := Normalize(d.Shares, d.Action)
+	shares := Normalize(d.Code, d.Shares, d.Action)
 	if shares <= 0 {
-		return 0, "股数无效（买入需为100股整数倍）"
+		return 0, fmt.Sprintf("数量无效（买入需为 %d %s的整数倍）", instrument.Lot(d.Code), instrument.Unit(d.Code))
 	}
 	pos, has := findPos(acct, d.Code)
 	name := q.Name
@@ -93,23 +115,24 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 		if !has && acct.PositionCount() >= g.cfg.MaxPositions {
 			return 0, fmt.Sprintf("持仓已达上限%d只", g.cfg.MaxPositions)
 		}
-		if q.LimitUp > 0 && q.Price >= q.LimitUp-0.001 {
+		if q.LimitUp > 0 && q.Price >= q.LimitUp-instrument.Tick(d.Code)/2 {
 			return 0, "涨停不可买入"
 		}
 		amount := float64(shares) * q.Price
-		commission := math.Max(amount*0.00025, 5)
-		transfer := amount * 0.00001
+		commission, transfer := instrumentFees(d.Code, amount)
 		if amount+commission+transfer > acct.Cash+0.001 {
 			// 按可用资金缩减
 			avail := acct.Cash - commission - transfer
 			if avail <= 0 {
 				return 0, "可用资金不足"
 			}
-			shares = int(avail/q.Price/100) * 100
+			lot := instrument.Lot(d.Code)
+			shares = int(avail/q.Price/float64(lot)) * lot
 			if shares <= 0 {
 				return 0, "可用资金不足一手"
 			}
 			amount = float64(shares) * q.Price
+			commission, transfer = instrumentFees(d.Code, amount)
 		}
 		// 单票权重上限（按总资产）
 		total := acct.TotalAssets()
@@ -136,7 +159,9 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 		}
 		today := time.Now().Format("2006-01-02")
 		locked := 0
-		if pos.TodayBuyDate == today {
+		if instrument.IsT0(d.Code) {
+			locked = 0 // 可转债 T+0
+		} else if pos.TodayBuyDate == today {
 			locked = pos.TodayBuyShares
 		} else if !ignoreT1 && boughtToday[d.Code] {
 			locked = pos.Shares
@@ -153,7 +178,7 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 		if shares > pos.Shares {
 			shares = pos.Shares
 		}
-		if q.LimitDown > 0 && q.Price <= q.LimitDown+0.001 {
+		if q.LimitDown > 0 && q.Price <= q.LimitDown+instrument.Tick(d.Code)/2 {
 			return 0, "跌停不可卖出"
 		}
 		// 持仓下限：只拦“整仓清空”，部分减仓（分批止盈/风险收缩）始终允许；

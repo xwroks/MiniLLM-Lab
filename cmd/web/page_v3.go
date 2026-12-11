@@ -3713,7 +3713,24 @@ function pickOppStock(code){
   pickStock(code);
 }
 
+// instrumentOf 与后端 pkg/instrument 保持一致的品种识别：返回 {kind,label,lot,unit,tick}
+function instrumentOf(code){
+  code = String(code || '').toLowerCase().replace(/\.(sh|sz|bj)$/, '');
+  var b = code.replace(/^(sh|sz|bj)/, '');
+  if(b.length !== 6 && /^\d{6}$/.test(code)) b = code;
+  if(b.length === 6 && !/^(sh|sz|bj)/.test(code)){
+    var c0 = b.charAt(0);
+    code = (c0 === '6' || c0 === '9' || c0 === '5' ? 'sh' : (c0 === '4' || c0 === '8' ? 'bj' : 'sz')) + b;
+  }
+  if(/^(sh11(0|1|3|8)|sz12(3|5|6|7|8))/.test(code)) return {kind:'cb',label:'可转债',lot:10,unit:'张',tick:0.001,t0:true};
+  if(/^sh(51|56|58)/.test(code) || /^sz159/.test(code)) return {kind:'etf',label:'ETF',lot:100,unit:'份',tick:0.001,t0:false};
+  if(/^sh50/.test(code) || /^sz16/.test(code)) return {kind:'lof',label:'LOF',lot:100,unit:'份',tick:0.001,t0:false};
+  return {kind:'stock',label:'股票',lot:100,unit:'股',tick:0.01,t0:false};
+}
 function tradeBoardKey(code){
+  var ins = instrumentOf(code);
+  if(ins.kind === 'etf' || ins.kind === 'lof') return 'etf';
+  if(ins.kind === 'cb') return 'cb';
   code = String(code || '');
   if(/^sh68/.test(code)) return 'star';
   if(/^sz30/.test(code)) return 'gem';
@@ -3721,7 +3738,7 @@ function tradeBoardKey(code){
   return 'main';
 }
 function tradeBoardLabel(code){
-  return {star:'科创板', gem:'创业板', bse:'北交所', main:'主板'}[tradeBoardKey(code)] || 'A股';
+  return {star:'科创板', gem:'创业板', bse:'北交所', main:'主板', etf:'ETF / LOF', cb:'可转债'}[tradeBoardKey(code)] || 'A股';
 }
 function tradeFullCode(raw){
   raw = String(raw || '').toLowerCase().trim();
@@ -5941,7 +5958,10 @@ function moSetSide(side){
     b.className = b.dataset.side === MO.side ? 'on' : '';
   });
   moRefreshMax();
-  var r = $('moResult'); if(r){ r.className = 'mo-result'; r.innerText = MO.side === 'buy' ? '买入：市价、限价、止损或止盈，100 股整数倍。' : '卖出：受 T+1 与可用持仓限制，可挂止损/止盈。'; }
+  var ins = instrumentOf(S.code || '');
+  var r = $('moResult'); if(r){ r.className = 'mo-result'; r.innerText = MO.side === 'buy'
+    ? '买入：市价、限价、止损或止盈，' + ins.lot + ' ' + ins.unit + '整数倍（' + ins.label + '，价位 ' + ins.tick + '）。'
+    : '卖出：' + (ins.t0 ? '支持 T+0 当日回转，' : '受 T+1 限制，') + '可挂止损/止盈。'; }
 }
 
 function moSetType(){
@@ -5980,24 +6000,27 @@ function moSetOco(){
 function moRefreshMax(){
   var q = currentQuote(), box = $('moMax');
   if(!box) return;
+  var code = (S.code || (q && q.code) || '');
+  var ins = instrumentOf(code);
   var price = parseFloat(($('moPrice') && $('moPrice').value) || 0) || (q && q.price) || 0;
   var acct = (S.data && S.data.account) || {};
   if(MO.side === 'buy'){
     var cash = Number(acct.cash || 0);
-    var max = price > 0 ? Math.floor(cash / price / 100) * 100 : 0;
+    var max = price > 0 ? Math.floor(cash / price / ins.lot) * ins.lot : 0;
     box.innerText = '最多 ' + max + ' 股';
   }else{
     var held = 0, ps = acct.positions || [];
-    for(var i=0;i<ps.length;i++){ if(ps[i].code === S.code){ held = ps[i].shares || 0; break; } }
-    box.innerText = '可卖 ' + held + ' 股';
+    for(var i=0;i<ps.length;i++){ if(ps[i].code === code){ held = ps[i].shares || 0; break; } }
+    box.innerText = '可卖 ' + held + ' ' + ins.unit + (ins.t0 ? '（T+0 当日可卖）' : '');
   }
 }
 
 function moBody(){
   var code = S.code || '';
   if(!code) throw new Error('请先选择股票');
+  var ins = instrumentOf(code);
   var shares = parseInt($('moShares').value || '0', 10);
-  if(!shares || shares <= 0 || shares % 100 !== 0) throw new Error('数量必须为 100 股的整数倍');
+  if(!shares || shares <= 0 || shares % ins.lot !== 0) throw new Error('数量必须为 ' + ins.lot + ' ' + ins.unit + '的整数倍（' + ins.label + '）');
   var type = $('moType').value;
   var body = {
     code: code,

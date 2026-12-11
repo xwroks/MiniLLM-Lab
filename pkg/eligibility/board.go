@@ -3,6 +3,7 @@ package eligibility
 import (
 	"strings"
 
+	"aiguling/pkg/instrument"
 	"aiguling/pkg/model"
 )
 
@@ -14,6 +15,8 @@ const (
 	BoardGEM     Board = "gem"
 	BoardSTAR    Board = "star"
 	BoardBSE     Board = "bse"
+	BoardETF     Board = "etf" // 场内基金（ETF / LOF）
+	BoardCB      Board = "cb"  // 可转债
 	BoardUnknown Board = "unknown"
 )
 
@@ -25,6 +28,8 @@ const (
 	CapGEM  Capability = "board_gem"
 	CapSTAR Capability = "board_star"
 	CapBSE  Capability = "board_bse"
+	CapETF  Capability = "board_etf"
+	CapCB   Capability = "board_cb"
 	CapST   Capability = "st"
 )
 
@@ -36,6 +41,8 @@ var capabilityLabels = map[Capability]string{
 	CapGEM:  "创业板",
 	CapSTAR: "科创板",
 	CapBSE:  "北交所",
+	CapETF:  "ETF / LOF 场内基金",
+	CapCB:   "可转债",
 	CapST:   "ST / *ST 风险警示股",
 	CapAll:  "全部板块",
 }
@@ -51,6 +58,10 @@ func BoardLabel(b Board) string {
 		return "科创板"
 	case BoardBSE:
 		return "北交所"
+	case BoardETF:
+		return "ETF / LOF"
+	case BoardCB:
+		return "可转债"
 	default:
 		return "未知板块"
 	}
@@ -76,6 +87,10 @@ func NormalizeCapability(raw string) Capability {
 		return CapSTAR
 	case "bse", "board_bse", "北交所", "北证":
 		return CapBSE
+	case "etf", "board_etf", "lof", "场内基金", "etf/lof", "基金":
+		return CapETF
+	case "cb", "board_cb", "可转债", "转债", "convertible":
+		return CapCB
 	case "st", "cap_st", "风险警示", "st股":
 		return CapST
 	case "all", "全部", "全部板块":
@@ -96,6 +111,10 @@ func CapabilityBoard(c Capability) Board {
 		return BoardSTAR
 	case CapBSE:
 		return BoardBSE
+	case CapETF:
+		return BoardETF
+	case CapCB:
+		return BoardCB
 	default:
 		return BoardUnknown
 	}
@@ -112,13 +131,24 @@ func BoardCapability(b Board) Capability {
 		return CapSTAR
 	case BoardBSE:
 		return CapBSE
+	case BoardETF:
+		return CapETF
+	case BoardCB:
+		return CapCB
 	default:
 		return Capability("board_unknown")
 	}
 }
 
 // BoardOfCode 按代码识别板块。支持 sh/sz/bj 前缀和裸 6 位代码。
+// ETF / LOF / 可转债 走品种识别，其余按板块前缀。
 func BoardOfCode(code string) Board {
+	switch instrument.KindOf(code) {
+	case instrument.KindETF, instrument.KindLOF:
+		return BoardETF
+	case instrument.KindCB:
+		return BoardCB
+	}
 	c := strings.ToLower(strings.TrimSpace(code))
 	c = strings.ReplaceAll(c, ".", "")
 	switch {

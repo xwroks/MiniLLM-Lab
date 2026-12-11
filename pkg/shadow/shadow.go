@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"aiguling/pkg/config"
+	"aiguling/pkg/instrument"
 	"aiguling/pkg/matching"
 	"aiguling/pkg/model"
 	"aiguling/pkg/store"
@@ -460,18 +461,22 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 			continue
 		}
 		q.Code = d.Code
-		shares := d.Shares / matching.BoardLot * matching.BoardLot
+		lot := matching.LotOf(d.Code)
+		shares := d.Shares / lot * lot
 		if shares <= 0 {
 			continue
 		}
 		if isSell(d.Action) {
 			held := positionShares(acct, d.Code)
 			avail := held - todayBuyShares(acct, d.Code)
+			if instrument.IsT0(d.Code) {
+				avail = held // 可转债 T+0，当日买入可当日卖出
+			}
 			if avail <= 0 {
 				continue
 			}
 			if shares > avail {
-				shares = avail / matching.BoardLot * matching.BoardLot
+				shares = avail / lot * lot
 			}
 			if shares <= 0 {
 				continue

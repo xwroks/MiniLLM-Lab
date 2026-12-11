@@ -92,11 +92,11 @@ type CapabilityView struct {
 // Resolve 生成当前请求的资格快照。已持仓但资格失效的标的同时写入 SellOnly。
 func (s *Service) Resolve(uid int64, user *model.User, acct *model.Account, trades []model.Trade) (*Scope, error) {
 	p := s.Policy()
-	boards := map[Board]bool{BoardMain: true}
+	boards := map[Board]bool{BoardMain: true, BoardETF: true} // 主板与 ETF/LOF 默认开通
 	allowST := false
 	var sources []string
 
-	for _, cap := range []Capability{CapGEM, CapSTAR, CapBSE, CapST} {
+	for _, cap := range []Capability{CapGEM, CapSTAR, CapBSE, CapCB, CapST} {
 		e, err := s.db.Entitlement(uid, string(cap))
 		if err != nil {
 			return nil, err
@@ -129,7 +129,8 @@ func (s *Service) Resolve(uid int64, user *model.User, acct *model.Account, trad
 	}
 	_ = trades // 保留参数以便后续按成交历史做动态规则
 	parts := []string{p.Version, fmt.Sprintf("gem=%v", boards[BoardGEM]), fmt.Sprintf("star=%v", boards[BoardSTAR]),
-		fmt.Sprintf("bse=%v", boards[BoardBSE]), fmt.Sprintf("st=%v", allowST)}
+		fmt.Sprintf("bse=%v", boards[BoardBSE]), fmt.Sprintf("etf=%v", boards[BoardETF]),
+		fmt.Sprintf("cb=%v", boards[BoardCB]), fmt.Sprintf("st=%v", allowST)}
 	for code := range sellOnly {
 		parts = append(parts, "sellonly:"+code)
 	}
@@ -149,8 +150,8 @@ func (s *Service) Capabilities(uid int64, user *model.User, acct *model.Account,
 	if err != nil {
 		return nil, meta, err
 	}
-	out := make([]CapabilityView, 0, 5)
-	for _, cap := range []Capability{CapMain, CapGEM, CapSTAR, CapBSE, CapST} {
+	out := make([]CapabilityView, 0, 7)
+	for _, cap := range []Capability{CapMain, CapGEM, CapSTAR, CapBSE, CapETF, CapCB, CapST} {
 		req := p.Requirement(cap)
 		view := CapabilityView{Key: cap, Label: CapabilityLabel(cap), Requirement: req, Current: meta}
 		e, err := s.db.Entitlement(uid, string(cap))
@@ -159,6 +160,11 @@ func (s *Service) Capabilities(uid int64, user *model.User, acct *model.Account,
 		}
 		if cap == CapMain {
 			view.Status, view.Allowed, view.Source, view.Reason = "granted", true, "default", "主板默认开通"
+			out = append(out, view)
+			continue
+		}
+		if cap == CapETF {
+			view.Status, view.Allowed, view.Source, view.Reason = "granted", true, "default", "ETF / LOF 场内基金默认开通"
 			out = append(out, view)
 			continue
 		}
@@ -257,7 +263,10 @@ func (s *Service) Apply(uid int64, capability string, confirmRisk bool, reason s
 	if capKey == CapMain {
 		return nil, fmt.Errorf("主板默认开通，无需申请")
 	}
-	if capKey != CapGEM && capKey != CapSTAR && capKey != CapBSE && capKey != CapST {
+	if capKey == CapETF {
+		return nil, fmt.Errorf("ETF / LOF 默认开通，无需申请")
+	}
+	if capKey != CapGEM && capKey != CapSTAR && capKey != CapBSE && capKey != CapCB && capKey != CapST {
 		return nil, fmt.Errorf("不支持的资格类型: %s", capability)
 	}
 	p := s.Policy()
@@ -325,7 +334,7 @@ func (s *Service) Grant(uid int64, capability, reason, operator string, validDay
 	if capKey == CapAll {
 		return nil, fmt.Errorf("请选择具体板块授予")
 	}
-	if capKey != CapGEM && capKey != CapSTAR && capKey != CapBSE && capKey != CapST && capKey != CapMain {
+	if capKey != CapGEM && capKey != CapSTAR && capKey != CapBSE && capKey != CapETF && capKey != CapCB && capKey != CapST && capKey != CapMain {
 		return nil, fmt.Errorf("不支持的资格类型: %s", capability)
 	}
 	if strings.TrimSpace(reason) == "" {

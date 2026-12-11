@@ -4,6 +4,7 @@ package backtest
 
 import (
 	"aiguling/pkg/config"
+	"aiguling/pkg/instrument"
 	"aiguling/pkg/model"
 	"math"
 )
@@ -107,10 +108,14 @@ func Run(code string, bars []model.Bar, days int, strategy string, initial float
 		}
 		// 买入检查（评分达标 + 现金充足）
 		if shares == 0 && score >= params.BuyScore {
-			// 按 20% 仓位买入，整手
+			// 按 20% 仓位买入，按品种整手
+			lot := instrument.Lot(code)
+			if lot <= 0 {
+				lot = 100
+			}
 			alloc := cash * 0.2 / b.Close
-			buyShares := int(alloc/100) * 100
-			if buyShares >= 100 && float64(buyShares)*b.Close <= cash {
+			buyShares := int(alloc/float64(lot)) * lot
+			if buyShares >= lot && float64(buyShares)*b.Close <= cash {
 				cost := float64(buyShares) * b.Close
 				cash -= cost
 				shares = buyShares

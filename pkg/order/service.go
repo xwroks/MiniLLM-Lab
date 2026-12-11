@@ -13,6 +13,7 @@ import (
 
 	"aiguling/pkg/config"
 	"aiguling/pkg/eligibility"
+	"aiguling/pkg/instrument"
 	"aiguling/pkg/matching"
 	"aiguling/pkg/model"
 	"aiguling/pkg/risk"
@@ -191,7 +192,7 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 	if req.Shares > allowed {
 		return &Preview{Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType,
 			TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
-			RejectReason:  fmt.Sprintf("委托数量超过上限，可执行 %d 股", allowed),
+			RejectReason:  fmt.Sprintf("委托数量超过上限，可执行 %d %s", allowed, instrument.Unit(req.Code)),
 			AvailableCash: eff.Cash, AvailableShares: availableShares(eff, req.Code), Price: quote.Price}, nil
 	}
 	// 买入上限按资金/权重；卖出上限按可用持仓。
@@ -215,15 +216,7 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 		price = req.TriggerPrice
 	}
 	amount := float64(req.Shares) * price
-	commission := matching.MinCommission
-	if amount*matching.CommissionRate > commission {
-		commission = amount * matching.CommissionRate
-	}
-	transfer := amount * matching.TransferFeeRate
-	stamp := 0.0
-	if req.Side == "sell" {
-		stamp = amount * matching.StampTaxRate
-	}
+	commission, transfer, stamp := matching.EstimateFees(req.Code, amount, req.Side)
 	total := amount + commission + transfer
 	if req.Side == "sell" {
 		total = amount - commission - transfer - stamp
@@ -288,7 +281,7 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 		return nil, fmt.Errorf("%s", reason)
 	}
 	if req.Shares > allowed {
-		return nil, fmt.Errorf("委托数量超过上限，最多可执行 %d 股", allowed)
+		return nil, fmt.Errorf("委托数量超过上限，最多可执行 %d %s", allowed, instrument.Unit(req.Code))
 	}
 	price := quote.Price
 	if req.OrderType == "limit" {
@@ -628,8 +621,9 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 			return req, model.Stock{}, nil, fmt.Errorf("移动止损回撤比例需在 0 到 50 之间（单位：%%）")
 		}
 	}
-	if req.Shares <= 0 || req.Shares%matching.BoardLot != 0 {
-		return req, model.Stock{}, nil, fmt.Errorf("数量必须为 %d 股的整数倍", matching.BoardLot)
+	spec := instrument.Of(req.Code)
+	if req.Shares <= 0 || req.Shares%spec.Lot != 0 {
+		return req, model.Stock{}, nil, fmt.Errorf("数量必须为 %d %s的整数倍", spec.Lot, spec.Unit)
 	}
 	if req.OrderType == "limit" && req.LimitPrice <= 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("限价单必须填写有效价格")

@@ -55,6 +55,8 @@ func (a *app) adminEligibilityPolicy(w http.ResponseWriter, r *http.Request) {
 				{"capability": eligibility.CapGEM, "label": "创业板", "experience_days": p.ExperienceDays[eligibility.CapGEM], "min_assets_20d": p.MinAssets20d[eligibility.CapGEM], "require_quiz": p.RequireQuiz[eligibility.CapGEM]},
 				{"capability": eligibility.CapSTAR, "label": "科创板", "experience_days": p.ExperienceDays[eligibility.CapSTAR], "min_assets_20d": p.MinAssets20d[eligibility.CapSTAR], "require_quiz": p.RequireQuiz[eligibility.CapSTAR]},
 				{"capability": eligibility.CapBSE, "label": "北交所", "experience_days": p.ExperienceDays[eligibility.CapBSE], "min_assets_20d": p.MinAssets20d[eligibility.CapBSE], "require_quiz": p.RequireQuiz[eligibility.CapBSE]},
+				{"capability": eligibility.CapETF, "label": "ETF / LOF", "experience_days": p.ExperienceDays[eligibility.CapETF], "min_assets_20d": p.MinAssets20d[eligibility.CapETF], "require_quiz": p.RequireQuiz[eligibility.CapETF]},
+				{"capability": eligibility.CapCB, "label": "可转债", "experience_days": p.ExperienceDays[eligibility.CapCB], "min_assets_20d": p.MinAssets20d[eligibility.CapCB], "require_quiz": p.RequireQuiz[eligibility.CapCB]},
 				{"capability": eligibility.CapST, "label": "ST / *ST", "experience_days": p.ExperienceDays[eligibility.CapST], "min_assets_20d": p.MinAssets20d[eligibility.CapST], "require_quiz": p.RequireQuiz[eligibility.CapST]},
 			},
 		})
@@ -241,7 +243,7 @@ func (a *app) adminEligibilityImpact(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "method not allowed", "code": 405})
 		return
 	}
-	caps := []eligibility.Capability{eligibility.CapGEM, eligibility.CapSTAR, eligibility.CapBSE, eligibility.CapST}
+	caps := []eligibility.Capability{eligibility.CapGEM, eligibility.CapSTAR, eligibility.CapBSE, eligibility.CapETF, eligibility.CapCB, eligibility.CapST}
 	out := make([]map[string]any, 0, len(caps))
 	users := a.db.ListUsers()
 	for _, c := range caps {

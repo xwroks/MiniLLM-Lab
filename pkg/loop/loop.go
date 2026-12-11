@@ -764,7 +764,8 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 		if !ok || d.Shares <= 0 {
 			continue
 		}
-		shares := d.Shares / matching.BoardLot * matching.BoardLot
+		lot := matching.LotOf(d.Code)
+		shares := d.Shares / lot * lot
 		if shares <= 0 {
 			continue
 		}
