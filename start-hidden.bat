@@ -1,8 +1,5 @@
 @echo off
-chcp 65001 >nul
+rem å…¼å®¹å…¥å£ï¼šç»Ÿä¸€èµ° start.batï¼ˆæœåŠ¡è¿›ç¨‹ä»…éšè—åå°è¿è¡Œï¼‰
 cd /d "%~dp0"
-echo ÕıÔÚºóÌ¨Æô¶¯ AI¹ÉÁé Web Ãæ°å...
-start "" /min bin\web.exe
-timeout /t 2 >nul
-echo ·şÎñÒÑÆô¶¯£¬ä¯ÀÀÆ÷´ò¿ª: http://localhost:8800
-pause
+call "%~dp0start.bat" %*
+exit /b %errorlevel%

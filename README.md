@@ -11,7 +11,7 @@
 ## 快速开始
 
 ```powershell
-# 后台静默启动
+# 后台启动（服务进程一律隐藏窗口后台运行，不弹控制台）
 scripts\start.bat
 ```
 
@@ -19,7 +19,9 @@ scripts\start.bat
 
 首次启动不再使用 `admin123`：管理员随机口令写入 `secrets\INITIAL_ADMIN_PASSWORD.txt`（仅首次/轮换时生成，权限 0600），登录后请立即修改并妥善保管。
 
-停止：`scripts\stop.bat`　重启：`scripts\restart.bat`
+停止：`scripts\stop.bat`　重启：`scripts\restart.bat`　后台守护（探活+自动拉起）：`scripts\watch.bat`
+
+所有控制脚本（`start.bat` / `start-hidden.bat` / `scripts\start.bat` / `scripts\start_web.ps1` / `scripts\watch.bat`）均只以**隐藏窗口后台**方式拉起进程，日志写入 `logs\`。
 
 ## 功能
 

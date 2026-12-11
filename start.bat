@@ -1,8 +1,9 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 set "SYS=%SystemRoot%\System32"
+set "PS=%SYS%\WindowsPowerShell\v1.0\powershell.exe"
 "%SYS%\chcp.com" 65001 >nul 2>nul
-title AI股灵 - 启动
+title AI股灵 - 启动（后台）
 cd /d "%~dp0"
 
 if not exist "data" mkdir "data"
@@ -44,8 +45,13 @@ for %%P in (8800 8900) do (
 )
 popd
 
-echo [信息] 启动 %NAME%
-start "AI股灵 %VER%" /min cmd /c ""%EXE%" 1>>"logs\web_%VER%.log" 2>>"logs\web_%VER%.err.log""
+rem 服务进程只允许后台运行：隐藏窗口 + 脱离当前控制台 + 日志重定向
+echo [信息] 后台启动 %NAME%（隐藏窗口）
+"%PS%" -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~dp0%EXE%' -WorkingDirectory '%~dp0' -WindowStyle Hidden -RedirectStandardOutput '%~dp0logs\web_%VER%.log' -RedirectStandardError '%~dp0logs\web_%VER%.err.log'"
+if errorlevel 1 (
+  echo [错误] 后台启动失败
+  goto :fail
+)
 
 set /a TRY=0
 :wait
@@ -59,10 +65,11 @@ goto :fail
 
 :report
 echo.
-echo   玩家端  http://127.0.0.1:8800/
-echo   管理端  http://127.0.0.1:8900/admin
-echo   版本    v%VER%（同一进程同时提供两端）
-echo   日志    logs\web_%VER%.err.log
+echo   运行方式 后台（隐藏窗口，无控制台）
+echo   玩家端   http://127.0.0.1:8800/
+echo   管理端   http://127.0.0.1:8900/admin
+echo   版本     v%VER%（同一进程同时提供两端）
+echo   日志     logs\web_%VER%.err.log
 echo.
 endlocal & exit /b 0
 
