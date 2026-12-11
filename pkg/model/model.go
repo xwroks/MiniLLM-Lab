@@ -81,9 +81,12 @@ type Order struct {
 	StrategyID     string    `json:"strategy_id"` // 策略标识
 	Code           string    `json:"code"`
 	Name           string    `json:"name"`
-	Side           string    `json:"side"`   // buy / sell
-	Action         string    `json:"action"` // open / add / reduce / close
-	OrderType      string    `json:"order_type"`
+	Side           string    `json:"side"`       // buy / sell
+	Action         string    `json:"action"`     // open / add / reduce / close
+	OrderType      string    `json:"order_type"` // market / limit / stop / take_profit
+	TriggerType    string    `json:"trigger_type,omitempty"`
+	TriggerPrice   float64   `json:"trigger_price,omitempty"`
+	ParentOrderID  int64     `json:"parent_order_id,omitempty"`
 	Shares         int       `json:"shares"`
 	LimitPrice     float64   `json:"limit_price,omitempty"`
 	Status         string    `json:"status"`

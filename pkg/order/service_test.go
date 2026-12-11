@@ -122,6 +122,81 @@ func TestLimitBuyFillsWhenPriceCrosses(t *testing.T) {
 	}
 }
 
+func TestConditionalStopBuyFreezesAndTriggers(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "stop", TriggerPrice: 10.60, Shares: 100, Reason: "突破买入",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Status != "trigger_wait" || o.TriggerType != "stop" || o.FrozenCash <= 0 {
+		t.Fatalf("conditional order=%+v", o)
+	}
+	acct, _ := db.User(uid).LoadAccount()
+	if acct.Cash != 100000 {
+		t.Fatalf("条件单挂单不应直接扣款: %.2f", acct.Cash)
+	}
+	q.q.Price = 10.70
+	svc.tick()
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.Status != "filled" || got.FilledShares != 100 {
+		t.Fatalf("触发后订单=%+v", got)
+	}
+}
+
+func TestConditionalTriggerRules(t *testing.T) {
+	cases := []struct {
+		side, typ string
+		trigger   float64
+		price     float64
+		want      bool
+	}{
+		{"sell", "stop", 9.5, 9.4, true},
+		{"sell", "stop", 9.5, 9.6, false},
+		{"sell", "take_profit", 11, 11.1, true},
+		{"sell", "take_profit", 11, 10.9, false},
+		{"buy", "stop", 10.5, 10.6, true},
+		{"buy", "take_profit", 9.5, 9.4, true},
+	}
+	for _, c := range cases {
+		o := &model.Order{Side: c.side, TriggerType: c.typ, TriggerPrice: c.trigger}
+		if got := triggered(o, c.price); got != c.want {
+			t.Fatalf("%s/%s trigger=%.2f price=%.2f got=%v want=%v", c.side, c.typ, c.trigger, c.price, got, c.want)
+		}
+	}
+}
+
+func TestConditionalRequiresTriggerPrice(t *testing.T) {
+	svc, _, _, uid := testService(t)
+	_, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "sell", Action: "reduce",
+		OrderType: "stop", Shares: 100,
+	})
+	if err == nil {
+		t.Fatal("缺少触发价应被拒绝")
+	}
+}
+
+func TestConditionalCancelReleasesFreeze(t *testing.T) {
+	svc, db, _, uid := testService(t)
+	o, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "stop", TriggerPrice: 10.60, Shares: 100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Cancel(uid, o.ID, "撤销条件单"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := db.User(uid).LoadOrder(o.ID)
+	if got.Status != "canceled" || got.FrozenCash != 0 {
+		t.Fatalf("撤销后=%+v", got)
+	}
+}
+
 func TestAddNormalizedOnExistingPosition(t *testing.T) {
 	svc, db, _, uid := testService(t)
 	if _, err := svc.Place(context.Background(), PlaceRequest{

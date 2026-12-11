@@ -20,19 +20,21 @@ import (
 
 // PlaceRequest 是创建订单的统一入参。
 type PlaceRequest struct {
-	UserID         int64
-	Actor          string
-	StrategyID     string
-	Code           string
-	Name           string
-	Side           string // buy / sell
-	Action         string // open / add / reduce / close
-	OrderType      string // market / limit
-	Shares         int
-	LimitPrice     float64
-	Reason         string
-	IdempotencyKey string
-	Scope          *eligibility.Scope
+	UserID         int64              `json:"-"`
+	Actor          string             `json:"-"`
+	StrategyID     string             `json:"strategy_id,omitempty"`
+	Code           string             `json:"code"`
+	Name           string             `json:"name,omitempty"`
+	Side           string             `json:"side"`       // buy / sell
+	Action         string             `json:"action"`     // open / add / reduce / close
+	OrderType      string             `json:"order_type"` // market / limit / stop / take_profit
+	TriggerType    string             `json:"trigger_type,omitempty"`
+	TriggerPrice   float64            `json:"trigger_price,omitempty"`
+	Shares         int                `json:"shares"`
+	LimitPrice     float64            `json:"limit_price,omitempty"`
+	Reason         string             `json:"reason,omitempty"`
+	IdempotencyKey string             `json:"idempotency_key,omitempty"`
+	Scope          *eligibility.Scope `json:"-"`
 }
 
 // Preview 是下单前预览。
@@ -42,6 +44,8 @@ type Preview struct {
 	Side            string   `json:"side"`
 	Action          string   `json:"action"`
 	OrderType       string   `json:"order_type"`
+	TriggerType     string   `json:"trigger_type,omitempty"`
+	TriggerPrice    float64  `json:"trigger_price,omitempty"`
 	Price           float64  `json:"price"`
 	LimitPrice      float64  `json:"limit_price,omitempty"`
 	Shares          int      `json:"shares"`
@@ -120,20 +124,27 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 	eff := effectiveAccount(acct, pending, 0)
 	gate := risk.New(s.game)
 	gate.SetEligibilityScope(req.Scope)
-	dec := model.Decision{Code: req.Code, Name: quote.Name, Action: gateAction(req.Side), Shares: req.Shares, Price: quote.Price, Reason: req.Reason}
-	allowed, reason := gate.Check(eff, map[string]model.Stock{req.Code: quote}, dec, nil)
+	gateQuote := quote
+	if req.Side == "buy" && isConditional(req.OrderType) {
+		gateQuote.Price = req.TriggerPrice
+	}
+	dec := model.Decision{Code: req.Code, Name: quote.Name, Action: gateAction(req.Side), Shares: req.Shares, Price: gateQuote.Price, Reason: req.Reason}
+	allowed, reason := gate.Check(eff, map[string]model.Stock{req.Code: gateQuote}, dec, nil)
 	if reason != "" {
-		return &Preview{Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, RejectReason: reason,
+		return &Preview{Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType,
+			TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice, RejectReason: reason,
 			AvailableCash: eff.Cash, AvailableShares: availableShares(eff, req.Code), Price: quote.Price}, nil
 	}
 	if req.Shares > allowed {
-		return &Preview{Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, RejectReason: fmt.Sprintf("委托数量超过上限，可执行 %d 股", allowed),
+		return &Preview{Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType,
+			TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
+			RejectReason:  fmt.Sprintf("委托数量超过上限，可执行 %d 股", allowed),
 			AvailableCash: eff.Cash, AvailableShares: availableShares(eff, req.Code), Price: quote.Price}, nil
 	}
 	// 买入上限按资金/权重；卖出上限按可用持仓。
 	maxBuy, maxSell := 0, 0
 	if req.Side == "buy" {
-		allowedMax, _ := gate.Check(eff, map[string]model.Stock{req.Code: quote}, model.Decision{Code: req.Code, Name: quote.Name, Action: "buy", Shares: 1_000_000, Price: quote.Price}, nil)
+		allowedMax, _ := gate.Check(eff, map[string]model.Stock{req.Code: gateQuote}, model.Decision{Code: req.Code, Name: quote.Name, Action: "buy", Shares: 1_000_000, Price: gateQuote.Price}, nil)
 		maxBuy = allowedMax
 	} else {
 		maxSell = availableShares(eff, req.Code)
@@ -146,6 +157,9 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 	price := quote.Price
 	if req.OrderType == "limit" {
 		price = req.LimitPrice
+	}
+	if isConditional(req.OrderType) {
+		price = req.TriggerPrice
 	}
 	amount := float64(req.Shares) * price
 	commission := matching.MinCommission
@@ -163,6 +177,7 @@ func (s *Service) Preview(ctx context.Context, req PlaceRequest) (*Preview, erro
 	}
 	return &Preview{
 		Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType,
+		TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
 		Price: quote.Price, LimitPrice: req.LimitPrice, Shares: req.Shares,
 		AvailableCash: eff.Cash, AvailableShares: availableShares(eff, req.Code),
 		MaxBuyShares: maxBuy, MaxSellShares: maxSell,
@@ -188,8 +203,12 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 	eff := effectiveAccount(acct, pending, 0)
 	gate := risk.New(s.game)
 	gate.SetEligibilityScope(req.Scope)
-	dec := model.Decision{Code: req.Code, Name: quote.Name, Action: gateAction(req.Side), Shares: req.Shares, Price: quote.Price, Reason: req.Reason}
-	allowed, reason := gate.Check(eff, map[string]model.Stock{req.Code: quote}, dec, nil)
+	gateQuote := quote
+	if req.Side == "buy" && isConditional(req.OrderType) {
+		gateQuote.Price = req.TriggerPrice
+	}
+	dec := model.Decision{Code: req.Code, Name: quote.Name, Action: gateAction(req.Side), Shares: req.Shares, Price: gateQuote.Price, Reason: req.Reason}
+	allowed, reason := gate.Check(eff, map[string]model.Stock{req.Code: gateQuote}, dec, nil)
 	if reason != "" {
 		return nil, fmt.Errorf("%s", reason)
 	}
@@ -200,10 +219,18 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 	if req.OrderType == "limit" {
 		price = req.LimitPrice
 	}
+	if isConditional(req.OrderType) {
+		price = req.TriggerPrice
+	}
+	status := "submitted"
+	if isConditional(req.OrderType) {
+		status = "trigger_wait"
+	}
 	order := &model.Order{
 		UserID: req.UserID, Actor: req.Actor, StrategyID: req.StrategyID,
 		Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType,
-		Shares: req.Shares, LimitPrice: req.LimitPrice, Status: "submitted",
+		TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
+		Shares: req.Shares, LimitPrice: req.LimitPrice, Status: status,
 		Reason: req.Reason, IdempotencyKey: req.IdempotencyKey,
 	}
 	if req.Side == "buy" {
@@ -215,10 +242,20 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 	if err != nil {
 		return nil, err
 	}
-	// 市价单立即成交；限价单只在当前价已触及委托价时成交。
-	if req.OrderType == "market" || marketable(req.Side, quote.Price, req.LimitPrice) {
+	// 市价单立即成交；限价单只在当前价已触及委托价时成交；条件单满足触发条件才成交。
+	shouldFill := req.OrderType == "market" || (req.OrderType == "limit" && marketable(req.Side, quote.Price, req.LimitPrice))
+	if isConditional(req.OrderType) {
+		shouldFill = triggered(order, quote.Price)
+	}
+	if shouldFill {
+		if isConditional(req.OrderType) {
+			if err := us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足", req.TriggerPrice)); err != nil {
+				return nil, err
+			}
+			order.Status = "submitted"
+		}
 		if err := s.fill(us, acct, order, quote); err != nil {
-			_ = us.UpdateOrderStatus(order.ID, "submitted", "rejected", err.Error())
+			_ = us.UpdateOrderStatus(order.ID, order.Status, "rejected", err.Error())
 			return nil, err
 		}
 		return us.LoadOrder(order.ID)
@@ -276,6 +313,20 @@ func (s *Service) tick() {
 		}
 		quote, err := s.gw.GetQuote(o.Code)
 		if err != nil || quote.Price <= 0 {
+			s.mu.Unlock()
+			continue
+		}
+		if isConditional(o.OrderType) {
+			if !triggered(&o, quote.Price) {
+				s.mu.Unlock()
+				continue
+			}
+			if err := s.db.User(o.UserID).UpdateOrderStatus(o.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足", o.TriggerPrice)); err != nil {
+				s.mu.Unlock()
+				continue
+			}
+			o.Status = "submitted"
+			_ = s.fill(s.db.User(o.UserID), acct, &o, quote)
 			s.mu.Unlock()
 			continue
 		}
@@ -371,8 +422,16 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 	if req.OrderType == "" {
 		req.OrderType = "market"
 	}
-	if req.OrderType != "market" && req.OrderType != "limit" {
-		return req, model.Stock{}, nil, fmt.Errorf("订单类型必须是 market 或 limit")
+	switch req.OrderType {
+	case "market", "limit", "stop", "take_profit":
+	default:
+		return req, model.Stock{}, nil, fmt.Errorf("订单类型必须是 market、limit、stop 或 take_profit")
+	}
+	if req.OrderType == "stop" || req.OrderType == "take_profit" {
+		req.TriggerType = req.OrderType
+		if req.TriggerPrice <= 0 {
+			return req, model.Stock{}, nil, fmt.Errorf("条件单必须填写有效触发价")
+		}
 	}
 	if req.Shares <= 0 || req.Shares%matching.BoardLot != 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("数量必须为 %d 股的整数倍", matching.BoardLot)
@@ -389,6 +448,29 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 	quote, err := s.gw.GetQuote(req.Code)
 	if err != nil || quote.Price <= 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("无法获取有效行情")
+	}
+	if isConditional(req.OrderType) {
+		if quote.LimitUp > 0 && req.TriggerPrice > quote.LimitUp+0.0001 {
+			return req, model.Stock{}, nil, fmt.Errorf("触发价高于涨停价 %.3f", quote.LimitUp)
+		}
+		if quote.LimitDown > 0 && req.TriggerPrice < quote.LimitDown-0.0001 {
+			return req, model.Stock{}, nil, fmt.Errorf("触发价低于跌停价 %.3f", quote.LimitDown)
+		}
+		if req.TriggerPrice == quote.Price {
+			return req, model.Stock{}, nil, fmt.Errorf("触发价不能等于当前价，请设置明确的止损/止盈价")
+		}
+		if req.OrderType == "stop" && req.Side == "sell" && req.TriggerPrice > quote.Price {
+			return req, model.Stock{}, nil, fmt.Errorf("卖出止损触发价应低于当前价 %.3f", quote.Price)
+		}
+		if req.OrderType == "stop" && req.Side == "buy" && req.TriggerPrice < quote.Price {
+			return req, model.Stock{}, nil, fmt.Errorf("买入止损触发价应高于当前价 %.3f", quote.Price)
+		}
+		if req.OrderType == "take_profit" && req.Side == "sell" && req.TriggerPrice < quote.Price {
+			return req, model.Stock{}, nil, fmt.Errorf("卖出止盈触发价应高于当前价 %.3f", quote.Price)
+		}
+		if req.OrderType == "take_profit" && req.Side == "buy" && req.TriggerPrice > quote.Price {
+			return req, model.Stock{}, nil, fmt.Errorf("买入止盈触发价应低于当前价 %.3f", quote.Price)
+		}
 	}
 	if req.Name == "" {
 		req.Name = quote.Name
@@ -494,6 +576,31 @@ func availableShares(acct *model.Account, code string) int {
 		return n
 	}
 	return 0
+}
+
+func isConditional(orderType string) bool {
+	return orderType == "stop" || orderType == "take_profit"
+}
+
+// triggered 判断条件单是否达到触发价。
+// 止损：卖出跌破触发价、买入突破触发价；止盈：卖出突破触发价、买入跌破触发价。
+func triggered(o *model.Order, price float64) bool {
+	if o == nil || o.TriggerPrice <= 0 {
+		return false
+	}
+	if o.TriggerType == "stop" {
+		if o.Side == "sell" {
+			return price <= o.TriggerPrice
+		}
+		return price >= o.TriggerPrice
+	}
+	if o.TriggerType == "take_profit" {
+		if o.Side == "sell" {
+			return price >= o.TriggerPrice
+		}
+		return price <= o.TriggerPrice
+	}
+	return false
 }
 
 func marketable(side string, price, limit float64) bool {

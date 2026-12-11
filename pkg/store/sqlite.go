@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "17"
+const schemaVersion = "18"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -591,6 +591,9 @@ CREATE TABLE IF NOT EXISTS orders(
 	side TEXT NOT NULL,
 	action TEXT NOT NULL DEFAULT 'open',
 	order_type TEXT NOT NULL DEFAULT 'market',
+	trigger_type TEXT NOT NULL DEFAULT '',
+	trigger_price REAL NOT NULL DEFAULT 0,
+	parent_order_id INTEGER NOT NULL DEFAULT 0,
 	shares INTEGER NOT NULL,
 	limit_price REAL NOT NULL DEFAULT 0,
 	status TEXT NOT NULL DEFAULT 'new',
@@ -727,6 +730,10 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV53Orders(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v5.3 orders: %w", err)
+	}
+	if err := d.migrateV60Conditional(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v6.0 conditional orders: %w", err)
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
@@ -890,6 +897,28 @@ func (d *DB) migrateV53Orders() error {
 	`, now.Format(time.RFC3339))
 	if err != nil {
 		return fmt.Errorf("migrate legacy pending_orders: %w", err)
+	}
+	return nil
+}
+
+// migrateV60Conditional 给订单表补条件单触发字段。
+func (d *DB) migrateV60Conditional() error {
+	cols := []struct{ name, ddl string }{
+		{"trigger_type", "ALTER TABLE orders ADD COLUMN trigger_type TEXT NOT NULL DEFAULT ''"},
+		{"trigger_price", "ALTER TABLE orders ADD COLUMN trigger_price REAL NOT NULL DEFAULT 0"},
+		{"parent_order_id", "ALTER TABLE orders ADD COLUMN parent_order_id INTEGER NOT NULL DEFAULT 0"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("orders", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add orders.%s: %w", c.name, err)
+		}
 	}
 	return nil
 }

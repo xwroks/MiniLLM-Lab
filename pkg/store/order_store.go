@@ -28,11 +28,11 @@ func (u *UserStore) CreateOrder(o *model.Order) (*model.Order, error) {
 	}
 	res, err := u.db.db.Exec(`
 		INSERT INTO orders
-			(user_id, actor, strategy_id, code, name, side, action, order_type, shares, limit_price,
-			 status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.uid, o.Actor, o.StrategyID, o.Code, o.Name, o.Side, o.Action, o.OrderType, o.Shares, o.LimitPrice,
-		o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.Reason, o.RiskJSON,
+			(user_id, actor, strategy_id, code, name, side, action, order_type, trigger_type, trigger_price, parent_order_id,
+			 shares, limit_price, status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, o.Actor, o.StrategyID, o.Code, o.Name, o.Side, o.Action, o.OrderType, o.TriggerType, o.TriggerPrice, o.ParentOrderID,
+		o.Shares, o.LimitPrice, o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.Reason, o.RiskJSON,
 		o.CreatedAt.Format(time.RFC3339), o.UpdatedAt.Format(time.RFC3339))
 	if err != nil {
 		return nil, err
@@ -112,7 +112,7 @@ func (u *UserStore) PendingOrders() ([]model.Order, error) {
 }
 
 func (u *UserStore) pendingOrders(where string, args ...any) ([]model.Order, error) {
-	q := orderSelect + ` WHERE status IN ('submitted','partial')`
+	q := orderSelect + ` WHERE status IN ('trigger_wait','submitted','partial')`
 	if where != "" {
 		q += " AND " + where
 	}
@@ -135,7 +135,7 @@ func (u *UserStore) pendingOrders(where string, args ...any) ([]model.Order, err
 
 // PendingOrdersAll 供后台 Worker 跨用户扫描未完成订单。
 func (d *DB) PendingOrdersAll() ([]model.Order, error) {
-	rows, err := d.db.Query(orderSelect + ` WHERE status IN ('submitted','partial') ORDER BY id ASC`)
+	rows, err := d.db.Query(orderSelect + ` WHERE status IN ('trigger_wait','submitted','partial') ORDER BY id ASC`)
 	if err != nil {
 		return nil, err
 	}
@@ -154,8 +154,8 @@ func (d *DB) PendingOrdersAll() ([]model.Order, error) {
 // UpdateOrderStatus 只允许合法状态迁移，并追加事件。
 func (u *UserStore) UpdateOrderStatus(id int64, from, to, detail string) error {
 	now := time.Now().Format(time.RFC3339)
-	res, err := u.db.db.Exec(`UPDATE orders SET status=?, updated_at=? WHERE user_id=? AND id=? AND status=?`,
-		to, now, u.uid, id, from)
+	res, err := u.db.db.Exec(`UPDATE orders SET status=?, updated_at=?, frozen_cash=CASE WHEN ? IN ('rejected','expired','canceled') THEN 0 ELSE frozen_cash END, frozen_shares=CASE WHEN ? IN ('rejected','expired','canceled') THEN 0 ELSE frozen_shares END WHERE user_id=? AND id=? AND status=?`,
+		to, now, to, to, u.uid, id, from)
 	if err != nil {
 		return err
 	}
@@ -314,7 +314,8 @@ func (u *UserStore) appendOrderEvent(id int64, from, to, detail string) error {
 	return err
 }
 
-const orderSelect = `SELECT id, user_id, actor, strategy_id, code, name, side, action, order_type, shares, limit_price,
+const orderSelect = `SELECT id, user_id, actor, strategy_id, code, name, side, action, order_type,
+	trigger_type, trigger_price, parent_order_id, shares, limit_price,
 	status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json, created_at, updated_at
 	FROM orders`
 
@@ -322,7 +323,8 @@ func scanOrder(row rowScanner) (*model.Order, error) {
 	var o model.Order
 	var created, updated string
 	if err := row.Scan(&o.ID, &o.UserID, &o.Actor, &o.StrategyID, &o.Code, &o.Name, &o.Side, &o.Action, &o.OrderType,
-		&o.Shares, &o.LimitPrice, &o.Status, &o.FilledShares, &o.AvgFillPrice, &o.FrozenCash, &o.FrozenShares,
+		&o.TriggerType, &o.TriggerPrice, &o.ParentOrderID, &o.Shares, &o.LimitPrice,
+		&o.Status, &o.FilledShares, &o.AvgFillPrice, &o.FrozenCash, &o.FrozenShares,
 		&o.IdempotencyKey, &o.Reason, &o.RiskJSON, &created, &updated); err != nil {
 		return nil, err
 	}
