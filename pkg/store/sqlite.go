@@ -730,6 +730,48 @@ CREATE TABLE IF NOT EXISTS shadow_runs(
 	created_at TEXT NOT NULL,
 	PRIMARY KEY(portfolio_id, date, strategy_id)
 );
+CREATE TABLE IF NOT EXISTS decision_records(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	dedupe_key TEXT NOT NULL DEFAULT '',
+	user_id INTEGER NOT NULL,
+	run_id INTEGER NOT NULL DEFAULT 0,
+	trace_id TEXT NOT NULL DEFAULT '',
+	mode TEXT NOT NULL DEFAULT 'auto',
+	source TEXT NOT NULL DEFAULT '',
+	strategy TEXT NOT NULL DEFAULT '',
+	regime TEXT NOT NULL DEFAULT '',
+	trade_date TEXT NOT NULL,
+	ts TEXT NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	action TEXT NOT NULL,
+	shares INTEGER NOT NULL DEFAULT 0,
+	price REAL NOT NULL DEFAULT 0,
+	score REAL NOT NULL DEFAULT 0,
+	signals TEXT NOT NULL DEFAULT '',
+	reason TEXT NOT NULL DEFAULT '',
+	gate_status TEXT NOT NULL DEFAULT 'recorded',
+	gate_reason TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_decision_records_key ON decision_records(dedupe_key);
+CREATE INDEX IF NOT EXISTS idx_decision_records_user ON decision_records(user_id, trade_date DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_decision_records_pending ON decision_records(trade_date, id);
+CREATE TABLE IF NOT EXISTS decision_outcomes(
+	record_id INTEGER NOT NULL,
+	horizon INTEGER NOT NULL,
+	base_date TEXT NOT NULL DEFAULT '',
+	eval_date TEXT NOT NULL DEFAULT '',
+	base_price REAL NOT NULL DEFAULT 0,
+	eval_price REAL NOT NULL DEFAULT 0,
+	ret_pct REAL NOT NULL DEFAULT 0,
+	bench_ret_pct REAL NOT NULL DEFAULT 0,
+	alpha_pct REAL NOT NULL DEFAULT 0,
+	hit INTEGER NOT NULL DEFAULT 0,
+	evaluated_at TEXT NOT NULL,
+	PRIMARY KEY(record_id, horizon)
+);
+CREATE INDEX IF NOT EXISTS idx_decision_outcomes_eval ON decision_outcomes(eval_date);
 `
 
 // v2 表名（迁移用）

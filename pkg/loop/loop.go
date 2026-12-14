@@ -64,6 +64,7 @@ type Loop struct {
 	lastSummary    string
 	lastFallback   string
 	lastRejects    []risk.Rejection
+	candidates     []strategy.Candidate
 	lastTrace      *model.AITrace
 	traceID        string
 	llmFailStreak  int
@@ -368,6 +369,9 @@ func (l *Loop) RegimeSnapshot() regime.Snapshot {
 // LastDecisions 返回最近决策
 func (l *Loop) LastDecisions() []model.Decision { return l.lastDecisions }
 
+// LastCandidates 返回最近一轮的候选评分（含未入选的），供证据链评估打分模型是否有效。
+func (l *Loop) LastCandidates() []strategy.Candidate { return l.candidates }
+
 // LastTrades 返回最近成交
 func (l *Loop) LastTrades() []model.Trade { return l.lastTrades }
 
@@ -434,6 +438,9 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	plan := l.buildPlan(acct, quotes)
 	decisions := plan.Decisions()
 	strategySummary := planSummary(plan)
+	l.mu.Lock()
+	l.candidates = append([]strategy.Candidate(nil), plan.Candidates...)
+	l.mu.Unlock()
 
 	// 2) LLM 只做复核：批准/否决候选买入、提出提前退出；股数与止损由系统重算。
 	review := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, plan.Brief())

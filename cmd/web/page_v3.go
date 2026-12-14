@@ -47,6 +47,15 @@ body:before{
   *{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
 }
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:.2px}
+.proof-verdict{margin-top:12px;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.6;
+  background:linear-gradient(180deg,rgba(55,226,255,.09),rgba(55,226,255,.03));border:1px solid rgba(55,226,255,.22)}
+.proof-verdict b{color:var(--cyan);margin-right:8px}
+.proof-dim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:10px}
+.proof-dim table{width:100%;margin:0}
+.proof-scroll{max-height:430px;overflow:auto;border-radius:10px;border:1px solid rgba(120,160,210,.12)}
+.proof-scroll table{margin:0}
+.proof-scroll thead th{position:sticky;top:0;z-index:1;background:rgba(10,17,28,.97)}
+@media (max-width:1080px){.proof-dim{grid-template-columns:1fr}}
 .up{color:var(--up)} .down{color:var(--down)} .flat{color:#8fa3c0} .muted{color:var(--muted)} .gold{color:var(--gold)}
 
 /* ---------- 登录 / 创角 ---------- */
@@ -1624,6 +1633,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg><span>持仓</span></div>
     <div class="nav-item" data-s="ai" onclick="go('ai')">
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg><span>AI</span></div>
+    <div class="nav-item" data-s="proof" onclick="go('proof')">
+      <svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13l2.5 2.5L16 10"/></svg><span>证据</span></div>
     <div class="nav-item" data-s="rank" onclick="go('rank')">
       <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3"/></svg><span>天梯</span></div>
     <div class="nav-item" data-s="logs" onclick="go('logs')">
@@ -2075,6 +2086,50 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <button class="log-scope" id="logScope" onclick="toggleLogScope()">范围：仅我的</button>
         </div>
         <div id="logList" class="log-list"></div>
+      </div>
+    </section>
+
+    <!-- ========== 证据中心 ========== -->
+    <section class="screen" id="s-proof">
+      <div class="card">
+        <h3><span class="dot"></span>证据中心 <span class="more" onclick="loadProof()">刷新</span></h3>
+        <div class="hint">每一条 AI 决策（含被风控拒绝的）都会留痕，并按 T+1 / T+3 / T+5 交易日计算真实前向收益与相对全市场中位涨幅的超额。样本不足时不下结论。</div>
+        <div class="grid g4 mt14" id="proofKpi"></div>
+        <div class="proof-verdict" id="proofVerdict"></div>
+      </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>口径统计</h3>
+        <div class="hint">主口径 T+1；t 值 ≥ 2 才可认为超额不是随机波动。</div>
+        <table><thead><tr><th>口径 / 维度</th><th>样本</th><th>方向命中率</th><th>平均收益</th><th>平均超额</th><th>t 值</th></tr></thead>
+        <tbody id="proofHorizon"></tbody></table>
+      </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>分维度归因</h3>
+        <div class="proof-dim">
+          <div><div class="hint">按动作</div><table><thead><tr><th>动作</th><th>样本</th><th>命中率</th><th>平均超额</th></tr></thead><tbody id="proofAction"></tbody></table></div>
+          <div><div class="hint">按行情状态</div><table><thead><tr><th>状态</th><th>样本</th><th>命中率</th><th>平均超额</th></tr></thead><tbody id="proofRegime"></tbody></table></div>
+          <div><div class="hint">按闸门结果</div><table><thead><tr><th>结果</th><th>样本</th><th>命中率</th><th>平均超额</th></tr></thead><tbody id="proofGate"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>打分有效性（信号检验）</h3>
+        <div class="hint">用 T+1 超额检验评分模型：IC = 分数与超额的相关系数；顶/底分组差 = 高分三分之一与低分三分之一的超额差。IC 接近 0 说明评分对涨跌没有预测力。</div>
+        <div class="grid g4 mt14" id="proofSignal"></div>
+        <div class="hint" id="proofSignalNote" style="margin-top:10px"></div>
+      </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>影子组合对照</h3>
+        <div class="hint">影子组合是同一策略在后台的纸面账户，用于把“策略能力”和“风控严格度”分开看。</div>
+        <table><thead><tr><th>组合</th><th>策略</th><th>净值</th><th>收益</th><th>最大回撤</th><th>成交</th><th>净值天数</th></tr></thead>
+        <tbody id="proofShadow"></tbody></table>
+      </div>
+      <div class="card mt14">
+        <h3><span class="dot"></span>决策流水</h3>
+        <div class="hint">最近 200 条；被拒决策同样计入统计，“为什么不买”和“买了赚没赚”都能回溯。</div>
+        <div class="proof-scroll">
+        <table><thead><tr><th>日期</th><th>标的</th><th>动作</th><th>评分</th><th>闸门</th><th>T+1</th><th>T+3</th><th>T+5</th><th>理由</th></tr></thead>
+        <tbody id="proofRows"></tbody></table>
+        </div>
       </div>
     </section>
 
@@ -2602,6 +2657,7 @@ function runScreenLoaders(s){
   if(s === 'rank'){ loadRank(); markRankViewed(); }
   if(s === 'trade'){ setTimeout(redrawKline, 30); setTimeout(redrawKline, 260); }
   if(s === 'logs') loadLogs();
+  if(s === 'proof') loadProof();
   if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
   if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); loadShadow(); loadShadowStrategies(); loadPortfolioRisk(); }
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
@@ -2636,6 +2692,101 @@ function restoreNavState(){
 }
 
 /* ==================== 设置分页 ==================== */
+/* ==================== 证据中心 ==================== */
+function proofEsc(s){
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function proofNum(v, d){
+  if(v === null || v === undefined || isNaN(v)) return '<span class="muted">--</span>';
+  return '<span class="num">' + Number(v).toFixed(d === undefined ? 2 : d) + '</span>';
+}
+function proofPct(v, d){
+  if(v === null || v === undefined || isNaN(v)) return '<span class="muted">--</span>';
+  var n = Number(v), cls = n > 0 ? 'up' : (n < 0 ? 'down' : 'flat');
+  return '<span class="' + cls + ' num">' + (n > 0 ? '+' : '') + n.toFixed(d === undefined ? 2 : d) + '%</span>';
+}
+function proofAlpha(o){
+  if(!o) return '<span class="muted">待评估</span>';
+  return proofPct(o.alpha_pct) + '<span class="muted" style="font-size:11px"> ' + (o.hit ? '命中' : '未中') + '</span>';
+}
+function proofDimTable(id, list){
+  var el = $(id); if(!el) return;
+  if(!list || !list.length){ el.innerHTML = '<tr><td colspan="4" class="muted">暂无样本</td></tr>'; return; }
+  el.innerHTML = list.map(function(s){
+    return '<tr><td>' + proofEsc(s.key) + '</td><td class="num">' + s.samples + '</td><td class="num">' +
+      Number(s.hit_rate || 0).toFixed(1) + '%</td><td>' + proofPct(s.avg_alpha) + '</td></tr>';
+  }).join('');
+}
+function loadProof(){
+  api('/api/proof').then(renderProof).catch(function(e){ toast(e.message, true); });
+}
+function renderProof(d){
+  if(!d) return;
+  var kpi = [
+    ['决策样本', d.records, 'cyan'],
+    ['已评估', d.evaluated, 'purple'],
+    ['覆盖交易日', d.coverage_days + ' / ' + d.trading_days, 'gold'],
+    ['主口径命中率', Number(d.main ? d.main.hit_rate : 0).toFixed(1) + '%', 'up']
+  ];
+  var k = $('proofKpi');
+  if(k) k.innerHTML = kpi.map(function(x){
+    return '<div class="card kpi ' + x[2] + '"><div class="k">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>';
+  }).join('');
+  var v = $('proofVerdict');
+  if(v) v.innerHTML = '<b>证据结论：' + proofEsc(d.verdict) + '</b>' + proofEsc(d.verdict_note);
+  var h = $('proofHorizon');
+  if(h){
+    var rows = (d.by_horizon || []).map(function(s){
+      return '<tr><td>' + proofEsc(s.key) + '</td><td class="num">' + s.samples + '</td><td class="num">' +
+        Number(s.hit_rate || 0).toFixed(1) + '%</td><td>' + proofPct(s.avg_ret) + '</td><td>' +
+        proofPct(s.avg_alpha) + '</td><td class="num">' + Number(s.t_stat || 0).toFixed(2) + '</td></tr>';
+    }).join('');
+    h.innerHTML = rows || '<tr><td colspan="6" class="muted">暂无已评估样本</td></tr>';
+  }
+  proofDimTable('proofAction', d.by_action);
+  proofDimTable('proofRegime', d.by_regime);
+  proofDimTable('proofGate', d.by_gate);
+  var sg = d.signal || {};
+  var sbox = $('proofSignal');
+  if(sbox){
+    var items = [
+      ['候选样本', (sg.samples || 0), 'cyan'],
+      ['IC', Number(sg.ic || 0).toFixed(2), (sg.ic || 0) > 0.05 ? 'up' : ((sg.ic || 0) < -0.05 ? 'down' : 'purple')],
+      ['顶部1/3超额', proofPct(sg.top_alpha), 'up'],
+      ['底部1/3超额', proofPct(sg.bottom_alpha), 'gold']
+    ];
+    sbox.innerHTML = items.map(function(x){
+      return '<div class="card kpi ' + x[2] + '"><div class="k">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>';
+    }).join('');
+  }
+  var sn = $('proofSignalNote');
+  if(sn) sn.innerHTML = proofEsc(sg.note || '暂无候选评分样本。');
+  var sh = $('proofShadow');
+  if(sh){
+    sh.innerHTML = (d.shadow && d.shadow.length) ? d.shadow.map(function(x){
+      return '<tr><td>' + proofEsc(x.name) + '</td><td class="muted">' + proofEsc(x.strategy) + '</td><td class="num">' +
+        fmtShort(x.total_assets) + '</td><td>' + proofPct(x.return_pct) + '</td><td class="down num">' +
+        Number(x.max_drawdown || 0).toFixed(2) + '%</td><td class="num">' + x.trades + '</td><td class="num">' + x.equity_days + '</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="muted">尚无影子组合</td></tr>';
+  }
+  var rt = $('proofRows');
+  if(rt){
+    var gateMap = {passed:'通过闸门', rejected:'被拒', recorded:'仅记录', executed:'已执行', candidate:'候选打分', planned:'盘前计划'};
+    rt.innerHTML = (d.rows && d.rows.length) ? d.rows.map(function(r){
+      var o = r.outcomes || {};
+      var gcls = r.gate_status === 'rejected' ? 'muted' : (r.gate_status === 'passed' ? 'up' : 'flat');
+      return '<tr><td class="num">' + proofEsc(r.trade_date) + '</td><td>' + proofEsc(r.name || r.code) +
+        '<div class="muted" style="font-size:11px">' + proofEsc(r.code) + '</div></td><td>' + proofEsc(r.action) +
+        '</td><td class="num">' + Number(r.score || 0).toFixed(1) + '</td><td class="' + gcls + '">' +
+        (gateMap[r.gate_status] || proofEsc(r.gate_status)) + (r.gate_reason ? '<div class="muted" style="font-size:11px">' + proofEsc(r.gate_reason) + '</div>' : '') +
+        '</td><td>' + proofAlpha(o['1']) + '</td><td>' + proofAlpha(o['3']) + '</td><td>' + proofAlpha(o['5']) +
+        '</td><td class="muted" style="max-width:280px;white-space:normal;font-size:11px">' + proofEsc((r.reason || '').slice(0, 90)) + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="muted">暂无决策留痕</td></tr>';
+  }
+}
+
 var THEMES = [
   {n:1, name:'科幻战术指挥舱', desc:'战术 HUD · 荧光绿'},
   {n:3, name:'国风武侠镖局', desc:'宣纸 · 朱砂'},

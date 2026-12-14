@@ -17,6 +17,7 @@ import (
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
 	"aiguling/pkg/order"
+	"aiguling/pkg/proof"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/sector"
 	"aiguling/pkg/shadow"
@@ -41,7 +42,7 @@ import (
 	"time"
 )
 
-const appVersion = "7.1.0"
+const appVersion = "7.2.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -89,6 +90,7 @@ type app struct {
 	elig        *eligibility.Service
 	orders      *order.Service
 	shadow      *shadow.Service
+	proof       *proof.Service
 	oppCache    *opportunityCache
 	f10         *f10.Client
 	f10Mu       *sync.Map
@@ -293,6 +295,7 @@ func main() {
 	mgr.SetOrderGateway(a.orders)
 	a.shadow = shadow.New(db, cfg.EffectiveExecution())
 	mgr.SetShadow(a.shadow)
+	a.proof = proof.New(db)
 	go a.orders.RunWorker(ctx)
 	a.market.Start(ctx)
 	// 让 AI 决策候选池跟随全市场机会扫描，而不是固定自选池；失败时自动回退核心池。
@@ -324,6 +327,8 @@ func main() {
 	go a.autoFastExitLoop(ctx)
 	// AI 建议定时生成：建议模式用户进程启动即生成第一轮，之后按 advice.interval_minutes 运行。
 	go a.adviceLoop(ctx)
+	// 决策证据链：启动即补算前向收益，之后每 10 分钟增量评估。
+	go a.proofLoop(ctx)
 	// 每日 15:05 排行榜结算
 	go a.rankSettleLoop(ctx)
 	// 每日 15:30 日线/交易日历落库
@@ -386,7 +391,7 @@ func main() {
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review", "/api/risk/profiles",
 		"/api/risk/portfolio", "/api/instrument/spec",
-		"/api/attribution", "/api/shadow", "/api/strategies",
+		"/api/attribution", "/api/shadow", "/api/strategies", "/api/proof",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -1046,6 +1051,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleAttribution
 	case "/api/shadow":
 		return a.handleShadow
+	case "/api/proof":
+		return a.handleProof
 	case "/api/strategies":
 		return a.handleStrategies
 	case "/api/orders":

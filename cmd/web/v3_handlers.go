@@ -18,8 +18,10 @@ import (
 	"aiguling/pkg/mode"
 	"aiguling/pkg/model"
 	"aiguling/pkg/netguard"
+	"aiguling/pkg/proof"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/store"
+	"aiguling/pkg/strategy"
 )
 
 // logFailure 写入专用日志表，按错误类型分类
@@ -29,6 +31,99 @@ func (a *app) logFailure(uid int64, source, msg string) {
 	}
 	cat := store.ClassifyLog(msg)
 	_ = a.db.AddSystemLog(uid, cat, "error", source, msg, msg, "")
+}
+
+// recordDecisionEvidence 把一轮决策（含被拒）写入证据链；任何失败都不影响交易主链。
+func (a *app) recordDecisionEvidence(uid, runID int64, traceID, mode, source, strategy, regime string,
+	decisions, passed []model.Decision, rejects []risk.Rejection) {
+	if a.proof == nil || len(decisions) == 0 {
+		return
+	}
+	status := make(map[string][2]string, len(decisions))
+	for _, d := range passed {
+		status[d.Code+"|"+d.Action] = [2]string{"passed", ""}
+	}
+	for _, r := range rejects {
+		k := r.Code + "|" + r.Action
+		if _, ok := status[k]; ok {
+			continue
+		}
+		status[k] = [2]string{"rejected", r.Reason}
+	}
+	for _, d := range decisions {
+		k := d.Code + "|" + d.Action
+		if _, ok := status[k]; ok {
+			continue
+		}
+		if mode == "advise" {
+			status[k] = [2]string{"recorded", "建议模式，不自动成交"}
+		} else if source == "preopen" {
+			status[k] = [2]string{"planned", "盘前计划，待开盘由授权与风控复核"}
+		} else {
+			status[k] = [2]string{"rejected", "未通过组合约束或委托校验"}
+		}
+	}
+	if _, err := a.proof.RecordDecisions(uid, runID, traceID, mode, source, strategy, regime, decisions, status); err != nil {
+		log.Printf("[证据] 用户%d 决策留痕失败: %v", uid, err)
+	}
+}
+
+// recordCandidateEvidence 把本轮候选评分前 10 名留痕（不管有没有成交），
+// 用于事后检验“打分高的股票是否真的涨得多”——这是策略能力的直接证据。
+func (a *app) recordCandidateEvidence(uid int64, mode, source, strategy, regime string, cands []strategy.Candidate) {
+	if a.proof == nil || len(cands) == 0 {
+		return
+	}
+	const topN = 10
+	day := time.Now().In(chinaTZ).Format("2006-01-02")
+	recs := make([]proof.Record, 0, topN)
+	for i, c := range cands {
+		if i >= topN || c.Code == "" || c.Price <= 0 {
+			continue
+		}
+		recs = append(recs, proof.Record{
+			UserID: uid, Mode: mode, Source: source + "-cand", Strategy: strategy, Regime: regime,
+			TradeDate: day, Code: c.Code, Name: c.Name, Action: "watch", Price: c.Price, Score: c.Score,
+			Signals: []string{c.Setup}, Reason: c.Reason, GateStatus: "candidate",
+			GateReason: "评分候选，未进入可执行集合",
+		})
+	}
+	if _, err := a.proof.Record(recs); err != nil {
+		log.Printf("[证据] 用户%d 候选留痕失败: %v", uid, err)
+	}
+}
+
+// proofLoop 周期性补算前向收益，让每一条决策都能被事后验证。
+func (a *app) proofLoop(ctx context.Context) {
+	if a.proof == nil {
+		return
+	}
+	run := func() {
+		if n, err := a.proof.BackfillFromLogs(800); err != nil {
+			log.Printf("[证据] 历史回填失败: %v", err)
+		} else if n > 0 {
+			log.Printf("[证据] 历史回填 %d 条决策", n)
+		}
+		n, err := a.proof.Evaluate(500)
+		if err != nil {
+			log.Printf("[证据] 前向评估失败: %v", err)
+			return
+		}
+		if n > 0 {
+			log.Printf("[证据] 前向评估写入 %d 条口径结果", n)
+		}
+	}
+	run()
+	t := time.NewTicker(10 * time.Minute)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			run()
+		}
+	}
 }
 
 // saveAdvice 把 AI 建议落库（advise 模式），使用新生命周期服务。
@@ -809,6 +904,8 @@ func (a *app) generateAdviceFor(ctx context.Context, l *loop.Loop) {
 	if planMode {
 		source = "preopen"
 	}
+	a.recordCandidateEvidence(uid, "advise", source, l.StrategyName(), state, l.LastCandidates())
+	a.recordDecisionEvidence(uid, 0, l.TraceID(), "advise", source, l.StrategyName(), state, decisions, nil, nil)
 	a.saveAdviceFor(uid, l.Account(), decisions, source)
 	log.Printf("[AI建议] 用户%d 来源=%s 市场=%s 生成%d条", uid, source, state, len(decisions))
 }
@@ -954,6 +1051,8 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop) {
 	if fb := l.LastFallback(); fb != "" {
 		a.logFailure(l.UID(), "盘前分析", fb)
 	}
+	a.recordCandidateEvidence(l.UID(), "auto", "preopen", l.StrategyName(), state, l.LastCandidates())
+	a.recordDecisionEvidence(l.UID(), 0, l.TraceID(), "auto", "preopen", l.StrategyName(), state, decisions, nil, nil)
 	a.savePreopenPlan(l.UID(), decisions, state, l.LastSummary())
 	log.Printf("[盘前分析] 用户%d 市场=%s 生成%d条 已存储，等待开盘", l.UID(), state, len(decisions))
 }
@@ -1141,6 +1240,7 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string)
 		t.UserID = l.UID()
 		a.db.AppendAITrace(t)
 	}
+	a.recordCandidateEvidence(l.UID(), "auto", trigger, l.StrategyName(), state, l.LastCandidates())
 	if fb := l.LastFallback(); fb != "" {
 		a.logFailure(l.UID(), "AI自动执行", fb)
 		if m.LLMFallback == "pause" {
@@ -1151,6 +1251,7 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string)
 	}
 	blocked, mandateRejects := autopilot.FilterDecisions(m, rt, acct, quotes, decisions)
 	allRejects := append([]risk.Rejection{}, mandateRejects...)
+	a.recordDecisionEvidence(l.UID(), lease.RunID, l.TraceID(), "auto", trigger, l.StrategyName(), state, decisions, blocked, allRejects)
 	if len(blocked) == 0 {
 		_ = a.autopilot.FinishRun(lease, "skipped", "无通过授权的决策", "", decisions, nil, allRejects)
 		log.Printf("[自动执行] 用户%d 市场=%s 无通过授权的决策", l.UID(), state)
