@@ -284,15 +284,15 @@ func (s *Service) BackfillFromLogs(limit int) (int, error) {
 	return s.Record(recs)
 }
 
-// Evaluate 为尚未评估到位的记录补算前向收益；limit<=0 时不限制。
+// Evaluate 全量重算前向收益。
+// 之所以重算而不是增量：基准来自当日全市场快照，收盘快照可能晚于首次计算，
+// 增量会把“当时基准=0”的假超额永久留在库里。样本量在千级，全量重算成本可接受且口径稳定。
 func (s *Service) Evaluate(limit int) (int, error) {
 	if limit <= 0 {
 		limit = 500
 	}
 	rows, err := s.db.DB().Query(`SELECT r.id,r.code,r.action,r.trade_date,r.price
-		FROM decision_records r
-		WHERE NOT EXISTS(SELECT 1 FROM decision_outcomes o WHERE o.record_id=r.id AND o.horizon=5)
-		ORDER BY r.id DESC LIMIT ?`, limit)
+		FROM decision_records r ORDER BY r.id DESC LIMIT ?`, limit)
 	if err != nil {
 		return 0, err
 	}
@@ -320,6 +320,11 @@ func (s *Service) Evaluate(limit int) (int, error) {
 	for i, d := range days {
 		idx[d] = i
 	}
+	// 清掉本批记录的历史结果，按最新行情与基准整体重算。
+	if _, err := s.db.DB().Exec(`DELETE FROM decision_outcomes WHERE record_id IN
+		(SELECT id FROM decision_records ORDER BY id DESC LIMIT ?)`, limit); err != nil {
+		return 0, err
+	}
 	marketCache := map[string]float64{}
 	n := 0
 	for _, it := range list {
@@ -342,13 +347,13 @@ func (s *Service) Evaluate(limit int) (int, error) {
 			if evalDate > today {
 				continue
 			}
-			var exists int
-			_ = s.db.DB().QueryRow(`SELECT COUNT(1) FROM decision_outcomes WHERE record_id=? AND horizon=?`, it.id, h).Scan(&exists)
-			if exists > 0 {
-				continue
-			}
 			p := s.closeOn(it.code, evalDate)
 			if p <= 0 {
+				continue
+			}
+			// 评估日必须已有全市场快照，否则基准无从谈起，宁可留作待评估。
+			var benchCount int
+			if err := s.db.DB().QueryRow(`SELECT COUNT(1) FROM market_snapshots WHERE date=?`, evalDate).Scan(&benchCount); err != nil || benchCount == 0 {
 				continue
 			}
 			ret := (p/base - 1) * 100
