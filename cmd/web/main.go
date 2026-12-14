@@ -42,7 +42,7 @@ import (
 	"time"
 )
 
-const appVersion = "7.6.1"
+const appVersion = "7.6.2"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -381,7 +381,7 @@ func main() {
 	for _, p := range []string{
 		"/api/data", "/api/preview", "/api/execute", "/api/fund", "/api/ledger",
 		"/api/trades", "/api/pool", "/api/news", "/api/brief",
-		"/api/stats", "/api/withdraw", "/api/flows", "/api/kline", "/api/indexes",
+		"/api/stats", "/api/withdraw", "/api/flows", "/api/moneyflow", "/api/kline", "/api/indexes",
 		"/api/watchlist", "/api/decisions", "/api/pnl", "/api/monthly",
 		"/api/behavior", "/api/backtest", "/api/backtest/portfolio", "/api/evolve", "/api/sectors",
 		"/api/momentum", "/api/me", "/api/me/llm", "/api/me/mode", "/api/me/run-auto",

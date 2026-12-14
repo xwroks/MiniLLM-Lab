@@ -69,6 +69,8 @@ body:before{
 .tbl-wrap thead th{position:sticky;top:0;z-index:2;background:#0b1524}
 .tbl-wrap tbody tr:nth-child(even){background:rgba(120,160,210,.028)}
 .tbl-wrap tbody tr:hover{background:rgba(55,226,255,.06)}
+/* 空表（整行 colspan 占位）不显示无意义的横向滚动条 */
+.tbl-wrap:has(tbody td[colspan]){overflow:hidden}
 .tbl th.sortable{cursor:pointer;user-select:none}
 .tbl th.sortable:hover{color:var(--cyan)}
 .tbl th .caret{font-size:11px;opacity:.5;margin-left:3px}
@@ -350,7 +352,7 @@ main{grid-row:2;grid-column:2;overflow-y:auto;min-height:0;padding:20px 24px 40p
 
 /* 表格 */
 table{width:100%;border-collapse:collapse;font-size:12px}
-th{text-align:right;font-weight:500;color:var(--dim);font-size:11px;letter-spacing:.6px;padding:8px 7px;border-bottom:1px solid var(--line);background:rgba(10,17,28,.55)}
+th{text-align:right;font-weight:500;color:var(--dim);font-size:11px;letter-spacing:.6px;padding:8px 7px;border-bottom:1px solid var(--line);background:rgba(10,17,28,.55);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 td{padding:9px 7px;border-bottom:1px solid rgba(86,140,210,.08);line-height:1.6;vertical-align:middle}
 tr:last-child td{border-bottom:0}
@@ -818,7 +820,7 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 @media(max-width:720px){.ai-mode-tabs{grid-template-columns:1fr}.ai-mode-tab small{white-space:normal}}
 .ai-tab-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
 .ai-tab-cols > .card{min-width:0}
-@media(max-width:820px){.ai-tab-cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.ai-tab-cols{grid-template-columns:minmax(0,1fr)}}
 .auto-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
   background:rgba(55,226,255,.035);margin-bottom:12px;font-size:12px}
 .auto-status .st{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);font-weight:600}
@@ -1526,7 +1528,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 @media(max-width:760px){.home-flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* split panels */
-.home-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--home-gap);align-items:stretch}
+.home-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--home-gap);align-items:start}
 .home-split>.home-card{min-width:0}
 .home-curve-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .home-metric{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.018);min-width:0}
@@ -1688,7 +1690,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
   .home-hero{grid-template-columns:minmax(0,1.45fr) minmax(290px,.8fr)}
 }
 @media(max-width:1220px){
-  .home-pulse-grid{grid-template-columns:minmax(0,1fr) minmax(180px,.55fr) minmax(180px,.6fr)}
+  .home-pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-index-strip{grid-column:1/-1}
   .home-pulse-stats{grid-column:1/-1;grid-template-columns:repeat(6,minmax(0,1fr))}
   .home-hero{grid-template-columns:minmax(0,1fr)}
   .home-hero-aside{border-left:0;border-top:1px dashed rgba(90,140,200,.22);padding-left:0;padding-top:14px;display:grid;grid-template-columns:minmax(220px,1fr) minmax(250px,1fr);align-items:center}
@@ -1698,6 +1701,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 @media(max-width:1080px){
   .home-split{grid-template-columns:minmax(0,1fr)}
   .home-alloc-body{min-height:128px}
+  .home-money{grid-template-columns:1fr}
+  .home-money-side{border-left:0;border-top:1px dashed rgba(90,140,200,.22);padding-left:0;padding-top:10px}
 }
 @media(max-width:880px){
   .home-money{grid-template-columns:1fr}
@@ -1746,6 +1751,14 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 .empty span{display:block;font-size:11px;line-height:1.7;color:var(--muted)}
 .empty.err b{color:#ffb0b8}
 .empty.err span{color:#e79aa2}
+
+/* 窄屏卡片头：说明独占一行，避免与右侧操作区互相挤压（v7.6.2） */
+@media(max-width:1180px){
+  .sec-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:start}
+  .sec-head h3{grid-column:1;grid-row:1}
+  .sec-head .side{grid-column:2;grid-row:1}
+  .sec-head .sub{grid-column:1/-1;grid-row:2}
+}
 
 /* 页头尺寸变体与 cockpit 适配（v7.6.0） */
 .page-head.ph-lg h2{font-size:22px}
@@ -3361,7 +3374,7 @@ function renderInteract(d){
   var p = d.pulse;
   var tag = $('ixModeTag');
   if(tag){
-    tag.className = 'badge ' + (d.autopilot && d.autopilot.indexOf('已授权') >= 0 ? 'b-ok' : 'b-warn');
+    tag.className = 'badge ' + (d.autopilot && (d.autopilot.indexOf('已启用') >= 0 || d.autopilot.indexOf('运行中') >= 0) ? 'b-ok' : 'b-warn');
     tag.innerText = d.autopilot || '授权未知';
   }
   var st = $('ixStatus');
@@ -4180,6 +4193,7 @@ function renderHomeSectors(){
   if(!items.length){
     host.innerHTML='<div class="home-empty" style="grid-column:1/-1;min-height:160px"><b>行业数据待加载</b><span>行业行情快照恢复后自动刷新。</span></div>';
     var stats0=$('homeSectorStats'); if(stats0) stats0.innerHTML='';
+    var sm0=$('homeSectorMeta'); if(sm0) sm0.innerText='暂无行业快照';
     renderHomeConcepts();
     return;
   }
@@ -5497,7 +5511,13 @@ async function createShadow(){
 
 function drawDonut(cash, mv){
   var host = $('allocDonut');
+  if(!host) return;
   var total = cash + mv || 1;
+  if(!(cash > 0) && !(mv > 0)){
+    host.innerHTML = '<div class="empty" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px">' +
+      '<b>账户待注资</b><span>资金到账后显示现金与持仓占比。</span></div>';
+    return;
+  }
   var segs = [{v:cash, c:'#4d8dff', n:'现金'}, {v:mv, c:'#ffc857', n:'持仓'}];
   var W = host.clientWidth || 320, H = 200, cx = W/2, cy = 96, r = 70, ir = 50;
   var svg = '<svg width="100%" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
@@ -5621,7 +5641,7 @@ function setModeUI(m){
 }
 
 function autoStateLabel(st){
-  return {armed:'已启用',paused:'已暂停',stopped:'已停止',disarmed:'未授权',running:'运行中'}[st] || '未授权';
+  return {armed:'已启用',paused:'已暂停',stopped:'已停止',disarmed:'未启用',running:'运行中'}[st] || '未启用';
 }
 function renderAutoStatus(){
   var host = $('autoStatus'); if(!host) return;

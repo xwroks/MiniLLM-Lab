@@ -210,11 +210,13 @@ func Build(in Input, code string) *Report {
 func autopilotCN(s string) string {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "armed":
-		return "已授权（armed）"
+		return "自主交易已启用"
 	case "paused":
-		return "已暂停（paused）"
+		return "自主交易已暂停"
+	case "stopped":
+		return "自主交易已停止"
 	case "disarmed":
-		return "未授权（disarmed）"
+		return "自主交易未启用"
 	case "":
 		return "未知"
 	}
