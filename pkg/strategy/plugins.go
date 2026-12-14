@@ -32,6 +32,81 @@ func (trendPlugin) ID() string          { return DefaultPluginID }
 func (trendPlugin) Name() string        { return "趋势跟随" }
 func (trendPlugin) Description() string { return "默认策略：趋势、动量、行业分散与 ATR 风控。" }
 func (trendPlugin) Apply(base Config) Config {
+	base.Kind = KindTrend
+	return base
+}
+
+// breakoutPlugin 突破策略：只在放量创 20 日新高时入场，用更宽的止损换取趋势空间。
+type breakoutPlugin struct{}
+
+func (breakoutPlugin) ID() string          { return "breakout_v1" }
+func (breakoutPlugin) Name() string        { return "放量突破" }
+func (breakoutPlugin) Description() string { return "只买放量创20日新高的标的，止损更宽、目标更远，适合强势行情。" }
+func (breakoutPlugin) Apply(base Config) Config {
+	base.Kind = KindBreakout
+	base.MinScore += 3
+	base.ATRStopMult = 2.6
+	base.ATRTrailMult = 3.6
+	base.TakeProfitR = 3.2
+	base.TimeStopDays = 45
+	base.MaxSectorCount = minInt(base.MaxSectorCount, 2)
+	return base
+}
+
+// reversionPlugin 超跌反转：在长期趋势未破的前提下买短期超卖，目标一回到均线就分批兑现。
+type reversionPlugin struct{}
+
+func (reversionPlugin) ID() string          { return "reversion_v1" }
+func (reversionPlugin) Name() string        { return "超跌反转" }
+func (reversionPlugin) Description() string { return "买上升趋势中的短期超卖，快进快出，适合震荡市。" }
+func (reversionPlugin) Apply(base Config) Config {
+	base.Kind = KindReversion
+	base.ATRStopMult = 1.8
+	base.ATRTrailMult = 2.2
+	base.TakeProfitR = 1.6
+	base.TimeStopDays = 20
+	base.PartialTakePct = 0.6
+	base.RiskPerTradePct *= 0.8
+	base.MinScore -= 2
+	base.MaxSectorCount = minInt(base.MaxSectorCount, 2)
+	return base
+}
+
+// dividendPlugin 低波红利：慢策略，靠低波动与稳定趋势取胜，换手最低。
+type dividendPlugin struct{}
+
+func (dividendPlugin) ID() string          { return "dividend_v1" }
+func (dividendPlugin) Name() string        { return "低波红利" }
+func (dividendPlugin) Description() string { return "挑低波动、趋势稳定的标的，长持有、低频交易，适合弱市与防守。" }
+func (dividendPlugin) Apply(base Config) Config {
+	base.Kind = KindDividend
+	base.ATRStopMult = 2.8
+	base.ATRTrailMult = 3.8
+	base.TakeProfitR = 2.0
+	base.TimeStopDays = 90
+	base.PartialTakePct = 0.4
+	base.RiskPerTradePct *= 0.7
+	base.MaxPositions = minInt(base.MaxPositions, 8)
+	base.MaxSectorCount = minInt(base.MaxSectorCount, 3)
+	return base
+}
+
+// eventPlugin 事件脉冲：用量价异动代理事件冲击（无新闻 NLP 依赖），持有周期最短。
+type eventPlugin struct{}
+
+func (eventPlugin) ID() string          { return "event_v1" }
+func (eventPlugin) Name() string        { return "事件脉冲" }
+func (eventPlugin) Description() string { return "捕捉放量急涨的量价异动，短持有、严止损，适合题材活跃期。" }
+func (eventPlugin) Apply(base Config) Config {
+	base.Kind = KindEvent
+	base.ATRStopMult = 1.8
+	base.ATRTrailMult = 2.4
+	base.TakeProfitR = 2.2
+	base.TimeStopDays = 10
+	base.PartialTakePct = 0.5
+	base.RiskPerTradePct *= 0.6
+	base.MaxSingleWeight *= 0.75
+	base.MaxSectorCount = minInt(base.MaxSectorCount, 2)
 	return base
 }
 
@@ -41,19 +116,32 @@ func (defensivePlugin) ID() string          { return "defensive_v1" }
 func (defensivePlugin) Name() string        { return "防守低波" }
 func (defensivePlugin) Description() string { return "提高入选分数、降低单票与单笔风险，适合弱市或影子观察。" }
 func (defensivePlugin) Apply(base Config) Config {
+	base.Kind = KindTrend
 	base.MinScore += 8
 	base.MinCashPct += 0.10
 	base.RiskPerTradePct *= 0.6
 	base.MaxSingleWeight *= 0.6
+	base.MaxPortfolioHeat = 0.04
 	if base.MaxPositions > 2 {
 		base.MaxPositions--
 	}
 	return base
 }
 
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
 var builtinPlugins = map[string]Plugin{
 	"trend_v1":     trendPlugin{},
 	"defensive_v1": defensivePlugin{},
+	"breakout_v1":  breakoutPlugin{},
+	"reversion_v1": reversionPlugin{},
+	"dividend_v1":  dividendPlugin{},
+	"event_v1":     eventPlugin{},
 }
 
 // ResolvePlugin 解析策略 ID；空值、custom 或未知值回退默认策略。

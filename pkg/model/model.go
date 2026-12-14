@@ -95,6 +95,7 @@ type Order struct {
 	FrozenCash     float64 `json:"frozen_cash,omitempty"`
 	FrozenShares   int     `json:"frozen_shares,omitempty"`
 	IdempotencyKey string  `json:"idempotency_key,omitempty"`
+	TraceID        string  `json:"trace_id,omitempty"` // 决策→订单→成交的统一链路 ID
 	Reason         string  `json:"reason,omitempty"`
 	RiskJSON       string  `json:"risk_json,omitempty"`
 	// L1 条件单增强：有效期、OCO 组、移动止损与触发限价保护。
@@ -166,6 +167,7 @@ type Trade struct {
 	Reason      string    `json:"reason"`
 	DecisionID  int64     `json:"decision_id,omitempty"`
 	OrderID     int64     `json:"order_id,omitempty"`
+	TraceID     string    `json:"trace_id,omitempty"`
 	Source      string    `json:"source,omitempty"`
 	Actor       string    `json:"actor,omitempty"`
 	StrategyID  string    `json:"strategy_id,omitempty"`
@@ -191,6 +193,7 @@ type Decision struct {
 	Confidence   float64  `json:"confidence"`
 	Risk         string   `json:"risks,omitempty"`
 	Invalidation string   `json:"invalidation,omitempty"`
+	TraceID      string   `json:"trace_id,omitempty"`
 }
 
 // DaySummary 每日简报
@@ -296,7 +299,42 @@ type DecisionLog struct {
 	RunID          int64     `json:"run_id"`
 	Status         string    `json:"status"`
 	RiskJSON       string    `json:"risk_json"`
+	TraceID        string    `json:"trace_id,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+}
+
+// JournalEntry 交易日志：把“为什么买、怎么卖、结果如何”固化成可复盘的记录。
+type JournalEntry struct {
+	ID          int64     `json:"id"`
+	UserID      int64     `json:"user_id"`
+	TraceID     string    `json:"trace_id"`
+	Date        string    `json:"date"`
+	Code        string    `json:"code"`
+	Name        string    `json:"name"`
+	Side        string    `json:"side"`
+	StrategyID  string    `json:"strategy_id"`
+	Thesis      string    `json:"thesis"`
+	Shares      int       `json:"shares"`
+	EntryPrice  float64   `json:"entry_price"`
+	ExitPrice   float64   `json:"exit_price"`
+	MFE         float64   `json:"mfe"`
+	MAE         float64   `json:"mae"`
+	PnL         float64   `json:"pnl"`
+	HoldDays    int       `json:"hold_days"`
+	ExitReason  string    `json:"exit_reason"`
+	Outcome     string    `json:"outcome"` // win / loss / flat
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// RiskProfile 是一组可版本化的风险参数；切换版本即可整体回滚。
+type RiskProfile struct {
+	ID         int64     `json:"id"`
+	Version    string    `json:"version"`
+	Name       string    `json:"name"`
+	ParamsJSON string    `json:"params_json"`
+	Active     bool      `json:"active"`
+	Note       string    `json:"note"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 // PreopenPlan 盘前分析计划：非交易时段每轮分析的完整决策快照。

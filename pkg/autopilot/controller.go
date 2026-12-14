@@ -3,6 +3,7 @@ package autopilot
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"sync"
 	"time"
 
@@ -24,6 +25,31 @@ type RunLease struct {
 	UserID    int64
 	Trigger   string
 	StartedAt time.Time
+	stop      chan struct{}
+	once      sync.Once
+}
+
+func hostname() string {
+	if h, err := os.Hostname(); err == nil && h != "" {
+		return h
+	}
+	return "host"
+}
+
+// heartbeat 每 30 秒续期一次；进程退出后租约在 2 分钟内自动回收。
+func (c *Controller) heartbeat(runID int64, stop <-chan struct{}) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+			if err := c.db.TouchAutoRun(runID); err != nil {
+				return
+			}
+		}
+	}
 }
 
 func New(db *store.DB) *Controller {
@@ -222,12 +248,15 @@ func (c *Controller) BeginRun(uid int64, trigger string, planID int64, tradingOp
 		UserID: uid, PlanID: planID, Trigger: trigger, Status: "running",
 		StartedAt: time.Now(), DecisionsJSON: "[]", TradesJSON: "[]", RejectsJSON: "[]",
 	}
-	id, err := c.db.AppendAutoRun(r)
+	owner := fmt.Sprintf("%s:%d", hostname(), os.Getpid())
+	id, err := c.db.AcquireAutoRunLease(r, owner, 2*time.Minute)
 	if err != nil {
 		return nil, err
 	}
 	c.running[uid] = true
-	return &RunLease{RunID: id, UserID: uid, Trigger: trigger, StartedAt: r.StartedAt}, nil
+	lease := &RunLease{RunID: id, UserID: uid, Trigger: trigger, StartedAt: r.StartedAt, stop: make(chan struct{})}
+	go c.heartbeat(id, lease.stop)
+	return lease, nil
 }
 
 // FinishRun 结算一轮运行并释放锁。
@@ -238,6 +267,7 @@ func (c *Controller) FinishRun(lease *RunLease, status, summary, errMsg string, 
 	c.mu.Lock()
 	delete(c.running, lease.UserID)
 	c.mu.Unlock()
+	lease.once.Do(func() { close(lease.stop) })
 	d, _ := json.Marshal(decisions)
 	t, _ := json.Marshal(trades)
 	rj, _ := json.Marshal(rejects)

@@ -113,13 +113,60 @@ func (d *DB) AppendAutoRun(r *model.AutoRun) (int64, error) {
 		r.StartedAt = time.Now()
 	}
 	res, err := d.db.Exec(`INSERT INTO auto_runs(user_id,plan_id,trigger,status,market_state,decisions_json,
-		trades_json,rejects_json,error,summary,started_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+		trades_json,rejects_json,error,summary,started_at,heartbeat_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
 		r.UserID, r.PlanID, r.Trigger, r.Status, r.MarketState, defJSON(r.DecisionsJSON),
-		defJSON(r.TradesJSON), defJSON(r.RejectsJSON), r.Error, r.Summary, r.StartedAt.Format(time.RFC3339))
+		defJSON(r.TradesJSON), defJSON(r.RejectsJSON), r.Error, r.Summary,
+		r.StartedAt.Format(time.RFC3339), r.StartedAt.Format(time.RFC3339))
 	if err != nil {
 		return 0, err
 	}
 	return res.LastInsertId()
+}
+
+// AcquireAutoRunLease 用数据库行做跨进程租约：
+// 先回收心跳超时的 running 记录，再插入本轮记录；同一用户同时只允许一轮。
+func (d *DB) AcquireAutoRunLease(r *model.AutoRun, owner string, staleAfter time.Duration) (int64, error) {
+	if r.StartedAt.IsZero() {
+		r.StartedAt = time.Now()
+	}
+	now := time.Now()
+	cutoff := now.Add(-staleAfter).Format(time.RFC3339)
+	tx, err := d.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`UPDATE auto_runs SET status='stale', finished_at=?, error='心跳超时，租约自动释放'
+		WHERE user_id=? AND status='running' AND (heartbeat_at='' OR heartbeat_at < ?)`,
+		now.Format(time.RFC3339), r.UserID, cutoff); err != nil {
+		return 0, err
+	}
+	var active int
+	if err := tx.QueryRow(`SELECT COUNT(1) FROM auto_runs WHERE user_id=? AND status='running'`, r.UserID).Scan(&active); err != nil {
+		return 0, err
+	}
+	if active > 0 {
+		return 0, fmt.Errorf("AI 自动任务正在运行（跨进程租约占用）")
+	}
+	res, err := tx.Exec(`INSERT INTO auto_runs(user_id,plan_id,trigger,status,market_state,decisions_json,
+		trades_json,rejects_json,error,summary,started_at,heartbeat_at,lease_owner) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		r.UserID, r.PlanID, r.Trigger, r.Status, r.MarketState, defJSON(r.DecisionsJSON),
+		defJSON(r.TradesJSON), defJSON(r.RejectsJSON), r.Error, r.Summary,
+		r.StartedAt.Format(time.RFC3339), now.Format(time.RFC3339), owner)
+	if err != nil {
+		return 0, err
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit()
+}
+
+// TouchAutoRun 刷新运行心跳；租约被回收后不再续期。
+func (d *DB) TouchAutoRun(id int64) error {
+	_, err := d.db.Exec(`UPDATE auto_runs SET heartbeat_at=? WHERE id=? AND status='running'`, time.Now().Format(time.RFC3339), id)
+	return err
 }
 
 // FinishAutoRun 结算自动运行记录。

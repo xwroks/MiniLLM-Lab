@@ -41,7 +41,7 @@ import (
 	"time"
 )
 
-const appVersion = "6.8.0"
+const appVersion = "7.0.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -373,7 +373,7 @@ func main() {
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
-		"/api/orders", "/api/orders/preview", "/api/orders/cancel", "/api/orders/bracket",
+		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review", "/api/risk/profiles",
 		"/api/risk/portfolio", "/api/instrument/spec",
 		"/api/attribution", "/api/shadow", "/api/strategies",
 	} {
@@ -1031,12 +1031,16 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleStrategies
 	case "/api/orders":
 		return a.handleOrders
-	case "/api/orders/preview":
-		return a.handleOrderPreview
-	case "/api/orders/cancel":
-		return a.handleOrderCancel
-	case "/api/orders/bracket":
-		return a.handleOrderBracket
+	case "/api/health/full":
+		return a.handleHealthFull
+	case "/api/journal":
+		return a.handleJournal
+	case "/api/journal/export":
+		return a.handleJournalExport
+	case "/api/journal/review":
+		return a.handleJournalReview
+	case "/api/risk/profiles":
+		return a.handleRiskProfiles
 	case "/api/risk/portfolio":
 		return a.handlePortfolioRisk
 	case "/api/instrument/spec":

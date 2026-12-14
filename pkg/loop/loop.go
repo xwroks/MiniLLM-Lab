@@ -19,6 +19,7 @@ import (
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
 	"aiguling/pkg/order"
+	"aiguling/pkg/regime"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/sector"
 	"aiguling/pkg/shadow"
@@ -56,6 +57,7 @@ type Loop struct {
 	scopeMu        sync.RWMutex
 	scope          *eligibility.Scope
 	marketState    string
+	lastRegime     regime.Snapshot
 	lastDecisions  []model.Decision
 	lastTrades     []model.Trade
 	lastLLMComment string
@@ -63,18 +65,33 @@ type Loop struct {
 	lastFallback   string
 	lastRejects    []risk.Rejection
 	lastTrace      *model.AITrace
+	traceID        string
+	llmFailStreak  int
+	llmCooldown    time.Time
 
 	orders OrderGateway
 	shadow *shadow.Service
 
-	peakOf func() float64        // 权益峰值（回撤熔断）
-	stopOf func(string) float64  // 按代码的止损距离（ATR 口径）
-	haltOf func() string         // 人工熔断原因（非空即禁止新开仓）
+	peakOf func() float64       // 权益峰值（回撤熔断）
+	stopOf func(string) float64 // 按代码的止损距离（ATR 口径）
+	haltOf func() string        // 人工熔断原因（非空即禁止新开仓）
 }
 
 // OrderGateway 是 AI/风控退出共用的订单网关（由 pkg/order 实现）。
 type OrderGateway interface {
 	Place(ctx context.Context, req order.PlaceRequest) (*model.Order, error)
+}
+
+// newTraceID 生成本轮可贯穿「决策→订单→成交→日志」的链路标识。
+func newTraceID(uid int64) string {
+	return fmt.Sprintf("T%d-%s", uid, time.Now().Format("20060102-150405.000000"))
+}
+
+// TraceID 返回最近一轮的链路标识（供决策流水复用）。
+func (l *Loop) TraceID() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.traceID
 }
 
 // SetOrderGateway 注入统一订单网关；为空时回退旧撮合路径。
@@ -341,6 +358,13 @@ func (l *Loop) LLM() *llm.Client { return l.llm }
 // MarketState 返回当前市场状态
 func (l *Loop) MarketState() string { return l.marketState }
 
+// RegimeSnapshot 返回统一行情判定快照（供 UI/审计展示驱动因子）。
+func (l *Loop) RegimeSnapshot() regime.Snapshot {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.lastRegime
+}
+
 // LastDecisions 返回最近决策
 func (l *Loop) LastDecisions() []model.Decision { return l.lastDecisions }
 
@@ -477,15 +501,39 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *st
 		sectors[c] = s
 	}
 	indexBars := l.prov.Bars(cfg.Market.IndexCode, 120)
-	strategyID := cfg.AI.Strategy
-	if strings.EqualFold(strings.TrimSpace(strategyID), "auto") && shadowSvc != nil {
-		strategyID = shadowSvc.RecommendStrategy(l.uid, strategyID)
+	snap := regime.Detect(indexBars, strategy.Breadth(quotes))
+	strategyID := strategy.Route(cfg.AI.Strategy, snap)
+	if strings.EqualFold(strings.TrimSpace(cfg.AI.Strategy), "auto") && shadowSvc != nil {
+		strategyID = shadowSvc.RecommendStrategyFor(l.uid, cfg.AI.Strategy, snap)
 	}
 	plan, pluginID := strategy.RunPlugin(strategyID, acct, quotes, bars, indexBars, sectors, strategyParams(cfg))
+	trace := newTraceID(l.uid)
+	if plan != nil {
+		plan.TraceID = trace
+	}
 	l.mu.Lock()
+	l.traceID = trace
 	l.strategyID = pluginID
+	if plan != nil {
+		legacy := legacyRegime(plan.Regime)
+		l.marketState = legacy
+		l.prov.state = legacy
+		l.lastRegime = snap
+	}
 	l.mu.Unlock()
 	return plan
+}
+
+// legacyRegime 把统一 regime 映射为 UI 沿用的 bull/bear/sideways。
+func legacyRegime(r strategy.Regime) string {
+	switch r {
+	case strategy.RegimeBull:
+		return "bull"
+	case strategy.RegimeBear:
+		return "bear"
+	default:
+		return "sideways"
+	}
 }
 
 func matchingParams(cfg config.Config) matching.Config {
@@ -620,8 +668,16 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	uid := l.uid
 	mode := l.mode
 	modelName := l.llmCfg.ModelDeep
+	cooling := time.Now().Before(l.llmCooldown)
+	if cooling {
+		l.lastFallback = fmt.Sprintf("LLM 连续失败已熔断，冷却至 %s，本轮直接执行量化策略", l.llmCooldown.Format("15:04"))
+	}
 	l.mu.Unlock()
 	if !enabled {
+		return nil
+	}
+	if cooling {
+		log.Printf("[LLM] 用户%d 处于失败熔断冷却期，跳过模型复核", uid)
 		return nil
 	}
 	start := time.Now()
@@ -629,12 +685,42 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	if len(priorPlan) > 0 {
 		log.Printf("[LLM] 用户%d 使用盘前计划 %d 条作为本轮复核条件", uid, len(priorPlan))
 	}
-	out, err := agent.Run(ctx, llmagent.Input{
+	input := llmagent.Input{
 		UserID: uid, Acct: acct, Cfg: cfg, Mode: mode, PlanMode: planMode, History: history,
 		PriorPlan: priorPlan, Scope: l.EligibilityScope(), StrategyBrief: brief,
-	})
+	}
+	budget := time.Duration(cfg.LLM.BudgetSeconds) * time.Second
+	if budget <= 0 {
+		budget = 90 * time.Second
+	}
+	var out *llmagent.Output
+	var err error
+	attempts := cfg.LLM.Retry + 1
+	if attempts < 1 {
+		attempts = 1
+	}
+	for attempt := 0; attempt < attempts; attempt++ {
+		runCtx, cancel := context.WithTimeout(ctx, budget)
+		out, err = agent.Run(runCtx, input)
+		cancel()
+		if err == nil || !llmTransient(err) {
+			break
+		}
+		log.Printf("[LLM] 用户%d 第%d次调用失败（瞬时故障）: %v", uid, attempt+1, err)
+	}
 	latency := time.Since(start).Milliseconds()
 	if err != nil {
+		l.mu.Lock()
+		l.llmFailStreak++
+		if cfg.LLM.CircuitBreakFails > 0 && l.llmFailStreak >= cfg.LLM.CircuitBreakFails {
+			mins := cfg.LLM.CircuitBreakMin
+			if mins <= 0 {
+				mins = 30
+			}
+			l.llmCooldown = time.Now().Add(time.Duration(mins) * time.Minute)
+			l.llmFailStreak = 0
+		}
+		l.mu.Unlock()
 		log.Printf("[LLM] 复核失败，直接执行量化策略草案: %v", err)
 		l.mu.Lock()
 		l.lastFallback = "LLM复核失败，执行量化策略草案: " + err.Error()
@@ -647,6 +733,7 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		return nil
 	}
 	l.mu.Lock()
+	l.llmFailStreak = 0
 	l.lastSummary = out.Summary
 	l.lastLLMComment = out.Summary
 	l.lastTrace = &model.AITrace{
@@ -664,6 +751,20 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		}
 	}
 	return out.Decisions
+}
+
+// llmTransient 判断是否值得重试：鉴权/额度类错误不重试，超时与网络抖动重试。
+func llmTransient(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := strings.ToLower(err.Error())
+	for _, hard := range []string{"401", "403", "invalid", "unauthorized", "insufficient", "quota", "余额", "密钥"} {
+		if strings.Contains(s, hard) {
+			return false
+		}
+	}
+	return true
 }
 
 func (l *Loop) boughtToday() map[string]bool {
@@ -726,7 +827,20 @@ func urgentExitDecisions(in []model.Decision) []model.Decision {
 func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model.Trade, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	backup := cloneAccount(l.acct)
+	trace := l.traceID
+	if trace == "" {
+		trace = newTraceID(l.uid)
+		l.traceID = trace
+	}
+	for i := range decisions {
+		if decisions[i].TraceID == "" {
+			decisions[i].TraceID = trace
+		}
+	}
+	snaps := map[string]model.Position{}
+	for _, p := range l.acct.Positions {
+		snaps[p.Code] = p
+	}
 	pool := append([]string(nil), l.cfg.EffectivePool()...)
 	for _, p := range l.acct.Positions {
 		pool = append(pool, p.Code)
@@ -734,82 +848,26 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 	quotes, _ := l.gw.GetQuotes(pool)
 	// 执行前再过一次闸门（防止调用方绕过）
 	passed, rejected := l.gate.Filter(l.acct, quotes, decisions, l.boughtToday())
+	for i := range passed {
+		if passed[i].TraceID == "" {
+			passed[i].TraceID = trace
+		}
+	}
 	if len(rejected) > 0 {
 		l.lastRejects = rejected
 	}
-	var trades []model.Trade
-	if l.orders != nil {
-		return l.executeViaOrders(ctx, passed, quotes)
+	if l.orders == nil {
+		return nil, fmt.Errorf("订单网关未注入，禁止使用旧撮合路径下单")
 	}
-	for _, d := range passed {
-		if d.Action != "sell" {
-			continue
-		}
-		q, ok := quotes[d.Code]
-		if !ok {
-			continue
-		}
-		r := l.matcher.Sell(l.acct, q, d.Shares, d.Reason)
-		if r.Success {
-			r.Trade.Source = "ai_auto"
-			trades = append(trades, r.Trade)
-			// 止损卖出成功后打标，避免同一仓位在后续轮次反复触发；仅全部成交才打标，部分成交留待下次快速退出继续卖。
-			if strings.HasPrefix(d.Reason, "止损") || strings.Contains(d.Reason, "策略止损") {
-				if r.Trade.Shares >= d.Shares {
-					for i := range l.acct.Positions {
-						if l.acct.Positions[i].Code == d.Code {
-							l.acct.Positions[i].StopLossTriggered = true
-						}
-					}
-				}
-			}
-			// 分批止盈只执行一次；只有计划股数全部成交才打标，部分成交继续在后续轮次补卖。
-			if strings.HasPrefix(d.Reason, "分批止盈") {
-				if r.Trade.Shares >= d.Shares {
-					for i := range l.acct.Positions {
-						if l.acct.Positions[i].Code == d.Code {
-							l.acct.Positions[i].PartialTPDone = true
-						}
-					}
-				}
-			}
-		}
-	}
-	for _, d := range passed {
-		if d.Action != "buy" {
-			continue
-		}
-		q, ok := quotes[d.Code]
-		if !ok {
-			continue
-		}
-		r := l.matcher.Buy(l.acct, q, d.Shares, d.Reason)
-		if r.Success {
-			r.Trade.Source = "ai_auto"
-			trades = append(trades, r.Trade)
-		}
-	}
-	if l.acct.Cash < 0 {
-		*l.acct = *backup
-		return nil, fmt.Errorf("自动成交后现金为负（%.2f），本轮已回滚", l.acct.Cash)
-	}
-	l.lastTrades = trades
-	l.matcher.UpdatePrices(l.acct, quotes)
-	if len(trades) > 0 {
-		if err := l.store.CommitTrade(l.acct, trades); err != nil {
-			*l.acct = *backup
-			return trades, fmt.Errorf("保存成交失败: %w", err)
-		}
-	} else if err := l.store.SaveAccount(l.acct); err != nil {
-		*l.acct = *backup
-		return trades, fmt.Errorf("保存账户失败: %w", err)
-	}
-	l.runShadow(passed, quotes)
-	return trades, nil
+	return l.executeViaOrders(ctx, passed, quotes)
 }
 
 func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, quotes map[string]model.Stock) ([]model.Trade, error) {
 	var trades []model.Trade
+	snaps := map[string]model.Position{}
+	for _, p := range l.acct.Positions {
+		snaps[p.Code] = p
+	}
 	flagsChanged := false
 	for i, d := range passed {
 		if d.Action != "buy" && d.Action != "sell" {
@@ -846,10 +904,10 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			reason = "AI " + map[string]string{"open": "建仓", "add": "加仓", "reduce": "减仓", "close": "清仓"}[action]
 		}
 		req := order.PlaceRequest{
-			UserID: l.uid, Actor: "ai_auto", StrategyID: l.activeStrategyID(),
+			UserID: l.uid, Actor: "ai_auto", StrategyID: l.activeStrategyID(), TraceID: d.TraceID,
 			Code: d.Code, Name: q.Name, Side: d.Action, Action: action,
 			OrderType: orderType, Shares: shares, LimitPrice: d.LimitPrice, Reason: reason,
-			IdempotencyKey: fmt.Sprintf("ai-%d-%d-%s-%d", l.uid, time.Now().UnixNano(), d.Code, i),
+			IdempotencyKey: fmt.Sprintf("ai-%s-%s-%s-%d", d.TraceID, d.Action, d.Code, i),
 			Scope:          l.EligibilityScope(),
 		}
 		o, err := l.orders.Place(ctx, req)
@@ -893,6 +951,7 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 				Code: d.Code, Name: q.Name, Side: d.Action, Shares: o.FilledShares, Price: fillPrice,
 				Amount: amount, Commission: commission, StampTax: stamp, Reason: reason,
 				Source: "ai_auto", Actor: "ai_auto", StrategyID: l.activeStrategyID(), Slippage: slippage,
+				OrderID: o.ID, TraceID: d.TraceID,
 				Time: o.UpdatedAt,
 			}
 			if tr.Time.IsZero() {
@@ -924,8 +983,101 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 	}
 	l.lastTrades = trades
 	l.matcher.UpdatePrices(l.acct, quotes)
+	l.recordJournal(trades, snaps, traceOf(passed))
 	l.runShadow(passed, quotes)
 	return trades, nil
+}
+
+// traceOf 取本批决策的链路标识（缺失时为空，写日志时跳过）。
+func traceOf(ds []model.Decision) string {
+	for _, d := range ds {
+		if d.TraceID != "" {
+			return d.TraceID
+		}
+	}
+	return ""
+}
+
+// recordJournal 把卖出成交写入交易日志（含 MFE/MAE/持有天数/退出原因），
+// 为周度复盘与策略晋级提供可统计样本。写入失败只记日志，不影响成交。
+func (l *Loop) recordJournal(trades []model.Trade, snaps map[string]model.Position, trace string) {
+	if len(trades) == 0 {
+		return
+	}
+	journal, ok := l.store.(interface {
+		AppendJournal([]model.JournalEntry) error
+	})
+	if !ok {
+		return
+	}
+	var entries []model.JournalEntry
+	for _, t := range trades {
+		if t.Side != "sell" {
+			continue
+		}
+		pos, held := snaps[t.Code]
+		entry := t.Price
+		shares := t.Shares
+		holdDays := 0
+		mfe, mae := 0.0, 0.0
+		if held {
+			entry = pos.AvgCost
+			if pos.BuyDate != "" {
+				if t0, err := time.Parse("2006-01-02", pos.BuyDate); err == nil {
+					holdDays = int(time.Since(t0).Hours() / 24)
+				}
+			}
+			if entry > 0 && pos.HighSinceBuy > 0 {
+				mfe = (pos.HighSinceBuy - entry) / entry * 100
+			}
+			if bars := l.prov.Bars(t.Code, 120); entry > 0 && len(bars) > 0 {
+				lowest := 0.0
+				for _, b := range bars {
+					if pos.BuyDate != "" && b.Date < pos.BuyDate {
+						continue
+					}
+					if lowest == 0 || (b.Low > 0 && b.Low < lowest) {
+						lowest = b.Low
+					}
+				}
+				if lowest > 0 {
+					mae = (lowest - entry) / entry * 100
+				}
+			}
+		}
+		pnl := t.RealizedPnL
+		if pnl == 0 && entry > 0 {
+			pnl = (t.Price-entry)*float64(shares) - t.Commission - t.StampTax
+		}
+		outcome := "flat"
+		if pnl > 0 {
+			outcome = "win"
+		} else if pnl < 0 {
+			outcome = "loss"
+		}
+		entries = append(entries, model.JournalEntry{
+			TraceID: trace, Date: t.Time.Format("2006-01-02"), Code: t.Code, Name: t.Name, Side: "sell",
+			StrategyID: t.StrategyID, Thesis: t.Reason, Shares: shares,
+			EntryPrice: entry, ExitPrice: t.Price, MFE: round1(mfe), MAE: round1(mae),
+			PnL: round2s(pnl), HoldDays: holdDays, ExitReason: t.Reason, Outcome: outcome,
+			CreatedAt: time.Now(),
+		})
+	}
+	if len(entries) == 0 {
+		return
+	}
+	if err := journal.AppendJournal(entries); err != nil {
+		log.Printf("[journal] 用户%d 交易日志写入失败: %v", l.uid, err)
+	}
+}
+
+func round1(v float64) float64  { return float64(int(v*10+sign(v)*0.5)) / 10 }
+func round2s(v float64) float64 { return float64(int(v*100+sign(v)*0.5)) / 100 }
+func sign(v float64) float64 {
+	if v < 0 {
+		return -1
+	}
+	return 1
 }
 
 func (l *Loop) runShadow(decisions []model.Decision, quotes map[string]model.Stock) {

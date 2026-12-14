@@ -64,6 +64,10 @@ type LLMConfig struct {
 	AllowUserOverride bool    `json:"allow_user_override"` // 允许会员接入自己的模型
 	FallbackToRules   bool    `json:"fallback_to_rules"`   // LLM 失败时降级规则引擎
 	MaxToolRounds     int     `json:"max_tool_rounds"`     // 单次决策最大工具轮次
+	BudgetSeconds     int     `json:"budget_seconds"`      // 单轮决策硬超时（秒）
+	Retry             int     `json:"retry"`               // 瞬时故障重试次数
+	CircuitBreakFails int     `json:"circuit_break_fails"` // 连续失败多少轮后熔断
+	CircuitBreakMin   int     `json:"circuit_break_min"`   // 熔断冷却分钟
 }
 
 // MarketConfig 市场状态自适应
@@ -237,7 +241,7 @@ func DefaultConfig() Config {
 			RiskPerTradePct: 0.010, ATRStopMult: 2.2, ATRTrailMult: 3.0,
 			TakeProfitR: 2.5, PartialTakePct: 0.5, TimeStopDays: 60,
 			MaxSectorWeight: 0.30, MaxSectorCount: 2, MinCandidateScore: 58,
-			FastExitSeconds: 45,
+			FastExitSeconds: 45, Strategy: "auto",
 		},
 		Market: MarketConfig{Enabled: true, IndexCode: "sh000300"},
 		Regimes: map[string]AIParams{
@@ -250,6 +254,7 @@ func DefaultConfig() Config {
 			Priority: "llm_first", EvolveTime: "15:05",
 			EvolveWindowDays: 120, EvolveValDays: 30, MinImprovePct: 0.5,
 			AllowUserOverride: true, FallbackToRules: true, MaxToolRounds: 6,
+			BudgetSeconds: 90, Retry: 1, CircuitBreakFails: 3, CircuitBreakMin: 30,
 		},
 		AutoExecute: AutoExecuteConfig{Enabled: true, Time: "14:50", IntervalMinutes: 15, TradingDaysOnly: true, MinInterval: 5},
 		Advice:      AdviceConfig{Enabled: true, IntervalMinutes: 30, TTLMinutes: 30, MaxPending: 20, PreopenEnabled: true},
@@ -343,6 +348,19 @@ func Load(path string) (Config, error) {
 	}
 	if c.AutoExecute.MinInterval <= 0 {
 		c.AutoExecute.MinInterval = d.AutoExecute.MinInterval
+	}
+	// 兼容旧配置：补齐 LLM 硬超时/重试/熔断参数，避免 0 值导致无预算调用。
+	if c.LLM.BudgetSeconds <= 0 {
+		c.LLM.BudgetSeconds = d.LLM.BudgetSeconds
+	}
+	if c.LLM.Retry < 0 {
+		c.LLM.Retry = 0
+	}
+	if c.LLM.CircuitBreakFails <= 0 {
+		c.LLM.CircuitBreakFails = d.LLM.CircuitBreakFails
+	}
+	if c.LLM.CircuitBreakMin <= 0 {
+		c.LLM.CircuitBreakMin = d.LLM.CircuitBreakMin
 	}
 	return c, nil
 }

@@ -25,6 +25,7 @@ type PlaceRequest struct {
 	UserID         int64              `json:"-"`
 	Actor          string             `json:"-"`
 	StrategyID     string             `json:"strategy_id,omitempty"`
+	TraceID        string             `json:"trace_id,omitempty"`
 	Code           string             `json:"code"`
 	Name           string             `json:"name,omitempty"`
 	Side           string             `json:"side"`       // buy / sell
@@ -315,9 +316,8 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 		status = "trigger_wait"
 	}
 	order := &model.Order{
-		UserID: req.UserID, Actor: req.Actor, StrategyID: req.StrategyID,
-		Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType,
-		TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
+		UserID: req.UserID, Actor: req.Actor, StrategyID: req.StrategyID, TraceID: req.TraceID,
+		Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType, TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
 		Shares: req.Shares, LimitPrice: req.LimitPrice, Status: status,
 		Reason: req.Reason, IdempotencyKey: req.IdempotencyKey,
 		TimeInForce: req.TimeInForce, OCOGroup: req.OCOGroup, TrailPct: req.TrailPct,

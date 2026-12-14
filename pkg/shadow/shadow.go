@@ -11,6 +11,7 @@ import (
 	"aiguling/pkg/instrument"
 	"aiguling/pkg/matching"
 	"aiguling/pkg/model"
+	"aiguling/pkg/regime"
 	"aiguling/pkg/store"
 	"aiguling/pkg/strategy"
 )
@@ -98,6 +99,27 @@ func New(db *store.DB, exec config.ExecutionConfig) *Service {
 	return &Service{db: db, matcher: matching.NewWithConfig(matching.Config{
 		SlippageBps: exec.SlippageBps, MaxParticipationPct: exec.MaxParticipationPct,
 	})}
+}
+
+// Ensure 为用户补齐全部内置策略的影子组合；已有任一组合则不再重复创建。
+// 目的：auto 策略路由必须有可比样本，否则永远退回默认策略。
+func (s *Service) Ensure(uid int64, initialCash float64) error {
+	var n int
+	if err := s.db.DB().QueryRow(`SELECT COUNT(1) FROM shadow_portfolios WHERE user_id=?`, uid).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	if initialCash < 10000 {
+		initialCash = 1000000
+	}
+	for _, p := range strategy.ListPlugins() {
+		if _, err := s.Create(uid, "基准-"+p.Name, p.ID, "sh000300", initialCash); err != nil {
+			return fmt.Errorf("初始化影子组合 %s: %w", p.ID, err)
+		}
+	}
+	return nil
 }
 
 // Create 创建影子组合。
@@ -348,15 +370,29 @@ func (s *Service) benchmarkReturn(code, since string) float64 {
 
 // RecommendStrategy 在 auto 模式下按用户影子组合的近期表现选择策略。
 func (s *Service) RecommendStrategy(uid int64, configured string) string {
+	return s.RecommendStrategyFor(uid, configured, regime.Snapshot{State: regime.Neutral})
+}
+
+// RecommendStrategyFor 在 auto 模式下做行情感知的策略选择：
+// 只在当前行情可用的策略里比较影子超额收益；没有样本时回退到路由表。
+func (s *Service) RecommendStrategyFor(uid int64, configured string, snap regime.Snapshot) string {
 	if strings.ToLower(strings.TrimSpace(configured)) != "auto" {
 		return strategy.ResolvePlugin(configured).ID()
 	}
+	fallback := strategy.Route("auto", snap)
 	list, err := s.List(uid)
 	if err != nil || len(list) == 0 {
-		return strategy.DefaultPluginID
+		return fallback
+	}
+	allowed := map[string]bool{}
+	for _, id := range strategy.PreferredPlugins(snap.State)[:3] {
+		allowed[id] = true
 	}
 	agg := map[string]strategy.StrategyStat{}
 	for _, v := range list {
+		if len(allowed) > 0 && !allowed[v.StrategyID] {
+			continue
+		}
 		st := agg[v.StrategyID]
 		st.ID = v.StrategyID
 		st.ReturnPct += v.ReturnPct
@@ -366,6 +402,9 @@ func (s *Service) RecommendStrategy(uid int64, configured string) string {
 		}
 		agg[v.StrategyID] = st
 	}
+	if len(agg) == 0 {
+		return fallback
+	}
 	stats := make([]strategy.StrategyStat, 0, len(agg))
 	for _, st := range agg {
 		if st.Samples > 0 {
@@ -374,7 +413,11 @@ func (s *Service) RecommendStrategy(uid int64, configured string) string {
 		}
 		stats = append(stats, st)
 	}
-	return strategy.SelectStrategy(stats)
+	best := strategy.SelectStrategy(stats)
+	if best == "" || !strategy.PluginExists(best) {
+		return fallback
+	}
+	return best
 }
 
 // Run 把同一策略的决策写入该用户的影子组合；每个组合每天只记录一次计划。

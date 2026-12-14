@@ -160,10 +160,10 @@ func (u *UserStore) CommitTrade(acct *model.Account, trades []model.Trade) error
 	}
 	for i := range trades {
 		res, err := tx.Exec(
-			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, source, time)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, trace_id, source, time)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			u.uid, trades[i].Code, trades[i].Name, trades[i].Side, trades[i].Shares, trades[i].Price, trades[i].Amount, trades[i].Commission, trades[i].StampTax, trades[i].Reason,
-			trades[i].DecisionID, trades[i].OrderID, trades[i].Source, trades[i].Time.Format(time.RFC3339),
+			trades[i].DecisionID, trades[i].OrderID, trades[i].TraceID, trades[i].Source, trades[i].Time.Format(time.RFC3339),
 		)
 		if err != nil {
 			return err
@@ -285,10 +285,10 @@ func (u *UserStore) AppendTrades(trades []model.Trade) error {
 	defer tx.Rollback()
 	for i := range trades {
 		res, err := tx.Exec(
-			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, source, time)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO trades (user_id, code, name, side, shares, price, amount, commission, stamp_tax, reason, decision_id, order_id, trace_id, source, time)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			u.uid, trades[i].Code, trades[i].Name, trades[i].Side, trades[i].Shares, trades[i].Price, trades[i].Amount, trades[i].Commission, trades[i].StampTax, trades[i].Reason,
-			trades[i].DecisionID, trades[i].OrderID, trades[i].Source, trades[i].Time.Format(time.RFC3339),
+			trades[i].DecisionID, trades[i].OrderID, trades[i].TraceID, trades[i].Source, trades[i].Time.Format(time.RFC3339),
 		)
 		if err != nil {
 			return err
@@ -302,7 +302,7 @@ func (u *UserStore) AppendTrades(trades []model.Trade) error {
 func (u *UserStore) LoadTrades() ([]model.Trade, error) {
 	rows, err := u.db.db.Query(
 		`SELECT id, code, name, side, shares, price, amount, commission, stamp_tax, reason,
-		        COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(source,''), time
+		        COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(trace_id,''), COALESCE(source,''), time
 		 FROM trades WHERE user_id=? ORDER BY id ASC LIMIT 5000`, u.uid)
 	if err != nil {
 		return nil, err
@@ -313,7 +313,7 @@ func (u *UserStore) LoadTrades() ([]model.Trade, error) {
 		var t model.Trade
 		var ts string
 		if err := rows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
-			&t.Commission, &t.StampTax, &t.Reason, &t.DecisionID, &t.OrderID, &t.Source, &ts); err != nil {
+			&t.Commission, &t.StampTax, &t.Reason, &t.DecisionID, &t.OrderID, &t.TraceID, &t.Source, &ts); err != nil {
 			return nil, err
 		}
 		t.Time = mustParseTime(ts)
@@ -476,8 +476,8 @@ func (u *UserStore) AppendDecisions(list []model.DecisionLog) error {
 	for i := range list {
 		sig, _ := json.Marshal(list[i].Signals)
 		res, err := tx.Exec(
-			`INSERT INTO decision_logs (user_id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.uid, list[i].Date, list[i].Code, list[i].Name, list[i].Action, list[i].Shares, list[i].Price, list[i].Score, string(sig), list[i].Reason, list[i].LLMComment, boolInt(list[i].PlayerOverride), boolInt(list[i].Executed), list[i].Mode, list[i].AdviceID, list[i].RunID, list[i].Status, list[i].RiskJSON, list[i].CreatedAt.Format(time.RFC3339))
+			`INSERT INTO decision_logs (user_id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, trace_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.uid, list[i].Date, list[i].Code, list[i].Name, list[i].Action, list[i].Shares, list[i].Price, list[i].Score, string(sig), list[i].Reason, list[i].LLMComment, boolInt(list[i].PlayerOverride), boolInt(list[i].Executed), list[i].Mode, list[i].AdviceID, list[i].RunID, list[i].Status, list[i].RiskJSON, list[i].TraceID, list[i].CreatedAt.Format(time.RFC3339))
 		if err != nil {
 			return err
 		}
@@ -514,7 +514,7 @@ func (u *UserStore) LinkTradesToDecisions(logs []model.DecisionLog, trades []mod
 // LoadDecisions 返回最近 n 条决策记录（倒序）
 func (u *UserStore) LoadDecisions(n int) []model.DecisionLog {
 	rows, err := u.db.db.Query(
-		`SELECT id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, created_at FROM decision_logs WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, trace_id, created_at FROM decision_logs WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("decisions query: %v", err)
 		return []model.DecisionLog{}
@@ -525,7 +525,7 @@ func (u *UserStore) LoadDecisions(n int) []model.DecisionLog {
 		var d model.DecisionLog
 		var sig, ts string
 		var ov, ex int
-		if err := rows.Scan(&d.ID, &d.Date, &d.Code, &d.Name, &d.Action, &d.Shares, &d.Price, &d.Score, &sig, &d.Reason, &d.LLMComment, &ov, &ex, &d.Mode, &d.AdviceID, &d.RunID, &d.Status, &d.RiskJSON, &ts); err != nil {
+		if err := rows.Scan(&d.ID, &d.Date, &d.Code, &d.Name, &d.Action, &d.Shares, &d.Price, &d.Score, &sig, &d.Reason, &d.LLMComment, &ov, &ex, &d.Mode, &d.AdviceID, &d.RunID, &d.Status, &d.RiskJSON, &d.TraceID, &ts); err != nil {
 			continue
 		}
 		_ = json.Unmarshal([]byte(sig), &d.Signals)

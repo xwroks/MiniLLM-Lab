@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "22"
+const schemaVersion = "23"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -817,6 +817,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v6.5 order enhance: %w", err)
 	}
+	if err := d.migrateV70Trace(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.0 trace: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
 }
@@ -1072,7 +1076,76 @@ func (d *DB) migrateV65OrderEnhance() error {
 	return nil
 }
 
-// migrateV4 给已有 v3 库补 AI 建议/决策流水字段，并初始化自动运行状态。
+// migrateV70Trace 建立 v7.0 的执行证据链与治理表：
+// trace_id 贯穿决策/订单/成交；trade_journal 固化交易逻辑；risk_profiles 支持参数版本化。
+func (d *DB) migrateV70Trace() error {
+	cols := []struct{ table, name, ddl string }{
+		{"orders", "trace_id", "ALTER TABLE orders ADD COLUMN trace_id TEXT NOT NULL DEFAULT ''"},
+		{"trades", "trace_id", "ALTER TABLE trades ADD COLUMN trace_id TEXT NOT NULL DEFAULT ''"},
+		{"decision_logs", "trace_id", "ALTER TABLE decision_logs ADD COLUMN trace_id TEXT NOT NULL DEFAULT ''"},
+		{"auto_runs", "heartbeat_at", "ALTER TABLE auto_runs ADD COLUMN heartbeat_at TEXT NOT NULL DEFAULT ''"},
+		{"auto_runs", "lease_owner", "ALTER TABLE auto_runs ADD COLUMN lease_owner TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn(c.table, c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add %s.%s: %w", c.table, c.name, err)
+		}
+	}
+	if _, err := d.db.Exec(`CREATE TABLE IF NOT EXISTS trade_journal (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id INTEGER NOT NULL,
+		trace_id TEXT NOT NULL DEFAULT '',
+		date TEXT NOT NULL,
+		code TEXT NOT NULL,
+		name TEXT NOT NULL DEFAULT '',
+		side TEXT NOT NULL DEFAULT '',
+		strategy_id TEXT NOT NULL DEFAULT '',
+		thesis TEXT NOT NULL DEFAULT '',
+		shares INTEGER NOT NULL DEFAULT 0,
+		entry_price REAL NOT NULL DEFAULT 0,
+		exit_price REAL NOT NULL DEFAULT 0,
+		mfe REAL NOT NULL DEFAULT 0,
+		mae REAL NOT NULL DEFAULT 0,
+		pnl REAL NOT NULL DEFAULT 0,
+		hold_days INTEGER NOT NULL DEFAULT 0,
+		exit_reason TEXT NOT NULL DEFAULT '',
+		outcome TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL
+	)`); err != nil {
+		return fmt.Errorf("create trade_journal: %w", err)
+	}
+	if _, err := d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_journal_user ON trade_journal(user_id, id DESC)`); err != nil {
+		return err
+	}
+	if _, err := d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_journal_trace ON trade_journal(trace_id)`); err != nil {
+		return err
+	}
+	if _, err := d.db.Exec(`CREATE TABLE IF NOT EXISTS risk_profiles (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		version TEXT NOT NULL UNIQUE,
+		name TEXT NOT NULL DEFAULT '',
+		params_json TEXT NOT NULL DEFAULT '{}',
+		active INTEGER NOT NULL DEFAULT 0,
+		note TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL
+	)`); err != nil {
+		return fmt.Errorf("create risk_profiles: %w", err)
+	}
+	// 同一用户同一时刻只允许一条 running 记录：把进程内锁升级为数据库级唯一约束。
+	if _, err := d.db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_auto_runs_active ON auto_runs(user_id) WHERE status='running'`); err != nil {
+		return fmt.Errorf("create auto_runs active index: %w", err)
+	}
+	return nil
+}
+
+
 // 所有加列操作幂等，重复启动不会报错。
 func (d *DB) migrateV4() error {
 	cols := []struct {
@@ -1689,7 +1762,7 @@ func (d *DB) RecentTrades(uid int64, limit int) []model.Trade {
 		limit = 20
 	}
 	rows, err := d.db.Query(`SELECT code,name,side,shares,price,amount,commission,stamp_tax,COALESCE(transfer_fee,0),
-		COALESCE(cost_basis,0),COALESCE(realized_pnl,0),reason,time
+		COALESCE(cost_basis,0),COALESCE(realized_pnl,0),COALESCE(trace_id,''),reason,time
 		FROM trades WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
 	if err != nil {
 		return []model.Trade{}
@@ -1700,7 +1773,7 @@ func (d *DB) RecentTrades(uid int64, limit int) []model.Trade {
 		var t model.Trade
 		var ts string
 		if err := rows.Scan(&t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
-			&t.Commission, &t.StampTax, &t.TransferFee, &t.CostBasis, &t.RealizedPnL, &t.Reason, &ts); err != nil {
+			&t.Commission, &t.StampTax, &t.TransferFee, &t.CostBasis, &t.RealizedPnL, &t.TraceID, &t.Reason, &ts); err != nil {
 			continue
 		}
 		t.Time = mustParseTime(ts)

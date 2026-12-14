@@ -29,11 +29,11 @@ func (u *UserStore) CreateOrder(o *model.Order) (*model.Order, error) {
 	res, err := u.db.db.Exec(`
 		INSERT INTO orders
 			(user_id, actor, strategy_id, code, name, side, action, order_type, trigger_type, trigger_price, parent_order_id,
-			 shares, limit_price, status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json,
+			 shares, limit_price, status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, trace_id, reason, risk_json,
 			 time_in_force, expire_date, oco_group, trail_pct, extreme_price, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		u.uid, o.Actor, o.StrategyID, o.Code, o.Name, o.Side, o.Action, o.OrderType, o.TriggerType, o.TriggerPrice, o.ParentOrderID,
-		o.Shares, o.LimitPrice, o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.Reason, o.RiskJSON,
+		o.Shares, o.LimitPrice, o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.TraceID, o.Reason, o.RiskJSON,
 		o.TimeInForce, o.ExpireDate, o.OCOGroup, o.TrailPct, o.ExtremePrice,
 		o.CreatedAt.Format(time.RFC3339), o.UpdatedAt.Format(time.RFC3339))
 	if err != nil {
@@ -66,7 +66,7 @@ func (u *UserStore) LoadOrder(id int64) (*model.Order, error) {
 func (u *UserStore) TradesByOrderID(orderID int64) ([]model.Trade, error) {
 	rows, err := u.db.db.Query(`SELECT id, code, name, side, shares, price, amount, commission, stamp_tax,
 		COALESCE(transfer_fee,0), COALESCE(cost_basis,0), COALESCE(realized_pnl,0),
-		reason, COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(source,''),
+		reason, COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(trace_id,''), COALESCE(source,''),
 		COALESCE(actor,''), COALESCE(strategy_id,''), time
 		FROM trades WHERE user_id=? AND order_id=? ORDER BY id ASC`, u.uid, orderID)
 	if err != nil {
@@ -79,7 +79,7 @@ func (u *UserStore) TradesByOrderID(orderID int64) ([]model.Trade, error) {
 		var ts string
 		if err := rows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
 			&t.Commission, &t.StampTax, &t.TransferFee, &t.CostBasis, &t.RealizedPnL,
-			&t.Reason, &t.DecisionID, &t.OrderID, &t.Source,
+			&t.Reason, &t.DecisionID, &t.OrderID, &t.TraceID, &t.Source,
 			&t.Actor, &t.StrategyID, &ts); err != nil {
 			return nil, err
 		}
@@ -260,6 +260,7 @@ func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fil
 		return err
 	}
 	trade.OrderID = order.ID
+	trade.TraceID = order.TraceID
 	if trade.Side == "sell" {
 		cost, err := consumeLotsTx(tx, u.uid, trade.Code, trade.Shares)
 		if err != nil {
@@ -269,11 +270,11 @@ func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fil
 		trade.RealizedPnL = trade.Amount - trade.Commission - trade.StampTax - trade.TransferFee - cost
 	}
 	res, err := tx.Exec(`INSERT INTO trades
-		(user_id, code, name, side, shares, price, amount, commission, stamp_tax, transfer_fee, cost_basis, realized_pnl, reason, decision_id, order_id, source, actor, strategy_id, fees_json, slippage, time)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		(user_id, code, name, side, shares, price, amount, commission, stamp_tax, transfer_fee, cost_basis, realized_pnl, reason, decision_id, order_id, trace_id, source, actor, strategy_id, fees_json, slippage, time)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		u.uid, trade.Code, trade.Name, trade.Side, trade.Shares, trade.Price, trade.Amount, trade.Commission, trade.StampTax,
 		trade.TransferFee, trade.CostBasis, trade.RealizedPnL,
-		trade.Reason, trade.DecisionID, trade.OrderID, trade.Source, trade.Actor, trade.StrategyID, trade.FeesJSON, trade.Slippage,
+		trade.Reason, trade.DecisionID, trade.OrderID, trade.TraceID, trade.Source, trade.Actor, trade.StrategyID, trade.FeesJSON, trade.Slippage,
 		trade.Time.Format(time.RFC3339))
 	if err != nil {
 		return err
@@ -387,7 +388,7 @@ func (u *UserStore) appendOrderEvent(id int64, from, to, detail string) error {
 
 const orderSelect = `SELECT id, user_id, actor, strategy_id, code, name, side, action, order_type,
 	trigger_type, trigger_price, parent_order_id, shares, limit_price,
-	status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, reason, risk_json,
+	status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, trace_id, reason, risk_json,
 	time_in_force, expire_date, oco_group, trail_pct, extreme_price, created_at, updated_at
 	FROM orders`
 
@@ -397,7 +398,7 @@ func scanOrder(row rowScanner) (*model.Order, error) {
 	if err := row.Scan(&o.ID, &o.UserID, &o.Actor, &o.StrategyID, &o.Code, &o.Name, &o.Side, &o.Action, &o.OrderType,
 		&o.TriggerType, &o.TriggerPrice, &o.ParentOrderID, &o.Shares, &o.LimitPrice,
 		&o.Status, &o.FilledShares, &o.AvgFillPrice, &o.FrozenCash, &o.FrozenShares,
-		&o.IdempotencyKey, &o.Reason, &o.RiskJSON,
+		&o.IdempotencyKey, &o.TraceID, &o.Reason, &o.RiskJSON,
 		&o.TimeInForce, &o.ExpireDate, &o.OCOGroup, &o.TrailPct, &o.ExtremePrice, &created, &updated); err != nil {
 		return nil, err
 	}

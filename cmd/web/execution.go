@@ -41,8 +41,12 @@ func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src Execu
 	if err != nil {
 		return nil, err
 	}
+	trace := sc.L.TraceID()
 	logs := make([]model.DecisionLog, 0, len(decisions))
 	for _, d := range decisions {
+		if d.TraceID == "" {
+			d.TraceID = trace
+		}
 		executed := false
 		wantSide := d.Action
 		if d.Action == "add" {
@@ -65,7 +69,7 @@ func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src Execu
 			Shares: d.Shares, Price: d.Price, Score: d.Score, Signals: d.Signals,
 			Reason: d.Reason, LLMComment: d.LLMReason, Executed: executed,
 			Mode: src.Mode, AdviceID: src.AdviceID, RunID: src.RunID, Status: status,
-			CreatedAt: time.Now(),
+			TraceID: d.TraceID, CreatedAt: time.Now(),
 		})
 	}
 	if err := sc.Store.AppendDecisions(logs); err != nil {
@@ -78,7 +82,7 @@ func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src Execu
 	}
 	_ = sc.Store.AppendAudit(&model.AuditLog{
 		User: sc.Username, Action: "执行决策",
-		Detail:    fmt.Sprintf("来源=%s 数量=%d 成交=%d", src.Trigger, len(decisions), len(trades)),
+		Detail:    fmt.Sprintf("来源=%s 链路=%s 数量=%d 成交=%d", src.Trigger, trace, len(decisions), len(trades)),
 		CreatedAt: time.Now(),
 	})
 	return trades, nil

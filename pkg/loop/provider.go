@@ -10,10 +10,11 @@ import (
 	"aiguling/pkg/config"
 	"aiguling/pkg/eligibility"
 	"aiguling/pkg/gateway"
-	"aiguling/pkg/market"
 	"aiguling/pkg/model"
+	"aiguling/pkg/regime"
 	"aiguling/pkg/news"
 	"aiguling/pkg/sector"
+	"aiguling/pkg/strategy"
 	"aiguling/pkg/webinfo"
 )
 
@@ -197,12 +198,13 @@ func (p *provider) detectMarket() {
 	if !p.cfg.Market.Enabled {
 		return
 	}
-	ms, price, err := market.Detect(p.gw, p.cfg.Market.IndexCode)
-	if err != nil {
-		return
+	quotes, _ := p.gw.GetQuotes(p.cfg.EffectivePool())
+	indexBars := p.Bars(p.cfg.Market.IndexCode, 120)
+	snap := regime.Detect(indexBars, strategy.Breadth(quotes))
+	p.state = snap.Legacy()
+	if len(indexBars) > 0 {
+		p.index = indexBars[len(indexBars)-1].Close
 	}
-	p.state = string(ms)
-	p.index = price
 }
 
 // TopMovers 供 UI 使用：按涨跌幅排序

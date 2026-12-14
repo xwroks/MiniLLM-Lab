@@ -754,6 +754,11 @@ func (a *app) fastExitTick(ctx context.Context) {
 			}
 			if len(trades) > 0 {
 				log.Printf("[快速退出] 用户%d 成交%d笔", l.UID(), len(trades))
+				_ = a.db.User(l.UID()).AppendAudit(&model.AuditLog{
+					User: usernameForUID(a.db, l.UID()), Action: "AI快速退出",
+					Detail: fmt.Sprintf("链路=%s 成交=%d", l.TraceID(), len(trades)),
+					CreatedAt: time.Now(),
+				})
 			}
 		}(l)
 	}
@@ -796,7 +801,7 @@ func (a *app) autoTick(ctx context.Context) {
 		a.metaMu.Lock()
 		a.lastAuto[uid] = now
 		a.metaMu.Unlock()
-		go a.autoExecuteUser(ctx, l)
+		go a.autoExecuteUser(ctx, l, "schedule")
 	}
 }
 
@@ -949,7 +954,10 @@ func (a *app) resolveEligibilityFor(l *loop.Loop) *eligibility.Scope {
 }
 
 // autoExecuteUser 单用户自动决策闭环：授权校验 → 运行锁 → 决策 → 授权过滤 → 统一执行 → 审计。
-func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop) {
+func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string) {
+	if trigger == "" {
+		trigger = "schedule"
+	}
 	defer func() {
 		if rec := recover(); rec != nil {
 			log.Printf("[自动执行] 用户%d panic 已恢复: %v", l.UID(), rec)
@@ -972,6 +980,11 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop) {
 	}
 	quotes, _ := a.cache.GetQuotes(a.effectivePool())
 	equity := autopilot.Equity(acct, quotes)
+	if a.shadow != nil {
+		if err := a.shadow.Ensure(l.UID(), equity); err != nil {
+			log.Printf("[自动执行] 用户%d 初始化影子组合失败: %v", l.UID(), err)
+		}
+	}
 	today := time.Now().In(chinaTZ).Format("2006-01-02")
 	rt, err := a.autopilot.UpdateRuntime(l.UID(), func(r *model.AutoRuntime) {
 		if r.Day != today {
@@ -1012,7 +1025,7 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop) {
 		prior = plan.Decisions
 		planID = plan.ID
 	}
-	lease, err := a.autopilot.BeginRun(l.UID(), "schedule", planID, a.tradingOpen())
+	lease, err := a.autopilot.BeginRun(l.UID(), trigger, planID, a.tradingOpen())
 	if err != nil {
 		log.Printf("[自动执行] 用户%d 获取运行锁失败: %v", l.UID(), err)
 		return
@@ -1318,7 +1331,7 @@ func (a *app) handleRunAuto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	beforeTrades, _ := a.db.User(a.uid).LoadTrades()
-	a.autoExecuteUser(r.Context(), a.l)
+	a.autoExecuteUser(r.Context(), a.l, "manual")
 	afterTrades, _ := a.db.User(a.uid).LoadTrades()
 	writeJSON(w, map[string]any{"ok": true, "trades": len(afterTrades) - len(beforeTrades), "summary": "已按最新行情执行一轮 AI 自主决策"})
 }

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"aiguling/pkg/model"
+	"aiguling/pkg/regime"
 )
 
 // Regime 市场状态。
@@ -22,54 +23,73 @@ const (
 	RegimeBear    Regime = "bear"
 )
 
+// 策略族：同一套引擎，不同的选股门槛、评分权重与退出节奏。
+const (
+	KindTrend     = "trend"
+	KindBreakout  = "breakout"
+	KindReversion = "reversion"
+	KindDividend  = "dividend"
+	KindEvent     = "event"
+)
+
 // Config 策略参数；零值由 DefaultConfig 补齐。
 type Config struct {
-	MaxPositions    int
-	MaxSingleWeight float64
-	MaxSectorWeight float64
-	MaxSectorCount  int
-	MinCashPct      float64
-	RiskPerTradePct float64
-	ATRStopMult     float64
-	ATRTrailMult    float64
-	TakeProfitR     float64
-	PartialTakePct  float64
-	TimeStopDays    int
-	FastExitSeconds int
-	MinScore        float64
-	MinAmount       float64
-	MinPrice        float64
-	MaxATRPct       float64
-	MaxRet20        float64
+	Kind             string
+	MaxPositions     int
+	MaxSingleWeight  float64
+	MaxSectorWeight  float64
+	MaxSectorCount   int
+	MinCashPct       float64
+	RiskPerTradePct  float64
+	MaxPortfolioHeat float64
+	ATRStopMult      float64
+	ATRTrailMult     float64
+	TakeProfitR      float64
+	PartialTakePct   float64
+	TimeStopDays     int
+	FastExitSeconds  int
+	MinScore         float64
+	MinAmount        float64
+	MinPrice         float64
+	MaxATRPct        float64
+	MaxRet20         float64
 }
 
 // DefaultConfig 返回保守可执行的默认参数。
 func DefaultConfig() Config {
 	return Config{
-		MaxPositions:    10,
-		MaxSingleWeight: 0.20,
-		MaxSectorWeight: 0.30,
-		MaxSectorCount:  2,
-		MinCashPct:      0.05,
-		RiskPerTradePct: 0.010,
-		ATRStopMult:     2.2,
-		ATRTrailMult:    3.0,
-		TakeProfitR:     2.5,
-		PartialTakePct:  0.5,
-		TimeStopDays:    60,
-		FastExitSeconds: 45,
-		MinScore:        58,
-		MinAmount:       5e7,
-		MinPrice:        2,
-		MaxATRPct:       0.08,
-		MaxRet20:        0.40,
+		Kind:             KindTrend,
+		MaxPositions:     10,
+		MaxSingleWeight:  0.20,
+		MaxSectorWeight:  0.30,
+		MaxSectorCount:   2,
+		MinCashPct:       0.05,
+		RiskPerTradePct:  0.010,
+		MaxPortfolioHeat: 0.06,
+		ATRStopMult:      2.2,
+		ATRTrailMult:     3.0,
+		TakeProfitR:      2.5,
+		PartialTakePct:   0.5,
+		TimeStopDays:     60,
+		FastExitSeconds:  45,
+		MinScore:         58,
+		MinAmount:        5e7,
+		MinPrice:         2,
+		MaxATRPct:        0.08,
+		MaxRet20:         0.40,
 	}
 }
 
 func (c Config) normalized() Config {
 	d := DefaultConfig()
+	if strings.TrimSpace(c.Kind) == "" {
+		c.Kind = d.Kind
+	}
 	if c.MaxPositions <= 0 {
 		c.MaxPositions = d.MaxPositions
+	}
+	if c.MaxPortfolioHeat <= 0 || c.MaxPortfolioHeat > 0.5 {
+		c.MaxPortfolioHeat = d.MaxPortfolioHeat
 	}
 	if c.MaxSingleWeight <= 0 || c.MaxSingleWeight > 1 {
 		c.MaxSingleWeight = d.MaxSingleWeight
@@ -171,15 +191,19 @@ type Candidate struct {
 
 // Plan 是一次完整策略计划。
 type Plan struct {
-	Regime     Regime
-	Exposure   float64
-	Equity     float64
-	Invested   float64
-	Candidates []Candidate
-	Holdings   []Holding
-	Actions    []Action
-	Notes      []string
-	Params     Config
+	Regime           Regime
+	TraceID          string
+	RegimeLabel      string
+	RegimeConfidence float64
+	Drivers          []string
+	Exposure         float64
+	Equity           float64
+	Invested         float64
+	Candidates       []Candidate
+	Holdings         []Holding
+	Actions          []Action
+	Notes            []string
+	Params           Config
 }
 
 // Metrics 是单只股票的日线指标。
@@ -237,7 +261,8 @@ func StopDistancePercent(bars []model.Bar, cfg Config) float64 {
 	return pct
 }
 
-func Compute(bars []model.Bar) Metrics {	m := Metrics{Bars: len(bars)}
+func Compute(bars []model.Bar) Metrics {
+	m := Metrics{Bars: len(bars)}
 	if len(bars) == 0 {
 		return m
 	}
@@ -291,23 +316,9 @@ func Compute(bars []model.Bar) Metrics {	m := Metrics{Bars: len(bars)}
 	return m
 }
 
-// DetectRegime 用指数日线与候选池上涨家数占比判断市场状态。
+// DetectRegime 保留旧签名，内部委托 pkg/regime 的唯一实现。
 func DetectRegime(indexBars []model.Bar, breadth float64) Regime {
-	if len(indexBars) < 60 {
-		return RegimeNeutral
-	}
-	m := Compute(indexBars)
-	if m.MA20 <= 0 || m.MA60 <= 0 {
-		return RegimeNeutral
-	}
-	switch {
-	case m.Price > m.MA20 && m.MA20 > m.MA60 && m.Slope20 > 0 && breadth >= 0.45:
-		return RegimeBull
-	case m.Price < m.MA20 && m.MA20 < m.MA60 && m.Slope20 < 0 && breadth < 0.55:
-		return RegimeBear
-	default:
-		return RegimeNeutral
-	}
+	return Regime(regime.Detect(indexBars, breadth).State)
 }
 
 func (r Regime) exposureCap() float64 {
@@ -332,6 +343,36 @@ func (r Regime) riskFactor() float64 {
 	}
 }
 
+// PreferredPlugins 返回某行情下优先尝试的策略；顺序即回退顺序。
+func PreferredPlugins(s regime.State) []string {
+	switch s {
+	case regime.Bull:
+		return []string{"breakout_v1", "trend_v1", "event_v1", "dividend_v1", "defensive_v1"}
+	case regime.Bear:
+		return []string{"defensive_v1", "dividend_v1", "trend_v1", "reversion_v1", "breakout_v1"}
+	default:
+		return []string{"reversion_v1", "trend_v1", "dividend_v1", "breakout_v1", "defensive_v1"}
+	}
+}
+
+// Route 选择实际执行的策略：显式配置优先；auto 时按行情与置信度路由。
+func Route(configured string, snap regime.Snapshot) string {
+	id := strings.ToLower(strings.TrimSpace(configured))
+	if id != "" && id != "auto" && id != "custom" {
+		return ResolvePlugin(id).ID()
+	}
+	list := PreferredPlugins(snap.State)
+	// 低置信度时退到防守/红利，避免在摇摆市里追趋势。
+	if snap.Confidence < 0.5 {
+		for _, candidate := range []string{"defensive_v1", "dividend_v1"} {
+			if PluginExists(candidate) {
+				return candidate
+			}
+		}
+	}
+	return ResolvePlugin(list[0]).ID()
+}
+
 // Analyze 生成组合计划。bars 必须包含持仓、候选池与指数。
 func Analyze(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config) *Plan {
 	return AnalyzeAt(acct, quotes, bars, indexBars, sectors, cfg, time.Now())
@@ -353,8 +394,12 @@ func AnalyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		}
 	}
 
-	p.Regime = DetectRegime(indexBars, breadth(quotes))
-	p.Exposure = p.Regime.exposureCap() // 总仓位上限（占总资产）
+	snap := regime.Detect(indexBars, breadth(quotes))
+	p.Regime = Regime(snap.State)
+	p.RegimeLabel = snap.Label
+	p.RegimeConfidence = snap.Confidence
+	p.Drivers = append([]string(nil), snap.Drivers...)
+	p.Exposure = snap.ExposureCap() // 总仓位上限（占总资产）
 
 	sectorOf := func(code string) string {
 		if sectors != nil {
@@ -435,6 +480,8 @@ func AnalyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		}
 	}
 	simPositions := len(remaining)
+	// 组合在险：所有持仓的 ATR 止损距离之和；新开仓必须留出风险预算。
+	simHeat := portfolioHeat(remaining, quotes, bars, cfg)
 	riskPct := cfg.RiskPerTradePct * p.Regime.riskFactor()
 
 	for i := range ranked {
@@ -464,6 +511,23 @@ func AnalyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		if shares <= 0 {
 			continue
 		}
+		stopDist := cfg.ATRStopMult * c.ATR
+		if stopDist < c.Price*0.025 {
+			stopDist = c.Price * 0.025
+		}
+		// 组合风险预算：不为单票突破总在险上限，必要时缩量而不是整笔丢弃。
+		if p.Equity > 0 {
+			allowed := p.Equity*cfg.MaxPortfolioHeat - simHeat
+			if allowed <= 0 {
+				continue
+			}
+			if riskAmt := float64(shares) * stopDist; riskAmt > allowed {
+				shares = int(allowed/stopDist/100) * 100
+				if shares <= 0 {
+					continue
+				}
+			}
+		}
 		value := float64(shares) * c.Price
 		if value > room {
 			shares = int(room/c.Price/100) * 100
@@ -489,6 +553,7 @@ func AnalyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 			Reason: fmt.Sprintf("量化入选：%s，评分%.0f，%s", c.Setup, c.Score, c.Reason),
 			Kind:   "entry", Stop: c.Stop, Target: c.Target, Score: c.Score, Sector: c.Sector,
 		})
+		simHeat += float64(shares) * stopDist
 		simCash -= value
 		simInvested += value
 		simPositions++
@@ -611,25 +676,19 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		if m.Bars < 60 || m.MA20 <= 0 || m.MA60 <= 0 {
 			continue
 		}
-		if q.Price < cfg.MinPrice || m.ATRPct < 0.01 || m.ATRPct > cfg.MaxATRPct {
+		if q.Price < cfg.MinPrice || m.ATRPct < 0.008 || m.ATRPct > cfg.MaxATRPct*1.15 {
 			continue
 		}
 		if q.Amount > 0 && q.Amount < cfg.MinAmount {
 			continue
 		}
 		if q.LimitUp > 0 && q.Price >= q.LimitUp-0.001 {
+			continue // 涨停不追
+		}
+		if !kindEligible(cfg.Kind, m, q, cfg) {
 			continue
 		}
-		if m.Price < m.MA20 || m.MA20 < m.MA60 || m.Slope20 <= 0 {
-			continue
-		}
-		if m.Ret20 > cfg.MaxRet20 || m.RSI > 88 {
-			continue
-		}
-		if m.Price > m.MA10+2.5*m.ATR {
-			continue // 过度偏离短期均线，不追高
-		}
-		score, setup, reason := scoreCandidate(m, q, idxRet20)
+		score, setup, reason := scoreByKind(cfg.Kind, m, q, idxRet20)
 		c := Candidate{
 			Code: code, Name: q.Name, Sector: sectorOf(code), Price: q.Price,
 			Score: round2(score), ATR: round2(m.ATR), Setup: setup, Reason: reason,
@@ -650,7 +709,57 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 	return out
 }
 
-func scoreCandidate(m Metrics, q model.Stock, idxRet20 float64) (float64, string, string) {
+// kindEligible 按策略族执行硬过滤：同一套数据，不同族看不同的“入场前提”。
+func kindEligible(kind string, m Metrics, q model.Stock, cfg Config) bool {
+	switch kind {
+	case KindBreakout:
+		if m.High20 <= 0 || m.Price < m.High20*0.99 || m.VolRatio < 1.2 {
+			return false
+		}
+		if m.MA20 <= m.MA60 || m.Ret20 > cfg.MaxRet20*1.3 || m.RSI > 90 {
+			return false
+		}
+		return true
+	case KindReversion:
+		if m.Price >= m.MA20 || m.Price < m.MA60*0.96 {
+			return false
+		}
+		if m.RSI > 45 || m.RSI < 20 || m.Ret5 > -0.01 || m.Ret20 < -0.28 {
+			return false
+		}
+		return true
+	case KindDividend:
+		if m.ATRPct > 0.038 || m.MA60 <= 0 || m.Price < m.MA60*0.93 {
+			return false
+		}
+		if math.Abs(m.Ret20) > 0.18 || m.RSI > 82 {
+			return false
+		}
+		return true
+	case KindEvent:
+		if m.VolRatio < 1.6 || m.Ret5 < 0.015 || m.Price < m.MA20*0.98 {
+			return false
+		}
+		if m.RSI > 85 || m.Ret20 > cfg.MaxRet20*1.5 {
+			return false
+		}
+		return true
+	default: // trend
+		if m.Price < m.MA20 || m.MA20 < m.MA60 || m.Slope20 <= 0 {
+			return false
+		}
+		if m.Ret20 > cfg.MaxRet20 || m.RSI > 88 {
+			return false
+		}
+		if m.Price > m.MA10+2.5*m.ATR {
+			return false // 过度偏离短期均线，不追高
+		}
+		return true
+	}
+}
+
+// scoreByKind 按策略族给出评分与可解释标签。
+func scoreByKind(kind string, m Metrics, q model.Stock, idxRet20 float64) (float64, string, string) {
 	trendRaw := 0.0
 	if m.Price > m.MA20 {
 		trendRaw += 10
@@ -669,29 +778,83 @@ func scoreCandidate(m Metrics, q model.Stock, idxRet20 float64) (float64, string
 	if q.Amount > 0 {
 		liq = clamp(35+18*math.Log10(q.Amount/5e7), 0, 100)
 	}
-	setup := "趋势跟随"
-	setupScore := 55.0
-	if m.High20 > 0 && m.Price >= m.High20*0.99 && m.VolRatio >= 1.2 {
-		setup = "放量突破"
-		setupScore = 95
-	} else if m.MA20 > 0 && math.Abs(m.Price-m.MA20) <= 0.9*m.ATR && m.RSI >= 40 && m.RSI <= 68 {
-		setup = "均线回踩"
-		setupScore = 85
-	}
-	penalty := 0.0
-	if m.ATRPct > 0.055 {
-		penalty += (m.ATRPct - 0.055) * 400
-	}
-	if m.RSI > 78 {
-		penalty += 8
-	}
-	if m.Ret5 > 0.12 {
-		penalty += 8
-	}
-	score := trend*0.30 + mom*0.20 + rs*0.15 + vol*0.08 + liq*0.07 + setupScore*0.20 - penalty
-	score = clamp(score, 0, 100)
 	reason := fmt.Sprintf("20日%+.1f%% 量比%.2f RSI%.0f 波动%.1f%%", m.Ret20*100, m.VolRatio, m.RSI, m.ATRPct*100)
-	return score, setup, reason
+
+	switch kind {
+	case KindBreakout:
+		setupScore := 70.0
+		if m.VolRatio >= 1.8 {
+			setupScore = 96
+		}
+		score := trend*0.24 + mom*0.20 + rs*0.12 + vol*0.14 + liq*0.08 + setupScore*0.22
+		return clamp(score-2, 0, 100), "放量突破", reason
+	case KindReversion:
+		// 超跌越深、越靠近长期均线，均值回归空间越大；但保留下跌趋势惩罚。
+		oversold := clamp((50-m.RSI)*2.2, 0, 100)
+		room := 0.0
+		if m.MA20 > 0 && m.Price > 0 {
+			room = clamp((m.MA20-m.Price)/m.ATR*25, 0, 100)
+		}
+		stab := 55.0
+		if m.VolRatio < 0.85 {
+			stab = 75 // 缩量下跌，抛压衰减
+		}
+		penalty := 0.0
+		if m.Ret20 < -0.18 {
+			penalty = 12
+		}
+		score := 35*0.12 + oversold*0.34 + room*0.22 + stab*0.22 + 60*0.10 - penalty
+		return clamp(score, 0, 100), "超跌反转", reason
+	case KindDividend:
+		lowVol := clamp((0.045-m.ATRPct)/0.03*100, 0, 100)
+		stable := clamp(100-math.Abs(m.Ret20)*450, 0, 100)
+		score := trend*0.26 + lowVol*0.34 + stable*0.20 + liq*0.14 + rs*0.06
+		return clamp(score, 0, 100), "低波红利", reason
+	case KindEvent:
+		pulse := clamp(vol*0.6+mom*0.4, 0, 100)
+		score := trend*0.16 + pulse*0.40 + rs*0.14 + liq*0.10 + 70*0.20
+		return clamp(score, 0, 100), "量价异动", reason
+	default:
+		setup := "趋势跟随"
+		setupScore := 55.0
+		if m.High20 > 0 && m.Price >= m.High20*0.99 && m.VolRatio >= 1.2 {
+			setup = "放量突破"
+			setupScore = 95
+		} else if m.MA20 > 0 && math.Abs(m.Price-m.MA20) <= 0.9*m.ATR && m.RSI >= 40 && m.RSI <= 68 {
+			setup = "均线回踩"
+			setupScore = 85
+		}
+		penalty := 0.0
+		if m.ATRPct > 0.055 {
+			penalty += (m.ATRPct - 0.055) * 400
+		}
+		if m.RSI > 78 {
+			penalty += 8
+		}
+		if m.Ret5 > 0.12 {
+			penalty += 8
+		}
+		score := trend*0.30 + mom*0.20 + rs*0.15 + vol*0.08 + liq*0.07 + setupScore*0.20 - penalty
+		return clamp(score, 0, 100), setup, reason
+	}
+}
+
+// portfolioHeat 用持仓的 ATR 止损距离计算组合在险（占权益比例）。
+func portfolioHeat(positions []model.Position, quotes map[string]model.Stock, bars map[string][]model.Bar, cfg Config) float64 {
+	heat := 0.0
+	for _, pos := range positions {
+		q, ok := quotes[pos.Code]
+		if !ok || q.Price <= 0 {
+			continue
+		}
+		m := Compute(bars[pos.Code])
+		stopDist := cfg.ATRStopMult * m.ATR
+		if stopDist < q.Price*0.025 {
+			stopDist = q.Price * 0.025
+		}
+		heat += float64(pos.Shares) * stopDist
+	}
+	return heat
 }
 
 func sizePosition(q model.Stock, atr, equity, cash float64, cfg Config, riskPct float64) int {
@@ -729,6 +892,9 @@ func breadth(quotes map[string]model.Stock) float64 {
 	}
 	return float64(up) / float64(n)
 }
+
+// Breadth 导出市场宽度，供循环层与 UI 复用同一口径。
+func Breadth(quotes map[string]model.Stock) float64 { return breadth(quotes) }
 
 func equity(acct *model.Account, quotes map[string]model.Stock) float64 {
 	if acct == nil {
@@ -858,7 +1024,7 @@ func (p *Plan) Decisions() []model.Decision {
 		}
 		out = append(out, model.Decision{
 			Code: a.Code, Name: a.Name, Action: "sell", Shares: a.Shares, Price: a.Price,
-			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: 100,
+			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: 100, TraceID: p.TraceID,
 		})
 	}
 	for _, a := range p.Actions {
@@ -867,7 +1033,7 @@ func (p *Plan) Decisions() []model.Decision {
 		}
 		out = append(out, model.Decision{
 			Code: a.Code, Name: a.Name, Action: "buy", Shares: a.Shares, Price: a.Price,
-			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: a.Score,
+			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: a.Score, TraceID: p.TraceID,
 			Risk: fmt.Sprintf("止损%.2f", a.Stop), Invalidation: fmt.Sprintf("跌破%.2f", a.Stop),
 		})
 	}
