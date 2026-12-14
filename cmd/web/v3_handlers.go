@@ -33,6 +33,11 @@ func (a *app) logFailure(uid int64, source, msg string) {
 
 // saveAdvice 把 AI 建议落库（advise 模式），使用新生命周期服务。
 func (a *app) saveAdvice(decisions []model.Decision, source string) {
+	a.saveAdviceFor(a.uid, a.acct, decisions, source)
+}
+
+// saveAdviceFor 按用户落库建议，供后台建议循环复用，不依赖当前请求的用户上下文。
+func (a *app) saveAdviceFor(uid int64, acct *model.Account, decisions []model.Decision, source string) {
 	ttl := time.Duration(a.config().Advice.TTLMinutes) * time.Minute
 	if ttl <= 0 {
 		ttl = 30 * time.Minute
@@ -41,11 +46,11 @@ func (a *app) saveAdvice(decisions []model.Decision, source string) {
 	if maxPending <= 0 {
 		maxPending = 20
 	}
-	quotes, _ := a.cache.GetQuotes(a.effectivePool())
-	_, err := a.adviceSvc.SaveDecisions(a.uid, decisions, a.acct, quotes, source,
+	quotes, _ := a.mgr.Gateway().GetQuotes(a.effectivePool())
+	_, err := a.adviceSvc.SaveDecisions(uid, decisions, acct, quotes, source,
 		ttl, maxPending)
 	if err != nil {
-		a.logFailure(a.uid, "AI建议", err.Error())
+		a.logFailure(uid, "AI建议", err.Error())
 	}
 }
 
@@ -674,8 +679,9 @@ func (a *app) rankSettleLoop(ctx context.Context) {
 	}
 }
 
-// autoExecuteLoop 自动调度：每分钟检查一次，非交易时段做盘前分析，盘中按用户间隔执行。
+// autoExecuteLoop 自动调度：启动即跑首轮，之后每分钟检查一次；非交易时段做盘前分析，盘中按用户间隔执行。
 func (a *app) autoExecuteLoop(ctx context.Context) {
+	a.autoTick(ctx)
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
@@ -701,6 +707,7 @@ func (a *app) autoFastExitLoop(ctx context.Context) {
 	if iv > 300 {
 		iv = 300
 	}
+	a.fastExitTick(ctx)
 	ticker := time.NewTicker(time.Duration(iv) * time.Second)
 	defer ticker.Stop()
 	for {
@@ -711,6 +718,99 @@ func (a *app) autoFastExitLoop(ctx context.Context) {
 		}
 		a.fastExitTick(ctx)
 	}
+}
+
+// adviceLoop AI 建议后台生成：进程启动即跑首轮，之后每分钟检查，按 advice.interval_minutes 节流。
+func (a *app) adviceLoop(ctx context.Context) {
+	a.adviceTick(ctx)
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		a.adviceTick(ctx)
+	}
+}
+
+// adviceTick 为所有 advise 模式用户生成建议；盘中生成当日建议，盘前按 preopen_enabled 生成计划。
+func (a *app) adviceTick(ctx context.Context) {
+	cfg := a.config().Advice
+	if !cfg.Enabled {
+		return
+	}
+	if !a.tradingOpen() && !cfg.PreopenEnabled {
+		return
+	}
+	iv := cfg.IntervalMinutes
+	if iv <= 0 {
+		iv = 30
+	}
+	now := time.Now()
+	for _, l := range a.mgr.RunningLoops() {
+		if l.Mode() != "advise" || !a.userActive(l.UID()) {
+			continue
+		}
+		uid := l.UID()
+		a.metaMu.Lock()
+		if a.adviceBusy[uid] {
+			a.metaMu.Unlock()
+			continue
+		}
+		last := a.lastAdvice[uid]
+		if !last.IsZero() && now.Sub(last) < time.Duration(iv)*time.Minute {
+			a.metaMu.Unlock()
+			continue
+		}
+		a.lastAdvice[uid] = now
+		a.adviceBusy[uid] = true
+		a.metaMu.Unlock()
+		go a.generateAdviceFor(ctx, l)
+	}
+}
+
+// generateAdviceFor 生成单个用户的一轮建议并落库；不执行任何成交。
+func (a *app) generateAdviceFor(ctx context.Context, l *loop.Loop) {
+	uid := l.UID()
+	defer func() {
+		a.metaMu.Lock()
+		delete(a.adviceBusy, uid)
+		a.metaMu.Unlock()
+		if rec := recover(); rec != nil {
+			log.Printf("[AI建议] 用户%d panic 已恢复: %v", uid, rec)
+		}
+	}()
+	a.resolveEligibilityFor(l)
+	planMode := !a.tradingOpen()
+	prior := a.priorPlan(uid)
+	var decisions []model.Decision
+	var state string
+	var err error
+	if planMode {
+		decisions, state, err = l.PreviewPlan(ctx, prior)
+	} else {
+		decisions, state, err = l.Preview(ctx, prior)
+	}
+	if err != nil {
+		log.Printf("[AI建议] 用户%d 失败: %v", uid, err)
+		a.logFailure(uid, "AI建议", err.Error())
+		return
+	}
+	if t := l.LastTrace(); t != nil {
+		t.UserID = uid
+		a.db.AppendAITrace(t)
+	}
+	if fb := l.LastFallback(); fb != "" {
+		a.logFailure(uid, "AI建议", fb)
+	}
+	source := "intraday"
+	if planMode {
+		source = "preopen"
+	}
+	a.saveAdviceFor(uid, l.Account(), decisions, source)
+	log.Printf("[AI建议] 用户%d 来源=%s 市场=%s 生成%d条", uid, source, state, len(decisions))
 }
 
 func (a *app) fastExitTick(ctx context.Context) {
@@ -756,7 +856,7 @@ func (a *app) fastExitTick(ctx context.Context) {
 				log.Printf("[快速退出] 用户%d 成交%d笔", l.UID(), len(trades))
 				_ = a.db.User(l.UID()).AppendAudit(&model.AuditLog{
 					User: usernameForUID(a.db, l.UID()), Action: "AI快速退出",
-					Detail: fmt.Sprintf("链路=%s 成交=%d", l.TraceID(), len(trades)),
+					Detail:    fmt.Sprintf("链路=%s 成交=%d", l.TraceID(), len(trades)),
 					CreatedAt: time.Now(),
 				})
 			}
@@ -978,7 +1078,7 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string)
 	if acct.Cash <= 0 && len(acct.Positions) == 0 {
 		return
 	}
-	quotes, _ := a.cache.GetQuotes(a.effectivePool())
+	quotes, _ := a.mgr.Gateway().GetQuotes(a.effectivePool())
 	equity := autopilot.Equity(acct, quotes)
 	if a.shadow != nil {
 		if err := a.shadow.Ensure(l.UID(), equity); err != nil {
@@ -1084,7 +1184,7 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string)
 		}
 	}
 	if len(trades) > 0 {
-		afterQuotes, _ := a.cache.GetQuotes(a.effectivePool())
+		afterQuotes, _ := a.mgr.Gateway().GetQuotes(a.effectivePool())
 		afterEquity := autopilot.Equity(acct, afterQuotes)
 		_, _ = a.autopilot.UpdateRuntime(l.UID(), func(r *model.AutoRuntime) {
 			r.DayTrades += len(trades)

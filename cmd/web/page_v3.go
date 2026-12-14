@@ -4822,7 +4822,7 @@ function openMandate(){
       '<label>模型失败策略<select class="input" id="mdFallback"><option value="rules"' + (m.llm_fallback==='rules'?' selected':'') + '>降级规则引擎</option><option value="pause"' + (m.llm_fallback==='pause'?' selected':'') + '>立即暂停</option></select></label>' +
       '</div>' +
       '<label class="check-line"><input class="ui-check" id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
-      '<label class="check-line"><input class="ui-check" id="mdResume" type="checkbox"' + (m.resume_on_restart?' checked':'') + '>服务重启后自动恢复（不推荐）</label>' +
+      '<label class="check-line"><input class="ui-check" id="mdResume" type="checkbox" checked disabled>服务重启后自动恢复（系统固定开启）</label>' +
       '<div class="preview-warn" style="margin-top:10px">卖出止损不受单票仓位限制；所有买入仍受现金、总仓位、单票和每日金额约束。</div></div>' +
       '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>');
   }).catch(modalError);

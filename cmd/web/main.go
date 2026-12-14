@@ -41,7 +41,7 @@ import (
 	"time"
 )
 
-const appVersion = "7.0.0"
+const appVersion = "7.1.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -84,6 +84,7 @@ type app struct {
 	autopilot   *autopilot.Controller
 	adviceSvc   *advice.Service
 	lastAdvice  map[int64]time.Time // 每用户上次建议生成时间
+	adviceBusy  map[int64]bool      // 每用户建议生成任务占位，避免重叠
 	market      *marketboard.Service
 	elig        *eligibility.Service
 	orders      *order.Service
@@ -246,7 +247,7 @@ func main() {
 		arena: arena.New(db, cache, cfg), lastAuto: map[int64]time.Time{},
 		lastPreopen: map[int64]time.Time{}, fastExit: map[int64]bool{},
 		autopilot: autopilot.New(db), adviceSvc: advice.New(db),
-		lastAdvice: map[int64]time.Time{},
+		lastAdvice: map[int64]time.Time{}, adviceBusy: map[int64]bool{},
 		market:     marketboard.NewService(db),
 		elig:       eligibility.NewService(db),
 		oppCache:   newOpportunityCache(),
@@ -316,11 +317,13 @@ func main() {
 		return sector.Name(code)
 	})
 
-	// 预加载 AI 自主模式用户，保证无人打开网页时也能持续盘前分析与开盘执行。
+	// 预加载所有 AI 用户（自主 + 建议），进程启动即按上一份配置恢复运行。
 	a.loadAutoLoops()
-	// 盘中自动执行调度（多用户，循环内检查各自模式与开关）
+	// 盘中自动执行调度（多用户，循环内检查各自模式与开关）；首轮立即执行，不等 1 分钟 ticker。
 	go a.autoExecuteLoop(ctx)
 	go a.autoFastExitLoop(ctx)
+	// AI 建议定时生成：建议模式用户进程启动即生成第一轮，之后按 advice.interval_minutes 运行。
+	go a.adviceLoop(ctx)
 	// 每日 15:05 排行榜结算
 	go a.rankSettleLoop(ctx)
 	// 每日 15:30 日线/交易日历落库
@@ -331,8 +334,8 @@ func main() {
 	go a.sourceHealthLoop(ctx)
 	// 资讯聚合后台刷新与来源可靠性巡检（60 秒）
 	go a.newsRefreshLoop(ctx)
-	// 启动时后台补一次（不阻塞启动，复用 single-flight 防止与手动/定时同步重叠）
-	go func() { time.Sleep(20 * time.Second); a.startSync() }()
+	// 启动时立即补一次行情同步，不等待 20 秒。
+	go a.startSync()
 	// 收盘快照 + 跨源对账：默认随 15:30 定时执行，设置 AIGULING_SNAPSHOT_ON_START=1 可在启动时立即跑一遍
 	if os.Getenv("AIGULING_SNAPSHOT_ON_START") == "1" {
 		go func() { time.Sleep(90 * time.Second); a.snapshotOnStart() }()
@@ -607,18 +610,26 @@ func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(renderPageTemplate(pageHTML)))
 }
 
-// loadAutoLoops 启动时预加载所有 AI 自主用户。
-// RunningLoops 只包含已加载的引擎，若不预热，无人访问网页时自动循环看不到任何用户。
+// loadAutoLoops 启动时预加载所有 AI 用户（自主 + 建议）。
+// 进程启动即恢复上一份配置，不等待人工打开页面或手动恢复。
 func (a *app) loadAutoLoops() {
 	for _, u := range a.db.ListMembers() {
 		if u.Status != "active" || u.Role == "admin" {
 			continue
 		}
-		if a.db.LoadUserLLM(u.ID).Mode == "auto" {
-			a.mgr.For(u.ID)
-			// 服务重启后默认暂停，避免无感恢复自动交易。
-			if rt, err := a.autopilot.Recover(u.ID); err == nil && rt.Status == "paused" {
-				log.Printf("[autopilot] 用户%d 重启后状态=%s（%s），等待人工恢复", u.ID, rt.Status, rt.PausedReason)
+		mode := a.db.LoadUserLLM(u.ID).Mode
+		if mode == "" {
+			mode = "advise"
+		}
+		if mode != "auto" && mode != "advise" {
+			continue
+		}
+		a.mgr.For(u.ID)
+		if mode == "auto" {
+			if rt, err := a.autopilot.Recover(u.ID); err == nil {
+				log.Printf("[autopilot] 用户%d 启动恢复 status=%s next_run=%v", u.ID, rt.Status, rt.NextRunAt)
+			} else {
+				log.Printf("[autopilot] 用户%d 启动恢复失败: %v", u.ID, err)
 			}
 		}
 	}
