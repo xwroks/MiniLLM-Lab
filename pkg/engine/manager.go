@@ -168,6 +168,11 @@ func (m *Manager) For(uid int64) *loop.Loop {
 		log.Printf("[engine] 用户%d 加载账户失败: %v", uid, err)
 		acct = &model.Account{Positions: []model.Position{}}
 	}
+	if u, err := m.db.GetUserByID(uid); err == nil && u != nil {
+		cfg = config.ApplyRiskLevel(cfg, u.RiskLevel)
+		log.Printf("[engine] 用户%d 风险档=%s 缩放=%.2f 最低分=%.0f 时间止损=%d日",
+			uid, u.RiskLevel, cfg.AI.RiskScale, cfg.AI.MinCandidateScore, cfg.AI.TimeStopDays)
+	}
 	l := loop.New(cfg, m.gw, acct, us)
 	l.SetUID(uid)
 	if universe != nil {
@@ -187,9 +192,9 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	}
 	if stopOf != nil {
 		l.SetStopDistanceProvider(stopOf)
+	}
 	if haltOf != nil {
 		l.SetHaltProvider(haltOf)
-	}
 	}
 	ul := m.db.LoadUserLLM(uid)
 	mode := ul.Mode

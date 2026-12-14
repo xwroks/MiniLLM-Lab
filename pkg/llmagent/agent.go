@@ -112,7 +112,14 @@ func (a *Agent) Run(ctx context.Context, in Input) (*Output, error) {
 		maxRounds = 8
 	}
 	for round := 0; round < maxRounds; round++ {
-		res, err := a.client.ChatWithTools(ctx, system, msgs, a.tools)
+		tools := a.tools
+		if round == maxRounds-1 {
+			// 最后一轮强制收口：不再给工具，要求基于已有结果直接输出 JSON，
+			// 避免模型无限查数据后直接抛“工具调用轮次超限”。
+			msgs = append(msgs, llm.Message{Role: "user", Content: "工具调用预算已用完。请立即基于已获得的全部信息输出最终 JSON，不要再请求任何工具。"})
+			tools = nil
+		}
+		res, err := a.client.ChatWithTools(ctx, system, msgs, tools)
 		if err != nil {
 			return nil, err
 		}

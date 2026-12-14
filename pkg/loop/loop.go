@@ -446,7 +446,7 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.mu.Unlock()
 
 	// 1) 确定性策略内核：市场状态、候选评分、风险预算仓位、退出阶梯。
-	plan := l.buildPlan(acct, quotes, true)
+	plan := l.buildPlan(acct, quotes, true, true)
 	decisions := plan.Decisions()
 	strategySummary := planSummary(plan)
 	l.mu.Lock()
@@ -484,14 +484,18 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 // buildPlan 拉取候选池与持仓日线，运行确定性策略内核。调用方不得持有 l.mu。
 // ensureUniverseQuotes=true 时补齐候选池行情：调用方通常只传核心池+持仓的 quotes，
 // 若不补齐，扩展后的候选池只有 K 线没有行情，评分会被静默跳过。
-func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ensureUniverseQuotes bool) *strategy.Plan {
+// withCandidates=false 时只算持仓退出，不拉全候选池 K 线，供盘中快速退出使用。
+func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ensureUniverseQuotes, withCandidates bool) *strategy.Plan {
 	l.mu.Lock()
 	cfg := l.cfg
 	industry := l.industry
 	shadowSvc := l.shadow
 	l.mu.Unlock()
 
-	codes := append([]string(nil), l.prov.Universe()...)
+	codes := make([]string, 0, 16)
+	if withCandidates {
+		codes = append(codes, l.prov.Universe()...)
+	}
 	for _, p := range acct.Positions {
 		codes = append(codes, p.Code)
 	}
@@ -542,7 +546,31 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	if strings.EqualFold(strings.TrimSpace(cfg.AI.Strategy), "auto") && shadowSvc != nil {
 		strategyID = shadowSvc.RecommendStrategyFor(l.uid, cfg.AI.Strategy, snap)
 	}
-	plan, pluginID := strategy.RunPlugin(strategyID, acct, quotes, bars, indexBars, sectors, strategyParams(cfg))
+	plugin := strategy.ResolvePlugin(strategyID)
+	sc := plugin.Apply(strategyParams(cfg))
+	scale := cfg.AI.RiskScale
+	if scale <= 0 {
+		scale = 1
+	}
+	sc.RiskPerTradePct *= scale
+	sc.MaxSingleWeight *= scale
+	sc.MaxPortfolioHeat *= scale
+	if sc.RiskPerTradePct > 0.02 {
+		sc.RiskPerTradePct = 0.02
+	}
+	if sc.MaxSingleWeight > 0.22 {
+		sc.MaxSingleWeight = 0.22
+	}
+	if sc.MaxPortfolioHeat > 0.10 {
+		sc.MaxPortfolioHeat = 0.10
+	}
+	var plan *strategy.Plan
+	if withCandidates {
+		plan = strategy.AnalyzeAt(acct, quotes, bars, indexBars, sectors, sc, time.Now())
+	} else {
+		plan = strategy.AnalyzeExitsAt(acct, quotes, bars, indexBars, sectors, sc, time.Now())
+	}
+	pluginID := plugin.ID()
 	trace := newTraceID(l.uid)
 	if plan != nil {
 		plan.TraceID = trace
@@ -557,7 +585,7 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 		l.lastRegime = snap
 	}
 	l.mu.Unlock()
-	if plan != nil {
+	if plan != nil && withCandidates {
 		log.Printf("[策略] 用户%d 插件=%s 行情=%s 池=%d 有K线=%d 评分候选=%d 动作=%d",
 			l.uid, pluginID, snap.State, len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
 	}
@@ -823,7 +851,7 @@ func (l *Loop) boughtToday() map[string]bool {
 func (l *Loop) FastExit(ctx context.Context) ([]model.Trade, error) {
 	l.mu.Lock()
 	quotes := map[string]model.Stock{}
-	pool := append([]string(nil), l.cfg.EffectivePool()...)
+	pool := make([]string, 0, len(l.acct.Positions))
 	for _, p := range l.acct.Positions {
 		pool = append(pool, p.Code)
 	}
@@ -835,7 +863,7 @@ func (l *Loop) FastExit(ctx context.Context) ([]model.Trade, error) {
 	acct := cloneAccount(l.acct)
 	l.mu.Unlock()
 
-	plan := l.buildPlan(acct, quotes, false)
+	plan := l.buildPlan(acct, quotes, false, false)
 	sells := urgentExitDecisions(plan.Decisions())
 	if len(sells) == 0 {
 		return nil, nil

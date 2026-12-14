@@ -76,6 +76,23 @@ func TestAnalyzeBuysTrendCandidateWithRiskSizing(t *testing.T) {
 	}
 }
 
+func TestAnalyzeExitsAtSkipsCandidates(t *testing.T) {
+	bars := uptrend(120, 10, 0.03)
+	idx := uptrend(120, 3000, 3)
+	last := bars[len(bars)-1]
+	quotes := map[string]model.Stock{
+		"sh600000": {Code: "sh600000", Name: "测试股", Price: last.Close, PrevClose: bars[len(bars)-2].Close, High: last.High, Low: last.Low, Amount: 2e9},
+	}
+	plan := AnalyzeExitsAt(&model.Account{Cash: 1_000_000}, quotes,
+		map[string][]model.Bar{"sh600000": bars}, idx, map[string]string{"sh600000": "银行"}, DefaultConfig(), time.Now())
+	if len(plan.Candidates) != 0 {
+		t.Fatalf("exit-only plan candidates=%d", len(plan.Candidates))
+	}
+	if len(plan.Actions) != 0 {
+		t.Fatalf("exit-only plan actions=%d", len(plan.Actions))
+	}
+}
+
 func TestAnalyzeStopLossOnBrokenPosition(t *testing.T) {
 	bars := downtrend(80, 12, 0.08)
 	idx := downtrend(120, 3000, 3)

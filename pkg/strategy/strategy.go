@@ -419,6 +419,16 @@ func Analyze(acct *model.Account, quotes map[string]model.Stock, bars map[string
 
 // AnalyzeAt 是 Analyze 的可注入时钟版本，供历史回测按交易日复现持有天数与过期规则。
 func AnalyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, now time.Time) *Plan {
+	return analyzeAt(acct, quotes, bars, indexBars, sectors, cfg, now, true)
+}
+
+// AnalyzeExitsAt 只计算持仓退出，不做候选排名与建仓。
+// 供盘中 20 秒快速退出使用，避免每轮拉取全候选池 K 线。
+func AnalyzeExitsAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, now time.Time) *Plan {
+	return analyzeAt(acct, quotes, bars, indexBars, sectors, cfg, now, false)
+}
+
+func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, now time.Time, withCandidates bool) *Plan {
 	cfg = cfg.normalized()
 	p := &Plan{Equity: equity(acct, quotes), Params: cfg}
 	if acct == nil {
@@ -469,6 +479,9 @@ func AnalyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	}
 
 	// 2) 候选评分与建仓
+	if !withCandidates {
+		return p
+	}
 	ranked := rankCandidates(p, acct, quotes, bars, indexBars, sectors, cfg, sectorOf)
 	p.Candidates = ranked
 

@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"sync"
 )
 
@@ -21,6 +22,7 @@ type AIParams struct {
 
 	// 量化策略内核参数：候选评分、风险预算仓位与退出阶梯。
 	RiskPerTradePct   float64 `json:"risk_per_trade_pct"`  // 单笔风险占权益比例
+	RiskScale         float64 `json:"risk_scale"`          // 用户风险偏好缩放：保守<1，进取>1
 	ATRStopMult       float64 `json:"atr_stop_mult"`       // 初始止损 ATR 倍数
 	ATRTrailMult      float64 `json:"atr_trail_mult"`      // 移动止损 ATR 倍数
 	TakeProfitR       float64 `json:"take_profit_r"`       // 分批止盈 R 倍数
@@ -238,7 +240,7 @@ func DefaultConfig() Config {
 			TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05,
 			TrailingTakeProfitPct: 0.15, TrailingDrawdownPct: 0.05,
 			SentimentWeight: 0.2, KlineDays: 60, StopLossCooldownDays: 3,
-			RiskPerTradePct: 0.012, ATRStopMult: 1.6, ATRTrailMult: 1.8,
+			RiskPerTradePct: 0.012, RiskScale: 1.0, ATRStopMult: 1.6, ATRTrailMult: 1.8,
 			TakeProfitR: 2.8, PartialTakePct: 0.4, TimeStopDays: 10,
 			MaxSectorWeight: 0.34, MaxSectorCount: 3, MinCandidateScore: 54,
 			FastExitSeconds: 20, Strategy: "swing_v1",
@@ -270,6 +272,41 @@ func DefaultConfig() Config {
 		},
 		Rank: RankConfig{SettleTime: "15:05", TopN: 100, MarkAbnormalPct: 0.20, MinEquityForRank: 10000},
 	}
+}
+
+// ApplyRiskLevel 把用户风险偏好映射为策略风险缩放。
+// 只调整风险预算与入选门槛，不改变 T+1、涨跌停、资格等硬规则。
+func ApplyRiskLevel(c Config, level string) Config {
+	if c.AI.MinCandidateScore <= 0 {
+		c.AI.MinCandidateScore = 54
+	}
+	switch strings.ToLower(strings.TrimSpace(level)) {
+	case "conservative":
+		c.AI.RiskScale = 0.75
+		c.AI.MinCandidateScore += 4
+		if c.AI.TimeStopDays <= 0 || c.AI.TimeStopDays > 8 {
+			c.AI.TimeStopDays = 8
+		}
+	case "aggressive":
+		c.AI.RiskScale = 1.15
+		c.AI.MinCandidateScore -= 3
+		c.AI.TimeStopDays += 2
+	default: // balanced / 未知值
+		c.AI.RiskScale = 1.0
+	}
+	if c.AI.MinCandidateScore < 35 {
+		c.AI.MinCandidateScore = 35
+	}
+	if c.AI.MinCandidateScore > 80 {
+		c.AI.MinCandidateScore = 80
+	}
+	if c.AI.TimeStopDays < 5 {
+		c.AI.TimeStopDays = 5
+	}
+	if c.AI.TimeStopDays > 20 {
+		c.AI.TimeStopDays = 20
+	}
+	return c
 }
 
 // EffectiveExecution 返回生效的撮合参数，兼容旧配置缺省值。
