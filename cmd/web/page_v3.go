@@ -2334,10 +2334,17 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
     <!-- ========== 交互 ========== -->
     <section class="screen" id="s-interact">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">INTERACT / 盘面问答</div>
+          <h2>交互</h2>
+          <div class="ph-sub">用自然语言问持仓、买卖原因、主力与散户、条件预测；回答只引用系统内事实，不编造数据。</div>
+        </div>
+        <div class="ph-side"><span id="ixModeTag" class="badge b-mute">读取中</span></div>
+      </div>
       <div class="card">
-        <div class="sec-head"><h3><span class="dot"></span>交互 · 问盘面</h3>
-          <span class="sub">回答只引用系统内事实：持仓、决策、资金流、行情快照；不编造数据</span>
-          <span class="side"><span id="ixModeTag" class="badge b-mute">读取中</span></span></div>
+        <div class="sec-head"><h3><span class="dot"></span>问盘面</h3>
+          <span class="sub">支持快捷问题；回答保留最近 12 轮，并标注来源（大模型 / 本地规则 / 失败）。</span></div>
         <div class="ix-status" id="ixStatus"><span>正在读取行情与账户…</span></div>
         <div id="ixStale"></div>
         <div class="ix-ask">
@@ -2406,12 +2413,18 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
     <!-- ========== 证据中心 ========== -->
     <section class="screen" id="s-proof">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">PROOF / 决策验证</div>
+          <h2>证据中心</h2>
+          <div class="ph-sub">用 T+1 / T+3 / T+5 前向收益检验每条决策；区间跨 0 或样本不足时只作观察，不据此改策略。</div>
+        </div>
+        <div class="ph-side"><button class="btn btn-ghost mini" onclick="loadProof()">刷新</button></div>
+      </div>
       <div class="proof-hero" id="proofHero">
         <div class="ph-top">
-          <span class="ph-title">证据中心 · 决策是否真的有效</span>
           <span class="badge b-mute" id="proofVerdictBadge">读取中</span>
           <span class="badge b-info" id="proofSampleBadge">样本 --</span>
-          <span class="more" style="margin-left:auto;font-size:11px;color:var(--muted);cursor:pointer" onclick="loadProof()">刷新</span>
         </div>
         <div class="ph-note" id="proofVerdictNote">正在读取决策留痕与 T+1 / T+3 / T+5 前向收益…</div>
         <div class="proof-kpi" id="proofKpi"></div>
