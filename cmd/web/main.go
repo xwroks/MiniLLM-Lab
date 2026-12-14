@@ -133,6 +133,14 @@ func main() {
 		log.Fatalf("SQLite 存储初始化失败: %v", err)
 	}
 	defer db.Close()
+	// 参数版本化：若存在 active 版本，则以数据库参数覆盖 config.json 的 ai 段。
+	if raw, err := db.ActiveRiskProfileParams(); err == nil && strings.TrimSpace(raw) != "" {
+		if err := json.Unmarshal([]byte(raw), &cfg.AI); err != nil {
+			log.Printf("[参数版本] 生效参数解析失败，沿用配置文件: %v", err)
+		} else {
+			log.Printf("[参数版本] 已应用数据库生效参数")
+		}
+	}
 	// 旧 JSON 数据自动迁移到 SQLite（仅首次）
 	store.MigrateJSONToSQLite(db, "data")
 	// 历史 AI 失败补写进专用日志表（幂等）

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -147,6 +148,16 @@ func (d *DB) RiskProfiles() ([]model.RiskProfile, error) {
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// ActiveRiskProfileParams 返回当前生效版本的参数 JSON；没有生效版本时返回空串。
+func (d *DB) ActiveRiskProfileParams() (string, error) {
+	var raw string
+	err := d.db.QueryRow(`SELECT params_json FROM risk_profiles WHERE active=1 ORDER BY id DESC LIMIT 1`).Scan(&raw)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return raw, err
 }
 
 // ActivateRiskProfile 在一个事务里切换唯一生效版本。
