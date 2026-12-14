@@ -60,6 +60,9 @@ type Input struct {
 	GateReason string
 	Mode       string
 	Autopilot  string // armed / paused / off
+	Trading    bool
+	AsOf       time.Time
+	Stale      bool
 }
 
 // Pulse 是市场脉搏。
@@ -93,9 +96,21 @@ type OpExplain struct {
 	Shares        int      `json:"shares"`
 	Price         float64  `json:"price"`
 	ProfitPct     float64  `json:"profit_pct"`
+	Profit        float64  `json:"profit"`
+	Weight        float64  `json:"weight"`
 	Stop          float64  `json:"stop"`
 	Target        float64  `json:"target"`
+	StopDistPct   float64  `json:"stop_dist_pct"`
+	RR            float64  `json:"rr"`
+	Priority      int      `json:"priority"`
 	NextCondition string   `json:"next_condition"`
+}
+
+// Factor 是条件预测里的单项依据及其对分数的贡献。
+type Factor struct {
+	Name   string  `json:"name"`
+	Score  float64 `json:"score"`
+	Detail string  `json:"detail"`
 }
 
 // Forecast 是个股条件预测。
@@ -111,6 +126,10 @@ type Forecast struct {
 	Support    float64   `json:"support"`
 	Resistance float64   `json:"resistance"`
 	Stop       float64   `json:"stop"`
+	RR         float64   `json:"rr"`
+	Confidence string    `json:"confidence"`
+	Factors    []Factor  `json:"factors"`
+	Invalidate []string  `json:"invalidate"`
 	Basis      []string  `json:"basis"`
 	Flow       *FlowView `json:"flow"`
 	Note       string    `json:"note"`
@@ -126,6 +145,10 @@ type Report struct {
 	Equity      float64      `json:"equity"`
 	Cash        float64      `json:"cash"`
 	PositionPct float64      `json:"position_pct"`
+	AsOf        string       `json:"as_of"`
+	Stale       bool         `json:"stale"`
+	Trading     bool         `json:"trading"`
+	Freshness   string       `json:"freshness"`
 	Pulse       Pulse        `json:"pulse"`
 	Ops         []OpExplain  `json:"ops"`
 	Watch       []OpExplain  `json:"watch"`
@@ -151,6 +174,25 @@ func Build(in Input, code string) *Report {
 	r.PositionPct = 0
 	if r.Equity > 0 {
 		r.PositionPct = (r.Equity - in.Cash) / r.Equity * 100
+	}
+	r.Stale, r.Trading = in.Stale, in.Trading
+	switch {
+	case in.AsOf.IsZero():
+		r.Freshness = "行情快照时间未知"
+	case in.Stale:
+		r.AsOf = in.AsOf.Format("15:04:05")
+		r.Freshness = "行情快照已标记过期，数据可能不是最新一笔"
+	default:
+		r.AsOf = in.AsOf.Format("15:04:05")
+		age := int(in.Now.Sub(in.AsOf).Seconds())
+		if age < 0 {
+			age = 0
+		}
+		if age < 120 {
+			r.Freshness = fmt.Sprintf("行情快照 %d 秒前", age)
+		} else {
+			r.Freshness = fmt.Sprintf("行情快照 %d 分 %d 秒前", age/60, age%60)
+		}
 	}
 	r.Pulse = buildPulse(in)
 	r.Ops = explainOps(in)
@@ -200,9 +242,11 @@ func buildPulse(in Input) Pulse {
 		p.UpRatio = float64(p.Up) / float64(total) * 100
 	}
 	p.Amount = in.Liquidity.Amount
-	p.AmountRate = in.Liquidity.Ratio * 100
-	if p.AmountRate == 0 && in.Liquidity.PrevAmount > 0 {
+	// Ratio 在不同数据源里既可能是倍数（1.06）也可能是缺失；统一按金额现算，避免把倍数当百分比。
+	if in.Liquidity.PrevAmount > 0 && in.Liquidity.Amount > 0 {
 		p.AmountRate = (in.Liquidity.Amount/in.Liquidity.PrevAmount - 1) * 100
+	} else if in.Liquidity.Ratio > 0 {
+		p.AmountRate = (in.Liquidity.Ratio - 1) * 100
 	}
 	if in.MarketFlow != nil {
 		p.MainNet = in.MarketFlow.Main
@@ -321,15 +365,25 @@ func explainOps(in Input) []OpExplain {
 	seen := map[string]bool{}
 	for _, p := range in.Positions {
 		op := OpExplain{Code: p.Code, Name: p.Name, Action: "持有", Status: "holding",
-			Shares: p.Shares, Price: p.CurrentPrice, ProfitPct: p.ProfitPct}
+			Shares: p.Shares, Price: p.CurrentPrice, ProfitPct: p.ProfitPct, Profit: p.Profit, Priority: 3}
+		if in.Equity > 0 {
+			op.Weight = p.MarketValue / in.Equity * 100
+		}
 		if h, ok := holding[p.Code]; ok {
 			op.Stop, op.Target = h.Stop, h.Target
 			op.Evidence = append(op.Evidence, fmt.Sprintf("状态 %s，持有 %d 日，浮动 %+.2fR", orDash(h.State), h.DaysHeld, h.ProfitR))
+		}
+		if p.CurrentPrice > 0 && op.Stop > 0 {
+			op.StopDistPct = (op.Stop/p.CurrentPrice - 1) * 100
+		}
+		if op.Stop > 0 && op.Target > 0 && p.CurrentPrice > op.Stop {
+			op.RR = (op.Target - p.CurrentPrice) / (p.CurrentPrice - op.Stop)
 		}
 		if d, ok := decByCode[p.Code]; ok {
 			if isSell(d.Action) {
 				op.Action = "卖出"
 				op.Status = "decided"
+				op.Priority = 1
 			}
 			op.Reason = d.Reason
 			if len(d.Signals) > 0 {
@@ -357,7 +411,7 @@ func explainOps(in Input) []OpExplain {
 			continue
 		}
 		op := OpExplain{Code: d.Code, Name: d.Name, Action: "买入", Status: "planned",
-			Shares: d.Shares, Price: d.Price, Reason: d.Reason}
+			Shares: d.Shares, Price: d.Price, Reason: d.Reason, Priority: 2}
 		if len(d.Signals) > 0 {
 			op.Evidence = append(op.Evidence, "信号："+strings.Join(d.Signals, "、"))
 		}
@@ -370,7 +424,12 @@ func explainOps(in Input) []OpExplain {
 		op.NextCondition = "成交需要同时满足：交易时段、授权 armed、仓位与行业集中度未超限、价格未触及涨跌停。"
 		out = append(out, op)
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Status < out[j].Status })
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Priority != out[j].Priority {
+			return out[i].Priority < out[j].Priority
+		}
+		return math.Abs(out[i].Profit) > math.Abs(out[j].Profit)
+	})
 	return out
 }
 
@@ -493,52 +552,66 @@ func ForecastFor(in Input, code string) *Forecast {
 	atr := atr14(bars)
 	score := 0.0
 	var basis []string
+	trend := 0.0
 	if price > ma20 {
-		score += 1
+		trend += 1
 		basis = append(basis, fmt.Sprintf("价格 %.2f 站在 MA20 %.2f 之上", price, ma20))
 	} else {
-		score -= 1
+		trend -= 1
 		basis = append(basis, fmt.Sprintf("价格 %.2f 位于 MA20 %.2f 之下", price, ma20))
 	}
 	if ma5 > ma20 {
-		score += 0.8
+		trend += 0.8
 		basis = append(basis, fmt.Sprintf("MA5 %.2f 高于 MA20，短期均线多头", ma5))
 	} else {
-		score -= 0.5
+		trend -= 0.5
 		basis = append(basis, fmt.Sprintf("MA5 %.2f 低于 MA20，短期均线走弱", ma5))
 	}
 	if ma60 > 0 && ma20 > ma60 {
-		score += 0.6
+		trend += 0.6
 		basis = append(basis, "中期均线（MA20>MA60）保持向上")
 	} else if ma60 > 0 {
-		score -= 0.3
+		trend -= 0.3
 	}
+	score += trend
+	rsiScore := 0.0
 	switch {
 	case rsi >= 70:
-		score -= 0.8
+		rsiScore = -0.8
 		basis = append(basis, fmt.Sprintf("RSI14 %.1f 偏高，短线有回吐压力", rsi))
 	case rsi <= 30:
-		score += 0.6
+		rsiScore = 0.6
 		basis = append(basis, fmt.Sprintf("RSI14 %.1f 偏低，存在超跌反弹条件", rsi))
 	default:
 		basis = append(basis, fmt.Sprintf("RSI14 %.1f 处于中性区间", rsi))
 	}
+	score += rsiScore
+	flowScore := 0.0
 	if f.Flow != nil {
 		switch {
 		case f.Flow.MainRatio > 1:
-			score += 0.8
+			flowScore = 0.8
 			basis = append(basis, fmt.Sprintf("主力净流入占成交额 %+.2f%%，资金面偏多", f.Flow.MainRatio))
 		case f.Flow.MainRatio < -1:
-			score -= 0.8
+			flowScore = -0.8
 			basis = append(basis, fmt.Sprintf("主力净流出占成交额 %+.2f%%，资金面偏空", f.Flow.MainRatio))
 		}
 	}
+	score += flowScore
 	// 行情状态微调：空头里同样的技术形态成功率更低。
+	regimeScore := 0.0
 	switch strings.ToLower(in.Regime) {
 	case "bear":
-		score -= 0.5
+		regimeScore = -0.5
 	case "bull":
-		score += 0.4
+		regimeScore = 0.4
+	}
+	score += regimeScore
+	f.Factors = []Factor{
+		{Name: "均线结构", Score: round1(trend), Detail: "价格与 MA5/MA20/MA60 的相对位置"},
+		{Name: "超买超卖", Score: round1(rsiScore), Detail: fmt.Sprintf("RSI14 = %.1f", rsi)},
+		{Name: "主力资金", Score: round1(flowScore), Detail: flowDetail(f.Flow)},
+		{Name: "行情状态", Score: round1(regimeScore), Detail: cnRegime(in.Regime)},
 	}
 	f.Score = round1(score)
 	up := 40 + score*6
@@ -559,6 +632,15 @@ func ForecastFor(in Input, code string) *Forecast {
 		k := 92 / (up + down)
 		up, down = up*k, down*k
 	}
+	// 波动率越高，方向判断越不可靠：把上涨/下跌概率向 50% 收缩，避免高波动股给出过度自信的数字。
+	vol := 0.0
+	if price > 0 {
+		vol = atr / price
+	}
+	if vol > 0.07 {
+		up = 50 + (up-50)*0.8
+		down = 50 + (down-50)*0.8
+	}
 	f.Up, f.Down = int(math.Round(up)), int(math.Round(down))
 	f.Flat = 100 - f.Up - f.Down
 	if f.Flat < 0 {
@@ -576,9 +658,41 @@ func ForecastFor(in Input, code string) *Forecast {
 	if f.Stop <= 0 {
 		f.Stop = price * 0.92
 	}
+	if f.Price > f.Stop {
+		f.RR = (f.Resistance - f.Price) / (f.Price - f.Stop)
+	}
+	switch {
+	case len(bars) >= 120 && price > 0 && atr/price < 0.05:
+		f.Confidence = "较高（120 根以上日线，波动率适中）"
+	case len(bars) >= 60:
+		f.Confidence = "中等（60 根以上日线）"
+	default:
+		f.Confidence = "偏低（历史样本不足，概率仅供参考）"
+	}
+	if f.Stop > 0 {
+		f.Invalidate = append(f.Invalidate, fmt.Sprintf("收盘跌破 %.2f（参考止损）→ 多头结构判断失效", f.Stop))
+	}
+	if f.Support > 0 {
+		f.Invalidate = append(f.Invalidate, fmt.Sprintf("收盘跌破 MA20 %.2f 且不能次日收回 → 趋势依据失效", f.Support))
+	}
+	if f.Flow != nil {
+		f.Invalidate = append(f.Invalidate, "主力资金由净流入转为净流出超过成交额的 1% → 资金依据失效")
+	} else {
+		f.Invalidate = append(f.Invalidate, "资金面数据缺失，本预测只依赖价格结构，权重应下调")
+	}
+	if vol > 0 {
+		f.Factors = append(f.Factors, Factor{Name: "波动率", Score: 0, Detail: fmt.Sprintf("ATR/价格 = %.1f%%%s", vol*100, map[bool]string{true: "，已下调方向概率", false: ""}[vol > 0.07])})
+	}
 	f.Basis = basis
 	f.Note = "概率由均线结构、RSI、ATR 与主力资金按固定权重折算，属于条件概率而非预测保证；触发条件失效时应立即放弃该判断。"
 	return f
+}
+
+func flowDetail(f *FlowView) string {
+	if f == nil {
+		return "无分档资金数据"
+	}
+	return fmt.Sprintf("主力净额 %+.0f 万，占成交额 %+.2f%%", f.Main/1e4, f.MainRatio)
 }
 
 func round1(v float64) float64 { return math.Round(v*10) / 10 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -102,6 +103,7 @@ func (a *app) interactInput(ctx context.Context, uid int64, code string) (insigh
 	in.Mode = l.Mode()
 	in.Strategy = l.StrategyName()
 	in.Regime = l.RegimeSnapshot().Legacy()
+	in.Trading = a.tradingOpen()
 	in.Decisions = l.LastDecisions()
 	in.Rejects = l.LastRejects()
 	in.Candidates = l.LastCandidates()
@@ -125,6 +127,8 @@ func (a *app) interactInput(ctx context.Context, uid int64, code string) (insigh
 			}
 		}
 		if snap != nil {
+			in.Stale = snap.Stale
+			in.AsOf = snap.AsOf
 			in.Breadth = insight.Breadth{Up: snap.Breadth.Up, Down: snap.Breadth.Down, Flat: snap.Breadth.Flat,
 				LimitUp: snap.Breadth.LimitUp, LimitDown: snap.Breadth.LimitDown, MedianPct: snap.Breadth.MedianPct}
 			in.Liquidity = insight.Liquidity{Amount: snap.Liquidity.Amount, PrevAmount: snap.Liquidity.PrevAmount, Ratio: snap.Liquidity.Ratio}
@@ -170,8 +174,51 @@ func (a *app) interactInput(ctx context.Context, uid int64, code string) (insigh
 			in.Bars[code] = l.Bars(code, 160)
 		}
 	}
+	a.fillSnapshotFallback(&in)
 	rep := insight.Build(in, code)
 	return in, rep
+}
+
+// fillSnapshotFallback 用库内日快照补上快照对象缺失的涨跌家数与上一交易日成交额，
+// 避免成交额环比恒为 0、情绪分被“无数据”拉回中位。
+func (a *app) fillSnapshotFallback(in *insight.Input) {
+	db := a.db.DB()
+	if db == nil {
+		return
+	}
+	type dayAmt struct {
+		date string
+		amt  float64
+	}
+	var days []dayAmt
+	rows, err := db.Query(`SELECT date, COALESCE(SUM(amount),0) FROM market_snapshots GROUP BY date ORDER BY date DESC LIMIT 2`)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var d dayAmt
+			if rows.Scan(&d.date, &d.amt) == nil {
+				days = append(days, d)
+			}
+		}
+	}
+	if len(days) == 0 {
+		return
+	}
+	if in.Liquidity.PrevAmount <= 0 && len(days) >= 2 && days[0].amt > 0 {
+		in.Liquidity.PrevAmount = days[1].amt
+		if in.Liquidity.Amount > 0 {
+			in.Liquidity.Ratio = in.Liquidity.Amount / days[1].amt
+		}
+	}
+	if in.Breadth.Up+in.Breadth.Down+in.Breadth.Flat == 0 {
+		var up, down, flat, lu, ld sql.NullInt64
+		if err := db.QueryRow(`SELECT SUM(CASE WHEN pct>0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<0 THEN 1 ELSE 0 END),
+			SUM(CASE WHEN pct=0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct>=9.8 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<=-9.8 THEN 1 ELSE 0 END)
+			FROM market_snapshots WHERE date=?`, days[0].date).Scan(&up, &down, &flat, &lu, &ld); err == nil {
+			in.Breadth.Up, in.Breadth.Down, in.Breadth.Flat = int(up.Int64), int(down.Int64), int(flat.Int64)
+			in.Breadth.LimitUp, in.Breadth.LimitDown = int(lu.Int64), int(ld.Int64)
+		}
+	}
 }
 
 func toFlowView(f *marketboard.FundFlow) *insight.FlowView {

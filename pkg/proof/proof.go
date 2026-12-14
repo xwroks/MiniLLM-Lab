@@ -68,6 +68,7 @@ type Row struct {
 	Ts         string          `json:"ts"`
 	Mode       string          `json:"mode"`
 	Source     string          `json:"source"`
+	Strategy   string          `json:"strategy"`
 	Regime     string          `json:"regime"`
 	Code       string          `json:"code"`
 	Name       string          `json:"name"`
@@ -87,12 +88,27 @@ type Stats struct {
 	Samples   int     `json:"samples"`
 	Hits      int     `json:"hits"`
 	HitRate   float64 `json:"hit_rate"`
+	// HitLower/HitUpper 是命中率的 95% Wilson 置信区间：样本少时区间很宽，
+	// 用来阻止“3 次里中 2 次 = 67% 命中率”这种结论。
+	HitLower  float64 `json:"hit_lower"`
+	HitUpper  float64 `json:"hit_upper"`
 	AvgRet    float64 `json:"avg_ret"`
 	AvgAlpha  float64 `json:"avg_alpha"`
+	// AlphaCI 是平均超额的 95% 置信半宽（1.96×标准误）；|AvgAlpha| 小于它时不能宣称有超额。
+	AlphaCI   float64 `json:"alpha_ci"`
 	AlphaStd  float64 `json:"alpha_std"`
 	TStat     float64 `json:"t_stat"`
 	AlphaWin  int     `json:"alpha_win"`
 	AlphaWinR float64 `json:"alpha_win_rate"`
+}
+
+// DailyPoint 是按决策日聚合的 T+1 表现，用于看“能力是否稳定”而不是只看总数。
+type DailyPoint struct {
+	Date     string  `json:"date"`
+	Samples  int     `json:"samples"`
+	HitRate  float64 `json:"hit_rate"`
+	AvgAlpha float64 `json:"avg_alpha"`
+	CumAlpha float64 `json:"cum_alpha"`
 }
 
 // ShadowItem 是影子组合的可比记录。
@@ -134,6 +150,10 @@ type Summary struct {
 	ByAction     []Stats      `json:"by_action"`
 	ByRegime     []Stats      `json:"by_regime"`
 	ByGate       []Stats      `json:"by_gate"`
+	BySource     []Stats      `json:"by_source"`
+	ByStrategy   []Stats      `json:"by_strategy"`
+	Daily        []DailyPoint `json:"daily"`
+	Method       string       `json:"method"`
 	Verdict      string       `json:"verdict"`
 	VerdictNote  string       `json:"verdict_note"`
 	Signal       SignalProof  `json:"signal"`
@@ -480,7 +500,7 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 		sum.CoverageRate = float64(coverage) / float64(sum.TradingDays) * 100
 	}
 
-	base := `SELECT r.id,r.trade_date,r.ts,r.mode,r.source,r.regime,r.code,r.name,r.action,r.shares,r.price,r.score,
+	base := `SELECT r.id,r.trade_date,r.ts,r.mode,r.source,r.strategy,r.regime,r.code,r.name,r.action,r.shares,r.price,r.score,
 		r.reason,r.gate_status,r.gate_reason,o.horizon,o.ret_pct,o.alpha_pct,o.hit,o.eval_date,o.base_price,o.eval_price,o.bench_ret_pct
 		FROM decision_records r LEFT JOIN decision_outcomes o ON o.record_id=r.id
 		WHERE r.user_id=? AND r.trade_date>=? ORDER BY r.id DESC`
@@ -494,6 +514,8 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 	byAction := map[string]*StatAcc{}
 	byRegime := map[string]*StatAcc{}
 	byGate := map[string]*StatAcc{}
+	bySource := map[string]*StatAcc{}
+	byStrategy := map[string]*StatAcc{}
 	rowIdx := map[int64]*Row{}
 	var order []int64
 	var watchPairs []scoreAlpha
@@ -502,6 +524,7 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 			id, shares          int64
 			tradeDate, ts       string
 			mode, source        string
+			strategy            string
 			regime, code, name  string
 			action, reason      string
 			gateStatus, gateRsn string
@@ -513,13 +536,13 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 			basePrice, evalPr   sql.NullFloat64
 			benchPct            sql.NullFloat64
 		)
-		if err := rows.Scan(&id, &tradeDate, &ts, &mode, &source, &regime, &code, &name, &action, &shares, &price, &score,
+		if err := rows.Scan(&id, &tradeDate, &ts, &mode, &source, &strategy, &regime, &code, &name, &action, &shares, &price, &score,
 			&reason, &gateStatus, &gateRsn, &horizon, &ret, &alpha, &hit, &evalDate, &basePrice, &evalPr, &benchPct); err != nil {
 			return nil, err
 		}
 		r, ok := rowIdx[id]
 		if !ok {
-			r = &Row{ID: id, TradeDate: tradeDate, Ts: ts, Mode: mode, Source: source, Regime: regime,
+			r = &Row{ID: id, TradeDate: tradeDate, Ts: ts, Mode: mode, Source: source, Strategy: strategy, Regime: regime,
 				Code: code, Name: name, Action: action, Shares: int(shares), Price: price, Score: score,
 				Reason: reason, GateStatus: gateStatus, GateReason: gateRsn, Outcomes: map[int]Outcome{}}
 			rowIdx[id] = r
@@ -541,6 +564,8 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 			addStat(byAction, actionLabel(action), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
 			addStat(byRegime, regimeOrDefault(regime), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
 			addStat(byGate, gateLabel(gateStatus), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
+				addStat(bySource, sourceLabel(source), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
+				addStat(byStrategy, strategyOrDefault(strategy), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -564,12 +589,23 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 	sum.ByAction = flatten(byAction)
 	sum.ByRegime = flatten(byRegime)
 	sum.ByGate = flatten(byGate)
+	sum.BySource = flatten(bySource)
+	sum.ByStrategy = flatten(byStrategy)
+	sum.Daily = dailySeries(rowIdx, sum.MainHorizon)
+	if sum.Daily == nil {
+		sum.Daily = []DailyPoint{}
+	}
+	sum.Method = "基准 = 全市场当日涨幅均值逐日复利；alpha = 标的收益 − 基准。命中：买入/加仓/候选看 alpha>0，卖出/减仓/清仓看 alpha<0。" +
+		"命中率区间为 95% Wilson；平均超额的 ±CI 为 1.96×标准误，区间跨 0 时不能宣称有超额。同一天的多条决策高度相关，有效样本应看覆盖交易日而不是记录条数。"
 
 	limit := 200
 	for i := 0; i < len(order) && i < limit; i++ {
 		sum.Rows = append(sum.Rows, *rowIdx[order[i]])
 	}
 
+	if sum.Main.Key == "" {
+		sum.Main.Key = "T+" + strconv.Itoa(sum.MainHorizon)
+	}
 	sum.Verdict, sum.VerdictNote = verdict(sum.Main)
 	sum.Signal = computeSignal(watchPairs)
 	sh, err := s.shadowItems(uid)
@@ -737,7 +773,92 @@ func (a *StatAcc) Stats() Stats {
 	}
 	st.AlphaWin = w
 	st.AlphaWinR = float64(w) / float64(a.N) * 100
+	st.HitLower, st.HitUpper = wilson(a.H, a.N)
+	if a.N > 1 {
+		st.AlphaCI = 1.96 * st.AlphaStd / math.Sqrt(float64(a.N))
+	}
 	return st
+}
+
+// wilson 返回命中率的 95% Wilson 置信区间（百分比）。
+func wilson(h, n int) (float64, float64) {
+	if n <= 0 {
+		return 0, 0
+	}
+	const z = 1.96
+	p := float64(h) / float64(n)
+	den := 1 + z*z/float64(n)
+	center := (p + z*z/(2*float64(n))) / den
+	margin := z * math.Sqrt(p*(1-p)/float64(n)+z*z/(4*float64(n)*float64(n))) / den
+	lo := math.Max(0, center-margin) * 100
+	hi := math.Min(1, center+margin) * 100
+	return lo, hi
+}
+
+// dailySeries 按决策日聚合主口径表现，并给出累计平均超额，用于判断能力是否稳定。
+func dailySeries(idx map[int64]*Row, horizon int) []DailyPoint {
+	type cell struct {
+		n, hit int
+		sumA   float64
+	}
+	agg := map[string]*cell{}
+	for _, r := range idx {
+		o, ok := r.Outcomes[horizon]
+		if !ok {
+			continue
+		}
+		c := agg[r.TradeDate]
+		if c == nil {
+			c = &cell{}
+			agg[r.TradeDate] = c
+		}
+		c.n++
+		c.hit += o.Hit
+		c.sumA += o.AlphaPct
+	}
+	dates := make([]string, 0, len(agg))
+	for d := range agg {
+		dates = append(dates, d)
+	}
+	sort.Strings(dates)
+	out := make([]DailyPoint, 0, len(dates))
+	cum := 0.0
+	for _, d := range dates {
+		c := agg[d]
+		if c.n == 0 {
+			continue
+		}
+		avg := c.sumA / float64(c.n)
+		cum += avg
+		out = append(out, DailyPoint{Date: d, Samples: c.n, HitRate: float64(c.hit) / float64(c.n) * 100,
+			AvgAlpha: avg, CumAlpha: cum})
+	}
+	return out
+}
+
+func sourceLabel(s string) string {
+	switch {
+	case strings.Contains(s, "-cand"):
+		return "候选打分（" + strings.TrimSuffix(s, "-cand") + "）"
+	case s == "auto":
+		return "自主执行"
+	case s == "advise":
+		return "AI 建议"
+	case s == "preopen":
+		return "盘前计划"
+	case s == "backfill":
+		return "历史回填"
+	case s == "":
+		return "未知"
+	}
+	return s
+}
+
+func strategyOrDefault(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "默认策略"
+	}
+	return s
 }
 
 func addStat(m map[string]*StatAcc, key, _ string, s sample) {
