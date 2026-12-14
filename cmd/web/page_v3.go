@@ -181,11 +181,16 @@ body:before{
 .ix-op .chips span.warn{background:rgba(255,200,87,.12);color:#ffd98a}
 .ix-op .chips span.bad{background:rgba(255,77,109,.12);color:#ff9fb0}
 .ix-op .nx{margin-top:9px;padding-top:8px;border-top:1px dashed rgba(120,160,210,.16);font-size:11px;line-height:1.75;color:#93a8c4}
-.ix-range{position:relative;height:26px;margin-top:10px}
-.ix-range .rail{position:absolute;left:0;right:0;top:11px;height:4px;border-radius:99px;background:rgba(120,160,210,.18)}
-.ix-range .zone{position:absolute;top:11px;height:4px;border-radius:99px;background:linear-gradient(90deg,rgba(255,77,109,.55),rgba(55,226,255,.5))}
-.ix-range .mk{position:absolute;top:4px;width:2px;height:18px;background:#e9f1ff;border-radius:2px;box-shadow:0 0 6px rgba(233,241,255,.5)}
-.ix-range .lb{position:absolute;top:-4px;font-size:11px;color:var(--muted);transform:translateX(-50%)}
+.ix-range{margin-top:10px}
+.ix-range .rx-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11px;line-height:1.5;color:var(--muted)}
+.ix-range .rx-top span{white-space:nowrap;min-width:0}
+.ix-range .rx-top .lo{text-align:left}
+.ix-range .rx-top .hi{text-align:right}
+.ix-range .rx-top b{font-weight:600;color:#c6d4e6;margin-left:4px;font-variant-numeric:tabular-nums}
+.ix-range .rx-track{position:relative;height:16px;margin-top:2px}
+.ix-range .rail{position:absolute;left:0;right:0;top:6px;height:4px;border-radius:99px;background:rgba(120,160,210,.18)}
+.ix-range .zone{position:absolute;top:6px;height:4px;border-radius:99px;background:linear-gradient(90deg,rgba(255,77,109,.55),rgba(55,226,255,.5))}
+.ix-range .mk{position:absolute;top:0;width:2px;height:16px;background:#e9f1ff;border-radius:2px;box-shadow:0 0 6px rgba(233,241,255,.5);transform:translateX(-1px)}
 .ix-watch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ix-watch .w{padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid rgba(120,160,210,.14)}
 .ix-watch .w .hd{display:flex;justify-content:space-between;gap:8px;font-size:12px}
@@ -1741,6 +1746,14 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 .empty span{display:block;font-size:11px;line-height:1.7;color:var(--muted)}
 .empty.err b{color:#ffb0b8}
 .empty.err span{color:#e79aa2}
+
+/* 页头尺寸变体与 cockpit 适配（v7.6.0） */
+.page-head.ph-lg h2{font-size:22px}
+.mkt-top.page-head h2,.news-head.page-head h2{font-size:24px}
+.home-pagehead{border-bottom:0;padding:0;margin-bottom:0;align-items:flex-start}
+.home-pagehead .ph-copy{min-width:0}
+.home-pagehead .ph-side{margin-left:0}
+.home-pagehead .home-eyebrow{letter-spacing:0}
 </style>
 </head>
 <body class="theme-9">
@@ -1829,14 +1842,18 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
     <section class="screen on home-screen" id="s-home">
       <div class="card home-hero">
         <div class="home-hero-copy">
-          <div class="home-eyebrow">
-            <span class="home-session" id="homeSession"><i></i><span id="homeSessionText">读取中</span></span>
-            <span class="home-date" id="homeDate">--</span>
-            <span class="home-mode-tag" id="homeModeTag">建议模式</span>
-          </div>
-          <div class="home-greeting">
-            <h2 id="heroTitle">欢迎回来，玩家</h2>
-            <p id="heroDesc">这里是你的投资战场。行情与真实 A 股同步，每天 15:05 结算天梯排名。</p>
+          <div class="page-head home-pagehead">
+            <div class="ph-copy">
+              <div class="home-eyebrow ph-kicker">
+                <span class="home-session" id="homeSession"><i></i><span id="homeSessionText">读取中</span></span>
+                <span class="home-date" id="homeDate">--</span>
+              </div>
+              <div class="home-greeting">
+                <h2 id="heroTitle">欢迎回来，玩家</h2>
+                <p class="ph-sub" id="heroDesc">这里是你的投资战场。行情与真实 A 股同步，每天 15:05 结算天梯排名。</p>
+              </div>
+            </div>
+            <div class="ph-side"><span class="home-mode-tag" id="homeModeTag">建议模式</span></div>
           </div>
           <div class="home-money">
             <div class="home-equity">
@@ -2012,13 +2029,13 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
     <!-- ========== 资讯 ========== -->
     <section class="screen" id="s-news">
       <div class="news-shell">
-        <div class="card news-head">
-          <div class="news-head-copy">
-            <div class="news-kicker">MARKET INTELLIGENCE / 多源实时聚合</div>
+        <div class="card news-head page-head ph-lg">
+          <div class="news-head-copy ph-copy">
+            <div class="news-kicker ph-kicker">MARKET INTELLIGENCE / 多源实时聚合</div>
             <h2>资讯中心</h2>
-            <p>全国中文财经媒体 · 板块分层 · 多源核验 · 来源可靠性巡检</p>
+            <p class="ph-sub">全国中文财经媒体 · 板块分层 · 多源核验 · 来源可靠性巡检</p>
           </div>
-          <div class="news-head-actions">
+          <div class="news-head-actions ph-side">
             <span class="news-countdown" id="newsCountdown">--:--</span>
             <button class="btn btn-ghost mini" onclick="loadNews(true)">立即刷新</button>
           </div>
@@ -2058,9 +2075,17 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
     <!-- ========== 交易 ========== -->
     <section class="screen" id="s-trade">
+      <div class="page-head ph-lg">
+        <div class="ph-copy">
+          <div class="ph-kicker">TRADE / 交易执行</div>
+          <h2>交易大厅</h2>
+          <div class="ph-sub">行情只读；买卖由 AI 决策执行。建议模式需你确认，自主模式按策略、风控与授权自动下单，每笔都留痕。</div>
+        </div>
+        <div class="ph-side"><span class="badge b-mute">T+1 · 涨跌停不可成交</span><button class="btn btn-ghost mini" onclick="refreshAll()">刷新行情</button></div>
+      </div>
       <div class="trade-head">
         <div>
-          <div class="trade-kicker">交易大厅 / 沪深市场 / 实时行情</div>
+          <div class="trade-kicker">SELECTED / 当前标的</div>
           <div class="trade-name"><h2 id="tradeName">--</h2><span id="tradeCode">--</span></div>
         </div>
         <div class="trade-quote">
@@ -2075,7 +2100,6 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <div><span>成交额</span><b id="tradeAmount">--</b></div>
         </div>
         <div class="trade-actions">
-          <button onclick="refreshAll()">刷新行情</button>
           <button onclick="go('ai')">AI 决策</button>
         </div>
       </div>
@@ -3415,11 +3439,12 @@ function renderOpCard(o){
   if(o.stop > 0 && o.target > o.stop && o.price > 0){
     var pos = (o.price - o.stop) / (o.target - o.stop) * 100;
     pos = Math.max(2, Math.min(98, pos));
-    range = '<div class="ix-range"><div class="rail"></div>' +
+    range = '<div class="ix-range">' +
+      '<div class="rx-top"><span class="lo">止损<b>' + Number(o.stop).toFixed(2) + '</b></span>' +
+      '<span class="hi">目标<b>' + Number(o.target).toFixed(2) + '</b></span></div>' +
+      '<div class="rx-track"><div class="rail"></div>' +
       '<div class="zone" style="left:' + pos.toFixed(1) + '%;right:0"></div>' +
-      '<div class="mk" style="left:' + pos.toFixed(1) + '%"></div>' +
-      '<div class="lb" style="left:0">止损 ' + Number(o.stop).toFixed(2) + '</div>' +
-      '<div class="lb" style="left:100%">目标 ' + Number(o.target).toFixed(2) + '</div></div>';
+      '<div class="mk" style="left:' + pos.toFixed(1) + '%"></div></div></div>';
   }
   return '<div class="ix-op ' + cls + '"><div class="hd"><div class="nm">' + ixEsc(o.name || o.code) +
     '<small>' + ixEsc(o.code) + '</small></div><span class="badge ' + badge + '">' + ixEsc(o.action) + '</span></div>' +

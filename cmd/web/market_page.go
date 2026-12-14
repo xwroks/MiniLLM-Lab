@@ -214,13 +214,13 @@ const marketCSS = `
 const marketHTML = `
 <section class="screen" id="s-market">
   <div class="mkt-wrap">
-    <div class="mkt-top">
-      <div>
-        <div class="mkt-kicker">STOCK MARKET LIVE OPERATIONS · MARKET COCKPIT</div>
+    <div class="mkt-top page-head ph-lg">
+      <div class="ph-copy">
+        <div class="mkt-kicker ph-kicker">MARKET / 全市场行情</div>
         <h2>股市实时行情面板</h2>
-        <div class="hint" id="mktMeta">正在连接全市场行情…</div>
+        <div class="hint ph-sub" id="mktMeta">正在连接全市场行情…</div>
       </div>
-      <div class="mkt-top-actions">
+      <div class="mkt-top-actions ph-side">
         <span class="mkt-cd" id="mktCd" title="指数/榜单每 15 秒刷新；板块 30 秒、雷达 60 秒；手动刷新重新计时">
           <span>下次刷新</span><b id="mktCdNum">15</b><span class="u">s</span>
           <i class="bar" id="mktCdBar"></i>
