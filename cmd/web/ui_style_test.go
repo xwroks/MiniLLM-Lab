@@ -259,7 +259,7 @@ func TestHomeSectorHeatShowsRicherIndustryData(t *testing.T) {
 		`var avgAmount=count>0?amount/count:0;`,
 		`>超额 '+excessText`,
 		`renderHomeConcepts()`,
-		`api('/api/market/sectors?type=concept')`,
+		`api('/api/market/sectors?type=concept'`,
 		`var top=arr.slice(0,12), bottom=arr.slice(-12).reverse();`,
 		`.home-concept-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(188px,1fr));gap:6px;margin-top:6px}`,
 		`.home-concept-card{padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:rgba(255,255,255,.02);min-width:0}`,

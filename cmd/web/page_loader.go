@@ -118,6 +118,8 @@ const pageLoaderJS = `
   if(of){
     window.fetch = function(input, init){
       init = init || {};
+      // 低优先级数据（机会榜、首页市场脉冲）不阻塞首屏遮罩。
+      if(init.plIgnore){ return of.call(window, input, init); }
       var method = (init.method || 'GET').toUpperCase();
       var canRetry = (method === 'GET' || method === 'HEAD');
       var attempt = 0;

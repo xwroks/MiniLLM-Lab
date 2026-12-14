@@ -2735,6 +2735,7 @@ var S = {
   mandate: null, autopilot: null, adviceStats: null, autoTickTimer: null,
   elig: null, tradeSellOnly: false, tradeViewOnly: false, tradePickEstimate: 0,
   aiOpp: null, aiOppTab: 'all', aiOppMeta: null, aiOppLoading: false,
+  homeLoaded: false, homeLoading: false,
   homeMarket: null, homeSectors: [], homeConcepts: [], homeMktAt: 0, homeMktLoading: false,
   rankRows: [], rankDate: '', rankMinEquity: 0,
   aiData: {
@@ -2842,7 +2843,10 @@ function modalError(e){ closeModal(); toast(e && e.message ? e.message : '操作
 async function api(path, opts){
   opts = opts || {};
   var headers = {'Content-Type':'application/json'};
-  var res = await fetch(path, {method: opts.method || 'GET', headers: headers, credentials:'same-origin', body: opts.body ? JSON.stringify(opts.body) : null});
+  var init = {method: opts.method || 'GET', headers: headers, credentials:'same-origin', body: opts.body ? JSON.stringify(opts.body) : null};
+  // 背景数据不参与首屏加载遮罩的 inflight 计数。
+  if(opts.background) init.plIgnore = true;
+  var res = await fetch(path, init);
   if(res.status === 401){ logout(true); throw new Error('登录已过期'); }
   var js = await res.json().catch(function(){ return {}; });
   if(js && js.error){
@@ -2901,15 +2905,22 @@ async function enter(){
   await loadMe();
   await loadEligibility();
   await loadData();
-  await refreshAll();
-  loadAIOpportunities(false);
-  loadHomeMarket(true);
+  await loadLedger();
+  var bootScreen = readNavScreen();
+  if(bootScreen === 'home'){
+    await loadHomeBundle();
+  }else if(bootScreen === 'trade' || bootScreen === 'portfolio'){
+    await loadTrades();
+    if(bootScreen === 'trade') await loadWatchlist();
+  }else if(bootScreen === 'market'){
+    await loadIndexes();
+  }
   restoreNavState();
   startClock();
   setInterval(newsTick, 1000);
   setInterval(function(){ loadData(true); }, 20000);
-  setInterval(function(){ loadAIOpportunities(false); }, 30000);
-  setInterval(function(){ loadHomeMarket(false); }, 60000);
+  setInterval(function(){ if(S.screen === 'home' || S.screen === 'trade') loadAIOpportunities(false); }, 30000);
+  setInterval(function(){ if(S.screen === 'home') loadHomeMarket(false); }, 60000);
   if(window.PL)PL.end();
 }
 
@@ -3011,12 +3022,22 @@ async function loadWatchlist(){
   }catch(e){ S.watchlist = S.watchlist || []; }
 }
 
-async function refreshAll(){
-  try{ S.ledger = await api('/api/ledger'); }catch(e){ S.ledger = []; }
+async function loadLedger(){
+  try{ S.ledger = await api('/api/ledger'); }catch(e){ S.ledger = S.ledger || []; }
   updateHudPnl();
-  try{ await loadWatchlist(); }catch(e){}
-  try{ S.indexes = await api('/api/indexes'); }catch(e){}
+}
+async function loadTrades(){
+  try{ S.trades = await api('/api/trades'); }catch(e){ S.trades = S.trades || []; }
+}
+async function loadIndexes(){
+  try{ S.indexes = await api('/api/indexes'); }catch(e){ S.indexes = S.indexes || {}; }
   try{ renderAssetCurve(); }catch(e){}
+}
+
+async function refreshAll(){
+  await loadLedger();
+  try{ await loadWatchlist(); }catch(e){}
+  await loadIndexes();
   try{ await loadRank(); }catch(e){}
   try{ await loadTasks(); }catch(e){}
   try{ await loadNews(); }catch(e){}
@@ -3025,7 +3046,7 @@ async function refreshAll(){
   try{ await loadTraces(); }catch(e){}
   try{ await loadKline(S.code || (S.data && S.data.quotes ? Object.keys(S.data.quotes)[0] : 'sh600036')); }catch(e){}
   try{ renderWatchlist(); }catch(e){}
-  try{ S.trades = await api('/api/trades'); }catch(e){ S.trades = S.trades || []; }
+  await loadTrades();
   try{ $('kRank').innerText = S.myRank ? ('#' + S.myRank.rank) : '--'; }catch(e){}
   renderHome();
   updateTier();
@@ -3034,15 +3055,40 @@ async function refreshAll(){
   try{ loadHomeMarket(false); }catch(e){}
 }
 
+// 首页才需要的重数据；其它页面刷新时不再全量预取。
+async function loadHomeBundle(){
+  if(S.homeLoading) return;
+  S.homeLoading = true;
+  try{
+    var jobs = [loadLedger(), loadWatchlist(), loadIndexes(), loadRank(), loadTasks(),
+      loadNews(), loadAdvice(), loadAutopilot(), loadTraces(), loadTrades()];
+    await Promise.all(jobs.map(function(p){ return (p && p.catch) ? p.catch(function(){}) : p; }));
+    try{ await loadKline(S.code || (S.data && S.data.quotes ? Object.keys(S.data.quotes)[0] : 'sh600036')); }catch(e){}
+    try{ renderWatchlist(); }catch(e){}
+    renderHome();
+    updateTier();
+    try{ renderTradePanel(); }catch(e){}
+    try{ renderAITab(false); }catch(e){}
+    S.homeLoaded = true;
+    loadAIOpportunities(false);
+    loadHomeMarket(true);
+  }finally{
+    S.homeLoading = false;
+  }
+}
+function ensureHomeBundle(){
+  if(!S.homeLoaded && !S.homeLoading) loadHomeBundle();
+}
+
 async function loadHomeMarket(force){
   if(S.homeMktLoading) return;
   if(!force && S.homeMktAt && Date.now()-S.homeMktAt < 60000) return;
   S.homeMktLoading=true;
   try{
     var arr=await Promise.all([
-      api('/api/market/overview').catch(function(){return null;}),
-      api('/api/market/sectors?type=industry').catch(function(){return null;}),
-      api('/api/market/sectors?type=concept').catch(function(){return null;})
+      api('/api/market/overview', {background:true}).catch(function(){return null;}),
+      api('/api/market/sectors?type=industry', {background:true}).catch(function(){return null;}),
+      api('/api/market/sectors?type=concept', {background:true}).catch(function(){return null;})
     ]);
     if(arr[0]){
       var ov=arr[0].overview||arr[0];
@@ -3101,12 +3147,20 @@ function restoreScroll(s){
   requestAnimationFrame(apply);
 }
 function runScreenLoaders(s){
+  if(s === 'home'){ ensureHomeBundle(); }
   if(s === 'rank'){ loadRank(); markRankViewed(); }
-  if(s === 'trade'){ setTimeout(redrawKline, 30); setTimeout(redrawKline, 260); }
+  if(s === 'trade'){
+    if(!S.watchlistLoaded) loadWatchlist();
+    var code = S.code || (S.data && S.data.quotes ? Object.keys(S.data.quotes)[0] : 'sh600036');
+    if(!S.kline || S.kline.code !== code || S.kline.period !== (S.chartPeriod || 'minute')){
+      try{ loadKline(code); }catch(e){}
+    }
+    setTimeout(redrawKline, 30); setTimeout(redrawKline, 260);
+  }
   if(s === 'logs') loadLogs();
   if(s === 'proof') loadProof();
   if(s === 'interact') loadInteract();
-  if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
+  if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); loadAutopilot(); }
   if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); loadShadow(); loadShadowStrategies(); loadPortfolioRisk(); }
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
   if(s === 'market'){ marketEnter(); }
@@ -4568,7 +4622,7 @@ async function loadAIOpportunities(force){
   var btn = $('oppRefresh');
   if(btn) btn.disabled = true;
   try{
-    var d = await api('/api/ai/opportunities' + (force ? '?refresh=1' : ''));
+    var d = await api('/api/ai/opportunities' + (force ? '?refresh=1' : ''), {background:true});
     S.aiOpp = d || null;
     S.aiOppMeta = (d && d.meta) || null;
     renderAIOpportunities();
