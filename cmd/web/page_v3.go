@@ -1729,6 +1729,18 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
   .home-alloc-legend{width:100%}
   .home-head-note{max-width:48%;font-size:12px}
 }
+
+/* ===== 页面级标题与空态（v7.5.0 全站统一） ===== */
+.page-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:2px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.page-head .ph-copy{flex:1;min-width:260px}
+.page-head .ph-kicker{font-size:11px;color:var(--dim);letter-spacing:1.6px;margin-bottom:4px}
+.page-head h2{font-size:18px;font-weight:800;letter-spacing:.4px;margin:0;color:#eaf3ff}
+.page-head .ph-sub{font-size:11px;color:var(--muted);line-height:1.75;margin-top:5px;max-width:960px}
+.page-head .ph-side{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.empty b{display:block;font-size:12px;color:#cfe1f6;margin-bottom:3px}
+.empty span{display:block;font-size:11px;line-height:1.7;color:var(--muted)}
+.empty.err b{color:#ffb0b8}
+.empty.err span{color:#e79aa2}
 </style>
 </head>
 <body class="theme-9">
@@ -2013,6 +2025,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         </div>
         <div class="auto-grid news-stats" id="newsStats"></div>
         <div class="card news-main">
+          <div class="sec-head"><h3><span class="dot"></span>资讯流</h3>
+            <span class="sub">按可靠性、时效或多源确认排序；自选股相关优先，点标题在站内阅读。</span></div>
           <div class="news-toolbar">
             <div class="news-tabs" id="newsTabs"></div>
             <div class="news-controls">
@@ -2115,12 +2129,12 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             </div>
             <div class="dock-pane on" id="dock-positions"><div class="pos-grid" id="tradePositions"></div></div>
             <div class="dock-pane" id="dock-trades">
-              <table><thead><tr><th>时间</th><th>标的</th><th>方向</th><th>数量</th><th>价格</th><th>金额</th><th>原因</th></tr></thead>
-              <tbody id="tradeHistory"></tbody></table>
+              <div class="tbl-wrap" style="max-height:240px"><table class="tbl"><thead><tr><th>时间</th><th>标的</th><th>方向</th><th class="num">数量</th><th class="num">价格</th><th class="num">金额</th><th>原因</th></tr></thead>
+              <tbody id="tradeHistory"></tbody></table></div>
             </div>
             <div class="dock-pane" id="dock-orders">
-              <table><thead><tr><th>时间</th><th>标的</th><th>方向</th><th>类型</th><th>委托</th><th>成交</th><th>状态</th><th></th></tr></thead>
-              <tbody id="tradeOrders"></tbody></table>
+              <div class="tbl-wrap" style="max-height:240px"><table class="tbl"><thead><tr><th>时间</th><th>标的</th><th>方向</th><th>类型</th><th class="num">委托</th><th class="num">成交</th><th>状态</th><th></th></tr></thead>
+              <tbody id="tradeOrders"></tbody></table></div>
             </div>
             <div class="dock-pane" id="dock-news"><div class="news-grid" id="tradeNews"></div></div>
             <div class="dock-pane" id="dock-achievements"><div class="ach-grid" id="tradeAchievements"></div></div>
@@ -2166,6 +2180,17 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
     <!-- ========== 持仓 ========== -->
     <section class="screen" id="s-portfolio">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">PORTFOLIO / 账户与风险</div>
+          <h2>持仓与风控</h2>
+          <div class="ph-sub">市值、成本、浮盈与组合在险放在一张表里；影子组合和回测只用模拟资金，用来验证策略，不占用真仓。</div>
+        </div>
+        <div class="ph-side">
+          <span class="badge b-mute">T+1 · 红涨绿跌</span>
+          <button class="btn btn-ghost mini" onclick="refreshAll()">刷新</button>
+        </div>
+      </div>
       <div class="grid g4">
         <div class="card kpi cyan"><div class="k">持仓市值</div><div class="v num" id="pfValue">--</div></div>
         <div class="card kpi gold"><div class="k">持仓成本</div><div class="v num" id="pfCost">--</div></div>
@@ -2173,7 +2198,9 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="card kpi purple"><div class="k">仓位</div><div class="v num" id="pfPos">--</div></div>
       </div>
       <div class="card mt14">
-        <h3><span class="dot"></span>组合风控 <span class="more" id="prNote">6R 在险 · 回撤熔断 · ATR 风险单位</span></h3>
+        <div class="sec-head"><h3><span class="dot"></span>组合风控</h3>
+          <span class="sub">6R 在险按标的 ATR 止损距离计量；回撤熔断对所有下单入口生效。</span>
+          <span class="side" id="prNote">6R 在险 · 回撤熔断 · ATR 风险单位</span></div>
         <div class="grid g4" id="prKpis">
           <div class="card kpi cyan"><div class="k">组合在险</div><div class="v num" id="prHeat">--</div></div>
           <div class="card kpi gold"><div class="k">当前回撤</div><div class="v num" id="prDD">--</div></div>
@@ -2183,26 +2210,33 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="hint" id="prHint" style="margin-top:10px">组合风控对所有下单入口生效：超过熔断线禁止新开仓，预警线新开仓减半，6R 在险按标的 ATR 止损距离计量。</div>
       </div>
       <div class="card mt14">
-        <h3><span class="dot"></span>持仓明细 <span class="more">红涨绿跌</span></h3>
-        <table><thead><tr><th>标的</th><th>持股</th><th>成本</th><th>现价</th><th>市值</th><th>盈亏</th><th>盈亏率</th><th></th></tr></thead>
-        <tbody id="posTable"></tbody></table>
+        <div class="sec-head"><h3><span class="dot"></span>持仓明细</h3>
+          <span class="sub">成本为摊薄成本；盈亏率按持仓成本计算，未扣浮动手续费。</span>
+          <span class="side">红涨绿跌</span></div>
+        <div class="tbl-wrap">
+          <table class="tbl"><thead><tr><th>标的</th><th class="num">持股</th><th class="num">成本</th><th class="num">现价</th><th class="num">市值</th><th class="num">盈亏</th><th class="num">盈亏率</th><th></th></tr></thead>
+          <tbody id="posTable"></tbody></table>
+        </div>
       </div>
       <div class="grid g2 mt14">
-        <div class="card"><h3><span class="dot"></span>资产构成</h3><div id="allocDonut" style="height:220px"></div></div>
-        <div class="card"><h3><span class="dot"></span>历史成交</h3>
-          <div style="max-height:220px;overflow-y:auto"><table><thead><tr><th>时间</th><th>标的</th><th>方向</th><th>数量</th><th>价格</th></tr></thead><tbody id="pfTrades"></tbody></table></div>
+        <div class="card"><div class="sec-head"><h3><span class="dot"></span>资产构成</h3><span class="sub">现金与各标的市值占比</span></div><div id="allocDonut" style="height:220px"></div></div>
+        <div class="card"><div class="sec-head"><h3><span class="dot"></span>历史成交</h3><span class="sub">最近 30 笔，按时间倒序</span></div>
+          <div class="tbl-wrap" style="max-height:220px"><table class="tbl"><thead><tr><th>时间</th><th>标的</th><th>方向</th><th class="num">数量</th><th class="num">价格</th></tr></thead><tbody id="pfTrades"></tbody></table></div>
         </div>
       </div>
       <div class="card mt14">
-        <h3><span class="dot"></span>交易归因 <span class="more" id="attrMeta">近30日 · 已实现盈亏</span></h3>
+        <div class="sec-head"><h3><span class="dot"></span>交易归因</h3>
+          <span class="sub">按来源与策略拆分已实现盈亏，胜率只统计卖出。</span>
+          <span class="side" id="attrMeta">近30日 · 已实现盈亏</span></div>
         <div class="grid g4" id="attrSummary"></div>
-        <div class="table-wrap mt14"><table><thead><tr><th>来源 / 策略</th><th>成交</th><th>买入额</th><th>卖出额</th><th>费用</th><th>已实现盈亏</th><th>胜率</th></tr></thead><tbody id="attrRows"><tr><td colspan="7" class="hint">加载中…</td></tr></tbody></table></div>
+        <div class="tbl-wrap mt14"><table class="tbl"><thead><tr><th>来源 / 策略</th><th>成交</th><th>买入额</th><th>卖出额</th><th>费用</th><th>已实现盈亏</th><th>胜率</th></tr></thead><tbody id="attrRows"><tr><td colspan="7" class="hint">加载中…</td></tr></tbody></table></div>
         <div class="hint" id="attrNote" style="margin-top:10px"></div>
       </div>
       <div class="card mt14">
-        <h3><span class="dot"></span>影子组合 <span class="more">0 元真实资金 · 独立模拟盘</span></h3>
-        <div class="hint" style="margin-bottom:10px">影子组合复用 AI 策略与实时行情，只记录模拟成交和净值，不占用真仓、不影响风控。每个策略每天更新一次。</div>
-        <div id="shadowList"><div class="hint">加载中…</div></div>
+        <div class="sec-head"><h3><span class="dot"></span>影子组合</h3>
+          <span class="sub">复用 AI 策略与实时行情，只记录模拟成交与净值，不占用真仓、不影响风控。</span>
+          <span class="side">0 元真实资金 · 独立模拟盘</span></div>
+        <div id="shadowList"><div class="empty"><b>加载中</b><span>正在读取影子组合净值…</span></div></div>
         <div class="mt14" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
           <input class="input" id="shadowName" placeholder="组合名称" maxlength="20">
           <select class="input" id="shadowStrategy"></select>
@@ -2212,8 +2246,9 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="mt14"><button class="btn btn-primary" onclick="createShadow()">新建影子组合</button><span class="hint" id="shadowTip" style="margin-left:10px"></span></div>
       </div>
       <div class="card mt14">
-        <h3><span class="dot"></span>策略回测 <span class="more">单标的 · 组合规则 · 含基准</span></h3>
-        <div class="hint" style="margin-bottom:10px">选择策略插件，在历史 K 线上按同一套风控、手数、费用和 T+1 规则回测。</div>
+        <div class="sec-head"><h3><span class="dot"></span>策略回测</h3>
+          <span class="sub">在历史 K 线上按同一套风控、手数、费用与 T+1 规则回测，并给出基准对比。</span>
+          <span class="side">单标的 · 组合规则 · 含基准</span></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
           <input class="input" id="btCode" value="sh600036" placeholder="股票代码">
           <select class="input" id="btStrategy"></select>
@@ -2227,6 +2262,14 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
     <!-- ========== AI ========== -->
     <section class="screen" id="s-ai">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">AI DECISION / 决策与执行</div>
+          <h2>AI 决策中心</h2>
+          <div class="ph-sub">建议模式只产出可采纳的决策；自主模式按策略、风控与授权自动下单。每笔决策都会留痕，可在「证据」页复盘。</div>
+        </div>
+        <div class="ph-side"><span class="badge b-mute">决策留痕 · 可回溯</span></div>
+      </div>
       <div class="card mode-tabs-card">
         <div class="ai-mode-head"><span class="dot"></span>决策模式</div>
         <div class="ai-mode-tabs" id="aiModeTabs">
@@ -2244,10 +2287,19 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
     <!-- ========== 日志 ========== -->
     <section class="screen" id="s-logs">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">SYSTEM LOGS / 故障排查</div>
+          <h2>运行日志</h2>
+          <div class="ph-sub">AI 调用失败按错误类型归档，保留可展开的原始报文；只影响提示与降级，不改变已成交订单。</div>
+        </div>
+        <div class="ph-side"><span class="badge b-mute">最近 200 条</span></div>
+      </div>
       <div class="grid g4" id="logStats"></div>
       <div class="card mt14">
-        <h3><span class="dot"></span>失败日志 <span class="more" onclick="loadLogs()">刷新</span></h3>
-        <div class="hint" style="margin-bottom:10px">AI 调用失败按错误类型归档；超长报文可展开查看原文。</div>
+        <div class="sec-head"><h3><span class="dot"></span>失败日志</h3>
+          <span class="sub">分类统计与明细同源；范围可切换「仅我的 / 全部用户」。</span>
+          <span class="side"><button class="btn btn-ghost mini" onclick="loadLogs()">刷新</button></span></div>
         <div class="log-cats" id="logCats"></div>
         <div id="logScopeWrap" style="display:none;margin:8px 0 4px">
           <button class="log-scope" id="logScope" onclick="toggleLogScope()">范围：仅我的</button>
@@ -2422,8 +2474,17 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
     <!-- ========== 天梯 ========== -->
     <section class="screen" id="s-rank">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">LEADERBOARD / 赛季排名</div>
+          <h2>天梯榜</h2>
+          <div class="ph-sub">按当日收益率排名，Modified Dietz 剔除出入金；异常收益会被标记，不参与正常名次解释。</div>
+        </div>
+        <div class="ph-side"><span class="badge b-info" id="rankDate">--</span></div>
+      </div>
       <div class="card">
-        <h3><span class="dot"></span>投资达人榜 <span class="more" id="rankDate"></span></h3>
+        <div class="sec-head"><h3><span class="dot"></span>投资达人榜</h3>
+          <span class="sub">每日 15:05 结算；收益率相同则成交次数少者优先。</span></div>
         <div class="myrank">
           <div class="rk" id="myRankNo">--</div>
           <div class="meta" id="myRankMeta">今日尚未结算，15:05 后生成排名</div>
@@ -2431,14 +2492,22 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             <div class="hint">近 30 日排名</div><div class="bars" id="rankBars"></div></div>
         </div>
         <div class="podium mt14" id="podium"></div>
-        <table><thead><tr><th>名次</th><th>玩家</th><th>总资产</th><th>今日收益</th><th>成交</th></tr></thead>
-        <tbody id="rankTable"></tbody></table>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">名次</th><th>玩家</th><th class="num">总资产</th><th class="num">今日收益</th><th class="num">成交</th></tr></thead>
+        <tbody id="rankTable"></tbody></table></div>
         <div class="hint" style="margin-top:12px">规则：按当日收益率排名（Modified Dietz 剔除出入金）；收益率相同则成交次数少者优先；异常收益会被标记。</div>
       </div>
     </section>
 
     <!-- ========== 设置 ========== -->
     <section class="screen" id="s-settings">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">SETTINGS / 账户配置</div>
+          <h2>设置</h2>
+          <div class="ph-sub">资料、资金、模型、数据来源、交易资格与主题都在这里；改动即时保存，影响下一次决策与下单。</div>
+        </div>
+        <div class="ph-side"><span class="badge b-mute">修改即生效</span></div>
+      </div>
       <div class="set-tabs" id="settingsTabs">
         <button class="on" data-tab="profile" onclick="setSettingTab('profile')">角色资料</button>
         <button data-tab="fund" onclick="setSettingTab('fund')">资金管理</button>
@@ -2450,7 +2519,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
       <div class="set-pane on" id="set-profile">
         <div class="card">
-          <h3><span class="dot"></span>角色资料</h3>
+          <div class="sec-head"><h3><span class="dot"></span>角色资料</h3>
+            <span class="sub">昵称、头像与风险偏好只影响展示和策略参数，不改变已有持仓。</span></div>
           <div class="field"><label>昵称</label><input class="input" id="stNick"></div>
           <div class="field"><label>头像</label><div class="avatar-pick" id="stAvatars">
             <div class="avatar-opt" id="stAvatarAdmin" data-a="a0" style="display:none">👑</div>
@@ -2480,7 +2550,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
       <div class="set-pane" id="set-fund">
         <div class="card">
-          <h3><span class="dot"></span>资金管理</h3>
+          <div class="sec-head"><h3><span class="dot"></span>资金管理</h3>
+            <span class="sub">注资计入累计投入但不参与收益排名；提现受可用现金与在途资金约束。</span></div>
           <div class="hint" id="fundIntro" style="margin-bottom:10px;line-height:1.8">注册后在此设置初始资金；后续可继续追加。初始资金计入累计投入，不参与收益排名。</div>
           <div class="field"><label id="fundLabel">初始资金 / 追加注资（单次 ≥ 1 万，累计上限 100 万）</label>
             <input class="input num" id="fundAmt" value="100000"></div>
@@ -2498,7 +2569,9 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
       <div class="set-pane" id="set-llm">
         <div class="card">
-          <h3><span class="dot"></span>AI 模型 <span class="more" id="llmStatus">未配置</span></h3>
+          <div class="sec-head"><h3><span class="dot"></span>AI 模型</h3>
+            <span class="sub">Key 加密保存在本机服务端，仅用于你的决策调用；未配置时自动降级到本地规则。</span>
+            <span class="side" id="llmStatus">未配置</span></div>
         <div class="hint" style="margin-bottom:12px">接入你自己的大模型，AI 决策时使用此配置；Key 加密保存于本机服务端数据库，不会回传给模型供应商之外的第三方。</div>
         <div class="form-grid">
           <div class="field"><label>服务商</label>
@@ -2516,7 +2589,9 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
       <div class="set-pane" id="set-sources">
         <div class="card">
-          <h3><span class="dot"></span>数据与来源 <span class="more" id="srcUserUpdated">平台统一口径</span></h3>
+          <div class="sec-head"><h3><span class="dot"></span>数据与来源</h3>
+            <span class="sub">行情与日历由平台统一；资讯可在已发布来源里选择，不影响成交、结算与排名。</span>
+            <span class="side" id="srcUserUpdated">平台统一口径</span></div>
           <div class="hint" style="margin-bottom:12px;line-height:1.8">行情、日 K、交易日历与公司行为由平台统一，用户只能查看；财经资讯与财经检索可在管理端已发布范围内选择。数据来源仅限股市、金融、财经及影响这些数据变化的信息，你的选择不会影响成交、结算和排名。</div>
           <div class="src-user-grid" id="srcUserCards"><div class="hint">加载中…</div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -2529,7 +2604,9 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
       <div class="set-pane" id="set-eligibility">
         <div class="card">
-          <h3><span class="dot"></span>交易资格 <span class="more" onclick="loadEligibility()">刷新</span></h3>
+          <div class="sec-head"><h3><span class="dot"></span>交易资格</h3>
+            <span class="sub">按交易经验与 20 日日均资产计算；未开通的板块不会进入候选池与买入入口。</span>
+            <span class="side"><button class="btn btn-ghost mini" onclick="loadEligibility()">刷新</button></span></div>
           <div class="hint" style="line-height:1.8;margin-bottom:10px">按当前账号的交易经验与 20 日日均资产计算。未具备资格的板块不会出现在行情、榜单、搜索、AI 候选池与交易入口；已持仓但资格失效的标的仅允许 AI 卖出。</div>
           <div class="grid g3" id="eligSummary"></div>
         </div>
@@ -2537,14 +2614,15 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="card mt14">
           <h3><span class="dot"></span>资格流水</h3>
           <div class="hint" style="margin-bottom:8px">仅展示最近 20 条申请、授予、撤销与风险确认记录。</div>
-          <table><thead><tr><th>时间</th><th>能力</th><th>动作</th><th>变更</th><th>原因</th></tr></thead>
-          <tbody id="eligEvents"><tr><td colspan="5" class="hint">加载中…</td></tr></tbody></table>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>时间</th><th>能力</th><th>动作</th><th>变更</th><th>原因</th></tr></thead>
+          <tbody id="eligEvents"><tr><td colspan="5"><div class="empty"><b>加载中</b><span>正在读取最近 20 条资格记录…</span></div></td></tr></tbody></table></div>
         </div>
       </div>
 
       <div class="set-pane" id="set-system">
         <div class="card">
-          <h3><span class="dot"></span>系统设置</h3>
+          <div class="sec-head"><h3><span class="dot"></span>系统设置</h3>
+            <span class="sub">主题与动效只影响显示，不改变数据与决策结果。</span></div>
         <div class="theme-pick">
           <div class="theme-pick-head"><span>界面主题</span><b id="themeNow">深色 + Dark</b></div>
           <div class="theme-grid" id="themeGrid">
@@ -2607,6 +2685,15 @@ function fmtShort(n){
   return fmt(n, 0);
 }
 function pct(n){ if(n===null||n===undefined) return '--'; return (n>=0?'+':'') + Number(n).toFixed(2) + '%'; }
+function uiEmpty(title, sub){
+  return '<div class="empty"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>';
+}
+function uiEmptyRow(cols, title, sub){
+  return '<tr><td colspan="' + cols + '">' + uiEmpty(title, sub) + '</td></tr>';
+}
+function uiError(what, err){
+  return '<div class="empty err"><b>' + what + '加载失败</b><span>' + logEsc(err || '未知错误') + ' · 可点右上刷新重试</span></div>';
+}
 function cls(n){ if(Math.abs(n) < 0.0000001) return 'flat'; return n >= 0 ? 'up' : 'down'; }
 function toast(msg, isErr){
   var d = document.createElement('div');
@@ -3523,7 +3610,7 @@ function renderEligibility(){
         '</td><td>' + logEsc(x.action || '-') + '</td><td>' + logEsc((x.before_status || '-') + ' → ' + (x.after_status || '-')) +
         '</td><td>' + logEsc(x.reason || '-') + '</td></tr>';
     }).join('');
-    ev.innerHTML = rows || '<tr><td colspan="5" class="hint">暂无记录</td></tr>';
+    ev.innerHTML = rows || uiEmptyRow(5, '暂无资格记录', '申请、授予、撤销与风险确认都会留痕。');
   }
 }
 async function loadEligibility(){
@@ -3533,7 +3620,7 @@ async function loadEligibility(){
     applyEligibilityToUI();
   }catch(e){
     var box = $('eligCards');
-    if(box) box.innerHTML = '<div class="card hint">资格加载失败：' + logEsc(e.message) + '</div>';
+    if(box) box.innerHTML = '<div class="card">' + uiError('交易资格', e.message) + '</div>';
   }
 }
 async function applyEligibility(key){
@@ -4985,7 +5072,7 @@ function renderCodeTrades(trades){
       '<td class="num">' + t.shares + '</td><td class="num">' + fmt(t.price,2) + '</td>' +
       '<td class="num">' + fmt(t.amount,0) + '</td><td class="hint">' + logEsc(t.reason||'') + '</td></tr>';
   });
-  $('tradeHistory').innerHTML = h || '<tr><td colspan="7" class="hint">暂无成交</td></tr>';
+  $('tradeHistory').innerHTML = h || uiEmptyRow(7, '暂无成交', 'AI 决策执行后会在这里留下成交记录。');
 }
 
 function renderTradePanel(){
@@ -5097,7 +5184,7 @@ function renderTradePositions(){
       '<div class="pv"><span>现价</span><b>' + fmt(price, 2) + '</b></div>' +
       '<div class="pp ' + cls(profit) + '">' + (profit >= 0 ? '+' : '') + fmt(profit, 0) + ' · ' + pct(pp) + '</div></div>';
   });
-  $('tradePositions').innerHTML = h || '<div class="hint">暂无持仓，使用上方股票查询选择标的开始交易。</div>';
+  $('tradePositions').innerHTML = h || '<div class="empty"><b>暂无持仓</b><span>用上方股票查询选择标的，再交给 AI 决策执行。</span></div>';
 }
 
 function renderTradeNews(){
@@ -5145,7 +5232,7 @@ function renderTradeAI(){
       '<b>' + logEsc(d.name || d.code) + '</b><span>信心 ' + Math.round((d.confidence || 0.6) * 100) + '%</span></div>' +
       '<p>' + logEsc(d.reason || d.llm_reason || '') + '</p></div>';
   });
-  $('tradeAiDecisions').innerHTML = h || '<div class="hint">暂无待执行决策；生成建议后会在这里显示摘要。</div>';
+  $('tradeAiDecisions').innerHTML = h || uiEmpty('暂无待执行决策', '点击「生成建议」，AI 的买卖计划会在这里列出。');
 }
 
 function setTradeDock(name){
@@ -5227,7 +5314,7 @@ function renderPortfolio(){
       '<td><span class="chg ' + cls(pp) + '">' + pct(pp) + '</span></td>' +
       '<td><button class="btn btn-ghost mini" onclick="pickStock(\'' + p.code + '\')">' + '查看' + '</button></td></tr>';
   });
-  $('posTable').innerHTML = h || '<tr><td colspan="8" class="hint">暂无持仓</td></tr>';
+  $('posTable').innerHTML = h || uiEmptyRow(8, '暂无持仓', '在 AI 今日优选或交易页选择标的后，这里会显示成本、现价与浮动盈亏。');
   var all = (S.trades || []);
   var th = '';
   all.slice(-30).reverse().forEach(function(t){
@@ -5235,7 +5322,7 @@ function renderPortfolio(){
       '<td class="' + (t.side==='buy'?'up':'down') + '">' + (t.side==='buy'?'买':'卖') + '</td>' +
       '<td class="num">' + t.shares + '</td><td class="num">' + fmt(t.price,2) + '</td></tr>';
   });
-  $('pfTrades').innerHTML = th || '<tr><td colspan="5" class="hint">暂无</td></tr>';
+  $('pfTrades').innerHTML = th || uiEmptyRow(5, '暂无成交', '成交后这里按时间倒序保留最近 30 笔。');
   drawDonut(acct.cash||0, mv);
 }
 
@@ -5264,7 +5351,7 @@ async function loadAttribution(){
         '<td class="num">' + (x.trades||0) + '</td><td class="num">¥' + fmt(x.buy_amount||0,0) + '</td><td class="num">¥' + fmt(x.sell_amount||0,0) + '</td>' +
         '<td class="num">¥' + fmt(x.fees||0,2) + '</td><td class="num ' + cls(v) + '">' + (v>=0?'+':'') + fmt(v,2) + '</td>' +
         '<td class="num">' + fmt(x.win_rate||0,1) + '%</td></tr>';
-    }).join('') : '<tr><td colspan="7" class="hint">暂无成交归因</td></tr>';
+    }).join('') : uiEmptyRow(7, '暂无成交归因', '近 30 日没有已实现卖出；成交后这里按来源与策略拆分盈亏。');
     $('attrMeta').innerText = '近 ' + (r.days||30) + ' 日 · 已实现盈亏';
     $('attrNote').innerText = r.note || '';
   }catch(e){
@@ -5283,7 +5370,7 @@ async function loadShadow(){
     var res = await api('/api/shadow');
     var list = res.portfolios || [];
     if(!list.length){
-      host.innerHTML = '<div class="hint">暂无影子组合。新建一个，AI 会在每次执行时把同样的决策写进模拟盘。</div>';
+      host.innerHTML = uiEmpty('暂无影子组合', '新建一个，AI 会把同样的决策写进模拟盘，用来单独验证策略。');
       return;
     }
     host.innerHTML = list.map(function(p){
@@ -5939,8 +6026,11 @@ async function loadLogs(cat){
         (x.detail && x.detail !== x.message ? '<details><summary>原始报文</summary><pre>' + logEsc(x.detail) + '</pre></details>' : '') +
         '</div>';
     });
-    $('logList').innerHTML = h || '<div class="log-empty">暂无该类失败记录</div>';
-  }catch(e){ toast(e.message, true); }
+    $('logList').innerHTML = h || uiEmpty('没有失败记录', '当前分类下没有异常；切换分类或调整范围再看看。');
+  }catch(e){
+    if($('logList')) $('logList').innerHTML = uiError('日志', e.message);
+    if($('logStats')) $('logStats').innerHTML = '<div class="card">' + uiError('日志统计', e.message) + '</div>';
+  }
 }
 function toggleLogScope(){
   S.logAll = !S.logAll;
@@ -6554,7 +6644,7 @@ async function loadRank(){
         '<td><span class="chg ' + cls(x.day_return) + '">' + pct(x.day_return) + '</span></td>' +
         '<td class="num">' + x.trades_count + '</td></tr>';
     });
-    $('rankTable').innerHTML = th || '<tr><td colspan="5" class="hint">暂无上榜数据</td></tr>';
+    $('rankTable').innerHTML = th || uiEmptyRow(5, '暂无上榜数据', '今日 15:05 结算后生成排名；资产未达门槛不会上榜。');
     // 历史
     var hist = r.history || [];
     var bh = '';

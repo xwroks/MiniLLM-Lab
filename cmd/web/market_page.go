@@ -279,7 +279,7 @@ const marketHTML = `
                 <th style="width:86px">成交额</th><th style="width:64px">换手</th><th style="width:62px">量比</th><th style="width:64px">PE</th>
                 <th style="width:86px">主力净占比</th><th style="width:92px">热度</th><th style="width:104px">风险标签</th><th style="width:108px">操作</th>
               </tr></thead>
-              <tbody id="mktLookupTable"><tr><td colspan="12" class="hint">输入代码、名称或拼音后点击“查询”，结果显示在此表。</td></tr></tbody>
+              <tbody id="mktLookupTable"><tr><td colspan="12"><div class="empty"><b>尚未查询</b><span>输入代码、名称或拼音后点「查询」，结果按 50 条/页显示。</span></div></td></tr></tbody>
             </table>
           </div>
           <div class="mkt-pager" id="mktLookupPager"></div>
@@ -332,7 +332,7 @@ const marketHTML = `
                 <th style="width:86px">成交额</th><th style="width:64px">换手</th><th style="width:62px">量比</th><th style="width:64px">PE</th>
                 <th style="width:86px">主力净占比</th><th style="width:92px">热度</th><th style="width:104px">风险标签</th><th style="width:108px">操作</th>
               </tr></thead>
-              <tbody id="mktTable"><tr><td colspan="12" class="hint">全市场榜单加载中…</td></tr></tbody>
+              <tbody id="mktTable"><tr><td colspan="12"><div class="empty"><b>榜单加载中</b><span>正在读取全市场快照并按成交额排序…</span></div></td></tr></tbody>
             </table>
           </div>
           <div class="mkt-pager" id="mktPager"></div>
@@ -624,7 +624,7 @@ function marketSetSectorKind(kind){
 function marketRenderSectors(){
   var host = $('mktSectorGrid'); if(!host) return;
   var rows = (mktState.sectors[mktState.sectorType] || []).slice(0, 30);
-  if(!rows.length){ host.innerHTML = '<div class="hint">暂无板块数据</div>'; return; }
+  if(!rows.length){ host.innerHTML = '<div class="empty"><b>暂无板块数据</b><span>数据源未返回该分类，稍后点「刷新全部」重试。</span></div>'; return; }
   var h = '';
   rows.forEach(function(s){
     var updown = (s.up || s.down) ? ('<span class="up">涨 ' + s.up + '</span><span class="down">跌 ' + s.down + '</span>') : '<span>' + (s.count || 0) + ' 只</span>';
@@ -1001,7 +1001,7 @@ function marketRenderRadar(){
   conf.forEach(function(c){
     var items = (mktState.radar[c.k] || []).slice(0, 6);
     h += '<div class="mkt-radar ' + c.cls + '"><div class="rh"><span class="rt">' + c.title + '</span><span class="rs">' + c.sub + '</span></div><div class="rlist">';
-    if(!items.length){ h += '<div class="hint">暂无数据</div>'; }
+    if(!items.length){ h += '<div class="empty"><b>暂无数据</b><span>当前筛选条件下没有可展示的标的。</span></div>'; }
     items.forEach(function(s){
       h += '<div class="ritem" onclick="marketInspect(\'' + s.code + '\')"><span class="rk2">' + s.rank + '</span><span class="rn">' + mktEsc(s.name) + '</span><span class="rp ' + mktCls(s.pct) + '">' + mktPct(s.pct) + '</span><span class="rb">' + fmt(s.score,0) + '分</span></div>';
     });
@@ -1023,7 +1023,7 @@ async function marketInspect(code, quiet, allowAll){
     document.querySelectorAll('#mktTable tbody tr').forEach(function(tr){ tr.className = tr.getAttribute('data-code') === code ? 'on' : ''; });
   }catch(e){
     if(!quiet) toast(e.message || '个股快照加载失败', true);
-    if(stamp) stamp.innerText = '加载失败';
+    if(stamp) stamp.innerText = '加载失败 · 可刷新';
   }
 }
 
