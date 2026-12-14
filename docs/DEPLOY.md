@@ -32,6 +32,25 @@ scripts\start.bat
 - 停止：`scripts\stop.bat`（同时释放 8800/8900）
 - 重启：`scripts\restart.bat`
 
+## 3.1 开机自启与进程守护（Windows 计划任务）
+
+服务进程被杀、机器重启后都能自动恢复，并沿用库内上一份配置继续 AI 决策与建议：
+
+| 任务名 | 触发 | 行为 |
+| --- | --- | --- |
+| `AI股灵-开机自启` | 登录后 30 秒 | 隐藏窗口执行 `start.bat`，先检测健康再启动，已在运行则跳过 |
+| `AI股灵-进程守护` | 每 5 分钟 | 同上；服务正常时 1 秒内退出，异常时自动拉起 |
+
+手工核对与维护：
+
+```powershell
+Get-ScheduledTask -TaskName "AI股灵*" | Select-Object TaskName,State
+Start-ScheduledTask -TaskName "AI股灵-进程守护"
+Unregister-ScheduledTask -TaskName "AI股灵-开机自启" -Confirm:$false
+```
+
+不注册计划任务时，只能手工运行 `start.bat`；进程启动后 AI 仍会自动按上次配置恢复运行（v7.1.0 起）。
+
 端口可用环境变量覆盖：
 
 ```powershell
