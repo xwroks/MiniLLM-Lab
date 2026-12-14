@@ -32,10 +32,16 @@ func (a *app) handleMoneyFlow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := a.market.StockFlow(r.Context(), code, amount, nil)
+	source := "stock-flow"
+	if f == nil {
+		// 东财主机在部分网络被断连时，用新浪四档资金流兜底，口径同为超大/大/中/小单。
+		f = fetchSinaFundFlow(r.Context(), code)
+		source = "sina-flow"
+	}
 	if f == nil {
 		writeJSON(w, map[string]any{"available": false, "code": code, "error": "当前数据源暂未返回该股票分档资金流"})
 		return
 	}
 	f.SetRatios()
-	writeJSON(w, map[string]any{"available": true, "code": code, "flow": f, "source": "stock-flow"})
+	writeJSON(w, map[string]any{"available": true, "code": code, "flow": f, "source": source})
 }

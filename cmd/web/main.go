@@ -42,7 +42,7 @@ import (
 	"time"
 )
 
-const appVersion = "7.6.2"
+const appVersion = "7.6.3"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -392,12 +392,13 @@ func main() {
 		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review", "/api/risk/profiles",
 		"/api/risk/portfolio", "/api/instrument/spec",
 		"/api/attribution", "/api/shadow", "/api/strategies", "/api/proof",
-			"/api/interact", "/api/interact/ask",
+		"/api/interact", "/api/interact/ask",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
 	playerMux.HandleFunc("/api/news/", a.authGuard(http.HandlerFunc(a.handleNewsExtra)))
 	playerMux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("[api] 玩家端口未注册接口：%s %s", r.Method, r.URL.Path)
 		w.WriteHeader(http.StatusNotFound)
 		writeJSON(w, map[string]any{"error": "接口不存在", "code": 404})
 	})
@@ -431,6 +432,7 @@ func main() {
 		adminMux.HandleFunc(p, a.adminAuthGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
 	adminMux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("[api] 管理端口未注册接口：%s %s", r.Method, r.URL.Path)
 		w.WriteHeader(http.StatusNotFound)
 		writeJSON(w, map[string]any{"error": "接口不存在", "code": 404})
 	})
