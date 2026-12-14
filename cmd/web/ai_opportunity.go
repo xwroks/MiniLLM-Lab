@@ -117,6 +117,7 @@ func (a *app) aiOpportunities(ctx context.Context, uid int64, scope *eligibility
 	if res.Universe == 0 {
 		return res, meta, fmt.Errorf("全市场快照为空")
 	}
+	a.applyDeepScores(&res)
 
 	var llmRaw string
 	var llmAt time.Time

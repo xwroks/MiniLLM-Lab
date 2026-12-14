@@ -100,6 +100,7 @@ type Service struct {
 	matcher *matching.Engine
 	limit   *matching.Engine
 	mu      sync.Mutex
+	cfgMu   sync.RWMutex
 
 	accountFor  func(uid int64) *model.Account
 	tradingOpen func() bool
@@ -112,47 +113,81 @@ type Service struct {
 }
 
 // SetPortfolioLimits 设置组合层风控阈值（6R、行业集中度、流动性、回撤熔断）。
-func (s *Service) SetPortfolioLimits(l risk.PortfolioLimits) { s.portfolio = l }
+func (s *Service) SetPortfolioLimits(l risk.PortfolioLimits) {
+	s.cfgMu.Lock()
+	s.portfolio = l
+	s.cfgMu.Unlock()
+}
 
 // SetSectorProvider 注入行业归类函数。
-func (s *Service) SetSectorProvider(fn func(code string) string) { s.sectorOf = fn }
+func (s *Service) SetSectorProvider(fn func(code string) string) {
+	s.cfgMu.Lock()
+	s.sectorOf = fn
+	s.cfgMu.Unlock()
+}
 
 // SetEquityPeakProvider 注入权益峰值函数（按用户），用于回撤熔断。
-func (s *Service) SetEquityPeakProvider(fn func(uid int64) float64) { s.peakOf = fn }
+func (s *Service) SetEquityPeakProvider(fn func(uid int64) float64) {
+	s.cfgMu.Lock()
+	s.peakOf = fn
+	s.cfgMu.Unlock()
+}
+
+// SetConfig 热更新撮合与游戏规则参数，重建滑点/参与率引擎。
+func (s *Service) SetConfig(game config.GameConfig, exec config.ExecutionConfig) {
+	m := matching.NewWithConfig(matching.Config{SlippageBps: exec.SlippageBps, MaxParticipationPct: exec.MaxParticipationPct})
+	l := matching.NewWithConfig(matching.Config{SlippageBps: 0, MaxParticipationPct: exec.MaxParticipationPct})
+	s.cfgMu.Lock()
+	s.game = game
+	s.matcher = m
+	s.limit = l
+	s.cfgMu.Unlock()
+}
 
 // newGate 创建带组合风控的闸门。
 func (s *Service) newGate(uid int64) *risk.Gate {
-	gate := risk.New(s.game)
+	s.cfgMu.RLock()
+	game := s.game
+	portfolio := s.portfolio
+	sectorOf := s.sectorOf
+	peakOf := s.peakOf
+	stopDistOf := s.stopDistOf
+	haltOf := s.haltOf
+	s.cfgMu.RUnlock()
+
+	gate := risk.New(game)
 	gate.SetEligibilityScope(nil)
-	if s.portfolio != (risk.PortfolioLimits{}) {
-		gate.SetPortfolioLimits(s.portfolio)
+	if portfolio != (risk.PortfolioLimits{}) {
+		gate.SetPortfolioLimits(portfolio)
 	}
-	if s.sectorOf != nil {
-		gate.SetSectorProvider(s.sectorOf)
+	if sectorOf != nil {
+		gate.SetSectorProvider(sectorOf)
 	}
-	if s.peakOf != nil {
-		peak := s.peakOf(uid)
+	if peakOf != nil {
+		peak := peakOf(uid)
 		gate.SetEquityPeakProvider(func() float64 { return peak })
 	}
-	if s.stopDistOf != nil {
-		gate.SetStopDistanceProvider(s.stopDistOf)
+	if stopDistOf != nil {
+		gate.SetStopDistanceProvider(stopDistOf)
 	}
-	if s.haltOf != nil {
-		gate.SetHaltProvider(s.haltOf)
+	if haltOf != nil {
+		gate.SetHaltProvider(haltOf)
 	}
 	return gate
 }
 
 // SetStopDistanceProvider 注入按代码的止损距离（ATR 口径），使 6R 在险与策略止损统一。
 func (s *Service) SetStopDistanceProvider(fn func(code string) float64) {
+	s.cfgMu.Lock()
 	s.stopDistOf = fn
+	s.cfgMu.Unlock()
 }
 
 // SetHaltProvider 注入人工熔断开关，禁止一切新开仓。
 func (s *Service) SetHaltProvider(fn func() string) {
-	s.mu.Lock()
+	s.cfgMu.Lock()
 	s.haltOf = fn
-	s.mu.Unlock()
+	s.cfgMu.Unlock()
 }
 
 // New 创建订单服务。accountFor 用于后台 Worker 取得内存账户；
@@ -544,10 +579,13 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 	}
 	q := quote
 	q.Price = price
+	s.cfgMu.RLock()
 	matcher := s.matcher
+	limitMatcher := s.limit
+	s.cfgMu.RUnlock()
 	// 限价单与带触发限价保护的条件单都走无滑点的限价撮合。
 	if order.LimitPrice > 0 {
-		matcher = s.limit
+		matcher = limitMatcher
 	}
 	if order.Side == "buy" {
 		r = matcher.Buy(acct, q, order.Shares-order.FilledShares, order.Reason)

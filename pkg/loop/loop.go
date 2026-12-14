@@ -642,6 +642,9 @@ func strategyParams(cfg config.Config) strategy.Config {
 	if ai.MinCandidateScore > 0 {
 		sc.MinScore = ai.MinCandidateScore
 	}
+	if pct := cfg.EffectiveExecution().MaxParticipationPct; pct > 0 {
+		sc.MaxLiquidityPct = pct
+	}
 	if g := cfg.EffectiveGame(); g.MaxPositions > 0 && g.MaxPositions < sc.MaxPositions {
 		sc.MaxPositions = g.MaxPositions
 	}
@@ -1335,7 +1338,7 @@ var _ = strings.TrimSpace
 // newGate 创建与订单网关同口径的风控闸门（组合 6R、行业集中度、流动性）。
 func newGate(cfg config.Config) *risk.Gate {
 	g := risk.New(cfg.EffectiveGame())
-	g.SetPortfolioLimits(risk.DefaultPortfolioLimits())
+	g.SetPortfolioLimits(risk.PortfolioLimitsFromConfig(cfg))
 	g.SetSectorProvider(sector.Name)
 	return g
 }

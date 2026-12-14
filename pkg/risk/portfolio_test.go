@@ -34,6 +34,35 @@ func TestDrawdownWarnHalvesShares(t *testing.T) {
 	}
 }
 
+func TestPortfolioLimitsFromConfig(t *testing.T) {
+	cfg := config.DefaultConfig()
+	cfg.AI.RiskPerTradePct = 0.015
+	cfg.AI.MaxSectorWeight = 0.28
+	cfg.Execution.MaxParticipationPct = 0.005
+	l := PortfolioLimitsFromConfig(cfg)
+	if l.RiskPerTradePct != 0.015 || l.MaxSectorWeight != 0.28 || l.MaxLiquidityPct != 0.005 {
+		t.Fatalf("阈值未对齐配置: %+v", l)
+	}
+	if l.DrawdownScaleStartPct != 5 || l.DrawdownWarnPct != 0 {
+		t.Fatalf("回撤连续缩量未启用: %+v", l)
+	}
+}
+
+func TestDrawdownContinuousScale(t *testing.T) {
+	g := pgate()
+	l := DefaultPortfolioLimits()
+	l.DrawdownWarnPct = 0
+	l.DrawdownScaleStartPct = 5
+	g.SetPortfolioLimits(l)
+	g.SetEquityPeakProvider(func() float64 { return 120000 }) // 回撤 16.7%
+	acct := &model.Account{Cash: 100000}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Price: 10}}
+	n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "buy", Shares: 1000}, nil)
+	if msg != "" || n != 500 {
+		t.Fatalf("连续缩量结果异常: n=%d msg=%s", n, msg)
+	}
+}
+
 func TestDrawdownNoPeakSkipsCheck(t *testing.T) {
 	g := pgate()
 	acct := &model.Account{Cash: 100000}

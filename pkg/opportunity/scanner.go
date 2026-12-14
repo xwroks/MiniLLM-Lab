@@ -51,6 +51,8 @@ type Item struct {
 
 	Score      float64 `json:"score"`
 	QuantScore float64 `json:"quant_score"`
+	DeepScore  float64 `json:"deep_score,omitempty"`
+	DeepSetup  string  `json:"deep_setup,omitempty"`
 	AIScore    float64 `json:"ai_score,omitempty"`
 	Confidence float64 `json:"confidence"`
 	Risk       float64 `json:"risk"`

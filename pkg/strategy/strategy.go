@@ -61,6 +61,8 @@ type Config struct {
 	MinPrice         float64
 	MaxATRPct        float64
 	MaxRet20         float64
+	TargetATRPct     float64 // 波动率目标：按候选 ATR% 缩放单笔风险
+	MaxLiquidityPct  float64 // 单票不超过当日成交额比例，与撮合参与率同口径
 }
 
 // DefaultConfig 返回短线优先、兼顾投机与投资的默认参数。
@@ -92,6 +94,8 @@ func DefaultConfig() Config {
 		MinPrice:         2,
 		MaxATRPct:        0.10,
 		MaxRet20:         0.55,
+		TargetATRPct:     0.035,
+		MaxLiquidityPct:  0.01,
 	}
 }
 
@@ -177,6 +181,12 @@ func (c Config) normalized() Config {
 	}
 	if c.MaxRet20 <= 0 {
 		c.MaxRet20 = d.MaxRet20
+	}
+	if c.TargetATRPct <= 0 {
+		c.TargetATRPct = d.TargetATRPct
+	}
+	if c.MaxLiquidityPct <= 0 || c.MaxLiquidityPct > 0.05 {
+		c.MaxLiquidityPct = d.MaxLiquidityPct
 	}
 	return c
 }
@@ -559,7 +569,17 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 			}
 		}
 		q := quotes[c.Code]
-		shares := sizePosition(q, c.ATR, p.Equity, simCash, cfg, riskPct)
+		cRiskPct := riskPct
+		atrPct := 0.0
+		if c.Price > 0 {
+			atrPct = c.ATR / c.Price
+		}
+		if cfg.TargetATRPct > 0 && atrPct > 0 {
+			// 波动率目标：高波动标的自动缩risk，低波动标的适度放大，避免“越高波动越重仓”。
+			volScale := clamp(cfg.TargetATRPct/atrPct, 0.65, 1.35)
+			cRiskPct *= volScale
+		}
+		shares := sizePosition(q, c.ATR, p.Equity, simCash, cfg, cRiskPct)
 		if shares <= 0 {
 			continue
 		}
@@ -1019,7 +1039,11 @@ func sizePosition(q model.Stock, atr, equity, cash float64, cfg Config, riskPct 
 	byCash := (cash - equity*cfg.MinCashPct) / q.Price
 	byLiq := math.Inf(1)
 	if q.Amount > 0 {
-		byLiq = q.Amount * 0.01 / q.Price // 不超过当日成交额的 1%
+		liqPct := cfg.MaxLiquidityPct
+		if liqPct <= 0 || liqPct > 0.05 {
+			liqPct = 0.01
+		}
+		byLiq = q.Amount * liqPct / q.Price
 	}
 	n := math.Min(math.Min(byRisk, byWeight), math.Min(byCash, byLiq))
 	return int(n/100) * 100

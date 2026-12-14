@@ -42,7 +42,7 @@ import (
 	"time"
 )
 
-const appVersion = "7.7.1"
+const appVersion = "7.8.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -98,6 +98,7 @@ type app struct {
 	sampler     *quoteSampler
 	riskUnit    *riskUnitCache
 	scopeCache  *sync.Map
+	deep        *deepScanStore
 	ops         *opsControl
 
 	// 以下为「每请求」视图，由 authGuard 按当前登录用户填充
@@ -250,6 +251,7 @@ func main() {
 		lastPreopen: map[int64]time.Time{}, fastExit: map[int64]bool{},
 		autopilot: autopilot.New(db), adviceSvc: advice.New(db),
 		lastAdvice: map[int64]time.Time{}, adviceBusy: map[int64]bool{},
+		deep:       newDeepScanStore("data/deep_scan.json"),
 		market:     marketboard.NewService(db),
 		elig:       eligibility.NewService(db),
 		oppCache:   newOpportunityCache(),
@@ -263,7 +265,7 @@ func main() {
 	a.orders = order.New(db, cache, cfg.EffectiveGame(), cfg.Execution)
 	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
 	a.orders.SetTradingOpen(a.tradingOpen)
-	a.orders.SetPortfolioLimits(risk.DefaultPortfolioLimits())
+	a.orders.SetPortfolioLimits(risk.PortfolioLimitsFromConfig(cfg))
 	a.orders.SetSectorProvider(sector.Name)
 	a.riskUnit = newRiskUnitCache(cache, strategyParamsFor(cfg))
 	a.orders.SetStopDistanceProvider(a.riskUnit.Get)
@@ -327,6 +329,7 @@ func main() {
 	go a.autoFastExitLoop(ctx)
 	// AI 建议定时生成：建议模式用户进程启动即生成第一轮，之后按 advice.interval_minutes 运行。
 	go a.adviceLoop(ctx)
+	go a.deepScanLoop(ctx)
 	// 决策证据链：启动即补算前向收益，之后每 10 分钟增量评估。
 	go a.proofLoop(ctx)
 	// 每日 15:05 排行榜结算
@@ -413,6 +416,7 @@ func main() {
 	adminMux.HandleFunc("/api/admin/v46/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminV46)))
 	adminMux.HandleFunc("/api/admin/sources/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminSources)))
 	adminMux.HandleFunc("/api/admin/eligibility/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminEligibility)))
+	adminMux.HandleFunc("/api/admin/deep-scan", a.adminAuthGuard(http.HandlerFunc(a.handleAdminDeepScan)))
 
 	// 管理 API：新路径使用管理令牌；旧路径暂留作兼容，但同样只接受管理令牌。
 	for _, p := range []string{
@@ -1732,9 +1736,7 @@ func (a *app) handleConfig(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": err.Error()})
 			return
 		}
-		a.setConfig(nc)
-		config.SetGlobal(nc)
-		a.mgr.SetConfig(nc)
+		a.applyRuntimeConfig(nc)
 		a.recordAudit(currentUser(r), "修改配置", "保存并热更新系统配置（全用户）")
 		writeJSON(w, map[string]any{"ok": true, "msg": "配置已保存并对全部用户热更新"})
 		return
@@ -1758,9 +1760,7 @@ func (a *app) handleConfigDefault(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	a.setConfig(def)
-	config.SetGlobal(def)
-	a.mgr.SetConfig(def)
+	a.applyRuntimeConfig(def)
 	a.recordAudit(currentUser(r), "修改配置", "恢复默认配置（保留管理员凭据）")
 	writeJSON(w, map[string]any{"ok": true, "msg": "已恢复默认配置（管理员凭据保持不变）"})
 }
@@ -1960,9 +1960,7 @@ func (a *app) handlePool(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	a.setConfig(c)
-	config.SetGlobal(c)
-	a.mgr.SetConfig(c)
+	a.applyRuntimeConfig(c)
 	a.cfgSaveMu.Unlock()
 	writeJSON(w, map[string]any{"ok": true, "pool": a.poolWithNames()})
 }

@@ -93,6 +93,15 @@ func TestAnalyzeExitsAtSkipsCandidates(t *testing.T) {
 	}
 }
 
+func TestSizePositionUsesConfiguredLiquidity(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.MaxLiquidityPct = 0.002
+	shares := sizePosition(model.Stock{Code: "sh600000", Price: 10, Amount: 1_000_000}, 0.25, 1_000_000, 1_000_000, cfg, cfg.RiskPerTradePct)
+	if shares != 200 {
+		t.Fatalf("流动性上限未生效: shares=%d", shares)
+	}
+}
+
 func TestAnalyzeStopLossOnBrokenPosition(t *testing.T) {
 	bars := downtrend(80, 12, 0.08)
 	idx := downtrend(120, 3000, 3)

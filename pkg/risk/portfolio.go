@@ -4,19 +4,21 @@ import (
 	"fmt"
 	"math"
 
+	"aiguling/pkg/config"
 	"aiguling/pkg/instrument"
 	"aiguling/pkg/model"
 )
 
 // PortfolioLimits 组合层风控阈值。零值字段表示关闭对应检查。
 type PortfolioLimits struct {
-	MaxRiskR        float64 // 组合在险上限（R 倍数），默认 6
-	RiskPerTradePct float64 // 单笔风险预算占权益比例，默认 1%
-	StopDistancePct float64 // 风险单位：止损距离百分比，默认 8%
-	MaxSectorWeight float64 // 同行业权重上限，默认 40%
-	MaxLiquidityPct float64 // 单笔占当日成交额上限，默认 1%
-	DrawdownWarnPct float64 // 回撤预警线，默认 15%，触发后新开仓规模减半
-	DrawdownStopPct float64 // 回撤熔断线，默认 20%，触发后禁止新开仓
+	MaxRiskR              float64 // 组合在险上限（R 倍数），默认 6
+	RiskPerTradePct       float64 // 单笔风险预算占权益比例，默认 1%
+	StopDistancePct       float64 // 风险单位：止损距离百分比，默认 8%
+	MaxSectorWeight       float64 // 同行业权重上限，默认 40%
+	MaxLiquidityPct       float64 // 单笔占当日成交额上限，默认 1%
+	DrawdownWarnPct       float64 // 回撤预警线，默认 15%，触发后新开仓规模减半
+	DrawdownStopPct       float64 // 回撤熔断线，默认 20%，触发后禁止新开仓
+	DrawdownScaleStartPct float64 // 回撤连续缩量起点，默认 0（关闭）；>0 时在起点与熔断线之间线性缩量
 }
 
 // DefaultPortfolioLimits 返回默认组合风控阈值。
@@ -26,6 +28,24 @@ func DefaultPortfolioLimits() PortfolioLimits {
 		MaxSectorWeight: 0.40, MaxLiquidityPct: 0.01,
 		DrawdownWarnPct: 15, DrawdownStopPct: 20,
 	}
+}
+
+// PortfolioLimitsFromConfig 按全局配置生成组合风控阈值，使策略、撮合和订单网关同口径。
+func PortfolioLimitsFromConfig(cfg config.Config) PortfolioLimits {
+	l := DefaultPortfolioLimits()
+	if cfg.AI.RiskPerTradePct > 0 {
+		l.RiskPerTradePct = cfg.AI.RiskPerTradePct
+	}
+	if cfg.AI.MaxSectorWeight > 0 && cfg.AI.MaxSectorWeight <= 1 {
+		l.MaxSectorWeight = cfg.AI.MaxSectorWeight
+	}
+	if pct := cfg.EffectiveExecution().MaxParticipationPct; pct > 0 {
+		l.MaxLiquidityPct = pct
+	}
+	// 默认启用连续缩量：5% 回撤开始线性降风险，20% 熔断。
+	l.DrawdownWarnPct = 0
+	l.DrawdownScaleStartPct = 5
+	return l
 }
 
 // SetPortfolioLimits 设置组合风控阈值。
@@ -151,6 +171,22 @@ func (g *Gate) checkPortfolio(acct *model.Account, q model.Stock, d model.Decisi
 		dd := DrawdownPct(peakOf(), equity)
 		if dd >= l.DrawdownStopPct {
 			return 0, fmt.Sprintf("回撤熔断：当前回撤 %.2f%% ≥ %.0f%%，暂停新开仓（仅允许减仓）", dd, l.DrawdownStopPct)
+		}
+		// 连续缩量：回撤越深，新开仓越小，避免“15% 才突然减半”的跳变。
+		if l.DrawdownScaleStartPct > 0 && l.DrawdownStopPct > l.DrawdownScaleStartPct && dd > l.DrawdownScaleStartPct {
+			ratio := (dd - l.DrawdownScaleStartPct) / (l.DrawdownStopPct - l.DrawdownScaleStartPct)
+			scale := 1 - 0.6*ratio
+			if scale < 0.4 {
+				scale = 0.4
+			}
+			scaled := int(float64(shares)*scale/float64(lot)) * lot
+			if scaled < shares {
+				if scaled <= 0 {
+					return 0, fmt.Sprintf("回撤缩量：当前回撤 %.2f%%，新开仓规模不足一手", dd)
+				}
+				shares = scaled
+				amount = float64(shares) * q.Price
+			}
 		}
 		if l.DrawdownWarnPct > 0 && dd >= l.DrawdownWarnPct {
 			half := shares / lot / 2 * lot
