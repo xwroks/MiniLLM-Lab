@@ -50,10 +50,39 @@ func TestPlayerPageGatesEntryAndNavigation(t *testing.T) {
 	}
 }
 
+func TestAdminBootLoadsOnlyCurrentView(t *testing.T) {
+	html := renderPageTemplate(adminPageHTML)
+	start := strings.Index(html, "async function bootConsole(){")
+	end := strings.Index(html, "function refreshCurrent()")
+	if start < 0 || end <= start {
+		t.Fatal("管理端未找到 bootConsole/refreshCurrent")
+	}
+	boot := html[start:end]
+	for _, forbidden := range []string{
+		"await loadOverview()",
+		"await loadUsers()",
+		"await loadStatus()",
+		"await loadConfig()",
+	} {
+		if strings.Contains(boot, forbidden) {
+			t.Fatalf("管理端启动仍全量预加载：%q", forbidden)
+		}
+	}
+	for _, want := range []string{
+		"showView(v,true,true);",
+		"refreshCurrent();",
+	} {
+		if !strings.Contains(boot, want) {
+			t.Fatalf("管理端启动缺少按视图加载：%q", want)
+		}
+	}
+}
+
 func TestAdminPageGatesConsoleAndTabs(t *testing.T) {
 	html := renderPageTemplate(adminPageHTML)
 	for _, want := range []string{
-		`async function bootConsole(){if(window.PL)PL.begin();`,
+		`async function bootConsole(){`,
+		`if(window.PL)PL.begin();`,
 		`var PL_REMOTE_VIEWS={market:1,sources:1};`,
 		`function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(window.PL)PL.begin(!!PL_REMOTE_VIEWS[v]);`,
 		`function v46Tab(v,id,btn){`,
