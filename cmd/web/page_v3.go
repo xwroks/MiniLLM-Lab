@@ -903,8 +903,32 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .decision .act button{font-size:12px;padding:6px 12px}
 .decision .act .btn-primary:disabled{background:rgba(255,255,255,.04);color:var(--dim);border:1px solid var(--line);
   box-shadow:none;opacity:1;filter:none;cursor:not-allowed}
-.trace{font-size:12px;color:var(--muted);padding:9px 0;border-bottom:1px dashed rgba(86,140,210,.12);line-height:1.6}
-.trace b{color:#cfe2ff}
+.trace{display:block;font-size:12px;color:var(--muted);padding:14px 16px;margin:10px 0;border:1px solid rgba(86,140,210,.18);
+  border-left:3px solid rgba(55,226,255,.55);border-radius:12px;line-height:1.7;
+  background:linear-gradient(180deg,rgba(16,30,50,.72),rgba(10,19,33,.58))}
+.trace:first-child{margin-top:2px}
+.trace-warn{border-left-color:rgba(255,120,120,.8);background:linear-gradient(180deg,rgba(45,20,28,.55),rgba(22,12,18,.5))}
+.trace-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.trace-time{font-size:13px;font-weight:700;color:#e6f2ff;letter-spacing:.2px}
+.trace-tag{font-size:11px;line-height:1.5;padding:2px 8px;border-radius:999px;color:var(--cyan);
+  border:1px solid rgba(55,226,255,.24);background:rgba(55,226,255,.07);white-space:nowrap}
+.trace-model{font-size:12px;color:#9fb3cc;min-width:0;overflow-wrap:anywhere}
+.trace-metrics{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.trace-chip{display:inline-flex;align-items:baseline;gap:5px;padding:4px 8px;border-radius:7px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.trace-chip i{font-style:normal;font-size:11px;color:var(--dim)}
+.trace-chip b{font-size:12px;font-weight:700;color:#dbe9ff}
+.trace-alert{display:flex;gap:6px;align-items:flex-start;padding:8px 10px;margin-top:2px;border-radius:8px;
+  color:#ffb3c0;font-size:12px;line-height:1.7;background:rgba(255,120,120,.07);border:1px solid rgba(255,120,120,.18)}
+.trace-alert b{color:#ff8fa3;white-space:nowrap}
+.trace-summary{padding-top:11px;margin-top:2px;border-top:1px dashed rgba(86,140,210,.18)}
+.trace-label{font-size:11px;color:var(--gold);letter-spacing:1px;margin-bottom:3px}
+.trace-summary p{margin:0 0 9px;font-size:13px;line-height:1.9;color:#c9d8ea;overflow-wrap:anywhere}
+.trace-summary p:last-child{margin-bottom:0}
+@media(max-width:820px){
+  .trace{padding:12px 12px;margin:9px 0}
+  .trace-summary p{font-size:12.5px;line-height:1.85}
+}
 
 /* 天梯 */
 .podium{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end;margin-bottom:16px}
@@ -1125,7 +1149,6 @@ body[class*="theme-"] .inspector-tabs button.on{
   background:var(--soft-bg);color:var(--cyan);border-color:var(--line2);
 }
 body[class*="theme-"] .trade-ai-summary,
-body[class*="theme-"] .trace b,
 body[class*="theme-"] .log-msg{color:var(--text)}
 body.theme-3 #homeAI div,
 body.theme-3 #aiSummary div{color:var(--text)!important}
@@ -5914,6 +5937,20 @@ function adviceListHtml(list){
   return h;
 }
 
+function traceSummaryHtml(text){
+  var raw = String(text || '').trim();
+  if(!raw) return '';
+  // 按句号/问号/感叹号断句，再按长度合并成 2–4 段，避免整段文字挤在一起。
+  var sentences = raw.replace(/([。！？])/g, '$1\u0001').split('\u0001').filter(function(x){ return String(x || '').trim(); });
+  var paras = [], buf = '';
+  sentences.forEach(function(s){
+    if(buf && (buf + s).length > 110){ paras.push(buf); buf = s; }
+    else { buf += s; }
+  });
+  if(buf) paras.push(buf);
+  return paras.map(function(p){ return '<p>' + logEsc(p) + '</p>'; }).join('');
+}
+
 function tracesHtml(list, mode){
   var arr = (list || []).filter(function(t){ return String(t.mode || '') === mode; });
   if(!arr.length) return '<div class="hint">该模式暂无 AI 调用记录。</div>';
@@ -5921,11 +5958,22 @@ function tracesHtml(list, mode){
   arr.forEach(function(t){
     var who = t.model || (t.fallback ? '降级·规则引擎' : ((t.rounds||0) > 0 ? '大模型' : '规则引擎'));
     var when = traceTime(t);
-    h += '<div class="trace"><b>' + logEsc(when) + ' · ' + logEsc(modeName(t.mode)) + '</b> · ' + logEsc(who) +
-      '<br>轮次 ' + (t.rounds||0) + ' · 工具 ' + ((t.tool_calls||[]).length) + ' · 耗时 ' + (t.latency_ms||0) + 'ms' +
-      ' · 输出 ' + (t.out_tokens||0) + ' tokens' +
-      (t.fallback ? '<br><span style="color:#ffb3c0">降级：' + logEsc(t.fallback) + '</span>' : '') +
-      (t.summary ? '<br>' + logEsc(t.summary) : '') + '</div>';
+    var tools = (t.tool_calls && t.tool_calls.length) || 0;
+    h += '<article class="trace' + (t.fallback ? ' trace-warn' : '') + '">' +
+      '<div class="trace-head">' +
+        '<span class="trace-time">' + logEsc(when) + '</span>' +
+        '<span class="trace-tag">' + logEsc(modeName(t.mode)) + '</span>' +
+        '<span class="trace-model">' + logEsc(who) + '</span>' +
+      '</div>' +
+      '<div class="trace-metrics">' +
+        '<span class="trace-chip"><i>轮次</i><b>' + (t.rounds||0) + '</b></span>' +
+        '<span class="trace-chip"><i>工具</i><b>' + tools + '</b></span>' +
+        '<span class="trace-chip"><i>耗时</i><b>' + (t.latency_ms||0) + 'ms</b></span>' +
+        '<span class="trace-chip"><i>输出</i><b>' + (t.out_tokens||0) + ' tokens</b></span>' +
+      '</div>' +
+      (t.fallback ? '<div class="trace-alert"><b>降级</b><span>' + logEsc(t.fallback) + '</span></div>' : '') +
+      (t.summary ? '<div class="trace-summary"><div class="trace-label">决策摘要</div>' + traceSummaryHtml(t.summary) + '</div>' : '') +
+      '</article>';
   });
   return h;
 }
