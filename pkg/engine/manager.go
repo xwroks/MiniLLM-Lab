@@ -247,13 +247,17 @@ func (m *Manager) clients(ul model.UserLLM) (*llm.Client, webinfo.Searcher, bool
 func (m *Manager) SetConfig(cfg config.Config) {
 	m.mu.Lock()
 	m.cfg = cfg
-	loops := make([]*loop.Loop, 0, len(m.loops))
-	for _, l := range m.loops {
-		loops = append(loops, l)
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for uid, l := range m.loops {
+		loops[uid] = l
 	}
 	m.mu.Unlock()
-	for _, l := range loops {
-		l.SetConfig(cfg)
+	for uid, l := range loops {
+		c := cfg
+		if u, err := m.db.GetUserByID(uid); err == nil && u != nil {
+			c = config.ApplyRiskLevel(c, u.RiskLevel)
+		}
+		l.SetConfig(c)
 	}
 }
 

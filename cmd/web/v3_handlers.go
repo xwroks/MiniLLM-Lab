@@ -229,6 +229,8 @@ func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 				writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
 				return
 			}
+			// 风险偏好会改变策略风险预算，必须重建该用户引擎，不能等下次进程重启。
+			a.mgr.Reload(u.ID)
 		}
 		if req.Password != "" {
 			hash, salt := auth.HashPassword(req.Password)
@@ -603,6 +605,8 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			a.tokens.RevokeUser(req.UserID)
 			a.adminTokens.RevokeUser(req.UserID)
 		}
+		// 管理员改风险档后立即重建该用户引擎，策略参数不用等重启。
+		a.mgr.Reload(req.UserID)
 	case "disable", "enable":
 		if target.ID == a.uid {
 			writeJSON(w, map[string]any{"error": "不能禁用自己"})
