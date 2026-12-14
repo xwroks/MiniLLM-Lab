@@ -670,7 +670,7 @@ async function marketLoadRank(silent){
     mktState.total = 0;
     mktState.rankMeta = null;
     if(!silent) toast(e.message || '榜单加载失败', true);
-    var tb = $('mktTable'); if(tb) tb.innerHTML = '<tr><td colspan="12" class="hint">榜单暂不可用：' + mktEsc(e.message) + '</td></tr>';
+    var tb = $('mktTable'); if(tb) tb.innerHTML = '<tr><td colspan="12"><div class="empty err"><b>榜单暂不可用</b><span>' + mktEsc(e.message) + ' · 可点「刷新全部」重试</span></div></td></tr>';
     marketRenderRankMeta({total:0});
     marketRenderPager({page:mktState.page,size:mktState.size,total:0});
   }
@@ -713,7 +713,7 @@ function marketStockRowHTML(s, rank, res, allowAll){
 function marketRenderRows(res){
   var host = $('mktTable'); if(!host) return;
   var rows = res.rows || [];
-  if(!rows.length){ host.innerHTML = '<tr><td colspan="12" class="hint">当前筛选下没有股票，试试放开 ST/新股/停牌或清除板块筛选。</td></tr>'; marketRenderPager(res); marketRenderRankMeta(res); return; }
+  if(!rows.length){ host.innerHTML = '<tr><td colspan="12"><div class="empty"><b>没有匹配的股票</b><span>试试放开 ST / 新股 / 停牌，或清除板块筛选。</span></div></td></tr>'; marketRenderPager(res); marketRenderRankMeta(res); return; }
   var h = '';
   rows.forEach(function(s, i){
     var rank = s.rank || ((res.page||1)-1)*(res.size||100)+i+1;
@@ -859,7 +859,7 @@ async function marketLookupSubmit(){
   mktLookupState.loaded = true;
   mktLookupState.rows = [];
   var tb = $('mktLookupTable');
-  if(tb) tb.innerHTML = '<tr><td colspan="12" class="hint">正在检索全部 A 股…</td></tr>';
+  if(tb) tb.innerHTML = '<tr><td colspan="12"><div class="empty"><b>正在检索</b><span>覆盖全部 A 股，结果按匹配度返回。</span></div></td></tr>';
   var pager = $('mktLookupPager'); if(pager) pager.innerHTML = '';
   marketLookupHint(label ? '已识别：' + mktEsc(label) : '正在检索全部 A 股：' + mktEsc(raw));
   marketLookupMeta('查询中 · “' + mktEsc(label || raw) + '”');
@@ -883,7 +883,7 @@ async function marketLookupLoad(silent){
     mktLookupState.rows = [];
     mktLookupState.total = 0;
     var tb = $('mktLookupTable');
-    if(tb) tb.innerHTML = '<tr><td colspan="12" class="hint">查询暂不可用：' + mktEsc(e.message) + '</td></tr>';
+    if(tb) tb.innerHTML = '<tr><td colspan="12"><div class="empty err"><b>查询暂不可用</b><span>' + mktEsc(e.message) + ' · 可稍后重试</span></div></td></tr>';
     var pager = $('mktLookupPager'); if(pager) pager.innerHTML = '';
     marketLookupHint('查询失败，请稍后重试');
     marketLookupMeta('查询失败');
@@ -897,7 +897,7 @@ function marketRenderLookupRows(res){
   var host = $('mktLookupTable'); if(!host) return;
   var rows = res.rows || [];
   if(!rows.length){
-    host.innerHTML = '<tr><td colspan="12" class="hint">未找到匹配股票，请尝试代码、名称或拼音首字母。</td></tr>';
+    host.innerHTML = '<tr><td colspan="12"><div class="empty"><b>未找到匹配股票</b><span>试试代码、名称或拼音首字母，例如 600519 / 贵州茅台 / gzmt。</span></div></td></tr>';
     marketRenderLookupPager(res);
     marketLookupMeta('查询“' + mktEsc(mktLookupState.qLabel || mktLookupState.q) + '” · 0 只');
     marketLookupHint('没有匹配结果；查询覆盖全部 A 股，不受交易资格限制。');
@@ -945,7 +945,7 @@ function marketLookupClear(){
   mktLookupState = { q:'', qLabel:'', raw:'', page:1, size:mktLookupState.size || 50, total:0, rows:[], loaded:false, loading:false, seq:0 };
   mktLookupSeq++;
   var tb = $('mktLookupTable');
-  if(tb) tb.innerHTML = '<tr><td colspan="12" class="hint">输入代码、名称或拼音后点击“查询”，结果显示在此表。</td></tr>';
+  if(tb) tb.innerHTML = '<tr><td colspan="12"><div class="empty"><b>尚未查询</b><span>输入代码、名称或拼音后点「查询」，结果按 50 条/页显示。</span></div></td></tr>';
   var pager = $('mktLookupPager'); if(pager) pager.innerHTML = '';
   marketLookupHint('');
   marketLookupMeta('');

@@ -2229,7 +2229,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <span class="sub">按来源与策略拆分已实现盈亏，胜率只统计卖出。</span>
           <span class="side" id="attrMeta">近30日 · 已实现盈亏</span></div>
         <div class="grid g4" id="attrSummary"></div>
-        <div class="tbl-wrap mt14"><table class="tbl"><thead><tr><th>来源 / 策略</th><th>成交</th><th>买入额</th><th>卖出额</th><th>费用</th><th>已实现盈亏</th><th>胜率</th></tr></thead><tbody id="attrRows"><tr><td colspan="7" class="hint">加载中…</td></tr></tbody></table></div>
+        <div class="tbl-wrap mt14"><table class="tbl"><thead><tr><th>来源 / 策略</th><th>成交</th><th>买入额</th><th>卖出额</th><th>费用</th><th>已实现盈亏</th><th>胜率</th></tr></thead><tbody id="attrRows"><tr><td colspan="7"><div class="empty"><b>加载中</b><span>正在汇总近 30 日已实现盈亏…</span></div></td></tr></tbody></table></div>
         <div class="hint" id="attrNote" style="margin-top:10px"></div>
       </div>
       <div class="card mt14">
@@ -2612,8 +2612,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         </div>
         <div class="grid g2 auto-grid" id="eligCards" style="--auto-grid-min:300px;--auto-grid-gap:14px;margin-top:14px"></div>
         <div class="card mt14">
-          <h3><span class="dot"></span>资格流水</h3>
-          <div class="hint" style="margin-bottom:8px">仅展示最近 20 条申请、授予、撤销与风险确认记录。</div>
+          <div class="sec-head"><h3><span class="dot"></span>资格流水</h3>
+            <span class="sub">仅展示最近 20 条申请、授予、撤销与风险确认记录。</span></div>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>时间</th><th>能力</th><th>动作</th><th>变更</th><th>原因</th></tr></thead>
           <tbody id="eligEvents"><tr><td colspan="5"><div class="empty"><b>加载中</b><span>正在读取最近 20 条资格记录…</span></div></td></tr></tbody></table></div>
         </div>
@@ -3653,7 +3653,7 @@ async function loadPortfolioRisk(){
     if($('prHint')) $('prHint').innerText = dd >= stop ? '当前已触发回撤熔断：仅允许减仓，禁止新开仓。'
       : (dd >= warn ? '当前处于回撤预警：新开仓规模自动减半。'
       : '组合风控对所有下单入口生效；6R 在险按标的 ATR 止损距离计量（缺失时回落到 8%）。');
-  }catch(e){ if($('prHint')) $('prHint').innerText = '组合风控加载失败：' + e.message; }
+  }catch(e){ if($('prHint')) $('prHint').innerText = '组合风控加载失败：' + e.message + ' · 可点刷新重试'; }
 }
 function applyEligibilityToUI(){
   var scope = S.elig && S.elig.scope;
@@ -4430,7 +4430,7 @@ function renderMarketTable(){
         '<button class="btn btn-ghost mini" onclick="removeWatchlist(\'' + q.code + '\')">移除</button>' +
       '</div></td></tr>';
   });
-  $('marketTable').innerHTML = h || '<tr><td colspan="7" class="hint">自选股为空，点击右上角「添加自选」开始。</td></tr>';
+  $('marketTable').innerHTML = h || '<tr><td colspan="7"><div class="empty"><b>自选股为空</b><span>点击右上角「添加自选」，或用股票查询选择标的。</span></div></td></tr>';
   $('marketStamp').innerText = '更新 ' + new Date().toLocaleTimeString('zh-CN');
 }
 
@@ -4833,10 +4833,10 @@ async function loadKline(code, opts){
   }catch(e){
     if(seq !== S.klineSeq) return;
     if(!opts.silent){
-      $('klineHost').innerHTML = '<div class="hint">K线加载失败：' + logEsc(e.message) + '</div>';
-      $('klineMeta').innerText = '加载失败';
+      $('klineHost').innerHTML = '<div class="empty err"><b>K 线加载失败</b><span>' + logEsc(e.message) + ' · 可切换周期或刷新重试</span></div>';
+      $('klineMeta').innerText = '加载失败 · 可刷新';
     }
-    $('klineHint').innerText = 'K线加载失败：' + e.message;
+    $('klineHint').innerText = 'K 线加载失败：' + e.message + ' · 可切换周期或刷新重试';
   }
 }
 
@@ -5355,7 +5355,7 @@ async function loadAttribution(){
     $('attrMeta').innerText = '近 ' + (r.days||30) + ' 日 · 已实现盈亏';
     $('attrNote').innerText = r.note || '';
   }catch(e){
-    rows.innerHTML = '<tr><td colspan="7" class="hint">读取归因失败：' + logEsc(e.message) + '</td></tr>';
+    rows.innerHTML = '<tr><td colspan="7">' + uiError('交易归因', e.message) + '</td></tr>';
   }
 }
 
@@ -5882,21 +5882,21 @@ function renderAITab(resetScroll){
   if(tab === 'auto'){
     gate = '<div class="market-gate" id="aiGate" style="display:none"></div>';
     left = '<div class="card">' +
-      '<h3><span class="dot"></span>AI 建议 <span class="more" id="autoRunLink" onclick="runAuto()">立即执行 →</span> <span class="more" onclick="askAI()">重新生成 →</span></h3>' +
+      '<div class="sec-head"><h3><span class="dot"></span>AI 建议</h3><span class="sub">按当前行情、持仓与候选池生成；逐条采纳，或交给自主模式执行。</span><span class="side"><span class="more" id="autoRunLink" onclick="runAuto()">立即执行 →</span><span class="more" onclick="askAI()">重新生成 →</span></span></div>' +
       '<div id="autoStatus" class="auto-status"></div>' +
       '<div class="ai-advice-box"><div id="aiTabSummary" class="hint"></div></div><div id="aiTabDecisions"></div></div>';
   }else if(tab === 'advise'){
     var st = S.adviceStats || {};
-    left = '<div class="card"><h3><span class="dot"></span>AI 建议 <span class="more">' + (S.advices||[]).length + ' 条待处理</span> <span class="more" onclick="askAI()">重新生成 →</span></h3>' +
+    left = '<div class="card"><div class="sec-head"><h3><span class="dot"></span>AI 建议</h3><span class="sub">按当前行情、持仓与候选池生成；逐条采纳，或交给自主模式执行。</span><span class="side"><span class="more">' + (S.advices||[]).length + ' 条待处理</span><span class="more" onclick="askAI()">重新生成 →</span></span></div>' +
       '<div class="advice-toolbar"><span class="pill">待确认 ' + (st.pending||0) + '</span><span class="pill">今日生成 ' + (st.today||0) + '</span>' +
       '<span class="pill">采纳率 ' + (st.accept_rate===undefined?'--':Math.round((st.accept_rate||0)*100)+'%') + '</span>' +
       '<span style="margin-left:auto">点击任意建议查看预览与风险</span></div>' +
       '<div class="ai-advice-box"><div id="aiTabAdvice"></div></div></div>';
   }else{
-    left = '<div class="card"><h3><span class="dot"></span>AI 建议 <span class="more" onclick="askAI()">生成参考建议 →</span></h3>' +
+    left = '<div class="card"><div class="sec-head"><h3><span class="dot"></span>AI 建议</h3><span class="sub">按当前行情、持仓与候选池生成；逐条采纳，或交给自主模式执行。</span><span class="side"><span class="more" onclick="askAI()">生成参考建议 →</span></span></div>' +
       '<div class="ai-advice-box"><div id="aiTabSummary" class="hint"></div></div><div id="aiTabDecisions"></div></div>';
   }
-  var right = '<div class="card"><h3><span class="dot"></span>决策流水 <span class="more" onclick="loadTraces()">刷新 →</span></h3>' +
+  var right = '<div class="card"><div class="sec-head"><h3><span class="dot"></span>决策流水</h3><span class="sub">每轮决策的输入、评分、闸门与执行结果，按时间倒序。</span><span class="side"><span class="more" onclick="loadTraces()">刷新 →</span></span></div>' +
     '<div id="aiTabTraces"></div></div>';
   host.innerHTML = gate + '<div class="ai-tab-cols">' + left + right + '</div>';
   if(tab === 'advise'){
@@ -6436,7 +6436,8 @@ function newsTick(){
 function newsLoadError(e){
   var host = $('newsSections');
   if(host && !S.newsFeed) host.innerHTML = '<div class="news-empty-card">' + logEsc(e.message || e) + '</div>';
-  toast('资讯加载失败：' + (e.message || e), true);
+  if($('newsStatus')) $('newsStatus').innerHTML = '<span style="color:#ffb0b8">资讯加载失败：' + logEsc(e.message || e) + '</span> · 可点「立即刷新」重试';
+    toast('资讯加载失败：' + (e.message || e), true);
 }
 async function loadNews(force){
   if(S.newsLoading && !force) return;
@@ -6837,7 +6838,7 @@ async function loadTradeOrders(){
   try{
     var res = await api('/api/orders?limit=50');
     var list = res.orders || [];
-    if(!list.length){ tb.innerHTML = '<tr><td colspan="8" class="hint">暂无委托。AI 决策执行后在这里查看订单状态。</td></tr>'; return; }
+    if(!list.length){ tb.innerHTML = '<tr><td colspan="8"><div class="empty"><b>暂无委托</b><span>AI 决策执行后，在这里查看订单状态与成交进度。</span></div></td></tr>'; return; }
     var h = '';
     list.forEach(function(o){
       var t = o.created_at ? new Date(o.created_at) : null;
@@ -6858,7 +6859,7 @@ async function loadTradeOrders(){
     });
     tb.innerHTML = h;
   }catch(e){
-    tb.innerHTML = '<tr><td colspan="8" class="hint">读取委托失败：' + logEsc(e.message) + '</td></tr>';
+    tb.innerHTML = '<tr><td colspan="8">' + uiError('委托', e.message) + '</td></tr>';
   }
 }
 {{MARKET_JS}}
