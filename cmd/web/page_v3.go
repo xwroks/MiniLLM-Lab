@@ -3008,6 +3008,7 @@ function askInteract(){
   var q = ($('ixQ') && $('ixQ').value || '').trim();
   if(!q){ toast('请输入问题', true); return; }
   var btn = $('ixAskBtn'), ans = $('ixAnswer'), code = ($('ixCode') && $('ixCode').value || '').trim();
+  if($('ixQ')) { $('ixQ').value = ''; }
   IX.busy = true;
   if(btn){ btn.disabled = true; btn.innerText = '思考中'; }
   if(ans) ans.innerHTML = '<span class="muted">正在读取持仓、决策与资金流事实…</span>';
@@ -3020,6 +3021,7 @@ function askInteract(){
   }).then(function(){
     IX.busy = false;
     if(btn){ btn.disabled = false; btn.innerText = '提问'; }
+    if($('ixQ')) $('ixQ').focus();
   });
 }
 
