@@ -42,7 +42,7 @@ import (
 	"time"
 )
 
-const appVersion = "7.2.0"
+const appVersion = "7.3.0"
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -392,6 +392,7 @@ func main() {
 		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review", "/api/risk/profiles",
 		"/api/risk/portfolio", "/api/instrument/spec",
 		"/api/attribution", "/api/shadow", "/api/strategies", "/api/proof",
+			"/api/interact", "/api/interact/ask",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -1053,6 +1054,10 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleShadow
 	case "/api/proof":
 		return a.handleProof
+	case "/api/interact":
+		return a.handleInteract
+	case "/api/interact/ask":
+		return a.handleInteractAsk
 	case "/api/strategies":
 		return a.handleStrategies
 	case "/api/orders":

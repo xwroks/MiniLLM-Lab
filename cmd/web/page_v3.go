@@ -56,6 +56,53 @@ body:before{
 .proof-scroll table{margin:0}
 .proof-scroll thead th{position:sticky;top:0;z-index:1;background:rgba(10,17,28,.97)}
 @media (max-width:1080px){.proof-dim{grid-template-columns:1fr}}
+
+/* ---------- 交互页 ---------- */
+.ix-ask{display:flex;gap:10px;margin-top:12px}
+.ix-ask .input{flex:1}
+.ix-ask .btn{white-space:nowrap;min-width:88px}
+.ix-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ix-chips span{padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;color:#a9bdd8;
+  background:rgba(55,226,255,.06);border:1px solid rgba(55,226,255,.18);transition:.15s}
+.ix-chips span:hover{color:var(--cyan);border-color:rgba(55,226,255,.45);background:rgba(55,226,255,.12)}
+.ix-answer{margin-top:14px;padding:13px 15px;border-radius:12px;font-size:13px;line-height:1.75;white-space:pre-wrap;
+  background:linear-gradient(180deg,rgba(120,160,210,.07),rgba(120,160,210,.02));border:1px solid rgba(120,160,210,.16);min-height:54px}
+.ix-answer .tag{display:inline-block;margin-bottom:8px;padding:2px 8px;border-radius:6px;font-size:11px;
+  color:var(--cyan);background:rgba(55,226,255,.1);border:1px solid rgba(55,226,255,.25)}
+.ix-mood{margin-top:14px}
+.ix-mood-head{display:flex;align-items:baseline;gap:9px;font-size:12px;color:var(--muted)}
+.ix-mood-head b{font-size:20px;color:var(--cyan)}
+.ix-mood-bar{height:8px;border-radius:99px;overflow:hidden;margin-top:7px;background:rgba(120,160,210,.14)}
+.ix-mood-bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .5s ease;
+  background:linear-gradient(90deg,#37e2ff,#4d8dff,#a78bfa)}
+.ix-facts{margin-top:12px;font-size:12px;line-height:1.9;color:#b7c8e0}
+.ix-facts em{font-style:normal;color:var(--muted);margin-right:6px}
+.ix-verdict{margin-top:12px;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.65;
+  background:linear-gradient(180deg,rgba(167,139,250,.1),rgba(167,139,250,.03));border:1px solid rgba(167,139,250,.24)}
+.ix-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.ix-op{padding:13px 14px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(120,160,210,.14)}
+.ix-op .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ix-op .nm{font-weight:600;font-size:13px}
+.ix-op .nm small{font-weight:400;color:var(--muted);margin-left:6px;font-size:11px}
+.ix-op .tag{font-size:11px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.ix-op .tag.hold{color:#9fb4d0;background:rgba(120,160,210,.14)}
+.ix-op .tag.buy{color:var(--up);background:rgba(255,77,109,.12)}
+.ix-op .tag.sell{color:var(--down);background:rgba(46,204,143,.12)}
+.ix-op .tag.watch{color:var(--gold);background:rgba(240,196,109,.12)}
+.ix-op .rs{margin-top:8px;font-size:12px;line-height:1.7;color:#c6d4e6}
+.ix-op .ev{margin-top:6px;font-size:11px;line-height:1.8;color:var(--muted)}
+.ix-op .nx{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(120,160,210,.16);font-size:11px;line-height:1.7;color:#93a8c4}
+.ix-op .lv{display:flex;gap:14px;margin-top:8px;font-size:11px;color:var(--muted)}
+.ix-rejects{margin-top:12px;font-size:12px;line-height:1.9;color:#d2a0a9}
+.ix-forecast{margin-top:12px}
+.ix-prob{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.ix-prob div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.14)}
+.ix-prob b{display:block;font-size:20px;margin-top:4px}
+.ix-price{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:12px;color:var(--muted)}
+.ix-price b{color:var(--text)}
+.ix-basis{margin-top:10px;font-size:12px;line-height:1.9;color:#b7c8e0}
+.ix-note{margin-top:9px;font-size:11px;line-height:1.7;color:var(--muted)}
+@media (max-width:1180px){.ix-ops{grid-template-columns:1fr}}
 .up{color:var(--up)} .down{color:var(--down)} .flat{color:#8fa3c0} .muted{color:var(--muted)} .gold{color:var(--gold)}
 
 /* ---------- 登录 / 创角 ---------- */
@@ -1633,6 +1680,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg><span>持仓</span></div>
     <div class="nav-item" data-s="ai" onclick="go('ai')">
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg><span>AI</span></div>
+    <div class="nav-item" data-s="interact" onclick="go('interact')">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>交互</span></div>
     <div class="nav-item" data-s="proof" onclick="go('proof')">
       <svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13l2.5 2.5L16 10"/></svg><span>证据</span></div>
     <div class="nav-item" data-s="rank" onclick="go('rank')">
@@ -2086,6 +2135,60 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <button class="log-scope" id="logScope" onclick="toggleLogScope()">范围：仅我的</button>
         </div>
         <div id="logList" class="log-list"></div>
+      </div>
+    </section>
+
+    <!-- ========== 交互 ========== -->
+    <section class="screen" id="s-interact">
+      <div class="card">
+        <h3><span class="dot"></span>交互 · 问盘面 <span class="more" onclick="loadInteract()">刷新</span></h3>
+        <div class="hint" id="ixMeta">读取中…</div>
+        <div class="ix-ask">
+          <input id="ixQ" class="input" placeholder="例：现在为什么持有这些股票？明天大盘怎么走？主力在买什么？" onkeydown="if(event.key==='Enter'){askInteract();}">
+          <button class="btn btn-primary" id="ixAskBtn" onclick="askInteract()">提问</button>
+        </div>
+        <div class="ix-chips">
+          <span onclick="ixQuick('现在为什么持有这些股票？')">为什么持有</span>
+          <span onclick="ixQuick('今天大盘和情绪怎么样？')">今天情绪</span>
+          <span onclick="ixQuick('主力资金在买还是卖？散户呢？')">主力与散户</span>
+          <span onclick="ixQuick('系统下一步准备做什么？')">下一步计划</span>
+          <span onclick="ixQuick('有哪些候选被拦下了，为什么？')">被拦下的机会</span>
+        </div>
+        <div class="ix-answer" id="ixAnswer"><span class="muted">提问后在这里回答；每次回答都会标注来自大模型还是本地规则引擎。</span></div>
+      </div>
+
+      <div class="card mt14">
+        <h3><span class="dot"></span>市场脉搏 · 情绪与信心</h3>
+        <div class="grid g4 mt10" id="ixPulseKpi"></div>
+        <div class="ix-mood">
+          <div class="ix-mood-head"><span>情绪分</span><b id="ixMoodVal">--</b><span class="muted" id="ixMoodLabel"></span></div>
+          <div class="ix-mood-bar"><i id="ixMoodBar"></i></div>
+        </div>
+        <div class="ix-facts" id="ixPulseFacts"></div>
+        <div class="ix-verdict" id="ixVerdict"></div>
+      </div>
+
+      <div class="card mt14">
+        <h3><span class="dot"></span>操作复盘：为什么这样操作</h3>
+        <div class="hint">持仓与指令均来自当轮真实决策；止损/目标位为策略计算值，不是事后估计。</div>
+        <div class="ix-ops" id="ixOps"></div>
+        <div class="ix-rejects" id="ixRejects"></div>
+      </div>
+
+      <div class="card mt14">
+        <h3><span class="dot"></span>条件预测</h3>
+        <div class="hint">概率由均线结构、RSI、ATR 与主力资金按固定权重折算，是条件概率，不是保证。</div>
+        <div class="ix-ask">
+          <input id="ixCode" class="input" placeholder="股票代码，如 sh600036 / sz000858" onkeydown="if(event.key==='Enter'){ixForecast();}">
+          <button class="btn btn-ghost" onclick="ixForecast()">分析</button>
+        </div>
+        <div id="ixForecast" class="ix-forecast"><span class="muted">输入代码后给出上涨/震荡/下跌的条件概率与关键价位。</span></div>
+      </div>
+
+      <div class="card mt14">
+        <h3><span class="dot"></span>候选观察：为什么没买</h3>
+        <div class="hint">候选池里的标的看得见但未必买；这里说明卡在哪一步。</div>
+        <div class="ix-watch" id="ixWatch"></div>
       </div>
     </section>
 
@@ -2658,6 +2761,7 @@ function runScreenLoaders(s){
   if(s === 'trade'){ setTimeout(redrawKline, 30); setTimeout(redrawKline, 260); }
   if(s === 'logs') loadLogs();
   if(s === 'proof') loadProof();
+  if(s === 'interact') loadInteract();
   if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); }
   if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); loadShadow(); loadShadowStrategies(); loadPortfolioRisk(); }
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
@@ -2785,6 +2889,138 @@ function renderProof(d){
         '</td><td class="muted" style="max-width:280px;white-space:normal;font-size:11px">' + proofEsc((r.reason || '').slice(0, 90)) + '</td></tr>';
     }).join('') : '<tr><td colspan="9" class="muted">暂无决策留痕</td></tr>';
   }
+}
+
+/* ==================== 交互页 ==================== */
+var IX = {data:null, busy:false};
+function ixEsc(s){
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function ixMoney(v){
+  if(v === null || v === undefined || isNaN(v)) return '--';
+  var n = Math.abs(Number(v));
+  if(n >= 1e8) return (Number(v)/1e8).toFixed(2) + ' 亿';
+  if(n >= 1e4) return (Number(v)/1e4).toFixed(0) + ' 万';
+  return Number(v).toFixed(0);
+}
+function ixPct(v, d){
+  if(v === null || v === undefined || isNaN(v)) return '<span class="muted">--</span>';
+  var n = Number(v), cls = n > 0 ? 'up' : (n < 0 ? 'down' : 'flat');
+  return '<span class="' + cls + ' num">' + (n > 0 ? '+' : '') + n.toFixed(d === undefined ? 2 : d) + '%</span>';
+}
+function loadInteract(){
+  return api('/api/interact').then(renderInteract).catch(function(e){ toast(e.message, true); });
+}
+function renderInteract(d){
+  if(!d || !d.pulse) return;
+  IX.data = d;
+  var p = d.pulse;
+  var meta = $('ixMeta');
+  if(meta) meta.innerHTML = '数据时间 ' + ixEsc(d.generated_at) + ' · 行情状态 ' + ixEsc(d.regime || '--') +
+    ' · 策略 ' + ixEsc(d.strategy || '--') + ' · 模式 ' + ixEsc(d.mode || '--') + ' · 自主授权 ' + ixEsc(d.autopilot || '--');
+  var mainTxt = (p.main_net === 0 && p.main_ratio === 0) ? '<span class="muted">--</span>' :
+    '<span class="' + (p.main_net > 0 ? 'up' : (p.main_net < 0 ? 'down' : 'flat')) + ' num">' + ixMoney(p.main_net) + '</span>';
+  var kpi = [
+    ['总资产', '<span class="num">' + fmtShort(d.equity) + '</span>', 'cyan'],
+    ['现金', '<span class="num">' + fmtShort(d.cash) + '</span>', 'gold'],
+    ['仓位', '<span class="num">' + Number(d.position_pct || 0).toFixed(1) + '%</span>', 'purple'],
+    ['主力净额', mainTxt, p.main_net >= 0 ? 'up' : 'down']
+  ];
+  var box = $('ixPulseKpi');
+  if(box) box.innerHTML = kpi.map(function(x){
+    return '<div class="card kpi ' + x[2] + '"><div class="k">' + x[0] + '</div><div class="v">' + x[1] + '</div></div>';
+  }).join('');
+  var mv = $('ixMoodVal'), mb = $('ixMoodBar'), ml = $('ixMoodLabel');
+  if(mv) mv.innerText = p.mood;
+  if(ml) ml.innerText = p.mood_label || '';
+  if(mb) mb.style.width = Math.max(2, Math.min(100, p.mood)) + '%';
+  var facts = $('ixPulseFacts');
+  if(facts) facts.innerHTML = (p.facts || []).map(function(f){ return '<div><em>·</em>' + ixEsc(f) + '</div>'; }).join('');
+  var vd = $('ixVerdict');
+  if(vd) vd.innerText = p.verdict || '';
+
+  var ops = $('ixOps');
+  if(ops){
+    ops.innerHTML = (d.ops && d.ops.length) ? d.ops.map(function(o){
+      var cls = o.status === 'holding' ? 'hold' : (o.action === '买入' ? 'buy' : (o.action === '卖出' ? 'sell' : 'watch'));
+      var lv = [];
+      if(o.stop > 0) lv.push('止损 <b class="num">' + Number(o.stop).toFixed(2) + '</b>');
+      if(o.target > 0) lv.push('目标 <b class="num">' + Number(o.target).toFixed(2) + '</b>');
+      if(o.price > 0) lv.push('现价 <b class="num">' + Number(o.price).toFixed(2) + '</b>');
+      if(typeof o.profit_pct === 'number') lv.push('浮动 ' + ixPct(o.profit_pct));
+      return '<div class="ix-op"><div class="hd"><div class="nm">' + ixEsc(o.name || o.code) +
+        '<small>' + ixEsc(o.code) + '</small></div><span class="tag ' + cls + '">' + ixEsc(o.action) + '</span></div>' +
+        '<div class="rs">' + ixEsc(o.reason) + '</div>' +
+        ((o.evidence && o.evidence.length) ? '<div class="ev">' + o.evidence.map(ixEsc).join(' · ') + '</div>' : '') +
+        (lv.length ? '<div class="lv">' + lv.join('') + '</div>' : '') +
+        '<div class="nx">下一步：' + ixEsc(o.next_condition) + '</div></div>';
+    }).join('') : '<div class="muted" style="font-size:12px">当前没有持仓或待执行指令。</div>' +
+      (d.idle ? '<div class="muted" style="font-size:12px;margin-top:8px">' + ixEsc(d.idle) + '</div>' : '');
+  }
+  var rj = $('ixRejects');
+  if(rj) rj.innerHTML = (d.rejects && d.rejects.length) ? '本轮被风控/授权拦下：<br>' + d.rejects.map(function(x){ return '· ' + ixEsc(x); }).join('<br>') : '';
+
+  var w = $('ixWatch');
+  if(w){
+    w.innerHTML = (d.watch && d.watch.length) ? d.watch.map(function(o){
+      return '<div class="ix-op"><div class="hd"><div class="nm">' + ixEsc(o.name || o.code) +
+        '<small>' + ixEsc(o.code) + '</small></div><span class="tag watch">观察</span></div>' +
+        '<div class="rs">' + ixEsc(o.reason) + '</div>' +
+        ((o.evidence && o.evidence.length) ? '<div class="ev">' + o.evidence.map(ixEsc).join(' · ') + '</div>' : '') +
+        '<div class="nx">' + ixEsc(o.next_condition) + '</div></div>';
+    }).join('') : '<div class="muted" style="font-size:12px">候选池为空：本轮没有标的通过硬性资格与流动性筛选。</div>';
+  }
+  if(d.forecast) renderForecast(d.forecast);
+}
+function renderForecast(f){
+  var box = $('ixForecast'); if(!box || !f) return;
+  if(!f.up && !f.down && f.note){
+    box.innerHTML = '<div class="muted" style="font-size:12px">' + ixEsc(f.note) + '</div>';
+    return;
+  }
+  box.innerHTML = '<div class="hd" style="display:flex;justify-content:space-between;align-items:baseline">' +
+    '<div class="nm" style="font-weight:600">' + ixEsc(f.name || '') + '<span class="muted" style="font-size:11px;margin-left:6px">' + ixEsc(f.code) + '</span></div>' +
+    '<div>' + ixPct(f.change_pct) + ' <span class="muted" style="font-size:11px">现价 ' + Number(f.price || 0).toFixed(2) + '</span></div></div>' +
+    '<div class="ix-prob"><div>上涨<b class="up">' + f.up + '%</b></div><div>震荡<b class="flat">' + f.flat + '%</b></div><div>下跌<b class="down">' + f.down + '%</b></div></div>' +
+    '<div class="ix-price"><span>支撑 <b>' + Number(f.support || 0).toFixed(2) + '</b></span><span>压力 <b>' + Number(f.resistance || 0).toFixed(2) +
+    '</b></span><span>参考止损 <b>' + Number(f.stop || 0).toFixed(2) + '</b></span><span>结构分 <b>' + Number(f.score || 0).toFixed(1) + '</b></span>' +
+    (f.flow ? '<span>主力占成交额 <b class="' + (f.flow.main_ratio > 0 ? 'up' : (f.flow.main_ratio < 0 ? 'down' : 'flat')) + '">' +
+      (f.flow.main_ratio > 0 ? '+' : '') + Number(f.flow.main_ratio).toFixed(2) + '%</b></span>' : '') + '</div>' +
+    '<div class="ix-basis">' + (f.basis || []).map(function(x){ return '· ' + ixEsc(x); }).join('<br>') + '</div>' +
+    '<div class="ix-note">' + ixEsc(f.note || '') + '</div>';
+}
+function ixForecast(){
+  var code = ($('ixCode') && $('ixCode').value || '').trim();
+  if(!code){ toast('请输入股票代码', true); return; }
+  api('/api/interact?code=' + encodeURIComponent(code)).then(function(d){
+    renderInteract(d);
+    if(!d.forecast) toast('该代码暂无行情数据', true);
+  }).catch(function(e){ toast(e.message, true); });
+}
+function ixQuick(q){
+  if($('ixQ')) $('ixQ').value = q;
+  askInteract();
+}
+function askInteract(){
+  if(IX.busy) return;
+  var q = ($('ixQ') && $('ixQ').value || '').trim();
+  if(!q){ toast('请输入问题', true); return; }
+  var btn = $('ixAskBtn'), ans = $('ixAnswer'), code = ($('ixCode') && $('ixCode').value || '').trim();
+  IX.busy = true;
+  if(btn){ btn.disabled = true; btn.innerText = '思考中'; }
+  if(ans) ans.innerHTML = '<span class="muted">正在读取持仓、决策与资金流事实…</span>';
+  api('/api/interact/ask', {method:'POST', body:{question:q, code:code}}).then(function(d){
+    var tag = d.source === 'llm' ? '大模型回答' : '本地规则引擎回答';
+    if(ans) ans.innerHTML = '<span class="tag">' + tag + ' · ' + ixEsc(d.generated_at || '') + '</span>' + ixEsc(d.answer || '');
+    if(d.forecast) renderForecast(d.forecast);
+  }).catch(function(e){
+    if(ans) ans.innerHTML = '<span class="down">回答失败：' + ixEsc(e.message) + '</span>';
+  }).then(function(){
+    IX.busy = false;
+    if(btn){ btn.disabled = false; btn.innerText = '提问'; }
+  });
 }
 
 var THEMES = [
