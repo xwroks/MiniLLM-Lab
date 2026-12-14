@@ -44,7 +44,8 @@ type Position struct {
 	TodayBuyShares    int     `json:"today_buy_shares"`
 	TodayBuyDate      string  `json:"today_buy_date"`
 	HighSinceBuy      float64 `json:"high_since_buy"`
-	PartialTPDone     bool    `json:"partial_tp_done,omitempty"`
+	PartialTPDone     bool    `json:"partial_tp_done,omitempty"` // 兼容旧数据；新逻辑使用 TakeStage
+	TakeStage         int     `json:"take_stage,omitempty"`      // 0=未止盈 1=首段已止盈 2=二段已止盈
 	StopLossTriggered bool    `json:"stop_loss_triggered"`
 }
 
@@ -305,25 +306,25 @@ type DecisionLog struct {
 
 // JournalEntry 交易日志：把“为什么买、怎么卖、结果如何”固化成可复盘的记录。
 type JournalEntry struct {
-	ID          int64     `json:"id"`
-	UserID      int64     `json:"user_id"`
-	TraceID     string    `json:"trace_id"`
-	Date        string    `json:"date"`
-	Code        string    `json:"code"`
-	Name        string    `json:"name"`
-	Side        string    `json:"side"`
-	StrategyID  string    `json:"strategy_id"`
-	Thesis      string    `json:"thesis"`
-	Shares      int       `json:"shares"`
-	EntryPrice  float64   `json:"entry_price"`
-	ExitPrice   float64   `json:"exit_price"`
-	MFE         float64   `json:"mfe"`
-	MAE         float64   `json:"mae"`
-	PnL         float64   `json:"pnl"`
-	HoldDays    int       `json:"hold_days"`
-	ExitReason  string    `json:"exit_reason"`
-	Outcome     string    `json:"outcome"` // win / loss / flat
-	CreatedAt   time.Time `json:"created_at"`
+	ID         int64     `json:"id"`
+	UserID     int64     `json:"user_id"`
+	TraceID    string    `json:"trace_id"`
+	Date       string    `json:"date"`
+	Code       string    `json:"code"`
+	Name       string    `json:"name"`
+	Side       string    `json:"side"`
+	StrategyID string    `json:"strategy_id"`
+	Thesis     string    `json:"thesis"`
+	Shares     int       `json:"shares"`
+	EntryPrice float64   `json:"entry_price"`
+	ExitPrice  float64   `json:"exit_price"`
+	MFE        float64   `json:"mfe"`
+	MAE        float64   `json:"mae"`
+	PnL        float64   `json:"pnl"`
+	HoldDays   int       `json:"hold_days"`
+	ExitReason string    `json:"exit_reason"`
+	Outcome    string    `json:"outcome"` // win / loss / flat
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 // RiskProfile 是一组可版本化的风险参数；切换版本即可整体回滚。

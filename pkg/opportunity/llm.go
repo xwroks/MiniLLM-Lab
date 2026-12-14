@@ -32,7 +32,8 @@ func BuildPrompt(overview marketboard.Overview, candidates []Item) (string, stri
 3. 不承诺收益；预期收益是研究区间，不是保证。
 4. 输出严格 JSON，不要 Markdown、不要解释文字。
 5. 返回 20–50 只；category 只能是 core（优选）、growth（预期收益）、watch（观察/高风险）。
-JSON 结构：{"picks":[{"code":"sh600519","score":0-100,"category":"core","thesis":"一句话逻辑","risks":"一句话风险","expected_low":1.5,"expected_high":4.0,"horizon":"1–3 个月"}]}`
+6. 当前系统以 3–10 个交易日的短线获利为主，预期区间按短线口径给出，不写长期持有建议。
+JSON 结构：{"picks":[{"code":"sh600519","score":0-100,"category":"core","thesis":"一句话逻辑","risks":"一句话风险","expected_low":1.5,"expected_high":4.0,"horizon":"3–10 个交易日"}]}`
 
 	var b strings.Builder
 	b.WriteString("市场总纲：\n")
@@ -179,12 +180,12 @@ func applyCategory(it *Item) {
 	case CategoryCore:
 		it.Action = "可买入"
 		if it.Horizon == "" {
-			it.Horizon = "1–3 个月"
+			it.Horizon = "3–10 个交易日"
 		}
 	case CategoryGrowth:
 		it.Action = "关注/分批"
 		if it.Horizon == "" {
-			it.Horizon = "2–4 周"
+			it.Horizon = "1–2 周"
 		}
 	default:
 		it.Category = CategoryWatch

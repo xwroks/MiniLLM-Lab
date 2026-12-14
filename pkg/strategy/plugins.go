@@ -7,8 +7,8 @@ import (
 	"aiguling/pkg/model"
 )
 
-// DefaultPluginID 是未配置策略时使用的默认策略。
-const DefaultPluginID = "trend_v1"
+// DefaultPluginID 是未配置策略时使用的默认策略：短线波段。
+const DefaultPluginID = "swing_v1"
 
 // Plugin 是策略插件的最小接口：只负责把基础参数调整为该策略的参数。
 // 具体的候选、风控、下单仍由 Analyze 与统一订单网关完成，插件不能绕过风控。
@@ -28,9 +28,11 @@ type PluginInfo struct {
 
 type trendPlugin struct{}
 
-func (trendPlugin) ID() string          { return DefaultPluginID }
-func (trendPlugin) Name() string        { return "趋势跟随" }
-func (trendPlugin) Description() string { return "默认策略：趋势、动量、行业分散与 ATR 风控。" }
+func (trendPlugin) ID() string   { return "trend_v1" }
+func (trendPlugin) Name() string { return "趋势跟随" }
+func (trendPlugin) Description() string {
+	return "默认策略：趋势、动量、行业分散与 ATR 风控。"
+}
 func (trendPlugin) Apply(base Config) Config {
 	base.Kind = KindTrend
 	return base
@@ -39,9 +41,11 @@ func (trendPlugin) Apply(base Config) Config {
 // breakoutPlugin 突破策略：只在放量创 20 日新高时入场，用更宽的止损换取趋势空间。
 type breakoutPlugin struct{}
 
-func (breakoutPlugin) ID() string          { return "breakout_v1" }
-func (breakoutPlugin) Name() string        { return "放量突破" }
-func (breakoutPlugin) Description() string { return "只买放量创20日新高的标的，止损更宽、目标更远，适合强势行情。" }
+func (breakoutPlugin) ID() string   { return "breakout_v1" }
+func (breakoutPlugin) Name() string { return "放量突破" }
+func (breakoutPlugin) Description() string {
+	return "只买放量创20日新高的标的，止损更宽、目标更远，适合强势行情。"
+}
 func (breakoutPlugin) Apply(base Config) Config {
 	base.Kind = KindBreakout
 	base.MinScore += 3
@@ -56,9 +60,11 @@ func (breakoutPlugin) Apply(base Config) Config {
 // reversionPlugin 超跌反转：在长期趋势未破的前提下买短期超卖，目标一回到均线就分批兑现。
 type reversionPlugin struct{}
 
-func (reversionPlugin) ID() string          { return "reversion_v1" }
-func (reversionPlugin) Name() string        { return "超跌反转" }
-func (reversionPlugin) Description() string { return "买上升趋势中的短期超卖，快进快出，适合震荡市。" }
+func (reversionPlugin) ID() string   { return "reversion_v1" }
+func (reversionPlugin) Name() string { return "超跌反转" }
+func (reversionPlugin) Description() string {
+	return "买上升趋势中的短期超卖，快进快出，适合震荡市。"
+}
 func (reversionPlugin) Apply(base Config) Config {
 	base.Kind = KindReversion
 	base.ATRStopMult = 1.8
@@ -75,9 +81,11 @@ func (reversionPlugin) Apply(base Config) Config {
 // dividendPlugin 低波红利：慢策略，靠低波动与稳定趋势取胜，换手最低。
 type dividendPlugin struct{}
 
-func (dividendPlugin) ID() string          { return "dividend_v1" }
-func (dividendPlugin) Name() string        { return "低波红利" }
-func (dividendPlugin) Description() string { return "挑低波动、趋势稳定的标的，长持有、低频交易，适合弱市与防守。" }
+func (dividendPlugin) ID() string   { return "dividend_v1" }
+func (dividendPlugin) Name() string { return "低波红利" }
+func (dividendPlugin) Description() string {
+	return "挑低波动、趋势稳定的标的，长持有、低频交易，适合弱市与防守。"
+}
 func (dividendPlugin) Apply(base Config) Config {
 	base.Kind = KindDividend
 	base.ATRStopMult = 2.8
@@ -94,9 +102,11 @@ func (dividendPlugin) Apply(base Config) Config {
 // eventPlugin 事件脉冲：用量价异动代理事件冲击（无新闻 NLP 依赖），持有周期最短。
 type eventPlugin struct{}
 
-func (eventPlugin) ID() string          { return "event_v1" }
-func (eventPlugin) Name() string        { return "事件脉冲" }
-func (eventPlugin) Description() string { return "捕捉放量急涨的量价异动，短持有、严止损，适合题材活跃期。" }
+func (eventPlugin) ID() string   { return "event_v1" }
+func (eventPlugin) Name() string { return "事件脉冲" }
+func (eventPlugin) Description() string {
+	return "捕捉放量急涨的量价异动，短持有、严止损，适合题材活跃期。"
+}
 func (eventPlugin) Apply(base Config) Config {
 	base.Kind = KindEvent
 	base.ATRStopMult = 1.8
@@ -110,11 +120,51 @@ func (eventPlugin) Apply(base Config) Config {
 	return base
 }
 
+// swingPlugin 短线波段：趋势/动量/回踩三选一，1R 起分段兑现，10 日不涨就换股。
+// 这是面向“短期获利为主、投机与投资并存”的默认进攻插件。
+type swingPlugin struct{}
+
+func (swingPlugin) ID() string   { return "swing_v1" }
+func (swingPlugin) Name() string { return "短线波段" }
+func (swingPlugin) Description() string {
+	return "趋势启动、放量突破、强势回踩三路选股；1R/1.8R/2.8R 三段兑现，10日不涨即换股。"
+}
+func (swingPlugin) Apply(base Config) Config {
+	base.Kind = KindSwing
+	base.MaxPositions = 10
+	base.MaxSingleWeight = 0.18
+	base.MaxSectorWeight = 0.34
+	base.MaxSectorCount = 3
+	base.MinCashPct = 0.03
+	base.RiskPerTradePct = 0.012
+	base.MaxPortfolioHeat = 0.08
+	base.ATRStopMult = 1.6
+	base.ATRTrailMult = 1.8
+	base.TakeProfitR = 2.8
+	base.PartialTakePct = 0.4
+	base.FirstTakeR = 1.0
+	base.SecondTakeR = 1.8
+	base.FirstTakePct = 0.3
+	base.SecondTakePct = 0.3
+	base.BreakevenR = 0.7
+	base.TrailActivateR = 0.9
+	base.RunWinnerR = 2.8
+	base.TimeStopDays = 10
+	base.FastExitSeconds = 20
+	base.MinScore = 54
+	base.MinAmount = 8e7
+	base.MaxATRPct = 0.12
+	base.MaxRet20 = 0.55
+	return base
+}
+
 type defensivePlugin struct{}
 
-func (defensivePlugin) ID() string          { return "defensive_v1" }
-func (defensivePlugin) Name() string        { return "防守低波" }
-func (defensivePlugin) Description() string { return "提高入选分数、降低单票与单笔风险，适合弱市或影子观察。" }
+func (defensivePlugin) ID() string   { return "defensive_v1" }
+func (defensivePlugin) Name() string { return "防守低波" }
+func (defensivePlugin) Description() string {
+	return "提高入选分数、降低单票与单笔风险，适合弱市或影子观察。"
+}
 func (defensivePlugin) Apply(base Config) Config {
 	base.Kind = KindTrend
 	base.MinScore += 8
@@ -136,6 +186,7 @@ func minInt(a, b int) int {
 }
 
 var builtinPlugins = map[string]Plugin{
+	"swing_v1":     swingPlugin{},
 	"trend_v1":     trendPlugin{},
 	"defensive_v1": defensivePlugin{},
 	"breakout_v1":  breakoutPlugin{},

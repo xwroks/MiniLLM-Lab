@@ -30,6 +30,7 @@ const (
 	KindReversion = "reversion"
 	KindDividend  = "dividend"
 	KindEvent     = "event"
+	KindSwing     = "swing"
 )
 
 // Config 策略参数；零值由 DefaultConfig 补齐。
@@ -46,6 +47,13 @@ type Config struct {
 	ATRTrailMult     float64
 	TakeProfitR      float64
 	PartialTakePct   float64
+	FirstTakeR       float64 // 首段止盈触发 R
+	SecondTakeR      float64 // 二段止盈触发 R
+	FirstTakePct     float64 // 首段卖出比例
+	SecondTakePct    float64 // 二段卖出比例
+	BreakevenR       float64 // 保本止损触发 R
+	TrailActivateR   float64 // 移动止损启用 R
+	RunWinnerR       float64 // 剩余仓位一次性兑现 R
 	TimeStopDays     int
 	FastExitSeconds  int
 	MinScore         float64
@@ -55,28 +63,35 @@ type Config struct {
 	MaxRet20         float64
 }
 
-// DefaultConfig 返回保守可执行的默认参数。
+// DefaultConfig 返回短线优先、兼顾投机与投资的默认参数。
 func DefaultConfig() Config {
 	return Config{
-		Kind:             KindTrend,
+		Kind:             KindSwing,
 		MaxPositions:     10,
-		MaxSingleWeight:  0.20,
-		MaxSectorWeight:  0.30,
-		MaxSectorCount:   2,
-		MinCashPct:       0.05,
-		RiskPerTradePct:  0.010,
-		MaxPortfolioHeat: 0.06,
-		ATRStopMult:      2.2,
-		ATRTrailMult:     3.0,
-		TakeProfitR:      2.5,
-		PartialTakePct:   0.5,
-		TimeStopDays:     60,
-		FastExitSeconds:  45,
-		MinScore:         58,
-		MinAmount:        5e7,
+		MaxSingleWeight:  0.18,
+		MaxSectorWeight:  0.34,
+		MaxSectorCount:   3,
+		MinCashPct:       0.03,
+		RiskPerTradePct:  0.012,
+		MaxPortfolioHeat: 0.08,
+		ATRStopMult:      1.8,
+		ATRTrailMult:     2.2,
+		TakeProfitR:      2.0,
+		PartialTakePct:   0.4,
+		FirstTakeR:       1.0,
+		SecondTakeR:      1.8,
+		FirstTakePct:     0.3,
+		SecondTakePct:    0.3,
+		BreakevenR:       0.8,
+		TrailActivateR:   1.0,
+		RunWinnerR:       2.8,
+		TimeStopDays:     15,
+		FastExitSeconds:  30,
+		MinScore:         55,
+		MinAmount:        8e7,
 		MinPrice:         2,
-		MaxATRPct:        0.08,
-		MaxRet20:         0.40,
+		MaxATRPct:        0.10,
+		MaxRet20:         0.55,
 	}
 }
 
@@ -117,6 +132,30 @@ func (c Config) normalized() Config {
 	}
 	if c.PartialTakePct <= 0 || c.PartialTakePct >= 1 {
 		c.PartialTakePct = d.PartialTakePct
+	}
+	if c.FirstTakeR <= 0 {
+		c.FirstTakeR = d.FirstTakeR
+	}
+	if c.SecondTakeR <= c.FirstTakeR {
+		c.SecondTakeR = d.SecondTakeR
+	}
+	if c.FirstTakePct <= 0 || c.FirstTakePct >= 1 {
+		c.FirstTakePct = d.FirstTakePct
+	}
+	if c.SecondTakePct <= 0 || c.SecondTakePct >= 1 {
+		c.SecondTakePct = d.SecondTakePct
+	}
+	if c.FirstTakePct+c.SecondTakePct >= 1 {
+		c.FirstTakePct, c.SecondTakePct = d.FirstTakePct, d.SecondTakePct
+	}
+	if c.BreakevenR <= 0 {
+		c.BreakevenR = d.BreakevenR
+	}
+	if c.TrailActivateR <= 0 {
+		c.TrailActivateR = d.TrailActivateR
+	}
+	if c.RunWinnerR <= c.SecondTakeR {
+		c.RunWinnerR = d.RunWinnerR
 	}
 	if c.TimeStopDays <= 0 {
 		c.TimeStopDays = d.TimeStopDays
@@ -347,11 +386,11 @@ func (r Regime) riskFactor() float64 {
 func PreferredPlugins(s regime.State) []string {
 	switch s {
 	case regime.Bull:
-		return []string{"breakout_v1", "trend_v1", "event_v1", "dividend_v1", "defensive_v1"}
+		return []string{"swing_v1", "breakout_v1", "trend_v1", "event_v1", "dividend_v1", "defensive_v1"}
 	case regime.Bear:
-		return []string{"defensive_v1", "dividend_v1", "trend_v1", "reversion_v1", "breakout_v1"}
+		return []string{"defensive_v1", "dividend_v1", "trend_v1", "reversion_v1", "breakout_v1", "swing_v1"}
 	default:
-		return []string{"reversion_v1", "trend_v1", "dividend_v1", "breakout_v1", "defensive_v1"}
+		return []string{"swing_v1", "reversion_v1", "trend_v1", "breakout_v1", "dividend_v1", "defensive_v1"}
 	}
 }
 
@@ -362,9 +401,9 @@ func Route(configured string, snap regime.Snapshot) string {
 		return ResolvePlugin(id).ID()
 	}
 	list := PreferredPlugins(snap.State)
-	// 低置信度时退到防守/红利，避免在摇摆市里追趋势。
+	// 低置信度不再强制退回长持有防守：优先短线策略，但由行情仓位上限约束总风险。
 	if snap.Confidence < 0.5 {
-		for _, candidate := range []string{"defensive_v1", "dividend_v1"} {
+		for _, candidate := range []string{"swing_v1", "defensive_v1"} {
 			if PluginExists(candidate) {
 				return candidate
 			}
@@ -582,14 +621,19 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 	if q.High > high {
 		high = q.High
 	}
-	if high > pos.AvgCost {
-		trail := high - cfg.ATRTrailMult*atr
+	profitR := (q.Price - pos.AvgCost) / risk
+	// 趋势没走出来之前不启用移动止损，避免刚建仓就被正常波动扫掉。
+	if high > pos.AvgCost && profitR >= cfg.TrailActivateR {
+		trailMult := cfg.ATRTrailMult
+		if profitR >= cfg.SecondTakeR {
+			trailMult = math.Max(1.2, cfg.ATRTrailMult*0.7)
+		}
+		trail := high - trailMult*atr
 		if trail > stop {
 			stop = trail
 		}
 	}
-	profitR := (q.Price - pos.AvgCost) / risk
-	if profitR >= 1 {
+	if profitR >= cfg.BreakevenR {
 		be := pos.AvgCost * 1.002
 		if be > stop {
 			stop = be
@@ -597,39 +641,61 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 	}
 	target := pos.AvgCost + cfg.TakeProfitR*risk
 	days := daysHeld(pos.BuyDate, now)
+	stage := pos.TakeStage
+	if stage <= 0 && pos.PartialTPDone {
+		stage = 1
+	}
 	h := Holding{
 		Code: pos.Code, Name: pos.Name, Shares: pos.Shares, Cost: pos.AvgCost,
 		Price: q.Price, ProfitR: round2(profitR), Stop: round2(stop), Target: round2(target),
 		ATR: round2(atr), DaysHeld: days,
 	}
-	switch {
-	case q.Price <= stop:
+	if q.Price <= stop {
 		h.State = "已触发止损"
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
 			Reason: fmt.Sprintf("策略止损：现价%.2f 跌破止损%.2f（%+.1fR）", q.Price, stop, profitR),
 			Kind:   "stop", Stop: stop,
 		}
-	case profitR >= cfg.TakeProfitR && !pos.PartialTPDone:
-		shares := int(float64(pos.Shares)*cfg.PartialTakePct/100) * 100
-		if shares >= 100 && shares < pos.Shares {
-			h.State = "分批止盈"
+	}
+	// 三段式兑现：1R 减 30%，1.8R 再减 30%，2.8R 全部落袋；剩余仓位用移动止损保护。
+	if profitR >= cfg.RunWinnerR && pos.Shares > 0 {
+		h.State = "全部止盈"
+		return h, &Action{
+			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
+			Reason: fmt.Sprintf("分批止盈③：达到%.1fR，全部兑现%d股", profitR, pos.Shares),
+			Kind:   "take", Stop: stop, Target: target,
+		}
+	}
+	if stage < 1 && profitR >= cfg.FirstTakeR {
+		if shares := partialShares(pos.Shares, cfg.FirstTakePct); shares > 0 {
+			h.State = "首段止盈"
 			return h, &Action{
 				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price,
-				Reason: fmt.Sprintf("分批止盈：达到%.1fR，卖出%d股，剩余仓位上移止损", profitR, shares),
+				Reason: fmt.Sprintf("分批止盈①：达到%.1fR，卖出%d股，剩余仓位上移止损", profitR, shares),
 				Kind:   "take", Stop: stop, Target: target,
 			}
 		}
 	}
-	if days >= cfg.TimeStopDays && profitR < 0.3 && m.MA20 > 0 && q.Price < m.MA20 {
+	if stage < 2 && profitR >= cfg.SecondTakeR {
+		if shares := partialShares(pos.Shares, cfg.SecondTakePct); shares > 0 {
+			h.State = "二段止盈"
+			return h, &Action{
+				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price,
+				Reason: fmt.Sprintf("分批止盈②：达到%.1fR，卖出%d股，剩余仓位跟踪止盈", profitR, shares),
+				Kind:   "take", Stop: stop, Target: target,
+			}
+		}
+	}
+	if days >= cfg.TimeStopDays && profitR < 0.5 {
 		h.State = "时间止损"
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
-			Reason: fmt.Sprintf("时间止损：持有%d日仍低于MA20，累计%+.1fR", days, profitR),
+			Reason: fmt.Sprintf("时间止损：持有%d日仅%+.1fR，资金效率不足", days, profitR),
 			Kind:   "time", Stop: stop,
 		}
 	}
-	if m.MA60 > 0 && q.Price < m.MA60 && m.MA20 < m.MA60 && profitR < 0 {
+	if m.MA60 > 0 && q.Price < m.MA60 && m.MA20 < m.MA60 && profitR < 0.2 {
 		h.State = "趋势破位"
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
@@ -637,8 +703,32 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 			Kind:   "trend", Stop: stop,
 		}
 	}
+	if days >= 3 && profitR < 0 && m.MA10 > 0 && q.Price < m.MA10 && m.MA5 < m.MA10 {
+		h.State = "动能衰竭"
+		return h, &Action{
+			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
+			Reason: "动能衰竭：持有3日仍亏损且跌破MA10，短线逻辑失效",
+			Kind:   "trend", Stop: stop,
+		}
+	}
 	h.State = "持有"
 	return h, nil
+}
+
+// partialShares 计算分批卖出股数：至少 100 股，且必须给剩余仓位留 100 股。
+// 小于 200 股的持仓无法安全拆分，返回 0 交给后续全仓兑现逻辑。
+func partialShares(total int, pct float64) int {
+	if total < 200 || pct <= 0 || pct >= 1 {
+		return 0
+	}
+	shares := int(float64(total)*pct/100) * 100
+	if shares < 100 {
+		shares = 100
+	}
+	if total-shares < 100 {
+		shares = total - 100
+	}
+	return shares
 }
 
 // withQuote 用实时价覆盖最后一根日线的收盘/最高/最低，让评分反映盘中变化。
@@ -744,6 +834,22 @@ func kindEligible(kind string, m Metrics, q model.Stock, cfg Config) bool {
 			return false
 		}
 		return true
+	case KindSwing:
+		if m.MA20 <= 0 || m.MA60 <= 0 || m.ATRPct < 0.008 || m.ATRPct > cfg.MaxATRPct*1.1 {
+			return false
+		}
+		if m.RSI > 84 || m.Ret20 > cfg.MaxRet20 {
+			return false
+		}
+		if m.Price > m.MA10+2.2*m.ATR {
+			return false // 短线也不追远离均线的脉冲
+		}
+		trendOK := m.MA20 > m.MA60*0.95 && m.Slope20 > -0.01
+		momentumOK := m.VolRatio >= 0.9 && m.Ret5 > -0.04 && m.Price > m.MA20*0.95
+		pullbackOK := m.Price >= m.MA20*0.95 && m.Price <= m.MA10+1.5*m.ATR && m.RSI >= 28 && m.RSI <= 72
+		rangeOK := m.High20 > 0 && m.Price >= m.High20*0.98 && m.VolRatio >= 0.9
+		oversoldOK := m.RSI <= 36 && m.Price >= m.MA60*0.97 && m.Ret5 < 0.01
+		return trendOK && (momentumOK || pullbackOK || rangeOK || oversoldOK)
 	default: // trend
 		if m.Price < m.MA20 || m.MA20 < m.MA60 || m.Slope20 <= 0 {
 			return false
@@ -772,6 +878,7 @@ func scoreByKind(kind string, m Metrics, q model.Stock, idxRet20 float64) (float
 	}
 	trend := trendRaw / 30 * 100
 	mom := clamp(50+m.Ret20*120, 0, 100)
+	mom5 := clamp(50+m.Ret5*260, 0, 100)
 	rs := clamp(50+(m.Ret20-idxRet20)*180, 0, 100)
 	vol := clamp(50+(m.VolRatio-1)*40, 0, 100)
 	liq := 0.0
@@ -814,6 +921,35 @@ func scoreByKind(kind string, m Metrics, q model.Stock, idxRet20 float64) (float
 		pulse := clamp(vol*0.6+mom*0.4, 0, 100)
 		score := trend*0.16 + pulse*0.40 + rs*0.14 + liq*0.10 + 70*0.20
 		return clamp(score, 0, 100), "量价异动", reason
+	case KindSwing:
+		setup := "趋势启动"
+		setupScore := 68.0
+		if m.High20 > 0 && m.Price >= m.High20*0.99 && m.VolRatio >= 1.2 {
+			setup, setupScore = "放量突破", 95
+		} else if m.RSI <= 36 {
+			setup, setupScore = "超跌反弹", 92
+		} else if m.VolRatio >= 1.5 && m.Ret5 >= 0.02 {
+			setup, setupScore = "量价脉冲", 90
+		} else if m.MA10 > 0 && math.Abs(m.Price-m.MA10) <= 0.8*m.ATR && m.RSI >= 38 && m.RSI <= 68 {
+			setup, setupScore = "强势回踩", 86
+		} else if m.High20 > 0 && m.Price >= m.High20*0.98 {
+			setup, setupScore = "平台突破", 82
+		}
+		penalty := 0.0
+		if m.RSI > 78 {
+			penalty += 6
+		}
+		if m.Ret20 > 0.35 {
+			penalty += (m.Ret20 - 0.35) * 100
+		}
+		if m.Ret5 > 0.12 {
+			penalty += 8
+		}
+		if m.ATRPct > 0.07 {
+			penalty += (m.ATRPct - 0.07) * 300
+		}
+		score := trend*0.18 + mom5*0.25 + rs*0.15 + vol*0.17 + liq*0.08 + setupScore*0.17 - penalty
+		return clamp(score, 0, 100), setup, reason
 	default:
 		setup := "趋势跟随"
 		setupScore := 55.0

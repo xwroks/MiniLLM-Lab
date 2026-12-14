@@ -23,6 +23,7 @@ var userDeleteTables = []string{
 	"cash_ledger",
 	"shadow_portfolios",
 	"decision_logs",
+	"decision_records",
 	"trade_journal",
 	"preopen_plans",
 	"notify_logs",

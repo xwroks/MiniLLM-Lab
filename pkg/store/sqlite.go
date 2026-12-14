@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS positions (
 	today_buy_date TEXT NOT NULL DEFAULT '',
 	high_since_buy REAL NOT NULL DEFAULT 0,
 	stop_loss_triggered INTEGER NOT NULL DEFAULT 0,
+	take_stage INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (user_id, code)
 );
 CREATE TABLE IF NOT EXISTS trades (
@@ -807,6 +808,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v5: %w", err)
 	}
+	if err := d.migrateV77Positions(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.7 positions: %w", err)
+	}
 	if err := d.migrateV6(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v6: %w", err)
@@ -1187,7 +1192,6 @@ func (d *DB) migrateV70Trace() error {
 	return nil
 }
 
-
 // 所有加列操作幂等，重复启动不会报错。
 func (d *DB) migrateV4() error {
 	cols := []struct {
@@ -1270,6 +1274,21 @@ func (d *DB) migrateV5() error {
 	// 旧数据没有现价时先用成本价兜底，下一次行情刷新会覆盖。
 	_, _ = d.db.Exec(`UPDATE positions SET current_price=avg_cost WHERE current_price<=0 AND avg_cost>0`)
 	_, _ = d.db.Exec(`UPDATE positions SET market_value=shares*current_price WHERE market_value<=0 AND current_price>0`)
+	return nil
+}
+
+// migrateV77Positions 持久化分批止盈阶段，避免重启后重复卖出同一段仓位。
+func (d *DB) migrateV77Positions() error {
+	ok, err := d.hasColumn("positions", "take_stage")
+	if err != nil {
+		return err
+	}
+	if ok {
+		return nil
+	}
+	if _, err := d.db.Exec(`ALTER TABLE positions ADD COLUMN take_stage INTEGER NOT NULL DEFAULT 0`); err != nil {
+		return fmt.Errorf("add positions.take_stage: %w", err)
+	}
 	return nil
 }
 

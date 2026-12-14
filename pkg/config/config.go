@@ -17,7 +17,7 @@ type AIParams struct {
 	SentimentWeight       float64 `json:"sentiment_weight"`
 	KlineDays             int     `json:"kline_days"`
 	StopLossCooldownDays  int     `json:"stop_loss_cooldown_days"`
-	Strategy              string  `json:"strategy"` // 策略插件 ID：trend_v1 / defensive_v1；空或 custom 回退 trend_v1
+	Strategy              string  `json:"strategy"` // 策略插件 ID：swing_v1 / trend_v1 / defensive_v1；空或 custom 回退 swing_v1
 
 	// 量化策略内核参数：候选评分、风险预算仓位与退出阶梯。
 	RiskPerTradePct   float64 `json:"risk_per_trade_pct"`  // 单笔风险占权益比例
@@ -238,10 +238,10 @@ func DefaultConfig() Config {
 			TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05,
 			TrailingTakeProfitPct: 0.15, TrailingDrawdownPct: 0.05,
 			SentimentWeight: 0.2, KlineDays: 60, StopLossCooldownDays: 3,
-			RiskPerTradePct: 0.010, ATRStopMult: 2.2, ATRTrailMult: 3.0,
-			TakeProfitR: 2.5, PartialTakePct: 0.5, TimeStopDays: 60,
-			MaxSectorWeight: 0.30, MaxSectorCount: 2, MinCandidateScore: 58,
-			FastExitSeconds: 45, Strategy: "auto",
+			RiskPerTradePct: 0.012, ATRStopMult: 1.6, ATRTrailMult: 1.8,
+			TakeProfitR: 2.8, PartialTakePct: 0.4, TimeStopDays: 10,
+			MaxSectorWeight: 0.34, MaxSectorCount: 3, MinCandidateScore: 54,
+			FastExitSeconds: 20, Strategy: "swing_v1",
 		},
 		Market: MarketConfig{Enabled: true, IndexCode: "sh000300"},
 		Regimes: map[string]AIParams{

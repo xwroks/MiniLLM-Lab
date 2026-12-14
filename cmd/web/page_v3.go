@@ -5463,7 +5463,7 @@ async function loadShadowStrategies(){
 
 async function runStrategyBacktest(){
   var code = ($('btCode').value || '').trim();
-  var strategy = $('btStrategy').value || 'trend_v1';
+  var strategy = $('btStrategy').value || 'swing_v1';
   var days = Number($('btDays').value || 120);
   var cash = Number($('btCash').value || 100000);
   var tip = $('btTip'), host = $('btResult');
@@ -5492,7 +5492,7 @@ async function runStrategyBacktest(){
 
 async function createShadow(){
   var name = ($('shadowName').value || '').trim();
-  var strategy = $('shadowStrategy').value || 'trend_v1';
+  var strategy = $('shadowStrategy').value || 'swing_v1';
   var benchmark = ($('shadowBenchmark').value || 'sh000300').trim();
   var cash = Number($('shadowCash').value || 100000);
   var tip = $('shadowTip');

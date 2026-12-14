@@ -24,6 +24,22 @@ import (
 	"aiguling/pkg/strategy"
 )
 
+// heavyPlanSlots 限制全市场 120 只候选的重型计划并发。
+// SQLite 单写者 + 图表源全局锁下，多用户同时开盘会产生数秒级写锁竞争；
+// 只放行 3 路既保持吞吐，又避免 SQLITE_BUSY 丢证据。
+var heavyPlanSlots = make(chan struct{}, 3)
+
+func acquireHeavyPlanSlot(ctx context.Context) bool {
+	select {
+	case heavyPlanSlots <- struct{}{}:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func releaseHeavyPlanSlot() { <-heavyPlanSlots }
+
 // logFailure 写入专用日志表，按错误类型分类
 func (a *app) logFailure(uid int64, source, msg string) {
 	if strings.TrimSpace(msg) == "" {
@@ -877,6 +893,10 @@ func (a *app) generateAdviceFor(ctx context.Context, l *loop.Loop) {
 			log.Printf("[AI建议] 用户%d panic 已恢复: %v", uid, rec)
 		}
 	}()
+	if !acquireHeavyPlanSlot(ctx) {
+		return
+	}
+	defer releaseHeavyPlanSlot()
 	a.resolveEligibilityFor(l)
 	planMode := !a.tradingOpen()
 	prior := a.priorPlan(uid)
@@ -1033,6 +1053,10 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop) {
 		return
 	}
 	a.resolveEligibilityFor(l)
+	if !acquireHeavyPlanSlot(ctx) {
+		return
+	}
+	defer releaseHeavyPlanSlot()
 	plan, _ := a.db.User(l.UID()).LatestPendingPreopenPlan()
 	var prior []model.Decision
 	if plan != nil && time.Since(plan.CreatedAt) <= 96*time.Hour {
@@ -1177,6 +1201,10 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string)
 	if acct.Cash <= 0 && len(acct.Positions) == 0 {
 		return
 	}
+	if !acquireHeavyPlanSlot(ctx) {
+		return
+	}
+	defer releaseHeavyPlanSlot()
 	quotes, _ := a.mgr.Gateway().GetQuotes(a.effectivePool())
 	equity := autopilot.Equity(acct, quotes)
 	if a.shadow != nil {

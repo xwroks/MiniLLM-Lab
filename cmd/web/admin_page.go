@@ -2015,7 +2015,7 @@ var SYS_CFG_GROUPS=[
   {p:'execution.max_participation_pct',l:'单笔成交量参与率',t:'num',min:0.001,max:0.2,step:0.001,h:'0.01 表示不超过当日成交量的 1%，超出部分部分成交'}
  ]},
  {key:'ai_risk',priority:'p0',title:'策略风险预算',hint:'v5.1 量化内核 · 策略插件、风险预算、ATR 止损与分批止盈',open:true,fields:[
-  {p:'ai.strategy',l:'策略插件',t:'select',o:[['trend_v1','趋势跟随'],['defensive_v1','防守低波'],['auto','自动（按影子表现切换）'],['custom','自定义（回退趋势）']],h:'auto 会按影子组合近期超额收益自动选择；未知值回退 trend_v1'},
+  {p:'ai.strategy',l:'策略插件',t:'select',o:[['swing_v1','短线波段（默认）'],['trend_v1','趋势跟随'],['breakout_v1','放量突破'],['reversion_v1','超跌反转'],['event_v1','事件脉冲'],['dividend_v1','低波红利'],['defensive_v1','防守低波'],['auto','自动（按行情/影子表现切换）'],['custom','自定义（回退短线波段）']],h:'默认 swing_v1：1R/1.8R/2.8R 三段兑现、10日时间止损；auto 会按行情与影子组合近期超额收益切换；未知值回退 swing_v1'},
   {p:'ai.risk_per_trade_pct',l:'单笔风险占权益',t:'num',min:0.001,max:0.03,step:0.001,h:'0.010 表示单笔止损约亏权益 1.0%'},
   {p:'ai.atr_stop_mult',l:'初始止损 ATR 倍数',t:'num',min:1,max:5,step:0.1,h:'默认 2.2；最低止损距离 2.5% 价格'},
   {p:'ai.atr_trail_mult',l:'移动止损 ATR 倍数',t:'num',min:1,max:6,step:0.1,h:'默认 3.0，从持仓高点回撤计算'},

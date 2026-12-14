@@ -446,7 +446,7 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.mu.Unlock()
 
 	// 1) 确定性策略内核：市场状态、候选评分、风险预算仓位、退出阶梯。
-	plan := l.buildPlan(acct, quotes)
+	plan := l.buildPlan(acct, quotes, true)
 	decisions := plan.Decisions()
 	strategySummary := planSummary(plan)
 	l.mu.Lock()
@@ -482,7 +482,9 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 }
 
 // buildPlan 拉取候选池与持仓日线，运行确定性策略内核。调用方不得持有 l.mu。
-func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *strategy.Plan {
+// ensureUniverseQuotes=true 时补齐候选池行情：调用方通常只传核心池+持仓的 quotes，
+// 若不补齐，扩展后的候选池只有 K 线没有行情，评分会被静默跳过。
+func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ensureUniverseQuotes bool) *strategy.Plan {
 	l.mu.Lock()
 	cfg := l.cfg
 	industry := l.industry
@@ -502,6 +504,21 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *st
 		seen[c] = true
 		if b := l.prov.Bars(c, 120); len(b) > 0 {
 			bars[c] = b
+		}
+	}
+	if ensureUniverseQuotes {
+		missing := make([]string, 0, len(bars))
+		for c := range bars {
+			if _, ok := quotes[c]; !ok {
+				missing = append(missing, c)
+			}
+		}
+		if len(missing) > 0 {
+			if qs, err := l.gw.GetQuotes(missing); err == nil {
+				for k, v := range qs {
+					quotes[k] = v
+				}
+			}
 		}
 	}
 	sectors := map[string]string{}
@@ -540,6 +557,10 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock) *st
 		l.lastRegime = snap
 	}
 	l.mu.Unlock()
+	if plan != nil {
+		log.Printf("[策略] 用户%d 插件=%s 行情=%s 池=%d 有K线=%d 评分候选=%d 动作=%d",
+			l.uid, pluginID, snap.State, len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
+	}
 	return plan
 }
 
@@ -814,7 +835,7 @@ func (l *Loop) FastExit(ctx context.Context) ([]model.Trade, error) {
 	acct := cloneAccount(l.acct)
 	l.mu.Unlock()
 
-	plan := l.buildPlan(acct, quotes)
+	plan := l.buildPlan(acct, quotes, false)
 	sells := urgentExitDecisions(plan.Decisions())
 	if len(sells) == 0 {
 		return nil, nil
@@ -822,8 +843,8 @@ func (l *Loop) FastExit(ctx context.Context) ([]model.Trade, error) {
 	return l.Execute(ctx, sells)
 }
 
-// urgentExitDecisions 只挑出盘中必须立即处理的退出：止损、趋势破位、时间止损。
-// 分批止盈仍由主决策轮处理，避免快速退出把计划内的半仓止盈打成全仓。
+// urgentExitDecisions 挑出盘中必须立即处理的退出：止损、趋势破位、时间止损，
+// 以及已经触发的分批止盈。分批止盈仍按计划股数执行，不会把半仓止盈误打成全仓。
 func urgentExitDecisions(in []model.Decision) []model.Decision {
 	var out []model.Decision
 	for _, d := range in {
@@ -835,11 +856,23 @@ func urgentExitDecisions(in []model.Decision) []model.Decision {
 			kind = d.Signals[1]
 		}
 		switch kind {
-		case "stop", "trend", "time":
+		case "stop", "trend", "time", "take":
 			out = append(out, d)
 		}
 	}
 	return out
+}
+
+// partialTakeStage 返回分批止盈所处阶段：①=1、②=2，③与其它退出返回 0。
+func partialTakeStage(reason string) int {
+	switch {
+	case strings.Contains(reason, "分批止盈①"):
+		return 1
+	case strings.Contains(reason, "分批止盈②"):
+		return 2
+	default:
+		return 0
+	}
 }
 
 // Execute 执行决策（先卖出后买入，确保现金充足）
@@ -863,6 +896,11 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 	pool := append([]string(nil), l.cfg.EffectivePool()...)
 	for _, p := range l.acct.Positions {
 		pool = append(pool, p.Code)
+	}
+	for _, d := range decisions {
+		if d.Code != "" {
+			pool = append(pool, d.Code)
+		}
 	}
 	quotes, _ := l.gw.GetQuotes(pool)
 	// 执行前再过一次闸门（防止调用方绕过）
@@ -902,6 +940,30 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			continue
 		}
 		held := positionShares(l.acct, d.Code)
+		if d.Action == "sell" {
+			if held <= 0 {
+				continue
+			}
+			if shares > held {
+				shares = held / lot * lot
+				if shares <= 0 {
+					continue
+				}
+			}
+			// 分批止盈①/②已执行过则跳过，防止快速退出与主决策轮并发时重复减仓。
+			if stage := partialTakeStage(d.Reason); stage > 0 {
+				done := 0
+				for j := range l.acct.Positions {
+					if l.acct.Positions[j].Code == d.Code {
+						done = l.acct.Positions[j].TakeStage
+						break
+					}
+				}
+				if done >= stage {
+					continue
+				}
+			}
+		}
 		action := d.Action
 		if action == "buy" {
 			if held > 0 {
@@ -988,10 +1050,24 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 				}
 			}
 			if strings.HasPrefix(d.Reason, "分批止盈") {
-				for j := range l.acct.Positions {
-					if l.acct.Positions[j].Code == d.Code {
-						l.acct.Positions[j].PartialTPDone = true
-						flagsChanged = true
+				stage := 0
+				switch {
+				case strings.Contains(d.Reason, "①"):
+					stage = 1
+				case strings.Contains(d.Reason, "②"):
+					stage = 2
+				case strings.Contains(d.Reason, "③"):
+					stage = 2
+				}
+				if stage > 0 {
+					for j := range l.acct.Positions {
+						if l.acct.Positions[j].Code == d.Code {
+							if stage > l.acct.Positions[j].TakeStage {
+								l.acct.Positions[j].TakeStage = stage
+							}
+							l.acct.Positions[j].PartialTPDone = true
+							flagsChanged = true
+						}
 					}
 				}
 			}

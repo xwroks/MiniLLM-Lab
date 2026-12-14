@@ -254,7 +254,7 @@ func marketOverviewFromSnapshot(snap *marketboard.Snapshot) marketboard.Overview
 	return out
 }
 
-// dynamicOpportunityUniverse 供 AI 决策使用：全市场扫描前 40 只，不绑定任何自选池。
+// dynamicOpportunityUniverse 供 AI 决策使用：全市场量化扫描前 160 只，不绑定任何自选池。
 // 扫描失败返回空，provider 会自动回退管理员核心池。
 func (a *app) dynamicOpportunityUniverse() []string {
 	now := time.Now()

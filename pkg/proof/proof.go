@@ -84,16 +84,16 @@ type Row struct {
 
 // Stats 是某一维度的统计结果。
 type Stats struct {
-	Key       string  `json:"key"`
-	Samples   int     `json:"samples"`
-	Hits      int     `json:"hits"`
-	HitRate   float64 `json:"hit_rate"`
+	Key     string  `json:"key"`
+	Samples int     `json:"samples"`
+	Hits    int     `json:"hits"`
+	HitRate float64 `json:"hit_rate"`
 	// HitLower/HitUpper 是命中率的 95% Wilson 置信区间：样本少时区间很宽，
 	// 用来阻止“3 次里中 2 次 = 67% 命中率”这种结论。
-	HitLower  float64 `json:"hit_lower"`
-	HitUpper  float64 `json:"hit_upper"`
-	AvgRet    float64 `json:"avg_ret"`
-	AvgAlpha  float64 `json:"avg_alpha"`
+	HitLower float64 `json:"hit_lower"`
+	HitUpper float64 `json:"hit_upper"`
+	AvgRet   float64 `json:"avg_ret"`
+	AvgAlpha float64 `json:"avg_alpha"`
 	// AlphaCI 是平均超额的 95% 置信半宽（1.96×标准误）；|AvgAlpha| 小于它时不能宣称有超额。
 	AlphaCI   float64 `json:"alpha_ci"`
 	AlphaStd  float64 `json:"alpha_std"`
@@ -177,12 +177,14 @@ func (s *Service) Record(recs []Record) (int, error) {
 	}
 	var n int
 	var err error
-	for attempt := 0; attempt < 4; attempt++ {
+	for attempt := 0; attempt < 8; attempt++ {
 		n, err = s.recordOnce(recs)
 		if err == nil || !isBusy(err) {
 			return n, err
 		}
-		time.Sleep(time.Duration(80*(attempt+1)) * time.Millisecond)
+		// 多用户同时开盘决策时写锁竞争会持续数秒：指数退避 + 轻量抖动，避免同步重试再次撞锁。
+		jitter := time.Duration(time.Now().UnixNano()%60) * time.Millisecond
+		time.Sleep(time.Duration(120*(attempt+1))*time.Millisecond + jitter)
 	}
 	return n, err
 }
@@ -564,8 +566,8 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 			addStat(byAction, actionLabel(action), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
 			addStat(byRegime, regimeOrDefault(regime), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
 			addStat(byGate, gateLabel(gateStatus), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
-				addStat(bySource, sourceLabel(source), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
-				addStat(byStrategy, strategyOrDefault(strategy), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
+			addStat(bySource, sourceLabel(source), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
+			addStat(byStrategy, strategyOrDefault(strategy), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
 		}
 	}
 	if err := rows.Err(); err != nil {

@@ -43,7 +43,7 @@ func (u *UserStore) LoadAccount() (*model.Account, error) {
 	acct.CreatedAt = mustParseTime(createdAt)
 	acct.InitialCapital = initial
 	acct.UpdatedAt = mustParseTime(updatedAt)
-	rows, err := u.db.db.Query(`SELECT code, name, shares, avg_cost, current_price, market_value, profit, profit_pct, buy_date, today_buy_shares, today_buy_date, high_since_buy, stop_loss_triggered FROM positions WHERE user_id=? ORDER BY code`, u.uid)
+	rows, err := u.db.db.Query(`SELECT code, name, shares, avg_cost, current_price, market_value, profit, profit_pct, buy_date, today_buy_shares, today_buy_date, high_since_buy, stop_loss_triggered, take_stage FROM positions WHERE user_id=? ORDER BY code`, u.uid)
 	if err != nil {
 		return nil, err
 	}
@@ -51,10 +51,11 @@ func (u *UserStore) LoadAccount() (*model.Account, error) {
 	for rows.Next() {
 		var p model.Position
 		var sl int
-		if err := rows.Scan(&p.Code, &p.Name, &p.Shares, &p.AvgCost, &p.CurrentPrice, &p.MarketValue, &p.Profit, &p.ProfitPct, &p.BuyDate, &p.TodayBuyShares, &p.TodayBuyDate, &p.HighSinceBuy, &sl); err != nil {
+		if err := rows.Scan(&p.Code, &p.Name, &p.Shares, &p.AvgCost, &p.CurrentPrice, &p.MarketValue, &p.Profit, &p.ProfitPct, &p.BuyDate, &p.TodayBuyShares, &p.TodayBuyDate, &p.HighSinceBuy, &sl, &p.TakeStage); err != nil {
 			return nil, err
 		}
 		p.StopLossTriggered = sl == 1
+		p.PartialTPDone = p.TakeStage > 0
 		// 兼容旧库：没有市值时用成本价兜底，避免重启后总资产骤降。
 		if p.MarketValue <= 0 && p.Shares > 0 {
 			if p.CurrentPrice <= 0 {
@@ -129,9 +130,9 @@ func (u *UserStore) replacePositionsTx(tx *sql.Tx, acct *model.Account) error {
 	}
 	for _, p := range acct.Positions {
 		if _, err := tx.Exec(
-			`INSERT INTO positions (user_id, code, name, shares, avg_cost, current_price, market_value, profit, profit_pct, buy_date, today_buy_shares, today_buy_date, high_since_buy, stop_loss_triggered)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.uid, p.Code, p.Name, p.Shares, p.AvgCost, p.CurrentPrice, p.MarketValue, p.Profit, p.ProfitPct, p.BuyDate, p.TodayBuyShares, p.TodayBuyDate, p.HighSinceBuy, boolInt(p.StopLossTriggered),
+			`INSERT INTO positions (user_id, code, name, shares, avg_cost, current_price, market_value, profit, profit_pct, buy_date, today_buy_shares, today_buy_date, high_since_buy, stop_loss_triggered, take_stage)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.uid, p.Code, p.Name, p.Shares, p.AvgCost, p.CurrentPrice, p.MarketValue, p.Profit, p.ProfitPct, p.BuyDate, p.TodayBuyShares, p.TodayBuyDate, p.HighSinceBuy, boolInt(p.StopLossTriggered), p.TakeStage,
 		); err != nil {
 			return err
 		}

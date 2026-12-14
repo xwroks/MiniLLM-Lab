@@ -178,6 +178,7 @@ func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason 
 			p.MarketValue = float64(p.Shares) * fill
 			// 加仓视为新风险周期：允许再次分批止盈/止损。
 			p.PartialTPDone = false
+			p.TakeStage = 0
 			p.StopLossTriggered = false
 			if p.HighSinceBuy < fill {
 				p.HighSinceBuy = fill

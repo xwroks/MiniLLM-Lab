@@ -33,7 +33,7 @@ type PortfolioConfig struct {
 	SlippageBps         float64
 	MaxParticipationPct float64
 	Strategy            strategy.Config
-	StrategyID          string // P4 策略插件 ID；空值按 trend_v1
+	StrategyID          string // P4 策略插件 ID；空值按 swing_v1
 	Game                config.GameConfig
 }
 
@@ -183,9 +183,21 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 						}
 					}
 					if strings.Contains(d.Reason, "分批止盈") {
-						for i := range acct.Positions {
-							if acct.Positions[i].Code == d.Code {
-								acct.Positions[i].PartialTPDone = true
+						stage := 0
+						switch {
+						case strings.Contains(d.Reason, "①"):
+							stage = 1
+						case strings.Contains(d.Reason, "②"), strings.Contains(d.Reason, "③"):
+							stage = 2
+						}
+						if stage > 0 {
+							for i := range acct.Positions {
+								if acct.Positions[i].Code == d.Code {
+									if stage > acct.Positions[i].TakeStage {
+										acct.Positions[i].TakeStage = stage
+									}
+									acct.Positions[i].PartialTPDone = true
+								}
 							}
 						}
 					}
