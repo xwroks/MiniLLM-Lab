@@ -5213,7 +5213,7 @@ function renderTradeFlow(){
     return;
   }
   var cells = [['main','主力','超大+大'],['super','超大单',''],['big','大单',''],['mid','中单',''],['small','小单','散户']];
-  var h = '<div class="book-flow-head"><b>资金流向</b><span>' + (r.source === 'snapshot' ? '快照逐票' : '单票接口') + ' · 占成交额</span></div>';
+  var h = '<div class="book-flow-head"><b>资金流向</b><span>' + (r.source === 'snapshot' ? '快照逐票' : (r.source === 'sina-flow' ? '新浪四档' : '单票接口')) + ' · 占成交额</span></div>';
   cells.forEach(function(c){
     var v = Number(f[c[0]]) || 0, ratio = Number(f[c[0] + '_ratio']) || 0;
     h += '<div class="book-flow-row"><i>' + c[1] + '</i><b class="' + cls(v) + '">' + flowMoney(v) + '</b><small class="' + cls(ratio) + '">' + (Number(f.amount) > 0 ? pct(ratio) : '--') + '</small></div>';
