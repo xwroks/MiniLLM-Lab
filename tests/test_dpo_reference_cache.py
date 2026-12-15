@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -127,11 +128,103 @@ def test_cached_strategy_matches_online_loss_and_policy_gradients():
             assert torch.allclose(left.grad, right.grad, atol=1e-6)
 
 
+class ResumablePairs:
+    def __init__(self, rows, fail_at=None):
+        self.rows = rows
+        self.fail_at = fail_at
+        self.seen: list[int] = []
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, index):
+        if self.fail_at is not None and index == self.fail_at:
+            raise RuntimeError("simulated crash")
+        self.seen.append(index)
+        return self.rows[index]
+
+
+def three_rows():
+    return Pairs().rows + [
+        (
+            torch.tensor([1, 2, 3, 5]),
+            torch.tensor([-100, -100, 3, 5]),
+            torch.tensor([1, 2, 4, 6]),
+            torch.tensor([-100, -100, 4, 6]),
+        )
+    ]
+
+
+def test_incomplete_build_resumes_from_last_completed_chunk():
+    from llm_lab.training.reference_cache import ReferenceLogProbCache
+
+    model = tiny_model().eval()
+    rows = three_rows()
+    with tempfile.TemporaryDirectory() as directory:
+        failing = ResumablePairs(rows, fail_at=1)
+        try:
+            ReferenceLogProbCache.build(directory, model, failing, compatibility(), chunk_size=1)
+        except RuntimeError as exc:
+            assert "simulated" in str(exc)
+        else:
+            raise AssertionError("模拟中断应失败")
+        metadata = json.loads((Path(directory) / "metadata.json").read_text(encoding="utf-8"))
+        assert metadata["status"] == "building"
+        assert metadata["completed"] == 1
+        assert failing.seen == [0]
+        try:
+            ReferenceLogProbCache.load(directory, compatibility())
+        except ValueError as exc:
+            assert "完整" in str(exc)
+        else:
+            raise AssertionError("未完成缓存不得加载")
+
+        resumed = ResumablePairs(rows)
+        cache = ReferenceLogProbCache.build(
+            directory, model, resumed, compatibility(), chunk_size=1
+        )
+        assert resumed.seen == [1, 2], "续建必须跳过已完成的样本"
+
+        fresh = ReferenceLogProbCache.build(
+            Path(directory) / "fresh", model, ResumablePairs(rows), compatibility()
+        )
+        indices = torch.tensor([0, 1, 2])
+        for left, right in zip(cache.get(indices), fresh.get(indices), strict=True):
+            assert torch.equal(left, right)
+
+
+def test_incomplete_build_with_changed_compatibility_starts_over():
+    from llm_lab.training.reference_cache import ReferenceLogProbCache
+
+    model = tiny_model().eval()
+    rows = three_rows()
+    with tempfile.TemporaryDirectory() as directory:
+        failing = ResumablePairs(rows, fail_at=1)
+        try:
+            ReferenceLogProbCache.build(directory, model, failing, compatibility(), chunk_size=1)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("模拟中断应失败")
+
+        tracker = ResumablePairs(rows)
+        ReferenceLogProbCache.build(
+            directory,
+            model,
+            tracker,
+            compatibility(data_fingerprint="changed"),
+            chunk_size=1,
+        )
+        assert tracker.seen == [0, 1, 2], "指纹变化时必须从第一个样本重建"
+
+
 if __name__ == "__main__":
     tests = [
         test_cache_matches_online_reference_scores,
         test_cache_rejects_fingerprint_changes_and_incomplete_state,
         test_cached_strategy_matches_online_loss_and_policy_gradients,
+        test_incomplete_build_resumes_from_last_completed_chunk,
+        test_incomplete_build_with_changed_compatibility_starts_over,
     ]
     for test in tests:
         test()

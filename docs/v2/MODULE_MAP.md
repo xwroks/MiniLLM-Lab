@@ -13,7 +13,7 @@
 | `core/config.py` | 398 | 配置加载与显存自动计算模块 | 27 · 显存优化 |
 | `core/config_loader.py` | 24 | 配置文件加载 | 40 · 架构与分层 |
 | `core/config_schema.py` | 308 | MiniLLM-Lab 类型化配置与约束 | 02 · 第一次跑通全流程 |
-| `core/hardware.py` | 623 | 硬件探测与运行时自适应模块 | 43 · 训练内核 |
+| `core/hardware.py` | 640 | 硬件探测与运行时自适应模块 | 43 · 训练内核 |
 | `core/output.py` | 35 | 控制台输出兼容工具 | 40 · 架构与分层 |
 
 ## llm_lab（入口与工具）
@@ -109,13 +109,13 @@
 | `llm_lab/training/artifacts.py` | 123 | 唯一、原子、可复现的运行产物目录 | 47 · 控制面 |
 | `llm_lab/training/checkpoints.py` | 210 | 版本化、原子、可精确恢复的 checkpoint | 44 · 检查点与恢复 |
 | `llm_lab/training/control.py` | 62 | 训练更新边界上的外部控制协议 | 44 · 检查点与恢复 |
-| `llm_lab/training/engine.py` | 714 | 训练工具模块（公共） | 22 · 预训练 Pretrain |
+| `llm_lab/training/engine.py` | 783 | 训练工具模块（公共） | 22 · 预训练 Pretrain |
 | `llm_lab/training/events.py` | 14 | 训练事件 | 43 · 训练内核 |
-| `llm_lab/training/reference_cache.py` | 132 | 冻结 DPO 参考模型的磁盘 log-prob 缓存 | 25 · 偏好对齐 DPO |
-| `llm_lab/training/runner.py` | 282 | 三阶段训练的统一装配入口 | 22 · 预训练 Pretrain |
+| `llm_lab/training/reference_cache.py` | 193 | 冻结 DPO 参考模型的磁盘 log-prob 缓存 | 25 · 偏好对齐 DPO |
+| `llm_lab/training/runner.py` | 308 | 三阶段训练的统一装配入口 | 22 · 预训练 Pretrain |
 | `llm_lab/training/state.py` | 18 | 可序列化训练状态 | 44 · 检查点与恢复 |
 | `llm_lab/training/strategies.py` | 155 | Pretrain、SFT 与 DPO 的无状态训练策略 | 22 · 预训练 Pretrain |
-| `llm_lab/training/trainer.py` | 463 | 统一、可恢复的单机训练状态机 | 40 · 架构与分层 |
+| `llm_lab/training/trainer.py` | 466 | 统一、可恢复的单机训练状态机 | 40 · 架构与分层 |
 
 ## pipeline（脚本入口）
 

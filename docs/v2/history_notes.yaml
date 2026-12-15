@@ -891,3 +891,8 @@
   date: 2026-12-04
   sha: null
   note: 修正教程-lab 路由、图表编号与 lab 下一步导航
+
+- version: "1.26.130"
+  date: 2026-12-15
+  sha: null
+  note: 修复门禁与训练缺陷：DPO 双模型校准、CUDA OOM 识别、参考缓存断点续建、评估边界与真实数据子集基线

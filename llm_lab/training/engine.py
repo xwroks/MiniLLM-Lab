@@ -7,6 +7,10 @@
 - GPU 实测校准（用真实前向+反向确定最稳的 micro_batch）
 - loss 记录到 CSV、checkpoint 保存（含最佳 checkpoint）
 - 定期生成样本记录（推理默认走 KV cache，更快）
+
+边界：本文件的 `train_loop` 是保留给读者的教学版训练循环；
+正式三阶段训练由 `llm_lab.training.trainer.Trainer` 与 `runner.py` 装配，
+`build_stage_plan` 仍被正式入口复用。两者不要互相替代。
 """
 
 import csv
@@ -27,8 +31,11 @@ from core.hardware import (
     RuntimePlan,
     autocast_context,
     calibrate_micro_batch,
+    is_cuda_oom,
     make_grad_scaler,
 )
+
+from .strategies import sequence_log_probs
 
 # 项目根目录（训练产物统一落在仓库根下）
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -182,7 +189,9 @@ def run_with_oom_retries(
     for attempt in range(max_retries + 1):
         try:
             return attempt_fn()
-        except torch.cuda.OutOfMemoryError:
+        except Exception as exc:
+            if not is_cuda_oom(exc):
+                raise
             if attempt == max_retries:
                 raise
             on_retry(attempt + 1)
@@ -517,6 +526,66 @@ def build_stage_plan(
         enable_tf32_if_needed(plan)
 
     return plan, hw
+
+
+def calibrate_dpo_batch(
+    policy_model,
+    reference_model,
+    plan: RuntimePlan,
+    seq_len: int,
+    vocab_size: int,
+    theoretical_batch: int,
+    verbose: bool = True,
+    hard_max: int = 128,
+) -> int:
+    """DPO 双模型实测校准 micro_batch_size。
+
+    DPO 一步同时包含参考模型前向与 policy 对 chosen/rejected 的两次前向，
+    计算图保留到反向结束，单模型校准会低估峰值；这里按真实双模型、双计算图
+    路径探测。探测只做 forward+backward，不执行 optimizer.step，不改变模型权重。
+    """
+    if plan.device != "cuda" or not torch.cuda.is_available():
+        return max(1, theoretical_batch)
+
+    policy_model.train()
+    reference_model.eval()
+    if plan.gradient_checkpointing:
+        policy_model.gradient_checkpointing_enable()
+
+    params = sum(p.numel() for p in policy_model.parameters())
+    optimizer_state_gb = params * plan.optimizer_bytes_per_param / 1024**3
+    scaler = make_grad_scaler(plan)
+
+    def probe(batch: int):
+        ids = torch.randint(0, vocab_size, (batch, seq_len), device=plan.device)
+        labels = ids.clone()
+        # 参考模型两次前向（训练时在 no_grad 下执行，不保留计算图）
+        with torch.no_grad():
+            sequence_log_probs(reference_model, ids, labels)
+            sequence_log_probs(reference_model, ids, labels)
+        policy_model.zero_grad(set_to_none=True)
+        with autocast_context(plan):
+            chosen = sequence_log_probs(policy_model, ids, labels)
+            rejected = sequence_log_probs(policy_model, ids, labels)
+            loss = (chosen - rejected).mean()
+        if scaler is not None:
+            scaler.scale(loss).backward()
+        else:
+            loss.backward()
+        policy_model.zero_grad(set_to_none=True)
+        del ids, labels, chosen, rejected, loss
+
+    best = calibrate_micro_batch(
+        forward_backward_fn=probe,
+        usable_vram_gb=plan.usable_vram_gb,
+        theoretical_batch=theoretical_batch,
+        optimizer_state_gb=optimizer_state_gb,
+        verbose=verbose,
+        hard_max=hard_max,
+    )
+    policy_model.zero_grad(set_to_none=True)
+    torch.cuda.empty_cache()
+    return best
 
 
 # ============================================

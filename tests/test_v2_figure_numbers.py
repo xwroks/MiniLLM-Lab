@@ -9,7 +9,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTENT = ROOT / "docs" / "v2" / "content"
-CAPTION = re.compile(r"<(?:figcaption|p class=\"figure-caption\")[^>]*>(.*?)</(?:figcaption|p)>", re.S)
+CAPTION = re.compile(
+    r"<(?:figcaption|p class=\"figure-caption\")[^>]*>(.*?)</(?:figcaption|p)>", re.S
+)
 LABEL = re.compile(r"图\s*(\d+)-(\d+)")
 
 
@@ -35,5 +37,7 @@ def test_figure_numbers_start_at_one_and_have_no_gaps():
             continue
         expected = set(range(1, max(seen) + 1))
         if seen != expected:
-            failures.append(f"{path.name}: 图 {number}-{sorted(seen)}，缺 {sorted(expected - seen)}")
+            failures.append(
+                f"{path.name}: 图 {number}-{sorted(seen)}，缺 {sorted(expected - seen)}"
+            )
     assert failures == [], "\n".join(failures)

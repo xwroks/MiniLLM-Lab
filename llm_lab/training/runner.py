@@ -24,7 +24,14 @@ from llm_lab.data import (
 )
 from llm_lab.hashing import sha256_file
 from llm_lab.model.architecture import LLMConfig, LLMForCausalLM
-from llm_lab.training.engine import CKPT_DIR, PROCESSED_DIR, RUNS_DIR, build_stage_plan, get_lr
+from llm_lab.training.engine import (
+    CKPT_DIR,
+    PROCESSED_DIR,
+    RUNS_DIR,
+    build_stage_plan,
+    calibrate_dpo_batch,
+    get_lr,
+)
 
 from .artifacts import RunArtifacts
 from .checkpoints import CheckpointCompatibility, CheckpointManager, _replace_with_retry
@@ -162,12 +169,31 @@ def run_training_stage(
         reference_model = LLMForCausalLM(model_config)
         reference_model.load_state_dict(model.state_dict())
 
+    dpo_calibrate = None
+    if stage == "dpo":
+
+        def dpo_calibrate(plan, theoretical_batch):
+            # DPO 的 chosen/rejected 加上参考模型会让峰值远高于单模型估算，
+            # 必须用双模型实测校准；这里就地移动到计划设备，build_stage_plan
+            # 返回后 runner 会再次 .to(plan.device)，对已就位的模型是无操作。
+            model.to(plan.device)
+            reference_model.to(plan.device)
+            return calibrate_dpo_batch(
+                model,
+                reference_model,
+                plan,
+                stage_cfg.seq_len,
+                config.model.vocab_size,
+                theoretical_batch,
+            )
+
     plan, _ = build_stage_plan(
         config,
         stage,
         stage_cfg,
         config.model,
         model=model if stage != "dpo" else None,
+        custom_calibrate=dpo_calibrate,
     )
     model = model.to(plan.device)
     if plan.gradient_checkpointing:

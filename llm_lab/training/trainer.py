@@ -11,6 +11,7 @@ from pathlib import Path
 
 import torch
 
+from core.hardware import is_cuda_oom
 from llm_lab.data.batching import crop_to_content, move_batch_to_device
 from llm_lab.training.engine import accumulation_group_size
 
@@ -218,7 +219,9 @@ class Trainer:
                     self.state.status = "interrupted"
                     self._save_recovery(force=True)
                     return TrainingSummary(self.state, dict(self.last_metrics))
-            except torch.cuda.OutOfMemoryError as exc:
+            except Exception as exc:
+                if not is_cuda_oom(exc):
+                    raise
                 retry = self.state.oom_retries + 1
                 if retry > self.max_oom_retries:
                     self.state.status = "failed"

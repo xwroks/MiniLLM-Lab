@@ -31,6 +31,10 @@
 - 🎚️ **三阶段真实训练**：预训练 → SFT（只学 assistant 回复）→ DPO（真偏好对齐）
 - 🖥️ **本地训练控制台**：任务、训练、checkpoint、评估、生成、服务、全功能监控和告警统一 Web 管理，空闲时不加载模型
 
+> **评估口径**：内置 `MiniLLM-Lab evaluate` 产出的是训练过程指标（loss、perplexity、
+> DPO 偏好准确率与奖励边际），不包含数学、代码等任务级能力评测；真实全量数据上的
+> 三阶段质量验收仍属待完成项，详见 [docs/evaluation-report.md](docs/evaluation-report.md)。
+
 ---
 
 ## 🚀 快速开始
@@ -137,7 +141,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.24 / 代码版 1.26.129）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.24 / 代码版 1.26.130）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。

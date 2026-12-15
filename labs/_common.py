@@ -112,11 +112,7 @@ def _chapter_label(chapter: dict) -> str:
 
 
 def _labs_in_chapter(data: dict, chapter_id: str) -> list[dict]:
-    labs = [
-        lab
-        for lab in data.get("labs", [])
-        if chapter_id in (lab.get("chapters") or [])
-    ]
+    labs = [lab for lab in data.get("labs", []) if chapter_id in (lab.get("chapters") or [])]
     return sorted(labs, key=lambda lab: (lab.get("guide_order") or 999, lab.get("file", "")))
 
 
@@ -130,10 +126,7 @@ def _context_hint(data: dict, lab: dict, chapter: dict) -> str:
     ]
     if same_chapter:
         nxt = same_chapter[0]
-        return (
-            f"{_chapter_label(chapter)}后，同章继续跑 "
-            f"{nxt['file']}（{nxt['title']}）"
-        )
+        return f"{_chapter_label(chapter)}后，同章继续跑 {nxt['file']}（{nxt['title']}）"
 
     chapters = data.get("chapters", [])
     index = next(
@@ -160,11 +153,7 @@ def _route_hint() -> str:
     data = _route_data()
     script = Path(sys.argv[0]).name
     lab = next(
-        (
-            item
-            for item in data.get("labs", [])
-            if Path(item.get("file", "")).name == script
-        ),
+        (item for item in data.get("labs", []) if Path(item.get("file", "")).name == script),
         None,
     )
     if lab is None:
@@ -174,11 +163,7 @@ def _route_hint() -> str:
     if not chapter_ids:
         chapter_ids = list(lab.get("chapters") or [])
     chapters = {item.get("id"): item for item in data.get("chapters", [])}
-    contexts = [
-        _context_hint(data, lab, chapters[cid])
-        for cid in chapter_ids
-        if cid in chapters
-    ]
+    contexts = [_context_hint(data, lab, chapters[cid]) for cid in chapter_ids if cid in chapters]
     if not contexts:
         return "回到教程继续下一章；完整实验顺序见 docs/guide.md"
     if len(contexts) == 1:

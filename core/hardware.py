@@ -434,6 +434,25 @@ def compute_accumulation_steps(micro_batch: int, target_effective_batch: int) ->
 # ============================================
 # 第三步：GPU 实测校准（用真实前向+反向测显存，最准）
 # ============================================
+def is_cuda_oom(error: BaseException) -> bool:
+    """判断异常是否为 GPU 显存不足（兼容不同 PyTorch 版本的异常类型）。
+
+    新版 PyTorch 在部分 CUDA 后端会抛 ``torch.AcceleratorError`` 而不是
+    ``torch.cuda.OutOfMemoryError``，两者互不为子类；因此同时检查异常类型与消息。
+    只匹配含 ``cuda`` 的显存不足，避免把主机内存不足误判为 GPU OOM。
+    """
+    oom_type = getattr(torch.cuda, "OutOfMemoryError", None)
+    if isinstance(oom_type, type) and isinstance(error, oom_type):
+        return True
+    message = str(error).lower()
+    if "out of memory" not in message:
+        return False
+    accelerator_error = getattr(torch, "AcceleratorError", None)
+    if isinstance(accelerator_error, type) and isinstance(error, accelerator_error):
+        return True
+    return "cuda" in message
+
+
 def calibrate_micro_batch(
     forward_backward_fn: Callable[[int], None],
     usable_vram_gb: float,
@@ -483,12 +502,10 @@ def calibrate_micro_batch(
         torch.cuda.reset_peak_memory_stats()
         try:
             forward_backward_fn(batch)
-        except torch.cuda.OutOfMemoryError:
-            torch.cuda.empty_cache()
-            return None
         except RuntimeError as e:
-            # 某些版本 OOM 抛的是 RuntimeError，按关键字识别
-            if "out of memory" in str(e).lower():
+            # 不同 PyTorch 版本的 OOM 异常类型不同（OutOfMemoryError /
+            # AcceleratorError / 带关键字的 RuntimeError），统一用 is_cuda_oom 判断
+            if is_cuda_oom(e):
                 torch.cuda.empty_cache()
                 return None
             raise

@@ -223,11 +223,72 @@ def test_oom_retry_reduces_compute_chunk_without_changing_logical_batch():
     assert summary.state.update_step == 1 and summary.state.oom_retries == 1
 
 
+def test_oom_retry_recognizes_accelerator_error():
+    """新版 PyTorch 的 CUDA OOM 可能抛 AcceleratorError，重试路径必须同样生效。"""
+    from llm_lab.training import CheckpointCompatibility, CheckpointManager, Trainer
+
+    accelerator_error = getattr(torch, "AcceleratorError", None)
+    if accelerator_error is None:
+        return
+
+    class AcceleratorOOMOnceStrategy(RegressionStrategy):
+        def __init__(self):
+            self.calls = 0
+
+        def compute(self, model, batch, context):
+            self.calls += 1
+            if self.calls == 1:
+                raise accelerator_error("CUDA error: out of memory")
+            return super().compute(model, batch, context)
+
+    model, optimizer, scheduler = build_objects()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        summary = Trainer(
+            model,
+            optimizer,
+            scheduler,
+            AcceleratorOOMOnceStrategy(),
+            make_batches()[:1],
+            CheckpointManager(tmpdir),
+            CheckpointCompatibility("cfg", "tok", "data", "regression"),
+            epochs=1,
+            device="cpu",
+            max_oom_retries=2,
+        ).fit()
+    assert summary.state.update_step == 1
+    assert summary.state.oom_retries == 1
+
+
+def test_is_cuda_oom_distinguishes_memory_errors():
+    from core.hardware import is_cuda_oom
+
+    assert is_cuda_oom(torch.cuda.OutOfMemoryError("CUDA out of memory"))
+    assert is_cuda_oom(RuntimeError("CUDA error: out of memory"))
+    accelerator_error = getattr(torch, "AcceleratorError", None)
+    if accelerator_error is not None:
+        assert is_cuda_oom(accelerator_error("CUDA error: out of memory"))
+    assert not is_cuda_oom(RuntimeError("shape mismatch"))
+    assert not is_cuda_oom(RuntimeError("DefaultCPUAllocator: out of memory"))
+
+
+def test_dpo_calibration_on_cpu_returns_theoretical_batch():
+    """无 GPU 时 DPO 校准直接返回理论值，不触发任何 CUDA 调用。"""
+    from core.hardware import RuntimePlan
+    from llm_lab.training.engine import calibrate_dpo_batch
+
+    plan = RuntimePlan(device="cpu")
+    model, _, _ = build_objects()
+    assert calibrate_dpo_batch(model, model, plan, 8, 16, 3) == 3
+
+
 def main():
     tests = [
         test_resume_matches_continuous_training,
         test_oom_retries_current_update_without_advancing_state,
         test_oom_retry_reduces_compute_chunk_without_changing_logical_batch,
+        test_oom_retry_recognizes_accelerator_error,
+        test_is_cuda_oom_distinguishes_memory_errors,
+        test_dpo_calibration_on_cpu_returns_theoretical_batch,
     ]
     for test in tests:
         test()

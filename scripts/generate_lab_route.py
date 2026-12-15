@@ -209,13 +209,14 @@ def render_markdown(chapter_items: list[Chapter], lab_items: list[Lab]) -> str:
         "|---|---|---|---|",
     ]
     for chapter in chapter_items:
-        lab_text = "<br>".join(
-            f"`{lab}`（{next((item.title for item in lab_items if item.file == lab), '')}）"
-            for lab in chapter.labs
-        ) or "—"
-        lines.append(
-            f"| `{chapter.file}` | {int(chapter.number)} | {chapter.title} | {lab_text} |"
+        lab_text = (
+            "<br>".join(
+                f"`{lab}`（{next((item.title for item in lab_items if item.file == lab), '')}）"
+                for lab in chapter.labs
+            )
+            or "—"
         )
+        lines.append(f"| `{chapter.file}` | {int(chapter.number)} | {chapter.title} | {lab_text} |")
 
     lines += [
         "",
@@ -231,8 +232,7 @@ def render_markdown(chapter_items: list[Chapter], lab_items: list[Lab]) -> str:
         first = by_id.get(lab.first_chapter)
         first_label = first.label if first else lab.first_chapter
         lines.append(
-            f"| `{lab.file}` | {lab.title} | {lab.guide_order or '—'} | "
-            f"{first_label} | {labels} |"
+            f"| `{lab.file}` | {lab.title} | {lab.guide_order or '—'} | {first_label} | {labels} |"
         )
     lines.append("")
     return "\n".join(lines)
