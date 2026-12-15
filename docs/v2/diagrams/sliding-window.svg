@@ -1,9 +1,9 @@
 <svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 560" width="100%" role="img" aria-label="滑动窗口注意力：每个 query 只关注自己及左侧最近 3 个 key" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
   <title>滑动窗口注意力：只看最近 w=3 个位置</title>
   <style>
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:13px;fill:#4B5563}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:15px;fill:#4B5563}
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
     
     @media (prefers-reduced-motion: reduce){

@@ -1,9 +1,9 @@
 <svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1060 330" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="推理服务：契约、校验、准入、健康">
   <title>推理服务：契约、校验、准入、健康</title>
   <style>
-    .h{font-size: 21px; font-weight: 700; fill: #1A1F2E}
-    .t{font-size: 14px; fill: #5A6172}
-    .s{font-size: 13px; fill: #4B5563}
+    .h{font-size: 23px; font-weight: 700; fill: #1A1F2E}
+    .t{font-size: 16px; fill: #5A6172}
+    .s{font-size: 15px; fill: #4B5563}
     .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
     
     

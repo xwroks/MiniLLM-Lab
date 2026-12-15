@@ -2,8 +2,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1000 260" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="量化：用更小的权重换更低的显存">
   <title>量化：用更小的权重换更低的显存</title>
   <style>
-    .label{font-size: 13px; fill: #1A1F2E; font-weight: 600}
-    .sub{font-size: 12px; fill: #5A6172}
+    .label{font-size: 15px; fill: #1A1F2E; font-weight: 600}
+    .sub{font-size: 14px; fill: #5A6172}
     .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
     
     @media (prefers-reduced-motion: reduce) { .flow{animation: none; stroke-dasharray: none} }
@@ -14,7 +14,7 @@
     @keyframes flow{to{stroke-dashoffset:-24;}}
 </style>
   <rect width="1000" height="260" fill="#FAF8F5" />
-  <text x="505" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">量化：用更小的权重换更低的显存</text>
+  <text x="505" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">量化：用更小的权重换更低的显存</text>
   <rect x="16.0" y="90" width="150" height="75" rx="10" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" />
   <text x="91.0" y="116.3" text-anchor="middle" class="label">fp16 权重</text>
   <text x="91.0" y="146.3" text-anchor="middle" class="sub">2 bytes / 参数</text>

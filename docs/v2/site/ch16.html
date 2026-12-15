@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -137,45 +137,45 @@
 <svg style="max-width:700px" viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BPE 合并 lower：先合并 e 和 r 成 er，再合并 o 和 w 成 ow，最后合并 l 和 ow 成 low">
   <title>BPE 合并 lower：low + er</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
-  <text x="20" y="30" font-size="13" font-weight="700" fill="#1A1F2E">BPE 按学习到的顺序合并：lower → low + er（2 个 token）</text>
-  <text x="20" y="76" font-size="12" fill="#5A6172">初始</text>
+  <text x="20" y="30" font-size="15" font-weight="700" fill="#1A1F2E">BPE 按学习到的顺序合并：lower → low + er（2 个 token）</text>
+  <text x="20" y="76" font-size="14" fill="#5A6172">初始</text>
   <rect x="190" y="58" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="212" y="80" text-anchor="middle" font-size="14" fill="#1E40AF">l</text>
+  <text x="212" y="80" text-anchor="middle" font-size="16" fill="#1E40AF">l</text>
   <rect x="242" y="58" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="264" y="80" text-anchor="middle" font-size="14" fill="#1E40AF">o</text>
+  <text x="264" y="80" text-anchor="middle" font-size="16" fill="#1E40AF">o</text>
   <rect x="294" y="58" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="316" y="80" text-anchor="middle" font-size="14" fill="#1E40AF">w</text>
+  <text x="316" y="80" text-anchor="middle" font-size="16" fill="#1E40AF">w</text>
   <rect x="346" y="58" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="368" y="80" text-anchor="middle" font-size="14" fill="#1E40AF">e</text>
+  <text x="368" y="80" text-anchor="middle" font-size="16" fill="#1E40AF">e</text>
   <rect x="398" y="58" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="420" y="80" text-anchor="middle" font-size="14" fill="#1E40AF">r</text>
-  <text x="20" y="124" font-size="12" fill="#5A6172">合并 e+r</text>
+  <text x="420" y="80" text-anchor="middle" font-size="16" fill="#1E40AF">r</text>
+  <text x="20" y="124" font-size="14" fill="#5A6172">合并 e+r</text>
   <rect x="190" y="106" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="212" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">l</text>
+  <text x="212" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">l</text>
   <rect x="242" y="106" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="264" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">o</text>
+  <text x="264" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">o</text>
   <rect x="294" y="106" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="316" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">w</text>
+  <text x="316" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">w</text>
   <rect x="346" y="106" width="60" height="34" rx="5" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="376" y="128" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">er</text>
-  <text x="20" y="172" font-size="12" fill="#5A6172">合并 o+w</text>
+  <text x="376" y="128" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">er</text>
+  <text x="20" y="172" font-size="14" fill="#5A6172">合并 o+w</text>
   <rect x="190" y="154" width="44" height="34" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="212" y="176" text-anchor="middle" font-size="14" fill="#1E40AF">l</text>
+  <text x="212" y="176" text-anchor="middle" font-size="16" fill="#1E40AF">l</text>
   <rect x="242" y="154" width="60" height="34" rx="5" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="272" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">ow</text>
+  <text x="272" y="176" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">ow</text>
   <rect x="310" y="154" width="60" height="34" rx="5" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="340" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">er</text>
-  <text x="20" y="220" font-size="12" fill="#5A6172">合并 l+ow</text>
+  <text x="340" y="176" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">er</text>
+  <text x="20" y="220" font-size="14" fill="#5A6172">合并 l+ow</text>
   <rect x="190" y="202" width="68" height="34" rx="5" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="224" y="224" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">low</text>
+  <text x="224" y="224" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">low</text>
   <rect x="266" y="202" width="60" height="34" rx="5" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="296" y="224" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">er</text>
-  <text x="350" y="224" font-size="12" fill="#4B5563">id 1030　id 311</text>
-  <text x="510" y="76" font-size="12" fill="#5A6172">green = 本轮新合并</text>
-  <text x="510" y="100" font-size="12" fill="#5A6172">项目 tokenizer 的</text>
-  <text x="510" y="120" font-size="12" fill="#5A6172">真实切分结果</text>
-  <text x="510" y="150" font-size="12" fill="#5A6172">lower 只有 2 个 token，</text>
-  <text x="510" y="170" font-size="12" fill="#5A6172">不是 5 个字母。</text>
+  <text x="296" y="224" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">er</text>
+  <text x="350" y="224" font-size="14" fill="#4B5563">id 1030　id 311</text>
+  <text x="510" y="76" font-size="14" fill="#5A6172">green = 本轮新合并</text>
+  <text x="510" y="100" font-size="14" fill="#5A6172">项目 tokenizer 的</text>
+  <text x="510" y="120" font-size="14" fill="#5A6172">真实切分结果</text>
+  <text x="510" y="150" font-size="14" fill="#5A6172">lower 只有 2 个 token，</text>
+  <text x="510" y="170" font-size="14" fill="#5A6172">不是 5 个字母。</text>
 </svg>
 <p class="figure-caption"><strong>图 19-1</strong> BPE 合并 lower 的真实顺序：e+r 先合成 er，o+w 再合成 ow，最后 l+ow 合成 low；最终切成 <code>low</code> + <code>er</code> 两个 token。</p>
 </div>

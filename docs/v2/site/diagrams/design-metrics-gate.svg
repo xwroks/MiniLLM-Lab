@@ -2,10 +2,10 @@
   <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
   <title>三个指标与一块闸门｜loss / perplexity / 偏好准确率各自有陷阱</title>
   <style>
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
     
     
@@ -40,7 +40,8 @@
 
   <rect x="670" y="92" width="300" height="108" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>
   <text x="820.0" y="140.0" text-anchor="middle" class="box-title">偏好准确率</text>
-  <text x="820.0" y="160.0" text-anchor="middle" class="note">chosen 严格大于 rejected 才计分；相等不算</text>
+  <text x="820.0" y="160.0" text-anchor="middle" class="note">chosen 严格大于 rejected 才计分</text>
+  <text x="820.0" y="182.0" text-anchor="middle" class="note">相等不算</text>
 
   <text x="30" y="232" class="label">同一份日志，三个指标的口径与陷阱</text>
   <rect x="30" y="246" width="620" height="14" rx="7" fill="#E2DED7"/>

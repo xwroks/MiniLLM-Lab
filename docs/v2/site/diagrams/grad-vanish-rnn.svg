@@ -2,14 +2,14 @@
   <title>梯度消失：连乘是根因｜w=0.5 / 0.9 / 0.99 在 10、50、100 步后的剩余梯度</title>
   <style>
     @media (prefers-reduced-motion: reduce) { }
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .col{font-size:13px;font-weight:700;fill:#4338CA}
-    .row{font-size:14px;font-weight:700;fill:#1A1F2E}
-    .val{font-size:12px;fill:#1A1F2E}
-    .val-warn{font-size:12px;font-weight:700;fill:#B91C1C}
-    .val-ok{font-size:12px;font-weight:700;fill:#15803D}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .col{font-size:15px;font-weight:700;fill:#4338CA}
+    .row{font-size:16px;font-weight:700;fill:#1A1F2E}
+    .val{font-size:14px;fill:#1A1F2E}
+    .val-warn{font-size:14px;font-weight:700;fill:#B91C1C}
+    .val-ok{font-size:14px;font-weight:700;fill:#15803D}
   </style>
   <rect width="1000" height="470" fill="#FAF8F5"/>
 

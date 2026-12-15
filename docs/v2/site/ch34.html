@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -176,26 +176,26 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="需求四格：用户、场景、非目标、验收；非目标明确不做什么，直接挡掉分布式、多租户、云原生等复杂度">
   <title>需求四格：最值钱的是“不做什么”</title>
-  <text x="450" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">四个格子，缺一格就会在实现时反复争论</text>
-  <g font-size="12">
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">四个格子，缺一格就会在实现时反复争论</text>
+  <g font-size="14">
     <rect x="40" y="55" width="390" height="90" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
     <text x="60" y="82" font-weight="700" fill="#1D4ED8">用户：具体是谁</text>
-    <text x="60" y="106" font-size="11" fill="#1A1F2E">有 Python 基础、懂一点 PyTorch</text>
-    <text x="60" y="126" font-size="11" fill="#5A6172">但没搭过训练平台的开发者</text>
+    <text x="60" y="106" font-size="13" fill="#1A1F2E">有 Python 基础、懂一点 PyTorch</text>
+    <text x="60" y="126" font-size="13" fill="#5A6172">但没搭过训练平台的开发者</text>
     <rect x="470" y="55" width="390" height="90" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
     <text x="490" y="82" font-weight="700" fill="#0E7490">场景：什么机器、多久、产出什么</text>
-    <text x="490" y="106" font-size="11" fill="#1A1F2E">单机、一张 8GB 级显卡、几小时</text>
-    <text x="490" y="126" font-size="11" fill="#5A6172">跑完三阶段训练</text>
+    <text x="490" y="106" font-size="13" fill="#1A1F2E">单机、一张 8GB 级显卡、几小时</text>
+    <text x="490" y="126" font-size="13" fill="#5A6172">跑完三阶段训练</text>
     <rect x="40" y="165" width="390" height="90" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
     <text x="60" y="192" font-weight="700" fill="#B91C1C">非目标：明确不做什么</text>
-    <text x="60" y="216" font-size="11" fill="#1A1F2E">不多机、不多租户、不云原生</text>
-    <text x="60" y="236" font-size="11" fill="#B91C1C">省掉分布式锁 / 参数服务器 / 跨节点通信</text>
+    <text x="60" y="216" font-size="13" fill="#1A1F2E">不多机、不多租户、不云原生</text>
+    <text x="60" y="236" font-size="13" fill="#B91C1C">省掉分布式锁 / 参数服务器 / 跨节点通信</text>
     <rect x="470" y="165" width="390" height="90" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
     <text x="490" y="192" font-weight="700" fill="#15803D">验收：别人能复现的判据</text>
-    <text x="490" y="216" font-size="11" fill="#1A1F2E">中断恢复后 loss 差值 &lt; 1e-6</text>
-    <text x="490" y="236" font-size="11" fill="#1A1F2E">一条命令准备数据、一条命令起服务</text>
+    <text x="490" y="216" font-size="13" fill="#1A1F2E">中断恢复后 loss 差值 &lt; 1e-6</text>
+    <text x="490" y="236" font-size="13" fill="#1A1F2E">一条命令准备数据、一条命令起服务</text>
   </g>
-  <text x="450" y="284" text-anchor="middle" font-size="11" fill="#5A6172">写不出“不做什么”，就意味着所有开关都可能被加进来；非目标是在代码之前先删复杂度。</text>
+  <text x="450" y="284" text-anchor="middle" font-size="13" fill="#5A6172">写不出“不做什么”，就意味着所有开关都可能被加进来；非目标是在代码之前先删复杂度。</text>
 </svg>
 <p class="figure-caption"><strong>图 39-2</strong> 需求四格：用户、场景、非目标、验收；非目标明确“不做什么”，直接挡掉多机、多租户、云原生等复杂度，验收则必须写成别人能复现的判据。</p>
 </div>

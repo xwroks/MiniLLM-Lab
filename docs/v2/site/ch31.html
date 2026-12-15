@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -159,9 +159,9 @@ W_restored = (W_int8 - zero_point) * scale
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="离群值如何撑大 scale：per-tensor 时一个 +50 的离群值把正常权重挤到零点附近；per-channel 时离群值只影响自己的通道">
   <title>离群值撑大 scale：为什么粒度能救回正常值</title>
-  <text x="225" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#B91C1C">per-tensor：一个离群值毁掉一层</text>
-  <text x="675" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">per-channel：离群值关进小房间</text>
-  <g font-size="11">
+  <text x="225" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#B91C1C">per-tensor：一个离群值毁掉一层</text>
+  <text x="675" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">per-channel：离群值关进小房间</text>
+  <g font-size="13">
     <text x="40" y="62" fill="#5A6172">权重分布</text>
     <line x1="40" y1="80" x2="410" y2="80" stroke="#94A3B8" stroke-width="1.5"/>
     <g fill="#3B82F6">
@@ -188,8 +188,8 @@ W_restored = (W_int8 - zero_point) * scale
     <text x="670" y="194" text-anchor="middle" fill="#5A6172">代价：每组多存一个 scale</text>
     <text x="670" y="216" text-anchor="middle" fill="#5A6172">粒度越细，误差越小，但元数据越多</text>
   </g>
-  <text x="450" y="262" text-anchor="middle" font-size="11" fill="#B91C1C">先看离群值，再选粒度：per-tensor 最省，per-channel / group-wise 更稳但要多存 scale。</text>
-  <text x="450" y="286" text-anchor="middle" font-size="11" fill="#5A6172">量化误差 = 舍入误差 + 截断误差；截断更危险，因为超出 ±max 的信息直接丢失。</text>
+  <text x="450" y="262" text-anchor="middle" font-size="13" fill="#B91C1C">先看离群值，再选粒度：per-tensor 最省，per-channel / group-wise 更稳但要多存 scale。</text>
+  <text x="450" y="286" text-anchor="middle" font-size="13" fill="#5A6172">量化误差 = 舍入误差 + 截断误差；截断更危险，因为超出 ±max 的信息直接丢失。</text>
 </svg>
 <p class="figure-caption"><strong>图 36-1</strong> 离群值撑大 scale 的示意：per-tensor 时一个 +50 会把正常权重挤到 0 附近；per-channel/group-wise 把离群值关进自己的通道或分组，代价是多存 scale。</p>
 </div>

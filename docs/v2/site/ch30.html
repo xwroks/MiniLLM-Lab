@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -158,22 +158,22 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="威胁模型：把模型当作不可信组件，攻击者通过输入影响模型，真正的破坏上限由执行层的权限、沙箱和确认决定">
   <title>威胁模型：假设模型已经被说服，破坏上限在哪</title>
-  <text x="450" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">不要问“模型会不会被骗”，要问“被骗了能做什么”</text>
-  <g font-size="12">
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">不要问“模型会不会被骗”，要问“被骗了能做什么”</text>
+  <g font-size="14">
     <rect x="25" y="70" width="160" height="70" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
     <text x="105" y="98" text-anchor="middle" font-weight="700" fill="#B91C1C">攻击者 / 不可信内容</text>
-    <text x="105" y="120" text-anchor="middle" font-size="10" fill="#5A6172">网页、邮件、检索文档</text>
+    <text x="105" y="120" text-anchor="middle" font-size="12" fill="#5A6172">网页、邮件、检索文档</text>
     <rect x="225" y="70" width="160" height="70" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
     <text x="305" y="98" text-anchor="middle" font-weight="700" fill="#C2410C">模型（不可信）</text>
-    <text x="305" y="120" text-anchor="middle" font-size="10" fill="#5A6172">可能被说服、可能编造</text>
+    <text x="305" y="120" text-anchor="middle" font-size="12" fill="#5A6172">可能被说服、可能编造</text>
     <rect x="425" y="55" width="200" height="100" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
     <text x="525" y="82" text-anchor="middle" font-weight="700" fill="#1D4ED8">执行层边界</text>
-    <text x="525" y="104" text-anchor="middle" font-size="10" fill="#1A1F2E">工具白名单 / 最小权限</text>
-    <text x="525" y="122" text-anchor="middle" font-size="10" fill="#1A1F2E">参数校验 / 沙箱 / 人工确认</text>
-    <text x="525" y="142" text-anchor="middle" font-size="10" fill="#B91C1C">破坏上限由这里决定</text>
+    <text x="525" y="104" text-anchor="middle" font-size="12" fill="#1A1F2E">工具白名单 / 最小权限</text>
+    <text x="525" y="122" text-anchor="middle" font-size="12" fill="#1A1F2E">参数校验 / 沙箱 / 人工确认</text>
+    <text x="525" y="142" text-anchor="middle" font-size="12" fill="#B91C1C">破坏上限由这里决定</text>
     <rect x="665" y="70" width="210" height="70" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
     <text x="770" y="98" text-anchor="middle" font-weight="700" fill="#15803D">真实影响</text>
-    <text x="770" y="120" text-anchor="middle" font-size="10" fill="#5A6172">读不到、写不了、转不出</text>
+    <text x="770" y="120" text-anchor="middle" font-size="12" fill="#5A6172">读不到、写不了、转不出</text>
   </g>
   <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow34b)">
     <defs><marker id="arrow34b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
@@ -181,9 +181,9 @@
     <line x1="385" y1="105" x2="421" y2="105"/>
     <line x1="625" y1="105" x2="661" y2="105"/>
   </g>
-  <text x="450" y="196" text-anchor="middle" font-size="11" fill="#15803D">输入层降低攻击面；输出层拦住“说出去”；执行层才是最后的安全边界。</text>
-  <text x="450" y="222" text-anchor="middle" font-size="11" fill="#B91C1C">对齐（DPO/RLHF）让模型更愿意听话，但不能替代权限、沙箱和审计。</text>
-  <text x="450" y="250" text-anchor="middle" font-size="11" fill="#5A6172">评估护栏要同时看拦截率与误报率；只报拦截率，会把正常用户挡在门外。</text>
+  <text x="450" y="196" text-anchor="middle" font-size="13" fill="#15803D">输入层降低攻击面；输出层拦住“说出去”；执行层才是最后的安全边界。</text>
+  <text x="450" y="222" text-anchor="middle" font-size="13" fill="#B91C1C">对齐（DPO/RLHF）让模型更愿意听话，但不能替代权限、沙箱和审计。</text>
+  <text x="450" y="250" text-anchor="middle" font-size="13" fill="#5A6172">评估护栏要同时看拦截率与误报率；只报拦截率，会把正常用户挡在门外。</text>
 </svg>
 <p class="figure-caption"><strong>图 35-2</strong> 威胁模型：把模型当作不可信组件，假设它已经被说服；真正的破坏上限由执行层的工具白名单、最小权限、参数校验、沙箱和人工确认决定。</p>
 </div>
@@ -304,24 +304,24 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：输入→拒答→权限→输出">
   <title>本章主线：输入护栏 → 模型拒答 → 工具权限 → 输出过滤</title>
-  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：输入→拒答→权限→输出</text>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：输入→拒答→权限→输出</text>
   <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
-  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">输入护栏</text>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">输入护栏</text>
   <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr34)"/>
   <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
-  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
-  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">模型拒答</text>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">模型拒答</text>
   <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr34)"/>
   <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
-  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
-  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">工具权限</text>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">工具权限</text>
   <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr34)"/>
   <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
-  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
-  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">输出过滤</text>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">输出过滤</text>
   <defs><marker id="arr34" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
-  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
 <p class="figure-caption"><strong>图 35-4</strong> 本章主线回顾：输入→拒答→权限→输出。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>

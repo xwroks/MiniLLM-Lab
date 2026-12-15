@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1120 260" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="数据管线：六段各自可验证">
   <title>数据管线：六段各自可验证</title>
   <style>
-    .h{font-size:22px;font-weight:700;fill:#1A1F2E}
-    .t{font-size:17px;font-weight:700;fill:#1A1F2E}
-    .s{font-size:16px;fill:#4B5563}
+    .h{font-size:24px;font-weight:700;fill:#1A1F2E}
+    .t{font-size:19px;font-weight:700;fill:#1A1F2E}
+    .s{font-size:18px;fill:#4B5563}
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite}
     @media (prefers-reduced-motion: reduce){.flow{animation:none;stroke-dasharray:none}}
     @keyframes flow{to{stroke-dashoffset:-24}}
@@ -19,7 +19,7 @@
 
   <rect x="230" y="90" width="120" height="84" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" />
   <text x="290" y="120" text-anchor="middle" class="t">去重</text>
-  <text x="290" y="154" text-anchor="middle" class="s">可选 --dedupe</text>
+  <text x="290" y="154" text-anchor="middle" class="s">--dedupe</text>
 
   <rect x="410" y="90" width="120" height="84" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" />
   <text x="470" y="120" text-anchor="middle" class="t">打散</text>

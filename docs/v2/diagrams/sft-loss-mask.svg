@@ -2,13 +2,13 @@
   <title>SFT 的 labels：只对 assistant 的回复算 loss</title>
   <style>
     @media (prefers-reduced-motion: reduce) { }
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
-    .seg{font-size:12px;font-weight:700;fill:#FFFFFF}
-    .chip{font-size:12px;font-weight:600;fill:#1A1F2E}
-    .id{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#5A6172}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .seg{font-size:14px;font-weight:700;fill:#FFFFFF}
+    .chip{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .id{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#5A6172}
   </style>
   <rect width="1000" height="620" fill="#FAF8F5"/>
 

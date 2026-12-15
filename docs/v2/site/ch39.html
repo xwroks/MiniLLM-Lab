@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -164,10 +164,10 @@
 <div class="figure">
 <svg style="max-width:1000px" viewBox="0 0 1000 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="连续训练与恢复训练的轨迹对比：只恢复权重会在恢复点分叉，恢复五件套后两条轨迹逐位重合">
   <title>恢复后为什么必须逐位重合</title>
-  <text x="500" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">同一条训练轨迹：五件套齐了才重合</text>
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">同一条训练轨迹：五件套齐了才重合</text>
   <line x1="70" y1="90" x2="930" y2="90" stroke="#CBD5E1" stroke-width="1.5"/>
   <line x1="70" y1="245" x2="930" y2="245" stroke="#CBD5E1" stroke-width="1.5"/>
-  <g font-size="11" fill="#5A6172">
+  <g font-size="13" fill="#5A6172">
     <text x="70" y="72">连续训练</text>
     <text x="70" y="227">中断后恢复</text>
     <text x="450" y="318" text-anchor="middle">步数 →</text>
@@ -176,13 +176,13 @@
   <polyline points="70,245 180,239 290,233 400,227 510,221 620,215 730,209 840,203 930,199" fill="none" stroke="#16A34A" stroke-width="3" stroke-dasharray="7 5"/>
   <line x1="400" y1="60" x2="400" y2="275" stroke="#4F46E5" stroke-width="2" stroke-dasharray="5 4"/>
   <rect x="330" y="278" width="140" height="28" rx="7" fill="#EEF2FF" stroke="#4F46E5"/>
-  <text x="400" y="297" text-anchor="middle" font-size="11" fill="#4338CA">第 6 步存档</text>
+  <text x="400" y="297" text-anchor="middle" font-size="13" fill="#4338CA">第 6 步存档</text>
   <path d="M400,227 C500,250 560,280 650,295" fill="none" stroke="#DC2626" stroke-width="3"/>
   <circle cx="650" cy="295" r="5" fill="#DC2626"/>
-  <text x="665" y="292" font-size="11" fill="#B91C1C">只存权重：方向突变</text>
-  <text x="665" y="309" font-size="10" fill="#B91C1C">loss 不报错，只是偏离原轨迹</text>
-  <text x="500" y="145" text-anchor="middle" font-size="12" fill="#15803D">五件套齐：模型 / 优化器 / 调度器 / RNG / 数据位置</text>
-  <text x="500" y="166" text-anchor="middle" font-size="11" fill="#5A6172">恢复后与连续训练逐位比较，差值应为 0</text>
+  <text x="665" y="292" font-size="13" fill="#B91C1C">只存权重：方向突变</text>
+  <text x="665" y="309" font-size="12" fill="#B91C1C">loss 不报错，只是偏离原轨迹</text>
+  <text x="500" y="145" text-anchor="middle" font-size="14" fill="#15803D">五件套齐：模型 / 优化器 / 调度器 / RNG / 数据位置</text>
+  <text x="500" y="166" text-anchor="middle" font-size="13" fill="#5A6172">恢复后与连续训练逐位比较，差值应为 0</text>
 </svg>
 <p class="figure-caption"><strong>图 44-1</strong> 连续训练与恢复训练的轨迹对比：只恢复权重会在存档点分叉；模型、优化器、调度器、RNG、数据位置五件套齐了，恢复后的轨迹才与原来逐位重合。</p>
 </div>
@@ -201,16 +201,16 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="原子写协议：先写临时文件，再原子替换目标文件；断电时目标文件要么是旧版本，要么是新版本，不会出现半个文件">
   <title>原子写：为什么不能直接覆盖目标文件</title>
-  <g font-size="12">
+  <g font-size="14">
     <rect x="40" y="50" width="200" height="60" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
     <text x="140" y="76" text-anchor="middle" font-weight="700" fill="#1D4ED8">1 写临时文件</text>
-    <text x="140" y="96" text-anchor="middle" font-size="11" fill="#5A6172">ckpt.pth.tmp</text>
+    <text x="140" y="96" text-anchor="middle" font-size="13" fill="#5A6172">ckpt.pth.tmp</text>
     <rect x="310" y="50" width="200" height="60" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
     <text x="410" y="76" text-anchor="middle" font-weight="700" fill="#C2410C">2 写完并校验</text>
-    <text x="410" y="96" text-anchor="middle" font-size="11" fill="#5A6172">可读、指纹正确</text>
+    <text x="410" y="96" text-anchor="middle" font-size="13" fill="#5A6172">可读、指纹正确</text>
     <rect x="580" y="50" width="240" height="60" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
     <text x="700" y="76" text-anchor="middle" font-weight="700" fill="#15803D">3 原子替换</text>
-    <text x="700" y="96" text-anchor="middle" font-size="11" fill="#5A6172">tmp → ckpt.pth</text>
+    <text x="700" y="96" text-anchor="middle" font-size="13" fill="#5A6172">tmp → ckpt.pth</text>
   </g>
   <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow39b)">
     <defs><marker id="arrow39b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
@@ -218,12 +218,12 @@
     <line x1="510" y1="80" x2="576" y2="80"/>
   </g>
   <rect x="120" y="160" width="300" height="52" rx="8" fill="#F8FAFC" stroke="#94A3B8"/>
-  <text x="270" y="182" text-anchor="middle" font-size="12" fill="#334155">读者看到：旧文件</text>
-  <text x="270" y="199" text-anchor="middle" font-size="10" fill="#5A6172">替换前，或写到一半断电</text>
+  <text x="270" y="182" text-anchor="middle" font-size="14" fill="#334155">读者看到：旧文件</text>
+  <text x="270" y="199" text-anchor="middle" font-size="12" fill="#5A6172">替换前，或写到一半断电</text>
   <rect x="480" y="160" width="300" height="52" rx="8" fill="#F8FAFC" stroke="#94A3B8"/>
-  <text x="630" y="182" text-anchor="middle" font-size="12" fill="#334155">读者看到：新文件</text>
-  <text x="630" y="199" text-anchor="middle" font-size="10" fill="#5A6172">替换后，完整可读</text>
-  <text x="450" y="238" text-anchor="middle" font-size="11" fill="#B91C1C">不会出现“半个 checkpoint 覆盖唯一可用版本”的中间态。</text>
+  <text x="630" y="182" text-anchor="middle" font-size="14" fill="#334155">读者看到：新文件</text>
+  <text x="630" y="199" text-anchor="middle" font-size="12" fill="#5A6172">替换后，完整可读</text>
+  <text x="450" y="238" text-anchor="middle" font-size="13" fill="#B91C1C">不会出现“半个 checkpoint 覆盖唯一可用版本”的中间态。</text>
 </svg>
 <p class="figure-caption"><strong>图 44-2</strong> 原子写协议：先写临时文件并校验，再原子替换目标文件；读者只会看到完整的旧版本或新版本，不会看到半个 checkpoint。</p>
 </div>

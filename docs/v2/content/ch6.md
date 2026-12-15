@@ -43,38 +43,38 @@ format: markdown---
   <defs>
     <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
   </defs>
-  <text x="500" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">一个神经元：加权求和 → 加偏置 → 激活 → 输出</text>
+  <text x="500" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">一个神经元：加权求和 → 加偏置 → 激活 → 输出</text>
   <rect x="50" y="90" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="110" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">x₁</text>
-  <text x="110" y="133" text-anchor="middle" font-size="12" fill="#5A6172">输入特征</text>
+  <text x="110" y="113" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">x₁</text>
+  <text x="110" y="133" text-anchor="middle" font-size="14" fill="#5A6172">输入特征</text>
   <rect x="50" y="170" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="110" y="193" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">x₂</text>
-  <text x="110" y="213" text-anchor="middle" font-size="12" fill="#5A6172">输入特征</text>
+  <text x="110" y="193" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">x₂</text>
+  <text x="110" y="213" text-anchor="middle" font-size="14" fill="#5A6172">输入特征</text>
   <rect x="50" y="250" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="110" y="273" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">x₃</text>
-  <text x="110" y="293" text-anchor="middle" font-size="12" fill="#5A6172">输入特征</text>
+  <text x="110" y="273" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">x₃</text>
+  <text x="110" y="293" text-anchor="middle" font-size="14" fill="#5A6172">输入特征</text>
   <line x1="170" y1="116" x2="300" y2="170" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
   <line x1="170" y1="196" x2="300" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
   <line x1="170" y1="276" x2="300" y2="230" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
-  <text x="235" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">w₁</text>
-  <text x="235" y="184" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">w₂</text>
-  <text x="235" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">w₃</text>
+  <text x="235" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#4F46E5">w₁</text>
+  <text x="235" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="#4F46E5">w₂</text>
+  <text x="235" y="242" text-anchor="middle" font-size="14" font-weight="700" fill="#4F46E5">w₃</text>
   <rect x="300" y="145" width="220" height="110" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="410" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">z = Σ wᵢxᵢ + b</text>
-  <text x="410" y="207" text-anchor="middle" font-size="12" fill="#5A6172">加权求和 + 偏置</text>
-  <text x="410" y="231" text-anchor="middle" font-size="12" fill="#5A6172">（线性部分）</text>
+  <text x="410" y="182" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">z = Σ wᵢxᵢ + b</text>
+  <text x="410" y="207" text-anchor="middle" font-size="14" fill="#5A6172">加权求和 + 偏置</text>
+  <text x="410" y="231" text-anchor="middle" font-size="14" fill="#5A6172">（线性部分）</text>
   <line x1="520" y1="200" x2="600" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
-  <text x="560" y="187" text-anchor="middle" font-size="12" fill="#5A6172">z</text>
+  <text x="560" y="187" text-anchor="middle" font-size="14" fill="#5A6172">z</text>
   <rect x="600" y="155" width="150" height="90" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="675" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">f(·)</text>
-  <text x="675" y="215" text-anchor="middle" font-size="12" fill="#5A6172">激活函数</text>
+  <text x="675" y="190" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">f(·)</text>
+  <text x="675" y="215" text-anchor="middle" font-size="14" fill="#5A6172">激活函数</text>
   <line x1="750" y1="200" x2="830" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
-  <text x="790" y="187" text-anchor="middle" font-size="12" fill="#5A6172">y = f(z)</text>
+  <text x="790" y="187" text-anchor="middle" font-size="14" fill="#5A6172">y = f(z)</text>
   <rect x="830" y="170" width="110" height="60" rx="10" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
-  <text x="885" y="197" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y</text>
-  <text x="885" y="217" text-anchor="middle" font-size="12" fill="#5A6172">输出</text>
-  <text x="500" y="348" text-anchor="middle" font-size="13" fill="#1A1F2E">z = Σᵢ wᵢxᵢ + b，y = f(z)</text>
-  <text x="500" y="374" text-anchor="middle" font-size="12" fill="#5A6172">w 与 b 是这一神经元中可学习的参数</text>
+  <text x="885" y="197" text-anchor="middle" font-size="18" font-weight="700" fill="#15803D">y</text>
+  <text x="885" y="217" text-anchor="middle" font-size="14" fill="#5A6172">输出</text>
+  <text x="500" y="348" text-anchor="middle" font-size="15" fill="#1A1F2E">z = Σᵢ wᵢxᵢ + b，y = f(z)</text>
+  <text x="500" y="374" text-anchor="middle" font-size="14" fill="#5A6172">w 与 b 是这一神经元中可学习的参数</text>
 </svg>
           <p class="figure-caption"><strong>图 7-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
         </div>

@@ -1,8 +1,8 @@
 <svg data-center-fix="1" data-static="true" role="img" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 780 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="矩阵就是一次线性变换">
   <title>矩阵就是一次线性变换</title>
   <style>
-    .label{font-size: 13px; fill: #5A6172}
-    .small{font-size:12px; fill: #4B5563}
+    .label{font-size: 15px; fill: #5A6172}
+    .small{font-size:14px; fill: #4B5563}
     .ghost{fill: none; stroke-dasharray: 6 5; opacity: .6}
     .flow{stroke-dasharray: 6 5;animation:flow 2.4s linear infinite;}
     
@@ -17,7 +17,7 @@
   <g transform="translate(-9,0)" data-center-fix="1">
   <g transform="translate(-14,0)" data-center-fix="1">
   <g transform="translate(-5,0)" data-center-fix="1">
-  <text x="390" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">矩阵就是一次线性变换</text>
+  <text x="390" y="32" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">矩阵就是一次线性变换</text>
   <text x="390" y="54" text-anchor="middle" class="label">[[2, 0], [0, 0.5]]：横向拉长 2 倍，纵向压扁一半</text>
 
   <!-- left unit square -->
@@ -45,8 +45,8 @@
   <!-- matrix -->
   <rect x="590" y="76.99" width="150" height="86.02" rx="9" fill="#ffffff" stroke="#E2DED7"/>
   <text x="665" y="91" text-anchor="middle" class="small">变换矩阵 W</text>
-  <text x="665" y="121" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 2   0 ]</text>
-  <text x="665" y="154.4" text-anchor="middle" font-size="14" font-weight="700" fill="#4338ca">[ 0  0.5]</text>
+  <text x="665" y="121" text-anchor="middle" font-size="16" font-weight="700" fill="#4338ca">[ 2   0 ]</text>
+  <text x="665" y="154.4" text-anchor="middle" font-size="16" font-weight="700" fill="#4338ca">[ 0  0.5]</text>
 
   <text x="390" y="352" text-anchor="middle" class="small">神经网络的一层就是 y = Wx + b；W 的元素是可学习参数</text>
 

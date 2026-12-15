@@ -2,10 +2,10 @@
   <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
   <title>Agent 循环的三个终止出口｜max_steps / 重复检测 / 超时——任一成立就停</title>
   <style>
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
     
     

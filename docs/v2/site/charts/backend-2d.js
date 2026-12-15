@@ -110,12 +110,12 @@
       );
       var widest = 0;
       yTicks.forEach(function (tick) {
-        widest = Math.max(widest, textWidth(core.formatNumber(tick, 3), 13));
+        widest = Math.max(widest, textWidth(core.formatNumber(tick, 3), 15));
       });
       /* 分类纵轴没有数字刻度，真正占宽度的是「头0·它」这类行标签。
          不把它们算进左边距，纵轴标题会被挤到刻度上，甚至压成一团。 */
       (spec.axes.y.marks || []).forEach(function (item) {
-        widest = Math.max(widest, textWidth(item.text, 13));
+        widest = Math.max(widest, textWidth(item.text, 15));
       });
       /* 刻度宽 + 8px 间隙 + 纵轴标题宽（约 19px）+ 10px 间隙 */
       var margin = Math.max(PAD.left, Math.ceil(widest + 8 + 19 + 10));

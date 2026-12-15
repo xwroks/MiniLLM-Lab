@@ -2,8 +2,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1324 340" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="预训练数据流水线">
   <title>预训练数据流水线</title>
   <style>
-    .label{font-size: 18px; fill: #5A6172}
-    .small{font-size: 16px; fill: #4B5563}
+    .label{font-size: 20px; fill: #5A6172}
+    .small{font-size: 18px; fill: #4B5563}
     .flow{stroke-dasharray: 6 5;animation:flow 2.4s linear infinite;}
     
     
@@ -16,7 +16,7 @@
     @keyframes flow{to{stroke-dashoffset:-22;}}
 </style>
   <rect width="1324" height="340" fill="#FAF8F5" />
-  <text x="662" y="32" text-anchor="middle" font-size="25" font-weight="700" fill="#1A1F2E">预训练数据流水线</text>
+  <text x="662" y="32" text-anchor="middle" font-size="27" font-weight="700" fill="#1A1F2E">预训练数据流水线</text>
   <text x="662" y="54" text-anchor="middle" class="label">原始文本 → token → 定长序列 → memmap → 分桶 batch → 前向/反向 → checkpoint</text>
 
   <g>
@@ -30,7 +30,7 @@
 
     <rect x="409.9" y="120" width="116.4" height="70" rx="9" fill="#dcfce7" stroke="#22c55e" class="pulse" style="animation-delay:.6s" />
     <text x="465.9" y="141.1" text-anchor="middle" class="label" font-weight="700">定长序列</text>
-    <text x="465.9" y="178.9" text-anchor="middle" class="small">BOS/EOS 定长</text>
+    <text x="465.9" y="178.9" text-anchor="middle" class="small">BOS/EOS</text>
 
     <rect x="605.3" y="120" width="116.4" height="70" rx="9" fill="#fef3c7" stroke="#f59e0b" class="pulse" style="animation-delay:.9s" />
     <text x="661.3" y="141.1" text-anchor="middle" class="label" font-weight="700">Memmap</text>

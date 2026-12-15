@@ -107,10 +107,12 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
-echo [STEP %STEP%/%TOTAL%] readability and visual coverage audits
+echo [STEP %STEP%/%TOTAL%] readability, diagram font and visual coverage audits
 %UV_CALL% "%UV%" run python scripts\audit\check_readability.py --check
 if errorlevel 1 exit /b 1
 %UV_CALL% "%UV%" run python scripts\audit\check_visual_coverage.py --check
+if errorlevel 1 exit /b 1
+%UV_CALL% "%UV%" run python scripts\audit\check_diagram_fonts.py --check
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 

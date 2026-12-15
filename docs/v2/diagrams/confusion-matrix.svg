@@ -2,20 +2,20 @@
   <title>混淆矩阵与两个分母</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <rect width="1000" height="560" fill="#FAF8F5"/>
-  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">混淆矩阵与两个分母</text>
-  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">阈值 0.5：TP=4、FP=2、FN=1、TN=93；precision 分母 6，recall 分母 5</text>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="22" fill="#1A1F2E" font-weight="700">混淆矩阵与两个分母</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="14" fill="#5A6172">阈值 0.5：TP=4、FP=2、FN=1、TN=93；precision 分母 6，recall 分母 5</text>
   <rect x="184.0" y="124.0" width="312.0" height="182.0" rx="4" fill="#DCFCE7" stroke="#E2DED7" stroke-width="1"/>
-  <text x="340.0" y="221.0" text-anchor="middle" font-size="18" fill="#1A1F2E" font-weight="700">TP=4</text>
+  <text x="340.0" y="221.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">TP=4</text>
   <rect x="504.0" y="124.0" width="312.0" height="182.0" rx="4" fill="#FEE2E2" stroke="#E2DED7" stroke-width="1"/>
-  <text x="660.0" y="221.0" text-anchor="middle" font-size="18" fill="#1A1F2E" font-weight="700">FN=1</text>
+  <text x="660.0" y="221.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">FN=1</text>
   <rect x="184.0" y="314.0" width="312.0" height="182.0" rx="4" fill="#FEF3C7" stroke="#E2DED7" stroke-width="1"/>
-  <text x="340.0" y="411.0" text-anchor="middle" font-size="18" fill="#1A1F2E" font-weight="700">FP=2</text>
+  <text x="340.0" y="411.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">FP=2</text>
   <rect x="504.0" y="314.0" width="312.0" height="182.0" rx="4" fill="#E0F2FE" stroke="#E2DED7" stroke-width="1"/>
-  <text x="660.0" y="411.0" text-anchor="middle" font-size="18" fill="#1A1F2E" font-weight="700">TN=93</text>
-  <text x="340.0" y="530.0" text-anchor="middle" font-size="13" fill="#1A1F2E">预测正</text>
-  <text x="660.0" y="530.0" text-anchor="middle" font-size="13" fill="#1A1F2E">预测负</text>
-  <text transform="rotate(-90 150 310)" x="150" y="310" text-anchor="middle" font-size="13" font-weight="600" fill="#1A1F2E">真实</text>
-  <text x="160.0" y="219.0" text-anchor="end" font-size="13" fill="#1A1F2E">真实正</text>
-  <text x="160.0" y="409.0" text-anchor="end" font-size="13" fill="#1A1F2E">真实负</text>
-  <text x="100.0" y="548.0" text-anchor="start" font-size="12" fill="#5A6172">precision = TP/(TP+FP) = 4/6 = 0.667；recall = TP/(TP+FN) = 4/5 = 0.8。</text>
+  <text x="660.0" y="411.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">TN=93</text>
+  <text x="340.0" y="530.0" text-anchor="middle" font-size="15" fill="#1A1F2E">预测正</text>
+  <text x="660.0" y="530.0" text-anchor="middle" font-size="15" fill="#1A1F2E">预测负</text>
+  <text transform="rotate(-90 150 310)" x="150" y="310" text-anchor="middle" font-size="15" font-weight="600" fill="#1A1F2E">真实</text>
+  <text x="160.0" y="219.0" text-anchor="end" font-size="15" fill="#1A1F2E">真实正</text>
+  <text x="160.0" y="409.0" text-anchor="end" font-size="15" fill="#1A1F2E">真实负</text>
+  <text x="100.0" y="548.0" text-anchor="start" font-size="14" fill="#5A6172">precision = TP/(TP+FP) = 4/6 = 0.667；recall = TP/(TP+FN) = 4/5 = 0.8。</text>
 </svg>

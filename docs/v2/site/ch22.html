@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -153,31 +153,31 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="显存 OOM 排查顺序：先确认权重、梯度、优化器状态、激活四块哪一块最大，再选择混合精度、梯度累积、梯度检查点、减 batch 或序列长度">
   <title>OOM 先查哪一块：四本账，四种杠杆</title>
-  <text x="450" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">显存不够时，不要先换卡：先量四块账</text>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">显存不够时，不要先换卡：先量四块账</text>
   <rect x="330" y="48" width="240" height="44" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
-  <text x="450" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">CUDA out of memory</text>
+  <text x="450" y="75" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">CUDA out of memory</text>
   <line x1="450" y1="92" x2="450" y2="112" stroke="#64748B" stroke-width="2"/>
-  <text x="450" y="110" text-anchor="middle" font-size="11" fill="#5A6172">先打印 / 估算四块占用，找出最大项</text>
-  <g font-size="12">
+  <text x="450" y="110" text-anchor="middle" font-size="13" fill="#5A6172">先打印 / 估算四块占用，找出最大项</text>
+  <g font-size="14">
     <rect x="40" y="128" width="195" height="90" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
     <text x="137" y="152" text-anchor="middle" font-weight="700" fill="#1D4ED8">权重</text>
-    <text x="137" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">fp32 → bf16/fp16</text>
-    <text x="137" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">再考虑 int8 / int4</text>
+    <text x="137" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">fp32 → bf16/fp16</text>
+    <text x="137" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">再考虑 int8 / int4</text>
     <rect x="250" y="128" width="195" height="90" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
     <text x="347" y="152" text-anchor="middle" font-weight="700" fill="#0E7490">梯度</text>
-    <text x="347" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">梯度累积拆 micro batch</text>
-    <text x="347" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">loss 要除以累积步数</text>
+    <text x="347" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">梯度累积拆 micro batch</text>
+    <text x="347" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">loss 要除以累积步数</text>
     <rect x="460" y="128" width="195" height="90" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
     <text x="557" y="152" text-anchor="middle" font-weight="700" fill="#6D28D9">优化器状态</text>
-    <text x="557" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">AdamW m+v 是权重数倍</text>
-    <text x="557" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">换 8-bit 优化器要先实测</text>
+    <text x="557" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">AdamW m+v 是权重数倍</text>
+    <text x="557" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">换 8-bit 优化器要先实测</text>
     <rect x="670" y="128" width="195" height="90" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
     <text x="767" y="152" text-anchor="middle" font-weight="700" fill="#C2410C">激活</text>
-    <text x="767" y="174" text-anchor="middle" font-size="11" fill="#1A1F2E">梯度检查点换显存</text>
-    <text x="767" y="194" text-anchor="middle" font-size="11" fill="#1A1F2E">减 batch / 序列长度</text>
+    <text x="767" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">梯度检查点换显存</text>
+    <text x="767" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">减 batch / 序列长度</text>
   </g>
-  <text x="450" y="250" text-anchor="middle" font-size="11" fill="#B91C1C">不要同时改三项：一次只动一个变量，否则指标变好也不知道是哪一项的功劳。</text>
-  <text x="450" y="274" text-anchor="middle" font-size="11" fill="#5A6172">先量后改：同一配置记录峰值显存，改一项再测，才能判断杠杆是否真的有效。</text>
+  <text x="450" y="250" text-anchor="middle" font-size="13" fill="#B91C1C">不要同时改三项：一次只动一个变量，否则指标变好也不知道是哪一项的功劳。</text>
+  <text x="450" y="274" text-anchor="middle" font-size="13" fill="#5A6172">先量后改：同一配置记录峰值显存，改一项再测，才能判断杠杆是否真的有效。</text>
 </svg>
 <p class="figure-caption"><strong>图 27-2</strong> OOM 排查顺序：先确认权重、梯度、优化器状态、激活四块中哪一块最大，再选对应杠杆；一次只改一个变量，改完复测峰值显存。</p>
 </div>

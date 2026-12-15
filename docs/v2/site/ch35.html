@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -161,9 +161,9 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
 <div class="figure">
 <svg style="max-width:1000px" viewBox="0 0 1000 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="错误分层是双向依赖的网，正确分层是入口、应用、底层三层单向向下依赖">
   <title>依赖方向：一张网 vs 一条单行道</title>
-  <text x="250" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">错误：互相 import，依赖成网</text>
-  <text x="750" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">正确：箭头只能往下</text>
-  <g font-size="12">
+  <text x="250" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#B91C1C">错误：互相 import，依赖成网</text>
+  <text x="750" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#15803D">正确：箭头只能往下</text>
+  <g font-size="14">
     <rect x="100" y="60" width="300" height="50" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
     <text x="250" y="90" text-anchor="middle" fill="#991B1B">入口 scripts / CLI</text>
     <rect x="100" y="140" width="300" height="50" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
@@ -178,9 +178,9 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
     <line x1="180" y1="190" x2="180" y2="216"/>
     <line x1="320" y1="220" x2="320" y2="194"/>
     <line x1="120" y1="225" x2="120" y2="115"/>
-    <text x="250" y="300" text-anchor="middle" font-size="11" fill="#B91C1C">循环依赖、单测被迫加载整个训练栈、换入口要复制逻辑</text>
+    <text x="250" y="300" text-anchor="middle" font-size="13" fill="#B91C1C">循环依赖、单测被迫加载整个训练栈、换入口要复制逻辑</text>
   </g>
-  <g font-size="13">
+  <g font-size="15">
     <rect x="600" y="60" width="300" height="50" rx="8" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
     <text x="750" y="90" text-anchor="middle" fill="#1D4ED8">入口：只解析参数、调用下层</text>
     <rect x="600" y="140" width="300" height="50" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
@@ -192,7 +192,7 @@ Python 不会在写代码时拦住你，只会在某个 import 顺序下突然�
     <defs><marker id="arrow35green" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#16A34A"/></marker></defs>
     <line x1="750" y1="110" x2="750" y2="136"/>
     <line x1="750" y1="190" x2="750" y2="216"/>
-    <text x="750" y="300" text-anchor="middle" font-size="11" fill="#15803D">每层可单独测试：底层不需要 GPU，应用层不需要控制台</text>
+    <text x="750" y="300" text-anchor="middle" font-size="13" fill="#15803D">每层可单独测试：底层不需要 GPU，应用层不需要控制台</text>
   </g>
 </svg>
 <p class="figure-caption"><strong>图 40-1</strong> 左边是“按文件类型分目录”常见的双向依赖网；右边是入口→应用→底层的单向依赖。方向一旦反过来，循环依赖和单测失效只是时间问题。</p>
@@ -223,22 +223,22 @@ pipeline/train/  三个脚本入口
 <svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="接口放置决策树：被多层共享的类型放底层，只在一层使用就留在本层，预计未来复用不要提前上提">
   <title>接口放哪：三个问题，一条规则</title>
   <rect x="320" y="22" width="260" height="52" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="450" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">这个类型被几层使用？</text>
+  <text x="450" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">这个类型被几层使用？</text>
   <line x1="380" y1="74" x2="230" y2="112" stroke="#64748B" stroke-width="2" marker-end="url(#arrow35c)"/>
   <line x1="450" y1="74" x2="450" y2="112" stroke="#64748B" stroke-width="2" marker-end="url(#arrow35c)"/>
   <line x1="520" y1="74" x2="670" y2="112" stroke="#64748B" stroke-width="2" marker-end="url(#arrow35c)"/>
   <defs><marker id="arrow35c" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
   <rect x="90" y="116" width="280" height="76" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="230" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">多层共享</text>
-  <text x="230" y="168" text-anchor="middle" font-size="12" fill="#1A1F2E">放到底层，其它层只 import</text>
+  <text x="230" y="144" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">多层共享</text>
+  <text x="230" y="168" text-anchor="middle" font-size="14" fill="#1A1F2E">放到底层，其它层只 import</text>
   <rect x="390" y="116" width="120" height="76" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
-  <text x="450" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#C2410C">只有一层</text>
-  <text x="450" y="168" text-anchor="middle" font-size="11" fill="#1A1F2E">留在本层</text>
+  <text x="450" y="144" text-anchor="middle" font-size="15" font-weight="700" fill="#C2410C">只有一层</text>
+  <text x="450" y="168" text-anchor="middle" font-size="13" fill="#1A1F2E">留在本层</text>
   <rect x="530" y="116" width="280" height="76" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
-  <text x="670" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">“以后可能复用”</text>
-  <text x="670" y="168" text-anchor="middle" font-size="12" fill="#1A1F2E">不要提前上提，等第二个使用者</text>
+  <text x="670" y="144" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">“以后可能复用”</text>
+  <text x="670" y="168" text-anchor="middle" font-size="14" fill="#1A1F2E">不要提前上提，等第二个使用者</text>
   <rect x="180" y="218" width="540" height="38" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
-  <text x="450" y="243" text-anchor="middle" font-size="12" fill="#15803D">提前上提 = 给未来的耦合提前开门；等真的出现第二个使用者再上提，成本更低。</text>
+  <text x="450" y="243" text-anchor="middle" font-size="14" fill="#15803D">提前上提 = 给未来的耦合提前开门；等真的出现第二个使用者再上提，成本更低。</text>
 </svg>
 <p class="figure-caption"><strong>图 40-2</strong> 接口放置决策树：多层共享才放底层，只有一层使用就留在本层；“以后可能复用”不是提前上提的理由。</p>
 </div>
@@ -337,24 +337,24 @@ pipeline/train/  三个脚本入口
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：需求→分层→依赖→接口">
   <title>本章主线：需求边界 → 三层分层 → 单向依赖 → 接口放置</title>
-  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：需求→分层→依赖→接口</text>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：需求→分层→依赖→接口</text>
   <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
-  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">需求边界</text>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">需求边界</text>
   <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr39)"/>
   <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
-  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
-  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">三层分层</text>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">三层分层</text>
   <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr39)"/>
   <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
-  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
-  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">单向依赖</text>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">单向依赖</text>
   <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr39)"/>
   <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
-  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
-  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">接口放置</text>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">接口放置</text>
   <defs><marker id="arr39" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
-  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
 <p class="figure-caption"><strong>图 40-3</strong> 本章主线回顾：需求→分层→依赖→接口。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>

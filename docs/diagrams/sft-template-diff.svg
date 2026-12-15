@@ -3,13 +3,13 @@
   <title>SFT 模板差值法：用两次渲染的差集定位助手段</title>
   <style>
     @media (prefers-reduced-motion: reduce) { }
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:13px;fill:#1A1F2E}
-    .chip{font-size:12px;font-weight:700;fill:#4338CA}
-    .bar{font-size:12px;font-weight:600;fill:#1A1F2E}
-    .bar-inv{font-size:12px;font-weight:700;fill:#FFFFFF}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:15px;fill:#1A1F2E}
+    .chip{font-size:14px;font-weight:700;fill:#4338CA}
+    .bar{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .bar-inv{font-size:14px;font-weight:700;fill:#FFFFFF}
   </style>
   <rect width="1000" height="450" fill="#FAF8F5"/>
 

@@ -3,73 +3,73 @@
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <rect width="1120" height="470" fill="#FAF8F5"/>
 
-  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">BPE 合并：unhappy 切成 un / h / app / y</text>
-  <text x="560" y="58" text-anchor="middle" font-size="13" fill="#5A6172">按项目 tokenizer 学到的合并顺序：先合并高频相邻片段，最终得到 4 个 token</text>
+  <text x="560" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">BPE 合并：unhappy 切成 un / h / app / y</text>
+  <text x="560" y="58" text-anchor="middle" font-size="15" fill="#5A6172">按项目 tokenizer 学到的合并顺序：先合并高频相邻片段，最终得到 4 个 token</text>
 
-  <text x="30" y="130" font-size="13" font-weight="700" fill="#4338CA">初始</text>
+  <text x="30" y="130" font-size="15" font-weight="700" fill="#4338CA">初始</text>
   <rect x="130" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="174" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">u</text>
+  <text x="174" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">u</text>
   <rect x="226" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="270" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">n</text>
+  <text x="270" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">n</text>
   <rect x="322" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="366" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">h</text>
+  <text x="366" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
   <rect x="418" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="462" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">a</text>
+  <text x="462" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">a</text>
   <rect x="514" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="558" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">p</text>
+  <text x="558" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
   <rect x="610" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="654" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">p</text>
+  <text x="654" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
   <rect x="706" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="750" y="128" text-anchor="middle" font-size="14" fill="#1E40AF">y</text>
+  <text x="750" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
 
-  <text x="30" y="214" font-size="13" font-weight="700" fill="#4338CA">合并 u+n</text>
+  <text x="30" y="214" font-size="15" font-weight="700" fill="#4338CA">合并 u+n</text>
   <rect x="130" y="184" width="88" height="44" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="174" y="212" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">un</text>
+  <text x="174" y="212" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">un</text>
   <rect x="226" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="270" y="212" text-anchor="middle" font-size="14" fill="#1E40AF">h</text>
+  <text x="270" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
   <rect x="322" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="366" y="212" text-anchor="middle" font-size="14" fill="#1E40AF">a</text>
+  <text x="366" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">a</text>
   <rect x="418" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="462" y="212" text-anchor="middle" font-size="14" fill="#1E40AF">p</text>
+  <text x="462" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
   <rect x="514" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="558" y="212" text-anchor="middle" font-size="14" fill="#1E40AF">p</text>
+  <text x="558" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
   <rect x="610" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="654" y="212" text-anchor="middle" font-size="14" fill="#1E40AF">y</text>
+  <text x="654" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
 
-  <text x="30" y="298" font-size="13" font-weight="700" fill="#4338CA">合并 p+p</text>
+  <text x="30" y="298" font-size="15" font-weight="700" fill="#4338CA">合并 p+p</text>
   <rect x="130" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="174" y="296" text-anchor="middle" font-size="14" fill="#1E40AF">un</text>
+  <text x="174" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">un</text>
   <rect x="226" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="270" y="296" text-anchor="middle" font-size="14" fill="#1E40AF">h</text>
+  <text x="270" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
   <rect x="322" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="366" y="296" text-anchor="middle" font-size="14" fill="#1E40AF">a</text>
+  <text x="366" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">a</text>
   <rect x="418" y="268" width="88" height="44" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="462" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">pp</text>
+  <text x="462" y="296" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">pp</text>
   <rect x="514" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="558" y="296" text-anchor="middle" font-size="14" fill="#1E40AF">y</text>
+  <text x="558" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
 
-  <text x="30" y="382" font-size="13" font-weight="700" fill="#4338CA">合并 a+pp</text>
+  <text x="30" y="382" font-size="15" font-weight="700" fill="#4338CA">合并 a+pp</text>
   <rect x="130" y="352" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="174" y="380" text-anchor="middle" font-size="14" fill="#1E40AF">un</text>
+  <text x="174" y="380" text-anchor="middle" font-size="16" fill="#1E40AF">un</text>
   <rect x="226" y="352" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="270" y="380" text-anchor="middle" font-size="14" fill="#1E40AF">h</text>
+  <text x="270" y="380" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
   <rect x="322" y="352" width="88" height="44" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
-  <text x="366" y="380" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">app</text>
+  <text x="366" y="380" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">app</text>
   <rect x="418" y="352" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="462" y="380" text-anchor="middle" font-size="14" fill="#1E40AF">y</text>
+  <text x="462" y="380" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
 
-  <text x="130" y="420" font-size="12" fill="#4B5563">最终 id：un 651　h 107　app 2775　y 124</text>
+  <text x="130" y="420" font-size="14" fill="#4B5563">最终 id：un 651　h 107　app 2775　y 124</text>
 
-  <text x="820" y="118" font-size="13" font-weight="700" fill="#15803D">绿色 = 本轮新合并的 token</text>
-  <text x="820" y="144" font-size="13" fill="#334155">合并顺序由训练时的</text>
-  <text x="820" y="166" font-size="13" fill="#334155">频次 / 似然决定</text>
-  <text x="820" y="192" font-size="12" fill="#5A6172">编码时按学到的顺序应用，</text>
-  <text x="820" y="212" font-size="12" fill="#5A6172">不会临时重新数频率</text>
-  <text x="820" y="244" font-size="13" fill="#334155">最终切分是 un / h / app / y</text>
-  <text x="820" y="268" font-size="12" fill="#5A6172">不是 un / happy；happy 不在</text>
-  <text x="820" y="288" font-size="12" fill="#5A6172">这一步的切法里</text>
-  <text x="820" y="320" font-size="12" fill="#5A6172">BPE 只决定切分粒度；语义</text>
-  <text x="820" y="340" font-size="12" fill="#5A6172">仍由 embedding 和注意力层学出来。</text>
+  <text x="820" y="118" font-size="15" font-weight="700" fill="#15803D">绿色 = 本轮新合并的 token</text>
+  <text x="820" y="144" font-size="15" fill="#334155">合并顺序由训练时的</text>
+  <text x="820" y="166" font-size="15" fill="#334155">频次 / 似然决定</text>
+  <text x="820" y="192" font-size="14" fill="#5A6172">编码时按学到的顺序应用，</text>
+  <text x="820" y="212" font-size="14" fill="#5A6172">不会临时重新数频率</text>
+  <text x="820" y="244" font-size="15" fill="#334155">最终切分是 un / h / app / y</text>
+  <text x="820" y="268" font-size="14" fill="#5A6172">不是 un / happy；happy 不在</text>
+  <text x="820" y="288" font-size="14" fill="#5A6172">这一步的切法里</text>
+  <text x="820" y="320" font-size="14" fill="#5A6172">BPE 只决定切分粒度；语义</text>
+  <text x="820" y="340" font-size="14" fill="#5A6172">仍由 embedding 和注意力层学出来。</text>
 
-  <text x="40" y="450" font-size="12" fill="#5A6172">项目 tokenizer 的 merges 表里，u+n、p+p、a+pp 的优先级决定了合并顺序；换 tokenizer 可能得到不同切分。</text>
+  <text x="40" y="450" font-size="14" fill="#5A6172">项目 tokenizer 的 merges 表里，u+n、p+p、a+pp 的优先级决定了合并顺序；换 tokenizer 可能得到不同切分。</text>
 </svg>

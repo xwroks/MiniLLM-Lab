@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -127,20 +127,20 @@
     <marker id="arrow9r" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto"><polygon points="0 0,9 4.5,0 9" fill="#EF4444"/></marker>
   </defs>
   <rect x="60" y="70" width="110" height="50" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="115" y="91" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">输入 x</text>
-  <text x="115" y="108" text-anchor="middle" font-size="12" fill="#5A6172">标量</text>
+  <text x="115" y="91" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">输入 x</text>
+  <text x="115" y="108" text-anchor="middle" font-size="14" fill="#5A6172">标量</text>
   <rect x="60" y="190" width="110" height="50" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="115" y="211" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">参数 w</text>
-  <text x="115" y="228" text-anchor="middle" font-size="12" fill="#5A6172">可训练</text>
+  <text x="115" y="211" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">参数 w</text>
+  <text x="115" y="228" text-anchor="middle" font-size="14" fill="#5A6172">可训练</text>
   <rect x="270" y="115" width="140" height="70" rx="9" fill="#E0E7FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="340" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">乘法</text>
-  <text x="340" y="162" text-anchor="middle" font-size="12" fill="#5A6172">z = x · w</text>
+  <text x="340" y="143" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">乘法</text>
+  <text x="340" y="162" text-anchor="middle" font-size="14" fill="#5A6172">z = x · w</text>
   <rect x="470" y="115" width="130" height="70" rx="9" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2"/>
-  <text x="535" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">激活</text>
-  <text x="535" y="162" text-anchor="middle" font-size="12" fill="#5A6172">y = f(z)</text>
+  <text x="535" y="143" text-anchor="middle" font-size="15" font-weight="700" fill="#0E7490">激活</text>
+  <text x="535" y="162" text-anchor="middle" font-size="14" fill="#5A6172">y = f(z)</text>
   <rect x="660" y="115" width="150" height="70" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
-  <text x="735" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">损失</text>
-  <text x="735" y="162" text-anchor="middle" font-size="12" fill="#5A6172">L = (y − t)²</text>
+  <text x="735" y="143" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">损失</text>
+  <text x="735" y="162" text-anchor="middle" font-size="14" fill="#5A6172">L = (y − t)²</text>
   <!-- 前向：蓝色实线 -->
   <line x1="170" y1="95" x2="270" y2="135" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
   <line x1="170" y1="215" x2="270" y2="165" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
@@ -150,25 +150,25 @@
   <path class="red-flow" d="M735 185 L735 245 L585 245 L585 192" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
   <line x1="585" y1="192" x2="585" y2="185" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)" data-fixed="true"/>
   <circle cx="735" cy="185" r="3.5" fill="#EF4444"/>
-  <text x="650" y="235" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂y = 2(y−t)</text>
+  <text x="650" y="235" text-anchor="middle" font-size="14" fill="#DC2626">∂L/∂y = 2(y−t)</text>
   <!-- 反向第 2 段：激活 → 乘法，从激活底部左侧离开 -->
   <path class="red-flow" d="M470 185 L470 300 L390 300 L390 192" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
   <line x1="390" y1="192" x2="390" y2="185" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)" data-fixed="true"/>
   <circle cx="470" cy="185" r="3.5" fill="#EF4444"/>
-  <text x="430" y="322" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂z = ∂L/∂y · f′(z)</text>
+  <text x="430" y="322" text-anchor="middle" font-size="14" fill="#DC2626">∂L/∂z = ∂L/∂y · f′(z)</text>
   <!-- 反向第 3a 段：乘法 → w，从乘法底部左侧离开 -->
   <path class="red-flow" d="M290 185 L290 355 L115 355 L115 247" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
   <line x1="115" y1="247" x2="115" y2="240" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)" data-fixed="true"/>
   <circle cx="290" cy="185" r="3.5" fill="#EF4444"/>
-  <text x="200" y="345" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂w = ∂L/∂z · x</text>
+  <text x="200" y="345" text-anchor="middle" font-size="14" fill="#DC2626">∂L/∂w = ∂L/∂z · x</text>
   <!-- 反向第 3b 段：乘法 → x，从乘法顶部左侧离开 -->
   <path class="red-flow" d="M300 115 L300 40 L115 40 L115 62" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
   <line x1="115" y1="62" x2="115" y2="70" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)" data-fixed="true"/>
   <circle cx="300" cy="115" r="3.5" fill="#EF4444"/>
-  <text x="225" y="30" text-anchor="middle" font-size="12" fill="#DC2626">∂L/∂x = ∂L/∂z · w</text>
-  <text x="220" y="382" text-anchor="middle" font-size="13" fill="#3B82F6">蓝色实线：前向数据流</text>
-  <text x="610" y="382" text-anchor="middle" font-size="13" fill="#DC2626">红色虚线：反向梯度流（圆点=源，箭头=去向）</text>
-  <text x="450" y="402" text-anchor="middle" font-size="12" fill="#5A6172">反向顺序：∂L/∂y → ∂L/∂z → ∂L/∂w / ∂L/∂x；x 不是可训练参数，但梯度仍继续前传。</text>
+  <text x="225" y="30" text-anchor="middle" font-size="14" fill="#DC2626">∂L/∂x = ∂L/∂z · w</text>
+  <text x="220" y="382" text-anchor="middle" font-size="15" fill="#3B82F6">蓝色实线：前向数据流</text>
+  <text x="610" y="382" text-anchor="middle" font-size="15" fill="#DC2626">红色虚线：反向梯度流（圆点=源，箭头=去向）</text>
+  <text x="450" y="402" text-anchor="middle" font-size="14" fill="#5A6172">反向顺序：∂L/∂y → ∂L/∂z → ∂L/∂w / ∂L/∂x；x 不是可训练参数，但梯度仍继续前传。</text>
 </svg>
 <p class="figure-caption"><strong>图 10-1</strong> 计算图与反向传播：前向用蓝色实线算出 z、y、L；反向用红色虚线把 ∂L/∂y、∂L/∂z、∂L/∂x、∂L/∂w 逐层传回。x 不是可训练参数，但它的梯度仍会被继续往前传。</p>
 </div>
@@ -278,24 +278,24 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：前向→损失→求导→更新">
   <title>本章主线：前向算输出 → 算损失 → 链式求导 → 更新参数</title>
-  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：前向→损失→求导→更新</text>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：前向→损失→求导→更新</text>
   <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
-  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">前向算输出</text>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">前向算输出</text>
   <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr9)"/>
   <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
-  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
-  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">算损失</text>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">算损失</text>
   <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr9)"/>
   <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
-  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
-  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">链式求导</text>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">链式求导</text>
   <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr9)"/>
   <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
-  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
-  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">更新参数</text>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">更新参数</text>
   <defs><marker id="arr9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
-  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
 <p class="figure-caption"><strong>图 10-2</strong> 本章主线回顾：前向→损失→求导→更新。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>

@@ -53,36 +53,36 @@ format: markdown---
     <marker id="family-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker>
     <marker id="family-arrow-hot" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#EA580C"/></marker>
   </defs>
-  <text x="490" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">AI 的家族树：四个概念是包含关系，不是并列关系</text>
-  <text x="490" y="54" text-anchor="middle" font-size="12.5" fill="#5A6172">越往右越具体；大语言模型只是深度学习的一个分支</text>
+  <text x="490" y="30" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">AI 的家族树：四个概念是包含关系，不是并列关系</text>
+  <text x="490" y="54" text-anchor="middle" font-size="14.5" fill="#5A6172">越往右越具体；大语言模型只是深度学习的一个分支</text>
   <rect x="30" y="142" width="190" height="100" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="125" y="174" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">人工智能 AI</text>
-  <text x="125" y="198" text-anchor="middle" font-size="12.5" fill="#475569">让机器表现出智能</text>
-  <text x="125" y="221" text-anchor="middle" font-size="12" fill="#64748B">总称 · 范围最大</text>
+  <text x="125" y="174" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">人工智能 AI</text>
+  <text x="125" y="198" text-anchor="middle" font-size="14.5" fill="#475569">让机器表现出智能</text>
+  <text x="125" y="221" text-anchor="middle" font-size="14" fill="#64748B">总称 · 范围最大</text>
   <rect x="275" y="90" width="200" height="90" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 4"/>
-  <text x="375" y="121" text-anchor="middle" font-size="14.5" font-weight="700" fill="#334155">规则系统（不学习）</text>
-  <text x="375" y="145" text-anchor="middle" font-size="12.5" fill="#475569">人写 if/else 规则</text>
-  <text x="375" y="168" text-anchor="middle" font-size="12" fill="#64748B">例：计算器、专家系统</text>
+  <text x="375" y="121" text-anchor="middle" font-size="16.5" font-weight="700" fill="#334155">规则系统（不学习）</text>
+  <text x="375" y="145" text-anchor="middle" font-size="14.5" fill="#475569">人写 if/else 规则</text>
+  <text x="375" y="168" text-anchor="middle" font-size="14" fill="#64748B">例：计算器、专家系统</text>
   <rect x="275" y="200" width="200" height="100" rx="10" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
-  <text x="375" y="232" text-anchor="middle" font-size="16" font-weight="700" fill="#0E7490">机器学习 ML</text>
-  <text x="375" y="256" text-anchor="middle" font-size="12.5" fill="#475569">从数据里找规律</text>
-  <text x="375" y="279" text-anchor="middle" font-size="12" fill="#64748B">调参数，不写死规则</text>
+  <text x="375" y="232" text-anchor="middle" font-size="18" font-weight="700" fill="#0E7490">机器学习 ML</text>
+  <text x="375" y="256" text-anchor="middle" font-size="14.5" fill="#475569">从数据里找规律</text>
+  <text x="375" y="279" text-anchor="middle" font-size="14" fill="#64748B">调参数，不写死规则</text>
   <rect x="530" y="90" width="190" height="90" rx="10" fill="#F0FDFA" stroke="#14B8A6" stroke-width="2"/>
-  <text x="625" y="121" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0F766E">传统机器学习</text>
-  <text x="625" y="145" text-anchor="middle" font-size="12.5" fill="#475569">SVM / 决策树 / KNN</text>
-  <text x="625" y="168" text-anchor="middle" font-size="12" fill="#64748B">手工特征 + 浅层模型</text>
+  <text x="625" y="121" text-anchor="middle" font-size="16.5" font-weight="700" fill="#0F766E">传统机器学习</text>
+  <text x="625" y="145" text-anchor="middle" font-size="14.5" fill="#475569">SVM / 决策树 / KNN</text>
+  <text x="625" y="168" text-anchor="middle" font-size="14" fill="#64748B">手工特征 + 浅层模型</text>
   <rect x="530" y="317" width="190" height="100" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
-  <text x="625" y="349" text-anchor="middle" font-size="16" font-weight="700" fill="#6D28D9">深度学习 DL</text>
-  <text x="625" y="373" text-anchor="middle" font-size="12.5" fill="#475569">多层神经网络</text>
-  <text x="625" y="396" text-anchor="middle" font-size="12" fill="#64748B">自动学特征</text>
+  <text x="625" y="349" text-anchor="middle" font-size="18" font-weight="700" fill="#6D28D9">深度学习 DL</text>
+  <text x="625" y="373" text-anchor="middle" font-size="14.5" fill="#475569">多层神经网络</text>
+  <text x="625" y="396" text-anchor="middle" font-size="14" fill="#64748B">自动学特征</text>
   <rect x="790" y="220" width="160" height="90" rx="10" fill="#FAF5FF" stroke="#A78BFA" stroke-width="1.8"/>
-  <text x="870" y="253" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6D28D9">CNN / RNN / …</text>
-  <text x="870" y="278" text-anchor="middle" font-size="12" fill="#64748B">其他网络结构</text>
+  <text x="870" y="253" text-anchor="middle" font-size="14.5" font-weight="700" fill="#6D28D9">CNN / RNN / …</text>
+  <text x="870" y="278" text-anchor="middle" font-size="14" fill="#64748B">其他网络结构</text>
   <rect x="790" y="414" width="160" height="110" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
-  <text x="870" y="444" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">大语言模型 LLM</text>
-  <text x="870" y="467" text-anchor="middle" font-size="12" fill="#475569">GPT / Claude</text>
-  <text x="870" y="488" text-anchor="middle" font-size="12" fill="#475569">DeepSeek / GLM / Kimi</text>
-  <text x="870" y="509" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">你正在学的一类</text>
+  <text x="870" y="444" text-anchor="middle" font-size="16" font-weight="700" fill="#C2410C">大语言模型 LLM</text>
+  <text x="870" y="467" text-anchor="middle" font-size="14" fill="#475569">GPT / Claude</text>
+<text x="870" y="488" text-anchor="middle" font-size="14" fill="#475569">DeepSeek / GLM</text>
+  <text x="870" y="509" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">你正在学的一类</text>
   <polyline points="220,192 247,192 247,135 272,135" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
   <polyline points="220,192 247,192 247,250 272,250" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
   <polyline points="475,250 502,250 502,135 527,135" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
@@ -90,8 +90,8 @@ format: markdown---
   <polyline points="720,367 755,367 755,265 787,265" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
   <polyline points="720,367 755,367 755,469 787,469" fill="none" stroke="#EA580C" stroke-width="2.4" data-fixed="true" marker-end="url(#family-arrow-hot)"/>
   <line x1="30" y1="555" x2="950" y2="555" stroke="#E2E8F0" stroke-width="1"/>
-  <text x="490" y="580" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">层级：AI 包含机器学习，机器学习包含深度学习，深度学习包含大语言模型</text>
-  <text x="490" y="604" text-anchor="middle" font-size="12.5" fill="#64748B">注意：AI 不只有机器学习；机器学习也不只有深度学习。</text>
+  <text x="490" y="580" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">层级：AI 包含机器学习，机器学习包含深度学习，深度学习包含大语言模型</text>
+  <text x="490" y="604" text-anchor="middle" font-size="14.5" fill="#64748B">注意：AI 不只有机器学习；机器学习也不只有深度学习。</text>
 </svg>
 <svg class="family-tree-narrow" style="max-width:360px" viewBox="0 0 340 735" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="AI 家族树手机版：人工智能包含规则系统和机器学习；机器学习包含传统机器学习和深度学习；深度学习包含其他网络结构和大语言模型">
   <title>AI 的家族树：手机版</title>
@@ -100,31 +100,31 @@ format: markdown---
     <marker id="family-arrow-narrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#94A3B8"/></marker>
     <marker id="family-arrow-narrow-hot" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#EA580C"/></marker>
   </defs>
-  <text x="170" y="24" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">AI 的家族树</text>
-  <text x="170" y="44" text-anchor="middle" font-size="12" fill="#5A6172">四个概念是包含关系，不是并列关系</text>
+  <text x="170" y="24" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">AI 的家族树</text>
+  <text x="170" y="44" text-anchor="middle" font-size="14" fill="#5A6172">四个概念是包含关系，不是并列关系</text>
   <rect x="20" y="62" width="300" height="68" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="170" y="89" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">人工智能 AI</text>
-  <text x="170" y="111" text-anchor="middle" font-size="12" fill="#475569">让机器表现出智能 · 总称</text>
+  <text x="170" y="89" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">人工智能 AI</text>
+  <text x="170" y="111" text-anchor="middle" font-size="14" fill="#475569">让机器表现出智能 · 总称</text>
   <rect x="60" y="150" width="260" height="58" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 4"/>
-  <text x="75" y="174" font-size="13" font-weight="700" fill="#334155">规则系统（不学习）</text>
-  <text x="75" y="195" font-size="12" fill="#64748B">人写 if/else；例：计算器</text>
+  <text x="75" y="174" font-size="15" font-weight="700" fill="#334155">规则系统（不学习）</text>
+  <text x="75" y="195" font-size="14" fill="#64748B">人写 if/else；例：计算器</text>
   <rect x="60" y="230" width="260" height="64" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
-  <text x="75" y="257" font-size="15" font-weight="700" fill="#0E7490">机器学习 ML</text>
-  <text x="75" y="279" font-size="12" fill="#475569">从数据里找规律，调参数</text>
+  <text x="75" y="257" font-size="17" font-weight="700" fill="#0E7490">机器学习 ML</text>
+  <text x="75" y="279" font-size="14" fill="#475569">从数据里找规律，调参数</text>
   <rect x="100" y="315" width="220" height="58" rx="8" fill="#F0FDFA" stroke="#14B8A6" stroke-width="2"/>
-  <text x="115" y="339" font-size="13" font-weight="700" fill="#0F766E">传统机器学习</text>
-  <text x="115" y="360" font-size="12" fill="#64748B">SVM / 决策树 / KNN</text>
+  <text x="115" y="339" font-size="15" font-weight="700" fill="#0F766E">传统机器学习</text>
+  <text x="115" y="360" font-size="14" fill="#64748B">SVM / 决策树 / KNN</text>
   <rect x="100" y="395" width="220" height="64" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
-  <text x="115" y="422" font-size="15" font-weight="700" fill="#6D28D9">深度学习 DL</text>
-  <text x="115" y="444" font-size="12" fill="#475569">多层神经网络，自动学特征</text>
+  <text x="115" y="422" font-size="17" font-weight="700" fill="#6D28D9">深度学习 DL</text>
+  <text x="115" y="444" font-size="14" fill="#475569">多层神经网络，自动学特征</text>
   <rect x="140" y="480" width="180" height="58" rx="8" fill="#FAF5FF" stroke="#A78BFA" stroke-width="1.8"/>
-  <text x="155" y="504" font-size="12.5" font-weight="700" fill="#6D28D9">CNN / RNN / …</text>
-  <text x="155" y="525" font-size="12" fill="#64748B">其他网络结构</text>
+  <text x="155" y="504" font-size="14.5" font-weight="700" fill="#6D28D9">CNN / RNN / …</text>
+  <text x="155" y="525" font-size="14" fill="#64748B">其他网络结构</text>
   <rect x="140" y="560" width="180" height="100" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
-  <text x="155" y="586" font-size="14" font-weight="700" fill="#C2410C">大语言模型 LLM</text>
-  <text x="155" y="607" font-size="12" fill="#475569">GPT / Claude</text>
-  <text x="155" y="628" font-size="12" fill="#475569">DeepSeek / GLM / Kimi</text>
-  <text x="155" y="649" font-size="12" font-weight="700" fill="#C2410C">你正在学的一类</text>
+  <text x="155" y="586" font-size="16" font-weight="700" fill="#C2410C">大语言模型 LLM</text>
+  <text x="155" y="607" font-size="14" fill="#475569">GPT / Claude</text>
+  <text x="155" y="628" font-size="14" fill="#475569">DeepSeek / GLM / Kimi</text>
+  <text x="155" y="649" font-size="14" font-weight="700" fill="#C2410C">你正在学的一类</text>
   <line x1="40" y1="130" x2="40" y2="262" stroke="#94A3B8" stroke-width="1.6"/>
   <line x1="40" y1="179" x2="57" y2="179" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#family-arrow-narrow)"/>
   <line x1="40" y1="262" x2="57" y2="262" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#family-arrow-narrow)"/>
@@ -135,8 +135,8 @@ format: markdown---
   <line x1="105" y1="509" x2="137" y2="509" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#family-arrow-narrow)"/>
   <line x1="105" y1="610" x2="137" y2="610" stroke="#EA580C" stroke-width="2.2" marker-end="url(#family-arrow-narrow-hot)"/>
   <line x1="20" y1="675" x2="320" y2="675" stroke="#E2E8F0" stroke-width="1"/>
-  <text x="170" y="700" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">AI 不只有机器学习；ML 不只有深度学习。</text>
-  <text x="170" y="720" text-anchor="middle" font-size="12" fill="#64748B">越往下越具体，大模型在最后一层。</text>
+  <text x="170" y="700" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">AI 不只有机器学习；ML 不只有深度学习。</text>
+  <text x="170" y="720" text-anchor="middle" font-size="14" fill="#64748B">越往下越具体，大模型在最后一层。</text>
 </svg>
 <p class="figure-caption"><strong>图 1-1</strong> AI 的家族树：AI 包含规则系统和机器学习；机器学习包含传统机器学习和深度学习；大语言模型是深度学习的一个分支。看懂分支关系，就不会再把「AI、机器学习、深度学习、大模型」当成四个并列的词。</p>
 </div>
@@ -313,24 +313,24 @@ AI、机器学习、深度学习、大语言模型是层层包含的关系：大
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：规则→学习→网络→大模型">
   <title>本章主线：规则写死 → 从数据学习 → 多层神经网络 → 预训练大模型</title>
-  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：规则→学习→网络→大模型</text>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：规则→学习→网络→大模型</text>
   <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
-  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">规则写死</text>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">规则写死</text>
   <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr0)"/>
   <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
-  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
-  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">从数据学习</text>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">从数据学习</text>
   <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr0)"/>
   <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
-  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
-  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">多层神经网络</text>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">多层神经网络</text>
   <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr0)"/>
   <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
-  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
-  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">预训练大模型</text>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">预训练大模型</text>
   <defs><marker id="arr0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
-  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
 <p class="figure-caption"><strong>图 1-2</strong> 本章主线回顾：规则→学习→网络→大模型。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>

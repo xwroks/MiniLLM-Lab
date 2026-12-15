@@ -2,9 +2,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1000 700" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="前馈语言模型：词向量 → 拼接 → 隐层 → Softmax">
   <title>前馈语言模型：词向量 → 拼接 → 隐层 → Softmax</title>
   <style>
-    .label{font-size: 13px; fill: #5A6172}
-    .note{font-size: 12px; fill: #4B5563}
-    .box-title{font-size: 14px; font-weight: 700; fill: #1A1F2E}
+    .label{font-size: 15px; fill: #5A6172}
+    .note{font-size: 14px; fill: #4B5563}
+    .box-title{font-size: 16px; font-weight: 700; fill: #1A1F2E}
     .flow{stroke-dasharray: 6 5;animation:flow 2.4s linear infinite;}
     
     @media (prefers-reduced-motion: reduce) {
@@ -18,7 +18,7 @@
 </style>
 
   <rect width="1000" height="700" fill="#FAF8F5" />
-  <text x="500" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">前馈语言模型：词向量 → 拼接 → 隐层 → Softmax</text>
+  <text x="500" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">前馈语言模型：词向量 → 拼接 → 隐层 → Softmax</text>
   <text x="500" y="56" text-anchor="middle" class="label">固定窗口 context_len = 3，用连续向量换掉离散计数表（真实参数见 labs/17_ffnn_lm.py）</text>
 
   <defs>

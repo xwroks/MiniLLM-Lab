@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -115,83 +115,83 @@
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">16 · 语言模型演进</span><h1>RNN 与 LSTM</h1><p class="chapter-subtitle">给网络装上可选择的记忆</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch12b.html">前馈语言模型</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch12b.html">15 · 前馈语言模型</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch12b.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出循环神经网络（RNN）的隐藏状态更新式，并说明 h 里存了什么</li><li>能解释长序列反向传播为什么会梯度消失</li><li>能说清长短期记忆网络（LSTM）的三个门分别负责写入、保留还是读出</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>隐状态为什么能记住前面？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像传话游戏，每个人把听到的内容压成一张小纸条传给下一个人。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>画 3 个时间步，把 h₀→h₁→h₂ 的箭头写出来。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>RNN 每步用当前输入和上一步隐状态算出新隐状态。</p></details><a class="math-translator-card" href="#card-ch13-1">对应知识卡：卡 1 · 隐状态为什么能记住前面</a></section><div class="figure">
-<svg style="max-width:1100px" viewBox="0 0 1100 510" role="img" aria-label="RNN 按时间步展开的前向传播：x1 到 x5 从下往上进入隐藏状态 h1 到 h5，h 沿时间轴从左向右传递，h1 到 h5 再向上输出 y1 到 y5" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:1136px" viewBox="0 0 1136 510" role="img" aria-label="RNN 按时间步展开的前向传播：x1 到 x5 从下往上进入隐藏状态 h1 到 h5，h 沿时间轴从左向右传递，h1 到 h5 再向上输出 y1 到 y5" xmlns="http://www.w3.org/2000/svg">
   <title>RNN 按时间步展开：输入 x、隐藏状态 h、输出 y 的前向链路</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <defs>
     <marker id="arrow13" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
   </defs>
-  <text x="550" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">RNN 按时间步展开：隐藏状态沿时间轴向右传递</text>
-  <text x="205" y="64" text-anchor="middle" font-size="12" fill="#5A6172">t=1</text>
-  <text x="405" y="64" text-anchor="middle" font-size="12" fill="#5A6172">t=2</text>
-  <text x="605" y="64" text-anchor="middle" font-size="12" fill="#5A6172">t=3</text>
-  <text x="805" y="64" text-anchor="middle" font-size="12" fill="#5A6172">t=4</text>
-  <text x="1005" y="64" text-anchor="middle" font-size="12" fill="#5A6172">t=5</text>
-  <rect x="155" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
-  <text x="205" y="101" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">y₁</text>
-  <text x="205" y="121" text-anchor="middle" font-size="12" fill="#5A6172">输出</text>
-  <rect x="355" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
-  <text x="405" y="101" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">y₂</text>
-  <text x="405" y="121" text-anchor="middle" font-size="12" fill="#5A6172">输出</text>
-  <rect x="555" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
-  <text x="605" y="101" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">y₃</text>
-  <text x="605" y="121" text-anchor="middle" font-size="12" fill="#5A6172">输出</text>
-  <rect x="755" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
-  <text x="805" y="101" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">y₄</text>
-  <text x="805" y="121" text-anchor="middle" font-size="12" fill="#5A6172">输出</text>
-  <rect x="955" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
-  <text x="1005" y="101" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">y₅</text>
-  <text x="1005" y="121" text-anchor="middle" font-size="12" fill="#5A6172">输出</text>
+  <text x="568" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">RNN 按时间步展开：隐藏状态沿时间轴向右传递</text>
+  <text x="241" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=1</text>
+  <text x="441" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=2</text>
+  <text x="641" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=3</text>
+  <text x="841" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=4</text>
+  <text x="1041" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=5</text>
+  <rect x="191" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="241" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₁</text>
+  <text x="241" y="121" text-anchor="middle" font-size="14" fill="#5A6172">输出</text>
+  <rect x="391" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="441" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₂</text>
+  <text x="441" y="121" text-anchor="middle" font-size="14" fill="#5A6172">输出</text>
+  <rect x="591" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="641" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₃</text>
+  <text x="641" y="121" text-anchor="middle" font-size="14" fill="#5A6172">输出</text>
+  <rect x="791" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="841" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₄</text>
+  <text x="841" y="121" text-anchor="middle" font-size="14" fill="#5A6172">输出</text>
+  <rect x="991" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="1041" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₅</text>
+  <text x="1041" y="121" text-anchor="middle" font-size="14" fill="#5A6172">输出</text>
   <rect x="4" y="218" width="100" height="68" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="70" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">h₀</text>
-  <text x="70" y="267" text-anchor="middle" font-size="12" fill="#5A6172">初始状态</text>
-  <rect x="140" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="205" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">h₁</text>
-  <text x="205" y="267" text-anchor="middle" font-size="12" fill="#5A6172">RNN 单元</text>
-  <rect x="340" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="405" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">h₂</text>
-  <text x="405" y="267" text-anchor="middle" font-size="12" fill="#5A6172">RNN 单元</text>
-  <rect x="540" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="605" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">h₃</text>
-  <text x="605" y="267" text-anchor="middle" font-size="12" fill="#5A6172">RNN 单元</text>
-  <rect x="740" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="805" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">h₄</text>
-  <text x="805" y="267" text-anchor="middle" font-size="12" fill="#5A6172">RNN 单元</text>
-  <rect x="940" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="1005" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">h₅</text>
-  <text x="1005" y="267" text-anchor="middle" font-size="12" fill="#5A6172">RNN 单元</text>
-  <line x1="120" y1="252" x2="140" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="270" y1="252" x2="340" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="470" y1="252" x2="540" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="670" y1="252" x2="740" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="870" y1="252" x2="940" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <rect x="155" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="205" y="379" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">x₁</text>
-  <text x="205" y="399" text-anchor="middle" font-size="12" fill="#5A6172">输入</text>
-  <rect x="355" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="405" y="379" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">x₂</text>
-  <text x="405" y="399" text-anchor="middle" font-size="12" fill="#5A6172">输入</text>
-  <rect x="555" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="605" y="379" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">x₃</text>
-  <text x="605" y="399" text-anchor="middle" font-size="12" fill="#5A6172">输入</text>
-  <rect x="755" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="805" y="379" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">x₄</text>
-  <text x="805" y="399" text-anchor="middle" font-size="12" fill="#5A6172">输入</text>
-  <rect x="955" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="1005" y="379" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">x₅</text>
-  <text x="1005" y="399" text-anchor="middle" font-size="12" fill="#5A6172">输入</text>
-  <line x1="205" y1="360" x2="205" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="405" y1="360" x2="405" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="605" y1="360" x2="605" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="805" y1="360" x2="805" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="1005" y1="360" x2="1005" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="205" y1="218" x2="205" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="405" y1="218" x2="405" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="605" y1="218" x2="605" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="805" y1="218" x2="805" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <line x1="1005" y1="218" x2="1005" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
-  <text x="550" y="450" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F2E">hₜ = tanh(Wₓ xₜ + Wₕ hₜ₋₁ + b)</text>
-  <text x="550" y="478" text-anchor="middle" font-size="12" fill="#5A6172">同一组权重 Wₓ、Wₕ、b 在所有时间步共享；图中只画前向，不画反向传播。</text>
+  <text x="54" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">h₀</text>
+  <text x="54" y="267" text-anchor="middle" font-size="14" fill="#5A6172">初始状态</text>
+  <rect x="176" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="241" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₁</text>
+  <text x="241" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN 单元</text>
+  <rect x="376" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="441" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₂</text>
+  <text x="441" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN 单元</text>
+  <rect x="576" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="641" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₃</text>
+  <text x="641" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN 单元</text>
+  <rect x="776" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="841" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₄</text>
+  <text x="841" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN 单元</text>
+  <rect x="976" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="1041" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₅</text>
+  <text x="1041" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN 单元</text>
+  <line x1="104" y1="252" x2="176" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="306" y1="252" x2="376" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="506" y1="252" x2="576" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="706" y1="252" x2="776" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="906" y1="252" x2="976" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <rect x="191" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="241" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₁</text>
+  <text x="241" y="399" text-anchor="middle" font-size="14" fill="#5A6172">输入</text>
+  <rect x="391" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="441" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₂</text>
+  <text x="441" y="399" text-anchor="middle" font-size="14" fill="#5A6172">输入</text>
+  <rect x="591" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="641" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₃</text>
+  <text x="641" y="399" text-anchor="middle" font-size="14" fill="#5A6172">输入</text>
+  <rect x="791" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="841" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₄</text>
+  <text x="841" y="399" text-anchor="middle" font-size="14" fill="#5A6172">输入</text>
+  <rect x="991" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="1041" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₅</text>
+  <text x="1041" y="399" text-anchor="middle" font-size="14" fill="#5A6172">输入</text>
+  <line x1="241" y1="360" x2="241" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="441" y1="360" x2="441" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="641" y1="360" x2="641" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="841" y1="360" x2="841" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="1041" y1="360" x2="1041" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="241" y1="218" x2="241" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="441" y1="218" x2="441" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="641" y1="218" x2="641" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="841" y1="218" x2="841" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="1041" y1="218" x2="1041" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <text x="568" y="450" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">hₜ = tanh(Wₓ xₜ + Wₕ hₜ₋₁ + b)</text>
+  <text x="568" y="478" text-anchor="middle" font-size="14" fill="#5A6172">同一组权重 Wₓ、Wₕ、b 在所有时间步共享；图中只画前向，不画反向传播。</text>
 </svg>
           <p class="figure-caption"><strong>图 16-1</strong> RNN按时间步展开：隐藏状态h像「记忆」一样从左传到右，但长距离时梯度会衰减（梯度消失）</p>
         </div>
@@ -212,17 +212,17 @@
 <h3>RNN的致命问题：梯度消失</h3>
 <p>RNN 看起来完美，但训练时有个致命问题：<strong>梯度消失</strong>。反向传播时，梯度要从最后一个时间步传回第一个。每经过一个时间步，梯度都要乘上权重矩阵的雅可比；如果每步的等效缩放（谱范数）小于 1，梯度会指数级衰减——以每步乘 0.9 为例，100 步后约只剩 0.00003。结果：前面的词几乎学不到东西，「记忆」实际上只能记住最近几个词。</p>
 <h3>迭代：LSTM——给记忆装上「阀门」</h3>
-<p><strong>LSTM</strong>（长短期记忆网络）在 1997 年被提出，为缓解梯度消失而设计。它引入了三个「门」和一条「细胞状态传送带」：</p>
+<p><strong>LSTM</strong>（长短期记忆网络）在 1997 年被提出，为缓解梯度消失而设计。它引入了三个「门」和一条「细胞状态传送带」——把记忆的保留、写入和读出分开管理：</p>
 <ul>
-<li><strong>遗忘门</strong>：决定之前的记忆哪些该忘掉。比如新句子开始了，忘掉上一句的主语。</li>
-<li><strong>输入门</strong>：决定当前的新信息哪些该写入记忆。</li>
-<li><strong>输出门</strong>：决定记忆中哪些该输出到隐藏状态。</li>
-<li><strong>细胞状态</strong>：一条「传送带」，信息更容易原样流过很多时间步，梯度也更容易保留。</li>
+<li><strong>遗忘门</strong>：决定上一时刻的细胞状态 cₜ₋₁ 保留多少（0=全忘，1=全留）。</li>
+<li><strong>输入门</strong>：配合候选记忆 gₜ，决定当前新信息写入多少。</li>
+<li><strong>输出门</strong>：决定把细胞状态 cₜ 的多少内容读出为当前隐藏状态 hₜ。</li>
+<li><strong>细胞状态 cₜ</strong>：一条长期记忆传送带，沿时间步直接传给下一步，信息更容易保留。</li>
 </ul>
 <p>有了门控机制，LSTM 可以学会：重要信息一直保留，不重要信息及时忘掉。它缓解了梯度消失，通常比普通 RNN 更容易学习长距离依赖——但这只是缓解，不是彻底消除。</p>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/lstm-gates.svg" alt="LSTM 的三个门与细胞状态传送带" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">遗忘门、输入门、输出门分别管「忘掉」「写入」「读出」，细胞状态则原样流过</figcaption>
+<img src="diagrams/lstm-gates.svg" alt="LSTM 的三道门与细胞状态传送带：遗忘门决定旧记忆留下多少，输入门把候选记忆写入多少，输出门决定此刻从 tanh(c) 读出多少到 h；细胞状态 c 沿横向传送带继续传给下一步" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">看三处就懂 LSTM：遗忘门 fₜ 乘旧记忆 cₜ₋₁、输入门 iₜ 乘候选 gₜ 后加到 cₜ、输出门 oₜ 乘 tanh(cₜ) 得到 hₜ；cₜ 沿传送带继续传给下一步。</figcaption>
         </figure>
 <h3>GRU：LSTM的简化版</h3>
 <p>LSTM有三个门，参数较多。2014年提出的<strong>GRU</strong>（门控循环单元）把遗忘门和输入门合并成一个「更新门」，只有两个门，参数更少，训练更快，效果和LSTM差不多。</p>
@@ -324,24 +324,24 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：读入→隐状态→门控→输出">
   <title>本章主线：读入词向量 → 更新隐状态 → 门控记忆 → 输出预测</title>
-  <text x="450" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">本章主线：读入→隐状态→门控→输出</text>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：读入→隐状态→门控→输出</text>
   <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="112" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">第 1 步</text>
-  <text x="112" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">读入词向量</text>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">读入词向量</text>
   <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr15)"/>
   <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
-  <text x="337" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">第 2 步</text>
-  <text x="337" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">更新隐状态</text>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">更新隐状态</text>
   <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr15)"/>
   <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
-  <text x="562" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9">第 3 步</text>
-  <text x="562" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">门控记忆</text>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">门控记忆</text>
   <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr15)"/>
   <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
-  <text x="787" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">第 4 步</text>
-  <text x="787" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1F2E">输出预测</text>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">输出预测</text>
   <defs><marker id="arr15" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
-  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
 <p class="figure-caption"><strong>图 16-3</strong> 本章主线回顾：读入→隐状态→门控→输出。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>

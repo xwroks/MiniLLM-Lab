@@ -1,11 +1,11 @@
 <svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1060 430" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="控制面：带幂等键的提交进入 queued，经 preparing、running、pausing 到 paused；重启按 result.json、心跳、身份与存活对账；queued 不能跳过中间状态直接到 paused">
   <title>控制面：状态机 + 幂等 + 对账</title>
   <style>
-    .h { font-size: 21px; font-weight: 700; fill: #1A1F2E; }
-    .sub { font-size: 13px; fill: #5A6172; }
-    .state { font-size: 14px; font-weight: 700; fill: #1A1F2E; }
-    .body { font-size: 12px; fill: #4B5563; }
-    .note { font-size: 12px; fill: #5A6172; }
+    .h { font-size: 23px; font-weight: 700; fill: #1A1F2E; }
+    .sub { font-size: 15px; fill: #5A6172; }
+    .state { font-size: 16px; font-weight: 700; fill: #1A1F2E; }
+    .body { font-size: 14px; fill: #4B5563; }
+    .note { font-size: 14px; fill: #5A6172; }
     .flow { stroke-dasharray: 6 4; animation: flow 2.4s linear infinite; }
     @media (prefers-reduced-motion: reduce) { .flow { animation: none; stroke-dasharray: none; } .pulse { animation: none; } }
     @keyframes pulse { 50% { stroke: #4F46E5; } }

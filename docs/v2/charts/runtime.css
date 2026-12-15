@@ -36,7 +36,7 @@
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 700;
   color: var(--chart-label);
   white-space: nowrap;
@@ -48,7 +48,7 @@
 .chart-point-label {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 13px;
+  font-size: 15px;
   color: var(--chart-muted);
   white-space: nowrap;
 }
@@ -62,7 +62,7 @@
 .chart-axis-name {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--chart-label);
   text-shadow: 0 0 2px var(--chart-bg), 0 0 3px var(--chart-bg);
@@ -76,14 +76,14 @@
   padding: 0 3px;
   border-radius: 4px;
   background: var(--chart-zero-bg);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--chart-muted);
   white-space: nowrap;
 }
 
 .chart-tick-category {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--chart-label);
 }
 
@@ -115,7 +115,7 @@
 .chart-point-label {
   /* 小字号放在圆点旁边；中性近黑，和蓝/绿/红/橙/灰的数据圆点都不接近。 */
   transform: translate(0, -50%);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--chart-label);
   text-shadow: 0 0 2px var(--chart-bg), 0 0 3px var(--chart-bg);
@@ -167,7 +167,7 @@
   border: 1px solid var(--chart-callout-border);
   background: var(--chart-callout-bg);
   color: var(--chart-label);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   box-shadow: var(--chart-callout-shadow);
 }
@@ -231,7 +231,7 @@
   left: 12px;
   top: 12px;
   color: var(--chart-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   pointer-events: none;
 }
@@ -244,7 +244,7 @@
   border-radius: 4px;
   background: var(--chart-point-label-bg);
   color: var(--chart-label);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
@@ -263,7 +263,7 @@
 .chart-inset-title {
   display: block;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--chart-muted);
 }
 
@@ -272,7 +272,7 @@
   align-items: center;
   gap: 10px;
   margin: 5px 0;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--chart-muted);
 }
 
@@ -313,7 +313,7 @@
   border-radius: 7px;
   background: var(--surface);
   color: var(--chart-muted);
-  font-size: 13px;
+  font-size: 15px;
   text-align: center;
   cursor: pointer;
 }
@@ -344,13 +344,13 @@
   border: 1px solid var(--warning-border);
   background: var(--chart-callout-bg);
   color: var(--warning-text);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .chart-data {
   margin-top: 10px;
   text-align: left;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--chart-muted);
 }
 

@@ -9,51 +9,51 @@
   </defs>
   <rect width="1000" height="600" fill="#FAF8F5"/>
 
-  <text x="500" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">向量相似度：夹角越小，语义越近</text>
-  <text x="500" y="60" text-anchor="middle" font-size="12" fill="#5A6172">取「大小 / 凶猛 / 水生」三个维度（跳过会飞维）；三个箭头画成等长，只比较方向；余弦与向量长度无关</text>
+  <text x="500" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">向量相似度：夹角越小，语义越近</text>
+  <text x="500" y="60" text-anchor="middle" font-size="14" fill="#5A6172">取「大小 / 凶猛 / 水生」三个维度（跳过会飞维）；三个箭头画成等长，只比较方向；余弦与向量长度无关</text>
 
   <line x1="430" y1="410" x2="760" y2="480" stroke="#5A6172" stroke-width="1.25" marker-end="url(#axisArrow)"/>
   <line x1="430" y1="410" x2="240" y2="260" stroke="#5A6172" stroke-width="1.25" marker-end="url(#axisArrow)"/>
   <line x1="430" y1="410" x2="430" y2="110" stroke="#5A6172" stroke-width="1.25" marker-end="url(#axisArrow)"/>
-  <text x="770" y="490" font-size="12" fill="#5A6172">大小</text>
-  <text x="230" y="255" text-anchor="end" font-size="12" fill="#5A6172">凶猛</text>
-  <text x="440" y="100" font-size="12" fill="#5A6172">水生</text>
+  <text x="770" y="490" font-size="14" fill="#5A6172">大小</text>
+  <text x="230" y="255" text-anchor="end" font-size="14" fill="#5A6172">凶猛</text>
+  <text x="440" y="100" font-size="14" fill="#5A6172">水生</text>
 
   <circle cx="430" cy="410" r="4" fill="#4B5563"/>
-  <text x="420" y="432" text-anchor="end" font-size="12" fill="#5A6172">原点</text>
+  <text x="420" y="432" text-anchor="end" font-size="14" fill="#5A6172">原点</text>
 
   <line x1="430" y1="410" x2="591.7" y2="331.0" stroke="#4F46E5" stroke-width="2.5" marker-end="url(#catArrow)"/>
   <circle cx="591.7" cy="331.0" r="5" fill="#4F46E5"/>
   <line x1="591.7" y1="331.0" x2="612" y2="340" stroke="#4F46E5" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="618" y="344" font-size="13" font-weight="700" fill="#4338CA">猫</text>
+  <text x="618" y="344" font-size="15" font-weight="700" fill="#4338CA">猫</text>
 
   <line x1="430" y1="410" x2="577.0" y2="306.2" stroke="#D97706" stroke-width="2.5" marker-end="url(#tigerArrow)"/>
   <circle cx="577.0" cy="306.2" r="5" fill="#D97706"/>
   <line x1="577.0" y1="306.2" x2="598" y2="296" stroke="#D97706" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="604" y="294" font-size="13" font-weight="700" fill="#B45309">老虎</text>
+  <text x="604" y="294" font-size="15" font-weight="700" fill="#B45309">老虎</text>
 
   <line x1="430" y1="410" x2="436.7" y2="230.1" stroke="#16A34A" stroke-width="2.5" marker-end="url(#fishArrow)"/>
   <circle cx="436.7" cy="230.1" r="5" fill="#16A34A"/>
   <line x1="436.7" y1="230.1" x2="454" y2="224" stroke="#16A34A" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="460" y="222" font-size="13" font-weight="700" fill="#15803D">金鱼</text>
+  <text x="460" y="222" font-size="15" font-weight="700" fill="#15803D">金鱼</text>
 
   <rect x="650" y="130" width="320" height="132" rx="10" fill="#FFFFFF" stroke="#E2DED7" stroke-width="1.5"/>
-  <text x="670" y="156" font-size="14" font-weight="700" fill="#1A1F2E">余弦相似度（只与方向有关）</text>
+  <text x="670" y="156" font-size="16" font-weight="700" fill="#1A1F2E">余弦相似度（只与方向有关）</text>
 
-  <text x="670" y="191" font-size="13" fill="#1A1F2E">猫–老虎</text>
+  <text x="670" y="191" font-size="15" fill="#1A1F2E">猫–老虎</text>
   <rect x="760" y="180" width="160" height="14" rx="4" fill="#EEF2FF"/>
   <rect x="760" y="180" width="159.5" height="14" rx="4" fill="#16A34A"/>
-  <text x="930" y="174" text-anchor="end" font-size="13" font-weight="700" fill="#15803D">0.997</text>
+  <text x="930" y="174" text-anchor="end" font-size="15" font-weight="700" fill="#15803D">0.997</text>
 
-  <text x="670" y="226" font-size="13" fill="#1A1F2E">猫–金鱼</text>
+  <text x="670" y="226" font-size="15" fill="#1A1F2E">猫–金鱼</text>
   <rect x="760" y="215" width="160" height="14" rx="4" fill="#EEF2FF"/>
   <rect x="760" y="215" width="8.2" height="14" rx="4" fill="#4F46E5"/>
-  <text x="930" y="209" text-anchor="end" font-size="13" font-weight="700" fill="#4338CA">0.0515</text>
+  <text x="930" y="209" text-anchor="end" font-size="15" font-weight="700" fill="#4338CA">0.0515</text>
 
-  <text x="670" y="252" font-size="12" fill="#5A6172">0.997 接近 1，0.0515 接近 0。</text>
+  <text x="670" y="252" font-size="14" fill="#5A6172">0.997 接近 1，0.0515 接近 0。</text>
 
-  <text x="100" y="500" font-size="13" fill="#B91C1C">猫–老虎：方向几乎重合（cos=0.997）——箭头在投影里也几乎同向。</text>
-  <text x="100" y="524" font-size="13" fill="#15803D">猫–金鱼：水生维把方向拉开（cos=0.0515）——余弦只看方向，不看长度。</text>
-  <text x="100" y="548" font-size="12" fill="#5A6172">图为三维等距投影；箭头统一为等长，真实夹角用原始向量计算。静态图只画猫、老虎、金鱼三个代表，其余 4 种见交互图。</text>
-  <text x="100" y="572" font-size="12" fill="#5A6172">数据来自 labs/01_vector.py 的 chart_data()：7 种动物四维向量中选大小/凶猛/水生三个维度。</text>
+  <text x="100" y="500" font-size="15" fill="#B91C1C">猫–老虎：方向几乎重合（cos=0.997）——箭头在投影里也几乎同向。</text>
+  <text x="100" y="524" font-size="15" fill="#15803D">猫–金鱼：水生维把方向拉开（cos=0.0515）——余弦只看方向，不看长度。</text>
+  <text x="100" y="548" font-size="14" fill="#5A6172">图为三维等距投影；箭头统一为等长，真实夹角用原始向量计算。静态图只画猫、老虎、金鱼三个代表，其余 4 种见交互图。</text>
+  <text x="100" y="572" font-size="14" fill="#5A6172">数据来自 labs/01_vector.py 的 chart_data()：7 种动物四维向量中选大小/凶猛/水生三个维度。</text>
 </svg>

@@ -3,10 +3,10 @@
   <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
   <title>检查点与恢复：五件套 + 原子写 + 指纹｜换机器可续，换实验拒绝</title>
   <style>
-    .title{font-size:20px;font-weight:700;fill:#111827}
-    .label{font-size:13px;fill:#4b5563}
-    .note{font-size:12px;fill:#374151}
-    .box-title{font-size:14px;font-weight:600;fill:#111827}
+    .title{font-size:22px;font-weight:700;fill:#111827}
+    .label{font-size:15px;fill:#4b5563}
+    .note{font-size:14px;fill:#374151}
+    .box-title{font-size:16px;font-weight:600;fill:#111827}
     
     
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
@@ -33,7 +33,7 @@
 
   <rect x="43.2" y="92" width="305.3" height="64" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
   <text x="193.2" y="120.0" text-anchor="middle" class="box-title">五件套</text>
-  <text x="193.2" y="140.0" text-anchor="middle" class="note">模型参数 / 优化器 / 调度器 / RNG / 数据位置</text>
+  <text x="193.2" y="140.0" text-anchor="middle" class="note">参数 / 优化器 / 调度器 / RNG / 数据位置</text>
 
   <rect x="408.6" y="92" width="257.5" height="64" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
   <text x="553.6" y="120.0" text-anchor="middle" class="box-title">原子写</text>

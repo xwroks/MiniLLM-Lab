@@ -1,9 +1,9 @@
 <svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1000 360" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="训练内核：四个阶段、六个操作，边界都在圈上">
   <title>训练内核：四个阶段、六个操作，边界都在圈上</title>
   <style>
-    .h{font-size: 20px; font-weight: 700; fill: #1A1F2E}
-    .t{font-size: 14px; fill: #5A6172}
-    .s{font-size: 12px; fill: #4B5563}
+    .h{font-size: 22px; font-weight: 700; fill: #1A1F2E}
+    .t{font-size: 16px; fill: #5A6172}
+    .s{font-size: 14px; fill: #4B5563}
     .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
     
     

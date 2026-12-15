@@ -146,6 +146,9 @@ bash scripts/macos/check.sh
    关键帧是否误用了 `opacity` / `transform` 这类会干扰阅读的动画、
    是否存在除「连接线虚线流动」以外的无限循环动画、内部引用是否断链、
    是否用了旧配色，以及版面规则（字号 / 箭头长度 / 框尺寸 / 间距 / 压盖 / 越界））；
+   第 9 步的 `scripts\audit\check_diagram_fonts.py --check` 按
+   `scripts\audit\diagram_font_baseline.json` 逐图核对 172 张 SVG 图表的字号
+   均已基线 +2px、公式最低字号与图框指纹不变，并核对 Three.js 覆盖层字号；
 7. `uv run python docs\v2\sync_history.py --check` —— 只读校验 HISTORY 锚点
    是否与 `git tag`、`history_notes.yaml` 一致（不再在门禁里自动改写）；
 8. `uv run python scripts\generate_exercises.py` —— 从 lab 的 `TASK`/`EXPECT`
@@ -204,7 +207,7 @@ PyTorch（约 1.5GB 常驻）。24 个 worker 会把内存打满，表现为
 
 站点版本保存在 `docs/v2/VERSION`，格式 `X.Y.Z`；V2 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V2 文档/站点版本，当前 `2.0.24`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。
+- **教程版**：V2 文档/站点版本，当前 `2.0.25`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。
 - **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.130`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v2/VERSION`；两者独立演进。
 

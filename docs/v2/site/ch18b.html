@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -144,17 +144,17 @@ D ≈ 20N
   <title>固定算力 C ≈ 6ND：参数和 token 不能同时无限加</title>
   <line x1="90" y1="260" x2="840" y2="260" stroke="#94A3B8" stroke-width="2"/>
   <line x1="90" y1="260" x2="90" y2="40" stroke="#94A3B8" stroke-width="2"/>
-  <text x="840" y="286" text-anchor="end" font-size="12" fill="#5A6172">参数量 N →</text>
-  <text x="78" y="40" text-anchor="end" font-size="12" fill="#5A6172">token 数 D →</text>
+  <text x="840" y="286" text-anchor="end" font-size="14" fill="#5A6172">参数量 N →</text>
+<text x="92" y="40" text-anchor="end" font-size="14" fill="#5A6172">token 数 D →</text>
   <path d="M130,70 C220,150 300,205 420,230 C540,252 680,256 820,258" fill="none" stroke="#3B82F6" stroke-width="3"/>
-  <text x="300" y="130" font-size="12" fill="#1D4ED8">同一条 C ≈ 6ND 等算力线</text>
-  <text x="300" y="152" font-size="11" fill="#5A6172">参数多一点，token 就得少一点</text>
+  <text x="300" y="130" font-size="14" fill="#1D4ED8">同一条 C ≈ 6ND 等算力线</text>
+  <text x="300" y="152" font-size="13" fill="#5A6172">参数多一点，token 就得少一点</text>
   <line x1="120" y1="250" x2="620" y2="80" stroke="#EA580C" stroke-width="2" stroke-dasharray="6 5"/>
-  <text x="560" y="74" font-size="12" fill="#C2410C">D ≈ 20N（训练最优起点）</text>
+  <text x="560" y="74" font-size="14" fill="#C2410C">D ≈ 20N（训练最优起点）</text>
   <circle cx="470" cy="160" r="7" fill="#16A34A" stroke="#FFFFFF" stroke-width="2"/>
-  <text x="486" y="156" font-size="12" fill="#15803D">推荐配比附近</text>
-  <text x="486" y="176" font-size="11" fill="#5A6172">不是唯一答案，要在自己的数据上消融</text>
-  <text x="465" y="296" text-anchor="middle" font-size="11" fill="#B91C1C">只堆参数、不补 token，会“欠训练”；只堆 token、参数太小，容量又不够。</text>
+  <text x="486" y="156" font-size="14" fill="#15803D">推荐配比附近</text>
+  <text x="486" y="176" font-size="13" fill="#5A6172">不是唯一答案，要在自己的数据上消融</text>
+  <text x="465" y="296" text-anchor="middle" font-size="13" fill="#B91C1C">只堆参数、不补 token，会“欠训练”；只堆 token、参数太小，容量又不够。</text>
 </svg>
 <p class="figure-caption"><strong>图 23-1</strong> 固定算力下的参数—token 权衡：C ≈ 6ND 是一条等算力曲线，参数量增加时 token 数必须减少；D ≈ 20N 是训练算力最优的起点，不是推理成本最优。</p>
 </div>
@@ -168,29 +168,29 @@ D ≈ 20N
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三档训练算力对应的参数量与 token 数：1e18 约 0.91 亿参数、18 亿 token；1e20 约 9.1 亿参数、180 亿 token；1e22 约 91 亿参数、1820 亿 token；算力乘 100，参数和 token 各乘 10">
   <title>算力乘 100，参数和 token 各乘 10</title>
-  <text x="450" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">三档预算：算力 ×100 → 参数 ×10、token ×10</text>
-  <g font-size="12">
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">三档预算：算力 ×100 → 参数 ×10、token ×10</text>
+  <g font-size="14">
     <rect x="30" y="55" width="260" height="55" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
     <text x="160" y="78" text-anchor="middle" font-weight="700" fill="#1D4ED8">C = 1e18</text>
-    <text x="160" y="98" text-anchor="middle" font-size="11" fill="#5A6172">N ≈ 0.91 亿，D ≈ 18 亿</text>
+    <text x="160" y="98" text-anchor="middle" font-size="13" fill="#5A6172">N ≈ 0.91 亿，D ≈ 18 亿</text>
     <rect x="320" y="55" width="260" height="55" rx="8" fill="#ECFEFF" stroke="#0891B2"/>
     <text x="450" y="78" text-anchor="middle" font-weight="700" fill="#0E7490">C = 1e20</text>
-    <text x="450" y="98" text-anchor="middle" font-size="11" fill="#5A6172">N ≈ 9.1 亿，D ≈ 180 亿</text>
+    <text x="450" y="98" text-anchor="middle" font-size="13" fill="#5A6172">N ≈ 9.1 亿，D ≈ 180 亿</text>
     <rect x="610" y="55" width="260" height="55" rx="8" fill="#F0FDF4" stroke="#16A34A"/>
     <text x="740" y="78" text-anchor="middle" font-weight="700" fill="#15803D">C = 1e22</text>
-    <text x="740" y="98" text-anchor="middle" font-size="11" fill="#5A6172">N ≈ 91 亿，D ≈ 1820 亿</text>
+    <text x="740" y="98" text-anchor="middle" font-size="13" fill="#5A6172">N ≈ 91 亿，D ≈ 1820 亿</text>
   </g>
   <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow22b)">
     <defs><marker id="arrow22b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
     <line x1="290" y1="82" x2="316" y2="82"/>
     <line x1="580" y1="82" x2="606" y2="82"/>
   </g>
-  <text x="450" y="140" text-anchor="middle" font-size="12" fill="#B91C1C">算力 ×100，N 和 D 都只 ×10；平方根关系决定了“单堆一项”会很快失衡。</text>
-  <g font-size="11" fill="#5A6172">
+  <text x="450" y="140" text-anchor="middle" font-size="14" fill="#B91C1C">算力 ×100，N 和 D 都只 ×10；平方根关系决定了“单堆一项”会很快失衡。</text>
+  <g font-size="13" fill="#5A6172">
     <text x="450" y="174" text-anchor="middle">N ≈ sqrt(C / 120)，D ≈ 20N；系数 6 是前向+反向的粗略合并。</text>
     <text x="450" y="198" text-anchor="middle">这是数量级估算，不含 MoE、推理成本和数据质量差异。</text>
   </g>
-  <text x="450" y="232" text-anchor="middle" font-size="11" fill="#15803D">实际配比要在自己的数据、架构和硬件上做小规模消融，不要照搬 20 token/param。</text>
+  <text x="450" y="232" text-anchor="middle" font-size="13" fill="#15803D">实际配比要在自己的数据、架构和硬件上做小规模消融，不要照搬 20 token/param。</text>
 </svg>
 <p class="figure-caption"><strong>图 23-2</strong> 三档算力预算的数量级：C 从 1e18 到 1e22 放大一万倍，N 与 D 各放大一百倍；相邻两档算力差 100 倍时，N 与 D 各增 10 倍。</p>
 </div>

@@ -1,11 +1,11 @@
 <svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 560" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="推理服务准入：请求经校验进入 4 个槽位；槽位满时排队等待或立即 429；上下文预算由 prompt、历史和生成预留组成">
   <title>准入分叉与上下文预算</title>
   <style>
-    .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
-    .sub { font-size: 13px; fill: #5A6172; }
-    .card-title { font-size: 14px; font-weight: 700; fill: #1A1F2E; }
-    .body { font-size: 12.5px; fill: #4B5563; }
-    .note { font-size: 12px; fill: #5A6172; }
+    .h { font-size: 22px; font-weight: 700; fill: #1A1F2E; }
+    .sub { font-size: 15px; fill: #5A6172; }
+    .card-title { font-size: 16px; font-weight: 700; fill: #1A1F2E; }
+    .body { font-size: 14.5px; fill: #4B5563; }
+    .note { font-size: 14px; fill: #5A6172; }
     .flow { stroke-dasharray: 6 4; animation: flow 2.4s linear infinite; }
     @media (prefers-reduced-motion: reduce) { .flow { animation: none; stroke-dasharray: none; } .pulse { animation: none; } }
     @keyframes pulse { 50% { stroke: #4F46E5; } }

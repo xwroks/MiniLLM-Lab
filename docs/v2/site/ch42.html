@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -168,15 +168,15 @@
 <div class="figure">
 <svg style="max-width:1000px" viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="任务状态机：排队进入运行，运行可暂停到 pausing 再 paused，也可恢复、取消、失败或完成；非法转移必须被拒绝">
   <title>任务状态机：中间态不是多余</title>
-  <text x="500" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">状态机：只允许表里写过的转移</text>
-  <g font-size="11" text-anchor="middle">
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">状态机：只允许表里写过的转移</text>
+  <g font-size="13" text-anchor="middle">
     <rect x="30" y="105" width="120" height="52" rx="9" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
     <text x="90" y="136" font-weight="700" fill="#334155">queued</text>
     <rect x="210" y="105" width="120" height="52" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
     <text x="270" y="136" font-weight="700" fill="#1D4ED8">running</text>
     <rect x="390" y="55" width="130" height="52" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
     <text x="455" y="80" font-weight="700" fill="#C2410C">pausing</text>
-    <text x="455" y="96" font-size="9" fill="#5A6172">保存 checkpoint</text>
+    <text x="455" y="96" font-size="11" fill="#5A6172">保存 checkpoint</text>
     <rect x="580" y="55" width="120" height="52" rx="9" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
     <text x="640" y="86" font-weight="700" fill="#B45309">paused</text>
     <rect x="580" y="175" width="120" height="52" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
@@ -198,9 +198,9 @@
     <line x1="510" y1="201" x2="576" y2="201"/>
     <line x1="270" y1="120" x2="756" y2="120" stroke-dasharray="5 4"/>
   </g>
-  <text x="250" y="112" font-size="9" fill="#B91C1C">运行中也可失败</text>
-  <text x="500" y="250" text-anchor="middle" font-size="11" fill="#B91C1C">非法转移要抛错：queued 不能直接 pause，paused 不能直接 completed，completed 不能复活。</text>
-  <text x="500" y="274" text-anchor="middle" font-size="11" fill="#15803D">pausing 让“正在停”可观察；重启时才知道是“停了”还是“还在写盘”。</text>
+  <text x="250" y="112" font-size="11" fill="#B91C1C">运行中也可失败</text>
+  <text x="500" y="250" text-anchor="middle" font-size="13" fill="#B91C1C">非法转移要抛错：queued 不能直接 pause，paused 不能直接 completed，completed 不能复活。</text>
+  <text x="500" y="274" text-anchor="middle" font-size="13" fill="#15803D">pausing 让“正在停”可观察；重启时才知道是“停了”还是“还在写盘”。</text>
 </svg>
 <p class="figure-caption"><strong>图 47-2</strong> 任务状态机：queued → running → pausing → paused → running，另有 completed / failed / interrupted / canceled 终态；非法转移必须被拒绝，pausing 中间态用于可观察地保存 checkpoint。</p>
 </div>

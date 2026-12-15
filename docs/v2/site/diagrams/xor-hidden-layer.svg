@@ -1,9 +1,9 @@
 <svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="100%" role="img" aria-label="为什么异或需要隐藏层｜一条线分不开，两条线拼出区域" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
   <title>为什么异或需要隐藏层：单条直线分不开，两条直线拼出的区域可以</title>
   <style>
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
     
     @media (prefers-reduced-motion: reduce){

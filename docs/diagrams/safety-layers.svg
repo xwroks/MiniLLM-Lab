@@ -1,8 +1,8 @@
 <svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 830 280" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="安全三层防线：输入、执行、输出">
   <title>安全三层防线：输入、执行、输出</title>
   <style>
-    .label{font-size: 13px; fill: #1A1F2E; font-weight: 600}
-    .sub{font-size:12px; fill: #5A6172}
+    .label{font-size: 15px; fill: #1A1F2E; font-weight: 600}
+    .sub{font-size:14px; fill: #5A6172}
     .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
     
     @media (prefers-reduced-motion: reduce) { .flow{animation: none; stroke-dasharray: none} }
@@ -14,7 +14,7 @@
 </style>
   <rect width="830" height="280" fill="#FAF8F5" />
   <g transform="translate(-2,0)" data-center-fix="1">
-  <text x="415" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">安全三层防线：输入、执行、输出</text>
+  <text x="415" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">安全三层防线：输入、执行、输出</text>
   <rect x="32.9" y="95" width="112.7" height="75" rx="10" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" />
   <text x="94.9" y="122" text-anchor="middle" class="label">用户输入</text>
   <text x="94.9" y="150.8" text-anchor="middle" class="sub">问题 / 文档</text>

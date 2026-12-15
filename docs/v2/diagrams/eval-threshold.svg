@@ -3,9 +3,9 @@
   <style>
     .axis{stroke: #C9C3B8; stroke-width: 1}
     .grid{stroke: #E8E3DA; stroke-width: 1; stroke-dasharray: 3 4}
-    .tick{font-size:12px; fill: #5A6172}
-    .legend{font-size: 12px; fill: #1A1F2E}
-    .note{font-size: 12px; fill: #5A6172}
+    .tick{font-size:14px; fill: #5A6172}
+    .legend{font-size: 14px; fill: #1A1F2E}
+    .note{font-size: 14px; fill: #5A6172}
     
     
     
@@ -14,7 +14,7 @@
   </style>
   <rect width="820" height="310" fill="#FAF8F5"/>
   <g transform="translate(6,0)" data-center-fix="1">
-  <text x="410" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">同一个模型，阈值一挪，precision 和 recall 就互换</text>
+  <text x="410" y="24" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">同一个模型，阈值一挪，precision 和 recall 就互换</text>
 
   <line class="grid" x1="110" y1="60" x2="760" y2="60"/>
   <line class="grid" x1="110" y1="105" x2="760" y2="105"/>

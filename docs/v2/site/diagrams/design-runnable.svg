@@ -1,9 +1,9 @@
 <svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1000 250" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="最小可运行：三个件 + 一条退出码约定">
   <title>最小可运行：三个件 + 一条退出码约定</title>
   <style>
-    .h{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .t{font-size:14px;fill:#5A6172}
-    .s{font-size:12px;fill:#4B5563}
+    .h{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .t{font-size:16px;fill:#5A6172}
+    .s{font-size:14px;fill:#4B5563}
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite}
     @media (prefers-reduced-motion: reduce){.flow{animation:none;stroke-dasharray:none}}
     @keyframes flow{to{stroke-dashoffset:-24}}
@@ -21,7 +21,7 @@
   <rect x="223.5" y="89.7" width="180.3" height="84.6" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" />
   <text x="313.65" y="106.2" text-anchor="middle" class="t" font-weight="700">CLI</text>
   <text x="313.65" y="137.3" text-anchor="middle" class="s">子命令分发</text>
-  <text x="313.65" y="166.2" text-anchor="middle" class="s">doctor / prepare / train</text>
+  <text x="313.65" y="166.2" text-anchor="middle" class="s">doctor/prepare/train</text>
 
   <rect x="453.1" y="89.7" width="150" height="84.6" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" />
   <text x="528.1" y="106.2" text-anchor="middle" class="t" font-weight="700">配置</text>

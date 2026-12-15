@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -121,25 +121,25 @@
   <defs>
     <marker id="arrow20" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
   </defs>
-  <text x="40" y="40" font-size="12" fill="#5A6172">同一个 prompt 的两条回答，由人类标出更喜欢哪条</text>
+  <text x="40" y="40" font-size="14" fill="#5A6172">同一个 prompt 的两条回答，由人类标出更喜欢哪条</text>
   <rect x="390" y="56" width="260" height="68" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
-  <text x="520" y="87" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">问题：1 + 1 = ？</text>
-  <text x="520" y="108" text-anchor="middle" font-size="12" fill="#5A6172">同一个 prompt</text>
+  <text x="520" y="87" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">问题：1 + 1 = ？</text>
+  <text x="520" y="108" text-anchor="middle" font-size="14" fill="#5A6172">同一个 prompt</text>
   <line x1="520" y1="124" x2="520" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
   <line x1="330" y1="148" x2="710" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
   <line x1="330" y1="148" x2="330" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
   <line x1="710" y1="148" x2="710" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
   <rect x="180" y="208" width="300" height="132" rx="9" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
-  <text x="330" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="#15803D">Chosen（更受偏好）</text>
-  <text x="330" y="272" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">1+1=2。</text>
-  <text x="330" y="302" text-anchor="middle" font-size="12" fill="#5A6172">简洁、直接、正确</text>
+  <text x="330" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Chosen（更受偏好）</text>
+  <text x="330" y="272" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">1+1=2。</text>
+  <text x="330" y="302" text-anchor="middle" font-size="14" fill="#5A6172">简洁、直接、正确</text>
   <rect x="560" y="208" width="300" height="132" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
-  <text x="710" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">Rejected（不被偏好）</text>
-  <text x="710" y="266" text-anchor="middle" font-size="12" fill="#1A1F2E">1+1=2。这是一个基础的数学问题，</text>
-  <text x="710" y="284" text-anchor="middle" font-size="12" fill="#1A1F2E">在十进制下……</text>
-  <text x="710" y="308" text-anchor="middle" font-size="12" fill="#5A6172">啰嗦、绕弯子</text>
+  <text x="710" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">Rejected（不被偏好）</text>
+  <text x="710" y="266" text-anchor="middle" font-size="14" fill="#1A1F2E">1+1=2。这是一个基础的数学问题，</text>
+  <text x="710" y="284" text-anchor="middle" font-size="14" fill="#1A1F2E">在十进制下……</text>
+  <text x="710" y="308" text-anchor="middle" font-size="14" fill="#5A6172">啰嗦、绕弯子</text>
   <rect x="190" y="366" width="660" height="56" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
-  <text x="520" y="400" text-anchor="middle" font-size="14" font-weight="700" fill="#4338CA">DPO：提高 Chosen 概率 ↑，降低 Rejected 概率 ↓</text>
+  <text x="520" y="400" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">DPO：提高 Chosen 概率 ↑，降低 Rejected 概率 ↓</text>
 </svg>
           <p class="figure-caption"><strong>图 25-1</strong> DPO偏好对：同一个问题，人类更喜欢的回答（Chosen）和不喜欢的回答（Rejected），让模型学会偏好</p>
         </div>

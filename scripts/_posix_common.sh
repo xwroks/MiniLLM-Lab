@@ -408,9 +408,10 @@ posix_run_gate() {
     "$uv_bin" run python scripts/audit/check_names.py
     "$uv_bin" run python scripts/audit/check_figures.py
 
-    echo "[9/16] readability and visual coverage audits"
+    echo "[9/16] readability, diagram font and visual coverage audits"
     "$uv_bin" run python scripts/audit/check_readability.py --check
     "$uv_bin" run python scripts/audit/check_visual_coverage.py --check
+    "$uv_bin" run python scripts/audit/check_diagram_fonts.py --check
 
     echo "[10/16] formula, learning-card and terminology audits"
     "$uv_bin" run python scripts/audit/check_formula_scaffolding.py

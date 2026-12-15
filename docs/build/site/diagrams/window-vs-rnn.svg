@@ -2,11 +2,11 @@
   <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
   <title>定长窗口、RNN 与注意力｜三条路解决「用变长历史」的不同代价</title>
   <style>
-    .title{font-size:20px;font-weight:700;fill:#1A1F2E}
-    .label{font-size:13px;fill:#5A6172}
-    .note{font-size:12px;fill:#4B5563}
-    .box-title{font-size:14px;font-weight:600;fill:#1A1F2E}
-    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:12px;fill:#1A1F2E}
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
     
     

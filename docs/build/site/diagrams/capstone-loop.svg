@@ -2,14 +2,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1000 320" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="Capstone：领域助手的最小闭环；执行链从用户问题到输出，评估与记录从输出接收 trace，并把结果反馈到下一轮">
   <title>Capstone：领域助手的最小闭环</title>
   <style>
-    .label{font-size: 14px; fill: #1A1F2E; font-weight: 600}
-    .sub{font-size: 12px; fill: #5A6172}
+    .label{font-size: 16px; fill: #1A1F2E; font-weight: 600}
+    .sub{font-size: 14px; fill: #5A6172}
     .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
     @media (prefers-reduced-motion: reduce) { .flow{animation: none; stroke-dasharray: none} }
     @keyframes flow{to{stroke-dashoffset:-24;}}
   </style>
   <rect width="1000" height="320" fill="#FAF8F5" />
-  <text x="500" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">Capstone：领域助手的最小闭环</text>
+  <text x="500" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">Capstone：领域助手的最小闭环</text>
 
   <!-- 执行链：等距排布，最后一条箭头精确落在输出框左边 -->
   <rect x="35" y="80" width="130" height="65" rx="9" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" />

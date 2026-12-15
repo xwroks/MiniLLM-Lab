@@ -28,7 +28,8 @@ def test_v2_diagrams_follow_shared_sources_except_learning_map():
             assert "49 章学习路线" in text
             for label in (
                 "语言模型演进 · 12–16",
-                "Transformer 与分词 · 17–20",
+                "Transformer 与分词",
+                "注意力 / 多头 / 分词 · 17–20",
                 "训练与推理 · 21–28",
                 "全景与前沿 · 29–30",
                 "评估与扩展 · 31–35",

@@ -3,10 +3,10 @@
   <!-- 静态图：连接方向由箭头表达，状态由颜色与标注表达；不做循环动效 -->
   <title>发布门禁：三层测试到退出码｜退出码才是结论；手工步骤就是漂移</title>
   <style>
-    .title{font-size:20px;font-weight:700;fill:#111827}
-    .label{font-size:13px;fill:#4b5563}
-    .note{font-size:12px;fill:#374151}
-    .box-title{font-size:14px;font-weight:600;fill:#111827}
+    .title{font-size:22px;font-weight:700;fill:#111827}
+    .label{font-size:15px;fill:#4b5563}
+    .note{font-size:14px;fill:#374151}
+    .box-title{font-size:16px;font-weight:600;fill:#111827}
     
     
     .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}

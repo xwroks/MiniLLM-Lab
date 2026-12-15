@@ -1,8 +1,8 @@
 <svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 820 440" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="梯度下降：沿着最陡下坡方向，一小步一小步走">
   <title>梯度下降：沿着最陡下坡方向，一小步一小步走</title>
   <style>
-    .label{font-size: 13px; fill: #5A6172}
-    .note{font-size: 12px; fill: #4B5563}
+    .label{font-size: 15px; fill: #5A6172}
+    .note{font-size: 14px; fill: #4B5563}
     .trail{stroke-dasharray: 5 5}
     
     
@@ -13,7 +13,7 @@
 
   <rect width="820" height="440" fill="#FAF8F5"/>
   <g transform="translate(-8,0)" data-center-fix="1">
-  <text x="410" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">梯度下降：沿着最陡下坡方向，一小步一小步走</text>
+  <text x="410" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">梯度下降：沿着最陡下坡方向，一小步一小步走</text>
   <text x="410" y="56" text-anchor="middle" class="label">L(w) = (w - 3)²，谷底在 w = 3</text>
 
   <!-- axes -->
@@ -55,7 +55,7 @@
 
   <rect x="470" y="83.43" width="250" height="87.14" rx="10" fill="#ffffff" stroke="#E2DED7"/>
   <text x="488" y="99.1" class="label">更新公式：</text>
-  <text x="488" y="131.3" font-size="14" font-weight="700" fill="#4338ca">w ← w − lr × dL/dw</text>
+  <text x="488" y="131.3" font-size="16" font-weight="700" fill="#4338ca">w ← w − lr × dL/dw</text>
   <text x="488" y="162.4" class="note">lr 太大：跨过谷底；lr 太小：走不动</text>
 
   </g>

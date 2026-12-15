@@ -27,7 +27,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.24 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.25 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -154,17 +154,17 @@
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三层测试金字塔：单元测试抓函数边界，契约测试抓对外接口，端到端测试抓装起来还能跑；越往上数量越少、定位越粗">
   <title>三层测试：各抓一类问题，不是越多越好</title>
-  <text x="280" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1F2E">测试金字塔：越往上，越接近真实，也越难定位</text>
+  <text x="280" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">测试金字塔：越往上，越接近真实，也越难定位</text>
   <polygon points="280,50 390,130 170,130" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
-  <text x="280" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#B91C1C">端到端</text>
-  <text x="280" y="112" text-anchor="middle" font-size="10" fill="#5A6172">装起来还能跑</text>
+  <text x="280" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#B91C1C">端到端</text>
+  <text x="280" y="112" text-anchor="middle" font-size="12" fill="#5A6172">装起来还能跑</text>
   <polygon points="170,135 390,135 450,215 110,215" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
-  <text x="280" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">契约</text>
-  <text x="280" y="190" text-anchor="middle" font-size="10" fill="#5A6172">对外接口不变</text>
+  <text x="280" y="170" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">契约</text>
+  <text x="280" y="190" text-anchor="middle" font-size="12" fill="#5A6172">对外接口不变</text>
   <polygon points="110,220 450,220 520,285 40,285" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
-  <text x="280" y="250" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">单元</text>
-  <text x="280" y="270" text-anchor="middle" font-size="10" fill="#5A6172">函数在边界下的行为</text>
-  <g font-size="11" fill="#5A6172">
+  <text x="280" y="250" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">单元</text>
+  <text x="280" y="270" text-anchor="middle" font-size="12" fill="#5A6172">函数在边界下的行为</text>
+  <g font-size="13" fill="#5A6172">
     <text x="560" y="82">抓什么：子进程 / 真实请求</text>
     <text x="560" y="104">失败：环境、装配、跨层</text>
     <text x="560" y="160">抓什么：CLI 0/1/2、API 422</text>
@@ -172,7 +172,7 @@
     <text x="560" y="240">抓什么：截断、严格比较、边界</text>
     <text x="560" y="262">失败：定位到具体函数</text>
   </g>
-  <text x="450" y="296" text-anchor="middle" font-size="10" fill="#B91C1C">只写单元：接口坏了没人知道；只写端到端：失败时定位不到函数。</text>
+  <text x="450" y="296" text-anchor="middle" font-size="12" fill="#B91C1C">只写单元：接口坏了没人知道；只写端到端：失败时定位不到函数。</text>
 </svg>
 <p class="figure-caption"><strong>图 48-2</strong> 三层测试金字塔：单元测试抓函数边界，契约测试抓对外接口，端到端测试抓“装起来还能跑”；越往上越接近真实，也越难定位。</p>
 </div>

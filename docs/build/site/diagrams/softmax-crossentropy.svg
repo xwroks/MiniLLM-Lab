@@ -2,8 +2,8 @@
   <title>分数 → 概率 → 交叉熵</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <rect width="1000" height="580" fill="#FAF8F5"/>
-  <text x="500.0" y="36.0" text-anchor="middle" font-size="20" fill="#1A1F2E" font-weight="700">分数 → 概率 → 交叉熵</text>
-  <text x="500.0" y="60.0" text-anchor="middle" font-size="12" fill="#5A6172">同一组 logits [2, 1, 0.1, -1]：softmax 把分数压成和为 1 的概率；正确类「苹果」拿到 0.638</text>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="22" fill="#1A1F2E" font-weight="700">分数 → 概率 → 交叉熵</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="14" fill="#5A6172">同一组 logits [2, 1, 0.1, -1]：softmax 把分数压成和为 1 的概率；正确类「苹果」拿到 0.638</text>
   <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
   <line x1="100.0" y1="374.3" x2="900.0" y2="374.3" stroke="#E2DED7" stroke-width="0.75"/>
   <line x1="100.0" y1="268.6" x2="900.0" y2="268.6" stroke="#E2DED7" stroke-width="0.75"/>
@@ -11,30 +11,30 @@
   <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
   <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
   <line x1="94.0" y1="480.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
-  <text x="91.0" y="484.0" text-anchor="end" font-size="12" fill="#5A6172">0</text>
+  <text x="91.0" y="484.0" text-anchor="end" font-size="14" fill="#5A6172">0</text>
   <line x1="94.0" y1="374.3" x2="100.0" y2="374.3" stroke="#5A6172" stroke-width="1.25"/>
-  <text x="91.0" y="378.3" text-anchor="end" font-size="12" fill="#5A6172">0.2</text>
+  <text x="91.0" y="378.3" text-anchor="end" font-size="14" fill="#5A6172">0.2</text>
   <line x1="94.0" y1="268.6" x2="100.0" y2="268.6" stroke="#5A6172" stroke-width="1.25"/>
-  <text x="91.0" y="272.6" text-anchor="end" font-size="12" fill="#5A6172">0.4</text>
+  <text x="91.0" y="272.6" text-anchor="end" font-size="14" fill="#5A6172">0.4</text>
   <line x1="94.0" y1="162.9" x2="100.0" y2="162.9" stroke="#5A6172" stroke-width="1.25"/>
-  <text x="91.0" y="166.9" text-anchor="end" font-size="12" fill="#5A6172">0.6</text>
-  <text x="500.0" y="536.0" text-anchor="middle" font-size="12" fill="#5A6172" font-weight="600">词表序号（0=苹果）</text>
-  <text transform="rotate(-90 55 295)" x="55" y="295" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1F2E">softmax 概率</text>
+  <text x="91.0" y="166.9" text-anchor="end" font-size="14" fill="#5A6172">0.6</text>
+  <text x="500.0" y="536.0" text-anchor="middle" font-size="14" fill="#5A6172" font-weight="600">词表序号（0=苹果）</text>
+  <text transform="rotate(-90 55 295)" x="55" y="295" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">softmax 概率</text>
   <rect x="140.0" y="142.7" width="120.0" height="337.3" rx="0" fill="#4F46E5"/>
-  <text x="200.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">苹果</text>
-  <text x="200.0" y="134.7" text-anchor="middle" font-size="12" fill="#1A1F2E">0.638</text>
+  <text x="200.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">苹果</text>
+  <text x="200.0" y="134.7" text-anchor="middle" font-size="14" fill="#1A1F2E">0.638</text>
   <rect x="340.0" y="355.9" width="120.0" height="124.1" rx="0" fill="#4F46E5"/>
-  <text x="400.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">香蕉</text>
-  <text x="400.0" y="347.9" text-anchor="middle" font-size="12" fill="#1A1F2E">0.235</text>
+  <text x="400.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">香蕉</text>
+  <text x="400.0" y="347.9" text-anchor="middle" font-size="14" fill="#1A1F2E">0.235</text>
   <rect x="540.0" y="429.6" width="120.0" height="50.4" rx="0" fill="#4F46E5"/>
-  <text x="600.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">西瓜</text>
-  <text x="600.0" y="421.6" text-anchor="middle" font-size="12" fill="#1A1F2E">0.095</text>
+  <text x="600.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">西瓜</text>
+  <text x="600.0" y="421.6" text-anchor="middle" font-size="14" fill="#1A1F2E">0.095</text>
   <rect x="740.0" y="463.2" width="120.0" height="16.8" rx="0" fill="#4F46E5"/>
-  <text x="800.0" y="500.0" text-anchor="middle" font-size="12" fill="#5A6172">石头</text>
-  <text x="800.0" y="455.2" text-anchor="middle" font-size="12" fill="#1A1F2E">0.032</text>
-  <text x="200.0" y="108.7" text-anchor="middle" font-size="12" fill="#15803D">正确类：p=0.638，loss=-ln p=0.449</text>
-  <text x="800.0" y="427.2" text-anchor="middle" font-size="12" fill="#B91C1C">最不可能：0.032</text>
+  <text x="800.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">石头</text>
+  <text x="800.0" y="455.2" text-anchor="middle" font-size="14" fill="#1A1F2E">0.032</text>
+  <text x="200.0" y="108.7" text-anchor="middle" font-size="14" fill="#15803D">正确类：p=0.638，loss=-ln p=0.449</text>
+  <text x="800.0" y="427.2" text-anchor="middle" font-size="14" fill="#B91C1C">最不可能：0.032</text>
   <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
-  <text x="130.0" y="520.0" text-anchor="start" font-size="12" fill="#1A1F2E">softmax 概率</text>
-  <text x="100.0" y="560.0" text-anchor="start" font-size="12" fill="#5A6172">数据来自 labs/18_softmax.py 的 chart_data()：同一组 logits 的真实 softmax 输出。</text>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="14" fill="#1A1F2E">softmax 概率</text>
+  <text x="100.0" y="560.0" text-anchor="start" font-size="14" fill="#5A6172">数据来自 labs/18_softmax.py 的 chart_data()：同一组 logits 的真实 softmax 输出。</text>
 </svg>

@@ -1,13 +1,13 @@
 <svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 520" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="发布门禁十六步与五处代码版本位：任一步非零即停止；全部通过后由 bump_code_version.py 扇出到 pyproject.toml、llm_lab 版本、两个 console 文件和 uv.lock；docs/v2/VERSION 独立">
   <title>发布门禁：十六步与五处代码版本位</title>
   <style>
-    .h { font-size: 20px; font-weight: 700; fill: #1A1F2E; }
-    .sub { font-size: 13px; fill: #5A6172; }
-    .step-num { font-size: 12px; font-weight: 700; fill: #4338CA; }
-    .step-label { font-size: 12px; fill: #1A1F2E; }
-    .card-title { font-size: 13px; font-weight: 700; fill: #1A1F2E; }
-    .body { font-size: 12px; fill: #4B5563; }
-    .note { font-size: 12px; fill: #5A6172; }
+    .h { font-size: 22px; font-weight: 700; fill: #1A1F2E; }
+    .sub { font-size: 15px; fill: #5A6172; }
+    .step-num { font-size: 14px; font-weight: 700; fill: #4338CA; }
+    .step-label { font-size: 14px; fill: #1A1F2E; }
+    .card-title { font-size: 15px; font-weight: 700; fill: #1A1F2E; }
+    .body { font-size: 14px; fill: #4B5563; }
+    .note { font-size: 14px; fill: #5A6172; }
     .flow { stroke-dasharray: 6 4; animation: flow 2.4s linear infinite; }
     @media (prefers-reduced-motion: reduce) { .flow { animation: none; stroke-dasharray: none; } .pulse { animation: none; } }
     @keyframes pulse { 50% { stroke: #4F46E5; } }
