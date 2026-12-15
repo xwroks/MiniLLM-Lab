@@ -175,6 +175,20 @@ body {
 .tut-hero { padding: 16px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
 .tut-hero h1 { font-family: var(--font-serif); font-size: 38px; line-height: 1.25; margin: 0 0 12px; }
 .tut-hero p { color: var(--text-secondary); margin: 0; max-width: 720px; }
+/* 目标-练习矩阵：章节列随最长章节名自适应，不在章节名中间折行 */
+.matrix-table { table-layout: auto; }
+.matrix-table th:first-child,
+.matrix-table td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .matrix-table th:first-child,
+  .matrix-table td:first-child {
+    white-space: normal;
+    min-width: 8.6em;
+  }
+}
 .tut-note-banner .tut-license-meta { color: var(--text-muted); }
 .tut-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .tut-path-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -387,4 +401,3 @@ body {
     box-shadow: none;
   }
 }
-

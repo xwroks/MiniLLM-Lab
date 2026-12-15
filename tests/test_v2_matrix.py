@@ -40,6 +40,7 @@ def test_v2_matrix_maps_objectives_and_exercises():
 
     assert "目标-练习矩阵" in html
     assert f"{len(chapters)} 章" in html
+    assert '<table class="matrix-table">' in html
     objective_total = sum(len(chapter.get("objectives") or []) for chapter in chapters)
     assert html.count("<tr>") == objective_total + 1
     assert "按章节顺序把第 i 条目标与第 i 道练习配对" not in html
@@ -56,6 +57,13 @@ def test_v2_matrix_maps_objectives_and_exercises():
         for refs in mapping:
             for number in refs:
                 assert f"练习 {number}</a>" in html, f"{chapter['id']} 的练习 {number} 没有进入矩阵"
+
+
+def test_matrix_chapter_column_uses_adaptive_width():
+    css = (ROOT / "docs" / "v2" / "tutorial.css").read_text(encoding="utf-8")
+    assert ".matrix-table th:first-child" in css
+    assert ".matrix-table td:first-child" in css
+    assert "white-space: nowrap" in css
 
 
 # (chapter, objective index, exercise number, keyword) —— 0-based objective index。

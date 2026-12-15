@@ -141,7 +141,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.25 / 代码版 1.26.130）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.26 / 代码版 1.26.130）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。

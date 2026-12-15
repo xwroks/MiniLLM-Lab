@@ -583,7 +583,7 @@ def matrix_page(chapters: list[dict]) -> str:
         f"<p>按每章 front matter 的人工审定映射展示；共 {len(chapters)} 章、"
         f"{objective_total} 条目标、{exercise_total} 道练习。最后一道练习通常是可运行任务。</p>"
         "</div>"
-        '<div class="table-wrap"><table><thead><tr><th>章节</th><th>学习目标</th><th>对应练习</th></tr></thead><tbody>'
+        '<div class="table-wrap"><table class="matrix-table"><thead><tr><th>章节</th><th>学习目标</th><th>对应练习</th></tr></thead><tbody>'
         + "".join(rows)
         + "</tbody></table></div>"
         '<p class="tut-note">映射引用的是人工审定关系，不替代正文审阅；语义覆盖仍由章节审读与 pytest 质量门槛共同检查。</p>'
