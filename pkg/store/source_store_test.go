@@ -99,7 +99,7 @@ func TestDataSourceCRUDAndHealthSettings(t *testing.T) {
 	custom := DataSource{
 		ID: "qa-source-1", Category: "search", Name: "验收测试源", Provider: "qa",
 		Endpoint: "https://example.com", ProbePath: "/health", Status: "active",
-		Priority: 99, Weight: 1, QuotaDaily: 10, QuotaNote: "测试用",
+		Priority: 99,
 	}
 	if err := db.CreateDataSource(custom); err != nil {
 		t.Fatal(err)

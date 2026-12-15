@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -12,14 +11,6 @@ import (
 	"aiguling/pkg/risk"
 	"aiguling/pkg/sector"
 )
-
-func (a *app) handleAdminOpsDashboard(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	now := time.Now()
-	writeJSON(w, a.db.AdminOpsDashboard(now.Format("2006-01-02"), now))
-}
 
 func (a *app) handleAdminOpsOverview(w http.ResponseWriter, r *http.Request) {
 	if !a.requireAdmin(w) {
@@ -46,13 +37,14 @@ func (a *app) handleAdminOpsOverview(w http.ResponseWriter, r *http.Request) {
 }
 
 // marketFlowBrief 提炼全市场分档资金流摘要：优先用缓存快照逐票汇总，
-// 逐票不可用时退回沪深大盘指数口径（带 4s 超时）；两者都不可用返回 nil，运营概览照常返回。
+// 逐票不可用时退回沪深大盘指数口径或新浪逐票四档汇总（带 8s 超时）；都不可用返回 nil，运营概览照常返回。
 func (a *app) marketFlowBrief() map[string]any {
 	if a.market == nil {
 		return nil
 	}
 	snap := a.market.CachedSnapshot()
 	var flow *marketboard.FundFlow
+	var sinaFlows map[string]*marketboard.FundFlow
 	coverage, universe := 0, 0
 	source, asOf := "", ""
 	if snap != nil {
@@ -63,18 +55,42 @@ func (a *app) marketFlowBrief() map[string]any {
 			flow, coverage = &f, snap.FlowCoverage
 		}
 	}
-	if flow == nil {
-		// 逐票资金流不可用时退回沪深大盘指数口径，并限制等待时间，避免拖慢运营概览。
-		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-		amount := 0.0
-		if snap != nil {
+	trySina := func(ctx context.Context) {
+		if sf, flows := a.market.SinaMarketFlow(ctx, snap.Stocks); sf != nil {
+			flow, sinaFlows = sf, flows
+			source = "sina-flow"
+			asOf = time.Now().Format("2006-01-02 15:04:05")
+			coverage = sf.Coverage
+			universe = len(snap.Stocks)
+		}
+	}
+	if flow == nil && snap != nil {
+		// 逐票资金流不可用时，优先尝试新浪逐票四档（快照已回退新浪时跳过必败的东财接口），
+		// 否则先试东财指数口径；两者都不可用返回 nil，运营概览照常返回。
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		if snap.Source != marketboard.SourceID {
+			trySina(ctx)
+		}
+		if flow == nil {
 			// 指数口径只覆盖沪深两市，占比基数也只取沪深成交额，避免混入北交所导致占比偏低。
-			amount = hsTurnover(snap.Stocks)
+			amount := hsTurnover(snap.Stocks)
 			if amount <= 0 {
 				amount = snap.Liquidity.Amount
 			}
+			if mf := a.market.MarketFlow(ctx, amount); mf != nil {
+				flow = mf
+				source = "eastmoney-fflow"
+				asOf = time.Now().Format("2006-01-02 15:04:05")
+			} else if snap.Source == marketboard.SourceID {
+				trySina(ctx)
+			}
 		}
-		flow = a.market.MarketFlow(ctx, amount)
+		cancel()
+	}
+	if flow == nil && snap == nil {
+		// 无缓存快照时仍尝试东财指数口径，保留原有兜底行为。
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		flow = a.market.MarketFlow(ctx, 0)
 		cancel()
 		if flow == nil {
 			return nil
@@ -82,12 +98,27 @@ func (a *app) marketFlowBrief() map[string]any {
 		source = "eastmoney-fflow"
 		asOf = time.Now().Format("2006-01-02 15:04:05")
 	}
+	if flow == nil {
+		return nil
+	}
 	f := flow
 	rows := make([]*marketboard.Stock, 0, 16)
 	if snap != nil {
-		for i := range snap.Stocks {
-			if snap.Stocks[i].Flow != nil {
-				rows = append(rows, &snap.Stocks[i])
+		if len(sinaFlows) > 0 {
+			for i := range snap.Stocks {
+				sf := sinaFlows[strings.ToLower(snap.Stocks[i].Code)]
+				if sf == nil {
+					continue
+				}
+				st := snap.Stocks[i]
+				st.Flow = sf
+				rows = append(rows, &st)
+			}
+		} else {
+			for i := range snap.Stocks {
+				if snap.Stocks[i].Flow != nil {
+					rows = append(rows, &snap.Stocks[i])
+				}
 			}
 		}
 	}
@@ -153,7 +184,9 @@ func (a *app) handleAdminOpsRisk(w http.ResponseWriter, r *http.Request) {
 	if !a.requireAdmin(w) {
 		return
 	}
-	l := risk.DefaultPortfolioLimits()
+	// 与下单网关共用当前生效配置（含参数版本覆盖后的 AI 段），避免面板口径落后于实际执行。
+	l := risk.PortfolioLimitsFromConfig(a.config())
+	warnPct := effectiveDrawdownWarnPct(l)
 	stopOf := func(code string) float64 {
 		if a.riskUnit == nil {
 			return 0
@@ -161,17 +194,17 @@ func (a *app) handleAdminOpsRisk(w http.ResponseWriter, r *http.Request) {
 		return a.riskUnit.Get(code)
 	}
 	type row struct {
-		UserID     int64   `json:"user_id"`
-		Username   string  `json:"username"`
-		Nickname   string  `json:"nickname"`
-		Equity     float64 `json:"equity"`
-		Peak       float64 `json:"peak_equity"`
-		Drawdown   float64 `json:"drawdown_pct"`
-		HeatR      float64 `json:"heat_r"`
-		Positions  int     `json:"positions"`
-		TopSector  string  `json:"top_sector"`
-		TopWeight  float64 `json:"top_sector_weight"`
-		Status     string  `json:"status"`
+		UserID    int64   `json:"user_id"`
+		Username  string  `json:"username"`
+		Nickname  string  `json:"nickname"`
+		Equity    float64 `json:"equity"`
+		Peak      float64 `json:"peak_equity"`
+		Drawdown  float64 `json:"drawdown_pct"`
+		HeatR     float64 `json:"heat_r"`
+		Positions int     `json:"positions"`
+		TopSector string  `json:"top_sector"`
+		TopWeight float64 `json:"top_sector_weight"`
+		Status    string  `json:"status"`
 	}
 	users := a.db.ListUsers()
 	rows := make([]row, 0, len(users))
@@ -216,7 +249,7 @@ func (a *app) handleAdminOpsRisk(w http.ResponseWriter, r *http.Request) {
 		if dd >= l.DrawdownStopPct {
 			status = "stop"
 			ddStop++
-		} else if dd >= l.DrawdownWarnPct {
+		} else if warnPct > 0 && dd >= warnPct {
 			status = "warn"
 			ddWarn++
 		}
@@ -240,14 +273,27 @@ func (a *app) handleAdminOpsRisk(w http.ResponseWriter, r *http.Request) {
 		avgHeat = sumHeat / float64(len(rows))
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].HeatR > rows[j].HeatR })
+	totalAccounts := len(rows)
 	if len(rows) > 50 {
 		rows = rows[:50]
 	}
 	writeJSON(w, map[string]any{
-		"ok": true, "accounts": len(rows), "avg_heat_r": avgHeat, "max_heat_r": maxHeat,
+		"ok": true, "accounts": totalAccounts, "rows_shown": len(rows), "avg_heat_r": avgHeat, "max_heat_r": maxHeat,
 		"warn_users": ddWarn, "stop_users": ddStop, "limits": l,
-		"risk_units": a.riskUnitSize(), "rows": rows,
+		"warn_threshold_pct": warnPct, "risk_units": a.riskUnitSize(), "rows": rows,
 	})
+}
+
+// effectiveDrawdownWarnPct 返回面板用于“预警”标记的实际回撤阈值：
+// 若显式预警线开启则用它，否则用连续缩量起点；两者都关闭则返回 0。
+func effectiveDrawdownWarnPct(l risk.PortfolioLimits) float64 {
+	if l.DrawdownWarnPct > 0 {
+		return l.DrawdownWarnPct
+	}
+	if l.DrawdownScaleStartPct > 0 {
+		return l.DrawdownScaleStartPct
+	}
+	return 0
 }
 
 func (a *app) riskUnitSize() int {
@@ -255,44 +301,4 @@ func (a *app) riskUnitSize() int {
 		return 0
 	}
 	return a.riskUnit.Size()
-}
-
-func (a *app) handleAdminOpsMarket(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	writeJSON(w, a.db.AdminOpsMarket())
-}
-
-func (a *app) handleAdminOpsTrading(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	now := time.Now()
-	writeJSON(w, a.db.AdminOpsTrading(now.Format("2006-01-02"), now))
-}
-
-func (a *app) handleAdminOpsAI(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	writeJSON(w, a.db.AdminOpsAI(time.Now().Format("2006-01-02")))
-}
-
-func (a *app) handleAdminOpsRankings(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	writeJSON(w, a.db.AdminOpsRankings())
-}
-
-func (a *app) handleAdminOpsAudit(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	action := strings.TrimSpace(r.URL.Query().Get("action"))
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	pageSize, _ := strconv.Atoi(r.URL.Query().Get("page_size"))
-	writeJSON(w, a.db.AdminOpsAudit(q, action, page, pageSize))
 }

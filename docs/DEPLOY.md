@@ -1,4 +1,6 @@
 # AI股灵 v4.5.0 部署说明（Windows · 无 Docker）
+> 版本提示（v7.13.0）：管理端已收敛为 9 个一级模块 / 27 个页签，详见 [v7.13.0 管理端重构报告](V7.13.0_ADMIN_REFACTOR_REPORT.md)。
+
 
 ## 1. 环境要求
 
@@ -59,7 +61,9 @@ $env:AIGULING_ADMIN_PORT="9001"    # 管理端
 .\bin\web2_v4.5.0.exe
 ```
 
-两个端口必须不同。默认仅监听 `127.0.0.1`，不对外网开放；如需局域网访问，显式设置 `$env:AIGULING_BIND="0.0.0.0"`（管理端也可单独设置 `AIGULING_ADMIN_BIND`），并自行配置防火墙与 HTTPS 反向代理。若管理端通过反向代理映射到其他公开地址，可设置 `AIGULING_ADMIN_PUBLIC_URL`，玩家端口跳转时使用该地址。
+两个端口必须不同。默认仅监听 `127.0.0.1`，不对外网开放；如需局域网访问，显式设置 `$env:AIGULING_BIND="0.0.0.0"`（管理端也可单独设置 `AIGULING_ADMIN_BIND`），并自行配置防火墙与 HTTPS 反向代理。若管理端通过反向代理映射到其他公开地址，可设置 `AIGULING_ADMIN_PUBLIC_URL`，玩家端口跳转与管理端同源校验都会使用该地址。
+
+管理端写请求会校验浏览器来源（`Origin`/`Referer`/`Sec-Fetch-Site`），反向代理应保留 `Host` 与 `X-Forwarded-Proto`，或配置 `AIGULING_ADMIN_PUBLIC_URL`。审计与登录记录的客户端 IP 默认取 TCP 对端地址；只有来源在 `AIGULING_TRUSTED_PROXIES`（IP 或 CIDR，逗号分隔）中时才会解析 `X-Forwarded-For`。
 
 需要由程序直接提供 HTTPS 时，设置证书与私钥路径后启动：
 
@@ -69,7 +73,7 @@ $env:AIGULING_TLS_KEY="D:\certs\aiguling.key"
 scripts\start.bat
 ```
 
-未配置 TLS 且监听非回环地址时，启动日志会打印明文传输警告。玩家与管理员令牌均保存在 HttpOnly + SameSite=Strict Cookie 中，页面脚本不可读取；改密、禁用、重置会立即吊销旧令牌。同一账号登录失败 5 次后锁定 15 分钟，不区分来源 IP；成功登录后失败计数清零。
+未配置 TLS 且监听非回环地址时，启动日志会打印明文传输警告。玩家与管理员令牌均保存在 HttpOnly + SameSite=Strict Cookie 中，页面脚本不可读取；改密、禁用、重置会立即吊销旧令牌。同一账号登录失败 5 次后锁定 15 分钟，不区分来源 IP；管理员登录另有 IP 维度限流，限流期间持有正确凭据仍可登录，成功登录后失败计数清零。
 
 首次启动自动生成随机管理员口令并写入 `data\INITIAL_ADMIN_PASSWORD.txt`（0600）；也可用 `$env:AIGULING_ADMIN_PASSWORD` 指定初始口令。登录后请立即在管理端修改密码。
 
@@ -107,6 +111,8 @@ go build -ldflags "-s -w" -o bin\web2_v4.5.0.exe .\cmd\web
 - 管理员初始口令：`secrets/INITIAL_ADMIN_PASSWORD.txt`
 - 运行日志：`logs/web_<版本>.err.log`
 - 备份：`backups/`（管理端生成的 zip）、`backups/manual/`（升级前手工备份）、`backups/legacy/`（历史库）
+
+自动备份默认每天 02:00 生成到 `backups/aiguling-auto-backup-*.zip` 并保留最近 14 份；可用 `AIGULING_AUTO_BACKUP=0` 关闭，用 `AIGULING_BACKUP_HOUR`（0-23）与 `AIGULING_BACKUP_KEEP`（1-365）调整。
 
 从 v2 升级：首次启动自动把旧表重命名为 `*_v2` 并迁移到多租户 schema，旧数据归管理员（user_id=1），迁移后原表删除；升级前请先备份 `data`。
 

@@ -1,0 +1,628 @@
+#!/usr/bin/env node
+/**
+ * AI股灵玩家端 CDP 冒烟脚本（无 npm 依赖，使用系统已有 chrome-headless-shell + Node 内置 WebSocket/fetch）。
+ *
+ * 默认只验证登录页：页面加载、外部 CSS/JS 资产 200、无内联 style/script、无控制台错误。
+ *
+ * 用法：
+ *   node scripts/e2e_player_smoke.mjs [--url http://127.0.0.1:8800/]
+ *                                     [--admin-url http://127.0.0.1:8900]
+ *                                     [--full]
+ *
+ * --full 会通过注册表单创建随机测试账号，再清 Cookie 验证登录表单；仅可用于临时隔离实例，
+ * 不要对生产数据库使用。如需指定 Chrome，可设置环境变量 CHROME_PATH。
+ */
+
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function parseArgs(argv) {
+  const out = {
+    url: process.env.PLAYER_URL || 'http://127.0.0.1:8800/',
+    adminUrl: process.env.PLAYER_ADMIN_URL || '',
+    full: false,
+    timeoutMs: Number(process.env.SMOKE_TIMEOUT_MS || 45000),
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--url') out.url = argv[++i] || out.url;
+    else if (a === '--admin-url') out.adminUrl = argv[++i] || '';
+    else if (a === '--full') out.full = true;
+    else if (a === '--timeout') out.timeoutMs = Number(argv[++i] || out.timeoutMs);
+    else if (a === '--help' || a === '-h') {
+      console.log('用法: node scripts/e2e_player_smoke.mjs [--url URL] [--admin-url URL] [--full] [--timeout MS]');
+      process.exit(0);
+    } else {
+      throw new Error('未知参数: ' + a);
+    }
+  }
+  try {
+    const u = new URL(out.url);
+    if (!/^https?:$/.test(u.protocol)) throw new Error('仅支持 http/https');
+  } catch (e) {
+    throw new Error('无效的 --url: ' + out.url + ' (' + e.message + ')');
+  }
+  if (out.full && !/^(127\.0\.0\.1|localhost|\[::1\])$/i.test(new URL(out.url).hostname)) {
+    throw new Error('--full 仅允许本机隔离实例，拒绝远程地址: ' + out.url);
+  }
+  return out;
+}
+
+function findChrome() {
+  if (process.env.CHROME_PATH) {
+    if (!fs.existsSync(process.env.CHROME_PATH)) throw new Error('CHROME_PATH 不存在: ' + process.env.CHROME_PATH);
+    return process.env.CHROME_PATH;
+  }
+  const roots = [];
+  if (process.platform === 'win32') {
+    if (process.env.LOCALAPPDATA) roots.push(path.join(process.env.LOCALAPPDATA, 'ms-playwright'));
+  } else if (process.platform === 'darwin') {
+    roots.push(path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'));
+  } else {
+    roots.push(path.join(os.homedir(), '.cache', 'ms-playwright'));
+  }
+  const candidates = process.platform === 'win32'
+    ? [
+        ['chrome-headless-shell-win64', 'chrome-headless-shell.exe'],
+        ['chrome-win', 'chrome.exe'],
+      ]
+    : [
+        ['chrome-headless-shell-linux64', 'chrome-headless-shell'],
+        ['chrome-linux', 'headless_shell'],
+        ['chrome-linux', 'chrome'],
+        ['chrome-mac', 'headless_shell'],
+      ];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    let dirs = [];
+    try {
+      dirs = fs.readdirSync(root).filter((d) => /^chromium_headless_shell-|^chromium-/.test(d)).sort().reverse();
+    } catch {
+      continue;
+    }
+    for (const dir of dirs) {
+      for (const rel of candidates) {
+        const p = path.join(root, dir, ...rel);
+        if (fs.existsSync(p)) return p;
+      }
+    }
+  }
+  throw new Error('找不到 chrome-headless-shell，请设置 CHROME_PATH');
+}
+
+class CDP {
+  constructor(wsUrl) {
+    this.wsUrl = wsUrl;
+    this.nextId = 1;
+    this.pending = new Map();
+    this.handlers = new Map();
+    this.ws = null;
+    this.closed = false;
+  }
+
+  open() {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(this.wsUrl);
+      this.ws = ws;
+      const timer = setTimeout(() => reject(new Error('CDP WebSocket 连接超时')), 15000);
+      ws.addEventListener('open', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      ws.addEventListener('error', () => {
+        clearTimeout(timer);
+        reject(new Error('CDP WebSocket 连接失败'));
+      });
+      ws.addEventListener('close', () => {
+        this.closed = true;
+        for (const p of this.pending.values()) {
+          clearTimeout(p.timer);
+          p.reject(new Error('CDP 连接已关闭'));
+        }
+        this.pending.clear();
+      });
+      ws.addEventListener('message', (ev) => this.onMessage(ev));
+    });
+  }
+
+  on(method, fn) {
+    if (!this.handlers.has(method)) this.handlers.set(method, new Set());
+    this.handlers.get(method).add(fn);
+    return () => this.handlers.get(method)?.delete(fn);
+  }
+
+  onMessage(ev) {
+    let msg;
+    try {
+      const text = typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8');
+      msg = JSON.parse(text);
+    } catch {
+      return;
+    }
+    if (msg.id) {
+      const p = this.pending.get(msg.id);
+      if (!p) return;
+      this.pending.delete(msg.id);
+      clearTimeout(p.timer);
+      if (msg.error) p.reject(new Error(`${p.method}: ${msg.error.message || JSON.stringify(msg.error)}`));
+      else p.resolve(msg.result);
+      return;
+    }
+    if (msg.method) {
+      const set = this.handlers.get(msg.method);
+      if (!set) return;
+      for (const fn of [...set]) {
+        try {
+          fn(msg.params || {});
+        } catch {
+          // 事件处理失败不应中断 CDP 消息循环。
+        }
+      }
+    }
+  }
+
+  send(method, params = {}, timeoutMs = 20000) {
+    if (this.closed || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return Promise.reject(new Error('CDP 连接未就绪: ' + method));
+    }
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`CDP ${method} 超时`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer, method });
+      try {
+        this.ws.send(JSON.stringify({ id, method, params }));
+      } catch (e) {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        reject(e);
+      }
+    });
+  }
+
+  once(method, timeoutMs = 20000) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        off();
+        reject(new Error(`等待事件 ${method} 超时`));
+      }, timeoutMs);
+      const off = this.on(method, (params) => {
+        clearTimeout(timer);
+        off();
+        resolve(params);
+      });
+    });
+  }
+
+  close() {
+    try {
+      this.ws?.close();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+async function waitForDevToolsPort(userDataDir, timeoutMs) {
+  const file = path.join(userDataDir, 'DevToolsActivePort');
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const lines = (await fsp.readFile(file, 'utf8')).split(/\r?\n/);
+      if (lines[0] && Number(lines[0]) > 0) return Number(lines[0]);
+    } catch {
+      // 尚未生成
+    }
+    await sleep(100);
+  }
+  throw new Error('等待 Chrome DevToolsActivePort 超时');
+}
+
+async function waitForTargets(port, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  let lastErr = null;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) return list;
+      }
+    } catch (e) {
+      lastErr = e;
+    }
+    await sleep(150);
+  }
+  throw new Error('等待 Chrome 页面目标超时' + (lastErr ? ': ' + lastErr.message : ''));
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const base = new URL(opts.url);
+  const origin = base.origin;
+  const chromePath = findChrome();
+  const userDataDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'agl-player-smoke-'));
+  let chrome = null;
+  let cdp = null;
+  let stderrTail = '';
+
+  const failures = [];
+  const consoleErrors = [];
+  const pageExceptions = [];
+  const assetFailures = [];
+  const responses = [];
+  const requestUrls = new Map();
+  const allAssets = new Map(); // path -> {status, url}
+  let requestIdsSeen = new Map();
+
+  const fail = (msg) => {
+    failures.push(msg);
+    console.error('FAIL ' + msg);
+  };
+  const pass = (msg) => console.log('PASS ' + msg);
+
+  const isAssetUrl = (rawUrl) => {
+    try {
+      const u = new URL(rawUrl, origin);
+      return u.origin === origin && u.pathname.startsWith('/assets/player-');
+    } catch {
+      return false;
+    }
+  };
+  const isFavicon = (rawUrl) => {
+    try {
+      return new URL(rawUrl, origin).pathname === '/favicon.ico';
+    } catch {
+      return false;
+    }
+  };
+
+  try {
+    const chromeArgs = [
+      '--headless',
+      '--disable-gpu',
+      '--disable-background-networking',
+      '--disable-component-update',
+      '--disable-sync',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--mute-audio',
+      '--hide-scrollbars',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${userDataDir}`,
+      '--window-size=1280,900',
+      'about:blank',
+    ];
+    if (typeof process.getuid === 'function' && process.getuid() === 0) chromeArgs.unshift('--no-sandbox');
+    chrome = spawn(chromePath, chromeArgs, { stdio: ['ignore', 'ignore', 'pipe'] });
+    chrome.stderr?.on('data', (chunk) => {
+      stderrTail = (stderrTail + chunk.toString()).slice(-4000);
+    });
+    chrome.on('error', (err) => {
+      stderrTail += '\nspawn error: ' + err.message;
+    });
+
+    const port = await waitForDevToolsPort(userDataDir, 20000);
+    const targets = await waitForTargets(port, 15000);
+    const target = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl) || targets.find((t) => t.webSocketDebuggerUrl);
+    if (!target) throw new Error('未找到可连接的页面目标');
+    cdp = new CDP(target.webSocketDebuggerUrl);
+    await cdp.open();
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
+    await cdp.send('Log.enable');
+
+    cdp.on('Runtime.exceptionThrown', (p) => {
+      const d = p.exceptionDetails || {};
+      const text = d.exception?.description || d.text || 'unknown exception';
+      pageExceptions.push(text);
+    });
+    cdp.on('Runtime.consoleAPICalled', (p) => {
+      if (p.type === 'error' || p.type === 'assert') {
+        const text = (p.args || []).map((a) => a.value ?? a.description ?? '').join(' ');
+        consoleErrors.push(text || '(console.' + p.type + ')');
+      }
+    });
+    cdp.on('Log.entryAdded', (p) => {
+      const e = p.entry || {};
+      if (e.level === 'error' && !isFavicon(e.url || '')) {
+        consoleErrors.push(e.text || JSON.stringify(e));
+      }
+    });
+    cdp.on('Network.requestWillBeSent', (p) => {
+      requestUrls.set(p.requestId, p.request?.url || '');
+    });
+    cdp.on('Network.responseReceived', (p) => {
+      const r = p.response || {};
+      const url = r.url || '';
+      const status = Number(r.status || 0);
+      const entry = { url, status, mimeType: r.mimeType || '', type: p.type || '', at: Date.now() };
+      responses.push(entry);
+      if (isAssetUrl(url)) {
+        const pth = new URL(url, origin).pathname;
+        allAssets.set(pth, { status, url });
+        if (status !== 200) assetFailures.push(`${pth} -> HTTP ${status}`);
+      }
+    });
+    cdp.on('Network.loadingFailed', (p) => {
+      const url = requestUrls.get(p.requestId) || '';
+      if (isAssetUrl(url)) {
+        assetFailures.push(`${new URL(url, origin).pathname} -> ${p.errorText || 'load failed'}`);
+      }
+    });
+
+    const evalJS = async (expression, awaitPromise = true) => {
+      const r = await cdp.send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise,
+        userGesture: true,
+      });
+      if (r.exceptionDetails) {
+        const d = r.exceptionDetails;
+        throw new Error(d.exception?.description || d.text || 'evaluate failed');
+      }
+      return r.result?.value;
+    };
+
+    const navigate = async (targetUrl) => {
+      const loaded = cdp.once('Page.loadEventFired', Math.min(opts.timeoutMs, 30000));
+      await cdp.send('Page.navigate', { url: targetUrl });
+      await loaded;
+    };
+
+    const waitForJS = async (description, expression, timeoutMs = opts.timeoutMs) => {
+      const deadline = Date.now() + timeoutMs;
+      let lastErr = null;
+      while (Date.now() < deadline) {
+        try {
+          const v = await evalJS(expression);
+          if (v) return v;
+        } catch (e) {
+          lastErr = e;
+        }
+        await sleep(100);
+      }
+      let diag = '';
+      try {
+        diag = JSON.stringify(await evalJS(`(() => ({
+          href: location.href, ready: document.readyState,
+          gate: document.getElementById('gate')?.style.display,
+          shell: document.getElementById('shell')?.className,
+          rgMsg: document.getElementById('rgMsg')?.innerText,
+          lgMsg: document.getElementById('lgMsg')?.innerText,
+          toast: document.getElementById('toast')?.innerText
+        }))()`));
+      } catch {
+        // ignore
+      }
+      throw new Error(`等待「${description}」超时${lastErr ? '（最后错误: ' + lastErr.message + '）' : ''} ${diag}`);
+    };
+
+    const waitForPredicate = async (description, fn, timeoutMs = opts.timeoutMs) => {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        try {
+          if (fn()) return;
+        } catch {
+          // ignore
+        }
+        await sleep(100);
+      }
+      throw new Error(`等待「${description}」超时`);
+    };
+
+    // ---------- 阶段 1：登录页加载 + 外部资产 ----------
+    await navigate(opts.url);
+    await waitForJS(
+      '登录页基础脚本与 DOM 就绪',
+      `document.readyState === 'complete' && !!document.getElementById('gate') && typeof window.PL === 'object' && typeof window.S === 'object' && typeof window.doLogin === 'function'`,
+    );
+    const loginDom = await evalJS(`(() => {
+      const gate = document.getElementById('gate');
+      const links = [...document.querySelectorAll('link[rel="stylesheet"]')].map((el) => el.getAttribute('href') || '');
+      const scripts = [...document.querySelectorAll('script[src]')].map((el) => el.getAttribute('src') || '');
+      const stylesheets = [...document.styleSheets].map((s) => s.href || '').filter(Boolean);
+      return {
+        title: document.title,
+        logo: (document.querySelector('#gate .gate-logo h1')?.textContent || '').trim(),
+        gateVisible: !!gate && getComputedStyle(gate).display !== 'none',
+        inlineStyles: document.querySelectorAll('style').length,
+        inlineScripts: [...document.querySelectorAll('script')].filter((el) => !el.getAttribute('src')).length,
+        linkAssets: links.filter((h) => h.startsWith('/assets/player-')),
+        scriptAssets: scripts.filter((s) => s.startsWith('/assets/player-')),
+        stylesheetAssets: stylesheets.filter((h) => h.includes('/assets/player-')),
+        hasLoginInputs: !!document.getElementById('lgUser') && !!document.getElementById('lgPass'),
+        plOK: typeof window.PL === 'object',
+        mainOK: typeof window.S === 'object' && typeof window.doLogin === 'function' && typeof window.doRegister === 'function',
+        uikitOK: window.__uiTableFitInit === true,
+      };
+    })()`);
+    if (!/AI股灵/.test(loginDom.title) || !loginDom.logo.includes('AI股灵')) fail('登录页标题/Logo 异常: ' + JSON.stringify({ title: loginDom.title, logo: loginDom.logo }));
+    else pass('登录页标题与 Logo 正常');
+    if (!loginDom.gateVisible || !loginDom.hasLoginInputs) fail('登录表单不可见或缺少账号/密码输入框');
+    else pass('登录表单可见');
+    if (!loginDom.plOK || !loginDom.mainOK || !loginDom.uikitOK) fail('外部脚本未按顺序生效: ' + JSON.stringify({ plOK: loginDom.plOK, mainOK: loginDom.mainOK, uikitOK: loginDom.uikitOK }));
+    else pass('页面加载器、主脚本与 UIKIT 外部脚本均已生效');
+    if (loginDom.inlineStyles !== 0 || loginDom.inlineScripts !== 0) fail(`页面仍存在内联资源: style=${loginDom.inlineStyles} script=${loginDom.inlineScripts}`);
+    else pass('页面无内联 style/script 块');
+    if (loginDom.linkAssets.length < 1 || loginDom.scriptAssets.length < 3) fail(`外部资产引用数量不足: css=${loginDom.linkAssets.length} js=${loginDom.scriptAssets.length}`);
+    else pass(`外部资产引用: CSS ${loginDom.linkAssets.length} 个, JS ${loginDom.scriptAssets.length} 个`);
+    if (loginDom.stylesheetAssets.length < 1) fail('样式表未从外部资产加载');
+    else pass('外部样式表已生效');
+
+    const expectedAssets = [...loginDom.linkAssets, ...loginDom.scriptAssets].map((u) => new URL(u, origin).pathname);
+    await waitForPredicate('外部资产响应全部 200', () => expectedAssets.every((p) => allAssets.get(p)?.status === 200), 15000);
+    if (assetFailures.length) fail('外部资产加载失败: ' + assetFailures.join('; '));
+    else pass(`外部资产全部 200: ${expectedAssets.join(', ')}`);
+
+    if (opts.adminUrl) {
+      const adminProbe = new URL(expectedAssets[0], opts.adminUrl).toString();
+      try {
+        const res = await fetch(adminProbe, { redirect: 'manual' });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.status === 200 && (/javascript|text\/css/.test(ct))) {
+          fail(`管理端端口不应暴露静态资产: ${adminProbe} -> 200 ${ct}`);
+        } else {
+          pass(`管理端端口未暴露静态资产 (status=${res.status})`);
+        }
+      } catch (e) {
+        // 管理端端口不可达不视为失败，只记录提示。
+        console.log('INFO 管理端端口探测未完成: ' + e.message);
+      }
+    }
+
+    // 读取响应头确认页面缓存策略与 CSP 仍生效。
+    const pageRes = await fetch(opts.url);
+    const csp = pageRes.headers.get('content-security-policy') || '';
+    if (!/script-src 'self' 'unsafe-inline'/.test(csp) || !/style-src 'self' 'unsafe-inline'/.test(csp)) {
+      fail('页面 CSP 缺少预期的 script/style 指令: ' + csp);
+    } else if (!/object-src 'none'/.test(csp) || !/base-uri 'self'/.test(csp) || !/form-action 'self'/.test(csp)) {
+      fail('页面 CSP 缺少 object-src 收敛: ' + csp);
+    } else {
+      pass('页面 CSP 保持功能兼容并包含 object-src/base-uri/form-action 收敛');
+    }
+
+    if (consoleErrors.length || pageExceptions.length) {
+      fail('登录页存在控制台错误: ' + JSON.stringify({ consoleErrors, pageExceptions }));
+    } else {
+      pass('登录页无控制台错误、无未捕获异常');
+    }
+
+    // ---------- 阶段 2（可选）：隔离实例注册 + 退出 Cookie 后登录 ----------
+    if (opts.full) {
+      const suffix = Date.now().toString(36).slice(-6);
+      const user = 'smoke' + suffix;
+      const password = 'SmokePass123!';
+      const nick = '冒烟测试' + suffix;
+      const regStart = responses.length;
+      let regErr = null;
+      try {
+        await evalJS(`(() => {
+          const tabs = document.querySelectorAll('#gate .tabs button');
+          if (tabs.length < 2) throw new Error('缺少登录/注册页签');
+          tabs[1].click();
+          const set = (id, v) => {
+            const el = document.getElementById(id);
+            if (!el) throw new Error('缺少输入框 ' + id);
+            el.value = v;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+          };
+          set('rgUser', ${JSON.stringify(user)});
+          set('rgPass', ${JSON.stringify(password)});
+          set('rgPass2', ${JSON.stringify(password)});
+          set('rgNick', ${JSON.stringify(nick)});
+          const btn = [...document.querySelectorAll('#gateReg button')].find((b) => (b.getAttribute('onclick') || '').includes('doRegister'));
+          if (!btn) throw new Error('缺少注册按钮');
+          btn.click();
+          return true;
+        })()`);
+        await waitForJS(
+          '注册后进入主界面',
+          `document.getElementById('shell')?.classList.contains('on') && window.S && S.me && S.me.user && S.me.user.username === ${JSON.stringify(user)}`,
+          opts.timeoutMs,
+        );
+        await waitForPredicate(
+          '注册接口与首页聚合接口返回 200',
+          () => {
+            const slice = responses.slice(regStart);
+            return slice.some((r) => r.url.includes('/api/register') && r.status === 200) &&
+              slice.some((r) => r.url.includes('/api/home') && r.status === 200);
+          },
+          opts.timeoutMs,
+        );
+        pass(`隔离实例注册成功: /api/register 200, /api/home 200, 用户=${user}`);
+      } catch (e) {
+        regErr = e;
+        fail('注册流程失败: ' + e.message);
+      }
+      if (!regErr) {
+        // 清 Cookie 后重新加载，验证登录表单与 /api/login。
+        const loginStart = responses.length;
+        await cdp.send('Network.clearBrowserCookies');
+        await navigate(opts.url);
+        await waitForJS(
+          '清 Cookie 后回到登录页',
+          `document.readyState === 'complete' && !!document.getElementById('gate') && getComputedStyle(document.getElementById('gate')).display !== 'none' && !!document.getElementById('lgUser') && typeof window.doLogin === 'function'`,
+        );
+        await evalJS(`(() => {
+          const u = document.getElementById('lgUser');
+          const p = document.getElementById('lgPass');
+          if (!u || !p) throw new Error('缺少登录输入框');
+          u.value = ${JSON.stringify(user)};
+          p.value = ${JSON.stringify(password)};
+          const btn = [...document.querySelectorAll('#gateLogin button')].find((b) => (b.getAttribute('onclick') || '').includes('doLogin'));
+          if (!btn) throw new Error('缺少登录按钮');
+          btn.click();
+          return true;
+        })()`);
+        await waitForJS(
+          '登录后进入主界面',
+          `document.getElementById('shell')?.classList.contains('on') && window.S && S.me && S.me.user && S.me.user.username === ${JSON.stringify(user)}`,
+          opts.timeoutMs,
+        );
+        await waitForPredicate(
+          '登录接口与首页聚合接口返回 200',
+          () => {
+            const slice = responses.slice(loginStart);
+            return slice.some((r) => r.url.includes('/api/login') && r.status === 200) &&
+              slice.some((r) => r.url.includes('/api/home') && r.status === 200);
+          },
+          opts.timeoutMs,
+        );
+        pass(`登录表单登录成功: /api/login 200, /api/home 200, 用户=${user}`);
+      }
+
+      if (consoleErrors.length || pageExceptions.length) {
+        fail('全流程存在控制台错误: ' + JSON.stringify({ consoleErrors, pageExceptions }));
+      } else {
+        pass('全流程无控制台错误、无未捕获异常');
+      }
+    }
+  } catch (e) {
+    fail('冒烟执行异常: ' + (e?.stack || e?.message || String(e)));
+  } finally {
+    try {
+      cdp?.close();
+    } catch {
+      // ignore
+    }
+    if (chrome) {
+      try {
+        chrome.kill();
+      } catch {
+        // ignore
+      }
+      await sleep(200);
+    }
+    try {
+      await fsp.rm(userDataDir, { recursive: true, force: true });
+    } catch {
+      // ignore
+    }
+    if (failures.length && stderrTail.trim()) {
+      console.error('--- Chrome stderr (tail) ---\n' + stderrTail.trim());
+    }
+  }
+
+  if (failures.length) {
+    console.error(`\nFAILED: ${failures.length} 项检查未通过`);
+    process.exit(1);
+  }
+  console.log('\nPASS: 玩家端 CDP 冒烟通过');
+  process.exit(0);
+}
+
+main().catch((e) => {
+  console.error('FAIL 未捕获错误: ' + (e?.stack || e?.message || String(e)));
+  process.exit(1);
+});

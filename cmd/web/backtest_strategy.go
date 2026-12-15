@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"aiguling/pkg/backtest"
 	"aiguling/pkg/model"
@@ -14,6 +15,11 @@ import (
 func (a *app) handleStrategyBacktest(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", 405)
+		return
+	}
+	if !backtestLimiter.allow(a.uid, 10*time.Second) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": "回测请求过于频繁，请稍后再试", "code": 429})
 		return
 	}
 	code := normalizeCode(r.URL.Query().Get("code"))

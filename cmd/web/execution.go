@@ -112,6 +112,16 @@ func (a *app) stopUserAutomation(uid int64, reason string) {
 	delete(a.lastAuto, uid)
 	delete(a.lastPreopen, uid)
 	delete(a.lastAdvice, uid)
+	delete(a.fastExit, uid)
 	a.metaMu.Unlock()
+	if a.scopeCache != nil {
+		a.scopeCache.Delete(uid)
+	}
+	if a.oppCache != nil {
+		a.oppCache.dropUser(uid)
+	}
+	if a.elig != nil {
+		a.elig.InvalidateUser(uid)
+	}
 	a.mgr.Drop(uid)
 }

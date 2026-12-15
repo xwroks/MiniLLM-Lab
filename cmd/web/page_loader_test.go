@@ -83,8 +83,8 @@ func TestAdminPageGatesConsoleAndTabs(t *testing.T) {
 	for _, want := range []string{
 		`async function bootConsole(){`,
 		`if(window.PL)PL.begin();`,
-		`var PL_REMOTE_VIEWS={market:1,sources:1};`,
-		`function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(window.PL)PL.begin(!!PL_REMOTE_VIEWS[v]);`,
+		`var PL_REMOTE_VIEWS={market:1};`,
+		`function showView(v,skipRefresh,skipSave){if($('user360Drawer')&&$('user360Drawer').classList.contains('on'))v46CloseUser360();if(v==='sources')v='market';if(v==='rankings')v='operations';if(VIEWS.indexOf(v)<0)v='overview';if(window.PL)PL.begin(!!PL_REMOTE_VIEWS[v]);`,
 		`function v46Tab(v,id,btn){`,
 		`if(window.PL)PL.begin(!!PL_REMOTE_VIEWS[v]);`,
 		`}finally{if(window.PL)PL.end()}`,

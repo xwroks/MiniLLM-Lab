@@ -19,8 +19,6 @@ import (
 func (a *app) handleAdminSources(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/admin/sources/")
 	switch {
-	case path == "overview" && r.Method == http.MethodGet:
-		a.srcAdminOverview(w, r)
 	case path == "registry" && r.Method == http.MethodGet:
 		category := strings.TrimSpace(r.URL.Query().Get("category"))
 		scope := strings.TrimSpace(r.URL.Query().Get("scope"))
@@ -40,12 +38,6 @@ func (a *app) handleAdminSources(w http.ResponseWriter, r *http.Request) {
 			out = append(out, sourceAdminMap(s))
 		}
 		writeJSON(w, map[string]any{"items": out, "total": len(out), "scope": scope, "category": category})
-	case path == "quotes" && r.Method == http.MethodGet:
-		a.srcAdminQuotes(w, r)
-	case path == "runs" && r.Method == http.MethodGet:
-		writeJSON(w, map[string]any{"items": a.db.AdminSourceRuns(qInt(r, "limit", 30))})
-	case path == "entitlements" && r.Method == http.MethodGet:
-		writeJSON(w, a.db.AdminSourceEntitlements())
 	case path == "quality" && r.Method == http.MethodGet:
 		a.srcAdminQuality(w, r)
 	case path == "health" && r.Method == http.MethodGet:
@@ -70,54 +62,6 @@ func (a *app) handleAdminSources(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *app) srcAdminOverview(w http.ResponseWriter, r *http.Request) {
-	a.syncMarketSourceHealth()
-	counts := a.db.SourceCounts()
-	serviceCounts := a.db.ServiceSourceCounts()
-	usage := a.db.AdminSourceUsage()
-	snapshot := a.mgr.Gateway().SourceSnapshot()
-	lastSource, lastAt, mixed := a.mgr.Gateway().LastQuoteMeta()
-	runs := a.db.AdminSourceRuns(8)
-	var lastSync map[string]any
-	for _, job := range runs {
-		if fmt.Sprint(job["type"]) == "market_sync" {
-			lastSync = job
-			break
-		}
-	}
-	unhealthy := 0
-	for _, s := range snapshot {
-		if s.Failures > 0 || s.CooldownUntil != "" || s.ChartFailures > 0 {
-			unhealthy++
-		}
-	}
-	market := a.market.Status()
-	if market.Health != "ok" && market.Health != "unknown" {
-		unhealthy++
-	}
-	writeJSON(w, map[string]any{
-		"version": appVersion, "counts": counts, "service_counts": serviceCounts, "gateway": snapshot,
-		"market":      market,
-		"last_quote":  map[string]any{"source": lastSource, "at": fmtTimeValue(lastAt), "mixed": mixed},
-		"usage_today": usage, "recent_runs": runs, "last_sync": lastSync,
-		"unhealthy": unhealthy, "generated_at": time.Now().Format("2006-01-02 15:04:05"),
-	})
-}
-
-func (a *app) srcAdminQuotes(w http.ResponseWriter, r *http.Request) {
-	a.syncMarketSourceHealth()
-	items := a.db.ListDataSources("market", "", false)
-	out := make([]map[string]any, 0, len(items))
-	for _, s := range items {
-		out = append(out, sourceAdminMap(s))
-	}
-	quality := a.db.AdminSourceQuality()
-	writeJSON(w, map[string]any{
-		"sources": out, "gateway": a.mgr.Gateway().SourceSnapshot(),
-		"quality": quality, "last_quote": lastQuoteMap(a.mgr.Gateway().LastQuoteMeta()),
-	})
-}
-
 func (a *app) srcAdminQuality(w http.ResponseWriter, r *http.Request) {
 	q := a.db.AdminSourceQuality()
 	writeJSON(w, map[string]any{
@@ -128,22 +72,16 @@ func (a *app) srcAdminQuality(w http.ResponseWriter, r *http.Request) {
 }
 
 type sourcePayload struct {
-	ID             string  `json:"id"`
-	Category       string  `json:"category"`
-	Name           string  `json:"name"`
-	Provider       string  `json:"provider"`
-	Endpoint       string  `json:"endpoint"`
-	ProbePath      string  `json:"probe_path"`
-	Status         string  `json:"status"`
-	Priority       int     `json:"priority"`
-	Weight         float64 `json:"weight"`
-	QuotaDaily     int     `json:"quota_daily"`
-	QuotaNote      string  `json:"quota_note"`
-	AccessTier     string  `json:"access_tier"`
-	UnitCost       float64 `json:"unit_cost"`
-	BillingNote    string  `json:"billing_note"`
-	Published      bool    `json:"published"`
-	UserSelectable bool    `json:"user_selectable"`
+	ID             string `json:"id"`
+	Category       string `json:"category"`
+	Name           string `json:"name"`
+	Provider       string `json:"provider"`
+	Endpoint       string `json:"endpoint"`
+	ProbePath      string `json:"probe_path"`
+	Status         string `json:"status"`
+	Priority       int    `json:"priority"`
+	Published      bool   `json:"published"`
+	UserSelectable bool   `json:"user_selectable"`
 }
 
 var sourceIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{2,63}$`)
@@ -205,9 +143,7 @@ func (a *app) srcAdminSave(w http.ResponseWriter, r *http.Request, create bool) 
 	s := store.DataSource{
 		ID: p.ID, Category: p.Category, Name: p.Name, Provider: p.Provider,
 		Endpoint: p.Endpoint, ProbePath: p.ProbePath, Status: p.Status,
-		Priority: p.Priority, Weight: p.Weight, QuotaDaily: p.QuotaDaily,
-		QuotaNote: p.QuotaNote, AccessTier: p.AccessTier, UnitCost: p.UnitCost, BillingNote: p.BillingNote,
-		Published: boolToInt(p.Published), UserSelectable: boolToInt(p.UserSelectable),
+		Priority: p.Priority, Published: boolToInt(p.Published), UserSelectable: boolToInt(p.UserSelectable),
 	}
 	if create {
 		if _, ok := a.db.GetDataSource(s.ID); ok {
@@ -246,26 +182,6 @@ func normalizeSourcePayload(p *sourcePayload) error {
 	p.Endpoint = strings.TrimSpace(p.Endpoint)
 	p.ProbePath = strings.TrimSpace(p.ProbePath)
 	p.Status = strings.TrimSpace(p.Status)
-	p.QuotaNote = strings.TrimSpace(p.QuotaNote)
-	p.AccessTier = strings.TrimSpace(strings.ToLower(p.AccessTier))
-	p.BillingNote = strings.TrimSpace(p.BillingNote)
-	if p.AccessTier == "" {
-		p.AccessTier = "free"
-	}
-	switch p.AccessTier {
-	case "free", "metered", "paid":
-	default:
-		return fmt.Errorf("访问层级只能是 free / metered / paid")
-	}
-	if p.UnitCost < 0 {
-		p.UnitCost = 0
-	}
-	if p.UnitCost > 10000 {
-		return fmt.Errorf("单次成本不能超过 10000")
-	}
-	if n := utf8.RuneCountInString(p.BillingNote); n > 200 {
-		return fmt.Errorf("计费说明不能超过 200 字")
-	}
 	switch p.Category {
 	case "market", "news", "search", "llm", "notify":
 	default:
@@ -280,9 +196,6 @@ func normalizeSourcePayload(p *sourcePayload) error {
 	if n := utf8.RuneCountInString(p.Provider); n < 1 || n > 40 {
 		return fmt.Errorf("Provider 需为 1-40 个字符")
 	}
-	if n := utf8.RuneCountInString(p.QuotaNote); n > 200 {
-		return fmt.Errorf("配额说明不能超过 200 字")
-	}
 	if p.Status == "" {
 		p.Status = "active"
 	}
@@ -291,18 +204,6 @@ func normalizeSourcePayload(p *sourcePayload) error {
 	}
 	if p.Priority < 0 || p.Priority > 9999 {
 		return fmt.Errorf("优先级需在 0-9999 之间")
-	}
-	if p.Weight <= 0 {
-		p.Weight = 1
-	}
-	if p.Weight > 100 {
-		p.Weight = 100
-	}
-	if p.QuotaDaily < 0 {
-		p.QuotaDaily = 0
-	}
-	if p.QuotaDaily > 10000000 {
-		p.QuotaDaily = 10000000
 	}
 	if p.ProbePath != "" && !strings.HasPrefix(p.ProbePath, "/") {
 		return fmt.Errorf("探活路径必须以 / 开头")
@@ -475,8 +376,6 @@ func (a *app) srcAdminAction(w http.ResponseWriter, r *http.Request) {
 		ID        string `json:"id"`
 		Published *bool  `json:"published"`
 		Priority  *int   `json:"priority"`
-		Quota     *int   `json:"quota"`
-		Note      string `json:"note"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, map[string]any{"error": "参数错误"})
@@ -513,12 +412,6 @@ func (a *app) srcAdminAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		err = a.db.SetDataSourcePriority(id, *req.Priority)
-	case "quota":
-		if req.Quota == nil {
-			writeJSON(w, map[string]any{"error": "缺少配额"})
-			return
-		}
-		err = a.db.SetDataSourceQuota(id, *req.Quota, req.Note)
 	default:
 		writeJSON(w, map[string]any{"error": "不支持的动作"})
 		return
@@ -563,10 +456,7 @@ func sourceAdminMap(s store.DataSource) map[string]any {
 		"id": s.ID, "category": s.Category, "name": s.Name, "provider": s.Provider,
 		"endpoint": s.Endpoint, "probe_path": s.ProbePath, "status": s.Status, "health": s.Health,
 		"health_label": healthLabel(s.Health), "published": s.Published, "published_bool": s.Published == 1,
-		"user_selectable": s.UserSelectable, "priority": s.Priority, "weight": s.Weight,
-		"quota_daily": s.QuotaDaily, "quota_note": s.QuotaNote, "latency_ms": s.LatencyMS,
-		"access_tier": s.AccessTier, "access_label": accessLabel(s.AccessTier),
-		"unit_cost": s.UnitCost, "billing_note": s.BillingNote,
+		"user_selectable": s.UserSelectable, "priority": s.Priority, "latency_ms": s.LatencyMS,
 		"last_ok_at": s.LastOKAt, "last_error": s.LastError, "last_checked_at": s.LastCheckedAt,
 		"updated_at": s.UpdatedAt, "builtin": store.IsBuiltinDataSource(s.ID),
 		"publishable": sourceCanPublish(s), "testable": sourceCanTest(s),
@@ -597,17 +487,6 @@ func sourceScopeLabel(category string) string {
 		return "服务通道"
 	}
 	return "未知"
-}
-
-func accessLabel(tier string) string {
-	switch tier {
-	case "paid":
-		return "付费"
-	case "metered":
-		return "按量计费"
-	default:
-		return "免费"
-	}
 }
 
 func healthLabel(h string) string {
@@ -721,10 +600,6 @@ func (a *app) userSourceCatalog() map[string]any {
 			"health": health, "health_label": healthLabel(health),
 			"latency_ms": s.LatencyMS, "selectable": s.UserSelectable == 1,
 			"published": s.Published == 1, "selected": selected,
-			"quota_daily": s.QuotaDaily, "quota_note": s.QuotaNote,
-			"quota_used":  a.db.SourceUsageToday(s.ID),
-			"access_tier": s.AccessTier, "access_label": accessLabel(s.AccessTier),
-			"unit_cost": s.UnitCost, "billing_note": s.BillingNote,
 		})
 	}
 	return map[string]any{
@@ -735,7 +610,9 @@ func (a *app) userSourceCatalog() map[string]any {
 		"categories": []map[string]any{
 			{"id": "market", "name": "行情与基础数据", "editable": false, "locked": true, "sources": byCat["market"]},
 			{"id": "news", "name": "资讯来源", "editable": true, "locked": false, "sources": byCat["news"]},
-			{"id": "search", "name": "检索来源", "editable": true, "locked": false, "sources": byCat["search"]},
+			{"id": "search", "name": "检索来源", "editable": false, "locked": true,
+				"note":    "检索来源由平台统一配置，个人选择暂不生效；资讯来源仍可按个人偏好选择。",
+				"sources": byCat["search"]},
 			{"id": "llm", "name": "AI 模型", "editable": false, "locked": false, "sources": byCat["llm"]},
 			{"id": "notify", "name": "通知渠道", "editable": false, "locked": false, "sources": byCat["notify"]},
 		},
@@ -758,7 +635,11 @@ func (a *app) saveUserSourcePrefs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	category := strings.TrimSpace(req.Category)
-	if category != "news" && category != "search" {
+	if category == "search" {
+		writeJSON(w, map[string]any{"error": "检索来源由平台统一配置，暂不支持个人切换"})
+		return
+	}
+	if category != "news" {
 		writeJSON(w, map[string]any{"error": "该来源分类不允许用户切换"})
 		return
 	}

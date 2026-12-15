@@ -465,6 +465,42 @@ func (u *UserStore) LoadFlows(n int) []model.FundFlow {
 	return flows
 }
 
+// NetFlowOn 返回某一天的净入金（注资为正、提现为负）；口径与排行榜的现金流调整一致。
+func (u *UserStore) NetFlowOn(date string) float64 {
+	rows, err := u.db.db.Query(
+		`SELECT type, amount FROM fund_flows WHERE user_id=? AND substr(created_at,1,10)=?`, u.uid, date)
+	if err != nil {
+		return 0
+	}
+	defer rows.Close()
+	var net float64
+	for rows.Next() {
+		var typ string
+		var amount float64
+		if err := rows.Scan(&typ, &amount); err != nil {
+			continue
+		}
+		switch typ {
+		case "deposit":
+			net += amount
+		case "withdraw":
+			net -= amount
+		}
+	}
+	return net
+}
+
+// HasUserFlowOn 判断某用户在某天是否存在指定类型的资金流水（例如当日注资任务）。
+func (d *DB) HasUserFlowOn(uid int64, ftype, date string) bool {
+	var n int
+	if err := d.db.QueryRow(
+		`SELECT COUNT(1) FROM fund_flows WHERE user_id=? AND type=? AND substr(created_at,1,10)=?`,
+		uid, ftype, date).Scan(&n); err != nil {
+		return false
+	}
+	return n > 0
+}
+
 // ---- AI 决策记录 ----
 
 // AppendDecisions 批量写入决策日志

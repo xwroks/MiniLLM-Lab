@@ -40,14 +40,15 @@ type Loop struct {
 	notify  *notify.Service
 	news    *news.Service
 
-	llm       *llm.Client
-	llmCfg    config.LLMConfig
-	llmBudget *llm.Budget
-	userLLM   bool // 当前 client 是否来自用户自接模型
-	agent     *llmagent.Agent
-	gate      *risk.Gate
-	prov      *provider
-	search    webinfo.Searcher
+	llm            *llm.Client
+	llmCfg         config.LLMConfig
+	llmBudget      *llm.Budget
+	platformBudget *llm.Budget
+	userLLM        bool // 当前 client 是否来自用户自接模型
+	agent          *llmagent.Agent
+	gate           *risk.Gate
+	prov           *provider
+	search         webinfo.Searcher
 
 	mode           string // advise / auto
 	uid            int64
@@ -102,6 +103,10 @@ func (l *Loop) SetOrderGateway(gw OrderGateway) {
 	l.orders = gw
 	l.mu.Unlock()
 }
+
+// AccountLock 暴露账户引擎锁，供订单撮合 Worker 与引擎执行统一串行化账户读写。
+// 调用方必须遵守与引擎一致的加锁顺序：先账户锁，再订单服务全局锁。
+func (l *Loop) AccountLock() *sync.Mutex { return &l.mu }
 
 // SetShadow 注入影子组合服务；后续 AI 决策会同步写入默认策略的影子组合。
 func (l *Loop) SetShadow(s *shadow.Service) {
@@ -286,7 +291,10 @@ func (l *Loop) SetConfig(cfg config.Config) {
 	keepUserLLM := l.userLLM && cfg.LLM.AllowUserOverride
 	if !keepUserLLM {
 		if cfg.LLM.Enabled && cfg.LLM.APIKey != "" && cfg.LLM.BaseURL != "" && cfg.LLM.ModelDeep != "" {
-			budget := llm.NewBudget(cfg.LLM.DailyBudgetUSD)
+			budget := l.platformBudget
+			if budget == nil {
+				budget = llm.NewBudget(cfg.LLM.DailyBudgetUSD)
+			}
 			l.llm = llm.NewClient(cfg.LLM.Provider, cfg.LLM.BaseURL, cfg.LLM.APIKey, cfg.LLM.ModelDeep, cfg.LLM.TimeoutSec, budget)
 			l.llmBudget = budget
 			l.llmCfg = cfg.LLM
@@ -303,6 +311,13 @@ func (l *Loop) SetConfig(cfg config.Config) {
 	} else {
 		l.agent = nil
 	}
+}
+
+// SetPlatformBudget 注入平台模型共享的日预算；由引擎管理器在创建/热更新时调用。
+func (l *Loop) SetPlatformBudget(b *llm.Budget) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.platformBudget = b
 }
 
 // ConfigureAI 绑定 LLM / 检索 / 风控（由引擎管理器调用）

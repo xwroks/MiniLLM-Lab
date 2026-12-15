@@ -194,8 +194,9 @@ func (c *Controller) Takeover(uid int64) error {
 	return c.Stop(uid, "用户人工接管")
 }
 
-// Recover 服务启动时恢复状态：只要账户仍有自主授权，就按上一份配置直接恢复为 armed。
-// 进程重启不再把 running/paused 降级为 paused，也不要求人工点击恢复。
+// Recover 服务启动时恢复状态：默认暂停，仅在授权明确允许重启恢复时保持 armed。
+// stopped（用户停止）与 paused（用户暂停/风控暂停/冷却）不会被重启改写。
+// running 属于旧版本遗留状态，保守回退为 paused，等待人工确认后恢复。
 func (c *Controller) Recover(uid int64) (*model.AutoRuntime, error) {
 	m, err := c.db.LoadMandate(uid)
 	if err != nil {
@@ -205,22 +206,30 @@ func (c *Controller) Recover(uid int64) (*model.AutoRuntime, error) {
 	if err != nil {
 		return nil, err
 	}
-	if m == nil {
-		// 没有授权不能凭空开启自动交易，保持原状态。
-		return rt, nil
-	}
-	if rt.Status != "armed" || rt.PausedReason != "" || rt.PausedUntil != nil || rt.NextRunAt != nil {
-		rt.Status = "armed"
-		rt.PausedReason = ""
-		rt.PausedUntil = nil
-		// 重启后首轮立即进入调度，不沿用重启前的 NextRunAt 冷却。
-		rt.NextRunAt = nil
+
+	pause := func(reason string) (*model.AutoRuntime, error) {
+		rt.Status = "paused"
+		rt.PausedReason = reason
 		rt.UpdatedAt = time.Now()
 		if err := c.db.SaveAutoRuntime(uid, rt); err != nil {
 			return nil, err
 		}
+		return rt, nil
 	}
-	return rt, nil
+
+	switch rt.Status {
+	case "armed", "running":
+		if m == nil {
+			return pause("尚未设置 AI 自主授权")
+		}
+		if rt.Status == "running" || !m.ResumeOnRestart {
+			return pause("服务重启后需人工恢复")
+		}
+		return rt, nil
+	default:
+		// stopped / paused / disarmed：保留用户选择与暂停原因，不擅自恢复。
+		return rt, nil
+	}
 }
 
 // UpdateRuntime 原子更新运行状态。

@@ -1,9 +1,6 @@
 package store
 
 import (
-	"database/sql"
-	"encoding/json"
-	"fmt"
 	"math"
 	"time"
 
@@ -109,74 +106,3 @@ func (u *UserStore) JournalSummary() (map[string]any, error) {
 }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
-
-// SaveRiskProfile 新增一个参数版本；同一版本号不可重复。
-func (d *DB) SaveRiskProfile(p *model.RiskProfile) error {
-	if p.CreatedAt.IsZero() {
-		p.CreatedAt = time.Now()
-	}
-	if p.ParamsJSON == "" {
-		p.ParamsJSON = "{}"
-	}
-	if !json.Valid([]byte(p.ParamsJSON)) {
-		return fmt.Errorf("参数不是合法 JSON")
-	}
-	_, err := d.db.Exec(`INSERT INTO risk_profiles(version,name,params_json,active,note,created_at)
-		VALUES(?,?,?,?,?,?)`, p.Version, p.Name, p.ParamsJSON, boolInt(p.Active), p.Note,
-		p.CreatedAt.Format(time.RFC3339))
-	return err
-}
-
-// RiskProfiles 返回全部参数版本（新版本在前）。
-func (d *DB) RiskProfiles() ([]model.RiskProfile, error) {
-	rows, err := d.db.Query(`SELECT id, version, name, params_json, active, note, created_at
-		FROM risk_profiles ORDER BY id DESC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []model.RiskProfile
-	for rows.Next() {
-		var p model.RiskProfile
-		var active int
-		var ts string
-		if err := rows.Scan(&p.ID, &p.Version, &p.Name, &p.ParamsJSON, &active, &p.Note, &ts); err != nil {
-			continue
-		}
-		p.Active = active == 1
-		p.CreatedAt = mustParseTime(ts)
-		out = append(out, p)
-	}
-	return out, rows.Err()
-}
-
-// ActiveRiskProfileParams 返回当前生效版本的参数 JSON；没有生效版本时返回空串。
-func (d *DB) ActiveRiskProfileParams() (string, error) {
-	var raw string
-	err := d.db.QueryRow(`SELECT params_json FROM risk_profiles WHERE active=1 ORDER BY id DESC LIMIT 1`).Scan(&raw)
-	if err == sql.ErrNoRows {
-		return "", nil
-	}
-	return raw, err
-}
-
-// ActivateRiskProfile 在一个事务里切换唯一生效版本。
-func (d *DB) ActivateRiskProfile(version string) error {
-	tx, err := d.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.Exec(`UPDATE risk_profiles SET active=0 WHERE active=1`); err != nil {
-		return err
-	}
-	res, err := tx.Exec(`UPDATE risk_profiles SET active=1 WHERE version=?`, version)
-	if err != nil {
-		return err
-	}
-	n, _ := res.RowsAffected()
-	if n == 0 {
-		return fmt.Errorf("参数版本不存在: %s", version)
-	}
-	return tx.Commit()
-}

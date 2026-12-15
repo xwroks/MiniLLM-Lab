@@ -23,7 +23,6 @@ import (
 	"aiguling/pkg/shadow"
 	"aiguling/pkg/store"
 	"aiguling/pkg/verify"
-	"archive/zip"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -42,7 +41,10 @@ import (
 	"time"
 )
 
-const appVersion = "7.10.0"
+const (
+	appVersion            = "7.14.0"
+	newUserInitialCapital = 100000
+)
 
 type syncGate struct {
 	mu      sync.Mutex
@@ -58,48 +60,49 @@ type newsCache struct {
 }
 
 type app struct {
-	mu          *sync.Mutex // 每请求：authGuard 未替换前为全局锁；登录后指向该用户独立锁
-	cfgMu       *sync.RWMutex
-	cfgSaveMu   *sync.Mutex // 串行化 config.json 读改写
-	metaMu      *sync.Mutex // lastAuto/lastPreopen/lastAdvice 等全局元数据
-	adminMu     *sync.Mutex // 管理员变更操作串行化（最后管理员保护）
-	settleMu    *sync.Mutex // 排行榜结算串行化
-	syncState   *syncGate   // 行情同步 single-flight（跨请求共享）
-	healthMu    *sync.Mutex // 来源探活串行化，避免自动/手动检查重叠
-	newsCache   *newsCache  // 新闻聚合缓存（跨请求共享，避免每请求复制失效）
-	newsBuilder *news.Service
-	userLocks   *sync.Map
-	mgr         *engine.Manager
-	db          *store.DB
-	cfg         *config.Config
-	tokens      *auth.TokenManager
-	adminTokens *auth.TokenManager
-	adminLogin  *adminLoginLimiter
-	login       *adminLoginLimiter
-	startedAt   time.Time
-	dbPath      string
-	arena       *arena.Engine
-	lastAuto    map[int64]time.Time // 每用户上次自动执行时间
-	fastExit    map[int64]bool      // 每用户快速退出任务占位，避免重叠
-	lastPreopen map[int64]time.Time // 每用户上次盘前分析时间
-	autopilot   *autopilot.Controller
-	adviceSvc   *advice.Service
-	lastAdvice  map[int64]time.Time // 每用户上次建议生成时间
-	adviceBusy  map[int64]bool      // 每用户建议生成任务占位，避免重叠
-	market      *marketboard.Service
-	elig        *eligibility.Service
-	orders      *order.Service
-	shadow      *shadow.Service
-	proof       *proof.Service
-	oppCache    *opportunityCache
-	f10         *f10.Client
-	f10Mu       *sync.Map
-	tushare     *verify.Client
-	sampler     *quoteSampler
-	riskUnit    *riskUnitCache
-	scopeCache  *sync.Map
-	deep        *deepScanStore
-	ops         *opsControl
+	mu           *sync.Mutex // 每请求：authGuard 未替换前为全局锁；登录后指向该用户独立锁
+	cfgMu        *sync.RWMutex
+	cfgSaveMu    *sync.Mutex // 串行化 config.json 读改写
+	metaMu       *sync.Mutex // lastAuto/lastPreopen/lastAdvice 等全局元数据
+	adminMu      *sync.Mutex // 管理员变更操作串行化（最后管理员保护）
+	settleMu     *sync.Mutex // 排行榜结算串行化
+	syncState    *syncGate   // 行情同步 single-flight（跨请求共享）
+	healthMu     *sync.Mutex // 来源探活串行化，避免自动/手动检查重叠
+	newsCache    *newsCache  // 新闻聚合缓存（跨请求共享，避免每请求复制失效）
+	newsBuilder  *news.Service
+	userLocks    *sync.Map
+	mgr          *engine.Manager
+	db           *store.DB
+	cfg          *config.Config
+	tokens       *auth.TokenManager
+	adminTokens  *auth.TokenManager
+	adminLogin   *adminLoginLimiter
+	adminIPLogin *adminLoginLimiter
+	login        *adminLoginLimiter
+	startedAt    time.Time
+	dbPath       string
+	arena        *arena.Engine
+	lastAuto     map[int64]time.Time // 每用户上次自动执行时间
+	fastExit     map[int64]bool      // 每用户快速退出任务占位，避免重叠
+	lastPreopen  map[int64]time.Time // 每用户上次盘前分析时间
+	autopilot    *autopilot.Controller
+	adviceSvc    *advice.Service
+	lastAdvice   map[int64]time.Time // 每用户上次建议生成时间
+	adviceBusy   map[int64]bool      // 每用户建议生成任务占位，避免重叠
+	market       *marketboard.Service
+	elig         *eligibility.Service
+	orders       *order.Service
+	shadow       *shadow.Service
+	proof        *proof.Service
+	oppCache     *opportunityCache
+	f10          *f10.Client
+	f10Mu        *sync.Map
+	tushare      *verify.Client
+	sampler      *quoteSampler
+	riskUnit     *riskUnitCache
+	scopeCache   *sync.Map
+	deep         *deepScanStore
+	ops          *opsControl
 
 	// 以下为「每请求」视图，由 authGuard 按当前登录用户填充
 	uid      int64
@@ -108,6 +111,7 @@ type app struct {
 	store    store.Store
 	acct     *model.Account
 	cache    *gateway.Gateway
+	quotesFn func([]string) (map[string]map[string]any, error) // 可选行情提供器；测试注入，nil 时走行情网关
 	trades   []model.Trade
 	user     *model.User
 	scope    *eligibility.Scope
@@ -137,14 +141,6 @@ func main() {
 		log.Fatalf("SQLite 存储初始化失败: %v", err)
 	}
 	defer db.Close()
-	// 参数版本化：若存在 active 版本，则以数据库参数覆盖 config.json 的 ai 段。
-	if raw, err := db.ActiveRiskProfileParams(); err == nil && strings.TrimSpace(raw) != "" {
-		if err := json.Unmarshal([]byte(raw), &cfg.AI); err != nil {
-			log.Printf("[参数版本] 生效参数解析失败，沿用配置文件: %v", err)
-		} else {
-			log.Printf("[参数版本] 已应用数据库生效参数")
-		}
-	}
 	// 旧 JSON 数据自动迁移到 SQLite（仅首次）
 	store.MigrateJSONToSQLite(db, "data")
 	// 历史 AI 失败补写进专用日志表（幂等）
@@ -245,7 +241,7 @@ func main() {
 		newsBuilder: news.NewBuilder(),
 		userLocks:   &sync.Map{},
 		mgr:         mgr, db: db, cfg: &cfg, tokens: tokens,
-		adminTokens: adminTokens, adminLogin: newAdminLoginLimiter(), login: newAdminLoginLimiter(),
+		adminTokens: adminTokens, adminLogin: newAdminLoginLimiter(), adminIPLogin: newAdminLoginIPLimiter(), login: newAdminLoginLimiter(),
 		startedAt: time.Now(), dbPath: "data/aiguling.db",
 		arena: arena.New(db, cache, cfg), lastAuto: map[int64]time.Time{},
 		lastPreopen: map[int64]time.Time{}, fastExit: map[int64]bool{},
@@ -264,6 +260,7 @@ func main() {
 	}
 	a.orders = order.New(db, cache, cfg.EffectiveGame(), cfg.Execution)
 	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
+	a.orders.SetAccountLocker(func(uid int64) *sync.Mutex { return mgr.For(uid).AccountLock() })
 	a.orders.SetTradingOpen(a.tradingOpen)
 	a.orders.SetPortfolioLimits(risk.PortfolioLimitsFromConfig(cfg))
 	a.orders.SetSectorProvider(sector.Name)
@@ -329,6 +326,9 @@ func main() {
 	go a.autoFastExitLoop(ctx)
 	// AI 建议定时生成：建议模式用户进程启动即生成第一轮，之后按 advice.interval_minutes 运行。
 	go a.adviceLoop(ctx)
+	// 空闲引擎回收：仅回收长时间未被请求/后台任务访问且账户锁空闲的 Loop，
+	// 后台调度会按需 mgr.For 重建，避免长期运行累积每个登录用户的内存状态。
+	go a.evictIdleLoopsLoop(ctx)
 	go a.deepScanLoop(ctx)
 	// 决策证据链：启动即补算前向收益，之后每 10 分钟增量评估。
 	go a.proofLoop(ctx)
@@ -342,6 +342,8 @@ func main() {
 	go a.sourceHealthLoop(ctx)
 	// 资讯聚合后台刷新与来源可靠性巡检（60 秒）
 	go a.newsRefreshLoop(ctx)
+	// 每日自动备份与保留策略（AIGULING_AUTO_BACKUP=0 可关闭）
+	go a.backupLoop(ctx)
 	// 启动时立即补一次行情同步，不等待 20 秒。
 	go a.startSync()
 	// 收盘快照 + 跨源对账：默认随 15:30 定时执行，设置 AIGULING_SNAPSHOT_ON_START=1 可在启动时立即跑一遍
@@ -371,6 +373,7 @@ func main() {
 	// 玩家端口只注册玩家页面、玩家登录和玩家 API；管理端接口不在此暴露。
 	playerMux := http.NewServeMux()
 	playerMux.HandleFunc("/api/health", health)
+	playerMux.HandleFunc("/assets/", a.handlePlayerAsset)
 	playerMux.HandleFunc("/", a.handleIndex)
 	playerMux.HandleFunc("/api/login", a.handleLogin)
 	playerMux.HandleFunc("/api/register", a.handleRegister)
@@ -382,7 +385,7 @@ func main() {
 
 	// 玩家 API：保留现有路径，使用玩家令牌。
 	for _, p := range []string{
-		"/api/data", "/api/preview", "/api/execute", "/api/fund", "/api/ledger",
+		"/api/home", "/api/data", "/api/preview", "/api/fund", "/api/ledger",
 		"/api/trades", "/api/pool", "/api/news", "/api/brief",
 		"/api/stats", "/api/withdraw", "/api/flows", "/api/moneyflow", "/api/kline", "/api/indexes",
 		"/api/watchlist", "/api/decisions", "/api/pnl", "/api/monthly",
@@ -392,7 +395,7 @@ func main() {
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
-		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review", "/api/risk/profiles",
+		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review",
 		"/api/risk/portfolio", "/api/instrument/spec",
 		"/api/attribution", "/api/shadow", "/api/strategies", "/api/proof",
 		"/api/interact", "/api/interact/ask",
@@ -416,22 +419,18 @@ func main() {
 	adminMux.HandleFunc("/api/admin/v46/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminV46)))
 	adminMux.HandleFunc("/api/admin/sources/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminSources)))
 	adminMux.HandleFunc("/api/admin/eligibility/", a.adminAuthGuard(http.HandlerFunc(a.handleAdminEligibility)))
-	adminMux.HandleFunc("/api/admin/deep-scan", a.adminAuthGuard(http.HandlerFunc(a.handleAdminDeepScan)))
+	adminMux.HandleFunc("/api/admin/metrics", a.adminAuthGuard(http.HandlerFunc(handleAdminMetrics)))
 
-	// 管理 API：新路径使用管理令牌；旧路径暂留作兼容，但同样只接受管理令牌。
+	// 管理 API：新路径使用管理令牌；保留的少量历史路径（如参数版本接口）同样只接受管理令牌。
 	for _, p := range []string{
-		"/api/admin/users", "/api/admin/settle", "/api/admin/sync", "/api/admin/stats",
-		"/api/admin/config", "/api/admin/config/default", "/api/admin/audit",
+		"/api/admin/settle", "/api/admin/sync",
+		"/api/admin/config", "/api/admin/config/default",
 		"/api/admin/notify/test", "/api/admin/notify/history", "/api/admin/backup",
-		"/api/admin/backup/download", "/api/admin/status", "/api/admin/reset",
-		"/api/admin/ops/dashboard", "/api/admin/ops/market", "/api/admin/ops/trading", "/api/admin/ops/risk",
+		"/api/admin/backup/download",
+		"/api/admin/ops/risk",
 		"/api/admin/ops/fault", "/api/admin/ops/circuit",
 		"/api/admin/ops/attribution", "/api/admin/ops/shadow",
-		"/api/admin/ops/ai", "/api/admin/ops/rankings", "/api/admin/ops/audit",
 		"/api/admin/ops/overview",
-		"/api/auth/users", "/api/config", "/api/config/default", "/api/audit",
-		"/api/notify/test", "/api/notify/history", "/api/backup",
-		"/api/backup/download", "/api/status", "/api/reset",
 	} {
 		adminMux.HandleFunc(p, a.adminAuthGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -484,9 +483,9 @@ func main() {
 	log.Printf("资金上限：%.0f元 | 持仓约束：%d-%d只 | 候选池：%d只 | 会员：%d人 | LLM：%v",
 		cfg.EffectiveGame().MaxCapital, cfg.EffectiveGame().MinPositions, cfg.EffectiveGame().MaxPositions, len(a.effectivePool()), db.CountMembers(), cfg.LLM.Enabled)
 	playerSrv := newHTTPServer(playerAddr)
-	playerSrv.Handler = playerMux
+	playerSrv.Handler = withRouteMetrics(withRequestLimit(playerMux, 1<<20))
 	adminSrv := newHTTPServer(adminAddr)
-	adminSrv.Handler = adminMux
+	adminSrv.Handler = withRouteMetrics(withRequestLimit(adminMux, 2<<20))
 	errCh := make(chan error, 2)
 	go func() { errCh <- a.listenAndServe(playerSrv, certFile, keyFile) }()
 	go func() { errCh <- a.listenAndServe(adminSrv, certFile, keyFile) }()
@@ -501,6 +500,16 @@ func newHTTPServer(addr string) *http.Server {
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       90 * time.Second,
 	}
+}
+
+// withRequestLimit 为所有 API/页面请求设置统一请求体上限，避免无界 JSON 解析占用内存。
+func withRequestLimit(next http.Handler, maxBytes int64) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body != nil {
+			r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // handleAdminRedirect 把误访问玩家端口的 /admin 请求引导到管理端独立端口。
@@ -617,9 +626,24 @@ func renderPageTemplate(tpl string) string {
 
 func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 	setSecurityHeaders(w)
-	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
+	// 页面仍使用内联 onclick 等事件处理器与内联 style 属性，目前无法安全移除
+	// unsafe-inline；外部化脚本/样式后补齐 object-src/base-uri/form-action 收敛面。
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(renderPageTemplate(pageHTML)))
+	bundle := playerPageCache.get(pageHTML)
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("ETag", bundle.ETag)
+	w.Header().Set("Vary", "Accept-Encoding")
+	if etagMatches(r.Header.Get("If-None-Match"), bundle.ETag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	body := bundle.HTML
+	if acceptsGzip(r) {
+		w.Header().Set("Content-Encoding", "gzip")
+		body = bundle.Gzip
+	}
+	_, _ = w.Write(body)
 }
 
 // loadAutoLoops 启动时预加载所有 AI 用户（自主 + 建议）。
@@ -643,6 +667,35 @@ func (a *app) loadAutoLoops() {
 			} else {
 				log.Printf("[autopilot] 用户%d 启动恢复失败: %v", u.ID, err)
 			}
+		}
+	}
+}
+
+// evictIdleLoopsLoop 定期回收空闲用户引擎。TTL 高于手动 Preview 的 HTTP 超时（4 分钟），
+// 且底层 EvictIdle 会跳过账户锁被占用或后台任务 Pin 住的 Loop。
+func (a *app) evictIdleLoopsLoop(ctx context.Context) {
+	const (
+		idleTTL      = 30 * time.Minute
+		evictPeriod  = 5 * time.Minute
+		startupDelay = 2 * time.Minute
+	)
+	timer := time.NewTimer(startupDelay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return
+	case <-timer.C:
+	}
+	ticker := time.NewTicker(evictPeriod)
+	defer ticker.Stop()
+	for {
+		if evicted := a.mgr.EvictIdle(idleTTL); len(evicted) > 0 {
+			log.Printf("[engine] 回收空闲引擎 %d 个: %v", len(evicted), evicted)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
 		}
 	}
 }
@@ -723,10 +776,20 @@ func (a *app) handleSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true, "logged_in": true, "username": u.Username, "nickname": u.Nickname, "version": appVersion})
 }
 
-// handleRegister 注册新玩家（只创建身份；头像、资金、决策模式登录后设置）
+// handleRegister 注册新玩家：创建身份并强制发放 10 万初始资金。
 func (a *app) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		http.Error(w, "method not allowed", 405)
+		return
+	}
+	// 注册是未认证入口：按来源 IP 限制尝试次数，防止批量注册与用户名探测。
+	if ok, wait := allowRegisterAttempt(r); !ok {
+		mins := int(wait.Minutes()) + 1
+		if mins < 1 {
+			mins = 1
+		}
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": fmt.Sprintf("注册请求过于频繁，请约 %d 分钟后重试", mins), "code": 429})
 		return
 	}
 	var req struct {
@@ -761,19 +824,22 @@ func (a *app) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hash, salt := auth.HashPassword(req.Password)
-	u, err := a.db.CreateUser(username, hash, salt, nick, "a1", "member")
+	u, err := a.db.CreateMemberWithInitialCapital(username, hash, salt, nick, "a1", newUserInitialCapital)
 	if err != nil {
 		writeJSON(w, map[string]any{"error": "创建账号失败: " + err.Error()})
 		return
 	}
-	// 注册不注资；初始资金登录后在「设置 → 资金管理」设置。
+	// 初始资金已随账号创建写入；后续可在「设置 → 资金管理」自行追加。
 	ul := a.db.LoadUserLLM(u.ID)
 	ul.Mode = "advise"
 	_ = a.db.SaveUserLLM(ul)
 
 	token := a.tokens.Issue(u.ID)
 	setAuthCookie(w, r, playerCookie, token, a.config().Auth.TokenTTLHours)
-	writeJSON(w, map[string]any{"ok": true, "user_id": u.ID, "nickname": nick, "role": "member", "version": appVersion})
+	writeJSON(w, map[string]any{
+		"ok": true, "user_id": u.ID, "nickname": nick, "role": "member",
+		"initial_capital": newUserInitialCapital, "version": appVersion,
+	})
 }
 
 // handleLogout 退出登录：吊销当前令牌并清除 HttpOnly Cookie。
@@ -798,6 +864,15 @@ func (a *app) handleAdminSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) handleAdminLogout(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !adminMutationOriginAllowed(r) {
+		w.WriteHeader(http.StatusForbidden)
+		writeJSON(w, map[string]any{"error": "跨站管理请求被拒绝", "code": "cross_site_rejected"})
+		return
+	}
 	token := authTokenFromRequest(r, adminCookie)
 	a.adminTokens.Revoke(token)
 	clearAuthCookie(w, r, adminCookie)
@@ -809,7 +884,20 @@ func (a *app) handleAdminIndex(w http.ResponseWriter, r *http.Request) {
 	setSecurityHeaders(w)
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(renderPageTemplate(adminPageHTML)))
+	body, gz, etag := cachedAdminPage()
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Vary", "Accept-Encoding")
+	if inm := r.Header.Get("If-None-Match"); inm != "" && strings.Contains(inm, etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	if acceptsGzip(r) {
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write(gz)
+		return
+	}
+	_, _ = w.Write(body)
 }
 
 // handleAdminLogin 管理端登录：只接受 admin 角色，并签发独立 scope 的令牌。
@@ -818,27 +906,56 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", 405)
 		return
 	}
+	if !adminMutationOriginAllowed(r) {
+		w.WriteHeader(http.StatusForbidden)
+		writeJSON(w, map[string]any{"error": "跨站管理请求被拒绝", "code": "cross_site_rejected"})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	var req struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	json.NewDecoder(r.Body).Decode(&req)
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误", "code": 400})
+		return
+	}
 	req.Username = strings.TrimSpace(req.Username)
 	key := loginKey(req.Username)
-	if locked, retry := a.adminLogin.check(key); locked {
+	if a.adminLogin == nil {
+		a.adminLogin = newAdminLoginLimiter()
+	}
+	if a.adminIPLogin == nil {
+		a.adminIPLogin = newAdminLoginIPLimiter()
+	}
+	ipKey := "ip:" + clientIP(r)
+	u, lookupErr := a.db.GetUserByUsername(req.Username)
+	credOK := lookupErr == nil && u != nil && u.Role == "admin" && u.Status == "active" &&
+		auth.VerifyPassword(req.Password, u.PasswordHash, u.Salt)
+	locked, retry := a.adminLogin.check(key)
+	ipLocked, ipRetry := a.adminIPLogin.check(ipKey)
+	if ipLocked && ipRetry > retry {
+		retry = ipRetry
+	}
+	if (locked || ipLocked) && !credOK {
 		seconds := int(retry.Seconds())
 		if seconds < 1 {
 			seconds = 1
 		}
-		a.db.LogLoginEvent(0, req.Username, false, clientIP(r), r.UserAgent(), "管理端登录限流")
+		var uid int64
+		if u != nil {
+			uid = u.ID
+		}
+		a.db.LogLoginEvent(uid, req.Username, false, clientIP(r), r.UserAgent(), "管理端登录限流")
 		w.Header().Set("Retry-After", strconv.Itoa(seconds))
 		w.WriteHeader(http.StatusTooManyRequests)
 		writeJSON(w, map[string]any{"error": "登录失败次数过多，请稍后再试", "code": 429, "retry_after": seconds})
 		return
 	}
-	u, err := a.db.GetUserByUsername(req.Username)
-	if err != nil || u == nil || !auth.VerifyPassword(req.Password, u.PasswordHash, u.Salt) || u.Status != "active" || u.Role != "admin" {
+	// 限流期间允许持有正确凭据的管理员通过，避免攻击者靠失败次数把唯一管理员锁死。
+	if !credOK {
 		a.adminLogin.fail(key)
+		a.adminIPLogin.fail(ipKey)
 		uid := int64(0)
 		if u != nil {
 			uid = u.ID
@@ -849,6 +966,7 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.adminLogin.reset(key)
+	a.adminIPLogin.reset(ipKey)
 	a.db.TouchLogin(u.ID)
 	a.db.LogLoginEvent(u.ID, u.Username, true, clientIP(r), r.UserAgent(), "管理端登录成功")
 	token := a.adminTokens.Issue(u.ID)
@@ -914,6 +1032,14 @@ func (a *app) adminAuthGuard(next http.Handler) http.HandlerFunc {
 
 func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if adminOnly {
+			if !isSafeHTTPMethod(r.Method) && !adminMutationOriginAllowed(r) {
+				w.WriteHeader(http.StatusForbidden)
+				writeJSON(w, map[string]any{"error": "跨站管理请求被拒绝", "code": "cross_site_rejected"})
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, adminRequestMaxBytes)
+		}
 		cookieName := playerCookie
 		if adminOnly {
 			cookieName = adminCookie
@@ -952,8 +1078,9 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 			c.l = a.mgr.For(uid)
 			c.store = a.db.User(uid)
 			c.acct = c.l.Account()
-			c.trades, _ = c.store.LoadTrades()
-			c.scope = a.resolveScopeWithRetry(uid, u, c.acct, c.trades)
+			// 成交记录只用于资格中心的当前状态视图，不参与 Resolve；
+			// 资格中心处理器按需加载，避免每个轮询请求都读取全部成交。
+			c.scope = a.resolveScopeWithRetry(uid, u, c.acct, nil)
 			if c.scope == nil {
 				w.WriteHeader(http.StatusServiceUnavailable)
 				writeJSON(w, map[string]any{"error": "交易资格服务暂不可用，请稍后重试", "code": "eligibility_unavailable"})
@@ -1032,24 +1159,20 @@ func (a *app) dispatch(p string, w http.ResponseWriter, r *http.Request) {
 
 func (a *app) handlerFor(p string) http.HandlerFunc {
 	switch p {
+	case "/api/home":
+		return a.handleHomeBundle
 	case "/api/data":
 		return a.handleData
 	case "/api/moneyflow":
 		return a.handleMoneyFlow
 	case "/api/preview":
 		return a.handlePreview
-	case "/api/execute":
-		return a.handleExecute
 	case "/api/fund":
 		return a.handleFund
 	case "/api/withdraw":
 		return a.handleWithdraw
 	case "/api/flows":
 		return a.handleFlows
-	case "/api/config":
-		return a.handleConfig
-	case "/api/config/default":
-		return a.handleConfigDefault
 	case "/api/ledger":
 		return a.handleLedger
 	case "/api/trades":
@@ -1076,8 +1199,6 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleJournalExport
 	case "/api/journal/review":
 		return a.handleJournalReview
-	case "/api/risk/profiles":
-		return a.handleRiskProfiles
 	case "/api/risk/portfolio":
 		return a.handlePortfolioRisk
 	case "/api/instrument/spec":
@@ -1088,12 +1209,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleNews
 	case "/api/brief":
 		return a.handleBrief
-	case "/api/reset":
-		return a.handleReset
 	case "/api/stats":
 		return a.handleStats
-	case "/api/auth/users":
-		return a.handleAuthUsers
 	case "/api/kline":
 		return a.handleKline
 	case "/api/indexes":
@@ -1102,18 +1219,6 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleWatchlist
 	case "/api/decisions":
 		return a.handleDecisions
-	case "/api/notify/test":
-		return a.handleNotifyTest
-	case "/api/notify/history":
-		return a.handleNotifyHistory
-	case "/api/audit":
-		return a.handleAudit
-	case "/api/backup":
-		return a.handleBackup
-	case "/api/backup/download":
-		return a.handleBackupDownload
-	case "/api/status":
-		return a.handleStatus
 	case "/api/pnl":
 		return a.handlePnl
 	case "/api/monthly":
@@ -1162,20 +1267,14 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleTrace
 	case "/api/logs":
 		return a.handleLogs
-	case "/api/admin/users":
-		return a.handleAdminUsers
 	case "/api/admin/settle":
 		return a.handleAdminSettle
 	case "/api/admin/sync":
 		return a.handleAdminSync
-	case "/api/admin/stats":
-		return a.handleAdminStats
 	case "/api/admin/config":
 		return a.handleConfig
 	case "/api/admin/config/default":
 		return a.handleConfigDefault
-	case "/api/admin/audit":
-		return a.handleAudit
 	case "/api/admin/notify/test":
 		return a.handleNotifyTest
 	case "/api/admin/notify/history":
@@ -1184,34 +1283,18 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleBackup
 	case "/api/admin/backup/download":
 		return a.handleBackupDownload
-	case "/api/admin/status":
-		return a.handleStatus
-	case "/api/admin/reset":
-		return a.handleReset
-	case "/api/admin/ops/dashboard":
-		return a.handleAdminOpsDashboard
 	case "/api/admin/ops/overview":
 		return a.handleAdminOpsOverview
-	case "/api/admin/ops/market":
-		return a.handleAdminOpsMarket
 	case "/api/admin/ops/risk":
 		return a.handleAdminOpsRisk
 	case "/api/admin/ops/fault":
 		return a.handleAdminOpsFault
 	case "/api/admin/ops/circuit":
 		return a.handleAdminOpsCircuit
-	case "/api/admin/ops/trading":
-		return a.handleAdminOpsTrading
 	case "/api/admin/ops/attribution":
 		return a.handleAdminAttribution
 	case "/api/admin/ops/shadow":
 		return a.handleAdminShadow
-	case "/api/admin/ops/ai":
-		return a.handleAdminOpsAI
-	case "/api/admin/ops/rankings":
-		return a.handleAdminOpsRankings
-	case "/api/admin/ops/audit":
-		return a.handleAdminOpsAudit
 	case "/api/game":
 		return a.handleGameInfo
 	}
@@ -1237,15 +1320,31 @@ func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 		// 用最新行情刷新持仓现价/市值/盈亏；由 Loop 加锁并返回快照，避免与自动成交并发读写。
 		a.acct = a.l.RefreshPrices(qs)
 	}
+	today := time.Now().In(chinaTZ).Format("2006-01-02")
+	prevEquity := 0.0
+	for _, d := range a.store.RecentDays(2) {
+		if d.Date < today {
+			prevEquity = d.TotalAssets
+		}
+	}
+	netFlow := 0.0
+	if us, ok := a.store.(interface{ NetFlowOn(string) float64 }); ok {
+		netFlow = us.NetFlowOn(today)
+	}
+	todayPnl, todayPnlPct, baseEquity := calcTodayPnl(a.acct.TotalAssets(), prevEquity, a.acct.InvestedCapital, netFlow)
 	writeJSON(w, map[string]any{
-		"account":      a.acct,
-		"total_assets": a.acct.TotalAssets(),
-		"market_state": a.l.MarketState(),
-		"trading_open": a.tradingOpen(),
-		"llm_enabled":  a.l.LLMEnabled(),
-		"auto_execute": a.config().AutoExecute,
-		"preopen":      a.preopenStatus(a.uid),
-		"fund_flow":    a.cachedMarketFlow(),
+		"account":        a.acct,
+		"total_assets":   a.acct.TotalAssets(),
+		"today_pnl":      todayPnl,
+		"today_pnl_pct":  todayPnlPct,
+		"today_base":     baseEquity,
+		"today_net_flow": round2(netFlow),
+		"market_state":   a.l.MarketState(),
+		"trading_open":   a.tradingOpen(),
+		"llm_enabled":    a.l.LLMEnabled(),
+		"auto_execute":   a.config().AutoExecute,
+		"preopen":        a.preopenStatus(a.uid),
+		"fund_flow":      a.cachedMarketFlow(),
 		"config": map[string]any{
 			"max_capital":   a.config().MaxCapital,
 			"min_positions": a.config().MinPositions,
@@ -1253,6 +1352,24 @@ func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 		},
 		"quotes": quotes,
 	})
+}
+
+// calcTodayPnl 计算今日盈亏：有上一交易日结算快照时按“当日权益 - 昨日结算 - 当日净入金”；
+// 没有昨日快照（首个交易日）时以累计投入为基准，且不再重复扣除当日入金。
+func calcTodayPnl(equity, prevEquity, invested, netFlow float64) (pnl, pct, base float64) {
+	base, flowAdjust := prevEquity, netFlow
+	if base <= 0 {
+		base = invested
+		if base <= 0 {
+			base = netFlow
+		}
+		flowAdjust = 0
+	}
+	if base > 0 {
+		pnl = equity - base - flowAdjust
+		pct = pnl / base * 100
+	}
+	return round2(pnl), round2(pct), round2(base)
 }
 
 // cachedMarketFlow 返回缓存快照里的全市场分档资金流；不触发网络请求。
@@ -1271,6 +1388,25 @@ func (a *app) cachedMarketFlow() any {
 }
 
 func (a *app) handlePreview(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !previewLimiter.allow(a.uid, 15*time.Second) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": "AI 分析请求过于频繁，请稍后再试", "code": 429})
+		return
+	}
+	slotCtx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	select {
+	case manualPlanSlots <- struct{}{}:
+		defer func() { <-manualPlanSlots }()
+	case <-slotCtx.Done():
+		w.WriteHeader(http.StatusServiceUnavailable)
+		writeJSON(w, map[string]any{"error": "系统正在执行其他重型分析，请稍后再试", "code": "busy"})
+		return
+	}
 	// 不再持有全局 a.mu；Loop.Preview 内部按用户加锁，LLM 调用不会阻塞其他用户。
 	mode := a.l.Mode()
 	// 非交易时段：建议与自主模式都走盘前计划生成，建议来源标记 preopen。
@@ -1335,45 +1471,6 @@ func (a *app) handlePreview(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (a *app) handleExecute(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
-		http.Error(w, "method not allowed", 405)
-		return
-	}
-	if !a.ensureTradingOpen(w) {
-		return
-	}
-	var req struct {
-		Decisions []model.Decision `json:"decisions"`
-		Override  map[string]bool  `json:"override"` // code -> 是否玩家干预（分歧）
-	}
-	json.NewDecoder(r.Body).Decode(&req)
-	trades, err := a.l.Execute(r.Context(), req.Decisions)
-	if err != nil {
-		writeJSON(w, map[string]any{"error": err.Error()})
-		return
-	}
-	a.appendTrades(trades)
-	// 写 AI 决策日志（依据快照/置信度/分歧）
-	logs := make([]model.DecisionLog, 0, len(req.Decisions))
-	for _, d := range req.Decisions {
-		logs = append(logs, model.DecisionLog{
-			Date: time.Now().Format("2006-01-02"), Code: d.Code, Name: d.Name,
-			Action: d.Action, Shares: d.Shares, Price: d.Price, Score: d.Score,
-			Signals: d.Signals, Reason: d.Reason, LLMComment: d.LLMReason,
-			PlayerOverride: req.Override[d.Code], Executed: len(trades) > 0,
-			Mode: a.l.Mode(), Status: "submitted", CreatedAt: time.Now(),
-		})
-	}
-	if len(logs) > 0 {
-		a.store.AppendDecisions(logs)
-	}
-	brief := a.l.GenerateBrief()
-	a.l.NotifyBrief(brief)
-	a.recordAudit(currentUser(r), "AI执行", fmt.Sprintf("执行 %d 条决策，成交 %d 笔", len(req.Decisions), len(trades)))
-	writeJSON(w, map[string]any{"trades": trades, "brief": brief, "account": a.acct})
-}
-
 func (a *app) handleFund(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		http.Error(w, "method not allowed", 405)
@@ -1383,33 +1480,16 @@ func (a *app) handleFund(w http.ResponseWriter, r *http.Request) {
 		Amount float64 `json:"amount"`
 	}
 	json.NewDecoder(r.Body).Decode(&req)
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if req.Amount <= 0 {
-		writeJSON(w, map[string]any{"error": "金额必须大于0"})
-		return
-	}
 	// 累计注资上限（用累计投入本金判断，不受浮动盈亏影响）
 	g := a.config().EffectiveGame()
-	if req.Amount < g.MinDeposit {
-		writeJSON(w, map[string]any{"error": fmt.Sprintf("单次注资不得低于%.0f元", g.MinDeposit)})
+	acct, err := a.l.Deposit(req.Amount, g.MinDeposit, g.MaxCapital)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	if a.acct.InvestedCapital+req.Amount > g.MaxCapital {
-		writeJSON(w, map[string]any{"error": fmt.Sprintf("累计注资超过上限%.0f元（已注资%.0f元）", g.MaxCapital, a.acct.InvestedCapital)})
-		return
-	}
-	a.acct.Cash += req.Amount
-	a.acct.InvestedCapital += req.Amount
-	a.acct.InitialCapital += req.Amount
-	a.acct.UpdatedAt = time.Now()
-	if err := a.store.SaveAccount(a.acct); err != nil {
-		writeJSON(w, map[string]any{"error": "保存账户失败: " + err.Error()})
-		return
-	}
-	a.store.AppendFlow("deposit", req.Amount, a.acct.Cash, "虚拟注资")
-	a.recordAudit(currentUser(r), "注资", fmt.Sprintf("注资 %.2f 元，累计 %0.f 元", req.Amount, a.acct.InvestedCapital))
-	writeJSON(w, map[string]any{"ok": true, "account": a.acct})
+	a.store.AppendFlow("deposit", req.Amount, acct.Cash, "虚拟注资")
+	a.recordAudit(currentUser(r), "注资", fmt.Sprintf("注资 %.2f 元，累计 %0.f 元", req.Amount, acct.InvestedCapital))
+	writeJSON(w, map[string]any{"ok": true, "account": acct})
 }
 
 // handleWithdraw 提现（冲减现金与累计投入）
@@ -1422,30 +1502,14 @@ func (a *app) handleWithdraw(w http.ResponseWriter, r *http.Request) {
 		Amount float64 `json:"amount"`
 	}
 	json.NewDecoder(r.Body).Decode(&req)
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if req.Amount <= 0 {
-		writeJSON(w, map[string]any{"error": "金额必须大于0"})
+	acct, err := a.l.Withdraw(req.Amount)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	if req.Amount > a.acct.Cash {
-		writeJSON(w, map[string]any{"error": fmt.Sprintf("现金不足，可提现 %.2f 元", a.acct.Cash)})
-		return
-	}
-	a.acct.Cash -= req.Amount
-	if a.acct.InvestedCapital >= req.Amount {
-		a.acct.InvestedCapital -= req.Amount
-	} else {
-		a.acct.InvestedCapital = 0
-	}
-	a.acct.UpdatedAt = time.Now()
-	if err := a.store.SaveAccount(a.acct); err != nil {
-		writeJSON(w, map[string]any{"error": "保存账户失败: " + err.Error()})
-		return
-	}
-	a.store.AppendFlow("withdraw", req.Amount, a.acct.Cash, "虚拟提现")
-	a.recordAudit(currentUser(r), "提现", fmt.Sprintf("提现 %.2f 元，余额 %.2f 元", req.Amount, a.acct.Cash))
-	writeJSON(w, map[string]any{"ok": true, "account": a.acct})
+	a.store.AppendFlow("withdraw", req.Amount, acct.Cash, "虚拟提现")
+	a.recordAudit(currentUser(r), "提现", fmt.Sprintf("提现 %.2f 元，余额 %.2f 元", req.Amount, acct.Cash))
+	writeJSON(w, map[string]any{"ok": true, "account": acct})
 }
 
 // handleFlows 资金流水
@@ -1490,20 +1554,12 @@ func (a *app) handleKline(w http.ResponseWriter, r *http.Request) {
 
 // handleIndexes 大盘指数实时行情
 func (a *app) handleIndexes(w http.ResponseWriter, r *http.Request) {
-	quotes, err := a.fetchQuotes([]string{"sh000001", "sz399001", "sz399006"})
+	payload, err := a.indexesPayload()
 	if err != nil {
-		writeJSON(w, map[string]any{"error": "指数获取失败: " + err.Error()})
+		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	if a.scope != nil {
-		for code, q := range quotes {
-			name, _ := q["name"].(string)
-			if board := eligibility.IndexBoard(name, code); board != eligibility.BoardUnknown && !a.scope.AllowsBoard(board) {
-				delete(quotes, code)
-			}
-		}
-	}
-	writeJSON(w, quotes)
+	writeJSON(w, payload)
 }
 
 // handleWatchlist 用户级自选股管理（写入 user_watchlist，不再改全局配置）。
@@ -1571,7 +1627,8 @@ func (a *app) handleWatchlist(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": true, "watchlist": a.watchlistDetail(a.uid)})
 		return
 	}
-	writeJSON(w, a.watchlistDetail(a.uid))
+	payload, _ := a.watchlistPayload()
+	writeJSON(w, payload)
 }
 
 func validStockCode(code string) bool {
@@ -1639,6 +1696,9 @@ func (a *app) watchlistDetail(uid int64) []map[string]any {
 }
 
 func (a *app) fetchQuotes(codes []string) (map[string]map[string]any, error) {
+	if a.quotesFn != nil {
+		return a.quotesFn(codes)
+	}
 	stocks, err := a.cache.GetQuotes(codes)
 	if err != nil {
 		return nil, err
@@ -1766,7 +1826,8 @@ func (a *app) handleConfigDefault(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) handleLedger(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, a.store.RecentDays(30))
+	payload, _ := a.ledgerPayload()
+	writeJSON(w, payload)
 }
 
 // notifyScheduleLoop 每日定时推送简报
@@ -1791,28 +1852,37 @@ func (a *app) notifyScheduleLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-time.After(next.Sub(now)):
-			// 根 app 没有绑定用户，a.l 永远为 nil；必须遍历各用户 Loop 逐个推送。
-			for _, l := range a.mgr.RunningLoops() {
-				if !a.userActive(l.UID()) {
-					continue
-				}
-				brief := l.GenerateBrief()
-				results := l.NotifySend("AI股灵每日简报", briefText(brief))
-				us := a.db.User(l.UID())
-				if len(results) == 0 {
-					_ = us.AppendNotifyLog(&model.NotifyLog{Channel: "none", Title: "AI股灵每日简报(定时)", Status: "skipped", Detail: "未配置推送渠道或推送未启用", CreatedAt: time.Now()})
-				}
-				for _, res := range results {
-					status, detail := "ok", ""
-					if res.Err != nil {
-						status, detail = "fail", res.Err.Error()
-					}
-					_ = us.AppendNotifyLog(&model.NotifyLog{Channel: res.Channel, Title: "AI股灵每日简报(定时)", Content: briefText(brief), Status: status, Detail: detail, CreatedAt: time.Now()})
-				}
-				log.Printf("[定时简报] 用户%d 已推送 %d 个渠道", l.UID(), len(results))
+			// 根 app 没有绑定用户，a.l 永远为 nil；按活跃会员按需取 Loop 逐个推送，
+			// 避免依赖常驻 RunningLoops（空闲 Loop 可能已被回收）。
+			for _, target := range a.activeScheduleTargets("") {
+				a.notifyBriefFor(target.UID)
 			}
 		}
 	}
+}
+
+// notifyBriefFor 生成并推送单个用户的每日简报；推送期间 Pin 住其引擎，避免被空闲回收。
+func (a *app) notifyBriefFor(uid int64) {
+	l := a.mgr.For(uid)
+	if l == nil {
+		return
+	}
+	a.mgr.Pin(uid)
+	defer a.mgr.Unpin(uid)
+	brief := l.GenerateBrief()
+	results := l.NotifySend("AI股灵每日简报", briefText(brief))
+	us := a.db.User(uid)
+	if len(results) == 0 {
+		_ = us.AppendNotifyLog(&model.NotifyLog{Channel: "none", Title: "AI股灵每日简报(定时)", Status: "skipped", Detail: "未配置推送渠道或推送未启用", CreatedAt: time.Now()})
+	}
+	for _, res := range results {
+		status, detail := "ok", ""
+		if res.Err != nil {
+			status, detail = "fail", res.Err.Error()
+		}
+		_ = us.AppendNotifyLog(&model.NotifyLog{Channel: res.Channel, Title: "AI股灵每日简报(定时)", Content: briefText(brief), Status: status, Detail: detail, CreatedAt: time.Now()})
+	}
+	log.Printf("[定时简报] 用户%d 已推送 %d 个渠道", uid, len(results))
 }
 
 // 交易历史持久化（SQLite）
@@ -1830,17 +1900,8 @@ func (a *app) appendTrades(trades []model.Trade) {
 
 // 全部交易历史
 func (a *app) handleTrades(w http.ResponseWriter, r *http.Request) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	result := a.trades
-	if len(result) > 100 {
-		result = result[len(result)-100:]
-	}
-	reversed := make([]model.Trade, len(result))
-	for i := range result {
-		reversed[i] = result[len(result)-1-i]
-	}
-	writeJSON(w, reversed)
+	payload, _ := a.tradesPayload()
+	writeJSON(w, payload)
 }
 
 // 候选池管理
@@ -2042,12 +2103,6 @@ func (a *app) recordAudit(user, action, detail string) {
 }
 
 // handleAudit 管理端全站审计日志（最近 200 条）。
-func (a *app) handleAudit(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	writeJSON(w, a.db.LoadAllAudit(200))
-}
 
 // handleBackup 备份数据（打包 data 目录为 zip 并下载）
 func (a *app) handleBackup(w http.ResponseWriter, r *http.Request) {
@@ -2058,64 +2113,12 @@ func (a *app) handleBackup(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", 405)
 		return
 	}
-	// WAL checkpoint 保证备份内数据库是一致的单文件快照。
-	if err := a.db.Checkpoint(); err != nil {
-		log.Printf("[backup] wal checkpoint 失败: %v", err)
-	}
-	src := "data"
-	name := fmt.Sprintf("aiguling-backup-%s.zip", time.Now().Format("20060102-150405"))
-	dest := filepath.Join("backups", name)
-	if err := os.MkdirAll("backups", 0700); err != nil {
-		writeJSON(w, map[string]any{"error": "创建备份目录失败: " + err.Error()})
-		return
-	}
-	zf, err := os.Create(dest)
+	name, err := a.createBackupZip(manualBackupPrefix)
 	if err != nil {
-		writeJSON(w, map[string]any{"error": "创建备份文件失败: " + err.Error()})
+		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	defer zf.Close()
-	zw := zip.NewWriter(zf)
-	// 仅备份恢复所需的最小集合：SQLite 主库 + 脱敏配置。
-	// data 目录中的 secret.key/token.key、管理员初始密码、日志、临时文件一律不得进入可下载备份。
-	dbData, readErr := os.ReadFile(filepath.Join(src, "aiguling.db"))
-	if readErr != nil {
-		zw.Close()
-		writeJSON(w, map[string]any{"error": "读取数据库失败: " + readErr.Error()})
-		return
-	}
-	bc := a.config()
-	bc.LLM.APIKey = ""
-	bc.WebSearch.APIKey = ""
-	bc.Notify.Email.Password = ""
-	bc.Auth.Password = ""
-	for i := range bc.Auth.Accounts {
-		bc.Auth.Accounts[i].Password = ""
-	}
-	cfgData, _ := json.MarshalIndent(bc, "", "  ")
-	for _, e := range []struct {
-		name string
-		data []byte
-	}{
-		{"aiguling.db", dbData},
-		{"config.json", cfgData},
-	} {
-		fw, createErr := zw.Create(e.name)
-		if createErr != nil {
-			zw.Close()
-			writeJSON(w, map[string]any{"error": "备份打包失败: " + createErr.Error()})
-			return
-		}
-		if _, writeErr := fw.Write(e.data); writeErr != nil {
-			zw.Close()
-			writeJSON(w, map[string]any{"error": "备份写入失败: " + writeErr.Error()})
-			return
-		}
-	}
-	if err := zw.Close(); err != nil {
-		writeJSON(w, map[string]any{"error": "备份写入失败: " + err.Error()})
-		return
-	}
+	dest := filepath.Join("backups", name)
 	a.recordAudit(currentUser(r), "backup", "生成备份 "+name+"（仅含数据库与配置，不含密钥/口令/日志）")
 	writeJSON(w, map[string]any{"ok": true, "file": name, "path": dest,
 		"notice": "备份仅包含 aiguling.db 与脱敏 config.json（不含 API Key、口令、密钥、日志）；恢复加密 API Key 需单独保留 secrets/secret.key 与 secrets/token.key"})
@@ -2132,41 +2135,24 @@ func (a *app) handleBackupDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	full := filepath.Join("backups", name)
-	data, err := os.ReadFile(full)
+	f, err := os.Open(full)
 	if err != nil {
+		http.Error(w, "备份文件不存在", 404)
+		return
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || info.IsDir() {
 		http.Error(w, "备份文件不存在", 404)
 		return
 	}
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename="+name)
 	a.recordAudit(currentUser(r), "backup_download", "下载备份 "+name)
-	w.Write(data)
+	http.ServeContent(w, r, name, info.ModTime(), f)
 }
 
 // handleStatus 系统状态（行情源/LLM/DB）
-func (a *app) handleStatus(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	// 行情源连通性
-	tencentOK, sinaOK := false, false
-	if qs, err := a.cache.GetQuotes([]string{"sh600036"}); err == nil && len(qs) > 0 {
-		tencentOK = true
-	}
-	info := map[string]any{
-		"server":               "running",
-		"uptime":               time.Since(a.startedAt).Round(time.Second).String(),
-		"db":                   "sqlite:" + a.dbPath,
-		"llm":                  a.config().LLM.Enabled,
-		"llm_priority":         a.config().LLM.Priority,
-		"auto_execute":         a.config().AutoExecute.Enabled,
-		"notify":               a.config().Notify.Enabled,
-		"quote_source_tencent": tencentOK,
-		"quote_source_sina":    sinaOK,
-		"version":              appVersion,
-	}
-	writeJSON(w, info)
-}
 
 // handleMomentum 候选池动量排行（近5/20日涨幅，真实K线）
 func (a *app) handleMomentum(w http.ResponseWriter, r *http.Request) {
@@ -2296,6 +2282,7 @@ func (a *app) handleDividend(w http.ResponseWriter, r *http.Request) {
 func (a *app) handlePnl(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.loadTrades()
 	// 已实现盈亏：卖出金额 - 平均成本（简化按卖出笔汇总）
 	realized := 0.0
 	trades := a.trades
@@ -2333,32 +2320,6 @@ func currentUser(r *http.Request) string {
 }
 
 // 重置账户
-func (a *app) handleReset(w http.ResponseWriter, r *http.Request) {
-	if !a.requireAdmin(w) {
-		return
-	}
-	if r.Method != "POST" {
-		http.Error(w, "method not allowed", 405)
-		return
-	}
-	uid := a.uid
-	a.stopUserAutomation(uid, "reset")
-	st := a.db.User(uid)
-	if err := st.Reset(); err != nil {
-		writeJSON(w, map[string]any{"error": "重置失败: " + err.Error()})
-		return
-	}
-	a.mgr.Drop(uid)
-	l := a.mgr.For(uid)
-	l.SetMode("advise")
-	_ = a.db.SetUserMode(uid, "advise")
-	a.l = l
-	a.store = st
-	a.acct = l.Account()
-	a.trades = []model.Trade{}
-	a.recordAudit(currentUser(r), "重置账户", "清空用户业务数据并停止自动交易")
-	writeJSON(w, map[string]any{"ok": true, "msg": "账户已重置"})
-}
 
 // 统计指标
 func (a *app) handleStats(w http.ResponseWriter, r *http.Request) {
@@ -2402,6 +2363,7 @@ func (a *app) handleMonthly(w http.ResponseWriter, r *http.Request) {
 func (a *app) handleBehavior(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.loadTrades()
 	trades := a.trades
 	buyCnt, sellCnt := 0, 0
 	// 已平仓盈亏：同股票买入均价 vs 卖出均价
@@ -2498,6 +2460,15 @@ func (a *app) handleEvolve(w http.ResponseWriter, r *http.Request) {
 
 // handleBacktest 历史K线策略回测
 func (a *app) handleBacktest(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	if !backtestLimiter.allow(a.uid, 10*time.Second) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": "回测请求过于频繁，请稍后再试", "code": 429})
+		return
+	}
 	code := strings.ToLower(r.URL.Query().Get("code"))
 	if code == "" {
 		code = "sh600036"

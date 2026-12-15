@@ -96,17 +96,12 @@ func (a *app) handleAutopilot(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) writeAutopilotStatus(w http.ResponseWriter) {
-	m, _ := a.autopilot.Mandate(a.uid)
-	rt, err := a.autopilot.Runtime(a.uid)
+	payload, err := a.autopilotPayload()
 	if err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return
 	}
-	writeJSON(w, map[string]any{
-		"ok": true, "mode": a.l.Mode(), "mandate": m, "summary": autopilot.Summary(m),
-		"runtime": rt, "running": a.autopilot.Running(a.uid),
-		"next_run_at": rt.NextRunAt, "last_run_at": rt.LastRunAt,
-	})
+	writeJSON(w, payload)
 }
 
 func (a *app) handleAutopilotRuns(w http.ResponseWriter, r *http.Request) {
@@ -124,31 +119,10 @@ func (a *app) handleAdviceStats(w http.ResponseWriter, r *http.Request) {
 // handleAdvice AI 建议：GET 列表；POST preview / accept / reject。
 func (a *app) handleAdvice(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
-		a.adviceSvc.Expire(a.uid)
 		status := r.URL.Query().Get("status")
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-		if limit <= 0 || limit > 200 {
-			limit = 50
-		}
-		advices := a.db.LoadAdvice(a.uid, status, limit)
-		if a.scope != nil {
-			for i := range advices {
-				held := false
-				for _, p := range a.acct.Positions {
-					if p.Code == advices[i].Code {
-						held = true
-						break
-					}
-				}
-				if a.scope.Check(advices[i].Code, advices[i].Name, advices[i].Action, held) != nil {
-					advices[i].Eligibility = "historical_only"
-				}
-			}
-		}
-		writeJSON(w, map[string]any{
-			"advices": advices,
-			"stats":   a.adviceSvc.Stats(a.uid),
-		})
+		payload, _ := a.advicePayload(status, limit)
+		writeJSON(w, payload)
 		return
 	}
 	if r.Method != "POST" {

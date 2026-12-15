@@ -2,6 +2,8 @@ package store
 
 import (
 	"aiguling/pkg/model"
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"fmt"
 	"log"
@@ -9,8 +11,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 // DB 全局数据库（多租户）。
@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "23"
+const schemaVersion = "25"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -79,6 +79,13 @@ CREATE TABLE IF NOT EXISTS user_llm (
 	mode TEXT NOT NULL DEFAULT 'advise',
 	web_search INTEGER NOT NULL DEFAULT 1,
 	updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS llm_daily_spend (
+	scope TEXT NOT NULL,
+	day TEXT NOT NULL,
+	spent_usd REAL NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY (scope, day)
 );
 CREATE TABLE IF NOT EXISTS accounts (
 	user_id INTEGER PRIMARY KEY,
@@ -359,12 +366,6 @@ CREATE TABLE IF NOT EXISTS data_sources (
 	published INTEGER NOT NULL DEFAULT 1,
 	user_selectable INTEGER NOT NULL DEFAULT 0,
 	priority INTEGER NOT NULL DEFAULT 100,
-	weight REAL NOT NULL DEFAULT 1,
-	quota_daily INTEGER NOT NULL DEFAULT 0,
-	quota_note TEXT NOT NULL DEFAULT '',
-	access_tier TEXT NOT NULL DEFAULT 'free',
-	unit_cost REAL NOT NULL DEFAULT 0,
-	billing_note TEXT NOT NULL DEFAULT '',
 	config_json TEXT NOT NULL DEFAULT '{}',
 	latency_ms INTEGER NOT NULL DEFAULT 0,
 	last_ok_at TEXT,
@@ -781,16 +782,91 @@ var v2Tables = []string{
 	"pending_orders", "decision_logs", "notify_logs", "audit_logs", "evolve_logs",
 }
 
+const (
+	// SQLite 单进程连接池：WAL 模式下允许多个读连接与一个写连接并发；
+	// 限定连接数，避免默认无上限的连接池在并发请求下堆积大量文件句柄。
+	sqlitePoolMaxOpenConns    = 8
+	sqlitePoolMaxIdleConns    = 8
+	sqlitePoolConnMaxIdleTime = 5 * time.Minute
+	// busy_timeout / foreign_keys / synchronous 是连接级 PRAGMA，
+	// 必须通过每个连接都会执行的 DSN 参数设置，不能只在启动时 db.Exec 一次。
+	sqliteConnPragmas = "_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(NORMAL)"
+)
+
+// sqliteDSN 在原始路径或已有 DSN 上追加每条连接都需要执行的 PRAGMA 参数。
+// 普通路径（包括 Windows 盘符路径、含空格或中文的路径）以及 :memory: 均由
+// modernc.org/sqlite 驱动在打开连接时解析并执行这些参数；路径本身保持不变。
+func sqliteDSN(path string) string {
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	return path + sep + sqliteConnPragmas
+}
+
+// sqliteIsMemory 判断是否为进程内内存库。普通 :memory: 的每个连接都会得到
+// 独立数据库，因此必须限制为单连接，否则连接池中的新连接看不到已建表和写入。
+func sqliteIsMemory(path string) bool {
+	p := strings.TrimSpace(path)
+	if p == ":memory:" {
+		return true
+	}
+	if !strings.HasPrefix(p, "file:") {
+		return false
+	}
+	if strings.HasPrefix(p, "file::memory:") {
+		return true
+	}
+	if i := strings.IndexByte(p, '?'); i >= 0 {
+		return strings.Contains(p[i+1:], "mode=memory")
+	}
+	return false
+}
+
+// configureSQLitePool 显式配置连接池；内存库固定单连接以保持状态唯一。
+func configureSQLitePool(db *sql.DB, path string) {
+	if sqliteIsMemory(path) {
+		db.SetMaxOpenConns(1)
+		db.SetMaxIdleConns(1)
+		db.SetConnMaxLifetime(0)
+		db.SetConnMaxIdleTime(0)
+		return
+	}
+	db.SetMaxOpenConns(sqlitePoolMaxOpenConns)
+	db.SetMaxIdleConns(sqlitePoolMaxIdleConns)
+	db.SetConnMaxLifetime(0)
+	db.SetConnMaxIdleTime(sqlitePoolConnMaxIdleTime)
+}
+
+// sqliteSecretKey 为文件库加载（或生成）同目录 secret.key；内存库生命周期
+// 随连接结束，使用进程内临时密钥且不落盘，避免在调用方工作目录产生密钥文件。
+func sqliteSecretKey(path string) ([]byte, []byte) {
+	if !sqliteIsMemory(path) {
+		return loadSecretKey(filepath.Dir(path))
+	}
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err == nil {
+		return key, nil
+	}
+	sum := sha256.Sum256([]byte("aiguling-memory-fallback"))
+	return sum[:], nil
+}
+
 // OpenSQLite 打开（不存在则创建）SQLite 数据库并完成 v2→v3 迁移
 func OpenSQLite(path string) (*DB, error) {
-	db, err := sql.Open("sqlite", path)
+	db, err := openSlowSQLiteDB(sqliteDSN(path))
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
-	if _, err := db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;"); err != nil {
-		log.Printf("sqlite pragma: %v", err)
+	configureSQLitePool(db, path)
+	// WAL 是数据库文件级持久模式，首次连接设置后，池中新连接自动继承；
+	// 连接级 PRAGMA 已由 sqliteDSN 在每条连接打开时应用。内存库不支持 WAL。
+	if !sqliteIsMemory(path) {
+		if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
+			log.Printf("sqlite pragma journal_mode: %v", err)
+		}
 	}
-	key, legacy := loadSecretKey(filepath.Dir(path))
+	key, legacy := sqliteSecretKey(path)
 	d := &DB{db: db, secret: key, secretLegacy: legacy}
 	if err := d.migrateV2(); err != nil {
 		db.Close()
@@ -836,10 +912,6 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4.12 eligibility: %w", err)
 	}
-	if err := d.migrateV416News(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4.16 news: %w", err)
-	}
 	if err := d.migrateV419(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4.19 user deletion: %w", err)
@@ -867,6 +939,10 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV70Trace(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.0 trace: %w", err)
+	}
+	if err := d.migrateV714Cleanup(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.14 cleanup: %w", err)
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
@@ -914,23 +990,23 @@ func (d *DB) migrateV49() error {
 }
 
 // migrateV416News 给已有来源表补充访问层级与计费字段；已读与正文缓存表由 schema 创建。
-func (d *DB) migrateV416News() error {
-	cols := []struct{ name, ddl string }{
-		{"access_tier", "ALTER TABLE data_sources ADD COLUMN access_tier TEXT NOT NULL DEFAULT 'free'"},
-		{"unit_cost", "ALTER TABLE data_sources ADD COLUMN unit_cost REAL NOT NULL DEFAULT 0"},
-		{"billing_note", "ALTER TABLE data_sources ADD COLUMN billing_note TEXT NOT NULL DEFAULT ''"},
-	}
-	for _, c := range cols {
-		ok, err := d.hasColumn("data_sources", c.name)
+// migrateV714Cleanup 移除已下线的来源配额/成本/权重列与参数版本表。
+// 对应页面与接口已在 v7.13.0 收敛，旧库在此完成一次性结构清理；新库不会创建这些列。
+func (d *DB) migrateV714Cleanup() error {
+	for _, col := range []string{"weight", "quota_daily", "quota_note", "access_tier", "unit_cost", "billing_note"} {
+		ok, err := d.hasColumn("data_sources", col)
 		if err != nil {
 			return err
 		}
-		if ok {
+		if !ok {
 			continue
 		}
-		if _, err := d.db.Exec(c.ddl); err != nil {
-			return fmt.Errorf("add data_sources.%s: %w", c.name, err)
+		if _, err := d.db.Exec(`ALTER TABLE data_sources DROP COLUMN ` + col); err != nil {
+			return fmt.Errorf("drop data_sources.%s: %w", col, err)
 		}
+	}
+	if _, err := d.db.Exec(`DROP TABLE IF EXISTS risk_profiles`); err != nil {
+		return fmt.Errorf("drop risk_profiles: %w", err)
 	}
 	return nil
 }
@@ -1173,17 +1249,6 @@ func (d *DB) migrateV70Trace() error {
 	}
 	if _, err := d.db.Exec(`CREATE INDEX IF NOT EXISTS idx_journal_trace ON trade_journal(trace_id)`); err != nil {
 		return err
-	}
-	if _, err := d.db.Exec(`CREATE TABLE IF NOT EXISTS risk_profiles (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		version TEXT NOT NULL UNIQUE,
-		name TEXT NOT NULL DEFAULT '',
-		params_json TEXT NOT NULL DEFAULT '{}',
-		active INTEGER NOT NULL DEFAULT 0,
-		note TEXT NOT NULL DEFAULT '',
-		created_at TEXT NOT NULL
-	)`); err != nil {
-		return fmt.Errorf("create risk_profiles: %w", err)
 	}
 	// 同一用户同一时刻只允许一条 running 记录：把进程内锁升级为数据库级唯一约束。
 	if _, err := d.db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_auto_runs_active ON auto_runs(user_id) WHERE status='running'`); err != nil {
@@ -1669,17 +1734,53 @@ func (d *DB) User(uid int64) *UserStore { return &UserStore{db: d, uid: uid} }
 
 // CreateUser 创建会员
 func (d *DB) CreateUser(username, passwordHash, salt, nickname, avatar, role string) (*model.User, error) {
+	return d.createUser(username, passwordHash, salt, nickname, avatar, role, 0)
+}
+
+// CreateMemberWithInitialCapital 在一个事务内创建会员并发放初始资金。
+// 初始资金同时计入现金、累计投入与初始本金，并记录一条初始注资流水。
+func (d *DB) CreateMemberWithInitialCapital(username, passwordHash, salt, nickname, avatar string, initialCapital float64) (*model.User, error) {
+	if initialCapital < 0 {
+		initialCapital = 0
+	}
+	return d.createUser(username, passwordHash, salt, nickname, avatar, "member", initialCapital)
+}
+
+func (d *DB) createUser(username, passwordHash, salt, nickname, avatar, role string, initialCapital float64) (*model.User, error) {
 	now := time.Now()
-	res, err := d.db.Exec(`INSERT INTO users(username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at)
+	tx, err := d.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`INSERT INTO users(username,password_hash,salt,nickname,avatar,role,status,risk_level,created_at)
 		VALUES(?,?,?,?,?,?,'active','balanced',?)`,
 		strings.ToLower(strings.TrimSpace(username)), passwordHash, salt, nickname, avatar, role, now.Format(time.RFC3339))
 	if err != nil {
 		return nil, err
 	}
 	id, _ := res.LastInsertId()
-	_, _ = d.db.Exec(`INSERT INTO accounts(user_id,cash,total_cost,invested_capital,initial_capital,created_at,updated_at)
-		VALUES(?,0,0,0,0,?,?) ON CONFLICT(user_id) DO NOTHING`, id, now.Format(time.RFC3339), now.Format(time.RFC3339))
-	_, _ = d.db.Exec(`INSERT INTO user_llm(user_id,updated_at) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING`, id, now.Format(time.RFC3339))
+	if role != "member" {
+		initialCapital = 0
+	}
+	stamp := now.Format(time.RFC3339)
+	if _, err := tx.Exec(`INSERT INTO accounts(user_id,cash,total_cost,invested_capital,initial_capital,created_at,updated_at)
+		VALUES(?,?,0,?,?,?,?) ON CONFLICT(user_id) DO NOTHING`,
+		id, initialCapital, initialCapital, initialCapital, stamp, stamp); err != nil {
+		return nil, err
+	}
+	if initialCapital > 0 {
+		if _, err := tx.Exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at) VALUES(?,?,?,?,?,?)`,
+			id, "deposit", initialCapital, initialCapital, "新用户初始资金", stamp); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO user_llm(user_id,updated_at) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING`, id, stamp); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
 	return d.GetUserByID(id)
 }
 

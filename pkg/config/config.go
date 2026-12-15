@@ -64,7 +64,6 @@ type LLMConfig struct {
 	EvolveValDays     int     `json:"evolve_val_days"`
 	MinImprovePct     float64 `json:"min_improve_pct"`
 	AllowUserOverride bool    `json:"allow_user_override"` // 允许会员接入自己的模型
-	FallbackToRules   bool    `json:"fallback_to_rules"`   // LLM 失败时降级规则引擎
 	MaxToolRounds     int     `json:"max_tool_rounds"`     // 单次决策最大工具轮次
 	BudgetSeconds     int     `json:"budget_seconds"`      // 单轮决策硬超时（秒）
 	Retry             int     `json:"retry"`               // 瞬时故障重试次数
@@ -255,7 +254,7 @@ func DefaultConfig() Config {
 			Enabled: false, Provider: "openai-compat", TimeoutSec: 60, DailyBudgetUSD: 5,
 			Priority: "llm_first", EvolveTime: "15:05",
 			EvolveWindowDays: 120, EvolveValDays: 30, MinImprovePct: 0.5,
-			AllowUserOverride: true, FallbackToRules: true, MaxToolRounds: 6,
+			AllowUserOverride: true, MaxToolRounds: 6,
 			BudgetSeconds: 90, Retry: 1, CircuitBreakFails: 3, CircuitBreakMin: 30,
 		},
 		AutoExecute: AutoExecuteConfig{Enabled: true, Time: "14:50", IntervalMinutes: 15, TradingDaysOnly: true, MinInterval: 5},

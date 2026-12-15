@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"math"
 	"strings"
 	"sync"
@@ -99,17 +100,64 @@ type Service struct {
 	game    config.GameConfig
 	matcher *matching.Engine
 	limit   *matching.Engine
-	mu      sync.Mutex
 	cfgMu   sync.RWMutex
 
-	accountFor  func(uid int64) *model.Account
-	tradingOpen func() bool
+	// 订单写入按用户串行化；锁顺序固定为：账户锁（Loop/Worker 持有）→ 用户订单锁。
+	// orderLocks 仅在仍有持有者或等待者时保留条目，空载后自动回收。
+	orderLocksMu sync.Mutex
+	orderLocks   map[int64]*userOrderLock
+	// dbWriteMu 只串行化订单服务对 SQLite 的写入，不覆盖行情获取与校验；
+	// SQLite 为单写者，且 deferred 事务在并发写升级时可能立即返回 SQLITE_BUSY，
+	// 因此在用户订单锁之内再以短临界区串行化 DB 写入，避免多用户并行撮合丢单。
+	// 锁顺序：账户锁 → 用户订单锁 → dbWriteMu。
+	dbWriteMu sync.Mutex
+
+	accountFor     func(uid int64) *model.Account
+	accountLockFor func(uid int64) *sync.Mutex
+	tradingOpen    func() bool
 
 	portfolio  risk.PortfolioLimits
 	sectorOf   func(code string) string
 	peakOf     func(uid int64) float64
 	stopDistOf func(code string) float64
 	haltOf     func() string
+}
+
+type userOrderLock struct {
+	mu   sync.Mutex
+	refs int
+}
+
+func (s *Service) lockUserOrder(uid int64) func() {
+	s.orderLocksMu.Lock()
+	if s.orderLocks == nil {
+		s.orderLocks = map[int64]*userOrderLock{}
+	}
+	lk := s.orderLocks[uid]
+	if lk == nil {
+		lk = &userOrderLock{}
+		s.orderLocks[uid] = lk
+	}
+	lk.refs++
+	s.orderLocksMu.Unlock()
+
+	lk.mu.Lock()
+	return func() {
+		lk.mu.Unlock()
+		s.orderLocksMu.Lock()
+		lk.refs--
+		if lk.refs == 0 && s.orderLocks[uid] == lk {
+			delete(s.orderLocks, uid)
+		}
+		s.orderLocksMu.Unlock()
+	}
+}
+
+// withOrderWrite 在订单 DB 写锁内执行一次持久化操作；不得在回调内再调用 withOrderWrite。
+func (s *Service) withOrderWrite(fn func() error) error {
+	s.dbWriteMu.Lock()
+	defer s.dbWriteMu.Unlock()
+	return fn()
 }
 
 // SetPortfolioLimits 设置组合层风控阈值（6R、行业集中度、流动性、回撤熔断）。
@@ -194,16 +242,20 @@ func (s *Service) SetHaltProvider(fn func() string) {
 // tradingOpen 用于限制挂单只在交易时段撮合。
 func New(db *store.DB, gw QuoteProvider, game config.GameConfig, exec config.ExecutionConfig) *Service {
 	return &Service{
-		db:      db,
-		gw:      gw,
-		game:    game,
-		matcher: matching.NewWithConfig(matching.Config{SlippageBps: exec.SlippageBps, MaxParticipationPct: exec.MaxParticipationPct}),
-		limit:   matching.NewWithConfig(matching.Config{SlippageBps: 0, MaxParticipationPct: exec.MaxParticipationPct}),
+		db:         db,
+		gw:         gw,
+		game:       game,
+		matcher:    matching.NewWithConfig(matching.Config{SlippageBps: exec.SlippageBps, MaxParticipationPct: exec.MaxParticipationPct}),
+		limit:      matching.NewWithConfig(matching.Config{SlippageBps: 0, MaxParticipationPct: exec.MaxParticipationPct}),
+		orderLocks: map[int64]*userOrderLock{},
 	}
 }
 
 // SetAccountProvider 注入内存账户提供器。
 func (s *Service) SetAccountProvider(fn func(uid int64) *model.Account) { s.accountFor = fn }
+
+// SetAccountLocker 注入账户引擎锁提供器，让挂单撮合 Worker 与引擎执行按同一顺序串行化账户。
+func (s *Service) SetAccountLocker(fn func(uid int64) *sync.Mutex) { s.accountLockFor = fn }
 
 // SetTradingOpen 注入交易时段判断。
 func (s *Service) SetTradingOpen(fn func() bool) { s.tradingOpen = fn }
@@ -310,9 +362,16 @@ func protectionOf(req PlaceRequest) float64 {
 }
 
 // Place 创建订单并尝试立即成交；限价单未触及时保留为挂单。
+// 仅获取当前用户的订单锁；生产路径中 Loop.Execute 已持有账户锁，Worker 也先取账户锁再进入，
+// 因此调用方若直接改动账户，必须自行持有账户锁，本方法不会重复获取账户锁以免与 Loop.Execute 死锁。
 func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	unlock := s.lockUserOrder(req.UserID)
+	defer unlock()
+	return s.placeLocked(ctx, req)
+}
+
+// placeLocked 在已持有该用户订单锁的前提下创建订单。
+func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Order, error) {
 	req, quote, acct, err := s.validate(ctx, req)
 	if err != nil {
 		return nil, err
@@ -368,9 +427,13 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 	} else {
 		order.FrozenShares = req.Shares
 	}
-	order, err = us.CreateOrder(order)
-	if err != nil {
-		return nil, err
+	var createErr error
+	_ = s.withOrderWrite(func() error {
+		order, createErr = us.CreateOrder(order)
+		return createErr
+	})
+	if createErr != nil {
+		return nil, createErr
 	}
 	// 市价单立即成交；限价单只在当前价已触及委托价时成交；条件单满足触发条件才成交。
 	shouldFill := req.OrderType == "market" || (req.OrderType == "limit" && marketable(req.Side, quote.Price, req.LimitPrice))
@@ -383,19 +446,23 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 	}
 	if shouldFill {
 		if isConditional(req.OrderType) {
-			if err := us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足", req.TriggerPrice)); err != nil {
+			if err := s.withOrderWrite(func() error {
+				return us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足", req.TriggerPrice))
+			}); err != nil {
 				return nil, err
 			}
 			order.Status = "submitted"
 		}
 		if err := s.fill(us, acct, order, quote); err != nil {
-			_ = us.UpdateOrderStatus(order.ID, order.Status, "rejected", err.Error())
+			_ = s.withOrderWrite(func() error { return us.UpdateOrderStatus(order.ID, order.Status, "rejected", err.Error()) })
 			return nil, err
 		}
 		return us.LoadOrder(order.ID)
 	}
 	if isConditional(req.OrderType) && triggered(order, quote.Price) && order.LimitPrice > 0 {
-		if err := us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足，转限价 %.3f 挂单", req.TriggerPrice, order.LimitPrice)); err != nil {
+		if err := s.withOrderWrite(func() error {
+			return us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足，转限价 %.3f 挂单", req.TriggerPrice, order.LimitPrice))
+		}); err != nil {
 			return nil, err
 		}
 		order.Status = "submitted"
@@ -412,10 +479,16 @@ type BracketRequest struct {
 }
 
 // PlaceBracket 依次创建止损与止盈两条条件单，并绑定同一 OCO 组。
+// 整个创建过程持有同一把用户订单锁，内部使用 placeLocked/cancelLocked 避免重入死锁；
+// 若直接调用后立即可成交并改动内存账户，调用方需像调用 Place 一样自行持有账户锁。
 func (s *Service) PlaceBracket(ctx context.Context, req BracketRequest) (*model.Order, *model.Order, error) {
 	if req.StopPrice <= 0 || req.TakeProfitPrice <= 0 {
 		return nil, nil, fmt.Errorf("组合单必须同时填写止损价与止盈价")
 	}
+	// 与 Worker/单腿下单共用同一把用户订单锁，避免两腿创建间隙被挂单撮合穿插；
+	// 内部使用 placeLocked/cancelLocked，不能再次调用公开 Place/Cancel（会自锁）。
+	unlock := s.lockUserOrder(req.UserID)
+	defer unlock()
 	group := fmt.Sprintf("oco-%d-%d", req.UserID, time.Now().UnixNano())
 	base := req.PlaceRequest
 	base.OCOGroup = group
@@ -424,7 +497,7 @@ func (s *Service) PlaceBracket(ctx context.Context, req BracketRequest) (*model.
 	base.TriggerPrice = req.StopPrice
 	base.LimitPrice = 0
 	base.IdempotencyKey = ""
-	stop, err := s.Place(ctx, base)
+	stop, err := s.placeLocked(ctx, base)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -437,10 +510,10 @@ func (s *Service) PlaceBracket(ctx context.Context, req BracketRequest) (*model.
 	if stop.Status == "filled" || stop.Status == "partial" {
 		return stop, nil, nil
 	}
-	tp, err := s.Place(ctx, take)
+	tp, err := s.placeLocked(ctx, take)
 	if err != nil {
 		// 止盈单创建失败时撤销止损单，避免留下单边敞口。
-		_ = s.Cancel(req.UserID, stop.ID, "组合单止盈腿创建失败，自动撤销止损腿")
+		_ = s.cancelLocked(req.UserID, stop.ID, "组合单止盈腿创建失败，自动撤销止损腿")
 		return nil, nil, err
 	}
 	return stop, tp, nil
@@ -453,9 +526,15 @@ func (s *Service) List(uid int64, limit int) ([]model.Order, error) {
 
 // Cancel 撤单。
 func (s *Service) Cancel(uid, orderID int64, reason string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.db.User(uid).CancelOrder(orderID, reason)
+	unlock := s.lockUserOrder(uid)
+	defer unlock()
+	return s.cancelLocked(uid, orderID, reason)
+}
+
+func (s *Service) cancelLocked(uid, orderID int64, reason string) error {
+	return s.withOrderWrite(func() error {
+		return s.db.User(uid).CancelOrder(orderID, reason)
+	})
 }
 
 // RunWorker 每 2 秒撮合一次挂单；15:00 后未成交自动过期。
@@ -479,9 +558,7 @@ func (s *Service) tick() {
 			now := time.Now()
 			all, _ := s.db.PendingOrdersAll()
 			for _, o := range all {
-				if reason := expireReason(o, now, true); reason != "" {
-					_ = s.db.User(o.UserID).UpdateOrderStatus(o.ID, o.Status, "expired", reason)
-				}
+				s.expirePendingOrder(o, now, true)
 			}
 		}
 		return
@@ -490,63 +567,128 @@ func (s *Service) tick() {
 	if err != nil {
 		return
 	}
+	if len(all) == 0 {
+		return
+	}
+	// 按用户分组后并行处理：不同用户互不阻塞，同一用户仍按订单 ID 顺序串行执行。
+	groups := make(map[int64][]model.Order)
 	for _, o := range all {
-		s.mu.Lock()
-		if reason := expireReason(o, time.Now(), false); reason != "" {
-			_ = s.db.User(o.UserID).UpdateOrderStatus(o.ID, o.Status, "expired", reason)
-			s.mu.Unlock()
-			continue
+		groups[o.UserID] = append(groups[o.UserID], o)
+	}
+	if len(groups) == 1 {
+		for i := range all {
+			s.processPendingOrder(all[i])
 		}
-		acct, err := s.account(o.UserID)
-		if err != nil {
-			s.mu.Unlock()
-			continue
-		}
-		quote, err := s.gw.GetQuote(o.Code)
-		if err != nil || quote.Price <= 0 {
-			s.mu.Unlock()
-			continue
-		}
-		if stale, _ := s.staleQuote(); stale {
-			// 行情已过期（全部数据源失败，仅有历史兜底快照）：本轮不撮合，避免按旧价成交。
-			s.mu.Unlock()
-			continue
-		}
-		us := s.db.User(o.UserID)
-		if o.TrailPct > 0 && o.Status == "trigger_wait" {
-			if updateTrail(&o, quote.Price) {
-				_ = us.UpdateOrderTrail(o.ID, o.TriggerPrice, o.ExtremePrice)
+		return
+	}
+	const pendingOrderWorkers = 8
+	sem := make(chan struct{}, pendingOrderWorkers)
+	var wg sync.WaitGroup
+	for _, orders := range groups {
+		orders := orders
+		sem <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			for i := range orders {
+				s.processPendingOrder(orders[i])
 			}
+		}()
+	}
+	wg.Wait()
+}
+
+// expirePendingOrder 在持有该用户订单锁的前提下把过期挂单置为 expired。
+// 过期只更新订单状态与冻结字段，不改账户内存，因此不获取账户锁。
+func (s *Service) expirePendingOrder(o model.Order, now time.Time, marketClosed bool) {
+	reason := expireReason(o, now, marketClosed)
+	if reason == "" {
+		return
+	}
+	unlock := s.lockUserOrder(o.UserID)
+	defer unlock()
+	us := s.db.User(o.UserID)
+	_ = s.withOrderWrite(func() error {
+		return us.UpdateOrderStatus(o.ID, o.Status, "expired", reason)
+	})
+}
+
+// processPendingOrder 处理一笔挂单。先取该用户引擎的账户锁，再取用户订单锁，
+// 与 Loop.Execute（账户锁 → 用户订单锁）保持同一加锁顺序，避免挂单 Worker 与引擎并发写同一账户。
+func (s *Service) processPendingOrder(o model.Order) {
+	uid := o.UserID
+	if s.accountLockFor != nil {
+		if lock := s.accountLockFor(uid); lock != nil {
+			lock.Lock()
+			defer lock.Unlock()
 		}
-		if isConditional(o.OrderType) && o.Status == "trigger_wait" {
-			if !triggered(&o, quote.Price) {
-				s.mu.Unlock()
-				continue
-			}
-			detail := fmt.Sprintf("触发价 %.3f 已满足", o.TriggerPrice)
-			if o.LimitPrice > 0 {
-				detail = fmt.Sprintf("触发价 %.3f 已满足，转限价 %.3f 挂单", o.TriggerPrice, o.LimitPrice)
-			}
-			if err := us.UpdateOrderStatus(o.ID, "trigger_wait", "submitted", detail); err != nil {
-				s.mu.Unlock()
-				continue
-			}
-			o.Status = "submitted"
-			if o.LimitPrice > 0 && !marketable(o.Side, quote.Price, o.LimitPrice) {
-				// 触发但保护价未满足：保留为限价挂单等待成交。
-				s.mu.Unlock()
-				continue
-			}
-			_ = s.fill(us, acct, &o, quote)
-			s.mu.Unlock()
-			continue
+	}
+	unlockOrder := s.lockUserOrder(uid)
+	defer unlockOrder()
+
+	// 重新读取订单后再决策：等锁期间订单可能已被取消、过期或由另一轮处理成交，
+	// 避免基于 tick 开头的陈旧快照重复撮合或重复撤单。
+	us := s.db.User(uid)
+	fresh, err := us.LoadOrder(o.ID)
+	if err != nil || fresh == nil {
+		return
+	}
+	switch fresh.Status {
+	case "trigger_wait", "submitted", "partial":
+		o = *fresh
+	default:
+		return
+	}
+	if reason := expireReason(o, time.Now(), false); reason != "" {
+		_ = s.withOrderWrite(func() error { return us.UpdateOrderStatus(o.ID, o.Status, "expired", reason) })
+		return
+	}
+	acct, err := s.account(uid)
+	if err != nil {
+		return
+	}
+	quote, err := s.gw.GetQuote(o.Code)
+	if err != nil || quote.Price <= 0 {
+		return
+	}
+	if stale, _ := s.staleQuote(); stale {
+		// 行情已过期（全部数据源失败，仅有历史兜底快照）：本轮不撮合，避免按旧价成交。
+		return
+	}
+	if o.TrailPct > 0 && o.Status == "trigger_wait" {
+		if updateTrail(&o, quote.Price) {
+			_ = s.withOrderWrite(func() error { return us.UpdateOrderTrail(o.ID, o.TriggerPrice, o.ExtremePrice) })
 		}
-		if !marketable(o.Side, quote.Price, o.LimitPrice) {
-			s.mu.Unlock()
-			continue
+	}
+	if isConditional(o.OrderType) && o.Status == "trigger_wait" {
+		if !triggered(&o, quote.Price) {
+			return
 		}
-		_ = s.fill(us, acct, &o, quote)
-		s.mu.Unlock()
+		detail := fmt.Sprintf("触发价 %.3f 已满足", o.TriggerPrice)
+		if o.LimitPrice > 0 {
+			detail = fmt.Sprintf("触发价 %.3f 已满足，转限价 %.3f 挂单", o.TriggerPrice, o.LimitPrice)
+		}
+		if err := s.withOrderWrite(func() error {
+			return us.UpdateOrderStatus(o.ID, "trigger_wait", "submitted", detail)
+		}); err != nil {
+			return
+		}
+		o.Status = "submitted"
+		if o.LimitPrice > 0 && !marketable(o.Side, quote.Price, o.LimitPrice) {
+			// 触发但保护价未满足：保留为限价挂单等待成交。
+			return
+		}
+		if err := s.fill(us, acct, &o, quote); err != nil {
+			log.Printf("[订单] 用户%d 订单%d 条件单触发撮合失败: %v", uid, o.ID, err)
+		}
+		return
+	}
+	if !marketable(o.Side, quote.Price, o.LimitPrice) {
+		return
+	}
+	if err := s.fill(us, acct, &o, quote); err != nil {
+		log.Printf("[订单] 用户%d 订单%d 挂单撮合失败: %v", uid, o.ID, err)
 	}
 }
 
@@ -567,6 +709,14 @@ func expireReason(o model.Order, now time.Time, marketClosed bool) string {
 }
 
 func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Order, quote model.Stock) error {
+	// 撮合会先修改内存账户；若后续成交事务提交失败，把内存账户回滚到撮合前快照，
+	// 避免内存状态与数据库不一致（后续估值或后台循环会读到脏账户）。
+	var before *model.Account
+	if acct != nil {
+		snap := *acct
+		snap.Positions = append([]model.Position(nil), acct.Positions...)
+		before = &snap
+	}
 	var r matching.Result
 	price := quote.Price
 	if order.LimitPrice > 0 {
@@ -637,12 +787,20 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 			Actor: order.Actor, StrategyID: order.StrategyID, OrderID: order.ID,
 		}
 	}
-	if err := us.CommitOrderFill(acct, order, fill, &trade, lot); err != nil {
+	if err := s.withOrderWrite(func() error {
+		return us.CommitOrderFill(acct, order, fill, &trade, lot)
+	}); err != nil {
+		if before != nil {
+			*acct = *before
+		}
 		return err
 	}
 	// OCO：一腿成交后自动撤销同组另一腿。
 	if order.OCOGroup != "" {
-		_, _ = us.CancelOCOGroup(order.OCOGroup, order.ID, fmt.Sprintf("OCO 组 %s 另一腿已成交，自动撤销", order.OCOGroup))
+		_ = s.withOrderWrite(func() error {
+			_, err := us.CancelOCOGroup(order.OCOGroup, order.ID, fmt.Sprintf("OCO 组 %s 另一腿已成交，自动撤销", order.OCOGroup))
+			return err
+		})
 	}
 	return nil
 }

@@ -154,11 +154,16 @@ func (a *app) newsMarkRead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) newsTranslate(w http.ResponseWriter, r *http.Request) {
+	if !newsTranslateLimiter.allow(a.uid, 10*time.Second) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": "翻译请求过于频繁，请稍后再试", "code": 429})
+		return
+	}
 	var req struct {
 		Title   string `json:"title"`
 		Summary string `json:"summary"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
 		writeJSON(w, map[string]any{"error": "参数错误"})
 		return
 	}
@@ -167,6 +172,13 @@ func (a *app) newsTranslate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "缺少翻译文本"})
 		return
 	}
+	// 控制单次翻译输入，避免把长文/异常报文直接送入模型。
+	if rs := []rune(req.Title); len(rs) > 240 {
+		req.Title = string(rs[:240])
+	}
+	if rs := []rune(req.Summary); len(rs) > 3000 {
+		req.Summary = string(rs[:3000])
+	}
 	engine, title, summary, warn := a.translateNews(req.Title, req.Summary)
 	writeJSON(w, map[string]any{"ok": true, "engine": engine, "title": title, "summary": summary, "warning": warn})
 }
@@ -174,7 +186,11 @@ func (a *app) newsTranslate(w http.ResponseWriter, r *http.Request) {
 func (a *app) translateNews(title, summary string) (string, string, string, string) {
 	cfg := a.config()
 	if cfg.LLM.Enabled && strings.TrimSpace(cfg.LLM.BaseURL) != "" && strings.TrimSpace(cfg.LLM.APIKey) != "" && strings.TrimSpace(cfg.LLM.ModelDeep) != "" {
-		client := llm.NewClient(cfg.LLM.Provider, cfg.LLM.BaseURL, cfg.LLM.APIKey, cfg.LLM.ModelDeep, 8, nil)
+		var budget *llm.Budget
+		if a.mgr != nil {
+			budget = a.mgr.PlatformBudget()
+		}
+		client := llm.NewClient(cfg.LLM.Provider, cfg.LLM.BaseURL, cfg.LLM.APIKey, cfg.LLM.ModelDeep, 8, budget)
 		prompt := "把下面的财经资讯翻译成简体中文，保留专有名词、数字和股票代码，只输出 JSON：{\"title\":\"...\",\"summary\":\"...\"}。\n标题：" + title + "\n摘要：" + summary
 		out, err := client.ChatCompletion("你是严谨的财经资讯翻译，不添加原文没有的事实。", prompt)
 		if err == nil {

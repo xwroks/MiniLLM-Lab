@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	adminLoginMaxFails = 5
-	adminLoginLock     = 15 * time.Minute
+	adminLoginMaxFails   = 5
+	adminLoginIPMaxFails = 30
+	adminLoginLock       = 15 * time.Minute
 )
 
 type adminLoginAttempt struct {
@@ -21,10 +22,26 @@ type adminLoginAttempt struct {
 type adminLoginLimiter struct {
 	mu       sync.Mutex
 	attempts map[string]*adminLoginAttempt
+	maxFails int
+	lock     time.Duration
 }
 
 func newAdminLoginLimiter() *adminLoginLimiter {
-	return &adminLoginLimiter{attempts: map[string]*adminLoginAttempt{}}
+	return newLoginLimiter(adminLoginMaxFails, adminLoginLock)
+}
+
+func newAdminLoginIPLimiter() *adminLoginLimiter {
+	return newLoginLimiter(adminLoginIPMaxFails, adminLoginLock)
+}
+
+func newLoginLimiter(maxFails int, lock time.Duration) *adminLoginLimiter {
+	if maxFails < 1 {
+		maxFails = 1
+	}
+	if lock <= 0 {
+		lock = time.Minute
+	}
+	return &adminLoginLimiter{attempts: map[string]*adminLoginAttempt{}, maxFails: maxFails, lock: lock}
 }
 
 func loginKey(username string) string {
@@ -59,8 +76,8 @@ func (l *adminLoginLimiter) fail(key string) {
 		l.attempts[key] = a
 	}
 	a.fails++
-	if a.fails >= adminLoginMaxFails {
-		a.lockedUntil = now.Add(adminLoginLock)
+	if a.fails >= l.maxFails {
+		a.lockedUntil = now.Add(l.lock)
 	}
 	// 防止异常请求把内存打满；清理已结束锁定的记录。
 	if len(l.attempts) > 10000 {

@@ -49,6 +49,13 @@ func newOpportunityCache() *opportunityCache {
 	return &opportunityCache{users: map[int64]*opportunityUserCache{}}
 }
 
+// dropUser 清理指定用户的 AI 机会缓存，避免注销/重置后长期占用内存。
+func (c *opportunityCache) dropUser(uid int64) {
+	c.mu.Lock()
+	delete(c.users, uid)
+	c.mu.Unlock()
+}
+
 type aiOpportunityMeta struct {
 	Cached          bool   `json:"cached"`
 	CacheAgeSec     int    `json:"cache_age_sec"`
@@ -74,7 +81,7 @@ func (a *app) handleAIOpportunities(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "只支持 GET"})
 		return
 	}
-	refresh := r.URL.Query().Get("refresh") == "1"
+	refresh := r.URL.Query().Get("refresh") == "1" && opportunityRefreshLimiter.allow(a.uid, 15*time.Second)
 	res, meta, err := a.aiOpportunities(r.Context(), a.uid, a.scope, refresh)
 	if err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})

@@ -17,12 +17,6 @@ func (a *app) handleProof(w http.ResponseWriter, r *http.Request) {
 			days = n
 		}
 	}
-	if r.URL.Query().Get("evaluate") == "1" {
-		if n, err := a.proof.Evaluate(2000); err == nil {
-			writeJSON(w, map[string]any{"ok": true, "evaluated": n})
-			return
-		}
-	}
 	sum, err := a.proof.Summary(a.uid, days)
 	if err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})

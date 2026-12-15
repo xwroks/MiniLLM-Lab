@@ -274,6 +274,8 @@ type StockDetail struct {
 	ScoreDetails map[string]ScoreDetail `json:"score_details"`
 	Tradeable    bool                   `json:"tradeable"`
 	Watchlisted  bool                   `json:"watchlisted,omitempty"`
+	// Advice 是对当前快照、资金流与评分的综合研判，仅供研究参考。
+	Advice *Advice `json:"advice,omitempty"`
 }
 
 // ProbeResult 是数据源健康检查结果。

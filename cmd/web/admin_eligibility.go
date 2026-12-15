@@ -108,6 +108,7 @@ func (a *app) adminEligibilityUsers(w http.ResponseWriter, r *http.Request) {
 	users := a.db.ListUsers()
 	out := make([]map[string]any, 0, len(users))
 	counts := map[string]int{"granted": 0, "eligible": 0, "quiz_required": 0, "denied": 0, "restricted": 0}
+	total := 0
 	for _, u := range users {
 		if u.Role == "admin" {
 			continue
@@ -125,15 +126,11 @@ func (a *app) adminEligibilityUsers(w http.ResponseWriter, r *http.Request) {
 		restricted := false
 		for _, c := range caps {
 			statuses[string(c.Key)] = map[string]any{"status": c.Status, "allowed": c.Allowed, "label": c.Label, "valid_until": c.ValidUntil, "reason": c.Reason}
-			counts[c.Status]++
 			if c.Allowed {
 				allowed = append(allowed, c.Label)
 			} else {
 				restricted = true
 			}
-		}
-		if restricted {
-			counts["restricted"]++
 		}
 		if statusFilter != "" {
 			if statusFilter == "restricted" && !restricted {
@@ -142,17 +139,23 @@ func (a *app) adminEligibilityUsers(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 		}
+		total++
+		for _, c := range caps {
+			counts[c.Status]++
+		}
+		if restricted {
+			counts["restricted"]++
+		}
 		row := map[string]any{
 			"user_id": u.ID, "username": u.Username, "nickname": u.Nickname, "status": u.Status,
 			"created_at": u.CreatedAt, "current": cur, "capabilities": statuses,
 			"allowed": allowed, "restricted": restricted,
 		}
-		out = append(out, row)
-		if len(out) >= limit {
-			break
+		if len(out) < limit {
+			out = append(out, row)
 		}
 	}
-	writeJSON(w, map[string]any{"items": out, "counts": counts, "total": len(out), "policy": a.elig.Policy()})
+	writeJSON(w, map[string]any{"items": out, "counts": counts, "total": total, "limit": limit, "policy": a.elig.Policy()})
 }
 
 func (a *app) adminEligibilityGrant(w http.ResponseWriter, r *http.Request, revoke bool) {
@@ -244,37 +247,45 @@ func (a *app) adminEligibilityImpact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	caps := []eligibility.Capability{eligibility.CapGEM, eligibility.CapSTAR, eligibility.CapBSE, eligibility.CapETF, eligibility.CapCB, eligibility.CapST}
-	out := make([]map[string]any, 0, len(caps))
-	users := a.db.ListUsers()
+	type capCount struct {
+		granted, eligible, denied int
+	}
+	byCap := make(map[eligibility.Capability]*capCount, len(caps))
 	for _, c := range caps {
-		granted, eligible, denied := 0, 0, 0
-		for _, u := range users {
-			if u.Role == "admin" {
+		byCap[c] = &capCount{}
+	}
+	users := a.db.ListUsers()
+	for _, u := range users {
+		if u.Role == "admin" {
+			continue
+		}
+		acct, _ := a.db.User(u.ID).LoadAccount()
+		views, _, err := a.elig.Capabilities(u.ID, &u, acct, nil)
+		if err != nil {
+			continue
+		}
+		for _, v := range views {
+			st := byCap[v.Key]
+			if st == nil {
 				continue
 			}
-			acct, _ := a.db.User(u.ID).LoadAccount()
-			views, _, err := a.elig.Capabilities(u.ID, &u, acct, nil)
-			if err != nil {
-				continue
-			}
-			for _, v := range views {
-				if v.Key != c {
-					continue
-				}
-				switch v.Status {
-				case "granted":
-					granted++
-				case "eligible", "quiz_required":
-					eligible++
-				default:
-					denied++
-				}
+			switch v.Status {
+			case "granted":
+				st.granted++
+			case "eligible", "quiz_required":
+				st.eligible++
+			default:
+				st.denied++
 			}
 		}
+	}
+	out := make([]map[string]any, 0, len(caps))
+	for _, c := range caps {
+		st := byCap[c]
 		req := a.elig.Policy().Requirement(c)
 		out = append(out, map[string]any{
 			"capability": c, "label": eligibility.CapabilityLabel(c), "requirement": req,
-			"granted": granted, "eligible": eligible, "denied": denied,
+			"granted": st.granted, "eligible": st.eligible, "denied": st.denied,
 		})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i]["label"].(string) < out[j]["label"].(string) })

@@ -8,13 +8,15 @@ import (
 )
 
 // handleMoneyFlow 返回个股分档资金流：优先用全市场快照自带的逐票数据，
-// 缺失时回退单票资金流接口。个股无分档数据时返回 available=false，不伪造 0。
+// 缺失时由 marketboard.StockFlowWithSource 统一执行单票主源 -> 新浪逐票四档兜底，
+// 并返回 snapshot / stock-flow / sina-flow 来源标识。无数据时 available=false，不伪造 0。
 func (a *app) handleMoneyFlow(w http.ResponseWriter, r *http.Request) {
-	code := normalizeCode(strings.ToLower(strings.TrimSpace(r.URL.Query().Get("code"))))
-	if code == "" {
+	rawCode := strings.TrimSpace(r.URL.Query().Get("code"))
+	if rawCode == "" {
 		writeJSON(w, map[string]any{"available": false, "error": "缺少股票代码"})
 		return
 	}
+	code := normalizeCode(strings.ToLower(rawCode))
 	var cached *marketboard.FundFlow
 	var amount float64
 	if snap := a.market.CachedSnapshot(); snap != nil {
@@ -26,18 +28,7 @@ func (a *app) handleMoneyFlow(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if cached != nil {
-		cached.SetRatios()
-		writeJSON(w, map[string]any{"available": true, "code": code, "flow": cached, "source": "snapshot"})
-		return
-	}
-	f := a.market.StockFlow(r.Context(), code, amount, nil)
-	source := "stock-flow"
-	if f == nil {
-		// 东财主机在部分网络被断连时，用新浪四档资金流兜底，口径同为超大/大/中/小单。
-		f = fetchSinaFundFlow(r.Context(), code)
-		source = "sina-flow"
-	}
+	f, source := a.market.StockFlowWithSource(r.Context(), code, amount, cached)
 	if f == nil {
 		writeJSON(w, map[string]any{"available": false, "code": code, "error": "当前数据源暂未返回该股票分档资金流"})
 		return

@@ -1,12 +1,9 @@
 package main
 
 import (
-	"crypto/sha256"
 	"encoding/csv"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -29,10 +26,14 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "users" && r.Method == "GET":
 		a.v46Users(w, r)
+	case path == "users/manage":
+		if c, ok := r.Context().Value(ctxKeyApp{}).(*app); ok && c != nil {
+			c.handleAdminUsers(w, r)
+		} else {
+			a.handleAdminUsers(w, r)
+		}
 	case path == "user360" && r.Method == "GET":
 		a.v46User360(w, r)
-	case path == "market" && r.Method == "GET":
-		a.v46MarketQuality(w, r)
 	case path == "market/cockpit" && r.Method == "GET":
 		a.v46MarketCockpit(w, r)
 	case path == "market/rank" && r.Method == "GET":
@@ -132,8 +133,6 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		a.v46CashAdjust(w, r)
 	case path == "user-action" && r.Method == "POST":
 		a.v46UserAction(w, r)
-	case path == "job" && r.Method == "POST":
-		a.v46Job(w, r)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		writeJSON(w, map[string]any{"error": "v4.6 管理接口不存在"})
@@ -661,24 +660,6 @@ func (a *app) v46UserAction(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true})
 }
 
-func (a *app) v46Job(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Type string `json:"type"`
-	}
-	_ = decodeJSON(r, &req)
-	if req.Type == "" {
-		req.Type = "manual_check"
-	}
-	id := a.db.CreateJob(req.Type, a.username, 1)
-	if id <= 0 {
-		writeJSON(w, map[string]any{"error": "任务创建失败"})
-		return
-	}
-	a.db.UpdateJob(id, "success", 1, "管理端手工任务已登记", `{}`)
-	a.auditV46(r, 0, "创建任务", "admin_job", "info", "ok", "", "", fmt.Sprintf("%s #%d", req.Type, id))
-	writeJSON(w, map[string]any{"ok": true, "id": id})
-}
-
 func (a *app) auditV46(r *http.Request, target int64, action, resource, severity, result, before, after, detail string) {
 	actor := a.username
 	uid := a.uid
@@ -700,17 +681,6 @@ func (a *app) auditV46(r *http.Request, target int64, action, resource, severity
 		uid = 1
 	}
 	_ = a.db.User(uid).AppendAudit(l)
-}
-
-func clientIP(r *http.Request) string {
-	if x := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); x != "" {
-		return strings.TrimSpace(strings.Split(x, ",")[0])
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err == nil {
-		return host
-	}
-	return r.RemoteAddr
 }
 
 // v46Backups 备份列表：文件、大小、时间、SHA-256。
@@ -1089,7 +1059,7 @@ func v46BackupSnapshot() map[string]any {
 		ext  string
 	}
 	sources := []source{
-		{path: "backups", kind: "自动备份", ext: ".zip"},
+		{path: "backups", kind: "备份目录", ext: ".zip"},
 		{path: filepath.Join("backups", "manual"), kind: "升级备份", ext: ".db"},
 	}
 	var latestPath, latestKind string
@@ -1115,10 +1085,18 @@ func v46BackupSnapshot() map[string]any {
 			n++
 			count++
 			totalSize += info.Size()
+			kind := s.kind
+			if s.path == "backups" {
+				if strings.HasPrefix(e.Name(), autoBackupPrefix) {
+					kind = "自动备份"
+				} else {
+					kind = "手工备份"
+				}
+			}
 			if info.ModTime().After(latestTime) {
 				latestTime = info.ModTime()
 				latestSize = info.Size()
-				latestKind = s.kind
+				latestKind = kind
 				latestPath = filepath.Join(s.path, e.Name())
 			}
 		}
@@ -1184,12 +1162,15 @@ func (a *app) v46Backups(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			continue
 		}
-		sum := ""
-		if b, err := os.ReadFile(full); err == nil {
-			h := sha256.Sum256(b)
-			sum = hex.EncodeToString(h[:])
+		kind := "manual"
+		if strings.HasPrefix(e.Name(), autoBackupPrefix) {
+			kind = "auto"
 		}
-		items = append(items, map[string]any{"file": e.Name(), "size": info.Size(), "modified": info.ModTime().Format(time.RFC3339), "sha256": sum})
+		sum := ""
+		if s, err := fileSHA256(full); err == nil {
+			sum = s
+		}
+		items = append(items, map[string]any{"file": e.Name(), "kind": kind, "size": info.Size(), "modified": info.ModTime().Format(time.RFC3339), "sha256": sum})
 	}
 	writeJSON(w, map[string]any{"items": items})
 }

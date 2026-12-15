@@ -159,7 +159,7 @@
 | 事件与推荐 | `.auto-grid.news-insight` > `.card.news-panel` | 两栏自适应；`.news-event` 整行可点击，`.news-reco-row` 整行可点击；空态统一 `.news-empty-card` |
 | 独立频道 | `.card.news-channels-card` > `.auto-grid.news-channel-grid` > `.news-channel` | 公告 / 研报 / 宏观日历三频道，频道内条目不嵌套滚动 |
 | 正文弹窗 | `.modal-card.news-article-modal` | 复用 `.modal-mask/.modal-card`；标题、摘要、正文、原文链接与翻译按钮；正文区 `max-height:48vh` 内滚动 |
-| 配额与计费 | `.news-src .ns-quota` | 仅 `access_tier` 为 `metered/paid` 且 `quota_daily>0` 时展示用量条；免费来源不显示配额，只显示层级/条数/延迟；不得伪造付费来源 |
+| 配额与计费（v7.14.0 起移除） | — | 不再展示配额、成本与访问层级；来源卡只保留来源名、状态、条数、延迟与错误提示，避免出现无运行期强制作用的付费/配额暗示 |
 | 空态 | `.news-empty-card` | 跨整行居中弱化，不得用裸 `.hint` 冒充卡片空态 |
 
 **资讯页专用约束**：

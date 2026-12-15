@@ -63,3 +63,35 @@ func TestAdminGuardProvidesGatewayWithoutGameEngine(t *testing.T) {
 		t.Fatalf("admin created %d game engines, want 0", got)
 	}
 }
+
+func TestAdminGuardRejectsCrossPortMutation(t *testing.T) {
+	db, err := store.OpenSQLite(filepath.Join(t.TempDir(), "admin_csrf.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	admin, err := db.CreateUser("root_csrf", "x", "s", "管理员", "a0", "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gw := gateway.New()
+	mgr := engine.New(config.DefaultConfig(), gw, db)
+	tm := auth.NewTokenManager("admin-csrf-test", 8)
+	tm.SetVersionResolver(db.TokenVersion)
+	a := &app{db: db, mgr: mgr, adminTokens: tm, userLocks: &sync.Map{}}
+
+	called := false
+	h := a.adminAuthGuard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequest(http.MethodPost, "http://example.test:8900/api/admin/v46/users", nil)
+	req.Header.Set("Origin", "http://example.test:8800")
+	req.Header.Set("Sec-Fetch-Site", "same-site")
+	req.AddCookie(&http.Cookie{Name: adminCookie, Value: tm.Issue(admin.ID)})
+	rec := httptest.NewRecorder()
+	h(rec, req)
+	if rec.Code != http.StatusForbidden || called {
+		t.Fatalf("status=%d called=%v, want 403 without handler", rec.Code, called)
+	}
+}

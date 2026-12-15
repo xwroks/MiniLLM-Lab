@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math/rand"
 	"net/http"
 	"sync"
@@ -71,6 +72,11 @@ func (a *app) handleAdminOpsFault(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": true, "active": on, "rate": rate, "delay_ms": delay.Milliseconds(), "state": a.ops.State()})
 		return
 	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, map[string]any{"error": "method not allowed"})
+		return
+	}
 	var req struct {
 		Rate    int `json:"rate"`
 		Seconds int `json:"seconds"`
@@ -84,8 +90,11 @@ func (a *app) handleAdminOpsFault(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "rate 0-100、seconds 0-3600、delay_ms 0-5000"})
 		return
 	}
+	before := toJSON(a.ops.State())
 	a.ops.SetFault(req.Rate, req.Seconds, time.Duration(req.DelayMS)*time.Millisecond)
 	on, rate, delay := a.ops.Fault()
+	a.auditV46(r, 0, "故障注入", "ops_control", "danger", "ok", before, toJSON(a.ops.State()),
+		fmt.Sprintf("rate=%d seconds=%d delay_ms=%d active=%v", req.Rate, req.Seconds, req.DelayMS, on))
 	writeJSON(w, map[string]any{"ok": true, "active": on, "rate": rate, "delay_ms": delay.Milliseconds()})
 }
 
@@ -93,6 +102,11 @@ func (a *app) handleAdminOpsFault(w http.ResponseWriter, r *http.Request) {
 func (a *app) handleAdminOpsCircuit(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		writeJSON(w, map[string]any{"ok": true, "state": a.ops.State()})
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, map[string]any{"error": "method not allowed"})
 		return
 	}
 	var req struct {
@@ -105,6 +119,7 @@ func (a *app) handleAdminOpsCircuit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	who := a.username
+	before := toJSON(a.ops.State())
 	switch req.Action {
 	case "lock":
 		if req.Minutes <= 0 || req.Minutes > 240 {
@@ -124,6 +139,8 @@ func (a *app) handleAdminOpsCircuit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.db.AddAlert("warn", "ops", "人工熔断操作", req.Action+" by "+who)
+	a.auditV46(r, 0, "人工熔断操作", "ops_control", "warn", "ok", before, toJSON(a.ops.State()),
+		"action="+req.Action+" minutes="+fmt.Sprint(req.Minutes))
 	writeJSON(w, map[string]any{"ok": true, "halt": a.ops.HaltReason(), "state": a.ops.State()})
 }
 

@@ -257,8 +257,10 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
 .mkt-cockpit .v46-section h3{margin-bottom:12px}
 .mkt-cockpit .v46-kpis{gap:var(--mkt-gap);margin:4px 0 calc(var(--mkt-gap) + 4px)}
 .mkt-cockpit .mkt-admin-breadth{margin-top:calc(var(--mkt-gap) + 2px)}
+.mkt-cockpit .mkt-admin-breadth .v46-kpi{padding:11px 12px}
+.mkt-cockpit .mkt-admin-breadth .v46-kpi b{font-size:17px;white-space:nowrap}
 .mkt-cockpit .v46-kpi{padding:13px 15px;min-height:76px;border-radius:11px}
-.mkt-cockpit .mkt-admin-split{gap:var(--mkt-gap)}
+.mkt-cockpit .mkt-admin-split{gap:var(--mkt-gap);margin-bottom:30px}
 .mkt-cockpit .v46table th,.mkt-cockpit .v46table td{padding:9px 10px}
 .mkt-admin-status{--mkt-gap:clamp(11px,1.1vw,16px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--mkt-gap);margin-bottom:calc(var(--mkt-gap) + 2px)}.mkt-admin-status>div{border:1px solid #19354c;border-radius:10px;padding:11px 13px;background:#0a1826}
 .mkt-admin-status span{display:block;color:#7895b1;font-size:12px;letter-spacing:.4px}
@@ -283,6 +285,7 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
 .mkt-up{color:#ff9ba5}.mkt-down{color:#72e8c4}.mkt-flat{color:#9fb6cd}
 .mkt-admin-sect{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border:1px solid #246157;border-radius:99px;background:#11352f;color:#8cf3d9;font-size:12px}
 .v46-kpis.mkt-admin-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.v46-kpis.mkt-admin-kpis.mkt-admin-breadth{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
 .mkt-admin-toolbar .input.search{flex:1 1 300px;max-width:420px}
 /* 全市场浏览：左侧榜单 + 右侧选中股票投研详情（v4.20.6） */
 .mkt-all-layout{display:grid;grid-template-columns:minmax(0,1fr) 700px;gap:16px;align-items:start}
@@ -386,8 +389,8 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
 @media(max-width:1100px){.v46-pool-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.v46-pool-rule-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.v46-pool-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-pool-head{display:block}.v46-pool-progress{margin-top:10px}}
 @media(max-width:1700px){.mkt-admin-status{grid-template-columns:repeat(3,minmax(0,1fr))}.mkt-admin-index-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:1100px){.v46-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.v46-kpis.mkt-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mkt-admin-status{grid-template-columns:repeat(3,minmax(0,1fr))}.mkt-admin-index-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.v46-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-split{grid-template-columns:1fr}.sys-cfg-grid{grid-template-columns:1fr}.sys-cfg-priority{grid-template-columns:1fr}.sys-cfg-maint-grid{grid-template-columns:1fr}.mkt-admin-status{grid-template-columns:repeat(2,minmax(0,1fr))}.mkt-admin-index-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mkt-admin-split{grid-template-columns:1fr}.mkt-admin-trend-row{grid-template-columns:44px minmax(70px,1fr) 46px 116px}}
+@media(max-width:1100px){.v46-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.v46-kpis.mkt-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-kpis.mkt-admin-kpis.mkt-admin-breadth{grid-template-columns:repeat(4,minmax(0,1fr))}.mkt-admin-status{grid-template-columns:repeat(3,minmax(0,1fr))}.mkt-admin-index-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.v46-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-kpis.mkt-admin-kpis.mkt-admin-breadth{grid-template-columns:repeat(2,minmax(0,1fr))}.v46-split{grid-template-columns:1fr}.sys-cfg-grid{grid-template-columns:1fr}.sys-cfg-priority{grid-template-columns:1fr}.sys-cfg-maint-grid{grid-template-columns:1fr}.mkt-admin-status{grid-template-columns:repeat(2,minmax(0,1fr))}.mkt-admin-index-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mkt-admin-split{grid-template-columns:1fr}.mkt-admin-trend-row{grid-template-columns:44px minmax(70px,1fr) 46px 116px}}
 /* 数据与来源 */
 .src-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:18px 20px;margin-bottom:14px;border:1px solid #1d4154;border-radius:14px;background:linear-gradient(135deg,#0d2835,#0b1828 58%,#101d31);box-shadow:inset 0 1px 0 #35d7b51a}
 .src-hero h3{font-size:18px;margin:2px 0 7px;color:#e8f8ff}.src-hero p{margin:0;color:#8faec5;font-size:12px;line-height:1.8;max-width:760px}.src-hero .eyebrow{margin-bottom:0;color:#5de0c0}
@@ -586,14 +589,12 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
     <div class="tag">ADMIN / OPERATIONS</div>
     <div class="nav on" data-view="overview" onclick="showView('overview')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span>运营概览</div>
     <div class="nav" data-view="users" onclick="showView('users')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.4-3.6 2.6-5.6 5.5-5.6s5.1 2 5.5 5.6"/><path d="M16.5 5.4a2.8 2.8 0 0 1 0 5.2"/><path d="M17.5 14.4c2.1.5 3.4 2.4 3.7 5.1"/></svg></span>用户管理</div>
-    <div class="nav" data-view="market" onclick="showView('market')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/></svg></span>市场数据</div>
-    <div class="nav" data-view="sources" onclick="showView('sources')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="3.5"/><path d="M4.5 5.5v6c0 1.9 3.4 3.5 7.5 3.5s7.5-1.6 7.5-3.5v-6"/><path d="M4.5 11.5v6c0 1.9 3.4 3.5 7.5 3.5s7.5-1.6 7.5-3.5v-6"/></svg></span>数据与来源</div>
+    <div class="nav" data-view="market" onclick="showView('market')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/></svg></span>市场与数据</div>
     <div class="nav" data-view="eligibility" onclick="showView('eligibility')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>交易资格</div>
     <div class="nav" data-view="trading" onclick="showView('trading')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h7"/><path d="M17 12l3 3-3 3"/></svg></span>交易与资金</div>
     <div class="nav" data-view="ai" onclick="showView('ai')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6"/><path d="M12 3v4"/></svg></span>AI 决策</div>
-    <div class="nav" data-view="rankings" onclick="showView('rankings')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21V10M16 21V4M4 21h16"/><path d="M8 14h4"/></svg></span>榜单与公平</div>
-    <div class="nav" data-view="operations" onclick="showView('operations')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-5V2"/><path d="M20 7a8 8 0 0 0-14.9 2.5"/><path d="M4 17h5v5"/><path d="M4 17a8 8 0 0 0 14.9-2.5"/></svg></span>结算与同步</div>
-    <div class="nav" data-view="audit" onclick="showView('audit')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9"/><path d="M3 4h6v6H3z"/><path d="M9 14h6M9 18h4"/></svg></span>审计中心</div>
+    <div class="nav" data-view="operations" onclick="showView('operations')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-5V2"/><path d="M20 7a8 8 0 0 0-14.9 2.5"/><path d="M4 17h5v5"/><path d="M4 17a8 8 0 0 0 14.9-2.5"/></svg></span>榜单与运维</div>
+    <div class="nav" data-view="audit" onclick="showView('audit')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9"/><path d="M3 4h6v6H3z"/><path d="M9 14h6M9 18h4"/></svg></span>审计与安全</div>
     <div class="nav" data-view="system" onclick="showView('system')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><circle cx="9" cy="6" r="2"/><path d="M4 12h16"/><circle cx="15" cy="12" r="2"/><path d="M4 18h16"/><circle cx="11" cy="18" r="2"/></svg></span>系统与配置</div>
     <div class="spacer"></div>
     <div class="meta">管理端 v{{VERSION}}<br>独立会话 · 独立权限</div>
@@ -732,25 +733,6 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
       <div id="eligPanel"><div class="empty">加载中…</div></div>
     </section>
 
-    <section class="view" id="view-sources">
-      <div class="src-hero">
-        <div><div class="eyebrow">FINANCE DATA GOVERNANCE</div><h3>一套财经数据来源，双端权限分层</h3><p>数据来源仅限股市、金融、财经，以及会影响这些数据变化的宏观、政策、产业、资金与公司行为数据；管理端负责注册、发布、授权、配额、健康与同步，用户端只能查看统一行情口径，并在已发布范围内选择财经资讯与财经检索来源。</p></div>
-        <div class="src-lock"><b>范围与公平性锁定</b><span>行情 / 日 K / 日历 / 公司行为不可由用户切换；AI 模型与通知渠道属于服务通道，不计入数据来源。</span></div>
-      </div>
-      <div class="v46-kpis">
-        <div class="v46-kpi"><span>数据来源</span><b id="srcKTotal">--</b></div>
-        <div class="v46-kpi"><span>已发布</span><b id="srcKPublished" class="ok">--</b></div>
-        <div class="v46-kpi"><span>用户可选</span><b id="srcKSelectable" class="ok">--</b></div>
-        <div class="v46-kpi"><span>降级 / 异常</span><b id="srcKUnhealthy" class="warn">--</b></div>
-        <div class="v46-kpi"><span>今日调用</span><b id="srcKCalls">--</b></div>
-      </div>
-      <div class="grid two src-overview-grid">
-        <div class="card"><h3><span class="dot"></span>来源健康</h3><div id="srcHealthList" class="src-health"><div class="empty">加载中…</div></div></div>
-        <div class="card"><h3><span class="dot"></span>今日调用分布</h3><div id="srcUsageBars" class="mini-bars"><div class="empty">加载中…</div></div><div class="table-note" id="srcUsageNote">按来源统计；行情源为平台统一调用。</div></div>
-      </div>
-      <div class="card mt"><h3><span class="dot"></span>最近同步任务 <span class="more" onclick="refreshCurrent()">刷新</span></h3><div id="srcRecentRuns"><div class="empty">加载中…</div></div></div>
-    </section>
-
     <section class="view" id="view-operations">
       <div class="grid" style="grid-template-columns:1fr 1fr">
         <div class="card"><h3><span class="dot"></span>榜单结算</h3><p style="color:#8ca3bd;font-size:12px;line-height:1.8">按当前交易日结算排行榜。操作会写入审计日志。</p><button class="btn primary" id="settleBtn" onclick="runSettle()">立即结算今日榜单</button><div id="settleMsg" class="mono" style="margin-top:12px"></div></div>
@@ -778,7 +760,8 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
       <div class="card mt"><h3><span class="dot"></span>快捷操作</h3>
         <div class="sys-actions">
           <button class="btn primary" onclick="sysGoTab('config')">配置中心</button>
-          <button class="btn" onclick="sysGoTab('diagnostics')">数据库体检</button>
+          <button class="btn" onclick="sysShowDiag()">数据库体检</button>
+          <button class="btn" onclick="sysCfgOpenVersions()">配置版本</button>
           <button class="btn" onclick="sysQuickSync()">同步行情</button>
           <button class="btn" onclick="sysQuickSettle()">结算榜单</button>
           <button class="btn" onclick="sysQuickBackup()">立即备份</button>
@@ -788,21 +771,7 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
       </div>
     </section>
 
-    <section class="view" id="view-market">
-      <div class="grid">
-        <div class="card kpi a"><div class="k">候选池标的</div><div class="v" id="mCodes">--</div><div class="s">stock_meta</div></div>
-        <div class="card kpi b"><div class="k">日线总数</div><div class="v" id="mBars">--</div><div class="s">daily_bars</div></div>
-        <div class="card kpi c"><div class="k">K线最新日期</div><div class="v" id="mLatest" style="font-size:19px">--</div><div class="s" id="mLatestDay">交易日历 --</div></div>
-        <div class="card kpi d"><div class="k">公司行为</div><div class="v" id="mActions">--</div><div class="s">分红 / 送转</div></div>
-      </div>
-      <div class="card mt"><h3><span class="dot"></span>数据健康</h3><div id="marketAlerts" class="alert-list"><div class="empty">加载中…</div></div></div>
-      <div class="grid two mt">
-        <div class="card"><h3><span class="dot"></span>行情源分布</h3><div class="table-wrap"><table><thead><tr><th>来源</th><th>K线数</th><th>标的数</th><th>最早</th><th>最新</th></tr></thead><tbody id="marketSources"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody></table></div></div>
-        <div class="card"><h3><span class="dot"></span>最近交易日历</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>开市</th><th>备注</th></tr></thead><tbody id="marketCalendar"><tr><td colspan="3" class="empty">加载中…</td></tr></tbody></table></div></div>
-      </div>
-      <div class="card mt"><h3><span class="dot"></span>候选池K线覆盖 <span class="table-note" id="marketIssueNote"></span></h3><div class="table-wrap"><table><thead><tr><th>代码</th><th>名称</th><th>板块</th><th>涨跌停</th><th>ST</th><th>状态</th><th>K线数</th><th>最新日期</th></tr></thead><tbody id="marketStocks"><tr><td colspan="8" class="empty">加载中…</td></tr></tbody></table></div></div>
-      <div class="card mt"><h3><span class="dot"></span>最近公司行为</h3><div class="table-wrap"><table><thead><tr><th>代码</th><th>除权日</th><th>类型</th><th>每股现金</th><th>送转比例</th></tr></thead><tbody id="marketActions"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody></table></div></div>
-    </section>
+    <section class="view" id="view-market"></section>
 
     <section class="view" id="view-trading">
       <div class="grid">
@@ -812,11 +781,14 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
         <div class="card kpi d"><div class="k">历史挂单</div><div class="v" id="tPending">--</div><div class="s">只读审计</div></div>
       </div>
       <div class="card mt"><h3><span class="dot"></span>交易资金告警</h3><div id="tradingAlerts" class="alert-list"><div class="empty">加载中…</div></div></div>
+      <div class="card mt"><h3><span class="dot"></span>对账与集中度</h3><div id="tradeReconBox"><div class="empty">加载中…</div></div></div>
       <div class="card mt"><h3><span class="dot"></span>最近成交</h3><div class="table-wrap"><table><thead><tr><th>时间</th><th>会员</th><th>代码</th><th>方向</th><th>数量</th><th>价格</th><th>金额</th><th>费用</th><th>原因</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody></table></div></div>
       <div class="grid two mt">
         <div class="card"><h3><span class="dot"></span>历史挂单（只读）</h3><div class="table-wrap"><table><thead><tr><th>时间</th><th>会员</th><th>代码</th><th>方向</th><th>类型</th><th>股数 / 成交</th><th>限价 / 均价</th><th>来源</th><th>状态</th></tr></thead><tbody id="orderRows"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody></table></div></div>
         <div class="card"><h3><span class="dot"></span>资金流水</h3><div class="table-wrap"><table><thead><tr><th>时间</th><th>会员</th><th>类型</th><th>金额</th><th>余额</th><th>原因</th></tr></thead><tbody id="flowRows"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody></table></div></div>
       </div>
+      <details class="card mt" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:600;color:#dcecff">策略评估：交易归因 / 影子组合（只读，点击展开）</summary>
+<div style="margin-top:10px">
       <div class="card mt"><h3><span class="dot"></span>交易归因 <span class="more" id="attrMeta">近30日 · 已实现盈亏</span></h3>
         <div class="grid" id="attrKpis">
           <div class="card kpi a"><div class="k">已实现盈亏</div><div class="v" id="attrPnl">--</div><div class="s">按成交成本计算</div></div>
@@ -831,6 +803,7 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
         <div class="hint" style="padding:0 14px 8px">玩家用策略与实时行情建立的模拟组合，不占真仓、不进风控；用于观察策略在真实行情下的表现。</div>
         <div class="table-wrap"><table><thead><tr><th>会员</th><th>组合</th><th>策略</th><th>总资产</th><th>收益</th><th>超额</th><th>真实偏差</th><th>基准</th><th>持仓</th><th>最近更新</th></tr></thead><tbody id="shadowRows"><tr><td colspan="10" class="empty">加载中…</td></tr></tbody></table></div>
       </div>
+</div></details>
       <div class="card mt"><h3><span class="dot"></span>持仓集中度</h3><div class="table-wrap"><table><thead><tr><th>会员</th><th>代码</th><th>名称</th><th>股数</th><th>成本</th><th>现价</th><th>市值</th><th>盈亏</th><th>盈亏率</th></tr></thead><tbody id="positionRows"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody></table></div></div>
     </section>
 
@@ -851,36 +824,15 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
       <div class="card mt"><h3><span class="dot"></span>最近模型调用</h3><div class="table-wrap"><table><thead><tr><th>时间</th><th>会员</th><th>模型</th><th>模式</th><th>轮次</th><th>Token</th><th>成本</th><th>延迟</th><th>降级</th></tr></thead><tbody id="aiTraceRows"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody></table></div></div>
     </section>
 
-    <section class="view" id="view-rankings">
-      <div class="grid">
-        <div class="card kpi a"><div class="k">最新结算日</div><div class="v" id="rDate" style="font-size:19px">--</div><div class="s">daily_rankings</div></div>
-        <div class="card kpi b"><div class="k">参与人数</div><div class="v" id="rParticipants">--</div><div class="s">当日有排名</div></div>
-        <div class="card kpi c"><div class="k">最高日收益</div><div class="v" id="rBest">--</div><div class="s" id="rTopUser">--</div></div>
-        <div class="card kpi d"><div class="k">异常收益</div><div class="v" id="rAbnormal">--</div><div class="s">已标记 abnormal</div></div>
-      </div>
-      <div class="card mt"><h3><span class="dot"></span>最新榜单</h3><div class="table-wrap"><table><thead><tr><th>排名</th><th>会员</th><th>总资产</th><th>日收益</th><th>日收益额</th><th>净流入</th><th>交易数</th><th>异常</th></tr></thead><tbody id="rankRows"><tr><td colspan="8" class="empty">加载中…</td></tr></tbody></table></div></div>
-      <div class="grid two mt">
-        <div class="card"><h3><span class="dot"></span>异常收益明细</h3><div class="table-wrap"><table><thead><tr><th>会员</th><th>排名</th><th>日收益</th><th>净流入</th><th>标记</th></tr></thead><tbody id="rankAbnormalRows"><tr><td colspan="5" class="empty">暂无异常</td></tr></tbody></table></div></div>
-        <div class="card"><h3><span class="dot"></span>历史结算日</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>参与人数</th><th>异常数</th></tr></thead><tbody id="rankDates"><tr><td colspan="3" class="empty">加载中…</td></tr></tbody></table></div></div>
-      </div>
-    </section>
-
-    <section class="view" id="view-audit">
-      <div class="card">
-        <h3><span class="dot"></span>审计日志检索</h3>
-        <div class="data-toolbar">
-          <input class="input search" id="auditSearch" placeholder="搜索操作人 / 动作 / 详情" onkeydown="if(event.key==='Enter')auditSearchNow()">
-          <select class="input" id="auditAction" onchange="auditSearchNow()"><option value="">全部动作</option></select>
-          <select class="input" id="auditPageSize" onchange="auditSearchNow()"><option value="20">20 条/页</option><option value="50" selected>50 条/页</option><option value="100">100 条/页</option></select>
-          <button class="btn" onclick="auditSearchNow()">搜索</button>
-          <button class="btn" onclick="auditReset()">清空条件</button>
-          <span class="mono" id="auditCount">--</span>
-        </div>
-        <div class="table-wrap"><table><thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>详情</th></tr></thead><tbody id="auditRows"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody></table></div>
-        <div class="user-pager" id="auditPager"></div>
-      </div>
-    </section>
+    <section class="view" id="view-audit"></section>
   </main>
+</div>
+
+<div id="sysInfoModal" class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="sysInfoTitle" onclick="if(event.target===this)sysInfoClose()">
+  <div class="sys-modal-card" style="width:min(1040px,100%)">
+    <div class="sys-modal-head"><div><h3 id="sysInfoTitle">系统信息</h3><div class="hint" id="sysInfoSub"></div></div><button class="btn mini" onclick="sysInfoClose()">关闭</button></div>
+    <div class="sys-modal-body" id="sysInfoBody"><div class="v46-empty">加载中…</div></div>
+  </div>
 </div>
 
 <div id="sysDiffModal" class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="sysDiffTitle" onclick="if(event.target===this)sysDiffClose()">
@@ -897,19 +849,13 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
     <div class="sys-modal-body">
       <div class="src-form">
         <label>来源 ID<input class="input" id="srcFId" maxlength="64" placeholder="custom-news-xxx"></label>
-        <label>分类<select class="input" id="srcFCategory"><option value="market">行情与基础数据</option><option value="news">财经资讯</option><option value="search">财经检索</option><option value="llm" data-service="1">AI 模型（服务通道）</option><option value="notify" data-service="1">通知渠道（服务通道）</option></select></label>
+        <label>分类<select class="input" id="srcFCategory"><option value="news">财经资讯</option><option value="search">财经检索</option></select></label>
         <label>名称<input class="input" id="srcFName" maxlength="40" placeholder="例如：财经资讯 API"></label>
         <label>Provider<input class="input" id="srcFProvider" maxlength="40" placeholder="例如：example"></label>
         <label class="src-wide">端点（Endpoint）<input class="input" id="srcFEndpoint" maxlength="300" placeholder="api.example.com 或 https://api.example.com"></label>
         <label>探活路径<input class="input" id="srcFProbePath" maxlength="200" placeholder="/health（可留空）"></label>
         <label>状态<select class="input" id="srcFStatus"><option value="active">启用</option><option value="disabled">停用</option></select></label>
         <label>优先级<input class="input" id="srcFPriority" type="number" min="0" max="9999" value="100"></label>
-        <label>权重<input class="input" id="srcFWeight" type="number" min="0.1" max="100" step="0.1" value="1"></label>
-        <label>每日配额<input class="input" id="srcFQuota" type="number" min="0" value="0"></label>
-        <label class="src-wide">配额说明<input class="input" id="srcFQuotaNote" maxlength="200" placeholder="0 表示不限；说明调用约束"></label>
-        <label>访问层级<select class="input" id="srcFAccessTier"><option value="free">免费</option><option value="metered">按量计费</option><option value="paid">付费授权</option></select></label>
-        <label>单次成本（元）<input class="input" id="srcFUnitCost" type="number" min="0" max="10000" step="0.0001" value="0"></label>
-        <label class="src-wide">计费说明<input class="input" id="srcFBillingNote" maxlength="200" placeholder="例如：¥0.002/次，月度结算"></label>
         <label class="src-check src-wide"><input class="ui-check" type="checkbox" id="srcFPublished"> 发布给用户（仅内置已接入来源可勾选）</label>
         <label class="src-check src-wide"><input class="ui-check" type="checkbox" id="srcFSelectable"> 允许用户在已发布范围内选择（仅资讯/检索）</label>
       </div>
@@ -968,6 +914,16 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
     <div class="danger-zone"><b>注销账号</b><p class="hint">立即停止登录、AI 与自动交易；账号进入回收站保留 30 天，可恢复。历史账本、榜单与审计保留。</p><button class="btn danger" onclick="userDeleteOpen(state.editing.id,'soft')">注销账号</button></div>
   </div>
 </aside>
+
+<div id="user360Overlay" class="overlay" onclick="v46CloseUser360()"></div>
+<aside id="user360Drawer" class="drawer" style="width:min(920px,100vw)" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="user360Title">
+  <div class="drawer-head">
+    <div><div class="eyebrow">MEMBER 360</div><h3 id="user360Title">用户 360</h3><div class="code" id="user360Sub">--</div></div>
+    <button class="btn mini" onclick="v46CloseUser360()">关闭</button>
+  </div>
+  <div class="ov-drawer-body" id="user360Panel"><div class="v46-empty">加载中…</div></div>
+</aside>
+
 <div id="userDeleteModal" class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="udTitle" onclick="if(event.target===this)userDeleteClose()">
   <div class="sys-modal-card" style="width:min(620px,100%)">
     <div class="sys-modal-head"><div><h3 id="udTitle">注销会员</h3><div class="hint" id="udSub">--</div></div><button class="btn mini" onclick="userDeleteClose()">关闭</button></div>
@@ -998,8 +954,8 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
 var state={users:[], view:'overview', userPage:1, userPageSize:10, editing:null, detail:null, editAvatar:'a1', scroll:{}, auditPage:1, auditPageSize:50, auditTotal:0, auditActions:[], auditAction:''};
 var ovState={range:'7d', metric:'equity', struct:'mode', data:null, users:{q:'', status:'', mode:'', risk:'', page:1, pageSize:10, total:0, items:[]}, drawer:{id:null, loading:false}, autoTimer:null};
 (function(){try{var r=new URLSearchParams(location.search).get('range');if(r==='today'||r==='7d'||r==='30d'){ovState.range=r;document.querySelectorAll('#ovRanges .ov-chip').forEach(function(b){b.classList.toggle('on',b.dataset.range===r)})}}catch(e){}})();
-var VIEWS=['overview','users','market','sources','eligibility','trading','ai','rankings','operations','audit','system'];
-var PL_REMOTE_VIEWS={market:1,sources:1};
+var VIEWS=['overview','users','market','eligibility','trading','ai','operations','audit','system'];
+var PL_REMOTE_VIEWS={market:1};
 var UI_STATE_KEY='agl_admin_ui_v1';
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 function readUiState(){try{var s=JSON.parse(sessionStorage.getItem(UI_STATE_KEY)||'{}');return s&&typeof s==='object'?s:{}}catch(e){return{}}}
@@ -1033,10 +989,37 @@ async function api(path,opts){opts=opts||{};opts.credentials='same-origin';opts.
 function setMsg(id,text,err){var el=$(id);if(!el)return;el.innerText=text||'';el.style.color=err?'#ff9ba5':'#72e8c4'}
 async function doLogin(){var u=$('loginUser').value.trim(),p=$('loginPass').value;if(!u||!p){setMsg('loginMsg','请输入管理员账号和密码',true);return}var b=$('loginBtn');b.disabled=true;b.innerText='验证中…';try{var r=await api('/api/admin/login',{method:'POST',body:{username:u,password:p}});$('loginMsg').innerText='';$('loginPane').classList.add('hidden');$('consolePane').classList.remove('hidden');await bootConsole()}catch(e){setMsg('loginMsg',e.message,true)}finally{b.disabled=false;b.innerText='登录管理端'}}
 function logout(reload){fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'}).catch(function(){});try{sessionStorage.removeItem(UI_STATE_KEY)}catch(e){}$('consolePane').classList.add('hidden');$('loginPane').classList.remove('hidden');if(window.PL)PL.reveal();if(reload!==false){$('loginMsg').innerText='已退出管理端'}}
-function showView(v,skipRefresh,skipSave){if(VIEWS.indexOf(v)<0)v='overview';if(window.PL)PL.begin(!!PL_REMOTE_VIEWS[v]);if(state.view&&state.view!==v&&ovState.drawer.id)ovCloseUser();if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');v46SetUrl(v,activeTab?activeTab.getAttribute('data-tab'):'');document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','全局健康、业务转化、用户活跃与重点用户处置入口。'],users:['用户管理','筛选、编辑账号资料、重置密码与查看资产/交易明细。'],market:['市场数据','全市场驾驶舱、核心池与数据质量、口径和同步任务的数据裁判台。'],sources:['数据与来源','财经数据来源注册、发布、授权、配额、健康与同步；行情口径平台统一，用户不可切换。'],eligibility:['交易资格','板块准入策略、用户授予/撤销、有效期与审计流水；未具备资格的标的不会进入行情、AI 与交易入口。'],trading:['交易与资金','成交、历史挂单、资金流水与持仓集中度的交易裁判台。'],ai:['AI 决策','两种模式、自主运行锁、决策日志与模型调用轨迹。'],rankings:['榜单与公平','15:05 榜单结算、异常收益与历史结算日。'],operations:['结算与同步','手动触发榜单结算、行情同步和备份。'],audit:['审计中心','检索管理操作、结算同步与用户变更的完整记录。'],system:['系统与配置','运行总览、配置热更新、版本与诊断、告警和会话安全。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}if(window.PL)PL.end()}
+function v46ResolveRoute(v,t){
+ t=t||'';
+ if(v==='sources'){if(t==='news'||t==='manage')return ['market','news'];return ['market','quality']}
+ if(v==='rankings')return ['operations','review'];
+ if(v==='overview'&&t==='alerts')return ['system','alerts'];
+ if(v==='overview'&&t==='jobs')return ['operations','jobs'];
+ if(v==='overview'&&t==='quality')return ['system','legacy'];
+ if(v==='users'&&(t==='legacy'||t==='user360'))return ['users','serverlist'];
+ if(v==='users'&&t==='logins')return ['audit','security'];
+ if(v==='market'&&t==='sectors')return ['market','cockpit'];
+ if(v==='market'&&t==='rules')return ['market','quality'];
+ if(v==='trading'&&t==='recon')return ['trading','legacy'];
+ if(v==='ai'&&(t==='failure'||t==='runs'||t==='decisions'))return ['ai','legacy'];
+ if(v==='audit'&&t==='legacy')return ['audit','auditv2'];
+ if(v==='system'&&t==='security')return ['audit','security'];
+ if(v==='system'&&t==='versions')return ['system','config'];
+ if(v==='system'&&t==='diagnostics')return ['system','legacy'];
+ if(v==='operations'&&t==='notify')return ['system','config'];
+ if(v==='eligibility')return ['eligibility',t||'policy'];
+ if(VIEWS.indexOf(v)<0)return ['overview','legacy'];
+ return [v,t];
+}
+function showView(v,skipRefresh,skipSave){if($('user360Drawer')&&$('user360Drawer').classList.contains('on'))v46CloseUser360();if(v==='sources')v='market';if(v==='rankings')v='operations';if(VIEWS.indexOf(v)<0)v='overview';if(window.PL)PL.begin(!!PL_REMOTE_VIEWS[v]);if(state.view&&state.view!==v&&ovState.drawer.id)ovCloseUser();if(!skipSave&&state.view&&state.view!==v)rememberScroll();var switched=state.view!==v;state.view=v;var activeTab=document.querySelector('#v46tabs-'+v+' .v46-tab.on');var tabUrl=v==='eligibility'?(state.eligTab||'policy'):(activeTab?activeTab.getAttribute('data-tab'):'');v46SetUrl(v,tabUrl);document.querySelectorAll('.nav').forEach(function(n){n.classList.toggle('on',n.dataset.view===v)});document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='view-'+v)});var map={overview:['运营概览','全局健康、业务转化、用户活跃与重点用户处置入口。'],users:['用户管理','会员筛选、资料维护、资产与交易明细、注销恢复与权限处置。'],market:['市场与数据','市场驾驶舱、全市场与股票池、数据质量、行情同步与资讯来源管理。'],eligibility:['交易资格','板块准入策略、用户授予/撤销、有效期与审计流水；未具备资格的标的不会进入行情、AI 与交易入口。'],trading:['交易与资金','成交、历史挂单、资金流水、对账异常与成交链路。'],ai:['AI 决策','运行状态、决策日志、模型调用轨迹与决策效果。'],operations:['榜单与运维','榜单复核、手动结算、行情同步、任务中心与备份。'],audit:['审计与安全','操作审计、系统日志、登录事件与管理会话安全。'],system:['系统与配置','系统状态、配置中心、版本与诊断、告警处置。']};$('viewTitle').innerText=map[v][0];$('viewDesc').innerText=map[v][1];if(!skipRefresh)refreshCurrent();if(!skipSave){if(switched){var y=Number((state.scroll||{})[v])||0;requestAnimationFrame(function(){window.scrollTo(0,y)})}else{state.scroll[v]=scrollTop()}saveUiState()}if(window.PL)PL.end()}
 async function bootConsole(){
   if(window.PL)PL.begin();
   v46SetupTabs();
+  document.querySelectorAll('.nav').forEach(function(n){
+    if(n.hasAttribute('tabindex'))return;
+    n.setAttribute('tabindex','0');n.setAttribute('role','button');
+    n.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();n.click();}});
+  });
   var saved=readUiState();
   state.scroll=saved.scroll&&typeof saved.scroll==='object'?saved.scroll:{};
   applySavedUserPrefs(saved);
@@ -1046,24 +1029,26 @@ async function bootConsole(){
   if($('auditSearch')){$('auditSearch').value=saved.auditSearch||''}
   state.auditAction=saved.auditAction||'';
   ovStartAuto();
-  var qs=new URLSearchParams(location.search),qv=qs.get('view');
-  var v=VIEWS.indexOf(qv)>=0?qv:(VIEWS.indexOf(saved.view)>=0?saved.view:'overview');
+  var qs=new URLSearchParams(location.search),qv=qs.get('view'),qt=qs.get('tab');
+  var savedRoute=v46ResolveRoute(saved.view,'');
+  var v=VIEWS.indexOf(qv)>=0?qv:(qv==='sources'||qv==='rankings'?v46ResolveRoute(qv,qt)[0]:(VIEWS.indexOf(savedRoute[0])>=0?savedRoute[0]:'overview'));
+  var wantTab='';
+  if(VIEWS.indexOf(qv)>=0||qv==='sources'||qv==='rankings'){var route=v46ResolveRoute(qv,qt);v=route[0];wantTab=route[1]||''}
   showView(v,true,true);
   restoreScroll(v);
-  var wantTab=qs.get('tab');
-  if(wantTab){
-    var b=document.querySelector('#v46tabs-'+v+' .v46-tab[data-tab="'+wantTab+'"]');
+  if(v==='eligibility'&&(wantTab==='policy'||wantTab==='users'||wantTab==='events'))state.eligTab=wantTab;
+  if(wantTab&&v!=='eligibility'){
+    var b=v46TabButton(v,wantTab);
     if(b)v46Tab(v,wantTab,b); else refreshCurrent();
   }else{
     refreshCurrent();
   }
   if(window.PL)PL.end();
 }
-function refreshCurrent(){if(state.view==='overview'){loadOverview()}else if(state.view==='users'){loadUsers()}else if(state.view==='market'){var mbtn=$('v46tabs-market')?$('v46tabs-market').querySelector('.v46-tab.on'):null;var mid=mbtn?mbtn.getAttribute('data-tab'):'cockpit';v46Tab('market',mid,mbtn)}else if(state.view==='sources'){var sbtn=$('v46tabs-sources')?$('v46tabs-sources').querySelector('.v46-tab.on'):null;var sid=sbtn?sbtn.getAttribute('data-tab'):'legacy';if(sid==='legacy'||!sid)srcLoadOverview();else v46Tab('sources',sid,sbtn)}else if(state.view==='eligibility'){eligTab(state.eligTab||'policy')}else if(state.view==='trading'){loadTrading()}else if(state.view==='ai'){loadAI()}else if(state.view==='rankings'){loadRankings()}else if(state.view==='audit'){loadAuditPage()}else if(state.view==='system'){var st=$('v46tabs-system')?$('v46tabs-system').querySelector('.v46-tab.on'):null;var stid=st?st.getAttribute('data-tab'):'legacy';if(stid==='config')sysCfgLoad();else if(stid==='versions')v46Tab('system','versions',st);else if(stid==='diagnostics')sysDiagRun();else if(stid==='security')v46Tab('system','security',st);else sysLoadOverview()}}
+function refreshCurrent(){var v=state.view;if(v==='eligibility'){eligTab(state.eligTab||'policy');return}var btn=v46CurrentTab(v);if(!btn)return;v46Tab(v,btn.getAttribute('data-tab'),btn)}
 function ovKpi(label,value,sub,cls){return '<div class="v46-kpi"><span>'+esc(label)+'</span><b class="'+(cls||'')+'">'+esc(value==null?'--':value)+'</b><div class="ov-kpi-sub">'+esc(sub||'--')+'</div></div>'}
 function ovCompact(n){n=Number(n)||0;var a=Math.abs(n);if(a>=100000000)return (n/100000000).toFixed(2)+'亿';if(a>=10000)return (n/10000).toFixed(1)+'万';return fmt(n,0)}
 function ovDateShort(s){return String(s||'').slice(5,10)}
-function ovTimeShort(s){if(!s)return '--';var d=new Date(s);if(isNaN(d.getTime()))return String(s).replace('T',' ').slice(5,16);function pad(n){return (n<10?'0':'')+n}return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function ovAvgLabel(v){return v==null||isNaN(Number(v))?'--':fmt(v,1)+'%'}
 function ovFreshClass(f){if(!f)return 'ok';if((f.source_failed||0)>0)return 'danger';if((f.source_healthy||0)<(f.source_total||0))return 'warn';return 'ok'}
 function ovRows(rows){rows=Array.isArray(rows)?rows:(rows?[rows]:[]);return rows.map(function(r){return {key:r.key==null?(r.mode==null?'--':r.mode):String(r.key),n:Number(r.n)||0}})}
@@ -1097,7 +1082,6 @@ function ovChartSVG(rows,key,color,chartWidth){
 
 function ovSetRange(v){if(v!=='today'&&v!=='7d'&&v!=='30d')return;ovState.range=v;document.querySelectorAll('#ovRanges .ov-chip').forEach(function(b){b.classList.toggle('on',b.dataset.range===v)});try{var u=new URL(location.href);u.searchParams.set('view','overview');u.searchParams.set('range',v);history.replaceState(null,'',u.toString())}catch(e){}loadOverview(false,true)}
 function ovSetMetric(v){var m={equity:1,active:1,login:1,trades:1,amount:1,decisions:1};if(!m[v])return;ovState.metric=v;document.querySelectorAll('#ovMetricChips .ov-metric-chip').forEach(function(b){b.classList.toggle('on',b.dataset.metric===v)});ovRenderTrend()}
-function ovKpiValue(v){return v==null?'--':v}
 function ovRenderKpis(d){var k=d.kpis||{};var ex=(d.exceptions||[]).filter(function(x){return x.level!=='ok'});var dc=ex.filter(function(x){return x.level==='danger'}).length;var wc=ex.length-dc;var rate=k.execution_rate==null?'无决策':('执行率 '+ovAvgLabel(k.execution_rate));var fresh=d.freshness||{};var snap=fresh.snapshot_coverage_pct==null?'--':fmt(fresh.snapshot_coverage_pct,0)+'%';var html=ovKpi('会员总数',k.members,'正常 '+k.active_accounts+' · 禁用 '+k.disabled)+ovKpi('今日活跃',k.daily_active,'登录 '+k.login_users_today+' · 区间 '+k.range_active)+ovKpi('总资产','¥'+fmt(k.equity,0),'现金 ¥'+ovCompact(k.cash)+' · 持仓 ¥'+ovCompact(k.positions_value))+ovKpi('今日成交',k.today_trades,'金额 ¥'+ovCompact(k.today_trade_amount))+ovKpi('今日决策',k.today_decisions,rate)+ovKpi('AI 运行',k.auto_running,'暂停 '+k.auto_paused,'ok')+ovKpi('待处理异常',ex.length,'未关闭告警 '+k.open_alerts,ex.length?'warn':'ok')+ovKpi('数据新鲜度',fresh.latest_bar_date||'--','来源 '+fresh.source_healthy+'/'+fresh.source_total+' · 快照 '+snap,ovFreshClass(fresh));var el=$('ovKpis');if(el)el.innerHTML=html;var dot=$('ovStatusDot'),text=$('ovStatusText');var danger=ex.some(function(x){return x.level==='danger'});var warn=ex.some(function(x){return x.level==='warn'});if(dot)dot.className='ov-dot '+(danger?'danger':(warn?'warn':'ok'));if(text)text.innerText=danger?'存在严重异常，需要处理':(warn?('有 '+ex.length+' 项需要关注'):'运行正常');if($('ovAsOf'))$('ovAsOf').innerText='数据截至 '+fmtTime(d.as_of);if($('ovUpdated'))$('ovUpdated').innerText='更新 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});if($('ovExceptionNote'))$('ovExceptionNote').innerText=ex.length?(dc?('严重 '+dc+' · 注意 '+wc):('注意 '+wc)):'暂无异常'}
 function ovRenderExceptions(d){var el=$('ovExceptions');if(!el)return;var list=(d.exceptions||[]).filter(function(x){return x.level!=='ok'});list.sort(function(a,b){var rank={danger:2,warn:1};return (rank[b.level]||0)-(rank[a.level]||0)});if(!list.length){el.innerHTML='<div class="v46-empty">暂无异常</div>';return}var tag=function(l){return l==='danger'?'严重':(l==='warn'?'注意':(l==='ok'?'正常':'提示'))};var action=function(t){var m={alerts:'去告警',users:'查看用户',market:'查看市场',trading:'查看交易',ai:'查看 AI',rankings:'查看榜单',audit:'查看审计',sources:'查看来源',system:'查看系统'};return m[t]||'查看'};el.innerHTML='<div class="ov-exception-grid">'+list.map(function(x){var lv=x.level||'info';var full=(x.title||'--')+'：'+(x.detail||'');return '<div class="ov-exception '+esc(lv)+'" title="'+esc(full)+'"><span class="tag">'+tag(lv)+'</span><div class="ov-exception-text"><b>'+esc(x.title||'--')+'</b><span class="detail">'+esc(x.detail||'')+'</span></div>'+(x.target?'<button class="btn mini" onclick="ovGoTarget(\''+esc(x.target)+'\')">'+action(x.target)+'</button>':'')+'</div>'}).join('')+'</div>'}
 function ovRenderFreshness(d){var f=d.freshness||{},km=(d.kpis||{}).members||0;var items=[['最新交易日',f.latest_trade_day||'--',''],['最新 K 线',f.latest_bar_date||'--',(f.latest_bar_date&&f.latest_trade_day&&f.latest_bar_date<f.latest_trade_day)?'danger':'ok'],['缺失 K 线',f.missing_bars==null?'--':fmt(f.missing_bars,0),(f.missing_bars||0)>0?'danger':'ok'],['来源健康',f.source_healthy+'/'+f.source_total,(f.source_failed||0)>0?'danger':((f.source_healthy||0)<(f.source_total||0)?'warn':'ok')],['当日快照',(f.snapshot_users_today==null?'--':f.snapshot_users_today)+' / '+km+' · '+fmt(f.snapshot_coverage_pct,0)+'%',(km>0&&(f.snapshot_users_today||0)>=km)?'ok':'warn'],['24h 任务失败',f.job_failed_24h==null?'--':fmt(f.job_failed_24h,0),(f.job_failed_24h||0)>0?'warn':'ok']];if($('ovFreshNote'))$('ovFreshNote').innerText='行情 / 来源 / 快照';if($('ovFreshness'))$('ovFreshness').innerHTML=items.map(function(x){return '<div class="ov-fresh-item"><span>'+esc(x[0])+'</span><b class="'+(x[2]||'')+'">'+esc(x[1])+'</b></div>'}).join('')}
@@ -1117,6 +1101,8 @@ async function ovRenderRisk(){
  try{
   var d=await api('/api/admin/ops/risk');
   var lim=d.limits||{},rows=d.rows||[];
+  var ddStop=Number(lim.drawdown_stop_pct||20),ddScale=Number(lim.drawdown_scale_start_pct||0),ddWarnLine=Number(lim.drawdown_warn_pct||0);
+  var ddWarn=Number(d.warn_threshold_pct||0)||ddWarnLine||ddScale;
   var chips='<div class="ov-metric-chips" style="margin-bottom:10px">'+
    '<span class="ov-chip">账户 '+fmt(d.accounts,0)+'</span>'+
    '<span class="ov-chip">平均在险 '+fmt(d.avg_heat_r,2)+'R / 上限 '+fmt(lim.max_risk_r,1)+'R</span>'+
@@ -1127,7 +1113,7 @@ async function ovRenderRisk(){
   var head='<div class="table-wrap"><table><thead><tr><th>用户</th><th>总资产</th><th>在险 R</th><th>回撤</th><th>持仓</th><th>最大行业</th><th>状态</th></tr></thead><tbody>';
   var body=rows.length?rows.map(function(x){
    var hc=Number(x.heat_r)>Number(lim.max_risk_r)?'#ff9ba5':'#e8eef7';
-   var dc=Number(x.drawdown_pct)>=Number(lim.drawdown_stop_pct)?'#ff9ba5':(Number(x.drawdown_pct)>=Number(lim.drawdown_warn_pct)?'#ffd28a':'#72e8c4');
+    var dc=Number(x.drawdown_pct)>=ddStop?'#ff9ba5':((ddWarn>0&&Number(x.drawdown_pct)>=ddWarn)?'#ffd28a':'#72e8c4');
    var pill=x.status==='stop'?'danger':(x.status==='warn'||x.status==='heat'?'warn':'ok');
    return '<tr><td><b>'+esc(x.nickname||x.username||'--')+'</b><div class="code">@'+esc(x.username||'')+' · #'+x.user_id+'</div></td>'+
     '<td class="mono">¥'+fmt(x.equity,0)+'</td>'+
@@ -1147,7 +1133,10 @@ async function ovRenderRisk(){
    '<button class="btn mini" onclick="ovOpsCircuit(\'ack\')">确认回撤</button>'+
    '<span class="hint" id="ovOpsState">--</span></div>';
   api('/api/admin/ops/circuit').then(function(x){ovOpsState(x.state)}).catch(function(){});
- if($('ovRiskNote'))$('ovRiskNote').innerText='阈值：回撤 '+fmt(lim.drawdown_warn_pct,0)+'% 减半 / '+fmt(lim.drawdown_stop_pct,0)+'% 熔断 · 单笔风险 '+fmt(lim.risk_per_trade_pct*100,1)+'% · 行业上限 '+fmt(lim.max_sector_weight*100,0)+'%';
+  if($('ovRiskNote')){
+    var ddText=ddWarnLine>0?('回撤 '+fmt(ddWarnLine,0)+'% 减半 / '+fmt(ddStop,0)+'% 熔断'):(ddScale>0?('回撤 '+fmt(ddScale,0)+'% 起逐步缩量 / '+fmt(ddStop,0)+'% 熔断'):('回撤 '+fmt(ddStop,0)+'% 熔断'));
+    $('ovRiskNote').innerText='阈值：'+ddText+' · 单笔风险 '+fmt(lim.risk_per_trade_pct*100,1)+'% · 行业上限 '+fmt(lim.max_sector_weight*100,0)+'%';
+  }
  }catch(e){box.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
 async function ovOpsCircuit(action){
@@ -1191,12 +1180,13 @@ function ovRenderFlow(d){
  }
  var main=Number(f.main)||0,small=Number(f.small)||0,hasAmt=Number(f.amount)>0;
  var src=mktAdminSource(f.source);
+ var isIndex=!!(f.scope&&String(f.scope).indexOf('指数口径')>=0);
  var cover=f.scope?(esc(f.scope)+(src&&src!=='--'?' · '+esc(src):'')):('覆盖 '+fmt(f.coverage,0)+' / '+fmt(f.universe,0)+' 只 · '+esc(src));
  if($('ovFlowNote'))$('ovFlowNote').innerText=cover+' · 更新 '+esc(f.as_of||'--');
  var sum='<div class="ov-flow-sum"><span>主力净'+(main>=0?'流入':'流出')+' <b class="'+mktSdSign(main)+'">'+ovFlowMoney(Math.abs(main))+'</b></span>'+
   '<span>占成交额 <b class="'+mktSdSign(f.main_ratio)+'">'+(hasAmt?mktSdPct(f.main_ratio,2):'--')+'</b></span>'+
   '<span>小单（散户）<b class="'+mktSdSign(small)+'">'+ovFlowMoney(small)+'</b></span>'+
-  '<span>'+(f.scope?'沪深成交额':'两市成交额')+' <b class="mkt-flat">'+(hasAmt?mktAdminAmount(f.amount):'--')+'</b></span></div>';
+   '<span>'+(isIndex?'沪深成交额':'两市成交额')+' <b class="mkt-flat">'+(hasAmt?mktAdminAmount(f.amount):'--')+'</b></span></div>';
  var rows=[['主力（超大+大）','main'],['超大单','super'],['大单','big'],['中单','mid'],['小单（散户）','small']],max=1;
  rows.forEach(function(r){max=Math.max(max,Math.abs(Number(f[r[1]])||0))});
  var list=rows.map(function(r){
@@ -1208,10 +1198,10 @@ function ovRenderFlow(d){
  box.innerHTML=sum+'<div class="ov-flow-axis" aria-hidden="true"><span></span><div class="ax"><i>流出</i><u>0</u><i>流入</i></div><span></span><span></span></div><div class="ov-flow-list">'+list+'</div>';
  if(!rank)return;
  var inArr=f.top_in||[],outArr=f.top_out||[];
- if($('ovFlowRankNote'))$('ovFlowRankNote').innerText=f.scope?'指数口径 · 逐票资金流不可用':'净流入 / 净流出 Top 5';
+ if($('ovFlowRankNote'))$('ovFlowRankNote').innerText=isIndex?'指数口径 · 逐票资金流不可用':'净流入 / 净流出 Top 5';
  if(!inArr.length&&!outArr.length){
-  rank.innerHTML=f.scope
-   ?'<div class="ov-flow-empty"><b>当前为沪深大盘指数口径</b><span>该口径不含逐票资金流，因此没有个股净流入 / 净流出榜单；切换到提供逐票资金流的数据源后会自动显示 Top 5。</span><div class="acts"><button class="btn" onclick="showView(\'sources\')">查看数据来源</button><button class="btn" onclick="loadOverview(true)">重新检测</button></div></div>'
+  rank.innerHTML=isIndex
+    ?'<div class="ov-flow-empty"><b>当前为沪深大盘指数口径</b><span>该口径不含逐票资金流，因此没有个股净流入 / 净流出榜单；切换到提供逐票资金流的数据源后会自动显示 Top 5。</span><div class="acts"><button class="btn" onclick="showView(\'sources\')">查看数据来源</button><button class="btn" onclick="loadOverview(true)">重新检测</button></div></div>'
    :'<div class="ov-flow-empty"><b>暂无逐票资金榜单</b><span>本轮快照未返回个股资金流，可稍候自动刷新或手动重新检测。</span><div class="acts"><button class="btn" onclick="loadOverview(true)">重新检测</button></div></div>';
   return;
  }
@@ -1219,12 +1209,8 @@ function ovRenderFlow(d){
  rank.innerHTML='<div class="ov-flow-rank">'+col('净流入 Top 5',inArr,'mkt-up','暂无净流入个股')+col('净流出 Top 5',outArr,'mkt-down','暂无净流出个股')+'</div>';
 }
 async function loadOverview(force,silent){var btn=$('ovRefreshBtn');if(btn&&!silent){btn.disabled=true;btn.innerText='刷新中…'}try{var d=await api('/api/admin/ops/overview?range='+encodeURIComponent(ovState.range),{background:!!silent});ovState.data=d;ovRenderAll()}catch(e){var dot=$('ovStatusDot'),text=$('ovStatusText');if(dot)dot.className='ov-dot danger';if(text)text.innerText='运营概览加载失败';if($('ovExceptions'))$('ovExceptions').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>';toast(e.message,true)}finally{if(btn&&!silent){btn.disabled=false;btn.innerText='刷新'}}}
-function ovAutoRefresh(){if(document.visibilityState!=='visible'||state.view!=='overview')return;loadOverview(true,true)}
+function ovAutoRefresh(){if(document.visibilityState!=='visible'||state.view!=='overview')return;var b=v46CurrentTab('overview');if(b&&b.getAttribute('data-tab')!=='legacy')return;loadOverview(true,true)}
 function ovStartAuto(){if(ovState.autoTimer)return;ovState.autoTimer=setInterval(ovAutoRefresh,30000)}
-function ovUserSeverity(u){var s=0;if(u.status==='disabled')s+=10;if(Number(u.cash||0)<0)s+=8;if(Number(u.equity||0)<=0)s+=6;return s}
-function ovUserFlags(u){var flags=[];if(Number(u.cash||0)<0)flags.push('<span class="v46-badge danger">负现金</span>');if(Number(u.equity||0)<=0)flags.push('<span class="v46-badge warn">零资产</span>');if(u.status==='disabled')flags.push('<span class="v46-badge danger">禁用</span>');return flags.length?flags.join(' '):'<span class="v46-badge ok">正常</span>'}
-function ovOpenUserRow(e,id){var t=e&&e.target;if(t&&t.closest&&t.closest('button,a,input,select'))return;ovOpenUser(id)}
-function ovUserWeekProfit(u){var v=u.week_profit;if(v==null||v==='')return '<td class="mono">--</td>';var n=Number(v);var cls=n>=0?'#ff9ba5':'#72e8c4';return '<td class="mono" data-sort-value="'+n+'" style="color:'+cls+'">'+(n>=0?'+':'')+'¥'+fmt(Math.abs(n),2)+'</td>'}
 function ovExportReport(){if(!ovState.data){toast('运营数据尚未加载',true);return}var d=ovState.data,k=d.kpis||{},f=d.freshness||{},ex=(d.exceptions||[]).filter(function(x){return x.level!=='ok'});var lines=['# AI股灵运营日报','','- 日期：'+d.date,'- 范围：'+ovState.range+'（'+(d.range_days||7)+' 天）','- 数据截至：'+fmtTime(d.as_of),'','## 核心指标','', '| 指标 | 数值 |','| --- | --- |','| 会员 / 正常 / 禁用 | '+k.members+' / '+k.active_accounts+' / '+k.disabled+' |','| 今日活跃 | '+k.daily_active+' |','| 今日登录 | '+k.login_users_today+' |','| 总资产 | ¥'+fmt(k.equity,0)+' |','| 现金 / 持仓 | ¥'+fmt(k.cash,0)+' / ¥'+fmt(k.positions_value,0)+' |','| 今日成交 / 金额 | '+k.today_trades+' / ¥'+fmt(k.today_trade_amount,0)+' |','| 今日决策 / 执行率 | '+k.today_decisions+' / '+ovAvgLabel(k.execution_rate)+' |','| 未关闭告警 | '+k.open_alerts+' |','','## 数据新鲜度','','- 最新交易日：'+(f.latest_trade_day||'--'),'- 最新 K 线：'+(f.latest_bar_date||'--'),'- 来源健康：'+f.source_healthy+'/'+f.source_total,'- 当日快照覆盖率：'+fmt(f.snapshot_coverage_pct,0)+'%','- 缺失 K 线：'+f.missing_bars,'','## 待处理异常',''];if(ex.length)ex.forEach(function(x){lines.push('- ['+String(x.level||'info').toUpperCase()+'] '+x.title+'：'+(x.detail||''))});else lines.push('- 无');lines.push('','## 用户结构','');['mode','risk','activity','equity_bands'].forEach(function(key){var label={mode:'AI 模式',risk:'风险偏好',activity:'活跃分层',equity_bands:'资产分层'}[key];var rows=(d.distributions||{})[key]||[];if(!Array.isArray(rows))rows=rows?[rows]:[];lines.push('### '+label);rows.forEach(function(r){lines.push('- '+r.key+'：'+r.n)});lines.push('')});lines.push('## 最近管理动作','');(d.recent_audit||[]).forEach(function(a){lines.push('- '+fmtTime(a.created_at)+' · '+(a.user||'system')+' · '+(a.action||'--')+'：'+(a.detail||''))});var blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AI股灵运营日报-'+d.date+'-'+ovState.range+'.md';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1500);toast('运营日报已生成')}
 function ovFindUser(id){return (ovState.users.items||[]).filter(function(u){return Number(u.id)===Number(id)})[0]||{id:id,username:'',nickname:'',equity:0,cash:0,positions:0}}
 function ovOpenUser(id){var u=ovFindUser(id);ovState.drawer.id=id;if($('ovDrawerName'))$('ovDrawerName').innerText=u.nickname||u.username||('# '+id);if($('ovDrawerSub'))$('ovDrawerSub').innerText='@'+String(u.username||'')+' · #'+id;if($('ovUserBody'))$('ovUserBody').innerHTML='<div class="v46-empty">加载用户摘要…</div>';$('ovUserOverlay').classList.add('on');$('ovUserDrawer').classList.add('on');$('ovUserDrawer').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';api('/api/admin/v46/user360?id='+id+'&compact=1').then(function(d){ovRenderUserDrawer(d)}).catch(function(e){if($('ovUserBody'))$('ovUserBody').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'})}
@@ -1234,13 +1220,11 @@ function ovRenderUserDrawer(d){var u=d.user||{},a=d.account||{};if($('ovDrawerNa
 function ovCloseUser(){ovState.drawer.id=null;$('ovUserOverlay').classList.remove('on');$('ovUserDrawer').classList.remove('on');$('ovUserDrawer').setAttribute('aria-hidden','true');document.body.style.overflow='';}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ovState.drawer.id)ovCloseUser()});
 function ovUser360(id){ovCloseUser();showView('users',true,true);v46QuickUser(id)}
-function ovGoTarget(t){ovCloseUser();var map={alerts:['overview','alerts'],users:['users',null],market:['market',null],trading:['trading',null],ai:['ai',null],rankings:['rankings',null],audit:['audit',null],sources:['sources',null],operations:['operations',null],system:['system',null]};var m=map[t]||['overview',null];showView(m[0]);if(m[1]){var b=document.querySelector('#v46tabs-'+m[0]+' .v46-tab[data-tab="'+m[1]+'"]');if(b)v46Tab(m[0],m[1],b)}}
+function ovGoTarget(t){ovCloseUser();var map={alerts:['system','alerts'],users:['users',null],market:['market',null],trading:['trading',null],ai:['ai',null],rankings:['operations','review'],audit:['audit',null],sources:['market','quality'],operations:['operations',null],system:['system',null]};var m=map[t]||['overview',null];showView(m[0],!!m[1]);if(m[1]){var b=v46TabButton(m[0],m[1]);if(b)v46Tab(m[0],m[1],b)}}
 
 function alertTag(l){return l==='danger'?'严重':(l==='warn'?'注意':(l==='ok'?'正常':'提示'))}
 function renderAlerts(id,alerts){var el=$(id);if(!el)return;var list=alerts||[];if(!list.length){el.innerHTML='<div class="empty">暂无告警</div>';return}el.innerHTML=list.map(function(a){var lv=a.level||'info';return '<div class="alert-item '+esc(lv)+'"><span class="tag">'+alertTag(lv)+'</span><div><b>'+esc(a.title||'')+'</b><span class="detail">'+esc(a.detail||'')+'</span></div></div>'}).join('')}
 function renderBars(id,rows){var el=$(id);if(!el)return;var list=rows||[],total=list.reduce(function(n,r){return n+(Number(r.n)||0)},0);if(!list.length){el.innerHTML='<div class="empty">暂无数据</div>';return}el.innerHTML=list.map(function(r){var n=Number(r.n)||0,p=total?Math.max(2,Math.round(n/total*100)):0;return '<div class="bar-row"><span>'+esc(modeLabel(r.mode))+'</span><div class="bar-track"><div class="bar-fill" style="width:'+p+'%"></div></div><span class="bar-num">'+n+'</span></div>'}).join('')}
-async function loadDashboard(){try{var d=await api('/api/admin/ops/dashboard');$('kEquity').innerText='¥'+fmt(d.equity,0);$('kTodayTrades').innerText=d.today_trades||0;$('kTodayDecisions').innerText=d.today_decisions||0;$('kAlerts').innerText=(d.alerts||[]).filter(function(a){return a.level==='danger'||a.level==='warn'}).length;renderAlerts('healthAlerts',d.alerts);renderBars('modeBars',d.mode_distribution);$('modeNote').innerText='会员 '+(d.members||0)+' 人 · 今日决策 '+(d.today_decisions||0)+' 条 · 榜单 '+esc(d.latest_rank_date||'--')}catch(e){renderAlerts('healthAlerts',[{level:'danger',title:'概览加载失败',detail:e.message}])}}
-async function loadMarket(){try{var d=await api('/api/admin/ops/market');$('mCodes').innerText=d.codes||0;$('mBars').innerText=d.bars||0;$('mLatest').innerText=d.latest_bar_date||'--';$('mLatestDay').innerText='交易日历 '+(d.latest_trade_day||'--');$('mActions').innerText=d.actions||0;renderAlerts('marketAlerts',d.alerts);$('marketIssueNote').innerText=(d.issues&&d.issues.length)?('异常 '+d.issues.length+' 只'):'覆盖完整';var sources=d.sources||[];$('marketSources').innerHTML=sources.length?sources.map(function(s){return '<tr><td>'+esc(s.source||'--')+'</td><td class="mono">'+(s.bars||0)+'</td><td class="mono">'+(s.codes||0)+'</td><td class="mono">'+esc(s.first_date||'--')+'</td><td class="mono">'+esc(s.last_date||'--')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">暂无行情源数据</td></tr>';var cal=d.calendar||[];$('marketCalendar').innerHTML=cal.length?cal.map(function(c){return '<tr><td class="mono">'+esc(c.date||'')+'</td><td>'+(Number(c.is_open)===1?'开市':'休市')+'</td><td>'+esc(c.note||'--')+'</td></tr>'}).join(''):'<tr><td colspan="3" class="empty">暂无交易日历</td></tr>';var issueMap={};(d.issues||[]).forEach(function(i){issueMap[i.code]=1});var stocks=d.stocks||[];$('marketStocks').innerHTML=stocks.length?stocks.map(function(s){var bad=issueMap[s.code];return '<tr'+(bad?' style="background:#231a18"':'')+'><td class="mono">'+esc(s.code)+'</td><td>'+esc(s.name||'--')+'</td><td>'+esc(boardLabel(s.board))+'</td><td class="mono">'+(Number(s.limit_pct||0)*100).toFixed(0)+'%</td><td>'+(Number(s.is_st)===1?'ST':'--')+'</td><td>'+esc(stockStatusLabel(s.status))+'</td><td class="mono">'+(s.bars||0)+'</td><td class="mono">'+esc(s.latest_date||'--')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">候选池为空</td></tr>';var acts=d.corporate_actions||[];$('marketActions').innerHTML=acts.length?acts.map(function(a){return '<tr><td class="mono">'+esc(a.code)+'</td><td class="mono">'+esc(a.ex_date||'')+'</td><td>'+esc(corporateTypeLabel(a.type))+'</td><td class="mono">'+fmt(a.cash_per_share,4)+'</td><td class="mono">'+fmt(a.share_ratio,4)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">暂无公司行为</td></tr>'}catch(e){renderAlerts('marketAlerts',[{level:'danger',title:'市场数据加载失败',detail:e.message}])}}
 function sideLabel(s){return s==='buy'?'买入':(s==='sell'?'卖出':(s||'--'))}
 function sidePill(s){return '<span class="pill '+(s==='buy'?'off':'ok')+'">'+sideLabel(s)+'</span>'}
 function orderStatus(s){var m={pending:'待成交',trigger_wait:'待触发',new:'待提交',submitted:'已报',partial:'部分成交',filled:'已成交',canceled:'已撤',rejected:'已拒',expired:'已过期'};return m[s]||s||'--'}
@@ -1253,17 +1237,19 @@ function fmtRunTime(s){return s?fmtTime(s):'从未运行'}
 function adminActorLabel(a){return ({ai_auto:'AI 自主',ai_advice:'AI 建议',human:'手工',risk_exit:'风控退出'})[a]||a||'--'}
 async function loadAdminAttribution(){var rows=$('attrRows');if(!rows)return;try{var d=await api('/api/admin/ops/attribution?days=30');var r=d.report||{},t=r.totals||{},pnl=Number(t.realized_pnl||0);$('attrPnl').innerText=(pnl>=0?'+':'')+'¥'+fmt(pnl,2);$('attrPnl').style.color=pnl>=0?'#ff9ba5':'#72e8c4';$('attrTrades').innerText=t.trades||0;$('attrFees').innerText='¥'+fmt(t.fees||0,2);$('attrWin').innerText=fmt(t.win_rate||0,1)+'%';var list=r.summary||[];rows.innerHTML=list.length?list.map(function(x){var v=Number(x.realized_pnl||0),c=v>=0?'#ff9ba5':'#72e8c4';return '<tr><td>'+esc(adminActorLabel(x.actor))+'<div class="hint">'+esc(x.strategy_id||'-')+'</div></td><td class="mono">'+(x.trades||0)+'</td><td class="mono">¥'+fmt(x.buy_amount||0,0)+'</td><td class="mono">¥'+fmt(x.sell_amount||0,0)+'</td><td class="mono">¥'+fmt(x.fees||0,2)+'</td><td class="mono" style="color:'+c+'">'+fmt(v,2)+'</td><td class="mono">'+fmt(x.win_rate||0,1)+'%</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">暂无归因数据</td></tr>';$('attrMeta').innerText='近 '+(r.days||30)+' 日 · 已实现盈亏';$('attrNote').innerText=r.note||''}catch(e){rows.innerHTML='<tr><td colspan="7" class="empty">归因加载失败：'+esc(e.message)+'</td></tr>'}}
 async function loadAdminShadow(){var rows=$('shadowRows');if(!rows)return;try{var d=await api('/api/admin/ops/shadow');var ps=d.portfolios||[];rows.innerHTML=ps.length?ps.map(function(p){var c=Number(p.return_pct)>=0?'#ff9ba5':'#72e8c4';var e=Number(p.excess_return)>=0?'#ff9ba5':'#72e8c4';var dv=Number(p.deviation_pct)>=0?'#ff9ba5':'#72e8c4';return '<tr><td>'+esc(p.username||'--')+'</td><td>'+esc(p.name||'--')+'</td><td class="mono">'+esc(p.strategy_id||'--')+'</td><td class="mono">¥'+fmt(p.total_assets,0)+'</td><td class="mono" style="color:'+c+'">'+(Number(p.return_pct)>=0?'+':'')+fmt(p.return_pct,2)+'%</td><td class="mono" style="color:'+e+'">'+(Number(p.excess_return)>=0?'+':'')+fmt(p.excess_return,2)+'%</td><td class="mono" style="color:'+dv+'">'+(Number(p.deviation_pct)>=0?'+':'')+fmt(p.deviation_pct,2)+'%</td><td class="mono">'+esc(p.benchmark_code||'--')+' '+(Number(p.benchmark_return)>=0?'+':'')+fmt(p.benchmark_return,2)+'%</td><td class="mono">'+((p.positions||[]).length)+'</td><td class="mono">'+esc(fmtTime(p.updated_at))+'</td></tr>'}).join(''):'<tr><td colspan="10" class="empty">暂无影子组合</td></tr>'}catch(e){rows.innerHTML='<tr><td colspan="10" class="empty">影子组合加载失败：'+esc(e.message)+'</td></tr>'}}
-async function loadTrading(){loadAdminAttribution();loadAdminShadow();try{var d=await api('/api/admin/ops/trading');$('tCash').innerText='¥'+fmt(d.cash,0);$('tPosValue').innerText='¥'+fmt(d.positions_value,0);$('tTodayTrades').innerText=d.today_trades||0;$('tPending').innerText=(d.orders||[]).length;renderAlerts('tradingAlerts',d.alerts);var ts=d.trades||[];$('tradeRows').innerHTML=ts.length?ts.map(function(t){return '<tr><td class="mono">'+esc(fmtTime(t.time))+'</td><td>'+esc(t.nickname||t.username||'--')+'</td><td class="mono">'+esc(t.code)+' '+esc(t.name||'')+'</td><td>'+sidePill(t.side)+'</td><td class="mono">'+(t.shares||0)+'</td><td class="mono">'+fmt(t.price,2)+'</td><td class="mono">¥'+fmt(t.amount,0)+'</td><td class="mono">¥'+fmt((Number(t.commission)||0)+(Number(t.stamp_tax)||0),2)+'</td><td>'+esc(t.reason||'--')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无成交</td></tr>';var os=d.orders||[];$('orderRows').innerHTML=os.length?os.map(function(o){return '<tr><td class="mono">'+esc(fmtTime(o.created_at))+'</td><td>'+esc(o.nickname||o.username||'--')+'</td><td class="mono">'+esc(o.code)+' '+esc(o.name||'')+'</td><td>'+sidePill(o.side)+'</td><td>'+esc(orderTypeLabel(o.order_type))+'</td><td class="mono">'+(o.shares||0)+' / '+(o.filled_shares||0)+'</td><td class="mono">'+(o.order_type==='limit'?fmt(o.limit_price,2):'--')+(o.avg_fill_price?' / '+fmt(o.avg_fill_price,2):'')+'</td><td>'+esc(o.source||'--')+'</td><td>'+esc(orderStatus(o.status))+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无挂单</td></tr>';var fs=d.flows||[];$('flowRows').innerHTML=fs.length?fs.map(function(f){return '<tr><td class="mono">'+esc(fmtTime(f.created_at))+'</td><td>'+esc(f.username||'--')+'</td><td>'+esc(flowTypeLabel(f.type))+'</td><td class="mono" style="color:'+(Number(f.amount)>=0?'#ff9ba5':'#72e8c4')+'">'+fmt(f.amount,2)+'</td><td class="mono">'+fmt(f.balance,2)+'</td><td>'+esc(f.reason||'--')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">暂无资金流水</td></tr>';var ps=d.positions||[];$('positionRows').innerHTML=ps.length?ps.map(function(p){var c=Number(p.profit)>=0?'#ff9ba5':'#72e8c4';return '<tr><td>'+esc(p.username||'--')+'</td><td class="mono">'+esc(p.code)+'</td><td>'+esc(p.name||'--')+'</td><td class="mono">'+(p.shares||0)+'</td><td class="mono">'+fmt(p.avg_cost,2)+'</td><td class="mono">'+fmt(p.current_price,2)+'</td><td class="mono">¥'+fmt(p.market_value,0)+'</td><td class="mono" style="color:'+c+'">'+fmt(p.profit,2)+'</td><td class="mono" style="color:'+c+'">'+fmt(p.profit_pct,2)+'%</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无持仓</td></tr>'}catch(e){renderAlerts('tradingAlerts',[{level:'danger',title:'交易资金加载失败',detail:e.message}])}}
+async function loadTradeReconExtra(data){
+ var box=$('tradeReconBox');if(!box)return;
+ try{var d=data||await api('/api/admin/v46/trading');var s=d.summary||{},is=s.issues||{};
+  var h='<div class="v46-kpis">'+v46Kpi('今日成交',s.today_trades)+v46Kpi('今日成交额','¥'+fmt(s.today_turnover,0))+v46Kpi('最大单票权重',fmt(s.max_position_weight_pct,1)+'%',Number(s.max_position_weight_pct)>25?'warn':'ok')+v46Kpi('负现金',is.negative_cash,is.negative_cash?'danger':'ok')+v46Kpi('无链路成交',is.unlinked_trades,is.unlinked_trades?'warn':'ok')+v46Kpi('金额不符',is.amount_mismatch,is.amount_mismatch?'danger':'ok')+'</div>';
+  h+=v46Section('对账异常',v46Table(['类型','对象','详情'],d.issues||[],function(x){return '<tr><td>'+esc(x.type||'--')+'</td><td>'+esc(x.subject||'--')+'</td><td>'+esc(x.detail||'--')+'</td></tr>'}),'');
+  h+=v46Section('持仓集中度（前 30）',v46Table(['用户','代码','名称','市值','权重'],d.concentration||[],function(x){return '<tr><td>'+esc(x.username||'--')+'</td><td class="mono">'+esc(x.code)+'</td><td>'+esc(x.name||'--')+'</td><td class="mono">¥'+fmt(x.market_value,0)+'</td><td class="mono">'+fmt(x.weight_pct,2)+'%</td></tr>'}),'');
+  box.innerHTML=h;
+ }catch(e){box.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
+}
+async function loadTrading(){loadAdminAttribution();loadAdminShadow();try{var d=await api('/api/admin/v46/trading?page=1&page_size=60');loadTradeReconExtra(d);$('tCash').innerText='¥'+fmt(d.cash,0);$('tPosValue').innerText='¥'+fmt(d.positions_value,0);$('tTodayTrades').innerText=(d.summary&&d.summary.today_trades)||d.today_trades||0;$('tPending').innerText=(d.orders||[]).length;renderAlerts('tradingAlerts',d.alerts);var ts=d.items||[];$('tradeRows').innerHTML=ts.length?ts.map(function(t){return '<tr><td class="mono">'+esc(fmtTime(t.time))+'</td><td>'+esc(t.nickname||t.username||'--')+'</td><td class="mono">'+esc(t.code)+' '+esc(t.name||'')+'</td><td>'+sidePill(t.side)+'</td><td class="mono">'+(t.shares||0)+'</td><td class="mono">'+fmt(t.price,2)+'</td><td class="mono">¥'+fmt(t.amount,0)+'</td><td class="mono">¥'+fmt((Number(t.commission)||0)+(Number(t.stamp_tax)||0),2)+'</td><td>'+esc(t.reason||'--')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无成交</td></tr>';var os=d.orders||[];$('orderRows').innerHTML=os.length?os.map(function(o){return '<tr><td class="mono">'+esc(fmtTime(o.created_at))+'</td><td>'+esc(o.nickname||o.username||'--')+'</td><td class="mono">'+esc(o.code)+' '+esc(o.name||'')+'</td><td>'+sidePill(o.side)+'</td><td>'+esc(orderTypeLabel(o.order_type))+'</td><td class="mono">'+(o.shares||0)+' / '+(o.filled_shares||0)+'</td><td class="mono">'+(o.order_type==='limit'?fmt(o.limit_price,2):'--')+(o.avg_fill_price?' / '+fmt(o.avg_fill_price,2):'')+'</td><td>'+esc(o.source||'--')+'</td><td>'+esc(orderStatus(o.status))+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无挂单</td></tr>';var fs=d.flows||[];$('flowRows').innerHTML=fs.length?fs.map(function(f){return '<tr><td class="mono">'+esc(fmtTime(f.created_at))+'</td><td>'+esc(f.username||'--')+'</td><td>'+esc(flowTypeLabel(f.type))+'</td><td class="mono" style="color:'+(Number(f.amount)>=0?'#ff9ba5':'#72e8c4')+'">'+fmt(f.amount,2)+'</td><td class="mono">'+fmt(f.balance,2)+'</td><td>'+esc(f.reason||'--')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">暂无资金流水</td></tr>';var ps=d.positions||[];$('positionRows').innerHTML=ps.length?ps.map(function(p){var c=Number(p.profit)>=0?'#ff9ba5':'#72e8c4';return '<tr><td>'+esc(p.username||'--')+'</td><td class="mono">'+esc(p.code)+'</td><td>'+esc(p.name||'--')+'</td><td class="mono">'+(p.shares||0)+'</td><td class="mono">'+fmt(p.avg_cost,2)+'</td><td class="mono">'+fmt(p.current_price,2)+'</td><td class="mono">¥'+fmt(p.market_value,0)+'</td><td class="mono" style="color:'+c+'">'+fmt(p.profit,2)+'</td><td class="mono" style="color:'+c+'">'+fmt(p.profit_pct,2)+'%</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无持仓</td></tr>'}catch(e){renderAlerts('tradingAlerts',[{level:'danger',title:'交易资金加载失败',detail:e.message}])}}
 function autoStatusLabel(s){var m={armed:'已武装',running:'运行中',paused:'已暂停',stopped:'已停止',disarmed:'未启用'};return m[s]||s||'--'}
-async function loadAI(){try{var d=await api('/api/admin/ops/ai');$('aEnabled').innerText=d.ai_enabled||0;$('aAuto').innerText=d.auto_running||0;$('aDecisions').innerText=d.today_decisions||0;$('aFallback').innerText=d.today_fallbacks||0;renderAlerts('aiAlerts',d.alerts);renderBars('aiModeBars',d.mode_distribution);var rs=d.runtime||[];$('aiRuntimeRows').innerHTML=rs.length?rs.map(function(r){return '<tr><td>'+esc(r.nickname||r.username||'--')+'</td><td>'+esc(modeLabel(r.mode))+'</td><td>'+(Number(r.has_key)===1?'已配置':'--')+'</td><td>'+esc(autoStatusLabel(r.status))+'</td><td>'+esc(r.paused_reason||'--')+'</td><td class="mono">'+esc(fmtRunTime(r.last_run_at))+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">暂无会员 AI 配置</td></tr>';var runs=d.runs||[];$('aiRunRows').innerHTML=runs.length?runs.map(function(r){return '<tr><td class="mono">'+esc(fmtTime(r.started_at))+'</td><td>'+esc(r.username||'--')+'</td><td>'+esc(r.trigger||'--')+'</td><td>'+esc(autoStatusLabel(r.status))+'</td><td>'+esc((r.summary||'--').slice(0,80))+'</td><td style="color:#ff9ba5">'+esc(r.error||'--')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">暂无自主运行记录</td></tr>';var ds=d.decisions||[];$('aiDecisionRows').innerHTML=ds.length?ds.map(function(x){return '<tr><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td>'+esc(x.username||'--')+'</td><td class="mono">'+esc(x.code)+' '+esc(x.name||'')+'</td><td>'+esc(x.action||'--')+'</td><td class="mono">'+(x.shares||0)+'</td><td class="mono">'+fmt(x.price,2)+'</td><td>'+esc(modeLabel(x.mode))+'</td><td>'+(Number(x.executed)===1?'已执行':'未执行')+'</td><td>'+esc((x.reason||'--').slice(0,60))+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无决策日志</td></tr>';var ts=d.traces||[];$('aiTraceRows').innerHTML=ts.length?ts.map(function(t){return '<tr><td class="mono">'+esc(fmtTime(t.created_at))+'</td><td>'+esc(t.username||'--')+'</td><td>'+esc(t.model||'--')+'</td><td>'+esc(modeLabel(t.mode))+'</td><td class="mono">'+(t.rounds||0)+'</td><td class="mono">'+(t.out_tokens||0)+'</td><td class="mono">$'+fmt(t.cost_usd,4)+'</td><td class="mono">'+(t.latency_ms||0)+'ms</td><td class="clip" style="color:'+(t.fallback?'#ffd28a':'#72e8c4')+'" title="'+esc(t.fallback||'无')+'">'+esc(v46Clip(t.fallback||'无',60))+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无模型调用记录</td></tr>'}catch(e){renderAlerts('aiAlerts',[{level:'danger',title:'AI 决策加载失败',detail:e.message}])}}
-function rankUserLabel(r){var n=r.nickname||r.username||'--';var tag=r.status==='deleted'?' <span class="pill warn">已注销</span>':'';return esc(n)+tag}
-async function loadRankings(){try{var d=await api('/api/admin/ops/rankings');$('rDate').innerText=d.latest_date||'--';$('rParticipants').innerText=d.participants||0;$('rBest').innerText='+'+fmt(d.best_return,2)+'%';$('rTopUser').innerText=d.top_user?('榜首 '+d.top_user):'--';$('rAbnormal').innerText=d.abnormal_count||0;var rows=d.rows||[];$('rankRows').innerHTML=rows.length?rows.map(function(r){return '<tr><td class="mono">#'+(r.rank||'--')+'</td><td>'+rankUserLabel(r)+'</td><td class="mono">¥'+fmt(r.equity,0)+'</td><td class="mono" style="color:'+(Number(r.day_return)>=0?'#ff9ba5':'#72e8c4')+'">'+fmt(r.day_return,2)+'%</td><td class="mono">'+fmt(r.day_pnl,2)+'</td><td class="mono">'+fmt(r.net_flow,2)+'</td><td class="mono">'+(r.trades_count||0)+'</td><td>'+(Number(r.abnormal)===1?'<span class="pill off">异常</span>':'<span class="pill ok">正常</span>')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">暂无榜单数据</td></tr>';var ab=d.abnormal||[];$('rankAbnormalRows').innerHTML=ab.length?ab.map(function(r){return '<tr><td>'+rankUserLabel(r)+'</td><td class="mono">#'+(r.rank||'--')+'</td><td class="mono">'+fmt(r.day_return,2)+'%</td><td class="mono">'+fmt(r.net_flow,2)+'</td><td><span class="pill off">异常</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">暂无异常</td></tr>';var ds=d.dates||[];$('rankDates').innerHTML=ds.length?ds.map(function(x){return '<tr><td class="mono">'+esc(x.date)+'</td><td class="mono">'+(x.participants||0)+'</td><td class="mono">'+(x.abnormal||0)+'</td></tr>'}).join(''):'<tr><td colspan="3" class="empty">暂无历史结算</td></tr>'}catch(e){toast(e.message,true)}}
-function fillAuditActions(rows){var sel=$('auditAction');if(!sel)return;var cur=state.auditAction||sel.value||'';var opts=['<option value="">全部动作</option>'];var seen={};(rows||[]).forEach(function(r){if(r.action&&!seen[r.action]){seen[r.action]=1;opts.push('<option value="'+esc(r.action)+'">'+esc(r.action)+' ('+(r.n||0)+')</option>')}});sel.innerHTML=opts.join('');if(cur)sel.value=cur}
-async function loadAuditPage(){var q=($('auditSearch').value||'').trim(),action=state.auditAction||$('auditAction').value||'';state.auditPageSize=parseInt($('auditPageSize').value,10)||50;state.auditAction=action;try{var d=await api('/api/admin/ops/audit?q='+encodeURIComponent(q)+'&action='+encodeURIComponent(action)+'&page='+state.auditPage+'&page_size='+state.auditPageSize);state.auditTotal=d.total||0;var rows=d.rows||[];$('auditCount').innerText=(d.total||0)+' 条 · 第 '+(d.page||1)+' / '+(d.pages||1)+' 页';$('auditRows').innerHTML=rows.length?rows.map(function(a){return '<tr><td class="mono">'+esc(fmtTime(a.created_at))+'</td><td>'+esc(a.user||'system')+'</td><td><span class="pill admin">'+esc(a.action||'--')+'</span></td><td>'+esc(a.detail||'--')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">没有匹配的审计记录</td></tr>';fillAuditActions(d.actions);var pages=Math.max(1,d.pages||1);$('auditPager').innerHTML='<span>第 '+state.auditPage+' / '+pages+' 页</span><button class="btn mini" onclick="auditPage(-1)" '+(state.auditPage<=1?'disabled':'')+'>上一页</button><button class="btn mini" onclick="auditPage(1)" '+(state.auditPage>=pages?'disabled':'')+'>下一页</button>';saveUiStateSoon()}catch(e){$('auditRows').innerHTML='<tr><td colspan="4" class="empty">'+esc(e.message)+'</td></tr>'}}
-function auditSearchNow(){state.auditAction=($('auditAction')&&$('auditAction').value)||'';state.auditPage=1;loadAuditPage()}
-function auditPage(delta){state.auditPage=Math.max(1,(state.auditPage||1)+delta);loadAuditPage()}
-function auditReset(){if($('auditSearch'))$('auditSearch').value='';if($('auditAction'))$('auditAction').value='';state.auditAction='';state.auditPage=1;loadAuditPage()}
-async function loadUsers(){try{var r=await api('/api/admin/users?scope=all');state.users=r.users||[];renderUserSummary();renderUsers();if(state.editing){var cur=state.users.find(function(x){return x.id===state.editing.id});if(!cur){closeUserDrawer()}else{state.editing=cur;fillDrawerHeader(cur)}}}catch(e){$('userRows').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'}}
+async function loadAI(){try{var d=await api('/api/admin/v46/ai');$('aEnabled').innerText=d.ai_enabled||0;$('aAuto').innerText=d.auto_running||0;$('aDecisions').innerText=d.today_decisions||0;$('aFallback').innerText=d.today_fallbacks||0;renderAlerts('aiAlerts',d.alerts);renderBars('aiModeBars',d.mode_distribution);var rs=d.runtime||[];$('aiRuntimeRows').innerHTML=rs.length?rs.map(function(r){return '<tr><td>'+esc(r.nickname||r.username||'--')+'</td><td>'+esc(modeLabel(r.mode))+'</td><td>'+(Number(r.has_key)===1?'已配置':'--')+'</td><td>'+esc(autoStatusLabel(r.status))+'</td><td>'+esc(r.paused_reason||'--')+'</td><td class="mono">'+esc(fmtRunTime(r.last_run_at))+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">暂无会员 AI 配置</td></tr>';var runs=d.runs||[];$('aiRunRows').innerHTML=runs.length?runs.map(function(r){return '<tr><td class="mono">'+esc(fmtTime(r.started_at))+'</td><td>'+esc(r.username||'--')+'</td><td>'+esc(r.trigger||'--')+'</td><td>'+esc(autoStatusLabel(r.status))+'</td><td>'+esc((r.summary||'--').slice(0,80))+'</td><td style="color:#ff9ba5">'+esc(r.error||'--')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">暂无自主运行记录</td></tr>';var ds=d.decisions||[];$('aiDecisionRows').innerHTML=ds.length?ds.map(function(x){return '<tr><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td>'+esc(x.username||'--')+'</td><td class="mono">'+esc(x.code)+' '+esc(x.name||'')+'</td><td>'+esc(x.action||'--')+'</td><td class="mono">'+(x.shares||0)+'</td><td class="mono">'+fmt(x.price,2)+'</td><td>'+esc(modeLabel(x.mode))+'</td><td>'+(Number(x.executed)===1?'已执行':'未执行')+'</td><td>'+esc((x.reason||'--').slice(0,60))+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无决策日志</td></tr>';var ts=d.traces||[];$('aiTraceRows').innerHTML=ts.length?ts.map(function(t){return '<tr><td class="mono">'+esc(fmtTime(t.created_at))+'</td><td>'+esc(t.username||'--')+'</td><td>'+esc(t.model||'--')+'</td><td>'+esc(modeLabel(t.mode))+'</td><td class="mono">'+(t.rounds||0)+'</td><td class="mono">'+(t.out_tokens||0)+'</td><td class="mono">$'+fmt(t.cost_usd,4)+'</td><td class="mono">'+(t.latency_ms||0)+'ms</td><td class="clip" style="color:'+(t.fallback?'#ffd28a':'#72e8c4')+'" title="'+esc(t.fallback||'无')+'">'+esc(v46Clip(t.fallback||'无',60))+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">暂无模型调用记录</td></tr>'}catch(e){renderAlerts('aiAlerts',[{level:'danger',title:'AI 决策加载失败',detail:e.message}])}}
+async function loadUsers(){try{var r=await api('/api/admin/v46/users/manage?scope=all');state.users=r.users||[];renderUserSummary();renderUsers();if(state.editing){var cur=state.users.find(function(x){return x.id===state.editing.id});if(!cur){closeUserDrawer()}else{state.editing=cur;fillDrawerHeader(cur)}}}catch(e){$('userRows').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'}if(state.view==='users'&&$('v46UserListBox'))v46LoadServerUsers(1);if($('user360Drawer')&&$('user360Drawer').classList.contains('on')&&$('v46UserBox'))v46LoadUser360()}
 function renderUserSummary(){var all=(state.users||[]).filter(function(u){return u.status!=='deleted'});var deleted=(state.users||[]).filter(function(u){return u.status==='deleted'}).length;var active=all.filter(function(u){return u.status==='active'}).length;var disabled=all.filter(function(u){return u.status==='disabled'}).length;var equity=all.reduce(function(n,u){return n+(Number(u.equity)||0)},0);$('sumUsers').innerText=all.length;$('sumActive').innerText=active;$('sumDisabled').innerText=disabled;$('sumDeleted').innerText=deleted;$('sumEquity').innerText='¥'+fmt(equity,0)}
 function userFilterChanged(){state.userPage=1;renderUsers();saveUiState()}
 function userPage(delta){state.userPage=Math.max(1,(state.userPage||1)+delta);renderUsers();saveUiState()}
@@ -1271,46 +1257,43 @@ function filteredUserRows(){var q=($('userSearch').value||'').trim().toLowerCase
 function memberStatusLabel(s){return s==='active'?'正常':(s==='deleted'?'已注销':(s==='disabled'?'禁用':(s||'--')))}
 function memberStatusClass(s){return s==='active'?'ok':(s==='deleted'?'warn':'off')}
 function renderUsers(){var rows=filteredUserRows(),total=rows.length,size=state.userPageSize||10,pages=Math.max(1,Math.ceil(total/size));if(state.userPage>pages)state.userPage=pages;var page=state.userPage||1,start=(page-1)*size,slice=rows.slice(start,start+size);$('userCount').innerText=total===(state.users||[]).length?(total+' 个用户'):('筛选 '+total+' / '+(state.users||[]).length+' 人');if(!slice.length){$('userRows').innerHTML='<tr><td colspan="8" class="empty">没有匹配用户</td></tr>'}else{$('userRows').innerHTML=slice.map(function(u){var deleted=u.status==='deleted';var active=u.status==='active';var risk=u.risk_level||'balanced';var riskClass=risk==='conservative'?'risk-low':(risk==='aggressive'?'risk-high':'risk-mid');var mode=deleted?'--':esc(modeLabel(u.mode));var key=u.llm_has_key?'<div class="user-sub">API Key 已配置</div>':'';var actions=deleted?'<button class="btn mini primary" onclick="userRestore('+u.id+')">恢复</button><button class="btn mini danger" onclick="userDeleteOpen('+u.id+',\'purge\')">彻底清除</button>':'<button class="btn mini" onclick="openUser('+u.id+')">编辑</button><button class="btn mini '+(active?'danger':'')+'" onclick="userAction('+u.id+',\''+(active?'disable':'enable')+'\')">'+(active?'禁用':'启用')+'</button><button class="btn mini danger" onclick="userDeleteOpen('+u.id+',\'soft\')">注销</button>';return '<tr><td><div class="user-cell"><span class="uav">'+avatarEmoji(u.avatar)+'</span><div><div class="who">'+esc(u.nickname||u.username)+'</div><div class="code">@'+esc(u.username)+' · #'+u.id+'</div></div></div></td><td><span class="pill '+memberStatusClass(u.status)+'">'+memberStatusLabel(u.status)+'</span></td><td>'+(deleted?'--':'<span class="pill '+riskClass+'">'+esc(riskLabel(risk))+'</span>')+'</td><td>'+mode+key+'</td><td class="mono">¥'+fmt(u.equity,0)+'</td><td><div class="mono">¥'+fmt(u.cash,0)+'</div><div class="user-sub">'+(u.positions||0)+' 个持仓</div></td><td class="mono">'+esc(fmtTime(u.last_login_at))+'</td><td><div class="row-actions">'+actions+'</div></td></tr>'}).join('')}$('userPager').innerHTML='<span>第 '+page+' / '+pages+' 页</span><button class="btn mini" onclick="userPage(-1)" '+(page<=1?'disabled':'')+'>上一页</button><button class="btn mini" onclick="userPage(1)" '+(page>=pages?'disabled':'')+'>下一页</button>'}
-async function userAction(id,action){var u=(state.users||[]).find(function(x){return x.id===id});var label=action==='reset'?'重置该用户全部业务数据':(action==='disable'?'禁用该用户':'启用该用户');if(!confirm(label+'？操作立即生效。'))return;try{await api('/api/admin/users',{method:'POST',body:{user_id:id,action:action}});toast('操作完成');await loadUsers()}catch(e){toast(e.message,true)}}
+async function userAction(id,action){var u=(state.users||[]).find(function(x){return x.id===id});var label=action==='reset'?'重置该用户全部业务数据':(action==='disable'?'禁用该用户':'启用该用户');if(!confirm(label+'？操作立即生效。'))return;try{await api('/api/admin/v46/users/manage',{method:'POST',body:{user_id:id,action:action}});toast('操作完成');await loadUsers()}catch(e){toast(e.message,true)}}
 var userDeleteState={id:0,mode:'soft'};
 function userDeleteFind(id){return (state.users||[]).find(function(x){return x.id===id})||null}
 function userDeleteOpen(id,mode){var u=userDeleteFind(id);if(!u){toast('用户数据未加载，请先刷新用户列表',true);return}if(u.role==='admin'){toast('管理员账号不能在此删除',true);return}mode=mode==='purge'?'purge':'soft';userDeleteState={id:id,mode:mode};var purge=mode==='purge';var deleted=u.status==='deleted';$('udTitle').innerText=purge?'彻底清除会员':'注销会员';$('udSub').innerText='@'+u.username+' · #'+u.id+' · '+memberStatusLabel(u.status);$('udSummary').innerHTML=purge?'<b>彻底清除后不可恢复</b><p class="hint">将永久删除该会员账号与个人业务数据，并保留最小审计墓碑；旧的全库备份不会自动清除。仅建议对已注销且确认无需恢复的账号执行。</p>':'<b>账号将进入回收站</b><p class="hint">立即停止登录、AI 与自动交易；账号保留 30 天可恢复。历史账本、榜单与审计保留。</p>'+(deleted?'<p class="hint" style="color:#ffd28a">该账号当前已在回收站，可直接彻底清除。</p>':'');$('udReason').value='';$('udConfirm').value='';$('udPassword').value='';$('udPurgeBox').style.display=purge?'':'none';$('udSubmit').innerText=purge?'彻底清除':'确认注销';$('udSubmit').className='btn '+(purge?'danger':'primary');$('udSubmit').disabled=false;$('udMsg').innerText=purge?'需再次验证管理员密码':'请输入完整用户名确认';$('userDeleteModal').classList.add('on');document.body.style.overflow='hidden';setTimeout(function(){$('udReason').focus()},60)}
 function userDeleteClose(){$('userDeleteModal').classList.remove('on');document.body.style.overflow=($('userDrawer')&&$('userDrawer').classList.contains('on'))?'hidden':'';$('udPassword').value='';$('udMsg').innerText=''}
-async function userDeleteConfirm(){var s=userDeleteState||{},u=userDeleteFind(s.id);if(!u)return;var reason=($('udReason').value||'').trim(),confirmName=($('udConfirm').value||'').trim();if(!reason){$('udMsg').innerText='请填写删除原因';$('udReason').focus();return}if(confirmName!==u.username){$('udMsg').innerText='用户名不匹配，请输入：'+u.username;return}if(s.mode==='purge'&&!($('udPassword').value||'').trim()){$('udMsg').innerText='请输入管理员密码';$('udPassword').focus();return}var body={user_id:s.id,action:'delete',mode:s.mode,confirm_username:confirmName,reason:reason};if(s.mode==='purge')body.password=$('udPassword').value.trim();var btn=$('udSubmit');btn.disabled=true;btn.innerText=s.mode==='purge'?'清除中…':'注销中…';try{await api('/api/admin/users',{method:'POST',body:body});toast(s.mode==='purge'?'会员已彻底清除':'会员已注销，可在“已注销”中恢复');userDeleteClose();closeUserDrawer();await loadUsers();if(state.view==='users'){var tab=document.querySelector('#v46tabs-users .v46-tab.on');var tid=tab?tab.getAttribute('data-tab'):'';if(tid==='serverlist'&&$('v46UserListBox'))v46LoadServerUsers(1);else if(tid==='user360'&&$('v46panel-users'))v46User360Panel($('v46panel-users'))}}catch(e){$('udMsg').innerText=e.message;toast(e.message,true)}finally{btn.disabled=false;btn.innerText=s.mode==='purge'?'彻底清除':'确认注销'}}
-async function userRestore(id){var u=userDeleteFind(id);if(!u)return;if(!confirm('恢复 '+u.username+'？恢复后账号回到注销前状态，并需重新登录。'))return;try{await api('/api/admin/users',{method:'POST',body:{user_id:id,action:'restore'}});toast('账号已恢复');await loadUsers();if(state.view==='users'){var tab=document.querySelector('#v46tabs-users .v46-tab.on');var tid=tab?tab.getAttribute('data-tab'):'';if(tid==='serverlist'&&$('v46UserListBox'))v46LoadServerUsers(1)}}catch(e){toast(e.message,true)}}
+async function userDeleteConfirm(){var s=userDeleteState||{},u=userDeleteFind(s.id);if(!u)return;var reason=($('udReason').value||'').trim(),confirmName=($('udConfirm').value||'').trim();if(!reason){$('udMsg').innerText='请填写删除原因';$('udReason').focus();return}if(confirmName!==u.username){$('udMsg').innerText='用户名不匹配，请输入：'+u.username;return}if(s.mode==='purge'&&!($('udPassword').value||'').trim()){$('udMsg').innerText='请输入管理员密码';$('udPassword').focus();return}var body={user_id:s.id,action:'delete',mode:s.mode,confirm_username:confirmName,reason:reason};if(s.mode==='purge')body.password=$('udPassword').value.trim();var btn=$('udSubmit');btn.disabled=true;btn.innerText=s.mode==='purge'?'清除中…':'注销中…';try{await api('/api/admin/v46/users/manage',{method:'POST',body:body});toast(s.mode==='purge'?'会员已彻底清除':'会员已注销，可在“已注销”中恢复');userDeleteClose();closeUserDrawer();await loadUsers();if(state.view==='users'){var tab=document.querySelector('#v46tabs-users .v46-tab.on');var tid=tab?tab.getAttribute('data-tab'):'';if(tid==='serverlist'&&$('v46UserListBox'))v46LoadServerUsers(1);else if(tid==='user360'&&$('v46panel-users'))v46User360Panel($('v46panel-users'))}}catch(e){$('udMsg').innerText=e.message;toast(e.message,true)}finally{btn.disabled=false;btn.innerText=s.mode==='purge'?'彻底清除':'确认注销'}}
+async function userRestore(id){var u=userDeleteFind(id);if(!u)return;if(!confirm('恢复 '+u.username+'？恢复后账号回到注销前状态，并需重新登录。'))return;try{await api('/api/admin/v46/users/manage',{method:'POST',body:{user_id:id,action:'restore'}});toast('账号已恢复');await loadUsers();if(state.view==='users'){var tab=document.querySelector('#v46tabs-users .v46-tab.on');var tid=tab?tab.getAttribute('data-tab'):'';if(tid==='serverlist'&&$('v46UserListBox'))v46LoadServerUsers(1)}}catch(e){toast(e.message,true)}}
 function fillDrawerHeader(u){if(!u)return;$('drawerName').innerText=u.nickname||u.username;$('drawerSub').innerText='@'+u.username+' · #'+u.id;$('drawerHeroName').innerText=u.nickname||u.username;$('drawerHeroMeta').innerText='@'+u.username+' · 注册 '+fmtDay(u.created_at)+' · '+memberStatusLabel(u.status);$('drawerAvatar').innerText=avatarEmoji(u.avatar);$('dsEquity').innerText='¥'+fmt(u.equity,0);$('dsCash').innerText='¥'+fmt(u.cash,0);$('dsPositions').innerText=(u.positions||0);var active=u.status==='active';var deleted=u.status==='deleted';$('statusBtn').innerText=deleted?'已注销':(active?'禁用账号':'启用账号');$('statusBtn').className='btn '+(active?'danger':'primary');$('statusBtn').disabled=deleted;$('statusHint').innerText=deleted?'该账号已注销，可在用户列表“已注销”中恢复。':(active?'禁用后该用户无法登录，自动交易会停止。':'启用后该用户可恢复登录，自动交易需用户重新开启。')}
 function fillDrawerForm(u){if(!u)return;$('editUsername').value=u.username||'';$('editNickname').value=u.nickname||'';$('editRisk').value=u.risk_level||'balanced';pickEditAvatarRaw(u.avatar||'a1');$('editMsg').innerText='';$('editPassword').value='';$('editPassword').type='password';$('passToggleBtn').innerText='显示'}
 function pickEditAvatarRaw(a){state.editAvatar=a;document.querySelectorAll('#editAvatars .avatar-choice').forEach(function(el){el.classList.toggle('on',el.dataset.a===a)})}
 function pickEditAvatar(a,el){pickEditAvatarRaw(a)}
-function openUser(id){var u=(state.users||[]).find(function(x){return x.id===id});if(!u)return;if(u.status==='deleted'){userDeleteOpen(id,'purge');return}state.editing=u;state.detail=null;fillDrawerHeader(u);fillDrawerForm(u);$('dsEquity').innerText='¥'+fmt(u.equity,0);$('drawerPositions').innerHTML='<div class="hint">加载持仓…</div>';$('drawerTrades').innerHTML='<div class="hint">加载最近交易…</div>';$('drawerLLM').innerText='加载 AI 配置…';$('userOverlay').classList.add('on');$('userDrawer').classList.add('on');$('userDrawer').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';api('/api/admin/users?id='+id).then(function(d){if(!state.editing||state.editing.id!==id)return;state.detail=d;renderDrawerDetail(d)}).catch(function(e){$('drawerPositions').innerHTML='<div class="hint">'+esc(e.message)+'</div>'})}
+function openUser(id){if($('user360Drawer')&&$('user360Drawer').classList.contains('on'))v46CloseUser360();var u=(state.users||[]).find(function(x){return x.id===id});if(!u)return;if(u.status==='deleted'){userDeleteOpen(id,'purge');return}state.editing=u;state.detail=null;fillDrawerHeader(u);fillDrawerForm(u);$('dsEquity').innerText='¥'+fmt(u.equity,0);$('drawerPositions').innerHTML='<div class="hint">加载持仓…</div>';$('drawerTrades').innerHTML='<div class="hint">加载最近交易…</div>';$('drawerLLM').innerText='加载 AI 配置…';$('userOverlay').classList.add('on');$('userDrawer').classList.add('on');$('userDrawer').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';api('/api/admin/v46/users/manage?id='+id).then(function(d){if(!state.editing||state.editing.id!==id)return;state.detail=d;renderDrawerDetail(d)}).catch(function(e){$('drawerPositions').innerHTML='<div class="hint">'+esc(e.message)+'</div>'})}
 function closeUserDrawer(){state.editing=null;state.detail=null;$('userOverlay').classList.remove('on');$('userDrawer').classList.remove('on');$('userDrawer').setAttribute('aria-hidden','true');document.body.style.overflow=''}
 function renderDrawerDetail(d){if(!d)return;if(d.account){$('dsEquity').innerText='¥'+fmt(d.account.total_assets,0);$('dsCash').innerText='¥'+fmt(d.account.cash,0);$('dsPositions').innerText=(d.account.positions||0)}if(d.llm){$('drawerLLM').innerText='AI 模式：'+modeLabel(d.llm.mode)+' · '+(d.llm.enabled?'已启用':'未启用')+' · '+(d.llm.has_key?'Key 已配置':'未配置 Key')+' · 日预算 $'+fmt(d.llm.daily_budget,2)}var ps=d.positions||[];$('drawerPositions').innerHTML=ps.length?ps.map(function(p){var color=Number(p.profit)>=0?'#ff9ba5':'#72e8c4';return '<div class="position-row"><div><b>'+esc(p.code)+' '+esc(p.name)+'</b><div class="user-sub">'+(p.shares||0)+' 股 · 成本 '+fmt(p.avg_cost,2)+'</div></div><div style="text-align:right"><div class="mono">¥'+fmt(p.market_value,2)+'</div><div class="user-sub" style="color:'+color+'">'+fmt(p.profit_pct,2)+'%</div></div></div>'}).join(''):'<div class="hint">暂无持仓</div>';var ts=d.recent_trades||[];$('drawerTrades').innerHTML=ts.length?ts.map(function(t){var buy=t.side==='buy';var side=buy?'买入':'卖出';return '<div class="trade-row"><div><span class="trade-side '+(buy?'buy':'sell')+'">'+side+'</span><b>'+esc(t.code)+' '+esc(t.name)+'</b><div class="user-sub">'+(t.shares||0)+' 股 @ '+fmt(t.price,2)+' · '+esc(fmtTime(t.time))+'</div></div><div class="mono">¥'+fmt(t.amount,0)+'</div></div>'}).join(''):'<div class="hint">暂无交易记录</div>'}
-async function saveUser(){var u=state.editing;if(!u)return;var username=$('editUsername').value.trim(),nickname=$('editNickname').value.trim();if(!username){setMsg('editMsg','请输入用户名',true);return}var b=$('saveUserBtn');b.disabled=true;b.innerText='保存中…';try{var changed=username.toLowerCase()!==String(u.username||'').toLowerCase();await api('/api/admin/users',{method:'POST',body:{action:'update',user_id:u.id,username:username,nickname:nickname,avatar:state.editAvatar,risk_level:$('editRisk').value}});setMsg('editMsg','账号资料已保存',false);toast(changed?'资料已保存，用户名变更后该用户需重新登录':'账号资料已保存');await loadUsers();var fresh=state.users.find(function(x){return x.id===u.id});if(fresh){state.editing=fresh;fillDrawerHeader(fresh);fillDrawerForm(fresh);setMsg('editMsg','账号资料已保存',false)}}catch(e){setMsg('editMsg',e.message,true);toast(e.message,true)}finally{b.disabled=false;b.innerText='保存账号资料'}}
+async function saveUser(){var u=state.editing;if(!u)return;var username=$('editUsername').value.trim(),nickname=$('editNickname').value.trim();if(!username){setMsg('editMsg','请输入用户名',true);return}var b=$('saveUserBtn');b.disabled=true;b.innerText='保存中…';try{var changed=username.toLowerCase()!==String(u.username||'').toLowerCase();await api('/api/admin/v46/users/manage',{method:'POST',body:{action:'update',user_id:u.id,username:username,nickname:nickname,avatar:state.editAvatar,risk_level:$('editRisk').value}});setMsg('editMsg','账号资料已保存',false);toast(changed?'资料已保存，用户名变更后该用户需重新登录':'账号资料已保存');await loadUsers();var fresh=state.users.find(function(x){return x.id===u.id});if(fresh){state.editing=fresh;fillDrawerHeader(fresh);fillDrawerForm(fresh);setMsg('editMsg','账号资料已保存',false)}}catch(e){setMsg('editMsg',e.message,true);toast(e.message,true)}finally{b.disabled=false;b.innerText='保存账号资料'}}
 function genPassword(){var chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',a=new Uint32Array(12),s='';if(window.crypto&&window.crypto.getRandomValues){crypto.getRandomValues(a)}else{for(var i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*4294967295)}for(var j=0;j<a.length;j++)s+=chars[a[j]%chars.length];$('editPassword').value=s;$('editPassword').type='text';$('passToggleBtn').innerText='隐藏';toast('已生成随机密码，确认后重置')}
 function togglePass(btn){var el=$('editPassword');var show=el.type==='password';el.type=show?'text':'password';if(btn)btn.innerText=show?'隐藏':'显示'}
-async function resetUserPassword(){var u=state.editing;if(!u)return;var pass=$('editPassword').value.trim();if(pass.length<6){toast('密码至少 6 位',true);return}if(!confirm('重置 '+u.username+' 的密码？该用户所有会话将立即失效。'))return;try{await api('/api/admin/users',{method:'POST',body:{user_id:u.id,action:'password',password:pass}});$('editPassword').value='';$('editPassword').type='password';toast('密码已重置，用户会话已注销');await loadUsers()}catch(e){toast(e.message,true)}}
+async function resetUserPassword(){var u=state.editing;if(!u)return;var pass=$('editPassword').value.trim();if(pass.length<6){toast('密码至少 6 位',true);return}if(!confirm('重置 '+u.username+' 的密码？该用户所有会话将立即失效。'))return;try{await api('/api/admin/v46/users/manage',{method:'POST',body:{user_id:u.id,action:'password',password:pass}});$('editPassword').value='';$('editPassword').type='password';toast('密码已重置，用户会话已注销');await loadUsers()}catch(e){toast(e.message,true)}}
 function toggleUserStatus(){if(state.editing)userAction(state.editing.id,state.editing.status==='active'?'disable':'enable')}
-async function resetUserData(){var u=state.editing;if(!u)return;if(!confirm('确认重置 '+u.username+' 的全部业务数据？持仓、交易和账本将被清空，账号保留。'))return;try{await api('/api/admin/users',{method:'POST',body:{user_id:u.id,action:'reset'}});toast('业务数据已重置');closeUserDrawer();await loadUsers()}catch(e){toast(e.message,true)}}
+async function resetUserData(){var u=state.editing;if(!u)return;if(!confirm('确认重置 '+u.username+' 的全部业务数据？持仓、交易和账本将被清空，账号保留。'))return;try{await api('/api/admin/v46/users/manage',{method:'POST',body:{user_id:u.id,action:'reset'}});toast('业务数据已重置');closeUserDrawer();await loadUsers()}catch(e){toast(e.message,true)}}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('userDeleteModal')&&$('userDeleteModal').classList.contains('on'))userDeleteClose();else closeUserDrawer()}});
-async function loadAudit(){try{var rows=await api('/api/admin/audit');if(!rows||!rows.length){$('auditList').innerHTML='<div class="empty">暂无记录</div>';return}$('auditList').innerHTML=rows.slice(0,12).map(function(a){var t=(a.created_at||'').replace('T',' ').slice(0,19);return '<div class="audit-item"><time>'+esc(t)+'</time><div><b>'+esc(a.action||'')+'</b> · '+esc(a.detail||'')+' <span class="code">'+esc(a.user||'')+'</span></div></div>'}).join('')}catch(e){$('auditList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 function stepNumber(id,delta){var el=$(id);if(!el)return;var step=parseFloat(el.step)||1,txt=String(step),dec=txt.indexOf('.')>=0?txt.split('.')[1].length:0,v=parseFloat(el.value);if(isNaN(v))v=parseFloat(el.min)||0;var min=parseFloat(el.min),max=parseFloat(el.max);v=v+delta*step;v=Math.round(v*Math.pow(10,dec))/Math.pow(10,dec);if(!isNaN(min))v=Math.max(min,v);if(!isNaN(max))v=Math.min(max,v);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
 async function runSettle(){if(!confirm('确认结算今日榜单？'))return;var b=$('settleBtn');b.disabled=true;b.innerText='结算中…';setMsg('settleMsg','正在结算…',false);try{var r=await api('/api/admin/settle',{method:'POST'});setMsg('settleMsg','结算完成：'+(r.settled==null?'--':r.settled)+' 人',false);toast('结算完成');await loadOverview()}catch(e){setMsg('settleMsg',e.message,true)}finally{b.disabled=false;b.innerText='立即结算今日榜单'}}
 async function runSync(){if(!confirm('确认同步行情、交易日历与公司行为？'))return;var b=$('syncBtn');b.disabled=true;b.innerText='同步中…';setMsg('syncMsg','同步进行中，可能需要较长时间…',false);try{var r=await api('/api/admin/sync',{method:'POST'});setMsg('syncMsg',r.pending?'同步仍在后台进行':('完成：'+r.codes+' 支 / '+r.bars+' 根 / 公司行为 '+r.actions),false);toast('同步完成')}catch(e){setMsg('syncMsg',e.message,true)}finally{b.disabled=false;b.innerText='开始同步'}}
 async function makeBackup(){var b=$('backupBtn');b.disabled=true;b.innerText='生成中…';setMsg('backupMsg','正在打包…',false);try{var r=await api('/api/admin/backup',{method:'POST'});var resp=await fetch('/api/admin/backup/download?file='+encodeURIComponent(r.file),{credentials:'same-origin'});if(!resp.ok)throw new Error('下载失败 HTTP '+resp.status);var blob=await resp.blob();var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.file;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);setMsg('backupMsg','已生成：'+r.file,false);toast('备份已下载')}catch(e){setMsg('backupMsg',e.message,true);toast(e.message,true)}finally{b.disabled=false;b.innerText='生成并下载备份'}}
 /* ===== v4.6 管理端二级工作台 ===== */
 var V46_TABS={
- overview:[{id:'legacy',label:'运营总览'},{id:'alerts',label:'告警中心'},{id:'jobs',label:'任务流水'},{id:'quality',label:'数据体检'}],
- users:[{id:'legacy',label:'用户列表'},{id:'serverlist',label:'服务端列表'},{id:'user360',label:'用户 360'},{id:'logins',label:'登录安全'}],
- market:[{id:'cockpit',label:'市场驾驶舱'},{id:'all',label:'全市场浏览'},{id:'sectors',label:'板块透视'},{id:'stocks',label:'股票池治理'},{id:'quality',label:'数据质量'},{id:'rules',label:'口径与任务'}],
- sources:[{id:'legacy',label:'来源总览'},{id:'manage',label:'来源管理'},{id:'quotes',label:'行情与基础数据'},{id:'entitlements',label:'用户授权与配额'},{id:'runs',label:'同步任务'},{id:'news',label:'资讯与检索'},{id:'ai',label:'AI 与通知'},{id:'quality',label:'质量与配置'}],
- trading:[{id:'legacy',label:'交易总览'},{id:'recon',label:'对账与异常'},{id:'link',label:'成交链路'}],
- ai:[{id:'legacy',label:'AI 总览'},{id:'failure',label:'失败与回退'},{id:'runs',label:'运行流水'},{id:'decisions',label:'决策审计'},{id:'effect',label:'决策效果'}],
- rankings:[{id:'legacy',label:'榜单总览'},{id:'review',label:'异常复核'},{id:'settles',label:'结算记录'}],
- operations:[{id:'legacy',label:'结算与同步'},{id:'jobs',label:'任务中心'},{id:'backups',label:'备份管理'},{id:'notify',label:'通知测试'}],
- audit:[{id:'legacy',label:'审计总览'},{id:'auditv2',label:'审计检索'},{id:'logs',label:'系统日志'}],
- system:[{id:'legacy',label:'运行总览'},{id:'config',label:'配置中心'},{id:'versions',label:'配置版本'},{id:'diagnostics',label:'诊断与维护'},{id:'alerts',label:'告警处置'},{id:'security',label:'安全与会话'}]
+ overview:[{id:'legacy',label:'运营总览'}],
+ users:[{id:'serverlist',label:'用户列表'}],
+ market:[{id:'cockpit',label:'市场驾驶舱'},{id:'all',label:'全市场浏览'},{id:'stocks',label:'股票池治理'},{id:'quality',label:'数据质量与来源'},{id:'news',label:'资讯来源'}],
+ trading:[{id:'legacy',label:'资金与对账'},{id:'link',label:'成交链路'}],
+ ai:[{id:'legacy',label:'运行总览'},{id:'effect',label:'决策与效果'}],
+ operations:[{id:'legacy',label:'结算与同步'},{id:'review',label:'榜单与复核'},{id:'jobs',label:'任务中心'},{id:'backups',label:'备份管理'}],
+ audit:[{id:'auditv2',label:'操作审计'},{id:'logs',label:'系统日志'},{id:'security',label:'登录与会话'}],
+ system:[{id:'legacy',label:'系统状态'},{id:'config',label:'配置中心'},{id:'alerts',label:'告警中心'}]
 };
-var v46State={user:null,auditPage:1,logsPage:1,rankDate:'',auditRows:[],marketToken:0,marketRows:[],marketSelected:'',marketDetailToken:0,poolLoadToken:0,poolCandToken:0,poolItems:[],poolData:null,poolCandidate:null};
+var v46State={user:null,auditPage:1,logsPage:1,rankDate:'',auditRows:[],marketToken:0,marketRows:[],marketSelected:'',marketDetailToken:0,poolLoadToken:0,poolCandToken:0,poolItems:[],poolData:null,poolCandidate:null,loadSeq:{}};
 function v46SetupTabs(){
  VIEWS.forEach(function(v){
   var view=$('view-'+v);if(!view||view.getAttribute('data-v46'))return;
@@ -1325,19 +1308,41 @@ function v46SetupTabs(){
 }
 function v46View(){return state.view||'overview'}
 function v46SetUrl(v,id){try{var u=new URL(location.href);if(v)u.searchParams.set('view',v);else u.searchParams.delete('view');if(id)u.searchParams.set('tab',id);else u.searchParams.delete('tab');history.replaceState(null,'',u.toString())}catch(e){}}
+function v46TabButton(v,id){
+ var view=$('view-'+v);if(!view||!id)return null;
+ var list=view.querySelectorAll('.v46-tab');
+ for(var i=0;i<list.length;i++){if(list[i].getAttribute('data-tab')===id)return list[i]}
+ return null;
+}
+function v46CurrentTab(v){
+ var view=$('view-'+v);if(!view)return null;
+ var btn=view.querySelector('.v46-tab.on');
+ if(btn)return btn;
+ var defs=V46_TABS[v]||[];
+ return defs.length?v46TabButton(v,defs[0].id):null;
+}
+function loadLegacyView(v){
+ if(v==='overview')loadOverview();
+ else if(v==='trading')loadTrading();
+ else if(v==='ai')loadAI();
+ else if(v==='system')sysLoadOverview();
+}
 function v46Tab(v,id,btn){
+ if($('user360Drawer')&&$('user360Drawer').classList.contains('on'))v46CloseUser360();
  if(window.PL)PL.begin(!!PL_REMOTE_VIEWS[v]);
  try{
  var view=$('view-'+v);if(!view)return;
- if(!btn)btn=view.querySelector('.v46-tab[data-tab="'+id+'"]');
+ if(!btn)btn=v46TabButton(v,id);
  view.querySelectorAll('.v46-tab').forEach(function(b){b.classList.toggle('on',b===btn)});
  v46SetUrl(v,id);
  var legacy=view.querySelector('.v46-legacy'),panel=$('v46panel-'+v);
  if(!legacy||!panel)return;
- if(id==='legacy'){legacy.style.display='block';panel.classList.remove('on');panel.innerHTML='';if(v==='system')sysLoadOverview();if(v==='sources')srcLoadOverview();return}
+ var seq=(v46State.loadSeq[v]||0)+1;v46State.loadSeq[v]=seq;
+ if(id==='legacy'){legacy.style.display='block';panel.classList.remove('on');panel.innerHTML='';loadLegacyView(v);return}
  legacy.style.display='none';panel.classList.add('on');panel.innerHTML='<div class="v46-empty">加载中…</div>';
- var fn={overview:{alerts:v46AlertsPanel,jobs:v46JobsPanel,quality:v46QualityPanel},users:{serverlist:v46UserListPanel,user360:v46User360Panel,logins:v46LoginPanel},market:{cockpit:v46MarketCockpit,all:v46MarketAll,sectors:v46MarketSectors,quality:v46MarketQuality,stocks:v46MarketStocks,rules:v46MarketRules},sources:{manage:srcManagePanel,quotes:srcQuotesPanel,entitlements:srcEntitlementsPanel,runs:srcRunsPanel,news:srcNewsPanel,ai:srcAIPanel,quality:srcQualityPanel},trading:{recon:v46ReconPanel,link:v46LinkPanel},ai:{failure:v46AIFailure,runs:v46AIRuns,decisions:v46AIDecisions,effect:v46AIEffect},rankings:{review:v46RankReview,settles:v46RankSettles},operations:{jobs:v46JobsPanel,backups:v46Backups,notify:v46Notify},audit:{auditv2:v46AuditPanel,logs:v46LogsPanel},system:{config:v46SystemConfig,versions:v46Versions,diagnostics:v46SystemDiagnostics,alerts:v46AlertsPanel,security:v46SystemSecurity}}[v]||{};
- if(fn[id])fn[id](panel);else panel.innerHTML='<div class="v46-empty">该模块暂无数据</div>';
+ var fn={users:{serverlist:v46UserListPanel},market:{cockpit:v46MarketCockpit,all:v46MarketAll,stocks:v46MarketStocks,quality:v46DataQualityPanel,news:srcManagePanel},trading:{link:v46LinkPanel},ai:{effect:v46AIEffect},operations:{review:v46RankReview,jobs:v46JobsPanel,backups:v46Backups},audit:{auditv2:v46AuditPanel,logs:v46LogsPanel,security:v46SystemSecurity},system:{config:v46SystemConfig,alerts:v46AlertsPanel}}[v]||{};
+ var guarded={get innerHTML(){return panel.innerHTML},set innerHTML(val){if((v46State.loadSeq[v]||0)===seq)panel.innerHTML=val}};
+ if(fn[id])fn[id](guarded);else guarded.innerHTML='<div class="v46-empty">该模块暂无数据</div>';
  }finally{if(window.PL)PL.end()}
 }
 function v46Kpi(k,v,cls){return '<div class="v46-kpi"><span>'+esc(k)+'</span><b class="'+(cls||'')+'">'+esc(v==null?'--':v)+'</b></div>'}
@@ -1353,7 +1358,6 @@ function v46Table(headers,rows,rowFn,opts){
 }
 function v46Badge(text,cls){return '<span class="v46-badge '+(cls||'')+'">'+esc(text||'--')+'</span>'}
 function v46StatusBadge(s){var m={success:'ok',running:'warn',queued:'',pending:'',trigger_wait:'warn',submitted:'warn',partial:'warn',filled:'ok',canceled:'',expired:'',failed:'danger',open:'danger',resolved:'ok',reviewed:'ok',approved:'ok',rejected:'danger'};return v46Badge(s,m[s]||'')}
-function v46Load(path){return api(path)}
 function v46Error(panel,e){panel.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message||e)+'</div>'}
 async function v46AlertsPanel(panel){
  try{var d=await api('/api/admin/v46/alerts?all=1');var rows=d.items||[];var open=rows.filter(function(x){return x.status==='open'}).length;
@@ -1365,15 +1369,9 @@ async function v46AlertsPanel(panel){
 async function v46ResolveAlert(id){var note=prompt('关闭原因（可留空）','已处理');if(note===null)return;try{await api('/api/admin/v46/alert',{method:'POST',body:{action:'resolve',id:id,note:note}});toast('告警已关闭');v46Tab(v46View(),'alerts',document.querySelector('#v46tabs-'+v46View()+' .v46-tab.on'))}catch(e){toast(e.message,true)}}
 async function v46NotifyAlert(id){if(!confirm('按当前通知配置重发这条告警？'))return;try{var r=await api('/api/admin/v46/alert',{method:'POST',body:{action:'notify',id:id}});var ok=r.delivered||0;toast('已重发，成功通道 '+ok);v46Tab(v46View(),'alerts',document.querySelector('#v46tabs-'+v46View()+' .v46-tab[data-tab=alerts]'))}catch(e){toast(e.message,true)}}
 async function v46CreateAlert(){var title=prompt('告警标题');if(!title)return;var detail=prompt('告警详情','')||'';try{await api('/api/admin/v46/alert',{method:'POST',body:{action:'create',level:'warn',category:'manual',title:title,detail:detail}});toast('已登记');v46Tab(v46View(),'alerts',document.querySelector('#v46tabs-'+v46View()+' .v46-tab.on'))}catch(e){toast(e.message,true)}}
-function v46DailyReport(){window.open('/api/admin/v46/daily-report?format=md','_blank')}
 async function v46JobsPanel(panel){
  try{var d=await api('/api/admin/v46/jobs');var rows=d.items||[];
   panel.innerHTML=v46Table(['ID','类型','状态','进度','消息','创建人','开始','结束'],rows,function(x){return '<tr><td class="mono">#'+x.id+'</td><td>'+esc(x.type)+'</td><td>'+v46StatusBadge(x.status)+'</td><td class="mono">'+(x.progress||0)+'/'+(x.total||0)+'</td><td>'+esc(x.message||'--')+'</td><td>'+esc(x.created_by||'--')+'</td><td class="mono">'+esc(fmtTime(x.started_at))+'</td><td class="mono">'+esc(fmtTime(x.finished_at))+'</td></tr>'});
- }catch(e){v46Error(panel,e)}
-}
-async function v46QualityPanel(panel){
- try{var d=await api('/api/admin/ops/dashboard');var al=await api('/api/admin/v46/alerts?all=1');var alerts=d.alerts||[];var open=(al.items||[]).filter(function(x){return x.status==='open'}).length;
-  panel.innerHTML='<div class="v46-toolbar"><button class="btn mini" onclick="v46DailyReport()">导出运营日报</button><span class="hint">数字与概览同源</span></div>'+'<div class="v46-kpis">'+v46Kpi('会员',d.members)+v46Kpi('总资产','¥'+fmt(d.equity,0))+v46Kpi('今日成交',d.today_trades)+v46Kpi('今日决策',d.today_decisions)+v46Kpi('未关闭告警',open,open?'warn':'ok')+'</div>'+v46Section('系统体检',alerts.length?alerts.map(function(a){return '<div class="v46-note"><span class="v46-badge '+(a.level==='danger'?'danger':'warn')+'">'+esc(a.level||'info')+'</span><div><b>'+esc(a.title)+'</b><div class="meta">'+esc(a.detail||'')+'</div></div></div>'}).join(''):'<div class="v46-empty">未发现异常</div>');
  }catch(e){v46Error(panel,e)}
 }
 async function v46UserListPanel(panel){
@@ -1382,14 +1380,15 @@ async function v46UserListPanel(panel){
 }
 async function v46LoadServerUsers(page){
  var q=($('v46UserQ')||{}).value||'',st=($('v46UserStatus')||{}).value||'',mode=($('v46UserMode')||{}).value||'',sort=($('v46UserSort')||{}).value||'id';
- try{var d=await api('/api/admin/v46/users?page='+page+'&page_size=20&q='+encodeURIComponent(q)+'&status='+encodeURIComponent(st)+'&mode='+encodeURIComponent(mode)+'&sort='+encodeURIComponent(sort));var pages=Math.max(1,Math.ceil((d.total||0)/20));var s=d.summary||{};
-  $('v46UserListBox').innerHTML='<div class="v46-kpis">'+v46Kpi('会员',s.members)+v46Kpi('正常',s.active,'ok')+v46Kpi('禁用',s.disabled,s.disabled?'warn':'ok')+v46Kpi('已注销',s.deleted,s.deleted?'warn':'ok')+v46Kpi('总资产','¥'+fmt(s.equity,0))+'</div>'+v46Table(['ID','用户','状态','模式','资产','现金','持仓','今日决策','今日成交','最近登录','操作'],d.items||[],function(u){var deleted=u.status==='deleted';var actions='<button class="btn mini" onclick="v46QuickUser('+u.id+')">360</button>';if(deleted){actions+='<button class="btn mini primary" onclick="userRestore('+u.id+')">恢复</button><button class="btn mini danger" onclick="userDeleteOpen('+u.id+',\'purge\')">彻底清除</button>'}else{actions+='<button class="btn mini danger" onclick="userDeleteOpen('+u.id+',\'soft\')">注销</button>'}return '<tr><td class="mono">#'+u.id+'</td><td>'+esc(u.nickname||u.username)+'<div class="code">@'+esc(u.username)+'</div></td><td>'+v46Badge(memberStatusLabel(u.status),memberStatusClass(u.status))+'</td><td>'+(deleted?'--':esc(modeLabel(u.mode)))+'</td><td class="mono">¥'+fmt(u.equity,0)+'</td><td class="mono">¥'+fmt(u.cash,0)+'</td><td class="mono">'+(u.positions||0)+'</td><td class="mono">'+(u.today_decisions||0)+'</td><td class="mono">'+(u.today_trades||0)+'</td><td class="mono">'+esc(fmtTime(u.last_login_at))+'</td><td><div class="row-actions">'+actions+'</div></td></tr>'})+'<div class="v46-toolbar" style="justify-content:flex-end;margin-top:8px"><span class="hint">共 '+(d.total||0)+' 人 · 第 '+page+' / '+pages+' 页</span><button class="btn mini" '+(page<=1?'disabled':'')+' onclick="v46LoadServerUsers('+(page-1)+')">上一页</button><button class="btn mini" '+(page>=pages?'disabled':'')+' onclick="v46LoadServerUsers('+(page+1)+')">下一页</button></div>';
+ try{var d=await api('/api/admin/v46/users?page='+page+'&page_size=20&q='+encodeURIComponent(q)+'&status='+encodeURIComponent(st)+'&mode='+encodeURIComponent(mode)+'&sort='+encodeURIComponent(sort));state.users=d.items||[];var pages=Math.max(1,Math.ceil((d.total||0)/20));var s=d.summary||{};
+  $('v46UserListBox').innerHTML='<div class="v46-kpis">'+v46Kpi('会员',s.members)+v46Kpi('正常',s.active,'ok')+v46Kpi('禁用',s.disabled,s.disabled?'warn':'ok')+v46Kpi('已注销',s.deleted,s.deleted?'warn':'ok')+v46Kpi('总资产','¥'+fmt(s.equity,0))+'</div>'+v46Table(['ID','用户','状态','模式','资产','现金','持仓','今日决策','今日成交','最近登录','操作'],d.items||[],function(u){var deleted=u.status==='deleted';var actions='<button class="btn mini" onclick="v46QuickUser('+u.id+')">360</button>';if(deleted){actions+='<button class="btn mini primary" onclick="userRestore('+u.id+')">恢复</button><button class="btn mini danger" onclick="userDeleteOpen('+u.id+',\'purge\')">彻底清除</button>'}else{actions+='<button class="btn mini" onclick="openUser('+u.id+')">编辑</button><button class="btn mini '+(u.status==='active'?'danger':'')+'" onclick="userAction('+u.id+',\''+(u.status==='active'?'disable':'enable')+'\')">'+(u.status==='active'?'禁用':'启用')+'</button><button class="btn mini danger" onclick="userDeleteOpen('+u.id+',\'soft\')">注销</button>'}return '<tr><td class="mono">#'+u.id+'</td><td>'+esc(u.nickname||u.username)+'<div class="code">@'+esc(u.username)+'</div></td><td>'+v46Badge(memberStatusLabel(u.status),memberStatusClass(u.status))+'</td><td>'+(deleted?'--':esc(modeLabel(u.mode)))+'</td><td class="mono">¥'+fmt(u.equity,0)+'</td><td class="mono">¥'+fmt(u.cash,0)+'</td><td class="mono">'+(u.positions||0)+'</td><td class="mono">'+(u.today_decisions||0)+'</td><td class="mono">'+(u.today_trades||0)+'</td><td class="mono">'+esc(fmtTime(u.last_login_at))+'</td><td><div class="row-actions">'+actions+'</div></td></tr>'})+'<div class="v46-toolbar" style="justify-content:flex-end;margin-top:8px"><span class="hint">共 '+(d.total||0)+' 人 · 第 '+page+' / '+pages+' 页</span><button class="btn mini" '+(page<=1?'disabled':'')+' onclick="v46LoadServerUsers('+(page-1)+')">上一页</button><button class="btn mini" '+(page>=pages?'disabled':'')+' onclick="v46LoadServerUsers('+(page+1)+')">下一页</button></div>';
  }catch(e){$('v46UserListBox').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
-function v46QuickUser(id){v46State.pendingUser=id;var b=document.querySelector('#v46tabs-users .v46-tab[data-tab=user360]');if(b)v46Tab('users','user360',b);setTimeout(function(){var sel=$('v46UserSelect');if(sel){if(!Array.prototype.some.call(sel.options,function(o){return o.value===String(id)})){var o=document.createElement('option');o.value=String(id);o.text='#'+id;sel.appendChild(o)}sel.value=String(id);v46LoadUser360()}},80)}
+function v46QuickUser(id){v46State.pendingUser=id;if($('user360Overlay'))$('user360Overlay').classList.add('on');if($('user360Drawer')){$('user360Drawer').classList.add('on');$('user360Drawer').setAttribute('aria-hidden','false')}if($('user360Sub'))$('user360Sub').innerText='#'+id;document.body.style.overflow='hidden';v46User360Panel($('user360Panel'))}
+function v46CloseUser360(){if($('user360Overlay'))$('user360Overlay').classList.remove('on');if($('user360Drawer')){$('user360Drawer').classList.remove('on');$('user360Drawer').setAttribute('aria-hidden','true')}if(!$('userDrawer')||!$('userDrawer').classList.contains('on'))document.body.style.overflow='';if($('user360Panel'))$('user360Panel').innerHTML='<div class="v46-empty">加载中…</div>'}
 async function v46User360Panel(panel){
  var users=(state.users||[]).filter(function(u){return u&&u.id&&u.status!=='deleted'});
- if(!users.length){try{var d=await api('/api/admin/users?scope=all');users=(d.users||[]).filter(function(u){return u&&u.id&&u.status!=='deleted'});state.users=d.users||[]}catch(e){}}
+ if(!users.length){try{var d=await api('/api/admin/v46/users?page=1&page_size=1000');users=(d.items||[]).filter(function(u){return u&&u.id&&u.status!=='deleted'});state.users=users}catch(e){}}
  var pending=v46State.pendingUser||'';var opts=users.map(function(u){return '<option value="'+u.id+'">#'+u.id+' '+esc(u.nickname||u.username)+'</option>'}).join('');
  panel.innerHTML='<div class="v46-toolbar"><select class="input" id="v46UserSelect">'+opts+'</select><button class="btn primary" onclick="v46LoadUser360()">加载 360 视图</button><button class="btn" onclick="v46Export(\'users\')">导出用户 CSV</button></div><div id="v46UserBox"><div class="v46-empty">选择用户后加载</div></div>';
  var sel=$('v46UserSelect');if(pending&&sel){if(!Array.prototype.some.call(sel.options,function(o){return o.value===String(pending)})){var o=document.createElement('option');o.value=String(pending);o.text='#'+pending;sel.appendChild(o)}sel.value=String(pending);v46State.pendingUser=''}
@@ -1400,7 +1399,7 @@ async function v46LoadUser360(){
  try{var d=await api('/api/admin/v46/user360?id='+encodeURIComponent(id));v46State.user=d;renderUser360(d)}catch(e){$('v46UserBox').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
 function renderUser360(d){
- var u=d.user||{},a=d.account||{},del=d.deletion||{};var box=$('v46UserBox');if(!box)return;
+ var u=d.user||{},a=d.account||{},del=d.deletion||{};if($('user360Sub'))$('user360Sub').innerText='@'+String(u.username||'')+' · #'+String(u.id||'');var box=$('v46UserBox');if(!box)return;
  var h='<div class="v46-kpis">'+v46Kpi('现金','¥'+fmt(a.cash,0))+v46Kpi('总资产','¥'+fmt(a.total_assets,0))+v46Kpi('持仓',a.position_count||0)+v46Kpi('累计投入','¥'+fmt(a.invested_capital,0))+v46Kpi('AI 模式',modeLabel(u.mode))+'</div>';
  if(u.status==='deleted')h+=v46Section('注销信息','<div class="v46-note"><div style="flex:1"><b>已注销</b> · '+esc(fmtTime(del.deleted_at||'--'))+' · '+esc(del.mode==='purge'?'已彻底清除':'软删除，30 天内可恢复')+'<div class="meta">操作人：'+esc(del.deleted_by_name||del.deleted_by||'admin')+' · 原因：'+esc(del.reason||'--')+'</div></div></div>');
  var ops=u.status==='deleted'
@@ -1419,19 +1418,9 @@ async function v46AddNote(id){var t=$('v46NoteText');if(!t||!t.value.trim())retu
 async function v46DeleteNote(noteId,uid){if(!confirm('删除该备注？'))return;try{await api('/api/admin/v46/note',{method:'POST',body:{action:'delete',note_id:noteId,user_id:uid}});toast('已删除');v46LoadUser360()}catch(e){toast(e.message,true)}}
 async function v46UserAction(id,action){if(!confirm('确认执行该操作？'))return;try{await api('/api/admin/v46/user-action',{method:'POST',body:{action:action,user_id:id}});toast('操作完成');v46LoadUser360()}catch(e){toast(e.message,true)}}
 function v46CashAdjust(id){var v=prompt('调整金额（正数入金 / 负数出金，单位元）','0');if(v===null)return;var amt=parseFloat(v);if(!amt)return toast('金额不能为 0',true);var reason=prompt('调整原因（必填，写入资金流水与审计）','手工对账');if(!reason||!reason.trim())return toast('必须填写原因',true);api('/api/admin/v46/cash-adjust',{method:'POST',body:{user_id:id,amount:amt,reason:reason.trim()}}).then(function(){toast('资金已调整');v46LoadUser360()}).catch(function(e){toast(e.message,true)})}
-async function v46LoginPanel(panel){
- panel.innerHTML='<div class="v46-toolbar"><input class="input search" id="v46LoginQ" placeholder="用户名 / IP / 原因"><select class="input" id="v46LoginStatus"><option value="">全部结果</option><option value="success">成功</option><option value="failed">失败</option></select><button class="btn primary" onclick="v46LoadLogins(1)">查询</button></div><div id="v46LoginBox"><div class="v46-empty">加载中…</div></div>';
- v46LoadLogins(1);
-}
-async function v46LoadLogins(page){
- var q=($('v46LoginQ')||{}).value||'',st=($('v46LoginStatus')||{}).value||'';
- try{var d=await api('/api/admin/v46/logins?page='+page+'&page_size=50&q='+encodeURIComponent(q)+'&status='+encodeURIComponent(st));var pages=Math.max(1,Math.ceil((d.total||0)/50));
-  $('v46LoginBox').innerHTML='<div class="v46-kpis">'+v46Kpi('记录总数',d.total)+v46Kpi('24h 失败',d.failed_24h,d.failed_24h?'danger':'ok')+'</div>'+v46Table(['时间','用户','结果','IP','原因','UA'],d.items||[],function(l){return '<tr><td class="mono">'+esc(fmtTime(l.created_at))+'</td><td>'+esc(l.username||('#'+(l.user_id||0)))+'</td><td>'+v46Badge(l.success?'成功':'失败',l.success?'ok':'danger')+'</td><td class="mono">'+esc(l.ip||'--')+'</td><td>'+esc(l.reason||'--')+'</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">'+esc(l.user_agent||'--')+'</td></tr>'})+'<div class="v46-toolbar" style="justify-content:flex-end;margin-top:8px"><span class="hint">第 '+page+' / '+pages+' 页</span><button class="btn mini" '+(page<=1?'disabled':'')+' onclick="v46LoadLogins('+(page-1)+')">上一页</button><button class="btn mini" '+(page>=pages?'disabled':'')+' onclick="v46LoadLogins('+(page+1)+')">下一页</button></div>';
- }catch(e){$('v46LoginBox').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
-}
 function mktAdminPct(v){if(v==null||isNaN(v))return '--';var n=Number(v);return '<span class="'+(n>0?'mkt-up':(n<0?'mkt-down':'mkt-flat'))+'">'+(n>0?'+':'')+fmt(n,2)+'%</span>'}
 function mktAdminAmount(v){if(v==null||isNaN(v))return '--';return fmt(Number(v)/1e8,1)+' 亿'}
-function mktAdminSource(s){var m={'eastmoney-market':'东方财富','eastmoney-fflow':'东方财富指数','sina-market':'新浪备用'};return m[s]||(s||'--')}
+function mktAdminSource(s){var m={'eastmoney-market':'东方财富','eastmoney-fflow':'东方财富指数','sina-market':'新浪备用','sina-flow':'新浪逐票'};return m[s]||(s||'--')}
 function mktAdminHealth(s){var m={ok:'正常',degraded:'降级',stale:'陈旧',error:'失败'};return m[s]||(s||'--')}
 function mktAdminHealthCls(s){return s==='degraded'?'warn':(s==='stale'?'danger':'')}
 function mktAdminSession(s){var m={preopen:'盘前',call_auction:'集合竞价',morning:'上午盘',lunch:'午休',afternoon:'下午盘',closed:'已收盘',non_trading_day:'非交易日'};return m[s]||(s||'--')}
@@ -1452,8 +1441,6 @@ async function v46MarketCockpit(panel){
   h+=mktAdminStatusCards(m);
   h+=v46Section('宽基指数',(o.indexes||[]).length?'<div class="mkt-admin-index-grid">'+(o.indexes||[]).map(function(q){return '<div class="mkt-admin-index"><div class="nm"><span>'+esc(q.name)+'</span>'+mktAdminPct(q.pct)+'</div><div class="px">'+esc(fmt(q.price,2))+'</div><div class="sub"><span>涨跌 '+esc((q.change>0?'+':'')+fmt(q.change,2))+'</span><span>额 '+esc(mktAdminAmount(q.amount))+'</span></div></div>'}).join('')+'</div>':'<div class="v46-empty">指数暂不可用</div>');
   h+='<div class="v46-kpis mkt-admin-kpis mkt-admin-breadth">'+v46Kpi('上涨家数',fmt(b.up,0),'up')+v46Kpi('下跌家数',fmt(b.down,0),'down')+v46Kpi('涨停',fmt(b.limit_up,0),'danger')+v46Kpi('跌停',fmt(b.limit_down,0),'ok')+v46Kpi('炸板',fmt(b.broken,0),b.broken?'warn':'ok')+v46Kpi('封板率',fmt(b.seal_rate,1)+'%','ok')+v46Kpi('两市成交额',mktAdminAmount(l.amount))+v46Kpi('市场温度',fmt(t.score,0),Number(t.score)>=60?'danger':(Number(t.score)<=40?'warn':'ok'))+'</div>';
-  var noPrev=!(Number(l.prev_amount)>0);
-  h+=v46Section('市场宽度与量能','<div class="v46-kpis mkt-admin-kpis">'+v46Kpi('涨跌比',fmt(b.ratio,2))+v46Kpi('中位涨幅',(b.median_pct>0?'+':'')+fmt(b.median_pct,2)+'%')+v46Kpi('量能比',noPrev?'--':((l.ratio>0?'+':'')+fmt(l.ratio,1)+'%'),noPrev?'':'warn')+v46Kpi('昨日成交额',noPrev?'--':mktAdminAmount(l.prev_amount))+'</div><div class="hint">温度 '+esc(t.label||'--')+' · 涨跌停含 ST，排除停牌与新股首日；成交额单位换算为亿元</div>');
   var ind=(d.sectors&&d.sectors.industry)||[],con=(d.sectors&&d.sectors.concept)||[];
   h+=v46Section('行业热力（前 8）',ind.length?v46Table(['板块','涨跌幅','成交额','涨/跌','领涨'],ind,function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+mktAdminPct(x.pct)+'</td><td class="mono">'+esc(mktAdminAmount(x.amount))+'</td><td class="mono">'+esc((x.up||x.down)?(String(x.up||0)+' / '+String(x.down||0)):'--')+'</td><td>'+esc(x.leader||'--')+' '+((Number(x.leader_pct)>0&&Number(x.leader_pct)>=Number(x.pct))?mktAdminPct(x.leader_pct):'<span class="muted">--</span>')+'</td></tr>'}):'<div class="v46-empty">板块数据暂不可用</div>','概念前 6：'+(con||[]).slice(0,6).map(function(x){return esc(x.name)+' '+(x.pct>0?'+':'')+fmt(x.pct,2)+'%'}).join(' · '));
   var ld=d.leaders||{};
@@ -1513,7 +1500,6 @@ async function v46MarketAllLoad(page){
   if(rows.length&&(!v46State.marketSelected||!hasSel))v46MarketDetailSelect(rows[0].code);
  }catch(e){if(token===v46State.marketToken){var box=$('v46MktBox');if(box)box.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}}
 }
-async function v46MarketSetSectorKind(kind){v46State.marketSectorKind=kind;v46MarketSectors($('v46panel-market'))}
 function mktSdFull(code){
  code=String(code||'').toLowerCase().trim();
  if(code.indexOf('.')>0)code=code.split('.')[0];
@@ -1703,17 +1689,6 @@ function v46MarketDetailRender(d){
  h+='</div><div class="mkt-sd-note">'+(healthNote?'数据提示：'+esc(healthNote)+'。 ':'')+(chart.error?'K 线提示：'+esc(chart.error)+'。 ':'')+'行业、概念、资金流等字段在全市场降级快照中可能缺失，缺失项不参与上方因子计算。历史日线来自行情源，仅用于研究，不构成投资建议。</div></div>';
  mktSdSet(h);
 }
-async function v46MarketSectors(panel){
- var token=++v46State.marketToken;
- var kind=v46State.marketSectorKind||'industry';
- try{var d=await api('/api/admin/v46/market/sectors?type='+kind);var items=d.items||[];var m=d.meta||{};
-  var h='<div class="v46-toolbar"><button class="btn '+(kind==='industry'?'primary':'')+'" onclick="v46MarketSetSectorKind(\'industry\')">行业板块</button><button class="btn '+(kind==='concept'?'primary':'')+'" onclick="v46MarketSetSectorKind(\'concept\')">概念板块</button><span class="hint">数据时间 '+esc(m.as_of||'--')+' · 新鲜度 '+esc(mktAdminFresh(m.freshness_sec))+' · 点击“筛选全市场”查看成分</span></div>';
-  h+=v46Section(kind==='industry'?'行业板块':'概念板块',v46Table(['板块','涨跌幅','成交额','上涨/下跌','领涨','领涨幅度','操作'],items,function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+mktAdminPct(x.pct)+'</td><td class="mono">'+esc(mktAdminAmount(x.amount))+'</td><td class="mono">'+esc((x.up||x.down)?(String(x.up||0)+' / '+String(x.down||0)):'--')+'</td><td>'+esc(x.leader||'--')+'</td><td>'+((Number(x.leader_pct)>0&&Number(x.leader_pct)>=Number(x.pct))?mktAdminPct(x.leader_pct):'<span class="muted">--</span>')+'</td><td><button class="btn mini" onclick="v46MarketFilterSector(\''+esc(x.name)+'\',\''+kind+'\',\''+esc(x.code||'')+'\')">筛选全市场</button></td></tr>'}),'共 '+fmt(items.length,0)+' 个板块');
-  if(token!==v46State.marketToken)return;
-  panel.innerHTML=h;
- }catch(e){v46Error(panel,e)}
-}
-function v46MarketFilterSector(name,type,code){v46State.marketSector={name:name,type:type,code:code||''};v46Tab('market','all',document.querySelector('#v46tabs-market .v46-tab[data-tab=all]'))}
 async function v46MarketQuality(panel){
  var token=++v46State.marketToken;
  try{var d=await api('/api/admin/v46/market/quality');var u=d.universe||{};
@@ -1721,7 +1696,7 @@ async function v46MarketQuality(panel){
   if(token!==v46State.marketToken)return;
   var sh=src.summary||{},tr=src.trend||[],alerts=src.alerts||[];
   var h=mktAdminStatusCards(u);
-  h+='<div class="v46-toolbar"><button class="btn mini" onclick="v46MarketRefreshSnapshot()">刷新全市场快照</button><button class="btn mini" onclick="v46MarketQuality($(\'v46panel-market\'))">刷新页面</button><button class="btn mini" onclick="v46Tab(\'market\',\'stocks\',document.querySelector(\'#v46tabs-market .v46-tab[data-tab=stocks]\'))">股票池治理</button><span class="hint">快照抓取每次落事件；主源降级、失败自动写入市场告警。</span></div>';
+  h+='<div class="v46-toolbar"><button class="btn mini" onclick="v46MarketRefreshSnapshot()">刷新全市场快照</button><button class="btn mini" onclick="refreshCurrent()">刷新页面</button><button class="btn mini" onclick="v46Tab(\'market\',\'stocks\',document.querySelector(\'#v46tabs-market .v46-tab[data-tab=stocks]\'))">股票池治理</button><span class="hint">快照抓取每次落事件；主源降级、失败自动写入市场告警。</span></div>';
   h+='<div class="v46-kpis">'+v46Kpi('核心池标的',d.total)+v46Kpi('日线覆盖',fmt(d.coverage_pct,1)+'%',Number(d.coverage_pct)>=100?'ok':'warn')+v46Kpi('缺失',d.missing,d.missing?'danger':'ok')+v46Kpi('陈旧',d.stale,d.stale?'warn':'ok')+v46Kpi('最新交易日',d.latest_trade_day||'--')+'</div>';
   h+=v46Section('质量异常','<div class="v46-kpis">'+v46Kpi('OHLC 非法',d.bad_ohlc,d.bad_ohlc?'danger':'ok')+v46Kpi('零成交量',d.zero_volume,d.zero_volume?'warn':'ok')+v46Kpi('交易日历',d.calendar_days)+v46Kpi('公司行为',d.corporate_actions)+v46Kpi('最新日线',d.latest_bar)+'</div><div class="v46-toolbar"><button class="btn mini" onclick="v46Export(\'stocks\')">导出股票池</button><button class="btn mini warn" onclick="v46RunSync()">触发全量同步</button><span class="hint">核心池按交易日判定陈旧；全市场快照按完整率/新鲜度判定。</span></div>');
   var trendBody='<div class="v46-kpis">'+v46Kpi('抓取次数',sh.attempts||0)+v46Kpi('主源命中率',Number(sh.attempts)>0?fmt(sh.primary_hit_rate,1)+'%':'--',Number(sh.primary_hit_rate)>=90?'ok':'warn')+v46Kpi('备源占比',Number(sh.attempts)>0?fmt(sh.fallback_rate,1)+'%':'--',Number(sh.fallback)>0?'warn':'ok')+v46Kpi('失败',sh.failed||0,Number(sh.failed)>0?'danger':'ok')+v46Kpi('平均延迟',Number(sh.attempts)>0?fmt(sh.avg_latency,0)+'ms':'--')+'</div>';
@@ -1743,19 +1718,25 @@ async function v46MarketQuality(panel){
 }
 async function v46MarketRefreshSnapshot(){
  if(!confirm('立即从行情源重抓全市场快照？盘中会占用数秒。'))return;
- try{var r=await api('/api/admin/v46/market/snapshot-refresh',{method:'POST'});toast('快照已刷新：'+mktAdminSource(r.source)+' · '+r.universe+'/'+r.expected+' · 延迟 '+r.latency_ms+'ms');v46MarketQuality($('v46panel-market'))}catch(e){toast(e.message,true)}
+ try{var r=await api('/api/admin/v46/market/snapshot-refresh',{method:'POST'});toast('快照已刷新：'+mktAdminSource(r.source)+' · '+r.universe+'/'+r.expected+' · 延迟 '+r.latency_ms+'ms');refreshCurrent()}catch(e){toast(e.message,true)}
 }
-async function v46MarketRules(panel){
- var token=++v46State.marketToken;
- try{var d=await api('/api/admin/v46/market/rules');var jobs=(await api('/api/admin/v46/jobs')).items||[];
-  var h='<div class="v46-kpis">'+v46Kpi('规则版本',d.rules_version)+v46Kpi('当前时段',mktAdminSession(d.session))+v46Kpi('指标条目',(d.rules||[]).length)+v46Kpi('刷新规则',(d.refresh||[]).length)+v46Kpi('更新时间',d.now)+'</div>';
-  h+=v46Section('指标口径字典',v46Table(['指标','范围','公式','样本与排除','备注'],d.rules||[],function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.scope)+'</td><td class="mono">'+esc(x.formula)+'</td><td>'+esc(x.sample)+'</td><td>'+esc(x.note||'--')+'</td></tr>'}));
-  h+=v46Section('刷新与降级矩阵',v46Table(['数据集','主源','备源','盘中','收盘后','缓存','降级'],d.refresh||[],function(x){return '<tr><td>'+esc(x.dataset)+'</td><td>'+esc(x.primary)+'</td><td>'+esc(x.fallback)+'</td><td>'+esc(x.trading)+'</td><td>'+esc(x.closed)+'</td><td>'+esc(x.ttl)+'</td><td>'+esc(x.degrade)+'</td></tr>'}));
-  var marketJobs=(jobs||[]).filter(function(j){return /market|sync|行情|同步/i.test((j.type||'')+' '+(j.message||''))}).slice(0,8);
-  h+=v46Section('最近同步任务','<div class="v46-toolbar"><button class="btn mini" onclick="v46RunSync()">触发全量同步</button><button class="btn mini" onclick="showView(\'sources\')">去数据与来源</button><span class="hint">来源注册、授权与自动健康检查在“数据与来源”维护</span></div>'+v46Table(['ID','类型','状态','进度','消息','开始','结束'],marketJobs,function(j){return '<tr><td class="mono">#'+esc(j.id)+'</td><td>'+esc(j.type||'--')+'</td><td>'+v46StatusBadge(j.status)+'</td><td class="mono">'+esc((j.progress||0)+'/'+(j.total||0))+'</td><td>'+esc(j.message||'--')+'</td><td class="mono">'+esc(fmtTime(j.started_at))+'</td><td class="mono">'+esc(fmtTime(j.finished_at))+'</td></tr>'}),'仅显示与市场/同步相关的最近 8 条');
-  if(token!==v46State.marketToken)return;
-  panel.innerHTML=h;
- }catch(e){v46Error(panel,e)}
+async function v46DataQualityPanel(panel){
+ var cap={_html:'',set innerHTML(v){this._html=v},get innerHTML(){return this._html}};
+ await v46MarketQuality(cap);
+ var extra='';
+ try{
+  var d=await api('/api/admin/sources/quality');var q=d.quality||{};var rows=q.items||[];var cats=q.categories||[];
+  extra+=v46Section('日线来源质量',rows.length?v46Table(['来源','K 线数','覆盖股票','最早','最新'],rows,function(x){return '<tr><td class="mono">'+esc(x.source||'未标记')+'</td><td class="mono">'+fmt(x.bars,0)+'</td><td class="mono">'+fmt(x.codes,0)+'</td><td class="mono">'+esc(x.first_date||'--')+'</td><td class="mono">'+esc(x.last_date||'--')+'</td></tr>'}):'<div class="v46-empty">暂无日线数据</div>','按行情源统计');
+  extra+=v46Section('来源分类',cats.length?v46Table(['分类','总数','已发布'],cats,function(x){return '<tr><td>'+esc(srcCatName(x.category))+'</td><td class="mono">'+fmt(x.total,0)+'</td><td class="mono">'+fmt(x.published,0)+'</td></tr>'}):'<div class="v46-empty">暂无来源分类</div>','资讯来源的发布与用户可选在「资讯来源」页维护');
+ }catch(e){extra+=v46Section('来源质量','<div class="v46-empty">'+esc(e.message)+'</div>')}
+ try{
+  var r=await api('/api/admin/v46/market/rules');var ruleRows=r.rules||[];var refRows=r.refresh||[];
+  var rules='<div class="v46-kpis">'+v46Kpi('规则版本',r.rules_version)+v46Kpi('当前时段',mktAdminSession(r.session))+v46Kpi('指标条目',ruleRows.length)+v46Kpi('刷新规则',refRows.length)+v46Kpi('更新时间',r.now)+'</div>';
+  rules+=v46Section('指标口径字典',v46Table(['指标','范围','公式','样本与排除','备注'],ruleRows,function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.scope)+'</td><td class="mono">'+esc(x.formula)+'</td><td>'+esc(x.sample)+'</td><td>'+esc(x.note||'--')+'</td></tr>'}));
+  rules+=v46Section('刷新与降级矩阵',v46Table(['数据集','主源','备源','盘中','收盘后','缓存','降级'],refRows,function(x){return '<tr><td>'+esc(x.dataset)+'</td><td>'+esc(x.primary)+'</td><td>'+esc(x.fallback)+'</td><td>'+esc(x.trading)+'</td><td>'+esc(x.closed)+'</td><td>'+esc(x.ttl)+'</td><td>'+esc(x.degrade)+'</td></tr>'}));
+  extra+='<details class="card mt" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:600;color:#dcecff">指标口径与刷新矩阵（只读）</summary><div style="margin-top:10px">'+rules+'</div></details>';
+ }catch(e){extra+='<details class="card mt" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:600;color:#dcecff">指标口径与刷新矩阵（只读）</summary><div class="v46-empty">'+esc(e.message)+'</div></details>'}
+ panel.innerHTML=(cap.innerHTML||'')+extra;
 }
 async function v46MarketStocks(panel){
  panel.innerHTML='<div class="v46-toolbar mkt-admin-toolbar v46-pool-toolbar"><input class="input search" id="v46PoolQ" placeholder="代码 / 名称" data-stock-suggest="filter" data-stock-submit="v46PoolLoad" onkeydown="if(event.key===\'Enter\')v46PoolLoad()"><select class="input" id="v46PoolHealth" onchange="v46PoolLoad()"><option value="">全部健康度</option><option value="ok">健康（≥90）</option><option value="warn">待改善（60–89）</option><option value="risk">风险（&lt;60）</option><option value="missing">日线缺失</option></select><select class="input" id="v46PoolRole" onchange="v46PoolFilter()"><option value="">全部角色</option><option value="core">核心</option><option value="watch">观察</option><option value="reserve">候补</option><option value="risk">风险</option></select><select class="input" id="v46PoolBoard" onchange="v46PoolFilter()"><option value="">全部板块</option><option value="main">主板</option><option value="gem">创业板</option><option value="star">科创板</option><option value="bse">北交所</option><option value="etf">ETF/LOF</option><option value="cb">可转债</option></select><button class="btn mini" onclick="v46PoolLoad()">刷新</button><button class="btn primary" onclick="v46PoolToggleAdd()">新增标的</button><span class="hint">入池前需通过快照校验；角色只影响运营优先级，不改变交易资格。</span></div>'+
@@ -1882,22 +1863,10 @@ async function v46StockDetail(code){
 }
 async function v46SyncStock(code){if(!confirm('从行情源定向同步 '+code+' 的日线与公司行为？'))return;try{var r=await api('/api/admin/v46/sync-stock',{method:'POST',body:{code:code}});toast('同步完成：日线 '+r.bars+'，公司行为 '+r.actions);v46StockDetail(code)}catch(e){toast(e.message,true)}}
 async function v46EditStock(code){try{var d=await api('/api/admin/v46/stock?code='+encodeURIComponent(code));var m=d.meta||{};var name=prompt('股票名称',m.name||'');if(name===null)return;var board=prompt('板块 main/gem/star/bse',m.board||'main');if(board===null)return;var lp=prompt('涨跌停比例（小数，如 0.10）',(Number(m.limit_pct)||0.1).toFixed(2));if(lp===null)return;var status=prompt('状态 normal/suspended/delisted',m.status||'normal');if(status===null)return;var st=prompt('是否 ST（1=是，0=否）',m.is_st?'1':'0');if(st===null)return;var body={code:code,name:name,board:board,limit_pct:parseFloat(lp)||0.1,status:status,is_st:st==='1'};var r=await api('/api/admin/v46/stock-meta',{method:'POST',body:Object.assign({confirm:false},body)});if(r&&r.impact){if(!confirm('影响面：持仓 '+r.impact.positions+' / 历史挂单 '+r.impact.orders+' / 自选 '+r.impact.watchlist+'，确认保存？'))return;await api('/api/admin/v46/stock-meta',{method:'POST',body:Object.assign({confirm:true},body)});toast('主数据已保存');v46StockDetail(code)}}catch(e){toast(e.message,true)}}
-async function v46ReconPanel(panel){
- try{var d=await api('/api/admin/v46/trading');var s=d.summary||{},is=s.issues||{};panel.innerHTML='<div class="v46-kpis">'+v46Kpi('今日成交',s.today_trades)+v46Kpi('今日成交额','¥'+fmt(s.today_turnover,0))+v46Kpi('最大单票权重',fmt(s.max_position_weight_pct,1)+'%',Number(s.max_position_weight_pct)>25?'warn':'ok')+'</div>'+v46Section('对账异常','<div class="v46-kpis">'+v46Kpi('负现金',is.negative_cash,is.negative_cash?'danger':'ok')+v46Kpi('无链路成交',is.unlinked_trades,is.unlinked_trades?'warn':'ok')+v46Kpi('金额不符',is.amount_mismatch,is.amount_mismatch?'danger':'ok')+'</div>'+v46Table(['类型','对象','详情'],d.issues||[],function(x){return '<tr><td>'+esc(x.type)+'</td><td>'+esc(x.subject||'--')+'</td><td>'+esc(x.detail||'--')+'</td></tr>'}))+v46Section('持仓集中度（前 30）',v46Table(['用户','代码','名称','市值','权重'],d.concentration||[],function(x){return '<tr><td>'+esc(x.username||'--')+'</td><td class="mono">'+esc(x.code)+'</td><td>'+esc(x.name||'--')+'</td><td class="mono">¥'+fmt(x.market_value,0)+'</td><td class="mono">'+fmt(x.weight_pct,2)+'%</td></tr>'}));}catch(e){v46Error(panel,e)}
-}
 async function v46LinkPanel(panel){
  try{var d=await api('/api/admin/v46/trading');panel.innerHTML=v46Section('成交链路（订单/决策/来源）',v46Table(['时间','用户','代码','方向','股数','价格','金额','来源','订单','决策','操作'],d.items||[],function(t){return '<tr><td class="mono">'+esc(fmtTime(t.time))+'</td><td>'+esc(t.username||'--')+'</td><td class="mono">'+esc(t.code)+'</td><td>'+esc(sideLabel(t.side))+'</td><td class="mono">'+(t.shares||0)+'</td><td class="mono">'+fmt(t.price,2)+'</td><td class="mono">¥'+fmt(t.amount,0)+'</td><td>'+v46Badge(t.source||'--')+'</td><td class="mono">'+(t.order_id||0)+'</td><td class="mono">'+(t.decision_id||0)+'</td><td><button class="btn mini" onclick="v46TradeDetail('+(t.id||0)+')">详情</button></td></tr>'}),'共 '+d.total+' 笔');}catch(e){v46Error(panel,e)}
 }
 async function v46TradeDetail(id){if(!id)return toast('旧成交无主键',true);try{var d=await api('/api/admin/v46/trade?id='+id);var t=d.trade||{},o=d.order||{},x=d.decision||{};var h='<div class="v46-toolbar"><button class="btn mini" onclick="v46Tab(\'trading\',\'link\',document.querySelector(\'#v46tabs-trading .v46-tab[data-tab=link]\'))">← 返回成交链路</button></div>';h+='<div class="v46-kpis">'+v46Kpi('成交','#'+t.id)+v46Kpi('用户',t.username||'--')+v46Kpi('代码',t.code)+v46Kpi('方向',sideLabel(t.side))+v46Kpi('金额','¥'+fmt(t.amount,2))+'</div>';h+=v46Section('成交','<pre class="v46-json">'+esc(JSON.stringify(t,null,2))+'</pre>')+v46Section('订单',o.id?'<pre class="v46-json">'+esc(JSON.stringify(o,null,2))+'</pre>':'<div class="v46-empty">无关联订单</div>')+v46Section('决策',x.id?'<pre class="v46-json">'+esc(JSON.stringify(x,null,2))+'</pre>':'<div class="v46-empty">无关联决策</div>');$('v46panel-trading').innerHTML=h}catch(e){v46Error($('v46panel-trading'),e)}}
-async function v46AIFailure(panel){
- try{var d=await api('/api/admin/v46/ai');var s=d.summary||{};panel.innerHTML='<div class="v46-kpis">'+v46Kpi('自主用户',s.auto_users)+v46Kpi('今日决策',s.today_decisions)+v46Kpi('今日执行',s.today_executed,'ok')+v46Kpi('执行率',fmt(s.success_rate,1)+'%')+v46Kpi('今日成本','$'+fmt(s.today_cost,4))+v46Kpi('失败/回退',s.failed_traces,s.failed_traces?'danger':'ok')+'</div>'+v46Section('失败与回退轨迹',v46Table(['时间','用户','模型','模式','轮次','回退','摘要'],d.traces||[],function(t){return '<tr><td class="mono">'+esc(fmtTime(t.created_at))+'</td><td>'+esc(t.username||'--')+'</td><td>'+esc(t.model||'--')+'</td><td>'+esc(modeLabel(t.mode))+'</td><td class="mono">'+(t.rounds||0)+'</td><td class="mono clip" title="'+esc(t.fallback||'--')+'">'+esc(v46Clip(t.fallback||'--',60))+'</td><td title="'+esc(t.summary||'--')+'">'+esc(v46Clip(t.summary||'--',60))+'</td></tr>'}));}catch(e){v46Error(panel,e)}
-}
-async function v46AIRuns(panel){
- try{var d=await api('/api/admin/v46/ai');panel.innerHTML=v46Section('自主运行流水',v46Table(['时间','用户','触发','状态','摘要'],d.runs||[],function(r){return '<tr><td class="mono">'+esc(fmtTime(r.started_at))+'</td><td>'+esc(r.username||'--')+'</td><td>'+esc(r.trigger||'--')+'</td><td>'+v46StatusBadge(r.status)+'</td><td>'+esc((r.message||'--').slice(0,120))+'</td></tr>'}));}catch(e){v46Error(panel,e)}
-}
-async function v46AIDecisions(panel){
- try{var d=await api('/api/admin/v46/ai');panel.innerHTML=v46Section('决策审计',v46Table(['时间','用户','代码','动作','股数','价格','模式','状态','执行','建议','运行'],d.decisions||[],function(x){return '<tr><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td>'+esc(x.username||'--')+'</td><td class="mono">'+esc(x.code)+'</td><td>'+esc(x.action)+'</td><td class="mono">'+(x.shares||0)+'</td><td class="mono">'+fmt(x.price,2)+'</td><td>'+esc(modeLabel(x.mode))+'</td><td>'+v46StatusBadge(x.status)+'</td><td>'+esc(x.executed?'是':'否')+'</td><td class="mono">'+(x.advice_id||0)+'</td><td class="mono">'+(x.run_id||0)+'</td></tr>'}));}catch(e){v46Error(panel,e)}
-}
 async function v46AIEffect(panel){
  try{var d=await api('/api/admin/v46/ai-effect');var rows=d.items||[];var n1=rows.filter(function(x){return x.c1_ret!=null}).length;var avg=function(k){var a=rows.map(function(x){return x[k]}).filter(function(v){return typeof v==='number'});return a.length?a.reduce(function(s,v){return s+v},0)/a.length:0};
  panel.innerHTML='<div class="v46-kpis">'+v46Kpi('样本',rows.length)+v46Kpi('1日可评估',n1)+v46Kpi('1日均值',fmt(avg('c1_ret'),2)+'%')+v46Kpi('3日均值',fmt(avg('c3_ret'),2)+'%')+v46Kpi('5日均值',fmt(avg('c5_ret'),2)+'%')+'</div>'+v46Section('决策后价格效果（按决策方向）',v46Table(['时间','用户','代码','动作','决策价','1日','3日','5日'],rows,function(x){var cell=function(k){var v=x[k];if(typeof v!=='number')return '--';return '<span style="color:'+(v>=0?'#72e8c4':'#ff9ba5')+'">'+fmt(v,2)+'%</span>'};return '<tr><td class="mono">'+esc(x.date)+'</td><td>'+esc(x.username||'--')+'</td><td class="mono">'+esc(x.code)+'</td><td>'+esc(x.action)+'</td><td class="mono">'+fmt(x.price,2)+'</td><td class="mono">'+cell('c1_ret')+'</td><td class="mono">'+cell('c3_ret')+'</td><td class="mono">'+cell('c5_ret')+'</td></tr>'}),'最多 200 条，收益按未来收盘价抽样');}catch(e){v46Error(panel,e)}
@@ -1914,24 +1883,13 @@ async function v46LoadRankReview(){
 }
 function v46ExportRanks(){var d=($('v46RankDate')||{}).value||v46State.rankDate||'';window.open('/api/admin/v46/export?type=ranks&date='+encodeURIComponent(d),'_blank')}
 async function v46ReviewRank(date,uid){var note=prompt('复核备注（确认正常/异常原因）','已核对，数据正常');if(note===null)return;try{await api('/api/admin/v46/rank-review',{method:'POST',body:{date:date,user_id:uid,code:'',status:'reviewed',note:note}});toast('复核已保存');v46Tab(v46View(),'review',document.querySelector('#v46tabs-'+v46View()+' .v46-tab.on'))}catch(e){toast(e.message,true)}}
-async function v46RankSettles(panel){
- try{var d=await api('/api/admin/v46/ranks');panel.innerHTML=v46Section('结算记录',v46Table(['时间','日期','状态','上榜','消息','操作人'],d.settles||[],function(x){return '<tr><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td class="mono">'+esc(x.date)+'</td><td>'+v46StatusBadge(x.status)+'</td><td class="mono">'+(x.rows||0)+'</td><td>'+esc(x.message||'--')+'</td><td>'+esc(x.created_by||'--')+'</td></tr>'}));}catch(e){v46Error(panel,e)}
-}
 async function v46RunSettle(){var d=($('v46RankDate')||{}).value||v46State.rankDate||'';if(!confirm('确认结算 '+(d||'今日')+' 榜单？结果会覆盖当日榜单。'))return;try{var r=await api('/api/admin/settle'+(d?'?date='+encodeURIComponent(d):''),{method:'POST'});toast('结算完成：'+(r.settled||0)+' 人');v46Tab(v46View(),'review',document.querySelector('#v46tabs-'+v46View()+' .v46-tab.on'))}catch(e){toast(e.message,true)}}
 async function v46Backups(panel){
- try{var d=await api('/api/admin/v46/backups');panel.innerHTML='<div class="v46-toolbar"><button class="btn primary" onclick="v46MakeBackup()">生成并下载备份</button><span class="hint">备份包含数据库与脱敏配置，不含密钥/口令/日志</span></div>'+v46Section('备份文件',v46Table(['文件','大小','时间','SHA-256','操作'],d.items||[],function(x){return '<tr><td class="mono">'+esc(x.file)+'</td><td class="mono">'+fmt((x.size||0)/1024,1)+' KB</td><td class="mono">'+esc(fmtTime(x.modified))+'</td><td class="mono" title="'+esc(x.sha256)+'">'+esc((x.sha256||'').slice(0,16))+'…</td><td><button class="btn mini" onclick="v46DownloadBackup(\''+esc(x.file)+'\')">下载</button><button class="btn mini danger" onclick="v46DeleteBackup(\''+esc(x.file)+'\')">删除</button></td></tr>'}));}catch(e){v46Error(panel,e)}
+  try{var d=await api('/api/admin/v46/backups');panel.innerHTML='<div class="v46-toolbar"><button class="btn primary" onclick="v46MakeBackup()">生成并下载备份</button><span class="hint">备份包含数据库与脱敏配置，不含密钥/口令/日志；自动备份默认每日 02:00 生成并保留最近 14 份</span></div>'+v46Section('备份文件',v46Table(['文件','类型','大小','时间','SHA-256','操作'],d.items||[],function(x){return '<tr><td class="mono">'+esc(x.file)+'</td><td>'+esc(x.kind==='auto'?'自动':'手工')+'</td><td class="mono">'+fmt((x.size||0)/1024,1)+' KB</td><td class="mono">'+esc(fmtTime(x.modified))+'</td><td class="mono" title="'+esc(x.sha256)+'">'+esc((x.sha256||'').slice(0,16))+'…</td><td><button class="btn mini" onclick="v46DownloadBackup(\''+esc(x.file)+'\')">下载</button><button class="btn mini danger" onclick="v46DeleteBackup(\''+esc(x.file)+'\')">删除</button></td></tr>'}));}catch(e){v46Error(panel,e)}
 }
 async function v46DownloadBackup(file){var a=document.createElement('a');a.href='/api/admin/backup/download?file='+encodeURIComponent(file);a.download=file;document.body.appendChild(a);a.click();a.remove()}
 async function v46DeleteBackup(file){if(!confirm('确认删除备份 '+file+'？此操作不可恢复。'))return;try{await api('/api/admin/v46/backup-delete',{method:'POST',body:{file:file}});toast('已删除');v46Tab('operations','backups',document.querySelector('#v46tabs-operations .v46-tab[data-tab=backups]'))}catch(e){toast(e.message,true)}}
 async function v46MakeBackup(){try{var r=await api('/api/admin/backup',{method:'POST'});var resp=await fetch('/api/admin/backup/download?file='+encodeURIComponent(r.file),{credentials:'same-origin'});if(!resp.ok)throw new Error('下载失败');var b=await resp.blob();var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=r.file;a.click();toast('备份已生成');v46Tab(v46View(),'backups',document.querySelector('#v46tabs-'+v46View()+' .v46-tab.on'))}catch(e){toast(e.message,true)}}
-async function v46Notify(panel){
- panel.innerHTML=v46Section('通知测试','<div class="hint">测试发送会按当前配置逐个触达微信/飞书/邮件通道，结果写入通知历史。</div><div class="v46-toolbar"><button class="btn" onclick="v46NotifyTest()">发送测试通知</button><button class="btn mini" onclick="v46LoadNotify()">刷新历史</button></div><div id="v46NotifyMsg" class="hint"></div><div id="v46NotifyBox"><div class="v46-empty">加载中…</div></div>');
- v46LoadNotify();
-}
-async function v46LoadNotify(){
- try{var d=await api('/api/admin/notify/history');$('v46NotifyBox').innerHTML=v46Table(['时间','用户','渠道','标题','状态','详情'],d||[],function(n){return '<tr><td class="mono">'+esc(fmtTime(n.created_at))+'</td><td>'+esc(n.username||('#'+(n.user_id||0)))+'</td><td>'+esc(n.channel||'--')+'</td><td>'+esc(n.title||'--')+'</td><td>'+v46Badge(n.status==='ok'?'成功':'失败',n.status==='ok'?'ok':'danger')+'</td><td style="max-width:300px">'+esc(n.detail||'--')+'</td></tr>'})}catch(e){$('v46NotifyBox').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
-}
-async function v46NotifyTest(){try{var r=await api('/api/admin/notify/test',{method:'POST',body:{}});$('v46NotifyMsg').innerText='已提交：'+JSON.stringify(r);toast('测试通知已提交');v46LoadNotify()}catch(e){toast(e.message,true)}}
 async function v46AuditPanel(panel){
  panel.innerHTML='<div class="v46-toolbar"><input class="input search" id="v46AuditQ" placeholder="关键词 / 用户 / 详情"><select class="input" id="v46AuditSev"><option value="">全部等级</option><option value="info">info</option><option value="warn">warn</option><option value="danger">danger</option></select><input class="input" id="v46AuditFrom" type="date"><input class="input" id="v46AuditTo" type="date"><button class="btn primary" onclick="v46LoadAudit(1)">检索</button><button class="btn" onclick="v46Export(\'audit\')">导出 CSV</button></div><div id="v46AuditBox"><div class="v46-empty">加载中…</div></div>';
  v46LoadAudit(1);
@@ -1955,7 +1913,7 @@ async function v46LoadLogs(page){
  }catch(e){$('v46LogBox').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
 async function v46ResolveLog(id){var note=prompt('处理说明','已处理');if(note===null)return;try{await api('/api/admin/v46/log-resolve',{method:'POST',body:{id:id,note:note}});toast('已标记处理');v46LoadLogs(1)}catch(e){toast(e.message,true)}}
-function sysGoTab(id){var b=document.querySelector('#v46tabs-system .v46-tab[data-tab="'+id+'"]');if(b)v46Tab('system',id,b)}
+function sysGoTab(id){if(id==='security'){showView('audit');var sb=v46TabButton('audit','security');if(sb)v46Tab('audit','security',sb);return}if(id==='versions'){showView('system');var cb=v46TabButton('system','config');if(cb)v46Tab('system','config',cb);sysCfgOpenVersions();return}if(id==='diagnostics'){sysShowDiag();return}var b=v46TabButton('system',id);if(b)v46Tab('system',id,b)}
 function sysTime(s){if(!s)return '--';var d=new Date(s);if(isNaN(d.getTime()))return String(s).replace('T',' ').slice(0,19);return d.toLocaleString('zh-CN',{hour12:false})}
 function sysBytes(n){n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
 function sysRows(rows){return rows.map(function(x){return '<div><b>'+esc(x[0])+'</b><span class="mono">'+esc(x[1]==null?'--':x[1])+'</span></div>'}).join('')}
@@ -2007,7 +1965,7 @@ async function sysLoadOverview(){
    ['配置体积',sysBytes(d.config.size)+' · 修改 '+sysTime(d.config.modified)],
    ['配置版本','v'+(d.config.version||0)+' · 共 '+d.config.versions+' 个快照'],
    ['最近配置变更',sysTime(d.config.last_at)],
-   ['自动备份目录','backups/'],
+   ['备份目录（自动/手工）','backups/'],
    ['最近备份',d.backup.latest_path?d.backup.latest_path+' · '+sysBytes(d.backup.latest_size):'--'],
    ['备份时间',sysTime(d.backup.latest_at)],
    ['备份总量',(d.backup.count||0)+' 份 · '+sysBytes(d.backup.total_size)]
@@ -2057,32 +2015,36 @@ var SYS_CFG_GROUPS=[
  ]},
  {key:'llm',priority:'p1',title:'大模型接入',hint:'启用大模型时必需 · 密钥始终掩码',open:false,fields:[
   {p:'llm.enabled',l:'启用大模型',t:'bool',h:'关闭时仅使用规则引擎'},
-  {p:'llm.fallback_to_rules',l:'旧规则回退开关',t:'bool',h:'v5.0 现场失败改为执行量化策略草案'},
   {p:'llm.provider',l:'接口协议',t:'select',o:[['openai-compat','OpenAI 兼容'],['anthropic','Anthropic']]},
   {p:'llm.base_url',l:'Base URL',t:'text',w:'full'},
   {p:'llm.api_key',l:'API Key',t:'pass',w:'full',h:'留空或保持 ****** 不会覆盖服务端密钥'},
   {p:'llm.model_deep',l:'深度模型',t:'text'},
   {p:'llm.timeout_sec',l:'超时（秒）',t:'num',min:5,max:600,step:1},
-  {p:'llm.daily_budget_usd',l:'日预算（美元）',t:'num',min:0,step:0.1}
+  {p:'llm.daily_budget_usd',l:'日预算（美元）',t:'num',min:0,step:0.1},
+  {p:'llm.allow_user_override',l:'允许会员接入自己的模型',t:'bool',h:'关闭后用户个人模型配置不生效'}
  ]},
  {key:'decision',priority:'p1',title:'AI 决策参数',hint:'v5.0 由量化内核定股数与止损；LLM 仅复核',open:false,fields:[
   {p:'llm.priority',l:'决策优先',t:'select',o:[['llm_first','LLM 复核'],['rule_only','仅量化草案']]},
   {p:'llm.max_tool_rounds',l:'单次最大工具轮次',t:'num',min:1,max:20,step:1},
-  {p:'ai.top_n',l:'回测候选数量',t:'num',min:1,max:50,step:1,h:'仅回测/进化使用，现场由策略内核接管'},
-  {p:'ai.buy_score',l:'回测买入分数',t:'num',min:0,max:10,step:0.1,h:'仅回测/进化使用'},
-  {p:'ai.sell_score',l:'回测卖出分数',t:'num',min:0,max:10,step:0.1,h:'仅回测/进化使用'}
  ]},
  {key:'advice',priority:'p1',title:'AI 建议生命周期',hint:'建议模式使用 · 有效期与待处理上限',open:false,fields:[
+  {p:'advice.enabled',l:'启用 AI 建议',t:'bool'},
+  {p:'advice.preopen_enabled',l:'非交易时段生成盘前建议',t:'bool'},
   {p:'advice.ttl_minutes',l:'建议有效期（分钟）',t:'num',min:1,max:1440,step:1},
   {p:'advice.max_pending',l:'单用户最大待处理',t:'num',min:1,max:200,step:1}
  ]},
  {key:'market',priority:'p1',title:'行情自适应',hint:'AI 交易启用时必需 · 决定市场状态参数',open:false,fields:[
   {p:'market.enabled',l:'启用市场状态自适应',t:'bool'},
   {p:'market.index_code',l:'基准指数代码',t:'text'}
- ]}
+ ]},
+  {key:'service',priority:'p1',title:'建议与通知',hint:'通知渠道密钥与联网检索密钥仍在 config.json 中维护；此处控制开关与调度',open:false,fields:[
+  {p:'notify.enabled',l:'启用每日简报通知',t:'bool'},
+  {p:'notify.schedule',l:'每日简报时间',t:'time'},
+  {p:'web_search.provider',l:'联网检索提供方',t:'select',o:[['builtin','内置'],['tavily','Tavily'],['serper','Serper'],['bocha','博查']],h:'修改提供方前需在 config.json 配置对应密钥'}
+  ]}
 ];
 var sysCfgState={raw:null,pending:null,rollbackId:0,tab:'core'};
-var SYS_CFG_TAB_LABELS={core:'运行调度',capital:'资金持仓',ai_risk:'策略风控',rank:'结算榜单',llm:'大模型',decision:'AI 决策',advice:'AI 建议',market:'行情'};
+var SYS_CFG_TAB_LABELS={core:'运行调度',capital:'资金持仓',ai_risk:'策略风控',rank:'结算榜单',llm:'大模型',decision:'AI 决策',advice:'AI 建议',market:'行情',service:'建议与通知'};
 function sysCfgGet(o,p){var ps=p.split('.');for(var i=0;i<ps.length;i++){if(o==null)return undefined;o=o[ps[i]]}return o}
 function sysCfgSet(o,p,v){var ps=p.split('.');for(var i=0;i<ps.length-1;i++){if(o[ps[i]]==null||typeof o[ps[i]]!=='object')o[ps[i]]={};o=o[ps[i]]}o[ps[ps.length-1]]=v}
 function sysCfgId(p){return 'syscfg_'+p.replace(/\./g,'_')}
@@ -2136,9 +2098,10 @@ function sysCfgJSONPage(){
 function sysCfgMaintainPage(){
  return '<section class="sys-cfg-page" data-page="maintain"><div class="sys-cfg-maint-grid">'
  +'<div class="sys-cfg-maint-card"><b>重新加载</b><p>放弃页面未保存修改，从服务端重新读取当前配置。</p><button class="btn mini" onclick="sysCfgLoad()">重新加载</button></div>'
- +'<div class="sys-cfg-maint-card"><b>配置版本</b><p>对比历史版本与当前差异，需要时回滚到指定快照。</p><button class="btn mini" onclick="sysGoTab(\'versions\')">打开配置版本</button></div>'
+ +'<div class="sys-cfg-maint-card"><b>配置版本</b><p>对比历史版本与当前差异，需要时回滚到指定快照。</p><button class="btn mini" onclick="sysCfgOpenVersions()">打开配置版本</button></div>'
  +'<div class="sys-cfg-maint-card"><b>完整配置备份</b><p>下载全部配置字段，包含通知、联网、自进化等隐藏项。</p><button class="btn mini" onclick="sysCfgDownload()">下载完整 JSON</button></div>'
  +'<div class="sys-cfg-maint-card"><b>保存变更</b><p>先预览字段差异，确认后立即对全站热更新。</p><button class="btn mini primary" onclick="sysCfgPreview()">预览并保存</button></div>'
+ +'<div class="sys-cfg-maint-card"><b>通知测试</b><p>按当前通知配置发送一条测试通知，结果写入通知历史；通知渠道密钥仍在 config.json 维护。</p><button class="btn mini" onclick="sysTestNotify()">发送测试通知</button></div>'
  +'</div><div class="danger-zone"><b>恢复默认配置</b><p class="hint" style="margin:6px 0 9px">会清空所有密钥与自定义策略，包括未在本页展示的兼容与集成项，仅保留管理员凭据。建议先下载 JSON 或创建配置版本。</p><button class="btn danger" onclick="sysCfgResetDefault()">恢复默认</button></div></section>';
 }
 function sysCfgVisible(c){
@@ -2216,28 +2179,34 @@ function sysDiffClose(){$('sysDiffModal').classList.remove('on');sysCfgState.rol
 async function sysCfgConfirmSave(){var d=sysCfgState.pending;if(!d)return;var b=$('sysDiffConfirm');b.disabled=true;b.innerText='保存中…';try{await api('/api/admin/config',{method:'POST',body:d});toast('配置已保存并热更新');sysDiffClose();sysCfgState.pending=null;await sysCfgLoad();await sysLoadOverview()}catch(e){toast(e.message,true)}finally{b.disabled=false;b.innerText='确认保存'}}
 async function sysCfgLoad(){try{var c=await api('/api/admin/config');sysCfgState.raw=c;sysCfgState.pending=null;sysCfgRender()}catch(e){$('sysCfgForm').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}}
 function sysCfgDownload(){if(!sysCfgState.raw)return;sysDownloadJSON('aiguling-config-'+new Date().toISOString().slice(0,10)+'.json',sysCfgState.raw)}
+async function sysTestNotify(){try{await api('/api/admin/notify/test',{method:'POST',body:{}});toast('测试通知已提交，结果写入通知历史')}catch(e){toast(e.message,true)}}
 function sysDownloadJSON(name,obj){var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}
 async function sysCfgResetDefault(){if(!confirm('恢复默认会重置全部运行配置，包括未在本页展示的通知、联网、自进化与旧调度参数。'))return;if(!confirm('再次确认：API Key、Webhook、SMTP 密码等也会被清空，管理员凭据保留。'))return;try{await api('/api/admin/config/default',{method:'POST'});toast('已恢复默认配置');await sysCfgLoad();await sysLoadOverview()}catch(e){toast(e.message,true)}}
 function v46SystemConfig(panel){
- panel.innerHTML='<div class="sys-cfg-toolbar"><div class="sys-cfg-tools"><div id="sysCfgSearchWrap"><input class="input search" id="sysCfgSearch" placeholder="搜索配置项 / 路径" oninput="sysCfgFilter()"></div></div><div class="sys-cfg-tools end"><span class="sys-cfg-summary" id="sysCfgSummary"></span><button class="btn primary" onclick="sysCfgPreview()">保存更改</button></div></div><div id="sysCfgForm"><div class="v46-empty">加载中…</div></div>';
+ panel.innerHTML='<div class="sys-cfg-toolbar"><div class="sys-cfg-tools"><div id="sysCfgSearchWrap"><input class="input search" id="sysCfgSearch" placeholder="搜索配置项 / 路径" oninput="sysCfgFilter()"></div></div><div class="sys-cfg-tools end"><span class="sys-cfg-summary" id="sysCfgSummary"></span><button class="btn" onclick="sysCfgOpenVersions()">版本历史</button><button class="btn primary" onclick="sysCfgPreview()">保存更改</button></div></div><div id="sysCfgForm"><div class="v46-empty">加载中…</div></div>';
  sysCfgLoad();
 }
 
-async function v46Versions(panel){
+function sysInfoOpen(title,sub){var m=$('sysInfoModal');if(!m)return;if($('sysInfoTitle'))$('sysInfoTitle').innerText=title||'';if($('sysInfoSub'))$('sysInfoSub').innerText=sub||'';if($('sysInfoBody'))$('sysInfoBody').innerHTML='<div class="v46-empty">加载中…</div>';m.classList.add('on');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
+function sysInfoClose(){var m=$('sysInfoModal');if(m){m.classList.remove('on');m.setAttribute('aria-hidden','true')}if((!$('userDrawer')||!$('userDrawer').classList.contains('on'))&&(!$('user360Drawer')||!$('user360Drawer').classList.contains('on')))document.body.style.overflow=''}
+async function sysCfgOpenVersions(){
+ sysInfoOpen('配置版本','保存配置时自动留档 · 回滚前再留一版当前快照 · 仅保留最近 50 版');
+ var box=$('sysInfoBody');if(!box)return;
  try{var d=await api('/api/admin/v46/config-versions');var items=d.items||[];var latest=items[0];
-  var toolbar='<div class="v46-toolbar"><button class="btn mini" onclick="v46DownloadCurrentConfig()">下载当前配置</button><span class="hint">保存配置时自动留档 · 回滚前再留一版当前快照 · 仅保留最近 50 版</span></div>';
+  var toolbar='<div class="v46-toolbar"><button class="btn mini" onclick="v46DownloadCurrentConfig()">下载当前配置</button><span class="hint">对比历史版本与当前差异，需要时可回滚；回滚前自动保留当前快照</span></div>';
   if(latest)toolbar+='<div class="v46-kpis">'+v46Kpi('最新版本','v'+latest.version)+v46Kpi('变更人',latest.changed_by||'--')+v46Kpi('快照体积',(latest.bytes||0)+' B')+v46Kpi('最近变更',fmtTime(latest.created_at))+'</div>';
-  panel.innerHTML=toolbar+v46Section('配置版本',v46Table(['ID','版本','变更人','说明','JSON 字节','时间','操作'],items,function(x){return '<tr><td class="mono">#'+x.id+'</td><td class="mono">v'+x.version+'</td><td>'+esc(x.changed_by||'--')+'</td><td>'+esc(x.note||'--')+'</td><td class="mono">'+(x.bytes||0)+'</td><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td><div class="row-actions"><button class="btn mini" onclick="v46DiffVersion('+x.id+')">对比</button><button class="btn mini warn" onclick="v46RollbackConfig('+x.id+')">回滚</button></div></td></tr>'}),'最多展示最近 50 版');
- }catch(e){v46Error(panel,e)}
+  box.innerHTML=toolbar+v46Section('配置版本',v46Table(['ID','版本','变更人','说明','JSON 字节','时间','操作'],items,function(x){return '<tr><td class="mono">#'+x.id+'</td><td class="mono">v'+x.version+'</td><td>'+esc(x.changed_by||'--')+'</td><td>'+esc(x.note||'--')+'</td><td class="mono">'+(x.bytes||0)+'</td><td class="mono">'+esc(fmtTime(x.created_at))+'</td><td><div class="row-actions"><button class="btn mini" onclick="v46DiffVersion('+x.id+')">对比</button><button class="btn mini warn" onclick="v46RollbackConfig('+x.id+')">回滚</button></div></td></tr>'}),'最多展示最近 50 版');
+ }catch(e){box.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
+function sysShowDiag(){sysInfoOpen('数据库体检','只读检查，不会修改数据库');var body=$('sysInfoBody');if(body)v46SystemDiagnostics(body)}
 async function v46DiffVersion(id){
  try{var v=await api('/api/admin/v46/config-version?id='+id);var cur=await api('/api/admin/config');var old={};try{old=JSON.parse(v.config_json||'{}')}catch(e){throw new Error('版本快照解析失败')}
   var rows=sysCfgDiff(cur,old);sysShowDiff('配置版本 #'+id+' 差异','当前配置 → 历史 v'+v.version+'（'+(v.note||'无说明')+'）',rows,id,'当前值','历史值');
  }catch(e){toast(e.message,true)}
 }
 async function v46DownloadCurrentConfig(){try{var c=await api('/api/admin/config');sysDownloadJSON('aiguling-config-'+new Date().toISOString().slice(0,10)+'.json',c)}catch(e){toast(e.message,true)}}
-async function sysConfirmRollback(){var id=sysCfgState.rollbackId;if(!id)return;if(!confirm('确认回滚到版本 #'+id+'？当前配置会先自动留档。'))return;var b=$('sysDiffRollback');b.disabled=true;try{await api('/api/admin/v46/config-rollback',{method:'POST',body:{id:id}});toast('配置已回滚');sysDiffClose();v46Tab('system','versions',document.querySelector('#v46tabs-system .v46-tab[data-tab=versions]'));await sysLoadOverview()}catch(e){toast(e.message,true)}finally{b.disabled=false}}
-async function v46RollbackConfig(id){if(!confirm('确认回滚到版本 #'+id+'？当前配置会先自动留档。'))return;try{await api('/api/admin/v46/config-rollback',{method:'POST',body:{id:id}});toast('配置已回滚');v46Tab('system','versions',document.querySelector('#v46tabs-system .v46-tab[data-tab=versions]'));await sysLoadOverview()}catch(e){toast(e.message,true)}}
+async function sysConfirmRollback(){var id=sysCfgState.rollbackId;if(!id)return;if(!confirm('确认回滚到版本 #'+id+'？当前配置会先自动留档。'))return;var b=$('sysDiffRollback');b.disabled=true;try{await api('/api/admin/v46/config-rollback',{method:'POST',body:{id:id}});toast('配置已回滚');sysDiffClose();await sysCfgLoad();if($('sysInfoModal')&&$('sysInfoModal').classList.contains('on'))sysCfgOpenVersions();await sysLoadOverview()}catch(e){toast(e.message,true)}finally{b.disabled=false}}
+async function v46RollbackConfig(id){if(!confirm('确认回滚到版本 #'+id+'？当前配置会先自动留档。'))return;try{await api('/api/admin/v46/config-rollback',{method:'POST',body:{id:id}});toast('配置已回滚');await sysCfgLoad();if($('sysInfoModal')&&$('sysInfoModal').classList.contains('on'))sysCfgOpenVersions();await sysLoadOverview()}catch(e){toast(e.message,true)}}
 async function v46SystemDiagnostics(panel){
  panel.innerHTML='<div class="v46-toolbar"><button class="btn primary" onclick="sysDiagRun()">重新体检</button><button class="btn" onclick="sysDiagExport()">导出诊断 JSON</button><span class="hint" id="sysDiagNote">只读检查，不会修改数据库</span></div><div class="v46-kpis" id="sysDiagKpis"></div><div id="sysDiagBody"><div class="v46-empty">正在体检…</div></div>';
  await sysDiagRun();
@@ -2271,7 +2240,7 @@ async function sysDiagRun(){
 function sysDiagExport(){if(!state.sysDiag){toast('请先执行体检',true);return}sysDownloadJSON('aiguling-diagnostics-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json',state.sysDiag)}
 async function v46SystemSecurity(panel){
  panel.innerHTML='<div class="v46-empty">正在加载安全信息…</div>';
- try{var c=await api('/api/admin/config');var d=await api('/api/admin/v46/logins?page=1&page_size=10');var ttl=(c.auth&&c.auth.token_ttl_hours)||'--';var accounts=(c.auth&&c.auth.accounts)||[];
+ try{var c=await api('/api/admin/config');var ttl=(c.auth&&c.auth.token_ttl_hours)||'--';var accounts=(c.auth&&c.auth.accounts)||[];
   var configured=function(v){return v==='******'||(v&&v!=='')?'<span class="v46-badge ok">已配置</span>':'<span class="v46-badge danger">未配置</span>'};
   var safe='<div class="grid two"><div class="card"><h3><span class="dot"></span>安全基线</h3><div class="status-list">'+sysRows([
    ['管理入口','/admin（独立页面）'],['玩家入口','/（玩家端）'],['管理令牌','独立 HMAC 签名 · 仅管理 API 可用'],
@@ -2285,12 +2254,19 @@ async function v46SystemSecurity(panel){
    ['飞书 Webhook',c.notify&&c.notify.feishu&&c.notify.feishu.webhook_url?'已配置':'未配置'],
    ['通知总开关',c.notify&&c.notify.enabled?'开启':'关闭']
   ])+'</div></div></div>';
-  var rows=d.items||[];
   safe+=v46Section('管理会话','<p class="hint" style="margin:0 0 9px">强制所有管理员账号的旧令牌失效，并为当前会话重新签发令牌；其他浏览器/设备上的管理端会立即退出。</p><button class="btn danger" onclick="sysAdminLogoutAll()">强制所有管理会话重新登录</button>');
-  safe+='<p class="hint" style="margin-top:2px">完整登录检索请到「用户管理 → 登录安全」。敏感项只显示配置状态，不回显明文。</p>';
-  safe+=v46Section('最近登录事件',v46Table(['时间','用户','结果','IP','原因','UA'],rows,function(l){return '<tr><td class="mono">'+esc(fmtTime(l.created_at))+'</td><td>'+esc(l.username||('#'+(l.user_id||0)))+'</td><td>'+v46Badge(l.success?'成功':'失败',l.success?'ok':'danger')+'</td><td class="mono">'+esc(l.ip||'--')+'</td><td>'+esc(l.reason||'--')+'</td><td>'+esc(v46Clip(l.user_agent||'--',70))+'</td></tr>'}),'共 '+(d.total||0)+' 条 · 24h 失败 '+(d.failed_24h||0));
+  safe+='<p class="hint" style="margin-top:2px">登录事件支持按用户、IP、原因检索与分页；敏感项只显示配置状态，不回显明文。</p>';
+  safe+=v46Section('登录事件','<div class="v46-toolbar"><input class="input search" id="v46LoginQ" placeholder="用户名 / IP / 原因"><select class="input" id="v46LoginStatus"><option value="">全部结果</option><option value="success">成功</option><option value="failed">失败</option></select><button class="btn primary" onclick="v46LoadSecurityLogins(1)">检索</button></div><div id="v46SecurityLoginBox"><div class="v46-empty">加载中…</div></div>','');
   panel.innerHTML=safe;
+  v46LoadSecurityLogins(1);
  }catch(e){v46Error(panel,e)}
+}
+async function v46LoadSecurityLogins(page){
+ var q=($('v46LoginQ')||{}).value||'',st=($('v46LoginStatus')||{}).value||'';
+ try{var d=await api('/api/admin/v46/logins?page='+page+'&page_size=20&q='+encodeURIComponent(q)+'&status='+encodeURIComponent(st));var pages=Math.max(1,Math.ceil((d.total||0)/20));
+  var box=$('v46SecurityLoginBox');if(!box)return;
+  box.innerHTML='<div class="v46-kpis">'+v46Kpi('登录事件',d.total)+v46Kpi('24h 失败',d.failed_24h,d.failed_24h?'danger':'ok')+'</div>'+v46Table(['时间','用户','结果','IP','原因','UA'],d.items||[],function(l){return '<tr><td class="mono">'+esc(fmtTime(l.created_at))+'</td><td>'+esc(l.username||('#'+(l.user_id||0)))+'</td><td>'+v46Badge(l.success?'成功':'失败',l.success?'ok':'danger')+'</td><td class="mono">'+esc(l.ip||'--')+'</td><td>'+esc(l.reason||'--')+'</td><td>'+esc(v46Clip(l.user_agent||'--',70))+'</td></tr>'})+'<div class="v46-toolbar" style="justify-content:flex-end;margin-top:8px"><span class="hint">共 '+(d.total||0)+' 条 · 第 '+page+' / '+pages+' 页</span><button class="btn mini" '+(page<=1?'disabled':'')+' onclick="v46LoadSecurityLogins('+(page-1)+')">上一页</button><button class="btn mini" '+(page>=pages?'disabled':'')+' onclick="v46LoadSecurityLogins('+(page+1)+')">下一页</button></div>';
+ }catch(e){var box=$('v46SecurityLoginBox');if(box)box.innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
 }
 async function sysAdminLogoutAll(){if(!confirm('强制所有管理端会话失效？当前会话会重新签发并保留。'))return;if(!confirm('再次确认：其他浏览器/设备上的管理端将立即退出。'))return;try{var r=await api('/api/admin/v46/admin-logout-all',{method:'POST'});toast('已续签当前会话，并强制 '+r.admins+' 个管理员重新登录')}catch(e){toast(e.message,true)}}
 function v46Export(type){var p=new URLSearchParams({type:type});var add=function(id,key){var el=$(id);if(el&&el.value)p.set(key||id,el.value)};if(type==='users'){add('v46UserQ','q');add('v46UserStatus','status');add('v46UserMode','mode')}else if(type==='audit'){add('v46AuditQ','q');add('v46AuditSev','severity');add('v46AuditFrom','from');add('v46AuditTo','to')}else if(type==='logs'){add('v46LogQ','q');add('v46LogLevel','level');add('v46LogStatus','status')}else if(type==='trades'){add('v46TradeQ','q')}window.open('/api/admin/v46/export?'+p.toString(),'_blank')}
@@ -2299,12 +2275,9 @@ async function v46RunSync(){if(!confirm('触发全量行情/日历/公司行为�
 function srcHealthCls(h){return h==='ok'?'ok':(h==='degraded'?'warn':(h==='error'?'bad':''))}
 function srcHealthBadge(h,testable){if(testable===false)return '<span class="src-pill">不适用</span>';var c=srcHealthCls(h);return '<span class="src-pill '+(c==='ok'?'ok':(c==='warn'?'warn':(c==='bad'?'danger':'')))+'">'+esc(healthText(h))+'</span>'}
 function healthText(h){return h==='ok'?'正常':(h==='degraded'?'降级':(h==='error'?'异常':'待探测'))}
-function srcName(n){var m={tencent:'腾讯行情',sina:'新浪行情',sohu:'搜狐行情',eastmoney:'东方财富行情'};return m[n]||n||'--'}
-function srcReload(){var b=$('v46tabs-sources')?$('v46tabs-sources').querySelector('.v46-tab.on'):null;if(b)v46Tab('sources',b.getAttribute('data-tab'),b);else srcLoadOverview()}
+function srcReload(){var b=$('v46tabs-market')?$('v46tabs-market').querySelector('.v46-tab.on'):null;if(b)v46Tab('market',b.getAttribute('data-tab'),b);else refreshCurrent()}
 async function srcAction(body){try{await api('/api/admin/sources/action',{method:'POST',body:body});toast('来源配置已更新');srcReload()}catch(e){toast(e.message,true)}}
 function srcTogglePublish(id,p){srcAction({action:p?'publish':'unpublish',id:id})}
-function srcEditPriority(id,cur){var v=prompt('优先级（数字越小越优先）',String(cur==null?100:cur));if(v===null)return;var n=parseInt(v,10);if(isNaN(n)||n<0){toast('优先级必须是非负整数',true);return}srcAction({action:'priority',id:id,priority:n})}
-function srcEditQuota(id,cur){var v=prompt('每日配额（0 表示不限）',String(cur==null?0:cur));if(v===null)return;var n=parseInt(v,10);if(isNaN(n)||n<0){toast('配额必须是非负整数',true);return}var note=prompt('配额说明（可留空）','')||'';srcAction({action:'quota',id:id,quota:n,note:note})}
 var srcManageState={items:[],health:null,q:'',cat:'all',editing:''};
 var SRC_CATS={market:'行情与基础数据',news:'财经资讯',search:'财经检索',llm:'AI 模型',notify:'通知'};
 var SRC_DATA_CATS={market:1,news:1,search:1};
@@ -2321,21 +2294,21 @@ async function srcManagePanel(panel){
 }
 function srcManageRender(panel){
  var h=srcManageState.health||{};var st=h.settings||{};var auto=!!st.auto;
- var toolbar='<div class="src-toolbar"><input class="input" id="srcManageQ" placeholder="搜索名称 / ID / Provider" oninput="srcManageFilter(this.value)"><select class="input" id="srcManageCat" onchange="srcManageCat(this.value)"><option value="all">全部财经分类</option><option value="market">行情与基础数据</option><option value="news">财经资讯</option><option value="search">财经检索</option></select><button class="btn primary" onclick="srcFormOpen(null)">新增来源</button><button class="btn" onclick="srcManageRefresh()">刷新</button><button class="btn" id="srcCheckAllBtn" onclick="srcCheckAll()">全量探活</button><span class="hint">仅财经数据来源可在此登记；AI 模型与通知渠道在「AI 与通知」页维护，不计入来源目录。</span></div>';
+ var toolbar='<div class="src-toolbar"><input class="input" id="srcManageQ" placeholder="搜索名称 / ID / Provider" oninput="srcManageFilter(this.value)"><select class="input" id="srcManageCat" onchange="srcManageCat(this.value)"><option value="all">全部资讯/检索分类</option><option value="news">财经资讯</option><option value="search">财经检索</option></select><button class="btn primary" onclick="srcFormOpen(null)">新增来源</button><button class="btn" onclick="srcManageRefresh()">刷新</button><button class="btn" id="srcCheckAllBtn" onclick="srcCheckAll()">全量探活</button><span class="hint">仅资讯/检索来源在此维护；行情源由平台统一调度，只读展示在「数据质量与来源」。</span></div>';
  var ctl='<div class="src-health-ctl"><label class="src-check"><input class="ui-check" type="checkbox" id="srcHAuto" '+(auto?'checked':'')+'> 自动健康检查</label><label>检查间隔（秒）<input class="input" id="srcHInterval" type="number" min="60" max="86400" value="'+(st.interval_sec||300)+'"></label><button class="btn" onclick="srcHealthSave()">保存自动检查</button><span class="hint" id="srcHealthMeta">上次自动检查：'+esc(st.last_run||'--')+' · 可探测 '+fmt(h.checkable||0,0)+' 个来源 · 通用探活仅验证端点可达</span></div>';
  var table='<div class="table-wrap"><table class="v46table"><thead><tr><th>来源</th><th>分类</th><th>端点</th><th>健康</th><th>优先级</th><th>发布</th><th>用户可选</th><th>操作</th></tr></thead><tbody id="srcManageRows"></tbody></table></div>';
  var stream='<div id="srcHealthStream"></div>';
- panel.innerHTML=v46Section('财经数据来源注册表',toolbar+ctl+table,'仅行情、财经资讯、财经检索；新增 / 编辑 / 删除 / 测试 / 自动检查')+v46Section('健康检查流水',stream,'最近 20 次手动与自动探活');
+ panel.innerHTML=v46Section('资讯来源与健康',toolbar+ctl+table,'发布、启用与用户可选对用户端生效；行情源只读展示在数据质量页')+v46Section('健康检查流水',stream,'最近 20 次手动与自动探活');
  srcManageRenderRows();
  srcRenderHealthStream();
 }
 function srcManageFilter(v){srcManageState.q=(v||'').toLowerCase();srcManageRenderRows()}
 function srcManageCat(v){srcManageState.cat=v||'all';srcManageRenderRows()}
-function srcManageRefresh(){var p=$('v46panel-sources');if(p)srcManagePanel(p)}
+function srcManageRefresh(){var p=$('v46panel-market');if(p)srcManagePanel(p)}
 function srcManageFiltered(){
  var q=srcManageState.q,cat=srcManageState.cat;
  return (srcManageState.items||[]).filter(function(s){
-  if(!srcIsDataCat(s.category))return false;
+  if(s.category!=='news'&&s.category!=='search')return false;
   if(cat!=='all'&&s.category!==cat)return false;
   if(!q)return true;
   return (String(s.name||'')+' '+String(s.id||'')+' '+String(s.provider||'')).toLowerCase().indexOf(q)>=0;
@@ -2345,10 +2318,14 @@ function srcManageRenderRows(){
  var tb=$('srcManageRows');if(!tb)return;var rows=srcManageFiltered();
  if(!rows.length){tb.innerHTML='<tr><td colspan="8" class="v46-empty">没有匹配的来源</td></tr>';return}
  tb.innerHTML=rows.map(function(s){
-  var publish=s.publishable?'<button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button>':'<span class="src-pill">待接入</span>';
-  var ops=publish+'<button class="btn mini" onclick="srcFormOpenById(\''+esc(s.id)+'\')">编辑</button>';
-  if(s.testable)ops+='<button class="btn mini" onclick="srcTest(\''+esc(s.id)+'\',this)">测试</button>';
-  if(!s.builtin)ops+='<button class="btn mini danger" onclick="srcDelete(\''+esc(s.id)+'\')">删除</button>';
+  var ops='';
+  if(s.category==='search'){ops='<span class="src-pill">平台统一</span>';if(s.testable)ops+='<button class="btn mini" onclick="srcTest(\''+esc(s.id)+'\',this)">测试</button>';}
+  else{
+   var publish=s.publishable?'<button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button>':'<span class="src-pill">待接入</span>';
+   ops=publish+'<button class="btn mini" onclick="srcFormOpenById(\''+esc(s.id)+'\')">编辑</button>';
+   if(s.testable)ops+='<button class="btn mini" onclick="srcTest(\''+esc(s.id)+'\',this)">测试</button>';
+   if(!s.builtin)ops+='<button class="btn mini danger" onclick="srcDelete(\''+esc(s.id)+'\')">删除</button>';
+  }
   return '<tr><td><b>'+esc(s.name)+'</b><div class="code">'+esc(s.id)+(s.builtin?'':' · 自定义')+'</div></td><td>'+srcCatName(s.category)+'</td><td class="src-mono">'+(s.endpoint?'<div class="ellipsis" title="'+esc(s.endpoint)+'">'+esc(s.endpoint)+'</div>':'--')+(s.probe_path?'<div class="ellipsis" title="'+esc(s.probe_path)+'">'+esc(s.probe_path)+'</div>':'')+'</td><td>'+srcHealthBadge(s.health,s.testable)+'<div class="src-mono">'+esc(s.last_checked_at||'--')+'</div></td><td class="mono">'+esc(s.priority)+'</td><td>'+(s.published?'<span class="src-pill ok">已发布</span>':'<span class="src-pill danger">已下架</span>')+'</td><td>'+(s.user_selectable?'<span class="src-pill ok">可选</span>':'<span class="src-pill">锁定</span>')+'</td><td><div class="src-row-actions">'+ops+'</div></td></tr>';
  }).join('');
 }
@@ -2369,8 +2346,8 @@ function srcFormCategoryScope(showService){
 function srcFormOpen(s){
  srcManageState.editing=s?s.id:'';
  var service=!!s&&srcIsServiceCat(s.category);
- $('srcFormTitle').innerText=s?('编辑来源 · '+s.name):'登记财经数据来源';
- $('srcFormSub').innerText=s?(service?'服务通道仅可调整运营字段；AI 模型与通知不属于财经数据来源。':'内置来源的 ID、分类、Provider、端点与探活路径不可改；运营字段可改。'):'仅登记股市、金融、财经及影响这些数据变化的数据来源；AI 模型与通知属于服务通道，请在「AI 与通知」页维护。';
+  $('srcFormTitle').innerText=s?('编辑资讯来源 · '+s.name):'登记资讯来源';
+  $('srcFormSub').innerText=s?'内置来源的 ID、分类、Provider、端点与探活路径不可改；资讯/检索来源可维护启用、发布与用户可选。':'仅登记资讯/财经检索来源；自定义来源接入适配器后才能发布给用户。';
  srcFormCategoryScope(service);
  $('srcFId').value=s?s.id:'';$('srcFId').disabled=!!s;
  $('srcFCategory').value=s?s.category:'news';$('srcFCategory').disabled=!!s;
@@ -2378,9 +2355,7 @@ function srcFormOpen(s){
  $('srcFEndpoint').value=s?(s.endpoint||''):'';$('srcFEndpoint').disabled=!!(s&&s.builtin);
  $('srcFProbePath').value=s?(s.probe_path||''):'';$('srcFProbePath').disabled=!!(s&&s.builtin);
  $('srcFStatus').value=s?(s.status||'active'):'active';
- $('srcFPriority').value=s?s.priority:100;$('srcFWeight').value=s?s.weight:1;
- $('srcFQuota').value=s?(s.quota_daily||0):0;$('srcFQuotaNote').value=s?(s.quota_note||''):'';
- $('srcFAccessTier').value=s?(s.access_tier||'free'):'free';$('srcFUnitCost').value=s?(s.unit_cost||0):0;$('srcFBillingNote').value=s?(s.billing_note||''):'';
+  $('srcFPriority').value=s?s.priority:100;
  $('srcFPublished').checked=!!(s&&s.published);$('srcFPublished').disabled=!(s&&s.publishable);
  $('srcFSelectable').checked=!!(s&&s.user_selectable);$('srcFSelectable').disabled=!s||!(s.category==='news'||s.category==='search')||!s.publishable;
  $('srcFormMsg').innerText='';$('srcFSave').disabled=false;srcFormTip('');
@@ -2393,7 +2368,7 @@ async function srcFormSave(){
  if(!id){srcFormTip('来源 ID 必填',true);return}
  var category=$('srcFCategory').value;
  if(create&&!srcIsDataCat(category)){srcFormTip('数据来源仅允许行情/财经资讯/财经检索分类',true);return}
- var body={id:id,category:category,name:$('srcFName').value.trim(),provider:$('srcFProvider').value.trim(),endpoint:$('srcFEndpoint').value.trim(),probe_path:$('srcFProbePath').value.trim(),status:$('srcFStatus').value,priority:parseInt($('srcFPriority').value,10)||0,weight:parseFloat($('srcFWeight').value)||1,quota_daily:parseInt($('srcFQuota').value,10)||0,quota_note:$('srcFQuotaNote').value.trim(),access_tier:$('srcFAccessTier').value,unit_cost:parseFloat($('srcFUnitCost').value)||0,billing_note:$('srcFBillingNote').value.trim(),published:$('srcFPublished').checked,user_selectable:$('srcFSelectable').checked};
+  var body={id:id,category:category,name:$('srcFName').value.trim(),provider:$('srcFProvider').value.trim(),endpoint:$('srcFEndpoint').value.trim(),probe_path:$('srcFProbePath').value.trim(),status:$('srcFStatus').value,priority:parseInt($('srcFPriority').value,10)||0,published:$('srcFPublished').checked,user_selectable:$('srcFSelectable').checked};
  var btn=$('srcFSave');btn.disabled=true;srcFormTip('保存中…',false);
  try{await api('/api/admin/sources/'+(create?'create':'update'),{method:'POST',body:body});toast(create?'来源已登记':'来源已更新');srcFormClose();srcReload()}
  catch(e){srcFormTip(e.message,true);btn.disabled=false}
@@ -2419,71 +2394,11 @@ async function srcHealthSave(){
  if(isNaN(interval)||interval<60||interval>86400){toast('检查间隔需在 60-86400 秒之间',true);return}
  try{await api('/api/admin/sources/health-settings',{method:'POST',body:{enabled:$('srcHAuto').checked,interval_sec:interval}});toast('自动健康检查设置已保存');srcManageRefresh()}catch(e){toast(e.message,true)}
 }
-async function srcLoadOverview(){
- try{var d=await api('/api/admin/sources/overview');var c=d.counts||{};var cats=c.categories||[];var sel=0;cats.forEach(function(x){sel+=Number(x.selectable)||0});
-  if($('srcKTotal'))$('srcKTotal').innerText=c.total==null?'--':c.total;
-  if($('srcKPublished'))$('srcKPublished').innerText=c.published==null?'--':c.published;
-  if($('srcKSelectable'))$('srcKSelectable').innerText=sel;
-  if($('srcKUnhealthy'))$('srcKUnhealthy').innerText=d.unhealthy==null?'--':d.unhealthy;
-  var usage=d.usage_today||[];var calls=usage.reduce(function(n,x){return n+(Number(x.calls)||0)},0);if($('srcKCalls'))$('srcKCalls').innerText=fmt(calls,0);
-  var market=d.market||{};var marketHTML='';if(market.source){var mbad=market.health!=='ok';marketHTML='<div class="src-health-row '+(mbad?'warn':'ok')+'"><span class="dot"></span><b>全市场快照 · '+esc(srcName(market.source))+' · '+fmt(market.universe||0,0)+' 只 · '+fmt(market.completeness||0,1)+'%</b><span class="lat">'+esc(market.as_of||'--')+'</span><span class="st">'+esc(mbad?'降级 / 备用源':'正常')+'</span></div>'}
-  var health=d.gateway||[];if($('srcHealthList'))$('srcHealthList').innerHTML=marketHTML+(health.length?health.map(function(s){var bad=s.failures>0||s.cooldown_until||s.chart_failures>0;var cls=bad?'warn':(s.last_ok?'ok':'');return '<div class="src-health-row '+cls+'"><span class="dot"></span><b>'+esc(srcName(s.name))+'</b><span class="lat">'+(s.ewma_ms||0)+'ms</span><span class="st">'+esc(bad?(s.last_error?'有失败':'冷却中'):(s.last_ok?'正常':'待探测'))+'</span></div>'}).join(''):'');if(!marketHTML&&!health.length&&$('srcHealthList'))$('srcHealthList').innerHTML='<div class="src-empty">暂无行情源状态</div>';
-  if($('srcUsageBars'))$('srcUsageBars').innerHTML=usage.length?usage.slice(0,8).map(function(x){var n=Number(x.calls)||0,total=calls||1,p=Math.max(2,Math.round(n/total*100));return '<div class="bar-row"><span>'+esc(x.name||x.source_id)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+p+'%"></div></div><span class="bar-num">'+fmt(n,0)+'</span></div>'}).join(''):'<div class="src-empty">今天暂无来源调用记录</div>';
-  if($('srcUsageNote'))$('srcUsageNote').innerText='今日合计 '+fmt(calls,0)+' 次 · 行情源为平台统一调用 · 服务通道 '+fmt((d.service_counts||{}).total||0,0)+' 个（AI/通知，不计入数据来源）'+(d.last_quote&&d.last_quote.source?(' · 最近行情 '+srcName(String(d.last_quote.source).split(',')[0])):'');
-  var runs=d.recent_runs||[];if($('srcRecentRuns'))$('srcRecentRuns').innerHTML=runs.length?v46Table(['ID','类型','状态','进度','消息','开始','结束'],runs,function(x){return '<tr><td class="mono">#'+x.id+'</td><td>'+esc(x.type)+'</td><td>'+v46StatusBadge(x.status)+'</td><td class="mono">'+(x.progress||0)+'/'+(x.total||0)+'</td><td>'+esc(v46Clip(x.message||'--',80))+'</td><td class="mono">'+esc(fmtTime(x.started_at))+'</td><td class="mono">'+esc(fmtTime(x.finished_at))+'</td></tr>'}):'<div class="src-empty">暂无同步任务</div>';
- }catch(e){if($('srcHealthList'))$('srcHealthList').innerHTML='<div class="v46-empty" style="color:#ff9ba5">'+esc(e.message)+'</div>'}
-}
-async function srcQuotesPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载行情链路…</div>';
- try{var d=await api('/api/admin/sources/quotes');var rows=d.sources||[];var q=d.quality||{};var qs=q.items||[];
-  var html='<div class="src-kpis"><div><span>行情源</span><b>'+rows.length+'</b></div><div><span>日线覆盖</span><b>'+fmt(q.total_bars||0,0)+'</b></div><div><span>最新日线</span><b style="font-size:14px">'+esc(q.latest_date||'--')+'</b></div><div><span>缺失股票</span><b class="'+(q.missing_codes?'warn':'ok')+'">'+fmt(q.missing_codes||0,0)+'</b></div></div>';
-  html+=v46Section('平台行情源（用户不可切换）',v46Table(['来源','Provider','健康','延迟','优先级','发布','操作'],rows,function(s){return '<tr><td><b>'+esc(s.name)+'</b><div class="code">'+esc(s.id)+'</div></td><td class="mono">'+esc(s.provider)+'</td><td>'+srcHealthBadge(s.health)+'</td><td class="mono">'+(s.latency_ms||0)+'ms</td><td class="mono">'+esc(s.priority)+'</td><td>'+(s.published?'<span class="src-pill ok">已发布</span>':'<span class="src-pill danger">已下架</span>')+'</td><td><div class="src-row-actions"><button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button><button class="btn mini" onclick="srcEditPriority(\''+esc(s.id)+'\','+s.priority+')">优先级</button></div></td></tr>'}),'共 '+rows.length+' 个行情源 · EWMA 延迟由网关实时维护');
-  html+=v46Section('日线落库来源',qs.length?v46Table(['来源','K 线数','覆盖股票','最早','最新'],qs,function(x){return '<tr><td class="mono">'+esc(x.source||'未标记')+'</td><td class="mono">'+fmt(x.bars,0)+'</td><td class="mono">'+fmt(x.codes,0)+'</td><td class="mono">'+esc(x.first_date||'--')+'</td><td class="mono">'+esc(x.last_date||'--')+'</td></tr>'}):'<div class="src-empty">暂无日线数据</div>');
-  html+=v46Section('网关实时快照',v46Table(['来源','EWMA','失败','冷却至','最近成功','最近错误'],(d.gateway||[]),function(s){return '<tr><td>'+esc(srcName(s.name))+'</td><td class="mono">'+(s.ewma_ms||0)+'ms</td><td class="mono">'+(s.failures||0)+'</td><td class="mono">'+esc(s.cooldown_until||'--')+'</td><td class="mono">'+esc(s.last_ok||'--')+'</td><td>'+esc(v46Clip(s.last_error||'--',80))+'</td></tr>'}));
-  panel.innerHTML=html;
- }catch(e){v46Error(panel,e)}
-}
-async function srcEntitlementsPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载用户授权…</div>';
- try{var d=await api('/api/admin/sources/entitlements');var rows=d.items||[];
-  panel.innerHTML='<div class="src-kpis"><div><span>会员</span><b>'+fmt(d.total||0,0)+'</b></div><div><span>已选资讯来源用户</span><b>'+rows.filter(function(x){return Number(x.news_prefs)>0}).length+'</b></div><div><span>已选检索来源用户</span><b>'+rows.filter(function(x){return Number(x.search_prefs)>0}).length+'</b></div><div><span>今日来源调用</span><b>'+fmt(rows.reduce(function(n,x){return n+(Number(x.calls_today)||0)},0),0)+'</b></div></div>'+v46Section('用户授权与配额（首版只读）',rows.length?v46Table(['用户','状态','资讯选择','检索选择','今日调用'],rows,function(x){return '<tr><td><b>'+esc(x.nickname||x.username)+'</b><div class="code">@'+esc(x.username)+' · #'+x.user_id+'</div></td><td>'+v46Badge(x.status==='active'?'正常':'禁用',x.status==='active'?'ok':'danger')+'</td><td class="mono">'+(x.news_prefs||0)+' 项</td><td class="mono">'+(x.search_prefs||0)+' 项</td><td class="mono">'+fmt(x.calls_today||0,0)+'</td></tr>'}):'<div class="src-empty">暂无会员</div>',esc(d.quota_note||''));
- }catch(e){v46Error(panel,e)}
-}
-async function srcRunsPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载同步任务…</div>';
- try{var d=await api('/api/admin/sources/runs?limit=50');var rows=d.items||[];
-  var last=rows.filter(function(x){return x.type==='market_sync'&&(x.status==='success'||x.status==='failed')})[0];
-  panel.innerHTML='<div class="src-kpis"><div><span>任务总数</span><b>'+rows.length+'</b></div><div><span>最近同步状态</span><b style="font-size:14px">'+(last?esc(last.status):'--')+'</b></div><div><span>最近同步结果</span><b style="font-size:13px">'+(last?esc(v46Clip(last.result_json||last.message||'--',40)):'--')+'</b></div><div><span>数据动作</span><b style="font-size:13px">同步行情 / 日历 / 公司行为</b></div></div>'+v46Section('同步任务流水',rows.length?v46Table(['ID','类型','状态','进度','消息','创建人','开始','结束'],rows,function(x){return '<tr><td class="mono">#'+x.id+'</td><td>'+esc(x.type)+'</td><td>'+v46StatusBadge(x.status)+'</td><td class="mono">'+(x.progress||0)+'/'+(x.total||0)+'</td><td>'+esc(v46Clip(x.message||'--',100))+'</td><td>'+esc(x.created_by||'--')+'</td><td class="mono">'+esc(fmtTime(x.started_at))+'</td><td class="mono">'+esc(fmtTime(x.finished_at))+'</td></tr>'}):'<div class="src-empty">暂无任务</div>','市场同步任务复用既有 admin_jobs，不在本页重复触发');
- }catch(e){v46Error(panel,e)}
-}
-async function srcRegistryRows(cat){var d=await api('/api/admin/sources/registry?category='+encodeURIComponent(cat));return d.items||[]}
-function srcRegistryTable(rows,cat){return v46Table(['来源','Provider','健康','优先级','发布','用户可选','操作'],rows,function(s){return '<tr><td><b>'+esc(s.name)+'</b><div class="code">'+esc(s.id)+(s.builtin?'':' · 自定义')+'</div></td><td class="mono">'+esc(s.provider||'--')+'</td><td>'+srcHealthBadge(s.health,s.testable)+'</td><td class="mono">'+esc(s.priority)+'</td><td>'+(s.published?'<span class="src-pill ok">已发布</span>':'<span class="src-pill danger">已下架</span>')+'</td><td>'+(s.user_selectable?'<span class="src-pill ok">可选</span>':'<span class="src-pill">锁定</span>')+'</td><td><div class="src-row-actions">'+(s.publishable?'<button class="btn mini" onclick="srcTogglePublish(\''+esc(s.id)+'\','+(s.published?0:1)+')">'+(s.published?'下架':'发布')+'</button>':'<span class="src-pill">待接入</span>')+'<button class="btn mini" onclick="srcFormOpenById(\''+esc(s.id)+'\')">编辑</button>'+(s.testable?'<button class="btn mini" onclick="srcTest(\''+esc(s.id)+'\',this)">测试</button>':'')+'</div></td></tr>'})}
-async function srcNewsPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载财经资讯与检索来源…</div>';
- try{var n=await srcRegistryRows('news');var s=await srcRegistryRows('search');
-  panel.innerHTML=v46Section('财经资讯来源',srcRegistryTable(n,'news'),'用户可在已发布范围内选择优先/备用；内容限定股市、金融、财经及影响这些数据变化的信息')+v46Section('财经检索来源',srcRegistryTable(s,'search'),'商业 provider 首版仅注册，未接入调用；P1 配置密钥后开放选择，检索范围限定财经');
- }catch(e){v46Error(panel,e)}
-}
-async function srcAIPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载 AI 与通知服务通道…</div>';
- try{var l=await srcRegistryRows('llm');var n=await srcRegistryRows('notify');
-  panel.innerHTML='<div class="src-note"><span class="src-pill warn">服务通道</span><div><b>非数据来源</b><span>AI 模型与通知渠道不参与财经数据来源计数；数据来源目录仅保留行情、财经资讯与财经检索。</span></div></div>'+v46Section('AI 模型服务',srcRegistryTable(l,'llm'),'平台模型统一配置；用户个人模型在用户端「AI 模型」维护')+v46Section('通知服务',srcRegistryTable(n,'notify'),'首版渠道由平台统一管理，用户个人渠道在 v4.8.1 开放')+'<p class="hint">本页只展示服务注册与发布状态；模型密钥、SMTP 密码等敏感配置不在这里回显。</p>';
- }catch(e){v46Error(panel,e)}
-}
-async function srcQualityPanel(panel){
- panel.innerHTML='<div class="v46-empty">加载质量与配置…</div>';
- try{var d=await api('/api/admin/sources/quality');var q=d.quality||{};var rows=q.items||[];var cats=q.categories||[];
-  var body='<div class="src-kpis"><div><span>数据来源</span><b>'+fmt(q.source_count||0,0)+'</b></div><div><span>日线总数</span><b>'+fmt(q.total_bars||0,0)+'</b></div><div><span>最新日线</span><b style="font-size:14px">'+esc(q.latest_date||'--')+'</b></div><div><span>缺失股票</span><b class="'+(q.missing_codes?'warn':'ok')+'">'+fmt(q.missing_codes||0,0)+'</b></div></div>';
-  body+=v46Section('分类发布状态',v46Table(['分类','总数','已发布'],cats,function(x){return '<tr><td>'+esc(srcCatName(x.category))+'</td><td class="mono">'+fmt(x.total,0)+'</td><td class="mono">'+fmt(x.published,0)+'</td></tr>'}),'schema 9 · 仅财经数据来源；服务通道 '+fmt(q.service_count||0,0)+' 个（AI/通知，不计入）');
-  body+=v46Section('日线来源质量',rows.length?v46Table(['来源','K 线数','覆盖股票','最早','最新'],rows,function(x){return '<tr><td class="mono">'+esc(x.source||'未标记')+'</td><td class="mono">'+fmt(x.bars,0)+'</td><td class="mono">'+fmt(x.codes,0)+'</td><td class="mono">'+esc(x.first_date||'--')+'</td><td class="mono">'+esc(x.last_date||'--')+'</td></tr>'}):'<div class="src-empty">暂无日线数据</div>');
-  body+=v46Section('质量配置（只读预览）','<div class="src-note"><span class="src-pill warn">P1</span><div><b>质量规则与自动修复</b><span>多源一致性、交易日缺口、异常 OHLC、自动修复在 v4.8.1 开放；首版只暴露覆盖与缺失，不在本页改数据。</span></div></div>');
-  panel.innerHTML=body;
- }catch(e){v46Error(panel,e)}
-}
 async function eligTab(tab,btn){
  state.eligTab=tab||'policy';
  document.querySelectorAll('#eligTabs .v46-tab').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===state.eligTab)});
  if(btn){btn.classList.add('on')}
+ v46SetUrl('eligibility',state.eligTab);
  var panel=$('eligPanel'); if(!panel)return;
  if(state.eligTab==='policy')return eligPolicyPanel(panel);
  if(state.eligTab==='users')return eligUsersPanel(panel);

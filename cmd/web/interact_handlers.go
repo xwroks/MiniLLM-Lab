@@ -28,6 +28,15 @@ func (a *app) handleInteract(w http.ResponseWriter, r *http.Request) {
 
 // handleInteractAsk 交互问答：优先大模型，失败或未配置时用规则回答，绝不返回空。
 func (a *app) handleInteractAsk(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !interactAskLimiter.allow(a.uid, 5*time.Second) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": "提问过于频繁，请稍后再试", "code": 429})
+		return
+	}
 	var req struct {
 		Question string `json:"question"`
 		Code     string `json:"code"`

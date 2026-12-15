@@ -35,3 +35,18 @@ func TestAdminLoginLimiterLocksByAccount(t *testing.T) {
 		t.Fatal("reset should clear account lock")
 	}
 }
+
+func TestAdminLoginIPLimiterLocksAfterHigherThreshold(t *testing.T) {
+	l := newAdminLoginIPLimiter()
+	key := "ip:203.0.113.9"
+	for i := 0; i < adminLoginIPMaxFails-1; i++ {
+		l.fail(key)
+	}
+	if locked, _ := l.check(key); locked {
+		t.Fatal("ip locked before reaching max failures")
+	}
+	l.fail(key)
+	if locked, _ := l.check(key); !locked {
+		t.Fatal("ip should be locked after max failures")
+	}
+}

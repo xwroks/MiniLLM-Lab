@@ -328,16 +328,6 @@ type JournalEntry struct {
 }
 
 // RiskProfile 是一组可版本化的风险参数；切换版本即可整体回滚。
-type RiskProfile struct {
-	ID         int64     `json:"id"`
-	Version    string    `json:"version"`
-	Name       string    `json:"name"`
-	ParamsJSON string    `json:"params_json"`
-	Active     bool      `json:"active"`
-	Note       string    `json:"note"`
-	CreatedAt  time.Time `json:"created_at"`
-}
-
 // PreopenPlan 盘前分析计划：非交易时段每轮分析的完整决策快照。
 // 它既是下一轮分析的思考条件，也是开盘后 AI 自主执行的上一版计划。
 type PreopenPlan struct {

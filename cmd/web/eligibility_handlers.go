@@ -7,6 +7,14 @@ import (
 	"aiguling/pkg/model"
 )
 
+// ensureTradesLoaded 按需加载当前用户成交，供资格中心视图计算使用。
+func (a *app) ensureTradesLoaded() {
+	if a.store == nil {
+		return
+	}
+	a.loadTrades()
+}
+
 // handleMeEligibility 用户端资格中心：返回各板块状态、门槛、当前资产/经验与申请入口。
 func (a *app) handleMeEligibility(w http.ResponseWriter, r *http.Request) {
 	if v, ok := r.Context().Value(ctxKeyApp{}).(*app); ok && v != nil {
@@ -17,6 +25,7 @@ func (a *app) handleMeEligibility(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "资格服务未初始化", "code": "eligibility_unavailable"})
 		return
 	}
+	a.ensureTradesLoaded()
 	switch r.Method {
 	case http.MethodGet:
 		caps, cur, err := a.elig.Capabilities(a.uid, a.user, a.acct, a.trades)
@@ -53,6 +62,7 @@ func (a *app) handleMeEligibilityApply(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "method not allowed", "code": 405})
 		return
 	}
+	a.ensureTradesLoaded()
 	var req struct {
 		Capability string `json:"capability"`
 		Confirm    bool   `json:"confirm_risk"`
@@ -83,6 +93,7 @@ func (a *app) handleMeEligibilityQuiz(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "method not allowed", "code": 405})
 		return
 	}
+	a.ensureTradesLoaded()
 	p := a.elig.Policy()
 	if err := a.db.SetRiskQuiz(a.uid, p.Version); err != nil {
 		writeJSON(w, map[string]any{"error": "保存风险确认失败: " + err.Error(), "code": 500})

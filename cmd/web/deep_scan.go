@@ -5,11 +5,9 @@ import (
 	"encoding/json"
 	"log"
 	"math"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"sync"
 	"time"
 
@@ -155,51 +153,6 @@ func (a *app) deepScanLoop(ctx context.Context) {
 				log.Printf("[深析] 收盘批处理已触发")
 			}
 		}
-	}
-}
-
-func (a *app) handleAdminDeepScan(w http.ResponseWriter, r *http.Request) {
-	if a.deep == nil {
-		writeJSON(w, map[string]any{"error": "深析服务未初始化"})
-		return
-	}
-	switch r.Method {
-	case http.MethodPost:
-		limit := 0
-		max := 0
-		if v := r.URL.Query().Get("limit"); v != "" {
-			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 6000 {
-				limit = n
-			}
-		}
-		if v := r.URL.Query().Get("max"); v != "" {
-			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 6000 {
-				max = n
-			}
-		}
-		if !a.startDeepScan(limit, max) {
-			w.WriteHeader(http.StatusConflict)
-			writeJSON(w, map[string]any{"error": "深析任务已在运行"})
-			return
-		}
-		writeJSON(w, map[string]any{"ok": true, "message": "全市场深析已启动", "limit": limit, "max": max})
-	case http.MethodGet:
-		running, started, finished, errText, res := a.deep.snapshot()
-		out := map[string]any{
-			"running": running, "error": errText,
-			"universe": res.Universe, "eligible": res.Eligible, "analyzed": res.Analyzed,
-			"failed": res.Failed, "skipped": res.Skipped, "coverage_pct": res.CoveragePct,
-			"as_of": res.AsOf, "generated_at": res.GeneratedAt, "top": res.Items,
-		}
-		if !started.IsZero() {
-			out["started_at"] = started.Format(time.RFC3339)
-		}
-		if !finished.IsZero() {
-			out["finished_at"] = finished.Format(time.RFC3339)
-		}
-		writeJSON(w, out)
-	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
 }
 

@@ -40,6 +40,17 @@ func acquireHeavyPlanSlot(ctx context.Context) bool {
 
 func releaseHeavyPlanSlot() { <-heavyPlanSlots }
 
+// tryAcquireHeavyPlanSlot 非阻塞尝试占用重型分析槽位，供后台定时调度使用：
+// 槽位已满时跳过本轮，避免为每个用户都创建阻塞等待的 goroutine。
+func tryAcquireHeavyPlanSlot() bool {
+	select {
+	case heavyPlanSlots <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
 // logFailure 写入专用日志表，按错误类型分类
 func (a *app) logFailure(uid int64, source, msg string) {
 	if strings.TrimSpace(msg) == "" {
@@ -298,6 +309,10 @@ func (a *app) handleMeLLM(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	if !a.config().LLM.AllowUserOverride {
 		writeJSON(w, map[string]any{"error": "管理员未开放自接模型"})
 		return
@@ -395,23 +410,14 @@ func (a *app) handleMeMode(w http.ResponseWriter, r *http.Request) {
 
 // handleRank 投资达人榜
 func (a *app) handleRank(w http.ResponseWriter, r *http.Request) {
-	date := r.URL.Query().Get("date")
-	d, rows := a.arena.Board(date)
-	var mine *model.RankRow
-	if d != "" {
-		mine = a.db.LoadUserRank(d, a.uid)
-	}
-	history := a.db.UserRankHistory(a.uid, 30)
-	writeJSON(w, map[string]any{
-		"date": d, "rows": rows, "mine": mine, "history": history,
-		"settle_time": a.config().EffectiveRank().SettleTime, "top_n": a.config().EffectiveRank().TopN,
-		"min_equity": a.config().EffectiveRank().MinEquityForRank,
-	})
+	payload, _ := a.rankPayload(r.URL.Query().Get("date"))
+	writeJSON(w, payload)
 }
 
 // handleTrace AI 决策流水
 func (a *app) handleTrace(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, a.db.LoadAITraces(a.uid, 50))
+	payload, _ := a.tracePayload()
+	writeJSON(w, payload)
 }
 
 // handleLogs 专用运行日志：分类查询与统计
@@ -568,6 +574,9 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	}
 	var opResult any
 	auditDetail := fmt.Sprintf("%s 用户#%d", req.Action, req.UserID)
+	auditPartial := func(detail string) {
+		a.auditV46(r, req.UserID, "会员管理", "user", "warn", "partial", "", "", detail)
+	}
 	switch req.Action {
 	case "update":
 		if target.Role == "admin" {
@@ -599,6 +608,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		}
 		if usernameChanged {
 			if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+				auditPartial(fmt.Sprintf("用户资料已更新但令牌版本提升失败: %v", err))
 				writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
 				return
 			}
@@ -627,6 +637,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		if status == "disabled" {
 			a.stopUserAutomation(req.UserID, "账号被管理员禁用")
 			if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+				auditPartial(fmt.Sprintf("用户状态已更新为 disabled 但令牌版本提升失败: %v", err))
 				writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
 				return
 			}
@@ -647,6 +658,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+			auditPartial(fmt.Sprintf("用户角色已更新为 %s 但令牌版本提升失败: %v", req.Role, err))
 			writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
 			return
 		}
@@ -671,6 +683,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := a.db.BumpTokenVersion(req.UserID); err != nil {
+			auditPartial(fmt.Sprintf("用户业务数据已重置但令牌版本提升失败: %v", err))
 			writeJSON(w, map[string]any{"error": "提升令牌版本失败: " + err.Error()})
 			return
 		}
@@ -850,6 +863,36 @@ func (a *app) adviceLoop(ctx context.Context) {
 	}
 }
 
+type scheduleTarget struct {
+	UID  int64
+	Mode string
+}
+
+// activeScheduleTargets 返回状态为 active 的会员及其当前决策模式。
+// 模式缺失时按 advise 处理，与 LoadUserLLM 默认值及 loadAutoLoops 保持一致。
+// 后台调度按此列表按需 mgr.For(uid) 获取引擎，而不是依赖常驻的 RunningLoops。
+func (a *app) activeScheduleTargets(wantMode string) []scheduleTarget {
+	if a.db == nil {
+		return nil
+	}
+	members := a.db.ListMembers()
+	out := make([]scheduleTarget, 0, len(members))
+	for _, u := range members {
+		if u.Status != "active" {
+			continue
+		}
+		m := a.db.LoadUserLLM(u.ID).Mode
+		if m == "" {
+			m = mode.Advise
+		}
+		if wantMode != "" && m != wantMode {
+			continue
+		}
+		out = append(out, scheduleTarget{UID: u.ID, Mode: m})
+	}
+	return out
+}
+
 // adviceTick 为所有 advise 模式用户生成建议；盘中生成当日建议，盘前按 preopen_enabled 生成计划。
 func (a *app) adviceTick(ctx context.Context) {
 	cfg := a.config().Advice
@@ -864,31 +907,46 @@ func (a *app) adviceTick(ctx context.Context) {
 		iv = 30
 	}
 	now := time.Now()
-	for _, l := range a.mgr.RunningLoops() {
-		if l.Mode() != "advise" || !a.userActive(l.UID()) {
-			continue
-		}
-		uid := l.UID()
+	for _, target := range a.activeScheduleTargets(mode.Advise) {
+		uid := target.UID
 		a.metaMu.Lock()
-		if a.adviceBusy[uid] {
-			a.metaMu.Unlock()
+		busy := a.adviceBusy[uid]
+		last := a.lastAdvice[uid]
+		a.metaMu.Unlock()
+		if busy || (!last.IsZero() && now.Sub(last) < time.Duration(iv)*time.Minute) {
 			continue
 		}
-		last := a.lastAdvice[uid]
-		if !last.IsZero() && now.Sub(last) < time.Duration(iv)*time.Minute {
+		if !tryAcquireHeavyPlanSlot() {
+			break
+		}
+		l := a.mgr.For(uid)
+		if l == nil || l.Mode() != mode.Advise {
+			releaseHeavyPlanSlot()
+			continue
+		}
+		a.metaMu.Lock()
+		if a.adviceBusy[uid] || (!a.lastAdvice[uid].IsZero() && now.Sub(a.lastAdvice[uid]) < time.Duration(iv)*time.Minute) {
 			a.metaMu.Unlock()
+			releaseHeavyPlanSlot()
 			continue
 		}
 		a.lastAdvice[uid] = now
 		a.adviceBusy[uid] = true
 		a.metaMu.Unlock()
-		go a.generateAdviceFor(ctx, l)
+		go a.generateAdviceFor(ctx, l, true)
 	}
 }
 
 // generateAdviceFor 生成单个用户的一轮建议并落库；不执行任何成交。
-func (a *app) generateAdviceFor(ctx context.Context, l *loop.Loop) {
+func (a *app) generateAdviceFor(ctx context.Context, l *loop.Loop, slotHeld bool) {
+	if slotHeld {
+		defer releaseHeavyPlanSlot()
+	}
 	uid := l.UID()
+	if a.mgr != nil {
+		a.mgr.Pin(uid)
+		defer a.mgr.Unpin(uid)
+	}
 	defer func() {
 		a.metaMu.Lock()
 		delete(a.adviceBusy, uid)
@@ -897,10 +955,12 @@ func (a *app) generateAdviceFor(ctx context.Context, l *loop.Loop) {
 			log.Printf("[AI建议] 用户%d panic 已恢复: %v", uid, rec)
 		}
 	}()
-	if !acquireHeavyPlanSlot(ctx) {
-		return
+	if !slotHeld {
+		if !acquireHeavyPlanSlot(ctx) {
+			return
+		}
+		defer releaseHeavyPlanSlot()
 	}
-	defer releaseHeavyPlanSlot()
 	a.resolveEligibilityFor(l)
 	planMode := !a.tradingOpen()
 	prior := a.priorPlan(uid)
@@ -942,13 +1002,20 @@ func (a *app) fastExitTick(ctx context.Context) {
 	if !ae.Enabled {
 		return
 	}
-	for _, l := range a.mgr.RunningLoops() {
-		if l.Mode() != "auto" || !a.userActive(l.UID()) {
-			continue
-		}
-		uid := l.UID()
+	for _, target := range a.activeScheduleTargets(mode.Auto) {
+		uid := target.UID
 		rt, err := a.autopilot.Runtime(uid)
 		if err != nil || rt == nil || rt.Status != "armed" {
+			continue
+		}
+		a.metaMu.Lock()
+		if a.fastExit[uid] {
+			a.metaMu.Unlock()
+			continue
+		}
+		a.metaMu.Unlock()
+		l := a.mgr.For(uid)
+		if l == nil || l.Mode() != mode.Auto {
 			continue
 		}
 		a.metaMu.Lock()
@@ -959,6 +1026,10 @@ func (a *app) fastExitTick(ctx context.Context) {
 		a.fastExit[uid] = true
 		a.metaMu.Unlock()
 		go func(l *loop.Loop) {
+			if a.mgr != nil {
+				a.mgr.Pin(l.UID())
+				defer a.mgr.Unpin(l.UID())
+			}
 			defer func() {
 				a.metaMu.Lock()
 				delete(a.fastExit, l.UID())
@@ -1000,11 +1071,8 @@ func (a *app) autoTick(ctx context.Context) {
 		a.preopenTick(ctx, iv)
 		return
 	}
-	for _, l := range a.mgr.RunningLoops() {
-		if l.Mode() != "auto" || !a.userActive(l.UID()) {
-			continue
-		}
-		uid := l.UID()
+	for _, target := range a.activeScheduleTargets(mode.Auto) {
+		uid := target.UID
 		rt, err := a.autopilot.Runtime(uid)
 		if err != nil || rt == nil || rt.Status != "armed" {
 			continue
@@ -1019,48 +1087,71 @@ func (a *app) autoTick(ctx context.Context) {
 		if now.Sub(last) < time.Duration(iv)*time.Minute {
 			continue
 		}
+		if !tryAcquireHeavyPlanSlot() {
+			break
+		}
+		l := a.mgr.For(uid)
+		if l == nil || l.Mode() != mode.Auto {
+			releaseHeavyPlanSlot()
+			continue
+		}
 		a.metaMu.Lock()
 		a.lastAuto[uid] = now
 		a.metaMu.Unlock()
-		go a.autoExecuteUser(ctx, l, "schedule")
+		go a.autoExecuteUserWithSlot(ctx, l, "schedule", true)
 	}
 }
 
 // preopenTick 非交易时段的盘前分析调度：按 auto 模式用户的执行间隔运行。
 func (a *app) preopenTick(ctx context.Context, iv int) {
 	now := time.Now()
-	for _, l := range a.mgr.RunningLoops() {
-		if l.Mode() != "auto" || !a.userActive(l.UID()) {
-			continue
-		}
-		uid := l.UID()
+	for _, target := range a.activeScheduleTargets(mode.Auto) {
+		uid := target.UID
 		rt, err := a.autopilot.Runtime(uid)
 		if err != nil || rt == nil || rt.Status != "armed" {
 			continue
 		}
 		a.metaMu.Lock()
 		last := a.lastPreopen[uid]
-		a.metaMu.Unlock()
 		if !last.IsZero() && now.Sub(last) < time.Duration(iv)*time.Minute {
+			a.metaMu.Unlock()
+			continue
+		}
+		a.metaMu.Unlock()
+		if !tryAcquireHeavyPlanSlot() {
+			break
+		}
+		l := a.mgr.For(uid)
+		if l == nil || l.Mode() != mode.Auto {
+			releaseHeavyPlanSlot()
 			continue
 		}
 		a.metaMu.Lock()
 		a.lastPreopen[uid] = now
 		a.metaMu.Unlock()
-		go a.preopenAnalyzeUser(ctx, l)
+		go a.preopenAnalyzeUser(ctx, l, true)
 	}
 }
 
 // preopenAnalyzeUser 一轮盘前分析：读取上一版计划作为思考条件，生成并存储新计划。
-func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop) {
+func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld bool) {
+	if slotHeld {
+		defer releaseHeavyPlanSlot()
+	}
+	if a.mgr != nil {
+		a.mgr.Pin(l.UID())
+		defer a.mgr.Unpin(l.UID())
+	}
 	if l.Mode() != "auto" || a.tradingOpen() || !a.userActive(l.UID()) {
 		return
 	}
 	a.resolveEligibilityFor(l)
-	if !acquireHeavyPlanSlot(ctx) {
-		return
+	if !slotHeld {
+		if !acquireHeavyPlanSlot(ctx) {
+			return
+		}
+		defer releaseHeavyPlanSlot()
 	}
-	defer releaseHeavyPlanSlot()
 	plan, _ := a.db.User(l.UID()).LatestPendingPreopenPlan()
 	var prior []model.Decision
 	if plan != nil && time.Since(plan.CreatedAt) <= 96*time.Hour {
@@ -1167,8 +1258,7 @@ func (a *app) resolveEligibilityFor(l *loop.Loop) *eligibility.Scope {
 	uid := l.UID()
 	u, _ := a.db.GetUserByID(uid)
 	acct := l.AccountCopy()
-	trades, _ := a.db.User(uid).LoadTrades()
-	scope, err := a.elig.Resolve(uid, u, acct, trades)
+	scope, err := a.elig.Resolve(uid, u, acct, nil)
 	if err != nil {
 		log.Printf("[资格] 用户%d 后台解析失败: %v", uid, err)
 		scope = eligibility.DenyAll(uid, "deny_all")
@@ -1182,6 +1272,17 @@ func (a *app) resolveEligibilityFor(l *loop.Loop) *eligibility.Scope {
 
 // autoExecuteUser 单用户自动决策闭环：授权校验 → 运行锁 → 决策 → 授权过滤 → 统一执行 → 审计。
 func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string) {
+	a.autoExecuteUserWithSlot(ctx, l, trigger, false)
+}
+
+func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger string, slotHeld bool) {
+	if slotHeld {
+		defer releaseHeavyPlanSlot()
+	}
+	if a.mgr != nil {
+		a.mgr.Pin(l.UID())
+		defer a.mgr.Unpin(l.UID())
+	}
 	if trigger == "" {
 		trigger = "schedule"
 	}
@@ -1205,10 +1306,12 @@ func (a *app) autoExecuteUser(ctx context.Context, l *loop.Loop, trigger string)
 	if acct.Cash <= 0 && len(acct.Positions) == 0 {
 		return
 	}
-	if !acquireHeavyPlanSlot(ctx) {
-		return
+	if !slotHeld {
+		if !acquireHeavyPlanSlot(ctx) {
+			return
+		}
+		defer releaseHeavyPlanSlot()
 	}
-	defer releaseHeavyPlanSlot()
 	quotes, _ := a.mgr.Gateway().GetQuotes(a.effectivePool())
 	equity := autopilot.Equity(acct, quotes)
 	if a.shadow != nil {
@@ -1395,9 +1498,6 @@ func (a *app) ensureTradingOpen(w http.ResponseWriter) bool {
 }
 
 // handleAuthUsers 兼容旧接口：转交管理端会员管理
-func (a *app) handleAuthUsers(w http.ResponseWriter, r *http.Request) {
-	a.handleAdminUsers(w, r)
-}
 
 // ---------------- 管理员：结算与数据同步 ----------------
 
@@ -1479,34 +1579,17 @@ func (a *app) handleAdminSync(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "仅管理员可触发同步", http.StatusForbidden)
 		return
 	}
-	done, started := a.startSync()
+	_, started := a.startSync()
 	if !started {
 		a.recordAudit(a.username, "行情同步", "已有同步任务在运行")
 		writeJSON(w, map[string]any{"ok": true, "pending": true, "msg": "已有同步任务在运行"})
 		return
 	}
-	a.recordAudit(a.username, "行情同步", "管理端触发全量同步")
-	select {
-	case <-done:
-		codes, bars := a.db.CountDailyBars()
-		writeJSON(w, map[string]any{"ok": true, "codes": codes, "bars": bars, "actions": a.db.CountCorporateActions()})
-	case <-time.After(90 * time.Second):
-		writeJSON(w, map[string]any{"ok": true, "pending": true, "msg": "同步仍在后台进行"})
-	}
+	a.recordAudit(a.username, "行情同步", "管理端触发全量同步（后台任务）")
+	writeJSON(w, map[string]any{"ok": true, "pending": true, "msg": "同步已在后台开始，可在任务中心查看进度"})
 }
 
 // handleAdminStats 管理控制台概览
-func (a *app) handleAdminStats(w http.ResponseWriter, r *http.Request) {
-	u, err := a.db.GetUserByID(a.uid)
-	if err != nil || u == nil || u.Role != "admin" {
-		http.Error(w, "仅管理员", http.StatusForbidden)
-		return
-	}
-	writeJSON(w, map[string]any{
-		"ok": true, "users": a.db.CountMembers(), "actions": a.db.CountCorporateActions(),
-		"calendar": a.db.CountCalendar(), "date": time.Now().Format("2006-01-02"),
-	})
-}
 
 // syncMarketData 拉取候选池日线 + 交易日历 + 分红送配落库
 func (a *app) syncMarketData() {
@@ -1549,6 +1632,11 @@ func (a *app) dataSyncLoop(ctx context.Context) {
 func (a *app) handleRunAuto(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !autoRunLimiter.allow(a.uid, 30*time.Second) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSON(w, map[string]any{"error": "AI 自主执行过于频繁，请稍后再试", "code": 429})
 		return
 	}
 	if !a.ensureTradingOpen(w) {

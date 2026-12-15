@@ -78,19 +78,32 @@ type Service struct {
 	flowMu     sync.Mutex
 	stockFlows map[string]fundFlowCache
 	marketFlow fundFlowCache
+
+	// 新浪逐票四档汇总的兜底缓存；东财指数口径也不可用时使用。
+	sinaMarketMu sync.Mutex
+	sinaMarket   fundFlowCache
+	sinaFlowMap  map[string]*FundFlow
 }
 
 // fundFlowCache 是资金流的短时缓存；f 为 nil 且 err 为真表示最近一次抓取失败。
 type fundFlowCache struct {
-	at  time.Time
-	f   *FundFlow
-	err bool
+	at     time.Time
+	f      *FundFlow
+	err    bool
+	source string
 }
 
 const (
 	stockFlowTTL     = 60 * time.Second
 	stockFlowMissTTL = 30 * time.Second
 	marketFlowTTL    = 60 * time.Second
+)
+
+// 个股资金流来源标识，与 /api/moneyflow 的 source 字段保持一致。
+const (
+	FlowSourceSnapshot  = "snapshot"
+	FlowSourceStockFlow = "stock-flow"
+	FlowSourceSinaFlow  = "sina-flow"
 )
 
 func NewService(db *store.DB) *Service {
@@ -100,8 +113,8 @@ func NewService(db *store.DB) *Service {
 func NewServiceWithSource(db *store.DB, src Source) *Service {
 	return &Service{
 		src: src, db: db,
-		ranks:   map[string]rankCache{},
-		sectors: map[string]sectorCache{},
+		ranks:      map[string]rankCache{},
+		sectors:    map[string]sectorCache{},
 		members:    map[string]sectorMemberCache{},
 		stockFlows: map[string]fundFlowCache{},
 	}
@@ -163,7 +176,15 @@ func (s *Service) Start(ctx context.Context) {
 			return
 		case <-time.After(8 * time.Second):
 		}
-		_, _ = s.Snapshot(ctx)
+		warm := func() {
+			snap, err := s.Snapshot(ctx)
+			if err != nil || snap == nil || snap.FlowCoverage > 0 || snap.Source == SourceID {
+				return
+			}
+			// 东财不可用已回退新浪时，预热逐票四档汇总，避免首页首屏等待。
+			_, _ = s.SinaMarketFlow(ctx, snap.Stocks)
+		}
+		warm()
 		ticker := time.NewTicker(snapshotTTL)
 		defer ticker.Stop()
 		for {
@@ -171,7 +192,7 @@ func (s *Service) Start(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				_, _ = s.Snapshot(ctx)
+				warm()
 			}
 		}
 	}()
@@ -222,48 +243,83 @@ func (s *Service) CachedSnapshot() *Snapshot {
 // StockFlow 返回个股分档资金流：快照自带优先，缺失时按代码单独抓取并短时缓存。
 // amount 用于把净额换算成占成交额比；失败返回 nil，调用方按“无数据”展示。
 func (s *Service) StockFlow(ctx context.Context, code string, amount float64, cached *FundFlow) *FundFlow {
+	f, _ := s.StockFlowWithSource(ctx, code, amount, cached)
+	return f
+}
+
+// StockFlowWithSource 与 StockFlow 行为一致，并返回本次数据来源：
+// snapshot（调用方传入的快照逐票资金流）、stock-flow（主源单票接口）或
+// sina-flow（主源失败后由 BulkStockFlow 新浪逐票四档兜底）。
+// 成功与失败均沿用 stockFlows 的短时缓存；缓存命中时返回首次成功抓取的来源。
+func (s *Service) StockFlowWithSource(ctx context.Context, code string, amount float64, cached *FundFlow) (*FundFlow, string) {
 	if cached != nil {
-		return cached
+		return cached, FlowSourceSnapshot
 	}
-	src, ok := s.src.(interface {
-		StockFlow(context.Context, string) (*FundFlow, error)
-	})
-	if !ok {
-		return nil
-	}
+	codeKey := strings.ToLower(strings.TrimSpace(code))
 	now := time.Now()
 	s.flowMu.Lock()
-	if c, hit := s.stockFlows[code]; hit {
+	if c, hit := s.stockFlows[codeKey]; hit {
 		if c.f != nil && now.Sub(c.at) < stockFlowTTL {
+			source := c.source
+			if source == "" {
+				source = FlowSourceStockFlow
+			}
 			s.flowMu.Unlock()
-			return withFlowAmount(c.f, amount, "")
+			return withFlowAmount(c.f, amount, ""), source
 		}
 		if c.f == nil && c.err && now.Sub(c.at) < stockFlowMissTTL {
 			s.flowMu.Unlock()
-			return nil
+			return nil, ""
 		}
 	}
 	s.flowMu.Unlock()
 
-	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
-	defer cancel()
-	f, err := src.StockFlow(reqCtx, code)
-	entry := fundFlowCache{at: now}
+	var f *FundFlow
+	var err error
+	source := ""
+	if src, ok := s.src.(interface {
+		StockFlow(context.Context, string) (*FundFlow, error)
+	}); ok {
+		reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
+		f, err = src.StockFlow(reqCtx, code)
+		cancel()
+		if err == nil && f != nil {
+			source = FlowSourceStockFlow
+		}
+	}
+	if err != nil || f == nil {
+		// 东财单票资金流不可用时，回退新浪逐票四档（与全市场兜底同一数据源）。
+		if bulk, ok := s.src.(interface {
+			BulkStockFlow(context.Context, []string) (map[string]*FundFlow, error)
+		}); ok {
+			bulkCtx, bulkCancel := context.WithTimeout(ctx, 7*time.Second)
+			flows, bulkErr := bulk.BulkStockFlow(bulkCtx, []string{codeKey})
+			bulkCancel()
+			if bulkErr == nil {
+				if sf := flows[codeKey]; sf != nil {
+					f, err = sf, nil
+					source = FlowSourceSinaFlow
+				}
+			}
+		}
+	}
+	entry := fundFlowCache{at: now, source: source}
 	if err == nil && f != nil {
 		entry.f = f
 	} else {
 		entry.err = true
+		entry.source = ""
 	}
 	s.flowMu.Lock()
 	if len(s.stockFlows) > 4000 {
 		s.stockFlows = map[string]fundFlowCache{}
 	}
-	s.stockFlows[code] = entry
+	s.stockFlows[codeKey] = entry
 	s.flowMu.Unlock()
 	if entry.f == nil {
-		return nil
+		return nil, ""
 	}
-	return withFlowAmount(entry.f, amount, "")
+	return withFlowAmount(entry.f, amount, ""), entry.source
 }
 
 // MarketFlow 返回沪深大盘分档资金流（指数口径），用于列表接口不可用时的全市场概览兜底。
@@ -302,6 +358,93 @@ func (s *Service) MarketFlow(ctx context.Context, amount float64) *FundFlow {
 		return nil
 	}
 	return withFlowAmount(entry.f, amount, entry.f.Scope)
+}
+
+// SinaMarketFlow 用新浪个股四档资金流批量汇总全市场，作为快照逐票汇总与东财指数口径
+// 都不可用时的最后兜底；同时返回逐票映射（评估榜单用，调用方只读）。按 180 秒缓存，
+// 避免多用户或页面轮询重复触发批量抓取。
+func (s *Service) SinaMarketFlow(ctx context.Context, stocks []Stock) (*FundFlow, map[string]*FundFlow) {
+	provider, ok := s.src.(interface {
+		BulkStockFlow(context.Context, []string) (map[string]*FundFlow, error)
+	})
+	if !ok {
+		return nil, nil
+	}
+	s.sinaMarketMu.Lock()
+	defer s.sinaMarketMu.Unlock()
+	if !s.sinaMarket.at.IsZero() {
+		age := time.Since(s.sinaMarket.at)
+		if s.sinaMarket.f != nil && age < snapshotTTL {
+			cp := *s.sinaMarket.f
+			return &cp, copyFlowMap(s.sinaFlowMap)
+		}
+		if s.sinaMarket.f == nil && age < stockFlowMissTTL {
+			return nil, nil
+		}
+	}
+	codes := make([]string, 0, len(stocks))
+	for i := range stocks {
+		if stocks[i].Code != "" {
+			codes = append(codes, stocks[i].Code)
+		}
+	}
+	if len(codes) == 0 {
+		return nil, nil
+	}
+	fetchCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	flows, err := provider.BulkStockFlow(fetchCtx, codes)
+	entry := fundFlowCache{at: time.Now()}
+	if err == nil && len(flows) > 0 {
+		agg := &FundFlow{}
+		covered := 0
+		amount := 0.0
+		for i := range stocks {
+			f := flows[strings.ToLower(stocks[i].Code)]
+			if f == nil {
+				continue
+			}
+			agg.Main += f.Main
+			agg.Super += f.Super
+			agg.Big += f.Big
+			agg.Mid += f.Mid
+			agg.Small += f.Small
+			amount += stocks[i].Amount
+			covered++
+		}
+		if covered > 0 {
+			agg.Amount = amount
+			agg.Coverage = covered
+			agg.Scope = fmt.Sprintf("新浪逐票四档 · 覆盖 %d / %d 只", covered, len(stocks))
+			agg.SetRatios()
+			entry.f = agg
+		}
+	}
+	if entry.f == nil {
+		entry.err = true
+	}
+	s.sinaMarket = entry
+	s.sinaFlowMap = flows
+	if entry.f == nil {
+		return nil, nil
+	}
+	cp := *entry.f
+	return &cp, copyFlowMap(flows)
+}
+
+func copyFlowMap(in map[string]*FundFlow) map[string]*FundFlow {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]*FundFlow, len(in))
+	for k, v := range in {
+		if v == nil {
+			continue
+		}
+		cp := *v
+		out[k] = &cp
+	}
+	return out
 }
 
 // withFlowAmount 复制一份资金流并写入展示用成交额与口径，避免污染缓存。
@@ -773,9 +916,14 @@ func (s *Service) Overview(ctx context.Context, scopes ...*eligibility.Scope) (O
 		cp := flow
 		cp.Coverage = flowCoverage
 		o.Flow = &cp
+	} else if snap.Source != SourceID {
+		// 东财全市场已回退新浪时，东财资金流接口通常同样不可达；直接用新浪逐票四档汇总。
+		o.Flow, _ = s.SinaMarketFlow(ctx, snap.Stocks)
 	} else if mf := s.MarketFlow(ctx, snap.Liquidity.Amount); mf != nil {
 		// 逐票口径不可用时退回沪深大盘指数口径，仍标注来源避免被误解为全市场逐票汇总。
 		o.Flow = mf
+	} else {
+		o.Flow, _ = s.SinaMarketFlow(ctx, snap.Stocks)
 	}
 	if o.Stale || snap.Source != SourceID || o.Completeness < 98 {
 		o.SourceHealth = "degraded"
@@ -1555,7 +1703,9 @@ func (s *Service) stock(ctx context.Context, code string, includeIneligible bool
 	}
 	// 快照没有分档资金（新浪兜底 / 北交所）时按单票补抓，允许失败留空。
 	detail.Flow = s.StockFlow(ctx, st.Code, st.Amount, st.Flow)
-	return detail, true, nil}
+	detail.Advice = BuildAdvice(detail)
+	return detail, true, nil
+}
 
 func (s *Service) Probe(ctx context.Context) ProbeResult {
 	if p, ok := s.src.(interface {

@@ -1,6 +1,7 @@
 package marketboard
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -36,13 +37,17 @@ const (
 	sinaListBase  = "https://vip.stock.finance.sina.com.cn"
 	sinaQuoteBase = "https://hq.sinajs.cn"
 	sinaTotal     = 5600
-	universeFS    = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048"
+	// sinaFlowURL 是新浪个股四档资金流接口；东财 push2 被网络阻断时用于汇总全市场。
+	sinaFlowURL       = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/MoneyFlow.ssi_ssfx_flzjtj?daima="
+	sinaFlowBatchSize = 100
+	sinaFlowWorkers   = 6
+	universeFS        = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048"
 	// 基金（ETF/LOF）与可转债独立列表，用于把品种纳入榜单与资金流。
-	fundFS = "b:MK0021,b:MK0022,b:MK0023,b:MK0024"
-	bondFS = "b:MK0354"
-	stockFields   = "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f66,f69,f72,f75,f78,f81,f84,f87,f100,f102,f103,f184"
-	sectorFields  = "f2,f3,f4,f6,f12,f14,f62,f104,f105,f128,f136,f140,f207,f208"
-	indexFields   = "f2,f3,f4,f6,f12,f13,f14"
+	fundFS       = "b:MK0021,b:MK0022,b:MK0023,b:MK0024"
+	bondFS       = "b:MK0354"
+	stockFields  = "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f66,f69,f72,f75,f78,f81,f84,f87,f100,f102,f103,f184"
+	sectorFields = "f2,f3,f4,f6,f12,f14,f62,f104,f105,f128,f136,f140,f207,f208"
+	indexFields  = "f2,f3,f4,f6,f12,f13,f14"
 )
 
 // Client 是东方财富公开行情列表的只读客户端。
@@ -50,6 +55,7 @@ type Client struct {
 	base       string
 	sinaList   string
 	sinaQuote  string
+	sinaFlow   string
 	http       *http.Client
 	lastSource atomic.Value
 	// 东财全市场失败后短时熔断，避免半页东财、半页新浪混出不可用快照。
@@ -69,6 +75,7 @@ func NewClientWithBase(base string) *Client {
 		base:      strings.TrimRight(base, "/"),
 		sinaList:  sinaListBase,
 		sinaQuote: sinaQuoteBase,
+		sinaFlow:  sinaFlowURL,
 		http:      &http.Client{Timeout: 8 * time.Second},
 	}
 	c.lastSource.Store("eastmoney-market")
@@ -1093,6 +1100,180 @@ func (c *Client) MarketFlow(ctx context.Context) (*FundFlow, error) {
 	}
 	sum.Scope = "沪深大盘（指数口径）"
 	return sum, nil
+}
+
+// sinaFlowRow 是新浪四档资金流接口的单只返回；数值字段为字符串。
+type sinaFlowRow struct {
+	Symbol string `json:"symbol"`
+	R0In   string `json:"r0_in"`
+	R0Out  string `json:"r0_out"`
+	R0     string `json:"r0"`
+	R1In   string `json:"r1_in"`
+	R1Out  string `json:"r1_out"`
+	R1     string `json:"r1"`
+	R2In   string `json:"r2_in"`
+	R2Out  string `json:"r2_out"`
+	R2     string `json:"r2"`
+	R3In   string `json:"r3_in"`
+	R3Out  string `json:"r3_out"`
+	R3     string `json:"r3"`
+}
+
+func sinaFlowNum(s string) (float64, bool) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, false
+	}
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return 0, false
+	}
+	return v, true
+}
+
+// flow 把新浪 r0/r1/r2/r3 四档主动买卖额（超大/大/中/小）换算成分档净流向。
+func (r sinaFlowRow) flow() *FundFlow {
+	net := func(in, out string) (float64, bool) {
+		vi, ok1 := sinaFlowNum(in)
+		vo, ok2 := sinaFlowNum(out)
+		if !ok1 || !ok2 {
+			return 0, false
+		}
+		return vi - vo, true
+	}
+	super, ok0 := net(r.R0In, r.R0Out)
+	big, ok1 := net(r.R1In, r.R1Out)
+	mid, ok2 := net(r.R2In, r.R2Out)
+	small, ok3 := net(r.R3In, r.R3Out)
+	if !ok0 || !ok1 || !ok2 || !ok3 {
+		return nil
+	}
+	amount := 0.0
+	for _, s := range []string{r.R0, r.R1, r.R2, r.R3} {
+		if v, ok := sinaFlowNum(s); ok {
+			amount += v
+		}
+	}
+	if amount <= 0 && super == 0 && big == 0 && mid == 0 && small == 0 {
+		return nil
+	}
+	return &FundFlow{
+		Main:   super + big,
+		Super:  super,
+		Big:    big,
+		Mid:    mid,
+		Small:  small,
+		Amount: amount,
+	}
+}
+
+// BulkStockFlow 批量读取多只个股的四档资金流，供东财不可用时汇总全市场。
+// key 为带市场前缀的代码（如 sh600000）。部分批次失败时返回其余批次的结果。
+func (c *Client) BulkStockFlow(ctx context.Context, codes []string) (map[string]*FundFlow, error) {
+	uniq := make([]string, 0, len(codes))
+	seen := make(map[string]bool, len(codes))
+	for _, code := range codes {
+		code = strings.ToLower(strings.TrimSpace(code))
+		if code == "" || seen[code] {
+			continue
+		}
+		seen[code] = true
+		uniq = append(uniq, code)
+	}
+	if len(uniq) == 0 {
+		return map[string]*FundFlow{}, nil
+	}
+	chunks := make([][]string, 0, (len(uniq)+sinaFlowBatchSize-1)/sinaFlowBatchSize)
+	for i := 0; i < len(uniq); i += sinaFlowBatchSize {
+		end := i + sinaFlowBatchSize
+		if end > len(uniq) {
+			end = len(uniq)
+		}
+		chunks = append(chunks, uniq[i:end])
+	}
+	out := make(map[string]*FundFlow, len(uniq))
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, sinaFlowWorkers)
+	var firstErr error
+	for _, chunk := range chunks {
+		chunk := chunk
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-ctx.Done():
+				return
+			}
+			rows, err := c.fetchSinaFlowBatch(ctx, chunk)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				return
+			}
+			for _, row := range rows {
+				if f := row.flow(); f != nil && row.Symbol != "" {
+					out[strings.ToLower(row.Symbol)] = f
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	if len(out) == 0 {
+		if firstErr != nil {
+			return nil, firstErr
+		}
+		return nil, fmt.Errorf("sina flow empty")
+	}
+	return out, nil
+}
+
+func (c *Client) fetchSinaFlowBatch(ctx context.Context, codes []string) ([]sinaFlowRow, error) {
+	base := c.sinaFlow
+	if base == "" {
+		base = sinaFlowURL
+	}
+	reqCtx, cancel := context.WithTimeout(ctx, 7*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, base+strings.Join(codes, ","), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+	req.Header.Set("Referer", "https://finance.sina.com.cn")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("sina flow http %d", resp.StatusCode)
+	}
+	body, err := netguard.ReadBody(resp.Body, 4<<20)
+	if err != nil {
+		return nil, err
+	}
+	body = bytes.TrimSpace(body)
+	if len(body) == 0 || string(body) == "null" {
+		return nil, nil
+	}
+	if body[0] == '[' {
+		var rows []sinaFlowRow
+		if err := json.Unmarshal(body, &rows); err != nil {
+			return nil, fmt.Errorf("decode sina flow: %w", err)
+		}
+		return rows, nil
+	}
+	var row sinaFlowRow
+	if err := json.Unmarshal(body, &row); err != nil {
+		return nil, fmt.Errorf("decode sina flow: %w", err)
+	}
+	return []sinaFlowRow{row}, nil
 }
 
 func indexCode(code6 string, market int) string {

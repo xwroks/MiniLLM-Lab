@@ -961,15 +961,39 @@ func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[str
 		(SELECT COALESCE(SUM(p2.market_value),0) FROM positions p2 WHERE p2.user_id=p.user_id),0)),0)
 		FROM positions p JOIN accounts a ON a.user_id=p.user_id JOIN users u ON u.id=p.user_id
 		WHERE u.role='member' AND u.status<>'deleted'`)
+	todayTrades := d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE substr(t.time,1,10)=date('now','localtime') AND u.status<>'deleted'`)
+	cash := d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id
+		WHERE u.role='member' AND u.status<>'deleted'`)
+	posValue := d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id
+		WHERE u.role='member' AND u.status<>'deleted'`)
+	positions := d.adminRows(`SELECT p.user_id,COALESCE(u.username,'') AS username,p.code,p.name,p.shares,p.avg_cost,
+		p.current_price,p.market_value,p.profit,p.profit_pct
+		FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member' AND u.status<>'deleted'
+		ORDER BY p.market_value DESC LIMIT 40`)
+	alerts := make([]map[string]any, 0, 4)
+	if issues["negative_cash"].(int) > 0 {
+		alerts = append(alerts, adminAlert("danger", "负现金账户", fmt.Sprintf("%d 个账户需要核对", issues["negative_cash"])))
+	}
+	if issues["amount_mismatch"].(int) > 0 {
+		alerts = append(alerts, adminAlert("danger", "成交金额不符", fmt.Sprintf("%d 笔成交金额与股数×价格不一致", issues["amount_mismatch"])))
+	}
+	if issues["unlinked_trades"].(int) > 0 {
+		alerts = append(alerts, adminAlert("warn", "无链路成交", fmt.Sprintf("%d 笔成交缺少订单/决策/来源", issues["unlinked_trades"])))
+	}
+	if len(alerts) == 0 {
+		alerts = append(alerts, adminAlert("ok", "交易资金无明显异常", "现金、成交金额与链路未发现硬性异常"))
+	}
 	return map[string]any{
 		"summary": map[string]any{
-			"today_trades":            d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE substr(t.time,1,10)=date('now','localtime') AND u.status<>'deleted'`),
+			"today_trades":            todayTrades,
 			"today_turnover":          d.adminFloat(`SELECT COALESCE(SUM(t.amount),0) FROM trades t JOIN users u ON u.id=t.user_id WHERE substr(t.time,1,10)=date('now','localtime') AND u.status<>'deleted'`),
 			"max_position_weight_pct": maxWeight * 100,
 			"issues":                  issues,
 		},
 		"items": trades, "total": total, "page": page, "size": size,
 		"orders": orders, "flows": flows,
+		"cash": cash, "positions_value": posValue, "positions": positions, "alerts": alerts,
+		"today_trades": todayTrades,
 		"concentration": d.adminRows(`SELECT u.username,p.code,p.name,p.market_value,
 			ROUND(p.market_value/NULLIF(COALESCE(a.cash,0)+
 			(SELECT COALESCE(SUM(p2.market_value),0) FROM positions p2 WHERE p2.user_id=p.user_id),0)*100,2) AS weight_pct
@@ -987,7 +1011,36 @@ func (d *DB) AdminTradeCenter(filters map[string]string, page, size int) map[str
 
 // AdminAIQuality AI 中心：模式、运行、决策、轨迹、失败与成本。
 func (d *DB) AdminAIQuality() map[string]any {
+	today := time.Now().Format("2006-01-02")
+	modeRows := d.adminRows(`SELECT COALESCE(l.mode,'advise') AS mode, COUNT(1) AS n
+		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' GROUP BY COALESCE(l.mode,'advise') ORDER BY n DESC`)
+	runtime := d.adminRows(`SELECT u.id,u.username,u.nickname,COALESCE(l.mode,'advise') AS mode,
+		COALESCE(l.enabled,0) AS enabled,CASE WHEN COALESCE(l.api_key_enc,'')<>'' THEN 1 ELSE 0 END AS has_key,
+		COALESCE(l.provider,'') AS provider,COALESCE(l.model_deep,'') AS model_deep,
+		COALESCE(r.status,'disarmed') AS status,COALESCE(r.paused_reason,'') AS paused_reason,
+		r.last_run_at,r.next_run_at
+		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id LEFT JOIN auto_runtime r ON r.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' ORDER BY u.id`)
+	aiEnabled := d.adminCount(`SELECT COUNT(1) FROM user_llm l JOIN users u ON u.id=l.user_id WHERE u.role='member' AND u.status<>'deleted' AND l.enabled=1 AND l.api_key_enc<>''`)
+	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`)
+	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
+	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
+	todayFallbacks := d.adminCount(`SELECT COUNT(1) FROM ai_traces t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND t.date=? AND t.fallback<>''`, today)
+	alerts := make([]map[string]any, 0, 4)
+	if autoPaused > 0 {
+		alerts = append(alerts, adminAlert("warn", "AI 自主任务暂停", fmt.Sprintf("%d 个账户处于 paused", autoPaused)))
+	}
+	if todayFallbacks > 0 {
+		alerts = append(alerts, adminAlert("warn", "LLM 降级", fmt.Sprintf("今日 %d 次调用发生降级", todayFallbacks)))
+	}
+	if len(alerts) == 0 {
+		alerts = append(alerts, adminAlert("ok", "AI 运行平稳", "未发现暂停或降级异常"))
+	}
 	return map[string]any{
+		"date": today, "ai_enabled": aiEnabled, "auto_running": autoRunning, "auto_paused": autoPaused,
+		"today_decisions": todayDecisions, "today_fallbacks": todayFallbacks,
+		"mode_distribution": modeRows, "runtime": runtime, "alerts": alerts,
 		"summary": map[string]any{
 			"auto_users":      d.adminCount(`SELECT COUNT(1) FROM user_llm WHERE mode='auto'`),
 			"total_decisions": d.adminCount(`SELECT COUNT(1) FROM decision_logs`),
@@ -1005,15 +1058,14 @@ func (d *DB) AdminAIQuality() map[string]any {
 				return float64(d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE executed=1`)) / float64(total) * 100
 			}(),
 		},
-		"modes": d.adminRows(`SELECT COALESCE(l.mode,'advise') AS mode,COUNT(1) AS n FROM users u LEFT JOIN user_llm l ON l.user_id=u.id WHERE u.role='member' GROUP BY COALESCE(l.mode,'advise')`),
-		"runs": d.adminRows(`SELECT r.id,r.user_id,u.username,r.status,r.trigger,r.started_at,r.finished_at,COALESCE(r.summary,'') AS message
-			FROM auto_runs r LEFT JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 100`),
-		"decisions": d.adminRows(`SELECT d.id,d.user_id,u.username,d.date,d.code,d.name,d.action,d.shares,d.price,d.score,
-			d.mode,d.status,d.executed,d.advice_id,d.run_id,d.created_at
-			FROM decision_logs d LEFT JOIN users u ON u.id=d.user_id ORDER BY d.id DESC LIMIT 120`),
-		"traces": d.adminRows(`SELECT t.id,t.user_id,u.username,t.model,t.mode,t.rounds,t.fallback,t.summary,t.created_at
-			FROM ai_traces t LEFT JOIN users u ON u.id=t.user_id WHERE t.fallback<>'' OR t.summary LIKE '%失败%' OR t.summary LIKE '%error%'
-			ORDER BY t.id DESC LIMIT 80`),
+		"modes": modeRows,
+		"runs": d.adminRows(`SELECT r.id,r.user_id,COALESCE(u.username,'') AS username,r.trigger,r.status,r.market_state,r.summary,r.error,r.started_at,r.finished_at
+			FROM auto_runs r LEFT JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY r.id DESC LIMIT 60`),
+		"decisions": d.adminRows(`SELECT d.id,d.user_id,COALESCE(u.username,'') AS username,d.date,d.code,d.name,d.action,d.shares,d.price,d.score,
+			d.mode,d.status,d.executed,d.reason,d.advice_id,d.run_id,d.created_at
+			FROM decision_logs d LEFT JOIN users u ON u.id=d.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY d.id DESC LIMIT 80`),
+		"traces": d.adminRows(`SELECT t.id,t.user_id,COALESCE(u.username,'') AS username,t.date,t.model,t.mode,t.rounds,t.prompt_chars,t.out_tokens,t.cost_usd,t.latency_ms,t.fallback,t.summary,t.created_at
+			FROM ai_traces t LEFT JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY t.id DESC LIMIT 40`),
 	}
 }
 

@@ -65,7 +65,7 @@ func TestNormalizeSourcePayload(t *testing.T) {
 	p := sourcePayload{
 		ID: "custom-news-1", Category: "news", Name: "示例资讯", Provider: "example",
 		Endpoint: "example.com", ProbePath: "/health", Status: "active",
-		Priority: 50, Weight: 1.5, QuotaDaily: 100, QuotaNote: "测试",
+		Priority: 50,
 	}
 	if err := normalizeSourcePayload(&p); err != nil {
 		t.Fatalf("合法 payload 被拒绝: %v", err)

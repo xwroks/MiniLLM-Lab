@@ -11,14 +11,14 @@ import (
 
 // PortfolioLimits 组合层风控阈值。零值字段表示关闭对应检查。
 type PortfolioLimits struct {
-	MaxRiskR              float64 // 组合在险上限（R 倍数），默认 6
-	RiskPerTradePct       float64 // 单笔风险预算占权益比例，默认 1%
-	StopDistancePct       float64 // 风险单位：止损距离百分比，默认 8%
-	MaxSectorWeight       float64 // 同行业权重上限，默认 40%
-	MaxLiquidityPct       float64 // 单笔占当日成交额上限，默认 1%
-	DrawdownWarnPct       float64 // 回撤预警线，默认 15%，触发后新开仓规模减半
-	DrawdownStopPct       float64 // 回撤熔断线，默认 20%，触发后禁止新开仓
-	DrawdownScaleStartPct float64 // 回撤连续缩量起点，默认 0（关闭）；>0 时在起点与熔断线之间线性缩量
+	MaxRiskR              float64 `json:"max_risk_r"`               // 组合在险上限（R 倍数），默认 6
+	RiskPerTradePct       float64 `json:"risk_per_trade_pct"`       // 单笔风险预算占权益比例，默认 1%
+	StopDistancePct       float64 `json:"stop_distance_pct"`        // 风险单位：止损距离百分比，默认 8%
+	MaxSectorWeight       float64 `json:"max_sector_weight"`        // 同行业权重上限，默认 40%
+	MaxLiquidityPct       float64 `json:"max_liquidity_pct"`        // 单笔占当日成交额上限，默认 1%
+	DrawdownWarnPct       float64 `json:"drawdown_warn_pct"`        // 回撤预警线，默认 15%，触发后新开仓规模减半
+	DrawdownStopPct       float64 `json:"drawdown_stop_pct"`        // 回撤熔断线，默认 20%，触发后禁止新开仓
+	DrawdownScaleStartPct float64 `json:"drawdown_scale_start_pct"` // 回撤连续缩量起点，默认 0（关闭）；>0 时在起点与熔断线之间线性缩量
 }
 
 // DefaultPortfolioLimits 返回默认组合风控阈值。

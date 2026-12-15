@@ -81,11 +81,6 @@ func (a *app) recordNewsSources(sources []news.SourceStatus) {
 		return
 	}
 	for _, st := range sources {
-		failures := 0
-		if !st.OK {
-			failures = 1
-		}
-		_ = a.db.AddSourceUsage(0, st.SourceID, 1, failures, 0, st.LatencyMS)
 		lastOK := st.CheckedAt
 		if !st.OK {
 			if old, ok := a.db.GetDataSource(st.SourceID); ok {
@@ -106,8 +101,17 @@ func storeHealthCheck(st news.SourceStatus) store.SourceHealthCheck {
 }
 
 // handleNews 返回多板块聚合资讯，并按来源发布状态、用户偏好和交易资格过滤。
+// filterNewsByPublishedSources 只保留已发布且启用的资讯来源；没有已发布来源时返回空资讯，
+// 避免 news.FilterSources 把空允许列表解释为“不过滤”。
+func filterNewsByPublishedSources(feed news.Feed, ids []string) news.Feed {
+	if len(ids) == 0 {
+		ids = []string{"__none_published__"}
+	}
+	return news.FilterSources(feed, ids)
+}
+
 func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
-	force := r.URL.Query().Get("force") == "1"
+	force := r.URL.Query().Get("force") == "1" && newsForceLimiter.allow(a.uid, 10*time.Second)
 	feed := a.newsSnapshot(r.Context(), force)
 
 	// 管理端下架的来源不进入用户端。
@@ -117,9 +121,7 @@ func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
 			published = append(published, s.ID)
 		}
 	}
-	if len(published) > 0 {
-		feed = news.FilterSources(feed, published)
-	}
+	feed = filterNewsByPublishedSources(feed, published)
 
 	prefs := make([]string, 0, 8)
 	for _, p := range a.db.ListUserSourcePrefs(a.uid, "news") {
@@ -127,10 +129,22 @@ func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
 			prefs = append(prefs, p.SourceID)
 		}
 	}
+	preferredFallback := false
 	if len(prefs) > 0 {
-		feed = news.FilterSources(feed, prefs)
+		base := news.Clone(feed)
+		selected := news.FilterSources(news.Clone(base), prefs)
+		selected = filterNewsForScope(selected, a.scope)
+		if len(selected.Items) == 0 {
+			fallback := filterNewsForScope(news.Clone(base), a.scope)
+			if len(fallback.Items) > 0 {
+				selected = fallback
+				preferredFallback = true
+			}
+		}
+		feed = selected
+	} else {
+		feed = filterNewsForScope(feed, a.scope)
 	}
-	feed = filterNewsForScope(feed, a.scope)
 	feed = news.Recalculate(feed)
 	watch := a.effectiveWatchlist(a.uid)
 	reads := a.db.NewsReads(a.uid)
@@ -141,35 +155,20 @@ func (a *app) handleNews(w http.ResponseWriter, r *http.Request) {
 	personal := r.URL.Query().Get("personal") != "0"
 	unreadOnly := r.URL.Query().Get("unread") == "1"
 	feed = news.Decorate(feed, watch, reads, sortMode, personal, unreadOnly)
-	feed = a.decorateNewsSourceBilling(feed)
-
 	cached := false
 	if at, err := time.ParseInLocation("2006-01-02 15:04:05", feed.GeneratedAt, time.Local); err == nil {
 		cached = time.Since(at) > 3*time.Second
 	}
 	writeJSON(w, struct {
 		news.Feed
-		Source    string `json:"source"`
-		Preferred string `json:"preferred"`
-		Cached    bool   `json:"cached"`
+		Source            string `json:"source"`
+		Preferred         string `json:"preferred"`
+		PreferredFallback bool   `json:"preferred_fallback"`
+		Cached            bool   `json:"cached"`
 	}{
-		Feed: feed, Source: "aggregated", Preferred: strings.Join(prefs, ","), Cached: cached,
+		Feed: feed, Source: "aggregated", Preferred: strings.Join(prefs, ","),
+		PreferredFallback: preferredFallback, Cached: cached,
 	})
-}
-
-func (a *app) decorateNewsSourceBilling(feed news.Feed) news.Feed {
-	for i := range feed.Sources {
-		s, ok := a.db.GetDataSource(feed.Sources[i].SourceID)
-		if !ok {
-			continue
-		}
-		feed.Sources[i].QuotaDaily = s.QuotaDaily
-		feed.Sources[i].QuotaUsed = a.db.SourceUsageToday(s.ID)
-		feed.Sources[i].UnitCost = s.UnitCost
-		feed.Sources[i].AccessTier = s.AccessTier
-		feed.Sources[i].BillingNote = s.BillingNote
-	}
-	return feed
 }
 
 // filterNewsForScope 隐藏当前账号无交易资格的关联股票；全部关联股票受限时整条隐藏。

@@ -32,7 +32,7 @@ type dailyTaskDef struct {
 }
 
 var dailyTaskDefs = []dailyTaskDef{
-	{"deposit", "完成注资", "累计投入任意金额", 10},
+	{"deposit", "完成注资", "当日完成一笔注资", 10},
 	{"trade", "今日完成一笔成交", "买入或卖出均可", 15},
 	{"hold3", "持仓达到 3 只", "分散持仓，降低单票风险", 10},
 	{"advice", "采纳一条 AI 建议", "在决策中心查看并采纳", 15},
@@ -53,58 +53,12 @@ func (a *app) handleMeTasks(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-
-	posCount := 0
-	invested := 0.0
-	if a.acct != nil {
-		posCount = len(a.acct.Positions)
-		invested = a.acct.InvestedCapital
+	payload, err := a.tasksPayload(day)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
 	}
-	cond := map[string]bool{
-		"deposit": invested > 0 || a.db.CountDeposits(a.uid) > 0,
-		"trade":   a.db.CountTradesOn(a.uid, day) > 0,
-		"hold3":   posCount >= 3,
-		"advice":  a.db.CountAcceptedAdviceOn(a.uid, day) > 0,
-		"rank":    a.db.TaskDone(a.uid, day, "rank"),
-	}
-
-	tasks := make([]map[string]any, 0, len(dailyTaskDefs))
-	doneCount := 0
-	for _, def := range dailyTaskDefs {
-		done := cond[def.Key]
-		if done {
-			_, _ = a.db.AwardTask(a.uid, day, def.Key, def.XP)
-			doneCount++
-		}
-		tasks = append(tasks, map[string]any{
-			"key": def.Key, "title": def.Title, "desc": def.Desc, "xp": def.XP, "done": done,
-		})
-	}
-
-	xp := a.db.UserXP(a.uid)
-	tier, next := tierForXP(xp)
-	progress := 100
-	if next != nil && next.Min > tier.Min {
-		progress = int(float64(xp-tier.Min) / float64(next.Min-tier.Min) * 100)
-		if progress < 0 {
-			progress = 0
-		}
-		if progress > 100 {
-			progress = 100
-		}
-	}
-	tierOut := map[string]any{"key": tier.Key, "name": tier.Name, "icon": tier.Icon, "min": tier.Min, "progress": progress}
-	if next != nil {
-		tierOut["next_name"] = next.Name
-		tierOut["next_at"] = next.Min
-		tierOut["xp_to_next"] = next.Min - xp
-	}
-
-	writeJSON(w, map[string]any{
-		"ok": true, "date": day, "xp": xp, "tier": tierOut,
-		"tasks": tasks, "done": doneCount, "total": len(dailyTaskDefs),
-		"daily_xp": a.db.TaskAwardedXP(a.uid, day),
-	})
+	writeJSON(w, payload)
 }
 
 func tierForXP(xp int) (tierDef, *tierDef) {

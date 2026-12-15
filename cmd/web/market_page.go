@@ -138,46 +138,71 @@ const marketCSS = `
 .mkt-radar .rb{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkt-radar.risk .rt{color:#ff8fa3}.mkt-radar.conf .rt{color:var(--cyan)}.mkt-radar.spec .rt{color:var(--gold)}.mkt-radar.long .rt{color:var(--purple)}
 .mkt-inspector{position:relative}
+.mkt-panel.mkt-inspector{padding:12px 14px}
+.mkt-inspector .mkt-panel-head{margin-bottom:8px}
 .mkt-ins-empty{padding:20px 4px;text-align:center;color:var(--dim);font-size:12px;line-height:1.8}
 .mkt-ins-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.mkt-ins-name{font-size:17px;font-weight:800}
+.mkt-ins-name{font-size:16px;font-weight:800}
 .mkt-ins-code{font-size:12px;color:var(--dim);margin-top:3px}
 .mkt-ins-price{text-align:right}
-.mkt-ins-price b{font-size:24px;line-height:1}
+.mkt-ins-price b{font-size:22px;line-height:1}
 .mkt-ins-price span{display:block;font-size:12px;margin-top:3px}
-.mkt-ins-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
-.mkt-ins-stat{padding:7px 8px;border:1px solid var(--line-soft);border-radius:7px;background:rgba(255,255,255,.02)}
-.mkt-ins-stat span{display:block;font-size:12px;color:var(--dim)}
-.mkt-ins-stat b{display:block;font-size:12px;margin-top:3px}
-.mkt-ins-tags{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 10px}
-.mkt-ins-flow{margin:4px 0 10px;border:1px solid var(--line-soft);border-radius:8px;padding:9px 10px;background:rgba(255,255,255,.018)}
-.mkt-ins-flow .mif-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.mkt-ins-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+.mkt-ins-stat{padding:5px 7px;border:1px solid var(--line-soft);border-radius:7px;background:rgba(255,255,255,.02);min-width:0;overflow:hidden}
+.mkt-ins-stat span{display:block;font-size:12px;line-height:1.25;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-ins-stat b{display:block;font-size:12px;line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-ins-tags{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 8px}
+.mkt-ins-advice{margin:7px 0 9px;padding:8px 9px;border:1px solid var(--line-soft);border-left:3px solid var(--muted);border-radius:9px;background:rgba(255,255,255,.022)}
+.mkt-ins-advice.danger{border-left-color:#ff6b7a;background:linear-gradient(180deg,rgba(255,77,109,.08),rgba(255,255,255,.015))}
+.mkt-ins-advice.warn{border-left-color:var(--gold);background:linear-gradient(180deg,rgba(255,200,87,.07),rgba(255,255,255,.015))}
+.mkt-ins-advice.neutral{border-left-color:var(--cyan);background:linear-gradient(180deg,rgba(55,226,255,.05),rgba(255,255,255,.015))}
+.mkt-ins-advice.good{border-left-color:var(--purple);background:linear-gradient(180deg,rgba(167,139,250,.08),rgba(255,255,255,.015))}
+.mia-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:3px}
+.mia-kicker{font-size:11px;color:var(--dim);letter-spacing:1px}
+.mia-head b{font-size:14px;font-weight:800;color:var(--text)}
+.mia-head em{font-style:normal;font-size:11px;color:var(--dim)}
+.mkt-ins-advice.danger .mia-head b{color:#ff9db0}
+.mkt-ins-advice.warn .mia-head b{color:var(--gold)}
+.mkt-ins-advice.neutral .mia-head b{color:var(--cyan)}
+.mkt-ins-advice.good .mia-head b{color:var(--purple)}
+.mia-line{font-size:12px;font-weight:600;color:#dbe9ff;line-height:1.5}
+.mia-sum{font-size:12px;color:var(--muted);line-height:1.5;margin-top:2px}
+.mia-reasons{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:1px}
+.mia-reasons li{position:relative;padding-left:11px;font-size:12px;color:var(--muted);line-height:1.45}
+.mia-reasons li:before{content:'';position:absolute;left:0;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--dim)}
+.mia-action{display:flex;gap:8px;align-items:flex-start;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line-soft);font-size:12px;line-height:1.45}
+.mia-action b{flex:none;color:var(--gold);font-weight:600}
+.mia-action span{color:var(--muted)}
+.mia-note{font-size:11px;color:var(--dim);line-height:1.4;margin-top:3px}
+.mkt-ins-flow{margin:2px 0 4px;border:1px solid var(--line-soft);border-radius:8px;padding:7px 9px;background:rgba(255,255,255,.018)}
+.mkt-ins-flow .mif-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
 .mkt-ins-flow .mif-h em{font-style:normal;color:var(--dim);font-weight:400;font-size:12px}
-.mkt-ins-flow .mif-row{display:grid;grid-template-columns:46px minmax(0,1fr) 78px 54px;align-items:center;gap:7px;font-size:12px;padding:2px 0}
+.mkt-ins-flow .mif-row{display:grid;grid-template-columns:44px minmax(0,1fr) 76px 52px;align-items:center;gap:6px;font-size:12px;padding:1px 0}
 .mkt-ins-flow .mif-row>span{color:var(--dim);white-space:nowrap}
-.mkt-ins-flow .mif-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.mkt-ins-flow .mif-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
 .mkt-ins-flow .mif-bar i{position:absolute;top:0;bottom:0;border-radius:99px}
 .mkt-ins-flow .mif-bar i.up{left:50%;background:linear-gradient(90deg,rgba(255,107,122,.42),var(--up))}
 .mkt-ins-flow .mif-bar i.down{right:50%;background:linear-gradient(270deg,rgba(32,211,164,.42),var(--down))}
 .mkt-ins-flow .mif-bar u{position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:rgba(255,255,255,.24)}
 .mkt-ins-flow .mif-row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mkt-ins-flow .mif-row small{text-align:right;white-space:nowrap}
-.mkt-f10{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-soft)}
-.mkt-f10-h{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px}
-.mkt-f10-sub{font-size:12px;color:var(--dim);margin-bottom:6px}
-.mkt-f10-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.mkt-f10-grid div{padding:6px 7px;border:1px solid var(--line-soft);border-radius:6px;background:rgba(255,255,255,.02)}
+.mkt-f10{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line-soft)}
+.mkt-f10-h{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.mkt-f10-sub{font-size:12px;color:var(--dim);margin-bottom:4px}
+.mkt-f10-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:6px}
+.mkt-f10-grid div{padding:4px 6px;border:1px solid var(--line-soft);border-radius:6px;background:rgba(255,255,255,.02)}
 .mkt-f10-grid span{display:block;font-size:12px;color:var(--dim)}
-.mkt-f10-grid b{display:block;font-size:12px;margin-top:2px}
-.mkt-f10-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);padding:3px 0}
+.mkt-f10-grid b{display:block;font-size:12px;margin-top:1px}
+.mkt-f10-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);padding:2px 0}
 .mkt-f10-row b{font-weight:600;color:var(--text)}
-.mkt-score{margin-top:9px}
-.mkt-score .sh{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+.mkt-scores-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 9px;margin-top:4px;align-items:start}
+.mkt-score{min-width:0;padding:6px 8px;border:1px solid var(--line-soft);border-radius:8px;background:rgba(255,255,255,.018)}
+.mkt-score .sh{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted);margin-bottom:3px}
 .mkt-score .sh b{font-weight:700}
-.mkt-score .sb{height:5px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.mkt-score .sb{height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
 .mkt-score .sb i{display:block;height:100%;border-radius:99px}
-.mkt-score .sr{font-size:12px;color:var(--dim);margin-top:4px;line-height:1.55;max-height:28px;overflow:hidden}
-.mkt-ins-actions{display:flex;gap:7px;margin-top:13px}
+.mkt-score .sr{font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mkt-ins-actions{display:flex;gap:6px;margin-top:9px}
 .mkt-ins-actions .btn{flex:1}
 .mkt-guide{padding:12px 14px}
 .mkt-guide .gi{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.6;margin-top:7px}
@@ -208,6 +233,7 @@ const marketCSS = `
   .mkt-kpi-grid{--auto-grid-min:132px}
   .mkt-sector-grid{--auto-grid-min:132px}
   .mkt-radar-grid{--auto-grid-min:300px}
+  .mkt-ins-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 `
 
@@ -1027,13 +1053,28 @@ async function marketInspect(code, quiet, allowAll){
   }
 }
 
+function marketAdviceHtml(s){
+  var a=s&&s.advice; if(!a) return '';
+  var tone=['danger','warn','neutral','good'].indexOf(a.tone)>=0?a.tone:'neutral';
+  var reasons=(a.reasons||[]).slice(0,5).map(function(x){ return '<li>'+mktEsc(x)+'</li>'; }).join('');
+  return '<div class="mkt-ins-advice '+tone+'">'+
+    '<div class="mia-head"><span class="mia-kicker">投资建议</span><b>'+mktEsc(a.label||'观望')+'</b><em>规则研判</em></div>'+
+    (a.headline?'<div class="mia-line">'+mktEsc(a.headline)+'</div>':'')+
+    (a.summary?'<div class="mia-sum">'+mktEsc(a.summary)+'</div>':'')+
+    (reasons?'<ul class="mia-reasons">'+reasons+'</ul>':'')+
+    (a.action?'<div class="mia-action"><b>操作提示</b><span>'+mktEsc(a.action)+'</span></div>':'')+
+    (a.disclaimer?'<div class="mia-note">'+mktEsc(a.disclaimer)+'</div>':'')+
+  '</div>';
+}
+
 function marketRenderInspector(s){
   var host = $('mktInsBody'); if(!host) return;
   var stamp = $('mktInsStamp'); if(stamp) stamp.innerText = s.tradeable ? '可交易' : '仅研究';
   var sd = s.score_details || {};
   function scoreBlock(key, label, color){
     var d = sd[key] || {};
-    return '<div class="mkt-score"><div class="sh"><span>' + label + '</span><b style="color:' + color + '">' + fmt(d.score || 0,0) + '</b></div><div class="sb"><i style="width:' + Math.max(2,Math.min(100,d.score || 0)) + '%;background:' + color + '"></i></div><div class="sr">' + mktEsc((d.reasons || []).join(' · ') || '—') + '</div></div>';
+    var reasonText = (d.reasons || []).join(' · ') || '—';
+    return '<div class="mkt-score" title="' + mktEsc(reasonText) + '"><div class="sh"><span>' + label + '</span><b style="color:' + color + '">' + fmt(d.score || 0,0) + '</b></div><div class="sb"><i style="width:' + Math.max(2,Math.min(100,d.score || 0)) + '%;background:' + color + '"></i></div><div class="sr">' + mktEsc(reasonText) + '</div></div>';
   }
   var tags = '';
   (s.risk_tags || []).slice(0,5).forEach(function(t){ tags += '<span class="tag" style="border-color:rgba(255,77,109,.3);color:#ff9db0">' + mktEsc(t) + '</span>'; });
@@ -1042,10 +1083,10 @@ function marketRenderInspector(s){
   var h = '<div class="mkt-ins-head"><div><div class="mkt-ins-name">' + mktEsc(s.name) + '</div><div class="mkt-ins-code">' + mktEsc(s.code) + ' · ' + mktEsc(s.board || '') + (s.industry ? ' · ' + mktEsc(s.industry) : '') + '</div></div>' +
     '<div class="mkt-ins-price"><b class="' + mktCls(s.pct) + '">' + mktNum(s.price) + '</b><span class="' + mktCls(s.pct) + '">' + mktPct(s.pct) + '</span></div></div>' +
     '<div class="mkt-ins-tags">' + tags + conc + '</div>' +
+    marketAdviceHtml(s) +
     '<div class="mkt-ins-stats">' +
       '<div class="mkt-ins-stat"><span>今开</span><b>' + mktNum(s.open) + '</b></div>' +
-      '<div class="mkt-ins-stat"><span>最高</span><b>' + mktNum(s.high) + '</b></div>' +
-      '<div class="mkt-ins-stat"><span>最低</span><b>' + mktNum(s.low) + '</b></div>' +
+      '<div class="mkt-ins-stat"><span>最高 / 最低</span><b>' + mktNum(s.high) + ' / ' + mktNum(s.low) + '</b></div>' +
       '<div class="mkt-ins-stat"><span>成交额</span><b>' + mktShort(s.amount) + '</b></div>' +
       '<div class="mkt-ins-stat"><span>换手率</span><b>' + (s.turnover ? fmt(s.turnover,1) + '%' : '--') + '</b></div>' +
       '<div class="mkt-ins-stat"><span>量比</span><b>' + (s.volume_ratio ? fmt(s.volume_ratio,2) : '--') + '</b></div>' +
@@ -1054,7 +1095,10 @@ function marketRenderInspector(s){
       '<div class="mkt-ins-stat"><span>60日 / 年初</span><b class="' + mktCls(s.pct60) + '">' + mktPct(s.pct60) + ' / ' + mktPct(s.ytd) + '</b></div>' +
     '</div>' +
     marketFundFlowHtml(s) +
-    scoreBlock('risk','危险度','#ff8fa3') + scoreBlock('confidence','资金信心','#37e2ff') + scoreBlock('speculation','短线投机','#ffc857') + scoreBlock('long','长期持有','#a78bfa') +
+    '<div class="mkt-scores-grid">' +
+      scoreBlock('risk','危险度','#ff8fa3') + scoreBlock('confidence','资金信心','#37e2ff') +
+      scoreBlock('speculation','短线投机','#ffc857') + scoreBlock('long','长期持有','#a78bfa') +
+    '</div>' +
     '<div class="mkt-ins-actions"><button class="btn ' + (s.watchlisted ? 'btn-primary' : 'btn-ghost') + ' mini" onclick="marketToggleWatch(\'' + s.code + '\')">' + (s.watchlisted ? '已在自选' : '＋ 加自选') + '</button>' +
       (s.tradeable ? '<button class="btn btn-primary mini" onclick="marketTrade(\'' + s.code + '\')">去交易</button>' : '<button class="btn mini" disabled title="当前账号无该板块交易资格">无交易资格</button>') + '</div>' +
     '<div class="mkt-f10" id="mktF10"><div class="mkt-f10-h">基本面资料</div><div class="hint">加载中…</div></div>';

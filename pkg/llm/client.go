@@ -28,35 +28,6 @@ type Client struct {
 	SessionID string
 }
 
-// Budget 日预算控制
-type Budget struct {
-	DailyLimitUSD float64
-	SpentToday    float64
-	Day           string
-}
-
-func NewBudget(limit float64) *Budget {
-	return &Budget{DailyLimitUSD: limit, Day: time.Now().Format("2006-01-02")}
-}
-
-func (b *Budget) ResetDay() {
-	today := time.Now().Format("2006-01-02")
-	if b.Day != today {
-		b.Day = today
-		b.SpentToday = 0
-	}
-}
-
-func (b *Budget) CanSpend(usd float64) bool {
-	b.ResetDay()
-	if b.DailyLimitUSD <= 0 {
-		return true
-	}
-	return b.SpentToday+usd <= b.DailyLimitUSD
-}
-
-func (b *Budget) Spend(usd float64) { b.SpentToday += usd }
-
 func newSessionID() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
@@ -157,16 +128,40 @@ func retryableNetworkError(err error) bool {
 
 // ChatCompletion 发送聊天补全请求
 func (c *Client) ChatCompletion(systemPrompt, userPrompt string) (string, error) {
+	outputLimit := c.maxTokens()
 	if c.Provider == "anthropic" {
-		return c.anthropicChat(systemPrompt, userPrompt)
+		outputLimit = anthropicChatMaxTokens
 	}
-	return c.openAIChat(systemPrompt, userPrompt)
+	res, err := c.reserveBudget(estimateChatPromptTokens(systemPrompt, userPrompt), outputLimit)
+	if err != nil {
+		return "", err
+	}
+	settled := false
+	defer func() {
+		if res != nil && !settled {
+			res.Release()
+		}
+	}()
+	var content string
+	var usage Usage
+	if c.Provider == "anthropic" {
+		content, usage, err = c.anthropicChat(systemPrompt, userPrompt)
+	} else {
+		content, usage, err = c.openAIChat(systemPrompt, userPrompt)
+	}
+	if err != nil {
+		return "", err
+	}
+	settleReservation(res, usage)
+	settled = true
+	return content, nil
 }
 
-func (c *Client) openAIChat(system, user string) (string, error) {
+func (c *Client) openAIChat(system, user string) (string, Usage, error) {
 	url := c.BaseURL + "/chat/completions"
 	body := map[string]any{
-		"model": c.Model,
+		"model":      c.Model,
+		"max_tokens": c.maxTokens(),
 		"messages": []map[string]string{
 			{"role": "system", "content": system},
 			{"role": "user", "content": user},
@@ -180,12 +175,12 @@ func (c *Client) openAIChat(system, user string) (string, error) {
 	c.applyProviderHeaders(req)
 	resp, err := c.doRetry(req, data)
 	if err != nil {
-		return "", err
+		return "", Usage{}, err
 	}
 	defer resp.Body.Close()
 	respData, _ := netguard.ReadBody(resp.Body, netguard.MaxBody)
 	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("LLM API %d: %s", resp.StatusCode, string(respData))
+		return "", Usage{}, fmt.Errorf("LLM API %d: %s", resp.StatusCode, string(respData))
 	}
 	var result struct {
 		Choices []struct {
@@ -199,21 +194,19 @@ func (c *Client) openAIChat(system, user string) (string, error) {
 		} `json:"usage"`
 	}
 	if err := json.Unmarshal(respData, &result); err != nil {
-		return "", err
+		return "", Usage{}, err
 	}
 	if len(result.Choices) == 0 {
-		return "", fmt.Errorf("empty response")
+		return "", Usage{}, fmt.Errorf("empty response")
 	}
-	// 估算费用（简化：$0.001/1K tokens）
-	cost := float64(result.Usage.PromptTokens+result.Usage.CompletionTokens) / 1000 * 0.001
-	c.budget.Spend(cost)
-	return result.Choices[0].Message.Content, nil
+	usage := Usage{PromptTokens: result.Usage.PromptTokens, CompletionTokens: result.Usage.CompletionTokens}
+	return result.Choices[0].Message.Content, usage, nil
 }
 
-func (c *Client) anthropicChat(system, user string) (string, error) {
+func (c *Client) anthropicChat(system, user string) (string, Usage, error) {
 	url := c.BaseURL + "/v1/messages"
 	body := map[string]any{
-		"model": c.Model, "system": system, "max_tokens": 2048,
+		"model": c.Model, "system": system, "max_tokens": anthropicChatMaxTokens,
 		"messages": []map[string]string{{"role": "user", "content": user}},
 	}
 	data, _ := json.Marshal(body)
@@ -224,23 +217,28 @@ func (c *Client) anthropicChat(system, user string) (string, error) {
 	req.Header.Set("anthropic-version", "2023-06-01")
 	resp, err := c.doRetry(req, data)
 	if err != nil {
-		return "", err
+		return "", Usage{}, err
 	}
 	defer resp.Body.Close()
 	respData, _ := netguard.ReadBody(resp.Body, netguard.MaxBody)
 	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("Anthropic API %d: %s", resp.StatusCode, string(respData))
+		return "", Usage{}, fmt.Errorf("Anthropic API %d: %s", resp.StatusCode, string(respData))
 	}
 	var result struct {
 		Content []struct {
 			Text string `json:"text"`
 		} `json:"content"`
+		Usage struct {
+			InputTokens  int `json:"input_tokens"`
+			OutputTokens int `json:"output_tokens"`
+		} `json:"usage"`
 	}
 	json.Unmarshal(respData, &result)
 	if len(result.Content) == 0 {
-		return "", fmt.Errorf("empty response")
+		return "", Usage{}, fmt.Errorf("empty response")
 	}
-	return result.Content[0].Text, nil
+	usage := Usage{PromptTokens: result.Usage.InputTokens, CompletionTokens: result.Usage.OutputTokens}
+	return result.Content[0].Text, usage, nil
 }
 
 // Budget 返回预算控制器

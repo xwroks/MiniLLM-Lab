@@ -57,12 +57,80 @@ func (c *Client) maxTokens() int {
 	return 8192
 }
 
+const anthropicChatMaxTokens = 2048
+
+// approxTokenCount 按字符类型粗略估算 token：ASCII 约 4 字符/token，CJK 等宽字符约 1 字符/token。
+// 只用于调用前的保守预留；最终费用始终按服务端返回的真实 usage 结算。
+func approxTokenCount(s string) int {
+	ascii, wide := 0, 0
+	for _, r := range s {
+		if r < 128 {
+			ascii++
+		} else {
+			wide++
+		}
+	}
+	return (ascii+3)/4 + wide
+}
+
+const (
+	chatPromptOverheadTokens  = 16
+	chatMessageOverheadTokens = 8
+	chatToolOverheadTokens    = 12
+)
+
+func estimateChatPromptTokens(system, user string) int {
+	return approxTokenCount(system) + approxTokenCount(user) + chatPromptOverheadTokens
+}
+
+func estimateToolsPromptTokens(system string, msgs []Message, tools []Tool) int {
+	total := approxTokenCount(system) + chatPromptOverheadTokens*2
+	for _, m := range msgs {
+		total += chatMessageOverheadTokens + approxTokenCount(m.Role) + approxTokenCount(m.Content) +
+			approxTokenCount(m.Name) + approxTokenCount(m.ToolCallID)
+		for _, tc := range m.ToolCalls {
+			total += chatToolOverheadTokens + approxTokenCount(tc.Name) + approxTokenCount(tc.Arguments)
+		}
+	}
+	if len(tools) > 0 {
+		if data, err := json.Marshal(tools); err == nil {
+			total += approxTokenCount(string(data)) + len(tools)*chatMessageOverheadTokens
+		} else {
+			for _, t := range tools {
+				total += chatToolOverheadTokens + approxTokenCount(t.Name) + approxTokenCount(t.Description) + 32
+			}
+		}
+	}
+	return total
+}
+
 // ChatWithTools 支持函数调用的对话（OpenAI 兼容 / Anthropic）
 func (c *Client) ChatWithTools(ctx context.Context, system string, msgs []Message, tools []Tool) (*ChatResult, error) {
-	if strings.EqualFold(c.Provider, "anthropic") {
-		return c.anthropicTools(ctx, system, msgs, tools)
+	res, err := c.reserveBudget(estimateToolsPromptTokens(system, msgs, tools), c.maxTokens())
+	if err != nil {
+		return nil, err
 	}
-	return c.openAITools(ctx, system, msgs, tools)
+	settled := false
+	defer func() {
+		if res != nil && !settled {
+			res.Release()
+		}
+	}()
+	var result *ChatResult
+	if strings.EqualFold(c.Provider, "anthropic") {
+		result, err = c.anthropicTools(ctx, system, msgs, tools)
+	} else {
+		result, err = c.openAITools(ctx, system, msgs, tools)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if result == nil {
+		return nil, fmt.Errorf("empty response")
+	}
+	settleReservation(res, result.Usage)
+	settled = true
+	return result, nil
 }
 
 func (c *Client) openAITools(ctx context.Context, system string, msgs []Message, tools []Tool) (*ChatResult, error) {
@@ -160,10 +228,6 @@ func (c *Client) openAITools(ctx context.Context, system string, msgs []Message,
 	for _, tc := range parsed.Choices[0].Message.ToolCalls {
 		r.ToolCalls = append(r.ToolCalls, ToolCall{ID: tc.ID, Name: tc.Function.Name, Arguments: tc.Function.Arguments})
 	}
-	cost := float64(r.Usage.PromptTokens+r.Usage.CompletionTokens) / 1000 * 0.001
-	if c.budget != nil {
-		c.budget.Spend(cost)
-	}
 	return r, nil
 }
 
@@ -244,10 +308,6 @@ func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Messa
 		}
 	}
 	r.Usage = Usage{PromptTokens: parsed.Usage.InputTokens, CompletionTokens: parsed.Usage.OutputTokens}
-	cost := float64(r.Usage.PromptTokens+r.Usage.CompletionTokens) / 1000 * 0.001
-	if c.budget != nil {
-		c.budget.Spend(cost)
-	}
 	return r, nil
 }
 

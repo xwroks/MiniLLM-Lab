@@ -14,7 +14,7 @@ func (a *app) handlePortfolioRisk(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "账户不存在"})
 		return
 	}
-	l := risk.DefaultPortfolioLimits()
+	l := risk.PortfolioLimitsFromConfig(a.config())
 	peak, _ := a.db.User(a.uid).PeakEquity()
 	if acct.InitialCapital > peak {
 		peak = acct.InitialCapital
@@ -40,15 +40,16 @@ func (a *app) handlePortfolioRisk(w http.ResponseWriter, r *http.Request) {
 		return a.riskUnit.Get(code)
 	}
 	writeJSON(w, map[string]any{
-		"ok":             true,
-		"equity":         equity,
-		"peak_equity":    peak,
-		"drawdown_pct":   risk.DrawdownPct(peak, equity),
-		"heat_r":         risk.PortfolioHeatRAt(acct, l, stopOf),
-		"max_risk_r":     l.MaxRiskR,
-		"sector_weights": weights,
-		"limits":         l,
-		"risk_units":     a.riskUnitSize(),
+		"ok":                 true,
+		"equity":             equity,
+		"peak_equity":        peak,
+		"drawdown_pct":       risk.DrawdownPct(peak, equity),
+		"heat_r":             risk.PortfolioHeatRAt(acct, l, stopOf),
+		"max_risk_r":         l.MaxRiskR,
+		"warn_effective_pct": effectiveDrawdownWarnPct(l),
+		"sector_weights":     weights,
+		"limits":             l,
+		"risk_units":         a.riskUnitSize(),
 	})
 }
 

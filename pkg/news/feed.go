@@ -356,6 +356,28 @@ func FilterSources(feed Feed, ids []string) Feed {
 		feed.Sections[i].Items = filterItemsBySource(feed.Sections[i].Items, allowed)
 		feed.Sections[i].Count = len(feed.Sections[i].Items)
 	}
+	feed.Recommended = filterItemsBySource(feed.Recommended, allowed)
+	for i := range feed.Channels {
+		feed.Channels[i].Items = filterItemsBySource(feed.Channels[i].Items, allowed)
+		feed.Channels[i].Count = len(feed.Channels[i].Items)
+	}
+	events := make([]EventCluster, 0, len(feed.Events))
+	for i := range feed.Events {
+		feed.Events[i].Items = filterItemsBySource(feed.Events[i].Items, allowed)
+		if len(feed.Events[i].Items) == 0 {
+			continue
+		}
+		feed.Events[i].Count = len(feed.Events[i].Items)
+		events = append(events, feed.Events[i])
+	}
+	feed.Events = events
+	sources := make([]SourceStatus, 0, len(feed.Sources))
+	for _, s := range feed.Sources {
+		if allowed[s.SourceID] {
+			sources = append(sources, s)
+		}
+	}
+	feed.Sources = sources
 	feed.Stats = feedStats(feed, time.Now().In(cst))
 	return feed
 }

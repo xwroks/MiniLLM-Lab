@@ -107,6 +107,17 @@ func TestAPINoDoubleDispatch(t *testing.T) {
 	}
 }
 
+// 参数版本接口已在 v7.14.0 并入配置版本并下线，不得重新出现在任何端口。
+func TestRiskProfilesRemovedFromRoutes(t *testing.T) {
+	src := loadRouteSource(t)
+	if strings.Contains(src, `"/api/risk/profiles"`) {
+		t.Fatal("/api/risk/profiles 已下线，不应再注册")
+	}
+	if strings.Contains(src, "handleRiskProfiles") {
+		t.Fatal("handleRiskProfiles 已下线，不应再被分发")
+	}
+}
+
 func sortedStrings(in []string) []string {
 	out := append([]string(nil), in...)
 	for i := 1; i < len(out); i++ {

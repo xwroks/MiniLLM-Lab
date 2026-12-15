@@ -25,23 +25,18 @@ type SourceSpec struct {
 
 // SourceStatus 是一次抓取的来源健康快照。
 type SourceStatus struct {
-	SourceID    string  `json:"source_id"`
-	Name        string  `json:"name"`
-	Provider    string  `json:"provider"`
-	Tier        string  `json:"tier"`
-	TierLabel   string  `json:"tier_label"`
-	OK          bool    `json:"ok"`
-	Health      string  `json:"health"`
-	Items       int     `json:"items"`
-	StatusCode  int     `json:"status_code"`
-	LatencyMS   int     `json:"latency_ms"`
-	Error       string  `json:"error,omitempty"`
-	CheckedAt   string  `json:"checked_at"`
-	QuotaDaily  int     `json:"quota_daily,omitempty"`
-	QuotaUsed   int     `json:"quota_used,omitempty"`
-	UnitCost    float64 `json:"unit_cost,omitempty"`
-	AccessTier  string  `json:"access_tier,omitempty"`
-	BillingNote string  `json:"billing_note,omitempty"`
+	SourceID   string `json:"source_id"`
+	Name       string `json:"name"`
+	Provider   string `json:"provider"`
+	Tier       string `json:"tier"`
+	TierLabel  string `json:"tier_label"`
+	OK         bool   `json:"ok"`
+	Health     string `json:"health"`
+	Items      int    `json:"items"`
+	StatusCode int    `json:"status_code"`
+	LatencyMS  int    `json:"latency_ms"`
+	Error      string `json:"error,omitempty"`
+	CheckedAt  string `json:"checked_at"`
 }
 
 type rawItem struct {

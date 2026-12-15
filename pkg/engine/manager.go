@@ -4,7 +4,9 @@ package engine
 import (
 	"fmt"
 	"log"
+	"sort"
 	"sync"
+	"time"
 
 	"aiguling/pkg/auth"
 	"aiguling/pkg/config"
@@ -24,6 +26,9 @@ type Manager struct {
 	gw       *gateway.Gateway
 	db       *store.DB
 	loops    map[int64]*loop.Loop
+	lastUsed map[int64]time.Time
+	pins     map[int64]int
+	now      func() time.Time
 	universe func() []string
 	industry func(string) string
 	orders   loop.OrderGateway
@@ -31,11 +36,18 @@ type Manager struct {
 	peakOf   func(uid int64) float64
 	stopOf   func(code string) float64
 	haltOf   func() string
+
+	platformBudget *llm.Budget
 }
 
 // New 创建管理器
 func New(cfg config.Config, gw *gateway.Gateway, db *store.DB) *Manager {
-	return &Manager{cfg: cfg, gw: gw, db: db, loops: map[int64]*loop.Loop{}}
+	llm.SetBudgetStore(db)
+	return &Manager{
+		cfg: cfg, gw: gw, db: db, loops: map[int64]*loop.Loop{},
+		lastUsed: map[int64]time.Time{}, pins: map[int64]int{}, now: time.Now,
+		platformBudget: llm.NewScopedBudget("platform", cfg.LLM.DailyBudgetUSD),
+	}
 }
 
 // DB 数据库
@@ -149,6 +161,7 @@ func (m *Manager) SetHaltProvider(fn func() string) {
 func (m *Manager) For(uid int64) *loop.Loop {
 	m.mu.Lock()
 	if l, ok := m.loops[uid]; ok {
+		m.touchLocked(uid)
 		m.mu.Unlock()
 		return l
 	}
@@ -204,38 +217,143 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	l.SetMode(mode)
 	client, search, fromUser := m.clients(ul)
 	l.ConfigureAI(cfg, client, search, mode, fromUser)
+	l.SetPlatformBudget(m.platformBudget)
 
 	m.mu.Lock()
 	if existing, ok := m.loops[uid]; ok {
+		m.touchLocked(uid)
 		m.mu.Unlock()
 		return existing
 	}
+	if m.lastUsed == nil {
+		m.lastUsed = map[int64]time.Time{}
+	}
 	m.loops[uid] = l
+	m.touchLocked(uid)
 	m.mu.Unlock()
 	return l
+}
+
+// touchLocked 刷新用户引擎的最近访问时间；调用方必须持有 m.mu。
+func (m *Manager) touchLocked(uid int64) {
+	if m.lastUsed == nil {
+		m.lastUsed = map[int64]time.Time{}
+	}
+	now := time.Now
+	if m.now != nil {
+		now = m.now
+	}
+	m.lastUsed[uid] = now()
+}
+
+// nowLocked 返回当前时间；调用方必须持有 m.mu。
+func (m *Manager) nowLocked() time.Time {
+	if m.now != nil {
+		return m.now()
+	}
+	return time.Now()
+}
+
+// SetClock 替换管理器使用的时钟（主要用于测试注入）；传 nil 恢复 time.Now。
+func (m *Manager) SetClock(fn func() time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if fn == nil {
+		fn = time.Now
+	}
+	m.now = fn
+}
+
+// LastUsed 返回指定用户引擎最近一次通过 For 访问的时间。
+func (m *Manager) LastUsed(uid int64) (time.Time, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	t, ok := m.lastUsed[uid]
+	return t, ok
+}
+
+// Pin 标记用户引擎正被后台任务使用，期间 EvictIdle 不会回收该引擎；
+// 必须与 Unpin 成对调用（通常用 defer）。
+func (m *Manager) Pin(uid int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.pins == nil {
+		m.pins = map[int64]int{}
+	}
+	m.pins[uid]++
+	m.touchLocked(uid)
+}
+
+// Unpin 释放一次后台任务占用；计数归零后允许空闲回收。
+func (m *Manager) Unpin(uid int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if n := m.pins[uid] - 1; n > 0 {
+		m.pins[uid] = n
+	} else {
+		delete(m.pins, uid)
+	}
+}
+
+// EvictIdle 回收空闲超过 ttl 的用户引擎，返回被回收的用户 ID（升序）。
+// 回收前会非阻塞尝试获取账户锁：若锁被占用，说明有执行/撮合/账户操作在途，
+// 本轮跳过；下次回收再尝试。被 Pin 的后台任务占用中的引擎同样跳过。
+// ttl<=0 时不回收。
+func (m *Manager) EvictIdle(ttl time.Duration) []int64 {
+	if ttl <= 0 {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := m.nowLocked()
+	var evicted []int64
+	for uid, l := range m.loops {
+		if m.pins[uid] > 0 {
+			continue
+		}
+		used, ok := m.lastUsed[uid]
+		if !ok || used.IsZero() || now.Sub(used) < ttl {
+			continue
+		}
+		lock := l.AccountLock()
+		if lock == nil || !lock.TryLock() {
+			continue
+		}
+		delete(m.loops, uid)
+		delete(m.lastUsed, uid)
+		lock.Unlock()
+		evicted = append(evicted, uid)
+	}
+	sort.Slice(evicted, func(i, j int) bool { return evicted[i] < evicted[j] })
+	return evicted
 }
 
 // clients 构造用户可用的 LLM 与检索器
 func (m *Manager) clients(ul model.UserLLM) (*llm.Client, webinfo.Searcher, bool) {
 	m.mu.Lock()
 	cfg := m.cfg
+	platformBudget := m.platformBudget
 	m.mu.Unlock()
 	provider := cfg.LLM.Provider
 	baseURL := cfg.LLM.BaseURL
 	apiKey := cfg.LLM.APIKey
 	modelDeep := cfg.LLM.ModelDeep
-	budget := cfg.LLM.DailyBudgetUSD
 	enabled := cfg.LLM.Enabled
 	fromUser := false
+	budget := platformBudget
 
 	if cfg.LLM.AllowUserOverride && ul.Enabled && ul.APIKey != "" && ul.BaseURL != "" && ul.ModelDeep != "" {
-		provider, baseURL, apiKey, modelDeep, budget, enabled = ul.Provider, ul.BaseURL, ul.APIKey, ul.ModelDeep, ul.DailyBudget, true
+		provider, baseURL, apiKey, modelDeep, enabled = ul.Provider, ul.BaseURL, ul.APIKey, ul.ModelDeep, true
+		budget = llm.NewScopedBudget(fmt.Sprintf("user:%d", ul.UserID), ul.DailyBudget)
 		fromUser = true
 	}
 	if !enabled || apiKey == "" || baseURL == "" || modelDeep == "" {
 		return nil, nil, fromUser
 	}
-	client := llm.NewClient(provider, baseURL, apiKey, modelDeep, cfg.LLM.TimeoutSec, llm.NewBudget(budget))
+	if budget == nil {
+		budget = llm.NewScopedBudget("platform", cfg.LLM.DailyBudgetUSD)
+	}
+	client := llm.NewClient(provider, baseURL, apiKey, modelDeep, cfg.LLM.TimeoutSec, budget)
 	var search webinfo.Searcher
 	if ul.WebSearch {
 		search = webinfo.New(cfg.WebSearch)
@@ -247,24 +365,35 @@ func (m *Manager) clients(ul model.UserLLM) (*llm.Client, webinfo.Searcher, bool
 func (m *Manager) SetConfig(cfg config.Config) {
 	m.mu.Lock()
 	m.cfg = cfg
+	platformBudget := m.platformBudget
 	loops := make(map[int64]*loop.Loop, len(m.loops))
 	for uid, l := range m.loops {
 		loops[uid] = l
 	}
 	m.mu.Unlock()
+	if platformBudget != nil {
+		platformBudget.SetLimit(cfg.LLM.DailyBudgetUSD)
+	}
 	for uid, l := range loops {
 		c := cfg
 		if u, err := m.db.GetUserByID(uid); err == nil && u != nil {
 			c = config.ApplyRiskLevel(c, u.RiskLevel)
 		}
+		if platformBudget != nil {
+			l.SetPlatformBudget(platformBudget)
+		}
 		l.SetConfig(c)
 	}
 }
+
+// PlatformBudget 返回平台大模型共享的日预算；未使用平台模型时可能为空闲对象。
+func (m *Manager) PlatformBudget() *llm.Budget { return m.platformBudget }
 
 // Reload 重建某用户引擎（改模式 / 改 Key / 重置后调用）
 func (m *Manager) Reload(uid int64) {
 	m.mu.Lock()
 	delete(m.loops, uid)
+	delete(m.lastUsed, uid)
 	m.mu.Unlock()
 	m.For(uid)
 }
@@ -273,6 +402,7 @@ func (m *Manager) Reload(uid int64) {
 func (m *Manager) Drop(uid int64) {
 	m.mu.Lock()
 	delete(m.loops, uid)
+	delete(m.lastUsed, uid)
 	m.mu.Unlock()
 }
 

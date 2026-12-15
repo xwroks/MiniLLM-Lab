@@ -17,6 +17,20 @@ type Service struct {
 
 	mu     sync.RWMutex
 	policy Policy
+
+	// entCache 缓存各用户的资格基础结果（板块集合、ST 权限、来源、到期时间），
+	// 持仓相关的仅可卖出限制仍在每次 Resolve 时基于内存账户即时计算。
+	// 资格授予/撤销、策略更新与到期都会失效或刷新该缓存。
+	entCache sync.Map
+}
+
+const entitlementCacheTTL = 30 * time.Second
+
+type cachedEntitlementBase struct {
+	boards     map[Board]bool
+	allowST    bool
+	sources    []string
+	validUntil time.Time
 }
 
 func NewService(db *store.DB) *Service {
@@ -35,6 +49,7 @@ func (s *Service) ReloadPolicy() Policy {
 	s.mu.Lock()
 	s.policy = p
 	s.mu.Unlock()
+	s.invalidateAllEntitlements()
 	return p
 }
 
@@ -58,12 +73,85 @@ func (s *Service) SetPolicy(p Policy, operator, reason string) error {
 	s.mu.Lock()
 	s.policy = p
 	s.mu.Unlock()
+	s.invalidateAllEntitlements()
 	_ = s.db.AppendEligibilityEvent(model.EligibilityEvent{
 		UserID: 0, Capability: string(CapAll), Action: "policy_update",
 		BeforeStatus: old.Version, AfterStatus: p.Version, Reason: reason, Operator: operator,
 		SnapshotJSON: EncodePolicy(p), CreatedAt: time.Now().Format(time.RFC3339),
 	})
 	return nil
+}
+
+// invalidateEntitlements 清除单用户资格缓存；授予、撤销或申请通过后调用。
+func (s *Service) invalidateEntitlements(uid int64) {
+	if uid > 0 {
+		s.entCache.Delete(uid)
+	}
+}
+
+// InvalidateUser 供上层在用户注销、重置等生命周期事件中清理资格缓存。
+func (s *Service) InvalidateUser(uid int64) {
+	s.invalidateEntitlements(uid)
+}
+
+// invalidateAllEntitlements 清除全部资格缓存；策略切换或重新加载时调用。
+func (s *Service) invalidateAllEntitlements() {
+	s.entCache.Range(func(key, _ any) bool {
+		s.entCache.Delete(key)
+		return true
+	})
+}
+
+func cloneBoards(src map[Board]bool) map[Board]bool {
+	dst := make(map[Board]bool, len(src))
+	for k, v := range src {
+		dst[k] = v
+	}
+	return dst
+}
+
+// baseEntitlements 返回与持仓无关的资格基础结果，并缓存到最早到期时间/默认 TTL。
+func (s *Service) baseEntitlements(uid int64) (map[Board]bool, bool, []string, error) {
+	now := time.Now()
+	if v, ok := s.entCache.Load(uid); ok {
+		if c, ok := v.(cachedEntitlementBase); ok && now.Before(c.validUntil) {
+			return cloneBoards(c.boards), c.allowST, append([]string(nil), c.sources...), nil
+		}
+	}
+	boards := map[Board]bool{BoardMain: true, BoardETF: true} // 主板与 ETF/LOF 默认开通
+	allowST := false
+	var sources []string
+	validUntil := now.Add(entitlementCacheTTL)
+	for _, cap := range []Capability{CapGEM, CapSTAR, CapBSE, CapCB, CapST} {
+		e, err := s.db.Entitlement(uid, string(cap))
+		if err != nil {
+			return nil, false, nil, err
+		}
+		status := ""
+		if e != nil {
+			status = strings.ToLower(strings.TrimSpace(e.Status))
+		}
+		if status == "granted" && entitlementValid(e, now) {
+			if cap == CapST {
+				allowST = true
+			} else {
+				boards[CapabilityBoard(cap)] = true
+			}
+			sources = append(sources, string(cap))
+			if e != nil && strings.TrimSpace(e.ValidUntil) != "" {
+				if t, err := time.ParseInLocation(time.RFC3339, e.ValidUntil, time.Local); err == nil && t.Before(validUntil) {
+					validUntil = t
+				}
+			}
+		}
+	}
+	s.entCache.Store(uid, cachedEntitlementBase{
+		boards:     cloneBoards(boards),
+		allowST:    allowST,
+		sources:    append([]string(nil), sources...),
+		validUntil: validUntil,
+	})
+	return boards, allowST, sources, nil
 }
 
 type CurrentStatus struct {
@@ -77,42 +165,24 @@ type CurrentStatus struct {
 }
 
 type CapabilityView struct {
-	Key         Capability  `json:"key"`
-	Label       string      `json:"label"`
-	Status      string      `json:"status"`
-	Allowed     bool        `json:"allowed"`
-	Source      string      `json:"source,omitempty"`
-	ValidUntil  string      `json:"valid_until,omitempty"`
-	Reason      string      `json:"reason,omitempty"`
-	Requirement Requirement `json:"requirement"`
+	Key         Capability    `json:"key"`
+	Label       string        `json:"label"`
+	Status      string        `json:"status"`
+	Allowed     bool          `json:"allowed"`
+	Source      string        `json:"source,omitempty"`
+	ValidUntil  string        `json:"valid_until,omitempty"`
+	Reason      string        `json:"reason,omitempty"`
+	Requirement Requirement   `json:"requirement"`
 	Current     CurrentStatus `json:"current"`
-	Shortfalls  []string    `json:"shortfalls,omitempty"`
+	Shortfalls  []string      `json:"shortfalls,omitempty"`
 }
 
 // Resolve 生成当前请求的资格快照。已持仓但资格失效的标的同时写入 SellOnly。
 func (s *Service) Resolve(uid int64, user *model.User, acct *model.Account, trades []model.Trade) (*Scope, error) {
 	p := s.Policy()
-	boards := map[Board]bool{BoardMain: true, BoardETF: true} // 主板与 ETF/LOF 默认开通
-	allowST := false
-	var sources []string
-
-	for _, cap := range []Capability{CapGEM, CapSTAR, CapBSE, CapCB, CapST} {
-		e, err := s.db.Entitlement(uid, string(cap))
-		if err != nil {
-			return nil, err
-		}
-		status := ""
-		if e != nil {
-			status = strings.ToLower(strings.TrimSpace(e.Status))
-		}
-		if status == "granted" && entitlementValid(e, time.Now()) {
-			if cap == CapST {
-				allowST = true
-			} else {
-				boards[CapabilityBoard(cap)] = true
-			}
-			sources = append(sources, string(cap))
-		}
+	boards, allowST, sources, err := s.baseEntitlements(uid)
+	if err != nil {
+		return nil, err
 	}
 
 	sellOnly := map[string]bool{}
@@ -138,7 +208,7 @@ func (s *Service) Resolve(uid int64, user *model.User, acct *model.Account, trad
 	return &Scope{
 		UserID: uid, Boards: boards, AllowST: allowST, SellOnly: sellOnly,
 		Version: p.Version + ":" + store.EligibilityFingerprint(uid, parts...),
-		Source: strings.Join(sources, ","), PolicyPreset: p.Preset,
+		Source:  strings.Join(sources, ","), PolicyPreset: p.Preset,
 	}, nil
 }
 
@@ -314,12 +384,13 @@ func (s *Service) Apply(uid int64, capability string, confirmRisk bool, reason s
 	before, err := s.db.UpsertEntitlement(model.Entitlement{
 		UserID: uid, Capability: string(capKey), Status: "granted", Source: "apply",
 		ValidFrom: now.Format(time.RFC3339), ValidUntil: validUntil, Reason: reason,
-		Evidence: fmt.Sprintf("policy=%s quiz=%t exp=%d assets20=%.0f", p.Version, confirmRisk, meta.ExperienceDays, meta.Assets20d),
+		Evidence:  fmt.Sprintf("policy=%s quiz=%t exp=%d assets20=%.0f", p.Version, confirmRisk, meta.ExperienceDays, meta.Assets20d),
 		GrantedBy: uid, CreatedAt: now.Format(time.RFC3339),
 	})
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateEntitlements(uid)
 	_ = s.db.AppendEligibilityEvent(model.EligibilityEvent{
 		UserID: uid, Capability: string(capKey), Action: "apply", BeforeStatus: before, AfterStatus: "granted",
 		Reason: reason, Operator: firstNonEmpty(userUsername(user), "self"), SnapshotJSON: EncodePolicy(p),
@@ -352,6 +423,7 @@ func (s *Service) Grant(uid int64, capability, reason, operator string, validDay
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateEntitlements(uid)
 	_ = s.db.AppendEligibilityEvent(model.EligibilityEvent{
 		UserID: uid, Capability: string(capKey), Action: "grant", BeforeStatus: before, AfterStatus: "granted",
 		Reason: reason, Operator: operator, CreatedAt: now.Format(time.RFC3339),
@@ -378,6 +450,7 @@ func (s *Service) Revoke(uid int64, capability, reason, operator string) (*Capab
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateEntitlements(uid)
 	_ = s.db.AppendEligibilityEvent(model.EligibilityEvent{
 		UserID: uid, Capability: string(capKey), Action: "revoke", BeforeStatus: before, AfterStatus: "revoked",
 		Reason: reason, Operator: operator, CreatedAt: now.Format(time.RFC3339),
