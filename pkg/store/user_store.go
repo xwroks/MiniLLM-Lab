@@ -698,13 +698,34 @@ func (u *UserStore) AppendAudit(l *model.AuditLog) error {
 	if l.Result == "" {
 		l.Result = "ok"
 	}
-	_, err := u.db.db.Exec(
-		`INSERT INTO audit_logs (user_id, user, actor_id, target_user_id, action, resource, severity, result, detail,
-		 before_json, after_json, request_id, ip, user_agent, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.uid, l.User, l.ActorID, l.TargetUserID, l.Action, l.Resource, l.Severity, l.Result, l.Detail,
-		l.BeforeJSON, l.AfterJSON, l.RequestID, l.IP, l.UserAgent, l.CreatedAt.Format(time.RFC3339))
+	_, err := u.db.appendChainedAudit(u.uid, l)
 	return err
+}
+
+// appendChainedAudit 写入审计日志并维护 SHA-256 哈希链（prev_hash/row_hash）。
+func (d *DB) appendChainedAudit(uid int64, l *model.AuditLog) (int64, error) {
+	d.auditMu.Lock()
+	defer d.auditMu.Unlock()
+	prev := ""
+	_ = d.db.QueryRow(`SELECT COALESCE(row_hash,'') FROM audit_logs WHERE row_hash<>'' ORDER BY id DESC LIMIT 1`).Scan(&prev)
+	created := l.CreatedAt.Format(time.RFC3339)
+	hash := AuditRowHash(prev, l.User, l.ActorID, l.TargetUserID, l.Action, l.Resource, l.Severity, l.Result,
+		l.Detail, l.BeforeJSON, l.AfterJSON, l.RequestID, l.IP, l.UserAgent, created)
+	res, err := d.db.Exec(
+		`INSERT INTO audit_logs (user_id, user, actor_id, target_user_id, action, resource, severity, result, detail,
+		 before_json, after_json, request_id, ip, user_agent, created_at, prev_hash, row_hash)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		uid, l.User, l.ActorID, l.TargetUserID, l.Action, l.Resource, l.Severity, l.Result, l.Detail,
+		l.BeforeJSON, l.AfterJSON, l.RequestID, l.IP, l.UserAgent, created, prev, hash)
+	if err != nil {
+		return 0, err
+	}
+	if id, e := res.LastInsertId(); e == nil {
+		l.ID = id
+	}
+	l.PrevHash = prev
+	l.RowHash = hash
+	return res.LastInsertId()
 }
 
 // LoadAudit 返回最近 n 条审计日志（倒序）

@@ -50,6 +50,8 @@ type PlaceRequest struct {
 	GTCDays     int     `json:"gtc_days,omitempty"`      // GTC 有效天数，1-30，默认 30
 	TrailPct    float64 `json:"trail_pct,omitempty"`     // 移动止损回撤百分比
 	OCOGroup    string  `json:"oco_group,omitempty"`     // OCO 组标识
+	// BypassBlock 仅管理端强制平仓等治理操作使用：跳过账号冻结封锁检查。
+	BypassBlock bool `json:"-"`
 }
 
 // Preview 是下单前预览。
@@ -127,6 +129,7 @@ type Service struct {
 	peakOf     func(uid int64) float64
 	stopDistOf func(code string) float64
 	haltOf     func() string
+	blockOf    func(uid int64, code, side string) string
 
 	// fillObserver 挂单 Worker 续撮成交回调（成交落库后调用，W1-04：累计当日自动成交笔数/金额）。
 	fillObserver func(model.Order, model.Trade)
@@ -276,6 +279,9 @@ func (s *Service) SetAccountLocker(fn func(uid int64) *sync.Mutex) { s.accountLo
 // SetTradingOpen 注入交易时段判断。
 func (s *Service) SetTradingOpen(fn func() bool) { s.tradingOpen = fn }
 
+// SetBlockProvider 注入账号/品种级交易封锁检查（账号冻结、管理员禁买品种/板块）；返回非空原因即拒绝下单。
+func (s *Service) SetBlockProvider(fn func(uid int64, code, side string) string) { s.blockOf = fn }
+
 func (s *Service) isOpen() bool {
 	if s.tradingOpen == nil {
 		return true
@@ -388,6 +394,11 @@ func (s *Service) Place(ctx context.Context, req PlaceRequest) (*model.Order, er
 
 // placeLocked 在已持有该用户订单锁的前提下创建订单。
 func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Order, error) {
+	if s.blockOf != nil && !req.BypassBlock {
+		if msg := s.blockOf(req.UserID, req.Code, req.Side); msg != "" {
+			return nil, fmt.Errorf("%s", msg)
+		}
+	}
 	req, quote, acct, err := s.validate(ctx, req)
 	if err != nil {
 		return nil, err
@@ -626,6 +637,12 @@ func (s *Service) expirePendingOrder(o model.Order, now time.Time, marketClosed 
 // 与 Loop.Execute（账户锁 → 用户订单锁）保持同一加锁顺序，避免挂单 Worker 与引擎并发写同一账户。
 func (s *Service) processPendingOrder(o model.Order) {
 	uid := o.UserID
+	// 账号被冻结交易（或被风控封锁）时，挂单不再继续撮合。
+	if s.blockOf != nil {
+		if msg := s.blockOf(uid, o.Code, o.Side); msg != "" {
+			return
+		}
+	}
 	if s.accountLockFor != nil {
 		if lock := s.accountLockFor(uid); lock != nil {
 			lock.Lock()

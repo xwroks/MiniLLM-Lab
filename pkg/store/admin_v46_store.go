@@ -146,6 +146,7 @@ func (d *DB) AdminUserListV46(q, status, mode, risk, sortBy, order string, page,
 		"members":  d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted'`),
 		"active":   d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='active'`),
 		"disabled": d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='disabled'`),
+		"frozen":   d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status='frozen'`),
 		"deleted":  d.CountDeletedMembers(),
 		"equity": d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member' AND u.status<>'deleted'`) +
 			d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member' AND u.status<>'deleted'`),
@@ -169,8 +170,7 @@ func (d *DB) AdminUser360(uid int64) map[string]any {
 		"user": user, "account": account,
 		"positions": d.adminRows(`SELECT code,name,shares,avg_cost,current_price,market_value,profit,profit_pct,buy_date,stop_loss_triggered
 			FROM positions WHERE user_id=? ORDER BY market_value DESC`, uid),
-		"orders": d.adminRows(`SELECT id,code,name,side,shares,limit_price,status,frozen_cash,frozen_shares,source,created_at,filled_at
-			FROM pending_orders WHERE user_id=? ORDER BY id DESC LIMIT 100`, uid),
+		"orders": d.adminRows(`SELECT id,code,name,side,order_type,shares,filled_shares,avg_fill_price,limit_price,trigger_price,status,frozen_cash,frozen_shares,actor AS source,created_at FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 100`, uid),
 		"flows":  d.adminRows(`SELECT id,type,amount,balance,reason,created_at FROM fund_flows WHERE user_id=? ORDER BY id DESC LIMIT 80`, uid),
 		"ledger": d.adminRows(`SELECT date,total_assets,cash,positions,day_profit,day_profit_pct FROM ledger WHERE user_id=? ORDER BY date DESC LIMIT 90`, uid),
 		"trades": d.adminRows(`SELECT id,code,name,side,shares,price,amount,commission,stamp_tax,reason,COALESCE(decision_id,0) AS decision_id,
@@ -1262,10 +1262,20 @@ func (d *DB) ResolveAlert(id int64, by, note string) error {
 
 // AddAlert 写入告警（按标题+类别去重当天）。
 func (d *DB) AddAlert(level, category, title, detail string) {
-	_, _ = d.db.Exec(`INSERT INTO admin_alerts (level,category,title,detail,status,created_at)
+	_ = d.AddAlertReport(level, category, title, detail)
+}
+
+// AddAlertReport 写入告警并返回是否为本次新增（已存在当天未关闭同名告警时返回 false，用于避免重复外呼）。
+func (d *DB) AddAlertReport(level, category, title, detail string) bool {
+	res, err := d.db.Exec(`INSERT INTO admin_alerts (level,category,title,detail,status,created_at)
 		SELECT ?,?,?,?, 'open', ? WHERE NOT EXISTS(
 			SELECT 1 FROM admin_alerts WHERE title=? AND status='open' AND substr(created_at,1,10)=?)`,
 		level, category, title, detail, time.Now().Format(time.RFC3339), title, time.Now().Format("2006-01-02"))
+	if err != nil {
+		return false
+	}
+	n, _ := res.RowsAffected()
+	return n > 0
 }
 
 // ResolveSystemLog 标记系统日志已处理。

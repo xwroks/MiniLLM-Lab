@@ -735,6 +735,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		Mode            string `json:"mode"`
 		ConfirmUsername string `json:"confirm_username"`
 		Reason          string `json:"reason"`
+		AdminPassword   string `json:"admin_password"`
 	}
 	// 管理变更串行化，避免两个并发降级/禁用绕过最后管理员检查。
 	a.adminMu.Lock()
@@ -746,6 +747,12 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	target, err := a.db.GetUserByID(req.UserID)
 	if err != nil || target == nil {
 		writeJSON(w, map[string]any{"error": "用户不存在"})
+		return
+	}
+	// 三级权限：运营管理员（ops）仅可执行冻结/解冻；其余会员管理动作仅超级管理员（super）可执行。
+	if a.adminLevel == store.AdminLevelOps && req.Action != "freeze" && req.Action != "unfreeze" {
+		w.WriteHeader(http.StatusForbidden)
+		writeJSON(w, map[string]any{"error": "该会员管理操作仅超级管理员（super）可执行", "code": 403})
 		return
 	}
 	var opResult any
@@ -942,6 +949,39 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		a.mgr.Reload(req.UserID)
 		opResult = result
 		auditDetail = fmt.Sprintf("恢复会员 用户#%d", req.UserID)
+	case "freeze", "unfreeze":
+		if target.Role == "admin" {
+			writeJSON(w, map[string]any{"error": "管理员账号不支持冻结交易"})
+			return
+		}
+		if target.Status == "deleted" {
+			writeJSON(w, map[string]any{"error": "已注销账号不可冻结/解冻"})
+			return
+		}
+		if req.Action == "freeze" {
+			// 冻结交易：可登录查看，但禁止一切下单/自动交易；自动交易停止并撤销全部未成交订单。
+			a.stopUserAutomation(req.UserID, "账号被管理员冻结交易")
+			n, errs := a.cancelAllPendingOrders(req.UserID, "管理员冻结交易，撤销未成交订单")
+			canceledOrders = n
+			if len(errs) > 0 {
+				auditPartial(fmt.Sprintf("冻结交易时部分撤单失败: %s", strings.Join(errs, "; ")))
+			}
+			if err := a.db.SetUserStatus(req.UserID, "frozen"); err != nil {
+				writeJSON(w, map[string]any{"error": "更新状态失败: " + err.Error()})
+				return
+			}
+			auditDetail = fmt.Sprintf("冻结交易 用户#%d，撤销未成交订单 %d 笔", req.UserID, n)
+		} else {
+			if target.Status != "frozen" {
+				writeJSON(w, map[string]any{"error": "该会员当前不是冻结状态"})
+				return
+			}
+			if err := a.db.SetUserStatus(req.UserID, "active"); err != nil {
+				writeJSON(w, map[string]any{"error": "更新状态失败: " + err.Error()})
+				return
+			}
+			auditDetail = fmt.Sprintf("解冻交易 用户#%d", req.UserID)
+		}
 	default:
 		writeJSON(w, map[string]any{"error": "未知操作"})
 		return

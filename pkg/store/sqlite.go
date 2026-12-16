@@ -21,10 +21,11 @@ type DB struct {
 	db           *sql.DB
 	secret       []byte
 	secretLegacy []byte // v4.1.0 旧密钥，仅用于解密历史 API Key
+	auditMu      sync.Mutex
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "28"
+const schemaVersion = "29"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -237,6 +238,18 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 	action TEXT NOT NULL,
 	detail TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admin_roles (
+	user_id INTEGER PRIMARY KEY,
+	level TEXT NOT NULL DEFAULT 'super',
+	updated_at TEXT NOT NULL DEFAULT '',
+	updated_by TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS admin_2fa (
+	user_id INTEGER PRIMARY KEY,
+	secret TEXT NOT NULL DEFAULT '',
+	enabled INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS evolve_logs (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -978,6 +991,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.17 ai_traces meta: %w", err)
 	}
+	if err := d.migrateV718Governance(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.18 governance: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
 }
@@ -999,6 +1016,28 @@ func (d *DB) migrateV717AITraceMeta() error {
 		}
 		if _, err := d.db.Exec(c.ddl); err != nil {
 			return fmt.Errorf("add ai_traces.%s: %w", c.name, err)
+		}
+	}
+	return nil
+}
+
+// migrateV718Governance 管理治理：审计日志哈希链列（prev_hash/row_hash）。
+// admin_roles 表由 schema 的 CREATE TABLE IF NOT EXISTS 同步创建。
+func (d *DB) migrateV718Governance() error {
+	cols := []struct{ name, ddl string }{
+		{"prev_hash", "ALTER TABLE audit_logs ADD COLUMN prev_hash TEXT NOT NULL DEFAULT ''"},
+		{"row_hash", "ALTER TABLE audit_logs ADD COLUMN row_hash TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("audit_logs", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add audit_logs.%s: %w", c.name, err)
 		}
 	}
 	return nil

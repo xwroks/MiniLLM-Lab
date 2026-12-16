@@ -206,6 +206,10 @@ func (m *routeMetrics) middleware(next http.Handler) http.Handler {
 			}
 			st.LatencyCount[latencyBucketIndex(dur)]++
 			m.mu.Unlock()
+			apiWindowTotal.Add(1)
+			if status >= http.StatusInternalServerError {
+				apiWindow5xx.Add(1)
+			}
 			if dur >= m.slow {
 				m.logf("[慢请求] request_id=%s method=%s path=%s status=%d duration=%s", rid, sanitizeLogValue(r.Method), sanitizeLogValue(r.URL.Path), status, dur.Round(time.Millisecond))
 			}

@@ -42,7 +42,7 @@ import (
 )
 
 const (
-	appVersion            = "7.14.0"
+	appVersion            = "7.15.0"
 	newUserInitialCapital = 100000
 )
 
@@ -115,6 +115,8 @@ type app struct {
 	trades   []model.Trade
 	user     *model.User
 	scope    *eligibility.Scope
+	// adminLevel 每请求：管理端登录后的管理员等级（super/ops/viewer）
+	adminLevel string
 }
 
 func main() {
@@ -268,6 +270,15 @@ func main() {
 	a.riskUnit = newRiskUnitCache(cache, strategyParamsFor(cfg))
 	a.orders.SetStopDistanceProvider(a.riskUnit.Get)
 	a.orders.SetHaltProvider(a.ops.HaltReason)
+	a.orders.SetBlockProvider(func(uid int64, code, side string) string {
+		if u, err := db.GetUserByID(uid); err == nil && u != nil && u.Status == "frozen" {
+			return "账号交易已冻结，仅可查看，请联系管理员解冻"
+		}
+		if side == "buy" {
+			return a.symbolBlockReason(code)
+		}
+		return ""
+	})
 	a.orders.SetEquityPeakProvider(func(uid int64) float64 {
 		peak, err := db.User(uid).PeakEquity()
 		if err != nil {
@@ -357,6 +368,8 @@ func main() {
 	go a.newsRefreshLoop(ctx)
 	// 每日自动备份与保留策略（AIGULING_AUTO_BACKUP=0 可关闭）
 	go a.backupLoop(ctx)
+	// 阈值自动告警巡检（行情源失败/任务失败/备份超期/接口 5xx），新告警自动外呼
+	go a.alertWatchLoop(ctx)
 	// 启动时立即补一次行情同步，不等待 20 秒。
 	go a.startSync()
 	// 收盘快照 + 跨源对账：默认随 15:30 定时执行，设置 AIGULING_SNAPSHOT_ON_START=1 可在启动时立即跑一遍
@@ -777,7 +790,7 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.login.reset(key)
-	if u.Status != "active" {
+	if u.Status != "active" && u.Status != "frozen" {
 		a.db.LogLoginEvent(u.ID, u.Username, false, clientIP(r), r.UserAgent(), "账号已禁用")
 		w.WriteHeader(http.StatusForbidden)
 		writeJSON(w, map[string]any{"error": "账号已被禁用"})
@@ -796,7 +809,7 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 	_ = a.db.User(u.ID).AppendAudit(&model.AuditLog{User: u.Username, Action: "login", Detail: "登录成功", CreatedAt: time.Now()})
 	writeJSON(w, map[string]any{
 		"ok": true, "username": u.Username, "nickname": u.Nickname,
-		"role": u.Role, "avatar": u.Avatar, "user_id": u.ID,
+		"role": u.Role, "avatar": u.Avatar, "user_id": u.ID, "frozen": u.Status == "frozen",
 		"ttl_hours": a.config().Auth.TokenTTLHours, "version": appVersion,
 	})
 }
@@ -810,11 +823,11 @@ func (a *app) handleSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, err := a.db.GetUserByID(uid)
-	if err != nil || u == nil || u.Status != "active" || u.Role == "admin" {
+	if err != nil || u == nil || (u.Status != "active" && u.Status != "frozen") || u.Role == "admin" {
 		writeJSON(w, map[string]any{"ok": true, "logged_in": false, "version": appVersion})
 		return
 	}
-	writeJSON(w, map[string]any{"ok": true, "logged_in": true, "username": u.Username, "nickname": u.Nickname, "version": appVersion})
+	writeJSON(w, map[string]any{"ok": true, "logged_in": true, "username": u.Username, "nickname": u.Nickname, "version": appVersion, "frozen": u.Status == "frozen"})
 }
 
 // handleRegister 注册新玩家：创建身份并强制发放 10 万初始资金。
@@ -895,13 +908,16 @@ func (a *app) handleLogout(w http.ResponseWriter, r *http.Request) {
 func (a *app) handleAdminSession(w http.ResponseWriter, r *http.Request) {
 	token := authTokenFromRequest(r, adminCookie)
 	uid, ok := a.adminTokens.Parse(token)
-	authenticated := false
+	allowed := false
 	if ok && uid > 0 {
 		if u, err := a.db.GetUserByID(uid); err == nil && u != nil && u.Role == "admin" && u.Status == "active" {
-			authenticated = true
+			allowed = true
+			writeJSON(w, map[string]any{"authenticated": true, "version": appVersion, "username": u.Username, "nickname": u.Nickname, "admin_level": a.db.AdminLevel(uid), "twofa_enabled": a.db.AdminTwoFAEnabled(uid)})
 		}
 	}
-	writeJSON(w, map[string]any{"authenticated": authenticated, "version": appVersion})
+	if !allowed {
+		writeJSON(w, map[string]any{"authenticated": false, "version": appVersion})
+	}
 }
 
 func (a *app) handleAdminLogout(w http.ResponseWriter, r *http.Request) {
@@ -956,6 +972,7 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		Totp     string `json:"totp"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, map[string]any{"error": "参数错误", "code": 400})
@@ -1006,6 +1023,13 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "管理员账号或密码错误", "code": 401})
 		return
 	}
+	// 管理员已启用 TOTP 两步验证：密码通过后仍需动态码。
+	if a.db.AdminTwoFAEnabled(u.ID) && !a.db.VerifyAdminTOTP(u.ID, req.Totp) {
+		a.db.LogLoginEvent(u.ID, req.Username, false, clientIP(r), r.UserAgent(), "管理端缺少或错误的TOTP动态码")
+		w.WriteHeader(http.StatusUnauthorized)
+		writeJSON(w, map[string]any{"error": "请输入正确的 6 位动态验证码", "code": "totp_required", "totp_required": true})
+		return
+	}
 	a.adminLogin.reset(key)
 	a.adminIPLogin.reset(ipKey)
 	a.db.TouchLogin(u.ID)
@@ -1015,7 +1039,7 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 	_ = a.db.User(u.ID).AppendAudit(&model.AuditLog{User: u.Username, Action: "admin_login", Detail: "管理端登录", CreatedAt: time.Now()})
 	writeJSON(w, map[string]any{
 		"ok": true, "username": u.Username, "nickname": u.Nickname,
-		"role": "admin", "user_id": u.ID, "version": appVersion,
+		"role": "admin", "user_id": u.ID, "version": appVersion, "admin_level": a.db.AdminLevel(u.ID),
 	})
 }
 
@@ -1093,7 +1117,18 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 			return
 		}
 		u, err := a.db.GetUserByID(uid)
-		if err != nil || u == nil || u.Status != "active" {
+		if err != nil || u == nil {
+			w.WriteHeader(http.StatusUnauthorized)
+			writeJSON(w, map[string]any{"error": "账号不可用", "code": 401})
+			return
+		}
+		if adminOnly {
+			if u.Status != "active" {
+				w.WriteHeader(http.StatusUnauthorized)
+				writeJSON(w, map[string]any{"error": "账号不可用", "code": 401})
+				return
+			}
+		} else if u.Status != "active" && u.Status != "frozen" {
 			w.WriteHeader(http.StatusUnauthorized)
 			writeJSON(w, map[string]any{"error": "账号不可用", "code": 401})
 			return
@@ -1112,6 +1147,19 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 		c.uid = uid
 		c.username = u.Username
 		c.user = u
+		if adminOnly {
+			c.adminLevel = a.db.AdminLevel(uid)
+			if msg := adminPermissionDenied(c.adminLevel, r); msg != "" {
+				w.WriteHeader(http.StatusForbidden)
+				writeJSON(w, map[string]any{"error": msg, "code": 403, "admin_level": c.adminLevel})
+				return
+			}
+		}
+		if !adminOnly && u.Status == "frozen" && playerFrozenBlocked(r) {
+			w.WriteHeader(http.StatusForbidden)
+			writeJSON(w, map[string]any{"error": "账号交易已冻结，仅可查看，请联系管理员解冻", "code": "account_frozen"})
+			return
+		}
 		c.mu = a.userLock(uid)
 		// 行情网关是全局共享对象，管理端状态页也要用；但管理端不创建游戏引擎/账户。
 		c.cache = a.mgr.Gateway()

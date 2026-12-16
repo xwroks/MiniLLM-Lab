@@ -378,6 +378,8 @@ type AuditLog struct {
 	IP           string    `json:"ip,omitempty"`
 	UserAgent    string    `json:"user_agent,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
+	PrevHash     string    `json:"prev_hash,omitempty"`
+	RowHash      string    `json:"row_hash,omitempty"`
 }
 
 // EvolveLog 进化闭环记录

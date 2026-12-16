@@ -3047,6 +3047,7 @@ async function doLogin(){
     var r = await fetch('/api/login', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({username: $('lgUser').value.trim(), password: $('lgPass').value})}).then(function(x){return x.json();});
     if(r.error){ $('lgMsg').innerText = r.error; return; }
+    window.__aglFrozen = !!r.frozen;
     enter();
   }catch(e){ $('lgMsg').innerText = '登录失败：' + e.message; }
 }
@@ -3114,6 +3115,7 @@ async function enter(){
   if(window.PL)PL.begin();
   $('gate').style.display = 'none';
   $('shell').className = 'on';
+  showFrozenNotice();
   await loadMe();
   var bootScreen = readNavScreen();
   var bootLoads = [loadEligibility().then(function(){ return loadData(); })];
@@ -3136,6 +3138,15 @@ async function enter(){
 }
 
 /* ==================== 数据加载 ==================== */
+function showFrozenNotice(){
+  if(!window.__aglFrozen){ var old=document.getElementById('aglFrozenBanner'); if(old) old.remove(); return; }
+  if(document.getElementById('aglFrozenBanner')) return;
+  var d=document.createElement('div');
+  d.id='aglFrozenBanner';
+  d.style.cssText='position:sticky;top:0;z-index:9999;padding:10px 16px;background:#3a2a08;border-bottom:1px solid #8a6516;color:#ffd98a;font-size:13px;line-height:1.6;text-align:center;font-weight:600';
+  d.innerText='账号交易已冻结：仍可查看数据，但不能下单、自动交易或调整资金，请联系管理员解冻。';
+  document.body.insertBefore(d, document.body.firstChild);
+}
 async function loadMe(){
   S.me = await api('/api/me');
   S.mode = S.me.mode || 'advise';
@@ -7850,7 +7861,7 @@ try{
 (async function(){
   try{
     var s = await api('/api/session');
-    if(s && s.logged_in){ await enter(); }
+    if(s && s.logged_in){ window.__aglFrozen = !!s.frozen; await enter(); }
     else { if(window.PL)PL.reveal(); }
   }catch(e){
     if(window.PL){

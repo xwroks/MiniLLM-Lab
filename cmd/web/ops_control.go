@@ -110,9 +110,11 @@ func (a *app) handleAdminOpsCircuit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Action  string `json:"action"`
-		Minutes int    `json:"minutes"`
-		Confirm string `json:"confirm"`
+		Action        string `json:"action"`
+		Minutes       int    `json:"minutes"`
+		Confirm       string `json:"confirm"`
+		AdminPassword string `json:"admin_password"`
+		Soft          bool   `json:"soft"` // true=仅拦截新买单，不撤单/不停自动交易
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeJSON(w, map[string]any{"error": "参数错误"})
@@ -120,15 +122,32 @@ func (a *app) handleAdminOpsCircuit(w http.ResponseWriter, r *http.Request) {
 	}
 	who := a.username
 	before := toJSON(a.ops.State())
+	canceled, paused := 0, 0
 	switch req.Action {
 	case "lock":
 		if req.Minutes <= 0 || req.Minutes > 240 {
 			req.Minutes = 30
 		}
 		a.ops.Lock(req.Minutes, who)
+		// 全局全停（默认）：撤全部未成交买单 + 暂停全部自动交易。
+		if !req.Soft {
+			for _, pair := range a.db.PendingBuyOrderIDs() {
+				if err := a.orders.Cancel(pair[0], pair[1], "管理员全局熔断，撤销未成交买单"); err == nil {
+					canceled++
+				}
+			}
+			for _, id := range a.db.AutoActiveUserIDs() {
+				a.stopUserAutomation(id, "管理员全局熔断全停")
+				paused++
+			}
+		}
 	case "unlock":
 		if req.Confirm != "解除熔断" {
 			writeJSON(w, map[string]any{"error": "解除人工熔断需 confirm=解除熔断", "code": "confirm_required"})
+			return
+		}
+		if !a.verifyAdminPassword(req.AdminPassword) {
+			a.rejectNeedAdminPassword(w, "解除熔断需要输入当前管理员密码确认")
 			return
 		}
 		a.ops.Unlock(who)
@@ -140,8 +159,9 @@ func (a *app) handleAdminOpsCircuit(w http.ResponseWriter, r *http.Request) {
 	}
 	a.db.AddAlert("warn", "ops", "人工熔断操作", req.Action+" by "+who)
 	a.auditV46(r, 0, "人工熔断操作", "ops_control", "warn", "ok", before, toJSON(a.ops.State()),
-		"action="+req.Action+" minutes="+fmt.Sprint(req.Minutes))
-	writeJSON(w, map[string]any{"ok": true, "halt": a.ops.HaltReason(), "state": a.ops.State()})
+		fmt.Sprintf("action=%s minutes=%d soft=%v canceled_buy=%d paused_ai=%d", req.Action, req.Minutes, req.Soft, canceled, paused))
+	resp := map[string]any{"ok": true, "halt": a.ops.HaltReason(), "state": a.ops.State(), "canceled_buy": canceled, "paused_ai": paused}
+	writeJSON(w, resp)
 }
 
 func (o *opsControl) SetFault(rate, seconds int, delay time.Duration) {

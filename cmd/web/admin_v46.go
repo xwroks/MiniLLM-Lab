@@ -22,8 +22,28 @@ import (
 // handleAdminV46 管理端 v4.6 查询与受控动作的统一入口。
 // 所有写操作都必须落审计；不做物理删除。
 func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
+	// 统一使用请求视图：包含当前管理员 uid/username/adminLevel，便于权限矩阵与审计记录。
+	if c, ok := r.Context().Value(ctxKeyApp{}).(*app); ok && c != nil {
+		a = c
+	}
 	path := strings.TrimPrefix(r.URL.Path, "/api/admin/v46/")
 	switch {
+	case path == "admins" && r.Method == "GET":
+		a.v46Admins(w, r)
+	case path == "admin-level" && r.Method == "POST":
+		a.v46AdminLevel(w, r)
+	case path == "audit-export" && r.Method == "GET":
+		a.v46AuditExport(w, r)
+	case path == "audit-verify" && r.Method == "GET":
+		a.v46AuditVerify(w, r)
+	case path == "order-cancel" && r.Method == "POST":
+		a.v46OrderCancel(w, r)
+	case path == "force-close" && r.Method == "POST":
+		a.v46ForceClose(w, r)
+	case path == "twofa":
+		a.v46TwoFA(w, r)
+	case path == "bans":
+		a.v46Bans(w, r)
 	case path == "users" && r.Method == "GET":
 		a.v46Users(w, r)
 	case path == "users/manage":
@@ -426,10 +446,15 @@ func (a *app) v46ConfigVersion(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) v46ConfigRollback(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		ID int64 `json:"id"`
+		ID            int64  `json:"id"`
+		AdminPassword string `json:"admin_password"`
 	}
 	if err := decodeJSON(r, &req); err != nil || req.ID <= 0 {
 		writeJSON(w, map[string]any{"error": "版本 ID 无效"})
+		return
+	}
+	if !a.verifyAdminPassword(req.AdminPassword) {
+		a.rejectNeedAdminPassword(w, "回滚配置需要输入当前管理员密码确认")
 		return
 	}
 	v := a.db.AdminConfigVersion(req.ID)
@@ -592,13 +617,18 @@ func toJSON(v any) string {
 
 func (a *app) v46CashAdjust(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		UserID int64   `json:"user_id"`
-		Amount float64 `json:"amount"`
-		Reason string  `json:"reason"`
-		Note   string  `json:"note"`
+		UserID        int64   `json:"user_id"`
+		Amount        float64 `json:"amount"`
+		Reason        string  `json:"reason"`
+		Note          string  `json:"note"`
+		AdminPassword string  `json:"admin_password"`
 	}
 	if err := decodeJSON(r, &req); err != nil || req.UserID <= 0 || req.Amount == 0 {
 		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	if !a.verifyAdminPassword(req.AdminPassword) {
+		a.rejectNeedAdminPassword(w, "资金调整需要输入当前管理员密码确认")
 		return
 	}
 	u, err := a.db.GetUserByID(req.UserID)
@@ -625,7 +655,23 @@ func (a *app) v46UserAction(w http.ResponseWriter, r *http.Request) {
 		Action string `json:"action"`
 		UserID int64  `json:"user_id"`
 	}
-	if err := decodeJSON(r, &req); err != nil || req.UserID <= 0 {
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	// 批量暂停全部自动交易（全局熔断全停/一键止血）。
+	if req.Action == "pause_all_ai" {
+		ids := a.db.AutoActiveUserIDs()
+		paused := 0
+		for _, id := range ids {
+			a.stopUserAutomation(id, "管理员批量暂停全部自动交易")
+			paused++
+		}
+		a.auditV46(r, 0, "批量暂停自动交易", "ai_runtime", "danger", "ok", "", "", fmt.Sprintf("暂停 %d 个自动交易用户", paused))
+		writeJSON(w, map[string]any{"ok": true, "paused": paused})
+		return
+	}
+	if req.UserID <= 0 {
 		writeJSON(w, map[string]any{"error": "参数错误"})
 		return
 	}
@@ -1186,10 +1232,15 @@ func (a *app) v46Backups(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) v46BackupDelete(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		File string `json:"file"`
+		File          string `json:"file"`
+		AdminPassword string `json:"admin_password"`
 	}
 	if err := decodeJSON(r, &req); err != nil || req.File == "" {
 		writeJSON(w, map[string]any{"error": "文件名不能为空"})
+		return
+	}
+	if !a.verifyAdminPassword(req.AdminPassword) {
+		a.rejectNeedAdminPassword(w, "删除备份需要输入当前管理员密码确认")
 		return
 	}
 	if filepath.Base(req.File) != req.File || !strings.HasSuffix(req.File, ".zip") {
