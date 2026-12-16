@@ -22,9 +22,9 @@
 | W1-03 数据缺口关闭 | ⏳ 部分 | 已有：`mkt_security_name_history` 3,755 行、`mkt_fund_flow_daily` 5,217 行、`mkt_sector_daily` 221 行；缺：退市清单表、行业历史全量、120 日资金流回补源、北交所声明 | 缺口逐条关闭或标注“仅前向” |
 | W1-04 统计与留痕口径收口 | 🟡 部分完成 | ✅ 快速退出留痕：`pkg/loop.FastExit` 返回决策、`cmd/web/execution.go` 抽出 `writeDecisionLogs` 共用、`fastExitTick` 写 decision_logs + 证据链（source=fast_exit）+ 审计；新增 `cmd/web/fast_exit_trace_test.go`（**改共享文件：pkg/loop/loop.go、cmd/web/v3_handlers.go、cmd/web/execution.go**）。⬜ 待做：worker 部分成交累计 DayTrades/DayAmount、6R 口径文档对齐（已在配置提示说明“仅闸门 6R 用 ai.risk_per_trade_pct”，需写入 STORAGE/规则文档）、`DayStartEquity` 定义文档化 | 测试通过；口径文档更新 |
 | W1-05 手动执行与超时对齐 | 🟡 部分完成 | ✅ `pkg/loop/loop.go`：LLM 硬超时改为覆盖整轮（含重试），避免 attempts×预算 超过 WriteTimeout 150s；✅ `handleRunAuto` 增加 `auto_execute.enabled` 关闭拦截（`code=auto_disabled`）；✅ `config.json` 显式写出 `budget_seconds=90 / retry=1 / circuit_break_fails=5 / circuit_break_min=10`（保持“LLM 配置只来自保存文件、不补默认”的既有测试策略）。⬜ 待做：异步化（如需）与回归测试补充 | 测试通过；配置生效 |
-| W1-06 配置权威 A | ⬜ 未开始 | — | 显式覆盖白名单 + DOM 只读校验 |
+| W1-06 配置权威 A | ✅ 完成 | 新增 `pkg/loop/config_override.go`：`applyExplicitAIParams` 在插件 Apply 之后按“与 DefaultConfig 不同即显式覆盖”覆盖白名单（min_candidate_score / time_stop_days / atr_stop_mult / atr_trail_mult / take_profit_r / max_sector_weight / max_sector_count / fast_exit_seconds / risk_per_trade_pct）；未修改字段保持插件基线；现网 `config.json` 的 ai.* 全等于默认值 → 线上行为零变化。新增 `pkg/loop/config_override_test.go`；`cmd/web/admin_page.go` 配置页文案改为“显式覆盖生效”，`p0_04b_copy_test.go` 同步。**改共享文件：pkg/loop/loop.go、cmd/web/admin_page.go** | 测试通过；管理端改 ai.min_candidate_score 即生效 |
 | W1-07 LLM 残余收口 | ⬜ 未开始 | 待做：拒绝落库、portfolio_note 一致性、阈值/上限配置化、模型/提示词版本入库 | 31 条评测集回归 |
-| W1-08 交易制度边界 | ⬜ 未开始 | 涨跌停子类（新股首 5 日 / 退市整理 / ETF / 北交所）| 单测覆盖 |
+| W1-08 交易制度边界 | ⬜ 未开始（先决策） | **待确认分歧**：`pkg/instrument/rules.go` 主板 ST LimitPctFor=5%（现测试锁定 5%），而 `pkg/researchdata` 实测口径已改为 10%（`SecurityLimitPct(main,ST)=0.10`，`eod-20261216-stfix` 已应用）→ 线上闸门与回测/研究口径不一致，需明确以哪个为准后再同步；另：新股前 5 日无涨跌停（N/C 前缀）、退市整理期、ETF/LOF 子类未入 `LimitPctFor` | 单测覆盖各子类 |
 | W1-09 影子与证据看板修复 | ⬜ 未开始 | shadow 0 交易原因排查 | 影子产生交易 |
 
 ## W2 预注册假设族（H1–H9）

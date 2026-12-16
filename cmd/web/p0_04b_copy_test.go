@@ -52,10 +52,11 @@ func TestPlayerPageMandateStopTakeReadOnlyCopy(t *testing.T) {
 func TestAdminConfigSwingV1EffectiveCopy(t *testing.T) {
 	html := renderPageTemplate(adminPageHTML)
 	for _, want := range []string{
-		// 组级与字段级说明：策略插件权威 + 只读生效值 + P1 显式覆盖研究。
+		// 组级与字段级说明：策略插件权威 + 显式覆盖 + 只读生效值。
 		`swing_v1 当前由策略插件固定/默认生效值`,
-		`修改需通过策略版本/显式覆盖（P1 研究）`,
+		`显式修改（与默认值不同）后覆盖插件基线并生效`,
 		`当前生效值：`,
+		`显式覆盖生效`,
 		`策略固定`,
 		`仅闸门生效`,
 		`需重启生效`,

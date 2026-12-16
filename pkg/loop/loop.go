@@ -687,6 +687,8 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	}
 	plugin := strategy.ResolvePlugin(strategyID)
 	sc := plugin.Apply(strategyParams(cfg))
+	// 配置权威 A：管理员显式改过的 ai.*（与默认值不同）在插件之后覆盖插件硬编码基线。
+	applyExplicitAIParams(&sc, cfg)
 	scale := cfg.AI.RiskScale
 	if scale <= 0 {
 		scale = 1
