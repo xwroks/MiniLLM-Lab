@@ -51,6 +51,15 @@ func main() {
 		}
 		logf("OK：snapshot=%s manifest=%s 区间 %s..%s；质量门 rows=%d ohlc_invalid=%d non_positive=%d missing=%d",
 			m.SnapshotID, m.ManifestSHA256, m.StartDate, m.EndDate, q.RowsChecked, q.OHLCInvalid, q.NonPositive, q.MissingDates)
+	case "h1-dev", "h1-oos", "h1-lockbox":
+		opts := research.RunOptions{
+			ConfigPath: *cfgPath, SnapshotDir: *snapshot, BaseDir: *baseDir,
+			OutDir: *outDir, RunsDir: *runsDir, Stage: strings.TrimPrefix(*stage, "h1-"),
+			OfficialSnapshotDir: *officialSnapshot,
+		}
+		if _, err := research.RunH1Stage(opts, *dbPath, logf); err != nil {
+			fatalf("H1 运行失败: %v", err)
+		}
 	case "h1-dev-explore":
 		outPath := filepath.Join(*baseDir, "dev_explore.json")
 		if _, err := research.RunH1DevExplore(*snapshot, *cfgPath, outPath, logf); err != nil {

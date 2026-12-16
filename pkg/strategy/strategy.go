@@ -44,6 +44,8 @@ type ExperimentConfig struct {
 	// H1-2026-001（W2）：入场形态条件变体。0=V0 基线；1=V1 突破确认；2=V2 动量确认；
 	// 3=V3 回踩确认；4=V4 连续分位形态门（F=0.6*pos20+0.4*volRank250>=0.80）。
 	SwingV2Variant int
+	// SwingV2FThreshold 仅 V4 使用：F 阈值；0 表示预注册默认 0.80（用于预注册参数邻域 ±10%）。
+	SwingV2FThreshold float64
 }
 
 // Config 策略参数；零值由 DefaultConfig 补齐。
@@ -387,7 +389,7 @@ func Compute(bars []model.Bar) Metrics {
 // 历史不足 20 个样本返回 0（H1 V4 视为不通过）。
 func volumeRank250(bars []model.Bar) float64 {
 	n := len(bars)
-	if n < 20 {
+	if n < 25 {
 		return 0
 	}
 	cur := volumeRatio(bars, 5, 20)
@@ -395,12 +397,27 @@ func volumeRank250(bars []model.Bar) float64 {
 		return 0
 	}
 	start := n - 250
-	if start < 24 { // volumeRatio 需要 short+long=25 根才有非默认值
+	if start < 24 {
 		start = 24
+	}
+	// 滑动窗口维护 short(5 日) 与 long(20 日，紧邻 short 之前) 量能均值，O(n) 且零分配。
+	shortSum, longSum := 0.0, 0.0
+	for i := start - 4; i <= start; i++ {
+		shortSum += float64(bars[i].Volume)
+	}
+	for i := start - 24; i <= start-5; i++ {
+		longSum += float64(bars[i].Volume)
 	}
 	total, le := 0, 0
 	for i := start; i < n; i++ {
-		v := volumeRatio(bars[:i+1], 5, 20)
+		if i > start {
+			shortSum += float64(bars[i].Volume) - float64(bars[i-5].Volume)
+			longSum += float64(bars[i-5].Volume) - float64(bars[i-25].Volume)
+		}
+		v := 1.0
+		if longSum != 0 {
+			v = (shortSum / 5) / (longSum / 20)
+		}
 		if v <= 0 {
 			continue
 		}
@@ -1094,7 +1111,11 @@ func kindEligible(kind string, m Metrics, q model.Stock, cfg Config) bool {
 				pos20 = clamp((m.Price-m.Low20)/(m.High20-m.Low20), 0, 1)
 			}
 			f := 0.6*pos20 + 0.4*m.VolRank250
-			return trendOK && f >= 0.80
+			thr := 0.80
+			if cfg.Experiment.SwingV2FThreshold > 0 {
+				thr = cfg.Experiment.SwingV2FThreshold
+			}
+			return trendOK && f >= thr
 		}
 		return trendOK && (momentumOK || pullbackOK || rangeOK || oversoldOK)
 	default: // trend
