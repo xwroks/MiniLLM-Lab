@@ -28,8 +28,10 @@ func validateLLMConfig(l config.LLMConfig) error {
 	if l.MaxToolRounds < 0 || l.MaxToolRounds > 20 {
 		return fmt.Errorf("LLM 单次最大工具轮次必须在 0–20")
 	}
-	if l.BudgetSeconds < 0 || l.BudgetSeconds > 600 {
-		return fmt.Errorf("LLM 单轮决策硬超时必须在 0–600 秒")
+	// W1-05：单轮硬超时上限 120s（含重试共用预算），保证最坏耗时 + 落库开销 < HTTP WriteTimeout 150s，
+	// 避免手动同步执行 /api/me/run-auto 时连接被服务端提前断开。
+	if l.BudgetSeconds < 0 || l.BudgetSeconds > 120 {
+		return fmt.Errorf("LLM 单轮决策硬超时必须在 0–120 秒（须小于 HTTP 写超时 150 秒）")
 	}
 	if l.Retry < 0 || l.Retry > 10 {
 		return fmt.Errorf("LLM 重试次数必须在 0–10")
