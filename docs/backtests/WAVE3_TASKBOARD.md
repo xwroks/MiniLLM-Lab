@@ -1,0 +1,42 @@
+# WAVE3 任务板（v2.0 实施方案执行跟踪）
+
+> 更新：2026-12-16 晚（W0 完成 / W1 进行中）
+> 基线：`837afee` → W0 收口后 `HEAD` 见 `reports/deploy/2026-12-16_w0/MANIFEST.json`
+> 写边界：共享文件（`pkg/strategy/strategy.go`、`pkg/loop/loop.go`、`cmd/web/v3_handlers.go`、`cmd/web/main.go`、`config.json`）改动必须在下方登记并串行。
+
+## W0 收口治理
+
+| ID | 状态 | 证据 / 备注 |
+|---|---|---|
+| W0-01 未提交改动分组提交 | ✅ 完成 | 3 个提交：`feat(v7.16)` 78 文件 / `feat(research)` 59 文件 / `docs` 28 文件；工作树干净 |
+| W0-02 构建 + 全量测试 | ✅ 完成 | `go build ./...` 0；`go test ./... -count=1 -timeout 300s -p 1` 39 包 ok / 0 FAIL；日志 `reports/deploy/2026-12-16_w0/test.log` |
+| W0-03 基线冻结存档 | ✅ 完成 | DB 备份（integrity ok，68 表）+ config 备份 + 二进制 SHA256 `7272df15…` + PID 12044 / 8800 / 8900；见 `reports/deploy/2026-12-16_w0/MANIFEST.json` |
+| W0-04 文档与任务板 | ✅ 完成 | 本文件；`AI_AUTONOMOUS_UPGRADE_PLAN.md` 状态行更新指向 v2 |
+
+## W1 可信收口 + 数据补缺
+
+| ID | 状态 | 改动 / 证据 | 验收 |
+|---|---|---|---|
+| W1-01 12-17 前向首日实跑复核 | ⏳ 待 12-17 执行 | 任务已注册（09:15 竞价 / 09:28 盘中 / 15:12 分钟 / 15:35 EOD / 15:45 板块 / 16:00 资金流） | 首日 run ok、行数/质量报告 |
+| W1-02 EOD ST 10% 修正与重导 | ✅ 已闭环（前置完成） | `SecurityLimitPct(main, ST)=0.10` 已落地；`research.db` 已有 `eod-20261216-stfix` recompute=ok，`mkt_security` 主板 ST 186 行 `limit_pct=0.10` | 单测 `g1_stfix_test.go`/`g1_test.go` 通过；库内已应用 |
+| W1-03 数据缺口关闭 | ⏳ 部分 | 已有：`mkt_security_name_history` 3,755 行、`mkt_fund_flow_daily` 5,217 行、`mkt_sector_daily` 221 行；缺：退市清单表、行业历史全量、120 日资金流回补源、北交所声明 | 缺口逐条关闭或标注“仅前向” |
+| W1-04 统计与留痕口径收口 | 🟡 部分完成 | ✅ 快速退出留痕：`pkg/loop.FastExit` 返回决策、`cmd/web/execution.go` 抽出 `writeDecisionLogs` 共用、`fastExitTick` 写 decision_logs + 证据链（source=fast_exit）+ 审计；新增 `cmd/web/fast_exit_trace_test.go`（**改共享文件：pkg/loop/loop.go、cmd/web/v3_handlers.go、cmd/web/execution.go**）。⬜ 待做：worker 部分成交累计 DayTrades/DayAmount、6R 口径文档对齐（已在配置提示说明“仅闸门 6R 用 ai.risk_per_trade_pct”，需写入 STORAGE/规则文档）、`DayStartEquity` 定义文档化 | 测试通过；口径文档更新 |
+| W1-05 手动执行与超时对齐 | 🟡 部分完成 | ✅ `pkg/loop/loop.go`：LLM 硬超时改为覆盖整轮（含重试），避免 attempts×预算 超过 WriteTimeout 150s；✅ `handleRunAuto` 增加 `auto_execute.enabled` 关闭拦截（`code=auto_disabled`）；✅ `config.json` 显式写出 `budget_seconds=90 / retry=1 / circuit_break_fails=5 / circuit_break_min=10`（保持“LLM 配置只来自保存文件、不补默认”的既有测试策略）。⬜ 待做：异步化（如需）与回归测试补充 | 测试通过；配置生效 |
+| W1-06 配置权威 A | ⬜ 未开始 | — | 显式覆盖白名单 + DOM 只读校验 |
+| W1-07 LLM 残余收口 | ⬜ 未开始 | 待做：拒绝落库、portfolio_note 一致性、阈值/上限配置化、模型/提示词版本入库 | 31 条评测集回归 |
+| W1-08 交易制度边界 | ⬜ 未开始 | 涨跌停子类（新股首 5 日 / 退市整理 / ETF / 北交所）| 单测覆盖 |
+| W1-09 影子与证据看板修复 | ⬜ 未开始 | shadow 0 交易原因排查 | 影子产生交易 |
+
+## W2 预注册假设族（H1–H9）
+
+| ID | 状态 |
+|---|---|
+| H1 形态条件收紧（swing_v2） | ⬜ 未预注册 |
+| H2 情绪周期状态机 | ⬜ 未预注册 |
+| H3 主线板块/龙头因子 | ⬜ 未预注册 |
+| H4 资金流因子 | ⬜ 未预注册 |
+| H5 市场级主动降仓 | ⬜ 未预注册 |
+| H6 入场时点/竞价 | ⬜ 未预注册（依赖前向竞价数据） |
+| H7 仓位管理/加仓 | ⬜ 未预注册 |
+| H8 退出规则第二轮 | ⬜ 未预注册 |
+| H9 swing_v2 组合与 G2 | ⬜ 未开始 |

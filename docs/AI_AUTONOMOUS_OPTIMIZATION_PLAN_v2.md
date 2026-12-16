@@ -1,5 +1,6 @@
 # AI 自主决策优化实施方案 v2.0（G1 之后 · 详细任务与步骤）
 
+> **执行状态（2026-12-16 晚）**：W0 全部完成（3 个分组提交、全量测试 39 包 0 FAIL、基线备份 `reports/deploy/2026-12-16_w0/MANIFEST.json`、任务板 `docs/backtests/WAVE3_TASKBOARD.md`）；W1-02 已闭环（ST 10% 补丁已应用）；W1-04 / W1-05 部分完成（快速退出留痕、LLM 整轮硬超时、手动执行全局开关拦截、config.json 显式 LLM 参数）。详见任务板。
 > **版本 / 日期**：v2.0 · 2026-12-16（晚）｜**上游**：[AI_AUTONOMOUS_UPGRADE_PLAN.md](AI_AUTONOMOUS_UPGRADE_PLAN.md) v1.0、[AI_AUTONOMOUS_G0_REPORT.md](AI_AUTONOMOUS_G0_REPORT.md)、[RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md)、[AI_AUTONOMOUS_DECISION_RULES.md](AI_AUTONOMOUS_DECISION_RULES.md)
 > **基线状态（2026-12-16 晚核实）**：G0 ✅ / G1 ✅（带声明）/ P2-02 首实验 E2-2026-001 ❌（H1 未通过、G2 未达 → 不晋级、不改线上）/ 运行中：v7.16 二进制 `7272df15…`、PID 12044、`127.0.0.1:8800/8900` / 工作区 47 文件未提交（+3129 / −649）/ 线上默认策略 `swing_v1` 基线：样本内 +10.30% vs 基准 +14.52%（超额 −4.22pp）、换手 69.2x、成本 7.29%。
 > **原则**：先可信、后更强；一次只改一类变量；先预注册再跑数据；G2 未过不改线上策略；负结果归档；不污染生产 DB/config。
