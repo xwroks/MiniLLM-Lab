@@ -533,25 +533,29 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 		}
 		q.Code = d.Code
 		lot := matching.LotOf(d.Code)
-		shares := d.Shares / lot * lot
-		if shares <= 0 {
-			continue
-		}
+		avail := 0
 		if isSell(d.Action) {
 			held := positionShares(acct, d.Code)
-			avail := held - todayBuyShares(acct, d.Code)
+			avail = held - todayBuyShares(acct, d.Code)
 			if instrument.IsT0(d.Code) {
 				avail = held // 可转债 T+0，当日买入可当日卖出
 			}
 			if avail <= 0 {
 				continue
 			}
-			if shares > avail {
-				shares = avail / lot * lot
-			}
-			if shares <= 0 {
-				continue
-			}
+		}
+		// W1-08：卖出请求 ≥ 可卖数量时允许零股一次性清仓（如送转后的 130 股），
+		// 部分卖出仍按最小交易单位向下取整，与实盘 pkg/loop、pkg/order 口径一致。
+		var shares int
+		if isSell(d.Action) && d.Shares >= avail {
+			shares = avail
+		} else {
+			shares = d.Shares / lot * lot
+		}
+		if shares <= 0 {
+			continue
+		}
+		if isSell(d.Action) {
 			cost := float64(shares) * avgCost(acct, d.Code)
 			r := s.matcher.Sell(acct, q, shares, d.Reason)
 			if !r.Success {

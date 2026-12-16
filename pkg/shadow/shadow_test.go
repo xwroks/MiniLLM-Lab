@@ -150,6 +150,48 @@ func TestRunCreatesMissingPortfolioOnDemand(t *testing.T) {
 	}
 }
 
+// W1-08③：影子组合卖出全清允许零股一次性卖出（送转后 130 股），部分零股卖出仍被拒绝。
+func TestShadowSellOddLotFullClear(t *testing.T) {
+	svc, uid := testShadow(t)
+	p, err := svc.Create(uid, "基准-趋势跟随", "trend_v1", "sh000300", 100000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 直接写入 130 股非整手持仓（模拟送转后）。
+	if _, err := svc.db.DB().Exec(`INSERT INTO shadow_positions
+		(portfolio_id,code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?)`, p.ID, "sh600000", "浦发银行", 130, 0, "", "2024-01-02", 10, 10, "2026-12-16T09:00:00"); err != nil {
+		t.Fatal(err)
+	}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 11}}
+	// 部分零股卖 30 股：截断为 0，不成交、不改动持仓。
+	if err := svc.Run(uid, "trend_v1", []model.Decision{{Code: "sh600000", Action: "sell", Shares: 30, Reason: "测试部分零股"}}, q); err != nil {
+		t.Fatal(err)
+	}
+	list, err := svc.List(uid)
+	if err != nil || len(list) != 1 || len(list[0].Positions) != 1 || list[0].Positions[0].Shares != 130 {
+		t.Fatalf("部分零股卖出不应改变持仓: %+v err=%v", list, err)
+	}
+	// 新的一天全清 200 股（≥持仓 130）→ 全部 130 股卖出。
+	next := map[string]model.Stock{"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 11}}
+	if _, err := svc.db.DB().Exec(`UPDATE shadow_runs SET date='2024-01-01'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Run(uid, "trend_v1", []model.Decision{{Code: "sh600000", Action: "sell", Shares: 200, Reason: "测试全清零股"}}, next); err != nil {
+		t.Fatal(err)
+	}
+	list, err = svc.List(uid)
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list: %+v err=%v", list, err)
+	}
+	if len(list[0].Positions) != 0 {
+		t.Fatalf("全清后不应残留持仓: %+v", list[0].Positions)
+	}
+	if len(list[0].Trades) != 1 || list[0].Trades[0].Shares != 130 || list[0].Trades[0].Side != "sell" {
+		t.Fatalf("全清应成交 130 股: %+v", list[0].Trades)
+	}
+}
+
 func TestMaxDrawdown(t *testing.T) {
 	got := maxDrawdown([]EquityPoint{
 		{TotalAssets: 110}, // 最新
