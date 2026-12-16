@@ -198,6 +198,9 @@ var builtinPlugins = map[string]Plugin{
 // ResolvePlugin 解析策略 ID；空值、custom 或未知值回退默认策略。
 func ResolvePlugin(id string) Plugin {
 	id = strings.ToLower(strings.TrimSpace(id))
+	if id == PassthroughPluginID {
+		return passthroughPlugin{}
+	}
 	if id == "" || id == "custom" {
 		return builtinPlugins[DefaultPluginID]
 	}
