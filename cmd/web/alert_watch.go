@@ -58,6 +58,7 @@ func (a *app) runAlertWatch() {
 	if a == nil || a.db == nil {
 		return
 	}
+	gs := a.governanceSettings()
 	now := time.Now()
 	var list []watchAlert
 	ov := a.db.AdminOpsOverview("7d", 7, now.Format("2006-01-02"), now)
@@ -86,24 +87,56 @@ func (a *app) runAlertWatch() {
 	if cnt := alertInt(backup["count"]); cnt == 0 {
 		list = append(list, watchAlert{Level: "warn", Category: "backup", Title: "尚无可用数据库备份",
 			Detail: "备份目录为空，建议立即在运维中心生成备份并检查自动备份任务"})
-	} else if age := alertFloat(backup["age_hours"]); age > 48 {
+	} else if age := alertFloat(backup["age_hours"]); age > float64(gs.BackupHours) {
 		list = append(list, watchAlert{Level: "warn", Category: "backup", Title: "数据库备份已超期",
-			Detail: fmt.Sprintf("最近备份距今 %.1f 小时（阈值 48 小时），请检查自动备份任务", age)})
+			Detail: fmt.Sprintf("最近备份距今 %.1f 小时（阈值 %d 小时），请检查自动备份任务", age, gs.BackupHours)})
 	}
 	total := apiWindowTotal.Swap(0)
 	e5 := apiWindow5xx.Swap(0)
-	if total >= 20 {
+	if total >= int64(gs.FiveXXMinReq) {
 		rate := float64(e5) / float64(total) * 100
-		if rate >= 5 {
+		if rate >= gs.FiveXXPct {
 			list = append(list, watchAlert{Level: "danger", Category: "api", Title: "接口 5xx 错误率异常",
-				Detail: fmt.Sprintf("巡检窗口内 %d/%d 个接口请求返回 5xx（%.1f%%，阈值 5%%），请查看系统日志定位", e5, total, rate)})
+				Detail: fmt.Sprintf("巡检窗口内 %d/%d 个接口请求返回 5xx（%.1f%%，阈值 %.1f%%），请查看系统日志定位", e5, total, rate, gs.FiveXXPct)})
 		}
 	}
+	created := make([]watchAlert, 0, len(list))
 	for _, al := range list {
 		if !a.db.AddAlertReport(al.Level, al.Category, al.Title, al.Detail) {
 			continue
 		}
+		created = append(created, al)
 		a.notifyWatchAlert(al)
+	}
+	// 告警阈值自动熔断：出现新的严重(danger)告警且开启自动熔断时，触发全停保护。
+	if gs.AutoCircuitMins > 0 && a.ops != nil && a.ops.HaltReason() == "" {
+		hasDanger := false
+		var title string
+		for _, al := range created {
+			if al.Level == "danger" {
+				hasDanger, title = true, al.Title
+				break
+			}
+		}
+		if hasDanger {
+			a.ops.Lock(gs.AutoCircuitMins, "threshold-alert")
+			canceled := 0
+			if a.orders != nil {
+				for _, p := range a.db.PendingBuyOrderIDs() {
+					if err := a.orders.Cancel(p[0], p[1], "告警阈值自动熔断撤单"); err == nil {
+						canceled++
+					}
+				}
+			}
+			stopped := 0
+			for _, uid := range a.db.AutoActiveUserIDs() {
+				a.stopUserAutomation(uid, "告警阈值自动熔断")
+				stopped++
+			}
+			detail := fmt.Sprintf("新增强制告警「%s」触发自动全停 %d 分钟，撤销未成交买单 %d 笔，暂停自动交易 %d 户", title, gs.AutoCircuitMins, canceled, stopped)
+			_ = a.db.User(1).AppendAudit(&model.AuditLog{User: "system", Action: "threshold_auto_circuit", Resource: "risk", Severity: "danger", Result: "ok", Detail: detail, CreatedAt: time.Now()})
+			a.notifyWatchAlert(watchAlert{Level: "danger", Category: "risk", Title: "告警阈值触发自动全停熔断", Detail: detail})
+		}
 	}
 }
 
@@ -122,7 +155,7 @@ func (a *app) notifyWatchAlert(al watchAlert) {
 	}
 }
 
-// alertWatchLoop 每 2 分钟巡检一次阈值告警。
+// alertWatchLoop 按治理参数中配置的间隔巡检阈值告警（每 30 秒检查一次是否到期）。
 func (a *app) alertWatchLoop(ctx context.Context) {
 	timer := time.NewTimer(90 * time.Second)
 	defer timer.Stop()
@@ -132,14 +165,22 @@ func (a *app) alertWatchLoop(ctx context.Context) {
 	case <-timer.C:
 	}
 	a.runAlertWatch()
-	ticker := time.NewTicker(2 * time.Minute)
+	lastRun := time.Now()
+	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			a.runAlertWatch()
+			interval := a.governanceSettings().IntervalSec
+			if interval < 30 {
+				interval = 30
+			}
+			if time.Since(lastRun) >= time.Duration(interval)*time.Second {
+				lastRun = time.Now()
+				a.runAlertWatch()
+			}
 		}
 	}
 }

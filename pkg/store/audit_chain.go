@@ -19,24 +19,24 @@ func AuditRowHash(prev, user string, actorID, targetID int64, action, resource, 
 
 // AuditExportRow 审计导出/校验使用的扁平行。
 type AuditExportRow struct {
-	ID           int64
-	UserID       int64
-	User         string
-	ActorID      int64
-	TargetUserID int64
-	Action       string
-	Resource     string
-	Severity     string
-	Result       string
-	Detail       string
-	BeforeJSON   string
-	AfterJSON    string
-	RequestID    string
-	IP           string
-	UserAgent    string
-	CreatedAt    string
-	PrevHash     string
-	RowHash      string
+	ID           int64  `json:"id"`
+	UserID       int64  `json:"user_id"`
+	User         string `json:"user"`
+	ActorID      int64  `json:"actor_id"`
+	TargetUserID int64  `json:"target_user_id"`
+	Action       string `json:"action"`
+	Resource     string `json:"resource"`
+	Severity     string `json:"severity"`
+	Result       string `json:"result"`
+	Detail       string `json:"detail"`
+	BeforeJSON   string `json:"before_json"`
+	AfterJSON    string `json:"after_json"`
+	RequestID    string `json:"request_id"`
+	IP           string `json:"ip"`
+	UserAgent    string `json:"user_agent"`
+	CreatedAt    string `json:"created_at"`
+	PrevHash     string `json:"prev_hash"`
+	RowHash      string `json:"row_hash"`
 }
 
 // ListAuditExport 按 id 升序列出审计日志（最多 limit 条；action 非空时按动作模糊过滤）。
@@ -70,6 +70,68 @@ func (d *DB) ListAuditExport(limit int, action string) []AuditExportRow {
 		}
 	}
 	return out
+}
+
+// RebuildAuditChainIfNeeded 审计哈希链历史回填：若存在未哈希的历史记录（row_hash 为空），
+// 则按 id 升序从头重建整条 SHA-256 哈希链（内容不变，仅重算 prev_hash/row_hash）。
+func (d *DB) RebuildAuditChainIfNeeded() (int, error) {
+	d.auditMu.Lock()
+	defer d.auditMu.Unlock()
+	var legacy int
+	if err := d.db.QueryRow(`SELECT COUNT(1) FROM audit_logs WHERE COALESCE(row_hash,'')=''`).Scan(&legacy); err != nil {
+		return 0, err
+	}
+	if legacy == 0 {
+		return 0, nil
+	}
+	rows, err := d.db.Query(`SELECT id,COALESCE(user,''),COALESCE(actor_id,0),COALESCE(target_user_id,0),COALESCE(action,''),
+		COALESCE(resource,''),COALESCE(severity,''),COALESCE(result,''),COALESCE(detail,''),COALESCE(before_json,''),
+		COALESCE(after_json,''),COALESCE(request_id,''),COALESCE(ip,''),COALESCE(user_agent,''),COALESCE(created_at,'')
+		FROM audit_logs ORDER BY id ASC`)
+	if err != nil {
+		return 0, err
+	}
+	type row struct {
+		id                    int64
+		user                  string
+		actorID, targetID     int64
+		action, resource, sev string
+		result, detail        string
+		before, after, reqID  string
+		ip, ua, created       string
+	}
+	var list []row
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.id, &r.user, &r.actorID, &r.targetID, &r.action, &r.resource, &r.sev, &r.result,
+			&r.detail, &r.before, &r.after, &r.reqID, &r.ip, &r.ua, &r.created); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		list = append(list, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	tx, err := d.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	prev := ""
+	for _, r := range list {
+		h := AuditRowHash(prev, r.user, r.actorID, r.targetID, r.action, r.resource, r.sev, r.result, r.detail,
+			r.before, r.after, r.reqID, r.ip, r.ua, r.created)
+		if _, err := tx.Exec(`UPDATE audit_logs SET prev_hash=?, row_hash=? WHERE id=?`, prev, h, r.id); err != nil {
+			_ = tx.Rollback()
+			return 0, err
+		}
+		prev = h
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return len(list), nil
 }
 
 // AuditChainReport 审计哈希链校验结果。

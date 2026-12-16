@@ -385,7 +385,7 @@ func (a *app) v46ForceClose(w http.ResponseWriter, r *http.Request) {
 func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
 		secret, enabled := a.db.Admin2FAState(a.uid)
-		out := map[string]any{"enabled": enabled}
+		out := map[string]any{"enabled": enabled, "recovery_remaining": a.db.AdminRecoveryRemaining(a.uid), "require_2fa": a.governanceSettings().Require2FA}
 		if !enabled && secret != "" {
 			out["pending_secret"] = secret
 			out["otpauth"] = store.TOTPProvisionURI("AI股灵", a.username, secret)
@@ -398,8 +398,9 @@ func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Action        string `json:"action"` // setup / enable / disable
+		Action        string `json:"action"` // setup / enable / disable / reset_other
 		Code          string `json:"code"`
+		UserID        int64  `json:"user_id"`
 		AdminPassword string `json:"admin_password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -425,12 +426,17 @@ func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "已启用 2FA"})
 			return
 		}
-		if secret == "" || !a.db.EnableAdmin2FA(a.uid, secret, req.Code) {
+		if secret == "" {
+			writeJSON(w, map[string]any{"error": "请先生成 2FA 密钥"})
+			return
+		}
+		codes, ok := a.db.EnableAdmin2FAWithRecovery(a.uid, secret, req.Code)
+		if !ok {
 			writeJSON(w, map[string]any{"error": "动态验证码错误，请确认验证器已添加且时间同步"})
 			return
 		}
-		a.auditV46(r, a.uid, "启用2FA", "admin_2fa", "warn", "ok", "disabled", "enabled", "管理员启用 TOTP 两步验证")
-		writeJSON(w, map[string]any{"ok": true})
+		a.auditV46(r, a.uid, "启用2FA", "admin_2fa", "warn", "ok", "disabled", "enabled", "管理员启用 TOTP 两步验证（已生成 8 个一次性恢复码）")
+		writeJSON(w, map[string]any{"ok": true, "recovery_codes": codes})
 	case "disable":
 		if !a.verifyAdminPassword(req.AdminPassword) {
 			a.rejectNeedAdminPassword(w, "关闭 2FA 需要输入当前管理员密码确认")
@@ -440,7 +446,37 @@ func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "关闭失败: " + err.Error()})
 			return
 		}
-		a.auditV46(r, a.uid, "关闭2FA", "admin_2fa", "warn", "ok", "enabled", "disabled", "管理员关闭 TOTP 两步验证")
+		_ = a.db.ResetAdmin2FA(a.uid)
+		a.auditV46(r, a.uid, "关闭2FA", "admin_2fa", "warn", "ok", "enabled", "disabled", "管理员关闭 TOTP 两步验证并清空恢复码")
+		writeJSON(w, map[string]any{"ok": true})
+	case "reset_other":
+		if a.adminLevel != store.AdminLevelSuper {
+			w.WriteHeader(http.StatusForbidden)
+			writeJSON(w, map[string]any{"error": "仅超级管理员可重置其他管理员的 2FA", "code": 403})
+			return
+		}
+		if !a.verifyAdminPassword(req.AdminPassword) {
+			a.rejectNeedAdminPassword(w, "重置他人 2FA 需要输入当前管理员密码确认")
+			return
+		}
+		if req.UserID <= 0 {
+			writeJSON(w, map[string]any{"error": "缺少 user_id"})
+			return
+		}
+		if req.UserID == a.uid {
+			writeJSON(w, map[string]any{"error": "重置自己的 2FA 请使用关闭功能"})
+			return
+		}
+		tgt, err := a.db.GetUserByID(req.UserID)
+		if err != nil || tgt == nil || tgt.Role != "admin" {
+			writeJSON(w, map[string]any{"error": "管理员账号不存在"})
+			return
+		}
+		if err := a.db.ResetAdmin2FA(req.UserID); err != nil {
+			writeJSON(w, map[string]any{"error": "重置失败: " + err.Error()})
+			return
+		}
+		a.auditV46(r, req.UserID, "超管重置他人2FA", "admin_2fa", "danger", "ok", "enabled", "disabled", "超级管理员重置账号 "+tgt.Username+" 的两步验证")
 		writeJSON(w, map[string]any{"ok": true})
 	default:
 		writeJSON(w, map[string]any{"error": "未知操作"})

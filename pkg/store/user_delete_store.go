@@ -53,7 +53,7 @@ var userDeleteTables = []string{
 
 // userPreservedTables 是带 user_id 但不属于个人业务数据的表。
 // 新增带 user_id 的表时必须在这里或 userDeleteTables 中登记，测试会检查覆盖。
-var userPreservedTables = []string{"audit_logs", "daily_rankings", "user_deletions", "admin_roles", "admin_2fa"}
+var userPreservedTables = []string{"audit_logs", "daily_rankings", "user_deletions", "admin_roles", "admin_2fa", "admin_2fa_recovery", "admin_approvals"}
 
 // UserDeleteResult 描述一次注销/清除的结果。
 type UserDeleteResult struct {

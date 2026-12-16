@@ -749,8 +749,8 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "用户不存在"})
 		return
 	}
-	// 三级权限：运营管理员（ops）仅可执行冻结/解冻；其余会员管理动作仅超级管理员（super）可执行。
-	if a.adminLevel == store.AdminLevelOps && req.Action != "freeze" && req.Action != "unfreeze" {
+	// 三级权限：运营管理员（ops）可执行冻结/解冻/切换AI模式；其余会员管理动作仅超级管理员（super）可执行。
+	if a.adminLevel == store.AdminLevelOps && req.Action != "freeze" && req.Action != "unfreeze" && req.Action != "set_mode" {
 		w.WriteHeader(http.StatusForbidden)
 		writeJSON(w, map[string]any{"error": "该会员管理操作仅超级管理员（super）可执行", "code": 403})
 		return
@@ -982,6 +982,51 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			}
 			auditDetail = fmt.Sprintf("解冻交易 用户#%d", req.UserID)
 		}
+	case "set_mode":
+		if target.Role != "member" {
+			writeJSON(w, map[string]any{"error": "仅支持切换会员账号的 AI 模式"})
+			return
+		}
+		if target.Status == "deleted" {
+			writeJSON(w, map[string]any{"error": "已注销账号不可切换 AI 模式"})
+			return
+		}
+		newMode := strings.TrimSpace(req.Mode)
+		if newMode != mode.Auto && newMode != mode.Advise {
+			writeJSON(w, map[string]any{"error": "AI 模式无效（auto/advise）"})
+			return
+		}
+		oldMode := a.db.LoadUserLLM(req.UserID).Mode
+		if oldMode == "" {
+			oldMode = mode.Advise
+		}
+		if oldMode == newMode {
+			writeJSON(w, map[string]any{"ok": true, "mode": newMode, "unchanged": true})
+			return
+		}
+		if newMode == mode.Auto {
+			if a.autopilot == nil {
+				writeJSON(w, map[string]any{"error": "自动交易控制器未初始化"})
+				return
+			}
+			if m, err := a.autopilot.Mandate(req.UserID); err != nil || m == nil {
+				writeJSON(w, map[string]any{"error": "该会员尚未设置 AI 自主授权（Mandate），请先由会员本人完成授权设置后再切换为自动模式"})
+				return
+			}
+		}
+		if err := a.db.SetUserMode(req.UserID, newMode); err != nil {
+			writeJSON(w, map[string]any{"error": "切换失败: " + err.Error()})
+			return
+		}
+		a.mgr.For(req.UserID).SetMode(newMode)
+		if oldMode == mode.Auto && newMode != mode.Auto && a.autopilot != nil {
+			_ = a.autopilot.Takeover(req.UserID)
+		}
+		_ = a.db.AppendModeEvent(&model.ModeEvent{
+			UserID: req.UserID, FromMode: oldMode, ToMode: newMode,
+			Reason: "管理员切换AI模式：" + strings.TrimSpace(req.Reason), CreatedAt: time.Now(),
+		})
+		auditDetail = fmt.Sprintf("切换AI模式 用户#%d %s → %s", req.UserID, oldMode, newMode)
 	default:
 		writeJSON(w, map[string]any{"error": "未知操作"})
 		return

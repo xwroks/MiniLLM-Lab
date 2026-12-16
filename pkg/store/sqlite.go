@@ -25,7 +25,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "29"
+const schemaVersion = "30"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -250,6 +250,29 @@ CREATE TABLE IF NOT EXISTS admin_2fa (
 	secret TEXT NOT NULL DEFAULT '',
 	enabled INTEGER NOT NULL DEFAULT 0,
 	updated_at TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS admin_2fa_recovery (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	code_hash TEXT NOT NULL,
+	used_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_admin_2fa_recovery_user ON admin_2fa_recovery(user_id);
+CREATE TABLE IF NOT EXISTS admin_approvals (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	endpoint TEXT NOT NULL,
+	body_json TEXT NOT NULL DEFAULT '{}',
+	summary TEXT NOT NULL DEFAULT '',
+	reason TEXT NOT NULL DEFAULT '',
+	requester_id INTEGER NOT NULL DEFAULT 0,
+	requester TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'pending',
+	approver_id INTEGER NOT NULL DEFAULT 0,
+	approver TEXT NOT NULL DEFAULT '',
+	result TEXT NOT NULL DEFAULT '',
+	note TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	decided_at TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS evolve_logs (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -994,6 +1017,12 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV718Governance(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.18 governance: %w", err)
+	}
+	if n, err := d.RebuildAuditChainIfNeeded(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.19 audit chain backfill: %w", err)
+	} else if n > 0 {
+		log.Printf("[迁移] 审计哈希链历史回填完成，共重算 %d 条", n)
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil

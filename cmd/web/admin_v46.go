@@ -44,6 +44,16 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		a.v46TwoFA(w, r)
 	case path == "bans":
 		a.v46Bans(w, r)
+	case path == "locks":
+		a.v46Locks(w, r)
+	case path == "bulk-op":
+		a.v46Bulk(w, r)
+	case path == "approvals":
+		a.v46Approvals(w, r)
+	case path == "governance":
+		a.v46Governance(w, r)
+	case path == "twofa-qr" && r.Method == "GET":
+		a.v46TwoFAQR(w, r)
 	case path == "users" && r.Method == "GET":
 		a.v46Users(w, r)
 	case path == "users/manage":

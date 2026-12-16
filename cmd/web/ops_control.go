@@ -20,6 +20,7 @@ type opsControl struct {
 	ackAt        time.Time
 	ackBy        string
 	ackCount     int
+	locks        map[string]opsLockEntry
 }
 
 func newOpsControl() *opsControl { return &opsControl{} }

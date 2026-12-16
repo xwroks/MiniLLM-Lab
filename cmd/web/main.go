@@ -42,7 +42,7 @@ import (
 )
 
 const (
-	appVersion            = "7.15.0"
+	appVersion            = "7.16.0"
 	newUserInitialCapital = 100000
 )
 
@@ -260,6 +260,8 @@ func main() {
 		scopeCache: &sync.Map{},
 		ops:        newOpsControl(),
 	}
+	// 恢复持久化的细粒度临时熔断锁（用户/品种/板块）。
+	a.ops.ImportLocks(db.AdminSetting("locks"))
 	a.orders = order.New(db, cache, cfg.EffectiveGame(), cfg.Execution)
 	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
 	a.orders.SetAccountLocker(func(uid int64) *sync.Mutex { return mgr.For(uid).AccountLock() })
@@ -274,7 +276,13 @@ func main() {
 		if u, err := db.GetUserByID(uid); err == nil && u != nil && u.Status == "frozen" {
 			return "账号交易已冻结，仅可查看，请联系管理员解冻"
 		}
+		if msg := a.ops.UserBlockReason(uid); msg != "" {
+			return msg
+		}
 		if side == "buy" {
+			if msg := a.ops.SymbolBlockReason(code); msg != "" {
+				return msg
+			}
 			return a.symbolBlockReason(code)
 		}
 		return ""
@@ -1023,11 +1031,11 @@ func (a *app) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "管理员账号或密码错误", "code": 401})
 		return
 	}
-	// 管理员已启用 TOTP 两步验证：密码通过后仍需动态码。
-	if a.db.AdminTwoFAEnabled(u.ID) && !a.db.VerifyAdminTOTP(u.ID, req.Totp) {
+	// 管理员已启用 TOTP 两步验证：支持 6 位动态码或一次性恢复码。
+	if a.db.AdminTwoFAEnabled(u.ID) && !a.db.VerifyAdminTOTP(u.ID, req.Totp) && !a.db.ConsumeAdminRecoveryCode(u.ID, req.Totp) {
 		a.db.LogLoginEvent(u.ID, req.Username, false, clientIP(r), r.UserAgent(), "管理端缺少或错误的TOTP动态码")
 		w.WriteHeader(http.StatusUnauthorized)
-		writeJSON(w, map[string]any{"error": "请输入正确的 6 位动态验证码", "code": "totp_required", "totp_required": true})
+		writeJSON(w, map[string]any{"error": "请输入正确的 6 位动态验证码（或一次性恢复码）", "code": "totp_required", "totp_required": true})
 		return
 	}
 	a.adminLogin.reset(key)
@@ -1153,6 +1161,14 @@ func (a *app) authGuardWith(tm *auth.TokenManager, adminOnly bool, next http.Han
 				w.WriteHeader(http.StatusForbidden)
 				writeJSON(w, map[string]any{"error": msg, "code": 403, "admin_level": c.adminLevel})
 				return
+			}
+			// 强制 2FA 策略：管理员未绑定 TOTP 时禁止一切写操作（允许只读浏览与绑定 2FA 本身）。
+			if !isSafeHTTPMethod(r.Method) && r.URL.Path != "/api/admin/v46/twofa" {
+				if gs := a.governanceSettings(); gs.Require2FA && !a.db.AdminTwoFAEnabled(uid) {
+					w.WriteHeader(http.StatusForbidden)
+					writeJSON(w, map[string]any{"error": "系统已开启强制两步验证（2FA），请先在 审计与安全 → 安全与会话 绑定验证器后再执行操作", "code": "2fa_required"})
+					return
+				}
 			}
 		}
 		if !adminOnly && u.Status == "frozen" && playerFrozenBlocked(r) {
