@@ -1,0 +1,82 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" width="100%" role="img" aria-label="Recall 8 blocks and take the top 3; rerank picks the top 1 (LoRA) among those 3; when the correct document is not among the candidates, rerank cannot save it" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Recall → rerank: you can only choose among candidates</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) { }
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .row{font-size:15px;fill:#1A1F2E}
+    .row-top{font-size:15px;font-weight:700;fill:#15803D}
+    .val{font-size:14px;fill:#5A6172}
+    .val-top{font-size:14px;font-weight:700;fill:#15803D}
+    .box-title{font-size:16px;font-weight:700;fill:#1A1F2E}
+  </style>
+  <defs>
+    <marker id="ragArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/></marker>
+  </defs>
+  <rect width="1000" height="480" fill="#FAF8F5"/>
+
+  <text x="500" y="34" text-anchor="middle" class="title">Recall → rerank: you can only choose among candidates</text>
+  <text x="500" y="58" text-anchor="middle" class="label">This query: recall 8 blocks, send the top 3 to rerank, keep 1 block</text>
+
+  <text x="60" y="96" class="label">① Recall: 8 blocks sorted by cosine similarity (fast, possibly noisy)</text>
+  <text x="60" y="120" class="row-top">1  LoRA</text>
+  <rect x="210" y="110" width="300.0" height="14" rx="4" fill="#4F46E5"/>
+  <text x="530" y="121" class="val-top">0.302</text>
+  <text x="60" y="148" class="row-top">2  Quantization</text>
+  <rect x="210" y="138" width="107.6" height="14" rx="4" fill="#7C3AED"/>
+  <text x="530" y="149" class="val-top">0.108</text>
+  <text x="60" y="176" class="row-top">3  DPO</text>
+  <rect x="210" y="166" width="104.6" height="14" rx="4" fill="#7C3AED"/>
+  <text x="530" y="177" class="val-top">0.105</text>
+  <text x="60" y="204" class="row">4  SFT</text>
+  <rect x="210" y="194" width="85.4" height="14" rx="4" fill="#A5B4FC"/>
+  <text x="530" y="205" class="val">0.086</text>
+  <text x="60" y="232" class="row">5  Training Pipeline</text>
+  <rect x="210" y="222" width="1" height="14" rx="1" fill="#CBD5E1"/>
+  <text x="530" y="233" class="val">0.000</text>
+  <text x="60" y="260" class="row">6  RAG</text>
+  <rect x="210" y="250" width="1" height="14" rx="1" fill="#CBD5E1"/>
+  <text x="530" y="261" class="val">0.000</text>
+  <text x="60" y="288" class="row">7  KV Cache</text>
+  <rect x="210" y="278" width="1" height="14" rx="1" fill="#CBD5E1"/>
+  <text x="530" y="289" class="val">0.000</text>
+  <text x="60" y="316" class="row">8  Agent</text>
+  <rect x="210" y="306" width="1" height="14" rx="1" fill="#CBD5E1"/>
+  <text x="530" y="317" class="val">0.000</text>
+
+  <path d="M575 104 L575 190 M575 104 L580 104 M575 190 L580 190" fill="none" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="580" y1="147" x2="596" y2="147" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#ragArrow)"/>
+
+  <rect x="600" y="92" width="360" height="238" rx="10" fill="#FFFFFF" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="620" y="122" class="box-title">② Rerank: Top-3 → 1 (slower, better)</text>
+
+  <text x="620" y="160" class="row-top">LoRA / doc-2</text>
+  <rect x="760" y="150" width="120" height="14" rx="4" fill="#16A34A"/>
+  <text x="892" y="161" class="val-top">1.000</text>
+
+  <text x="620" y="204" class="row">Quantization/doc-7</text>
+  <rect x="760" y="194" width="20" height="14" rx="4" fill="#86EFAC"/>
+  <text x="892" y="205" class="val">0.167</text>
+
+  <text x="620" y="248" class="row">DPO/doc-4</text>
+  <rect x="760" y="238" width="1" height="14" rx="1" fill="#86EFAC"/>
+  <text x="892" y="249" class="val">0.000</text>
+
+  <line x1="620" y1="272" x2="940" y2="272" stroke="#E2DED7" stroke-width="1"/>
+  <text x="620" y="298" class="note">Rerank top-1: LoRA (doc-2) → kept</text>
+  <text x="620" y="318" class="note">Recall and rerank scores: different scales.</text>
+
+  <text x="30" y="376" class="label">Candidate funnel</text>
+  <rect x="160" y="360" width="230" height="26" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1"/>
+  <text x="275" y="378" text-anchor="middle" class="row">Recall: 8 blocks</text>
+  <line x1="394" y1="373" x2="446" y2="373" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ragArrow)"/>
+  <rect x="450" y="360" width="230" height="26" rx="6" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+  <text x="565" y="378" text-anchor="middle" class="row">To rerank: 3 blocks</text>
+  <line x1="684" y1="373" x2="736" y2="373" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ragArrow)"/>
+  <rect x="740" y="360" width="220" height="26" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="1"/>
+  <text x="850" y="378" text-anchor="middle" class="row">Context: 1 block (LoRA)</text>
+
+  <text x="60" y="426" class="note">If the right document is not among the candidates, rerank cannot save it: check retrieval hits before generation quality.</text>
+  <text x="60" y="450" class="note">Here the right document, LoRA, ranks #1 in both recall and rerank; if it ranked below 3rd, the Top-3 pool would drop it.</text>
+</svg>

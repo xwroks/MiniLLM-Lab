@@ -1,5 +1,7 @@
 # 选修模拟实验（CPU toy）
 
+> 🌐 语言 / Language: **简体中文** · [English](README.en.md)
+
 这三个脚本只用于教学演示，不是 MiniLLM-Lab 的生产功能：
 
 - `06_distributed_toy.py`：模拟两个 worker 的梯度平均，并演示参数分片算术；不启动 `torch.distributed`。

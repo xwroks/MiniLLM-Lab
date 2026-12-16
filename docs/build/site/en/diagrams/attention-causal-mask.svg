@@ -1,0 +1,107 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="100%" role="img" aria-label="Causal mask: the upper triangle of a 4×4 matrix is negative infinity before softmax and 0 after softmax; each lower-triangle row is normalized" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Causal mask: block future positions; after softmax, upper-triangle weights are 0</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="920" height="460" fill="#FAF8F5"/>
+  <text x="460" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">Causal mask: each query can see only the current and earlier keys</text>
+  <text x="460" y="58" text-anchor="middle" font-size="14" fill="#5A6172">4×4 scores: training runs all rows in parallel, so set the upper triangle to −∞ before softmax; those weights are exactly 0 after softmax</text>
+
+  <text x="254" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">Before softmax: scores + mask</text>
+  <text x="714" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">After softmax: weights</text>
+
+  <text x="202" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k1</text>
+  <text x="254" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k2</text>
+  <text x="306" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k3</text>
+  <text x="358" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k4</text>
+  <text x="662" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k1</text>
+  <text x="714" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k2</text>
+  <text x="766" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k3</text>
+  <text x="818" y="114" text-anchor="middle" font-size="14" fill="#5A6172">k4</text>
+
+  <text x="134" y="154" text-anchor="end" font-size="14" fill="#5A6172">q1</text>
+  <text x="134" y="206" text-anchor="end" font-size="14" fill="#5A6172">q2</text>
+  <text x="134" y="258" text-anchor="end" font-size="14" fill="#5A6172">q3</text>
+  <text x="134" y="310" text-anchor="end" font-size="14" fill="#5A6172">q4</text>
+  <text x="594" y="154" text-anchor="end" font-size="14" fill="#5A6172">q1</text>
+  <text x="594" y="206" text-anchor="end" font-size="14" fill="#5A6172">q2</text>
+  <text x="594" y="258" text-anchor="end" font-size="14" fill="#5A6172">q3</text>
+  <text x="594" y="310" text-anchor="end" font-size="14" fill="#5A6172">q4</text>
+
+  <rect x="176" y="128" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="280" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="332" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="176" y="180" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="180" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="280" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="332" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="176" y="232" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="232" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="280" y="232" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="332" y="232" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="176" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="228" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="280" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <rect x="332" y="284" width="52" height="52" rx="4" fill="#EEF2FF" stroke="#C7D2FE"/>
+
+  <text x="202" y="160" text-anchor="middle" font-size="14" fill="#1A1F2E">1.0</text>
+  <text x="254" y="160" text-anchor="middle" font-size="14" fill="#5A6172">−∞</text>
+  <text x="306" y="160" text-anchor="middle" font-size="14" fill="#5A6172">−∞</text>
+  <text x="358" y="160" text-anchor="middle" font-size="14" fill="#5A6172">−∞</text>
+  <text x="202" y="212" text-anchor="middle" font-size="14" fill="#1A1F2E">0.5</text>
+  <text x="254" y="212" text-anchor="middle" font-size="14" fill="#1A1F2E">1.2</text>
+  <text x="306" y="212" text-anchor="middle" font-size="14" fill="#5A6172">−∞</text>
+  <text x="358" y="212" text-anchor="middle" font-size="14" fill="#5A6172">−∞</text>
+  <text x="202" y="264" text-anchor="middle" font-size="14" fill="#1A1F2E">0.2</text>
+  <text x="254" y="264" text-anchor="middle" font-size="14" fill="#1A1F2E">0.7</text>
+  <text x="306" y="264" text-anchor="middle" font-size="14" fill="#1A1F2E">0.9</text>
+  <text x="358" y="264" text-anchor="middle" font-size="14" fill="#5A6172">−∞</text>
+  <text x="202" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">0.1</text>
+  <text x="254" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">0.3</text>
+  <text x="306" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">0.6</text>
+  <text x="358" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">1.1</text>
+
+  <rect x="636" y="128" width="52" height="52" rx="4" fill="#4338CA"/>
+  <rect x="688" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="740" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="792" y="128" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="636" y="180" width="52" height="52" rx="4" fill="#C7D2FE"/>
+  <rect x="688" y="180" width="52" height="52" rx="4" fill="#4F46E5"/>
+  <rect x="740" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="792" y="180" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="636" y="232" width="52" height="52" rx="4" fill="#E0E7FF"/>
+  <rect x="688" y="232" width="52" height="52" rx="4" fill="#C7D2FE"/>
+  <rect x="740" y="232" width="52" height="52" rx="4" fill="#A5B4FC"/>
+  <rect x="792" y="232" width="52" height="52" rx="4" fill="#F1F5F9" stroke="#E2DED7"/>
+  <rect x="636" y="284" width="52" height="52" rx="4" fill="#E0E7FF"/>
+  <rect x="688" y="284" width="52" height="52" rx="4" fill="#E0E7FF"/>
+  <rect x="740" y="284" width="52" height="52" rx="4" fill="#C7D2FE"/>
+  <rect x="792" y="284" width="52" height="52" rx="4" fill="#A5B4FC"/>
+
+  <text x="662" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">1.00</text>
+  <text x="714" y="160" text-anchor="middle" font-size="14" fill="#5A6172">0.00</text>
+  <text x="766" y="160" text-anchor="middle" font-size="14" fill="#5A6172">0.00</text>
+  <text x="818" y="160" text-anchor="middle" font-size="14" fill="#5A6172">0.00</text>
+  <text x="662" y="212" text-anchor="middle" font-size="14" fill="#1A1F2E">0.33</text>
+  <text x="714" y="212" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">0.67</text>
+  <text x="766" y="212" text-anchor="middle" font-size="14" fill="#5A6172">0.00</text>
+  <text x="818" y="212" text-anchor="middle" font-size="14" fill="#5A6172">0.00</text>
+  <text x="662" y="264" text-anchor="middle" font-size="14" fill="#1A1F2E">0.21</text>
+  <text x="714" y="264" text-anchor="middle" font-size="14" fill="#1A1F2E">0.35</text>
+  <text x="766" y="264" text-anchor="middle" font-size="14" fill="#1A1F2E">0.43</text>
+  <text x="818" y="264" text-anchor="middle" font-size="14" fill="#5A6172">0.00</text>
+  <text x="662" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">0.15</text>
+  <text x="714" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">0.19</text>
+  <text x="766" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">0.25</text>
+  <text x="818" y="316" text-anchor="middle" font-size="14" fill="#1A1F2E">0.41</text>
+
+  <text x="460" y="246" text-anchor="middle" font-size="15" font-weight="700" fill="#4F46E5">softmax</text>
+  <text x="467" y="266" text-anchor="middle" font-size="14" fill="#5A6172">Row-wise normalization</text>
+
+  <text x="176" y="354" font-size="14" fill="#5A6172">Upper triangle = −∞: future keys are blocked</text>
+  <text x="636" y="354" font-size="14" fill="#5A6172">Upper triangle = 0: no weight at these cells</text>
+  <text x="176" y="374" font-size="14" fill="#15803D">Each lower-triangle row still sums to 1</text>
+  <text x="636" y="374" font-size="14" fill="#15803D">Each lower-triangle row still sums to 1</text>
+
+  <text x="460" y="408" text-anchor="middle" font-size="14" fill="#5A6172">Training: the whole sentence is known, so all rows run in parallel; the mask acts before softmax.</text>
+  <text x="460" y="430" text-anchor="middle" font-size="14" fill="#5A6172">Inference: tokens are generated one by one; step t has only the first t K/V; variable-length batches also need a padding mask.</text>
+</svg>

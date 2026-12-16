@@ -1,5 +1,7 @@
 # MiniLLM-Lab 教程 v2
 
+> 🌐 语言 / Language: **简体中文** · [English](README.en.md)
+
 v2 是当前维护的教程版：**单一内容源生成 HTML、Markdown、练习索引与速查页面**。兼容性见 [`COMPATIBILITY.md`](COMPATIBILITY.md)。
 v2 与共享代码（`labs/`、`experiments/`、`pipeline/`）同仓演进；教程版号（`VERSION`）与代码版号（`pyproject.toml`）相互独立。
 
@@ -21,6 +23,8 @@ v2 与共享代码（`labs/`、`experiments/`、`pipeline/`）同仓演进；教
 | 学习关卡 | `site/checkpoints.html`：六道复习关，含自测题、任务、过关标准与本机得分面板 |
 | 选修专题 | `site/advanced.html`：六个前沿方向 + 3 个 CPU toy 模拟实验（非生产） |
 | 阅读进度 | 浏览器 localStorage；侧栏显示已读 ✓ |
+
+站点同时生成中文 `site/` 与英文 `site/en/` 两个版本：英文章节内容源为 `content-en/`，英文速查、关卡与选修为同目录的 `reference.en.md`、`checkpoints.en.md`、`advanced.en.md`，与中文共用同一构建脚本与语言切换。
 
 ## 生成
 
@@ -207,8 +211,8 @@ PyTorch（约 1.5GB 常驻）。24 个 worker 会把内存打满，表现为
 
 站点版本保存在 `docs/v2/VERSION`，格式 `X.Y.Z`；V2 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V2 文档/站点版本，当前 `2.0.27`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。
-- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.131`；由 `scripts/bump_code_version.py` 统一管理。
+- **教程版**：V2 文档/站点版本，当前 `2.0.28`；改教程内容或 V2 站点时手工更新 `docs/v2/VERSION` 并重建。
+- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.132`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v2/VERSION`；两者独立演进。
 
 `HISTORY.md` 里的机械部分由 `docs/v2/sync_history.py` 从 git tag 与 `history_notes.yaml` 生成，记录的是共享代码版历史。

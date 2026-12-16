@@ -57,7 +57,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         # 历史归档与代理计划记录的是当时的命令，不参与现行命令审计。
         if "/dev/" not in path.as_posix().replace("\\", "/")
         and "/superpowers/plans/" not in path.as_posix().replace("\\", "/")
-    ) + [ROOT / "README.md"]
+    ) + [ROOT / "README.md", ROOT / "README.en.md"]
     subcommands = known_cli_subcommands()
     problems: list[str] = []
     commands = 0

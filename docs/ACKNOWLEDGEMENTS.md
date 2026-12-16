@@ -1,5 +1,7 @@
 # 开源项目鸣谢
 
+> 🌐 语言 / Language: **简体中文** · [English](ACKNOWLEDGEMENTS.en.md)
+
 MiniLLM-Lab 的实现离不开众多开源项目。本文按“代码中直接使用”的口径整理，分为运行时依赖、前端依赖、开发/测试/构建工具与嵌入式组件，并为每个项目附上简要说明和项目地址。
 
 > 统计基准：当前 `pyproject.toml`、`uv.lock`、`console/package.json`、`console/package-lock.json`。  

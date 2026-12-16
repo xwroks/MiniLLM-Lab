@@ -11,6 +11,9 @@ docs/index.html linguist-generated=true
 # Unix 脚本保持 LF
 *.sh text eol=lf
 
+# 文档英文版与源文档同目录成对，统一 LF，文首带语言切换链接
+*.en.md text eol=lf
+
 # 站点构建按字节复制这些源文件；源与产物必须同为 LF，否则 Windows
 # autoCRLF 检出的副本会让重建后的站点与已提交产物逐字节不一致。
 docs/v2/assets/** text eol=lf
@@ -23,9 +26,9 @@ docs/v2/index.html text eol=lf
 docs/v2/content-en/** text eol=lf
 docs/v2/en/** text eol=lf
 docs/diagrams/** text eol=lf
+docs/diagrams-en/** text eol=lf
 docs/build/content-en/** text eol=lf
 docs/build/examples-en/** text eol=lf
-docs/build/diagrams-en/** text eol=lf
 docs/build/*.css text eol=lf
 docs/build/*.svg text eol=lf
 docs/lang-switch.js text eol=lf

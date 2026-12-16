@@ -1,5 +1,7 @@
 # 第三方组件许可证清单
 
+> 🌐 语言 / Language: **简体中文** · [English](THIRD_PARTY_NOTICES.en.md)
+
 本文件适用于 `llm_lab/console/static/` 下随 Python wheel 一起分发的前端静态资源。这些资源由 `console/` 中的 React 应用经 Vite/Rolldown 构建生成，包含下列第三方组件。
 
 - Python 依赖（PyTorch、FastAPI、Pydantic 等）由包管理器在安装时单独获取，其许可证随各自的发行版提供。

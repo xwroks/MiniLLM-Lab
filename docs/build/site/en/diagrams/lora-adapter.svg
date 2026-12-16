@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1000 660" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="LoRA: freeze the original weights and train only two small matrices; on the left, full SFT GPU memory for 7B is 28+28+14+14=84GB; on the right, frozen W plus trainable A(r×4096), B(4096×r), scale=alpha/r; at the bottom, trainable parameter share for r=8/16/32/64">
+  <title>LoRA: freeze the original weights and train only two small matrices</title>
+  <style>
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .strong{font-size:18px;font-weight:700;fill:#1A1F2E}
+    .title{font-size:24px;font-weight:700;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    @media (prefers-reduced-motion: reduce){.flow{animation:none;stroke-dasharray:none}}
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+  </style>
+  <rect width="1000" height="660" fill="#FAF8F5" />
+  <defs>
+    <marker id="laIndigo" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4F46E5" /></marker>
+    <marker id="laGreen" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#15803d" /></marker>
+    <marker id="laAmber" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#f59e0b" /></marker>
+  </defs>
+
+  <text x="500" y="40" text-anchor="middle" class="title">LoRA: freeze the original weights and train only two small matrices</text>
+  <text x="500" y="64" text-anchor="middle" class="note">W′ = W + (α / r) · B @ A — the base is frozen; two small matrices carry the change</text>
+
+  <text x="40" y="104" class="label">Full SFT: GPU memory bill for a 7B model (main text)</text>
+  <text x="505" y="104" class="label">LoRA: frozen base + trainable low-rank update</text>
+
+  <rect x="60" y="126" width="132" height="108" rx="8" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+  <text x="126" y="166" text-anchor="middle" font-size="15" font-weight="600" fill="#1A1F2E" letter-spacing="-1.3">Adam 2nd moment v</text>
+  <text x="126" y="186" text-anchor="middle" font-size="14" fill="#4B5563">28GB</text>
+  <rect x="60" y="237" width="132" height="108" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5" />
+  <text x="126" y="277" text-anchor="middle" font-size="15" font-weight="600" fill="#1A1F2E" letter-spacing="-1.3">Adam 1st moment m</text>
+  <text x="126" y="297" text-anchor="middle" font-size="14" fill="#4B5563">28GB</text>
+  <rect x="60" y="348" width="132" height="54" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" />
+  <text x="126" y="381" text-anchor="middle" font-size="15" fill="#1A1F2E">Gradients 14GB</text>
+  <rect x="60" y="405" width="132" height="54" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="126" y="438" text-anchor="middle" font-size="15" fill="#1A1F2E">Weights 14GB</text>
+
+  <text x="218" y="170" class="note">Do we really need to update all</text>
+  <text x="218" y="192" class="note">7 billion parameters?</text>
+  <text x="218" y="214" class="note">Optimizer states: 56GB, the bulk</text>
+  <text x="218" y="236" class="note">One 80GB GPU is already tight</text>
+  <text x="218" y="270" class="strong">Total 84GB</text>
+  <text x="218" y="294" class="note">before intermediate activations (main text)</text>
+  <text x="218" y="318" class="note">28GB + 28GB + 14GB + 14GB</text>
+
+  <text x="498" y="240" font-size="16" font-weight="600" fill="#1A1F2E">x</text>
+  <circle cx="514" cy="234" r="3.5" fill="#4F46E5" />
+  <path d="M 514 234 L 560 234" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#laIndigo)" />
+  <path d="M 514 234 L 514 350 L 560 350" fill="none" stroke="#15803d" stroke-width="1.5" class="flow" marker-end="url(#laGreen)" />
+
+  <rect x="560" y="196" width="220" height="76" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="670" y="225" text-anchor="middle" font-size="16" font-weight="600" fill="#1A1F2E">W (frozen, not trained)</text>
+  <text x="670" y="247" text-anchor="middle" font-size="14" fill="#4B5563">4096 × 4096</text>
+  <text x="670" y="265" text-anchor="middle" font-size="14" fill="#4B5563">No gradients or optimizer states</text>
+
+  <text x="560" y="310" class="label">Bypass: low-rank update (trainable)</text>
+  <rect x="560" y="323" width="90" height="54" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+  <text x="605" y="347" text-anchor="middle" font-size="15" font-weight="600" fill="#1A1F2E">A (train)</text>
+  <text x="605" y="365" text-anchor="middle" font-size="14" fill="#4B5563">r × 4096</text>
+  <path d="M 650 350 L 682 350" fill="none" stroke="#15803d" stroke-width="1.5" class="flow" marker-end="url(#laGreen)" />
+  <rect x="682" y="323" width="90" height="54" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+  <text x="727" y="347" text-anchor="middle" font-size="15" font-weight="600" fill="#1A1F2E">B (train)</text>
+  <text x="727" y="365" text-anchor="middle" font-size="14" fill="#4B5563">4096 × r</text>
+  <path d="M 772 350 L 804 350" fill="none" stroke="#15803d" stroke-width="1.5" class="flow" marker-end="url(#laGreen)" />
+  <rect x="804" y="323" width="90" height="54" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" />
+  <text x="849" y="347" text-anchor="middle" font-size="15" font-weight="600" fill="#1A1F2E">× scale</text>
+  <text x="849" y="365" text-anchor="middle" font-size="14" fill="#4B5563">α / r</text>
+  <path d="M 849 321 L 869.9 251.3" fill="none" stroke="#f59e0b" stroke-width="1.5" class="flow" marker-end="url(#laAmber)" />
+
+  <path d="M 780 234 L 857 234" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#laIndigo)" />
+  <circle cx="875" cy="234" r="18" fill="#ede9fe" stroke="#4F46E5" stroke-width="1.5" />
+  <text x="875" y="242" text-anchor="middle" font-size="22" fill="#4F46E5">⊕</text>
+  <path d="M 893 234 L 925 234" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#laIndigo)" />
+  <text x="932" y="240" font-size="17" font-weight="600" fill="#1A1F2E">W′</text>
+
+  <text x="560" y="400" font-size="14" fill="#15803d">Only A and B need training</text>
+  <text x="849" y="400" text-anchor="middle" class="note">α=16, r=8 → 2.0; r=64 → 0.25</text>
+  <text x="500" y="440" text-anchor="middle" class="note">At inference: W + scale·B@A folds into one matrix; no extra latency</text>
+  <text x="507" y="462" text-anchor="middle" class="note">But one base can carry only one adapter; without merging, switch per request (a bit more compute)</text>
+
+  <text x="40" y="500" class="label">Trainable share (one 4096×4096 layer)</text>
+  <text x="500" y="500" class="note">Main text: LoRA trains ~0.1%–1% of parameters</text>
+
+  <text x="30" y="526" font-size="14" fill="#1A1F2E">r=8</text>
+  <rect x="80" y="514" width="37" height="16" rx="8" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+  <text x="400" y="526" class="note">65,536 params · 0.39%</text>
+  <text x="30" y="548" font-size="14" fill="#1A1F2E">r=16</text>
+  <rect x="80" y="536" width="75" height="16" rx="8" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+  <text x="400" y="548" class="note">131,072 params · 0.78%</text>
+  <text x="30" y="570" font-size="14" fill="#1A1F2E">r=32</text>
+  <rect x="80" y="558" width="149" height="16" rx="8" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+  <text x="400" y="570" class="note">262,144 params · 1.56%</text>
+  <text x="30" y="592" font-size="14" fill="#1A1F2E">r=64</text>
+  <rect x="80" y="580" width="299" height="16" rx="8" fill="#ede9fe" stroke="#4F46E5" stroke-width="1" />
+  <text x="400" y="592" class="note">524,288 params · 3.13%</text>
+
+  <text x="30" y="622" class="note">Main-text formula 2·r·d (d=4096): r=8 → 65,536 (0.39%), r=16 → 131,072 (0.78%) are original; r=32 / r=64 are extrapolated.</text>
+  <text x="30" y="642" class="note">lab/24_lora.py: base 64×64, rank=4 → LoRA 512 / base 4160 ≈ 12.3%; the share depends on r/d—the smaller the base, the larger the share.</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 900 540" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Three data quality gates: 7 raw samples become 5 after exact dedup and 4 after benchmark decontamination; 2 PII hits">
+  <title>Data quality gates: 7 raw → 5 deduped → 4 decontaminated</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="900" height="540" fill="#FAF8F5"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">Three data gates: only 4 of 7 raw samples remain usable</text>
+  <text x="450" y="60" text-anchor="middle" font-size="15" fill="#5A6172">Minimal synthetic experiment (7 samples); a real project needs a quality classifier and manual spot checks</text>
+
+  <line x1="120" y1="120" x2="120" y2="410" stroke="#CBD5E1" stroke-width="1.25"/>
+  <line x1="120" y1="410" x2="820" y2="410" stroke="#CBD5E1" stroke-width="1.25"/>
+  <text x="132" y="132" font-size="14" fill="#5A6172">Samples</text>
+
+  <rect x="190" y="148" width="110" height="262" rx="8" fill="#4F46E5"/>
+  <text x="245" y="136" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">7</text>
+  <text x="245" y="440" text-anchor="middle" font-size="15" fill="#1A1F2E">Raw</text>
+
+  <rect x="395" y="223" width="110" height="187" rx="8" fill="#4F46E5"/>
+  <text x="450" y="211" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">5</text>
+  <text x="450" y="440" text-anchor="middle" font-size="15" fill="#1A1F2E">After exact dedup</text>
+
+  <rect x="600" y="260" width="110" height="150" rx="8" fill="#4F46E5"/>
+  <text x="655" y="248" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">4</text>
+  <text x="655" y="440" text-anchor="middle" font-size="15" fill="#1A1F2E">After decontamination</text>
+
+  <text x="120" y="485" font-size="15" fill="#1A1F2E">Dedup: 7 → 5 (28.6%); 2 PII hits (1 phone, 1 email) need redaction; 1 benchmark overlap, 5 → 4.</text>
+  <text x="120" y="512" font-size="14" fill="#5A6172">All three stats must go into the data card; looking only at the final count misses PII and benchmark contamination.</text>
+</svg>

@@ -1,5 +1,7 @@
 # 本地训练控制台
 
+> 🌐 语言 / Language: **简体中文** · [English](training-console.en.md)
+
 训练控制台是单机、单用户、仅回环地址可访问的 Web 控制面。它复用现有训练、评估、生成和 Chat Completions 核心，不加载第二份模型逻辑。
 
 ## 启动

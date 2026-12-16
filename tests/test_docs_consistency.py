@@ -18,7 +18,7 @@ def read(path: Path) -> str:
 
 
 def user_docs() -> list[Path]:
-    files = [ROOT / "README.md"]
+    files = [ROOT / "README.md", ROOT / "README.en.md"]
     for path in DOCS.rglob("*.md"):
         if "dev" in path.parts:
             continue

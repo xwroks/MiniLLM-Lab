@@ -35,8 +35,11 @@ STYLE = HERE / "style.css"
 FAVICON = HERE / "favicon.svg"
 # 教学插图与 V2 教程共用同一份图集（docs/diagrams/），构建时复制进站点。
 DIAGRAMS = ROOT / "docs" / "diagrams"
-# 英文课程使用独立的英文图集（6 张），构建时复制进 site/en/diagrams/。
-DIAGRAMS_EN = HERE / "diagrams-en"
+# 英文课程与 V2 教程共用英文图集（docs/diagrams-en/，104 张），构建时复制进
+# site/en/diagrams/；与中文课程复制 docs/diagrams/ 的做法对称。
+DIAGRAMS_EN = ROOT / "docs" / "diagrams-en"
+# 英文课程的 favicon（英文 aria-label 与注释），中文课程仍用 favicon.svg。
+FAVICON_EN = HERE / "favicon-en.svg"
 # 中英页面共用的语言切换脚本，原样复制到中文站点根与英文站点根。
 LANG_SWITCH = ROOT / "docs" / "lang-switch.js"
 VERSION_FILE = ROOT / "pyproject.toml"
@@ -575,9 +578,9 @@ def build(out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     en_dir.mkdir(parents=True, exist_ok=True)
 
-    for target in (out_dir, en_dir):
+    for target, favicon in ((out_dir, FAVICON), (en_dir, FAVICON_EN)):
         shutil.copy2(STYLE, target / "style.css")
-        shutil.copy2(FAVICON, target / "favicon.svg")
+        shutil.copy2(favicon, target / "favicon.svg")
         shutil.copy2(LANG_SWITCH, target / "lang-switch.js")
 
     sync_diagrams(DIAGRAMS, out_dir / "diagrams")

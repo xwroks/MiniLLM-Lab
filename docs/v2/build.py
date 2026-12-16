@@ -2,7 +2,7 @@
 
 Single content source per locale:
 - Chinese: docs/v2/content/*.md, plus docs/v2/{reference,checkpoints,advanced}.md
-- English: docs/v2/content-en/*.md, plus docs/v2/en/{reference,checkpoints,advanced}.md
+- English: docs/v2/content-en/*.md, plus docs/v2/{reference,checkpoints,advanced}.en.md
 
 Outputs:
 - docs/v2/site/*.html    Chinese tutorial at the site root (existing URLs)
@@ -62,15 +62,17 @@ CHARTS = BASE_DIR / "charts"
 # keep resolving; the remaining assets live under docs/v2/en/.
 EN_CONTENT = BASE_DIR / "content-en"
 EN_SOURCE = BASE_DIR / "en"
-EN_REFERENCE = EN_SOURCE / "reference.md"
-EN_CHECKPOINTS = EN_SOURCE / "checkpoints.md"
-EN_ADVANCED = EN_SOURCE / "advanced.md"
+EN_REFERENCE = BASE_DIR / "reference.en.md"
+EN_CHECKPOINTS = BASE_DIR / "checkpoints.en.md"
+EN_ADVANCED = BASE_DIR / "advanced.en.md"
 EN_THEME = EN_SOURCE / "theme.css"
 EN_LAYOUT = EN_SOURCE / "tutorial.css"
 EN_DIAGRAM_ANIM = EN_SOURCE / "diagram-anim.css"
 EN_DEMOS = EN_SOURCE / "demos"
 EN_ASSETS = EN_SOURCE / "assets"
-EN_DIAGRAMS = EN_SOURCE / "diagrams"
+# English teaching diagrams are the canonical English sibling of
+# docs/diagrams/ (same 104 basenames); copied into site/en/diagrams/.
+EN_DIAGRAMS = ROOT / "docs" / "diagrams-en"
 EN_CHARTS = EN_SOURCE / "charts"
 EN_OUT_NAME = "en"
 
@@ -1992,13 +1994,22 @@ def check_chart_sources(
         )
 
 
+LANG_SWITCH_LINE = re.compile(r"^> 🌐 [^\n]*\n\n?", re.M)
+
+
+def strip_lang_switch(source: str) -> str:
+    """Remove the top repository-doc language switch line before rendering a
+    standalone page that already carries the site's own language switch."""
+    return LANG_SWITCH_LINE.sub("", source, count=1)
+
+
 def reference_page(chapters: list[dict], locale: str = "zh") -> str:
     """Build the quick reference page; its source lives outside content and has no chapter number."""
     sources = LOCALE_SOURCES[locale]
-    source = sources["reference"].read_text(encoding="utf-8")
+    source = strip_lang_switch(sources["reference"].read_text(encoding="utf-8"))
     if locale == "en":
         body = render_markdown(source, locale="en")
-        body = body.replace('href="../site/en/', 'href="')
+        body = body.replace('href="../site/en/', 'href="').replace('href="site/en/', 'href="')
         body = rewrite_for_site(body, locale="en")
         content = (
             '<div class="tut-back"><a href="index.html">← Tutorial home</a></div>'
@@ -2040,10 +2051,10 @@ def reference_page(chapters: list[dict], locale: str = "zh") -> str:
 def checkpoints_page(chapters: list[dict], locale: str = "zh") -> str:
     """Build the checkpoints page; its source lives outside content and has no chapter number."""
     sources = LOCALE_SOURCES[locale]
-    source = sources["checkpoints"].read_text(encoding="utf-8")
+    source = strip_lang_switch(sources["checkpoints"].read_text(encoding="utf-8"))
     if locale == "en":
         body = render_markdown(source, locale="en")
-        body = body.replace('href="../site/en/', 'href="')
+        body = body.replace('href="../site/en/', 'href="').replace('href="site/en/', 'href="')
         body = rewrite_for_site(body, locale="en")
         content = (
             '<div class="tut-back"><a href="index.html">← Tutorial home</a></div>'
@@ -2085,10 +2096,10 @@ def checkpoints_page(chapters: list[dict], locale: str = "zh") -> str:
 def advanced_page(chapters: list[dict], locale: str = "zh") -> str:
     """Build the elective topics page; it has no chapter number."""
     sources = LOCALE_SOURCES[locale]
-    source = sources["advanced"].read_text(encoding="utf-8")
+    source = strip_lang_switch(sources["advanced"].read_text(encoding="utf-8"))
     if locale == "en":
         body = render_markdown(source, locale="en")
-        body = body.replace('href="../site/en/', 'href="')
+        body = body.replace('href="../site/en/', 'href="').replace('href="site/en/', 'href="')
         body = rewrite_for_site(body, locale="en")
         content = (
             '<div class="tut-back"><a href="index.html">← Tutorial home</a></div>'

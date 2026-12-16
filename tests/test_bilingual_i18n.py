@@ -265,8 +265,7 @@ def test_english_sites_contain_no_unexpected_chinese():
         V2 / "content-en",
         BUILD / "content-en",
         BUILD / "examples-en",
-        BUILD / "diagrams-en",
-        V2 / "en" / "diagrams",
+        DOCS / "diagrams-en",
         V2 / "en" / "demos",
     ):
         if not directory.is_dir():
@@ -326,7 +325,8 @@ def _assert_tree_matches(source: Path, target: Path) -> None:
 
 def test_english_generated_assets_match_sources():
     # 教程：英文图集、演示、图标、CSS 与英文源逐字节一致。
-    for subdir in ("diagrams", "demos", "assets"):
+    _assert_tree_matches(DOCS / "diagrams-en", V2_SITE_EN / "diagrams")
+    for subdir in ("demos", "assets"):
         _assert_tree_matches(V2 / "en" / subdir, V2_SITE_EN / subdir)
     for name in ("theme.css", "tutorial.css", "diagram-anim.css"):
         assert (V2 / "en" / name).read_bytes() == (V2_SITE_EN / name).read_bytes(), (
@@ -349,9 +349,10 @@ def test_english_generated_assets_match_sources():
         )
     assert not (charts_target / "tests").exists(), "图表 Node 测试不应发布进站点"
     # 控制台/课程：英文工程课素材与源一致。
-    _assert_tree_matches(BUILD / "diagrams-en", COURSE_SITE_EN / "diagrams")
+    _assert_tree_matches(DOCS / "diagrams-en", COURSE_SITE_EN / "diagrams")
     assert (COURSE_SITE_EN / "style.css").is_file()
     assert (COURSE_SITE_EN / "favicon.svg").is_file()
+    assert (COURSE_SITE_EN / "favicon.svg").read_bytes() == (BUILD / "favicon-en.svg").read_bytes()
     assert (COURSE_SITE_EN / "lang-switch.js").read_bytes() == SWITCH_JS.read_bytes()
     # 英文课程示例文件引用真实存在。
     content_en = BUILD / "content-en"

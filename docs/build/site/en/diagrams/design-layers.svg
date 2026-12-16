@@ -1,0 +1,44 @@
+<svg role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="240 0 680 432" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Architecture and layering: arrows may only point down">
+  <title>Architecture and layering: arrows may only point down</title>
+  <style>
+    .h{font-size: 22px; font-weight: 700; fill: #1A1F2E}
+    .t{font-size: 16px; fill: #5A6172}
+    .s{font-size: 14px; fill: #4B5563}
+    .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce) {
+      .flow, .pulse{animation: none}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="432" fill="#FAF8F5"/>
+  <text x="500" y="32" text-anchor="middle" class="h">Architecture and layering: arrows only go down</text>
+  <text x="500" y="54" text-anchor="middle" class="s">The core layer does not know “training”; the entry layer does not implement it</text>
+  
+  <rect x="300" y="80" width="400" height="64" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
+    <text x="500" y="100.6" text-anchor="middle" class="t" font-weight="700">Entry layer: scripts / CLI</text>
+    <text x="500" y="131.7" text-anchor="middle" class="s">parse arguments only; no business logic</text>
+  <rect x="300" y="196" width="400" height="64" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2" class="pulse" style="animation-delay:0.4s"/>
+    <text x="500" y="216.6" text-anchor="middle" class="t" font-weight="700">Application layer: data/training/inference/console</text>
+    <text x="500" y="247.7" text-anchor="middle" class="s">grouped by capability; one-way dependencies</text>
+  <rect x="300" y="312" width="400" height="64" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:0.8s"/>
+    <text x="500" y="332.6" text-anchor="middle" class="t" font-weight="700">Core layer: config / hardware / output</text>
+    <text x="500" y="363.7" text-anchor="middle" class="s">nobody imports the layer above</text>
+  <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
+    <line x1="500" y1="144" x2="500" y2="192" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="500" y1="260" x2="500" y2="308" marker-end="url(#a)" stroke="#94a3b8"/>
+    <line x1="760" y1="344" x2="760" y2="112" marker-end="url(#r)" stroke="#ef4444"/>
+  </g>
+  <text x="790" y="231" class="s" style="fill:#ef4444">Reverse import ×</text>
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8"/></marker>
+    <marker id="r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#ef4444"/></marker>
+  </defs>
+  <text x="500" y="414" text-anchor="middle" class="s">Reverse imports are blocked by tests/test_package_layers.py</text>
+</svg>

@@ -1,6 +1,6 @@
 [project]
 name = "MiniLLM-Lab"
-version = "1.26.131"
+version = "1.26.132"
 description = "从零开始学习大语言模型的教学项目（Windows/Linux 推荐 NVIDIA GPU + CUDA 12.8；Apple Silicon macOS 以 CPU 运行）"
 readme = "README.md"
 license = "BUSL-1.1"

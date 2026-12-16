@@ -1,5 +1,7 @@
 # 常见问题 FAQ
 
+> 🌐 语言 / Language: **简体中文** · [English](faq.en.md)
+
 正式训练前优先执行 `uv run MiniLLM-Lab ready --stage pretrain`；它会同时检查 CUDA、磁盘、数据和阶段依赖。Windows/Linux/macOS 一键部署与离线恢复见 `docs/deployment.md`。
 
 ## 训练控制台无法连接或按钮不可用

@@ -120,7 +120,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         # docs/dev 是带「历史文档」横幅的归档，链接指向当时的目录结构；
         # 不参与现行链接审计，避免历史记录被迫改写。
         and "/dev/" not in p.as_posix().replace("\\", "/")
-    ) + [ROOT / "README.md"]
+    ) + [ROOT / "README.md", ROOT / "README.en.md"]
     stats["other"] = len(other)
     for path in other:
         text = path.read_text(encoding="utf-8", errors="replace")

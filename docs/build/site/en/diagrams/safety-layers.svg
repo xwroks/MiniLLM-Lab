@@ -1,0 +1,40 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 830 280" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="Three layers of defense: input, execution, output">
+  <title>Three layers of defense: input, execution, output</title>
+  <style>
+    .label{font-size: 15px; fill: #1A1F2E; font-weight: 600}
+    .sub{font-size:14px; fill: #5A6172}
+    .flow{stroke-dasharray: 7 5;animation:flow 2.4s linear infinite;}
+    
+    @media (prefers-reduced-motion: reduce) { .flow{animation: none; stroke-dasharray: none} }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="830" height="280" fill="#FAF8F5" />
+  <g transform="translate(-2,0)" data-center-fix="1">
+  <text x="415" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">Three layers of defense: input, execution, output</text>
+  <rect x="32.9" y="95" width="112.7" height="75" rx="10" fill="#EEF2FF" stroke="#3b82f6" stroke-width="2" />
+  <text x="94.9" y="122" text-anchor="middle" class="label">User input</text>
+  <text x="94.9" y="150.8" text-anchor="middle" class="sub">question / doc</text>
+  <rect x="195.7" y="95" width="126.2" height="75" rx="10" fill="#FEF2F2" stroke="#ef4444" stroke-width="2" />
+  <text x="265.7" y="122" text-anchor="middle" class="label">Input guardrail</text>
+  <text x="265.7" y="150.8" text-anchor="middle" class="sub">injection / PII</text>
+  <rect x="372.0" y="95" width="130.7" height="75" rx="10" fill="#ECFEFF" stroke="#06b6d4" stroke-width="2" />
+  <text x="444.0" y="122" text-anchor="middle" class="label">Model / tools</text>
+  <text x="444.0" y="150.8" text-anchor="middle" class="sub">least privilege</text>
+  <rect x="552.8" y="95" width="126.2" height="75" rx="10" fill="#F0FDF4" stroke="#22c55e" stroke-width="2" />
+  <text x="622.8" y="122" text-anchor="middle" class="label">Output guardrail</text>
+  <text x="622.8" y="150.8" text-anchor="middle" class="sub">redact / cite</text>
+  <rect x="729.2" y="95" width="72.9" height="75" rx="10" fill="#F5F3FF" stroke="#4F46E5" stroke-width="2" />
+  <text x="756.2" y="125" text-anchor="middle" class="label">User</text>
+  <line x1="145.6" y1="132" x2="195.7" y2="132" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)" />
+  <line x1="321.9" y1="132" x2="372.0" y2="132" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)" />
+  <line x1="502.7" y1="132" x2="552.8" y2="132" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)" />
+  <line x1="679.0" y1="132" x2="729.2" y2="132" stroke="#6B7280" stroke-width="2" class="flow" marker-end="url(#a)" />
+  <text x="415" y="220" text-anchor="middle" class="sub">Rules catch only common patterns; permission isolation, sandboxing, and audit are indispensable</text>
+  <defs><marker id="a" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B7280" /></marker></defs>
+
+  </g>
+</svg>

@@ -1,5 +1,7 @@
 # MiniLLM-Lab 学习指南
 
+> 🌐 语言 / Language: **简体中文** · [English](guide.en.md)
+
 这是一个从零开始学习大语言模型（LLM）的教学项目。
 不需要任何深度学习基础，跟着指南一步步来，你就能理解大模型是怎么训练出来的。
 
@@ -285,7 +287,7 @@ MiniLLM-Lab/
 │
 ├── console/                # 前端控制台源码（React + Vite + Vitest）
 │
-├── tests/                  # 全量测试（850+ 用例）
+├── tests/                  # 全量测试（900+ 用例）
 ├── scripts/                # 三平台独立脚本（windows/、linux/、macos/ + 入口文件）
 │
 ├── runs/                   # 实验记录（自动生成）

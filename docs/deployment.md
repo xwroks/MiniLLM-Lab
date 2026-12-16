@@ -1,5 +1,7 @@
 # Windows、Linux 与 macOS 部署及正式训练准备
 
+> 🌐 语言 / Language: **简体中文** · [English](deployment.en.md)
+
 支持 Windows 10/11（原生 cmd 批处理脚本，无需 PowerShell）、使用 Bash 3.2+ 的主流 Linux，以及 Apple Silicon（arm64）macOS 11+。项目支持 Python 3.10–3.14，一键脚本默认由 uv 管理 Python 3.12。正式训练推荐 NVIDIA GPU；cu128 wheel 无需单独安装 CUDA Toolkit，但要求兼容驱动。
 
 > **脚本按系统独立：** Windows 用 `.bat`，Linux 用 `setup-linux.sh` + `scripts/linux/`，macOS 用 `setup-macos.sh` + `scripts/macos/`；跨平台核心统一为 `uv run MiniLLM-Lab ...`。旧的 `setup.sh`、`scripts/*.sh` 保留为按 `uname` 分发的兼容入口。PowerShell 不是运行依赖。

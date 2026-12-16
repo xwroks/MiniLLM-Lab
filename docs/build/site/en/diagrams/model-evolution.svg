@@ -1,0 +1,60 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1280 320" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Seven milestones in language model evolution: N-gram, word vectors, FFNN, RNN, LSTM, attention, and Transformer">
+  <title>Seven milestones in language model evolution</title>
+  <style>
+    .label{font-size: 19px; fill: #5A6172}
+    .small{font-size: 17px; fill: #4B5563}
+    .line{stroke-dasharray: 6 5}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce) { .line, .pulse{animation: none} }
+  </style>
+  <rect width="1280" height="320" fill="#FAF8F5" />
+  <g transform="translate(-5,0)" data-center-fix="1">
+  <text x="640" y="32" text-anchor="middle" font-size="27" font-weight="700" fill="#1A1F2E">Seven milestones in language model evolution</text>
+  <text x="640" y="64" text-anchor="middle" class="label">N-gram → word vectors → FFNN → RNN → LSTM → attention → Transformer</text>
+
+  <g>
+    <rect x="17.5" y="110" width="122.5" height="66" rx="9" fill="#f1f5f9" stroke="#94a3b8" class="pulse" />
+    <text x="87.5" y="131.1" text-anchor="middle" class="label" font-weight="700">N-gram</text>
+    <text x="87.5" y="169" text-anchor="middle" class="small">Sparse, fixed</text>
+
+    <rect x="206.5" y="110" width="112.5" height="66" rx="9" fill="#dbeafe" stroke="#3b82f6" class="pulse" style="animation-delay:.4s" />
+    <text x="258.5" y="131.1" text-anchor="middle" class="label" font-weight="700">Vectors</text>
+    <text x="258.5" y="169" text-anchor="middle" class="small">Semantic axis</text>
+
+    <rect x="395.5" y="110" width="112.5" height="66" rx="9" fill="#dcfce7" stroke="#22c55e" class="pulse" style="animation-delay:.8s" />
+    <text x="447.5" y="131.1" text-anchor="middle" class="label" font-weight="700">FFNN LM</text>
+    <text x="447.5" y="169" text-anchor="middle" class="small">Eases sparsity</text>
+
+    <rect x="584.5" y="110" width="112.5" height="66" rx="9" fill="#fef3c7" stroke="#f59e0b" class="pulse" style="animation-delay:1.2s" />
+    <text x="636.5" y="131.1" text-anchor="middle" class="label" font-weight="700">RNN</text>
+    <text x="639.5" y="169" text-anchor="middle" class="small">Serial memory</text>
+
+    <rect x="773.5" y="110" width="112.5" height="66" rx="9" fill="#fde68a" stroke="#d97706" class="pulse" style="animation-delay:1.6s" />
+    <text x="825.5" y="131.1" text-anchor="middle" class="label" font-weight="700">LSTM</text>
+    <text x="825.5" y="169" text-anchor="middle" class="small">Gated state</text>
+
+    <rect x="962.5" y="110" width="112.5" height="66" rx="9" fill="#ede9fe" stroke="#8b5cf6" class="pulse" style="animation-delay:2s" />
+    <text x="1014.5" y="131.1" text-anchor="middle" class="label" font-weight="700">Attention</text>
+    <text x="1018.5" y="169" text-anchor="middle" class="small">Global parallel</text>
+
+    <rect x="1151.5" y="110" width="122.5" height="66" rx="9" fill="#fee2e2" stroke="#ef4444" class="pulse" style="animation-delay:2.4s" />
+    <text x="1216.5" y="131.1" text-anchor="middle" class="label" font-weight="700">Transformer</text>
+    <text x="1216.5" y="169" text-anchor="middle" class="small">Stack &amp; scale</text>
+  </g>
+
+  <g stroke="#94a3b8" stroke-width="2" fill="none" class="line">
+    <line x1="130.0" y1="143" x2="206.5" y2="143" marker-end="url(#a)" />
+    <line x1="319.0" y1="143" x2="395.5" y2="143" marker-end="url(#a)" />
+    <line x1="508.0" y1="143" x2="584.5" y2="143" marker-end="url(#a)" />
+    <line x1="697.0" y1="143" x2="773.5" y2="143" marker-end="url(#a)" />
+    <line x1="886.0" y1="143" x2="962.5" y2="143" marker-end="url(#a)" />
+    <line x1="1075.0" y1="143" x2="1151.5" y2="143" marker-end="url(#a)" />
+  </g>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8" /></marker></defs>
+
+  <text x="640" y="240" text-anchor="middle" class="small">Key causal chain: unseen combinations → generalize with continuous vectors → remember history → view whole context in parallel → stackable large models</text>
+
+  </g>
+</svg>

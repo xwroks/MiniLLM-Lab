@@ -1,0 +1,50 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="100%" role="img" aria-label="Three basic shapes of linear transformations: the unit square, scaling diag(2, 3) with area 6, shear [[1, 1], [0, 1]] with area 1, and rotation by 45 degrees preserving area and length" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Three basic shapes of linear transformations</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="420" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" class="title">Three basic shapes of linear transformations</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Scaling, shear, and rotation all preserve straight lines and the origin</text>
+
+  <text x="140" y="96" text-anchor="middle" class="label">Original: unit square</text>
+  <text x="420" y="96" text-anchor="middle" class="label">Scaling diag(2, 3)</text>
+  <text x="645" y="96" text-anchor="middle" class="label">Shear [[1, 1], [0, 1]]</text>
+  <text x="820" y="96" text-anchor="middle" class="label">Rotate 45°</text>
+
+  <rect x="110" y="270" width="60" height="60" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="360" y="150" width="120" height="180" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <path d="M 585 330 L 645 330 L 705 270 L 645 270 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <path d="M 820 310 L 862.4 267.6 L 820 225.1 L 777.6 267.6 Z" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
+
+  <text x="140" y="350" text-anchor="middle" class="note">Area 1</text>
+  <text x="420" y="350" text-anchor="middle" class="note">Area 6 = 2 × 3</text>
+  <text x="645" y="350" text-anchor="middle" class="note">Area 1: shear keeps area unchanged</text>
+  <text x="820" y="350" text-anchor="middle" class="note">Area 1</text>
+
+  <text x="30" y="378" class="label">Rotation [[cos,-sin],[sin,cos]] is a mix of shear and scaling; all three keep lines straight and the origin fixed.</text>
+  <text x="30" y="400" class="note">That is the whole geometry of a linear layer: it cannot bend two parallel lines—curving needs a later nonlinearity.</text>
+</svg>

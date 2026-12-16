@@ -1,5 +1,7 @@
 # 从零构建 MiniLLM-Lab
 
+> 🌐 语言 / Language: **简体中文** · [English](README.en.md)
+
 > 项目式课程：从需求开始，一步一步写出一个可运行、可测试、可发布的本地训练平台。
 > 与 [`docs/v2`](../v2/README.md)（AI 教程）**配套但不合并**：
 > AI 教程讲“大模型怎么训练出来”，这门课讲“训练平台怎么造出来”。V2 第 38–47 章负责设计判断，本课负责逐行实现。
@@ -45,7 +47,8 @@
 uv run python docs\build\build.py
 ```
 
-输出在 `docs/build/site/`，可直接打开 `site/index.html`。
+同一个构建脚本同时生成中文站点 `docs/build/site/` 与英文站点 `docs/build/site/en/`，可直接打开 `site/index.html` 或 `site/en/index.html`。
+英文课程内容源为 `docs/build/content-en/`，英文示例在 `docs/build/examples-en/`，英文图集为 `docs/diagrams-en/`（与中文共享图集 `docs/diagrams/` 成对，各 104 张）；中文课程页面、README 与示例保持中文。
 这门课的站点由 `docs/build/build.py` 独立生成，不读取 `docs/v2` 的内容或模板。
 
 ## 与仓库其它部分的关系

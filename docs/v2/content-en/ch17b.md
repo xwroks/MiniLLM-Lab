@@ -109,7 +109,7 @@ Pretraining corpora usually come from web pages, books, code, encyclopedias, pap
 
 Source records are not formalism. When something goes wrong, you must be able to answer: where did this sample come from, why was it kept, and who approved it.
 
-For field formats, dataset conversion, the `prepare` command, and data card templates, see <a href="../../data-guide.md">docs/data-guide.md (shared operations manual, common to pretraining / SFT / DPO)</a>. This chapter covers only data engineering judgment and does not repeat the manual.
+For field formats, dataset conversion, the `prepare` command, and data card templates, see <a href="../../data-guide.en.md">docs/data-guide.en.md (shared operations manual, common to pretraining / SFT / DPO)</a>. This chapter covers only data engineering judgment and does not repeat the manual.
 
 ### Quality filtering: keep noise out before training
 

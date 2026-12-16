@@ -1,5 +1,7 @@
 # V2 教程白天 / 夜晚双主题改造报告
 
+> 🌐 语言 / Language: **简体中文** · [English](THEME_REPORT.en.md)
+
 - 教程版本：2.0.23（代码版 1.26.129）
 - 站点产物：`docs/v2/site/`，58 个文件，其中 56 个 HTML 页面
 - 交互演示：`docs/v2/demos/`，11 个

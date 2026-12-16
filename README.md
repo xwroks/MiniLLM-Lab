@@ -1,15 +1,19 @@
 # MiniLLM-Lab：从零学习大语言模型
 
+> 🌐 语言 / Language: **简体中文** · [English](README.en.md)
+
 > 一个面向零基础学生的大模型学习项目
 > 不需要深度学习基础，跟着步骤来，你就能理解大模型是怎么训练出来的。
 
 ---
 
-> **🌐 中英双语随时切换**：教程网站、工程课程网站和训练控制台均支持一键切换 中文 / English。
+> **🌐 中英双语随时切换**：教程网站、工程课程网站和训练控制台均支持一键切换 中文 / English；面向读者的仓库文档也提供英文 `.en.md` 姊妹篇。
 > - 教程：中文 `docs/v2/site/index.html`，英文 `docs/v2/site/en/index.html`
 > - 工程课程：中文 `docs/build/site/index.html`，英文 `docs/build/site/en/index.html`
 > - 训练控制台：顶部栏的 `English` / `中文` 按钮
-> - 默认中文；切换后偏好保存在浏览器 `localStorage`（`llm-lab.lang`），刷新与页面跳转保持不变，访问中文页面时会按已保存的英文偏好跳到对应英文页。教程/课程里的代码命令、CLI、lab 与实验输出以及仓库文档仍为中文（不在本次界面切换范围内）。
+> - 仓库文档：中文原文与 `<name>.en.md` 英文版同目录成对存放，标题下方有 `简体中文 / English` 切换链接（如 `docs/architecture.md` ↔ `docs/architecture.en.md`）；配图使用英文资源（`docs/diagrams-en/`、`docs/build/favicon-en.svg`、`docs/v2/plans/screenshots-en/`）
+> - 默认中文；切换后偏好保存在浏览器 `localStorage`（`llm-lab.lang`），刷新与页面跳转保持不变，访问中文页面时会按已保存的英文偏好跳到对应英文页
+> - 仍仅提供中文的部分：CLI、lab 与实验的输出；生成表格（`docs/exercises.md`、`docs/v2/CHAPTER_LAB_MAP.md`、`docs/v2/MODULE_MAP.md`）；发布历史（`CHANGELOG.md`、`docs/v2/HISTORY.md`）；历史归档（`docs/dev/`、`docs/v2/plans/`）。`LICENSE` 为官方英文法律文本。
 
 ## ✨ 特性
 
@@ -147,7 +151,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.27 / 代码版 1.26.131）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.28 / 代码版 1.26.132）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。
@@ -291,7 +295,7 @@ MiniLLM-Lab/
 ├── labs/                   # 40 个可运行实验（22 概念 + 18 实战，01–40）
 ├── experiments/            # 5 个对比实验（注意力 / 性能 / MoE / 规模定律 / 数据质量）
 │   └── electives/          #   3 个选修 CPU toy（分布式 / 多模态 / 推理）
-├── tests/                  # 全量测试（850+ 用例，覆盖训练/控制台/数据/推理/评估）
+├── tests/                  # 全量测试（900+ 用例，覆盖训练/控制台/数据/推理/评估）
 ├── scripts/                # 三平台独立脚本（windows/、linux/、macos/ + 入口文件）
 │
 ├── runs/                   # 实验记录（自动生成）

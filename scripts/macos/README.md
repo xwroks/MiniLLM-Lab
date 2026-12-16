@@ -1,5 +1,7 @@
 # macOS 启动与训练脚本
 
+> 🌐 语言 / Language: **简体中文** · [English](README.en.md)
+
 所有命令均从项目根目录执行，首次正式训练按编号操作。脚本会自动使用项目的 `.venv`，任何门禁失败都会立即停止。
 
 这些脚本只用于 macOS（Apple Silicon，macOS 11+）；Linux 请使用 [scripts/linux/](../linux/README.md)，Windows 请使用 [scripts/windows/](../windows/README.md)。

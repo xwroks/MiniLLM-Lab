@@ -1,5 +1,7 @@
 # V2 学习合同：零基础读者怎么写、怎么验收
 
+> 🌐 语言 / Language: **简体中文** · [English](LEARNING.en.md)
+
 这份合同约束 `docs/v2/content/*.md` 的写法。它不替代 `QUALITY.md` 的硬合同；两者冲突时，以更严格的一条为准。
 
 ## 1. 读者

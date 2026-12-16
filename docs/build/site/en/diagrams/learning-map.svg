@@ -1,0 +1,105 @@
+<svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 1300 752" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="49-chapter learning roadmap: 10 main-track groups + Basics volume">
+  <title>49-chapter learning roadmap: 10 main-track groups + Basics volume</title>
+  <style>
+    .h{font-size: 22px; font-weight: 700; fill: #1A1F2E}
+    .s{font-size: 20px; fill: #5A6172}
+    .stage{font-size: 20px; font-weight: 700}
+    .flow{stroke-dasharray: 6 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce) { .flow, .pulse{animation: none} }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
+  <rect width="1300" height="752" fill="#FAF8F5"/>
+  <g transform="translate(14,0)" data-center-fix="1">
+  <text x="650" y="38" text-anchor="middle" font-size="28" font-weight="700" fill="#1A1F2E">49-chapter learning roadmap: 10 main-track groups + Basics volume</text>
+  <text x="650" y="64" text-anchor="middle" class="s" font-size="20">From beginner to deliverable system; the sidebar's 10 main-track groups match this map; Basics 49 is in the footnote</text>
+
+  <g>
+    <line x1="50" y1="128" x2="50" y2="642" stroke="#CBD5E1" stroke-width="2.5" class="flow" marker-end="url(#railArrow)"/>
+    <circle cx="50" cy="163" r="7" fill="#3b82f6"/>
+    <circle cx="50" cy="317" r="7" fill="#f59e0b"/>
+    <circle cx="50" cy="471" r="7" fill="#ef4444"/>
+    <circle cx="50" cy="625" r="7" fill="#4F46E5"/>
+    <text x="72" y="168" class="stage" fill="#1D4ED8">Basics</text>
+    <text x="72" y="322" class="stage" fill="#B45309">Models</text>
+    <text x="62" y="462" class="stage" fill="#B91C1C" font-size="20">Extensions</text>
+    <text x="62" y="489" class="stage" fill="#B91C1C" font-size="20">&amp; projects</text>
+    <text x="72" y="630" class="stage" fill="#4338CA">Delivery</text>
+  </g>
+
+  <g>
+    <rect x="170" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse"/>
+    <text x="320" y="148.3" text-anchor="middle" class="h">Getting started · 01–02</text>
+    <text x="320" y="188.3" text-anchor="middle" class="s">Run the full pipeline once</text>
+
+    <rect x="550" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" style="animation-delay:.2s"/>
+    <text x="700" y="146" text-anchor="middle" class="h">Math foundations · 03–06</text>
+    <text x="700" y="171" text-anchor="middle" class="s">Vectors / matrices /</text>
+    <text x="700" y="195" text-anchor="middle" class="s">gradients / probability</text>
+
+    <rect x="930" y="120" width="300" height="86" rx="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" class="pulse" style="animation-delay:.4s"/>
+    <text x="1080" y="148.3" text-anchor="middle" class="h">Neural networks · 07–11</text>
+    <text x="1080" y="188.3" text-anchor="middle" class="s">Neurons / activations / backprop</text>
+  </g>
+
+  <g>
+    <rect x="170" y="274" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.6s"/>
+    <text x="320" y="302.3" text-anchor="middle" class="h">Model evolution · 12–16</text>
+    <text x="320" y="342.3" text-anchor="middle" class="s">N-gram / word vectors / RNN</text>
+
+    <rect x="550" y="274" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:.8s"/>
+    <text x="700" y="302.3" text-anchor="middle" class="h">Transformer &amp; tokenization</text>
+    <text x="700" y="342.3" text-anchor="middle" class="s">Attention / multi-head · 17–20</text>
+
+    <rect x="930" y="274" width="300" height="86" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" class="pulse" style="animation-delay:1s"/>
+    <text x="1080" y="302.3" text-anchor="middle" class="h">Training &amp; inference · 21–28</text>
+    <text x="1080" y="342.3" text-anchor="middle" class="s">Pretraining / SFT / DPO</text>
+  </g>
+
+  <g>
+    <rect x="170" y="428" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
+    <text x="320" y="456.3" text-anchor="middle" class="h" letter-spacing="-0.4">Landscape &amp; frontiers · 29–30</text>
+    <text x="320" y="496.3" text-anchor="middle" class="s">Four eras / frontier directions</text>
+
+    <rect x="550" y="428" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.4s"/>
+    <text x="700" y="456.3" text-anchor="middle" class="h" letter-spacing="-1.1">Evaluation &amp; extensions · 31–35</text>
+    <text x="700" y="496.3" text-anchor="middle" class="s" letter-spacing="-0.4">Metrics / fine-tuning / RAG / Agent</text>
+
+    <rect x="930" y="428" width="300" height="86" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2" class="pulse" style="animation-delay:1.6s"/>
+    <text x="1080" y="454" text-anchor="middle" class="h" letter-spacing="-0.7">Engineering &amp; projects · 36–38</text>
+    <text x="1080" y="479" text-anchor="middle" class="s">Quantization / long context</text>
+    <text x="1080" y="503" text-anchor="middle" class="s">Capstone</text>
+  </g>
+
+  <g>
+    <rect x="170" y="582" width="1060" height="86" rx="12" fill="#ede9fe" stroke="#4F46E5" stroke-width="2" class="pulse" style="animation-delay:1.8s"/>
+    <text x="700" y="608" text-anchor="middle" class="h">MiniLLM-Lab design &amp; implementation · 39–48</text>
+    <text x="700" y="634" text-anchor="middle" class="s">Requirements / architecture / minimal runnable / data pipeline / training kernel / checkpoints</text>
+    <text x="700" y="658" text-anchor="middle" class="s">Evaluation metrics / inference serving / control plane / testing &amp; release</text>
+  </g>
+
+  <g stroke="#94a3b8" stroke-width="2.5" fill="none" class="flow">
+    <line x1="474" y1="163" x2="546" y2="163" marker-end="url(#a)"/>
+    <line x1="854" y1="163" x2="926" y2="163" marker-end="url(#a)"/>
+    <line x1="474" y1="317" x2="546" y2="317" marker-end="url(#a)"/>
+    <line x1="854" y1="317" x2="926" y2="317" marker-end="url(#a)"/>
+    <line x1="474" y1="471" x2="546" y2="471" marker-end="url(#a)"/>
+    <line x1="854" y1="471" x2="926" y2="471" marker-end="url(#a)"/>
+  </g>
+
+  <defs>
+    <marker id="a" markerWidth="5" markerHeight="4" refX="4.5" refY="2" orient="auto"><path d="M0,0 L5,2 L0,4 z" fill="#94a3b8"/></marker>
+    <marker id="railArrow" markerWidth="5" markerHeight="4" refX="4.5" refY="2" orient="auto"><path d="M0,0 L5,2 L0,4 z" fill="#94a3b8"/></marker>
+  </defs>
+
+  <text x="650" y="696" text-anchor="middle" class="s">Basics 49: 10 supplementary lessons, readable anytime; not counted in the main-track order</text>
+  <text x="650" y="724" text-anchor="middle" class="s">Each group solves the problem left by the previous one; Design &amp; Implementation lands the ten steps in a real repository</text>
+
+  </g>
+</svg>

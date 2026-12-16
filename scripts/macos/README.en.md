@@ -1,0 +1,73 @@
+# macOS Startup and Training Scripts
+
+> 🌐 Language / 语言: [简体中文](README.md) · **English**
+
+Run every command from the project root; for the first formal training, follow the numbered steps in order. The scripts automatically use the project's `.venv`, and any failed gate stops immediately.
+
+These scripts are for macOS only (Apple Silicon, macOS 11+); on Linux use [scripts/linux/](../linux/README.en.md), and on Windows use [scripts/windows/](../windows/README.en.md).
+
+PyTorch for macOS does not provide CUDA, and the project does not integrate MPS; training always runs on CPU and is suitable only for concept experiments and small models.
+
+## 1. Preflight check
+
+```bash
+./scripts/macos/01_preflight.sh
+```
+
+## 2. Start the web console
+
+```bash
+./scripts/macos/02_start_console.sh
+```
+
+Optional arguments: `--port 8765` sets the port (by default a free port is chosen automatically), and `--no-open` does not open the browser automatically.
+
+You can skip step 2 if you train from the command line only. The console listens only on `127.0.0.1`.
+The script keeps using the current terminal; leave it running and run steps 3–5 in a new terminal.
+
+## 3. Formal pretraining
+
+```bash
+./scripts/macos/03_start_pretrain.sh
+```
+
+Resume after an interruption:
+
+```bash
+./scripts/macos/03_start_pretrain.sh --resume
+```
+
+## 4. SFT
+
+```bash
+./scripts/macos/04_start_sft.sh
+```
+
+## 5. DPO
+
+```bash
+./scripts/macos/05_start_dpo.sh
+```
+
+## 6. Start the inference service
+
+```bash
+./scripts/macos/06_start_service.sh
+```
+
+By default the checkpoint is searched in the order `dpo_best.pth → sft_best.pth → pretrain_best.pth`; you can also specify it explicitly:
+
+```bash
+./scripts/macos/06_start_service.sh --checkpoint checkpoints/pretrain_best.pth --port 8998
+```
+
+## Shared arguments
+
+The training scripts (03–05) support:
+
+- `--profile auto|minimal|balanced|throughput`
+- `--resume` / default `--no-resume`
+- `--config PATH`
+- `--output-dir PATH`
+
+The scripts automatically add `--allow-cpu` for `ready`; a full three-stage training run will be very slow.

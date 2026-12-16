@@ -1,5 +1,7 @@
 # MiniLLM-Lab 首次运行与完整训练顺序
 
+> 🌐 语言 / Language: **简体中文** · [English](first-run-guide.en.md)
+
 本文说明从全新环境到 Web 控制台、三阶段训练和推理服务的标准执行顺序。除特别说明外，所有命令均在项目根目录执行。
 
 ## 一、Windows 首次运行
