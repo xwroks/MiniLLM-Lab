@@ -41,6 +41,9 @@ type ExperimentConfig struct {
 	TimeStopTradingDays      bool    // V3：时间止损按交易日而非自然日计数
 	FreezeEntryR             bool    // V4：profitR 分母冻结为入场日风险
 	DisableSub200PartialRule bool    // V5：解除 partialShares 的 <200 股早退保护（预期无影响）
+	// H1-2026-001（W2）：入场形态条件变体。0=V0 基线；1=V1 突破确认；2=V2 动量确认；
+	// 3=V3 回踩确认；4=V4 连续分位形态门（F=0.6*pos20+0.4*volRank250>=0.80）。
+	SwingV2Variant int
 }
 
 // Config 策略参数；零值由 DefaultConfig 补齐。
@@ -285,6 +288,8 @@ type Metrics struct {
 	RSI      float64
 	High20   float64
 	Low20    float64
+	// VolRank250 当日量比（5/20）在过去 250 个交易日量比序列中的经验分位 ∈[0,1]；样本<20 时为 0。
+	VolRank250 float64
 }
 
 // Compute 计算指标；bars 按时间升序，最后一根为最新。
@@ -374,7 +379,40 @@ func Compute(bars []model.Bar) Metrics {
 			m.Low20 = bars[i].Low
 		}
 	}
+	m.VolRank250 = volumeRank250(bars)
 	return m
+}
+
+// volumeRank250 计算当日量比在过去至多 250 个交易日（含当日，仅用截至当日的数据）中的经验分位。
+// 历史不足 20 个样本返回 0（H1 V4 视为不通过）。
+func volumeRank250(bars []model.Bar) float64 {
+	n := len(bars)
+	if n < 20 {
+		return 0
+	}
+	cur := volumeRatio(bars, 5, 20)
+	if cur <= 0 {
+		return 0
+	}
+	start := n - 250
+	if start < 24 { // volumeRatio 需要 short+long=25 根才有非默认值
+		start = 24
+	}
+	total, le := 0, 0
+	for i := start; i < n; i++ {
+		v := volumeRatio(bars[:i+1], 5, 20)
+		if v <= 0 {
+			continue
+		}
+		total++
+		if v <= cur {
+			le++
+		}
+	}
+	if total < 20 {
+		return 0
+	}
+	return float64(le) / float64(total)
 }
 
 // DetectRegime 保留旧签名，内部委托 pkg/regime 的唯一实现。
@@ -1042,6 +1080,22 @@ func kindEligible(kind string, m Metrics, q model.Stock, cfg Config) bool {
 		pullbackOK := m.Price >= m.MA20*0.95 && m.Price <= m.MA10+1.5*m.ATR && m.RSI >= 28 && m.RSI <= 72
 		rangeOK := m.High20 > 0 && m.Price >= m.High20*0.98 && m.VolRatio >= 0.9
 		oversoldOK := m.RSI <= 36 && m.Price >= m.MA60*0.97 && m.Ret5 < 0.01
+		// H1-2026-001 预注册变体（SwingV2Variant 零值=基线，逐字节保持原逻辑）。
+		switch cfg.Experiment.SwingV2Variant {
+		case 1: // V1 突破确认收紧
+			rangeOK = m.High20 > 0 && m.Price >= m.High20*1.00 && m.VolRatio >= 1.10
+		case 2: // V2 动量确认收紧
+			momentumOK = m.VolRatio >= 1.10 && m.Ret5 > 0 && m.Price > m.MA20
+		case 3: // V3 回踩确认收紧
+			pullbackOK = m.Price >= m.MA20*1.00 && m.Price <= m.MA10+1.0*m.ATR && m.RSI >= 35 && m.RSI <= 68
+		case 4: // V4 连续分位形态门：F = 0.6*pos20 + 0.4*volRank250 >= 0.80（保留 trendOK）
+			pos20 := 0.0
+			if m.High20 > m.Low20 {
+				pos20 = clamp((m.Price-m.Low20)/(m.High20-m.Low20), 0, 1)
+			}
+			f := 0.6*pos20 + 0.4*m.VolRank250
+			return trendOK && f >= 0.80
+		}
 		return trendOK && (momentumOK || pullbackOK || rangeOK || oversoldOK)
 	default: // trend
 		if m.Price < m.MA20 || m.MA20 < m.MA60 || m.Slope20 <= 0 {

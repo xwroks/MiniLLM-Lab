@@ -31,7 +31,7 @@
 
 | ID | 状态 |
 |---|---|
-| H1 形态条件收紧（swing_v2） | ✅ 已预注册 `reports/research/registry/H1-2026-001.md`（2026-12-16 21:24，早于任何回测）：V0 基线 / V1 突破确认 / V2 动量确认 / V3 回踩确认 / V4 连续分位形态门 F=0.6·pos20+0.4·volRank250≥0.80（主假设）；主判定 OOS ΔExcess≥+2.0pp、MDD 恶化≤3pp、换手≤30x；含证伪条件与多重检验族。⬜ 待实现 swing_v2 插件与回测 |
+| H1 形态条件收紧（swing_v2） | ✅ 已预注册 `reports/research/registry/H1-2026-001.md`（2026-12-16 21:24，早于任何回测）：V0 基线 / V1 突破确认 / V2 动量确认 / V3 回踩确认 / V4 连续分位形态门 F=0.6·pos20+0.4·volRank250≥0.80（主假设）；主判定 OOS ΔExcess≥+2.0pp、MDD 恶化≤3pp、换手≤30x；含证伪条件与多重检验族。✅ 实现：`strategy.ExperimentConfig.SwingV2Variant`（0–4，零值=原逻辑）、`Metrics.VolRank250`（`volumeRank250` 仅用截至当日 250 日量比分位，预热 25 根、样本<20 返回 0）、`kindEligible` KindSwing 分支实现 V1–V4、内置插件 `swing_v2`（参数同 swing_v1 仅默认 V4，不进自动路由）；新增 `pkg/strategy/h1_swing_v2_test.go`；strategy/backtest/research/loop/shadow/web 测试全过。⬜ 待跑 dev/OOS 回测（需先写 research runner 支持 H1 变体） |
 | H2 情绪周期状态机 | ⬜ 未预注册 |
 | H3 主线板块/龙头因子 | ⬜ 未预注册 |
 | H4 资金流因子 | ⬜ 未预注册 |

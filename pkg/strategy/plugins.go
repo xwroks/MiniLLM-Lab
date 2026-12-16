@@ -158,6 +158,21 @@ func (swingPlugin) Apply(base Config) Config {
 	return base
 }
 
+// swingV2Plugin 是 H1-2026-001（W2）研究候选策略：基线参数同 swing_v1，
+// 仅启用预注册主假设 V4（连续分位形态门 SwingV2Variant=4）。未过 G2 不上线、不参与自动路由。
+type swingV2Plugin struct{}
+
+func (swingV2Plugin) ID() string   { return "swing_v2" }
+func (swingV2Plugin) Name() string { return "短线波段v2（研究候选）" }
+func (swingV2Plugin) Description() string {
+	return "H1 预注册候选：形态门改为连续分位 F=0.6·pos20+0.4·volRank250≥0.80；仅研究/影子使用，未过 G2 不上线。"
+}
+func (swingV2Plugin) Apply(base Config) Config {
+	base = swingPlugin{}.Apply(base)
+	base.Experiment.SwingV2Variant = 4
+	return base
+}
+
 type defensivePlugin struct{}
 
 func (defensivePlugin) ID() string   { return "defensive_v1" }
@@ -187,6 +202,7 @@ func minInt(a, b int) int {
 
 var builtinPlugins = map[string]Plugin{
 	"swing_v1":     swingPlugin{},
+	"swing_v2":     swingV2Plugin{},
 	"trend_v1":     trendPlugin{},
 	"defensive_v1": defensivePlugin{},
 	"breakout_v1":  breakoutPlugin{},
