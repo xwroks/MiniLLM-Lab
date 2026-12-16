@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XOR Line Demo · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+<style>
+  #plot { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; }
+  #plot .handle { cursor: grab; }
+  #plot .handle:active { cursor: grabbing; }
+  #plot text { font-family: var(--font-sans); }
+  .ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  button {
+    font: inherit; font-size: 14px; padding: 5px 13px; cursor: pointer;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+  }
+  button:hover { background: var(--bg-soft); }
+  .hint { font-size: 13px; color: var(--text-muted); }
+  .meta { font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+  .meta strong { color: var(--text); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>XOR line demo</h1>
+  <p class="lead">
+    The four corner points fall into two classes by true label: green dots = 0, red dots = 1. Drag either endpoint of the line (white circles) or its midpoint (gray circle),
+    and watch how many of the four corner points are classified correctly. No matter how you drag, a single straight line can get at most 3 right.
+  </p>
+
+  <div class="card">
+    <svg id="plot" viewBox="0 0 600 540" role="img" aria-label="The four XOR corner points and a draggable candidate straight line">
+      <!-- Plot area -->
+      <rect x="80" y="60" width="420" height="420" fill="var(--bg)" stroke="var(--border)" stroke-width="1.5"/>
+      <line x1="80" y1="480" x2="520" y2="480" stroke="var(--text-muted)" stroke-width="1.5"/>
+      <line x1="80" y1="480" x2="80" y2="40" stroke="var(--text-muted)" stroke-width="1.5"/>
+      <text x="500" y="505" font-size="12" fill="var(--text-muted)">x₁</text>
+      <text x="55" y="55" font-size="12" fill="var(--text-muted)">x₂</text>
+      <text x="260" y="505" font-size="12" fill="var(--text-muted)">0.5</text>
+      <text x="505" y="475" font-size="12" fill="var(--text-muted)">1</text>
+      <text x="55" y="485" font-size="12" fill="var(--text-muted)">0</text>
+      <text x="55" y="275" font-size="12" fill="var(--text-muted)">0.5</text>
+      <text x="55" y="70" font-size="12" fill="var(--text-muted)">1</text>
+      <text x="285" y="530" font-size="12" fill="var(--text-muted)" text-anchor="middle">Input x₁</text>
+      <text x="35" y="270" font-size="12" fill="var(--text-muted)" transform="rotate(-90 35 270)">Input x₂</text>
+
+      <!-- Positive half-plane (points above the line are predicted as class 1) -->
+      <polygon id="shade" fill="var(--red-shade)" stroke="none"/>
+
+      <!-- Candidate line and drag handles -->
+      <line id="boundary" x1="80" y1="396" x2="416" y2="60" stroke="var(--text-muted)" stroke-width="2"/>
+      <circle id="handle-a" class="handle" cx="80" cy="396" r="7" fill="var(--bg-card)" stroke="var(--text-muted)" stroke-width="1.5" data-handle="a" role="slider" tabindex="0" aria-label="Straight-line endpoint A, movable with the arrow keys"/>
+      <circle id="handle-b" class="handle" cx="416" cy="60" r="7" fill="var(--bg-card)" stroke="var(--text-muted)" stroke-width="1.5" data-handle="b" role="slider" tabindex="0" aria-label="Straight-line endpoint B, movable with the arrow keys"/>
+      <circle id="handle-m" class="handle" cx="248" cy="228" r="6" fill="var(--border)" stroke="var(--text-muted)" stroke-width="1.5" data-handle="m" role="slider" tabindex="0" aria-label="Straight-line midpoint; arrow keys pan the whole line"/>
+      <text x="248" y="215" font-size="12" fill="var(--text-muted)" text-anchor="middle">Drag me to pan</text>
+
+      <!-- Four corner points: draw the dots first, then the ring and "wrong" marker for misclassified points -->
+      <g id="points"></g>
+    </svg>
+    <div class="ctl">
+      <button id="reset" type="button">Reset line</button>
+      <button id="random" type="button">Random line</button>
+      <span class="hint">Drag the white endpoints to change slope/intercept; drag the gray midpoint to shift the whole line</span>
+    </div>
+    <div class="meta">
+      <div>Current line: <strong id="eq">y = x + 0.20</strong> · correct <strong id="score">3 / 4</strong></div>
+      <div id="note">The two red dots are diagonally opposite: the line's positive side captures one, so the other must end up on the 0 side.</div>
+    </div>
+    <div class="legend" style="margin-top:8px">
+      <span><i style="background:var(--green)"></i>True label 0</span>
+      <span><i style="background:var(--red)"></i>True label 1</span>
+      <span><i style="background:var(--red-soft)"></i>Shading = predicted class 1</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var POINTS = [
+    { x: 0, y: 0, label: 0 },
+    { x: 0, y: 1, label: 1 },
+    { x: 1, y: 0, label: 1 },
+    { x: 1, y: 1, label: 0 },
+  ];
+  var GREEN = "var(--green)";
+  var RED = "var(--red)";
+  var INK = "var(--text)";
+
+  var svg = document.getElementById("plot");
+  var shade = document.getElementById("shade");
+  var line = document.getElementById("boundary");
+  var eq = document.getElementById("eq");
+  var score = document.getElementById("score");
+  var note = document.getElementById("note");
+  var pointsGroup = document.getElementById("points");
+  var handles = {
+    a: document.getElementById("handle-a"),
+    b: document.getElementById("handle-b"),
+    m: document.getElementById("handle-m"),
+  };
+
+  var X0 = 80, Y0 = 480, SPAN = 420;
+  function sx(x) { return X0 + x * SPAN; }
+  function sy(y) { return Y0 - y * SPAN; }
+
+  var state = { a: [0, 0.2], b: [0.8, 1.0] };
+
+  var node = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  pointsGroup.appendChild(node);
+
+  var pointNodes = POINTS.map(function (p) {
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    var dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", sx(p.x));
+    dot.setAttribute("cy", sy(p.y));
+    dot.setAttribute("r", 8);
+    dot.setAttribute("fill", p.label === 0 ? GREEN : RED);
+    g.appendChild(dot);
+    var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("x", sx(p.x) + (p.x === 0 ? 14 : -14));
+    text.setAttribute("y", sy(p.y) + (p.y === 1 ? 20 : -10));
+    text.setAttribute("text-anchor", p.x === 0 ? "start" : "end");
+    text.setAttribute("font-size", "13");
+    text.setAttribute("fill", p.label === 0 ? "var(--green-text)" : "var(--red-text)");
+    text.textContent = "(" + p.x + "," + p.y + ") true label " + p.label;
+    g.appendChild(text);
+    var ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("cx", sx(p.x));
+    ring.setAttribute("cy", sy(p.y));
+    ring.setAttribute("r", 15);
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", INK);
+    ring.setAttribute("stroke-width", "2");
+    ring.setAttribute("stroke-dasharray", "4 3");
+    ring.setAttribute("visibility", "hidden");
+    g.appendChild(ring);
+    var wrong = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    wrong.setAttribute("x", sx(p.x) + (p.x === 0 ? 20 : -20));
+    wrong.setAttribute("y", sy(p.y) + (p.y === 1 ? -6 : 26));
+    wrong.setAttribute("text-anchor", p.x === 0 ? "start" : "end");
+    wrong.setAttribute("font-size", "12");
+    wrong.setAttribute("font-weight", "700");
+    wrong.setAttribute("fill", INK);
+    wrong.setAttribute("visibility", "hidden");
+    wrong.textContent = "Misclassified";
+    g.appendChild(wrong);
+    node.appendChild(g);
+    return { ring: ring, wrong: wrong };
+  });
+
+  function clamp(v) { return Math.min(1, Math.max(0, v)); }
+
+  function lineFrame() {
+    var a = state.a, b = state.b;
+    var left = a[0] <= b[0] ? a : b;
+    var right = a[0] <= b[0] ? b : a;
+    return { left: left, right: right, dx: right[0] - left[0], dy: right[1] - left[1] };
+  }
+
+  function side(point) {
+    var f = lineFrame();
+    return f.dx * (point[1] - f.left[1]) - f.dy * (point[0] - f.left[0]);
+  }
+
+  /* Clip the square [0,1]² to the side>=0 half-plane to get the light red shaded polygon. */
+  function clipPositive() {
+    var poly = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    var out = [];
+    for (var i = 0; i < poly.length; i += 1) {
+      var p = poly[i];
+      var q = poly[(i + 1) % poly.length];
+      var sp = side(p);
+      var sq = side(q);
+      if (sp >= 0) { out.push(p); }
+      if ((sp >= 0) !== (sq >= 0)) {
+        var t = sp / (sp - sq);
+        out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    }
+    return out;
+  }
+
+  function lineEnds() {
+    var f = lineFrame();
+    var pts = [];
+    if (Math.abs(f.dx) > 1e-9) {
+      [0, 1].forEach(function (x) {
+        var y = f.left[1] + (x - f.left[0]) * f.dy / f.dx;
+        if (y >= 0 && y <= 1) { pts.push([x, y]); }
+      });
+    }
+    if (Math.abs(f.dy) > 1e-9) {
+      [0, 1].forEach(function (y) {
+        var x = f.left[0] + (y - f.left[1]) * f.dx / f.dy;
+        if (x >= 0 && x <= 1) { pts.push([x, y]); }
+      });
+    }
+    var unique = [];
+    pts.forEach(function (p) {
+      var seen = unique.some(function (u) {
+        return Math.abs(u[0] - p[0]) < 1e-6 && Math.abs(u[1] - p[1]) < 1e-6;
+      });
+      if (!seen) { unique.push(p); }
+    });
+    if (unique.length < 2) { return null; }
+    var best = 0;
+    var pair = [unique[0], unique[1]];
+    for (var i = 0; i < unique.length; i += 1) {
+      for (var j = i + 1; j < unique.length; j += 1) {
+        var d = Math.pow(unique[i][0] - unique[j][0], 2) + Math.pow(unique[i][1] - unique[j][1], 2);
+        if (d > best) { best = d; pair = [unique[i], unique[j]]; }
+      }
+    }
+    return pair;
+  }
+
+  function equation() {
+    var f = lineFrame();
+    if (Math.abs(f.dx) < 1e-9) {
+      return "x = " + f.left[0].toFixed(2);
+    }
+    var m = f.dy / f.dx;
+    var b = f.left[1] - m * f.left[0];
+    var bText = (b >= 0 ? "+ " : "− ") + Math.abs(b).toFixed(2);
+    return "y = " + m.toFixed(2) + "x " + bText;
+  }
+
+  function update() {
+    var f = lineFrame();
+    var ends = lineEnds();
+    if (ends) {
+      line.setAttribute("x1", sx(ends[0][0]));
+      line.setAttribute("y1", sy(ends[0][1]));
+      line.setAttribute("x2", sx(ends[1][0]));
+      line.setAttribute("y2", sy(ends[1][1]));
+      line.setAttribute("visibility", "visible");
+    } else {
+      line.setAttribute("visibility", "hidden");
+    }
+
+    var poly = clipPositive();
+    if (poly.length >= 3) {
+      shade.setAttribute("points", poly.map(function (p) {
+        return sx(p[0]) + "," + sy(p[1]);
+      }).join(" "));
+      shade.setAttribute("visibility", "visible");
+    } else {
+      shade.setAttribute("visibility", "hidden");
+    }
+
+    ["a", "b"].forEach(function (key) {
+      handles[key].setAttribute("cx", sx(state[key][0]));
+      handles[key].setAttribute("cy", sy(state[key][1]));
+    });
+    var mid = [(state.a[0] + state.b[0]) / 2, (state.a[1] + state.b[1]) / 2];
+    handles.m.setAttribute("cx", sx(mid[0]));
+    handles.m.setAttribute("cy", sy(mid[1]));
+
+    var correct = 0;
+    POINTS.forEach(function (p, index) {
+      var predicted = side([p.x, p.y]) >= 0 ? 1 : 0;
+      var ok = predicted === p.label;
+      if (ok) { correct += 1; }
+      pointNodes[index].ring.setAttribute("visibility", ok ? "hidden" : "visible");
+      pointNodes[index].wrong.setAttribute("visibility", ok ? "hidden" : "visible");
+    });
+
+    eq.textContent = equation();
+    score.textContent = correct + " / 4";
+    note.textContent = correct === 4
+      ? "4 / 4, but the four XOR corner points cannot all be separated by one straight line."
+      : "Any straight line misclassifies at least one point: XOR needs a nonlinear boundary from a hidden layer.";
+    void f;
+  }
+
+  function toData(evt) {
+    var rect = svg.getBoundingClientRect();
+    var vx = (evt.clientX - rect.left) * 600 / rect.width;
+    var vy = (evt.clientY - rect.top) * 540 / rect.height;
+    return [clamp((vx - X0) / SPAN), clamp((Y0 - vy) / SPAN)];
+  }
+
+  var drag = null;
+  function onDown(evt) {
+    var target = evt.target;
+    var key = target && target.getAttribute ? target.getAttribute("data-handle") : null;
+    if (!key) { return; }
+    evt.preventDefault();
+    var p = toData(evt);
+    drag = {
+      key: key,
+      start: p,
+      a: state.a.slice(),
+      b: state.b.slice(),
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  function onMove(evt) {
+    if (!drag) { return; }
+    var p = toData(evt);
+    if (drag.key === "a") {
+      state.a = [p[0], p[1]];
+    } else if (drag.key === "b") {
+      state.b = [p[0], p[1]];
+    } else {
+      var dx = p[0] - drag.start[0];
+      var dy = p[1] - drag.start[1];
+      var na = [clamp(drag.a[0] + dx), clamp(drag.a[1] + dy)];
+      var nb = [clamp(drag.b[0] + dx), clamp(drag.b[1] + dy)];
+      state.a = na;
+      state.b = nb;
+    }
+    update();
+  }
+
+  function onUp() {
+    drag = null;
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+  }
+
+  document.getElementById("reset").addEventListener("click", function () {
+    state.a = [0, 0.2];
+    state.b = [0.8, 1.0];
+    update();
+  });
+
+  document.getElementById("random").addEventListener("click", function () {
+    var ax = Math.random() * 0.35;
+    var ay = Math.random();
+    var bx = 0.6 + Math.random() * 0.35;
+    var by = Math.random();
+    state.a = [ax, ay];
+    state.b = [bx, by];
+    update();
+  });
+
+  // Keyboard access: arrow keys move/pan the handles (step 0.02); Shift accelerates to 0.1
+  function onKey(evt) {
+    var key = evt.target && evt.target.getAttribute ? evt.target.getAttribute("data-handle") : null;
+    if (!key) { return; }
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[evt.key];
+    if (!d) { return; }
+    evt.preventDefault();
+    var s = evt.shiftKey ? 0.1 : 0.02;
+    var dx = d[0] * s, dy = d[1] * s;
+    if (key === "a") {
+      state.a = [clamp(state.a[0] + dx), clamp(state.a[1] + dy)];
+    } else if (key === "b") {
+      state.b = [clamp(state.b[0] + dx), clamp(state.b[1] + dy)];
+    } else {
+      state.a = [clamp(state.a[0] + dx), clamp(state.a[1] + dy)];
+      state.b = [clamp(state.b[0] + dx), clamp(state.b[1] + dy)];
+    }
+    update();
+  }
+  svg.addEventListener("keydown", onKey);
+  svg.addEventListener("pointerdown", onDown);
+  update();
+})();
+</script>
+</body>
+</html>

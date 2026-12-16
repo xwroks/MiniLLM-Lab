@@ -1,0 +1,73 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1060 430" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Control plane: a submission with an idempotency key enters queued, passes through preparing, running, and pausing to paused; restart reconciles via result.json, heartbeat, identity, and liveness; queued cannot skip intermediate states to paused">
+  <title>Control plane: state machine + idempotency + reconciliation</title>
+  <style>
+    .h { font-size: 23px; font-weight: 700; fill: #1A1F2E; }
+    .sub { font-size: 15px; fill: #5A6172; }
+    .state { font-size: 16px; font-weight: 700; fill: #1A1F2E; }
+    .body { font-size: 14px; fill: #4B5563; }
+    .note { font-size: 14px; fill: #5A6172; }
+    .flow { stroke-dasharray: 6 4; animation: flow 2.4s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; stroke-dasharray: none; } .pulse { animation: none; } }
+    @keyframes pulse { 50% { stroke: #4F46E5; } }
+    .pulse { animation: pulse 2.4s ease-out 1; }
+    @keyframes flow { to { stroke-dashoffset: -20; } }
+  </style>
+  <rect width="1060" height="430" fill="#FAF8F5"/>
+  <text x="30" y="36" class="h">Control plane: state machine + idempotency + reconciliation</text>
+  <text x="30" y="60" class="sub">Illegal transitions are rejected at entry; after a restart, adopt or mark interrupted based on evidence</text>
+
+  <rect x="20" y="90" width="150" height="76" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.25"/>
+  <text x="38" y="119" class="state">Submit</text>
+  <text x="38" y="141" class="body">idempotency key</text>
+  <text x="38" y="158" class="body">same task on retry</text>
+
+  <g fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25">
+    <rect x="200" y="90" width="130" height="76" rx="10"/>
+    <rect x="360" y="90" width="130" height="76" rx="10"/>
+    <rect class="pulse" x="520" y="90" width="130" height="76" rx="10"/>
+    <rect x="680" y="90" width="130" height="76" rx="10"/>
+    <rect x="840" y="90" width="180" height="76" rx="10"/>
+  </g>
+  <g>
+    <rect x="200" y="90" width="4" height="76" rx="2" fill="#5A6172"/>
+    <rect x="360" y="90" width="4" height="76" rx="2" fill="#2563EB"/>
+    <rect x="520" y="90" width="4" height="76" rx="2" fill="#16A34A"/>
+    <rect x="680" y="90" width="4" height="76" rx="2" fill="#D97706"/>
+    <rect x="840" y="90" width="4" height="76" rx="2" fill="#5A6172"/>
+  </g>
+  <text x="218" y="119" class="state">queued</text>
+  <text x="218" y="141" class="body">waiting for a slot</text>
+  <text x="378" y="119" class="state">preparing</text>
+  <text x="378" y="141" class="body">start the process</text>
+  <text x="538" y="119" class="state">running</text>
+  <text x="538" y="141" class="body">training</text>
+  <text x="698" y="119" class="state">pausing</text>
+  <text x="698" y="141" class="body">save checkpoint</text>
+  <text x="858" y="119" class="state">paused</text>
+  <text x="858" y="141" class="body">progress persisted</text>
+
+  <g stroke="#94A3B8" stroke-width="1.75" fill="none">
+    <line x1="170" y1="128" x2="200" y2="128" marker-end="url(#ctlArrow)"/>
+    <line x1="330" y1="128" x2="360" y2="128" marker-end="url(#ctlArrow)"/>
+    <line x1="490" y1="128" x2="520" y2="128" marker-end="url(#ctlArrow)"/>
+    <line x1="650" y1="128" x2="680" y2="128" marker-end="url(#ctlArrow)"/>
+    <line x1="810" y1="128" x2="840" y2="128" marker-end="url(#ctlArrow)"/>
+  </g>
+
+  <rect x="470" y="250" width="330" height="86" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25"/>
+  <text x="490" y="278" class="state">Restart reconciliation</text>
+  <text x="490" y="301" class="body">result.json first → heartbeat / identity / liveness</text>
+  <text x="490" y="322" class="body">no match → mark interrupted; don't guess</text>
+  <line x1="585" y1="166" x2="585" y2="250" stroke="#94A3B8" stroke-width="1.75" marker-end="url(#ctlArrow)"/>
+
+  <path class="flow" d="M265 166 L265 380 L930 380 L930 166" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="7 5"/>
+  <circle cx="930" cy="184" r="14" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+  <line x1="920" y1="174" x2="940" y2="194" stroke="#DC2626" stroke-width="2"/>
+  <text x="300" y="368" class="note" style="fill:#B91C1C">× Illegal: queued cannot skip intermediate states to paused</text>
+
+  <text x="30" y="414" class="note">Cannot pause while queued; over-limit stays queued; reconciliation marks rather than guesses.</text>
+
+  <defs>
+    <marker id="ctlArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/></marker>
+  </defs>
+</svg>

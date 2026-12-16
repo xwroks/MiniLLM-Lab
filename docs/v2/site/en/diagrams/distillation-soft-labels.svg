@@ -1,0 +1,61 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 410" width="100%" role="img" aria-label="Why distillation uses soft labels | soft distributions carry dark knowledge: how far the runner-up class lags" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static diagram: arrows show connection direction, colors and labels show state; no looping animation -->
+  <title>Why distillation uses soft labels | soft distributions carry dark knowledge: how far the runner-up class lags</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="410" fill="#FAF8F5" />
+  <g transform="translate(-7,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">Why distillation uses soft labels</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Soft distributions carry dark knowledge: how far the runner-up class lags</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="29.8" y="92" width="227.5" height="80" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="149.8" y="128.0" text-anchor="middle" class="box-title">Teacher logits</text>
+  <text x="149.8" y="148.0" text-anchor="middle" class="note">z_t / T (T typically 2–4)</text>
+
+  <rect x="317.3" y="92" width="227.5" height="80" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="437.3" y="128.0" text-anchor="middle" class="box-title">Student logits</text>
+  <text x="437.3" y="148.0" text-anchor="middle" class="note">z_s / T</text>
+
+  <rect x="604.9" y="92" width="379.1" height="80" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="794.5" y="128.0" text-anchor="middle" class="box-title">Loss = KL(soft distribution) × T² + hard-label CE</text>
+  <text x="794.5" y="148.0" text-anchor="middle" class="note">weighted sum of two objectives</text>
+
+  <line x1="257.2" y1="132" x2="317.3" y2="132" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="544.8" y1="132" x2="604.9" y2="132" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <g class="teach" data-anim="1"><text x="30" y="216" class="note">Why soft labels beat one-hot: they carry “how far the runner-up class lags”</text></g>
+  <text x="30" y="242" class="note">0.8 / 0.15 / 0.05 says more than “1 / 0 / 0” about relations between classes — that is dark knowledge</text>
+  <text x="30" y="266" class="note">Role of T²: temperature flattens and shrinks gradients; multiplying back matches the hard-label scale</text>
+  <rect x="30.0" y="288" width="940" height="48" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" />
+  <text x="500.0" y="308.0" text-anchor="middle" class="box-title">Distillation does not raise the ceiling; it cuts cost</text>
+  <text x="500.0" y="328.0" text-anchor="middle" class="note">The student does not surpass the teacher; it buys a smaller model at equal quality</text>
+
+  <text x="30" y="372" class="note">Common misuse: distilling only the final layer. Intermediate feature/attention alignment works better, at the cost of engineering complexity.</text>
+  </g>
+</svg>

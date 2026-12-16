@@ -1,0 +1,1 @@
+function e(e,t){return t?{key:e,params:t}:{key:e}}function t(e){return{text:e}}function n(n,r){return n instanceof Error?t(n.message):e(r)}function r(e,t,n=``){return t?`text`in t?t.text:e(t.key,t.params):n}export{e as n,r,n as t};

@@ -1,0 +1,53 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 390" width="100%" role="img" aria-label="Fixed window, RNN, and attention | three ways to use variable-length history, with different costs" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static figure: arrows show direction; color and labels show state; no looping animation -->
+  <title>Fixed window, RNN, and attention | three ways to use variable-length history, with different costs</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="390" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" class="title">Fixed window, RNN, and attention</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Three ways to use variable-length history, each with a different cost</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <rect x="30" y="92" width="300" height="90" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s"/>
+  <text x="180.0" y="133.0" text-anchor="middle" class="box-title">FFNN fixed window</text>
+  <text x="180.0" y="153.0" text-anchor="middle" class="note">last k words only: larger k → more params</text>
+
+  <rect x="360" y="92" width="300" height="90" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s"/>
+  <text x="510.0" y="133.0" text-anchor="middle" class="box-title">RNN hidden state</text>
+  <text x="510.0" y="153.0" text-anchor="middle" class="note">history in h_t; params do not grow</text>
+
+  <rect x="690" y="92" width="280" height="90" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s"/>
+  <text x="830.0" y="133.0" text-anchor="middle" class="box-title">Attention</text>
+  <text x="830.0" y="153.0" text-anchor="middle" class="note">sees all history directly; parallel</text>
+
+  <text x="30" y="214" class="label">Who does "it" refer to? A larger window is more likely to reach the antecedent</text>
+  <rect x="30" y="230" width="120" height="26" rx="6" fill="#ef4444" opacity="0.75" class="grow" data-anim="1"/>
+  <text x="160" y="248" class="note">with k = 3, the "kitten" 20 words back is invisible</text>
+  <rect x="30" y="268" width="120" height="26" rx="6" fill="#22c55e" opacity="0.75" class="grow" data-anim="1" style="animation-delay:.4s"/>
+  <text x="160" y="286" class="note">h_t theoretically carries all history, but it decays (see the next figure)</text>
+  <text x="30" y="330" class="note">All three solve one problem: how to use variable-length history for the current prediction.</text>
+  <text x="30" y="352" class="note">The cost differs: window = parameters, RNN = serial, attention = GPU memory.</text></svg>

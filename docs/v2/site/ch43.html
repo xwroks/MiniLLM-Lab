@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>测试与发布 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch43.html">
+<link rel="alternate" hreflang="en" href="en/ch43.html">
+<link rel="alternate" hreflang="x-default" href="ch43.html">
+<script src="lang-switch.js"></script>
 <script>
 (function () {
   // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
@@ -27,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.26 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.27 · 代码版：1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch43.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -112,6 +116,7 @@
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch43.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch43"><div class="chapter-header"><span class="chapter-num">48 · MiniLLM-Lab设计与实现</span><h1>测试与发布</h1><p class="chapter-subtitle">把“能跑”变成“可以交付”</p></div><div class="chapter-meta"><span class="tut-badge">实战</span><span class="tut-path">工程</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch42.html">控制面</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch42.html">47 · 控制面</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch42.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能为一个功能设计三层测试（单元 / 契约 / 端到端），并说明每层抓什么</li><li>能把测试结果变成退出码门禁，并解释为什么日志不能替代退出码</li><li>能走完一次可重复发布：递增版本、写变更条目、打标签</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>测试金字塔为什么底宽顶窄？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>大量小砖打地基，少量大梁撑屋顶。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给一个登录功能各写 1 个单元/集成/端到端测试。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>单元测试多而快，集成测试中，端到端少而慢。</p></details><a class="math-translator-card" href="#card-ch43-1">对应知识卡：卡 1 · 测试金字塔为什么底宽顶窄</a></section><h3>开场问题</h3>

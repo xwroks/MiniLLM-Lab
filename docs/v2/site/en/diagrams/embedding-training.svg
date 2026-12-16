@@ -1,0 +1,63 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 470" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="How word vectors are trained: the Skip-gram and CBOW directions; negative sampling is a training trick; in the shared-window example, the center word kitten predicts its two neighbors on each side">
+  <title>How word vectors are trained | Skip-gram and CBOW directions; negative sampling is a training trick</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    @media (prefers-reduced-motion: reduce){ }
+  </style>
+  <rect width="1000" height="470" fill="#FAF8F5"/>
+
+  <text x="500" y="36" text-anchor="middle" class="title">How word vectors are trained</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Skip-gram and CBOW: two directions; negative sampling is a training trick</text>
+
+  <rect x="30" y="92" width="300" height="96" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" />
+  <text x="180" y="136" text-anchor="middle" class="box-title">Skip-gram</text>
+  <text x="180" y="156" text-anchor="middle" class="note">Center word → guess context:</text>
+  <text x="180" y="174" text-anchor="middle" class="note">update only 2w outputs</text>
+
+  <rect x="360" y="92" width="300" height="96" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" />
+  <text x="510" y="136" text-anchor="middle" class="box-title">CBOW</text>
+  <text x="510" y="156" text-anchor="middle" class="note">Context → guess center word:</text>
+  <text x="510" y="174" text-anchor="middle" class="note">average the 2w vectors first</text>
+
+  <rect x="690" y="92" width="300" height="96" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" />
+  <text x="840" y="136" text-anchor="middle" class="box-title">Negative sampling</text>
+  <text x="840" y="156" text-anchor="middle" class="note">No full-vocab softmax:</text>
+  <text x="840" y="174" text-anchor="middle" class="note">only 1 positive + k negatives</text>
+
+  <text x="500" y="232" text-anchor="middle" class="label">Skip-gram example: center word → 2w neighbors</text>
+  <g stroke="#3b82f6" stroke-width="2" fill="none">
+    <line x1="252" y1="252" x2="748" y2="252" />
+    <line x1="500" y1="282" x2="500" y2="252" />
+    <line x1="252" y1="252" x2="252" y2="282" marker-end="url(#a)" />
+    <line x1="376" y1="252" x2="376" y2="282" marker-end="url(#a)" />
+    <line x1="624" y1="252" x2="624" y2="282" marker-end="url(#a)" />
+    <line x1="748" y1="252" x2="748" y2="282" marker-end="url(#a)" />
+  </g>
+  <g fill="#3b82f6">
+    <circle cx="500" cy="252" r="3.5" />
+    <circle cx="376" cy="252" r="3.5" />
+    <circle cx="624" cy="252" r="3.5" />
+  </g>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3b82f6"/></marker></defs>
+
+  <rect x="202" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="252" y="306" text-anchor="middle" font-size="16" font-weight="600" fill="#1A1F2E">I</text>
+  <rect x="326" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="376" y="306" text-anchor="middle" font-size="16" font-weight="600" fill="#1A1F2E">like</text>
+  <rect x="450" y="282" width="100" height="36" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" />
+  <text x="500" y="306" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">kitten</text>
+  <rect x="574" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="624" y="306" text-anchor="middle" font-size="16" font-weight="600" fill="#1A1F2E">and</text>
+  <rect x="698" y="282" width="100" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+  <text x="748" y="306" text-anchor="middle" font-size="16" font-weight="600" fill="#1A1F2E">puppy</text>
+
+  <text x="500" y="342" text-anchor="middle" class="note">Sliding window w=2: kitten is the center word, with two neighbors on each side</text>
+  <text x="500" y="366" text-anchor="middle" class="note" style="fill:#15803d">CBOW reverses the arrows: 2w neighbors → center (average vectors first)</text>
+  <text x="500" y="390" text-anchor="middle" class="note" style="fill:#B45309">Negative sampling keeps the window: output side counts only 1 positive + k negatives</text>
+
+  <text x="30" y="422" class="note">Both directions compute two sides of the same matrix: Skip-gram uses the center as input; CBOW uses the averaged neighbors.</text>
+  <text x="30" y="446" class="note">Without negative sampling, every sample needs a full-vocabulary softmax—an O(V) cost, and the key change that let word2vec train at scale.</text>
+</svg>

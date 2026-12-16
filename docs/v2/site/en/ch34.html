@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Requirements and Boundaries · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch34.html">
+<link rel="alternate" hreflang="en" href="ch34.html">
+<link rel="alternate" hreflang="x-default" href="../ch34.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+
+</head>
+<body data-chapter="ch34">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch34.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a class="active" data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch34.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch34"><div class="chapter-header"><span class="chapter-num">39 · MiniLLM-Lab Design and Implementation</span><h1>Requirements and Boundaries</h1><p class="chapter-subtitle">Decide what to do first, and what not to do</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Engineering track</span><span class="tut-level" title="Math: Arithmetic & percentages">Math L1</span><span class="tut-level" title="Code: Copy commands">Code L1</span><span>⏱ 40 min</span><span>Prerequisites: <a href="ch1.html">Your First End-to-End Run</a>, <a href="ch18.html">Pretraining</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch1.html">02 · Your First End-to-End Run</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch1.html">prerequisite chapter</a>, or see the <a href="basics.html#basic1">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can write the four kinds of requirements for a training platform: users, scenarios, non-goals, and acceptance criteria</li><li>Can rewrite adjectives such as &quot;stable, fast, easy to use&quot; into criteria that someone else can reproduce</li><li>Can use non-goals to block scope creep and state what complexity they save</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>Why write users and scenarios down first?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>A tool built for everyone often ends up useful to no one.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Write one sentence: &quot;who uses it, in what situation, to accomplish what.&quot;</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Requirements lock down the target users, usage scenarios, and success criteria first.</p></details><a class="math-translator-card" href="#card-ch34-1">Corresponding card: Card 1 · Why write users and scenarios down first?</a></section><div class="callout callout-tip">
+<div class="callout-title">About this volume: MiniLLM-Lab is a parallel second track</div>
+          Chapters 39–48 start from "Requirements and Boundaries" and walk you through building this project's own training platform from zero. It is an engineering implementation track that runs **in parallel** with the earlier concept main line: the concept main line is already complete by Chapter 38, and this track takes a different angle, turning the concepts you have learned—attention, training, evaluation—into code. So the only starting prerequisites for this volume are Chapter 2 and Chapter 22 (front matter: ch1, ch18); the difficulty restarts from requirements analysis and rises step by step to the delivery capstone in Chapter 48, citing concepts from Chapters 26 and 30 (ch21, ch25) along the way as implementation needs arise. If you want to build engineering background first, you can read those chapters first.
+         </div>
+<div class="callout callout-tip">
+<div class="callout-title">Companion project course</div>
+          <p style="margin:0">The repository also has a 10-step project course under <code>docs/build/</code>, running from requirements and architecture to minimum runnable, data, training, recovery, evaluation, serving, control plane, and release, with a runnable example at every step. The ten lessons of this volume (the engineering track) answer "why design it this way," while the project course answers "how to write the code step by step." The two courses share concepts; for concrete implementations and acceptance scripts, <code>docs/build/</code> is authoritative.</p>
+        </div>
+<h3>Opening question</h3>
+<p>If you want to add a feature to MiniLLM-Lab, what is the first thing to do? Most people open the editor right away.</p>
+<p>But what really decides whether the feature survives is an earlier step: <strong>who it serves, what problem it solves, and what it will not do</strong>.
+Without this step, every technical choice later becomes an argument—should we support multi-machine? Should we build a web UI?
+Should we connect a third-party dataset? These questions have no right or wrong answer, only &quot;does it serve the requirements.&quot;</p>
+<h3>Minimal approach: a one-line slogan</h3>
+<p>&quot;Build an easy-to-use local training platform.&quot;</p>
+<p>That sentence can convince yourself, but it cannot guide implementation: what does &quot;easy to use&quot; mean? Is &quot;local&quot; one machine or a LAN?
+How large a model must the platform train? Once you start writing code, every question comes back in the form of &quot;should we add one more switch?&quot;</p>
+<p>The biggest problem with slogan-style requirements is that they <strong>cannot be accepted</strong>: after the work is done, no one can say &quot;it passed&quot; or &quot;it failed.&quot;</p>
+<h3>Design: four boxes</h3>
+<table>
+<thead>
+<tr>
+<th>Box</th>
+<th>What to write</th>
+<th>Counterexample</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Users</td>
+<td>Who exactly, and what background they have</td>
+<td>&quot;Everyone&quot;</td>
+</tr>
+<tr>
+<td>Scenarios</td>
+<td>What machine, how long it runs, what it produces</td>
+<td>&quot;Train a large model&quot;</td>
+</tr>
+<tr>
+<td>Non-goals</td>
+<td>What you explicitly will not do</td>
+<td>(left blank)</td>
+</tr>
+<tr>
+<td>Acceptance</td>
+<td>Executable criteria</td>
+<td>&quot;Good performance&quot;</td>
+</tr>
+</tbody>
+</table>
+<p>Take this project as an example:</p>
+<ul>
+<li><strong>Users</strong>: developers with Python basics and a little PyTorch, but no prior experience building a training platform;</li>
+<li><strong>Scenarios</strong>: a single machine, one 8GB-class GPU (CPU fallback when there is no GPU), and three-stage training finishing within a few hours;</li>
+<li><strong>Non-goals</strong>: multi-machine distributed training, multi-tenancy, cloud-native deployment, and automatic hyperparameter search;</li>
+<li><strong>Acceptance</strong>: one command prepares data; an interrupted run is resumable and matches loss step by step; on OOM, roll back the checkpoint, halve the forward compute chunk, and retry; one command starts the service.</li>
+</ul>
+<p><strong>Non-goals are the most valuable part of this page.</strong> Write down &quot;no multi-machine,&quot; and you no longer have to reserve interfaces for distributed locks, parameter servers,
+or cross-node communication—the complexity you save turns directly into readability and testability.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four boxes of requirements: users, scenarios, non-goals, acceptance; non-goals state clearly what not to do, directly blocking complexity such as multi-machine, multi-tenant, and cloud-native work">
+  <title>Four boxes of requirements: the most valuable one is "what not to do"</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Four boxes; miss one and you will keep arguing during implementation</text>
+  <g font-size="14">
+    <rect x="40" y="55" width="390" height="90" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="60" y="82" font-weight="700" fill="#1D4ED8">Users: who exactly</text>
+    <text x="60" y="106" font-size="13" fill="#1A1F2E">Know Python basics and a little PyTorch</text>
+    <text x="60" y="126" font-size="13" fill="#5A6172">but have never built a training platform</text>
+    <rect x="470" y="55" width="390" height="90" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="490" y="82" font-weight="700" fill="#0E7490">Scenarios: what machine, how long, what output</text>
+    <text x="490" y="106" font-size="13" fill="#1A1F2E">One machine, one 8GB-class GPU, a few hours</text>
+    <text x="490" y="126" font-size="13" fill="#5A6172">to finish three-stage training</text>
+    <rect x="40" y="165" width="390" height="90" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="60" y="192" font-weight="700" fill="#B91C1C">Non-goals: state clearly what not to do</text>
+    <text x="60" y="216" font-size="13" fill="#1A1F2E">No multi-machine, no multi-tenant, no cloud-native</text>
+    <text x="60" y="236" font-size="13" fill="#B91C1C">No distributed locks, parameter servers, or cross-node links</text>
+    <rect x="470" y="165" width="390" height="90" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="490" y="192" font-weight="700" fill="#15803D">Acceptance: criteria others can reproduce</text>
+    <text x="490" y="216" font-size="13" fill="#1A1F2E">After resume, loss difference &lt; 1e-6</text>
+    <text x="490" y="236" font-size="13" fill="#1A1F2E">One command prepares data; one starts the service</text>
+  </g>
+  <text x="450" y="284" text-anchor="middle" font-size="13" fill="#5A6172">If you cannot write "what not to do," every switch may get added; non-goals remove complexity before the code.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 39-2</strong> Four boxes of requirements: users, scenarios, non-goals, and acceptance; non-goals state clearly "what not to do," directly blocking complexity such as multi-machine, multi-tenant, and cloud-native work, while acceptance must be written as criteria others can reproduce.</p>
+</div>
+<h3>Turn adjectives into criteria</h3>
+<table>
+<thead>
+<tr>
+<th>Adjective</th>
+<th>Executable criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stable</td>
+<td>After an interruption, resuming matches uninterrupted training step by step (difference &lt; 1e-6)</td>
+</tr>
+<tr>
+<td>Fast</td>
+<td>On an 8GB card, micro batch ≥ 4 and throughput ≥ baseline</td>
+</tr>
+<tr>
+<td>Easy to use</td>
+<td>The first run succeeds within two commands; failures give an executable next step</td>
+</tr>
+<tr>
+<td>Maintainable</td>
+<td>Adding a config option touches one place only and is covered by a test</td>
+</tr>
+</tbody>
+</table>
+<p>A criterion must be <strong>reproducible by someone else</strong>: the same input yields the same conclusion. Otherwise it is only a wish.</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-requirements.svg" alt="Requirements and boundaries: the three inputs of users, scenarios, and non-goals written as four reproducible, decidable acceptance criteria" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Figure 39-1 Requirements and boundaries: the acceptance items in the four boxes must be reproducible and decidable (clear action + observable result + threshold/exit code)</figcaption>
+</figure>
+<h3>Implementation</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/31_requirements.py
+</code></pre>
+</div><p>The lab writes the requirements card as data and checks three things: all four boxes are non-empty, every acceptance criterion has a decidable component,
+and non-goals are not empty slogans. It also builds a counterexample with &quot;training should be stable / performance should be good&quot; to show that this style of writing gets rejected.</p>
+<h3>How this project implements it (where to look)</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Actual constraints on users and scenarios</td>
+<td>The &quot;Beginner-friendly&quot; item under &quot;Features&quot; in <code>README.md</code></td>
+</tr>
+<tr>
+<td>What non-goals look like in code</td>
+<td>&quot;Acceptance Gates&quot; in <code>docs/v2/QUALITY.md</code></td>
+</tr>
+<tr>
+<td>Boundaries of configuration options</td>
+<td>Comments in <code>user_config.yaml</code></td>
+</tr>
+<tr>
+<td>Mapping between requirements and tests</td>
+<td>Contract tests under <code>tests/</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch34-1">Card 1: Why write users and scenarios down first?</h3>
+<ul>
+<li><strong>Question</strong>: Why write users and scenarios down first?</li>
+<li><strong>30-second intuition</strong>: A tool built for everyone often ends up useful to no one.</li>
+<li><strong>Look at the figure</strong>: Figure 39-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write one sentence: &quot;who uses it, in what situation, to accomplish what.&quot;</li>
+<li><strong>One-sentence definition</strong>: Requirements lock down the target users, usage scenarios, and success criteria first.</li>
+<li><strong>Common misconception</strong>: Leaving non-goals blank.</li>
+<li><strong>Check question</strong>: Can you state in one sentence who this platform solves what problem for?</li>
+</ul>
+<h3 id="card-ch34-2">Card 2: How do you set scope and the not-to-do list?</h3>
+<ul>
+<li><strong>Question</strong>: How do you set scope and the not-to-do list?</li>
+<li><strong>30-second intuition</strong>: Like renovating: set the budget and which load-bearing walls stay untouched first, or every change gets more expensive.</li>
+<li><strong>Look at the figure</strong>: Figure 39-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write two items each for &quot;do / do not do / do later.&quot;</li>
+<li><strong>One-sentence definition</strong>: Scope defines what this delivery includes; the not-to-do list states what is rejected and what may come later.</li>
+<li><strong>Common misconception</strong>: Writing acceptance criteria as adjectives.</li>
+<li><strong>Check question</strong>: Can you list three non-goals and explain what complexity each saves?</li>
+</ul>
+<h3 id="card-ch34-3">Card 3: How do you write acceptance criteria that can be checked?</h3>
+<ul>
+<li><strong>Question</strong>: How do you write acceptance criteria that can be checked?</li>
+<li><strong>30-second intuition</strong>: &quot;Easy to use&quot; cannot be accepted; &quot;returns in 3 seconds and citations can be opened&quot; can.</li>
+<li><strong>Look at the figure</strong>: Figure 39-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Rewrite &quot;accurate answers&quot; as one testable criterion.</li>
+<li><strong>One-sentence definition</strong>: An acceptance criterion needs a metric, a threshold, test conditions, and an owner.</li>
+<li><strong>Common misconception</strong>: Writing &quot;everyone&quot; for users.</li>
+<li><strong>Check question</strong>: Every acceptance criterion you write can be reproduced by someone else with the same steps.</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>User scenario</strong>: Who, in what situation, completes what task. Solves: locks the starting point of requirements.</li>
+<li><strong>Scope</strong>: What this project promises to deliver. Solves: prevents endless expansion.</li>
+<li><strong>Not-to-do list</strong>: What is explicitly not done now or in the future. Solves: manages expectations.</li>
+<li><strong>Acceptance criterion</strong>: A check containing a metric, threshold, and test conditions. Solves: makes completion decidable.</li>
+<li><strong>Stakeholder</strong>: Someone affected by or able to affect the project. Solves: aligns interests and decisions.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>The requirements card is not documentation decoration; it is <strong>the judge of every trade-off that follows</strong>. Among the four boxes, non-goals are the easiest to skip,
+and the most lifesaving: they keep &quot;features that all seem worth doing&quot; outside the door. Acceptance criteria, in turn, must be written as criteria rather than adjectives,
+so that &quot;done&quot; is a fact someone else can reproduce, not a feeling.</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/design-criteria-translation.svg" alt="Turning the four slogans 'stable / fast / easy to use / maintainable' into four reproducible criteria" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">None of the four adjectives can be accepted; each must become a criterion where the same input yields the same conclusion. A requirement with no criterion is as good as unwritten, and non-goals must be written just as firmly.</figcaption>
+</figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Leaving non-goals blank.</strong> That defaults to &quot;anything can be added,&quot; and scope keeps expanding.</li>
+<li><strong>Writing acceptance criteria as adjectives.</strong> &quot;Stable&quot; and &quot;efficient&quot; cannot be judged, so acceptance ends up based on gut feeling.</li>
+<li><strong>Writing &quot;everyone&quot; for users.</strong> The vaguer the audience, the more likely the product becomes a muddle that fits no one.</li>
+<li><strong>Writing every requirement at once.</strong> The first version covers the main path only; add the rest when they are actually needed.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can state in one sentence who this platform solves what problem for;</li>
+<li>[ ] I can list three non-goals and explain what complexity each saves;</li>
+<li>[ ] Every acceptance criterion I write can be reproduced by someone else with the same steps.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch34">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>If "support multi-machine distributed training" is written into the requirements, what new problems does it bring along? List at least three.</li>
+            <li>Rewrite "training should be stable" as two executable acceptance criteria.</li>
+            <li>Run <code>uv run python labs/31_requirements.py</code>, empty the <code>non_goals</code> list, and run it again; observe which check fails and explain why non-goals are required.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>At least: cross-node communication and fault tolerance, data sharding and consistency, global-batch and learning-rate conversions, distributed aggregation of checkpoints, and debugging costs from not being able to reproduce locally. All of these feed back into interfaces that could otherwise have stayed simple.</li>
+              <li>① After an interruption, resume from the latest checkpoint and match uninterrupted training step by step (difference < 1e-6); ② On OOM, roll back to the latest checkpoint and halve the forward compute chunk, keeping the logical micro batch and gradient accumulation group unchanged; retry at most 3 times, and exit with a non-zero status if that is exceeded.</li>
+              <li>The "Non-goals" check fails: the requirements-card check reports Missing section: Non-goals, and the at-least-three-non-goals check fails too. Non-goals are the scope boundary: without them, you cannot judge whether a new feature should be built, the requirements card degrades into a wish list, and later complexity control loses its basis.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch34-1">Card 1 · Why write users and scenarios down first?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch34-2">Card 2 · How do you set scope and the not-to-do list?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch34-3">Card 3 · How do you write acceptance criteria that can be checked?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch34-1">Card 1 · Why write users and scenarios down first?</a></li><li><a href="#card-ch34-2">Card 2 · How do you set scope and the not-to-do list?</a></li><li><a href="#card-ch34-3">Card 3 · How do you write acceptance criteria that can be checked?</a></li></ol><a class="chapter-map-top" href="#ch34">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch33.html">← 38 Domain Assistant Capstone</a>
+<a href="ch35.html">40 Architecture and Layering →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+</body>
+</html>

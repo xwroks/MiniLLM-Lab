@@ -1,0 +1,96 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="100%" role="img" aria-label="4×4 attention weight matrices for two heads: Head 0 mostly looks at the previous word, Head 1 mostly looks at sentence-initial 'it'" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Two heads: same sentence, different attention distributions</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="520" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="22" fill="#1A1F2E" font-weight="700">Two heads: same sentence, different attention distributions</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="14" fill="#5A6172">Same sentence 'it is so tired': Head 0 mostly looks at the previous word; Head 1 looks mainly at the initial 'it'</text>
+  <text x="278.0" y="94.0" text-anchor="middle" font-size="16" fill="#1A1F2E" font-weight="700">Head 0: mostly looks at the previous word</text>
+  <text x="197.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">it</text>
+  <text x="251.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">is</text>
+  <text x="305.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">so</text>
+  <text x="359.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">tired</text>
+  <text x="158.0" y="151.0" text-anchor="end" font-size="14" fill="#5A6172">it</text>
+  <rect x="170.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="151.0" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">1.00</text>
+  <rect x="224.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="151.0" text-anchor="middle" font-size="14" fill="#1A1F2E">≈0</text>
+  <rect x="278.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="151.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="332.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="151.0" text-anchor="middle" font-size="14" fill="#1A1F2E">≈0</text>
+  <text x="158.0" y="205.0" text-anchor="end" font-size="14" fill="#5A6172">is</text>
+  <rect x="170.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="205.0" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">1.00</text>
+  <rect x="224.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="205.0" text-anchor="middle" font-size="14" fill="#1A1F2E">≈0</text>
+  <rect x="278.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="205.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="332.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="205.0" text-anchor="middle" font-size="14" fill="#1A1F2E">≈0</text>
+  <text x="158.0" y="259.0" text-anchor="end" font-size="14" fill="#5A6172">so</text>
+  <rect x="170.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="259.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="224.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#4F46E5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="259.0" text-anchor="middle" font-size="14" fill="#FFFFFF">0.69</text>
+  <rect x="278.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="259.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="332.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#A5B4FC" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="259.0" text-anchor="middle" font-size="14" fill="#1A1F2E">0.31</text>
+  <text x="158.0" y="313.0" text-anchor="end" font-size="14" fill="#5A6172">tired</text>
+  <rect x="170.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="197.0" y="313.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="224.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="251.0" y="313.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="278.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="305.0" y="313.0" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">1.00</text>
+  <rect x="332.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="359.0" y="313.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <text x="718.0" y="94.0" text-anchor="middle" font-size="16" fill="#1A1F2E" font-weight="700">Head 1: mostly looks at initial 'it'</text>
+  <text x="637.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">it</text>
+  <text x="691.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">is</text>
+  <text x="745.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">so</text>
+  <text x="799.0" y="114.0" text-anchor="middle" font-size="14" fill="#5A6172">tired</text>
+  <text x="598.0" y="151.0" text-anchor="end" font-size="14" fill="#5A6172">it</text>
+  <rect x="610.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="151.0" text-anchor="middle" font-size="14" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="151.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="151.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="120.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="151.0" text-anchor="middle" font-size="14" fill="#1A1F2E">0.03</text>
+  <text x="598.0" y="205.0" text-anchor="end" font-size="14" fill="#5A6172">is</text>
+  <rect x="610.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="205.0" text-anchor="middle" font-size="14" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="205.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="205.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="174.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="205.0" text-anchor="middle" font-size="14" fill="#1A1F2E">0.03</text>
+  <text x="598.0" y="259.0" text-anchor="end" font-size="14" fill="#5A6172">so</text>
+  <rect x="610.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="259.0" text-anchor="middle" font-size="14" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="259.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="259.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="228.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="259.0" text-anchor="middle" font-size="14" fill="#1A1F2E">0.03</text>
+  <text x="598.0" y="313.0" text-anchor="end" font-size="14" fill="#5A6172">tired</text>
+  <rect x="610.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#4338CA" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="637.0" y="313.0" text-anchor="middle" font-size="14" fill="#FFFFFF">0.97</text>
+  <rect x="664.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="691.0" y="313.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="718.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#EDF0F5" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="745.0" y="313.0" text-anchor="middle" font-size="14" fill="#5A6172">≈0</text>
+  <rect x="772.0" y="282.0" width="54.0" height="54.0" rx="4" fill="#E0E7FF" stroke="#E2DED7" stroke-width="0.75"/>
+  <text x="799.0" y="313.0" text-anchor="middle" font-size="14" fill="#1A1F2E">0.03</text>
+  <text x="170.0" y="370.0" text-anchor="start" font-size="14" fill="#B91C1C">The 'so' row: 0.686 to 'is', 0.314 to 'tired'</text>
+  <text x="170.0" y="392.0" text-anchor="start" font-size="14" fill="#5A6172">So Head 0 isn't strictly 'previous word only'</text>
+  <text x="610.0" y="370.0" text-anchor="start" font-size="14" fill="#15803D">Every row: about 0.969 to 'it', 0.031 to 'tired'</text>
+  <text x="610.0" y="392.0" text-anchor="start" font-size="14" fill="#5A6172">Head 1's bias was injected, not learned by training</text>
+  <text x="100.0" y="450.0" text-anchor="start" font-size="14" fill="#5A6172">Data from chart_data() in labs/19_multihead_attention.py: 2 heads, 4 dims each, weights sum to 1.</text>
+  <text x="100.0" y="472.0" text-anchor="start" font-size="14" fill="#5A6172">Darker color = larger weight; the experiment injects the 'Head 0 = previous word, Head 1 = sentence start' bias;</text>
+<text x="100.0" y="492.0" text-anchor="start" font-size="14" fill="#5A6172">real models must learn this, and their heads are not guaranteed to be this tidy.</text>
+</svg>

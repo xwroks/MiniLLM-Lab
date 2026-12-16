@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第一次跑通全流程 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch1.html">
+<link rel="alternate" hreflang="en" href="en/ch1.html">
+<link rel="alternate" hreflang="x-default" href="ch1.html">
+<script src="lang-switch.js"></script>
 <script>
 (function () {
   // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
@@ -27,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.26 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.27 · 代码版：1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch1.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -112,6 +116,7 @@
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch1.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch1"><div class="chapter-header"><span class="chapter-num">02 · 入门</span><h1>第一次跑通全流程</h1><p class="chapter-subtitle">从环境准备到生成第一句话</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span class="tut-path">主线</span><span class="tut-level" title="数学：生活直觉">数学 L0</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 25 分钟</span></div><div class="chapter-layout"><div class="chapter-main"><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能跑通 quickstart.py，并说出它从数据到生成经过哪几步</li><li>会同时看 loss 和生成样本，判断模型有没有在学</li><li>知道 tiny 和 small 两档在层数、参数、时间、显存上的差别</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>先把关键词说成人话</span></div><p class="math-translator-question"><span>它在问</span>环境三件套各自负责什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>终端是方向盘，Python 是发动机，uv 是随车工具箱。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>依次运行 <code>uv --version</code> 和 <code>python --version</code>，确认两个都有输出。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>终端负责输入命令，Python 负责执行代码，uv 负责装依赖和跑脚本。</p></details><a class="math-translator-card" href="#card-ch1-1">对应知识卡：卡 1 · 环境三件套各自负责什么</a></section><p>别急着抠细节，先把整条流水线跑一遍，心里有个全貌再说。第一次装环境约 15 分钟；已经装好的人，几分钟就能跑完。</p>
@@ -370,7 +375,7 @@
 </div>
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">一次跑通：建模型 → 训练 200 步 → 生成一句话。</p>
         </div>
-## 本章知识卡
+<h2 id="knowledge-cards">本章知识卡</h2>
 <h3 id="card-ch1-1">卡 1：环境三件套各自负责什么</h3>
 <ul>
 <li><strong>问题</strong>：环境三件套各自负责什么？</li>

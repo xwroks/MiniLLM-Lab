@@ -1,0 +1,47 @@
+<svg data-center-fix="1" data-static="true" role="img" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 780 380" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="A matrix is a linear transformation: [[2, 0], [0, 3]] stretches the unit square into a 2×3 rectangle, and the determinant 6 is the area multiplier">
+  <title>A matrix is a linear transformation</title>
+  <style>
+    .label{font-size: 15px; fill: #5A6172}
+    .small{font-size:14px; fill: #4B5563}
+    .ghost{fill: none; stroke-dasharray: 6 5; opacity: .6}
+    .flow{stroke-dasharray: 6 5;animation:flow 2.4s linear infinite;}
+    
+    @media (prefers-reduced-motion: reduce) { .flow{animation: none} }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
+  <rect width="780" height="380" fill="#FAF8F5"/>
+  <text x="390" y="32" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">A matrix is a linear transformation</text>
+  <text x="390" y="54" text-anchor="middle" class="label">[[2, 0], [0, 3]]: stretch ×2 horizontally, ×3 vertically</text>
+
+  <!-- left unit square -->
+  <line x1="55" y1="270" x2="195" y2="270" stroke="#cbd5e1"/>
+  <line x1="75" y1="270" x2="75" y2="195" stroke="#cbd5e1"/>
+  <rect x="75" y="210" width="60" height="60" fill="rgba(59,130,246,.15)" stroke="#3b82f6" stroke-width="2"/>
+  <text x="105" y="292" text-anchor="middle" class="small">Original square</text>
+  <text x="105" y="310" text-anchor="middle" class="small">(0,0)–(1,1)</text>
+
+  <!-- arrow -->
+  <line x1="205" y1="200" x2="255" y2="200" stroke="#94a3b8" stroke-width="2.5" class="flow" marker-end="url(#a)"/>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+  <text x="230" y="186" text-anchor="middle" class="small">× matrix</text>
+
+  <!-- right: image of the unit square under [[2, 0], [0, 3]] -->
+  <line x1="330" y1="270" x2="480" y2="270" stroke="#cbd5e1"/>
+  <line x1="345" y1="270" x2="345" y2="80" stroke="#cbd5e1"/>
+  <polygon points="345,270 465,270 465,90 345,90" fill="rgba(99,102,241,.18)" stroke="#4F46E5" stroke-width="2.5"/>
+  <rect x="345" y="210" width="60" height="60" class="ghost" stroke="#5B6472" stroke-width="1.5"/>
+  <text x="405" y="292" text-anchor="middle" class="small">Transformed shape</text>
+  <text x="405" y="310" text-anchor="middle" class="small">Width ×2, height ×3</text>
+
+  <!-- matrix -->
+  <rect x="560" y="74" width="160" height="96" rx="9" fill="#ffffff" stroke="#E2DED7"/>
+  <text x="640" y="94" text-anchor="middle" class="small" letter-spacing="-0.3">Transformation matrix W</text>
+  <text x="640" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#4338ca">[ 2   0 ]</text>
+  <text x="640" y="156" text-anchor="middle" font-size="16" font-weight="700" fill="#4338ca">[ 0   3 ]</text>
+
+  <text x="390" y="352" text-anchor="middle" class="small">A neural network layer is y = Wx + b; the entries of W are learnable parameters</text>
+</svg>

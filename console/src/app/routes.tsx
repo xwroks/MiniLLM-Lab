@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
 import { NAV_ITEMS } from "@/components/layout/AppShell";
+import { useI18n } from "@/i18n";
 
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage").then((module) => ({ default: module.DashboardPage })));
 const TaskListPage = lazy(() => import("@/features/tasks/TaskListPage").then((module) => ({ default: module.TaskListPage })));
@@ -18,8 +19,9 @@ const AlertsPage = lazy(() => import("@/features/alerts/AlertsPage").then((modul
 const PlaceholderPage = lazy(() => import("@/features/placeholder/PlaceholderPage").then((module) => ({ default: module.PlaceholderPage })));
 
 export function AppRoutes() {
+  const { t } = useI18n();
   return (
-    <Suspense fallback={<p role="status">正在加载页面…</p>}><Routes>
+    <Suspense fallback={<p role="status">{t("routes.loading")}</p>}><Routes>
       <Route path="/" element={<DashboardPage />} />
       <Route path="/tasks" element={<TaskListPage />} />
       <Route path="/config" element={<ConfigPage />} />
@@ -32,8 +34,8 @@ export function AppRoutes() {
       <Route path="/benchmark" element={<BenchmarkPage />} />
       <Route path="/monitoring" element={<SystemMonitorPage />} />
       <Route path="/alerts" element={<AlertsPage />} />
-      {NAV_ITEMS.filter(([, path]) => !["/", "/tasks", "/config", "/data", "/training", "/checkpoints", "/evaluation", "/playground", "/services", "/benchmark", "/monitoring", "/alerts"].includes(path)).map(([title, path]) => (
-        <Route key={path} path={path} element={<PlaceholderPage title={title} />} />
+      {NAV_ITEMS.filter(([, path]) => !["/", "/tasks", "/config", "/data", "/training", "/checkpoints", "/evaluation", "/playground", "/services", "/benchmark", "/monitoring", "/alerts"].includes(path)).map(([key, path]) => (
+        <Route key={path} path={path} element={<PlaceholderPage title={t(key)} />} />
       ))}
     </Routes></Suspense>
   );

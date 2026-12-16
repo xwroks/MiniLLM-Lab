@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluation and Benchmarks · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch26.html">
+<link rel="alternate" hreflang="en" href="ch26.html">
+<link rel="alternate" hreflang="x-default" href="../ch26.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch26">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch26.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a class="active" data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch26.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">31 · Evaluation and Extension</span><h1>Evaluation and Benchmarks</h1><p class="chapter-subtitle">After training, how do you know a model is actually useful?</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch20.html">Preference Alignment with DPO</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch20.html">25 · Preference Alignment with DPO</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch20.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can draw a confusion matrix and compute accuracy, precision, recall, and F1</li><li>Can choose a classification threshold from false-positive/false-negative costs instead of defaulting to 0.5</li><li>Can design a minimal offline evaluation set, and explain why benchmark scores cannot serve as acceptance criteria</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>Why must metric definitions be fixed first?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Two people saying &quot;90% accuracy&quot; may mean one got the positives right and the other got everything right.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>With 10 samples and 3 positives, compute accuracy and recall separately.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>A metric definition fixes the numerator, denominator, threshold, and sample scope; otherwise numbers are not comparable.</p></details><a class="math-translator-card" href="#card-ch26-1">Corresponding card: Card 1 · Why must metric definitions be fixed first?</a></section><h3>Opening question</h3>
+<p>The model is trained: loss dropped from 2.1 to 0.8 and the validation set improved too. Why do users still say it is not useful after launch?</p>
+<p>Because <strong>loss measures whether the next word is guessed right, not whether the job gets done</strong>. A user says &quot;please refund me,&quot; and the model replies with a smooth paragraph that never calls the refund API: cross-entropy is low, and the task success rate is 0. Conversely, a model that only answers &quot;I don't know&quot; will not have an ugly loss either, but users will not be satisfied.</p>
+<p>Evaluation really has only one question to answer: <strong>on the same fixed set of samples, after this change, did the model get better or worse?</strong> Every metric serves that question.</p>
+<h3>Minimal approach: freeze an evaluation set first</h3>
+<p>Sample 50–200 items from real requests and label four things for each:</p>
+<ul>
+<li><strong>Input</strong>: how users actually phrase it, including typos and omissions;</li>
+<li><strong>Expected key points</strong>: facts or actions that must be hit, not verbatim wording;</li>
+<li><strong>Difficulty</strong>: common / edge / adversarial;</li>
+<li><strong>Rejection allowed</strong>: when the knowledge base does not have the answer, does saying &quot;I don't know&quot; count as right or wrong?</li>
+</ul>
+<p>After labeling, tag a version number and then <strong>only add, never edit</strong>. Every training run, model swap, or prompt change runs in full on the same question set.</p>
+<p>&quot;Only add, never edit&quot; is not fastidiousness. Once you edit questions while looking at results, the score mixes two variables, &quot;the model got better&quot; and &quot;the questions got easier,&quot; and you can no longer attribute the change. If an old question turns out to be mislabeled, retire it and record a changelog entry instead of quietly editing it.</p>
+<h4>The evaluation set must cover four kinds of samples</h4>
+<ol>
+<li><strong>Common questions</strong>: the bulk, representing everyday experience;</li>
+<li><strong>Edge cases</strong>: numbers, negation, multiple conditions, very long inputs;</li>
+<li><strong>Should refuse</strong>: not in the knowledge base, unauthorized requests, time-sensitive;</li>
+<li><strong>Adversarial samples</strong>: prompt injection, typos, irrelevant content carrying instructions.</li>
+</ol>
+<p>Testing only the first kind gives an inflated score. Report the pass rate for each of the four separately, because their failure costs are completely different.</p>
+<h3>Classification: start with a confusion matrix</h3>
+<p>The four cells of binary classification are the source of every metric:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Predicted positive</th>
+<th>Predicted negative</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Actually positive</strong></td>
+<td>TP (hit)</td>
+<td>FN (missed)</td>
+</tr>
+<tr>
+<td><strong>Actually negative</strong></td>
+<td>FP (false alarm)</td>
+<td>TN (correct rejection)</td>
+</tr>
+</tbody>
+</table>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">accuracy  = (TP + TN) / total        — fraction guessed right
+precision = TP / (TP + FP)           — of those reported, how many are real
+recall    = TP / (TP + FN)           — of those that should be reported, how many were caught
+F1        = 2PR / (P + R)            — harmonic mean of the two
+</code></pre>
+</div><p><code>precision</code> answers &quot;are the things I flagged right?&quot;, and <code>recall</code> answers &quot;did I miss anything?&quot; They naturally oppose each other: loosen the threshold and you flag more and miss less, so precision drops; tighten it and you flag less and hit more, so recall drops.</p>
+<h4>When accuracy lies</h4>
+<p>With only 5 positives in 100 items, predicting everything negative gives an accuracy of <strong>95%</strong> and a recall of <strong>0</strong>. The model did nothing, yet it looks great on accuracy.</p>
+<p>So when classes are imbalanced, do not report accuracy alone. At minimum report precision, recall, and the number of positives; for three or more classes add <strong>macro-F1</strong>: it treats every class as equally important, so getting the minority classes all wrong pulls the score down immediately, whereas accuracy is propped up by the majority class.</p>
+<h3>The threshold is not 0.5</h3>
+<p>The model outputs a score, not a 0/1 label. Where to put the threshold is a <strong>business decision</strong>, not a model decision.</p>
+<figure class="chart-figure" data-chart="eval-threshold" data-fallback="diagrams/eval-threshold.svg">
+  <div class="chart-stage" role="img" aria-label="As the threshold loosens, precision falls and recall rises"></div>
+  <noscript><img src="diagrams/eval-threshold.svg" alt="As the threshold loosens, precision falls and recall rises"></noscript>
+  <figcaption>Figure 31-1  As the threshold moves, the two curves cross: at threshold 0.9, precision=1 and recall=0.2; at 0.1, recall climbs to 1 and precision drops to 0.05.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">baseline_accuracy</th><td>0.95</td></tr></tbody></table></details></figure>
+<p>How to choose? Compute the cost:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">total cost = FP × false-positive cost + FN × false-negative cost
+</code></pre>
+</div><ul>
+<li><strong>Risk control</strong>: missing a bad debt costs far more than wrongly blocking a normal user; false-negative cost is high, so the threshold should be <strong>lowered</strong>, flagging more rather than fewer;</li>
+<li><strong>Spam blocking</strong>: falsely killing an important call is very costly; false-positive cost is high, so the threshold should be <strong>raised</strong>, blocking fewer rather than more.</li>
+</ul>
+<p>F1 implicitly assumes that false positives and false negatives cost the same. In business that assumption usually does not hold, so F1 is fine for comparing models head to head but should not be used directly to set the threshold.</p>
+<h3>Generation tasks: no single correct answer</h3>
+<p>Generation tasks cannot rely on literal matching alone: &quot;Beijing is 26 degrees today&quot; and &quot;Today Beijing is 26℃&quot; mean the same thing but share few characters. Four common approaches:</p>
+<ul>
+<li><strong>Key-point hit rate</strong>: extract the facts or actions that must appear from the reference answer and check each one. Cheap and interpretable, good for regression;</li>
+<li><strong>Human A/B</strong>: blind-review two versions on the same batch of questions. The most expensive, but closest to real experience; good for acceptance;</li>
+<li><strong>LLM-as-judge</strong>: use another model to score against a fixed rubric. Guard against position bias (A/B order affects results), length bias (longer is often judged better), and self-preference (favoring models from the same family); sample for human review;</li>
+<li><strong>Task success rate</strong>: whether the tool call actually succeeded, whether the code actually ran, whether the citations actually support the conclusion. This is the only metric that cannot fool you.</li>
+</ul>
+<p>In practice you usually combine them: <strong>automated metrics run daily, human review signs off on each version, and task success rate serves as the launch gate.</strong></p>
+<h3>What benchmarks can and cannot tell you</h3>
+<p>The job of a benchmark is to <strong>screen models</strong>, not to <strong>accept a product</strong>. It has three inherent limitations:</p>
+<ol>
+<li><strong>Saturation</strong>: once the top models all score above 90, score differences are close to noise;</li>
+<li><strong>Contamination</strong>: questions have entered the training set, inflating scores, and you cannot fully rule it out;</li>
+<li><strong>Distribution mismatch</strong>: the benchmark tests general knowledge, while your users ask about your own business rules.</li>
+</ol>
+<p>So the right way to use them is: use benchmarks to rule out clearly weak candidates, then decide with your own evaluation set. After launch, watch real metrics too: task completion rate, handoff-to-human rate, complaint rate, and average handling time.</p>
+<h4>Do not treat one run as a conclusion</h4>
+<p>When the evaluation set has only a few dozen samples, a 2-point accuracy gap may just be random noise. Do at least three things:</p>
+<ul>
+<li><strong>Report intervals</strong>: give accuracy with a confidence interval (bootstrap resampling is the easiest), not just a point estimate;</li>
+<li><strong>Do paired comparisons</strong>: compare two models on the same samples and count &quot;A right, B wrong&quot; versus &quot;B right, A wrong&quot; cases, instead of comparing two independent averages;</li>
+<li><strong>Fix the evaluation-set version</strong>: if the model, prompt, threshold, or evaluation set changes, you cannot compare directly with the old score.</li>
+</ul>
+<h4>Biases in LLM-as-judge</h4>
+<p>Using a large model as a judge saves human effort, but it has stable biases: it favors answers that come first, answers that are longer, and answers closer to its own style. To reduce bias, randomize the order, unify the scoring rubric, hide model identities, and calibrate the judge on a batch of human-labeled samples. A judge's score is an auxiliary signal only; it cannot replace task success rate and human acceptance.</p>
+<h3>Run it</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/23_evaluation.py
+</code></pre>
+</div><p>Watch the output with three questions in mind:</p>
+<ol>
+<li>What is the accuracy when everything is predicted negative? Why is that number meaningless?</li>
+<li>As the threshold drops from 0.9 to 0.3, where do precision and recall each go?</li>
+<li>If the false-negative cost is set to 10 times the false-positive cost, does the optimal threshold change? What about the reverse?</li>
+</ol>
+<h3>Code walkthrough: the core of 23_evaluation.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">confusion</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">):</span>
+    <span class="n">tp</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">y</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span> <span class="k">if</span> <span class="n">y</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">p</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">fp</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">y</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span> <span class="k">if</span> <span class="n">y</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">p</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">tn</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">y</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span> <span class="k">if</span> <span class="n">y</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">p</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">fn</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">y</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span> <span class="k">if</span> <span class="n">y</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">p</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">tp</span><span class="p">,</span> <span class="n">fp</span><span class="p">,</span> <span class="n">tn</span><span class="p">,</span> <span class="n">fn</span>
+
+
+<span class="n">precision</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="p">(</span><span class="n">tp</span> <span class="o">+</span> <span class="n">fp</span><span class="p">)</span> <span class="k">if</span> <span class="n">tp</span> <span class="o">+</span> <span class="n">fp</span> <span class="k">else</span> <span class="mf">0.0</span>
+<span class="n">recall</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="p">(</span><span class="n">tp</span> <span class="o">+</span> <span class="n">fn</span><span class="p">)</span> <span class="k">if</span> <span class="n">tp</span> <span class="o">+</span> <span class="n">fn</span> <span class="k">else</span> <span class="mf">0.0</span>
+<span class="n">f1</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">precision</span> <span class="o">*</span> <span class="n">recall</span> <span class="o">/</span> <span class="p">(</span><span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span><span class="p">)</span> <span class="k">if</span> <span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span> <span class="k">else</span> <span class="mf">0.0</span>
+
+<span class="c1"># The threshold is not part of the model; it is swept in the evaluation loop</span>
+<span class="k">for</span> <span class="n">threshold</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">):</span>
+    <span class="n">pred</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="k">if</span> <span class="n">score</span> <span class="o">&gt;=</span> <span class="n">threshold</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">score</span> <span class="ow">in</span> <span class="n">scores</span><span class="p">]</span></code></pre>
+</div><p>Three details are worth noting:</p>
+<ul>
+<li><strong>Handle zero denominators.</strong> When no positives are predicted, <code>tp + fp == 0</code> and dividing directly crashes; returning 0 is a convention, not mathematics.</li>
+<li><strong>Threshold sweeping belongs in the evaluation script</strong>, not hardcoded in inference code. The same scores can serve several business scenarios; the threshold is configuration.</li>
+<li><strong><code>confusion</code> returns four counts, not four metrics</strong>: all metrics can be derived from the confusion matrix; storing raw counts lets you change formulas, add costs, and do stratified analysis.</li>
+</ul>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch26-1">Card 1: Why must metric definitions be fixed first?</h3>
+<ul>
+<li><strong>Question</strong>: Why must metric definitions be fixed first?</li>
+<li><strong>30-second intuition</strong>: Two people saying &quot;90% accuracy&quot; may mean one got the positives right and the other got everything right.</li>
+<li><strong>Look at the figure</strong>: Figure 31-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: With 10 samples and 3 positives, compute accuracy and recall separately.</li>
+<li><strong>One-sentence definition</strong>: A metric definition fixes the numerator, denominator, threshold, and sample scope; otherwise numbers are not comparable.</li>
+<li><strong>Common misconception</strong>: Tuning the threshold on the evaluation set and then reporting metrics on the same set.</li>
+<li><strong>Check question</strong>: Can you draw a 2×2 confusion matrix and say what TP / FP / FN / TN each mean?</li>
+</ul>
+<h3 id="card-ch26-2">Card 2: How do you read the four cells of a confusion matrix?</h3>
+<ul>
+<li><strong>Question</strong>: How do you read the four cells of a confusion matrix?</li>
+<li><strong>30-second intuition</strong>: Like a medical checkup grid: true positive, false positive, false negative, true negative.</li>
+<li><strong>Look at the figure</strong>: Figure 31-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Fill in a 2×2 confusion matrix and compute precision and recall.</li>
+<li><strong>One-sentence definition</strong>: A confusion matrix counts predictions against truth, and is the source of precision/recall.</li>
+<li><strong>Common misconception</strong>: Reporting only accuracy when classes are imbalanced.</li>
+<li><strong>Check question</strong>: Given a dataset with 2% positives, can you compute the accuracy of &quot;predict all negative&quot; and explain why it is useless?</li>
+</ul>
+<h3 id="card-ch26-3">Card 3: Why do high benchmark scores not equal usability?</h3>
+<ul>
+<li><strong>Question</strong>: Why do high benchmark scores not equal usability?</li>
+<li><strong>30-second intuition</strong>: Doing well on a practice exam does not mean you can solve messy real-world problems.</li>
+<li><strong>Look at the figure</strong>: Figure 31-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Name two reasons benchmark scores get inflated.</li>
+<li><strong>One-sentence definition</strong>: Benchmarks may be contaminated, too narrow, or differently distributed from real tasks.</li>
+<li><strong>Common misconception</strong>: Reporting only the average score and not the failure samples.</li>
+<li><strong>Check question</strong>: Can you pick a threshold for a concrete scenario from false-positive/false-negative costs and explain why?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Benchmark</strong>: A standardized evaluation set and metrics; solves: comparing model capability across the board.</li>
+<li><strong>Data contamination</strong>: Test questions leaking into training corpora; solves: inflated scores and distorted evaluation.</li>
+<li><strong>LoRA</strong> (extension): Freeze the original weights and train only a low-rank side path; solves: low-cost fine-tuning of large models.</li>
+<li><strong>RAG</strong> (extension): Retrieve external documents first, then let the model answer based on them; solves: adding knowledge and reducing hallucination.</li>
+<li><strong>Vector retrieval</strong> (extension): Use embedding similarity to find relevant passages; solves: recalling candidates from massive document collections.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Evaluation does not start with metrics; it starts with <strong>a frozen set of samples that covers the real distribution</strong>. For classification, look at the confusion matrix first, then choose the threshold from false-positive/false-negative costs; when classes are imbalanced, use precision, recall, or macro-F1 instead of accuracy. Generation tasks have no single answer: automated metrics handle regression, human review handles acceptance, and task success rate guards the gate. Benchmarks can only screen models; whether a product is usable ultimately has to be shown by your own evaluation set and online metrics.</p>
+<figure class="chart-figure" data-chart="confusion-matrix" data-fallback="diagrams/confusion-matrix.svg">
+  <div class="chart-stage" role="img" aria-label="Confusion matrix TP/FN/FP/TN and the different denominators of precision and recall"></div>
+  <noscript><img src="diagrams/confusion-matrix.svg" alt="Confusion matrix TP/FN/FP/TN and the different denominators of precision and recall"></noscript>
+  <figcaption>Figure 31-2  One confusion matrix, two denominators: at threshold 0.5, TP=4, FP=2, FN=1, TN=93; precision divides by the 6 predicted positives, while recall divides by the 5 actual positives.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">baseline_accuracy</th><td>0.95</td></tr></tbody></table></details></figure>
+<figure class="chart-figure" data-chart="threshold-cost" data-fallback="diagrams/threshold-cost.svg">
+  <div class="chart-stage" role="img" aria-label="Normalized cost curves under two cost assumptions: when false negatives are expensive (fp=1, fn=10) the lowest cost ties at 0.2 and 0.3, with the higher threshold 0.3 breaking the tie; when false positives are expensive (fp=10, fn=1) it is 0.7"></div>
+  <noscript><img src="diagrams/threshold-cost.svg" alt="Normalized cost curves under two cost assumptions: when false negatives are expensive (fp=1, fn=10) the lowest cost ties at 0.2 and 0.3, with the higher threshold 0.3 breaking the tie; when false positives are expensive (fp=10, fn=1) it is 0.7"></noscript>
+  <figcaption>Figure 31-3  Choosing a threshold from error costs: both cost curves keep a nonzero cost for both error types (fp=1/fn=10 and fp=10/fn=1) and are normalized separately to compare shapes; when false negatives cost ten times as much the lowest total cost ties at 0.2 and 0.3, and the higher threshold 0.3 breaks the tie; when false positives cost ten times as much the optimum is 0.7. First ask which mistake the business fears more.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">baseline_accuracy</th><td>0.95</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Tuning the threshold on the evaluation set and then reporting metrics on the same set.</strong> That is tuning on the exam; the score no longer represents generalization. Tune the threshold on a validation set and run only once on the final large evaluation set.</li>
+<li><strong>Reporting only accuracy when classes are imbalanced.</strong> With 2% positives, predicting everything negative gives 98%, a number that says nothing about model capability.</li>
+<li><strong>Reporting only the average score, not the failure samples.</strong> An average of 85 may be &quot;85% fully right + 15% fully wrong&quot;; the failure types are what to fix next.</li>
+<li><strong>Using benchmark scores as acceptance criteria.</strong> It is common to score high on a benchmark while getting business rules wrong.</li>
+<li><strong>Editing the evaluation set while looking at results.</strong> Edited scores cannot be compared with the previous version; it is as if every version got a new exam paper.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] Can draw a 2×2 confusion matrix and say what TP / FP / FN / TN each mean;</li>
+<li>[ ] Given a dataset with 2% positives, can compute the accuracy of &quot;predict all negative&quot; and explain why it is useless;</li>
+<li>[ ] Can pick a threshold for a concrete scenario from false-positive/false-negative costs and explain why;</li>
+<li>[ ] Can give three reasons benchmarks cannot serve as acceptance criteria;</li>
+<li>[ ] Can run the lab and explain why precision and recall move in opposite directions as the threshold changes.</li>
+</ul>
+<h2>Practice</h2>
+<div class="think-box exercise-box" id="exercises-ch26">
+  <div class="think-box-title">Exercises</div>
+  <ol>
+    <li>A binary classifier reports accuracy = 98% on 1,000 examples, but there are only 20 positives. What might this model look like? Which two numbers should you check next?</li>
+    <li>A customer-service bot hands off to a human whenever it misclassifies a "normal inquiry" as "high risk," which is expensive; missing a genuinely high-risk request can cause financial loss. Which cost is higher? Should the threshold go up or down?</li>
+    <li>What items must a minimal offline evaluation set state clearly? Why can't benchmark scores serve directly as acceptance criteria?</li>
+    <li>Run <code>labs/23_evaluation.py</code> and compare the threshold at 0.9 with 0.3, recording the changes in precision, recall, and F1; then set the false-negative cost to 10 times the false-positive cost, choose the optimal threshold, and explain why it may differ from the threshold F1 picks.</li>
+  </ol>
+  <details>
+    <summary>Reference answer</summary>
+    <ol>
+      <li>It is very likely a "predict almost everything negative" model: all 980 negatives are right, almost none of the 20 positives are caught, and accuracy is still 98%. You should check recall (how many positives were caught) and precision on positives (how many flagged positives are real); accuracy alone cannot distinguish "a strong model" from "a model that did nothing."</li>
+      <li>Financial loss is usually higher than one handoff to a human, so false-negative cost is higher and the threshold should be lowered, flagging more rather than fewer; at the same time, use human review to catch false alarms. If the cost of a handoff is underestimated (for example, humans queuing causes users to leave), the conclusion may reverse; that is exactly why costs should be written as numbers before deciding.</li>
+      <li>At minimum, state the task distribution and sample source, labeling rules, positive/negative ratio, metrics and thresholds, and handling of failure samples; a benchmark is a public fixed set that may be contaminated or differently distributed from the business, and cannot represent real traffic, cost, or safety.</li>
+      <li>As the threshold goes 0.9 → 0.3, precision falls from 1.00 to 0.50, recall rises from 0.20 to 1.00, and F1 first rises then falls (highest around 0.7). When false-negative cost is 10 times false-positive cost (fp=1, fn=10), the optimal threshold is 0.3 (0.2 and 0.3 tie; take the higher threshold); when false-positive cost is 10 times false-negative cost (fp=10, fn=1), the optimal threshold moves to 0.7. F1 assumes both error types cost the same; on this data it also happens to select 0.7, but that is a coincidence and cannot replace cost calculation. The difference comes from the cost assumption, not from the model changing.</li>
+    </ol>
+  </details>
+<div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch26-1">Card 1 · Why must metric definitions be fixed first?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch26-2">Card 2 · How do you read the four cells of a confusion matrix?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch26-3">Card 3 · Why do high benchmark scores not equal usability?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 4 wrong: revisit <a href="#card-ch26-3">Card 3 · Why do high benchmark scores not equal usability?</a>, then reread item 4 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch26-1">Card 1 · Why must metric definitions be fixed first?</a></li><li><a href="#card-ch26-2">Card 2 · How do you read the four cells of a confusion matrix?</a></li><li><a href="#card-ch26-3">Card 3 · Why do high benchmark scores not equal usability?</a></li></ol><a class="chapter-map-top" href="#ch26">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch25.html">← 30 Frontiers and the Future</a>
+<a href="ch27.html">32 LoRA and Efficient Fine-Tuning →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { consoleApi } from "@/features/tasks/api";
 import { TaskLaunchReview } from "@/features/lifecycle/TaskLaunchReview";
+import { noticeFromError, noticeKey, resolveNotice, useI18n, type Notice } from "@/i18n";
 
 export function BenchmarkPage() {
-  const [profile, setProfile] = useState("minimal"); const [cudaOnly, setCudaOnly] = useState(false); const [message, setMessage] = useState("");
-  const submit = async (event: React.FormEvent) => { event.preventDefault(); try { await consoleApi.createTask({ type: "benchmark", profile, steps: 5, warmup: 1, cuda_only: cudaOnly, output_ref: `runs/benchmark-${profile}.json` }, `benchmark-${crypto.randomUUID()}`); setMessage("基准任务已创建"); } catch (error) { setMessage(error instanceof Error ? error.message : "创建失败"); } };
-  return <section><h1 className="page-title">资源基准</h1><p className="subtitle">对比最小资源、均衡与吞吐配置，拒绝伪造不可用的 GPU 指标。</p><form className="card form-grid" onSubmit={submit}><label>档位<select value={profile} onChange={(e) => setProfile(e.target.value)}><option value="minimal">最小资源</option><option value="balanced">均衡</option><option value="throughput">吞吐优先</option></select></label><label><input type="checkbox" checked={cudaOnly} onChange={(e) => setCudaOnly(e.target.checked)} /> 仅 CUDA</label><TaskLaunchReview resource={cudaOnly ? "CUDA 必需" : "自动选择 CPU/GPU"} dependencies={["模型配置"]} /><button type="submit">运行基准</button><output>{message}</output></form></section>;
+  const { t } = useI18n();
+  const [profile, setProfile] = useState("minimal"); const [cudaOnly, setCudaOnly] = useState(false); const [message, setMessage] = useState<Notice | null>(null);
+  const submit = async (event: React.FormEvent) => { event.preventDefault(); try { await consoleApi.createTask({ type: "benchmark", profile, steps: 5, warmup: 1, cuda_only: cudaOnly, output_ref: `runs/benchmark-${profile}.json` }, `benchmark-${crypto.randomUUID()}`); setMessage(noticeKey("benchmark.created")); } catch (error) { setMessage(noticeFromError(error, "common.createFailed")); } };
+  return <section><h1 className="page-title">{t("benchmark.title")}</h1><p className="subtitle">{t("benchmark.subtitle")}</p><form className="card form-grid" onSubmit={submit}><label>{t("benchmark.profile")}<select value={profile} onChange={(e) => setProfile(e.target.value)}><option value="minimal">{t("training.form.profile.minimal")}</option><option value="balanced">{t("training.form.profile.balanced")}</option><option value="throughput">{t("training.form.profile.throughput")}</option></select></label><label><input type="checkbox" checked={cudaOnly} onChange={(e) => setCudaOnly(e.target.checked)} /> {t("benchmark.cudaOnly")}</label><TaskLaunchReview resource={cudaOnly ? t("benchmark.resource.cuda") : t("benchmark.resource.auto")} dependencies={[t("benchmark.dep.modelConfig")]} /><button type="submit">{t("benchmark.submit")}</button><output>{resolveNotice(t, message)}</output></form></section>;
 }

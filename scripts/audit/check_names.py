@@ -81,6 +81,9 @@ SKIP_FILES = frozenset({"CHANGELOG.md", "scripts/audit/check_names.py"})
 
 # 刻意保留的低层标识符；改名会清空用户进度或打断既有测试。
 LEGACY_IDENTIFIERS = (
+    # 语言偏好的 localStorage 键沿用 llm-lab.* 命名空间（与既有主题键一致），
+    # 属于低层机器标识符，不改名；教程/课程与控制台共享该键。
+    "llm-lab.lang",
     "llm-lab-build-scroll:",
     "llm-lab-build-scroll",
     "llm-lab-scroll-browser-test",

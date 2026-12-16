@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>检查点与恢复 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch39.html">
+<link rel="alternate" hreflang="en" href="en/ch39.html">
+<link rel="alternate" hreflang="x-default" href="ch39.html">
+<script src="lang-switch.js"></script>
 <script>
 (function () {
   // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
@@ -27,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.26 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.27 · 代码版：1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch39.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -112,6 +116,7 @@
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch39.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch39"><div class="chapter-header"><span class="chapter-num">44 · MiniLLM-Lab设计与实现</span><h1>检查点与恢复</h1><p class="chapter-subtitle">断电之后还能接着跑</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 45 分钟</span><span>前置：<a href="ch38.html">训练内核</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch38.html">43 · 训练内核</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch38.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能列出可恢复训练必须保存的核心状态（fp16 另加 GradScaler），并说出各自缺失后的症状</li><li>能实现原子写与指纹校验，避免半个 checkpoint 与“用错数据续训”</li><li>能设计“续训 vs 连续训练”的逐位对比，而不是靠肉眼看曲线</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>检查点到底保存什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>不只存答案，还要存草稿、橡皮和考试进度。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>列一个检查点应含的 4 类内容。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>检查点保存模型权重、优化器状态、步数和随机状态。</p></details><a class="math-translator-card" href="#card-ch39-1">对应知识卡：卡 1 · 检查点到底保存什么</a></section><h3>开场问题</h3>

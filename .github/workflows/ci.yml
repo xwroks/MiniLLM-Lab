@@ -51,7 +51,9 @@ jobs:
           node-version: "22"
 
       - name: Chart runtime unit tests
-        run: node --test "docs/v2/charts/tests/*.test.mjs"
+        run: |
+          node --test "docs/v2/charts/tests/*.test.mjs"
+          node --test "docs/v2/en/charts/tests/*.test.mjs"
 
       - name: Audit docs links and commands
         run: |
@@ -119,7 +121,9 @@ jobs:
           node-version: "22"
 
       - name: Chart runtime unit tests
-        run: node --test "docs/v2/charts/tests/*.test.mjs"
+        run: |
+          node --test "docs/v2/charts/tests/*.test.mjs"
+          node --test "docs/v2/en/charts/tests/*.test.mjs"
 
       - name: Audit docs links and commands
         run: |
@@ -191,7 +195,9 @@ jobs:
           cache-dependency-path: console/package-lock.json
 
       - name: Chart runtime unit tests
-        run: node --test "docs/v2/charts/tests/*.test.mjs"
+        run: |
+          node --test "docs/v2/charts/tests/*.test.mjs"
+          node --test "docs/v2/en/charts/tests/*.test.mjs"
 
       - name: Console typecheck, tests and build
         working-directory: console
@@ -283,4 +289,3 @@ jobs:
 
       - name: Core contract tests
         run: uv run --no-sync pytest tests/test_core.py tests/test_package_layers.py tests/test_release_contracts.py -q
-

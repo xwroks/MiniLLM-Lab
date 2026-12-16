@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Long-Context GPU Memory Demo · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>As context grows, where does GPU memory go?</h1>
+  <p class="lead">Weights are constant; the KV cache grows linearly with length. Drag the length slider to see how many times larger the KV cache is than the weights,
+    then judge whether 128K really needs a different approach.</p>
+  <div class="card">
+    <div class="row">
+      <label class="label" for="ctx">Context size</label>
+      <input id="ctx" type="range" min="2" max="128" step="2" value="4" aria-label="Context length (thousand tokens)">
+      <span class="value" id="ctxValue">4K</span>
+    </div>
+    <div class="row">
+      <label class="label" for="weights">Weights</label>
+      <input id="weights" type="range" min="7" max="70" step="1" value="15" aria-label="GPU memory used by model weights (GiB)">
+      <span class="value" id="weightsValue">15 GiB</span>
+    </div>
+    <div id="chart"></div>
+    <div class="meta">
+      <div>KV cache ≈ <code id="kv">—</code> (formula: 2 × layers × KV heads × head dim × length × bytes)</div>
+      <div>KV / weights ≈ <code id="ratio">—</code>×</div>
+      <div id="verdict">—</div>
+    </div>
+  </div>
+</div>
+<script>
+  const ctx = document.getElementById("ctx");
+  const weights = document.getElementById("weights");
+  const chart = document.getElementById("chart");
+  const kvOut = document.getElementById("kv");
+  const ratioOut = document.getElementById("ratio");
+  const verdict = document.getElementById("verdict");
+  const ctxValue = document.getElementById("ctxValue");
+  const weightsValue = document.getElementById("weightsValue");
+
+  // 7B model: 32 layers, 32 KV heads, head dim 128, fp16 (2 bytes per element)
+  const LAYERS = 32, KV_HEADS = 32, HEAD_DIM = 128, BYTES = 2;
+
+  function kvGiB(lenTokens) {
+    return (2 * LAYERS * KV_HEADS * HEAD_DIM * lenTokens * BYTES) / 1024 ** 3;
+  }
+
+  function draw() {
+    const k = Number(ctx.value);
+    const w = Number(weights.value);
+    const len = k * 1024;
+    const kv = kvGiB(len);
+    ctxValue.textContent = `${k}K`;
+    weightsValue.textContent = `${w} GiB`;
+    kvOut.textContent = `${kv.toFixed(1)} GiB`;
+    const ratio = kv / w;
+    ratioOut.textContent = ratio.toFixed(1);
+
+    const maxShown = Math.max(kv, w) * 1.15;
+    const wPct = (w / maxShown) * 100;
+    const kvPct = (kv / maxShown) * 100;
+    chart.innerHTML = `
+      <div class="row">
+        <span class="label">Weights</span>
+        <span class="bar"><span class="fill" style="width:${wPct}%"></span></span>
+        <span class="value">${w} GiB</span>
+      </div>
+      <div class="row">
+        <span class="label">KV cache</span>
+        <span class="bar"><span class="fill" style="width:${kvPct}%"></span></span>
+        <span class="value">${kv.toFixed(1)} GiB</span>
+      </div>`;
+
+    if (ratio < 1) {
+      verdict.textContent = "KV is still smaller than the weights: it fits on a single GPU, so do not reach for quantization yet.";
+    } else if (ratio < 5) {
+      verdict.textContent = `KV is already ${ratio.toFixed(1)}× the weights: work out concurrency × length first, then decide whether to quantize the KV cache or change the window.`;
+    } else {
+      verdict.textContent = `KV is ${ratio.toFixed(1)}× the weights: GPU memory is now bounded by the cache, not the model; you need sliding windows, paging, or KV quantization.`;
+    }
+  }
+
+  ctx.addEventListener("input", draw);
+  weights.addEventListener("input", draw);
+  draw();
+</script>
+</body>
+</html>

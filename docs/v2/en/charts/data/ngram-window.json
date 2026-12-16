@@ -1,0 +1,59 @@
+{
+  "bigram_next": {
+    "apples": 1,
+    "eating": 2
+  },
+  "corpus": [
+    "we",
+    "like",
+    "eating",
+    "apples",
+    "we",
+    "like",
+    "eating",
+    "bananas",
+    "they",
+    "like",
+    "apples"
+  ],
+  "id": "ngram-window",
+  "smoothing": {
+    "add_one": [
+      0.333333,
+      0.222222,
+      0.111111,
+      0.111111
+    ],
+    "candidates": [
+      "eating",
+      "apples",
+      "bananas",
+      "pears"
+    ],
+    "counts": [
+      2,
+      1,
+      0,
+      0
+    ],
+    "raw": [
+      0.666667,
+      0.333333,
+      0.0,
+      0.0
+    ]
+  },
+  "trigram_next": {
+    "apples": 1,
+    "bananas": 1
+  },
+  "unigram": {
+    "apples": 2,
+    "bananas": 1,
+    "eating": 2,
+    "like": 3,
+    "they": 1,
+    "we": 2
+  },
+  "vocab_size": 6
+}

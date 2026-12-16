@@ -1,0 +1,75 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="100%" role="img" aria-label="Character count and token count have no fixed ratio: a 30-character sentence takes 4 tokens, an emoji takes 3 tokens for 1 character, and the accented word café takes 3 tokens for 4 characters" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Characters ≠ tokens: the same text, different splits</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="580" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="22" fill="#1A1F2E" font-weight="700">Characters ≠ tokens: the same text, different splits</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="14" fill="#5A6172">Real encodings from the project tokenizer: character count and token count have no fixed ratio</text>
+  <line x1="100.0" y1="470.0" x2="900.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="410.0" x2="900.0" y2="410.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="350.0" x2="900.0" y2="350.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="290.0" x2="900.0" y2="290.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="230.0" x2="900.0" y2="230.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="170.0" x2="900.0" y2="170.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="900.0" y2="110.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="233.3" y1="110.0" x2="233.3" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="366.7" y1="110.0" x2="366.7" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="500.0" y1="110.0" x2="500.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="633.3" y1="110.0" x2="633.3" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="766.7" y1="110.0" x2="766.7" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="900.0" y1="110.0" x2="900.0" y2="470.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="470.0" x2="900.0" y2="470.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="470.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="94.0" y1="470.0" x2="100.0" y2="470.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="474.0" text-anchor="end" font-size="14" fill="#5A6172">0</text>
+  <line x1="94.0" y1="410.0" x2="100.0" y2="410.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="414.0" text-anchor="end" font-size="14" fill="#5A6172">5</text>
+  <line x1="94.0" y1="350.0" x2="100.0" y2="350.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="354.0" text-anchor="end" font-size="14" fill="#5A6172">10</text>
+  <line x1="94.0" y1="290.0" x2="100.0" y2="290.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="294.0" text-anchor="end" font-size="14" fill="#5A6172">15</text>
+  <line x1="94.0" y1="230.0" x2="100.0" y2="230.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="234.0" text-anchor="end" font-size="14" fill="#5A6172">20</text>
+  <line x1="94.0" y1="170.0" x2="100.0" y2="170.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="174.0" text-anchor="end" font-size="14" fill="#5A6172">25</text>
+  <line x1="94.0" y1="110.0" x2="100.0" y2="110.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="114.0" text-anchor="end" font-size="14" fill="#5A6172">30</text>
+  <text x="150.0" y="490.0" text-anchor="middle" font-size="14" fill="#5A6172">Common sentence</text>
+  <text x="283.3" y="490.0" text-anchor="middle" font-size="14" fill="#5A6172">Short phrase</text>
+  <text x="416.7" y="490.0" text-anchor="middle" font-size="14" fill="#5A6172">Year</text>
+  <text x="550.0" y="490.0" text-anchor="middle" font-size="14" fill="#5A6172">Decimal</text>
+  <text x="683.3" y="490.0" text-anchor="middle" font-size="14" fill="#5A6172">Emoji</text>
+  <text x="816.7" y="490.0" text-anchor="middle" font-size="14" fill="#5A6172">Accented word</text>
+  <text x="500.0" y="518.0" text-anchor="middle" font-size="14" fill="#5A6172" font-weight="600">Sample text</text>
+  <text transform="rotate(-90 45 290)" x="45" y="290" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">Count</text>
+  <rect x="113.0" y="110.0" width="34.0" height="360.0" rx="0" fill="#94A3B8"/>
+  <text x="130.0" y="102.0" text-anchor="middle" font-size="14" fill="#1A1F2E">30</text>
+  <rect x="153.0" y="422.0" width="34.0" height="48.0" rx="0" fill="#4F46E5"/>
+  <text x="170.0" y="414.0" text-anchor="middle" font-size="14" fill="#1A1F2E">4</text>
+  <rect x="246.3" y="338.0" width="34.0" height="132.0" rx="0" fill="#94A3B8"/>
+  <text x="263.3" y="330.0" text-anchor="middle" font-size="14" fill="#1A1F2E">11</text>
+  <rect x="286.3" y="446.0" width="34.0" height="24.0" rx="0" fill="#4F46E5"/>
+  <text x="303.3" y="438.0" text-anchor="middle" font-size="14" fill="#1A1F2E">2</text>
+  <rect x="379.7" y="422.0" width="34.0" height="48.0" rx="0" fill="#94A3B8"/>
+  <text x="396.7" y="414.0" text-anchor="middle" font-size="14" fill="#1A1F2E">4</text>
+  <rect x="419.7" y="434.0" width="34.0" height="36.0" rx="0" fill="#4F46E5"/>
+  <text x="436.7" y="426.0" text-anchor="middle" font-size="14" fill="#1A1F2E">3</text>
+  <rect x="513.0" y="386.0" width="34.0" height="84.0" rx="0" fill="#94A3B8"/>
+  <text x="530.0" y="378.0" text-anchor="middle" font-size="14" fill="#1A1F2E">7</text>
+  <rect x="553.0" y="410.0" width="34.0" height="60.0" rx="0" fill="#4F46E5"/>
+  <text x="570.0" y="402.0" text-anchor="middle" font-size="14" fill="#1A1F2E">5</text>
+  <rect x="646.3" y="458.0" width="34.0" height="12.0" rx="0" fill="#94A3B8"/>
+  <text x="663.3" y="450.0" text-anchor="middle" font-size="14" fill="#1A1F2E">1</text>
+  <rect x="686.3" y="434.0" width="34.0" height="36.0" rx="0" fill="#4F46E5"/>
+  <text x="703.3" y="426.0" text-anchor="middle" font-size="14" fill="#1A1F2E">3</text>
+  <rect x="779.7" y="422.0" width="34.0" height="48.0" rx="0" fill="#94A3B8"/>
+  <text x="796.7" y="414.0" text-anchor="middle" font-size="14" fill="#1A1F2E">4</text>
+  <rect x="819.7" y="434.0" width="34.0" height="36.0" rx="0" fill="#4F46E5"/>
+  <text x="836.7" y="426.0" text-anchor="middle" font-size="14" fill="#1A1F2E">3</text>
+  <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#94A3B8" stroke-width="2"/>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="14" fill="#1A1F2E">Characters</text>
+  <line x1="280.0" y1="516.0" x2="302.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="310.0" y="520.0" text-anchor="start" font-size="14" fill="#1A1F2E">Tokens</text>
+  <text x="100.0" y="548.0" text-anchor="start" font-size="14" fill="#5A6172">Data: scripts/export_chart_data.py; real encodings from the project tokenizer</text>
+  <text x="100.0" y="570.0" text-anchor="start" font-size="14" fill="#5A6172">(6400-token vocabulary).</text>
+</svg>

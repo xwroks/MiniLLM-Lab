@@ -1,0 +1,2 @@
+window.LLMLabChartData = window.LLMLabChartData || {};
+window.LLMLabChartData["token-budget"] = {"chars": 1000, "id": "token-budget", "measured_tokens_per_char_max": 0.33, "measured_tokens_per_char_min": 0.22, "ratio_max_over_min": 4.0, "rows": [{"docs_fit": 27, "ratio": 0.3, "tokens": 300}, {"docs_fit": 16, "ratio": 0.5, "tokens": 500}, {"docs_fit": 10, "ratio": 0.8, "tokens": 800}, {"docs_fit": 6, "ratio": 1.2, "tokens": 1200}], "window_k": 8, "window_tokens": 8192};

@@ -392,7 +392,8 @@ posix_run_gate() {
         if [[ ${node_major:-0} -lt 22 ]]; then
             echo "[SKIP] Node ${node_major} < 22 - install Node 22+ to run chart runtime tests"
         else
-            node --test "docs/v2/charts/tests/*.test.mjs"
+node --test "docs/v2/charts/tests/*.test.mjs"
+node --test "docs/v2/en/charts/tests/*.test.mjs"
         fi
     else
         echo "[SKIP] node not found - chart runtime unit tests not run"

@@ -2,9 +2,10 @@
 
 检查范围：
 
-- ``docs/v2/content/*.md``：按站点视角解析（``rewrite_for_site``）；
+- ``docs/v2/content/*.md``、``docs/v2/content-en/*.md``：按站点视角解析
+  （``rewrite_for_site``）；
 - 其他 Markdown（``docs/**/*.md``、``README.md``）：按仓库视角解析；
-- ``docs/v2/site/*.html``：生成后的站点页面。
+- ``docs/v2/site/*.html`` 与 ``docs/v2/site/en/*.html``：生成后的中英文站点页面。
 
 用法::
 
@@ -26,6 +27,8 @@ from docs.v2.build import rewrite_for_site  # noqa: E402
 
 SITE = ROOT / "docs" / "v2" / "site"
 CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT_EN = ROOT / "docs" / "v2" / "content-en"
+EN_SITE = SITE / "en"
 SKIP_SCHEMES = {"http", "https", "mailto", "tel", "javascript", "data", "ftp"}
 
 HTML_LINK_RE = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.I)
@@ -87,7 +90,7 @@ def _links_of(text: str) -> list[str]:
 def find_problems() -> tuple[list[str], dict[str, int]]:
     """返回所有问题与统计信息。"""
     problems: list[str] = []
-    stats = {"content": 0, "other": 0, "html": 0}
+    stats = {"content": 0, "content_en": 0, "other": 0, "html": 0}
 
     content_files = sorted(CONTENT.glob("*.md"))
     stats["content"] = len(content_files)
@@ -96,6 +99,18 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         text = rewrite_for_site(text)
         text = FENCE_RE.sub("", text)
         text = INLINE_CODE_RE.sub("", text)
+        problems.extend(check_file(path, SITE, _links_of(text)))
+
+    content_en_files = sorted(CONTENT_EN.glob("*.md")) if CONTENT_EN.is_dir() else []
+    stats["content_en"] = len(content_en_files)
+    for path in content_en_files:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        text = rewrite_for_site(text)
+        text = FENCE_RE.sub("", text)
+        text = INLINE_CODE_RE.sub("", text)
+        # 英文源与中文源同深度；其站点内的 ../site/demos、../../data-guide.md
+        # 以中文站点根为基址可解析到同一个磁盘位置，生成后的英文页面另按
+        # 自身目录逐个检查（见下面的 html_files）。
         problems.extend(check_file(path, SITE, _links_of(text)))
 
     other = sorted(
@@ -113,7 +128,11 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         text = INLINE_CODE_RE.sub("", text)
         problems.extend(check_file(path, path.parent, _links_of(text)))
 
-    html_files = sorted(SITE.glob("*.html")) if SITE.is_dir() else []
+    html_files: list[Path] = []
+    if SITE.is_dir():
+        html_files.extend(sorted(SITE.glob("*.html")))
+    if EN_SITE.is_dir():
+        html_files.extend(sorted(EN_SITE.glob("*.html")))
     stats["html"] = len(html_files)
     for path in html_files:
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -125,6 +144,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
 def main() -> int:
     problems, stats = find_problems()
     print(f"content md: {stats['content']}")
+    print(f"english content md: {stats['content_en']}")
     print(f"other md: {stats['other']}")
     print(f"html: {stats['html']}")
     print(f"problems: {len(problems)}")

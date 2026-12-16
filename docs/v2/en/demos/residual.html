@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Residual Switch · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Residual connections and LayerNorm: how depth affects gradients</h1>
+  <p class="lead">Drag the depth slider and toggle residuals and LayerNorm to watch how the first-layer gradient norm changes. This is a simplified toy model:
+    each layer keeps part of the gradient, and a residual connection provides an identity shortcut.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <label>Layers <input id="depth" type="range" min="10" max="60" step="2" value="40">
+        <strong id="depthValue">40</strong></label>
+      <label><input id="residual" type="checkbox"> Residual connection</label>
+      <label><input id="norm" type="checkbox"> LayerNorm</label>
+    </div>
+    <div class="status">
+      <div><span class="big" id="gradValue">—</span> <span style="color:var(--text-muted)">First-layer gradient norm</span></div>
+      <span class="tag" id="statusTag">—</span>
+    </div>
+    <div id="chart" style="margin-top:10px"></div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--accent)"></span>Current configuration</span>
+      <span><span class="dot" style="background:var(--green)"></span>With residual (reference line, gradient ≈ 1)</span>
+    </div>
+    <p class="explain" id="explain"></p>
+  </div>
+
+  <div class="panel">
+    <h2 style="font-size:16px;margin:0 0 8px">How to read this chart</h2>
+    <p class="explain" style="margin-top:0">
+      The vertical axis is the gradient norm on a logarithmic scale, and the horizontal axis is the number of layers. Without residuals, the gradient is multiplied by a factor less than 1 at every layer,
+      so it decays exponentially toward 0 as depth grows (vanishing gradients). Residuals let <code>y = x + f(x)</code> provide a direct path with a derivative of about 1,
+      so gradients in deep networks can reach the first layer. LayerNorm solves the activation-scale problem; it cannot replace residuals.
+    </p>
+    <p class="explain">Want to verify on a real network? Run <code>uv run python labs/20_residual_layernorm.py</code>,
+      and compare the first-layer gradient and final loss for a plain stack, a residual stack, and residual + LayerNorm.</p>
+  </div>
+</div>
+
+<script>
+  const depthInput = document.getElementById("depth");
+  const residual = document.getElementById("residual");
+  const norm = document.getElementById("norm");
+
+  function gain() {
+    if (residual.checked) return 1.0;      // identity shortcut
+    return norm.checked ? 0.72 : 0.55;     // LN only stabilizes activations; it provides no shortcut
+  }
+
+  function gradAt(depth) {
+    return Math.pow(gain(), depth);
+  }
+
+  function fmt(value) {
+    if (value >= 0.01) return value.toFixed(3);
+    return value.toExponential(2);
+  }
+
+  function yFor(logGrad) {
+    const clamped = Math.max(-12, Math.min(0, logGrad));
+    return 220 - ((clamped + 12) / 12) * 190;
+  }
+
+  function xFor(depth) {
+    return 60 + ((depth - 5) / 55) * 540;
+  }
+
+  function drawChart(currentDepth) {
+    const g = gain();
+    const points = [];
+    for (let d = 5; d <= 60; d++) {
+      const grad = Math.pow(g, d);
+      points.push(`${xFor(d).toFixed(1)},${yFor(Math.log10(Math.max(grad, 1e-15))).toFixed(1)}`);
+    }
+    const grid = [1, -3, -6, -9, -12].map(exp => {
+      const y = yFor(exp);
+      return `<line x1="60" y1="${y}" x2="600" y2="${y}" stroke="var(--border)" stroke-width="0.75"/>
+              <text x="14" y="${y + 4}" font-size="10" fill="var(--text-muted)">1e${exp}</text>`;
+    }).join("");
+    const markerY = yFor(Math.log10(Math.max(gradAt(currentDepth), 1e-15)));
+    const markerX = xFor(currentDepth);
+    document.getElementById("chart").innerHTML = `
+      <svg viewBox="0 0 640 250" style="width:100%;height:auto">
+        <rect x="0" y="0" width="640" height="250" fill="var(--bg)"/>
+        ${grid}
+        <line x1="60" y1="220" x2="600" y2="220" stroke="var(--border)" stroke-width="0.75"/>
+        <line x1="60" y1="30" x2="60" y2="220" stroke="var(--border)" stroke-width="0.75"/>
+        <text x="330" y="244" text-anchor="middle" font-size="11" fill="var(--text-muted)">Layers (deeper to the right)</text>
+        <line x1="60" y1="${yFor(0)}" x2="600" y2="${yFor(0)}" stroke="var(--green)" stroke-width="0.75" stroke-dasharray="6 5"/>
+        <polyline points="${points.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="1.25"/>
+        <circle cx="${markerX}" cy="${markerY}" r="3" fill="var(--accent)"/>
+        <text x="${Math.min(markerX + 12, 540)}" y="${markerY - 10}" font-size="11" fill="var(--accent-hover)">${fmt(gradAt(currentDepth))}</text>
+      </svg>`;
+  }
+
+  function render() {
+    const depth = parseInt(depthInput.value, 10);
+    document.getElementById("depthValue").textContent = depth;
+    const grad = gradAt(depth);
+    document.getElementById("gradValue").textContent = fmt(grad);
+    const tag = document.getElementById("statusTag");
+    if (grad < 1e-6) {
+      tag.textContent = "Vanishing gradient: deep layers cannot learn";
+      tag.className = "tag bad";
+    } else if (grad < 0.05) {
+      tag.textContent = "Weak gradient: needs careful tuning";
+      tag.className = "tag mid";
+    } else {
+      tag.textContent = "Healthy gradient: trainable";
+      tag.className = "tag ok";
+    }
+    const g = gain();
+    document.getElementById("explain").textContent = residual.checked
+      ? "Residual on: every layer has a direct path with derivative 1, so the gradient does not decay exponentially with depth. Real models also combine LayerNorm, initialization, and gradient clipping to stay stable."
+      : norm.checked
+        ? `LayerNorm only: activation scales are more stable, but the gradient still has to pass through ${depth} layers of multiplication, so deep layers still decay.`
+        : `Neither residual nor LayerNorm: each layer multiplies the gradient by 0.55, so after ${depth} layers it is about 0.55^${depth} ≈ ${gradAt(depth).toExponential(1)}, and the first layer barely learns anything.`;
+    drawChart(depth);
+  }
+
+  depthInput.addEventListener("input", render);
+  residual.addEventListener("change", render);
+  norm.addEventListener("change", render);
+  render();
+</script>
+</body>
+</html>

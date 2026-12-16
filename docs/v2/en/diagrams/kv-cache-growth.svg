@@ -1,0 +1,48 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" width="100%" role="img" aria-label="KV cache grows each step: it trades memory for time without changing weights; the cost is linear GPU memory growth" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static figure: arrow direction shows connections; color and labels show state; no looping animation -->
+  <title>KV cache grows every step | trades memory for time, not weights; the cost is linear GPU memory growth</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="480" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" class="title">KV cache grows every step</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Trades memory for time, not weights; the cost is linear GPU memory growth</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <rect x="30" y="110" width="180" height="40" rx="5" fill="#4F46E5" opacity="0.35"/><text x="40" y="136" class="note" style="fill:#ffffff">Step 1: cache length 1</text>
+  <rect x="30" y="164" width="240" height="40" rx="5" fill="#4F46E5" opacity="0.47"/><text x="40" y="190" class="note" style="fill:#ffffff">Step 2: cache length 2</text>
+  <rect x="30" y="218" width="300" height="40" rx="5" fill="#4F46E5" opacity="0.59"/><text x="40" y="244" class="note" style="fill:#ffffff">Step 3: cache length 3</text>
+  <rect x="30" y="272" width="360" height="40" rx="5" fill="#4F46E5" opacity="0.71"/><text x="40" y="298" class="note" style="fill:#ffffff">Step 4: cache length 4</text>
+  <rect x="30" y="326" width="420" height="40" rx="5" fill="#4F46E5" opacity="0.83"/><text x="40" y="352" class="note" style="fill:#ffffff">Step 5: cache length 5</text>
+  <text x="30" y="404" class="label">Each generated token adds one KV slot; the weights do not grow</text>
+  <g class="grow" data-anim="1"><rect x="450" y="326" width="60" height="46" rx="5" fill="#22c55e"/><text x="480" y="355" text-anchor="middle" class="note" style="fill:#ffffff">New</text><text x="524" y="355" class="note" style="fill:#15803D">← 1 slot appended at this step</text></g>
+  <text x="500" y="200" class="note">KV cache saves time: without it, every step recomputes the whole prefix</text>
+  <text x="500" y="224" class="note">The cost is memory: it grows linearly with length, not a constant</text>
+  <text x="500" y="248" class="note">This is why concurrency × length together drive GPU memory</text>
+  <rect x="30" y="420" width="940" height="44" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn"/>
+  <text x="500.0" y="438.0" text-anchor="middle" class="box-title">Prefix reuse = the whole value of KV caching</text>
+  <text x="500.0" y="458.0" text-anchor="middle" class="note">It is the most typical example of trading memory for time</text>
+</svg>

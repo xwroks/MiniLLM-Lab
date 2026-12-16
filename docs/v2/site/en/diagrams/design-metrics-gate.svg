@@ -1,0 +1,62 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 430" width="100%" role="img" aria-label="Three metrics and one gate | loss / perplexity / preference accuracy each has its own trap" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static diagram: arrows show connection direction, colors and labels show state; no looping animation -->
+  <title>Three metrics and one gate | loss / perplexity / preference accuracy each has its own trap</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      [data-anim]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="430" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" class="title">Three metrics and one gate</text>
+  <text x="500" y="60" text-anchor="middle" class="label">loss / perplexity / preference accuracy — each has its own trap</text>
+  <rect x="30" y="92" width="300" height="108" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25"/>
+  <text x="180.0" y="140.0" text-anchor="middle" class="box-title">loss</text>
+  <text x="180.0" y="160.0" text-anchor="middle" class="note">weighted by valid tokens; not batch-averaged</text>
+
+  <rect x="350" y="92" width="300" height="108" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25"/>
+  <text x="500.0" y="140.0" text-anchor="middle" class="box-title">perplexity</text>
+  <text x="500.0" y="160.0" text-anchor="middle" class="note">exp(loss), cap 20; non-finite loss fails</text>
+
+  <rect x="670" y="92" width="300" height="108" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25"/>
+  <text x="820.0" y="140.0" text-anchor="middle" class="box-title">Preference accuracy</text>
+  <text x="820.0" y="160.0" text-anchor="middle" class="note">chosen must be strictly &gt; rejected to count</text>
+  <text x="820.0" y="182.0" text-anchor="middle" class="note">ties do not count</text>
+
+  <text x="30" y="232" class="label">Same log, three metrics: definitions and traps</text>
+  <rect x="30" y="246" width="620" height="14" rx="7" fill="#E2DED7"/>
+  <rect class="bar" data-anim="1" x="30" y="246" width="380" height="14" rx="7" fill="#4F46E5"/>
+  <text x="424" y="257" class="note">loss 1.18 (token-weighted)</text>
+  <rect x="30" y="270" width="620" height="14" rx="7" fill="#E2DED7"/>
+  <rect class="bar" data-anim="1" style="animation-delay:.2s" x="30" y="270" width="200" height="14" rx="7" fill="#f59e0b"/>
+  <text x="244" y="281" class="note">perplexity = e^1.18 ≈ 3.25 (cap 20)</text>
+  <rect x="30" y="294" width="620" height="14" rx="7" fill="#E2DED7"/>
+  <rect class="bar" data-anim="1" style="animation-delay:.4s" x="30" y="294" width="470" height="14" rx="7" fill="#22c55e"/>
+  <text x="514" y="305" class="note">preference accuracy 0.76</text>
+  <g class="cross" data-anim="1"><path d="M 686 250 L 716 280 M 716 250 L 686 280" stroke="#ef4444" stroke-width="2.5"/></g>
+  <g class="flag" data-anim="1"><rect x="726" y="244" width="244" height="44" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25"/><text x="848" y="262" text-anchor="middle" class="note" style="fill:#B91C1C">loss is NaN / inf → immediate failure</text><text x="848" y="279" text-anchor="middle" class="note">do not treat it as “large but valid”</text></g>
+  <text x="30" y="342" class="note">In the report, state the denominator, truncation flag (perplexity_truncated), and strict preference; numbers alone cannot reveal them.</text>
+  <rect x="30" y="360" width="940" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="500.0" y="380.0" text-anchor="middle" class="box-title">schema_version = 1</text>
+  <text x="500.0" y="400.0" text-anchor="middle" class="note">new fields are allowed; changing semantics is not; consumers must tolerate unknown keys</text>
+</svg>

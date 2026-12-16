@@ -1,18 +1,24 @@
 import type { Task } from "@/api/types";
 import { useTaskEvents, useTasks } from "@/features/tasks/api";
+import { useI18n, type MessageKey } from "@/i18n";
 import type { TrainingPoint } from "./TrainingCharts";
 import { TrainingCharts } from "./TrainingCharts";
 import { TrainingForm } from "./TrainingForm";
 
-const STATUS: Partial<Record<Task["state"], string>> = {
-  pausing: "正在安全暂停，等待更新边界并保存 checkpoint",
-  paused: "已安全暂停，可从当前 checkpoint 恢复",
-  resuming: "正在校验 checkpoint 并恢复训练",
-  running: "训练运行中",
+const STATUS_KEYS: Partial<Record<Task["state"], MessageKey>> = {
+  pausing: "training.status.pausing",
+  paused: "training.status.paused",
+  resuming: "training.status.resuming",
+  running: "training.status.running",
 };
-export function TrainingStatus({ task }: { task: Task }) { return <span className={`status status-${task.state}`}>{STATUS[task.state] ?? task.state}</span>; }
+export function TrainingStatus({ task }: { task: Task }) {
+  const { t } = useI18n();
+  const key = STATUS_KEYS[task.state];
+  return <span className={`status status-${task.state}`}>{key ? t(key) : task.state}</span>;
+}
 
 export function TrainingPage() {
+  const { t } = useI18n();
   const query = useTasks();
   const tasks = query.data?.items.filter((task) => task.type.startsWith("train.")) ?? [];
   // 优先展示正在跑的训练，否则展示最近创建的一条。
@@ -27,13 +33,13 @@ export function TrainingPage() {
     }));
   return (
     <section>
-      <h1 className="page-title">训练实验</h1>
-      <p className="subtitle">Pretrain、SFT、DPO 的创建、暂停、恢复与指标。</p>
+      <h1 className="page-title">{t("training.title")}</h1>
+      <p className="subtitle">{t("training.subtitle")}</p>
       <TrainingForm />
       <div className="card table-scroll">
-        <h2>训练任务</h2>
+        <h2>{t("training.tasksTitle")}</h2>
         <table>
-          <thead><tr><th>名称</th><th>阶段</th><th>状态</th></tr></thead>
+          <thead><tr><th>{t("common.name")}</th><th>{t("common.stage")}</th><th>{t("common.state")}</th></tr></thead>
           <tbody>
             {tasks.map((task) => (
               <tr key={task.id}>

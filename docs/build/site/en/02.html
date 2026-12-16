@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Architecture and layering · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../02.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li class="active"><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-02"><div class="kicker">Step 02 · 40 min</div><h1>Architecture and layering</h1><p class="subtitle">Set the dependency direction before the directories</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Draw a three-layer structure for a training platform (core capabilities / application logic / entry points) and explain that dependencies flow one way</li><li>Explain why a thin entry layer and a stable core layer significantly lower the cost of change</li><li>Guard the layering with a test instead of a verbal agreement in code review</li></ul></div><article><h2>What this step solves</h2>
+<p>With requirements settled, the next question is <strong>structure</strong>. Beginners most often make the mistake of grouping directories by file type (<code>models/</code>, <code>utils/</code>, <code>config/</code>), so every feature cuts across five directories; or grouping by order of development, until the dependency graph becomes a web.</p>
+<p>The right first step is to fix the <strong>dependency direction</strong>: who may import whom, and not the reverse.</p>
+<h2>Design: three layers, one-way dependencies</h2>
+<pre><code class="language-text">Entry (scripts / CLI)          parses arguments and calls lower layers; no business logic
+        ↓
+Application (data / training / inference / console)   business logic
+        ↓
+Core (config / hardware / output / hashing)   depended on by every layer, depends on none
+</code></pre>
+<p>There is only one rule: <strong>arrows may only point down</strong>. The core layer does not know what &quot;training&quot; is, and the entry layer does not implement &quot;training.&quot;</p>
+<p>Why this rule matters:</p>
+<table>
+<thead>
+<tr>
+<th>Violation</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A lower layer imports an upper layer (e.g., <code>core/config.py</code> references <code>training.trainer</code>)</td>
+<td>Circular dependency: a change on either side can break the other; unit tests cannot run independently</td>
+</tr>
+<tr>
+<td>The entry layer implements business logic (e.g., the training loop lives in the CLI)</td>
+<td>Switching to another entry point (HTTP, a script) requires copying the logic</td>
+</tr>
+<tr>
+<td>Application layers import each other (e.g., <code>data</code> depends on <code>console</code>)</td>
+<td>Using the data pipeline alone requires installing console too</td>
+</tr>
+</tbody>
+</table>
+<p>This repository is laid out this way and guards it with <code>tests/test_package_layers.py</code>: anyone adding a reverse import makes the test fail immediately.</p>
+<h2>Directories are the result, not the starting point</h2>
+<p>Draw dependencies first, then lay out directories. The most natural result is:</p>
+<pre><code class="language-text">core/             config, hardware, output, fingerprints     (core layer)
+llm_lab/data/     data pipeline                              (application)
+llm_lab/training/ training core                              (application)
+llm_lab/inference/ inference                                 (application)
+llm_lab/console/  console                                    (application)
+pipeline/train/   three script entry points                  (entry)
+</code></pre>
+<p>Each directory answers one question: <strong>what is this layer allowed to know?</strong> <code>core/hardware.py</code> does not need to know how checkpoints are stored, or whether the console has a pause button.</p>
+<h2>Where interfaces belong</h2>
+<p>A common argument: where should type definitions live? The answer depends on the dependency direction:</p>
+<ul>
+<li>Types shared by multiple layers (config, state) live in the <strong>core layer</strong>; other layers import them instead of redefining them;</li>
+<li>Types used inside one layer stay in that layer; do not promote them early for the sake of &quot;reuse.&quot;</li>
+</ul>
+<p>&quot;Promoting early&quot; looks like reuse, but it imports future coupling ahead of time. Waiting until a second user actually appears makes the move cheaper.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step02_layers.py
+</code></pre>
+<p>The script demonstrates the layering check on a small virtual directory tree: it scans each file's imports, detects any &quot;lower layer imports higher layer,&quot; and prints the list of violations. In a real project, this check is a single pytest case.</p>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] Draw the three-layer structure and name one real file in each layer;</li>
+<li>[ ] Name a concrete problem caused by one reverse import (circular dependency / unit tests cannot run independently / heavier packaging);</li>
+<li>[ ] Run <code>step02_layers.py</code> and explain how it detects violations.</li>
+</ul>
+<figure class="figure">
+  <img src="diagrams/platform-layers.svg" alt="Platform layers and one-way dependencies: entry, application, and core layers; arrows may only point down">
+  <figcaption>Platform layering: the entry layer only parses arguments, the application layer is split by capability, and the core layer imports no upper layer; a reverse import is stopped by the test.</figcaption>
+</figure>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Grouping directories by file type.</strong> <code>utils/</code> becomes a dumping ground where anything goes.</li>
+<li><strong>A lower layer imports an upper layer.</strong> It starts as &quot;just grabbing a type for convenience&quot; and ends as a circular dependency.</li>
+<li><strong>Business logic in the entry layer.</strong> Training directly inside the CLI forces the HTTP entry point to duplicate it.</li>
+<li><strong>Premature abstraction.</strong> Building an interface for one user, then finding it completely unsuitable when a second user appears.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can name two directories in this project that must never import each other;</li>
+<li>[ ] I can tell whether an import is a violation without running the code;</li>
+<li>[ ] I know the layering check belongs in tests, not in a document.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>What happens if <code>core/config.py</code> directly imports a type from <code>llm_lab/training/trainer.py</code>? Explain in terms of dependency direction.</li>
+<li>Why does moving business logic out of the CLI into the application layer make adding an HTTP entry point cheaper?</li>
+<li>Run <code>uv run python docs/build/examples-en/step02_layers.py</code>, change one entry in <code>VIOLATIONS</code> into a reverse import, and observe the violation path and suggestion the script reports.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>It creates a reverse &quot;core → application&quot; dependency: <code>training</code> already depends on <code>core</code>, and now <code>core</code> depends on <code>training</code>, forming a cycle. The consequences: <code>core</code> cannot be imported on its own (importing it triggers the training module), unit tests are forced to load torch and the whole training stack, and packaging cannot include only the core layer.</li>
+<li>Because the business logic is written once, and the entry only translates external input into application-layer calls. Adding an HTTP entry point requires only a thin adapter (routes plus parameter validation); no training, data, or evaluation logic is duplicated, and two divergent behaviors cannot appear.</li>
+<li>The script reports a violation edge such as <code>core/config.py -&gt; llm_lab/training/trainer.py</code> and suggests &quot;the core layer must not depend on the application layer; move shared types down to core.&quot; That is exactly the value of a reverse import being caught by a machine before review.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="01.html">← Requirements and boundaries</a><a class="next" href="03.html">Minimal runnable →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

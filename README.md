@@ -5,6 +5,12 @@
 
 ---
 
+> **🌐 中英双语随时切换**：教程网站、工程课程网站和训练控制台均支持一键切换 中文 / English。
+> - 教程：中文 `docs/v2/site/index.html`，英文 `docs/v2/site/en/index.html`
+> - 工程课程：中文 `docs/build/site/index.html`，英文 `docs/build/site/en/index.html`
+> - 训练控制台：顶部栏的 `English` / `中文` 按钮
+> - 默认中文；切换后偏好保存在浏览器 `localStorage`（`llm-lab.lang`），刷新与页面跳转保持不变，访问中文页面时会按已保存的英文偏好跳到对应英文页。教程/课程里的代码命令、CLI、lab 与实验输出以及仓库文档仍为中文（不在本次界面切换范围内）。
+
 ## ✨ 特性
 
 - 🎓 **零基础友好**：每一步都有详细注释和解释
@@ -141,7 +147,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V2 49 章（教程版 2.0.26 / 代码版 1.26.130）](docs/v2/site/index.html)。
+> **教程版本**：[V2 49 章（教程版 2.0.27 / 代码版 1.26.131）](docs/v2/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V2；兼容性见 [docs/v2/COMPATIBILITY.md](docs/v2/COMPATIBILITY.md)。
 > 教程版号（`docs/v2/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。

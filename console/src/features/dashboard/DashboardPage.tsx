@@ -4,6 +4,7 @@ import type { TaskSpec } from "@/api/types";
 import { consoleApi } from "@/features/tasks/api";
 import { DoctorResult } from "@/features/doctor/DoctorResult";
 import { OnboardingPanel } from "@/features/onboarding/OnboardingPanel";
+import { noticeFromError, resolveNotice, useI18n, type Notice } from "@/i18n";
 
 interface DashboardApi {
   createTask(spec: TaskSpec, idempotencyKey: string): Promise<unknown>;
@@ -21,10 +22,11 @@ export function DashboardPage({
   api?: DashboardApi;
   firstRun?: boolean;
 }) {
+  const { t } = useI18n();
   const doctorKey = useRef(newKey("doctor"));
   const prepareKey = useRef(newKey("prepare"));
   const [status, setStatus] = useState<"idle" | "running" | "done" | "error">("idle");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Notice | null>(null);
   const launch = async (spec: TaskSpec, key: string) => {
     setStatus("running");
     try {
@@ -32,13 +34,13 @@ export function DashboardPage({
       setStatus("done");
     } catch (reason) {
       setStatus("error");
-      setError(reason instanceof Error ? reason.message : "任务创建失败");
+      setError(noticeFromError(reason, "common.createFailed"));
     }
   };
   return (
     <section>
-      <h1 className="page-title">总览</h1>
-      <p className="subtitle">环境、任务、资源和最近实验的统一入口。</p>
+      <h1 className="page-title">{t("dashboard.title")}</h1>
+      <p className="subtitle">{t("dashboard.subtitle")}</p>
       {firstRun && (
         <OnboardingPanel
           busy={status === "running"}
@@ -47,12 +49,11 @@ export function DashboardPage({
         />
       )}
       <div className="dashboard-grid">
-        <DoctorResult status={status} message={error || "任务创建完成，可在任务中心查看"} />
-        <div className="card"><h3>当前任务</h3><p>通过任务中心查看实时状态。</p></div>
-        <div className="card"><h3>资源状态</h3><p>实时采样见「系统监控」页。</p></div>
-        <div className="card"><h3>告警</h3><p>在「事件与告警」页查看。</p></div>
+        <DoctorResult status={status} message={resolveNotice(t, error, t("dashboard.doctorReady"))} />
+        <div className="card"><h3>{t("dashboard.currentTasks.title")}</h3><p>{t("dashboard.currentTasks.body")}</p></div>
+        <div className="card"><h3>{t("dashboard.resources.title")}</h3><p>{t("dashboard.resources.body")}</p></div>
+        <div className="card"><h3>{t("dashboard.alerts.title")}</h3><p>{t("dashboard.alerts.body")}</p></div>
       </div>
     </section>
   );
 }
-

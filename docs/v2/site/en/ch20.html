@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preference Alignment with DPO · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch20.html">
+<link rel="alternate" hreflang="en" href="ch20.html">
+<link rel="alternate" hreflang="x-default" href="../ch20.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch20">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch20.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a class="active" data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch20.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">25 · Training and Inference</span><h1>Preference Alignment with DPO</h1><p class="chapter-subtitle">From following instructions to speaking like a human</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 30 min</span><span>Prerequisites: <a href="ch19.html">Supervised Fine-Tuning (SFT)</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch19.html">24 · Supervised Fine-Tuning (SFT)</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch19.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can explain that Direct Preference Optimization (DPO) compares the probability gain relative to a reference model, not absolute probability</li><li>Can explain why the reference model (π_ref) must be frozen and what happens if it is not</li><li>Can describe the symptoms of β being too small and too large</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What do preference pairs compare?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Like showing the model two homework assignments and telling it which one is better.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Give one prompt and write a good answer and a bad answer as a pair.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>A preference pair is a chosen and a rejected answer to the same prompt.</p></details><a class="math-translator-card" href="#card-ch20-1">Corresponding card: Card 1 · What do preference pairs compare?</a></section><div class="figure">
+<svg style="max-width:1040px" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DPO preference pair: for the question 1+1=?, a human marks Chosen (concise and correct, 1+1=2.) and Rejected (verbose); DPO increases the Chosen probability and decreases the Rejected probability">
+  <title>DPO preference pair: Chosen and Rejected answers to the same question</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow20" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="40" font-size="14" fill="#5A6172">Two answers to the same prompt, with a human marking which is preferred</text>
+  <rect x="390" y="56" width="260" height="68" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="520" y="87" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">Question: 1 + 1 = ?</text>
+  <text x="520" y="108" text-anchor="middle" font-size="14" fill="#5A6172">same prompt</text>
+  <line x1="520" y1="124" x2="520" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
+  <line x1="330" y1="148" x2="710" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
+  <line x1="330" y1="148" x2="330" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
+  <line x1="710" y1="148" x2="710" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
+  <rect x="180" y="208" width="300" height="132" rx="9" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="330" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Chosen (preferred)</text>
+  <text x="330" y="272" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">1+1=2.</text>
+  <text x="330" y="302" text-anchor="middle" font-size="14" fill="#5A6172">concise, direct, correct</text>
+  <rect x="560" y="208" width="300" height="132" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+  <text x="710" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">Rejected (not preferred)</text>
+  <text x="710" y="266" text-anchor="middle" font-size="14" fill="#1A1F2E">1+1=2. This is a basic math question,</text>
+  <text x="710" y="284" text-anchor="middle" font-size="14" fill="#1A1F2E">in base 10...</text>
+  <text x="710" y="308" text-anchor="middle" font-size="14" fill="#5A6172">verbose and roundabout</text>
+  <rect x="190" y="366" width="660" height="56" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="520" y="400" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">DPO: raise Chosen probability ↑, lower Rejected probability ↓</text>
+</svg>
+          <p class="figure-caption"><strong>Figure 25-1</strong> DPO preference pairs: for the same question, the answer a human prefers (Chosen) and the answer they dislike (Rejected) teach the model human preferences</p>
+        </div>
+<h3>Opening question</h3>
+<p>After SFT, the model can answer questions, but its answers may be verbose, biased, or unsafe. For example, if you ask &quot;What is 1+1?&quot;, it might reply &quot;1+1 equals 2. This is a basic math question; in base 10...&quot;—correct but wordy. How can we make the model's answers better match human preferences: concise, helpful, and safe?</p>
+<h3>Minimal approach: RLHF (reinforcement learning from human feedback)</h3>
+<p>The earliest approach was <strong>RLHF</strong>: first train a &quot;reward model&quot; to score the model's answers (answers humans like get higher scores), then use reinforcement learning (PPO) to make the model maximize the reward. This is the method used by InstructGPT and ChatGPT.</p>
+<h3>Finding the gap: RLHF is too complex</h3>
+<p>RLHF has three stages: SFT → train a reward model → PPO reinforcement learning. Each stage requires heavy engineering tuning; PPO training is unstable, and the reward model is easy to &quot;game&quot; (the model learns to please the reward model rather than genuinely improve). Is there a simpler method?</p>
+<h3>Iteration: DPO (Direct Preference Optimization)</h3>
+<p>Proposed in 2023, <strong>DPO</strong> (Direct Preference Optimization) simplifies preference alignment into a classification problem. Core idea: show the model two answers to the same question, one a human prefers (chosen) and one they dislike (rejected), and make the model more likely to produce the chosen answer and less likely to produce the rejected answer.</p>
+<div class="callout callout-tip">
+<div class="callout-title">DPO intuition</div>
+          <p style="margin:0">No reward model and no reinforcement learning. Fine-tune the model directly on preference pairs: increase the probability of good answers and decrease the probability of bad ones. One loss function does the job, as simple and stable as ordinary supervised fine-tuning.</p>
+        </div>
+<h3>DPO data</h3>
+<p>DPO needs preference-pair data: for the same prompt, two answers with a label for which is better. Sources include:</p>
+<ul>
+<li><strong>Human annotation</strong>: people compare two answers and pick the better one. High quality but expensive.</li>
+<li><strong>AI annotation</strong>: strong models such as GPT-4 compare and choose. Low cost and decent quality.</li>
+<li><strong>Implicit feedback</strong>: behavioral data such as user clicks, copies, and dwell time.</li>
+</ul>
+<p>For the field format, conversion commands, and quality checklist for preference pairs, see <a href="../../../data-guide.md">docs/data-guide.md (a shared operations guide for the pretraining, SFT, and DPO stages)</a>. Before training, confirm that chosen/rejected length distributions and sources are consistent.</p>
+<h3>DPO vs. RLHF</h3>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
+            <thead><tr><th>Dimension</th><th>RLHF</th><th>DPO</th></tr></thead>
+            <tbody>
+              <tr><td>Training stages</td><td>SFT → reward model → PPO (3 stages)</td><td>SFT → DPO (2 stages)</td></tr>
+              <tr><td>Stability</td><td>PPO training is unstable and needs heavy tuning</td><td>As stable as SFT, with few hyperparameters</td></tr>
+              <tr><td>Reward model</td><td>Needs separate training; easy to game</td><td>Not needed; implicitly included in the loss</td></tr>
+              <tr><td>Results</td><td>Mature; the method behind ChatGPT</td><td>Simpler, close to RLHF, and the open-source mainstream</td></tr>
+            </tbody>
+          </table>
+        </div>
+<h3>The alignment algorithm landscape</h3>
+<p>DPO is not the only choice. When you see a new method, ask three questions first: what data does it use, how is the loss constructed, and does it need a reference model or a reward model.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Core idea</th>
+<th>Reference / reward model</th>
+<th>Typical trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RLHF + PPO</td>
+<td>Reward model scores, PPO optimizes online</td>
+<td>Needs a reward model</td>
+<td>Expressive, but a long pipeline and unstable training</td>
+</tr>
+<tr>
+<td>DPO</td>
+<td>Pairwise preferences written directly as a classification loss</td>
+<td>Needs a reference model</td>
+<td>Stable and simple; most common in engineering</td>
+</tr>
+<tr>
+<td>IPO</td>
+<td>Treats the preference gap as a regression target</td>
+<td>Needs a reference model</td>
+<td>More conservative about overconfidence</td>
+</tr>
+<tr>
+<td>KTO</td>
+<td>Uses binary good/bad feedback; pairs not required</td>
+<td>Needs a reference model</td>
+<td>Data is easier to collect</td>
+</tr>
+<tr>
+<td>ORPO</td>
+<td>Adds an odds-ratio preference term to the SFT loss</td>
+<td>No reference model needed</td>
+<td>Single-stage, saves GPU memory</td>
+</tr>
+<tr>
+<td>SimPO</td>
+<td>Length-normalized average log-probability margin</td>
+<td>No reference model needed</td>
+<td>Drops the reference model; length bias needs careful tuning</td>
+</tr>
+</tbody>
+</table>
+<p>These variants mainly change the data form, the loss, and whether a reference model is needed; they do not change the goal of alignment: making the model better in relative terms rather than raising some absolute score. Reward models and PPO still fit scenarios that need online exploration or verifiable rewards. When choosing, look at the data shape and GPU memory budget first, and do not change the data, loss, and hyperparameters all at once.</p>
+<h3>Reference model: an anchor for &quot;getting better&quot;</h3>
+<p>The DPO loss can be written as (simplified, ignoring constants):</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">L = -log σ( β · [ log π(y+) - log π_ref(y+) - (log π(y-) - log π_ref(y-)) ] )
+</code></pre>
+</div><ul>
+<li><code>π</code> is the model being trained, and <code>π_ref</code> is the <strong>frozen SFT model</strong>;</li>
+<li>What is compared is not &quot;the absolute probability of chosen&quot; but &quot;how much it improved relative to the reference model&quot;;</li>
+<li><code>y+</code> is chosen and <code>y-</code> is rejected.</li>
+</ul>
+<p>Here, <code>log π(y)</code> in practice is the <strong>sum of log-probabilities over all valid reply tokens</strong> (in this project, <code>sequence_log_probs</code> masks and then calls <code>.sum(dim=-1)</code>), and by default there is <strong>no averaging by reply length</strong>. So the margin is not &quot;the average per-token probability difference.&quot; When chosen and rejected differ a lot in length, length leaks into the margin, creating a &quot;longer is better&quot; bias. To compare average probabilities, divide explicitly by the number of valid tokens (methods such as SimPO do this), or at least inspect metrics stratified by length.</p>
+<p>Why must there be a <code>π_ref</code>? Without it, the model can lower the loss by scaling up the probabilities of all answers or by degrading its language ability; it only needs chosen to score higher than rejected, not to keep &quot;speaking normally.&quot; The reference model provides an anchor: <strong>you may deviate, but every step pays a price.</strong></p>
+<p>Engineering notes:</p>
+<ul>
+<li><code>π_ref</code> must be frozen: no updates, no optimizer state; forward-only during training;</li>
+<li>If training is split into separate stages, reference log-probabilities can be <strong>precomputed and cached</strong> (this project's &quot;reference score cache&quot;), saving one forward pass per step;</li>
+<li>The cache must match the current tokenizer, chat template, and checkpoint exactly; changing any one of them requires recomputing it;</li>
+<li>It costs one extra forward pass in GPU memory, but is far cheaper than RLHF's reward model + PPO.</li>
+</ul>
+<h3>beta: how tight the constraint is</h3>
+<p><code>β</code> controls how far the model is allowed to deviate from the reference model:</p>
+<ul>
+<li><strong>β too small</strong> (e.g., 0.01): the constraint almost disappears, the model aggressively optimizes the preference data, and it easily overfits and degrades its language ability;</li>
+<li><strong>β too large</strong> (e.g., above 0.7, up to 1.0): updates are suppressed, training is slow, the effect is weak, and it may even underfit;</li>
+<li><strong>Common starting point</strong>: <strong>0.1</strong> (the default in this project's <code>core/default_config.yaml</code> and <code>user_config.yaml</code>), then sweep a small range of 0.05–0.5 together with the learning rate. 0.3 is more conservative and 0.7 enforces a strong constraint; the three settings are positions on the same knob, so do not give conflicting &quot;recommended values&quot; in different chapters.</li>
+</ul>
+<p><code>β</code> is not an isolated hyperparameter: together with the chosen/rejected score gap and data quality, it determines the update magnitude. Do not judge by DPO loss alone; also check:</p>
+<ol>
+<li>whether the chosen–rejected margin is rising;</li>
+<li>whether the KL divergence from the reference model is under control;</li>
+<li>accuracy on a held-out preference set;</li>
+<li>whether general capabilities (question answering, writing) regress.</li>
+</ol>
+<h3>DPO in this project</h3>
+<p>MiniLLM-Lab implements DPO preference alignment: prepare preference-pair data → compute the DPO loss → fine-tune. Run <code>uv run MiniLLM-Lab train dpo</code> to start preference alignment.</p>
+<h3>Three-stage training summary</h3>
+<p>Training a large model has three stages:</p>
+<ol>
+<li><strong>Pretraining</strong>: read massive amounts of text and learn to &quot;continue the conversation,&quot; acquiring general language ability.</li>
+<li><strong>SFT</strong>: see instruction–answer pairs and learn to &quot;follow instructions,&quot; understanding instructions and giving answers.</li>
+<li><strong>DPO/RLHF</strong>: see preference pairs and learn to &quot;speak like a human,&quot; making answers better match human preferences.</li>
+</ol>
+<p>Each stage solves one problem and builds on the previous one, ending with an AI assistant that is helpful, safe, and aligned with human preferences.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it: DPO preference alignment
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run MiniLLM-Lab train dpo</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Train with preference-pair data using DPO so the model's answers better match human preferences, completing the final step of the three-stage training.</p>
+        </div>
+<div class="code-ref">Corresponding code: llm_lab/training/strategies.py (DPOStrategy), llm_lab/training/reference_cache.py, llm_lab/training/runner.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/dpo-flow.svg" alt="DPO training flow" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Compare the policy model with the frozen reference model and construct the margin directly from preference pairs; no reward model is needed</figcaption>
+</figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding experiment)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run MiniLLM-Lab train dpo</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Train DPO on preference pairs; the first run builds the reference score cache.</p>
+        </div>
+<div class="callout callout-tip">
+<div class="callout-title">How the system implements it</div>
+<p style="margin:0">This chapter covers "what to do"; for the engineering implementation, see <a href="ch38.html">Chapter 43: Training Core</a> and <a href="ch39.html">Chapter 44: Checkpoints and Recovery</a>.</p>
+</div>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch20-1">Card 1: What do preference pairs compare?</h3>
+<ul>
+<li><strong>Question</strong>: What do preference pairs compare?</li>
+<li><strong>30-second intuition</strong>: Like showing the model two homework assignments and telling it which one is better.</li>
+<li><strong>Look at the figure</strong>: Figure 25-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Give one prompt and write a good answer and a bad answer as a pair.</li>
+<li><strong>One-sentence definition</strong>: A preference pair is a chosen and a rejected answer to the same prompt.</li>
+<li><strong>Common misconception</strong>: The reference model is not frozen.</li>
+<li><strong>Check question</strong>: Can you write down that DPO compares the probability gain relative to the reference model, not absolute probability?</li>
+</ul>
+<h3 id="card-ch20-2">Card 2: What do the margin and β control?</h3>
+<ul>
+<li><strong>Question</strong>: What do the margin and β control?</li>
+<li><strong>30-second intuition</strong>: The margin widens the gap; β holds the model back from drifting too far.</li>
+<li><strong>Look at the figure</strong>: Figure 25-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: When β increases, does the model become more conservative or more aggressive? Answer in one sentence.</li>
+<li><strong>One-sentence definition</strong>: DPO increases the log-probability gap between chosen and rejected, while β controls how far the model may deviate from the reference model.</li>
+<li><strong>Common misconception</strong>: Using the same model as both <code>π</code> and <code>π_ref</code>.</li>
+<li><strong>Check question</strong>: Can you explain why <code>π_ref</code> must be frozen and what happens if it is not?</li>
+</ul>
+<h3 id="card-ch20-3">Card 3: How do DPO and RLHF differ?</h3>
+<ul>
+<li><strong>Question</strong>: How do DPO and RLHF differ?</li>
+<li><strong>30-second intuition</strong>: RLHF trains a referee and then runs a match; DPO uses the preference pair itself as the referee.</li>
+<li><strong>Look at the figure</strong>: Figure 25-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw the two pipelines, RLHF and DPO, and mark the modules DPO removes.</li>
+<li><strong>One-sentence definition</strong>: DPO does not need a separate reward model; it optimizes the policy directly on preference pairs.</li>
+<li><strong>Common misconception</strong>: The reference score cache does not match the current configuration.</li>
+<li><strong>Check question</strong>: Can you describe the symptoms when <code>β</code> is too small and when it is too large?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Data collection</strong>: Collect raw text from sources such as web pages, books, and code; Solves: deciding what the model can see.</li>
+<li><strong>Cleaning</strong>: Remove garbled text, ads, duplicates, and harmful content; Solves: improving corpus usability.</li>
+<li><strong>Deduplication</strong>: Remove identical or highly similar samples; Solves: preventing the model from memorizing samples.</li>
+<li><strong>Data mixing</strong>: Control the proportions of data from different sources, languages, and domains; Solves: matching the capability mix to the goal.</li>
+<li><strong>Data contamination</strong>: Test questions leak into the training corpus; Solves: preventing inflated evaluation scores.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>RLHF pairs a reward model with PPO; it is mature but has a long pipeline and unstable training. DPO writes preferences directly into the loss, removing the reward model and the reinforcement learning loop, at the cost of a frozen reference model and a suitable <code>β</code>. If the constraint is too loose, the model drifts without bound on the preference data and damages its language ability; if it is too tight, the model barely learns. To judge whether DPO succeeds, do not look at loss alone; also track the chosen margin, KL divergence from the reference model, held-out accuracy, and whether general capabilities regress.</p>
+<figure class="chart-figure" data-chart="dpo-margin" data-fallback="diagrams/dpo-margin.svg">
+  <div class="chart-stage" role="img" aria-label="DPO margin: the log-probability gap between chosen and rejected; the more negative the margin, the larger the loss, and margin=0 just means no preference"></div>
+  <noscript><img src="diagrams/dpo-margin.svg" alt="DPO margin: the log-probability gap between chosen and rejected; the more negative the margin, the larger the loss, and margin=0 just means no preference"></noscript>
+  <figcaption>Figure 25-2 DPO margin: at margin=-2 the loss is 2.127 (hardest, the model ranks rejected higher), at margin=0 it is 0.693 (no preference), and at margin=2 it is 0.127 (easy)—the more negative the margin, the larger the loss.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">beta</th><td>1</td></tr><tr><th scope="row">hardest</th><td>-2</td></tr></tbody></table></details></figure>
+<figure class="chart-figure" data-chart="dpo-beta" data-fallback="diagrams/dpo-beta.svg">
+  <div class="chart-stage" role="img" aria-label="Three DPO β settings: 0.1 is the common starting point, learns fast but needs KL monitoring; 0.3 is more conservative; 0.7 enforces a strong constraint and may underfit"></div>
+  <noscript><img src="diagrams/dpo-beta.svg" alt="Three DPO β settings: 0.1 is the common starting point, learns fast but needs KL monitoring; 0.3 is more conservative; 0.7 enforces a strong constraint and may underfit"></noscript>
+  <figcaption>Figure 25-3 Three β settings for DPO: at the same margin=0.5, the loss is 0.6685 at β=0.1, 0.6210 at β=0.3, and 0.5334 at β=0.7—larger β is more conservative; the common starting point is 0.1, and 0.3/0.7 are only for comparisons that need stronger constraints.</figcaption>
+</figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>The reference model is not frozen</strong>. <code>π_ref</code> updates along with the policy, the anchor disappears, and DPO degrades into unstable self-play.</li>
+<li><strong>Using the same model as both <code>π</code> and <code>π_ref</code></strong>. The ratio is always 1, so the loss has no gradient signal.</li>
+<li><strong>The reference score cache does not match the current configuration</strong>. If you change the tokenizer, template, or checkpoint without recomputing the cache, the training objective silently shifts.</li>
+<li><strong>Looking only at DPO loss</strong>. A falling loss does not mean better answers; also track the chosen margin, KL, and held-out accuracy.</li>
+<li><strong>Using extreme <code>β</code> values</strong>. Too small overfits the preference data and degrades language ability; too large makes learning barely move.</li>
+<li><strong>Ignoring length bias</strong>. If chosen answers are on average 40% longer than rejected ones, the model may learn &quot;longer is better&quot; rather than better content.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can write down that DPO compares the probability gain relative to the reference model, not absolute probability;</li>
+<li>[ ] I can explain why <code>π_ref</code> must be frozen and what happens if it is not;</li>
+<li>[ ] I can describe the symptoms of <code>β</code> being too small and too large;</li>
+<li>[ ] I can list at least three metrics to monitor beyond DPO loss;</li>
+<li>[ ] I can explain that this project sums token log-probabilities over the reply and does not normalize by length by default, and what bias that introduces;</li>
+<li>[ ] I can run <code>uv run MiniLLM-Lab train dpo</code> successfully and explain what the reference score cache does.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch20">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why does DPO need a frozen reference model? What happens when β is too large or too small?</li>
+            <li>What are the main differences between DPO and RLHF?</li>
+          <li>Run <code>uv run MiniLLM-Lab train dpo</code>, change <code>beta</code> in the configuration from the default 0.1 to 0.01 and 1.0, record the chosen and rejected margin and KL, and explain which setting more easily overfits the preference data.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>The reference model provides the initial policy baseline and prevents the model from drifting without bound on the preference data: without it, the model could lower the loss by scaling up all probabilities or damaging its language ability. If β is too small, the constraint is weak and the model easily overfits the preference data and loses language ability; if β is too large, updates are suppressed, training is slow, and the effect is weak.</li>
+              <li>RLHF needs a reward model and a PPO reinforcement learning loop; DPO constructs the loss directly from preference pairs, removing the reward model and RL loop, and is more stable.</li>
+              <li>At β=0.01 the constraint is very weak, the margin rises quickly, but KL from the reference model grows rapidly and language ability easily degrades; at β=1.0 updates are suppressed and the margin rises slowly. Do not judge by margin alone; also check KL, held-out accuracy, and whether general capabilities regress.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch20-1">Card 1 · What do preference pairs compare?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch20-2">Card 2 · What do the margin and β control?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch20-3">Card 3 · How do DPO and RLHF differ?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch20-1">Card 1 · What do preference pairs compare?</a></li><li><a href="#card-ch20-2">Card 2 · What do the margin and β control?</a></li><li><a href="#card-ch20-3">Card 3 · How do DPO and RLHF differ?</a></li></ol><a class="chapter-map-top" href="#ch20">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch19.html">← 24 Supervised Fine-Tuning (SFT)</a>
+<a href="ch21.html">26 Inference and Deployment →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

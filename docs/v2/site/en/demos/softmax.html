@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Softmax and Temperature Demo · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Softmax and temperature</h1>
+  <p class="lead">Fixed logits = [2.0, 1.0, 0.1, -1.0]. Drag the temperature slider to watch how the probability distribution changes.
+    The lower the temperature, the more "certain" the distribution; the higher it is, the "flatter" it becomes.</p>
+  <div class="card">
+    <div class="row">
+      <label class="label" for="temp">Temperature</label>
+      <input id="temp" type="range" min="0.1" max="3" step="0.05" value="1" aria-label="Temperature T (lower is sharper, higher is flatter)">
+      <span class="value" id="tempValue">1.00</span>
+    </div>
+    <div id="bars"></div>
+    <div class="meta">
+      <div>Probability sum: <span id="sum">1.000</span></div>
+      <div>Cross-entropy of the 1st class: <code id="ce">—</code> (when the true answer is the 1st class)</div>
+      <div>As temperature approaches 0, the distribution approaches one-hot; as it rises, it approaches uniform.</div>
+    </div>
+  </div>
+</div>
+<script>
+  const logits = [2.0, 1.0, 0.1, -1.0];
+  const names = ["apple", "banana", "watermelon", "rock"];
+  const bars = document.getElementById("bars");
+  const rows = logits.map((_, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span class="label">${names[i]}</span>
+      <span class="bar"><span class="fill"></span></span>
+      <span class="value">0.0%</span>`;
+    bars.appendChild(row);
+    return { fill: row.querySelector(".fill"), value: row.querySelector(".value") };
+  });
+
+  function softmax(values) {
+    const max = Math.max(...values);
+    const exps = values.map(v => Math.exp(v - max));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    return exps.map(v => v / sum);
+  }
+
+  function update() {
+    const t = parseFloat(document.getElementById("temp").value);
+    const probs = softmax(logits.map(v => v / t));
+    document.getElementById("tempValue").textContent = t.toFixed(2);
+    rows.forEach((row, i) => {
+      row.fill.style.width = `${(probs[i] * 100).toFixed(1)}%`;
+      row.value.textContent = `${(probs[i] * 100).toFixed(1)}%`;
+    });
+    document.getElementById("sum").textContent = probs.reduce((a, b) => a + b, 0).toFixed(3);
+    document.getElementById("ce").textContent = (-Math.log(probs[0])).toFixed(3);
+  }
+
+  document.getElementById("temp").addEventListener("input", update);
+  update();
+</script>
+</body>
+</html>

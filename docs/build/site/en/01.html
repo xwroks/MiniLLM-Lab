@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Requirements and boundaries · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../01.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li class="active"><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-01"><div class="kicker">Step 01 · 35 min</div><h1>Requirements and boundaries</h1><p class="subtitle">Decide what to build, and what not to build</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Write the four types of requirements for a training platform (users, scenarios, non-goals, acceptance criteria)</li><li>Spot scope creep that sounds reasonable but would sink the project, and write it into the non-goals</li><li>Turn requirements into checkable acceptance criteria instead of adjectives</li></ul></div><article><h2>What this step solves</h2>
+<p>Before writing the first line of code, answer one question: <strong>Who is this platform for, and what problem does it solve?</strong></p>
+<p>Without an answer, every later technical choice turns into an argument: should we support multiple machines? Should we build a Web UI? Should we integrate Hugging Face? These questions have no right or wrong answer, only whether they serve the requirements.</p>
+<p>The output of this step is a one-page <strong>requirements card</strong>: users, scenarios, non-goals, and acceptance criteria. It does not need to be long, but every item must be verifiable.</p>
+<h2>Design: four boxes</h2>
+<table>
+<thead>
+<tr>
+<th>Box</th>
+<th>What to write</th>
+<th>Counterexample</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Users</strong></td>
+<td>Who exactly, and what background they have</td>
+<td>&quot;Everyone&quot;</td>
+</tr>
+<tr>
+<td><strong>Scenarios</strong></td>
+<td>On what machine, for how long, and what is produced</td>
+<td>&quot;Train large models&quot;</td>
+</tr>
+<tr>
+<td><strong>Non-goals</strong></td>
+<td>What is explicitly out of scope</td>
+<td>(blank)</td>
+</tr>
+<tr>
+<td><strong>Acceptance</strong></td>
+<td>Executable, decidable criteria</td>
+<td>&quot;Good performance&quot;</td>
+</tr>
+</tbody>
+</table>
+<p>Take the system this course builds as an example:</p>
+<ul>
+<li><strong>Users</strong>: developers and students who know Python, understand a little PyTorch, but have never built a training platform;</li>
+<li><strong>Scenarios</strong>: a single machine, one consumer GPU (or a CPU fallback), finishing one three-stage training run within a few hours;</li>
+<li><strong>Non-goals</strong>: multi-machine distribution, multi-tenancy, cloud-native deployment, automatic hyperparameter search;</li>
+<li><strong>Acceptance</strong>: one command prepares the data, one command trains, training resumes after an interruption, one command starts the service, and failures return a non-zero exit code.</li>
+</ul>
+<p><strong>Non-goals are the most easily overlooked and most valuable box.</strong> Write down &quot;no multi-machine support,&quot; and you will not need interfaces for distributed locks, parameter servers, or cross-node communication later; the saved complexity turns directly into readability.</p>
+<h2>Turn adjectives into criteria</h2>
+<p>&quot;Stable,&quot; &quot;fast,&quot; and &quot;easy to use&quot; are not acceptance criteria, because they cannot be judged true or false. Rewrite them:</p>
+<table>
+<thead>
+<tr>
+<th>Adjective</th>
+<th>Executable criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stable</td>
+<td>Resume after an interruption; loss matches the uninterrupted run step by step (difference &lt; 1e-6)</td>
+</tr>
+<tr>
+<td>Fast</td>
+<td>micro batch ≥ 4 on an 8GB GPU; throughput ≥ a baseline</td>
+</tr>
+<tr>
+<td>Easy to use</td>
+<td>First run needs only two commands; failures give an actionable next step</td>
+</tr>
+<tr>
+<td>Maintainable</td>
+<td>Adding a config option changes only one place, and a test guards it</td>
+</tr>
+</tbody>
+</table>
+<p>A criterion must be <strong>reproducible by someone else</strong>: given the same input, they reach the same conclusion. Otherwise it is just a wish.</p>
+<h2>What the requirements card looks like</h2>
+<p>One page is enough; the key is that every box can be challenged:</p>
+<pre><code class="language-text">Users:     Python basics, a little PyTorch, no training-platform experience
+Scenario:  single machine / one 8GB GPU or CPU / three-stage run in a few hours
+Non-goals: multi-machine, multi-tenant, cloud-native, automatic hyperparameter tuning
+Acceptance:
+  1) One command prepares the data; a missing file gives a non-zero exit code
+  2) After resuming from an interruption, loss matches an uninterrupted run step by step (&lt; 1e-6)
+  3) On OOM, the micro batch is halved while the logical batch stays the same, retrying at most 3 times
+</code></pre>
+<p>After writing it, run a reverse test: imagine any new feature (say, &quot;support multiple GPUs&quot;) and use the requirements card to decide whether it belongs. If you cannot decide, the card is missing something, usually non-goals.</p>
+<h2>Requirements are not written in one pass</h2>
+<p>The requirements card will change, but it must change <strong>explicitly</strong>: ask three questions on every change. Which user does it serve? What does it crowd out? Do the acceptance criteria need to change too?</p>
+<p>The danger is not that &quot;requirements changed&quot; but that &quot;requirements changed quietly&quot;: a branch appears in the code that nobody remembers adding, a switch appears in the config that nobody uses. Both are products of skipping the requirements card, and they turn into maintenance cost.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step01_spec.py
+</code></pre>
+<p>The script encodes the requirements card as data (<code>SPEC</code>) and does three things: checks that none of the four boxes is empty, checks that every acceptance criterion contains a decidable component, and prints it as a table. It is not &quot;writing documentation&quot;; it demonstrates that <strong>requirements can also be checkable objects</strong>.</p>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] State which of this project's four requirement areas is <strong>not</strong> served;</li>
+<li>[ ] Write at least three &quot;adjective → criterion&quot; rewrites;</li>
+<li>[ ] Run <code>step01_spec.py</code> and explain the three things it checks.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Leaving &quot;non-goals&quot; blank.</strong> With no non-goals, anything can be added by default, and scope keeps growing.</li>
+<li><strong>Writing acceptance criteria as adjectives.</strong> &quot;Stable&quot; and &quot;efficient&quot; cannot be judged, so acceptance ends up based on gut feeling.</li>
+<li><strong>Writing users as &quot;everyone.&quot;</strong> The vaguer the audience, the more likely the product becomes a muddle.</li>
+<li><strong>Writing every requirement at once.</strong> The first version only needs to cover the main path; add the rest when you actually need it.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can say in one sentence who this platform is for and what problem it solves;</li>
+<li>[ ] I can list three non-goals and explain what complexity each one saves;</li>
+<li>[ ] Every acceptance criterion I write can be reproduced by someone else with the same steps.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>If &quot;support multi-machine distributed training&quot; is added to the requirements, what new problems does it bring along? List at least three.</li>
+<li>Rewrite &quot;training should be stable&quot; as two executable acceptance criteria.</li>
+<li>Run <code>uv run python docs/build/examples-en/step01_spec.py</code>, clear <code>NON_GOALS</code>, and run it again. Observe where the script refuses to continue and explain why non-goals are required.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>At least: cross-node communication and fault tolerance (what happens when a node dies), data sharding and consistency, converting between global batch size and learning rate, distributed aggregation of checkpoints, and debugging cost (it cannot be reproduced locally). All of these feed back into interface decisions that could otherwise be simple.</li>
+<li>For example: (1) after training is interrupted, resume from the latest checkpoint and the loss sequence matches an uninterrupted run step by step (difference &lt; 1e-6); (2) on OOM, automatically reduce the micro batch while keeping the logical batch unchanged, retry at most 3 times, and exit with a non-zero code if retries are exhausted.</li>
+<li>The script prints the missing required section and exits with a non-zero code (or refuses to produce the requirements card). Non-goals are the scope boundary; without them you cannot decide whether a new feature belongs, and the requirements card degenerates into a wish list.</li>
+</ol>
+</details>
+</article><nav class="pager"><span></span><a class="next" href="02.html">Architecture and layering →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+import{b as e,x as t}from"./index-vE9xw_Tv.js";var n=t();function r({title:t}){let{t:r}=e();return(0,n.jsxs)(`section`,{children:[(0,n.jsx)(`h1`,{className:`page-title`,children:t}),(0,n.jsx)(`p`,{className:`subtitle`,children:r(`placeholder.subtitle`)}),(0,n.jsx)(`div`,{className:`card`,children:r(`placeholder.empty`)})]})}export{r as PlaceholderPage};

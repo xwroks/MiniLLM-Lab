@@ -1,0 +1,49 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="100%" role="img" aria-label="Self-supervised input x[:-1] and label x[1:] token-id table: 76→4937→5194→4450→49" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Self-supervised: shift the same sentence by one position</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="540" fill="#FAF8F5"/>
+  <text x="500" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">Self-supervised: shift the same sentence by one position</text>
+  <text x="500" y="60" text-anchor="middle" font-size="15" fill="#5A6172">Input x[:-1] and labels x[1:]: in each column, the input token predicts the next token</text>
+  <text x="315.0" y="110" text-anchor="middle" font-size="14" fill="#5A6172">Position 0</text>
+  <rect x="250" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="315.0" y="160.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">76</text>
+  <rect x="250" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="315.0" y="230.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15803D">4937</text>
+  <text x="445.0" y="110" text-anchor="middle" font-size="14" fill="#5A6172">Position 1</text>
+  <rect x="380" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="445.0" y="160.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">4937</text>
+  <rect x="380" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="445.0" y="230.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15803D">5194</text>
+  <text x="575.0" y="110" text-anchor="middle" font-size="14" fill="#5A6172">Position 2</text>
+  <rect x="510" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="575.0" y="160.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">5194</text>
+  <rect x="510" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="575.0" y="230.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15803D">4450</text>
+  <text x="705.0" y="110" text-anchor="middle" font-size="14" fill="#5A6172">Position 3</text>
+  <rect x="640" y="120" width="130" height="70" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="705.0" y="160.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">4450</text>
+  <rect x="640" y="190" width="130" height="70" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="705.0" y="230.0" text-anchor="middle" font-size="17" font-weight="700" fill="#15803D">49</text>
+  <text x="234" y="160.0" text-anchor="end" font-size="15" font-weight="700" fill="#1D4ED8">Input x[:-1]</text>
+  <text x="234" y="230.0" text-anchor="end" font-size="15" font-weight="700" fill="#15803D">Labels x[1:]</text>
+  <text x="500" y="300" text-anchor="middle" font-size="14" fill="#5A6172">Labels shift left by one: the label for input 76 is 4937, the label for input 4937 is 5194, ...</text>
+  <text x="80" y="360" font-size="15" font-weight="700" fill="#1A1F2E">The 5 tokens of the original sentence "I love artificial intelligence."</text>
+  <rect x="80" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="155.0" y="404" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">I</text>
+  <text x="155.0" y="424" text-anchor="middle" font-size="14" fill="#5A6172">id 76</text>
+  <rect x="242" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="317.0" y="404" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">␠love</text>
+  <text x="317.0" y="424" text-anchor="middle" font-size="14" fill="#5A6172">id 4937</text>
+  <rect x="404" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="479.0" y="404" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">␠artificial</text>
+  <text x="479.0" y="424" text-anchor="middle" font-size="14" fill="#5A6172">id 5194</text>
+  <rect x="566" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="641.0" y="404" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">␠intelligence</text>
+  <text x="641.0" y="424" text-anchor="middle" font-size="14" fill="#5A6172">id 4450</text>
+  <rect x="728" y="380" width="150" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="803.0" y="404" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">.</text>
+  <text x="803.0" y="424" text-anchor="middle" font-size="14" fill="#5A6172">id 49</text>
+  <text x="80" y="472" font-size="14" fill="#5A6172">The first 4 tokens predict the next 4 tokens; the final token "." has no next token, so only the first 4 positions count.</text>
+  <text x="80" y="496" font-size="14" fill="#5A6172">Data: the label rule in llm_lab/data/prepare.py and real encodings from the project tokenizer.</text>
+  <text x="80" y="520" font-size="14" fill="#5A6172">␠ marks the leading space that belongs to a token.</text>
+</svg>

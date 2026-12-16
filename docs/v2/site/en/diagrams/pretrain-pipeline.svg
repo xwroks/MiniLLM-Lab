@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" shape-rendering="geometricPrecision" viewBox="0 0 1324 340" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Pretraining data pipeline">
+  <title>Pretraining data pipeline</title>
+  <style>
+    .label{font-size: 20px; fill: #5A6172}
+    .small{font-size: 18px; fill: #4B5563}
+    .flow{stroke-dasharray: 6 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce) { .flow, .pulse{animation: none} }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
+  <rect width="1324" height="340" fill="#FAF8F5" />
+  <text x="662" y="32" text-anchor="middle" font-size="27" font-weight="700" fill="#1A1F2E">Pretraining data pipeline</text>
+  <text x="662" y="54" text-anchor="middle" class="label">Raw text → token → fixed-length sequences → memmap → bucketed batches → forward/backward → checkpoint</text>
+
+  <g>
+    <rect x="19.0" y="120" width="116.4" height="70" rx="9" fill="#f1f5f9" stroke="#94a3b8" class="pulse" />
+    <text x="75.0" y="141.1" text-anchor="middle" class="label" font-weight="700">Raw text</text>
+    <text x="75.0" y="178.9" text-anchor="middle" class="small">jsonl</text>
+
+    <rect x="214.4" y="120" width="116.4" height="70" rx="9" fill="#dbeafe" stroke="#3b82f6" class="pulse" style="animation-delay:.3s" />
+    <text x="270.4" y="141.1" text-anchor="middle" class="label" font-weight="700">Tokenizer</text>
+    <text x="270.4" y="178.9" text-anchor="middle" class="small">split → IDs</text>
+
+    <rect x="409.9" y="120" width="116.4" height="70" rx="9" fill="#dcfce7" stroke="#22c55e" class="pulse" style="animation-delay:.6s" />
+    <text x="465.9" y="141.1" text-anchor="middle" class="label" font-weight="700">Fixed seq</text>
+    <text x="465.9" y="178.9" text-anchor="middle" class="small">BOS/EOS</text>
+
+    <rect x="605.3" y="120" width="116.4" height="70" rx="9" fill="#fef3c7" stroke="#f59e0b" class="pulse" style="animation-delay:.9s" />
+    <text x="661.3" y="141.1" text-anchor="middle" class="label" font-weight="700">Memmap</text>
+    <text x="661.3" y="178.9" text-anchor="middle" class="small">.bin file</text>
+
+    <rect x="800.7" y="120" width="116.4" height="70" rx="9" fill="#ede9fe" stroke="#8b5cf6" class="pulse" style="animation-delay:1.2s" />
+    <text x="866.7" y="141.1" text-anchor="middle" class="label" font-weight="700">Bucketing</text>
+    <text x="866.7" y="178.9" text-anchor="middle" class="small">DataLoader</text>
+
+    <rect x="996.2" y="120" width="116.4" height="70" rx="9" fill="#fee2e2" stroke="#ef4444" class="pulse" style="animation-delay:1.5s" />
+    <text x="1052.2" y="141.1" text-anchor="middle" class="label" font-weight="700">Fwd/back</text>
+    <text x="1052.2" y="178.9" text-anchor="middle" class="small">grad update</text>
+
+    <rect x="1191.6" y="120" width="116.4" height="70" rx="9" fill="#fce7f3" stroke="#ec4899" class="pulse" style="animation-delay:1.8s" />
+    <text x="1247.6" y="141.1" text-anchor="middle" class="label" font-weight="700">Stage</text>
+    <text x="1247.6" y="178.9" text-anchor="middle" class="small">final ckpt</text>
+  </g>
+
+  <g stroke="#94a3b8" stroke-width="2" fill="none" class="flow">
+    <line x1="135.3" y1="155" x2="214.4" y2="155" marker-end="url(#a)" />
+    <line x1="330.8" y1="155" x2="409.9" y2="155" marker-end="url(#a)" />
+    <line x1="526.2" y1="155" x2="605.3" y2="155" marker-end="url(#a)" />
+    <line x1="721.7" y1="155" x2="800.7" y2="155" marker-end="url(#a)" />
+    <line x1="917.1" y1="155" x2="996.2" y2="155" marker-end="url(#a)" />
+    <line x1="1112.6" y1="155" x2="1191.6" y2="155" marker-end="url(#a)" />
+  </g>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#94a3b8" /></marker></defs>
+
+  <text x="662" y="250" text-anchor="middle" class="small">Run `MiniLLM-Lab prepare` before training; valid samples, the val split, and byte counts are fixed at this step</text>
+  <text x="662" y="274" text-anchor="middle" class="small">Bucketing keeps sequence lengths in a batch close; trailing padding is trimmed, and the loss semantics stay unchanged</text>
+</svg>

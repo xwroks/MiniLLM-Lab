@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N-gram Language Models · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch11.html">
+<link rel="alternate" hreflang="en" href="ch11.html">
+<link rel="alternate" hreflang="x-default" href="../ch11.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch11">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch11.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a class="active" data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch11.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">13 · Language Model Evolution</span><h1>N-gram Language Models</h1><p class="chapter-subtitle">Can counting alone predict the next word?</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 25 min</span><span>Prerequisites: <a href="ch10.html">A Complete Neural Network</a>, <a href="ch10b.html">Tokens and Tokenization</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch10.html">11 · A Complete Neural Network</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch10.html">prerequisite chapter</a>, or see the <a href="basics.html#basic10">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Write the conditional probability of a bigram and explain that it only looks at the previous word</li><li>Explain why combinations explode and many never occur as n grows</li><li>Explain what add-one smoothing does and what it costs, and why perplexity cannot be compared across vocabularies</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>How do N-grams use counts to predict the next word?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>It is like looking up which words used to follow &quot;today&quot; and guessing whichever appeared most often.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>In a small corpus of eight sentences, count how often &quot;today&quot; is followed by &quot;weather&quot; and compute the conditional probability.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>An N-gram estimates the conditional probability of the next word from the joint counts of the previous n−1 words.</p></details><a class="math-translator-card" href="#card-ch11-1">Corresponding card: Card 1 · How N-grams use counts to predict the next word</a></section><div class="callout callout-tip">
+<div class="callout-title">Stuck?</div>
+          <p style="margin:0">First read <a href="basics.html#basic10">Basics 10: Three Leaps of Language Models</a> to get the overall picture of N-gram → word vectors → RNN, then come back.</p>
+        </div>
+<div class="callout callout-tip">
+<div class="callout-title">Continuing from the previous chapter: tokens</div>
+          <p style="margin:0">Chapter 12 has already built the chain "text → token → id". This chapter treats tokens (or "words," when counting by word) as the unit for N-gram counts; the details of BPE, the vocabulary, special tokens, and the chat template are in Chapter 19. When you read Chapter 19, you can come back here and re-think N-grams with "words" replaced by tokens.</p>
+        </div>
+<figure class="chart-figure" data-chart="ngram-window" data-fallback="diagrams/ngram-window.svg">
+  <div class="chart-stage" role="img" aria-label="The fixed window of an N-gram and the count distribution of words following &quot;like&quot;"></div>
+  <noscript><img src="diagrams/ngram-window.svg" alt="After &quot;like&quot;: eating 2 times, apples 1 time, bananas and pears 0 times; the fixed window only sees the preceding words"></noscript>
+  <figcaption>Figure 13-1 The fixed window of an N-gram: in the same corpus, after "like" 2/3 of cases are "eating" and 1/3 are "apples"; "pears" never appears, so the window gives no information about it.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">vocab_size</th><td>6</td></tr></tbody></table></details></figure>
+<h3>Opening question</h3>
+<p>A language model's task is: given the previous words, predict the next word. The most naive idea is counting. In a large collection of text, count how many times &quot;we eat&quot; is followed by &quot;apples,&quot; and how many times it is followed by &quot;cars,&quot; then pick whichever occurs most often. Can this purely statistical approach work?</p>
+<h3>Minimal approach: Unigram (only the current word)</h3>
+<p>The simplest language model: ignore the preceding text and look only at how often each word appears in the corpus. Predict whichever word appears most often. For example, if &quot;the&quot; is the most frequent word, then predict &quot;the&quot; no matter what comes before it.</p>
+<h3>Finding the gap: it completely ignores context</h3>
+<p>Unigram obviously fails: &quot;we eat&quot; followed by &quot;the&quot; is meaningless. Predicting the next word must take the preceding text into account. What if we look at the previous word?</p>
+<h3>Iteration: Bigram (look at the previous word)</h3>
+<p><strong>Bigram</strong> counts the frequency of &quot;previous word → current word.&quot; For example, if in the corpus &quot;eat&quot; is followed by &quot;apples&quot; 100 times and by &quot;cars&quot; 2 times, then when we see &quot;eat&quot; we predict &quot;apples.&quot;</p>
+<p>Better than Unigram, but still not enough: &quot;we eat apples&quot; and &quot;they eat apples&quot; look the same if you only see &quot;eat,&quot; yet &quot;we&quot; and &quot;they&quot; may influence what follows.</p>
+<h3>Another iteration: Trigram (look at the previous two words)</h3>
+<p><strong>Trigram</strong> looks at the previous two words. The probability that &quot;we eat&quot; is followed by &quot;apples&quot; can differ from the probability that &quot;cats eat&quot; is followed by &quot;apples.&quot; The more you look at, the richer the context, but this only means &quot;more information is available&quot;; it does not automatically mean &quot;more accurate predictions.&quot;</p>
+<p>This is the <strong>N-gram</strong>: look at the previous N-1 words and predict the Nth word. As N grows, the context gets longer, but each conditional event appears fewer times in the corpus, so the variance of the estimate grows. A longer context pays off only when the data covers those long combinations well enough; when data is scarce, a smaller n is actually more stable.</p>
+<h3>The fatal flaw of N-grams: the sparsity disaster</h3>
+<p>N-grams look great, but they have a fatal problem: <strong>data sparsity</strong>. Suppose the vocabulary has 10,000 words; a Trigram has 10,000 × 10,000 × 10,000 = 1 trillion possible combinations. But the training corpus may have only a few billion words, and most combinations never occur, so their probability is either 0 or must be smoothed.</p>
+<p>A combination you have never seen is not one that cannot occur. For example, &quot;purple elephant&quot; may never appear in the training corpus, yet it is a perfectly reasonable phrase. N-grams assign it probability 0, so they can never generate such a phrase.</p>
+<h3>Smoothing: giving unseen combinations some probability</h3>
+<p>To fix sparsity, people invented various smoothing techniques: add-one smoothing (add 1 to every count so no probability is 0), backoff (if a Trigram is unseen, fall back to a Bigram, and then to a Unigram), Kneser-Ney smoothing, and so on. Here is a <strong>worked example</strong>: the counting part of the lab script <code>labs/10_ngram.py</code> does no smoothing; only the validation-perplexity section uses add-one smoothing to demonstrate how to choose n. On the lab corpus, <code>P(eating | like)</code> is originally 2/3 ≈ 67%, and after add-one smoothing it becomes (2+1)/(3+6) = 33.3%: the benefit is that unseen combinations also get nonzero probability, and the cost is that seen combinations are pushed down too. Smoothing is only a &quot;patch&quot;; it does not fundamentally solve sparsity or the fixed-window problem.</p>
+<p>A common way to measure a language model is <strong>perplexity</strong>: <code>PPL = exp(cross-entropy)</code>, which you can read as &quot;how many words the model is on average hesitating between.&quot; Lower PPL is better, but it depends on vocabulary size and tokenization, so comparing across vocabularies is meaningless; compare under the same vocabulary and the same smoothing convention.</p>
+<p><strong>Choose n by validation PPL</strong>: training-set PPL drops as n grows (more conditions, finer fit), but validation-set PPL reflects generalization. The lab script <code>labs/10_ngram.py</code> uses a validation sentence containing the unseen word &quot;pears&quot; with add-one smoothing and prints the validation perplexity of Unigram / Bigram / Trigram; on this lab's corpus they are about 7.35 / 5.01 / 6.03, with Bigram lowest and Trigram getting worse. The reason is not that Trigram's context is useless. The real problem is that the combination &quot;like eating&quot; followed by &quot;pears&quot; never appears in the training set. Smoothing pushes its probability close to uniform; however long the context, if the data does not cover it, the estimate stays poor.</p>
+<h3>The historical place of N-grams</h3>
+<p>N-grams were the representative method of the statistical language-model era: from the second half of the 20th century to the early 2000s, they were widely used in speech recognition, machine translation, and other systems. They are simple, interpretable, and fast to train, but the sparsity disaster and fixed-window limitations eventually gave way to neural language models. Earlier ideas of probabilistic language modeling go back to Shannon and others, but turning n-gram counts into large-scale engineering systems was the contribution of the statistical NLP era.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch11-1">Card 1: How N-grams use counts to predict the next word</h3>
+<ul>
+<li><strong>Question</strong>: How do N-grams use counts to predict the next word?</li>
+<li><strong>30-second intuition</strong>: It is like looking up which words used to follow &quot;today&quot; and guessing whichever appeared most often.</li>
+<li><strong>Look at the figure</strong>: Figure 13-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: In a small corpus of eight sentences, count how often &quot;today&quot; is followed by &quot;weather&quot; and compute the conditional probability.</li>
+<li><strong>One-sentence definition</strong>: An N-gram estimates the conditional probability of the next word from the joint counts of the previous n−1 words.</li>
+<li><strong>Common misconception</strong>: Skipping smoothing.</li>
+<li><strong>Check question</strong>: Can you write the conditional probability of a bigram and state how much preceding context it depends on?</li>
+</ul>
+<h3 id="card-ch11-2">Card 2: Why sparsity is a big problem</h3>
+<ul>
+<li><strong>Question</strong>: Why is sparsity a big problem?</li>
+<li><strong>30-second intuition</strong>: Unseen combinations are like paths never walked: the count is 0, so the model says they are impossible.</li>
+<li><strong>Look at the figure</strong>: Figure 13-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: List five phrases that never appear in the training set but are grammatically correct.</li>
+<li><strong>One-sentence definition</strong>: Corpus coverage is limited; many valid combinations never appear even once in the training set.</li>
+<li><strong>Common misconception</strong>: Evaluating a language model with accuracy.</li>
+<li><strong>Check question</strong>: Can you explain why the number of combinations grows exponentially as n increases?</li>
+</ul>
+<h3 id="card-ch11-3">Card 3: What smoothing is actually patching</h3>
+<ul>
+<li><strong>Question</strong>: What is smoothing actually patching?</li>
+<li><strong>30-second intuition</strong>: Leave a little minimum probability for unseen combinations; do not rule them out completely.</li>
+<li><strong>Look at the figure</strong>: Figure 13-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Apply add-one smoothing to the three counts and recompute the probabilities of the three candidates.</li>
+<li><strong>One-sentence definition</strong>: Smoothing gives part of the probability mass to unseen combinations, avoiding zero probabilities.</li>
+<li><strong>Common misconception</strong>: Using inconsistent tokenization for training and inference.</li>
+<li><strong>Check question</strong>: Can you state what add-one smoothing changes and what it costs?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>N-gram</strong>: A statistical model that predicts the next word from the previous n-1 words. Solves: the minimal prototype of a language model.</li>
+<li><strong>Embedding</strong> (extension): Maps discrete ids to continuous vectors. Solves: makes word meaning computable.</li>
+<li><strong>Feed-forward language model</strong> (extension): A fixed window, word vectors, and a neural network predict the next word. Solves: replaces counts with continuous representations.</li>
+<li><strong>RNN</strong> (extension): A network with a hidden state that is reused across time steps. Solves: handles variable-length sequences.</li>
+<li><strong>LSTM</strong> (extension): A gated RNN that mitigates forgetting over long dependencies. Solves: remembers earlier information.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;can counting alone predict the next word?&quot;, we iterated from Unigram to Bigram to Trigram (N-gram). A longer context offers more information, but the explosion of combinations and data sparsity cause diminishing returns. Choose n by validation-set perplexity. Smoothing is only a patch; a fundamental fix needs a new approach. Next, look at word vectors (Chapter 14), then at feed-forward neural language models (Chapter 15).</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            Run it: count an N-gram language model by hand
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/10_ngram.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Build Unigram, Bigram, and Trigram probability tables on a small corpus, query conditional probabilities, and experience data sparsity firsthand.</p>
+        </div>
+<h3>Code walkthrough: the core of 10_ngram.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
+
+<span class="n">counts</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="c1"># Count: previous 2 words → next word occurrences</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span> <span class="o">-</span> <span class="mi">2</span><span class="p">):</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">corpus</span><span class="p">[</span><span class="n">i</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">])</span>  <span class="c1"># previous 2 words</span>
+    <span class="n">next_word</span> <span class="o">=</span> <span class="n">corpus</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">]</span>  <span class="c1"># next word</span>
+    <span class="n">counts</span><span class="p">[</span><span class="n">context</span><span class="p">][</span><span class="n">next_word</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="c1"># Query: conditional probability = this word's count / total count for this context</span>
+<span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">counts</span><span class="p">[(</span><span class="s2">"like"</span><span class="p">,</span> <span class="s2">"eating"</span><span class="p">)]</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+<span class="n">prob</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[(</span><span class="s2">"like"</span><span class="p">,</span> <span class="s2">"eating"</span><span class="p">)][</span><span class="s2">"apples"</span><span class="p">]</span> <span class="o">/</span> <span class="n">total</span></code></pre>
+</div><p>N-grams rely purely on counting: count how often a given next word follows the previous N words, divide by the total count of that context, and you get the conditional probability. The script only counts and queries; it does not generate text. This is the starting point for understanding language models.</p>
+<div class="code-ref">Corresponding code: labs/10_ngram.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding lab)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/10_ngram.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Build Unigram / Bigram / Trigram probability tables, query conditional probabilities, and see the limits of data sparsity and the fixed window.</p>
+        </div>
+<figure class="chart-figure" data-chart="ngram-smoothing" data-fallback="diagrams/ngram-smoothing.svg">
+  <div class="chart-stage" role="img" aria-label="Candidate-word probabilities before and after add-one smoothing: grouped bar chart of raw probabilities and add-one-smoothed probabilities"></div>
+  <noscript><img src="diagrams/ngram-smoothing.svg" alt="Bar chart of raw and add-one-smoothed candidate-word probabilities"></noscript>
+  <figcaption>Figure 13-2 Add-one smoothing: gives an unseen combination a nonzero probability ("pears" rises from 0 to 0.1111), at the cost of lowering seen combinations ("eating" falls from 0.6667 to 0.3333).</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">vocab_size</th><td>6</td></tr></tbody></table></details></figure>
+<p>Compress the chapter's main line into four steps (Figure 13-3): <strong>count the corpus → conditional probability → smoothing fallback → generate step by step</strong>.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="The chapter's main line in four steps: corpus → probability → smoothing → generation">
+  <title>Chapter roadmap: count the corpus → conditional probability → smoothing fallback → generate step by step</title>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Chapter roadmap: corpus → probability → smoothing → generation</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">Step 1</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Count the corpus</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr12)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">Step 2</text>
+  <text x="337" y="116" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Conditional</text>
+  <text x="337" y="135" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">probability</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr12)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">Step 3</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Smoothing fallback</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr12)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">Step 4</text>
+  <text x="787" y="116" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Generate</text>
+  <text x="787" y="135" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">step by step</text>
+  <defs><marker id="arr12" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">If you can retell these four steps in order, you have the backbone of this chapter; go back to the text for details.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 13-3</strong> Chapter roadmap review: corpus → probability → smoothing → generation. The four steps form a roadmap you can retell; if any step is unclear, go back to the matching section.</p>
+</div>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Skipping smoothing</strong>. An unseen combination gets probability 0; multiply the sentence probability and it is 0 too, so perplexity explodes.</li>
+<li><strong>Evaluating a language model with accuracy</strong>. The next word has thousands of reasonable choices; hit rate says nothing about how good the distribution is.</li>
+<li><strong>Using inconsistent tokenization for training and inference</strong>. If the vocabulary or splits change, the conditional probability table no longer lines up.</li>
+<li><strong>Assuming larger n is always better</strong>. The number of combinations grows exponentially, and sparsity and storage costs overwhelm the model first.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can write the conditional probability of a bigram and state how much preceding context it depends on;</li>
+<li>[ ] I can explain why the number of combinations grows exponentially as n increases;</li>
+<li>[ ] I can state what add-one smoothing changes and what it costs;</li>
+<li>[ ] I can explain the relationship between perplexity and cross-entropy, and the risk of comparing across vocabularies;</li>
+<li>[ ] I can choose n using validation-set perplexity rather than training-set counts;</li>
+<li>[ ] I can run <code>labs/10_ngram.py</code> and explain why Trigram's candidate distribution is sparser than Bigram's.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch11">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>As n grows in an N-gram, why do the number of combinations and sparsity worsen so quickly? Given that, why can't we choose n using only training-set perplexity?</li>
+            <li>Why are N-grams bad at modeling long-range dependencies?</li>
+          <li>Write the count-based formula for the bigram conditional probability <code>P(eating | like)</code> and explain why it only looks at the previous word.</li>
+          <li>Run <code>labs/10_ngram.py</code>, record the Unigram / Bigram / Trigram validation perplexities the script prints, and explain why Bigram is lowest in this lab while Trigram is not lower.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>The number of combinations grows exponentially with vocabulary size; most combinations never appear in the corpus, their conditional probability is 0, and the model cannot handle unseen contexts. Training-set perplexity drops as n grows, but that is just fitting more training counts; generalization must be judged by validation-set perplexity, and when long combinations are not covered by the data, validation PPL gets worse instead.</li>
+              <li>It conditions only on the previous n−1 words; the window is fixed and very short, so earlier information is simply dropped.</li>
+            <li><code>P(eating | like) = count(like, eating) / count(like)</code>; the bigram condition contains only the previous word, and earlier context does not enter the condition, so the window is fixed at 2.</li>
+            <li>The script prints about 7.35 / 5.01 / 6.03: Unigram looks only at word frequency, and Bigram uses the previous word, so PPL drops; for Trigram, the context "like eating" followed by "pears" in the validation sentence never appears in the training corpus, so add-one smoothing pushes its probability close to 1/V and validation PPL rises instead. The conclusion is that n is decided by validation PPL, not by "bigger is always better."</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch11-1">Card 1 · How N-grams use counts to predict the next word</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch11-2">Card 2 · Why sparsity is a big problem</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch11-3">Card 3 · What smoothing is actually patching</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 4 wrong: revisit <a href="#card-ch11-3">Card 3 · What smoothing is actually patching</a>, then reread item 4 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch11-1">Card 1 · How N-grams use counts to predict the next word</a></li><li><a href="#card-ch11-2">Card 2 · Why sparsity is a big problem</a></li><li><a href="#card-ch11-3">Card 3 · What smoothing is actually patching</a></li></ol><a class="chapter-map-top" href="#ch11">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch10b.html">← 12 Tokens and Tokenization</a>
+<a href="ch12.html">14 Word Vectors (Embedding) →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

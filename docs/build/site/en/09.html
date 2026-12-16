@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Control plane · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../09.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li class="active"><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-09"><div class="kicker">Step 09 · 50 min</div><h1>Control plane</h1><p class="subtitle">Task state, admission, and reconciliation</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Define a task state machine, explain which transitions must be rejected, and why an intermediate state is needed</li><li>Use idempotency keys and resource admission to handle duplicate submissions and excess concurrency</li><li>Use reconciliation to handle process crashes, deciding whether to adopt or mark, and balance the books</li></ul></div><article><h2>What this step solves</h2>
+<p>The first eight steps are all single-run logic: training, recovery, evaluation, serving. A real system must also answer:</p>
+<ul>
+<li>Who is running? Which step are they on? Can it be paused?</li>
+<li>If the user double-clicks, do two training processes start?</li>
+<li>After the console restarts, does that &quot;running&quot; task still count?</li>
+</ul>
+<p>These are not model problems; they are <strong>control-plane</strong> problems. The control plane manages &quot;tasks,&quot; not &quot;compute.&quot;</p>
+<h2>Design: five questions that must be answered</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Mechanism</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What state is it in now?</td>
+<td>Explicit state machine</td>
+<td>Illegal transitions raise errors instead of &quot;best effort&quot;</td>
+</tr>
+<tr>
+<td>What can it do?</td>
+<td>Action table (pause/resume/cancel)</td>
+<td>A queued task cannot be paused</td>
+</tr>
+<tr>
+<td>The same task submitted twice</td>
+<td>Idempotency key</td>
+<td>Only one task is created</td>
+</tr>
+<tr>
+<td>How many can run at once?</td>
+<td>Resource admission</td>
+<td>Tasks over the limit stay in the queue</td>
+</tr>
+<tr>
+<td>What if a process crashes?</td>
+<td>Reconciliation</td>
+<td>An expired heartbeat marks it interrupted and frees the slot</td>
+</tr>
+</tbody>
+</table>
+<h3>Why an intermediate state</h3>
+<p><code>pausing</code> is not redundant: between &quot;pause requested&quot; and &quot;actually stopped,&quot; the worker must still save a checkpoint. Jumping from <code>running</code> straight to <code>paused</code> makes &quot;stopping&quot; unobservable, and after a restart you cannot tell whether &quot;it stopped&quot; or &quot;it is still writing to disk.&quot;</p>
+<h3>Reconciliation: mark rather than guess</h3>
+<p>After a console restart, you see a pile of <code>running</code> tasks. Are they really alive? Decide conservatively:</p>
+<ul>
+<li>A fresh heartbeat and a matching pid and process identity → <strong>adopt</strong>;</li>
+<li>Otherwise → mark <code>interrupted</code> and free the slot.</li>
+</ul>
+<p>A wrong guess costs two processes writing the same checkpoint, which is far worse than &quot;accidentally killing a live task.&quot;</p>
+<h3>Idempotency: not just for double clicks</h3>
+<p>Network retries, frontend double-clicks, and resubmits after refresh all make the same request arrive twice. Without an idempotency key, two training processes fight over the same GPU. The idempotency key is the single definition of the &quot;submit&quot; action.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step09_control.py
+</code></pre>
+<p>The example implements a minimal control plane:</p>
+<ol>
+<li>Submit three tasks (limit 2) → two running, one queued;</li>
+<li>Resubmit the first → still the same task;</li>
+<li>Pause a queued task → rejected;</li>
+<li>Pause a running task and resume it → <code>update_step</code> continues;</li>
+<li>Heartbeat expires → reconciliation marks it interrupted and frees the slot;</li>
+<li>Read events from a cursor → nothing lost, nothing duplicated.</li>
+</ol>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] Two submissions with the same idempotency key create only one task;</li>
+<li>[ ] Tasks beyond the concurrency limit stay queued;</li>
+<li>[ ] Illegal transitions (pausing while queued) are rejected;</li>
+<li>[ ] An expired heartbeat is marked interrupted, and a queued task is started;</li>
+<li>[ ] Replaying events from a cursor loses nothing and duplicates nothing.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Assigning the state field directly.</strong> Bypassing the state machine lets a <code>completed</code> task be changed back to <code>running</code>.</li>
+<li><strong>No idempotency key.</strong> Retries create duplicate tasks, and two processes fight over the same GPU.</li>
+<li><strong>Guessing that a task is still alive during reconciliation.</strong> A wrong guess puts two processes on the same checkpoint.</li>
+<li><strong>Pause sends a signal without waiting for acknowledgment.</strong> The worker is killed while still writing and leaves a half-written file.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can draw the state machine and name at least two illegal transitions;</li>
+<li>[ ] I can explain which problem idempotency keys, admission, and reconciliation each solve;</li>
+<li>[ ] I know why reconciliation is conservative (marking before adopting).</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>Why does the state machine separate &quot;user actions&quot; from &quot;internal progress&quot;? What goes wrong if they share one table?</li>
+<li>If reconciliation looks only at the pid and not process identity, what situation can it wrongly adopt?</li>
+<li>Run <code>uv run python docs/build/examples-en/step09_control.py</code>, change <code>MAX_ACTIVE</code> from <code>2</code> to <code>1</code>, observe the state distribution and event count of the three tasks, and explain why two tasks end up in the queue.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>User actions are externally triggerable and need auditing (pause, resume, cancel); internal progress is completed by the scheduler after reconciliation/admission (preparing → running). One shared table would let any caller &quot;simulate internal progress,&quot; writing queued directly to running and bypassing admission and resource leases.</li>
+<li>Pids are reused by the operating system. After an old task crashes, its pid may already belong to an unrelated process; adopting based only on pid liveness makes the console treat someone else's process as its own task and even send it control signals. So also compare the process identity generated at startup (a marker).</li>
+<li>With the limit set to 1, only the first task is running and the other two stay queued; the event stream has two extra <code>task.queued</code> events with no matching <code>task.running</code>. This shows that admission releases tasks one by one based on the current active count, not as a batch.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="08.html">← Serving</a><a class="next" href="10.html">Testing, gates, and release →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

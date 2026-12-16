@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantization Grid Demo · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Quantization: continuous values snap to grid points</h1>
+  <p class="lead">Weights are continuous real numbers; quantization snaps them to a finite set of grid points. Fewer bits mean a sparser grid and larger error;
+    an outlier stretches the scale, squeezing normal values toward the edge of the grid.</p>
+  <div class="card">
+    <div class="row">
+      <label class="label" for="bits">Bit width</label>
+      <select id="bits" aria-label="Quantization bit width">
+        <option value="8">8 bit (256 values; symmetric quantization uses ±127)</option>
+        <option value="4">4 bit (16 values; symmetric quantization uses ±7)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="label" for="outlier">Outlier |w|</label>
+      <input id="outlier" type="range" min="1" max="20" step="1" value="1" aria-label="Maximum absolute value, used to see how an outlier inflates the scale">
+      <span class="value" id="outlierValue">1</span>
+    </div>
+    <div id="grid"></div>
+    <div class="meta">
+      <div>scale (step size) = max(|w|) / positive grid points = <code id="scale">—</code></div>
+      <div>Maximum absolute error = <code id="err">—</code></div>
+      <div>Grid points available to a normal value (|w|≈1): <code id="usable">—</code></div>
+    </div>
+  </div>
+</div>
+<script>
+  const bits = document.getElementById("bits");
+  const outlier = document.getElementById("outlier");
+  const grid = document.getElementById("grid");
+  const scaleOut = document.getElementById("scale");
+  const errOut = document.getElementById("err");
+  const usableOut = document.getElementById("usable");
+  const outlierValue = document.getElementById("outlierValue");
+
+  const weights = [0.2, -0.4, 0.8, -1.0, 0.5, -0.7, 0.3, -0.2, 0.9, -0.6];
+
+  function levels(b) {
+    return b === 8 ? 127 : 7;
+  }
+
+  function quantize(w, scale) {
+    // scale is already the step size; w/scale is the grid index; clamp it to the positive/negative level count for the chosen bit width, then map back
+    const levelCount = levels(bits.value === "8" ? 8 : 4);
+    const qi = Math.max(-levelCount, Math.min(levelCount, Math.round(w / scale)));
+    return qi * scale;
+  }
+
+  function draw() {
+    const b = bits.value === "8" ? 8 : 4;
+    const maxAbs = Number(outlier.value);
+    const scale = maxAbs / levels(b);
+    outlierValue.textContent = String(maxAbs);
+    scaleOut.textContent = scale.toFixed(4);
+
+    const items = weights.map(w => Math.abs(w) <= maxAbs ? w : Math.sign(w) * maxAbs);
+    let worst = 0;
+    let html = "";
+    for (const w of items) {
+      const q = quantize(w, scale);
+      worst = Math.max(worst, Math.abs(w - q));
+      const pct = Math.min(100, Math.abs(w) / maxAbs * 100);
+      html += `<div class="row">
+        <span class="label">${w.toFixed(2)} → ${q.toFixed(3)}</span>
+        <span class="bar"><span class="fill" style="width:${pct}%"></span></span>
+      </div>`;
+    }
+    grid.innerHTML = html;
+    errOut.textContent = worst.toFixed(4);
+    usableOut.textContent = String(Math.max(1, Math.round(levels(b) * (1 / maxAbs))));
+  }
+
+  bits.addEventListener("change", draw);
+  outlier.addEventListener("input", draw);
+  draw();
+</script>
+</body>
+</html>

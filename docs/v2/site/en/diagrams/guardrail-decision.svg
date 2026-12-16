@@ -1,0 +1,51 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 460" width="100%" role="img" aria-label="Three risk types × three defense layers | the execution layer is the real boundary; redaction happens at the output layer" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static figure: arrow direction shows connections; color and labels show state; no looping animation -->
+  <title>Three risk types × three defense layers | the execution layer is the real boundary; redaction happens at the output layer</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      [data-anim]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="460" fill="#FAF8F5" />
+  <g transform="translate(38,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">Three risk types × three defense layers</text>
+  <text x="500" y="60" text-anchor="middle" class="label">The execution layer is the real boundary; redaction happens at the output layer</text>
+  <text x="260" y="104" text-anchor="middle" class="label">Input layer</text>
+  <text x="517.1" y="104" text-anchor="middle" class="label">Execution layer (the real boundary)</text>
+  <text x="774.2" y="104" text-anchor="middle" class="label">Output layer</text>
+  <text x="30" y="146" class="note">Prompt injection</text>
+  <text x="30" y="232" class="note">Privilege</text>
+  <text x="30" y="252" class="note">escalation</text>
+  <text x="30" y="334" class="note">Data leakage</text>
+  <g class="cell" data-anim="1" style="animation-delay:0.00s"><rect x="140.0" y="120" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="260.0" y="146" text-anchor="middle" class="note">Reduces the attack surface</text><text x="260.0" y="166" text-anchor="middle" class="note">No promise to block everything</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:0.18s"><rect x="397.1" y="120" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="517.1" y="146" text-anchor="middle" class="note">Tool allowlist + argument validation</text><text x="517.1" y="166" text-anchor="middle" class="note">Dangerous actions require approval</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:0.36s"><rect x="654.2" y="120" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="774.2" y="146" text-anchor="middle" class="note">Don't trust raw injections as facts</text><text x="774.2" y="166" text-anchor="middle" class="note">Citations must be traceable</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:0.54s"><rect x="140.0" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="260.0" y="240" text-anchor="middle" class="note">Session identity, not model claims</text><text x="260.0" y="260" text-anchor="middle" class="note">Isolate by tenant / session</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:0.72s"><rect x="397.1" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="517.1" y="240" text-anchor="middle" class="note">Sandbox + quotas; secrets stay out</text><text x="517.1" y="260" text-anchor="middle" class="note">Escalation is structurally impossible</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:0.90s"><rect x="654.2" y="214" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="774.2" y="240" text-anchor="middle" class="note">Refuse and log an audit record</text><text x="774.2" y="260" text-anchor="middle" class="note">Never skip silently</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:1.08s"><rect x="140" y="308" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="260" y="334" text-anchor="middle" class="note">Don't put all data into context</text><text x="260" y="354" text-anchor="middle" class="note">Keep PII out of prompts</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:1.26s"><rect x="397.1" y="308" width="240" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" /><text x="517.1" y="334" text-anchor="middle" class="note">Fetch on demand + row-level access</text><text x="517.1" y="354" text-anchor="middle" class="note">Minimum necessary principle</text></g>
+  <g class="cell" data-anim="1" style="animation-delay:1.44s"><rect x="654.2" y="308" width="240" height="70" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.75" /><text x="774.2" y="334" text-anchor="middle" class="note" style="fill:#B91C1C">[PHONE] / citation check / refusal</text><text x="774.2" y="354" text-anchor="middle" class="note" style="fill:#B91C1C">Redact here, not at the entry</text></g>
+  <text x="30" y="412" class="note">Order matters: input, then authorization, then output. Execution-layer isolation and audit are indispensable—rules catch only common patterns.</text>
+  <text x="30" y="440" class="note">Attribute metrics by layer: block rate, false-positive rate, miss rate, and answer which layer caught this one.</text>
+  </g>
+</svg>

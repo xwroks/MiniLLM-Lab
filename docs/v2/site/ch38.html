@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>训练内核 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch38.html">
+<link rel="alternate" hreflang="en" href="en/ch38.html">
+<link rel="alternate" hreflang="x-default" href="ch38.html">
+<script src="lang-switch.js"></script>
 <script>
 (function () {
   // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
@@ -27,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.26 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.27 · 代码版：1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch38.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -112,6 +116,7 @@
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch38.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">43 · MiniLLM-Lab设计与实现</span><h1>训练内核</h1><p class="chapter-subtitle">一次参数更新的七步与三个陷阱</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a>、<a href="ch37.html">数据管线</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch18.html">22 · 预训练 Pretrain</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch18.html">前置章节</a>，或看 <a href="basics.html#basic9">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能默写一次参数更新的七个步骤，并说出每一步漏掉的症状</li><li>能证明梯度累积与整批梯度等价，并解释 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine，并说明首步为 0 的坑</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>一次参数更新有哪七步？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>取数、前向、算损、反向、裁梯度、更新、清零，像七道工序。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>按顺序默写七步，漏一步会怎样？</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>标准训练步含 batch、前向、loss、backward、clip、step、zero_grad。</p></details><a class="math-translator-card" href="#card-ch38-1">对应知识卡：卡 1 · 一次参数更新有哪七步</a></section><h3>开场问题</h3>

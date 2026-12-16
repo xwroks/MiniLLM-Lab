@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
     <title>MiniLLM-Lab 训练控制台</title>
+    <script>
+      // Early locale boot: apply the shared `llm-lab.lang` preference to <html lang>
+      // and the document title before React loads, so an English preference does not
+      // flash Chinese first. Mirrors console/src/i18n/locale.ts.
+      (function () {
+        var lang = "zh";
+        try {
+          var saved = window.localStorage.getItem("llm-lab.lang");
+          if (saved === "en" || saved === "zh") lang = saved;
+        } catch (error) {
+          /* storage unavailable: keep the default Chinese document */
+        }
+        document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+        document.title = lang === "en" ? "MiniLLM-Lab Training Console" : "MiniLLM-Lab 训练控制台";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

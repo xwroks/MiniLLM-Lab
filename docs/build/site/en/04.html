@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Data pipeline · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../04.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li class="active"><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-04"><div class="kicker">Step 04 · 50 min</div><h1>Data pipeline</h1><p class="subtitle">From raw JSONL to reproducible batches</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Normalize messy raw records, deduplicate them, and shuffle by seed, and explain the consequence when each step fails</li><li>Design an on-disk layout of &quot;memmap + index + manifest fingerprint&quot; and compute its file size</li><li>Use length bucketing to answer &quot;how much compute does padding waste?&quot;</li></ul></div><article><h2>What this step solves</h2>
+<p>Once the skeleton runs, the first real component is <strong>data</strong>. It looks like the simplest one (read files, split tokens), but it is actually where the landmines are: inconsistent formats, duplicate samples, non-reproducible shuffles, and nobody knowing when the data was swapped.</p>
+<p>By the end of this step, you should have a reproducible pipeline: <strong>raw files in, trainable batches out, with fingerprints</strong>.</p>
+<h2>Design: a five-stage pipeline</h2>
+<pre><code class="language-text">read → normalize → dedupe → shuffle (seed) → write (memmap + index) → bucket → fingerprint
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>If skipped</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Normalize</td>
+<td>Three schemas mixed together; the training script needs branches</td>
+<td>Every record has the same shape</td>
+</tr>
+<tr>
+<td>Dedupe</td>
+<td>Duplicate samples are learned repeatedly and the distribution changes quietly</td>
+<td>Count after dedupe = number of unique contents</td>
+</tr>
+<tr>
+<td>Seed-based shuffle</td>
+<td>Two prepare runs produce different orders, so &quot;the same experiment&quot; no longer holds</td>
+<td>Same seed gives the same result twice</td>
+</tr>
+<tr>
+<td>memmap write</td>
+<td>Re-tokenize on every training run; slow and memory-hungry</td>
+<td>File size = 4 bytes × token count</td>
+</tr>
+<tr>
+<td>Bucketing</td>
+<td>Padding eats a large share of compute</td>
+<td>Padding ratio drops significantly</td>
+</tr>
+<tr>
+<td>Fingerprint</td>
+<td>Old checkpoints are reused with new data, so curves cannot be attributed</td>
+<td>Changing one byte changes the fingerprint</td>
+</tr>
+</tbody>
+</table>
+<h2>On-disk format: why binary plus an index</h2>
+<p>A common approach is to store all samples in one huge JSON array. The problem is that <strong>reading one record parses the whole file</strong>. Worse is memory: a multi-GB JSON file is read fully into memory.</p>
+<p>Switch to binary plus an index:</p>
+<pre><code class="language-text">tokens.bin     all tokens stored contiguously (int32)
+index.json     list of [offset, length]: where record i&#x27;s tokens start and how long they are
+manifest.json  version, record count, seq_len, tokenizer fingerprint, file list
+</code></pre>
+<p>Reading record i only requires <code>seek</code> to <code>offset</code> and reading <code>length</code> int32 values. Memory use is decoupled from total data size, which is why real training frameworks commonly use this layout.</p>
+<p><strong>One number to remember</strong>: <code>int32</code> takes 4 bytes per token. File size is a direct check: <code>size == 4 × total tokens</code>; if it does not match, the file was written wrong.</p>
+<h2>Bucketing: not a faster algorithm, less waste</h2>
+<p>When variable-length sequences are batched, they are padded to the longest in the batch. With random grouping, one long sample drags a dozen short samples into zero padding:</p>
+<pre><code class="language-text">random sampling:  padding about 40%
+length bucketing: padding about 6%
+</code></pre>
+<p>Bucketing changes neither the model nor the data; it only <strong>puts samples of similar length in the same batch</strong>. For the same compute, there are more valid tokens.</p>
+<h2>Manifest and fingerprints</h2>
+<p>The manifest records &quot;what this data is&quot;: record count, <code>seq_len</code>, file list, and <code>tokenizer</code> fingerprint. Write it into the checkpoint's compatibility info before training starts, and you get:</p>
+<ul>
+<li>Different GPU or precision: resuming is allowed (a runtime difference);</li>
+<li>Different tokenizer or data: loading is refused (a semantic difference).</li>
+</ul>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step04_data.py
+</code></pre>
+<p>The example runs the full five-stage pipeline in a temporary directory and verifies four criteria: dedupe count, same-seed consistency, file size, and the bucketed padding ratio. It cleans up automatically, leaving no data in the repository.</p>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] Inputs in all three schemas are normalized to the same shape;</li>
+<li>[ ] Two shuffles with the same seed have identical first 5 records;</li>
+<li>[ ] <code>tokens.bin</code> size = 4 × token count;</li>
+<li>[ ] The bucketed padding ratio is less than half the random-sampling ratio.</li>
+</ul>
+<figure class="figure">
+  <img src="diagrams/train-dataflow.svg" alt="Training data flow: JSONL → tokenize and pack → memmap + offsets → bucketed batches">
+  <figcaption>Training data flow: three tools each handle one stage, and the training loop reads only the manifest; file size = 4 × total valid tokens.</figcaption>
+</figure>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Shuffling before deduplicating.</strong> Deduplicating first and then shuffling is more stable; the reverse makes which copy is kept depend on the seed.</li>
+<li><strong>Writing shuffle without a seed.</strong> Even the same prepare can yield two different orders.</li>
+<li><strong>Reading the whole JSON file directly.</strong> Memory fills up as data grows, and every read re-parses it.</li>
+<li><strong>Not writing a manifest.</strong> Nobody knows when the tokenizer changes, and loss drifts mysteriously when a checkpoint is reused.</li>
+<li><strong>Treating padding as &quot;no big deal.&quot;</strong> It directly eats compute; random grouping can waste nearly half of it.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can state the failure consequence of each stage in the five-stage pipeline;</li>
+<li>[ ] I can explain what memmap + index saves compared with &quot;one big JSON&quot;;</li>
+<li>[ ] I can verify on-disk correctness from file size.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>Why is &quot;normalize before dedupe&quot; more reliable than &quot;dedupe before normalize&quot;? Give an example of a duplicate that would be missed.</li>
+<li>A dataset has 12,000 sequences averaging 40 tokens each. About how large is it on disk as int32? What risk comes with switching to int16?</li>
+<li>Run <code>uv run python docs/build/examples-en/step04_data.py</code>, change <code>SEQ_BATCH</code> from <code>8</code> to <code>2</code>, record the random and bucketed padding ratios, and explain why the gap between them changes.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>Dedupe depends on &quot;what counts as the same record,&quot; which normalization defines. If you dedupe first, <code>{&quot;text&quot;: &quot;a b&quot;}</code> and <code>{&quot;text&quot;: &quot;a  b&quot;}</code> (two spaces) are treated as two records; normalize whitespace and fields first, then dedupe, and you can recognize them as the same. Normalizing first also makes the &quot;which copy is kept&quot; rule more stable.</li>
+<li>12,000 × 40 × 4 bytes ≈ 1.92 MB. Switching to int16 halves the file, but int16 represents only 65,536 distinct values; a vocabulary larger than that overflows (different tokens map to the same value). You must trade off vocabulary size against precision and add bounds checks.</li>
+<li>With a smaller batch, random grouping more often pairs one long sample with one short sample, so the padding ratio usually rises; bucketing still groups similar lengths, so its ratio changes little. The gap can therefore widen. This shows that the benefit of bucketing depends on both batch size and the length distribution.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="03.html">← Minimal runnable</a><a class="next" href="05.html">Training core →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

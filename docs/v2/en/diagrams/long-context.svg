@@ -1,0 +1,45 @@
+<svg data-center-fix="1" role="img" data-static="true" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" viewBox="0 0 970 320" font-family="'Segoe UI','Microsoft YaHei',sans-serif" aria-label="Going from 4K to 128K means passing three gates at once">
+  <title>Going from 4K to 128K means passing three gates at once</title>
+  <style>
+  
+  
+  @media (prefers-reduced-motion: reduce){.gate{animation:none;opacity:1}}
+</style>
+<rect width="970" height="320" fill="#FAF8F5"/>
+  <g transform="translate(15,0)" data-center-fix="1">
+  <text x="485" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1F2E">Going from 4K to 128K means passing three gates at once</text>
+
+  <rect x="30" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
+  <rect class="gate" x="30" y="58" width="240" height="6" rx="3" fill="#3b82f6"/>
+  <text x="150" y="79" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">① Position extrapolation</text>
+  <text x="50" y="102" font-size="14" fill="#1A1F2E">Beyond 4K, positions were never</text>
+  <text x="50" y="123" font-size="14" fill="#1A1F2E">seen in training; attention drifts</text>
+  <text x="50" y="144" font-size="14" fill="#5A6172">Position interp. / NTK / YaRN</text>
+  <text x="50" y="165" font-size="14" fill="#5A6172">or continued pretraining on new</text>
+  <text x="50" y="186" font-size="14" fill="#5A6172">position samples</text>
+  <text x="50" y="207" font-size="14" fill="#B45309">Config-only: costlier, not longer</text>
+
+  <rect x="350" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
+  <rect class="gate" style="animation-delay:.7s" x="350" y="58" width="240" height="6" rx="3" fill="#f59e0b"/>
+  <text x="470" y="79" text-anchor="middle" font-size="15" font-weight="700" fill="#B45309">② Attention &amp; KV cost</text>
+  <text x="370" y="102" font-size="14" fill="#1A1F2E">Attention pairs ≈ n² / 2</text>
+  <text x="370" y="123" font-size="14" fill="#1A1F2E">KV cache grows linearly with n</text>
+  <text x="370" y="144" font-size="14" fill="#5A6172">At 128K, 32 layers, fp16:</text>
+  <text x="370" y="165" font-size="14" fill="#5A6172">KV ≈ 64 GiB, above the weights</text>
+  <text x="370" y="186" font-size="14" fill="#B45309">Window ×2 does not mean cost ×2</text>
+
+  <rect x="670" y="58" width="240" height="176" rx="10" fill="#FFFFFF" stroke="#E3DED4"/>
+  <rect class="gate" style="animation-delay:1.4s" x="670" y="58" width="240" height="6" rx="3" fill="#10b981"/>
+  <text x="790" y="79" text-anchor="middle" font-size="15" font-weight="700" fill="#047857">③ Effective info density</text>
+  <text x="690" y="102" font-size="14" fill="#1A1F2E">Key passages in the middle are</text>
+  <text x="690" y="123" font-size="14" fill="#1A1F2E">easier to crowd out by the ends</text>
+  <text x="690" y="144" font-size="14" fill="#5A6172">“lost in the middle”</text>
+  <text x="690" y="165" font-size="14" fill="#5A6172">Retrieval, reranking, or chunking</text>
+  <text x="690" y="186" font-size="14" fill="#B45309">Fits in ≠ actually used</text>
+
+  <line x1="30" y1="262" x2="910" y2="262" stroke="#E3DED4" stroke-width="1"/>
+  <text x="485" y="288" text-anchor="middle" font-size="14" fill="#5A6172">Long-context ability = position scheme + cost budget + information organization; all three are required.</text>
+  <text x="485" y="306" text-anchor="middle" font-size="14" fill="#5A6172">Evaluate not just how many tokens fit, but at which position answers start to go wrong.</text>
+
+  </g>
+</svg>

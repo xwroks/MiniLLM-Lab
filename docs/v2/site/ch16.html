@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>分词器与词表 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch16.html">
+<link rel="alternate" hreflang="en" href="en/ch16.html">
+<link rel="alternate" hreflang="x-default" href="ch16.html">
+<script src="lang-switch.js"></script>
 <script>
 (function () {
   // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
@@ -27,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.26 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.27 · 代码版：1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch16.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -112,6 +116,7 @@
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch16.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch16"><div class="chapter-header"><span class="chapter-num">19 · Transformer 与分词</span><h1>分词器与词表</h1><p class="chapter-subtitle">模型眼里的「字」不是字符</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 40 分钟</span><span>前置：<a href="ch10b.html">Token 与分词</a>、<a href="ch12.html">词向量（Embedding）</a>、<a href="ch14.html">注意力机制</a>、<a href="ch15.html">Transformer 架构</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch10b.html">12 · Token 与分词</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch10b.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 BPE 的训练合并与编码应用规则的区别，以及 ByteLevel BPE 如何避免 UNK</li><li>能说出项目 tokenizer 的词表大小、特殊 token id，以及 chat template 如何规定角色边界</li><li>能解释 strawberry 数错 r 的机制，以及 token 序列与字符序列的区别</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>BPE 一次合并到底改了什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>把出现最多的两块相邻积木粘成一块，词表多一个新积木。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>按本章合并表，手动完成前 3 次合并并写出新词表。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>每次统计相邻片段频率，合并最高频对，更新词表与切分。</p></details><a class="math-translator-card" href="#card-ch16-1">对应知识卡：卡 1 · BPE 一次合并到底改了什么</a></section><h3>开场问题</h3>

@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>注意力机制 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch14.html">
+<link rel="alternate" hreflang="en" href="en/ch14.html">
+<link rel="alternate" hreflang="x-default" href="ch14.html">
+<script src="lang-switch.js"></script>
 <script>
 (function () {
   // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
@@ -27,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.26 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.27 · 代码版：1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch14.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -112,6 +116,7 @@
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch14.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>注意力机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 45 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch13.html">16 · RNN 与 LSTM</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch13.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=softmax(QKᵀ/√d_k)V，并说清 Q、K、V 的角色与形状</li><li>能说清为什么要除以 √d_k，以及因果掩码在训练和推理时分别做什么</li><li>能说明多头注意力的 d_head、拼接与 W_O，以及注意力的 O(n²) 代价</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Q、K、V 分别像什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>Q 是我想找什么，K 是每个位置的标签，V 是标签对应的内容。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>用 3 个 token 的 QK 分数表，圈出最大分数对应的位置。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Query 与 Key 打分决定权重，再用权重对 Value 加权求和。</p></details><a class="math-translator-card" href="#card-ch14-1">对应知识卡：卡 1 · Q、K、V 分别像什么</a></section><h3>开场问题</h3>

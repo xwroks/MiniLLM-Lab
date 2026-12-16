@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scaling Laws · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch18b.html">
+<link rel="alternate" hreflang="en" href="ch18b.html">
+<link rel="alternate" hreflang="x-default" href="../ch18b.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch18b">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch18b.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a class="active" data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch18b.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">23 · Training and Inference</span><h1>Scaling Laws</h1><p class="chapter-subtitle">How to budget parameters, data, and compute</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Advanced track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Copy commands">Code L1</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch18.html">Pretraining</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch18.html">22 · Pretraining</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch18.html">prerequisite chapter</a>, or see the <a href="basics.html#basic1">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can explain why parameter count and token count need to grow together instead of just stacking parameters</li><li>Can estimate rough parameter and token budgets from a given compute budget, and explain the assumptions behind the formulas</li><li>Can describe what scaling laws do not guarantee, and how they relate to MoE, LoRA, and quantization</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>Why do power laws put a ceiling on &quot;bigger&quot;?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Like adding sugar to a cup: the first few spoonfuls taste very sweet, but later you can barely taste the difference.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Compute 10 to the power of −0.3 to feel the rate of decline when the exponent is negative.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Loss falls as a power law with parameters, data, and compute, so marginal returns diminish.</p></details><a class="math-translator-card" href="#card-ch18b-1">Corresponding card: Card 1 · Why do power laws put a ceiling on &quot;bigger&quot;?</a></section><h3>Opening question</h3>
+<p>&quot;More parameters means a stronger model&quot; sounds intuitive, but in practice you often see the opposite: a larger model trained on too few tokens performs worse than a smaller model that was trained more thoroughly; or two models with the same parameter count differ widely because one saw only 1 epoch and the other saw 10.</p>
+<p>If compute is limited, should you spend the budget on parameters, tokens, or data quality? This is not a matter of gut feeling: scaling laws try to give testable quantitative relationships.</p>
+<h3>Minimal approach: just make the model bigger</h3>
+<p>The simplest approach is &quot;double the parameters, and the capability doubles.&quot; It ignores two constraints:</p>
+<ul>
+<li><strong>Training tokens</strong>: As parameters grow, if the data is not enough, the model becomes &quot;undertrained&quot; and much of its capacity is never fed;</li>
+<li><strong>Training compute</strong>: The cost of each forward and backward step rises with parameter count, so under a fixed compute budget the number of steps you can take falls.</li>
+</ul>
+<p>So a &quot;large model&quot; is not free. With fixed compute, parameters, tokens, and steps compete for the same budget; you have to choose all three together.</p>
+<h3>Empirical law: loss falls with scale</h3>
+<p>Kaplan et al. found that, over a sufficiently large range, cross-entropy loss falls approximately as a power law with parameter count, data volume, and compute; Chinchilla further showed that under a fixed training compute budget, parameter count and token count should grow together in proportion, with a common starting point of about <strong>20 tokens per parameter</strong>.</p>
+<p>A common approximation is:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">Training compute C ≈ 6 × N × D
+N = parameter count, D = number of training tokens
+</code></pre>
+</div><p>The factor 6 comes from roughly combining the forward and backward passes; different implementations, parallelism strategies, and precisions change it. Substituting <code>D ≈ 20N</code> gives <code>C ≈ 120N²</code>, so:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">N ≈ sqrt(C / 120)
+D ≈ 20N
+</code></pre>
+</div><p>This gives an <strong>order of magnitude</strong>, not an exact answer. The right ratio has to be found through small-scale ablations on your own data, architecture, and hardware.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Parameter and token trade-off at fixed compute: as parameter count rises, token count must fall; 20 tokens per parameter is the compute-optimal starting point">
+  <title>Fixed compute C ≈ 6ND: parameters and tokens cannot both grow without limit</title>
+  <line x1="90" y1="260" x2="840" y2="260" stroke="#94A3B8" stroke-width="2"/>
+  <line x1="90" y1="260" x2="90" y2="40" stroke="#94A3B8" stroke-width="2"/>
+  <text x="840" y="286" text-anchor="end" font-size="14" fill="#5A6172">Parameters N →</text>
+<text x="92" y="40" text-anchor="end" font-size="14" fill="#5A6172">Tokens D →</text>
+  <path d="M130,70 C220,150 300,205 420,230 C540,252 680,256 820,258" fill="none" stroke="#3B82F6" stroke-width="3"/>
+  <text x="300" y="130" font-size="14" fill="#1D4ED8">Same C ≈ 6ND equal-compute line</text>
+  <text x="300" y="152" font-size="13" fill="#5A6172">More parameters means fewer tokens</text>
+  <line x1="120" y1="250" x2="620" y2="80" stroke="#EA580C" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="560" y="74" font-size="14" fill="#C2410C">D ≈ 20N (compute-optimal start)</text>
+  <circle cx="470" cy="160" r="7" fill="#16A34A" stroke="#FFFFFF" stroke-width="2"/>
+  <text x="486" y="156" font-size="14" fill="#15803D">Near the recommended ratio</text>
+  <text x="486" y="176" font-size="13" fill="#5A6172">Not the only answer; ablate on your own data</text>
+  <text x="465" y="296" text-anchor="middle" font-size="13" fill="#B91C1C">Parameters without tokens cause undertraining; tokens with too few parameters leave too little capacity.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 23-1</strong> Parameter–token trade-off at fixed compute: C ≈ 6ND is an equal-compute curve, so as the parameter count rises the token count must fall; D ≈ 20N is the compute-optimal starting point, not the inference-cost optimum.</p>
+</div>
+<h3>Doing the arithmetic</h3>
+<p>Suppose you have a training budget of <code>1e20</code> FLOPs. Using the rough calculation above:</p>
+<ul>
+<li>Parameters: about <code>sqrt(1e20 / 120) ≈ 9.1×10^8</code>, or roughly 910 million parameters;</li>
+<li>Tokens: about <code>20 × 9.1×10^8 ≈ 1.8×10^10</code>, or roughly 18 billion tokens.</li>
+</ul>
+<p>If you raise the budget to <code>1e22</code>, the parameter count is about 9.1 billion and the token count about 182 billion. Note: <strong>when compute grows 100×, the parameter count grows only 10×, and the token count also grows 10×</strong>; neither item can absorb the whole increase on its own.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Parameter and token counts at three training-compute tiers: 1e18 ≈ 91M parameters and 1.8B tokens; 1e20 ≈ 910M parameters and 18B tokens; 1e22 ≈ 9.1B parameters and 182B tokens; ×100 compute means ×10 parameters and ×10 tokens">
+  <title>Compute ×100, parameters and tokens each ×10</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Three budgets: compute ×100 → parameters ×10, tokens ×10</text>
+  <g font-size="14">
+    <rect x="30" y="55" width="260" height="55" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
+    <text x="160" y="78" text-anchor="middle" font-weight="700" fill="#1D4ED8">C = 1e18</text>
+    <text x="160" y="98" text-anchor="middle" font-size="13" fill="#5A6172">N ≈ 91M, D ≈ 1.8B</text>
+    <rect x="320" y="55" width="260" height="55" rx="8" fill="#ECFEFF" stroke="#0891B2"/>
+    <text x="450" y="78" text-anchor="middle" font-weight="700" fill="#0E7490">C = 1e20</text>
+    <text x="450" y="98" text-anchor="middle" font-size="13" fill="#5A6172">N ≈ 910M, D ≈ 18B</text>
+    <rect x="610" y="55" width="260" height="55" rx="8" fill="#F0FDF4" stroke="#16A34A"/>
+    <text x="740" y="78" text-anchor="middle" font-weight="700" fill="#15803D">C = 1e22</text>
+    <text x="740" y="98" text-anchor="middle" font-size="13" fill="#5A6172">N ≈ 9.1B, D ≈ 182B</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow22b)">
+    <defs><marker id="arrow22b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="290" y1="82" x2="316" y2="82"/>
+    <line x1="580" y1="82" x2="606" y2="82"/>
+  </g>
+  <text x="450" y="140" text-anchor="middle" font-size="14" fill="#B91C1C">Compute ×100 → N and D each ×10; the square-root relation makes one-sided scaling lose balance fast.</text>
+  <g font-size="13" fill="#5A6172">
+    <text x="450" y="174" text-anchor="middle">N ≈ sqrt(C / 120), D ≈ 20N; the factor 6 is a rough merge of forward and backward.</text>
+    <text x="450" y="198" text-anchor="middle">Order-of-magnitude estimate; excludes MoE, inference cost, and data-quality differences.</text>
+  </g>
+  <text x="450" y="232" text-anchor="middle" font-size="13" fill="#15803D">Tune the ratio with small-scale ablations on your own data, architecture, and hardware; do not blindly copy 20 tokens/param.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 23-2</strong> Orders of magnitude for three compute budgets: from C = 1e18 to C = 1e22, compute grows 10,000× and N and D each grow 100×; between adjacent tiers that differ by 100× in compute, N and D each grow 10×.</p>
+</div>
+<p>Also, <code>20 token/param</code> is the compute-optimal starting point for training, not the inference optimum. Later models often deliberately &quot;overtrain&quot; (tens to hundreds of tokens per parameter) to trade a smaller model for lower inference cost; in that case you compare total cost of ownership rather than training loss alone.</p>
+<p>Run <code>uv run python experiments/04_scaling_laws.py</code> to see the estimates for the three budget tiers; the script states the formula's assumptions and caveats in its docstring and output.</p>
+<figure class="chart-figure" data-chart="scaling-budget" data-fallback="diagrams/scaling-budget.svg">
+  <div class="chart-stage" role="img" aria-label="Animated bar chart: training compute 1e18, 1e20, and 1e22 correspond to parameter and token budgets of 1, 10, and 100 times, with tokens per parameter held at 20"></div>
+  <noscript><img src="diagrams/scaling-budget.svg" alt="Animated bar chart: training compute 1e18, 1e20, and 1e22 correspond to parameter and token budgets of 1, 10, and 100 times, with tokens per parameter held at 20"></noscript>
+  <figcaption>Figure 23-3 Three compute-budget tiers: when adjacent tiers differ by 100× in compute, parameters and tokens each grow 10×; from 1e18 to 1e22, total compute grows 10,000×, parameters and tokens each grow 100×, and tokens/param stays at 20. Based on the order-of-magnitude estimate C ≈ 6ND, D ≈ 20N; excludes MoE and inference cost. Tune the actual ratio on your own data and architecture.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">tokens_per_param</th><td>20</td></tr></tbody></table></details></figure>
+<h3>What scaling laws do not guarantee</h3>
+<p>Scaling laws describe only &quot;roughly how loss changes with scale under comparable data and architecture.&quot; They do not guarantee:</p>
+<ul>
+<li>that scaling up will still learn the right behavior when data quality is poor;</li>
+<li>that alignment, safety, citation, and tool use automatically improve with more parameters;</li>
+<li>that long context, multimodality, and reasoning emerge naturally;</li>
+<li>that leaderboard scores represent your real task.</li>
+</ul>
+<p>So they are suitable for <strong>budget allocation and baseline judgments</strong>, not for marketing claims that &quot;bigger is always better.&quot;</p>
+<h3>How scaling laws relate to MoE, LoRA, and quantization</h3>
+<ul>
+<li><strong>MoE</strong>: Total parameters can be very large, but each token activates only a subset; scaling laws describe the activated parameters and tokens on the compute path, not the total parameter count.</li>
+<li><strong>LoRA</strong>: Freeze the base model and train only low-rank increments; it changes the trainable parameters and optimizer state, not the base model's forward compute.</li>
+<li><strong>Quantization</strong>: Mainly reduces inference GPU memory and bandwidth; it does not automatically reduce training FLOPs, nor does it change the token budget.</li>
+</ul>
+<p>In one sentence: scaling laws answer &quot;how much compute training takes&quot;; MoE/LoRA/quantization answer &quot;how to spend the same compute or GPU memory more wisely.&quot; They are complementary, not substitutes.</p>
+<h3>What this means for this project</h3>
+<p>MiniLLM-Lab targets single-GPU and small models; it cannot reproduce 7B-level pretraining. But scaling laws are still useful:</p>
+<ul>
+<li>Use <code>doctor</code> and a GPU memory budget to decide model width, layer count, and batch size;</li>
+<li>Use total token count and epoch count to judge &quot;undertrained&quot; versus &quot;overfitting&quot;;</li>
+<li>Compare configurations with a fixed tokenizer and fixed validation set, so you do not mistake tokenization differences for model differences;</li>
+<li>Record each run's parameter count, token count, compute, and data fingerprint in the experiment log.</li>
+</ul>
+<p>Validating &quot;whether the ratio is reasonable&quot; at small scale is more reliable than blindly scaling up.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch18b-1">Card 1: Why do power laws put a ceiling on &quot;bigger&quot;?</h3>
+<ul>
+<li><strong>Question</strong>: Why do power laws put a ceiling on &quot;bigger&quot;?</li>
+<li><strong>30-second intuition</strong>: Like adding sugar to a cup: the first few spoonfuls taste very sweet, but later you can barely taste the difference.</li>
+<li><strong>Look at the figure</strong>: Figure 23-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Compute 10 to the power of −0.3 to feel the rate of decline when the exponent is negative.</li>
+<li><strong>One-sentence definition</strong>: Loss falls as a power law with parameters, data, and compute, so marginal returns diminish.</li>
+<li><strong>Common misconception</strong>: Stacking parameters without watching the token count.</li>
+<li><strong>Check question</strong>: Can you write <code>C ≈ 6ND</code> and <code>D ≈ 20N</code>, and explain their assumptions and limitations?</li>
+</ul>
+<h3 id="card-ch18b-2">Card 2: How do you read a slope on a log-log plot?</h3>
+<ul>
+<li><strong>Question</strong>: How do you read a slope on a log-log plot?</li>
+<li><strong>30-second intuition</strong>: Pull a multiplicative relationship straight into a line; the slope is the power-law exponent.</li>
+<li><strong>Look at the figure</strong>: Figure 23-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given two pairs of (log x, log y), estimate the slope of a line.</li>
+<li><strong>One-sentence definition</strong>: Taking log on both sides of a power law gives a straight line, with the exponent as the slope and the constant as the intercept.</li>
+<li><strong>Common misconception</strong>: Directly comparing loss across different tokenizers.</li>
+<li><strong>Check question</strong>: Can you roughly estimate parameter and token counts from a given compute budget, and note that this is an order-of-magnitude estimate?</li>
+</ul>
+<h3 id="card-ch18b-3">Card 3: How do you split the budget across parameters, data, and compute?</h3>
+<ul>
+<li><strong>Question</strong>: How do you split the budget across parameters, data, and compute?</li>
+<li><strong>30-second intuition</strong>: Like cooking: balance heat, water, and time; if any one is too small, it holds the others back.</li>
+<li><strong>Look at the figure</strong>: Figure 23-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given 100 units of budget, write one consequence each for a 1:1 split and a 10:1 split.</li>
+<li><strong>One-sentence definition</strong>: The Chinchilla conclusion: under fixed compute, parameters and data should grow together in proportion.</li>
+<li><strong>Common misconception</strong>: Treating total parameters as the compute cost of MoE.</li>
+<li><strong>Check question</strong>: Can you distinguish total parameters, active parameters, trainable parameters, and stored parameters after quantization?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Scaling laws</strong>: Loss falls as a power law with parameters, data, and compute; Solves: guiding budget allocation.</li>
+<li><strong>SFT</strong> (extension): Supervised fine-tuning on instruction–response data; Solves: teaching the model to follow instructions.</li>
+<li><strong>Preference alignment</strong> (extension): Adjust outputs using human preference data; Solves: making the model more useful and safer.</li>
+<li><strong>DPO</strong> (extension): Directly optimizes a loss over preference pairs without a reward model; Solves: simplifying the RLHF pipeline.</li>
+<li><strong>GPU memory</strong> (extension): Memory on the GPU available to tensors; Solves: determining whether a model can run and how large a batch can be.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Scaling laws turn &quot;bigger is better&quot; into a computable budgeting problem: under fixed compute, parameter count and token count should grow together, with a common starting point of about 20 tokens per parameter; training compute can be estimated roughly as <code>C ≈ 6ND</code>. They guarantee only loss trends under comparable conditions, not data quality, alignment, safety, or real-task performance. MoE, LoRA, and quantization change how compute and GPU memory are used; they do not replace scaling laws.</p>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Stacking parameters without watching the token count.</strong> If you double the parameters but keep the data fixed, the model is undertrained and much of its capacity is wasted.</li>
+<li><strong>Directly comparing loss across different tokenizers.</strong> Change the tokenization, and both the sequence length and the denominator change.</li>
+<li><strong>Treating total parameters as the compute cost of MoE.</strong> Each token in MoE goes through only some experts; it is the active parameters that lie on the compute path.</li>
+<li><strong>Believing quantization reduces training compute.</strong> Quantization mainly saves inference GPU memory and bandwidth; it does not change training FLOPs.</li>
+<li><strong>Using scaling laws to predict scores on a specific task.</strong> They describe loss trends and do not guarantee alignment, safety, or business metrics.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can write <code>C ≈ 6ND</code> and <code>D ≈ 20N</code>, and explain their assumptions and limitations;</li>
+<li>[ ] I can roughly estimate parameter and token counts from a given compute budget, and note that this is an order-of-magnitude estimate;</li>
+<li>[ ] I can distinguish total parameters, active parameters, trainable parameters, and stored parameters after quantization;</li>
+<li>[ ] I can name three things scaling laws do not guarantee.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch18b">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why, at fixed compute, can doubling the parameters not be understood simply as "doubling the capability"?</li>
+            <li>MoE can have a very large total parameter count, but why does the training cost per token not necessarily grow with the total parameter count?</li>
+          <li>Run <code>uv run python experiments/04_scaling_laws.py</code>, change the three budget tiers in the script to <code>1e19</code>, <code>1e21</code>, <code>1e23</code>, and run it again; record how many times the parameter count and token count change, and explain why the two do not grow independently.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>At fixed compute, parameters, tokens, and steps compete with one another. Doubling the parameters makes each step more expensive and lowers the number of tokens you can train on; when data is insufficient, the model is undertrained and its capacity is not fed.</li>
+              <li>Each token in MoE activates only the top-k experts, so the compute path uses only the active parameters; total parameters determine capacity and storage, not the FLOPs per token.</li>
+              <li>By <code>N ≈ sqrt(C/120)</code>, when compute grows 100× the parameter count grows only 10×, and the token count also grows about 10×; both are jointly constrained by the same compute budget and cannot be scaled arbitrarily on their own. Real results are also affected by data quality, architecture, and the parallelism strategy.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch18b-1">Card 1 · Why do power laws put a ceiling on &quot;bigger&quot;?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch18b-2">Card 2 · How do you read a slope on a log-log plot?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch18b-3">Card 3 · How do you split the budget across parameters, data, and compute?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch18b-1">Card 1 · Why do power laws put a ceiling on &quot;bigger&quot;?</a></li><li><a href="#card-ch18b-2">Card 2 · How do you read a slope on a log-log plot?</a></li><li><a href="#card-ch18b-3">Card 3 · How do you split the budget across parameters, data, and compute?</a></li></ol><a class="chapter-map-top" href="#ch18b">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch18.html">← 22 Pretraining</a>
+<a href="ch19.html">24 Supervised Fine-Tuning (SFT) →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

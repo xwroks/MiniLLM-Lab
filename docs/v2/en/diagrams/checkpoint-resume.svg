@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 380" width="100%" role="img" aria-label="Checkpoints and recovery: five-piece set + atomic writes + fingerprints | resume on another machine, refuse a different experiment" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static diagram: arrows show connection direction, colors and labels show state; no looping animation -->
+  <title>Checkpoints and recovery: five-piece set + atomic writes + fingerprints | resume on another machine, refuse a different experiment</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#111827}
+    .label{font-size:15px;fill:#4b5563}
+    .note{font-size:14px;fill:#374151}
+    .box-title{font-size:16px;font-weight:600;fill:#111827}
+    
+    
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .stageIn,.fail{animation:none !important;opacity:1 !important;transform:none !important}
+    }
+      
+    
+    
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="380" fill="#fbfbfd" />
+  <text x="500" y="36" text-anchor="middle" class="title">Checkpoints and recovery: five-piece set + atomic writes + fingerprints</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Resume on another machine, refuse a different experiment</text>
+  <defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#6b7280" /></marker></defs>
+
+  <rect x="43.2" y="92" width="305.3" height="64" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="193.2" y="118.0" text-anchor="middle" class="box-title">Five-piece set</text>
+  <text x="193.2" y="135.0" text-anchor="middle" class="note"><tspan x="193.2" dy="0">parameters / optimizer / scheduler</tspan><tspan x="193.2" dy="15">RNG / data position</tspan></text>
+
+  <rect x="408.6" y="92" width="257.5" height="64" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="553.6" y="120.0" text-anchor="middle" class="box-title">Atomic write</text>
+  <text x="553.6" y="140.0" text-anchor="middle" class="note">.tmp fully written → replace</text>
+
+  <rect x="726.3" y="92" width="257.5" height="64" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="871.3" y="120.0" text-anchor="middle" class="box-title">Fingerprints</text>
+  <text x="871.3" y="140.0" text-anchor="middle" class="note">semantic / runtime fingerprints</text>
+
+  <line x1="348.5" y1="124" x2="408.6" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <line x1="666.1" y1="124" x2="726.3" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <text x="30" y="174" class="label">Resume: check fingerprints first, then branch on the result</text>
+  <rect x="30.0" y="214" width="290.0" height="60" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.25" class="stageIn" style="animation-delay:0.54s" />
+  <text x="175.0" y="240.0" text-anchor="middle" class="box-title">Semantic fingerprint mismatch</text>
+  <text x="175.0" y="260.0" text-anchor="middle" class="note">different experiment → refuse to load</text>
+
+  <rect x="360.0" y="214" width="290.0" height="60" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.25" class="stageIn" style="animation-delay:0.72s" />
+  <text x="505.0" y="240.0" text-anchor="middle" class="box-title">Runtime fingerprint mismatch</text>
+  <text x="505.0" y="260.0" text-anchor="middle" class="note">different machine → resume allowed</text>
+
+  <rect x="680.0" y="214" width="290.0" height="60" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.25" class="stageIn" style="animation-delay:0.90s" />
+  <text x="825.0" y="240.0" text-anchor="middle" class="box-title">Both match</text>
+  <text x="825.0" y="260.0" text-anchor="middle" class="note">keep training; loss matches step by step</text>
+
+  <!-- Fingerprint verification splits into three explicit outcomes; the bus leaves the bottom of the fingerprint box and arrows land on each card's top edge -->
+  <path d="M 871.3 156 L 871.3 180 L 175 180" fill="none" stroke="#6b7280" stroke-width="1.5" />
+  <line x1="175" y1="180" x2="175" y2="214" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ar)" />
+  <line x1="505" y1="180" x2="505" y2="214" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ar)" />
+  <line x1="825" y1="180" x2="825" y2="214" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ar)" />
+  <circle cx="505" cy="180" r="3" fill="#6b7280" />
+  <circle cx="825" cy="180" r="3" fill="#6b7280" />
+  <text x="30" y="316" class="note">Saving only weights loses momentum, scheduler, RNG, and data position: the resumed curve diverges immediately instead of “slowly improving.”</text>
+  <text x="30" y="342" class="note">Acceptance criterion: after an interrupt and resume, loss matches continuous training step by step (difference &lt; 1e-6).</text>
+</svg>

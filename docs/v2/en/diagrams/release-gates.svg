@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 370" width="100%" role="img" aria-label="Release gates: three test layers → exit code | the exit code is the verdict; manual steps cause drift" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static figure: arrows show direction; color and labels show state; no looping animation -->
+  <title>Release gates: three test layers → exit code | the exit code is the verdict; manual steps cause drift</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#111827}
+    .label{font-size:15px;fill:#4b5563}
+    .note{font-size:14px;fill:#374151}
+    .box-title{font-size:16px;font-weight:600;fill:#111827}
+    
+    
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .stageIn,.fail{animation:none !important;opacity:1 !important;transform:none !important}
+    }
+      
+    
+    
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="370" fill="#fbfbfd" />
+  <text x="500" y="36" text-anchor="middle" class="title">Release gates: from three test layers to an exit code</text>
+  <text x="500" y="60" text-anchor="middle" class="label">The exit code is the verdict; manual steps cause drift</text>
+  <defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#6b7280" /></marker></defs>
+
+  <rect x="42.2" y="92" width="272.2" height="64" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="192.2" y="120.0" text-anchor="middle" class="box-title">Three test layers</text>
+  <text x="192.2" y="140.0" text-anchor="middle" class="note">unit / contract / end-to-end</text>
+
+  <rect x="374.5" y="92" width="263.1" height="64" rx="8" fill="#f1f5f9" stroke="#4B5563" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="519.5" y="120.0" text-anchor="middle" class="box-title">Gate</text>
+  <text x="519.5" y="140.0" text-anchor="middle" class="note">stop on any non-zero step</text>
+
+  <rect x="697.7" y="92" width="263.1" height="64" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="842.7" y="120.0" text-anchor="middle" class="box-title">Exit code</text>
+  <text x="842.7" y="140.0" text-anchor="middle" class="note">0 pass / 1 any failure</text>
+
+  <line x1="314.4" y1="124" x2="374.5" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <line x1="637.6" y1="124" x2="697.7" y2="124" stroke="#6b7280" stroke-width="1.5" class="flow" marker-end="url(#ar)" />
+
+  <text x="30" y="200" class="label">Release: five version locations + changelog entry + tag, synced in one pass</text>
+  <g class="fail"><rect x="30" y="212.5" width="940" height="43.0" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.25" class="fail" /><text x="500" y="237.5" text-anchor="middle" class="note" style="fill:#b91c1c">Any step fails: no version bump, no tag, no commit</text></g>
+  <text x="30" y="300" class="note">Five version locations: pyproject.toml / __version__ / package.json / package-lock.json / uv.lock — all must hold the same number.</text>
+  <text x="30" y="326" class="note">Release should contain no "manually edit one place" step; manual steps cause drift.</text>
+</svg>

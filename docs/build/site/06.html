@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
 <title>可恢复性 · 从零构建 MiniLLM-Lab</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -10,11 +11,16 @@
 <body>
 <div class="layout">
 <aside class="sidebar">
-  <a class="brand" href="index.html">
-    <strong>从零构建 MiniLLM-Lab</strong>
-    <span>需求 · 设计 · 开发 · 测试 · 运行</span>
-    <em>v1.26.130</em>
-  </a>
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>从零构建 MiniLLM-Lab</strong>
+      <span>需求 · 设计 · 开发 · 测试 · 运行</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="en/06.html" data-lang-switch="en" lang="en" hreflang="en" aria-label="切换到英文版" title="切换到英文版">English</a>
+    </div>
+  </div>
   <ol class="nav">
   <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li class="active"><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
   </ol>
@@ -143,13 +149,13 @@
     root.style.scrollBehavior = previous;
   }
   window.__llmLabJump = jump;
-  // 当前步骤对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  // 当前步骤对齐到吸顶课程头的下沿；滚到列表边界就停，不补空白。
   function alignActive() {
     var box = document.querySelector('.sidebar');
-    var brand = box && box.querySelector('.brand');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
     var active = box && box.querySelector('li.active a');
-    if (!box || !brand || !active) return;
-    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
     box.scrollTop = Math.max(0, box.scrollTop + delta);
   }
   window.__llmLabAlignActive = alignActive;

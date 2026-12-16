@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Engineering · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch17b.html">
+<link rel="alternate" hreflang="en" href="ch17b.html">
+<link rel="alternate" hreflang="x-default" href="../ch17b.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch17b">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch17b.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a class="active" data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch17b.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch17b"><div class="chapter-header"><span class="chapter-num">21 · Training and Inference</span><h1>Data Engineering</h1><p class="chapter-subtitle">Model capability is often capped by the data</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch16.html">Tokenizers and Vocabularies</a>, <a href="ch17.html">Encoders and Decoders</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch16.html">19 · Tokenizers and Vocabularies</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch16.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Be able to list the four kinds of quality problems in pretraining data and give one executable check for each</li><li>Be able to explain which part of training deduplication, quality filtering, decontamination, and mixing each affect</li><li>Be able to write a minimal data acceptance checklist instead of looking only at file size</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What do data source selection and cleaning clean?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Like picking vegetables, washing off mud, and removing rotten leaves before cooking; if the ingredients are unclean, everything downstream is wasted.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Given 5 dirty records, write one cleaning action for each.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Data sources determine coverage; cleaning removes gibberish, ads, duplicates, and harmful content.</p></details><a class="math-translator-card" href="#card-ch17b-1">Corresponding card: Card 1 · What source selection and cleaning clean</a></section><h3>Opening question</h3>
+<p>Two people run the same code, with the same random seed and the same hyperparameters, yet get different loss curves. The most common cause is not the model but the data: one uses the <code>text</code> field while the other uses <code>instruction</code> / <code>output</code>; one corpus is 3% duplicates while the other has been deduplicated; one mixes test questions into the training set.</p>
+<p>A model only fits the distribution you give it. What is in the data, how much of it repeats, and how it is mixed all turn directly into model behavior. <strong>Data engineering is not the chore of cleaning files; it sets the ceiling on model capability.</strong></p>
+<h3>Minimal approach: train as long as there is text</h3>
+<p>The easiest approach is:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">records</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"data/raw/pretrain.jsonl"</span><span class="p">)]</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">tokenizer</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="p">]</span></code></pre>
+</div><p>It assumes four things: the field name happens to be right, there are no duplicates, the lengths are similar, and the data will never change. In real projects, usually none of these four assumptions holds. A more robust approach treats data as a <strong>verifiable pipeline</strong>: normalize → deduplicate → shuffle → write to disk → bucket → fingerprint.</p>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Six stages of the data pipeline: normalize fields and encoding, deduplicate repeats, shuffle to avoid order bias, write shards to disk, bucket by length, and fingerprint version and provenance">
+  <title>Data is not read in and trained on; it is a six-stage pipeline</title>
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Six stages, and every stage must leave a checkable record</text>
+  <g font-size="14">
+    <rect x="20" y="60" width="145" height="92" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="92" y="86" text-anchor="middle" font-weight="700" fill="#1D4ED8">1 Normalize</text>
+    <text x="92" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">Unify fields / encoding</text>
+    <text x="92" y="130" text-anchor="middle" font-size="13" fill="#5A6172">text, instruction...</text>
+    <rect x="185" y="60" width="145" height="92" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="257" y="86" text-anchor="middle" font-weight="700" fill="#0E7490">2 Dedupe</text>
+    <text x="257" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">Exact + near</text>
+    <text x="257" y="130" text-anchor="middle" font-size="13" fill="#5A6172">hash / MinHash</text>
+    <rect x="350" y="60" width="145" height="92" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="422" y="86" text-anchor="middle" font-weight="700" fill="#6D28D9">3 Shuffle</text>
+    <text x="422" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">Fixed-seed shuffle</text>
+    <text x="422" y="130" text-anchor="middle" font-size="13" fill="#5A6172">Avoid order bias</text>
+    <rect x="515" y="60" width="145" height="92" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="587" y="86" text-anchor="middle" font-weight="700" fill="#C2410C">4 Write</text>
+    <text x="587" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">Shard to files</text>
+    <text x="587" y="130" text-anchor="middle" font-size="13" fill="#5A6172">Reproducible shards</text>
+    <rect x="680" y="60" width="145" height="92" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="752" y="86" text-anchor="middle" font-weight="700" fill="#15803D">5 Bucket</text>
+    <text x="752" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">Organize by length</text>
+    <text x="752" y="130" text-anchor="middle" font-size="13" fill="#5A6172">Less padding</text>
+    <rect x="845" y="60" width="135" height="92" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="912" y="86" text-anchor="middle" font-weight="700" fill="#B91C1C">6 Fingerprint</text>
+    <text x="912" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">Version / source</text>
+    <text x="912" y="130" text-anchor="middle" font-size="13" fill="#5A6172">Data card</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow20)">
+    <defs><marker id="arrow20" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="165" y1="106" x2="181" y2="106"/>
+    <line x1="330" y1="106" x2="346" y2="106"/>
+    <line x1="495" y1="106" x2="511" y2="106"/>
+    <line x1="660" y1="106" x2="676" y2="106"/>
+    <line x1="825" y1="106" x2="841" y2="106"/>
+  </g>
+  <text x="500" y="190" text-anchor="middle" font-size="14" fill="#1A1F2E">Every stage yields checkable numbers: dedup rate, PII hits, benchmark coverage, shard count, fingerprint.</text>
+  <text x="500" y="218" text-anchor="middle" font-size="13" fill="#B91C1C">Cleaning without records = no reproducibility; another machine or run can give different results.</text>
+  <text x="500" y="252" text-anchor="middle" font-size="13" fill="#5A6172">Order matters: dedup must happen before the train/val split, or training data contaminates validation.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 21-1</strong> The six stages of the data pipeline: normalize, deduplicate, shuffle, write to disk, bucket, and fingerprint. Every stage has to leave checkable numbers so results can be reproduced and traced.</p>
+</div>
+<h3>Data sources: first ask whether it may be used</h3>
+<p>Pretraining corpora usually come from web pages, books, code, encyclopedias, papers, and synthetic data. The first task is not to download but to record <strong>source, license, and purpose</strong>:</p>
+<ul>
+<li>Web crawls must respect site terms and robots conventions, and keep the URL, crawl time, and license;</li>
+<li>For books, papers, and code, confirm the scope of authorization, and do not treat &quot;readable&quot; as &quot;trainable&quot;;</li>
+<li>User data must first go through PII scanning and anonymization; delete it when possible, and record the risk when it cannot be deleted;</li>
+<li>Synthetic data must tag the generating model, prompt, and filtering rules, so the model's errors are not fed back into the model.</li>
+</ul>
+<p>Source records are not formalism. When something goes wrong, you must be able to answer: where did this sample come from, why was it kept, and who approved it.</p>
+<p>For field formats, dataset conversion, the <code>prepare</code> command, and data card templates, see <a href="../../../data-guide.md">docs/data-guide.md (shared operations manual, common to pretraining / SFT / DPO)</a>. This chapter covers only data engineering judgment and does not repeat the manual.</p>
+<h3>Quality filtering: keep noise out before training</h3>
+<p>Low-quality samples do not make training fail; they only teach the model bad habits. Common checks include:</p>
+<ul>
+<li><strong>Length</strong>: too short lacks context; too long may be a whole page of boilerplate or logs;</li>
+<li><strong>Language</strong>: use a language identifier to filter fragments outside the target language, and do not mistake gibberish for multilingual data;</li>
+<li><strong>Repetition</strong>: paragraph-level repeats, template sentences, navigation bars, copyright notices;</li>
+<li><strong>Symbol ratio</strong>: lots of punctuation, HTML tags, or control characters usually means junk;</li>
+<li><strong>Safety</strong>: adult content, hate, malicious code, personal privacy.</li>
+</ul>
+<p>Rule-based filtering is cheap but has limited coverage; classifiers generalize better but can cause false positives. In practice: &quot;rules screen out obvious junk first, a classifier scores what remains, and human spot checks calibrate the threshold,&quot; while keeping the samples caught by each rule so they can be reviewed later.</p>
+<h3>Deduplication: repeated samples change the distribution</h3>
+<p>Duplication is not just &quot;training a few more times.&quot; It makes some passages get learned repeatedly, changes the effective data mix, and can also let benchmark questions enter the training set through duplicates. At minimum, separate two layers:</p>
+<ol>
+<li><strong>Exact deduplication</strong>: hash the normalized content and keep only one copy of exact matches;</li>
+<li><strong>Near deduplication</strong>: use MinHash / SimHash to find copies that &quot;changed only a few characters.&quot;</li>
+</ol>
+<p>Deduplication must happen <strong>before the train/validation split</strong>. Dedupe first and then split, and the same passage cannot appear on both sides; split first and then dedupe, and the validation set is contaminated by the training set. The dedup rate is itself an acceptance metric: if a web corpus has an unusually low dedup rate, the crawl or normalization is usually broken.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Deduplication versus split order: dedupe first then split keeps validation clean; split first then dedupe lets the same content appear on both sides, causing leakage">
+  <title>Wrong order contaminates the validation set</title>
+  <text x="230" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">Correct: dedupe, then split</text>
+  <text x="670" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#B91C1C">Wrong: split, then dedupe</text>
+  <g font-size="13">
+    <rect x="40" y="52" width="360" height="50" rx="8" fill="#F0FDF4" stroke="#16A34A"/>
+    <text x="220" y="82" text-anchor="middle" fill="#166534">Full corpus → exact/near dedupe</text>
+    <rect x="40" y="120" width="170" height="50" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
+    <text x="125" y="150" text-anchor="middle" fill="#1D4ED8">Training set</text>
+    <rect x="230" y="120" width="170" height="50" rx="8" fill="#FFF7ED" stroke="#EA580C"/>
+    <text x="315" y="150" text-anchor="middle" fill="#C2410C">Validation set</text>
+    <line x1="220" y1="102" x2="125" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="220" y1="102" x2="315" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <text x="220" y="196" text-anchor="middle" fill="#15803D">A passage lands on one side only</text>
+    <rect x="480" y="52" width="360" height="50" rx="8" fill="#FEF2F2" stroke="#DC2626"/>
+    <text x="660" y="82" text-anchor="middle" fill="#991B1B">Full corpus → split train/val first</text>
+    <rect x="480" y="120" width="170" height="50" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
+    <text x="565" y="150" text-anchor="middle" fill="#1D4ED8">Training set</text>
+    <rect x="670" y="120" width="170" height="50" rx="8" fill="#FFF7ED" stroke="#EA580C"/>
+    <text x="755" y="150" text-anchor="middle" fill="#C2410C">Validation set</text>
+    <line x1="660" y1="102" x2="565" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="660" y1="102" x2="755" y2="116" stroke="#64748B" stroke-width="1.5"/>
+    <rect x="540" y="128" width="100" height="34" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="4 3"/>
+    <text x="590" y="150" text-anchor="middle" fill="#B91C1C">same copy</text>
+    <rect x="700" y="128" width="100" height="34" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="4 3"/>
+    <text x="750" y="150" text-anchor="middle" fill="#B91C1C">same copy</text>
+    <text x="660" y="196" text-anchor="middle" fill="#B91C1C">Validation leakage: inflated scores</text>
+  </g>
+  <text x="450" y="240" text-anchor="middle" font-size="13" fill="#5A6172">Dedupe before splitting so validation truly represents unseen data; this ordering is easier to overlook than the dedup algorithm itself.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 21-2</strong> Deduplication versus split order: dedupe first and then split keeps the validation set clean; split first and then dedupe lets the same content land on both sides, causing validation leakage and inflated scores.</p>
+</div>
+<h3>Decontamination: benchmarks must not enter the training set</h3>
+<p>Data contamination means that test questions, answers, or text highly similar to test questions appear in the training corpus. It inflates leaderboard scores and is hard to rule out completely. At minimum:</p>
+<ul>
+<li>Check n-gram overlap against common benchmarks;</li>
+<li>Remove matching samples from the training set and record how many were removed;</li>
+<li>State in the report &quot;which benchmarks were used, what decontamination was done, and how much risk remains.&quot;</li>
+</ul>
+<p>Decontamination is not one-time. Whenever the data, benchmark, or split changes, rerun it.</p>
+<figure class="chart-figure" data-chart="data-quality-funnel" data-fallback="diagrams/data-quality-funnel.svg">
+  <div class="chart-stage" role="img" aria-label="Animated bar chart: 7 raw samples become 5 after exact deduplication, then 4 after benchmark decontamination; 2 PII hits and a 28.6% dedup rate"></div>
+  <noscript><img src="diagrams/data-quality-funnel.svg" alt="Animated bar chart: 7 raw samples become 5 after exact deduplication, then 4 after benchmark decontamination; 2 PII hits and a 28.6% dedup rate"></noscript>
+  <figcaption>Figure 21-3 Throughput of the three gates: 7 raw samples become 5 after exact deduplication and 4 after benchmark decontamination; the dedup rate is 28.6%, there are 2 PII hits, and benchmark 5-gram coverage reaches 100%. This is a minimal synthetic experiment; a real project must still examine data scale and distribution.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">after_decontam</th><td>4</td></tr><tr><th scope="row">after_dedup</th><td>5</td></tr><tr><th scope="row">benchmark_overlap</th><td>1</td></tr><tr><th scope="row">contaminated</th><td>1</td></tr><tr><th scope="row">dedup_rate</th><td>0.286</td></tr><tr><th scope="row">email_hits</th><td>1</td></tr><tr><th scope="row">phone_hits</th><td>1</td></tr><tr><th scope="row">pii_hits</th><td>2</td></tr><tr><th scope="row">raw</th><td>7</td></tr></tbody></table><table><caption>contaminated_samples</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>What is the capital of France? Paris</td><td>7</td></tr></tbody></table></details></figure>
+<h3>Mixing and curriculum: more is not always better</h3>
+<p>Data mixing determines what the model is good at. More web pages make the model better at writing web pages; less code makes it weaker at code; less math data puts it at a disadvantage on reasoning problems. There is no universal answer for mixing; rely on small-scale ablation experiments:</p>
+<ul>
+<li>First set a <strong>base mix</strong> that guarantees general language ability;</li>
+<li>Then weight target domains, but do not let a single source exceed half;</li>
+<li>Record each source's sampling weight, token count, and epoch count;</li>
+<li>After validating on a small model, scale up to formal training.</li>
+</ul>
+<p>Curriculum learning (easy first, hard later; short first, long later) can be tried, but it is not a panacea. For most projects, doing deduplication, decontamination, and mixing cleanly yields more benefit than a complicated curriculum.</p>
+<h3>Tokenization, packing, and splitting</h3>
+<p>Before data enters the model, it also has to pass through the tokenizer:</p>
+<ul>
+<li><strong>Fertility</strong>: the same passage can produce very different token counts under different tokenizers; both the context window and cost are counted in tokens;</li>
+<li><strong>Truncation</strong>: overlong samples must be truncated, with the ratio recorded, not silently dropped;</li>
+<li><strong>Packing</strong>: pack multiple short samples into one sequence, using attention boundaries or document boundaries to prevent cross-sample attention;</li>
+<li><strong>Splitting</strong>: make a deterministic train/val split by content hash so the same seed is reproducible;</li>
+<li><strong>Fingerprints</strong>: record fingerprints of the tokenizer, data files, split, and meta so a data change can be detected.</li>
+</ul>
+<p>These details become code in Chapter 42; for now, remember: <strong>the data pipeline must be able to answer &quot;what is this data, where did it come from, how was it cut, and how was it split?&quot;</strong></p>
+<h3>Minimal acceptance checklist</h3>
+<p>Before starting training, answer at least these six questions:</p>
+<ol>
+<li>Is the structure of every record consistent?</li>
+<li>How many records are there before and after deduplication, and what is the dedup rate?</li>
+<li>How many PII hits did the scan find, and how were they handled?</li>
+<li>How many samples did benchmark decontamination remove?</li>
+<li>What are the token count and sampling weight of each source?</li>
+<li>Are the train/val split and tokenizer fingerprints recorded?</li>
+</ol>
+<p>Only when all six questions have numbers is the data &quot;trainable&quot;; looking only at file size is not acceptance at all.</p>
+<h3>Data cards and model cards</h3>
+<p>When training and releasing, leave at least one &quot;card&quot; for each, so people later do not have to guess from the code:</p>
+<ul>
+<li><strong>Dataset card</strong>: source, license, time range, languages, sample count and token count, dedup rate, PII handling, benchmark decontamination, known biases;</li>
+<li><strong>Model card</strong>: base model, training data, training stages, hyperparameters, evaluation results, known failure cases, intended and prohibited uses, hardware and inference cost.</li>
+</ul>
+<p>A card is not a marketing page. It should let others reproduce your evaluation and know &quot;what this data or this model must not be used for.&quot; When the data or license changes, update the card first, then release a new version; a checkpoint without a card should not be treated as a deliverable.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch17b-1">Card 1: What source selection and cleaning clean</h3>
+<ul>
+<li><strong>Question</strong>: What do data source selection and cleaning clean?</li>
+<li><strong>30-second intuition</strong>: Like picking vegetables, washing off mud, and removing rotten leaves before cooking; if the ingredients are unclean, everything downstream is wasted.</li>
+<li><strong>Look at the figure</strong>: Figure 21-1. First find the inputs, outputs, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given 5 dirty records, write one cleaning action for each.</li>
+<li><strong>One-sentence definition</strong>: Data sources determine coverage; cleaning removes gibberish, ads, duplicates, and harmful content.</li>
+<li><strong>Common misconception</strong>: Looking only at file size, not token count and dedup rate.</li>
+<li><strong>Check question</strong>: Can you state what quality filtering, deduplication, decontamination, and mixing each solve?</li>
+</ul>
+<h3 id="card-ch17b-2">Card 2: Why deduplication and mixing affect training</h3>
+<ul>
+<li><strong>Question</strong>: Why do deduplication and mixing affect training?</li>
+<li><strong>30-second intuition</strong>: The same dish repeated ten times overpowers every other flavor; the mix is the menu ratio.</li>
+<li><strong>Look at the figure</strong>: Figure 21-2. First find the inputs, outputs, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: In 100 records, 60 are duplicates; how many remain after deduplication?</li>
+<li><strong>One-sentence definition</strong>: Deduplication keeps the model from memorizing samples; mixing controls the share of code, Chinese, English, and other data.</li>
+<li><strong>Common misconception</strong>: Splitting first and then deduplicating.</li>
+<li><strong>Check question</strong>: Can you explain why deduplication must happen before splitting?</li>
+</ul>
+<h3 id="card-ch17b-3">Card 3: Why data contamination distorts evaluation</h3>
+<ul>
+<li><strong>Question</strong>: Why does data contamination distort evaluation?</li>
+<li><strong>30-second intuition</strong>: Slipping the answers into the workbook before the exam; a high score no longer means you can solve the problems.</li>
+<li><strong>Look at the figure</strong>: Figure 21-3. First find the inputs, outputs, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Name two ways to check contamination: n-gram overlap and a time-based test-set split.</li>
+<li><strong>One-sentence definition</strong>: Test questions enter the training corpus, so the model may memorize answers instead of learning to reason.</li>
+<li><strong>Common misconception</strong>: Mixing a benchmark into the pretraining corpus.</li>
+<li><strong>Check question</strong>: Can you give an acceptance checklist covering token count, dedup rate, PII, contamination, and fingerprints?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Pretraining</strong> (extension): first learn language on large-scale unlabeled corpora; Solves: acquiring general capability.</li>
+<li><strong>Scaling laws</strong> (extension): loss falls as a power law with parameters, data, and compute; Solves: guiding budget allocation.</li>
+<li><strong>SFT</strong> (extension): supervised fine-tuning on instruction-response data; Solves: teaching the model to follow instructions.</li>
+<li><strong>Preference alignment</strong> (extension): adjust outputs using human preference data; Solves: making the model more helpful and safer.</li>
+<li><strong>DPO</strong> (extension): directly optimize a loss over preference pairs without a reward model; Solves: simplifying the RLHF pipeline.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>The core of data engineering is not washing files clean; it is making &quot;the distribution the model sees&quot; explainable, reproducible, and verifiable. Source and license are the bottom line; quality filtering and deduplication determine the signal-to-noise ratio; decontamination protects evaluation; mixing determines capability bias; tokenization, packing, and fingerprints keep training reproducible. Model capability is often capped by the data, so get the data right before talking about models and compute.</p>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Looking only at file size, not token count and dedup rate.</strong> A large file does not mean more effective tokens; duplicates and junk dilute the training signal.</li>
+<li><strong>Splitting before deduplicating.</strong> The same content can enter both the training set and the validation set, making validation loss artificially low.</li>
+<li><strong>Mixing a benchmark into the pretraining corpus.</strong> Scores become inflated, and post-processing cannot fix it.</li>
+<li><strong>Ignoring source licenses and PII.</strong> Being downloadable does not mean being trainable, and being trainable does not mean personal information may be kept.</li>
+<li><strong>Comparing loss/PPL directly across different tokenizers.</strong> When tokenization changes, both the denominator and sequence length change, so the numbers are not comparable.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get one wrong, revisit this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, revisit &quot;By hand / demo&quot;.</p>
+</blockquote>
+<ul>
+<li>[ ] Can state what quality filtering, deduplication, decontamination, and mixing each solve;</li>
+<li>[ ] Can explain why deduplication must happen before splitting;</li>
+<li>[ ] Can give an acceptance checklist covering token count, dedup rate, PII, contamination, and fingerprints;</li>
+<li>[ ] Can explain which metrics are not directly comparable after changing the tokenizer.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch17b">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why does data quality set the ceiling on model capability? Answer from the angles of "distribution" and "effective tokens."</li>
+            <li>What do exact deduplication and near deduplication each solve? Why must deduplication happen before the train/val split?</li>
+          <li>Run <code>uv run python labs/34_data_pipeline.py</code>, change only <code>SHUFFLE_SEED</code> in the script from 7 to 8 (do not touch <code>CORPUS_SEED</code>), and run it again; then run <code>uv run python experiments/05_data_quality.py</code>, record the dedup rate, PII hits, and benchmark overlap, and compare which layer of the data pipeline each script verifies.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>The model fits the distribution of the training data; duplicates, junk, and contamination change the effective mix and make the model treat noise as signal. Effective tokens determine how much real content each gradient step comes from; file size is not the effective token count.</li>
+              <li>Exact deduplication removes identical content; near deduplication removes copies with only a few characters changed. Splitting first and then deduplicating lets the same content land in both the training set and the validation set, causing validation leakage; deduplicating first and then splitting keeps the two sides independent.</li>
+              <li>The script separates "the seed that generates the synthetic corpus" and "the seed that shuffles the order" into <code>CORPUS_SEED</code> and <code>SHUFFLE_SEED</code>. When only <code>SHUFFLE_SEED</code> changes, the text content, the deduplicated count (122 raw records minus 2 duplicates leaves 120), and the total token count all stay the same; what changes are the shuffle order, the composition of each batch, the padding ratio of random sampling, and the fingerprint of <code>tokens.bin</code> (the token order changed). Bucket padding is determined only by length sorting and does not change with the shuffle; changing to a different batch of synthetic text requires changing <code>CORPUS_SEED</code>. The same holds in real projects: the data content version and the sampling order version must be recorded separately, or you cannot tell whether a metric change came from the data or from the order.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch17b-1">Card 1 · What source selection and cleaning clean</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch17b-2">Card 2 · Why deduplication and mixing affect training</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch17b-3">Card 3 · Why data contamination distorts evaluation</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch17b-1">Card 1 · What source selection and cleaning clean</a></li><li><a href="#card-ch17b-2">Card 2 · Why deduplication and mixing affect training</a></li><li><a href="#card-ch17b-3">Card 3 · Why data contamination distorts evaluation</a></li></ol><a class="chapter-map-top" href="#ch17b">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch17.html">← 20 Encoders and Decoders</a>
+<a href="ch18.html">22 Pretraining →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

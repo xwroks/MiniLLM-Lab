@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RNN and LSTM · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch13.html">
+<link rel="alternate" hreflang="en" href="ch13.html">
+<link rel="alternate" hreflang="x-default" href="../ch13.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch13">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch13.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a class="active" data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch13.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch13"><div class="chapter-header"><span class="chapter-num">16 · Language Model Evolution</span><h1>RNN and LSTM</h1><p class="chapter-subtitle">Giving the network a selective memory</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch12b.html">Feed-Forward Language Models</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch12b.html">15 · Feed-Forward Language Models</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch12b.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can write the hidden-state update equation of a recurrent neural network (RNN) and explain what the hidden state h stores</li><li>Can explain why backpropagation through long sequences suffers from vanishing gradients</li><li>Can explain which of the three long short-term memory (LSTM) gates is responsible for writing, retaining, or reading out memory</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>Why can the hidden state remember what came before?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Like a game of telephone, where each person squeezes what they heard onto a small note and passes it to the next person.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Draw 3 time steps and write out the arrows h₀→h₁→h₂.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>At each step, the RNN computes a new hidden state from the current input and the previous hidden state.</p></details><a class="math-translator-card" href="#card-ch13-1">Corresponding card: Card 1 · Why can the hidden state remember what came before?</a></section><div class="figure">
+<svg style="max-width:1136px" viewBox="0 0 1136 510" role="img" aria-label="Forward pass of an RNN unrolled by time step: x1 to x5 enter hidden states h1 to h5 from below, h passes from left to right along the time axis, and h1 to h5 output y1 to y5 upward" xmlns="http://www.w3.org/2000/svg">
+  <title>RNN unrolled by time step: the forward chain of input x, hidden state h, and output y</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow13" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="568" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">RNN unrolled over time: the hidden state moves right along the time axis</text>
+  <text x="241" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=1</text>
+  <text x="441" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=2</text>
+  <text x="641" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=3</text>
+  <text x="841" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=4</text>
+  <text x="1041" y="64" text-anchor="middle" font-size="14" fill="#5A6172">t=5</text>
+  <rect x="191" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="241" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₁</text>
+  <text x="241" y="121" text-anchor="middle" font-size="14" fill="#5A6172">Output</text>
+  <rect x="391" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="441" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₂</text>
+  <text x="441" y="121" text-anchor="middle" font-size="14" fill="#5A6172">Output</text>
+  <rect x="591" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="641" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₃</text>
+  <text x="641" y="121" text-anchor="middle" font-size="14" fill="#5A6172">Output</text>
+  <rect x="791" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="841" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₄</text>
+  <text x="841" y="121" text-anchor="middle" font-size="14" fill="#5A6172">Output</text>
+  <rect x="991" y="82" width="100" height="48" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="1041" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">y₅</text>
+  <text x="1041" y="121" text-anchor="middle" font-size="14" fill="#5A6172">Output</text>
+  <rect x="4" y="218" width="100" height="68" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="54" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">h₀</text>
+  <text x="54" y="267" text-anchor="middle" font-size="14" fill="#5A6172">Initial state</text>
+  <rect x="176" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="241" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₁</text>
+  <text x="241" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN cell</text>
+  <rect x="376" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="441" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₂</text>
+  <text x="441" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN cell</text>
+  <rect x="576" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="641" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₃</text>
+  <text x="641" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN cell</text>
+  <rect x="776" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="841" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₄</text>
+  <text x="841" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN cell</text>
+  <rect x="976" y="218" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="1041" y="245" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">h₅</text>
+  <text x="1041" y="267" text-anchor="middle" font-size="14" fill="#5A6172">RNN cell</text>
+  <line x1="104" y1="252" x2="176" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="306" y1="252" x2="376" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="506" y1="252" x2="576" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="706" y1="252" x2="776" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="906" y1="252" x2="976" y2="252" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <rect x="191" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="241" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₁</text>
+  <text x="241" y="399" text-anchor="middle" font-size="14" fill="#5A6172">Input</text>
+  <rect x="391" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="441" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₂</text>
+  <text x="441" y="399" text-anchor="middle" font-size="14" fill="#5A6172">Input</text>
+  <rect x="591" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="641" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₃</text>
+  <text x="641" y="399" text-anchor="middle" font-size="14" fill="#5A6172">Input</text>
+  <rect x="791" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="841" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₄</text>
+  <text x="841" y="399" text-anchor="middle" font-size="14" fill="#5A6172">Input</text>
+  <rect x="991" y="360" width="100" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="1041" y="379" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">x₅</text>
+  <text x="1041" y="399" text-anchor="middle" font-size="14" fill="#5A6172">Input</text>
+  <line x1="241" y1="360" x2="241" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="441" y1="360" x2="441" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="641" y1="360" x2="641" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="841" y1="360" x2="841" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="1041" y1="360" x2="1041" y2="286" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="241" y1="218" x2="241" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="441" y1="218" x2="441" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="641" y1="218" x2="641" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="841" y1="218" x2="841" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <line x1="1041" y1="218" x2="1041" y2="130" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow13)"/>
+  <text x="568" y="450" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">hₜ = tanh(Wₓ xₜ + Wₕ hₜ₋₁ + b)</text>
+  <text x="568" y="478" text-anchor="middle" font-size="14" fill="#5A6172">The same weights Wₓ, Wₕ, and b are shared across all time steps; the figure shows only the forward pass, not backpropagation.</text>
+</svg>
+          <p class="figure-caption"><strong>Figure 16-1</strong> RNN unrolled over time: hidden state h travels from left to right like a "memory", but over long distances the gradient decays (vanishing gradients)</p>
+        </div>
+<h3>Opening question</h3>
+<p>The feed-forward neural network language model (FFNN LM) alleviates the N-gram sparsity problem, but it has one limitation: it can look at only a fixed number of preceding words (for example, the previous 3 words). If important information is further back—for example, in &quot;Yesterday at school I ran into an elementary school classmate I hadn't seen in years; he is now a ___&quot;—the model sees only &quot;is now a&quot; and has no idea what the earlier text is about. Can we give the network a &quot;memory&quot; that holds historical information of any length?</p>
+<h3>Minimal approach: concatenate all the preceding words</h3>
+<p>The simplest idea: concatenate the vectors of all preceding words and feed them to the network. But there are two problems. First, the input length is not fixed, while the network's input layer has a fixed size. Second, the longer the sequence, the larger the input dimension, and the parameters explode.</p>
+<h3>Finding the gap: fixed input size and exploding parameters</h3>
+<p>The input dimension of a feed-forward network is fixed, so it cannot handle variable-length sequences. Moreover, concatenating the vectors of 100 words gives an input dimension of 100×embed_dim and a huge parameter count. We need a mechanism that can handle sequences of any length and shares parameters.</p>
+<h3>Iteration: RNN, using a hidden state as memory</h3>
+<p>The core idea of an <strong>RNN</strong> (recurrent neural network) is to use a <strong>hidden state</strong> to store historical information. At each time step, the RNN takes the current word's vector and the previous step's hidden state, and outputs a new hidden state and a prediction.</p>
+<div class="callout callout-tip">
+<div class="callout-title">RNN computation</div>
+          <p style="margin:0 0 8px">h_t = tanh(W_h·h_{t-1} + W_x·x_t + b)</p>
+          <p style="margin:0">y_t = W_y·h_t + b_y</p>
+        </div>
+<p>The key design is <strong>parameter sharing</strong>: every time step uses the same set of weights (W_h, W_x, W_y). That means no matter how long the sequence is, the parameter count stays the same. The hidden state h_t is like a &quot;memory&quot; that theoretically contains information about all preceding words.</p>
+<h3>The fatal problem of RNNs: vanishing gradients</h3>
+<p>The RNN looks perfect, but training has a fatal problem: <strong>vanishing gradients</strong>. During backpropagation, the gradient has to travel from the last time step back to the first. At every time step, the gradient is multiplied by the Jacobian of the weight matrix; if the effective scaling per step (the spectral norm) is less than 1, the gradient decays exponentially. For example, multiplying by 0.9 per step leaves only about 0.00003 after 100 steps. The result: earlier words learn almost nothing, and the &quot;memory&quot; can really remember only the most recent few words.</p>
+<h3>Iteration: LSTM, putting valves on memory</h3>
+<p>The <strong>LSTM</strong> (long short-term memory) network was proposed in 1997 and designed to alleviate vanishing gradients. It introduces three &quot;gates&quot; and a &quot;cell-state conveyor belt&quot; that manage the retention, writing, and reading of memory separately:</p>
+<ul>
+<li><strong>Forget gate</strong>: decides how much of the previous cell state cₜ₋₁ to keep (0 = forget everything, 1 = keep everything).</li>
+<li><strong>Input gate</strong>: together with the candidate memory gₜ, decides how much new information to write in.</li>
+<li><strong>Output gate</strong>: decides how much of the cell state cₜ to read out as the current hidden state hₜ.</li>
+<li><strong>Cell state cₜ</strong>: a long-term memory conveyor belt passed directly to the next time step, making information easier to preserve.</li>
+</ul>
+<p>With gating, an LSTM can learn to keep important information and forget unimportant information promptly. It mitigates vanishing gradients and usually learns long-range dependencies more easily than a plain RNN—but this is only mitigation, not a complete cure.</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/lstm-gates.svg" alt="The three gates and cell-state conveyor belt of an LSTM: the forget gate decides how much old memory to keep, the input gate decides how much candidate memory to write in, and the output gate decides how much to read from tanh(c) into h at this step; the cell state c continues to the next step along the horizontal conveyor belt" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Three places explain LSTM: the forget gate fₜ multiplies the old memory cₜ₋₁, the input gate iₜ multiplies the candidate gₜ and adds it to cₜ, and the output gate oₜ multiplies tanh(cₜ) to get hₜ; cₜ continues to the next step along the conveyor belt.</figcaption>
+        </figure>
+<h3>GRU: a simplified LSTM</h3>
+<p>The LSTM has three gates and therefore more parameters. The <strong>GRU</strong> (gated recurrent unit), proposed in 2014, merges the forget gate and the input gate into a single &quot;update gate.&quot; It has only two gates, fewer parameters, faster training, and performance similar to the LSTM.</p>
+<h3>Why the Transformer replaced RNNs and LSTMs</h3>
+<p>Although the LSTM mitigates vanishing gradients, RNN-family models still have several fundamental drawbacks:</p>
+<ol>
+<li><strong>No parallelism</strong>: step t depends on the hidden state from step t-1, so computation must be serial; GPU utilization is low and training is slow.</li>
+<li><strong>Long-range dependencies are still hard</strong>: the LSTM is better than the RNN, but information still has to pass through hundreds of time steps and still decays.</li>
+<li><strong>The hidden state is a bottleneck</strong>: all history must be compressed into one fixed-dimension vector, which can hold only so much information.</li>
+</ol>
+<p>The Transformer uses self-attention to see all words at once: the path length between any two positions is 1, and everything is fully parallel. That is why GPT uses the Transformer rather than an RNN.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch13-1">Card 1: Why can the hidden state remember what came before?</h3>
+<ul>
+<li><strong>Question</strong>: Why can the hidden state remember what came before?</li>
+<li><strong>30-second intuition</strong>: Like a game of telephone, where each person squeezes what they heard onto a small note and passes it to the next person.</li>
+<li><strong>Look at the figure</strong>: Figure 16-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw 3 time steps and write out the arrows h₀→h₁→h₂.</li>
+<li><strong>One-sentence definition</strong>: At each step, the RNN computes a new hidden state from the current input and the previous hidden state.</li>
+<li><strong>Common misconception</strong>: Treating the hidden state as unlimited memory.</li>
+<li><strong>Check question</strong>: Can you write the RNN hidden-state update equation and explain what <code>h</code> carries?</li>
+</ul>
+<h3 id="card-ch13-2">Card 2: What do the LSTM gates switch on and off?</h3>
+<ul>
+<li><strong>Question</strong>: What do the LSTM gates switch on and off?</li>
+<li><strong>30-second intuition</strong>: Like sluice gates: the forget gate drains old water, the input gate lets new water in, and the output gate decides how much flows out.</li>
+<li><strong>Look at the figure</strong>: Figure 16-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Take an example of &quot;remember the subject, forget the adjective&quot; and mark what each of the three gates does.</li>
+<li><strong>One-sentence definition</strong>: The LSTM uses a forget gate, an input gate, and an output gate to control how information is retained and updated.</li>
+<li><strong>Common misconception</strong>: Training on long sequences without gradient clipping.</li>
+<li><strong>Check question</strong>: Can you explain why backpropagation through long sequences suffers from vanishing gradients?</li>
+</ul>
+<h3 id="card-ch13-3">Card 3: Why do vanishing gradients make long sentences forget their beginnings?</h3>
+<ul>
+<li><strong>Question</strong>: Why do vanishing gradients make long sentences forget their beginnings?</li>
+<li><strong>30-second intuition</strong>: The gradient travels back many steps, multiplying by a number less than 1 at each step, getting smaller and smaller.</li>
+<li><strong>Look at the figure</strong>: Figure 16-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Multiply 0.5 by itself ten times and see what fraction of the original gradient remains.</li>
+<li><strong>One-sentence definition</strong>: In backpropagation through long sequences, gradients are multiplied repeatedly and easily decay to near 0.</li>
+<li><strong>Common misconception</strong>: Getting the gate order or activations wrong.</li>
+<li><strong>Check question</strong>: Can you explain which of the three LSTM gates handles writing, retention, and reading out?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>RNN</strong>: A network with a hidden state reused across time steps; Solves: handling variable-length sequences.</li>
+<li><strong>LSTM</strong>: A gated RNN that mitigates forgetting over long dependencies; Solves: remembering earlier information.</li>
+<li><strong>Attention</strong> (extension): Assigns weights to positions by relevance; Solves: directly modeling long-distance dependencies.</li>
+<li><strong>Self-attention</strong> (extension): Each position in a sequence looks at all the others; Solves: the core of the Transformer.</li>
+<li><strong>Multi-head attention</strong> (extension): Several attention heads run in parallel and focus on different subspaces; Solves: capturing several kinds of relationships at once.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;a fixed window cannot see earlier words,&quot; we invented the RNN: a hidden state serves as memory, and shared parameters handle variable-length sequences. But the RNN suffers from vanishing gradients, so we iterated to the LSTM, which uses gating and a cell-state conveyor belt to mitigate them. Still, RNN-family models cannot parallelize and remain weak on long-range dependencies, so the Transformer eventually replaced them. Understanding RNNs and LSTMs helps you see better why the Transformer is the &quot;better solution.&quot;</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it: compare RNN and LSTM
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/12_rnn_lstm.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Use a numerical demo to see vanishing gradients, compare the state shapes of RNNs and LSTMs, and understand what gating does.</p>
+        </div>
+<h3>Code walkthrough: the core of 12_rnn_lstm.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">rnn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">RNN</span><span class="p">(</span><span class="n">input_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">hidden_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">batch_first</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>  <span class="c1"># 1 sample, 5 time steps, 4 dimensions per step</span>
+<span class="n">output</span><span class="p">,</span> <span class="n">h_n</span> <span class="o">=</span> <span class="n">rnn</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># output: [1,5,8], h_n: [1,1,8]</span>
+
+<span class="n">lstm</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">LSTM</span><span class="p">(</span><span class="n">input_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">hidden_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">batch_first</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">output</span><span class="p">,</span> <span class="p">(</span><span class="n">h_n</span><span class="p">,</span> <span class="n">c_n</span><span class="p">)</span> <span class="o">=</span> <span class="n">lstm</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># LSTM has one more cell state c_n than the RNN</span></code></pre>
+</div><p>An RNN processes time steps one by one and stores earlier information in <code>h_n</code>. An LSTM adds a &quot;cell state&quot; <code>c_n</code> to address forgetting. But both must process steps serially and cannot run in parallel, which is why the Transformer replaced them with attention.</p>
+<div class="code-ref">Corresponding code: labs/12_rnn_lstm.py</div>
+<hr class="section-divider">
+<h3>Hands-on check: turn the conclusions above into numbers</h3>
+<p>We have already covered RNNs, vanishing gradients, LSTM gating, and the Transformer trade-offs; here we leave just one handle to grab: run <code>labs/12_rnn_lstm.py</code> and use the numbers printed by the script to watch how the gradient decays step by step, then change the decay factor and see how the same curve deforms.</p>
+<div class="callout">
+          <strong>Corresponding lab:</strong><span class="inline-code">labs/12_rnn_lstm.py</span>—understand vanishing gradients in RNNs, the LSTM gating mechanism, and why the Transformer replaced the RNN.
+        </div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding lab)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/12_rnn_lstm.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Compare memory decay in RNNs and LSTMs.</p>
+        </div>
+<figure class="chart-figure" data-chart="grad-vanish-rnn" data-fallback="diagrams/grad-vanish-rnn.svg">
+  <div class="chart-stage" role="img" aria-label="RNN vanishing gradients: repeated weight multiplication causes distant gradients to decay; comparison of w=0.9 and w=0.99"></div>
+  <noscript><img src="diagrams/grad-vanish-rnn.svg" alt="RNN vanishing gradients: repeated weight multiplication causes distant gradients to decay; comparison of w=0.9 and w=0.99"></noscript>
+  <figcaption>Figure 16-2 Vanishing gradients in an RNN: the gradient is multiplied by the weight at every step; with w=0.9 it is only 0.00515 after 50 steps and only 0.0000266 after 100 steps.</figcaption>
+</figure>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/gru-vs-lstm.svg" alt="Gate-structure comparison of GRU and LSTM: about 25% fewer parameters vs. one more long-term memory path" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">The GRU merges h and C and saves one gate, which pays off for short dependency spans and limited data; the LSTM's C can be "almost never cleared," which is steadier over long spans. Both bypass repeated multiplication through addition and gating.</figcaption>
+</figure>
+<p>The main line of this chapter condenses into four steps (Figure 16-3): <strong>read word vectors → update the hidden state → gate the memory → predict the output</strong>.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="The chapter's main line in four steps: read → hidden state → gate → output">
+  <title>Chapter main line: read word vectors → update hidden state → gate memory → predict output</title>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Chapter main line: read → hidden state → gate → output</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">Step 1</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Read word vectors</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr15)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">Step 2</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Update hidden state</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr15)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">Step 3</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Gate memory</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr15)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">Step 4</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Predict output</text>
+  <defs><marker id="arr15" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">Retell these four steps in order and you have the backbone of this chapter; revisit the text for details.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 16-3</strong> Chapter main line review: read → hidden state → gate → output. The four steps together form a roadmap you can retell; if any step is unclear, go back to the matching section.</p>
+</div>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Treating the hidden state as unlimited memory</strong>. It is a fixed-dimension vector, and information is continually overwritten.</li>
+<li><strong>Training on long sequences without gradient clipping</strong>. Gradients in plain RNNs are prone to exploding, and a single update step can ruin the parameters.</li>
+<li><strong>Getting the gate order or activations wrong</strong>. The four LSTM gates i/f/o/g each use a different activation; wire them backwards and the model still runs but learns poorly.</li>
+<li><strong>Using a unidirectional RNN for tasks that need later context</strong>. Tasks such as translation and fill-in-the-blank need bidirectional encoding.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can write the RNN hidden-state update equation and explain what <code>h</code> carries;</li>
+<li>[ ] I can explain why backpropagation through long sequences suffers from vanishing gradients;</li>
+<li>[ ] I can explain which of the three LSTM gates handles writing, retention, and reading out;</li>
+<li>[ ] I can compare the parameter and performance differences between LSTM and GRU;</li>
+<li>[ ] I can run <code>labs/12_rnn_lstm.py</code> successfully and observe gradient decay at different step counts.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch13">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>What role does the hidden state h of an RNN play? Why do plain RNNs suffer from vanishing gradients easily?</li>
+            <li>What problem do LSTM gates alleviate? What simplifications does the GRU make?</li>
+          <li>Run <code>labs/12_rnn_lstm.py</code>, change <code>w = 0.9</code> in the gradient-decay demo to <code>0.99</code>, record the gradient values after 50, 100, and 200 steps, and explain how they relate to <code>w^steps</code>.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>h compresses historical information and passes it to the next step; backpropagation through long sequences multiplies many Jacobian matrices in a row, so gradients easily decay exponentially.</li>
+              <li>The input, forget, and output gates let the network selectively write, retain, and read memory, mitigating long-range dependencies; the GRU merges them into an update gate and a reset gate, with fewer parameters.</li>
+              <li>The gradient is multiplied by w at each step, so after n steps it is about w^n: with w=0.9, after 50 steps it is about 0.005, after 100 steps about 0.00003, and after 200 steps it prints as 0.000000, essentially gone; with w=0.99, after 50 steps it is about 0.605, after 100 steps about 0.366, and after 200 steps about 0.134, so more than a tenth remains after 200 steps. Vanishing gradients are exponential decay caused by repeated multiplication, not an implementation bug; the closer the decay factor is to 1, the longer gradients survive, which is why plain RNNs struggle with long-range dependencies.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch13-1">Card 1 · Why can the hidden state remember what came before?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch13-2">Card 2 · What do the LSTM gates switch on and off?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch13-3">Card 3 · Why do vanishing gradients make long sentences forget their beginnings?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch13-1">Card 1 · Why can the hidden state remember what came before?</a></li><li><a href="#card-ch13-2">Card 2 · What do the LSTM gates switch on and off?</a></li><li><a href="#card-ch13-3">Card 3 · Why do vanishing gradients make long sentences forget their beginnings?</a></li></ol><a class="chapter-map-top" href="#ch13">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch12b.html">← 15 Feed-Forward Language Models</a>
+<a href="ch14.html">17 Attention Mechanism →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

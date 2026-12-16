@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training Core · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch38.html">
+<link rel="alternate" hreflang="en" href="ch38.html">
+<link rel="alternate" hreflang="x-default" href="../ch38.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch38">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch38.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a class="active" data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch38.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch38"><div class="chapter-header"><span class="chapter-num">43 · MiniLLM-Lab Design and Implementation</span><h1>Training Core</h1><p class="chapter-subtitle">The seven steps and three pitfalls of one parameter update</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Engineering track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 50 min</span><span>Prerequisites: <a href="ch18.html">Pretraining</a>, <a href="ch37.html">Data Pipeline</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch18.html">22 · Pretraining</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch18.html">prerequisite chapter</a>, or see the <a href="basics.html#basic9">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can recite the seven steps of one parameter update and state the symptom of omitting each step</li><li>Can prove that gradient accumulation is equivalent to full-batch gradients, and explain why the loss must be divided by the number of accumulation steps</li><li>Can implement warmup + cosine and explain the pitfall of a zero first step</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What are the seven steps of one parameter update?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Fetch the batch, go forward, compute the loss, go backward, clip gradients, update, and zero out, like seven workstations.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Write the seven steps from memory in order; what happens if each is omitted?</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>A standard training step contains batch, forward, loss, backward, clip, step, and zero_grad.</p></details><a class="math-translator-card" href="#card-ch38-1">Corresponding card: Card 1 · What are the seven steps of one parameter update?</a></section><h3>Opening question</h3>
+<p>With data in hand, the training core looks like a single sentence: &quot;forward, compute loss, backward, update.&quot;</p>
+<p>But anyone who has written real training code knows that these four steps are interleaved with zeroing gradients, clipping, advancing the scheduler, and deciding when to update. Omit any one of them and nothing errors immediately; the loss curve just quietly warps.</p>
+<h3>Minimal approach: a four-line loop</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="k">for</span> <span class="n">xb</span><span class="p">,</span> <span class="n">yb</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">mse</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">xb</span><span class="p">),</span> <span class="n">yb</span><span class="p">)</span>
+    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+    <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span></code></pre>
+</div><p>Its problem starts on the second line: <strong>there is no <code>zero_grad</code></strong>. Gradients accumulate across steps, the effective learning rate grows, and the symptom is &quot;the first few hundred steps look fine, then it suddenly blows up.&quot;</p>
+<h3>Design: seven steps</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">zero_grad → forward → loss → backward → clip → step → zero_grad
+</code></pre>
+</div><table>
+<thead>
+<tr>
+<th>Omitted step</th>
+<th>Symptom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zero_grad</code></td>
+<td>Gradients accumulate across steps; the effective learning rate keeps growing until training diverges</td>
+</tr>
+<tr>
+<td><code>backward</code></td>
+<td>Parameters never move; the loss is a flat line</td>
+</tr>
+<tr>
+<td>Gradient clipping</td>
+<td>An occasional large gradient throws the parameters off, and they never recover</td>
+</tr>
+<tr>
+<td><code>scheduler.step()</code></td>
+<td>The learning rate never decays, and training oscillates around the optimum late on</td>
+</tr>
+</tbody>
+</table>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The seven steps of one parameter update: zero gradients, forward, loss, backward, clip, step, and zero again; the symptoms of skipping key steps are shown below">
+  <title>Seven steps are not a ritual: skip one and the curve warps</title>
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">One parameter update: a seven-step loop</text>
+  <g font-size="13" text-anchor="middle">
+    <circle cx="80" cy="100" r="34" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/><text x="80" y="96" fill="#1D4ED8">1</text><text x="80" y="113" font-size="11" fill="#1D4ED8">zero_grad</text>
+    <circle cx="220" cy="100" r="34" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/><text x="220" y="96" fill="#0E7490">2</text><text x="220" y="113" font-size="11" fill="#0E7490">forward</text>
+    <circle cx="360" cy="100" r="34" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/><text x="360" y="96" fill="#6D28D9">3</text><text x="360" y="113" font-size="11" fill="#6D28D9">loss</text>
+    <circle cx="500" cy="100" r="34" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><text x="500" y="96" fill="#C2410C">4</text><text x="500" y="113" font-size="11" fill="#C2410C">backward</text>
+    <circle cx="640" cy="100" r="34" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/><text x="640" y="96" fill="#B91C1C">5</text><text x="640" y="113" font-size="11" fill="#B91C1C">clip</text>
+    <circle cx="780" cy="100" r="34" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/><text x="780" y="96" fill="#15803D">6</text><text x="780" y="113" font-size="11" fill="#15803D">step</text>
+    <circle cx="920" cy="100" r="34" fill="#F8FAFC" stroke="#64748B" stroke-width="2"/><text x="920" y="96" fill="#334155">7</text><text x="920" y="113" font-size="11" fill="#334155">zero_grad</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow42b)">
+    <defs><marker id="arrow42b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="114" y1="100" x2="182" y2="100"/>
+    <line x1="254" y1="100" x2="322" y2="100"/>
+    <line x1="394" y1="100" x2="462" y2="100"/>
+    <line x1="534" y1="100" x2="602" y2="100"/>
+    <line x1="674" y1="100" x2="742" y2="100"/>
+    <line x1="814" y1="100" x2="882" y2="100"/>
+  </g>
+  <text x="500" y="168" text-anchor="middle" font-size="14" fill="#B91C1C">No zero_grad → gradients accumulate, effective LR grows; no clip → one large gradient throws parameters off.</text>
+  <text x="500" y="192" text-anchor="middle" font-size="14" fill="#B91C1C">No scheduler.step → oscillation around the optimum late in training; no backward → a flat loss line.</text>
+  <text x="500" y="226" text-anchor="middle" font-size="13" fill="#5A6172">With accumulation, divide the loss by the accumulation steps; warmup starts at step + 1; for fp16, unscale before clipping.</text>
+  <text x="500" y="250" text-anchor="middle" font-size="13" fill="#5A6172">These seven steps are the minimal loop for one update, not a ceremony you can skip.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 43-1</strong> The seven-step loop of one parameter update: zero_grad → forward → loss → backward → clip → step → zero_grad; below are typical symptoms of skipping key steps.</p>
+</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-training.svg" alt="Training core: the training loop" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Training core: forward → loss → backward → update, with every boundary on the loop</figcaption>
+</figure>
+<h3>Pitfall 1: missing the division during accumulation</h3>
+<p>When GPU memory is short, split a large batch into micro-batches, accumulate gradients, and update once. <strong>The loss must be divided by the number of accumulation steps</strong>:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">(Σ L_i) / N  ==  average loss of the large batch
+</code></pre>
+</div><p>Without the division, gradients are scaled up by a factor of N, which is equivalent to multiplying the learning rate by N. It does not error immediately; training diverges suddenly after a while.
+Another boundary case: <strong>the last incomplete accumulation group must also update</strong>, or the tail gradients are silently dropped.</p>
+<h3>Pitfall 2: warmup with a zero first step</h3>
+<p>With <code>lr = base × step / warmup</code>, when <code>step=0</code> the learning rate is 0, so the first update does nothing.
+Callers must pass a 1-based step number (<code>step + 1</code>). This pitfall really occurred in this repository; only after the fix did the first update get a nonzero step size.</p>
+<h3>Pitfall 3: clipping order in fp16</h3>
+<p>With fp16 and a GradScaler, gradients are scaled up. Call <code>unscale_</code> before clipping; otherwise you clip the scaled values, which is far too aggressive and the model cannot learn.</p>
+<h3>Run it</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/35_training_core.py
+</code></pre>
+</div><p>The lab verifies three things: <code>grads_accum()</code> with 2 accumulation steps differs from the full-batch gradient by less than 1e-6; the learning-rate curve is nonzero on its first step, reaches <code>base_lr</code> at the end of warmup, and ends at 10% of the base rate; and a separate full-batch <code>train()</code> run of 200 steps at least halves the loss. <code>ACCUM</code> only affects the accumulated-gradient comparison in the first item; it does not affect the loss curve of <code>train()</code>.</p>
+<h3>Where to look in this project</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Look here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Production training loop</td>
+<td><code>Trainer</code> in <code>llm_lab/training/trainer.py</code></td>
+</tr>
+<tr>
+<td>Gradient accumulation and AMP</td>
+<td><code>_run_from_state()</code> in the same file</td>
+</tr>
+<tr>
+<td>Learning-rate scheduling</td>
+<td><code>get_lr()</code> in <code>llm_lab/training/engine.py</code></td>
+</tr>
+<tr>
+<td>Stage strategies (pretrain/SFT/DPO)</td>
+<td><code>llm_lab/training/strategies.py</code></td>
+</tr>
+<tr>
+<td>Accumulation step calculation</td>
+<td><code>compute_accumulation_steps()</code> in <code>core/hardware.py</code></td>
+</tr>
+<tr>
+<td>Training event stream</td>
+<td><code>llm_lab/training/events.py</code></td>
+</tr>
+<tr>
+<td>DPO reference logit cache</td>
+<td><code>llm_lab/training/reference_cache.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch38-1">Card 1: What are the seven steps of one parameter update?</h3>
+<ul>
+<li><strong>Question</strong>: What are the seven steps of one parameter update?</li>
+<li><strong>30-second intuition</strong>: Fetch the batch, go forward, compute the loss, go backward, clip gradients, update, and zero out, like seven workstations.</li>
+<li><strong>Look at the figure</strong>: Figure 43-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write the seven steps from memory in order; what happens if each is omitted?</li>
+<li><strong>One-sentence definition</strong>: A standard training step contains batch, forward, loss, backward, clip, step, and zero_grad.</li>
+<li><strong>Common misconception</strong>: Forgetting <code>zero_grad</code>.</li>
+<li><strong>Check question</strong>: Can you recite the seven steps and state the symptom of omitting each?</li>
+</ul>
+<h3 id="card-ch38-2">Card 2: How does gradient accumulation build a large batch on small GPU memory?</h3>
+<ul>
+<li><strong>Question</strong>: How does gradient accumulation build a large batch on small GPU memory?</li>
+<li><strong>30-second intuition</strong>: If you cannot carry everything in one trip, make several trips and settle up at the end.</li>
+<li><strong>Look at the figure</strong>: Figure 43-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: micro-batch=4, accumulate 8 times; what is the effective batch?</li>
+<li><strong>One-sentence definition</strong>: Several micro-batches backpropagate and accumulate gradients, then step once together.</li>
+<li><strong>Common misconception</strong>: Forgetting to divide by the number of steps during accumulation.</li>
+<li><strong>Check question</strong>: Can you hand-calculate the effective batch for &quot;micro 2 × accumulate 4&quot;?</li>
+</ul>
+<h3 id="card-ch38-3">Card 3: Mixed precision and common pitfalls</h3>
+<ul>
+<li><strong>Question</strong>: Mixed precision and common pitfalls?</li>
+<li><strong>30-second intuition</strong>: Keep the important ledger in high precision and the drafts in low precision: fast without the mess.</li>
+<li><strong>Look at the figure</strong>: Figure 43-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Name the two common mixed-precision problems: overflow and rounding.</li>
+<li><strong>One-sentence definition</strong>: Compute in fp16/bf16 while keeping fp32 master weights and loss scaling.</li>
+<li><strong>Common misconception</strong>: Updating only complete accumulation groups.</li>
+<li><strong>Check question</strong>: Can you explain what warmup and cosine each solve?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Seven-step update</strong>: Fetch the batch, forward, loss, backward, clip, step, and zero; Solves: forms one standard training update.</li>
+<li><strong>Gradient accumulation</strong>: Accumulate gradients from several micro-batches before one update; Solves: reaches a large batch on small GPU memory.</li>
+<li><strong>Mixed precision</strong>: Compute in low precision while keeping a high-precision safety net; Solves: speeds up training and saves GPU memory.</li>
+<li><strong>Gradient clipping</strong>: Cap the norm of gradients; Solves: prevents explosions.</li>
+<li><strong>Optimizer</strong>: An algorithm that updates parameters from gradients; Solves: decides how to move.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>The complexity of the training core is not in the math but in <strong>order and boundary cases</strong>: zeroing, backward, clipping, and scheduling must run in the right order;
+accumulation must divide, the last group must update, the first step must not be 0, and fp16 must be unscaled first. Each detail looks small on its own,
+but any one of them can suddenly ruin the loss curve at some point, and the error message will never tell you why.</p>
+<figure class="chart-figure" data-chart="design-lr-warmup" data-fallback="diagrams/design-lr-warmup.svg">
+  <div class="chart-stage" role="img" aria-label="warmup's first update has lr=0.001 (not 0), and gradient accumulation is equivalent to full-batch gradients"></div>
+  <noscript><img src="diagrams/design-lr-warmup.svg" alt="warmup's first update has lr=0.001 (not 0), and gradient accumulation is equivalent to full-batch gradients"></noscript>
+  <figcaption>Figure 43-2 Warmup and cosine schedule: the first 10 update steps rise linearly from 0.001 to 0.01, then slowly decay along a cosine curve; the first update is 0.001, not 0 (<code>step=0</code> is the 0 in Pitfall 2).</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">accum</th><td>2</td></tr><tr><th scope="row">base_lr</th><td>0.01</td></tr><tr><th scope="row">grad_diff</th><td>4.76837e-07</td></tr><tr><th scope="row">total</th><td>40</td></tr><tr><th scope="row">warmup</th><td>10</td></tr></tbody></table><table><caption>lr_curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>1</td><td>0.001</td></tr><tr><td>2</td><td>0.002</td></tr><tr><td>3</td><td>0.003</td></tr><tr><td>4</td><td>0.004</td></tr><tr><td>5</td><td>0.005</td></tr><tr><td>6</td><td>0.006</td></tr><tr><td>7</td><td>0.007</td></tr><tr><td>8</td><td>0.008</td></tr><tr><td>9</td><td>0.009</td></tr><tr><td>10</td><td>0.01</td></tr><tr><td>11</td><td>0.00997535</td></tr><tr><td>12</td><td>0.00990166</td></tr><tr><td>13</td><td>0.00977975</td></tr><tr><td>14</td><td>0.00961095</td></tr><tr><td>15</td><td>0.00939711</td></tr><tr><td>16</td><td>0.00914058</td></tr><tr><td>17</td><td>0.00884415</td></tr><tr><td>18</td><td>0.00851109</td></tr><tr><td>19</td><td>0.00814503</td></tr><tr><td>20</td><td>0.00775</td></tr><tr><td>21</td><td>0.00733031</td></tr><tr><td>22</td><td>0.00689058</td></tr><tr><td>23</td><td>0.0064356</td></tr><tr><td>24</td><td>0.00597038</td></tr><tr><td>25</td><td>0.0055</td></tr><tr><td>26</td><td>0.00502962</td></tr><tr><td>27</td><td>0.0045644</td></tr><tr><td>28</td><td>0.00410942</td></tr><tr><td>29</td><td>0.00366969</td></tr><tr><td>30</td><td>0.00325</td></tr><tr><td>31</td><td>0.00285497</td></tr><tr><td>32</td><td>0.00248891</td></tr><tr><td>33</td><td>0.00215585</td></tr><tr><td>34</td><td>0.00185942</td></tr><tr><td>35</td><td>0.00160289</td></tr><tr><td>36</td><td>0.00138905</td></tr><tr><td>37</td><td>0.00122025</td></tr><tr><td>38</td><td>0.00109834</td></tr><tr><td>39</td><td>0.00102465</td></tr><tr><td>40</td><td>0.001</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Forgetting <code>zero_grad</code>.</strong> Gradients accumulate across steps; the loss first falls and then suddenly explodes.</li>
+<li><strong>Forgetting to divide by the number of steps during accumulation.</strong> The effective learning rate is scaled up, and a slight tuning change makes training diverge.</li>
+<li><strong>Updating only complete accumulation groups.</strong> Gradients at the tail of the data are silently discarded.</li>
+<li><strong>Starting warmup at step 0.</strong> The first update has step size 0, equivalent to idling.</li>
+<li><strong>Clipping before unscaling in fp16.</strong> You clip scaled-up gradients, which clips far too aggressively.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] Can recite the seven steps and state the symptom of omitting each;</li>
+<li>[ ] Can hand-calculate the effective batch for &quot;micro 2 × accumulate 4&quot;;</li>
+<li>[ ] Can explain what warmup and cosine each solve.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch38">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>If the loss is not divided by the number of accumulation steps, what does the effective learning rate become? Why does it not necessarily error immediately?</li>
+            <li>Why must gradient clipping happen after <code>unscale</code>? What exactly gets clipped without unscaling?</li>
+            <li>Write the seven steps of one parameter update from memory, and explain why the first warmup step has a learning rate close to 0 and how cosine changes later in training.</li>
+            <li>Run <code>uv run python labs/35_training_core.py</code>, change <code>ACCUM</code> from <code>2</code> to <code>4</code>, and observe directly whether the maximum difference between <code>grads_accum()</code> and the full-batch gradient is still less than 1e-6; the loss curve comes from a separate full-batch <code>train()</code> and is not driven by <code>ACCUM</code>, so do not treat it as evidence about the accumulation steps.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>It is equivalent to multiplying the learning rate by the number of accumulation steps N. A single update is still within numerical range, so nothing errors immediately; but the parameters move N times as fast, overshoot the optimum after a few steps, and the loss first falls, then oscillates, and may diverge.</li>
+              <li>GradScaler scales up the loss and gradients; only after <code>unscale_</code> do you have the true gradients, so the clipping threshold means what it says. Without unscaling, you clip the scaled-up gradients, which is far too aggressive and the model cannot learn.</li>
+              <li><code>zero_grad</code> → forward → loss → backward → clip (after <code>unscale_</code> in fp16) → optimizer step (then scheduler step) → <code>zero_grad</code>. Warmup starts from a small learning rate (0.001 in the lab, not 0) so large initial gradients do not knock the parameters off course; cosine decays smoothly from the peak to 10% of <code>base_lr</code>, so late updates are steadier.</li>
+              <li>With accumulation set to 4, each micro-batch is smaller, but <code>grads_accum()</code> still averages over the number of groups, so the maximum difference from the full-batch gradient should remain below 1e-6. The lab's <code>train()</code> is a separate full-batch run, only meant to show that the loss can decrease; its curve does not change with <code>ACCUM</code> and cannot be used to verify accumulation.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch38-1">Card 1 · What are the seven steps of one parameter update?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch38-2">Card 2 · How does gradient accumulation build a large batch on small GPU memory?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch38-3">Card 3 · Mixed precision and common pitfalls</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 4 wrong: revisit <a href="#card-ch38-3">Card 3 · Mixed precision and common pitfalls</a>, then reread item 4 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch38-1">Card 1 · What are the seven steps of one parameter update?</a></li><li><a href="#card-ch38-2">Card 2 · How does gradient accumulation build a large batch on small GPU memory?</a></li><li><a href="#card-ch38-3">Card 3 · Mixed precision and common pitfalls</a></li></ol><a class="chapter-map-top" href="#ch38">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch37.html">← 42 Data Pipeline</a>
+<a href="ch39.html">44 Checkpoints and Recovery →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

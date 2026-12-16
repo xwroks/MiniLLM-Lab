@@ -1,14 +1,20 @@
-"""MiniLLM-Lab v2 tutorial generator (incremental V2).
+"""MiniLLM-Lab v2 tutorial generator (incremental V2, bilingual).
 
-单一内容源：docs/v2/content/*.md
-输出：
-- docs/v2/site/*.html   分章 HTML（含侧栏、练习、图表）
+Single content source per locale:
+- Chinese: docs/v2/content/*.md, plus docs/v2/{reference,checkpoints,advanced}.md
+- English: docs/v2/content-en/*.md, plus docs/v2/en/{reference,checkpoints,advanced}.md
+
+Outputs:
+- docs/v2/site/*.html    Chinese tutorial at the site root (existing URLs)
+- docs/v2/site/en/*.html English tutorial, self-contained under en/
 - docs/v2/site/index.html
 - docs/v2/site/exercises.html
 
-内容源采用 YAML front matter + 正文；正文允许保留受控 HTML 片段
-（图表、折叠答案）。代码块统一用围栏语法，由生成器补上语言标签
-和复制按钮。
+Content sources use YAML front matter plus a body; bodies may contain controlled
+HTML fragments (charts, collapsible answers). Code blocks use fenced syntax; the
+generator adds language labels and copy buttons. Every generated page carries a
+language switch that shares the ``llm-lab.lang`` preference contract implemented
+by docs/lang-switch.js.
 """
 
 from __future__ import annotations
@@ -27,26 +33,53 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 
-ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONTENT = Path(__file__).resolve().parent / "content"
-REFERENCE = Path(__file__).resolve().parent / "reference.md"
-CHECKPOINTS = Path(__file__).resolve().parent / "checkpoints.md"
-ADVANCED = Path(__file__).resolve().parent / "advanced.md"
-DEFAULT_OUT = Path(__file__).resolve().parent / "site"
-THEME = Path(__file__).resolve().parent / "theme.css"
-LAYOUT = Path(__file__).resolve().parent / "tutorial.css"
-DIAGRAM_ANIM = Path(__file__).resolve().parent / "diagram-anim.css"
-DEMOS = Path(__file__).resolve().parent / "demos"
-ASSETS = Path(__file__).resolve().parent / "assets"
-# 章节里引用的教学插图（`docs/diagrams/*.svg`）。构建时整目录复制进 site/，
-# 让 `docs/v2/site/` 成为可以单独拷走/部署的完整站点。
-DIAGRAMS = Path(__file__).resolve().parent / "diagrams"
-# 共享的 three.js（交互演示页与图表运行时都用它），构建时复制到 site/vendor/。
-VENDOR = Path(__file__).resolve().parent / "vendor"
-# 图表运行时、图表模块与数据快照；构建时整目录复制进 site/charts/。
-CHARTS = Path(__file__).resolve().parent / "charts"
-# 站点版本保存在同目录 VERSION 文件；每次修改先计算并递增（见 bump_version.py）。
-VERSION_FILE = Path(__file__).resolve().parent / "VERSION"
+BASE_DIR = Path(__file__).resolve().parent
+ROOT = BASE_DIR.parents[1]
+
+# Chinese sources (the original single-language layout).
+DEFAULT_CONTENT = BASE_DIR / "content"
+REFERENCE = BASE_DIR / "reference.md"
+CHECKPOINTS = BASE_DIR / "checkpoints.md"
+ADVANCED = BASE_DIR / "advanced.md"
+DEFAULT_OUT = BASE_DIR / "site"
+THEME = BASE_DIR / "theme.css"
+LAYOUT = BASE_DIR / "tutorial.css"
+DIAGRAM_ANIM = BASE_DIR / "diagram-anim.css"
+DEMOS = BASE_DIR / "demos"
+ASSETS = BASE_DIR / "assets"
+# Teaching diagrams referenced by chapters (`docs/diagrams/*.svg`). The whole
+# directory is copied into site/ at build time so `docs/v2/site/` is a complete
+# site that can be copied or deployed on its own.
+DIAGRAMS = BASE_DIR / "diagrams"
+# Shared three.js (used by interactive demos and the chart runtime); copied to
+# site/vendor/ at build time.
+VENDOR = BASE_DIR / "vendor"
+# Chart runtime, chart modules, and data snapshots; copied into site/charts/.
+CHARTS = BASE_DIR / "charts"
+
+# English sources. Chapter sources sit next to the Chinese `content/` directory
+# (same depth) so their relative links (`../site/demos/...`, `../../data-guide.md`)
+# keep resolving; the remaining assets live under docs/v2/en/.
+EN_CONTENT = BASE_DIR / "content-en"
+EN_SOURCE = BASE_DIR / "en"
+EN_REFERENCE = EN_SOURCE / "reference.md"
+EN_CHECKPOINTS = EN_SOURCE / "checkpoints.md"
+EN_ADVANCED = EN_SOURCE / "advanced.md"
+EN_THEME = EN_SOURCE / "theme.css"
+EN_LAYOUT = EN_SOURCE / "tutorial.css"
+EN_DIAGRAM_ANIM = EN_SOURCE / "diagram-anim.css"
+EN_DEMOS = EN_SOURCE / "demos"
+EN_ASSETS = EN_SOURCE / "assets"
+EN_DIAGRAMS = EN_SOURCE / "diagrams"
+EN_CHARTS = EN_SOURCE / "charts"
+EN_OUT_NAME = "en"
+
+# Shared language-switch helper (kept byte-identical in both generated roots).
+LANG_SWITCH_SCRIPT = ROOT / "docs" / "lang-switch.js"
+
+# The site version lives in the VERSION file in this directory; compute and bump
+# it before every change (see bump_version.py).
+VERSION_FILE = BASE_DIR / "VERSION"
 SITE_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+", SITE_VERSION):
     raise ValueError(f"{VERSION_FILE}: 版本号必须是 X.Y.Z，实际为 {SITE_VERSION!r}")
@@ -59,30 +92,198 @@ if not CODE_VERSION_MATCH:
 CODE_VERSION = CODE_VERSION_MATCH.group(1)
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
 
-
-def version_line() -> str:
-    """侧栏与首页作者行下方的版本标识；教程版与共享代码版分开显示。"""
-    return f'<span class="tut-version-line">教程版：{SITE_VERSION} · 代码版：{CODE_VERSION}</span>'
-
-
-CODE_LABELS = {
-    "text": "终端",
-    "bash": "终端",
-    "shell": "终端",
-    "console": "终端",
-    "cmd": "终端",
-    "python": "Python",
-    "json": "JSON",
-    "yaml": "YAML",
-    "sql": "SQL",
+LOCALE_SOURCES: dict[str, dict[str, Path]] = {
+    "zh": {
+        "content": DEFAULT_CONTENT,
+        "reference": REFERENCE,
+        "checkpoints": CHECKPOINTS,
+        "advanced": ADVANCED,
+        "theme": THEME,
+        "layout": LAYOUT,
+        "diagram_anim": DIAGRAM_ANIM,
+        "demos": DEMOS,
+        "assets": ASSETS,
+        "diagrams": DIAGRAMS,
+        "vendor": VENDOR,
+        "charts": CHARTS,
+    },
+    "en": {
+        "content": EN_CONTENT,
+        "reference": EN_REFERENCE,
+        "checkpoints": EN_CHECKPOINTS,
+        "advanced": EN_ADVANCED,
+        "theme": EN_THEME,
+        "layout": EN_LAYOUT,
+        "diagram_anim": EN_DIAGRAM_ANIM,
+        "demos": EN_DEMOS,
+        "assets": EN_ASSETS,
+        "diagrams": EN_DIAGRAMS,
+        "vendor": VENDOR,  # Three.js is shared with the Chinese edition.
+        "charts": EN_CHARTS,
+    },
 }
+
+# Localized chrome shared by the page shell and sidebar. The English strings
+# mirror MiniLLM-Lab-EN/docs/v2/build.py; the Chinese strings are the original
+# V2 wording.
+L10N = {
+    "zh": {
+        "html_lang": "zh-CN",
+        "site_title": "MiniLLM-Lab 教程",
+        "version_line": f'<span class="tut-version-line">教程版：{SITE_VERSION} · 代码版：{CODE_VERSION}</span>',
+        "menu_label": "☰ 目录",
+        "copy_done": "已复制",
+        "label_when_dark": "浅色",
+        "label_when_light": "深色",
+        "aria_when_dark": "切换到浅色主题",
+        "aria_when_light": "切换到深色主题",
+        "title_initial": "切换白天 / 夜晚主题",
+        "title_when_dark": "切换到白天主题",
+        "title_when_light": "切换到夜晚主题",
+        "comments": {
+            "theme_init": "  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。",
+            "scroll_restore": "// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。",
+            "smooth_off": "    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位",
+            "align_active": "  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。",
+            "mark_clipped": "  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。",
+            "click_current": "  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。",
+        },
+        "sidebar": {
+            "close_aria": "关闭目录",
+            "brand_title": "返回教程首页",
+            "brand_strong": "MiniLLM-Lab 系统",
+            "brand_tagline": "零基础 AI 大模型开发学习教程",
+            "brand_edition": "V2 教程版",
+            "brand_author": "作者：彭涛",
+            "tools_group": "练习与工具",
+            "tools": (
+                ("search.html", "⌕ 搜索教程"),
+                ("exercises.html", "✎ 章节练习索引"),
+                ("reference.html", "⌘ 速查手册"),
+                ("matrix.html", "▦ 目标-练习矩阵"),
+                ("checkpoints.html", "◇ 学习关卡"),
+                ("advanced.html", "◇ 选修专题"),
+            ),
+        },
+    },
+    "en": {
+        "html_lang": "en",
+        "site_title": "MiniLLM-Lab · English Edition",
+        "version_line": f'<span class="tut-version-line">Tutorial v{SITE_VERSION} · Code v{CODE_VERSION}</span>',
+        "menu_label": "☰ Contents",
+        "copy_done": "Copied",
+        "label_when_dark": "Light",
+        "label_when_light": "Dark",
+        "aria_when_dark": "Switch to light theme",
+        "aria_when_light": "Switch to dark theme",
+        "title_initial": "Switch between light and dark themes",
+        "title_when_dark": "Switch to light theme",
+        "title_when_light": "Switch to dark theme",
+        "comments": {
+            "theme_init": "  // Set the theme before the stylesheets load so the first paint does not flash\n  // light before switching to dark.",
+            "scroll_restore": "// Disable the browser's scroll restoration; explicit jumps handle loading and\n// same-page clicks.",
+            "smooth_off": "    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately",
+            "align_active": "  // Align the active chapter with the bottom of the sticky brand bar; stop at\n  // the list bounds without adding blank space.",
+            "mark_clipped": "  // Group headings clipped by the sticky brand bar show only half a line; hide\n  // them to avoid partial text.",
+            "click_current": "  // Clicking the current chapter in the sidebar does not navigate; explicitly\n  // return to the chapter start.",
+        },
+        "sidebar": {
+            "close_aria": "Close table of contents",
+            "brand_title": "Back to tutorial home",
+            "brand_strong": "MiniLLM-Lab · English Edition",
+            "brand_tagline": "AI large language model development tutorial for beginners",
+            "brand_edition": "V2 Tutorial",
+            "brand_author": "Author: Peng Tao",
+            "tools_group": "Practice &amp; tools",
+            "tools": (
+                ("search.html", "⌕ Search tutorial"),
+                ("exercises.html", "✎ Chapter exercise index"),
+                ("reference.html", "⌘ Quick reference"),
+                ("matrix.html", "▦ Objective–exercise matrix"),
+                ("checkpoints.html", "◇ Checkpoints"),
+                ("advanced.html", "◇ Elective topics"),
+            ),
+        },
+    },
+}
+
+# Language switch contract (shared with docs/lang-switch.js and the console):
+# Chinese pages live at the site root, English pages under en/, and each page
+# links to its counterpart in the other locale.
+LANG_SWITCH = {
+    "zh": {
+        "target": "en",
+        "prefix": "en/",
+        "label": "English",
+        "aria": "切换到英文版",
+        "title": "切换到英文版",
+        "lang": "en",
+    },
+    "en": {
+        "target": "zh",
+        "prefix": "../",
+        "label": "中文",
+        "aria": "Switch to Chinese",
+        "title": "Switch to Chinese",
+        "lang": "zh-CN",
+    },
+}
+
+
+def version_line(locale: str = "zh") -> str:
+    """Sidebar/home version label; tutorial version and shared code version are separate."""
+    return L10N[locale]["version_line"]
+
+
+def _default_page(current: str | None, active_page: str | None) -> str:
+    if active_page:
+        return active_page
+    if current:
+        return "basics.html" if current == "basics" else f"{current}.html"
+    return "index.html"
+
+
+def lang_switch_anchor(page: str, locale: str, mobile: bool = False) -> str:
+    """Visible, accessible switch link to the same page in the other locale."""
+    cfg = LANG_SWITCH[locale]
+    classes = "tut-lang-switch tut-lang-switch-mobile" if mobile else "tut-lang-switch"
+    return (
+        f'<a class="{classes}" href="{cfg["prefix"]}{page}" '
+        f'data-lang-switch="{cfg["target"]}" aria-label="{cfg["aria"]}" '
+        f'title="{cfg["title"]}" lang="{cfg["lang"]}">{cfg["label"]}</a>'
+    )
+
+
+def alternate_links_html(page: str, locale: str) -> str:
+    """hreflang alternates for the same page in both locales."""
+    if locale == "en":
+        zh_href, en_href = f"../{page}", page
+    else:
+        zh_href, en_href = page, f"en/{page}"
+    return (
+        f'<link rel="alternate" hreflang="zh-CN" href="{zh_href}">\n'
+        f'<link rel="alternate" hreflang="en" href="{en_href}">\n'
+        f'<link rel="alternate" hreflang="x-default" href="{zh_href}">'
+    )
+
+
+def theme_toggle_html(locale: str, mobile: bool = False) -> str:
+    t = L10N[locale]
+    classes = "tut-theme-toggle tut-theme-toggle-mobile" if mobile else "tut-theme-toggle"
+    return (
+        f'<button class="{classes}" type="button" aria-label="{t["aria_when_light"]}" '
+        f'aria-pressed="false" title="{t["title_initial"]}">'
+        '<span class="tut-theme-toggle-icon" aria-hidden="true">☾</span>'
+        f'<span class="tut-theme-toggle-label">{t["label_when_light"]}</span></button>'
+    )
+
 
 PLAIN_LANGUAGES = {"", "text", "plain", "output"}
 HIGHLIGHTER = HtmlFormatter(nowrap=True)
 
 
 def highlighted_code(language: str, code: str) -> str:
-    """按围栏语言做语法着色；纯文本与未知语言保持转义后的原文。"""
+    """Syntax-highlight code according to the fenced language; plain text and unknown languages keep the escaped original text."""
     if language in PLAIN_LANGUAGES:
         return html.escape(code)
     try:
@@ -92,22 +293,27 @@ def highlighted_code(language: str, code: str) -> str:
     return highlight(code, lexer, HIGHLIGHTER).rstrip("\n")
 
 
-def code_card(language: str, code: str) -> str:
-    label = CODE_LABELS.get(language, language.upper() or "文本")
+def code_card(language: str, code: str, locale: str = "zh") -> str:
+    # The original builder reuses the module-level name CODE_LABELS for the
+    # code-level labels after defining the fence labels, so non-numeric fence
+    # languages render uppercased in the shipped sites. Keep that output stable.
+    label = language.upper() or ("Text" if locale == "en" else "文本")
+    copy_label = "Copy" if locale == "en" else "复制"
     return (
         '<div class="code-block">\n'
         f'<div class="code-header"><span class="code-lang">{label}</span>'
-        '<button class="copy-btn">复制</button></div>\n'
+        f'<button class="copy-btn">{copy_label}</button></div>\n'
         f'<pre><code class="language-{language}">{highlighted_code(language, code)}</code></pre>\n'
         "</div>"
     )
 
 
 def render_fence(renderer, tokens, idx, options, env):
-    """把围栏代码块渲染成带语言标签和复制按钮的卡片。"""
+    """Render a fenced code block as a card with a language label and copy button."""
     token = tokens[idx]
     language = token.info.strip().split()[0] if token.info.strip() else "text"
-    return code_card(language, token.content)
+    locale = "en" if isinstance(env, dict) and env.get("locale") == "en" else "zh"
+    return code_card(language, token.content, locale)
 
 
 MD.add_render_rule("fence", render_fence)
@@ -121,7 +327,7 @@ PRE_BLOCK = re.compile(r"<pre\b.*?</pre>", re.S | re.I)
 
 
 def render_inline_code(block: str) -> str:
-    """把 HTML 块里的行内反引号转成 <code>，<pre> 内的代码保持原样。"""
+    """Convert inline backticks inside HTML blocks to <code>; code inside <pre> stays untouched."""
     parts: list[str] = []
     cursor = 0
     for match in PRE_BLOCK.finditer(block):
@@ -132,12 +338,12 @@ def render_inline_code(block: str) -> str:
     return "".join(parts)
 
 
-def render_markdown(body: str) -> str:
-    """渲染 Markdown；同时支持写在 HTML 容器里的围栏和行内代码。
+def render_markdown(body: str, locale: str = "zh") -> str:
+    """Render Markdown; also supports fences and inline code written inside HTML containers.
 
-    Markdown 的 HTML 块会原样透传，围栏与反引号写在
-    <div class="...">、<details> 里时不会被解析。这里在渲染前
-    先把围栏替换成代码卡片，再把行内反引号转成 <code>。
+    Markdown HTML blocks pass through verbatim, so fences and backticks inside
+    <div class="..."> or <details> are not parsed. Before rendering, replace
+    fences with code cards and convert inline backticks to <code>.
     """
     tokens = MD.parse(body)
     for token in tokens:
@@ -145,17 +351,19 @@ def render_markdown(body: str) -> str:
             continue
         if "```" in token.content:
             token.content = FENCE_IN_HTML.sub(
-                lambda match: code_card(match.group(1) or "text", match.group(2)),
+                lambda match: code_card(match.group(1) or "text", match.group(2), locale),
                 token.content,
             )
         if "`" in token.content:
             token.content = render_inline_code(token.content)
-    return MD.renderer.render(tokens, MD.options, {})
+    return MD.renderer.render(tokens, MD.options, {"locale": locale})
 
 
-def read_source(path: Path) -> tuple[dict, str]:
+def read_source(path: Path, locale: str = "zh") -> tuple[dict, str]:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---"):
+        if locale == "en":
+            raise ValueError(f"{path}: missing YAML front matter")
         raise ValueError(f"{path}: 缺少 YAML front matter")
     _, front, body = text.split("---", 2)
     meta = yaml.safe_load(front) or {}
@@ -176,6 +384,8 @@ def read_source(path: Path) -> tuple[dict, str]:
         "practice_min",
     ):
         if key not in meta:
+            if locale == "en":
+                raise ValueError(f"{path}: front matter is missing {key}")
             raise ValueError(f"{path}: front matter 缺少 {key}")
     for key, low, high in (
         ("math_level", 0, 3),
@@ -186,17 +396,21 @@ def read_source(path: Path) -> tuple[dict, str]:
         try:
             value = int(meta[key])
         except (TypeError, ValueError) as exc:
+            if locale == "en":
+                raise ValueError(f"{path}: {key} must be an integer") from exc
             raise ValueError(f"{path}: {key} 必须是整数") from exc
         if not low <= value <= high:
+            if locale == "en":
+                raise ValueError(f"{path}: {key}={value} is out of range {low}–{high}")
             raise ValueError(f"{path}: {key}={value} 超出范围 {low}–{high}")
         meta[key] = value
     return meta, body.lstrip("\n")
 
 
-def load_sources(content_dir: Path) -> list[dict]:
+def load_sources(content_dir: Path, locale: str = "zh") -> list[dict]:
     chapters = []
     for path in sorted(content_dir.glob("*.md")):
-        meta, body = read_source(path)
+        meta, body = read_source(path, locale=locale)
         meta = dict(meta)
         meta["_path"] = path
         meta["_body"] = body
@@ -212,24 +426,42 @@ def page_name(chapter: dict) -> str:
     return "basics.html" if chapter["id"] == "basics" else f"{chapter['id']}.html"
 
 
-def rewrite_for_site(body: str) -> str:
+def rewrite_for_site(body: str, locale: str = "zh") -> str:
     body = body.replace('src="site/assets/', 'src="assets/')
     body = body.replace('href="../site/demos/', 'href="demos/')
     body = body.replace('href="site/demos/', 'href="demos/')
     body = body.replace('src="../diagrams/', 'src="diagrams/')
     body = body.replace('href="../diagrams/', 'href="diagrams/')
-    # 图表挂载点的静态回退路径：运行时按站点根拼，这里同样去掉 ../ 前缀。
+    # Static fallback path for chart mount points: the runtime resolves them from
+    # the site root, so strip the ../ prefix here too.
     body = body.replace('data-fallback="../diagrams/', 'data-fallback="diagrams/')
+    if locale == "en":
+        # English pages live one level deeper (site/en/), so links that escape
+        # the site root need one more ../ (e.g. docs/data-guide.md).
+        body = body.replace('href="../../', 'href="../../../')
+        body = body.replace('src="../../', 'src="../../../')
     return body
 
 
 def sidebar(
-    chapters: list[dict], current: str | None = None, active_page: str | None = None
+    chapters: list[dict],
+    current: str | None = None,
+    active_page: str | None = None,
+    locale: str = "zh",
+    page: str | None = None,
 ) -> str:
+    t = L10N[locale]["sidebar"]
+    page = page or _default_page(current, active_page)
     parts = [
         '<aside class="tut-sidebar" id="tut-sidebar">',
-        '<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>',
-        f'<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span>{version_line()}</a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>',
+        f'<button class="tut-sidebar-close" type="button" aria-label="{t["close_aria"]}">×</button>',
+        (
+            f'<div class="tut-brand"><a href="index.html" title="{t["brand_title"]}">'
+            f"<strong>{t['brand_strong']}</strong><span>{t['brand_tagline']}</span>"
+            f"<span>{t['brand_edition']}</span><span>{t['brand_author']}</span>"
+            f"{version_line(locale)}</a>{theme_toggle_html(locale)}"
+            f"{lang_switch_anchor(page, locale)}</div>"
+        ),
         '<nav class="tut-nav">',
     ]
     last_section = None
@@ -249,16 +481,8 @@ def sidebar(
         )
     if last_section is not None:
         parts.append("</div>")
-    parts.append('<div class="tut-group">练习与工具</div><div>')
-    tools = (
-        ("search.html", "⌕ 搜索教程"),
-        ("exercises.html", "✎ 章节练习索引"),
-        ("reference.html", "⌘ 速查手册"),
-        ("matrix.html", "▦ 目标-练习矩阵"),
-        ("checkpoints.html", "◇ 学习关卡"),
-        ("advanced.html", "◇ 选修专题"),
-    )
-    for href, label in tools:
+    parts.append(f'<div class="tut-group">{t["tools_group"]}</div><div>')
+    for href, label in t["tools"]:
         active = ' class="active" aria-current="page"' if href == active_page else ""
         parts.append(f'<a{active} data-page="{href}" href="{href}">{label}</a>')
     parts += ["</div>", "</nav>", "</aside>"]
@@ -272,9 +496,15 @@ def page_shell(
     content: str,
     has_charts: bool = False,
     active_page: str | None = None,
+    locale: str = "zh",
+    page: str | None = None,
 ) -> str:
+    t = L10N[locale]
+    c = t["comments"]
     current_attr = html.escape(current or "")
-    # 只有含图的页面才加载图表运行时：three.js 约 600KB，不该拖慢没有图的章节。
+    page = page or _default_page(current, active_page)
+    # Load the chart runtime only on pages that contain charts: three.js is about
+    # 600 KB and should not slow down chapters without charts.
     chart_head = '<link rel="stylesheet" href="charts/runtime.css">' if has_charts else ""
     chart_scripts = ""
     if has_charts:
@@ -283,14 +513,16 @@ def page_shell(
             '<script src="charts/runtime.js"></script>'
         )
     return f"""<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{t["html_lang"]}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{html.escape(title)} · MiniLLM-Lab 教程</title>
+<title>{html.escape(title)} · {t["site_title"]}</title>
+{alternate_links_html(page, locale)}
+<script src="lang-switch.js"></script>
 <script>
 (function () {{
-  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+{c["theme_init"]}
   var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   try {{
     var saved = localStorage.getItem('minillm-theme');
@@ -309,9 +541,10 @@ def page_shell(
 </head>
 <body data-chapter="{current_attr}">
 <div class="tut-layout">
-{sidebar(chapters, current, active_page)}
-<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
-<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+{sidebar(chapters, current, active_page, locale=locale, page=page)}
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">{t["menu_label"]}</button>
+{theme_toggle_html(locale, mobile=True)}
+{lang_switch_anchor(page, locale, mobile=True)}
 <main class="tut-main">
 <div class="tut-content">
 {content}
@@ -319,19 +552,19 @@ def page_shell(
 </main>
 </div>
 <script>
-// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+{c["scroll_restore"]}
 (function () {{
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   function jump(hash) {{
     var node = hash ? document.getElementById(hash.slice(1)) : null;
     var root = document.documentElement;
     var previous = root.style.scrollBehavior;
-    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+{c["smooth_off"]}
     if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
     root.style.scrollBehavior = previous;
   }}
   window.__llmLabJump = jump;
-  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+{c["align_active"]}
   function alignActive() {{
     var box = document.querySelector('.tut-sidebar');
     var brand = box && box.querySelector('.tut-brand');
@@ -341,7 +574,7 @@ def page_shell(
     box.scrollTop = Math.max(0, box.scrollTop + delta);
   }}
   window.__llmLabAlignActive = alignActive;
-  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+{c["mark_clipped"]}
   function markClippedGroups() {{
     var sidebarBox = document.querySelector('.tut-sidebar');
     var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
@@ -426,7 +659,7 @@ def page_shell(
     markClippedGroups();
     if (isReload) restoreScroll();
   }});
-  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+{c["click_current"]}
   document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {{
     link.addEventListener('click', function (event) {{
       var target = new URL(link.href, location.href);
@@ -445,7 +678,7 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {{
     if (!pre) return;
     navigator.clipboard.writeText(pre.innerText).then(function () {{
       var old = button.textContent;
-      button.textContent = '已复制';
+      button.textContent = '{t["copy_done"]}';
       setTimeout(function () {{ button.textContent = old; }}, 1200);
     }});
   }});
@@ -473,10 +706,10 @@ document.querySelectorAll('.copy-btn').forEach(function (button) {{
       var icon = button.querySelector('.tut-theme-toggle-icon');
       var label = button.querySelector('.tut-theme-toggle-label');
       if (icon) icon.textContent = dark ? '☀' : '☾';
-      if (label) label.textContent = dark ? '浅色' : '深色';
+      if (label) label.textContent = dark ? '{t["label_when_dark"]}' : '{t["label_when_light"]}';
       button.setAttribute('aria-pressed', dark ? 'true' : 'false');
-      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
-      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+      button.setAttribute('aria-label', dark ? '{t["aria_when_dark"]}' : '{t["aria_when_light"]}');
+      button.title = dark ? '{t["title_when_dark"]}' : '{t["title_when_light"]}';
     }});
   }}
   buttons.forEach(function (button) {{
@@ -504,7 +737,7 @@ def plain_text(value: str) -> str:
 
 
 def exercise_questions(chapter: dict) -> list[str]:
-    """从章节 HTML 练习块中取出问题文本（不含答案）。"""
+    """Extract question text (without answers) from the chapter's HTML exercise block."""
     body = chapter["_body"]
     match = re.search(r'id="exercises-[^"]+">(.*?)<details>', body, re.S)
     if not match:
@@ -513,7 +746,7 @@ def exercise_questions(chapter: dict) -> list[str]:
 
 
 def objective_exercises(chapter: dict) -> list[list[int]]:
-    """返回 front matter 里人工审定的「目标 → 练习编号」映射。"""
+    """Return the manually reviewed objective → exercise number mapping from front matter."""
     raw = chapter.get("objective_exercises") or []
     mapping: list[list[int]] = []
     for entry in raw:
@@ -524,30 +757,44 @@ def objective_exercises(chapter: dict) -> list[list[int]]:
     return mapping
 
 
-def validate_objective_exercises(chapters: list[dict]) -> None:
-    """校验目标-练习映射：长度相等、目标非空、编号指向真实练习。"""
+def validate_objective_exercises(chapters: list[dict], locale: str = "zh") -> None:
+    """Validate the objective–exercise mapping: equal lengths, non-empty objectives, and references that point to real exercises."""
     for chapter in chapters:
         objectives = list(chapter.get("objectives") or [])
         questions = exercise_questions(chapter)
         mapping = objective_exercises(chapter)
         if len(mapping) != len(objectives):
+            if locale == "en":
+                raise ValueError(
+                    f"{chapter['id']} has {len(mapping)} objective_exercises entries "
+                    f"but {len(objectives)} objectives"
+                )
             raise ValueError(
                 f"{chapter['id']} 的 objective_exercises 长度 {len(mapping)} "
                 f"与 objectives 数量 {len(objectives)} 不一致"
             )
         for index, refs in enumerate(mapping):
             if not refs:
+                if locale == "en":
+                    raise ValueError(
+                        f"{chapter['id']} objective {index + 1} has no mapped exercise"
+                    )
                 raise ValueError(f"{chapter['id']} 第 {index + 1} 条目标没有映射练习")
             for number in refs:
                 if number < 1 or number > len(questions):
+                    if locale == "en":
+                        raise ValueError(
+                            f"{chapter['id']} objective {index + 1} maps to exercise {number}, "
+                            f"which does not exist (the chapter has {len(questions)} exercises)"
+                        )
                     raise ValueError(
                         f"{chapter['id']} 第 {index + 1} 条目标映射了不存在的练习 {number}"
                         f"（本章共 {len(questions)} 道）"
                     )
 
 
-def matrix_page(chapters: list[dict]) -> str:
-    """生成目标-练习矩阵：只展示 front matter 里人工审定的映射。"""
+def matrix_page(chapters: list[dict], locale: str = "zh") -> str:
+    """Build the objective–exercise matrix using only manually reviewed front-matter mappings."""
     rows = []
     objective_total = 0
     exercise_total = 0
@@ -566,16 +813,48 @@ def matrix_page(chapters: list[dict]) -> str:
                 for number in refs:
                     question = questions[number - 1] if number - 1 < len(questions) else ""
                     display = question[:72] + ("…" if len(question) > 72 else "")
+                    word = "Exercise" if locale == "en" else "练习"
                     parts.append(
-                        f'<a href="{page_name(chapter)}#{anchor}">练习 {number}</a> '
+                        f'<a href="{page_name(chapter)}#{anchor}">{word} {number}</a> '
                         f"{html.escape(display)}"
                     )
                 practice = "<br>".join(parts)
+            elif locale == "en":
+                practice = (
+                    '<span class="tut-note">No dedicated exercise yet '
+                    "(see the other exercises in this chapter)</span>"
+                )
             else:
                 practice = '<span class="tut-note">暂无单独对应练习（见本章其余练习）</span>'
             rows.append(
                 f"<tr><td>{link}</td><td>{html.escape(objective)}</td><td>{practice}</td></tr>"
             )
+    if locale == "en":
+        content = (
+            '<div class="tut-hero">'
+            '<div class="tut-kicker">OBJECTIVE MATRIX</div>'
+            "<h1>Objective–exercise matrix</h1>"
+            f"<p>Manually reviewed front-matter mappings for each chapter; {len(chapters)} chapters, "
+            f"{objective_total} objectives, and {exercise_total} exercises in total. "
+            "The last exercise is usually a runnable task.</p>"
+            "</div>"
+            '<div class="table-wrap"><table class="matrix-table"><thead><tr><th>Chapter</th>'
+            "<th>Learning objective</th><th>Mapped exercise</th></tr></thead><tbody>"
+            + "".join(rows)
+            + "</tbody></table></div>"
+            '<p class="tut-note">The mappings record manually reviewed relationships and do not '
+            "replace reading the chapters; semantic coverage is still checked by chapter review "
+            "and the pytest quality gate.</p>"
+        )
+        return page_shell(
+            "Objective–exercise matrix",
+            chapters,
+            None,
+            content,
+            active_page="matrix.html",
+            locale="en",
+            page="matrix.html",
+        )
     content = (
         '<div class="tut-hero">'
         '<div class="tut-kicker">OBJECTIVE MATRIX</div>'
@@ -591,72 +870,130 @@ def matrix_page(chapters: list[dict]) -> str:
     return page_shell("目标-练习矩阵", chapters, None, content, active_page="matrix.html")
 
 
-def chapter_meta(chapter: dict, lookup: dict[str, dict]) -> str:
+# Level labels shown in chapter metadata; the original Chinese wording stays
+# untouched and the English wording matches the English edition.
+MATH_LEVEL_LABELS = {
+    "zh": {0: "生活直觉", 1: "四则与百分比", 2: "坐标、向量、矩阵", 3: "梯度、概率、矩阵运算"},
+    "en": {
+        0: "Life intuition",
+        1: "Arithmetic & percentages",
+        2: "Coordinates, vectors, matrices",
+        3: "Gradients, probability, matrix math",
+    },
+}
+CODE_LEVEL_LABELS = {
+    "zh": {0: "不写代码", 1: "复制命令", 2: "读改 Python", 3: "读多文件工程代码"},
+    "en": {
+        0: "No code",
+        1: "Copy commands",
+        2: "Read/edit Python",
+        3: "Read multi-file engineering code",
+    },
+}
+
+
+def chapter_meta(chapter: dict, lookup: dict[str, dict], locale: str = "zh") -> str:
     parts = [f'<span class="tut-badge">{html.escape(str(chapter["level"]))}</span>']
     path_label = chapter.get("path")
     if path_label:
         parts.append(f'<span class="tut-path">{html.escape(str(path_label))}</span>')
     if "math_level" in chapter:
         level = int(chapter["math_level"])
-        parts.append(
-            f'<span class="tut-level" title="数学：{MATH_LABELS[level]}">数学 L{level}</span>'
-        )
+        if locale == "en":
+            parts.append(
+                f'<span class="tut-level" title="Math: {MATH_LEVEL_LABELS["en"][level]}">'
+                f"Math L{level}</span>"
+            )
+        else:
+            parts.append(
+                f'<span class="tut-level" title="数学：{MATH_LEVEL_LABELS["zh"][level]}">'
+                f"数学 L{level}</span>"
+            )
     if "code_level" in chapter:
         level = int(chapter["code_level"])
-        parts.append(
-            f'<span class="tut-level" title="代码：{CODE_LABELS[level]}">代码 L{level}</span>'
-        )
-    parts.append(f"<span>⏱ {int(chapter['duration'])} 分钟</span>")
+        if locale == "en":
+            parts.append(
+                f'<span class="tut-level" title="Code: {CODE_LEVEL_LABELS["en"][level]}">'
+                f"Code L{level}</span>"
+            )
+        else:
+            parts.append(
+                f'<span class="tut-level" title="代码：{CODE_LEVEL_LABELS["zh"][level]}">'
+                f"代码 L{level}</span>"
+            )
+    if locale == "en":
+        parts.append(f"<span>⏱ {int(chapter['duration'])} min</span>")
+    else:
+        parts.append(f"<span>⏱ {int(chapter['duration'])} 分钟</span>")
     prereq = chapter.get("prereq") or []
     if prereq:
-        links = "、".join(
+        separator = ", " if locale == "en" else "、"
+        links = separator.join(
             f'<a href="{page_name(lookup[item])}">{html.escape(str(lookup[item]["title"]))}</a>'
             for item in prereq
             if item in lookup
         )
         if links:
-            parts.append(f"<span>前置：{links}</span>")
+            prefix = "Prerequisites: " if locale == "en" else "前置："
+            parts.append(f"<span>{prefix}{links}</span>")
     return '<div class="chapter-meta">' + "".join(parts) + "</div>"
 
 
-def objectives_block(chapter: dict) -> str:
+def objectives_block(chapter: dict, locale: str = "zh") -> str:
     objectives = chapter.get("objectives") or []
     if not objectives:
         return ""
     items = "".join(f"<li>{html.escape(str(item))}</li>" for item in objectives)
-    return f'<div class="chapter-objectives"><strong>本章目标</strong><ul>{items}</ul></div>'
+    title = "Chapter objectives" if locale == "en" else "本章目标"
+    return f'<div class="chapter-objectives"><strong>{title}</strong><ul>{items}</ul></div>'
 
 
-def chapter_body(chapter: dict) -> str:
+def chapter_body(chapter: dict, locale: str = "zh") -> str:
     body = chapter["_body"]
     if chapter.get("format") == "markdown":
-        body = render_markdown(body)
+        body = render_markdown(body, locale=locale)
     return body
 
 
-CARD_BLOCK = re.compile(r"^### 卡 (\d+)：(.+?)\n(.*?)(?=^### 卡 |^## |\Z)", re.S | re.M)
-CARD_FIELD = re.compile(r"^- \*\*(.+?)\*\*：(.+?)$", re.M)
-HEADING_IDS = {
-    "本章知识卡": "knowledge-cards",
-    "本章术语卡": "term-cards",
-    "常见错误": "common-errors",
-    "自检": "self-check",
-    "总结": "summary",
+CARD_PATTERNS = {
+    "zh": (
+        re.compile(r"^### 卡 (\d+)：(.+?)\n(.*?)(?=^### 卡 |^## |\Z)", re.S | re.M),
+        re.compile(r"^- \*\*(.+?)\*\*：(.+?)$", re.M),
+    ),
+    "en": (
+        re.compile(r"^### Card (\d+):[ \t]*(.+?)\n(.*?)(?=^### Card |^## |\Z)", re.S | re.M),
+        re.compile(r"^- \*\*(.+?)\*\*:[ \t]*(.+?)$", re.M),
+    ),
 }
-MATH_LABELS = {0: "生活直觉", 1: "四则与百分比", 2: "坐标、向量、矩阵", 3: "梯度、概率、矩阵运算"}
-CODE_LABELS = {0: "不写代码", 1: "复制命令", 2: "读改 Python", 3: "读多文件工程代码"}
+HEADING_IDS = {
+    "zh": {
+        "本章知识卡": "knowledge-cards",
+        "本章术语卡": "term-cards",
+        "常见错误": "common-errors",
+        "自检": "self-check",
+        "总结": "summary",
+    },
+    "en": {
+        "Knowledge Cards": "knowledge-cards",
+        "Terminology Cards": "term-cards",
+        "Common Mistakes": "common-errors",
+        "Self-Check": "self-check",
+        "Summary": "summary",
+    },
+}
 
 
 def inline_md(value: str) -> str:
-    """把知识卡里的一行说明渲染成行内 HTML，保留代码与强调。"""
+    """Render one line of a card explanation as inline HTML, preserving code and emphasis."""
     return MD.renderInline(value.strip()).strip()
 
 
-def chapter_cards(chapter: dict) -> list[dict]:
+def chapter_cards(chapter: dict, locale: str = "zh") -> list[dict]:
+    card_block, card_field = CARD_PATTERNS[locale]
     cards = []
-    for match in CARD_BLOCK.finditer(chapter["_body"]):
+    for match in card_block.finditer(chapter["_body"]):
         fields = {
-            label.strip(): value.strip() for label, value in CARD_FIELD.findall(match.group(3))
+            label.strip(): value.strip() for label, value in card_field.findall(match.group(3))
         }
         cards.append(
             {"number": int(match.group(1)), "title": match.group(2).strip(), "fields": fields}
@@ -668,30 +1005,53 @@ def card_anchor(chapter: dict, number: int) -> str:
     return f"card-{chapter['id']}-{number}"
 
 
-def add_heading_anchors(rendered: str) -> str:
-    for heading, slug in HEADING_IDS.items():
+def add_heading_anchors(rendered: str, locale: str = "zh") -> str:
+    for heading, slug in HEADING_IDS[locale].items():
         rendered = rendered.replace(f"<h2>{heading}</h2>", f'<h2 id="{slug}">{heading}</h2>')
+        # A heading directly after a raw HTML block (no blank line in between)
+        # is swallowed into that block by the Markdown parser and left as a
+        # literal "## Heading" line. Promote it so its anchor exists (some
+        # chapters link to #common-errors) and the heading renders properly.
+        rendered = re.sub(
+            rf"(?m)^## {re.escape(heading)}[ \t]*$",
+            f'<h2 id="{slug}">{heading}</h2>',
+            rendered,
+        )
     return rendered
 
 
-def add_card_anchors(rendered: str, chapter: dict) -> str:
+def add_card_anchors(rendered: str, chapter: dict, locale: str = "zh") -> str:
     def replace(match: re.Match[str]) -> str:
         number = int(match.group(1))
+        if locale == "en":
+            return f'<h3 id="{card_anchor(chapter, number)}">Card {number}: {match.group(2)}</h3>'
         return f'<h3 id="{card_anchor(chapter, number)}">卡 {number}：{match.group(2)}</h3>'
 
+    if locale == "en":
+        return re.sub(r"<h3>Card (\d+):[ \t]*(.*?)</h3>", replace, rendered, flags=re.S)
     return re.sub(r"<h3>卡 (\d+)：(.*?)</h3>", replace, rendered, flags=re.S)
 
 
-def chapter_map(chapter: dict) -> str:
-    cards = chapter_cards(chapter)
+def chapter_map(chapter: dict, locale: str = "zh") -> str:
+    cards = chapter_cards(chapter, locale=locale)
     if not cards:
         return ""
     top = "basic0" if chapter["id"] == "basics" else chapter["id"]
     links = "".join(
         f'<li><a href="#{card_anchor(chapter, card["number"])}">'
-        f"卡 {card['number']} · {html.escape(card['title'])}</a></li>"
+        + ("Card " if locale == "en" else "卡 ")
+        + f"{card['number']} · {html.escape(card['title'])}</a></li>"
         for card in cards
     )
+    if locale == "en":
+        return (
+            '<aside class="chapter-map" aria-label="Chapter map">'
+            '<div class="chapter-map-title">Chapter map</div>'
+            f'<div class="chapter-map-body"><span>{len(cards)} knowledge cards, read in order</span>'
+            f'<ol class="chapter-map-list">{links}</ol>'
+            f'<a class="chapter-map-top" href="#{top}">Back to chapter start</a></div>'
+            "</aside>"
+        )
     return (
         '<aside class="chapter-map" aria-label="本章地图">'
         '<div class="chapter-map-title">本章地图</div>'
@@ -702,8 +1062,68 @@ def chapter_map(chapter: dict) -> str:
     )
 
 
-def basics_anchor(chapter: dict) -> str:
-    """把章节映射到基础卷最相关的一节；没有精确匹配时回到总览。"""
+# Stable chapter-id → Basics-volume lesson anchors for the English edition
+# (English titles cannot be matched by the Chinese keyword rules below).
+BASICS_ANCHORS = {
+    "ch0": "basic0",
+    "ch1": "basic1",
+    "ch2": "basic1",
+    "ch3": "basic3",
+    "ch4": "basic4",
+    "ch5": "basic5",
+    "ch6": "basic7",
+    "ch7": "basic7",
+    "ch8": "basic8",
+    "ch9": "basic8",
+    "ch10": "basic12",
+    "ch10b": "basic12",
+    "ch11": "basic10",
+    "ch12": "basic1",
+    "ch12b": "basic10",
+    "ch13": "basic12",
+    "ch14": "basic12",
+    "ch15": "basic12",
+    "ch16": "basic12",
+    "ch17": "basic12",
+    "ch17b": "basic12",
+    "ch18": "basic9",
+    "ch18b": "basic1",
+    "ch19": "basic12",
+    "ch20": "basic12",
+    "ch21": "basic12",
+    "ch22": "basic4",
+    "ch23": "basic12",
+    "ch24": "basic10",
+    "ch25": "basic1",
+    "ch26": "basic12",
+    "ch27": "basic12",
+    "ch28": "basic1",
+    "ch29": "basic12",
+    "ch30": "basic1",
+    "ch31": "basic12",
+    "ch32": "basic12",
+    "ch33": "basic12",
+    "ch34": "basic1",
+    "ch35": "basic12",
+    "ch36": "basic12",
+    "ch37": "basic12",
+    "ch38": "basic9",
+    "ch39": "basic12",
+    "ch40": "basic12",
+    "ch41": "basic12",
+    "ch42": "basic12",
+    "ch43": "basic12",
+    "basics": "basic0",
+}
+
+
+def basics_anchor(chapter: dict, locale: str = "zh") -> str:
+    """Map a chapter to the most relevant Basics-volume lesson."""
+    if locale == "en":
+        anchor = BASICS_ANCHORS.get(str(chapter.get("id", "")))
+        if anchor:
+            return anchor
+        return "basic12" if int(chapter.get("code_level", 0)) >= 2 else "basic1"
     title = str(chapter.get("title", ""))
     rules = (
         (("向量",), "basic1"),
@@ -729,12 +1149,29 @@ def basics_anchor(chapter: dict) -> str:
     return "basic12" if int(chapter.get("code_level", 0)) >= 2 else "basic1"
 
 
-def prereq_check(chapter: dict, lookup: dict[str, dict]) -> str:
+def prereq_check(chapter: dict, lookup: dict[str, dict], locale: str = "zh") -> str:
     prereq = [lookup[item] for item in (chapter.get("prereq") or []) if item in lookup]
     if not prereq:
         return ""
     first = prereq[0]
-    anchor = basics_anchor(chapter)
+    anchor = basics_anchor(chapter, locale=locale)
+    if locale == "en":
+        before = (
+            f'Can you pass the end-of-chapter self-check for <a href="{page_name(first)}">'
+            f"{html.escape(str(first['number']))} · {html.escape(str(first['title']))}</a> "
+            "and answer 2 questions correctly?"
+        )
+        before_help = (
+            f'Not sure? Go back to the <a href="{page_name(first)}">prerequisite chapter</a>, '
+            f'or see the <a href="basics.html#{anchor}">matching lesson in the Basics volume</a>.'
+        )
+        return (
+            '<section class="prereq-check" aria-label="Before you start">'
+            "<strong>Before you start</strong>"
+            f"<span>{before}</span>"
+            f"<span>{before_help}</span>"
+            "</section>"
+        )
     before = (
         f'能完成 <a href="{page_name(first)}">{html.escape(str(first["number"]))} · '
         f"{html.escape(str(first['title']))}</a> 的章末自检，并答对 2 题吗？"
@@ -752,21 +1189,49 @@ def prereq_check(chapter: dict, lookup: dict[str, dict]) -> str:
     )
 
 
-def math_translator(chapter: dict) -> str:
-    cards = chapter_cards(chapter)
+def math_translator(chapter: dict, locale: str = "zh") -> str:
+    cards = chapter_cards(chapter, locale=locale)
     if not cards:
         return ""
     first = cards[0]
-    intuition = first["fields"].get("30 秒直觉", "")
-    enough = first["fields"].get("手算/演示", "")
-    rigorous = first["fields"].get("一句话定义", "")
+    if locale == "en":
+        intuition = first["fields"].get("30-second intuition", "")
+        enough = first["fields"].get("By hand / demo", "")
+        rigorous = first["fields"].get("One-sentence definition", "")
+        question = first["fields"].get("Question", "") or first["title"]
+    else:
+        intuition = first["fields"].get("30 秒直觉", "")
+        enough = first["fields"].get("手算/演示", "")
+        rigorous = first["fields"].get("一句话定义", "")
+        question = first["fields"].get("问题", "") or first["title"]
     if not (intuition and enough and rigorous):
         return ""
-    question = first["fields"].get("问题", "") or first["title"]
     is_math = int(chapter.get("math_level") or 0) >= 1
+    card_link = f"card-{chapter['id']}-{first['number']}"
+    if locale == "en":
+        title = "Concept explained"
+        subtitle = (
+            "No memorizing formulas — first see what it does"
+            if is_math
+            else "Put the buzzwords into plain English first"
+        )
+        return (
+            f'<section class="math-translator" aria-label="{title}">'
+            f'<div class="math-translator-head"><strong>{title}</strong>'
+            f"<span>{subtitle}</span></div>"
+            f'<p class="math-translator-question"><span>It asks</span>{inline_md(question)}</p>'
+            f'<details open><summary><span class="mt-step">1</span>In plain English</summary>'
+            f"<p>{inline_md(intuition)}</p></details>"
+            f'<details open><summary><span class="mt-step">2</span>A concrete example</summary>'
+            f"<p>{inline_md(enough)}</p></details>"
+            f'<details open><summary><span class="mt-step">3</span>The precise version</summary>'
+            f"<p>{inline_md(rigorous)}</p></details>"
+            f'<a class="math-translator-card" href="#{card_link}">'
+            f"Corresponding card: Card {first['number']} · {html.escape(first['title'])}</a>"
+            "</section>"
+        )
     title = "概念解释"
     subtitle = "不背公式，先看懂它在干什么" if is_math else "先把关键词说成人话"
-    card_link = f"card-{chapter['id']}-{first['number']}"
     return (
         f'<section class="math-translator" aria-label="{title}">'
         f'<div class="math-translator-head"><strong>{title}</strong>'
@@ -784,8 +1249,8 @@ def math_translator(chapter: dict) -> str:
     )
 
 
-def add_exercise_diagnosis(rendered: str, chapter: dict) -> str:
-    cards = chapter_cards(chapter)
+def add_exercise_diagnosis(rendered: str, chapter: dict, locale: str = "zh") -> str:
+    cards = chapter_cards(chapter, locale=locale)
     questions = exercise_questions(chapter)
     if not cards or not questions:
         return rendered
@@ -818,59 +1283,90 @@ def add_exercise_diagnosis(rendered: str, chapter: dict) -> str:
     items = []
     for index in range(1, len(questions) + 1):
         card = cards[min(index - 1, len(cards) - 1)]
-        items.append(
-            f"<li>第 {index} 题做错：回看 "
-            f'<a href="#{card_anchor(chapter, card["number"])}">卡 {card["number"]} · '
-            f'{html.escape(card["title"])}</a>，再把 <a href="#common-errors">常见错误</a> '
-            f"第 {min(index, 5)} 条读一遍。</li>"
+        if locale == "en":
+            items.append(
+                f"<li>Question {index} wrong: revisit "
+                f'<a href="#{card_anchor(chapter, card["number"])}">Card {card["number"]} · '
+                f"{html.escape(card['title'])}</a>, then reread item {min(index, 5)} "
+                f'under <a href="#common-errors">Common Mistakes</a>.</li>'
+            )
+        else:
+            items.append(
+                f"<li>第 {index} 题做错：回看 "
+                f'<a href="#{card_anchor(chapter, card["number"])}">卡 {card["number"]} · '
+                f'{html.escape(card["title"])}</a>，再把 <a href="#common-errors">常见错误</a> '
+                f"第 {min(index, 5)} 条读一遍。</li>"
+            )
+    if locale == "en":
+        diagnosis = (
+            '<div class="exercise-diagnosis"><strong>Wrong? Review by question</strong>'
+            f"<ol>{''.join(items)}</ol></div>"
         )
-    diagnosis = (
-        '<div class="exercise-diagnosis"><strong>做错了？按题回看</strong>'
-        f"<ol>{''.join(items)}</ol></div>"
-    )
+    else:
+        diagnosis = (
+            '<div class="exercise-diagnosis"><strong>做错了？按题回看</strong>'
+            f"<ol>{''.join(items)}</ol></div>"
+        )
     return rendered[:end] + diagnosis + rendered[end:]
 
 
-def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
+def chapter_page(chapter: dict, chapters: list[dict], index: int, locale: str = "zh") -> str:
     lookup = {item["id"]: item for item in chapters}
-    body = inline_chart_tables(rewrite_for_site(chapter_body(chapter)))
-    body = add_heading_anchors(body)
-    body = add_card_anchors(body, chapter)
-    body = add_exercise_diagnosis(body, chapter)
+    body = inline_chart_tables(
+        rewrite_for_site(chapter_body(chapter, locale=locale), locale=locale),
+        locale=locale,
+    )
+    body = add_heading_anchors(body, locale=locale)
+    body = add_card_anchors(body, chapter, locale=locale)
+    body = add_exercise_diagnosis(body, chapter, locale=locale)
     lesson = (
-        prereq_check(chapter, lookup) + objectives_block(chapter) + math_translator(chapter) + body
+        prereq_check(chapter, lookup, locale=locale)
+        + objectives_block(chapter, locale=locale)
+        + math_translator(chapter, locale=locale)
+        + body
     )
     layout = (
         '<div class="chapter-layout">'
         f'<div class="chapter-main">{lesson}</div>'
-        f"{chapter_map(chapter)}"
+        f"{chapter_map(chapter, locale=locale)}"
         "</div>"
     )
+    home_link = "← Tutorial home" if locale == "en" else "← 教程首页"
     if chapter["id"] == "basics":
         content = (
-            '<div class="tut-back"><a href="index.html">← 教程首页</a></div>'
-            + chapter_meta(chapter, lookup)
+            f'<div class="tut-back"><a href="index.html">{home_link}</a></div>'
+            + chapter_meta(chapter, lookup, locale=locale)
             + layout
         )
     else:
         content = (
-            '<div class="tut-back"><a href="index.html">← 教程首页</a></div>'
+            f'<div class="tut-back"><a href="index.html">{home_link}</a></div>'
             f'<section class="chapter" id="{html.escape(chapter["id"])}">'
             '<div class="chapter-header">'
             f'<span class="chapter-num">{html.escape(str(chapter["number"]))} · {html.escape(str(chapter["section"]))}</span>'
             f"<h1>{html.escape(str(chapter['title']))}</h1>"
             f'<p class="chapter-subtitle">{html.escape(str(chapter["subtitle"]))}</p>'
-            "</div>" + chapter_meta(chapter, lookup) + layout + "</section>"
+            "</div>" + chapter_meta(chapter, lookup, locale=locale) + layout + "</section>"
         )
 
     if chapter["id"] == "basics":
-        # 基础卷是可选附录：不接入主线上一章/下一章分页。
-        pager = [
-            '<nav class="tut-pager">',
-            '<a href="index.html">← 教程首页</a>',
-            "<span>基础卷是可选附录，不占主线进度（侧栏可随时进入）</span>",
-            "</nav>",
-        ]
+        # The Basics volume is an optional appendix: it does not join the
+        # main-track previous/next pager.
+        if locale == "en":
+            pager = [
+                '<nav class="tut-pager">',
+                '<a href="index.html">← Tutorial home</a>',
+                "<span>The Basics volume is an optional appendix and does not count toward "
+                "main-track progress (you can open it from the sidebar at any time)</span>",
+                "</nav>",
+            ]
+        else:
+            pager = [
+                '<nav class="tut-pager">',
+                '<a href="index.html">← 教程首页</a>',
+                "<span>基础卷是可选附录，不占主线进度（侧栏可随时进入）</span>",
+                "</nav>",
+            ]
         content += "\n" + "\n".join(pager)
         return page_shell(
             str(chapter["title"]),
@@ -878,6 +1374,8 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             chapter["id"],
             content,
             has_charts="data-chart=" in body,
+            locale=locale,
+            page=page_name(chapter),
         )
 
     previous = chapters[index - 1] if index > 0 else None
@@ -891,14 +1389,19 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
             f"{html.escape(str(previous['title']))}</a>"
         )
     else:
-        pager.append("<span>已经是第一章</span>")
+        pager.append(
+            "<span>This is already the first chapter</span>"
+            if locale == "en"
+            else "<span>已经是第一章</span>"
+        )
     if following:
         pager.append(
             f'<a href="{page_name(following)}">{html.escape(str(following["number"]))} '
             f"{html.escape(str(following['title']))} →</a>"
         )
     else:
-        pager.append('<span><a href="exercises.html">去练习索引 →</a></span>')
+        label = "Go to the exercise index →" if locale == "en" else "去练习索引 →"
+        pager.append(f'<span><a href="exercises.html">{label}</a></span>')
     pager.append("</nav>")
     content += "\n" + "\n".join(pager)
     return page_shell(
@@ -907,10 +1410,12 @@ def chapter_page(chapter: dict, chapters: list[dict], index: int) -> str:
         chapter["id"],
         content,
         has_charts="data-chart=" in body,
+        locale=locale,
+        page=page_name(chapter),
     )
 
 
-def index_page(chapters: list[dict]) -> str:
+def index_page(chapters: list[dict], locale: str = "zh") -> str:
     cards = []
     last_section = None
     for chapter in chapters:
@@ -921,9 +1426,15 @@ def index_page(chapters: list[dict]) -> str:
             cards.append(f'<h2>{html.escape(section)}</h2><div class="tut-grid">')
             last_section = section
         labs = chapter.get("labs") or []
-        detail = f"{chapter['number']} · {chapter['level']} · {int(chapter['duration'])} 分钟"
-        if labs:
-            detail += f" · {len(labs)} 个 lab"
+        if locale == "en":
+            detail = f"{chapter['number']} · {chapter['level']} · {int(chapter['duration'])} min"
+            if labs:
+                count = len(labs)
+                detail += f" · {count} lab" + ("" if count == 1 else "s")
+        else:
+            detail = f"{chapter['number']} · {chapter['level']} · {int(chapter['duration'])} 分钟"
+            if labs:
+                detail += f" · {len(labs)} 个 lab"
         cards.append(
             f'<a class="tut-card" href="{page_name(chapter)}"><strong>{html.escape(str(chapter["title"]))}</strong>'
             f'<span class="tut-card-subtitle">{html.escape(str(chapter["subtitle"]))}</span>'
@@ -931,6 +1442,31 @@ def index_page(chapters: list[dict]) -> str:
         )
     if last_section is not None:
         cards.append("</div>")
+    if locale == "en":
+        content = f"""
+<div class="tut-hero">
+  <div class="tut-kicker">MiniLLM-Lab · English Edition · V2 Tutorial · All {len(chapters)} chapters · AI large language model development tutorial for beginners<span class="tut-kicker-sub">Author: Peng Tao</span>{version_line("en")}</div>
+  <h1>From Vectors to Language Models</h1>
+</div>
+<h2>Where to start from zero</h2>
+<div class="tut-grid tut-path-grid" style="margin-bottom:10px">
+  <a class="tut-card" href="ch0.html"><strong>Path A · Understand LLMs</strong><span>Complete beginner: first learn what an LLM is, how it is trained, how to use it, and how to evaluate it.</span><span class="tut-card-meta">01–22, 24–26, 29, 31, 33–35, 38 · 31 chapters · about 945 min</span></a>
+  <a class="tut-card" href="ch18b.html"><strong>Path B · Advanced principles</strong><span>Complete Path A or have equivalent background, then go deeper into scaling laws, GPU memory, MoE, LoRA, quantization, and long context.</span><span class="tut-card-meta">23, 27, 28, 32, 36, 37 · 6 chapters · about 205 min</span></a>
+  <a class="tut-card" href="ch34.html"><strong>Path C · Engineering implementation</strong><span>Complete the Python and command-line lessons in the Basics volume, then turn a demo into a deployable, recoverable, testable service.</span><span class="tut-card-meta">39–48 · 10 chapters · about 455 min</span></a>
+</div>
+<p class="tut-note">Pick a goal first, then follow a path. A is the main track, B adds theory on top of A, and C requires the Python and command-line lessons in the Basics volume. Chapter 30 (Frontier) is optional reading and is not on the main path of any of the three routes. When you get stuck, return to <a href="basics.html">Basics volume 49</a> to review the relevant lesson.</p>
+<div class="tut-grid" style="margin-bottom:22px">
+  <a class="tut-card" href="search.html"><strong>⌕ Search tutorial</strong><span>Find chapters by title and body keywords</span></a>
+  <a class="tut-card" href="exercises.html"><strong>✎ Chapter exercise index</strong><span>Jump to each chapter's exercises and collapsible answers</span></a>
+  <a class="tut-card" href="reference.html"><strong>⌘ Quick reference</strong><span>Index of terms, formulas, commands, and troubleshooting</span></a>
+  <a class="tut-card" href="matrix.html"><strong>▦ Objective–exercise matrix</strong><span>Which exercise maps to each chapter objective</span></a>
+  <a class="tut-card" href="checkpoints.html"><strong>◇ Checkpoints</strong><span>Six review checkpoints: close the book and answer first, then run the tasks</span></a>
+  <a class="tut-card" href="advanced.html"><strong>◇ Elective topics</strong><span>Distributed training, multimodality, reasoning models, structured output, agent memory, and SLOs</span></a>
+</div>
+{"".join(cards)}
+<p class="tut-note tut-note-banner">MiniLLM-Lab · English Edition · V2 Tutorial · AI large language model development tutorial for beginners<span class="tut-note-meta">Author: Peng Tao</span><span class="tut-note-meta">Version: {SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="Business Source License 1.1; not an OSI-approved open-source license; converts to MIT automatically on 2030-12-02">License: BUSL-1.1</span></p>
+"""
+        return page_shell("Tutorial home", chapters, None, content, locale="en", page="index.html")
     content = f"""
 <div class="tut-hero">
   <div class="tut-kicker">MiniLLM-Lab 系统 · V2 教程版 · 全 {len(chapters)} 章 · 零基础 AI 大模型开发学习教程<span class="tut-kicker-sub">作者：彭涛</span>{version_line()}</div>
@@ -957,7 +1493,7 @@ def index_page(chapters: list[dict]) -> str:
     return page_shell("教程首页", chapters, None, content)
 
 
-def exercises_page(chapters: list[dict]) -> str:
+def exercises_page(chapters: list[dict], locale: str = "zh") -> str:
     cards = []
     for chapter in chapters:
         if not chapter["_has_exercises"]:
@@ -967,6 +1503,31 @@ def exercises_page(chapters: list[dict]) -> str:
             f'<a class="tut-card" href="{page_name(chapter)}#{anchor}">'
             f"<strong>{html.escape(str(chapter['number']))} · {html.escape(str(chapter['title']))}</strong>"
             f'<span class="tut-card-subtitle">{html.escape(str(chapter["subtitle"]))}</span></a>'
+        )
+    if locale == "en":
+        content = (
+            """
+<div class="tut-hero">
+  <div class="tut-kicker">PRACTICE INDEX</div>
+  <h1>Chapter exercise index</h1>
+  <p>For answers to each chapter's exercises, see the "Reference answer" section at the end of that chapter.</p>
+</div>
+<div class="tut-grid">
+"""
+            + "".join(cards)
+            + """
+</div>
+<p class="tut-note">Exercise text comes from each chapter's content source; no second copy of the questions is maintained.</p>
+"""
+        )
+        return page_shell(
+            "Chapter exercise index",
+            chapters,
+            None,
+            content,
+            active_page="exercises.html",
+            locale="en",
+            page="exercises.html",
         )
     content = (
         """
@@ -986,9 +1547,94 @@ def exercises_page(chapters: list[dict]) -> str:
     return page_shell("章节练习索引", chapters, None, content, active_page="exercises.html")
 
 
-def search_entries(chapters: list[dict]) -> list[dict]:
+def _search_source_text(path: Path, locale: str) -> str:
+    """Source text for a search entry.
+
+    The English meta-doc links were relocated one directory deeper
+    (``../site/en/...``) so the sources resolve from docs/v2/en/; the search
+    corpus text keeps the English edition's original ``site/...`` spelling.
+    """
+    text = path.read_text(encoding="utf-8")
+    if locale == "en":
+        text = text.replace("](../site/en/", "](site/")
+    return text
+
+
+def search_entries(chapters: list[dict], locale: str = "zh") -> list[dict]:
+    sources = LOCALE_SOURCES[locale]
     entries = []
-    if REFERENCE.is_file():
+    if locale == "en":
+        if sources["reference"].is_file():
+            entries.append(
+                {
+                    "id": "reference",
+                    "number": "R",
+                    "title": "Quick reference",
+                    "subtitle": "Terms, formulas, commands, and troubleshooting",
+                    "section": "Reference & tools",
+                    "level": "Optional",
+                    "duration": 15,
+                    "url": "reference.html",
+                    "text": plain_text(_search_source_text(sources["reference"], "en"))[:6000],
+                }
+            )
+        entries.append(
+            {
+                "id": "matrix",
+                "number": "M",
+                "title": "Objective–exercise matrix",
+                "subtitle": "Which exercise maps to each chapter objective",
+                "section": "Reference & tools",
+                "level": "Optional",
+                "duration": 10,
+                "url": "matrix.html",
+                "text": "objectives exercises matrix coverage chapters",
+            }
+        )
+        if sources["checkpoints"].is_file():
+            entries.append(
+                {
+                    "id": "checkpoints",
+                    "number": "G",
+                    "title": "Checkpoints",
+                    "subtitle": "Six review checkpoints: close the book and answer first, then run the tasks",
+                    "section": "Reference & tools",
+                    "level": "Optional",
+                    "duration": 60,
+                    "url": "checkpoints.html",
+                    "text": plain_text(_search_source_text(sources["checkpoints"], "en"))[:6000],
+                }
+            )
+        if sources["advanced"].is_file():
+            entries.append(
+                {
+                    "id": "advanced",
+                    "number": "A",
+                    "title": "Elective topics",
+                    "subtitle": "Distributed / multimodal / reasoning models / structured output / agent memory / SLO",
+                    "section": "Reference & tools",
+                    "level": "Optional",
+                    "duration": 45,
+                    "url": "advanced.html",
+                    "text": plain_text(_search_source_text(sources["advanced"], "en"))[:6000],
+                }
+            )
+        for chapter in chapters:
+            entries.append(
+                {
+                    "id": chapter["id"],
+                    "number": str(chapter["number"]),
+                    "title": str(chapter["title"]),
+                    "subtitle": str(chapter["subtitle"]),
+                    "section": str(chapter["section"]),
+                    "level": str(chapter["level"]),
+                    "duration": int(chapter["duration"]),
+                    "url": page_name(chapter),
+                    "text": plain_text(chapter["_body"])[:6000],
+                }
+            )
+        return entries
+    if sources["reference"].is_file():
         entries.append(
             {
                 "id": "reference",
@@ -999,7 +1645,7 @@ def search_entries(chapters: list[dict]) -> list[dict]:
                 "level": "选读",
                 "duration": 15,
                 "url": "reference.html",
-                "text": plain_text(REFERENCE.read_text(encoding="utf-8"))[:6000],
+                "text": plain_text(sources["reference"].read_text(encoding="utf-8"))[:6000],
             }
         )
     entries.append(
@@ -1015,7 +1661,7 @@ def search_entries(chapters: list[dict]) -> list[dict]:
             "text": "目标 练习 矩阵 覆盖 章节",
         }
     )
-    if CHECKPOINTS.is_file():
+    if sources["checkpoints"].is_file():
         entries.append(
             {
                 "id": "checkpoints",
@@ -1026,10 +1672,10 @@ def search_entries(chapters: list[dict]) -> list[dict]:
                 "level": "选读",
                 "duration": 60,
                 "url": "checkpoints.html",
-                "text": plain_text(CHECKPOINTS.read_text(encoding="utf-8"))[:6000],
+                "text": plain_text(sources["checkpoints"].read_text(encoding="utf-8"))[:6000],
             }
         )
-    if ADVANCED.is_file():
+    if sources["advanced"].is_file():
         entries.append(
             {
                 "id": "advanced",
@@ -1040,7 +1686,7 @@ def search_entries(chapters: list[dict]) -> list[dict]:
                 "level": "选读",
                 "duration": 45,
                 "url": "advanced.html",
-                "text": plain_text(ADVANCED.read_text(encoding="utf-8"))[:6000],
+                "text": plain_text(sources["advanced"].read_text(encoding="utf-8"))[:6000],
             }
         )
     for chapter in chapters:
@@ -1060,19 +1706,79 @@ def search_entries(chapters: list[dict]) -> list[dict]:
     return entries
 
 
-def search_index_js(chapters: list[dict]) -> str:
-    """搜索索引脚本。
+def search_index_js(chapters: list[dict], locale: str = "zh") -> str:
+    """Search index script.
 
-    索引单独写成 ``.js`` 而不是 ``.json``：教程站点要能直接用 ``file://``
-    打开，浏览器的跨源策略会拦截 ``fetch("search.json")``，但 ``<script src>``
-    不受影响。拆开后 ``search.html`` 只保留检索逻辑，首屏不用再下载整份索引。
+    The index is written as a separate ``.js`` file rather than ``.json``: the
+    tutorial site must work when opened through ``file://``, where browser
+    cross-origin rules block ``fetch("search.json")`` but not ``<script src>``.
+    Splitting it out keeps ``search.html`` to just the search logic, so the
+    first screen does not have to download the whole index.
     """
-    payload = json.dumps(search_entries(chapters), ensure_ascii=False)
+    payload = json.dumps(search_entries(chapters, locale=locale), ensure_ascii=False)
     return f"const SEARCH_INDEX = {payload};\n"
 
 
-def search_page(chapters: list[dict]) -> str:
-    """搜索页：检索逻辑内联，索引由 ``search-index.js`` 提供。"""
+def search_page(chapters: list[dict], locale: str = "zh") -> str:
+    """Search page: search logic is inline, and the index comes from ``search-index.js``."""
+    if locale == "en":
+        content = """
+<div class="tut-hero">
+  <div class="tut-kicker">SEARCH</div>
+  <h1>Search tutorial</h1>
+  <p>Search by title, subtitle, section name, or body keywords; results are chapter-level entries.</p>
+</div>
+<div class="tut-search">
+  <input id="searchInput" type="search" autocomplete="off" placeholder="e.g. attention, KV Cache, LoRA, SFT…">
+  <div id="searchResults" class="tut-search-results"><p class="tut-note">Type keywords to start searching.</p></div>
+</div>
+<script src="search-index.js"></script>
+<script>
+const input = document.getElementById('searchInput');
+const results = document.getElementById('searchResults');
+function renderSearch() {
+  const query = input.value.trim().toLowerCase();
+  if (!query) {
+    results.innerHTML = '<p class="tut-note">Type keywords to start searching.</p>';
+    return;
+  }
+  const tokens = query.split(/\\s+/).filter(Boolean);
+  const hits = SEARCH_INDEX.map(function (item) {
+    const haystack = [item.number, item.title, item.subtitle, item.section, item.text].join(' ').toLowerCase();
+    const score = tokens.reduce(function (sum, token) {
+      return sum + (item.title.toLowerCase().includes(token) ? 5 : 0)
+        + (item.subtitle.toLowerCase().includes(token) ? 3 : 0)
+        + (haystack.includes(token) ? 1 : 0);
+    }, 0);
+    return { item: item, score: score };
+  }).filter(function (hit) { return hit.score > 0; })
+    .sort(function (a, b) { return b.score - a.score; })
+    .slice(0, 20);
+  if (!hits.length) {
+    results.innerHTML = '<p class="tut-note">No matching chapters found.</p>';
+    return;
+  }
+  results.innerHTML = hits.map(function (hit) {
+    const item = hit.item;
+    return '<a class="tut-card" href="' + item.url + '">'
+      + '<strong>' + item.number + ' · ' + item.title + '</strong>'
+      + '<span class="tut-card-subtitle">' + item.subtitle + '</span>'
+      + '<span class="tut-card-meta">' + item.section + ' · ' + item.level + ' · ' + item.duration + ' min</span></a>';
+  }).join('');
+}
+input.addEventListener('input', renderSearch);
+input.focus();
+</script>
+"""
+        return page_shell(
+            "Search tutorial",
+            chapters,
+            None,
+            content,
+            active_page="search.html",
+            locale="en",
+            page="search.html",
+        )
     content = """
 <div class="tut-hero">
   <div class="tut-kicker">SEARCH</div>
@@ -1125,7 +1831,7 @@ input.focus();
 
 
 def redirect_page() -> str:
-    """``docs/v2/index.html``：把目录访问跳到 v2 站点。"""
+    """``docs/v2/index.html``: redirect directory visits to the v2 site."""
     return """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1166,13 +1872,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; d
 """
 
 
-def write_chart_data_bundle(target: Path) -> None:
-    """把 data/*.json 转成浏览器可用的 .js。
+def write_chart_data_bundle(target: Path, source: Path | None = None) -> None:
+    """Convert data/*.json into browser-ready .js files.
 
-    为什么转成 .js 而不是直接读 .json：`file://` 下 fetch 会被 CORS 拦掉，
-    站点必须能双击打开，所以数据以 classic script 分发。
+    Why .js instead of reading .json directly: under ``file://``, fetch is
+    blocked by CORS, and the site must work when opened by double-clicking, so
+    the data is distributed as a classic script.
     """
-    source = CHARTS / "data"
+    source = source or (CHARTS / "data")
     if not source.is_dir():
         return
     target.mkdir(parents=True, exist_ok=True)
@@ -1189,12 +1896,15 @@ def write_chart_data_bundle(target: Path) -> None:
 CHART_FIGURE_RE = re.compile(r'<figure class="chart-figure".*?</figure>', re.S)
 
 
-def inline_chart_tables(body: str) -> str:
-    """给每个图表挂载点内联数据表（无 JS 也能读到数）。
+def inline_chart_tables(body: str, locale: str = "zh", charts_dir: Path | None = None) -> str:
+    """Inline a data table for each chart mount point so readers can see the numbers without JS.
 
-    数据快照的形状随图表而变，所以标量键渲染成一张两列表，
-    「坐标点数组」渲染成带表头的小表（最多 200 行，避免页面过长）。
+    The shape of a data snapshot varies by chart, so scalar keys are rendered as
+    a two-column table, and an array of coordinate points is rendered as a small
+    table with headers (at most 200 rows to keep the page from getting too long).
     """
+    charts_dir = charts_dir or LOCALE_SOURCES[locale]["charts"]
+    summary = "View data table" if locale == "en" else "查看数据表"
 
     def fmt(value) -> str:
         if isinstance(value, float):
@@ -1230,7 +1940,7 @@ def inline_chart_tables(body: str) -> str:
         if not blocks:
             return ""
         return (
-            '<details class="chart-data"><summary>查看数据表</summary>'
+            f'<details class="chart-data"><summary>{summary}</summary>'
             + "".join(blocks)
             + "</details>"
         )
@@ -1240,7 +1950,7 @@ def inline_chart_tables(body: str) -> str:
         chart_id = re.search(r'data-chart="([^"]+)"', block)
         if not chart_id:
             return block
-        path = CHARTS / "data" / f"{chart_id.group(1)}.json"
+        path = charts_dir / "data" / f"{chart_id.group(1)}.json"
         if not path.is_file():
             return block
         table = table_for(json.loads(path.read_text(encoding="utf-8")))
@@ -1251,19 +1961,30 @@ def inline_chart_tables(body: str) -> str:
     return CHART_FIGURE_RE.sub(replace, body)
 
 
-def check_chart_sources(chapters: list[dict]) -> None:
-    """章节引用的每一张图都必须有数据快照，否则构建会静默退回旧 SVG。
+def check_chart_sources(
+    chapters: list[dict], locale: str = "zh", charts_dir: Path | None = None
+) -> None:
+    """Every chart referenced by a chapter must have a data snapshot; otherwise the build silently falls back to the old SVG.
 
-    旧 SVG 回退是给「读者没有 WebGL」用的；「数据快照没生成」是构建期的错，
-    必须在构建时当场报出来，否则站点看起来构建成功，图却全是旧的。
+    The old SVG fallback is for readers without WebGL; a missing data snapshot
+    is a build-time error and must be reported immediately, or the site looks
+    built while every chart is stale.
     """
+    charts_dir = charts_dir or LOCALE_SOURCES[locale]["charts"]
     missing = []
     for chapter in chapters:
         body = chapter["_body"]
         for chart_id in sorted(set(re.findall(r'data-chart="([^"]+)"', body))):
-            if not (CHARTS / "data" / f"{chart_id}.json").is_file():
+            if not (charts_dir / "data" / f"{chart_id}.json").is_file():
                 missing.append(f"{chapter['id']} → {chart_id}")
     if missing:
+        if locale == "en":
+            raise ValueError(
+                "Chapters reference charts without a data snapshot: "
+                + ", ".join(missing)
+                + "\nRun uv run python scripts/export_chart_data.py to generate snapshots, "
+                "then build the site."
+            )
         raise ValueError(
             "章节引用的图表缺少数据快照："
             + "、".join(missing)
@@ -1271,9 +1992,34 @@ def check_chart_sources(chapters: list[dict]) -> None:
         )
 
 
-def reference_page(chapters: list[dict]) -> str:
-    """生成速查手册页；源文件放在 content 之外，不占章节编号。"""
-    source = REFERENCE.read_text(encoding="utf-8")
+def reference_page(chapters: list[dict], locale: str = "zh") -> str:
+    """Build the quick reference page; its source lives outside content and has no chapter number."""
+    sources = LOCALE_SOURCES[locale]
+    source = sources["reference"].read_text(encoding="utf-8")
+    if locale == "en":
+        body = render_markdown(source, locale="en")
+        body = body.replace('href="../site/en/', 'href="')
+        body = rewrite_for_site(body, locale="en")
+        content = (
+            '<div class="tut-back"><a href="index.html">← Tutorial home</a></div>'
+            '<section class="chapter" id="reference">'
+            '<div class="chapter-header">'
+            '<span class="chapter-num">R · Reference &amp; tools</span>'
+            "<h1>Quick reference</h1>"
+            '<p class="chapter-subtitle">Terms, formulas, commands, and troubleshooting</p>'
+            "</div>"
+            f"{body}"
+            "</section>"
+        )
+        return page_shell(
+            "Quick reference",
+            chapters,
+            None,
+            content,
+            active_page="reference.html",
+            locale="en",
+            page="reference.html",
+        )
     body = render_markdown(source)
     body = body.replace('href="site/', 'href="')
     body = rewrite_for_site(body)
@@ -1291,9 +2037,34 @@ def reference_page(chapters: list[dict]) -> str:
     return page_shell("速查手册", chapters, None, content, active_page="reference.html")
 
 
-def checkpoints_page(chapters: list[dict]) -> str:
-    """生成学习关卡页；源文件在 content 之外，不占章节编号。"""
-    source = CHECKPOINTS.read_text(encoding="utf-8")
+def checkpoints_page(chapters: list[dict], locale: str = "zh") -> str:
+    """Build the checkpoints page; its source lives outside content and has no chapter number."""
+    sources = LOCALE_SOURCES[locale]
+    source = sources["checkpoints"].read_text(encoding="utf-8")
+    if locale == "en":
+        body = render_markdown(source, locale="en")
+        body = body.replace('href="../site/en/', 'href="')
+        body = rewrite_for_site(body, locale="en")
+        content = (
+            '<div class="tut-back"><a href="index.html">← Tutorial home</a></div>'
+            '<section class="chapter" id="checkpoints">'
+            '<div class="chapter-header">'
+            '<span class="chapter-num">G · Review &amp; mastery</span>'
+            "<h1>Checkpoints</h1>"
+            '<p class="chapter-subtitle">Six checkpoints: close the book and answer first, then run the tasks</p>'
+            "</div>"
+            f"{body}"
+            "</section>"
+        )
+        return page_shell(
+            "Checkpoints",
+            chapters,
+            None,
+            content,
+            active_page="checkpoints.html",
+            locale="en",
+            page="checkpoints.html",
+        )
     body = render_markdown(source)
     body = body.replace('href="site/', 'href="')
     body = rewrite_for_site(body)
@@ -1311,9 +2082,34 @@ def checkpoints_page(chapters: list[dict]) -> str:
     return page_shell("学习关卡", chapters, None, content, active_page="checkpoints.html")
 
 
-def advanced_page(chapters: list[dict]) -> str:
-    """生成选修专题页；不占章节编号。"""
-    source = ADVANCED.read_text(encoding="utf-8")
+def advanced_page(chapters: list[dict], locale: str = "zh") -> str:
+    """Build the elective topics page; it has no chapter number."""
+    sources = LOCALE_SOURCES[locale]
+    source = sources["advanced"].read_text(encoding="utf-8")
+    if locale == "en":
+        body = render_markdown(source, locale="en")
+        body = body.replace('href="../site/en/', 'href="')
+        body = rewrite_for_site(body, locale="en")
+        content = (
+            '<div class="tut-back"><a href="index.html">← Tutorial home</a></div>'
+            '<section class="chapter" id="advanced">'
+            '<div class="chapter-header">'
+            '<span class="chapter-num">A · Electives &amp; frontiers</span>'
+            "<h1>Elective topics</h1>"
+            '<p class="chapter-subtitle">Beyond the main track: first learn where the costs land</p>'
+            "</div>"
+            f"{body}"
+            "</section>"
+        )
+        return page_shell(
+            "Elective topics",
+            chapters,
+            None,
+            content,
+            active_page="advanced.html",
+            locale="en",
+            page="advanced.html",
+        )
     body = render_markdown(source.replace("](site/", "](").replace('href="site/', 'href="'))
     body = rewrite_for_site(body)
     content = (
@@ -1330,70 +2126,92 @@ def advanced_page(chapters: list[dict]) -> str:
     return page_shell("选修专题", chapters, None, content, active_page="advanced.html")
 
 
-def build_site(
-    content_dir: Path = DEFAULT_CONTENT,
-    out_dir: Path = DEFAULT_OUT,
+def _build_locale(
+    locale: str,
+    content_dir: Path,
+    out_dir: Path,
     redirect_path: Path | None = None,
+    write_redirect: bool = True,
 ) -> list[Path]:
-    chapters = load_sources(content_dir)
+    sources = LOCALE_SOURCES[locale]
+    charts_dir = sources["charts"]
+    chapters = load_sources(content_dir, locale=locale)
     if not chapters:
-        raise ValueError("没有找到 v2 内容源")
-    validate_objective_exercises(chapters)
-    check_chart_sources(chapters)
+        raise ValueError("没有找到 v2 内容源" if locale == "zh" else "No v2 content sources found")
+    validate_objective_exercises(chapters, locale=locale)
+    check_chart_sources(chapters, locale=locale, charts_dir=charts_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    # 清理上一版遗留的产物，避免旧文件混进站点（例如已废弃的 search.json、
-    # 已移除的整书 book.md）。
-    for stale in (out_dir / "search.json", out_dir.parent / "book.md"):
+    # Clean up artifacts left by the previous build so old files do not leak
+    # into the site (for example, the removed search.json and book.md). The
+    # Chinese build must never remove the English sub-site, and the English
+    # build only touches its own output directory.
+    for stale in (out_dir / "search.json",):
         if stale.is_file():
             stale.unlink()
-    # 素材目录整体重建：copytree 会合并，源里删掉的图会永远留在站点里。
+    if locale == "zh":
+        stale_book = out_dir.parent / "book.md"
+        if stale_book.is_file():
+            stale_book.unlink()
+    # Rebuild asset directories from scratch: copytree merges, so diagrams
+    # deleted from the source would otherwise stay in the site forever.
     for name in ("diagrams", "demos", "assets", "vendor", "charts"):
         stale_dir = out_dir / name
         if stale_dir.is_dir():
             shutil.rmtree(stale_dir)
-    shutil.copy2(THEME, out_dir / "theme.css")
-    shutil.copy2(LAYOUT, out_dir / "tutorial.css")
-    if DIAGRAM_ANIM.exists():
-        shutil.copy2(DIAGRAM_ANIM, out_dir / "diagram-anim.css")
-    if DEMOS.exists():
-        shutil.copytree(DEMOS, out_dir / "demos", dirs_exist_ok=True)
-    if DIAGRAMS.exists():
-        shutil.copytree(DIAGRAMS, out_dir / "diagrams", dirs_exist_ok=True)
-    if ASSETS.exists():
-        shutil.copytree(ASSETS, out_dir / "assets", dirs_exist_ok=True)
-    if VENDOR.exists():
-        shutil.copytree(VENDOR, out_dir / "vendor", dirs_exist_ok=True)
-    if CHARTS.exists():
-        shutil.copytree(CHARTS, out_dir / "charts", dirs_exist_ok=True)
-        # Node 单测不进站点：站点只跑浏览器里的东西。
+    if not LANG_SWITCH_SCRIPT.is_file():
+        raise FileNotFoundError(f"缺少语言切换脚本: {LANG_SWITCH_SCRIPT}")
+    shutil.copy2(LANG_SWITCH_SCRIPT, out_dir / "lang-switch.js")
+    shutil.copy2(sources["theme"], out_dir / "theme.css")
+    shutil.copy2(sources["layout"], out_dir / "tutorial.css")
+    if sources["diagram_anim"].exists():
+        shutil.copy2(sources["diagram_anim"], out_dir / "diagram-anim.css")
+    if sources["demos"].exists():
+        shutil.copytree(sources["demos"], out_dir / "demos", dirs_exist_ok=True)
+    if sources["diagrams"].exists():
+        shutil.copytree(sources["diagrams"], out_dir / "diagrams", dirs_exist_ok=True)
+    if sources["assets"].exists():
+        shutil.copytree(sources["assets"], out_dir / "assets", dirs_exist_ok=True)
+    if sources["vendor"].exists():
+        shutil.copytree(sources["vendor"], out_dir / "vendor", dirs_exist_ok=True)
+    if charts_dir.exists():
+        shutil.copytree(charts_dir, out_dir / "charts", dirs_exist_ok=True)
+        # Node unit tests do not ship with the site; the site only runs in the browser.
         shutil.rmtree(out_dir / "charts" / "tests", ignore_errors=True)
-    write_chart_data_bundle(out_dir / "charts" / "data")
+    write_chart_data_bundle(out_dir / "charts" / "data", charts_dir / "data")
 
     written = []
     for index, chapter in enumerate(chapters):
         path = out_dir / page_name(chapter)
-        path.write_text(chapter_page(chapter, chapters, index), encoding="utf-8", newline="\n")
+        path.write_text(
+            chapter_page(chapter, chapters, index, locale=locale),
+            encoding="utf-8",
+            newline="\n",
+        )
         written.append(path)
-    (out_dir / "index.html").write_text(index_page(chapters), encoding="utf-8", newline="\n")
+    (out_dir / "index.html").write_text(
+        index_page(chapters, locale=locale), encoding="utf-8", newline="\n"
+    )
     (out_dir / "exercises.html").write_text(
-        exercises_page(chapters), encoding="utf-8", newline="\n"
+        exercises_page(chapters, locale=locale), encoding="utf-8", newline="\n"
     )
     (out_dir / "reference.html").write_text(
-        reference_page(chapters), encoding="utf-8", newline="\n"
+        reference_page(chapters, locale=locale), encoding="utf-8", newline="\n"
     )
-    (out_dir / "matrix.html").write_text(matrix_page(chapters), encoding="utf-8", newline="\n")
+    (out_dir / "matrix.html").write_text(
+        matrix_page(chapters, locale=locale), encoding="utf-8", newline="\n"
+    )
     (out_dir / "checkpoints.html").write_text(
-        checkpoints_page(chapters), encoding="utf-8", newline="\n"
+        checkpoints_page(chapters, locale=locale), encoding="utf-8", newline="\n"
     )
-    (out_dir / "advanced.html").write_text(advanced_page(chapters), encoding="utf-8", newline="\n")
-    (out_dir / "search.html").write_text(search_page(chapters), encoding="utf-8", newline="\n")
+    (out_dir / "advanced.html").write_text(
+        advanced_page(chapters, locale=locale), encoding="utf-8", newline="\n"
+    )
+    (out_dir / "search.html").write_text(
+        search_page(chapters, locale=locale), encoding="utf-8", newline="\n"
+    )
     (out_dir / "search-index.js").write_text(
-        search_index_js(chapters), encoding="utf-8", newline="\n"
+        search_index_js(chapters, locale=locale), encoding="utf-8", newline="\n"
     )
-    # docs/index.html 只做一次跳转；由构建生成，避免手写副本漂移。
-    # 默认写到 out_dir 的上一级（测试用临时目录），正式构建由 main() 指定 docs/index.html。
-    redirect = redirect_path if redirect_path is not None else out_dir.parent / "index.html"
-    redirect.write_text(redirect_page(), encoding="utf-8", newline="\n")
     written += [
         out_dir / "index.html",
         out_dir / "exercises.html",
@@ -1403,22 +2221,49 @@ def build_site(
         out_dir / "advanced.html",
         out_dir / "search.html",
         out_dir / "search-index.js",
-        redirect,
     ]
+    # docs/index.html is a single redirect and is generated by the build to avoid
+    # a hand-written copy drifting. By default it is written one level above
+    # out_dir (for test temp directories); main() passes the real path. The
+    # English sub-build never writes it, so it cannot overwrite the Chinese one.
+    if write_redirect:
+        redirect = redirect_path if redirect_path is not None else out_dir.parent / "index.html"
+        redirect.write_text(redirect_page(), encoding="utf-8", newline="\n")
+        written.append(redirect)
+    return written
+
+
+def build_site(
+    content_dir: Path = DEFAULT_CONTENT,
+    out_dir: Path = DEFAULT_OUT,
+    redirect_path: Path | None = None,
+) -> list[Path]:
+    """Build the Chinese site at ``out_dir`` and the English site at ``out_dir/en``.
+
+    Returns the 58 Chinese output paths (chapters, tool pages, search index and
+    redirect) just like the single-language builder did.
+    """
+    written = _build_locale(
+        "zh", content_dir, out_dir, redirect_path=redirect_path, write_redirect=True
+    )
+    _build_locale("en", EN_CONTENT, out_dir / EN_OUT_NAME, write_redirect=False)
     return written
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成 MiniLLM-Lab v2 教程")
+    parser = argparse.ArgumentParser(description="生成 MiniLLM-Lab v2 教程（中/英双语）")
     parser.add_argument("--content", type=Path, default=DEFAULT_CONTENT)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     written = build_site(
         args.content,
         args.out,
-        redirect_path=Path(__file__).resolve().parent / "index.html",
+        redirect_path=BASE_DIR / "index.html",
     )
-    print(f"generated {len(written)} files in {args.out} (v{SITE_VERSION})")
+    print(
+        f"generated {len(written)} files in {args.out} (v{SITE_VERSION}); "
+        f"English site in {args.out / EN_OUT_NAME}"
+    )
 
 
 if __name__ == "__main__":

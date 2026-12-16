@@ -1,0 +1,43 @@
+<svg data-center-fix="1" data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="100%" role="img" aria-label="GRU vs LSTM: how to choose | 2 gates vs 3 gates; merged h vs separate C" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static figure: arrow direction shows connections; color and labels show state; no looping animation -->
+  <title>GRU vs LSTM: how to choose | 2 gates vs 3 gates; merged h vs separate C</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .formula{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite}
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+    }
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+  </style>
+  <rect width="1000" height="410" fill="#FAF8F5"/>
+  <g transform="translate(5,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">GRU vs LSTM: how to choose</text>
+  <text x="500" y="60" text-anchor="middle" class="label">2 gates vs 3 gates; merged h vs separate C</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+
+  <rect x="30" y="92" width="420" height="130" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s"/>
+  <text x="240.0" y="130.0" text-anchor="middle" class="box-title">GRU: 2 gates</text>
+  <text x="240.0" y="156.0" text-anchor="middle" class="formula">hₜ = (1−z) ⊙ hₜ₋₁ + z ⊙ h̃ₜ</text>
+  <text x="240.0" y="180.0" text-anchor="middle" class="note">Update gate z / reset gate r; state C is just h</text>
+  <text x="240.0" y="204.0" text-anchor="middle" class="note">About 25% fewer parameters; faster on short sequences</text>
+
+  <rect x="480" y="92" width="480" height="130" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s"/>
+  <text x="720.0" y="130.0" text-anchor="middle" class="box-title">LSTM: 3 gates + cell state</text>
+  <text x="720.0" y="156.0" text-anchor="middle" class="formula">Cₜ = fₜ ⊙ Cₜ₋₁ + iₜ ⊙ gₜ</text>
+  <text x="720.0" y="180.0" text-anchor="middle" class="note">Forget f / input i / output o; h and C are separate</text>
+  <text x="720.0" y="204.0" text-anchor="middle" class="note">An extra 'long-term memory' channel; steadier on long dependencies</text>
+
+  <text x="30" y="262" class="label">The choice isn't 'which is more advanced' but 'how long a memory do you need'</text>
+  <text x="30" y="288" class="note">GRU merges h and C and saves one gate: better value for short dependency spans and little data</text>
+  <text x="30" y="312" class="note">LSTM keeps C separate, and its forget gate can stay 'almost never cleared': steadier over long spans and low signal-to-noise</text>
+
+  <rect x="30" y="332" width="930" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn"/>
+  <text x="495.0" y="354.0" text-anchor="middle" class="box-title">Both bypass repeated multiplication via 'addition + gating'</text>
+  <text x="495.0" y="374.0" text-anchor="middle" class="note">That is the root reason they beat a plain RNN</text>
+
+  </g>
+</svg>

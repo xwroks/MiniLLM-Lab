@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mixture of Experts (MoE) and Distillation · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch23.html">
+<link rel="alternate" hreflang="en" href="ch23.html">
+<link rel="alternate" hreflang="x-default" href="../ch23.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch23">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch23.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a class="active" data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch23.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">28 · Training and Inference</span><h1>Mixture of Experts (MoE) and Distillation</h1><p class="chapter-subtitle">Why trillion-parameter models activate only a small fraction</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Advanced track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 30 min</span><span>Prerequisites: <a href="ch22.html">Memory Optimization</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch22.html">27 · Memory Optimization</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch22.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can explain why Top-k routing (selecting only the top k experts) keeps computation low despite a large total parameter count</li><li>Can explain the two consequences of imbalanced routing and the trade-offs in the load-balancing auxiliary loss and capacity factor</li><li>Can explain what extra information soft labels carry compared with hard labels</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What do MoE routing and top-k do?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Like hospital triage: each patient is sent only to the few departments that fit best.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Given 4 expert scores (0.1, 0.6, 0.2, 0.1), pick top-2.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>The router scores each token and activates only the top-k experts.</p></details><a class="math-translator-card" href="#card-ch23-1">Corresponding card: Card 1 · What do MoE routing and top-k do?</a></section><div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MoE routing: 8 experts; for a math token the router selects experts 3 and 5, computes only those two, and outputs a weighted sum">
+  <title>MoE routing: 8 experts, with only top-2 activated per token</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow23" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6B7280"/></marker>
+    <marker id="arrow23g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#16A34A"/></marker>
+  </defs>
+  <rect x="40" y="190" width="120" height="60" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="100" y="216" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">Input Token</text>
+  <text x="100" y="235" text-anchor="middle" font-size="14" fill="#5A6172">Math problem</text>
+  <rect x="210" y="190" width="140" height="60" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="280" y="214" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Router</text>
+<text x="280" y="233" text-anchor="middle" font-size="14" fill="#5A6172">score 8 → top-2</text>
+  <line x1="160" y1="220" x2="210" y2="220" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow23)"/>
+  <rect x="440" y="65" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="85" text-anchor="middle" font-size="14" fill="#5A6172">Expert 1</text>
+  <rect x="440" y="105" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="125" text-anchor="middle" font-size="14" fill="#5A6172">Expert 2</text>
+  <rect x="440" y="145" width="160" height="30" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="520" y="165" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">Expert 3 ✓</text>
+  <rect x="440" y="185" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="205" text-anchor="middle" font-size="14" fill="#5A6172">Expert 4</text>
+  <rect x="440" y="225" width="160" height="30" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="520" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">Expert 5 ✓</text>
+  <rect x="440" y="265" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="285" text-anchor="middle" font-size="14" fill="#5A6172">Expert 6</text>
+  <rect x="440" y="305" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="325" text-anchor="middle" font-size="14" fill="#5A6172">Expert 7</text>
+  <rect x="440" y="345" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="365" text-anchor="middle" font-size="14" fill="#5A6172">Expert 8</text>
+  <line x1="350" y1="220" x2="440" y2="80" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="120" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="160" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <line x1="350" y1="220" x2="440" y2="200" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="240" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <line x1="350" y1="220" x2="440" y2="280" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="320" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="360" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="600" y1="160" x2="760" y2="205" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <line x1="600" y1="240" x2="760" y2="235" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <text x="675" y="177" text-anchor="middle" font-size="14" fill="#15803D">w₃</text>
+  <text x="675" y="252" text-anchor="middle" font-size="14" fill="#15803D">w₅</text>
+  <rect x="760" y="190" width="150" height="60" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+  <text x="835" y="214" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">Weighted output</text>
+  <text x="835" y="233" text-anchor="middle" font-size="14" fill="#5A6172">Σ wᵢ·Expertᵢ(x)</text>
+  <line x1="120" y1="406" x2="150" y2="406" stroke="#16A34A" stroke-width="2"/>
+  <text x="160" y="410" font-size="14" fill="#15803D">Green solid: selected, computed</text>
+  <line x1="420" y1="406" x2="450" y2="406" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="460" y="410" font-size="14" fill="#5A6172">Gray dashed: not selected, skipped</text>
+  <text x="500" y="442" text-anchor="middle" font-size="14" fill="#5A6172">All 8 experts are in the model parameters; this token computes only top-2 (2/8), and the other 6 do not participate in the forward pass.</text>
+  <text x="500" y="464" text-anchor="middle" font-size="14" fill="#5A6172">Expert numbering is illustrative only; real MoE specialization is learned in training and cannot be assumed to map to fixed human labels.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 28-1</strong> MoE (mixture of experts): the model has 8 experts; the router scores each expert and keeps only top-2. For this math token, experts 3 and 5 are selected; only they are computed and combined in a weighted output, while the other 6 are skipped. Expert numbering is illustrative only; real specialization is learned in training.</p>
+</div>
+<div class="callout callout-warning">
+<div class="callout-title">Scope of this chapter: a standalone controlled experiment</div>
+<p style="margin:0">MoE and distillation are implemented in this project as <code>experiments/03_moe_distillation.py</code>, **not** in the main training path (<code>MiniLLM-Lab train pretrain|sft|dpo</code>); this chapter explains the principles and trade-offs and provides a runnable controlled experiment.</p>
+</div>
+<h3>Opening question</h3>
+<p>GPT-4 is said to have 1.8 trillion parameters, yet each inference run activates only a small fraction of them (a few hundred billion). How is that possible? More parameters make a model stronger, but they also raise inference cost. Can we get the capability of a large model with the speed of a small one?</p>
+<h3>Minimal approach: dense models (use every parameter)</h3>
+<p>An ordinary Transformer is a <strong>dense model</strong>: every token passes through all layers and all parameters. The larger the model, the slower and more expensive inference becomes. To increase capability, you can only add parameters, but inference cost grows linearly.</p>
+<h3>Finding the gap: not all parameters are useful for every token</h3>
+<p>Observation: when handling a math problem, some neurons in the model are more active; when handling creative writing, others are more active. Not all parameters are useful for every token; most parameters are &quot;idle&quot; most of the time. Can each token call only a subset of the parameters?</p>
+<h3>Iteration: MoE (mixture of experts)</h3>
+<p>The core idea of <strong>MoE</strong> (mixture of experts): split the FFN layer into multiple &quot;experts&quot; (each expert is an independent FFN), and use a &quot;router&quot; to decide which experts each token should call.</p>
+<div class="callout callout-tip">
+<div class="callout-title">How MoE works</div>
+          <p style="margin:0 0 8px">Suppose there are 8 experts and each token selects top-2 experts.</p>
+          <p style="margin:0 0 8px">Math question → call experts 3 and 5 (good at calculation)</p>
+          <p style="margin:0">Literature question → call experts 1 and 6 (good at language)</p>
+        </div>
+<p>Thus the model's total parameter count can be huge (for example, 1.8 trillion), while each token activates only top-2 experts (a few hundred billion parameters). <strong>Per-token compute</strong> is close to that of a smaller model with the same number of active parameters. Note that this does not mean &quot;inference is always faster&quot;: actual latency also depends on routing overhead, expert-parallel communication, batch size, and kernel implementation; a naive teaching implementation that loops over experts can even be slower than a dense model at small batch sizes. The real gain must be measured in end-to-end throughput and latency, not inferred from the activated-parameter ratio alone. During training, all experts are activated by different tokens and can learn, provided routing does not collapse onto a few experts.</p>
+<h3>Key MoE techniques</h3>
+<ul>
+<li><strong>Load balancing</strong>: prevent all tokens from rushing to the same expert, which leaves other experts without gradients and wastes GPU memory. A common approach is to add a <strong>load-balancing auxiliary loss</strong> to the main loss, for example the Switch Transformer form <code>L_aux = α · N · Σ_i f_i · P_i</code>: <code>f_i</code> is the fraction of tokens assigned to expert i, <code>P_i</code> is the router's average probability for expert i, and N is the number of experts. It penalizes concentrated assignments, but if α is too large it hurts the main task, so tune it over a small range. During training, monitor each expert's top-1 share, routing entropy, and drop rate, not just the total loss.</li>
+<li><strong>Capacity factor</strong>: each expert receives at most <code>capacity_factor × (token count / number of experts)</code> tokens in a batch (some implementations compute over top-k slots, with the formula differing by a factor of k). When capacity is full, excess tokens are dropped or sent through the residual connection. <strong>Too small a cf</strong> drops tokens and loses information; <strong>too large a cf</strong> reserves GPU memory and compute for the worst case, reducing the benefit of sparse activation. Training often uses 1.0–1.25, and inference can be looser; it is a three-way trade-off among throughput, memory, and quality.</li>
+<li><strong>Expert parallelism</strong>: place different experts on different GPUs and route tokens to the corresponding GPU for computation; routing and all-to-all communication become new bottlenecks.</li>
+<li><strong>Shared experts</strong>: experts called by every token, handling general knowledge and reducing the common representations each expert would otherwise have to relearn.</li>
+</ul>
+<h3>Model distillation: &quot;teaching&quot; a small model the abilities of a large one</h3>
+<p>MoE tries to ease the &quot;large models are expensive to run&quot; problem through sparse activation, but there is another idea: <strong>knowledge distillation</strong>. Use a large model (the teacher) to train a small model (the student), so the student acquires the teacher's abilities.</p>
+<p>The key is <strong>soft labels</strong>: the teacher does not output &quot;the correct answer is A&quot; but &quot;A with probability 90%, B with 8%, and C with 2%.&quot; These probability distributions contain &quot;dark knowledge&quot;: for example, why B and C still have some probability, indicating that they share some similarity with A. A student that learns these soft labels can learn more than one that only sees hard labels (A is the correct answer).</p>
+<div class="callout callout-tip">
+<div class="callout-title">Distillation loss</div>
+          <p style="margin:0">Distillation loss = α × KL divergence (student vs. teacher soft labels) + (1-α) × cross-entropy (student vs. true labels)</p>
+        </div>
+<h3>MoE and distillation</h3>
+<p>MoE and distillation are two different directions for efficiency optimization:</p>
+<ul>
+<li><strong>MoE</strong>: train a large model and use only part of it at inference. Fits scenarios that need very strong capability.</li>
+<li><strong>Distillation</strong>: use a large model to teach a small model, and use the small model at inference. Fits scenarios that need low-cost deployment.</li>
+</ul>
+<p>The two can be combined: train a large MoE model first, then distill it into a small dense model.</p>
+<h3>The project's MoE and distillation experiment</h3>
+<p>MiniLLM-Lab provides a controlled experiment for MoE and distillation: <code>uv run python experiments/03_moe_distillation.py</code> compares dense and MoE models on total parameters, activated parameters, expert load, and capacity factor, and compares two students with the same budget (hard labels only vs. soft + hard labels). The experiment also runs a <strong>micro-benchmark of the FFN module</strong> with fixed warmup and repetition counts; it only describes the forward time of this teaching implementation on this machine, not an end-to-end inference speed conclusion. The best temperature is also computed from the measured table rather than hardcoded.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch23-1">Card 1: What do MoE routing and top-k do?</h3>
+<ul>
+<li><strong>Question</strong>: What do MoE routing and top-k do?</li>
+<li><strong>30-second intuition</strong>: Like hospital triage: each patient is sent only to the few departments that fit best.</li>
+<li><strong>Look at the figure</strong>: Figure 28-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given 4 expert scores (0.1, 0.6, 0.2, 0.1), pick top-2.</li>
+<li><strong>One-sentence definition</strong>: The router scores each token and activates only the top-k experts.</li>
+<li><strong>Common misconception</strong>: Treating total parameters as inference cost.</li>
+<li><strong>Check question</strong>: Can you explain why top-k routing keeps computation low despite a large total parameter count?</li>
+</ul>
+<h3 id="card-ch23-2">Card 2: Why must load balancing be managed?</h3>
+<ul>
+<li><strong>Question</strong>: Why must load balancing be managed?</li>
+<li><strong>30-second intuition</strong>: All patients crowd into one department while other experts sit idle, wasting their cost.</li>
+<li><strong>Look at the figure</strong>: Figure 28-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given routing results for 8 tokens, count how many times each expert is selected.</li>
+<li><strong>One-sentence definition</strong>: Load balancing spreads tokens evenly across experts and prevents routing collapse.</li>
+<li><strong>Common misconception</strong>: Skipping load balancing.</li>
+<li><strong>Check question</strong>: Can you explain the two consequences of imbalanced routing and common ways to mitigate them?</li>
+</ul>
+<h3 id="card-ch23-3">Card 3: What does distillation transfer?</h3>
+<ul>
+<li><strong>Question</strong>: What does distillation transfer?</li>
+<li><strong>30-second intuition</strong>: A teacher gives not only the answer but also hints about why the other options were ruled out.</li>
+<li><strong>Look at the figure</strong>: Figure 28-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Compare a one-hot label with a soft probability distribution and write one difference in information content for each.</li>
+<li><strong>One-sentence definition</strong>: Distillation lets a small model learn the large model's output distribution, not just hard labels.</li>
+<li><strong>Common misconception</strong>: Distillation only learns hard labels.</li>
+<li><strong>Check question</strong>: Can you explain what extra information soft labels carry compared with hard labels?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>MoE</strong>: Several experts plus a router; each token activates only a few experts; Solves: large total parameters with low per-token compute.</li>
+<li><strong>Distillation</strong>: A small model learns a large model's output distribution; Solves: compressing capability into a small model.</li>
+<li><strong>Benchmark</strong> (extension): Standardized evaluation sets and metrics; Solves: comparing model capabilities across models.</li>
+<li><strong>Data contamination</strong> (extension): Test questions leak into the training corpus; Solves: inflated scores and distorted evaluation.</li>
+<li><strong>LoRA</strong> (extension): Freezes the original weights and trains only a low-rank side path; Solves: low-cost fine-tuning of large models.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;large models are too expensive to run,&quot; we saw that not every parameter is useful for every token, which led to MoE. Each token calls only a subset of experts: total parameters are large, but per-token compute is small. Actual latency also depends on routing, communication, and implementation, so you cannot claim it is faster from the activation ratio alone. Another idea is distillation: use a large model's soft labels to teach a small model, giving the small model the large model's capabilities. Both are important engineering techniques for large models, and both must be validated with end-to-end metrics.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it: MoE vs. distillation comparison
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python experiments/03_moe_distillation.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Compare dense and MoE models on total parameters, activated parameters, expert load, and capacity factor, and compare hard-label and soft-label students in distillation; the micro-benchmark covers only the FFN module and does not represent end-to-end inference speed.</p>
+        </div>
+<div class="code-ref">Corresponding code: experiments/03_moe_distillation.py</div>
+<figure class="chart-figure" data-chart="moe-routing" data-fallback="diagrams/moe-routing.svg">
+  <div class="chart-stage" role="img" aria-label="3D scene of MoE routing: the router sits above a space and sends each token to only 2 of the 8 experts"></div>
+  <noscript><img src="diagrams/moe-routing.svg" alt="MoE routing illustration (the static image shows only 4 experts): the router sends the token to experts 3 and 7"></noscript>
+  <figcaption>Figure 28-2 The router activates only top-2 experts, and the rest skip computation. Below is the top-1 load distribution across 8 experts (assignments for 10 tokens); with a small sample the load is visibly skewed (in the illustration, expert 4 gets 30%).</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">tokens</th><td>10</td></tr><tr><th scope="row">top_k</th><td>2</td></tr><tr><th scope="row">total_params</th><td>4206600</td></tr></tbody></table></details></figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding experiment)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python experiments/03_moe_distillation.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Inspect the MoE parameter ledger, routing load, and soft-label distillation.</p>
+        </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/distillation-soft-labels.svg" alt="Knowledge distillation: teacher soft labels + student logits; the loss is a weighted sum of soft-distribution KL and hard-label cross-entropy" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Soft labels (0.8/0.15/0.05) say more than one-hot about relationships between classes; this is "dark knowledge." The <code>T²</code> factor brings the gradients after flattening back to a scale comparable to hard labels. Distillation does not raise the ceiling; it lowers the cost.</figcaption>
+</figure>
+<figure class="chart-figure" data-chart="moe-activation-ratio" data-fallback="diagrams/moe-activation-ratio.svg">
+  <div class="chart-stage" role="img" aria-label="MoE total parameters and activated parameters are two budgets: memory follows total parameters, while compute follows the experts activated per token"></div>
+  <noscript><img src="diagrams/moe-activation-ratio.svg" alt="MoE total parameters and activated parameters are two budgets: memory follows total parameters, while compute follows the experts activated per token"></noscript>
+  <figcaption>Figure 28-3 The two budgets of MoE: total parameters 4206600, about 8× the dense model's 525568 (exactly 8.0039×, and GPU memory is sized by that total), while only 1051136 are activated per token (0.2499 of the total).</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">active_params</th><td>1051136</td></tr><tr><th scope="row">active_ratio</th><td>0.249878</td></tr><tr><th scope="row">dense_params</th><td>525568</td></tr><tr><th scope="row">dense_ratio</th><td>0.124939</td></tr><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">moe_params</th><td>4206600</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">top_k</th><td>2</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Treating total parameters as inference cost</strong>. MoE activates only a few experts per token; compare activated parameters.</li>
+<li><strong>Skipping load balancing</strong>. A few experts take most tokens, while the rest get no gradients and waste GPU memory.</li>
+<li><strong>Training distillation on hard labels only</strong>. This discards the &quot;relationship between suboptimal classes&quot; in the teacher's distribution, so the student misses dark knowledge.</li>
+<li><strong>Ignoring the capacity factor</strong>. When expert capacity fills up, tokens are dropped and output quality silently drops.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can explain why top-k routing keeps computation low despite a large total parameter count;</li>
+<li>[ ] I can explain the two consequences of imbalanced routing and common ways to mitigate them;</li>
+<li>[ ] I can explain what extra information soft labels carry compared with hard labels;</li>
+<li>[ ] I can distinguish &quot;parameter efficiency&quot; from &quot;inference cost&quot; as two different metrics;</li>
+<li>[ ] I can run <code>experiments/03_moe_distillation.py</code> and interpret the expert-load histogram.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch23">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why does MoE's top-k routing save computation? What problems does imbalanced routing cause?</li>
+            <li>In knowledge distillation, why do the teacher's soft labels contain more information than hard labels?</li>
+          <li>Run <code>uv run python experiments/03_moe_distillation.py</code>, expand <code>temperature_variants</code> from <code>[1.0, 1.5, 2.0]</code> to <code>[0.5, 1.0, 1.5, 2.0, 3.0]</code>, run it again, record the student's <code>val loss</code> and <code>val accuracy</code>, and explain the harms of too-low and too-high temperatures.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>Each token activates only a few experts, so computation does not grow linearly with the total number of experts. Imbalanced routing overloads a few experts while the rest sit idle, so a load-balancing auxiliary loss is needed. The capacity factor sets a cap per expert; too small a cf drops tokens, and too large a cf wastes GPU memory and compute. Together with load balancing, it determines throughput and quality.</li>
+              <li>Soft labels give the relative probability of each class, including the dark knowledge of "which wrong answers are more like the right answer"; a hard label has only a single 0/1 target.</li>
+              <li>First read the measured table printed by the script: choose the T with the highest val accuracy (break ties by val loss), and record this machine's best T (<code>T_best</code>); changing the seed, data, or <code>ALPHA</code> requires re-measuring, so do not memorize a fixed conclusion. Mechanistically, when T is too low (e.g., 0.5), the teacher distribution is nearly one-hot and soft labels degenerate into hard labels, so dark knowledge disappears; when T is too high (e.g., 3.0), it flattens the teacher's sharp judgments at deterministic positions too, and dark knowledge is drowned in noise. Sweep the temperature together with the soft-label weight <code>ALPHA</code> over a small range, and report the variation across multiple runs rather than picking a single best-looking result.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch23-1">Card 1 · What do MoE routing and top-k do?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch23-2">Card 2 · Why must load balancing be managed?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch23-3">Card 3 · What does distillation transfer?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch23-1">Card 1 · What do MoE routing and top-k do?</a></li><li><a href="#card-ch23-2">Card 2 · Why must load balancing be managed?</a></li><li><a href="#card-ch23-3">Card 3 · What does distillation transfer?</a></li></ol><a class="chapter-map-top" href="#ch23">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch22.html">← 27 Memory Optimization</a>
+<a href="ch24.html">29 Four Generations of Language Models →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

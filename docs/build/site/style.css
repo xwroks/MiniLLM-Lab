@@ -47,6 +47,14 @@ a:hover { text-decoration: underline; }
   overflow-y: auto;
 }
 
+/* 侧栏顶部：品牌 + 语言切换吸顶，滚动章节列表时切换入口始终可见。 */
+.sidebar-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--panel);
+}
+
 .brand {
   display: block;
   position: sticky;
@@ -61,6 +69,35 @@ a:hover { text-decoration: underline; }
 .brand strong { display: block; font-size: 16px; letter-spacing: .2px; }
 .brand span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
 .brand em { display: block; color: var(--muted); font-size: 11.5px; font-style: normal; margin-top: 6px; }
+
+.lang-switch {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.lang-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.lang-switch a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+.lang-switch a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 .nav { list-style: none; margin: 0; padding: 0; }
 .nav li { margin: 3px 0; }
@@ -252,7 +289,17 @@ summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 900px) {
   .layout { display: block; }
   .sidebar { position: static; width: auto; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
-  .brand { position: static; }
+  .sidebar-head { position: static; }
+  .brand { position: static; padding-right: 86px; }
+  /* 窄屏下页面会跳到章节锚点、侧栏随页面滚动，语言切换固定在右上角保持可见可点。 */
+  .lang-switch {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 20;
+    padding: 0;
+    border-bottom: none;
+  }
   .content { padding: 28px 20px 60px; }
 }
 

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Training core · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../05.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li class="active"><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-05"><div class="kicker">Step 05 · 50 min</div><h1>Training core</h1><p class="subtitle">Replace the fake loss with real gradients</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Write one complete parameter update (zero → forward → loss → backward → clip → step)</li><li>Prove that gradient accumulation is equivalent to one large batch, and explain why the loss must be divided by the number of accumulation steps</li><li>Implement a warmup + cosine learning rate and explain what each phase solves</li></ul></div><article><h2>What this step solves</h2>
+<p>Step 3 had a constant loss function; step 4 brought real data. Now connect the two: <strong>real gradients</strong>.</p>
+<p>By the end of this step, you should have a minimal training core: given a batch, it computes the loss, updates parameters, and makes the loss fall steadily.</p>
+<h2>Design: one update is seven small steps</h2>
+<pre><code class="language-text">zero_grad → forward → loss → backward → clip → step → zero_grad
+</code></pre>
+<p>Skip any one and something breaks:</p>
+<table>
+<thead>
+<tr>
+<th>Omitted</th>
+<th>Symptom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zero_grad</code></td>
+<td>Gradients accumulate across steps, the effective learning rate grows, and loss suddenly explodes</td>
+</tr>
+<tr>
+<td><code>backward</code></td>
+<td>Parameters never move; loss is a flat line</td>
+</tr>
+<tr>
+<td>Gradient clipping</td>
+<td>An occasional large gradient throws the parameters off and they never recover</td>
+</tr>
+<tr>
+<td><code>scheduler.step()</code></td>
+<td>The learning rate never decays, and training oscillates around the optimum in later steps</td>
+</tr>
+</tbody>
+</table>
+<figure class="figure">
+  <img src="diagrams/gradient-descent.svg" alt="Gradient descent moving along the loss surface toward the minimum; different step sizes trace different convergence paths">
+  <figcaption>Gradient descent: walk along the loss surface toward the minimum. Too large a step oscillates around the bottom; too small a step converges slowly, which corresponds to the last row of the table above.</figcaption>
+</figure>
+<h2>Gradient accumulation: equivalence can be proven</h2>
+<p>When GPU memory is short, split one large batch into several micro batches, accumulate gradients, and update once. The key is that <strong>the loss must be divided by the number of accumulation steps</strong>, or gradients are scaled up by N.</p>
+<p>The math is simple: let the loss of each micro batch be <code>L_i</code>; then</p>
+<pre><code class="language-text">(Σ L_i) / N  ==  average loss of the large batch
+</code></pre>
+<p>So &quot;divide each micro batch's loss by N, then backpropagate&quot; and &quot;backpropagate the large batch directly&quot; produce the <strong>same gradients</strong>. The lab compares the two gradient sets directly with <code>torch.allclose</code>; the difference is under 1e-6.</p>
+<p>Two boundaries that are easy to get wrong:</p>
+<ol>
+<li><strong>The last incomplete accumulation group must still update</strong>, or the tail micro batches' gradients are dropped;</li>
+<li><strong>Clip after unscaling</strong> (in the fp16 case), or you clip gradients that have been scaled up.</li>
+</ol>
+<h2>Learning rate: warmup + cosine</h2>
+<pre><code class="language-text">First W steps: lr rises linearly from 0 to base_lr     — avoid large steps while early gradients are unstable
+After that   : lr decays by cosine from base_lr to 0.1×   — small steps for late convergence
+</code></pre>
+<figure class="figure">
+  <img src="diagrams/design-lr-warmup.svg" alt="Learning-rate curve: linear rise to the peak, then slow cosine decay; the first step's learning rate is 0">
+  <figcaption>Learning-rate curve: rises linearly to base_lr over the first few steps, then decays by cosine. The chart marks the step=0, lr=0 pitfall: the caller must pass step+1 so the first update has a nonzero step size.</figcaption>
+</figure>
+<p>Note one implementation detail: when <code>step</code> starts at 0, <code>lr</code> is also 0, so <strong>the first update does nothing</strong>. The caller must pass a 1-based step (<code>step + 1</code>), or change the formula to <code>(step + 1) / warmup</code>. This pitfall really occurred in this repository; only after the fix did the first update have a real step size.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step05_train.py
+</code></pre>
+<p>The example does four things:</p>
+<ol>
+<li>Train a small MLP on 128 synthetic samples and print the loss curve;</li>
+<li>Compute gradients with &quot;2 accumulation steps&quot; and &quot;one large batch&quot; respectively, and compare the difference;</li>
+<li>Print the warmup + cosine learning-rate curve (first value, peak, final value);</li>
+<li>Verify that the final loss is clearly lower than the initial loss.</li>
+</ol>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] After 200 steps, the final loss is less than half the initial loss;</li>
+<li>[ ] The difference between gradients from 2 accumulation steps and one large batch is below 1e-6;</li>
+<li>[ ] The learning-rate curve reaches <code>base_lr</code> at the end of warmup and ends at about <code>0.1 × base_lr</code>;</li>
+<li>[ ] The first parameter update has a nonzero learning rate.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Forgetting <code>zero_grad</code>.</strong> Gradients accumulate across steps; loss falls and then suddenly explodes.</li>
+<li><strong>Forgetting to divide by the number of steps during accumulation.</strong> This effectively multiplies the learning rate by N, and a small tuning change makes training diverge.</li>
+<li><strong>Updating only complete accumulation groups.</strong> The last few micro batches' gradients are silently dropped, and the tail of the data is never learned.</li>
+<li><strong>Passing a 0-based step to warmup.</strong> The first update has step size 0, effectively spinning for one step.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can write the seven steps of one parameter update from memory and state the symptom of omitting each;</li>
+<li>[ ] I can compute by hand the effective batch for &quot;micro 2 × accumulation 4&quot;;</li>
+<li>[ ] I know what warmup and cosine each solve, and I can sketch the curve.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>If the loss is not divided by the number of accumulation steps, what does the effective learning rate become? Why does it not error immediately, but instead &quot;diverge suddenly after training for a while&quot;?</li>
+<li>Why must gradient clipping happen after <code>unscale</code>? If you do not unscale, what are you clipping?</li>
+<li>Run <code>uv run python docs/build/examples-en/step05_train.py</code>, change <code>ACCUM</code> from <code>2</code> to <code>4</code>, observe whether the gradient-equivalence check and the loss curve still hold, and explain why a smaller micro batch requires correspondingly more steps.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>Gradients are scaled up by N (N is the number of accumulation steps), equivalent to multiplying the learning rate by N. It does not error immediately because each single update is still numerically in range; but parameters move N times faster and cross past the optimum after a few steps, so loss starts oscillating and then diverges, appearing as &quot;fine for the first few dozen steps, then suddenly bad.&quot;</li>
+<li>During fp16 training, GradScaler scales up the loss before backpropagation, so gradients carry the scale factor too. Call <code>unscale_</code> first to recover the true gradients, and only then does the clipping threshold mean anything; without unscaling, you clip the scaled-up gradients as if they were real, which clips far too aggressively and the model cannot learn.</li>
+<li>With accumulation set to 4, each micro batch is only 1/2 or 1/4 of its previous size, so per-step gradient noise is larger; as long as the loss is still averaged over groups and the last incomplete group also updates, equivalence still holds. But the same data is split into more chunks, so more steps are needed to cover one epoch; training steps must increase accordingly, or it will &quot;seem to converge more slowly.&quot;</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="04.html">← Data pipeline</a><a class="next" href="06.html">Resumability →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

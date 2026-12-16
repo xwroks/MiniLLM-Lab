@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG and Vector Retrieval · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch28.html">
+<link rel="alternate" hreflang="en" href="ch28.html">
+<link rel="alternate" hreflang="x-default" href="../ch28.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch28">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch28.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a class="active" data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch28.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch28"><div class="chapter-header"><span class="chapter-num">33 · Evaluation and Extension</span><h1>RAG and Vector Retrieval</h1><p class="chapter-subtitle">Retrieve first, then let the model answer with evidence</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch12.html">Word Vectors (Embedding)</a>, <a href="ch21.html">Inference and Deployment</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch12.html">14 · Word Vectors (Embedding)</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch12.html">prerequisite chapter</a>, or see the <a href="basics.html#basic1">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can draw the four stages &quot;index → recall → rerank → generate&quot; and state the input and output of each</li><li>Can explain which stage is affected by chunk size, embedding, top-k, and rerank</li><li>Given a failed sample, can decide whether to fix retrieval or generation first, and explain when to refuse</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>How do chunking and vector retrieval work in RAG?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>First split the book into cards, then turn the question into a vector too and find the most similar cards.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Given a 300-word document, split it into 3 chunks and write a one-sentence summary for each.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Chunking controls granularity; vector retrieval uses embedding similarity to recall candidate passages.</p></details><a class="math-translator-card" href="#card-ch28-1">Corresponding card: Card 1 · How do chunking and vector retrieval work in RAG?</a></section><div class="callout callout-warning">
+<div class="callout-title">Chapter scope: technical topic</div>
+<p style="margin:0">The MiniLLM-Lab main repository (<code>llm_lab/</code>) implements the main line "pretraining → SFT → DPO → inference → console." It has **no** RAG / vector retrieval module. This chapter uses the minimal implementation in <code>labs/25_rag.py</code> to explain the principles and trade-offs; to integrate it into the production path, you need to add the specification, implementation, and tests yourself following the process in Chapter 48.</p>
+</div>
+<div class="callout callout-tip">
+<div class="callout-title">Lab scope: bag-of-words vectors, not neural embeddings</div>
+<p style="margin:0">The lab's "vectors" are sparse bag-of-words vectors built from word counts, and rerank is lexical coverage plus a title hit; it is neither an embedding model nor a cross-encoder. The point is to make every step hand-computable, printable, and reproducible; it demonstrates the control flow of retrieval, reranking, and refusal, not the semantic recall ability of a production embedding model.</p>
+</div>
+<h3>Opening question</h3>
+<p>The model does not know your company's internal documents, and it cannot answer from memory about a policy updated yesterday. Stuffing the whole knowledge base into the context is expensive and easily exceeds the length limit. What can you do?</p>
+<p>RAG (Retrieval-Augmented Generation) answers: <strong>look up the material first, then answer the question</strong>. The model no longer answers &quot;from memory&quot;; it answers &quot;with evidence.&quot;</p>
+<p>But it is not done by &quot;plugging in a vector store.&quot; If one retrieval step is wrong, everything after it is wrong — and the model will repeat the wrong evidence very confidently.</p>
+<h3>Minimal approach: index, recall, rerank, generate</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">Offline: documents → chunks → embeddings → index
+Online: question → embedding → recall Top-K → rerank → assemble context → generate + cite
+</code></pre>
+</div><figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/rag-flow.svg" alt="RAG retrieval-augmented flow" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">RAG: recall candidates first, let rerank pick the evidence, then hand it to the model to generate an answer with citations</figcaption>
+</figure>
+<h4>Index: chunking sets the ceiling</h4>
+<p>Chunking is the most underrated step in RAG:</p>
+<ul>
+<li><strong>Too small</strong> (under 128 tokens): conditions, subjects, and exceptions get cut apart, so even recalled chunks are unreadable;</li>
+<li><strong>Too large</strong> (over 1,000 tokens): multiple topics mix in one chunk, vectors get averaged out, and recall becomes fuzzy;</li>
+<li><strong>Common starting point</strong>: 256–512 tokens per chunk, with 10%–15% overlap between adjacent chunks so information at boundaries is not lost.</li>
+</ul>
+<p>A better approach is to <strong>chunk by structure</strong>: split by heading, paragraph, and table first, then apply fixed-length splitting to overly long paragraphs. Contracts, FAQs, and code documentation differ greatly in structure; using one fixed length for everything usually performs poorly.</p>
+<h4>Recall: embedding decides whether you can find it</h4>
+<p>Encode each chunk as a vector and the question as a vector, then use cosine similarity to find the K nearest.</p>
+<ul>
+<li><code>top-k</code> is usually 3–10. Too small easily misses; too large stuffs noise into the context;</li>
+<li>Vectors should be <strong>normalized</strong>: cosine similarity already cancels vector length, but many vector stores retrieve by inner product by default; normalizing before indexing keeps the two conventions consistent and prevents long documents from ranking high just because their norm is large;</li>
+<li><strong>Tokenization matters</strong>: the lab lowercases text, keeps alphanumeric tokens, and drops stopwords in <code>terms()</code>. For languages written without spaces, you must segment words first; a space split would treat the whole sentence as one token and break recall.</li>
+</ul>
+<h4>Rerank: shortlist the candidates once more</h4>
+<p>In production, recall uses a two-tower (bi-encoder) setup: the question and each document are encoded separately, which is fast but limited in precision. Rerank uses a cross-encoder that reads the question and each candidate together, which is accurate but slow, so it only runs on the Top-20 to 50.</p>
+<p>The two stages are a cost-precision trade-off:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">Recall 50 (fast, maybe inaccurate) → rerank keeps 5 (slow, accurate)
+</code></pre>
+</div><p>Rerank does not change the candidate set. <strong>When the correct document is not among the candidates, rerank cannot save it</strong> — this is the most important dividing line when debugging RAG.</p>
+<h4>Generation: bring evidence, and know how to refuse</h4>
+<p>Put <strong>every block whose rerank score reaches the threshold</strong> into the context in relevance order, instead of taking only the first one. Require the model to:</p>
+<ol>
+<li>Answer only from the given material;</li>
+<li>Label the source of every conclusion as <code>[doc-3]</code>, and citations must come from this recall set;</li>
+<li>When the material is insufficient, explicitly say &quot;I could not find evidence&quot;; do not fill in with common knowledge.</li>
+</ol>
+<p>Item 3 is the easiest to overlook and the most important. A RAG that cannot refuse is more dangerous than no RAG at all: it packages &quot;not retrieved&quot; as &quot;I know.&quot; The lab's <code>answer()</code> returns the evidence set and the citation list; <code>top_k</code> only sets the candidate range, while whether multiple blocks become evidence depends on rerank scores and the threshold.</p>
+<h3>When something fails, which stage do you check first?</h3>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Fix first</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The correct document never enters Top-K</td>
+<td>Chunking, embedding, top-k</td>
+<td>Chunking and indexing; do not touch generation yet</td>
+</tr>
+<tr>
+<td>The correct document enters Top-K but ranks 8th</td>
+<td>Missing rerank or rerank too weak</td>
+<td>Add rerank and tune the candidate count</td>
+</tr>
+<tr>
+<td>The evidence is right but the answer is still wrong</td>
+<td>Context assembly, prompt, model capability</td>
+<td>Generation side; check whether citations are followed</td>
+</tr>
+<tr>
+<td>Fluent but all fabricated</td>
+<td>No refusal condition, no citation check</td>
+<td>Add a threshold and citation checks</td>
+</tr>
+</tbody>
+</table>
+<p>Always debug <strong>retrieval hits before generation quality</strong>. Skip the first step and you will spend a lot of time tuning prompts while the problem is actually chunking.</p>
+<div class="figure">
+<svg style="max-width:940px" viewBox="0 0 940 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RAG failure-localization flow: first ask whether the correct document entered Top-K, then whether rerank moved it to the front, and only then check generation and refusal">
+  <title>RAG troubleshooting: go from recall to generation, not the other way around</title>
+  <g font-size="14">
+    <rect x="20" y="130" width="110" height="50" rx="8" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="75" y="160" text-anchor="middle" font-weight="700" fill="#1D4ED8">Question</text>
+    <rect x="170" y="130" width="150" height="50" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="245" y="152" text-anchor="middle" font-weight="700" fill="#0E7490">Recall Top-K</text>
+    <text x="245" y="170" text-anchor="middle" font-size="12" fill="#5A6172">Chunking / embedding</text>
+    <rect x="365" y="118" width="150" height="74" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="440" y="143" text-anchor="middle" font-weight="700" fill="#C2410C">Correct doc in pool?</text>
+    <text x="440" y="164" text-anchor="middle" font-size="12" fill="#5A6172">absent → fix retrieval</text>
+    <text x="440" y="180" text-anchor="middle" font-size="12" fill="#5A6172">chunk / top-k / normalize</text>
+    <rect x="560" y="130" width="150" height="50" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="635" y="152" text-anchor="middle" font-weight="700" fill="#6D28D9">Rerank</text>
+    <text x="635" y="170" text-anchor="middle" font-size="12" fill="#5A6172">pick again from pool</text>
+    <rect x="750" y="118" width="170" height="74" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="835" y="136" text-anchor="middle" font-weight="700" fill="#15803D">Evidence right?</text>
+    <text x="835" y="154" text-anchor="middle" font-weight="700" fill="#15803D">Answer right?</text>
+    <text x="835" y="172" text-anchor="middle" font-size="12" fill="#5A6172">wrong → fix generation</text>
+    <text x="835" y="187" text-anchor="middle" font-size="12" fill="#5A6172">refusal, citation, threshold</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow28b)">
+    <defs><marker id="arrow28b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="130" y1="155" x2="166" y2="155"/>
+    <line x1="320" y1="155" x2="361" y2="155"/>
+    <line x1="515" y1="155" x2="556" y2="155"/>
+    <line x1="710" y1="155" x2="746" y2="155"/>
+  </g>
+<text x="30" y="226" text-anchor="start" font-size="13" fill="#B91C1C">No correct doc in candidates: rerank cannot save it.</text>
+<text x="910" y="226" text-anchor="end" font-size="13" fill="#B91C1C">Evidence right, answer wrong: check context, prompt, or refusal.</text>
+  <text x="470" y="272" text-anchor="middle" font-size="13" fill="#5A6172">Fixed order: hit first, ranking second, generation last; change one layer at a time, then rerun the same eval set.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 33-1</strong> RAG failure-localization order: first confirm whether the correct document entered Top-K, then whether rerank moved it to the front, and only then check generation and refusal; when the correct document is not among the candidates, rerank cannot save it.</p>
+</div>
+<h3>Run it</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/25_rag.py
+</code></pre>
+</div><p>Watch the output with six questions in mind:</p>
+<ol>
+<li>Why does the lab lowercase text and split it into alphanumeric words? What would happen in rerank if stopwords were not dropped?</li>
+<li>For the first query, how far apart are the recall score and the rerank score? How much separation does rerank create?</li>
+<li>Why do we still need a threshold after rerank? Why does &quot;What is the difference between LoRA and DPO?&quot; get two evidence blocks?</li>
+<li>Why does the last query get refused? What are its scores?</li>
+<li>If you change <code>top_k</code> from 3 to 5, why does the evidence count for &quot;How do I quickly reduce inference memory footprint on edge devices?&quot; stay the same?</li>
+<li>How many evidence blocks does &quot;How do I quickly reduce inference memory footprint on edge devices?&quot; get under <code>threshold=0.25/0.3/0.1</code>?</li>
+</ol>
+<h3>Code walkthrough: the core of 25_rag.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">tokenize</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[a-z0-9]+"</span><span class="p">,</span> <span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">rerank</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">candidates</span><span class="p">):</span>
+    <span class="n">query_terms</span> <span class="o">=</span> <span class="n">terms</span><span class="p">(</span>
+        <span class="n">query</span>
+    <span class="p">)</span>  <span class="c1"># keep English content words: non-stopword tokens longer than one character</span>
+    <span class="n">rescored</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">recall_score</span><span class="p">,</span> <span class="n">document</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+        <span class="n">doc_terms</span> <span class="o">=</span> <span class="n">terms</span><span class="p">(</span><span class="n">document</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">document</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span>
+        <span class="n">coverage</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">query_terms</span> <span class="o">&amp;</span> <span class="n">doc_terms</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">query_terms</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">title_bonus</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="k">if</span> <span class="n">terms</span><span class="p">(</span><span class="n">document</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])</span> <span class="o">&amp;</span> <span class="n">query_terms</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="n">rescored</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">coverage</span> <span class="o">+</span> <span class="n">title_bonus</span><span class="p">,</span> <span class="n">document</span><span class="p">,</span> <span class="n">recall_score</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">rescored</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">reranked</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
+    <span class="n">evidence</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">reranked</span> <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">threshold</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">evidence</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"answered"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s2">"evidence_ids"</span><span class="p">:</span> <span class="p">[],</span>
+            <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"I could not find enough relevant evidence, so I cannot answer. Please add documents or rephrase the question."</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="c1"># Every block over the threshold enters the context, with its source labeled; not just Top-1.</span>
+    <span class="o">...</span></code></pre>
+</div><p>Note that each entry returned by rerank is a triple <code>(rerank score, document, recall score)</code>. <code>answer()</code> filters by the threshold and keeps every block that passes, so the same question can get one or several evidence blocks; the citation list is the ids of those blocks.</p>
+<p>Three details:</p>
+<ul>
+<li><strong>Lowercase alphanumeric tokens, then drop stopwords for rerank</strong>: <code>tokenize</code> keeps <code>[a-z0-9]+</code> tokens, while <code>terms()</code> drops function words such as <code>the</code>, <code>is</code>, and <code>how</code>; this keeps informative content words without needing a dictionary;</li>
+<li><strong>Rerank only looks at informative terms</strong>: words like <code>the</code>, <code>is</code>, and <code>how</code> match often but carry little discriminative power, so keeping them pushes noise to the top;</li>
+<li><strong>The threshold is calibrated</strong>: the lab's <code>0.25</code> is only a demo value; the boundary query near <code>0.286</code> (&quot;How do I quickly reduce inference memory footprint on edge devices?&quot;) gets an answer at 0.25 but is refused at 0.3. A real system must calibrate on a batch of answerable and unanswerable samples, balancing false refusals and missed refusals.</li>
+</ul>
+<h3>Evaluating RAG</h3>
+<p>A RAG score cannot look only at &quot;does the final answer sound right?&quot; Record at least three layers:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Metric</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recall</td>
+<td>recall@k, MRR / nDCG</td>
+<td>Did the correct document make it into the candidates, and at what rank?</td>
+</tr>
+<tr>
+<td>Rerank</td>
+<td>nDCG@k, Top-1 hit</td>
+<td>Did rerank move the correct evidence to the front?</td>
+</tr>
+<tr>
+<td>Generation</td>
+<td>citation coverage, answer faithfulness, refusal accuracy</td>
+<td>Can each conclusion be found in the evidence, and does it refuse when there is no evidence?</td>
+</tr>
+</tbody>
+</table>
+<p>The evaluation set must include answerable questions, unanswerable questions, multi-hop questions, and questions with sensitive information, and each item should carry the expected document ID. When attributing a failure, first ask &quot;is the correct document among the candidates?&quot;: if not, fix chunking/embedding/recall; if it is there but never enters the context, fix rerank/assembly; only if the evidence is in the context and the answer is still wrong should you fix the generation prompt or the model. Reporting a single end-to-end accuracy tells you nothing about which layer to change.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch28-1">Card 1: How do chunking and vector retrieval work in RAG?</h3>
+<ul>
+<li><strong>Question</strong>: How do chunking and vector retrieval work in RAG?</li>
+<li><strong>30-second intuition</strong>: First split the book into cards, then turn the question into a vector too and find the most similar cards.</li>
+<li><strong>Look at the figure</strong>: Figure 33-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given a 300-word document, split it into 3 chunks and write a one-sentence summary for each.</li>
+<li><strong>One-sentence definition</strong>: Chunking controls granularity; vector retrieval uses embedding similarity to recall candidate passages.</li>
+<li><strong>Common misconception</strong>: Chunking cuts through key conditions.</li>
+<li><strong>Check question</strong>: Can you draw the four stages &quot;index → recall → rerank → generate&quot; and state the input and output of each?</li>
+</ul>
+<h3 id="card-ch28-2">Card 2: Why do rerank and citations matter?</h3>
+<ul>
+<li><strong>Question</strong>: Why do rerank and citations matter?</li>
+<li><strong>30-second intuition</strong>: First a mass audition, then interviews; when answering, cite where the material came from.</li>
+<li><strong>Look at the figure</strong>: Figure 33-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given 3 candidate passages, rank them once by hand for relevance.</li>
+<li><strong>One-sentence definition</strong>: Rerank uses a finer model to order candidates; citations make answers verifiable.</li>
+<li><strong>Common misconception</strong>: Doing only keyword matching.</li>
+<li><strong>Check question</strong>: Can you explain what goes wrong when a chunk is too large or too small, and give a reasonable starting parameter?</li>
+</ul>
+<h3 id="card-ch28-3">Card 3: Which three stages should you check when RAG answers wrong?</h3>
+<ul>
+<li><strong>Question</strong>: Which three stages should you check when RAG answers wrong?</li>
+<li><strong>30-second intuition</strong>: Wrong material found, wrong order, wrong answer written: any of the three can fail.</li>
+<li><strong>Look at the figure</strong>: Figure 33-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given one wrong RAG answer, write a possible cause under recall, rerank, and generation.</li>
+<li><strong>One-sentence definition</strong>: The failure stages include recall, rerank, generation, and citation alignment.</li>
+<li><strong>Common misconception</strong>: Recalling too many irrelevant blocks.</li>
+<li><strong>Check question</strong>: Can you explain why rerank cannot save a case where the correct document is not in the candidate set?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Chunking</strong>: Split long documents into retrievable small passages. Solves: gives retrieval the right granularity.</li>
+<li><strong>Recall</strong>: First find possibly relevant candidates from the store. Solves: narrows the reading scope.</li>
+<li><strong>Rerank</strong>: Reorder candidates with a finer model. Solves: puts the most relevant passages first.</li>
+<li><strong>Citation</strong>: Label the source passage in the answer. Solves: lets readers verify.</li>
+<li><strong>Retrieval-Augmented Generation (RAG)</strong>: Retrieve material first, then generate the answer. Solves: adds knowledge and reduces hallucination.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>The engineering quality of RAG is mostly decided by retrieval: chunking decides whether information is complete, embedding decides whether it can be recalled, top-k decides whether there are enough candidates, and rerank decides how much noise there is. On the generation side, what you really need to design is not &quot;how to answer&quot; but &quot;when not to answer.&quot; When debugging, check hit rate first and answer quality second; fix the index before tuning prompts.</p>
+<figure class="chart-figure" data-chart="rag-chunk-recall" data-fallback="diagrams/rag-chunk-recall.svg">
+  <div class="chart-stage" role="img" aria-label="Recall 8 blocks and take the top 3; rerank picks the top 1 (LoRA) among those 3"></div>
+  <noscript><img src="diagrams/rag-chunk-recall.svg" alt="Recall 8 blocks and take the top 3; rerank picks the top 1 (LoRA) among those 3"></noscript>
+  <figcaption>Figure 33-2  Recall → rerank: this query recalls 8 blocks, takes only the top 3 by similarity (LoRA / Quantization / DPO), and rerank picks the top 1 (LoRA) among those 3; when the correct document is not among the candidates, rerank cannot save it.</figcaption>
+</figure>
+<h4>Interactive demo: recall 50, rerank keeps 5</h4>
+<p><a href="demos/rag-rerank.html">Open the recall and rerank demo →</a></p>
+<p>One click shows the documents that got a high recall score but were dropped by rerank — the classic mistake of trusting recall alone.</p>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Chunking cuts through key conditions.</strong> For example, a refund policy split into &quot;refundable within 7 days&quot; and &quot;except in special cases&quot; gives the opposite answer if only the first chunk is recalled.</li>
+<li><strong>Keyword-only matching.</strong> A user asks &quot;how do I get my money back&quot; while the source says &quot;refund process&quot;; with no literal overlap, nothing is recalled. This is also why embeddings matter.</li>
+<li><strong>Recalling too many irrelevant blocks.</strong> Stuffing all Top-20 into the context lets noise steer the model and crowds out genuinely useful evidence.</li>
+<li><strong>No citations.</strong> You cannot tell whether the answer came from the knowledge base or from hallucination, and you cannot trace problems.</li>
+<li><strong>No refusal threshold.</strong> Answering even when retrieval scores are low turns a retrieval failure into fabrication.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can draw the four stages &quot;index → recall → rerank → generate&quot; and state the input and output of each;</li>
+<li>[ ] I can explain what goes wrong when a chunk is too large or too small, and give a reasonable starting parameter;</li>
+<li>[ ] I can explain why rerank cannot save a case where the correct document is not in the candidate set;</li>
+<li>[ ] Given a failed sample, I can decide whether to fix retrieval or generation first;</li>
+<li>[ ] I can run the lab and explain why the last query is refused and what happens when the threshold is lowered.</li>
+</ul>
+<h2>Practice</h2>
+<div class="think-box exercise-box" id="exercises-ch28">
+  <div class="think-box-title">Exercises</div>
+  <ol>
+    <li>A 50-page product manual is going to be used for RAG. If you chunk it at a fixed length of 256 tokens with 10% overlap, what could go wrong? How would you change the chunking strategy?</li>
+    <li>In production you find that "the correct document is in the Top-50, but the final answer is wrong." Should you add rerank first or replace the embedding model first? Explain your reasoning.</li>
+    <li>Run <code>labs/25_rag.py</code>; in <code>main()</code>, change the <code>3</code> in <code>retrieve(query, top_k=3)</code> to <code>5</code>, and change the default <code>threshold</code> of <code>generate</code> from <code>0.25</code> to <code>0.1</code>; record which queries' answers change. Then construct a question outside the knowledge base and verify that refusal still works.</li>
+  </ol>
+  <details>
+    <summary>Reference answer</summary>
+    <ol>
+      <li>Fixed-length chunks cut tables, steps, and exception clauses in half; overlap only mitigates boundary loss and cannot restore structure. Prefer chunking by heading, section, or table, and use fixed-length chunks only for overly long paragraphs; keep each chunk's section heading and encode the heading together with the chunk.</li>
+      <li>Add rerank first. The correct document is already in the candidate set, which means embedding recall is sufficient; the bottleneck is ranking precision. Replacing embeddings is costly and has a broad impact, so it should come only after rerank has been shown not to help. After adding rerank, check on the evaluation set whether Top-5 hit rate rises.</li>
+      <li>With <code>top_k=5</code> and <code>threshold=0.1</code>, every answerable query gains evidence: LoRA goes from 1 to 3 blocks (doc-2, doc-7, doc-6); DPO from 1 to 4 (doc-4, doc-1, doc-6, doc-5); KV Cache from 1 to 3 (doc-5, doc-4, doc-6); LoRA vs DPO from 2 to 3 (doc-2, doc-4, doc-1); inference memory from 1 to 2 (doc-7, doc-2). Lowering the threshold to 0.1 pulls low-score noise (rerank 0.11–0.22) into the context, exactly the counterexample to "rather not answer than answer wrongly." The weather query is still refused under both 0.25 and 0.1 because all its rerank scores are 0, so refusal is not effective because of the threshold alone. <code>top_k</code> is not purely inert either: with <code>top_k=5</code> and <code>threshold=0.25</code>, "What is the difference between LoRA and DPO?" adds doc-1 (rerank 0.333), while the boundary query stays at one block (doc-7).</li>
+    </ol>
+  </details>
+<div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch28-1">Card 1 · How do chunking and vector retrieval work in RAG?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch28-2">Card 2 · Why do rerank and citations matter?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch28-3">Card 3 · Which three stages should you check when RAG answers wrong?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch28-1">Card 1 · How do chunking and vector retrieval work in RAG?</a></li><li><a href="#card-ch28-2">Card 2 · Why do rerank and citations matter?</a></li><li><a href="#card-ch28-3">Card 3 · Which three stages should you check when RAG answers wrong?</a></li></ol><a class="chapter-map-top" href="#ch28">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch27.html">← 32 LoRA and Efficient Fine-Tuning</a>
+<a href="ch29.html">34 Agents and Tool Calling →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

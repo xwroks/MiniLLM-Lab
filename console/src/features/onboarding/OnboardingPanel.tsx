@@ -1,3 +1,5 @@
+import { useI18n } from "@/i18n";
+
 export function OnboardingPanel({
   onDoctor,
   onPrepare,
@@ -7,19 +9,19 @@ export function OnboardingPanel({
   onPrepare: () => void;
   busy: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <section className="card onboarding" aria-labelledby="onboarding-title">
-      <h2 id="onboarding-title">首次运行引导</h2>
+      <h2 id="onboarding-title">{t("onboarding.title")}</h2>
       <ol>
-        <li>检查 Python、PyTorch、CUDA 与数据状态。</li>
-        <li>确认配置和资源档位。</li>
-        <li>准备数据后启动 tiny 训练。</li>
+        <li>{t("onboarding.step1")}</li>
+        <li>{t("onboarding.step2")}</li>
+        <li>{t("onboarding.step3")}</li>
       </ol>
       <div className="actions">
-        <button type="button" disabled={busy} onClick={onDoctor}>运行环境检查</button>
-        <button type="button" disabled={busy} onClick={onPrepare}>创建数据准备任务</button>
+        <button type="button" disabled={busy} onClick={onDoctor}>{t("onboarding.doctor")}</button>
+        <button type="button" disabled={busy} onClick={onPrepare}>{t("onboarding.prepare")}</button>
       </div>
     </section>
   );
 }
-

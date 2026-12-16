@@ -20,9 +20,15 @@ docs/v2/vendor/** text eol=lf
 docs/v2/charts/** text eol=lf
 docs/v2/*.css text eol=lf
 docs/v2/index.html text eol=lf
+docs/v2/content-en/** text eol=lf
+docs/v2/en/** text eol=lf
 docs/diagrams/** text eol=lf
+docs/build/content-en/** text eol=lf
+docs/build/examples-en/** text eol=lf
+docs/build/diagrams-en/** text eol=lf
 docs/build/*.css text eol=lf
 docs/build/*.svg text eol=lf
+docs/lang-switch.js text eol=lf
 docs/index.html text eol=lf
 
 # 二进制资源

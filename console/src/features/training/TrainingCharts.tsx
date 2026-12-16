@@ -4,11 +4,14 @@ import { GridComponent, LegendComponent, TooltipComponent } from "echarts/compon
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
 
+import { useI18n } from "@/i18n";
+
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 export interface TrainingPoint { step: number; loss?: number; learningRate?: number; tokensPerSecond?: number }
 
 export function TrainingCharts({ points }: { points: TrainingPoint[] }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current) return;
@@ -26,5 +29,5 @@ export function TrainingCharts({ points }: { points: TrainingPoint[] }) {
     const resize = () => chart.resize(); window.addEventListener("resize", resize);
     return () => { window.removeEventListener("resize", resize); chart.dispose(); };
   }, [points]);
-  return <div ref={ref} className="chart" role="img" aria-label="训练指标曲线" />;
+  return <div ref={ref} className="chart" role="img" aria-label={t("training.chart.aria")} />;
 }

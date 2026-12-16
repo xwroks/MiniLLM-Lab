@@ -1,0 +1,59 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 430" width="100%" role="img" aria-label="Three runtime tiers | tiers provide defaults and caps, and auto_tune adapts within the caps" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static diagram: arrows show connection direction, colors and labels show state; no looping animation -->
+  <title>Three runtime tiers | tiers provide defaults and caps, and auto_tune adapts within the caps</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="430" fill="#FAF8F5" />
+  <g transform="translate(2,0)" data-center-fix="1">
+  <text x="500" y="36" text-anchor="middle" class="title">Three runtime tiers</text>
+  <text x="500" y="60" text-anchor="middle" class="label">Tiers give defaults and caps; auto_tune adapts within the caps</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="44.1" y="92" width="271.7" height="96" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="194.1" y="136.0" text-anchor="middle" class="box-title">minimal</text>
+  <text x="194.1" y="156.0" text-anchor="middle" class="note">seq 256 · batch 4</text>
+
+  <rect x="350.0" y="92" width="300" height="96" rx="8" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="500.0" y="136.0" text-anchor="middle" class="box-title">balanced</text>
+  <text x="500.0" y="156.0" text-anchor="middle" class="note">seq 512 · batch 32</text>
+
+  <rect x="670.0" y="92" width="300" height="96" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="820.0" y="136.0" text-anchor="middle" class="box-title">throughput</text>
+  <text x="820.0" y="156.0" text-anchor="middle" class="note">seq 1024 · batch 128</text>
+
+  <rect class="tier pulse" x="26" y="88" width="308" height="104" rx="10" fill="none" stroke="#3b82f6" stroke-width="2" />
+  <text x="30" y="230" class="label">A tier is “defaults + caps”, not hard-coded constants</text>
+  <text x="30" y="256" class="note">auto_tune tries larger batches within the tier cap: probes up while VRAM allows, backs off otherwise</text>
+  <text x="30" y="280" class="note">So the same tier can yield different batches on different GPUs — that is not inconsistency, it is adaptation</text>
+  <text x="30" y="304" class="note">The three tiers differ only in defaults and allowed caps; the code path is the same</text>
+  <rect x="30.0" y="326" width="940" height="48" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" />
+  <text x="500.0" y="346.0" text-anchor="middle" class="box-title">Tier choice affects OOM probability, not correctness</text>
+  <text x="500.0" y="366.0" text-anchor="middle" class="note">changing tiers should not change the loss curve shape</text>
+
+  <text x="30" y="410" class="note">Criterion: same seed and data, loss matches step by step across tiers (small batch-driven differences allowed within tolerance).</text>
+  </g>
+</svg>

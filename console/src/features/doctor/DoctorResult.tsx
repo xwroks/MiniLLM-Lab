@@ -1,9 +1,11 @@
+import { useI18n } from "@/i18n";
+
 export function DoctorResult({ status, message }: { status: "idle" | "running" | "done" | "error"; message?: string }) {
+  const { t } = useI18n();
   return (
     <div className="card" role="status">
-      <h3>环境检查</h3>
-      <p>{status === "idle" ? "尚未运行" : status === "running" ? "检查任务已创建" : message ?? status}</p>
+      <h3>{t("doctor.title")}</h3>
+      <p>{status === "idle" ? t("doctor.idle") : status === "running" ? t("doctor.running") : message ?? status}</p>
     </div>
   );
 }
-

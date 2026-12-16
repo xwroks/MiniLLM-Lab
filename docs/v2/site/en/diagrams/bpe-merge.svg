@@ -1,0 +1,75 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" data-center-fix="1" viewBox="0 0 1120 470" width="100%" role="img" aria-label="BPE merging process: unhappy merges u+n, then p+p, then a+pp, ending with four tokens un, h, app, y" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>BPE merges: unhappy splits into un / h / app / y</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1120" height="470" fill="#FAF8F5"/>
+
+  <text x="560" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">BPE merges: unhappy splits into un / h / app / y</text>
+  <text x="560" y="58" text-anchor="middle" font-size="15" fill="#5A6172">Following the merge order learned by the project tokenizer: merge frequent adjacent pieces first, ending with 4 tokens</text>
+
+  <text x="30" y="130" font-size="15" font-weight="700" fill="#4338CA">Initial</text>
+  <rect x="130" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="174" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">u</text>
+  <rect x="226" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="270" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">n</text>
+  <rect x="322" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="366" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
+  <rect x="418" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="462" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">a</text>
+  <rect x="514" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="558" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
+  <rect x="610" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="654" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
+  <rect x="706" y="100" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="750" y="128" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
+
+  <text x="30" y="214" font-size="15" font-weight="700" fill="#4338CA">Merge u+n</text>
+  <rect x="130" y="184" width="88" height="44" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="174" y="212" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">un</text>
+  <rect x="226" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="270" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
+  <rect x="322" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="366" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">a</text>
+  <rect x="418" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="462" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
+  <rect x="514" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="558" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">p</text>
+  <rect x="610" y="184" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="654" y="212" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
+
+  <text x="30" y="298" font-size="15" font-weight="700" fill="#4338CA">Merge p+p</text>
+  <rect x="130" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="174" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">un</text>
+  <rect x="226" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="270" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
+  <rect x="322" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="366" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">a</text>
+  <rect x="418" y="268" width="88" height="44" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="462" y="296" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">pp</text>
+  <rect x="514" y="268" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="558" y="296" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
+
+  <text x="30" y="382" font-size="15" font-weight="700" fill="#4338CA">Merge a+pp</text>
+  <rect x="130" y="352" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="174" y="380" text-anchor="middle" font-size="16" fill="#1E40AF">un</text>
+  <rect x="226" y="352" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="270" y="380" text-anchor="middle" font-size="16" fill="#1E40AF">h</text>
+  <rect x="322" y="352" width="88" height="44" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="366" y="380" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">app</text>
+  <rect x="418" y="352" width="88" height="44" rx="7" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="462" y="380" text-anchor="middle" font-size="16" fill="#1E40AF">y</text>
+
+  <text x="130" y="420" font-size="14" fill="#4B5563">Final IDs: un 651   h 107   app 2775   y 124</text>
+
+  <text x="820" y="118" font-size="15" font-weight="700" fill="#15803D">Green = token merged in this round</text>
+  <text x="820" y="144" font-size="15" fill="#334155">Merge order comes from</text>
+  <text x="820" y="166" font-size="15" fill="#334155">training frequency / likelihood</text>
+  <text x="820" y="192" font-size="14" fill="#5A6172">Encoding applies the learned order;</text>
+  <text x="820" y="212" font-size="14" fill="#5A6172">no on-the-fly frequency recount</text>
+  <text x="820" y="244" font-size="15" fill="#334155">Final split is un / h / app / y</text>
+  <text x="820" y="268" font-size="14" fill="#5A6172">Not un / happy; “happy” is not</text>
+  <text x="820" y="288" font-size="14" fill="#5A6172">part of this split</text>
+  <text x="820" y="320" font-size="14" fill="#5A6172">BPE only sets granularity; meaning</text>
+  <text x="820" y="340" font-size="14" fill="#5A6172">is learned by embeddings and attention.</text>
+
+  <text x="40" y="450" font-size="14" fill="#5A6172">In the project tokenizer's merges table, the priority of u+n, p+p, and a+pp sets the merge order; another tokenizer may split differently.</text>
+</svg>

@@ -1,0 +1,59 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" data-center-fix="1" shape-rendering="geometricPrecision" viewBox="0 0 900 540" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Tokenizer splits strawberry kitten into 8 real tokens: st, ra, w, ber, ry, ␠k, it, ten">
+  <title>Tokenizer splits strawberry kitten into 8 tokens</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="tokarrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4F46E5"/></marker>
+  </defs>
+  <rect width="900" height="540" fill="#FAF8F5"/>
+  <text x="450" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">Tokenizer: the model's "characters" are not what you think</text>
+  <text x="450" y="58" text-anchor="middle" font-size="15" fill="#5A6172">Real splits from the project tokenizer: one word can break into several subwords, while common words stay whole</text>
+
+  <rect x="60" y="86" width="780" height="60" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="78" y="104" font-size="14" fill="#5A6172">Raw text (17 characters, including 1 space)</text>
+  <text x="78" y="130" font-size="17" fill="#1A1F2E">strawberry kitten</text>
+
+  <line x1="450" y1="146" x2="450" y2="188" stroke="#4F46E5" stroke-width="2" marker-end="url(#tokarrow)"/>
+  <rect x="330" y="188" width="240" height="54" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="450" y="211" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">Tokenizer</text>
+  <text x="450" y="231" text-anchor="middle" font-size="14" fill="#5A6172">splits by learned merge rules</text>
+
+  <line x1="450" y1="242" x2="450" y2="298" stroke="#4F46E5" stroke-width="2" marker-end="url(#tokarrow)"/>
+
+  <rect x="62" y="300" width="90" height="46" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="107" y="328" text-anchor="middle" font-size="16" font-weight="700" fill="#166534">st</text>
+  <text x="107" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 432</text>
+
+  <rect x="160" y="300" width="90" height="46" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="205" y="328" text-anchor="middle" font-size="16" font-weight="700" fill="#166534">ra</text>
+  <text x="205" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 559</text>
+
+  <rect x="258" y="300" width="90" height="46" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="303" y="328" text-anchor="middle" font-size="16" font-weight="700" fill="#166534">w</text>
+  <text x="303" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 122</text>
+
+  <rect x="356" y="300" width="90" height="46" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="401" y="328" text-anchor="middle" font-size="16" font-weight="700" fill="#166534">ber</text>
+  <text x="401" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 2009</text>
+
+  <rect x="454" y="300" width="90" height="46" rx="7" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="499" y="328" text-anchor="middle" font-size="16" font-weight="700" fill="#166534">ry</text>
+  <text x="499" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 1557</text>
+
+  <rect x="552" y="300" width="90" height="46" rx="7" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="597" y="328" text-anchor="middle" font-size="16" font-weight="700" fill="#4B5563">␠k</text>
+  <text x="597" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 914</text>
+
+  <rect x="650" y="300" width="90" height="46" rx="7" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="695" y="328" text-anchor="middle" font-size="17" font-weight="700" fill="#92400E">it</text>
+  <text x="695" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 338</text>
+
+  <rect x="748" y="300" width="90" height="46" rx="7" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="793" y="328" text-anchor="middle" font-size="17" font-weight="700" fill="#92400E">ten</text>
+  <text x="793" y="362" text-anchor="middle" font-size="14" fill="#4B5563">id 1780</text>
+
+  <rect x="60" y="396" width="780" height="44" rx="8" fill="#FFFFFF" stroke="#E2DED7"/>
+  <text x="78" y="422" font-size="15" fill="#1A1F2E">8 tokens, 17 characters (with space): tokens ≠ characters; do not budget context by characters.</text>
+  <text x="60" y="472" font-size="14" fill="#5A6172">Real split: strawberry → st / ra / w / ber / ry; kitten → ␠k / it / ten (␠ = space).</text>
+  <text x="60" y="496" font-size="14" fill="#5A6172">The space joins the next subword; all 8 ids are in the project vocabulary (size 6400).</text>
+  <text x="60" y="520" font-size="14" fill="#5A6172">Switch the tokenizer and both the splits and ids change.</text>
+</svg>

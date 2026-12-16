@@ -1,0 +1,53 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="100%" role="img" aria-label="The first 10 update steps rise linearly from 0.001 to 0.01; lr=0 at step=0 is a trap and does not enter the update loop" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Warmup and cosine: the first update is not 0</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="560" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="22" fill="#1A1F2E" font-weight="700">Warmup and cosine: the first update is not 0</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="14" fill="#5A6172">The first 10 update steps rise from 0.001 to 0.01; the lr=0 at step=0 is just a trap, real updates start at step=1</text>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="300.0" y1="110.0" x2="300.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="500.0" y1="110.0" x2="500.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="700.0" y1="110.0" x2="700.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="900.0" y1="110.0" x2="900.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="412.7" x2="900.0" y2="412.7" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="345.5" x2="900.0" y2="345.5" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="278.2" x2="900.0" y2="278.2" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="210.9" x2="900.0" y2="210.9" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="143.6" x2="900.0" y2="143.6" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#E2DED7" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="480.0" x2="100.0" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="100.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">0</text>
+  <line x1="300.0" y1="480.0" x2="300.0" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="300.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">10</text>
+  <line x1="500.0" y1="480.0" x2="500.0" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="500.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">20</text>
+  <line x1="700.0" y1="480.0" x2="700.0" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="700.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">30</text>
+  <line x1="900.0" y1="480.0" x2="900.0" y2="486.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="900.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">40</text>
+  <line x1="94.0" y1="480.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="484.0" text-anchor="end" font-size="14" fill="#5A6172">0</text>
+  <line x1="94.0" y1="412.7" x2="100.0" y2="412.7" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="416.7" text-anchor="end" font-size="14" fill="#5A6172">0.002</text>
+  <line x1="94.0" y1="345.5" x2="100.0" y2="345.5" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="349.5" text-anchor="end" font-size="14" fill="#5A6172">0.004</text>
+  <line x1="94.0" y1="278.2" x2="100.0" y2="278.2" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="282.2" text-anchor="end" font-size="14" fill="#5A6172">0.006</text>
+  <line x1="94.0" y1="210.9" x2="100.0" y2="210.9" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="214.9" text-anchor="end" font-size="14" fill="#5A6172">0.008</text>
+  <line x1="94.0" y1="143.6" x2="100.0" y2="143.6" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="147.6" text-anchor="end" font-size="14" fill="#5A6172">0.01</text>
+  <text x="500.0" y="524.0" text-anchor="middle" font-size="14" fill="#5A6172" font-weight="600">Training step</text>
+  <text transform="rotate(-90 55 295)" x="55" y="295" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">Learning rate</text>
+  <path d="M 120.0 446.4 L 140.0 412.7 L 160.0 379.1 L 180.0 345.5 L 200.0 311.8 L 220.0 278.2 L 240.0 244.5 L 260.0 210.9 L 280.0 177.3 L 300.0 143.6 L 320.0 144.5 L 340.0 146.9 L 360.0 151.0 L 380.0 156.7 L 400.0 163.9 L 420.0 172.5 L 440.0 182.5 L 460.0 193.7 L 480.0 206.0 L 500.0 219.3 L 520.0 233.4 L 540.0 248.2 L 560.0 263.5 L 580.0 279.2 L 600.0 295.0 L 620.0 310.8 L 640.0 326.5 L 660.0 341.8 L 680.0 356.6 L 700.0 370.7 L 720.0 384.0 L 740.0 396.3 L 760.0 407.5 L 780.0 417.5 L 800.0 426.1 L 820.0 433.3 L 840.0 439.0 L 860.0 443.1 L 880.0 445.5 L 900.0 446.4" fill="none" stroke="#4F46E5" stroke-width="2"/>
+  <circle cx="120.0" cy="446.4" r="5" fill="#DC2626"/>
+  <text x="130.0" y="464.4" text-anchor="start" font-size="14" fill="#B91C1C">Update 1: 0.001 (not 0)</text>
+  <circle cx="300.0" cy="143.6" r="5" fill="#15803D"/>
+  <text x="310.0" y="163.6" text-anchor="start" font-size="14" fill="#15803D">Step 10 peak: 0.01</text>
+  <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="14" fill="#1A1F2E">Learning rate</text>
+  <text x="100.0" y="548.0" text-anchor="start" font-size="14" fill="#5A6172">Data from the same get_lr in labs/35_training_core.py; step 1..40 are the actual update steps.</text>
+</svg>

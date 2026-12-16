@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recall and Rerank Demo · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Recall 8, keep only 5</h1>
+  <p class="lead">Vector retrieval is in charge of "don't miss anything"; rerank is in charge of "don't mix in junk." Click once to see the difference between the two scoring stages:
+    recall coarse-ranks by vector similarity, while rerank fine-ranks by looking at the question and document together.</p>
+  <div class="card">
+    <div class="row">
+      <button id="run" type="button">Re-run retrieval and rerank</button>
+      <span class="value" id="state">Not run</span>
+    </div>
+    <div id="list"></div>
+    <div class="meta">
+      <div>Recall Top-<code id="recallN">—</code>: uses vector similarity only; it is fast but also pulls up items that "look alike in words but mean something different."</div>
+      <div>After rerank, keep <code id="keepN">—</code> for the context: a cross-encoder concatenates the question and document to score them; slower but more accurate.</div>
+      <div id="verdict">—</div>
+    </div>
+  </div>
+</div>
+<script>
+  const run = document.getElementById("run");
+  const list = document.getElementById("list");
+  const state = document.getElementById("state");
+  const recallN = document.getElementById("recallN");
+  const keepN = document.getElementById("keepN");
+  const verdict = document.getElementById("verdict");
+
+  const TOP_K = 8;
+  const KEEP = 5;
+
+  const docs = [
+    { id: "D01", text: "How to resume training from a checkpoint after an interruption", recall: 0.91, rerank: 0.94 },
+    { id: "D02", text: "Checkpoint file format and the five-piece set", recall: 0.88, rerank: 0.90 },
+    { id: "D03", text: "How the random number generator state is saved for resuming", recall: 0.83, rerank: 0.86 },
+    { id: "D04", text: "Troubleshooting order when model saving is too slow", recall: 0.79, rerank: 0.71 },
+    { id: "D05", text: "Relationship between checkpoints and LoRA adapters", recall: 0.74, rerank: 0.68 },
+    { id: "D06", text: "Queuing and rate limiting in the inference service", recall: 0.68, rerank: 0.42 },
+    { id: "D07", text: "Common causes of insufficient GPU memory", recall: 0.64, rerank: 0.39 },
+    { id: "D08", text: "Communication overhead in distributed training", recall: 0.58, rerank: 0.22 },
+  ];
+
+  function bar(pct) {
+    return `<span class="bar"><span class="fill" style="width:${(pct * 100).toFixed(0)}%"></span></span>`;
+  }
+
+  function draw() {
+    const byRecall = [...docs].sort((a, b) => b.recall - a.recall);
+    const byRerank = [...docs].sort((a, b) => b.rerank - a.rerank);
+    const keptIds = byRerank.slice(0, KEEP).map(d => d.id);
+
+    recallN.textContent = String(TOP_K);
+    keepN.textContent = String(KEEP);
+    state.textContent = `Recalled ${byRecall.length} → kept ${keptIds.length}`;
+
+    list.innerHTML = byRecall.map((d, i) => {
+      const kept = keptIds.includes(d.id);
+      const rank = byRerank.findIndex(x => x.id === d.id) + 1;
+      return `<div class="row" style="${kept ? "" : "color:var(--text-muted);"}">
+        <span class="label">${kept ? "✓ Kept" : "✗ Dropped"} · recall #${i + 1} → rerank #${rank}</span>
+        ${bar(d.recall)}
+        <span class="value">${d.recall.toFixed(2)} → ${d.rerank.toFixed(2)}</span>
+        <div class="meta" style="margin:4px 0 0"><div>${d.text}</div></div>
+      </div>`;
+    }).join("");
+
+    const dropped = byRecall.filter(d => !keptIds.includes(d.id) && d.recall >= 0.7);
+    verdict.textContent = dropped.length
+      ? `Note: ${dropped.map(d => d.id).join(" / ")} had high recall scores but were still dropped by rerank. This is exactly "similar in words, different in meaning"; trusting recall alone pulls the wrong context into the answer.`
+      : "This time recall and rerank agree: all high-scoring documents are kept.";
+  }
+
+  run.addEventListener("click", draw);
+</script>
+</body>
+</html>

@@ -1,30 +1,32 @@
 import { useState } from "react";
 import { consoleApi } from "@/features/tasks/api";
 import { TaskLaunchReview } from "@/features/lifecycle/TaskLaunchReview";
+import { noticeFromError, noticeKey, resolveNotice, useI18n, type Notice } from "@/i18n";
 
 export function TrainingForm({ onCreated }: { onCreated?: () => void }) {
+  const { t } = useI18n();
   const [stage, setStage] = useState("pretrain");
   const [profile, setProfile] = useState("minimal");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Notice | null>(null);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setMessage("正在创建…");
+    setMessage(noticeKey("training.form.creating"));
     try {
       await consoleApi.createTask(
-        { type: `train.${stage}`, profile, display_name: `${stage.toUpperCase()} 训练` },
+        { type: `train.${stage}`, profile, display_name: t("training.form.displayName", { stage: stage.toUpperCase() }) },
         `train-${crypto.randomUUID()}`,
       );
-      setMessage("训练任务已创建");
+      setMessage(noticeKey("training.form.created"));
       onCreated?.();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "创建失败"); }
+    } catch (error) { setMessage(noticeFromError(error, "common.createFailed")); }
   };
   return (
     <form className="card form-grid" onSubmit={submit}>
-      <h2>新建训练</h2>
-      <label>阶段<select value={stage} onChange={(e) => setStage(e.target.value)}><option value="pretrain">Pretrain</option><option value="sft">SFT</option><option value="dpo">DPO</option></select></label>
-      <label>资源档位<select value={profile} onChange={(e) => setProfile(e.target.value)}><option value="minimal">最小资源</option><option value="balanced">均衡</option><option value="throughput">吞吐优先</option></select></label>
-      <TaskLaunchReview resource="GPU 独占；无 CUDA 时按运行计划回退 CPU" dependencies={stage === "pretrain" ? ["预处理数据"] : ["预处理数据", "上游 checkpoint"]} />
-      <button type="submit">创建训练任务</button><output>{message}</output>
+      <h2>{t("training.form.title")}</h2>
+      <label>{t("common.stage")}<select value={stage} onChange={(e) => setStage(e.target.value)}><option value="pretrain">Pretrain</option><option value="sft">SFT</option><option value="dpo">DPO</option></select></label>
+      <label>{t("training.form.profile")}<select value={profile} onChange={(e) => setProfile(e.target.value)}><option value="minimal">{t("training.form.profile.minimal")}</option><option value="balanced">{t("training.form.profile.balanced")}</option><option value="throughput">{t("training.form.profile.throughput")}</option></select></label>
+      <TaskLaunchReview resource={t("training.form.resource")} dependencies={stage === "pretrain" ? [t("training.form.dep.processed")] : [t("training.form.dep.processed"), t("training.form.dep.upstream")]} />
+      <button type="submit">{t("training.form.submit")}</button><output>{resolveNotice(t, message)}</output>
     </form>
   );
 }

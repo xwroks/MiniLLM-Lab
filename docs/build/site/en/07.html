@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Evaluation · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../07.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li class="active"><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-07"><div class="kicker">Step 07 · 45 min</div><h1>Evaluation</h1><p class="subtitle">Metric conventions matter more than the model</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Explain the difference between &quot;averaging over batches&quot; and &quot;weighting by valid tokens,&quot; and work through an example by hand</li><li>Compute perplexity correctly and explain why the exponent needs a cap</li><li>Compute preference accuracy and write a reproducible report from a set of metrics</li></ul></div><article><h2>What this step solves</h2>
+<p>Training runs; next you must answer &quot;is the model good?&quot; Here the easiest thing to get wrong is not the model but the <strong>accounting convention</strong>: with the same model, changing how you average can change loss by 0.8, enough to make two experiment curves look completely different.</p>
+<p>By the end of this step, you should have a metric computation and report that <strong>someone else can reproduce</strong>.</p>
+<h2>Design: three metrics, two traps</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Definition</th>
+<th>Trap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>loss</td>
+<td>mean cross-entropy</td>
+<td>batch average vs token-weighted</td>
+</tr>
+<tr>
+<td>perplexity</td>
+<td><code>exp(loss)</code></td>
+<td>applying <code>exp</code> to an abnormally large loss overflows</td>
+</tr>
+<tr>
+<td>preference accuracy</td>
+<td>share of pairs where the chosen score is strictly higher than rejected</td>
+<td>computing the two sides' scores with different reference models</td>
+</tr>
+</tbody>
+</table>
+<h3>Trap 1: what is the denominator</h3>
+<p>Suppose two batches: one with 100 valid tokens and loss 1.0; the other with 10 tokens and loss 3.0.</p>
+<pre><code class="language-text">batch average: (1.0 + 3.0) / 2            = 2.00
+token-weighted: (1.0×100 + 3.0×10) / 110   = 1.18
+</code></pre>
+<p>Only the latter is &quot;the model's average performance per token.&quot; A batch average gives a 10-token batch half the weight even though it accounts for only 8% of the data.</p>
+<p><strong>Valid tokens</strong> are positions where <code>labels != -100</code>. In SFT, only the assistant reply contributes to the loss; padding and question tokens are set to -100, so <code>batch_size × seq_len</code> cannot be the denominator.</p>
+<h3>Trap 2: the perplexity exponent</h3>
+<pre><code class="language-python"><span class="n">perplexity</span> <span class="o">=</span> <span class="n">exp</span><span class="p">(</span><span class="n">loss</span><span class="p">)</span></code></pre>
+<p>Loss is an average and in theory should not be huge; but if the model breaks or data is misaligned, loss can reach tens. <code>exp(30)</code> already exceeds 1e13, and anything larger overflows to <code>inf</code>, breaking the report. Cap the exponent (for example, at 20) and note &quot;truncated&quot; in the report.</p>
+<h2>Preference accuracy: compare, do not subtract</h2>
+<p>In DPO, each sample has two sequences, chosen and rejected, and the model scores both. Accuracy is defined as <strong>the share of samples where chosen is strictly higher than rejected</strong>:</p>
+<pre><code class="language-text">accuracy = count(chosen &gt; rejected) / N
+</code></pre>
+<p>Note &quot;strictly&quot;: a tie means not learned and does not count. Do not use the mean score gap either; its scale changes with beta, while accuracy is stable.</p>
+<h2>Reports: make metrics reproducible</h2>
+<p>A minimal report includes at least: stage, sample count, valid token count, each metric, generation time, and schema version. It is an <strong>artifact</strong>, not a log: the same input should produce the same numbers, not &quot;roughly this range.&quot;</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step07_eval.py
+</code></pre>
+<p>The example will: compare the two averaging methods on two batches of different sizes; compute perplexity (including truncation); compute a set of preference accuracies; write the result as JSON and read it back to verify.</p>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] Work out both averaging results by hand for the &quot;100 token / 10 token&quot; batches;</li>
+<li>[ ] The relationship between loss and perplexity is correct (<code>ppl == exp(loss)</code>);</li>
+<li>[ ] Preference accuracy uses strict greater-than and the denominator is the number of sample pairs;</li>
+<li>[ ] The report JSON can be read back and has all fields.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Using <code>batch_size × seq_len</code> as the denominator.</strong> Padding and question tokens are counted, so loss is systematically too low.</li>
+<li><strong>Applying <code>exp</code> directly to compute perplexity.</strong> When loss is abnormal it overflows and the report becomes <code>inf</code>.</li>
+<li><strong>Using <code>&gt;=</code> for preference accuracy.</strong> Ties count as &quot;learned,&quot; inflating the metric.</li>
+<li><strong>Writing reports only to logs, not files.</strong> You cannot later reproduce &quot;which number it actually was.&quot;</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can explain why token weighting is closer to &quot;average performance per token&quot;;</li>
+<li>[ ] I know which positions are valid tokens in SFT;</li>
+<li>[ ] I can name at least four required report fields.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>A batch has 8 samples of 128 tokens each, half of which are padding. Does using <code>batch×seq</code> as the denominator overestimate or underestimate loss?</li>
+<li>Model loss falls from 2.0 to 1.0. What does perplexity fall from and to, and what does that change mean?</li>
+<li>Run <code>uv run python docs/build/examples-en/step07_eval.py</code>, change <code>TOKENS</code> from <code>[100, 10]</code> to <code>[10, 100]</code> (losses unchanged), observe whether the weighted result changes, and explain why.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>It underestimates. Padding positions usually have loss 0 (ignored), and counting them in the denominator dilutes errors with a pile of &quot;free correct&quot; predictions, so loss looks smaller. The right approach is to count only positions where <code>labels != -100</code>.</li>
+<li><code>exp(2.0) ≈ 7.39</code>, <code>exp(1.0) ≈ 2.72</code>. Perplexity can be read as &quot;how many candidates the model hesitates among on average at each step&quot;; falling from 7.4 to 2.7 means prediction uncertainty drops significantly.</li>
+<li>The result does not change. The weighted average is <code>(l1×t1 + l2×t2)/(t1+t2)</code>; swapping the two groups only swaps the order of addition, leaving the sum and denominator unchanged. What does change is the &quot;batch average,&quot; which was never the right convention.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="06.html">← Resumability</a><a class="next" href="08.html">Serving →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

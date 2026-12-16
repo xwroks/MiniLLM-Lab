@@ -1,0 +1,41 @@
+<svg data-center-fix="1" xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 450" width="100%" role="img" aria-label="SFT template-diff: the difference between full and prompt renders isolates the assistant span; one forward pass at training, prompt labels set to −100" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static figure: the shared prefix and the difference are shown by length and color; training runs one forward pass -->
+  <title>SFT template-diff: locate the assistant span by subtracting two renders</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) { }
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:15px;fill:#1A1F2E}
+    .chip{font-size:14px;font-weight:700;fill:#4338CA}
+    .bar{font-size:14px;font-weight:600;fill:#1A1F2E}
+    .bar-inv{font-size:14px;font-weight:700;fill:#FFFFFF}
+  </style>
+  <rect width="1000" height="450" fill="#FAF8F5"/>
+
+  <text x="500" y="34" text-anchor="middle" class="title">Template-diff: locate the assistant span by subtracting two renders</text>
+  <text x="500" y="58" text-anchor="middle" class="label">Render the same sample twice with the same template; training still runs one forward pass</text>
+
+  <text x="30" y="96" class="label">The same ChatML template: role names are plain text; &lt;|im_start|&gt; / &lt;|im_end|&gt; are special tokens</text>
+  <rect x="30" y="106" width="940" height="120" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25"/>
+  <text x="44" y="126" class="mono">&lt;|im_start|&gt;system  You are MiniLLM-Lab's course assistant.&lt;|im_end|&gt;</text>
+  <text x="44" y="148" class="mono">&lt;|im_start|&gt;user  What is gradient?&lt;|im_end|&gt;</text>
+  <text x="44" y="170" class="mono">&lt;|im_start|&gt;assistant    Move down the gradient.&lt;|im_end|&gt;</text>
+  <text x="44" y="196" class="note">system / user / assistant are split into ordinary subwords; &lt;|im_end|&gt; is also the project's eos_token (id 2).</text>
+
+  <text x="30" y="258" class="label">Render the same template twice, aligned token by token</text>
+  <text x="30" y="284" class="note">prompt render (up to the assistant generation prompt, without the reply body)</text>
+  <rect x="30" y="292" width="762" height="28" rx="4" fill="#C7D2FE"/>
+  <text x="411" y="311" text-anchor="middle" class="bar">43 tokens</text>
+  <text x="808" y="311" class="note">shared prefix</text>
+
+  <text x="30" y="345" class="note">full render (through this assistant reply)</text>
+  <rect x="30" y="353" width="762" height="28" rx="4" fill="#C7D2FE"/>
+  <text x="411" y="372" text-anchor="middle" class="bar">43-token shared prefix</text>
+  <rect x="792" y="353" width="178" height="28" fill="#4F46E5"/>
+  <text x="881" y="372" text-anchor="middle" class="bar-inv">10-token difference</text>
+  <line x1="792" y1="286" x2="792" y2="353" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <text x="30" y="406" class="note">full must start with prompt exactly: after token alignment, the 10 extra tokens are the reply; misaligned samples are skipped.</text>
+  <text x="30" y="428" class="note">Training runs one forward pass: 53 tokens total, prompt labels = −100, and only the 10 diff tokens count toward loss.</text>
+</svg>

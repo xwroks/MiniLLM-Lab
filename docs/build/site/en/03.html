@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Minimal runnable · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../03.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li class="active"><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-03"><div class="kicker">Step 03 · 45 min</div><h1>Minimal runnable</h1><p class="subtitle">One command, one config, one fake training run</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>{&#x27;Break &quot;it runs&quot; into three minimal pieces&#x27;: &#x27;a command entry point, a config object, and an execution loop&#x27;}</li><li>Express success and failure with exit codes instead of making people read logs</li><li>{&#x27;Explain the value of &quot;fake training&quot;&#x27;: &#x27;get the skeleton running first, then replace each step inside&#x27;}</li></ul></div><article><h2>What this step solves</h2>
+<p>With requirements and layering in place, the next deliverable is a <strong>minimal system that runs</strong>. Note: &quot;runs,&quot; not &quot;trains.&quot;</p>
+<p>Many projects get stuck here: they try to write training in one go, then environment, data, GPU memory, and logging all break at once and nobody can tell which layer is at fault. The right approach is to make one command run from start to finish with every internal step <strong>fake</strong>: fake data, a fake forward pass, a fake loss. Once the skeleton works, replace the pieces one by one.</p>
+<h2>Design: three minimal pieces</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Responsibility</th>
+<th>Minimal implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Command entry</strong></td>
+<td>Turn string arguments into structured calls</td>
+<td><code>argparse</code> plus subcommands</td>
+</tr>
+<tr>
+<td><strong>Config object</strong></td>
+<td>Defaults + user overrides + validation</td>
+<td>Deep merge + field validation</td>
+</tr>
+<tr>
+<td><strong>Execution loop</strong></td>
+<td>Iterate, print, decide the exit code</td>
+<td>A <code>for</code> loop</td>
+</tr>
+</tbody>
+</table>
+<p>Three design constraints:</p>
+<ol>
+<li><strong>The entry only parses</strong>; it does not implement training, or changing the entry point means copying everything;</li>
+<li><strong>Validate config in one place</strong> and report all errors at once; do not make the user fix five things before it starts;</li>
+<li><strong>The exit code is the conclusion</strong>: 0 success, 1 business failure, 2 argument error. Scripts and CI read only this.</li>
+</ol>
+<h2>Why &quot;fake training&quot; comes first</h2>
+<p>Real training introduces four variables: torch, CUDA, GPU memory, and data format. Fake training replaces all of them with constants:</p>
+<pre><code class="language-text">for step in range(steps):
+    loss = fake_loss(step)      # a descending curve
+    print(step, loss)
+</code></pre>
+<p>It can verify a surprising amount: whether arguments are passed correctly, whether config takes effect, whether log format is readable, and whether interruption exits cleanly. <strong>These are independent of the model</strong>, yet they are exactly where things go wrong most easily.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step03_cli.py train --steps 5
+uv run python docs/build/examples-en/step03_cli.py check
+</code></pre>
+<p><code>step03_cli.py</code> has three subcommands:</p>
+<ul>
+<li><code>check</code>: validate the config, print the effective values, exit code 1 on failure;</li>
+<li><code>train</code>: run the fake training loop and print the loss curve;</li>
+<li><code>--help</code>: argument errors exit with code 2 (argparse's default behavior).</li>
+</ul>
+<p>Config uses a deep merge of &quot;defaults + command-line overrides,&quot; and validates three fields: <code>lr</code>, <code>steps</code>, and <code>device</code>.</p>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] <code>train --steps 5</code> prints 5 loss lines and exits with 0;</li>
+<li>[ ] <code>check</code> returns 1 for an invalid config and names the fields;</li>
+<li>[ ] An unknown subcommand returns 2;</li>
+<li>[ ] The training loop can be swapped: replacing the fake loss with a real forward pass requires no changes to the entry or config.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Wiring in a real model from the start.</strong> Environment, data, and GPU memory break together, doubling the debugging cost.</li>
+<li><strong>Judging success from logs.</strong> Logs are for people, exit codes are for machines; you need both.</li>
+<li><strong>Config scattered everywhere.</strong> Write <code>get(&quot;lr&quot;, 5e-4)</code> in ten places and you have ten versions of the default.</li>
+<li><strong>Business logic in the entry layer.</strong> Write the training loop directly in the CLI and the HTTP entry can only copy it.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can state the one-sentence responsibility of each of the three minimal pieces;</li>
+<li>[ ] I know why argument errors use exit code 2 instead of 1;</li>
+<li>[ ] I can verify config, logging, and exit codes without connecting a real model.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>Why can fake training verify config and logging, but not whether gradients are correct?</li>
+<li>If config validation changes from &quot;report all at once&quot; to &quot;exit on the first error,&quot; how does that affect users?</li>
+<li>Run <code>uv run python docs/build/examples-en/step03_cli.py train --steps 3 --lr -1</code> and observe the exit code and error message; then change <code>--lr</code> back to a positive value and confirm the exit code becomes 0.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>Fake training replaces exactly the gradient computation: loss is a constant function with no backpropagation, so it cannot expose gradient bugs, numeric overflow, or GPU-memory estimate errors. What it verifies is the &quot;skeleton&quot;: argument passing, config taking effect, log format, exit codes, and error paths.</li>
+<li>Users have to fix one thing, run once, fix the next, and restart repeatedly; worse, they may change the fifth thing before noticing the first is still wrong. Reporting all errors at once cuts the number of launches from N to 1 and makes the error output more complete and easier for scripts to parse.</li>
+<li><code>--lr -1</code> triggers a config validation failure, prints the field and reason, and exits with code 1; changing it back to a positive value passes validation, and the training loop ends normally with 0. This verifies &quot;the exit code is the conclusion&quot;: you can tell whether the run succeeded without reading the logs.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="02.html">← Architecture and layering</a><a class="next" href="04.html">Data pipeline →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

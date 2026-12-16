@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Pipeline · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch37.html">
+<link rel="alternate" hreflang="en" href="ch37.html">
+<link rel="alternate" hreflang="x-default" href="../ch37.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch37">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch37.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a class="active" data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch37.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch37"><div class="chapter-header"><span class="chapter-num">42 · MiniLLM-Lab Design and Implementation</span><h1>Data Pipeline</h1><p class="chapter-subtitle">From raw text to a reproducible batch</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Engineering track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 50 min</span><span>Prerequisites: <a href="ch16.html">Tokenizers and Vocabularies</a>, <a href="ch36.html">Minimum Runnable</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch16.html">19 · Tokenizers and Vocabularies</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch16.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can walk through the pipeline &quot;normalize → dedupe → shuffle → write to disk → bucket → fingerprint&quot; and state the consequence of failure at each step</li><li>Can design a memmap + index on-disk layout and verify it with file size</li><li>Can explain why length bucketing significantly reduces padding waste</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What do collection and cleaning do in the pipeline?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Collection is restocking; cleaning is picking out the rotten vegetables.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Write one cleaning rule for each of 5 raw records.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Collection acquires raw data; cleaning removes garbled text, duplicates, private information, and harmful content.</p></details><a class="math-translator-card" href="#card-ch37-1">Corresponding card: Card 1 · What do collection and cleaning do in the pipeline?</a></section><h3>Opening question</h3>
+<p>Same code, same seed, same hyperparameters, yet two people get different loss curves.</p>
+<p>Where is the difference? Usually in the data: one person uses <code>{&quot;text&quot;: ...}</code> while the other uses <code>{&quot;instruction&quot;: ..., &quot;output&quot;: ...}</code>; one corpus has 3% duplicate samples and the other has been deduplicated; one concatenates variable-length sequences straight into batches, so padding fills half the slots.</p>
+<p>These differences do not raise errors; they just turn &quot;the same experiment&quot; into two different experiments. The job of the data pipeline is to make these differences explicit.</p>
+<p>For the concrete JSONL fields, conversion scripts, <code>prepare --stages</code>, and data card format, see <a href="../../../data-guide.md">docs/data-guide.md (shared operations manual)</a>; this chapter focuses on engineering contracts, not operational steps.</p>
+<h3>Minimal approach: read JSONL and split tokens</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">records</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"data/raw/pretrain.jsonl"</span><span class="p">)]</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span><span class="n">tokenizer</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="p">]</span></code></pre>
+</div><p>It runs under the assumptions that the format happens to be right, there are no duplicates, lengths are close, and the data never changes. In a real project, none of these four assumptions holds.</p>
+<h3>Design: a six-stage pipeline</h3>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What happens without it</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Normalize</td>
+<td>Mixing three schemas forces the training script to branch</td>
+<td>Every record has the same shape</td>
+</tr>
+<tr>
+<td>Dedupe (optional <code>--dedupe</code>)</td>
+<td>Duplicate samples are learned repeatedly and the distribution silently shifts</td>
+<td>Row count after dedupe = number of unique contents</td>
+</tr>
+<tr>
+<td>Seed-based shuffle (<code>--shuffle</code> / each epoch)</td>
+<td>Two runs get different batch orders, so &quot;the same experiment&quot; does not hold</td>
+<td>Two runs with the same seed have the same batch order</td>
+</tr>
+<tr>
+<td>Write memmap to disk</td>
+<td>Tokenizing again for every training run is slow and memory-hungry</td>
+<td>One <code>input_ids</code> file = 4 × total tokens (padding takes no space)</td>
+</tr>
+<tr>
+<td>Bucket</td>
+<td>Padding eats a large fraction of compute</td>
+<td>Padding ratio drops significantly</td>
+</tr>
+<tr>
+<td>Fingerprint</td>
+<td>Reusing an old checkpoint after changing the data or the train/val split makes the curve unattributable</td>
+<td>Changing meta or the split changes the fingerprint; in <code>content</code> mode, changing one byte also changes it</td>
+</tr>
+</tbody>
+</table>
+<p>These six stages belong to three tools: <code>convert</code> handles normalization, optional dedupe, and shuffling; <code>prepare</code> handles tokenization, writing to disk, and the train/val split; <code>batching</code> handles bucketing and per-epoch shuffling.</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-data.svg" alt="Data pipeline: six-stage pipeline" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Data pipeline: normalize → dedupe → shuffle → memmap → bucket → fingerprint</figcaption>
+</figure>
+<h3>Writing to disk: variable-length memmap + index</h3>
+<p>The problem with storing all samples in one big JSON file is that reading one sample requires parsing the entire file. This project switches to binary + an index:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">{stage}_input_ids.bin    all tokens stored contiguously (int32)
+{stage}_labels.bin       all labels stored contiguously (int32; padding and prompt tokens are -100)
+{stage}_offsets.bin      uint32, length count+1; sample i is [offsets[i], offsets[i+1])
+{stage}_lengths.bin      count, int32; each sample&#x27;s valid length (for bucketed sampling)
+{stage}_val_indices.bin  uint32; validation row indices (deterministic split by content hash)
+{stage}_meta.json        count, longest sample length, tokenizer fingerprint, file list, and split info
+</code></pre>
+</div><p>Reading sample i only needs a <code>seek</code> to <code>offsets[i]</code> and a read of <code>offsets[i+1]-offsets[i]</code> int32 values.
+Disk usage counts only <strong>valid tokens</strong>: <code>int32</code> takes 4 bytes per token, so the
+<code>input_ids</code> file size = 4 × total tokens (padding takes no space; padding happens only at the batch stage, to the longest sample in the batch).</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Variable-length memmap layout: input_ids.bin stores tokens contiguously, offsets.bin records each sample's start and end, and reads seek by offset">
+  <title>Storing variable-length samples: one large file plus an offset table</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">memmap + offsets: read one sample without parsing the whole file</text>
+  <text x="40" y="66" font-size="14" fill="#5A6172">input_ids.bin</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="40" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="80" y="102" fill="#1D4ED8">101</text>
+    <rect x="120" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="160" y="102" fill="#1D4ED8">102</text>
+    <rect x="200" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="240" y="102" fill="#1D4ED8">103</text>
+    <rect x="280" y="78" width="120" height="38" fill="#DCFCE7" stroke="#16A34A"/><text x="340" y="102" fill="#15803D">201 202</text>
+    <rect x="400" y="78" width="80" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="440" y="102" fill="#1D4ED8">104</text>
+    <rect x="480" y="78" width="120" height="38" fill="#FEF3C7" stroke="#D97706"/><text x="540" y="102" fill="#B45309">301 302</text>
+    <rect x="600" y="78" width="160" height="38" fill="#DBEAFE" stroke="#3B82F6"/><text x="680" y="102" fill="#1D4ED8">105 106 107</text>
+  </g>
+  <text x="40" y="146" font-size="14" fill="#5A6172">offsets.bin</text>
+  <g font-size="13" text-anchor="middle">
+    <text x="80" y="170" fill="#334155">0</text>
+    <text x="200" y="170" fill="#334155">3</text>
+    <text x="360" y="170" fill="#334155">5</text>
+    <text x="500" y="170" fill="#334155">6</text>
+    <text x="660" y="170" fill="#334155">9</text>
+  </g>
+  <g stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 3">
+    <line x1="80" y1="158" x2="80" y2="120"/>
+    <line x1="200" y1="158" x2="200" y2="120"/>
+    <line x1="360" y1="158" x2="360" y2="120"/>
+    <line x1="500" y1="158" x2="500" y2="120"/>
+    <line x1="660" y1="158" x2="660" y2="120"/>
+  </g>
+  <text x="450" y="210" text-anchor="middle" font-size="14" fill="#1A1F2E">Sample i = input_ids[offsets[i] : offsets[i+1]]</text>
+  <text x="450" y="236" text-anchor="middle" font-size="13" fill="#5A6172">Length = offsets[i+1] − offsets[i]; no need to scan the whole file, and no bytes stored for padding.</text>
+  <text x="450" y="264" text-anchor="middle" font-size="13" fill="#B91C1C">Disk counts only valid tokens: input_ids is about 4 × total tokens; padding happens only at the batch stage.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 42-1</strong> Memmap layout for variable-length samples: one contiguous input_ids file plus an offsets table; reading sample i only seeks by offsets, without parsing the whole file or spending disk on padding.</p>
+</div>
+<p><code>{stage}_meta.json</code> records the longest sample length (<code>seq_len</code>), the configured upper bound (<code>configured_seq_len</code>), the tokenizer fingerprint, and the file list, so changing either the data or the tokenizer can be detected.
+The data fingerprint used for checkpoint compatibility covers <code>{stage}_meta.json</code> and <code>{stage}_val_indices.bin</code> by default:
+re-running <code>prepare</code> on different data or changing the split changes it; it does not verify the bytes of <code>{stage}_input_ids.bin</code>.
+Setting <code>data.fingerprint_mode</code> to <code>content</code> brings <code>{stage}_*.bin</code> into the hash as well,
+catching &quot;direct edits to the binary files&quot; at the cost of slower startup on large files. Switching modes makes the old checkpoint's
+data fingerprint stop matching, so you need to retrain or re-export.</p>
+<h3>Bucketing: saving wasted padding</h3>
+<p>With random batching, one long sample drags a dozen short samples up to its length, all padded with zeros. In the lab, random sampling pads about 40.1% of slots, and length bucketing about 6.2%. The model and the data are unchanged; samples of similar length are simply placed in the same batch.</p>
+<h3>Run it</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/34_data_pipeline.py
+</code></pre>
+</div><p>The lab runs the whole pipeline in a temporary directory and verifies five criteria: the dedupe count, same-seed reproducibility, file size, the padding ratio after bucketing, and fingerprint changes. To keep the principle easy to see, the lab uses the simplest <code>tokens.bin</code> + <code>[offset, length]</code> index; the production implementation uses the variable-length memmap from the previous section (ragged: flat tokens + <code>*_offsets.bin</code>), where sample i is <code>[offsets[i], offsets[i+1])</code>. No fixed-width slots are needed, and the file takes space only for valid tokens.</p>
+<h3>Where to look in this project</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Look here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Format conversion and dedupe</td>
+<td><code>llm_lab/data/convert.py</code> (CLI: <code>scripts/convert_dataset.py</code>)</td>
+</tr>
+<tr>
+<td>Field mapping and role normalization</td>
+<td><code>llm_lab/data/convert_records.py</code> (pure record layer; does not touch files)</td>
+</tr>
+<tr>
+<td>Preprocessing and manifest</td>
+<td><code>prepare_all()</code> in <code>llm_lab/data/prepare.py</code></td>
+</tr>
+<tr>
+<td>Three-stage tokenize implementation</td>
+<td><code>llm_lab/data/prepare_stages.py</code></td>
+</tr>
+<tr>
+<td>Sample parsing, splitting, and disk-write utilities</td>
+<td><code>llm_lab/data/prepare_helpers.py</code></td>
+</tr>
+<tr>
+<td>Manifest structure</td>
+<td><code>DataManifest</code> in <code>llm_lab/data/manifest.py</code></td>
+</tr>
+<tr>
+<td>Reading datasets</td>
+<td><code>MemmapDataset</code> / <code>DPODataset</code> in <code>llm_lab/data/datasets.py</code></td>
+</tr>
+<tr>
+<td>Length bucketing</td>
+<td><code>LengthBucketBatchSampler</code> in <code>llm_lab/data/batching.py</code></td>
+</tr>
+<tr>
+<td>Synthetic corpus (no download needed)</td>
+<td><code>llm_lab/data/synthetic.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch37-1">Card 1: What do collection and cleaning do in the pipeline?</h3>
+<ul>
+<li><strong>Question</strong>: What do collection and cleaning do in the pipeline?</li>
+<li><strong>30-second intuition</strong>: Collection is restocking; cleaning is picking out the rotten vegetables.</li>
+<li><strong>Look at the figure</strong>: Figure 42-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write one cleaning rule for each of 5 raw records.</li>
+<li><strong>One-sentence definition</strong>: Collection acquires raw data; cleaning removes garbled text, duplicates, private information, and harmful content.</li>
+<li><strong>Common misconception</strong>: Shuffling before deduplicating.</li>
+<li><strong>Check question</strong>: Can you state the failure consequence of each of the six pipeline stages?</li>
+</ul>
+<h3 id="card-ch37-2">Card 2: How do tokenize and batch connect?</h3>
+<ul>
+<li><strong>Question</strong>: How do tokenize and batch connect?</li>
+<li><strong>30-second intuition</strong>: Tokenize is chopping the ingredients; batching is plating them in portions.</li>
+<li><strong>Look at the figure</strong>: Figure 42-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Mark token lengths for 3 sentences, pad to the longest, and write the shapes.</li>
+<li><strong>One-sentence definition</strong>: Tokenize turns text into ids; batch pads or buckets samples and sends them to the model.</li>
+<li><strong>Common misconception</strong>: Shuffling without a seed.</li>
+<li><strong>Check question</strong>: Can you explain what memmap + an index saves compared with one big JSON file?</li>
+</ul>
+<h3 id="card-ch37-3">Card 3: Why does a resume point make the pipeline reproducible?</h3>
+<ul>
+<li><strong>Question</strong>: Why does a resume point make the pipeline reproducible?</li>
+<li><strong>30-second intuition</strong>: Like a game save: after a power cut you continue from the save instead of replaying from the start.</li>
+<li><strong>Look at the figure</strong>: Figure 42-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Design a resume-point file containing shard_id, offset, and seed.</li>
+<li><strong>One-sentence definition</strong>: A resume point records processed shards and random state, so recovery neither repeats nor skips work.</li>
+<li><strong>Common misconception</strong>: Reading the whole JSON file directly.</li>
+<li><strong>Check question</strong>: Can you verify the on-disk write with file size?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Collection</strong>: Acquire raw data from sources; Solves: feeds the pipeline.</li>
+<li><strong>Cleaning</strong>: Remove dirty data and harmful content; Solves: ensures data quality.</li>
+<li><strong>Tokenize</strong>: Split text into tokens and convert them to ids; Solves: lets the model read the text.</li>
+<li><strong>Batch</strong>: Group several samples into one input; Solves: improves parallel efficiency.</li>
+<li><strong>Resume point</strong>: A file recording the processed position and random state; Solves: supports resuming and reproducibility.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>The goal of the data pipeline is not to &quot;read the files in,&quot; but to make <strong>the same data + the same seed = the same training input</strong>.
+Normalization and dedupe guarantee consistent content, seed-based shuffling guarantees consistent order, memmap and bucketing guarantee throughput,
+and the manifest and fingerprints guarantee that &quot;the data was swapped&quot; cannot happen quietly. Every stage has a verifiable criterion,
+instead of &quot;it looks right.&quot;</p>
+<figure class="chart-figure" data-chart="design-ragged-layout" data-fallback="diagrams/design-ragged-layout.svg">
+  <div class="chart-stage" role="img" aria-label="Variable-length memmap and offsets: tokens are packed end to end, offsets record each sample's range, and the file takes space only for valid tokens"></div>
+  <noscript><img src="diagrams/design-ragged-layout.svg" alt="Variable-length memmap and offsets: tokens are packed end to end, offsets record each sample's range, and the file takes space only for valid tokens"></noscript>
+  <figcaption>Figure 42-2 Variable-length layout: tokens are packed end to end and offsets record each sample's start and end; there is no padding, and file size = 4 × valid tokens. The chart plots the first 12 of the 120 samples (the last plotted span ends at 2785).</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">bucket_ratio</th><td>0.062047</td></tr><tr><th scope="row">flat_tokens</th><td>26938</td></tr><tr><th scope="row">max_len</th><td>439</td></tr><tr><th scope="row">min_len</th><td>19</td></tr><tr><th scope="row">random_ratio</th><td>0.400845</td></tr><tr><th scope="row">records</th><td>120</td></tr><tr><th scope="row">seq_batch</th><td>8</td></tr></tbody></table><table><caption>offsets</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>31</td></tr><tr><td>31</td><td>209</td></tr><tr><td>209</td><td>435</td></tr><tr><td>435</td><td>585</td></tr><tr><td>585</td><td>855</td></tr><tr><td>855</td><td>1194</td></tr><tr><td>1194</td><td>1586</td></tr><tr><td>1586</td><td>1863</td></tr><tr><td>1863</td><td>2219</td></tr><tr><td>2219</td><td>2351</td></tr><tr><td>2351</td><td>2386</td></tr><tr><td>2386</td><td>2785</td></tr></tbody></table></details></figure>
+<p>Compress the chapter's main line into four steps (Figure 42-3): <strong>collect → clean and dedupe → bucket and write to disk → load for training</strong>.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="Chapter main line in four steps: collect → clean → write → load">
+  <title>Chapter main line: collect → clean and dedupe → bucket and write → load for training</title>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Chapter main line: collect → clean → write → load</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">Step 1</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Collect</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr41)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">Step 2</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Clean &amp; dedupe</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr41)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">Step 3</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Bucket &amp; write</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr41)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">Step 4</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Load for training</text>
+  <defs><marker id="arr41" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">If you can retell these four steps in order, you have the backbone of this chapter; revisit the text for details.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 42-3</strong> Chapter main line review: collect → clean → write to disk → load for training. The four steps together form a roadmap you can retell; if any step is unclear, go back to the matching section.</p>
+</div>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Shuffling before deduplicating.</strong> Deduplicating first and then shuffling is more stable; the reverse makes &quot;which copy is kept&quot; depend on the seed.</li>
+<li><strong>Shuffling without a seed.</strong> The same data preparation can produce two different orders.</li>
+<li><strong>Reading the whole JSON directly.</strong> As the data grows, it fills memory and is reparsed every time.</li>
+<li><strong>Not writing a manifest.</strong> Nobody notices a changed tokenizer, and the loss drifts mysteriously when a checkpoint is reused.</li>
+<li><strong>Treating padding as harmless.</strong> Random batching can waste nearly half the compute.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] Can state the failure consequence of each of the six pipeline stages;</li>
+<li>[ ] Can explain what memmap + an index saves compared with one big JSON file;</li>
+<li>[ ] Can verify the on-disk write with file size.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch37">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why is "normalize first, then dedupe" more reliable than "dedupe first, then normalize"? Give an example of a duplicate it would miss.</li>
+            <li>12,000 sequences of 40 tokens on average: roughly how large are they when written as int32? What is the risk of switching to int16?</li>
+            <li>Run <code>uv run python labs/34_data_pipeline.py</code>, change <code>SEQ_BATCH</code> from <code>8</code> to <code>2</code>, record the padding ratios for both methods, and explain how the gap changes.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>Deduplication depends on "what counts as the same record," and normalization defines that. The converter only strips leading and trailing whitespace from fields (<code>.strip()</code>); it does not collapse internal runs of whitespace: <code>{"text": " a b "}</code> and <code>{"text": "a b"}</code> normalize to the same content, while <code>{"text": "a  b"}</code> (two internal spaces) is still treated as a separate record. Normalization also maps different source fields to the same shape: for example, in pretrain, <code>{"text": "a\nb"}</code> and <code>{"input": "a", "output": "b"}</code> both produce the text <code>a\nb</code>, and deduplicating first would miss that duplicate.</li>
+              <li>12,000 × 40 × 4 bytes ≈ 1.92 MB. int16 halves that, but it can represent only 65,536 values; a vocabulary larger than that overflows (different tokens map to the same value), so an out-of-range check is mandatory.</li>
+              <li>With a batch of 8, random batching pads about 40.1% of slots and length bucketing about 6.2%; after changing to a batch of 2, random padding drops to about 22.4% and bucketed padding to about 0.9%, so the gap narrows from about 33.9 to about 21.6 percentage points. In a two-sample batch, a random pair is rarely as extreme as the longest of eight random samples, so less padding is wasted; bucketing still puts similar lengths together and stays far lower. The benefit of bucketing therefore depends on batch size and the length distribution, and the gap can shrink as well as grow.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch37-1">Card 1 · What do collection and cleaning do in the pipeline?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch37-2">Card 2 · How do tokenize and batch connect?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch37-3">Card 3 · Why does a resume point make the pipeline reproducible?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch37-1">Card 1 · What do collection and cleaning do in the pipeline?</a></li><li><a href="#card-ch37-2">Card 2 · How do tokenize and batch connect?</a></li><li><a href="#card-ch37-3">Card 3 · Why does a resume point make the pipeline reproducible?</a></li></ol><a class="chapter-map-top" href="#ch37">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch36.html">← 41 Minimum Runnable</a>
+<a href="ch38.html">43 Training Core →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

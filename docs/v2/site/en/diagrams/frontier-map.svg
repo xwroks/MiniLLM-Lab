@@ -1,0 +1,105 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="100%" role="img" aria-label="Frontier map: three columns (more information, more steps, cheaper) with six directions; each card states what it solves and where the bill lands; at the bottom are the three filters: capability, cost, and latency" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+<style>
+  .label{font-size:15px;fill:#5A6172}
+  .note{font-size:14px;fill:#4B5563}
+  .strong{font-size:16px;font-weight:600;fill:#1A1F2E}
+  .title{font-size:24px;font-weight:700;fill:#1A1F2E}
+  .flow{stroke-dasharray:6 5;animation:flow 2.4s linear infinite;}
+  
+  @media (prefers-reduced-motion: reduce){.flow{animation:none}}
+    
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-22;}}
+</style>
+<rect width="1000" height="680" fill="#FAF8F5"/>
+
+<defs>
+  <marker id="fmIndigo" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4F46E5"/></marker>
+</defs>
+
+<text x="500" y="44" text-anchor="middle" class="title">Frontier map: more information / more steps / cheaper</text>
+<text x="500" y="70" text-anchor="middle" class="note">Leaderboards are for coarse screening, not conclusions; pass the three filters before deciding whether to invest time</text>
+
+<!-- Column themes -->
+<text x="171" y="108" text-anchor="middle" font-size="16" font-weight="700" fill="#3b82f6">More information</text>
+<text x="171" y="130" text-anchor="middle" class="note">Long context, multimodality</text>
+
+<text x="500" y="108" text-anchor="middle" font-size="16" font-weight="700" fill="#4F46E5">More steps</text>
+<text x="500" y="130" text-anchor="middle" class="note">Agents, tools</text>
+
+<text x="827" y="108" text-anchor="middle" font-size="16" font-weight="700" fill="#15803d">Cheaper</text>
+<text x="827" y="130" text-anchor="middle" class="note">Quantization, MoE, distillation</text>
+
+<!-- First row -->
+<rect x="30" y="150" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="50" cy="174" r="6" fill="#3b82f6"/>
+<text x="64" y="180" font-size="16" font-weight="600" fill="#1A1F2E">Long context</text>
+<text x="46" y="206" class="note">Solves: O(n²) attention blows up GPU</text>
+<text x="46" y="225" class="note">memory on long sequences</text>
+<text x="46" y="244" class="note">Goal: a whole book or codebase</text>
+<text x="46" y="263" class="note">Ways: linear attention, Mamba/SSM,</text>
+<text x="46" y="282" class="note">sparse attention</text>
+<text x="46" y="300" font-size="14" fill="#B45309">Bill: GPU memory + first-token latency</text>
+
+<rect x="358" y="150" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="378" cy="174" r="6" fill="#4F46E5"/>
+<text x="392" y="180" font-size="16" font-weight="600" fill="#1A1F2E">Agents</text>
+<text x="374" y="208" class="note">Solves: models do more than chat; they</text>
+<text x="374" y="230" class="note">plan, call tools, run multi-step tasks</text>
+<text x="374" y="252" font-size="14" fill="#B45309">Bill: multi-step calls + error buildup</text>
+
+<rect x="686" y="150" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="706" cy="174" r="6" fill="#15803d"/>
+<text x="720" y="180" font-size="16" font-weight="600" fill="#1A1F2E">Efficient inference</text>
+<text x="702" y="206" class="note">Solves: inference cost is the biggest</text>
+<text x="702" y="225" class="note">barrier to deployment</text>
+<text x="702" y="244" class="note">Ways: quantization, pruning, distillation,</text>
+<text x="702" y="263" class="note">KV cache, speculative decoding,</text>
+<text x="702" y="282" class="note">paged attention</text>
+<text x="702" y="300" font-size="14" fill="#B45309">Bill: saves memory/compute; accuracy loss</text>
+
+<!-- Second row -->
+<rect x="30" y="355" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="50" cy="379" r="6" fill="#3b82f6"/>
+<text x="64" y="385" font-size="16" font-weight="600" fill="#1A1F2E">Multimodality</text>
+<text x="46" y="413" class="note">Solves: let AI read text, images, audio,</text>
+<text x="46" y="433" class="note">and video, using multiple senses at once</text>
+<text x="46" y="457" font-size="14" fill="#B45309">Bill: data dependency (multimodal data</text>
+<text x="46" y="479" font-size="14" fill="#B45309">and alignment)</text>
+
+<rect x="358" y="355" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="378" cy="379" r="6" fill="#4F46E5"/>
+<text x="392" y="385" font-size="16" font-weight="600" fill="#1A1F2E">Chain-of-thought + RL</text>
+<text x="374" y="413" class="note">Solves: hard math and logic still fail;</text>
+<text x="374" y="435" class="note">teach models to think, not just imitate</text>
+<text x="374" y="457" font-size="14" fill="#B45309">Bill: cost and latency (extra steps each)</text>
+
+<rect x="686" y="355" width="283" height="160" rx="10" fill="#ffffff" stroke="#E2DED7" stroke-width="1"/>
+<circle cx="706" cy="379" r="6" fill="#15803d"/>
+<text x="720" y="385" font-size="16" font-weight="600" fill="#1A1F2E">Small-model track</text>
+<text x="702" y="413" class="note">Solves: not every case needs 100B+ params</text>
+<text x="702" y="435" class="note">Sub-7B rivals big models on some tasks</text>
+<text x="702" y="457" class="note">Runs locally; low inference cost</text>
+<text x="702" y="479" font-size="14" fill="#B45309">Bill: capability limits—not all cases fit</text>
+
+<!-- Three filters -->
+<text x="30" y="538" class="label">Three filters: pass them before deciding to invest</text>
+<path d="M 500 518 L 500 546" fill="none" stroke="#4F46E5" stroke-width="1.5" class="flow" marker-end="url(#fmIndigo)"/>
+
+<rect x="30" y="552" width="283" height="94" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25"/>
+<text x="46" y="578" font-size="16" font-weight="700" fill="#B45309">Capability</text>
+<text x="46" y="602" class="note">Blind-test on real tasks; record accuracy</text>
+<text x="46" y="624" class="note">and failures; benchmarks only pre-screen</text>
+
+<rect x="358" y="552" width="283" height="94" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25"/>
+<text x="374" y="578" font-size="16" font-weight="700" fill="#B45309">Cost</text>
+<text x="374" y="602" class="note">Cost per request, throughput, latency</text>
+<text x="374" y="624" class="note">Quantization trades accuracy for savings</text>
+
+<rect x="686" y="552" width="283" height="94" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25"/>
+<text x="702" y="578" font-size="16" font-weight="700" fill="#B45309">Latency</text>
+<text x="702" y="602" class="note">Long context costs first-token latency</text>
+<text x="702" y="624" class="note">Agents add multi-step latency and errors</text>
+</svg>

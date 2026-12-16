@@ -2,13 +2,15 @@ import type { Task, TaskAction } from "@/api/types";
 import type { ConnectionState } from "@/api/connection";
 import { useEffect, useRef, useState } from "react";
 
-const LABELS: Record<TaskAction, string> = {
-  pause: "安全暂停",
-  resume: "恢复训练",
-  terminate: "终止任务",
-  force_terminate: "强制终止",
-  retry: "重试",
-  cancel: "取消任务",
+import { useI18n, type MessageKey } from "@/i18n";
+
+const ACTION_LABEL_KEYS: Record<TaskAction, MessageKey> = {
+  pause: "tasks.action.pause",
+  resume: "tasks.action.resume",
+  terminate: "tasks.action.terminate",
+  force_terminate: "tasks.action.force_terminate",
+  retry: "tasks.action.retry",
+  cancel: "tasks.action.cancel",
 };
 
 export function TaskActions({
@@ -20,6 +22,7 @@ export function TaskActions({
   connection: ConnectionState;
   onAction: (action: TaskAction) => void;
 }) {
+  const { t } = useI18n();
   const [confirmingForce, setConfirmingForce] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const confirmRef = useRef<HTMLButtonElement | null>(null);
@@ -27,19 +30,15 @@ export function TaskActions({
     if (confirmingForce) confirmRef.current?.focus();
   }, [confirmingForce]);
   const request = (action: TaskAction) => {
-    const warning = action === "pause"
-      ? "训练会在下一个完整更新边界保存 checkpoint 后暂停。"
-      : action === "force_terminate"
-        ? null
-        : null;
     if (action === "force_terminate") {
       setConfirmingForce(true);
       return;
     }
-    if (!warning || window.confirm(warning)) onAction(action);
+    if (action === "pause" && !window.confirm(t("tasks.pauseWarning"))) return;
+    onAction(action);
   };
   return (
-    <div aria-label="任务操作">
+    <div aria-label={t("tasks.actions.aria")}>
       <span className={`status status-${task.state}`}>{task.state}</span>
       {task.allowed_actions.map((action) => (
         <button
@@ -49,18 +48,18 @@ export function TaskActions({
           ref={action === "force_terminate" ? triggerRef : undefined}
           onClick={() => request(action)}
         >
-          {LABELS[action]}
+          {t(ACTION_LABEL_KEYS[action])}
         </button>
       ))}
       {confirmingForce && (
         <div className="modal-backdrop" onKeyDown={(event) => { if (event.key === "Escape") { setConfirmingForce(false); triggerRef.current?.focus(); } }}>
-          <section role="dialog" aria-modal="true" aria-label="可能丢失当前未保存进度" className="card confirm-dialog">
-            <h2>可能丢失当前未保存进度</h2>
-            <p>仅在安全暂停长期无响应时使用；最近 checkpoint 之前的进度不可恢复。</p>
+          <section role="dialog" aria-modal="true" aria-label={t("tasks.forceDialog.title")} className="card confirm-dialog">
+            <h2>{t("tasks.forceDialog.title")}</h2>
+            <p>{t("tasks.forceDialog.body")}</p>
             <div className="actions">
-              <button type="button" onClick={() => setConfirmingForce(false)}>返回</button>
+              <button type="button" onClick={() => setConfirmingForce(false)}>{t("tasks.forceDialog.back")}</button>
               <button ref={confirmRef} type="button" className="danger" onClick={() => { setConfirmingForce(false); onAction("force_terminate"); }}>
-                确认强制终止
+                {t("tasks.forceDialog.confirm")}
               </button>
             </div>
           </section>

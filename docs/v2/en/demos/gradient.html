@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gradient Descent Demo · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Gradient descent: the learning rate sets how big each step is</h1>
+  <p class="lead">Loss function L(w) = (w − 3)². Drag the learning rate, then click "Take a step" or "Auto" to watch the ball roll downhill;
+    when the learning rate is too large, it oscillates or even diverges.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <label>Learning rate lr <input id="lr" type="range" min="0.01" max="1.4" step="0.01" value="0.1">
+        <strong id="lrValue">0.10</strong></label>
+      <button class="primary" id="step">Take a step</button>
+      <button id="auto">Auto</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="stats">
+      <span>w = <strong id="wValue">0.000</strong></span>
+      <span>loss = <strong id="lossValue">9.000</strong></span>
+      <span>steps = <strong id="stepValue">0</strong></span>
+      <span class="tag" id="tag">—</span>
+    </div>
+    <div id="chart" style="margin-top:12px"></div>
+    <p class="note">Gradient dL/dw = 2(w−3). At lr=0.1 it converges steadily; at lr=0.5 it lands at the valley bottom in exactly one step; for 0.5&lt;lr&lt;1 it bounces back and forth with shrinking amplitude and still converges; at lr=1 it oscillates with constant amplitude and does not converge; for lr&gt;1 the steps grow larger and larger, and it diverges.</p>
+  </div>
+</div>
+
+<script>
+  let w = 0;
+  let steps = 0;
+  let timer = null;
+  const lrInput = document.getElementById("lr");
+
+  function loss(value) { return (value - 3) ** 2; }
+  function xFor(value) { return 60 + ((value + 2) / 10) * 540; }
+  function yFor(value) { return 220 - Math.min(value, 25) / 25 * 180; }
+
+  function curve() {
+    const points = [];
+    for (let value = -2; value <= 8; value += 0.1) {
+      points.push(`${xFor(value).toFixed(1)},${yFor(loss(value)).toFixed(1)}`);
+    }
+    return points.join(" ");
+  }
+
+  function draw() {
+    const currentLoss = Math.min(loss(w), 1e12);
+    const markerX = xFor(Math.max(-2, Math.min(8, w)));
+    const markerY = yFor(loss(Math.max(-2, Math.min(8, w))));
+    document.getElementById("chart").innerHTML = `
+      <svg viewBox="0 0 640 250" style="width:100%;height:auto">
+        <rect x="0" y="0" width="640" height="250" fill="var(--bg)"/>
+        <line x1="60" y1="220" x2="600" y2="220" stroke="var(--border)" stroke-width="0.75"/>
+        <line x1="60" y1="30" x2="60" y2="220" stroke="var(--border)" stroke-width="0.75"/>
+        <text x="330" y="244" text-anchor="middle" font-size="11" fill="var(--text-muted)">w (parameter value)</text>
+        <text x="16" y="42" font-size="11" fill="var(--text-muted)">loss</text>
+        <polyline points="${curve()}" fill="none" stroke="var(--accent)" stroke-width="1.25"/>
+        <line x1="${xFor(3)}" y1="220" x2="${xFor(3)}" y2="40" stroke="var(--green)" stroke-width="0.75" stroke-dasharray="4 4"/>
+        <text x="${xFor(3) + 6}" y="52" font-size="11" fill="var(--green-text)">valley bottom w=3</text>
+        <circle cx="${markerX}" cy="${markerY}" r="4.5" fill="var(--red)"/>
+        <text x="${Math.min(markerX + 12, 540)}" y="${markerY - 10}" font-size="11" fill="var(--red-text)">w=${w.toFixed(2)}</text>
+      </svg>`;
+  }
+
+  function status() {
+    const tag = document.getElementById("tag");
+    if (!isFinite(w) || Math.abs(w - 3) > 20) {
+      tag.textContent = "Diverged: learning rate too large";
+      tag.className = "tag bad";
+    } else if (Math.abs(w - 3) < 0.05) {
+      tag.textContent = "Reached the valley bottom";
+      tag.className = "tag ok";
+    } else if (Math.abs(w - 3) < 1) {
+      tag.textContent = "Converging";
+      tag.className = "tag ok";
+    } else if (steps >= 3) {
+      tag.textContent = "Oscillating: bouncing across the valley bottom";
+      tag.className = "tag mid";
+    } else {
+      tag.textContent = "Not converged yet";
+      tag.className = "tag mid";
+    }
+  }
+
+  function render() {
+    document.getElementById("wValue").textContent = isFinite(w) ? w.toFixed(3) : "∞";
+    document.getElementById("lossValue").textContent = isFinite(w) ? loss(w).toExponential(2) : "∞";
+    document.getElementById("stepValue").textContent = steps;
+    status();
+    draw();
+  }
+
+  function step() {
+    const lr = parseFloat(lrInput.value);
+    const gradient = 2 * (w - 3);
+    w = w - lr * gradient;
+    steps += 1;
+    if (!isFinite(w) || Math.abs(w) > 1e6) {
+      w = Infinity;
+      stopAuto();
+    }
+    render();
+  }
+
+  function stopAuto() {
+    if (timer) { clearInterval(timer); timer = null; document.getElementById("auto").textContent = "Auto"; }
+  }
+
+  document.getElementById("step").onclick = step;
+  document.getElementById("reset").onclick = () => { stopAuto(); w = 0; steps = 0; render(); };
+  document.getElementById("auto").onclick = () => {
+    if (timer) { stopAuto(); return; }
+    timer = setInterval(step, 350);
+    document.getElementById("auto").textContent = "Pause";
+  };
+  lrInput.addEventListener("input", () => {
+    document.getElementById("lrValue").textContent = parseFloat(lrInput.value).toFixed(2);
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

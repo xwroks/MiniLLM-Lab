@@ -1,0 +1,29 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 900 540" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Scaling-law budget: training compute 1e18, 1e20, and 1e22 correspond to 1×, 10×, and 100× parameter and token budgets; tokens per param stays 20">
+  <title>Every 100× compute: 10× parameters and 10× tokens</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="900" height="540" fill="#FAF8F5"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">Every 100× compute: 10× parameters and 10× tokens</text>
+  <text x="450" y="60" text-anchor="middle" font-size="15" fill="#5A6172">Assume C ≈ 6ND, D ≈ 20N; dense Transformer order-of-magnitude estimate, excluding MoE and inference cost</text>
+
+  <line x1="120" y1="130" x2="120" y2="410" stroke="#CBD5E1" stroke-width="1.25"/>
+  <line x1="120" y1="410" x2="820" y2="410" stroke="#CBD5E1" stroke-width="1.25"/>
+  <text x="132" y="142" font-size="14" fill="#5A6172">Multiple of 1e18</text>
+
+  <rect x="200" y="407" width="100" height="3" rx="8" fill="#4F46E5"/>
+  <text x="250" y="395" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">1×</text>
+  <text x="250" y="440" text-anchor="middle" font-size="15" fill="#1A1F2E">1e18</text>
+  <text x="250" y="462" text-anchor="middle" font-size="14" fill="#5A6172">91M params / 1.83B tokens</text>
+
+  <rect x="420" y="382" width="100" height="28" rx="8" fill="#4F46E5"/>
+  <text x="470" y="370" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">10×</text>
+  <text x="470" y="440" text-anchor="middle" font-size="15" fill="#1A1F2E">1e20</text>
+  <text x="470" y="462" text-anchor="middle" font-size="14" fill="#5A6172">913M params / 18.3B tokens</text>
+
+  <rect x="640" y="150" width="100" height="260" rx="8" fill="#4F46E5"/>
+  <text x="690" y="138" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">100×</text>
+  <text x="690" y="440" text-anchor="middle" font-size="15" fill="#1A1F2E">1e22</text>
+  <text x="690" y="462" text-anchor="middle" font-size="14" fill="#5A6172">9.13B params / 183B tokens</text>
+
+  <text x="120" y="505" font-size="14" fill="#5A6172">Tokens/param stays at 20: each 100× jump in compute raises parameters and tokens by 10×.</text>
+  <text x="120" y="527" font-size="14" fill="#5A6172">From 1e18 to 1e22 is 10,000× compute, so parameters and tokens each grow 100×.</text>
+</svg>

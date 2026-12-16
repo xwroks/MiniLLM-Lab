@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Resumability · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../06.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li class="active"><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-06"><div class="kicker">Step 06 · 50 min</div><h1>Resumability</h1><p class="subtitle">Keep going after a power loss</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>List the five things resumable training must save and explain the symptom when each is missing</li><li>Implement atomic writes and fingerprint checks to avoid a half-written checkpoint and &quot;resuming with the wrong data&quot;</li><li>Prove the recovery logic is correct with a bit-for-bit &quot;resume vs continuous training&quot; comparison</li></ul></div><article><h2>What this step solves</h2>
+<p>Training may run for hours and get interrupted by a power loss, Ctrl+C, or OOM. If loss jumps after recovery, or training simply starts over, the earlier work is wasted.</p>
+<p>The goal of this step is concrete: <strong>make &quot;run 12 steps&quot; and &quot;run 6 steps → save → load → run 6 more&quot; produce the same loss sequence.</strong></p>
+<h2>Design: the five-piece set, none optional</h2>
+<table>
+<thead>
+<tr>
+<th>Saved state</th>
+<th>Symptom when missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model parameters</td>
+<td>Start completely over</td>
+</tr>
+<tr>
+<td>Optimizer state</td>
+<td>Momentum/second moments reset to zero; direction changes abruptly at the resume point</td>
+</tr>
+<tr>
+<td>Scheduler state</td>
+<td>Learning rate jumps back to its initial value, effectively suddenly increasing</td>
+</tr>
+<tr>
+<td>Random state (RNG)</td>
+<td>Dropout masks and data shuffling differ, so gradients differ</td>
+</tr>
+<tr>
+<td>Data position</td>
+<td>Samples are read repeatedly; epoch counts go wrong</td>
+</tr>
+</tbody>
+</table>
+<p>There is also a &quot;half piece&quot;: the fp16 <code>GradScaler</code> state. In fp16 it maintains a dynamic scale factor; without saving it, the gradient scale changes for the first few steps after recovery.</p>
+<h2>Atomic writes: temporary file first, then replace</h2>
+<pre><code class="language-python"><span class="n">tmp</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".tmp"</span><span class="p">)</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span>
+<span class="n">tmp</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>  <span class="c1"># atomic within the same filesystem</span></code></pre>
+<p>The risk of writing the target file directly is a power loss mid-write, leaving a <strong>corrupted checkpoint</strong> that may have overwritten the only usable one. <code>replace</code> guarantees that readers see either the old file or the new file.</p>
+<p>Real projects also perform a <strong>read-back check</strong> after writing (format version, whether it loads) to confirm the file is actually usable.</p>
+<h2>Fingerprints: resume on a different machine, not a different experiment</h2>
+<p>Store another fingerprint in the checkpoint and compare before loading:</p>
+<ul>
+<li><strong>Semantic fingerprint</strong>: model architecture, learning rate, <code>seq_len</code>, data size, seed. If any changes, it is a different experiment and must be refused;</li>
+<li><strong>Runtime fingerprint</strong>: device, precision, GPU-memory strategy. If these change, it is just a different machine, and resuming is allowed.</li>
+</ul>
+<p>The example in this step implements only the minimal version (a data fingerprint), but remember this distinction.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step06_resume.py
+</code></pre>
+<p>The example will:</p>
+<ol>
+<li>Run 12 steps continuously and record each step's loss (the baseline);</li>
+<li>On a second timeline, run 6 steps, save, then resume from the checkpoint and finish;</li>
+<li>Compare the two loss sequences bit for bit (the difference should be 0);</li>
+<li>Run one counterexample: restore only the model weights and watch the run diverge immediately after the resume point.</li>
+</ol>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] Resumed and continuous training match step by step (difference below 1e-8);</li>
+<li>[ ] Restoring only model weights produces an obvious deviation on the first step after resuming;</li>
+<li>[ ] Checkpoint writes use &quot;temporary file + replace,&quot; so a failure midway cannot corrupt the old file;</li>
+<li>[ ] Loading detects a fingerprint mismatch and refuses.</li>
+</ul>
+<figure class="figure">
+  <img src="diagrams/checkpoint-resume.svg" alt="Checkpoints and recovery: five-piece set, atomic writes, semantic and runtime fingerprints">
+  <figcaption>Checkpoint five-piece set + atomic writes + dual fingerprints: a different machine may resume, a different experiment is refused; the acceptance criterion is step-by-step identical loss (difference &lt; 1e-6).</figcaption>
+</figure>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Saving only <code>model.state_dict()</code>.</strong> Weights match, but momentum and learning rate do not, so the curve still diverges.</li>
+<li><strong>Overwriting the target file directly.</strong> A half-finished write is a half file, and the next start may not be able to read it.</li>
+<li><strong>Calling <code>manual_seed</code> again after resuming.</strong> That overwrites the random state in the checkpoint, and every Dropout mask changes.</li>
+<li><strong>Not checking fingerprints.</strong> Training continues on swapped data, loss curves cannot be attributed, and data errors may be hidden.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can name the five-piece set and give a &quot;what happens if it is missing&quot; example for each;</li>
+<li>[ ] I know why a temporary file + <code>replace</code> is required;</li>
+<li>[ ] I can design a test for &quot;is recovery equivalent?&quot; instead of eyeballing the curve.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>Why must <code>torch.manual_seed(0)</code> not be called again after resuming? If it is, which state is broken?</li>
+<li>If a checkpoint has only model weights and no data position, what happens after resuming? Explain in terms of &quot;samples are learned again.&quot;</li>
+<li>Run <code>uv run python docs/build/examples-en/step06_resume.py</code>, change <code>INTERRUPT_AT</code> from <code>6</code> to <code>3</code>, and observe whether the &quot;max difference&quot; is still 0; then delete the saved <code>rng</code> field and record at which step the run diverges.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li><code>manual_seed</code> resets the global random number generator and overwrites the RNG state restored from the checkpoint. Dropout masks and data shuffle order then change, gradients differ from the run that &quot;never stopped,&quot; and loss diverges immediately. The right move is to restore the RNG state, not to reseed.</li>
+<li>The data loader restarts from record 0, and the model learns already-seen samples again: loss drops quickly after resuming and then plateaus; epoch counts also go wrong, so 3 intended epochs may actually run 4. It looks like &quot;faster convergence,&quot; but the distribution is effectively reweighted by repetition.</li>
+<li>With a smaller interrupt point, both timelines are shorter, but &quot;step-by-step agreement&quot; is a local property, so the max difference should still be 0. After deleting <code>rng</code>, the Dropout masks after resuming cannot be reproduced; divergence usually starts at the first step after resuming (on the order of 1e-2) and grows from there.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="05.html">← Training core</a><a class="next" href="07.html">Evaluation →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

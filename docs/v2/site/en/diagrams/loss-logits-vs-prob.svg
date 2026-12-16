@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-static="true" viewBox="0 0 1000 400" width="100%" role="img" aria-label="Gradient difference between cross-entropy and MSE | cross-entropy gradient p−y; MSE flattened by sigmoid" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <!-- Static figure: arrow direction shows connections; color and labels show state; no looping animation -->
+  <title>Gradient difference between cross-entropy and MSE | cross-entropy gradient p−y; MSE flattened by sigmoid</title>
+  <style>
+    .title{font-size:22px;font-weight:700;fill:#1A1F2E}
+    .label{font-size:15px;fill:#5A6172}
+    .note{font-size:14px;fill:#4B5563}
+    .box-title{font-size:16px;font-weight:600;fill:#1A1F2E}
+    .mono{font-family:'Cascadia Mono','Consolas',monospace;font-size:14px;fill:#1A1F2E}
+    .flow{stroke-dasharray:7 5;animation:flow 2.4s linear infinite;}
+    
+    
+    
+    
+    
+    
+    
+    @media (prefers-reduced-motion: reduce){
+      .flow{animation:none;stroke-dasharray:none}
+      .pulse{animation:none;opacity:1}
+      .stageIn{animation:none !important;opacity:1 !important;transform:none !important}
+      [data-anim="1"]{animation:none !important;opacity:1 !important;transform:none !important;}
+    }
+      
+    
+    
+    
+    @keyframes flow{to{stroke-dashoffset:-24;}}
+</style>
+  <rect width="1000" height="400" fill="#FAF8F5" />
+  <text x="500" y="32" text-anchor="middle" class="title">Gradient difference between cross-entropy and MSE</text>
+  <text x="500" y="56" text-anchor="middle" class="label">Cross-entropy gradient p−y; MSE flattened by sigmoid</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94a3b8" /></marker></defs>
+
+  <rect x="30.0" y="92" width="200" height="64" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" style="animation-delay:0.00s" />
+  <text x="130.0" y="120.0" text-anchor="middle" class="box-title">logits</text>
+  <text x="130.0" y="140.0" text-anchor="middle" class="note">Unnormalized scores</text>
+
+  <rect x="270.0" y="60" width="200" height="60" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.25" class="stageIn" style="animation-delay:0.18s" />
+  <text x="370.0" y="86.0" text-anchor="middle" class="box-title">softmax → p</text>
+  <text x="370.0" y="106.0" text-anchor="middle" class="note">Probability</text>
+
+  <rect x="270.0" y="148" width="200" height="60" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.25" class="stageIn" style="animation-delay:0.36s" />
+  <text x="370.0" y="174.0" text-anchor="middle" class="box-title">sigmoid → p</text>
+  <text x="370.0" y="194.0" text-anchor="middle" class="note">Independent per class</text>
+
+  <rect x="530.1" y="60" width="220" height="60" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="1.25" class="stageIn" style="animation-delay:0.54s" />
+  <text x="640.1" y="86.0" text-anchor="middle" class="box-title">Cross-entropy −log p_y</text>
+  <text x="640.1" y="106.0" text-anchor="middle" class="note">Gradient = p − y</text>
+
+  <rect x="510.0" y="148" width="220" height="60" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.25" class="stageIn" style="animation-delay:0.72s" />
+  <text x="620.0" y="174.0" text-anchor="middle" class="box-title">MSE (p − y)²</text>
+  <text x="620.0" y="194.0" text-anchor="middle" class="note">Gradient squashed by sigmoid</text>
+
+  <line x1="230" y1="124" x2="268" y2="92" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="230" y1="124" x2="268" y2="176" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="470.0" y1="90" x2="530.1" y2="90" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <line x1="470.0" y1="178" x2="530.1" y2="178" stroke="#94a3b8" stroke-width="1.5" class="flow" marker-end="url(#a)" />
+
+  <text x="30" y="248" class="label">Why classification uses cross-entropy</text>
+  <g class="grad" data-anim="1"><text x="30" y="274" class="note">Cross-entropy + softmax gives the linear gradient p − y: the more wrong, the larger the correction</text></g>
+  <text x="30" y="298" class="note">MSE + sigmoid carries p(1−p) in the gradient: as p nears 0 or 1 the gradient approaches 0—it stalls exactly when it should learn most</text>
+  <rect x="30.0" y="320" width="940" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.25" class="stageIn" />
+  <text x="500.0" y="342.0" text-anchor="middle" class="box-title">Use MSE for regression, cross-entropy for classification</text>
+  <text x="500.0" y="362.0" text-anchor="middle" class="note">Pick the wrong loss and even the best optimizer cannot help</text>
+</svg>

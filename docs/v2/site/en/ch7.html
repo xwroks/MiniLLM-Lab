@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activation Functions · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch7.html">
+<link rel="alternate" hreflang="en" href="ch7.html">
+<link rel="alternate" hreflang="x-default" href="../ch7.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch7">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch7.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a class="active" data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch7.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch7"><div class="chapter-header"><span class="chapter-num">08 · Neural Networks</span><h1>Activation Functions</h1><p class="chapter-subtitle">Without nonlinearity, a deep network is still a straight line</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Copy commands">Code L1</span><span>⏱ 20 min</span><span>Prerequisites: <a href="ch6.html">A Single Neuron</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch6.html">07 · A Single Neuron</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch6.html">prerequisite chapter</a>, or see the <a href="basics.html#basic7">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Explain in one line of algebra why two linear layers without an activation are still equivalent to one layer</li><li>Describe the saturation ranges and gradient behavior of Sigmoid, Tanh, and ReLU, and explain dying ReLU and the three ways to mitigate it</li><li>Explain how GELU / SiLU differ from ReLU near zero, and describe the gating structure of SwiGLU</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>Without activation functions, why are multiple layers equivalent to one?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Two linear transformations composed together are still just one linear transformation.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Substitute y=2x+1 into y=3x−2 and simplify; it is still a linear function.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>A composition of linear functions is still a linear function; stacking layers does not increase expressive power.</p></details><a class="math-translator-card" href="#card-ch7-1">Corresponding card: Card 1 · Without activation functions, why are multiple layers equivalent to one?</a></section><figure style="margin:24px 0;text-align:center">
+<img src="diagrams/activation-curves.svg" alt="Comparison of four activation functions: in the top row, the left plot shows bounded outputs for Sigmoid and Tanh, while the right plot shows unbounded outputs for ReLU and GELU; the bottom panel zooms in near zero, where GELU dips slightly to about −0.17 and ReLU is exactly 0 in the negative region" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>Figure 8-1</strong> Comparison of four activation functions: the outputs of Sigmoid / Tanh are confined to a bounded interval, while ReLU / GELU keep growing with the input. For x&lt;0, GELU dips slightly to about −0.17 before rising again: this is the key difference between it and ReLU (the bottom panel is a zoom-in near zero).</figcaption>
+</figure>
+<h3>Opening question</h3>
+<p>The previous chapter said that a neuron is just a weighted sum followed by an activation function. But without an activation function, a neuron's output is a linear function of its input. Stack many layers of linear functions and the result is still a linear function: a hundred layers are no different from one. So what does an activation function actually do that makes deep networks meaningful?</p>
+<h3>Minimal approach: no activation functions</h3>
+<p>Suppose we have a two-layer network, where each layer is a linear transformation: the first layer computes y = W1·x + b1, and the second computes z = W2·y + b2. Substituting gives z = W2·(W1·x+b1)+b2 = (W2·W1)·x + (W2·b1+b2). This is still a linear function, equivalent to one layer.</p>
+<h3>Finding the gap: a composition of linear functions is still linear</h3>
+<p>Without activation functions, no matter how many layers we stack, the entire network is equivalent to a single linear transformation. Real-world problems such as image recognition and language understanding are almost always nonlinear, and linear functions simply cannot learn them. We need to introduce &quot;bends&quot; between layers so the network can express complex nonlinear functions.</p>
+<h3>Iteration: activation functions introduce nonlinearity</h3>
+<p>An <strong>activation function</strong> is a nonlinear function sandwiched between two linear transformations. It bends &quot;straight lines,&quot; which is what makes stacking layers meaningful. Common activation functions:</p>
+<h4>Sigmoid</h4>
+<p>It squashes any input into the interval (0,1). Formula: σ(x) = 1/(1+e^(-x)). Early neural networks commonly used it, but it has two problems: when the input is very large or very small, the gradient is almost 0 (vanishing gradients); and its output is not zero-mean (which makes training unstable). It is rarely used in hidden layers today.</p>
+<h4>Tanh</h4>
+<p>It squashes the input into (-1,1). Its output is zero-mean, which makes it better than Sigmoid, but it still has the vanishing-gradient problem.</p>
+<h4>ReLU (most common)</h4>
+<p>Formula: f(x) = max(0, x). Negative inputs become 0; positive inputs stay unchanged. It is simple, fast to compute, and mitigates vanishing gradients (in the positive region the gradient is always 1). It is currently the most commonly used activation function. However, it has a &quot;dying neuron&quot; problem: if the input stays negative, the gradient is always 0, and the neuron is effectively dead. There are three common ways to mitigate this: (1) lower the learning rate and use a suitable initialization, so that one large update does not push many neurons into the negative region; (2) switch to Leaky ReLU, GELU, or SiLU, which still have small gradients in the negative region; (3) use LayerNorm/BatchNorm to stabilize the input distribution of each layer.</p>
+<h4>GELU / SiLU / SwiGLU (common in LLMs)</h4>
+<p>Large language models (LLMs) such as GPT commonly use GELU: it is a &quot;smooth version&quot; of ReLU, with activation values that are continuous and differentiable everywhere; for x&lt;0 it does not drop straight to zero, but dips slightly to about −0.17 and then rises again (the bottom zoom-in panel of Figure 8-1). SiLU (= x·σ(x), also written Swish) is similarly smooth, with a minimum of about −0.28 in the negative region. Models such as LLaMA use SiLU as a gate to form the SwiGLU feed-forward layer; this project's production architecture also adopts this structure. <strong>SwiGLU is not a single activation function</strong>; it is a feed-forward layer that uses SiLU as a gate: one path computes <code>SiLU(W₁x)</code> as the gate and the other computes <code>W₃x</code> as the candidate; the two paths are <strong>multiplied element-wise</strong>, and then W₂ reduces the dimension.</p>
+<h3>How to choose an activation function</h3>
+<ul>
+<li>Hidden layers: prefer ReLU (simple and effective); LLMs commonly use GELU, or SwiGLU feed-forward layers with SiLU as the gate</li>
+<li>Binary classification output layer: Sigmoid (outputs a probability between 0 and 1)</li>
+<li>Multiclass classification output layer: Softmax (outputs a probability for each class)</li>
+<li>Regression output layer: no activation (output the value directly)</li>
+</ul>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch7-1">Card 1: Without activation functions, why are multiple layers equivalent to one?</h3>
+<ul>
+<li><strong>Question</strong>: Without activation functions, why are multiple layers equivalent to one?</li>
+<li><strong>30-second intuition</strong>: Two linear transformations composed together are still just one linear transformation.</li>
+<li><strong>Look at the figure</strong>: Figure 8-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Substitute y=2x+1 into y=3x−2 and simplify; it is still a linear function.</li>
+<li><strong>One-sentence definition</strong>: A composition of linear functions is still a linear function; stacking layers does not increase expressive power.</li>
+<li><strong>Common misconception</strong>: Using Sigmoid throughout the network.</li>
+<li><strong>Check question</strong>: Can you explain in one line of algebra why &quot;two linear layers without an activation are still equivalent to one layer&quot;?</li>
+</ul>
+<h3 id="card-ch7-2">Card 2: What are ReLU, Sigmoid, and Tanh each good for?</h3>
+<ul>
+<li><strong>Question</strong>: What are ReLU, Sigmoid, and Tanh each good for?</li>
+<li><strong>30-second intuition</strong>: ReLU is like a switch, Sigmoid is like a compressor, and Tanh is like a two-way compressor centered at 0.</li>
+<li><strong>Look at the figure</strong>: Figure 8-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Compute the output of all three activations for x=−2, 0, 2, and make a three-row table.</li>
+<li><strong>One-sentence definition</strong>: ReLU keeps positive values and zeroes out negative values; Sigmoid compresses to 0–1; Tanh compresses to −1–1.</li>
+<li><strong>Common misconception</strong>: Pairing ReLU with too large a learning rate.</li>
+<li><strong>Check question</strong>: Can you state the saturation ranges and gradient behavior of Sigmoid, Tanh, and ReLU?</li>
+</ul>
+<h3 id="card-ch7-3">Card 3: Why do saturation regions slow down learning?</h3>
+<ul>
+<li><strong>Question</strong>: Why do saturation regions slow down learning?</li>
+<li><strong>30-second intuition</strong>: Like a spring pulled to its limit, it barely changes no matter how hard you pull.</li>
+<li><strong>Look at the figure</strong>: Figure 8-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Compare the slope of Sigmoid at x=6 with its slope at x=0.</li>
+<li><strong>One-sentence definition</strong>: The derivatives of Sigmoid and Tanh approach 0 at both ends, so gradients get smaller and smaller as they propagate backward.</li>
+<li><strong>Common misconception</strong>: Using the wrong activation in the output layer.</li>
+<li><strong>Check question</strong>: Can you explain how dying ReLU happens and the three ways to mitigate it?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Activation function</strong>: An artificial gate that adds nonlinearity to a linear output. Solves: makes a multilayer network more than just one big linear transformation.</li>
+<li><strong>ReLU</strong>: <code>max(0, x)</code>, zeroing out negative values. Solves: it is simple, cheap, and mitigates vanishing gradients.</li>
+<li><strong>Loss function</strong> (extension): A scalar that measures the gap between predictions and targets. Solves: gives training an objective it can optimize.</li>
+<li><strong>MSE</strong> (extension): Mean squared error, the average squared difference between predictions and targets. Solves: it is a common loss for regression tasks.</li>
+<li><strong>Backpropagation</strong> (extension): Works backward from the loss to compute each parameter's gradient. Solves: lets millions of parameters be updated.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;why doesn't stacking layers help?&quot;, we found that a composition of linear functions is still linear, so we introduced activation functions to add nonlinear &quot;bends&quot; between layers. From Sigmoid to ReLU and then to GELU / SiLU, activation functions have evolved to help gradients flow better and to increase expressive power; SwiGLU, in turn, is a single feed-forward layer that uses SiLU as a gate.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            Run it: compare activation functions
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/06_activation.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Use ASCII mini-curves and batch gradients on a grid to compare the shapes and gradients of Sigmoid, Tanh, ReLU, and GELU, and see why ReLU became the mainstream choice.</p>
+        </div>
+<h3>Code walkthrough: the core of 06_activation.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">6.0</span><span class="p">,</span> <span class="mf">6.0</span><span class="p">,</span> <span class="mi">21</span><span class="p">)</span>  <span class="c1"># 21 equally spaced sample points covering [-6, 6]</span>
+<span class="n">sigmoid</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># Sigmoid: compresses to 0~1</span>
+<span class="n">tanh</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># Tanh: compresses to -1~1</span>
+<span class="n">relu</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># ReLU: negative values become 0, positive values stay unchanged</span>
+<span class="n">gelu</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">functional</span><span class="o">.</span><span class="n">gelu</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># GELU: the smooth version of ReLU</span></code></pre>
+</div><p>ReLU is the most common choice (fast to compute, mitigates vanishing gradients), and its formula is simply <code>max(0, x)</code>. Transformers (GPT/BERT) generally use GELU. Without activation functions, multiple linear transformations are equivalent to one layer; activation functions are the key to a network's ability to learn complex patterns.</p>
+<p>The script prints the values at the 21 sample points as a table, draws mini-curves with block characters (it automatically falls back to plain ASCII characters when the terminal encoding does not support block characters), and finally computes gradients in batch over the whole grid: the slope of the curve is the gradient distribution.</p>
+<figure class="chart-figure" data-chart="activation-gradients" data-fallback="diagrams/activation-gradients.svg">
+  <div class="chart-stage" role="img" aria-label="Derivative curves of four activation functions: Sigmoid and Tanh approach zero at both ends, ReLU is 1 in the positive region, and GELU is briefly negative in the negative region"></div>
+  <noscript><img src="diagrams/activation-gradients.svg" alt="Derivative curves of four activation functions: Sigmoid and Tanh approach zero at both ends, ReLU is 1 in the positive region, and GELU is briefly negative in the negative region"></noscript>
+  <figcaption>Figure 8-2 Derivatives of four activation functions: sigmoid is already close to 0 at x=±6, ReLU is always 1 in the positive region, and the derivative of GELU briefly turns negative in the negative region (about −0.127 at x≈−1.5).</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">saturated_grad</th><td>4.54167e-05</td></tr><tr><th scope="row">saturated_grad_10</th><td>3.73382e-44</td></tr></tbody></table></details></figure>
+<div class="code-ref">Corresponding code: labs/06_activation.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding lab)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/06_activation.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Compare the ASCII mini-curves and grid gradients of Sigmoid / Tanh / ReLU / GELU.</p>
+        </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/swiglu-gating.svg" alt="Gating structure of the SwiGLU feed-forward layer: x splits into two paths, W₁·x passes through SiLU as the gate, is multiplied element-wise with W₃·x, and W₂ then reduces the dimension" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>Figure 8-3</strong> SwiGLU's "gate" is an element-wise valve: <code>SiLU(W₁x)</code> is multiplied by <code>W₃x</code>, and then the dimension is reduced. A SiLU gate can be positive or negative; it is not a 0/1 switch. The gate looks only at the current position, not at attention. Shrinking the intermediate dimension from 4d to 8d/3 makes the parameter count match the ReLU version while performing better.</figcaption>
+</figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Using Sigmoid throughout the network.</strong> In deep networks it saturates at both ends, gradients stay close to 0, and training barely moves.</li>
+<li><strong>Pairing ReLU with too large a learning rate.</strong> Many neurons receive negative inputs for a long time, die outright, and never recover.</li>
+<li><strong>Using the wrong activation in the output layer.</strong> Multiclass classification needs softmax, binary classification uses sigmoid, and regression usually adds no activation.</li>
+<li><strong>Assuming newer activation functions are always better.</strong> GELU and SiLU are usually smoother, but their element-wise computation costs more than ReLU; on small models, the difference is often swamped by other factors such as data scale and learning rate.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can explain in one line of algebra why &quot;two linear layers without an activation are still equivalent to one layer&quot;;</li>
+<li>[ ] I can state the saturation ranges and gradient behavior of Sigmoid, Tanh, and ReLU;</li>
+<li>[ ] I can explain how dying ReLU happens and the three ways to mitigate it;</li>
+<li>[ ] I can explain how GELU / SiLU differ from ReLU near zero, and why SwiGLU is not a single activation function;</li>
+<li>[ ] I can choose the output-layer activation for a given task;</li>
+<li>[ ] I can run <code>labs/06_activation.py</code> successfully and compare the gradient magnitudes of different activations.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch7">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why do neural networks need nonlinear activation functions?</li>
+            <li>What problems does Sigmoid easily run into in very deep networks? Why is ReLU more common?</li>
+          <li>How do GELU and SiLU differ from ReLU near zero? Why is SwiGLU not a single activation function, and what is its gating structure?</li>
+          <li>Run <code>labs/06_activation.py</code>, change the grid from <code>torch.linspace(-6, 6, 21)</code> to <code>torch.linspace(-10, 10, 41)</code>, run it again, record how Sigmoid and Tanh change at both ends, and explain why deep networks prefer ReLU.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>Without activation functions, stacking multiple linear transformations is still a linear transformation, so the network cannot fit nonlinear relationships such as curves or XOR.</li>
+              <li>Sigmoid saturates at both ends with gradients close to 0, so deep networks easily suffer from vanishing gradients; ReLU has a gradient of 1 in the positive region, is simple to compute, and converges faster, but dead neurons may appear.</li>
+            <li>ReLU is not differentiable at 0 and maps the negative region directly to zero; GELU and SiLU are both smooth activations that dip slightly in the negative region before rising again (GELU bottoms out around −0.17, SiLU around −0.28), so their gradients are more continuous. SwiGLU, by contrast, is a one-layer feed-forward structure that uses <code>SiLU(W₁x)</code> as the gate and <code>W₃x</code> as the candidate, multiplies the two paths element-wise, and then reduces the dimension with <code>W₂</code>; it is not a single activation function.</li>
+            <li>After expanding the grid to ±10 (41 points), the sigmoid output sits almost at 0 or 1, tanh sits almost at ±1, and the derivatives of both are close to 0; on the positive half-axis, ReLU's derivative is always 1 and does not saturate. Backpropagation through deep networks multiplies many layers' derivatives together, and a saturating function makes the gradient decay exponentially, which is why ReLU is more common, at the cost of possible neuron death on the negative half-axis.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch7-1">Card 1 · Without activation functions, why are multiple layers equivalent to one?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch7-2">Card 2 · What are ReLU, Sigmoid, and Tanh each good for?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch7-3">Card 3 · Why do saturation regions slow down learning?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 4 wrong: revisit <a href="#card-ch7-3">Card 3 · Why do saturation regions slow down learning?</a>, then reread item 4 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch7-1">Card 1 · Without activation functions, why are multiple layers equivalent to one?</a></li><li><a href="#card-ch7-2">Card 2 · What are ReLU, Sigmoid, and Tanh each good for?</a></li><li><a href="#card-ch7-3">Card 3 · Why do saturation regions slow down learning?</a></li></ol><a class="chapter-map-top" href="#ch7">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch6.html">← 07 A Single Neuron</a>
+<a href="ch8.html">09 Loss Functions →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

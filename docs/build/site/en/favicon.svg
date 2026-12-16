@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="从零构建 MiniLLM-Lab">
+  <rect width="64" height="64" rx="14" fill="#0F766E"/>
+  <!-- 三层积木：对应“一层一层搭起来”的项目式课程 -->
+  <g fill="#CCFBF1">
+    <rect x="14" y="38" width="36" height="9" rx="4"/>
+    <rect x="14" y="26" width="26" height="9" rx="4"/>
+    <rect x="14" y="14" width="16" height="9" rx="4"/>
+  </g>
+  <!-- 向上的箭头 -->
+  <path d="M46 34 L46 16 L52 16 L43 7 L34 16 L40 16 L40 34 Z" fill="#5EEAD4" opacity="0.9"/>
+</svg>

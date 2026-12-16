@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Vector Similarity Demo · MiniLLM-Lab</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="demo.css">
+<style>
+  #stage { position: relative; width: 100%; height: 520px; }
+  #stage canvas { display: block; width: 100%; height: 100%; border-radius: 10px; }
+  .overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    font-family: var(--font-sans);
+  }
+  .tag {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 14px; font-weight: 700; white-space: nowrap;
+    padding: 1px 7px; border-radius: 6px;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .axis-tag { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+  .cos-tag { font-size: 13px; font-weight: 700; }
+  .ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  button {
+    font: inherit; font-size: 14px; padding: 5px 13px; cursor: pointer;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+  }
+  button:hover { background: var(--bg-soft); }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .hint { font-size: 13px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>3D vector similarity</h1>
+  <p class="lead">
+    Cat <code>[0.25, 0.20, 0]</code>, tiger <code>[0.90, 0.85, 0]</code>, and goldfish <code>[0.05, 0.02, 1]</code>
+    are the 3D projection of the four-dimensional vectors from Chapter 3 of the main text (X = size, Y = ferocity, Z = aquatic; the "can fly" dimension is all 0, so it is omitted). Cat and tiger point in almost the same direction (cosine ≈ 0.997), while cat and goldfish are nearly perpendicular (cosine ≈ 0.0515, about 87°).
+    Cosine similarity looks only at direction, not length.
+  </p>
+
+  <div class="card">
+    <div id="stage">
+      <div class="overlay" id="tags" aria-hidden="true"></div>
+    </div>
+    <div class="ctl">
+      <button id="spin" type="button" aria-pressed="true">Pause spin</button>
+      <button id="reset" type="button">Reset view</button>
+      <span class="hint">Drag to rotate · scroll to zoom</span>
+    </div>
+    <div class="meta">
+      <div>Cat · tiger = 0.225 + 0.170 + 0 = 0.395, cosine ≈ <strong>0.997</strong> (almost the same direction)</div>
+      <div>Cat · goldfish = 0.0125 + 0.004 + 0 = 0.0165, cosine ≈ <strong>0.0515</strong> (nearly perpendicular, about 87°)</div>
+      <div>Multiply any vector by 10 as a whole and the cosine does not change: it looks only at direction.</div>
+    </div>
+  </div>
+</div>
+
+<!-- three.js r128 (UMD build): loaded as a classic script so it also runs when opened directly via file:// -->
+<script src="../vendor/three.min.js"></script>
+<script>
+
+// ---------------------------------------------------------------- Data
+const VECS = [
+  { key: "cat",   name: "cat",      v: [0.25, 0.20, 0],    color: 0x3b82f6 },
+  { key: "tiger", name: "tiger",    v: [0.90, 0.85, 0],    color: 0x4F46E5 },
+  { key: "gold",  name: "goldfish", v: [0.05, 0.02, 1.0],  color: 0x94a3b8, dashed: true },
+];
+
+const SCALE = 2.15;               // one unit = 2.15 world units
+const AXIS_LEN = 1.75;
+
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const len = (a) => Math.sqrt(dot(a, a));
+const cosOf = (a, b) => dot(a, b) / (len(a) * len(b));
+
+// ---------------------------------------------------------------- Scene
+const stage = document.getElementById("stage");
+function themeBackground() {
+  return getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#faf8f5";
+}
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(themeBackground());
+window.addEventListener("llmlab:themechange", () => {
+  scene.background = new THREE.Color(themeBackground());
+});
+
+const HOME = { x: 3.2, y: 2.0, z: 4.4 };
+const HOME_TARGET = new THREE.Vector3(0.45, 0.85, 0);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+camera.position.set(HOME.x, HOME.y, HOME.z);
+camera.lookAt(HOME_TARGET);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.insertBefore(renderer.domElement, stage.firstChild);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.55);
+key.position.set(3, 4, 2);
+scene.add(key);
+
+// ---------------------------------------------------------------- Axes
+const AXIS_COLORS = { x: 0xef4444, y: 0x22c55e, z: 0x3b82f6 };
+const AXIS_NAMES = { x: "X", y: "Y", z: "Z" };
+const AXIS_VEC = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+
+for (const ax of ["x", "y", "z"]) {
+  const geo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(...AXIS_VEC[ax]).multiplyScalar(AXIS_LEN),
+  ]);
+  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: AXIS_COLORS[ax] })));
+}
+
+// Edges of the unit cube hint at three dimensions
+for (const [a, b] of [["x", "y"], ["y", "z"], ["z", "x"]]) {
+  const pa = new THREE.Vector3(...AXIS_VEC[a]).multiplyScalar(AXIS_LEN);
+  const pb = new THREE.Vector3(...AXIS_VEC[b]).multiplyScalar(AXIS_LEN);
+  const geo = new THREE.BufferGeometry().setFromPoints([pa, pb]);
+  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xd8d3ca })));
+}
+
+// ---------------------------------------------------------------- Vectors and labels
+const tagsEl = document.getElementById("tags");
+const labels = [];
+
+for (const item of VECS) {
+  const end = new THREE.Vector3(...item.v).multiplyScalar(SCALE);
+  // Draw vectors as thin cylinders: LineBasicMaterial's linewidth is ignored on most platforms
+  const dir = end.clone().normalize();
+  if (item.dashed) {
+    // The goldfish vector runs along the Z axis (aquatic dimension); draw it as dashed segments to distinguish it from the solid axes
+    const n = 7;
+    const seg = end.length() / n;
+    for (let i = 0; i < n; i++) {
+      const mid = (i + 0.5) / n;
+      const piece = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.017, 0.017, seg * 0.55, 12),
+        new THREE.MeshBasicMaterial({ color: item.color })
+      );
+      piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      piece.position.copy(dir).multiplyScalar(mid * end.length());
+      scene.add(piece);
+    }
+  } else {
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.017, 0.017, end.length(), 12),
+      new THREE.MeshBasicMaterial({ color: item.color })
+    );
+    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    shaft.position.copy(end).multiplyScalar(0.5);
+    scene.add(shaft);
+  }
+
+  // Arrow cone
+  const head = new THREE.Mesh(
+    new THREE.ConeGeometry(0.055, 0.17, 16),
+    new THREE.MeshBasicMaterial({ color: item.color })
+  );
+  head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  head.position.copy(end).addScaledVector(dir, 0.02);
+  scene.add(head);
+
+  const dot3 = new THREE.Mesh(
+    new THREE.SphereGeometry(0.062, 28, 20),
+    new THREE.MeshBasicMaterial({ color: item.color })
+  );
+  dot3.position.copy(end);
+  scene.add(dot3);
+
+  const el = document.createElement("span");
+  el.className = "tag";
+  el.textContent = item.name;
+  el.style.color = "#" + item.color.toString(16).padStart(6, "0");
+  tagsEl.appendChild(el);
+  const voff = item.key === "gold" ? new THREE.Vector3(0.34, 0.1, 0) : new THREE.Vector3(0, 0, 0);
+  labels.push({ el, pos: end.clone().add(voff), kind: "vec" });
+}
+
+// Angle arcs (true 3D circular arcs)
+const ARC_R = 0.88;
+function arcPoints(from, to, radius, steps = 48) {
+  const a = new THREE.Vector3(...from).normalize();
+  const b = new THREE.Vector3(...to).normalize();
+  const axis = new THREE.Vector3().crossVectors(a, b);
+  if (axis.lengthSq() < 1e-12) return [];
+  axis.normalize();
+  const angle = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const q = new THREE.Quaternion().setFromAxisAngle(axis, (angle * i) / steps);
+    pts.push(a.clone().applyQuaternion(q).multiplyScalar(radius));
+  }
+  return pts;
+}
+
+const arcs = [];
+for (const [p, q, color, label] of [
+  [VECS[0].v, VECS[1].v, 0x22c55e, "cos ≈ 0.997"],
+  [VECS[0].v, VECS[2].v, 0xef4444, "cos ≈ 0.0515"],
+]) {
+  const pts = arcPoints(p, q, ARC_R);
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color })));
+  const mid = pts[Math.floor(pts.length / 2)];
+  const el = document.createElement("span");
+  el.className = "tag cos-tag";
+  el.textContent = label;
+  el.style.color = color === 0x22c55e ? "var(--green-text)" : "var(--red-text)";
+  tagsEl.appendChild(el);
+  labels.push({ el, pos: mid.clone(), kind: "cos" });
+}
+
+// Axis labels
+for (const ax of ["x", "y", "z"]) {
+  const p = new THREE.Vector3(...AXIS_VEC[ax]).multiplyScalar(AXIS_LEN * 1.22);
+  const el = document.createElement("span");
+  el.className = "tag axis-tag";
+  el.textContent = AXIS_NAMES[ax];
+  tagsEl.appendChild(el);
+  const off = ax === "y" ? new THREE.Vector3(-0.42, 0.06, 0) : new THREE.Vector3(0, 0, 0);
+  labels.push({ el, pos: p.clone().add(off), kind: "axis" });
+}
+
+// ---------------------------------------------------------------- Camera and interaction
+let spinning = true;
+const spinBtn = document.getElementById("spin");
+const resetBtn = document.getElementById("reset");
+
+spinBtn.addEventListener("click", () => {
+  spinning = !spinning;
+  spinBtn.setAttribute("aria-pressed", String(spinning));
+  spinBtn.textContent = spinning ? "Pause spin" : "Start spin";
+});
+resetBtn.addEventListener("click", () => {
+  camera.position.set(HOME.x, HOME.y, HOME.z);
+  controls.target.copy(HOME_TARGET);
+  camera.lookAt(HOME_TARGET);
+});
+
+// Lightweight orbit control (hand-written to avoid another dependency)
+const controls = {
+  target: HOME_TARGET.clone(),
+  dragging: false,
+  lastX: 0,
+  lastY: 0,
+};
+const canvas = renderer.domElement;
+canvas.style.cursor = "grab";
+canvas.addEventListener("pointerdown", (e) => {
+  controls.dragging = true;
+  controls.lastX = e.clientX;
+  controls.lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+  canvas.style.cursor = "grabbing";
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!controls.dragging) return;
+  const dx = e.clientX - controls.lastX;
+  const dy = e.clientY - controls.lastY;
+  controls.lastX = e.clientX;
+  controls.lastY = e.clientY;
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  sph.theta -= dx * 0.008;
+  sph.phi = THREE.MathUtils.clamp(sph.phi - dy * 0.008, 0.15, Math.PI - 0.15);
+  camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+  camera.lookAt(controls.target);
+});
+const endDrag = () => {
+  controls.dragging = false;
+  canvas.style.cursor = "grab";
+};
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  sph.radius = THREE.MathUtils.clamp(sph.radius * (1 + Math.sign(e.deltaY) * 0.1), 1.6, 12);
+  camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+  camera.lookAt(controls.target);
+}, { passive: false });
+
+// ---------------------------------------------------------------- Sizing and rendering
+function resize() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+const v3 = new THREE.Vector3();
+function placeLabels() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  for (const lb of labels) {
+    v3.copy(lb.pos).project(camera);
+    const x = (v3.x * 0.5 + 0.5) * w;
+    const y = (-v3.y * 0.5 + 0.5) * h;
+    if (v3.z > 1) {
+      lb.el.style.display = "none";
+      continue;
+    }
+    lb.el.style.display = "";
+    // Clamp to the edges so labels stay inside the canvas
+    const halfW = lb.el.offsetWidth / 2;
+    const halfH = lb.el.offsetHeight / 2;
+    const cx = Math.min(Math.max(x, halfW + 4), w - halfW - 4);
+    const cy = Math.min(Math.max(y, halfH + 4), h - halfH - 4);
+    lb.el.style.left = cx + "px";
+    lb.el.style.top = cy + "px";
+  }
+}
+
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+let last = performance.now();
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (spinning && !reduce.matches && !controls.dragging) {
+    const off = camera.position.clone().sub(controls.target);
+    const sph = new THREE.Spherical().setFromVector3(off);
+    sph.theta += dt * 0.18;             // slow rotation around the vertical axis
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+    camera.lookAt(controls.target);
+  }
+  placeLabels();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

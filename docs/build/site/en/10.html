@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Testing, gates, and release · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../10.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li class="active"><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-10"><div class="kicker">Step 10 · 55 min</div><h1>Testing, gates, and release</h1><p class="subtitle">Turn &quot;it runs&quot; into &quot;ready to hand over&quot;</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Design three layers of tests (unit / contract / end-to-end) and give a real example from this course for each</li><li>Turn test results into an exit-code gate and explain why logs cannot replace exit codes</li><li>Walk through one repeatable release by bumping the version, writing the changelog entry, and tagging it</li></ul></div><article><h2>What this step solves</h2>
+<p>The first nine steps produced a system that &quot;runs.&quot; But &quot;runs&quot; is three things away from &quot;ready to hand over&quot;:</p>
+<ol>
+<li>If someone changes one line of code, how do they know nothing else broke?</li>
+<li>How do you automatically decide &quot;can this version ship?&quot; before merging?</li>
+<li>How does the released version map to a specific state of the code?</li>
+</ol>
+<p>The answers are <strong>layered tests</strong>, an <strong>exit-code gate</strong>, and a <strong>repeatable release</strong>.</p>
+<h2>Design: three test layers, each catching a different class of problem</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it catches</th>
+<th>Example from this course</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>Function behavior at boundaries</td>
+<td><code>merge</code> deep merge, <code>token_weighted</code> weighting</td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>The external interface stays unchanged</td>
+<td>The CLI exit-code contract (0/1/2)</td>
+</tr>
+<tr>
+<td>End-to-end</td>
+<td>It still runs when installed</td>
+<td>Run <code>step03_cli.py train --steps 3</code> in a subprocess</td>
+</tr>
+</tbody>
+</table>
+<p>The three layers are not &quot;the more the better&quot;: unit tests ensure the math is right, contract tests ensure callers do not need to change, and end-to-end tests ensure integration is not broken. With only unit tests, interface changes go unnoticed; with only end-to-end tests, failures cannot be traced to a function.</p>
+<h2>Gates: the exit code is the conclusion</h2>
+<pre><code class="language-text">all pass → 0
+any failure → 1
+</code></pre>
+<p>CI, release scripts, and <code>check.bat</code> read only the exit code. Logs are for people, exit codes are for machines; you need both, but logs cannot replace exit codes. That would amount to making the machine read human prose to decide.</p>
+<p>The gate should also <strong>fail fast</strong>: run cheap static checks first, then slower tests, and build artifacts last.</p>
+<h2>Release: three things must happen together</h2>
+<table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Version number</td>
+<td>Makes &quot;this release&quot; referenceable</td>
+</tr>
+<tr>
+<td>Changelog entry</td>
+<td>Tells people what changed in this release</td>
+</tr>
+<tr>
+<td>Tag</td>
+<td>Pins the version number to a specific commit</td>
+</tr>
+</tbody>
+</table>
+<p>Miss one and history stops lining up: with a version number but no tag, you cannot return to that release; with a tag but no entry, you do not know why it was released. This repository syncs five version locations with one command and registers the changelog entry automatically.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step10_release.py
+</code></pre>
+<p>The example does four things:</p>
+<ol>
+<li>Use three layers of tests to check step 3's config merge and CLI behavior;</li>
+<li>Run the gate and print each result and the exit code;</li>
+<li>Deliberately add a test that follows &quot;the old contract&quot; and watch the gate block it;</li>
+<li>Simulate a release: <code>1.24.3 → 1.24.4</code>, a changelog entry, and a tag string.</li>
+</ol>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] When all three tests pass, the gate exit code is 0;</li>
+<li>[ ] After adding a test that conflicts with the contract, the exit code is 1;</li>
+<li>[ ] The end-to-end test actually launches a subprocess instead of calling a function directly;</li>
+<li>[ ] The release simulation produces all three: a version number, an entry, and a tag.</li>
+</ul>
+<figure class="figure">
+  <img src="diagrams/release-gates.svg" alt="Release gate: three test layers → gate → exit code → five version locations">
+  <figcaption>From three test layers to an exit code: stop on any non-zero step; all five version locations must hold the same number, and release should contain no manual steps.</figcaption>
+</figure>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Writing only unit tests.</strong> The interface changes, every caller breaks, and the tests stay green.</li>
+<li><strong>The gate reads only logs.</strong> Without an exit code, automation cannot plug in.</li>
+<li><strong>Releasing from memory.</strong> Miss one of version number, entry, and tag, and history no longer lines up.</li>
+<li><strong>Tests drift from the contract.</strong> The contract changes but tests do not, the gate keeps blocking, and eventually someone bypasses it.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can design one test at each of the three layers for a &quot;login endpoint&quot;;</li>
+<li>[ ] I know why the gate must use exit codes;</li>
+<li>[ ] I can name the three release items and explain what breaks when each is missing.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>For a &quot;config merge&quot; function, what should the unit, contract, and end-to-end tests each cover?</li>
+<li>Why can tagging not be skipped during release? What is wrong with writing only a CHANGELOG?</li>
+<li>Run <code>uv run python docs/build/examples-en/step10_release.py</code>, change <code>EXPECTED_NEXT</code> to <code>&quot;9.9.9&quot;</code>, observe which assertion fails, and explain why the gate detects &quot;the release contract was broken&quot; immediately.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>Unit: given defaults and overridden keys, is the return value correct, and are untouched keys preserved; contract: the function signature, return type, and exception types stay unchanged so callers need no changes; end-to-end: run the CLI once with a real config file and confirm the effective values match expectations.</li>
+<li>A tag pins a &quot;version number&quot; to a specific commit. With only a CHANGELOG, you know which versions were released but cannot return to that version's code; a tag is the single unambiguous locator (and with <code>git describe</code> it also tells you how far you are from the previous release).</li>
+<li>After changing <code>EXPECTED_NEXT</code>, the release-simulation assertion fails immediately (the bumped version does not match expectations) and the gate exit code becomes 1. This shows that the &quot;release contract&quot; can also be pinned by tests: anyone who breaks the version rule is stopped before merging, instead of being discovered at release time.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="09.html">← Control plane</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

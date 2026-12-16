@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Token 与分词 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch10b.html">
+<link rel="alternate" hreflang="en" href="en/ch10b.html">
+<link rel="alternate" hreflang="x-default" href="ch10b.html">
+<script src="lang-switch.js"></script>
 <script>
 (function () {
   // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
@@ -27,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.26 · 代码版：1.26.130</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V2 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：2.0.27 · 代码版：1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch10b.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -112,6 +116,7 @@
 </aside>
 <button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
 <button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch10b.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
 <div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">12 · 语言模型演进</span><h1>Token 与分词</h1><p class="chapter-subtitle">语言模型看到的是什么</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch10.html">11 · 完整神经网络</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch10.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清「文本 → token → id」的链路，以及它为什么不是「一个字 = 一个 token」</li><li>能估算一段文本的 token 数，并说明它为何影响上下文、成本和截断</li><li>能区分 token、字、词，并说出训练与推理为什么要共用同一个 tokenizer</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>字数为什么不一定等于 token 数？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>token 像积木，不是按汉字个数切，而是按常见片段切。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>把“我爱大模型”和“I love LLMs”分别数 token，比较差异。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>token 是模型处理文本的最小单位，可能是一个字、一个词或半个词。</p></details><a class="math-translator-card" href="#card-ch10b-1">对应知识卡：卡 1 · 字数为什么不一定等于 token 数</a></section><h3>开场问题</h3>

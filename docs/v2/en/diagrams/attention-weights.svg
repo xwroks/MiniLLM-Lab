@@ -1,0 +1,58 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" role="img" aria-label="After random initialization, 0.973 lands on 'mat' and 'cat' is nearly 0; each dot's value is written beside it, and the weights sum to 1" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>Attention-weight dot plot for the 'it' row</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="600" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="22" fill="#1A1F2E" font-weight="700">Attention weights for the 'it' row (random initialization)</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="14" fill="#5A6172">X-axis is weight: 0.973 on 'mat', and the other 6 words total about 0.027; numbers beside the dots are the actual weights</text>
+  <line x1="230.0" y1="140.0" x2="230.0" y2="455.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="357.6" y1="140.0" x2="357.6" y2="455.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="485.2" y1="140.0" x2="485.2" y2="455.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="612.9" y1="140.0" x2="612.9" y2="455.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="740.5" y1="140.0" x2="740.5" y2="455.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="868.1" y1="140.0" x2="868.1" y2="455.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="230.0" y1="455.0" x2="900.0" y2="455.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="230.0" y1="455.0" x2="230.0" y2="461.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="230.0" y="478.0" text-anchor="middle" font-size="14" fill="#5A6172">0.0</text>
+  <line x1="357.6" y1="455.0" x2="357.6" y2="461.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="357.6" y="478.0" text-anchor="middle" font-size="14" fill="#5A6172">0.2</text>
+  <line x1="485.2" y1="455.0" x2="485.2" y2="461.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="485.2" y="478.0" text-anchor="middle" font-size="14" fill="#5A6172">0.4</text>
+  <line x1="612.9" y1="455.0" x2="612.9" y2="461.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="612.9" y="478.0" text-anchor="middle" font-size="14" fill="#5A6172">0.6</text>
+  <line x1="740.5" y1="455.0" x2="740.5" y2="461.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="740.5" y="478.0" text-anchor="middle" font-size="14" fill="#5A6172">0.8</text>
+  <line x1="868.1" y1="455.0" x2="868.1" y2="461.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="868.1" y="478.0" text-anchor="middle" font-size="14" fill="#5A6172">1.0</text>
+  <text x="565.0" y="510.0" text-anchor="middle" font-size="14" fill="#5A6172" font-weight="600">Weight (0–1)</text>
+  <text x="218.0" y="159.0" text-anchor="end" font-size="14" fill="#5A6172">cat</text>
+  <line x1="230.0" y1="155.0" x2="230.0" y2="155.0" stroke="#94A3B8" stroke-width="1.25"/>
+  <circle cx="230.0" cy="155.0" r="5" fill="#4F46E5"/>
+  <text x="240.0" y="159.0" text-anchor="start" font-size="14" fill="#1A1F2E">0.000</text>
+  <text x="218.0" y="203.0" text-anchor="end" font-size="14" fill="#5A6172">sat</text>
+  <line x1="230.0" y1="199.0" x2="230.5" y2="199.0" stroke="#94A3B8" stroke-width="1.25"/>
+  <circle cx="230.5" cy="199.0" r="5" fill="#4F46E5"/>
+  <text x="240.5" y="203.0" text-anchor="start" font-size="14" fill="#1A1F2E">0.001</text>
+  <text x="218.0" y="247.0" text-anchor="end" font-size="14" fill="#5A6172">on</text>
+  <line x1="230.0" y1="243.0" x2="230.3" y2="243.0" stroke="#94A3B8" stroke-width="1.25"/>
+  <circle cx="230.3" cy="243.0" r="5" fill="#4F46E5"/>
+  <text x="240.3" y="247.0" text-anchor="start" font-size="14" fill="#1A1F2E">0.000</text>
+  <text x="218.0" y="291.0" text-anchor="end" font-size="14" fill="#5A6172">mat</text>
+  <line x1="230.0" y1="287.0" x2="851.0" y2="287.0" stroke="#94A3B8" stroke-width="1.25"/>
+  <circle cx="851.0" cy="287.0" r="5" fill="#4F46E5"/>
+  <text x="841.0" y="291.0" text-anchor="end" font-size="14" fill="#1A1F2E" font-weight="700">0.973</text>
+  <text x="218.0" y="335.0" text-anchor="end" font-size="14" fill="#5A6172">it</text>
+  <line x1="230.0" y1="331.0" x2="234.5" y2="331.0" stroke="#94A3B8" stroke-width="1.25"/>
+  <circle cx="234.5" cy="331.0" r="5" fill="#4F46E5"/>
+  <text x="244.5" y="335.0" text-anchor="start" font-size="14" fill="#1A1F2E">0.007</text>
+  <text x="218.0" y="379.0" text-anchor="end" font-size="14" fill="#5A6172">was</text>
+  <line x1="230.0" y1="375.0" x2="238.9" y2="375.0" stroke="#94A3B8" stroke-width="1.25"/>
+  <circle cx="238.9" cy="375.0" r="5" fill="#4F46E5"/>
+  <text x="248.9" y="379.0" text-anchor="start" font-size="14" fill="#1A1F2E">0.014</text>
+  <text x="218.0" y="423.0" text-anchor="end" font-size="14" fill="#5A6172">soft</text>
+  <line x1="230.0" y1="419.0" x2="232.9" y2="419.0" stroke="#94A3B8" stroke-width="1.25"/>
+  <circle cx="232.9" cy="419.0" r="5" fill="#4F46E5"/>
+  <text x="242.9" y="423.0" text-anchor="start" font-size="14" fill="#1A1F2E">0.005</text>
+  <line x1="100.0" y1="540.0" x2="122.0" y2="540.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130.0" y="544.0" text-anchor="start" font-size="14" fill="#1A1F2E">Attention weights of 'it'</text>
+  <text x="100.0" y="590.0" text-anchor="start" font-size="14" fill="#5A6172">Data from chart_data() in labs/13_attention.py: one row of real weights after random initialization (untrained).</text>
+</svg>

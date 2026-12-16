@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loss Functions · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch8.html">
+<link rel="alternate" hreflang="en" href="ch8.html">
+<link rel="alternate" hreflang="x-default" href="../ch8.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch8">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch8.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a class="active" data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch8.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch8"><div class="chapter-header"><span class="chapter-num">09 · Neural Networks</span><h1>Loss Functions</h1><p class="chapter-subtitle">Turning &quot;how wrong is it?&quot; into a single number</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 20 min</span><span>Prerequisites: <a href="ch7.html">Activation Functions</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch7.html">08 · Activation Functions</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch7.html">prerequisite chapter</a>, or see the <a href="basics.html#basic8">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Choose the right loss for each task, using mean squared error (MSE) for regression and cross-entropy for classification</li><li>Explain why &quot;confident and wrong&quot; is punished heavily</li><li>Explain what label smoothing changes and what it costs</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What kind of error does MSE punish?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Whatever the prediction is off by, square it; the farther off it is, the heavier the penalty.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Prediction 3, target 5, squared error 4; prediction 4.5, squared error 0.25.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>MSE is the average of the squared difference between prediction and target, commonly used for regression.</p></details><a class="math-translator-card" href="#card-ch8-1">Corresponding card: Card 1 · What kind of error does MSE punish?</a></section><div class="callout callout-tip">
+<div class="callout-title">Stuck?</div>
+          <p style="margin:0">First read <a href="basics.html#basic8">Basics 8: Loss and Backpropagation</a> to understand how the error travels back through the network.</p>
+        </div>
+<h3>Opening question</h3>
+<p>A neural network predicts a result, and there is a gap between that prediction and the true answer. But &quot;gap&quot; is vague: how large is acceptable? How do you tell the model, &quot;You were badly wrong this time; fix it next time&quot;? We need a definite number to measure how good a prediction is, and that number must be able to guide gradient descent as it optimizes the parameters.</p>
+<h3>Minimal approach: just compute the difference</h3>
+<p>The simplest idea: subtract the true value from the prediction and take the absolute value. For example, if the predicted price is 105 yuan and the true price is 100 yuan, the difference is 5 yuan. This is the <strong>absolute error of a single sample</strong>; averaging over multiple samples gives MAE (mean absolute error).</p>
+<h3>Finding the gap: a sharp corner is not differentiable, and large errors are punished too lightly</h3>
+<p>MAE has two problems. First, the absolute value is not differentiable at 0. In practice you can keep optimizing with a <strong>subgradient</strong> (for example, taking the derivative at 0 to be 0), but updates near the sharp corner are less stable than with a smooth loss. Second, it does not punish large errors enough: an error of 10 versus an error of 100 is only a 10x difference for MAE, while the real-world impact may be far more than 10x. We want the model to receive a strong signal when it is badly wrong.</p>
+<h3>Iteration: mean squared error (MSE)</h3>
+<p>Square the difference and then average: <code>MSE = mean of (prediction - target)²</code>. Squaring has two benefits. First, it is differentiable everywhere (including 0), which is friendly to gradient descent. Second, large errors are amplified: an error of 10 becomes 100, and an error of 100 becomes 10000, so the penalty grows with the square. Regression tasks (predicting a number) commonly use MSE.</p>
+<h3>Classification tasks: cross-entropy loss</h3>
+<p>But large language models (LLMs) are classification tasks: pick one word from the vocabulary. As <a href="ch5.html">Chapter 6</a> explained, the model outputs a probability for each word, and we use the <strong>cross-entropy loss</strong>: loss = -log(probability of the correct answer).</p>
+<div class="callout callout-tip">
+<div class="callout-title">Why classification does not use MSE</div>
+          <p style="margin:0">MSE assumes the errors follow a Gaussian distribution, which suits regression. A classification task outputs a probability distribution, its errors follow a multinomial distribution, and cross-entropy is the corresponding maximum likelihood estimate. Training a classification model with MSE gives very small gradients and converges slowly.</p>
+        </div>
+<figure class="chart-figure" data-chart="loss-curves" data-fallback="diagrams/loss-curves.svg">
+  <div class="chart-stage" role="img" aria-label="Cross-entropy, MAE, and MSE as a function of the correct-class probability p"></div>
+  <noscript><img src="diagrams/loss-curves.svg" alt="Comparison curves of cross-entropy, MAE, and MSE as the correct-class probability changes"></noscript>
+  <figcaption>Figure 9-1 Losses as a function of the probability p of the correct class. At p=0.01, cross-entropy is 4.61, MAE is 0.99, and MSE is 0.98: being confident and wrong is punished heavily.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><caption>ce</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0.01</td><td>4.60517</td></tr><tr><td>0.02</td><td>3.91202</td></tr><tr><td>0.03</td><td>3.50656</td></tr><tr><td>0.04</td><td>3.21888</td></tr><tr><td>0.05</td><td>2.99573</td></tr><tr><td>0.06</td><td>2.81341</td></tr><tr><td>0.07</td><td>2.65926</td></tr><tr><td>0.08</td><td>2.52573</td></tr><tr><td>0.09</td><td>2.40795</td></tr><tr><td>0.1</td><td>2.30259</td></tr><tr><td>0.11</td><td>2.20728</td></tr><tr><td>0.12</td><td>2.12026</td></tr><tr><td>0.13</td><td>2.04022</td></tr><tr><td>0.14</td><td>1.96611</td></tr><tr><td>0.15</td><td>1.89712</td></tr><tr><td>0.16</td><td>1.83258</td></tr><tr><td>0.17</td><td>1.77196</td></tr><tr><td>0.18</td><td>1.7148</td></tr><tr><td>0.19</td><td>1.66073</td></tr><tr><td>0.2</td><td>1.60944</td></tr><tr><td>0.21</td><td>1.56065</td></tr><tr><td>0.22</td><td>1.51413</td></tr><tr><td>0.23</td><td>1.46968</td></tr><tr><td>0.24</td><td>1.42712</td></tr><tr><td>0.25</td><td>1.38629</td></tr><tr><td>0.26</td><td>1.34707</td></tr><tr><td>0.27</td><td>1.30933</td></tr><tr><td>0.28</td><td>1.27297</td></tr><tr><td>0.29</td><td>1.23787</td></tr><tr><td>0.3</td><td>1.20397</td></tr><tr><td>0.31</td><td>1.17118</td></tr><tr><td>0.32</td><td>1.13943</td></tr><tr><td>0.33</td><td>1.10866</td></tr><tr><td>0.34</td><td>1.07881</td></tr><tr><td>0.35</td><td>1.04982</td></tr><tr><td>0.36</td><td>1.02165</td></tr><tr><td>0.37</td><td>0.994252</td></tr><tr><td>0.38</td><td>0.967584</td></tr><tr><td>0.39</td><td>0.941609</td></tr><tr><td>0.4</td><td>0.916291</td></tr><tr><td>0.41</td><td>0.891598</td></tr><tr><td>0.42</td><td>0.867501</td></tr><tr><td>0.43</td><td>0.84397</td></tr><tr><td>0.44</td><td>0.820981</td></tr><tr><td>0.45</td><td>0.798508</td></tr><tr><td>0.46</td><td>0.776529</td></tr><tr><td>0.47</td><td>0.755023</td></tr><tr><td>0.48</td><td>0.733969</td></tr><tr><td>0.49</td><td>0.71335</td></tr><tr><td>0.5</td><td>0.693147</td></tr><tr><td>0.51</td><td>0.673345</td></tr><tr><td>0.52</td><td>0.653926</td></tr><tr><td>0.53</td><td>0.634878</td></tr><tr><td>0.54</td><td>0.616186</td></tr><tr><td>0.55</td><td>0.597837</td></tr><tr><td>0.56</td><td>0.579818</td></tr><tr><td>0.57</td><td>0.562119</td></tr><tr><td>0.58</td><td>0.544727</td></tr><tr><td>0.59</td><td>0.527633</td></tr><tr><td>0.6</td><td>0.510826</td></tr><tr><td>0.61</td><td>0.494296</td></tr><tr><td>0.62</td><td>0.478036</td></tr><tr><td>0.63</td><td>0.462035</td></tr><tr><td>0.64</td><td>0.446287</td></tr><tr><td>0.65</td><td>0.430783</td></tr><tr><td>0.66</td><td>0.415515</td></tr><tr><td>0.67</td><td>0.400478</td></tr><tr><td>0.68</td><td>0.385662</td></tr><tr><td>0.69</td><td>0.371064</td></tr><tr><td>0.7</td><td>0.356675</td></tr><tr><td>0.71</td><td>0.34249</td></tr><tr><td>0.72</td><td>0.328504</td></tr><tr><td>0.73</td><td>0.314711</td></tr><tr><td>0.74</td><td>0.301105</td></tr><tr><td>0.75</td><td>0.287682</td></tr><tr><td>0.76</td><td>0.274437</td></tr><tr><td>0.77</td><td>0.261365</td></tr><tr><td>0.78</td><td>0.248461</td></tr><tr><td>0.79</td><td>0.235722</td></tr><tr><td>0.8</td><td>0.223144</td></tr><tr><td>0.81</td><td>0.210721</td></tr><tr><td>0.82</td><td>0.198451</td></tr><tr><td>0.83</td><td>0.18633</td></tr><tr><td>0.84</td><td>0.174353</td></tr><tr><td>0.85</td><td>0.162519</td></tr><tr><td>0.86</td><td>0.150823</td></tr><tr><td>0.87</td><td>0.139262</td></tr><tr><td>0.88</td><td>0.127833</td></tr><tr><td>0.89</td><td>0.116534</td></tr><tr><td>0.9</td><td>0.105361</td></tr><tr><td>0.91</td><td>0.094311</td></tr><tr><td>0.92</td><td>0.083382</td></tr><tr><td>0.93</td><td>0.072571</td></tr><tr><td>0.94</td><td>0.061875</td></tr><tr><td>0.95</td><td>0.051293</td></tr><tr><td>0.96</td><td>0.040822</td></tr><tr><td>0.97</td><td>0.030459</td></tr><tr><td>0.98</td><td>0.020203</td></tr><tr><td>0.99</td><td>0.01005</td></tr><tr><td>1</td><td>0</td></tr></tbody></table><table><caption>mae</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0.01</td><td>0.99</td></tr><tr><td>0.02</td><td>0.98</td></tr><tr><td>0.03</td><td>0.97</td></tr><tr><td>0.04</td><td>0.96</td></tr><tr><td>0.05</td><td>0.95</td></tr><tr><td>0.06</td><td>0.94</td></tr><tr><td>0.07</td><td>0.93</td></tr><tr><td>0.08</td><td>0.92</td></tr><tr><td>0.09</td><td>0.91</td></tr><tr><td>0.1</td><td>0.9</td></tr><tr><td>0.11</td><td>0.89</td></tr><tr><td>0.12</td><td>0.88</td></tr><tr><td>0.13</td><td>0.87</td></tr><tr><td>0.14</td><td>0.86</td></tr><tr><td>0.15</td><td>0.85</td></tr><tr><td>0.16</td><td>0.84</td></tr><tr><td>0.17</td><td>0.83</td></tr><tr><td>0.18</td><td>0.82</td></tr><tr><td>0.19</td><td>0.81</td></tr><tr><td>0.2</td><td>0.8</td></tr><tr><td>0.21</td><td>0.79</td></tr><tr><td>0.22</td><td>0.78</td></tr><tr><td>0.23</td><td>0.77</td></tr><tr><td>0.24</td><td>0.76</td></tr><tr><td>0.25</td><td>0.75</td></tr><tr><td>0.26</td><td>0.74</td></tr><tr><td>0.27</td><td>0.73</td></tr><tr><td>0.28</td><td>0.72</td></tr><tr><td>0.29</td><td>0.71</td></tr><tr><td>0.3</td><td>0.7</td></tr><tr><td>0.31</td><td>0.69</td></tr><tr><td>0.32</td><td>0.68</td></tr><tr><td>0.33</td><td>0.67</td></tr><tr><td>0.34</td><td>0.66</td></tr><tr><td>0.35</td><td>0.65</td></tr><tr><td>0.36</td><td>0.64</td></tr><tr><td>0.37</td><td>0.63</td></tr><tr><td>0.38</td><td>0.62</td></tr><tr><td>0.39</td><td>0.61</td></tr><tr><td>0.4</td><td>0.6</td></tr><tr><td>0.41</td><td>0.59</td></tr><tr><td>0.42</td><td>0.58</td></tr><tr><td>0.43</td><td>0.57</td></tr><tr><td>0.44</td><td>0.56</td></tr><tr><td>0.45</td><td>0.55</td></tr><tr><td>0.46</td><td>0.54</td></tr><tr><td>0.47</td><td>0.53</td></tr><tr><td>0.48</td><td>0.52</td></tr><tr><td>0.49</td><td>0.51</td></tr><tr><td>0.5</td><td>0.5</td></tr><tr><td>0.51</td><td>0.49</td></tr><tr><td>0.52</td><td>0.48</td></tr><tr><td>0.53</td><td>0.47</td></tr><tr><td>0.54</td><td>0.46</td></tr><tr><td>0.55</td><td>0.45</td></tr><tr><td>0.56</td><td>0.44</td></tr><tr><td>0.57</td><td>0.43</td></tr><tr><td>0.58</td><td>0.42</td></tr><tr><td>0.59</td><td>0.41</td></tr><tr><td>0.6</td><td>0.4</td></tr><tr><td>0.61</td><td>0.39</td></tr><tr><td>0.62</td><td>0.38</td></tr><tr><td>0.63</td><td>0.37</td></tr><tr><td>0.64</td><td>0.36</td></tr><tr><td>0.65</td><td>0.35</td></tr><tr><td>0.66</td><td>0.34</td></tr><tr><td>0.67</td><td>0.33</td></tr><tr><td>0.68</td><td>0.32</td></tr><tr><td>0.69</td><td>0.31</td></tr><tr><td>0.7</td><td>0.3</td></tr><tr><td>0.71</td><td>0.29</td></tr><tr><td>0.72</td><td>0.28</td></tr><tr><td>0.73</td><td>0.27</td></tr><tr><td>0.74</td><td>0.26</td></tr><tr><td>0.75</td><td>0.25</td></tr><tr><td>0.76</td><td>0.24</td></tr><tr><td>0.77</td><td>0.23</td></tr><tr><td>0.78</td><td>0.22</td></tr><tr><td>0.79</td><td>0.21</td></tr><tr><td>0.8</td><td>0.2</td></tr><tr><td>0.81</td><td>0.19</td></tr><tr><td>0.82</td><td>0.18</td></tr><tr><td>0.83</td><td>0.17</td></tr><tr><td>0.84</td><td>0.16</td></tr><tr><td>0.85</td><td>0.15</td></tr><tr><td>0.86</td><td>0.14</td></tr><tr><td>0.87</td><td>0.13</td></tr><tr><td>0.88</td><td>0.12</td></tr><tr><td>0.89</td><td>0.11</td></tr><tr><td>0.9</td><td>0.1</td></tr><tr><td>0.91</td><td>0.09</td></tr><tr><td>0.92</td><td>0.08</td></tr><tr><td>0.93</td><td>0.07</td></tr><tr><td>0.94</td><td>0.06</td></tr><tr><td>0.95</td><td>0.05</td></tr><tr><td>0.96</td><td>0.04</td></tr><tr><td>0.97</td><td>0.03</td></tr><tr><td>0.98</td><td>0.02</td></tr><tr><td>0.99</td><td>0.01</td></tr><tr><td>1</td><td>0</td></tr></tbody></table><table><caption>mse</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0.01</td><td>0.9801</td></tr><tr><td>0.02</td><td>0.9604</td></tr><tr><td>0.03</td><td>0.9409</td></tr><tr><td>0.04</td><td>0.9216</td></tr><tr><td>0.05</td><td>0.9025</td></tr><tr><td>0.06</td><td>0.8836</td></tr><tr><td>0.07</td><td>0.8649</td></tr><tr><td>0.08</td><td>0.8464</td></tr><tr><td>0.09</td><td>0.8281</td></tr><tr><td>0.1</td><td>0.81</td></tr><tr><td>0.11</td><td>0.7921</td></tr><tr><td>0.12</td><td>0.7744</td></tr><tr><td>0.13</td><td>0.7569</td></tr><tr><td>0.14</td><td>0.7396</td></tr><tr><td>0.15</td><td>0.7225</td></tr><tr><td>0.16</td><td>0.7056</td></tr><tr><td>0.17</td><td>0.6889</td></tr><tr><td>0.18</td><td>0.6724</td></tr><tr><td>0.19</td><td>0.6561</td></tr><tr><td>0.2</td><td>0.64</td></tr><tr><td>0.21</td><td>0.6241</td></tr><tr><td>0.22</td><td>0.6084</td></tr><tr><td>0.23</td><td>0.5929</td></tr><tr><td>0.24</td><td>0.5776</td></tr><tr><td>0.25</td><td>0.5625</td></tr><tr><td>0.26</td><td>0.5476</td></tr><tr><td>0.27</td><td>0.5329</td></tr><tr><td>0.28</td><td>0.5184</td></tr><tr><td>0.29</td><td>0.5041</td></tr><tr><td>0.3</td><td>0.49</td></tr><tr><td>0.31</td><td>0.4761</td></tr><tr><td>0.32</td><td>0.4624</td></tr><tr><td>0.33</td><td>0.4489</td></tr><tr><td>0.34</td><td>0.4356</td></tr><tr><td>0.35</td><td>0.4225</td></tr><tr><td>0.36</td><td>0.4096</td></tr><tr><td>0.37</td><td>0.3969</td></tr><tr><td>0.38</td><td>0.3844</td></tr><tr><td>0.39</td><td>0.3721</td></tr><tr><td>0.4</td><td>0.36</td></tr><tr><td>0.41</td><td>0.3481</td></tr><tr><td>0.42</td><td>0.3364</td></tr><tr><td>0.43</td><td>0.3249</td></tr><tr><td>0.44</td><td>0.3136</td></tr><tr><td>0.45</td><td>0.3025</td></tr><tr><td>0.46</td><td>0.2916</td></tr><tr><td>0.47</td><td>0.2809</td></tr><tr><td>0.48</td><td>0.2704</td></tr><tr><td>0.49</td><td>0.2601</td></tr><tr><td>0.5</td><td>0.25</td></tr><tr><td>0.51</td><td>0.2401</td></tr><tr><td>0.52</td><td>0.2304</td></tr><tr><td>0.53</td><td>0.2209</td></tr><tr><td>0.54</td><td>0.2116</td></tr><tr><td>0.55</td><td>0.2025</td></tr><tr><td>0.56</td><td>0.1936</td></tr><tr><td>0.57</td><td>0.1849</td></tr><tr><td>0.58</td><td>0.1764</td></tr><tr><td>0.59</td><td>0.1681</td></tr><tr><td>0.6</td><td>0.16</td></tr><tr><td>0.61</td><td>0.1521</td></tr><tr><td>0.62</td><td>0.1444</td></tr><tr><td>0.63</td><td>0.1369</td></tr><tr><td>0.64</td><td>0.1296</td></tr><tr><td>0.65</td><td>0.1225</td></tr><tr><td>0.66</td><td>0.1156</td></tr><tr><td>0.67</td><td>0.1089</td></tr><tr><td>0.68</td><td>0.1024</td></tr><tr><td>0.69</td><td>0.0961</td></tr><tr><td>0.7</td><td>0.09</td></tr><tr><td>0.71</td><td>0.0841</td></tr><tr><td>0.72</td><td>0.0784</td></tr><tr><td>0.73</td><td>0.0729</td></tr><tr><td>0.74</td><td>0.0676</td></tr><tr><td>0.75</td><td>0.0625</td></tr><tr><td>0.76</td><td>0.0576</td></tr><tr><td>0.77</td><td>0.0529</td></tr><tr><td>0.78</td><td>0.0484</td></tr><tr><td>0.79</td><td>0.0441</td></tr><tr><td>0.8</td><td>0.04</td></tr><tr><td>0.81</td><td>0.0361</td></tr><tr><td>0.82</td><td>0.0324</td></tr><tr><td>0.83</td><td>0.0289</td></tr><tr><td>0.84</td><td>0.0256</td></tr><tr><td>0.85</td><td>0.0225</td></tr><tr><td>0.86</td><td>0.0196</td></tr><tr><td>0.87</td><td>0.0169</td></tr><tr><td>0.88</td><td>0.0144</td></tr><tr><td>0.89</td><td>0.0121</td></tr><tr><td>0.9</td><td>0.01</td></tr><tr><td>0.91</td><td>0.0081</td></tr><tr><td>0.92</td><td>0.0064</td></tr><tr><td>0.93</td><td>0.0049</td></tr><tr><td>0.94</td><td>0.0036</td></tr><tr><td>0.95</td><td>0.0025</td></tr><tr><td>0.96</td><td>0.0016</td></tr><tr><td>0.97</td><td>0.0009</td></tr><tr><td>0.98</td><td>0.0004</td></tr><tr><td>0.99</td><td>0.0001</td></tr><tr><td>1</td><td>0</td></tr></tbody></table></details></figure>
+<h3>Common loss functions at a glance</h3>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:25%"><col style="width:35%"><col style="width:40%"></colgroup>
+            <thead><tr><th>Loss function</th><th>Use case</th><th>Characteristics</th></tr></thead>
+            <tbody>
+              <tr><td>MSE (mean squared error)</td><td>Regression (predicting a number)</td><td>Heavily penalizes large errors; differentiable everywhere</td></tr>
+              <tr><td>MAE (mean absolute error)</td><td>Regression; robust to outliers</td><td>Not differentiable at 0 (a subgradient works); penalizes large errors linearly</td></tr>
+              <tr><td>Cross-entropy</td><td>Classification (the mainstream choice for LLMs)</td><td>A natural distance between probability distributions; simple gradient form</td></tr>
+              <tr><td>Contrastive loss</td><td>Embedding learning</td><td>Pulls similar items closer and pushes dissimilar items apart</td></tr>
+              <tr><td>DPO loss</td><td>Preference alignment</td><td>Optimizes directly on preference pairs without training a reward model</td></tr>
+            </tbody>
+          </table>
+        </div>
+<h3>How loss functions relate to gradient descent</h3>
+<p>The loss function is the &quot;goal&quot;: we want to minimize it. Gradient descent is the &quot;method&quot;: compute the gradient of the loss with respect to each parameter and step in the opposite direction. The two work together: forward propagation computes the loss, backpropagation computes the gradients, and the optimizer updates the parameters. Choosing a good loss function directly determines whether the model can learn well.</p>
+<h3>Why the loss function must be differentiable</h3>
+<p>Gradient descent follows derivatives, so the loss function must be differentiable with respect to the parameters. That is why classification does not use a discrete count such as &quot;how many predictions were right&quot;: each prediction is either right or wrong, the derivative is 0 everywhere, and the model has no idea which way to change. Cross-entropy smoothly maps the probability of the correct class to a continuous value: as soon as the probability moves a little away from the right direction, the loss grows a little, which gives the gradient a direction. MSE is differentiable everywhere; MAE is differentiable everywhere except at 0 (a subgradient can be used at 0). Both are differentiable stand-ins for &quot;how wrong is it?&quot;, not the final business metric itself.</p>
+<h3>Label smoothing: don't let the model get too confident</h3>
+<p>Cross-entropy encourages the model to push the probability of the correct class toward 1: train long enough and the model goes &quot;all in&quot; on every sample. But real data contains label noise, and overconfidence makes the model fail badly on hard samples while its output distribution becomes overly sharp. <strong>Label smoothing</strong> no longer sets the correct-class target to 1 and the rest to 0; instead it sets them to <code>1-ε</code> and <code>ε/(number of classes - 1)</code>. For example, with 5 classes and ε=0.1, the correct-class target is 0.9 and each of the other four classes gets 0.025. The loss then no longer forces the model to output 100% certainty, and generalization is usually more stable. The cost is that the model's output probabilities are systematically pushed down, so keep this in mind when calibrating probabilities.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch8-1">Card 1: What kind of error does MSE punish?</h3>
+<ul>
+<li><strong>Question</strong>: What kind of error does MSE punish?</li>
+<li><strong>30-second intuition</strong>: Whatever the prediction is off by, square it; the farther off it is, the heavier the penalty.</li>
+<li><strong>Look at the figure</strong>: Figure 9-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Prediction 3, target 5, squared error 4; prediction 4.5, squared error 0.25.</li>
+<li><strong>One-sentence definition</strong>: MSE is the average of the squared difference between prediction and target, commonly used for regression.</li>
+<li><strong>Common misconception</strong>: Using cross-entropy for regression and MSE for classification.</li>
+<li><strong>Check question</strong>: Can you state which tasks MSE and cross-entropy suit, and why?</li>
+</ul>
+<h3 id="card-ch8-2">Card 2: How do cross-entropy and MSE treat classification errors differently?</h3>
+<ul>
+<li><strong>Question</strong>: How do cross-entropy and MSE treat classification errors differently?</li>
+<li><strong>30-second intuition</strong>: When a classification is confidently wrong, cross-entropy punishes it like catching someone who is both wrong and stubborn.</li>
+<li><strong>Look at the figure</strong>: Figure 9-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: With correct-class probability 0.1, compute CE and MSE separately and compare their sizes.</li>
+<li><strong>One-sentence definition</strong>: Cross-entropy directly punishes a low correct-class probability; MSE penalizes probability error more flatly.</li>
+<li><strong>Common misconception</strong>: Forgetting to average over the batch.</li>
+<li><strong>Check question</strong>: Can you explain why &quot;confident and wrong&quot; is punished heavily?</li>
+</ul>
+<h3 id="card-ch8-3">Card 3: What are the loss landscape and &quot;taking the average&quot; good for?</h3>
+<ul>
+<li><strong>Question</strong>: What are the loss landscape and &quot;taking the average&quot; good for?</li>
+<li><strong>30-second intuition</strong>: A terrain map shows you where the pits are; averaging gives each sample roughly the same say.</li>
+<li><strong>Look at the figure</strong>: Figure 9-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Two samples have losses of 0.2 and 1.8; compute the average, 1.0, and explain why you cannot look only at the total.</li>
+<li><strong>One-sentence definition</strong>: The loss landscape is the shape of the loss as parameters change; averaging keeps the batch size from changing the scale.</li>
+<li><strong>Common misconception</strong>: Looking only at accuracy when classes are imbalanced.</li>
+<li><strong>Check question</strong>: Can you compute cross-entropy for a small batch by hand and average it?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Loss function</strong>: A scalar that measures the gap between predictions and targets. Solves: gives training an objective it can optimize.</li>
+<li><strong>MSE</strong>: Mean squared error, the average of the squared difference between prediction and target. Solves: it is a common loss for regression tasks.</li>
+<li><strong>Backpropagation</strong> (extension): Works backward from the loss to compute each parameter's gradient. Solves: lets millions of parameters be updated.</li>
+<li><strong>Computation graph</strong> (extension): Records operations as nodes and edges. Solves: it is the basis for automatic differentiation.</li>
+<li><strong>Fully connected layer</strong> (extension): Connects every input to every output. Solves: feature mixing and increasing or reducing dimensions.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;how do we measure how good a prediction is?&quot;, we began with a simple difference, found that it is not differentiable and is insensitive to large errors, and iterated to MSE (regression) and cross-entropy (classification). The loss function turns &quot;how wrong is it?&quot; into an optimizable number and is the baton that directs training.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            Run it: compare different loss functions
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/07_loss_function.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Compare MSE, MAE, and cross-entropy on the same batch of predictions to understand how the loss functions behave differently.</p>
+        </div>
+<h3>Code walkthrough: the core of 07_loss_function.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+
+<span class="c1"># MSE: for predicting numbers (regression tasks)</span>
+<span class="n">mse</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">mse_loss</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>  <span class="c1"># equivalent to mean((pred - target)²)</span>
+<span class="c1"># MAE: also a regression loss, more robust to outliers</span>
+<span class="n">mae</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">l1_loss</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>  <span class="c1"># equivalent to mean(|pred - target|)</span>
+<span class="c1"># Cross-entropy: for classification tasks (predicting the next word is classification)</span>
+<span class="n">ce_loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>  <span class="c1"># internally applies softmax + negative log-likelihood</span>
+<span class="c1"># During training: loss.backward() computes each parameter's gradient with respect to the loss</span></code></pre>
+</div><p>MSE measures how far the prediction is from the true value; MAE measures the same gap with an absolute value; cross-entropy measures how far the predicted probabilities are from the true distribution. The lab calls <code>F.mse_loss</code>, <code>F.l1_loss</code>, and <code>F.cross_entropy</code> directly, so there is no need to write the formulas by hand. LLMs use cross-entropy: predicting the next word is fundamentally a classification problem.</p>
+<div class="code-ref">Corresponding code: labs/07_loss_function.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding lab)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/07_loss_function.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Compare MSE, MAE, and cross-entropy on the same batch of predictions to see which one punishes harder.</p>
+        </div>
+<figure class="chart-figure" data-chart="loss-logits-vs-prob" data-fallback="diagrams/loss-logits-vs-prob.svg">
+  <div class="chart-stage" role="img" aria-label="Gradient difference between cross-entropy and MSE on a classification task: the cross-entropy gradient is p−y, while the MSE gradient is flattened by the sigmoid"></div>
+  <noscript><img src="diagrams/loss-logits-vs-prob.svg" alt="Gradient difference between cross-entropy and MSE on a classification task: the cross-entropy gradient is p−y, while the MSE gradient is flattened by the sigmoid"></noscript>
+  <figcaption>Figure 9-2 For the same error, which gradient is larger? The cross-entropy gradient is |p−y|; the MSE gradient is compressed by the sigmoid derivative to a peak of about 0.296.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">target</th><td>1</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Using cross-entropy for regression and MSE for classification.</strong> The loss and the output layer do not match, so gradients become very small or even point in the wrong direction.</li>
+<li><strong>Forgetting to average over the batch.</strong> The loss scales linearly with batch size, and the effective learning rate drifts along with it.</li>
+<li><strong>Looking only at accuracy when classes are imbalanced.</strong> Predicting the majority class every time can still give 95% accuracy while the minority class is completely wrong.</li>
+<li><strong>Applying label smoothing where it does not belong.</strong> In settings that need exact probabilities or calibration, smoothing systematically pushes confidence down.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can state which tasks MSE and cross-entropy suit, and why;</li>
+<li>[ ] I can explain why &quot;confident and wrong&quot; is punished heavily;</li>
+<li>[ ] I can compute cross-entropy for a small batch by hand and average it;</li>
+<li>[ ] I can explain what label smoothing changes and what it costs;</li>
+<li>[ ] I can run <code>labs/07_loss_function.py</code> and explain the loss differences under different predictions.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch8">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>What tasks are MSE and cross-entropy suited to? Why is cross-entropy usually used for classification?</li>
+            <li>The model confidently predicts 0.99 for the wrong class. Why is the loss so large?</li>
+            <li>With 5 classes and ε=0.1, what target probabilities does label smoothing assign to the correct class and to the remaining classes? Why does it curb overconfidence, and what is the cost?</li>
+          <li>Run <code>labs/07_loss_function.py</code>, change the first row of the first sample's logits to <code>[0.1, 5.0, 4.0, 3.0, 2.0]</code> (the correct answer is still class 0), record the changes in that sample's probability, single-sample loss, and total loss, and explain why "confident and wrong" is worse than "uncertain."</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>MSE suits regression; cross-entropy suits classification and probability outputs. It punishes "confident and wrong" more strongly, and its gradient is better suited to softmax.</li>
+              <li>Cross-entropy is −log(probability of the correct class); as the correct-class probability approaches 0, −log p grows sharply.</li>
+              <li>The correct-class target is 0.9, and each of the other four classes gets 0.025. Hard 0/1 targets force the model to push probabilities to the extremes; smoothed targets are flatter and more robust to label noise. The cost is that output probabilities are systematically pushed down, so use it with care in settings that need exact probabilities or calibration.</li>
+            <li>For sample 1, the probability assigned to the correct class drops from about 0.520 to about 0.0048, the single-sample loss rises from about 0.654 to about 5.345, and the total loss rises from about 0.576 to about 2.140. The more confidently the model bets wrong, the stronger the penalty and the first-order correction signal. If it gave the correct class 0.5, the loss would be about 0.69, in between, which shows that the cost of being "uncertain" is far smaller than the cost of being "confidently wrong."</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch8-1">Card 1 · What kind of error does MSE punish?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch8-2">Card 2 · How do cross-entropy and MSE treat classification errors differently?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch8-3">Card 3 · What are the loss landscape and &quot;taking the average&quot; good for?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 4 wrong: revisit <a href="#card-ch8-3">Card 3 · What are the loss landscape and &quot;taking the average&quot; good for?</a>, then reread item 4 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch8-1">Card 1 · What kind of error does MSE punish?</a></li><li><a href="#card-ch8-2">Card 2 · How do cross-entropy and MSE treat classification errors differently?</a></li><li><a href="#card-ch8-3">Card 3 · What are the loss landscape and &quot;taking the average&quot; good for?</a></li></ol><a class="chapter-map-top" href="#ch8">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch7.html">← 08 Activation Functions</a>
+<a href="ch9.html">10 Backpropagation →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

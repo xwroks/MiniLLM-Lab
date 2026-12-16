@@ -1,0 +1,39 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 900 540" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="The same 1,000-character document at four splits from 0.3 to 1.2 tokens per character, token counts from 300 to 1,200, and 8K-window capacity falling from 27 to 6 documents">
+  <title>Token budget for a 1,000-character document: finer splits fit fewer documents in the window</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="budgetarrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4F46E5"/></marker>
+  </defs>
+  <rect width="900" height="540" fill="#FAF8F5"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1A1F2E">The finer the split, the more tokens 1,000 characters take</text>
+  <text x="450" y="60" text-anchor="middle" font-size="15" fill="#5A6172">0.3 near measured English range (0.22–0.33); 0.5 and 0.8 illustrative; 1.2 conservative for code and rare symbols.</text>
+
+  <text x="800" y="112" text-anchor="middle" font-size="14" fill="#5A6172">8K window holds</text>
+  <line x1="590" y1="92" x2="860" y2="92" stroke="#4F46E5" stroke-width="1.25" marker-end="url(#budgetarrow)"/>
+  <text x="725" y="84" text-anchor="middle" font-size="14" fill="#4338CA">coarse → fine splits</text>
+  <line x1="210" y1="122" x2="210" y2="472" stroke="#CBD5E1" stroke-width="1.25"/>
+  <line x1="210" y1="472" x2="870" y2="472" stroke="#CBD5E1" stroke-width="1.25"/>
+
+  <text x="195" y="177" text-anchor="end" font-size="15" fill="#1A1F2E">0.3 token/char</text>
+  <rect x="210" y="150" width="135" height="44" rx="8" fill="#4F46E5"/>
+  <text x="335" y="177" text-anchor="end" font-size="16" font-weight="700" fill="#FFFFFF">300 token</text>
+  <text x="800" y="177" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">27 docs</text>
+
+  <text x="195" y="267" text-anchor="end" font-size="15" fill="#1A1F2E">0.5 token/char</text>
+  <rect x="210" y="240" width="225" height="44" rx="8" fill="#4F46E5"/>
+  <text x="425" y="267" text-anchor="end" font-size="16" font-weight="700" fill="#FFFFFF">500 token</text>
+  <text x="800" y="267" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">16 docs</text>
+
+  <text x="195" y="357" text-anchor="end" font-size="15" fill="#1A1F2E">0.8 token/char</text>
+  <rect x="210" y="330" width="360" height="44" rx="8" fill="#4F46E5"/>
+  <text x="560" y="357" text-anchor="end" font-size="16" font-weight="700" fill="#FFFFFF">800 token</text>
+  <text x="800" y="357" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">10 docs</text>
+
+  <text x="195" y="447" text-anchor="end" font-size="15" fill="#1A1F2E">1.2 token/char</text>
+  <rect x="210" y="420" width="540" height="44" rx="8" fill="#4F46E5"/>
+  <text x="740" y="447" text-anchor="end" font-size="16" font-weight="700" fill="#FFFFFF">1200 token</text>
+  <text x="800" y="447" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">6 docs</text>
+
+  <text x="210" y="505" font-size="14" fill="#5A6172">Same 1,000 characters: 4× the tokens, and 8K-window capacity drops from 27 to 6 documents;</text>
+  <text x="210" y="527" font-size="14" fill="#5A6172">do not guess the context budget from character count.</text>
+</svg>

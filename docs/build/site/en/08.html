@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="lang-switch.js"></script>
+<title>Serving · Building MiniLLM-Lab from Scratch</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="index.html">
+      <strong>Building MiniLLM-Lab from Scratch</strong>
+      <span>Needs · Design · Implementation · Testing · Operations</span>
+      <em>v1.26.131</em>
+    </a>
+    <div class="lang-switch">
+      <a href="../08.html" data-lang-switch="zh" lang="zh-CN" hreflang="zh-CN" aria-label="Switch to Chinese" title="Switch to Chinese">中文</a>
+    </div>
+  </div>
+  <ol class="nav">
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">Requirements and boundaries</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">Architecture and layering</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimal runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">Data pipeline</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">Training core</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">Resumability</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">Evaluation</span></a></li><li class="active"><a href="08.html#chapter-08"><span class="num">08</span><span class="name">Serving</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">Control plane</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">Testing, gates, and release</span></a></li>
+  </ol>
+  <div class="nav-extra">
+    <a href="index.html">Course home</a>
+    <a href="01.html#chapter-01">Start with step 1</a>
+    <span>10 steps · 35–55 min each</span>
+  </div>
+</aside>
+<main class="content">
+<div id="chapter-08"><div class="kicker">Step 08 · 50 min</div><h1>Serving</h1><p class="subtitle">Turn a model into a callable interface</p><div class="objectives"><strong>Chapter objectives</strong><ul><li>Design a minimal inference API with a request contract, parameter validation, error codes, and health checks</li><li>Use a concurrency gate to limit in-flight requests and return 429 when over the limit</li><li>Verify API behavior with an in-process test client instead of manual curl</li></ul></div><article><h2>What this step solves</h2>
+<p>A trained model is just a weight file that nobody else can use. To make it &quot;callable,&quot; you need a service:</p>
+<ul>
+<li>How others describe a request (the contract);</li>
+<li>What comes back when parameters are invalid (validation and error codes);</li>
+<li>What happens when ten requests arrive at once (concurrency control);</li>
+<li>Is the service alive (health check)?</li>
+</ul>
+<p>This step builds the <strong>skeleton that can ship</strong>, not a complete product: generation logic can start as a deterministic stand-in.</p>
+<h2>Design: four concerns</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Approach</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contract</td>
+<td>Pydantic request/response models</td>
+<td>Missing field or wrong type → 422</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>Range constraints in the model layer</td>
+<td><code>temperature</code> outside 0–2 → 422</td>
+</tr>
+<tr>
+<td>Concurrency</td>
+<td>Semaphore limits in-flight requests</td>
+<td>Over limit → 429</td>
+</tr>
+<tr>
+<td>Health</td>
+<td><code>/health</code> returns status and version</td>
+<td>200 + JSON</td>
+</tr>
+</tbody>
+</table>
+<p>Two details that are easy to overlook:</p>
+<ol>
+<li><strong>Error codes must distinguish &quot;you are wrong&quot; from &quot;I am busy&quot;</strong>: parameter errors are 4xx (422), resource exhaustion is 429, and internal failures are 500. The client uses this to decide between &quot;fix the parameters&quot; and &quot;wait and retry,&quot; instead of parsing error text.</li>
+<li><strong>Health checks must not do heavy work</strong>: they are called many times a minute and must not load the model or query a database each time.</li>
+</ol>
+<h2>Concurrency: more threads is not faster</h2>
+<p>Inference is compute-bound; running too many requests at once just makes them fight for resources and slows every request. Use a semaphore for <strong>admission</strong>: process only when a slot is acquired; otherwise return 429 immediately and let the client back off.</p>
+<p>This strategy is better than &quot;queue forever&quot;: queueing lets latency grow without bound, and the client thinks the service is down; failing fast tells the client to retry.</p>
+<h2>Generation logic can be a stand-in</h2>
+<p>Real inference loads a model, a tokenizer, and the KV cache. This step leaves that out and uses a deterministic function instead:</p>
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">max_tokens</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"[demo] </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span><span class="p">[:</span> <span class="n">max_tokens</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span></code></pre>
+<p>It lets the API layer be tested independently; when step 9 plugs in a model, the API contract does not change at all. <strong>Define the contract first, then swap the implementation</strong>: that is the usual order in serving.</p>
+<h2>Implementation</h2>
+<pre><code class="language-text">uv run python docs/build/examples-en/step08_serve.py
+</code></pre>
+<p>The example builds three endpoints with FastAPI and tests them in-process with <code>TestClient</code>:</p>
+<ul>
+<li><code>GET /health</code> → 200, returns status and version;</li>
+<li><code>POST /v1/chat/completions</code> → 200, returns text and usage;</li>
+<li>Invalid parameters (<code>temperature=3</code>) → 422;</li>
+<li>Slots full → 429;</li>
+<li>Unknown path → 404.</li>
+</ul>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>[ ] A normal request returns 200, and the response includes generated text and token usage;</li>
+<li>[ ] Out-of-range <code>temperature</code> returns 422, not 500;</li>
+<li>[ ] When concurrency slots are full, requests return 429; after release, they return 200 again;</li>
+<li>[ ] <code>/health</code> responds without depending on model loading.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Returning 500 for parameter errors.</strong> The client cannot distinguish &quot;I wrote it wrong&quot; from &quot;the service is broken.&quot;</li>
+<li><strong>Queueing without bound.</strong> Latency grows without limit, and eventually all requests time out together.</li>
+<li><strong>Loading the model inside the health check.</strong> Liveness probes call it frequently and will drag the service down.</li>
+<li><strong>Writing generation logic inside the route function.</strong> The API layer couples to the model, so swapping models requires changing routes.</li>
+</ul>
+<h2>Self-check</h2>
+<ul>
+<li>[ ] I can explain what 422, 429, and 500 each mean and how the client should react;</li>
+<li>[ ] I know why concurrency control should &quot;fail fast&quot; instead of &quot;queue&quot;;</li>
+<li>[ ] I can cover the normal, invalid-parameter, and over-limit paths with the test client.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>Why should parameter validation failures return 422 instead of 400? What is the semantic difference?</li>
+<li>If the concurrency limit is set to 1, how does the service behave? When is that a reasonable choice?</li>
+<li>Run <code>uv run python docs/build/examples-en/step08_serve.py</code>, change <code>MAX_INFLIGHT</code> from <code>2</code> to <code>1</code>, observe the return value of the over-limit case, and explain why &quot;filling the slots&quot; reproduces 429 reliably.</li>
+</ol>
+<details>
+<summary>Reference answer</summary>
+<ol>
+<li>400 means the request itself is malformed (cannot be parsed); 422 means it is well-formed but semantically invalid (an out-of-range value or a missing required business field). Distinguishing them tells the client whether to fix syntax or values; many frameworks return 422 by default for Pydantic validation failures.</li>
+<li>Only one request is processed at a time; all others get 429. Suitable for: a single GPU, GPU memory that fits only one model copy, and low request volume with a deterministic latency requirement. Not suitable for high concurrency, because throughput is capped at 1 and clients must back off and retry.</li>
+<li>After changing it to 1, the test first holds the only slot; any request then necessarily fails to acquire a slot and returns 429 reliably, and can acquire one again after release. This shows that 429 is triggered by &quot;slot exhaustion,&quot; not &quot;requests too fast,&quot; which makes the test reproducible.</li>
+</ol>
+</details>
+</article><nav class="pager"><a class="prev" href="07.html">← Evaluation</a><a class="next" href="09.html">Control plane →</a></nav></div>
+<footer class="foot">
+  <span>Building MiniLLM-Lab from Scratch · independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a></span>
+</footer>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active step with the bottom of the sticky course header; stop at the
+  // list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.sidebar');
+    var head = box && (box.querySelector('.sidebar-head') || box.querySelector('.brand'));
+    var active = box && box.querySelector('li.active a');
+    if (!box || !head || !active) return;
+    var delta = active.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  var scrollKey = 'llm-lab-build-scroll:' + location.pathname;
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  window.addEventListener('load', function () {
+    alignActive();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.nav a').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.content pre').forEach(function (block) {
+  var button = document.createElement('button');
+  button.className = 'copy';
+  button.textContent = 'Copy';
+  button.onclick = function () {
+    navigator.clipboard.writeText(block.innerText).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy'; }, 1200);
+    });
+  };
+  block.parentNode.insertBefore(button, block);
+});
+</script>
+</body>
+</html>

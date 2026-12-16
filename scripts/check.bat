@@ -86,6 +86,8 @@ goto :node_done
 :run_node_tests
 node --test "docs\v2\charts\tests\*.test.mjs"
 if errorlevel 1 exit /b 1
+node --test "docs\v2\en\charts\tests\*.test.mjs"
+if errorlevel 1 exit /b 1
 
 :node_done
 set /a STEP+=1

@@ -57,6 +57,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .brand { font-weight: 750; letter-spacing: 0.02em; }
 .connection { margin-left: auto; color: var(--success); }
 .connection.offline { color: var(--danger); }
+.lang-switch { min-width: 4.75rem; white-space: nowrap; }
 .sidebar { padding: 0.75rem; border-right: 1px solid var(--border); background: var(--surface); overflow-y: auto; }
 .sidebar nav { display: grid; gap: 0.25rem; }
 .sidebar a { color: var(--muted); text-decoration: none; padding: 0.65rem 0.75rem; border-radius: 7px; }

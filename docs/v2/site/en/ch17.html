@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encoders and Decoders · MiniLLM-Lab · English Edition</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch17.html">
+<link rel="alternate" hreflang="en" href="ch17.html">
+<link rel="alternate" hreflang="x-default" href="../ch17.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch17">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab · English Edition</strong><span>AI large language model development tutorial for beginners</span><span>V2 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v2.0.27 · Code v1.26.131</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch17.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a class="active" data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch17.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch17"><div class="chapter-header"><span class="chapter-num">20 · Transformers and Tokenization</span><h1>Encoders and Decoders</h1><p class="chapter-subtitle">The division of labor among BERT, T5, and GPT</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 30 min</span><span>Prerequisites: <a href="ch15.html">The Transformer Architecture</a>, <a href="ch16.html">Tokenizers and Vocabularies</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch15.html">18 · The Transformer Architecture</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch15.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>State the attention direction and typical tasks of encoder-only, decoder-only, and encoder-decoder architectures (BERT / GPT / T5)</li><li>Explain what the causal mask prevents during training, and why decoder-only is more common in general-purpose generative LLMs</li><li>Explain how encoder-decoder cross-attention connects the two sides</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What are BERT, GPT, and T5 each good at?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>BERT is like fill-in-the-blank, GPT is like word-chain continuation, and T5 rewrites every task as &quot;input → output.&quot;</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>For the three tasks classification, generation, and translation, pick an architecture for each and give a reason.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>BERT uses bidirectional encoding, GPT uses causal decoding, and T5 unifies tasks with an encoder-decoder.</p></details><a class="math-translator-card" href="#card-ch17-1">Corresponding card: Card 1 · What are BERT, GPT, and T5 each good at?</a></section><div class="figure">
+<svg style="max-width:1080px" viewBox="0 0 1080 500" role="img" aria-label="Comparison of three Transformer architectures: encoder-only BERT uses bidirectional attention for understanding and classification; encoder-decoder T5 uses an encoder, cross-attention, and a decoder for translation and summarization; decoder-only GPT uses causal attention for autoregressive generation" xmlns="http://www.w3.org/2000/svg">
+  <title>Three Transformer architectures: encoder-only, encoder-decoder, and decoder-only</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow17" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+    <marker id="arrow17i" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#4F46E5"/></marker>
+  </defs>
+  <rect x="20" y="24" width="320" height="440" rx="12" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="2"/>
+  <rect x="380" y="24" width="320" height="440" rx="12" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="2"/>
+  <rect x="740" y="24" width="320" height="440" rx="12" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="2"/>
+  <text x="180" y="52" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">Encoder-only</text>
+  <text x="180" y="74" text-anchor="middle" font-size="14" fill="#5A6172">Representative: BERT</text>
+  <text x="540" y="52" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">Encoder-Decoder</text>
+  <text x="540" y="74" text-anchor="middle" font-size="14" fill="#5A6172">Representative: T5, original Transformer</text>
+  <text x="900" y="52" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">Decoder-only</text>
+  <text x="900" y="74" text-anchor="middle" font-size="14" fill="#5A6172">Representative: GPT, LLaMA</text>
+  <rect x="50" y="98" width="260" height="46" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="180" y="117" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">Input: one sentence</text>
+  <text x="180" y="136" text-anchor="middle" font-size="14" fill="#5A6172">or a passage</text>
+  <line x1="180" y1="144" x2="180" y2="168" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="50" y="168" width="260" height="64" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="180" y="194" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Bidirectional attention</text>
+  <text x="180" y="216" text-anchor="middle" font-size="14" fill="#5A6172">Each token sees both sides</text>
+  <line x1="180" y1="232" x2="180" y2="256" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="50" y="256" width="260" height="64" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="180" y="282" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Contextual representation</text>
+  <text x="180" y="304" text-anchor="middle" font-size="14" fill="#5A6172">Classification head → label</text>
+  <text x="180" y="352" text-anchor="middle" font-size="14" fill="#5A6172">Good at: understanding,</text>
+  <text x="180" y="370" text-anchor="middle" font-size="14" fill="#5A6172">classification, and extraction</text>
+  <text x="180" y="394" text-anchor="middle" font-size="14" font-weight="700" fill="#B91C1C">No autoregressive generation</text>
+  <rect x="410" y="98" width="260" height="42" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="540" y="124" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">Input: source text</text>
+  <line x1="540" y1="140" x2="540" y2="164" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="164" width="260" height="52" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="540" y="186" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">Encoder</text>
+  <text x="540" y="206" text-anchor="middle" font-size="14" fill="#5A6172">Bidirectional self-attention</text>
+  <line x1="540" y1="216" x2="540" y2="240" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="240" width="260" height="48" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="540" y="261" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Cross-attention</text>
+  <text x="540" y="280" text-anchor="middle" font-size="14" fill="#5A6172">Encoder output as K/V</text>
+  <line x1="540" y1="288" x2="540" y2="312" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="312" width="260" height="52" rx="8" fill="#DBEAFE" stroke="#4F46E5" stroke-width="2"/>
+  <text x="540" y="334" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Decoder</text>
+  <text x="540" y="354" text-anchor="middle" font-size="14" fill="#5A6172">Causal self-attention</text>
+  <line x1="540" y1="364" x2="540" y2="388" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="410" y="388" width="260" height="36" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="540" y="411" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Output: translation / summary</text>
+  <text x="540" y="440" text-anchor="middle" font-size="14" fill="#5A6172">Encoder reads the source; the decoder</text>
+  <text x="540" y="458" text-anchor="middle" font-size="14" fill="#5A6172">outputs via cross-attention</text>
+  <rect x="770" y="98" width="260" height="46" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="900" y="117" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">Input: prompt</text>
+  <text x="900" y="136" text-anchor="middle" font-size="14" fill="#5A6172">the generated prefix</text>
+  <line x1="900" y1="144" x2="900" y2="168" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="770" y="168" width="260" height="64" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="900" y="194" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Causal attention</text>
+  <text x="900" y="216" text-anchor="middle" font-size="14" fill="#5A6172">Each token sees only the left</text>
+  <line x1="900" y1="232" x2="900" y2="256" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow17)"/>
+  <rect x="770" y="256" width="260" height="64" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="900" y="282" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Next token</text>
+  <text x="900" y="304" text-anchor="middle" font-size="14" fill="#5A6172">Probabilities → sampling</text>
+  <text x="900" y="356" text-anchor="middle" font-size="14" fill="#5A6172">Good at: generation / chat</text>
+  <text x="900" y="380" text-anchor="middle" font-size="14" fill="#5A6172">Autoregressive: output feeds input</text>
+  <path d="M 1030 284 L 1046 284 L 1046 121" fill="none" stroke="#4F46E5" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="1046" y1="121" x2="1030" y2="121" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrow17i)"/>
+</svg>
+          <p class="figure-caption"><strong>Figure 20-1</strong> Comparison of three Transformer architectures: encoder-only (BERT) handles understanding, encoder-decoder (T5) handles translation, and decoder-only (GPT) handles generation; decoder-only is more common in general-purpose generative LLMs</p>
+        </div>
+<h3>Opening question</h3>
+<p>Transformers come in three architectures: encoder-decoder, encoder-only, and decoder-only. BERT is encoder-only, GPT is decoder-only, and T5 is encoder-decoder. All are built on the Transformer, so why does BERT usually not perform left-to-right autoregressive generation? And why is decoder-only more common in general-purpose generative LLMs?</p>
+<h3>Minimal approach: a full encoder-decoder</h3>
+<p>The original Transformer paper used a full encoder-decoder architecture for machine translation:</p>
+<ul>
+<li><strong>Encoder</strong>: reads a sentence in the source language (for example, English), uses bidirectional attention to understand each word's context, and outputs a set of &quot;contextual representations.&quot;</li>
+<li><strong>Decoder</strong>: generates the target-language sentence (for example, Chinese) word by word. Its self-attention uses a causal mask (it can see only previous words), and it also has a &quot;cross-attention&quot; layer that attends to the encoder's output.</li>
+</ul>
+<p>This architecture suits tasks such as translation and summarization that &quot;understand an input → generate an output.&quot;</p>
+<figure class="chart-figure" data-chart="attention-mask" data-fallback="diagrams/attention-mask.svg">
+  <div class="chart-stage" role="img" aria-label="Three 6×6 mask matrices: encoder self-attention is fully visible, the decoder causal mask blocks the upper triangle, and cross-attention is fully visible"></div>
+  <noscript><img src="diagrams/attention-mask.svg" alt="Three 6×6 mask matrices: visible positions for encoder self-attention, the decoder causal mask, and cross-attention"></noscript>
+  <figcaption>Figure 20-2 Mask shapes of the three attention structures. Three 6×6 matrices, rows are queries and columns are keys: encoder self-attention is fully visible (bidirectional); decoder causal self-attention keeps only the lower triangle, so token i can see only 0..i, and red marks blocked positions; cross-attention is fully visible (queries come from the decoder, keys are all encoder tokens).</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">seq_len</th><td>6</td></tr></tbody></table><table><caption>full</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>4</td><td>5</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table><table><caption>masked</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>2</td></tr><tr><td>0</td><td>3</td></tr><tr><td>0</td><td>4</td></tr><tr><td>0</td><td>5</td></tr><tr><td>1</td><td>2</td></tr><tr><td>1</td><td>3</td></tr><tr><td>1</td><td>4</td></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>3</td></tr><tr><td>2</td><td>4</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>4</td></tr><tr><td>3</td><td>5</td></tr><tr><td>4</td><td>5</td></tr></tbody></table><table><caption>visible</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>0</td></tr><tr><td>2</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>3</td><td>0</td></tr><tr><td>3</td><td>1</td></tr><tr><td>3</td><td>2</td></tr><tr><td>3</td><td>3</td></tr><tr><td>4</td><td>0</td></tr><tr><td>4</td><td>1</td></tr><tr><td>4</td><td>2</td></tr><tr><td>4</td><td>3</td></tr><tr><td>4</td><td>4</td></tr><tr><td>5</td><td>0</td></tr><tr><td>5</td><td>1</td></tr><tr><td>5</td><td>2</td></tr><tr><td>5</td><td>3</td></tr><tr><td>5</td><td>4</td></tr><tr><td>5</td><td>5</td></tr></tbody></table></details></figure>
+<h3>Finding the gap: not every task needs an encoder-decoder</h3>
+<p>Some tasks need only &quot;understanding,&quot; not &quot;generation,&quot; such as text classification, sentiment analysis, and named entity recognition. Some tasks need only &quot;generation,&quot; where the input is simply the preceding text. A full encoder-decoder is too heavy for these tasks.</p>
+<h3>Iteration 1: encoder-only (BERT)</h3>
+<p><strong>BERT</strong> uses only the encoder and drops the decoder. It uses bidirectional attention, so each word can see all words to its left and right. This makes BERT very good at &quot;understanding&quot; tasks: classification, question answering, named entity recognition, and so on. On understanding benchmarks such as GLUE, BERT significantly raised the state of the art at the time.</p>
+<p>BERT has no causal decoder, so it cannot generate autoregressively from left to right like GPT: when generating the t-th word, bidirectional attention has no &quot;future words&quot; to use. It can do fill-in-the-blank generation or iterative masked filling, but its pretraining objective is the &quot;masked language model&quot; (hide some words and let the model guess), not &quot;next-token prediction,&quot; so it is not the first choice for general open-ended generation.</p>
+<h3>Iteration 2: decoder-only (GPT)</h3>
+<p><strong>GPT</strong> uses only the decoder and drops the encoder and cross-attention. It uses causal attention: each word can see only itself and earlier words, not future words. This fits &quot;generate word by word&quot; exactly: when generating the t-th word, it can use only the first t-1 words.</p>
+<p>GPT's pretraining task is &quot;next-token prediction&quot;: given the preceding text, predict the next token. This matches the text-generation process, so GPT is especially suited to generation.</p>
+<h3>Why decoder-only is more common in general-purpose generative models</h3>
+<ol>
+<li><strong>General-purpose</strong>: &quot;next-token prediction&quot; is a general task; many NLP tasks can be phrased as &quot;given an input, generate an output.&quot; Classification can generate a label, question answering can generate an answer, and translation can generate a translation.</li>
+<li><strong>Scaling</strong>: the GPT architecture is simple and easy to scale to larger models and more data. GPT-3 (175B) showed significant capability gains from scale; whether &quot;emergence&quot; is a sharp transition remains debated, and the safer statement is that some capabilities improve as scale grows.</li>
+<li><strong>Instruction following</strong>: through SFT and RLHF/DPO, GPT can learn to follow human instructions and become a general-purpose assistant.</li>
+<li><strong>Ecosystem</strong>: the GPT-style decoder-only line has produced many open-source models (LLaMA, Qwen, Mistral, and others), forming a strong ecosystem.</li>
+</ol>
+<h3>Comparing the three architectures</h3>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:20%"><col style="width:25%"><col style="width:25%"><col style="width:30%"></colgroup>
+            <thead><tr><th>Architecture</th><th>Attention</th><th>Good at</th><th>Representative models</th></tr></thead>
+            <tbody>
+              <tr><td>Encoder-Decoder</td><td>Encoder bidirectional + Decoder causal + cross</td><td>Translation, summarization, understanding + generation</td><td>T5, BART, original Transformer</td></tr>
+              <tr><td>Encoder-only</td><td>Bidirectional</td><td>Understanding tasks (classification, NER)</td><td>BERT, RoBERTa</td></tr>
+              <tr><td>Decoder-only</td><td>Causal (sees only the past)</td><td>Generation, chat, general assistants</td><td>GPT, LLaMA, Claude, this project</td></tr>
+            </tbody>
+          </table>
+        </div>
+<h3>This project's choice</h3>
+<p>MiniLLM-Lab uses a decoder-only architecture (GPT style) because it is more common in general-purpose generative LLMs and is also the best fit for teaching: the path from &quot;next-token prediction&quot; to the full training and inference pipeline is clear. The model architecture is implemented in <code>llm_lab/model/architecture.py</code>.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch17-1">Card 1: What are BERT, GPT, and T5 each good at?</h3>
+<ul>
+<li><strong>Question</strong>: What are BERT, GPT, and T5 each good at?</li>
+<li><strong>30-second intuition</strong>: BERT is like fill-in-the-blank, GPT is like word-chain continuation, and T5 rewrites every task as &quot;input → output.&quot;</li>
+<li><strong>Look at the figure</strong>: Figure 20-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: For the three tasks classification, generation, and translation, pick an architecture for each and give a reason.</li>
+<li><strong>One-sentence definition</strong>: BERT uses bidirectional encoding, GPT uses causal decoding, and T5 unifies tasks with an encoder-decoder.</li>
+<li><strong>Common misconception</strong>: Using BERT for open-ended autoregressive generation.</li>
+<li><strong>Check question</strong>: Can you state each architecture's attention direction and typical tasks?</li>
+</ul>
+<h3 id="card-ch17-2">Card 2: Why does the mask determine what the model can see?</h3>
+<ul>
+<li><strong>Question</strong>: Why does the mask determine what the model can see?</li>
+<li><strong>30-second intuition</strong>: A causal mask is like covering the answers later on an exam; bidirectional attention allows looking both forward and backward.</li>
+<li><strong>Look at the figure</strong>: Figure 20-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw a 3×3 causal mask and mark which preceding positions each position can see.</li>
+<li><strong>One-sentence definition</strong>: The mask controls the visible range of attention and decides whether the model is bidirectional or autoregressive.</li>
+<li><strong>Common misconception</strong>: Using GPT for sentence classification without adding a classification head.</li>
+<li><strong>Check question</strong>: Can you explain what the causal mask prevents during training?</li>
+</ul>
+<h3 id="card-ch17-3">Card 3: Cross-attention and architecture selection</h3>
+<ul>
+<li><strong>Question</strong>: Cross-attention and architecture selection?</li>
+<li><strong>30-second intuition</strong>: The encoder first reads the source into notes, and the decoder checks those notes at every step.</li>
+<li><strong>Look at the figure</strong>: Figure 20-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw the two arrows from the encoder output to the decoder's cross-attention.</li>
+<li><strong>One-sentence definition</strong>: Cross-attention lets the decoder use queries to look up the encoder's keys and values.</li>
+<li><strong>Common misconception</strong>: Wiring encoder-decoder cross-attention the wrong way.</li>
+<li><strong>Check question</strong>: Can you explain how encoder-decoder cross-attention connects the two sides?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Encoder / decoder</strong>: The encoder reads the input, and the decoder generates token by token; Solves: the division of labor between understanding and generation.</li>
+<li><strong>Pretraining</strong> (extension): First learn language on large-scale unlabeled corpora; Solves: acquiring general-purpose capability.</li>
+<li><strong>Scaling laws</strong> (extension): Loss falls as a power law with parameters, data, and compute; Solves: guiding budget allocation.</li>
+<li><strong>SFT</strong> (extension): Supervised fine-tuning on instruction–response data; Solves: teaching the model to follow instructions.</li>
+<li><strong>Preference alignment</strong> (extension): Adjust outputs using human preference data; Solves: making the model more helpful and safer.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;how do the three Transformer architectures differ,&quot; we saw that the encoder handles understanding and the decoder handles generation. BERT uses encoder-only for understanding, and GPT uses decoder-only for generation. Decoder-only is more common in general-purpose generative LLMs thanks to generality, scaling, instruction following, and ecosystem advantages; but it is not the only choice: architectures such as BERT and T5 remain widely used for understanding and sequence-to-sequence tasks.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            Run it: understand the difference between encoders and decoders
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/16_encoder_decoder.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Compare bidirectional and causal attention, and understand why a decoder can generate while an encoder cannot.</p>
+        </div>
+<h3>Code walkthrough: the core of 16_encoder_decoder.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">seq_len</span> <span class="o">=</span> <span class="mi">6</span>
+<span class="c1"># Encoder: bidirectional attention; every position can see all positions</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">seq_len</span><span class="p">):</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"●"</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">seq_len</span><span class="p">))</span>  <span class="c1"># all 6 positions visible</span>
+
+<span class="c1"># Decoder: causal attention; it can see only itself and preceding words</span>
+<span class="n">mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">triu</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">seq_len</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">),</span> <span class="n">diagonal</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">seq_len</span><span class="p">):</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"●"</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">mask</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="k">else</span> <span class="s2">"○"</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">seq_len</span><span class="p">))</span>
+
+<span class="c1"># Cross-attention: Q comes from the decoder, K/V come from the encoder output</span>
+<span class="c1"># cross_out = attention(Q=decoder_h, K=encoder_out, V=encoder_out)</span></code></pre>
+</div><p>The encoder uses bidirectional attention to understand the full input, the decoder uses a causal mask to generate word by word, and cross-attention lets the decoder's Q query the encoder output's K/V. GPT uses only the decoder (good for generation), BERT uses only the encoder (good for understanding), and translation uses the full encoder-decoder architecture.</p>
+<div class="code-ref">Corresponding code: labs/16_encoder_decoder.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding lab)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/16_encoder_decoder.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Compare the encoder, the decoder, and the encoder-decoder architecture.</p>
+        </div>
+Compress this chapter's main line into four steps (Figure 20-3): **input sequence → encoder → cross-attention → decoder output**.
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="This chapter's main line in four steps: input → encode → cross-attention → decode">
+  <title>Chapter main line: input sequence → encoder → cross-attention → decoder output</title>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Chapter main line: input → encode → cross-attention → decode</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">Step 1</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Input sequence</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr19)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">Step 2</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Encoder</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr19)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">Step 3</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Cross-attention</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr19)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">Step 4</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Decoder output</text>
+  <defs><marker id="arr19" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">If you can retell these four steps in order, you have the backbone of this chapter; go back to the text for details.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 20-3</strong> Chapter main line review: input → encode → cross-attention → decode. The four steps form a roadmap you can retell; if any step is unclear, go back to the matching section.</p>
+</div>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Using BERT for open-ended autoregressive generation.</strong> It has no causal decoding structure and usually handles fill-in-the-blank, classification, or retrieval; even fill-in generation needs an extra iterative loop.</li>
+<li><strong>Using GPT for sentence classification without a classification head.</strong> Taking the generated text directly as a label is neither stable nor easy to evaluate.</li>
+<li><strong>Wiring encoder-decoder cross-attention the wrong way.</strong> Queries come from the decoder and keys/values come from the encoder; swapping them breaks the information flow.</li>
+<li><strong>Forgetting positional encoding or the causal mask.</strong> The former leaves the model unable to tell order; the latter lets the decoder peek at the answer.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can state each architecture's attention direction and typical tasks;</li>
+<li>[ ] I can explain what the causal mask prevents during training;</li>
+<li>[ ] I can explain how encoder-decoder cross-attention connects the two sides;</li>
+<li>[ ] I can explain why decoder-only is more common in general-purpose generative LLMs;</li>
+<li>[ ] I can run <code>labs/16_encoder_decoder.py</code> and compare the attention patterns of the three structures.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch17">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Do BERT, T5, and GPT belong to encoder-only, encoder-decoder, or decoder-only? What is each good at?</li>
+            <li>Why does GPT training use a causal mask, while BERT can use bidirectional attention?</li>
+          <li>Run <code>labs/16_encoder_decoder.py</code>, change <code>seq_len</code> from 6 to 10, record the shapes of the two attention matrices, and explain why the causal mask must be lower triangular.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>BERT is encoder-only and good at understanding and classification; T5 is encoder-decoder and suits sequence-to-sequence tasks such as translation and summarization; GPT is decoder-only and good at autoregressive generation.</li>
+              <li>GPT's objective is to predict the next token, so it must be prevented from seeing the future; BERT performs masked language modeling, which allows looking at both left and right context to recover masked words.</li>
+              <li>Both matrices are 10×10: the encoder is fully visible, and the decoder is lower triangular; the causal mask ensures that position i can see only positions ≤ i. Without the mask, training peeks at the answer, while at inference there is no "future" to use, so training and inference behave inconsistently.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch17-1">Card 1 · What are BERT, GPT, and T5 each good at?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch17-2">Card 2 · Why does the mask determine what the model can see?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch17-3">Card 3 · Cross-attention and architecture selection</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch17-1">Card 1 · What are BERT, GPT, and T5 each good at?</a></li><li><a href="#card-ch17-2">Card 2 · Why does the mask determine what the model can see?</a></li><li><a href="#card-ch17-3">Card 3 · Cross-attention and architecture selection</a></li></ol><a class="chapter-map-top" href="#ch17">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch16.html">← 19 Tokenizers and Vocabularies</a>
+<a href="ch17b.html">21 Data Engineering →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v2-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

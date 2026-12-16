@@ -1,0 +1,36 @@
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" role="img" aria-label="After 'like': eating 2 times, apples 1 time, bananas and pears 0 times; the fixed window only sees preceding words" shape-rendering="geometricPrecision" font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+  <title>N-gram fixed window: count only the preceding N-1 words</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <rect width="1000" height="600" fill="#FAF8F5"/>
+  <text x="500.0" y="36.0" text-anchor="middle" font-size="22" fill="#1A1F2E" font-weight="700">N-gram fixed window: count only the preceding N-1 words</text>
+  <text x="500.0" y="60.0" text-anchor="middle" font-size="14" fill="#5A6172">After 'like': eating 2 times, apples 1 time, bananas and pears 0 times; the fixed window only sees the preceding words</text>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="356.7" x2="900.0" y2="356.7" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="233.3" x2="900.0" y2="233.3" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="900.0" y2="110.0" stroke="#E2DED7" stroke-width="0.75"/>
+  <line x1="100.0" y1="110.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="100.0" y1="480.0" x2="900.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <line x1="94.0" y1="480.0" x2="100.0" y2="480.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="484.0" text-anchor="end" font-size="14" fill="#5A6172">0</text>
+  <line x1="94.0" y1="356.7" x2="100.0" y2="356.7" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="360.7" text-anchor="end" font-size="14" fill="#5A6172">1</text>
+  <line x1="94.0" y1="233.3" x2="100.0" y2="233.3" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="237.3" text-anchor="end" font-size="14" fill="#5A6172">2</text>
+  <line x1="94.0" y1="110.0" x2="100.0" y2="110.0" stroke="#5A6172" stroke-width="1.25"/>
+  <text x="91.0" y="114.0" text-anchor="end" font-size="14" fill="#5A6172">3</text>
+  <text x="500.0" y="528.0" text-anchor="middle" font-size="14" fill="#5A6172" font-weight="600">Candidate word</text>
+  <text transform="rotate(-90 55 295)" x="55" y="295" text-anchor="middle" font-size="14" font-weight="600" fill="#1A1F2E">Occurrences</text>
+  <rect x="132.8" y="233.3" width="134.4" height="246.7" rx="0" fill="#4F46E5"/>
+  <text x="200.0" y="225.3" text-anchor="middle" font-size="14" fill="#1A1F2E">2.000</text>
+  <rect x="332.8" y="356.7" width="134.4" height="123.3" rx="0" fill="#4F46E5"/>
+  <text x="400.0" y="348.7" text-anchor="middle" font-size="14" fill="#1A1F2E">1.000</text>
+  <rect x="532.8" y="480.0" width="134.4" height="0.0" rx="0" fill="#4F46E5"/>
+  <rect x="732.8" y="480.0" width="134.4" height="0.0" rx="0" fill="#4F46E5"/>
+  <text x="200.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">eating</text>
+  <text x="400.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">apples</text>
+  <text x="600.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">bananas</text>
+  <text x="800.0" y="500.0" text-anchor="middle" font-size="14" fill="#5A6172">pears</text>
+  <line x1="100.0" y1="516.0" x2="122.0" y2="516.0" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130.0" y="520.0" text-anchor="start" font-size="14" fill="#1A1F2E">Occurrence count</text>
+  <text x="100.0" y="560.0" text-anchor="start" font-size="14" fill="#5A6172">The fixed window has no semantics: bananas and pears simply never appeared after 'like'; that does not mean they never will.</text>
+</svg>
