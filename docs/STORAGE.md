@@ -9,7 +9,8 @@
 | 表 | 主键/索引 | 用途 |
 |---|---|---|
 | users | id, username UNIQUE | 账号、昵称、头像、角色、状态、风险偏好 |
-| user_llm | user_id PK | 玩家自接模型（Key 加密存储）、模式、预算、联网开关 |
+| user_llm | user_id PK | 玩家模型选择（`selected_model_id`：平台默认/平台模型/`self:<id>`）、模式、联网开关；旧版单模型字段保留兼容 |
+| user_llm_models | id, user_id | 玩家自建的多个模型（展示名、协议、Base URL、Key 加密存储、模型名、日预算、联网开关、启用状态） |
 | accounts | user_id PK | 现金、累计投入、总成本、累计手续费 |
 | positions | user_id+code | 持仓、成本、现价、市值、买入日、止损状态 |
 | trades | id, user_id+time | 成交流水（买卖、股数、价格、费用、印花税、原因） |
@@ -78,4 +79,3 @@ sqlite3 data/aiguling.db ".backup data/backup_$(Get-Date -f yyyyMMdd).db"
 - `corporate_actions`：分红/送转原始记录（code, ex_date, type）
 - `corporate_applied`：用户级已应用标记（user_id, code, ex_date），防止重复分红/送转
 - `system_logs`：专用失败日志；`category` 为错误类型（llm_auth/llm_session/llm_rate/llm_network/llm_format/llm_other/data/trade/system），`dedupe_key` 用于历史 `ai_traces` 回填幂等
-

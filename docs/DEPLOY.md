@@ -96,12 +96,12 @@ go build -ldflags "-s -w" -o bin\web2_v4.5.0.exe .\cmd\web
 | game | max_single_weight | 单票最大权重 25% |
 | game | max_users | 注册人数上限，0=不限 |
 | rank | settle_time / top_n | 每日 15:05 结算 / 榜单 100 名 |
-| llm | allow_user_override | 是否允许玩家接入自己的大模型（默认 true） |
-| llm | fallback_to_rules | LLM 失败自动降级规则引擎 |
+| llm.models / llm.default_model_id | 平台模型目录与默认模型 | 可配置多个模型（id、展示名、备注、接口协议、Base URL、API Key、模型名、启用、允许玩家选择、独立日预算）；`default_model_id` 指定平台默认模型；**默认全部为空/零值，无内置模型或凭据**，必须在管理端配置中心逐项输入保存 |
+| llm.* | 大模型全局运行参数 | 总开关、超时、共享日预算、允许会员自接、工具轮次、决策优先、重试/熔断、自进化等；**默认全部为空/零值**，必须在管理端配置中心填写 |
 | web_search | provider | `builtin` 内置检索，或 `tavily/serper/bocha` |
 | auto_execute | interval_minutes | AI 自主模式的决策间隔（分钟） |
 
-修改 `config.json` 后重启生效；玩家级 LLM 配置在网页「设置 → AI 模型」保存即时生效。
+平台模型目录与全局参数通过管理端配置中心保存写入 `config.json` 并热更新（直接修改文件后需重启生效）；玩家的模型选择偏好保存到 `user_llm.selected_model_id`（`self:<id>` 表示某个自建模型），玩家自接模型配置须在网页「设置 → AI 模型」显式输入，多个模型加密保存到 `user_llm_models` 并即时生效。升级到 schema 28 时，旧版单模型会迁移为玩家的第一条自建模型记录，原有配置与选择保持不变。
 
 ## 6. 数据与备份
 

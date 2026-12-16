@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 自主决策 Sprint 0 第一波报告：P0 可信基线</title>
+<style>
+:root{--ink:#0F2238;--body:#33475B;--muted:#64748B;--blue:#2563EB;--line:#E2E8F0;--bg:#F3F6FA;--soft:#F8FAFC;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--body);font-family:"Microsoft YaHei","Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:15.5px;line-height:1.82;-webkit-font-smoothing:antialiased}
+.hero{background:linear-gradient(130deg,#0B1B2E 0%,#132F4C 55%,#17456B 100%);color:#fff;padding:44px 28px 34px;border-bottom:4px solid #2F7BD9}
+.hero-inner{max-width:1220px;margin:0 auto}
+.kicker{font-size:13px;letter-spacing:2px;color:#8FC4FF;font-weight:700;margin-bottom:10px}
+.hero h1{font-size:34px;line-height:1.32;margin:0 0 10px;font-weight:800;letter-spacing:.3px}
+.hero .sub{font-size:15.5px;color:#C9DDF2;margin-bottom:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:5px 12px;font-size:12.5px;color:#E5F1FF}
+.chip b{color:#8FC4FF;font-weight:700;margin-right:6px}
+.shell{max-width:1220px;margin:24px auto 40px;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(15,34,56,.06);padding:34px 42px 40px}
+.toc{background:linear-gradient(180deg,#F8FBFF,#F4F8FD);border:1px solid #DDE8F5;border-radius:14px;padding:18px 22px 16px;margin:0 0 30px}
+.toc-title{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:1px;margin-bottom:10px}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+.toc-group{padding:5px 0;border-bottom:1px dashed #E3ECF6}
+.toc-h2{display:block;color:#163A5F;font-weight:700;font-size:14.2px;text-decoration:none}
+.toc-h2:hover{color:var(--blue)}
+.toc-subs{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px}
+.toc-h3{color:#5B7189;font-size:12.6px;text-decoration:none}
+.toc-h3:hover{color:var(--blue)}
+h2{font-size:24px;line-height:1.4;color:var(--ink);margin:46px 0 16px;padding:0 0 10px;border-bottom:2px solid #E8EEF6;font-weight:800;scroll-margin-top:16px}
+h2:first-child{margin-top:8px}
+h3{font-size:18.5px;line-height:1.5;color:#16324D;margin:30px 0 10px;font-weight:750;scroll-margin-top:16px}
+h2::before{content:"";display:inline-block;width:6px;height:20px;background:linear-gradient(180deg,#2F7BD9,#4DA3FF);border-radius:3px;margin-right:11px;vertical-align:-2px}
+p{margin:10px 0}
+a{color:#1D4ED8;text-decoration:none;border-bottom:1px solid #CFE0F8}
+a:hover{border-bottom-color:#1D4ED8}
+strong{color:#122A42}
+code{font-family:Consolas,"SFMono-Regular","Courier New",monospace;font-size:.92em;background:#F1F5F9;color:#0E4D7B;padding:1.5px 5px;border-radius:4px;border:1px solid #E2EBF4}
+pre{background:#0E2033;color:#E4F1FF;border-radius:12px;padding:16px 18px;overflow-x:auto;line-height:1.68;font-size:13px;margin:14px 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+pre code{background:transparent;border:0;color:inherit;padding:0;font-size:inherit}
+blockquote{margin:14px 0;padding:12px 18px;background:#F6F9FE;border-left:4px solid #3B82F6;border-radius:8px;color:#33475B}
+blockquote p{margin:6px 0}
+hr{border:0;border-top:1px dashed #D8E2EE;margin:34px 0}
+.table-wrap{overflow-x:auto;margin:14px 0 18px;border:1px solid #DFE8F2;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13.6px;line-height:1.7;background:#fff}
+thead th{background:#EEF5FD;color:#14395D;font-weight:750;text-align:left;padding:10px 12px;border-bottom:2px solid #D7E4F2;white-space:nowrap}
+tbody td{padding:9px 12px;border-bottom:1px solid #EDF2F8;vertical-align:top;overflow-wrap:anywhere}
+tbody tr:nth-child(even){background:#FAFCFF}
+tbody tr:hover{background:#F4F9FF}
+tbody tr:last-child td{border-bottom:0}
+td code,th code{white-space:normal;overflow-wrap:anywhere}
+figure.diagram{margin:26px 0 30px;padding:14px 14px 10px;border:1px solid #DFE8F2;border-radius:16px;background:linear-gradient(180deg,#FFFFFF,#F8FBFF);box-shadow:0 8px 24px rgba(15,34,56,.06)}
+.diagram-inline svg{display:block;width:100%;height:auto;border-radius:10px}
+figcaption{margin-top:10px;text-align:center;color:#5C7188;font-size:13.2px}
+ul,ol{margin:10px 0 12px;padding-left:26px}
+li{margin:4px 0}
+li>ul,li>ol{margin:4px 0}
+.foot{margin-top:38px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.missing-img{color:#B91C1C;text-align:center;padding:20px;background:#FEF4F4;border-radius:8px}
+@media (max-width:900px){
+  .hero h1{font-size:26px}.card{padding:22px 18px 28px}.toc-grid{grid-template-columns:1fr}h2{font-size:21px}h3{font-size:17px}
+  body{font-size:15px}
+}
+@media print{
+  body{background:#fff}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.shell{padding:0;max-width:none}.card{box-shadow:none;border:0;padding:0}
+  figure.diagram,table,blockquote{break-inside:avoid}.toc{break-after:page}
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-inner">
+  <div class="kicker">AI 股灵 · v7.14.0 · 用户端</div>
+  <h1>AI 自主决策 Sprint 0 第一波报告：P0 可信基线</h1>
+  <div class="sub">按默认启动：修回测 → 出基线 → 护 LLM → 审语义 → 定数据规格；下一步 P0-04a 剩余 + P0-04b 决策</div>
+  <div class="chips"><span class="chip"><b>阶段</b>Sprint 0 第一波 · P0 可信基线</span><span class="chip"><b>时间</b>2026-12-16 10:44–11:40</span><span class="chip"><b>主基线</b>+10.30% vs +14.52% · MDD 7.87%</span><span class="chip"><b>验证</b>35 包 ok / 0 FAIL · build OK</span><span class="chip"><b>状态</b>G0 未关闭 · 未部署</span></div>
+</div></header>
+<div class="shell"><div class="card">
+<nav class="toc" aria-label="目录"><div class="toc-title">目录</div><div class="toc-grid">
+<div class="toc-group"><a class="toc-h2" href="#0-一页结论">0. 一页结论</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#1-交付物与证据本波">1. 交付物与证据（本波）</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#2-基线结果最关键">2. 基线结果（最关键）</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#3-LLM护栏与新增修复摘要">3. LLM 护栏与新增修复摘要</a>
+<div class="toc-subs">
+<a class="toc-h3" href="#31-LLM复核护栏P0-05">3.1 LLM 复核护栏（P0-05）</a>
+<a class="toc-h3" href="#32-其他修复">3.2 其他修复</a>
+</div>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#4-数据规格与审计结论要点">4. 数据规格与审计结论（要点）</a>
+<div class="toc-subs">
+<a class="toc-h3" href="#41-数据P0-06详见[DATA_SPEC.md]DATA_SPEC.md">4.1 数据（P0-06，详见 <a href="DATA_SPEC.md">DATA_SPEC.md</a>）</a>
+<a class="toc-h3" href="#42-规则语义审计P0-04详见reportssprint0P0-04_semantics_audit.md">4.2 规则语义审计（P0-04，详见 <code>reports/sprint0/P0-04_semantics_audit.md</code>）</a>
+</div>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#5-G0尚未关闭的项下一步">5. G0 尚未关闭的项（下一步）</a>
+<div class="toc-subs">
+<a class="toc-h3" href="#51-P0-04a剩余预计34人日；建议下一波">5.1 P0-04a 剩余（预计 3–4 人日；建议下一波）</a>
+<a class="toc-h3" href="#52-P0-04b需你确认建议默认值">5.2 P0-04b 需你确认（建议默认值）</a>
+<a class="toc-h3" href="#53-其它">5.3 其它</a>
+</div>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#6-安全与并行会话说明">6. 安全与并行会话说明</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#7-证据链接">7. 证据链接</a>
+</div>
+</div></nav>
+<blockquote><p><strong>后续进展</strong>：Wave 2 已完成，G0 终审见 <a href="AI_AUTONOMOUS_G0_REPORT.md">AI_AUTONOMOUS_G0_REPORT.md</a> / <a href="AI_AUTONOMOUS_G0_REPORT.html">HTML</a>（2026-12-16 12:45）。本文件保留为第一波（72h 首报）历史记录。</p><p><strong>启动</strong>：2026-12-16 10:44（用户「按默认启动」） <strong>报告时间</strong>：2026-12-16 11:40（北京时间） <strong>范围</strong>：按 <a href="AI_AUTONOMOUS_UPGRADE_PLAN.md">AI_AUTONOMOUS_UPGRADE_PLAN.md</a> 的 P0（W1–W2）启动，先交付原计划 <strong>72 小时首报</strong>：回测时钟/参数覆盖修复、当前基线、LLM 护栏、数据规格、规则语义审计、备份与全量验证。 <strong>状态</strong>：<strong>第一波完成；G0 尚未正式关闭</strong>（剩余 P0-04a 项与 P0-04b 产品决策见 §5）。本波未构建/重启服务、未改 <code>config.json</code> 与生产数据库、未 git commit。</p></blockquote>
+<hr>
+<h2 id="0-一页结论">0. 一页结论</h2>
+<ol>
+<li><strong>回测可信了</strong>：修掉“回测用真实系统时间算持有天数”的坏时钟（旧结果 −17.80% 无效）与“CLI 参数被插件覆盖失效”；当前默认 <code>swing_v1</code> 在唯一 15 只蓝筹/480 日样本上：</li>
+<ul>
+<li><strong>主基线（当前工作区，含 P0-04a 语义修复）</strong>：<strong>+10.30%</strong> vs 等权基准 <strong>+14.52%</strong>（超额 <strong>−4.22pp</strong>），最大回撤 <strong>7.87%</strong>（基准 14.93%），Sharpe <strong>0.55</strong>，522 笔/306 平仓，换手 69.19x，成本粗估 <strong>7.29%</strong>；</li>
+<li><strong>参考锚点（固定 HEAD gate，P0 前）</strong>：+9.72% vs +14.52%（超额 −4.80pp），MDD 8.06%，Sharpe 0.51；</li>
+<li><strong>结论未变</strong>：仍跑输等权基准、无统计意义上的 Alpha；且 <strong>“动能衰竭”退出是新暴露的最大亏损源（58 笔、−164,846 元、胜率 6.9%）</strong>，应作为 P2-02 退出/换手重审的第一对象。</li>
+</ul>
+<li><strong>LLM 矛盾输出已被拦</strong>：现场 <code>ai_traces.id=375</code> 五粮液“<code>action=sell</code>、<code>confidence=0</code>、thesis 写‘暂不提前退出’”样本在回放中 <strong>1/1 被拒</strong>；30 条正常提前退出 <strong>30/30 放行</strong>，58 条 buy、31 条 hold 无误判；阈值 <code>minLLMSellConfidence=0.5</code>（正常 sell 下界 0.56）。16 个新测试 + 120 条现场语料。</li>
+<li><strong>审计与数据规格落地</strong>：114KB 只读审计（配置权威/授权只读/下限豁免/withQuote/退出语义/state/涨跌停/零股等，含 P0-04a/b/c 清单）；74KB <code>DATA_SPEC.md</code> 给出 <strong>3 年全 A 股 raw 日线（搜狐 5.9 年可回补）+ 复权/公司行为/情绪重建 + 前向采集</strong> 的 G1 路径与 8 项默认决策。</li>
+<li><strong>本波额外修复</strong>：<code>afterEquity</code> 用执行前账户、持仓下限误拦“动能衰竭”、HTTP 60s 写超时、预开盘 15→60 分钟、<strong>涨跌停价按板块/ST/可转债归一化（创业板 +12% 可买、−10% 可卖；ST −5% 不可卖）</strong>、<strong>130 股零股可一次清仓</strong>。</li>
+<li><strong>验证</strong>：<code>go build ./...</code> 通过；<code>go test ./... -count=1 -timeout 240s -p 1</code> <strong>35 个包 ok、0 FAIL</strong>（11:35，日志 <code>reports/sprint0/g0_full_test.log</code>）；<code>config.json</code> 哈希未变；<code>docs/V5.1.0_*</code> 未改；备份与回滚点在 <code>reports/sprint0/backup/</code>。</li>
+<li><strong>部署状态（重要）</strong>：Sprint 0 代码只进入<strong>工作区</strong>。当前运行服务由<strong>并行会话</strong>于 11:07:54 重新构建、11:07:55 重启（PID 30852，binary SHA <code>dffd2d…</code>，随后 11:27:50 提交 <code>8f348d7</code> 风险模式）；<strong>不是本波的正式部署</strong>，当前运行二进制是否含全部 P0 修复未逐一验证，切勿当作 G0 上线。</li>
+</ol>
+<hr>
+<h2 id="1-交付物与证据本波">1. 交付物与证据（本波）</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>任务</th>
+<th>交付</th>
+<th>位置 / 验证</th>
+</tr></thead><tbody>
+<tr><td>P0-01/02/03 回测时钟/参数/基线</td><td><code>EffectiveStrategy</code> + <code>AnalyzeAt(..., clock)</code>；<code>StrategyOverrides</code>；<code>cmd/backtest</code> 重写（版本化/防覆盖）；年度/退出归因/成本/时间止损审计；两份基线报告</td><td><a href="backtests/2026-12-16_swing_v1_baseline.md">baseline</a>、<a href="backtests/2026-12-16_swing_v1_gate_head_reference.md">reference</a>、<a href="backtests/README.md">README</a>、<code>reports/sprint0/backtest/SUMMARY.md</code>；测试 <code>pkg/backtest</code> 9 项 + <code>cmd/backtest</code> 8 项全过；回退时钟实测旧逻辑失败（“持有958日”/2 日退出）</td></tr>
+<tr><td>P0-05 LLM 护栏</td><td><code>pkg/loop/review_guard.go</code>（sell 矛盾/低置信拒绝、buy 矛盾转 hold、hold 矛盾仅日志）；接入 <code>mergeStrategyReview</code></td><td><code>reports/sprint0/llm/SUMMARY.md</code>、<code>confidence_stats.txt</code>、<code>recovered_decisions.json</code>；<code>go test ./pkg/loop ./pkg/llmagent</code> 通过；16 新测试 + 120 条语料</td></tr>
+<tr><td>P0-05b 预开盘限频</td><td>非交易时段盘前分析最小间隔 60 分钟（交易时段不变）</td><td><code>cmd/web/v3_handlers.go</code>、<code>cmd/web/preopen_schedule_test.go</code></td></tr>
+<tr><td>P0-04 规则语义审计</td><td>114KB 只读审计 + 探针；配置权威/授权只读/下限/withQuote/退出/state/涨跌停/零股等；P0-04a/b/c 清单</td><td><code>reports/sprint0/P0-04_semantics_audit.md</code>、<code>reports/sprint0/semantics/</code></td></tr>
+<tr><td>P0-04a Lead 修复</td><td>① <code>afterEquity</code> 改用成交后账户 + 核心池/持仓全量行情；② 下限豁免补“动能”；③ <code>WriteTimeout</code> 150s；④ 预开盘 60min</td><td><code>cmd/web/execution.go</code>、<code>cmd/web/v3_handlers.go</code>、<code>cmd/web/main.go</code>、<code>pkg/risk/gate.go</code>；<code>execution_equity_test.go</code>、<code>gate_test.go</code>、<code>preopen_schedule_test.go</code></td></tr>
+<tr><td>P0-04a-2 追加修复</td><td>⑤ 涨跌停价按主板/创业板/科创板/北交所/可转债/ETF/主板 ST 归一化（Gateway 统一层）；⑥ 零股全清不截断、部分卖仍整手、订单校验放行零股一次性清仓</td><td><code>pkg/instrument/rules.go</code>、<code>pkg/gateway/limits.go</code>、<code>pkg/gateway/cache.go</code>、<code>pkg/gateway/policy.go</code>、<code>pkg/loop/loop.go</code>、<code>pkg/order/service.go</code>；<code>reports/sprint0/p0-04a2/SUMMARY.md</code> + 4 个测试文件</td></tr>
+<tr><td>P0-06 数据规格</td><td><code>DATA_SPEC.md</code>：现状/源实测/25 表 DDL/PIT/质量门/回补/采购决策树/默认 D1–D8</td><td><a href="DATA_SPEC.md">DATA_SPEC.md</a>；<code>reports/sprint0/data/</code>（inventory、source_capability、probes、target_schema_draft.sql、db_checks）</td></tr>
+<tr><td>P0-07 备份/验证</td><td>备份 config/DB 快照、manifest、回滚点；全量 build/test；本报告</td><td><code>reports/sprint0/backup/</code>（10:46，config SHA <code>1d074a8c…</code>、DB <code>49583131…</code>、binary <code>0ba2ff1d…</code>）；<code>g0_full_test.log</code></td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="2-基线结果最关键">2. 基线结果（最关键）</h2>
+<p>数据：<code>cache/backtest_dataset.json</code>（SHA-256 <code>6b7888cf…</code>），15 只蓝筹 + <code>sh000300</code>，600 根（2024-06-24..2026-12-10），预热 120，回测 480 日（2024-12-18..2026-12-10）；收盘信号、次日开盘成交；含佣金/印花税/过户费/5bp 滑点/1% 参与率；等权 15 只基准。</p>
+<div class="table-wrap"><table><thead><tr>
+<th>指标</th>
+<th>主基线（P0-04a 后，当前规则）</th>
+<th>参考锚点（P0 前 HEAD gate）</th>
+<th>旧 v5.1（旧参数，文档）</th>
+<th>坏时钟旧代码（无效）</th>
+</tr></thead><tbody>
+<tr><td>区间收益</td><td><strong>+10.30%</strong></td><td>+9.72%</td><td>+15.33%</td><td>−17.80%</td></tr>
+<tr><td>等权基准</td><td>+14.52%</td><td>+14.52%</td><td>+14.52%</td><td>+14.52%</td></tr>
+<tr><td>超额</td><td><strong>−4.22pp</strong></td><td>−4.80pp</td><td>+0.81pp</td><td>−32.32pp</td></tr>
+<tr><td>最大回撤</td><td><strong>7.87%</strong></td><td>8.06%</td><td>11.12%</td><td>20.54%</td></tr>
+<tr><td>Sharpe</td><td><strong>0.55</strong></td><td>0.51</td><td>0.73</td><td>−1.02</td></tr>
+<tr><td>交易/平仓</td><td>522 / 306</td><td>499 / 299</td><td>137 / 73</td><td>1059 / 561</td></tr>
+<tr><td>胜率 / 盈亏比</td><td>55.2% / 1.18</td><td>61.9% / 1.18</td><td>46.6% / 1.33</td><td>50.8% / 0.79</td></tr>
+<tr><td>平均持有</td><td>11.7 日</td><td>12.6 日</td><td>41.6 日</td><td>4.9 日</td></tr>
+<tr><td>换手</td><td>69.19x</td><td>64.43x</td><td>19.44x</td><td>167.1x</td></tr>
+<tr><td>时间止损</td><td>71 笔（10~34 日，0 违规）</td><td>101 笔（10~34 日）</td><td>—</td><td>466 笔（434 笔 &lt;10 日）</td></tr>
+</tbody></table></div>
+<p><strong>主基线 vs 参考锚点差异原因</strong>：P0-04a 修复了“持仓≤下限时动能衰竭整仓退出被误拦”；首处分歧 2024-12-24，之后路径级联（动能衰竭退出 3 笔 → 58 笔）；<strong>不是参数调优，是门禁语义修正</strong>。</p>
+<p><strong>关键观察（直接指向下一阶段）</strong>：</p>
+<ul>
+<li>退出归因（主基线）：分批止盈①+②+③ 合计 <strong>+450,604 元</strong>；<strong>动能衰竭 58 笔、胜率 6.9%、合计 −164,846 元</strong>；策略止损 36 笔 −145,155 元；趋势破位 31 笔 −67,500 元；时间止损 71 笔 +18,013 元。<strong>“动能衰竭”在样本内是明显负贡献，应先做单因素消融/重审，而不是继续加参数。</strong></li>
+<li>成本粗估：约 <strong>72,864 元（初始资金 7.29%）</strong>；加回估算成本后区间收益约 +17.59%，即<strong>成本吃掉了全部超额并转负</strong>；换手 69x 是 P2-02 的首要治理对象。</li>
+<li>年度：2024 尾段 +0.98% vs +0.27%；2025 <strong>+4.48% vs +18.12%</strong>；2026 <strong>+4.55% vs −3.31%</strong>——仍是“低波动、抗跌、牛市跑输”的防御画像，不是全能型优秀操作手。</li>
+<li>参考锚点与评估报告临时副本（<code>reports/rule_evaluation/clockfix</code>）的 RoundTrips 逐笔一致；旧参数无法仅靠 CLI 复现 +15.33%（旧退出引擎不同），已如实写入报告。</li>
+<li>报告已记录：数据/代码快照（22 文件、diff SHA <code>acc07d36…</code>）、生效参数 SHA <code>19c3dd…</code>、逐年/归因/成本/限制；可复现命令；复跑逐位一致（除时间戳/label）。</li>
+</ul>
+<hr>
+<h2 id="3-LLM护栏与新增修复摘要">3. LLM 护栏与新增修复摘要</h2>
+<h3 id="31-LLM复核护栏P0-05">3.1 LLM 复核护栏（P0-05）</h3>
+<ul>
+<li>现场事故：<code>ai_traces.id=375</code>（09:47:38）五粮液 <code>action=sell, confidence=0.0</code>, thesis 写“不列入本轮决策……暂不提前退出”，<code>portfolio_note</code> 又称仅含新泉股份；系统仍成交（<code>decision_logs.id=536</code>、<code>trades.id=42</code>）。</li>
+<li>规则（<code>pkg/loop/review_guard.go</code> + <code>mergeStrategyReview</code>）：</li>
+<ul>
+<li>sell：<code>confidence&lt;=0</code>、<code>&lt;0.5</code>、NaN/Inf → 拒绝；文字含“不提前退出/不列入本轮决策/维持持有/继续持有（且无退出意图）”等 → 拒绝；被拒 sell 不进入输出、不改变量化草案。</li>
+<li>buy：文字明确“不建议买入/否决/回避/放弃（非否定、非‘回避追高’）” → 转 hold 否决买入。</li>
+<li>hold：文字明确“建议卖出/清仓/应退出” → 仅日志告警，保持否决买入、不新增卖出。</li>
+<li>硬止损不可被 hold 否决、策略卖单不可被 LLM 覆盖、LLM 不能卖未持仓/新增买入等既有语义保持不变。</li>
+</ul>
+<li>证据：31 条 sell 中除事故 0.0 外 30 条正常 sell 全部在 0.56–0.78（中位 0.68），阈值 0.5 保留 0.06 余量；离线回放正常 sell 30/30 放行、事故 1/1 拦截；buy 58、hold 31 无误判；195 条 AI 复核日志仅事故 id=536 命中。</li>
+<li>未完成（P0-05b 后续）：<code>portfolio_note</code> 一致性校验、拒绝原因持久化（目前仅日志）、阈值配置化、预开盘“数据/资讯变化触发”与跨重启节流。</li>
+</ul>
+<h3 id="32-其他修复">3.2 其他修复</h3>
+<ul>
+<li><strong>afterEquity</strong>：成交后用 <code>l.AccountCopy()</code> + “核心池 + 全部持仓”行情算 <code>afterEquity</code>，修复 DayPnl/ConsecutiveLosses/冷却失真；<code>quoteUniverse</code> 单测。</li>
+<li><strong>持仓下限</strong>：<code>gate.go</code> 豁免词补“动能”，并补 <code>TestMomentumExhaustionFullExitAllowedBelowMinPositions</code>；<strong>LLM 退出是否一律豁免/单轮降仓上限仍待 P0-04b 决策</strong>（现场 7→2 仍可发生）。</li>
+<li><strong>涨跌停价</strong>：Gateway 统一按品种/板块/ST/CB 首日重算；GEM +12% 可买、−10% 可卖、ST −5% 不可卖；可转债首日脏数据容差适配；新股首日/退市整理/ETF 子类未覆盖（P1）。</li>
+<li><strong>零股清仓</strong>：<code>sellOrderShares</code>：130 全清→130、请求 120→100、买入仍整手；<code>order</code> 仅放行“零股一次性清仓”，非整手部分卖拒绝；真实 SQLite 撮合测试通过。</li>
+<li><strong>预开盘限频</strong>：非交易时段盘前分析最小 60 分钟（原 15min；12-15 生成 88 份计划、12-16 截至 09:23 37 份），交易轮次不变；首轮立即执行；测试通过。后续仍可做“变化触发/去重/持久化节流”。</li>
+</ul>
+<hr>
+<h2 id="4-数据规格与审计结论要点">4. 数据规格与审计结论（要点）</h2>
+<h3 id="41-数据P0-06详见[DATA_SPEC.md]DATA_SPEC.md">4.1 数据（P0-06，详见 <a href="DATA_SPEC.md">DATA_SPEC.md</a>）</h3>
+<ul>
+<li>现状：<code>daily_bars</code> 仅 15 只×260 日（腾讯前复权，amount 全 0、adj 全 1、量=手、含 12-16 盘中 bar）；<code>market_snapshots</code> 仅 5 个 EOD 日（新浪兜底、industry 空）；<code>market_daily_stats</code> 5 行且 12-10/14 为盘中脏值；资金流/概念/龙头仅实时内存；新闻 15 篇；深析仅 5 条。</li>
+<li>源实测：<strong>搜狐 5.9 年 raw 日线可取</strong>（sh600519 1,442 行，2021-01-04..2026-12-15，2.7s/145KB，不复权）；腾讯前复权单次约 641 根（2.6 年）；东财个股资金流 120 日可取；腾讯分钟仅当日、无竞价；东财 kline 本次连接被重置（未验证）。</li>
+<li>G1 推荐路径：<strong>3 年全 A raw 日线（搜狐）+ 公司行为自建复权因子 + 9 条指数 + 重建 EOD 情绪/涨停池</strong>；资金流 120d 可回补；富字段/概念/新闻/公告/分钟/竞价前向采集；独立 <code>data/research.db</code> + 不可变 <code>dataset_snapshot</code>，不写生产库。3 年约 420 万行、1–3 小时回补（规划级）。</li>
+<li>默认决策（D1–D8）：<strong>暂不采购</strong>；G1 用 <strong>3 年</strong>；全 A 含北交所、不含 ETF/LOF/CB；<strong>T0 今天起前向采集</strong>；研究库 <code>data/research.db</code>；历史行业接受“当前分类回溯”并声明；新闻/公告仅前向；退市/ST 缺失时声明幸存者偏差。<strong>如不反对，P1-01 按此启动。</strong></li>
+<li>主要缺口/风险：历史退市/ST、概念历史、分钟/竞价历史、3–5 年资金流/PE-PB、新闻公告历史需采购或仅前向；采购报价待询。</li>
+</ul>
+<h3 id="42-规则语义审计P0-04详见reportssprint0P0-04_semantics_audit.md">4.2 规则语义审计（P0-04，详见 <code>reports/sprint0/P0-04_semantics_audit.md</code>）</h3>
+<ul>
+<li>配置：<code>swing_v1.Apply</code> 覆盖 25 项，9 项 <code>ai.*</code> 对策略无效；<code>risk_per_trade_pct/max_sector_weight/atr_stop_mult</code> 只作用于闸门 → 策略/闸门双口径；风险模式 <code>MinScore/TimeStop</code> 仍被插件覆盖。</li>
+<li>授权 <code>stop_loss_pct/take_profit_pct</code> 仍<strong>完全只读</strong>（风险模式 WIP 将其 cap 5%/15% 且 UI 称“已生效”，实际无消费方）；建议先按 P0-04a 改文案/标只读。</li>
+<li>数据口径：Tencent 主源含当日未完成 bar（旧“窗口错位”在备用源才成立）；入场 <code>withQuote</code>、退出/<code>portfolioHeat</code> 用原始 bars，备源会覆盖昨日 bar；DB 盘中同步已写入 12-16 未完成 bar。</li>
+<li>状态：<code>auto_runs.market_state</code> 从未写入；日志/证据 <code>state</code> 用核心池、策略用 <code>plan.Regime</code>（10:44 实测日志 <code>neutral</code> 而记录 <code>bear</code>）。</li>
+<li>退出/成交：时间止损=自然日；R 随 ATR 漂移；&lt;200 股不分段；<code>take_stage</code> 仅全成推进；市价部分成交余单不续撮（潜在）；零股截断（已修）；涨跌停 ±10%（已修）；T+1 正确（<code>boughtToday</code> 时区待统一）。</li>
+<li>明确误报/修正：主源 <code>withQuote</code> 窗口错位不成立（备源成立）；<code>auto_runs.market_state</code> 是未写入而非写错；afterEquity/60s/动能/预开盘已修；风险档“全无效”部分过时。</li>
+</ul>
+<hr>
+<h2 id="5-G0尚未关闭的项下一步">5. G0 尚未关闭的项（下一步）</h2>
+<h3 id="51-P0-04a剩余预计34人日；建议下一波">5.1 P0-04a 剩余（预计 3–4 人日；建议下一波）</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>项</th>
+<th>内容</th>
+<th>文件</th>
+<th>估</th>
+</tr></thead><tbody>
+<tr><td>A1</td><td><code>state/Regime</code> 统一 + 写 <code>auto_runs.market_state</code>；证据/日志口径一致</td><td><code>loop.go</code>、<code>provider.go</code>、<code>controller.go</code>、<code>store</code>、<code>v3_handlers.go</code></td><td>1</td></tr>
+<tr><td>A3</td><td>部分成交：<code>take_stage</code> 推进、市价余单续撮/撤余量、不超卖</td><td><code>loop.go</code>、<code>order</code>、<code>store</code></td><td>1</td></tr>
+<tr><td>A5</td><td><code>withQuote</code> 日期守卫；入场/退出/portfolioHeat 统一 basis（含备源测试）</td><td><code>strategy.go</code> + 测试</td><td>0.5</td></tr>
+<tr><td>A6</td><td>文案/UI：授权止损止盈标“仅记录”；去掉“止损≤5%已生效”；配置页标“生效值/只读”；下限豁免/40%/自然日/&lt;200 股说明</td><td><code>page_v3.go</code>、<code>mandate.go</code>、<code>admin_page.go</code>、<code>manager.go</code>、<code>strategy.go</code>、<code>gate.go</code></td><td>0.5</td></tr>
+<tr><td>A7</td><td>用户自接 LLM <code>llmCfg</code> 热更新</td><td><code>loop.go</code></td><td>0.25</td></tr>
+<tr><td>A8</td><td>T+1 时区统一 <code>chinaTZ</code></td><td><code>loop.go</code>、<code>gate.go</code>、<code>matching.go</code></td><td>0.25</td></tr>
+<tr><td>A9</td><td>补回归：afterEquity 直测、<code>WriteTimeout</code> 断言、plugin/风险档、授权只读、自然日/R/&lt;200、state 等</td><td>各包 <code>*_test.go</code></td><td>0.5–1</td></tr>
+</tbody></table></div>
+<p>完成后：<strong>冻结代码 → 重跑主/参考基线（确认数值不漂移）→ 全量测试 → 正式 G0 评审</strong>。</p>
+<h3 id="52-P0-04b需你确认建议默认值">5.2 P0-04b 需你确认（建议默认值）</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>决策</th>
+<th>选项</th>
+<th>建议默认</th>
+</tr></thead><tbody>
+<tr><td>配置权威</td><td>A：显式管理员覆盖白名单（会改变当前“改了不生效”的配置行为，需影子/回测） / B：承认插件权威，管理端/文档标只读生效值，闸门与策略同源</td><td><strong>先 B（零行为变化、立即消除误导）；A 作为 P1 目标，影子验证后再切</strong></td></tr>
+<tr><td>授权止损/止盈</td><td>A：标“仅记录、不参与执行” / B：实现为硬兜底（优先级/与 2.8R 冲突需定义）</td><td><strong>A；B 仅在明确需要固定百分比兜底时立项</strong></td></tr>
+<tr><td>时间止损</td><td>自然日 / 交易日；10 自然日≈6–8 交易日；改交易日会降换手、拉长持有</td><td><strong>先保持现状并写清；纳入 P2-02 消融回测后决定</strong></td></tr>
+<tr><td>R 分母</td><td>每轮按最新 ATR 漂移 / 入场风险单位冻结（需持仓字段/迁移）</td><td><strong>P2-02 对照回测后决定</strong></td></tr>
+<tr><td>&lt;200 股</td><td>保持不分段并写清 / 小仓首段全卖 / 最小仓位≥200</td><td><strong>先保持并写清；与 P2-03 仓位管理一起评估</strong></td></tr>
+<tr><td>LLM 与持仓下限</td><td>① LLM 可降仓但单轮最多降 2 只 + 文档标“软目标”；② 严格 5 只地板（7→2 会被拦）；③ 仅授权开关允许降仓</td><td><strong>建议 ①（保留熊市降仓能力，但限制单轮、披露）；需你选</strong></td></tr>
+<tr><td>6R/风险单位</td><td>闸门按用户风险档 vs 固定全局保守值</td><td><strong>P0-04b/P1 统一，先记录口径；不在本波改</strong></td></tr>
+<tr><td>手动执行</td><td>同步 150s / 异步+轮询；<code>run-auto</code> 是否受全局开关约束</td><td><strong>P1 评估异步化；当前 150s 覆盖 90s 预算</strong></td></tr>
+<tr><td>日笔/冷却</td><td><code>DayTrades</code> 决策/成交口径、fast exit 是否计入、<code>DayStartEquity</code> 基准</td><td><strong>P0-04b 统一定义并测试</strong></td></tr>
+<tr><td>数据 D1–D8</td><td>见 §4.1</td><td><strong>按默认启动：不采购、3 年、全 A 含北交所、T0 前向、research.db</strong></td></tr>
+</tbody></table></div>
+<h3 id="53-其它">5.3 其它</h3>
+<ul>
+<li>P0-05b 后续：预开盘“变化触发/计划去重/跨重启节流”；<code>portfolio_note</code> 一致性；拒绝原因落库。</li>
+<li>P1-01 数据管线：按 DATA_SPEC 默认启动（3 年全市场回补 + 公司行为/指数/情绪重建 + T0 前向采集）；需要 0.5–1 个工作日回补与验收。</li>
+<li><strong>部署</strong>：需你批准后在维护窗口执行 <code>go test ./...</code> → 构建 → 备份 → 重启 → 健康/页面/决策冒烟；当前运行二进制为并行会话 11:07 构建，<strong>不是正式 Sprint 0 发布</strong>。</li>
+</ul>
+<hr>
+<h2 id="6-安全与并行会话说明">6. 安全与并行会话说明</h2>
+<ul>
+<li>本波<strong>未修改 <code>config.json</code></strong>（SHA <code>1d074a8c…</code> 与 10:46 备份一致）、未写生产 <code>data/aiguling.db</code>（只读快照）、未重启服务、未 git commit。</li>
+<li><strong>并行会话</strong>：11:07:54 构建新二进制（SHA <code>dffd2d…</code>）、11:07:55 重启（PID 30852）；11:27:50 提交 <code>8f348d7 feat(risk): add risk/balanced/stable decision modes and safeguards</code>（25 文件、+1485/−64）。<code>cmd/web/main.go</code>、<code>v3_handlers.go</code>、<code>loop.go</code>、<code>gateway/*</code> 等共享文件同时含并行改动与本波改动；本报告只对上述本波 hunk 负责。工作区仍有并行未提交改动（<code>docs/RISK_MODES.md</code>、<code>pkg/store/order_store.go</code>、<code>cmd/riskeval/</code> 等）。</li>
+<li>全量测试（11:35，包含并行已提交/当前工作区改动）：<strong>35 ok / 0 FAIL</strong>；<code>go build ./...</code> 通过。</li>
+<li>备份/回滚：<code>reports/sprint0/backup/</code>（config、DB 快照、MANIFEST）；<code>reports/sprint0/backtest/code_snapshot.{json,diff}</code> 记录主基线对应代码；<code>g0_full_test.log</code> 记录全量测试。</li>
+<li><strong>未验证/边界</strong>：仅 15 只蓝筹、日线、次日开盘、不含快速退出/LLM/授权/盘前；A2/A4 为代码+合成/真实撮合测试，非线上长时间观察；LLM 阈值来自有限现场样本；预开盘 60min 尚未观察完整隔夜；数据源探针仅 5 次单标的；新股/退市整理/ETF 子类、部分成交、历史 ST/退市等仍待 P1。</li>
+</ul>
+<hr>
+<h2 id="7-证据链接">7. 证据链接</h2>
+<ul>
+<li>方案 / 评估：<a href="AI_AUTONOMOUS_UPGRADE_PLAN.md">AI_AUTONOMOUS_UPGRADE_PLAN.md</a> · <a href="AI_AUTONOMOUS_RULES_EVALUATION.md">AI_AUTONOMOUS_RULES_EVALUATION.md</a></li>
+<li>基线：<a href="backtests/2026-12-16_swing_v1_baseline.md">主基线</a> · <a href="backtests/2026-12-16_swing_v1_gate_head_reference.md">参考锚点</a> · <a href="backtests/README.md">README</a></li>
+<li>数据：<a href="DATA_SPEC.md">DATA_SPEC.md</a></li>
+<li>审计与内部证据：<code>reports/sprint0/P0-04_semantics_audit.md</code>、<code>reports/sprint0/backtest/SUMMARY.md</code>、<code>reports/sprint0/llm/SUMMARY.md</code>、<code>reports/sprint0/p0-04a2/SUMMARY.md</code>、<code>reports/sprint0/data/</code>、<code>reports/sprint0/semantics/</code>、<code>reports/sprint0/g0_full_test.log</code>、<code>reports/sprint0/backup/</code></li>
+</ul>
+<p><em>Sprint 0 第一波报告 · 2026-12-16 11:40 · Lead</em></p>
+<div class="foot"><span>Sprint 0 第一波 · 2026-12-16 · 证据/备份/脚本见 reports/sprint0/；代码未提交、未部署。</span><span><a href="#top">返回顶部 ↑</a></span></div>
+</div></div>
+<script>document.documentElement.id='top';</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="1090" viewBox="0 0 1340 1090" font-family="Microsoft YaHei, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif"><defs><filter id='soft' x='-10%' y='-10%' width='120%' height='130%'><feDropShadow dx='0' dy='2' stdDeviation='2.2' flood-color='#0F172A' flood-opacity='0.10'/></filter><marker id="ah-64748B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker><marker id="ah-2563EB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2563EB"/></marker><marker id="ah-0F766E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0F766E"/></marker><marker id="ah-B45309" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B45309"/></marker><marker id="ah-B91C1C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B91C1C"/></marker><marker id="ah-6D28D9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6D28D9"/></marker><marker id="ah-334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker></defs><rect x="0" y="0" width="1340" height="1090" fill="#FFFFFF"/>
+<rect x="0" y="0" width="1340" height="6" fill="#14283C"/>
+<text x="40" y="50" font-size="27" font-weight="700" fill="#14283C">图 2 · 开仓 / 买入规则：选股漏斗、评分与仓位</text>
+<text x="40" y="79" font-size="15" fill="#33475B">swing_v1 当前生效值 · 先卖后买 · 空头暂停新开仓 · 无加仓规则</text>
+<text x="1300" y="50" font-size="14.5" text-anchor="end" fill="#2563EB" font-weight="600">玩家端 :8800 · AI 自主 / AI 建议共用内核</text>
+<text x="1300" y="75" font-size="13" text-anchor="end" fill="#64748B">分析：2026-12-15 · 现场 uid=9（auto+armed）</text>
+<line x1="40" y1="95" x2="1300" y2="95" stroke="#E2E8F0" stroke-width="1.5"/>
+<rect x="36" y="108" width="712" height="922" rx="16" fill="#FCFDFF" stroke="#E4EBF5" stroke-width="1.5"/>
+<text x="54" y="135" font-size="14.5" font-weight="700" fill="#475569" letter-spacing="0.5">候选漏斗（自上而下；任一硬条件不满足即被筛掉）</text>
+<rect x="764" y="108" width="546" height="922" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="782" y="135" font-size="14.5" font-weight="700" fill="#475569" letter-spacing="0.5">关键公式、算例与边界</text>
+<rect x="56" y="148" width="668" height="132" rx="12" fill="#FFFFFF" stroke="#BFD5F6" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="56" y="148" width="5" height="132" rx="2.5" fill="#2563EB"/>
+<text x="68" y="176.72" font-size="16.0" font-weight="700" fill="#14283C">① 全市场快照 → 量化硬过滤 → 前 160 候选</text>
+<text x="68" y="198.448" font-size="13.4" font-weight="400" fill="#33475B">全市场快照（现场机会扫描约 3,600–5,600 只）→ 量化硬过滤：ST、新股、停牌、涨停、跌停；成交额 &lt;5,</text>
+<text x="68" y="218.816" font-size="13.4" font-weight="400" fill="#33475B">000 万；流通市值 &lt;5 亿</text>
+<text x="68" y="239.184" font-size="13.4" font-weight="400" fill="#33475B">按综合分排序并分池：核心 40% / 成长 33% / 观察其余 → 候选取前 160（全局缓存 60 秒；失败回退管理员</text>
+<text x="68" y="259.55199999999996" font-size="13.4" font-weight="400" fill="#33475B">核心池 15 只）</text>
+<polyline points="390.0,282 390.0,292" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-64748B)"/>
+<rect x="56" y="294" width="668" height="112" rx="12" fill="#FFFFFF" stroke="#B6E3DA" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="56" y="294" width="5" height="112" rx="2.5" fill="#0F766E"/>
+<text x="68" y="322.72" font-size="16.0" font-weight="700" fill="#14283C">② 用户候选池（资格 ∩ 非持仓）</text>
+<text x="68" y="344.448" font-size="13.4" font-weight="400" fill="#33475B">前 160 ∩ 当前账号交易资格（板块 / ST）→ 现场 uid=9 日志「池=119」；持仓直接排除：已持仓（含本轮将</text>
+<text x="68" y="364.816" font-size="13.4" font-weight="400" fill="#33475B">卖出者）不进入候选，不补仓</text>
+<text x="68" y="385.18399999999997" font-size="13.4" font-weight="400" fill="#33475B">资格失效的已持仓标的保留「仅可卖出」；解析失败 fail-closed（禁买、持仓仅可卖）</text>
+<polyline points="390.0,408 390.0,418" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-64748B)"/>
+<rect x="56" y="420" width="668" height="173" rx="12" fill="#FFFFFF" stroke="#B6E3DA" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="56" y="420" width="5" height="173" rx="2.5" fill="#0F766E"/>
+<text x="68" y="448.72" font-size="16.0" font-weight="700" fill="#14283C">③ 策略硬过滤（swing_v1）</text>
+<text x="68" y="470.448" font-size="13.4" font-weight="400" fill="#33475B">基础：K 线 ≥60 根（MA20/MA60 有效）；价格 ≥2 元；ATR% ∈ [0.8%, 13.2%]；成交额 ≥8,000 万；非涨</text>
+<text x="68" y="490.816" font-size="13.4" font-weight="400" fill="#33475B">停；RSI ≤84；20 日涨幅 ≤55%；现价 ≤ MA10+2.2×ATR</text>
+<text x="68" y="511.18399999999997" font-size="13.4" font-weight="400" fill="#33475B">趋势前提：MA20 &gt; MA60×0.95 且 Slope20 &gt; −1%（20 日均线 5 日斜率）</text>
+<text x="68" y="531.552" font-size="13.4" font-weight="400" fill="#33475B">四选一（满足其一）：动量（量比≥0.9、5日&gt;-4%、价&gt;MA20×0.95）/ 回踩（价≥MA20×0.95、价≤</text>
+<text x="68" y="551.9200000000001" font-size="13.4" font-weight="400" fill="#33475B">MA10+1.5ATR、RSI 28–72）/ 平台（价≥High20×0.98、量比≥0.9）/ 超跌（RSI≤36、价≥MA60×0.97、5日</text>
+<text x="68" y="572.2880000000001" font-size="13.4" font-weight="400" fill="#33475B">&lt;1%）</text>
+<polyline points="390.0,595 390.0,605" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-64748B)"/>
+<rect x="56" y="607" width="668" height="193" rx="12" fill="#FFFFFF" stroke="#D9C9F5" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="56" y="607" width="5" height="193" rx="2.5" fill="#6D28D9"/>
+<text x="68" y="635.72" font-size="16.0" font-weight="700" fill="#14283C">④ 评分与排序（形态标签只决定 17% 的分数）</text>
+<text x="68" y="657.448" font-size="13.4" font-weight="400" fill="#33475B">score = 趋势×0.18 + 5日动量×0.25 + 相对强弱×0.15 + 量能×0.17 + 流动性×0.08 + 形态分×0.17 − 扣分</text>
+<text x="68" y="677.816" font-size="13.4" font-weight="400" fill="#33475B">形态分（按命中优先级取第一个）：放量突破 95（价≥High20×0.99 且量比≥1.2）/ 超跌反弹 92（RSI≤36）/</text>
+<text x="68" y="698.1840000000001" font-size="13.4" font-weight="400" fill="#33475B">量价脉冲 90（量比≥1.5 且 5日≥2%）/ 强势回踩 86（|价−MA10|≤0.8ATR 且 RSI 38–68）/ 平台突破 82（价</text>
+<text x="68" y="718.5520000000001" font-size="13.4" font-weight="400" fill="#33475B">≥High20×0.98）/ 趋势启动 68（默认）</text>
+<text x="68" y="738.9200000000002" font-size="13.4" font-weight="400" fill="#33475B">扣分：RSI&gt;78 +6；20日&gt;35% +(Ret20−0.35)×100；5日&gt;12% +8；ATR%&gt;7% +(ATR%−7%)×300；最终</text>
+<text x="68" y="759.2880000000002" font-size="13.4" font-weight="400" fill="#33475B">clamp 0–100</text>
+<text x="68" y="779.6560000000003" font-size="13.4" font-weight="400" fill="#33475B">按 score 降序、同分按成交额降序；唯一入选门槛：score ≥ 54</text>
+<polyline points="390.0,802 390.0,812" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-64748B)"/>
+<rect x="56" y="814" width="668" height="193" rx="12" fill="#FFFFFF" stroke="#F1D6A8" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="56" y="814" width="5" height="193" rx="2.5" fill="#B45309"/>
+<text x="68" y="842.72" font-size="16.0" font-weight="700" fill="#14283C">⑤ 逐只买入循环（先模拟卖出，再按排名占用名额/现金/额度）</text>
+<text x="68" y="864.448" font-size="13.4" font-weight="400" fill="#33475B">slots = 10 − 模拟退出后剩余持仓数；空头 bear 直接停止买入；score&lt;54 跳过；该行业已有 ≥3 只跳过</text>
+<text x="68" y="884.816" font-size="13.4" font-weight="400" fill="#33475B">行业剩余额度 room = min(权益×18%, 权益×34% − 该行业已占)；≤0 跳过；波动缩放</text>
+<text x="68" y="905.1840000000001" font-size="13.4" font-weight="400" fill="#33475B">volScale=clamp(3.5%/ATR%, 0.65, 1.35)</text>
+<text x="68" y="925.5520000000001" font-size="13.4" font-weight="400" fill="#33475B">股数初算 = floor(min(风险预算, 单票 18%, 可用现金, 成交额 1%) / 100)×100；若超组合在险 8% 则缩量</text>
+<text x="68" y="945.9200000000002" font-size="13.4" font-weight="400" fill="#33475B">；若超 room 再缩量</text>
+<text x="68" y="966.2880000000002" font-size="13.4" font-weight="400" fill="#33475B">现金 &lt; 权益×3% → 跳过；总仓位 &gt; regime 上限（85%/65%）→ 跳过（不缩量）；通过 → 生成 buy：市价、</text>
+<text x="68" y="986.6560000000003" font-size="13.4" font-weight="400" fill="#33475B">止损=现价−1.6×ATR、目标=现价+2.8×R</text>
+<rect x="784" y="148" width="506" height="226" rx="12" fill="#F2F7FF" stroke="#BFD5F6" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="784" y="148" width="5" height="226" rx="2.5" fill="#2563EB"/>
+<text x="795" y="175.536" font-size="15.8" font-weight="700" fill="#14283C">仓位公式（当前 balanced + swing_v1）</text>
+<text x="795" y="196.816" font-size="13.0" font-weight="400" fill="#33475B">cRiskPct = 1.2% × regime 因子(1.2 / 1.0 / 0.5) × clamp(3.5% / ATR%, 0.65,</text>
+<text x="795" y="216.576" font-size="13.0" font-weight="400" fill="#33475B">1.35)</text>
+<text x="795" y="236.33599999999998" font-size="13.0" font-weight="400" fill="#33475B">stopDist = max(1.6×ATR, 2.5%×现价)</text>
+<text x="795" y="256.09599999999995" font-size="13.0" font-weight="400" fill="#33475B">byRisk = 权益 × cRiskPct / stopDist；byWeight = 权益 × 18% / 现价</text>
+<text x="795" y="275.85599999999994" font-size="13.0" font-weight="400" fill="#33475B">byCash = (可用现金 − 权益×3%) / 现价；byLiq = 当日成交额 × 1% / 现价</text>
+<text x="795" y="295.61599999999993" font-size="13.0" font-weight="400" fill="#33475B">shares = floor(min(byRisk, byWeight, byCash, byLiq) / 100) × 100；再经在险</text>
+<text x="795" y="315.3759999999999" font-size="13.0" font-weight="400" fill="#33475B">8%、行业 room 缩量</text>
+<text x="795" y="335.1359999999999" font-size="13.0" font-weight="400" fill="#33475B">追加硬闸：授权（uid=9 单票 10%、总仓 80%、持仓 10、日笔 20、日亏 5%）；闸</text>
+<text x="795" y="354.8959999999999" font-size="13.0" font-weight="400" fill="#33475B">门（单票 25%、涨停拒买、6R、回撤、行业 34%、流动性 1%）</text>
+<rect x="784" y="387" width="506" height="185" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.35" filter="url(#soft)"/>
+<text x="795" y="414.168" font-size="15.4" font-weight="700" fill="#14283C">算例：权益 10 万 · 震荡市 · 现价 20 元 · ATR=0.60（3%）· 成交额</text>
+<text x="795" y="434.496" font-size="15.4" font-weight="700" fill="#14283C">5 亿</text>
+<text x="795" y="455.432" font-size="12.8" font-weight="400" fill="#33475B">cRiskPct=1.40%、stopDist=0.96（4.8%）；byRisk=1,458 股；byWeight=900 股</text>
+<text x="795" y="474.88800000000003" font-size="12.8" font-weight="400" fill="#33475B">；byCash=4,850 股；byLiq=250,000 股 → 900 股 / 1.8 万元（18%）</text>
+<text x="795" y="494.34400000000005" font-size="12.8" font-weight="400" fill="#33475B">若 ATR=1.60（8%）：volScale=0.65、cRiskPct=0.78%、stopDist=2.56、</text>
+<text x="795" y="513.8000000000001" font-size="12.8" font-weight="400" fill="#33475B">byRisk=304 → 300 股 / 6,000 元（风险预算主导）</text>
+<text x="795" y="533.256" font-size="12.8" font-weight="400" fill="#33475B">当前 uid=9 单票授权 10%：18% 的买单会被授权层直接拒绝（不缩量）；现场</text>
+<text x="795" y="552.712" font-size="12.8" font-weight="400" fill="#33475B">10:00/10:16 轮共 3 笔买单因此被拒</text>
+<rect x="784" y="585" width="506" height="107" rx="12" fill="#FFF9EE" stroke="#F1D6A8" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="784" y="585" width="5" height="107" rx="2.5" fill="#B45309"/>
+<text x="795" y="612.352" font-size="15.6" font-weight="700" fill="#14283C">Regime → 能不能买</text>
+<text x="795" y="633.552" font-size="13.0" font-weight="400" fill="#33475B">bull（score ≥ +35）：可买；总仓位上限 85%；风险因子 1.2</text>
+<text x="795" y="653.312" font-size="13.0" font-weight="400" fill="#33475B">neutral（−35 &lt; score &lt; +35）：可买；总仓位上限 65%；风险因子 1.0</text>
+<text x="795" y="673.072" font-size="13.0" font-weight="400" fill="#33475B">bear（score ≤ −35）：跳过全部买入，只执行退出；35% 上限不强制减仓</text>
+<rect x="784" y="705" width="506" height="127" rx="12" fill="#FEF4F4" stroke="#F3C4C4" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="784" y="705" width="5" height="127" rx="2.5" fill="#B91C1C"/>
+<text x="795" y="732.352" font-size="15.6" font-weight="700" fill="#14283C">加仓？——当前没有</text>
+<text x="795" y="753.552" font-size="13.0" font-weight="400" fill="#33475B">已持仓代码在候选阶段即被排除（含本轮将卖出者）；LLM 不能新增买入、不能改</text>
+<text x="795" y="773.312" font-size="13.0" font-weight="400" fill="#33475B">股数；手工交易已下线</text>
+<text x="795" y="793.072" font-size="13.0" font-weight="400" fill="#33475B">底层 order/matching 的 add 归一化只对人工/上游已持仓买单生效；当前用户端</text>
+<text x="795" y="812.832" font-size="13.0" font-weight="400" fill="#33475B">AI 自主没有 add 决策源</text>
+<rect x="784" y="845" width="506" height="165" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.35" filter="url(#soft)"/>
+<text x="795" y="872.352" font-size="15.6" font-weight="700" fill="#14283C">LLM 复核与授权的分工（买入侧）</text>
+<text x="795" y="893.3679999999999" font-size="12.8" font-weight="400" fill="#33475B">LLM：hold 可否决草案买入；buy 批准但不改股数；不能新增草案外买入；超时/失败</text>
+<text x="795" y="912.824" font-size="12.8" font-weight="400" fill="#33475B">保留纯策略</text>
+<text x="795" y="932.28" font-size="12.8" font-weight="400" fill="#33475B">授权：股票池 / ST / 单笔 / 日额 / 日笔 / 持仓数 / 单票 / 总仓 / 最低现金；超限直</text>
+<text x="795" y="951.736" font-size="12.8" font-weight="400" fill="#33475B">接拒绝、不缩量；卖出放行</text>
+<text x="795" y="971.192" font-size="12.8" font-weight="400" fill="#33475B">注意：授权模拟不扣减同轮卖出的持仓/现金 → 满仓换股依赖同轮卖出的买单可能被授</text>
+<text x="795" y="990.648" font-size="12.8" font-weight="400" fill="#33475B">权拒绝</text>
+<line x1="40" y1="1062" x2="1300" y2="1062" stroke="#E2E8F0" stroke-width="1.2"/>
+<text x="40" y="1082" font-size="12.5" fill="#64748B">依据：pkg/strategy/strategy.go · pkg/opportunity/scanner.go · pkg/loop/loop.go · pkg/config/config.go；现场 config.json / 日志</text>
+<text x="1300" y="1082" font-size="12.5" text-anchor="end" fill="#64748B">图 2 / 4</text>
+</svg>

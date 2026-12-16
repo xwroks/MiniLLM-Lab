@@ -1,8 +1,8 @@
 # AI股灵 v7.14.0 用户端「AI 自主」决策规则与流程图
 
 > **分析对象**：当前运行中的 AI股灵 v7.14.0 用户端（玩家端 `http://127.0.0.1:8800`）「AI 自主」模式。
-> **运行实例**：进程 PID 34032，2026-12-15 21:25:50 启动；二进制 `bin/web2_v7.14.0.exe` 构建于 2026-12-15 21:25:49，SHA-256 `E8CD95CA2A50A9308AE87487A5D31E650C8E69C266310928A4FC9FA2F0169475`。
-> **分析时间**：2026-12-15 21:25–22:00（北京时间）。**证据**：工作区源码、`config.json`、21:30 的 `data/aiguling.db` 只读快照、`logs/web_7.14.0.err.log`；文档仅作对照。
+> **运行实例（截至 2026-12-15 22:32 核验）**：进程 PID 16224，2026-12-15 22:05:56 启动；二进制 `bin/web2_v7.14.0.exe` 构建于 22:05:55，SHA-256 `0BA2FF1DB21691976111C7B094D57ABB68D6DD3562EFC959837257DFEA352C9A`。分析期间外部守护因并行优化两次重建重启（21:25:49 构建 `E8CD95CA…`、PID 34032 → 22:02:42 → 22:05:55 构建），**决定买卖/退出的策略核心文件未变**；22:05 新实例已复核启动恢复与 uid=9 盘前调度（22:11:04、22:27:26 两轮各生成 3 条盘前计划）。
+> **分析时间**：2026-12-15 21:25–22:34（北京时间）。**证据**：工作区源码、`config.json`、`data/aiguling.db` 只读快照（21:30 与 21:50 两轮）、`logs/web_7.14.0.err.log`（各进程窗口）、进程与 HTTP 探测；文档仅作对照。
 > **一句话**：当前用户端 AI 自主 = **确定性短线策略 `swing_v1` 生成买卖草案** → **LLM（若可用）只做复核：可否决买入、可建议提前整仓退出，不能新增买入或改股数** → **用户授权硬边界** → **统一风控闸门** → **统一订单网关市价成交**；另有一条不经过 LLM、每 20 秒运行的快速退出线程，独立执行止损/止盈/时间止损/趋势/动能退出。
 
 配套文件：
@@ -40,15 +40,15 @@
 | LLM 可以**否决卖出**吗？ | **不能**。草案卖出是硬约束；LLM 的 `hold` 只否决草案买入，`sell` 只会追加整仓提前退出。 | `pkg/loop/loop.go:690-745`、`pkg/llmagent/agent.go:178-180` |
 | **暂停/停止/接管**后还会自动止损吗？ | **不会**。定时决策与 20 秒快速退出都要求运行状态为 `armed`；暂停、停止、人工接管后不再自动下单，已有持仓保留、不自动清仓。人工接管会切回「AI 建议」模式。 | `cmd/web/v3_handlers.go:997-1010`、`cmd/web/v3_handlers.go:1059-1102`、`pkg/autopilot/controller.go:193-195`、`cmd/web/autopilot_handlers.go:79-86` |
 | **T+1** 怎么处理？ | 当日买入股数锁定不可卖；卖出数量自动截断为可卖股数，若为 0 则拒单“T+1限制：当日买入不可卖出”。可转债等 T+0 品种除外。 | `pkg/risk/gate.go:182-199`、`pkg/matching/matching.go:254-274` |
-| **跌停 / 停牌 / 无行情**？ | 跌停拒卖（闸门与撮合双重校验）、涨停拒买；无有效行情/停牌无报价时拒单或跳过；全源失败仅有历史快照时拒单。 | `pkg/risk/gate.go:140-142,203-205`、`pkg/matching/matching.go:138-144,230-236`、`pkg/order/service.go:814-821` |
+| **跌停 / 停牌 / 无行情**？ | 跌停拒卖（闸门与撮合双重校验）、涨停拒买；无有效行情/停牌无报价时拒单或跳过；全源失败仅有历史快照时拒单。 | `pkg/risk/gate.go:140-142,203-205`、`pkg/matching/matching.go:138-144,230-236`、`pkg/order/service.go:867-870` |
 | 授权里的**止损% / 止盈%**有用吗？ | **当前不参与任何计算**。它们只被保存、展示在授权弹窗；实际止损止盈由策略 ATR/R 规则决定。 | `pkg/model/autopilot.go:16-17`、`pkg/autopilot/mandate.go:25-26,59-64,119-120`、`cmd/web/page_v3.go:6053-6054` |
 | 用户**能否手工买卖**？ | 不能。系统只保留「AI 建议」（逐条预览确认后执行）与「AI 自主」（自动执行）两种模式；手工交易与 `/api/execute` 已下线。 | `pkg/mode/mode.go:1-19` |
 
-### 0.3 当前现场快照（2026-12-15 21:25–21:50）
+### 0.3 当前现场快照（2026-12-15 21:25–22:32）
 
 | 项目 | 现场值 |
 |---|---|
-| 服务 | v7.14.0；PID 34032；玩家 `:8800` / 管理 `:8900`；21:25:50 启动；日志 `logs/web_7.14.0.err.log` |
+| 服务 | v7.14.0；**当前 PID 16224**（22:05:56 启动，二进制 22:05:55 构建，SHA-256 `0BA2FF1D…`，22:32 复核未变）；玩家 `:8800` / 管理 `:8900` 正常；日志 `logs/web_7.14.0.err.log`（22:05:56 起）。此前 21:25:50–22:01 为 21:25:49 构建的 PID 34032；外部守护于 22:02:43、22:05:56 两次重建重启 |
 | 市场状态 | **bear**（日志 21:26/21:40 `行情=bear`；策略动作 0；候选建议股数 0）→ 当前**暂停新开仓** |
 | AI 自主用户 | 仅 **uid=9（pengtao）**：`mode=auto`，`auto_runtime.status=armed`，`next_run_at=2026-12-15 14:55:33`（收盘后不再交易，改为盘前分析） |
 | 其余会员 | 12 名 `advise`（AI 建议）；全部 13 名会员 `risk_level=balanced` |
@@ -59,11 +59,11 @@
 | uid=9 当日 | 10:01 买 `sh603051` 200@28.50；10:17 买 `sh603179` 100@48.50、`sh603662` 100@61.72、`sh603667` 100@62.29；10:17:16 **快速退出**卖 `sh601318` 100@54.24（动能衰竭，审计“AI快速退出 成交=1”）；`day_trades=4`、`day_amount=22,951`、`day_pnl≈−283`、`consecutive_losses=0` |
 | uid=9 授权拒绝样本 | 10:00 轮策略买入 `sz002570`、`sh603883`，10:16 轮 `sz002570` 被授权层以“买入后单票权重将超过授权上限 10%”**直接拒绝（不缩量）**；这些记录出现在 `auto_runs.rejects_json`，而通过授权的成交仍按小仓位执行（`auto_runs.id=16,17`） |
 | 调度节奏 | 全局 `auto_execute.interval_minutes=15` 覆盖了用户授权 `interval_minutes=5` → 实际约 **15–16 分钟/轮**（10:00:16→10:16:16→10:32:16…；盘前也按 15 分钟）。快速退出线程每 **20 秒** |
-| 盘前计划 | 非交易时段每 ~15 分钟生成一次并落库（`preopen_plans`），**不成交**；最新 21:27 计划在 bear 下由 LLM 提出提前退出 3 只（`sh603667`/`sh603051`/`sh603662`），`executed=0`，等待下一交易日重新决策 |
-| 现场异常/降级 | 21:40:55 一轮 LLM 复核调用在 21:42:25 超时（`context deadline exceeded`，约 90 秒预算）→ 自动降级为纯量化草案；bear 下无退出信号 → 21:42 盘前计划 0 条 |
+| 盘前计划 | 非交易时段每 ~15 分钟生成一次并落库（`preopen_plans`），**不成交**；21:27 计划在 bear 下由 LLM 提出提前退出 3 只（`sh603667`/`sh603051`/`sh603662`），`executed=0`；当前实例 22:11:04、22:27:26 两轮盘前分析各生成 3 条（等待下一交易日重新决策） |
+| 现场异常/降级 | 21:40:55 一轮 LLM 复核调用在 21:42:25 超时（`context deadline exceeded`，约 90 秒预算）→ 自动降级为纯量化草案；bear 下无退出信号 → 21:42 盘前计划 0 条。12-15 全天 `ai_traces` 共 96 次 LLM 调用，18 次降级（18.8%），平均延迟 65.5s，错误含 403/429/JSON 解析失败/90s 超时 |
 | 历史运行统计 | `auto_runs` 29 条：24 skipped / 5 success；最近多轮 skipped 的直接原因是 bear 下策略无买卖决策（`decisions_json=null`、`rejects=[]`），**不是**授权拒绝，摘要“无通过授权的决策”是代码统一文案 |
 
-> 说明：10:00–14:50 的成交与 `auto_runs` 由当日更早启动的进程产生；21:25:50 起的新进程当前只观察到盘前分析与 LLM 超时降级（非交易时段不会成交）。详见 [§8](#8-当前运行现场核实)。
+> 说明：10:00–14:50 的成交与 `auto_runs` 由当日更早的进程/构建产生，仅作历史运行样例；21:25:50 起的 PID 34032 与 22:05:56 起的当前 PID 16224 均处于非交易时段，只做盘前分析（不产生新成交）；当前实例已复核启动恢复与 22:11:04、22:27:26 两轮盘前计划生成。详见 [§8](#8-当前运行现场核实)。
 
 ---
 
@@ -75,12 +75,13 @@
 - **AI 自主（auto）**：同一套策略内核 + LLM 复核，但决策不进入建议队列，而是在授权与风控通过后**自动执行**；另有盘中 20 秒快速退出、盘前计划、授权状态机、运行锁与冷却（`cmd/web/v3_handlers.go:811-1598`、`pkg/autopilot/*`）。
 - 用户端入口：玩家端「AI 决策」→「AI 自主」页签；`/api/me/mode` 切模式（切入自主需二次确认且已保存授权）、`/api/me/mandate` 读写授权、`/api/me/autopilot` 状态/启停、`/api/me/run-auto` 手动立即执行、`/api/preview` 重新生成（`cmd/web/v3_handlers.go:368-409`、`cmd/web/autopilot_handlers.go:16-113`、`cmd/web/v3_handlers.go:1632-1658`、`cmd/web/main.go:1390-1472`）。
 
-### 1.2 本报告以“运行中构建”为准
+### 1.2 本报告以“运行中版本/源码快照”为准
 
-分析期间工作区源码被另一条并行优化任务持续改写（21:41 之后改动 `cmd/web/v3_handlers.go`、`pkg/engine/manager.go`、`pkg/order/service.go`、`pkg/llm/budget.go`、`pkg/store/*` 等：按需取引擎、`Pin/Unpin/EvictIdle`、共享 LLM 预留账本、订单锁重构、慢查询观测、`activeScheduleTargets`）。这些改动**尚未重新编译，不在当前运行进程中**，也不改变本报告的买卖/退出规则语义。
+分析期间工作区源码被另一条并行优化任务持续改写（21:41 之后改动 `cmd/web/v3_handlers.go`、`pkg/engine/manager.go`、`pkg/order/service.go`、`pkg/llm/budget.go`、`pkg/store/*`、`cmd/web/main.go` 等：按需取引擎、`Pin/Unpin/EvictIdle`、共享 LLM 预留账本、订单锁重构、慢查询/观测、`activeScheduleTargets` 等）。外部守护在 22:02:43 与 22:05:56 两次把并行改动编入新二进制并重启进程（当前 PID 16224，22:05:55 构建）。
 
-- **策略内核、退出、授权、风控、LLM 复核、撮合**等决定规则的文件今日构建前已经稳定：`pkg/strategy/strategy.go`（12-14）、`pkg/loop/loop.go`（12-15 11:03）、`pkg/autopilot/*`（12-15 10:36）、`pkg/risk/*`（12-15 10:37）、`pkg/llmagent/agent.go`（12-14）、`pkg/matching/matching.go`（12-14）。
-- 对构建后被并行改写的 3 个文件（`cmd/web/v3_handlers.go`、`pkg/engine/manager.go`、`pkg/order/service.go`），本报告引用**当前工作区行号并附函数名**；其规则语义与运行构建一致（仅调度取数方式、锁粒度、引擎缓存与观测变化）。后续若重新编译上线，应以新版本复核本报告。
+- **策略内核、退出、授权、风控、LLM 复核、撮合**等决定规则的文件在今日首次构建前已经稳定、此后未再改动：`pkg/strategy/strategy.go`（12-14）、`pkg/loop/loop.go`（12-15 11:03）、`pkg/autopilot/*`（12-15 10:36）、`pkg/risk/*`（12-15 10:37）、`pkg/llmagent/agent.go`（12-14）、`pkg/matching/matching.go`（12-14）。因此本报告的买卖/退出规则对 21:25 与 22:05 两个构建一致。
+- 并行优化改动（调度取数、引擎回收、LLM 预算预留、按用户订单锁、慢查询/观测等）未改变本报告所述决策规则语义；当前实例（22:05:55 构建）已复核启动恢复、uid=9 盘前分析（bear 动作 0）与 LLM 复核产出 3 条盘前计划。
+- 本报告对 `cmd/web/v3_handlers.go`、`pkg/engine/manager.go`、`pkg/order/service.go`、`cmd/web/main.go` 等被并行改写的文件，引用**当前工作区行号并附函数名**；其余核心规则文件行号与运行构建一致。**若在交付后再次重新编译/重启，调度/预算/观测细节可能再变化，但策略规则仍以本报告 §4–§7 为准；建议复核时核对二进制 SHA-256 与关键规则文件 mtime/内容。**
 
 ### 1.3 本报告覆盖与未覆盖
 
@@ -104,8 +105,8 @@
 4. **策略内核再算买入**：按 `swing_v1` 硬过滤与评分排序候选；结合剩余名额、行业额度、组合在险、单票/仓位/现金上限逐只算股数，生成买入草案；**空头直接跳过买入**（`pkg/strategy/strategy.go:491-635`）。
 5. **LLM 复核（可选）**：若平台 LLM 启用或用户自接模型生效，模型拿到量化草案、市场、持仓、候选池、资讯、最近决策与上一版盘前计划，可用 7 个工具核查新闻/K 线/指标/组合/板块/联网检索；输出 `buy` 批准、`hold` 否决草案买入、`sell` 建议提前整仓退出。模型不能改股数/止损/目标价、不能新增草案外买入；失败时保留策略草案并记录降级（`pkg/loop/loop.go:472-474,749-840`、`pkg/llmagent/agent.go:75-97,168-228,280-339`）。
 6. **授权过滤**：`autopilot.FilterDecisions` 在硬风控前按用户授权收紧**买入**（股票池、排除 ST、单笔/日额/日笔、最大持仓、单票/总仓位、最低现金）；卖出默认放行（`pkg/autopilot/guard.go:44-162`）。
-7. **统一风控闸门**：`Preview` 内先过一遍 `Gate.Filter`（先卖后买、模拟资金/持仓）；成交前 `Loop.Execute` 再取最新行情过一遍闸门；下单时订单网关内部再做 `validate` + `gate.Check`。任何一层拒绝都记入拒绝列表/日志（`pkg/loop/loop.go:482-496,952-965`、`pkg/risk/gate.go:112-306`、`pkg/order/service.go:361-388`）。
-8. **成交与留痕**：统一订单网关 `order.Service.Place` 创建订单，市价单立即按滑点与参与率撮合；部分/未成交余单进委托簿。成交写入账户/持仓/成本批次/成交流水，`executeViaOrders` 记录 `positions.take_stage` 等状态；`executeDecisions` 回写决策流水（executed/blocked）、关联订单与成交、审计；`autoExecuteUserWithSlot` 结束 `auto_runs`、更新运行态与当日统计；证据链（`decision_records`）、影子组合、交易日志分别记录（`pkg/order/service.go:354-450,677-756`、`pkg/loop/loop.go:968-1130`、`cmd/web/execution.go:33-90`、`cmd/web/v3_handlers.go:1278-1454`）。
+7. **统一风控闸门**：`Preview` 内先过一遍 `Gate.Filter`（先卖后买、模拟资金/持仓）；成交前 `Loop.Execute` 再取最新行情过一遍闸门；下单时订单网关内部再做 `validate` + `gate.Check`。任何一层拒绝都记入拒绝列表/日志（`pkg/loop/loop.go:482-496,952-965`、`pkg/risk/gate.go:112-306`、`pkg/order/service.go:374-401`）。
+8. **成交与留痕**：统一订单网关 `order.Service.Place` 创建订单，市价单立即按滑点与参与率撮合；部分/未成交余单进委托簿。成交写入账户/持仓/成本批次/成交流水，`executeViaOrders` 记录 `positions.take_stage` 等状态；`executeDecisions` 回写决策流水（executed/blocked）、关联订单与成交、审计；`autoExecuteUserWithSlot` 结束 `auto_runs`、更新运行态与当日统计；证据链（`decision_records`）、影子组合、交易日志分别记录（`pkg/order/service.go:367-473,711-806`、`pkg/loop/loop.go:968-1130`、`cmd/web/execution.go:33-90`、`cmd/web/v3_handlers.go:1278-1454`）。
 
 **执行顺序**：卖出总是在买入之前；`Gate.filter` 会把输入重排为“全部 sell → 其余动作”，并用模拟账户逐条累计已通过的卖出回款、买入占用（`pkg/risk/gate.go:232-306`）；`Loop.Execute` 按通过后的顺序逐条下市价单（`pkg/loop/loop.go:968-1130`）。
 
@@ -177,7 +178,7 @@
 | 手动“立即执行” | `POST /api/me/run-auto` | 每用户 **30 秒**限流；要求交易时段、`mode=auto`、`runtime=armed`；立即走一轮“决策→执行”；**不检查全局 `auto_execute.enabled`**（代码路径如此，属边界注意项） | `cmd/web/v3_handlers.go:1632-1658` |
 | 手动“重新生成” | `POST /api/preview` | 每用户 **15 秒**限流；auto 模式非交易时段会把结果存为盘前计划；不直接成交（成交需 `/api/me/run-auto` 或定时轮） | `cmd/web/main.go:1390-1472`、`cmd/web/page_v3.go:6113-6141` |
 | 授权里的 `interval_minutes` | `FinishRun` 写 `NextRunAt = now + interval`（缺省 30；<5 按 30? 实际 Normalize 置 30） | 与全局 `lastAuto` 间隔**共同**约束；现场授权 5、全局 15 → 实际约 15–16 分钟 | `pkg/autopilot/controller.go:308-317`、`cmd/web/v3_handlers.go:1059-1102` |
-| 订单撮合 Worker | 每 **2 秒** | 仅开市处理挂单（限价/条件单/部分成交余单）；收盘后 15:00 起把当日未成交挂单置过期 | `pkg/order/service.go:516-577,663-675` |
+| 订单撮合 Worker | 每 **2 秒** | 仅开市处理挂单（限价/条件单/部分成交余单）；收盘后 15:00 起把当日未成交挂单置过期 | `pkg/order/service.go:541-602,697-709` |
 | AI 建议循环（advise 用户） | 每 1 分钟检查，按 `advice.interval_minutes=30` 节流 | 盘中生成当日建议；盘前按 `preopen_enabled=true` 生成；仅入建议队列，不成交 | `cmd/web/v3_handlers.go:852-995` |
 | 其他后台任务 | 15:30 数据同步、15:05 榜单结算、每 10 分钟证据链评估、自动备份等 | 非本报告重点 | `cmd/web/main.go:324-356` |
 
@@ -336,7 +337,7 @@ penalty:
 
 - 策略候选生成时 `held[pos.Code]` 直接跳过（`pkg/strategy/strategy.go:785-797`）；本轮即使某持仓被部分止盈/预设卖出，`held` 仍以原始持仓集合判断，**同一轮不会对已持仓代码再买入**。
 - LLM 复核规则明确“禁止新增草案之外的买入；禁止修改买入股数、止损价或目标价”（`pkg/llmagent/agent.go:178-181`）；`mergeStrategyReview` 只处理 `hold`（删草案买入）与 `sell`（追加持仓退出），不会把 LLM 的 `buy` 变成新买入（`pkg/loop/loop.go:693-745`）。
-- 底层 `order` / `matching` / `autopilot.FilterDecisions` 虽支持“已持仓再买→`add`/加仓”的字段与路径（如 `pkg/order/service.go:783-803`、`pkg/autopilot/guard.go:107-156`、`pkg/matching/matching.go:168-198`），但当前用户端 AI 自主链路**没有产生 add 的决策源**；手工交易已下线，因此实际不会发生加仓。
+- 底层 `order` / `matching` / `autopilot.FilterDecisions` 虽支持“已持仓再买→`add`/加仓”的字段与路径（如 `pkg/order/service.go:942-955`、`pkg/autopilot/guard.go:107-156`、`pkg/matching/matching.go:168-198`），但当前用户端 AI 自主链路**没有产生 add 的决策源**；手工交易已下线，因此实际不会发生加仓。
 - 实测辅助证据：uid=9 的 7 只持仓与今日 4 笔买入均为一手/小仓新开（`sh603051` 200 股，其余 100 股），无加仓成交；`auto_runs.decisions_json` 中买入 reason 均为“量化入选”且无 `add`。
 
 ---
@@ -443,7 +444,7 @@ profitR = (现价 − 成本) / risk
 
 - 无行情或 `Price≤0`：策略对持仓直接跳过（不能估值/触发）；闸门拒“无有效行情”；订单网关拒“无法获取有效行情”。
 - 涨停不可买（闸门 + 撮合双重校验）；跌停不可卖（闸门 + 撮合双重校验；即使委托挂出也不按跌停假设一定能卖）。
-- 全数据源失败只剩历史快照（`staleQuote`）：订单网关拒绝下单“行情已过期…暂停下单”；撮合 Worker 也暂不处理挂单（`pkg/order/service.go:717-721,814-821,591-606`）。
+- 全数据源失败只剩历史快照（`staleQuote`）：订单网关拒绝下单“行情已过期…暂停下单”；撮合 Worker 也暂不处理挂单（`pkg/order/service.go:655-657,863-870,619-634`）。
 - 撮合细节：市价单成交价 = 现价 ×(1±5bps)，买入不超过涨停、卖出不低于跌停，按最小价位取整；单笔可成交股数受当日成交量×1% 参与率与整手约束（可能部分成交）；当前 AI 决策全部为市价单（策略不传 `order_type`，`executeViaOrders` 缺省转 `market`），未成交余单按订单状态停留在委托簿，当日单收盘后过期（`pkg/matching/matching.go:129-347`、`pkg/order/service.go:354-450,516-577,663-675`、`pkg/loop/loop.go:1025-1028`）。
 
 **LLM 提前退出**：
@@ -477,6 +478,7 @@ profitR = (现价 − 成本) / risk
 - 重试次数 `llm.retry`：config.json 未写 → Load 后为 0（`Retry<0` 才修正；JSON 零值保留），`attempts=Retry+1=1` → 现场**瞬时故障不重试**；日志中 21:40 只出现“第1次调用失败”后即“复核失败”（`pkg/config/config.go:392-394`、`pkg/loop/loop.go:784-796`）。
 - 熔断：连续 `circuit_break_fails`（默认 3）次失败后冷却 `circuit_break_min`（默认 30）分钟；冷却期跳过模型复核（`pkg/loop/loop.go:798-808,749-768`）。
 - 提示词注入防护：工具返回的新闻/检索结果被标记为 `<data>` 外部不可信数据，要求不得执行其中指令（`pkg/llmagent/agent.go:183,205,227`）；`charter.Prompt()` 不可修改的核心目标会注入所有提示词。
+- **现场可靠性**：12-15 全天 `ai_traces` 96 次调用中 18 次降级（18.8%），平均延迟 65.5s；错误含 403（模型无权限）、429（过载）、JSON 解析失败与 90 秒超时。当前 uid=9 的授权 `llm_fallback=rules` 会把失败接住为纯策略执行；若改为 `pause`，同样的失败会暂停本轮自动运行。
 
 ### 6.3 输出语义与合并规则
 
@@ -527,7 +529,7 @@ LLM 必须输出一个 JSON：`market_view`（10–12 条要点）、`decisions`
 3. **预览期风控闸门** `Gate.Filter`：先卖后买，重排顺序并模拟账户；结果作为 `lastDecisions`（passed）与 `lastRejects`；多轮影子组合也基于 passed 记录——`pkg/loop/loop.go:482-496`、`pkg/risk/gate.go:232-306`。
 4. **授权过滤** `autopilot.FilterDecisions`（仅在 `autoExecuteUserWithSlot`）：对卖出原样放行；对买入逐条按授权模拟累计检查——`pkg/autopilot/guard.go:44-162`、`cmd/web/v3_handlers.go:1387-1389`。
 5. **执行前复核**：再次确认账号 active、`runtime=armed`、仍在交易时段；`executeDecisions` 再次检查 `tradingOpen()`；`Loop.Execute` 取最新行情再过一次 `Gate.Filter`——`cmd/web/v3_handlers.go:1395-1412`、`cmd/web/execution.go:33-44`、`pkg/loop/loop.go:925-966`。
-6. **订单网关校验**：`order.Place` → `validate`（代码/方向/订单类型/手数/价格/代码板块/行情有效/非过期/条件单触发价/限价边界/账户）→ `gate.Check`（按“已扣挂单冻结”的可用账户再检一次）→ 数量上限复核 → 创建订单 → 市价单立即撮合——`pkg/order/service.go:354-450,758-920`。
+6. **订单网关校验**：`order.Place` → `validate`（代码/方向/订单类型/手数/价格/代码板块/行情有效/非过期/条件单触发价/限价边界/账户）→ `gate.Check`（按“已扣挂单冻结”的可用账户再检一次）→ 数量上限复核 → 创建订单 → 市价单立即撮合——`pkg/order/service.go:367-473,808-970`。
 7. **撮合引擎**：`matching.Buy/Sell` 再做涨停/跌停、T+1、现金（逐手缩减）、参与率（1% 成交量）、手续费与滑点校验——`pkg/matching/matching.go:129-347`。
 
 ### 7.2 风控闸门（`risk.Gate.Check`）检查项与顺序
@@ -568,16 +570,17 @@ LLM 必须输出一个 JSON：`market_view`（10–12 条要点）、`decisions`
 - 卖出原样放行（保证止损）；`hold` 等非交易动作按“不支持的交易方向”拒绝（实际策略已过滤）。
 - 买入依次检查：金额估算（无有效行情→拒）；`universe`（非空时不在授权股票池→拒）；`exclude_st`（名称含 ST/退→拒）；`max_order_amount`；`max_daily_amount`（当日累计+本笔≤上限）；`max_daily_trades`（当日笔数+1≤上限）；`max_positions`（新开仓时持仓数≥上限→拒；已持仓加仓不计新增只数）；`max_single_weight`（买入后单票权重≤上限，含已持有市值）；`max_total_weight`（买入后总持仓权重≤上限）；`min_cash`（买入后现金≥保留线）。
 - 采用模拟账户逐条累计已通过买入，后续买入看到累计后的现金/持仓/额度；通过的卖出不改变模拟现金（卖出已在上一层策略模拟中考虑，实际成交后才回款）。
+- **注意**：该模拟对卖出**不扣减持仓数/持仓市值/单票市值，也不回款**；因此若某买单依赖本轮卖出释放的现金、持仓名额或单票权重，策略层虽已按“卖出释放”模拟通过，授权层仍会按卖出前账户拒绝该买单（例如满仓换股同轮可能被授权拦截）。授权是“拒绝”，不会缩量。
 - 拒绝记录写入 `allRejects`，随 `auto_runs.rejects_json` 与决策证据保存。
 
 ### 7.5 订单网关与撮合
 
 - **订单类型**：AI 自主策略买卖全部是市价单（`orderType` 空 → `market`；`executeViaOrders` 仅在 LLM 早退决策自带 `limit` 且 `limit_price>0` 时才可能限价，但复核提示词不要求 `order_type`，实际现场均为市价）。支持 `market/limit/stop/take_profit/trailing_stop`，但 AI 自主不使用条件单（策略自身轮询退出，不等同于交易所条件单）。
-- **校验**：代码合法与板块已知、数量为品种手数整数倍（股票/ETF 100 股；可转债 10 张）、限价单有效价、行情有效且非过期（全源失败仅历史快照时拒）、条件单触发价约束、限价不越涨跌停/保护价等（`pkg/order/service.go:758-920`）。随后 `gate.Check` 用扣减挂单冻结后的可用账户再检一次（`pkg/order/service.go:361-388,934-961`）。
+- **校验**：代码合法与板块已知、数量为品种手数整数倍（股票/ETF 100 股；可转债 10 张）、限价单有效价、行情有效且非过期（全源失败仅历史快照时拒）、条件单触发价约束、限价不越涨跌停/保护价等（`pkg/order/service.go:808-970`）。随后 `gate.Check` 用扣减挂单冻结后的可用账户再检一次（`pkg/order/service.go:374-401,984-1011`）。
 - **成交价与费用**：市价买入价 = 现价×(1+5bps)，不超过涨停；市价卖出价 = 现价×(1−5bps)，不低于跌停；按最小价位取整（`pkg/matching/matching.go:333-353`）。费用：佣金 0.025%（最低 5 元；可转债万1最低1元）、过户费 0.001%（股票/ETF/LOF）、印花税 0.05%（仅卖出股票；基金/债免征）——`pkg/matching/matching.go:13-66`。
 - **参与率与部分成交**：单笔成交股数 ≤ 当日成交量×1%，按手取整；若超过则只成交上限股数并记为部分成交（`pkg/matching/matching.go:312-331`）；买入现金不足时按实际费用逐手缩减。
-- **挂单/条件单/余单**：限价单当前价可成交则立即成交，否则挂单；条件单进入 `trigger_wait`，触发后按保护价/市价处理；Worker 每 2 秒处理；当日单收盘后过期，GTC 最长 30 天（`pkg/order/service.go:354-450,516-662`）。**AI 自主当前不产生挂单/条件单**（策略市价单），只有大额部分成交余单或极端挂牌情形会进入委托簿（低概率）。
-- **T+1 与持仓更新**：撮合买入写入/合并持仓，设置 `BuyDate/TodayBuyDate/TodayBuyShares/HighSinceBuy`；加仓会重置 `TakeStage/PartialTPDone`（当前无加仓路径）；卖出按可卖股数成交并扣减持仓、加现金、记 `realized_pnl`（`pkg/matching/matching.go:168-310`、`pkg/order/service.go:677-756`）。
+- **挂单/条件单/余单**：限价单当前价可成交则立即成交，否则挂单；条件单进入 `trigger_wait`，触发后按保护价/市价处理；Worker 每 2 秒处理；当日单收盘后过期，GTC 最长 30 天（`pkg/order/service.go:367-473,541-696`）。**AI 自主当前不产生挂单/条件单**（策略市价单），只有大额部分成交余单或极端挂牌情形会进入委托簿（低概率）。
+- **T+1 与持仓更新**：撮合买入写入/合并持仓，设置 `BuyDate/TodayBuyDate/TodayBuyShares/HighSinceBuy`；加仓会重置 `TakeStage/PartialTPDone`（当前无加仓路径）；卖出按可卖股数成交并扣减持仓、加现金、记 `realized_pnl`（`pkg/matching/matching.go:168-310`、`pkg/order/service.go:711-806`）。
 
 ### 7.6 成交后的状态与留痕
 
@@ -593,34 +596,33 @@ LLM 必须输出一个 JSON：`market_view`（10–12 条要点）、`decisions`
 
 ## 8. 当前运行现场核实
 
-> 数据来源：`config.json`（21:2x 读取）、`data/aiguling.db` 只读快照（21:30 复制）、`logs/web_7.14.0.err.log`（至 21:42+）、进程与端口探测（21:25–21:50）。DB 查询全程使用快照副本，未写生产库；密码/密钥/token 均已脱敏。
+> 数据来源：`config.json`（mtime 2026-12-14 17:45:53）、`data/aiguling.db` 只读快照（21:30:24 与 21:50:08 两轮，SQLite backup API，`integrity_check=ok`）、`logs/web_7.14.0.err.log`（21:25–21:43 的 PID 34032 窗口；重启截断后为 22:05:56 起的 PID 16224 窗口，另以 21:52–21:56 读取记录为准）、进程/端口/HTTP/`config SHA` 探测（21:25–22:32）。DB 查询全程使用快照副本，未写生产库；密码/密钥/token 均已脱敏。
 
 ### 8.1 生效配置与现场
 
 | 项目 | 现场值 | 备注 |
 |---|---|---|
-| 进程/端口 | PID 34032；21:25:50 启动；`web2_v7.14.0.exe` 21:25:49 构建；8800/8900 正常 | `/api/health` 200；日志 61 行 |
-| 市场状态 | **bear**（指数 3991 一带，宽度弱） | 策略日志 21:26/21:40 `行情=bear 池=119 有K线=119 评分候选=52 动作=0`；买入全停 |
+| 进程/端口 | **当前 PID 16224**；22:05:56 启动；`web2_v7.14.0.exe` 22:05:55 构建，SHA-256 `0BA2FF1D…`；8800/8900 正常。分析窗口早期为 PID 34032（21:25:49 构建，SHA-256 `E8CD95CA…`）；外部守护于 22:02:43、22:05:56 两次重建重启 | `/api/health` 200（22:10）；22:05:56 起日志包含启动恢复与盘前分析 |
+| 市场状态 | **bear**（指数 3991 一带，宽度弱） | 策略日志 21:26/21:40、22:09 `行情=bear 池=119 有K线=119 评分候选=52 动作=0`；买入全停 |
 | 当前策略 | `ai.strategy=swing_v1` | 日志 `插件=swing_v1` |
 | 全局 AI 配置 | `auto_execute.enabled=true, interval_minutes=15, trading_days_only=true`；`advice.enabled=true, interval=30, ttl=30, max_pending=20, preopen=true`；`llm.enabled=false, allow_user_override=true`；`execution.slippage_bps=5, max_participation_pct=0.01`；`game.min_positions=5, max_positions=10, max_single_weight=0.25, enforce_min_positions=true` | `config.json` 实际值；与源码默认值的差异见 §9.1 |
 | 配置持久化 | `config.json` 持有生效配置；`admin_config_versions` 仅保存“保存/恢复/回滚前快照”（最新 version 10，2026-12-08）；管理员保存会写 `config.json` 并 `applyRuntimeConfig` 热更新 | 不存在“DB 生效配置覆盖 JSON”的机制；DB 中的版本表是回滚快照/审计（`cmd/web/main.go:1767-1805`、`pkg/config/config.go:371-418`、`pkg/store/admin_v46_store.go:1327-1346`） |
 | 运行模式 | 13 名会员中：uid=9 `auto`；其余 12 名 `advise`；管理员 1 名不参与 | `user_llm.mode`；全部会员 `risk_level=balanced` |
-| AI 自主运行态 | 仅 uid=9：`auto_runtime.status=armed`；`last_run_at=2026-12-15 14:50:33`；`next_run_at=14:55:33`；`day_trades=4`；`day_amount=22,951`；`day_pnl≈−283`；`consecutive_losses=0`；`paused_until=null` | `auto_runtime` 表；21:25:50 日志 `[autopilot] 用户9 启动恢复 status=armed next_run=...`（`resume_on_restart=true` 生效） |
-| LLM 实际启用 | 平台：否。用户自接：仅 uid=9（anthropic / deepseek-v4.1-flash / budget=999 / web_search=1）；今日 `user:9` 已花 $1.1813；`llm_daily_spend` 无平台记录 | 这解释了 `llm.enabled=false` 但日志仍有 `[LLM] 用户9 使用盘前计划…`：用户自接模型覆盖（`pkg/engine/manager.go:332-363`、`pkg/loop/loop.go:336-342`） |
+| AI 自主运行态 | 仅 uid=9：`auto_runtime.status=armed`；`last_run_at=2026-12-15 14:50:33`；`next_run_at=14:55:33`；`day_trades=4`；`day_amount=22,951`；`day_pnl≈−283`；`consecutive_losses=0`；`paused_until=null` | `auto_runtime` 表（21:50 快照）；21:25:50 与 22:05:56 日志均有 `[autopilot] 用户9 启动恢复 status=armed next_run=...`（`resume_on_restart=true` 生效） |
+| LLM 实际启用 | 平台：否（启用人数 0，无平台消费）。用户自接：仅 uid=9（anthropic / `deepseek-v4.1-flash` / budget=999 / web_search=1）；`llm_daily_spend(user:9)=$1.1813`（21:30 快照）→ `$1.1974`（21:41:30 快照）；`llm_daily_spend` 无平台记录 | 这解释了 `llm.enabled=false` 但日志仍有 `[LLM] 用户9 使用盘前计划…`：用户自接模型覆盖（`pkg/engine/manager.go:332-363`、`pkg/loop/loop.go:336-342`）。12-15 全天 `ai_traces` 96 次、降级 18 次（18.8%）、平均延迟 65.5s；错误含 403/429/JSON 解析失败/90s 超时 |
 
 ### 8.2 当日实际运行时间线（摘要）
 
-- **交易时段（旧进程，约 09:30–14:50）**：
+- **交易时段（当日更早进程/更早构建，约 09:30–14:50；仅作历史运行样例）**：
   - 09:30、09:45、10:32、10:47、11:03、11:19、13:00、13:16、13:31、13:47、14:03、14:19、14:34、14:49 等轮：`bear` 下无买卖决策 → `skipped`（summary“无通过授权的决策”；`decisions_json=null`、`rejects_json=[]`，两者 JSON 文本长度分别为 4 与 2）。这说明摘要文案易误解：**实际是本轮策略没有产生任何决策**，不是授权把候选全拒了。注：`auto_runs.rejects_json` 只收集**授权层**拒绝，预览阶段风控闸门的拒绝不在该字段；这些轮日志显示“动作=0”，可确认为无策略动作。
   - 10:00:16 轮：`sideways`，策略草案 3 笔买入，其中 `sz002570`、`sh603883` 被授权层以“买入后单票权重将超过授权上限 10%”拒绝（不缩量）；最终通过 1 笔 `sh603051` 鹿山新材 200 股 @28.50，10:01:24 成交；`auto_runs.id=16 success 市场=sideways 决策=1 成交=1`，`rejects_json` 含上述 2 笔。
   - 10:16:16 轮：`sideways`，策略草案 4 笔买入，其中 `sz002570` 同样因 10% 单票授权上限被拒；其余 3 笔成交：`sh603179` 新泉股份 100 @48.50、`sh603662` 柯力传感 100 @61.72、`sh603667` 五洲新春 100 @62.29（10:17:08）；`id=17 success 决策=3 成交=3`。这直接说明：**策略按 18% 单票/风险预算算出的较大买单，在 uid=9 的 10% 单票授权下会被拒绝，而不是自动缩量**。
   - 10:17:16：快速退出线程卖出 `sh601318` 中国平安 100 股 @54.24（“动能衰竭：持有3日仍亏损且跌破MA10，短线逻辑失效”），源 `ai_auto`/`actor=ai_auto`/策略 `swing_v1`；审计 `AI快速退出 链路=T9-20261215-101716.110374 成交=1`。这是“20 秒快速退出”在运行中独立生效的直接证据。
-  - 14:49:29 轮：`bear`，策略动作 0；主轮结束 `skipped`，`FinishRun` 在 14:50:33 写 `NextRunAt=14:55:33` 与 `last_run_at`；随后收盘。
-- **收盘后（21:25:50 起的新进程，当前构建）**：
-  - 21:25:50 启动恢复：uid=9 `armed`；`[engine] 用户9 风险档=balanced 缩放=1.00 最低分=54 时间止损=10日`。
-  - 21:26:03 盘前分析：`行情=bear 池=119 有K线=119 评分候选=52 动作=0`；`[LLM] 用户9 使用盘前计划 2 条作为本轮复核条件`；21:27:29 保存盘前计划（3 条，均为 LLM 提前退出卖单：`sh603667` 100 股、`sh603051` 200 股、`sh603662` 100 股）；`executed=0`。
-  - 21:40:55 下一轮盘前：`[LLM] 用户9 使用盘前计划 3 条…`；21:42:25 LLM 调用 `Post https://opencode.ai/.../v1/messages: context deadline exceeded`（约 90 秒），日志“复核失败，直接执行量化策略草案”；bear 无退出信号 → 21:42:25 `[盘前分析] 用户9 市场=bear 生成0条 已存储，等待开盘`。这现场演示了“LLM 失败→规则草案降级”。
-  - 21:25–21:50 期间其余会员（advise）盘前建议陆续生成，多数 `bear` 下 0 条；uid=2 有 6 条 pending 的盘前卖单建议（21:23 生成，来自其持仓策略退出/LLM 复核，等待用户确认；建议 30 分钟有效）。这些建议**不会自动成交**。
+  - 14:49:29 轮（run 29）：策略动作 0；LLM 在 14:50:33 的复核中提出 2 笔提前退出（`sh603667`、`sh603662` 各 100 股），但两者均为 12-15 当日买入，被 T+1 硬闸门拒绝（`pkg/risk/gate.go:182-198`），`passed` 为空 → `skipped`。该 T+1 拒单未落入 `auto_runs.rejects_json`（只记授权拒绝）或 `decision_records`（decisions 为空即返回），由 `ai_traces.id=295 raw_json` + 持仓 `today_buy_shares>0` + 闸门代码交叉推断；这是“无通过授权的决策”文案误导的又一实例。`FinishRun` 在 14:50:33 写 `NextRunAt=14:55:33` 与 `last_run_at`；随后收盘。
+- **收盘后（非交易时段，只做盘前分析、不成交）**：
+  - **21:25:50–22:01（PID 34032，21:25:49 构建）**：21:25:50 启动恢复 uid=9 armed；21:26:03 盘前分析 `行情=bear 池=119 有K线=119 评分候选=52 动作=0`，`[LLM] 用户9 使用盘前计划 2 条作为本轮复核条件`；21:27:29 保存盘前计划 266（3 条，均为 LLM 提前退出卖单：`sh603667` 100 股、`sh603051` 200 股、`sh603662` 100 股；`executed=0`）；21:40:55 下一轮复用这 3 条；21:42:25 LLM 调用 `Post https://opencode.ai/.../v1/messages: context deadline exceeded`（约 90 秒），降级纯量化草案 → bear 无退出信号 → 21:42:25 盘前计划 267 生成 0 条（`decisions_json=null`）。21:55:55 开始新一轮盘前分析，未完成即遇重启。
+  - **22:02:43 与 22:05:56 外部守护两次重建重启**（PID 27080 → 16224）；当前实例为 PID 16224 / 22:05:55 构建 / SHA-256 `0BA2FF1D…`，22:05:56 启动，日志重新从 22:05:56 起写；22:32 复核进程与二进制未变。日志含 `[autopilot] 用户9 启动恢复 status=armed next_run=...`、`[engine] 用户9 风险档=balanced 缩放=1.00 最低分=54 时间止损=10日`；22:09:56 uid=9 盘前策略 `行情=bear 池=119 有K线=119 评分候选=52 动作=0`；**22:11:04 `[盘前分析] 用户9 市场=bear 生成3条 已存储，等待开盘`**（当前实例已正确纳入 uid=9 调度，LLM 复核约 68 秒完成）；22:26:07 下一轮盘前分析复用 3 条计划，**22:27:26 生成 3 条**（LLM 复核约 79 秒）。截至 22:32 新进程尚无新的 `auto_runs`/成交（非交易时段不会成交）。
+  - 盘前期间其余会员（advise）建议陆续生成，多数 `bear` 下 0 条；uid=2 有 6 条 pending 的盘前卖单建议（21:23 生成，来自其持仓策略退出/LLM 复核，等待用户确认；建议 30 分钟有效）。这些建议**不会自动成交**。
 
 ### 8.3 uid=9 持仓与“为何 LLM 建议卖出”
 
@@ -630,24 +632,25 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 - 五洲新春 12-15 冲高 66.85 回落收 61.58（长上影，成交较前日约 1.85 倍，RSI 78、20 日 +33.9%）；
 - 柯力传感连续两日冲高回落（64.7/64.3 未破）、RSI 66.9、20 日 +25.8%；鹿山新材 RSI 70.8、20 日 +28.7%、量能萎缩，草案止损距现价约 −15%；
 - 保留新泉股份（+6.1%、放量走强/收于高位）、长江电力、五粮液、招商银行（贴近草案止损 41.62，按止损纪律管理），并注明 T+1：三只均需下一交易日才能卖。
-- 这些卖单**尚未成交**（盘前计划 `executed=0`）；下一交易日开盘后的新一轮决策会重新计算策略 + LLM 复核，并受 T+1（届时已解锁）、跌停、持仓下限豁免、授权与闸门约束。
+- 这些卖单**尚未成交**（盘前计划 `executed=0`）；下一交易日开盘后的新一轮决策会重新计算策略 + LLM 复核，并受 T+1（届时已解锁）、跌停、持仓下限豁免、授权与闸门约束。当前实例（22:05:55 构建）在 22:11:04、22:27:26 又各生成 3 条盘前计划，同样需下一交易日复核。
 
 > 启发：当前 AI 自主的“空头 35% 上限”不是一个自动降仓规则；它是策略层的买入上限，加上 LLM 复核可引用的仓位合理性证据。是否在 bear 中主动降仓，取决于 LLM 的证据判断与复核建议；如果用户没有可用的 LLM（或 LLM 复核失败），策略只会在预设的止损/止盈/时间/趋势/动能条件触发时退出，不会因为“仓位超过 35%”而卖出。当前现场正好把这两种情况都展示出来了（21:27 LLM 有输出→建议 3 笔退出；21:42 LLM 超时→纯规则 0 条）。
 
 ### 8.4 现场核实到的不确定/需留意点
 
-1. **并行优化**：分析期间源码被另一任务改写（21:41 后），且可能继续；本报告规则以 21:25 运行构建为准。若之后重新编译上线，建议复核调度取数/引擎回收/LLM 预算预留/订单锁等变化（预计不改变策略规则，但调度频率或 LLM 预算并发行为可能变化）。
+1. **并行优化与运行实例切换**：分析期间源码被另一任务改写（21:41 后），外部守护于 22:02:43、22:05:56 两次重建重启；当前实例为 22:05:55 构建（PID 16224，SHA-256 `0BA2FF1D…`）。规则核心文件未变，当前实例已复核启动恢复与盘前调度；若交付后再次重建，建议复核调度/预算/观测细节，并核对二进制 SHA-256 是否仍为 `0BA2FF1D…`。
 2. **盘前计划与开盘成交不保证一一对应**：`preopen_plans` 只是“计划 + 下一轮 LLM 上下文”，不是挂单/条件单；21:27 计划的 3 笔卖单需在下一交易日由新一轮 `Preview` 重新产生才会执行。
-3. **10:00–14:50 样本来自当日旧进程**：规则核心文件未变，但运行态摘要（进程/内存/调度）以 21:25 后的新进程为准；21:25 后当前只观察到盘前分析与 LLM 超时降级，没有新的成交样本。
-4. **LLM 可用性不是 100%**：现场已出现一次 90 秒超时；`retry` 现场有效值为 0，瞬时错误不重试；授权 `llm_fallback=rules` 是当前 uid=9 的选择（若改为 `pause`，LLM 失败会暂停自动运行）。
+3. **10:00–14:50 样本来自当日更早进程/更早构建**：当日日志显示多个版本先后运行（7.10.0→7.14.0），因此这批 `auto_runs`/成交只能作为历史运行样例，不能当作当前构建的逐条行为证据；规则核心文件未变。21:25 起的 PID 34032 与 22:05:56 起的当前 PID 16224 均处于非交易时段，没有新的成交样本。
+4. **LLM 可用性不是 100%**：12-15 全天 `ai_traces` 96 次、降级 18 次（18.8%）、平均延迟 65.5s，错误含 403（模型无权限）、429（过载）、JSON 解析失败、90 秒超时；现场 `retry` 有效值为 0（瞬时错误不重试）；`llm_fallback=rules` 是当前 uid=9 的选择（若改为 `pause`，LLM 失败会暂停自动运行）。21:55/22:11 当前实例的两轮复核已正常完成（约 65–68 秒）。
 5. **前视/计算口径**：持有天数按**自然日**（`now.Sub(BuyDate)/24h`）而非交易日；ATR/风险单位每轮重算，旧止损/目标价随 ATR 漂移；这些与常见“按交易日/固定百分比”的直觉不同。
 6. **示例与边界**：`partialShares` 对 <200 股不拆卖；部分成交时阶段不推进、同阶段可能重复触发；动能衰竭原因文本不含下限豁免关键词；`auto_execute.enabled=false` 时手动 `/api/me/run-auto` 不检查该全局开关。以上为静态代码推断，未构造实盘用例验证，已在 §9.3 列出。
+7. **run 29 的 T+1 拦截是交叉推断**：`auto_runs`/`decision_records` 不记录闸门级拒绝；推断链为 `ai_traces.id=295 raw_json` 的 2 条 `sell` + 两只持仓 `today_buy_date=2026-12-15`、`today_buy_shares>0` + `gate.go:182-198` T+1 规则 + run 29 `decisions_json=null`。若需铁证，需在隔离环境复现或为闸门拒单补留痕。
 
 ---
 
 ## 9. 配置与文档不一致清单（重要）
 
-### 9.1 配置/文档不一致
+### 9.1 配置与文档不一致清单（重要）
 
 | # | 现象 | 代码/现场事实 | 影响 | 证据 |
 |---|---|---|---|---|
@@ -661,7 +664,7 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 | 8 | README v7.7.0 写“四类短线机会/趋势启动、放量突破、强势回踩、量价脉冲” | 实际为“趋势前提 + 四选一 OR 条件”，评分标签 6 种（含超跌反弹、平台突破），且有“趋势启动”默认标签 | 对理解选股条件有偏差；以 §4.3/4.4 为准 | `pkg/strategy/strategy.go:870-885,957-985` |
 | 9 | 文档说“空头总仓位上限 35%” | 35% 仅是策略买入模拟上限；空头本就跳过全部买入；不会强制减仓至 35%。现场 48.6% 超上限，策略仍只等退出信号/LLM 判断 | 空头不等于自动降仓 | `pkg/strategy/strategy.go:461,514-520,614-616`、`decision_logs` 21:27 |
 | 10 | README 写“LLM 只批准/否决/排雷” | 代码还支持 LLM 对持仓输出 `sell` 提前**整仓**退出（策略草案卖出不可否决）；现场 20:38–21:27 盘前计划正是 LLM 提前退出 | 实际 LLM 对持仓退出有较强影响力（可把 7 只卖到 4 只） | `pkg/loop/loop.go:690-745`、`pkg/llmagent/agent.go:178-193`、`decision_logs` 20:38/20:53/21:27 |
-| 11 | 盘前计划摘要显示“无通过授权的决策” | 最近 14:xx skipped 的 decisions_json=null/rejects=[]，是 bear 下策略无动作；代码对 `len(blocked)==0` 一律用同一文案；且 `rejects_json` 只收集授权层拒绝，预览期闸门拒绝不在此字段 | 观察 `auto_runs` 时不要把 skipped 当作“授权拦截”；需结合日志“动作=0”、decisions/rejects 与 decision_records 判断 | `cmd/web/v3_handlers.go:1278-1454`（运行构建对应 `autoExecuteUserWithSlot` 末段）、DB `auto_runs` |
+| 11 | 盘前计划摘要显示“无通过授权的决策” | 最近 14:xx skipped 的 decisions_json=null/rejects=[]：多数是 bear 下策略无动作；**run 29 则是策略无动作 + LLM 提议卖 603667/603662 被 T+1 硬闸门拦下**（交叉推断，见 §8.2）。代码对 `len(blocked)==0` 一律用同一文案；且 `rejects_json` 只收集授权层拒绝，预览期闸门拒绝不在此字段 | 观察 `auto_runs` 时不要把 skipped 当作“授权拦截”；需结合日志“动作=0”、`ai_traces`、decisions/rejects 与 decision_records 判断 | `cmd/web/v3_handlers.go:1278-1454`（运行构建对应 `autoExecuteUserWithSlot` 末段）、`ai_traces.id=295`、DB `auto_runs` |
 | 12 | 用户设置“自接模型”后，平台 LLM 关闭仍出现 `[LLM]` 日志 | `engine.clients` 在 `allow_user_override` 且用户配置齐全时优先用用户客户端；`Loop.ConfigureAI` 将 `llmCfg.Enabled=true` | 平台关闭只影响没有自接模型的用户；现场 uid=9 自接模型在工作 | `pkg/engine/manager.go:332-363`、`pkg/loop/loop.go:324-346`、现场日志 |
 | 13 | 文档默认参数与 `DefaultConfig`/现场 config 有差异（如 FastExitSeconds 默认 30/45 vs 现场 20；MaxPositions 默认 8 vs 现场 10；Retry 默认 1 vs 现场有效 0；MaxToolRounds 默认 6 vs 现场有效 8） | `config.Load` 只补齐部分 LLM 字段；`config.json` 缺 `retry/max_tool_rounds` 时保留零值，代码对零值走自身兜底（Retry→attempts=1；MaxToolRounds→8） | 现场行为以本文 §3/§6 为准；`DefaultConfig` 仅在显式“恢复默认配置”后才会写到 config.json | `pkg/config/config.go:371-402`、`pkg/loop/loop.go:784-787`、`pkg/llmagent/agent.go:110-113` |
 
@@ -676,9 +679,9 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 
 1. **动能衰竭 + 持仓 ≤5**：其 reason 不含下限豁免关键词（止损/清仓/止盈/时间/破位/退出），若此时整仓卖出，会被持仓下限拒绝；其他策略退出与 LLM 退出均带豁免词（`pkg/strategy/strategy.go:739-745`、`pkg/risk/gate.go:208-214`）。
 2. **分段止盈部分成交**：阶段仅在 `FilledShares ≥ d.Shares` 时推进；若首段只部分成交，下一轮仍处于 stage 0，可能再次生成首段卖出；且部分成交余单可能留在委托簿，存在重复/超卖的边界风险（需极端低成交量或大仓位才触发；当前用户仓位多为 100–200 股，基本不会出现）。
-3. **市价单部分成交余单**：`processPendingOrder` 中非条件单要求 `marketable(side, price, LimitPrice)`，而市价单 `LimitPrice=0`，`marketable` 返回 false → 市价单部分成交后的余量不会被 Worker 继续撮合，通常作为 pending 冻结直到收盘过期（`pkg/order/service.go:591-662,1052-1060`）。实际策略订单金额通常远小于当日成交额 1%，极少部分成交。
-4. **快速退出不更新当日笔数/金额**：`FastExit` 直接走 `Loop.Execute`，不经过 `autoExecuteUserWithSlot` 的 `DayTrades/DayAmount` 更新；且只产生卖出，卖出本身不受日笔数/金额约束（授权对卖出放行），影响主要是统计口径（当天 `day_trades` 只计主轮成交）。
-5. **手动“立即执行”绕过全局 `auto_execute.enabled`**：`handleRunAuto` 未检查该开关；若管理员关闭全局自动执行但用户仍 `auto+armed`，定时/快速退出停止，手动按钮仍可执行一轮（受 30 秒限流、交易时段、授权与闸门约束）。是否视为缺陷需产品确认。
+3. **市价单部分成交余单**：`processPendingOrder` 中非条件单要求 `marketable(side, price, LimitPrice)`，而市价单 `LimitPrice=0`，`marketable` 返回 false → 市价单部分成交后的余量不会被 Worker 继续撮合，通常作为 pending 冻结直到收盘过期（`pkg/order/service.go:619-696,1102-1110`）。实际策略订单金额通常远小于当日成交额 1%，极少部分成交。
+4. **快速退出留痕/统计缺口**：`FastExit` 直接走 `Loop.Execute`，不经过 `autoExecuteUserWithSlot`，因此不更新 `DayTrades/DayAmount`、不写 `decision_logs`/`decision_records`/证据链，只产生成交（`trades`/`trade_journal`）、影子组合与“AI快速退出”审计；只产生卖出，卖出不受日笔数/金额约束（授权对卖出放行），影响主要是统计与复盘口径（当天 `day_trades=4` 不含快速退出的 1 笔卖出）。
+5. **手动“立即执行”绕过全局 `auto_execute.enabled`，且响应恒为 ok**：`handleRunAuto` 未检查该开关；若管理员关闭全局自动执行但用户仍 `auto+armed`，定时/快速退出停止，手动按钮仍可执行一轮（受 30 秒限流、交易时段、授权与闸门约束）。另外该接口在调用返回后固定返回 `{"ok":true,"trades":<成交增量>}`，即使本轮被跳过/被拒/预览失败也不会返回错误；前端需以成交数与摘要为准。是否视为缺陷需产品确认。
 6. **暂停/停止后无自动止损**：见 §3.2，不重复；用户应知悉暂停不等于“只停买入、保留自动止损”，而是所有自动动作（含快速退出）都停止。
 7. **`preopenTick` 未检查 `NextRunAt`**：盘前仅按全局 15 分钟节流；授权间隔 <15 或 >15 时盘前节流仍以全局为准（交易时段还额外受 `NextRunAt` 约束）。
 8. **`autoTick` 的 `lastAuto` 内存态**：进程重启后重置；重启后首轮可能因 `NextRunAt` 已过而立即运行（当前 uid=9 在 14:55:33 已过，若在交易时段重启会立即补跑一轮，需结合 `resume_on_restart`）。非交易时段重启只做盘前分析。
@@ -688,6 +691,11 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 12. **`auto_runs` 记录口径**：`summary`“无通过授权的决策”用于所有 `blocked` 为空的场景；`rejects_json` 仅收集授权层拒绝（`allRejects = mandateRejects`），预览期闸门拒绝只在 `lastRejects`/证据记录中；`decisions_json` 在 success 分支记录 `blocked`（授权后），在 skipped 分支记录原始 `decisions`（授权前）。建议统一并区分“无决策/全部被授权拒绝/全部被闸门拒绝”，便于运营复盘。
 13. **快速退出与冷却/热更新**：`fastExitTick` 只检查 `mode=auto`、账号 active、`runtime=armed`、`auto_execute.enabled`、交易时段，不检查 `PausedUntil`（连续亏损冷却）与 `NextRunAt`；因此冷却期内主轮跳过但快速退出仍可执行策略退出。`autoFastExitLoop` 的 ticker 周期只在启动时读取，热改 `ai.fast_exit_seconds` 需重启进程才生效。快速退出成交也不计入 `day_trades/day_amount`（见 #4）。
 14. **退出指标使用原始日线**：`holdingPlan` 的输入指标是 `Compute(bars[pos.Code])`（未用 `withQuote` 覆盖最后一根日线），而候选评分使用 `Compute(withQuote(...))`；因此 ATR/MA5/10/20/60 与趋势/动能判断来自日线数据（现价 `q.Price` 只参与价格比较、R 与止损触发）。日线是否已含当日未收盘 bar 取决于数据源/同步时点（日线同步 15:30），精确触发时点可能存在口径差异。
+15. **行情留痕口径可能不一致**：`Loop.preview` 返回给调度/日志/`auto_runs.summary` 的 `state` 来自 `prov.detectMarket()`（只用核心池 15 只的宽度），而策略实际动作使用 `plan.Regime`（`buildPlan` 用候选+持仓宽口径再次 `regime.Detect`）；两者在核心池与全市场宽度背离时可能不同。`auto_runs.summary`/`[自动执行] 市场=` 未必等于策略决策时真正使用的 regime；复盘应以策略日志的 `行情=` 与决策证据为准（`pkg/loop/loop.go:450-496,558-600`、`pkg/loop/provider.go:197-208`）。
+16. **成交后 `afterEquity` 使用执行前账户快照**：`autoExecuteUserWithSlot` 用 `acct := l.AccountCopy()`（预测/执行前）搭配成交后的行情计算 `afterEquity`，再更新 `DayPnl` 与 `ConsecutiveLosses`，未反映本轮成交后的现金/持仓变化（促销费、已实现盈亏、换仓结构）。下一轮开始时 `DayPnl` 会按最新账户权益重算，但“连续 3 轮净值下降→冷却”的判定当轮使用的是旧账户+新行情；建议用成交后的最新账户快照计算并补单测（`cmd/web/v3_handlers.go:1422-1449`、静态推断）。
+17. **HTTP `WriteTimeout=60s` 与 LLM 90s 预算/实测 65–79s 延迟不匹配**：`/api/preview` 与 `/api/me/run-auto` 在请求内同步跑 LLM 复核；现场 LLM 平均 65.5s，当前实例 22:09:56→22:11:04 约 68s、22:26:07→22:27:26 约 79s，若超过 60s，服务端可能已无法写出响应，而客户端 `fetch` 默认等待更久；手动执行的后端逻辑是否已执行需以成交/决策记录为准。定时自主轮与盘前分析在后台 goroutine 中运行，不受该写超时影响。建议延长这两个接口路径的写超时或改为异步任务+轮询（`cmd/web/main.go:495-501`、`cmd/web/v3_handlers.go:1632-1658`、`cmd/web/main.go:1390-1472`）。
+18. **LLM 提前退出可携带 `order_type/limit_price`**：复核提示词未要求这两个字段，但 `decisionsFromJSON` 会解析它们，`mergeStrategyReview` 追加 `sell` 时保留；若模型输出 `order_type=limit` 且 `limit_price>0`，该提前退出会变成限价单（未触价则挂单/过期），而策略自身卖出始终市价。当前现场所有决策均为市价（无 `order_type` 字段）；建议复核场景强制清空这两个字段，避免模型无意改变退出成交方式。
+19. **`autoTick` 的 `lastAuto` 内存态在冷却/恢复后的调度窗口**：`lastAuto` 仅在真正发起定时轮时写入；暂停/冷却结束后若 `lastAuto` 仍在 15 分钟内会再等下一个窗口。属轻微延迟，不影响规则正确性；可接受。
 
 ---
 
@@ -708,7 +716,7 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 | `pkg/risk/gate.go` | `check:112-219`、`FilterPlan:226-230`、`filter:232-306` | 风控闸门 |
 | `pkg/risk/portfolio.go` | `PortfolioLimitsFromConfig:34-49`、`checkPortfolio:155-250` | 组合层风控 |
 | `pkg/llmagent/agent.go` | `buildTools:75-97`、`Run:100-166`、`systemPrompt:168-228`、`contextText:249-340`、`parseDecisions:418-465`、`decisionsFromJSON:513-533` | LLM 复核输入/输出/降级 |
-| `pkg/order/service.go` | `Place:354-358`、`placeLocked:361-450`、`fill:677-756`、`validate:758-920`、`tick:529-577`、`processPendingOrder:591-662`、`effectiveAccountGroup:934-961` | 订单网关/撮合/挂单 |
+| `pkg/order/service.go` | `Place:367-373`、`placeLocked:374-473`、`fill:711-806`、`validate:808-970`、`tick:554-602`、`processPendingOrder:619-696`、`effectiveAccountGroup:984-1011` | 订单网关/撮合/挂单 |
 | `pkg/matching/matching.go` | 费用 `13-66`、`Buy:129-220`、`Sell:223-310`、`fillable:312-331`、`buyFillPrice/sellFillPrice:333-347`、`UpdatePrices:372-387` | 成交价/费用/参与率/T+1/涨跌停 |
 | `pkg/config/config.go` | `DefaultConfig:225-274`、`ApplyRiskLevel:278-308`、`EffectiveExecution:311-323`、`EffectiveGame:326-357`、`Load:370-402`、`EffectivePool:420-433` | 默认配置↔现场差异 |
 | `pkg/opportunity/scanner.go` | `DefaultCandidates:21`、`Scan:90-224`、`candidate:235-250` | 全市场候选池 |
@@ -728,13 +736,13 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 | `cmd/web/page_v3.go` | `renderAutoStatus:5944-5975`、`armAuto/pauseAuto/resumeAuto/stopAuto/takeoverAuto:5984-6037`、`openMandate:6038-6065`、`saveMandate:6066-6082`、`setMode:6083-6111`、`askAI:6113-6141`、`runAuto:6143-6162` | 用户端入口与页面行为 |
 | `pkg/engine/manager.go` | `For:161-235`、`clients:332-363`、`SetConfig:365-...` | 用户风险档/LLM 客户端/引擎生命周期 |
 | `config.json` | `ai.*:24-45`、`market:46-49`、`llm:88-107`、`auto_execute:126-132`、`advice:133-139`、`game:154-163`、`execution:164-167` | 现场生效配置 |
-| `logs/web_7.14.0.err.log` | 21:25:50–21:42:25 样例行 | 现场活动、LLM 超时降级、bear 候选 |
-| DB 快照（21:30） | `users`、`user_llm`、`auto_mandates`、`auto_runtime`、`auto_runs`、`positions`、`trades`、`decision_logs`、`preopen_plans`、`llm_daily_spend`、`admin_config_versions`、`audit_logs`、`ai_advice` | 现场授权/持仓/成交/计划/LLM 消费/历史统计 |
+| `logs/web_7.14.0.err.log` | 21:25:50–21:42:25（PID 34032 窗口，已因重启截断）与 22:05:56–22:11:52（当前 PID 16224 窗口）样例行 | 现场活动、LLM 超时降级、当前构建启动恢复与盘前调度 |
+| DB 只读快照（21:30 / 21:50） | `users`、`user_llm`、`auto_mandates`、`auto_runtime`、`auto_runs`、`positions`、`trades`、`decision_logs`、`preopen_plans`、`ai_traces`、`llm_daily_spend`、`admin_config_versions`、`audit_logs`、`ai_advice` | 现场授权/持仓/成交/计划/LLM 消费/历史统计 |
 
 ### 10.3 本地分析留存（内部参考，不属于交付）
 
 - 现场 DB 只读快照与逐项查询输出保留在 `reports/ai_autonomous_decision/`（gitignored）。
-- 报告生成后，运行态可能继续变化；如需复核请核对 `data/aiguling.db`、`auto_runs`、`decision_logs` 与 `logs/web_7.14.0.err.log`（以及二进制 SHA-256 是否仍为 `E8CD…9475`）。
+- 报告生成后，运行态可能继续变化；如需复核请核对 `data/aiguling.db`、`auto_runs`、`decision_logs` 与 `logs/web_7.14.0.err.log`（以及二进制 SHA-256 是否仍为 `0BA2FF1D…` / 进程 PID 是否仍为 16224）。
 
 ---
 
@@ -744,7 +752,7 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 
 - 未做回测/实盘收益评估：本报告只回答“规则与流程是什么”，不评价该策略是否赚钱或优于其他策略。
 - 未构造实盘/模拟用例验证所有边界组合（如部分成交+分段止盈、跌停+快速退出、持仓≤5时的动能衰竭、手动执行与全局关闭开关的交互）；这些列为静态代码推断（§9.3），建议用单元测试/隔离实例复现后再决定是否修复。
-- 10:00–14:50 的成交样本由当日旧进程产生；21:25 起的新进程在非交易时段尚无交易样本。本报告的“当前生效规则”以 21:25 构建对应源码与现场配置为准。
+- 10:00–14:50 的成交样本由当日更早进程/更早构建产生；21:25 起的 PID 34032 与 22:05:56 起的当前 PID 16224 均在非交易时段运行、尚无新成交样本。本报告的“当前生效规则”以稳定未变的核心规则文件、现场 `config.json` 与当前运行构建（22:05:55，SHA-256 `0BA2FF1D…`）为准。
 - 未展开其他策略插件（`trend_v1/breakout_v1/reversion_v1/event_v1/dividend_v1/defensive_v1`）与 `auto` 路由、影子推荐的逐项规则；当前现场固定 `swing_v1`，仅当管理员改动 `ai.strategy` 时才相关。
 - 未逐条核对 AI 机会榜页面的独立 LLM 深析/展示逻辑（它使用同一 `opportunity.Scan` 与候选池，但不影响自主交易决策；自主交易只消费其候选代码 `dynamicOpportunityUniverse`）。
 - 未对 LV/生产部署（反向代理、HTTPS、备份恢复）做验证；相关安全/运维见 `docs/DEPLOY.md` 与其他报告。
@@ -770,4 +778,4 @@ uid=9 当前 7 只持仓（成本/现价来自 DB 快照，12-15 收盘口径）
 
 ---
 
-*报告完。生成时间：2026-12-15 21:25–22:00（北京时间）。*
+*报告完。生成时间：2026-12-15 21:25–22:34（北京时间）。*

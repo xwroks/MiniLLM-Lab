@@ -672,8 +672,208 @@ async function main() {
         }
       }
 
+      if (opts.full) {
+        // 阶段 4：AI 模型配置页不得预置任何大模型默认值；显式填写才保存。
+        try {
+          await evalJS(`(() => { go('settings'); return true; })()`);
+          await waitForJS(
+            '设置页加载 AI 模型入口',
+            `document.getElementById('s-settings')?.classList.contains('on') && typeof setSettingTab === 'function'`,
+          );
+          await evalJS(`(() => { setSettingTab('llm'); return true; })()`);
+          await waitForJS(
+            'AI 模型配置页显示',
+            `document.getElementById('set-llm')?.classList.contains('on') && !!document.getElementById('llmBase')`,
+          );
+          const llmLayout = await evalJS(`(() => {
+            const s = document.getElementById('llmChoice')?.getBoundingClientRect();
+            const b = document.getElementById('llmChoiceSave')?.getBoundingClientRect();
+            return {
+              tabSelect: !!document.getElementById('llmTabSelect'),
+              tabAdd: !!document.getElementById('llmTabAdd'),
+              selectBlock: !!document.getElementById('llmSelectBlock'),
+              addBlock: !!document.getElementById('llmAddBlock'),
+              ownSelect: !!document.getElementById('llmOwnSelect'),
+              modelSelect: !!document.getElementById('llmChoice') && document.getElementById('llmChoice').tagName === 'SELECT',
+              selectOn: document.getElementById('llmSelectBlock')?.classList.contains('on') === true,
+              addOn: document.getElementById('llmAddBlock')?.classList.contains('on') === true,
+              buttonBelow: !!(s && b && b.top >= s.bottom - 1),
+              overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+            };
+          })()`);
+          if (!llmLayout.tabSelect || !llmLayout.tabAdd || !llmLayout.selectBlock || !llmLayout.addBlock || !llmLayout.ownSelect || !llmLayout.modelSelect || !llmLayout.selectOn || llmLayout.addOn || !llmLayout.buttonBelow || llmLayout.overflow) {
+            fail('AI 模型没有按 Tab 分块布局或出现横向溢出: ' + JSON.stringify(llmLayout));
+          } else {
+            pass('AI 模型按 Tab 分为“选择大模型 / 新增大模型”两个子容器');
+          }
+          const llmDom = await evalJS(`(() => {
+            const pane = document.getElementById('set-llm');
+            const html = pane?.innerHTML || '';
+            const llm = (window.S && S.me && S.me.llm) || {};
+            const models = Array.isArray(llm.models) ? llm.models : [];
+            const personalModels = Array.isArray(llm.personal_models) ? llm.personal_models : [];
+            const leaked = models.some(m => m && (Object.prototype.hasOwnProperty.call(m, 'base_url') || Object.prototype.hasOwnProperty.call(m, 'api_key') || Object.prototype.hasOwnProperty.call(m, 'model_deep') || Object.prototype.hasOwnProperty.call(m, 'provider')));
+            return {
+              provider: document.getElementById('llmProvider')?.value || '',
+              model: document.getElementById('llmModel')?.value || '',
+              base: document.getElementById('llmBase')?.value || '',
+              budget: document.getElementById('llmBudget')?.value || '',
+              web: !!document.getElementById('llmWeb')?.checked,
+              key: document.getElementById('llmKey')?.value || '',
+              keyPlaceholder: document.getElementById('llmKey')?.placeholder || '',
+              modelPlaceholder: document.getElementById('llmModel')?.placeholder || '',
+              choice: document.getElementById('llmChoice')?.value ?? null,
+              selectedModelID: typeof llm.selected_model_id === 'string' ? llm.selected_model_id : '',
+              platformModels: models.map(m => String(m && m.id || '')).filter(Boolean),
+              personalModels: personalModels.map(m => ({id:Number(m && m.id || 0), name:String(m && m.name || '')})),
+              defaultModelID: String(llm.default_model_id || ''),
+              platformEnabled: llm.platform_enabled !== false,
+              platformInternalLeak: leaked,
+              hardcoded: /gpt-4o|deepseek-chat|api\\.openai\\.com|sk-\\.\\.\\./i.test(html),
+              allow: !!llm.allow_override,
+            };
+          })()`);
+          if (llmDom.provider !== '' || llmDom.model !== '' || llmDom.base !== '' || llmDom.budget !== '' || llmDom.web || llmDom.key) {
+            fail('新用户 AI 模型页存在预置默认值: ' + JSON.stringify(llmDom));
+          } else if (llmDom.personalModels.length) {
+            fail('新用户不应存在已保存的个人模型: ' + JSON.stringify(llmDom));
+          } else if (llmDom.hardcoded) {
+            fail('AI 模型页仍含写死的大模型配置示例: ' + JSON.stringify(llmDom));
+          } else {
+            pass('AI 模型页无预置服务商/模型/地址/预算/Key/联网默认值');
+          }
+          if (llmDom.platformInternalLeak) {
+            fail('平台模型列表泄露了内部配置字段: ' + JSON.stringify(llmDom));
+          } else if (llmDom.platformModels.length && llmDom.selectedModelID === '' && llmDom.choice !== '') {
+            fail('未选择模型时下拉不应预选具体平台模型: ' + JSON.stringify(llmDom));
+          } else {
+            pass('平台模型列表仅含展示信息，未泄露地址/协议/内部模型名/密钥');
+          }
+          if (llmDom.platformModels.length) {
+            const target = llmDom.platformModels[llmDom.platformModels.length - 1];
+            await evalJS(`(() => { const s=document.getElementById('llmChoice'); s.value=${JSON.stringify(target)}; onLLMChoiceChange(); return true; })()`);
+            await evalJS(`saveLLMChoice()`);
+            await waitForJS(
+              '玩家选择平台模型生效',
+              `window.S && S.me && S.me.llm && S.me.llm.selected_model_id === ${JSON.stringify(target)} && S.me.llm.active_model_id === ${JSON.stringify(target)}`,
+            );
+            pass(`玩家可自由选择平台模型并生效: ${target}`);
+            if (llmDom.defaultModelID) {
+              await evalJS(`(() => { const s=document.getElementById('llmChoice'); s.value=''; onLLMChoiceChange(); return true; })()`);
+              await evalJS(`saveLLMChoice()`);
+              await waitForJS(
+                '玩家切回平台默认模型生效',
+                `window.S && S.me && S.me.llm && S.me.llm.selected_model_id === '' && S.me.llm.active_source === 'platform'`,
+              );
+              pass('玩家可切回平台默认模型');
+            }
+          }
+          if (llmDom.allow) {
+            await evalJS(`(() => { llmTab('add'); return true; })()`);
+            await evalJS(`(() => {
+              const add = document.getElementById('llmOwnNew');
+              if (add) add.click();
+              document.getElementById('llmProvider').value = 'openai-compat';
+              document.getElementById('llmBase').value = 'https://llm.example/v1';
+              document.getElementById('llmModel').value = 'smoke-model';
+              document.getElementById('llmBudget').value = '2.5';
+              document.getElementById('llmKey').value = 'smoke-key';
+              document.getElementById('llmWeb').checked = true;
+              return true;
+            })()`);
+            await evalJS(`saveLLM()`);
+            await waitForJS(
+              '第一个个人模型保存并生效',
+              `window.S && S.me && S.me.llm && Array.isArray(S.me.llm.personal_models) && S.me.llm.personal_models.length === 1 && S.me.llm.personal_models[0].model_deep === 'smoke-model' && S.me.llm.personal_models[0].provider === 'openai-compat' && S.me.llm.personal_models[0].base_url === 'https://llm.example/v1' && S.me.llm.personal_models[0].daily_budget === 2.5 && S.me.llm.personal_models[0].web_search === true && String(S.me.llm.selected_model_id || '').indexOf('self:') === 0`,
+            );
+            const firstID = await evalJS(`(() => { const m=(S.me.llm.personal_models||[])[0]||{}; return Number(m.id)||0; })()`);
+            await evalJS(`(() => {
+              const add = document.getElementById('llmOwnNew');
+              if (add) add.click();
+              document.getElementById('llmProvider').value = 'anthropic';
+              document.getElementById('llmBase').value = 'https://llm.example/v2';
+              document.getElementById('llmModel').value = 'smoke-model-2';
+              document.getElementById('llmBudget').value = '3';
+              document.getElementById('llmKey').value = 'smoke-key-2';
+              document.getElementById('llmWeb').checked = false;
+              return true;
+            })()`);
+            await evalJS(`saveLLM()`);
+            await waitForJS(
+              '第二个个人模型保存并生效',
+              `window.S && S.me && S.me.llm && Array.isArray(S.me.llm.personal_models) && S.me.llm.personal_models.length === 2 && S.me.llm.personal_models.some(function(m){return m.model_deep === 'smoke-model-2'}) && String(S.me.llm.selected_model_id || '').indexOf('self:') === 0 && String(S.me.llm.selected_model_id) !== ${JSON.stringify('self:' + firstID)}`,
+            );
+            await evalJS(`(() => { const s=document.getElementById('llmOwnSelect'); s.value=${JSON.stringify('self:' + firstID)}; onLLMOwnSelect(s.value); return true; })()`);
+            await waitForJS('从下拉选择已保存模型回填表单', `document.getElementById('llmModel')?.value === 'smoke-model' && document.getElementById('llmName')?.value === 'smoke-model'`);
+            pass('从「我的模型」下拉框选择已保存模型后可回填其配置');
+            await evalJS(`(() => {
+              llmTab('select');
+              const s=document.getElementById('llmChoice');
+              s.value=${JSON.stringify('self:' + firstID)};
+              onLLMChoiceChange();
+              return true;
+            })()`);
+            await evalJS(`saveLLMChoice()`);
+            await waitForJS(
+              '切换个人模型生效',
+              `window.S && S.me && S.me.llm && S.me.llm.selected_model_id === ${JSON.stringify('self:' + firstID)} && S.me.llm.active_model_id === ${JSON.stringify('self:' + firstID)}`,
+            );
+            pass('玩家可添加多个个人模型、下拉切换并持久化');
+            // 删除第二个模型，验证列表可管理且删除后保留第一个。
+            // 通过 API 删除第二个模型，避免依赖具体 UI 控件实现；同时验证选择回退。
+            const secondID = Number((await evalJS(`(() => { const m=(S.me.llm.personal_models||[]).filter(function(x){return x.model_deep === 'smoke-model-2'})[0]||{}; return Number(m.id)||0; })()`)));
+            if (secondID) {
+              await evalJS(`(async () => { const r=await fetch('/api/me/llm/personal?id=' + ${secondID}, {method:'DELETE'}); if(!r.ok) throw new Error('delete failed '+r.status); await loadMe(); return true; })()`);
+              await waitForJS(
+                '删除个人模型后列表与选择回退',
+                `window.S && S.me && S.me.llm && S.me.llm.personal_models.length === 1 && S.me.llm.selected_model_id === ${JSON.stringify('self:' + firstID)}`,
+              );
+            }
+            pass('删除个人模型后保留其余模型与选择');
+
+            // 刷新页面后，「我的模型」表单必须回到空白状态；只有从列表选择后才回填。
+            await evalJS(`(() => { location.reload(); return true; })()`).catch(() => {});
+            await sleep(1800);
+            await waitForJS('刷新后重新进入应用', `!!window.S && !!S.me && !!document.getElementById('s-home')`);
+            await evalJS(`(() => { go('settings'); setSettingTab('llm'); return true; })()`);
+  await waitForJS('刷新后 AI 模型设置页显示', `document.getElementById('set-llm')?.classList.contains('on') && !!document.getElementById('llmOwnSelect') && !!document.getElementById('llmFormTitle')`);
+            await evalJS(`(() => { llmTab('add'); return true; })()`);
+            const blankForm = await evalJS(`(() => ({
+              ownSelect: document.getElementById('llmOwnSelect')?.value ?? null,
+              ownOptions: document.querySelectorAll('#llmOwnSelect option').length,
+              formTitle: document.getElementById('llmFormTitle')?.innerText || '',
+              name: document.getElementById('llmName')?.value || '',
+              provider: document.getElementById('llmProvider')?.value || '',
+              model: document.getElementById('llmModel')?.value || '',
+              base: document.getElementById('llmBase')?.value || '',
+              budget: document.getElementById('llmBudget')?.value || '',
+              key: document.getElementById('llmKey')?.value || '',
+              hasSavedModel: (S.me.llm.personal_models || []).length > 0,
+            }))()`);
+            if (!blankForm.hasSavedModel) {
+              fail('刷新后应仍存在已保存的个人模型');
+            } else if (blankForm.ownSelect !== '' || blankForm.ownOptions < 2 || blankForm.formTitle !== '新增我的大模型' || blankForm.name || blankForm.provider || blankForm.model || blankForm.base || blankForm.budget || blankForm.key) {
+              fail('我的模型表单默认不应回填已保存模型数据: ' + JSON.stringify(blankForm));
+            } else {
+              pass('我的模型表单默认空白，未选择列表项时不回填数据');
+            }
+          }
+        } catch (e) {
+          let debug = '';
+          try {
+            debug = await evalJS(
+              `JSON.stringify({llm:(window.S&&S.me&&S.me.llm)||null,toast:(document.querySelector('#toast')||{}).innerText||''})`,
+            );
+          } catch {
+            // ignore debug failure
+          }
+          fail('AI 模型配置页交互失败: ' + e.message + ' debug=' + debug);
+        }
+      }
+
       if (consoleErrors.length || pageExceptions.length) {
-        fail('全流程存在控制台错误: ' + JSON.stringify({ consoleErrors, pageExceptions }));
+        const failedResponses = responses.filter((r) => r.status >= 400).map((r) => ({ status: r.status, url: r.url, type: r.type }));
+        fail('全流程存在控制台错误: ' + JSON.stringify({ consoleErrors, pageExceptions, failedResponses }));
       } else {
         pass('全流程无控制台错误、无未捕获异常');
       }

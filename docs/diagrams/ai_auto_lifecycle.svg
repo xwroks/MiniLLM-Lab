@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="1153" viewBox="0 0 1340 1153" font-family="Microsoft YaHei, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif"><defs><filter id='soft' x='-10%' y='-10%' width='120%' height='130%'><feDropShadow dx='0' dy='2' stdDeviation='2.2' flood-color='#0F172A' flood-opacity='0.10'/></filter><marker id="ah-64748B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/></marker><marker id="ah-2563EB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2563EB"/></marker><marker id="ah-0F766E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0F766E"/></marker><marker id="ah-B45309" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B45309"/></marker><marker id="ah-B91C1C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B91C1C"/></marker><marker id="ah-6D28D9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6D28D9"/></marker><marker id="ah-334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker></defs><rect x="0" y="0" width="1340" height="1153" fill="#FFFFFF"/>
+<rect x="0" y="0" width="1340" height="6" fill="#14283C"/>
+<text x="40" y="50" font-size="27" font-weight="700" fill="#14283C">图 4 · 授权状态机与调度节奏</text>
+<text x="40" y="79" font-size="15" fill="#33475B">谁能让 AI 自动下单、何时停止、什么时候跑一轮、什么时候只做盘前计划</text>
+<text x="1300" y="50" font-size="14.5" text-anchor="end" fill="#2563EB" font-weight="600">玩家端 :8800 · AI 决策 → AI 自主</text>
+<text x="1300" y="75" font-size="13" text-anchor="end" fill="#64748B">分析：2026-12-15 · 当前 uid=9 armed（其余 12 人 advise）</text>
+<line x1="40" y1="95" x2="1300" y2="95" stroke="#E2E8F0" stroke-width="1.5"/>
+<rect x="36" y="108" width="1268" height="508" rx="16" fill="#FCFDFF" stroke="#E4EBF5" stroke-width="1.5"/>
+<text x="58" y="144" font-size="15.5" font-weight="700" fill="#475569" text-anchor="start">① 授权 / 运行状态机（auto_runtime.status）</text>
+<rect x="56" y="172" width="164" height="80" rx="12" fill="#F8FAFC" stroke="#D9E2EC" stroke-width="1.35" filter="url(#soft)"/>
+<text x="64" y="195.064" font-size="14.2" font-weight="700" fill="#14283C">未启用 disarmed</text>
+<text x="64" y="214.416" font-size="11.6" font-weight="400" fill="#33475B">无 runtime 行 / 未 Arm</text>
+<rect x="288" y="172" width="178" height="80" rx="12" fill="#F0FAF7" stroke="#B6E3DA" stroke-width="1.35" filter="url(#soft)"/>
+<text x="296" y="195.064" font-size="14.2" font-weight="700" fill="#14283C">已启用 armed</text>
+<text x="296" y="214.416" font-size="11.6" font-weight="400" fill="#33475B">自动轮 + 快速退出</text>
+<rect x="604" y="172" width="178" height="80" rx="12" fill="#FFF9EE" stroke="#F1D6A8" stroke-width="1.35" filter="url(#soft)"/>
+<text x="612" y="195.064" font-size="14.2" font-weight="700" fill="#14283C">已暂停 paused</text>
+<text x="612" y="214.416" font-size="11.6" font-weight="400" fill="#33475B">主轮 / 快速退出均停止</text>
+<rect x="920" y="172" width="178" height="80" rx="12" fill="#FEF4F4" stroke="#F3C4C4" stroke-width="1.35" filter="url(#soft)"/>
+<text x="928" y="195.064" font-size="14.2" font-weight="700" fill="#14283C">已停止 stopped</text>
+<text x="928" y="214.416" font-size="11.6" font-weight="400" fill="#33475B">不自动恢复；持仓保留</text>
+<rect x="1198" y="172" width="100" height="80" rx="12" fill="#F2F7FF" stroke="#BFD5F6" stroke-width="1.35" filter="url(#soft)"/>
+<text x="1206" y="195.064" font-size="14.2" font-weight="700" fill="#14283C">AI 建议</text>
+<text x="1206" y="214.416" font-size="11.6" font-weight="400" fill="#33475B">接管后切回</text>
+<polyline points="222,212.0 284,212.0" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-2563EB)"/>
+<text x="254" y="164" font-size="11.6" font-weight="700" fill="#2563EB" text-anchor="middle">Arm(confirm=true)</text>
+<text x="254" y="268" font-size="11.0" font-weight="400" fill="#64748B" text-anchor="middle">+ 授权校验</text>
+<polyline points="468,196 602,196" fill="none" stroke="#B45309" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-B45309)"/>
+<text x="535" y="188" font-size="11.8" font-weight="700" fill="#B45309" text-anchor="middle">Pause</text>
+<polyline points="602,232 468,232" fill="none" stroke="#0F766E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-0F766E)"/>
+<text x="535" y="268" font-size="11.0" font-weight="400" fill="#0F766E" text-anchor="middle">Resume（仅 paused）</text>
+<polyline points="784,212.0 916,212.0" fill="none" stroke="#B91C1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-B91C1C)"/>
+<text x="850" y="164" font-size="11.8" font-weight="700" fill="#B91C1C" text-anchor="middle">Stop</text>
+<polyline points="1100,212.0 1194,212.0" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-2563EB)"/>
+<text x="1147" y="162" font-size="11.0" font-weight="700" fill="#2563EB" text-anchor="middle">Takeover</text>
+<text x="1100" y="268" font-size="10.8" font-weight="400" fill="#64748B" text-anchor="middle">Stop + 切回建议</text>
+<text x="377" y="268" font-size="10.8" font-weight="400" fill="#64748B" text-anchor="middle">Stop 任意状态 → stopped</text>
+<rect x="56" y="306" width="612" height="83" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.35" filter="url(#soft)"/>
+<text x="66" y="331.616" font-size="14.8" font-weight="700" fill="#14283C">重启恢复 Recover（服务启动时）</text>
+<text x="66" y="351.944" font-size="12.4" font-weight="400" fill="#33475B">armed 且 resume_on_restart=true → 保持 armed；否则 → paused（“服务重启后需人工恢复”）</text>
+<text x="66" y="370.79200000000003" font-size="12.4" font-weight="400" fill="#33475B">paused / stopped / disarmed 原样保留；旧 running → paused；无授权 → paused</text>
+<rect x="56" y="401" width="612" height="139" rx="12" fill="#FEF8F8" stroke="#F3C4C4" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="56" y="401" width="5" height="139" rx="2.5" fill="#B91C1C"/>
+<text x="66" y="426.616" font-size="14.8" font-weight="700" fill="#14283C">启停 / 接管语义</text>
+<text x="66" y="446.944" font-size="12.4" font-weight="400" fill="#33475B">Arm：必须 confirm=true + 授权合法；Pause：仅停新单、不清仓；Resume：仅 paused；Stop：不自动</text>
+<text x="66" y="465.79200000000003" font-size="12.4" font-weight="400" fill="#33475B">恢复</text>
+<text x="66" y="484.64000000000004" font-size="12.4" font-weight="400" fill="#33475B">Takeover / 人工接管：Stop + 切回「AI 建议」；管理员禁用/重置/删号/撤资格 → stopUserAutomation</text>
+<text x="66" y="503.48800000000006" font-size="12.4" font-weight="400" fill="#33475B">关键：paused / stopped / 接管后，主轮与 20 秒快速退出都停止 → 不会继续自动止损；持仓保留、不自动</text>
+<text x="66" y="522.336" font-size="12.4" font-weight="400" fill="#33475B">清仓</text>
+<rect x="676" y="306" width="612" height="139" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.35" filter="url(#soft)"/>
+<text x="686" y="331.616" font-size="14.8" font-weight="700" fill="#14283C">自动转暂停 / 冷却</text>
+<text x="686" y="351.944" font-size="12.4" font-weight="400" fill="#33475B">当日亏损 ≥ daily_loss_limit_pct → 下一轮拒绝并 Pause（“当日亏损达到授权上限”），不会次日自动恢复</text>
+<text x="686" y="370.79200000000003" font-size="12.4" font-weight="400" fill="#33475B">连续 3 轮成交后权益低于当日起点 → PausedUntil=now+cooldown_minutes（状态仍 armed；主轮跳过，</text>
+<text x="686" y="389.64000000000004" font-size="12.4" font-weight="400" fill="#33475B">快速退出仍运行）</text>
+<text x="686" y="408.48800000000006" font-size="12.4" font-weight="400" fill="#33475B">LLM 失败且 llm_fallback=pause → 本轮 Pause；保存授权（armed 时）→ paused（授权已更新，请重新</text>
+<text x="686" y="427.33600000000007" font-size="12.4" font-weight="400" fill="#33475B">确认）</text>
+<rect x="676" y="457" width="612" height="139" rx="12" fill="#F1F7FF" stroke="#BFD5F6" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="676" y="457" width="5" height="139" rx="2.5" fill="#2563EB"/>
+<text x="686" y="482.616" font-size="14.8" font-weight="700" fill="#14283C">授权硬边界（买入检查，卖出放行）</text>
+<text x="686" y="502.944" font-size="12.4" font-weight="400" fill="#33475B">max_total_weight 80% · max_single_weight 20%（现场 10%）· max_positions 8（现场 10）·</text>
+<text x="686" y="521.792" font-size="12.4" font-weight="400" fill="#33475B">max_daily_trades 6（现场 20）</text>
+<text x="686" y="540.64" font-size="12.4" font-weight="400" fill="#33475B">max_order_amount / max_daily_amount / min_cash（现场 0）· 日亏上限 3%（现场 5%）</text>
+<text x="686" y="559.4879999999999" font-size="12.4" font-weight="400" fill="#33475B">universe（空=全市场）· exclude_st · llm_fallback（rules/pause）· resume_on_restart</text>
+<text x="686" y="578.3359999999999" font-size="12.4" font-weight="400" fill="#33475B">stop_loss_pct / take_profit_pct：仅保存展示，不参与决策或风控</text>
+<rect x="36" y="630" width="1268" height="463" rx="16" fill="#F6F9FD" stroke="#E2EAF4" stroke-width="1.5"/>
+<text x="54" y="657" font-size="14.5" font-weight="700" fill="#475569" letter-spacing="0.5">② 调度节奏与触发（北京时间；当前运行构建）</text>
+<rect x="56" y="672" width="1228" height="106" rx="12" fill="#F2F7FF" stroke="#BFD5F6" stroke-width="1.35" filter="url(#soft)"/>
+<rect x="56" y="672" width="5" height="106" rx="2.5" fill="#2563EB"/>
+<text x="67" y="699.168" font-size="15.4" font-weight="700" fill="#14283C">交易时段守卫（所有真实成交的统一前提）</text>
+<text x="67" y="720.1039999999999" font-size="12.8" font-weight="400" fill="#33475B">交易日（库内交易日历；无记录回退周一至周五）+ 北京时间 9:30–11:30、13:00–15:00；11:30 / 15:00 整分钟仍算开市（按 时*100+分 比较）</text>
+<text x="67" y="739.56" font-size="12.8" font-weight="400" fill="#33475B">非交易时段：主循环只做盘前计划、快速退出直接返回、建议只生成不成交、/api/me/run-auto 与建议采纳返回 market_closed、订单 Worker 只做过期不撮合</text>
+<text x="67" y="759.016" font-size="12.8" font-weight="400" fill="#33475B">订单 Worker 每 2 秒；当日单收盘后过期；GTC 最长 30 天；全源失败仅历史快照（stale）时拒单、Worker 不撮合</text>
+<rect x="56" y="790" width="1228" height="145" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.35" filter="url(#soft)"/>
+<text x="67" y="817.168" font-size="15.4" font-weight="700" fill="#14283C">定时线程与节流（当前现场：全局 auto_execute.interval_minutes=15）</text>
+<text x="67" y="838.1039999999999" font-size="12.8" font-weight="400" fill="#33475B">主循环 autoExecuteLoop：启动立即跑一次，之后每 1 分钟 tick；交易时段 → autoTick；非交易时段 → preopenTick</text>
+<text x="67" y="857.56" font-size="12.8" font-weight="400" fill="#33475B">交易时段 autoTick：仅 mode=auto + 账号 active + runtime armed + NextRunAt 已到 + 距 lastAuto ≥ 全局 15 分钟（取授权 interval 与全局的较大值）；每轮取重型分析槽位与运行租约</text>
+<text x="67" y="877.016" font-size="12.8" font-weight="400" fill="#33475B">盘前 preopenTick：非交易时段按全局 15 分钟（不读用户 interval / NextRunAt）生成盘前计划并落库；不成交；最新计划 ≤96h 作为下一轮 LLM 上下文；当前实例 22:11:04 生成 3 条</text>
+<text x="67" y="896.472" font-size="12.8" font-weight="400" fill="#33475B">快速退出 autoFastExitLoop：每 20 秒（ai.fast_exit_seconds 钳制 20–300；启动时读取一次，热改需重启）；仅交易时段 + auto+armed + 全局 auto_execute.enabled；不调 LLM、不拉候选</text>
+<text x="67" y="915.928" font-size="12.8" font-weight="400" fill="#33475B">AI 建议循环：每 1 分钟检查，按 advice.interval_minutes=30 节流；advice TTL 30 分钟、最多 20 条待处理；仅入队、不成交</text>
+<rect x="56" y="947" width="1228" height="126" rx="12" fill="#F8FAFC" stroke="#D9E2EC" stroke-width="1.35" filter="url(#soft)"/>
+<text x="67" y="974.168" font-size="15.4" font-weight="700" fill="#14283C">手动入口与运行锁</text>
+<text x="67" y="995.1039999999999" font-size="12.8" font-weight="400" fill="#33475B">POST /api/me/run-auto（立即执行）：每用户 30 秒限流；要求交易时段 + mode=auto + runtime=armed；不检查全局 auto_execute.enabled、不检查 NextRunAt；固定返回 ok + 成交增量</text>
+<text x="67" y="1014.56" font-size="12.8" font-weight="400" fill="#33475B">POST /api/preview（重新生成）：每用户 15 秒限流；auto 非交易时段落盘前计划；不直接成交</text>
+<text x="67" y="1034.016" font-size="12.8" font-weight="400" fill="#33475B">运行锁：进程内 running[uid] + SQLite auto_runs 租约（owner=hostname:pid、30 秒心跳、2 分钟过期回收）；定时与手动互斥</text>
+<text x="67" y="1053.472" font-size="12.8" font-weight="400" fill="#33475B">合影：当前现场 uid=9 每轮约 15–16 分钟（10:00:16 → 10:16:16 → … → 14:49:29）；授权 interval=5 被全局 15 压制</text>
+<line x1="40" y1="1125" x2="1300" y2="1125" stroke="#E2E8F0" stroke-width="1.2"/>
+<text x="40" y="1145" font-size="12.5" fill="#64748B">依据：pkg/autopilot/* · pkg/loop/loop.go · cmd/web/v3_handlers.go · cmd/web/main.go · pkg/config/config.go；现场配置 / DB 快照 / 日志</text>
+<text x="1300" y="1145" font-size="12.5" text-anchor="end" fill="#64748B">图 4 / 4</text>
+</svg>

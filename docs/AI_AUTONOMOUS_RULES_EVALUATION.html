@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI股灵 v7.14.0「AI 自主」决策规则评估：科学性与优秀 A 股操作手贴合度</title>
+<style>
+:root{--ink:#0F2238;--body:#33475B;--muted:#64748B;--blue:#2563EB;--line:#E2E8F0;--bg:#F3F6FA;--soft:#F8FAFC;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--body);font-family:"Microsoft YaHei","Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:15.5px;line-height:1.82;-webkit-font-smoothing:antialiased}
+.hero{background:linear-gradient(130deg,#0B1B2E 0%,#132F4C 55%,#17456B 100%);color:#fff;padding:44px 28px 34px;border-bottom:4px solid #2F7BD9}
+.hero-inner{max-width:1220px;margin:0 auto}
+.kicker{font-size:13px;letter-spacing:2px;color:#8FC4FF;font-weight:700;margin-bottom:10px}
+.hero h1{font-size:34px;line-height:1.32;margin:0 0 10px;font-weight:800;letter-spacing:.3px}
+.hero .sub{font-size:15.5px;color:#C9DDF2;margin-bottom:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:5px 12px;font-size:12.5px;color:#E5F1FF}
+.chip b{color:#8FC4FF;font-weight:700;margin-right:6px}
+.shell{max-width:1220px;margin:24px auto 40px;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(15,34,56,.06);padding:34px 42px 40px}
+.toc{background:linear-gradient(180deg,#F8FBFF,#F4F8FD);border:1px solid #DDE8F5;border-radius:14px;padding:18px 22px 16px;margin:0 0 30px}
+.toc-title{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:1px;margin-bottom:10px}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+.toc-group{padding:5px 0;border-bottom:1px dashed #E3ECF6}
+.toc-h2{display:block;color:#163A5F;font-weight:700;font-size:14.2px;text-decoration:none}
+.toc-h2:hover{color:var(--blue)}
+.toc-subs{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px}
+.toc-h3{color:#5B7189;font-size:12.6px;text-decoration:none}
+.toc-h3:hover{color:var(--blue)}
+h2{font-size:24px;line-height:1.4;color:var(--ink);margin:46px 0 16px;padding:0 0 10px;border-bottom:2px solid #E8EEF6;font-weight:800;scroll-margin-top:16px}
+h2:first-child{margin-top:8px}
+h3{font-size:18.5px;line-height:1.5;color:#16324D;margin:30px 0 10px;font-weight:750;scroll-margin-top:16px}
+h2::before{content:"";display:inline-block;width:6px;height:20px;background:linear-gradient(180deg,#2F7BD9,#4DA3FF);border-radius:3px;margin-right:11px;vertical-align:-2px}
+p{margin:10px 0}
+a{color:#1D4ED8;text-decoration:none;border-bottom:1px solid #CFE0F8}
+a:hover{border-bottom-color:#1D4ED8}
+strong{color:#122A42}
+code{font-family:Consolas,"SFMono-Regular","Courier New",monospace;font-size:.92em;background:#F1F5F9;color:#0E4D7B;padding:1.5px 5px;border-radius:4px;border:1px solid #E2EBF4}
+pre{background:#0E2033;color:#E4F1FF;border-radius:12px;padding:16px 18px;overflow-x:auto;line-height:1.68;font-size:13px;margin:14px 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+pre code{background:transparent;border:0;color:inherit;padding:0;font-size:inherit}
+blockquote{margin:14px 0;padding:12px 18px;background:#F6F9FE;border-left:4px solid #3B82F6;border-radius:8px;color:#33475B}
+blockquote p{margin:6px 0}
+hr{border:0;border-top:1px dashed #D8E2EE;margin:34px 0}
+.table-wrap{overflow-x:auto;margin:14px 0 18px;border:1px solid #DFE8F2;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13.6px;line-height:1.7;background:#fff}
+thead th{background:#EEF5FD;color:#14395D;font-weight:750;text-align:left;padding:10px 12px;border-bottom:2px solid #D7E4F2;white-space:nowrap}
+tbody td{padding:9px 12px;border-bottom:1px solid #EDF2F8;vertical-align:top;overflow-wrap:anywhere}
+tbody tr:nth-child(even){background:#FAFCFF}
+tbody tr:hover{background:#F4F9FF}
+tbody tr:last-child td{border-bottom:0}
+td code,th code{white-space:normal;overflow-wrap:anywhere}
+figure.diagram{margin:26px 0 30px;padding:14px 14px 10px;border:1px solid #DFE8F2;border-radius:16px;background:linear-gradient(180deg,#FFFFFF,#F8FBFF);box-shadow:0 8px 24px rgba(15,34,56,.06)}
+.diagram-inline svg{display:block;width:100%;height:auto;border-radius:10px}
+figcaption{margin-top:10px;text-align:center;color:#5C7188;font-size:13.2px}
+ul,ol{margin:10px 0 12px;padding-left:26px}
+li{margin:4px 0}
+li>ul,li>ol{margin:4px 0}
+.foot{margin-top:38px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.missing-img{color:#B91C1C;text-align:center;padding:20px;background:#FEF4F4;border-radius:8px}
+@media (max-width:900px){
+  .hero h1{font-size:26px}.card{padding:22px 18px 28px}.toc-grid{grid-template-columns:1fr}h2{font-size:21px}h3{font-size:17px}
+  body{font-size:15px}
+}
+@media print{
+  body{background:#fff}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.shell{padding:0;max-width:none}.card{box-shadow:none;border:0;padding:0}
+  figure.diagram,table,blockquote{break-inside:avoid}.toc{break-after:page}
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-inner">
+  <div class="kicker">AI 股灵 · v7.14.0 · 用户端</div>
+  <h1>AI股灵 v7.14.0「AI 自主」决策规则评估：科学性与优秀 A 股操作手贴合度</h1>
+  <div class="sub">规则描述精准 ≠ 策略科学有效；本报告基于旧回测复核、时钟修正复跑与 12-16 实盘证据给出能力评估</div>
+  <div class="chips"><span class="chip"><b>评估对象</b>v7.14.0 · swing_v1 + LLM 复核</span><span class="chip"><b>运行实例</b>PID 13844 · 12-16 09:53 启动</span><span class="chip"><b>回测复跑</b>自带回测 + 修正时钟副本</span><span class="chip"><b>现场快照</b>2026-12-16 10:04–10:10</span><span class="chip"><b>评估时间</b>2026-12-16 10:00–10:30</span></div>
+</div></header>
+<div class="shell"><div class="card">
+<nav class="toc" aria-label="目录"><div class="toc-title">目录</div><div class="toc-grid">
+<div class="toc-group"><a class="toc-h2" href="#一先给结论">一、先给结论</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#二实证检验当前规则有没有被科学地验证过？">二、实证检验：当前规则有没有被“科学地验证”过？</a>
+<div class="toc-subs">
+<a class="toc-h3" href="#21-仓库里唯一正式回测是旧参数旧结论样本内调参">2.1 仓库里唯一正式回测是旧参数、旧结论、样本内调参</a>
+<a class="toc-h3" href="#22-v7.7.0换了整套参数却没有重新做回测">2.2 v7.7.0 换了整套参数，却<strong>没有重新做回测</strong></a>
+<a class="toc-h3" href="#23-用仓库自带回测器复跑当前规则先发现它测不了当前规则">2.3 用仓库自带回测器复跑当前规则，先发现它“测不了”当前规则</a>
+<a class="toc-h3" href="#24-修正时钟后的尽力复跑仍跑输基准成本吞掉毛超额">2.4 修正时钟后的“尽力复跑”：仍跑输基准，成本吞掉毛超额</a>
+<a class="toc-h3" href="#25-实盘与证据链样本还远远不够下结论">2.5 实盘与证据链样本：还远远不够下结论</a>
+</div>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#三规则本身的精准性问题不只是没回测">三、规则本身的“精准性”问题：不只是没回测</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#四与中国A股优秀操作手的能力对照">四、与“中国 A 股优秀操作手”的能力对照</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#五如果要向科学优秀操作手靠近优先做什么">五、如果要向“科学 + 优秀操作手”靠近，优先做什么</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#六最终判断直接回答用户">六、最终判断（直接回答用户）</a>
+</div>
+<div class="toc-group"><a class="toc-h2" href="#附证据与复现">附：证据与复现</a>
+</div>
+</div></nav>
+<blockquote><p><strong>评估问题</strong>：<code>docs/AI_AUTONOMOUS_DECISION_RULES.md</code> 所描述的决策规则是否<strong>科学精准</strong>？是否<strong>贴合中国 A 股市场优秀操作手的能力</strong>？ <strong>评估对象</strong>：2026-12-15 报告描述的 <code>swing_v1</code> + LLM 复核 + 授权/风控/撮合链路；运行版本 v7.14.0（当前二进制 SHA-256 <code>0BA2FF1D…9475</code>）。 <strong>评估时间</strong>：2026-12-16 10:00–10:30（北京时间，A 股盘中）。<strong>新证据</strong>：自带回测器复跑与修正时钟复跑、12-16 实盘 LLM 决策与成交、<code>ai_traces</code>/<code>decision_logs</code>/<code>preopen_plans</code>/<code>trade_journal</code>/<code>decision_outcomes</code> 现场查询。 <strong>方法边界</strong>：只读/隔离复核；未修改业务代码、配置、生产数据库，未重启服务；所有回测输出与分析脚本在 <code>reports/rule_evaluation/</code>（gitignored）。本文是评估，不是新的收益承诺。</p></blockquote>
+<hr>
+<h2 id="一先给结论">一、先给结论</h2>
+<p><strong>一句话：报告作为“规则说明书”是精准的；但这套规则作为“经过科学验证、能代表优秀 A 股操作手能力”的交易系统，目前达不到。</strong></p>
+<div class="table-wrap"><table><thead><tr>
+<th>维度</th>
+<th>评分（0–5）</th>
+<th>判断</th>
+</tr></thead><tbody>
+<tr><td>规则描述与工程实现精度</td><td><strong>4.0</strong></td><td>确定性内核、多层风控、可留痕/可回放，报告与代码/现场基本一一对应；但回测器有时钟缺陷、参数覆盖、若干语义不一致（见第三节）。</td></tr>
+<tr><td>A 股交易制度与风控合规适配</td><td><strong>3.5</strong></td><td>T+1、涨跌停、整手、费用、资格、ST、流动性、行业/单票/在险上限、回撤门控都有；但缺集合竞价/盘口/涨跌停生态/隔夜跳空/跌停流动性处理，部分约束在线上被绕过或名不副实。</td></tr>
+<tr><td>科学验证与统计有效性</td><td><strong>1.0</strong></td><td><strong>当前默认参数没有有效回测</strong>：旧报告是旧参数/15 只蓝筹/单一 480 天样本内调参；自带回测器在现行规则下时间止损用墙钟计算而失真；修正后跑输等权基准，成本吞掉毛超额，且无样本外/稳健性/显著性证据。</td></tr>
+<tr><td>与优秀 A 股操作手能力贴合度</td><td><strong>2.0</strong></td><td>有趋势/量能/相对强弱/ATR 止损/分批止盈/时间止损/行业分散/不追涨停等纪律；缺主线题材与龙头、情绪周期与涨停生态、资金流/盘口/催化、分时/竞价择时、加仓与做 T、空头系统性降仓/对冲、隔夜与跌停尾部风险、持续样本外进化。当前更像“防御型技术面波段量化 + LLM 风控官”，而非成熟主动交易手。</td></tr>
+<tr><td>作为真实资金交易系统的综合就绪度</td><td><strong>2.0–2.5</strong></td><td>适合做模拟游戏、规则教学、风控与审计研究；<strong>不宜作为“优秀操作手”或真实资金的替代</strong>。</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>不是“最优”</strong>：不存在可证明的“最优规则”；以“长期稳定超额、回撤可控、跨市况适应”为标尺，当前规则没有证据达标。</li>
+<li><strong>“精准”要拆开看</strong>：规则在代码里是<strong>精确、可复现</strong>的；但“科学”要求<strong>可证伪 + 样本外有效 + 统计显著 + 对成本/制度稳健</strong>，这些目前都不成立（见第二、三节）。</li>
+<li>值得肯定：系统有完整的决策证据链、影子组合、交易日志、前瞻收益与归因框架，且 <a href="V7.7.1_SYSTEMATIC_OPTIMIZATION_PLAN.md">V7.7.1_SYSTEMATIC_OPTIMIZATION_PLAN.md</a> 已明确指出自身缺 walk-forward、参数稳健性、因子归因与成本敏感性；<strong>承认问题是走向科学的第一步</strong>。</li>
+</ul>
+<hr>
+<h2 id="二实证检验当前规则有没有被科学地验证过？">二、实证检验：当前规则有没有被“科学地验证”过？</h2>
+<h3 id="21-仓库里唯一正式回测是旧参数旧结论样本内调参">2.1 仓库里唯一正式回测是旧参数、旧结论、样本内调参</h3>
+<p><code>docs/V5.1.0_BACKTEST_REPORT.md</code> / <code>V5.1.0_EXECUTION_BACKTEST.md</code>（2026-12-10）：</p>
+<ul>
+<li>股票池：<strong>15 只手工核心池蓝筹</strong>（sh600036…sz300750），等权基准也是这 15 只；区间 2024-12-18 ~ 2026-12-10（480 个交易日），<strong>仅日线</strong>，收盘生成信号、次日开盘成交，含 5bp 滑点/佣金/印花税/过户费。</li>
+<li>旧参数：单笔风险 1.0%、ATR 止损 2.2、移动 3.0ATR、2.5R 卖 50%、时间止损 60 日、最低分 58。</li>
+<li>结果：<strong>+15.33% vs 等权基准 +14.52%，超额仅 +0.81 个百分点（两年）</strong>；最大回撤 11.12% vs 14.93%；夏普 0.73；137 笔交易、73 笔平仓、胜率 46.6%、盈亏比 1.33、平均持有 41.6 天、换手 19.44 倍。</li>
+<li>文档自己写明：“<strong>这是小幅超额，不是‘稳定高收益’的证明</strong>”，并列明未闭环：只有 15 只、只有日线、跌停/停牌退出可能失败、无前向模拟盘、真实 LLM 未接入。</li>
+<li>更关键：<strong>参数是在同一段 480 天回测上挑的</strong>（<code>V5.1.0_EXECUTION_BACKTEST.md</code> §5：风险 0.6→1.0、止盈 2.0→2.5、时间止损 15→60、最低分 55→58，依据都是这段回测）。这是典型的样本内调参，没有留出验证/测试段；+0.81pp 的超额在 480 天里完全可能只是噪声。</li>
+</ul>
+<h3 id="22-v7.7.0换了整套参数却没有重新做回测">2.2 v7.7.0 换了整套参数，却<strong>没有重新做回测</strong></h3>
+<p>2026-12-14 的 <code>v7.7.0</code> 将默认策略改为当前 <code>swing_v1</code>：</p>
+<ul>
+<li>1.6 ATR 止损、0.7R 保本、0.9R 启用移动止损（1.8R 后 1.26ATR）、1.0R/1.8R/2.8R 卖 30%/30%/剩余、<strong>10 日时间止损</strong>、最低分 54、风险 1.2%、单票 18%、行业 34%/3 只、最低现金 3%、20 秒快速退出。</li>
+<li>但 <code>docs/V7.7.0_SHORT_TERM_STRATEGY.md</code> 只给了“实测漏斗”（候选 160→114→62 只、单用户 5–6 笔动作），<strong>没有任何收益/回撤/胜率/盈亏比/成本敏感性的复测</strong>；<a href="V7.7.1_SYSTEMATIC_OPTIMIZATION_PLAN.md">V7.7.1_SYSTEMATIC_OPTIMIZATION_PLAN.md</a> 明确把“walk-forward、参数稳健性、因子归因、交易成本敏感性”列为尚未实现的 P2-2（v8.0 目标）。</li>
+</ul>
+<p><strong>也就是说：当前默认规则从未通过任何有效的历史验证，更不用说样本外验证。</strong></p>
+<h3 id="23-用仓库自带回测器复跑当前规则先发现它测不了当前规则">2.3 用仓库自带回测器复跑当前规则，先发现它“测不了”当前规则</h3>
+<p>我们用 <code>cmd/backtest</code> 对同一份缓存数据（15 只 + 沪深300，600 根，预热 120，480 个交易日）复跑当前代码，发现两个致命问题：</p>
+<ol>
+<li><strong>回测时钟用错</strong>：<code>pkg/backtest/portfolio.go:271</code> 调用 <code>strategy.RunPlugin(...)</code> → <code>pkg/strategy/plugins.go</code> 的 <code>RunPlugin</code> → <code>strategy.Analyze(...)</code>；而 <code>Analyze</code> 内部写死 <code>AnalyzeAt(..., time.Now())</code>（<code>pkg/strategy/strategy.go:426-431</code>）。回测 2024–2025 年持仓时，<code>daysHeld</code> 用<strong>真实系统时间 2026-12-16</strong> 去减历史买入日 → 全部显示“持有 700+ 日”，时间止损几乎立即触发。实测：561 笔平仓中 <strong>466 笔为“时间止损”，其中 434 笔实际持有 &lt;10 日</strong>；例如 2024-12-19 买入、12-23 卖出的工商银行，原因写着“<strong>持有727日仅-0.2R</strong>”。这导致跑出的 <strong>−17.80%</strong> 是坏时钟的产物，<strong>不能当作策略表现</strong>。</li>
+<li><strong>CLI 参数覆盖失效</strong>：<code>cmd/backtest</code> 提供 <code>-risk/-atr-stop/-tp-r/-time-stop/-min-score/-max-pos</code>，但 <code>strategyParams</code> 之后仍经 <code>plugin.Apply</code> 把 <code>swing_v1</code> 的硬编码值写回，覆盖所有参数。实测：<strong>加上 <code>-risk 0.01 -atr-stop 2.2 -tp-r 2.5 -time-stop 60 -min-score 58</code> 与不加参数的结果逐项完全相同</strong>（总收益 −17.80%、1059 笔、换手 167.13 等完全一致）。这意味着用现有 CLI <strong>无法做参数敏感性/网格研究</strong>，也无法复现旧策略参数。</li>
+<li>报告还有小错误：当前重跑后报告仍命名 <code>v5.1.0</code>，并把 <code>partial_take_pct=40%</code> 写成生效值（实际退出是 30%/30%/剩余）；回测默认组合风控是 <code>risk.DefaultPortfolioLimits()</code>（单笔 1%、固定 8% 止损距离、行业 40%、回撤 5–20%），与线上 1.2%/ATR/34% 也不完全一致。</li>
+</ol>
+<h3 id="24-修正时钟后的尽力复跑仍跑输基准成本吞掉毛超额">2.4 修正时钟后的“尽力复跑”：仍跑输基准，成本吞掉毛超额</h3>
+<p>为得到接近真实策略的结果，我们在<strong>不改仓库代码</strong>的前提下，把 <code>pkg/backtest/portfolio.go</code> 复制到 <code>reports/rule_evaluation/clockfix/</code>，<strong>仅做一处修正</strong>：把 <code>strategy.RunPlugin(...)</code> 换成 <code>strategy.AnalyzeAt(..., appliedConfig, clock)</code>，让 <code>now</code> 等于回测日期。其余逻辑（15 只池、日线、次日开盘、费用/滑点、策略/闸门/风控）保持原样。结果：</p>
+<div class="table-wrap"><table><thead><tr>
+<th>指标</th>
+<th>旧 v5.1（文档，旧参数）</th>
+<th>当前 swing_v1（自带回测，坏时钟，<strong>无效</strong>）</th>
+<th>当前 swing_v1（修正时钟，临时副本）</th>
+</tr></thead><tbody>
+<tr><td>区间收益</td><td>+15.33%</td><td>−17.80%</td><td><strong>+9.72%</strong></td></tr>
+<tr><td>等权基准</td><td>+14.52%</td><td>+14.52%</td><td><strong>+14.52%</strong></td></tr>
+<tr><td>超额收益</td><td>+0.81pp</td><td>−32.32pp</td><td><strong>−4.80pp</strong></td></tr>
+<tr><td>最大回撤</td><td>11.12%</td><td>20.54%</td><td><strong>8.06%</strong>（基准 14.93%）</td></tr>
+<tr><td>夏普</td><td>0.73</td><td>−1.02</td><td><strong>0.51</strong>（基准 0.56）</td></tr>
+<tr><td>交易笔数 / 平仓</td><td>137 / 73</td><td>1059 / 561</td><td><strong>499 / 299</strong></td></tr>
+<tr><td>胜率 / 盈亏比</td><td>46.6% / 1.33</td><td>50.8% / 0.79</td><td><strong>61.9% / 1.18</strong></td></tr>
+<tr><td>平均持有（天）</td><td>41.6</td><td>4.9</td><td><strong>12.6</strong></td></tr>
+<tr><td>换手倍数</td><td>19.4x</td><td>167.1x</td><td><strong>64.4x</strong></td></tr>
+<tr><td>风控/撮合拒绝</td><td>2</td><td>741</td><td><strong>275</strong></td></tr>
+</tbody></table></div>
+<p>进一步拆解（修正时钟版本，<code>reports/rule_evaluation/clockfix_stats.txt</code>）：</p>
+<ul>
+<li><strong>日收益统计</strong>：日均 +0.0216%，年化夏普 0.51；<strong>日超额均值 t ≈ −0.38</strong>（不显著，且方向为负）；超额夏普 −0.27；策略日波动 0.676% vs 基准 0.914%——典型“低 Beta、低波动、防御型”画像。</li>
+<li><strong>年度拆分</strong>：2024（尾段）+1.20% vs +0.27%；<strong>2025 牛市 +8.23% vs 基准 +20.46%</strong>（明显跑输）；<strong>2026 下跌 −0.39% vs −5.15%</strong>（抗跌）。它不是“牛市赚大钱、熊市少亏钱”的全能操作手，而是<strong>牺牲上行弹性换回撤控制</strong>。</li>
+<li><strong>成本测算</strong>：换手 64.4 倍 × 单边滑点 5bp + 佣金 0.025%（最低 5 元）+ 印花税 0.05%（卖）+ 过户费 0.001%，粗估交易成本约 <strong>6.5% 初始资金</strong>（未计最低佣金影响）；即<strong>计入费用前毛收益约 +16.2%，成本后只剩 +9.72%</strong>，毛超额约 +1.7pp 被成本吃光并转负。旧策略换手仅 19.4x，成本约 2%，这也是旧结果较好的重要原因。</li>
+<li><strong>退出归因</strong>（按平仓记录金额）：分批止盈①+②+③合计约 +45.0 万；<strong>策略止损 50 笔 −23.5 万</strong>（平均 −1.67%/笔）、<strong>趋势破位 29 笔 −7.8 万</strong>（胜率仅 13.8%）、<strong>时间止损 101 笔 −3.8 万</strong>、动能衰竭 3 笔 −0.6 万。分批止盈贡献主要利润，但止损与趋势退出在吞噬收益；同时 10 日（自然日）时间止损把很多尚在正常波动的仓位过早清掉（平均实际持有约 15 天；但大量小额亏损累计）。</li>
+<li><strong>数据/样本限制</strong>：15 只手工蓝筹、2 年单一路径、日线、无停牌/退市/复权核对、无全市场 160 候选历史、无分钟盘口；无 20 秒快速退出、无 LLM 复核、无用户授权（10% 单票、5% 日亏等）、无盘前计划；回测闸门用默认组合参数而非线上参数。因此上述结果只是“策略信号在日线级别的近似检验”，既不是完整实盘模拟，也不代表未来收益。</li>
+</ul>
+<p><strong>小结</strong>：旧报告 +0.81pp/2 年，不显著；当前规则修正后 −4.80pp/2 年，不显著、且被成本拖累；当前规则<strong>没有证明自己具备正 Alpha</strong>。同时，旧报告也曾承认“不能承诺收益”。这在科学上很正常——但把它当作“优秀 A 股操作手的规则”就缺乏依据。</p>
+<h3 id="25-实盘与证据链样本还远远不够下结论">2.5 实盘与证据链样本：还远远不够下结论</h3>
+<p>2026-12-16 10:04–10:10 只读快照（<code>reports/rule_evaluation/db_live.txt</code>）：</p>
+<ul>
+<li>当前运行实例：PID 13844（09:53:15 启动），二进制仍为 SHA-256 <code>0BA2FF1D…</code>，<code>/api/health</code> 正常，市场判定 <strong>bear</strong>；仅 uid=9 为 <code>auto+armed</code>（其余 12 人为 AI 建议），平台 LLM 关闭、uid=9 自接 LLM 生效。</li>
+<li>uid=9 账户：初始资金 10 万；快照现金 82,827.71，持仓仅剩 2 只（招商银行 200 股、长江电力 300 股，合计约 1.77 万），总资产约 <strong>10.05 万（累计约 +0.51%）</strong>；12-16 09:32/09:47 两轮 LLM 复核后卖出 5 只（从 7 只降到 2 只，<strong>低于 5 只下限</strong>）。</li>
+<li>当前 <code>swing_v1</code> 归因成交仅 10 笔（12-15 的 4 笔买入 + 1 笔快速退出卖出；12-16 的 5 笔 LLM 卖出），6 笔已实现卖出合计 <strong>+547.42 元</strong>（5 盈 1 亏；<code>trade_journal</code> 6 条），<strong>样本只有约 1.5 个交易日</strong>，没有统计意义。</li>
+<li>决策证据链样本：<code>decision_outcomes</code> 仅 <strong>23 条</strong>（1d 10 条、3d 7 条、5d 6 条），平均超额分别为 <strong>−0.755%、−1.795%、+1.284%</strong>，命中 2/10、0/7、4/6；且基准日集中在 12-03/12-09，主要是早期决策，<strong>不是当前 swing_v1 的验证样本</strong>。</li>
+<li>影子组合基本上未运行：<code>shadow_equity</code> 1 条、<code>shadow_runs</code> 1 条、<code>shadow_trades</code> 0 条 → 多策略分配/“auto 按影子表现切换”没有可用证据。</li>
+<li><code>auto_runs</code> 累计 32 条（7 success / 25 skipped）；<code>ai_traces</code> 累计 327 次调用、42 次降级（12.8%）、平均延迟 62.8 秒；12-15 一天 104 次、12-16 到 10:10 已 40 次。</li>
+</ul>
+<hr>
+<h2 id="三规则本身的精准性问题不只是没回测">三、规则本身的“精准性”问题：不只是没回测</h2>
+<p>报告已列出 13 项文档/配置不一致与若干边界（见原报告 §9），这里只列对“科学精准”影响最大的部分：</p>
+<ol>
+<li><strong>回测时钟/参数覆盖/报告口径</strong>：见 2.3；这使“验证闭环”现在不成立。</li>
+<li><strong>配置与策略的覆盖关系</strong>：<code>swing_v1.Apply</code> 硬编码覆盖管理端 <code>ai.*</code>（ATR、止盈、时间止损、最低分、风险比例、行业/单票等）以及风险档对入选分/时间止损的调整；用户/管理员改这些参数实际上不生效，但日志/文档仍显示改后的值。风险档仅剩 <code>RiskScale</code> 有效（保守/进取只缩放风险预算、单票、在险）。</li>
+<li><strong>授权“止损%/止盈%”不生效</strong>：<code>Mandate.StopLossPct/TakeProfitPct</code> 只存不读；用户以为设置了 8%/15% 兜底，实际完全由 ATR/R 决定。</li>
+<li><strong>持仓下限名存实亡</strong>：整仓退出只要理由含 <code>止损/清仓/止盈/时间/破位/退出</code> 即豁免；LLM 退出理由统一加“AI复核退出”也豁免。现场 12-16 LLM 直接把 7 只卖到 2 只；而“动能衰竭”理由又恰好不含这些词，持仓≤5 时反而会被拦——同一类退出行为不一致。</li>
+<li><strong>退出/入场指标口径不一致</strong>：入场评分用 <code>withQuote</code> 把实时价覆盖到最后一根日线（若数据源日线不含当日则相当于把今日价当昨日收盘，窗口整体错位；若含当日则是未收盘 bar）；退出 <code>holdingPlan</code> 用原始日线（不覆盖实时价）。两种口径混用。</li>
+<li><strong>时间止损用自然日</strong>：10 日 ≈ 6–7 个交易日，显著短于通常“10 个交易日”的直觉；且它成为修正回测中最大的亏损来源之一（101 笔、−3.8 万）。</li>
+<li><strong>R 分母漂移</strong>：风险单位每轮按最新 ATR 重算，且保本/移动止损后 stop 上移不改变 risk；同一涨幅在不同 ATR 下对应不同 R，规则行为不是稳定不变的“1R”。</li>
+<li><strong>小仓位/整手与分段止盈冲突</strong>：<code>partialShares</code> 对 &lt;200 股返回 0；100 股仓位根本不会触发 1.0R/1.8R 分段止盈，只会走全卖；而现场 uid=9 的多数仓位正是 100 股，意味着“规则写三阶段、实际一只 100 股只执行两阶段（2.8R 或其它全卖）”。这与“科学规则”宣称的统一性不符。</li>
+<li><strong>部分成交/阶段推进</strong>：阶段只在全部成交时推进；市价单部分成交余量不被 Worker 继续撮合；部分成交可能重复触发同阶段止盈（原报告已列）。</li>
+<li><strong>成交后 <code>afterEquity</code> 用执行前账户快照</strong>（<code>v3_handlers.go</code>）：连续亏损冷却与 <code>DayPnl</code> 当轮用的是旧账户 + 新价；下一轮才用最新权益重算，冷却统计口径不一致。</li>
+<li><strong>LLM 复核的确定性与一致性</strong>：现场 12-16 09:47 的 <code>ai_traces</code> raw JSON 中，五粮液的输出是 <strong><code>&quot;action&quot;:&quot;sell&quot;</code>、<code>confidence:0.0</code>，但 thesis 写“不列入本轮决策：草案‘持有’……暂不提前退出”</strong>，<code>portfolio_note</code> 又说“decisions 仅含新泉股份提前退出”；系统仍执行了五粮液卖出（<code>decision_logs.id=536</code> executed=1；<code>trades</code> 42）。<strong>action 与文字理由/组合说明自相矛盾，系统没有一致性校验，甚至 0 置信度也照单执行。</strong>这说明当前“LLM 只做复核”在人机边界上并不稳固：LLM 实质上可以驱动全仓退出，且输出不可复现、不可靠。</li>
+<li><strong>LLM 的过度调用与锚定</strong>：非交易时段 <code>preopenTick</code> 约每 15 分钟跑一轮，12-15 共 88 份盘前计划、12-16 截至 09:23 已 37 份，整夜反复生成近似相同的“卖 3 只”计划（12-11 72 份、12-14 63 份）；<code>ai_traces</code> 平均 63 秒/次。这一方面是成本与延迟浪费，另一方面会形成<strong>自我锚定</strong>：上一版计划作为下一轮上下文，次日开盘执行的可能只是昨晚反复强化的结论；与“每天基于新信息独立判断”的科学流程相悖。</li>
+<li><strong>规则与交易制度的细节</strong>：没有集合竞价/开盘 30 分钟/分时承接；没有涨跌停封板/炸板/连板生态；没有盘中资金流/北向；没有停牌/复牌时点模型（停牌只有无报价→拒单）；隔夜跳空/跌停无法卖出未纳入仓位与风险预算（1.6 ATR 止损无法阻止 −10% 跌停跳空），T+1 下这是 A 股最现实的风险之一；回测用“收盘信号、次日开盘成交”，线上用 15 分钟轮次+实时价市价单，二者不是同一执行假设；线上还用 20 秒快速退出，回测未模拟。</li>
+<li><strong>数据覆盖与回测样本</strong>：<code>data/aiguling.db</code> 每日仅同步 15 只核心池日线（日志“库内 15 支/3885 根”）；160 只候选的 120 日 K 线依赖在线临时拉取；没有全市场历史库、没有分钟/盘口、没有历史 ST/涨跌停/停牌状态库；旧回测股票池是 2026 年手工选出的 15 只蓝筹，存在<strong>选股/存活偏差</strong>；两年单一路径也难覆盖完整牛熊（2025 牛、2026 熊仅各一段）。</li>
+</ol>
+<p><strong>关于“科学”的正面部分</strong>：系统具备可审计的决策流水、<code>decision_records</code>、<code>decision_outcomes</code>、<code>trade_journal</code>、影子组合与 <code>proof</code> 的 IC/顶底分组框架；这些是<strong>做验证的正确基础设施</strong>，只是目前数据量与验证设计尚未达到能下结论的程度。报告本身明确声明“未做回测/收益评估”，这种自我限定是科学的。</p>
+<hr>
+<h2 id="四与中国A股优秀操作手的能力对照">四、与“中国 A 股优秀操作手”的能力对照</h2>
+<blockquote><p>先说明：“优秀 A 股操作手”不是单一风格：有价值/成长、趋势波段、事件驱动、游资短线、量化等。以下按<strong>大多数优秀主动操作手共有的能力</strong>衡量；对“中低频技术面波段”这一特定流派，系统贴合度最高，但仍缺关键环节。</p></blockquote>
+<div class="table-wrap"><table><thead><tr>
+<th>能力维度</th>
+<th>优秀 A 股操作手常见做法</th>
+<th>当前系统实际</th>
+<th>差距</th>
+</tr></thead><tbody>
+<tr><td>市场环境与情绪周期</td><td>指数趋势/量能、涨跌家数、<strong>涨停/连板高度/炸板率/赚钱效应</strong>、风格与主线轮动；决定进攻/防守/空仓</td><td>沪深300 4 个二元因子 + 候选池上涨占比；市场状态只分 bull/neutral/bear，bear 仅停新开；无涨停生态/量能/情绪周期</td><td><strong>大</strong>：环境判断过于粗糙；用候选池宽度而非全市场；熊市不强制降仓</td></tr>
+<tr><td>主线题材与龙头</td><td>先选最强主线（政策/产业/事件），再选龙头/中军/补涨；看分歧转一致、弱转强、龙头首阴等</td><td>全市场复合分前 160 → 通用技术形态（突破/回踩/量价脉冲/超跌）；行业仅作分散约束；<strong>不识别主线、不评行业强度、不选龙头</strong>；涨停直接排除（错过龙头）</td><td><strong>很大</strong>：这是 A 股超额收益的核心来源之一，系统基本没有</td></tr>
+<tr><td>个股催化与基本面</td><td>业绩/估值/产业景气/政策/公告/减持/监管/研报；事件驱动</td><td>策略评分只用价格/均线/RSI/ATR/量比/成交额/相对强弱；PE/PB/资金流/公告/政策不在评分内；LLM 可选（现场仅 1/13 用户有，12.8% 降级）</td><td><strong>大</strong>：纯技术面，缺乏催化与基本面过滤</td></tr>
+<tr><td>资金流与盘口</td><td>主力/大单/北向、分时承接、封单、量价配合、筹码结构</td><td>无资金流、无盘口/逐笔/分时；只有日线与快照成交额</td><td><strong>大</strong></td></tr>
+<tr><td>买卖点与盘中择时</td><td>集合竞价、开盘 30 分钟、回踩确认、突破放量、分时均线、打板/低吸/半路；分批进出</td><td>每 15 分钟一轮，任一时点按市价下单；入场用未完成日线/实时价混合；无竞价、无分时、无突破确认；退出按机械 R/ATR</td><td><strong>大</strong>：入场时点随机性较高，回测/实盘执行假设不一致</td></tr>
+<tr><td>仓位管理</td><td>试错仓→确认后加仓；分批减仓；做 T；现金管理；强者多配；控制总风险预算</td><td>一次性建仓（无加仓、无做 T）；固定 30%/30%/剩余止盈；持仓 5–10 只但可被 LLM 破到 2 只；风险预算/单票/行业/在险上限较完整</td><td><strong>中–大</strong>：纪律好，但缺“递进式仓位”与灵活性；单笔风险预算与固定分批止盈限制了赢家</td></tr>
+<tr><td>风险与回撤控制</td><td>大盘风险主动降仓、止损、避免跌停/停牌、分散相关性、压力测试、黑天鹅</td><td>T+1/涨跌停/整手/资格/ST/流动性/单票/行业/6R/回撤缩量/熔断（仅新开仓）/持仓下限（多处例外）；<strong>无强制降仓、无对冲、无相关性聚类、无隔夜跳空/跌停压力测试</strong></td><td><strong>中</strong>：合规与硬闸门强；系统性风险与尾部风险弱；当前实际靠 LLM 临时降仓</td></tr>
+<tr><td>执行与交易成本</td><td>减少无效换手；用限价/分时择机；控制冲击成本</td><td>市价单、滑点 5bp、参与率 1%、整手；修正回测换手 64x、成本约 6.5% 初始资金，吞噬全部毛超额；无冲击成本/波动率相关滑点模型</td><td><strong>中–大</strong>：换手与成本是当前策略最大漏损之一</td></tr>
+<tr><td>复盘与进化</td><td>交易日志、归因、样本外迭代、错题本、适应市场变化</td><td>决策流水/日志/影子/前瞻收益/归因框架齐全；但实盘样本极小（23 条 outcome、6 条 journal、0 笔影子交易）、无 walk-forward/参数稳健性/因子归因；当前参数变更无回测；LLM 输出无评测集</td><td><strong>中</strong>：基础设施好，研究/迭代闭环未形成</td></tr>
+</tbody></table></div>
+<p><strong>综合判断</strong>：系统像一个<strong>有严格风控纪律、但选股与买卖点偏通用、依赖 LLM 临时救火的“初级量化波段策略 + 游戏化交易平台”</strong>。它在“不追涨停、不碰 ST/新股、分散行业、控制单票/在险、止损/止盈、T+1 合规、审计留痕”等方面<strong>接近优秀操作手的纪律</strong>；但在“抓主线、选龙头、看情绪/资金/催化、盘中精准择时、加仓做 T、熊市主动降仓、成本控制、样本外进化”等方面<strong>明显不达标</strong>。当前实盘更强化了这一印象：12-16 上午 5 笔卖出全部由 LLM 复核触发（把持仓从 7 只降到 2 只），规则化内核退居其次，系统实际是在<strong>靠 LLM 的自由裁量做熊市降仓</strong>——这既不可复现，也与其“LLM 只复核”的定位有落差。</p>
+<hr>
+<h2 id="五如果要向科学优秀操作手靠近优先做什么">五、如果要向“科学 + 优秀操作手”靠近，优先做什么</h2>
+<p><strong>P0：先让验证闭环可信（不动收益逻辑也能做）</strong></p>
+<ol>
+<li><strong>修回测时钟</strong>：回测调用 <code>strategy.AnalyzeAt(..., clock)</code>（<code>clock</code> 取回测日收盘时刻），并在回归测试中断言“时间止损不能早于 N 日触发”；修 <code>daysHeld</code> 对自然日/交易日口径，明确写死并测试。</li>
+<li><strong>修参数注入</strong>：让回测器可真正覆盖 <code>strategy.Config</code>（插件不得在 <code>Apply</code> 中覆盖显式参数；或回测绕过插件硬编码/新增 <code>ApplyWithOverrides</code>）；为每个参数做单因素敏感性/邻域热力图；否则所有“参数优化”都是伪操作。</li>
+<li><strong>重建验证基准</strong>：全市场（或至少全候选 160 只、point-in-time）历史日线；加入停牌/涨跌停/ST/退市/复权、次日开盘、5bp+滑点与最低佣金、成交量 1%、T+1、20 秒快速退出与 15 分钟轮次的两种执行假设；将 LLM 复核作为独立可选层做 A/B（无 LLM vs LLM）；输出样本外/滚动三段结果、显著性（bootstrap/CI）、市况/行业/持有期归因、成本敏感性；报告必须对应<strong>当前策略版本</strong>（不能沿用 <code>V5.1.0</code> 标题）。</li>
+<li><strong>先降换手</strong>：在成本模型下优化，当前 64x 换手/6.5% 成本不可接受；10 日自然日时间止损、1.0R 首段止盈、0.7R 保本/0.9R 移动（在 T+1 下极易被噪声打掉）需要单因素消融；先证明“扣成本后能稳定跑赢等权/沪深300”。</li>
+<li><strong>修规则语义一致性</strong>：配置覆盖、风险档无效、授权止损止盈无效、持仓下限豁免与动能衰竭例外、&lt;200 股不分段、部分成交阶段、盘前/实盘状态口径、afterEquity、HTTP 60s vs LLM 90s 等逐项修正并补测试；把“空头 35% 上限”是建议还是硬约束写清并实现一致。</li>
+<li><strong>LLM 护栏</strong>：对 action/thesis/portfolio_note 做交叉一致性校验（如 <code>confidence &lt; 阈值</code>、文字含“暂不退出/不列入”却 action=sell → 拒绝并回退规则）；复核输出 schema 强校验；建立 50–100 条固定评测集对比提示词/模型版本；减少非交易时段重复长跑（复用计划/变化触发/限频），避免整夜重复与锚定；度量 LLM 对收益/回撤的增量贡献，无正贡献则弱化或关闭。</li>
+</ol>
+<p><strong>P1：补 A 股“超额收益来源”</strong></p>
+<ol>
+<li><strong>主线/龙头层</strong>：行业/概念强度、板块内相对强弱、龙头/中军识别、涨停/连板/炸板/晋级率/赚钱效应、成交额集中度；候选先按主线筛选，再在主线内用技术面择时。否则很难超过普通趋势跟随。</li>
+<li><strong>资金/催化层</strong>：主力净流入、大单、北向、龙虎榜、公告/研报/政策事件、业绩预告；至少给这些因子在评分/否决中一席之地（可解释权重），而不是只靠 LLM 临时读新闻。</li>
+<li><strong>盘中执行层</strong>：集合竞价/开盘 30 分钟过滤、分时承接/均价线、突破/回踩确认、限价单/分批挂单、避免 15 分钟任意时点市价扫单；对隔夜跳空/跌停做仓位与止损压力测试（如按 ATR 与跌停幅度取最坏情形确定单笔风险）。</li>
+<li><strong>仓位递进</strong>：试错仓（如 1/2 或 2/3 计划仓）→ 确认后加仓；趋势仓用移动止损而非 1R 固定减 30%；熊市/高波动主动降总仓（而非只停新买）；行业/主题相关性聚类上限；保留足够现金与流动性。</li>
+<li><strong>分风格/多策略与适配</strong>：不同市况用不同策略（趋势/反转/红利/事件/防守），用影子组合或样本外验证做切换；先让影子组合产生足够样本（当前 0 笔交易、1 条净值），否则 <code>auto</code> 路由只是空转。</li>
+</ol>
+<p><strong>P2：把“优秀操作手”的软能力制度化</strong></p>
+<ol>
+<li>交易日志/错题本/归因（已有雏形，持续使用）；每月做 walk-forward 复训与参数冻结；对策略衰减设降权/下线规则；对 LLM 版本升级做回放验收。</li>
+<li>对实盘与回测的偏差（滑点、成交率、快速退出、LLM 干预）做逐笔对账，避免“回测好、实盘坏”。</li>
+</ol>
+<hr>
+<h2 id="六最终判断直接回答用户">六、最终判断（直接回答用户）</h2>
+<ol>
+<li><strong>“是否科学精准？”</strong></li>
+<ul>
+<li>作为<strong>规则说明与工程实现</strong>：<strong>精准</strong>。规则是确定性的、公式清楚、代码/配置/现场三者基本一致，且报告诚实标注了未做回测/收益评估。评分 4/5。</li>
+<li>作为<strong>经过科学验证的交易规则</strong>：<strong>不科学，证据不足</strong>。旧回测只有 15 只蓝筹、2 年、旧参数、样本内调参，超额仅 +0.81pp；当前默认参数从未被有效回测，自带回测器还存在时钟与参数覆盖缺陷；修正时钟后 2 年跑输等权基准 4.8pp，成本约 6.5%，日超额不显著；实盘样本只有 1.5 天、6 笔平仓，<code>decision_outcomes</code> 仅 23 条，影子组合 0 笔交易。评分 1/5。</li>
+</ul>
+<li><strong>“是否贴合中国 A 股市场优秀操作手的能力？”</strong></li>
+<ul>
+<li><strong>部分贴合，整体不贴合</strong>。它拥有优秀操作手必要但非充分的“纪律层”：趋势/动量/量能/相对强弱、不追涨停、不碰 ST/新股、行业分散、ATR 止损、分段止盈、时间止损、T+1/涨跌停合规、组合风险预算、审计留痕；也具备好的“风控工程”。</li>
+<li>但缺少优秀操作手的“超额来源层”和“灵活执行层”：主线/题材/龙头、情绪与涨停生态、资金流/盘口、催化与基本面、竞价/分时择时、加仓与做 T、熊市主动降仓与对冲、隔夜/跌停尾部风险管理、成本控制、样本外迭代。当前实盘更是靠 LLM 在 bear 中一次性卖掉 5/7 仓位，规则化内核只负责“持有/放行”。</li>
+<li>若硬要打分：<strong>作为“优秀操作手能力”的替代，约 2/5；作为“有纪律的初级量化波段+风控审计框架”，约 3.5–4/5（工程/风控）但 2/5（收益/验证）</strong>。</li>
+<li><strong>不是“最优”</strong>：没有证据支持“最优”，也不建议把它当作真实资金的“优秀操作手”；更适合作为<strong>模拟游戏/教学演示/风控与决策审计研究平台</strong>，先完成回测与研究平台改造，再用小资金/模拟盘做样本外验证。</li>
+</ul>
+</ol>
+<hr>
+<h2 id="附证据与复现">附：证据与复现</h2>
+<ul>
+<li><strong>原始规则报告</strong>：<a href="AI_AUTONOMOUS_DECISION_RULES.md">AI_AUTONOMOUS_DECISION_RULES.md</a> / <a href="AI_AUTONOMOUS_DECISION_RULES.html">HTML</a></li>
+<li><strong>旧回测</strong>：<code>docs/V5.1.0_BACKTEST_REPORT.md</code>、<code>docs/V5.1.0_BACKTEST.json</code>、<code>docs/V5.1.0_EXECUTION_BACKTEST.md</code>、<code>docs/V5.1.0_AI_DECISION_AND_TRADING.md</code> §10（自认局限）。</li>
+<li><strong>当前规则变更</strong>：<code>docs/V7.7.0_SHORT_TERM_STRATEGY.md</code>（无收益回测）、<code>docs/V7.7.1_SYSTEMATIC_OPTIMIZATION_PLAN.md</code> §三 P2-2（自认缺 walk-forward/参数稳健性/归因/成本敏感性）。</li>
+<li><strong>本次复跑（未改业务代码）</strong>：</li>
+<ul>
+<li>自带回测（坏时钟，勿用作收益结论）：<code>go run .\cmd\backtest -config config.json -bars 600 -warmup 120 -cache cache\backtest_dataset.json -out reports\rule_evaluation\backtest_current</code> → 输出 <code>-17.80%</code>、466/561 笔“时间止损”、原因出现“持有727日”。</li>
+<li>参数覆盖验证：同一命令加 <code>-risk 0.01 -atr-stop 2.2 -tp-r 2.5 -time-stop 60 -min-score 58</code>，输出与不加完全相同（<code>reports/rule_evaluation/backtest_cli_override/</code>）。</li>
+<li>时钟修正复跑（临时副本，仅将 <code>RunPlugin</code> 改为 <code>AnalyzeAt(..., clock)</code>）：<code>go run .\reports\rule_evaluation\clockfix -config config.json -cache cache\backtest_dataset.json -out reports\rule_evaluation\backtest_clockfix</code> → <code>+9.72%</code> vs 基准 <code>+14.52%</code>；统计见 <code>reports/rule_evaluation/clockfix_stats.txt</code>。</li>
+<li>现场只读数据副本与查询：<code>reports/rule_evaluation/db_snapshot/</code>、<code>db_live.txt</code>、<code>live2.txt</code>、<code>trace_today.txt</code>（2026-12-16 约 10:04–10:10）。</li>
+<li>关键代码：<code>pkg/backtest/portfolio.go:271</code>（<code>RunPlugin</code> 未注入回测时间）、<code>pkg/strategy/plugins.go</code>（<code>RunPlugin</code>/<code>Apply</code>）、<code>pkg/strategy/strategy.go:426-441,639-749,1096-1105</code>（<code>Analyze</code> 的 <code>time.Now()</code>、<code>holdingPlan</code>、<code>daysHeld</code>）、<code>cmd/backtest/main.go:25-33,148-190</code>（CLI 覆盖无效）、<code>cmd/web/v3_handlers.go</code>（<code>preopenTick</code>/<code>autoExecuteUserWithSlot</code> 等）。</li>
+</ul>
+<li><strong>现场 LLM 矛盾原文</strong>（<code>ai_traces.id=375</code>，2026-12-16 09:47:38）：<code>{&quot;code&quot;:&quot;sz000858&quot;,&quot;action&quot;:&quot;sell&quot;,&quot;shares&quot;:100,&quot;confidence&quot;:0.0,&quot;thesis&quot;:&quot;不列入本轮决策：草案“持有”，RSI72.7偏高但20日仅+5.6%、波动率1.5%，止损-4.4%在风险预算内，暂不提前退出&quot;}</code>；同条 <code>portfolio_note</code> 又称“decisions 仅含新泉股份提前退出”；最终 <code>decision_logs.id=536</code> executed=1、<code>trades</code> 42 成交。</li>
+<li><strong>复现限制</strong>：修正回测仍为 15 只核心池、日线、次日开盘、无快速退出/LLM/授权/盘前，非完整实盘等价；本文所有负向结论以“当前可得证据”为界，不排除更大样本/更好数据下策略表现不同。</li>
+</ul>
+<p><em>评估生成时间：2026-12-16 10:10–10:30（北京时间）。</em></p>
+<div class="foot"><span>评估：2026-12-16 · 基于源码、自带回测复跑、时钟修正副本、DB 只读快照与实盘日志；不构成投资建议。</span><span><a href="#top">返回顶部 ↑</a></span></div>
+</div></div>
+<script>document.documentElement.id='top';</script>
+</body>
+</html>
