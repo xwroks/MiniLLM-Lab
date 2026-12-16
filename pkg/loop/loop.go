@@ -591,7 +591,10 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 
 	// 2) LLM 只做复核：批准/否决候选买入、提出提前退出；股数与止损由系统重算。
 	review := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, plan.Brief())
-	decisions = mergeStrategyReview(acct, decisions, review)
+	l.mu.Lock()
+	llmCfg := l.cfg.LLM
+	l.mu.Unlock()
+	decisions = mergeStrategyReviewWithLimits(acct, decisions, review, reviewLimitsFromConfig(llmCfg))
 	l.mu.Lock()
 	if l.lastSummary == "" {
 		l.lastSummary = strategySummary
@@ -830,89 +833,10 @@ func planBrief(p *strategy.Plan) string {
 // maxLLMExtraExitsPerRound 只，其余拒绝并记日志；LLM 提前退出强制市价（清空
 // OrderType/LimitPrice）。策略自身卖单/硬止损不受上限限制、不计入、原字段不变。
 func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []model.Decision {
-	if len(review) == 0 {
-		return base
-	}
-	hold := map[string]bool{}
-	validSells := make([]model.Decision, 0, len(review))
-	for _, d := range review {
-		code := strings.ToLower(strings.TrimSpace(d.Code))
-		switch d.Action {
-		case "hold":
-			if why := holdContradictionReason(d); why != "" {
-				log.Printf("[LLM] hold 复核文字含卖出/退出语义，保守保持否决买入、不新增卖出 code=%s confidence=%.2f reason=%s text=%q",
-					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 120))
-			}
-			hold[code] = true
-		case "sell":
-			if why := sellRejectReason(d); why != "" {
-				log.Printf("[LLM] 拒绝矛盾/低置信度复核决定 code=%s action=sell confidence=%.2f reason=%s text=%q",
-					code, d.Confidence, why, reviewExcerpt(reviewSellText(d), 160))
-				continue
-			}
-			validSells = append(validSells, d)
-		case "buy":
-			if why := buyVetoReason(d); why != "" {
-				log.Printf("[LLM] buy 复核文字矛盾，转为 hold 否决买入 code=%s confidence=%.2f reason=%s text=%q",
-					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 160))
-				hold[code] = true
-			}
-		}
-	}
-	held := map[string]bool{}
-	for _, p := range acct.Positions {
-		held[p.Code] = true
-	}
-	sold := map[string]bool{}
-	out := make([]model.Decision, 0, len(base)+len(validSells))
-	for _, d := range base {
-		code := strings.ToLower(strings.TrimSpace(d.Code))
-		if d.Action == "buy" && hold[code] {
-			continue
-		}
-		out = append(out, d)
-		if d.Action == "sell" {
-			sold[code] = true
-		}
-	}
-	// 仅“已持仓且未被策略卖出”的 LLM sell 才是本轮额外退出；未持仓、策略已卖出的
-	// 代码与重复代码不占用单轮上限额度，策略自身卖单/硬止损也不计入上限。
-	eligible := make([]model.Decision, 0, len(validSells))
-	for _, d := range validSells {
-		code := strings.ToLower(strings.TrimSpace(d.Code))
-		if !held[code] || sold[code] {
-			continue
-		}
-		eligible = append(eligible, d)
-	}
-	kept, overCap := selectLLMExits(dedupeReviewSells(eligible))
-	for _, d := range overCap {
-		log.Printf("[LLM] 单轮降仓上限 %d 只，拒绝额外复核退出 code=%s confidence=%.2f text=%q",
-			maxLLMExtraExitsPerRound, strings.ToLower(strings.TrimSpace(d.Code)), d.Confidence, reviewExcerpt(reviewSellText(d), 120))
-	}
-	for _, d := range kept {
-		code := strings.ToLower(strings.TrimSpace(d.Code))
-		for _, p := range acct.Positions {
-			if p.Code == code {
-				d.Action = "sell"
-				d.Shares = p.Shares
-				d.Price = p.CurrentPrice
-				// P0-05c：LLM 提前退出强制市价，忽略模型输出的限价挂单字段；
-				// 策略 base 卖单不经过此处，其 OrderType/LimitPrice 原样保留。
-				d.OrderType = ""
-				d.LimitPrice = 0
-				if d.Reason == "" {
-					d.Reason = "AI复核提前退出"
-				} else {
-					d.Reason = "AI复核退出：" + d.Reason
-				}
-				d.Signals = []string{"AI复核", "exit"}
-				out = append(out, d)
-				break
-			}
-		}
-	}
-	return out
+	return mergeStrategyReviewWithLimits(acct, base, review, reviewLimits{
+		MinSellConfidence: minLLMSellConfidence,
+		MaxExtraExits:     maxLLMExtraExitsPerRound,
+	})
 }
 
 // llmDecisions 调用 LLM Agent；失败时返回 nil 并设置降级原因。

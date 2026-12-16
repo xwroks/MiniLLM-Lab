@@ -86,6 +86,70 @@ func TestShadowCreateRejectsTooSmallCash(t *testing.T) {
 	}
 }
 
+// W1-09：旧实现“已有任一组合即直接返回”，老用户缺少 swing_v1 组合导致 Run 0 交易。
+// Ensure 必须按 strategy_id 幂等补齐全部内置插件。
+func TestEnsureBackfillsMissingStrategyPortfolios(t *testing.T) {
+	svc, uid := testShadow(t)
+	// 模拟历史状态：用户只有 trend_v1 一个组合。
+	if _, err := svc.Create(uid, "基准-趋势跟随", "trend_v1", "sh000300", 100000); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Ensure(uid, 100000); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	list, err := svc.List(uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int{}
+	for _, v := range list {
+		got[v.StrategyID]++
+	}
+	if got["swing_v1"] != 1 {
+		t.Fatalf("缺少 swing_v1 影子组合: %v", got)
+	}
+	if got["trend_v1"] != 1 {
+		t.Fatalf("已有组合不应重复创建: %v", got)
+	}
+	// 再次 Ensure 必须幂等。
+	if err := svc.Ensure(uid, 100000); err != nil {
+		t.Fatal(err)
+	}
+	list2, _ := svc.List(uid)
+	if len(list2) != len(list) {
+		t.Fatalf("Ensure 非幂等: %d -> %d", len(list), len(list2))
+	}
+}
+
+// W1-09：用户尚无当前策略的影子组合时，Run 按需创建并执行本轮，而不是静默 0 交易。
+func TestRunCreatesMissingPortfolioOnDemand(t *testing.T) {
+	svc, uid := testShadow(t)
+	if _, err := svc.Create(uid, "基准-放量突破", "breakout_v1", "sh000300", 100000); err != nil {
+		t.Fatal(err)
+	}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 10}}
+	decisions := []model.Decision{{Code: "sh600000", Action: "buy", Shares: 1000, Reason: "测试买入"}}
+	if err := svc.Run(uid, "swing_v1", decisions, q); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	list, err := svc.List(uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var swing *View
+	for i := range list {
+		if list[i].StrategyID == "swing_v1" {
+			swing = &list[i]
+		}
+	}
+	if swing == nil {
+		t.Fatalf("Run 未按需创建 swing_v1 影子组合: %+v", list)
+	}
+	if len(swing.Positions) != 1 || swing.Positions[0].Shares != 1000 {
+		t.Fatalf("swing_v1 影子组合未产生持仓: %+v", swing.Positions)
+	}
+}
+
 func TestMaxDrawdown(t *testing.T) {
 	got := maxDrawdown([]EquityPoint{
 		{TotalAssets: 110}, // 最新

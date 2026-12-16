@@ -40,6 +40,12 @@ func validateLLMConfig(l config.LLMConfig) error {
 	if l.CircuitBreakMin < 0 || l.CircuitBreakMin > 1440 {
 		return fmt.Errorf("LLM 熔断冷却必须在 0–1440 分钟")
 	}
+	if math.IsNaN(l.MinSellConfidence) || math.IsInf(l.MinSellConfidence, 0) || l.MinSellConfidence < 0 || l.MinSellConfidence > 1 {
+		return fmt.Errorf("LLM 提前退出最低置信度必须在 0–1")
+	}
+	if l.MaxExtraExits < 0 || l.MaxExtraExits > 5 {
+		return fmt.Errorf("LLM 单轮最多额外退出只数必须在 0–5")
+	}
 	if l.EvolveEnabled {
 		if _, err := time.Parse("15:04", l.EvolveTime); err != nil {
 			return fmt.Errorf("LLM 进化触发时刻必须为 HH:MM")

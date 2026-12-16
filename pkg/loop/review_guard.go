@@ -2,10 +2,12 @@ package loop
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"sort"
 	"strings"
 
+	"aiguling/pkg/config"
 	"aiguling/pkg/model"
 )
 
@@ -251,14 +253,22 @@ func firstAffirmativeHit(text string, phrases []string) string {
 // 检查顺序：置信度（<=0 / < minLLMSellConfidence / 非法值）与文字矛盾（明确不退出或
 // 维持持有且无退出意图），可同时命中多个原因。
 func sellRejectReason(d model.Decision) string {
+	return sellRejectReasonAt(d, minLLMSellConfidence)
+}
+
+// sellRejectReasonAt 与 sellRejectReason 相同，但允许配置化的最低置信度阈值。
+func sellRejectReasonAt(d model.Decision, minConf float64) string {
+	if minConf <= 0 || minConf > 1 {
+		minConf = minLLMSellConfidence
+	}
 	reasons := make([]string, 0, 2)
 	switch {
 	case math.IsNaN(d.Confidence) || math.IsInf(d.Confidence, 0):
 		reasons = append(reasons, "confidence_invalid")
 	case d.Confidence <= 0:
 		reasons = append(reasons, "confidence<=0")
-	case d.Confidence < minLLMSellConfidence:
-		reasons = append(reasons, fmt.Sprintf("confidence<%.1f", minLLMSellConfidence))
+	case d.Confidence < minConf:
+		reasons = append(reasons, fmt.Sprintf("confidence<%.2f", minConf))
 	}
 	text := reviewSellText(d)
 	if hit := firstHit(text, sellNoExitPhrases); hit != "" {
@@ -339,15 +349,130 @@ func dedupeReviewSells(sells []model.Decision) []model.Decision {
 // 保留前 maxLLMExtraExitsPerRound 只；返回（保留, 超出上限被拒）。
 // 入参应是已过滤“已持仓且未被策略卖出”的候选，因此策略卖单/硬止损不占额度。
 func selectLLMExits(sells []model.Decision) (kept, rejected []model.Decision) {
+	return selectLLMExitsN(sells, maxLLMExtraExitsPerRound)
+}
+
+// selectLLMExitsN 与 selectLLMExits 相同，但允许配置化的单轮上限。
+func selectLLMExitsN(sells []model.Decision, max int) (kept, rejected []model.Decision) {
 	if len(sells) == 0 {
 		return nil, nil
+	}
+	if max <= 0 {
+		max = maxLLMExtraExitsPerRound
 	}
 	ordered := append([]model.Decision(nil), sells...)
 	sort.SliceStable(ordered, func(i, j int) bool {
 		return ordered[i].Confidence > ordered[j].Confidence
 	})
-	if len(ordered) <= maxLLMExtraExitsPerRound {
+	if len(ordered) <= max {
 		return ordered, nil
 	}
-	return ordered[:maxLLMExtraExitsPerRound], ordered[maxLLMExtraExitsPerRound:]
+	return ordered[:max], ordered[max:]
+}
+
+// reviewLimits 是 LLM 复核护栏的可配置阈值。
+type reviewLimits struct {
+	MinSellConfidence float64
+	MaxExtraExits     int
+}
+
+// reviewLimitsFromConfig 读取配置的 LLM 护栏阈值；缺省/越界回退代码默认（0.5 / 2）。
+func reviewLimitsFromConfig(l config.LLMConfig) reviewLimits {
+	lim := reviewLimits{MinSellConfidence: minLLMSellConfidence, MaxExtraExits: maxLLMExtraExitsPerRound}
+	if l.MinSellConfidence > 0 && l.MinSellConfidence <= 1 {
+		lim.MinSellConfidence = l.MinSellConfidence
+	}
+	if l.MaxExtraExits > 0 && l.MaxExtraExits <= 5 {
+		lim.MaxExtraExits = l.MaxExtraExits
+	}
+	return lim
+}
+
+// mergeStrategyReviewWithLimits 与 mergeStrategyReview 相同，但使用可配置阈值。
+func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Decision, lim reviewLimits) []model.Decision {
+	if lim.MinSellConfidence <= 0 || lim.MinSellConfidence > 1 {
+		lim.MinSellConfidence = minLLMSellConfidence
+	}
+	if lim.MaxExtraExits <= 0 || lim.MaxExtraExits > 5 {
+		lim.MaxExtraExits = maxLLMExtraExitsPerRound
+	}
+	if len(review) == 0 {
+		return base
+	}
+	hold := map[string]bool{}
+	validSells := make([]model.Decision, 0, len(review))
+	for _, d := range review {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		switch d.Action {
+		case "hold":
+			if why := holdContradictionReason(d); why != "" {
+				log.Printf("[LLM] hold 复核文字含卖出/退出语义，保守保持否决买入、不新增卖出 code=%s confidence=%.2f reason=%s text=%q",
+					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 120))
+			}
+			hold[code] = true
+		case "sell":
+			if why := sellRejectReasonAt(d, lim.MinSellConfidence); why != "" {
+				log.Printf("[LLM] 拒绝矛盾/低置信度复核决定 code=%s action=sell confidence=%.2f reason=%s text=%q",
+					code, d.Confidence, why, reviewExcerpt(reviewSellText(d), 160))
+				continue
+			}
+			validSells = append(validSells, d)
+		case "buy":
+			if why := buyVetoReason(d); why != "" {
+				log.Printf("[LLM] buy 复核文字矛盾，转为 hold 否决买入 code=%s confidence=%.2f reason=%s text=%q",
+					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 160))
+				hold[code] = true
+			}
+		}
+	}
+	held := map[string]bool{}
+	for _, p := range acct.Positions {
+		held[p.Code] = true
+	}
+	sold := map[string]bool{}
+	out := make([]model.Decision, 0, len(base)+len(validSells))
+	for _, d := range base {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		if d.Action == "buy" && hold[code] {
+			continue
+		}
+		out = append(out, d)
+		if d.Action == "sell" {
+			sold[code] = true
+		}
+	}
+	eligible := make([]model.Decision, 0, len(validSells))
+	for _, d := range validSells {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		if !held[code] || sold[code] {
+			continue
+		}
+		eligible = append(eligible, d)
+	}
+	kept, overCap := selectLLMExitsN(dedupeReviewSells(eligible), lim.MaxExtraExits)
+	for _, d := range overCap {
+		log.Printf("[LLM] 单轮降仓上限 %d 只，拒绝额外复核退出 code=%s confidence=%.2f text=%q",
+			lim.MaxExtraExits, strings.ToLower(strings.TrimSpace(d.Code)), d.Confidence, reviewExcerpt(reviewSellText(d), 120))
+	}
+	for _, d := range kept {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		for _, p := range acct.Positions {
+			if p.Code == code {
+				d.Action = "sell"
+				d.Shares = p.Shares
+				d.Price = p.CurrentPrice
+				d.OrderType = ""
+				d.LimitPrice = 0
+				if d.Reason == "" {
+					d.Reason = "AI复核提前退出"
+				} else {
+					d.Reason = "AI复核退出：" + d.Reason
+				}
+				d.Signals = []string{"AI复核", "exit"}
+				out = append(out, d)
+				break
+			}
+		}
+	}
+	return out
 }

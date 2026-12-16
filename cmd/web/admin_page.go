@@ -2059,6 +2059,8 @@ var SYS_CFG_GROUPS=[
     {p:'llm.retry',l:'瞬时故障重试次数',t:'num',min:0,max:10,step:1},
     {p:'llm.circuit_break_fails',l:'连续失败熔断阈值',t:'num',min:0,max:100,step:1,h:'0 表示不启用熔断'},
     {p:'llm.circuit_break_min',l:'熔断冷却（分钟）',t:'num',min:0,max:1440,step:1,h:'熔断阈值大于 0 时需填写'},
+    {p:'llm.min_sell_confidence',l:'LLM提前退出最低置信度',t:'num',min:0,max:1,step:0.05,h:'0 表示用默认 0.5；低于该值的 sell 复核决定被拒绝'},
+    {p:'llm.max_extra_exits_per_round',l:'LLM单轮最多额外退出只数',t:'num',min:0,max:5,step:1,h:'0 表示用默认 2 只；策略自身卖单/止损不占额度'},
     {p:'llm.evolve_enabled',l:'启用每日自动进化',t:'bool'},
     {p:'llm.evolve_time',l:'进化触发时刻',t:'time'}
   ]},

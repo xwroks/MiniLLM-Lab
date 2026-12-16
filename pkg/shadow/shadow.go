@@ -101,20 +101,35 @@ func New(db *store.DB, exec config.ExecutionConfig) *Service {
 	})}
 }
 
-// Ensure 为用户补齐全部内置策略的影子组合；已有任一组合则不再重复创建。
-// 目的：auto 策略路由必须有可比样本，否则永远退回默认策略。
+// Ensure 为用户补齐全部内置策略的影子组合（幂等：按 strategy_id 逐个补缺）。
+// 目的：auto 策略路由必须有可比样本，否则永远退回默认策略；
+// 同时修复历史缺陷：旧实现“已有任一组合即直接返回”，导致老用户缺少新建/默认策略（如 swing_v1）
+// 的组合，Run 按 strategy_id 匹配不到任何组合 → 影子组合 0 交易。
 func (s *Service) Ensure(uid int64, initialCash float64) error {
-	var n int
-	if err := s.db.DB().QueryRow(`SELECT COUNT(1) FROM shadow_portfolios WHERE user_id=?`, uid).Scan(&n); err != nil {
+	existing := map[string]bool{}
+	rows, err := s.db.DB().Query(`SELECT strategy_id FROM shadow_portfolios WHERE user_id=?`, uid)
+	if err != nil {
 		return err
 	}
-	if n > 0 {
-		return nil
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		existing[strings.ToLower(strings.TrimSpace(id))] = true
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
 	}
 	if initialCash < 10000 {
 		initialCash = 1000000
 	}
 	for _, p := range strategy.ListPlugins() {
+		if existing[p.ID] {
+			continue
+		}
 		if _, err := s.Create(uid, "基准-"+p.Name, p.ID, "sh000300", initialCash); err != nil {
 			return fmt.Errorf("初始化影子组合 %s: %w", p.ID, err)
 		}
@@ -438,6 +453,19 @@ func (s *Service) Run(uid int64, strategyID string, decisions []model.Decision, 
 		list = append(list, p)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	// 按需补建：用户尚无当前策略的影子组合时（老用户缺 swing_v1 等），立即创建并参与本轮，
+	// 避免 Run 匹配不到组合而静默 0 交易。
+	if len(list) == 0 {
+		pl := strategy.ResolvePlugin(pluginID)
+		created, err := s.Create(uid, "基准-"+pl.Name(), pluginID, "sh000300", 1000000)
+		if err != nil {
+			return fmt.Errorf("影子组合按需创建 %s: %w", pluginID, err)
+		}
+		list = append(list, *created)
+	}
 	for _, p := range list {
 		if err := s.runOne(p, decisions, quotes); err != nil {
 			return fmt.Errorf("影子组合 #%d: %w", p.ID, err)

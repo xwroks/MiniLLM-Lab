@@ -149,6 +149,9 @@ type LLMConfig struct {
 	Retry             int              `json:"retry"`               // 瞬时故障重试次数
 	CircuitBreakFails int              `json:"circuit_break_fails"` // 连续失败多少轮后熔断
 	CircuitBreakMin   int              `json:"circuit_break_min"`   // 熔断冷却分钟
+	// LLM 复核护栏（P0-05/W1-07）：0 表示使用代码默认（最低置信度 0.5、单轮最多额外退出 2 只）。
+	MinSellConfidence float64 `json:"min_sell_confidence"`       // LLM 提前退出最低置信度
+	MaxExtraExits     int     `json:"max_extra_exits_per_round"` // 单轮 LLM 最多额外整仓退出只数
 }
 
 // MarketConfig 市场状态自适应
