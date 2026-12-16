@@ -152,6 +152,16 @@ func TestAgentStrategyReviewBranch(t *testing.T) {
 	if len(out.Decisions) != 1 || out.Decisions[0].Action != "hold" {
 		t.Fatalf("unexpected decisions: %+v", out.Decisions)
 	}
+	// W1-07：提示词版本/哈希/字符数与 portfolio_note 随输出返回，供写入 ai_traces 与一致性校验。
+	if out.PromptVersion != PromptVersion || len(out.PromptHash) != 16 || out.PromptChars <= 0 {
+		t.Fatalf("prompt meta missing: version=%q hash=%q chars=%d", out.PromptVersion, out.PromptHash, out.PromptChars)
+	}
+	if out.PortfolioNote != "复核通过" {
+		t.Fatalf("portfolio_note=%q want 复核通过", out.PortfolioNote)
+	}
+	if PromptHash("a") != PromptHash("a") || PromptHash("a") == PromptHash("b") {
+		t.Fatalf("PromptHash 不稳定")
+	}
 }
 
 func TestContextTextIncludesPriorPreopenPlan(t *testing.T) {

@@ -130,23 +130,35 @@ type Advice struct {
 	CreatedAt    time.Time      `json:"created_at"`
 }
 
+// ReviewRejection 记录 LLM 复核决定被护栏拒绝的明细（W1-07 落库到 ai_traces.review_rejects_json）。
+type ReviewRejection struct {
+	Code       string  `json:"code"`
+	Action     string  `json:"action"`
+	Confidence float64 `json:"confidence"`
+	Reason     string  `json:"reason"`
+	Text       string  `json:"text,omitempty"`
+}
+
 // AITrace LLM 决策流水（可解释性）
 type AITrace struct {
-	ID          int64     `json:"id"`
-	UserID      int64     `json:"user_id"`
-	Date        string    `json:"date"`
-	Model       string    `json:"model"`
-	Mode        string    `json:"mode"`
-	Rounds      int       `json:"rounds"`
-	ToolCalls   []string  `json:"tool_calls"`
-	PromptChars int       `json:"prompt_chars"`
-	OutTokens   int       `json:"out_tokens"`
-	CostUSD     float64   `json:"cost_usd"`
-	LatencyMS   int64     `json:"latency_ms"`
-	Fallback    string    `json:"fallback"`
-	Summary     string    `json:"summary"`
-	RawJSON     string    `json:"raw_json"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID            int64             `json:"id"`
+	UserID        int64             `json:"user_id"`
+	Date          string            `json:"date"`
+	Model         string            `json:"model"`
+	Mode          string            `json:"mode"`
+	Rounds        int               `json:"rounds"`
+	ToolCalls     []string          `json:"tool_calls"`
+	PromptChars   int               `json:"prompt_chars"`
+	OutTokens     int               `json:"out_tokens"`
+	CostUSD       float64           `json:"cost_usd"`
+	LatencyMS     int64             `json:"latency_ms"`
+	Fallback      string            `json:"fallback"`
+	Summary       string            `json:"summary"`
+	RawJSON       string            `json:"raw_json"`
+	PromptVersion string            `json:"prompt_version,omitempty"`
+	PromptHash    string            `json:"prompt_hash,omitempty"`
+	ReviewRejects []ReviewRejection `json:"review_rejects,omitempty"`
+	CreatedAt     time.Time         `json:"created_at"`
 }
 
 // DailyBar 日线（落地仓库）

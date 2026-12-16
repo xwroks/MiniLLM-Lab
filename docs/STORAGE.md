@@ -19,7 +19,7 @@
 | daily_ledger | user_id+date | 每日资产快照（总资产、现金、市值、盈亏） |
 | rankings | date+user_id, date+rank | 每日榜单（收益率、净流入、成交数、异常标记） |
 | ai_advice | id, user_id+status, user_id+status+expires_at | AI 建议（待处理/采纳/忽略/过期；批次、来源、优先级、有效期、证据、影响、结果） |
-| ai_traces | id, user_id+date | LLM 调用流水（模型、耗时、token、降级原因、摘要） |
+| ai_traces | id, user_id+date | LLM 调用流水（模型、耗时、token、降级原因、摘要、prompt_version/prompt_hash 提示词版本、review_rejects_json 复核拒绝明细） |
 | system_logs | id, user_id+id, category+id | 失败日志（分类、来源、原文、去重键、时间） |
 | decision_logs | id, user_id+date | 决策流水（模式、建议ID、运行ID、状态、风控快照、是否执行） |
 | auto_mandates | user_id PK | AI 自主授权（仓位、金额、笔数、亏损、止损止盈、股票池、版本） |

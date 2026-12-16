@@ -4,6 +4,8 @@ package llmagent
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -44,14 +46,28 @@ type Input struct {
 	StrategyBrief string
 }
 
+// PromptVersion 复核提示词版本标识（W1-07：写入 ai_traces 以便追溯模型/提示词组合）。
+// 修改 systemPrompt / 复核指令口径时同步递增。
+const PromptVersion = "llm-review-v2"
+
+// PromptHash 返回提示词文本的 SHA-256 短哈希（前 16 位十六进制），用于审计比对。
+func PromptHash(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])[:16]
+}
+
 // Output 决策输出
 type Output struct {
-	Decisions []model.Decision
-	Summary   string
-	ToolCalls []string
-	Rounds    int
-	Usage     llm.Usage
-	Raw       string
+	Decisions     []model.Decision
+	Summary       string
+	PortfolioNote string
+	ToolCalls     []string
+	Rounds        int
+	Usage         llm.Usage
+	Raw           string
+	PromptVersion string
+	PromptHash    string
+	PromptChars   int
 }
 
 // Agent 决策智能体
@@ -105,7 +121,11 @@ func (a *Agent) Run(ctx context.Context, in Input) (*Output, error) {
 	system := a.systemPrompt()
 	user := a.contextText(in)
 	msgs := []llm.Message{{Role: "user", Content: user}}
-	out := &Output{}
+	out := &Output{
+		PromptVersion: PromptVersion,
+		PromptHash:    PromptHash(system),
+		PromptChars:   len([]rune(system)) + len([]rune(user)),
+	}
 
 	maxRounds := a.cfg.LLM.MaxToolRounds
 	if maxRounds <= 0 {
@@ -142,6 +162,7 @@ func (a *Agent) Run(ctx context.Context, in Input) (*Output, error) {
 					if dec2, summary2, perr2 := parseDecisions(res2.Content); perr2 == nil {
 						out.Decisions = dec2
 						out.Summary = summary2
+						out.PortfolioNote = extractJSONString(res2.Content, "portfolio_note")
 						out.Raw = res2.Raw
 						out.Usage.PromptTokens += res2.Usage.PromptTokens
 						out.Usage.CompletionTokens += res2.Usage.CompletionTokens
@@ -152,6 +173,7 @@ func (a *Agent) Run(ctx context.Context, in Input) (*Output, error) {
 			}
 			out.Decisions = dec
 			out.Summary = summary
+			out.PortfolioNote = extractJSONString(res.Content, "portfolio_note")
 			return out, nil
 		}
 		// 执行工具

@@ -388,16 +388,68 @@ func reviewLimitsFromConfig(l config.LLMConfig) reviewLimits {
 	return lim
 }
 
+// noteNoExitPhrases：portfolio_note 明确表示组合层面无卖出/无退出的短语。
+// 若 note 含此类表述而复核输出仍含 sell，则视为组合说明与决策矛盾，全部 sell 拒绝。
+var noteNoExitPhrases = []string{
+	"无卖出", "不卖出", "暂不卖出", "没有卖出", "无提前退出", "不提前退出", "暂不提前退出",
+	"无退出计划", "不退出", "无操作", "仅持有", "全部持有", "不减持", "不减仓", "不清仓",
+}
+
+// noteExclusivePhrases：portfolio_note 声称“决策仅含某几只”的排他表述。
+var noteExclusivePhrases = []string{"仅含", "仅包含", "仅包括", "只有", "仅有", "仅限", "仅一只", "仅1只"}
+
+// portfolioNoteRejectReason 校验 portfolio_note 与一条 sell 复核决定的一致性：
+//   - note 声称“无卖出/不退出/仅持有”却出现 sell → 拒绝；
+//   - note 以“仅含/只有/仅限”等排他措辞列举本轮决策对象（且语境为决策/卖出/退出/操作），
+//     而该 sell 的代码与名称都未在 note 中出现 → 拒绝（现场事故：note 称 decisions 仅含
+//     新泉股份提前退出，却输出了五粮液 sell）。
+func portfolioNoteRejectReason(note string, d model.Decision) string {
+	note = strings.TrimSpace(note)
+	if note == "" {
+		return ""
+	}
+	if hit := firstHit(note, noteNoExitPhrases); hit != "" {
+		return "portfolio_note_no_exit=" + hit
+	}
+	if firstHit(note, noteExclusivePhrases) != "" &&
+		hasAny(note, []string{"decisions", "decision", "决策", "卖出", "退出", "操作"}) {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		name := strings.TrimSpace(d.Name)
+		mentioned := strings.Contains(strings.ToLower(note), code) || (name != "" && strings.Contains(note, name))
+		if !mentioned {
+			return "portfolio_note_exclusive_mismatch"
+		}
+	}
+	return ""
+}
+
 // mergeStrategyReviewWithLimits 与 mergeStrategyReview 相同，但使用可配置阈值。
 func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Decision, lim reviewLimits) []model.Decision {
+	out, _ := mergeStrategyReviewAudit(acct, base, review, lim, "")
+	return out
+}
+
+// mergeStrategyReviewAudit 在 WithLimits 基础上增加 portfolio_note 交叉校验（W1-07），
+// 并返回被护栏拒绝的复核决定明细（供写入 ai_traces.review_rejects_json 审计）。
+func mergeStrategyReviewAudit(acct *model.Account, base, review []model.Decision, lim reviewLimits, portfolioNote string) ([]model.Decision, []model.ReviewRejection) {
 	if lim.MinSellConfidence <= 0 || lim.MinSellConfidence > 1 {
 		lim.MinSellConfidence = minLLMSellConfidence
 	}
 	if lim.MaxExtraExits <= 0 || lim.MaxExtraExits > 5 {
 		lim.MaxExtraExits = maxLLMExtraExitsPerRound
 	}
+	rejects := make([]model.ReviewRejection, 0)
+	noteReject := func(d model.Decision, reason, text string) {
+		rejects = append(rejects, model.ReviewRejection{
+			Code:       strings.ToLower(strings.TrimSpace(d.Code)),
+			Action:     d.Action,
+			Confidence: d.Confidence,
+			Reason:     reason,
+			Text:       reviewExcerpt(text, 160),
+		})
+	}
 	if len(review) == 0 {
-		return base
+		return base, rejects
 	}
 	hold := map[string]bool{}
 	validSells := make([]model.Decision, 0, len(review))
@@ -414,6 +466,13 @@ func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Dec
 			if why := sellRejectReasonAt(d, lim.MinSellConfidence); why != "" {
 				log.Printf("[LLM] 拒绝矛盾/低置信度复核决定 code=%s action=sell confidence=%.2f reason=%s text=%q",
 					code, d.Confidence, why, reviewExcerpt(reviewSellText(d), 160))
+				noteReject(d, why, reviewSellText(d))
+				continue
+			}
+			if why := portfolioNoteRejectReason(portfolioNote, d); why != "" {
+				log.Printf("[LLM] 拒绝与 portfolio_note 矛盾的复核决定 code=%s action=sell confidence=%.2f reason=%s note=%q text=%q",
+					code, d.Confidence, why, reviewExcerpt(portfolioNote, 120), reviewExcerpt(reviewSellText(d), 160))
+				noteReject(d, why, reviewSellText(d))
 				continue
 			}
 			validSells = append(validSells, d)
@@ -421,6 +480,7 @@ func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Dec
 			if why := buyVetoReason(d); why != "" {
 				log.Printf("[LLM] buy 复核文字矛盾，转为 hold 否决买入 code=%s confidence=%.2f reason=%s text=%q",
 					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 160))
+				noteReject(d, why, reviewThesisText(d))
 				hold[code] = true
 			}
 		}
@@ -445,6 +505,11 @@ func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Dec
 	for _, d := range validSells {
 		code := strings.ToLower(strings.TrimSpace(d.Code))
 		if !held[code] || sold[code] {
+			reason := "not_held"
+			if sold[code] {
+				reason = "already_sold_by_strategy"
+			}
+			noteReject(d, reason, reviewSellText(d))
 			continue
 		}
 		eligible = append(eligible, d)
@@ -453,6 +518,7 @@ func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Dec
 	for _, d := range overCap {
 		log.Printf("[LLM] 单轮降仓上限 %d 只，拒绝额外复核退出 code=%s confidence=%.2f text=%q",
 			lim.MaxExtraExits, strings.ToLower(strings.TrimSpace(d.Code)), d.Confidence, reviewExcerpt(reviewSellText(d), 120))
+		noteReject(d, fmt.Sprintf("over_cap=%d", lim.MaxExtraExits), reviewSellText(d))
 	}
 	for _, d := range kept {
 		code := strings.ToLower(strings.TrimSpace(d.Code))
@@ -461,6 +527,7 @@ func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Dec
 				d.Action = "sell"
 				d.Shares = p.Shares
 				d.Price = p.CurrentPrice
+				// P0-05c：LLM 提前退出强制市价，忽略模型输出的限价挂单字段。
 				d.OrderType = ""
 				d.LimitPrice = 0
 				if d.Reason == "" {
@@ -474,5 +541,5 @@ func mergeStrategyReviewWithLimits(acct *model.Account, base, review []model.Dec
 			}
 		}
 	}
-	return out
+	return out, rejects
 }

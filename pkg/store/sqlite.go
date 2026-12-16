@@ -366,6 +366,9 @@ CREATE TABLE IF NOT EXISTS ai_traces (
 	fallback TEXT NOT NULL DEFAULT '',
 	summary TEXT NOT NULL DEFAULT '',
 	raw_json TEXT NOT NULL DEFAULT '',
+	prompt_version TEXT NOT NULL DEFAULT '',
+	prompt_hash TEXT NOT NULL DEFAULT '',
+	review_rejects_json TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_traces_user ON ai_traces(user_id, id DESC);
@@ -971,8 +974,34 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.16 user personal models: %w", err)
 	}
+	if err := d.migrateV717AITraceMeta(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.17 ai_traces meta: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
+}
+
+// migrateV717AITraceMeta 给 ai_traces 补提示词版本/哈希与复核拒绝明细列（W1-07）。
+func (d *DB) migrateV717AITraceMeta() error {
+	cols := []struct{ name, ddl string }{
+		{"prompt_version", "ALTER TABLE ai_traces ADD COLUMN prompt_version TEXT NOT NULL DEFAULT ''"},
+		{"prompt_hash", "ALTER TABLE ai_traces ADD COLUMN prompt_hash TEXT NOT NULL DEFAULT ''"},
+		{"review_rejects_json", "ALTER TABLE ai_traces ADD COLUMN review_rejects_json TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, c := range cols {
+		ok, err := d.hasColumn("ai_traces", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(c.ddl); err != nil {
+			return fmt.Errorf("add ai_traces.%s: %w", c.name, err)
+		}
+	}
+	return nil
 }
 
 // migrateV412 补齐用户交易资格字段；资格表由 schema 的 CREATE TABLE IF NOT EXISTS 同步创建。
@@ -2439,9 +2468,13 @@ func (d *DB) AppendAITrace(t *model.AITrace) error {
 	if len(t.ToolCalls) > 0 {
 		tools = mustJSON(t.ToolCalls)
 	}
-	_, err := d.db.Exec(`INSERT INTO ai_traces(user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		t.UserID, t.Date, t.Model, t.Mode, t.Rounds, tools, t.PromptChars, t.OutTokens, t.CostUSD, t.LatencyMS, t.Fallback, t.Summary, t.RawJSON, time.Now().Format(time.RFC3339))
+	rejects := ""
+	if len(t.ReviewRejects) > 0 {
+		rejects = mustJSON(t.ReviewRejects)
+	}
+	_, err := d.db.Exec(`INSERT INTO ai_traces(user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,prompt_version,prompt_hash,review_rejects_json,created_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		t.UserID, t.Date, t.Model, t.Mode, t.Rounds, tools, t.PromptChars, t.OutTokens, t.CostUSD, t.LatencyMS, t.Fallback, t.Summary, t.RawJSON, t.PromptVersion, t.PromptHash, rejects, time.Now().Format(time.RFC3339))
 	return err
 }
 
@@ -2450,7 +2483,7 @@ func (d *DB) LoadAITraces(uid int64, limit int) []model.AITrace {
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := d.db.Query(`SELECT id,user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,created_at
+	rows, err := d.db.Query(`SELECT id,user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,COALESCE(prompt_version,''),COALESCE(prompt_hash,''),COALESCE(review_rejects_json,''),created_at
 		FROM ai_traces WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
 	if err != nil {
 		return nil
@@ -2459,12 +2492,15 @@ func (d *DB) LoadAITraces(uid int64, limit int) []model.AITrace {
 	var out []model.AITrace
 	for rows.Next() {
 		var t model.AITrace
-		var tools, created string
+		var tools, created, rejects string
 		if err := rows.Scan(&t.ID, &t.UserID, &t.Date, &t.Model, &t.Mode, &t.Rounds, &tools, &t.PromptChars,
-			&t.OutTokens, &t.CostUSD, &t.LatencyMS, &t.Fallback, &t.Summary, &t.RawJSON, &created); err != nil {
+			&t.OutTokens, &t.CostUSD, &t.LatencyMS, &t.Fallback, &t.Summary, &t.RawJSON, &t.PromptVersion, &t.PromptHash, &rejects, &created); err != nil {
 			continue
 		}
 		_ = jsonUnmarshal(tools, &t.ToolCalls)
+		if rejects != "" {
+			_ = jsonUnmarshal(rejects, &t.ReviewRejects)
+		}
 		t.CreatedAt = mustParseTime(created)
 		out = append(out, t)
 	}

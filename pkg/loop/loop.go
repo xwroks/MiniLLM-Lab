@@ -590,12 +590,16 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.mu.Unlock()
 
 	// 2) LLM 只做复核：批准/否决候选买入、提出提前退出；股数与止损由系统重算。
-	review := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, plan.Brief())
+	review, portfolioNote := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, plan.Brief())
 	l.mu.Lock()
 	llmCfg := l.cfg.LLM
 	l.mu.Unlock()
-	decisions = mergeStrategyReviewWithLimits(acct, decisions, review, reviewLimitsFromConfig(llmCfg))
+	var reviewRejects []model.ReviewRejection
+	decisions, reviewRejects = mergeStrategyReviewAudit(acct, decisions, review, reviewLimitsFromConfig(llmCfg), portfolioNote)
 	l.mu.Lock()
+	if l.lastTrace != nil && len(reviewRejects) > 0 {
+		l.lastTrace.ReviewRejects = reviewRejects
+	}
 	if l.lastSummary == "" {
 		l.lastSummary = strategySummary
 	}
@@ -841,7 +845,7 @@ func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []m
 
 // llmDecisions 调用 LLM Agent；失败时返回 nil 并设置降级原因。
 // priorPlan 是上一轮盘前分析，作为本轮决策的显式思考条件传给模型。
-func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map[string]model.Stock, priorPlan []model.Decision, planMode bool, brief string) []model.Decision {
+func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map[string]model.Stock, priorPlan []model.Decision, planMode bool, brief string) ([]model.Decision, string) {
 	l.mu.Lock()
 	agent := l.agent
 	enabled := agent != nil && l.llmCfg.Enabled && l.llmCfg.Priority == "llm_first"
@@ -858,11 +862,11 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	}
 	l.mu.Unlock()
 	if !enabled {
-		return nil
+		return nil, ""
 	}
 	if cooling {
 		log.Printf("[LLM] 用户%d 处于失败熔断冷却期，跳过模型复核", uid)
-		return nil
+		return nil, ""
 	}
 	start := time.Now()
 	history := l.store.LoadDecisions(10)
@@ -912,10 +916,11 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		l.lastTrace = &model.AITrace{
 			UserID: uid, Date: time.Now().Format("2006-01-02"), Model: modelName,
 			Mode: mode, LatencyMS: latency, Fallback: err.Error(), Summary: "LLM复核失败，已执行量化策略草案",
-			CreatedAt: time.Now(),
+			PromptVersion: llmagent.PromptVersion,
+			CreatedAt:     time.Now(),
 		}
 		l.mu.Unlock()
-		return nil
+		return nil, ""
 	}
 	l.mu.Lock()
 	l.llmFailStreak = 0
@@ -923,9 +928,10 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	l.lastLLMComment = out.Summary
 	l.lastTrace = &model.AITrace{
 		UserID: uid, Date: time.Now().Format("2006-01-02"), Model: modelName,
-		Mode: mode, Rounds: out.Rounds, ToolCalls: out.ToolCalls,
+		Mode: mode, Rounds: out.Rounds, ToolCalls: out.ToolCalls, PromptChars: out.PromptChars,
 		OutTokens: out.Usage.CompletionTokens, CostUSD: float64(out.Usage.PromptTokens+out.Usage.CompletionTokens) / 1000 * 0.001,
-		LatencyMS: latency, Summary: out.Summary, RawJSON: truncate(out.Raw, 4000), CreatedAt: time.Now(),
+		LatencyMS: latency, Summary: out.Summary, RawJSON: truncate(out.Raw, 4000),
+		PromptVersion: out.PromptVersion, PromptHash: out.PromptHash, CreatedAt: time.Now(),
 	}
 	l.mu.Unlock()
 	for i := range out.Decisions {
@@ -935,7 +941,7 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 			}
 		}
 	}
-	return out.Decisions
+	return out.Decisions, out.PortfolioNote
 }
 
 // llmTransient 判断是否值得重试：鉴权/额度类错误不重试，超时与网络抖动重试。
