@@ -39,14 +39,48 @@ func TestApplyRiskLevel(t *testing.T) {
 		t.Fatalf("balanced scale=%v", balanced.AI.RiskScale)
 	}
 	cons := ApplyRiskLevel(base, "conservative")
-	if cons.AI.RiskScale >= 1.0 || cons.AI.MinCandidateScore <= base.AI.MinCandidateScore {
-		t.Fatalf("conservative not tighter: scale=%v score=%v", cons.AI.RiskScale, cons.AI.MinCandidateScore)
+	if cons.AI.RiskScale >= 1.0 {
+		t.Fatalf("conservative scale=%v", cons.AI.RiskScale)
 	}
 	aggr := ApplyRiskLevel(base, "aggressive")
-	if aggr.AI.RiskScale <= 1.0 || aggr.AI.MinCandidateScore >= base.AI.MinCandidateScore {
-		t.Fatalf("aggressive not looser: scale=%v score=%v", aggr.AI.RiskScale, aggr.AI.MinCandidateScore)
+	if aggr.AI.RiskScale <= 1.0 {
+		t.Fatalf("aggressive scale=%v", aggr.AI.RiskScale)
 	}
-	if aggr.AI.TimeStopDays < base.AI.TimeStopDays || cons.AI.TimeStopDays > base.AI.TimeStopDays {
-		t.Fatalf("time stop not adjusted: cons=%d aggr=%d", cons.AI.TimeStopDays, aggr.AI.TimeStopDays)
+	// 评分门槛与时间止损改由 strategy.ApplyRiskMode 在插件 Apply 之后统一应用，
+	// ApplyRiskLevel 不再直接改动它们，避免被插件覆盖或重复调整。
+	if cons.AI.MinCandidateScore != base.AI.MinCandidateScore || cons.AI.TimeStopDays != base.AI.TimeStopDays ||
+		aggr.AI.MinCandidateScore != base.AI.MinCandidateScore || aggr.AI.TimeStopDays != base.AI.TimeStopDays {
+		t.Fatalf("ApplyRiskLevel 不应直接调整评分/时间止损: cons=%+v aggr=%+v base=%+v", cons.AI, aggr.AI, base.AI)
+	}
+}
+
+func TestRiskProfileModes(t *testing.T) {
+	risk := RiskProfileFor("aggressive")
+	if risk.Label != "风险模式" || risk.Tier != 1 || risk.StableFilter {
+		t.Fatalf("风险模式画像错误: %+v", risk)
+	}
+	if risk.RiskScale != 1.15 || risk.MaxATRPct <= 0.10 || risk.MinAmount >= 8e7 {
+		t.Fatalf("风险模式应放宽风险预算与选股波动/流动性: %+v", risk)
+	}
+	balanced := RiskProfileFor("balanced")
+	if balanced.Label != "平衡模式" || balanced.Tier != 0 || balanced.StableFilter {
+		t.Fatalf("平衡模式画像错误: %+v", balanced)
+	}
+	if RiskProfileFor("").Key != RiskModeBalanced || NormalizeRiskLevel("unknown") != RiskModeBalanced {
+		t.Fatal("未知风险模式应回退平衡模式")
+	}
+	stable := RiskProfileFor("conservative")
+	if stable.Label != "稳重模式" || stable.Tier != -1 || !stable.StableFilter {
+		t.Fatalf("稳重模式画像错误: %+v", stable)
+	}
+	if stable.MaxPositions <= 0 || stable.MaxPositions >= 10 || stable.MinCashPct < 0.10 ||
+		stable.MaxATRPct >= 0.10 || stable.MaxRet20 >= 0.55 || stable.MinAmount <= 8e7 {
+		t.Fatalf("稳重模式应更严格: %+v", stable)
+	}
+	if stable.MaxPE <= 0 || stable.MinTotalCap <= 0 {
+		t.Fatalf("稳重模式缺少估值/市值过滤参数: %+v", stable)
+	}
+	if NormalizeRiskLevel(" AGGRESSIVE ") != RiskModeAggressive || NormalizeRiskLevel("Conservative") != RiskModeConservative {
+		t.Fatal("风险模式解析应忽略大小写与空白")
 	}
 }

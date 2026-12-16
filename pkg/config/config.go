@@ -46,6 +46,85 @@ func StrategyPresets(name string) AIParams {
 	}
 }
 
+// 风险风格（决策模式）沿用历史 risk_level 字段值，避免迁移数据库与接口。
+// 风险模式偏积极，平衡模式居中，稳重模式最保守；具体约束同时作用于策略与选股范围。
+const (
+	RiskModeAggressive   = "aggressive"
+	RiskModeBalanced     = "balanced"
+	RiskModeConservative = "conservative"
+)
+
+// RiskProfile 是某一种风险风格对应的完整策略/风控画像。
+// Tier: 1=风险模式，0=平衡模式，-1=稳重模式。
+type RiskProfile struct {
+	Key       string
+	Label     string
+	Summary   string
+	Tier      int
+	RiskScale float64
+	// 评分/时间止损的相对调整，由 strategy.ApplyRiskMode 在插件 Apply 之后应用。
+	MinScoreDelta float64
+	TimeStopDelta int
+	TimeStopCap   int
+	// 策略/风控画像；零值表示不改写策略默认值。
+	MaxPositions      int
+	MinCashPct        float64
+	MaxATRPct         float64
+	MaxRet20          float64
+	MinAmount         float64
+	ATRStopMultScale  float64
+	ATRTrailMultScale float64
+	MaxSectorCount    int
+	MaxSectorWeight   float64
+	MaxPortfolioHeat  float64
+	// StableFilter 为真时，稳重模式额外排除 ST、高风险板块及高估值/小市值标的。
+	StableFilter bool
+	MaxPE        float64
+	MinTotalCap  float64
+}
+
+// NormalizeRiskLevel 把未知或空值归一到默认的平衡模式。
+func NormalizeRiskLevel(level string) string {
+	switch strings.ToLower(strings.TrimSpace(level)) {
+	case RiskModeAggressive:
+		return RiskModeAggressive
+	case RiskModeConservative:
+		return RiskModeConservative
+	default:
+		return RiskModeBalanced
+	}
+}
+
+// RiskProfileFor 返回指定风险风格的预设；未知值按平衡模式处理。
+func RiskProfileFor(level string) RiskProfile {
+	switch NormalizeRiskLevel(level) {
+	case RiskModeAggressive:
+		return RiskProfile{
+			Key: RiskModeAggressive, Label: "风险模式", Tier: 1,
+			Summary:   "可接受一定风险，提高风险预算与持仓弹性，追求更高收益",
+			RiskScale: 1.15, MinScoreDelta: -3, TimeStopDelta: 2,
+			MaxATRPct: 0.12, MaxRet20: 0.65, MinAmount: 5e7,
+			ATRStopMultScale: 1.10, ATRTrailMultScale: 1.10,
+		}
+	case RiskModeConservative:
+		return RiskProfile{
+			Key: RiskModeConservative, Label: "稳重模式", Tier: -1,
+			Summary:   "全部以稳为主，严选低风险标的并收紧仓位与回撤控制",
+			RiskScale: 0.75, MinScoreDelta: 4, TimeStopCap: 8,
+			MaxPositions: 6, MinCashPct: 0.10,
+			MaxATRPct: 0.06, MaxRet20: 0.30, MinAmount: 1.5e8,
+			ATRStopMultScale: 0.85, ATRTrailMultScale: 0.90,
+			MaxSectorCount: 2, MaxSectorWeight: 0.28, MaxPortfolioHeat: 0.06,
+			StableFilter: true, MaxPE: 50, MinTotalCap: 1e10,
+		}
+	default:
+		return RiskProfile{
+			Key: RiskModeBalanced, Label: "平衡模式", Tier: 0,
+			Summary: "风险与稳重兼顾，默认推荐", RiskScale: 1.0,
+		}
+	}
+}
+
 // LLMConfig 商业大模型配置
 type LLMConfig struct {
 	Enabled           bool    `json:"enabled"`
@@ -273,38 +352,11 @@ func DefaultConfig() Config {
 	}
 }
 
-// ApplyRiskLevel 把用户风险偏好映射为策略风险缩放。
-// 只调整风险预算与入选门槛，不改变 T+1、涨跌停、资格等硬规则。
+// ApplyRiskLevel 把用户风险风格映射为策略风险缩放（RiskScale）。
+// 评分门槛、时间止损与其余选股/仓位/止损画像由 strategy.ApplyRiskMode 在插件 Apply
+// 之后统一生效，避免被策略插件覆盖；本函数不改变 T+1、涨跌停、资格等硬规则。
 func ApplyRiskLevel(c Config, level string) Config {
-	if c.AI.MinCandidateScore <= 0 {
-		c.AI.MinCandidateScore = 54
-	}
-	switch strings.ToLower(strings.TrimSpace(level)) {
-	case "conservative":
-		c.AI.RiskScale = 0.75
-		c.AI.MinCandidateScore += 4
-		if c.AI.TimeStopDays <= 0 || c.AI.TimeStopDays > 8 {
-			c.AI.TimeStopDays = 8
-		}
-	case "aggressive":
-		c.AI.RiskScale = 1.15
-		c.AI.MinCandidateScore -= 3
-		c.AI.TimeStopDays += 2
-	default: // balanced / 未知值
-		c.AI.RiskScale = 1.0
-	}
-	if c.AI.MinCandidateScore < 35 {
-		c.AI.MinCandidateScore = 35
-	}
-	if c.AI.MinCandidateScore > 80 {
-		c.AI.MinCandidateScore = 80
-	}
-	if c.AI.TimeStopDays < 5 {
-		c.AI.TimeStopDays = 5
-	}
-	if c.AI.TimeStopDays > 20 {
-		c.AI.TimeStopDays = 20
-	}
+	c.AI.RiskScale = RiskProfileFor(level).RiskScale
 	return c
 }
 

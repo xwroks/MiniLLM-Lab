@@ -309,6 +309,18 @@ func main() {
 		}
 		return ""
 	})
+	// 稳重模式可选过滤：用全市场快照补充 PE/总市值画像（快照未就绪时只按 ST/板块/波动等规则过滤）。
+	mgr.SetRiskInfoProvider(func(code string) model.RiskInfo {
+		snap := a.market.CachedSnapshot()
+		if snap == nil {
+			return model.RiskInfo{}
+		}
+		st, ok := snap.ByCode[code]
+		if !ok || st == nil {
+			return model.RiskInfo{}
+		}
+		return model.RiskInfo{Name: st.Name, PE: st.PE, TotalCap: st.TotalCap, OK: true}
+	})
 	// 组合风控行业归类：优先行情快照行业，缺失时回退到板块/白名单归类。
 	a.orders.SetSectorProvider(func(code string) string {
 		if snap := a.market.CachedSnapshot(); snap != nil {

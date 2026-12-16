@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"aiguling/pkg/config"
 	"aiguling/pkg/model"
 )
 
@@ -22,8 +23,8 @@ func DefaultMandate(uid int64) *model.Mandate {
 		MaxDailyTrades:    6,
 		MinCash:           0,
 		DailyLossLimitPct: 0.03,
-		StopLossPct:       0.08,
-		TakeProfitPct:     0.15,
+		StopLossPct:       0.08, // 仅记录/展示：不参与策略止损或闸门执行（实际由策略 ATR/R 规则决定）
+		TakeProfitPct:     0.15, // 仅记录/展示：不参与策略止盈或闸门执行（实际由策略 ATR/R 规则决定）
 		CooldownMinutes:   60,
 		IntervalMinutes:   30,
 		ExcludeST:         true,
@@ -76,6 +77,56 @@ func Normalize(m *model.Mandate) {
 	}
 }
 
+// 稳重模式下的授权硬上限：用户仍可把参数调得更保守，但不能超过以下风险帽。
+// 平衡/风险模式不改写授权，用户可在合法范围内自行设置；硬性风控仍由守卫执行。
+// 注意：StopLossPct/TakeProfitPct 仅记录、不参与执行；它们对应的 5%/15% 风险帽
+// 只是保持旧字段值不超过帽值，不代表存在固定百分比止损/止盈兜底。
+const (
+	stableMandateMaxTotalWeight    = 0.60
+	stableMandateMaxSingleWeight   = 0.15
+	stableMandateMaxPositions      = 6
+	stableMandateMaxDailyTrades    = 4
+	stableMandateDailyLossLimitPct = 0.02
+	stableMandateStopLossPct       = 0.05
+	stableMandateTakeProfitPct     = 0.15
+)
+
+// ApplyRiskMode 返回按风险风格约束后的生效授权副本。
+// 稳重模式只收紧风险帽；平衡模式与风险模式保持用户设置不变。
+// 对 StopLossPct/TakeProfitPct 的 cap 仅用于兼容/展示（见 P0-04b B2：仅记录、不参与执行）；
+// 实际止损/止盈由 pkg/strategy 的 ATR/R 规则决定，本函数不改变执行语义。
+func ApplyRiskMode(m *model.Mandate, riskMode string) *model.Mandate {
+	if m == nil {
+		return nil
+	}
+	out := *m
+	out.Universe = append([]string(nil), m.Universe...)
+	if config.RiskProfileFor(riskMode).Tier >= 0 {
+		return &out
+	}
+	capMax := func(v *float64, ceiling float64) {
+		if *v <= 0 || *v > ceiling {
+			*v = ceiling
+		}
+	}
+	capInt := func(v *int, ceiling int) {
+		if *v <= 0 || *v > ceiling {
+			*v = ceiling
+		}
+	}
+	capMax(&out.MaxTotalWeight, stableMandateMaxTotalWeight)
+	capMax(&out.MaxSingleWeight, stableMandateMaxSingleWeight)
+	if out.MaxSingleWeight > out.MaxTotalWeight {
+		out.MaxSingleWeight = out.MaxTotalWeight
+	}
+	capInt(&out.MaxPositions, stableMandateMaxPositions)
+	capInt(&out.MaxDailyTrades, stableMandateMaxDailyTrades)
+	capMax(&out.DailyLossLimitPct, stableMandateDailyLossLimitPct)
+	capMax(&out.StopLossPct, stableMandateStopLossPct)
+	capMax(&out.TakeProfitPct, stableMandateTakeProfitPct)
+	return &out
+}
+
 // Validate 返回授权错误；nil 表示可用。
 func Validate(m *model.Mandate) error {
 	if m == nil {
@@ -103,6 +154,7 @@ func Validate(m *model.Mandate) error {
 }
 
 // Summary 返回授权摘要，供 UI/日志展示。
+// stop_loss_pct/take_profit_pct 原样返回以兼容旧前端/旧数据，但仅作记录，不参与执行。
 func Summary(m *model.Mandate) map[string]any {
 	if m == nil {
 		return nil

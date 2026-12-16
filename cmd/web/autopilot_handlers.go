@@ -22,6 +22,10 @@ func (a *app) handleMandate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		def := autopilot.DefaultMandate(a.uid)
+		// 稳重模式下默认授权也按风险帽展示，避免弹窗显示 80%/20% 等超出模式上限的默认值。
+		if u, err := a.db.GetUserByID(a.uid); err == nil && u != nil {
+			def = autopilot.ApplyRiskMode(def, u.RiskLevel)
+		}
 		writeJSON(w, map[string]any{"mandate": m, "default": def,
 			"summary": autopilot.Summary(m)})
 	case "POST", "PUT":

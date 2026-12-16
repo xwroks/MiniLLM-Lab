@@ -11,8 +11,8 @@ import (
 	"aiguling/pkg/eligibility"
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/model"
-	"aiguling/pkg/regime"
 	"aiguling/pkg/news"
+	"aiguling/pkg/regime"
 	"aiguling/pkg/sector"
 	"aiguling/pkg/strategy"
 	"aiguling/pkg/webinfo"
@@ -30,6 +30,8 @@ type provider struct {
 	mu       sync.RWMutex
 	scope    *eligibility.Scope
 	universe func() []string
+	riskMode string
+	riskInfo func(string) model.RiskInfo
 }
 
 func (p *provider) SetUniverseProvider(fn func() []string) {
@@ -44,6 +46,40 @@ func (p *provider) SetEligibilityScope(s *eligibility.Scope) {
 	p.mu.Unlock()
 }
 
+// SetRiskMode 设置当前用户的风险风格，供稳定模式候选过滤使用。
+func (p *provider) SetRiskMode(mode string) {
+	p.mu.Lock()
+	p.riskMode = config.NormalizeRiskLevel(mode)
+	p.mu.Unlock()
+}
+
+// SetRiskInfoProvider 注入全市场快照的个股风险画像（可选）；缺失时不做 PE/市值过滤。
+func (p *provider) SetRiskInfoProvider(fn func(string) model.RiskInfo) {
+	p.mu.Lock()
+	p.riskInfo = fn
+	p.mu.Unlock()
+}
+
+// RiskMode 返回当前风险风格，空值按平衡模式处理。
+func (p *provider) RiskMode() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	if p.riskMode == "" {
+		return config.RiskModeBalanced
+	}
+	return p.riskMode
+}
+
+// stableBuyBlockReason 返回当前风险风格下禁止买入的原因；空字符串表示允许。
+// 只约束新增买入，卖出与持仓退出不受影响。
+func (p *provider) stableBuyBlockReason(code, name string) string {
+	p.mu.RLock()
+	mode := p.riskMode
+	infoFn := p.riskInfo
+	p.mu.RUnlock()
+	return stableModeBlockReason(mode, code, name, infoFn)
+}
+
 func (p *provider) eligibility() *eligibility.Scope {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
@@ -53,6 +89,8 @@ func (p *provider) eligibility() *eligibility.Scope {
 func (p *provider) Universe() []string {
 	p.mu.RLock()
 	dynamic := p.universe
+	riskMode := p.riskMode
+	riskInfo := p.riskInfo
 	p.mu.RUnlock()
 	pool := p.cfg.EffectivePool()
 	if dynamic != nil {
@@ -62,24 +100,90 @@ func (p *provider) Universe() []string {
 		}
 	}
 	s := p.eligibility()
-	if s == nil {
+	stable := config.RiskProfileFor(riskMode).StableFilter
+	if s == nil && !stable {
 		return pool
 	}
 	out := make([]string, 0, len(pool))
 	quotes := map[string]model.Stock{}
-	if qs, err := p.gw.GetQuotes(pool); err == nil {
-		quotes = qs
+	if p.gw != nil {
+		if qs, err := p.gw.GetQuotes(pool); err == nil {
+			quotes = qs
+		}
 	}
 	for _, code := range pool {
 		name := config.DefaultNames[code]
 		if q := quotes[code]; q.Name != "" {
 			name = q.Name
 		}
-		if s.AllowsStock(code, name) {
-			out = append(out, code)
+		if riskInfo != nil {
+			if info := riskInfo(code); info.OK && info.Name != "" {
+				name = info.Name
+			}
 		}
+		if s != nil && !s.AllowsStock(code, name) {
+			continue
+		}
+		if stableModeBlockReason(riskMode, code, name, riskInfo) != "" {
+			continue
+		}
+		out = append(out, code)
 	}
 	return out
+}
+
+// stableModeBlockReason 是稳重模式新增买入的过滤规则：
+// 排除 ST/*ST 风险警示股、创业板/科创板/北交所，以及（快照可用时）亏损/高估值/小市值标的。
+// 资格、T+1、涨跌停、资金与授信等硬规则仍由现有闸门独立校验，本函数只进一步收紧。
+func stableModeBlockReason(mode, code, name string, infoFn func(string) model.RiskInfo) string {
+	profile := config.RiskProfileFor(mode)
+	if !profile.StableFilter {
+		return ""
+	}
+	if isSTName(name) {
+		return "稳重模式排除 ST/*ST 风险警示股"
+	}
+	if isHighRiskBoard(code) {
+		return "稳重模式仅交易主板与低风险品种，排除创业板/科创板/北交所"
+	}
+	if infoFn != nil {
+		info := infoFn(code)
+		if info.OK {
+			if isSTName(info.Name) {
+				return "稳重模式排除 ST/*ST 风险警示股"
+			}
+			if info.PE < 0 || (info.PE > 0 && info.PE > profile.MaxPE) {
+				return fmt.Sprintf("稳重模式排除高估值/亏损标的（PE=%.1f，上限 %.0f）", info.PE, profile.MaxPE)
+			}
+			if profile.MinTotalCap > 0 && info.TotalCap > 0 && info.TotalCap < profile.MinTotalCap {
+				return fmt.Sprintf("稳重模式排除小市值标的（总市值 %.1f 亿，下限 %.0f 亿）", info.TotalCap/1e8, profile.MinTotalCap/1e8)
+			}
+		}
+	}
+	return ""
+}
+
+func isSTName(name string) bool {
+	return strings.Contains(strings.ToUpper(strings.TrimSpace(name)), "ST")
+}
+
+func isHighRiskBoard(code string) bool {
+	c := strings.ToLower(strings.TrimSpace(code))
+	if strings.HasPrefix(c, "bj") {
+		return true
+	}
+	b := c
+	if len(b) == 8 && (strings.HasPrefix(b, "sh") || strings.HasPrefix(b, "sz")) {
+		b = b[2:]
+	}
+	if len(b) != 6 {
+		return false
+	}
+	if b[0] == '4' || b[0] == '8' || strings.HasPrefix(b, "920") {
+		return true
+	}
+	return strings.HasPrefix(b, "300") || strings.HasPrefix(b, "301") ||
+		strings.HasPrefix(b, "688") || strings.HasPrefix(b, "689")
 }
 
 func (p *provider) Quotes(codes []string) map[string]model.Stock {

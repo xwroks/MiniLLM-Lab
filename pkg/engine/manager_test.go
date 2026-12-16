@@ -1,7 +1,10 @@
 package engine
 
 import (
+	"bytes"
+	"log"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,6 +23,36 @@ func newTestManager(t *testing.T) (*Manager, *store.DB) {
 	t.Cleanup(func() { _ = db.Close() })
 	mgr := New(config.DefaultConfig(), gateway.New(), db)
 	return mgr, db
+}
+
+func TestManagerAppliesUserRiskModeToLoop(t *testing.T) {
+	mgr, db := newTestManager(t)
+	u := createFundedMember(t, db, "risk_mode_owner", 100000)
+	if u.RiskLevel != "balanced" {
+		t.Fatalf("新用户默认风险模式=%q, want balanced", u.RiskLevel)
+	}
+	if got := mgr.For(u.ID).RiskMode(); got != config.RiskModeBalanced {
+		t.Fatalf("默认风险模式=%q, want balanced", got)
+	}
+	if err := db.UpdateUserProfile(u.ID, u.Nickname, u.Avatar, config.RiskModeConservative); err != nil {
+		t.Fatal(err)
+	}
+	mgr.Reload(u.ID)
+	if got := mgr.For(u.ID).RiskMode(); got != config.RiskModeConservative {
+		t.Fatalf("稳重模式未下发到引擎: %q", got)
+	}
+	// 全局配置热更新后，应按用户风险模式重新应用，而不是退回全局默认。
+	mgr.SetConfig(config.DefaultConfig())
+	if got := mgr.For(u.ID).RiskMode(); got != config.RiskModeConservative {
+		t.Fatalf("SetConfig 后风险模式丢失: %q", got)
+	}
+	if err := db.UpdateUserProfile(u.ID, u.Nickname, u.Avatar, config.RiskModeAggressive); err != nil {
+		t.Fatal(err)
+	}
+	mgr.Reload(u.ID)
+	if got := mgr.For(u.ID).RiskMode(); got != config.RiskModeAggressive {
+		t.Fatalf("风险模式未下发到引擎: %q", got)
+	}
 }
 
 func createFundedMember(t *testing.T, db *store.DB, name string, cash float64) *model.User {
@@ -217,5 +250,34 @@ func TestManagerDropAndReloadClearLastUsed(t *testing.T) {
 	mgr.Reload(u.ID)
 	if len(mgr.RunningLoops()) != 1 {
 		t.Fatal("Reload 后应保留一个重建的 Loop")
+	}
+}
+
+// 风险档的入选分/时间止损会被策略插件按风险模式覆盖，For 日志不得再把
+// ApplyRiskLevel 之后的旧值（最低分=/时间止损=）当成生效值打印；只保留风险模式与缩放。
+func TestManagerForLogOmitsOverriddenStrategyParams(t *testing.T) {
+	mgr, db := newTestManager(t)
+	u := createFundedMember(t, db, "log_owner", 100000)
+	if err := db.UpdateUserProfile(u.ID, u.Nickname, u.Avatar, config.RiskModeConservative); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	oldWriter, oldFlags := log.Writer(), log.Flags()
+	log.SetOutput(&buf)
+	log.SetFlags(0)
+	defer func() {
+		log.SetOutput(oldWriter)
+		log.SetFlags(oldFlags)
+	}()
+
+	mgr.For(u.ID)
+	out := buf.String()
+	if !strings.Contains(out, "风险模式=conservative") {
+		t.Fatalf("日志应包含风险模式: %q", out)
+	}
+	for _, banned := range []string{"最低分=", "时间止损="} {
+		if strings.Contains(out, banned) {
+			t.Fatalf("日志不应打印被策略插件覆盖的旧参数 %q: %q", banned, out)
+		}
 	}
 }

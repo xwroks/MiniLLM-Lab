@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"aiguling/pkg/config"
 	"aiguling/pkg/model"
 	"aiguling/pkg/store"
 )
@@ -58,7 +59,18 @@ func New(db *store.DB) *Controller {
 
 // Mandate 读取授权；不存在返回 nil。
 func (c *Controller) Mandate(uid int64) (*model.Mandate, error) {
-	return c.db.LoadMandate(uid)
+	m, err := c.db.LoadMandate(uid)
+	if err != nil || m == nil {
+		return m, err
+	}
+	return ApplyRiskMode(m, c.userRiskMode(uid)), nil
+}
+
+func (c *Controller) userRiskMode(uid int64) string {
+	if u, err := c.db.GetUserByID(uid); err == nil && u != nil {
+		return config.NormalizeRiskLevel(u.RiskLevel)
+	}
+	return config.RiskModeBalanced
 }
 
 // Runtime 读取运行状态；不存在返回 disarmed。
@@ -80,6 +92,7 @@ func (c *Controller) SaveMandate(uid int64, m *model.Mandate) (*model.Mandate, e
 	}
 	m.UserID = uid
 	Normalize(m)
+	m = ApplyRiskMode(m, c.userRiskMode(uid))
 	if err := Validate(m); err != nil {
 		return nil, err
 	}
@@ -114,7 +127,7 @@ func (c *Controller) Arm(uid int64, confirm bool) error {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	m, err := c.db.LoadMandate(uid)
+	m, err := c.Mandate(uid)
 	if err != nil {
 		return err
 	}
@@ -153,7 +166,7 @@ func (c *Controller) Pause(uid int64, reason string) error {
 func (c *Controller) Resume(uid int64) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	m, err := c.db.LoadMandate(uid)
+	m, err := c.Mandate(uid)
 	if err != nil {
 		return err
 	}
@@ -198,7 +211,7 @@ func (c *Controller) Takeover(uid int64) error {
 // stopped（用户停止）与 paused（用户暂停/风控暂停/冷却）不会被重启改写。
 // running 属于旧版本遗留状态，保守回退为 paused，等待人工确认后恢复。
 func (c *Controller) Recover(uid int64) (*model.AutoRuntime, error) {
-	m, err := c.db.LoadMandate(uid)
+	m, err := c.Mandate(uid)
 	if err != nil {
 		return nil, err
 	}
@@ -255,7 +268,7 @@ func (c *Controller) BeginRun(uid int64, trigger string, planID int64, tradingOp
 	if c.running[uid] {
 		return nil, fmt.Errorf("AI 自动任务正在运行，请稍后再试")
 	}
-	m, err := c.db.LoadMandate(uid)
+	m, err := c.Mandate(uid)
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +321,7 @@ func (c *Controller) FinishRun(lease *RunLease, status, summary, errMsg string, 
 	now := time.Now()
 	_, _ = c.UpdateRuntime(lease.UserID, func(rt *model.AutoRuntime) {
 		rt.LastRunAt = &now
-		m, _ := c.db.LoadMandate(lease.UserID)
+		m, _ := c.Mandate(lease.UserID)
 		next := now.Add(30 * time.Minute)
 		if m != nil && m.IntervalMinutes >= 5 {
 			next = now.Add(time.Duration(m.IntervalMinutes) * time.Minute)

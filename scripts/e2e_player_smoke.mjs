@@ -580,6 +580,96 @@ async function main() {
           opts.timeoutMs,
         );
         pass(`登录表单登录成功: /api/login 200, /api/home 200, 用户=${user}`);
+
+        // 阶段 3：决策模式三选一（风险风格）与设置页同步。
+        try {
+          await evalJS(`(() => { go('ai'); return true; })()`);
+          await waitForJS(
+            '决策模式页加载',
+            `document.getElementById('s-ai')?.classList.contains('on') && !!document.getElementById('aiRiskSeg') && !!document.getElementById('aiRiskHint')`,
+          );
+          const riskDom = await evalJS(`(() => {
+            const btns = [...document.querySelectorAll('#aiRiskSeg button')];
+            return {
+              labels: btns.map((b) => (b.textContent || '').trim()),
+              keys: btns.map((b) => b.dataset.r || ''),
+              active: btns.filter((b) => b.classList.contains('on')).map((b) => b.dataset.r || ''),
+              execTabs: [...document.querySelectorAll('#aiModeTabs .ai-mode-tab')].map((b) => (b.textContent || '').replace(/\\s+/g, ' ').trim()),
+            };
+          })()`);
+          if (riskDom.labels.join(',') !== '风险模式,平衡模式,稳重模式' || riskDom.keys.join(',') !== 'aggressive,balanced,conservative') {
+            fail('风险风格三选一按钮异常: ' + JSON.stringify(riskDom));
+          } else if (riskDom.active.join(',') !== 'balanced') {
+            fail('新用户默认风险风格应为平衡模式: ' + JSON.stringify(riskDom.active));
+          } else if (riskDom.execTabs.length !== 2 || !riskDom.execTabs.some((t) => t.includes('AI 建议')) || !riskDom.execTabs.some((t) => t.includes('AI 自主'))) {
+            fail('执行方式 AI建议/AI自主 未保留: ' + JSON.stringify(riskDom.execTabs));
+          } else {
+            pass('决策模式页包含风险模式/平衡模式/稳重模式三选一，且保留 AI建议/AI自主执行方式');
+          }
+
+          await evalJS(`(() => { document.querySelector('#aiRiskSeg button[data-r="conservative"]').click(); return true; })()`);
+          await waitForJS(
+            '切换为稳重模式并即时保存',
+            `window.S && S.riskSaved === 'conservative' && S.me && S.me.user && S.me.user.risk_level === 'conservative' && document.querySelector('#aiRiskSeg button[data-r="conservative"]')?.classList.contains('on')`,
+          );
+          const stableHint = await evalJS(`(document.getElementById('aiRiskHint')?.innerText || '').trim()`);
+          if (!/以稳为主|稳重模式/.test(stableHint) || !stableHint.includes('ST')) {
+            fail('稳重模式说明未更新: ' + stableHint);
+          } else {
+            pass('切换稳重模式即时保存并更新说明: ' + stableHint);
+          }
+
+          await evalJS(`(() => { go('settings'); return true; })()`);
+          await waitForJS(
+            '设置页风险风格同步',
+            `document.getElementById('s-settings')?.classList.contains('on') && document.querySelector('#riskSeg button[data-r="conservative"]')?.classList.contains('on') && !!document.getElementById('profileModeSeg')`,
+          );
+          const settingsDom = await evalJS(`(() => {
+            const btns = [...document.querySelectorAll('#riskSeg button')];
+            const labels = [...document.querySelectorAll('#set-profile .field > label')].map((x) => (x.textContent || '').trim());
+            return {
+              labels: btns.map((b) => (b.textContent || '').trim()),
+              active: btns.filter((b) => b.classList.contains('on')).map((b) => b.dataset.r || ''),
+              fieldLabels: labels,
+              oldRiskText: /风险偏好/.test(document.getElementById('set-profile')?.innerText || ''),
+              execButtons: [...document.querySelectorAll('#profileModeSeg button')].map((b) => (b.textContent || '').trim()),
+            };
+          })()`);
+          if (settingsDom.labels.join(',') !== '风险模式,平衡模式,稳重模式' || settingsDom.active.join(',') !== 'conservative') {
+            fail('设置页风险风格未同步: ' + JSON.stringify(settingsDom));
+          } else if (!settingsDom.fieldLabels.includes('执行方式') || settingsDom.oldRiskText) {
+            fail('设置页仍使用旧“风险偏好/决策模式”标签: ' + JSON.stringify(settingsDom));
+          } else if (settingsDom.execButtons.join(',') !== 'AI建议,AI自主') {
+            fail('设置页执行方式按钮异常: ' + JSON.stringify(settingsDom.execButtons));
+          } else {
+            pass('设置页风险风格与 AI 决策页同步，旧标签已收敛');
+          }
+
+          await evalJS(`(() => { go('ai'); return true; })()`);
+          await waitForJS(
+            '切回决策模式页',
+            `document.getElementById('s-ai')?.classList.contains('on') && !!document.querySelector('#aiRiskSeg button[data-r="aggressive"]')`,
+          );
+          await evalJS(`(() => { document.querySelector('#aiRiskSeg button[data-r="aggressive"]').click(); return true; })()`);
+          await waitForJS(
+            '风险模式二次确认弹窗',
+            `document.getElementById('aglModal')?.classList.contains('on') && /切换到「风险模式」/.test(document.getElementById('aglModalCard')?.innerText || '')`,
+          );
+          const confirmText = await evalJS(`(document.getElementById('aglModalCard')?.innerText || '').replace(/\\s+/g, ' ').trim()`);
+          await evalJS(`(() => { const b = document.querySelector('#aglModal .modal-actions button.primary'); if (!b) throw new Error('缺少确认切换按钮'); b.click(); return true; })()`);
+          await waitForJS(
+            '确认后切换为风险模式',
+            `window.S && S.riskSaved === 'aggressive' && S.me && S.me.user && S.me.user.risk_level === 'aggressive' && document.querySelector('#aiRiskSeg button[data-r="aggressive"]')?.classList.contains('on')`,
+          );
+          if (!/可接受一定风险|波动与回撤可能加大/.test(confirmText)) {
+            fail('风险模式确认弹窗缺少风险说明: ' + confirmText);
+          } else {
+            pass('风险模式切换有二次确认，确认后保存生效到后端');
+          }
+          await sleep(300);
+        } catch (e) {
+          fail('风险风格交互失败: ' + e.message);
+        }
       }
 
       if (consoleErrors.length || pageExceptions.length) {

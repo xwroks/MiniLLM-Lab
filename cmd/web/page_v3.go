@@ -806,7 +806,7 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .mode-card p{font-size:12px;color:var(--muted);line-height:1.65}
 .mode-tabs-card{padding:12px 14px}
 .ai-mode-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.5px;color:#cfe2ff;margin-bottom:9px}.ai-mode-head .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
-.ai-mode-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ai-mode-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ai-mode-tab{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border-radius:10px;
   border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--text);text-align:left;cursor:pointer;
   font-family:inherit;transition:.16s}
@@ -818,6 +818,12 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .ai-mode-tab b{display:block;font-size:12px;line-height:1.3}
 .ai-mode-tab small{display:block;margin-top:3px;font-size:12px;line-height:1.4;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:720px){.ai-mode-tabs{grid-template-columns:1fr}.ai-mode-tab small{white-space:normal}}
+.ai-mode-summary{margin:0 0 9px;font-size:12px;line-height:1.65;color:var(--muted)}
+.ai-mode-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:12px;font-weight:600;letter-spacing:.3px;color:#cfe2ff}
+.ai-mode-sub small{font-size:12px;font-weight:400;letter-spacing:0;line-height:1.5;color:var(--dim)}
+.ai-risk-seg{margin-top:2px}
+.ai-risk-hint{margin-top:7px;font-size:12px;line-height:1.65;color:var(--muted)}
+.ai-mode-note{margin-top:6px;font-size:12px;line-height:1.6;color:var(--dim)}
 .ai-tab-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
 .ai-tab-cols > .card{min-width:0}
 @media(max-width:1100px){.ai-tab-cols{grid-template-columns:minmax(0,1fr)}}
@@ -2338,6 +2344,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       </div>
       <div class="card mode-tabs-card">
         <div class="ai-mode-head"><span class="dot"></span>决策模式</div>
+        <div class="hint ai-mode-summary">执行方式决定谁下单；风险风格决定选股、仓位与止损的激进程度。</div>
+        <div class="ai-mode-sub"><span>执行方式</span><small>AI建议由你逐条确认；AI自主在授权范围内自动下单</small></div>
         <div class="ai-mode-tabs" id="aiModeTabs">
           <button type="button" class="ai-mode-tab" data-m="advise" onclick="setMode('advise')">
             <span class="ic">🧠</span><span class="tx"><b>AI 建议</b><small>AI 给建议，你逐条采纳</small></span>
@@ -2346,6 +2354,14 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             <span class="ic">🤖</span><span class="tx"><b>AI 自主</b><small>AI 全权决策并自动下单</small></span>
           </button>
         </div>
+        <div class="ai-mode-sub"><span>风险风格（三选一）</span><small>切换即时生效，仅影响后续 AI 决策与新增委托</small></div>
+        <div class="seg ai-risk-seg" id="aiRiskSeg" role="group" aria-label="风险风格">
+          <button type="button" data-r="aggressive" onclick="setRiskMode('aggressive')">风险模式</button>
+          <button type="button" data-r="balanced" class="on" onclick="setRiskMode('balanced')">平衡模式</button>
+          <button type="button" data-r="conservative" onclick="setRiskMode('conservative')">稳重模式</button>
+        </div>
+        <div class="ai-risk-hint" id="aiRiskHint">风险与稳重兼顾，默认推荐。</div>
+        <div class="ai-mode-note">切换仅影响后续 AI 决策与新增委托，不强制平仓，不突破资格、T+1、涨跌停等硬约束。切换为稳重模式时会自动撤销未成交买单；卖出挂单与已有持仓不受影响。</div>
       </div>
       <div class="src-ai-strip" id="aiSourceStrip"><span>数据来源加载中…</span></div>
       <div id="aiTabContent"></div>
@@ -2599,7 +2615,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <div class="set-pane on" id="set-profile">
         <div class="card">
           <div class="sec-head"><h3><span class="dot"></span>角色资料</h3>
-            <span class="sub">昵称、头像与风险偏好只影响展示和策略参数，不改变已有持仓。</span></div>
+            <span class="sub">昵称、头像与风险风格会影响展示、选股与后续策略参数，不改变已有持仓。</span></div>
           <div class="field"><label>昵称</label><input class="input" id="stNick"></div>
           <div class="field"><label>头像</label><div class="avatar-pick" id="stAvatars">
             <div class="avatar-opt" id="stAvatarAdmin" data-a="a0" style="display:none">👑</div>
@@ -2607,18 +2623,22 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             <div class="avatar-opt" data-a="a3">🦅</div><div class="avatar-opt" data-a="a4">🐺</div>
             <div class="avatar-opt" data-a="a5">🐯</div><div class="avatar-opt" data-a="a6">🦁</div>
           </div></div>
-          <div class="field"><label>风险偏好</label>
-            <div class="seg" id="riskSeg">
-              <button data-r="conservative" onclick="pickRisk('conservative')">稳健</button>
-              <button data-r="balanced" class="on" onclick="pickRisk('balanced')">均衡</button>
-              <button data-r="aggressive" onclick="pickRisk('aggressive')">激进</button>
-            </div></div>
-          <div class="field"><label>决策模式</label>
+          <div class="field"><label>风险风格</label>
+            <div class="seg" id="riskSeg" role="group" aria-label="风险风格">
+              <button type="button" data-r="aggressive" onclick="pickRisk('aggressive')">风险模式</button>
+              <button type="button" data-r="balanced" class="on" onclick="pickRisk('balanced')">平衡模式</button>
+              <button type="button" data-r="conservative" onclick="pickRisk('conservative')">稳重模式</button>
+            </div>
+            <div class="hint" id="riskSegHint" style="margin-top:6px">风险与稳重兼顾，默认推荐。</div>
+            <div class="hint" style="margin-top:4px">选择后点击下方「保存资料」生效；也可在「AI 决策中心」即时切换。</div>
+            <div class="hint" style="margin-top:4px">稳重模式下 AI 自主授权上限自动收紧：总仓位≤60%、单票≤15%、持仓≤6只、日交易≤4笔、日亏损≤2%；仍可设置得更保守。授权里的“止损/止盈”仅记录、不参与执行，实际止损/止盈由策略 ATR/R 规则决定。切换为稳重模式时会自动撤销未成交买单；卖出挂单与已有持仓不受影响。</div>
+          </div>
+          <div class="field"><label>执行方式</label>
             <div class="seg" id="profileModeSeg">
               <button data-m="advise" onclick="setMode('advise')">AI建议</button>
               <button data-m="auto" onclick="setMode('auto')">AI自主</button>
             </div>
-            <div class="hint" style="margin-top:6px">AI 自主切换需确认；自动交易还受授权与运行状态约束。</div>
+            <div class="hint" style="margin-top:6px">执行方式决定谁下单：AI建议由你逐条确认采纳，AI自主在授权范围内自动下单；切换 AI 自主需确认，并受授权与运行状态约束。风险风格决定选股、仓位与止损的激进程度。</div>
           </div>
           <div class="row" style="display:flex;gap:8px">
             <button class="btn btn-ghost" onclick="saveProfile()">保存资料</button>
@@ -2733,7 +2753,7 @@ var S = {
   me: null, data: null, quotes: {}, kline: null, code: '', mode: 'advise',
   watchlist: [], watchlistLoaded: false,
   chartPeriod: 'minute', klineSeq: 0, sourceCatalog: null, sourceUsage: null,
-  avatarPick: 'a1', risk: 'balanced', autoOn: 0, indexes: {}, tradingOpen: null,
+  avatarPick: 'a1', risk: 'balanced', riskSaved: 'balanced', autoOn: 0, indexes: {}, tradingOpen: null,
   logCat: '', logAll: false, logData: null, setTab: 'profile',
   tradeDock: 'positions', inspector: 'order', lastDecisions: [], lastSummary: '', preopen: null,
   preopenShownPlan: null, lastDecisionsSource: '', screen: 'home', scrollPos: {},
@@ -3045,9 +3065,10 @@ async function loadMe(){
   $('hudName').innerText = u.nickname || u.username;
   $('hudAvatar').innerText = avatarEmoji(u.avatar);
   $('stNick').value = u.nickname || '';
-  S.risk = u.risk_level || 'balanced';
+  S.riskSaved = RISK_MODE_INFO[u.risk_level] ? u.risk_level : 'balanced';
+  S.risk = S.riskSaved;
   if($('stAvatarAdmin')) $('stAvatarAdmin').style.display = u.role === 'admin' ? 'grid' : 'none';
-  pickRisk(S.risk, true);
+  pickRisk(S.riskSaved, true);
   pickAvatar(u.avatar);
   setModeUI(S.mode);
   var llm = S.me.llm || {};
@@ -3360,7 +3381,7 @@ function runScreenLoaders(s){
   if(s === 'logs') loadLogs();
   if(s === 'proof') loadProof();
   if(s === 'interact') loadInteract();
-  if(s === 'ai'){ loadAdvice(); loadTraces(); loadAISourceStrip(); loadAutopilot(); }
+  if(s === 'ai'){ applyRiskUI(S.riskSaved || 'balanced'); loadAdvice(); loadTraces(); loadAISourceStrip(); loadAutopilot(); }
   if(s === 'portfolio'){ renderPortfolio(); loadAttribution(); loadShadow(); loadShadowStrategies(); loadPortfolioRisk(); }
   if(s === 'settings'){ loadMe(); setSettingTab(S.setTab || 'profile'); }
   if(s === 'market'){ marketEnter(); }
@@ -5843,6 +5864,11 @@ function drawDonut(cash, mv){
 
 /* ==================== AI ==================== */
 function modeName(m){ return m==='auto'?'AI自主':'AI建议'; }
+var RISK_MODE_INFO = {
+  aggressive: {name:'风险模式', desc:'可接受一定风险，提高风险预算与持仓弹性、放宽选股波动/涨幅限制，追求更高收益弹性。'},
+  balanced: {name:'平衡模式', desc:'风险与稳重兼顾，默认推荐。'},
+  conservative: {name:'稳重模式', desc:'全部以稳为主，回避 ST/高波动/高估值/小市值与高风险板块，降低仓位与持仓数、提高现金保留并收紧止损。'}
+};
 function adviceHtml(raw){
   var text = String(raw === null || raw === undefined ? '' : raw).trim();
   if(!text) return '';
@@ -5988,7 +6014,7 @@ async function armAuto(){
     title:'启用 AI 自主？',
     body:'启用后，AI 将在授权范围内自动下单，并持续受运行状态与风控约束。',
     detail:'<span><b>授权边界</b>未设置或超出授权范围的委托不会执行</span>' +
-      '<span><b>风控约束</b>现金、仓位、单票、每日额度与止损规则同时生效</span>' +
+      '<span><b>风控约束</b>现金、仓位、单票、每日额度与策略止损规则同时生效</span>' +
       '<span><b>随时接管</b>可暂停、恢复、停止或人工接管</span>',
     confirmText:'确认启用',
     icon:'AI'
@@ -6039,8 +6065,14 @@ function openMandate(){
   api('/api/me/mandate').then(function(r){
     var m = r.mandate || r.default || {};
     var pctv = function(v){ return Math.round((+v||0)*1000)/10; };
+    var riskInfo = RISK_MODE_INFO[S.risk] || RISK_MODE_INFO.balanced;
+    var stopTakeNote = '止损/止盈仅记录，不参与执行；实际止损/止盈由策略 ATR/R 规则决定（1.0R/1.8R/2.8R 分段止盈、动态 ATR 止损；&lt;200 股不参与分段止盈）。';
+    var riskHint = (S.risk === 'conservative')
+      ? '当前为稳重模式：总仓位≤60%、单票≤15%、持仓≤6只、日交易≤4笔、日亏损≤2% 的授权上限已生效，保存后需重新启用 AI 自主；你仍可设置得更保守。' + stopTakeNote
+      : '当前为' + riskInfo.name + '：授权在合法范围内由你自行设置，模式只影响策略风险预算/选股。' + stopTakeNote;
     openModal('<h4><span class="dot"></span>AI 自主授权 <button class="modal-close" onclick="closeModal()">×</button></h4>' +
-      '<div class="modal-body">授权是 AI 自主交易的硬边界，保存后需重新启用。' +
+      '<div class="modal-body">授权是 AI 自主交易的硬边界（其中止损/止盈仅记录、不参与执行），保存后需重新启用。' +
+      '<div class="hint" id="mandateRiskHint" style="margin:4px 0 8px;line-height:1.7">' + riskHint + '</div>' +
       '<div class="mandate-grid" style="margin-top:8px">' +
       '<label>最大总仓位 %<input class="input" id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
       '<label>单票上限 %<input class="input" id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
@@ -6050,8 +6082,8 @@ function openMandate(){
       '<label>每日最大金额 ¥<input class="input" id="mdDaily" type="number" min="0" value="' + (m.max_daily_amount||0) + '"></label>' +
       '<label>最低现金 ¥<input class="input" id="mdCash" type="number" min="0" value="' + (m.min_cash||0) + '"></label>' +
       '<label>当日亏损上限 %<input class="input" id="mdLoss" type="number" min="0.5" max="100" step="0.5" value="' + pctv(m.daily_loss_limit_pct) + '"></label>' +
-      '<label>止损 %<input class="input" id="mdStop" type="number" min="0.5" max="50" step="0.5" value="' + pctv(m.stop_loss_pct) + '"></label>' +
-      '<label>止盈 %<input class="input" id="mdTake" type="number" min="0.5" max="200" step="0.5" value="' + pctv(m.take_profit_pct) + '"></label>' +
+      '<label>止损 %（仅记录）<input class="input" id="mdStop" type="number" min="0.5" max="50" step="0.5" title="仅记录，不参与执行；实际止损由策略 ATR/R 规则决定" value="' + pctv(m.stop_loss_pct) + '"></label>' +
+      '<label>止盈 %（仅记录）<input class="input" id="mdTake" type="number" min="0.5" max="200" step="0.5" title="仅记录，不参与执行；实际止盈由策略 ATR/R 规则决定" value="' + pctv(m.take_profit_pct) + '"></label>' +
       '<label>冷却分钟<input class="input" id="mdCool" type="number" min="0" value="' + (m.cooldown_minutes||0) + '"></label>' +
       '<label>执行间隔 分钟<input class="input" id="mdInterval" type="number" min="5" value="' + (m.interval_minutes||30) + '"></label>' +
       '<label class="full">股票池（逗号分隔，留空=全市场）<input class="input" id="mdUniverse" data-stock-suggest="multi" placeholder="输入代码或名称，选中后继续追加" value="' + logEsc((m.universe||[]).join(',')) + '"></label>' +
@@ -6059,6 +6091,7 @@ function openMandate(){
       '</div>' +
       '<label class="check-line"><input class="ui-check" id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
       '<label class="check-line"><input class="ui-check" id="mdResume" type="checkbox"' + (m.resume_on_restart ? ' checked' : '') + '>服务重启后自动恢复（仅在当前处于已启用状态时生效）</label>' +
+      '<div class="hint" id="mandateStopTakeNote" style="margin-top:8px;line-height:1.7">止损 / 止盈仅记录、不参与执行（仍随授权保存以兼容旧数据）；实际止损/止盈由策略 ATR/R 规则决定：1.6×ATR 初始止损、1.0R/1.8R/2.8R 分段止盈、10 个自然日时间止损；&lt;200 股不参与分段止盈。</div>' +
       '<div class="preview-warn" style="margin-top:10px">卖出止损不受单票仓位限制；所有买入仍受现金、总仓位、单票和每日金额约束。</div></div>' +
       '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>');
   }).catch(modalError);
@@ -6090,7 +6123,7 @@ async function setMode(m){
       title:'切换到「AI 自主」？',
       body:'AI 自主会在授权范围内自动下单，并持续受运行状态与风控约束。',
       detail:'<span><b>自动执行</b>只在授权范围内下单，不会越权</span>' +
-        '<span><b>风控约束</b>现金、仓位、单票、每日额度与止损规则同时生效</span>' +
+        '<span><b>风控约束</b>现金、仓位、单票、每日额度与策略止损规则同时生效</span>' +
         '<span><b>运行控制</b>可随时暂停、恢复、停止或人工接管</span>',
       confirmText:'确认切换',
       icon:'AI'
@@ -6107,6 +6140,47 @@ async function setMode(m){
   }catch(e){
     if(e.code === 'need_mandate'){ toast('请先设置并启用 AI 自主授权', true); openMandate(); }
     else toast(e.message, true);
+  }
+}
+
+// AI 决策页的风险风格切换：立即持久化 risk_level 并刷新相关视图。
+// 设置页的 pickRisk 仅修改本地草稿，保存资料时才提交。
+async function setRiskMode(r){
+  if(!RISK_MODE_INFO[r]) return;
+  var current = S.riskSaved || 'balanced';
+  if(r === current){ applyRiskUI(r); return; }
+  if(r === 'aggressive'){
+    var ok = await uiConfirm({
+      kicker:'风险风格切换',
+      title:'切换到「风险模式」？',
+      body:'风险模式会提高风险预算与持仓弹性、放宽选股波动/涨幅限制，追求更高收益弹性；账户波动与回撤可能加大，请确认可接受相应风险。',
+      detail:'<span><b>生效范围</b>仅影响后续 AI 决策与新增委托，不强制平仓</span>' +
+        '<span><b>硬约束</b>不突破资格、T+1、涨跌停等既有规则</span>',
+      confirmText:'确认切换',
+      icon:'!'
+    });
+    if(!ok) return;
+  }
+  var prev = current;
+  pickRisk(r, true);
+  var committed = false;
+  try{
+    var res = await api('/api/me', {method:'POST', body:{risk_level:r}});
+    committed = true;
+    S.riskSaved = r;
+    await loadMe();
+    await loadData(true);
+    await loadAutopilot();
+    renderAITab(true);
+    await loadAdvice();
+    var canceled = (res && res.canceled_orders) || 0;
+    toast('已切换为「' + RISK_MODE_INFO[r].name + '」' + (canceled ? '，已撤销 ' + canceled + ' 笔未成交买单' : ''));
+  }catch(e){
+    if(!committed){
+      S.riskSaved = prev;
+      applyRiskUI(prev);
+    }
+    toast((e && e.message) ? e.message : '切换失败，请稍后重试', true);
   }
 }
 
@@ -7143,9 +7217,23 @@ async function loadRank(){
 }
 
 /* ==================== 设置 ==================== */
-function pickRisk(r, silent){
+function applyRiskUI(r){
+  if(!RISK_MODE_INFO[r]) r = 'balanced';
   S.risk = r;
-  document.querySelectorAll('#riskSeg button').forEach(function(b){ b.className = (b.dataset.r===r?'on':''); });
+  ['#riskSeg', '#aiRiskSeg'].forEach(function(sel){
+    document.querySelectorAll(sel + ' button').forEach(function(b){
+      var on = b.dataset.r === r;
+      b.className = on ? 'on' : '';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+  var info = RISK_MODE_INFO[r] || RISK_MODE_INFO.balanced;
+  var rh = $('riskSegHint'); if(rh) rh.innerText = info.desc;
+  var ah = $('aiRiskHint'); if(ah) ah.innerText = info.desc;
+}
+function pickRisk(r, silent){
+  if(!RISK_MODE_INFO[r]) r = 'balanced';
+  applyRiskUI(r);
 }
 function pickAvatar(a){
   var opts = document.querySelectorAll('#stAvatars .avatar-opt');
@@ -7169,8 +7257,9 @@ async function saveProfile(){
     var pick = document.querySelector('#stAvatars .on');
     if(!pick && S.avatarPick) pick = document.querySelector('#stAvatars .avatar-opt[data-a="' + S.avatarPick + '"]');
     var avatar = pick ? pick.dataset.a : (S.avatarPick || 'a1');
-    await api('/api/me', {method:'POST', body:{nickname:$('stNick').value.trim(), avatar:avatar, risk_level:S.risk}});
-    toast('资料已保存'); await loadMe();
+    var res = await api('/api/me', {method:'POST', body:{nickname:$('stNick').value.trim(), avatar:avatar, risk_level:S.risk}});
+    var canceled = (res && res.canceled_orders) || 0;
+    toast('资料已保存' + (canceled ? '，已撤销 ' + canceled + ' 笔未成交买单' : '')); await loadMe();
   }catch(e){ toast(e.message, true); }
 }
 function changePwd(){

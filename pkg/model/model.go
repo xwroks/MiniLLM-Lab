@@ -19,6 +19,15 @@ type Stock struct {
 	Time      time.Time `json:"time"`
 }
 
+// RiskInfo 是风险风格过滤可选的个股画像（来自全市场快照）。
+// OK=false 表示当前没有可用画像，调用方应按“信息未知”放行，而不是误杀。
+type RiskInfo struct {
+	Name     string  `json:"name,omitempty"`
+	PE       float64 `json:"pe,omitempty"`
+	TotalCap float64 `json:"total_cap,omitempty"`
+	OK       bool    `json:"ok,omitempty"`
+}
+
 // Bar 日K线
 type Bar struct {
 	Date   string  `json:"date"`

@@ -31,6 +31,7 @@ type Manager struct {
 	now      func() time.Time
 	universe func() []string
 	industry func(string) string
+	riskInfo func(string) model.RiskInfo
 	orders   loop.OrderGateway
 	shadow   *shadow.Service
 	peakOf   func(uid int64) float64
@@ -78,6 +79,20 @@ func (m *Manager) SetIndustryProvider(fn func(string) string) {
 	m.mu.Unlock()
 	for _, l := range loops {
 		l.SetIndustryProvider(fn)
+	}
+}
+
+// SetRiskInfoProvider 注入个股风险画像（PE/总市值），用于稳重模式过滤；所有已创建和后续创建的引擎生效。
+func (m *Manager) SetRiskInfoProvider(fn func(string) model.RiskInfo) {
+	m.mu.Lock()
+	m.riskInfo = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetRiskInfoProvider(fn)
 	}
 }
 
@@ -168,6 +183,7 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	cfg := m.cfg
 	universe := m.universe
 	industry := m.industry
+	riskInfo := m.riskInfo
 	orders := m.orders
 	shadowSvc := m.shadow
 	peakOf := m.peakOf
@@ -181,13 +197,18 @@ func (m *Manager) For(uid int64) *loop.Loop {
 		log.Printf("[engine] 用户%d 加载账户失败: %v", uid, err)
 		acct = &model.Account{Positions: []model.Position{}}
 	}
+	riskMode := config.RiskModeBalanced
 	if u, err := m.db.GetUserByID(uid); err == nil && u != nil {
 		cfg = config.ApplyRiskLevel(cfg, u.RiskLevel)
-		log.Printf("[engine] 用户%d 风险档=%s 缩放=%.2f 最低分=%.0f 时间止损=%d日",
-			uid, u.RiskLevel, cfg.AI.RiskScale, cfg.AI.MinCandidateScore, cfg.AI.TimeStopDays)
+		riskMode = config.NormalizeRiskLevel(u.RiskLevel)
+		log.Printf("[engine] 用户%d 风险模式=%s 风险缩放=%.2f", uid, u.RiskLevel, cfg.AI.RiskScale)
 	}
 	l := loop.New(cfg, m.gw, acct, us)
 	l.SetUID(uid)
+	l.SetRiskMode(riskMode)
+	if riskInfo != nil {
+		l.SetRiskInfoProvider(riskInfo)
+	}
 	if universe != nil {
 		l.SetUniverseProvider(universe)
 	}
@@ -376,12 +397,15 @@ func (m *Manager) SetConfig(cfg config.Config) {
 	}
 	for uid, l := range loops {
 		c := cfg
+		riskMode := config.RiskModeBalanced
 		if u, err := m.db.GetUserByID(uid); err == nil && u != nil {
 			c = config.ApplyRiskLevel(c, u.RiskLevel)
+			riskMode = config.NormalizeRiskLevel(u.RiskLevel)
 		}
 		if platformBudget != nil {
 			l.SetPlatformBudget(platformBudget)
 		}
+		l.SetRiskMode(riskMode)
 		l.SetConfig(c)
 	}
 }

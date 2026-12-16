@@ -215,7 +215,7 @@ func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 		}
 		if req.RiskLevel != nil {
 			if !validRiskLevel(*req.RiskLevel) {
-				writeJSON(w, map[string]any{"error": "风险偏好无效"})
+				writeJSON(w, map[string]any{"error": "风险模式无效"})
 				return
 			}
 			risk = *req.RiskLevel
@@ -235,12 +235,16 @@ func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
+		canceledOrders := 0
 		if hasProfile {
 			if err := a.db.UpdateUserProfile(u.ID, nick, avatar, risk); err != nil {
 				writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
 				return
 			}
-			// 风险偏好会改变策略风险预算，必须重建该用户引擎，不能等下次进程重启。
+			if switchingToStable(u.RiskLevel, risk) {
+				canceledOrders, _ = a.cancelPendingBuyOrders(u.ID)
+			}
+			// 风险模式会改变策略风险预算、选股过滤与风控画像，必须重建该用户引擎，不能等下次进程重启。
 			a.mgr.Reload(u.ID)
 		}
 		if req.Password != "" {
@@ -253,7 +257,7 @@ func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 			a.tokens.RevokeUser(u.ID)
 			setAuthCookie(w, r, playerCookie, a.tokens.Issue(u.ID), a.config().Auth.TokenTTLHours)
 		}
-		writeJSON(w, map[string]any{"ok": true})
+		writeJSON(w, map[string]any{"ok": true, "canceled_orders": canceledOrders})
 		return
 	}
 	u, err := a.db.GetUserByID(a.uid)
@@ -573,6 +577,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var opResult any
+	canceledOrders := 0
 	auditDetail := fmt.Sprintf("%s 用户#%d", req.Action, req.UserID)
 	auditPartial := func(detail string) {
 		a.auditV46(r, req.UserID, "会员管理", "user", "warn", "partial", "", "", detail)
@@ -598,7 +603,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !validRiskLevel(req.RiskLevel) {
-			writeJSON(w, map[string]any{"error": "风险偏好无效"})
+			writeJSON(w, map[string]any{"error": "风险模式无效"})
 			return
 		}
 		usernameChanged := username != target.Username
@@ -614,6 +619,10 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			}
 			a.tokens.RevokeUser(req.UserID)
 			a.adminTokens.RevokeUser(req.UserID)
+		}
+		// 管理员把用户切到稳重模式时，同样撤销此前挂出的未成交买单。
+		if switchingToStable(target.RiskLevel, req.RiskLevel) {
+			canceledOrders, _ = a.cancelPendingBuyOrders(req.UserID)
 		}
 		// 管理员改风险档后立即重建该用户引擎，策略参数不用等重启。
 		a.mgr.Reload(req.UserID)
@@ -769,6 +778,9 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{"ok": true}
 	if opResult != nil {
 		resp["result"] = opResult
+	}
+	if canceledOrders > 0 {
+		resp["canceled_orders"] = canceledOrders
 	}
 	writeJSON(w, resp)
 }

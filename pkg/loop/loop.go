@@ -51,6 +51,7 @@ type Loop struct {
 	search         webinfo.Searcher
 
 	mode           string // advise / auto
+	riskMode       string // aggressive / balanced / conservative（风险风格）
 	uid            int64
 	strategyID     string
 	decideMu       sync.Mutex // 串行化“拉数据+LLM复核”，不阻塞盘中快速退出
@@ -107,6 +108,30 @@ func (l *Loop) SetOrderGateway(gw OrderGateway) {
 // AccountLock 暴露账户引擎锁，供订单撮合 Worker 与引擎执行统一串行化账户读写。
 // 调用方必须遵守与引擎一致的加锁顺序：先账户锁，再订单服务全局锁。
 func (l *Loop) AccountLock() *sync.Mutex { return &l.mu }
+
+// SetRiskMode 设置用户风险风格（风险模式/平衡模式/稳重模式），并同步到候选池过滤。
+func (l *Loop) SetRiskMode(mode string) {
+	m := config.NormalizeRiskLevel(mode)
+	l.mu.Lock()
+	l.riskMode = m
+	l.mu.Unlock()
+	l.prov.SetRiskMode(m)
+}
+
+// RiskMode 返回当前风险风格；空值按平衡模式处理。
+func (l *Loop) RiskMode() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.riskMode == "" {
+		return config.RiskModeBalanced
+	}
+	return l.riskMode
+}
+
+// SetRiskInfoProvider 注入全市场快照的风险画像（PE/总市值），供稳重模式进一步过滤。
+func (l *Loop) SetRiskInfoProvider(fn func(string) model.RiskInfo) {
+	l.prov.SetRiskInfoProvider(fn)
+}
 
 // SetShadow 注入影子组合服务；后续 AI 决策会同步写入默认策略的影子组合。
 func (l *Loop) SetShadow(s *shadow.Service) {
@@ -489,6 +514,9 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	} else {
 		passed, rejected = l.gate.Filter(l.acct, quotes, decisions, l.boughtToday())
 	}
+	// 稳重模式：即使 LLM 复核新增了买入，也必须通过稳定模式标的过滤；卖出不受影响。
+	passed, stableRejected := l.filterStableBuys(quotes, passed)
+	rejected = append(rejected, stableRejected...)
 	l.lastRejects = rejected
 	l.lastDecisions = passed
 	// 影子组合跟随 AI 本轮“通过风控的草案”更新；即使玩家选择仅建议、不真实下单，也能观察策略表现。
@@ -503,6 +531,7 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ensureUniverseQuotes, withCandidates bool) *strategy.Plan {
 	l.mu.Lock()
 	cfg := l.cfg
+	riskMode := l.riskMode
 	industry := l.industry
 	shadowSvc := l.shadow
 	l.mu.Unlock()
@@ -579,6 +608,7 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	if sc.MaxPortfolioHeat > 0.10 {
 		sc.MaxPortfolioHeat = 0.10
 	}
+	applyRiskModeStrategy(&sc, riskMode)
 	var plan *strategy.Plan
 	if withCandidates {
 		plan = strategy.AnalyzeAt(acct, quotes, bars, indexBars, sectors, sc, time.Now())
@@ -951,6 +981,8 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 	quotes, _ := l.gw.GetQuotes(pool)
 	// 执行前再过一次闸门（防止调用方绕过）
 	passed, rejected := l.gate.Filter(l.acct, quotes, decisions, l.boughtToday())
+	passed, stableRejected := l.filterStableBuys(quotes, passed)
+	rejected = append(rejected, stableRejected...)
 	for i := range passed {
 		if passed[i].TraceID == "" {
 			passed[i].TraceID = trace
