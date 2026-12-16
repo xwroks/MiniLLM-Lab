@@ -36,8 +36,8 @@ func rawSourceQuotes() map[string]model.Stock {
 		"bj430047": mk("bj430047", "诺思兰德", 11.00, 10.00),   // 北交所 30%
 		"sh110043": mk("sh110043", "某某转债", 105.00, 100.00), // 可转债 20%
 		"sh113050": mk("sh113050", "N某某转", 140.00, 100.00), // 可转债首日 +40%（在 +57.3% 内）
-		"sh600001": mk("sh600001", "ST示例", 9.50, 10.00),    // 主板 ST -5% 即跌停
-		"sh600002": mk("sh600002", "*ST示例", 10.30, 10.30),  // ST 5% 半分位取整
+		"sh600001": mk("sh600001", "ST示例", 9.50, 10.00),    // 主板 ST 10%（W1-08）
+		"sh600002": mk("sh600002", "*ST示例", 10.30, 10.30),  // ST 10% 半分位取整
 		"sh510300": mk("sh510300", "沪深300ETF", 4.20, 4.00), // ETF 10%
 	}
 }
@@ -76,8 +76,8 @@ func TestGatewayGetQuotesNormalizesLimits(t *testing.T) {
 		"bj430047": {13.00, 7.00},
 		"sh110043": {120.00, 80.00},
 		"sh113050": {157.30, 56.70},
-		"sh600001": {10.50, 9.50},
-		"sh600002": {10.82, 9.79},
+		"sh600001": {11.00, 9.00},
+		"sh600002": {11.33, 9.27},
 		"sh510300": {4.40, 3.60},
 	}
 	for code, w := range want {
@@ -178,21 +178,25 @@ func TestGatewayLimitsDriveGateAndMatching(t *testing.T) {
 		}
 	})
 
-	t.Run("ST -5% 不可卖", func(t *testing.T) {
+	// W1-08：主板 ST 统一 10% 口径。
+	//   - ST -5% 可卖（未跌停）；
+	//   - ST -10% 不可卖（跌停）。
+	t.Run("ST 10% 口径", func(t *testing.T) {
 		pos := []model.Position{{Code: "sh600001", Name: "ST示例", Shares: 100, AvgCost: 10, CurrentPrice: 9.5, BuyDate: "2020-01-01"}}
 		acct := &model.Account{Cash: 0, Positions: pos}
 		d := model.Decision{Code: "sh600001", Action: "sell", Shares: 100, Reason: "策略止损：跌破止损"}
-		n, msg := gate.Check(acct, quotes, d, nil)
-		if n != 0 || !strings.Contains(msg, "跌停") {
-			t.Fatalf("归一化后 ST -5%% 应判跌停不可卖，got n=%d msg=%q", n, msg)
+		if n, msg := gate.Check(acct, quotes, d, nil); msg != "" || n != 100 {
+			t.Fatalf("归一化后主板 ST -5%% 应可卖，got n=%d msg=%q", n, msg)
 		}
-		if r := matcher.Sell(&model.Account{Positions: append([]model.Position(nil), pos...)}, quotes["sh600001"], 100, "策略止损"); r.Success || !strings.Contains(r.Reason, "跌停") {
-			t.Fatalf("归一化后 ST -5%% 撮合应拒卖，got %+v", r)
+		limitDown := quotes
+		q := quotes["sh600001"]
+		q.Price = 9.00
+		limitDown = map[string]model.Stock{"sh600001": q}
+		if n, msg := gate.Check(acct, limitDown, d, nil); n != 0 || !strings.Contains(msg, "跌停") {
+			t.Fatalf("归一化后主板 ST -10%% 应判跌停不可卖，got n=%d msg=%q", n, msg)
 		}
-		// 旧源口径（LimitDown=9）会错误放行。
-		old := map[string]model.Stock{"sh600001": raw["sh600001"]}
-		if n, msg := gate.Check(acct, old, d, nil); n != 100 || msg != "" {
-			t.Fatalf("旧源口径应错误放行 ST -5%% 卖出，got n=%d msg=%q", n, msg)
+		if r := matcher.Sell(&model.Account{Positions: append([]model.Position(nil), pos...)}, q, 100, "策略止损"); r.Success || !strings.Contains(r.Reason, "跌停") {
+			t.Fatalf("归一化后主板 ST -10%% 撮合应拒卖，got %+v", r)
 		}
 	})
 }

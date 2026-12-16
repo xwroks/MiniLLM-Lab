@@ -65,17 +65,17 @@ func IsSTName(name string) bool {
 	return strings.HasPrefix(n, "ST") && len([]rune(n)) > 2
 }
 
-// LimitPctFor 返回考虑上市首日与主板 ST 特殊规则的涨跌停幅度（上行）。
+// LimitPctFor 返回考虑品种与上市首日特殊规则的涨跌停幅度（上行）。
 // 可转债上市首日：沪市 +57.3% / -43.3%，深市同口径，这里统一返回上行幅度；
-// 主板 ST/*ST 为 5%；创业板/科创板（含 ST）20%、北交所（含 ST）30% 不变。
+// 主板（含 ST/*ST）统一 10%，创业板/科创板（含 ST）20%、北交所（含 ST）30%。
+// W1-08 口径：以研究库实测口径为准——2026-12-16 修正后 ST 涨跌停池均值
+// 涨停 +10.06% / 跌停 −9.93%、主板 ST 失配 0 行（5% 旧口径失配 11 行），
+// 故主板 ST 不再单独 5%，与 researchdata.SecurityLimitPct 对齐。
 // 未覆盖：新股上市首日/前 5 日无涨跌幅或特殊安排、退市整理期、ETF/LOF 子类差异等。
 func LimitPctFor(code, name string) float64 {
 	sp := Of(code)
 	if sp.Kind == KindCB && IsFirstDayName(name) {
 		return 0.573
-	}
-	if sp.Kind == KindStock && sp.LimitPct == 0.10 && IsSTName(name) {
-		return 0.05
 	}
 	return sp.LimitPct
 }
