@@ -8,6 +8,46 @@ import (
 	"aiguling/pkg/model"
 )
 
+// sqlExecer 同时兼容 *sql.DB 与 *sql.Tx，便于订单主表/事件既可用于独立写入，也可复用同一事务。
+type sqlExecer interface {
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
+// insertOrderRow 写入订单主表（不写事件），返回自增 ID 并回填 o.ID / o.UserID。
+func (u *UserStore) insertOrderRow(exec sqlExecer, o *model.Order, now time.Time) error {
+	if o == nil {
+		return fmt.Errorf("订单为空")
+	}
+	if o.CreatedAt.IsZero() {
+		o.CreatedAt = now
+	}
+	if o.UpdatedAt.IsZero() {
+		o.UpdatedAt = now
+	}
+	res, err := exec.Exec(`
+		INSERT INTO orders
+			(user_id, actor, strategy_id, code, name, side, action, order_type, trigger_type, trigger_price, parent_order_id,
+			 shares, limit_price, status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, trace_id, reason, risk_json,
+			 time_in_force, expire_date, oco_group, trail_pct, extreme_price, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, o.Actor, o.StrategyID, o.Code, o.Name, o.Side, o.Action, o.OrderType, o.TriggerType, o.TriggerPrice, o.ParentOrderID,
+		o.Shares, o.LimitPrice, o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.TraceID, o.Reason, o.RiskJSON,
+		o.TimeInForce, o.ExpireDate, o.OCOGroup, o.TrailPct, o.ExtremePrice,
+		o.CreatedAt.Format(time.RFC3339), o.UpdatedAt.Format(time.RFC3339))
+	if err != nil {
+		return err
+	}
+	o.ID, _ = res.LastInsertId()
+	o.UserID = u.uid
+	return nil
+}
+
+func insertOrderEventRow(exec sqlExecer, orderID int64, from, to, detail string, at time.Time) error {
+	_, err := exec.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
+		orderID, from, to, detail, at.Format(time.RFC3339))
+	return err
+}
+
 // CreateOrder 创建订单并写入首条事件；幂等键已存在时返回已有订单。
 func (u *UserStore) CreateOrder(o *model.Order) (*model.Order, error) {
 	if o == nil {
@@ -26,25 +66,65 @@ func (u *UserStore) CreateOrder(o *model.Order) (*model.Order, error) {
 	if o.Status == "" {
 		o.Status = "new"
 	}
-	res, err := u.db.db.Exec(`
-		INSERT INTO orders
-			(user_id, actor, strategy_id, code, name, side, action, order_type, trigger_type, trigger_price, parent_order_id,
-			 shares, limit_price, status, filled_shares, avg_fill_price, frozen_cash, frozen_shares, idempotency_key, trace_id, reason, risk_json,
-			 time_in_force, expire_date, oco_group, trail_pct, extreme_price, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.uid, o.Actor, o.StrategyID, o.Code, o.Name, o.Side, o.Action, o.OrderType, o.TriggerType, o.TriggerPrice, o.ParentOrderID,
-		o.Shares, o.LimitPrice, o.Status, o.FilledShares, o.AvgFillPrice, o.FrozenCash, o.FrozenShares, o.IdempotencyKey, o.TraceID, o.Reason, o.RiskJSON,
-		o.TimeInForce, o.ExpireDate, o.OCOGroup, o.TrailPct, o.ExtremePrice,
-		o.CreatedAt.Format(time.RFC3339), o.UpdatedAt.Format(time.RFC3339))
+	tx, err := u.db.db.Begin()
 	if err != nil {
 		return nil, err
 	}
-	o.ID, _ = res.LastInsertId()
-	o.UserID = u.uid
-	if err := u.appendOrderEvent(o.ID, "", o.Status, "订单创建"); err != nil {
+	defer tx.Rollback()
+	if err := u.insertOrderRow(tx, o, now); err != nil {
+		return nil, err
+	}
+	if err := insertOrderEventRow(tx, o.ID, "", o.Status, "订单创建", time.Now()); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	return o, nil
+}
+
+// CreateOrderAndFill 在单个 SQLite 事务内完成“立即成交的 Place”：
+// 写入最终状态的订单、订单事件、账户/持仓、成交、批次、成交回报、资金流水与当日账本。
+// initialStatus 为订单创建时状态（submitted 或 trigger_wait）；triggerDetail 非空时记录条件单触发事件。
+// 任一步失败都会整体回滚，不遗留半成品订单、账户/成交数据。
+func (u *UserStore) CreateOrderAndFill(order *model.Order, initialStatus, triggerDetail string, acct *model.Account, fill *model.Fill, trade *model.Trade, lot *model.PositionLot) error {
+	if order == nil || acct == nil || fill == nil || trade == nil {
+		return fmt.Errorf("订单成交参数不完整")
+	}
+	if initialStatus == "" {
+		initialStatus = "submitted"
+	}
+	if order.Status == "" {
+		return fmt.Errorf("成交订单缺少最终状态")
+	}
+	if acct.Positions == nil {
+		acct.Positions = []model.Position{}
+	}
+	now := time.Now()
+	if order.CreatedAt.IsZero() {
+		order.CreatedAt = now
+	}
+	order.UpdatedAt = now
+	tx, err := u.db.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := u.insertOrderRow(tx, order, now); err != nil {
+		return err
+	}
+	if err := insertOrderEventRow(tx, order.ID, "", initialStatus, "订单创建", order.CreatedAt); err != nil {
+		return err
+	}
+	if triggerDetail != "" {
+		if err := insertOrderEventRow(tx, order.ID, "trigger_wait", "submitted", triggerDetail, now); err != nil {
+			return err
+		}
+	}
+	if err := u.fillTx(tx, acct, order, fill, trade, lot, now); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // FindOrderByIdempotency 按用户与幂等键查找订单。
@@ -243,16 +323,29 @@ func (u *UserStore) CancelOrder(id int64, reason string) error {
 // CommitOrderFill 原子提交成交：账户、持仓、成交、订单、回报、批次、资金流水。
 // acct 必须是已由撮合引擎更新过的账户；order 必须是已更新 filled/status 的订单。
 func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fill *model.Fill, trade *model.Trade, lot *model.PositionLot) error {
+	if acct == nil || order == nil || fill == nil || trade == nil {
+		return fmt.Errorf("成交参数不完整")
+	}
 	if acct.Positions == nil {
 		acct.Positions = []model.Position{}
 	}
 	now := time.Now()
-	nowStr := now.Format(time.RFC3339)
 	tx, err := u.db.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if err := u.fillTx(tx, acct, order, fill, trade, lot, now); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// fillTx 在调用方事务内落库一笔成交的全部持久化结果（不含订单创建事件）。
+// CommitOrderFill（挂单/Worker 路径）与 CreateOrderAndFill（立即成交 Place 路径）共用，
+// 确保账户、持仓、成交、订单、事件、批次、资金流水与当日账本始终同事务提交。
+func (u *UserStore) fillTx(tx *sql.Tx, acct *model.Account, order *model.Order, fill *model.Fill, trade *model.Trade, lot *model.PositionLot, now time.Time) error {
+	nowStr := now.Format(time.RFC3339)
 	if err := u.saveAccountTx(tx, acct, nowStr); err != nil {
 		return err
 	}
@@ -280,18 +373,23 @@ func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fil
 		return err
 	}
 	trade.ID, _ = res.LastInsertId()
+	fill.OrderID = order.ID
 	fill.TradeID = trade.ID
 	if _, err := tx.Exec(`INSERT INTO fills(order_id, trade_id, shares, price, commission, stamp_tax, transfer_fee, slippage, quote_json, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		order.ID, fill.TradeID, fill.Shares, fill.Price, fill.Commission, fill.StampTax, fill.TransferFee, fill.Slippage, fill.QuoteJSON, nowStr); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`UPDATE orders SET status=?, filled_shares=?, avg_fill_price=?, frozen_cash=?, frozen_shares=?, updated_at=? WHERE user_id=? AND id=?`,
-		order.Status, order.FilledShares, order.AvgFillPrice, order.FrozenCash, order.FrozenShares, nowStr, u.uid, order.ID); err != nil {
+	upd, err := tx.Exec(`UPDATE orders SET status=?, filled_shares=?, avg_fill_price=?, frozen_cash=?, frozen_shares=?, updated_at=? WHERE user_id=? AND id=?`,
+		order.Status, order.FilledShares, order.AvgFillPrice, order.FrozenCash, order.FrozenShares, nowStr, u.uid, order.ID)
+	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
-		order.ID, "submitted", order.Status, fmt.Sprintf("成交 %d 股 @ %.2f", fill.Shares, fill.Price), nowStr); err != nil {
+	if n, _ := upd.RowsAffected(); n == 0 {
+		return fmt.Errorf("订单%d不存在或成交状态更新失败", order.ID)
+	}
+	if err := insertOrderEventRow(tx, order.ID, "submitted", order.Status,
+		fmt.Sprintf("成交 %d 股 @ %.2f", fill.Shares, fill.Price), now); err != nil {
 		return err
 	}
 	if lot != nil && lot.Shares > 0 {
@@ -319,7 +417,7 @@ func (u *UserStore) CommitOrderFill(acct *model.Account, order *model.Order, fil
 	if err := u.upsertDayTx(tx, today, acct, []model.Trade{*trade}, dayProfit, dayPct, true); err != nil {
 		return err
 	}
-	return tx.Commit()
+	return nil
 }
 
 func consumeLotsTx(tx *sql.Tx, uid int64, code string, shares int) (float64, error) {
@@ -381,9 +479,7 @@ func consumeLotsTx(tx *sql.Tx, uid int64, code string, shares int) (float64, err
 }
 
 func (u *UserStore) appendOrderEvent(id int64, from, to, detail string) error {
-	_, err := u.db.db.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
-		id, from, to, detail, time.Now().Format(time.RFC3339))
-	return err
+	return insertOrderEventRow(u.db.db, id, from, to, detail, time.Now())
 }
 
 const orderSelect = `SELECT id, user_id, actor, strategy_id, code, name, side, action, order_type,

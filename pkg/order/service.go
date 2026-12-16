@@ -405,14 +405,14 @@ func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Ord
 	if isConditional(req.OrderType) {
 		price = req.TriggerPrice
 	}
-	status := "submitted"
+	initialStatus := "submitted"
 	if isConditional(req.OrderType) {
-		status = "trigger_wait"
+		initialStatus = "trigger_wait"
 	}
 	order := &model.Order{
 		UserID: req.UserID, Actor: req.Actor, StrategyID: req.StrategyID, TraceID: req.TraceID,
 		Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType, TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
-		Shares: req.Shares, LimitPrice: req.LimitPrice, Status: status,
+		Shares: req.Shares, LimitPrice: req.LimitPrice, Status: initialStatus,
 		Reason: req.Reason, IdempotencyKey: req.IdempotencyKey,
 		TimeInForce: req.TimeInForce, OCOGroup: req.OCOGroup, TrailPct: req.TrailPct,
 	}
@@ -427,14 +427,6 @@ func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Ord
 	} else {
 		order.FrozenShares = req.Shares
 	}
-	var createErr error
-	_ = s.withOrderWrite(func() error {
-		order, createErr = us.CreateOrder(order)
-		return createErr
-	})
-	if createErr != nil {
-		return nil, createErr
-	}
 	// 市价单立即成交；限价单只在当前价已触及委托价时成交；条件单满足触发条件才成交。
 	shouldFill := req.OrderType == "market" || (req.OrderType == "limit" && marketable(req.Side, quote.Price, req.LimitPrice))
 	if isConditional(req.OrderType) {
@@ -445,19 +437,19 @@ func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Ord
 		shouldFill = false
 	}
 	if shouldFill {
+		triggerDetail := ""
 		if isConditional(req.OrderType) {
-			if err := s.withOrderWrite(func() error {
-				return us.UpdateOrderStatus(order.ID, "trigger_wait", "submitted", fmt.Sprintf("触发价 %.3f 已满足", req.TriggerPrice))
-			}); err != nil {
-				return nil, err
-			}
-			order.Status = "submitted"
+			triggerDetail = fmt.Sprintf("触发价 %.3f 已满足", req.TriggerPrice)
 		}
-		if err := s.fill(us, acct, order, quote); err != nil {
-			_ = s.withOrderWrite(func() error { return us.UpdateOrderStatus(order.ID, order.Status, "rejected", err.Error()) })
-			return nil, err
-		}
-		return us.LoadOrder(order.ID)
+		return s.placeFill(us, acct, order, quote, initialStatus, triggerDetail)
+	}
+	var createErr error
+	_ = s.withOrderWrite(func() error {
+		order, createErr = us.CreateOrder(order)
+		return createErr
+	})
+	if createErr != nil {
+		return nil, createErr
 	}
 	if isConditional(req.OrderType) && triggered(order, quote.Price) && order.LimitPrice > 0 {
 		if err := s.withOrderWrite(func() error {
@@ -708,15 +700,30 @@ func expireReason(o model.Order, now time.Time, marketClosed bool) string {
 	return ""
 }
 
-func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Order, quote model.Stock) error {
-	// 撮合会先修改内存账户；若后续成交事务提交失败，把内存账户回滚到撮合前快照，
-	// 避免内存状态与数据库不一致（后续估值或后台循环会读到脏账户）。
-	var before *model.Account
-	if acct != nil {
-		snap := *acct
-		snap.Positions = append([]model.Position(nil), acct.Positions...)
-		before = &snap
+// matchedFill 是撮合后的内存结果；数据库持久化由 CommitOrderFill / CreateOrderAndFill 完成。
+type matchedFill struct {
+	fill  *model.Fill
+	trade model.Trade
+	lot   *model.PositionLot
+}
+
+func snapshotAccount(acct *model.Account) *model.Account {
+	if acct == nil {
+		return nil
 	}
+	snap := *acct
+	snap.Positions = append([]model.Position(nil), acct.Positions...)
+	return &snap
+}
+
+func restoreAccount(acct, snap *model.Account) {
+	if acct != nil && snap != nil {
+		*acct = *snap
+	}
+}
+
+// matchFill 在内存账户上完成撮合并生成成交、回报与批次，不写数据库。
+func (s *Service) matchFill(acct *model.Account, order *model.Order, quote model.Stock) (*matchedFill, error) {
 	var r matching.Result
 	price := quote.Price
 	if order.LimitPrice > 0 {
@@ -743,7 +750,7 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 		r = matcher.Sell(acct, q, order.Shares-order.FilledShares, order.Reason)
 	}
 	if !r.Success {
-		return fmt.Errorf("%s", r.Reason)
+		return nil, fmt.Errorf("%s", r.Reason)
 	}
 	prevFilled := order.FilledShares
 	order.FilledShares += r.Trade.Shares
@@ -787,22 +794,54 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 			Actor: order.Actor, StrategyID: order.StrategyID, OrderID: order.ID,
 		}
 	}
-	if err := s.withOrderWrite(func() error {
-		return us.CommitOrderFill(acct, order, fill, &trade, lot)
-	}); err != nil {
-		if before != nil {
-			*acct = *before
-		}
+	return &matchedFill{fill: fill, trade: trade, lot: lot}, nil
+}
+
+// cancelOCOAfterFill 在一腿成交后撤销同组另一腿；与既有行为保持一致，撤销失败只忽略不阻断主成交。
+func (s *Service) cancelOCOAfterFill(us *store.UserStore, order *model.Order) {
+	if order == nil || order.OCOGroup == "" {
+		return
+	}
+	_ = s.withOrderWrite(func() error {
+		_, err := us.CancelOCOGroup(order.OCOGroup, order.ID, fmt.Sprintf("OCO 组 %s 另一腿已成交，自动撤销", order.OCOGroup))
+		return err
+	})
+}
+
+// fill 用于挂单/Worker 路径：订单已存在，成交与账户变更在一个事务内提交。
+func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Order, quote model.Stock) error {
+	before := snapshotAccount(acct)
+	matched, err := s.matchFill(acct, order, quote)
+	if err != nil {
 		return err
 	}
-	// OCO：一腿成交后自动撤销同组另一腿。
-	if order.OCOGroup != "" {
-		_ = s.withOrderWrite(func() error {
-			_, err := us.CancelOCOGroup(order.OCOGroup, order.ID, fmt.Sprintf("OCO 组 %s 另一腿已成交，自动撤销", order.OCOGroup))
-			return err
-		})
+	if err := s.withOrderWrite(func() error {
+		return us.CommitOrderFill(acct, order, matched.fill, &matched.trade, matched.lot)
+	}); err != nil {
+		restoreAccount(acct, before)
+		return err
 	}
+	s.cancelOCOAfterFill(us, order)
 	return nil
+}
+
+// placeFill 用于立即成交的 Place 路径：建单（最终成交状态）、账户、持仓、成交、批次、
+// 回报、事件、资金流水与当日账本在同一 SQLite 事务提交；失败时无半成品订单且回滚内存账户。
+func (s *Service) placeFill(us *store.UserStore, acct *model.Account, order *model.Order, quote model.Stock, initialStatus, triggerDetail string) (*model.Order, error) {
+	before := snapshotAccount(acct)
+	matched, err := s.matchFill(acct, order, quote)
+	if err != nil {
+		restoreAccount(acct, before)
+		return nil, err
+	}
+	if err := s.withOrderWrite(func() error {
+		return us.CreateOrderAndFill(order, initialStatus, triggerDetail, acct, matched.fill, &matched.trade, matched.lot)
+	}); err != nil {
+		restoreAccount(acct, before)
+		return nil, err
+	}
+	s.cancelOCOAfterFill(us, order)
+	return us.LoadOrder(order.ID)
 }
 
 func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest, model.Stock, *model.Account, error) {
