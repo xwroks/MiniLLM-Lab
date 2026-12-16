@@ -33,8 +33,11 @@ type PortfolioConfig struct {
 	SlippageBps         float64
 	MaxParticipationPct float64
 	Strategy            strategy.Config
-	StrategyID          string // P4 策略插件 ID；空值按 swing_v1
-	Game                config.GameConfig
+	// StrategyOverrides 是显式覆盖项，在插件 Apply 之后逐项生效（仅非零字段覆盖）。
+	// 参数优先级：strategy.DefaultConfig < Strategy 基线 < Plugin.Apply 基线 < StrategyOverrides。
+	StrategyOverrides *strategy.Config
+	StrategyID        string // P4 策略插件 ID；空值按 swing_v1
+	Game              config.GameConfig
 }
 
 // EquityPointV5 每日净值点
@@ -82,6 +85,7 @@ type PortfolioResult struct {
 	ProfitFactor    float64         `json:"profit_factor"`
 	AvgHoldDays     float64         `json:"avg_hold_days"`
 	Turnover        float64         `json:"turnover"`
+	TurnoverAmount  float64         `json:"turnover_amount"` // 累计成交金额（买卖双边，含滑点后成交价）
 	TradeCount      int             `json:"trade_count"`
 	ClosedTrades    int             `json:"closed_trades"`
 	BenchmarkReturn float64         `json:"benchmark_return"`
@@ -90,6 +94,9 @@ type PortfolioResult struct {
 	EquityCurve     []EquityPointV5 `json:"equity_curve"`
 	RoundTrips      []RoundTrip     `json:"round_trips"`
 	RejectCount     int             `json:"reject_count"`
+	Yearly          []YearStat      `json:"yearly"`
+	ExitAttribution []ExitStat      `json:"exit_attribution"`
+	CostEstimate    *CostEstimate   `json:"cost_estimate,omitempty"`
 }
 
 func (c PortfolioConfig) normalized() PortfolioConfig {
@@ -110,6 +117,113 @@ func (c PortfolioConfig) normalized() PortfolioConfig {
 	}
 	c.StrategyID = strategy.ResolvePlugin(c.StrategyID).ID()
 	return c
+}
+
+// EffectiveStrategy 返回 RunPortfolio 实际执行的策略参数：先解析策略插件并对基线
+// Strategy 应用 Plugin.Apply，再应用 StrategyOverrides（仅非零字段覆盖）。
+// 默认无覆盖时与旧版 RunPlugin(..., cfg.Strategy) 的插件语义完全一致。
+func EffectiveStrategy(cfg PortfolioConfig) strategy.Config {
+	base := cfg.Strategy
+	if base.MaxPositions <= 0 {
+		base = strategy.DefaultConfig()
+	}
+	eff := strategy.ResolvePlugin(cfg.StrategyID).Apply(base)
+	if cfg.StrategyOverrides != nil {
+		eff = applyStrategyOverrides(eff, *cfg.StrategyOverrides)
+	}
+	return eff
+}
+
+// applyStrategyOverrides 将显式覆盖项的非零字段写入生效配置。
+// 零值表示“未覆盖”，因此无法用零值显式关闭某个参数（与 CLI 仅 >0 才形成覆盖的约定一致）。
+func applyStrategyOverrides(dst, ov strategy.Config) strategy.Config {
+	if ov.Kind != "" {
+		dst.Kind = ov.Kind
+	}
+	if ov.MaxPositions > 0 {
+		dst.MaxPositions = ov.MaxPositions
+	}
+	if ov.MaxSingleWeight > 0 {
+		dst.MaxSingleWeight = ov.MaxSingleWeight
+	}
+	if ov.MaxSectorWeight > 0 {
+		dst.MaxSectorWeight = ov.MaxSectorWeight
+	}
+	if ov.MaxSectorCount > 0 {
+		dst.MaxSectorCount = ov.MaxSectorCount
+	}
+	if ov.MinCashPct > 0 {
+		dst.MinCashPct = ov.MinCashPct
+	}
+	if ov.RiskPerTradePct > 0 {
+		dst.RiskPerTradePct = ov.RiskPerTradePct
+	}
+	if ov.MaxPortfolioHeat > 0 {
+		dst.MaxPortfolioHeat = ov.MaxPortfolioHeat
+	}
+	if ov.ATRStopMult > 0 {
+		dst.ATRStopMult = ov.ATRStopMult
+	}
+	if ov.ATRTrailMult > 0 {
+		dst.ATRTrailMult = ov.ATRTrailMult
+	}
+	if ov.TakeProfitR > 0 {
+		dst.TakeProfitR = ov.TakeProfitR
+	}
+	if ov.PartialTakePct > 0 {
+		dst.PartialTakePct = ov.PartialTakePct
+	}
+	if ov.FirstTakeR > 0 {
+		dst.FirstTakeR = ov.FirstTakeR
+	}
+	if ov.SecondTakeR > 0 {
+		dst.SecondTakeR = ov.SecondTakeR
+	}
+	if ov.FirstTakePct > 0 {
+		dst.FirstTakePct = ov.FirstTakePct
+	}
+	if ov.SecondTakePct > 0 {
+		dst.SecondTakePct = ov.SecondTakePct
+	}
+	if ov.BreakevenR > 0 {
+		dst.BreakevenR = ov.BreakevenR
+	}
+	if ov.TrailActivateR > 0 {
+		dst.TrailActivateR = ov.TrailActivateR
+	}
+	if ov.RunWinnerR > 0 {
+		dst.RunWinnerR = ov.RunWinnerR
+	}
+	if ov.TimeStopDays > 0 {
+		dst.TimeStopDays = ov.TimeStopDays
+	}
+	if ov.FastExitSeconds > 0 {
+		dst.FastExitSeconds = ov.FastExitSeconds
+	}
+	if ov.MinScore > 0 {
+		dst.MinScore = ov.MinScore
+	}
+	if ov.MinAmount > 0 {
+		dst.MinAmount = ov.MinAmount
+	}
+	if ov.MinPrice > 0 {
+		dst.MinPrice = ov.MinPrice
+	}
+	if ov.MaxATRPct > 0 {
+		dst.MaxATRPct = ov.MaxATRPct
+	}
+	if ov.MaxRet20 > 0 {
+		dst.MaxRet20 = ov.MaxRet20
+	}
+	if ov.TargetATRPct > 0 {
+		dst.TargetATRPct = ov.TargetATRPct
+	}
+	if ov.MaxLiquidityPct > 0 {
+		dst.MaxLiquidityPct = ov.MaxLiquidityPct
+	}
+	// 研究实验开关（零值=默认行为）；整组覆盖，便于预注册变体显式启用。
+	dst.Experiment = ov.Experiment
+	return dst
 }
 
 // RunPortfolio 执行组合回测。信号在收盘后生成，订单在下一交易日开盘撮合。
@@ -146,6 +260,9 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 	benchEntry := map[string]float64{}
 
 	startIdx := cfg.Warmup
+	// 回测始终使用注入的回测日 clock，不能让 Analyze 内部回退到 time.Now()：
+	// 否则历史持仓的 daysHeld 会按真实系统时间计算，时间止损几乎立即误触发。
+	effStrategy := EffectiveStrategy(cfg)
 	for day := startIdx; day < len(ds.Index); day++ {
 		date := ds.Index[day].Date
 		clock := dateTime(date)
@@ -268,7 +385,8 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 			if sectors == nil {
 				sectors = map[string]string{}
 			}
-			plan, _ := strategy.RunPlugin(cfg.StrategyID, acct, closeQuotes, barsUpTo, tailBars(ds.Index[:day+1], 260), sectors, cfg.Strategy)
+			// plugin.Apply 语义保留在 EffectiveStrategy 中，这里显式传入回测日 clock。
+			plan := strategy.AnalyzeAt(acct, closeQuotes, barsUpTo, tailBars(ds.Index[:day+1], 260), sectors, effStrategy, clock)
 			point.Regime = string(plan.Regime)
 			point.Candidates = len(plan.Candidates)
 			boughtToday := map[string]bool{}
@@ -291,6 +409,10 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 	res.EndDate = equityCurve[len(equityCurve)-1].Date
 	res.TradingDays = len(equityCurve)
 	res.BenchmarkMaxDD = benchmarkMaxDD(equityCurve)
+	res.TurnoverAmount = totalTurnover
+	res.Yearly = YearlyBreakdown(equityCurve, cfg.StartCash)
+	res.ExitAttribution = ExitAttribution(roundTrips)
+	res.CostEstimate = EstimateCosts(totalTurnover, cfg.StartCash, res.FinalEquity, cfg.SlippageBps)
 	return res, nil
 }
 
@@ -433,8 +555,15 @@ func benchmarkEquity(ds Dataset, codes []string, barAt map[string]map[string]int
 		return cash
 	}
 	per := cash / float64(len(entry))
+	// 按代码排序汇总，避免 map 遍历顺序造成浮点求和顺序漂移，保证同一输入多次回测逐位可复现。
+	entryCodes := make([]string, 0, len(entry))
+	for code := range entry {
+		entryCodes = append(entryCodes, code)
+	}
+	sort.Strings(entryCodes)
 	total := 0.0
-	for code, px := range entry {
+	for _, code := range entryCodes {
+		px := entry[code]
 		if px <= 0 {
 			continue
 		}

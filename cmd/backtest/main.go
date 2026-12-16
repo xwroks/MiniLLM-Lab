@@ -1,148 +1,555 @@
-// Command backtest 用真实日线跑 v5 组合策略回测并输出报告。
+// Command backtest 用真实日线跑组合策略回测，并输出带版本、参数与数据指纹的可复现报告。
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"aiguling/pkg/backtest"
 	"aiguling/pkg/config"
 	"aiguling/pkg/gateway"
+	"aiguling/pkg/matching"
 	"aiguling/pkg/model"
 	"aiguling/pkg/strategy"
 )
 
-func main() {
-	cfgPath := flag.String("config", "config.json", "配置文件")
-	barsCount := flag.Int("bars", 600, "每只股票拉取日线根数")
-	warmup := flag.Int("warmup", 120, "回测预热根数")
-	startCash := flag.Float64("cash", 1_000_000, "初始资金")
-	outDir := flag.String("out", "docs", "报告输出目录")
-	cachePath := flag.String("cache", "cache/backtest_dataset.json", "日线缓存文件")
-	reuse := flag.Bool("reuse", true, "复用已有日线缓存")
-	risk := flag.Float64("risk", 0, "覆盖单笔风险比例，0=用配置")
-	minScore := flag.Float64("min-score", 0, "覆盖最低入选评分，0=用配置")
-	maxPos := flag.Int("max-pos", 0, "覆盖最大持仓数，0=用配置")
-	atrStop := flag.Float64("atr-stop", 0, "覆盖初始止损 ATR 倍数，0=用配置")
-	tpR := flag.Float64("tp-r", 0, "覆盖分批止盈 R 倍数，0=用配置")
-	timeStop := flag.Int("time-stop", 0, "覆盖时间止损天数，0=用配置")
-	flag.Parse()
+const (
+	generatorName    = "cmd/backtest"
+	generatorVersion = "7.14.0" // 与 cmd/web 的 appVersion 保持一致；回测工具随主程序版本发布
+	defaultOutDir    = "docs/backtests"
+)
 
-	cfg, err := config.Load(*cfgPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "加载配置失败: %v\n", err)
-		os.Exit(1)
+// options 是 CLI 参数集合。覆盖类参数仅 >0 时形成显式 override。
+type options struct {
+	ConfigPath   string
+	Bars         int
+	Warmup       int
+	StartCash    float64
+	OutDir       string
+	CachePath    string
+	Reuse        bool
+	Label        string
+	StrategyID   string
+	Title        string
+	Note         string
+	Reference    string
+	Snapshot     string
+	Observations []string
+
+	Risk     float64
+	MinScore float64
+	MaxPos   int
+	ATRStop  float64
+	ATRTrail float64
+	TPR      float64
+	TimeStop int
+}
+
+// stringList 是可重复传入的字符串 flag（如多个 -observation）。
+type stringList []string
+
+func (s *stringList) String() string { return strings.Join(*s, "；") }
+func (s *stringList) Set(v string) error {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return fmt.Errorf("值不能为空")
 	}
-	codes := cfg.EffectivePool()
-	if len(codes) == 0 {
-		fmt.Fprintln(os.Stderr, "候选池为空")
-		os.Exit(1)
+	*s = append(*s, v)
+	return nil
+}
+
+func parseOptions(args []string, stderr io.Writer) (*options, error) {
+	fs := flag.NewFlagSet("backtest", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	o := &options{}
+	fs.StringVar(&o.ConfigPath, "config", "config.json", "配置文件（只读）")
+	fs.IntVar(&o.Bars, "bars", 600, "每只股票拉取日线根数（仅拉取数据时使用）")
+	fs.IntVar(&o.Warmup, "warmup", 120, "回测预热根数")
+	fs.Float64Var(&o.StartCash, "cash", 1_000_000, "初始资金")
+	fs.StringVar(&o.OutDir, "out", defaultOutDir, "报告输出目录（默认 docs/backtests，不再写 docs/V5.1.0_*）")
+	fs.StringVar(&o.CachePath, "cache", "cache/backtest_dataset.json", "日线缓存文件")
+	fs.BoolVar(&o.Reuse, "reuse", true, "复用已有日线缓存")
+	fs.StringVar(&o.Label, "label", "", "报告文件名标签（默认 <日期>_<策略>_baseline|override；仅允许字母/数字/_-。）")
+	fs.StringVar(&o.StrategyID, "strategy", "", "策略插件 ID（默认取 config.ai.strategy；为空则 swing_v1）")
+	fs.StringVar(&o.Title, "title", "", "报告口径标题（如「P0-04a 语义修复后 · 当前规则基线」）")
+	fs.StringVar(&o.Note, "note", "", "报告口径/参考差异说明（写入报告与 JSON baseline_note）")
+	fs.StringVar(&o.Reference, "reference", "", "参考回测 JSON 路径（可选；生成「与评估参考（P0 前）差异」逐项对比）")
+	fs.StringVar(&o.Snapshot, "snapshot", "", "代码快照指纹 JSON 路径（可选；写入报告代码快照指纹）")
+	fs.Var((*stringList)(&o.Observations), "observation", "报告关键观察（可重复；写入差异/口径章节与 JSON key_observations）")
+	fs.Float64Var(&o.Risk, "risk", 0, "覆盖单笔风险比例（如 0.01；仅 >0 生效）")
+	fs.Float64Var(&o.MinScore, "min-score", 0, "覆盖最低入选评分（如 58；仅 >0 生效）")
+	fs.IntVar(&o.MaxPos, "max-pos", 0, "覆盖最大持仓数（仅 >0 生效）")
+	fs.Float64Var(&o.ATRStop, "atr-stop", 0, "覆盖初始止损 ATR 倍数（如 2.2；仅 >0 生效）")
+	fs.Float64Var(&o.ATRTrail, "atr-trail", 0, "覆盖移动止损 ATR 倍数（仅 >0 生效）")
+	fs.Float64Var(&o.TPR, "tp-r", 0, "覆盖最终止盈 R 倍数（同时覆盖 take_profit_r 与 run_winner_r；仅 >0 生效）")
+	fs.IntVar(&o.TimeStop, "time-stop", 0, "覆盖时间止损天数（如 60；仅 >0 生效）")
+	if err := fs.Parse(args); err != nil {
+		return nil, err
 	}
-	bars := map[string][]model.Bar{}
-	var indexBars []model.Bar
-	if *reuse && fileExists(*cachePath) {
+	if fs.NArg() > 0 {
+		return nil, fmt.Errorf("存在未识别的参数：%v", fs.Args())
+	}
+	return o, nil
+}
+
+// buildOverrides 将显式 >0 的 CLI flag 转为策略覆盖项；未传入或 <=0 的 flag 不形成覆盖。
+func buildOverrides(o *options) (*strategy.Config, []overrideEntry, error) {
+	if o.Risk < 0 || o.MinScore < 0 || o.MaxPos < 0 || o.ATRStop < 0 || o.ATRTrail < 0 || o.TPR < 0 || o.TimeStop < 0 {
+		return nil, nil, fmt.Errorf("覆盖参数不能为负数")
+	}
+	if o.Risk > 0 && o.Risk > 0.05 {
+		return nil, nil, fmt.Errorf("-risk=%.4g 超出有效范围 (0, 0.05]（策略归一化会把 >5%% 回退为默认 1.2%%）", o.Risk)
+	}
+	var ov strategy.Config
+	entries := make([]overrideEntry, 0, 8)
+	if o.Risk > 0 {
+		ov.RiskPerTradePct = o.Risk
+		entries = append(entries, overrideEntry{Flag: "-risk", Field: "risk_per_trade_pct", Value: o.Risk})
+	}
+	if o.MinScore > 0 {
+		ov.MinScore = o.MinScore
+		entries = append(entries, overrideEntry{Flag: "-min-score", Field: "min_score", Value: o.MinScore})
+	}
+	if o.MaxPos > 0 {
+		ov.MaxPositions = o.MaxPos
+		entries = append(entries, overrideEntry{Flag: "-max-pos", Field: "max_positions", Value: o.MaxPos})
+	}
+	if o.ATRStop > 0 {
+		ov.ATRStopMult = o.ATRStop
+		entries = append(entries, overrideEntry{Flag: "-atr-stop", Field: "atr_stop_mult", Value: o.ATRStop})
+	}
+	if o.ATRTrail > 0 {
+		ov.ATRTrailMult = o.ATRTrail
+		entries = append(entries, overrideEntry{Flag: "-atr-trail", Field: "atr_trail_mult", Value: o.ATRTrail})
+	}
+	if o.TPR > 0 {
+		// swing_v1 的实际清仓阈值是 RunWinnerR（三段止盈③）；-tp-r 同时覆盖目标价与最终兑现 R，
+		// 否则只改 TakeProfitR 不会改变卖出行为（历史报告曾因此出现“改了不生效”）。
+		ov.TakeProfitR = o.TPR
+		ov.RunWinnerR = o.TPR
+		entries = append(entries,
+			overrideEntry{Flag: "-tp-r", Field: "take_profit_r", Value: o.TPR},
+			overrideEntry{Flag: "-tp-r", Field: "run_winner_r", Value: o.TPR},
+		)
+	}
+	if o.TimeStop > 0 {
+		ov.TimeStopDays = o.TimeStop
+		entries = append(entries, overrideEntry{Flag: "-time-stop", Field: "time_stop_days", Value: o.TimeStop})
+	}
+	if len(entries) == 0 {
+		return nil, entries, nil
+	}
+	return &ov, entries, nil
+}
+
+// resolveStrategyID 决定本次回测使用的策略插件与来源。
+func resolveStrategyID(flagVal, cfgVal string) (id, source, requested string, err error) {
+	if v := strings.TrimSpace(flagVal); v != "" {
+		lv := strings.ToLower(v)
+		if lv != "auto" && lv != "custom" && !strategy.PluginExists(v) {
+			var avail []string
+			for _, p := range strategy.ListPlugins() {
+				avail = append(avail, p.ID)
+			}
+			return "", "", v, fmt.Errorf("未知策略插件 %q（可用：%s）", v, strings.Join(avail, ", "))
+		}
+		return strategy.ResolvePlugin(v).ID(), "flag", v, nil
+	}
+	if v := strings.TrimSpace(cfgVal); v != "" {
+		return strategy.ResolvePlugin(v).ID(), "config.ai.strategy", v, nil
+	}
+	return strategy.ResolvePlugin("").ID(), "default", "", nil
+}
+
+// barData 是加载后的日线数据与缓存指纹。
+type barData struct {
+	Bars        map[string][]model.Bar
+	Index       []model.Bar
+	CacheSHA256 string
+	CacheBytes  int64
+	Reused      bool
+}
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// loadBars 复用缓存（默认）或拉取并写缓存；始终返回缓存文件 SHA-256 与字节数。
+func loadBars(o *options, cfg config.Config, codes []string, stdout io.Writer) (*barData, error) {
+	indexCode := strings.TrimSpace(cfg.Market.IndexCode)
+	if indexCode == "" {
+		indexCode = "sh000300"
+	}
+	if o.Reuse && fileExists(o.CachePath) {
+		raw, err := os.ReadFile(o.CachePath)
+		if err != nil {
+			return nil, fmt.Errorf("读取日线缓存 %s 失败: %w", o.CachePath, err)
+		}
 		var cached struct {
 			Bars  map[string][]model.Bar `json:"bars"`
 			Index []model.Bar            `json:"index"`
 		}
-		if err := readJSON(*cachePath, &cached); err == nil && len(cached.Index) > 0 {
-			bars, indexBars = cached.Bars, cached.Index
-			fmt.Printf("复用日线缓存：%s（%d 只 + %s）\n", *cachePath, len(bars), cfg.Market.IndexCode)
+		if err := json.Unmarshal(raw, &cached); err != nil {
+			return nil, fmt.Errorf("解析日线缓存 %s 失败: %w", o.CachePath, err)
 		}
-	}
-	if len(indexBars) == 0 {
-		gw := gateway.New()
-		fmt.Printf("拉取真实日线：%d 只股票 + %s，每只 %d 根\n", len(codes), cfg.Market.IndexCode, *barsCount)
-		for i, code := range codes {
-			b, err := gw.GetBars(code, *barsCount)
-			if err != nil || len(b) == 0 {
-				fmt.Printf("  [%d/%d] %s 失败: %v\n", i+1, len(codes), code, err)
-				continue
-			}
-			bars[code] = b
-			fmt.Printf("  [%d/%d] %s %d 根 %s~%s\n", i+1, len(codes), code, len(b), b[0].Date, b[len(b)-1].Date)
+		if len(cached.Index) == 0 {
+			return nil, fmt.Errorf("日线缓存 %s 缺少指数数据", o.CachePath)
 		}
-		indexBars, err = gw.GetBars(cfg.Market.IndexCode, *barsCount)
-		if err != nil || len(indexBars) == 0 {
-			fmt.Fprintf(os.Stderr, "指数日线失败: %v\n", err)
-			os.Exit(1)
-		}
-		fmt.Printf("  %s %d 根 %s~%s\n", cfg.Market.IndexCode, len(indexBars), indexBars[0].Date, indexBars[len(indexBars)-1].Date)
-		_ = os.MkdirAll(filepath.Dir(*cachePath), 0755)
-		_ = writeJSON(*cachePath, map[string]any{"bars": bars, "index": indexBars})
+		sha := sha256Hex(raw)
+		fmt.Fprintf(stdout, "复用日线缓存：%s（%d 只 + %s，%d 字节，SHA-256 %s）\n", o.CachePath, len(cached.Bars), indexCode, len(raw), sha)
+		return &barData{Bars: cached.Bars, Index: cached.Index, CacheSHA256: sha, CacheBytes: int64(len(raw)), Reused: true}, nil
 	}
 
-	// 只保留指数交易日历内、且有足够历史的数据。
+	gw := gateway.New()
+	fmt.Fprintf(stdout, "拉取真实日线：%d 只股票 + %s，每只 %d 根\n", len(codes), indexCode, o.Bars)
+	bars := map[string][]model.Bar{}
+	for i, code := range codes {
+		b, err := gw.GetBars(code, o.Bars)
+		if err != nil || len(b) == 0 {
+			fmt.Fprintf(stdout, "  [%d/%d] %s 失败: %v\n", i+1, len(codes), code, err)
+			continue
+		}
+		bars[code] = b
+		fmt.Fprintf(stdout, "  [%d/%d] %s %d 根 %s~%s\n", i+1, len(codes), code, len(b), b[0].Date, b[len(b)-1].Date)
+	}
+	indexBars, err := gw.GetBars(indexCode, o.Bars)
+	if err != nil || len(indexBars) == 0 {
+		return nil, fmt.Errorf("指数日线失败: %v", err)
+	}
+	fmt.Fprintf(stdout, "  %s %d 根 %s~%s\n", indexCode, len(indexBars), indexBars[0].Date, indexBars[len(indexBars)-1].Date)
+	if err := os.MkdirAll(filepath.Dir(o.CachePath), 0755); err != nil {
+		return nil, fmt.Errorf("创建缓存目录失败: %w", err)
+	}
+	if err := writeJSON(o.CachePath, map[string]any{"bars": bars, "index": indexBars}); err != nil {
+		return nil, fmt.Errorf("写入日线缓存失败: %w", err)
+	}
+	raw, err := os.ReadFile(o.CachePath)
+	if err != nil {
+		return nil, fmt.Errorf("读取已写入缓存失败: %w", err)
+	}
+	sha := sha256Hex(raw)
+	return &barData{Bars: bars, Index: indexBars, CacheSHA256: sha, CacheBytes: int64(len(raw)), Reused: false}, nil
+}
+
+// dataRange 统计有效股票池与指数的原始数据日期范围。
+func dataRange(bars map[string][]model.Bar, index []model.Bar, codes []string) (start, end string) {
+	upd := func(d string) {
+		if d == "" {
+			return
+		}
+		if start == "" || d < start {
+			start = d
+		}
+		if end == "" || d > end {
+			end = d
+		}
+	}
+	for _, b := range index {
+		upd(b.Date)
+	}
+	for _, c := range codes {
+		for _, b := range bars[c] {
+			upd(b.Date)
+		}
+	}
+	return start, end
+}
+
+func main() {
+	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
+		fmt.Fprintf(os.Stderr, "回测失败: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string, stdout, stderr io.Writer) error {
+	o, err := parseOptions(args, stderr)
+	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if o.StartCash <= 0 {
+		return fmt.Errorf("-cash 必须大于 0")
+	}
+
+	cfg, err := config.Load(o.ConfigPath)
+	if err != nil {
+		return fmt.Errorf("加载配置失败: %w", err)
+	}
+	codes := cfg.EffectivePool()
+	if len(codes) == 0 {
+		return fmt.Errorf("候选池为空")
+	}
+
+	strategyID, strategySource, strategyRequested, err := resolveStrategyID(o.StrategyID, cfg.AI.Strategy)
+	if err != nil {
+		return err
+	}
+	overrides, entries, err := buildOverrides(o)
+	if err != nil {
+		return err
+	}
+
+	data, err := loadBars(o, cfg, codes, stdout)
+	if err != nil {
+		return err
+	}
+
+	effWarmup := o.Warmup
+	if effWarmup < 60 {
+		effWarmup = 120
+	}
 	validCodes := make([]string, 0, len(codes))
 	for _, code := range codes {
-		if len(bars[code]) >= *warmup+20 {
+		if len(data.Bars[code]) >= effWarmup+20 {
 			validCodes = append(validCodes, code)
 		}
 	}
 	if len(validCodes) == 0 {
-		fmt.Fprintln(os.Stderr, "没有股票具备足够日线")
-		os.Exit(1)
+		return fmt.Errorf("没有股票具备足够日线（需要至少 %d 根）", effWarmup+20)
 	}
 	sort.Strings(validCodes)
 
 	ds := backtest.Dataset{
-		Codes: validCodes, Names: config.DefaultNames, Bars: bars,
-		Index: indexBars, Sectors: sectorsOf(validCodes),
+		Codes: validCodes, Names: config.DefaultNames, Bars: data.Bars,
+		Index: data.Index, Sectors: sectorsOf(validCodes),
 	}
-	sp := strategyParams(cfg)
-	if *risk > 0 {
-		sp.RiskPerTradePct = *risk
+	execCfg := cfg.EffectiveExecution()
+	pcfg := backtest.PortfolioConfig{
+		StartCash: o.StartCash, Warmup: o.Warmup,
+		SlippageBps:         execCfg.SlippageBps,
+		MaxParticipationPct: execCfg.MaxParticipationPct,
+		Strategy:            strategyParams(cfg),
+		StrategyOverrides:   overrides,
+		StrategyID:          strategyID,
+		Game:                cfg.EffectiveGame(),
 	}
-	if *minScore > 0 {
-		sp.MinScore = *minScore
+	eff := backtest.EffectiveStrategy(pcfg)
+	// 防止显式覆盖被策略归一化静默回退：RunWinnerR <= SecondTakeR 时会被重置为默认 2.8。
+	if o.TPR > 0 && o.TPR <= eff.SecondTakeR {
+		return fmt.Errorf("-tp-r=%.2f 必须大于当前生效的二段止盈阈值 second_take_r=%.2f，否则最终止盈 R 会被策略归一化回退为默认值", o.TPR, eff.SecondTakeR)
 	}
-	if *maxPos > 0 {
-		sp.MaxPositions = *maxPos
-	}
-	if *atrStop > 0 {
-		sp.ATRStopMult = *atrStop
-	}
-	if *tpR > 0 {
-		sp.TakeProfitR = *tpR
-	}
-	if *timeStop > 0 {
-		sp.TimeStopDays = *timeStop
-	}
-	res, err := backtest.RunPortfolio(ds, backtest.PortfolioConfig{
-		StartCash: *startCash, Warmup: *warmup,
-		SlippageBps:         cfg.EffectiveExecution().SlippageBps,
-		MaxParticipationPct: cfg.EffectiveExecution().MaxParticipationPct,
-		Strategy:            sp, Game: cfg.EffectiveGame(),
-	})
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "回测失败: %v\n", err)
-		os.Exit(1)
-	}
-	res.EquityCurve = downsample(res.EquityCurve, 260)
 
-	if err := os.MkdirAll(*outDir, 0755); err != nil {
-		fmt.Fprintf(os.Stderr, "创建输出目录失败: %v\n", err)
-		os.Exit(1)
+	res, err := backtest.RunPortfolio(ds, pcfg)
+	if err != nil {
+		return fmt.Errorf("回测失败: %w", err)
 	}
-	jsonPath := filepath.Join(*outDir, "V5.1.0_BACKTEST.json")
-	mdPath := filepath.Join(*outDir, "V5.1.0_BACKTEST_REPORT.md")
-	if err := writeJSON(jsonPath, res); err != nil {
-		fmt.Fprintf(os.Stderr, "写 JSON 失败: %v\n", err)
-		os.Exit(1)
+
+	generatedAt := time.Now()
+	label := strings.TrimSpace(o.Label)
+	if label == "" {
+		label = defaultLabel(strategyID, len(entries) > 0, generatedAt)
 	}
-	if err := os.WriteFile(mdPath, []byte(reportMarkdown(res, validCodes, *warmup, sp, cfg)), 0644); err != nil {
-		fmt.Fprintf(os.Stderr, "写报告失败: %v\n", err)
-		os.Exit(1)
+	mdPath, jsonPath, err := reportPaths(o.OutDir, label)
+	if err != nil {
+		return err
 	}
-	fmt.Printf("\n回测完成：%s ~ %s，%d 个交易日\n", res.StartDate, res.EndDate, res.TradingDays)
-	fmt.Printf("总收益 %.2f%%，年化 %.2f%%，最大回撤 %.2f%%，夏普 %.2f\n", res.TotalReturn*100, res.Annualized*100, res.MaxDrawdown*100, res.Sharpe)
-	fmt.Printf("基准收益 %.2f%%，超额 %.2f%%，交易 %d 笔，胜率 %.1f%%，盈亏比 %.2f\n", res.BenchmarkReturn*100, res.ExcessReturn*100, res.TradeCount, res.WinRate*100, res.ProfitFactor)
-	fmt.Printf("报告：%s\n", mdPath)
+	label, _ = sanitizeLabel(label)
+
+	indexCode := strings.TrimSpace(cfg.Market.IndexCode)
+	if indexCode == "" {
+		indexCode = "sh000300"
+	}
+	dataStart, dataEnd := dataRange(data.Bars, data.Index, validCodes)
+	barsPerStock := make(map[string]int, len(validCodes))
+	for _, c := range validCodes {
+		barsPerStock[c] = len(data.Bars[c])
+	}
+	dsMeta := datasetMeta{
+		CachePath: o.CachePath, CacheSHA256: data.CacheSHA256, CacheBytes: data.CacheBytes, CacheReused: data.Reused,
+		ConfigPath: o.ConfigPath, IndexCode: indexCode, IndexBars: len(data.Index),
+		PoolConfigured: len(codes), StockCount: len(validCodes), Stocks: validCodes, BarsPerStock: barsPerStock,
+		DataStart: dataStart, DataEnd: dataEnd, Warmup: effWarmup,
+		BacktestStart: res.StartDate, BacktestEnd: res.EndDate, TradingDays: res.TradingDays,
+	}
+	execMeta := executionMeta{
+		InitialCapital: o.StartCash, SlippageBps: execCfg.SlippageBps, MaxParticipationPct: execCfg.MaxParticipationPct,
+		SignalTiming: "T 日收盘后生成 T+1 交易计划", FillTiming: "T+1 开盘价撮合（买入价上浮、卖出价下调滑点）",
+		CommissionRate: matching.CommissionRate, MinCommission: matching.MinCommission,
+		StampTaxRate: matching.StampTaxRate, TransferFeeRate: matching.TransferFeeRate,
+		Benchmark:       fmt.Sprintf("%d 只股票池等权买入持有（首日收盘等权建仓、不调仓、不计成本）", len(validCodes)),
+		BenchmarkMethod: "benchmarkEquity：首日收盘等权买入并持有至回测结束；仅作等权基准，非沪深300等宽基指数",
+	}
+	view := viewStrategy(eff)
+	paramsHash := paramsSHA256(view)
+	plugin := strategy.ResolvePlugin(strategyID)
+	overridesList := entries
+	if overridesList == nil {
+		overridesList = []overrideEntry{}
+	}
+	var refCmp *referenceComparison
+	if p := strings.TrimSpace(o.Reference); p != "" {
+		refCmp, err = loadReferenceComparison(p, res)
+		if err != nil {
+			return err
+		}
+	}
+	var snap *codeSnapshot
+	if p := strings.TrimSpace(o.Snapshot); p != "" {
+		snap, err = loadCodeSnapshot(p)
+		if err != nil {
+			return err
+		}
+	}
+	rep := &savedReport{
+		PortfolioResult:     res,
+		Label:               label,
+		Title:               strings.TrimSpace(o.Title),
+		GeneratedAt:         generatedAt.Format("2006-01-02 15:04:05 -07:00"),
+		Generator:           generatorName,
+		GeneratorVersion:    generatorVersion,
+		StrategyRequested:   strategyRequested,
+		StrategySource:      strategySource,
+		StrategyName:        plugin.Name(),
+		StrategyDescription: plugin.Description(),
+		StrategyImpl:        fmt.Sprintf("pkg/strategy 内置插件 `%s`（Plugin.Apply 语义；%s）", strategyID, plugin.Name()),
+		ParamsSHA256:        paramsHash,
+		EffectiveStrategy:   view,
+		Overrides:           overridesList,
+		Dataset:             dsMeta,
+		Execution:           execMeta,
+		BaselineNote:        strings.TrimSpace(o.Note),
+		KeyObservations:     append([]string(nil), o.Observations...),
+		ReferenceComparison: refCmp,
+		CodeSnapshot:        snap,
+		ReproduceCommand:    reproduceCommand(o, strategyID, label),
+		Disclaimer:          reportDisclaimer,
+	}
+	rep.Limitations = buildLimitations(dsMeta, view)
+
+	if err := os.MkdirAll(filepath.Dir(mdPath), 0755); err != nil {
+		return fmt.Errorf("创建输出目录失败: %w", err)
+	}
+	jsonBytes, err := json.MarshalIndent(rep, "", "  ")
+	if err != nil {
+		return fmt.Errorf("序列化报告 JSON 失败: %w", err)
+	}
+	if err := os.WriteFile(jsonPath, append(jsonBytes, '\n'), 0644); err != nil {
+		return fmt.Errorf("写 JSON 报告失败: %w", err)
+	}
+	md := buildReportMarkdown(rep)
+	if err := os.WriteFile(mdPath, []byte(md), 0644); err != nil {
+		return fmt.Errorf("写 Markdown 报告失败: %w", err)
+	}
+
+	// 控制台摘要（同时便于把命令输出留档）。
+	if rep.Title != "" {
+		fmt.Fprintf(stdout, "\n报告口径：%s\n", rep.Title)
+	}
+	fmt.Fprintf(stdout, "\n策略：%s（%s）｜参数 SHA-256：%s｜覆盖：%s\n", strategyID, plugin.Name(), paramsHash[:12], overrideSummary(entries))
+	fmt.Fprintf(stdout, "生效参数：风险 %s｜初始止损 %s×ATR｜移动 %s×ATR｜止盈 %s/%s/%s｜时间止损 %d 日｜最低分 %s｜最大持仓 %d\n",
+		fmtWeightPct(eff.RiskPerTradePct), fmtMult(eff.ATRStopMult), fmtMult(eff.ATRTrailMult),
+		fmtR(eff.FirstTakeR), fmtR(eff.SecondTakeR), fmtR(eff.RunWinnerR), eff.TimeStopDays, fmtTrim(eff.MinScore, 2), eff.MaxPositions)
+	fmt.Fprintf(stdout, "\n回测完成：%s ~ %s，%d 个交易日\n", res.StartDate, res.EndDate, res.TradingDays)
+	fmt.Fprintf(stdout, "总收益 %s，年化 %s，最大回撤 %s，夏普 %s\n", fmtPct(res.TotalReturn), fmtPct(res.Annualized), fmtPct(res.MaxDrawdown), fmtTrim(res.Sharpe, 2))
+	fmt.Fprintf(stdout, "基准收益 %s，超额 %s，交易 %d 笔，平仓 %d 笔，胜率 %s，盈亏比 %s，平均持有 %s 日，换手 %s 倍，拒绝 %d\n",
+		fmtPct(res.BenchmarkReturn), fmtPct(res.ExcessReturn), res.TradeCount, res.ClosedTrades,
+		fmtTrim(res.WinRate*100, 1)+"%", fmtProfitFactor(res.ProfitFactor), fmtTrim(res.AvgHoldDays, 1), fmtTrim(res.Turnover, 2), res.RejectCount)
+	minHeld, maxHeld, n := backtest.TimeStopHeldDaysRange(res.RoundTrips)
+	fmt.Fprintf(stdout, "时间止损 %d 笔（原因声明持有 %d~%d 日，早于阈值 %d 日违规 %d 笔）\n",
+		n, minHeld, maxHeld, eff.TimeStopDays, backtest.TimeStopViolations(res.RoundTrips, eff.TimeStopDays))
+	for _, y := range res.Yearly {
+		fmt.Fprintf(stdout, "  %s: 策略 %s / 基准 %s（%d 交易日）\n", y.Year, fmtSignedPct(y.StrategyReturn), fmtSignedPct(y.BenchmarkReturn), y.Days)
+	}
+	for _, e := range res.ExitAttribution {
+		fmt.Fprintf(stdout, "  %-8s n=%3d win=%5s avgRet=%s avgDays=%s\n", e.Reason, e.Count, fmtTrim(e.WinRate*100, 1)+"%", fmtSignedPct(e.AvgReturnPct), fmtTrim(e.AvgDays, 1))
+	}
+	if refCmp != nil {
+		for _, m := range refCmp.Metrics {
+			if m.Key == "total_return" || m.Key == "trade_count" || m.Key == "reject_count" {
+				fmt.Fprintf(stdout, "参考对比 %s：当前 %s / 参考 %s（%s）\n", m.Label, fmtMetricValue(m.Kind, m.Current), fmtMetricValue(m.Kind, m.Reference), fmtMetricDelta(m.Kind, m.Delta))
+			}
+		}
+	}
+	fmt.Fprintf(stdout, "报告：%s\n      %s\n", mdPath, jsonPath)
+	return nil
+}
+
+func overrideSummary(entries []overrideEntry) string {
+	if len(entries) == 0 {
+		return "无"
+	}
+	parts := make([]string, 0, len(entries))
+	for _, e := range entries {
+		parts = append(parts, fmt.Sprintf("%s=%s", e.Flag, fmtAnyValue(e.Value)))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// reproduceCommand 生成可复现本次回测的完整命令（包含标签与显式覆盖项）。
+func reproduceCommand(o *options, strategyID, label string) string {
+	tokens := []string{"go", "run", "./cmd/backtest"}
+	add := func(k, v string) { tokens = append(tokens, k, quoteArg(v)) }
+	add("-config", o.ConfigPath)
+	add("-cache", o.CachePath)
+	tokens = append(tokens, "-reuse="+strconv.FormatBool(o.Reuse))
+	add("-bars", strconv.Itoa(o.Bars))
+	add("-warmup", strconv.Itoa(o.Warmup))
+	add("-cash", strconv.FormatFloat(o.StartCash, 'f', -1, 64))
+	add("-out", o.OutDir)
+	add("-strategy", strategyID)
+	add("-label", label)
+	if o.Title != "" {
+		add("-title", o.Title)
+	}
+	if o.Note != "" {
+		add("-note", o.Note)
+	}
+	if o.Reference != "" {
+		add("-reference", o.Reference)
+	}
+	if o.Snapshot != "" {
+		add("-snapshot", o.Snapshot)
+	}
+	for _, obs := range o.Observations {
+		add("-observation", obs)
+	}
+	if o.Risk > 0 {
+		add("-risk", strconv.FormatFloat(o.Risk, 'f', -1, 64))
+	}
+	if o.MinScore > 0 {
+		add("-min-score", strconv.FormatFloat(o.MinScore, 'f', -1, 64))
+	}
+	if o.MaxPos > 0 {
+		add("-max-pos", strconv.Itoa(o.MaxPos))
+	}
+	if o.ATRStop > 0 {
+		add("-atr-stop", strconv.FormatFloat(o.ATRStop, 'f', -1, 64))
+	}
+	if o.ATRTrail > 0 {
+		add("-atr-trail", strconv.FormatFloat(o.ATRTrail, 'f', -1, 64))
+	}
+	if o.TPR > 0 {
+		add("-tp-r", strconv.FormatFloat(o.TPR, 'f', -1, 64))
+	}
+	if o.TimeStop > 0 {
+		add("-time-stop", strconv.Itoa(o.TimeStop))
+	}
+	return strings.Join(tokens, " ")
+}
+
+func quoteArg(s string) string {
+	if s == "" {
+		return `""`
+	}
+	if strings.ContainsAny(s, " \t\"'") {
+		return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
+	}
+	return s
 }
 
 func strategyParams(cfg config.Config) strategy.Config {
@@ -206,18 +613,6 @@ func sectorsOf(codes []string) map[string]string {
 	return out
 }
 
-func downsample(in []backtest.EquityPointV5, max int) []backtest.EquityPointV5 {
-	if len(in) <= max {
-		return in
-	}
-	out := make([]backtest.EquityPointV5, 0, max)
-	step := float64(len(in)-1) / float64(max-1)
-	for i := 0; i < max; i++ {
-		out = append(out, in[int(float64(i)*step)])
-	}
-	return out
-}
-
 func writeJSON(path string, v any) error {
 	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
@@ -226,81 +621,7 @@ func writeJSON(path string, v any) error {
 	return os.WriteFile(path, b, 0644)
 }
 
-func readJSON(path string, v any) error {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	return json.Unmarshal(b, v)
-}
-
 func fileExists(path string) bool {
 	st, err := os.Stat(path)
 	return err == nil && !st.IsDir()
-}
-
-func reportMarkdown(r *backtest.PortfolioResult, codes []string, warmup int, sp strategy.Config, cfg config.Config) string {
-	return fmt.Sprintf(`# AI 股灵 v5.1.0 策略回测报告
-
-- 生成时间：%s
-- 数据区间：%s ~ %s
-- 交易日：%d
-- 股票池：%d 只（%s）
-- 预热：%d 根日线
-- 撮合：信号收盘生成，下一交易日开盘成交；单边滑点 %.0f bp；单笔成交量参与率 %.1f%%
-- 初始资金：%.0f 元
-
-## 核心结果
-
-| 指标 | 策略 | 等权基准 |
-|---|---:|---:|
-| 区间收益 | %.2f%% | %.2f%% |
-| 年化收益 | %.2f%% | - |
-| 最大回撤 | %.2f%% | %.2f%% |
-| 夏普比率 | %.2f | - |
-| 超额收益 | %.2f%% | - |
-| 交易笔数 | %d | - |
-| 已平仓笔数 | %d | - |
-| 胜率 | %.1f%% | - |
-| 盈亏比 | %.2f | - |
-| 平均持有天数 | %.1f | - |
-| 换手倍数 | %.2f | - |
-| 风控/撮合拒绝 | %d | - |
-
-## 策略参数
-
-| 参数 | 生效值 |
-|---|---:|
-| 单笔风险占权益 | %.2f%% |
-| 初始止损 ATR 倍数 | %.1f |
-| 移动止损 ATR 倍数 | %.1f |
-| 分批止盈 R | %.1f |
-| 分批止盈比例 | %.0f%% |
-| 时间止损 | %d 日 |
-| 最低入选评分 | %.0f |
-| 单票最大权重 | %.0f%% |
-| 单行业权重上限 | %.0f%% |
-| 单行业最多持仓 | %d |
-
-## 说明
-
-本报告只使用真实历史日线做事后回测，不代表未来收益。回测已避免同一根 K 线偷价：收盘后生成信号，下一交易日开盘撮合；成交含滑点、佣金、印花税与过户费。跌停/涨停/成交量不足会在撮合层拒单或部分成交。
-
-## 复现
-
-`+"```"+`
-go run .\cmd\backtest -config config.json -bars 600 -warmup %d
-`+"```"+`
-`, time.Now().Format("2006-01-02 15:04"), r.StartDate, r.EndDate, r.TradingDays, len(codes), codes[0]+" ... "+codes[len(codes)-1], warmup,
-		cfg.EffectiveExecution().SlippageBps, cfg.EffectiveExecution().MaxParticipationPct*100,
-		r.InitialCapital,
-		r.TotalReturn*100, r.BenchmarkReturn*100,
-		r.Annualized*100,
-		r.MaxDrawdown*100, r.BenchmarkMaxDD*100,
-		r.Sharpe,
-		r.ExcessReturn*100,
-		r.TradeCount, r.ClosedTrades, r.WinRate*100, r.ProfitFactor, r.AvgHoldDays, r.Turnover, r.RejectCount,
-		sp.RiskPerTradePct*100, sp.ATRStopMult, sp.ATRTrailMult, sp.TakeProfitR, sp.PartialTakePct*100, sp.TimeStopDays, sp.MinScore,
-		sp.MaxSingleWeight*100, sp.MaxSectorWeight*100, sp.MaxSectorCount,
-		warmup)
 }
