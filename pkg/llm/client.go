@@ -54,8 +54,8 @@ func (c *Client) applyProviderHeaders(req *http.Request) {
 }
 
 func NewClient(provider, baseURL, apiKey, model string, timeoutSec int, budget *Budget) *Client {
-	if timeoutSec <= 0 {
-		timeoutSec = 60
+	if timeoutSec < 0 {
+		timeoutSec = 0
 	}
 	dialer := &net.Dialer{Timeout: 12 * time.Second, KeepAlive: 30 * time.Second}
 	transport := &http.Transport{

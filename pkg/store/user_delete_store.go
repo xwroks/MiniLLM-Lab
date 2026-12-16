@@ -29,6 +29,7 @@ var userDeleteTables = []string{
 	"notify_logs",
 	"evolve_logs",
 	"user_llm",
+	"user_llm_models",
 	"ai_advice",
 	"ai_traces",
 	"auto_mandates",

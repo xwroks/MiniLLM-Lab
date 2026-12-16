@@ -559,8 +559,12 @@ func (a *app) handleUserSources(w http.ResponseWriter, r *http.Request) {
 func (a *app) userSourceCatalog() map[string]any {
 	a.syncMarketSourceHealth()
 	cfgLLM := a.config().LLM
-	llmConfigured := cfgLLM.Enabled && strings.TrimSpace(cfgLLM.BaseURL) != "" && strings.TrimSpace(cfgLLM.APIKey) != ""
-	llmModel := strings.TrimSpace(cfgLLM.ModelDeep)
+	llmConfigured := false
+	llmModel := ""
+	if m, ok := effectivePlatformModel(cfgLLM); ok {
+		llmConfigured = true
+		llmModel = m.DisplayName()
+	}
 	sources := a.db.ListDataSources("", "", true)
 	prefs := a.db.ListUserSourcePrefs(a.uid, "")
 	prefMap := map[string][]string{}

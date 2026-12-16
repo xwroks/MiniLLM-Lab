@@ -136,6 +136,7 @@ func TestAgentStrategyReviewBranch(t *testing.T) {
 
 	client := llm.NewClient("openai", srv.URL, "test-key", "mock-model", 5, nil)
 	cfg := config.DefaultConfig()
+	cfg.LLM.MaxToolRounds = 3 // 配置页显式提供；代码不再内置默认轮次
 	ag := New(client, fakeProvider{}, cfg, webinfo.New(cfg.WebSearch))
 	out, err := ag.Run(context.Background(), Input{
 		UserID: 1, Acct: &model.Account{Cash: 500000, InvestedCapital: 500000},

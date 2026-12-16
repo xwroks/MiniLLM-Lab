@@ -13,17 +13,20 @@ func SetupLLM(l *Loop, cfg config.LLMConfig, dataDir string) (*llm.Client, *llm.
 		log.Printf("ℹ LLM 未启用（config.json 中 llm.enabled=false）：运行纯确定性引擎；")
 		return nil, nil, nil
 	}
-	if cfg.APIKey == "" || cfg.BaseURL == "" || cfg.ModelDeep == "" {
-		log.Printf("⚠ LLM 已启用但配置不完整（需 base_url/api_key/model_deep），回退纯确定性引擎；")
+	m, ok := cfg.DefaultPlatformModel()
+	if !ok || !PlatformModelReady(cfg, m) {
+		log.Printf("⚠ LLM 已启用但平台模型目录无可用模型（需在管理端配置页配置并启用模型），回退纯确定性引擎；")
 		return nil, nil, nil
 	}
-	budget := llm.NewBudget(cfg.DailyBudgetUSD)
-	client := llm.NewClient(cfg.Provider, cfg.BaseURL, cfg.APIKey, cfg.ModelDeep, cfg.TimeoutSec, budget)
+	budget := platformModelBudget(m, nil, cfg.DailyBudgetUSD)
+	client := newPlatformClient(cfg, m, budget)
 	l.llm = client
 	l.llmCfg = cfg
 	l.llmBudget = budget
-	log.Printf("✓ LLM 已接入：%s:%s（决策模型 %s），日预算 $%.2f，每日自动进化：%v",
-		cfg.Provider, cfg.ModelDeep, cfg.ModelDeep, cfg.DailyBudgetUSD, cfg.EvolveEnabled)
+	l.llmModelID = m.ID
+	l.llmModelName = m.DisplayName()
+	log.Printf("✓ LLM 已接入：%s:%s（%s），每日自动进化：%v",
+		m.Provider, m.ModelDeep, m.DisplayName(), cfg.EvolveEnabled)
 	return client, budget, nil
 }
 
@@ -34,22 +37,27 @@ func (l *Loop) ReloadLLM(cfg config.LLMConfig, dataDir string) error {
 	l.llm = nil
 	l.llmCfg = cfg
 	l.userLLM = false
+	l.llmModelID = ""
+	l.llmModelName = ""
 	if !cfg.Enabled {
 		l.agent = nil
 		log.Printf("ℹ LLM 未启用（config.json 中 llm.enabled=false）：运行纯确定性引擎；")
 		return nil
 	}
-	if cfg.APIKey == "" || cfg.BaseURL == "" || cfg.ModelDeep == "" {
+	m, ok := cfg.DefaultPlatformModel()
+	if !ok || !PlatformModelReady(cfg, m) {
 		l.agent = nil
-		log.Printf("⚠ LLM 配置不完整，回退纯确定性引擎；")
+		log.Printf("⚠ LLM 平台模型目录无可用模型，回退纯确定性引擎；")
 		return nil
 	}
-	budget := llm.NewBudget(cfg.DailyBudgetUSD)
-	client := llm.NewClient(cfg.Provider, cfg.BaseURL, cfg.APIKey, cfg.ModelDeep, cfg.TimeoutSec, budget)
+	budget := platformModelBudget(m, l.platformBudget, cfg.DailyBudgetUSD)
+	client := newPlatformClient(cfg, m, budget)
 	l.llm = client
 	l.llmBudget = budget
+	l.llmModelID = m.ID
+	l.llmModelName = m.DisplayName()
 	l.agent = llmagent.New(client, l.prov, l.cfg, l.search)
-	log.Printf("✓ LLM 已接入：%s:%s（决策模型 %s），日预算 $%.2f，每日自动进化：%v",
-		cfg.Provider, cfg.ModelDeep, cfg.ModelDeep, cfg.DailyBudgetUSD, cfg.EvolveEnabled)
+	log.Printf("✓ LLM 已接入：%s:%s（%s），每日自动进化：%v",
+		m.Provider, m.ModelDeep, m.DisplayName(), cfg.EvolveEnabled)
 	return nil
 }

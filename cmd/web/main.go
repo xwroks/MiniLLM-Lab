@@ -402,7 +402,7 @@ func main() {
 		"/api/stats", "/api/withdraw", "/api/flows", "/api/moneyflow", "/api/kline", "/api/indexes",
 		"/api/watchlist", "/api/decisions", "/api/pnl", "/api/monthly",
 		"/api/behavior", "/api/backtest", "/api/backtest/portfolio", "/api/evolve", "/api/sectors",
-		"/api/momentum", "/api/me", "/api/me/llm", "/api/me/mode", "/api/me/run-auto",
+		"/api/momentum", "/api/me", "/api/me/llm", "/api/me/llm/select", "/api/me/llm/personal", "/api/me/mode", "/api/me/run-auto",
 		"/api/me/mandate", "/api/me/autopilot", "/api/me/autopilot/runs", "/api/rank",
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
 		"/api/me/tasks",
@@ -509,8 +509,11 @@ func newHTTPServer(addr string) *http.Server {
 		Addr:              addr,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      60 * time.Second,
-		IdleTimeout:       90 * time.Second,
+		// /api/preview 与 /api/me/run-auto 在请求内同步执行 LLM 复核（预算 90s，
+		// 现场实测可达 ~79s）；60s 写超时会让后端已执行但前端收不到响应。
+		// 150s 覆盖 LLM 预算 + 行情/落库开销。
+		WriteTimeout: 150 * time.Second,
+		IdleTimeout:  90 * time.Second,
 	}
 }
 
@@ -585,6 +588,11 @@ func redactConfig(c config.Config) config.Config {
 	if c.LLM.APIKey != "" {
 		c.LLM.APIKey = "******"
 	}
+	for i := range c.LLM.Models {
+		if c.LLM.Models[i].APIKey != "" {
+			c.LLM.Models[i].APIKey = "******"
+		}
+	}
 	if c.WebSearch.APIKey != "" {
 		c.WebSearch.APIKey = "******"
 	}
@@ -601,8 +609,28 @@ func redactConfig(c config.Config) config.Config {
 
 // mergeConfigSecrets 保留前端未提交的密钥：空值或掩码不覆盖服务端现有值。
 func mergeConfigSecrets(old, nc config.Config) config.Config {
+	oldModelKeys := map[string]string{}
+	for _, m := range old.LLM.Models {
+		if m.APIKey != "" {
+			oldModelKeys[m.ID] = m.APIKey
+		}
+	}
 	if nc.LLM.APIKey == "" || nc.LLM.APIKey == "******" {
 		nc.LLM.APIKey = old.LLM.APIKey
+		if nc.LLM.APIKey == "" {
+			// 旧单模型回滚：当前版本可能已把旧 Key 迁移到 legacy 模型条目。
+			nc.LLM.APIKey = oldModelKeys[config.LegacyPlatformModelID]
+		}
+	}
+	for i := range nc.LLM.Models {
+		if nc.LLM.Models[i].APIKey == "" || nc.LLM.Models[i].APIKey == "******" {
+			if k := oldModelKeys[nc.LLM.Models[i].ID]; k != "" {
+				nc.LLM.Models[i].APIKey = k
+			} else if nc.LLM.Models[i].ID == config.LegacyPlatformModelID && old.LLM.APIKey != "" {
+				// 旧版单模型首次迁移为模型目录时，按 legacy 条目回填已保存的 Key。
+				nc.LLM.Models[i].APIKey = old.LLM.APIKey
+			}
+		}
 	}
 	if nc.WebSearch.APIKey == "" || nc.WebSearch.APIKey == "******" {
 		nc.WebSearch.APIKey = old.WebSearch.APIKey
@@ -1259,6 +1287,10 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleMeEligibilityQuiz
 	case "/api/me/llm":
 		return a.handleMeLLM
+	case "/api/me/llm/select":
+		return a.handleMeLLMSelect
+	case "/api/me/llm/personal":
+		return a.handleMeLLMPersonal
 	case "/api/me/mode":
 		return a.handleMeMode
 	case "/api/me/run-auto":
@@ -1770,8 +1802,8 @@ func validateConfig(c config.Config) error {
 	if c.Game.MaxPositions != 0 && c.Game.MaxPositions < c.Game.MinPositions {
 		return fmt.Errorf("最大持仓数不能小于最小持仓数")
 	}
-	if c.LLM.TimeoutSec != 0 && (c.LLM.TimeoutSec < 5 || c.LLM.TimeoutSec > 600) {
-		return fmt.Errorf("LLM 超时必须在 5–600 秒")
+	if err := validateLLMConfig(c.LLM); err != nil {
+		return err
 	}
 	return nil
 }
@@ -1781,7 +1813,7 @@ func (a *app) handleConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "GET" {
-		writeJSON(w, redactConfig(a.config()))
+		writeJSON(w, redactConfig(config.NormalizeLLMForAdmin(a.config())))
 		return
 	}
 	if r.Method == "POST" {
@@ -1793,11 +1825,12 @@ func (a *app) handleConfig(w http.ResponseWriter, r *http.Request) {
 		a.cfgSaveMu.Lock()
 		defer a.cfgSaveMu.Unlock()
 		old := a.config()
+		// 密钥留空/掩码先合并旧值，再按“启用或允许会员自接”校验完整配置。
+		nc = mergeConfigSecrets(old, nc)
 		if err := validateConfig(nc); err != nil {
 			writeJSON(w, map[string]any{"error": "配置校验失败：" + err.Error()})
 			return
 		}
-		nc = mergeConfigSecrets(old, nc)
 		// 账号与口令只走数据库（加盐哈希）和会员管理接口，配置页不得改写登录凭据。
 		nc.Auth = old.Auth
 		if b, err := json.Marshal(redactConfig(old)); err == nil {

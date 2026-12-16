@@ -123,7 +123,11 @@ func (e *Engine) SetClock(fn func() time.Time) {
 	e.now = fn
 }
 
-func (e *Engine) today() string { return e.now().Format("2006-01-02") }
+// chinaTZ A 股交易日/T+1 日期统一按北京时间；服务器时区不同不改变“当日”边界。
+var chinaTZ = time.FixedZone("CST", 8*3600)
+
+// today 返回当前 T+1 交易日日期：使用注入时钟（回测可控）后换算到北京时间。
+func (e *Engine) today() string { return e.now().In(chinaTZ).Format("2006-01-02") }
 
 // Buy 买入撮合
 func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason string) Result {

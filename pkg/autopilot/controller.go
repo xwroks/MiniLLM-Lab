@@ -26,8 +26,12 @@ type RunLease struct {
 	UserID    int64
 	Trigger   string
 	StartedAt time.Time
-	stop      chan struct{}
-	once      sync.Once
+	// MarketState 本轮决策实际使用的行情状态（legacy 三态 bull/bear/sideways）。
+	// 预览完成前未知，调用方在 Preview 返回 state 后写入，FinishRun 会落库到
+	// auto_runs.market_state；预览前失败则保持空串。
+	MarketState string
+	stop        chan struct{}
+	once        sync.Once
 }
 
 func hostname() string {
@@ -315,7 +319,7 @@ func (c *Controller) FinishRun(lease *RunLease, status, summary, errMsg string, 
 	if len(rj) == 0 {
 		rj = []byte("[]")
 	}
-	if err := c.db.FinishAutoRun(lease.UserID, lease.RunID, status, summary, string(d), string(t), string(rj), errMsg); err != nil {
+	if err := c.db.FinishAutoRun(lease.UserID, lease.RunID, status, summary, string(d), string(t), string(rj), errMsg, lease.MarketState); err != nil {
 		return err
 	}
 	now := time.Now()

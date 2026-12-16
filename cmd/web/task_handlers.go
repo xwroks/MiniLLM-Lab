@@ -47,7 +47,7 @@ func (a *app) handleMeTasks(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		if req.Action == "view_rank" {
-			_, _ = a.db.AwardTask(a.uid, day, "rank", 10)
+			a.awardTaskRetry("rank", day, 10)
 		} else {
 			writeJSON(w, map[string]any{"error": "未知操作"})
 			return

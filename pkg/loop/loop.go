@@ -32,7 +32,7 @@ import (
 type Loop struct {
 	mu      sync.Mutex
 	cfg     config.Config
-	gw      *gateway.Gateway
+	gw      marketGateway
 	acct    *model.Account
 	store   store.Store
 	matcher *matching.Engine
@@ -44,7 +44,11 @@ type Loop struct {
 	llmCfg         config.LLMConfig
 	llmBudget      *llm.Budget
 	platformBudget *llm.Budget
-	userLLM        bool // 当前 client 是否来自用户自接模型
+	userLLM        bool          // 当前 client 是否来自用户自接模型
+	llmSelectedID  string        // 用户模型选择：""=平台默认 / self / 平台模型 id
+	llmModelID     string        // 当前实际使用的模型 id（self 或平台模型 id）
+	llmModelName   string        // 当前实际使用的模型展示名（写决策轨迹/日志）
+	llmUser        model.UserLLM // 用户模型配置快照（用于平台配置热更新时回退自接模型）
 	agent          *llmagent.Agent
 	gate           *risk.Gate
 	prov           *provider
@@ -142,9 +146,14 @@ func (l *Loop) SetShadow(s *shadow.Service) {
 
 // New 创建主循环
 func New(cfg config.Config, gw *gateway.Gateway, acct *model.Account, st store.Store) *Loop {
-	p := &provider{cfg: cfg, gw: gw, news: news.New()}
+	// 保持 nil 语义：未注入行情网关时接口字段也为 nil，避免 typed-nil 误判为可用。
+	var data marketGateway
+	if gw != nil {
+		data = gw
+	}
+	p := &provider{cfg: cfg, gw: data, news: news.New()}
 	return &Loop{
-		cfg: cfg, gw: gw, acct: acct, store: st,
+		cfg: cfg, gw: data, acct: acct, store: st,
 		matcher: matching.NewWithConfig(matchingParams(cfg)), decider: ai.NewDecider(),
 		notify: notify.New(cfg.Notify), news: p.news, prov: p,
 		gate: newGate(cfg), mode: "advise",
@@ -314,21 +323,35 @@ func (l *Loop) SetConfig(cfg config.Config) {
 	l.prov.news = l.news
 	// 全局 LLM 开关必须能作为 kill switch 生效；用户自接模型仅在允许覆盖时保留。
 	keepUserLLM := l.userLLM && cfg.LLM.AllowUserOverride
-	if !keepUserLLM {
-		if cfg.LLM.Enabled && cfg.LLM.APIKey != "" && cfg.LLM.BaseURL != "" && cfg.LLM.ModelDeep != "" {
-			budget := l.platformBudget
-			if budget == nil {
-				budget = llm.NewBudget(cfg.LLM.DailyBudgetUSD)
+	if keepUserLLM {
+		// 用户自接模型：保留用户 client（用户端点/密钥/模型不跟随全局），但全局 LLM 运行参数
+		// （优先级/模型名称展示/重试/熔断/超时等）热更新必须生效；平台 llm.enabled=false
+		// 不得误杀用户模型（Enabled 固定 true），仅 allow_user_override=false 才走平台解析分支。
+		l.llmCfg = cfg.LLM
+		if l.llm != nil {
+			l.llmCfg.Enabled = true
+			l.llm = syncLLMClientTimeout(l.llm, cfg.LLM.TimeoutSec)
+			l.llmBudget = l.llm.Budget()
+			l.llmModelID = config.LLMSelectionSelf
+			if l.llmModelName == "" {
+				l.llmModelName = l.llm.Model
 			}
-			l.llm = llm.NewClient(cfg.LLM.Provider, cfg.LLM.BaseURL, cfg.LLM.APIKey, cfg.LLM.ModelDeep, cfg.LLM.TimeoutSec, budget)
-			l.llmBudget = budget
-			l.llmCfg = cfg.LLM
-			l.userLLM = false
+		}
+	} else {
+		// 平台模型按用户选择偏好重新解析：模型目录/默认模型/独立预算/超时均热更新；
+		// 若选中的平台模型被禁用或删除，ResolveLLM 会回退平台默认模型或规则引擎。
+		ul := l.llmUser
+		ul.SelectedModelID = l.llmSelectedID
+		res := ResolveLLM(cfg, ul, l.platformBudget)
+		l.llm = res.Client
+		l.llmCfg = cfg.LLM
+		l.userLLM = false
+		l.llmModelID = res.ModelID
+		l.llmModelName = res.ModelName
+		if res.Client != nil {
+			l.llmBudget = res.Client.Budget()
 		} else {
-			l.llm = nil
 			l.llmBudget = nil
-			l.llmCfg = cfg.LLM
-			l.userLLM = false
 		}
 	}
 	if l.llm != nil {
@@ -345,29 +368,97 @@ func (l *Loop) SetPlatformBudget(b *llm.Budget) {
 	l.platformBudget = b
 }
 
-// ConfigureAI 绑定 LLM / 检索 / 风控（由引擎管理器调用）
+// SetUserLLM 保存用户模型配置快照，供全局配置热更新时解析平台/自接回退。
+func (l *Loop) SetUserLLM(ul model.UserLLM) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.llmUser = ul
+}
+
+// ConfigureLLM 绑定解析后的模型/检索/风控（由引擎管理器调用，含多模型选择信息）。
+func (l *Loop) ConfigureLLM(cfg config.Config, res LLMResolution, mode string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	client := res.Client
+	if client != nil {
+		client = syncLLMClientTimeout(client, cfg.LLM.TimeoutSec)
+	}
+	modelID, modelName := res.ModelID, res.ModelName
+	if client != nil {
+		if modelID == "" {
+			if res.FromUser {
+				modelID = config.LLMSelectionSelf
+			}
+		}
+		if modelName == "" {
+			modelName = client.Model
+		}
+	}
+	l.configureAILocked(cfg, client, res.Search, mode, res.FromUser, res.Selected, modelID, modelName, res.Source)
+}
+
+// ConfigureAI 绑定 LLM / 检索 / 风控（兼容单模型调用方与测试）。
 func (l *Loop) ConfigureAI(cfg config.Config, client *llm.Client, search webinfo.Searcher, mode string, userLLM bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	var modelID, modelName string
+	if client != nil {
+		client = syncLLMClientTimeout(client, cfg.LLM.TimeoutSec)
+		modelName = client.Model
+		if userLLM {
+			modelID = config.LLMSelectionSelf
+		}
+	}
+	l.configureAILocked(cfg, client, search, mode, userLLM, l.llmSelectedID, modelID, modelName, "")
+}
+
+func (l *Loop) configureAILocked(cfg config.Config, client *llm.Client, search webinfo.Searcher, mode string, userLLM bool, selected, modelID, modelName, source string) {
 	l.cfg = cfg
 	l.llm = client
 	l.userLLM = userLLM
 	l.llmCfg = cfg.LLM
+	l.llmSelectedID = selected
+	l.llmModelID = modelID
+	l.llmModelName = modelName
 	l.search = search
 	l.gate = newGate(cfg)
 	l.applyGateProviders(l.gate)
 	l.prov.cfg = cfg
 	l.prov.search = search
 	if client != nil {
-		// 用户自接模型时，即便全局 LLM 关闭也视为启用（覆盖开关已在 engine.clients 校验）
-		l.llmCfg.Enabled = true
+		if userLLM {
+			// 用户自接模型时，即便平台 llm.enabled 关闭也视为启用（覆盖开关已在 ResolveLLM 校验）。
+			l.llmCfg.Enabled = true
+		} else {
+			l.llmCfg.Enabled = cfg.LLM.Enabled
+		}
+		l.llmBudget = client.Budget()
 		l.agent = llmagent.New(client, l.prov, cfg, search)
 	} else {
+		l.llmBudget = nil
 		l.agent = nil
 	}
 	if mode != "" {
 		l.mode = mode
 	}
+	_ = source
+}
+
+// llmTimeoutOf 直接使用配置页保存的超时秒数；0 表示不额外限制。
+func llmTimeoutOf(timeoutSec int) time.Duration {
+	if timeoutSec < 0 {
+		timeoutSec = 0
+	}
+	return time.Duration(timeoutSec) * time.Second
+}
+
+// syncLLMClientTimeout 在全局 llm.timeout_sec 热更新后同步现有 client 超时；
+// 保留 provider/baseURL/apiKey/model/SessionID 与预算指针，不改变用户自接模型身份。
+func syncLLMClientTimeout(c *llm.Client, timeoutSec int) *llm.Client {
+	if c == nil || c.Timeout == llmTimeoutOf(timeoutSec) {
+		return c
+	}
+	return cloneLLMClientWithTimeout(c, timeoutSec)
 }
 
 // StrategyName 当前策略名（预设或自定义）
@@ -472,12 +563,6 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.mu.Lock()
 	l.matcher.UpdatePrices(l.acct, quotes)
 	acct := cloneAccount(l.acct)
-	l.prov.detectMarket()
-	stateVal := l.prov.state
-	if stateVal == "" {
-		stateVal = "sideways"
-	}
-	l.marketState = stateVal
 	l.lastFallback = ""
 	l.lastSummary = ""
 	l.lastLLMComment = ""
@@ -486,7 +571,13 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.mu.Unlock()
 
 	// 1) 确定性策略内核：市场状态、候选评分、风险预算仓位、退出阶梯。
+	// 市场状态由 buildPlan 基于完整报价集（候选池+持仓+核心池）唯一判定；Preview 返回的
+	// state 与策略实际使用的 plan.Regime 同源（legacy 三态），不再预先用核心池单独判定。
 	plan := l.buildPlan(acct, quotes, true, true)
+	stateVal := "sideways"
+	if plan != nil {
+		stateVal = legacyRegime(plan.Regime)
+	}
 	decisions := plan.Decisions()
 	strategySummary := planSummary(plan)
 	l.mu.Lock()
@@ -629,10 +720,14 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 		l.prov.state = legacy
 		l.lastRegime = snap
 	}
+	// 指数点位与 plan.Regime 使用同一份 indexBars，供 provider.MarketSnapshot/UI 展示。
+	if cfg.Market.Enabled && len(indexBars) > 0 {
+		l.prov.index = indexBars[len(indexBars)-1].Close
+	}
 	l.mu.Unlock()
 	if plan != nil && withCandidates {
 		log.Printf("[策略] 用户%d 插件=%s 行情=%s 池=%d 有K线=%d 评分候选=%d 动作=%d",
-			l.uid, pluginID, snap.State, len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
+			l.uid, pluginID, legacyRegime(plan.Regime), len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
 	}
 	return plan
 }
@@ -720,19 +815,42 @@ func planBrief(p *strategy.Plan) string {
 // mergeStrategyReview 把 LLM 复核结果叠加到量化草案：
 // buy=批准（股数仍用策略值）、hold=否决该笔买入、sell=对持仓提出提前退出；
 // 草案内的止损/止盈/时间止损不可被否决，LLM 也不能新增草案外买入。
+// P0-05：review 先经 review_guard.go 一致性校验——
+//   - 自相矛盾/低置信度的 sell 拒绝，不进入 out、不改变 base；
+//   - 文字与批准矛盾的 buy 转为 hold（否决该笔买入）；
+//   - 文字建议卖出的 hold 仍只否决买入、不新增卖出，仅记日志。
+//
+// P0-05c：有效 LLM 额外整仓退出按 confidence 降序（同分保持 review 原顺序）最多保留
+// maxLLMExtraExitsPerRound 只，其余拒绝并记日志；LLM 提前退出强制市价（清空
+// OrderType/LimitPrice）。策略自身卖单/硬止损不受上限限制、不计入、原字段不变。
 func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []model.Decision {
 	if len(review) == 0 {
 		return base
 	}
 	hold := map[string]bool{}
-	sell := map[string]model.Decision{}
+	validSells := make([]model.Decision, 0, len(review))
 	for _, d := range review {
 		code := strings.ToLower(strings.TrimSpace(d.Code))
 		switch d.Action {
 		case "hold":
+			if why := holdContradictionReason(d); why != "" {
+				log.Printf("[LLM] hold 复核文字含卖出/退出语义，保守保持否决买入、不新增卖出 code=%s confidence=%.2f reason=%s text=%q",
+					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 120))
+			}
 			hold[code] = true
 		case "sell":
-			sell[code] = d
+			if why := sellRejectReason(d); why != "" {
+				log.Printf("[LLM] 拒绝矛盾/低置信度复核决定 code=%s action=sell confidence=%.2f reason=%s text=%q",
+					code, d.Confidence, why, reviewExcerpt(reviewSellText(d), 160))
+				continue
+			}
+			validSells = append(validSells, d)
+		case "buy":
+			if why := buyVetoReason(d); why != "" {
+				log.Printf("[LLM] buy 复核文字矛盾，转为 hold 否决买入 code=%s confidence=%.2f reason=%s text=%q",
+					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 160))
+				hold[code] = true
+			}
 		}
 	}
 	held := map[string]bool{}
@@ -740,7 +858,7 @@ func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []m
 		held[p.Code] = true
 	}
 	sold := map[string]bool{}
-	out := make([]model.Decision, 0, len(base)+len(sell))
+	out := make([]model.Decision, 0, len(base)+len(validSells))
 	for _, d := range base {
 		code := strings.ToLower(strings.TrimSpace(d.Code))
 		if d.Action == "buy" && hold[code] {
@@ -751,15 +869,32 @@ func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []m
 			sold[code] = true
 		}
 	}
-	for code, d := range sell {
+	// 仅“已持仓且未被策略卖出”的 LLM sell 才是本轮额外退出；未持仓、策略已卖出的
+	// 代码与重复代码不占用单轮上限额度，策略自身卖单/硬止损也不计入上限。
+	eligible := make([]model.Decision, 0, len(validSells))
+	for _, d := range validSells {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
 		if !held[code] || sold[code] {
 			continue
 		}
+		eligible = append(eligible, d)
+	}
+	kept, overCap := selectLLMExits(dedupeReviewSells(eligible))
+	for _, d := range overCap {
+		log.Printf("[LLM] 单轮降仓上限 %d 只，拒绝额外复核退出 code=%s confidence=%.2f text=%q",
+			maxLLMExtraExitsPerRound, strings.ToLower(strings.TrimSpace(d.Code)), d.Confidence, reviewExcerpt(reviewSellText(d), 120))
+	}
+	for _, d := range kept {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
 		for _, p := range acct.Positions {
 			if p.Code == code {
 				d.Action = "sell"
 				d.Shares = p.Shares
 				d.Price = p.CurrentPrice
+				// P0-05c：LLM 提前退出强制市价，忽略模型输出的限价挂单字段；
+				// 策略 base 卖单不经过此处，其 OrderType/LimitPrice 原样保留。
+				d.OrderType = ""
+				d.LimitPrice = 0
 				if d.Reason == "" {
 					d.Reason = "AI复核提前退出"
 				} else {
@@ -779,11 +914,14 @@ func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []m
 func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map[string]model.Stock, priorPlan []model.Decision, planMode bool, brief string) []model.Decision {
 	l.mu.Lock()
 	agent := l.agent
-	enabled := agent != nil && l.llmCfg.Enabled && l.llmCfg.Priority != "rule_only"
+	enabled := agent != nil && l.llmCfg.Enabled && l.llmCfg.Priority == "llm_first"
 	cfg := l.cfg
 	uid := l.uid
 	mode := l.mode
-	modelName := l.llmCfg.ModelDeep
+	modelName := l.llmModelName
+	if modelName == "" {
+		modelName = l.llmCfg.ModelDeep
+	}
 	cooling := time.Now().Before(l.llmCooldown)
 	if cooling {
 		l.lastFallback = fmt.Sprintf("LLM 连续失败已熔断，冷却至 %s，本轮直接执行量化策略", l.llmCooldown.Format("15:04"))
@@ -806,9 +944,6 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		PriorPlan: priorPlan, Scope: l.EligibilityScope(), StrategyBrief: brief,
 	}
 	budget := time.Duration(cfg.LLM.BudgetSeconds) * time.Second
-	if budget <= 0 {
-		budget = 90 * time.Second
-	}
 	var out *llmagent.Output
 	var err error
 	attempts := cfg.LLM.Retry + 1
@@ -816,7 +951,13 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		attempts = 1
 	}
 	for attempt := 0; attempt < attempts; attempt++ {
-		runCtx, cancel := context.WithTimeout(ctx, budget)
+		runCtx := ctx
+		var cancel context.CancelFunc
+		if budget > 0 {
+			runCtx, cancel = context.WithTimeout(ctx, budget)
+		} else {
+			runCtx, cancel = context.WithCancel(ctx)
+		}
 		out, err = agent.Run(runCtx, input)
 		cancel()
 		if err == nil || !llmTransient(err) {
@@ -828,12 +969,8 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	if err != nil {
 		l.mu.Lock()
 		l.llmFailStreak++
-		if cfg.LLM.CircuitBreakFails > 0 && l.llmFailStreak >= cfg.LLM.CircuitBreakFails {
-			mins := cfg.LLM.CircuitBreakMin
-			if mins <= 0 {
-				mins = 30
-			}
-			l.llmCooldown = time.Now().Add(time.Duration(mins) * time.Minute)
+		if cfg.LLM.CircuitBreakFails > 0 && cfg.LLM.CircuitBreakMin > 0 && l.llmFailStreak >= cfg.LLM.CircuitBreakFails {
+			l.llmCooldown = time.Now().Add(time.Duration(cfg.LLM.CircuitBreakMin) * time.Minute)
 			l.llmFailStreak = 0
 		}
 		l.mu.Unlock()
@@ -883,10 +1020,25 @@ func llmTransient(err error) bool {
 	return true
 }
 
+// chinaTZ A 股交易日/T+1 日期统一按北京时间；与 gate/matching/order 的 T+1 口径一致。
+var chinaTZ = time.FixedZone("CST", 8*3600)
+
+// chinaDate 返回 t 对应的北京时间日期（YYYY-MM-DD），供 T+1/当日买入判定使用。
+func chinaDate(t time.Time) string { return t.In(chinaTZ).Format("2006-01-02") }
+
+// boughtToday 返回当日（北京时间）买入的持仓代码集合；与 Gate.Check 的 T+1 日期口径一致。
 func (l *Loop) boughtToday() map[string]bool {
-	today := time.Now().Format("2006-01-02")
+	return boughtTodayAt(l.acct, time.Now())
+}
+
+// boughtTodayAt 是 boughtToday 的可注入时钟版本（now 可为任意时区，统一换算为北京时间日期）。
+func boughtTodayAt(acct *model.Account, now time.Time) map[string]bool {
+	today := chinaDate(now)
 	out := map[string]bool{}
-	for _, p := range l.acct.Positions {
+	if acct == nil {
+		return out
+	}
+	for _, p := range acct.Positions {
 		if p.BuyDate == today {
 			out[p.Code] = true
 		}
@@ -1013,21 +1165,17 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			continue
 		}
 		lot := matching.LotOf(d.Code)
+		held := positionShares(l.acct, d.Code)
 		shares := d.Shares / lot * lot
+		if d.Action == "sell" {
+			// 卖出全清（请求数量 ≥ 持仓）时按实际持仓全部卖出，允许零股一次性清仓
+			// （送转等可能产生 130 股这类非整手持仓）；部分卖出仍按整手向下取整。
+			shares = sellOrderShares(d.Shares, held, lot)
+		}
 		if shares <= 0 {
 			continue
 		}
-		held := positionShares(l.acct, d.Code)
 		if d.Action == "sell" {
-			if held <= 0 {
-				continue
-			}
-			if shares > held {
-				shares = held / lot * lot
-				if shares <= 0 {
-					continue
-				}
-			}
 			// 分批止盈①/②已执行过则跳过，防止快速退出与主决策轮并发时重复减仓。
 			if stage := partialTakeStage(d.Reason); stage > 0 {
 				done := 0
@@ -1118,17 +1266,22 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			}
 			trades = append(trades, tr)
 		}
-		if o.FilledShares >= d.Shares {
-			if strings.HasPrefix(d.Reason, "止损") || strings.Contains(d.Reason, "策略止损") {
-				for j := range l.acct.Positions {
-					if l.acct.Positions[j].Code == d.Code {
-						l.acct.Positions[j].StopLossTriggered = true
-						flagsChanged = true
-					}
+		// 阶段/止损标记按“实际已成交”推进（此处已保证 FilledShares > 0）：
+		//  - 全成（FilledShares >= d.Shares）：保持原逻辑，止损单标记触发、分批止盈①②③推进阶段；
+		//  - 真实部分成交（0 < FilledShares < d.Shares）：止损单同样标记已触发；分批止盈
+		//    仅推进本单对应的阶段（①②、非全清），避免下一轮重复下同阶段；③全清与普通卖单不设 stage。
+		//    余量由订单 Worker 按市价续撮（见 pkg/order processPendingOrder）。
+		if strings.HasPrefix(d.Reason, "止损") || strings.Contains(d.Reason, "策略止损") {
+			for j := range l.acct.Positions {
+				if l.acct.Positions[j].Code == d.Code {
+					l.acct.Positions[j].StopLossTriggered = true
+					flagsChanged = true
 				}
 			}
+		}
+		stage := 0
+		if o.FilledShares >= d.Shares {
 			if strings.HasPrefix(d.Reason, "分批止盈") {
-				stage := 0
 				switch {
 				case strings.Contains(d.Reason, "①"):
 					stage = 1
@@ -1137,16 +1290,18 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 				case strings.Contains(d.Reason, "③"):
 					stage = 2
 				}
-				if stage > 0 {
-					for j := range l.acct.Positions {
-						if l.acct.Positions[j].Code == d.Code {
-							if stage > l.acct.Positions[j].TakeStage {
-								l.acct.Positions[j].TakeStage = stage
-							}
-							l.acct.Positions[j].PartialTPDone = true
-							flagsChanged = true
-						}
+			}
+		} else if action != "close" {
+			stage = partialTakeStage(d.Reason)
+		}
+		if stage > 0 {
+			for j := range l.acct.Positions {
+				if l.acct.Positions[j].Code == d.Code {
+					if stage > l.acct.Positions[j].TakeStage {
+						l.acct.Positions[j].TakeStage = stage
 					}
+					l.acct.Positions[j].PartialTPDone = true
+					flagsChanged = true
 				}
 			}
 		}
@@ -1159,6 +1314,19 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 	l.recordJournal(trades, snaps, traceOf(passed))
 	l.runShadow(passed, quotes)
 	return trades, nil
+}
+
+// sellOrderShares 计算卖出实际委托数量：请求数量达到持仓（全清）时按实际持仓全部卖出，
+// 允许零股一次性清仓（如送转后的 130 股）；部分卖出仍按最小交易单位向下取整。
+// 持仓/单位/数量无效时返回 0，由调用方跳过该决策。
+func sellOrderShares(requested, held, lot int) int {
+	if requested <= 0 || held <= 0 || lot <= 0 {
+		return 0
+	}
+	if requested >= held {
+		return held
+	}
+	return requested / lot * lot
 }
 
 // traceOf 取本批决策的链路标识（缺失时为空，写日志时跳过）。

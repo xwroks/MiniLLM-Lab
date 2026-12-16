@@ -33,6 +33,16 @@ const (
 	KindSwing     = "swing"
 )
 
+// ExperimentConfig 是预注册研究实验开关集合（E2-2026-001 等）。
+// 零值 = 现有线上默认行为；实验开关不进入默认参数视图/参数哈希，不得写入线上配置。
+type ExperimentConfig struct {
+	DisableKineticExit       bool    // V1：移除“动能衰竭”整仓退出
+	KineticRequireLossR      float64 // V2：>0 时动能衰竭要求 profitR < -KineticRequireLossR
+	TimeStopTradingDays      bool    // V3：时间止损按交易日而非自然日计数
+	FreezeEntryR             bool    // V4：profitR 分母冻结为入场日风险
+	DisableSub200PartialRule bool    // V5：解除 partialShares 的 <200 股早退保护（预期无影响）
+}
+
 // Config 策略参数；零值由 DefaultConfig 补齐。
 type Config struct {
 	Kind             string
@@ -63,6 +73,8 @@ type Config struct {
 	MaxRet20         float64
 	TargetATRPct     float64 // 波动率目标：按候选 ATR% 缩放单笔风险
 	MaxLiquidityPct  float64 // 单票不超过当日成交额比例，与撮合参与率同口径
+	// Experiment 仅用于预注册研究实验；零值 = 线上默认行为，不进入默认参数视图/哈希。
+	Experiment ExperimentConfig
 }
 
 // DefaultConfig 返回短线优先、兼顾投机与投资的默认参数。
@@ -477,8 +489,18 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		if !ok || q.Price <= 0 {
 			continue
 		}
-		m := Compute(bars[pos.Code])
-		h, action := holdingPlan(pos, q, m, cfg, now)
+		// 入场、退出与组合在险统一使用 effectiveBars：主源下把当日未完成 bar 更新为实时快照，
+		// 备源/盘前末根为昨日时不覆盖昨日 bar；q.Price 仍直接用于 R、止损与退出触发。
+		m := Compute(effectiveBars(bars[pos.Code], q, now))
+		ctx := holdContext{}
+		if cfg.Experiment.TimeStopTradingDays {
+			ctx.tradingDays = tradingDaysHeld(indexBars, pos.BuyDate, now)
+			ctx.tradingDaysValid = len(indexBars) > 0
+		}
+		if cfg.Experiment.FreezeEntryR {
+			ctx.entryRisk = entryRiskAt(bars[pos.Code], pos, cfg)
+		}
+		h, action := holdingPlanWith(pos, q, m, cfg, now, ctx)
 		p.Holdings = append(p.Holdings, h)
 		if action != nil {
 			p.Actions = append(p.Actions, *action)
@@ -492,7 +514,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	if !withCandidates {
 		return p
 	}
-	ranked := rankCandidates(p, acct, quotes, bars, indexBars, sectors, cfg, sectorOf)
+	ranked := rankCandidates(p, acct, quotes, bars, indexBars, sectors, cfg, sectorOf, now)
 	p.Candidates = ranked
 
 	// 先模拟本轮退出：释放的现金、仓位与行业名额要能立即用于新开仓。
@@ -543,7 +565,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	}
 	simPositions := len(remaining)
 	// 组合在险：所有持仓的 ATR 止损距离之和；新开仓必须留出风险预算。
-	simHeat := portfolioHeat(remaining, quotes, bars, cfg)
+	simHeat := portfolioHeat(remaining, quotes, bars, cfg, now)
 	riskPct := cfg.RiskPerTradePct * p.Regime.riskFactor()
 
 	for i := range ranked {
@@ -636,7 +658,19 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	return p
 }
 
+// holdContext 携带实验开关需要的上下文（默认零值 = 现有行为）。
+type holdContext struct {
+	tradingDays      int     // V3：按 indexBars 计的持有交易日数
+	tradingDaysValid bool    // indexBars 是否可用
+	entryRisk        float64 // V4：入场日冻结 R；<=0 回退动态 R
+}
+
+// holdingPlan 保持既有签名：等价于零值实验上下文（默认路径逐字节不变）。
 func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now time.Time) (Holding, *Action) {
+	return holdingPlanWith(pos, q, m, cfg, now, holdContext{})
+}
+
+func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, now time.Time, ctx holdContext) (Holding, *Action) {
 	atr := m.ATR
 	if atr <= 0 {
 		atr = q.Price * 0.03
@@ -650,11 +684,16 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 		risk = q.Price * 0.015
 		stop = pos.AvgCost - risk
 	}
+	// V4：profitR 分母冻结为入场日 R；止损/移动止损/保本价格位仍按当前 ATR。
+	riskDenom := risk
+	if cfg.Experiment.FreezeEntryR && ctx.entryRisk > 0 {
+		riskDenom = ctx.entryRisk
+	}
 	high := pos.HighSinceBuy
 	if q.High > high {
 		high = q.High
 	}
-	profitR := (q.Price - pos.AvgCost) / risk
+	profitR := (q.Price - pos.AvgCost) / riskDenom
 	// 趋势没走出来之前不启用移动止损，避免刚建仓就被正常波动扫掉。
 	if high > pos.AvgCost && profitR >= cfg.TrailActivateR {
 		trailMult := cfg.ATRTrailMult
@@ -672,8 +711,12 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 			stop = be
 		}
 	}
-	target := pos.AvgCost + cfg.TakeProfitR*risk
+	target := pos.AvgCost + cfg.TakeProfitR*riskDenom
 	days := daysHeld(pos.BuyDate, now)
+	timeStopDays := days
+	if cfg.Experiment.TimeStopTradingDays && ctx.tradingDaysValid {
+		timeStopDays = ctx.tradingDays
+	}
 	stage := pos.TakeStage
 	if stage <= 0 && pos.PartialTPDone {
 		stage = 1
@@ -701,7 +744,7 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 		}
 	}
 	if stage < 1 && profitR >= cfg.FirstTakeR {
-		if shares := partialShares(pos.Shares, cfg.FirstTakePct); shares > 0 {
+		if shares := partialSharesExp(pos.Shares, cfg.FirstTakePct, cfg.Experiment.DisableSub200PartialRule); shares > 0 {
 			h.State = "首段止盈"
 			return h, &Action{
 				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price,
@@ -711,7 +754,7 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 		}
 	}
 	if stage < 2 && profitR >= cfg.SecondTakeR {
-		if shares := partialShares(pos.Shares, cfg.SecondTakePct); shares > 0 {
+		if shares := partialSharesExp(pos.Shares, cfg.SecondTakePct, cfg.Experiment.DisableSub200PartialRule); shares > 0 {
 			h.State = "二段止盈"
 			return h, &Action{
 				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price,
@@ -720,11 +763,15 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 			}
 		}
 	}
-	if days >= cfg.TimeStopDays && profitR < 0.5 {
+	if timeStopDays >= cfg.TimeStopDays && profitR < 0.5 {
 		h.State = "时间止损"
+		reason := fmt.Sprintf("时间止损：持有%d日仅%+.1fR，资金效率不足", days, profitR)
+		if cfg.Experiment.TimeStopTradingDays {
+			reason = fmt.Sprintf("时间止损：持有%d交易日仅%+.1fR，资金效率不足", timeStopDays, profitR)
+		}
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
-			Reason: fmt.Sprintf("时间止损：持有%d日仅%+.1fR，资金效率不足", days, profitR),
+			Reason: reason,
 			Kind:   "time", Stop: stop,
 		}
 	}
@@ -736,7 +783,12 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 			Kind:   "trend", Stop: stop,
 		}
 	}
-	if days >= 3 && profitR < 0 && m.MA10 > 0 && q.Price < m.MA10 && m.MA5 < m.MA10 {
+	// V1：移除动能衰竭整仓退出；V2：仅在 profitR < -KineticRequireLossR 时触发（仍保留其余条件）。
+	kineticTrigger := profitR < 0
+	if cfg.Experiment.KineticRequireLossR > 0 {
+		kineticTrigger = profitR < -cfg.Experiment.KineticRequireLossR
+	}
+	if !cfg.Experiment.DisableKineticExit && days >= 3 && kineticTrigger && m.MA10 > 0 && q.Price < m.MA10 && m.MA5 < m.MA10 {
 		h.State = "动能衰竭"
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
@@ -751,7 +803,15 @@ func holdingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now 
 // partialShares 计算分批卖出股数：至少 100 股，且必须给剩余仓位留 100 股。
 // 小于 200 股的持仓无法安全拆分，返回 0 交给后续全仓兑现逻辑。
 func partialShares(total int, pct float64) int {
-	if total < 200 || pct <= 0 || pct >= 1 {
+	return partialSharesExp(total, pct, false)
+}
+
+// partialSharesExp 为 V5 实验版本；disableSub200=false 时与旧 partialShares 完全等价。
+func partialSharesExp(total int, pct float64, disableSub200 bool) int {
+	if pct <= 0 || pct >= 1 {
+		return 0
+	}
+	if !disableSub200 && total < 200 {
 		return 0
 	}
 	shares := int(float64(total)*pct/100) * 100
@@ -761,12 +821,112 @@ func partialShares(total int, pct float64) int {
 	if total-shares < 100 {
 		shares = total - 100
 	}
+	if shares < 0 {
+		shares = 0
+	}
 	return shares
 }
 
-// withQuote 用实时价覆盖最后一根日线的收盘/最高/最低，让评分反映盘中变化。
-func withQuote(bars []model.Bar, q model.Stock) []model.Bar {
+// tradingDaysHeld 返回 BuyDate 之后、now 所在交易日（含）之前的交易日根数（V3）。
+func tradingDaysHeld(indexBars []model.Bar, buyDate string, now time.Time) int {
+	buy := barTradingDate(buyDate)
+	today := now.In(tradingTZ).Format("2006-01-02")
+	if buy == "" || today == "" {
+		return 0
+	}
+	n := 0
+	for _, b := range indexBars {
+		d := barTradingDate(b.Date)
+		if d > buy && d <= today {
+			n++
+		}
+	}
+	return n
+}
+
+// entryRiskAt 用入场日（BuyDate 当日或之前最近 bar）的 ATR14 与收盘价计算冻结 R（V4）。
+// 定义：R_entry = max(ATRStopMult*ATR_entry, entryClose*1.5%)；数据不足返回 0（回退动态 R）。
+func entryRiskAt(bars []model.Bar, pos *model.Position, cfg Config) float64 {
+	buy := barTradingDate(pos.BuyDate)
+	if buy == "" || len(bars) == 0 {
+		return 0
+	}
+	j := -1
+	for i := range bars {
+		if barTradingDate(bars[i].Date) <= buy {
+			j = i
+		} else {
+			break
+		}
+	}
+	if j < 0 {
+		return 0
+	}
+	sub := bars[:j+1]
+	if len(sub) > 260 {
+		sub = sub[len(sub)-260:]
+	}
+	m := Compute(sub)
+	if m.ATR <= 0 {
+		return 0
+	}
+	entryClose := bars[j].Close
+	if entryClose <= 0 {
+		entryClose = pos.AvgCost
+	}
+	risk := cfg.ATRStopMult * m.ATR
+	if floor := entryClose * 0.015; risk < floor {
+		risk = floor
+	}
+	if risk <= 0 {
+		return 0
+	}
+	return risk
+}
+
+// tradingTZ 是 A 股交易日口径的固定时区（UTC+8）；日期守卫统一按北京时间判断“今天”，
+// 避免服务器本地时区差异把交易日记错一天。
+var tradingTZ = time.FixedZone("CST", 8*3600)
+
+// barTradingDate 返回日线所属交易日（YYYY-MM-DD）；容忍带时间后缀的日期串。
+func barTradingDate(date string) string {
+	d := strings.TrimSpace(date)
+	if len(d) > 10 {
+		d = d[:10]
+	}
+	return d
+}
+
+// quoteTradingDate 返回报价所属交易日：优先 q.Time（换算到北京时间），
+// q.Time 为零值时回退传入的 now，再回退当前时间。
+func quoteTradingDate(q model.Stock, now time.Time) string {
+	t := q.Time
+	if t.IsZero() {
+		t = now
+	}
+	if t.IsZero() {
+		t = time.Now()
+	}
+	return t.In(tradingTZ).Format("2006-01-02")
+}
+
+// effectiveBars 返回策略指标统一口径的日线：入场评分、持仓退出与组合在险共用同一 basis。
+// 仅当最后一根日线的交易日与报价交易日一致时，才用实时报价覆盖该根的 Close/High/Low；
+// 若末根是昨日（Sina/Sohu 备源或盘前未生成今日 bar），原样保留 bars，避免把今日实时价
+// 写进昨日 bar 造成 MA/ATR/High20 窗口错位。实时价 q.Price 仍由调用方直接用于 R、止损与退出触发。
+// 回测中 q.Time 为回测日 15:00、末根日期为回测日，且 q.Price/High/Low 与末根 bar 相同，
+// 覆盖结果与原始末根逐值等价，因此回测指标不变。
+func effectiveBars(bars []model.Bar, q model.Stock, now time.Time) []model.Bar {
+	return withQuote(bars, q, now)
+}
+
+// withQuote 用实时价覆盖最后一根日线的收盘/最高/最低，仅当最后一根日线属于报价交易日；
+// 日期不一致（末根为昨日）或 q 无有效价格时原样返回 bars，不修改昨日 bar。
+func withQuote(bars []model.Bar, q model.Stock, now time.Time) []model.Bar {
 	if len(bars) == 0 || q.Price <= 0 {
+		return bars
+	}
+	if barTradingDate(bars[len(bars)-1].Date) != quoteTradingDate(q, now) {
 		return bars
 	}
 	out := append([]model.Bar(nil), bars...)
@@ -781,7 +941,7 @@ func withQuote(bars []model.Bar, q model.Stock) []model.Bar {
 	return out
 }
 
-func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, sectorOf func(string) string) []Candidate {
+func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, sectorOf func(string) string, now time.Time) []Candidate {
 	held := map[string]bool{}
 	for _, pos := range acct.Positions {
 		held[pos.Code] = true
@@ -795,7 +955,7 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		if held[code] || q.Price <= 0 {
 			continue
 		}
-		m := Compute(withQuote(bars[code], q))
+		m := Compute(effectiveBars(bars[code], q, now))
 		if m.Bars < 60 || m.MA20 <= 0 || m.MA60 <= 0 {
 			continue
 		}
@@ -1009,14 +1169,15 @@ func scoreByKind(kind string, m Metrics, q model.Stock, idxRet20 float64) (float
 }
 
 // portfolioHeat 用持仓的 ATR 止损距离计算组合在险（占权益比例）。
-func portfolioHeat(positions []model.Position, quotes map[string]model.Stock, bars map[string][]model.Bar, cfg Config) float64 {
+// 与入场评分、持仓退出使用同一 effectiveBars basis，避免主源未完成 bar 或备源昨日 bar 口径不一致。
+func portfolioHeat(positions []model.Position, quotes map[string]model.Stock, bars map[string][]model.Bar, cfg Config, now time.Time) float64 {
 	heat := 0.0
 	for _, pos := range positions {
 		q, ok := quotes[pos.Code]
 		if !ok || q.Price <= 0 {
 			continue
 		}
-		m := Compute(bars[pos.Code])
+		m := Compute(effectiveBars(bars[pos.Code], q, now))
 		stopDist := cfg.ATRStopMult * m.ATR
 		if stopDist < q.Price*0.025 {
 			stopDist = q.Price * 0.025
@@ -1296,8 +1457,10 @@ func (p *Plan) Summary() string {
 		fmt.Sprintf("单笔风险预算 %.1f%% 权益，止损距离 %.1f 倍 ATR", p.Params.RiskPerTradePct*100, p.Params.ATRStopMult),
 		fmt.Sprintf("单票上限 %.0f%%，单行业上限 %.0f%% 且最多 %d 只", p.Params.MaxSingleWeight*100, p.Params.MaxSectorWeight*100, p.Params.MaxSectorCount),
 		fmt.Sprintf("最多持仓 %d 只，现金至少保留 %.0f%%", p.Params.MaxPositions, p.Params.MinCashPct*100),
-		fmt.Sprintf("止盈纪律：%.1fR 分批卖出 %.0f%%，跌破 %.1f 倍 ATR 移动止损", p.Params.TakeProfitR, p.Params.PartialTakePct*100, p.Params.ATRTrailMult),
-		fmt.Sprintf("时间止损 %d 日；跌破 MA60 且 MA20 下穿 MA60 时趋势退出", p.Params.TimeStopDays),
+		fmt.Sprintf("止盈纪律：%.1fR 卖出 %.0f%%、%.1fR 再卖 %.0f%%、%.1fR 全部兑现剩余仓位；盈利达 %.1fR 后止损上移至保本，达 %.1fR 后按最高价回撤 %.1f 倍 ATR 移动止损",
+			p.Params.FirstTakeR, p.Params.FirstTakePct*100, p.Params.SecondTakeR, p.Params.SecondTakePct*100, p.Params.RunWinnerR, p.Params.BreakevenR, p.Params.TrailActivateR, p.Params.ATRTrailMult),
+		fmt.Sprintf("时间止损：持有满 %d 个自然日（非交易日）且浮盈<0.5R；趋势破位：现价与 MA20 均跌破 MA60 且 R<0.2；持仓不足 200 股不分段（%.1fR/%.1fR 不减仓，%.1fR 一次清仓）",
+			p.Params.TimeStopDays, p.Params.FirstTakeR, p.Params.SecondTakeR, p.Params.RunWinnerR),
 		fmt.Sprintf("盘中每 %d 秒独立检查止损，不等待下一轮模型决策", p.Params.FastExitSeconds),
 	)
 	for len(parts) < 10 {

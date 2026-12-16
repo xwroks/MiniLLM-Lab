@@ -388,7 +388,12 @@ func (u *UserStore) fillTx(tx *sql.Tx, acct *model.Account, order *model.Order, 
 	if n, _ := upd.RowsAffected(); n == 0 {
 		return fmt.Errorf("订单%d不存在或成交状态更新失败", order.ID)
 	}
-	if err := insertOrderEventRow(tx, order.ID, "submitted", order.Status,
+	fromStatus := "submitted"
+	if order.FilledShares > fill.Shares {
+		// 同一订单的后续成交（此前已部分成交），事件来源状态应为 partial。
+		fromStatus = "partial"
+	}
+	if err := insertOrderEventRow(tx, order.ID, fromStatus, order.Status,
 		fmt.Sprintf("成交 %d 股 @ %.2f", fill.Shares, fill.Price), now); err != nil {
 		return err
 	}

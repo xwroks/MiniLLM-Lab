@@ -9,19 +9,24 @@ import (
 
 	"aiguling/pkg/config"
 	"aiguling/pkg/eligibility"
-	"aiguling/pkg/gateway"
 	"aiguling/pkg/model"
 	"aiguling/pkg/news"
-	"aiguling/pkg/regime"
 	"aiguling/pkg/sector"
-	"aiguling/pkg/strategy"
 	"aiguling/pkg/webinfo"
 )
+
+// marketGateway 是 Loop/provider 依赖的最小行情读取面。
+// 生产实现为 *gateway.Gateway；单元测试可注入可控的 quotes/bars 数据源，
+// 以复现核心池与候选池宽度背离等场景。
+type marketGateway interface {
+	GetQuotes(codes []string) (map[string]model.Stock, error)
+	GetBars(code string, count int) ([]model.Bar, error)
+}
 
 // provider 为 LLM Agent 提供数据
 type provider struct {
 	cfg    config.Config
-	gw     *gateway.Gateway
+	gw     marketGateway
 	news   *news.Service
 	search webinfo.Searcher
 	state  string
@@ -295,20 +300,6 @@ func (p *provider) MarketSnapshot() map[string]any {
 // sectorName 简化行业归类，委托 pkg/sector 统一实现。
 func sectorName(code string) string {
 	return sector.Name(code)
-}
-
-// detectMarket 更新市场状态与指数
-func (p *provider) detectMarket() {
-	if !p.cfg.Market.Enabled {
-		return
-	}
-	quotes, _ := p.gw.GetQuotes(p.cfg.EffectivePool())
-	indexBars := p.Bars(p.cfg.Market.IndexCode, 120)
-	snap := regime.Detect(indexBars, strategy.Breadth(quotes))
-	p.state = snap.Legacy()
-	if len(indexBars) > 0 {
-		p.index = indexBars[len(indexBars)-1].Close
-	}
 }
 
 // TopMovers 供 UI 使用：按涨跌幅排序

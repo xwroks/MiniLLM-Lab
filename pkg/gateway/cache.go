@@ -224,6 +224,9 @@ func (g *Gateway) fetchQuotes(codes []string) (map[string]model.Stock, error) {
 		if rejected > 0 {
 			errs = append(errs, fmt.Sprintf("%s: %d 条脏数据已剔除", st.name, rejected))
 		}
+		// 源层涨跌停价统一按昨收×1.1/0.9 粗算；在写入缓存/兜底快照前按品种规则重算，
+		// 保证后续缓存命中、陈旧兜底与所有消费方口径一致（见 limits.go）。
+		normalizeQuoteMap(clean)
 
 		found := 0
 		for _, req := range remaining {

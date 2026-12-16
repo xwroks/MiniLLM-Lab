@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+)
 
 func TestConfigCloneDeepCopiesSlices(t *testing.T) {
 	orig := DefaultConfig()
@@ -29,6 +34,48 @@ func TestConfigCloneDeepCopiesSlices(t *testing.T) {
 func TestDefaultConfigHasNoDefaultPassword(t *testing.T) {
 	if DefaultConfig().Auth.Password != "" {
 		t.Fatal("默认配置不得内置管理员口令")
+	}
+}
+
+func TestDefaultConfigHasNoLLMConfig(t *testing.T) {
+	if got := DefaultConfig().LLM; !reflect.DeepEqual(got, LLMConfig{}) {
+		t.Fatalf("默认配置不得内置任何大模型配置: %+v", got)
+	}
+}
+
+func TestLoadDoesNotInjectLLMDefaults(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"llm":{"enabled":false}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(c.LLM, LLMConfig{}) {
+		t.Fatalf("加载旧配置不得补齐 LLM 默认值: %+v", c.LLM)
+	}
+}
+
+func TestLLMConfigOnlyFromSavedFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	base := DefaultConfig()
+	base.LLM = LLMConfig{
+		Enabled: true, Provider: "anthropic", BaseURL: "https://llm.example/v1",
+		APIKey: "saved-key", ModelDeep: "saved-model", TimeoutSec: 45,
+		DailyBudgetUSD: 3.5, Priority: "llm_first", EvolveEnabled: true, EvolveTime: "14:35",
+		AllowUserOverride: true, MaxToolRounds: 7, BudgetSeconds: 75, Retry: 2,
+		CircuitBreakFails: 4, CircuitBreakMin: 12,
+	}
+	if err := Save(path, base); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got.LLM, base.LLM) {
+		t.Fatalf("LLM 配置未能从配置文件完整回读: got=%+v want=%+v", got.LLM, base.LLM)
 	}
 }
 

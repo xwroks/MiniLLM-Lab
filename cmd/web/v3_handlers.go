@@ -17,7 +17,6 @@ import (
 	"aiguling/pkg/loop"
 	"aiguling/pkg/mode"
 	"aiguling/pkg/model"
-	"aiguling/pkg/netguard"
 	"aiguling/pkg/proof"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/store"
@@ -265,7 +264,7 @@ func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "用户不存在"})
 		return
 	}
-	ul := a.db.LoadUserLLM(a.uid)
+	ul := a.db.LoadUserLLMForSelection(a.uid)
 	g := a.config().EffectiveGame()
 	var mandate any
 	if m, err := a.autopilot.Mandate(a.uid); err == nil && m != nil {
@@ -284,12 +283,7 @@ func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 			"enabled": a.config().Advice.Enabled, "ttl_minutes": a.config().Advice.TTLMinutes,
 			"max_pending": a.config().Advice.MaxPending, "preopen_enabled": a.config().Advice.PreopenEnabled,
 		},
-		"llm": map[string]any{
-			"enabled": ul.Enabled, "provider": ul.Provider, "base_url": ul.BaseURL,
-			"model_deep": ul.ModelDeep, "model_light": ul.ModelLight,
-			"has_key": ul.HasKey, "daily_budget": ul.DailyBudget, "web_search": ul.WebSearch,
-			"allow_override": a.config().LLM.AllowUserOverride,
-		},
+		"llm": a.userLLMPayload(ul),
 		"game": map[string]any{
 			"max_capital": g.MaxCapital, "min_deposit": g.MinDeposit,
 			"min_positions": g.MinPositions, "max_positions": g.MaxPositions,
@@ -303,14 +297,9 @@ func (a *app) handleMe(w http.ResponseWriter, r *http.Request) {
 
 // handleMeLLM 玩家自接大模型配置
 func (a *app) handleMeLLM(w http.ResponseWriter, r *http.Request) {
-	ul := a.db.LoadUserLLM(a.uid)
+	ul := a.db.LoadUserLLMForSelection(a.uid)
 	if r.Method == "GET" {
-		writeJSON(w, map[string]any{
-			"enabled": ul.Enabled, "provider": ul.Provider, "base_url": ul.BaseURL,
-			"model_deep": ul.ModelDeep, "model_light": ul.ModelLight, "has_key": ul.HasKey,
-			"daily_budget": ul.DailyBudget, "web_search": ul.WebSearch,
-			"allow_override": a.config().LLM.AllowUserOverride,
-		})
+		writeJSON(w, a.userLLMPayload(ul))
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -327,7 +316,6 @@ func (a *app) handleMeLLM(w http.ResponseWriter, r *http.Request) {
 		BaseURL     string  `json:"base_url"`
 		APIKey      string  `json:"api_key"`
 		ModelDeep   string  `json:"model_deep"`
-		ModelLight  string  `json:"model_light"`
 		DailyBudget float64 `json:"daily_budget"`
 		WebSearch   bool    `json:"web_search"`
 	}
@@ -335,37 +323,220 @@ func (a *app) handleMeLLM(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "参数错误"})
 		return
 	}
-	if req.Provider == "" {
-		req.Provider = "openai-compat"
+	req.Provider = strings.TrimSpace(req.Provider)
+	req.BaseURL = strings.TrimSpace(req.BaseURL)
+	req.APIKey = strings.TrimSpace(req.APIKey)
+	req.ModelDeep = strings.TrimSpace(req.ModelDeep)
+	if req.DailyBudget < 0 {
+		writeJSON(w, map[string]any{"error": "每日预算不能为负数"})
+		return
 	}
-	if req.DailyBudget <= 0 {
-		req.DailyBudget = 1.0
+	effectiveKey := ul.APIKey
+	if req.APIKey != "" && !strings.HasPrefix(req.APIKey, "****") {
+		effectiveKey = req.APIKey
 	}
-	if req.Enabled {
-		if err := netguard.ValidateEndpoint(req.BaseURL); err != nil {
-			writeJSON(w, map[string]any{"error": "模型端点不可用: " + err.Error()})
-			return
-		}
+	if err := validatePersonalLLMModel(req.Provider, req.BaseURL, effectiveKey, req.ModelDeep, req.DailyBudget, req.Enabled); err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
 	}
 	ul.Enabled = req.Enabled
 	ul.Provider = req.Provider
 	ul.BaseURL = strings.TrimRight(req.BaseURL, "/")
-	if req.APIKey != "" && !strings.HasPrefix(req.APIKey, "****") {
-		ul.APIKey = req.APIKey
+	if effectiveKey != ul.APIKey {
+		ul.APIKey = effectiveKey
 	}
-	if req.BaseURL == "" && req.APIKey == "" {
-		ul.APIKey = "" // 清空配置
+	if !req.Enabled && req.BaseURL == "" && req.ModelDeep == "" && req.APIKey == "" {
+		ul.APIKey = "" // 显式清空未启用配置
+		ul.Provider = ""
 	}
 	ul.ModelDeep = req.ModelDeep
-	ul.ModelLight = req.ModelLight
 	ul.DailyBudget = req.DailyBudget
 	ul.WebSearch = req.WebSearch
+	ul.HasKey = strings.TrimSpace(ul.APIKey) != ""
+	// 保存可用自接模型即切到“我的模型”；关闭自接模型且原选择为 self 时回到平台默认。
+	if ul.Enabled {
+		ul.SelectedModelID = config.LLMSelectionSelf
+	} else if strings.TrimSpace(ul.SelectedModelID) == config.LLMSelectionSelf {
+		ul.SelectedModelID = ""
+	}
 	if err := a.db.SaveUserLLM(ul); err != nil {
 		writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
 		return
 	}
 	a.mgr.Reload(a.uid)
-	writeJSON(w, map[string]any{"ok": true, "msg": "模型配置已保存并生效", "has_key": ul.APIKey != ""})
+	writeJSON(w, map[string]any{
+		"ok": true, "msg": "模型配置已保存并生效", "has_key": ul.APIKey != "",
+		"selected_model_id": ul.SelectedModelID, "llm": a.userLLMPayload(ul),
+	})
+}
+
+// handleMeLLMSelect 玩家选择平台模型 / 平台默认 / 我的模型。
+// 仅保存用户选择偏好（不包含任何模型配置或凭据），随后热重载该用户引擎。
+func (a *app) handleMeLLMSelect(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		ModelID string `json:"model_id"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
+		return
+	}
+	modelID := strings.TrimSpace(req.ModelID)
+	cfg := a.config()
+	ul := a.db.LoadUserLLMForSelection(a.uid)
+	switch {
+	case modelID == "":
+		if _, ok := cfg.LLM.DefaultPlatformModel(); !ok {
+			writeJSON(w, map[string]any{"error": "平台未配置可用默认模型，请选择已开放的平台模型或「我的模型」"})
+			return
+		}
+	case model.IsUserPersonalLLMSelection(modelID):
+		if !cfg.LLM.AllowUserOverride {
+			writeJSON(w, map[string]any{"error": "管理员未开放自接模型"})
+			return
+		}
+		if id, ok := model.UserPersonalLLMID(modelID); ok {
+			m, found := a.db.GetUserPersonalLLM(a.uid, id)
+			if !found || !loop.PersonalModelReady(cfg.LLM.AllowUserOverride, m) {
+				writeJSON(w, map[string]any{"error": "所选「我的模型」不可用或未启用"})
+				return
+			}
+		} else if !loop.LegacyUserModelReady(cfg.LLM.AllowUserOverride, ul) {
+			writeJSON(w, map[string]any{"error": "请先添加并保存一个可用的「我的模型」"})
+			return
+		}
+	default:
+		found := false
+		for _, m := range cfg.LLM.SelectablePlatformModels() {
+			if m.ID == modelID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			writeJSON(w, map[string]any{"error": "所选平台模型不可用或未向玩家开放"})
+			return
+		}
+	}
+	if err := a.db.SetUserLLMSelection(a.uid, modelID); err != nil {
+		writeJSON(w, map[string]any{"error": "保存模型选择失败: " + err.Error()})
+		return
+	}
+	ul = a.db.LoadUserLLMForSelection(a.uid)
+	a.mgr.Reload(a.uid)
+	writeJSON(w, map[string]any{
+		"ok": true, "msg": "模型选择已保存并生效",
+		"selected_model_id": modelID, "llm": a.userLLMPayload(ul),
+	})
+}
+
+// handleMeLLMPersonal 管理会员自己的多个模型：GET 列表 / POST 新增或更新 / DELETE 删除。
+// 所有模型参数仅由会员在本页显式输入，API Key 加密保存；不预置任何默认模型。
+func (a *app) handleMeLLMPersonal(w http.ResponseWriter, r *http.Request) {
+	if !a.config().LLM.AllowUserOverride {
+		writeJSON(w, map[string]any{"error": "管理员未开放自接模型"})
+		return
+	}
+	writeCurrent := func() {
+		ul := a.db.LoadUserLLMForSelection(a.uid)
+		writeJSON(w, map[string]any{"ok": true, "llm": a.userLLMPayload(ul)})
+	}
+	switch r.Method {
+	case http.MethodGet:
+		writeCurrent()
+	case http.MethodDelete:
+		id, _ := strconv.ParseInt(strings.TrimSpace(r.URL.Query().Get("id")), 10, 64)
+		if id <= 0 {
+			writeJSON(w, map[string]any{"error": "无效的模型 id"})
+			return
+		}
+		if err := a.db.DeleteUserPersonalLLM(a.uid, id); err != nil {
+			writeJSON(w, map[string]any{"error": "删除失败: " + err.Error()})
+			return
+		}
+		a.mgr.Reload(a.uid)
+		writeCurrent()
+	case http.MethodPost:
+		var req struct {
+			ID          int64   `json:"id"`
+			Name        string  `json:"name"`
+			Provider    string  `json:"provider"`
+			BaseURL     string  `json:"base_url"`
+			APIKey      string  `json:"api_key"`
+			ModelDeep   string  `json:"model_deep"`
+			DailyBudget float64 `json:"daily_budget"`
+			WebSearch   bool    `json:"web_search"`
+			Enabled     bool    `json:"enabled"`
+			MakeActive  bool    `json:"make_active"`
+		}
+		if err := decodeJSON(r, &req); err != nil {
+			writeJSON(w, map[string]any{"error": "参数错误"})
+			return
+		}
+		req.Name = strings.TrimSpace(req.Name)
+		req.Provider = strings.TrimSpace(req.Provider)
+		req.BaseURL = strings.TrimSpace(req.BaseURL)
+		req.APIKey = strings.TrimSpace(req.APIKey)
+		req.ModelDeep = strings.TrimSpace(req.ModelDeep)
+		if req.Name == "" {
+			req.Name = req.ModelDeep
+		}
+		if req.Name == "" {
+			writeJSON(w, map[string]any{"error": "请填写模型名称或展示名称"})
+			return
+		}
+		if req.DailyBudget < 0 {
+			writeJSON(w, map[string]any{"error": "每日预算不能为负数"})
+			return
+		}
+		if req.ID == 0 && len(a.db.ListUserPersonalLLMs(a.uid)) >= 20 {
+			writeJSON(w, map[string]any{"error": "最多保存 20 个自建模型"})
+			return
+		}
+		var old model.UserPersonalLLM
+		if req.ID > 0 {
+			var found bool
+			old, found = a.db.GetUserPersonalLLM(a.uid, req.ID)
+			if !found {
+				writeJSON(w, map[string]any{"error": "模型不存在或无权操作"})
+				return
+			}
+		}
+		effectiveKey := old.APIKey
+		if req.APIKey != "" && !strings.HasPrefix(req.APIKey, "****") {
+			effectiveKey = req.APIKey
+		}
+		if err := validatePersonalLLMModel(req.Provider, req.BaseURL, effectiveKey, req.ModelDeep, req.DailyBudget, req.Enabled); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		if req.Enabled && req.MakeActive == false && req.ID == 0 {
+			// 新建可用模型默认切到它；用户仍可在上方下拉重新选择其他模型。
+			req.MakeActive = true
+		}
+		id, err := a.db.SaveUserPersonalLLM(a.uid, model.UserPersonalLLM{
+			ID: req.ID, Name: req.Name, Provider: req.Provider, BaseURL: strings.TrimRight(req.BaseURL, "/"),
+			APIKey: effectiveKey, ModelDeep: req.ModelDeep, DailyBudget: req.DailyBudget,
+			WebSearch: req.WebSearch, Enabled: req.Enabled,
+		})
+		if err != nil {
+			writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
+			return
+		}
+		if req.MakeActive {
+			if err := a.db.SetUserLLMSelection(a.uid, model.UserPersonalLLMSelection(id)); err != nil {
+				writeJSON(w, map[string]any{"error": "保存模型选择失败: " + err.Error()})
+				return
+			}
+		}
+		a.mgr.Reload(a.uid)
+		writeJSON(w, map[string]any{"ok": true, "id": id, "llm": a.userLLMPayload(a.db.LoadUserLLMForSelection(a.uid))})
+	default:
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	}
 }
 
 // handleMeMode 切换决策模式；切入 AI 自主必须二次确认且已有授权。
@@ -512,6 +683,7 @@ func (a *app) handleAdminUserDetail(w http.ResponseWriter, r *http.Request, id i
 		"llm": map[string]any{
 			"mode": llm.Mode, "enabled": llm.Enabled, "has_key": llm.HasKey,
 			"daily_budget": llm.DailyBudget, "provider": llm.Provider,
+			"selected_model_id": llm.SelectedModelID,
 		},
 		"deletion": a.db.UserDeletionInfo(id),
 	})
@@ -1114,9 +1286,27 @@ func (a *app) autoTick(ctx context.Context) {
 	}
 }
 
-// preopenTick 非交易时段的盘前分析调度：按 auto 模式用户的执行间隔运行。
+// preopenMinIntervalMinutes 非交易时段盘前分析的最小间隔（P0-05b）。
+//
+// 现场证据（2026-12-15/16）：非交易时段沿用交易轮次的 15 分钟间隔，整夜重复生成
+// 几乎相同的盘前计划（12-15 共 88 份、12-16 截至 09:23 已 37 份），每次 LLM 复核
+// 平均 ~60s，既浪费又会让上一版计划反复进入下一轮上下文形成锚定。
+// 因此盘前分析至少间隔 60 分钟；交易时段 autoTick 的轮次间隔不受此限制。
+// 首轮（lastPreopen 为零值或进程重启后）仍立即执行；后续可按“数据/资讯变化触发”继续优化。
+const preopenMinIntervalMinutes = 60
+
+// preopenInterval 返回非交易时段盘前分析的两次触发最小间隔。
+func preopenInterval(iv int) time.Duration {
+	if iv < preopenMinIntervalMinutes {
+		iv = preopenMinIntervalMinutes
+	}
+	return time.Duration(iv) * time.Minute
+}
+
+// preopenTick 非交易时段的盘前分析调度：按 auto 模式用户的执行间隔运行（盘前至少 60 分钟）。
 func (a *app) preopenTick(ctx context.Context, iv int) {
 	now := time.Now()
+	minGap := preopenInterval(iv)
 	for _, target := range a.activeScheduleTargets(mode.Auto) {
 		uid := target.UID
 		rt, err := a.autopilot.Runtime(uid)
@@ -1125,7 +1315,7 @@ func (a *app) preopenTick(ctx context.Context, iv int) {
 		}
 		a.metaMu.Lock()
 		last := a.lastPreopen[uid]
-		if !last.IsZero() && now.Sub(last) < time.Duration(iv)*time.Minute {
+		if !last.IsZero() && now.Sub(last) < minGap {
 			a.metaMu.Unlock()
 			continue
 		}
@@ -1324,7 +1514,7 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 		}
 		defer releaseHeavyPlanSlot()
 	}
-	quotes, _ := a.mgr.Gateway().GetQuotes(a.effectivePool())
+	quotes, _ := a.mgr.Gateway().GetQuotes(quoteUniverse(a.effectivePool(), acct))
 	equity := autopilot.Equity(acct, quotes)
 	if a.shadow != nil {
 		if err := a.shadow.Ensure(l.UID(), equity); err != nil {
@@ -1383,6 +1573,9 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 		a.logFailure(l.UID(), "AI自动执行", err.Error())
 		return
 	}
+	// state 与策略实际 plan.Regime 同源（legacy 三态 bull/bear/sideways）。
+	// 写入租约后，本轮所有结束路径（成功/跳过/取消/失败/暂停）都会把它落库到 auto_runs.market_state。
+	lease.MarketState = state
 	if t := l.LastTrace(); t != nil {
 		t.UserID = l.UID()
 		a.db.AppendAITrace(t)
@@ -1432,8 +1625,10 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 		}
 	}
 	if len(trades) > 0 {
-		afterQuotes, _ := a.mgr.Gateway().GetQuotes(a.effectivePool())
-		afterEquity := autopilot.Equity(acct, afterQuotes)
+		// 成交后账户已被 Loop.Execute 更新；必须用成交后的账户快照 + 最新行情算权益，
+		// 否则 DayPnl / ConsecutiveLosses 会拿执行前权益做差，冷却判定失真。
+		afterAcct := l.AccountCopy()
+		afterEquity := a.equityOfAccount(afterAcct)
 		_, _ = a.autopilot.UpdateRuntime(l.UID(), func(r *model.AutoRuntime) {
 			r.DayTrades += len(trades)
 			for _, t := range trades {

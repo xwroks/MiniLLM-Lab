@@ -1,6 +1,11 @@
 package model
 
-import "time"
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
 
 // User 会员（玩家）
 type User struct {
@@ -19,18 +24,64 @@ type User struct {
 
 // UserLLM 会员自接大模型配置
 type UserLLM struct {
+	UserID      int64   `json:"user_id"`
+	Enabled     bool    `json:"enabled"`
+	Provider    string  `json:"provider"`
+	BaseURL     string  `json:"base_url"`
+	APIKey      string  `json:"-"`
+	HasKey      bool    `json:"has_key"`
+	ModelDeep   string  `json:"model_deep"`
+	DailyBudget float64 `json:"daily_budget"`
+	Mode        string  `json:"mode"` // advise / auto
+	WebSearch   bool    `json:"web_search"`
+	// SelectedModelID 用户选择的模型：空串=平台默认；self:<id>=指定自建模型；
+	// self=旧版“我的模型”兼容值；其它为平台模型目录 id。
+	// 仅保存玩家选择偏好，不包含任何模型配置/凭据；模型目录与参数由管理端配置页写入 config.json。
+	SelectedModelID string `json:"selected_model_id"`
+	// PersonalModelID/Name 是当前选中（或可回退）的成员自建模型元数据，供运行时解析与展示。
+	PersonalModelID   string    `json:"personal_model_id,omitempty"`
+	PersonalModelName string    `json:"personal_model_name,omitempty"`
+	UpdatedAt         time.Time `json:"updated_at"`
+}
+
+// UserPersonalLLM 会员自建的单个模型配置；一个用户可保存多个，并从中选择一个使用。
+type UserPersonalLLM struct {
+	ID          int64     `json:"id"`
 	UserID      int64     `json:"user_id"`
-	Enabled     bool      `json:"enabled"`
+	Name        string    `json:"name"`
 	Provider    string    `json:"provider"`
 	BaseURL     string    `json:"base_url"`
 	APIKey      string    `json:"-"`
 	HasKey      bool      `json:"has_key"`
 	ModelDeep   string    `json:"model_deep"`
-	ModelLight  string    `json:"model_light"`
 	DailyBudget float64   `json:"daily_budget"`
-	Mode        string    `json:"mode"` // advise / auto
 	WebSearch   bool      `json:"web_search"`
+	Enabled     bool      `json:"enabled"`
 	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// UserPersonalLLMSelection 生成玩家自建模型的选择值（稳定 id，而非模型名）。
+func UserPersonalLLMSelection(id int64) string {
+	return fmt.Sprintf("self:%d", id)
+}
+
+// IsUserPersonalLLMSelection 判断选择值是否指向玩家自建模型（含旧版 self 兼容值）。
+func IsUserPersonalLLMSelection(selected string) bool {
+	selected = strings.TrimSpace(selected)
+	return selected == "self" || strings.HasPrefix(selected, "self:")
+}
+
+// UserPersonalLLMID 解析 self:<id>；"self" 返回 0,false（表示旧版默认个人模型选择）。
+func UserPersonalLLMID(selected string) (int64, bool) {
+	selected = strings.TrimSpace(selected)
+	if !strings.HasPrefix(selected, "self:") {
+		return 0, false
+	}
+	id, err := strconv.ParseInt(strings.TrimPrefix(selected, "self:"), 10, 64)
+	if err != nil || id <= 0 {
+		return 0, false
+	}
+	return id, true
 }
 
 // RankRow 每日排行榜记录

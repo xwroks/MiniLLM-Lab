@@ -170,11 +170,15 @@ func (d *DB) TouchAutoRun(id int64) error {
 }
 
 // FinishAutoRun 结算自动运行记录。
-func (d *DB) FinishAutoRun(uid, id int64, status, summary, decisions, trades, rejects, errMsg string) error {
+// marketState 是本轮决策实际使用的行情状态（legacy 三态 bull/bear/sideways）；
+// 预览完成前失败时传空串，此时保留 BeginRun 写入的原值，不覆盖已有 market_state。
+func (d *DB) FinishAutoRun(uid, id int64, status, summary, decisions, trades, rejects, errMsg, marketState string) error {
 	now := time.Now().Format(time.RFC3339)
 	_, err := d.db.Exec(`UPDATE auto_runs SET status=?,summary=?,decisions_json=?,trades_json=?,
-		rejects_json=?,error=?,finished_at=? WHERE id=? AND user_id=?`,
-		status, summary, defJSON(decisions), defJSON(trades), defJSON(rejects), errMsg, now, id, uid)
+		rejects_json=?,error=?,market_state=CASE WHEN ?<>'' THEN ? ELSE market_state END,
+		finished_at=? WHERE id=? AND user_id=?`,
+		status, summary, defJSON(decisions), defJSON(trades), defJSON(rejects), errMsg,
+		marketState, marketState, now, id, uid)
 	return err
 }
 

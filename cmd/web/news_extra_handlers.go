@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"aiguling/pkg/llm"
 	"aiguling/pkg/model"
 	"aiguling/pkg/news"
 	"aiguling/pkg/store"
@@ -184,13 +183,10 @@ func (a *app) newsTranslate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) translateNews(title, summary string) (string, string, string, string) {
-	cfg := a.config()
-	if cfg.LLM.Enabled && strings.TrimSpace(cfg.LLM.BaseURL) != "" && strings.TrimSpace(cfg.LLM.APIKey) != "" && strings.TrimSpace(cfg.LLM.ModelDeep) != "" {
-		var budget *llm.Budget
-		if a.mgr != nil {
-			budget = a.mgr.PlatformBudget()
-		}
-		client := llm.NewClient(cfg.LLM.Provider, cfg.LLM.BaseURL, cfg.LLM.APIKey, cfg.LLM.ModelDeep, 8, budget)
+	// 资讯翻译与 AI 决策/机会/问答共用同一个已解析客户端：
+	// 管理员配置的平台模型目录、玩家选择的平台模型或自建模型都由 loop.ResolveLLM 解析，
+	// 不再单独按平台默认模型另建一套调用代码。
+	if client := a.currentLLMClient(); client != nil {
 		prompt := "把下面的财经资讯翻译成简体中文，保留专有名词、数字和股票代码，只输出 JSON：{\"title\":\"...\",\"summary\":\"...\"}。\n标题：" + title + "\n摘要：" + summary
 		out, err := client.ChatCompletion("你是严谨的财经资讯翻译，不添加原文没有的事实。", prompt)
 		if err == nil {
@@ -201,5 +197,5 @@ func (a *app) translateNews(title, summary string) (string, string, string, stri
 		}
 		return "glossary", news.TranslateGlossary(title), news.TranslateGlossary(summary), "大模型翻译暂不可用，已降级为财经术语翻译"
 	}
-	return "glossary", news.TranslateGlossary(title), news.TranslateGlossary(summary), "平台未配置大模型，当前为财经术语降级翻译"
+	return "glossary", news.TranslateGlossary(title), news.TranslateGlossary(summary), "当前无可用大模型（平台未配置或所选模型不可用），已降级为财经术语翻译"
 }

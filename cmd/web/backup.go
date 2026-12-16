@@ -70,6 +70,9 @@ func (a *app) createBackupZip(prefix string) (string, error) {
 
 	bc := a.config()
 	bc.LLM.APIKey = ""
+	for i := range bc.LLM.Models {
+		bc.LLM.Models[i].APIKey = ""
+	}
 	bc.WebSearch.APIKey = ""
 	bc.Notify.Email.Password = ""
 	bc.Auth.Password = ""

@@ -181,6 +181,25 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
 .sys-cfg-field .sys-cfg-num .input::-webkit-inner-spin-button,.sys-cfg-field .sys-cfg-num .input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sys-cfg-field textarea.input{resize:vertical;min-height:52px;line-height:1.6}
 .sys-cfg-field .hint{margin-top:3px;font-size:12px}
+.sys-cfg-llm-editor{margin-top:12px;border:1px solid #1b3a52;border-radius:10px;background:#091725;padding:11px 12px}
+.sys-cfg-llm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;flex-wrap:wrap;margin:0 0 9px}
+.sys-cfg-llm-head h4{margin:0 0 3px;font-size:13px;color:#dcecff}
+.sys-cfg-llm-head .hint{margin:0;font-size:12px;line-height:1.55}
+.sys-cfg-llm-default{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 9px;border:1px solid #19354c;border-radius:8px;background:#0a1826}
+.sys-cfg-llm-default label{margin:0;color:#9fb6cd;font-size:12px;white-space:nowrap}
+.sys-cfg-llm-default select.input{flex:1;min-width:220px;width:auto;padding:8px 9px;font-size:12px;border-radius:8px}
+.sys-cfg-llm-default .hint{flex:1 0 100%;margin:0;font-size:12px;line-height:1.5}
+.sys-cfg-llm-models{display:flex;flex-direction:column;gap:9px}
+.sys-cfg-llm-model{border:1px solid #1d3b52;border-radius:9px;background:linear-gradient(160deg,#0c1d2d,#091622);padding:9px 10px;min-width:0}
+.sys-cfg-llm-model-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px}
+.sys-cfg-llm-model-title{color:#9fd3f5;font-size:12px;font-weight:600}
+.sys-cfg-llm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 11px}
+.sys-cfg-llm-grid .sys-cfg-field label{margin-bottom:4px}
+.sys-cfg-llm-checks{grid-column:1/-1;display:flex;gap:2px 24px;flex-wrap:wrap;border-top:1px dashed #17354b;padding-top:5px}
+.sys-cfg-llm-checks .sys-cfg-field{flex:0 1 auto;min-width:170px}
+.sys-cfg-llm-empty{padding:12px 10px}
+@media(max-width:1100px){.sys-cfg-llm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.sys-cfg-llm-grid{grid-template-columns:1fr}.sys-cfg-llm-default select.input{min-width:0;width:100%}}
 .sys-cfg-check{display:flex!important;align-items:center;gap:7px;color:#cfe6f8!important;font-size:12px!important;margin:0!important;padding:7px 0;cursor:pointer}
 .sys-cfg-check input{appearance:none;-webkit-appearance:none;width:15px;height:15px;border:1px solid #2a5570;border-radius:4px;background:#081421;margin:0;position:relative;cursor:pointer;flex:0 0 auto}
 .sys-cfg-check input:checked{background:#123b35;border-color:#35d7b5;box-shadow:0 0 0 2px #35d7b522}
@@ -812,9 +831,16 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
         <div class="card kpi a"><div class="k">已启用 AI</div><div class="v" id="aEnabled">--</div><div class="s">已配置 Key</div></div>
         <div class="card kpi b"><div class="k">AI 自主运行</div><div class="v" id="aAuto">--</div><div class="s">armed / running</div></div>
         <div class="card kpi c"><div class="k">今日决策</div><div class="v" id="aDecisions">--</div><div class="s">decision_logs</div></div>
-        <div class="card kpi d"><div class="k">今日降级</div><div class="v" id="aFallback">--</div><div class="s">LLM → 规则引擎</div></div>
-      </div>
-      <div class="card mt"><h3><span class="dot"></span>AI 运行告警</h3><div id="aiAlerts" class="alert-list"><div class="empty">加载中…</div></div></div>
+  <div class="card kpi d"><div class="k">今日降级</div><div class="v" id="aFallback">--</div><div class="s">LLM → 规则引擎</div></div>
+  </div>
+  <div class="card mt"><h3><span class="dot"></span>平台大模型（多模型）</h3>
+    <p class="hint" style="margin:6px 0 10px">平台可添加多个大模型并指定默认模型；玩家在「设置 → AI 模型」下拉选择。只有启用且勾选「允许玩家选择」的模型会出现在玩家端。</p>
+    <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn primary" onclick="openLLMConfig()">管理平台模型</button>
+      <span class="hint" id="aiLLMSummary">模型目录与启用状态在配置中心维护</span>
+    </div>
+  </div>
+  <div class="card mt"><h3><span class="dot"></span>AI 运行告警</h3><div id="aiAlerts" class="alert-list"><div class="empty">加载中…</div></div></div>
       <div class="grid two mt">
         <div class="card"><h3><span class="dot"></span>模式分布</h3><div id="aiModeBars" class="mini-bars"><div class="empty">加载中…</div></div></div>
         <div class="card"><h3><span class="dot"></span>运行锁状态</h3><div class="table-wrap"><table><thead><tr><th>会员</th><th>模式</th><th>Key</th><th>状态</th><th>暂停原因</th><th>最近运行</th></tr></thead><tbody id="aiRuntimeRows"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody></table></div></div>
@@ -1914,6 +1940,17 @@ async function v46LoadLogs(page){
 }
 async function v46ResolveLog(id){var note=prompt('处理说明','已处理');if(note===null)return;try{await api('/api/admin/v46/log-resolve',{method:'POST',body:{id:id,note:note}});toast('已标记处理');v46LoadLogs(1)}catch(e){toast(e.message,true)}}
 function sysGoTab(id){if(id==='security'){showView('audit');var sb=v46TabButton('audit','security');if(sb)v46Tab('audit','security',sb);return}if(id==='versions'){showView('system');var cb=v46TabButton('system','config');if(cb)v46Tab('system','config',cb);sysCfgOpenVersions();return}if(id==='diagnostics'){sysShowDiag();return}var b=v46TabButton('system',id);if(b)v46Tab('system',id,b)}
+function openLLMConfig(){
+  showView('system');
+  var tries=0;
+  (function go(){
+    var tab=v46TabButton('system','config');
+    if(tab)v46Tab('system','config',tab);
+    var t=document.querySelector('#sysCfgTabs .v46-tab[data-tab="llm"]');
+    if(t){t.click();return}
+    if(tries++<30)setTimeout(go,100);
+  })();
+}
 function sysTime(s){if(!s)return '--';var d=new Date(s);if(isNaN(d.getTime()))return String(s).replace('T',' ').slice(0,19);return d.toLocaleString('zh-CN',{hour12:false})}
 function sysBytes(n){n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
 function sysRows(rows){return rows.map(function(x){return '<div><b>'+esc(x[0])+'</b><span class="mono">'+esc(x[1]==null?'--':x[1])+'</span></div>'}).join('')}
@@ -1987,25 +2024,25 @@ var SYS_CFG_GROUPS=[
   {p:'game.max_capital',l:'单账户充值上限（元）',t:'num',min:0,step:1000,h:'直接影响单用户最大资金规模'},
   {p:'game.min_deposit',l:'单次最低充值（元）',t:'num',min:0,step:1000},
   {p:'game.max_users',l:'注册用户上限',t:'num',min:0,step:1,h:'0 表示不限'},
-  {p:'game.max_positions',l:'持仓上限',t:'num',min:1,max:200,step:1,h:'控制单账户最大分散度与风险敞口'},
-  {p:'game.min_positions',l:'持仓下限',t:'num',min:1,max:100,step:1},
-  {p:'game.enforce_min_positions',l:'常规卖出不得跌破下限',t:'bool',h:'止损与清仓例外'},
-  {p:'game.max_single_weight',l:'单票最大权重',t:'num',min:0.01,max:1,step:0.01,h:'0.25 表示单票最多 25%'},
+  {p:'game.max_positions',l:'持仓上限',t:'num',min:1,max:200,step:1,st:'闸门硬上限',eff:'闸门/授权硬上限（当前 10）；swing_v1 策略目标持仓上限固定 10 只（稳重模式 6 只），取更严者',h:'策略名额由 swing_v1 固定；本项作为闸门与授权层的硬上限，超出直接拒单，不改变策略股数'},
+  {p:'game.min_positions',l:'持仓下限',t:'num',min:1,max:100,step:1,st:'仅整仓退出',eff:'仅约束整仓清空：策略止损/止盈/时间止损/趋势破位/动能衰竭/AI复核退出等退出豁免；部分减仓不受限',h:'买入侧不强制补足；AI 退出可跌破下限（LLM 是否豁免见 P0-04b 决策）；本项不放宽其他硬约束'},
+  {p:'game.enforce_min_positions',l:'常规卖出不得跌破下限',t:'bool',h:'豁免：策略止损/止盈/时间止损/趋势破位/动能衰竭/AI复核退出；部分减仓不受限'},
+  {p:'game.max_single_weight',l:'单票最大权重',t:'num',min:0.01,max:1,step:0.01,st:'闸门硬上限',eff:'闸门单票硬上限（当前 0.25）；swing_v1 策略目标单票 18%×风险风格缩放（上限 22%）',h:'策略按 18%×风险缩放算股数；本项只作闸门硬上限（超出拒单，不缩量），不改变策略目标'},
   {p:'execution.slippage_bps',l:'单边滑点（bp）',t:'num',min:0,max:100,step:1,h:'5 表示万5，买入上滑、卖出下滑'},
   {p:'execution.max_participation_pct',l:'单笔成交量参与率',t:'num',min:0.001,max:0.2,step:0.001,h:'0.01 表示不超过当日成交量的 1%，超出部分部分成交'}
  ]},
- {key:'ai_risk',priority:'p0',title:'策略风险预算',hint:'v5.1 量化内核 · 策略插件、风险预算、ATR 止损与分批止盈',open:true,fields:[
-  {p:'ai.strategy',l:'策略插件',t:'select',o:[['swing_v1','短线波段（默认）'],['trend_v1','趋势跟随'],['breakout_v1','放量突破'],['reversion_v1','超跌反转'],['event_v1','事件脉冲'],['dividend_v1','低波红利'],['defensive_v1','防守低波'],['auto','自动（按行情/影子表现切换）'],['custom','自定义（回退短线波段）']],h:'默认 swing_v1：1R/1.8R/2.8R 三段兑现、10日时间止损；auto 会按行情与影子组合近期超额收益切换；未知值回退 swing_v1'},
-  {p:'ai.risk_per_trade_pct',l:'单笔风险占权益',t:'num',min:0.001,max:0.03,step:0.001,h:'0.010 表示单笔止损约亏权益 1.0%'},
-  {p:'ai.atr_stop_mult',l:'初始止损 ATR 倍数',t:'num',min:1,max:5,step:0.1,h:'默认 2.2；最低止损距离 2.5% 价格'},
-  {p:'ai.atr_trail_mult',l:'移动止损 ATR 倍数',t:'num',min:1,max:6,step:0.1,h:'默认 3.0，从持仓高点回撤计算'},
-  {p:'ai.take_profit_r',l:'分批止盈 R 倍数',t:'num',min:1,max:5,step:0.1,h:'默认 2.5R；回测优于 2.0R'},
-  {p:'ai.partial_take_pct',l:'分批止盈比例',t:'num',min:0.1,max:0.9,step:0.05,h:'默认 0.5，即卖出 50%'},
-  {p:'ai.time_stop_days',l:'时间止损天数',t:'num',min:5,max:120,step:1,h:'默认 60 日；过短会错杀趋势仓'},
-  {p:'ai.max_sector_weight',l:'单行业权重上限',t:'num',min:0.1,max:0.6,step:0.05,h:'默认 0.30'},
-  {p:'ai.max_sector_count',l:'单行业最多持仓',t:'num',min:1,max:5,step:1},
-  {p:'ai.min_candidate_score',l:'最低入选评分',t:'num',min:0,max:100,step:1},
-  {p:'ai.fast_exit_seconds',l:'盘中快速退出间隔（秒）',t:'num',min:20,max:300,step:5,h:'默认 45 秒，独立于模型决策轮'}
+ {key:'ai_risk',priority:'p0',title:'策略风险预算',hint:'swing_v1 当前由策略插件固定/默认生效值（以下基线为 swing_v1；切换其他插件以对应插件为准）：带「策略固定」/「仅闸门生效」/「需重启生效」标记的项，保存只更新配置、不改变当前策略；修改需通过策略版本/显式覆盖（P1 研究）。生效值以“当前生效值”行为准，风险风格可再收紧/放宽。',open:true,fields:[
+  {p:'ai.strategy',l:'策略插件',t:'select',o:[['swing_v1','短线波段（默认）'],['trend_v1','趋势跟随'],['breakout_v1','放量突破'],['reversion_v1','超跌反转'],['event_v1','事件脉冲'],['dividend_v1','低波红利'],['defensive_v1','防守低波'],['auto','自动（按行情/影子表现切换）'],['custom','自定义（回退短线波段）']],eff:'由本项选择插件（当前默认 swing_v1）',h:'默认 swing_v1：1.6×ATR 初始止损、1.0R/1.8R/2.8R 分段止盈（30%/30%/剩余）、10 个自然日时间止损、<200 股不参与分段止盈；auto 按行情与影子组合近期超额收益切换（影子无样本时回退）；未知值回退 swing_v1'},
+  {p:'ai.risk_per_trade_pct',l:'单笔风险占权益',t:'num',min:0.001,max:0.03,step:0.001,st:'仅闸门生效',eff:'策略股数按 1.2%×风险风格缩放（平衡 1.2%/稳重 0.9%/风险 1.38%，上限 2%）；本项仅用于闸门 6R 风险单位，改它不改策略股数',h:'策略单笔风险预算由 swing_v1 固定；本项只影响组合风控 6R 的 1R 折算（pkg/risk/portfolio.go），不改变策略仓位'},
+  {p:'ai.atr_stop_mult',l:'初始止损 ATR 倍数',t:'num',min:1,max:5,step:0.1,st:'仅闸门生效',eff:'策略初始止损固定 1.6×ATR（风险缩放：稳重 1.36/风险 1.76）；本项仅用于闸门 6R 的止损距离估算',h:'修改本项不改变策略止损（swing_v1 固定 1.6×ATR）；本项只影响闸门风险单位'},
+  {p:'ai.atr_trail_mult',l:'移动止损 ATR 倍数',t:'num',min:1,max:6,step:0.1,st:'策略固定',eff:'1.8×ATR（达到 1.8R 后收紧为 1.26×ATR；风险缩放：稳重 1.62/风险 1.98）',h:'修改不改变当前策略（swing_v1 固定；显式覆盖见 P1 研究）'},
+  {p:'ai.take_profit_r',l:'分批止盈 R 倍数',t:'num',min:1,max:5,step:0.1,st:'策略固定',eff:'2.8R（另有 1.0R 卖 30%、1.8R 再卖 30%；<200 股不参与分段止盈）',h:'修改不改变当前策略（swing_v1 固定；显式覆盖见 P1 研究）'},
+  {p:'ai.partial_take_pct',l:'分批止盈比例',t:'num',min:0.1,max:0.9,step:0.05,st:'策略固定',eff:'不生效：实际为 1.0R 卖 30%、1.8R 卖 30%、2.8R 清剩余；<200 股不参与分段',h:'保留兼容字段；修改不改变当前策略（swing_v1 固定 30%/30%/剩余）'},
+  {p:'ai.time_stop_days',l:'时间止损天数',t:'num',min:5,max:120,step:1,st:'策略固定',eff:'10 个自然日（非交易日；且 R<0.5 才触发）；风险风格可调整（当前稳重 8 日/风险 12 日）；改交易日需 P0-04b 决策',h:'修改不改变当前策略（swing_v1 基线 10 个自然日；周末/节假日可触发；显式覆盖见 P1 研究）'},
+  {p:'ai.max_sector_weight',l:'单行业权重上限',t:'num',min:0.1,max:0.6,step:0.05,st:'仅闸门生效',eff:'策略行业上限固定 34%（稳重模式 28%）；本项仍用于闸门行业集中度校验',h:'修改本项不改变策略行业额度（swing_v1 固定 34%），只影响闸门行业集中度'},
+  {p:'ai.max_sector_count',l:'单行业最多持仓',t:'num',min:1,max:5,step:1,st:'策略固定',eff:'3 只（稳重模式 2 只）',h:'修改不改变当前策略（swing_v1 固定；显式覆盖见 P1 研究）'},
+  {p:'ai.min_candidate_score',l:'最低入选评分',t:'num',min:0,max:100,step:1,st:'策略固定',eff:'swing_v1 基线 54（平衡模式）；风险风格由策略风险模式规则调整（当前稳重 58/风险 51）',h:'修改不改变当前策略入选门槛（swing_v1 固定 54 + 风险风格调整；显式覆盖见 P1 研究）'},
+  {p:'ai.fast_exit_seconds',l:'盘中快速退出间隔（秒）',t:'num',min:20,max:300,step:5,st:'需重启生效',eff:'调度器启动时读取（当前 20 秒；≤0 回退 45 秒）；热改需重启进程；策略摘要固定显示 20 秒',h:'独立于模型决策轮；修改后需重启进程才改变快速退出检查间隔'}
  ]},
  {key:'rank',priority:'p0',title:'结算与榜单',hint:'玩家可见 · 每日结算、展示与异常标记',open:true,fields:[
   {p:'rank.settle_time',l:'每日结算时间',t:'time',h:'影响榜单与当日资产快照'},
@@ -2013,17 +2050,19 @@ var SYS_CFG_GROUPS=[
   {p:'rank.mark_abnormal_pct',l:'异常收益阈值',t:'num',min:0.01,max:1,step:0.01,h:'0.20 表示 20%'},
   {p:'rank.min_equity_for_rank',l:'上榜最低资产（元）',t:'num',min:0,step:1000,h:'0 表示不限'}
  ]},
- {key:'llm',priority:'p1',title:'大模型接入',hint:'启用大模型时必需 · 密钥始终掩码',open:false,fields:[
-  {p:'llm.enabled',l:'启用大模型',t:'bool',h:'关闭时仅使用规则引擎'},
-  {p:'llm.provider',l:'接口协议',t:'select',o:[['openai-compat','OpenAI 兼容'],['anthropic','Anthropic']]},
-  {p:'llm.base_url',l:'Base URL',t:'text',w:'full'},
-  {p:'llm.api_key',l:'API Key',t:'pass',w:'full',h:'留空或保持 ****** 不会覆盖服务端密钥'},
-  {p:'llm.model_deep',l:'深度模型',t:'text'},
-  {p:'llm.timeout_sec',l:'超时（秒）',t:'num',min:5,max:600,step:1},
-  {p:'llm.daily_budget_usd',l:'日预算（美元）',t:'num',min:0,step:0.1},
-  {p:'llm.allow_user_override',l:'允许会员接入自己的模型',t:'bool',h:'关闭后用户个人模型配置不生效'}
- ]},
- {key:'decision',priority:'p1',title:'AI 决策参数',hint:'v5.0 由量化内核定股数与止损；LLM 仅复核',open:false,fields:[
+  {key:'llm',priority:'p1',title:'大模型接入',hint:'平台模型目录与默认模型也只由本页输入并写入 config.json，代码/默认配置不预置任何服务商、模型、地址、密钥或预算',open:false,fields:[
+    {p:'llm.enabled',l:'启用大模型',t:'bool',h:'关闭时仅使用规则引擎'},
+    {p:'llm.timeout_sec',l:'超时（秒）',t:'num',min:5,max:600,step:1},
+    {p:'llm.daily_budget_usd',l:'日预算（美元）',t:'num',min:0,step:0.1,h:'平台共享日预算；当启用模型未填写独立日预算时使用，此时必须大于 0'},
+    {p:'llm.allow_user_override',l:'允许会员接入自己的模型',t:'bool',h:'关闭后用户个人模型配置不生效'},
+    {p:'llm.budget_seconds',l:'单轮决策硬超时（秒）',t:'num',min:0,max:600,step:5,h:'0 表示不额外限制；由本页保存到 config.json'},
+    {p:'llm.retry',l:'瞬时故障重试次数',t:'num',min:0,max:10,step:1},
+    {p:'llm.circuit_break_fails',l:'连续失败熔断阈值',t:'num',min:0,max:100,step:1,h:'0 表示不启用熔断'},
+    {p:'llm.circuit_break_min',l:'熔断冷却（分钟）',t:'num',min:0,max:1440,step:1,h:'熔断阈值大于 0 时需填写'},
+    {p:'llm.evolve_enabled',l:'启用每日自动进化',t:'bool'},
+    {p:'llm.evolve_time',l:'进化触发时刻',t:'time'}
+  ]},
+ {key:'decision',priority:'p1',title:'AI 决策参数',hint:'量化内核定股数与止损；LLM 仅复核（当前基线 swing_v1，参数由策略插件/风险模式决定）',open:false,fields:[
   {p:'llm.priority',l:'决策优先',t:'select',o:[['llm_first','LLM 复核'],['rule_only','仅量化草案']]},
   {p:'llm.max_tool_rounds',l:'单次最大工具轮次',t:'num',min:1,max:20,step:1},
  ]},
@@ -2050,14 +2089,118 @@ function sysCfgSet(o,p,v){var ps=p.split('.');for(var i=0;i<ps.length-1;i++){if(
 function sysCfgId(p){return 'syscfg_'+p.replace(/\./g,'_')}
 function sysCfgField(f,val){
  var id=sysCfgId(f.p),cls='sys-cfg-field'+(f.w==='full'?' wide':''),dp=' data-path="'+esc(f.p)+'"';
+ var tag=f.st?'<span class="v46-badge sys-cfg-tag" style="margin-left:6px;vertical-align:middle">'+esc(f.st)+'</span>':'';
+ var eff=f.eff?'<div class="hint sys-cfg-eff" style="margin-top:4px;color:#9ee7c9"><b>当前生效值：</b>'+esc(f.eff)+'</div>':'';
  var hint=f.h?'<div class="hint">'+esc(f.h)+'</div>':'';
- if(f.t==='bool')return '<div class="'+cls+'"'+dp+'><label class="sys-cfg-check"><input class="ui-check" type="checkbox" id="'+id+'" '+(val?'checked':'')+'> '+esc(f.l)+'</label>'+hint+'</div>';
- if(f.t==='select'){var opts=f.o||[];var known=opts.some(function(x){return String(val)===String(x[0])});var blank=known?'':'<option value="" selected>未设置（保持空）</option>';return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><select class="input" id="'+id+'">'+blank+opts.map(function(x){return '<option value="'+esc(x[0])+'" '+(String(val)===String(x[0])?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select>'+hint+'</div>'}
- if(f.t==='list')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><textarea class="input" id="'+id+'" rows="2">'+esc((val||[]).join(', '))+'</textarea>'+hint+'</div>';
+ if(f.t==='bool')return '<div class="'+cls+'"'+dp+'><label class="sys-cfg-check"><input class="ui-check" type="checkbox" id="'+id+'" '+(val?'checked':'')+'> '+esc(f.l)+'</label>'+tag+eff+hint+'</div>';
+ if(f.t==='select'){var opts=f.o||[];var known=opts.some(function(x){return String(val)===String(x[0])});var blank=known?'':'<option value="" selected>未设置（保持空）</option>';return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+tag+'</label><select class="input" id="'+id+'">'+blank+opts.map(function(x){return '<option value="'+esc(x[0])+'" '+(String(val)===String(x[0])?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select>'+eff+hint+'</div>'}
+ if(f.t==='list')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+tag+'</label><textarea class="input" id="'+id+'" rows="2">'+esc((val||[]).join(', '))+'</textarea>'+eff+hint+'</div>';
  var type=f.t==='pass'?'password':(f.t==='time'?'time':(f.t==='num'?'number':'text'));
  var attrs=f.t==='num'?(' step="'+(f.step||1)+'"'+(f.min!==undefined?' min="'+f.min+'"':'')+(f.max!==undefined?' max="'+f.max+'"':'')):'';
- if(f.t==='num')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><div class="sys-cfg-num"><input class="input" id="'+id+'" type="number" value="'+esc(val==null?'':val)+'"'+attrs+'><div class="number-stepper"><button type="button" onclick="stepNumber(\''+id+'\',1)" aria-label="增加">▲</button><button type="button" onclick="stepNumber(\''+id+'\',-1)" aria-label="减少">▼</button></div></div>'+hint+'</div>';
- return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+'</label><input class="input" id="'+id+'" type="'+type+'" value="'+esc(val==null?'':val)+'"'+attrs+'>'+hint+'</div>';
+ if(f.t==='num')return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+tag+'</label><div class="sys-cfg-num"><input class="input" id="'+id+'" type="number" value="'+esc(val==null?'':val)+'"'+attrs+'><div class="number-stepper"><button type="button" onclick="stepNumber(\''+id+'\',1)" aria-label="增加">▲</button><button type="button" onclick="stepNumber(\''+id+'\',-1)" aria-label="减少">▼</button></div></div>'+eff+hint+'</div>';
+ return '<div class="'+cls+'"'+dp+'><label for="'+id+'">'+esc(f.l)+tag+'</label><input class="input" id="'+id+'" type="'+type+'" value="'+esc(val==null?'':val)+'"'+attrs+'>'+eff+hint+'</div>';
+}
+function sysCfgLLMEmptyHTML(){return '<div class="v46-empty sys-cfg-llm-empty" id="sysCfgLLMEmpty">尚未配置平台模型，点击「添加模型」新增；页面不预置任何协议、地址、模型、密钥或预算。</div>'}
+function sysCfgLLMDefaultOptionsHTML(models,selected){
+ var seen={},html='<option value="">未指定（取第一个启用模型）</option>';
+ selected=selected==null?'':String(selected).trim();
+ (models||[]).forEach(function(m){
+  var id=String(m&&m.id!=null?m.id:'').trim();
+  if(!id||seen[id])return;seen[id]=1;
+  var name=String(m&&m.name!=null?m.name:'').trim();
+  html+='<option value="'+esc(id)+'"'+(selected===id?' selected':'')+'>'+esc(id+(name?' · '+name:''))+'</option>';
+ });
+ return html;
+}
+function sysCfgLLMModelHTML(m){
+ m=m||{};
+ var v=function(k){return m[k]==null?'':m[k]};
+ var prov=String(v('provider')),idAttr=esc(v('id'));
+ var provHTML='<option value=""'+(prov?'':' selected')+'>请选择协议</option>'
+  +'<option value="openai-compat"'+(prov==='openai-compat'?' selected':'')+'>OpenAI 兼容</option>'
+  +'<option value="anthropic"'+(prov==='anthropic'?' selected':'')+'>Anthropic</option>';
+ return '<div class="sys-cfg-llm-model" data-llm-model>'
+  +'<div class="sys-cfg-llm-model-head"><span class="sys-cfg-llm-model-title">平台模型</span><button type="button" class="btn mini danger" onclick="sysCfgLLMRemoveModel(this)">删除</button></div>'
+  +'<div class="sys-cfg-llm-grid">'
+  +'<div class="sys-cfg-field"><label>模型 id</label><input class="input" type="text" data-llm-field="id" value="'+idAttr+'" data-llm-prev-id="'+idAttr+'" oninput="sysCfgLLMIdInput(this)" autocomplete="off"><div class="hint">稳定标识，必填；仅允许字母、数字、下划线、连字符，且不能为 self。id 修改后用户已选旧 id 会失效并回退默认；原 API Key 不随 id 迁移，需重新填写。</div></div>'
+  +'<div class="sys-cfg-field"><label>展示名称</label><input class="input" type="text" data-llm-field="name" value="'+esc(v('name'))+'" oninput="sysCfgLLMRefreshDefault()" autocomplete="off"><div class="hint">玩家端显示的名称；建议填写，留空时回退到模型名称或 id。</div></div>'
+  +'<div class="sys-cfg-field"><label>备注/说明</label><input class="input" type="text" data-llm-field="note" value="'+esc(v('note'))+'" autocomplete="off"><div class="hint">可空；玩家在设置页可看到该说明。</div></div>'
+  +'<div class="sys-cfg-field"><label>接口协议</label><select class="input" data-llm-field="provider">'+provHTML+'</select><div class="hint">由管理员显式选择，页面不预置协议。</div></div>'
+  +'<div class="sys-cfg-field"><label>Base URL</label><input class="input" type="text" data-llm-field="base_url" value="'+esc(v('base_url'))+'" autocomplete="off"></div>'
+  +'<div class="sys-cfg-field wide"><label>API Key</label><input class="input" type="password" data-llm-field="api_key" value="'+esc(v('api_key'))+'" placeholder="留空或保持 ****** 不覆盖已保存密钥" autocomplete="new-password"><div class="hint">仅展示服务端掩码；输入新密钥才会覆盖，保持 ****** 或留空由后端保留已保存密钥。</div></div>'
+  +'<div class="sys-cfg-field"><label>模型名称</label><input class="input" type="text" data-llm-field="model_deep" value="'+esc(v('model_deep'))+'" autocomplete="off"><div class="hint">内部模型标识，按服务商文档填写。</div></div>'
+  +'<div class="sys-cfg-field"><label>每日独立预算 USD</label><input class="input" type="number" data-llm-field="daily_budget_usd" min="0" step="0.1" value="'+esc(v('daily_budget_usd'))+'" autocomplete="off"><div class="hint">0/留空表示使用平台共享日预算。</div></div>'
+  +'<div class="sys-cfg-llm-checks">'
+  +'<div class="sys-cfg-field"><label class="sys-cfg-check"><input class="ui-check" type="checkbox" data-llm-field="enabled" onchange="sysCfgLLMRefreshDefault()"'+(m.enabled?' checked':'')+'> 启用</label><div class="hint">未启用的模型不参与平台默认模型与玩家可选列表。</div></div>'
+  +'<div class="sys-cfg-field"><label class="sys-cfg-check"><input class="ui-check" type="checkbox" data-llm-field="user_selectable"'+(m.user_selectable?' checked':'')+'> 允许玩家选择</label><div class="hint">仅启用且勾选本项的模型会出现在玩家设置页。</div></div>'
+  +'</div>'
+  +'</div></div>';
+}
+function sysCfgLLMModelsHTML(c){
+ var llm=(c&&c.llm)||{},models=Array.isArray(llm.models)?llm.models:[];
+ var rows=models.map(function(m){return sysCfgLLMModelHTML(m)}).join('');
+ return '<div class="sys-cfg-llm-editor" id="sysCfgLLMEditor">'
+  +'<div class="sys-cfg-llm-head"><div><h4>平台模型目录</h4><div class="hint">可添加多个平台大模型；玩家在设置页只能看到启用且允许用户选择的模型</div></div><button type="button" class="btn mini primary" id="sysCfgLLMAddModel" onclick="sysCfgLLMAddModel()">添加模型</button></div>'
+  +'<div class="sys-cfg-llm-default"><label for="sysCfgLLMDefault">默认模型</label><select class="input" id="sysCfgLLMDefault">'+sysCfgLLMDefaultOptionsHTML(models,llm.default_model_id||'')+'</select><div class="hint">未指定时取目录中第一个启用的模型；默认模型必须处于启用状态。模型 id 修改后，玩家已选旧 id 会失效并回退默认。</div></div>'
+  +'<div class="sys-cfg-llm-models" id="sysCfgLLMModels">'+rows+(rows?'':sysCfgLLMEmptyHTML())+'</div>'
+  +'</div>';
+}
+function sysCfgLLMRefreshDefault(preferred){
+ var sel=$('sysCfgLLMDefault');if(!sel)return;
+ var prev=sel.value,root=$('sysCfgLLMModels'),rows=root?root.querySelectorAll('.sys-cfg-llm-model'):[],models=[];
+ Array.prototype.forEach.call(rows,function(row){
+  var idEl=row.querySelector('[data-llm-field="id"]'),nameEl=row.querySelector('[data-llm-field="name"]');
+  models.push({id:idEl?String(idEl.value||'').trim():'',name:nameEl?String(nameEl.value||'').trim():''});
+ });
+ sel.innerHTML=sysCfgLLMDefaultOptionsHTML(models,'');
+ var has=function(v){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===v)return true}return false};
+ if(preferred!==undefined&&preferred!==null){
+  var pv=String(preferred);
+  if(pv===''||has(pv))sel.value=pv;else sel.value=has(prev)?prev:'';
+ }else sel.value=has(prev)?prev:'';
+}
+function sysCfgLLMAddModel(){
+ var root=$('sysCfgLLMModels');if(!root)return;
+ var empty=$('sysCfgLLMEmpty');if(empty)empty.remove();
+ root.insertAdjacentHTML('beforeend',sysCfgLLMModelHTML({}));
+ sysCfgLLMRefreshDefault();
+ var rows=root.querySelectorAll('.sys-cfg-llm-model');
+ if(rows.length){var idEl=rows[rows.length-1].querySelector('[data-llm-field="id"]');if(idEl)idEl.focus()}
+}
+function sysCfgLLMRemoveModel(btn){
+ var row=btn&&btn.closest?btn.closest('.sys-cfg-llm-model'):null;if(!row)return;
+ var root=row.parentNode;
+ row.remove();
+ if(root&&root.id==='sysCfgLLMModels'&&!root.querySelector('.sys-cfg-llm-model'))root.innerHTML=sysCfgLLMEmptyHTML();
+ sysCfgLLMRefreshDefault();
+}
+function sysCfgLLMIdInput(el){
+ if(!el)return;
+ var sel=$('sysCfgLLMDefault'),prev=el.getAttribute('data-llm-prev-id'),prevId=prev==null?'':String(prev).trim(),cur=String(el.value||'').trim(),preferred;
+ if(prevId!==''&&sel&&sel.value===prevId)preferred=cur;
+ el.setAttribute('data-llm-prev-id',cur);
+ sysCfgLLMRefreshDefault(preferred);
+}
+function sysCfgReadLLMModels(d){
+ if(!d||typeof d!=='object')return;
+ if(!d.llm||typeof d.llm!=='object')d.llm={};
+ var root=$('sysCfgLLMModels');if(!root)return;
+ var rows=root.querySelectorAll('.sys-cfg-llm-model'),models=[];
+ Array.prototype.forEach.call(rows,function(row){
+  var field=function(name){return row.querySelector('[data-llm-field="'+name+'"]')};
+  var text=function(name){var el=field(name);return el?String(el.value||'').trim():''};
+  var budgetEl=field('daily_budget_usd'),budgetRaw=budgetEl?String(budgetEl.value||'').trim():'',budget=budgetRaw===''?0:parseFloat(budgetRaw);
+  if(isNaN(budget))budget=0;
+  var enabledEl=field('enabled'),selectableEl=field('user_selectable');
+  models.push({
+   id:text('id'),name:text('name'),note:text('note'),provider:text('provider'),base_url:text('base_url'),
+   api_key:text('api_key'),model_deep:text('model_deep'),daily_budget_usd:budget,
+   enabled:!!(enabledEl&&enabledEl.checked),user_selectable:!!(selectableEl&&selectableEl.checked)
+  });
+ });
+ var sel=$('sysCfgLLMDefault');
+ d.llm.models=models;
+ d.llm.default_model_id=sel?String(sel.value||'').trim():'';
 }
 function sysCfgSummary(c){
  var on=function(v){return v?'<span class="v46-badge ok">开启</span>':'<span class="v46-badge">关闭</span>'};
@@ -2090,7 +2233,7 @@ function sysCfgTab(id,btn){
 }
 function sysCfgGroupPage(g,c){
  var pm=sysCfgPriorityMeta(g.priority);
- return '<section class="sys-cfg-page '+g.priority+'" data-page="'+esc(g.key)+'"><div class="sys-cfg-page-head"><h3>'+esc(g.title)+'</h3><span class="sys-cfg-badge '+g.priority+'">'+esc(pm.label)+' · '+g.fields.length+' 项</span><span class="hint">'+esc(g.hint||'')+'</span></div><div class="sys-cfg-grid">'+g.fields.map(function(f){return sysCfgField(f,sysCfgGet(c,f.p))}).join('')+'</div></section>';
+ return '<section class="sys-cfg-page '+g.priority+'" data-page="'+esc(g.key)+'"><div class="sys-cfg-page-head"><h3>'+esc(g.title)+'</h3><span class="sys-cfg-badge '+g.priority+'">'+esc(pm.label)+' · '+g.fields.length+' 项</span><span class="hint">'+esc(g.hint||'')+'</span></div><div class="sys-cfg-grid">'+g.fields.map(function(f){return sysCfgField(f,sysCfgGet(c,f.p))}).join('')+'</div>'+(g.key==='llm'?sysCfgLLMModelsHTML(c):'')+'</section>';
 }
 function sysCfgJSONPage(){
  return '<section class="sys-cfg-page" data-page="json"><div class="sys-cfg-page-head"><h3>页面配置 JSON</h3><span class="hint">只读 · 密钥已脱敏 · 仅本页字段</span></div><div class="sys-cfg-json-tools"><button class="btn mini" onclick="sysCfgDownload()">下载完整 JSON</button><span class="hint">完整配置包含未在本页展示的隐藏项</span></div><pre class="sys-json" id="sysCfgJSON"></pre></section>';
@@ -2107,13 +2250,16 @@ function sysCfgMaintainPage(){
 function sysCfgVisible(c){
  var o={};
  SYS_CFG_GROUPS.forEach(function(g){g.fields.forEach(function(f){var v=sysCfgGet(c,f.p);if(v!==undefined)sysCfgSet(o,f.p,v)})});
+ var llm=(c&&c.llm)||{};
+ sysCfgSet(o,'llm.models',Array.isArray(llm.models)?llm.models:[]);
+ sysCfgSet(o,'llm.default_model_id',llm.default_model_id||'');
  return o;
 }
 function sysCfgRender(){
  if(!$('sysCfgForm'))return;
  var c=sysCfgState.raw||{},total=0;
  SYS_CFG_GROUPS.forEach(function(g){total+=g.fields.length});
- var note='<div class="sys-cfg-note">只展示影响玩家交易、AI 建议、行情与榜单的 '+total+' 项实际生效配置；每个功能板块独立分页，通知、联网检索、自进化、会员自接模型及无生效路径的兼容项已移出本页，原有值保持不变。</div>';
+   var note='<div class="sys-cfg-note">只展示影响玩家交易、AI 建议、行情与榜单的 '+total+' 个固定配置项；其中“策略风险预算”多数项当前由 swing_v1 策略插件固定生效值（字段带「策略固定」/「仅闸门生效」等标记，绿色“当前生效值”为实际生效口径），保存只更新配置、不改变当前策略（显式覆盖/策略版本列入 P1 研究）。每个功能板块独立分页；大模型接入（含平台模型目录与默认模型）与自进化的全部配置均从本页输入并写入 config.json，代码/默认配置不预置任何服务商、模型、地址、密钥或预算；通知密钥与联网检索密钥仍在 config.json 中维护。</div>';
  $('sysCfgForm').innerHTML=note+sysCfgTabsHTML()+'<div class="v46-empty sys-cfg-search-empty" id="sysCfgSearchEmpty">没有匹配的配置项</div>'+SYS_CFG_GROUPS.map(function(g){return sysCfgGroupPage(g,c)}).join('')+sysCfgJSONPage()+sysCfgMaintainPage();
  $('sysCfgSummary').innerHTML=sysCfgSummary(c);
  if($('sysCfgJSON'))$('sysCfgJSON').innerText=JSON.stringify(sysCfgVisible(c),null,2);
@@ -2145,12 +2291,26 @@ function sysCfgRead(){
   else v=el.value.trim();
   sysCfgSet(d,f.p,v);
  })});
+ sysCfgReadLLMModels(d);
  return d;
 }
 function sysFlatten(o,prefix,out){out=out||{};if(o&&typeof o==='object'&&!Array.isArray(o)){Object.keys(o).forEach(function(k){sysFlatten(o[k],prefix?prefix+'.'+k:k,out)})}else{out[prefix]=o}return out}
 function sysIsSecret(p){return /(^|\.)(api_key|password)$/.test(p)}
+function sysCfgZero(v){return v==null||v===''||v===0||v===false||(Array.isArray(v)&&v.length===0)||(typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===0)}
+function sysCfgSame(a,b){
+ if(a===b)return true;
+ if(a==null||b==null)return a==null?sysCfgZero(b):sysCfgZero(a);
+ if(typeof a!=='object'||typeof b!=='object')return false;
+ var aa=Array.isArray(a),bb=Array.isArray(b);
+ if(aa||bb){if(!aa||!bb||a.length!==b.length)return false;for(var i=0;i<a.length;i++){if(!sysCfgSame(a[i],b[i]))return false}return true}
+ var keys={};Object.keys(a).forEach(function(k){keys[k]=1});Object.keys(b).forEach(function(k){keys[k]=1});
+ var ks=Object.keys(keys);
+ for(var j=0;j<ks.length;j++){var k=ks[j],hasA=Object.prototype.hasOwnProperty.call(a,k),hasB=Object.prototype.hasOwnProperty.call(b,k);if(!hasA||!hasB){if(!sysCfgZero(hasA?a[k]:b[k]))return false}else if(!sysCfgSame(a[k],b[k]))return false}
+ return true;
+}
 function sysCfgDisplay(p,v){
  if(sysIsSecret(p)){if(v===undefined||v===null||v==='')return '未配置';if(v==='******')return '已配置（掩码）';return '将更新'}
+ if(p&&p.slice(-7)==='.models'&&Array.isArray(v))return (v.length||0)+' 个平台模型';
  if(v===undefined||v===null||v==='')return '--';
  if(typeof v==='boolean')return v?'开启':'关闭';
  if(Array.isArray(v))return v.length?v.join(', '):'--';
@@ -2160,7 +2320,7 @@ function sysCfgDiff(a,b){
  var fa=sysFlatten(a||{},'',{}),fb=sysFlatten(b||{},'',{}),keys={},rows=[];
  Object.keys(fa).forEach(function(k){keys[k]=1});Object.keys(fb).forEach(function(k){keys[k]=1});
  Object.keys(keys).filter(function(k){return k.indexOf('auth.')!==0}).sort().forEach(function(k){
-  var av=fa[k],bv=fb[k];if(JSON.stringify(av)===JSON.stringify(bv))return;
+  var av=fa[k],bv=fb[k];if(sysCfgSame(av,bv))return;
   rows.push({path:k,old:av,new:bv});
  });
  return rows;
@@ -2173,7 +2333,7 @@ function sysShowDiff(title,subtitle,rows,rollbackId,oldLabel,newLabel){
  $('sysDiffConfirm').style.display=rollbackId?'none':'inline-block';
  $('sysDiffModal').classList.add('on');
 }
-function sysCfgLabel(p){for(var i=0;i<SYS_CFG_GROUPS.length;i++){for(var j=0;j<SYS_CFG_GROUPS[i].fields.length;j++){if(SYS_CFG_GROUPS[i].fields[j].p===p)return SYS_CFG_GROUPS[i].fields[j].l+'（'+p+'）'}}return p}
+function sysCfgLabel(p){if(p==='llm.models')return '平台模型目录（'+p+'）';if(p==='llm.default_model_id')return '默认模型（'+p+'）';for(var i=0;i<SYS_CFG_GROUPS.length;i++){for(var j=0;j<SYS_CFG_GROUPS[i].fields.length;j++){if(SYS_CFG_GROUPS[i].fields[j].p===p)return SYS_CFG_GROUPS[i].fields[j].l+'（'+p+'）'}}return p}
 function sysCfgPreview(){var d=sysCfgRead();var rows=sysCfgDiff(sysCfgState.raw,d);if(!rows.length){toast('没有检测到配置变更');return}sysCfgState.pending=d;sysShowDiff('配置变更确认','共 '+rows.length+' 项变更，保存后立即对全站热更新',rows,0)}
 function sysDiffClose(){$('sysDiffModal').classList.remove('on');sysCfgState.rollbackId=0}
 async function sysCfgConfirmSave(){var d=sysCfgState.pending;if(!d)return;var b=$('sysDiffConfirm');b.disabled=true;b.innerText='保存中…';try{await api('/api/admin/config',{method:'POST',body:d});toast('配置已保存并热更新');sysDiffClose();sysCfgState.pending=null;await sysCfgLoad();await sysLoadOverview()}catch(e){toast(e.message,true)}finally{b.disabled=false;b.innerText='确认保存'}}

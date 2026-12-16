@@ -24,7 +24,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "25"
+const schemaVersion = "28"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -70,16 +70,31 @@ CREATE TABLE IF NOT EXISTS user_deletions (
 CREATE TABLE IF NOT EXISTS user_llm (
 	user_id INTEGER PRIMARY KEY,
 	enabled INTEGER NOT NULL DEFAULT 0,
-	provider TEXT NOT NULL DEFAULT 'openai-compat',
+	provider TEXT NOT NULL DEFAULT '',
 	base_url TEXT NOT NULL DEFAULT '',
 	api_key_enc TEXT NOT NULL DEFAULT '',
 	model_deep TEXT NOT NULL DEFAULT '',
-	model_light TEXT NOT NULL DEFAULT '',
 	daily_budget REAL NOT NULL DEFAULT 0,
 	mode TEXT NOT NULL DEFAULT 'advise',
-	web_search INTEGER NOT NULL DEFAULT 1,
+	web_search INTEGER NOT NULL DEFAULT 0,
+	selected_model_id TEXT NOT NULL DEFAULT '',
 	updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS user_llm_models (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	provider TEXT NOT NULL DEFAULT '',
+	base_url TEXT NOT NULL DEFAULT '',
+	api_key_enc TEXT NOT NULL DEFAULT '',
+	model_deep TEXT NOT NULL DEFAULT '',
+	daily_budget REAL NOT NULL DEFAULT 0,
+	web_search INTEGER NOT NULL DEFAULT 0,
+	enabled INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_user_llm_models_user ON user_llm_models(user_id);
 CREATE TABLE IF NOT EXISTS llm_daily_spend (
 	scope TEXT NOT NULL,
 	day TEXT NOT NULL,
@@ -944,6 +959,18 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.14 cleanup: %w", err)
 	}
+	if err := d.migrateV714NoLLMDefaults(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.14 LLM defaults: %w", err)
+	}
+	if err := d.migrateV715UserModelSelection(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.15 user model selection: %w", err)
+	}
+	if err := d.migrateV716UserPersonalModels(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.16 user personal models: %w", err)
+	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
 }
@@ -1007,6 +1034,20 @@ func (d *DB) migrateV714Cleanup() error {
 	}
 	if _, err := d.db.Exec(`DROP TABLE IF EXISTS risk_profiles`); err != nil {
 		return fmt.Errorf("drop risk_profiles: %w", err)
+	}
+	return nil
+}
+
+// migrateV714NoLLMDefaults 清理历史版本写入 user_llm 的内置默认模型配置。
+// 旧版本在注册时自动写入 provider='openai-compat'、web_search=1，并在页面上给出默认预算；
+// 这些不是用户输入的配置。仅当账号从未保存过任何模型信息时清空，已配置用户保持不变。
+func (d *DB) migrateV714NoLLMDefaults() error {
+	cond := `enabled=0 AND base_url='' AND api_key_enc='' AND model_deep=''`
+	if ok, err := d.hasColumn("user_llm", "model_light"); err == nil && ok {
+		cond += ` AND model_light=''`
+	}
+	if _, err := d.db.Exec(`UPDATE user_llm SET provider='', daily_budget=0, web_search=0 WHERE ` + cond); err != nil {
+		return err
 	}
 	return nil
 }
@@ -1775,7 +1816,7 @@ func (d *DB) createUser(username, passwordHash, salt, nickname, avatar, role str
 			return nil, err
 		}
 	}
-	if _, err := tx.Exec(`INSERT INTO user_llm(user_id,updated_at) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING`, id, stamp); err != nil {
+	if _, err := tx.Exec(`INSERT INTO user_llm(user_id,provider,web_search,updated_at) VALUES(?,'',0,?) ON CONFLICT(user_id) DO NOTHING`, id, stamp); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -1993,12 +2034,12 @@ func (d *DB) TouchLogin(uid int64) {
 
 // LoadUserLLM 读取用户模型配置（API Key 已解密）
 func (d *DB) LoadUserLLM(uid int64) model.UserLLM {
-	u := model.UserLLM{UserID: uid, Provider: "openai-compat", Mode: "advise", WebSearch: true}
+	u := model.UserLLM{UserID: uid, Mode: "advise"}
 	var enabled, ws int
 	var enc, updated string
-	err := d.db.QueryRow(`SELECT enabled,provider,base_url,api_key_enc,model_deep,model_light,daily_budget,mode,web_search,updated_at
-		FROM user_llm WHERE user_id=?`, uid).
-		Scan(&enabled, &u.Provider, &u.BaseURL, &enc, &u.ModelDeep, &u.ModelLight, &u.DailyBudget, &u.Mode, &ws, &updated)
+	err := d.db.QueryRow(`SELECT enabled,provider,base_url,api_key_enc,model_deep,daily_budget,mode,web_search,selected_model_id,updated_at
+	FROM user_llm WHERE user_id=?`, uid).
+		Scan(&enabled, &u.Provider, &u.BaseURL, &enc, &u.ModelDeep, &u.DailyBudget, &u.Mode, &ws, &u.SelectedModelID, &updated)
 	if err != nil {
 		return u
 	}
@@ -2022,13 +2063,263 @@ func (d *DB) SaveUserLLM(u model.UserLLM) error {
 		}
 		return 0
 	}
-	_, err := d.db.Exec(`INSERT INTO user_llm(user_id,enabled,provider,base_url,api_key_enc,model_deep,model_light,daily_budget,mode,web_search,updated_at)
+	_, err := d.db.Exec(`INSERT INTO user_llm(user_id,enabled,provider,base_url,api_key_enc,model_deep,daily_budget,mode,web_search,selected_model_id,updated_at)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?)
 		ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,provider=excluded.provider,base_url=excluded.base_url,
 		api_key_enc=excluded.api_key_enc,
-		model_deep=excluded.model_deep,model_light=excluded.model_light,daily_budget=excluded.daily_budget,
-		mode=excluded.mode,web_search=excluded.web_search,updated_at=excluded.updated_at`,
-		u.UserID, b(u.Enabled), u.Provider, u.BaseURL, enc, u.ModelDeep, u.ModelLight, u.DailyBudget, u.Mode, b(u.WebSearch), time.Now().Format(time.RFC3339))
+		model_deep=excluded.model_deep,daily_budget=excluded.daily_budget,
+		mode=excluded.mode,web_search=excluded.web_search,selected_model_id=excluded.selected_model_id,updated_at=excluded.updated_at`,
+		u.UserID, b(u.Enabled), u.Provider, u.BaseURL, enc, u.ModelDeep, u.DailyBudget, u.Mode, b(u.WebSearch), u.SelectedModelID, time.Now().Format(time.RFC3339))
+	return err
+}
+
+// SetUserLLMSelection 仅更新玩家的模型选择偏好，不触碰模型配置/凭据。
+func (d *DB) SetUserLLMSelection(uid int64, selected string) error {
+	_, err := d.db.Exec(`INSERT INTO user_llm(user_id,selected_model_id,updated_at) VALUES(?,?,?)
+		ON CONFLICT(user_id) DO UPDATE SET selected_model_id=excluded.selected_model_id,updated_at=excluded.updated_at`,
+		uid, selected, time.Now().Format(time.RFC3339))
+	if err != nil {
+		return err
+	}
+	if id, ok := model.UserPersonalLLMID(selected); ok {
+		if m, found := d.GetUserPersonalLLM(uid, id); found {
+			_ = d.syncLegacyPersonal(uid, m)
+		}
+	}
+	return nil
+}
+
+// ---- 会员多模型（自建模型目录） ----
+
+// ListUserPersonalLLMs 列出会员保存的全部自建模型（API Key 已解密）。
+func (d *DB) ListUserPersonalLLMs(uid int64) []model.UserPersonalLLM {
+	rows, err := d.db.Query(`SELECT id,user_id,name,provider,base_url,api_key_enc,model_deep,daily_budget,web_search,enabled,updated_at
+		FROM user_llm_models WHERE user_id=? ORDER BY id ASC`, uid)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	out := make([]model.UserPersonalLLM, 0)
+	for rows.Next() {
+		var m model.UserPersonalLLM
+		var enc, updated string
+		var ws, enabled int
+		if err := rows.Scan(&m.ID, &m.UserID, &m.Name, &m.Provider, &m.BaseURL, &enc, &m.ModelDeep, &m.DailyBudget, &ws, &enabled, &updated); err != nil {
+			continue
+		}
+		m.APIKey = d.DecryptSecret(enc)
+		m.HasKey = m.APIKey != ""
+		m.WebSearch = ws == 1
+		m.Enabled = enabled == 1
+		m.UpdatedAt = mustParseTime(updated)
+		out = append(out, m)
+	}
+	return out
+}
+
+// GetUserPersonalLLM 按 id 读取会员自建模型；必须属于该会员。
+func (d *DB) GetUserPersonalLLM(uid, id int64) (model.UserPersonalLLM, bool) {
+	if id <= 0 {
+		return model.UserPersonalLLM{}, false
+	}
+	for _, m := range d.ListUserPersonalLLMs(uid) {
+		if m.ID == id {
+			return m, true
+		}
+	}
+	return model.UserPersonalLLM{}, false
+}
+
+// SaveUserPersonalLLM 新增/更新会员自建模型；更新时空 Key 或掩码保留原 Key。
+func (d *DB) SaveUserPersonalLLM(uid int64, m model.UserPersonalLLM) (int64, error) {
+	m.UserID = uid
+	m.Name = strings.TrimSpace(m.Name)
+	if m.Name == "" {
+		m.Name = strings.TrimSpace(m.ModelDeep)
+	}
+	if m.Name == "" {
+		m.Name = "我的模型"
+	}
+	if m.ID > 0 {
+		old, ok := d.GetUserPersonalLLM(uid, m.ID)
+		if !ok {
+			return 0, fmt.Errorf("模型不存在或无权操作")
+		}
+		if strings.TrimSpace(m.APIKey) == "" || strings.TrimSpace(m.APIKey) == "******" {
+			m.APIKey = old.APIKey
+		}
+		m.HasKey = strings.TrimSpace(m.APIKey) != ""
+		_, err := d.db.Exec(`UPDATE user_llm_models SET name=?,provider=?,base_url=?,api_key_enc=?,model_deep=?,
+			daily_budget=?,web_search=?,enabled=?,updated_at=? WHERE id=? AND user_id=?`,
+			m.Name, m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep,
+			m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled), time.Now().Format(time.RFC3339), m.ID, uid)
+		if err != nil {
+			return 0, err
+		}
+		var selected string
+		_ = d.db.QueryRow(`SELECT COALESCE(selected_model_id,'') FROM user_llm WHERE user_id=?`, uid).Scan(&selected)
+		if selected == model.UserPersonalLLMSelection(m.ID) || (selected == "self" && m.Enabled) {
+			_ = d.syncLegacyPersonal(uid, m)
+		}
+		return m.ID, nil
+	}
+	res, err := d.db.Exec(`INSERT INTO user_llm_models(user_id,name,provider,base_url,api_key_enc,model_deep,
+		daily_budget,web_search,enabled,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+		uid, m.Name, m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep,
+		m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled), time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339))
+	if err != nil {
+		return 0, err
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+// DeleteUserPersonalLLM 删除会员自建模型；若它是当前选择，重置为平台默认。
+func (d *DB) DeleteUserPersonalLLM(uid, id int64) error {
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var selected string
+	_ = tx.QueryRow(`SELECT COALESCE(selected_model_id,'') FROM user_llm WHERE user_id=?`, uid).Scan(&selected)
+	if _, err := tx.Exec(`DELETE FROM user_llm_models WHERE id=? AND user_id=?`, id, uid); err != nil {
+		return err
+	}
+	if selected == model.UserPersonalLLMSelection(id) || selected == "self" {
+		if _, err := tx.Exec(`UPDATE user_llm SET selected_model_id='', enabled=0, provider='', base_url='', api_key_enc='',
+			model_deep='', daily_budget=0, web_search=0, updated_at=? WHERE user_id=?`,
+			time.Now().Format(time.RFC3339), uid); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// syncLegacyPersonal 把当前选中的自建模型镜像到旧 user_llm 列，兼容管理端统计与旧接口展示；
+// 模型目录本身仍以 user_llm_models 为准。
+func (d *DB) syncLegacyPersonal(uid int64, m model.UserPersonalLLM) error {
+	_, err := d.db.Exec(`UPDATE user_llm SET enabled=?,provider=?,base_url=?,api_key_enc=?,model_deep=?,
+		daily_budget=?,web_search=?,updated_at=? WHERE user_id=?`,
+		boolInt(m.Enabled), m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep, m.DailyBudget,
+		boolInt(m.WebSearch), time.Now().Format(time.RFC3339), uid)
+	return err
+}
+
+// LoadUserLLMForSelection 读取用户模型选择并解析当前可用的自建模型快照。
+// 选择为 self:<id> 时取对应启用模型；self 兼容旧版取第一个启用模型；平台/默认选择时
+// 也保留第一个启用自建模型作为平台不可用时的回退。配置全部来自用户已保存的数据，不注入默认值。
+func (d *DB) LoadUserLLMForSelection(uid int64) model.UserLLM {
+	u := d.LoadUserLLM(uid)
+	models := d.ListUserPersonalLLMs(uid)
+	var fallback *model.UserPersonalLLM
+	var selected *model.UserPersonalLLM
+	selectedID, hasSelectedID := model.UserPersonalLLMID(u.SelectedModelID)
+	for i := range models {
+		m := &models[i]
+		if !m.Enabled || strings.TrimSpace(m.Provider) == "" || strings.TrimSpace(m.BaseURL) == "" ||
+			strings.TrimSpace(m.ModelDeep) == "" || strings.TrimSpace(m.APIKey) == "" {
+			continue
+		}
+		if fallback == nil {
+			fallback = m
+		}
+		if hasSelectedID && m.ID == selectedID {
+			selected = m
+		}
+		if !hasSelectedID && strings.TrimSpace(u.SelectedModelID) == "self" && selected == nil {
+			selected = m
+		}
+	}
+	chosen := selected
+	if chosen == nil {
+		chosen = fallback
+	}
+	if chosen != nil {
+		u.Enabled = true
+		u.Provider = chosen.Provider
+		u.BaseURL = chosen.BaseURL
+		u.APIKey = chosen.APIKey
+		u.HasKey = chosen.APIKey != ""
+		u.ModelDeep = chosen.ModelDeep
+		u.DailyBudget = chosen.DailyBudget
+		u.WebSearch = chosen.WebSearch
+		u.PersonalModelID = model.UserPersonalLLMSelection(chosen.ID)
+		u.PersonalModelName = chosen.Name
+	}
+	return u
+}
+
+// migrateV716UserPersonalModels 把旧版单模型配置迁移为会员多模型目录的首条记录。
+// 只在用户尚无个人模型行时执行，并保持已保存的模型/凭据，不写入任何默认模型。
+func (d *DB) migrateV716UserPersonalModels() error {
+	rows, err := d.db.Query(`SELECT user_id,provider,base_url,api_key_enc,model_deep,daily_budget,web_search,enabled,selected_model_id,updated_at
+		FROM user_llm WHERE provider<>'' OR base_url<>'' OR api_key_enc<>'' OR model_deep<>''`)
+	if err != nil {
+		return err
+	}
+	type legacyRow struct {
+		uid                               int64
+		provider, baseURL, enc, modelDeep string
+		budget                            float64
+		webSearch, enabled                int
+		selected, updated                 string
+	}
+	var list []legacyRow
+	for rows.Next() {
+		var r legacyRow
+		if err := rows.Scan(&r.uid, &r.provider, &r.baseURL, &r.enc, &r.modelDeep, &r.budget, &r.webSearch, &r.enabled, &r.selected, &r.updated); err != nil {
+			continue
+		}
+		list = append(list, r)
+	}
+	_ = rows.Close()
+	for _, r := range list {
+		var count int
+		if err := d.db.QueryRow(`SELECT COUNT(1) FROM user_llm_models WHERE user_id=?`, r.uid).Scan(&count); err != nil {
+			return err
+		}
+		if count > 0 {
+			continue
+		}
+		name := strings.TrimSpace(r.modelDeep)
+		if name == "" {
+			name = "我的模型"
+		}
+		res, err := d.db.Exec(`INSERT INTO user_llm_models(user_id,name,provider,base_url,api_key_enc,model_deep,
+			daily_budget,web_search,enabled,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+			r.uid, name, r.provider, r.baseURL, r.enc, r.modelDeep, r.budget, r.webSearch, r.enabled, r.updated, r.updated)
+		if err != nil {
+			return err
+		}
+		id, _ := res.LastInsertId()
+		if id > 0 && strings.TrimSpace(r.selected) == "self" {
+			if _, err := d.db.Exec(`UPDATE user_llm SET selected_model_id=? WHERE user_id=?`, model.UserPersonalLLMSelection(id), r.uid); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// migrateV715UserModelSelection 增加用户模型选择列；仅在首次加列时把既有已配置自接模型的用户
+// 标记为 selected_model_id='self'，保持升级前“个人模型覆盖平台模型”的实际行为，不覆盖之后显式保存的选择。
+func (d *DB) migrateV715UserModelSelection() error {
+	ok, err := d.hasColumn("user_llm", "selected_model_id")
+	if err != nil {
+		return err
+	}
+	if ok {
+		return nil
+	}
+	if _, err := d.db.Exec(`ALTER TABLE user_llm ADD COLUMN selected_model_id TEXT NOT NULL DEFAULT ''`); err != nil {
+		return err
+	}
+	_, err = d.db.Exec(`UPDATE user_llm SET selected_model_id='self'
+		WHERE enabled=1 AND provider<>'' AND base_url<>'' AND api_key_enc<>'' AND model_deep<>''`)
 	return err
 }
 

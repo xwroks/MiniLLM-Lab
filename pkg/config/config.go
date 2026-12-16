@@ -125,29 +125,30 @@ func RiskProfileFor(level string) RiskProfile {
 	}
 }
 
-// LLMConfig 商业大模型配置
+// LLMConfig 平台商业大模型配置。
+// 所有配置值均由管理端配置页输入并写入 config.json；代码与 DefaultConfig 不提供任何内置
+// 服务商、接口地址、模型名称、API Key、预算或运行时调优默认值，零值表示管理员尚未填写。
+// 玩家自接模型另有「设置 → AI 模型」页面显式输入并加密保存到 user_llm，同样不预置默认值。
 type LLMConfig struct {
-	Enabled           bool    `json:"enabled"`
-	Provider          string  `json:"provider"` // openai-compat / anthropic
-	BaseURL           string  `json:"base_url"`
-	APIKey            string  `json:"api_key"`
-	ModelDeep         string  `json:"model_deep"`
-	ModelLight        string  `json:"model_light"`
-	TimeoutSec        int     `json:"timeout_sec"`
-	DailyBudgetUSD    float64 `json:"daily_budget_usd"`
-	DecisionMaxDelta  float64 `json:"decision_max_delta"`
-	Priority          string  `json:"priority"` // llm_first / rule_only
-	EvolveEnabled     bool    `json:"evolve_enabled"`
-	EvolveTime        string  `json:"evolve_time"`
-	EvolveWindowDays  int     `json:"evolve_window_days"`
-	EvolveValDays     int     `json:"evolve_val_days"`
-	MinImprovePct     float64 `json:"min_improve_pct"`
-	AllowUserOverride bool    `json:"allow_user_override"` // 允许会员接入自己的模型
-	MaxToolRounds     int     `json:"max_tool_rounds"`     // 单次决策最大工具轮次
-	BudgetSeconds     int     `json:"budget_seconds"`      // 单轮决策硬超时（秒）
-	Retry             int     `json:"retry"`               // 瞬时故障重试次数
-	CircuitBreakFails int     `json:"circuit_break_fails"` // 连续失败多少轮后熔断
-	CircuitBreakMin   int     `json:"circuit_break_min"`   // 熔断冷却分钟
+	Enabled bool `json:"enabled"`
+	// Models 是平台可配置的模型目录；为空时兼容旧版单模型字段。
+	Models            []LLMModelConfig `json:"models,omitempty"`
+	DefaultModelID    string           `json:"default_model_id,omitempty"`
+	Provider          string           `json:"provider"` // openai-compat / anthropic
+	BaseURL           string           `json:"base_url"`
+	APIKey            string           `json:"api_key"`
+	ModelDeep         string           `json:"model_deep"`
+	TimeoutSec        int              `json:"timeout_sec"`
+	DailyBudgetUSD    float64          `json:"daily_budget_usd"`
+	Priority          string           `json:"priority"` // llm_first / rule_only
+	EvolveEnabled     bool             `json:"evolve_enabled"`
+	EvolveTime        string           `json:"evolve_time"`
+	AllowUserOverride bool             `json:"allow_user_override"` // 允许会员接入自己的模型
+	MaxToolRounds     int              `json:"max_tool_rounds"`     // 单次决策最大工具轮次
+	BudgetSeconds     int              `json:"budget_seconds"`      // 单轮决策硬超时（秒）
+	Retry             int              `json:"retry"`               // 瞬时故障重试次数
+	CircuitBreakFails int              `json:"circuit_break_fails"` // 连续失败多少轮后熔断
+	CircuitBreakMin   int              `json:"circuit_break_min"`   // 熔断冷却分钟
 }
 
 // MarketConfig 市场状态自适应
@@ -275,6 +276,7 @@ func (c Config) Clone() Config {
 	out.Pool = append([]string(nil), c.Pool...)
 	out.Exclude = append([]string(nil), c.Exclude...)
 	out.Watchlist = append([]string(nil), c.Watchlist...)
+	out.LLM.Models = append([]LLMModelConfig(nil), c.LLM.Models...)
 	out.Auth.Accounts = append([]Account(nil), c.Auth.Accounts...)
 	out.WebSearch.TrustedDomains = append([]string(nil), c.WebSearch.TrustedDomains...)
 	if c.Regimes != nil {
@@ -329,13 +331,8 @@ func DefaultConfig() Config {
 			"bear":     {TopN: 4, BuyScore: 3.5, SellScore: 0.8, StopLossPct: -0.04, SentimentWeight: 0.1},
 			"sideways": {TopN: 5, BuyScore: 3.0, SellScore: 1.0, StopLossPct: -0.05, SentimentWeight: 0.2},
 		},
-		LLM: LLMConfig{
-			Enabled: false, Provider: "openai-compat", TimeoutSec: 60, DailyBudgetUSD: 5,
-			Priority: "llm_first", EvolveTime: "15:05",
-			EvolveWindowDays: 120, EvolveValDays: 30, MinImprovePct: 0.5,
-			AllowUserOverride: true, MaxToolRounds: 6,
-			BudgetSeconds: 90, Retry: 1, CircuitBreakFails: 3, CircuitBreakMin: 30,
-		},
+		// LLM 配置只能由管理端配置页输入并写入 config.json；默认全部留空/零值。
+		LLM:         LLMConfig{},
 		AutoExecute: AutoExecuteConfig{Enabled: true, Time: "14:50", IntervalMinutes: 15, TradingDaysOnly: true, MinInterval: 5},
 		Advice:      AdviceConfig{Enabled: true, IntervalMinutes: 30, TTLMinutes: 30, MaxPending: 20, PreopenEnabled: true},
 		Auth:        AuthConfig{Enabled: true, Username: "admin", Password: "", TokenTTLHours: 8},
@@ -436,19 +433,6 @@ func Load(path string) (Config, error) {
 	}
 	if c.AutoExecute.MinInterval <= 0 {
 		c.AutoExecute.MinInterval = d.AutoExecute.MinInterval
-	}
-	// 兼容旧配置：补齐 LLM 硬超时/重试/熔断参数，避免 0 值导致无预算调用。
-	if c.LLM.BudgetSeconds <= 0 {
-		c.LLM.BudgetSeconds = d.LLM.BudgetSeconds
-	}
-	if c.LLM.Retry < 0 {
-		c.LLM.Retry = 0
-	}
-	if c.LLM.CircuitBreakFails <= 0 {
-		c.LLM.CircuitBreakFails = d.LLM.CircuitBreakFails
-	}
-	if c.LLM.CircuitBreakMin <= 0 {
-		c.LLM.CircuitBreakMin = d.LLM.CircuitBreakMin
 	}
 	return c, nil
 }

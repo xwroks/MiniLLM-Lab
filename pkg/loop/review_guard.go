@@ -1,0 +1,353 @@
+package loop
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+
+	"aiguling/pkg/model"
+)
+
+// P0-05：LLM 复核输出一致性护栏。
+//
+// 背景：2026-12-16 09:47 现场 ai_traces.id=375 中，sz000858（五粮液）的复核输出为
+// `action=sell, confidence=0.0, thesis="不列入本轮决策：草案“持有”……暂不提前退出"`，
+// portfolio_note 也称 decisions 仅含新泉股份提前退出；但 mergeStrategyReview 只按
+// action 叠加，系统仍整仓卖出（decision_logs.id=536 executed=1、trades.id=42）。
+// 本文件提供纯函数校验，由 mergeStrategyReview 调用：
+//   - sell：拒绝低/零置信度、文字明确“不退出/维持持有”的自相矛盾决定；
+//   - buy：文字明确“不建议买入/否决/回避”等与批准矛盾时转为 hold（否决该笔买入）；
+//   - hold：文字明确“建议卖出/应退出/清仓”时保持 hold 否决买入、不擅自新增卖出，仅记录日志。
+// 硬止损等策略卖单、LLM 不得新增草案外买入、LLM 只能退出已持仓且未被策略卖出的代码等
+// 既有语义保持不变（见 mergeStrategyReview）。
+
+// minLLMSellConfidence 是 LLM 复核“提前退出（sell）”决定的最低置信度。
+//
+// 阈值依据（只读分析现场快照 reports/rule_evaluation/db_snapshot/aiguling_snapshot.db，
+// 脚本 reports/sprint0/llm/analyze_confidence.py，结果 reports/sprint0/llm/confidence_stats.txt）：
+//   - ai_traces.raw_json 可还原 31 条 action=sell 复核决定；除事故样本 sz000858
+//     （confidence=0.0，thesis 却写“暂不提前退出”）外，30 条正常提前退出全部落在
+//     [0.56, 0.78]，中位数 0.68；同批 buy 58 条最低 0.45、hold 31 条最低 0.35。
+//   - 取 0.5：低于正常 sell 样本下界 0.56（留 0.06 余量，不误杀任何现场正常样本），
+//     可拦住 0 置信度与 0.1 级低置信度卖出；confidence<=0 另行明确拒绝。
+//   - 阈值暂不配置化（config 不在 P0-05 写入范围），后续可上提为 LLM 配置项。
+const minLLMSellConfidence = 0.5
+
+// maxLLMExtraExitsPerRound 是单轮 LLM 复核最多额外整仓卖出的持仓数（P0-04b-B6，用户已确认默认）。
+//
+// 背景：2026-12-16 09:32 单轮 LLM 复核实际执行 3 只提前退出（decision_logs.id=532-534），
+// 09:47 再执行 2 只（id=535-536，其中 sz000858 为 P0-05 拦截的矛盾样本）；两轮叠加使用户
+// 持仓从 7 只降至 2 只，跌破 min_positions=5 软目标。用户确认默认：允许 LLM 提前退出，但
+// 单轮最多降 2 只；5 只为软目标、需在理由中披露；策略自身卖单/硬止损不受此上限限制且不计入。
+// 上限只统计“已持仓且未被策略卖出”的有效额外退出；未持仓/策略已卖/重复代码不占额度。
+const maxLLMExtraExitsPerRound = 2
+
+// reviewThesisText 返回决策的 thesis 文字：Reason（=thesis）与 LLMReason 的 thesis 段。
+// decisionsFromJSON 把 LLMReason 拼成 "thesis | 风险:... | 失效:..."；buy/hold 判定只取
+// thesis 部分（风险/失效里常见“卖出将放弃潜在题材弹性”“若…则…”等条件句，不参与判定）。
+// Reason 为空时退回完整 LLMReason，兼容只填 LLMReason 的调用方/测试。
+func reviewThesisText(d model.Decision) string {
+	parts := make([]string, 0, 2)
+	if s := strings.TrimSpace(d.Reason); s != "" {
+		parts = append(parts, s)
+	}
+	llm := strings.TrimSpace(d.LLMReason)
+	if llm != "" {
+		if len(parts) > 0 {
+			if i := strings.Index(llm, " | 风险:"); i >= 0 {
+				llm = strings.TrimSpace(llm[:i])
+			}
+		}
+		if llm != "" && (len(parts) == 0 || parts[0] != llm) {
+			parts = append(parts, llm)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// reviewSellText 返回 sell 判定使用的完整文字：Reason + 完整 LLMReason（含风险/失效）。
+// 现场 30 条正常 sell 的完整文本均未命中拒绝规则（见 confidence_stats.txt）。
+func reviewSellText(d model.Decision) string {
+	reason := strings.TrimSpace(d.Reason)
+	llm := strings.TrimSpace(d.LLMReason)
+	switch {
+	case llm == "":
+		return reason
+	case reason == "":
+		return llm
+	case strings.HasPrefix(llm, reason):
+		// 生产路径 LLMReason 以 thesis（即 Reason）开头，直接使用完整 LLMReason。
+		return llm
+	default:
+		return reason + "\n" + llm
+	}
+}
+
+// sellNoExitPhrases：sell 决定中一旦出现即与“卖出”直接矛盾的明确“不退出/不卖出”短语。
+// 这些短语在现场 30 条正常 sell 的 thesis 中均未出现；不包含裸“持有”“退出”等
+// 正常 sell 也会使用的词（如“草案列为持有，但提前退出”“建议提前退出”）。
+var sellNoExitPhrases = []string{
+	"不列入本轮决策", "不列入决策", "不列入本次决策", "不纳入本轮决策", "不纳入决策",
+	"暂不提前退出", "不提前退出", "暂不退出", "暂不离场", "不提前离场",
+	"不建议退出", "不建议卖出", "不建议减仓", "不建议减持",
+	"不建议清仓", "不清仓", "暂不清仓",
+	"不卖出", "暂不卖出", "不提前卖出", "不应卖出", "不宜卖出", "不要卖出", "不能卖出", "不可卖出",
+	"不打算卖出", "不准备卖出", "不考虑卖出", "不会卖出",
+	"不打算退出", "不准备退出", "不考虑退出", "不会退出", "不计划退出", "无退出计划", "没有退出计划",
+	"无需退出", "无需卖出", "无须退出", "无须卖出",
+	"不减持", "不减仓", "暂不操作",
+}
+
+// sellHoldIntentPhrases：表示“继续持有/维持持有”的语义。单独出现与 action=sell 矛盾，
+// 但正常 sell 文本也会写“不宜继续持有”“兑现胜率高于继续持有”“草案维持持有，但建议
+// 提前退出”等，因此只有当文本不含任何退出意图（sellExitIntentPhrases）时才拒绝。
+var sellHoldIntentPhrases = []string{
+	"维持持有", "维持现有持仓", "维持现有仓位", "维持仓位", "保持持有", "保持仓位",
+	"保持现有持仓", "保持现有仓位", "维持当前仓位", "保持当前仓位", "保持持仓",
+	"继续持有", "继续持仓", "继续持有为主", "继续持有观望", "继续持有观察",
+	"继续持有等待", "持有为主", "持有不动", "持有等待", "不退出",
+}
+
+// sellExitIntentPhrases：正常提前退出/看空表述，用来避免误杀含“继续持有”的正常 sell。
+var sellExitIntentPhrases = []string{
+	"提前退出", "建议退出", "应退出", "决定退出", "确认退出", "继续退出", "退出计划", "执行退出", "退出纪律",
+	"清仓", "卖出", "减持", "减仓", "离场", "回笼现金", "兑现", "落袋", "降低仓位", "降仓", "平仓", "先离场",
+	// 否定“继续持有”的表述本身支持退出。
+	"不宜继续持有", "不宜持有", "不建议继续持有", "不应继续持有", "不再继续持有", "不继续持有",
+	"放弃继续持有", "避免继续持有", "不宜维持持有", "不建议维持持有", "不宜继续持仓",
+	// 比较/条件句：说明继续持有并非被推荐。
+	"高于继续持有", "优于继续持有", "低于继续持有", "性价比低于", "风险大于继续持有",
+	"继续持有风险", "继续持有则", "继续持有将", "继续持有会", "继续持有面临", "继续持有或",
+	"不退出将", "不退出则", "不退出或", "不退出面临", "不退出可能", "不退出会",
+}
+
+// buyDirectContradictionPhrases：action=buy 时与“批准买入”直接矛盾的文字。
+var buyDirectContradictionPhrases = []string{
+	"不建议买入", "不建议买", "不建议介入", "不建议参与",
+	"不应买入", "不应买", "不宜买入", "不宜买", "不买入", "暂不买入", "不买", "暂不买",
+	"不要买", "不能买", "不可买",
+	"不批准", "不予批准", "未批准", "不同意买入", "不通过", "未通过", "驳回",
+}
+
+// buyContextContradictionTokens：否决/回避/放弃及其搭配统一走上下文判定，需排除
+// “不因涨幅否决”“未否决该买入”“不放弃买入机会”“回避追高”等正常买入理由。
+var buyContextContradictionTokens = []string{"否决", "回避", "放弃"}
+
+// buyContextExemptFollowing：裸词后紧跟这些词时表示“不追高”，与批准买入不矛盾。
+var buyContextExemptFollowing = []string{"追高", "追涨", "追买"}
+
+// holdExitPhrases：action=hold 时文字却明确建议卖出/退出的短语（仅记录日志，不新增卖出）。
+var holdExitPhrases = []string{
+	"建议卖出", "应卖出", "应当卖出", "立即卖出", "尽快卖出", "全部卖出", "全仓卖出",
+	"清仓卖出", "清仓离场", "清仓处理", "清仓了结",
+	"建议清仓", "应清仓", "应当清仓",
+	"建议退出", "应退出", "应当退出", "立即退出", "尽快退出", "决定退出", "确认退出",
+	"建议减持", "应减持", "应当减持", "建议减仓", "应减仓", "应当减仓",
+}
+
+// 否定语境标记：用于区分“不因涨幅否决”“未否决”“暂不清仓”等否定用法。
+var negationMarkers = []string{
+	"不因", "不应当因", "不应因", "不能因", "不可因", "不因此", "不以",
+	"不予", "未予", "没有", "并非", "不是", "不构成", "不算",
+	"无需", "无须", "不必", "不考虑", "未提出", "未作出", "不作",
+	"不建议",
+}
+
+const clausePunct = "，。；,;！!？?、\n"
+
+// negatedBefore 判断 text[byteIdx:] 处的词是否处于同一分句内的否定语境。
+func negatedBefore(text string, byteIdx int) bool {
+	if byteIdx <= 0 || byteIdx > len(text) {
+		return false
+	}
+	prefix := []rune(text[:byteIdx])
+	// 取同一分句内、至多 14 个 rune 的窗口。
+	start := len(prefix) - 14
+	if start < 0 {
+		start = 0
+	}
+	for i := len(prefix) - 1; i >= start; i-- {
+		if strings.ContainsRune(clausePunct, prefix[i]) {
+			start = i + 1
+			break
+		}
+	}
+	window := string(prefix[start:])
+	if window == "" {
+		return false
+	}
+	// 紧邻否定字（如“不否决”“未否决”“暂不清仓”）。
+	if strings.ContainsRune("不未无别勿免非", []rune(window)[len([]rune(window))-1]) {
+		return true
+	}
+	for _, m := range negationMarkers {
+		if strings.Contains(window, m) {
+			return true
+		}
+	}
+	return false
+}
+
+// contextualContradiction 查找裸词 token 的非否定、非豁免出现。
+func contextualContradiction(text, token string, exemptFollowing []string) bool {
+	for off := 0; off <= len(text); {
+		i := strings.Index(text[off:], token)
+		if i < 0 {
+			return false
+		}
+		pos := off + i
+		if !negatedBefore(text, pos) {
+			after := text[pos+len(token):]
+			exempt := false
+			for _, f := range exemptFollowing {
+				if strings.HasPrefix(after, f) {
+					exempt = true
+					break
+				}
+			}
+			if !exempt {
+				return true
+			}
+		}
+		off = pos + len(token)
+	}
+	return false
+}
+
+func firstHit(text string, phrases []string) string {
+	for _, p := range phrases {
+		if strings.Contains(text, p) {
+			return p
+		}
+	}
+	return ""
+}
+
+func hasAny(text string, phrases []string) bool {
+	return firstHit(text, phrases) != ""
+}
+
+// firstAffirmativeHit 与 firstHit 类似，但跳过处于否定语境中的命中
+// （如 hold 文本“不建议卖出”不应被“建议卖出”误判为自相矛盾）。
+func firstAffirmativeHit(text string, phrases []string) string {
+	for _, p := range phrases {
+		for off := 0; off <= len(text); {
+			i := strings.Index(text[off:], p)
+			if i < 0 {
+				break
+			}
+			pos := off + i
+			if !negatedBefore(text, pos) {
+				return p
+			}
+			off = pos + len(p)
+		}
+	}
+	return ""
+}
+
+// sellRejectReason 校验一条 LLM sell 复核决定；返回空串表示放行，否则返回拒绝原因。
+// 检查顺序：置信度（<=0 / < minLLMSellConfidence / 非法值）与文字矛盾（明确不退出或
+// 维持持有且无退出意图），可同时命中多个原因。
+func sellRejectReason(d model.Decision) string {
+	reasons := make([]string, 0, 2)
+	switch {
+	case math.IsNaN(d.Confidence) || math.IsInf(d.Confidence, 0):
+		reasons = append(reasons, "confidence_invalid")
+	case d.Confidence <= 0:
+		reasons = append(reasons, "confidence<=0")
+	case d.Confidence < minLLMSellConfidence:
+		reasons = append(reasons, fmt.Sprintf("confidence<%.1f", minLLMSellConfidence))
+	}
+	text := reviewSellText(d)
+	if hit := firstHit(text, sellNoExitPhrases); hit != "" {
+		reasons = append(reasons, "thesis_no_exit="+hit)
+	} else if hit := firstHit(text, sellHoldIntentPhrases); hit != "" && !hasAny(text, sellExitIntentPhrases) {
+		reasons = append(reasons, "thesis_hold_intent="+hit)
+	}
+	return strings.Join(reasons, ";")
+}
+
+// buyVetoReason 校验一条 action=buy 的复核决定；返回非空表示文字与“批准买入”矛盾，
+// 应转为 hold 否决该笔买入。裸词“否决/回避/放弃”排除否定语境与“追高”类豁免。
+func buyVetoReason(d model.Decision) string {
+	text := reviewThesisText(d)
+	if hit := firstHit(text, buyDirectContradictionPhrases); hit != "" {
+		return "thesis_contradiction=" + hit
+	}
+	for _, tok := range buyContextContradictionTokens {
+		if contextualContradiction(text, tok, buyContextExemptFollowing) {
+			return "thesis_contradiction=" + tok
+		}
+	}
+	return ""
+}
+
+// holdContradictionReason 校验一条 action=hold 的复核决定；返回非空表示文字明确
+// 建议卖出/退出/清仓，与 hold 自相矛盾。仅用于日志告警，不改变 hold 否决买入的语义，
+// 也不从文字推断新增卖出。
+func holdContradictionReason(d model.Decision) string {
+	text := reviewThesisText(d)
+	// 文字明确“不卖出/暂不退出/不建议清仓”等与 hold 一致，直接放行。
+	if firstHit(text, sellNoExitPhrases) != "" {
+		return ""
+	}
+	if hit := firstAffirmativeHit(text, holdExitPhrases); hit != "" {
+		return "thesis_says_exit=" + hit
+	}
+	if contextualContradiction(text, "清仓", nil) {
+		return "thesis_says_exit=清仓"
+	}
+	return ""
+}
+
+// reviewExcerpt 截断日志中的理由文本，避免把整段长 thesis 打进日志。
+func reviewExcerpt(s string, maxRunes int) string {
+	s = strings.ReplaceAll(strings.TrimSpace(s), "\n", " ")
+	rs := []rune(s)
+	if len(rs) <= maxRunes {
+		return s
+	}
+	return string(rs[:maxRunes]) + "…"
+}
+
+// dedupeReviewSells 对已通过一致性校验的 LLM sell 按代码去重（代码小写去空格）：
+// 同一代码多次出现时保留 confidence 最高者，confidence 相同保留先出现者；
+// 返回顺序按各代码首次出现顺序，保证后续稳定排序“同分保持 review 原顺序”。
+func dedupeReviewSells(sells []model.Decision) []model.Decision {
+	if len(sells) < 2 {
+		return sells
+	}
+	out := make([]model.Decision, 0, len(sells))
+	idx := make(map[string]int, len(sells))
+	for _, d := range sells {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		if i, ok := idx[code]; ok {
+			if d.Confidence > out[i].Confidence {
+				out[i] = d
+			}
+			continue
+		}
+		idx[code] = len(out)
+		out = append(out, d)
+	}
+	return out
+}
+
+// selectLLMExits 将有效 LLM 提前退出按 confidence 降序稳定排序（同分保持入参顺序），
+// 保留前 maxLLMExtraExitsPerRound 只；返回（保留, 超出上限被拒）。
+// 入参应是已过滤“已持仓且未被策略卖出”的候选，因此策略卖单/硬止损不占额度。
+func selectLLMExits(sells []model.Decision) (kept, rejected []model.Decision) {
+	if len(sells) == 0 {
+		return nil, nil
+	}
+	ordered := append([]model.Decision(nil), sells...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		return ordered[i].Confidence > ordered[j].Confidence
+	})
+	if len(ordered) <= maxLLMExtraExitsPerRound {
+		return ordered, nil
+	}
+	return ordered[:maxLLMExtraExitsPerRound], ordered[maxLLMExtraExitsPerRound:]
+}

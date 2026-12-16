@@ -16,7 +16,6 @@ import (
 	"aiguling/pkg/model"
 	"aiguling/pkg/shadow"
 	"aiguling/pkg/store"
-	"aiguling/pkg/webinfo"
 )
 
 // Manager 引擎管理器
@@ -189,6 +188,7 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	peakOf := m.peakOf
 	stopOf := m.stopOf
 	haltOf := m.haltOf
+	platformBudget := m.platformBudget
 	m.mu.Unlock()
 
 	us := m.db.User(uid)
@@ -230,15 +230,16 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	if haltOf != nil {
 		l.SetHaltProvider(haltOf)
 	}
-	ul := m.db.LoadUserLLM(uid)
+	ul := m.db.LoadUserLLMForSelection(uid)
 	mode := ul.Mode
 	if mode == "" {
 		mode = "advise"
 	}
 	l.SetMode(mode)
-	client, search, fromUser := m.clients(ul)
-	l.ConfigureAI(cfg, client, search, mode, fromUser)
-	l.SetPlatformBudget(m.platformBudget)
+	l.SetPlatformBudget(platformBudget)
+	l.SetUserLLM(ul)
+	res := loop.ResolveLLM(cfg, ul, platformBudget)
+	l.ConfigureLLM(cfg, res, mode)
 
 	m.mu.Lock()
 	if existing, ok := m.loops[uid]; ok {
@@ -349,37 +350,13 @@ func (m *Manager) EvictIdle(ttl time.Duration) []int64 {
 	return evicted
 }
 
-// clients 构造用户可用的 LLM 与检索器
-func (m *Manager) clients(ul model.UserLLM) (*llm.Client, webinfo.Searcher, bool) {
+// clients 解析用户当前应使用的模型（平台模型目录选择 / 平台默认 / 自接模型）。
+func (m *Manager) clients(ul model.UserLLM) loop.LLMResolution {
 	m.mu.Lock()
 	cfg := m.cfg
 	platformBudget := m.platformBudget
 	m.mu.Unlock()
-	provider := cfg.LLM.Provider
-	baseURL := cfg.LLM.BaseURL
-	apiKey := cfg.LLM.APIKey
-	modelDeep := cfg.LLM.ModelDeep
-	enabled := cfg.LLM.Enabled
-	fromUser := false
-	budget := platformBudget
-
-	if cfg.LLM.AllowUserOverride && ul.Enabled && ul.APIKey != "" && ul.BaseURL != "" && ul.ModelDeep != "" {
-		provider, baseURL, apiKey, modelDeep, enabled = ul.Provider, ul.BaseURL, ul.APIKey, ul.ModelDeep, true
-		budget = llm.NewScopedBudget(fmt.Sprintf("user:%d", ul.UserID), ul.DailyBudget)
-		fromUser = true
-	}
-	if !enabled || apiKey == "" || baseURL == "" || modelDeep == "" {
-		return nil, nil, fromUser
-	}
-	if budget == nil {
-		budget = llm.NewScopedBudget("platform", cfg.LLM.DailyBudgetUSD)
-	}
-	client := llm.NewClient(provider, baseURL, apiKey, modelDeep, cfg.LLM.TimeoutSec, budget)
-	var search webinfo.Searcher
-	if ul.WebSearch {
-		search = webinfo.New(cfg.WebSearch)
-	}
-	return client, search, fromUser
+	return loop.ResolveLLM(cfg, ul, platformBudget)
 }
 
 // SetConfig 全量热更新

@@ -62,18 +62,16 @@ func (a *app) handleInteractAsk(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "用户引擎未运行"})
 		return
 	}
-	if l := a.mgr.For(a.uid); l != nil {
-		if c := l.LLM(); c != nil {
-			sys := "你是 AI 股灵的盘面交互助手。只能依据给定事实回答，不得编造价格、资金或持仓数据；" +
-				"涨跌判断必须写成条件概率并给出触发条件；不确定就说不确定。禁止承诺收益。回答 300 字以内，用中文，先结论后依据。"
-			user := "用户问题：" + q + "\n\n以下为系统事实（JSON）：\n" + rep.JSON() + "\n\n请基于以上事实回答。"
-			if ans, err := c.ChatCompletion(sys, user); err == nil && strings.TrimSpace(ans) != "" {
-				writeJSON(w, map[string]any{
-					"answer": strings.TrimSpace(ans), "source": "llm",
-					"generated_at": rep.GeneratedAt, "forecast": rep.Forecast,
-				})
-				return
-			}
+	if c := a.currentLLMClient(); c != nil {
+		sys := "你是 AI 股灵的盘面交互助手。只能依据给定事实回答，不得编造价格、资金或持仓数据；" +
+			"涨跌判断必须写成条件概率并给出触发条件；不确定就说不确定。禁止承诺收益。回答 300 字以内，用中文，先结论后依据。"
+		user := "用户问题：" + q + "\n\n以下为系统事实（JSON）：\n" + rep.JSON() + "\n\n请基于以上事实回答。"
+		if ans, err := c.ChatCompletion(sys, user); err == nil && strings.TrimSpace(ans) != "" {
+			writeJSON(w, map[string]any{
+				"answer": strings.TrimSpace(ans), "source": "llm",
+				"generated_at": rep.GeneratedAt, "forecast": rep.Forecast,
+			})
+			return
 		}
 	}
 	writeJSON(w, map[string]any{

@@ -87,7 +87,7 @@ func (a *app) tasksPayload(day string) (any, error) {
 	for _, def := range dailyTaskDefs {
 		done := cond[def.Key]
 		if done {
-			_, _ = a.db.AwardTask(a.uid, day, def.Key, def.XP)
+			a.awardTaskRetry(def.Key, day, def.XP)
 			doneCount++
 		}
 		tasks = append(tasks, map[string]any{
@@ -119,6 +119,20 @@ func (a *app) tasksPayload(day string) (any, error) {
 		"tasks": tasks, "done": doneCount, "total": len(dailyTaskDefs),
 		"daily_xp": a.db.TaskAwardedXP(a.uid, day),
 	}, nil
+}
+
+// awardTaskRetry 重试写入任务奖励：buildHomeBundle 并行加载九个段，
+// tasks 段与其它段的写事务可能短暂争用 SQLite；AwardTask 幂等（先查后插），
+// 重试安全。最终失败只记录日志，不阻断首页其它段。
+func (a *app) awardTaskRetry(key, day string, xp int) {
+	var err error
+	for i := 0; i < 5; i++ {
+		if _, err = a.db.AwardTask(a.uid, day, key, xp); err == nil {
+			return
+		}
+		time.Sleep(time.Duration(20*(i+1)) * time.Millisecond)
+	}
+	log.Printf("[首页聚合] 任务奖励写入失败 uid=%d day=%s key=%s: %v", a.uid, day, key, err)
 }
 
 func (a *app) advicePayload(status string, limit int) (any, error) {

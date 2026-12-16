@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
+	"aiguling/pkg/autopilot"
 	"aiguling/pkg/loop"
 	"aiguling/pkg/model"
 	"aiguling/pkg/store"
@@ -94,6 +96,39 @@ func usernameForUID(db *store.DB, uid int64) string {
 		return u.Username
 	}
 	return fmt.Sprintf("user#%d", uid)
+}
+
+// quoteUniverse 返回计算账户权益所需的行情代码：核心池 + 当前持仓（含池外持仓）。
+// 仅用核心池会漏掉池外持仓的实时价，使权益/日盈亏/连续亏损统计回退到成本价。
+func quoteUniverse(pool []string, acct *model.Account) []string {
+	seen := make(map[string]bool, len(pool)+4)
+	out := make([]string, 0, len(pool)+4)
+	add := func(code string) {
+		code = strings.ToLower(strings.TrimSpace(code))
+		if code == "" || seen[code] {
+			return
+		}
+		seen[code] = true
+		out = append(out, code)
+	}
+	for _, code := range pool {
+		add(code)
+	}
+	if acct != nil {
+		for _, p := range acct.Positions {
+			add(p.Code)
+		}
+	}
+	return out
+}
+
+// equityOfAccount 用“核心池 + 持仓”的最新行情估算账户权益（供自动执行前后对账）。
+func (a *app) equityOfAccount(acct *model.Account) float64 {
+	if acct == nil {
+		return 0
+	}
+	quotes, _ := a.mgr.Gateway().GetQuotes(quoteUniverse(a.effectivePool(), acct))
+	return autopilot.Equity(acct, quotes)
 }
 
 // userActive 后台调度前检查账号状态，禁用账号不得继续产生自动交易/分析。

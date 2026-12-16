@@ -21,6 +21,12 @@ import (
 	"aiguling/pkg/store"
 )
 
+// orderChinaTZ A 股交易日/T+1/挂单到期日期统一按北京时间（与 loop/risk/matching 一致）。
+var orderChinaTZ = time.FixedZone("CST", 8*3600)
+
+// chinaDate 返回 t 对应的北京时间日期（YYYY-MM-DD）。
+func chinaDate(t time.Time) string { return t.In(orderChinaTZ).Format("2006-01-02") }
+
 // PlaceRequest 是创建订单的统一入参。
 type PlaceRequest struct {
 	UserID         int64              `json:"-"`
@@ -350,7 +356,7 @@ func expireDateOf(req PlaceRequest) string {
 	if days <= 0 || days > 30 {
 		days = 30
 	}
-	return time.Now().AddDate(0, 0, days).Format("2006-01-02")
+	return time.Now().In(orderChinaTZ).AddDate(0, 0, days).Format("2006-01-02")
 }
 
 // protectionOf 返回条件单的触发限价保护价。
@@ -417,7 +423,7 @@ func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Ord
 		TimeInForce: req.TimeInForce, OCOGroup: req.OCOGroup, TrailPct: req.TrailPct,
 	}
 	if req.TimeInForce == "gtc" {
-		order.ExpireDate = time.Now().AddDate(0, 0, req.GTCDays).Format("2006-01-02")
+		order.ExpireDate = time.Now().In(orderChinaTZ).AddDate(0, 0, req.GTCDays).Format("2006-01-02")
 	}
 	if req.TrailPct > 0 {
 		order.ExtremePrice = quote.Price
@@ -546,7 +552,7 @@ func (s *Service) RunWorker(ctx context.Context) {
 func (s *Service) tick() {
 	if !s.isOpen() {
 		// 收盘后把当日未成交挂单过期，避免第二天按旧价成交；GTC 订单保留到到期日。
-		if time.Now().Hour() >= 15 {
+		if time.Now().In(orderChinaTZ).Hour() >= 15 {
 			now := time.Now()
 			all, _ := s.db.PendingOrdersAll()
 			for _, o := range all {
@@ -676,7 +682,9 @@ func (s *Service) processPendingOrder(o model.Order) {
 		}
 		return
 	}
-	if !marketable(o.Side, quote.Price, o.LimitPrice) {
+	// 市价单没有委托价约束：部分成交后的余单按最新行情续撮剩余数量（限价单/带保护价条件单
+	// 仍需当前价触及委托价，保持既有挂单语义）。
+	if o.OrderType != "market" && o.LimitPrice > 0 && !marketable(o.Side, quote.Price, o.LimitPrice) {
 		return
 	}
 	if err := s.fill(us, acct, &o, quote); err != nil {
@@ -687,7 +695,7 @@ func (s *Service) processPendingOrder(o model.Order) {
 // expireReason 返回订单应过期的原因；空串表示保留。
 // 当日单只在收盘后过期；GTC 单只在到期日之后过期。
 func expireReason(o model.Order, now time.Time, marketClosed bool) string {
-	today := now.Format("2006-01-02")
+	today := chinaDate(now)
 	if o.TimeInForce == "gtc" {
 		if o.ExpireDate != "" && o.ExpireDate < today {
 			return "GTC 到期未成交"
@@ -785,9 +793,9 @@ func (s *Service) matchFill(acct *model.Account, order *model.Order, quote model
 	trade.Source = order.Actor
 	var lot *model.PositionLot
 	if order.Side == "buy" {
-		today := time.Now()
+		today := time.Now().In(orderChinaTZ)
 		lot = &model.PositionLot{
-			UserID: order.UserID, Code: order.Code, BuyDate: today.Format("2006-01-02"),
+			UserID: order.UserID, Code: order.Code, BuyDate: chinaDate(today),
 			AvailableDate: nextTradingDay(today).Format("2006-01-02"),
 			Shares:        r.Trade.Shares, Remaining: r.Trade.Shares, CostPrice: r.Trade.Price,
 			Fees:  r.Trade.Commission + fill.TransferFee + r.Trade.StampTax,
@@ -877,8 +885,11 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 		}
 	}
 	spec := instrument.Of(req.Code)
-	if req.Shares <= 0 || req.Shares%spec.Lot != 0 {
-		return req, model.Stock{}, nil, fmt.Errorf("数量必须为 %d %s的整数倍", spec.Lot, spec.Unit)
+	if req.Shares <= 0 {
+		return req, model.Stock{}, nil, fmt.Errorf("数量必须大于 0")
+	}
+	if req.Side == "buy" && req.Shares%spec.Lot != 0 {
+		return req, model.Stock{}, nil, fmt.Errorf("买入数量必须为 %d %s的整数倍", spec.Lot, spec.Unit)
 	}
 	if req.OrderType == "limit" && req.LimitPrice <= 0 {
 		return req, model.Stock{}, nil, fmt.Errorf("限价单必须填写有效价格")
@@ -978,6 +989,12 @@ func (s *Service) validate(ctx context.Context, req PlaceRequest) (PlaceRequest,
 			break
 		}
 	}
+	// 卖出允许零股一次性清仓（送转等可能产生 130 股这类非整手持仓）；
+	// 部分卖出仍须为最小交易单位整数倍，避免留下无法继续卖出的零股尾巴。
+	if req.Side == "sell" && req.Shares%spec.Lot != 0 && req.Shares < held {
+		return req, model.Stock{}, nil, fmt.Errorf("零股卖出须一次性清仓：卖出数量需为 %d %s的整数倍，或等于全部持仓 %d %s",
+			spec.Lot, spec.Unit, held, spec.Unit)
+	}
 	if req.Side == "buy" {
 		if held > 0 {
 			req.Action = "add"
@@ -1058,7 +1075,7 @@ func availableShares(acct *model.Account, code string) int {
 			continue
 		}
 		locked := 0
-		if p.TodayBuyDate == time.Now().Format("2006-01-02") {
+		if p.TodayBuyDate == chinaDate(time.Now()) {
 			locked = p.TodayBuyShares
 		}
 		n := p.Shares - locked

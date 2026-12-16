@@ -179,7 +179,8 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 		if !has {
 			return 0, "无持仓"
 		}
-		today := time.Now().Format("2006-01-02")
+		// T+1 日期统一按北京时间（与 loop/order/matching 的 T+1 口径一致，避免非东八区 0 点错位）。
+		today := time.Now().In(time.FixedZone("CST", 8*3600)).Format("2006-01-02")
 		locked := 0
 		if instrument.IsT0(d.Code) {
 			locked = 0 // 可转债 T+0
@@ -204,13 +205,15 @@ func (g *Gate) check(acct *model.Account, quotes map[string]model.Stock, d model
 			return 0, "跌停不可卖出"
 		}
 		// 持仓下限：只拦“整仓清空”，部分减仓（分批止盈/风险收缩）始终允许；
-		// 止损、止盈、时间止损、趋势破位等策略退出不受下限约束。
+		// 止损、止盈、时间止损、趋势破位、动能衰竭、AI复核退出等退出不受下限约束。
+		// 注意：策略退出原因必须落在这里的豁免词内，否则持仓≤下限时会被误拦；
+		// 新增策略退出原因时需同步此列表并补 gate_test.go。
 		if g.cfg.EnforceMinPositions && acct.PositionCount() <= g.cfg.MinPositions && shares >= pos.Shares {
 			exitReason := contains(d.Reason, "止损") || contains(d.Reason, "清仓") ||
 				contains(d.Reason, "止盈") || contains(d.Reason, "时间") || contains(d.Reason, "破位") ||
-				contains(d.Reason, "退出")
+				contains(d.Reason, "动能") || contains(d.Reason, "退出")
 			if !exitReason {
-				return 0, fmt.Sprintf("持仓不得低于下限%d只（止损/止盈/清仓除外）", g.cfg.MinPositions)
+				return 0, fmt.Sprintf("持仓不得低于下限%d只（策略止损/止盈/时间止损/趋势破位/动能衰竭/AI复核退出等退出豁免；部分减仓不受限）", g.cfg.MinPositions)
 			}
 		}
 		return shares, ""

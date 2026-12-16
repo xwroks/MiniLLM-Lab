@@ -1,6 +1,7 @@
 package risk
 
 import (
+	"strings"
 	"testing"
 
 	"aiguling/pkg/config"
@@ -39,6 +40,73 @@ func TestSellBelowMinPositionsAllowsPartialRejectFull(t *testing.T) {
 	}
 	if n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 200, Reason: "策略止损"}, nil); msg != "" || n != 200 {
 		t.Fatalf("stop-loss full exit should pass, got n=%d msg=%s", n, msg)
+	}
+}
+
+// 动能衰竭（策略原因文本不含“止损/止盈/时间/破位/退出”）同样是策略整仓退出，
+// 持仓≤下限时不得被持仓下限误拦。
+func TestMomentumExhaustionFullExitAllowedBelowMinPositions(t *testing.T) {
+	g := gate()
+	pos := []model.Position{}
+	for i := 0; i < 5; i++ {
+		pos = append(pos, model.Position{Code: "sh60000" + string(rune('0'+i)), Shares: 200, AvgCost: 10, CurrentPrice: 10})
+	}
+	acct := &model.Account{Cash: 0, Positions: pos}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Price: 10}}
+	d := model.Decision{Code: "sh600000", Action: "sell", Shares: 200, Reason: "动能衰竭：持有3日仍亏损且跌破MA10，短线逻辑失效"}
+	if n, msg := g.Check(acct, q, d, nil); msg != "" || n != 200 {
+		t.Fatalf("momentum exhaustion full exit should pass below min positions, got n=%d msg=%s", n, msg)
+	}
+}
+
+// 下限拒绝文案必须列全豁免项（止损/止盈/时间/趋势/破位/动能/AI复核退出），
+// 与 gate.go 的豁免关键词保持一致，避免运营/用户看到“止损/止盈/清仓除外”的旧文案。
+func TestMinPositionsRejectMessageListsAllExemptions(t *testing.T) {
+	g := gate()
+	pos := []model.Position{}
+	for i := 0; i < 5; i++ {
+		pos = append(pos, model.Position{Code: "sh60000" + string(rune('0'+i)), Shares: 200, AvgCost: 10, CurrentPrice: 10})
+	}
+	acct := &model.Account{Cash: 0, Positions: pos}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Price: 10}}
+	n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 200, Reason: "普通调仓：按计划降低集中度"}, nil)
+	if n != 0 || !strings.Contains(msg, "持仓不得低于下限5只") {
+		t.Fatalf("普通整仓卖出应被下限拦截，got n=%d msg=%q", n, msg)
+	}
+	for _, want := range []string{"策略止损", "止盈", "时间止损", "趋势破位", "动能衰竭", "AI复核退出", "部分减仓不受限"} {
+		if !strings.Contains(msg, want) {
+			t.Fatalf("下限拒绝文案缺少豁免项 %q: %q", want, msg)
+		}
+	}
+}
+
+// 策略退出与 AI 复核退出均因“退出/止损/止盈/时间/破位/动能”豁免词放行；普通整仓卖出仍受限。
+func TestMinPositionsExitExemptionKeywordsStayConsistent(t *testing.T) {
+	g := gate()
+	pos := []model.Position{}
+	for i := 0; i < 5; i++ {
+		pos = append(pos, model.Position{Code: "sh60000" + string(rune('0'+i)), Shares: 200, AvgCost: 10, CurrentPrice: 10})
+	}
+	acct := &model.Account{Cash: 0, Positions: pos}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Price: 10}}
+	for _, reason := range []string{
+		"策略止损：现价跌破止损",
+		"分批止盈①：达到1.0R，卖出100股",
+		"时间止损：持有10日仅-0.5R",
+		"趋势破位：价格与MA20均跌破MA60",
+		"动能衰竭：持有3日仍亏损且跌破MA10",
+		"AI复核退出：草案持有但认为风险偏高",
+	} {
+		if n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 200, Reason: reason}, nil); msg != "" || n != 200 {
+			t.Fatalf("退出理由 %q 应豁免下限，got n=%d msg=%q", reason, n, msg)
+		}
+	}
+	if _, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 200, Reason: "普通整仓卖出"}, nil); msg == "" {
+		t.Fatal("无豁免词的整仓卖出在持仓≤下限时应被拒绝")
+	}
+	// 部分减仓始终不受下限约束（含无豁免词）。
+	if n, msg := g.Check(acct, q, model.Decision{Code: "sh600000", Action: "sell", Shares: 100, Reason: "普通减仓"}, nil); msg != "" || n != 100 {
+		t.Fatalf("部分减仓不应受下限约束，got n=%d msg=%q", n, msg)
 	}
 }
 

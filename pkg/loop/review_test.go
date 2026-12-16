@@ -18,7 +18,9 @@ func TestMergeStrategyReviewVetoesBuyKeepsStops(t *testing.T) {
 	review := []model.Decision{
 		{Code: "sh600000", Action: "hold", Reason: "业绩暴雷"},
 		{Code: "sh600001", Action: "hold"}, // 不得否决硬止损
-		{Code: "sh600002", Action: "sell", Reason: "行业政策转向"},
+		// P0-05 起 LLM sell 需要置信度达到 minLLMSellConfidence；此处补 0.7 以保留
+		// “正常 LLM 提前退出整仓生效”的原测试意图（断言未放宽）。
+		{Code: "sh600002", Action: "sell", Confidence: 0.7, Reason: "行业政策转向"},
 	}
 	out := mergeStrategyReview(acct, base, review)
 	var buy, stop, extra int

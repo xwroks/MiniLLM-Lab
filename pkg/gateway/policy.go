@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"aiguling/pkg/instrument"
 	"aiguling/pkg/model"
 )
 
@@ -144,15 +145,35 @@ func (p *gatewayPolicy) stale(codes []string) (map[string]model.Stock, time.Time
 	return out, p.lastGoodAt, true
 }
 
-// saneQuote 判断单只行情是否可信。价格缺失、相对昨收的涨跌幅越界、
-// 或与当日高低价明显矛盾时判为脏数据，交由下一源复核。
+// saneQuote 判断单只行情是否可信（按 q.Code 识别品种/板块）。
 func saneQuote(q model.Stock) bool {
+	return saneQuoteFor(q.Code, q)
+}
+
+// saneQuoteFor 判断单只行情是否可信。价格缺失、相对昨收的涨跌幅越界、
+// 或与当日高低价明显矛盾时判为脏数据，交由下一源复核。
+// 常规容差 31% 覆盖主板/创业板/科创板/北交所；可转债上市首日 ±57.3%/-43.3%
+// 需按品种幅度放宽，避免把首日真实波动误判为脏数据。
+func saneQuoteFor(code string, q model.Stock) bool {
 	if q.Price <= 0 {
 		return false
 	}
 	if q.PrevClose > 0 {
 		move := (q.Price/q.PrevClose - 1) * 100
-		if math.Abs(move) > maxDailyMovePct {
+		if code == "" {
+			code = q.Code
+		}
+		tol := maxDailyMovePct
+		if move >= 0 {
+			if lim := instrument.LimitPctFor(code, q.Name)*100 + 1; lim > tol {
+				tol = lim
+			}
+		} else {
+			if lim := instrument.LimitPctDownFor(code, q.Name)*100 + 1; lim > tol {
+				tol = lim
+			}
+		}
+		if math.Abs(move) > tol {
 			return false
 		}
 	}
@@ -170,7 +191,7 @@ func keepSane(in map[string]model.Stock) (map[string]model.Stock, int) {
 	out := make(map[string]model.Stock, len(in))
 	rejected := 0
 	for k, v := range in {
-		if saneQuote(v) {
+		if saneQuoteFor(k, v) {
 			out[k] = v
 			continue
 		}

@@ -820,13 +820,22 @@ func (a *app) v46SystemOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if cfg.LLM.Enabled {
-		if strings.TrimSpace(cfg.LLM.APIKey) == "" {
-			addCheck("llm", "AI 大模型", "danger", "已启用但未配置 API Key，决策会全部回退规则引擎")
+		if m, ok := effectivePlatformModel(cfg.LLM); ok {
+			enabled, selectable := 0, 0
+			for _, item := range cfg.LLM.EffectiveModels() {
+				if item.Enabled {
+					enabled++
+					if item.UserSelectable {
+						selectable++
+					}
+				}
+			}
+			addCheck("llm", "AI 大模型", "ok", fmt.Sprintf("已启用 %d 个平台模型（%d 个可选）· 默认 %s · 平台共享预算 $%.2f/日", enabled, selectable, m.DisplayName(), cfg.LLM.DailyBudgetUSD))
 		} else {
-			addCheck("llm", "AI 大模型", "ok", fmt.Sprintf("%s · %s · 预算 $%.2f/日", cfg.LLM.Provider, cfg.LLM.ModelDeep, cfg.LLM.DailyBudgetUSD))
+			addCheck("llm", "AI 大模型", "danger", "已启用但模型目录没有可用默认模型（需在配置页填写完整模型配置），决策会回退规则引擎")
 		}
 	} else {
-		addCheck("llm", "AI 大模型", "info", "未启用，当前使用规则引擎")
+		addCheck("llm", "AI 大模型", "info", "平台大模型未启用，玩家可使用自接模型或由规则引擎决策")
 	}
 
 	if cfg.Advice.Enabled {

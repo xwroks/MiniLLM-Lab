@@ -76,10 +76,12 @@ func main() {
 		}
 	case "status":
 		fmt.Println("=== 进化状态 ===")
-		fmt.Printf("LLM: %s/%s\n", cfg.LLM.Provider, cfg.LLM.ModelDeep)
+		if m, ok := cfg.LLM.DefaultPlatformModel(); ok {
+			fmt.Printf("LLM: %s/%s (%s)\n", m.Provider, m.ModelDeep, m.DisplayName())
+		} else {
+			fmt.Println("LLM: 未配置可用平台模型")
+		}
 		fmt.Printf("进化启用: %v | 触发时刻: %s\n", cfg.LLM.EvolveEnabled, cfg.LLM.EvolveTime)
-		fmt.Printf("回放窗口: %d天 | 样本外: %d天 | 采纳门槛: %.2fpp\n",
-			cfg.LLM.EvolveWindowDays, cfg.LLM.EvolveValDays, cfg.LLM.MinImprovePct)
 	default:
 		fmt.Println("用法: evolve -action run|review|verify|status")
 	}

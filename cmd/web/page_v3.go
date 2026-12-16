@@ -968,6 +968,38 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
   box-shadow:0 0 18px rgba(55,226,255,.1) inset}
 .set-pane{display:none}
 .set-pane.on{display:block;animation:fade .24s ease}
+/* AI 模型 */
+.llm-hint-warn{color:#ffd98a}
+.llm-current-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;
+  border:1px solid rgba(55,226,255,.28);border-radius:14px;
+  background:radial-gradient(120% 180% at 0% 0%,rgba(55,226,255,.15),transparent 56%),
+    linear-gradient(150deg,rgba(11,28,43,.96),rgba(8,19,31,.96))}
+.llm-current-main{display:flex;flex-direction:column;gap:5px;min-width:0}
+.llm-current-kicker{font-size:11px;color:#86b8d8;letter-spacing:.08em}
+.llm-current-main strong{font-size:18px;line-height:1.35;color:#eafcff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.llm-current-note{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.llm-current-orb{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:50%;
+  color:var(--cyan);font-size:22px;border:1px solid rgba(55,226,255,.38);background:rgba(55,226,255,.08);
+  box-shadow:0 0 24px rgba(55,226,255,.18)}
+.llm-picker-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:18px 0 10px}
+.llm-picker-head h4{margin:0 0 4px;font-size:13px;color:#e4f4ff}
+.llm-picker-count{flex:none;font-size:11px;color:#8fb9d6;border:1px solid var(--line);border-radius:999px;
+  padding:4px 9px;background:rgba(255,255,255,.02);white-space:nowrap}
+.llm-choice-row{display:block;margin-top:4px}
+.llm-choice-row .field{min-width:0}
+.llm-choice-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.llm-pending-hint{margin-top:0;min-width:0}
+.llm-own-picker{margin-bottom:12px}
+.llm-edit-panel{border-top:1px solid var(--line);padding-top:14px}
+.llm-edit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.llm-edit-head h4{margin:0;font-size:13px;color:#e4f4ff}
+.llm-tabs{margin-bottom:12px}
+.llm-tab-pane{display:none}
+.llm-tab-pane.on{display:block;animation:fade .24s ease}
+@media (max-width:720px){
+  .llm-current-main strong{font-size:16px}
+  .llm-picker-head{flex-direction:column;align-items:flex-start}
+}
 /* 数据与来源 */
 .src-user-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .src-user-card{border:1px solid var(--line);border-radius:12px;padding:13px;background:rgba(255,255,255,.02)}
@@ -2667,22 +2699,70 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       </div>
 
       <div class="set-pane" id="set-llm">
-        <div class="card">
-          <div class="sec-head"><h3><span class="dot"></span>AI 模型</h3>
-            <span class="sub">Key 加密保存在本机服务端，仅用于你的决策调用；未配置时自动降级到本地规则。</span>
-            <span class="side" id="llmStatus">未配置</span></div>
-        <div class="hint" style="margin-bottom:12px">接入你自己的大模型，AI 决策时使用此配置；Key 加密保存于本机服务端数据库，不会回传给模型供应商之外的第三方。</div>
-        <div class="form-grid">
-          <div class="field"><label>服务商</label>
-            <select class="input" id="llmProvider"><option value="openai-compat">OpenAI 兼容</option><option value="anthropic">Anthropic</option></select></div>
-          <div class="field"><label>模型</label><input class="input" id="llmModel" placeholder="gpt-4o / deepseek-chat"></div>
-          <div class="field"><label>Base URL</label><input class="input" id="llmBase" placeholder="https://api.openai.com/v1"></div>
-          <div class="field"><label>每日预算（USD）</label><input class="input num" id="llmBudget" value="1"></div>
+        <div class="set-tabs llm-tabs" role="tablist" aria-label="AI 模型">
+          <button type="button" id="llmTabSelect" class="on" role="tab" aria-selected="true" onclick="llmTab('select')">选择大模型</button>
+          <button type="button" id="llmTabAdd" role="tab" aria-selected="false" onclick="llmTab('add')">新增大模型</button>
         </div>
-        <div class="field"><label>API Key</label><input class="input" id="llmKey" type="password" autocomplete="off" placeholder="sk-..."></div>
-        <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-          <input class="ui-check" type="checkbox" id="llmWeb" checked> 允许联网检索资讯</label>
-        <button class="btn btn-primary" onclick="saveLLM()">保存并生效</button>
+
+        <div class="llm-tab-pane on" id="llmSelectBlock">
+        <div class="card">
+          <div class="sec-head"><h3><span class="dot"></span>选择大模型</h3>
+            <span class="sub">选择用于 AI 决策的模型；平台模型由管理员统一配置，也可以切换到自己保存的模型。无可用模型时自动降级到本地规则。</span>
+            <span class="side" id="llmStatus">未配置</span></div>
+          <div class="llm-current-card">
+            <div class="llm-current-main">
+              <span class="llm-current-kicker">当前生效模型</span>
+              <strong id="llmActiveStatus">读取中…</strong>
+              <span class="llm-current-note" id="llmActiveMeta">正在读取模型状态</span>
+            </div>
+            <span class="llm-current-orb" aria-hidden="true">◎</span>
+          </div>
+          <div class="llm-picker-head">
+            <div><h4>可用模型</h4><div class="hint" id="llmChoiceHint">正在读取可用模型…</div></div>
+            <span class="llm-picker-count" id="llmModelCount">--</span>
+          </div>
+          <div class="llm-choice-row">
+            <div class="field"><label for="llmChoice">选择模型</label>
+              <select class="input" id="llmChoice" onchange="onLLMChoiceChange()"></select></div>
+          </div>
+          <div class="llm-choice-actions">
+            <button class="btn btn-primary" id="llmChoiceSave" onclick="saveLLMChoice()">应用此模型</button>
+            <div class="hint llm-pending-hint" id="llmPendingHint">选择模型后点击应用</div>
+          </div>
+        </div>
+        </div>
+
+        <div class="llm-tab-pane" id="llmAddBlock">
+        <div class="card">
+          <div class="sec-head"><h3><span class="dot"></span>新增大模型</h3>
+            <span class="sub">保存自己的模型后，可在上方「选择大模型」中切换使用。</span>
+            <span class="side"><button class="btn btn-ghost mini" id="llmOwnNew" onclick="newLLM()">新增模型</button></span></div>
+          <div class="hint" id="llmOwnHint" style="margin-bottom:10px">正在读取我的模型配置…</div>
+          <div class="field llm-own-picker"><label for="llmOwnSelect">选择已保存的模型</label>
+            <select class="input" id="llmOwnSelect" onchange="onLLMOwnSelect(this.value)"></select></div>
+          <div class="hint" style="margin-bottom:12px">默认不显示任何模型数据；从下拉框选择已保存模型后才载入对应配置，点击右上角「新增模型」可新建。</div>
+          <div class="llm-edit-panel">
+            <div class="llm-edit-head">
+              <h4 id="llmFormTitle">新增我的大模型</h4>
+              <button class="btn btn-ghost mini" id="llmCancelEdit" onclick="newLLM()" style="display:none">取消编辑</button>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>展示名称</label><input class="input" id="llmName" placeholder="给这个模型起个名字（可选）"></div>
+              <div class="field"><label>接口协议</label>
+                <select class="input" id="llmProvider"><option value="">请选择接口协议</option><option value="openai-compat">OpenAI 兼容</option><option value="anthropic">Anthropic</option></select></div>
+              <div class="field"><label>模型</label><input class="input" id="llmModel" placeholder="请输入模型名称"></div>
+              <div class="field"><label>Base URL</label><input class="input" id="llmBase" placeholder="请输入接口 Base URL"></div>
+              <div class="field"><label>每日预算（USD）</label><input class="input num" id="llmBudget" placeholder="请输入每日预算"></div>
+            </div>
+            <div class="field"><label>API Key</label><input class="input" id="llmKey" type="password" autocomplete="off" placeholder="请输入 API Key"></div>
+            <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+              <input class="ui-check" type="checkbox" id="llmWeb"> 允许联网检索资讯</label>
+            <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button class="btn btn-primary" onclick="saveLLM()">保存我的模型</button>
+              <button class="btn btn-ghost" id="llmOwnDelete" onclick="deleteLLM()" style="display:none">删除当前模型</button>
+            </div>
+          </div>
+        </div>
         </div>
       </div>
 
@@ -3071,16 +3151,329 @@ async function loadMe(){
   pickRisk(S.riskSaved, true);
   pickAvatar(u.avatar);
   setModeUI(S.mode);
-  var llm = S.me.llm || {};
-  $('llmProvider').value = llm.provider || 'openai-compat';
-  $('llmBase').value = llm.base_url || '';
-  $('llmModel').value = llm.model_deep || '';
-  $('llmBudget').value = llm.daily_budget || 1;
-  $('llmWeb').checked = llm.web_search !== false;
-  $('llmKey').placeholder = llm.has_key ? '*'.repeat(64) : 'sk-...';
-  $('llmStatus').innerText = llm.has_key ? '已配置 API Key' + (llm.enabled?'（已启用）':'（未启用）') : '未配置 API Key';
+  renderLLM(S.me.llm || {});
   $('stInvested').innerText = '¥' + fmt(S.me.account.invested_capital, 0);
   $('stCash').innerText = '¥' + fmt(S.me.account.cash, 0);
+}
+
+/* ==================== AI 模型（平台模型选择 + 我的模型） ==================== */
+function llmSelfLabel(llm){
+  var deep = String((llm && llm.model_deep) || '').trim();
+  if(llm && llm.own_ready === true && deep) return '我的模型（' + deep + '）';
+  return '我的模型（未配置）';
+}
+var LLM_OWN_ID = 0;
+var LLM_OWN_HAS_KEY = false;
+function llmTab(which){
+  var add = which === 'add';
+  if($('llmTabSelect')){
+    $('llmTabSelect').classList.toggle('on', !add);
+    $('llmTabSelect').setAttribute('aria-selected', add ? 'false' : 'true');
+  }
+  if($('llmTabAdd')){
+    $('llmTabAdd').classList.toggle('on', add);
+    $('llmTabAdd').setAttribute('aria-selected', add ? 'true' : 'false');
+  }
+  if($('llmSelectBlock')) $('llmSelectBlock').classList.toggle('on', !add);
+  if($('llmAddBlock')) $('llmAddBlock').classList.toggle('on', add);
+}
+function llmPersonalByID(llm, id){
+  var list = (llm && Array.isArray(llm.personal_models)) ? llm.personal_models : [];
+  for(var i = 0; i < list.length; i++){ if(Number(list[i] && list[i].id) === Number(id)) return list[i]; }
+  return null;
+}
+function llmFillOwnForm(llm, id){
+  var m = id ? llmPersonalByID(llm, id) : null;
+  var nameEl = $('llmName');
+  if(nameEl) nameEl.value = m ? (m.name || '') : '';
+  $('llmProvider').value = m ? (m.provider || '') : '';
+  $('llmBase').value = m ? (m.base_url || '') : '';
+  $('llmModel').value = m ? (m.model_deep || '') : '';
+  $('llmBudget').value = m && m.daily_budget > 0 ? m.daily_budget : '';
+  $('llmWeb').checked = !!(m && m.web_search);
+  $('llmKey').value = '';
+  LLM_OWN_HAS_KEY = !!(m && m.has_key);
+  $('llmKey').placeholder = LLM_OWN_HAS_KEY ? '已保存，留空不修改' : '请输入 API Key';
+  if($('llmFormTitle')) $('llmFormTitle').innerText = m ? ('编辑我的大模型：' + String(m.name || m.model_deep || '')) : '新增我的大模型';
+  if($('llmCancelEdit')) $('llmCancelEdit').style.display = m ? '' : 'none';
+  if($('llmOwnDelete')){
+    $('llmOwnDelete').disabled = !m;
+    $('llmOwnDelete').style.display = m ? '' : 'none';
+  }
+}
+function llmProviderLabel(p){
+  if(p === 'openai-compat') return 'OpenAI 兼容';
+  if(p === 'anthropic') return 'Anthropic';
+  return String(p || '未设置协议');
+}
+function renderLLMOwnOptions(llm){
+  var sel = $('llmOwnSelect');
+  if(!sel) return;
+  var list = Array.isArray(llm.personal_models) ? llm.personal_models : [];
+  sel.innerHTML = '';
+  var placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = list.length ? '请选择我的模型' : '暂无已保存模型，点击右上角新增';
+  sel.appendChild(placeholder);
+  for(var i = 0; i < list.length; i++){
+    var m = list[i] || {};
+    var id = Number(m.id) || 0;
+    if(!id) continue;
+    var opt = document.createElement('option');
+    opt.value = 'self:' + id;
+    var label = String(m.name || m.model_deep || ('模型 ' + id));
+    if(m.enabled === false) label += '（未启用）';
+    if(m.active === true) label += ' · 使用中';
+    opt.textContent = label;
+    sel.appendChild(opt);
+  }
+  sel.value = LLM_OWN_ID && llmPersonalByID(llm, LLM_OWN_ID) ? ('self:' + LLM_OWN_ID) : '';
+}
+function renderLLMPersonal(llm){
+  llm = llm || {};
+  var candidate = 0;
+  if(LLM_OWN_ID && llmPersonalByID(llm, LLM_OWN_ID)) candidate = LLM_OWN_ID;
+  LLM_OWN_ID = candidate;
+  renderLLMOwnOptions(llm);
+  llmFillOwnForm(llm, candidate);
+}
+function onLLMOwnSelect(value){
+  if(!value){ newLLM(); return; }
+  var id = 0;
+  if(String(value).indexOf('self:') === 0) id = Number(String(value).slice(5)) || 0;
+  if(!id || !llmPersonalByID((S.me && S.me.llm) || {}, id)){ newLLM(); return; }
+  LLM_OWN_ID = id;
+  llmFillOwnForm((S.me && S.me.llm) || {}, id);
+}
+function editLLM(id){
+  id = Number(id) || 0;
+  if(!llmPersonalByID((S.me && S.me.llm) || {}, id)){ toast('模型不存在或已删除', true); return; }
+  LLM_OWN_ID = id;
+  if($('llmOwnSelect')) $('llmOwnSelect').value = 'self:' + id;
+  llmFillOwnForm((S.me && S.me.llm) || {}, id);
+  if($('llmName')) $('llmName').focus();
+}
+function newLLM(){
+  LLM_OWN_ID = 0;
+  if($('llmOwnSelect')) $('llmOwnSelect').value = '';
+  llmFillOwnForm({}, 0);
+  if($('llmName')) $('llmName').focus();
+}
+function llmFallbackChoice(llm, values){
+  var activeID = String((llm && llm.active_model_id) || '');
+  var activeSource = String((llm && llm.active_source) || 'none');
+  if(activeSource === 'platform'){
+    if(values.indexOf('') >= 0) return '';
+    if(activeID && values.indexOf(activeID) >= 0) return activeID;
+  }
+  if(activeSource === 'user' && activeID && values.indexOf(activeID) >= 0) return activeID;
+  if(activeSource === 'user' && values.indexOf('self') >= 0) return 'self';
+  if(values.indexOf('') >= 0) return '';
+  if(values.indexOf('self') >= 0) return 'self';
+  return values.length ? values[0] : '';
+}
+var LLM_ACTIVE_CHOICE = '';
+var LLM_HAS_CHOICE = false;
+function llmSelectedLabel(){
+  var select = $('llmChoice');
+  if(!select || select.selectedIndex < 0) return '';
+  var opt = select.options[select.selectedIndex];
+  return opt ? opt.textContent : '';
+}
+function updateLLMPendingUI(){
+  var select = $('llmChoice');
+  var btn = $('llmChoiceSave');
+  var hint = $('llmPendingHint');
+  if(!select || !btn) return;
+  var value = select.value;
+  var same = value === LLM_ACTIVE_CHOICE;
+  if(!LLM_HAS_CHOICE){
+    if(hint) hint.innerText = '暂时没有可用的模型';
+    btn.disabled = true;
+    btn.innerText = '暂无可用模型';
+    return;
+  }
+  btn.disabled = same;
+  btn.innerText = same ? '当前使用中' : '应用此模型';
+  if(hint){
+    if(same) hint.innerText = '当前已在使用此模型';
+    else hint.innerText = '待应用：' + (llmSelectedLabel() || '所选模型');
+  }
+}
+function onLLMChoiceChange(){
+  updateLLMPendingUI();
+}
+function renderLLM(llm){
+  llm = llm || {};
+  var hasKey = llm.has_key === true;
+  // 我的模型表单：只回填服务端返回的已保存值，不预置任何默认值。
+  $('llmProvider').value = llm.provider || '';
+  $('llmBase').value = llm.base_url || '';
+  $('llmModel').value = llm.model_deep || '';
+  $('llmBudget').value = llm.daily_budget > 0 ? llm.daily_budget : '';
+  $('llmWeb').checked = llm.web_search === true;
+  $('llmKey').placeholder = hasKey ? '已保存，留空不修改' : '请输入 API Key';
+  $('llmStatus').innerText = hasKey ? '已配置 API Key' + (llm.enabled ? '（已启用）' : '（未启用）') : '未配置 API Key';
+
+  // 平台模型下拉：完全由后端返回的模型目录动态生成，页面不写死任何模型或默认值。
+  var models = Array.isArray(llm.models) ? llm.models : [];
+  var personalModels = Array.isArray(llm.personal_models) ? llm.personal_models : [];
+  var defaultName = String(llm.default_model_name || '').trim();
+  var allowOverride = llm.allow_override === true;
+  var ownReady = llm.own_ready === true;
+  var platformEnabled = llm.platform_enabled !== false;
+  var selected = String(llm.selected_model_id || '');
+  var select = $('llmChoice');
+  var saveBtn = $('llmChoiceSave');
+  var hint = $('llmChoiceHint');
+  var active = $('llmActiveStatus');
+
+  var platformOpts = [];
+  if(defaultName) platformOpts.push({value:'', text:'平台默认', detail:'跟随管理员默认模型（' + defaultName + '）', kind:'平台'});
+  for(var i = 0; i < models.length; i++){
+    var m = models[i] || {};
+    var mid = String(m.id || '');
+    if(!mid) continue;
+    platformOpts.push({value:mid, text:String(m.name || mid), detail:String(m.note || '平台开放模型'), kind:'平台'});
+  }
+  var personalOpts = [];
+  if(allowOverride){
+    for(var p = 0; p < personalModels.length; p++){
+      var pm = personalModels[p] || {};
+      if(pm.enabled !== true || pm.has_key !== true) continue;
+      var pid = Number(pm.id) || 0;
+      if(!pid || !pm.provider || !pm.base_url || !pm.model_deep) continue;
+      personalOpts.push({value:'self:' + pid, text:String(pm.name || pm.model_deep),
+        detail:llmProviderLabel(pm.provider) + ' · ' + String(pm.model_deep || ''), kind:'我的'});
+    }
+    // 旧版单模型兼容值：新版本已迁移为 personal_models，仅在尚无目录记录时保留。
+    if(!personalModels.length && llm.has_key === true && llm.model_deep){
+      personalOpts.push({value:'self', text:llmSelfLabel(llm), detail:'旧版单模型配置', kind:'我的'});
+    }
+  }
+
+  var groups = [];
+  if(platformOpts.length) groups.push({label:'平台模型', items:platformOpts});
+  if(personalOpts.length) groups.push({label:'我的模型', items:personalOpts});
+  var opts = [];
+  for(var g = 0; g < groups.length; g++) opts = opts.concat(groups[g].items);
+  var values = opts.map(function(o){ return o.value; });
+  var platformAvailable = platformEnabled && (!!defaultName || models.length > 0);
+  var hasChoice = opts.length > 0;
+
+  if(select){
+    select.innerHTML = '';
+    for(var gi = 0; gi < groups.length; gi++){
+      var group = document.createElement('optgroup');
+      group.label = groups[gi].label;
+      for(var j = 0; j < groups[gi].items.length; j++){
+        var item = groups[gi].items[j];
+        var opt = document.createElement('option');
+        opt.value = item.value;
+        opt.textContent = item.text;
+        group.appendChild(opt);
+      }
+      select.appendChild(group);
+    }
+    select.disabled = !hasChoice;
+    if(hasChoice){
+      select.value = values.indexOf(selected) >= 0 ? selected : llmFallbackChoice(llm, values);
+    }
+  }
+  if(saveBtn) saveBtn.disabled = !hasChoice;
+
+  var activeSource = String(llm.active_source || 'none');
+  var activeID = String(llm.active_model_id || '');
+  var activeChoice = '';
+  if(activeSource === 'user' && activeID && values.indexOf(activeID) >= 0) activeChoice = activeID;
+  else if(activeSource === 'platform'){
+    if(activeID && values.indexOf(activeID) >= 0) activeChoice = activeID;
+    else if(values.indexOf('') >= 0) activeChoice = '';
+  }
+  LLM_HAS_CHOICE = hasChoice;
+  LLM_ACTIVE_CHOICE = activeChoice;
+  if($('llmModelCount')) $('llmModelCount').innerText = hasChoice ? (values.length + ' 个可用') : '暂无可用';
+  updateLLMPendingUI();
+
+  if(active){
+    var activeName = String(llm.active_model_name || '').trim();
+    if(activeSource === 'platform'){
+      active.innerText = (activeName || '平台默认模型') + '（平台）';
+    }else if(activeSource === 'user'){
+      active.innerText = (activeName || '我的模型') + '（我的模型）';
+    }else{
+      active.innerText = '规则引擎（未配置可用模型）';
+    }
+    if($('llmActiveMeta')){
+      if(activeSource === 'platform') $('llmActiveMeta').innerText = platformEnabled ? '来自平台模型目录' : '平台模型未启用，当前回退到平台默认或本地规则';
+      else if(activeSource === 'user') $('llmActiveMeta').innerText = '来自你保存的我的模型';
+      else $('llmActiveMeta').innerText = '未配置可用模型，将使用本地规则引擎';
+    }
+    if($('llmStatus')){
+      if(activeSource === 'platform') $('llmStatus').innerText = '平台模型：' + (activeName || '平台默认');
+      else if(activeSource === 'user') $('llmStatus').innerText = '我的模型' + (hasKey ? '（已配置）' : '（未配置）');
+      else $('llmStatus').innerText = '规则引擎（未配置可用模型）';
+    }
+  }
+
+  var hints = [];
+  var hintWarn = false;
+  var selectedInOptions = values.indexOf(selected) >= 0;
+  if(!platformAvailable){
+    hintWarn = true;
+    hints.push(platformEnabled ? '当前无平台模型可用。' : '平台模型未启用，当前无平台模型可用。');
+    if(allowOverride){
+      if(ownReady){
+        hints.push(selected === '' ? '平台默认不可用，已回退至「我的模型」。' : '当前使用「我的模型」。');
+      }else{
+        hints.push('「我的模型」尚未配置完整，当前将使用本地规则引擎，请在下方完善并保存。');
+      }
+    }else{
+      hints.push('管理员未开放「我的模型」，当前将使用本地规则引擎。');
+    }
+  }
+  if(llm.selection_valid === false){
+    hintWarn = true;
+    if(selected === 'self' && allowOverride && !ownReady){
+      hints.push('原选择「我的模型」已失效，已回退至当前生效模型；请先在下方保存完整的「我的模型」配置，或改选平台模型。');
+    }else if(hasChoice){
+        hints.push('原选择已失效，已回退至当前生效模型；已保留可回退的选项，确认后点击「应用此模型」即可。');
+    }else{
+      hints.push('原选择已失效，当前没有可用的回退模型。');
+    }
+  }else if(!selectedInOptions && selected !== ''){
+    hintWarn = true;
+    hints.push(hasChoice ? '原选择不在可选范围内，已回退至当前生效模型；请确认后保存。' : '原选择不在可选范围内，当前没有可用的回退模型。');
+  }
+  if(!hints.length){
+    if(!allowOverride){
+      hints.push('当前仅可选择管理员已开放的平台模型；点击模型卡片后应用生效。');
+    }else{
+      hints.push('点击模型卡片选择，再点击「应用此模型」立即生效；平台模型由管理员统一配置，仅显示已开放模型。');
+    }
+  }
+  if(hint){
+    hint.innerText = hints.join(' ');
+    hint.className = 'hint' + (hintWarn ? ' llm-hint-warn' : '');
+  }
+
+  var ownHint = $('llmOwnHint');
+  if(ownHint){
+    if(!allowOverride){
+      ownHint.innerText = '管理员未开放「我的模型」，当前仅可使用平台模型。';
+      ownHint.className = 'hint llm-hint-warn';
+    }else if(personalModels.length){
+      ownHint.innerText = '已保存 ' + personalModels.length + ' 个自建模型；可在上方「选择大模型」中切换使用，或在这里新增、编辑、删除。';
+      ownHint.className = 'hint';
+    }else if(hasKey || llm.provider || llm.base_url || llm.model_deep){
+      ownHint.innerText = '我的模型配置不完整；请补齐接口协议、模型、Base URL、每日预算与 API Key 并保存，保存后会自动切换为「我的模型」。';
+      ownHint.className = 'hint';
+    }else{
+      ownHint.innerText = '尚未配置「我的模型」；请显式填写接口协议、模型、Base URL、每日预算与 API Key 并保存，保存后会自动切换为「我的模型」。';
+      ownHint.className = 'hint';
+    }
+  }
+  renderLLMPersonal(llm);
 }
 
 function avatarEmoji(a){
@@ -6598,18 +6991,73 @@ function hydrateAIFromTraces(){
 async function saveLLM(){
   try{
     var entered = $('llmKey').value.trim();
-    var r = await api('/api/me/llm', {method:'POST', body:{
-      enabled: true, provider: $('llmProvider').value, base_url: $('llmBase').value.trim(),
-      api_key: entered, model_deep: $('llmModel').value.trim(),
-      model_light: $('llmModel').value.trim(), daily_budget: +$('llmBudget').value || 1,
-      web_search: $('llmWeb').checked
-    }});
-    $('llmKey').value = '';
-    $('llmKey').placeholder = r.has_key ? '*'.repeat(64) : 'sk-...';
-    if(S.me && S.me.llm) S.me.llm.has_key = !!r.has_key;
-    $('llmStatus').innerText = '已保存并即时生效';
-    toast('模型配置已生效');
+    var name = $('llmName') ? $('llmName').value.trim() : '';
+    var provider = $('llmProvider').value;
+    var model = $('llmModel').value.trim();
+    var baseURL = $('llmBase').value.trim();
+    var budget = +$('llmBudget').value;
+    var hasKey = LLM_OWN_HAS_KEY;
+    if(!provider){ toast('请选择接口协议', true); return; }
+    if(!model){ toast('请填写模型名称', true); return; }
+    if(!baseURL){ toast('请填写 Base URL', true); return; }
+    if(!(budget > 0)){ toast('请填写大于 0 的每日预算', true); return; }
+    if(!entered && !hasKey){ toast('请填写 API Key', true); return; }
+    var r = await api('/api/me/llm/personal', {method:'POST', body:{
+      id: LLM_OWN_ID || 0, name: name || model, enabled: true, provider: provider, base_url: baseURL,
+      api_key: entered, model_deep: model, daily_budget: budget,
+      web_search: $('llmWeb').checked, make_active: LLM_OWN_ID === 0
+  }});
+  $('llmKey').value = '';
+  LLM_OWN_ID = Number(r.id) || LLM_OWN_ID;
+  LLM_OWN_HAS_KEY = true;
+  var next = r.llm || (S.me && S.me.llm) || {};
+  if(S.me) S.me.llm = next;
+  renderLLM(next);
+  $('llmStatus').innerText = '已保存并即时生效';
+  toast('我的模型已保存并生效，可在「选择大模型」中切换使用');
   }catch(e){ toast(e.message, true); }
+  }
+  
+  async function deleteLLMById(id){
+  id = Number(id) || 0;
+  if(!id){ toast('请先选择已保存的模型', true); return; }
+  var m = llmPersonalByID((S.me && S.me.llm) || {}, id);
+  var name = m ? (m.name || m.model_deep || ('模型 ' + id)) : ('模型 ' + id);
+  if(!confirm('确定删除「' + name + '」吗？删除后若它正在使用，会回退到平台默认模型。')) return;
+  try{
+  var r = await api('/api/me/llm/personal?id=' + id, {method:'DELETE'});
+  var next = r.llm || (S.me && S.me.llm) || {};
+  if(S.me) S.me.llm = next;
+  LLM_OWN_ID = 0;
+  renderLLM(next);
+  toast('我的模型已删除');
+  }catch(e){ toast(e.message, true); }
+  }
+  async function deleteLLM(){
+  if(!LLM_OWN_ID){ toast('请先选择已保存的模型', true); return; }
+  await deleteLLMById(LLM_OWN_ID);
+  }
+
+async function saveLLMChoice(){
+  var select = $('llmChoice');
+  var btn = $('llmChoiceSave');
+  if(!select || select.disabled || !select.options.length){
+    toast('当前没有可保存的模型选项', true);
+    return;
+  }
+  var modelID = select.value;
+  if(btn) btn.disabled = true;
+  try{
+    var r = await api('/api/me/llm/select', {method:'POST', body:{model_id: modelID}});
+    var next = r.llm || (S.me && S.me.llm) || {};
+    if(S.me) S.me.llm = next;
+    renderLLM(next);
+    toast(r.msg || '模型选择已保存并生效');
+  }catch(e){
+    toast(e.message, true);
+  }finally{
+    updateLLMPendingUI();
+  }
 }
 
 /* ==================== 数据与来源 ==================== */
@@ -6713,11 +7161,15 @@ async function loadAISourceStrip(){
     var quote = q.source ? srcQuoteName(q.source) : '平台统一';
     var qstate = q.source ? (q.mixed ? '多源混合' : '实时') : '待调用';
     var llm = srcCat('llm'); var model = (llm&&llm.sources&&llm.sources[0])||null;
-    var personal = !!(S.me && S.me.llm && S.me.llm.enabled && S.me.llm.has_key);
+    var selected = (S.me && S.me.llm) || {};
+    var activeSource = String(selected.active_source || 'none');
+    var activeName = String(selected.active_model_name || '').trim();
     var platform = S.sourceCatalog.llm_platform || {};
     var modelLabel, modelState;
-    if(personal){
-      modelLabel = '我的大模型'; modelState = '个人配置';
+    if(activeSource === 'user'){
+      modelLabel = activeName || '我的大模型'; modelState = '个人配置';
+    }else if(activeSource === 'platform'){
+      modelLabel = activeName || platform.model || '平台模型'; modelState = '平台模型';
     }else if(platform.configured){
       modelLabel = platform.model || '平台默认大模型'; modelState = '已配置';
     }else{

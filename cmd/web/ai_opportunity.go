@@ -9,6 +9,7 @@ import (
 
 	"aiguling/pkg/eligibility"
 	"aiguling/pkg/llm"
+	"aiguling/pkg/loop"
 	"aiguling/pkg/marketboard"
 	"aiguling/pkg/opportunity"
 )
@@ -214,10 +215,20 @@ func oppErrText(err error) string {
 }
 
 func (a *app) currentLLMClient() *llm.Client {
-	if a.l == nil {
+	if a.l != nil {
+		return a.l.LLMClient()
+	}
+	// 没有绑定用户引擎的调用方（如后台/测试）也走同一个解析器，
+	// 按同一份平台配置与用户选择得到客户端，不另建一套模型配置。
+	if a.uid <= 0 || a.db == nil {
 		return nil
 	}
-	return a.l.LLMClient()
+	var platformBudget *llm.Budget
+	if a.mgr != nil {
+		platformBudget = a.mgr.PlatformBudget()
+	}
+	res := loop.ResolveLLM(a.config(), a.db.LoadUserLLMForSelection(a.uid), platformBudget)
+	return res.Client
 }
 
 func scopeFingerprint(s *eligibility.Scope) string {
