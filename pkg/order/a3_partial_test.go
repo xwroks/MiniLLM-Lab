@@ -326,3 +326,37 @@ func TestPartialMarketSellResumeCannotOversell(t *testing.T) {
 		t.Fatalf("账户不得出现负持仓/负现金: %+v", dbAcct)
 	}
 }
+
+// TestWorkerFillObserverCountsContinuationOnly 验证 W1-04：挂单 Worker 续撮成交回调
+// 只在续撮成交落库后触发（首次下单 placeFill 不触发），且携带订单来源 Actor 与续撮金额。
+func TestWorkerFillObserverCountsContinuationOnly(t *testing.T) {
+	svc, db, q, uid := testService(t)
+	mem := loadMemoryAccount(t, db, uid)
+	installMemoryAccount(svc, mem)
+	q.q.Price = 10.0
+	q.q.Volume = 10_000 // 每次最多成交 100 股
+
+	type seen struct {
+		actor  string
+		amount float64
+		shares int
+	}
+	var got []seen
+	svc.SetFillObserver(func(o model.Order, tr model.Trade) {
+		got = append(got, seen{actor: o.Actor, amount: tr.Amount, shares: tr.Shares})
+	})
+
+	if _, err := svc.Place(context.Background(), PlaceRequest{
+		UserID: uid, Actor: "ai_auto", Code: "sh600000", Side: "buy", Action: "open",
+		OrderType: "market", Shares: 200, Reason: "建仓",
+	}); err != nil {
+		t.Fatalf("部分买入失败: %v", err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("首次下单成交不应触发续撮回调: %+v", got)
+	}
+	svc.tick()
+	if len(got) != 1 || got[0].actor != "ai_auto" || got[0].shares != 100 || math.Abs(got[0].amount-1000) > 0.01 {
+		t.Fatalf("Worker 续撮应回调 1 次 ai_auto 100 股/约 1000 元: %+v", got)
+	}
+}

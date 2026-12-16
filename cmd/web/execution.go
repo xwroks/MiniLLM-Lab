@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -83,6 +84,46 @@ func writeDecisionLogs(sink decisionLogSink, username string, src ExecutionSourc
 		CreatedAt: time.Now(),
 	})
 	return nil
+}
+
+// onOrderWorkerFill 是挂单 Worker 续撮成交回调（W1-04）：仅统计 ai_auto 来源成交，
+// 计入 auto_runtime 当日自动成交笔数（+1 笔）与成交额（+成交额）；跨日数据不污染新一天
+// （新一天由 autoExecuteUserWithSlot 首次运行时重置）。人工/风控订单不计入“自动”额度。
+func (a *app) onOrderWorkerFill(o model.Order, t model.Trade) {
+	if a.autopilot == nil || o.Actor != "ai_auto" {
+		return
+	}
+	t.Actor = o.Actor
+	a.accumulateAutoTrades(o.UserID, []model.Trade{t})
+}
+
+// accumulateAutoTrades 把一批成交中的 ai_auto 来源成交累计到 auto_runtime 当日统计（W1-04）：
+// DayTrades 按笔累加、DayAmount 按成交额累加；跨日数据不污染新一天（新一天由主轮重置）。
+// 主自动轮、盘中快速退出、挂单 Worker 续撮共用本口径；人工/风控/建议单不计入“自动”额度。
+func (a *app) accumulateAutoTrades(uid int64, trades []model.Trade) {
+	if a.autopilot == nil || len(trades) == 0 {
+		return
+	}
+	count, amount := 0, 0.0
+	for _, t := range trades {
+		if t.Actor == "ai_auto" {
+			count++
+			amount += t.Amount
+		}
+	}
+	if count == 0 {
+		return
+	}
+	today := time.Now().In(chinaTZ).Format("2006-01-02")
+	if _, err := a.autopilot.UpdateRuntime(uid, func(r *model.AutoRuntime) {
+		if r.Day != today {
+			return
+		}
+		r.DayTrades += count
+		r.DayAmount += amount
+	}); err != nil {
+		log.Printf("[自动执行] 用户%d 自动成交统计失败: %v", uid, err)
+	}
 }
 
 // executeDecisions 是所有模式唯一的执行入口。

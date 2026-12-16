@@ -1240,6 +1240,7 @@ func (a *app) fastExitTick(ctx context.Context) {
 					decisions, l.LastPassed(), l.LastRejects())
 			}
 			if len(trades) > 0 {
+				a.accumulateAutoTrades(l.UID(), trades)
 				log.Printf("[快速退出] 用户%d 成交%d笔", l.UID(), len(trades))
 			}
 		}(l)

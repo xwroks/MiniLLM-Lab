@@ -127,6 +127,9 @@ type Service struct {
 	peakOf     func(uid int64) float64
 	stopDistOf func(code string) float64
 	haltOf     func() string
+
+	// fillObserver 挂单 Worker 续撮成交回调（成交落库后调用，W1-04：累计当日自动成交笔数/金额）。
+	fillObserver func(model.Order, model.Trade)
 }
 
 type userOrderLock struct {
@@ -184,6 +187,13 @@ func (s *Service) SetSectorProvider(fn func(code string) string) {
 func (s *Service) SetEquityPeakProvider(fn func(uid int64) float64) {
 	s.cfgMu.Lock()
 	s.peakOf = fn
+	s.cfgMu.Unlock()
+}
+
+// SetFillObserver 注入挂单 Worker 续撮成交回调：仅在订单已存在、由 Worker 续撮成交并落库后调用（W1-04）。
+func (s *Service) SetFillObserver(fn func(model.Order, model.Trade)) {
+	s.cfgMu.Lock()
+	s.fillObserver = fn
 	s.cfgMu.Unlock()
 }
 
@@ -830,6 +840,12 @@ func (s *Service) fill(us *store.UserStore, acct *model.Account, order *model.Or
 		return err
 	}
 	s.cancelOCOAfterFill(us, order)
+	s.cfgMu.RLock()
+	obs := s.fillObserver
+	s.cfgMu.RUnlock()
+	if obs != nil {
+		obs(*order, matched.trade)
+	}
 	return nil
 }
 

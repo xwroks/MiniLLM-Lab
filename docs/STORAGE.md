@@ -41,6 +41,16 @@
   新用户首日以累计投入为分母、初始入金不计为当日流入
 - **异常标记**：|当日收益率| > `rank.mark_abnormal_pct`（默认 20%）
 - **手续费**：佣金 max(成交额×0.00025, 5)；印花税 卖出×0.0005；过户费 双边×0.00001
+- **自动运行日统计（`auto_runtime`，W1-04 口径）**：
+  - `DayStartEquity`：当日首次自动轮次开始时的账户权益（现金 + 持仓×最新价），仅用于计算 `DayPnl = 当前权益 − DayStartEquity` 与当日亏损上限判定；当日首轮重置 `DayTrades/DayAmount/DayPnl/ConsecutiveLosses`。
+  - `DayTrades`：当日**自动**成交笔数（`actor=ai_auto`）：主自动轮按当轮成交笔数累加，盘中快速退出成交与挂单 Worker 续撮 ai_auto 成交每笔再 +1（人工/风控退出/建议单不计入）；用于授权“今日自动成交笔数上限”。
+  - `DayAmount`：当日自动成交额（同上口径，按成交 `amount` 累加）；用于授权“今日自动成交额上限”。
+  - 决策留痕口径（W1-04）：主自动轮、盘中快速退出（`source=fast_exit`）均写 `decision_logs` 与执行证据链（`recordDecisionEvidence`）；`decision_records` 仅在轮次级路径生成，快速退出无轮次租约（`run_id=0`），以 `decision_logs` + 证据链为准。
+  - `ConsecutiveLosses`：成交后权益低于 `DayStartEquity` 计 1 次、高于则清零，连续 3 次触发授权冷却（不改日亏损定义）。
+- **6R 组合在险 vs 策略止损（W1-04 口径对齐）**：
+  - 闸门 6R 风险单位：`cmd/web/risk_unit.go` 的 `strategyParamsFor` 使用 `ATRStopMult=1.6` 与 `StopDistancePercent`（60 日 ATR14×1.6，封顶 `DefaultConfig.MaxATRPct=10%`，缺失回退 8%）；本项由 `ai.risk_per_trade_pct`（默认 1.2%）决定每 1R 金额，仅用于闸门 6R 在险检查。
+  - 策略层（`pkg/strategy` swing_v1）`portfolioHeat` 直接用 `1.6×ATR`（无 10% 封顶，下限 2.5%），用于策略自身的仓位与组合在险预算。
+  - 结论：两层在极端波动/极低波动标的上可能存在小幅差异（闸门偏保守/偏宽），属于已登记已知差异，未在 W1 合并；以闸门 6R 作为硬上限、策略层作为软预算。
 
 ## 4. 迁移
 

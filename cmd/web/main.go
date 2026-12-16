@@ -262,6 +262,7 @@ func main() {
 	a.orders.SetAccountProvider(func(uid int64) *model.Account { return mgr.For(uid).Account() })
 	a.orders.SetAccountLocker(func(uid int64) *sync.Mutex { return mgr.For(uid).AccountLock() })
 	a.orders.SetTradingOpen(a.tradingOpen)
+	a.orders.SetFillObserver(a.onOrderWorkerFill)
 	a.orders.SetPortfolioLimits(risk.PortfolioLimitsFromConfig(cfg))
 	a.orders.SetSectorProvider(sector.Name)
 	a.riskUnit = newRiskUnitCache(cache, strategyParamsFor(cfg))
