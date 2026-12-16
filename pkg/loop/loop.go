@@ -65,6 +65,7 @@ type Loop struct {
 	marketState    string
 	lastRegime     regime.Snapshot
 	lastDecisions  []model.Decision
+	lastPassed     []model.Decision
 	lastTrades     []model.Trade
 	lastLLMComment string
 	lastSummary    string
@@ -526,6 +527,9 @@ func (l *Loop) LastFallback() string { return l.lastFallback }
 // LastRejects 最近被风控拦截的决策
 func (l *Loop) LastRejects() []risk.Rejection { return l.lastRejects }
 
+// LastPassed 最近一次 Execute 通过闸门的决策（供快速退出等非主轮路径留痕）。
+func (l *Loop) LastPassed() []model.Decision { return l.lastPassed }
+
 // LastTrace 最近一次 LLM 调用记录
 func (l *Loop) LastTrace() *model.AITrace { return l.lastTrace }
 
@@ -950,21 +954,23 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	if attempts < 1 {
 		attempts = 1
 	}
+	// 硬超时覆盖整轮（含重试）：重试共享同一预算，避免 attempts×BudgetSeconds 超过 HTTP WriteTimeout（150s）。
+	roundCtx := ctx
+	roundCancel := func() {}
+	if budget > 0 {
+		roundCtx, roundCancel = context.WithTimeout(ctx, budget)
+	}
 	for attempt := 0; attempt < attempts; attempt++ {
-		runCtx := ctx
-		var cancel context.CancelFunc
-		if budget > 0 {
-			runCtx, cancel = context.WithTimeout(ctx, budget)
-		} else {
-			runCtx, cancel = context.WithCancel(ctx)
+		if attempt > 0 && roundCtx.Err() != nil {
+			break
 		}
-		out, err = agent.Run(runCtx, input)
-		cancel()
+		out, err = agent.Run(roundCtx, input)
 		if err == nil || !llmTransient(err) {
 			break
 		}
 		log.Printf("[LLM] 用户%d 第%d次调用失败（瞬时故障）: %v", uid, attempt+1, err)
 	}
+	roundCancel()
 	latency := time.Since(start).Milliseconds()
 	if err != nil {
 		l.mu.Lock()
@@ -1048,7 +1054,8 @@ func boughtTodayAt(acct *model.Account, now time.Time) map[string]bool {
 
 // FastExit 盘中快速退出：不调用 LLM，只执行策略内核的紧急退出（止损/趋势破位/时间止损）。
 // 与 Preview 的 decideMu 无关，因此不会被长时间 LLM 调用阻塞。
-func (l *Loop) FastExit(ctx context.Context) ([]model.Trade, error) {
+// 返回本轮紧急退出决策与成交，调用方负责把决策写入 decision_logs 与证据链（留痕口径与主轮一致）。
+func (l *Loop) FastExit(ctx context.Context) ([]model.Decision, []model.Trade, error) {
 	l.mu.Lock()
 	quotes := map[string]model.Stock{}
 	pool := make([]string, 0, len(l.acct.Positions))
@@ -1066,9 +1073,10 @@ func (l *Loop) FastExit(ctx context.Context) ([]model.Trade, error) {
 	plan := l.buildPlan(acct, quotes, false, false)
 	sells := urgentExitDecisions(plan.Decisions())
 	if len(sells) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
-	return l.Execute(ctx, sells)
+	trades, err := l.Execute(ctx, sells)
+	return sells, trades, err
 }
 
 // urgentExitDecisions 挑出盘中必须立即处理的退出：止损、趋势破位、时间止损，
@@ -1143,6 +1151,7 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 	if len(rejected) > 0 {
 		l.lastRejects = rejected
 	}
+	l.lastPassed = append([]model.Decision(nil), passed...)
 	if l.orders == nil {
 		return nil, fmt.Errorf("订单网关未注入，禁止使用旧撮合路径下单")
 	}

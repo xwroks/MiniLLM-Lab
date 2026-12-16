@@ -1223,18 +1223,24 @@ func (a *app) fastExitTick(ctx context.Context) {
 				}
 			}()
 			a.resolveEligibilityFor(l)
-			trades, err := l.FastExit(ctx)
+			decisions, trades, err := l.FastExit(ctx)
 			if err != nil {
 				log.Printf("[快速退出] 用户%d 失败: %v", l.UID(), err)
 				return
 			}
+			// 留痕口径与主决策轮一致：写 decision_logs + 证据链（source=fast_exit），任何失败不影响成交主链。
+			if len(decisions) > 0 {
+				uid := l.UID()
+				trace := l.TraceID()
+				if werr := writeDecisionLogs(a.db.User(uid), usernameForUID(a.db, uid),
+					ExecutionSource{Mode: mode.Auto, Trigger: "fast_exit"}, trace, decisions, trades); werr != nil {
+					log.Printf("[快速退出] 用户%d 决策流水写入失败: %v", uid, werr)
+				}
+				a.recordDecisionEvidence(uid, 0, trace, mode.Auto, "fast_exit", l.StrategyName(), l.MarketState(),
+					decisions, l.LastPassed(), l.LastRejects())
+			}
 			if len(trades) > 0 {
 				log.Printf("[快速退出] 用户%d 成交%d笔", l.UID(), len(trades))
-				_ = a.db.User(l.UID()).AppendAudit(&model.AuditLog{
-					User: usernameForUID(a.db, l.UID()), Action: "AI快速退出",
-					Detail:    fmt.Sprintf("链路=%s 成交=%d", l.TraceID(), len(trades)),
-					CreatedAt: time.Now(),
-				})
 			}
 		}(l)
 	}
@@ -1847,6 +1853,10 @@ func (a *app) handleRunAuto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !a.ensureTradingOpen(w) {
+		return
+	}
+	if !a.autoExecCfg().Enabled {
+		writeJSON(w, map[string]any{"error": "全局自动执行已关闭，当前仅保留 AI 建议模式", "code": "auto_disabled"})
 		return
 	}
 	if a.l.Mode() != "auto" {

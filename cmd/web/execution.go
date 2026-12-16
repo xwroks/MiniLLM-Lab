@@ -30,20 +30,15 @@ type ExecutionScope struct {
 	Acct     *model.Account
 }
 
-// executeDecisions 是所有模式唯一的执行入口。
-// 调用方负责交易时段校验；这里再次校验，并写入带来源的决策流水。
-func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src ExecutionSource, decisions []model.Decision) ([]model.Trade, error) {
-	if sc.L == nil || sc.Store == nil {
-		return nil, fmt.Errorf("执行上下文不完整")
-	}
-	if !a.tradingOpen() {
-		return nil, fmt.Errorf("非交易时段，不能执行交易")
-	}
-	trades, err := sc.L.Execute(ctx, decisions)
-	if err != nil {
-		return nil, err
-	}
-	trace := sc.L.TraceID()
+// decisionLogSink 是决策流水的最小写入接口（*store.UserStore 与 store.Store 均满足）。
+type decisionLogSink interface {
+	AppendDecisions(list []model.DecisionLog) error
+	AppendAudit(*model.AuditLog) error
+}
+
+// writeDecisionLogs 把一轮决策与成交映射为 decision_logs，并关联成交与审计。
+// 主决策轮与盘中快速退出共用同一留痕口径（source/trigger 区分）。
+func writeDecisionLogs(sink decisionLogSink, username string, src ExecutionSource, trace string, decisions []model.Decision, trades []model.Trade) error {
 	logs := make([]model.DecisionLog, 0, len(decisions))
 	for _, d := range decisions {
 		if d.TraceID == "" {
@@ -74,19 +69,38 @@ func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src Execu
 			TraceID: d.TraceID, CreatedAt: time.Now(),
 		})
 	}
-	if err := sc.Store.AppendDecisions(logs); err != nil {
-		return trades, fmt.Errorf("成交已发生，但决策流水写入失败: %w", err)
+	if err := sink.AppendDecisions(logs); err != nil {
+		return fmt.Errorf("成交已发生，但决策流水写入失败: %w", err)
 	}
-	if linker, ok := sc.Store.(interface {
+	if linker, ok := sink.(interface {
 		LinkTradesToDecisions([]model.DecisionLog, []model.Trade) error
 	}); ok {
 		_ = linker.LinkTradesToDecisions(logs, trades)
 	}
-	_ = sc.Store.AppendAudit(&model.AuditLog{
-		User: sc.Username, Action: "执行决策",
+	_ = sink.AppendAudit(&model.AuditLog{
+		User: username, Action: "执行决策",
 		Detail:    fmt.Sprintf("来源=%s 链路=%s 数量=%d 成交=%d", src.Trigger, trace, len(decisions), len(trades)),
 		CreatedAt: time.Now(),
 	})
+	return nil
+}
+
+// executeDecisions 是所有模式唯一的执行入口。
+// 调用方负责交易时段校验；这里再次校验，并写入带来源的决策流水。
+func (a *app) executeDecisions(ctx context.Context, sc ExecutionScope, src ExecutionSource, decisions []model.Decision) ([]model.Trade, error) {
+	if sc.L == nil || sc.Store == nil {
+		return nil, fmt.Errorf("执行上下文不完整")
+	}
+	if !a.tradingOpen() {
+		return nil, fmt.Errorf("非交易时段，不能执行交易")
+	}
+	trades, err := sc.L.Execute(ctx, decisions)
+	if err != nil {
+		return nil, err
+	}
+	if err := writeDecisionLogs(sc.Store, sc.Username, src, sc.L.TraceID(), decisions, trades); err != nil {
+		return trades, err
+	}
 	return trades, nil
 }
 
