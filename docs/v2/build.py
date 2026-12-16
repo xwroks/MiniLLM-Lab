@@ -170,7 +170,7 @@ L10N = {
     },
     "en": {
         "html_lang": "en",
-        "site_title": "MiniLLM-Lab · English Edition",
+        "site_title": "MiniLLM-Lab",
         "version_line": f'<span class="tut-version-line">Tutorial v{SITE_VERSION} · Code v{CODE_VERSION}</span>',
         "menu_label": "☰ Contents",
         "copy_done": "Copied",
@@ -192,7 +192,7 @@ L10N = {
         "sidebar": {
             "close_aria": "Close table of contents",
             "brand_title": "Back to tutorial home",
-            "brand_strong": "MiniLLM-Lab · English Edition",
+            "brand_strong": "MiniLLM-Lab",
             "brand_tagline": "AI large language model development tutorial for beginners",
             "brand_edition": "V2 Tutorial",
             "brand_author": "Author: Peng Tao",
@@ -1447,7 +1447,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
     if locale == "en":
         content = f"""
 <div class="tut-hero">
-  <div class="tut-kicker">MiniLLM-Lab · English Edition · V2 Tutorial · All {len(chapters)} chapters · AI large language model development tutorial for beginners<span class="tut-kicker-sub">Author: Peng Tao</span>{version_line("en")}</div>
+  <div class="tut-kicker">MiniLLM-Lab · V2 Tutorial · All {len(chapters)} chapters · AI large language model development tutorial for beginners<span class="tut-kicker-sub">Author: Peng Tao</span>{version_line("en")}</div>
   <h1>From Vectors to Language Models</h1>
 </div>
 <h2>Where to start from zero</h2>
@@ -1466,7 +1466,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
   <a class="tut-card" href="advanced.html"><strong>◇ Elective topics</strong><span>Distributed training, multimodality, reasoning models, structured output, agent memory, and SLOs</span></a>
 </div>
 {"".join(cards)}
-<p class="tut-note tut-note-banner">MiniLLM-Lab · English Edition · V2 Tutorial · AI large language model development tutorial for beginners<span class="tut-note-meta">Author: Peng Tao</span><span class="tut-note-meta">Version: {SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="Business Source License 1.1; not an OSI-approved open-source license; converts to MIT automatically on 2030-12-02">License: BUSL-1.1</span></p>
+<p class="tut-note tut-note-banner">MiniLLM-Lab · V2 Tutorial · AI large language model development tutorial for beginners<span class="tut-note-meta">Author: Peng Tao</span><span class="tut-note-meta">Version: {SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="Business Source License 1.1; not an OSI-approved open-source license; converts to MIT automatically on 2030-12-02">License: BUSL-1.1</span></p>
 """
         return page_shell("Tutorial home", chapters, None, content, locale="en", page="index.html")
     content = f"""

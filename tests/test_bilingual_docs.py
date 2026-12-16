@@ -198,6 +198,22 @@ def test_meta_pages_strip_doc_switch_lines_and_stay_bilingual():
                 assert CJK.search(html), f"中文 {page}.html 缺少中文"
 
 
+def test_english_tutorial_brand_drops_english_edition_suffix():
+    pages = sorted((V2 / "site" / "en").glob("*.html"))
+    assert len(pages) == 56
+    problems = [
+        page.name for page in pages if "English Edition" in page.read_text(encoding="utf-8")
+    ]
+    assert problems == [], "英文教程页面仍带 English Edition 标签:\n" + "\n".join(problems)
+    index = (V2 / "site" / "en" / "index.html").read_text(encoding="utf-8")
+    assert "<strong>MiniLLM-Lab</strong>" in index, "英文教程侧栏品牌应为 MiniLLM-Lab"
+    assert "MiniLLM-Lab · V2 Tutorial" in index, "英文教程 kicker/banner 应保留 V2 Tutorial 标签"
+    assert "MiniLLM-Lab · English Edition" not in index
+    title = re.search(r"<title>(.*?)</title>", index, re.S)
+    assert title and "MiniLLM-Lab" in title.group(1)
+    assert title and "English Edition" not in title.group(1)
+
+
 def test_all_image_sets_have_english_counterparts():
     zh_diagrams = sorted((DOCS / "diagrams").glob("*.svg"), key=lambda p: p.name)
     en_diagrams = sorted((DOCS / "diagrams-en").glob("*.svg"), key=lambda p: p.name)

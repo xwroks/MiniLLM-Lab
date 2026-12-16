@@ -151,7 +151,7 @@ uv run MiniLLM-Lab train dpo
 - The corpus is written to `data/raw/synthetic/` and never overwrites your real data;
 - To see training results on real data, switch to `uv run MiniLLM-Lab prepare`.
 
-> **Tutorial version**: [V2's 49 chapters (Tutorial v2.0.28 · Code v1.26.132)](docs/v2/site/en/index.html).
+> **Tutorial version**: [V2's 49 chapters (Tutorial v2.0.29 · Code v1.26.132)](docs/v2/site/en/index.html).
 >
 > The default entry `docs/index.html` points to V2; see [docs/v2/COMPATIBILITY.en.md](docs/v2/COMPATIBILITY.en.md) for compatibility.
 > The tutorial version (`docs/v2/VERSION`) and the shared code version (`pyproject.toml`) evolve independently.

@@ -209,7 +209,7 @@ not matrix computation.
 
 The site version is stored in `docs/v2/VERSION` in the format `X.Y.Z`; the V2 tutorial version is independent of the shared code version. The sidebar shows both the **tutorial version** and the **code version** (from `pyproject.toml`).
 
-- **Tutorial version**: the V2 docs/site version, currently `2.0.28`; when you change tutorial content or the V2 site, manually update `docs/v2/VERSION` and rebuild.
+- **Tutorial version**: the V2 docs/site version, currently `2.0.29`; when you change tutorial content or the V2 site, manually update `docs/v2/VERSION` and rebuild.
 - **Code version**: `pyproject.toml` / `llm_lab.__version__`, currently `1.26.132`; managed centrally by `scripts/bump_code_version.py`.
 - **Do not** use the code release script to change `docs/v2/VERSION`; the two evolve independently.
 

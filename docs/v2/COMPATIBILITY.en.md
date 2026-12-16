@@ -2,7 +2,7 @@
 
 > 🌐 Language / 语言: [简体中文](COMPATIBILITY.md) · **English**
 
-- **Tutorial version**: `2.0.28` (`docs/v2/VERSION`), 49 chapters (display numbers 01–49), 58 site build entries (56 HTML pages + search index + redirect page).
+- **Tutorial version**: `2.0.29` (`docs/v2/VERSION`), 49 chapters (display numbers 01–49), 58 site build entries (56 HTML pages + search index + redirect page).
 - **Shared code version**: `1.26.132` (`pyproject.toml` / `llm_lab.__version__`).
 - **Sites**: Chinese tutorial `docs/v2/site/`, English tutorial `docs/v2/site/en/`; engineering course `docs/build/site/` and `docs/build/site/en/`.
 - **Language switching**: The tutorial site, engineering-course site, and console support switching between Chinese and English at any time; the preference is written to the browser's `localStorage["llm-lab.lang"]` (Chinese by default); all reader-facing documentation provides a same-directory `*.en.md` English version with a switch link at the top; the tutorial diagram set (`docs/diagrams/` / `docs/diagrams-en/`), the engineering-course diagram set and favicon, and the acceptance screenshots (`docs/v2/plans/screenshots/` / `screenshots-en/`) are provided in paired Chinese and English versions; CLI/lab/experiment output, auto-generated exercise tables/maps, release logs (CHANGELOG/HISTORY), historical archives, and the LICENSE text remain in Chinese or the official original.
