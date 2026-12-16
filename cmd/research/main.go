@@ -20,7 +20,7 @@ import (
 
 func main() {
 	cfgPath := flag.String("config", "config.json", "配置文件路径（只读）")
-	stage := flag.String("stage", "prelockbox", "build-dataset | validate | prelockbox | lockbox")
+	stage := flag.String("stage", "prelockbox", "build-dataset | validate | prelockbox | lockbox | h1-dev-explore")
 	snapshot := flag.String("snapshot", "reports/research/E2-2026-001/dataset", "数据集快照目录（validate/prelockbox/lockbox）")
 	datasetOut := flag.String("dataset-out", "reports/research/E2-2026-001/dataset", "build-dataset 输出目录")
 	dbPath := flag.String("db", "data/research.db", "研究库路径（只读；build-dataset）")
@@ -51,6 +51,12 @@ func main() {
 		}
 		logf("OK：snapshot=%s manifest=%s 区间 %s..%s；质量门 rows=%d ohlc_invalid=%d non_positive=%d missing=%d",
 			m.SnapshotID, m.ManifestSHA256, m.StartDate, m.EndDate, q.RowsChecked, q.OHLCInvalid, q.NonPositive, q.MissingDates)
+	case "h1-dev-explore":
+		outPath := filepath.Join(*baseDir, "dev_explore.json")
+		if _, err := research.RunH1DevExplore(*snapshot, *cfgPath, outPath, logf); err != nil {
+			fatalf("H1 dev 探索失败: %v", err)
+		}
+		logf("H1 dev 探索结果：%s（仅 dev 探索，未打开 OOS/lockbox）", outPath)
 	case "prelockbox", "lockbox":
 		opts := research.RunOptions{
 			ConfigPath: *cfgPath, SnapshotDir: *snapshot, BaseDir: *baseDir,
