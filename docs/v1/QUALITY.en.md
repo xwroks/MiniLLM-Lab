@@ -21,7 +21,7 @@ Every main-track chapter must have:
 | Subtitle | ≤ 28 characters, one sentence |
 | Learning objectives | ≥ 3, verifiable (3 per chapter site-wide) |
 | Prerequisite | an explicit chapter id |
-| Estimated time | 10–60 minutes (the Basics volume `basics` is a cumulative estimate for the whole volume, up to 120 minutes) |
+| Estimated time | 10–60 minutes (the Basics volume `basics` is a cumulative estimate for the whole volume: 150 minutes) |
 | Runnable entry point | at least 1 lab / CLI / experiment |
 | Body | ≥ 1,200 net characters (after removing code blocks, SVG, inline code, and HTML); 1,800–3,500 recommended |
 | Exercises | ≥ 3 questions (2 concept + 1 code/debugging), with collapsible answers; no repeats within or across chapters |
@@ -143,7 +143,7 @@ Common requirements (objectives, body, common mistakes, self-check, exercises, s
 | 01–30 foundational and main-track chapters (30 chapters) | Markdown | 2,414–7,519 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 | 31–38 practice chapters (8 chapters) | Markdown | 4,336–5,184 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 | Engineering systems (chapters 39–48, 10 chapters) | Markdown | 2,817–3,401 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| Basics volume | HTML fragments + Markdown | 7,189 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| Basics volume | Markdown | 7,189 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 
 - Readability: all 49 chapters are ≤ 35 characters/sentence; site-wide average **31.8 characters/sentence**; long sentences (> 60 characters) **6.9%**.
 

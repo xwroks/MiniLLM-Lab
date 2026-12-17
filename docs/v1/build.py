@@ -1452,7 +1452,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
 </div>
 <h2>Where to start from zero</h2>
 <div class="tut-grid tut-path-grid" style="margin-bottom:10px">
-  <a class="tut-card" href="ch0.html"><strong>Path A · Understand LLMs</strong><span>Complete beginner: first learn what an LLM is, how it is trained, how to use it, and how to evaluate it.</span><span class="tut-card-meta">01–22, 24–26, 29, 31, 33–35, 38 · 31 chapters · about 945 min</span></a>
+  <a class="tut-card" href="ch0.html"><strong>Path A · Understand LLMs</strong><span>Complete beginner: first learn what an LLM is, how it is trained, how to use it, and how to evaluate it.</span><span class="tut-card-meta">01–22, 24–26, 29, 31, 33–35, 38 · 31 chapters · about 955 min</span></a>
   <a class="tut-card" href="ch18b.html"><strong>Path B · Advanced principles</strong><span>Complete Path A or have equivalent background, then go deeper into scaling laws, GPU memory, MoE, LoRA, quantization, and long context.</span><span class="tut-card-meta">23, 27, 28, 32, 36, 37 · 6 chapters · about 205 min</span></a>
   <a class="tut-card" href="ch34.html"><strong>Path C · Engineering implementation</strong><span>Complete the Python and command-line lessons in the Basics volume, then turn a demo into a deployable, recoverable, testable service.</span><span class="tut-card-meta">39–48 · 10 chapters · about 455 min</span></a>
 </div>
@@ -1476,7 +1476,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
 </div>
 <h2>零基础先读哪几章</h2>
 <div class="tut-grid tut-path-grid" style="margin-bottom:10px">
-  <a class="tut-card" href="ch0.html"><strong>路径 A · 看懂大模型</strong><span>完全零基础，先弄懂大模型是什么、怎么训出来、怎么用、怎么评。</span><span class="tut-card-meta">01–22、24–26、29、31、33–35、38 · 31 章 · 约 945 分钟</span></a>
+  <a class="tut-card" href="ch0.html"><strong>路径 A · 看懂大模型</strong><span>完全零基础，先弄懂大模型是什么、怎么训出来、怎么用、怎么评。</span><span class="tut-card-meta">01–22、24–26、29、31、33–35、38 · 31 章 · 约 955 分钟</span></a>
   <a class="tut-card" href="ch18b.html"><strong>路径 B · 原理进阶</strong><span>完成 A 或具备同等基础，深入规模定律、显存、MoE、LoRA、量化、长上下文。</span><span class="tut-card-meta">23、27、28、32、36、37 · 6 章 · 约 205 分钟</span></a>
   <a class="tut-card" href="ch34.html"><strong>路径 C · 工程实现</strong><span>完成基础卷 Python/命令行两节，把 demo 变成可部署、可恢复、可测试的服务。</span><span class="tut-card-meta">39–48 · 10 章 · 约 455 分钟</span></a>
 </div>

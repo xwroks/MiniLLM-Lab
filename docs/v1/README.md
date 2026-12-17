@@ -10,12 +10,12 @@ V1 是当前维护的教程版：**单一内容源生成 HTML、Markdown、练�
 |---|---|
 | 内容源 | `content/`，49 个章节源（01–49，其中 49 为基础卷） |
 | HTML 生成 | `site/`，含首页、章节页、练习索引、速查手册、目标-练习矩阵、学习关卡与搜索 |
-| 章节正文 | 主线章节为 Markdown；基础卷为 HTML 片段 + Markdown。代码块用围栏，图表/折叠答案保留受控 HTML 片段 |
+| 章节正文 | 全部章节为 Markdown；图、交互演示与折叠答案保留受控 HTML 片段，代码统一用围栏代码块 |
 | 章节元数据 | 49 章均有 level/duration/archetype/prereq/objectives/commands |
 | 知识卡 | 49 章共 150 张（每章 3 张，基础卷 6 张），每张固定 7 行 |
 | 术语卡 | 49 章共 245 张（每章 5 张），只用术语表/补充表规范词 |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
-| 练习 | 每章源文件内保留「练习 + 折叠答案」；至少 3 题，ch8/ch25/ch26/ch32 为 4 题 |
+| 练习 | 每章源文件内保留「练习 + 折叠答案」；至少 3 题（第 4 章 5 题；第 2、8、9、13、19、29、30、31、37、40、43、44、45 章各 4 题） |
 | 搜索 | `site/search.html` + `site/search-index.js`，索引独立成脚本（`file://` 打开也能用） |
 | 速查手册 | `site/reference.html`：术语表 / 公式速查 / 命令速查 / 排错索引 |
 | 目标-练习矩阵 | `site/matrix.html`：按每章 `objective_exercises` 人工审定映射展示目标与练习的对应关系 |
@@ -92,7 +92,7 @@ commands:
 
 质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)；零基础写法与四条闸门见 [`LEARNING.md`](LEARNING.md)；三条学习路径见 [`PATHWAYS.md`](PATHWAYS.md)；术语速查见 [`GLOSSARY.md`](GLOSSARY.md)。
 
-全 48 个非基础卷章节均通过自动化门槛：Markdown 正文、净字符 ≥ 1,200（实际最低 2,414；主线 30 章与实战 8 章 ≥ 1,800）、3 条目标、可运行命令、3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复题目检测和练习类型校验。
+全 48 个非基础卷章节均通过自动化门槛：Markdown 正文、净字符 ≥ 1,200（实际最低 2,414；主线 30 章与实战 8 章 ≥ 1,800）、3 条目标、可运行命令、至少 3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复题目检测和练习类型校验。
 
 ## 本地质量门禁
 
@@ -116,8 +116,8 @@ bash scripts/macos/check.sh
 
 它依次完成四组检查：
 
-1. **静态检查与测试**：`ruff check .`、`ruff format --check .`、`pytest -q`，以及图表运行时单测 `node --test "docs/v1/charts/tests/*.test.mjs"`（本机没有 Node 或 Node < 22 时明确提示跳过）。
-2. **文档审计**：`scripts/audit/check_links.py`（链接与锚点）、`check_commands.py`（文档命令）、`check_names.py`（品牌口径）、`check_figures.py`（图表与演示）、`check_diagram_fonts.py --check`（按 `scripts/audit/diagram_font_baseline.json` 逐图核对字号基线 +2px 与图框指纹）、`check_terminology.py`（术语一致），以及 `docs/v1/sync_history.py --check`（只读校验 HISTORY 锚点与 `git tag`、`history_notes.yaml` 一致）。
+1. **静态检查与测试**：`ruff check .`、`ruff format --check .`、`pytest -q`，以及图表运行时单测 `node --test "docs/v1/charts/tests/*.test.mjs"` 与 `node --test "docs/v1/en/charts/tests/*.test.mjs"`（本机没有 Node 或 Node < 22 时明确提示跳过）。
+2. **文档审计**：`scripts/audit/check_links.py`（链接与锚点）、`check_commands.py`（文档命令）、`check_names.py`（品牌口径）、`check_figures.py`（图表与演示）、`check_readability.py --check`（可读性基线）、`check_visual_coverage.py --check`（视觉覆盖基线）、`check_diagram_fonts.py --check`（按 `scripts/audit/diagram_font_baseline.json` 逐图核对字号基线 +2px、公式下限与图框指纹）、`check_formula_scaffolding.py`（公式脚手架）、`check_learning_cards.py`（知识卡与术语卡）、`check_terminology.py`（术语一致），以及 `docs/v1/sync_history.py --check`（只读校验 HISTORY 锚点与 `git tag`、`history_notes.yaml` 一致）。
 3. **生成与重建**：`scripts/generate_exercises.py`、`scripts/generate_module_map.py`、`scripts/export_chart_data.py`，随后 `docs/v1/build.py` 重建 V1 站点、`docs/build/build.py` 重建工程课站点。
 4. **复核**：`pytest -q tests/test_v1_tutorial.py` 校验已提交站点与内容源一致；`scripts/worktree_snapshot.py verify` 确认整轮检查没有把仓库改脏。
 
@@ -148,7 +148,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: 指定 8 个 worker
 
 站点版本保存在 `docs/v1/VERSION`，格式 `X.Y.Z`；V1 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V1 文档/站点版本，当前 `1.0.29`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
+- **教程版**：V1 文档/站点版本，当前 `1.0.30`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
 - **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.132`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v1/VERSION`；两者独立演进。
 

@@ -8,7 +8,7 @@ each path lists its prerequisites, estimated time, and "what you can do after fi
 ## Path A: Understand LLMs (31 chapters)
 
 **Best for**: complete beginners who want to understand what LLMs are, how they are trained, how to use them, and how to evaluate them.
-**Estimated**: 31 chapters, about 945 minutes; 30 minutes a day for six to seven weeks.
+**Estimated**: 31 chapters, about 955 minutes; 30 minutes a day for six to seven weeks.
 **Prerequisites**: you can add, subtract, multiply, and divide, and can type commands as written; no calculus needed.
 
 | Segment | Chapters | What you can do after finishing |
@@ -21,7 +21,7 @@ each path lists its prerequisites, estimated time, and "what you can do after fi
 | Panorama | 29 | Connect the four generations of models into one line |
 | Applications | 31, 33–35, 38 | Do evaluation, RAG, Agent, safety, and a domain assistant |
 
-**Order**: 01→22→24→26→29→31→33→35→38. Chapters 23, 27, 28, 32, 36, and 37 are extras for Path B and can be inserted when needed.
+**Order**: 01→22→24→25→26→29→31→33→35→38. Chapters 23, 27, 28, 32, 36, and 37 are extras for Path B and can be inserted when needed.
 **Stuck?**: Go back to the matching lesson in the Basics volume (49); do not skip around in the content after chapter 16.
 
 ## Path B: Going Deeper into Principles (6 chapters)
@@ -71,7 +71,7 @@ Chapter 30 is not on the main trunk of the three paths; it is best read after A 
 ## Catch Up First: Basics Volume (49)
 
 **Best for**: you cannot get through A's 03–06, or you panic when formulas pile up; or you are not comfortable with C's Python / command line.
-**Estimated**: about 120 minutes, in 3–4 sessions.
+**Estimated**: about 150 minutes, in 3–4 sessions.
 **Content**: the number line and coordinates, vector addition and subtraction, matrix multiplication, derivatives and slope, probability and expectation, logarithms and exponentials, Softmax, neurons, loss and backpropagation, the training loop, a minimal Python survival kit, and the command line and error messages.
 **How to use it**: study only the section where you are currently stuck, then immediately return to the main track and do the matching exercise; do not work through the whole volume in one sitting.
 

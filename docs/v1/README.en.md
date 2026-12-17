@@ -10,12 +10,12 @@ V1 is the currently maintained tutorial edition: **a single content source gener
 |---|---|
 | Content source | `content/`, 49 chapter sources (01–49, where 49 is the Basics volume) |
 | HTML build | `site/`, including the home page, chapter pages, exercise index, quick reference, objective–exercise matrix, checkpoints, and search |
-| Chapter body | Main-track chapters use Markdown; the Basics volume uses HTML fragments + Markdown. Code uses fenced blocks; figures and collapsible answers keep controlled HTML fragments |
+| Chapter body | Every chapter uses Markdown; figures, interactive demos, and collapsible answers keep controlled HTML fragments; code always uses fenced blocks |
 | Chapter metadata | All 49 chapters have level/duration/archetype/prereq/objectives/commands |
 | Knowledge cards | 150 across 49 chapters (3 per chapter, 6 in the Basics volume), 7 fixed lines each |
 | Terminology cards | 245 across 49 chapters (5 per chapter), using only canonical terms from the glossary and supplemental tables |
 | Example code | Reuses the repository's `labs/` and `experiments/`; chapter front matter records the references |
-| Exercises | Every chapter source keeps "exercises + collapsible answers"; at least 3 questions, with ch8/ch25/ch26/ch32 having 4 |
+| Exercises | Every chapter source keeps "exercises + collapsible answers"; at least 3 questions (chapter 4 has 5; chapters 2, 8, 9, 13, 19, 29, 30, 31, 37, 40, 43, 44, 45 have 4) |
 | Search | `site/search.html` + `site/search-index.js`; the index is a standalone script (also works when opened via `file://`) |
 | Quick reference | `site/reference.html`: glossary / formula reference / command reference / troubleshooting index |
 | Objective–exercise matrix | `site/matrix.html`: shows the mapping between objectives and exercises according to each chapter's manually reviewed `objective_exercises` |
@@ -89,7 +89,7 @@ An `id="exercises-*"` in the body is automatically collected into the exercise i
 
 Quality standards and current status are in [`QUALITY.en.md`](QUALITY.en.md); zero-background writing and the four gates are in [`LEARNING.en.md`](LEARNING.en.md); the three learning paths are in [`PATHWAYS.en.md`](PATHWAYS.en.md); the glossary is in [`GLOSSARY.en.md`](GLOSSARY.en.md).
 
-All 48 non-Basics chapters pass the automated gates: Markdown body, net characters ≥ 1,200 (actual minimum 2,414; main-track 30 chapters and practice 8 chapters ≥ 1,800), 3 objectives, runnable commands, 3 non-repeating exercises, and the last exercise of every chapter is a runnable, observable task, accompanied by chapter-specific common mistakes, self-check, and summary. The gates are enforced by `tests/test_v1_quality.py`, including cross-chapter duplicate question detection and exercise-type checks.
+All 48 non-Basics chapters pass the automated gates: Markdown body, net characters ≥ 1,200 (actual minimum 2,414; main-track 30 chapters and practice 8 chapters ≥ 1,800), 3 objectives, runnable commands, at least 3 non-repeating exercises, and the last exercise of every chapter is a runnable, observable task, accompanied by chapter-specific common mistakes, self-check, and summary. The gates are enforced by `tests/test_v1_quality.py`, including cross-chapter duplicate question detection and exercise-type checks.
 
 ## Local Quality Gates
 
@@ -113,8 +113,8 @@ bash scripts/macos/check.sh
 
 It runs four groups of checks in order:
 
-1. **Static checks and tests**: `ruff check .`, `ruff format --check .`, `pytest -q`, and the chart runtime unit tests `node --test "docs/v1/charts/tests/*.test.mjs"` (skipped with an explicit notice when this machine has no Node or Node < 22).
-2. **Documentation audits**: `scripts/audit/check_links.py` (links and anchors), `check_commands.py` (documented commands), `check_names.py` (brand wording), `check_figures.py` (figures and demos), `check_diagram_fonts.py --check` (checks figure by figure against `scripts/audit/diagram_font_baseline.json` that font sizes are at baseline +2px and figure-frame fingerprints are unchanged), `check_terminology.py` (terminology consistency), and `docs/v1/sync_history.py --check` (read-only check that HISTORY anchors match `git tag` and `history_notes.yaml`).
+1. **Static checks and tests**: `ruff check .`, `ruff format --check .`, `pytest -q`, and the chart runtime unit tests `node --test "docs/v1/charts/tests/*.test.mjs"` and `node --test "docs/v1/en/charts/tests/*.test.mjs"` (skipped with an explicit notice when this machine has no Node or Node < 22).
+2. **Documentation audits**: `scripts/audit/check_links.py` (links and anchors), `check_commands.py` (documented commands), `check_names.py` (brand wording), `check_figures.py` (figures and demos), `check_readability.py --check` (readability baseline), `check_visual_coverage.py --check` (visual coverage baseline), `check_diagram_fonts.py --check` (checks figure by figure against `scripts/audit/diagram_font_baseline.json` that font sizes are at baseline +2px, formula floors pass, and figure-frame fingerprints are unchanged), `check_formula_scaffolding.py` (formula scaffolding), `check_learning_cards.py` (knowledge and terminology cards), `check_terminology.py` (terminology consistency), and `docs/v1/sync_history.py --check` (read-only check that HISTORY anchors match `git tag` and `history_notes.yaml`).
 3. **Generation and rebuild**: `scripts/generate_exercises.py`, `scripts/generate_module_map.py`, `scripts/export_chart_data.py`, then `docs/v1/build.py` rebuilds the V1 site and `docs/build/build.py` rebuilds the engineering-course site.
 4. **Verification**: `pytest -q tests/test_v1_tutorial.py` verifies that the committed site matches the content source; `scripts/worktree_snapshot.py verify` confirms that the whole check did not dirty the repository.
 
@@ -145,7 +145,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: specify 8 workers
 
 The site version is stored in `docs/v1/VERSION` in the format `X.Y.Z`; the V1 tutorial version is independent of the shared code version. The sidebar shows both the **tutorial version** and the **code version** (from `pyproject.toml`).
 
-- **Tutorial version**: the V1 docs/site version, currently `1.0.29`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
+- **Tutorial version**: the V1 docs/site version, currently `1.0.30`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
 - **Code version**: `pyproject.toml` / `llm_lab.__version__`, currently `1.26.132`; managed centrally by `scripts/bump_code_version.py`.
 - **Do not** use the code release script to change `docs/v1/VERSION`; the two evolve independently.
 

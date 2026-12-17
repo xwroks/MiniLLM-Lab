@@ -4,11 +4,11 @@
 
 > A project-based course: starting from requirements, build a runnable, testable, releasable local training platform step by step.
 > **Companion to, but separate from**, [`docs/v1`](../v1/README.en.md) (the AI tutorial):
-> the AI tutorial explains "how large language models are trained"; this course explains "how a training platform is built". V1 chapters 38–47 cover the design judgments; this course covers the line-by-line implementation.
+> the AI tutorial explains "how large language models are trained"; this course explains "how a training platform is built". V1 chapters 39–48 cover the design judgments; this course covers the line-by-line implementation.
 
 ## Course positioning
 
-| Dimension | This course | AI tutorial (V1 chapters 38–47) |
+| Dimension | This course | AI tutorial (V1 chapters 39–48) |
 |---|---|---|
 | Goal | Design and build a training platform | Understand LLM principles and run training |
 | Prerequisites | Python + pytest + git basics | No deep learning background required |
