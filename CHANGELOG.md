@@ -34,7 +34,7 @@
 
 ### 变更
 
-- 许可证由 MIT 迁移为 Business Source License 1.1（BUSL-1.1，2030-12-02 自动转为 MIT），同步 pyproject、README 与第三方声明口径
+- 许可证设置为 Business Source License 1.1（BUSL-1.1，2030-12-02 自动转为 MIT），同步 pyproject、README 与第三方声明口径
 
 ## [1.26.127] - 2026-11-30
 
