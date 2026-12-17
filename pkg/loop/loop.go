@@ -58,6 +58,9 @@ type Loop struct {
 	riskMode       string // aggressive / balanced / conservative（风险风格）
 	uid            int64
 	strategyID     string
+	expID          string // 当前执行择价 A/B 实验 ID（空=关闭）
+	expVariant     string // limit=实验组（限价低吸）/ market=对照组（市价基准）
+	expBucket      int    // 稳定分桶 0-99
 	decideMu       sync.Mutex // 串行化“拉数据+LLM复核”，不阻塞盘中快速退出
 	industry       func(string) string
 	scopeMu        sync.RWMutex
@@ -583,6 +586,17 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 		stateVal = legacyRegime(plan.Regime)
 	}
 	decisions := plan.Decisions()
+	// 执行择价 A/B 实验：同一用户稳定分组，随决策携带到订单 risk_json 快照，供事后质量对比。
+	l.mu.Lock()
+	expID, expVariant, expBucket := l.expID, l.expVariant, l.expBucket
+	l.mu.Unlock()
+	if expID != "" && expVariant != "" {
+		for i := range decisions {
+			decisions[i].ExperimentID = expID
+			decisions[i].Variant = expVariant
+			decisions[i].Bucket = expBucket
+		}
+	}
 	strategySummary := planSummary(plan)
 	l.mu.Lock()
 	l.candidates = append([]strategy.Candidate(nil), plan.Candidates...)
@@ -694,6 +708,12 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	}
 	plugin := strategy.ResolvePlugin(strategyID)
 	sc := plugin.Apply(strategyParams(cfg))
+	// 执行择价 A/B：实验组保留限价低吸，对照组按原市价路径执行；分组由 uid+实验ID 稳定哈希决定。
+	expID := strings.TrimSpace(cfg.AI.ExecExperiment)
+	expVariant, expBucket := experimentVariant(l.uid, expID, cfg.AI.ExecExperimentPct)
+	if expID != "" && expVariant == "market" {
+		sc.LimitEntry = false
+	}
 	// 配置权威 A：管理员显式改过的 ai.*（与默认值不同）在插件之后覆盖插件硬编码基线。
 	applyExplicitAIParams(&sc, cfg)
 	scale := cfg.AI.RiskScale
@@ -727,6 +747,7 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	l.mu.Lock()
 	l.traceID = trace
 	l.strategyID = pluginID
+	l.expID, l.expVariant, l.expBucket = expID, expVariant, expBucket
 	if plan != nil {
 		legacy := legacyRegime(plan.Regime)
 		l.marketState = legacy
@@ -1007,7 +1028,8 @@ func (l *Loop) FastExit(ctx context.Context) ([]model.Decision, []model.Trade, e
 	if len(sells) == 0 {
 		return nil, nil, nil
 	}
-	trades, err := l.Execute(ctx, sells)
+	// 快速退出不经过挂单对账，避免只带卖单的轮次误撤正常限价买单。
+	trades, err := l.execute(ctx, sells, false)
 	return sells, trades, err
 }
 
@@ -1043,8 +1065,13 @@ func partialTakeStage(reason string) int {
 	}
 }
 
-// Execute 执行决策（先卖出后买入，确保现金充足）
+// Execute 执行决策（先卖出后买入，确保现金充足）。
+// 完整决策轮会同步对账当日 AI 挂单（信号失效撤单/买区漂移撤旧挂新）；快速退出走无对账路径。
 func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model.Trade, error) {
+	return l.execute(ctx, decisions, true)
+}
+
+func (l *Loop) execute(ctx context.Context, decisions []model.Decision, reconcilePending bool) ([]model.Trade, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	trace := l.traceID
@@ -1086,6 +1113,9 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 	l.lastPassed = append([]model.Decision(nil), passed...)
 	if l.orders == nil {
 		return nil, fmt.Errorf("订单网关未注入，禁止使用旧撮合路径下单")
+	}
+	if reconcilePending {
+		l.reconcilePendingBuyOrders(passed, quotes)
 	}
 	return l.executeViaOrders(ctx, passed, quotes)
 }
@@ -1147,6 +1177,11 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 		if orderType != "limit" || d.LimitPrice <= 0 {
 			orderType = "market"
 		}
+		// 挂单动态管理：同一标的已有未成交买单时不再重复挂单/追单，避免多轮决策叠加超配。
+		if d.Action == "buy" && l.hasPendingBuyOrder(d.Code) {
+			l.lastRejects = append(l.lastRejects, risk.Rejection{Code: d.Code, Action: d.Action, Reason: "已有同标的买入挂单未成交，等待回踩成交或收盘过期"})
+			continue
+		}
 		reason := d.Reason
 		if reason == "" {
 			reason = "AI " + map[string]string{"open": "建仓", "add": "加仓", "reduce": "减仓", "close": "清仓"}[action]
@@ -1155,6 +1190,7 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			UserID: l.uid, Actor: "ai_auto", StrategyID: l.activeStrategyID(), TraceID: d.TraceID,
 			Code: d.Code, Name: q.Name, Side: d.Action, Action: action,
 			OrderType: orderType, Shares: shares, LimitPrice: d.LimitPrice, Reason: reason,
+			RiskJSON:       riskSnapshotJSON(d),
 			IdempotencyKey: fmt.Sprintf("ai-%s-%s-%s-%d", d.TraceID, d.Action, d.Code, i),
 			Scope:          l.EligibilityScope(),
 		}
@@ -1255,6 +1291,34 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 	l.recordJournal(trades, snaps, traceOf(passed))
 	l.runShadow(passed, quotes)
 	return trades, nil
+}
+
+// hasPendingBuyOrder 判断该用户是否已有同标的、未终结的买入挂单（限价/条件/部分成交）。
+// Store 未提供挂单查询（如测试桩）时返回 false，保持原有行为。
+func (l *Loop) hasPendingBuyOrder(code string) bool {
+	type pendingStore interface {
+		PendingOrders() ([]model.Order, error)
+	}
+	ps, ok := l.store.(pendingStore)
+	if !ok {
+		return false
+	}
+	list, err := ps.PendingOrders()
+	if err != nil {
+		return false
+	}
+	for _, o := range list {
+		if o.Side != "buy" || o.Code != code {
+			continue
+		}
+		switch o.Status {
+		case "filled", "canceled", "rejected", "expired":
+			continue
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 // sellOrderShares 计算卖出实际委托数量：请求数量达到持仓（全清）时按实际持仓全部卖出，

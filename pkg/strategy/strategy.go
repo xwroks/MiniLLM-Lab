@@ -78,6 +78,12 @@ type Config struct {
 	MaxRet20         float64
 	TargetATRPct     float64 // 波动率目标：按候选 ATR% 缩放单笔风险
 	MaxLiquidityPct  float64 // 单票不超过当日成交额比例，与撮合参与率同口径
+	// 择价与择时增强（零值=关闭，由策略插件显式开启，保持既有测试/自定义配置默认行为不变）。
+	MinOdds    float64 // 最低上方空间/止损距离（盈亏比下限），低于此值不买
+	MaxDayPos  float64 // 日内位置上限（0.9=不追当日最高9%以上区间）
+	MinTicket  float64 // 单笔最小成交金额（元），过滤碎单与高摩擦成本
+	LimitEntry bool    // 买入以买区限价挂单（低吸），不再追市价
+	BearDip    bool    // 空头状态允许受控超跌低吸试探仓
 	// Experiment 仅用于预注册研究实验；零值 = 线上默认行为，不进入默认参数视图/哈希。
 	Experiment ExperimentConfig
 }
@@ -221,6 +227,12 @@ type Action struct {
 	Target float64 `json:"target,omitempty"`
 	Score  float64 `json:"score,omitempty"`
 	Sector string  `json:"sector,omitempty"`
+	// 入场择价：limit 挂单价（低于现价的买区上沿），低吸成交减少追高与滑点。
+	OrderType  string  `json:"order_type,omitempty"`
+	LimitPrice float64 `json:"limit_price,omitempty"`
+	EntryLow   float64 `json:"entry_low,omitempty"`
+	EntryHigh  float64 `json:"entry_high,omitempty"`
+	ATR        float64 `json:"atr,omitempty"`
 }
 
 // Holding 是持仓的策略状态，供 LLM 与 UI 展示。
@@ -253,6 +265,13 @@ type Candidate struct {
 	Reason string  `json:"reason"`
 	Ret20  float64 `json:"ret20"`
 	RSI    float64 `json:"rsi"`
+	// 择价/择时增强字段：日内位置、分时均价、上方空间、盈亏比与低吸买区。
+	DayPos   float64 `json:"day_pos,omitempty"`
+	VWAP     float64 `json:"vwap,omitempty"`
+	RoomPct  float64 `json:"room_pct,omitempty"`
+	Odds     float64 `json:"odds,omitempty"`
+	EntryLow float64 `json:"entry_low,omitempty"`
+	Entry    float64 `json:"entry,omitempty"`
 }
 
 // Plan 是一次完整策略计划。
@@ -589,11 +608,15 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		remaining = append(remaining, pos)
 	}
 	slots := cfg.MaxPositions - len(remaining)
-	if slots <= 0 || p.Regime == RegimeBear {
+	if slots <= 0 || (p.Regime == RegimeBear && !cfg.BearDip) {
 		if p.Regime == RegimeBear {
 			p.Notes = append(p.Notes, "空头状态：暂停新开仓，只执行持仓退出")
 		}
 		return p
+	}
+	bearDip := p.Regime == RegimeBear
+	if bearDip {
+		p.Notes = append(p.Notes, "空头状态：仅允许严格超跌低吸试探仓（RSI≤32、缩量止跌、分时承接，单笔风险≤0.3%）")
 	}
 
 	capValue := p.Equity * cfg.MaxSingleWeight
@@ -631,6 +654,13 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		if c.Score < cfg.MinScore {
 			continue
 		}
+		// 择价硬门槛：不追当日最高位、上方空间/止损距离（盈亏比）不足不买。
+		if cfg.MaxDayPos > 0 && c.DayPos > 0 && c.DayPos/100 > cfg.MaxDayPos {
+			continue
+		}
+		if cfg.MinOdds > 0 && c.Odds > 0 && c.Odds < cfg.MinOdds {
+			continue
+		}
 		if sectorCount[c.Sector] >= cfg.MaxSectorCount {
 			continue
 		}
@@ -647,6 +677,12 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		}
 		q := quotes[c.Code]
 		cRiskPct := riskPct
+		if bearDip {
+			cRiskPct = 0.003 // 受控低吸：单笔风险不超过总资产 0.3%，且只做 1 只
+			if simPositions >= len(remaining)+1 {
+				break
+			}
+		}
 		atrPct := 0.0
 		if c.Price > 0 {
 			atrPct = c.ATR / c.Price
@@ -691,17 +727,36 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		if p.Equity > 0 && (simInvested+value)/p.Equity > p.Exposure+0.0001 {
 			continue
 		}
+		// 最小单笔金额与交易成本约束：滤掉费用占比过高的碎单。
+		if cfg.MinTicket > 0 && value < cfg.MinTicket {
+			continue
+		}
+		if value > 0 {
+			expProfit := float64(shares) * cfg.TakeProfitR * stopDist
+			roundTripCost := 10 + 2*value*0.00025 + value*0.0005 + value*0.00002 + value*0.001
+			if expProfit < roundTripCost*1.5 {
+				continue
+			}
+		}
 		c.Shares = shares
 		c.Stop = c.Price - cfg.ATRStopMult*c.ATR
 		if c.Stop <= 0 {
 			c.Stop = c.Price * 0.92
 		}
 		c.Target = c.Price + cfg.TakeProfitR*(c.Price-c.Stop)
-		p.Actions = append(p.Actions, Action{
+		reason := fmt.Sprintf("量化入选：%s，评分%.0f，%s", c.Setup, c.Score, c.Reason)
+		act := Action{
 			Code: c.Code, Name: c.Name, Side: "buy", Shares: shares, Price: c.Price,
-			Reason: fmt.Sprintf("量化入选：%s，评分%.0f，%s", c.Setup, c.Score, c.Reason),
-			Kind:   "entry", Stop: c.Stop, Target: c.Target, Score: c.Score, Sector: c.Sector,
-		})
+			Reason: reason, Kind: "entry", Stop: c.Stop, Target: c.Target, Score: c.Score, Sector: c.Sector,
+			EntryLow: c.EntryLow, EntryHigh: c.Entry, ATR: c.ATR,
+		}
+		if cfg.LimitEntry && c.Entry > 0 && c.Entry < c.Price {
+			// 低吸：以买区限价挂单（低于现价），由订单 Worker 在回踩到价时以限价或更优价成交。
+			act.OrderType = "limit"
+			act.LimitPrice = c.Entry
+			act.Reason = fmt.Sprintf("%s；买区%.2f-%.2f限价低吸，不追高", reason, c.EntryLow, c.Entry)
+		}
+		p.Actions = append(p.Actions, act)
 		simHeat += float64(shares) * stopDist
 		simCash -= value
 		simInvested += value
@@ -790,7 +845,9 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 		}
 	}
 	// 三段式兑现：1R 减 30%，1.8R 再减 30%，2.8R 全部落袋；剩余仓位用移动止损保护。
-	if profitR >= cfg.RunWinnerR && pos.Shares > 0 {
+	// 涨停封板时（有涨停价且现价触及涨停）不执行最后一段清仓，让利润奔跑，由移动止损保护。
+	atLimitUp := q.LimitUp > 0 && q.Price >= q.LimitUp-0.001
+	if profitR >= cfg.RunWinnerR && pos.Shares > 0 && !atLimitUp {
 		h.State = "全部止盈"
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
@@ -1026,11 +1083,37 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		if !kindEligible(cfg.Kind, m, q, cfg) {
 			continue
 		}
+		dayPos := intradayPos(q)
+		vwap := intradayVWAP(q)
+		if p.Regime == RegimeBear && cfg.BearDip && !bearDipEligible(m, q, dayPos, vwap) {
+			continue
+		}
 		score, setup, reason := scoreByKind(cfg.Kind, m, q, idxRet20)
+		// 择价/择时：日内位置、分时均价溢价、上方空间与盈亏比。
+		stopDist := cfg.ATRStopMult * m.ATR
+		if stopDist < q.Price*0.025 {
+			stopDist = q.Price * 0.025
+		}
+		room := upsideRoom(m, q.Price, m.ATR)
+		odds := 0.0
+		if stopDist > 0 {
+			odds = room / stopDist
+		}
+		if cfg.MaxDayPos > 0 || cfg.MinOdds > 0 || cfg.LimitEntry {
+			score = adjustScoreForTiming(score, q, dayPos, vwap, odds)
+			if odds > 0 {
+				reason = fmt.Sprintf("%s 日内位%.0f%% 空间%.1f%% 盈亏比%.2f", reason, dayPos*100, room/q.Price*100, odds)
+			}
+		}
 		c := Candidate{
 			Code: code, Name: q.Name, Sector: sectorOf(code), Price: q.Price,
 			Score: round2(score), ATR: round2(m.ATR), Setup: setup, Reason: reason,
 			Ret20: round2(m.Ret20 * 100), RSI: round2(m.RSI),
+			DayPos: round2(dayPos * 100), VWAP: round2(vwap), Odds: round2(odds),
+			RoomPct: round2(room / q.Price * 100),
+		}
+		if cfg.LimitEntry {
+			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap)
 		}
 		list = append(list, raw{c})
 	}
@@ -1045,6 +1128,114 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		out = append(out, r.c)
 	}
 	return out
+}
+
+// intradayPos 返回现价在当日最高—最低区间的位置 ∈[0,1]；区间无效时返回 0.5（中性）。
+func intradayPos(q model.Stock) float64 {
+	if q.Price <= 0 || q.High <= q.Low {
+		return 0.5
+	}
+	return clamp((q.Price-q.Low)/(q.High-q.Low), 0, 1)
+}
+
+// intradayVWAP 用当日成交额/成交量估算分时均价，自动兼容 volume 为股或手两种口径。
+func intradayVWAP(q model.Stock) float64 {
+	if q.Volume <= 0 || q.Amount <= 0 || q.Price <= 0 {
+		return 0
+	}
+	lo, hi := q.Price*0.7, q.Price*1.3
+	if q.Low > 0 && q.Low*0.95 < lo {
+		lo = q.Low * 0.95
+	}
+	if q.High > 0 && q.High*1.05 > hi {
+		hi = q.High * 1.05
+	}
+	if avg := q.Amount / float64(q.Volume); avg >= lo && avg <= hi {
+		return avg
+	}
+	if avg := q.Amount / (float64(q.Volume) * 100); avg >= lo && avg <= hi {
+		return avg
+	}
+	return 0
+}
+
+// upsideRoom 估算上方获利空间：20日高点在上方 2% 以上时取该压力位距离，
+// 否则视为突破/创新高形态，以 8% 或 2.8×ATR 的测量空间估计（不虚构具体压力价）。
+func upsideRoom(m Metrics, price, atr float64) float64 {
+	if price <= 0 {
+		return 0
+	}
+	if m.High20 > price*1.02 {
+		return m.High20 - price
+	}
+	return math.Max(price*0.08, 2.8*atr)
+}
+
+// adjustScoreForTiming 把择价/择时因素折进候选评分：不追日内高位、不追分时均价高溢价，偏好盈亏比高的低吸位。
+func adjustScoreForTiming(score float64, q model.Stock, dayPos, vwap, odds float64) float64 {
+	if dayPos > 0.85 {
+		score -= (dayPos - 0.85) * 40
+	}
+	if dayPos < 0.35 {
+		score += 2
+	}
+	if vwap > 0 && q.Price > vwap*1.02 {
+		score -= math.Min(6, (q.Price/vwap-1-0.02)*150)
+	}
+	if odds > 0 {
+		if odds < 1.2 {
+			score -= (1.2 - odds) * 10
+		} else if odds >= 1.8 {
+			score += math.Min(3, (odds-1.8)*3)
+		}
+	}
+	return clamp(score, 0, 100)
+}
+
+// entryZone 计算低吸买区：默认回踩 0.45×ATR 挂限价，分时均价明显低于现价时下移到均价下方，
+// 但不低于「止损上方 0.5×ATR」与「现价 - 0.95×ATR」，保证挂单可成交且不把风险放大。
+func entryZone(c Candidate, stopDist, vwap float64) (entry, low float64) {
+	px, atr := c.Price, c.ATR
+	if px <= 0 || atr <= 0 || stopDist <= 0 {
+		return 0, 0
+	}
+	stop := px - stopDist
+	entry = px - 0.45*atr
+	if vwap > 0 && vwap < px-0.08*atr {
+		if v := vwap - 0.12*atr; v < entry {
+			entry = v
+		}
+	}
+	floor := math.Max(stop+0.5*atr, px-0.95*atr)
+	if entry < floor {
+		entry = floor
+	}
+	if capPrice := px - 0.15*atr; entry > capPrice {
+		entry = capPrice
+	}
+	if entry <= stop || entry <= 0 {
+		return 0, 0
+	}
+	entry = math.Round(entry*100) / 100
+	low = math.Round(math.Max(stop+0.3*atr, entry-0.35*atr)*100) / 100
+	if low >= entry {
+		low = math.Round((entry-0.01)*100) / 100
+	}
+	return entry, low
+}
+
+// bearDipEligible 空头状态下的受控超跌低吸：RSI≤32、显著低于20日线、缩量、分时收复均价且未在高位。
+func bearDipEligible(m Metrics, q model.Stock, dayPos, vwap float64) bool {
+	if m.RSI > 32 || m.MA20 <= 0 || m.Price > m.MA20-1.5*m.ATR {
+		return false
+	}
+	if m.Ret5 < -0.12 || m.VolRatio > 1.1 {
+		return false
+	}
+	if vwap <= 0 || q.Price < vwap*0.99 {
+		return false // 需要分时承接/收复均价，避免接飞刀
+	}
+	return dayPos >= 0.25 && dayPos <= 0.8
 }
 
 // kindEligible 按策略族执行硬过滤：同一套数据，不同族看不同的“入场前提”。
@@ -1434,6 +1625,7 @@ func (p *Plan) Decisions() []model.Decision {
 		out = append(out, model.Decision{
 			Code: a.Code, Name: a.Name, Action: "sell", Shares: a.Shares, Price: a.Price,
 			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: 100, TraceID: p.TraceID,
+			Stop: a.Stop, Target: a.Target,
 		})
 	}
 	for _, a := range p.Actions {
@@ -1442,8 +1634,10 @@ func (p *Plan) Decisions() []model.Decision {
 		}
 		out = append(out, model.Decision{
 			Code: a.Code, Name: a.Name, Action: "buy", Shares: a.Shares, Price: a.Price,
+			OrderType: a.OrderType, LimitPrice: a.LimitPrice,
 			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: a.Score, TraceID: p.TraceID,
 			Risk: fmt.Sprintf("止损%.2f", a.Stop), Invalidation: fmt.Sprintf("跌破%.2f", a.Stop),
+			Stop: a.Stop, Target: a.Target, EntryLow: a.EntryLow, EntryHigh: a.EntryHigh, ATR: a.ATR,
 		})
 	}
 	return out
@@ -1471,8 +1665,9 @@ func (p *Plan) Brief() string {
 		b.WriteString("量化候选（按评分排序，股数已按风险预算算好）：\n")
 		for i := 0; i < n; i++ {
 			c := p.Candidates[i]
-			fmt.Fprintf(&b, "- %s %s 评分%.0f %s 价%.2f 止损%.2f 目标%.2f 建议%d股 板块%s 20日%+.1f%% RSI%.0f\n",
-				c.Code, c.Name, c.Score, c.Setup, c.Price, c.Stop, c.Target, c.Shares, c.Sector, c.Ret20, c.RSI)
+			fmt.Fprintf(&b, "- %s %s 评分%.0f %s 价%.2f 止损%.2f 目标%.2f 建议%d股 板块%s 20日%+.1f%% RSI%.0f 日内位%.0f%% 空间%.1f%% 盈亏比%.2f 买区%.2f-%.2f\n",
+				c.Code, c.Name, c.Score, c.Setup, c.Price, c.Stop, c.Target, c.Shares, c.Sector, c.Ret20, c.RSI,
+				c.DayPos, c.RoomPct, c.Odds, c.EntryLow, c.Entry)
 		}
 	}
 	if len(p.Notes) > 0 {

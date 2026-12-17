@@ -43,6 +43,7 @@ type PlaceRequest struct {
 	Shares         int                `json:"shares"`
 	LimitPrice     float64            `json:"limit_price,omitempty"` // 限价单委托价；条件单为触发后的限价保护
 	Reason         string             `json:"reason,omitempty"`
+	RiskJSON       string             `json:"risk_json,omitempty"` // 下单时的择价/风控快照（信号价、止损、目标、买区、实验分组）
 	IdempotencyKey string             `json:"idempotency_key,omitempty"`
 	Scope          *eligibility.Scope `json:"-"`
 	// L1 增强
@@ -440,7 +441,7 @@ func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Ord
 		UserID: req.UserID, Actor: req.Actor, StrategyID: req.StrategyID, TraceID: req.TraceID,
 		Code: req.Code, Name: quote.Name, Side: req.Side, Action: req.Action, OrderType: req.OrderType, TriggerType: req.TriggerType, TriggerPrice: req.TriggerPrice,
 		Shares: req.Shares, LimitPrice: req.LimitPrice, Status: initialStatus,
-		Reason: req.Reason, IdempotencyKey: req.IdempotencyKey,
+		Reason: req.Reason, RiskJSON: req.RiskJSON, IdempotencyKey: req.IdempotencyKey,
 		TimeInForce: req.TimeInForce, OCOGroup: req.OCOGroup, TrailPct: req.TrailPct,
 	}
 	if req.TimeInForce == "gtc" {

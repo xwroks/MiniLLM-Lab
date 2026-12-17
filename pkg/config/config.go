@@ -32,6 +32,10 @@ type AIParams struct {
 	MaxSectorCount    int     `json:"max_sector_count"`    // 单行业最多持仓只数
 	MinCandidateScore float64 `json:"min_candidate_score"` // 最低入选评分
 	FastExitSeconds   int     `json:"fast_exit_seconds"`   // 盘中快速退出检查间隔
+	// 执行择价 A/B 实验：ExecExperiment 为空表示关闭；Pct 为实验组（限价低吸）灰度比例 0-100，
+	// 其余用户进入对照组（市价执行）；分组按 uid+实验ID 稳定哈希，不会逐轮漂移。
+	ExecExperiment    string `json:"exec_experiment,omitempty"`
+	ExecExperimentPct int    `json:"exec_experiment_pct,omitempty"`
 }
 
 // StrategyPresets 策略预设参数（保守/均衡/进取）

@@ -39,7 +39,7 @@ func TestPlayerPageGatesEntryAndNavigation(t *testing.T) {
 	for _, want := range []string{
 		`async function enter(){`,
 		`if(window.PL)PL.end();`,
-		`var PL_REMOTE_SCREENS = {market:1,news:1,ai:1};`,
+		`var PL_REMOTE_SCREENS = {market:1,news:1,ai:1,report:1};`,
 		`function go(s){`,
 		`PL.begin(!!PL_REMOTE_SCREENS[s])`,
 		`if(window.PL)PL.reveal();`,

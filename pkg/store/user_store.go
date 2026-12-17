@@ -303,7 +303,7 @@ func (u *UserStore) AppendTrades(trades []model.Trade) error {
 func (u *UserStore) LoadTrades() ([]model.Trade, error) {
 	rows, err := u.db.db.Query(
 		`SELECT id, code, name, side, shares, price, amount, commission, stamp_tax, reason,
-		        COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(trace_id,''), COALESCE(source,''), time
+		        COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(trace_id,''), COALESCE(source,''), COALESCE(realized_pnl,0), time
 		 FROM trades WHERE user_id=? ORDER BY id ASC LIMIT 5000`, u.uid)
 	if err != nil {
 		return nil, err
@@ -314,7 +314,7 @@ func (u *UserStore) LoadTrades() ([]model.Trade, error) {
 		var t model.Trade
 		var ts string
 		if err := rows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
-			&t.Commission, &t.StampTax, &t.Reason, &t.DecisionID, &t.OrderID, &t.TraceID, &t.Source, &ts); err != nil {
+			&t.Commission, &t.StampTax, &t.Reason, &t.DecisionID, &t.OrderID, &t.TraceID, &t.Source, &t.RealizedPnL, &ts); err != nil {
 			return nil, err
 		}
 		t.Time = mustParseTime(ts)

@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI股灵 v7.16.0 · 管理端功能架构与 AI 决策架构全景</title>
+<style>
+:root{
+  --bg:#070d18;--bg2:#0b1526;--panel:#101d33;--panel2:#0d1829;--panel3:#0a1424;
+  --line:rgba(122,168,220,.18);--line2:rgba(122,168,220,.32);
+  --txt:#dce9f8;--muted:#8aa2bf;--dim:#6d86a5;
+  --cyan:#4fd8c4;--blue:#5aa9ff;--amber:#ffb454;--red:#ff6b7a;--violet:#b38cff;--green:#63e08c;--pink:#ff8fb1;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:78px}
+body{margin:0;color:var(--txt);background:
+  radial-gradient(1200px 600px at 15% -140px,rgba(79,216,196,.10),transparent 60%),
+  radial-gradient(900px 520px at 92% 60px,rgba(90,169,255,.10),transparent 60%),
+  #070d18;
+  font:13px/1.65 "Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(120,170,220,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,220,.035) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 20%,#000 30%,transparent 85%)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#0a1424;border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2a6f8f,#4fd8c4);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#3b8fb4,#7ff0df)}
+::-webkit-scrollbar-button{display:none}
+*{scrollbar-width:thin;scrollbar-color:#3a8fa8 #0a1424}
+
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1300px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:60;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(7,13,24,.82);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1300px;margin:0 auto;padding:0 24px;height:58px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;letter-spacing:.3px;white-space:nowrap}
+.brand .mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:14px;color:#04121a;
+  background:linear-gradient(135deg,#4fd8c4,#5aa9ff);box-shadow:0 0 18px rgba(79,216,196,.35)}
+.topnav{display:flex;gap:4px;margin-left:12px;overflow:auto;scrollbar-width:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{padding:6px 12px;border-radius:8px;font-size:12.5px;color:var(--muted);white-space:nowrap;transition:.2s}
+.topnav a:hover{color:var(--txt);background:rgba(122,168,220,.09)}
+.topnav a.on{color:#04121a;background:linear-gradient(135deg,#4fd8c4,#5aa9ff);font-weight:600}
+.ver{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11.5px;border:1px solid var(--line2);background:rgba(16,29,51,.8);color:var(--muted)}
+.pill b{color:var(--txt);font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);display:inline-block;animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* hero */
+.hero{padding:46px 0 22px}
+.eyebrow{font-size:11.5px;letter-spacing:2.4px;color:var(--cyan);text-transform:uppercase;margin-bottom:10px;font-weight:600}
+.hero h1{margin:0;font-size:34px;line-height:1.25;letter-spacing:.2px;font-weight:800;
+  background:linear-gradient(92deg,#f2f8ff 0%,#8fe8dc 42%,#7fb7ff 78%,#f2f8ff 100%);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite}
+@keyframes shine{to{background-position:220% 0}}
+.hero .lede{margin:14px 0 0;max-width:920px;color:var(--muted);font-size:13.5px;line-height:1.8}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:24px}
+.kpi{position:relative;padding:14px 14px 12px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(21,40,68,.92),rgba(11,22,39,.92));overflow:hidden}
+.kpi::after{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.kpi .k{font-size:11.5px;color:var(--muted)}
+.kpi .v{font-size:24px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums;color:#eaf5ff}
+.kpi .v small{font-size:11.5px;font-weight:500;color:var(--muted);margin-left:3px}
+.kpi .s{font-size:11px;color:var(--dim);margin-top:2px}
+
+/* sections */
+.sec{padding:38px 0 8px}
+.sec-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.sec-num{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--cyan);border:1px solid rgba(79,216,196,.4);border-radius:7px;padding:3px 8px;background:rgba(79,216,196,.08)}
+.sec h2{margin:0;font-size:23px;font-weight:750;letter-spacing:.3px}
+.sec-desc{margin:0 0 0 auto;color:var(--muted);font-size:12.5px;max-width:720px}
+.subhead{margin:22px 0 10px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.subhead::before{content:"";width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--blue))}
+.panel{border:1px solid var(--line);border-radius:14px;background:linear-gradient(165deg,rgba(17,32,55,.9),rgba(10,20,36,.92));padding:14px;position:relative;overflow:hidden}
+.panel-note{font-size:11.5px;color:var(--dim);margin:8px 4px 0}
+.diagram-wrap{overflow-x:auto;padding-bottom:4px}
+.diagram-wrap svg{display:block;width:100%;min-width:980px;height:auto}
+
+/* svg common */
+.dg text{fill:#dce9f8;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+.dg .band{fill:rgba(90,169,255,.035);stroke:rgba(122,168,220,.16);stroke-dasharray:3 5}
+.dg .band-label{fill:#7e99b8;font-size:11.5px;font-weight:600;letter-spacing:.6px}
+.dg .box{fill:rgba(16,32,56,.96);stroke:rgba(122,168,220,.34);stroke-width:1}
+.dg .box.cy{stroke:rgba(79,216,196,.55)}
+.dg .box.am{stroke:rgba(255,180,84,.5)}
+.dg .box.vi{stroke:rgba(179,140,255,.5)}
+.dg .t{font-size:12.5px;font-weight:600}
+.dg .s{fill:#8aa2bf;font-size:11px}
+.dg .m{fill:#7fd9cc;font-size:11px}
+.dg .arr{stroke:rgba(122,168,220,.5);stroke-width:1.4;fill:none;marker-end:url(#arrow)}
+.dg .flow{stroke:url(#gradFlow);stroke-width:2;fill:none;stroke-dasharray:6 8;animation:dash 1.15s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.node{cursor:pointer;transition:filter .2s}
+.node .box{transition:stroke .2s,fill .2s}
+.node:hover .box{stroke:#4fd8c4;fill:rgba(22,46,76,.98)}
+.node.sel .box{stroke:#4fd8c4;stroke-width:1.8;fill:rgba(22,52,84,.98)}
+.node.sel{filter:drop-shadow(0 0 10px rgba(79,216,196,.35))}
+.node text{pointer-events:none}
+
+/* admin detail */
+.detail{border:1px solid var(--line);border-radius:14px;background:linear-gradient(170deg,rgba(15,30,52,.96),rgba(9,18,33,.96));padding:18px 20px;margin-top:14px;transition:border-color .25s}
+.detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.detail-head h3{margin:0;font-size:17px;font-weight:750}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;border:1px solid var(--line2);color:var(--muted);background:rgba(16,29,51,.8)}
+.badge.cy{color:#9ff0e4;border-color:rgba(79,216,196,.45);background:rgba(79,216,196,.08)}
+.badge.am{color:#ffd79a;border-color:rgba(255,180,84,.45);background:rgba(255,180,84,.08)}
+.badge.vi{color:#d8c8ff;border-color:rgba(179,140,255,.45);background:rgba(179,140,255,.08)}
+.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.dblock{border:1px solid rgba(122,168,220,.14);border-radius:10px;padding:10px 12px;background:rgba(10,20,36,.6)}
+.dblock h4{margin:0 0 6px;font-size:11.5px;font-weight:700;color:var(--cyan);letter-spacing:.6px}
+.dblock p,.dblock ul{margin:0;font-size:12.5px;color:#c7d7ea;line-height:1.8}
+.dblock ul{padding-left:16px}
+.dblock li{margin:1px 0}
+.dblock.full{grid-column:1/-1}
+.kchip{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:6px;font-size:11px;background:rgba(90,169,255,.09);border:1px solid rgba(90,169,255,.24);color:#bcd8f8;font-family:ui-monospace,Consolas,monospace}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;min-width:760px}
+table.t th{text-align:left;padding:9px 11px;background:rgba(16,32,56,.9);color:#9fb7d4;font-weight:600;font-size:11.5px;border-bottom:1px solid var(--line);position:sticky;top:0}
+table.t td{padding:8px 11px;border-bottom:1px solid rgba(122,168,220,.1);vertical-align:top;color:#cad9ec}
+table.t tr:last-child td{border-bottom:0}
+table.t tbody tr:hover td{background:rgba(79,216,196,.045)}
+table.t td.mono{font-size:11.5px;color:#9fdcf0}
+.tag{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;background:rgba(79,216,196,.1);border:1px solid rgba(79,216,196,.3);color:#9ff0e4;margin-right:4px;white-space:nowrap}
+
+/* AI layers */
+.ai-arch{display:grid;grid-template-columns:1fr;gap:0;position:relative;padding-left:34px}
+.ai-spine{position:absolute;left:12px;top:10px;bottom:10px;width:4px;border-radius:4px;background:linear-gradient(180deg,rgba(79,216,196,.25),rgba(90,169,255,.55),rgba(179,140,255,.35));overflow:hidden}
+.ai-spine::after{content:"";position:absolute;left:0;top:-30%;width:100%;height:26%;border-radius:4px;background:linear-gradient(180deg,transparent,#b9fff4,transparent);animation:spine 3.2s linear infinite}
+@keyframes spine{to{top:110%}}
+.layer{display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;background:linear-gradient(160deg,rgba(17,33,57,.94),rgba(10,20,36,.94));padding:12px 14px;margin-bottom:12px;cursor:pointer;position:relative;transition:.22s}
+.layer::before{content:"";position:absolute;left:-27px;top:50%;width:22px;height:1px;background:rgba(122,168,220,.45)}
+.layer::after{content:"";position:absolute;left:-30px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#1b3a5c;border:1px solid rgba(79,216,196,.5);transition:.2s}
+.layer:hover{border-color:var(--line2);transform:translateX(2px)}
+.layer.sel{border-color:rgba(79,216,196,.65);box-shadow:0 0 0 1px rgba(79,216,196,.18),0 8px 24px rgba(0,0,0,.25)}
+.layer.sel::after{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.layer-idx{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--cyan);letter-spacing:1px}
+.layer-title{font-size:14px;font-weight:700;margin-top:2px}
+.layer-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.layer-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;padding:3px 9px;border-radius:7px;border:1px solid rgba(122,168,220,.22);background:rgba(9,20,36,.7);color:#c3d5ea;white-space:nowrap}
+.chip b{color:#eaf5ff;font-weight:600}
+.chip.cy{border-color:rgba(79,216,196,.35);color:#a8efe4}
+.chip.am{border-color:rgba(255,180,84,.35);color:#ffd39a}
+.chip.vi{border-color:rgba(179,140,255,.35);color:#d7c6ff}
+.chip.rd{border-color:rgba(255,107,122,.35);color:#ffb3bc}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.mode-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:linear-gradient(160deg,rgba(17,33,57,.9),rgba(10,20,36,.9))}
+.mode-card h4{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.mode-card p{margin:0;color:#bfd1e6;font-size:12.5px;line-height:1.85}
+.mode-card .flowline{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.flowline span.arrow{color:var(--cyan)}
+
+/* player */
+.player-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.btn{cursor:pointer;border:1px solid var(--line2);background:rgba(16,32,56,.9);color:var(--txt);font-size:12.5px;padding:6px 13px;border-radius:8px;transition:.18s;font-family:inherit}
+.btn:hover{border-color:rgba(79,216,196,.65);color:#b8fff4}
+.btn.primary{background:linear-gradient(135deg,#2f8d86,#3c7fd0);border-color:transparent;color:#f2fffd;font-weight:600}
+.btn.primary:hover{filter:brightness(1.12)}
+.btn.sm{padding:4px 9px;font-size:11.5px}
+.btn.on{background:rgba(79,216,196,.18);border-color:rgba(79,216,196,.7);color:#b8fff4}
+.player-progress{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress-track{height:5px;border-radius:4px;background:rgba(122,168,220,.14);overflow:hidden;margin:4px 0 12px}
+.progress-fill{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#4fd8c4,#5aa9ff,#b38cff);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.flow-stage{position:relative}
+.flow-stage svg{display:block;width:100%;min-width:980px;height:auto}
+.fnode .box{fill:rgba(13,26,46,.97);stroke:rgba(122,168,220,.3);stroke-width:1.2;transition:.3s}
+.fnode .t{font-size:12px;font-weight:650}
+.fnode .s{font-size:11px;fill:#8aa2bf}
+.fnode.done .box{stroke:rgba(79,216,196,.55);fill:rgba(13,40,52,.97)}
+.fnode.act .box{stroke:#4fd8c4;stroke-width:2;fill:rgba(17,54,70,.98);filter:drop-shadow(0 0 12px rgba(79,216,196,.45))}
+.fnode.act .t{fill:#eafffb}
+#flowDot{filter:drop-shadow(0 0 6px #8ffff0)}
+.step-detail{border:1px solid var(--line);border-radius:12px;background:rgba(9,19,34,.85);padding:14px 16px;margin-top:12px;min-height:150px}
+.step-detail .sh{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
+.step-detail .sh b{font-size:15px}
+.step-detail .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.step-detail .cell{border:1px solid rgba(122,168,220,.14);border-radius:9px;padding:8px 11px;background:rgba(14,28,49,.6);font-size:12.5px;color:#c6d7ea;line-height:1.78}
+.step-detail .cell em{display:block;font-style:normal;font-size:11px;color:var(--cyan);letter-spacing:.5px;margin-bottom:3px;font-weight:700}
+.flow-fade{animation:fadeUp .45s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.branch-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.branch{border:1px solid var(--line);border-radius:12px;background:rgba(10,20,36,.78);padding:12px 14px}
+.branch h4{margin:0 0 8px;font-size:12.5px;color:#e8f3ff;display:flex;align-items:center;gap:7px}
+.branch .tag{font-size:11px}
+.branch p{margin:0;font-size:12px;color:var(--muted);line-height:1.8}
+.branch ol,.branch ul{margin:0;padding-left:18px;font-size:12px;color:#c3d4e8;line-height:1.85}
+.exit-list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px}
+.exit-list .ex{display:flex;gap:8px;align-items:baseline;font-size:12px;color:#c6d7ea;padding:3px 0;border-radius:6px}
+.exit-list .ex b.n{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#04121a;background:linear-gradient(135deg,#4fd8c4,#5aa9ff);border-radius:5px;padding:0 6px;min-width:18px;text-align:center}
+.exit-list .ex.hot{background:rgba(79,216,196,.08)}
+
+/* charts */
+.charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.chart-card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(165deg,rgba(17,32,55,.92),rgba(10,20,36,.92));padding:14px 16px;min-width:0}
+.chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px;flex-wrap:wrap}
+.chart-head h3{margin:0;font-size:13.5px;font-weight:700}
+.chart-head .hint{font-size:11.5px;color:var(--dim)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--muted);margin:6px 0 4px}
+.chart-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .gridline{stroke:rgba(122,168,220,.12);stroke-width:1}
+.chart .axis{fill:#7891af;font-size:11px}
+.chart .val{fill:#bfe8f0;font-size:11px;font-weight:600}
+.chart rect.bar{cursor:pointer;transition:opacity .18s}
+.chart rect.bar:hover{opacity:.82}
+.metric-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.ms{border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:linear-gradient(160deg,rgba(17,32,55,.9),rgba(10,20,36,.9))}
+.ms .k{font-size:11.5px;color:var(--muted)}
+.ms .v{font-size:20px;font-weight:800;color:#eaf5ff;font-variant-numeric:tabular-nums}
+.ms .v small{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:2px}
+.ms .s{font-size:11px;color:var(--dim)}
+.hbar-row{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:10px;margin:7px 0;font-size:12px}
+.hbar-label{color:#c3d5ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar-track{height:10px;border-radius:6px;background:rgba(122,168,220,.12);overflow:hidden}
+.hbar-fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#2f8d86,#4fd8c4);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.hbar-val{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#a6ecde;text-align:right}
+
+/* timeline */
+.timeline{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tl{border:1px solid var(--line);border-radius:11px;background:rgba(10,20,36,.78);padding:10px 13px;display:flex;align-items:center;gap:12px}
+.tl .when{flex:0 0 92px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#9ff0e4;border-right:1px solid rgba(122,168,220,.16);padding-right:10px}
+.tl .what{font-size:12.5px;color:#d3e2f3}
+.tl .what small{display:block;font-size:11px;color:var(--dim)}
+
+/* filter */
+.filter-bar{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.input{background:rgba(9,20,36,.9);border:1px solid var(--line2);border-radius:8px;color:var(--txt);font-size:12.5px;padding:7px 11px;outline:none;min-width:240px;font-family:inherit}
+.input:focus{border-color:rgba(79,216,196,.7);box-shadow:0 0 0 3px rgba(79,216,196,.1)}
+.filter-count{font-size:11.5px;color:var(--dim)}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+.tip{position:fixed;z-index:99;pointer-events:none;background:rgba(6,14,26,.96);border:1px solid rgba(79,216,196,.45);border-radius:8px;padding:7px 10px;font-size:11.5px;color:#e5f3ff;box-shadow:0 8px 26px rgba(0,0,0,.45);opacity:0;transition:opacity .12s;max-width:260px;line-height:1.6}
+.tip.on{opacity:1}
+
+.foot{margin-top:44px;padding:22px 0 40px;border-top:1px solid var(--line);color:var(--dim);font-size:11.5px;line-height:1.9}
+.foot b{color:var(--muted);font-weight:600}
+.legend-flow{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);margin:10px 2px 0}
+.legend-flow i{display:inline-block;width:20px;height:0;border-top:2px dashed #4fd8c4;margin-right:6px;vertical-align:3px}
+
+@media (max-width:1080px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .charts-grid,.mode-grid,.timeline,.branch-grid{grid-template-columns:1fr}
+  .step-detail .grid3{grid-template-columns:1fr}
+  .detail-grid{grid-template-columns:1fr}
+  .layer{grid-template-columns:1fr}
+  .metric-strip{grid-template-columns:repeat(2,1fr)}
+  .sec-desc{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="mark">灵</span>AI股灵 · 架构全景</div>
+    <nav class="topnav" id="topnav">
+      <a href="#overview" class="on">系统总览</a>
+      <a href="#admin-arch">管理端功能架构</a>
+      <a href="#ai-arch">AI 决策架构</a>
+      <a href="#flow">决策流程图</a>
+      <a href="#charts">运行图表</a>
+      <a href="#ops">调度与留痕</a>
+    </nav>
+    <div class="ver"><span class="pill"><span class="dot"></span><b>v7.16.0</b> 运行中</span><span class="pill">DB 快照 2026-12-16</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="eyebrow">AI-GULING · ADMIN &amp; AI DECISION ARCHITECTURE</div>
+  <h1>管理端功能架构 × AI 决策架构全景</h1>
+  <p class="lede">基于当前运行版本 <b>v7.16.0</b> 的源码与数据库只读快照绘制。完整覆盖双端分离结构（玩家端 8800 / 管理端 8900）、管理端 9 大一级视图与全部二级页签、AI 自主决策 10 层架构、11 步决策主链路、买入/退出子流程以及后台调度节奏。图中节点可点击查看明细，流程图支持播放与步进。</p>
+  <div class="hero-meta">
+    <span class="pill">管理端 <b>http://127.0.0.1:8900/admin</b></span>
+    <span class="pill">玩家端 <b>http://127.0.0.1:8800</b></span>
+    <span class="pill">Go <b>cmd/web</b> · 内嵌单页管理台</span>
+    <span class="pill">SQLite <b>aiguling.db</b>（68 表）</span>
+    <span class="pill">数据来源 <b>源码 + DB 只读统计</b></span>
+  </div>
+  <div class="kpis" id="heroKpis">
+    <div class="kpi"><div class="k">管理端一级视图</div><div class="v"><span data-count="9">0</span></div><div class="s">VIEWS · 侧边导航</div></div>
+    <div class="kpi"><div class="k">二级页签</div><div class="v"><span data-count="24">0</span><small>个</small></div><div class="s">V46_TABS 21 + 交易资格 3</div></div>
+    <div class="kpi"><div class="k">配置中心分页</div><div class="v"><span data-count="11">0</span><small>页</small></div><div class="s">9 分组 + 页面 JSON + 维护恢复</div></div>
+    <div class="kpi"><div class="k">后台调度循环</div><div class="v"><span data-count="14">0</span><small>个</small></div><div class="s">决策 / 撮合 / 结算 / 备份 / 巡检</div></div>
+    <div class="kpi"><div class="k">决策流水</div><div class="v"><span data-count="536">0</span><small>条</small></div><div class="s">buy 296 · sell 240 · 已执行 27</div></div>
+    <div class="kpi"><div class="k">LLM 调用轨迹</div><div class="v"><span data-count="370">0</span><small>次</small></div><div class="s">降级 51（13.8%）· 均轮次 3.4</div></div>
+  </div>
+</section>
+
+<!-- ============ 1. SYSTEM OVERVIEW ============ -->
+<section class="sec reveal" id="overview">
+  <div class="sec-head">
+    <span class="sec-num">01</span>
+    <h2>系统总览架构</h2>
+    <p class="sec-desc">双端独立 mux、独立端口、独立会话；管理端所有接口经 adminAuthGuard 鉴权并落审计。虚线为请求与数据流向。</p>
+  </div>
+  <div class="panel">
+    <div class="diagram-wrap">
+      <svg class="dg" viewBox="0 0 1160 524" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AI股灵系统总览架构图">
+        <defs>
+          <linearGradient id="gradFlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4fd8c4"/><stop offset="1" stop-color="#5aa9ff"/>
+          </linearGradient>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="rgba(122,168,220,.7)"/>
+          </marker>
+        </defs>
+
+        <!-- bands -->
+        <rect class="band" x="12" y="12" width="1136" height="76" rx="10"/>
+        <rect class="band" x="12" y="104" width="1136" height="76" rx="10"/>
+        <rect class="band" x="12" y="196" width="1136" height="104" rx="10"/>
+        <rect class="band" x="12" y="316" width="1136" height="84" rx="10"/>
+        <rect class="band" x="12" y="416" width="1136" height="96" rx="10"/>
+
+        <text class="band-label" x="26" y="40">接入端</text>
+        <text class="band-label" x="26" y="132">入口与鉴权</text>
+        <text class="band-label" x="26" y="226">业务服务 cmd/web</text>
+        <text class="band-label" x="26" y="346">领域引擎 pkg/</text>
+        <text class="band-label" x="26" y="446">数据与外部</text>
+
+        <!-- band 1 -->
+        <rect class="box cy" x="160" y="26" width="420" height="48" rx="9"/>
+        <text class="t" x="370" y="47" text-anchor="middle">玩家端 Web UI · 8800</text>
+        <text class="s" x="370" y="64" text-anchor="middle">行情 / 持仓 / AI 模式授权 / 建议确认 / 设置</text>
+        <rect class="box cy" x="604" y="26" width="500" height="48" rx="9"/>
+        <text class="t" x="854" y="47" text-anchor="middle">管理端 Console · 8900 /admin</text>
+        <text class="s" x="854" y="64" text-anchor="middle">单文件内嵌管理台 admin_page.go · 9 视图 · 登录 + 2FA / 管理员等级</text>
+
+        <!-- band 2 -->
+        <rect class="box" x="160" y="118" width="420" height="48" rx="9"/>
+        <text class="t" x="370" y="139" text-anchor="middle">玩家 API mux（/api/*）</text>
+        <text class="s" x="370" y="156" text-anchor="middle">仅玩家 token 可访问 · 不暴露任何 admin API</text>
+        <rect class="box am" x="604" y="118" width="500" height="48" rx="9"/>
+        <text class="t" x="854" y="139" text-anchor="middle">管理 API 网关（/api/admin/*）</text>
+        <text class="s" x="854" y="156" text-anchor="middle">adminAuthGuard · 独立令牌 · 管理员等级 / 2FA / 强制下线 · 写操作落审计</text>
+
+        <!-- band 3 -->
+        <rect class="box" x="160" y="212" width="148" height="72" rx="9"/>
+        <text class="t" x="234" y="240" text-anchor="middle">行情与数据源</text>
+        <text class="s" x="234" y="258" text-anchor="middle">同步 · 快照 · 质量</text>
+        <rect class="box" x="320" y="212" width="148" height="72" rx="9"/>
+        <text class="t" x="394" y="240" text-anchor="middle">交易与订单</text>
+        <text class="s" x="394" y="258" text-anchor="middle">撮合 · 资金 · 对账</text>
+        <rect class="box" x="480" y="212" width="148" height="72" rx="9"/>
+        <text class="t" x="554" y="240" text-anchor="middle">AI 决策调度</text>
+        <text class="s" x="554" y="258" text-anchor="middle">自主 / 建议 / 盘前</text>
+        <rect class="box" x="640" y="212" width="148" height="72" rx="9"/>
+        <text class="t" x="714" y="240" text-anchor="middle">运营治理 v4.6</text>
+        <text class="s" x="714" y="258" text-anchor="middle">用户 · 市场 · AI</text>
+        <rect class="box" x="800" y="212" width="148" height="72" rx="9"/>
+        <text class="t" x="874" y="240" text-anchor="middle">资格与合规</text>
+        <text class="s" x="874" y="258" text-anchor="middle">板块门槛 · 授权</text>
+        <rect class="box" x="960" y="212" width="148" height="72" rx="9"/>
+        <text class="t" x="1034" y="240" text-anchor="middle">系统运维</text>
+        <text class="s" x="1034" y="258" text-anchor="middle">配置 · 告警 · 备份</text>
+
+        <!-- band 4 -->
+        <rect class="box vi" x="160" y="332" width="948" height="52" rx="9"/>
+        <text class="s" x="634" y="354" text-anchor="middle" style="fill:#d6c8ff;font-size:11.5px">market · matching · strategy · regime · llmagent · ai · autopilot · risk · order · loop · engine · advice · shadow · evolve · opportunity · llm · store</text>
+        <text class="s" x="634" y="372" text-anchor="middle">领域层按会员各自维护 Loop 实例（engine.Manager 提供 Pin / Unpin / EvictIdle 回收）</text>
+
+        <!-- band 5 -->
+        <rect class="box cy" x="160" y="432" width="292" height="64" rx="9"/>
+        <text class="t" x="306" y="458" text-anchor="middle">SQLite · data/aiguling.db</text>
+        <text class="s" x="306" y="476" text-anchor="middle">68 张业务/审计/研究表 · WAL</text>
+        <rect class="box" x="468" y="432" width="212" height="64" rx="9"/>
+        <text class="t" x="574" y="458" text-anchor="middle">config.json</text>
+        <text class="s" x="574" y="476" text-anchor="middle">配置中心 + 版本与回滚</text>
+        <rect class="box" x="696" y="432" width="212" height="64" rx="9"/>
+        <text class="t" x="802" y="458" text-anchor="middle">行情 / 资讯源</text>
+        <text class="s" x="802" y="476" text-anchor="middle">日线 · 快照 · 资金流 · 新闻</text>
+        <rect class="box am" x="924" y="432" width="184" height="64" rx="9"/>
+        <text class="t" x="1016" y="458" text-anchor="middle">LLM 服务商</text>
+        <text class="s" x="1016" y="476" text-anchor="middle">平台多模型 / 用户自有模型</text>
+
+        <!-- arrows + flow -->
+        <path class="arr" d="M370 78 L370 114"/>
+        <path class="arr" d="M854 78 L854 114"/>
+        <path class="arr" d="M370 170 L370 208"/>
+        <path class="arr" d="M854 170 L854 208"/>
+        <path class="arr" d="M634 288 L634 328"/>
+        <path class="arr" d="M634 388 L634 428"/>
+        <path class="flow" d="M370 78 L370 118 M854 78 L854 118 M370 166 L370 212 M854 166 L854 212 M634 284 L634 332 M634 384 L634 432"/>
+      </svg>
+    </div>
+    <div class="legend-flow"><span><i></i>请求/数据流向（动态）</span><span>玩家端 8800 与管理端 8900 端口隔离；/admin 仅 302 跳转至 8900</span><span>领域引擎被业务服务复用：管理端可查看 AI 运行与效果，玩家端决定是否授权</span></div>
+  </div>
+</section>
+
+<!-- ============ 2. ADMIN ARCH ============ -->
+<section class="sec reveal" id="admin-arch">
+  <div class="sec-head">
+    <span class="sec-num">02</span>
+    <h2>管理端整体功能架构</h2>
+    <p class="sec-desc">9 大一级视图（左侧导航）× 24 个二级页签 × 统一 API 总线 × 68 张数据表。点击下方架构图中任一视图，查看该模块的页签、核心能力、关键 API 与数据表。</p>
+  </div>
+  <div class="panel">
+    <div class="diagram-wrap">
+      <svg class="dg" id="adminSvg" viewBox="0 0 1160 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="管理端功能架构图">
+        <defs>
+          <linearGradient id="gradFlow2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4fd8c4"/><stop offset="1" stop-color="#b38cff"/>
+          </linearGradient>
+        </defs>
+        <style>
+          #adminSvg .flow{stroke:url(#gradFlow2)}
+        </style>
+
+        <!-- 入口层 -->
+        <rect class="band" x="10" y="8" width="1140" height="70" rx="10"/>
+        <text class="band-label" x="22" y="24" style="font-size:11px">① 入口 / 会话 / 权限</text>
+        <rect class="box" x="20" y="26" width="236" height="44" rx="8"/>
+        <text class="t" x="138" y="44" text-anchor="middle" style="font-size:12px">管理员浏览器</text>
+        <text class="s" x="138" y="60" text-anchor="middle">8900/admin · 独立登录页</text>
+        <rect class="box" x="276" y="26" width="270" height="44" rx="8"/>
+        <text class="t" x="411" y="44" text-anchor="middle" style="font-size:12px">管理会话 /api/admin/login|session|logout</text>
+        <text class="s" x="411" y="60" text-anchor="middle">Cookie 会话 · token_version 失效</text>
+        <rect class="box am" x="566" y="26" width="316" height="44" rx="8"/>
+        <text class="t" x="724" y="44" text-anchor="middle" style="font-size:12px">adminAuthGuard · 权限矩阵</text>
+        <text class="s" x="724" y="60" text-anchor="middle">管理员等级 · 2FA · 强制下线 · 写操作落审计</text>
+        <rect class="box" x="902" y="26" width="238" height="44" rx="8"/>
+        <text class="t" x="1021" y="44" text-anchor="middle" style="font-size:12px">操作审计 audit_logs</text>
+        <text class="s" x="1021" y="60" text-anchor="middle">导出 / 校验 / 不物理删除</text>
+
+        <!-- API 总线 -->
+        <rect class="band" x="10" y="100" width="1140" height="64" rx="10"/>
+        <rect class="box cy" x="20" y="112" width="1120" height="42" rx="8"/>
+        <text class="t" x="580" y="129" text-anchor="middle" style="font-size:12px">管理 API 总线  /api/admin/*</text>
+        <text class="s" x="580" y="146" text-anchor="middle" style="font-size:11px">v46/*（统一入口） · sources/* · eligibility/* · ops/*（overview|risk|circuit|fault|attribution|shadow） · metrics · config · config/default · notify/test|history · settle · sync · backup · backup/download</text>
+
+        <!-- 9 views -->
+        <text class="band-label" x="22" y="190" style="font-size:11px">② 左侧导航 · 9 大一级视图（点击任一模块查看详情）</text>
+        <g class="node sel" data-view="overview" tabindex="0">
+          <rect class="box" x="17" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="76" y="228" text-anchor="middle">运营概览</text>
+          <text class="s mono" x="76" y="244" text-anchor="middle" style="font-size:11px">overview</text>
+          <text class="m" x="76" y="266" text-anchor="middle">1 个页签</text>
+          <text class="s" x="76" y="286" text-anchor="middle">KPI · 趋势 · 漏斗</text>
+          <text class="s" x="76" y="302" text-anchor="middle">资金流 · 风控</text>
+          <text class="s" x="76" y="318" text-anchor="middle">用户结构 · 数据健康</text>
+          <text class="s" x="76" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="users" tabindex="0">
+          <rect class="box" x="143" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="202" y="228" text-anchor="middle">用户管理</text>
+          <text class="s mono" x="202" y="244" text-anchor="middle" style="font-size:11px">users</text>
+          <text class="m" x="202" y="266" text-anchor="middle">1 个页签</text>
+          <text class="s" x="202" y="286" text-anchor="middle">列表 · 用户 360</text>
+          <text class="s" x="202" y="302" text-anchor="middle">资金 / 冻结 / 重置</text>
+          <text class="s" x="202" y="318" text-anchor="middle">注销 · 回收站</text>
+          <text class="s" x="202" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="market" tabindex="0">
+          <rect class="box" x="269" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="328" y="228" text-anchor="middle">市场与数据</text>
+          <text class="s mono" x="328" y="244" text-anchor="middle" style="font-size:11px">market</text>
+          <text class="m" x="328" y="266" text-anchor="middle">5 个页签</text>
+          <text class="s" x="328" y="286" text-anchor="middle">驾驶舱 · 全市场</text>
+          <text class="s" x="328" y="302" text-anchor="middle">股票池 · 质量</text>
+          <text class="s" x="328" y="318" text-anchor="middle">资讯来源</text>
+          <text class="s" x="328" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="eligibility" tabindex="0">
+          <rect class="box" x="395" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="454" y="228" text-anchor="middle">交易资格</text>
+          <text class="s mono" x="454" y="244" text-anchor="middle" style="font-size:11px">eligibility</text>
+          <text class="m" x="454" y="266" text-anchor="middle">3 个页签</text>
+          <text class="s" x="454" y="286" text-anchor="middle">策略门槛</text>
+          <text class="s" x="454" y="302" text-anchor="middle">用户授权</text>
+          <text class="s" x="454" y="318" text-anchor="middle">资格审计</text>
+          <text class="s" x="454" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="trading" tabindex="0">
+          <rect class="box" x="521" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="580" y="228" text-anchor="middle">交易与资金</text>
+          <text class="s mono" x="580" y="244" text-anchor="middle" style="font-size:11px">trading</text>
+          <text class="m" x="580" y="266" text-anchor="middle">2 个页签</text>
+          <text class="s" x="580" y="286" text-anchor="middle">资金与对账</text>
+          <text class="s" x="580" y="302" text-anchor="middle">成交链路</text>
+          <text class="s" x="580" y="318" text-anchor="middle">归因 · 影子组合</text>
+          <text class="s" x="580" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="ai" tabindex="0">
+          <rect class="box" x="647" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="706" y="228" text-anchor="middle">AI 决策</text>
+          <text class="s mono" x="706" y="244" text-anchor="middle" style="font-size:11px">ai</text>
+          <text class="m" x="706" y="266" text-anchor="middle">2 个页签</text>
+          <text class="s" x="706" y="286" text-anchor="middle">运行总览</text>
+          <text class="s" x="706" y="302" text-anchor="middle">决策与效果</text>
+          <text class="s" x="706" y="318" text-anchor="middle">运行锁 · 轨迹</text>
+          <text class="s" x="706" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="operations" tabindex="0">
+          <rect class="box" x="773" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="832" y="228" text-anchor="middle">榜单与运维</text>
+          <text class="s mono" x="832" y="244" text-anchor="middle" style="font-size:11px">operations</text>
+          <text class="m" x="832" y="266" text-anchor="middle">4 个页签</text>
+          <text class="s" x="832" y="286" text-anchor="middle">结算与同步</text>
+          <text class="s" x="832" y="302" text-anchor="middle">榜单与复核</text>
+          <text class="s" x="832" y="318" text-anchor="middle">任务 · 备份</text>
+          <text class="s" x="832" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="audit" tabindex="0">
+          <rect class="box" x="899" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="958" y="228" text-anchor="middle">审计与安全</text>
+          <text class="s mono" x="958" y="244" text-anchor="middle" style="font-size:11px">audit</text>
+          <text class="m" x="958" y="266" text-anchor="middle">3 个页签</text>
+          <text class="s" x="958" y="286" text-anchor="middle">操作审计</text>
+          <text class="s" x="958" y="302" text-anchor="middle">系统日志</text>
+          <text class="s" x="958" y="318" text-anchor="middle">登录与会话</text>
+          <text class="s" x="958" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+        <g class="node" data-view="system" tabindex="0">
+          <rect class="box" x="1025" y="204" width="118" height="150" rx="9"/>
+          <text class="t" x="1084" y="228" text-anchor="middle">系统与配置</text>
+          <text class="s mono" x="1084" y="244" text-anchor="middle" style="font-size:11px">system</text>
+          <text class="m" x="1084" y="266" text-anchor="middle">3 个页签</text>
+          <text class="s" x="1084" y="286" text-anchor="middle">系统状态</text>
+          <text class="s" x="1084" y="302" text-anchor="middle">配置中心 11 页</text>
+          <text class="s" x="1084" y="318" text-anchor="middle">告警中心</text>
+          <text class="s" x="1084" y="340" text-anchor="middle" style="fill:#6fb6d8">点击查看 ›</text>
+        </g>
+
+        <!-- distribution line -->
+        <path class="flow" d="M580 154 L580 178 M76 178 L1084 178 M76 178 L76 202 M202 178 L202 202 M328 178 L328 202 M454 178 L454 202 M580 178 L580 202 M706 178 L706 202 M832 178 L832 202 M958 178 L958 202 M1084 178 L1084 202"/>
+
+        <!-- service files -->
+        <rect class="band" x="10" y="372" width="1140" height="74" rx="10"/>
+        <text class="band-label" x="22" y="390" style="font-size:11px">③ 后端实现 cmd/web（管理端）</text>
+        <rect class="box" x="20" y="398" width="176" height="38" rx="7"/>
+        <text class="s" x="108" y="414" text-anchor="middle" style="fill:#dce9f8;font-size:11.5px">admin_page.go</text>
+        <text class="s" x="108" y="429" text-anchor="middle">页面 HTML/CSS/JS 内嵌</text>
+        <rect class="box" x="208" y="398" width="176" height="38" rx="7"/>
+        <text class="s" x="296" y="414" text-anchor="middle" style="fill:#dce9f8;font-size:11.5px">admin_v46.go</text>
+        <text class="s" x="296" y="429" text-anchor="middle">v4.6 查询与受控动作</text>
+        <rect class="box" x="396" y="398" width="176" height="38" rx="7"/>
+        <text class="s" x="484" y="414" text-anchor="middle" style="fill:#dce9f8;font-size:11.5px">admin_ops.go / admin_market.go</text>
+        <text class="s" x="484" y="429" text-anchor="middle">运营概览 · 市场驾驶舱</text>
+        <rect class="box" x="584" y="398" width="176" height="38" rx="7"/>
+        <text class="s" x="672" y="414" text-anchor="middle" style="fill:#dce9f8;font-size:11.5px">admin_governance.go</text>
+        <text class="s" x="672" y="429" text-anchor="middle">审批 · 治理 · 批量操作</text>
+        <rect class="box" x="772" y="398" width="176" height="38" rx="7"/>
+        <text class="s" x="860" y="414" text-anchor="middle" style="fill:#dce9f8;font-size:11.5px">ops_control.go / source_health.go</text>
+        <text class="s" x="860" y="429" text-anchor="middle">熔断/故障演练 · 来源巡检</text>
+        <rect class="box" x="960" y="398" width="180" height="38" rx="7"/>
+        <text class="s" x="1050" y="414" text-anchor="middle" style="fill:#dce9f8;font-size:11.5px">admin_security.go / alert_watch.go</text>
+        <text class="s" x="1050" y="429" text-anchor="middle">2FA · 会话 · 阈值告警</text>
+
+        <!-- data -->
+        <rect class="band" x="10" y="462" width="1140" height="126" rx="10"/>
+        <text class="band-label" x="22" y="480" style="font-size:11px">④ 数据与后台任务</text>
+        <rect class="box cy" x="20" y="490" width="356" height="44" rx="8"/>
+        <text class="t" x="198" y="508" text-anchor="middle" style="font-size:12px">SQLite · data/aiguling.db（68 表）</text>
+        <text class="s" x="198" y="524" text-anchor="middle">users · accounts · positions · trades · orders · decision_* · audit_logs · admin_jobs …</text>
+        <rect class="box" x="390" y="490" width="236" height="44" rx="8"/>
+        <text class="t" x="508" y="508" text-anchor="middle" style="font-size:12px">config.json + admin_config_versions</text>
+        <text class="s" x="508" y="524" text-anchor="middle">配置中心读写 · 版本对比 / 回滚</text>
+        <rect class="box" x="640" y="490" width="198" height="44" rx="8"/>
+        <text class="t" x="739" y="508" text-anchor="middle" style="font-size:12px">备份 ZIP</text>
+        <text class="s" x="739" y="524" text-anchor="middle">data 目录打包 · 仅管理端下载</text>
+        <rect class="box am" x="852" y="490" width="288" height="44" rx="8"/>
+        <text class="t" x="996" y="508" text-anchor="middle" style="font-size:12px">后台调度循环 · 14 个</text>
+        <text class="s" x="996" y="524" text-anchor="middle">自动决策 / 快速退出 / 建议 / 撮合 / 结算 / 同步 / 巡检 / 备份</text>
+
+        <!-- vertical links -->
+        <path class="arr" d="M580 320 L580 340"/>
+        <path class="arr" d="M484 436 L484 452"/>
+        <path class="arr" d="M484 452 L580 452 L580 436" style="marker-end:none"/>
+        <path class="arr" d="M580 452 L580 488"/>
+        <path class="flow" d="M580 336 L580 380 M580 380 L484 380 M484 380 L484 450 M484 450 L580 450 M580 450 L580 496"/>
+      </svg>
+    </div>
+    <p class="panel-note">说明：一级视图与二级页签以 cmd/web/admin_page.go 的 VIEWS / V46_TABS 为准（eligibility 为独立 HTML 视图，3 个页签）；配置中心 11 个分页为 9 个分组 + 页面 JSON + 维护与恢复。</p>
+  </div>
+
+  <div class="detail" id="adminDetail"><!-- rendered by JS --></div>
+
+  <div class="subhead">9 大视图 · 24 个二级页签速查（全量）</div>
+  <div class="tbl-wrap">
+    <table class="t" id="adminTable">
+      <thead><tr><th style="width:150px">一级视图 / 路由</th><th style="width:210px">二级页签</th><th>核心功能模块</th><th style="width:220px">主要 API 组</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 3. AI ARCH ============ -->
+<section class="sec reveal" id="ai-arch">
+  <div class="sec-head">
+    <span class="sec-num">03</span>
+    <h2>AI 决策架构</h2>
+    <p class="sec-desc">自下而上 10 层：调度 → 守卫 → 数据 → 市场状态 → 策略内核 → LLM 复核 → 授权 → 风控 → 订单撮合 → 留痕反馈。点击任一层查看职责、关键机制与代码位置。</p>
+  </div>
+
+  <div class="mode-grid" style="margin-top:0;margin-bottom:14px">
+    <div class="mode-card">
+      <h4><span class="badge cy">AI 建议模式 advise</span> 后台生成，用户逐条确认</h4>
+      <p>adviceLoop 每 30 分钟生成建议入队，建议有有效期（ttl_minutes）与单用户待处理上限（max_pending）；玩家确认后才转为委托进入风控与撮合。</p>
+      <div class="flowline"><span>adviceLoop</span><span class="arrow">→</span><span>策略草案</span><span class="arrow">→</span><span>LLM 复核</span><span class="arrow">→</span><span>ai_advice 队列</span><span class="arrow">→</span><span>用户确认</span><span class="arrow">→</span><span>risk.Gate</span><span class="arrow">→</span><span>撮合</span></div>
+    </div>
+    <div class="mode-card">
+      <h4><span class="badge am">AI 自主模式 auto</span> 授权 + 风控通过后自动执行</h4>
+      <p>用户授权 armed 后，按全局执行间隔（auto_execute.interval_minutes，默认 15 分钟）自动完成一轮；每轮受授权 12 项约束与统一风控闸门双重校验。</p>
+      <div class="flowline"><span>autoExecuteLoop 1m</span><span class="arrow">→</span><span>守卫/租约</span><span class="arrow">→</span><span>策略草案</span><span class="arrow">→</span><span>LLM 复核</span><span class="arrow">→</span><span>autopilot 授权</span><span class="arrow">→</span><span>risk.Gate</span><span class="arrow">→</span><span>order + 撮合 2s</span><span class="arrow">→</span><span>auto_runs / decision_logs</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ai-arch" id="aiLayers"></div>
+    <p class="panel-note">数据流自上而下：调度与守卫决定是否运行；数据层与市场状态为策略提供上下文；策略内核先退出再买入；LLM 复核、用户授权与统一风控依次过滤；订单网关执行并回写完整证据链。</p>
+  </div>
+
+  <div class="detail" id="aiDetail"><!-- rendered by JS --></div>
+
+  <div class="subhead">关键领域包地图（pkg/）</div>
+  <div class="tbl-wrap">
+    <table class="t">
+      <thead><tr><th style="width:170px">模块</th><th style="width:230px">职责</th><th>关键入口 / 规则要点</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pkg/engine</td><td>每会员 Loop 生命周期</td><td>Manager.For / Pin / Unpin / EvictIdle；后台调度按需重建空闲回收的 Loop</td></tr>
+        <tr><td class="mono">pkg/loop</td><td>一轮决策编排</td><td>Preview / PreviewPlan / Execute / FastExit；mergeStrategyReview；strategyParams 插件覆盖链</td></tr>
+        <tr><td class="mono">pkg/strategy</td><td>量化策略插件</td><td>swing_v1（当前默认）· trend_v1 · breakout_v1 · reversion_v1 · event_v1 · dividend_v1 · defensive_v1 · auto · custom</td></tr>
+        <tr><td class="mono">pkg/regime</td><td>市场状态识别</td><td>Detect：4 因子 ±25 分 → bull ≥ +35 / bear ≤ −35 / neutral；置信度</td></tr>
+        <tr><td class="mono">pkg/llmagent</td><td>LLM 复核代理</td><td>Prompt llm-review-v2；7 个工具；buildTools；parseDecisions；merge 规则由 loop 执行</td></tr>
+        <tr><td class="mono">pkg/ai · pkg/llm</td><td>模型调用与预算</td><td>Decider.GenerateWithPool；平台多模型 / 用户自有模型；日预算、熔断、重试、超时</td></tr>
+        <tr><td class="mono">pkg/autopilot</td><td>授权与运行守卫</td><td>controller（armed / paused / cooldown）· guard（FilterDecisions）· mandate（12 项约束）</td></tr>
+        <tr><td class="mono">pkg/risk</td><td>统一风控闸门</td><td>Gate.Filter：先卖后买、涨跌停 / 停牌 / T+1 / ST / 资格、6R 在险、回撤熔断/缩量</td></tr>
+        <tr><td class="mono">pkg/order · pkg/matching</td><td>订单网关与撮合</td><td>Service.Place 市价；滑点 5bp、参与率 1%；Worker 2s；部分成交续撮；费用与批次</td></tr>
+        <tr><td class="mono">pkg/advice</td><td>AI 建议服务</td><td>建议生成 / 过期 / 确认 / 上限；ai_advice（累计 3006 条，过期 3001 / 待处理 4 / 已接受 1）</td></tr>
+        <tr><td class="mono">pkg/shadow · pkg/evolve</td><td>影子组合与每日进化</td><td>shadow_portfolios（19 个组合）对照基准；evolve_logs 每日自动进化</td></tr>
+        <tr><td class="mono">pkg/opportunity</td><td>动态机会扫描</td><td>全市场量化扫描 Top160 → 与交易资格取交集；失败回退核心池 15 只</td></tr>
+        <tr><td class="mono">pkg/store</td><td>持久化</td><td>SQLite；68 张表；WAL；审计、决策、轨迹、配置版本全量落库</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 4. FLOW PLAYER ============ -->
+<section class="sec reveal" id="flow">
+  <div class="sec-head">
+    <span class="sec-num">04</span>
+    <h2>AI 决策流程图（动画播放）</h2>
+    <p class="sec-desc">11 步主链路，从调度触发到回写反馈。点击「播放动画」自动逐步推进，或手动上一步 / 下一步；每一步在下方展示职责、输入、规则与产物。</p>
+  </div>
+
+  <div class="panel">
+    <div class="player-top">
+      <button class="btn primary" id="btnPlay">▶ 播放动画</button>
+      <button class="btn sm" id="btnPrev">⏮ 上一步</button>
+      <button class="btn sm" id="btnNext">下一步 ⏭</button>
+      <button class="btn sm" id="btnReset">↺ 重置</button>
+      <span style="width:8px"></span>
+      <button class="btn sm" data-speed="0.5">0.5×</button>
+      <button class="btn sm on" data-speed="1">1×</button>
+      <button class="btn sm" data-speed="2">2×</button>
+      <span class="player-progress" id="flowProgress">步骤 1 / 11</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="flowBar"></div></div>
+    <div class="flow-stage"><div id="flowSvgHost" style="overflow-x:auto"></div></div>
+    <div class="step-detail" id="stepDetail"></div>
+  </div>
+
+  <div class="branch-grid">
+    <div class="branch">
+      <h4><span class="badge am">退出子流程</span> 持仓优先级（swing_v1，命中即返回）</h4>
+      <div class="exit-list" id="exitList">
+        <div class="ex"><b class="n">1</b><span>现价 ≤ 动态止损 <b>stop</b> → 全部止损（stop）</span></div>
+        <div class="ex"><b class="n">2</b><span>盈利 <b>R ≥ 2.8</b> → 全部落袋（take ③）</span></div>
+        <div class="ex"><b class="n">3</b><span>阶段 &lt; 1 且 <b>R ≥ 1.0</b> → 卖 30%（take ①）</span></div>
+        <div class="ex"><b class="n">4</b><span>阶段 &lt; 2 且 <b>R ≥ 1.8</b> → 再卖 30%（take ②）</span></div>
+        <div class="ex"><b class="n">5</b><span>持有 ≥ 10 自然日 且 R &lt; 0.5 → 时间止损（time）</span></div>
+        <div class="ex"><b class="n">6</b><span>现价 &lt; MA60 且 MA20 &lt; MA60 且 R &lt; 0.2 → 趋势破位（trend）</span></div>
+        <div class="ex"><b class="n">7</b><span>持有 ≥ 3 日 且 R &lt; 0 且 现价 &lt; MA10 且 MA5 &lt; MA10 → 动能衰竭（trend）</span></div>
+        <div class="ex"><b class="n">8</b><span>以上均不满足 → 继续持有</span></div>
+        <div class="ex" style="grid-column:1/-1;border-top:1px dashed rgba(122,168,220,.16);padding-top:6px"><b class="n" style="background:linear-gradient(135deg,#b38cff,#5aa9ff)">AI</b><span>LLM 复核输出 sell：追加提前整仓退出（单轮 ≤ 2 只、置信度 ≥ 0.5、强制市价；策略自身卖单不占额度）</span></div>
+      </div>
+      <p style="margin-top:8px">动态止损阶梯：初始 成本 − 1.6×ATR → R≥0.7 保本（成本×1.002）→ R≥0.9 启用移动止损 1.8×ATR → R≥1.8 收紧为 1.26×ATR。&lt;200 股不参与分段止盈。</p>
+    </div>
+
+    <div class="branch">
+      <h4><span class="badge cy">买入子流程</span> 硬过滤 → 评分 → 仓位</h4>
+      <ol>
+        <li><b>名额</b>：slots = 10 − 剩余持仓；bear 状态或 slots ≤ 0 直接返回；已持仓代码跳过（不加仓）。</li>
+        <li><b>硬过滤</b>：价格 ≥ 2 元；ATR% 在 0.8%–13.2%；当日成交额 ≥ 8000 万；不追涨停；趋势前提 + 四选一形态（放量突破 / 超跌反弹 / 量价脉冲 / 强势回踩 / 平台突破 / 趋势启动）。</li>
+        <li><b>评分 ≥ 54</b>：trend 18% + mom5 25% + rs 15% + vol 17% + liq 8% + setupScore 17% − penalty（RSI&gt;78 / Ret20&gt;35% / Ret5&gt;12% / ATRPct&gt;7%）。</li>
+        <li><b>股数</b>：min(风险预算 1.2%×风险档×波动缩放, 单票 18%, 现金−3%, 成交额×1%) 向下取整 100 股；波动缩放 clamp(3.5%/ATR%, 0.65, 1.35)。</li>
+        <li><b>组合约束</b>：组合在险 8%；单行业 34% 且最多 3 只；最低现金 3%；总仓位受市场状态上限（bull 85% / neutral 65% / bear 35%）。</li>
+        <li><b>越界即跳过</b>：现金或总仓位不足直接跳过该候选，不缩量；后续授权/闸门拒绝该笔不缩量。</li>
+      </ol>
+    </div>
+
+    <div class="branch">
+      <h4><span class="badge rd">拒绝与降级分支</span> 每一步的失败去向</h4>
+      <ul>
+        <li><b>守卫不通过</b> → auto_runs 记 skipped（原因入表），本轮结束，不消耗 LLM。</li>
+        <li><b>非交易时段</b> → preopenTick 只生成盘前计划，不产生成交。</li>
+        <li><b>LLM 超时 / 失败 / 解析失败 / 工具轮次超限</b> → fallback 纯策略草案，ai_traces.fallback 留痕（实测 51 / 370）。</li>
+        <li><b>授权过滤拒绝</b> → 该笔不执行，写入 auto_runs.rejects_json 与 decision_logs（executed=0）。</li>
+        <li><b>风控闸门拒绝</b> → 该笔不执行（涨跌停 / 停牌 / T+1 / ST / 资格 / 限额 / 在险）。</li>
+        <li><b>部分成交</b> → 阶段立即推进，余单由 2 秒 Worker 按剩余数量续撮，不超卖。</li>
+      </ul>
+    </div>
+
+    <div class="branch">
+      <h4><span class="badge vi">当前生效边界</span> 配置 / 授权 / 调度</h4>
+      <ul>
+        <li><b>执行间隔</b>：auto_execute.interval_minutes 默认 15 分钟；守卫 tick 每 1 分钟；快速退出 20 秒。</li>
+        <li><b>授权（uid=9 实测）</b>：总仓 80% · 单票 10% · 持仓 10 · 日笔 20 · 日亏 5% · 冷却 10 分钟 · llm_fallback=rules · resume_on_restart=1。</li>
+        <li><b>策略（swing_v1）</b>：单票 18% · 行业 34%/3 只 · 在险 8% · 现金 3% · 止损 1.6×ATR · 移动 1.8×ATR · 止盈 1.0/1.8/2.8R · 时间止损 10 自然日 · 评分 54。</li>
+        <li><b>执行</b>：滑点 5bp · 最大参与率 1% · 市价成交 · T+1（北京时间）。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. CHARTS ============ -->
+<section class="sec reveal" id="charts">
+  <div class="sec-head">
+    <span class="sec-num">05</span>
+    <h2>运行数据图表</h2>
+    <p class="sec-desc">来自 data/aiguling.db 的只读统计快照（2026-12-16）。图表在滚动进入视口时播放绘制动画，悬停可查看数值。</p>
+  </div>
+
+  <div class="metric-strip">
+    <div class="ms"><div class="k">LLM 平均工具轮次</div><div class="v">3.4<small>轮</small></div><div class="s">370 条轨迹 · 分布 0–6 轮</div></div>
+    <div class="ms"><div class="k">LLM 中位延迟</div><div class="v">60.6<small>秒</small></div><div class="s">P90 = 90.0 秒 · 直连超时上限附近</div></div>
+    <div class="ms"><div class="k">LLM 降级率</div><div class="v">13.8<small>%</small></div><div class="s">51 / 370 → fallback 纯策略草案</div></div>
+    <div class="ms"><div class="k">决策执行率</div><div class="v">5.0<small>%</small></div><div class="s">27 / 536 条已执行（多数为建议确认前记录）</div></div>
+    <div class="ms"><div class="k">累计成交</div><div class="v">29<small>笔</small></div><div class="s">当前持仓 13 条记录 · 影子组合 19 个</div></div>
+    <div class="ms"><div class="k">会员 / 在线授权</div><div class="v">13<small>人</small></div><div class="s">13 名会员 · 1 名 auto armed（uid=9）</div></div>
+    <div class="ms"><div class="k">操作审计</div><div class="v">1,076<small>条</small></div><div class="s">登录 454 · 会员管理 151 · 注资 56</div></div>
+    <div class="ms"><div class="k">未关闭告警</div><div class="v">20<small>条</small></div><div class="s">danger 3 · warn 17 · 后台任务 490 成功 / 6 运行</div></div>
+  </div>
+
+  <div class="charts-grid" id="chartsGrid">
+    <div class="chart-card">
+      <div class="chart-head"><h3>近 7 个采样日 · 决策流水（已执行 / 未执行）</h3><span class="hint">条 · decision_logs</span></div>
+      <div class="chart-legend"><span><i style="background:#4fd8c4"></i>已执行 executed=1</span><span><i style="background:#33506f"></i>未执行 executed=0</span></div>
+      <div class="chart" id="chartDecisions"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head"><h3>近 7 个采样日 · LLM 调用次数与降级次数</h3><span class="hint">次 · ai_traces</span></div>
+      <div class="chart-legend"><span><i style="background:#5aa9ff"></i>调用 total</span><span><i style="background:#ffb454"></i>降级 fallback</span></div>
+      <div class="chart" id="chartTraces"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head"><h3>决策动作分布</h3><span class="hint">条 · 合计 536</span></div>
+      <div class="chart" id="chartActions"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head"><h3>自主运行 auto_runs 状态</h3><span class="hint">条 · 合计 46</span></div>
+      <div class="chart" id="chartAutoRuns"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head"><h3>LLM 工具轮次分布</h3><span class="hint">次 · rounds</span></div>
+      <div class="chart" id="chartRounds"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head"><h3>LLM 降级原因 Top 5</h3><span class="hint">次 · fallback 合计 51</span></div>
+      <div class="chart" id="chartFallback"></div>
+    </div>
+  </div>
+  <p class="panel-note" style="margin-top:10px">口径说明：采样日取数据库中有记录的交易日（12-03、12-09、12-10、12-11、12-14、12-15、12-16），无记录日未补零；决策动作只包含 buy / sell 两类；「降级」指 ai_traces.fallback 非空，即 LLM 调用失败回退为纯策略草案。</p>
+</section>
+
+<!-- ============ 6. OPS ============ -->
+<section class="sec reveal" id="ops">
+  <div class="sec-head">
+    <span class="sec-num">06</span>
+    <h2>后台调度节奏与数据留痕</h2>
+    <p class="sec-desc">进程启动时在 cmd/web/main.go 注册 14 个后台循环，另有订单撮合 Worker 每 2 秒轮询：决策、建议、撮合、结算、同步、深析、巡检与备份；所有结果落 SQLite，供管理端各视图读取。</p>
+  </div>
+
+  <div class="subhead">后台调度节奏（14 个后台循环 + 撮合 Worker）</div>
+  <div class="timeline">
+    <div class="tl"><div class="when">每 1 分钟</div><div class="what">autoExecuteLoop · 自动执行调度<small>交易时段 autoTick；非交易时段 preopenTick 生成盘前计划；全局间隔 15 分钟</small></div></div>
+    <div class="tl"><div class="when">每 20 秒</div><div class="what">autoFastExitLoop · 持仓快速退出<small>只对持仓跑策略退出判断，不调用 LLM</small></div></div>
+    <div class="tl"><div class="when">每 1 分钟</div><div class="what">adviceLoop · AI 建议生成<small>30 分钟节流；生成待确认建议入队 ai_advice</small></div></div>
+    <div class="tl"><div class="when">每 2 秒</div><div class="what">订单撮合 Worker（matching）<small>市价余单按剩余数量续撮；部分成交推进阶段；不超卖</small></div></div>
+    <div class="tl"><div class="when">每 30 秒</div><div class="what">alertWatchLoop · 阈值告警巡检<small>行情源失败 / 任务失败 / 备份超期 / 接口 5xx，新告警自动外呼</small></div></div>
+    <div class="tl"><div class="when">每 60 秒</div><div class="what">newsRefreshLoop · 资讯刷新<small>资讯聚合刷新与来源可靠性巡检</small></div></div>
+    <div class="tl"><div class="when">每 1 分钟检查<br>每 5 分钟抽样</div><div class="what">quoteSampleLoop · 行情主链抽样复核<small>交易时段抽样比对备源，连续偏差则冷却该源</small></div></div>
+    <div class="tl"><div class="when">每 5 分钟</div><div class="what">evictIdleLoopsLoop · 空闲引擎回收<small>回收长时间未访问且账户锁空闲的 Loop，后台按需重建</small></div></div>
+    <div class="tl"><div class="when">每 10 分钟</div><div class="what">proofLoop · 决策证据链<small>增量补算 decision_outcomes 前向收益</small></div></div>
+    <div class="tl"><div class="when">按配置间隔</div><div class="what">sourceHealthLoop · 数据来源健康检查<small>管理端开启后按间隔执行，写 source_health_checks</small></div></div>
+    <div class="tl"><div class="when">每日 15:05</div><div class="what">rankSettleLoop · 排行榜结算<small>结算当日榜单并写 daily_rankings / rank_settle_runs</small></div></div>
+    <div class="tl"><div class="when">每个交易日 15:10</div><div class="what">deepScanLoop · 全市场深析<small>收盘批处理，结果融合进 AI 机会榜（48 小时有效）</small></div></div>
+    <div class="tl"><div class="when">每日 15:30</div><div class="what">dataSyncLoop · 日线 / 日历落库<small>行情日线、交易日历、公司行为同步</small></div></div>
+    <div class="tl"><div class="when">每日</div><div class="what">backupLoop · 自动备份<small>按保留策略打包 data 目录；AIGULING_AUTO_BACKUP=0 可关闭</small></div></div>
+    <div class="tl"><div class="when">每日（可选）</div><div class="what">notifyScheduleLoop · 每日简报推送<small>需 notify.enabled=true 且配置 notify.schedule</small></div></div>
+  </div>
+
+  <div class="subhead">核心数据表速查（按业务域筛选）</div>
+  <div class="filter-bar">
+    <input class="input" id="tblFilter" type="search" placeholder="筛选表名 / 用途，例如 decision、audit、市场…" autocomplete="off">
+    <span class="filter-count" id="tblCount"></span>
+  </div>
+  <div class="tbl-wrap">
+    <table class="t" id="dataTable">
+      <thead><tr><th style="width:330px">数据表</th><th>用途 / 关键字段</th><th style="width:260px">主要消费视图</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">users / accounts</td><td>会员账号（风险等级、状态、注册时间）；资金账户与可用现金</td><td>用户管理 · 交易与资金</td></tr>
+        <tr><td class="mono">positions / position_lots</td><td>当前持仓与成本批次（分段止盈阶段、T+1）</td><td>交易与资金 · AI 上下文</td></tr>
+        <tr><td class="mono">orders / order_events / fills / trades</td><td>订单、订单事件、逐笔成交、成交记录（含费用与原因）</td><td>成交链路 · 交易与资金</td></tr>
+        <tr><td class="mono">cash_ledger / ledger</td><td>资金流水、余额变动、注资 / 费用 / 买卖结算</td><td>资金与对账</td></tr>
+        <tr><td class="mono">decision_logs</td><td>每笔 AI 决策动作（action / shares / price / mode / executed / reason）</td><td>AI 决策 · 运营概览</td></tr>
+        <tr><td class="mono">auto_runs</td><td>自主运行轮次（status / trigger / market_state / decisions_json / rejects_json / 错误）</td><td>AI 运行总览 · 需要关注</td></tr>
+        <tr><td class="mono">auto_runtime / auto_mandates</td><td>运行锁与授权状态；用户 12 项授权参数（version / paused_reason / last_run_at）</td><td>运行锁状态 · 授权过滤</td></tr>
+        <tr><td class="mono">ai_traces</td><td>LLM 调用轨迹（model / mode / rounds / tokens / cost_usd / latency_ms / fallback）</td><td>AI 调用监控</td></tr>
+        <tr><td class="mono">ai_advice / preopen_plans</td><td>建议队列（pending / accepted / expired）；非交易时段盘前计划</td><td>建议模式 · AI 建议生命周期</td></tr>
+        <tr><td class="mono">decision_records / decision_outcomes</td><td>决策证据链与前向收益评估（10 分钟增量补算）</td><td>决策与效果</td></tr>
+        <tr><td class="mono">audit_logs</td><td>管理端与玩家写操作审计（admin_login、会员管理、注资、修改配置等）</td><td>操作审计 · 审计导出/校验</td></tr>
+        <tr><td class="mono">system_logs</td><td>系统运行日志（level / message / 解决状态）</td><td>系统日志</td></tr>
+        <tr><td class="mono">admin_alerts</td><td>未关闭 / 已关闭告警（level / category / title / detail）</td><td>告警中心 · 系统状态</td></tr>
+        <tr><td class="mono">admin_jobs</td><td>后台任务记录（状态、耗时、结果；实测 490 成功 / 6 运行中）</td><td>任务中心</td></tr>
+        <tr><td class="mono">admin_config_versions / config.json</td><td>配置历史版本、对比与回滚；当前生效配置</td><td>配置中心 · 配置版本</td></tr>
+        <tr><td class="mono">daily_rankings / rank_anomaly_reviews</td><td>每日榜单与异常收益复核记录</td><td>榜单与复核 · 运营概览</td></tr>
+        <tr><td class="mono">market_snapshots / daily_bars / fund_flows</td><td>全市场快照、日线 K 线、资金流（驾驶舱与策略输入）</td><td>市场驾驶舱 · 全市场浏览</td></tr>
+        <tr><td class="mono">data_sources / source_health_checks</td><td>数据源配置、健康检查、使用统计与审计</td><td>数据质量与来源 · 资讯来源</td></tr>
+        <tr><td class="mono">news_articles / f10_cache</td><td>资讯文章与 F10 缓存（LLM get_news 工具来源）</td><td>资讯来源</td></tr>
+        <tr><td class="mono">trading_calendar / corporate_actions</td><td>交易日历、分红送转等公司行为</td><td>结算与同步</td></tr>
+        <tr><td class="mono">user_entitlements / eligibility_events</td><td>用户交易资格授权与资格变更审计</td><td>交易资格</td></tr>
+        <tr><td class="mono">shadow_portfolios / shadow_positions / shadow_equity</td><td>影子组合（19 个组合）净值、持仓与对照基准</td><td>交易与资金（策略评估）</td></tr>
+        <tr><td class="mono">evolve_logs / llm_daily_spend / llm_budget_reservations</td><td>每日自动进化记录；LLM 日预算、花费与预留</td><td>AI 配置 · 预算控制</td></tr>
+        <tr><td class="mono">user_llm / user_llm_models / user_deletions</td><td>用户自有模型配置；注销与彻底清除记录</td><td>用户 360 · 设置</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="panel-note" id="dataTableNote" style="margin-top:8px"></p>
+</section>
+
+<div class="foot">
+  <b>资料与核验口径</b><br>
+  源码：<span class="mono">cmd/web/admin_page.go</span>（VIEWS / V46_TABS / SYS_CFG_GROUPS / v46Tab 分派）、<span class="mono">cmd/web/main.go</span>（路由注册与后台循环启动）、<span class="mono">cmd/web/admin_v46.go</span>（v46 统一入口）、<span class="mono">pkg/loop</span>、<span class="mono">pkg/strategy</span>、<span class="mono">pkg/llmagent</span>、<span class="mono">pkg/autopilot</span>、<span class="mono">pkg/risk</span>、<span class="mono">pkg/order</span>、<span class="mono">pkg/regime</span>。<br>
+  运行数据：<span class="mono">data/aiguling.db</span> 只读查询（2026-12-16 快照）：13 名会员、536 条决策流水、370 条 LLM 轨迹、46 条 auto_runs、29 笔成交、13 条持仓、1,076 条审计、20 条未关闭告警。<br>
+  既有规则文档：<span class="mono">docs/AI_AUTONOMOUS_DECISION_RULES.md</span>（v7.14.0）、<span class="mono">docs/AI_AUTONOMOUS_G0_REPORT.md</span>（v7.16.0 / G0 终审）。本页为离线单文件 HTML，无外部 CDN 依赖。
+</div>
+
+</main>
+
+<div class="tip" id="tip"></div>
+
+<script>
+/* ====== DATA ====== */
+const ADMIN_VIEWS = {
+  overview: {
+    name: '运营概览', code: 'overview', badge: '1 个页签', desc: '运营大屏：全局健康、业务转化、资金流、风控、用户结构与重点用户。支持今日 / 7 日 / 30 日切换与导出日报。',
+    tabs: ['运营总览（legacy）'],
+    features: [
+      '顶部状态条：数据状态点、最近更新时间、时间范围（今日 / 7 日 / 30 日）、导出日报、刷新',
+      'KPI 卡片组（总资产 / 日活 / 成交 / 决策 / 转化等）+ 业务表现趋势（6 个指标切换：总资产、日活、登录、成交、成交额、决策）',
+      '今日转化漏斗：决策 → 执行 → 成交；全市场资金流 + 主力资金榜（净流入 / 净流出 Top 5）',
+      '组合风控：6R 在险 / 回撤熔断（ATR 风险单位）；用户活跃 30 天热力图（登录 / 成交 / 决策）',
+      '用户结构 4 个子 tab：AI 模式 / 风险风格 / 资产分层 / 活跃分层',
+      '重点用户（资产 Top 5 · 7 日回撤 5）、数据健康（新鲜度）、最近管理动作（6 条）、需要关注',
+      '用户浮层：从概览直接打开用户 360 摘要（/v46/user360?compact=1）'
+    ],
+    apis: ['/api/admin/ops/overview?range=', '/api/admin/ops/risk', '/api/admin/ops/circuit', '/api/admin/ops/fault', '/api/admin/ops/attribution', '/api/admin/ops/shadow', '/v46/user360', '/v46/daily-report', '/v46/note', '/v46/alert'],
+    tables: ['users', 'accounts', 'positions', 'trades', 'decision_logs', 'audit_logs', 'market_snapshots', 'fund_flows', 'daily_rankings', 'admin_alerts']
+  },
+  users: {
+    name: '用户管理', code: 'users', badge: '1 个页签', desc: '会员列表、搜索筛选、用户 360 抽屉与受控管理动作（全部落审计、不物理删除）。',
+    tabs: ['用户列表（serverlist）'],
+    features: [
+      '用户列表：搜索 / 状态 / 模式 / 风险筛选、排序、分页；汇总用户数、在线、今日决策等',
+      '用户 360 抽屉：账号资料、资产与持仓、最近交易、资金流水、AI 配置、登录记录、来源偏好、管理员备注',
+      '受控动作：编辑资料、重置密码、重置业务数据、冻结 / 解冻、强制下线、暂停 / 恢复 AI、调整资金',
+      '注销与回收站：注销（可恢复）/ 彻底清除（需管理员密码二次确认与用户名匹配）',
+      '批量操作（bulk-op）、审批（approvals）、治理（governance）、封禁 / 锁定（bans / locks）、CSV 导出'
+    ],
+    apis: ['/v46/users', '/v46/user360', '/v46/users/manage', '/v46/user-action', '/v46/bulk-op', '/v46/note', '/v46/cash-adjust', '/v46/bans', '/v46/locks', '/v46/force-close', '/v46/order-cancel', '/v46/export', '/v46/approvals', '/v46/governance'],
+    tables: ['users', 'accounts', 'positions', 'orders', 'trades', 'cash_ledger', 'user_entitlements', 'user_llm', 'user_deletions', 'admin_user_notes', 'admin_approvals', 'audit_logs']
+  },
+  market: {
+    name: '市场与数据', code: 'market', badge: '5 个页签', desc: '远程取数视图：进入时显示加载动画（PL_REMOTE_VIEWS.market）。覆盖驾驶舱、全市场浏览、股票池治理、数据质量、资讯来源。',
+    tabs: ['市场驾驶舱（cockpit）', '全市场浏览（all）', '股票池治理（stocks）', '数据质量与来源（quality）', '资讯来源（news）'],
+    features: [
+      '市场驾驶舱：指数、涨跌分布、成交额、资金流、板块排行、市场情绪与温度',
+      '全市场浏览：分页检索、排序、个股详情抽屉（/v46/stock 含影响评估）、K 线与指标、快照刷新',
+      '股票池治理：股票池列表、候选池、校验、增删、手动同步单票（sync-stock）、stock-meta 编辑',
+      '数据质量与来源：日线缺失 / OHLC 非法 / 新鲜度 / 来源命中、数据源规则与来源健康趋势',
+      '资讯来源：来源管理 / 测试 / 启用停用 / 刷新、来源可靠性与审计（sources/*）'
+    ],
+    apis: ['/v46/market/cockpit', '/v46/market/rank', '/v46/market/stock', '/v46/market/suggest', '/v46/market/sectors', '/v46/market/quality', '/v46/market/rules', '/v46/market/pool*', '/v46/market/source-hits', '/v46/market/snapshot-refresh', '/v46/stock', '/v46/stock-meta', '/v46/sync-stock', '/api/admin/sources/*'],
+    tables: ['market_snapshots', 'daily_bars', 'fund_flows', 'market_daily_stats', 'stock_meta', 'data_sources', 'source_health_checks', 'source_usage_daily', 'source_audit', 'market_source_events', 'news_articles', 'f10_cache', 'trading_calendar', 'corporate_actions']
+  },
+  eligibility: {
+    name: '交易资格', code: 'eligibility', badge: '3 个页签', desc: '独立 HTML 视图（无 V46_TABS）：控制各板块准入策略、按用户授予 / 撤销交易资格并留存资格审计。',
+    tabs: ['策略门槛（policy）', '用户授权（users）', '资格审计（events）'],
+    features: [
+      '策略门槛：各板块（主板 / 创业板 / 科创板 / 北交所 / ST 等）准入条件与开关',
+      '用户授权：按用户授予 / 撤销资格、设置有效期、批量维护',
+      '资格审计：资格变更事件流水，可追溯到管理员与时间',
+      '被 AI 决策链路消费：候选池 = 全市场扫描 ∩ 交易资格；风控闸门二次校验资格'
+    ],
+    apis: ['/api/admin/eligibility/*'],
+    tables: ['user_entitlements', 'eligibility_events', 'audit_logs']
+  },
+  trading: {
+    name: '交易与资金', code: 'trading', badge: '2 个页签', desc: '会员资金与对账、成交链路、只读挂单、资金流水、交易归因与影子组合（折叠只读）。',
+    tabs: ['资金与对账（legacy）', '成交链路（link）'],
+    features: [
+      'KPI：会员现金 / 持仓市值 / 今日成交 / 历史挂单；交易资金告警',
+      '对账与集中度：账户现金异常、持仓集中度、资金校验',
+      '最近成交表、历史挂单（只读）、资金流水表、持仓表',
+      '策略评估（只读折叠）：交易归因（近 30 日已实现盈亏、费用、胜率）；影子组合（收益率 / 超额 / 偏离 / 基准）',
+      '成交链路：订单 → 订单事件 → 成交 → 资金流水 → 持仓批次全链路查看；受控撤单 / 强平入口'
+    ],
+    apis: ['/v46/trading', '/v46/trade', '/v46/order-cancel', '/v46/force-close', '/api/admin/metrics', '/api/admin/ops/attribution', '/api/admin/ops/shadow'],
+    tables: ['accounts', 'positions', 'position_lots', 'orders', 'order_events', 'fills', 'trades', 'cash_ledger', 'ledger', 'shadow_portfolios', 'shadow_positions', 'shadow_equity', 'shadow_trades', 'shadow_runs']
+  },
+  ai: {
+    name: 'AI 决策', code: 'ai', badge: '2 个页签', desc: 'AI 运行总览与决策效果：模式分布、运行锁、自主运行、决策流水、模型调用轨迹。',
+    tabs: ['运行总览（legacy）', '决策与效果（effect）'],
+    features: [
+      'KPI：已启用 AI（已配置 Key）/ AI 自主运行（armed/running）/ 今日决策 / 今日降级（LLM→规则）',
+      '平台大模型（多模型）入口：管理平台模型（跳转配置中心大模型页）',
+      'AI 运行告警、模式分布、运行锁状态（会员 / 模式 / Key / 状态 / 暂停原因 / 最近运行）',
+      '最近自主运行（auto_runs 摘要 / 错误）、最近 AI 决策（decision_logs）、最近模型调用（ai_traces：轮次 / Token / 成本 / 延迟 / 降级）',
+      '决策与效果：decision_records / decision_outcomes 前向收益与有效性评估（/v46/ai-effect）'
+    ],
+    apis: ['/v46/ai', '/v46/ai-effect', '/v46/user-action（pause_ai / resume_ai）', '/api/admin/config'],
+    tables: ['auto_runtime', 'auto_mandates', 'auto_runs', 'decision_logs', 'decision_records', 'decision_outcomes', 'ai_traces', 'ai_advice', 'preopen_plans', 'llm_daily_spend', 'llm_budget_reservations', 'evolve_logs']
+  },
+  operations: {
+    name: '榜单与运维', code: 'operations', badge: '4 个页签', desc: '日常运维操作中心：榜单结算、行情同步、榜单复核、后台任务与备份。',
+    tabs: ['结算与同步（legacy）', '榜单与复核（review）', '任务中心（jobs）', '备份管理（backups）'],
+    features: [
+      '结算与同步：立即结算今日榜单（写审计）；行情 / 日历 / 分红同步；生成并下载 data 目录备份 ZIP',
+      '榜单与复核：按日期查看榜单、异常收益标记复核（rank-review）、结算批次记录',
+      '任务中心：admin_jobs 任务列表与状态（成功 / 运行中）、任务耗时与结果',
+      '备份管理：备份列表、下载、删除（backup-delete，受控）'
+    ],
+    apis: ['/api/admin/settle', '/api/admin/sync', '/api/admin/backup', '/api/admin/backup/download', '/v46/ranks', '/v46/rank-review', '/v46/jobs', '/v46/backups', '/v46/backup-delete'],
+    tables: ['daily_rankings', 'rank_settle_runs', 'rank_anomaly_reviews', 'admin_jobs', 'trading_calendar', 'corporate_actions', 'daily_bars']
+  },
+  audit: {
+    name: '审计与安全', code: 'audit', badge: '3 个页签', desc: '操作审计、系统日志、登录与会话管理，支撑追责与安全审计。',
+    tabs: ['操作审计（auditv2）', '系统日志（logs）', '登录与会话（security）'],
+    features: [
+      '操作审计：audit_logs 检索、筛选、分页、导出、哈希链校验（audit-export / audit-verify）',
+      '系统日志：system_logs 分级检索、标记已解决（log-resolve）',
+      '登录与会话：用户登录事件（login events）、管理员列表与等级（admins / admin-level）、2FA、全员强制下线（admin-logout-all）'
+    ],
+    apis: ['/v46/audit', '/v46/audit-export', '/v46/audit-verify', '/v46/logs', '/v46/log-resolve', '/v46/logins', '/v46/admins', '/v46/admin-level', '/v46/admin-logout-all', '/v46/twofa'],
+    tables: ['audit_logs', 'system_logs', 'user_login_events', 'admin_2fa', 'admin_2fa_recovery', 'admin_roles', 'admin_approvals']
+  },
+  system: {
+    name: '系统与配置', code: 'system', badge: '3 个页签 · 配置中心 11 分页', desc: '运行状态、配置中心（11 个分页）、告警中心；配置变更全部落版本与审计。',
+    tabs: ['系统状态（legacy）', '配置中心（config）', '告警中心（alerts）'],
+    features: [
+      '系统状态：KPI（服务版本 / 行情新鲜度 / 配置版本 / 最近备份 / 未关闭告警）；运行健康 + 运行资源（等高对齐、滚动）；业务与数据 + 配置与备份；快捷操作（配置中心 / 数据库体检 / 配置版本 / 同步 / 结算 / 备份 / 安全与会话）',
+      '配置中心 11 分页：运行调度（3 项）、资金持仓（10 项）、策略风控（12 项）、结算榜单（4 项）、大模型（13 项 + 平台模型目录）、AI 决策（2 项）、AI 建议（4 项）、行情（2 项）、建议与通知（3 项）、页面 JSON、维护与恢复',
+      '配置能力：搜索定位字段、分组 tab 徽标与字段数、生效值标注（显式覆盖 / 仅闸门 / 需重启）、保存校验、配置版本对比与回滚',
+      '告警中心：告警列表（按级别/状态）、关闭告警、按通知配置重发、手动登记告警'
+    ],
+    apis: ['/v46/system-overview', '/v46/system-diagnostics', '/v46/alerts', '/v46/alert', '/api/admin/config', '/api/admin/config/default', '/v46/config-versions', '/v46/config-version', '/v46/config-rollback', '/api/admin/notify/test', '/api/admin/notify/history'],
+    tables: ['admin_alerts', 'admin_config_versions', 'admin_jobs', 'config.json', 'meta']
+  }
+};
+
+const FLOW_STEPS = [
+  { key:'trigger', title:'调度触发', short:'调度触发', sub:'1m / 20s / 手动', color:'cy',
+    role:'决定“何时跑、跑哪种轮次”。', inputs:['自动执行 loop 每 1 分钟 tick','快速退出 loop 每 20 秒','AI 建议 loop 每 1 分钟（30 分钟节流）','手动 /api/me/run-auto（30s 限流）','/api/preview（15s 限流）'],
+    rule:['交易时段 → autoTick 正常决策轮','非交易时段 → preopenTick 仅生成盘前计划，不成交','全局 auto_execute.interval_minutes（默认 15）覆盖用户授权间隔','撮合 Worker 每 2 秒独立运行'],
+    output:['触发 autoExecuteUserWithSlot / adviceTick / fastExit','auto_runs 记录本轮；ai_traces 记录每次 LLM 调用'], code:'cmd/web/v3_handlers.go · pkg/engine · pkg/loop' },
+  { key:'guard', title:'守卫与运行租约', short:'守卫与租约', sub:'armed / 时段 / 锁', color:'am',
+    role:'在消耗数据与 LLM 之前做低成本拒绝。', inputs:['用户模式（auto / advise）与授权状态 armed','auto_runtime 状态与 paused_reason','auto_execute 开关 / 交易日 / 交易时段','运行锁 auto_runs 租约'],
+    rule:['检查冷却、日亏损上限、日笔数、日金额','修改授权后自动 paused，需重新 armed','进程重启按 resume_on_restart 恢复','每会员独立 Loop（engine.Manager Pin / Unpin / EvictIdle）'],
+    output:['未通过 → auto_runs 记 skipped，结束本轮','通过 → 创建本轮运行上下文并进入数据准备'], code:'pkg/autopilot · pkg/engine/manager.go' },
+  { key:'data', title:'数据准备与候选池', short:'数据与候选池', sub:'Top160 ∩ 资格', color:'cy',
+    role:'为策略提供统一、可复算的市场与账户上下文。', inputs:['全市场量化扫描 Top160','交易资格授予名单','120 日 K 线 + 最新行情快照','沪深300 指数 + 行业映射','账户权益 / 现金 / 持仓 / 批次'],
+    rule:['候选池 = 全市场扫描 Top160 ∩ 交易资格','扫描失败或为空 → 回退核心池 15 只','withQuote：仅当日末根 bar 用实时价覆盖','T+1 与日期统一北京时间（UTC+8）'],
+    output:['候选股列表（含指标 / 形态标签 / 评分原料）','市场上下文、持仓上下文'], code:'cmd/web/ai_opportunity.go · pkg/market · pkg/loop' },
+  { key:'regime', title:'市场状态 regime.Detect', short:'市场状态', sub:'4 因子 → bull/neutral/bear', color:'vi',
+    role:'决定总仓位上限与是否允许买入。', inputs:['指数相对 MA20','MA20 vs MA60','20 日动量（±3% 阈值）','市场宽度（0.4 / 0.6 阈值）'],
+    rule:['4 因子各 ±25 分，合计 ≥ +35 → bull；≤ −35 → bear；其余 neutral','置信度 = min(1, 0.4 + |score| / 100)','总仓位上限：bull 85% / neutral 65% / bear 35%','bear 状态直接跳过买入'],
+    output:['plan.Regime 与本轮上下文同源（修复 neutral/bear 记录不一致）','写入 auto_runs.market_state'], code:'pkg/regime/regime.go（Detect 73–150）' },
+  { key:'exit', title:'策略退出（先卖）', short:'策略退出', sub:'8 级优先级 · 命中即返回', color:'am',
+    role:'swing_v1 先处理持仓退出，释放现金与名额。', inputs:['每只有效持仓（现价 > 0）','ATR14（120 日 K 线）','成本、HighSinceBuy、持有天数','均线 MA5/10/20/60 与 R 值'],
+    rule:['动态止损初始 = 成本 − 1.6×ATR；R≥0.7 保本（成本×1.002）','R≥0.9 启用移动止损 1.8×ATR；R≥1.8 收紧为 1.26×ATR','8 级退出：止损 → 2.8R 全清 → 1.0R 卖 30% → 1.8R 卖 30% → 时间止损 → 趋势破位 → 动能衰竭 → 持有','部分止盈阶段一旦成交即推进，不重复同阶段'],
+    output:['sell 动作（整仓或 30% 减仓），Kind=stop/take/time/trend','卖出回款按 0.9985 估算加入模拟现金'], code:'pkg/strategy/strategy.go（holdingPlan 639–749）' },
+  { key:'entry', title:'策略买入（再买）', short:'策略买入', sub:'硬过滤 → 评分 → 仓位', color:'cy',
+    role:'逐只从 0 建仓，不补差、不加仓。', inputs:['候选池排序（Score 降序，同分按成交额）','市场状态与仓位上限','行业映射 / 现金 / 持仓数','策略配置（swing_v1 插件）'],
+    rule:['硬过滤：非持仓、价格≥2 元、ATR% 0.8%–13.2%、成交额≥8000 万、不追涨停、趋势前提 + 四选一形态','评分 = trend18% + mom5 25% + rs15% + vol17% + liq8% + setup17% − penalty；门槛 ≥54','股数 = min(风险预算, 单票 18%, 现金−3%, 成交额 1%) 整手；波动缩放 clamp(3.5%/ATR%, 0.65, 1.35)','组合在险 8%、单行业 34% / 最多 3 只；触及现金/总仓上限直接跳过该候选'],
+    output:['buy 动作（shares / price / Stop / Target / Reason / 形态标签）','已持仓代码直接跳过；本轮不产生 add'], code:'pkg/strategy/strategy.go（analyzeAt 498–635）' },
+  { key:'llm', title:'LLM 复核（可选）', short:'LLM 复核', sub:'7 工具 · 失败降级规则草案', color:'violet',
+    role:'只做复核，不替换策略选股与仓位。', inputs:['策略草案（买入 / 卖出列表）','工具：get_quote · get_kline · get_indicators · get_news · web_search · get_portfolio · get_sector','模型：平台默认或用户自有模型'],
+    rule:['buy 仅可批准草案；hold 否决买入；sell 建议提前整仓退出','LLM 不能加仓、不能改股数/止损/目标价','单轮最多额外退出 2 只；置信度 < 0.5 的 sell 被拒；提前退出强制市价','工具轮次上限 max_tool_rounds；超时 / 失败 / 解析失败 → fallback 纯策略草案'],
+    output:['合并后的最终草案（mergeStrategyReview）','ai_traces 记录 rounds / tokens / latency / fallback'], code:'pkg/llmagent/agent.go · pkg/loop/review_guard.go' },
+  { key:'mandate', title:'授权过滤', short:'授权过滤', sub:'12 项 Mandate 约束', color:'am',
+    role:'把用户授权变成可执行的硬边界（只拒绝、不缩量）。', inputs:['auto_mandates（version 8）','本轮买卖草案','组合权重与现金状态'],
+    rule:['总仓 ≤ 80% · 单票 ≤ 10% · 持仓 ≤ 10 只 · 日笔 ≤ 20 · 日亏 5% · 冷却 10 分钟','单笔金额 / 日金额 / 最低现金 / 股票池 / 排除 ST / LLM 降级策略','修改授权 → 状态自动 paused；重启按 resume_on_restart 恢复','授权拒绝 → 该笔不执行，写入 auto_runs.rejects_json'],
+    output:['通过授权的委托列表','被拒明细（代码 / 原因 / 层）'], code:'pkg/autopilot/controller.go · guard.go · mandate.go' },
+  { key:'risk', title:'统一风控闸门', short:'风控闸门', sub:'risk.Gate.Filter', color:'rd',
+    role:'所有订单（策略 / LLM / 手动）统一经过的最后一道硬校验。', inputs:['授权后的委托列表','实时行情 / 涨跌停 / 停牌 / ST','交易资格 · T+1 · 持仓与现金','单票 25% / 行业 34% / 6R 在险 / 回撤熔断'],
+    rule:['先卖后买：先处理卖单回款再校验买单','校验涨跌停 / 停牌 / 无行情 / T+1 / ST / 交易资格','持仓下限：仅整仓退出豁免（策略止损/止盈/时间/趋势/动能/AI 复核），部分减仓不受限','成交前 Loop.Execute 再校验一次；不足 100 股按零股规则一次性清仓'],
+    output:['可下单委托 + 拒绝记录'], code:'pkg/risk/gate.go · pkg/loop/loop.go（Execute 1047）' },
+  { key:'order', title:'订单网关与撮合', short:'订单与撮合', sub:'市价 · 滑点 5bp · 参与率 1%', color:'cy',
+    role:'把通过闸门的委托变成成交、持仓与资金变动。', inputs:['可下单委托（市价 / 指定价格）','当前行情快照','订单 Worker 每 2 秒轮询'],
+    rule:['order.Service.Place 市价成交：滑点 5bp，最大参与率 1%','部分成交即推进对应阶段，市价余单由 Worker 按剩余数量续撮','费用：佣金 + 印花税 + 过户费；更新成本批次与 T+1','写 orders / order_events / fills / trades / positions / position_lots / cash_ledger'],
+    output:['成交结果回传 Loop','账户、持仓、批次、流水一致更新'], code:'pkg/order/service.go · pkg/matching/matching.go' },
+  { key:'writeback', title:'回写、证据链与反馈', short:'回写与反馈', sub:'决策可追溯 · 影子 · 进化', color:'vi',
+    role:'形成从数据 → 决策 → 成交 → 结果的可审计闭环。', inputs:['本轮决策与执行结果','成交回报','后续行情（前向评估）'],
+    rule:['decision_logs 写 executed；auto_runs 写 status / rejects_json / market_state','decision_records / decision_outcomes 由 proofLoop 每 10 分钟增量补算前向收益','shadow_portfolios 影子组合对照；evolve_logs 每日自动进化；ai_advice 建议生命周期（TTL / 最大待处理）','管理端 AI 决策 / 交易与资金 / 运营概览视图实时可查'],
+    output:['审计与效果数据可追溯','反馈供策略参数与影子评估迭代'], code:'cmd/web/v3_handlers.go · pkg/shadow · pkg/evolve · pkg/advice' }
+];
+
+const AI_LAYERS = [
+  { id:'sched', idx:'L1', title:'触发与调度层', sub:'何时执行', color:'cy',
+    chips:['盘中自动执行 loop 1m','快速退出 loop 20s','盘前计划 preopenTick（非交易时段）','AI 建议 loop 1m / 30m 节流','手动 run-auto（30s 限流） · preview（15s 限流）','订单撮合 Worker 2s'],
+    detail:{
+      role:'所有 AI 轮次的入口，区分盘中决策、非交易时段盘前计划、持仓快速退出、AI 建议与手动触发。',
+      points:['autoExecuteLoop 每 1 分钟 tick；交易时段走 autoTick，非交易时段走 preopenTick（只生成盘前计划，不成交）。','autoFastExitLoop 每 20 秒只对持仓跑策略退出判断，不调用 LLM。','adviceLoop 每 1 分钟检查、30 分钟节流，为建议模式用户生成待确认建议。','全局 auto_execute.interval_minutes（默认 15）覆盖用户授权中的间隔；修改授权会 paused。','手动 /api/me/run-auto 限流 30s；/api/preview 限流 15s；preopen 最小间隔 60 分钟。'],
+      code:'cmd/web/v3_handlers.go（autoExecuteLoop 1082 / autoFastExitLoop 1108 / adviceLoop 1123）'
+    } },
+  { id:'guard', idx:'L2', title:'运行守卫与引擎会话', sub:'能不能跑', color:'am',
+    chips:['模式分发 auto / advise','armed 授权状态','交易日 / 交易时段','冷却 · 日亏 · 日笔 · 日金额','auto_runs 租约（运行锁）','engine.Manager：Pin / Unpin / EvictIdle'],
+    detail:{
+      role:'在消耗数据与 LLM 之前做低成本拒绝，并用运行锁保证同一会员同一时刻只有一轮在跑。',
+      points:['守卫检查：模式、授权 armed、交易日/交易时段、冷却、日亏损上限、日笔数、日金额、运行锁租约。','任一不通过 → auto_runs 记 skipped 并写入原因，不进入后续步骤。','每会员独立 Loop 实例由 engine.Manager 管理，空闲回收后按需重建，避免内存累积。','重启时按授权的 resume_on_restart 决定是否恢复 armed。'],
+      code:'pkg/autopilot/guard.go · pkg/engine/manager.go'
+    } },
+  { id:'data', idx:'L3', title:'数据上下文与候选池', sub:'用什么数据', color:'cy',
+    chips:['全市场快照 / 最新行情','120 日 K 线 · ATR14 · 均线','沪深300 指数','行业映射','候选池 = 全市场扫描 Top160 ∩ 交易资格','失败回退核心池 15 只','账户权益 / 现金 / 持仓 / 批次'],
+    detail:{
+      role:'为策略与 LLM 提供同一份、可复算的市场与账户上下文。',
+      points:['候选池动态生成：全市场量化扫描 Top160 与用户交易资格取交集；扫描失败或为空回退核心池 15 只。','行情数据包含最新快照、120 日 K 线、指数（沪深300）与行业映射。','withQuote：仅当末根日线等于报价交易日时用实时价覆盖 Close/High/Low，避免备源污染昨日 bar。','T+1 与日期统一北京时间（UTC+8）。'],
+      code:'cmd/web/ai_opportunity.go（dynamicOpportunityUniverse）· pkg/strategy（effectiveBars）'
+    } },
+  { id:'regime', idx:'L4', title:'市场状态 regime.Detect', sub:'市场环境判定', color:'vi',
+    chips:['指数 vs MA20','MA20 vs MA60','20 日动量 ±3%','市场宽度 0.4 / 0.6','≥ +35 bull · ≤ −35 bear · 其余 neutral','总仓上限 85% / 65% / 35%'],
+    detail:{
+      role:'用 4 个因子打分判断市场状态，输出给策略的内外约束与总仓位上限。',
+      points:['4 因子各 ±25 分：指数相对 MA20、MA20 vs MA60、20 日动量（±3% 阈值）、市场宽度（0.4/0.6 阈值）。','得分 ≥ +35 为 bull，≤ −35 为 bear，其余 neutral；置信度 = min(1, 0.4 + |score|/100)。','总仓位上限：bull 85% / neutral 65% / bear 35%；bear 状态直接跳过买入。','本轮 state 与 plan.Regime 同源，并写入 auto_runs.market_state。'],
+      code:'pkg/regime/regime.go（Detect 73–150）'
+    } },
+  { id:'strategy', idx:'L5', title:'策略内核 swing_v1', sub:'先退出 · 再买入', color:'cy',
+    chips:['先算退出（8 级优先级）','硬过滤：非持仓 / ≥2 元 / ATR% 0.8–13.2% / 成交额≥8000 万 / 不追涨停','评分 ≥ 54（六项加权 − penalty）','单票 18% · 行业 34% / 3 只 · 在险 8% · 现金 3%','动态止损 1.6×ATR / 移动 1.8×ATR','止盈 1.0R / 1.8R / 2.8R','时间止损 10 自然日'],
+    detail:{
+      role:'量化内核：定股数、定止损、定目标；LLM 只做复核不改股数。策略插件体系还包含 trend_v1 / breakout_v1 / reversion_v1 / event_v1 / dividend_v1 / defensive_v1 / auto / custom。',
+      points:['退出优先级（命中即返回）：① 现价 ≤ 动态止损 → ② R ≥ 2.8 全清 → ③ 阶段<1 且 R≥1.0 卖 30% → ④ 阶段<2 且 R≥1.8 卖 30% → ⑤ 持有≥10 自然日且 R<0.5 → ⑥ 现价<MA60 且 MA20<MA60 且 R<0.2 → ⑦ 持有≥3 日且 R<0 且 现价<MA10 且 MA5<MA10 → ⑧ 持有。','动态止损：初始 成本 − 1.6×ATR；R≥0.7 保本（成本×1.002）；R≥0.9 启用移动止损 1.8×ATR；R≥1.8 收紧为 1.26×ATR。','买入：趋势前提 + 四选一形态（放量突破 / 超跌反弹 / 量价脉冲 / 强势回踩 / 平台突破 / 趋势启动）→ 评分 ≥ 54 → 名额、行业、在险、现金、总仓位逐项约束。','波动率目标缩放 clamp(3.5%/ATR%, 0.65, 1.35)；股数四选最小：风险预算（1.2%×风险档缩放）、单票 18%、现金−3%、成交额 1%。','不加仓：已持仓代码直接跳过；没有 add 决策源。'],
+      code:'pkg/strategy/strategy.go · plugins.go（strategyParams 472–833）'
+    } },
+  { id:'llm', idx:'L6', title:'LLM 复核层 llmagent', sub:'复核 · 授权范围内否决/退出', color:'vi',
+    chips:['Prompt llm-review-v2','7 tools：get_quote / get_kline / get_indicators / get_news / web_search / get_portfolio / get_sector','buy 批准 · hold 否决 · sell 提前退出','单轮额外退出 ≤ 2 只','置信度 ≥ 0.5 · 强制市价','失败 → fallback 纯策略草案 + ai_traces'],
+    detail:{
+      role:'可选复核层：对策略草案做消息面与持仓层面的二次判断，但不能突破量化草案的股数与硬约束。',
+      points:['输入：策略草案、市场上下文、组合持仓；工具调用最多 max_tool_rounds 轮。','输出语义：buy 仅批准草案；hold 否决买入；sell 建议提前整仓退出（置信度 ≥ min_sell_confidence 默认 0.5）。','护栏：单轮最多 2 只额外退出（策略自身卖单/止损不占额度）；提前退出清空限价字段改市价；不能加仓、不能改股数/止损/目标价。','降级：超时、网络失败、401/403/429、解析失败、工具轮次超限 → fallback 记录到 ai_traces 并按策略草案继续。','实测：370 条轨迹，51 条降级（13.8%），平均 3.4 轮，中位延迟 60.6 秒。'],
+      code:'pkg/llmagent/agent.go · pkg/loop/review_guard.go · pkg/ai/decider.go'
+    } },
+  { id:'mandate', idx:'L7', title:'授权过滤 autopilot', sub:'用户授权边界', color:'am',
+    chips:['FilterDecisions','总仓 ≤ 80% · 单票 ≤ 10% · 持仓 ≤ 10','单笔/日额/日笔（20）/ 最低现金','日亏 5% · 冷却 10 分钟','universe · exclude_st','llm_fallback=rules · resume_on_restart=1','改授权 → paused'],
+    detail:{
+      role:'把用户在玩家端设定的授权（auto_mandates）变成执行边界。授权只做拒绝，不自动缩量。',
+      points:['当前 uid=9 授权值：max_total_weight 0.80、max_single_weight 0.10、max_positions 10、max_daily_trades 20、daily_loss_limit_pct 0.05、cooldown_minutes 10、llm_fallback rules、resume_on_restart 1。','停止/止盈百分比字段仅记录不参与执行（B2 决策），实际由 ATR / R 规则决定。','授权拒绝该笔委托而不缩量：策略按 18% 计算股数，若超过授权 10% 会直接拒单。','任何授权修改立即 paused，需重新确认 armed；拒绝明细写入 auto_runs.rejects_json。'],
+      code:'pkg/autopilot/controller.go · guard.go · mandate.go'
+    } },
+  { id:'risk', idx:'L8', title:'统一风控闸门 risk.Gate', sub:'全部订单统一校验', color:'rd',
+    chips:['Filter：先卖后买','涨跌停 / 停牌 / 无行情 / T+1 / ST','交易资格','单票 25% 硬上限 · 行业 34%','6R 在险 · 回撤熔断 / 缩量','现金含费 · 持仓下限豁免','成交前 Loop.Execute 复核'],
+    detail:{
+      role:'无论策略单、LLM 提前退出单还是手动单，都经过同一道风控闸门。',
+      points:['先卖后买：先处理卖单及其回款，再校验买单。','市场硬约束：涨跌停（按板块/ST/CB 归一化）、停牌、无行情、T+1、ST、交易资格。','组合约束：单票 25% 硬上限、行业 34%、6R 在险、回撤熔断与缩量、现金含费；持仓下限仅约束整仓退出，止损/止盈/时间止损/趋势破位/动能衰竭/AI 复核退出豁免。','成交前由 Loop.Execute 再校验一次；零股（<100 股）一次性清仓放行。'],
+      code:'pkg/risk/gate.go · pkg/loop/loop.go'
+    } },
+  { id:'order', idx:'L9', title:'订单网关与撮合', sub:'委托 → 成交 → 账户', color:'cy',
+    chips:['order.Service.Place 市价','滑点 5bp','最大参与率 1%','部分成交推进阶段 · 余单续撮','matching Worker 2s','费用 / 成本批次 / T+1','positions · cash_ledger'],
+    detail:{
+      role:'订单执行的唯一出口：生成订单、撮合成交、费用计算、持仓批次与资金流水更新。',
+      points:['市价成交：单边滑点 5bp（execution.slippage_bps），最大参与率 1%（execution.max_participation_pct）。','部分成交即推进对应阶段（止盈①②/止损标记）；市价余单由 Worker 每 2 秒按剩余数量续撮，不超卖。','写 orders / order_events / fills / trades / positions / position_lots / cash_ledger；费用含佣金、印花税、过户费。','委托校验放行零股一次性清仓；T+1 与日期统一北京时间。'],
+      code:'pkg/order/service.go · pkg/matching/matching.go'
+    } },
+  { id:'feedback', idx:'L10', title:'留痕 · 证据链 · 反馈', sub:'可追溯与迭代', color:'vi',
+    chips:['decision_logs（executed）','auto_runs（status / rejects / market_state）','audit_logs','decision_records / decision_outcomes','ai_traces','shadow 影子组合 · evolve 每日进化','proofLoop 10 分钟增量','管理端 AI 决策 / 交易与资金视图'],
+    detail:{
+      role:'把“数据 → 决策 → 成交 → 结果”完整落库，供管理端查看、审计与后续参数/影子评估。',
+      points:['每轮写 auto_runs；每笔决策写 decision_logs（executed）；每次 LLM 调用写 ai_traces（rounds / tokens / cost / latency / fallback）。','decision_records 与 decision_outcomes 由 proofLoop 每 10 分钟增量补算前向收益；影子组合 shadow_portfolios 对照基准。','evolve_logs 每日自动进化（llm.evolve_enabled / evolve_time）；ai_advice 维护建议生命周期（TTL / max_pending）。','管理端 AI 决策视图实时展示运行锁、自主运行、决策流水、模型调用与效果。'],
+      code:'cmd/web/v3_handlers.go · pkg/shadow · pkg/evolve · pkg/advice · pkg/store'
+    } }
+];
+
+const CHART_DATA = {
+  decisionsDays: ['12-03','12-09','12-10','12-11','12-14','12-15','12-16'],
+  decisionsExec: [7,4,0,0,0,4,12],
+  decisionsUnexec: [0,4,3,8,111,243,140],
+  tracesDays: ['12-03','12-09','12-10','12-11','12-14','12-15','12-16'],
+  tracesCalls: [3,6,26,75,73,104,83],
+  tracesFallback: [1,1,4,0,14,19,12],
+  actions: [{label:'buy 买入', value:296, color:'#4fd8c4'},{label:'sell 卖出', value:240, color:'#ffb454'}],
+  autoRuns: [{label:'skipped 跳过', value:36, color:'#5aa9ff'},{label:'success 成功', value:10, color:'#4fd8c4'}],
+  rounds: [{label:'0 轮（降级）', value:51},{label:'2 轮', value:12},{label:'3 轮', value:105},{label:'4 轮', value:125},{label:'5 轮', value:56},{label:'6 轮', value:21}],
+  fallbackReasons: [{label:'连接失败 / 超时', value:39},{label:'认证失败（401）', value:4},{label:'协议 / 解析错误', value:4},{label:'限流（429）', value:2},{label:'工具轮次超限', value:2}],
+  alerts: [{label:'danger 严重', value:3, color:'#ff6b7a'},{label:'warn 警告', value:17, color:'#ffb454'}]
+};
+</script>
+
+<script>
+/* ====== RENDER ADMIN ====== */
+(function(){
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* ---- admin detail ---- */
+  const detail = document.getElementById('adminDetail');
+  function renderAdminDetail(key){
+    const v = ADMIN_VIEWS[key];
+    if(!v) return;
+    if(!v.__html){
+      v.__html = '<div class="detail-head"><h3>' + esc(v.name) + '</h3><span class="badge cy mono">' + esc(v.code) + '</span><span class="badge am">' + esc(v.badge) + '</span><span class="badge">管理端一级视图</span></div>' +
+      '<p style="margin:0 0 12px;color:#b9cde2;font-size:12.5px">' + esc(v.desc) + '</p>' +
+      '<div class="detail-grid">' +
+        '<div class="dblock"><h4>二级页签</h4><p>' + v.tabs.map(t => '<span class="kchip">' + esc(t) + '</span>').join('') + '</p></div>' +
+        '<div class="dblock"><h4>关键 API</h4><p>' + v.apis.map(a => '<span class="kchip">' + esc(a) + '</span>').join('') + '</p></div>' +
+        '<div class="dblock full"><h4>核心功能模块</h4><ul>' + v.features.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></div>' +
+        '<div class="dblock full"><h4>主要数据表（' + v.tables.length + '）</h4><p>' + v.tables.map(t => '<span class="kchip">' + esc(t) + '</span>').join('') + '</p></div>' +
+      '</div>';
+    }
+    detail.innerHTML = v.__html;
+    detail.classList.remove('flow-fade'); void detail.offsetWidth; detail.classList.add('flow-fade');
+    document.querySelectorAll('#adminSvg .node').forEach(n => n.classList.toggle('sel', n.getAttribute('data-view') === key));
+  }
+  document.querySelectorAll('#adminSvg .node').forEach(n => {
+    const k = n.getAttribute('data-view');
+    n.addEventListener('click', () => renderAdminDetail(k));
+    n.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); renderAdminDetail(k); } });
+  });
+  renderAdminDetail('overview');
+
+  /* ---- admin quick table ---- */
+  const tbody = document.querySelector('#adminTable tbody');
+  tbody.innerHTML = Object.keys(ADMIN_VIEWS).map(k => {
+    const v = ADMIN_VIEWS[k];
+    return '<tr><td><b style="color:#eaf5ff">' + esc(v.name) + '</b><div class="mono" style="font-size:11px;color:#7f9bbb">' + esc(v.code) + '</div></td>' +
+      '<td>' + v.tabs.map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</td>' +
+      '<td>' + v.features.map(f => esc(f)).join('；') + '</td>' +
+      '<td class="mono">' + v.apis.slice(0, 5).map(esc).join('<br>') + (v.apis.length > 5 ? '<br>… 共 ' + v.apis.length + ' 项' : '') + '</td></tr>';
+  }).join('');
+})();
+
+/* ====== RENDER AI LAYERS ====== */
+(function(){
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const host = document.getElementById('aiLayers');
+  const det = document.getElementById('aiDetail');
+  host.innerHTML = '<div class="ai-spine"></div>' + AI_LAYERS.map((l, i) =>
+    '<div class="layer' + (i === 0 ? ' sel' : '') + '" data-idx="' + i + '" tabindex="0">' +
+      '<div><div class="layer-idx">' + l.idx + ' / LAYER</div><div class="layer-title">' + esc(l.title) + '</div><div class="layer-sub">' + esc(l.sub) + '</div></div>' +
+      '<div class="layer-chips">' + l.chips.map((c, j) => '<span class="chip ' + (j < 2 ? l.color : '') + '">' + esc(c) + '</span>').join('') + '</div>' +
+    '</div>').join('');
+  function sel(i){
+    const l = AI_LAYERS[i];
+    host.querySelectorAll('.layer').forEach(el => el.classList.toggle('sel', Number(el.getAttribute('data-idx')) === i));
+    det.innerHTML = '<div class="detail-head"><h3>' + esc(l.title) + '</h3><span class="badge vi mono">' + l.idx + '</span><span class="badge">' + esc(l.sub) + '</span></div>' +
+      '<div class="detail-grid">' +
+        '<div class="dblock full"><h4>职责</h4><p>' + esc(l.detail.role) + '</p></div>' +
+        '<div class="dblock full"><h4>关键机制</h4><ul>' + l.detail.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></div>' +
+        '<div class="dblock full"><h4>代码位置</h4><p class="mono" style="font-size:11.5px;color:#9fdcf0">' + esc(l.detail.code) + '</p></div>' +
+      '</div>';
+    det.classList.remove('flow-fade'); void det.offsetWidth; det.classList.add('flow-fade');
+  }
+  host.querySelectorAll('.layer').forEach(el => {
+    const i = Number(el.getAttribute('data-idx'));
+    el.addEventListener('click', () => sel(i));
+    el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); sel(i); } });
+  });
+  sel(0);
+})();
+</script>
+<script>
+/* ====== FLOW PLAYER ====== */
+(function(){
+  const NS = 'http://www.w3.org/2000/svg';
+  const host = document.getElementById('flowSvgHost');
+  const detailEl = document.getElementById('stepDetail');
+  const progEl = document.getElementById('flowProgress');
+  const barEl = document.getElementById('flowBar');
+  const btnPlay = document.getElementById('btnPlay');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const W = 1160, H = 400, BW = 168, BH = 78, PITCH = 194, START_X = 11;
+  const centers = [0,1,2,3,4,5].map(i => START_X + i * PITCH + BW / 2);
+  const pts = FLOW_STEPS.map((s, i) => i < 6
+    ? { x: centers[i], y: 34 + BH / 2 }
+    : { x: centers[11 - i], y: 250 + BH / 2 });
+  const cum = [0];
+  for(let i = 1; i < pts.length; i++){
+    cum[i] = cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  }
+  const pathD = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ' ' + p.y).join(' ');
+
+  let nodeEls = [];
+  function buildSvg(){
+    let arrows = '';
+    for(let i = 0; i < 5; i++){
+      arrows += '<path class="arr" d="M' + (centers[i] + BW / 2 + 3) + ' 73 L' + (centers[i + 1] - BW / 2 - 6) + ' 73"/>';
+    }
+    arrows += '<path class="arr" d="M1065 ' + (34 + BH + 4) + ' L1065 ' + (250 - 6) + '"/>';
+    for(let i = 6; i <= 9; i++){
+      const cur = centers[11 - i], next = centers[10 - i];
+      arrows += '<path class="arr" d="M' + (cur - BW / 2 - 3) + ' 289 L' + (next + BW / 2 + 6) + ' 289"/>';
+    }
+    let nodes = '';
+    FLOW_STEPS.forEach((s, i) => {
+      const p = pts[i];
+      const x = p.x - BW / 2, y = p.y - BH / 2;
+      nodes += '<g class="fnode' + (i === 0 ? ' act' : '') + '" data-step="' + i + '" style="cursor:pointer">' +
+        '<rect class="box" x="' + x + '" y="' + y + '" width="' + BW + '" height="' + BH + '" rx="10"/>' +
+        '<text class="s mono" x="' + (x + 12) + '" y="' + (y + 19) + '" style="fill:#7fd9cc;font-size:11px">STEP ' + String(i + 1).padStart(2, '0') + '</text>' +
+        '<text class="t" x="' + p.x + '" y="' + (y + 42) + '" text-anchor="middle">' + esc(s.short) + '</text>' +
+        '<text class="s" x="' + p.x + '" y="' + (y + 61) + '" text-anchor="middle">' + esc(s.sub) + '</text>' +
+      '</g>';
+    });
+    host.innerHTML = '<svg class="dg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="' + NS + '" role="img" aria-label="AI 决策流程图" style="display:block;width:100%;min-width:980px;height:auto">' +
+      '<defs>' +
+        '<linearGradient id="railGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fd8c4"/><stop offset="1" stop-color="#5aa9ff"/></linearGradient>' +
+        '<marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="rgba(122,168,220,.65)"/></marker>' +
+      '</defs>' +
+      '<rect x="11" y="250" width="246" height="78" rx="10" fill="rgba(11,24,43,.75)" stroke="rgba(122,168,220,.2)" stroke-dasharray="3 5"/>' +
+      '<text x="24" y="272" style="fill:#7fd9cc;font-size:11.5px;font-weight:700">每轮耗时参考（实测快照）</text>' +
+      '<text x="24" y="291" style="fill:#9fb5d0;font-size:11px">策略内核：秒级 · 纯规则可降级</text>' +
+      '<text x="24" y="307" style="fill:#9fb5d0;font-size:11px">LLM 复核：中位 60.6s / P90 90.0s</text>' +
+      '<text x="24" y="323" style="fill:#9fb5d0;font-size:11px">订单撮合：Worker 每 2 秒续撮</text>' +
+      '<path d="' + pathD + '" fill="none" stroke="rgba(122,168,220,.22)" stroke-width="3"/>' +
+      '<path d="' + pathD + '" fill="none" stroke="url(#railGrad)" stroke-width="2.2" stroke-dasharray="6 9" style="animation:dash 1.15s linear infinite;opacity:.9"/>' +
+      arrows.replace(/class="arr"/g, 'class="arr" style="marker-end:url(#arrow2)"') +
+      '<circle id="flowDot" r="7" fill="#9ffff0" opacity="0"/>' +
+      nodes +
+    '</svg>';
+    nodeEls = Array.from(host.querySelectorAll('.fnode'));
+    nodeEls.forEach(el => el.addEventListener('click', () => { pause(); setStep(Number(el.getAttribute('data-step'))); }));
+  }
+
+  let cur = 0, playing = false, speed = 1, timer = null, dot = null, dotAnim = null;
+  const STEP_MS = 2000;
+
+  function setDot(len){
+    if(!dot) return;
+    const pt = pts[0];
+    // 沿折线插值
+    let acc = 0;
+    for(let i = 1; i < pts.length; i++){
+      const seg = cum[i] - cum[i - 1];
+      if(len <= cum[i] || i === pts.length - 1){
+        const t = Math.max(0, Math.min(1, (len - cum[i - 1]) / seg));
+        const x = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t;
+        const y = pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t;
+        dot.setAttribute('cx', x.toFixed(1));
+        dot.setAttribute('cy', y.toFixed(1));
+        return;
+      }
+      acc = cum[i];
+    }
+    dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y);
+  }
+  function moveDot(from, to){
+    if(!dot) return;
+    if(dotAnim) cancelAnimationFrame(dotAnim);
+    dot.setAttribute('opacity', '1');
+    const a = cum[from], b = cum[to];
+    if(from === to){ setDot(b); return; }
+    const t0 = performance.now(), dur = 620 / speed;
+    function tick(now){
+      const t = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      setDot(a + (b - a) * e);
+      if(t < 1) dotAnim = requestAnimationFrame(tick);
+    }
+    dotAnim = requestAnimationFrame(tick);
+  }
+
+  function renderStep(i){
+    const s = FLOW_STEPS[i];
+    const colorCls = s.color || 'cy';
+    detailEl.innerHTML = '<div class="sh"><span class="badge ' + colorCls + ' mono">STEP ' + String(i + 1).padStart(2, '0') + ' / ' + FLOW_STEPS.length + '</span><b>' + esc(s.title) + '</b><span class="badge">' + esc(s.sub) + '</span></div>' +
+      '<p style="margin:0 0 9px;color:#b9cde2;font-size:12.5px">' + esc(s.role) + '</p>' +
+      '<div class="grid3">' +
+        '<div class="cell"><em>输入</em>' + s.inputs.map(x => '• ' + esc(x)).join('<br>') + '</div>' +
+        '<div class="cell"><em>关键规则</em><ul style="margin:0;padding-left:15px">' + s.rule.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
+        '<div class="cell"><em>产物与去向</em>' + s.output.map(x => '• ' + esc(x)).join('<br>') + '<div style="margin-top:7px;font-size:11px;color:#7fb6d0" class="mono">' + esc(s.code) + '</div></div>' +
+      '</div>';
+    detailEl.classList.remove('flow-fade'); void detailEl.offsetWidth; detailEl.classList.add('flow-fade');
+  }
+
+  function setStep(i, animate){
+    const next = Math.max(0, Math.min(FLOW_STEPS.length - 1, i));
+    const prev = cur;
+    cur = next;
+    nodeEls.forEach((el, idx) => {
+      el.classList.toggle('act', idx === cur);
+      el.classList.toggle('done', idx < cur);
+    });
+    progEl.textContent = '步骤 ' + (cur + 1) + ' / ' + FLOW_STEPS.length;
+    barEl.style.width = ((cur + 1) / FLOW_STEPS.length * 100) + '%';
+    renderStep(cur);
+    if(animate !== false && prev !== cur) moveDot(prev, cur);
+    else if(dot) { setDot(cum[cur]); dot.setAttribute('opacity', '1'); }
+  }
+
+  function pause(){
+    playing = false;
+    if(timer){ clearTimeout(timer); timer = null; }
+    btnPlay.textContent = cur >= FLOW_STEPS.length - 1 ? '▶ 重新播放' : '▶ 播放动画';
+  }
+  function schedule(){
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      if(!playing) return;
+      if(cur >= FLOW_STEPS.length - 1){ pause(); return; }
+      setStep(cur + 1);
+      schedule();
+    }, STEP_MS / speed);
+  }
+  function play(){
+    if(playing){ pause(); return; }
+    if(cur >= FLOW_STEPS.length - 1) setStep(0, false);
+    else { setStep(cur, false); }
+    playing = true;
+    btnPlay.textContent = '⏸ 暂停';
+    // 让当前节点先点亮 0.2s 后推进
+    if(timer) clearTimeout(timer);
+    schedule();
+  }
+
+  btnPlay.addEventListener('click', play);
+  document.getElementById('btnPrev').addEventListener('click', () => { pause(); setStep(cur - 1); });
+  document.getElementById('btnNext').addEventListener('click', () => { pause(); setStep(cur + 1); });
+  document.getElementById('btnReset').addEventListener('click', () => { pause(); setStep(0, false); btnPlay.textContent = '▶ 播放动画'; });
+  document.querySelectorAll('[data-speed]').forEach(b => {
+    b.addEventListener('click', () => {
+      speed = Number(b.getAttribute('data-speed'));
+      document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+      if(playing) schedule();
+    });
+  });
+
+  buildSvg();
+  dot = document.getElementById('flowDot');
+  setStep(0);
+})();
+
+/* ====== CHARTS ====== */
+(function(){
+  const NS = 'http://www.w3.org/2000/svg';
+  const tip = document.getElementById('tip');
+  function showTip(e, html){ tip.innerHTML = html; tip.classList.add('on'); moveTip(e); }
+  function moveTip(e){
+    const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if(x + w > innerWidth - 8) x = e.clientX - w - pad;
+    if(y + h > innerHeight - 8) y = e.clientY - h - pad;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip(){ tip.classList.remove('on'); }
+  function attachTip(el, html){
+    el.addEventListener('mouseenter', e => showTip(e, html));
+    el.addEventListener('mousemove', moveTip);
+    el.addEventListener('mouseleave', hideTip);
+  }
+  function mk(tag, attrs, text){
+    const e = document.createElementNS(NS, tag);
+    if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]);
+    if(text != null) e.textContent = text;
+    return e;
+  }
+  function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
+  function anim(dur, fn){
+    const t0 = performance.now();
+    function tick(now){
+      const t = Math.min(1, (now - t0) / dur);
+      fn(easeOut(t));
+      if(t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  function niceMax(v, step){
+    step = step || 50;
+    return Math.max(step, Math.ceil(v / step) * step);
+  }
+  function svgRoot(w, h){
+    return mk('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, preserveAspectRatio: 'xMidYMid meet' });
+  }
+  function drawAxes(svg, x, y, w, h, yMax, ySteps){
+    for(let i = 0; i <= ySteps; i++){
+      const val = yMax / ySteps * i;
+      const yy = y + h - (h * i / ySteps);
+      svg.appendChild(mk('line', { x1: x, y1: yy, x2: x + w, y2: yy, class: 'gridline' }));
+      svg.appendChild(mk('text', { x: x - 8, y: yy + 4, class: 'axis', 'text-anchor': 'end' }, String(Math.round(val))));
+    }
+  }
+
+  const drawFns = {};
+
+  /* stacked bar: decisions */
+  drawFns.chartDecisions = function(el){
+    const w = Math.max(360, el.clientWidth), h = 236;
+    const m = { l: 42, r: 12, t: 26, b: 34 };
+    const iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const d = CHART_DATA;
+    const totals = d.decisionsDays.map((_, i) => d.decisionsExec[i] + d.decisionsUnexec[i]);
+    const yMax = niceMax(Math.max(...totals), 50);
+    const svg = svgRoot(w, h);
+    drawAxes(svg, m.l, m.t, iw, ih, yMax, 5);
+    const step = iw / totals.length, bw = Math.min(52, step * 0.58);
+    totals.forEach((tot, i) => {
+      const cx = m.l + step * i + step / 2;
+      const x = cx - bw / 2;
+      const totalH = ih * tot / yMax;
+      const exH = ih * d.decisionsExec[i] / yMax;
+      const unH = totalH - exH;
+      const g = mk('g');
+      const rUn = mk('rect', { x, y: m.t + ih, width: bw, height: 0, rx: 3, fill: '#33506f', class: 'bar' });
+      const rEx = mk('rect', { x, y: m.t + ih, width: bw, height: 0, rx: 3, fill: '#4fd8c4', class: 'bar' });
+      const tLab = mk('text', { x: cx, y: m.t + ih - 6, class: 'val', 'text-anchor': 'middle' }, String(tot));
+      const xLab = mk('text', { x: cx, y: m.t + ih + 20, class: 'axis', 'text-anchor': 'middle' }, d.decisionsDays[i]);
+      g.appendChild(rUn); g.appendChild(rEx); g.appendChild(tLab); g.appendChild(xLab);
+      svg.appendChild(g);
+      attachTip(rUn, d.decisionsDays[i] + '<br>未执行：<b>' + d.decisionsUnexec[i] + '</b> 条<br>已执行：' + d.decisionsExec[i] + ' 条');
+      attachTip(rEx, d.decisionsDays[i] + '<br>已执行：<b>' + d.decisionsExec[i] + '</b> 条<br>未执行：' + d.decisionsUnexec[i] + ' 条');
+      anim(850, t => {
+        const hU = unH * t, hE = exH * t;
+        rUn.setAttribute('y', m.t + ih - hU); rUn.setAttribute('height', Math.max(0, hU));
+        rEx.setAttribute('y', m.t + ih - hU - hE); rEx.setAttribute('height', Math.max(0, hE));
+      });
+    });
+    el.innerHTML = ''; el.appendChild(svg);
+  };
+
+  /* grouped bars: traces */
+  drawFns.chartTraces = function(el){
+    const w = Math.max(360, el.clientWidth), h = 236;
+    const m = { l: 42, r: 12, t: 26, b: 34 };
+    const iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const d = CHART_DATA;
+    const yMax = niceMax(Math.max(...d.tracesCalls), 30);
+    const svg = svgRoot(w, h);
+    drawAxes(svg, m.l, m.t, iw, ih, yMax, 4);
+    const step = iw / d.tracesDays.length, bw = Math.min(22, step * 0.28);
+    d.tracesDays.forEach((day, i) => {
+      const cx = m.l + step * i + step / 2;
+      const callH = ih * d.tracesCalls[i] / yMax;
+      const fbH = ih * d.tracesFallback[i] / yMax;
+      const r1 = mk('rect', { x: cx - bw - 2, y: m.t + ih, width: bw, height: 0, rx: 3, fill: '#5aa9ff', class: 'bar' });
+      const r2 = mk('rect', { x: cx + 2, y: m.t + ih, width: bw, height: 0, rx: 3, fill: '#ffb454', class: 'bar' });
+      const l1 = mk('text', { x: cx - bw / 2 - 2, y: m.t + ih - 5, class: 'val', 'text-anchor': 'middle', style: 'font-size:11px' }, String(d.tracesCalls[i]));
+      const l2 = mk('text', { x: cx + bw / 2 + 2, y: m.t + ih - 5, class: 'val', 'text-anchor': 'middle', style: 'font-size:11px;fill:#ffd28a' }, String(d.tracesFallback[i]));
+      const xl = mk('text', { x: cx, y: m.t + ih + 20, class: 'axis', 'text-anchor': 'middle' }, day);
+      svg.appendChild(r1); svg.appendChild(r2); svg.appendChild(l1); svg.appendChild(l2); svg.appendChild(xl);
+      attachTip(r1, day + '<br>LLM 调用：<b>' + d.tracesCalls[i] + '</b> 次<br>降级：' + d.tracesFallback[i] + ' 次');
+      attachTip(r2, day + '<br>降级：<b>' + d.tracesFallback[i] + '</b> 次<br>占比：' + (d.tracesCalls[i] ? (d.tracesFallback[i] / d.tracesCalls[i] * 100).toFixed(1) : '0.0') + '%');
+      anim(850, t => {
+        const h1 = callH * t, h2 = fbH * t;
+        r1.setAttribute('y', m.t + ih - h1); r1.setAttribute('height', Math.max(0, h1));
+        r2.setAttribute('y', m.t + ih - h2); r2.setAttribute('height', Math.max(0, h2));
+        l1.setAttribute('y', m.t + ih - h1 - 5); l2.setAttribute('y', m.t + ih - h2 - 5);
+      });
+    });
+    el.innerHTML = ''; el.appendChild(svg);
+  };
+
+  /* donut */
+  function drawDonut(el, items, centerLabel, unit){
+    const w = 420, h = 224;
+    const total = items.reduce((a, b) => a + b.value, 0);
+    const svg = svgRoot(w, h);
+    const cx = 108, cy = 112, r = 70, sw = 24, C = 2 * Math.PI * r;
+    svg.appendChild(mk('circle', { cx, cy, r, fill: 'none', stroke: 'rgba(122,168,220,.12)', 'stroke-width': sw }));
+    let cumPct = 0;
+    const segEls = items.map((it) => {
+      const frac = it.value / total;
+      const c = mk('circle', { cx, cy, r, fill: 'none', stroke: it.color, 'stroke-width': sw, 'stroke-dasharray': '0 ' + C, 'stroke-dashoffset': -cumPct * C, transform: 'rotate(-90 ' + cx + ' ' + cy + ')', style: 'transition:opacity .18s;cursor:pointer' });
+      cumPct += frac;
+      svg.appendChild(c);
+      attachTip(c, it.label + '<br><b>' + it.value + '</b> ' + unit + ' · ' + (frac * 100).toFixed(1) + '%');
+      return { c, frac, offset: (cumPct - frac) * C };
+    });
+    // center text
+    svg.appendChild(mk('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', style: 'fill:#eaf5ff;font-size:26px;font-weight:800' }, String(total)));
+    svg.appendChild(mk('text', { x: cx, y: cy + 22, 'text-anchor': 'middle', style: 'fill:#8aa2bf;font-size:11.5px' }, centerLabel));
+    // legend
+    items.forEach((it, i) => {
+      const ly = 58 + i * 62;
+      const gx = 224;
+      svg.appendChild(mk('rect', { x: gx, y: ly - 9, width: 10, height: 10, rx: 3, fill: it.color }));
+      svg.appendChild(mk('text', { x: gx + 18, y: ly, style: 'fill:#cad9ec;font-size:12px' }, it.label));
+      svg.appendChild(mk('text', { x: gx + 18, y: ly + 20, style: 'fill:#eaf5ff;font-size:16px;font-weight:700' }, String(it.value)));
+      svg.appendChild(mk('text', { x: gx + 18 + String(it.value).length * 10 + 8, y: ly + 20, style: 'fill:#8aa2bf;font-size:11.5px' }, unit + ' · ' + (it.value / total * 100).toFixed(1) + '%'));
+    });
+    el.innerHTML = ''; el.appendChild(svg);
+    anim(950, t => {
+      segEls.forEach(s => {
+        const len = s.frac * C * t;
+        s.c.setAttribute('stroke-dasharray', len + ' ' + C);
+        s.c.setAttribute('stroke-dashoffset', -s.offset);
+      });
+    });
+  }
+  drawFns.chartActions = el => drawDonut(el, CHART_DATA.actions, '条决策', '条');
+  drawFns.chartAutoRuns = el => drawDonut(el, CHART_DATA.autoRuns, '条运行', '条');
+
+  /* horizontal bars */
+  function drawHBars(el, rows, colorA, colorB){
+    const max = Math.max(...rows.map(r => r.value));
+    el.innerHTML = rows.map((r, i) =>
+      '<div class="hbar-row" data-i="' + i + '">' +
+        '<div class="hbar-label" title="' + r.label + '">' + r.label + '</div>' +
+        '<div class="hbar-track"><div class="hbar-fill" data-w="' + (r.value / max * 100) + '"></div></div>' +
+        '<div class="hbar-val">' + r.value + '</div>' +
+      '</div>').join('');
+    const fills = el.querySelectorAll('.hbar-fill');
+    fills.forEach((f, i) => {
+      f.style.background = 'linear-gradient(90deg,' + colorA + ',' + colorB + ')';
+      f.style.transitionDelay = (i * 70) + 'ms';
+      requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = f.getAttribute('data-w') + '%'; }));
+    });
+    el.querySelectorAll('.hbar-row').forEach((row, i) => {
+      attachTip(row, rows[i].label + '：<b>' + rows[i].value + '</b> 次');
+    });
+  }
+  drawFns.chartRounds = el => drawHBars(el, CHART_DATA.rounds, '#2f8d86', '#4fd8c4');
+  drawFns.chartFallback = el => drawHBars(el, CHART_DATA.fallbackReasons, '#c96d2f', '#ffb454');
+
+  /* draw when visible */
+  const seen = {};
+  Object.keys(drawFns).forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if(en.isIntersecting && !seen[id]){ seen[id] = true; drawFns[id](el); }
+      });
+    }, { threshold: 0.2 });
+    io.observe(el);
+  });
+
+  let rzTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(() => {
+      Object.keys(drawFns).forEach(id => {
+        const el = document.getElementById(id);
+        if(el && seen[id]) drawFns[id](el);
+      });
+    }, 220);
+  });
+})();
+
+/* ====== REVEAL / COUNTUP / NAV / TABLE FILTER ====== */
+(function(){
+  // reveal
+  const revels = document.querySelectorAll('.reveal');
+  const rIo = new IntersectionObserver(entries => {
+    entries.forEach(en => { if(en.isIntersecting){ en.target.classList.add('in'); rIo.unobserve(en.target); } });
+  }, { threshold: 0.08 });
+  revels.forEach(el => rIo.observe(el));
+
+  // count up
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = Number(el.getAttribute('data-count'));
+    const t0 = performance.now(), dur = 1200;
+    function tick(now){
+      const t = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(target * e));
+      if(t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+
+  // scroll spy
+  const links = Array.from(document.querySelectorAll('#topnav a'));
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const sIo = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if(en.isIntersecting){
+        links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+      }
+    });
+  }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
+  secs.forEach(s => sIo.observe(s));
+
+  // table filter
+  const inp = document.getElementById('tblFilter');
+  const rows = Array.from(document.querySelectorAll('#dataTable tbody tr'));
+  const cnt = document.getElementById('tblCount');
+  const note = document.getElementById('dataTableNote');
+  function applyFilter(){
+    const q = (inp.value || '').trim().toLowerCase();
+    let n = 0;
+    rows.forEach(r => {
+      const ok = !q || r.textContent.toLowerCase().includes(q);
+      r.style.display = ok ? '' : 'none';
+      if(ok) n++;
+    });
+    cnt.textContent = '显示 ' + n + ' / ' + rows.length + ' 行';
+    note.textContent = q ? '筛选条件：“' + inp.value.trim() + '” — 匹配 ' + n + ' 行' : '共 ' + rows.length + ' 组核心数据表；数据库当前共 68 张表。';
+  }
+  inp.addEventListener('input', applyFilter);
+  applyFilter();
+})();
+</script>
+</body>
+</html>

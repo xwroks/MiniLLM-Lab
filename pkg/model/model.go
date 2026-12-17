@@ -204,6 +204,15 @@ type Decision struct {
 	Risk         string   `json:"risks,omitempty"`
 	Invalidation string   `json:"invalidation,omitempty"`
 	TraceID      string   `json:"trace_id,omitempty"`
+	// 执行与择价快照：止损/目标/买区/ATR 与 A/B 实验分组，随订单写入 risk_json 供成交质量复盘。
+	Stop         float64 `json:"stop,omitempty"`
+	Target       float64 `json:"target,omitempty"`
+	EntryLow     float64 `json:"entry_low,omitempty"`
+	EntryHigh    float64 `json:"entry_high,omitempty"`
+	ATR          float64 `json:"atr,omitempty"`
+	ExperimentID string  `json:"experiment_id,omitempty"`
+	Variant      string  `json:"variant,omitempty"`
+	Bucket       int     `json:"bucket,omitempty"`
 }
 
 // DaySummary 每日简报

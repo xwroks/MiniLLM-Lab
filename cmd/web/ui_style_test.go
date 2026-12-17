@@ -361,9 +361,11 @@ func TestHomeOpportunitiesShowFiftyDynamicRows(t *testing.T) {
 	}
 }
 
-func TestHomeAIBriefingHeightReduced(t *testing.T) {
-	if !strings.Contains(pageHTML, `.home-ai-body{height:170px;min-height:170px;max-height:170px;overflow:auto;padding-right:3px}`) {
-		t.Fatal("AI briefing body must be reduced to 170px, about 25% shorter than the previous panel")
+func TestHomeAIBriefingRemoved(t *testing.T) {
+	for _, forbidden := range []string{`home-ai-card`, `id="homeAI"`, `id="homeAIMeta"`, `function renderHomeAI(`, `AI BRIEFING / 作战简报`, `.home-ai-body{`} {
+		if strings.Contains(pageHTML, forbidden) {
+			t.Fatalf("home AI briefing component must be removed, still found %q", forbidden)
+		}
 	}
 }
 

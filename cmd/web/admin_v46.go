@@ -114,6 +114,14 @@ func (a *app) handleAdminV46(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.db.AdminTradeDetail(id))
 	case path == "trading" && r.Method == "GET":
 		a.v46Trading(w, r)
+	case path == "reports/users" && r.Method == "GET":
+		a.v46ReportsUsers(w, r)
+	case path == "reports/overview" && r.Method == "GET":
+		a.v46ReportOverview(w, r)
+	case path == "reports/user" && r.Method == "GET":
+		a.v46ReportUser(w, r)
+	case path == "reports/trades" && r.Method == "GET":
+		a.v46ReportTrades(w, r)
 	case path == "ai" && r.Method == "GET":
 		writeJSON(w, a.db.AdminAIQuality())
 	case path == "ai-effect" && r.Method == "GET":

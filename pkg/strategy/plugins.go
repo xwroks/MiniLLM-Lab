@@ -155,6 +155,12 @@ func (swingPlugin) Apply(base Config) Config {
 	base.MinAmount = 8e7
 	base.MaxATRPct = 0.12
 	base.MaxRet20 = 0.55
+	// 择价与择时增强：只做有空间的低吸（盈亏比≥1.5）、不追日内最高位、过滤碎单、以买区限价挂单。
+	base.MinOdds = 1.5
+	base.MaxDayPos = 0.92
+	base.MinTicket = 6000
+	base.LimitEntry = true
+	base.BearDip = true
 	return base
 }
 

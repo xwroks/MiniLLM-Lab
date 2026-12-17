@@ -42,7 +42,7 @@ import (
 )
 
 const (
-	appVersion            = "7.16.0"
+	appVersion            = "7.18.6"
 	newUserInitialCapital = 100000
 )
 
@@ -419,7 +419,7 @@ func main() {
 
 	// 玩家 API：保留现有路径，使用玩家令牌。
 	for _, p := range []string{
-		"/api/home", "/api/data", "/api/preview", "/api/fund", "/api/ledger",
+		"/api/home", "/api/data", "/api/preview", "/api/fund", "/api/ledger", "/api/report",
 		"/api/trades", "/api/pool", "/api/news", "/api/brief",
 		"/api/stats", "/api/withdraw", "/api/flows", "/api/moneyflow", "/api/kline", "/api/indexes",
 		"/api/watchlist", "/api/decisions", "/api/pnl", "/api/monthly",
@@ -1280,6 +1280,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleFlows
 	case "/api/ledger":
 		return a.handleLedger
+	case "/api/report":
+		return a.handleReport
 	case "/api/trades":
 		return a.handleTrades
 	case "/api/attribution":
